@@ -1,7 +1,9 @@
-import { Card, Button } from 'antd';
+import { Card, Button, Spin } from 'antd';
+import { Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { RobotOutlined } from '@ant-design/icons';
+import { getAddonSlotItems } from '@/addons/addon-slots';
 import { SlackIntegration } from '@/components/settings/integrations/SlackIntegration';
 import { GithubIntegrationCard } from '@/components/github/GithubIntegrationCard';
 import {
@@ -147,6 +149,13 @@ function IntegrationsSettings() {
           available={false}
         />
       </div>
+      {getAddonSlotItems('integrationSettings').map(({ key, component: Component }) =>
+        Component ? (
+          <Suspense key={key} fallback={<Spin tip={t('loading', { defaultValue: 'Loading' })} />}>
+            <Component />
+          </Suspense>
+        ) : null
+      )}
     </div>
   );
 }
