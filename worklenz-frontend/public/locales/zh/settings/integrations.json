@@ -26,5 +26,23 @@
   "aiAssistants": {
     "title": "AI 助手 (MCP)",
     "description": "连接 Claude、Cursor 及其他兼容 MCP 的 AI 助手，并管理工作区的当前访问权限。"
+  },
+  "center": {
+    "title": "集成中心",
+    "viewLabel": "集成视图",
+    "explore": "浏览",
+    "manage": "管理",
+    "searchPlaceholder": "搜索集成",
+    "categoryLabel": "集成类别",
+    "allCategories": "所有类别",
+    "messaging": "沟通",
+    "development": "开发",
+    "imports": "导入",
+    "manageDescription": "管理 Slack、GitHub 和已连接的集成。",
+    "noResults": "未找到集成。",
+    "searchLabel": "搜索集成",
+    "planPro": "Pro",
+    "planEnterprise": "企业版",
+    "notConnected": "未连接"
   }
 }

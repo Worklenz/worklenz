@@ -26,5 +26,23 @@
   "aiAssistants": {
     "title": "KI-Assistenten (MCP)",
     "description": "Verbinden Sie Claude, Cursor und andere MCP-kompatible KI-Assistenten und verwalten Sie den aktiven Arbeitsbereich-Zugriff."
+  },
+  "center": {
+    "title": "Integrationszentrum",
+    "viewLabel": "Integrationsansicht",
+    "explore": "Entdecken",
+    "manage": "Verwalten",
+    "searchPlaceholder": "Integrationen suchen",
+    "categoryLabel": "Integrationskategorie",
+    "allCategories": "Alle Kategorien",
+    "messaging": "Kommunikation",
+    "development": "Entwicklung",
+    "imports": "Importe",
+    "manageDescription": "Verwalten Sie Slack, GitHub und Ihre verbundenen Integrationen.",
+    "noResults": "Keine Integrationen gefunden.",
+    "searchLabel": "Integrationen suchen",
+    "planPro": "Pro",
+    "planEnterprise": "Enterprise",
+    "notConnected": "Nicht verbunden"
   }
 }

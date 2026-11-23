@@ -1,4 +1,22 @@
 {
+  "center": {
+    "title": "Integration Center",
+    "viewLabel": "Integration view",
+    "explore": "Explore",
+    "manage": "Manage",
+    "searchPlaceholder": "Search integrations",
+    "searchLabel": "Search integrations",
+    "categoryLabel": "Integration category",
+    "allCategories": "All categories",
+    "messaging": "Communication",
+    "development": "Development",
+    "imports": "Imports",
+    "manageDescription": "Manage Slack, GitHub, and your connected integrations.",
+    "noResults": "No integrations found.",
+    "planPro": "Pro",
+    "planEnterprise": "Enterprise",
+    "notConnected": "Not connected"
+  },
   "connect": "Connect",
   "manage": "Manage",
   "comingSoon": "Coming Soon",

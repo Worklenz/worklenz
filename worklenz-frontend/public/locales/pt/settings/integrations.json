@@ -26,5 +26,23 @@
   "aiAssistants": {
     "title": "Assistentes de IA (MCP)",
     "description": "Conecte Claude, Cursor e outros assistentes de IA compatíveis com MCP e gerencie o acesso ativo do espaço de trabalho."
+  },
+  "center": {
+    "title": "Central de integrações",
+    "viewLabel": "Visualização de integrações",
+    "explore": "Explorar",
+    "manage": "Gerenciar",
+    "searchPlaceholder": "Pesquisar integrações",
+    "categoryLabel": "Categoria de integração",
+    "allCategories": "Todas as categorias",
+    "messaging": "Comunicação",
+    "development": "Desenvolvimento",
+    "imports": "Importações",
+    "manageDescription": "Gerencie Slack, GitHub e suas integrações conectadas.",
+    "noResults": "Nenhuma integração encontrada.",
+    "searchLabel": "Pesquisar integrações",
+    "planPro": "Pro",
+    "planEnterprise": "Empresarial",
+    "notConnected": "Não conectado"
   }
 }
