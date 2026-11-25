@@ -28,6 +28,13 @@
     "description": "Conecta Claude, Cursor y otros asistentes de IA compatibles con MCP y gestiona el acceso activo del espacio de trabajo."
   },
   "center": {
+    "configuredForProject": "Configurado para este proyecto",
+    "notConnectedToProject": "No configurado para este proyecto",
+    "slackTeamScope": "La conexión del espacio de trabajo de Slack se comparte con el equipo.",
+    "githubTeamScope": "La conexión de la cuenta de GitHub se comparte con el equipo.",
+    "addSlackChannel": "Añadir canal del proyecto",
+    "manageRepositories": "Administrar repositorios del proyecto",
+    "githubSoftwareOnly": "Disponible para proyectos de software",
     "title": "Centro de integraciones",
     "viewLabel": "Vista de integraciones",
     "explore": "Explorar",

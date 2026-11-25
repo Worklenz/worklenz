@@ -28,6 +28,13 @@
     "description": "连接 Claude、Cursor 及其他兼容 MCP 的 AI 助手，并管理工作区的当前访问权限。"
   },
   "center": {
+    "configuredForProject": "已为此项目配置",
+    "notConnectedToProject": "尚未为此项目配置",
+    "slackTeamScope": "Slack 工作区连接由团队共享。",
+    "githubTeamScope": "GitHub 账户连接由团队共享。",
+    "addSlackChannel": "添加项目频道",
+    "manageRepositories": "管理项目代码仓库",
+    "githubSoftwareOnly": "适用于软件项目",
     "title": "集成中心",
     "viewLabel": "集成视图",
     "explore": "浏览",

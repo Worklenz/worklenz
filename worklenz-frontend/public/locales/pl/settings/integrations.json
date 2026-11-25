@@ -28,6 +28,13 @@
     "description": "Połącz Claude, Cursor i innych asystentów AI zgodnych z MCP oraz zarządzaj aktywnym dostępem w obszarze roboczym."
   },
   "center": {
+    "configuredForProject": "Skonfigurowano dla tego projektu",
+    "notConnectedToProject": "Nie skonfigurowano dla tego projektu",
+    "slackTeamScope": "Połączenie z obszarem roboczym Slack jest współdzielone przez zespół.",
+    "githubTeamScope": "Połączenie z kontem GitHub jest współdzielone przez zespół.",
+    "addSlackChannel": "Dodaj kanał projektu",
+    "manageRepositories": "Zarządzaj repozytoriami projektu",
+    "githubSoftwareOnly": "Dostępne dla projektów programistycznych",
     "title": "Centrum integracji",
     "viewLabel": "Widok integracji",
     "explore": "Przeglądaj",
