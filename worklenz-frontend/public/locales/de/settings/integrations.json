@@ -28,6 +28,13 @@
     "description": "Verbinden Sie Claude, Cursor und andere MCP-kompatible KI-Assistenten und verwalten Sie den aktiven Arbeitsbereich-Zugriff."
   },
   "center": {
+    "configuredForProject": "Für dieses Projekt konfiguriert",
+    "notConnectedToProject": "Für dieses Projekt nicht konfiguriert",
+    "slackTeamScope": "Die Slack-Workspace-Verbindung wird vom Team gemeinsam genutzt.",
+    "githubTeamScope": "Die GitHub-Kontoverbindung wird vom Team gemeinsam genutzt.",
+    "addSlackChannel": "Projektkanal hinzufügen",
+    "manageRepositories": "Projekt-Repositories verwalten",
+    "githubSoftwareOnly": "Für Softwareprojekte verfügbar",
     "title": "Integrationszentrum",
     "viewLabel": "Integrationsansicht",
     "explore": "Entdecken",
