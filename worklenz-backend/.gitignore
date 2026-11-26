@@ -65,3 +65,11 @@ dist-sdk
 # Security-sensitive files (Apple Sign-In, etc.)
 *.p8
 keys/*.p8
+
+# Development-only helper scripts that bypass OAuth / touch the live database directly.
+# These must never run against staging or production, so they are not committed.
+scripts/mcp-dev-connection.js
+scripts/dev/
+
+# Local developer documentation (setup notes, testing guides, internal references).
+docs/mcp/
