@@ -1,3 +1,4 @@
+import { Client } from "pg";
 import AdminCenterBillingController from "../controllers/admin-center/admin-center-billing-controller";
 import db from "../config/db";
 import { createMockRequest, createMockResponse } from "./utils/express-mock";
@@ -474,6 +475,21 @@ describe("AdminCenterBillingController", () => {
   });
 
   describe("switchToFreePlan", () => {
+    beforeEach(() => {
+      mockQuery.mockResolvedValue({ rows: [] });
+    });
+
+    it("rejects LTD before evaluating Free usage limits", async () => {
+      mockGetOwnerIdByTeam.mockResolvedValueOnce("owner-1");
+      mockQuery.mockResolvedValueOnce({ rows: [{ exists: 1 }] });
+      const req = createMockRequest({ user: mockUser, params: { id: "team-1" } });
+      const res = createMockResponse();
+      await AdminCenterBillingController.switchToFreePlan(req, res);
+      expect(res.statusCode).toBe(403);
+      expect(res.body.body.error_code).toBe("LTD_CANNOT_SWITCH_TO_FREE");
+      expect(mockGetTeamMemberCount).not.toHaveBeenCalled();
+      expect(db.connect).not.toHaveBeenCalled();
+    });
     it("returns error if member limit is exceeded", async () => {
       mockGetFreePlanSettings.mockResolvedValueOnce({
         team_member_limit: "3",
@@ -552,7 +568,10 @@ describe("AdminCenterBillingController", () => {
       mockGetTeamMemberCount.mockResolvedValueOnce({ user_count: 2 });
       mockGetCurrentProjectsCount.mockResolvedValueOnce("2");
       mockGetUsedStorage.mockResolvedValueOnce("1000");
-      mockQuery.mockResolvedValueOnce({ rows: [] }); // update query
+      mockQuery
+        .mockResolvedValueOnce({ rows: [] }) // no valid redeemed code
+        .mockResolvedValueOnce({ rows: [{ user_id: "owner-1" }] }) // organization lock
+        .mockResolvedValueOnce({ rows: [{ user_id: "owner-1" }] }); // guarded update
 
       const req = createMockRequest({
         user: mockUser,
@@ -732,5 +751,48 @@ describe("AdminCenterBillingController", () => {
       expect(res.body.done).toBe(true);
       expect(res.body.body).toEqual(widgetData);
     });
+  });
+});
+
+const describeBillingDatabase = process.env.BILLING_TEST_DATABASE_URL ? describe : describe.skip;
+describeBillingDatabase("switch-to-Free PostgreSQL guard", () => {
+  const client = new Client({ connectionString: process.env.BILLING_TEST_DATABASE_URL });
+  const owner = "aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa";
+  beforeAll(async () => {
+    await client.connect();
+    await client.query(`
+      CREATE TEMP TABLE organizations(user_id uuid PRIMARY KEY, license_type_id int, trial_in_progress boolean, subscription_status text, storage int);
+      CREATE TEMP TABLE licensing_coupon_codes(redeemed_by uuid, is_redeemed boolean, is_refunded boolean);
+      CREATE TEMP TABLE sys_license_types(id int, key text);
+      CREATE TEMP TABLE licensing_settings(free_tier_storage int);
+      INSERT INTO sys_license_types VALUES (1, 'FREE');
+      INSERT INTO licensing_settings VALUES (100);
+    `);
+  });
+  afterAll(async () => { await client.end(); });
+  it.each([
+    { refunded: false, expectedStatus: 403, expectedPlan: "existing" },
+    { refunded: true, expectedStatus: 200, expectedPlan: "free" },
+    { refunded: null, expectedStatus: 200, expectedPlan: "free" },
+  ])("resolves stored code state $refunded", async ({ refunded, expectedStatus, expectedPlan }) => {
+    await client.query("TRUNCATE pg_temp.organizations, pg_temp.licensing_coupon_codes");
+    await client.query("INSERT INTO organizations(user_id, subscription_status) VALUES ($1, 'existing')", [owner]);
+    if (refunded !== null) {
+      await client.query("INSERT INTO licensing_coupon_codes VALUES ($1, true, $2)", [owner, refunded]);
+    }
+    const query = (sql: string, values?: unknown[]) => client.query(sql, values);
+    mockQuery.mockImplementation(query);
+    (db.connect as jest.Mock).mockResolvedValue({ query, release: jest.fn() });
+    mockGetOwnerIdByTeam.mockResolvedValueOnce(owner);
+    mockGetFreePlanSettings.mockResolvedValueOnce({ team_member_limit: "0", projects_limit: "3", free_tier_storage: "100" });
+    mockGetCurrentProjectsCount.mockResolvedValueOnce("0");
+    mockGetUsedStorage.mockResolvedValueOnce("0");
+    const res = createMockResponse();
+    await AdminCenterBillingController.switchToFreePlan(
+      createMockRequest({ user: { id: owner, owner_id: owner }, params: { id: "team-1" } }), res
+    );
+    expect(res.statusCode).toBe(expectedStatus);
+    const state = await client.query("SELECT subscription_status FROM organizations WHERE user_id = $1", [owner]);
+    expect(state.rows[0].subscription_status).toBe(expectedPlan);
   });
 });

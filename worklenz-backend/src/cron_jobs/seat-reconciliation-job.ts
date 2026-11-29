@@ -2,6 +2,7 @@ import { CronJob } from "cron";
 import { PoolClient } from "pg";
 
 import db from "../config/db";
+import { applyPlanDowngrade } from "../services/plan-downgrade-service";
 import { log_error } from "../shared/utils";
 import { getActiveTeamMemberCount } from "../shared/paddle-utils";
 
@@ -54,7 +55,27 @@ async function onReconcileTick(): Promise<void> {
         `[seat-reconcile] owner ${item.ownerId} has ${item.members} active members but only ${item.quantity} paid seats`
       );
     }
-    console.info(`[seat-reconcile] checked ${owners.length} subscriptions, ${drift.length} over their paid seats`);
+
+    // Also reconcile LIFE_TIME_DEAL orgs and orgs with expired downgrade grace deadlines.
+    const downgradeCandidates = await lockClient.query<{ user_id: string }>(
+      `SELECT DISTINCT o.user_id
+         FROM organizations o
+         LEFT JOIN sys_license_types slt ON slt.id = o.license_type_id
+        WHERE slt.key = 'LIFE_TIME_DEAL'
+           OR (o.downgrade_grace_ends_at IS NOT NULL AND o.downgrade_grace_ends_at <= NOW());`
+    );
+
+    let downgradedOrgs = 0;
+    for (const row of downgradeCandidates.rows) {
+      const res = await applyPlanDowngrade(row.user_id, "seat_reconciliation");
+      if (res.restrictedCount > 0) {
+        downgradedOrgs += 1;
+      }
+    }
+
+    console.info(
+      `[seat-reconcile] checked ${owners.length} subscriptions (${drift.length} over paid seats), ${downgradeCandidates.rows.length} LTD/grace orgs (${downgradedOrgs} restricted)`
+    );
   } catch (error) {
     log_error(error);
   } finally {

@@ -46,7 +46,7 @@ export const AnalyticsTemplateActions: React.FC<AnalyticsTemplateActionsProps> =
 
   const handleClick = () => {
     if (!canSaveTemplate) {
-      dispatch(openUpgradeModal('default'));
+      dispatch(openUpgradeModal('default', 'analytics_template_actions'));
       return;
     }
     onSaveOpenChange(true);

@@ -5,15 +5,12 @@ import db from "../config/db";
 import { ServerResponse } from "../models/server-response";
 import WorklenzControllerBase from "./worklenz-controller-base";
 import HandleExceptions from "../decorators/handle-exceptions";
-import { checkTeamSubscriptionStatus } from "../shared/paddle-utils";
-import { LICENSING_SETTINGS } from "../shared/licensing_settings";
-import { canUseFeature, isEnforceMode } from "../shared/entitlements/gates";
+import { getCustomFieldOverage } from "../services/custom-field-quota";
 import {
   getDependentColumnNames,
   validateParentColumn,
 } from "../services/cascading-selection-service";
 
-const CUSTOM_FIELD_LIMIT = LICENSING_SETTINGS.CUSTOM_FIELDS_LIMIT;
 const CUSTOM_FIELD_TYPES = new Set([
   "people", "text", "number", "date", "selection", "checkbox", "labels", "key", "formula",
 ]);
@@ -63,52 +60,6 @@ const resolveParentSelectionId = (
   return null;
 };
 
-const APPSUMO_BUSINESS_UNLOCK_CODE_COUNT = 5;
-
-/**
- * Determines whether the user has business-level access based on subscription data.
- * Mirrors the frontend hasBusinessFeatureAccess() logic (AppSumo Business yes, AppSumo Pro no).
- */
-function hasBusinessAccess(subscriptionData: any): boolean {
-  if (!subscriptionData) return false;
-
-  const isTruthy = (v: unknown) =>
-    v === true || v === 1 || v === "true" || v === "t";
-
-  if (isTruthy(subscriptionData.business_plan_override)) return true;
-
-  const subType: string = (subscriptionData.subscription_type || "").toUpperCase();
-
-  if (subType === "LIFE_TIME_DEAL") {
-    if (isTruthy(subscriptionData.appsumo_business_eligible)) return true;
-    const redeemed = Number(subscriptionData.redeemed_codes_count ?? 0);
-    if (Number.isFinite(redeemed) && redeemed >= APPSUMO_BUSINESS_UNLOCK_CODE_COUNT) return true;
-    const ltdPlan = (subscriptionData.plan_name || "").toLowerCase();
-    return ltdPlan === "business plan" || ltdPlan.includes("business");
-  }
-
-  if (subType === "BUSINESS_TRIAL" || subType === "ENTERPRISE_TRIAL") return true;
-  if (subType === "ANNUAL_BUSINESS" || subType === "SELF_HOSTED") return true;
-
-  if (subType === "PADDLE") {
-    const planName = (subscriptionData.plan_name || "").toLowerCase();
-    return planName.includes("business") || planName.includes("enterprise");
-  }
-
-  return false;
-}
-
-/**
- * Returns the current number of custom columns for a project.
- */
-async function getCustomColumnCount(projectId: string): Promise<number> {
-  const result = await db.query(
-    `SELECT COUNT(*)::INT AS count FROM cc_custom_columns WHERE project_id = $1`,
-    [projectId]
-  );
-  return result.rows[0]?.count ?? 0;
-}
-
 export default class CustomcolumnsController extends WorklenzControllerBase {
   @HandleExceptions()
   public static async create(
@@ -125,37 +76,6 @@ export default class CustomcolumnsController extends WorklenzControllerBase {
       configuration,
     } = req.body;
 
-    // --- Subscription limit check ---
-    const teamId = req.user?.team_id;
-    if (teamId) {
-      const subscriptionData = await checkTeamSubscriptionStatus(teamId);
-      if (subscriptionData && isEnforceMode()) {
-        // Matrix: custom fields are Pro and above (unlimited).
-        if (!canUseFeature(subscriptionData, "custom_fields")) {
-          return res.status(200).send(
-            new ServerResponse(
-              false,
-              { error_code: "CUSTOM_FIELD_LIMIT_EXCEEDED" },
-              "Custom fields require a Pro plan or above. Upgrade to add custom fields."
-            )
-          );
-        }
-      } else if (subscriptionData && !hasBusinessAccess(subscriptionData)) {
-        // Legacy: per-project cap for non-Business plans.
-        const currentCount = await getCustomColumnCount(project_id);
-        if (currentCount >= CUSTOM_FIELD_LIMIT) {
-          return res.status(200).send(
-            new ServerResponse(
-              false,
-              { error_code: "CUSTOM_FIELD_LIMIT_EXCEEDED" },
-              `You have reached the limit of ${CUSTOM_FIELD_LIMIT} custom fields. Upgrade to Business to add unlimited custom fields.`
-            )
-          );
-        }
-      }
-    }
-    // --- End limit check ---
-
     const parentColumnId: string | null =
       field_type === "selection" && configuration?.parent_column_id
         ? String(configuration.parent_column_id)
@@ -166,6 +86,13 @@ export default class CustomcolumnsController extends WorklenzControllerBase {
 
     try {
       await client.query("BEGIN");
+
+      const overage = await getCustomFieldOverage(client, project_id);
+      if (overage) {
+        await client.query("ROLLBACK");
+        return res.status(200).send(new ServerResponse(false, overage,
+          `Your plan allows ${overage.limit} custom fields per project.`));
+      }
 
       const parentError = await validateParentColumn(client, {
         projectId: project_id,

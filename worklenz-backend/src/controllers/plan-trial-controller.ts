@@ -25,15 +25,23 @@ export default class PlanTrialController extends WorklenzControllerBase {
 
       const trialInfo = await PlanTrialService.getPlanTrialInfo(userId, "BUSINESS_LARGE");
 
-      // AppSumo LTD users don't get to start a *new* Business trial on demand:
-      // - < 5 codes: they should buy/redeem more codes to unlock Business
-      // - >= 5 codes: Business is already unlocked
-      // An already-active trial (e.g. from signup) is left running regardless of
-      // AppSumo redemption; it must not be cancelled here.
+      // AppSumo LTD users with < 5 codes may start one 14-day Business trial if they haven't used one yet.
+      // Users with >= 5 codes already have Business unlocked.
       if (entitlement.is_ltd && !trialInfo.trial_id) {
+        if (entitlement.redeemed_codes_count >= unlockCount) {
+          return res.status(200).send(
+            new ServerResponse(true, {
+              can_start_trial: false,
+              redeemed_codes_count: entitlement.redeemed_codes_count,
+              required_codes_for_business: unlockCount,
+              appsumo_business_eligible: entitlement.appsumo_business_eligible,
+            })
+          );
+        }
+
         return res.status(200).send(
           new ServerResponse(true, {
-            can_start_trial: false,
+            ...trialInfo,
             redeemed_codes_count: entitlement.redeemed_codes_count,
             required_codes_for_business: unlockCount,
             appsumo_business_eligible: entitlement.appsumo_business_eligible,
@@ -64,9 +72,8 @@ export default class PlanTrialController extends WorklenzControllerBase {
       const unlockCount = appSumoLtdEntitlementService.getBusinessUnlockCodeCount();
       const entitlement = await appSumoLtdEntitlementService.getEntitlementForUser(userId);
 
-      // AppSumo LTD users can't start a *new* Business trial on demand. An
-      // already-active trial (e.g. from signup) is left running and is not
-      // cancelled here.
+      // AppSumo LTD users with < 5 codes can start one 14-day Business trial (enforced by can_start_plan_trial).
+      // Users with >= 5 codes already have Business unlocked.
       if (entitlement.is_ltd) {
         const existingTrial = await PlanTrialService.getPlanTrialInfo(userId, "BUSINESS_LARGE");
         if (existingTrial.trial_id) {
@@ -78,10 +85,6 @@ export default class PlanTrialController extends WorklenzControllerBase {
             .status(400)
             .send(new ServerResponse(false, null, "Business plan is already unlocked for your AppSumo account"));
         }
-
-        return res
-          .status(403)
-          .send(new ServerResponse(false, null, `Redeem ${unlockCount} AppSumo codes to unlock Business plan features`));
       }
 
       // Check if user is already on a paid business plan
@@ -187,6 +190,23 @@ export default class PlanTrialController extends WorklenzControllerBase {
     } catch (error) {
       return res.status(500).send(new ServerResponse(false, null, "Failed to convert trial"));
     }
+  }
+
+  /**
+   * Mark the post-trial end screen as seen for the organization owner
+   * POST /api/v1/plan-trial/mark-end-screen-seen
+   */
+  @HandleExceptions()
+  public static async markEndScreenSeen(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
+    const userId = req.user?.owner_id || req.user?.id;
+    const trialId = typeof req.body?.trial_id === "string" ? req.body.trial_id : undefined;
+
+    if (!userId) {
+      return res.status(401).send(new ServerResponse(false, null, "Unauthorized"));
+    }
+
+    const result = await PlanTrialService.markEndScreenSeen(userId, trialId);
+    return res.status(result.done ? 200 : 400).send(result);
   }
 
   /**

@@ -335,7 +335,7 @@ const InviteProjectMembers = ({ projectId, projectName, prefillEmail }: InvitePr
 
   const handleSeatLimitUpgrade = () => {
     setSeatLimitModalOpen(false);
-    dispatch(toggleUpgradeModal());
+    dispatch(toggleUpgradeModal('invite_project_members'));
   };
 
   const handleSeatLimitDeactivate = () => {

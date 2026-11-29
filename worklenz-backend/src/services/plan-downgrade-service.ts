@@ -1,0 +1,430 @@
+import { PoolClient } from "pg";
+import db from "../config/db";
+import { isSelfHostedDeployment } from "../shared/deployment-mode";
+import { emitOrgEntitlementsUpdated } from "../shared/entitlements/entitlements-events";
+import { UNLIMITED } from "../shared/entitlements/feature-registry";
+import { ILegacyPlanSnapshot } from "../shared/entitlements/legacy-plan-sources";
+import { resolveEntitlements } from "../shared/entitlements/resolve-entitlements";
+
+export const RESTRICTED_BY_RELEASE_TAG = "ltd_upgrade_v2";
+
+function getGraceDays(): number {
+  const parsed = Number(process.env.DOWNGRADE_GRACE_DAYS ?? 7);
+  return Number.isFinite(parsed) && parsed > 0 ? Math.floor(parsed) : 7;
+}
+
+export interface IOrgMemberSeatInfo {
+  email: string;
+  name: string | null;
+  is_owner: boolean;
+  is_admin: boolean;
+  is_read_only: boolean;
+  latest_created_at: Date | string | null;
+}
+
+export interface IDowngradeResult {
+  overLimit: boolean;
+  activeCount: number;
+  seatLimit: number | null;
+  graceEndsAt: Date | string | null;
+  restrictedCount: number;
+}
+
+export interface IMemberOverageInfo {
+  isOverLimit: boolean;
+  seatLimit: number | null;
+  activeCount: number;
+  overageCount: number;
+  graceEndsAt: Date | string | null;
+  downgradeReason: string | null;
+  members: IOrgMemberSeatInfo[];
+}
+
+async function withClient<T>(
+  externalClient: PoolClient | undefined,
+  fn: (client: PoolClient) => Promise<T>
+): Promise<T> {
+  if (externalClient) {
+    return fn(externalClient);
+  }
+  const client = await db.connect();
+  try {
+    await client.query("BEGIN");
+    const result = await fn(client);
+    await client.query("COMMIT");
+    return result;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+async function getOrgPlanSnapshot(
+  client: Pick<typeof db, "query">,
+  ownerId: string
+): Promise<{
+  snapshot: ILegacyPlanSnapshot | null;
+  downgradeGraceEndsAt: Date | string | null;
+  downgradeReason: string | null;
+}> {
+  const res = await client.query(
+    `SELECT
+       o.subscription_status,
+       (SELECT key FROM sys_license_types WHERE id = o.license_type_id) AS subscription_type,
+       o.business_plan_override,
+       o.team_member_limit_override,
+       o.downgrade_grace_ends_at,
+       o.downgrade_reason,
+       pt.tier_name AS active_plan_trial,
+       pt.trial_end_date AS plan_trial_end_date,
+       lus.plan_name,
+       lus.billing_provider,
+       lus.quantity::INT AS quantity,
+       ltd.redeemed_codes_count,
+       (ltd.redeemed_codes_count > 0) AS is_ltd
+     FROM organizations o
+     CROSS JOIN LATERAL (
+       SELECT COUNT(*)::INT AS redeemed_codes_count
+       FROM licensing_coupon_codes
+       WHERE redeemed_by = o.user_id
+         AND is_redeemed IS TRUE
+         AND is_refunded IS FALSE
+     ) ltd
+     LEFT JOIN LATERAL (
+       SELECT lpt.tier_name, pt.trial_end_date
+       FROM licensing_plan_trials pt
+       JOIN licensing_plan_tiers lpt ON lpt.id = pt.plan_tier_id
+       WHERE pt.user_id = o.user_id
+         AND pt.is_active = TRUE
+         AND pt.trial_end_date > NOW()
+       ORDER BY pt.trial_end_date DESC
+       LIMIT 1
+     ) pt ON TRUE
+     LEFT JOIN LATERAL (
+       SELECT lpp.name AS plan_name, lus.billing_provider, lus.quantity
+       FROM licensing_user_subscriptions lus
+       JOIN licensing_pricing_plans lpp ON lpp.id = lus.plan_id
+       WHERE lus.user_id = o.user_id
+         AND lus.active IS TRUE
+         AND COALESCE(lus.status, '') IN ('active', 'trialing', 'past_due')
+       ORDER BY NULLIF(lus.next_bill_date, '')::DATE DESC NULLS LAST, lus.event_time DESC NULLS LAST
+       LIMIT 1
+     ) lus ON TRUE
+     WHERE o.user_id = $1
+     LIMIT 1`,
+    [ownerId]
+  );
+
+  const row = res.rows[0];
+  if (!row) {
+    return { snapshot: null, downgradeGraceEndsAt: null, downgradeReason: null };
+  }
+
+  let subscriptionType = row.subscription_type;
+  if (row.active_plan_trial === "BUSINESS_LARGE") {
+    subscriptionType = "BUSINESS_TRIAL";
+  } else if (row.active_plan_trial === "ENTERPRISE") {
+    subscriptionType = "ENTERPRISE_TRIAL";
+  } else if (row.active_plan_trial) {
+    subscriptionType = "PLAN_TRIAL";
+  }
+
+  return {
+    snapshot: {
+      subscription_type: subscriptionType,
+      subscription_status: row.subscription_status,
+      plan_name: row.plan_name,
+      business_plan_override: row.business_plan_override,
+      team_member_limit_override: row.team_member_limit_override,
+      active_plan_trial: row.active_plan_trial,
+      plan_trial_end_date: row.plan_trial_end_date,
+      is_ltd: row.is_ltd,
+      redeemed_codes_count: row.redeemed_codes_count,
+      appsumo_business_eligible: row.is_ltd && row.redeemed_codes_count >= 5,
+      quantity: row.quantity,
+      billing_provider: row.billing_provider,
+    },
+    downgradeGraceEndsAt: row.downgrade_grace_ends_at,
+    downgradeReason: row.downgrade_reason,
+  };
+}
+
+async function getOrgActiveNonGuestMembers(
+  client: Pick<typeof db, "query">,
+  ownerId: string
+): Promise<IOrgMemberSeatInfo[]> {
+  const res = await client.query(
+    `SELECT
+       LOWER(tmiv.email) AS email,
+       MAX(tmiv.name) AS name,
+       BOOL_OR(COALESCE(r.owner, FALSE) OR t.user_id = tm.user_id) AS is_owner,
+       BOOL_OR(COALESCE(r.admin_role, FALSE)) AS is_admin,
+       BOOL_OR(COALESCE(tm.is_read_only, FALSE)) AS is_read_only,
+       MAX(tm.created_at) AS latest_created_at
+     FROM team_member_info_view tmiv
+     JOIN teams t ON tmiv.team_id = t.id
+     JOIN team_members tm ON tmiv.team_member_id = tm.id
+     LEFT JOIN roles r ON r.id = tm.role_id
+     WHERE t.user_id = $1
+       AND tm.active IS TRUE
+       AND NOT EXISTS (
+         SELECT 1
+         FROM project_members pm_guest
+         WHERE pm_guest.team_member_id = tm.id
+           AND pm_guest.project_access_level_id = (
+             SELECT id FROM project_access_levels WHERE key = 'GUEST'
+           )
+           AND NOT EXISTS (
+             SELECT 1
+             FROM project_members pm_non_guest
+             WHERE pm_non_guest.team_member_id = tm.id
+               AND pm_non_guest.project_access_level_id != (
+                 SELECT id FROM project_access_levels WHERE key = 'GUEST'
+               )
+           )
+       )
+     GROUP BY LOWER(tmiv.email)
+     ORDER BY MAX(tm.created_at) DESC, LOWER(tmiv.email) ASC`,
+    [ownerId]
+  );
+
+  return res.rows;
+}
+
+/**
+ * Evaluates an organization's active non-guest member count against its current seat limit.
+ * Preserves any existing downgrade grace deadline; when LTD_DOWNGRADE_ENFORCE=true and the
+ * grace period has expired, marks excess non-owner/non-admin members read-only across all teams.
+ */
+export async function applyPlanDowngrade(
+  ownerId: string,
+  reason: string,
+  client?: PoolClient
+): Promise<IDowngradeResult> {
+  if (!ownerId || isSelfHostedDeployment()) {
+    return { overLimit: false, activeCount: 0, seatLimit: null, graceEndsAt: null, restrictedCount: 0 };
+  }
+
+  return withClient(client, async (tx) => {
+    const { snapshot } = await getOrgPlanSnapshot(tx, ownerId);
+    const entitlements = resolveEntitlements(snapshot);
+    const seatLimit = entitlements.seatLimit;
+
+    const members = await getOrgActiveNonGuestMembers(tx, ownerId);
+    const activeCount = members.length;
+
+    if (seatLimit === null || seatLimit === UNLIMITED || activeCount <= seatLimit) {
+      return {
+        overLimit: false,
+        activeCount,
+        seatLimit,
+        graceEndsAt: null,
+        restrictedCount: 0,
+      };
+    }
+
+    const graceDays = getGraceDays();
+    const graceRes = await tx.query<{ downgrade_grace_ends_at: Date | string | null }>(
+      `UPDATE organizations
+       SET downgrade_grace_ends_at = COALESCE(downgrade_grace_ends_at, NOW() + ($2 || ' days')::INTERVAL),
+           downgrade_reason = COALESCE(downgrade_reason, $3)
+       WHERE user_id = $1
+       RETURNING downgrade_grace_ends_at`,
+      [ownerId, String(graceDays), reason]
+    );
+
+    const graceEndsAt = graceRes.rows[0]?.downgrade_grace_ends_at ?? null;
+    const enforce = process.env.LTD_DOWNGRADE_ENFORCE === "true";
+    const graceExpired = graceEndsAt ? new Date(graceEndsAt).getTime() <= Date.now() : false;
+
+    if (!enforce || !graceExpired) {
+      return {
+        overLimit: true,
+        activeCount,
+        seatLimit,
+        graceEndsAt,
+        restrictedCount: 0,
+      };
+    }
+
+    const privilegedCount = members.filter((m) => m.is_owner || m.is_admin).length;
+    const nonPrivileged = members.filter((m) => !m.is_owner && !m.is_admin);
+    const remainingSlots = Math.max(0, seatLimit - privilegedCount);
+    const excessCount = Math.max(0, nonPrivileged.length - remainingSlots);
+    const emailsToRestrict = nonPrivileged.slice(0, excessCount).map((m) => m.email);
+
+    if (emailsToRestrict.length === 0) {
+      return {
+        overLimit: true,
+        activeCount,
+        seatLimit,
+        graceEndsAt,
+        restrictedCount: 0,
+      };
+    }
+
+    await tx.query(
+      `UPDATE team_members tm
+       SET is_read_only = TRUE,
+           restricted_by_release = $3,
+           restricted_at = NOW()
+       FROM teams t, users u
+       WHERE tm.team_id = t.id
+         AND tm.user_id = u.id
+         AND t.user_id = $1
+         AND tm.active IS TRUE
+         AND LOWER(u.email) = ANY($2::text[])`,
+      [ownerId, emailsToRestrict, RESTRICTED_BY_RELEASE_TAG]
+    );
+
+    return {
+      overLimit: true,
+      activeCount,
+      seatLimit,
+      graceEndsAt,
+      restrictedCount: emailsToRestrict.length,
+    };
+  });
+}
+
+/**
+ * Returns the organization's current member overage status and active non-guest members.
+ */
+export async function getMemberOverage(ownerId: string): Promise<IMemberOverageInfo> {
+  const { snapshot, downgradeGraceEndsAt, downgradeReason } = await getOrgPlanSnapshot(db, ownerId);
+  const entitlements = resolveEntitlements(snapshot);
+  const seatLimit = entitlements.seatLimit;
+  const members = await getOrgActiveNonGuestMembers(db, ownerId);
+  const activeCount = members.length;
+  const isOverLimit = seatLimit !== null && seatLimit !== UNLIMITED && activeCount > seatLimit;
+  const overageCount = isOverLimit ? activeCount - (seatLimit as number) : 0;
+
+  return {
+    isOverLimit,
+    seatLimit,
+    activeCount,
+    overageCount,
+    graceEndsAt: downgradeGraceEndsAt,
+    downgradeReason,
+    members,
+  };
+}
+
+/**
+ * Allows the organization owner to select up to `seatLimit` members (including owners/admins)
+ * to retain full access, syncing `is_read_only` across all teams for `(ownerId, email)`.
+ */
+export async function selectRetainedMembers(
+  ownerId: string,
+  retainedEmails: string[]
+): Promise<{ retainedCount: number; restrictedCount: number }> {
+  const normalizedRetained = new Set(
+    retainedEmails.map((e) => e.trim().toLowerCase()).filter(Boolean)
+  );
+
+  const result = await withClient(undefined, async (tx) => {
+    const { snapshot } = await getOrgPlanSnapshot(tx, ownerId);
+    const entitlements = resolveEntitlements(snapshot);
+    const seatLimit = entitlements.seatLimit;
+    const members = await getOrgActiveNonGuestMembers(tx, ownerId);
+
+    const privilegedEmails = members.filter((m) => m.is_owner || m.is_admin).map((m) => m.email);
+    const nonPrivileged = members.filter((m) => !m.is_owner && !m.is_admin);
+
+    const selectedNonPrivileged = nonPrivileged
+      .filter((m) => normalizedRetained.has(m.email))
+      .map((m) => m.email);
+
+    if (seatLimit !== null && seatLimit !== UNLIMITED) {
+      const maxNonPrivileged = Math.max(0, seatLimit - privilegedEmails.length);
+      if (selectedNonPrivileged.length > maxNonPrivileged) {
+        const err = new Error(
+          `You can retain at most ${maxNonPrivileged} non-admin member(s) on your current plan.`
+        );
+        (err as Error & { statusCode?: number }).statusCode = 400;
+        throw err;
+      }
+    }
+
+    const retainAll = [...privilegedEmails, ...selectedNonPrivileged];
+    const restrictEmails = nonPrivileged
+      .filter((m) => !normalizedRetained.has(m.email))
+      .map((m) => m.email);
+
+    if (retainAll.length > 0) {
+      await tx.query(
+        `UPDATE team_members tm
+         SET is_read_only = FALSE,
+             restricted_by_release = NULL,
+             restricted_at = NULL
+         FROM teams t, users u
+         WHERE tm.team_id = t.id
+           AND tm.user_id = u.id
+           AND t.user_id = $1
+           AND tm.active IS TRUE
+           AND LOWER(u.email) = ANY($2::text[])`,
+        [ownerId, retainAll]
+      );
+    }
+
+    if (restrictEmails.length > 0) {
+      await tx.query(
+        `UPDATE team_members tm
+         SET is_read_only = TRUE,
+             restricted_by_release = $3,
+             restricted_at = COALESCE(tm.restricted_at, NOW())
+         FROM teams t, users u
+         WHERE tm.team_id = t.id
+           AND tm.user_id = u.id
+           AND t.user_id = $1
+           AND tm.active IS TRUE
+           AND LOWER(u.email) = ANY($2::text[])`,
+        [ownerId, restrictEmails, RESTRICTED_BY_RELEASE_TAG]
+      );
+    }
+
+    return {
+      retainedCount: retainAll.length,
+      restrictedCount: restrictEmails.length,
+    };
+  });
+
+  await emitOrgEntitlementsUpdated(ownerId, "member_overage_updated");
+  return result;
+}
+
+/**
+ * Restores all read-only members and clears downgrade grace state when an organization upgrades.
+ */
+export async function restoreOrgMembersOnUpgrade(
+  ownerId: string,
+  client?: PoolClient
+): Promise<void> {
+  if (!ownerId) return;
+
+  await withClient(client, async (tx) => {
+    await tx.query(
+      `UPDATE team_members tm
+       SET is_read_only = FALSE,
+           restricted_by_release = NULL,
+           restricted_at = NULL
+       FROM teams t
+       WHERE tm.team_id = t.id
+         AND t.user_id = $1
+         AND tm.is_read_only IS TRUE`,
+      [ownerId]
+    );
+
+    await tx.query(
+      `UPDATE organizations
+       SET downgrade_grace_ends_at = NULL,
+           downgrade_reason = NULL
+       WHERE user_id = $1`,
+      [ownerId]
+    );
+  });
+
+  await emitOrgEntitlementsUpdated(ownerId, "plan_upgraded");
+}

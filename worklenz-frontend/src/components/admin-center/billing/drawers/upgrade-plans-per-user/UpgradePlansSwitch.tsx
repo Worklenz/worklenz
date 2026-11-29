@@ -1,5 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Spin } from '@/shared/antd-imports';
+import { useTranslation } from 'react-i18next';
+import UpgradePlansLKR from '../upgrade-plans-lkr/upgrade-plans-lkr';
+import { isLtdUpgradePathEnabled } from '@/utils/subscription-utils';
+import { Button, Result, Spin } from '@/shared/antd-imports';
 import { billingApiService, type IPerUserPlansResponse } from '@/api/admin-center/billing.api.service';
 import UpgradePlans from '@/components/admin-center/billing/drawers/upgrade-plans/UpgradePlans';
 import PerUserUpgradePlans from './PerUserUpgradePlans';
@@ -12,10 +15,14 @@ import logger from '@/utils/errorLogger';
  */
 interface UpgradePlansSwitchProps {
   /** Reports which pricing is shown, so the host modal can size itself to it. */
+  regionalPlans?: boolean;
+  expectsLtdOffer?: boolean;
   onModeChange?: (perUser: boolean) => void;
 }
 
-const UpgradePlansSwitch: React.FC<UpgradePlansSwitchProps> = ({ onModeChange }) => {
+const UpgradePlansSwitch: React.FC<UpgradePlansSwitchProps> = ({ onModeChange, regionalPlans = false, expectsLtdOffer = false }) => {
+  const { t } = useTranslation('per-user-pricing');
+  const [attempt, setAttempt] = useState(0);
   const [perUser, setPerUser] = useState<IPerUserPlansResponse | null | undefined>(undefined);
 
   useEffect(() => {
@@ -23,7 +30,7 @@ const UpgradePlansSwitch: React.FC<UpgradePlansSwitchProps> = ({ onModeChange })
     billingApiService
       .getPerUserPlans()
       .then(response => {
-        if (!cancelled) setPerUser(response.done && response.body?.plans?.length ? response.body : null);
+        if (!cancelled) setPerUser(response.done && Array.isArray(response.body?.plans) ? response.body : null);
       })
       .catch(error => {
         logger.error('Failed to load per-user plans', error);
@@ -32,11 +39,11 @@ const UpgradePlansSwitch: React.FC<UpgradePlansSwitchProps> = ({ onModeChange })
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [attempt]);
 
   useEffect(() => {
-    if (perUser !== undefined) onModeChange?.(!!perUser);
-  }, [perUser, onModeChange]);
+    if (perUser !== undefined) onModeChange?.(!!perUser?.plans.length && (!regionalPlans || perUser.has_ltd_codes));
+  }, [perUser, onModeChange, regionalPlans]);
 
   if (perUser === undefined) {
     return (
@@ -46,7 +53,23 @@ const UpgradePlansSwitch: React.FC<UpgradePlansSwitchProps> = ({ onModeChange })
     );
   }
 
-  return perUser ? <PerUserUpgradePlans data={perUser} /> : <UpgradePlans />;
+  if (isLtdUpgradePathEnabled() && (perUser?.has_ltd_codes || (!perUser && expectsLtdOffer))) {
+    if (!perUser?.plans.some(plan => plan.plan_key === 'business_appsumo_expansion')) {
+      return (
+        <Result
+          status="info"
+          title={t('offerUnavailable', { defaultValue: 'Your Life Time Deal offer is currently unavailable.' })}
+          extra={<Button onClick={() => { setPerUser(undefined); setAttempt(count => count + 1); }}>
+            {t('retryOffer', { defaultValue: 'Try again' })}
+          </Button>}
+        />
+      );
+    }
+  } else if (regionalPlans) {
+    return <UpgradePlansLKR />;
+  }
+
+  return perUser?.plans.length ? <PerUserUpgradePlans data={perUser} /> : <UpgradePlans />;
 };
 
 export default UpgradePlansSwitch;

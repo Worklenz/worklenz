@@ -157,7 +157,7 @@ const TaskDrawerTimeLog = ({ t, refreshTrigger = 0, isGuest = false }: TaskDrawe
                         trackAppSumoEvent(AppSumoUpsellEvents.LOCKED_HISTORY_VIEW_CLICKED, { feature: 'time_log_history' });
                         trackAppSumoEvent(AppSumoUpsellEvents.UPGRADE_NOW_CLICKED, { feature: 'time_log_history' });
                       }
-                      dispatch(toggleUpgradeModal());
+                      dispatch(toggleUpgradeModal('task_drawer_time_log'));
                     }}
                   >
                     {t('upgradeNow', { defaultValue: 'Upgrade Now' })}

@@ -97,6 +97,26 @@ export interface IPerUserPlansResponse {
   has_billing_subscription: boolean;
 }
 
+export interface IMemberOverageMember {
+  id?: string;
+  name?: string;
+  email: string;
+  avatar_url?: string | null;
+  role?: string;
+  is_admin?: boolean;
+  is_owner?: boolean;
+  is_read_only?: boolean;
+}
+
+export interface IMemberOverageResponse {
+  is_over_limit?: boolean;
+  seats: number;
+  count: number;
+  members: IMemberOverageMember[];
+  retained_emails?: string[];
+  downgrade_grace_ends_at?: string | null;
+}
+
 const rootUrl = `${API_BASE_URL}/billing`;
 export const billingApiService = {
   /** Per-user plans sold on Paddle Billing; `plans` is empty until they are activated. */
@@ -449,5 +469,28 @@ export const billingApiService = {
     a.download = `receipt-${receiptNumber}.pdf`;
     a.click();
     URL.revokeObjectURL(url);
+  },
+
+  async requestUpgrade(): Promise<IServerResponse<{ sent?: boolean; message?: string }>> {
+    const response = await apiClient.post<IServerResponse<{ sent?: boolean; message?: string }>>(
+      `${API_BASE_URL}/admin-center/billing/request-upgrade`
+    );
+    return response.data;
+  },
+
+  async getMemberOverage(): Promise<IServerResponse<IMemberOverageResponse>> {
+    const response = await apiClient.get<IServerResponse<IMemberOverageResponse>>(
+      `${rootUrl}/member-overage`
+    );
+    return response.data;
+  },
+
+  async selectRetainedMembers(
+    emails: string[]
+  ): Promise<IServerResponse<{ retained_emails?: string[]; updated?: number }>> {
+    const response = await apiClient.post<
+      IServerResponse<{ retained_emails?: string[]; updated?: number }>
+    >(`${rootUrl}/retained-members`, { emails });
+    return response.data;
   },
 };

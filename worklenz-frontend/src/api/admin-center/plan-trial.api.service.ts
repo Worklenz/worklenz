@@ -93,4 +93,16 @@ export class PlanTrialApiService {
     const response = await apiClient.get<IServerResponse<any[]>>(url);
     return response.data;
   }
+
+  /**
+   * Mark the Day 15 trial-end screen as seen for the current trial/session.
+   */
+  public static async markTrialEndScreenSeen(): Promise<
+    IServerResponse<{ trial_end_screen_seen_at?: string }>
+  > {
+    const response = await apiClient.post<IServerResponse<{ trial_end_screen_seen_at?: string }>>(
+      `${this.rootUrl}/plan-trials/trial/end-screen-seen`
+    );
+    return response.data;
+  }
 }

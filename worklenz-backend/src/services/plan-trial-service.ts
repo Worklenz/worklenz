@@ -1,6 +1,7 @@
 import db from "../config/db";
 import { log_error } from "../shared/utils";
 import { ServerResponse } from "../models/server-response";
+import { applyPlanDowngrade } from "./plan-downgrade-service";
 
 export interface IPlanTrialInfo {
   trial_id?: string;
@@ -274,9 +275,9 @@ export class PlanTrialService {
   }
 
   /**
-   * Expire overdue trials (called by scheduled job)
+   * Expire overdue trials and return the distinct affected organization owner user IDs.
    */
-  public static async expireOverdueTrials(): Promise<number> {
+  public static async expireOverdueTrialsWithOwners(): Promise<string[]> {
     try {
       const result = await db.query(
         `UPDATE licensing_plan_trials
@@ -284,7 +285,7 @@ export class PlanTrialService {
              updated_at = NOW()
          WHERE is_active = TRUE
            AND trial_end_date < NOW()
-         RETURNING id`
+         RETURNING id, user_id`
       );
 
       const expiredCount = result.rows.length;
@@ -293,11 +294,29 @@ export class PlanTrialService {
         console.log(`Expired ${expiredCount} overdue plan trials`);
       }
 
-      return expiredCount;
+      const ownerIds = new Set<string>();
+      for (const row of result.rows) {
+        if (row.user_id) ownerIds.add(row.user_id);
+      }
+
+      const owners = Array.from(ownerIds);
+      for (const ownerId of owners) {
+        await applyPlanDowngrade(ownerId, "trial_expired");
+      }
+
+      return owners;
     } catch (error) {
       log_error(error);
-      return 0;
+      return [];
     }
+  }
+
+  /**
+   * Expire overdue trials (called by scheduled job)
+   */
+  public static async expireOverdueTrials(): Promise<number> {
+    const owners = await this.expireOverdueTrialsWithOwners();
+    return owners.length;
   }
 
   /**
@@ -329,6 +348,31 @@ export class PlanTrialService {
     } catch (error) {
       log_error(error);
       return [];
+    }
+  }
+
+  /**
+   * Mark the trial end screen as seen so it is not shown repeatedly.
+   */
+  public static async markEndScreenSeen(userId: string, trialId?: string): Promise<ServerResponse<any>> {
+    try {
+      const result = await db.query(
+        `UPDATE licensing_plan_trials
+         SET trial_end_screen_seen_at = COALESCE(trial_end_screen_seen_at, NOW()),
+             updated_at = NOW()
+         WHERE user_id = $1
+           AND ($2::uuid IS NULL OR id = $2::uuid)
+         RETURNING id, trial_end_screen_seen_at`,
+        [userId, trialId ?? null]
+      );
+
+      return new ServerResponse(true, {
+        updated: result.rows.length,
+        trial_end_screen_seen_at: result.rows[0]?.trial_end_screen_seen_at ?? null,
+      });
+    } catch (error) {
+      log_error(error);
+      return new ServerResponse(false, null, "Failed to mark trial end screen as seen");
     }
   }
 

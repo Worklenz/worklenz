@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AppSumoPopup } from '../AppSumoPopup';
+import { triggerAppSumoIntentPopup } from '@/config/appsumo-promo.config';
 import { MixpanelBillingEvents } from '@/types/mixpanel-events.types';
 
 const { mockClaim, mockTrack, mockDispatch } = vi.hoisted(() => ({
@@ -58,6 +59,7 @@ describe('AppSumoPopup', () => {
     vi.clearAllMocks();
     vi.spyOn(window, 'getComputedStyle').mockImplementation(elt => realGetComputedStyle(elt));
     vi.mocked(localStorage.getItem).mockReturnValue(null);
+    vi.mocked(sessionStorage.getItem).mockReturnValue(null);
     mockClaim.mockResolvedValue(allowed);
   });
 
@@ -111,6 +113,13 @@ describe('AppSumoPopup', () => {
 
     expect(mockClaim).not.toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: CTA_LABEL })).not.toBeInTheDocument();
+  });
+
+  it('suppresses automatic offers for a week even when an older server sends a daily interval', async () => {
+    vi.mocked(localStorage.getItem).mockReturnValue(String(Date.now() - 6 * 24 * 60 * 60 * 1000));
+    render(<AppSumoPopup isAppSumoUser frequencyDays={1} />);
+    await flush();
+    expect(mockClaim).not.toHaveBeenCalled();
   });
 
   it('honours a legacy toDateString() stamp written before the epoch-ms format', async () => {
@@ -235,5 +244,50 @@ describe('AppSumoPopup', () => {
       billing: 'annual',
       previous_billing: 'monthly',
     });
+  });
+
+  it('enforces 1-interruption-per-session cap for passive auto-open', async () => {
+    vi.mocked(sessionStorage.getItem).mockReturnValue('1');
+
+    render(<AppSumoPopup isAppSumoUser frequencyDays={1} />);
+    await flush();
+
+    expect(mockClaim).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: CTA_LABEL })).not.toBeInTheDocument();
+  });
+
+  it('opens on business-intent trigger even within 7-day passive cooldown and claims session interruption', async () => {
+    vi.mocked(localStorage.getItem).mockReturnValue(String(Date.now() - 60 * 60 * 1000));
+
+    render(<AppSumoPopup isAppSumoUser frequencyDays={7} />);
+    await flush();
+    expect(screen.queryByRole('button', { name: CTA_LABEL })).not.toBeInTheDocument();
+
+    act(() => {
+      triggerAppSumoIntentPopup('seat_limit');
+    });
+
+    expect(await screen.findByRole('button', { name: CTA_LABEL })).toBeInTheDocument();
+    expect(sessionStorage.setItem).toHaveBeenCalledWith('appsumo-popup-session-interruption', '1');
+    expect(mockTrack).toHaveBeenCalledWith(MixpanelBillingEvents.APPSUMO_PROMO_POPUP_VIEWED, {
+      source_component: 'seat_limit',
+      billing: 'annual',
+    });
+  });
+
+  it('ignores business-intent trigger once session interruption has already been claimed', async () => {
+    vi.mocked(localStorage.getItem).mockReturnValue(String(Date.now() - 60 * 60 * 1000));
+    vi.mocked(sessionStorage.getItem).mockReturnValue('1');
+
+    render(<AppSumoPopup isAppSumoUser frequencyDays={7} />);
+    await flush();
+
+    act(() => {
+      triggerAppSumoIntentPopup('seat_limit');
+    });
+    await flush();
+
+    expect(screen.queryByRole('button', { name: CTA_LABEL })).not.toBeInTheDocument();
+    expect(mockTrack).not.toHaveBeenCalled();
   });
 });

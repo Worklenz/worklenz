@@ -85,7 +85,7 @@ export const AppSumoUpgradeBanner = ({
     });
     onBeforeUpgrade?.();
     onClose?.();
-    dispatch(openUpgradeModal());
+    dispatch(openUpgradeModal(undefined, 'app_sumo_upgrade_banner'));
   };
 
   const handleBillingChange = (period: AppSumoBillingPeriod) => {

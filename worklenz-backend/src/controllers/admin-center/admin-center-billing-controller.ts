@@ -5,7 +5,15 @@ import db from "../../config/db";
 import { ServerResponse } from "../../models/server-response";
 import WorklenzControllerBase from "../worklenz-controller-base";
 import HandleExceptions from "../../decorators/handle-exceptions";
-import { calculateMonthDays, megabytesToBytes } from "../../shared/utils";
+import { calculateMonthDays, megabytesToBytes, sanitizePlainText } from "../../shared/utils";
+import { emitOrgEntitlementsUpdated } from "../../shared/entitlements/entitlements-events";
+import {
+  applyPlanDowngrade,
+  getMemberOverage,
+  restoreOrgMembersOnUpgrade,
+  selectRetainedMembers,
+} from "../../services/plan-downgrade-service";
+import { NotificationsService } from "../../services/notifications/notifications.service";
 import moment from "moment";
 import { calculateStorage } from "../../shared/s3";
 import {
@@ -504,6 +512,15 @@ export default class AdminCenterBillingController extends WorklenzControllerBase
         .send(new ServerResponse(false, [], "You are not allowed to change the plan of this team."));
     }
 
+    const validCodes = `SELECT 1 FROM licensing_coupon_codes
+      WHERE redeemed_by = $1 AND is_redeemed IS TRUE AND is_refunded IS FALSE`;
+    const rejectLtd = () => res.status(403).send(new ServerResponse(
+      false, { error_code: "LTD_CANNOT_SWITCH_TO_FREE" }, "Lifetime deal organizations cannot switch to the Free Plan."
+    ));
+    if ((await db.query(`${validCodes} LIMIT 1`, [ownerId])).rows.length) {
+      return rejectLtd();
+    }
+
     if (limits && ownerId) {
       if (parseInt(limits.team_member_limit) !== 0) {
         const teamMemberCount = await getTeamMemberCount(ownerId);
@@ -554,8 +571,25 @@ export default class AdminCenterBillingController extends WorklenzControllerBase
             trial_in_progress   = FALSE,
             subscription_status = 'free',
             storage             = (SELECT free_tier_storage FROM licensing_settings)
-        WHERE user_id = $1;`;
-      await db.query(update_q, [ownerId]);
+        WHERE user_id = $1 AND NOT EXISTS (${validCodes}) RETURNING user_id;`;
+      const client = await db.connect();
+      try {
+        await client.query("BEGIN");
+        // Redemption updates the same organization row. Read the codes again after
+        // acquiring its lock so a concurrent redemption always retains the LTD.
+        await client.query("SELECT user_id FROM organizations WHERE user_id = $1 FOR UPDATE", [ownerId]);
+        const updated = await client.query(update_q, [ownerId]);
+        await client.query("COMMIT");
+        if (!updated.rows.length) return rejectLtd();
+      } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+      } finally {
+        client.release();
+      }
+
+      await emitOrgEntitlementsUpdated(ownerId, "switch_to_free_plan");
+      await applyPlanDowngrade(ownerId, "switch_to_free_plan");
 
       return res
         .status(200)
@@ -604,7 +638,7 @@ export default class AdminCenterBillingController extends WorklenzControllerBase
         return res.status(200).send(failure);
       }
 
-      const checkQ = `SELECT  sum(team_members_limit) AS team_member_total FROM licensing_coupon_codes WHERE redeemed_by = $1 AND is_redeemed IS TRUE;`;
+      const checkQ = `SELECT  sum(team_members_limit) AS team_member_total FROM licensing_coupon_codes WHERE redeemed_by = $1 AND is_redeemed IS TRUE AND is_refunded IS FALSE;`;
       const checkResult = await client.query(checkQ, [req.user?.owner_id]);
       const [total] = checkResult.rows;
 
@@ -635,7 +669,7 @@ export default class AdminCenterBillingController extends WorklenzControllerBase
       const updateQ2 = `UPDATE organizations
           SET subscription_status = 'life_time_deal',
               trial_in_progress   = FALSE,
-              storage = (SELECT sum(storage_limit) FROM licensing_coupon_codes WHERE redeemed_by = $1),
+              storage = (SELECT sum(storage_limit) FROM licensing_coupon_codes WHERE redeemed_by = $1 AND is_redeemed IS TRUE AND is_refunded IS FALSE),
               license_type_id = (SELECT id FROM sys_license_types WHERE key = 'LIFE_TIME_DEAL') 
           WHERE user_id = $1;`;
       await client.query(updateQ2, [req.user?.owner_id]);
@@ -653,9 +687,15 @@ export default class AdminCenterBillingController extends WorklenzControllerBase
         // Upgrade to Business Plan
         const businessPlanQ = `UPDATE organizations
           SET business_plan_override = TRUE,
-              team_member_limit_override = TRUE
+              team_member_limit_override = TRUE,
+              override_origin = COALESCE(override_origin, 'appsumo_codes')
           WHERE user_id = $1;`;
         await client.query(businessPlanQ, [req.user?.owner_id]);
+        if (req.user?.owner_id) {
+          await restoreOrgMembersOnUpgrade(req.user.owner_id, client);
+        }
+      } else if (req.user?.owner_id) {
+        await applyPlanDowngrade(req.user.owner_id, "ltd_redeem", client);
       }
 
       await client.query("COMMIT");
@@ -664,6 +704,10 @@ export default class AdminCenterBillingController extends WorklenzControllerBase
       throw error;
     } finally {
       client.release();
+    }
+
+    if (req.user?.owner_id) {
+      await emitOrgEntitlementsUpdated(req.user.owner_id, "appsumo_redeem");
     }
 
     return res
@@ -709,5 +753,103 @@ export default class AdminCenterBillingController extends WorklenzControllerBase
     }
 
     return res.status(200).send(new ServerResponse(true, countdownData));
+  }
+
+  @HandleExceptions()
+  public static async getMemberOverage(
+    req: IWorkLenzRequest,
+    res: IWorkLenzResponse
+  ): Promise<IWorkLenzResponse> {
+    const ownerId = req.user?.owner_id;
+    if (!ownerId) {
+      return res.status(401).send(new ServerResponse(false, null, "Unauthorized"));
+    }
+
+    const overage = await getMemberOverage(ownerId);
+    return res.status(200).send(new ServerResponse(true, overage));
+  }
+
+  @HandleExceptions()
+  public static async selectRetainedMembers(
+    req: IWorkLenzRequest,
+    res: IWorkLenzResponse
+  ): Promise<IWorkLenzResponse> {
+    const ownerId = req.user?.owner_id;
+    if (!ownerId) {
+      return res.status(401).send(new ServerResponse(false, null, "Unauthorized"));
+    }
+
+    const retainedEmails = Array.isArray(req.body?.retained_emails)
+      ? req.body.retained_emails.filter((e: unknown): e is string => typeof e === "string")
+      : null;
+
+    if (!retainedEmails) {
+      return res.status(400).send(new ServerResponse(false, null, "retained_emails array is required"));
+    }
+
+    try {
+      const result = await selectRetainedMembers(ownerId, retainedEmails);
+      return res.status(200).send(new ServerResponse(true, result, "Member access updated."));
+    } catch (error: any) {
+      const status = error?.statusCode === 400 ? 400 : 500;
+      return res.status(status).send(new ServerResponse(false, null, error?.message || "Failed to update members"));
+    }
+  }
+
+  /**
+   * Allow a non-admin team member to notify the organization owner to upgrade.
+   * POST /api/v1/admin-center/billing/request-upgrade
+   */
+  @HandleExceptions()
+  public static async requestUpgrade(
+    req: IWorkLenzRequest,
+    res: IWorkLenzResponse
+  ): Promise<IWorkLenzResponse> {
+    if (!req.user?.id || !req.user?.team_id) {
+      return res.status(401).send(new ServerResponse(false, null, "Unauthorized"));
+    }
+
+    const ownerId = req.user.owner_id || (await getOwnerIdByTeam(req.user.team_id));
+    if (!ownerId) {
+      return res
+        .status(400)
+        .send(new ServerResponse(false, null, "Organization owner not found."));
+    }
+
+    const rawFeature = typeof req.body?.feature === "string" ? req.body.feature.trim() : "";
+    const safeFeature = rawFeature ? sanitizePlainText(rawFeature) : "";
+    const safeRequesterName = sanitizePlainText(req.user.name || req.user.email || "A team member");
+    const featureClause = safeFeature ? ` to unlock ${safeFeature}` : "";
+    const message = `<b>${safeRequesterName}</b> requested an upgrade to the Business plan${featureClause}.`;
+
+    try {
+      await db.query("SELECT create_notification($1, $2, $3, $4, $5) AS res;", [
+        ownerId,
+        req.user.team_id,
+        null,
+        null,
+        message,
+      ]);
+    } catch {
+      // Graceful fallback: still emit real-time notification even if DB notification insert fails
+    }
+
+    await NotificationsService.sendNotificationToUser(
+      ownerId,
+      req.user.id,
+      req.user.team_name || "",
+      req.user.team_id,
+      message,
+    );
+
+    return res
+      .status(200)
+      .send(
+        new ServerResponse(
+          true,
+          { sent: true },
+          "Upgrade request sent to your organization admin."
+        )
+      );
   }
 }

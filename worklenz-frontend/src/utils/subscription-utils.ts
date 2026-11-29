@@ -348,6 +348,15 @@ export const shouldRestrictProjectHealth = (session: ILocalSession | null): bool
   return false;
 };
 
+export const isLtdUpgradePathEnabled = () => import.meta.env.VITE_LTD_UPGRADE_PATH_V2 === 'true';
+
+export const shouldShowNavbarUpgrade = (session: ILocalSession | null): boolean => {
+  if (!session || session.deployment_mode === 'self_hosted') return false;
+  if (session.subscription_type === ISUBSCRIPTION_TYPE.TRIAL) return true;
+  if (!isLtdUpgradePathEnabled() || hasBusinessFeatureAccess(session)) return false;
+  return session.subscription_type === ISUBSCRIPTION_TYPE.FREE || isAppSumoUser(session);
+};
+
 const LIFETIME_KEYWORDS = ['appsumo', 'life_time_deal', 'lifetime', 'life time'];
 
 /**

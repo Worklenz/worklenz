@@ -687,7 +687,7 @@ const TaskComments = ({ taskId, t, isGuest = false }: { taskId?: string; t: TFun
                             trackAppSumoEvent(AppSumoUpsellEvents.LOCKED_HISTORY_VIEW_CLICKED, { feature: 'comment_history' });
                             trackAppSumoEvent(AppSumoUpsellEvents.UPGRADE_NOW_CLICKED, { feature: 'comment_history' });
                           }
-                          dispatch(toggleUpgradeModal());
+                          dispatch(toggleUpgradeModal('task_comments'));
                         }}
                       >
                         {t('upgradeNow', { defaultValue: 'Upgrade Now' })}

@@ -70,7 +70,7 @@ const CustomColumnsSettingsSection = ({
   const handleAddColumn = () => {
     if (disabled) return;
     if (isFree || hasReachedCustomFieldLimit) {
-      dispatch(toggleUpgradeModal());
+      dispatch(toggleUpgradeModal('custom_columns_settings_section'));
       return;
     }
     dispatch(setCustomColumnModalAttributes({ modalType: 'create', columnId: null }));

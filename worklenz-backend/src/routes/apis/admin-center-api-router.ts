@@ -203,6 +203,11 @@ adminCenterApiRouter.get("/billing/switch-to-free-plan/:id", teamOwnerOrAdminVal
 adminCenterApiRouter.get("/billing/free-plan", teamOwnerOrAdminValidator, safeControllerFunction(AdminCenterBillingController.getFreePlanLimits));
 
 adminCenterApiRouter.post("/billing/redeem", teamOwnerOrAdminValidator, safeControllerFunction(AdminCenterBillingController.redeem));
+adminCenterApiRouter.get("/billing/member-overage", teamOwnerOrAdminValidator, safeControllerFunction(AdminCenterBillingController.getMemberOverage));
+adminCenterApiRouter.post("/billing/member-overage/select", teamOwnerOrAdminValidator, safeControllerFunction(AdminCenterBillingController.selectRetainedMembers));
+
+// Non-admin team member request to notify the organization owner to upgrade.
+adminCenterApiRouter.post("/billing/request-upgrade", safeControllerFunction(AdminCenterBillingController.requestUpgrade));
 
 // AppSumo endpoints
 adminCenterApiRouter.get("/appsumo/countdown-widget", teamOwnerOrAdminValidator, safeControllerFunction(AdminCenterBillingController.getAppSumoCountdownWidget));

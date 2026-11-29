@@ -529,7 +529,7 @@ const AllReportsPage: React.FC = () => {
                   style={{ borderColor, background: cardBg, color: token.colorText }}
                   onClick={() => {
                     if (isBusinessLocked) {
-                      dispatch(openUpgradeModal('default'));
+                      dispatch(openUpgradeModal('default', 'all_reports_page'));
                       return;
                     }
                     if (isFinanceLocked) {

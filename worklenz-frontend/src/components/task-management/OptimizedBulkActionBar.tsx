@@ -440,7 +440,7 @@ const OptimizedBulkActionBarContent: React.FC<OptimizedBulkActionBarProps> = Rea
     // Update Redux state when opening template drawer
     const handleOpenTemplateDrawer = useCallback(async () => {
       if (isFree) {
-        dispatch(toggleUpgradeModal());
+        dispatch(toggleUpgradeModal('optimized_bulk_action_bar'));
         return;
       }
 
@@ -613,7 +613,7 @@ const OptimizedBulkActionBarContent: React.FC<OptimizedBulkActionBarProps> = Rea
 
     const handleArchive = useCallback(async () => {
       if (isFree) {
-        dispatch(toggleUpgradeModal());
+        dispatch(toggleUpgradeModal('optimized_bulk_action_bar'));
         return;
       }
       updateLoadingState('archive', true);

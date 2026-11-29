@@ -158,7 +158,7 @@ const TaskDrawerInfoTab = ({ t, canCreateTask, isGuest }: TaskDrawerInfoTabProps
             file_count: oversizedFiles.length,
           });
         }
-        dispatch(toggleUpgradeModal());
+        dispatch(toggleUpgradeModal('task_drawer_info_tab'));
       } else {
         message.error(
           t('taskInfoTab.attachments.filesTooLarge', {
@@ -566,7 +566,7 @@ const TaskDrawerInfoTab = ({ t, canCreateTask, isGuest }: TaskDrawerInfoTabProps
               if (isAppSumoUser) {
                 trackAppSumoEvent(AppSumoUpsellEvents.TASK_ATTACHMENT_UPGRADE_CLICKED, { feature: 'task_attachments' });
               }
-              dispatch(toggleUpgradeModal());
+              dispatch(toggleUpgradeModal('task_drawer_info_tab'));
             }}
             t={t}
             loadingTask={loadingTask}
@@ -589,7 +589,7 @@ const TaskDrawerInfoTab = ({ t, canCreateTask, isGuest }: TaskDrawerInfoTabProps
               if (isAppSumoUser) {
                 trackAppSumoEvent(AppSumoUpsellEvents.TASK_ATTACHMENT_UPGRADE_CLICKED, { feature: 'task_attachments' });
               }
-              dispatch(toggleUpgradeModal());
+              dispatch(toggleUpgradeModal('task_drawer_info_tab'));
             }}
             t={t}
             loadingTask={loadingTask}

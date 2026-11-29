@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useMemo, memo, useEffect, useRef } from 'react';
 import { CUSTOM_COLUMN_DEFAULT_WIDTH } from '@/utils/column-width-validation';
-import { Tooltip, Flex, Dropdown, DatePicker, Input, Popover, Button, Typography, message } from '@/shared/antd-imports';
-import { PlusOutlined, SettingOutlined, CrownOutlined, WarningOutlined } from '@/shared/antd-imports';
+import { Tooltip, Flex, Dropdown, DatePicker, Input, Button, Typography, message } from '@/shared/antd-imports';
+import { PlusOutlined, SettingOutlined, CrownOutlined, WarningOutlined, LockOutlined } from '@/shared/antd-imports';
 import { ITaskCustomColumn } from '@/types/tasks/task.types';
 import { findSelectionOption, getDependentSelectionState } from '@/utils/cascading-selection';
 import { useTranslation } from 'react-i18next';
@@ -17,8 +17,9 @@ import AvatarGroup from '@/components/AvatarGroup';
 import dayjs from 'dayjs';
 import { useAuthService } from '@/hooks/useAuth';
 import { isFreeUser, hasBusinessFeatureAccess } from '@/utils/subscription-utils';
-import { openUpgradeModal, toggleUpgradeModal } from '@/features/admin-center/admin-center.slice';
-import { ISUBSCRIPTION_TYPE } from '@/shared/constants';
+import { toggleUpgradeModal } from '@/features/admin-center/admin-center.slice';
+import { useUpgradeForCurrentUser } from '@/hooks/useUpgradeForCurrentUser';
+import { CustomColumnUpgradePopover } from './CustomColumnUpgradePopover';
 import { useAppSumoTracking } from '@/hooks/useAppSumoTracking';
 import { AppSumoUpsellEvents } from '@/types/mixpanel-events.types';
 import {
@@ -28,6 +29,16 @@ import {
 import { selectCustomColumns } from '@/features/task-management/task-management.selectors';
 import { LICENSING_SETTINGS } from '@/shared/licensing_settings';
 import { isUserGuest } from '@/lib/project/project-view-guest';
+
+const isCustomColumnOverLimit = (
+  customColumns: ReadonlyArray<{ key?: string; id?: string }> | undefined,
+  columnKey: string | undefined,
+  hasBusinessAccess: boolean
+): boolean => {
+  if (hasBusinessAccess || !customColumns?.length || !columnKey) return false;
+  const index = customColumns.findIndex(col => col.key === columnKey || col.id === columnKey);
+  return index >= LICENSING_SETTINGS.CUSTOM_FIELDS_LIMIT;
+};
 
 // Add Custom Column Button Component
 export const AddCustomColumnButton: React.FC = memo(() => {
@@ -39,9 +50,7 @@ export const AddCustomColumnButton: React.FC = memo(() => {
   const currentSession = authService.getCurrentSession();
   const isFree = isFreeUser(currentSession);
   const hasBusinessAccess = hasBusinessFeatureAccess(currentSession);
-  const isLtdUser =
-    currentSession?.subscription_type === ISUBSCRIPTION_TYPE.LIFE_TIME_DEAL ||
-    String(currentSession?.subscription_status || '').toLowerCase() === 'life_time_deal';
+  const { openUpgradeForCurrentUser } = useUpgradeForCurrentUser();
 
   const customColumns = useAppSelector(selectCustomColumns);
   const customColumnsCount = customColumns?.length ?? 0;
@@ -52,8 +61,6 @@ export const AddCustomColumnButton: React.FC = memo(() => {
 
   // At or over the custom field limit (non-business users)
   const hasReachedLimit = !hasBusinessAccess && customColumnsCount >= LICENSING_SETTINGS.CUSTOM_FIELDS_LIMIT;
-  // AppSumo/LTD users who already had >limit fields before the limit was enforced
-  const isGrandfathered = !hasBusinessAccess && isLtdUser && customColumnsCount >= LICENSING_SETTINGS.CUSTOM_FIELDS_LIMIT;
 
   const [popoverOpen, setPopoverOpen] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
@@ -85,10 +92,10 @@ export const AddCustomColumnButton: React.FC = memo(() => {
       return;
     }
     if (isFree) {
-      dispatch(toggleUpgradeModal());
+      dispatch(toggleUpgradeModal('custom_column_components'));
       return;
     }
-    if (isGrandfathered || hasReachedLimit) {
+    if (hasReachedLimit) {
       setPopoverOpen(true);
       if (isAppSumoUser) {
         trackAppSumoEvent(AppSumoUpsellEvents.CUSTOM_FIELD_LIMIT_HIT, { feature: 'custom_fields' });
@@ -178,56 +185,26 @@ export const AddCustomColumnButton: React.FC = memo(() => {
     } finally {
       setIsCreating(false);
     }
-  }, [dispatch, isFree, hasReachedLimit, isGrandfathered, isGuest, isCreating, isAppSumoUser, selectedProject, t, trackAppSumoEvent]);
+  }, [dispatch, isFree, hasReachedLimit, isGuest, isCreating, isAppSumoUser, selectedProject, t, trackAppSumoEvent]);
 
   const handleUpgradeNow = useCallback(() => {
     setPopoverOpen(false);
     if (isAppSumoUser) {
       trackAppSumoEvent(AppSumoUpsellEvents.UPGRADE_NOW_CLICKED, { feature: 'custom_fields' });
     }
-    dispatch(openUpgradeModal('customFields'));
-  }, [dispatch, isAppSumoUser, trackAppSumoEvent]);
-
-  const popoverTitle = isGrandfathered
-    ? t('customColumns.limitPopover.appSumoTitle', { defaultValue: 'Plan Upgrade Required' })
-    : t('customColumns.limitPopover.title', { defaultValue: 'Custom Field Limit Reached' });
-
-  const popoverBody = isGrandfathered
-    ? t('customColumns.limitPopover.appSumoBody', {
-        defaultValue:
-          'Adding custom fields beyond your current plan limit requires a Business plan.',
-      })
-    : t('customColumns.limitPopover.body', {
-        defaultValue:
-          'You have used all {{limit}} custom fields available on your plan. Upgrade to add unlimited custom fields to your projects.',
-        limit: LICENSING_SETTINGS.CUSTOM_FIELDS_LIMIT,
-      });
-
-  const popoverContent = (
-    <Flex vertical gap={12} style={{ maxWidth: 260 }}>
-      <Typography.Text>{popoverBody}</Typography.Text>
-      <Button type="primary" size="small" onClick={handleUpgradeNow}>
-        {t('customColumns.limitPopover.cta', { defaultValue: 'Upgrade Now' })}
-      </Button>
-    </Flex>
-  );
+    void openUpgradeForCurrentUser('custom_columns', 'customFields');
+  }, [isAppSumoUser, openUpgradeForCurrentUser, trackAppSumoEvent]);
 
   const tooltipTitle = isGuest
     ? t('customColumns.guestCannotAddColumn', { defaultValue: 'Guest users cannot add custom columns' })
-    : hasReachedLimit || isGrandfathered
+    : hasReachedLimit
       ? t('customColumns.limitPopover.title', { defaultValue: 'Custom Field Limit Reached' })
       : isFree
         ? tCommon('upgrade-plan', { defaultValue: 'Upgrade plan' })
         : t('customColumns.addCustomColumn', { defaultValue: 'Add a custom column' });
 
   return isGuest ? null : (
-    <Popover
-      open={popoverOpen}
-      title={popoverTitle}
-      content={popoverContent}
-      trigger={[]}
-      placement="bottomRight"
-    >
+    <CustomColumnUpgradePopover open={popoverOpen} onUpgrade={handleUpgradeNow}>
       <Tooltip title={!popoverOpen ? tooltipTitle : undefined} placement="top">
         <button
           ref={buttonRef}
@@ -270,7 +247,7 @@ export const AddCustomColumnButton: React.FC = memo(() => {
           )}
         </button>
       </Tooltip>
-    </Popover>
+    </CustomColumnUpgradePopover>
   );
 });
 
@@ -284,7 +261,16 @@ export const CustomColumnHeader: React.FC<{
   dragAttributes?: any;
   setDragActivatorRef?: (element: HTMLElement | null) => void;
   isGuest?: boolean;
-}> = ({ column, onSettingsClick, dragListeners, dragAttributes, setDragActivatorRef, isGuest = false }) => {
+  isLocked?: boolean;
+}> = ({
+  column,
+  onSettingsClick,
+  dragListeners,
+  dragAttributes,
+  setDragActivatorRef,
+  isGuest = false,
+  isLocked,
+}) => {
   const { t } = useTranslation('task-list-table');
   const [isHovered, setIsHovered] = useState(false);
   const [isEditing, setIsEditing] = useState(column.isEditingHeader || false);
@@ -293,6 +279,14 @@ export const CustomColumnHeader: React.FC<{
   const saveInProgressRef = useRef(false);
   const inputRef = useRef<any>(null);
   const dispatch = useAppDispatch();
+  const authService = useAuthService();
+  const currentSession = authService.getCurrentSession();
+  const hasBusinessAccess = hasBusinessFeatureAccess(currentSession);
+  const customColumns = useAppSelector(selectCustomColumns);
+  const { openUpgradeForCurrentUser } = useUpgradeForCurrentUser();
+  const isBeyondLimit =
+    isLocked ??
+    isCustomColumnOverLimit(customColumns, column.key || column.id, hasBusinessAccess);
 
   const displayName =
     getTaskCustomFieldDisplayName(column) || t('customColumns.customColumnHeader');
@@ -436,7 +430,7 @@ export const CustomColumnHeader: React.FC<{
     }
   };
 
-  if (isEditing && !isGuest) {
+  if (isEditing && !isGuest && !isBeyondLimit) {
     return (
       <Flex align="center" gap={4} wrap="nowrap" className="w-full" style={{ width: '100%', minWidth: 0 }}>
         <Input
@@ -488,26 +482,48 @@ export const CustomColumnHeader: React.FC<{
         {...dragListeners}
         title={displayName}
         className="truncate flex-1 mr-1"
-        style={{ minWidth: 0, cursor: dragListeners ? 'grab' : (!isGuest ? 'pointer' : 'default') }}
-        onClick={!isGuest ? () => setIsEditing(true) : undefined}
+        style={{
+          minWidth: 0,
+          cursor: dragListeners ? 'grab' : !isGuest && !isBeyondLimit ? 'pointer' : 'default',
+        }}
+        onClick={!isGuest && !isBeyondLimit ? () => setIsEditing(true) : undefined}
       >
         {displayName}
       </span>
-      {/* Right-side icons: settings icon only - hidden for guests */}
-      {!isGuest && (
-        <Flex align="center" gap={4} className="flex-shrink-0" onClick={e => e.stopPropagation()}>
-          <Tooltip title={t('customColumns.customColumnSettings')}>
-            <SettingOutlined
-              className={`hover:text-blue-600 dark:hover:text-blue-400 transition-all duration-200 ${
-                isHovered ? 'opacity-100 scale-100' : 'opacity-0 scale-95'
-              }`}
-              onClick={e => {
-                e.stopPropagation();
-                onSettingsClick(column.key || column.id);
-              }}
-            />
-          </Tooltip>
-        </Flex>
+      {/* Right-side icons: lock icon for 4+ columns on non-Business plans, else settings icon */}
+      {isBeyondLimit ? (
+        <Tooltip
+          title={t('customColumns.upgradeToUnlock', {
+            defaultValue: 'Upgrade to Business to unlock this custom field',
+          })}
+        >
+          <LockOutlined
+            aria-label={t('customColumns.upgradeToUnlock', {
+              defaultValue: 'Upgrade to Business to unlock this custom field',
+            })}
+            style={{ cursor: 'pointer' }}
+            onClick={e => {
+              e.stopPropagation();
+              void openUpgradeForCurrentUser('custom_columns', 'customFields');
+            }}
+          />
+        </Tooltip>
+      ) : (
+        !isGuest && (
+          <Flex align="center" gap={4} className="flex-shrink-0" onClick={e => e.stopPropagation()}>
+            <Tooltip title={t('customColumns.customColumnSettings')}>
+              <SettingOutlined
+                className={`hover:text-blue-600 dark:hover:text-blue-400 transition-all duration-200 ${
+                  isHovered ? 'opacity-100 scale-100' : 'opacity-0 scale-95'
+                }`}
+                onClick={e => {
+                  e.stopPropagation();
+                  onSettingsClick(column.key || column.id);
+                }}
+              />
+            </Tooltip>
+          </Flex>
+        )
       )}
     </Flex>
   );
@@ -525,6 +541,11 @@ export const CustomColumnCell: React.FC<{
   ) => void;
 }> = memo(({ column, task, disabled = false, updateTaskCustomColumnValue }) => {
   const { t } = useTranslation('task-list-table');
+  const authService = useAuthService();
+  const currentSession = authService.getCurrentSession();
+  const hasBusinessAccess = hasBusinessFeatureAccess(currentSession);
+  const customColumns = useAppSelector(selectCustomColumns);
+  const isBeyondLimit = isCustomColumnOverLimit(customColumns, column.key, hasBusinessAccess);
 
   const customValue = task.custom_column_values?.[column.key];
   const fieldType = column.custom_column_obj?.fieldType;
@@ -533,7 +554,7 @@ export const CustomColumnCell: React.FC<{
     return <span className="text-gray-400 text-sm">-</span>;
   }
 
-  if (disabled) {
+  if (disabled || isBeyondLimit) {
     return <ReadOnlyCustomColumnCell fieldType={fieldType} customValue={customValue} />;
   }
 

@@ -19,6 +19,9 @@ planTrialApiRouter.post("/trial/cancel", teamOwnerOrAdminValidator, PlanTrialCon
 // Convert trial to paid subscription
 planTrialApiRouter.post("/trial/convert", teamOwnerOrAdminValidator, PlanTrialController.convertTrial);
 
+// Mark post-trial end screen as seen
+planTrialApiRouter.post("/mark-end-screen-seen", PlanTrialController.markEndScreenSeen);
+
 // Get trial statistics (admin only)
 planTrialApiRouter.get("/trial/stats", PlanTrialController.getTrialStats);
 

@@ -73,4 +73,8 @@ export interface ILocalSession extends IUserType {
   mobile_app_banner_dismissed?: boolean;
   // AppSumo popup: backend-configurable reappearance interval in days
   appsumo_popup_frequency_days?: number;
+  // Release 3: Trial end & member overage lifecycle
+  is_read_only?: boolean;
+  downgrade_grace_ends_at?: string | null;
+  trial_end_screen_seen_at?: string | null;
 }

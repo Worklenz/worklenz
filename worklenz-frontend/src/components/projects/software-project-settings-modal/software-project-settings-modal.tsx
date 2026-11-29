@@ -136,7 +136,7 @@ export const SoftwareProjectSettingsModal = ({ onClose }: SoftwareProjectSetting
     }
   }, [isOpen, requestedSection]);
 
-  const handleUpgrade = useCallback(() => dispatch(toggleUpgradeModal()), [dispatch]);
+  const handleUpgrade = useCallback(() => dispatch(toggleUpgradeModal('software_project_settings_modal')), [dispatch]);
 
   const handleClose = useCallback(() => {
     populatedProjectIdRef.current = null;

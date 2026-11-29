@@ -1,17 +1,243 @@
 import { CronJob } from "cron";
+import db from "../config/db";
 import { PlanTrialService } from "../services/plan-trial-service";
+import { sendEmail } from "../shared/email";
+import { emitOrgEntitlementsUpdated } from "../shared/entitlements/entitlements-events";
 import { log_error } from "../shared/utils";
 
 // Run daily at 9:00 AM UTC
 const TIME = "0 9 * * *";
 
+export type TrialReminderStage =
+  | "day_7"
+  | "day_11"
+  | "day_13"
+  | "final_6h"
+  | "day_15_grace";
+
+export const TRIAL_REMINDER_STAGES: TrialReminderStage[] = [
+  "day_7",
+  "day_11",
+  "day_13",
+  "final_6h",
+  "day_15_grace",
+];
+
+export interface ITrialReminderCandidate {
+  id: string;
+  user_id: string;
+  email: string;
+  user_name?: string | null;
+  plan_name?: string | null;
+  trial_end_date: Date | string;
+  hours_remaining?: number;
+  sent_reminder_stages?: string[];
+  is_upgraded?: boolean;
+}
+
+export interface ITrialEmailPayload {
+  to: string;
+  subject: string;
+  template?: keyof typeof TrialEmailTemplates;
+  html?: string;
+  data?: Record<string, unknown>;
+}
+
 const log = (value: any) => console.log("plan-trial-expiration-job:", value);
 
 let isRunning = false;
 
+function renderSimpleTemplate(template: string, data: Record<string, unknown> = {}): string {
+  let rendered = template;
+  for (const [key, value] of Object.entries(data)) {
+    if (Array.isArray(value)) continue;
+    rendered = rendered.split(`{{${key}}}`).join(String(value ?? ""));
+  }
+  const features = Array.isArray(data.businessFeatures) ? data.businessFeatures : [];
+  rendered = rendered.replace(
+    /\{\{#each businessFeatures\}\}([\s\S]*?)\{\{\/each\}\}/g,
+    (_match, itemTpl: string) =>
+      features.map((item) => itemTpl.split("{{this}}").join(String(item))).join("")
+  );
+  return rendered;
+}
+
+/**
+ * Send trial-related email via the shared email service.
+ */
+export async function sendTrialEmail(emailData: ITrialEmailPayload): Promise<string | null> {
+  const html =
+    emailData.html ??
+    renderSimpleTemplate(
+      TrialEmailTemplates[emailData.template ?? "trial-reminder"] ?? TrialEmailTemplates["trial-reminder"],
+      emailData.data
+    );
+
+  return sendEmail({
+    to: [emailData.to],
+    subject: emailData.subject,
+    html,
+  });
+}
+
+function buildStageEmailPayload(
+  trial: ITrialReminderCandidate,
+  stage: TrialReminderStage
+): ITrialEmailPayload {
+  const planName = trial.plan_name || "Business";
+  const hoursRemaining = Math.max(0, Math.round(Number(trial.hours_remaining ?? 0)));
+  const clientUrl = process.env.CLIENT_URL || "";
+  const upgradeUrl = `${clientUrl}/admin-center/billing?upgrade=true`;
+
+  let subject: string;
+  let template: keyof typeof TrialEmailTemplates;
+
+  switch (stage) {
+    case "final_6h":
+      subject = `Your ${planName} trial expires in ${hoursRemaining} hours`;
+      template = "trial-final-reminder";
+      break;
+    case "day_13":
+      subject = `Your ${planName} trial expires tomorrow`;
+      template = "trial-day-reminder";
+      break;
+    case "day_15_grace":
+      subject = `Your ${planName} trial has ended — action required`;
+      template = "trial-grace-reminder";
+      break;
+    case "day_11":
+      subject = `Your ${planName} trial ends in 3 days`;
+      template = "trial-reminder";
+      break;
+    case "day_7":
+    default:
+      subject = `Your ${planName} trial is halfway through`;
+      template = "trial-reminder";
+      break;
+  }
+
+  return {
+    to: trial.email,
+    subject,
+    template,
+    data: {
+      userName: trial.user_name || "there",
+      planName,
+      hoursRemaining,
+      expirationDate: new Date(trial.trial_end_date).toLocaleDateString(),
+      upgradeUrl,
+      businessFeatures: [
+        "Client Portal Access",
+        "Project Finance Management",
+        "Advanced Analytics & Reports",
+        "Resource Management Tools",
+        "Full Gantt Charts",
+        "Project Health Monitoring",
+      ],
+    },
+  };
+}
+
+/**
+ * Idempotently sends a trial reminder email for `stage`, recording the stage in
+ * `licensing_plan_trials.sent_reminder_stages` and skipping upgraded organizations.
+ */
+export async function processTrialReminderStage(
+  trial: ITrialReminderCandidate,
+  stage: TrialReminderStage
+): Promise<boolean> {
+  if (!trial?.id || !trial?.email) return false;
+  if (trial.is_upgraded) return false;
+  if (Array.isArray(trial.sent_reminder_stages) && trial.sent_reminder_stages.includes(stage)) {
+    return false;
+  }
+
+  // Atomically claim the stage so concurrent or repeated runs never double-send.
+  const claim = await db.query(
+    `UPDATE licensing_plan_trials pt
+     SET sent_reminder_stages = COALESCE(pt.sent_reminder_stages, '[]'::jsonb) || $2::jsonb,
+         updated_at = NOW()
+     FROM organizations o
+     WHERE pt.id = $1
+       AND o.user_id = pt.user_id
+       AND COALESCE(pt.converted_to_paid, FALSE) IS FALSE
+       AND COALESCE(o.business_plan_override, FALSE) IS FALSE
+       AND NOT EXISTS (
+         SELECT 1
+         FROM licensing_user_subscriptions lus
+         WHERE lus.user_id = pt.user_id
+           AND lus.active IS TRUE
+           AND COALESCE(lus.status, '') IN ('active', 'trialing')
+       )
+       AND NOT (COALESCE(pt.sent_reminder_stages, '[]'::jsonb) ? $3)
+     RETURNING pt.id`,
+    [trial.id, JSON.stringify([stage]), stage]
+  );
+
+  if (!claim.rows.length) {
+    return false;
+  }
+
+  const payload = buildStageEmailPayload(trial, stage);
+  await sendTrialEmail(payload);
+  return true;
+}
+
+async function getTrialsForStage(stage: TrialReminderStage): Promise<ITrialReminderCandidate[]> {
+  let timeWindowSql: string;
+  switch (stage) {
+    case "day_7":
+      timeWindowSql = `pt.is_active = TRUE AND pt.trial_start_date <= NOW() - INTERVAL '7 days' AND pt.trial_end_date > NOW()`;
+      break;
+    case "day_11":
+      timeWindowSql = `pt.is_active = TRUE AND pt.trial_end_date > NOW() AND pt.trial_end_date <= NOW() + INTERVAL '3 days'`;
+      break;
+    case "day_13":
+      timeWindowSql = `pt.is_active = TRUE AND pt.trial_end_date > NOW() AND pt.trial_end_date <= NOW() + INTERVAL '24 hours'`;
+      break;
+    case "final_6h":
+      timeWindowSql = `pt.is_active = TRUE AND pt.trial_end_date > NOW() AND pt.trial_end_date <= NOW() + INTERVAL '6 hours'`;
+      break;
+    case "day_15_grace":
+      timeWindowSql = `pt.is_active = FALSE AND pt.trial_end_date <= NOW() AND pt.trial_end_date >= NOW() - INTERVAL '2 days' AND pt.cancellation_reason IS NULL`;
+      break;
+  }
+
+  const result = await db.query(
+    `SELECT
+       pt.id,
+       pt.user_id,
+       pt.trial_end_date,
+       pt.sent_reminder_stages,
+       u.email,
+       u.name AS user_name,
+       lpt.display_name AS plan_name,
+       GREATEST(0, EXTRACT(HOUR FROM (pt.trial_end_date - NOW()))) AS hours_remaining
+     FROM licensing_plan_trials pt
+     JOIN users u ON u.id = pt.user_id
+     JOIN organizations o ON o.user_id = pt.user_id
+     JOIN licensing_plan_tiers lpt ON lpt.id = pt.plan_tier_id
+     WHERE ${timeWindowSql}
+       AND COALESCE(pt.converted_to_paid, FALSE) IS FALSE
+       AND COALESCE(o.business_plan_override, FALSE) IS FALSE
+       AND u.is_deleted IS NOT TRUE
+       AND NOT (COALESCE(pt.sent_reminder_stages, '[]'::jsonb) ? $1)
+       AND NOT EXISTS (
+         SELECT 1
+         FROM licensing_user_subscriptions lus
+         WHERE lus.user_id = pt.user_id
+           AND lus.active IS TRUE
+           AND COALESCE(lus.status, '') IN ('active', 'trialing')
+       )`,
+    [stage]
+  );
+
+  return result.rows;
+}
+
 async function onPlanTrialExpirationTick(): Promise<void> {
   if (isRunning) {
-    log('Job is already running, skipping...');
+    log("Job is already running, skipping...");
     return;
   }
 
@@ -19,17 +245,33 @@ async function onPlanTrialExpirationTick(): Promise<void> {
   const startTime = Date.now();
 
   try {
-    log('Starting plan trial expiration job...');
+    log("Starting plan trial expiration job...");
 
     // 1. Expire overdue trials
-    const expiredCount = await PlanTrialService.expireOverdueTrials();
-    log(`Expired ${expiredCount} overdue plan trials`);
+    const expiredOwnerIds = await PlanTrialService.expireOverdueTrialsWithOwners();
+    log(`Expired ${expiredOwnerIds.length} overdue plan trials`);
 
-    // 2. Send reminder emails for trials expiring in 24 hours
-    await sendTrialExpirationReminders(24);
+    for (const ownerId of expiredOwnerIds) {
+      await emitOrgEntitlementsUpdated(ownerId, "trial_expired");
+    }
 
-    // 3. Send final reminder emails for trials expiring in 6 hours
-    await sendTrialExpirationReminders(6);
+    // 2. Send stage-based reminder emails idempotently
+    for (const stage of TRIAL_REMINDER_STAGES) {
+      const candidates = await getTrialsForStage(stage);
+      let sentCount = 0;
+      for (const trial of candidates) {
+        try {
+          if (await processTrialReminderStage(trial, stage)) {
+            sentCount += 1;
+          }
+        } catch (err) {
+          log_error(err);
+        }
+      }
+      if (sentCount > 0) {
+        log(`Sent ${sentCount} trial reminder email(s) for stage ${stage}`);
+      }
+    }
 
     const duration = Date.now() - startTime;
     log(`Plan trial expiration job completed in ${duration}ms`);
@@ -42,101 +284,14 @@ async function onPlanTrialExpirationTick(): Promise<void> {
 }
 
 /**
- * Send reminder emails for trials expiring soon
- */
-async function sendTrialExpirationReminders(hoursBeforeExpiry: number): Promise<void> {
-  try {
-    const expiringTrials = await PlanTrialService.getTrialsExpiringSoon(hoursBeforeExpiry);
-
-    for (const trial of expiringTrials) {
-      await sendTrialReminderEmail(trial, hoursBeforeExpiry);
-    }
-
-    log(`Sent ${expiringTrials.length} trial reminder emails (${hoursBeforeExpiry}h before expiry)`);
-  } catch (error) {
-    log_error(error);
-    log(`Failed to send trial reminder emails (${hoursBeforeExpiry}h): ${error}`);
-  }
-}
-
-/**
- * Send individual trial reminder email
- */
-async function sendTrialReminderEmail(trial: any, hoursBeforeExpiry: number): Promise<void> {
-  try {
-    const isLastDay = hoursBeforeExpiry <= 24;
-    const isFinalReminder = hoursBeforeExpiry <= 6;
-
-    let subject: string;
-    let template: string;
-
-    if (isFinalReminder) {
-      subject = `Your ${trial.plan_name} trial expires in ${Math.round(trial.hours_remaining)} hours`;
-      template = 'trial-final-reminder';
-    } else if (isLastDay) {
-      subject = `Your ${trial.plan_name} trial expires tomorrow`;
-      template = 'trial-day-reminder';
-    } else {
-      subject = `Your ${trial.plan_name} trial expires soon`;
-      template = 'trial-reminder';
-    }
-
-    const emailData = {
-      to: trial.email,
-      subject,
-      template,
-      data: {
-        userName: trial.user_name,
-        planName: trial.plan_name,
-        hoursRemaining: Math.round(trial.hours_remaining),
-        expirationDate: new Date(trial.trial_end_date).toLocaleDateString(),
-        upgradeUrl: `${process.env.CLIENT_URL}/admin-center/billing?upgrade=true`,
-        businessFeatures: [
-          'Client Portal Access',
-          'Project Finance Management',
-          'Advanced Analytics & Reports',
-          'Resource Management Tools',
-          'Full Gantt Charts',
-          'Project Health Monitoring'
-        ]
-      }
-    };
-
-    // Note: Replace with your actual email service
-    await sendTrialEmail(emailData);
-
-  } catch (error) {
-    log_error(error);
-    log(`Failed to send trial reminder email to ${trial.email}: ${error}`);
-  }
-}
-
-/**
- * Send trial-related email (placeholder - implement with your email service)
- */
-async function sendTrialEmail(emailData: any): Promise<void> {
-  // TODO: Replace with your actual email service implementation
-  // Examples: SendGrid, AWS SES, Nodemailer, etc.
-
-  log(`[EMAIL] ${emailData.subject} to ${emailData.to}`);
-
-  // Example implementation:
-  // await sendEmail({
-  //   to: emailData.to,
-  //   subject: emailData.subject,
-  //   html: await renderEmailTemplate(emailData.template, emailData.data)
-  // });
-}
-
-/**
  * Export function to start the plan trial expiration job
  */
 export function startPlanTrialExpirationJob() {
-  log('(cron) Plan trial expiration job ready.');
+  log("(cron) Plan trial expiration job ready.");
   const job = new CronJob(
     TIME,
     () => void onPlanTrialExpirationTick(),
-    () => log('(cron) Plan trial expiration job successfully executed.'),
+    () => log("(cron) Plan trial expiration job successfully executed."),
     true
   );
   job.start();
@@ -156,9 +311,9 @@ export function getPlanTrialJobStatus(): { isRunning: boolean } {
   return { isRunning };
 }
 
-// Email templates (simplified - you should store these in separate files)
+// Email templates
 export const TrialEmailTemplates = {
-  'trial-reminder': `
+  "trial-reminder": `
     <h2>Your {{planName}} trial expires soon</h2>
     <p>Hi {{userName}},</p>
     <p>Your {{planName}} trial will expire in {{hoursRemaining}} hours on {{expirationDate}}.</p>
@@ -174,7 +329,7 @@ export const TrialEmailTemplates = {
     </a>
   `,
 
-  'trial-day-reminder': `
+  "trial-day-reminder": `
     <h2>Your {{planName}} trial expires tomorrow</h2>
     <p>Hi {{userName}},</p>
     <p>This is a friendly reminder that your {{planName}} trial expires tomorrow ({{expirationDate}}).</p>
@@ -184,7 +339,7 @@ export const TrialEmailTemplates = {
     </a>
   `,
 
-  'trial-final-reminder': `
+  "trial-final-reminder": `
     <h2>⏰ Your {{planName}} trial expires in {{hoursRemaining}} hours</h2>
     <p>Hi {{userName}},</p>
     <p><strong>This is your final reminder</strong> - your {{planName}} trial expires today!</p>
@@ -192,5 +347,14 @@ export const TrialEmailTemplates = {
     <a href="{{upgradeUrl}}" style="background: #ff4d4f; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px;">
       Upgrade Before Expiration
     </a>
-  `
+  `,
+
+  "trial-grace-reminder": `
+    <h2>Your {{planName}} trial has ended</h2>
+    <p>Hi {{userName}},</p>
+    <p>Your {{planName}} trial ended on {{expirationDate}}. If your workspace exceeds your current plan's seat limit, you have a grace period to select retained members or upgrade.</p>
+    <a href="{{upgradeUrl}}" style="background: #1890ff; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px;">
+      Manage Plan & Members
+    </a>
+  `,
 };

@@ -505,7 +505,7 @@ const TeamDocsPage = () => {
     <Result
       title={t('proRequired', { defaultValue: 'Pro plan required' })}
       subTitle={t('docsProRequired', { defaultValue: 'Project Docs are available on the Pro plan and above.' })}
-      extra={<Button type="primary" onClick={() => dispatch(openUpgradeModal('default'))}>{t('upgrade', { defaultValue: 'Upgrade plan' })}</Button>}
+      extra={<Button type="primary" onClick={() => dispatch(openUpgradeModal('default', 'team_docs_page'))}>{t('upgrade', { defaultValue: 'Upgrade plan' })}</Button>}
     />
   );
 };
