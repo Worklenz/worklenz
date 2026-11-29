@@ -4842,6 +4842,8 @@ BEGIN
     THEN
         -- Update status_id and completed_at in a single statement
         -- Set completed_at based on whether the new status is "done"
+        PERFORM set_config('worklenz.status_change_producer', 'on', true);
+
         UPDATE tasks 
         SET status_id = _status_id,
             completed_at = CASE 
@@ -4850,6 +4852,8 @@ BEGIN
             END
         WHERE id = _task_id;
 
+
+        PERFORM set_config('worklenz.status_change_producer', 'off', true);
         SELECT get_task_complete_info(_task_id, _status_id) INTO _task_info;
 
         SELECT COALESCE(name, '') FROM users WHERE id = _user_id INTO _updater_name;
@@ -6161,12 +6165,16 @@ BEGIN
                WHERE id = (SELECT category_id FROM task_statuses WHERE id = NEW.status_id)
                  AND is_done IS TRUE))
     THEN
-        PERFORM pg_notify('db_task_status_changed', NEW.id::TEXT);
+        PERFORM pg_notify('db_task_status_changed', json_build_object(
+                'task_id', NEW.id,
+                'status_change_in_app', COALESCE(current_setting('worklenz.status_change_producer', true), 'off') = 'on'
+            )::text);
     END IF;
 
     RETURN NEW;
 END
 $$;
+
 
 CREATE OR REPLACE FUNCTION to_seconds(t text) RETURNS integer
     LANGUAGE plpgsql

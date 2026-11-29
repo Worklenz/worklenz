@@ -185,6 +185,8 @@ exports.up = pgm => {
         THEN
             -- Update status_id and completed_at in a single statement
             -- Set completed_at based on whether the new status is "done"
+            PERFORM set_config('worklenz.status_change_producer', 'on', true);
+
             UPDATE tasks
             SET status_id    = _status_id,
                 completed_at = CASE
@@ -193,6 +195,8 @@ exports.up = pgm => {
                     END
             WHERE id = _task_id;
 
+
+            PERFORM set_config('worklenz.status_change_producer', 'off', true);
             SELECT get_task_complete_info(_task_id, _status_id) INTO _task_info;
 
             SELECT COALESCE(name, '') FROM users WHERE id = _user_id INTO _updater_name;
@@ -243,6 +247,29 @@ exports.up = pgm => {
     END
     $$;
   `);
+  pgm.sql(`
+    CREATE OR REPLACE FUNCTION tasks_task_subscriber_notify_done_trigger() RETURNS trigger
+        LANGUAGE plpgsql
+    AS
+    $$
+    DECLARE
+    BEGIN
+        IF (EXISTS(SELECT 1
+                   FROM sys_task_status_categories
+                   WHERE id = (SELECT category_id FROM task_statuses WHERE id = NEW.status_id)
+                     AND is_done IS TRUE))
+        THEN
+            PERFORM pg_notify('db_task_status_changed', json_build_object(
+                    'task_id', NEW.id,
+                    'status_change_in_app', COALESCE(current_setting('worklenz.status_change_producer', true), 'off') = 'on'
+                )::text);
+        END IF;
+
+        RETURN NEW;
+    END
+    $$;
+  `);
+
 };
 
 exports.down = pgm => {
@@ -333,6 +360,26 @@ exports.down = pgm => {
                 'status_category', COALESCE(_status_category, '{}'::JSON),
                 'schedule_id', COALESCE(_schedule_id, 'null'::JSON)
                );
+    END
+    $$;
+  `);
+
+  pgm.sql(`
+    CREATE OR REPLACE FUNCTION tasks_task_subscriber_notify_done_trigger() RETURNS trigger
+        LANGUAGE plpgsql
+    AS
+    $$
+    DECLARE
+    BEGIN
+        IF (EXISTS(SELECT 1
+                   FROM sys_task_status_categories
+                   WHERE id = (SELECT category_id FROM task_statuses WHERE id = NEW.status_id)
+                     AND is_done IS TRUE))
+        THEN
+            PERFORM pg_notify('db_task_status_changed', NEW.id::TEXT);
+        END IF;
+
+        RETURN NEW;
     END
     $$;
   `);

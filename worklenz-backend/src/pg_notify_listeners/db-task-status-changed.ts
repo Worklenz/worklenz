@@ -27,7 +27,7 @@ interface ITaskSubscriberNotifyRow {
  * Notify WHEN_DONE task subscribers with both in-app notification and email.
  * Exported for unit testing.
  */
-export async function notifyTaskDoneSubscribers(taskId: string): Promise<void> {
+export async function notifyTaskDoneSubscribers(taskId: string, includeAssigneeInApp = true): Promise<void> {
   try {
     const q = `
       WITH subscribers AS (
@@ -83,9 +83,9 @@ export async function notifyTaskDoneSubscribers(taskId: string): Promise<void> {
     const result = await db.query(q, [taskId]);
 
     for (const data of result.rows as ITaskSubscriberNotifyRow[]) {
-      // Assignees already receive the durable status-transition notification.
-      // They still get the subscriber email here, but not a second in-app notification.
-      if (!data.is_assignee) {
+      // Producer-driven status changes already notify assignees durably. Direct
+      // status updates do not, so includeAssigneeInApp keeps that path covered.
+      if (!data.is_assignee || includeAssigneeInApp) {
         await sendInAppNotification(data);
       }
       sendEmailNotification(data);
@@ -138,6 +138,24 @@ function sendEmailNotification(data: ITaskSubscriberNotifyRow) {
   void sendTaskDone([data.email], payload);
 }
 
+function parseTaskStatusNotification(payload?: string) {
+  if (!payload) return {taskId: null, statusChangeInApp: false};
+
+  try {
+    const parsed = JSON.parse(payload);
+    if (parsed && typeof parsed === "object") {
+      return {
+        taskId: typeof parsed.task_id === "string" ? parsed.task_id : null,
+        statusChangeInApp: parsed.status_change_in_app === true,
+      };
+    }
+  } catch {
+    // Legacy payloads contain only the task id.
+  }
+
+  return {taskId: payload, statusChangeInApp: false};
+}
+
 export default class DbTaskStatusChangeListener {
   private static connected = false;
 
@@ -153,9 +171,9 @@ export default class DbTaskStatusChangeListener {
 
       client.on("notification", (notification: Notification) => {
         if (notification.channel === "db_task_status_changed") {
-          const taskId = notification.payload;
+          const {taskId, statusChangeInApp} = parseTaskStatusNotification(notification.payload);
           if (taskId) {
-            void notifyTaskDoneSubscribers(taskId);
+            void notifyTaskDoneSubscribers(taskId, !statusChangeInApp);
           }
         }
       });

@@ -20,6 +20,10 @@ const tasksControllerSource = fs.readFileSync(
   path.resolve(__dirname, "../controllers/tasks-controller.ts"),
   "utf8"
 );
+const freshTriggerSql = fs.readFileSync(
+  path.resolve(__dirname, "../../database/sql/triggers.sql"),
+  "utf8"
+);
 
 async function upSql() {
   const statements: string[] = [];
@@ -93,12 +97,16 @@ describe("1795471734830_notify_task_subscribers_on_status_change", () => {
     expect(methodEnd).toBeGreaterThan(methodStart);
 
     const method = tasksControllerSource.slice(methodStart, methodEnd);
-    const notifyPosition = method.indexOf("await this.notifyStatusChange(userId, taskId, group_value);");
-    const updatePosition = method.indexOf("await db.query(updateTaskQ");
+    const beginPosition = method.indexOf("await client.query(\"BEGIN\");");
+    const notifyPosition = method.indexOf("await this.getTaskStatusChange(userId, taskId, group_value, client);");
+    const updatePosition = method.indexOf("await client.query(updateTaskQ");
+    const commitPosition = method.indexOf("await client.query(\"COMMIT\");");
 
-    expect(notifyPosition).toBeGreaterThanOrEqual(0);
-    expect(updatePosition).toBeGreaterThanOrEqual(0);
-    expect(notifyPosition).toBeLessThan(updatePosition);
+    expect(beginPosition).toBeGreaterThanOrEqual(0);
+    expect(notifyPosition).toBeGreaterThan(beginPosition);
+    expect(updatePosition).toBeGreaterThan(notifyPosition);
+    expect(commitPosition).toBeGreaterThan(updatePosition);
+    expect(method).toContain("await client.query(\"ROLLBACK\");");
   });
 
   it("keeps Done transitions single-owner without dropping assignee notifications", async () => {
@@ -113,6 +121,21 @@ describe("1795471734830_notify_task_subscribers_on_status_change", () => {
       expect(recipientSql).not.toContain("subscriber_filter");
       expect(handlerSql).toContain("SELECT get_task_notify_recipients(_task_id, NOT _is_new_status_done) INTO _members;");
     }
+  });
+
+  it("marks producer-driven Done transitions so the completion listener does not duplicate assignee in-app notifications", async () => {
+    const sql = await upSql();
+
+    for (const source of [sql, freshInstallSql]) {
+      const handlerSql = functionSql(source, "handle_on_task_status_change");
+      const triggerSql = functionSql(source, "tasks_task_subscriber_notify_done_trigger");
+
+      expect(handlerSql).toContain("set_config('worklenz.status_change_producer', 'on', true)");
+      expect(triggerSql).toContain("'status_change_in_app'");
+      expect(triggerSql).toContain("current_setting('worklenz.status_change_producer', true)");
+    }
+    expect(freshTriggerSql).toContain("'status_change_in_app'");
+    expect(freshTriggerSql).toContain("current_setting('worklenz.status_change_producer', true)");
   });
 
   it("rolls back both helper functions with their full signatures", async () => {

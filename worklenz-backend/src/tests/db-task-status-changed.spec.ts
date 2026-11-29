@@ -139,13 +139,44 @@ describe("notifyTaskDoneSubscribers", () => {
       ],
     });
 
-    await notifyTaskDoneSubscribers("task-1");
+    await notifyTaskDoneSubscribers("task-1", false);
 
     expect(mockedCreateNotification).not.toHaveBeenCalled();
     expect(mockedSendTaskDone).toHaveBeenCalledWith(
       ["alex@example.com"],
       expect.objectContaining({
         greeting: "Hi Alex",
+      })
+    );
+  });
+
+  it("keeps the in-app Done notification for an assignee subscriber when no status-change producer ran", async () => {
+    mockedQuery.mockResolvedValue({
+      rows: [
+        {
+          user_id: "user-1",
+          socket_id: "socket-1",
+          team_id: "team-1",
+          task_name: "Ship release",
+          user_name: "Alex",
+          task_id: "task-1",
+          email: "alex@example.com",
+          project_id: "project-1",
+          team_name: "Core",
+          members: "Alex, Sam",
+          project_name: "Worklenz",
+          is_assignee: true,
+        },
+      ],
+    });
+
+    await notifyTaskDoneSubscribers("task-1");
+
+    expect(mockedCreateNotification).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: "user-1",
+        taskId: "task-1",
+        notificationTypeKey: NotificationTypes.TASK_MARKED_DONE,
       })
     );
   });
