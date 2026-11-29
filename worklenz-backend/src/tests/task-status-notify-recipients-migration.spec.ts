@@ -85,6 +85,7 @@ describe("1795471734830_notify_task_subscribers_on_status_change", () => {
     for (const source of [sql, freshInstallSql]) {
       const handlerSql = functionSql(source, "handle_on_task_status_change");
       expectRecipientsInsideStatusTransitionGuard(handlerSql);
+      expect(handlerSql).toContain("PERFORM 1 FROM tasks WHERE id = _task_id FOR UPDATE;");
       expect(handlerSql).toContain("'members', COALESCE(_members, '[]'::JSON)");
       expect(handlerSql).not.toContain("'members', COALESCE(get_task_notify_recipients(_task_id), '[]'::JSON)");
     }

@@ -4820,6 +4820,9 @@ DECLARE
 BEGIN
     SELECT COALESCE(name, '') FROM tasks WHERE id = _task_id INTO _task_name;
 
+    -- Serialize concurrent transitions before reading the previous status.
+    PERFORM 1 FROM tasks WHERE id = _task_id FOR UPDATE;
+
     -- Get previous status ID and name
     SELECT t.status_id, COALESCE(ts.name, '')
     FROM tasks t
