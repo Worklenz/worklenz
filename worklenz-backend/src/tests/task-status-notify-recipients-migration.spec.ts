@@ -16,6 +16,10 @@ const freshInstallSql = fs.readFileSync(
   path.resolve(__dirname, "../../database/sql/4_functions.sql"),
   "utf8"
 );
+const tasksControllerSource = fs.readFileSync(
+  path.resolve(__dirname, "../controllers/tasks-controller.ts"),
+  "utf8"
+);
 
 async function upSql() {
   const statements: string[] = [];
@@ -31,8 +35,19 @@ function functionSql(source: string, name: string) {
   return source.slice(start, end);
 }
 
+function expectRecipientsInsideStatusTransitionGuard(handlerSql: string) {
+  const guardStart = handlerSql.indexOf("IF (_previous_status_id IS DISTINCT FROM _status_id)");
+  const guardEnd = handlerSql.indexOf("END IF;", guardStart);
+  const recipientLookup = handlerSql.indexOf("SELECT get_task_notify_recipients(_task_id, NOT _is_new_status_done) INTO _members;");
+
+  expect(guardStart).toBeGreaterThanOrEqual(0);
+  expect(guardEnd).toBeGreaterThan(guardStart);
+  expect(recipientLookup).toBeGreaterThan(guardStart);
+  expect(recipientLookup).toBeLessThan(guardEnd);
+}
+
 describe("1795471734830_notify_task_subscribers_on_status_change", () => {
-  it("requires current project membership before including a task subscriber", async () => {
+  it("excludes a subscriber removed from the project in both SQL definitions", async () => {
     const sql = await upSql();
 
     for (const source of [sql, freshInstallSql]) {
@@ -44,35 +59,68 @@ describe("1795471734830_notify_task_subscribers_on_status_change", () => {
     }
   });
 
-  it("returns recipients only inside the actual status-transition branch", async () => {
+  it("applies the task-visibility rule before admitting a subscriber", async () => {
+    const sql = await upSql();
+
+    for (const source of [sql, freshInstallSql]) {
+      const recipientSql = functionSql(source, "get_task_notify_recipients");
+      const visibilitySql = functionSql(source, "can_team_member_view_task");
+
+      expect(recipientSql).toContain("AND can_team_member_view_task(_task_id, tm.id)");
+      expect(visibilitySql).toContain("restrict_tasks_to_assignee");
+      expect(visibilitySql).toContain("('Owner', 'Admin', 'Team Lead')");
+      expect(visibilitySql).toContain("('GUEST', 'PROJECT_MANAGER')");
+      expect(visibilitySql).toContain("ta.task_id = _task_id");
+      expect(visibilitySql).toContain("st.parent_task_id = _task_id");
+    }
+  });
+
+  it("returns recipients only inside the real status-transition branch", async () => {
     const sql = await upSql();
 
     for (const source of [sql, freshInstallSql]) {
       const handlerSql = functionSql(source, "handle_on_task_status_change");
-      expect(handlerSql).toContain("SELECT get_task_notify_recipients(_task_id, NOT _is_new_status_done) INTO _members;");
+      expectRecipientsInsideStatusTransitionGuard(handlerSql);
       expect(handlerSql).toContain("'members', COALESCE(_members, '[]'::JSON)");
       expect(handlerSql).not.toContain("'members', COALESCE(get_task_notify_recipients(_task_id), '[]'::JSON)");
     }
   });
 
-  it("excludes subscribers from the generic Done fanout so the completion listener owns that notification", async () => {
+  it("reads the pre-update status before update_task in grouped status updates", () => {
+    const methodStart = tasksControllerSource.indexOf("public static async updateTaskGroup");
+    const methodEnd = tasksControllerSource.indexOf("@HandleExceptions()", methodStart);
+    expect(methodStart).toBeGreaterThanOrEqual(0);
+    expect(methodEnd).toBeGreaterThan(methodStart);
+
+    const method = tasksControllerSource.slice(methodStart, methodEnd);
+    const notifyPosition = method.indexOf("await this.notifyStatusChange(userId, taskId, group_value);");
+    const updatePosition = method.indexOf("await db.query(updateTaskQ");
+
+    expect(notifyPosition).toBeGreaterThanOrEqual(0);
+    expect(updatePosition).toBeGreaterThanOrEqual(0);
+    expect(notifyPosition).toBeLessThan(updatePosition);
+  });
+
+  it("keeps Done transitions single-owner without dropping assignee notifications", async () => {
     const sql = await upSql();
 
     for (const source of [sql, freshInstallSql]) {
       const recipientSql = functionSql(source, "get_task_notify_recipients");
       const handlerSql = functionSql(source, "handle_on_task_status_change");
+
       expect(recipientSql).toContain("_include_subscribers boolean DEFAULT true");
-      expect(recipientSql).toContain("NOT EXISTS(SELECT 1");
-      expect(recipientSql).toContain("FROM task_subscribers subscriber_filter");
       expect(recipientSql).toContain("AND _include_subscribers");
+      expect(recipientSql).not.toContain("subscriber_filter");
       expect(handlerSql).toContain("SELECT get_task_notify_recipients(_task_id, NOT _is_new_status_done) INTO _members;");
     }
   });
 
-  it("rolls back the function with its full signature", async () => {
+  it("rolls back both helper functions with their full signatures", async () => {
     const statements: string[] = [];
     await migration.down({sql: statement => statements.push(statement)});
 
-    expect(statements.join("\n")).toContain("DROP FUNCTION IF EXISTS get_task_notify_recipients(uuid, boolean);");
+    const downSql = statements.join("\n");
+    expect(downSql).toContain("DROP FUNCTION IF EXISTS get_task_notify_recipients(uuid, boolean);");
+    expect(downSql).toContain("DROP FUNCTION IF EXISTS can_team_member_view_task(uuid, uuid);");
   });
 });

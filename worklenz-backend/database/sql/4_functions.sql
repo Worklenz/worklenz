@@ -3857,6 +3857,60 @@ BEGIN
 END;
 $$;
 
+CREATE OR REPLACE FUNCTION can_team_member_view_task(_task_id uuid, _team_member_id uuid) RETURNS boolean
+    LANGUAGE plpgsql
+AS
+$$
+DECLARE
+    _project_id UUID;
+    _team_id    UUID;
+    _user_id    UUID;
+BEGIN
+    SELECT t.project_id INTO _project_id FROM tasks t WHERE t.id = _task_id;
+    IF _project_id IS NULL THEN
+        RETURN FALSE;
+    END IF;
+
+    SELECT p.team_id INTO _team_id FROM projects p WHERE p.id = _project_id;
+
+    SELECT tm.user_id INTO _user_id
+    FROM team_members tm
+    WHERE tm.id = _team_member_id
+      AND tm.team_id = _team_id;
+
+    IF _user_id IS NULL THEN
+        RETURN FALSE;
+    END IF;
+
+    IF COALESCE((SELECT p.restrict_tasks_to_assignee FROM projects p WHERE p.id = _project_id), FALSE) IS NOT TRUE THEN
+        RETURN TRUE;
+    END IF;
+
+    RETURN EXISTS(SELECT 1 FROM teams t WHERE t.id = _team_id AND t.user_id = _user_id)
+        OR EXISTS(SELECT 1
+                  FROM team_members tm_priv
+                           JOIN roles r_priv ON r_priv.id = tm_priv.role_id
+                  WHERE tm_priv.id = _team_member_id
+                    AND COALESCE(r_priv.name, '') IN ('Owner', 'Admin', 'Team Lead'))
+        OR COALESCE((SELECT tm.is_guest FROM team_members tm WHERE tm.id = _team_member_id), FALSE) IS TRUE
+        OR EXISTS(SELECT 1
+                  FROM project_members pm_exempt
+                           JOIN project_access_levels pal_exempt ON pal_exempt.id = pm_exempt.project_access_level_id
+                  WHERE pm_exempt.project_id = _project_id
+                    AND pm_exempt.team_member_id = _team_member_id
+                    AND pal_exempt.key IN ('GUEST', 'PROJECT_MANAGER'))
+        OR EXISTS(SELECT 1
+                  FROM tasks_assignees ta
+                  WHERE ta.task_id = _task_id
+                    AND ta.team_member_id = _team_member_id)
+        OR EXISTS(SELECT 1
+                  FROM tasks st
+                           JOIN tasks_assignees ta ON ta.task_id = st.id
+                  WHERE st.parent_task_id = _task_id
+                    AND ta.team_member_id = _team_member_id);
+END;
+$$;
+
 CREATE OR REPLACE FUNCTION get_task_notify_recipients(_task_id uuid, _include_subscribers boolean DEFAULT true) RETURNS json
     LANGUAGE plpgsql
 AS
@@ -3896,11 +3950,6 @@ BEGIN
                        INNER JOIN team_members tm ON tm.id = tasks_assignees.team_member_id
                        LEFT JOIN users u ON tm.user_id = u.id
               WHERE tasks_assignees.task_id = _task_id
-                AND (_include_subscribers
-                     OR NOT EXISTS(SELECT 1
-                                   FROM task_subscribers subscriber_filter
-                                   WHERE subscriber_filter.task_id = _task_id
-                                     AND subscriber_filter.user_id = u.id))
 
               UNION ALL
 
@@ -3927,6 +3976,7 @@ BEGIN
               WHERE ts.task_id = _task_id
                 AND _include_subscribers
                 AND u.is_deleted IS NOT TRUE
+                AND can_team_member_view_task(_task_id, tm.id)
           ) combined
           ORDER BY user_id) rec
     INTO _output;
@@ -4807,8 +4857,8 @@ BEGIN
         _message = CONCAT(_updater_name, ' transitioned "', _task_name, '" from ', _previous_status_name, ' ⟶ ',
                           _new_status_name);
 
-        -- Done transitions use the dedicated task-completion subscriber fanout,
-        -- so subscribers are excluded here to avoid duplicate in-app notifications.
+        -- Done transitions keep assignees in this durable fanout. Subscriber-only
+        -- recipients are excluded here because the completion listener owns their Done notification.
         SELECT get_task_notify_recipients(_task_id, NOT _is_new_status_done) INTO _members;
     END IF;
 

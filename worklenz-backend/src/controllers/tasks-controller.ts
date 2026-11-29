@@ -555,11 +555,16 @@ export default class TasksController extends TasksControllerBase {
         taskUpdateBody.priority_id = group_value;
       }
 
+      if (group_type === 'status') {
+        // handle_on_task_status_change must read the pre-update status; update_task
+        // otherwise makes the transition look unchanged and suppresses recipients.
+        await this.notifyStatusChange(userId, taskId, group_value);
+      }
+
       const result = await db.query(updateTaskQ, [JSON.stringify(taskUpdateBody)]);
       const [data] = result.rows;
 
       if (group_type === 'status') {
-        await this.notifyStatusChange(userId, taskId, group_value);
         IO.getInstance()?.to(project_id).emit(SocketEvents.TASK_STATUS_CHANGE.toString(), data?.task);
       } else if (group_type === 'priority') {
         IO.getInstance()?.to(project_id).emit(SocketEvents.TASK_PRIORITY_CHANGE.toString(), data?.task);

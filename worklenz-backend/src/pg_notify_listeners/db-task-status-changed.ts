@@ -20,6 +20,7 @@ interface ITaskSubscriberNotifyRow {
   team_name: string;
   members: string | null;
   project_name: string;
+  is_assignee: boolean;
 }
 
 /**
@@ -45,7 +46,11 @@ export async function notifyTaskDoneSubscribers(taskId: string): Promise<void> {
                                    WHERE team_member_id = tasks_assignees.team_member_id),
                                   ', ')
                 FROM tasks_assignees
-                WHERE task_id = ts.task_id) AS members
+                WHERE task_id = ts.task_id) AS members,
+               EXISTS(SELECT 1
+                      FROM tasks_assignees ta
+                      WHERE ta.task_id = ts.task_id
+                        AND ta.team_member_id = ts.team_member_id) AS is_assignee
         FROM task_subscribers ts
                LEFT JOIN users u ON u.id = ts.user_id
                LEFT JOIN tasks t ON t.id = ts.task_id
@@ -57,6 +62,7 @@ export async function notifyTaskDoneSubscribers(taskId: string): Promise<void> {
                      FROM project_members pm
                      WHERE pm.team_member_id = ts.team_member_id
                        AND pm.project_id = t.project_id)
+          AND can_team_member_view_task(ts.task_id, ts.team_member_id)
         ORDER BY ts.created_at
       )
       SELECT user_id,
@@ -69,6 +75,7 @@ export async function notifyTaskDoneSubscribers(taskId: string): Promise<void> {
              project_id,
              team_name,
              members,
+             is_assignee,
              (SELECT name FROM projects WHERE id = project_id) AS project_name
       FROM subscribers;
     `;
@@ -76,7 +83,11 @@ export async function notifyTaskDoneSubscribers(taskId: string): Promise<void> {
     const result = await db.query(q, [taskId]);
 
     for (const data of result.rows as ITaskSubscriberNotifyRow[]) {
-      await sendInAppNotification(data);
+      // Assignees already receive the durable status-transition notification.
+      // They still get the subscriber email here, but not a second in-app notification.
+      if (!data.is_assignee) {
+        await sendInAppNotification(data);
+      }
       sendEmailNotification(data);
     }
   } catch (error) {
