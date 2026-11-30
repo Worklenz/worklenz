@@ -366,6 +366,23 @@ describe("AdminCenterTeamsController", () => {
       expect(res.body.message).toContain("still has project folders associated with it");
     });
 
+    it("blocks deletion when the team's statuses belong to another team's projects", async () => {
+      mockQuery.mockImplementation(async (sql: string) => {
+        if (sql.includes("has_active_users")) {
+          return { rows: [{ has_active_users: false, has_project_folders: false, has_external_project_statuses: true }] };
+        }
+        return { rows: [] };
+      });
+
+      const req = createMockRequest({ user: mockUser, params: { id: "team-2" } });
+      const res = createMockResponse();
+      await AdminCenterTeamsController.deleteTeam(req, res);
+
+      expect(res.body.done).toBe(false);
+      expect(res.body.message).toContain("statuses used by projects in another team");
+      expect(mockQuery.mock.calls.some(([sql]) => sql.includes("DELETE FROM teams"))).toBe(false);
+    });
+
     it("returns 200 false when team row is not found during delete", async () => {
       mockQuery.mockImplementation(async (sql: string) => {
         if (sql.includes("has_active_users")) {
