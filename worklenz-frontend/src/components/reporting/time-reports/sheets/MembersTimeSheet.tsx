@@ -47,6 +47,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
     const scrollTimerRef = useRef<ReturnType<typeof requestAnimationFrame> | null>(null);
     const availableSpaceRef = useRef<HTMLDivElement>(null);
     const fetchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const requestVersionRef = useRef(0);
 
     const {
       teams,
@@ -339,7 +340,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
       };
     }, []);
 
-    const fetchChartData = useCallback(async () => {
+    const fetchChartData = useCallback(async (requestVersion: number) => {
       // The filter option lists (teams, projects, categories, members, ...)
       // are still being fetched — "no selection" right now doesn't mean the
       // user has an empty selection, it means we don't know yet. Resolving
@@ -422,6 +423,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
         };
 
         const res = await reportingTimesheetApiService.getMemberTimeSheets(body, archived);
+        if (requestVersion !== requestVersionRef.current) return;
 
         if (res.done) {
           // Ensure filteredRows is always an array, even if API returns null/undefined
@@ -450,6 +452,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
           });
         }
       } catch (error) {
+        if (requestVersion !== requestVersionRef.current) return;
         console.error('Error fetching chart data:', error);
         logger.error('Error fetching chart data:', error);
         setJsonData([]);
@@ -459,8 +462,10 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
           total_utilization: '0',
         });
       } finally {
-        setLoading(false);
-        onLoadingChange?.(false);
+        if (requestVersion === requestVersionRef.current) {
+          setLoading(false);
+          onLoadingChange?.(false);
+        }
       }
     }, [
       onLoadingChange,
@@ -551,10 +556,12 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
     // burst into a single fetch once the filters settle.
     useEffect(() => {
       if (fetchDebounceRef.current) clearTimeout(fetchDebounceRef.current);
+      const requestVersion = ++requestVersionRef.current;
       fetchDebounceRef.current = setTimeout(() => {
-        fetchChartData();
+        fetchChartData(requestVersion);
       }, 200);
       return () => {
+        requestVersionRef.current++;
         if (fetchDebounceRef.current) clearTimeout(fetchDebounceRef.current);
       };
     }, [

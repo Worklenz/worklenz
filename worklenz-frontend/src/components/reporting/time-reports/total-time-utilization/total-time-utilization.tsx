@@ -12,7 +12,7 @@ import React, { useMemo, useEffect, useState } from 'react';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useTranslation } from 'react-i18next';
 import { IRPTTimeTotals } from '@/types/reporting/reporting.types';
-import dayjs from 'dayjs';
+import { formatUtilizationRange } from '../sheets/utilization-display';
 
 interface TotalTimeUtilizationProps {
   totals: IRPTTimeTotals;
@@ -30,7 +30,6 @@ interface TotalTimeUtilizationProps {
 
 const TotalTimeUtilization: React.FC<TotalTimeUtilizationProps> = ({
   totals,
-  dateRange,
   showToggleButton = true,
   loading = false,
 }) => {
@@ -43,32 +42,11 @@ const TotalTimeUtilization: React.FC<TotalTimeUtilizationProps> = ({
     workPolicySettings?.utilization_optimal_min_threshold_percent ?? 90;
   const utilizationMaxThreshold =
     workPolicySettings?.utilization_optimal_max_threshold_percent ?? 110;
-  const [holidayInfo, setHolidayInfo] = useState<{ count: number; adjustedHours: number } | null>(
-    null
-  );
   const [isVisible, setIsVisible] = useState(() => {
     if (!showToggleButton) return true;
     const stored = localStorage.getItem('totalTimeUtilizationVisible');
     return stored !== null ? stored === 'true' : true;
   });
-
-  const currentDateRange = useMemo(
-    () =>
-      dateRange && dateRange.length >= 2 && dateRange[0] && dateRange[1]
-        ? {
-          from: dayjs(dateRange[0]).format('YYYY-MM-DD'),
-          to: dayjs(dateRange[1]).format('YYYY-MM-DD'),
-        }
-        : {
-          from: dayjs().startOf('month').format('YYYY-MM-DD'),
-          to: dayjs().endOf('month').format('YYYY-MM-DD'),
-        },
-    [dateRange]
-  );
-
-  useEffect(() => {
-    setHolidayInfo({ count: 0, adjustedHours: parseFloat(totals.total_estimated_hours || '0') });
-  }, [currentDateRange.from, currentDateRange.to, totals.total_estimated_hours]);
 
   useEffect(() => {
     if (showToggleButton) {
@@ -82,10 +60,7 @@ const TotalTimeUtilization: React.FC<TotalTimeUtilizationProps> = ({
 
   const utilizationData = useMemo(() => {
     const timeLogged = parseFloat(totals.total_time_logs || '0');
-    const estimatedHours =
-      holidayInfo && holidayInfo.adjustedHours > 0
-        ? holidayInfo.adjustedHours
-        : parseFloat(totals.total_estimated_hours || '0');
+    const estimatedHours = parseFloat(totals.total_estimated_hours || '0');
     const utilizationPercent = estimatedHours > 0 ? (timeLogged / estimatedHours) * 100 : 0;
 
     const status =
@@ -95,9 +70,18 @@ const TotalTimeUtilization: React.FC<TotalTimeUtilizationProps> = ({
           ? 'over'
           : 'optimal';
     const statusConfigs = {
-      under: { color: '#faad14', text: t('underUtilized') },
-      optimal: { color: '#52c41a', text: t('optimal') },
-      over: { color: '#ff4d4f', text: t('overUtilized') },
+      under: {
+        color: '#faad14',
+        text: formatUtilizationRange(t, 'under', utilizationMinThreshold, utilizationMaxThreshold),
+      },
+      optimal: {
+        color: '#52c41a',
+        text: formatUtilizationRange(t, 'optimal', utilizationMinThreshold, utilizationMaxThreshold),
+      },
+      over: {
+        color: '#ff4d4f',
+        text: formatUtilizationRange(t, 'over', utilizationMinThreshold, utilizationMaxThreshold),
+      },
     };
 
     const config = statusConfigs[status];
@@ -109,7 +93,7 @@ const TotalTimeUtilization: React.FC<TotalTimeUtilizationProps> = ({
       statusColor: config.color,
       statusText: config.text,
     };
-  }, [totals, t, holidayInfo, utilizationMinThreshold, utilizationMaxThreshold]);
+  }, [totals, t, utilizationMinThreshold, utilizationMaxThreshold]);
 
   const colors = useMemo(
     () => ({
@@ -234,11 +218,7 @@ const TotalTimeUtilization: React.FC<TotalTimeUtilizationProps> = ({
           <MetricCard
             title={t('expectedCapacity')}
             value={`${utilizationData.estimatedHours.toFixed(1)}h`}
-            subtitle={
-              holidayInfo?.count
-                ? `${t('basedOnWorkingSchedule')} (${holidayInfo.count} ${t('holidaysExcluded')})`
-                : t('basedOnWorkingSchedule')
-            }
+            subtitle={t('basedOnWorkingSchedule')}
           />
 
           <Card
