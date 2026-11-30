@@ -30,10 +30,10 @@ export default class AdminCenterTeamsController extends WorklenzControllerBase {
       message:
         "This team cannot be deleted because it still has project folders associated with it. Please remove those folders and try again.",
     },
-    EXTERNAL_PROJECT_STATUSES: {
+    EXTERNAL_PROJECT_DEPENDENCIES: {
       title: "Unable to delete team",
       message:
-        "This team has task statuses used by projects in another team. Contact an administrator to resolve these links before deleting the team.",
+        "This team has records used by projects in another team. Contact an administrator to resolve these links before deleting the team.",
     },
   } as const;
 
@@ -66,13 +66,7 @@ export default class AdminCenterTeamsController extends WorklenzControllerBase {
                  FROM project_folders
                  WHERE team_id = $1::UUID
                ) AS has_project_folders,
-               EXISTS(
-                 SELECT 1
-                 FROM task_statuses s
-                 JOIN projects p ON p.id = s.project_id
-                 WHERE s.team_id = $1::UUID
-                   AND p.team_id IS DISTINCT FROM s.team_id
-               ) AS has_external_project_statuses;`;
+               team_has_cross_project_dependencies($1::UUID) AS has_external_project_dependencies;`;
     const result = await db.query(q, [teamId]);
     const [data] = result.rows;
 
@@ -84,8 +78,8 @@ export default class AdminCenterTeamsController extends WorklenzControllerBase {
       return this.TEAM_DELETE_BLOCKERS.PROJECT_FOLDERS;
     }
 
-    if (data?.has_external_project_statuses) {
-      return this.TEAM_DELETE_BLOCKERS.EXTERNAL_PROJECT_STATUSES;
+    if (data?.has_external_project_dependencies) {
+      return this.TEAM_DELETE_BLOCKERS.EXTERNAL_PROJECT_DEPENDENCIES;
     }
 
     return null;
