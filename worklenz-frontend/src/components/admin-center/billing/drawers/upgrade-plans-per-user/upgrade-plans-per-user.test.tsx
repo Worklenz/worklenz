@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ILocalSession } from '@/types/auth/local-session.types';
@@ -64,6 +64,10 @@ const openPaddleBillingCheckout = vi.fn(async () => undefined);
 vi.mock('@/utils/paddle-billing-checkout', () => ({
   isPaddleBillingCheckout: (data: { provider?: string }) => data.provider === 'paddle_billing',
   openPaddleBillingCheckout: (...args: unknown[]) => openPaddleBillingCheckout(...(args as [])),
+}));
+
+vi.mock('../upgrade-plans-lkr/upgrade-plans-lkr', () => ({
+  default: () => <div>regional-upgrade-plans</div>,
 }));
 
 vi.mock('@/components/admin-center/billing/drawers/upgrade-plans/UpgradePlans', () => ({
@@ -376,6 +380,30 @@ describe('PerUserUpgradePlans', () => {
 });
 
 describe('UpgradePlansSwitch', () => {
+  beforeEach(() => vi.stubEnv('VITE_LTD_UPGRADE_PATH_V2', 'false'));
+  afterEach(() => vi.unstubAllEnvs());
+
+  it.each([true, false])('withholds incremental seats for the whole-team offer (regional=%s)', async regionalPlans => {
+    vi.stubEnv('VITE_LTD_UPGRADE_PATH_V2', 'true');
+    const expansion: IPerUserPlansResponse['plans'][number] = {
+      id: 'exp-m', name: 'Expansion', plan_key: 'business_appsumo_expansion', billing_type: 'month', price: 6,
+    };
+    getPerUserPlans.mockResolvedValue({ done: true, body: data({ plans: [...plans, expansion], has_ltd_codes: true }) });
+    render(<UpgradePlansSwitch regionalPlans={regionalPlans} />);
+    expect(await screen.findByText(/offerUnavailable/)).toBeTruthy();
+    expect(screen.queryByText('select')).toBeNull();
+    expect(screen.queryByText('legacy-upgrade-plans')).toBeNull();
+    expect(upgradeToPaidPlan).not.toHaveBeenCalled();
+  });
+
+  it('requires a successful catalog lookup before showing checkout and allows retry', async () => {
+    vi.stubEnv('VITE_LTD_UPGRADE_PATH_V2', 'true');
+    getPerUserPlans.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({ done: true, body: data() });
+    render(<UpgradePlansSwitch />);
+    await userEvent.click(await screen.findByRole('button', { name: /retryOffer/ }));
+    expect(await screen.findByText('title')).toBeTruthy();
+  });
+
   it('shows the per-user plans once any are active', async () => {
     getPerUserPlans.mockResolvedValue({ done: true, body: data() });
     render(<UpgradePlansSwitch />);

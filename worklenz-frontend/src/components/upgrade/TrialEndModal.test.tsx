@@ -178,9 +178,9 @@ describe('TrialLifecycleHost & 1-interruption-per-session precedence', () => {
     mockGetMemberOverage.mockResolvedValue({
       done: true,
       body: {
-        is_over_limit: true,
-        seats: 5,
-        count: 7,
+        isOverLimit: true,
+        seatLimit: 5,
+        activeCount: 7,
         members: [{ id: '1', name: 'User', email: 'user@example.com' }],
       },
     });

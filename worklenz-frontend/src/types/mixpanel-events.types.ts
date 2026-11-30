@@ -239,6 +239,10 @@ export enum MixpanelBillingEvents {
   TRIAL_END_SCREEN_VIEWED = 'trial_end_screen_viewed',
   TRIAL_END_RESTORE_CLICKED = 'trial_end_restore_clicked',
 
+  // Release 4: Locked Business widgets
+  LOCKED_WIDGET_VIEWED = 'locked_widget_viewed',
+  LOCKED_WIDGET_CTA_CLICKED = 'locked_widget_cta_clicked',
+
   // Error events
   PADDLE_LOAD_ERROR = 'paddle_load_error',
   PRICING_FETCH_ERROR = 'pricing_fetch_error',

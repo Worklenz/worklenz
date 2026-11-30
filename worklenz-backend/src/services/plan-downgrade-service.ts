@@ -37,6 +37,7 @@ export interface IMemberOverageInfo {
   overageCount: number;
   graceEndsAt: Date | string | null;
   downgradeReason: string | null;
+  retainedEmails: string[] | null;
   members: IOrgMemberSeatInfo[];
 }
 
@@ -63,8 +64,10 @@ async function withClient<T>(
 
 async function getOrgPlanSnapshot(
   client: Pick<typeof db, "query">,
-  ownerId: string
+  ownerId: string,
+  lock = false
 ): Promise<{
+  retainedEmails: string[] | null;
   snapshot: ILegacyPlanSnapshot | null;
   downgradeGraceEndsAt: Date | string | null;
   downgradeReason: string | null;
@@ -77,6 +80,7 @@ async function getOrgPlanSnapshot(
        o.team_member_limit_override,
        o.downgrade_grace_ends_at,
        o.downgrade_reason,
+       o.downgrade_retained_emails,
        pt.tier_name AS active_plan_trial,
        pt.trial_end_date AS plan_trial_end_date,
        lus.plan_name,
@@ -113,13 +117,13 @@ async function getOrgPlanSnapshot(
        LIMIT 1
      ) lus ON TRUE
      WHERE o.user_id = $1
-     LIMIT 1`,
+     LIMIT 1 ${lock ? "FOR UPDATE OF o" : ""}`,
     [ownerId]
   );
 
   const row = res.rows[0];
   if (!row) {
-    return { snapshot: null, downgradeGraceEndsAt: null, downgradeReason: null };
+    return { retainedEmails: null, snapshot: null, downgradeGraceEndsAt: null, downgradeReason: null };
   }
 
   let subscriptionType = row.subscription_type;
@@ -132,6 +136,7 @@ async function getOrgPlanSnapshot(
   }
 
   return {
+    retainedEmails: row.downgrade_retained_emails ?? null,
     snapshot: {
       subscription_type: subscriptionType,
       subscription_status: row.subscription_status,
@@ -208,7 +213,7 @@ export async function applyPlanDowngrade(
   }
 
   return withClient(client, async (tx) => {
-    const { snapshot } = await getOrgPlanSnapshot(tx, ownerId);
+    const { snapshot, downgradeGraceEndsAt, retainedEmails } = await getOrgPlanSnapshot(tx, ownerId, true);
     const entitlements = resolveEntitlements(snapshot);
     const seatLimit = entitlements.seatLimit;
 
@@ -216,6 +221,9 @@ export async function applyPlanDowngrade(
     const activeCount = members.length;
 
     if (seatLimit === null || seatLimit === UNLIMITED || activeCount <= seatLimit) {
+      if (downgradeGraceEndsAt || retainedEmails !== null) {
+        await clearDowngradeState(tx, ownerId);
+      }
       return {
         overLimit: false,
         activeCount,
@@ -252,18 +260,13 @@ export async function applyPlanDowngrade(
     const privilegedCount = members.filter((m) => m.is_owner || m.is_admin).length;
     const nonPrivileged = members.filter((m) => !m.is_owner && !m.is_admin);
     const remainingSlots = Math.max(0, seatLimit - privilegedCount);
-    const excessCount = Math.max(0, nonPrivileged.length - remainingSlots);
-    const emailsToRestrict = nonPrivileged.slice(0, excessCount).map((m) => m.email);
-
-    if (emailsToRestrict.length === 0) {
-      return {
-        overLimit: true,
-        activeCount,
-        seatLimit,
-        graceEndsAt,
-        restrictedCount: 0,
-      };
-    }
+    // The member query sorts newest first. Prefer saved choices, then keep the
+    // oldest eligible members when no selection has been made.
+    const selected = retainedEmails === null ? null : new Set(retainedEmails);
+    const retained = nonPrivileged.filter(m => !selected || selected.has(m.email))
+      .reverse().slice(0, remainingSlots);
+    const kept = new Set(retained.map(m => m.email));
+    const emailsToRestrict = nonPrivileged.filter(m => !kept.has(m.email)).map(m => m.email);
 
     await tx.query(
       `UPDATE team_members tm
@@ -275,7 +278,18 @@ export async function applyPlanDowngrade(
          AND tm.user_id = u.id
          AND t.user_id = $1
          AND tm.active IS TRUE
+         AND tm.is_read_only IS NOT TRUE
          AND LOWER(u.email) = ANY($2::text[])`,
+      [ownerId, emailsToRestrict, RESTRICTED_BY_RELEASE_TAG]
+    );
+
+    // A changed selection or larger seat allowance can release a previous hold.
+    await tx.query(
+      `UPDATE team_members tm
+       SET is_read_only = FALSE, restricted_by_release = NULL, restricted_at = NULL
+       FROM teams t, users u
+       WHERE tm.team_id = t.id AND tm.user_id = u.id AND t.user_id = $1
+         AND tm.restricted_by_release = $3 AND NOT (LOWER(u.email) = ANY($2::text[]))`,
       [ownerId, emailsToRestrict, RESTRICTED_BY_RELEASE_TAG]
     );
 
@@ -293,7 +307,7 @@ export async function applyPlanDowngrade(
  * Returns the organization's current member overage status and active non-guest members.
  */
 export async function getMemberOverage(ownerId: string): Promise<IMemberOverageInfo> {
-  const { snapshot, downgradeGraceEndsAt, downgradeReason } = await getOrgPlanSnapshot(db, ownerId);
+  const { snapshot, downgradeGraceEndsAt, downgradeReason, retainedEmails } = await getOrgPlanSnapshot(db, ownerId);
   const entitlements = resolveEntitlements(snapshot);
   const seatLimit = entitlements.seatLimit;
   const members = await getOrgActiveNonGuestMembers(db, ownerId);
@@ -308,6 +322,7 @@ export async function getMemberOverage(ownerId: string): Promise<IMemberOverageI
     overageCount,
     graceEndsAt: downgradeGraceEndsAt,
     downgradeReason,
+    retainedEmails,
     members,
   };
 }
@@ -325,7 +340,7 @@ export async function selectRetainedMembers(
   );
 
   const result = await withClient(undefined, async (tx) => {
-    const { snapshot } = await getOrgPlanSnapshot(tx, ownerId);
+    const { snapshot } = await getOrgPlanSnapshot(tx, ownerId, true);
     const entitlements = resolveEntitlements(snapshot);
     const seatLimit = entitlements.seatLimit;
     const members = await getOrgActiveNonGuestMembers(tx, ownerId);
@@ -348,46 +363,17 @@ export async function selectRetainedMembers(
       }
     }
 
-    const retainAll = [...privilegedEmails, ...selectedNonPrivileged];
-    const restrictEmails = nonPrivileged
-      .filter((m) => !normalizedRetained.has(m.email))
-      .map((m) => m.email);
-
-    if (retainAll.length > 0) {
-      await tx.query(
-        `UPDATE team_members tm
-         SET is_read_only = FALSE,
-             restricted_by_release = NULL,
-             restricted_at = NULL
-         FROM teams t, users u
-         WHERE tm.team_id = t.id
-           AND tm.user_id = u.id
-           AND t.user_id = $1
-           AND tm.active IS TRUE
-           AND LOWER(u.email) = ANY($2::text[])`,
-        [ownerId, retainAll]
-      );
+    if (seatLimit === null || seatLimit === UNLIMITED || members.length <= seatLimit) {
+      return { retainedCount: members.length, restrictedCount: 0 };
     }
-
-    if (restrictEmails.length > 0) {
-      await tx.query(
-        `UPDATE team_members tm
-         SET is_read_only = TRUE,
-             restricted_by_release = $3,
-             restricted_at = COALESCE(tm.restricted_at, NOW())
-         FROM teams t, users u
-         WHERE tm.team_id = t.id
-           AND tm.user_id = u.id
-           AND t.user_id = $1
-           AND tm.active IS TRUE
-           AND LOWER(u.email) = ANY($2::text[])`,
-        [ownerId, restrictEmails, RESTRICTED_BY_RELEASE_TAG]
-      );
-    }
-
+    await tx.query(
+      "UPDATE organizations SET downgrade_retained_emails = $2::text[] WHERE user_id = $1",
+      [ownerId, selectedNonPrivileged]
+    );
+    const evaluation = await applyPlanDowngrade(ownerId, "member_selection", tx);
     return {
-      retainedCount: retainAll.length,
-      restrictedCount: restrictEmails.length,
+      retainedCount: privilegedEmails.length + selectedNonPrivileged.length,
+      restrictedCount: evaluation.restrictedCount,
     };
   });
 
@@ -405,26 +391,32 @@ export async function restoreOrgMembersOnUpgrade(
   if (!ownerId) return;
 
   await withClient(client, async (tx) => {
-    await tx.query(
-      `UPDATE team_members tm
-       SET is_read_only = FALSE,
-           restricted_by_release = NULL,
-           restricted_at = NULL
-       FROM teams t
-       WHERE tm.team_id = t.id
-         AND t.user_id = $1
-         AND tm.is_read_only IS TRUE`,
-      [ownerId]
-    );
-
-    await tx.query(
-      `UPDATE organizations
-       SET downgrade_grace_ends_at = NULL,
-           downgrade_reason = NULL
-       WHERE user_id = $1`,
-      [ownerId]
-    );
+    await tx.query("SELECT user_id FROM organizations WHERE user_id = $1 FOR UPDATE", [ownerId]);
+    await clearDowngradeState(tx, ownerId);
   });
 
   await emitOrgEntitlementsUpdated(ownerId, "plan_upgraded");
+}
+
+async function clearDowngradeState(tx: PoolClient, ownerId: string): Promise<void> {
+  await tx.query(
+    `UPDATE team_members tm
+     SET is_read_only = FALSE,
+         restricted_by_release = NULL,
+         restricted_at = NULL
+     FROM teams t
+     WHERE tm.team_id = t.id
+       AND t.user_id = $1
+       AND tm.restricted_by_release = $2`,
+    [ownerId, RESTRICTED_BY_RELEASE_TAG]
+  );
+
+  await tx.query(
+    `UPDATE organizations
+     SET downgrade_grace_ends_at = NULL,
+         downgrade_reason = NULL,
+         downgrade_retained_emails = NULL
+     WHERE user_id = $1`,
+    [ownerId]
+  );
 }

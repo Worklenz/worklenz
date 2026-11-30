@@ -726,7 +726,7 @@ describe("AdminCenterBillingController", () => {
       expect(res.statusCode).toBe(200);
       expect(res.body.done).toBe(true);
       expect(res.body.body.isVisible).toBe(false);
-      expect(res.body.body.message).toContain("Not an AppSumo user");
+      expect(res.body.body.message).toContain("Not a Life Time Deal user");
     });
 
     it("returns active countdown widget when available", async () => {

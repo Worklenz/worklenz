@@ -6,6 +6,7 @@ import {
   applyPlanDowngrade,
   RESTRICTED_BY_RELEASE_TAG,
   restoreOrgMembersOnUpgrade,
+  selectRetainedMembers,
 } from "../services/plan-downgrade-service";
 import { sendEmail } from "../shared/email";
 import { ORG_ENTITLEMENTS_UPDATED_EVENT } from "../shared/entitlements/entitlements-events";
@@ -172,6 +173,36 @@ describe("Release 3 backend tasks", () => {
       ]);
     });
 
+    it.each([
+      { enforced: true, expired: false, restricted: 0 },
+      { enforced: false, expired: true, restricted: 0 },
+      { enforced: true, expired: true, restricted: 1 },
+    ])("persists owner selection (enforced=$enforced, expired=$expired)", async ({ enforced, expired, restricted }) => {
+      process.env.LTD_DOWNGRADE_ENFORCE = String(enforced);
+      const deadline = new Date(Date.now() + (expired ? -60000 : 60000));
+      const emails = ["new", "second", "third", "fourth", "old", "owner"];
+      let selection: string[] | null = null;
+      const query = jest.fn(async (sql: string, values?: unknown[]) => {
+        if (sql.includes("FROM organizations o")) return { rows: [{
+          subscription_type: "LIFE_TIME_DEAL", redeemed_codes_count: 1, is_ltd: true,
+          downgrade_grace_ends_at: deadline, downgrade_retained_emails: selection,
+        }] };
+        if (sql.includes("FROM team_member_info_view")) return { rows: emails.map(email => ({
+          email, is_owner: email === "owner", is_admin: false,
+        })) };
+        if (sql.includes("SET downgrade_retained_emails =")) selection = values?.[1] as string[];
+        if (sql.includes("RETURNING downgrade_grace_ends_at")) return { rows: [{ downgrade_grace_ends_at: deadline }] };
+        return { rows: [] };
+      });
+      mockDbConnect.mockResolvedValueOnce({ query, release: jest.fn() });
+      const result = await selectRetainedMembers("owner-id", ["NEW", "second", "third", "fourth"]);
+      expect(selection).toEqual(["new", "second", "third", "fourth"]);
+      expect(result.restrictedCount).toBe(restricted);
+      const writes = query.mock.calls.filter(([sql]) => sql.includes("UPDATE team_members"));
+      if (restricted === 0) expect(writes).toHaveLength(0);
+      else expect(writes[0][1]).toEqual(["owner-id", ["old"], RESTRICTED_BY_RELEASE_TAG]);
+    });
+
     it("restores read-only members, clears grace columns, and emits entitlements update on upgrade", async () => {
       const emitMock = jest.fn();
       IO.setInstance({ to: jest.fn(() => ({ emit: emitMock })) } as any);
@@ -185,8 +216,8 @@ describe("Release 3 backend tasks", () => {
       await restoreOrgMembersOnUpgrade("owner-1");
 
       expect(txClient.query).toHaveBeenCalledWith("BEGIN");
-      expect(txClient.query.mock.calls[1][0]).toContain("SET is_read_only = FALSE");
-      expect(txClient.query.mock.calls[2][0]).toContain("SET downgrade_grace_ends_at = NULL");
+      expect(txClient.query.mock.calls[2][0]).toContain("SET is_read_only = FALSE");
+      expect(txClient.query.mock.calls[3][0]).toContain("SET downgrade_grace_ends_at = NULL");
       expect(txClient.query).toHaveBeenCalledWith("COMMIT");
       expect(txClient.release).toHaveBeenCalled();
       expect(emitMock).toHaveBeenCalledWith(
@@ -349,6 +380,16 @@ describe("Release 3 backend tasks", () => {
         processTrialReminderStage({ ...trial, is_upgraded: true }, "final_6h")
       ).resolves.toBe(false);
       expect(mockSendEmail).toHaveBeenCalledTimes(1);
+    });
+    it("releases a reminder claim when the email provider rejects it", async () => {
+      const trial = {
+        id: "trial-1", user_id: "owner-1", email: "owner@example.com",
+        trial_end_date: new Date().toISOString(), sent_reminder_stages: [],
+      };
+      mockDbQuery.mockResolvedValueOnce({ rows: [{ id: trial.id }] }).mockResolvedValueOnce({ rows: [] });
+      mockSendEmail.mockResolvedValueOnce(null);
+      await expect(processTrialReminderStage(trial, "final_6h")).rejects.toThrow("not accepted");
+      expect(mockDbQuery).toHaveBeenLastCalledWith(expect.stringContaining("sent_reminder_stages, '[]'::jsonb) - $2"), [trial.id, "final_6h"]);
     });
   });
 });

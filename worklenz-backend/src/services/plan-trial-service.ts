@@ -1,3 +1,4 @@
+import { isSelfHostedDeployment } from "../shared/deployment-mode";
 import db from "../config/db";
 import { log_error } from "../shared/utils";
 import { ServerResponse } from "../models/server-response";
@@ -27,6 +28,36 @@ export interface IPlanTrialConversionData {
 }
 
 export class PlanTrialService {
+  public static async getBusinessTrialOffer(ownerId: string, orgId: string): Promise<IPlanTrialInfo> {
+    const { rows } = await db.query(
+      `SELECT offer.plan_tier_id, offer.display_name, offer.trial_duration_days,
+              offer.redeemed_codes_count, offer.can_start_trial AND $3 AS can_start_trial,
+              'BUSINESS_LARGE' AS tier_name, 5 AS required_codes_for_business,
+              offer.redeemed_codes_count >= 5 AS appsumo_business_eligible,
+              active.trial_id, active.trial_end_date, active.days_remaining
+       FROM business_trial_offer($1, $2) offer
+       LEFT JOIN LATERAL (
+         SELECT t.id AS trial_id, t.trial_end_date,
+                GREATEST(0, EXTRACT(DAY FROM t.trial_end_date - now())::int) AS days_remaining
+         FROM licensing_plan_trials t
+         WHERE t.organization_id = $2 AND t.plan_tier_id = offer.plan_tier_id
+           AND t.is_active AND t.trial_end_date > now()
+         ORDER BY t.trial_end_date DESC LIMIT 1
+       ) active ON TRUE`, [ownerId, orgId, !isSelfHostedDeployment()]);
+    return rows[0] ?? { can_start_trial: false };
+  }
+
+  public static async startBusinessTrialOffer(ownerId: string, orgId: string) {
+    if (isSelfHostedDeployment()) return new ServerResponse(false, null, "Business is already included");
+    const { rows } = await db.query("SELECT * FROM start_business_trial_offer($1, $2)", [ownerId, orgId]);
+    const trial = rows[0];
+    if (!trial) return new ServerResponse(false, null, "A Business trial is unavailable for this organization");
+    return new ServerResponse(true, {
+      ...trial,
+      message: `Your ${trial.trial_days}-day ${trial.plan_name} trial has started!`
+    });
+  }
+
   /**
    * Check if user can start a trial for a specific plan
    */
@@ -279,29 +310,32 @@ export class PlanTrialService {
    */
   public static async expireOverdueTrialsWithOwners(): Promise<string[]> {
     try {
-      const result = await db.query(
-        `UPDATE licensing_plan_trials
-         SET is_active = FALSE,
-             updated_at = NOW()
-         WHERE is_active = TRUE
-           AND trial_end_date < NOW()
-         RETURNING id, user_id`
+      const candidates = await db.query(
+        `SELECT DISTINCT user_id FROM licensing_plan_trials
+         WHERE is_active = TRUE AND trial_end_date < NOW()`
       );
-
-      const expiredCount = result.rows.length;
-
-      if (expiredCount > 0) {
-        console.log(`Expired ${expiredCount} overdue plan trials`);
-      }
-
-      const ownerIds = new Set<string>();
-      for (const row of result.rows) {
-        if (row.user_id) ownerIds.add(row.user_id);
-      }
-
-      const owners = Array.from(ownerIds);
-      for (const ownerId of owners) {
-        await applyPlanDowngrade(ownerId, "trial_expired");
+      const owners: string[] = [];
+      for (const { user_id: ownerId } of candidates.rows) {
+        const client = await db.connect();
+        try {
+          await client.query("BEGIN");
+          const expired = await client.query(
+            `UPDATE licensing_plan_trials SET is_active = FALSE, updated_at = NOW()
+             WHERE user_id = $1 AND is_active = TRUE AND trial_end_date < NOW()
+             RETURNING id`,
+            [ownerId]
+          );
+          if (expired.rows.length) {
+            await applyPlanDowngrade(ownerId, "trial_expired", client);
+          }
+          await client.query("COMMIT");
+          if (expired.rows.length) owners.push(ownerId);
+        } catch (error) {
+          await client.query("ROLLBACK");
+          log_error(error);
+        } finally {
+          client.release();
+        }
       }
 
       return owners;

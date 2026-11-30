@@ -33,8 +33,8 @@ export const MemberOverageBanner: React.FC<MemberOverageBannerProps> = ({
         style={{ borderRadius: token.borderRadius }}
         message={t('memberOverage.summary', {
           defaultValue: 'Your plan covers {{seats}} members, you have {{count}}.',
-          seats: overage.seats,
-          count: overage.count,
+          seats: overage.seatLimit,
+          count: overage.activeCount,
         })}
         action={
           <Space size="small">

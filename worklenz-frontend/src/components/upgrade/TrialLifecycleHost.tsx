@@ -9,10 +9,16 @@ import {
   hasClaimedSessionInterruption,
 } from '@/config/appsumo-promo.config';
 import type { ILocalSession } from '@/types/auth/local-session.types';
-import { hasBusinessFeatureAccess } from '@/utils/subscription-utils';
+import {
+  getPlanTrialDaysRemaining,
+  hasBusinessFeatureAccess,
+  isOnBusinessTrial,
+} from '@/utils/subscription-utils';
 import { TrialEndModal } from './TrialEndModal';
 import { MemberOverageModal } from './MemberOverageModal';
 import { MemberOverageBanner } from './MemberOverageBanner';
+import { TrialCountdownBanner } from './TrialCountdownBanner';
+import { Day13TrialModal } from './Day13TrialModal';
 
 export type LifecycleInterruption =
   | 'trial_end'
@@ -58,13 +64,20 @@ export const isTrialEndedUnseen = (session: ILocalSession | null): boolean => {
   return false;
 };
 
+export const isDay13TrialDue = (session: ILocalSession | null): boolean => {
+  if (!isOnBusinessTrial(session) || !session?.plan_trial_end_date) return false;
+  const endMs = new Date(session.plan_trial_end_date).getTime();
+  if (!Number.isFinite(endMs) || endMs <= Date.now()) return false;
+  return getPlanTrialDaysRemaining(session) <= 1;
+};
+
 interface TrialLifecycleHostProps {
   shouldShowDay13?: boolean;
   shouldShowAppSumo?: boolean;
 }
 
 export const TrialLifecycleHost: React.FC<TrialLifecycleHostProps> = ({
-  shouldShowDay13 = false,
+  shouldShowDay13: shouldShowDay13Prop,
   shouldShowAppSumo = false,
 }) => {
   const authService = useAuthService();
@@ -75,12 +88,18 @@ export const TrialLifecycleHost: React.FC<TrialLifecycleHostProps> = ({
   const [overageLoaded, setOverageLoaded] = useState(false);
   const [trialEndDismissed, setTrialEndDismissed] = useState(false);
   const [overageDismissed, setOverageDismissed] = useState(false);
+  const [day13Dismissed, setDay13Dismissed] = useState(false);
   const [manualOverageOpen, setManualOverageOpen] = useState(false);
   const [activeInterruption, setActiveInterruption] = useState<LifecycleInterruption>(null);
 
   const shouldShowTrialEnd = useMemo(
     () => isOwnerOrAdmin && isTrialEndedUnseen(currentSession),
     [currentSession, isOwnerOrAdmin]
+  );
+
+  const shouldShowDay13 = useMemo(
+    () => shouldShowDay13Prop ?? (isOwnerOrAdmin && isDay13TrialDue(currentSession)),
+    [currentSession, isOwnerOrAdmin, shouldShowDay13Prop]
   );
 
   useEffect(() => {
@@ -94,7 +113,7 @@ export const TrialLifecycleHost: React.FC<TrialLifecycleHostProps> = ({
       .getMemberOverage()
       .then(res => {
         if (cancelled) return;
-        if (res.done && res.body && (res.body.is_over_limit || res.body.count > res.body.seats)) {
+        if (res.done && res.body && res.body.isOverLimit) {
           setOverage(res.body);
         } else {
           setOverage(null);
@@ -139,11 +158,14 @@ export const TrialLifecycleHost: React.FC<TrialLifecycleHostProps> = ({
   const showTrialEndModal = activeInterruption === 'trial_end' && !trialEndDismissed;
   const showOverageModal =
     (activeInterruption === 'member_overage' && !overageDismissed) || manualOverageOpen;
+  const showDay13Modal = activeInterruption === 'day_13' && !day13Dismissed;
   const showNonBlockingOverageBanner =
-    activeInterruption === 'trial_end' && Boolean(overage) && !manualOverageOpen;
+    Boolean(overage) && !showOverageModal;
 
   return (
     <>
+      <TrialCountdownBanner />
+
       {showNonBlockingOverageBanner && overage && (
         <MemberOverageBanner
           overage={overage}
@@ -157,6 +179,12 @@ export const TrialLifecycleHost: React.FC<TrialLifecycleHostProps> = ({
         onClose={() => setTrialEndDismissed(true)}
       />
 
+      <Day13TrialModal
+        open={showDay13Modal}
+        trialEndDate={currentSession?.plan_trial_end_date}
+        onClose={() => setDay13Dismissed(true)}
+      />
+
       {overage && (
         <MemberOverageModal
           open={showOverageModal}
@@ -165,8 +193,8 @@ export const TrialLifecycleHost: React.FC<TrialLifecycleHostProps> = ({
             setOverageDismissed(true);
             setManualOverageOpen(false);
           }}
-          onSaved={() => {
-            setOverage(null);
+          onSaved={retainedEmails => {
+            setOverage({ ...overage, retainedEmails });
             setOverageDismissed(true);
             setManualOverageOpen(false);
           }}

@@ -5,8 +5,8 @@ import { sendEmail } from "../shared/email";
 import { emitOrgEntitlementsUpdated } from "../shared/entitlements/entitlements-events";
 import { log_error } from "../shared/utils";
 
-// Run daily at 9:00 AM UTC
-const TIME = "0 9 * * *";
+// Check hourly so short reminder windows are not missed.
+const TIME = "0 * * * *";
 
 export type TrialReminderStage =
   | "day_7"
@@ -179,8 +179,20 @@ export async function processTrialReminderStage(
   }
 
   const payload = buildStageEmailPayload(trial, stage);
-  await sendTrialEmail(payload);
-  return true;
+  try {
+    const messageId = await sendTrialEmail(payload);
+    if (!messageId) throw new Error("Trial reminder email was not accepted by the provider");
+    return true;
+  } catch (error) {
+    await db.query(
+      `UPDATE licensing_plan_trials
+       SET sent_reminder_stages = COALESCE(sent_reminder_stages, '[]'::jsonb) - $2,
+           updated_at = NOW()
+       WHERE id = $1`,
+      [trial.id, stage]
+    );
+    throw error;
+  }
 }
 
 async function getTrialsForStage(stage: TrialReminderStage): Promise<ITrialReminderCandidate[]> {

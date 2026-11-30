@@ -53,21 +53,23 @@ const UpgradePlansSwitch: React.FC<UpgradePlansSwitchProps> = ({ onModeChange, r
     );
   }
 
-  if (isLtdUpgradePathEnabled() && (perUser?.has_ltd_codes || (!perUser && expectsLtdOffer))) {
-    if (!perUser?.plans.some(plan => plan.plan_key === 'business_appsumo_expansion')) {
-      return (
-        <Result
-          status="info"
-          title={t('offerUnavailable', { defaultValue: 'Your Life Time Deal offer is currently unavailable.' })}
-          extra={<Button onClick={() => { setPerUser(undefined); setAttempt(count => count + 1); }}>
+  // The current Paddle catalog sells additional LTD seats only. Until the billing
+  // service supports a verified whole-team offer, never route LTD users to a
+  // differently priced checkout. A failed catalog request cannot verify eligibility.
+  if (isLtdUpgradePathEnabled() && (!perUser || perUser.has_ltd_codes || expectsLtdOffer)) {
+    return (
+      <Result
+        status="info"
+        title={t('offerUnavailable', { defaultValue: 'Your upgrade offer is currently unavailable.' })}
+        extra={
+          <Button onClick={() => { setPerUser(undefined); setAttempt(count => count + 1); }}>
             {t('retryOffer', { defaultValue: 'Try again' })}
-          </Button>}
-        />
-      );
-    }
-  } else if (regionalPlans) {
-    return <UpgradePlansLKR />;
+          </Button>
+        }
+      />
+    );
   }
+  if (regionalPlans) return <UpgradePlansLKR />;
 
   return perUser?.plans.length ? <PerUserUpgradePlans data={perUser} /> : <UpgradePlans />;
 };

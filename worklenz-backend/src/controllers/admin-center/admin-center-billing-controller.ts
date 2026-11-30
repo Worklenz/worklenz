@@ -746,7 +746,7 @@ export default class AdminCenterBillingController extends WorklenzControllerBase
         remainingHours: 0,
         remainingMinutes: 0,
         urgencyLevel: 'normal',
-        message: 'Not an AppSumo user or discount period expired',
+        message: 'Not a Life Time Deal user or discount period expired',
         ctaText: 'View Plans',
         ctaUrl: '/settings/billing'
       }));

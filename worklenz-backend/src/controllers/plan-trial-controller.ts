@@ -4,7 +4,6 @@ import { ServerResponse } from "../models/server-response";
 import WorklenzControllerBase from "./worklenz-controller-base";
 import HandleExceptions from "../decorators/handle-exceptions";
 import { PlanTrialService } from "../services/plan-trial-service";
-import { appSumoLtdEntitlementService } from "../shared/private-extensions";
 
 export default class PlanTrialController extends WorklenzControllerBase {
   /**
@@ -15,40 +14,13 @@ export default class PlanTrialController extends WorklenzControllerBase {
   public static async checkBusinessTrialEligibility(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
     const userId = req.user?.owner_id || req.user?.id;
 
-    if (!userId) {
+    const organizationId = req.user?.organization_id;
+    if (!userId || !organizationId) {
       return res.status(401).send(new ServerResponse(false, null, "Unauthorized"));
     }
 
     try {
-      const unlockCount = appSumoLtdEntitlementService.getBusinessUnlockCodeCount();
-      const entitlement = await appSumoLtdEntitlementService.getEntitlementForUser(userId);
-
-      const trialInfo = await PlanTrialService.getPlanTrialInfo(userId, "BUSINESS_LARGE");
-
-      // AppSumo LTD users with < 5 codes may start one 14-day Business trial if they haven't used one yet.
-      // Users with >= 5 codes already have Business unlocked.
-      if (entitlement.is_ltd && !trialInfo.trial_id) {
-        if (entitlement.redeemed_codes_count >= unlockCount) {
-          return res.status(200).send(
-            new ServerResponse(true, {
-              can_start_trial: false,
-              redeemed_codes_count: entitlement.redeemed_codes_count,
-              required_codes_for_business: unlockCount,
-              appsumo_business_eligible: entitlement.appsumo_business_eligible,
-            })
-          );
-        }
-
-        return res.status(200).send(
-          new ServerResponse(true, {
-            ...trialInfo,
-            redeemed_codes_count: entitlement.redeemed_codes_count,
-            required_codes_for_business: unlockCount,
-            appsumo_business_eligible: entitlement.appsumo_business_eligible,
-          })
-        );
-      }
-
+      const trialInfo = await PlanTrialService.getBusinessTrialOffer(userId, organizationId);
       return res.status(200).send(new ServerResponse(true, trialInfo));
     } catch (error) {
       return res.status(500).send(new ServerResponse(false, null, "Failed to check trial eligibility"));
@@ -69,44 +41,14 @@ export default class PlanTrialController extends WorklenzControllerBase {
     }
 
     try {
-      const unlockCount = appSumoLtdEntitlementService.getBusinessUnlockCodeCount();
-      const entitlement = await appSumoLtdEntitlementService.getEntitlementForUser(userId);
-
-      // AppSumo LTD users with < 5 codes can start one 14-day Business trial (enforced by can_start_plan_trial).
-      // Users with >= 5 codes already have Business unlocked.
-      if (entitlement.is_ltd) {
-        const existingTrial = await PlanTrialService.getPlanTrialInfo(userId, "BUSINESS_LARGE");
-        if (existingTrial.trial_id) {
-          return res.status(400).send(new ServerResponse(false, null, "You already have an active Business trial"));
-        }
-
-        if (entitlement.redeemed_codes_count >= unlockCount) {
-          return res
-            .status(400)
-            .send(new ServerResponse(false, null, "Business plan is already unlocked for your AppSumo account"));
-        }
-      }
-
-      // Check if user is already on a paid business plan
-      // Note: We'll check subscription status from the session or database
-      // For now, allow trial regardless of current plan
-      // const currentSubscriptionType = req.user?.subscription_type;
-      // if (currentSubscriptionType === "PADDLE" && req.user?.plan_name?.toLowerCase().includes("business")) {
-      //   return res.status(400).send(new ServerResponse(false, null, "You are already on a Business plan"));
-      // }
-
-      const result = await PlanTrialService.startPlanTrial({
-        user_id: userId,
-        organization_id: organizationId,
-        plan_tier_name: "BUSINESS_LARGE"
-      });
+      const result = await PlanTrialService.startBusinessTrialOffer(userId, organizationId);
 
       if (!result.done) {
         return res.status(400).send(result);
       }
 
       // Log analytics event
-      this.logTrialStartEvent(userId, "BUSINESS_LARGE");
+      PlanTrialController.logTrialStartEvent(userId, "BUSINESS_LARGE");
 
       return res.status(200).send(result);
     } catch (error) {

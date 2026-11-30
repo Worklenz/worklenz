@@ -109,12 +109,12 @@ export interface IMemberOverageMember {
 }
 
 export interface IMemberOverageResponse {
-  is_over_limit?: boolean;
-  seats: number;
-  count: number;
+  isOverLimit: boolean;
+  seatLimit: number | null;
+  activeCount: number;
   members: IMemberOverageMember[];
-  retained_emails?: string[];
-  downgrade_grace_ends_at?: string | null;
+  retainedEmails?: string[] | null;
+  graceEndsAt?: string | null;
 }
 
 const rootUrl = `${API_BASE_URL}/billing`;
@@ -480,17 +480,17 @@ export const billingApiService = {
 
   async getMemberOverage(): Promise<IServerResponse<IMemberOverageResponse>> {
     const response = await apiClient.get<IServerResponse<IMemberOverageResponse>>(
-      `${rootUrl}/member-overage`
+      `${API_BASE_URL}/admin-center/billing/member-overage`
     );
     return response.data;
   },
 
   async selectRetainedMembers(
     emails: string[]
-  ): Promise<IServerResponse<{ retained_emails?: string[]; updated?: number }>> {
+  ): Promise<IServerResponse<{ retainedCount: number; restrictedCount: number }>> {
     const response = await apiClient.post<
-      IServerResponse<{ retained_emails?: string[]; updated?: number }>
-    >(`${rootUrl}/retained-members`, { emails });
+      IServerResponse<{ retainedCount: number; restrictedCount: number }>
+    >(`${API_BASE_URL}/admin-center/billing/member-overage/select`, { retained_emails: emails });
     return response.data;
   },
 };

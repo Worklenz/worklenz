@@ -50,10 +50,10 @@ vi.mock('react-i18next', () => ({
 }));
 
 const sampleOverage: IMemberOverageResponse = {
-  is_over_limit: true,
-  seats: 2,
-  count: 4,
-  retained_emails: ['alice@example.com'],
+  isOverLimit: true,
+  seatLimit: 2,
+  activeCount: 4,
+  retainedEmails: ['alice@example.com'],
   members: [
     { id: '1', name: 'Owner User', email: 'owner@example.com', is_owner: true },
     { id: '2', name: 'Alice', email: 'alice@example.com', is_admin: false },
@@ -87,18 +87,20 @@ describe('MemberOverageModal', () => {
       <MemberOverageModal open overage={sampleOverage} onClose={onClose} onSaved={onSaved} />
     );
 
+    expect(screen.getByLabelText('Alice')).toBeChecked();
+    expect(screen.getByLabelText('Bob')).toBeDisabled();
+    await user.click(screen.getByLabelText('Alice'));
     await user.click(screen.getByLabelText('Bob'));
-    // Charlie should be disabled once 2 seats are selected
+    // Owner and Bob occupy the two seats.
     expect(screen.getByLabelText('Charlie')).toBeDisabled();
 
     await user.click(screen.getByRole('button', { name: 'Save selection' }));
 
     await waitFor(() => {
       expect(mockSelectRetainedMembers).toHaveBeenCalledWith([
-        'alice@example.com',
         'bob@example.com',
       ]);
-      expect(onSaved).toHaveBeenCalledWith(['alice@example.com', 'bob@example.com']);
+      expect(onSaved).toHaveBeenCalledWith(['bob@example.com']);
       expect(onClose).toHaveBeenCalled();
     });
   });

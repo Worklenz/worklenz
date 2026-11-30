@@ -35,35 +35,38 @@ export const MemberOverageModal: React.FC<MemberOverageModalProps> = ({
     [overage.members]
   );
 
-  const [selectedEmails, setSelectedEmails] = useState<string[]>(() =>
-    (overage.retained_emails ?? []).slice(0, Math.max(0, overage.seats))
-  );
+  const selectableSeats = Math.max(0, (overage.seatLimit ?? 0) - (overage.members.length - nonAdminMembers.length));
+  const savedSelection = useMemo(() => {
+    const available = new Set(nonAdminMembers.map(member => member.email));
+    return (overage.retainedEmails ?? []).filter(email => available.has(email)).slice(0, selectableSeats);
+  }, [overage.retainedEmails, nonAdminMembers, selectableSeats]);
+  const [selectedEmails, setSelectedEmails] = useState(savedSelection);
 
   useEffect(() => {
-    setSelectedEmails((overage.retained_emails ?? []).slice(0, Math.max(0, overage.seats)));
-  }, [overage.retained_emails, overage.seats]);
+    if (open) setSelectedEmails(savedSelection);
+  }, [open, savedSelection]);
 
   useEffect(() => {
     if (open && !hasTrackedViewRef.current) {
       hasTrackedViewRef.current = true;
       trackMixpanelEvent(MixpanelBillingEvents.MEMBER_OVERAGE_SCREEN_VIEWED, {
-        seats: overage.seats,
-        count: overage.count,
+        seats: overage.seatLimit,
+        count: overage.activeCount,
       });
     }
     if (!open) {
       hasTrackedViewRef.current = false;
     }
-  }, [open, overage.count, overage.seats, trackMixpanelEvent]);
+  }, [open, overage.activeCount, overage.seatLimit, trackMixpanelEvent]);
 
-  const isLimitReached = selectedEmails.length >= overage.seats;
+  const isLimitReached = selectedEmails.length >= selectableSeats;
 
   const handleToggle = (email: string) => {
     setSelectedEmails(prev => {
       if (prev.includes(email)) {
         return prev.filter(item => item !== email);
       }
-      if (prev.length >= overage.seats) {
+      if (prev.length >= selectableSeats) {
         return prev;
       }
       return [...prev, email];
@@ -121,8 +124,8 @@ export const MemberOverageModal: React.FC<MemberOverageModalProps> = ({
         <Typography.Paragraph style={{ marginBottom: 0 }}>
           {t('memberOverage.summary', {
             defaultValue: 'Your plan covers {{seats}} members, you have {{count}}.',
-            seats: overage.seats,
-            count: overage.count,
+            seats: overage.seatLimit,
+            count: overage.activeCount,
           })}
         </Typography.Paragraph>
 
@@ -130,11 +133,11 @@ export const MemberOverageModal: React.FC<MemberOverageModalProps> = ({
           <Typography.Text type="secondary" style={{ fontSize: 13 }}>
             {t('memberOverage.selectHint', {
               defaultValue: 'Select up to {{seats}} members to keep full access.',
-              seats: overage.seats,
+              seats: selectableSeats,
             })}
           </Typography.Text>
           <Typography.Text strong style={{ fontSize: 13, color: token.colorPrimary }}>
-            {selectedEmails.length} / {overage.seats}
+            {selectedEmails.length} / {selectableSeats}
           </Typography.Text>
         </Flex>
 
