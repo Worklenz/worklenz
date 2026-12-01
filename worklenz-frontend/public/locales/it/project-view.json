@@ -337,6 +337,7 @@
     "sprint": "Arretrato",
     "release": "Nessun rilascio"
   },
+  "sprints": "Sprint",
   "releases": "Rilasci",
   "releasesDescription": "Le versioni raggruppano le funzionalità e le correzioni fornite insieme.",
   "releasesLoadError": "Impossibile caricare le versioni",

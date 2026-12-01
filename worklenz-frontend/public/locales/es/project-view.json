@@ -337,6 +337,7 @@
     "sprint": "Trabajo pendiente",
     "release": "Sin liberación"
   },
+  "sprints": "Iteraciones",
   "releases": "Lanzamientos",
   "releasesDescription": "Las versiones agrupan características y correcciones que se envían juntas.",
   "releasesLoadError": "No se pudieron cargar las versiones",

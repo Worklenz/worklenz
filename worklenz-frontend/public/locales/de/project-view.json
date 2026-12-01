@@ -337,6 +337,7 @@
     "sprint": "Rückstand",
     "release": "Keine Veröffentlichung"
   },
+  "sprints": "Arbeitszyklen",
   "releases": "Veröffentlichungen",
   "releasesDescription": "Versionen gruppieren Funktionen und Korrekturen, die zusammen ausgeliefert werden.",
   "releasesLoadError": "Versionen konnten nicht geladen werden",

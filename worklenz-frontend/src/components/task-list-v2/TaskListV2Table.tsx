@@ -65,7 +65,10 @@ import {
 } from '@/features/task-management/task-management.selectors';
 import { fetchPhasesByProjectId } from '@/features/projects/singleProject/phase/phases.slice';
 import { fetchStatusesCategories } from '@/features/taskAttributes/taskStatusSlice';
-import { useTaskListMode } from '@/features/task-management/task-list-mode-context';
+import {
+  UNMAPPED_PHASE_ID,
+  useTaskListMode,
+} from '@/features/task-management/task-list-mode-context';
 import { isSoftwareProjectType } from '@/lib/project/software-project';
 import { useAuthService } from '@/hooks/useAuth';
 import useTaskCreationPermission from '@/hooks/useTaskCreationPermission';
@@ -148,6 +151,9 @@ const TaskListV2Section: React.FC<TaskListV2SectionProps> = ({ isGuest = false }
   const projectType = useAppSelector(state => state.projectReducer.project?.project_type);
   const isSoftwareProject = isSoftwareProjectType(projectType);
   const phaseList = useAppSelector(state => state.phaseReducer.phaseList);
+  const selectedPhases = useAppSelector(state => state.taskReducer.phases);
+  const includeBacklogSection =
+    !isBacklogMode || selectedPhases.includes(UNMAPPED_PHASE_ID);
   const canCreateTask = canCreateTaskPermission;
   const isWorkReadOnly = isGuest;
 
@@ -384,6 +390,7 @@ const TaskListV2Section: React.FC<TaskListV2SectionProps> = ({ isGuest = false }
     insertAnchor,
     isBacklogMode,
     isSoftwareProject,
+    includeBacklogSection,
     phaseList,
     statuses,
     statusCategoryOrder,

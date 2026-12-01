@@ -337,6 +337,7 @@
     "sprint": "Carnet de commandes",
     "release": "Pas de libération"
   },
+  "sprints": "Itérations",
   "releases": "Sorties",
   "releasesDescription": "Les versions regroupent les fonctionnalités et les correctifs livrés ensemble.",
   "releasesLoadError": "Impossible de charger les versions",

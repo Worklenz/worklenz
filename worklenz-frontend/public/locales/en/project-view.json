@@ -337,6 +337,12 @@
     "sprint": "Backlog",
     "release": "No release"
   },
+  "sprints": "Sprints",
+  "sprintsNoActiveTitle": "No active sprint",
+  "sprintsNoActiveHintStart": "Start {{name}} to track its work here.",
+  "sprintsNoActiveHintCreate": "Create a sprint and start it to track work here.",
+  "sprintsStartNamed": "Start {{name}}",
+  "sprintsLoadError": "Could not load the active sprint. Please try again.",
   "releases": "Releases",
   "releasesDescription": "Versions group features and fixes shipped together.",
   "releasesLoadError": "Could not load releases",

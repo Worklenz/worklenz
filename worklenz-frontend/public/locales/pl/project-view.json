@@ -337,6 +337,7 @@
     "sprint": "Zaległości",
     "release": "Żadnego zwolnienia"
   },
+  "sprints": "Sprinty",
   "releases": "Wydania",
   "releasesDescription": "Wersje grupują funkcje i poprawki dostarczane razem.",
   "releasesLoadError": "Nie udało się załadować wersji",

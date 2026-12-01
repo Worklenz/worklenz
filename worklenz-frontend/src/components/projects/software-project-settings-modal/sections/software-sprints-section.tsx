@@ -55,20 +55,33 @@ import { SectionHeader } from '../components/section-header';
 interface SoftwareSprintsSectionProps {
   projectId: string;
   disabled: boolean;
+  /** When false, omit the settings-style section title (e.g. project Sprints tab). */
+  showHeader?: boolean;
 }
 
 /**
  * Sprint (iteration) settings for software projects: Active / Completed lists,
  * one-click "Add sprint" that continues the cadence, and custom start/duration.
  */
-export const SoftwareSprintsSection = ({ projectId, disabled }: SoftwareSprintsSectionProps) => {
+export const SoftwareSprintsSection = ({
+  projectId,
+  disabled,
+  showHeader = true,
+}: SoftwareSprintsSectionProps) => {
   const { t } = useTranslation('project-drawer');
   const { token } = theme.useToken();
   const dispatch = useAppDispatch();
   const sprintActions = useSprintActions(projectId);
   const [modal, modalContextHolder] = Modal.useModal();
   const { phaseList, loadingPhases } = useAppSelector(state => state.phaseReducer);
-  const project = useAppSelector(state => state.projectDrawerReducer.project);
+  // Prefer drawer project in settings; fall back to the open project view.
+  const project = useAppSelector(state => {
+    const drawerProject = state.projectDrawerReducer.project;
+    if (drawerProject?.id === projectId) return drawerProject;
+    const viewProject = state.projectReducer.project;
+    if (viewProject?.id === projectId) return viewProject;
+    return drawerProject ?? viewProject;
+  });
 
   const [view, setView] = useState<SprintView>('active');
   const [isAdding, setIsAdding] = useState(false);
@@ -351,13 +364,24 @@ export const SoftwareSprintsSection = ({ projectId, disabled }: SoftwareSprintsS
       {sprintActions.sprintModalContextHolder}
       {modalContextHolder}
 
-      <SectionHeader
-        title={t('softwareSettings.sprintsTitle', { defaultValue: 'Sprints' })}
-        description={t('softwareSettings.sprintsDescription', {
-          defaultValue:
-            'Plan, start and complete sprints, and choose what happens to finished work. Changes save automatically.',
-        })}
-      />
+      {showHeader && (
+        <SectionHeader
+          title={t('softwareSettings.sprintsTitle', { defaultValue: 'Sprints' })}
+          description={t('softwareSettings.sprintsDescription', {
+            defaultValue:
+              'Plan, start and complete sprints, and choose what happens to finished work. Changes save automatically.',
+          })}
+        />
+      )}
+
+      {!showHeader && (
+        <Typography.Text type="secondary" className="text-[13px]">
+          {t('softwareSettings.sprintsDescription', {
+            defaultValue:
+              'Plan, start and complete sprints, and choose what happens to finished work. Changes save automatically.',
+          })}
+        </Typography.Text>
+      )}
 
       <div
         style={{

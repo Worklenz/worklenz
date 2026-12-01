@@ -146,6 +146,14 @@ const ProjectViewHeader = memo(() => {
             ]);
             dispatch(setRefreshTimestamp());
             break;
+          case 'sprints':
+            await Promise.allSettled([
+              projectPromise,
+              dispatch(fetchPhasesByProjectId(projectId)).unwrap(),
+              dispatch(fetchTasksV3(projectId)).unwrap(),
+            ]);
+            dispatch(setRefreshTimestamp());
+            break;
           case 'workload':
           case 'roadmap':
           case 'finance':

@@ -337,6 +337,7 @@
     "sprint": "Mbështetja",
     "release": "Asnjë lirim"
   },
+  "sprints": "Sprinte",
   "releases": "Liron",
   "releasesDescription": "Versionet grupojnë veçoritë dhe rregullimet e dërguara së bashku.",
   "releasesLoadError": "Publikimet nuk mund të ngarkoheshin",

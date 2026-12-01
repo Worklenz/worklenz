@@ -337,6 +337,7 @@
     "sprint": "积压",
     "release": "没有发布"
   },
+  "sprints": "冲刺周期",
   "releases": "发布",
   "releasesDescription": "版本将功能和修复分组在一起提供。",
   "releasesLoadError": "无法加载版本",
