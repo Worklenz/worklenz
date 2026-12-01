@@ -4,7 +4,6 @@ import type { ColumnsType } from 'antd/es/table';
 import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
 import { getClientTablePagination } from '@/lib/reporting/analytics-table-pagination';
-import { analyticsDisplayText } from '@/lib/reporting/analytics-display-text';
 import type { PlannedVsActualMilestonesRow } from '@/types/reporting/analytics-planned-vs-actual-milestones.types';
 
 const { Text } = Typography;
@@ -44,14 +43,10 @@ export const PvaMilestonesTable: React.FC<PvaMilestonesTableProps> = ({
         key: 'milestone_name',
         width: 250,
         ellipsis: true,
-        sorter: (a, b) =>
-          analyticsDisplayText(a.milestone_name).localeCompare(
-            analyticsDisplayText(b.milestone_name)
-          ),
+        // Series names are already decoded by the analytics API.
+        sorter: (a, b) => a.milestone_name.localeCompare(b.milestone_name),
         render: (name: string) => (
-          <Text ellipsis={{ tooltip: analyticsDisplayText(name) }}>
-            {analyticsDisplayText(name)}
-          </Text>
+          <Text ellipsis={{ tooltip: name }}>{name}</Text>
         ),
       },
       {
@@ -60,14 +55,9 @@ export const PvaMilestonesTable: React.FC<PvaMilestonesTableProps> = ({
         key: 'project_name',
         width: 250,
         ellipsis: true,
-        sorter: (a, b) =>
-          analyticsDisplayText(a.project_name).localeCompare(
-            analyticsDisplayText(b.project_name)
-          ),
+        sorter: (a, b) => a.project_name.localeCompare(b.project_name),
         render: (name: string) => (
-          <Text ellipsis={{ tooltip: analyticsDisplayText(name) }}>
-            {analyticsDisplayText(name)}
-          </Text>
+          <Text ellipsis={{ tooltip: name }}>{name}</Text>
         ),
       },
       {

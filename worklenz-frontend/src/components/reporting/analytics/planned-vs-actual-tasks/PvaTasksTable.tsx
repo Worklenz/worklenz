@@ -3,7 +3,6 @@ import { Table, Typography, theme } from '@/shared/antd-imports';
 import type { ColumnsType } from 'antd/es/table';
 import { useTranslation } from 'react-i18next';
 import { getClientTablePagination } from '@/lib/reporting/analytics-table-pagination';
-import { analyticsDisplayText } from '@/lib/reporting/analytics-display-text';
 import type { PlannedVsActualTasksRow } from '@/types/reporting/analytics-planned-vs-actual-tasks.types';
 
 const { Text } = Typography;
@@ -30,14 +29,10 @@ export const PvaTasksTable: React.FC<PvaTasksTableProps> = ({ projects, loading 
         key: 'project_name',
         width: 200,
         ellipsis: true,
-        sorter: (a, b) =>
-          analyticsDisplayText(a.project_name).localeCompare(
-            analyticsDisplayText(b.project_name)
-          ),
+        // Series names are already decoded by the analytics API.
+        sorter: (a, b) => a.project_name.localeCompare(b.project_name),
         render: (name: string) => (
-          <Text ellipsis={{ tooltip: analyticsDisplayText(name) }}>
-            {analyticsDisplayText(name)}
-          </Text>
+          <Text ellipsis={{ tooltip: name }}>{name}</Text>
         ),
       },
       {

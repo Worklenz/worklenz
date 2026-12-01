@@ -12,11 +12,18 @@ describe('analyticsDisplayText', () => {
     expect(analyticsDisplayText(undefined)).toBe('');
     expect(analyticsDisplayText(null)).toBe('');
   });
+
+  it('does not double-decode already-decoded literal entity text', () => {
+    expect(analyticsDisplayText('&lt;limit&gt;')).toBe('<limit>');
+    // Already decoded / literal entity text must stay as-is when passed again
+    expect(analyticsDisplayText('<limit>')).toBe('<limit>');
+  });
 });
 
 describe('shortAnalyticsLabel', () => {
-  it('truncates after decoding so entities are not cut mid-sequence', () => {
-    expect(shortAnalyticsLabel('ABCD @#$%^&amp;*&lt;&gt;', 14)).toBe('ABCD @#$%^&*<>');
-    expect(shortAnalyticsLabel('Deasign &amp; Creation', 10)).toBe('Deasign &…');
+  it('truncates without decoding so already-decoded labels stay intact', () => {
+    expect(shortAnalyticsLabel('ABCD @#$%^&*<>', 14)).toBe('ABCD @#$%^&*<>');
+    expect(shortAnalyticsLabel('Deasign & Creation', 10)).toBe('Deasign &…');
+    expect(shortAnalyticsLabel('&lt;limit&gt;', 20)).toBe('&lt;limit&gt;');
   });
 });

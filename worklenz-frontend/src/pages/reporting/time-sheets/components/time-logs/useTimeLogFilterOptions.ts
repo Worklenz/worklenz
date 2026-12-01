@@ -70,9 +70,10 @@ export const useStaticFilterOptions = () => {
         value: NO_PRACTICE_FILTER_ID,
         label: t('timeLogsNoPractice', { defaultValue: 'No practice' }),
       },
+      // Practices are stored/returned raw (not HTML-encoded); do not decode.
       ...(res.body?.data ?? []).map(p => ({
         value: p.id as string,
-        label: analyticsDisplayText(p.name as string),
+        label: (p.name as string) || '',
       })),
     ];
   }, 'practice');

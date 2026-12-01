@@ -20,10 +20,7 @@ import {
   chartToPngDataUrl,
   chartToSvgMarkup,
 } from '@/lib/reporting/chart-export';
-import {
-  analyticsDisplayText,
-  shortAnalyticsLabel,
-} from '@/lib/reporting/analytics-display-text';
+import { shortAnalyticsLabel } from '@/lib/reporting/analytics-display-text';
 import { InChartEmptyState } from '../states/ReportStateViews';
 import type { PlannedVsActualMilestonesRow } from '@/types/reporting/analytics-planned-vs-actual-milestones.types';
 
@@ -96,7 +93,8 @@ export const PvaMilestonesChart = forwardRef<PvaMilestonesChartHandle, PvaMilest
                 const index = items[0]?.dataIndex ?? 0;
                 const row = milestones[index];
                 if (!row) return '';
-                return `${analyticsDisplayText(row.milestone_name)} · ${analyticsDisplayText(row.project_name)}`;
+                // Series names are already decoded by the analytics API.
+                return `${row.milestone_name} · ${row.project_name}`;
               },
               label: item => {
                 const value = Number(item.raw ?? 0);
