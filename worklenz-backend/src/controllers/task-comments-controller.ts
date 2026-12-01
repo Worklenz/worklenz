@@ -11,7 +11,7 @@ import { HTML_TAG_REGEXP, S3_URL } from "../shared/constants";
 import { getBaseUrl } from "../cron_jobs/helpers";
 import { ICommentEmailNotification } from "../interfaces/comment-email-notification";
 import { sendTaskComment } from "../shared/email-notifications";
-import { getRootDir, uploadBase64, getKey, getTaskAttachmentKey, createPresignedUrlWithClient } from "../shared/s3";
+import { getRootDir, uploadBase64, deleteObject, getKey, getTaskAttachmentKey, createPresignedUrlWithClient } from "../shared/s3";
 import { getFreePlanSettings, getUsedStorage } from "../shared/paddle-utils";
 import { ExternalNotificationsService } from "../services/external-notifications.service";
 import { syncCommentLinks, deleteCommentLinks } from "../shared/url-extractor";
@@ -42,6 +42,19 @@ interface IMailConfig {
   teamName: string;
   projectName: string;
   taskName: string;
+}
+
+async function cleanupUploadedCommentAttachments(storageKeys: string[]): Promise<void> {
+  for (const storageKey of storageKeys) {
+    try {
+      const deleted = await deleteObject(storageKey);
+      if (!deleted) {
+        log_error(`Failed to clean up task comment attachment: ${storageKey}`);
+      }
+    } catch (error) {
+      log_error("Failed to clean up task comment attachment:", error);
+    }
+  }
 }
 
 interface IMention {
@@ -196,6 +209,8 @@ export default class TaskCommentsController extends WorklenzControllerBase {
     };
     let commentId: string;
     const attachmentRows: Array<{ id: string; type: string }> = [];
+    const uploadedStorageKeys: string[] = [];
+    let attachmentUploadFailed = false;
 
     try {
       await client.query("BEGIN");
@@ -231,27 +246,47 @@ export default class TaskCommentsController extends WorklenzControllerBase {
         attachmentRows.push({ id: attachmentRow.id, type: attachmentRow.type });
       }
 
+      for (let index = 0; index < attachments.length; index++) {
+        const attachment = attachments[index];
+        const attachmentRow = attachmentRows[index];
+        if (!attachmentRow?.id) {
+          attachmentUploadFailed = true;
+          throw new Error("Attachment upload failed");
+        }
+
+        const storageKey = getTaskAttachmentKey(
+          req.user?.team_id as string,
+          attachment.project_id,
+          task_id,
+          commentId,
+          attachmentRow.id,
+          attachmentRow.type
+        );
+        uploadedStorageKeys.push(storageKey);
+        const s3Url = await uploadBase64(attachment.file, storageKey);
+        if (!s3Url) {
+          attachmentUploadFailed = true;
+          throw new Error("Attachment upload failed");
+        }
+      }
+
       await client.query("COMMIT");
       transactionStarted = false;
     } catch (error) {
-      if (transactionStarted) {
-        await client.query("ROLLBACK");
+      try {
+        if (transactionStarted) {
+          await client.query("ROLLBACK");
+          transactionStarted = false;
+        }
+      } finally {
+        await cleanupUploadedCommentAttachments(uploadedStorageKeys);
+      }
+      if (attachmentUploadFailed) {
+        return res.status(200).send(new ServerResponse(false, null, "Attachment upload failed"));
       }
       throw error;
     } finally {
       client.release();
-    }
-
-    for (let index = 0; index < attachments.length; index++) {
-      const attachment = attachments[index];
-      const attachmentRow = attachmentRows[index];
-      const s3Url = await uploadBase64(
-        attachment.file,
-        getTaskAttachmentKey(req.user?.team_id as string, attachment.project_id, task_id, commentId, attachmentRow.id, attachmentRow.type)
-      );
-      if (!attachmentRow?.id || !s3Url) {
-        return res.status(200).send(new ServerResponse(false, null, "Attachment upload failed"));
-      }
     }
 
     const safeName = sanitizePlainText(req.user?.name || "Unknown User");
@@ -914,6 +949,8 @@ export default class TaskCommentsController extends WorklenzControllerBase {
     let transactionStarted = false;
     let commentId: string;
     const attachmentRows: Array<{ id: string; type: string }> = [];
+    const uploadedStorageKeys: string[] = [];
+    let attachmentUploadFailed = false;
 
     try {
       await client.query("BEGIN");
@@ -942,27 +979,47 @@ export default class TaskCommentsController extends WorklenzControllerBase {
         attachmentRows.push({ id: attachmentRow.id, type: attachmentRow.type });
       }
 
+      for (let index = 0; index < attachments.length; index++) {
+        const attachment = attachments[index];
+        const attachmentRow = attachmentRows[index];
+        if (!attachmentRow?.id) {
+          attachmentUploadFailed = true;
+          throw new Error("Attachment upload failed");
+        }
+
+        const storageKey = getTaskAttachmentKey(
+          req.user?.team_id as string,
+          attachment.project_id,
+          task_id,
+          commentId,
+          attachmentRow.id,
+          attachmentRow.type
+        );
+        uploadedStorageKeys.push(storageKey);
+        const s3Url = await uploadBase64(attachment.file, storageKey);
+        if (!s3Url) {
+          attachmentUploadFailed = true;
+          throw new Error("Attachment upload failed");
+        }
+      }
+
       await client.query("COMMIT");
       transactionStarted = false;
     } catch (error) {
-      if (transactionStarted) {
-        await client.query("ROLLBACK");
+      try {
+        if (transactionStarted) {
+          await client.query("ROLLBACK");
+          transactionStarted = false;
+        }
+      } finally {
+        await cleanupUploadedCommentAttachments(uploadedStorageKeys);
+      }
+      if (attachmentUploadFailed) {
+        return res.status(200).send(new ServerResponse(false, null, "Attachment upload failed"));
       }
       throw error;
     } finally {
       client.release();
-    }
-
-    for (let index = 0; index < attachments.length; index++) {
-      const attachment = attachments[index];
-      const attachmentRow = attachmentRows[index];
-      const s3Url = await uploadBase64(
-        attachment.file,
-        getTaskAttachmentKey(req.user?.team_id as string, attachment.project_id, task_id, commentId, attachmentRow.id, attachmentRow.type)
-      );
-      if (!attachmentRow?.id || !s3Url) {
-        return res.status(200).send(new ServerResponse(false, null, "Attachment upload failed"));
-      }
     }
 
     const assignees = await getAssignees(task_id);
