@@ -6,9 +6,8 @@ import {
   Flex,
   PlayCircleOutlined,
   PlusOutlined,
-  Switch,
+  Select,
   Typography,
-  theme,
 } from '@/shared/antd-imports';
 import { useParams } from 'react-router-dom';
 import { useStore } from 'react-redux';
@@ -43,12 +42,11 @@ import type { ITaskStatusViewModel } from '@/types/tasks/taskStatusGetResponse.t
 import type { ITaskPhase } from '@/types/tasks/taskPhase.types';
 
 /**
- * Software-project Sprints tab: active sprint by default; optional toggle to include
- * completed sprint history (with archived done work that stayed on those sprints).
+ * Software-project Sprints tab: pick one sprint from a dropdown (defaults to the
+ * active sprint) and load that sprint's work items.
  */
 export const ProjectViewSprints = () => {
   const { t } = useTranslation('project-view');
-  const { token } = theme.useToken();
   const dispatch = useAppDispatch();
   const { projectId } = useParams();
   const previousPhasesRef = useRef<string[] | null>(null);
@@ -64,8 +62,8 @@ export const ProjectViewSprints = () => {
   const { createSprint, startSprint, sprintModalContextHolder } = useSprintActions(projectId);
   const [isCreatingSprint, setIsCreatingSprint] = useState(false);
   const [startingSprintId, setStartingSprintId] = useState<string | null>(null);
-  /** Off = active sprint only; on = active + completed history. */
-  const [showAllSprints, setShowAllSprints] = useState(false);
+  const [selectedSprintId, setSelectedSprintId] = useState<string | null>(null);
+  const hasUserSelectedRef = useRef(false);
   const reduxStore = useStore<RootState>();
 
   const clearListFilters = () => {
@@ -109,6 +107,7 @@ export const ProjectViewSprints = () => {
     previousGroupingRef.current = currentGrouping;
     const previousFilters = captureListFilters(reduxStore.getState());
     clearListFilters();
+    hasUserSelectedRef.current = false;
 
     if (projectId) {
       void dispatch(fetchPhasesByProjectId(projectId));
@@ -128,45 +127,60 @@ export const ProjectViewSprints = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dispatch, projectId]);
 
-  useEffect(() => {
-    // Archived done work only matters when completed sprints are visible.
-    dispatch(setIncludeArchived(showAllSprints));
-  }, [dispatch, showAllSprints]);
+  const sprintOptions = useMemo(() => {
+    const withIds = phaseList.filter((phase): phase is ITaskPhase & { id: string } => !!phase.id);
+    return [...withIds].sort((a, b) => {
+      const rank = (status?: string | null) =>
+        status === 'active' ? 0 : status === 'planned' ? 1 : 2;
+      const rankDiff = rank(a.sprint_status) - rank(b.sprint_status);
+      if (rankDiff !== 0) return rankDiff;
+      if (a.sprint_status === 'completed' && b.sprint_status === 'completed') {
+        return compareByEndDateDesc(a, b);
+      }
+      return compareByStartDate(a, b);
+    });
+  }, [phaseList]);
 
   const activeSprint = useMemo(
-    () => phaseList.find(phase => phase.sprint_status === 'active' && phase.id) ?? null,
-    [phaseList]
-  );
-
-  const completedSprints = useMemo(
-    () =>
-      [...phaseList]
-        .filter(phase => phase.sprint_status === 'completed' && phase.id)
-        .sort(compareByEndDateDesc),
-    [phaseList]
+    () => sprintOptions.find(phase => phase.sprint_status === 'active') ?? null,
+    [sprintOptions]
   );
 
   const nextPlannedSprint = useMemo(
-    () =>
-      [...phaseList]
-        .filter(phase => phase.sprint_status === 'planned' && phase.id)
-        .sort(compareByStartDate)[0] ?? null,
-    [phaseList]
+    () => sprintOptions.find(phase => phase.sprint_status === 'planned') ?? null,
+    [sprintOptions]
   );
 
-  // Active first; completed only when "Show all sprints" is on. Planned stay on Backlog.
-  const sprintTabPhaseFilter = useMemo(() => {
-    const ids: string[] = [];
-    if (activeSprint?.id) ids.push(activeSprint.id);
-    if (showAllSprints) {
-      completedSprints.forEach(sprint => {
-        if (sprint.id) ids.push(sprint.id);
-      });
-    }
-    return ids;
-  }, [activeSprint, completedSprints, showAllSprints]);
+  const defaultSprintId = activeSprint?.id ?? sprintOptions[0]?.id ?? null;
 
-  const hasVisibleSprints = sprintTabPhaseFilter.length > 0;
+  // Keep selection on the active sprint until the user picks another.
+  useEffect(() => {
+    if (!sprintOptions.length) {
+      setSelectedSprintId(null);
+      return;
+    }
+    if (hasUserSelectedRef.current && selectedSprintId) {
+      const stillExists = sprintOptions.some(sprint => sprint.id === selectedSprintId);
+      if (stillExists) return;
+    }
+    hasUserSelectedRef.current = false;
+    setSelectedSprintId(defaultSprintId);
+  }, [defaultSprintId, selectedSprintId, sprintOptions]);
+
+  const selectedSprint = useMemo(
+    () => sprintOptions.find(sprint => sprint.id === selectedSprintId) ?? null,
+    [selectedSprintId, sprintOptions]
+  );
+
+  const sprintTabPhaseFilter = useMemo(
+    () => (selectedSprintId ? [selectedSprintId] : []),
+    [selectedSprintId]
+  );
+
+  useEffect(() => {
+    const includeArchived = selectedSprint?.sprint_status === 'completed';
+    dispatch(setIncludeArchived(includeArchived));
+  }, [dispatch, selectedSprint?.sprint_status]);
 
   useEffect(() => {
     if (!sprintTabPhaseFilter.length) return;
@@ -184,18 +198,42 @@ export const ProjectViewSprints = () => {
     }
   }, [sprintTabPhaseFilter, currentGrouping, dispatch, phases, projectId]);
 
-  const showAllSprintsToggle = (
-    <Flex align="center" gap={8}>
-      <Typography.Text style={{ fontSize: 13, color: token.colorTextSecondary }}>
-        {t('sprintsShowAllLabel', { defaultValue: 'Show all sprints' })}
-      </Typography.Text>
-      <Switch
-        size="small"
-        checked={showAllSprints}
-        onChange={setShowAllSprints}
-        aria-label={t('sprintsShowAllLabel', { defaultValue: 'Show all sprints' })}
-      />
-    </Flex>
+  const handleSelectSprint = (sprintId: string) => {
+    hasUserSelectedRef.current = true;
+    setSelectedSprintId(sprintId);
+  };
+
+  const sprintStatusLabel = (status?: string | null) => {
+    if (status === 'active') {
+      return t('sprintsStatusActive', { defaultValue: 'Active' });
+    }
+    if (status === 'planned') {
+      return t('sprintsStatusPlanned', { defaultValue: 'Planned' });
+    }
+    if (status === 'completed') {
+      return t('sprintsStatusCompleted', { defaultValue: 'Completed' });
+    }
+    return '';
+  };
+
+  // Match the compact toolbar search input: 30px tall, ~240px wide.
+  const sprintDropdown = (
+    <Select
+      size="small"
+      value={selectedSprintId ?? undefined}
+      onChange={handleSelectSprint}
+      placeholder={t('sprintsSelectPlaceholder', { defaultValue: 'Select sprint' })}
+      className="w-full sm:w-[180px] [&_.ant-select-selector]:!h-[30px] [&_.ant-select-selector]:!py-0 [&_.ant-select-selection-item]:!leading-[28px] [&_.ant-select-selection-placeholder]:!leading-[28px]"
+      options={sprintOptions.map(sprint => ({
+        value: sprint.id,
+        label: `${sprint.name}${
+          sprint.sprint_status
+            ? ` (${sprintStatusLabel(sprint.sprint_status)})`
+            : ''
+        }`,
+      }))}
+      aria-label={t('sprintsSelectLabel', { defaultValue: 'Sprint' })}
+    />
   );
 
   const handleCreateSprint = async () => {
@@ -214,12 +252,12 @@ export const ProjectViewSprints = () => {
   if (!projectId) return null;
 
   const isLoadingPhases = loadingPhases && phaseList.length === 0;
+  const hasAnySprint = sprintOptions.length > 0;
 
-  if (!isLoadingPhases && !hasVisibleSprints) {
+  if (!isLoadingPhases && !hasAnySprint) {
     return (
       <div className="flex flex-col gap-3">
         {sprintModalContextHolder}
-        <Flex justify="end">{showAllSprintsToggle}</Flex>
         <Flex vertical align="center" justify="center" style={{ padding: 48 }}>
           <Empty
             image={Empty.PRESENTED_IMAGE_SIMPLE}
@@ -229,48 +267,67 @@ export const ProjectViewSprints = () => {
                   {t('sprintsNoActiveTitle', { defaultValue: 'No active sprint' })}
                 </strong>
                 <Typography.Text type="secondary" className="text-xs">
-                  {!showAllSprints && completedSprints.length > 0
-                    ? t('sprintsNoActiveHintShowAll', {
-                        defaultValue:
-                          'Turn on "Show all sprints" to see completed sprint history.',
-                      })
-                    : nextPlannedSprint
-                      ? t('sprintsNoActiveHintStart', {
-                          defaultValue: 'Start {{name}} to track its work here.',
-                          name: nextPlannedSprint.name,
-                        })
-                      : t('sprintsNoActiveHintCreate', {
-                          defaultValue: 'Create a sprint and start it to track work here.',
-                        })}
+                  {t('sprintsNoActiveHintCreate', {
+                    defaultValue: 'Create a sprint and start it to track work here.',
+                  })}
                 </Typography.Text>
               </Flex>
             }
           >
-            {canManageSprints && (nextPlannedSprint || !completedSprints.length) && (
-              <Flex gap={8} justify="center" wrap="wrap">
-                {nextPlannedSprint ? (
-                  <Button
-                    type="primary"
-                    icon={<PlayCircleOutlined />}
-                    loading={startingSprintId === nextPlannedSprint.id}
-                    onClick={() => void handleStartSprint(nextPlannedSprint)}
-                  >
-                    {t('sprintsStartNamed', {
-                      defaultValue: 'Start {{name}}',
-                      name: nextPlannedSprint.name,
-                    })}
-                  </Button>
-                ) : (
-                  <Button
-                    type="primary"
-                    icon={<PlusOutlined />}
-                    loading={isCreatingSprint}
-                    onClick={() => void handleCreateSprint()}
-                  >
-                    {t('createSprint', { defaultValue: 'Create sprint' })}
-                  </Button>
-                )}
+            {canManageSprints && (
+              <Button
+                type="primary"
+                icon={<PlusOutlined />}
+                loading={isCreatingSprint}
+                onClick={() => void handleCreateSprint()}
+              >
+                {t('createSprint', { defaultValue: 'Create sprint' })}
+              </Button>
+            )}
+          </Empty>
+        </Flex>
+      </div>
+    );
+  }
+
+  if (!isLoadingPhases && hasAnySprint && !selectedSprintId) {
+    return (
+      <div className="flex flex-col gap-3">
+        {sprintModalContextHolder}
+        <Flex justify="end">{sprintDropdown}</Flex>
+        <Flex vertical align="center" justify="center" style={{ padding: 48 }}>
+          <Empty
+            image={Empty.PRESENTED_IMAGE_SIMPLE}
+            description={
+              <Flex vertical gap={2} align="center">
+                <strong>
+                  {t('sprintsNoActiveTitle', { defaultValue: 'No active sprint' })}
+                </strong>
+                <Typography.Text type="secondary" className="text-xs">
+                  {nextPlannedSprint
+                    ? t('sprintsNoActiveHintStart', {
+                        defaultValue: 'Start {{name}} to track its work here.',
+                        name: nextPlannedSprint.name,
+                      })
+                    : t('sprintsSelectHint', {
+                        defaultValue: 'Select a sprint from the dropdown to view its work.',
+                      })}
+                </Typography.Text>
               </Flex>
+            }
+          >
+            {canManageSprints && nextPlannedSprint && (
+              <Button
+                type="primary"
+                icon={<PlayCircleOutlined />}
+                loading={startingSprintId === nextPlannedSprint.id}
+                onClick={() => void handleStartSprint(nextPlannedSprint)}
+              >
+                {t('sprintsStartNamed', {
+                  defaultValue: 'Start {{name}}',
+                  name: nextPlannedSprint.name,
+                })}
+              </Button>
             )}
           </Empty>
         </Flex>
@@ -291,7 +348,7 @@ export const ProjectViewSprints = () => {
           />
         </Flex>
       ) : (
-        <TaskListV2 mode="sprint" toolbarActions={showAllSprintsToggle} />
+        <TaskListV2 mode="sprint" toolbarActions={sprintDropdown} />
       )}
     </div>
   );
