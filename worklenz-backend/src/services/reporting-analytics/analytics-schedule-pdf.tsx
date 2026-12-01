@@ -394,17 +394,125 @@ interface ScheduleTableProps {
 }
 
 /**
- * Landscape A4 usable height is tight once branding + column header are included.
- * Keep this conservative so each Page fits without react-pdf splitting mid-table
- * (which would drop the column header on the overflow page).
+ * Hard ceiling for rows per table page. Prefer `chunkTableRowsByHeight` so
+ * multi-line wrapped cells do not clip under `Page wrap={false}`.
  */
 export const TABLE_ROWS_PER_PAGE = 12;
+
+/** Landscape A4 content width after horizontal page padding (28 + 28). */
+export const TABLE_PAGE_CONTENT_WIDTH = 841.89 - 56;
+
+/**
+ * Usable body height for table data rows on a dedicated table page after
+ * branding header, optional section title/caption, and column header row.
+ */
+export const TABLE_BODY_MAX_HEIGHT_FIRST_PAGE = 360;
+export const TABLE_BODY_MAX_HEIGHT_CONTINUATION = 390;
 
 export function chunkRows<T>(rows: T[], size: number): T[][] {
   if (rows.length === 0) return [[]];
   const pages: T[][] = [];
   for (let i = 0; i < rows.length; i += size) {
     pages.push(rows.slice(i, i + size));
+  }
+  return pages;
+}
+
+/** Rough wrapped-line count for react-pdf Text at ~8pt in a fixed column width. */
+export function estimateWrappedLineCount(
+  text: string,
+  colWidthPt: number,
+  fontSize = 8
+): number {
+  const normalized = text.replace(/\r\n/g, "\n");
+  const explicit = normalized.split("\n");
+  // Proportional fonts average ~0.5em per glyph; leave cell horizontal padding.
+  const avgCharW = fontSize * 0.55;
+  const charsPerLine = Math.max(4, Math.floor(Math.max(12, colWidthPt - 12) / avgCharW));
+  let lines = 0;
+  for (const part of explicit) {
+    const len = part.trim().length || 1;
+    lines += Math.max(1, Math.ceil(len / charsPerLine));
+  }
+  return Math.max(1, lines);
+}
+
+/** Estimate a data-row height from the tallest wrapped cell. */
+export function estimateTableRowHeight(
+  row: string[],
+  colCount: number,
+  tableWidth = TABLE_PAGE_CONTENT_WIDTH
+): number {
+  const cols = Math.max(1, colCount);
+  const colW = tableWidth / cols;
+  const lineHeight = 10;
+  const paddingY = 10; // paddingVertical 5 * 2
+  let maxLines = 1;
+  for (let i = 0; i < cols; i += 1) {
+    maxLines = Math.max(
+      maxLines,
+      estimateWrappedLineCount(decodeCell(row[i] ?? ""), colW)
+    );
+  }
+  return paddingY + maxLines * lineHeight;
+}
+
+/**
+ * Pack table rows into pages by estimated wrapped height (and a hard row ceiling)
+ * so fixed `Page wrap={false}` chunks do not clip multi-line cells.
+ */
+export function chunkTableRowsByHeight(
+  rows: string[][],
+  colCount: number,
+  options?: {
+    firstPageMaxHeight?: number;
+    continuationMaxHeight?: number;
+    maxRowsPerPage?: number;
+    tableWidth?: number;
+  }
+): string[][][] {
+  if (rows.length === 0) return [[]];
+
+  const firstMax = options?.firstPageMaxHeight ?? TABLE_BODY_MAX_HEIGHT_FIRST_PAGE;
+  const nextMax =
+    options?.continuationMaxHeight ?? TABLE_BODY_MAX_HEIGHT_CONTINUATION;
+  const rowCeiling = options?.maxRowsPerPage ?? TABLE_ROWS_PER_PAGE;
+  const tableWidth = options?.tableWidth ?? TABLE_PAGE_CONTENT_WIDTH;
+
+  const pages: string[][][] = [];
+  let current: string[][] = [];
+  let used = 0;
+  let pageIndex = 0;
+
+  for (const row of rows) {
+    const rowH = estimateTableRowHeight(row, colCount, tableWidth);
+    const maxHeight = pageIndex === 0 ? firstMax : nextMax;
+    const wouldOverflow =
+      current.length > 0 &&
+      (used + rowH > maxHeight || current.length >= rowCeiling);
+
+    if (wouldOverflow) {
+      pages.push(current);
+      current = [];
+      used = 0;
+      pageIndex += 1;
+    }
+
+    // Extremely tall single rows still get their own page rather than clipping
+    // siblings; react-pdf may still clip a single oversized row slightly.
+    current.push(row);
+    used += rowH;
+
+    if (current.length >= rowCeiling) {
+      pages.push(current);
+      current = [];
+      used = 0;
+      pageIndex += 1;
+    }
+  }
+
+  if (current.length || pages.length === 0) {
+    pages.push(current);
   }
   return pages;
 }
@@ -785,9 +893,17 @@ const SchedulePdfDocument = ({
   );
 
   // Page 1: branding + KPI cards + charts (side-by-side when bar + donut).
-  // Page 2+: one table chunk per page so the column header row is on every page.
-  const tableChunks = chunkRows(body, TABLE_ROWS_PER_PAGE);
-  const colorChunks = chunkRows(bodyCellColors, TABLE_ROWS_PER_PAGE);
+  // Page 2+: height-aware table chunks so wrapped multi-line cells do not clip
+  // under wrap={false}, while keeping a column header on every table page.
+  const tableChunks = chunkTableRowsByHeight(body, header.length || 1);
+  const colorChunks: Array<Array<Array<string | null>>> = [];
+  {
+    let colorOffset = 0;
+    for (const pageRows of tableChunks) {
+      colorChunks.push(bodyCellColors.slice(colorOffset, colorOffset + pageRows.length));
+      colorOffset += pageRows.length;
+    }
+  }
   const numericColumns = detectNumericColumns(header, body);
 
   return (

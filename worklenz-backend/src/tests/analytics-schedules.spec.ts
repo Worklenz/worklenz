@@ -27,6 +27,8 @@ import {
 } from "../shared/reporting-analytics.constants";
 import {
   upsertSchedule,
+  listDueSchedules,
+  MAX_SCHEDULE_MESSAGE_LENGTH,
   ScheduleServiceError,
 } from "../services/reporting-analytics/analytics-schedules.service";
 
@@ -185,5 +187,41 @@ describe("upsertSchedule creation caps", () => {
     });
     expect(query.mock.calls.some(([sql]) => sql.includes("INSERT INTO"))).toBe(true);
     expect(query).toHaveBeenLastCalledWith("COMMIT");
+  });
+
+  it("rejects oversized schedule messages", async () => {
+    await expect(
+      upsertSchedule(user, {
+        ...baseInput,
+        message: "x".repeat(MAX_SCHEDULE_MESSAGE_LENGTH + 1),
+      })
+    ).rejects.toMatchObject({
+      statusCode: 400,
+      message: expect.stringContaining(String(MAX_SCHEDULE_MESSAGE_LENGTH)),
+    });
+    expect(db.connect).not.toHaveBeenCalled();
+  });
+});
+
+describe("listDueSchedules fair-share", () => {
+  it("applies a per-tenant rank cap alongside the global limit", async () => {
+    (db.query as jest.Mock).mockResolvedValue({ rows: [scheduleRow] });
+
+    await expect(listDueSchedules(10, 3)).resolves.toHaveLength(1);
+
+    expect(db.query).toHaveBeenCalledWith(
+      expect.stringMatching(/ROW_NUMBER\(\)\s+OVER\s*\(\s*PARTITION BY s\.team_id/i),
+      [10, 3]
+    );
+    expect(db.query).toHaveBeenCalledWith(
+      expect.stringMatching(/tenant_rank\s*<=\s*\$2/i),
+      [10, 3]
+    );
+  });
+
+  it("defaults the per-tenant cap to about one third of the global limit", async () => {
+    (db.query as jest.Mock).mockResolvedValue({ rows: [] });
+    await listDueSchedules(9);
+    expect(db.query).toHaveBeenCalledWith(expect.any(String), [9, 3]);
   });
 });

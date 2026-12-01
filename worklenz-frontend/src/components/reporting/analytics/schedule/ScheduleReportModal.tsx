@@ -537,8 +537,17 @@ export const ScheduleReportModal: React.FC<ScheduleReportModalProps> = ({
         <Form.Item
           name="message"
           label={t('scheduleMessage', { defaultValue: 'Message (optional)' })}
+          rules={[
+            {
+              max: 2000,
+              message: t('scheduleMessageTooLong', {
+                defaultValue: 'Message must be at most {{max}} characters',
+                max: 2000,
+              }),
+            },
+          ]}
         >
-          <Input.TextArea rows={2} />
+          <Input.TextArea rows={2} maxLength={2000} showCount />
         </Form.Item>
 
         <Text type="secondary" style={{ fontSize: 12 }}>

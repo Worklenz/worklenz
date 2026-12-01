@@ -19,6 +19,14 @@ const MAX_PER_TICK = Math.max(
   1,
   Math.min(50, Number(process.env.ANALYTICS_REPORT_SCHEDULE_MAX_PER_TICK || 10))
 );
+/** Per-tenant fair-share within each tick so one backlog cannot starve others. */
+const MAX_PER_TENANT = Math.max(
+  1,
+  Math.min(
+    MAX_PER_TICK,
+    Number(process.env.ANALYTICS_REPORT_SCHEDULE_MAX_PER_TENANT || 3)
+  )
+);
 
 const log = (value: string) => console.log("analytics-report-schedule-job:", value);
 
@@ -218,7 +226,7 @@ export async function onAnalyticsReportScheduleTick(): Promise<void> {
       return;
     }
 
-    const due = await listDueSchedules(MAX_PER_TICK);
+    const due = await listDueSchedules(MAX_PER_TICK, MAX_PER_TENANT);
     if (!due.length) return;
 
     let sent = 0;

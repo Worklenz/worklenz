@@ -22,6 +22,7 @@ import {
   viewFinanceValidator,
   viewReportsValidator,
 } from "../../middlewares/validators/organization-permission-validator";
+import { analyticsScheduleWriteRateLimiter } from "../../middlewares/analytics-schedule-rate-limiter";
 import { isFinanceAnalyticsReportKind } from "../../shared/reporting-analytics.constants";
 
 const router = express.Router();
@@ -367,6 +368,7 @@ router.get(
 
 router.post(
   "/schedules",
+  analyticsScheduleWriteRateLimiter,
   requireAnalyticsAccess,
   requireFeature("advanced_reporting"),
   requireFinanceGatesForFinanceScheduleBody,
@@ -375,6 +377,7 @@ router.post(
 
 router.patch(
   "/schedules/:id",
+  analyticsScheduleWriteRateLimiter,
   requireAnalyticsAccess,
   requireFeature("advanced_reporting"),
   requireFinanceGatesForFinanceScheduleBody,

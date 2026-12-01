@@ -2,7 +2,9 @@ import fs from "fs";
 import path from "path";
 import {
   chunkRows,
+  chunkTableRowsByHeight,
   detectNumericColumns,
+  estimateTableRowHeight,
   fitContainedSize,
   isNumericCellValue,
   renderSchedulePdf,
@@ -154,6 +156,35 @@ describe("branded analytics schedule PDF", () => {
     expect(chunkRows(Array.from({ length: 25 }, (_, i) => i), TABLE_ROWS_PER_PAGE)).toHaveLength(
       3
     );
+  });
+
+  it("packs fewer tall wrapped rows per page than short rows", () => {
+    const shortRows = Array.from({ length: 20 }, (_, i) => [`Project ${i}`, "On track", "50"]);
+    const tallRows = Array.from({ length: 8 }, (_, i) => [
+      `Very long project name that should wrap across several lines in a narrow PDF column ${i} `.repeat(
+        6
+      ),
+      "At risk",
+      "48",
+    ]);
+
+    expect(estimateTableRowHeight(tallRows[0], 3)).toBeGreaterThan(
+      estimateTableRowHeight(shortRows[0], 3)
+    );
+
+    const shortPages = chunkTableRowsByHeight(shortRows, 3, {
+      firstPageMaxHeight: 120,
+      continuationMaxHeight: 120,
+      maxRowsPerPage: TABLE_ROWS_PER_PAGE,
+    });
+    const tallPages = chunkTableRowsByHeight(tallRows, 3, {
+      firstPageMaxHeight: 120,
+      continuationMaxHeight: 120,
+      maxRowsPerPage: TABLE_ROWS_PER_PAGE,
+    });
+
+    expect(shortPages[0].length).toBeGreaterThan(tallPages[0].length);
+    expect(tallPages.length).toBeGreaterThan(1);
   });
 
   it("sizes charts to fill page width within the page-1 height cap", () => {

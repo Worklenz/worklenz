@@ -27,6 +27,8 @@ export type { AnalyticsScheduleType };
 
 const REPORT_NAME_MAX = Math.min(TEMPLATE_NAME_MAX_LENGTH * 2, 120);
 const MAX_RECIPIENTS = 25;
+/** Cap optional schedule email body to bound HTML expansion + email_logs storage. */
+export const MAX_SCHEDULE_MESSAGE_LENGTH = 2000;
 const SCHEDULE_TYPES: AnalyticsScheduleType[] = [
   "daily",
   "weekly",
@@ -588,6 +590,16 @@ function normalizeScheduleFields(input: UpsertScheduleInput): NormalizedSchedule
         )
       );
 
+  const messageRaw = input.message?.trim() || null;
+  if (messageRaw && messageRaw.length > MAX_SCHEDULE_MESSAGE_LENGTH) {
+    throw new ScheduleServiceError(
+      i18next.t("analyticsSchedules.messageTooLong", {
+        defaultValue: "Message must be at most {{max}} characters",
+        max: MAX_SCHEDULE_MESSAGE_LENGTH,
+      })
+    );
+  }
+
   return {
     reportKind: input.reportKind,
     reportName,
@@ -595,7 +607,7 @@ function normalizeScheduleFields(input: UpsertScheduleInput): NormalizedSchedule
     recipients,
     filters,
     formats,
-    message: input.message?.trim() || null,
+    message: messageRaw,
     paused,
     cadence,
     nextSendAt: pausedNext,
@@ -868,17 +880,42 @@ export async function deleteSchedule(
   }
 }
 
-/** Due schedules for the send cron (oldest due first). */
-export async function listDueSchedules(limit = 20): Promise<AnalyticsScheduleRow[]> {
+/**
+ * Due schedules for the send cron (oldest due first).
+ * Applies a per-tenant fair-share cap so one team's backlog cannot monopolize a tick.
+ */
+export async function listDueSchedules(
+  limit = 20,
+  perTenantLimit?: number
+): Promise<AnalyticsScheduleRow[]> {
+  const cappedLimit = Math.max(1, Math.min(limit, 100));
+  const tenantCap = Math.max(
+    1,
+    Math.min(
+      cappedLimit,
+      perTenantLimit ?? Math.max(1, Math.ceil(cappedLimit / 3))
+    )
+  );
+
   const result = await db.query(
-    `SELECT ${SELECT_COLS}
-     FROM analytics_report_schedules
-     WHERE paused IS FALSE
-       AND next_send_at IS NOT NULL
-       AND next_send_at <= CURRENT_TIMESTAMP
+    `WITH ranked AS (
+       SELECT
+         s.*,
+         ROW_NUMBER() OVER (
+           PARTITION BY s.team_id
+           ORDER BY s.next_send_at ASC
+         ) AS tenant_rank
+       FROM analytics_report_schedules s
+       WHERE s.paused IS FALSE
+         AND s.next_send_at IS NOT NULL
+         AND s.next_send_at <= CURRENT_TIMESTAMP
+     )
+     SELECT ${SELECT_COLS}
+     FROM ranked
+     WHERE tenant_rank <= $2
      ORDER BY next_send_at ASC
      LIMIT $1`,
-    [Math.max(1, Math.min(limit, 100))]
+    [cappedLimit, tenantCap]
   );
   return result.rows.map(mapRow);
 }

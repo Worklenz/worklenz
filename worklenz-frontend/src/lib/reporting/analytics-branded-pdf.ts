@@ -310,6 +310,35 @@ function parseHexRgb(hex: string): [number, number, number] | null {
   return [r, g, b];
 }
 
+/** Measure a table row height from the tallest wrapped cell (jsPDF wrap, not clip). */
+function measureTableRowHeight(
+  doc: jsPDF,
+  cells: string[],
+  colW: number,
+  options: {
+    fontStyle: 'normal' | 'bold';
+    fontSize: number;
+    lineHeight: number;
+    paddingY: number;
+    minHeight: number;
+  }
+): { height: number; linesPerCell: string[][] } {
+  doc.setFont(ANALYTICS_PDF_FONT_FAMILY, options.fontStyle);
+  doc.setFontSize(options.fontSize);
+  const maxTextW = Math.max(8, colW - 8);
+  const linesPerCell = cells.map(cell => {
+    const text = String(cell ?? '');
+    const lines = doc.splitTextToSize(text, maxTextW);
+    return Array.isArray(lines) ? lines.map(String) : [String(lines)];
+  });
+  const maxLines = Math.max(1, ...linesPerCell.map(lines => lines.length));
+  const height = Math.max(
+    options.minHeight,
+    options.paddingY * 2 + maxLines * options.lineHeight
+  );
+  return { height, linesPerCell };
+}
+
 function drawTable(
   doc: jsPDF,
   rows: string[][],
@@ -323,8 +352,12 @@ function drawTable(
   const colCount = Math.max(header.length, 1);
   const tableWidth = PAGE.width - PAGE.marginX * 2;
   const colW = tableWidth / colCount;
-  const rowH = 18;
-  const headerRowH = 26;
+  const headerLineH = 12;
+  const bodyLineH = 10;
+  const headerPadY = 7;
+  const bodyPadY = 4;
+  const minHeaderRowH = 26;
+  const minBodyRowH = 18;
   const bottomLimit = PAGE.height - PAGE.marginBottom;
   const borderRgb: [number, number, number] = [140, 140, 140];
 
@@ -356,30 +389,61 @@ function drawTable(
   doc.text(`Report data (${body.length} row${body.length === 1 ? '' : 's'})`, PAGE.marginX, y);
   y += 10;
 
+  const measureHeader = () =>
+    measureTableRowHeight(
+      doc,
+      header.map(cell => String(cell ?? '')),
+      colW,
+      {
+        fontStyle: 'bold',
+        fontSize: 10,
+        lineHeight: headerLineH,
+        paddingY: headerPadY,
+        minHeight: minHeaderRowH,
+      }
+    );
+
   /** Column header always drawn above data rows (and again after each page break). */
   const drawHeaderRow = (atY: number): number => {
+    const { height: headerRowH, linesPerCell } = measureHeader();
     doc.setFillColor(240, 241, 243);
     doc.rect(PAGE.marginX, atY, tableWidth, headerRowH, 'F');
     strokeCellGrid(atY, colCount, headerRowH);
     doc.setFont(ANALYTICS_PDF_FONT_FAMILY, 'bold');
     doc.setFontSize(10);
     doc.setTextColor(38, 38, 38);
-    header.forEach((cell, i) => {
-      doc.text(String(cell ?? ''), PAGE.marginX + i * colW + 4, atY + 16, {
-        maxWidth: colW - 8,
+    header.forEach((_, i) => {
+      const lines = linesPerCell[i] || [''];
+      lines.forEach((line, lineIndex) => {
+        doc.text(line, PAGE.marginX + i * colW + 4, atY + headerPadY + 10 + lineIndex * headerLineH);
       });
     });
     return atY + headerRowH;
   };
 
-  y = ensureSpace(y, headerRowH + 4).y;
+  const firstHeaderH = measureHeader().height;
+  y = ensureSpace(y, firstHeaderH + 4).y;
   y = drawHeaderRow(y);
 
   body.forEach((row, rowIndex) => {
+    const cells = header.map((_, i) => String(row[i] ?? ''));
+    const { height: rowH, linesPerCell } = measureTableRowHeight(doc, cells, colW, {
+      fontStyle: 'normal',
+      fontSize: 8,
+      lineHeight: bodyLineH,
+      paddingY: bodyPadY,
+      minHeight: minBodyRowH,
+    });
     const space = ensureSpace(y, rowH);
     y = space.y;
     if (space.newPage) {
       y = drawHeaderRow(y);
+      // Re-check after reprinting the header on the new page.
+      const afterHeader = ensureSpace(y, rowH);
+      y = afterHeader.y;
+      if (afterHeader.newPage) {
+        y = drawHeaderRow(y);
+      }
     }
     doc.setFillColor(255, 255, 255);
     doc.rect(PAGE.marginX, y, tableWidth, rowH, 'F');
@@ -388,19 +452,19 @@ function drawTable(
     doc.setFontSize(8);
     const rowColors = cellColors?.[rowIndex + 1] || [];
     header.forEach((_, i) => {
-      const text = String(row[i] ?? '');
+      const text = cells[i] ?? '';
+      const lines = linesPerCell[i] || [''];
       const rgb = parseHexRgb(rowColors[i] || '') || ([38, 38, 38] as [number, number, number]);
       doc.setTextColor(rgb[0], rgb[1], rgb[2]);
-      if (isNumericCellValue(text)) {
-        doc.text(text, PAGE.marginX + (i + 1) * colW - 4, y + 12, {
-          align: 'right',
-          maxWidth: colW - 8,
-        });
-      } else {
-        doc.text(text, PAGE.marginX + i * colW + 4, y + 12, {
-          maxWidth: colW - 8,
-        });
-      }
+      const numeric = isNumericCellValue(text);
+      lines.forEach((line, lineIndex) => {
+        const textY = y + bodyPadY + 8 + lineIndex * bodyLineH;
+        if (numeric) {
+          doc.text(line, PAGE.marginX + (i + 1) * colW - 4, textY, { align: 'right' });
+        } else {
+          doc.text(line, PAGE.marginX + i * colW + 4, textY);
+        }
+      });
     });
     y += rowH;
   });
