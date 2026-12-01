@@ -362,35 +362,62 @@ export default class TaskCommentsController extends WorklenzControllerBase {
       restoredContentForEmail = sanitizeCommentContent(commentContent);
     }
 
-    // ✅ UPDATE existing row — mark as edited
-    const updateCommentQ = `
-      UPDATE task_comments
-      SET updated_at = NOW(),
-          is_edited  = TRUE
-      WHERE id = $1
-        AND user_id = $2
-      RETURNING id, task_id, user_id, team_member_id, created_at, updated_at;
-    `;
-    const updateResult = await db.query(updateCommentQ, [commentId, req.user?.id]);
+    const client = await db.connect();
+    let transactionStarted = false;
+    let updatedComment: {
+      id: string;
+      task_id: string;
+      user_id: string;
+      team_member_id: string;
+      created_at: string;
+      updated_at: string;
+    };
 
-    if ((updateResult.rowCount ?? 0) === 0) {
-      return res.status(200).send(new ServerResponse(false, null, "Comment not found or you don't have permission to edit it"));
+    try {
+      await client.query("BEGIN");
+      transactionStarted = true;
+
+      const updateCommentQ = `
+        UPDATE task_comments
+        SET updated_at = NOW(),
+            is_edited = TRUE,
+            is_deleted = CASE WHEN $3 THEN FALSE ELSE is_deleted END
+        WHERE id = $1
+          AND user_id = $2
+        RETURNING id, task_id, user_id, team_member_id, created_at, updated_at;
+      `;
+      const updateResult = await client.query(updateCommentQ, [
+        commentId,
+        req.user?.id,
+        Boolean(htmlToPlainText(commentContent)),
+      ]);
+
+      if ((updateResult.rowCount ?? 0) === 0) {
+        await client.query("ROLLBACK");
+        transactionStarted = false;
+        return res.status(200).send(new ServerResponse(false, null, "Comment not found or you don't have permission to edit it"));
+      }
+
+      updatedComment = updateResult.rows[0];
+
+      await client.query(`UPDATE tasks SET updated_at = NOW() WHERE id = $1;`, [updatedComment.task_id]);
+      await client.query(
+        `INSERT INTO task_comment_contents (index, comment_id, text_content)
+         VALUES (0, $1, $2)
+         ON CONFLICT (comment_id) DO UPDATE SET text_content = EXCLUDED.text_content;`,
+        [commentId, commentContent]
+      );
+
+      await client.query("COMMIT");
+      transactionStarted = false;
+    } catch (error) {
+      if (transactionStarted) {
+        await client.query("ROLLBACK");
+      }
+      throw error;
+    } finally {
+      client.release();
     }
-
-    const updatedComment = updateResult.rows[0];
-
-    // Bump the parent task's updated_at so the "Updated X ago" timestamp reflects the edit
-    await db.query(`UPDATE tasks SET updated_at = NOW() WHERE id = $1;`, [updatedComment.task_id]);
-
-    // ✅ Atomic upsert — avoids the race condition where two concurrent
-    // update requests both see "no row exists" and both INSERT, producing
-    // duplicate rows for the same comment_id.
-    await db.query(
-      `INSERT INTO task_comment_contents (index, comment_id, text_content)
-       VALUES (0, $1, $2)
-       ON CONFLICT (comment_id) DO UPDATE SET text_content = EXCLUDED.text_content;`,
-      [commentId, commentContent]
-    );
 
     // ✅ Update mentions — replace existing ones with the new set
     await db.query(`DELETE FROM task_comment_mentions WHERE comment_id = $1;`, [commentId]);
@@ -585,69 +612,98 @@ export default class TaskCommentsController extends WorklenzControllerBase {
     req: IWorkLenzRequest,
     res: IWorkLenzResponse
   ): Promise<IWorkLenzResponse> {
-    const lookupQ = `
-    SELECT tca.task_id,
-           tca.comment_id,
-           COALESCE(tca.project_id, t.project_id) AS project_id
-    FROM task_comment_attachments tca
-    LEFT JOIN tasks t ON t.id = tca.task_id
-    WHERE tca.id = $1 AND tca.task_id = $2;
-  `;
+    const client = await db.connect();
+    let transactionStarted = false;
+    let result;
+    let taskId: string | undefined;
+    let commentId: string | undefined;
+    let projectId: string | undefined;
+    let commentWasSoftDeleted = false;
 
-    const lookupResult = await db.query(lookupQ, [
-      req.params.id,
-      req.params.taskId,
-    ]);
+    try {
+      await client.query("BEGIN");
+      transactionStarted = true;
 
-    const taskId = lookupResult.rows[0]?.task_id as string | undefined;
-    const commentId = lookupResult.rows[0]?.comment_id as string | undefined;
-    const projectId = lookupResult.rows[0]?.project_id as string | undefined;
+      const lookupResult = await client.query(
+        `SELECT tca.task_id,
+                tca.comment_id,
+                COALESCE(tca.project_id, t.project_id) AS project_id
+         FROM task_comment_attachments tca
+         LEFT JOIN tasks t ON t.id = tca.task_id
+         WHERE tca.id = $1 AND tca.task_id = $2;`,
+        [req.params.id, req.params.taskId]
+      );
 
-    const q = `
-    DELETE FROM task_comment_attachments
-    WHERE id = $1 AND task_id = $2;
-  `;
+      taskId = lookupResult.rows[0]?.task_id;
+      commentId = lookupResult.rows[0]?.comment_id;
+      projectId = lookupResult.rows[0]?.project_id;
 
-    const result = await db.query(q, [
-      req.params.id,
-      req.params.taskId,
-    ]);
-
-    if (result.rowCount && commentId && taskId) {
-      // Only the comment owner can automatically soft-delete the comment.
-      const softDeleteQ = `
-      UPDATE task_comments tc
-      SET is_deleted = TRUE,
-          updated_at = NOW()
-      WHERE tc.id = $1
-        AND tc.task_id = $2
-        AND tc.user_id = $3
-        AND tc.is_deleted IS NOT TRUE
-        AND NOT EXISTS (
-          SELECT 1
-          FROM task_comment_attachments tca
-          WHERE tca.comment_id = tc.id
-        )
-        AND NOT EXISTS (
-          SELECT 1
-          FROM task_comment_contents tcc
-          WHERE tcc.comment_id = tc.id
-            AND NULLIF(BTRIM(tcc.text_content), '') IS NOT NULL
-        )
-      RETURNING tc.id;
-    `;
-
-      const softDeleteResult = await db.query(softDeleteQ, [
-        commentId,
-        taskId,
-        req.user?.id || null,
-      ]);
-
-      // Remove comment links only when the comment was actually soft-deleted.
-      if (softDeleteResult.rowCount) {
-        void deleteCommentLinks(commentId);
+      if (commentId && taskId) {
+        await client.query(
+          `SELECT id
+           FROM task_comments
+           WHERE id = $1 AND task_id = $2
+           FOR UPDATE;`,
+          [commentId, taskId]
+        );
       }
 
+      result = await client.query(
+        `DELETE FROM task_comment_attachments
+         WHERE id = $1 AND task_id = $2;`,
+        [req.params.id, req.params.taskId]
+      );
+
+      if ((result.rowCount ?? 0) > 0 && commentId && taskId) {
+        const [contentResult, attachmentsResult] = await Promise.all([
+          client.query(
+            `SELECT text_content
+             FROM task_comment_contents
+             WHERE comment_id = $1;`,
+            [commentId]
+          ),
+          client.query(
+            `SELECT EXISTS (
+               SELECT 1 FROM task_comment_attachments WHERE comment_id = $1
+             ) AS has_attachments;`,
+            [commentId]
+          ),
+        ]);
+        const content = contentResult.rows[0]?.text_content ?? null;
+        const hasText = Boolean(htmlToPlainText(content));
+        const hasAttachments = Boolean(attachmentsResult.rows[0]?.has_attachments);
+
+        if (!hasText && !hasAttachments && req.user?.id) {
+          const softDeleteResult = await client.query(
+            `UPDATE task_comments
+             SET is_deleted = TRUE,
+                 updated_at = NOW()
+             WHERE id = $1
+               AND task_id = $2
+               AND user_id = $3
+               AND is_deleted IS NOT TRUE
+             RETURNING id;`,
+            [commentId, taskId, req.user.id]
+          );
+          commentWasSoftDeleted = (softDeleteResult.rowCount ?? 0) > 0;
+        }
+      }
+
+      await client.query("COMMIT");
+      transactionStarted = false;
+    } catch (error) {
+      if (transactionStarted) {
+        await client.query("ROLLBACK");
+      }
+      throw error;
+    } finally {
+      client.release();
+    }
+
+    if (commentWasSoftDeleted && commentId) {
+      void deleteCommentLinks(commentId);
+    }
+    if ((result.rowCount ?? 0) > 0) {
       this.emitTaskCommentsUpdated(projectId, taskId);
     }
 
