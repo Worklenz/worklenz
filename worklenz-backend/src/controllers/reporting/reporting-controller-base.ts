@@ -1,4 +1,4 @@
-import WorklenzControllerBase from "../worklenz-controller-base";
+import ReportingControllerBaseWithTimezone from "./reporting-controller-base-with-timezone";
 import { IWorkLenzRequest } from "../../interfaces/worklenz-request";
 import db from "../../config/db";
 import moment from "moment";
@@ -13,7 +13,7 @@ import { isTeamLead } from "../../shared/team-permissions";
  * `restrict_tasks_to_assignee`. Out of scope this pass — see
  * `ASSIGNEE_SCOPE_EXCLUDED_SURFACES` in shared/assignee-task-scope.ts.
  */
-export default abstract class ReportingControllerBase extends WorklenzControllerBase {
+export default abstract class ReportingControllerBase extends ReportingControllerBaseWithTimezone {
   protected static getPercentage(n: number, total: number) {
     return +(n ? (n / total) * 100 : 0).toFixed();
   }

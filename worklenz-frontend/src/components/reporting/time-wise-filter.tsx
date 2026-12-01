@@ -37,13 +37,14 @@ const TimeWiseFilter = () => {
   //   dateRange.length === 2 ? [dateRange[0], dateRange[1]] : null
   // );
   const [customRange, setCustomRange] = useState<[string, string] | null>(null);
+  const [appliedCustomRange, setAppliedCustomRange] = useState<[string, string] | null>(null);
   const [dateError, setDateError] = useState<string | null>(null);
 
-  // Format customRange for display
+  // The label must reflect the applied range, not an unconfirmed selection.
   const getDisplayLabel = () => {
     const f = 'YY-MM-DD';
-    if (customRange && customRange.length === 2) {
-      return `${dayjs(customRange[0]).format(f)} - ${dayjs(customRange[1]).format(f)}`;
+    if (appliedCustomRange) {
+      return `${dayjs(appliedCustomRange[0]).format(f)} - ${dayjs(appliedCustomRange[1]).format(f)}`;
     }
     return t(selectedTimeFrame);
   };
@@ -61,7 +62,6 @@ const TimeWiseFilter = () => {
         return;
       }
       setDateError(null);
-      setSelectedTimeFrame('');
       setCustomRange([dates[0].toDate().toString(), dates[1].toDate().toString()]);
     } else {
       if (!dates || !dates[0]) {
@@ -75,6 +75,7 @@ const TimeWiseFilter = () => {
   const applyCustomDateFilter = () => {
     if (customRange) {
       setSelectedTimeFrame('customRange');
+      setAppliedCustomRange(customRange);
       setIsDropdownOpen(false);
       dispatch(setDateRange([customRange[0], customRange[1]]));
     }
@@ -84,6 +85,7 @@ const TimeWiseFilter = () => {
   const handleDurationSelect = (item: any) => {
     setSelectedTimeFrame(item.label);
     setCustomRange(null);
+    setAppliedCustomRange(null);
     dispatch(setDuration(item.key));
     if (item.key === 'TODAY') {
       const today = dayjs().format('YYYY-MM-DD');

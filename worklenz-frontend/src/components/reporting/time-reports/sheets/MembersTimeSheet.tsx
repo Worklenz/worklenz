@@ -14,7 +14,7 @@ import { Spin, Empty } from '@/shared/antd-imports';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useTranslation } from 'react-i18next';
 import { reportingTimesheetApiService } from '@/api/reporting/reporting.timesheet.api.service';
-import { IRPTTimeMember } from '@/types/reporting/reporting.types';
+import { IRPTTimeMember, IRPTTimeTotals } from '@/types/reporting/reporting.types';
 import logger from '@/utils/errorLogger';
 import { format } from 'date-fns';
 
@@ -27,11 +27,7 @@ const VIRTUALIZATION_THRESHOLD = 25; // Only virtualize when more than this many
 const DATALABELS_THRESHOLD = 50; // Disable datalabels above this count for performance (lowered to reduce rendering load)
 
 interface MembersTimeSheetProps {
-  onTotalsUpdate: (totals: {
-    total_time_logs: string;
-    total_estimated_hours: string;
-    total_utilization: string;
-  }) => void;
+  onTotalsUpdate: (totals: IRPTTimeTotals) => void;
   onLoadingChange?: (loading: boolean) => void;
 }
 export interface MembersTimeSheetRef {
@@ -46,7 +42,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
     const scrollTimerRef = useRef<ReturnType<typeof requestAnimationFrame> | null>(null);
     const availableSpaceRef = useRef<HTMLDivElement>(null);
     const fetchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-    const latestFetchRequestIdRef = useRef(0);
+    const requestVersionRef = useRef(0);
 
     const {
       teams,
@@ -380,8 +376,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
       };
     }, []);
 
-    const fetchChartData = useCallback(async () => {
-      const requestId = ++latestFetchRequestIdRef.current;
+    const fetchChartData = useCallback(async (requestVersion: number) => {
       // The filter option lists (teams, projects, categories, members, ...)
       // are still being fetched — "no selection" right now doesn't mean the
       // user has an empty selection, it means we don't know yet. Resolving
@@ -461,11 +456,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
         };
 
         const res = await reportingTimesheetApiService.getMemberTimeSheets(body, archived);
-
-        // Ignore responses from older requests
-        if (requestId !== latestFetchRequestIdRef.current) {
-          return;
-        }
+        if (requestVersion !== requestVersionRef.current) return;
 
         if (res.done) {
           // Ensure filteredRows is always an array, even if API returns null/undefined
@@ -478,6 +469,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
             total_time_logs: totalsRaw.total_time_logs ?? '0',
             total_estimated_hours: totalsRaw.total_estimated_hours ?? '0',
             total_utilization: totalsRaw.total_utilization ?? '0',
+            capacity_breakdown: totalsRaw.capacity_breakdown,
           };
           onTotalsUpdate(totals);
         } else {
@@ -494,10 +486,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
           });
         }
       } catch (error) {
-        if (requestId !== latestFetchRequestIdRef.current) {
-          return;
-        }
-
+        if (requestVersion !== requestVersionRef.current) return;
         console.error('Error fetching chart data:', error);
         logger.error('Error fetching chart data:', error);
         setJsonData([]);
@@ -507,7 +496,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
           total_utilization: '0',
         });
       } finally {
-        if (requestId === latestFetchRequestIdRef.current) {
+        if (requestVersion === requestVersionRef.current) {
           setLoading(false);
           onLoadingChange?.(false);
         }
@@ -602,10 +591,12 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
     // burst into a single fetch once the filters settle.
     useEffect(() => {
       if (fetchDebounceRef.current) clearTimeout(fetchDebounceRef.current);
+      const requestVersion = ++requestVersionRef.current;
       fetchDebounceRef.current = setTimeout(() => {
-        fetchChartData();
+        fetchChartData(requestVersion);
       }, 200);
       return () => {
+        requestVersionRef.current++;
         if (fetchDebounceRef.current) clearTimeout(fetchDebounceRef.current);
       };
     }, [
