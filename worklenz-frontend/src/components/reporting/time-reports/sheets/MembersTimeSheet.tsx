@@ -14,7 +14,7 @@ import { Spin, Empty } from '@/shared/antd-imports';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useTranslation } from 'react-i18next';
 import { reportingTimesheetApiService } from '@/api/reporting/reporting.timesheet.api.service';
-import { IRPTTimeMember } from '@/types/reporting/reporting.types';
+import { IRPTTimeMember, IRPTTimeTotals } from '@/types/reporting/reporting.types';
 import logger from '@/utils/errorLogger';
 import { format } from 'date-fns';
 import { formatUtilizationRange, getUtilizationColor } from './utilization-display';
@@ -28,11 +28,7 @@ const VIRTUALIZATION_THRESHOLD = 25; // Only virtualize when more than this many
 const DATALABELS_THRESHOLD = 50; // Disable datalabels above this count for performance (lowered to reduce rendering load)
 
 interface MembersTimeSheetProps {
-  onTotalsUpdate: (totals: {
-    total_time_logs: string;
-    total_estimated_hours: string;
-    total_utilization: string;
-  }) => void;
+  onTotalsUpdate: (totals: IRPTTimeTotals) => void;
   onLoadingChange?: (loading: boolean) => void;
 }
 export interface MembersTimeSheetRef {
@@ -436,6 +432,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
             total_time_logs: totalsRaw.total_time_logs ?? '0',
             total_estimated_hours: totalsRaw.total_estimated_hours ?? '0',
             total_utilization: totalsRaw.total_utilization ?? '0',
+            capacity_breakdown: totalsRaw.capacity_breakdown,
           };
           onTotalsUpdate(totals);
         } else {

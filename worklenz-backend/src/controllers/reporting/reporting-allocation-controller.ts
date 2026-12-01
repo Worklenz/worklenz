@@ -767,7 +767,7 @@ export default class ReportingAllocationController extends ReportingControllerBa
 
       // Get organization ID for holiday queries
       // Use parameterized query
-      const orgIdQuery = `SELECT t.organization_id FROM teams t WHERE t.id IN (${teamIdsClause}) LIMIT 1`;
+      const orgIdQuery = `SELECT t.organization_id, t.name AS team_name FROM teams t WHERE t.id IN (${teamIdsClause}) LIMIT 1`;
       const orgIdResult = await db.query(orgIdQuery, teamIdsParams);
       const organizationId = orgIdResult.rows[0]?.organization_id;
 
@@ -877,6 +877,8 @@ export default class ReportingAllocationController extends ReportingControllerBa
 
       // Count working days based on organization settings, excluding holidays
       let workingDays = 0;
+      let scheduledWorkingDays = 0;
+      let holidayWorkingDays = 0;
       let current = startDate.clone();
       while (current.isSameOrBefore(endDate, 'day')) {
         const day = current.isoWeekday();
@@ -884,7 +886,6 @@ export default class ReportingAllocationController extends ReportingControllerBa
 
         // Check if it's a working day AND not a holiday
         if (
-          !holidayDates.has(currentDateStr) && (
             (day === 1 && workingDaysConfig.monday) ||
             (day === 2 && workingDaysConfig.tuesday) ||
             (day === 3 && workingDaysConfig.wednesday) ||
@@ -892,9 +893,10 @@ export default class ReportingAllocationController extends ReportingControllerBa
             (day === 5 && workingDaysConfig.friday) ||
             (day === 6 && workingDaysConfig.saturday) ||
             (day === 7 && workingDaysConfig.sunday)
-          )
         ) {
-          workingDays++;
+          scheduledWorkingDays++;
+          if (holidayDates.has(currentDateStr)) holidayWorkingDays++;
+          else workingDays++;
         }
         current.add(1, 'day');
       }
@@ -917,7 +919,7 @@ export default class ReportingAllocationController extends ReportingControllerBa
         totalWorkingHours = 1; // Minimal baseline to ensure over-utilization
         isNonWorkingPeriod = true;
       }
-      return [teamId, { workingDaysConfig, holidayDates, orgWorkingHours, isNonWorkingPeriod }] as const;
+      return [teamId, { teamName: orgIdResult.rows[0]?.team_name || "", workingDays, scheduledWorkingDays, holidayWorkingDays, workingDaysConfig, holidayDates, orgWorkingHours: Number(orgWorkingHours), isNonWorkingPeriod }] as const;
     }));
     const teamCapacityConfigs = new Map(teamCapacityEntries);
 
@@ -1068,6 +1070,27 @@ export default class ReportingAllocationController extends ReportingControllerBa
     const total_time_logs = filteredRows.reduce((sum, member) => sum + parseFloat(member.logged_time || '0'), 0);
     
     const total_estimated_hours = filteredRows.reduce((sum, member) => sum + (member.total_working_hours || 0), 0);
+    const capacityBreakdown = new Map<string, {
+      team_id: string; team_name: string; member_count: number; working_days: number;
+      scheduled_working_days: number; holiday_working_days: number;
+      hours_per_day: number; capacity_before_time_off: number; time_off_hours: number; total_capacity: number;
+    }>();
+    for (const member of filteredRows) {
+      const config = teamCapacityConfigs.get(member.team_id);
+      if (!config) throw new Error("Missing working schedule for member team");
+      const group = capacityBreakdown.get(member.team_id) ?? {
+        team_id: member.team_id, team_name: config.teamName, member_count: 0,
+        working_days: config.workingDays, hours_per_day: config.orgWorkingHours,
+        scheduled_working_days: config.scheduledWorkingDays, holiday_working_days: config.holidayWorkingDays,
+        capacity_before_time_off: 0, time_off_hours: 0, total_capacity: 0,
+      };
+      const baseline = config.workingDays * config.orgWorkingHours;
+      group.member_count += 1;
+      group.capacity_before_time_off += baseline;
+      group.time_off_hours += Math.max(0, baseline - member.total_working_hours);
+      group.total_capacity += member.total_working_hours;
+      capacityBreakdown.set(member.team_id, group);
+    }
     const total_utilization = total_estimated_hours > 0
       ? ((total_time_logs / (total_estimated_hours * 3600)) * 100).toFixed(1)
       : total_time_logs > 0 ? "100+" : "0";
@@ -1078,6 +1101,7 @@ export default class ReportingAllocationController extends ReportingControllerBa
         total_time_logs: ((total_time_logs / 3600).toFixed(2)).toString(),
         total_estimated_hours: total_estimated_hours.toString(),
         total_utilization: total_utilization.toString(),
+        capacity_breakdown: [...capacityBreakdown.values()],
       },
     }));
   }

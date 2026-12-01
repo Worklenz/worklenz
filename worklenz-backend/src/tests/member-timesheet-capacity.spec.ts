@@ -34,7 +34,7 @@ describe("member timesheet capacity across teams", () => {
         const weekdays = !(weekends && isFinanceNonWorking);
         return { rows: [{ monday: weekdays, tuesday: weekdays, wednesday: weekdays, thursday: weekdays, friday: weekdays, saturday: weekends && weekdays, sunday: weekends && weekdays }] };
       }
-      if (sql.includes("SELECT t.organization_id")) return { rows: [{ organization_id: params[0] }] };
+      if (sql.includes("SELECT t.organization_id")) return { rows: [{ organization_id: params[0], team_name: params[0] }] };
       if (sql.includes("FROM organization_holiday_settings")) return { rows: [{ country_code: "LK", auto_sync_holidays: true }] };
       if (sql.includes("FROM country_holidays")) return { rows: [{ date: "2026-11-08", is_recurring: false }, { date: "2026-11-24", is_recurring: false }] };
       if (sql.includes("SELECT hours_per_day")) return { rows: [{ hours_per_day: "8.00" }] };
@@ -63,6 +63,11 @@ describe("member timesheet capacity across teams", () => {
     async (...teams) => {
       const report = await runReport(teams);
       expect(report.totals.total_estimated_hours).toBe("928");
+      expect(report.totals.capacity_breakdown).toEqual([{
+        team_id: "ncinga", team_name: "ncinga", member_count: 6, working_days: 20,
+        scheduled_working_days: 21, holiday_working_days: 1,
+        hours_per_day: 8, capacity_before_time_off: 960, time_off_hours: 32, total_capacity: 928,
+      }]);
       expect(report.filteredRows.map((row: { total_working_hours: number }) => row.total_working_hours)).toEqual([160, 136, 160, 160, 160, 152]);
     }
   );
@@ -71,6 +76,10 @@ describe("member timesheet capacity across teams", () => {
     includeFinanceMember = true;
     const report = await runReport(["finance", "ncinga"]);
     expect(report.totals.total_estimated_hours).toBe("1152");
+    expect(report.totals.capacity_breakdown).toEqual(expect.arrayContaining([
+      expect.objectContaining({ team_id: "ncinga", total_capacity: 928 }),
+      expect.objectContaining({ team_id: "finance", working_days: 28, total_capacity: 224 }),
+    ]));
     expect(report.filteredRows.find((row: { name: string }) => row.name === "finance-member").total_working_hours).toBe(224);
   });
 

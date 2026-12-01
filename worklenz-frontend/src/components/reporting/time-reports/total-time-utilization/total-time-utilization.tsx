@@ -7,6 +7,8 @@ import {
   Skeleton,
   EyeOutlined,
   EyeInvisibleOutlined,
+  Modal,
+  Typography,
 } from '@/shared/antd-imports';
 import React, { useMemo, useEffect, useState } from 'react';
 import { useAppSelector } from '@/hooks/useAppSelector';
@@ -47,6 +49,7 @@ const TotalTimeUtilization: React.FC<TotalTimeUtilizationProps> = ({
     const stored = localStorage.getItem('totalTimeUtilizationVisible');
     return stored !== null ? stored === 'true' : true;
   });
+  const [isCapacityOpen, setIsCapacityOpen] = useState(false);
 
   useEffect(() => {
     if (showToggleButton) {
@@ -219,6 +222,11 @@ const TotalTimeUtilization: React.FC<TotalTimeUtilizationProps> = ({
             title={t('expectedCapacity')}
             value={`${utilizationData.estimatedHours.toFixed(1)}h`}
             subtitle={t('basedOnWorkingSchedule')}
+            extra={totals.capacity_breakdown?.length ? (
+              <Button type="link" size="small" onClick={() => setIsCapacityOpen(true)}>
+                {t('capacityBreakdownAction', { defaultValue: 'View breakdown' })}
+              </Button>
+            ) : undefined}
           />
 
           <Card
@@ -312,8 +320,55 @@ const TotalTimeUtilization: React.FC<TotalTimeUtilizationProps> = ({
           />
         </Flex>
       )}
+      <Modal
+        title={t('capacityBreakdownTitle', { defaultValue: 'Expected capacity breakdown' })}
+        open={isCapacityOpen && !loading}
+        onCancel={() => setIsCapacityOpen(false)}
+        footer={null}
+        width={560}
+      >
+        <Typography.Paragraph type="secondary">
+          {t('capacityBreakdownDescription', { defaultValue: 'Capacity is based on each team’s working schedule, excluding holidays and time off in the selected period.' })}
+        </Typography.Paragraph>
+        <Flex vertical gap={16}>
+          {totals.capacity_breakdown?.map(group => (
+            <Card key={group.team_id} size="small" title={group.team_name || t('capacityBreakdownTeam', { defaultValue: 'Team' })}>
+              <Typography.Paragraph type="secondary">
+                {t('capacityBreakdownWorkingDays', {
+                  defaultValue: 'Scheduled working days: {{scheduled}} − holidays on working days: {{holidays}} = working days after holidays: {{days}}',
+                  scheduled: formatCapacity(group.scheduled_working_days),
+                  holidays: formatCapacity(group.holiday_working_days),
+                  days: formatCapacity(group.working_days),
+                })}
+              </Typography.Paragraph>
+              <Typography.Paragraph>
+                {t('capacityBreakdownFormula', {
+                  defaultValue: 'Working days: {{days}} × hours per day: {{hours}} × members: {{members}} = {{baseline}} hours',
+                  days: formatCapacity(group.working_days), hours: formatCapacity(group.hours_per_day),
+                  members: group.member_count, baseline: formatCapacity(group.capacity_before_time_off),
+                })}
+              </Typography.Paragraph>
+              <Flex justify="space-between" gap={12} wrap="wrap">
+                <Typography.Text type="secondary">{t('capacityBreakdownTimeOff', { defaultValue: 'Time off deducted' })}</Typography.Text>
+                <Typography.Text>{t('capacityBreakdownDeductionHours', { defaultValue: '−{{hours}} h', hours: formatCapacity(group.time_off_hours) })}</Typography.Text>
+              </Flex>
+              <Flex justify="space-between" gap={12} wrap="wrap">
+                <Typography.Text strong>{t('capacityBreakdownTeamTotal', { defaultValue: 'Team capacity' })}</Typography.Text>
+                <Typography.Text strong>{t('capacityBreakdownHours', { defaultValue: '{{hours}} h', hours: formatCapacity(group.total_capacity) })}</Typography.Text>
+              </Flex>
+            </Card>
+          ))}
+          <Flex justify="space-between" gap={12} wrap="wrap">
+            <Typography.Text strong>{t('capacityBreakdownTotal', { defaultValue: 'Total expected capacity' })}</Typography.Text>
+            <Typography.Text strong>{t('capacityBreakdownHours', { defaultValue: '{{hours}} h', hours: formatCapacity(utilizationData.estimatedHours) })}</Typography.Text>
+          </Flex>
+        </Flex>
+      </Modal>
     </div>
   );
 };
+
+const formatCapacity = (value: number): string =>
+  new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(value);
 
 export default TotalTimeUtilization;

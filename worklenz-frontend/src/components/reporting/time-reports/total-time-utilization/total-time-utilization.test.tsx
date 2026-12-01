@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { Profiler } from 'react';
 
@@ -14,18 +14,19 @@ vi.mock('@/hooks/useAppSelector', () => ({
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
-    t: (key: string, options?: { defaultValue?: string; min?: number; max?: number }) =>
-      (options?.defaultValue ?? key)
-        .replace('{{min}}', String(options?.min))
-        .replace('{{max}}', String(options?.max)),
+    t: (key: string, options?: Record<string, string | number>) =>
+      (options?.defaultValue as string ?? key).replace(/{{(\w+)}}/g, (_, name: string) => String(options?.[name])),
   }),
 }));
 
 vi.mock('@/shared/antd-imports', async () => {
   const React = await import('react');
-  const Container = ({ children }: { children?: React.ReactNode }) => <div>{children}</div>;
+  const Container = ({ children, title }: { children?: React.ReactNode; title?: React.ReactNode }) => <div>{title}{children}</div>;
+  const Button = ({ children, onClick }: { children?: React.ReactNode; onClick?: () => void }) => <button onClick={onClick}>{children}</button>;
+  const Modal = ({ children, title, open }: { children?: React.ReactNode; title?: React.ReactNode; open?: boolean }) => open ? <div role="dialog">{title}{children}</div> : null;
   return {
-    Card: Container, Flex: Container, Tooltip: Container, Button: Container,
+    Card: Container, Flex: Container, Tooltip: Container, Button, Modal,
+    Typography: { Paragraph: Container, Text: Container },
     Progress: () => null, Skeleton: () => null,
     EyeOutlined: () => null, EyeInvisibleOutlined: () => null,
   };
@@ -61,5 +62,22 @@ describe('utilization summary', () => {
 
     expect(screen.getByText('Under-utilized (Under 80%)')).toBeTruthy();
     expect(screen.queryByText('Under-utilized (Under 90%)')).toBeNull();
+  });
+
+  it('shows the working-day calculation and time-off deduction', () => {
+    render(<TotalTimeUtilization showToggleButton={false} totals={{
+      total_time_logs: '871.93', total_estimated_hours: '928',
+      capacity_breakdown: [{ team_id: 'team', team_name: 'Team 1', member_count: 6,
+        working_days: 20, hours_per_day: 8, capacity_before_time_off: 960,
+        scheduled_working_days: 21, holiday_working_days: 1,
+        time_off_hours: 32, total_capacity: 928 }],
+    }} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'View breakdown' }));
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(screen.getByText('Scheduled working days: 21 − holidays on working days: 1 = working days after holidays: 20')).toBeTruthy();
+    expect(screen.getByText('Working days: 20 × hours per day: 8 × members: 6 = 960 hours')).toBeTruthy();
+    expect(screen.getByText('−32 h')).toBeTruthy();
+    expect(screen.getAllByText('928 h')).toHaveLength(2);
   });
 });
