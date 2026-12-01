@@ -103,6 +103,32 @@ const SwitchTeamButton = () => {
     }
   };
 
+  const getRoleBadgeStyle = (role?: string, isDark?: boolean) => {
+    const normalized = role?.toLowerCase().trim();
+
+    if (normalized === 'owner') {
+      return {
+        backgroundColor: isDark ? 'rgba(212, 136, 6, 0.2)' : '#fffbe6',
+        color: isDark ? '#ffc53d' : '#d48806',
+        border: `1px solid ${isDark ? '#874d00' : '#ffe58f'}`,
+      };
+    }
+
+    if (normalized === 'admin') {
+      return {
+        backgroundColor: isDark ? 'rgba(24, 144, 255, 0.2)' : '#e6f7ff',
+        color: isDark ? '#69c0ff' : '#096dd9',
+        border: `1px solid ${isDark ? '#003a8c' : '#91d5ff'}`,
+      };
+    }
+
+    return {
+      backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#f5f5f5',
+      color: isDark ? '#d9d9d9' : '#595959',
+      border: `1px solid ${isDark ? '#434343' : '#d9d9d9'}`,
+    };
+  };
+
   const handleTeamSelect = async (id: string) => {
     if (!id || isSwitchingRef.current) return;
     if (session?.team_id === id) {
@@ -138,39 +164,75 @@ const SwitchTeamButton = () => {
   };
 
   const renderTeamCard = (team: ITeamGetResponse, index: number, total: number) => {
-    const roleLabel = getRoleLabel(team.owner ? 'Owner' : team.role_name);
+    const rawRole = team.owner ? 'Owner' : team.role_name;
+    const roleLabel = getRoleLabel(rawRole);
+    const active = isActiveTeam(team.id ?? '');
+    const isDark = themeMode === 'dark';
 
     return (
       <Card
-        className="switch-team-card"
+        className={`switch-team-card ${active ? 'is-active-team' : ''}`}
         bordered={false}
-        style={{ width: 230, cursor: 'pointer' }}
+        style={{ width: 290, cursor: 'pointer' }}
       >
         <Flex vertical>
-          <Flex gap={12} align="center" justify="space-between" style={{ padding: '4px 12px' }}>
-            <Flex gap={8} align="center">
+          <Flex
+            gap={12}
+            align="center"
+            justify="space-between"
+            style={{ padding: '6px 12px' }}
+          >
+            <Flex gap={10} align="center" style={{ minWidth: 0, flex: 1 }}>
               <CustomAvatar
                 avatarName={team.name || ''}
                 avatarUrl={team.logo_url || undefined}
                 fallbackUrl={worklenzLogo}
               />
-              <Flex vertical>
-                <Typography.Text style={{ fontSize: 11, fontWeight: 300 }}>
-                  {t('owned-by', { ns: 'common', defaultValue: 'Owned by' })} {team.owns_by}
-                </Typography.Text>
-                <Typography.Text>
-                  {team.name}
-                  {roleLabel && ` (${roleLabel})`}
+
+              <Flex vertical gap={2} style={{ minWidth: 0, flex: 1 }}>
+                <Flex align="center" gap={6} style={{ minWidth: 0 }}>
+                  <Typography.Text
+                    strong
+                    ellipsis={{ tooltip: team.name }}
+                    style={{
+                      fontSize: 14,
+                      fontWeight: 600,
+                      lineHeight: '20px',
+                    }}
+                  >
+                    {team.name}
+                  </Typography.Text>
+
+                  {roleLabel && (
+                    <span
+                      className="team-role-pill"
+                      style={getRoleBadgeStyle(rawRole, isDark)}
+                    >
+                      {roleLabel}
+                    </span>
+                  )}
+                </Flex>
+
+                <Typography.Text
+                  type="secondary"
+                  ellipsis
+                  style={{ fontSize: 12, lineHeight: '16px' }}
+                >
+                  {t('owned-by', { ns: 'common', defaultValue: 'Owned by' })}{' '}
+                  {team.owns_by}
                 </Typography.Text>
               </Flex>
             </Flex>
+
             <CheckCircleFilled
               style={{
                 fontSize: 16,
-                color: isActiveTeam(team.id ?? '') ? colors.limeGreen : colors.lightGray,
+                flexShrink: 0,
+                color: active ? colors.limeGreen : colors.lightGray,
               }}
             />
           </Flex>
+
           {index < total - 1 && <Divider style={{ margin: 0 }} />}
         </Flex>
       </Card>
