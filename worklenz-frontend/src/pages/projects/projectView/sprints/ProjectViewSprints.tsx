@@ -6,7 +6,9 @@ import {
   Flex,
   PlayCircleOutlined,
   PlusOutlined,
+  Switch,
   Typography,
+  theme,
 } from '@/shared/antd-imports';
 import { useParams } from 'react-router-dom';
 import { useStore } from 'react-redux';
@@ -41,11 +43,12 @@ import type { ITaskStatusViewModel } from '@/types/tasks/taskStatusGetResponse.t
 import type { ITaskPhase } from '@/types/tasks/taskPhase.types';
 
 /**
- * Software-project Sprints tab: active sprint plus completed sprint history
- * (including archived done work that stayed on those sprints).
+ * Software-project Sprints tab: active sprint by default; optional toggle to include
+ * completed sprint history (with archived done work that stayed on those sprints).
  */
 export const ProjectViewSprints = () => {
   const { t } = useTranslation('project-view');
+  const { token } = theme.useToken();
   const dispatch = useAppDispatch();
   const { projectId } = useParams();
   const previousPhasesRef = useRef<string[] | null>(null);
@@ -61,6 +64,8 @@ export const ProjectViewSprints = () => {
   const { createSprint, startSprint, sprintModalContextHolder } = useSprintActions(projectId);
   const [isCreatingSprint, setIsCreatingSprint] = useState(false);
   const [startingSprintId, setStartingSprintId] = useState<string | null>(null);
+  /** Off = active sprint only; on = active + completed history. */
+  const [showAllSprints, setShowAllSprints] = useState(false);
   const reduxStore = useStore<RootState>();
 
   const clearListFilters = () => {
@@ -104,7 +109,6 @@ export const ProjectViewSprints = () => {
     previousGroupingRef.current = currentGrouping;
     const previousFilters = captureListFilters(reduxStore.getState());
     clearListFilters();
-    dispatch(setIncludeArchived(true));
 
     if (projectId) {
       void dispatch(fetchPhasesByProjectId(projectId));
@@ -123,6 +127,11 @@ export const ProjectViewSprints = () => {
     // Intentionally run once on mount/unmount for this tab.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dispatch, projectId]);
+
+  useEffect(() => {
+    // Archived done work only matters when completed sprints are visible.
+    dispatch(setIncludeArchived(showAllSprints));
+  }, [dispatch, showAllSprints]);
 
   const activeSprint = useMemo(
     () => phaseList.find(phase => phase.sprint_status === 'active' && phase.id) ?? null,
@@ -145,17 +154,19 @@ export const ProjectViewSprints = () => {
     [phaseList]
   );
 
-  // Active first, then completed (newest completed first). Planned sprints stay on Backlog.
+  // Active first; completed only when "Show all sprints" is on. Planned stay on Backlog.
   const sprintTabPhaseFilter = useMemo(() => {
     const ids: string[] = [];
     if (activeSprint?.id) ids.push(activeSprint.id);
-    completedSprints.forEach(sprint => {
-      if (sprint.id) ids.push(sprint.id);
-    });
+    if (showAllSprints) {
+      completedSprints.forEach(sprint => {
+        if (sprint.id) ids.push(sprint.id);
+      });
+    }
     return ids;
-  }, [activeSprint, completedSprints]);
+  }, [activeSprint, completedSprints, showAllSprints]);
 
-  const hasSprintHistory = sprintTabPhaseFilter.length > 0;
+  const hasVisibleSprints = sprintTabPhaseFilter.length > 0;
 
   useEffect(() => {
     if (!sprintTabPhaseFilter.length) return;
@@ -172,6 +183,20 @@ export const ProjectViewSprints = () => {
       void dispatch(fetchTasksV3(projectId));
     }
   }, [sprintTabPhaseFilter, currentGrouping, dispatch, phases, projectId]);
+
+  const showAllSprintsToggle = (
+    <Flex align="center" gap={8}>
+      <Typography.Text style={{ fontSize: 13, color: token.colorTextSecondary }}>
+        {t('sprintsShowAllLabel', { defaultValue: 'Show all sprints' })}
+      </Typography.Text>
+      <Switch
+        size="small"
+        checked={showAllSprints}
+        onChange={setShowAllSprints}
+        aria-label={t('sprintsShowAllLabel', { defaultValue: 'Show all sprints' })}
+      />
+    </Flex>
+  );
 
   const handleCreateSprint = async () => {
     setIsCreatingSprint(true);
@@ -190,10 +215,11 @@ export const ProjectViewSprints = () => {
 
   const isLoadingPhases = loadingPhases && phaseList.length === 0;
 
-  if (!isLoadingPhases && !hasSprintHistory) {
+  if (!isLoadingPhases && !hasVisibleSprints) {
     return (
       <div className="flex flex-col gap-3">
         {sprintModalContextHolder}
+        <Flex justify="end">{showAllSprintsToggle}</Flex>
         <Flex vertical align="center" justify="center" style={{ padding: 48 }}>
           <Empty
             image={Empty.PRESENTED_IMAGE_SIMPLE}
@@ -203,19 +229,24 @@ export const ProjectViewSprints = () => {
                   {t('sprintsNoActiveTitle', { defaultValue: 'No active sprint' })}
                 </strong>
                 <Typography.Text type="secondary" className="text-xs">
-                  {nextPlannedSprint
-                    ? t('sprintsNoActiveHintStart', {
-                        defaultValue: 'Start {{name}} to track its work here.',
-                        name: nextPlannedSprint.name,
+                  {!showAllSprints && completedSprints.length > 0
+                    ? t('sprintsNoActiveHintShowAll', {
+                        defaultValue:
+                          'Turn on "Show all sprints" to see completed sprint history.',
                       })
-                    : t('sprintsNoActiveHintCreate', {
-                        defaultValue: 'Create a sprint and start it to track work here.',
-                      })}
+                    : nextPlannedSprint
+                      ? t('sprintsNoActiveHintStart', {
+                          defaultValue: 'Start {{name}} to track its work here.',
+                          name: nextPlannedSprint.name,
+                        })
+                      : t('sprintsNoActiveHintCreate', {
+                          defaultValue: 'Create a sprint and start it to track work here.',
+                        })}
                 </Typography.Text>
               </Flex>
             }
           >
-            {canManageSprints && (
+            {canManageSprints && (nextPlannedSprint || !completedSprints.length) && (
               <Flex gap={8} justify="center" wrap="wrap">
                 {nextPlannedSprint ? (
                   <Button
@@ -260,7 +291,7 @@ export const ProjectViewSprints = () => {
           />
         </Flex>
       ) : (
-        <TaskListV2 mode="sprint" />
+        <TaskListV2 mode="sprint" toolbarActions={showAllSprintsToggle} />
       )}
     </div>
   );
