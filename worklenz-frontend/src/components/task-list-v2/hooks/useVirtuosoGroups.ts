@@ -86,11 +86,21 @@ export const useVirtuosoGroups = ({
             return [...withOptionalBacklog].sort((a, b) => {
               if (a.id === UNMAPPED_PHASE_ID) return 1;
               if (b.id === UNMAPPED_PHASE_ID) return -1;
-              const aStatus = phaseList.find(phase => phase.id === a.id)?.sprint_status;
-              const bStatus = phaseList.find(phase => phase.id === b.id)?.sprint_status;
+              const aPhase = phaseList.find(phase => phase.id === a.id);
+              const bPhase = phaseList.find(phase => phase.id === b.id);
+              const aStatus = aPhase?.sprint_status;
+              const bStatus = bPhase?.sprint_status;
               const rank = (status?: string | null) =>
                 status === 'active' ? 0 : status === 'planned' ? 1 : 2;
-              return rank(aStatus) - rank(bStatus);
+              const rankDiff = rank(aStatus) - rank(bStatus);
+              if (rankDiff !== 0) return rankDiff;
+              // Completed sprints: newest finished first.
+              if (aStatus === 'completed' && bStatus === 'completed') {
+                const aEnd = aPhase?.end_date ? new Date(aPhase.end_date).valueOf() : 0;
+                const bEnd = bPhase?.end_date ? new Date(bPhase.end_date).valueOf() : 0;
+                return bEnd - aEnd;
+              }
+              return 0;
             });
           })()
         : categoryOrderedGroups;

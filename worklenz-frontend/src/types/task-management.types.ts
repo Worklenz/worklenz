@@ -139,6 +139,8 @@ export interface TaskManagementState {
   selectedPriorities: string[];
   search: string;
   archived: boolean;
+  /** When true, task list fetches include archived tasks (Sprints tab history). */
+  includeArchived: boolean;
   loadingSubtasks: Record<string, boolean>; // Track loading state for individual tasks
   loadingColumns: boolean;
   columns: ITaskListColumn[];

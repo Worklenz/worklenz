@@ -517,11 +517,14 @@ const TaskGroupHeader: React.FC<TaskGroupHeaderProps> = ({
       />
     ) : null;
 
+  // Backlog hides completed sprints; the Sprints tab shows completed history.
   const isSprintPlanningSection =
     isSprintListChrome(listMode) &&
     isSoftwareProject &&
     currentGrouping === 'phase' &&
-    (isUnmappedPhase || (!!currentPhaseData && currentPhaseData.sprint_status !== 'completed'));
+    (isUnmappedPhase ||
+      !!currentPhaseData &&
+      (listMode === 'sprint' || currentPhaseData.sprint_status !== 'completed'));
 
   if (isSprintPlanningSection) {
     return (

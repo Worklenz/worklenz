@@ -32,6 +32,7 @@ import {
 import {
   fetchTasksV3,
   setArchived,
+  setIncludeArchived,
   setSearch,
 } from '@/features/task-management/task-management.slice';
 import { fetchPhasesByProjectId } from '@/features/projects/singleProject/phase/phases.slice';
@@ -40,8 +41,8 @@ import type { ITaskStatusViewModel } from '@/types/tasks/taskStatusGetResponse.t
 import type { ITaskPhase } from '@/types/tasks/taskPhase.types';
 
 /**
- * Software-project Sprints tab: always shows the current active sprint and its work.
- * Empty state offers starting the next planned sprint or creating one when none is active.
+ * Software-project Sprints tab: active sprint plus completed sprint history
+ * (including archived done work that stayed on those sprints).
  */
 export const ProjectViewSprints = () => {
   const { t } = useTranslation('project-view');
@@ -103,6 +104,7 @@ export const ProjectViewSprints = () => {
     previousGroupingRef.current = currentGrouping;
     const previousFilters = captureListFilters(reduxStore.getState());
     clearListFilters();
+    dispatch(setIncludeArchived(true));
 
     if (projectId) {
       void dispatch(fetchPhasesByProjectId(projectId));
@@ -111,6 +113,7 @@ export const ProjectViewSprints = () => {
     return () => {
       const restorePhases = previousPhasesRef.current ?? [];
       const restoreGrouping = previousGroupingRef.current;
+      dispatch(setIncludeArchived(false));
       dispatch(setPhases(restorePhases));
       if (restoreGrouping) {
         dispatch(setCurrentGrouping(restoreGrouping));
@@ -126,6 +129,14 @@ export const ProjectViewSprints = () => {
     [phaseList]
   );
 
+  const completedSprints = useMemo(
+    () =>
+      [...phaseList]
+        .filter(phase => phase.sprint_status === 'completed' && phase.id)
+        .sort(compareByEndDateDesc),
+    [phaseList]
+  );
+
   const nextPlannedSprint = useMemo(
     () =>
       [...phaseList]
@@ -134,27 +145,33 @@ export const ProjectViewSprints = () => {
     [phaseList]
   );
 
-  const activeSprintFilter = useMemo(
-    () => (activeSprint?.id ? [activeSprint.id] : []),
-    [activeSprint]
-  );
+  // Active first, then completed (newest completed first). Planned sprints stay on Backlog.
+  const sprintTabPhaseFilter = useMemo(() => {
+    const ids: string[] = [];
+    if (activeSprint?.id) ids.push(activeSprint.id);
+    completedSprints.forEach(sprint => {
+      if (sprint.id) ids.push(sprint.id);
+    });
+    return ids;
+  }, [activeSprint, completedSprints]);
 
-  // Keep the list pinned to the active sprint and grouped by sprint while this tab is open.
+  const hasSprintHistory = sprintTabPhaseFilter.length > 0;
+
   useEffect(() => {
-    if (!activeSprintFilter.length) return;
+    if (!sprintTabPhaseFilter.length) return;
 
     const isGroupedBySprint = currentGrouping === 'phase';
     const isFilterApplied =
-      phases.length === activeSprintFilter.length &&
-      activeSprintFilter.every(id => phases.includes(id));
+      phases.length === sprintTabPhaseFilter.length &&
+      sprintTabPhaseFilter.every(id => phases.includes(id));
     if (isGroupedBySprint && isFilterApplied) return;
 
     if (!isGroupedBySprint) dispatch(setCurrentGrouping('phase'));
-    if (!isFilterApplied) dispatch(setPhases(activeSprintFilter));
+    if (!isFilterApplied) dispatch(setPhases(sprintTabPhaseFilter));
     if (projectId) {
       void dispatch(fetchTasksV3(projectId));
     }
-  }, [activeSprintFilter, currentGrouping, dispatch, phases, projectId]);
+  }, [sprintTabPhaseFilter, currentGrouping, dispatch, phases, projectId]);
 
   const handleCreateSprint = async () => {
     setIsCreatingSprint(true);
@@ -173,7 +190,7 @@ export const ProjectViewSprints = () => {
 
   const isLoadingPhases = loadingPhases && phaseList.length === 0;
 
-  if (!isLoadingPhases && !activeSprint) {
+  if (!isLoadingPhases && !hasSprintHistory) {
     return (
       <div className="flex flex-col gap-3">
         {sprintModalContextHolder}
@@ -238,7 +255,7 @@ export const ProjectViewSprints = () => {
         <Flex vertical align="center" justify="center" style={{ padding: 48 }}>
           <Empty
             description={t('sprintsLoadError', {
-              defaultValue: 'Could not load the active sprint. Please try again.',
+              defaultValue: 'Could not load sprints. Please try again.',
             })}
           />
         </Flex>
@@ -269,6 +286,15 @@ const compareByStartDate = (a: ITaskPhase, b: ITaskPhase): number => {
   if (a.start_date) return -1;
   if (b.start_date) return 1;
   return (a.sort_index ?? 0) - (b.sort_index ?? 0);
+};
+
+const compareByEndDateDesc = (a: ITaskPhase, b: ITaskPhase): number => {
+  if (a.end_date && b.end_date) {
+    return new Date(b.end_date).valueOf() - new Date(a.end_date).valueOf();
+  }
+  if (a.end_date) return -1;
+  if (b.end_date) return 1;
+  return (b.sort_index ?? 0) - (a.sort_index ?? 0);
 };
 
 interface ListFilterSnapshot {
