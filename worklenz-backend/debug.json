@@ -1,0 +1,74 @@
+{
+  "numFailedTestSuites": 1,
+  "numFailedTests": 0,
+  "numPassedTestSuites": 0,
+  "numPassedTests": 0,
+  "numPendingTestSuites": 0,
+  "numPendingTests": 0,
+  "numRuntimeErrorTestSuites": 1,
+  "numTodoTests": 0,
+  "numTotalTestSuites": 1,
+  "numTotalTests": 0,
+  "openHandles": [],
+  "snapshot": {
+    "added": 0,
+    "didUpdate": false,
+    "failure": false,
+    "filesAdded": 0,
+    "filesRemoved": 0,
+    "filesRemovedList": [],
+    "filesUnmatched": 0,
+    "filesUpdated": 0,
+    "matched": 0,
+    "total": 0,
+    "unchecked": 0,
+    "uncheckedKeysByFile": [],
+    "unmatched": 0,
+    "updated": 0
+  },
+  "startTime": 1796107626984,
+  "success": false,
+  "testResults": [
+    {
+      "failureMessage": "  ● Test suite failed to run\n\n    Cannot find module '@aws-sdk/client-sesv2' from 'src/shared/email.ts'\n\n    Require stack:\n      src/shared/email.ts\n      src/shared/email-templates.ts\n      src/controllers/clients-controller.ts\n      src/__tests__/sql-injection-prevention.test.ts\n\n      1 | import { SendEmailCommand, SESClient } from \"@aws-sdk/client-ses\";\n    > 2 | import { SESv2Client, SendEmailCommand as SendEmailV2Command } from \"@aws-sdk/client-sesv2\";\n        | ^\n      3 | import nodemailer from \"nodemailer\";\n      4 | import { Validator } from \"jsonschema\";\n      5 | import { QueryResult } from \"pg\";\n\n      at Resolver._throwModNotFoundError (node_modules/jest-resolve/build/resolver.js:491:11)\n      at Object.require (src/shared/email.ts:2:1)\n      at Object.require (src/shared/email-templates.ts:3:1)\n      at Object.require (src/controllers/clients-controller.ts:7:1)\n      at Object.require (src/__tests__/sql-injection-prevention.test.ts:7:1)\n",
+      "leaks": false,
+      "numFailingTests": 0,
+      "numPassingTests": 0,
+      "numPendingTests": 0,
+      "numTodoTests": 0,
+      "openHandles": [],
+      "perfStats": {
+        "end": 0,
+        "runtime": 0,
+        "slow": false,
+        "start": 0
+      },
+      "skipped": false,
+      "snapshot": {
+        "added": 0,
+        "fileDeleted": false,
+        "matched": 0,
+        "unchecked": 0,
+        "uncheckedKeys": [],
+        "unmatched": 0,
+        "updated": 0
+      },
+      "testExecError": {
+        "code": "MODULE_NOT_FOUND",
+        "hint": "",
+        "requireStack": [
+          "/home/ceydigital-3600/Documents/Projects/worklenz/worklenz-backend/src/shared/email.ts",
+          "/home/ceydigital-3600/Documents/Projects/worklenz/worklenz-backend/src/shared/email-templates.ts",
+          "/home/ceydigital-3600/Documents/Projects/worklenz/worklenz-backend/src/controllers/clients-controller.ts",
+          "/home/ceydigital-3600/Documents/Projects/worklenz/worklenz-backend/src/__tests__/sql-injection-prevention.test.ts"
+        ],
+        "siblingWithSimilarExtensionFound": false,
+        "moduleName": "@aws-sdk/client-sesv2",
+        "_originalMessage": "Cannot find module '@aws-sdk/client-sesv2' from 'src/shared/email.ts'"
+      },
+      "testFilePath": "/home/ceydigital-3600/Documents/Projects/worklenz/worklenz-backend/src/__tests__/sql-injection-prevention.test.ts",
+      "testResults": []
+    }
+  ],
+  "wasInterrupted": false
+}

@@ -734,13 +734,10 @@ export default class ReportingAllocationController extends ReportingControllerBa
     if (date_range && date_range.length === 2) {
       const start = moment(date_range[0]).format("YYYY-MM-DD");
       const end = moment(date_range[1]).format("YYYY-MM-DD");
-      if (start === end) {
-        customDurationClause = `AND twl.created_at::DATE = $${Number(paramOffsetForFilters)}::DATE`;
-        customDurationParams = [start];
-      } else {
-        customDurationClause = `AND twl.created_at::DATE >= $${Number(paramOffsetForFilters)}::DATE AND twl.created_at < $${Number(paramOffsetForFilters) + 1}::DATE + INTERVAL '1 day'`;
-        customDurationParams = [start, end];
-      }
+      const timezone = await this.getUserTimezone(req.user?.id || "");
+      customDurationClause = `AND twl.created_at >= ($${Number(paramOffsetForFilters)}::date)::timestamp AT TIME ZONE $${Number(paramOffsetForFilters) + 2}::text
+        AND twl.created_at < (($${Number(paramOffsetForFilters) + 1}::date + 1)::timestamp AT TIME ZONE $${Number(paramOffsetForFilters) + 2}::text)`;
+      customDurationParams = [start, end, timezone];
       paramOffsetForFilters += customDurationParams.length;
     } else {
       const key = duration || DATE_RANGES.LAST_WEEK;
