@@ -173,6 +173,7 @@
   "scheduleFormatCsv": "CSV",
   "scheduleFormatExcel": "Excel",
   "scheduleMessage": "留言（可选）",
+  "scheduleMessageTooLong": "留言最多 {{max}} 个字符",
   "scheduleTimezoneHint": "发送时区：{{timezone}}",
   "scheduleSave": "保存计划",
   "scheduleRemove": "删除计划",

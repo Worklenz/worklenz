@@ -173,6 +173,7 @@
   "scheduleFormatCsv": "CSV",
   "scheduleFormatExcel": "Excel",
   "scheduleMessage": "Wiadomość (opcjonalnie)",
+  "scheduleMessageTooLong": "Wiadomość może mieć co najwyżej {{max}} znaków",
   "scheduleTimezoneHint": "Wysyłka w strefie czasowej: {{timezone}}",
   "scheduleSave": "Zapisz harmonogram",
   "scheduleRemove": "Usuń harmonogram",

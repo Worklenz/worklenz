@@ -173,6 +173,7 @@
   "scheduleFormatCsv": "CSV",
   "scheduleFormatExcel": "Excel",
   "scheduleMessage": "Mesazhi (opsional)",
+  "scheduleMessageTooLong": "Mesazhi mund të ketë më së shumti {{max}} karaktere",
   "scheduleTimezoneHint": "Dërgohet në zonën kohore: {{timezone}}",
   "scheduleSave": "Ruaj planifikimin",
   "scheduleRemove": "Hiq planifikimin",

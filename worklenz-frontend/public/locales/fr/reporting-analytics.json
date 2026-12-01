@@ -173,6 +173,7 @@
   "scheduleFormatCsv": "CSV",
   "scheduleFormatExcel": "Excel",
   "scheduleMessage": "Message (facultatif)",
+  "scheduleMessageTooLong": "Le message doit comporter au maximum {{max}} caractères",
   "scheduleTimezoneHint": "Envoi dans le fuseau horaire : {{timezone}}",
   "scheduleSave": "Enregistrer la planification",
   "scheduleRemove": "Supprimer la planification",
