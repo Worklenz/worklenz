@@ -265,7 +265,9 @@ const ProfileSettings = () => {
               width: 88,
               height: 88,
               borderRadius: '50%',
-              border: `1px solid ${token.colorBorderSecondary}`,
+              border: hasAvatar
+                ? `1px solid ${token.colorBorderSecondary}`
+                : '1px solid transparent',
               overflow: 'hidden',
               display: 'flex',
               alignItems: 'center',
@@ -283,8 +285,9 @@ const ProfileSettings = () => {
 
           {!hasAvatar && (
             <span
-              title="Upload profile picture"
-              aria-label="Upload profile picture"
+              aria-label={t('uploadProfilePicture', {
+                defaultValue: 'Upload profile picture',
+              })}
               style={{
                 position: 'absolute',
                 bottom: 6,
@@ -293,7 +296,7 @@ const ProfileSettings = () => {
                 height: 24,
                 borderRadius: '50%',
                 background: token.colorPrimary,
-                color: '#fff',
+                color: token.colorWhite ?? '#fff',
                 border: `2px solid ${token.colorBgContainer}`,
                 display: 'flex',
                 alignItems: 'center',
