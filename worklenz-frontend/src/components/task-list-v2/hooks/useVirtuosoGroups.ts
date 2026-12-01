@@ -22,6 +22,8 @@ interface UseVirtuosoGroupsOptions {
   phaseList: ITaskPhase[];
   /** When false, software backlog chrome omits the Unmapped/Backlog section (e.g. Sprints tab). */
   includeBacklogSection?: boolean;
+  /** When false, omit the inline create-work-item row (Sprints tab). */
+  showAddTaskRow?: boolean;
   statuses?: ITaskStatus[];
   statusCategoryOrder?: StatusCategoryOrder;
   sortField?: string | null;
@@ -42,6 +44,7 @@ export const useVirtuosoGroups = ({
   isSoftwareProject,
   phaseList,
   includeBacklogSection = true,
+  showAddTaskRow = true,
   statuses = EMPTY_STATUSES,
   statusCategoryOrder = EMPTY_CATEGORY_ORDER,
   sortField,
@@ -126,7 +129,7 @@ export const useVirtuosoGroups = ({
 
       let itemsWithAddTask: Array<(Task & { originalIndex: number }) | AddTaskRowItem> =
         tasksForVirtuoso;
-      if (!isCurrentGroupCollapsed) {
+      if (!isCurrentGroupCollapsed && showAddTaskRow) {
         if (insertAnchor?.groupId === group.id && insertAnchor.afterTaskId) {
           const anchorIndex = tasksForVirtuoso.findIndex(
             task => task.id === insertAnchor.afterTaskId
@@ -166,6 +169,7 @@ export const useVirtuosoGroups = ({
     isBacklogMode,
     isSoftwareProject,
     includeBacklogSection,
+    showAddTaskRow,
     phaseList,
     statuses,
     statusCategoryOrder,

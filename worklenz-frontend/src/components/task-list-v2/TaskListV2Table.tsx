@@ -67,6 +67,7 @@ import { fetchPhasesByProjectId } from '@/features/projects/singleProject/phase/
 import { fetchStatusesCategories } from '@/features/taskAttributes/taskStatusSlice';
 import {
   UNMAPPED_PHASE_ID,
+  isSprintListChrome,
   useTaskListMode,
 } from '@/features/task-management/task-list-mode-context';
 import { isSoftwareProjectType } from '@/lib/project/software-project';
@@ -147,14 +148,15 @@ const TaskListV2Section: React.FC<TaskListV2SectionProps> = ({ isGuest = false }
   const loadingColumns = useAppSelector(selectLoadingColumns);
 
   const listMode = useTaskListMode();
-  const isBacklogMode = listMode === 'backlog';
+  const isBacklogMode = isSprintListChrome(listMode);
+  const isSprintTab = listMode === 'sprint';
   const projectType = useAppSelector(state => state.projectReducer.project?.project_type);
   const isSoftwareProject = isSoftwareProjectType(projectType);
   const phaseList = useAppSelector(state => state.phaseReducer.phaseList);
   const selectedPhases = useAppSelector(state => state.taskReducer.phases);
   const includeBacklogSection =
-    !isBacklogMode || selectedPhases.includes(UNMAPPED_PHASE_ID);
-  const canCreateTask = canCreateTaskPermission;
+    listMode === 'backlog' && selectedPhases.includes(UNMAPPED_PHASE_ID);
+  const canCreateTask = canCreateTaskPermission && !isSprintTab;
   const isWorkReadOnly = isGuest;
 
   const activeSprintGroupIds = useMemo(
@@ -313,7 +315,7 @@ const TaskListV2Section: React.FC<TaskListV2SectionProps> = ({ isGuest = false }
   }, [urlProjectId, shouldFetchInitialData, groups.length]);
 
   const hasActiveFilters = useAppSelector(state =>
-    selectHasTaskListFilters(state, listMode !== 'backlog')
+    selectHasTaskListFilters(state, !isSprintListChrome(listMode))
   );
 
   const hasNoTasks = useMemo(
@@ -391,6 +393,7 @@ const TaskListV2Section: React.FC<TaskListV2SectionProps> = ({ isGuest = false }
     isBacklogMode,
     isSoftwareProject,
     includeBacklogSection,
+    showAddTaskRow: canCreateTask,
     phaseList,
     statuses,
     statusCategoryOrder,

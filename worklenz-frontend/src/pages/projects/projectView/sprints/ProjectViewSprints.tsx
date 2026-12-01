@@ -243,7 +243,7 @@ export const ProjectViewSprints = () => {
           />
         </Flex>
       ) : (
-        <TaskListV2 mode="backlog" />
+        <TaskListV2 mode="sprint" />
       )}
     </div>
   );
