@@ -8,7 +8,6 @@ import { getColor, int, log_error } from "../../shared/utils";
 import ReportingControllerBase from "./reporting-controller-base";
 import { DATE_RANGES } from "../../shared/constants";
 import Excel from "exceljs";
-import ChartJsImage from "chartjs-to-image";
 import { SqlHelper } from "../../shared/sql-helpers";
 
 enum IToggleOptions {
@@ -384,7 +383,7 @@ export default class ReportingAllocationController extends ReportingControllerBa
     const teams = (req.body.teams || []) as string[]; // ids
     const projects = (req.body.projects || []) as string[];
     const categories = (req.body.categories || []) as string[];
-    const noCategory = req.body.noCategory || true;
+    const noCategory = req.body.noCategory ?? false;
     const billable = req.body.billable;
 
     // Early return if no teams or projects
@@ -398,8 +397,9 @@ export default class ReportingAllocationController extends ReportingControllerBa
     let paramOffset = projectIdsParams.length + 1;
 
     const { duration, date_range } = req.body;
+    const userTimezone = req.user?.id ? await this.getUserTimezone(req.user.id) : "UTC";
 
-    const { clause: durationClause, params: durationParams } = this.getDateRangeClause(duration || DATE_RANGES.LAST_WEEK, date_range, paramOffset);
+    const { clause: durationClause, params: durationParams } = this.getDateRangeClause(duration || DATE_RANGES.LAST_WEEK, date_range, paramOffset, userTimezone);
     paramOffset += durationParams.length;
 
     const { clause: archivedClause, params: archivedParams } = await this.getArchivedProjectsClause(archived, req.user?.id || "", "p.id", paramOffset);
@@ -447,7 +447,7 @@ export default class ReportingAllocationController extends ReportingControllerBa
         SELECT p.id,
             p.name,
             COALESCE(SUM(task_work_log.time_spent), 0) AS logged_time,
-            COALESCE(SUM(tasks.total_minutes), 0) AS estimated,
+            COALESCE((SELECT SUM(t.total_minutes) FROM tasks t WHERE t.project_id = p.id), 0) AS estimated,
             p.color_code
         FROM projects p
                 LEFT JOIN tasks ON tasks.project_id = p.id
@@ -1116,63 +1116,6 @@ export default class ReportingAllocationController extends ReportingControllerBa
     }));
   }
 
-  @HandleExceptions()
-  public static async exportTest(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
-
-    const archived = req.query.archived === "true";
-    const teamId = this.getCurrentTeamId(req);
-    const { duration, date_range } = req.query;
-
-    const durationClause = this.getDateRangeClause(duration as string || DATE_RANGES.LAST_WEEK, date_range as string[]);
-
-    let archivedClause = "";
-    let archivedParams: any[] = [];
-    if (!archived) {
-      archivedClause = `AND p.id NOT IN (SELECT project_id FROM archived_projects WHERE project_id = p.id AND user_id = $2)`;
-      archivedParams = [req.user?.id];
-    }
-
-    const q = `
-        SELECT p.id,
-            p.name,
-            (SELECT SUM(time_spent)) AS logged_time,
-            SUM(total_minutes) AS estimated,
-            color_code
-        FROM projects p
-                LEFT JOIN tasks t ON t.project_id = p.id
-                LEFT JOIN task_work_log ON task_work_log.task_id = t.id
-        WHERE in_organization(p.team_id, $1)
-        ${durationClause} ${archivedClause}
-        GROUP BY p.id, p.name
-        ORDER BY p.name ASC;`;
-    const result = await db.query(q, [teamId, ...archivedParams]);
-
-    const labelsX = [];
-    const dataX = [];
-
-    for (const project of result.rows) {
-      project.value = project.logged_time ? parseFloat(moment.duration(project.logged_time, "seconds").asHours().toFixed(2)) : 0;
-      project.estimated_value = project.estimated ? parseFloat(moment.duration(project.estimated, "minutes").asHours().toFixed(2)) : 0;
-      labelsX.push(project.name);
-      dataX.push(project.value || 0);
-    }
-
-    const chart = new ChartJsImage();
-    chart.setConfig({
-      type: "bar",
-      data: {
-        labels: labelsX,
-        datasets: [
-          { label: "", data: dataX }
-        ]
-      },
-    });
-    chart.setWidth(1920).setHeight(1080).setBackgroundColor("transparent");
-    const url = chart.getUrl();
-    chart.toFile("test.png");
-    return res.status(200).send(new ServerResponse(true, url));
-  }
-
   private static getEstimated(project: any, type: string) {
     // if (project.estimated_man_days === 0 || project.estimated_working_days === 0) {
     //     return (parseFloat(moment.duration(project.estimated, "minutes").asHours().toFixed(2)) / int(project.hours_per_day)).toFixed(2)
@@ -1209,8 +1152,9 @@ export default class ReportingAllocationController extends ReportingControllerBa
       return res.status(200).send(new ServerResponse(true, []));
 
     const { duration, date_range } = req.body;
+    const userTimezone = req.user?.id ? await this.getUserTimezone(req.user.id) : "UTC";
 
-    const { clause: durationClause, params: durationParams } = this.getDateRangeClause(duration || DATE_RANGES.LAST_WEEK, date_range, paramOffset);
+    const { clause: durationClause, params: durationParams } = this.getDateRangeClause(duration || DATE_RANGES.LAST_WEEK, date_range, paramOffset, userTimezone);
     paramOffset += durationParams.length;
 
     const { clause: archivedClause, params: archivedParams } = await this.getArchivedProjectsClause(archived, req.user?.id || "", "p.id", paramOffset);
@@ -1254,7 +1198,7 @@ export default class ReportingAllocationController extends ReportingControllerBa
         SELECT p.id,
             p.name,
             p.end_date,
-            p.hours_per_day::INT,
+            p.hours_per_day,
             p.estimated_man_days::INT,
             p.estimated_working_days::INT,
             COALESCE(SUM(task_work_log.time_spent), 0) AS logged_time,
@@ -1276,9 +1220,9 @@ export default class ReportingAllocationController extends ReportingControllerBa
 
     for (const project of result.rows) {
       const durationInHours = parseFloat(moment.duration(project.logged_time, "seconds").asHours().toFixed(2));
-      const hoursPerDay = parseInt(project.hours_per_day ?? 1);
+      const hoursPerDay = parseFloat(project.hours_per_day ?? 0);
 
-      project.value = parseFloat((durationInHours / hoursPerDay).toFixed(2)) ?? 0;
+      project.value = hoursPerDay > 0 ? parseFloat((durationInHours / hoursPerDay).toFixed(2)) : 0;
 
       project.estimated_value = this.getEstimated(project, type);
       project.estimated_man_days = project.estimated_man_days ?? 0;
