@@ -177,26 +177,37 @@ export const ProjectViewSprints = () => {
     [selectedSprintId]
   );
 
-  useEffect(() => {
-    const includeArchived = selectedSprint?.sprint_status === 'completed';
-    dispatch(setIncludeArchived(includeArchived));
-  }, [dispatch, selectedSprint?.sprint_status]);
+  const includeArchivedForSelected = selectedSprint?.sprint_status === 'completed';
+  const previousIncludeArchivedRef = useRef<boolean | null>(null);
 
   useEffect(() => {
     if (!sprintTabPhaseFilter.length) return;
+
+    const includeArchivedChanged =
+      previousIncludeArchivedRef.current !== includeArchivedForSelected;
+    previousIncludeArchivedRef.current = includeArchivedForSelected;
+    // Sync before fetchTasksV3 so the request reads the correct flag.
+    dispatch(setIncludeArchived(includeArchivedForSelected));
 
     const isGroupedBySprint = currentGrouping === 'phase';
     const isFilterApplied =
       phases.length === sprintTabPhaseFilter.length &&
       sprintTabPhaseFilter.every(id => phases.includes(id));
-    if (isGroupedBySprint && isFilterApplied) return;
+    if (isGroupedBySprint && isFilterApplied && !includeArchivedChanged) return;
 
     if (!isGroupedBySprint) dispatch(setCurrentGrouping('phase'));
     if (!isFilterApplied) dispatch(setPhases(sprintTabPhaseFilter));
     if (projectId) {
       void dispatch(fetchTasksV3(projectId));
     }
-  }, [sprintTabPhaseFilter, currentGrouping, dispatch, phases, projectId]);
+  }, [
+    sprintTabPhaseFilter,
+    currentGrouping,
+    dispatch,
+    phases,
+    projectId,
+    includeArchivedForSelected,
+  ]);
 
   const handleSelectSprint = (sprintId: string) => {
     hasUserSelectedRef.current = true;
@@ -340,13 +351,18 @@ export const ProjectViewSprints = () => {
       {sprintModalContextHolder}
 
       {error ? (
-        <Flex vertical align="center" justify="center" style={{ padding: 48 }}>
-          <Empty
-            description={t('sprintsLoadError', {
-              defaultValue: 'Could not load sprints. Please try again.',
-            })}
-          />
-        </Flex>
+        <>
+          <Flex justify="end" className="px-3 pt-2 pb-1">
+            {sprintDropdown}
+          </Flex>
+          <Flex vertical align="center" justify="center" style={{ padding: 48 }}>
+            <Empty
+              description={t('sprintsLoadError', {
+                defaultValue: 'Could not load sprints. Please try again.',
+              })}
+            />
+          </Flex>
+        </>
       ) : (
         <TaskListV2 mode="sprint" toolbarActions={sprintDropdown} />
       )}
