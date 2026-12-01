@@ -109,7 +109,7 @@ const SwitchTeamButton = () => {
     if (normalized === 'owner') {
       return {
         backgroundColor: isDark ? 'rgba(212, 136, 6, 0.2)' : '#fffbe6',
-        color: isDark ? '#ffc53d' : '#d48806',
+        color: isDark ? '#ffc53d' : '#874d00',
         border: `1px solid ${isDark ? '#874d00' : '#ffe58f'}`,
       };
     }
