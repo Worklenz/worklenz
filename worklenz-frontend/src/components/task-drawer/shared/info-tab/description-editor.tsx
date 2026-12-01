@@ -178,6 +178,9 @@ const DescriptionEditor = ({
   const [mentionMembers, setMentionMembers] = useState<MentionMember[]>([]);
   const [isLoadingMentionMembers, setIsLoadingMentionMembers] = useState(false);
   const [mentionMembersLoadFailed, setMentionMembersLoadFailed] = useState(false);
+  const [mentionMembersLoadedForProjectId, setMentionMembersLoadedForProjectId] = useState<
+    string | null
+  >(null);
   const [mentionQuery, setMentionQuery] = useState<MentionQuery | null>(null);
   const [selectedMentionIndex, setSelectedMentionIndex] = useState(0);
   const mentionMembersCacheRef = useRef<{ projectId: string; members: MentionMember[] } | null>(null);
@@ -199,12 +202,15 @@ const DescriptionEditor = ({
     if (cachedMembers?.projectId === projectId) {
       setMentionMembers(cachedMembers.members);
       setMentionMembersLoadFailed(false);
+      setMentionMembersLoadedForProjectId(projectId);
+      setIsLoadingMentionMembers(false);
       return;
     }
 
     let isCancelled = false;
     setMentionMembers([]);
     setMentionMembersLoadFailed(false);
+    setMentionMembersLoadedForProjectId(null);
     setIsLoadingMentionMembers(true);
 
     projectCommentsApiService
@@ -225,6 +231,7 @@ const DescriptionEditor = ({
         });
         mentionMembersCacheRef.current = { projectId, members };
         setMentionMembers(members);
+        setMentionMembersLoadedForProjectId(projectId);
       })
       .catch(error => {
         if (isCancelled) return;
@@ -240,14 +247,18 @@ const DescriptionEditor = ({
     };
   }, [isEditorOpen, projectId]);
 
+  const canFormatMentions = Boolean(
+    projectId && mentionMembersLoadedForProjectId === projectId
+  );
+
   useEffect(() => {
-    if (!isEditorOpen || mentionMembers.length === 0) return;
+    if (!isEditorOpen || !canFormatMentions) return;
     const frame = requestAnimationFrame(() => {
       const editor = quillRef.current?.getEditor();
       if (editor) applyMentionFormatting(editor, mentionMembers);
     });
     return () => cancelAnimationFrame(frame);
-  }, [isEditorOpen, mentionMembers]);
+  }, [canFormatMentions, isEditorOpen, mentionMembers]);
 
   // Mirrors of state used inside effect cleanups / callbacks that must see
   // the latest value without re-subscribing (avoids stale closures).
@@ -754,7 +765,7 @@ const DescriptionEditor = ({
       pendingCaretRafRef.current = null;
     }
     const editor = quillRef.current?.getEditor();
-    if (editor) applyMentionFormatting(editor, mentionMembers);
+    if (editor && canFormatMentions) applyMentionFormatting(editor, mentionMembers);
     // Prefer live HTML after silent mention formatting so mention spans are
     // included in the draft we persist. Safe because the editor is uncontrolled
     // while open — this string is never pushed back through Quill's `value` prop.
@@ -768,7 +779,7 @@ const DescriptionEditor = ({
   const handleEditorSelectionChange = () => {
     const editor = quillRef.current?.getEditor();
     if (editor) {
-      applyMentionFormatting(editor, mentionMembers);
+      if (canFormatMentions) applyMentionFormatting(editor, mentionMembers);
       const selection = editor.getSelection();
       if (selection && selection.length === 0 && selection.index > 0) {
         const prevChar = editor.getText().slice(selection.index - 1, selection.index);
