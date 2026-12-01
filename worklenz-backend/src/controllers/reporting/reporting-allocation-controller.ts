@@ -543,181 +543,6 @@ export default class ReportingAllocationController extends ReportingControllerBa
       }
     }
 
-    // Get organization working days
-    const orgWorkingDaysQuery = `
-      SELECT monday, tuesday, wednesday, thursday, friday, saturday, sunday
-      FROM organization_working_days
-      WHERE organization_id IN (
-        SELECT t.organization_id 
-        FROM teams t 
-        WHERE t.id IN (${teamIdsClause})
-        LIMIT 1
-      );
-    `;
-    const orgWorkingDaysResult = await db.query(orgWorkingDaysQuery, teamIdsParams);
-    const workingDaysConfig = orgWorkingDaysResult.rows[0] || {
-      monday: true,
-      tuesday: true,
-      wednesday: true,
-      thursday: true,
-      friday: true,
-      saturday: false,
-      sunday: false
-    };
-
-    // Get organization ID for holiday queries
-    // Use parameterized query
-    const orgIdQuery = `SELECT t.organization_id FROM teams t WHERE t.id IN (${teamIdsClause}) LIMIT 1`;
-    const orgIdResult = await db.query(orgIdQuery, teamIdsParams);
-    const organizationId = orgIdResult.rows[0]?.organization_id;
-
-    // Fetch organization holidays within the date range. Do not hide rows that
-    // share a name/date with another country's official holiday (e.g. Christmas).
-    // Leftover auto-synced rows are removed on country change instead.
-    const orgHolidaysQuery = `
-      SELECT oh.date 
-      FROM organization_holidays oh
-      LEFT JOIN holiday_types ht ON oh.holiday_type_id = ht.id
-      WHERE oh.organization_id = $1
-        AND oh.date >= $2::date
-        AND oh.date <= $3::date
-    `;
-    const orgHolidaysResult = await db.query(orgHolidaysQuery, [
-      organizationId,
-      startDate.format('YYYY-MM-DD'),
-      endDate.format('YYYY-MM-DD')
-    ]);
-
-    // Fetch country/state holidays if auto-sync is enabled
-    let countryStateHolidays: any[] = [];
-    const holidaySettingsQuery = `
-      SELECT country_code, state_code, auto_sync_holidays
-      FROM organization_holiday_settings
-      WHERE organization_id = $1
-    `;
-    const holidaySettingsResult = await db.query(holidaySettingsQuery, [organizationId]);
-    const holidaySettings = holidaySettingsResult.rows[0];
-
-    if (holidaySettings?.auto_sync_holidays && holidaySettings.country_code) {
-      // Fetch country holidays
-      const countryHolidaysQuery = `
-        SELECT date 
-        FROM country_holidays
-        WHERE country_code = $1
-          AND (
-            (is_recurring = false AND date >= $2::date AND date <= $3::date) OR
-            (is_recurring = true AND 
-             EXTRACT(MONTH FROM date) || '-' || EXTRACT(DAY FROM date) IN (
-               SELECT EXTRACT(MONTH FROM d::date) || '-' || EXTRACT(DAY FROM d::date)
-               FROM generate_series($2::date, $3::date, '1 day'::interval) d
-             )
-            )
-          )
-      `;
-      const countryHolidaysResult = await db.query(countryHolidaysQuery, [
-        holidaySettings.country_code,
-        startDate.format('YYYY-MM-DD'),
-        endDate.format('YYYY-MM-DD')
-      ]);
-      countryStateHolidays = countryStateHolidays.concat(countryHolidaysResult.rows);
-
-      // Fetch state holidays if state_code is set
-      if (holidaySettings.state_code) {
-        const stateHolidaysQuery = `
-          SELECT date 
-          FROM state_holidays
-          WHERE country_code = $1 AND state_code = $2
-            AND (
-              (is_recurring = false AND date >= $3::date AND date <= $4::date) OR
-              (is_recurring = true AND 
-               EXTRACT(MONTH FROM date) || '-' || EXTRACT(DAY FROM date) IN (
-                 SELECT EXTRACT(MONTH FROM d::date) || '-' || EXTRACT(DAY FROM d::date)
-                 FROM generate_series($3::date, $4::date, '1 day'::interval) d
-               )
-              )
-            )
-        `;
-        const stateHolidaysResult = await db.query(stateHolidaysQuery, [
-          holidaySettings.country_code,
-          holidaySettings.state_code,
-          startDate.format('YYYY-MM-DD'),
-          endDate.format('YYYY-MM-DD')
-        ]);
-        countryStateHolidays = countryStateHolidays.concat(stateHolidaysResult.rows);
-      }
-    }
-
-    // Create a Set of holiday dates for efficient lookup
-    const holidayDates = new Set<string>();
-    
-    // Add organization holidays
-    orgHolidaysResult.rows.forEach(row => {
-      holidayDates.add(moment(row.date).format('YYYY-MM-DD'));
-    });
-
-    // Add country/state holidays (handling recurring holidays)
-    countryStateHolidays.forEach(row => {
-      const holidayDate = moment(row.date);
-      if (row.is_recurring) {
-        // For recurring holidays, check each year in the date range
-        let checkDate = startDate.clone().month(holidayDate.month()).date(holidayDate.date());
-        if (checkDate.isBefore(startDate)) {
-          checkDate.add(1, 'year');
-        }
-        while (checkDate.isSameOrBefore(endDate)) {
-          if (checkDate.isSameOrAfter(startDate)) {
-            holidayDates.add(checkDate.format('YYYY-MM-DD'));
-          }
-          checkDate.add(1, 'year');
-        }
-      } else {
-        holidayDates.add(holidayDate.format('YYYY-MM-DD'));
-      }
-    });
-
-    // Count working days based on organization settings, excluding holidays
-    let workingDays = 0;
-    let current = startDate.clone();
-    while (current.isSameOrBefore(endDate, 'day')) {
-      const day = current.isoWeekday();
-      const currentDateStr = current.format('YYYY-MM-DD');
-      
-      // Check if it's a working day AND not a holiday
-      if (
-        !holidayDates.has(currentDateStr) && (
-          (day === 1 && workingDaysConfig.monday) ||
-          (day === 2 && workingDaysConfig.tuesday) ||
-          (day === 3 && workingDaysConfig.wednesday) ||
-          (day === 4 && workingDaysConfig.thursday) ||
-          (day === 5 && workingDaysConfig.friday) ||
-          (day === 6 && workingDaysConfig.saturday) ||
-          (day === 7 && workingDaysConfig.sunday)
-        )
-      ) {
-        workingDays++;
-      }
-      current.add(1, 'day');
-    }
-
-    // Get organization working hours
-    // Use parameterized query
-    const orgWorkingHoursQuery = `SELECT hours_per_day FROM organizations WHERE id = (SELECT t.organization_id FROM teams t WHERE t.id IN (${teamIdsClause}) LIMIT 1)`;
-    const orgWorkingHoursResult = await db.query(orgWorkingHoursQuery, teamIdsParams);
-    const orgWorkingHours = orgWorkingHoursResult.rows[0]?.hours_per_day || 8;
-    
-    // Calculate total working hours with minimum baseline for non-working day scenarios
-    let totalWorkingHours = workingDays * orgWorkingHours;
-    let isNonWorkingPeriod = false;
-    
-    // If no working days but there might be logged time, set minimum baseline
-    // This ensures that time logged on non-working days is treated as over-utilization
-    // Business Logic: If someone works on weekends/holidays when workingDays = 0,
-    // we use a minimal baseline (1 hour) so any logged time results in >100% utilization
-    if (totalWorkingHours === 0) {
-      totalWorkingHours = 1; // Minimal baseline to ensure over-utilization
-      isNonWorkingPeriod = true;
-    }
-
     const billableQuery = this.buildBillableQueryWithAlias(billable, 't');
     const members = (req.body.members || []) as string[];
     const practiceIds = (req.body.practice_ids || []) as string[];
@@ -874,6 +699,7 @@ export default class ReportingAllocationController extends ReportingControllerBa
     const q = `
       SELECT 
         tmiv.team_member_id, 
+        tmiv.team_id,
         tmiv.email, 
         tmiv.name, 
         COALESCE(
@@ -912,6 +738,191 @@ export default class ReportingAllocationController extends ReportingControllerBa
     const result = await db.query(q, queryParams);
     const utilization = (req.body.utilization || []) as string[];
 
+    // Each member uses the schedule of their own team, including holidays and leave.
+    // Reporting may include teams from different organizations with different schedules.
+    const teamCapacityEntries = await Promise.all([...new Set<string>(result.rows.map((row: { team_id: string }) => row.team_id))].map(async teamId => {
+      const teamIdsClause = "$1";
+      const teamIdsParams = [teamId];
+      // Get organization working days
+      const orgWorkingDaysQuery = `
+        SELECT monday, tuesday, wednesday, thursday, friday, saturday, sunday
+        FROM organization_working_days
+        WHERE organization_id IN (
+          SELECT t.organization_id
+          FROM teams t
+          WHERE t.id IN (${teamIdsClause})
+          LIMIT 1
+        );
+      `;
+      const orgWorkingDaysResult = await db.query(orgWorkingDaysQuery, teamIdsParams);
+      const workingDaysConfig = orgWorkingDaysResult.rows[0] || {
+        monday: true,
+        tuesday: true,
+        wednesday: true,
+        thursday: true,
+        friday: true,
+        saturday: false,
+        sunday: false
+      };
+
+      // Get organization ID for holiday queries
+      // Use parameterized query
+      const orgIdQuery = `SELECT t.organization_id FROM teams t WHERE t.id IN (${teamIdsClause}) LIMIT 1`;
+      const orgIdResult = await db.query(orgIdQuery, teamIdsParams);
+      const organizationId = orgIdResult.rows[0]?.organization_id;
+
+      // Fetch organization holidays within the date range. Do not hide rows that
+      // share a name/date with another country's official holiday (e.g. Christmas).
+      // Leftover auto-synced rows are removed on country change instead.
+      const orgHolidaysQuery = `
+        SELECT oh.date
+        FROM organization_holidays oh
+        LEFT JOIN holiday_types ht ON oh.holiday_type_id = ht.id
+        WHERE oh.organization_id = $1
+          AND oh.date >= $2::date
+          AND oh.date <= $3::date
+      `;
+      const orgHolidaysResult = await db.query(orgHolidaysQuery, [
+        organizationId,
+        startDate.format('YYYY-MM-DD'),
+        endDate.format('YYYY-MM-DD')
+      ]);
+
+      // Fetch country/state holidays if auto-sync is enabled
+      let countryStateHolidays: any[] = [];
+      const holidaySettingsQuery = `
+        SELECT country_code, state_code, auto_sync_holidays
+        FROM organization_holiday_settings
+        WHERE organization_id = $1
+      `;
+      const holidaySettingsResult = await db.query(holidaySettingsQuery, [organizationId]);
+      const holidaySettings = holidaySettingsResult.rows[0];
+
+      if (holidaySettings?.auto_sync_holidays && holidaySettings.country_code) {
+        // Fetch country holidays
+        const countryHolidaysQuery = `
+          SELECT date, is_recurring
+          FROM country_holidays
+          WHERE country_code = $1
+            AND (
+              (is_recurring = false AND date >= $2::date AND date <= $3::date) OR
+              (is_recurring = true AND
+               EXTRACT(MONTH FROM date) || '-' || EXTRACT(DAY FROM date) IN (
+                 SELECT EXTRACT(MONTH FROM d::date) || '-' || EXTRACT(DAY FROM d::date)
+                 FROM generate_series($2::date, $3::date, '1 day'::interval) d
+               )
+              )
+            )
+        `;
+        const countryHolidaysResult = await db.query(countryHolidaysQuery, [
+          holidaySettings.country_code,
+          startDate.format('YYYY-MM-DD'),
+          endDate.format('YYYY-MM-DD')
+        ]);
+        countryStateHolidays = countryStateHolidays.concat(countryHolidaysResult.rows);
+
+        // Fetch state holidays if state_code is set
+        if (holidaySettings.state_code) {
+          const stateHolidaysQuery = `
+            SELECT date, is_recurring
+            FROM state_holidays
+            WHERE country_code = $1 AND state_code = $2
+              AND (
+                (is_recurring = false AND date >= $3::date AND date <= $4::date) OR
+                (is_recurring = true AND
+                 EXTRACT(MONTH FROM date) || '-' || EXTRACT(DAY FROM date) IN (
+                   SELECT EXTRACT(MONTH FROM d::date) || '-' || EXTRACT(DAY FROM d::date)
+                   FROM generate_series($3::date, $4::date, '1 day'::interval) d
+                 )
+                )
+              )
+          `;
+          const stateHolidaysResult = await db.query(stateHolidaysQuery, [
+            holidaySettings.country_code,
+            holidaySettings.state_code,
+            startDate.format('YYYY-MM-DD'),
+            endDate.format('YYYY-MM-DD')
+          ]);
+          countryStateHolidays = countryStateHolidays.concat(stateHolidaysResult.rows);
+        }
+      }
+
+      // Create a Set of holiday dates for efficient lookup
+      const holidayDates = new Set<string>();
+
+      // Add organization holidays
+      orgHolidaysResult.rows.forEach(row => {
+        holidayDates.add(moment(row.date).format('YYYY-MM-DD'));
+      });
+
+      // Add country/state holidays (handling recurring holidays)
+      countryStateHolidays.forEach(row => {
+        const holidayDate = moment(row.date);
+        if (row.is_recurring) {
+          // For recurring holidays, check each year in the date range
+          let checkDate = startDate.clone().month(holidayDate.month()).date(holidayDate.date());
+          if (checkDate.isBefore(startDate)) {
+            checkDate.add(1, 'year');
+          }
+          while (checkDate.isSameOrBefore(endDate)) {
+            if (checkDate.isSameOrAfter(startDate)) {
+              holidayDates.add(checkDate.format('YYYY-MM-DD'));
+            }
+            checkDate.add(1, 'year');
+          }
+        } else {
+          holidayDates.add(holidayDate.format('YYYY-MM-DD'));
+        }
+      });
+
+      // Count working days based on organization settings, excluding holidays
+      let workingDays = 0;
+      let current = startDate.clone();
+      while (current.isSameOrBefore(endDate, 'day')) {
+        const day = current.isoWeekday();
+        const currentDateStr = current.format('YYYY-MM-DD');
+
+        // Check if it's a working day AND not a holiday
+        if (
+          !holidayDates.has(currentDateStr) && (
+            (day === 1 && workingDaysConfig.monday) ||
+            (day === 2 && workingDaysConfig.tuesday) ||
+            (day === 3 && workingDaysConfig.wednesday) ||
+            (day === 4 && workingDaysConfig.thursday) ||
+            (day === 5 && workingDaysConfig.friday) ||
+            (day === 6 && workingDaysConfig.saturday) ||
+            (day === 7 && workingDaysConfig.sunday)
+          )
+        ) {
+          workingDays++;
+        }
+        current.add(1, 'day');
+      }
+
+      // Get organization working hours
+      // Use parameterized query
+      const orgWorkingHoursQuery = `SELECT hours_per_day FROM organizations WHERE id = (SELECT t.organization_id FROM teams t WHERE t.id IN (${teamIdsClause}) LIMIT 1)`;
+      const orgWorkingHoursResult = await db.query(orgWorkingHoursQuery, teamIdsParams);
+      const orgWorkingHours = orgWorkingHoursResult.rows[0]?.hours_per_day || 8;
+
+      // Calculate total working hours with minimum baseline for non-working day scenarios
+      let totalWorkingHours = workingDays * orgWorkingHours;
+      let isNonWorkingPeriod = false;
+
+      // If no working days but there might be logged time, set minimum baseline
+      // This ensures that time logged on non-working days is treated as over-utilization
+      // Business Logic: If someone works on weekends/holidays when workingDays = 0,
+      // we use a minimal baseline (1 hour) so any logged time results in >100% utilization
+      if (totalWorkingHours === 0) {
+        totalWorkingHours = 1; // Minimal baseline to ensure over-utilization
+        isNonWorkingPeriod = true;
+      }
+      return [teamId, { workingDaysConfig, holidayDates, orgWorkingHours, isNonWorkingPeriod }] as const;
+    }));
+    const teamCapacityConfigs = new Map(teamCapacityEntries);
+
+
+
     // Fetch approved leave/time-off overlapping the selected date range for these members.
     // Mirrors calculate_member_capacity() (used by the schedule/workload capacity view):
     // a full-day entry removes the whole day, a partial-day entry removes hours_off
@@ -924,7 +935,7 @@ export default class ReportingAllocationController extends ReportingControllerBa
     }
     const memberTimeOffMap = new Map<string, IMemberTimeOffEntry[]>();
     const memberIds: string[] = result.rows.map((r: any) => r.team_member_id).filter(Boolean);
-    if (memberIds.length > 0 && !isNonWorkingPeriod) {
+    if (memberIds.length > 0) {
       const timeOffResult = await db.query(
         `SELECT team_member_id, start_date, end_date, is_full_day, hours_off
          FROM member_time_off
@@ -950,9 +961,10 @@ export default class ReportingAllocationController extends ReportingControllerBa
     // is only subtracted on days that are otherwise working days (not weekends/holidays),
     // matching calculate_member_capacity()'s day_flags -> holiday_check -> time_off_check chain.
     const calcMemberEffectiveWorkingHours = (
-      holidays: Set<string>,
+      config: NonNullable<ReturnType<typeof teamCapacityConfigs.get>>,
       timeOffEntries: IMemberTimeOffEntry[]
     ): number => {
+      const { workingDaysConfig, holidayDates: holidays, orgWorkingHours } = config;
       let total = 0;
       const cur = startDate.clone();
       while (cur.isSameOrBefore(endDate, 'day')) {
@@ -998,7 +1010,9 @@ export default class ReportingAllocationController extends ReportingControllerBa
       let memberWorkingHours;
       let utilizationPercent;
       
-      if (isNonWorkingPeriod) {
+      const capacityConfig = teamCapacityConfigs.get(member.team_id);
+      if (!capacityConfig) throw new Error("Missing working schedule for member team");
+      if (capacityConfig.isNonWorkingPeriod) {
         // Non-working period: each member's expected working hours is 0
         memberWorkingHours = 0;
         // Any time logged during non-working period is overtime
@@ -1006,7 +1020,7 @@ export default class ReportingAllocationController extends ReportingControllerBa
       } else {
         // Normal working period: subtract any approved leave (full-day or partial-day) that overlaps the range.
         const memberTimeOffEntries = memberTimeOffMap.get(member.team_member_id) ?? [];
-        const rawMemberWorkingHours = calcMemberEffectiveWorkingHours(holidayDates, memberTimeOffEntries);
+        const rawMemberWorkingHours = calcMemberEffectiveWorkingHours(capacityConfig, memberTimeOffEntries);
 
         if (rawMemberWorkingHours > 0) {
           memberWorkingHours = rawMemberWorkingHours;
@@ -1053,23 +1067,10 @@ export default class ReportingAllocationController extends ReportingControllerBa
     // Calculate totals
     const total_time_logs = filteredRows.reduce((sum, member) => sum + parseFloat(member.logged_time || '0'), 0);
     
-    let total_estimated_hours;
-    let total_utilization;
-
-    if (isNonWorkingPeriod) {
-      // Non-working period: expected capacity is 0
-      total_estimated_hours = 0;
-      // Special handling for utilization on non-working days
-      total_utilization = total_time_logs > 0 ? "100+" : "0";
-    } else {
-      // Normal working period calculation: sum each member's own expected hours
-      // (already adjusted per-member for holidays and approved leave) rather
-      // than a uniform org-wide figure, so leave is reflected in the card's totals too.
-      total_estimated_hours = filteredRows.reduce((sum, member) => sum + (member.total_working_hours || 0), 0);
-      total_utilization = total_time_logs > 0 && total_estimated_hours > 0
-        ? ((total_time_logs / (total_estimated_hours * 3600)) * 100).toFixed(1)
-        : '0';
-    }
+    const total_estimated_hours = filteredRows.reduce((sum, member) => sum + (member.total_working_hours || 0), 0);
+    const total_utilization = total_estimated_hours > 0
+      ? ((total_time_logs / (total_estimated_hours * 3600)) * 100).toFixed(1)
+      : total_time_logs > 0 ? "100+" : "0";
 
     return res.status(200).send(new ServerResponse(true, {
       filteredRows,
