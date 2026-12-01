@@ -49,7 +49,7 @@ const ProjectsReportsFilters = () => {
       <Flex
         gap={8}
         align="center"
-        wrap="wrap"
+        wrap={false}
         style={{ marginLeft: 'auto' }}
       >
         <ProjectViewModeToggle />
