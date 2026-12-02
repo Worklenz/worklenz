@@ -4,6 +4,7 @@ import { IWorkLenzResponse } from "../../../interfaces/worklenz-response";
 import { ServerResponse } from "../../../models/server-response";
 import ReportingProjectsBase from "./reporting-projects-base";
 import ReportingControllerBase from "../reporting-controller-base";
+import { parseCalendarDate } from "../reporting-date-range";
 import moment from "moment";
 import { DATE_RANGES, TASK_PRIORITY_COLOR_ALPHA } from "../../../shared/constants";
 import { getColor, int, formatDuration, formatLogText } from "../../../shared/utils";
@@ -194,14 +195,16 @@ export default class ReportingProjectsController extends ReportingProjectsBase {
   }
 
   protected static getMinMaxDates(key: string, dateRange: string[], paramOffset = 1): { clause: string; params: any[] } {
-    if (dateRange.length === 2) {
+    if (Array.isArray(dateRange) && dateRange.length === 2) {
       // Use parameterized queries for dates
-      const start = moment(dateRange[0]).format("YYYY-MM-DD");
-      const end = moment(dateRange[1]).format("YYYY-MM-DD");
-      return {
-        clause: `,(SELECT $${paramOffset}::DATE )AS start_date, (SELECT $${paramOffset + 1}::DATE )AS end_date`,
-        params: [start, end]
-      };
+      const start = parseCalendarDate(dateRange[0]);
+      const end = parseCalendarDate(dateRange[1]);
+      if (start && end) {
+        return {
+          clause: `,(SELECT $${paramOffset}::DATE )AS start_date, (SELECT $${paramOffset + 1}::DATE )AS end_date`,
+          params: [start, end]
+        };
+      }
     }
 
     if (key === DATE_RANGES.YESTERDAY)
@@ -222,10 +225,11 @@ export default class ReportingProjectsController extends ReportingProjectsBase {
   public static async getProjectTimeLogs(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
     const projectId = req.body.id;
     const { duration, date_range } = req.body;
+    const userTimezone = req.user?.id ? await this.getUserTimezone(req.user.id) : "UTC";
 
-    const durationClause = this.getDateRangeClause(duration || DATE_RANGES.LAST_WEEK, date_range);
+    const { clause: durationClause, params: durationParams } = this.getDateRangeClause(duration || DATE_RANGES.LAST_WEEK, date_range, 2, userTimezone);
     // Extract clause and params from getMinMaxDates
-    const minMaxDateClauseResult = this.getMinMaxDates(duration || DATE_RANGES.LAST_WEEK, date_range, 2);
+    const minMaxDateClauseResult = this.getMinMaxDates(duration || DATE_RANGES.LAST_WEEK, date_range, 2 + durationParams.length);
     const minMaxDateClause = minMaxDateClauseResult.clause;
     const minMaxParams = minMaxDateClauseResult.params;
 
@@ -247,7 +251,7 @@ export default class ReportingProjectsController extends ReportingProjectsBase {
                 ORDER BY task_work_log.created_at DESC`;
 
     // Pass all parameters
-    const queryParams = [projectId, ...minMaxParams];
+    const queryParams = [projectId, ...durationParams, ...minMaxParams];
     const result = await db.query(q, queryParams);
 
     const formattedResult = await this.formatLog(result.rows);

@@ -1,6 +1,7 @@
 import db from "../../../config/db";
 import { IChartPoint, ITasksByDue, ITasksByPriority, ITasksByStatus } from "../interfaces";
 import ReportingControllerBase from "../reporting-controller-base";
+import { parseCalendarDate } from "../reporting-date-range";
 import {
   DATE_RANGES,
   TASK_DUE_COMPLETED_COLOR,
@@ -332,10 +333,12 @@ export default class ReportingOverviewBase extends ReportingControllerBase {
   }
 
   protected static memberTasksDurationFilter(key: string, dateRange: string[]) {
-    if (dateRange.length === 2) {
-      const start = moment(dateRange[0]).format("YYYY-MM-DD");
-      const end = moment(dateRange[1]).format("YYYY-MM-DD");
-      return `AND t.end_date::DATE >= '${start}'::DATE AND t.end_date::DATE <= '${end}'::DATE`;
+    if (Array.isArray(dateRange) && dateRange.length === 2) {
+      const start = parseCalendarDate(dateRange[0]);
+      const end = parseCalendarDate(dateRange[1]);
+      if (start && end) {
+        return `AND t.end_date::DATE >= '${start}'::DATE AND t.end_date::DATE <= '${end}'::DATE`;
+      }
     }
 
     if (key === DATE_RANGES.YESTERDAY)
@@ -352,11 +355,11 @@ export default class ReportingOverviewBase extends ReportingControllerBase {
   }
 
   protected static activityLogDurationFilter(key: string, dateRange: string[]) {
-    if (dateRange.length === 2) {
-      const start = moment(dateRange[0]).format("YYYY-MM-DD");
-      const end = moment(dateRange[1]).format("YYYY-MM-DD");
-
-      return `
+    if (Array.isArray(dateRange) && dateRange.length === 2) {
+      const start = parseCalendarDate(dateRange[0]);
+      const end = parseCalendarDate(dateRange[1]);
+      if (start && end) {
+        return `
       AND (is_doing(
           (SELECT new_value FROM task_activity_logs tl WHERE tl.task_id = t.id AND tl.attribute_type = 'status' AND tl.created_at::DATE <= '${end}'::DATE ORDER BY tl.created_at DESC LIMIT 1
           )::UUID, t.project_id)
@@ -364,6 +367,7 @@ export default class ReportingOverviewBase extends ReportingControllerBase {
           (SELECT new_value FROM task_activity_logs tl WHERE tl.task_id = t.id AND tl.attribute_type = 'status' AND tl.created_at::DATE <= '${end}'::DATE ORDER BY tl.created_at DESC LIMIT 1
           )::UUID, t.project_id)
         OR is_completed_between(t.id::UUID, '${start}'::DATE, '${end}'::DATE))`;
+      }
     }
     return `AND (is_doing(
       (SELECT new_value FROM task_activity_logs tl WHERE tl.task_id = t.id AND tl.attribute_type = 'status' AND tl.created_at::DATE <= NOW()::DATE ORDER BY tl.created_at DESC LIMIT 1
@@ -375,15 +379,16 @@ export default class ReportingOverviewBase extends ReportingControllerBase {
   }
 
   protected static memberAssignDurationFilter(key: string, dateRange: string[]) {
-    if (dateRange.length === 2) {
-      const start = moment(dateRange[0]).format("YYYY-MM-DD");
-      const end = moment(dateRange[1]).format("YYYY-MM-DD");
+    if (Array.isArray(dateRange) && dateRange.length === 2) {
+      const start = parseCalendarDate(dateRange[0]);
+      const end = parseCalendarDate(dateRange[1]);
+      if (start && end) {
+        if (start === end) {
+          return `AND ta.updated_at::DATE = '${start}'::DATE`;
+        }
 
-      if (start === end) {
-        return `AND ta.updated_at::DATE = '${start}'::DATE`;
+        return `AND ta.updated_at::DATE >= '${start}'::DATE AND ta.updated_at::DATE <= '${end}'::DATE`;
       }
-
-      return `AND ta.updated_at::DATE >= '${start}'::DATE AND ta.updated_at::DATE <= '${end}'::DATE`;
     }
 
     if (key === DATE_RANGES.YESTERDAY)
@@ -399,15 +404,16 @@ export default class ReportingOverviewBase extends ReportingControllerBase {
   }
 
   protected static completedDurationFilter(key: string, dateRange: string[]) {
-    if (dateRange.length === 2) {
-      const start = moment(dateRange[0]).format("YYYY-MM-DD");
-      const end = moment(dateRange[1]).format("YYYY-MM-DD");
+    if (Array.isArray(dateRange) && dateRange.length === 2) {
+      const start = parseCalendarDate(dateRange[0]);
+      const end = parseCalendarDate(dateRange[1]);
+      if (start && end) {
+        if (start === end) {
+          return `AND t.completed_at::DATE = '${start}'::DATE`;
+        }
 
-      if (start === end) {
-        return `AND t.completed_at::DATE = '${start}'::DATE`;
+        return `AND t.completed_at::DATE >= '${start}'::DATE AND t.completed_at::DATE <= '${end}'::DATE`;
       }
-
-      return `AND t.completed_at::DATE >= '${start}'::DATE AND t.completed_at::DATE <= '${end}'::DATE`;
     }
 
     if (key === DATE_RANGES.YESTERDAY)
@@ -423,12 +429,14 @@ export default class ReportingOverviewBase extends ReportingControllerBase {
   }
 
   protected static overdueTasksByDate(key: string, dateRange: string[], archivedClause: string) {
-    if (dateRange.length === 2) {
-      const end = moment(dateRange[1]).format("YYYY-MM-DD");
-      return `(SELECT COUNT(CASE WHEN is_overdue_for_date(t.id, '${end}'::DATE) IS TRUE THEN 1 END)
+    if (Array.isArray(dateRange) && dateRange.length === 2) {
+      const end = parseCalendarDate(dateRange[1]);
+      if (end) {
+        return `(SELECT COUNT(CASE WHEN is_overdue_for_date(t.id, '${end}'::DATE) IS TRUE THEN 1 END)
               FROM tasks t
                       LEFT JOIN tasks_assignees ta ON t.id = ta.task_id
               WHERE ta.team_member_id = $1 ${archivedClause})`;
+      }
     }
 
     return `(SELECT COUNT(CASE WHEN is_overdue_for_date(t.id, NOW()::DATE) IS TRUE THEN 1 END)
@@ -440,10 +448,12 @@ export default class ReportingOverviewBase extends ReportingControllerBase {
 
 
   protected static overdueTasksDurationFilter(key: string, dateRange: string[]) {
-    if (dateRange.length === 2) {
-      const start = moment(dateRange[0]).format("YYYY-MM-DD");
-      const end = moment(dateRange[1]).format("YYYY-MM-DD");
-      return `AND t.end_date::DATE >= '${start}'::DATE AND t.end_date::DATE <= '${end}'::DATE`;
+    if (Array.isArray(dateRange) && dateRange.length === 2) {
+      const start = parseCalendarDate(dateRange[0]);
+      const end = parseCalendarDate(dateRange[1]);
+      if (start && end) {
+        return `AND t.end_date::DATE >= '${start}'::DATE AND t.end_date::DATE <= '${end}'::DATE`;
+      }
     }
 
     if (key === DATE_RANGES.YESTERDAY)
@@ -461,10 +471,12 @@ export default class ReportingOverviewBase extends ReportingControllerBase {
   }
 
   protected static taskWorklogDurationFilter(key: string, dateRange: string[]) {
-    if (dateRange.length === 2) {
-      const start = moment(dateRange[0]).format("YYYY-MM-DD");
-      const end = moment(dateRange[1]).format("YYYY-MM-DD");
-      return `AND created_at::DATE >= '${start}'::DATE AND created_at::DATE <= '${end}'::DATE`;
+    if (Array.isArray(dateRange) && dateRange.length === 2) {
+      const start = parseCalendarDate(dateRange[0]);
+      const end = parseCalendarDate(dateRange[1]);
+      if (start && end) {
+        return `AND created_at::DATE >= '${start}'::DATE AND created_at::DATE <= '${end}'::DATE`;
+      }
     }
 
     if (key === DATE_RANGES.YESTERDAY)
@@ -779,18 +791,22 @@ export default class ReportingOverviewBase extends ReportingControllerBase {
   }
 
   protected static getActivityLogsCreationClause(key: string, dateRange: string[]) {
-    if (dateRange.length === 2) {
-      const end = moment(dateRange[1]).format("YYYY-MM-DD");
-      return `AND tl.created_at::DATE <= '${end}'::DATE`;
+    if (Array.isArray(dateRange) && dateRange.length === 2) {
+      const end = parseCalendarDate(dateRange[1]);
+      if (end) {
+        return `AND tl.created_at::DATE <= '${end}'::DATE`;
+      }
     }
     return `AND tl.created_at::DATE <= NOW()::DATE`;
   }
 
   protected static getCompletedBetweenClause(key: string, dateRange: string[]) {
-    if (dateRange.length === 2) {
-      const start = moment(dateRange[0]).format("YYYY-MM-DD");
-      const end = moment(dateRange[1]).format("YYYY-MM-DD");
-      return `is_completed_between(t.id::UUID, '${start}'::DATE, '${end}'::DATE)`;
+    if (Array.isArray(dateRange) && dateRange.length === 2) {
+      const start = parseCalendarDate(dateRange[0]);
+      const end = parseCalendarDate(dateRange[1]);
+      if (start && end) {
+        return `is_completed_between(t.id::UUID, '${start}'::DATE, '${end}'::DATE)`;
+      }
     }
     return `is_completed(t.status_id::UUID, t.project_id::UUID)`;
   }

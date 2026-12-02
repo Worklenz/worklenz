@@ -28,6 +28,8 @@ export interface ITaskListConfigV2 {
   /** Software-project quick filters, space separated: `mine bugs blocked`. */
   quick_filters?: string | null;
   archived?: boolean;
+  /** When true, list returns both archived and non-archived tasks (Sprints history). */
+  include_archived?: boolean;
   count?: boolean;
   parent_task?: string;
   group?: string;

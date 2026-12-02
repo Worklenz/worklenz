@@ -58,7 +58,8 @@ export const FieldsDropdown: React.FC<FieldsDropdownProps> = ({
   const projectType = useAppSelector(state => state.projectReducer.project?.project_type);
   const isSoftwareProject = isSoftwareProjectType(projectType);
   const listMode = useTaskListMode();
-  const isSoftwareBacklog = isSoftwareProject && listMode === 'backlog';
+  const isSoftwareBacklog =
+    isSoftwareProject && (listMode === 'backlog' || listMode === 'sprint');
 
   const getFieldLabel = useCallback(
     (fieldKey: string) => {

@@ -421,6 +421,19 @@ export interface IRPTTimeTotals {
   total_estimated_hours?: string;
   total_time_logs?: string;
   total_utilization?: string;
+  capacity_breakdown?: IRPTCapacityBreakdown[];
+}
+export interface IRPTCapacityBreakdown {
+  team_id: string;
+  team_name: string;
+  member_count: number;
+  working_days: number;
+  scheduled_working_days: number;
+  holiday_working_days: number;
+  hours_per_day: number;
+  capacity_before_time_off: number;
+  time_off_hours: number;
+  total_capacity: number;
 }
 export interface IRPTTimeMemberViewModel {
   filteredRows?: IRPTTimeMember[];
