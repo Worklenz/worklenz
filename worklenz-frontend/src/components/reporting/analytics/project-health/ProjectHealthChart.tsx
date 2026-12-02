@@ -20,10 +20,7 @@ import {
   chartToPngDataUrl,
   chartToSvgMarkup,
 } from '@/lib/reporting/chart-export';
-import {
-  analyticsDisplayText,
-  shortAnalyticsLabel,
-} from '@/lib/reporting/analytics-display-text';
+import { shortAnalyticsLabel } from '@/lib/reporting/analytics-display-text';
 import { InChartEmptyState } from '../states/ReportStateViews';
 import type { ProjectHealthRow } from '@/types/reporting/analytics-project-health.types';
 
@@ -100,7 +97,8 @@ export const ProjectHealthChart = forwardRef<ProjectHealthChartHandle, ProjectHe
             callbacks: {
               title: items => {
                 const index = items[0]?.dataIndex ?? 0;
-                return analyticsDisplayText(projects[index]?.project_name);
+                // Series names are already decoded by the analytics API.
+                return projects[index]?.project_name ?? '';
               },
               label: item => {
                 const label = item.dataset.label ?? '';

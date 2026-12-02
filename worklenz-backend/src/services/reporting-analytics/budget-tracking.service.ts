@@ -357,7 +357,8 @@ export function buildBudgetTrackingCsv(result: BudgetTrackingResult): string {
 }
 
 function csvEscape(value: string): string {
-  const text = sanitizeCsvFormulaValue(decodeHtmlEntities(value));
+  // Values are already decoded in the series row mapper; do not decode again.
+  const text = sanitizeCsvFormulaValue(value);
   if (/[",\n\r]/.test(text)) {
     return `"${text.replace(/"/g, '""')}"`;
   }
