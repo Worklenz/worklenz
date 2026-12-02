@@ -248,6 +248,27 @@ export const ProjectTemplateDefinitionModal: React.FC<ProjectTemplateDefinitionM
       return;
     }
 
+    const namedStatuses = state.statuses.filter(status => status.name.trim());
+    const tasksMissingStatus = state.tasks.filter(
+      task => task.name.trim() && !(task.status_name || '').trim()
+    );
+    if (namedStatuses.length === 0 && state.tasks.some(task => task.name.trim())) {
+      message.error(
+        t('definitionStatusRequired', {
+          defaultValue: 'Add at least one status before saving tasks.',
+        })
+      );
+      return;
+    }
+    if (tasksMissingStatus.length > 0) {
+      message.error(
+        t('definitionTaskStatusRequired', {
+          defaultValue: 'Every task needs a status before saving.',
+        })
+      );
+      return;
+    }
+
     setNameError('');
     setSaving(true);
 
@@ -371,11 +392,16 @@ export const ProjectTemplateDefinitionModal: React.FC<ProjectTemplateDefinitionM
   const handleRemoveStatus = (key: string) => {
     setState(prev => {
       const removed = prev.statuses.find(s => s.key === key);
+      const remaining = prev.statuses.filter(s => s.key !== key);
+      const reassignedStatusName =
+        remaining.find(s => s.name.trim())?.name.trim() || '';
       return {
         ...prev,
-        statuses: prev.statuses.filter(s => s.key !== key),
+        statuses: remaining,
         tasks: prev.tasks.map(task =>
-          removed && task.status_name === removed.name ? { ...task, status_name: '' } : task
+          removed && task.status_name === removed.name
+            ? { ...task, status_name: reassignedStatusName }
+            : task
         ),
       };
     });
