@@ -420,11 +420,16 @@ export default class TasksController extends TasksControllerBase {
   ): Promise<IWorkLenzResponse> {
     const { status_id, task_id } = req.params;
     const { project_id, from_index, to_index } = req.body;
+    const userId = req.user?.id as string;
 
     const canContinue = await TasksControllerV2.checkForCompletedDependencies(task_id, status_id);
     if (!canContinue) {
       return res.status(200).send(new ServerResponse(false, { completed_deps: false }, "Task has incomplete dependencies and cannot be marked as done."));
     }
+
+    // Capture old status before update so activity log can record the change.
+    const oldStatusResult = await db.query(`SELECT status_id FROM tasks WHERE id = $1;`, [task_id]);
+    const oldStatusId: string | null = oldStatusResult.rows[0]?.status_id ?? null;
 
     const q = `SELECT update_task_status($1, $2, $3, $4, $5) AS status;`;
     const result = await db.query(q, [
@@ -435,7 +440,22 @@ export default class TasksController extends TasksControllerBase {
       to_index,
     ]);
     const [data] = result.rows;
-    if (data?.status) return res.status(200).send(new ServerResponse(true, {}));
+    if (data?.status) {
+      // Write activity log and send notifications in parallel (non-blocking on failure).
+      void Promise.all([
+        insertToActivityLogs({
+          task_id,
+          user_id: userId,
+          attribute_type: IActivityLogAttributeTypes.STATUS,
+          log_type: IActivityLogChangeType.UPDATE,
+          old_value: oldStatusId,
+          new_value: status_id,
+        }),
+        this.notifyStatusChange(userId, task_id, status_id),
+      ]).catch(log_error);
+
+      return res.status(200).send(new ServerResponse(true, {}));
+    }
 
     return res
       .status(200)
