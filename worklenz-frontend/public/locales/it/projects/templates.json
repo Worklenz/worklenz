@@ -92,5 +92,16 @@
   "builtInProjectName": "Nome del progetto",
   "builtInProjectNameRequired": "Inserisci un nome per il progetto.",
   "copyCustomizeSource": "Basato sul modello integrato \"{{name}}\". Il salvataggio crea un nuovo modello di progetto.",
-  "definitionStatusCategoryRequired": "Ogni stato necessita di una categoria prima del salvataggio."
+  "definitionStatusCategoryRequired": "Ogni stato necessita di una categoria prima del salvataggio.",
+  "definitionStatusRequired": "Aggiungi almeno uno stato prima di salvare le attività.",
+  "definitionTaskStatusRequired": "Ogni attività richiede uno stato prima del salvataggio.",
+  "cannotMoveStatus": "Impossibile spostare lo stato",
+  "cannotMoveStatusMessage": "Impossibile spostare questo stato perché lascerebbe vuota la categoria '{{categoryName}}'. Ogni categoria deve avere almeno uno stato.",
+  "definitionDeleteStatusTitle": "Elimina stato",
+  "definitionDeleteStatusConfirm": "Vuoi eliminare questo stato? Le attività future userebbero invece '{{statusName}}'.",
+  "definitionDeleteStatusMoveTasksConfirm": "Vuoi eliminare questo stato? {{count}} attività verranno spostate in '{{statusName}}' nella stessa categoria.",
+  "definitionDeleteStatusOk": "Elimina",
+  "ok": "OK",
+  "cannotDeleteStatus": "Impossibile eliminare lo stato",
+  "cannotDeleteStatusMessage": "Impossibile eliminare questo stato perché lascerebbe vuota la categoria '{{categoryName}}'. Ogni categoria deve avere almeno uno stato."
 }

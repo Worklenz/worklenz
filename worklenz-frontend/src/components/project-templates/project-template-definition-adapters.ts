@@ -275,15 +275,22 @@ export const definitionStateToPayload = (
             ? keyToId.get(task.parent_key)
             : undefined;
 
+        const trimmedStatusName = (task.status_name || '').trim();
+        const fallbackStatusName =
+          state.statuses.find(status => status.name.trim())?.name.trim() || undefined;
+
         return {
           ...task.extras,
           id: task.key,
           original_task_id: task.key,
           name: task.name.trim(),
-          status_name: task.status_name || undefined,
-          priority_name: task.priority_name || undefined,
-          phase_name: task.phase_name || undefined,
-          phases: task.phase_name ? [{ name: task.phase_name }] : [],
+          // Prefer the editor value; fall back so backend never receives a blank status_name
+          status_name: trimmedStatusName || fallbackStatusName,
+          priority_name: (task.priority_name || '').trim() || undefined,
+          phase_name: (task.phase_name || '').trim() || undefined,
+          phases: task.phase_name?.trim()
+            ? [{ name: task.phase_name.trim() }]
+            : [],
           parent_task_id: parentId || null,
           description: task.description || null,
           total_minutes: task.total_minutes || 0,
