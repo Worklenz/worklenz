@@ -220,13 +220,6 @@ export default class TaskCommentsController extends WorklenzControllerBase {
       response = result.rows[0].comment;
       commentId = response.id;
 
-      await client.query(
-        `UPDATE tasks
-         SET updated_at = GREATEST(updated_at, statement_timestamp())
-         WHERE id = $1;`,
-        [task_id]
-      );
-
       for (const attachment of attachments) {
         const attachmentResult = await client.query(
           `INSERT INTO task_comment_attachments (name, type, size, task_id, comment_id, team_id, project_id)
@@ -269,6 +262,13 @@ export default class TaskCommentsController extends WorklenzControllerBase {
           throw new Error("Attachment upload failed");
         }
       }
+
+      await client.query(
+        `UPDATE tasks
+         SET updated_at = GREATEST(updated_at, statement_timestamp())
+         WHERE id = $1;`,
+        [task_id]
+      );
 
       await client.query("COMMIT");
       transactionStarted = false;
@@ -761,21 +761,27 @@ export default class TaskCommentsController extends WorklenzControllerBase {
         [req.params.id, req.params.taskId, req.user?.id]
       );
 
+      if ((result.rowCount ?? 0) === 0) {
+        await client.query("ROLLBACK");
+        transactionStarted = false;
+        return res.status(200).send(
+          new ServerResponse(false, null, "Attachment not found or you don't have permission to delete it")
+        );
+      }
+
       if ((result.rowCount ?? 0) > 0 && commentId && taskId) {
-        const [contentResult, attachmentsResult] = await Promise.all([
-          client.query(
-            `SELECT text_content
-             FROM task_comment_contents
-             WHERE comment_id = $1;`,
-            [commentId]
-          ),
-          client.query(
-            `SELECT EXISTS (
-               SELECT 1 FROM task_comment_attachments WHERE comment_id = $1
-             ) AS has_attachments;`,
-            [commentId]
-          ),
-        ]);
+        const contentResult = await client.query(
+          `SELECT text_content
+           FROM task_comment_contents
+           WHERE comment_id = $1;`,
+          [commentId]
+        );
+        const attachmentsResult = await client.query(
+          `SELECT EXISTS (
+             SELECT 1 FROM task_comment_attachments WHERE comment_id = $1
+           ) AS has_attachments;`,
+          [commentId]
+        );
         const content = contentResult.rows[0]?.text_content ?? null;
         const hasText = Boolean(htmlToPlainText(content));
         const hasAttachments = Boolean(attachmentsResult.rows[0]?.has_attachments);
