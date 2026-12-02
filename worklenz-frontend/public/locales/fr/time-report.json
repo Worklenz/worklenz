@@ -201,5 +201,16 @@
   "noDataMatchingFilters": "Aucune donnée correspondant aux filtres sélectionnés",
   "holidaysExcluded": "Jours fériés exclus",
   "reportSettings": "Paramètres du rapport",
-  "Members Time Sheet": "Feuille de temps des membres"
+  "Members Time Sheet": "Feuille de temps des membres",
+  "capacityBreakdownAction": "Voir le détail",
+  "capacityBreakdownTitle": "Détail de la capacité attendue",
+  "capacityBreakdownDescription": "La capacité est calculée selon l’horaire de travail de chaque équipe, hors jours fériés et congés sur la période sélectionnée.",
+  "capacityBreakdownTeam": "Équipe",
+  "capacityBreakdownWorkingDays": "Jours ouvrés prévus : {{scheduled}} − jours fériés tombant un jour ouvré : {{holidays}} = jours ouvrés après jours fériés : {{days}}",
+  "capacityBreakdownFormula": "Jours ouvrés : {{days}} × heures par jour : {{hours}} × membres : {{members}} = {{baseline}} heures",
+  "capacityBreakdownTimeOff": "Congés déduits",
+  "capacityBreakdownDeductionHours": "−{{hours}} h",
+  "capacityBreakdownTeamTotal": "Capacité de l’équipe",
+  "capacityBreakdownHours": "{{hours}} h",
+  "capacityBreakdownTotal": "Capacité totale attendue"
 }
