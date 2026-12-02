@@ -201,5 +201,16 @@
   "noDataMatchingFilters": "Keine Daten, die den ausgewählten Filtern entsprechen",
   "holidaysExcluded": "Feiertage ausgeschlossen",
   "reportSettings": "Berichtseinstellungen",
-  "Members Time Sheet": "Mitglieder-Zeiterfassung"
+  "Members Time Sheet": "Mitglieder-Zeiterfassung",
+  "capacityBreakdownAction": "Aufschlüsselung anzeigen",
+  "capacityBreakdownTitle": "Aufschlüsselung der erwarteten Kapazität",
+  "capacityBreakdownDescription": "Die Kapazität basiert auf dem Arbeitszeitplan jedes Teams, ausgenommen Feiertage und Abwesenheiten im ausgewählten Zeitraum.",
+  "capacityBreakdownTeam": "Team",
+  "capacityBreakdownWorkingDays": "Geplante Arbeitstage: {{scheduled}} − Feiertage an Arbeitstagen: {{holidays}} = Arbeitstage nach Feiertagen: {{days}}",
+  "capacityBreakdownFormula": "Arbeitstage: {{days}} × Stunden pro Tag: {{hours}} × Mitglieder: {{members}} = {{baseline}} Stunden",
+  "capacityBreakdownTimeOff": "Abgezogene Abwesenheitsstunden",
+  "capacityBreakdownDeductionHours": "−{{hours}} Std.",
+  "capacityBreakdownTeamTotal": "Teamkapazität",
+  "capacityBreakdownHours": "{{hours}} Std.",
+  "capacityBreakdownTotal": "Erwartete Gesamtkapazität"
 }

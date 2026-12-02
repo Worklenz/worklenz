@@ -201,5 +201,16 @@
   "noDataMatchingFilters": "Nuk ka të dhëna që përputhen me filtrat e zgjedhur",
   "holidaysExcluded": "Pushimet përjashtohen",
   "reportSettings": "Cilësimet e raportit",
-  "Members Time Sheet": "Fleta e kohës së anëtarëve"
+  "Members Time Sheet": "Fleta e kohës së anëtarëve",
+  "capacityBreakdownAction": "Shiko përmbledhjen",
+  "capacityBreakdownTitle": "Përmbledhja e kapacitetit të pritshëm",
+  "capacityBreakdownDescription": "Kapaciteti bazohet në orarin e punës së secilit ekip, duke përjashtuar festat dhe lejet gjatë periudhës së zgjedhur.",
+  "capacityBreakdownTeam": "Ekipi",
+  "capacityBreakdownWorkingDays": "Ditët e planifikuara të punës: {{scheduled}} − festat në ditët e punës: {{holidays}} = ditët e punës pas festave: {{days}}",
+  "capacityBreakdownFormula": "Ditët e punës: {{days}} × orët në ditë: {{hours}} × anëtarët: {{members}} = {{baseline}} orë",
+  "capacityBreakdownTimeOff": "Orët e lejes të zbritura",
+  "capacityBreakdownDeductionHours": "−{{hours}} orë",
+  "capacityBreakdownTeamTotal": "Kapaciteti i ekipit",
+  "capacityBreakdownHours": "{{hours}} orë",
+  "capacityBreakdownTotal": "Kapaciteti total i pritshëm"
 }
