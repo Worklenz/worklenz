@@ -423,6 +423,7 @@ export interface IRPTTimeTotals {
   total_utilization?: string;
   utilization_thresholds?: { min: number; max: number };
   generated_at?: string;
+  resolved_range?: { from: string; to: string; timezone: string };
   capacity_breakdown?: IRPTCapacityBreakdown[];
 }
 export interface IRPTCapacityBreakdown {

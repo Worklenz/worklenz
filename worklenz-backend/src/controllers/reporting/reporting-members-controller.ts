@@ -310,7 +310,7 @@ export default class ReportingMembersController extends ReportingControllerBaseW
                                   FROM task_work_log twl
                                   LEFT JOIN tasks t ON twl.task_id = t.id
                                   WHERE twl.user_id = (SELECT user_id FROM team_members WHERE id = tmiv.team_member_id)
-                                      AND t.billable IS FALSE
+                                      AND t.billable IS NOT TRUE
                                       AND t.project_id IN (SELECT id FROM projects WHERE team_id = $1)
                                       ${timeLogDateRangeClause}
                                       ${archivedClause}) AS non_billable_time

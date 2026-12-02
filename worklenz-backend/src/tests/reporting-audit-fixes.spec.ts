@@ -282,6 +282,74 @@ describe("reporting audit fixes", () => {
       }
       expect(offenders).toEqual([]);
     });
+
+    it("has no twl.created_at::DATE casts in reporting-allocation, reporting-members, or reporting-controller-base", () => {
+      const files = [
+        "../controllers/reporting/reporting-allocation-controller.ts",
+        "../controllers/reporting/reporting-members-controller.ts",
+        "../controllers/reporting/reporting-controller-base.ts",
+      ];
+      for (const rel of files) {
+        const content = fs.readFileSync(path.resolve(__dirname, rel), "utf8");
+        expect(content).not.toMatch(/twl\.created_at::DATE/i);
+      }
+    });
+  });
+
+  describe("R-06 & R-11: billable NULL split and multi-team capacity deduplication", () => {
+    it("counts billable IS NULL as non-billable in getMembers", async () => {
+      query.mockImplementation(async (sql: string) => {
+        if (sql.includes("tz.name as timezone")) return { rows: [{ timezone: "UTC" }] };
+        return { rows: [{ total: 0, members: [] }] };
+      });
+
+      await ReportingMembersController.getMembers(
+        "team-1", "", [], 10, 0, "", [], "CUSTOM", ["2026-11-01", "2026-11-30"], true, "user-1"
+      );
+
+      const membersQuery = query.mock.calls.find(([sql]: [string]) => sql.includes("FROM team_member_info_view tmiv"));
+      expect(membersQuery[0]).toContain("AND t.billable IS TRUE");
+      expect(membersQuery[0]).toContain("AND t.billable IS NOT TRUE");
+    });
+
+    it("deduplicates expected capacity per user across multiple teams in getMemberTimeSheets", async () => {
+      query.mockImplementation(async (sql: string, params: unknown[]) => {
+        if (sql.includes("tz.name as timezone")) return { rows: [{ timezone: "UTC" }] };
+        if (sql.includes("FROM team_member_info_view tmiv")) {
+          return {
+            rows: [
+              { team_member_id: "tm-a", user_id: "u-alice", team_id: "team-a", name: "Alice", email: "alice@example.com", logged_time: "3600" },
+              { team_member_id: "tm-b", user_id: "u-alice", team_id: "team-b", name: "Alice", email: "alice@example.com", logged_time: "3600" },
+            ],
+          };
+        }
+        if (sql.includes("FROM organization_working_days")) {
+          return { rows: [{ monday: true, tuesday: true, wednesday: true, thursday: true, friday: true, saturday: false, sunday: false }] };
+        }
+        if (sql.includes("SELECT t.organization_id")) return { rows: [{ organization_id: "org-1", team_name: params[0] }] };
+        if (sql.includes("SELECT hours_per_day")) return { rows: [{ hours_per_day: 8 }] };
+        return { rows: [] };
+      });
+
+      const req = createMockRequest({
+        body: {
+          teams: ["team-a", "team-b"],
+          projects: ["p-1"],
+          categories: ["c-1"],
+          members: ["tm-a", "tm-b"],
+          date_range: ["2026-11-02", "2026-11-06"], // 5 weekdays = 40h
+          billable: { billable: true, nonBillable: true },
+        },
+      });
+      const res = createMockResponse();
+
+      await ReportingAllocationController.getMemberTimeSheets(req, res);
+
+      const totals = res.body.body.totals;
+      expect(totals.total_estimated_hours).toBe("40");
+      expect(totals.resolved_range).toEqual({ from: "2026-11-02", to: "2026-11-06", timezone: "UTC" });
+      expect(totals.generated_at).toBeDefined();
+    });
   });
 
   describe("G5: cross-screen timezone boundary reconciliation", () => {
