@@ -200,7 +200,7 @@
     "rimraf": "^6.0.1",
     "swagger-jsdoc": "^6.2.8",
     "swagger-ui-express": "^5.0.1",
-    "terser": "^5.40.0",
+    "terser": "^5.51.3",
     "ts-jest": "^28.0.8",
     "ts-node": "^10.9.1",
     "typescript": "^5.9.3",
