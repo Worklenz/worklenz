@@ -5,6 +5,7 @@ import { IWorkLenzResponse } from "../../../interfaces/worklenz-response";
 import ReportingProjectsBase from "./reporting-projects-base";
 import Excel from "exceljs";
 import ReportingControllerBase from "../reporting-controller-base";
+import { parseCalendarDate } from "../reporting-date-range";
 import { DATE_RANGES } from "../../../shared/constants";
 import db from "../../../config/db";
 
@@ -199,9 +200,7 @@ export default class ReportingProjectsExportController extends ReportingProjects
    * (array/object params) and SQL injection via the interpolated clause below.
    */
   private static toStrictIsoDate(value: unknown): string | null {
-    if (typeof value !== "string" && typeof value !== "number") return null;
-    const formatted = moment(String(value)).format("YYYY-MM-DD");
-    return /^\d{4}-\d{2}-\d{2}$/.test(formatted) ? formatted : null;
+    return parseCalendarDate(typeof value === "number" ? String(value) : value);
   }
 
   protected static getMinMaxDates(key: string, dateRange: string[]) {

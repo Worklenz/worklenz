@@ -186,7 +186,7 @@ const buildWhere = (bag: ParamBag, filters: ITimeLogsFilters): string => {
 
   const { billable, nonBillable } = filters.billable ?? { billable: true, nonBillable: true };
   if (billable && !nonBillable) where += " AND t.billable IS TRUE";
-  else if (nonBillable && !billable) where += " AND t.billable IS FALSE";
+  else if (nonBillable && !billable) where += " AND t.billable IS NOT TRUE";
 
   const search = filters.search?.trim();
   if (search) {
