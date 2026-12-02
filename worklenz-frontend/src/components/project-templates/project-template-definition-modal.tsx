@@ -458,8 +458,8 @@ export const ProjectTemplateDefinitionModal: React.FC<ProjectTemplateDefinitionM
 
     setState(prev => {
       const remaining = prev.statuses.filter(s => s.key !== key);
-      // Prefer another status in the same category for task reassignment
-      const sameCategoryReplacement =
+      // Only reassign within the same category (never cross-category)
+      const reassignedStatusName =
         remaining.find(
           s =>
             s.category_id &&
@@ -467,10 +467,6 @@ export const ProjectTemplateDefinitionModal: React.FC<ProjectTemplateDefinitionM
             s.category_id === removed.category_id &&
             s.name.trim()
         )?.name.trim() || '';
-      const reassignedStatusName =
-        sameCategoryReplacement ||
-        remaining.find(s => s.name.trim())?.name.trim() ||
-        '';
       return {
         ...prev,
         statuses: remaining,

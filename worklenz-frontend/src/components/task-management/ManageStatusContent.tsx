@@ -15,6 +15,10 @@ import { PlusOutlined, HolderOutlined, EditOutlined, DeleteOutlined } from '@/sh
 import { useTranslation } from 'react-i18next';
 import { decodeHtmlEntities } from '@/utils/html-entities';
 import {
+  findSameCategoryReplacementStatus,
+  isLastStatusInCategory,
+} from '@/utils/status-delete-same-category';
+import {
   DndContext,
   DragEndEvent,
   PointerSensor,
@@ -1038,38 +1042,9 @@ const ManageStatusContent: React.FC<ManageStatusContentProps> = ({ projectId, di
 
       const statusToDelete = localStatuses.find(s => s.id === id);
       const currentCategoryId = (statusToDelete as IKanbanTaskStatus | undefined)?.category_id;
-      if (currentCategoryId) {
-        const statusesInCurrentCategory = localStatuses.filter(
-          s => (s as IKanbanTaskStatus).category_id === currentCategoryId
-        );
-        if (statusesInCurrentCategory.length <= 1) {
-          const currentCategory = statusCategories.find(c => c.id === currentCategoryId);
-          const categoryName = currentCategory?.name || 'category';
-          Modal.error({
-            title: t('cannotDeleteStatus', {
-              defaultValue: 'Cannot Delete Status',
-            }),
-            content: t('cannotDeleteStatusMessage', {
-              defaultValue:
-                "Cannot delete this status because it would leave the '{{categoryName}}' category empty. Each category must have at least one status.",
-              categoryName,
-            }),
-            okText: t('ok'),
-          });
-          return;
-        }
-      }
-
-      // Move tasks to another status under the SAME category (never cross-category)
-      const sameCategoryStatuses = localStatuses.filter(
-        s =>
-          s.id !== id &&
-          (s as IKanbanTaskStatus).category_id === currentCategoryId
-      );
-      const replacingStatus = sameCategoryStatuses[0];
-      if (!replacingStatus?.id) {
-        const currentCategory = statusCategories.find(c => c.id === currentCategoryId);
-        const categoryName = currentCategory?.name || 'category';
+      const showCannotDelete = () => {
+        const categoryName =
+          statusCategories.find(c => c.id === currentCategoryId)?.name || 'category';
         Modal.error({
           title: t('cannotDeleteStatus', {
             defaultValue: 'Cannot Delete Status',
@@ -1081,6 +1056,21 @@ const ManageStatusContent: React.FC<ManageStatusContentProps> = ({ projectId, di
           }),
           okText: t('ok'),
         });
+      };
+
+      if (isLastStatusInCategory(localStatuses, id, currentCategoryId)) {
+        showCannotDelete();
+        return;
+      }
+
+      // Move tasks to another status under the SAME category (never cross-category)
+      const replacingStatus = findSameCategoryReplacementStatus(
+        localStatuses,
+        id,
+        currentCategoryId
+      );
+      if (!replacingStatus?.id) {
+        showCannotDelete();
         return;
       }
 

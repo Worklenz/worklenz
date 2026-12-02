@@ -24,6 +24,7 @@ import { statusApiService } from '@/api/taskAttributes/status/status.api.service
 import { phasesApiService } from '@/api/taskAttributes/phases/phases.api.service';
 import logger from '@/utils/errorLogger';
 import { fetchEnhancedKanbanGroups } from '@/features/enhanced-kanban/enhanced-kanban.slice';
+import { findSameCategoryStatuses } from '@/utils/status-delete-same-category';
 const { Title, Text } = Typography;
 
 const DeleteStatusDrawer: React.FC = () => {
@@ -91,12 +92,9 @@ const DeleteStatusDrawer: React.FC = () => {
     }
   };
   // Only allow moving tasks to another status in the SAME category
-  const sameCategoryStatuses = status.filter(
-    item =>
-      item.id !== selectedForDelete?.id &&
-      !!selectedForDelete?.category_id &&
-      item.category_id === selectedForDelete.category_id
-  );
+  const sameCategoryStatuses = selectedForDelete?.id
+    ? findSameCategoryStatuses(status, selectedForDelete.id, selectedForDelete.category_id)
+    : [];
 
   useEffect(() => {
     if (!isDelteStatusDrawerOpen || !selectedForDelete?.category_id) {

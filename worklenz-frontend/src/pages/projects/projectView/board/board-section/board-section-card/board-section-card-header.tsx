@@ -6,6 +6,7 @@ import {
   Flex,
   Input,
   InputRef,
+  Modal,
   Popconfirm,
   Tooltip,
   Typography,
@@ -53,6 +54,11 @@ import {
   deleteStatusToggleDrawer,
   seletedStatusCategory,
 } from '@/features/projects/status/DeleteStatusSlice';
+import {
+  EXISTING_STATUS_PER_CATEGORY_ERROR,
+  findSameCategoryReplacementStatus,
+  isLastStatusInCategory,
+} from '@/utils/status-delete-same-category';
 
 interface BoardSectionCardHeaderProps {
   groupId: string;
@@ -198,17 +204,70 @@ const BoardSectionCardHeader: React.FC<BoardSectionCardHeaderProps> = ({
 
     try {
       if (groupBy === IGroupBy.STATUS) {
-        const replacingStatusId = '';
-        const res = await statusApiService.deleteStatus(groupId, projectId, replacingStatusId);
-        if (res.message === 'At least one status should exists under each category.') return;
+        const currentCategoryId = categoryId ?? '';
+        if (isLastStatusInCategory(status, groupId, currentCategoryId)) {
+          Modal.error({
+            title: t('cannotDeleteStatus', { defaultValue: 'Cannot Delete Status' }),
+            content: t('cannotDeleteStatusMessage', {
+              defaultValue:
+                "Cannot delete this status because it would leave the '{{categoryName}}' category empty. Each category must have at least one status.",
+              categoryName:
+                statusCategories.find(c => c.id === currentCategoryId)?.name || 'category',
+            }),
+            okText: t('ok', { defaultValue: 'OK' }),
+          });
+          return;
+        }
+
+        const replacingStatus = findSameCategoryReplacementStatus(
+          status,
+          groupId,
+          currentCategoryId
+        );
+        if (!replacingStatus?.id) {
+          Modal.error({
+            title: t('cannotDeleteStatus', { defaultValue: 'Cannot Delete Status' }),
+            content: t('cannotDeleteStatusMessage', {
+              defaultValue:
+                "Cannot delete this status because it would leave the '{{categoryName}}' category empty. Each category must have at least one status.",
+              categoryName:
+                statusCategories.find(c => c.id === currentCategoryId)?.name || 'category',
+            }),
+            okText: t('ok', { defaultValue: 'OK' }),
+          });
+          return;
+        }
+
+        const res = await statusApiService.deleteStatus(
+          groupId,
+          projectId,
+          replacingStatus.id
+        );
+        if (
+          res.message === EXISTING_STATUS_PER_CATEGORY_ERROR ||
+          res.message === 'At least one status should exists under each category.'
+        ) {
+          Modal.error({
+            title: t('cannotDeleteStatus', { defaultValue: 'Cannot Delete Status' }),
+            content: t('cannotDeleteStatusMessage', {
+              defaultValue:
+                "Cannot delete this status because it would leave the '{{categoryName}}' category empty. Each category must have at least one status.",
+              categoryName:
+                statusCategories.find(c => c.id === currentCategoryId)?.name || 'category',
+            }),
+            okText: t('ok', { defaultValue: 'OK' }),
+          });
+          return;
+        }
         if (res.done) {
           dispatch(deleteSection({ sectionId: groupId }));
+          dispatch(fetchStatuses(projectId));
         } else {
           dispatch(
             seletedStatusCategory({
               id: groupId,
               name: name,
-              category_id: categoryId ?? '',
+              category_id: currentCategoryId,
               message: res.message ?? '',
             })
           );
