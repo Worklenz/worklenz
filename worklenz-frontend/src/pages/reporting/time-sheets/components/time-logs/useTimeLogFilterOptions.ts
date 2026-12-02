@@ -72,7 +72,7 @@ export const useStaticFilterOptions = () => {
       },
       ...(res.body?.data ?? []).map(p => ({
         value: p.id as string,
-        label: analyticsDisplayText(p.name as string),
+        label: p.name as string,
       })),
     ];
   }, 'practice');
