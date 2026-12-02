@@ -774,6 +774,22 @@
   color: #333;
 }
 
+.project-view-updates.theme-light .chat-msg-bubble.mine .mentions {
+  background: rgba(9, 88, 217, 0.1);
+  color: #0958d9;
+  border-color: rgba(9, 88, 217, 0.25);
+}
+
+.project-view-updates.theme-light .chat-msg-bubble.mine .chat-msg-reply-quote {
+  background: rgba(0, 0, 0, 0.05);
+  border-left-color: rgba(9, 88, 217, 0.55);
+}
+
+.project-view-updates.theme-light .chat-msg-bubble.mine .chat-msg-attachment {
+  background-color: rgba(0, 0, 0, 0.06);
+  color: #0958d9;
+}
+
 .project-view-updates.theme-dark .chat-msg-bubble.mine {
   background: #1e3a5f;
   color: #d1d0d3;
