@@ -344,16 +344,74 @@ export const ProjectTemplateDefinitionModal: React.FC<ProjectTemplateDefinitionM
     });
   };
 
+  const getStatusCategoryName = (categoryId?: string) =>
+    categories.find(category => category.id === categoryId)?.name ||
+    t('definitionStatusCategory', { defaultValue: 'Category' });
+
+  /**
+   * Same rule as Manage Status / backend ERROR_ONE_SHOULD_EXISTS:
+   * each category that has statuses must keep at least one.
+   */
+  const wouldLeaveCategoryEmpty = (
+    statuses: EditableStatus[],
+    statusKey: string,
+    categoryId?: string
+  ) => {
+    if (!categoryId) return false;
+    const inCategory = statuses.filter(status => status.category_id === categoryId);
+    return inCategory.length <= 1 && inCategory.some(status => status.key === statusKey);
+  };
+
+  const showCategoryMustKeepStatusError = (
+    kind: 'delete' | 'move',
+    categoryId?: string
+  ) => {
+    const categoryName = getStatusCategoryName(categoryId);
+    if (kind === 'delete') {
+      Modal.error({
+        title: t('cannotDeleteStatus', { defaultValue: 'Cannot Delete Status' }),
+        content: t('cannotDeleteStatusMessage', {
+          defaultValue:
+            "Cannot delete this status because it would leave the '{{categoryName}}' category empty. Each category must have at least one status.",
+          categoryName,
+        }),
+        okText: t('ok', { defaultValue: 'OK' }),
+      });
+      return;
+    }
+
+    Modal.error({
+      title: t('cannotMoveStatus', { defaultValue: 'Cannot Move Status' }),
+      content: t('cannotMoveStatusMessage', {
+        defaultValue:
+          "Cannot move this status because it would leave the '{{categoryName}}' category empty. Each category must have at least one status.",
+        categoryName,
+      }),
+      okText: t('ok', { defaultValue: 'OK' }),
+    });
+  };
+
   const updateStatus = (key: string, patch: Partial<EditableStatus>) => {
+    const current = state.statuses.find(item => item.key === key);
+    if (
+      current &&
+      patch.category_id !== undefined &&
+      patch.category_id !== current.category_id &&
+      wouldLeaveCategoryEmpty(state.statuses, key, current.category_id)
+    ) {
+      showCategoryMustKeepStatusError('move', current.category_id);
+      return;
+    }
+
     setState(prev => {
-      const current = prev.statuses.find(item => item.key === key);
+      const currentStatus = prev.statuses.find(item => item.key === key);
       const statuses = prev.statuses.map(item =>
         item.key === key ? { ...item, ...patch } : item
       );
       const tasks =
-        patch.name !== undefined && current && patch.name !== current.name
+        patch.name !== undefined && currentStatus && patch.name !== currentStatus.name
           ? prev.tasks.map(task =>
-              task.status_name === current.name
+              task.status_name === currentStatus.name
                 ? { ...task, status_name: patch.name || '' }
                 : task
             )
@@ -390,11 +448,29 @@ export const ProjectTemplateDefinitionModal: React.FC<ProjectTemplateDefinitionM
   };
 
   const handleRemoveStatus = (key: string) => {
+    const removed = state.statuses.find(s => s.key === key);
+    if (!removed) return;
+
+    if (wouldLeaveCategoryEmpty(state.statuses, key, removed.category_id)) {
+      showCategoryMustKeepStatusError('delete', removed.category_id);
+      return;
+    }
+
     setState(prev => {
-      const removed = prev.statuses.find(s => s.key === key);
       const remaining = prev.statuses.filter(s => s.key !== key);
+      // Prefer another status in the same category for task reassignment
+      const sameCategoryReplacement =
+        remaining.find(
+          s =>
+            s.category_id &&
+            removed.category_id &&
+            s.category_id === removed.category_id &&
+            s.name.trim()
+        )?.name.trim() || '';
       const reassignedStatusName =
-        remaining.find(s => s.name.trim())?.name.trim() || '';
+        sameCategoryReplacement ||
+        remaining.find(s => s.name.trim())?.name.trim() ||
+        '';
       return {
         ...prev,
         statuses: remaining,
@@ -641,7 +717,13 @@ export const ProjectTemplateDefinitionModal: React.FC<ProjectTemplateDefinitionM
                         })}
                       />
                     )}
-                    {state.statuses.map(status => (
+                    {state.statuses.map(status => {
+                      const isOnlyInCategory = wouldLeaveCategoryEmpty(
+                        state.statuses,
+                        status.key,
+                        status.category_id
+                      );
+                      return (
                       <div key={status.key} style={rowStyle}>
                         <Flex gap={8} wrap style={{ minWidth: 0 }}>
                           <Input
@@ -675,12 +757,23 @@ export const ProjectTemplateDefinitionModal: React.FC<ProjectTemplateDefinitionM
                           danger
                           icon={<DeleteOutlined />}
                           onClick={() => handleRemoveStatus(status.key)}
+                          disabled={isOnlyInCategory}
+                          title={
+                            isOnlyInCategory
+                              ? t('cannotDeleteStatusMessage', {
+                                  defaultValue:
+                                    "Cannot delete this status because it would leave the '{{categoryName}}' category empty. Each category must have at least one status.",
+                                  categoryName: getStatusCategoryName(status.category_id),
+                                })
+                              : undefined
+                          }
                           aria-label={t('definitionRemoveStatus', {
                             defaultValue: 'Remove status',
                           })}
                         />
                       </div>
-                    ))}
+                      );
+                    })}
                     <Button
                       type="dashed"
                       icon={<PlusOutlined />}

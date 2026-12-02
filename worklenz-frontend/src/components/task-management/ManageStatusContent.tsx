@@ -1036,16 +1036,71 @@ const ManageStatusContent: React.FC<ManageStatusContentProps> = ({ projectId, di
     async (id: string) => {
       if (disabled || !finalProjectId) return;
 
+      const statusToDelete = localStatuses.find(s => s.id === id);
+      const currentCategoryId = (statusToDelete as IKanbanTaskStatus | undefined)?.category_id;
+      if (currentCategoryId) {
+        const statusesInCurrentCategory = localStatuses.filter(
+          s => (s as IKanbanTaskStatus).category_id === currentCategoryId
+        );
+        if (statusesInCurrentCategory.length <= 1) {
+          const currentCategory = statusCategories.find(c => c.id === currentCategoryId);
+          const categoryName = currentCategory?.name || 'category';
+          Modal.error({
+            title: t('cannotDeleteStatus', {
+              defaultValue: 'Cannot Delete Status',
+            }),
+            content: t('cannotDeleteStatusMessage', {
+              defaultValue:
+                "Cannot delete this status because it would leave the '{{categoryName}}' category empty. Each category must have at least one status.",
+              categoryName,
+            }),
+            okText: t('ok'),
+          });
+          return;
+        }
+      }
+
+      // Move tasks to another status under the SAME category (never cross-category)
+      const sameCategoryStatuses = localStatuses.filter(
+        s =>
+          s.id !== id &&
+          (s as IKanbanTaskStatus).category_id === currentCategoryId
+      );
+      const replacingStatus = sameCategoryStatuses[0];
+      if (!replacingStatus?.id) {
+        const currentCategory = statusCategories.find(c => c.id === currentCategoryId);
+        const categoryName = currentCategory?.name || 'category';
+        Modal.error({
+          title: t('cannotDeleteStatus', {
+            defaultValue: 'Cannot Delete Status',
+          }),
+          content: t('cannotDeleteStatusMessage', {
+            defaultValue:
+              "Cannot delete this status because it would leave the '{{categoryName}}' category empty. Each category must have at least one status.",
+            categoryName,
+          }),
+          okText: t('ok'),
+        });
+        return;
+      }
+
       Modal.confirm({
         title: t('deleteStatus'),
-        content: t('deleteStatusConfirm'),
+        content: t('deleteStatusMoveTasksConfirm', {
+          defaultValue:
+            "Are you sure you want to delete this status? Its tasks will move to '{{statusName}}' in the same category.",
+          statusName: replacingStatus.name || '',
+        }),
         okText: t('delete'),
         cancelText: t('cancel'),
         okButtonProps: { danger: true },
         onOk: async () => {
           try {
-            const replacingStatusId = localStatuses.find(s => s.id !== id)?.id || '';
-            await statusApiService.deleteStatus(id, finalProjectId, replacingStatusId);
+            await statusApiService.deleteStatus(
+              id,
+              finalProjectId,
+              replacingStatus.id as string
+            );
             dispatch(fetchStatuses(finalProjectId));
             dispatch(fetchTasksV3(finalProjectId));
             dispatch(fetchEnhancedKanbanGroups(finalProjectId));
@@ -1055,7 +1110,7 @@ const ManageStatusContent: React.FC<ManageStatusContentProps> = ({ projectId, di
         },
       });
     },
-    [localStatuses, finalProjectId, dispatch, t, disabled]
+    [localStatuses, finalProjectId, dispatch, t, disabled, statusCategories]
   );
 
   const handleColorChange = useCallback(

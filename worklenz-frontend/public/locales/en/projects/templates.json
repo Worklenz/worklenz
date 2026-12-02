@@ -92,5 +92,12 @@
   "builtInProjectName": "Project name",
   "builtInProjectNameRequired": "Please enter a project name.",
   "copyCustomizeSource": "Based on built-in template \"{{name}}\". Saving creates a new Project Template.",
-  "definitionStatusCategoryRequired": "Each status needs a category before saving."
+  "definitionStatusCategoryRequired": "Each status needs a category before saving.",
+  "definitionStatusRequired": "Add at least one status before saving tasks.",
+  "definitionTaskStatusRequired": "Every task needs a status before saving.",
+  "cannotDeleteStatus": "Cannot Delete Status",
+  "cannotDeleteStatusMessage": "Cannot delete this status because it would leave the '{{categoryName}}' category empty. Each category must have at least one status.",
+  "cannotMoveStatus": "Cannot Move Status",
+  "cannotMoveStatusMessage": "Cannot move this status because it would leave the '{{categoryName}}' category empty. Each category must have at least one status.",
+  "ok": "OK"
 }

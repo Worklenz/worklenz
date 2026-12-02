@@ -90,18 +90,44 @@ const DeleteStatusDrawer: React.FC = () => {
       setDeletingStatus(false);
     }
   };
+  // Only allow moving tasks to another status in the SAME category
+  const sameCategoryStatuses = status.filter(
+    item =>
+      item.id !== selectedForDelete?.id &&
+      !!selectedForDelete?.category_id &&
+      item.category_id === selectedForDelete.category_id
+  );
+
   useEffect(() => {
-    setCurrentStatus(status[0]?.id || '');
-  }, [isDelteStatusDrawerOpen]);
+    if (!isDelteStatusDrawerOpen || !selectedForDelete?.category_id) {
+      setCurrentStatus('');
+      return;
+    }
+    const firstSameCategory = status.find(
+      item =>
+        item.id !== selectedForDelete.id &&
+        item.category_id === selectedForDelete.category_id
+    );
+    setCurrentStatus(firstSameCategory?.id || '');
+  }, [isDelteStatusDrawerOpen, selectedForDelete, status]);
 
   return (
     <Drawer
-      title="You are deleting a status"
+      title={t('deleteStatusDrawerTitle', { defaultValue: 'You are deleting a status' })}
       onClose={() => dispatch(deleteStatusToggleDrawer())}
       open={isDelteStatusDrawerOpen}
       afterOpenChange={handleDrawerOpenChange}
     >
-      <Alert type="warning" message={selectedForDelete?.message.replace('$', '')} />
+      <Alert
+        type="warning"
+        message={
+          selectedForDelete?.message?.replace('$', '') ||
+          t('deleteStatusMoveSameCategoryHint', {
+            defaultValue:
+              'Choose another status in the same category. Tasks will move there.',
+          })
+        }
+      />
 
       <Card className="text-center" style={{ marginTop: 16 }}>
         <Title level={5}>{selectedForDelete?.name}</Title>
@@ -110,24 +136,20 @@ const DeleteStatusDrawer: React.FC = () => {
         </Title>
 
         <Select
-          value={currentStatus}
+          value={currentStatus || undefined}
           onChange={setReplacingStatus}
           style={{ width: '100%' }}
           optionLabelProp="name"
-          options={status.map(item => ({
+          placeholder={t('selectReplacementStatus', {
+            defaultValue: 'Select a status in the same category',
+          })}
+          options={sameCategoryStatuses.map(item => ({
             key: item.id,
             value: item.id,
             name: item.name,
             label: (
-              <Badge
-                color={item.color_code}
-                text={item?.name || null}
-                style={{
-                  opacity: item.id === selectedForDelete?.id ? 0.5 : undefined,
-                }}
-              />
+              <Badge color={item.color_code} text={item?.name || null} />
             ),
-            disabled: item.id === selectedForDelete?.id,
           }))}
         />
 
@@ -135,11 +157,11 @@ const DeleteStatusDrawer: React.FC = () => {
           type="primary"
           block
           loading={deletingStatus}
-          disabled={deletingStatus}
+          disabled={deletingStatus || !currentStatus || sameCategoryStatuses.length === 0}
           onClick={moveAndDelete}
           style={{ marginTop: 16 }}
         >
-          Done
+          {t('done', { defaultValue: 'Done' })}
         </Button>
       </Card>
     </Drawer>
