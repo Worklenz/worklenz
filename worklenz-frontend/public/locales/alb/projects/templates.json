@@ -92,5 +92,16 @@
   "builtInProjectName": "Emri i projektit",
   "builtInProjectNameRequired": "Ju lutemi shkruani një emër projekti.",
   "copyCustomizeSource": "Bazuar në shabllonin e integruar \"{{name}}\". Ruajtja krijon një shabllon të ri projekti.",
-  "definitionStatusCategoryRequired": "Çdo status ka nevojë për një kategori para ruajtjes."
+  "definitionStatusCategoryRequired": "Çdo status ka nevojë për një kategori para ruajtjes.",
+  "definitionStatusRequired": "Shtoni të paktën një status para se të ruani detyrat.",
+  "definitionTaskStatusRequired": "Çdo detyrë ka nevojë për një status para ruajtjes.",
+  "cannotMoveStatus": "Nuk mund të lëvizet statusi",
+  "cannotMoveStatusMessage": "Nuk mund të lëvizet ky status sepse do të linte kategorinë '{{categoryName}}' bosh. Çdo kategori duhet të ketë të paktën një status.",
+  "definitionDeleteStatusTitle": "Fshi statusin",
+  "definitionDeleteStatusConfirm": "Jeni i sigurt që doni të fshini këtë status? Detyrat e ardhshme do të përdornin '{{statusName}}' në vend të tij.",
+  "definitionDeleteStatusMoveTasksConfirm": "Jeni i sigurt që doni të fshini këtë status? {{count}} detyrë(a) do të zhvendosen te '{{statusName}}' në të njëjtën kategori.",
+  "definitionDeleteStatusOk": "Fshi",
+  "ok": "OK",
+  "cannotDeleteStatus": "Statusi nuk mund të fshihet",
+  "cannotDeleteStatusMessage": "Ky status nuk mund të fshihet sepse do të linte kategorinë '{{categoryName}}' bosh. Çdo kategori duhet të ketë të paktën një status."
 }

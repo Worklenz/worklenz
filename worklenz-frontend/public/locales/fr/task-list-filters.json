@@ -143,5 +143,12 @@
   "groupBySelected": "{{label}} : {{value}}",
   "selectedCount": "{{label}} : {{count}} sélectionné",
   "searchBacklog": "Problèmes de retard de recherche...",
-  "more": "Plus"
+  "more": "Plus",
+  "deleteStatusMoveTasksConfirm": "Voulez-vous vraiment supprimer ce statut ? Ses tâches seront déplacées vers '{{statusName}}' dans la même catégorie.",
+  "deleteStatusDrawerTitle": "Vous supprimez un statut",
+  "deleteStatusMoveSameCategoryHint": "Choisissez un autre statut dans la même catégorie. Les tâches y seront déplacées.",
+  "selectReplacementStatus": "Sélectionnez un statut dans la même catégorie",
+  "done": "Terminé",
+  "cannotDeleteStatus": "Impossible de supprimer le statut",
+  "cannotDeleteStatusMessage": "Impossible de supprimer ce statut car cela laisserait la catégorie '{{categoryName}}' vide. Chaque catégorie doit avoir au moins un statut."
 }

@@ -456,26 +456,60 @@ export const ProjectTemplateDefinitionModal: React.FC<ProjectTemplateDefinitionM
       return;
     }
 
-    setState(prev => {
-      const remaining = prev.statuses.filter(s => s.key !== key);
-      // Only reassign within the same category (never cross-category)
-      const reassignedStatusName =
-        remaining.find(
-          s =>
-            s.category_id &&
-            removed.category_id &&
-            s.category_id === removed.category_id &&
-            s.name.trim()
-        )?.name.trim() || '';
-      return {
-        ...prev,
-        statuses: remaining,
-        tasks: prev.tasks.map(task =>
-          removed && task.status_name === removed.name
-            ? { ...task, status_name: reassignedStatusName }
-            : task
-        ),
-      };
+    // Only reassign within the same category (never cross-category)
+    const reassignedStatusName =
+      state.statuses.find(
+        s =>
+          s.key !== key &&
+          s.category_id &&
+          removed.category_id &&
+          s.category_id === removed.category_id &&
+          s.name.trim()
+      )?.name.trim() || '';
+
+    if (!reassignedStatusName) {
+      showCategoryMustKeepStatusError('delete', removed.category_id);
+      return;
+    }
+
+    const affectedTaskCount = state.tasks.filter(
+      task => task.name.trim() && task.status_name === removed.name
+    ).length;
+
+    const applyRemove = () => {
+      setState(prev => {
+        const remaining = prev.statuses.filter(s => s.key !== key);
+        return {
+          ...prev,
+          statuses: remaining,
+          tasks: prev.tasks.map(task =>
+            task.status_name === removed.name
+              ? { ...task, status_name: reassignedStatusName }
+              : task
+          ),
+        };
+      });
+    };
+
+    Modal.confirm({
+      title: t('definitionDeleteStatusTitle', { defaultValue: 'Delete Status' }),
+      content:
+        affectedTaskCount > 0
+          ? t('definitionDeleteStatusMoveTasksConfirm', {
+              defaultValue:
+                "Are you sure you want to delete this status? {{count}} task(s) will move to '{{statusName}}' in the same category.",
+              count: affectedTaskCount,
+              statusName: reassignedStatusName,
+            })
+          : t('definitionDeleteStatusConfirm', {
+              defaultValue:
+                "Are you sure you want to delete this status? Future tasks using it would use '{{statusName}}' instead.",
+              statusName: reassignedStatusName,
+            }),
+      okText: t('definitionDeleteStatusOk', { defaultValue: 'Delete' }),
+      cancelText: t('cancelText', { defaultValue: 'Cancel' }),
+      okButtonProps: { danger: true },
+      onOk: applyRemove,
     });
   };
 
