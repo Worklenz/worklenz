@@ -109,6 +109,20 @@ const TaskDrawerDueDate = ({ task, t, form, disabled = false }: TaskDrawerDueDat
       socket?.once(SocketEvents.TASK_END_DATE_CHANGE.toString(), (data: IProjectTask) => {
         dispatch(setTaskEndDate(data));
 
+        // Keep task-management entities in sync so surfaces that read dueDate
+        // from Redux (e.g. Time Entries while the drawer is open) update live.
+        const currentTask = store.getState().taskManagement.entities[data.id];
+        if (currentTask) {
+          dispatch(
+            updateTask({
+              ...currentTask,
+              dueDate: data.end_date ?? undefined,
+              due_date: data.end_date ?? undefined,
+              updatedAt: new Date().toISOString(),
+            })
+          );
+        }
+
         // Also update enhanced kanban if on board tab
         if (tab === 'board') {
           dispatch(updateEnhancedKanbanTaskEndDate({ task: data }));

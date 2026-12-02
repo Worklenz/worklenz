@@ -450,7 +450,24 @@ const TimeEntriesPage: React.FC = () => {
     });
   };
 
-  // Real-time task name updates: Listen to socket events for changes from other sources
+  // Patch due_date on every local row that belongs to this task (flat + grouped).
+  const patchTaskDueDate = React.useCallback((taskId: string, dueDate: string | null) => {
+    setLogs(prevLogs =>
+      prevLogs.map(log => (log.task_id === taskId ? { ...log, due_date: dueDate } : log))
+    );
+    setGroups(prevGroups =>
+      prevGroups.map(group => ({
+        ...group,
+        entries: group.entries.map(entry =>
+          entry.task_id === taskId ? { ...entry, due_date: dueDate } : entry
+        ),
+      }))
+    );
+  }, []);
+
+  // Real-time task field updates from the task drawer / task list. Time Entries
+  // keeps its own local logs/groups state (not taskManagement Redux), so patch
+  // matching rows when sockets report changes — same pattern for name and due date.
   React.useEffect(() => {
     if (!socket) return;
 
@@ -479,14 +496,25 @@ const TimeEntriesPage: React.FC = () => {
       );
     };
 
+    // Backend emits `end_date`; Time Entries rows store it as `due_date`.
+    // Allow null so clearing a due date also updates the column live.
+    const handleTaskEndDateChange = (data: { id: string; end_date: string | null } | null) => {
+      if (!data?.id) return;
+      patchTaskDueDate(data.id, data.end_date ?? null);
+    };
+
     socket.on(SocketEvents.TASK_NAME_CHANGE.toString(), handleTaskNameChange);
+    socket.on(SocketEvents.TASK_END_DATE_CHANGE.toString(), handleTaskEndDateChange);
 
     return () => {
       socket.off(SocketEvents.TASK_NAME_CHANGE.toString(), handleTaskNameChange);
+      socket.off(SocketEvents.TASK_END_DATE_CHANGE.toString(), handleTaskEndDateChange);
     };
-  }, [socket]);
+  }, [socket, patchTaskDueDate]);
 
-  // Real-time task name updates: Sync with Redux state for immediate updates while editing in drawer
+  // Real-time task name / due date: Sync with Redux while the drawer is open.
+  // TaskDrawerDueDate writes end_date into taskFormViewModel via setTaskEndDate;
+  // without this, the Due Date column only updates after a full page refresh.
   const selectedTaskId = useAppSelector(state => state.taskDrawerReducer.selectedTaskId);
   const showTaskDrawer = useAppSelector(state => state.taskDrawerReducer.showTaskDrawer);
   const taskFormViewModel = useAppSelector(state => state.taskDrawerReducer.taskFormViewModel);
@@ -564,6 +592,69 @@ const TimeEntriesPage: React.FC = () => {
       )
     );
   }, [selectedTaskId, currentTaskName]);
+
+  // Live Due Date column: mirror taskFormViewModel / taskManagement when the
+  // drawer (opened from this page) changes end_date. Socket echo alone is not
+  // enough — TaskDrawerDueDate confirms via setTaskEndDate on the drawer slice.
+  const drawerTaskEndDate = React.useMemo(() => {
+    if (!selectedTaskId || !showTaskDrawer) return undefined;
+    const drawerTask = taskFormViewModel?.task;
+    if (drawerTask && drawerTask.id === selectedTaskId && drawerTask.end_date !== undefined) {
+      return drawerTask.end_date ?? null;
+    }
+    const entity = taskManagementEntities[selectedTaskId];
+    if (entity && (entity.dueDate !== undefined || entity.due_date !== undefined)) {
+      return (entity.dueDate ?? entity.due_date ?? null) as string | null;
+    }
+    return undefined;
+  }, [
+    selectedTaskId,
+    showTaskDrawer,
+    taskFormViewModel?.task?.id,
+    taskFormViewModel?.task?.end_date,
+    taskManagementEntities,
+  ]);
+
+  React.useEffect(() => {
+    if (!selectedTaskId || drawerTaskEndDate === undefined) return;
+    patchTaskDueDate(selectedTaskId, drawerTaskEndDate);
+  }, [selectedTaskId, drawerTaskEndDate, patchTaskDueDate]);
+
+  // After the drawer closes, refetch so Due Date (and any other task fields)
+  // stay correct even if a socket echo was missed while the drawer was open.
+  const wasDrawerOpenRef = React.useRef(false);
+  React.useEffect(() => {
+    if (showTaskDrawer) {
+      wasDrawerOpenRef.current = true;
+      return;
+    }
+    if (wasDrawerOpenRef.current && contextLoaded) {
+      wasDrawerOpenRef.current = false;
+      refetchActiveView();
+    }
+  }, [showTaskDrawer, contextLoaded, refetchActiveView]);
+
+  // If the user left this tab (task list / another window), became hidden, then
+  // returned, refetch — TASK_END_DATE_CHANGE only echoes to the editing socket,
+  // so a still-mounted Time Entries page would otherwise stay stale.
+  const wasHiddenRef = React.useRef(false);
+  React.useEffect(() => {
+    if (!contextLoaded) return;
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        wasHiddenRef.current = true;
+        return;
+      }
+      if (wasHiddenRef.current && document.visibilityState === 'visible') {
+        wasHiddenRef.current = false;
+        refetchActiveView();
+      }
+    };
+
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, [contextLoaded, refetchActiveView]);
 
   const hasExpandedScope = !!visibilityScope?.has_expanded_scope;
   const showAuthorColumn = scope === 'all' && hasExpandedScope;
