@@ -1,7 +1,10 @@
+import fs from "fs";
+import path from "path";
 import db from "../config/db";
 import {
   buildTimezoneDateRangeClause,
   parseCalendarDate,
+  validateReportingRequestShape,
 } from "../controllers/reporting/reporting-date-range";
 import ReportingControllerBaseWithTimezone from "../controllers/reporting/reporting-controller-base-with-timezone";
 import ReportingProjectsController from "../controllers/reporting/projects/reporting-projects-controller";
@@ -204,6 +207,115 @@ describe("reporting audit fixes", () => {
       expect(membersQuery[0]).toContain("archived_projects.user_id = $4::uuid");
       expect(membersQuery[1]).toContain("user-abc");
     });
+  });
+
+  describe("G8: API-edge validation fails loudly with 400 on malformed inputs", () => {
+    it("validates date_range and array shapes", () => {
+      expect(validateReportingRequestShape({ date_range: ["bad", "2026-11-30"] })).toContain("Invalid date_range");
+      expect(validateReportingRequestShape({ date_range: ["2026-11-30", "2026-11-01"] })).toContain("start date must be on or before end date");
+      expect(validateReportingRequestShape({ teams: "not-an-array" })).toContain("Invalid teams");
+      expect(validateReportingRequestShape({ date_range: ["2026-11-01", "2026-11-30"], teams: ["t-1"] })).toBeNull();
+    });
+
+    it("returns 400 from reporting endpoints on invalid date_range", async () => {
+      const badReq = createMockRequest({ body: { id: "p-1", date_range: ["2026-11-30", "2026-11-01"] } });
+      const res1 = createMockResponse();
+      await ReportingProjectsController.getProjectTimeLogs(badReq, res1);
+      expect(res1.status).toHaveBeenCalledWith(400);
+
+      const res2 = createMockResponse();
+      await ReportingAllocationController.getMemberTimeSheets(badReq, res2);
+      expect(res2.status).toHaveBeenCalledWith(400);
+
+      const res3 = createMockResponse();
+      await ReportingAllocationController.getProjectTimeSheets(badReq, res3);
+      expect(res3.status).toHaveBeenCalledWith(400);
+
+      const res4 = createMockResponse();
+      await ReportingAllocationController.getEstimatedVsActual(badReq, res4);
+      expect(res4.status).toHaveBeenCalledWith(400);
+    });
+  });
+
+  describe("R-19: legacy timelogs-flat endpoint sets Deprecation headers and uses timezone-aware dates", () => {
+    it("sets Deprecation and Link headers and queries with AT TIME ZONE", async () => {
+      query.mockImplementation(async (sql: string) => {
+        if (sql.includes("tz.name as timezone")) return { rows: [{ timezone: "Asia/Colombo" }] };
+        return { rows: [] };
+      });
+
+      const req = createMockRequest({
+        body: { date_range: ["2026-11-01", "2026-11-30"] },
+      });
+      const res = createMockResponse();
+      (res as unknown as { setHeader: jest.Mock }).setHeader = jest.fn();
+
+      await ReportingMembersController.getTimelogsFlat(req, res);
+
+      expect((res as unknown as { setHeader: jest.Mock }).setHeader).toHaveBeenCalledWith("Deprecation", "true");
+      expect(res.status).toHaveBeenCalledWith(200);
+      const logQuery = query.mock.calls.find(([sql]: [string]) => sql.includes("FROM task_work_log twl"));
+      expect(logQuery).toBeDefined();
+      expect(logQuery[0]).toContain("AT TIME ZONE $4::text");
+    });
+  });
+
+  describe("G1: static guard against moment(dateRange[...]) in reporting controllers", () => {
+    it("has no un-zoned moment(dateRange[...]) calls in controllers/reporting", () => {
+      const reportingDir = path.resolve(__dirname, "../controllers/reporting");
+      const files: string[] = [];
+      const walk = (dir: string) => {
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const full = path.join(dir, entry.name);
+          if (entry.isDirectory()) walk(full);
+          else if (entry.name.endsWith(".ts")) files.push(full);
+        }
+      };
+      walk(reportingDir);
+
+      const offenders: string[] = [];
+      for (const file of files) {
+        const content = fs.readFileSync(file, "utf8");
+        if (/moment\(\s*dateRange\[/.test(content)) {
+          offenders.push(path.relative(reportingDir, file));
+        }
+      }
+      expect(offenders).toEqual([]);
+    });
+  });
+
+  describe("G5: cross-screen timezone boundary reconciliation", () => {
+    it.each(["Asia/Colombo", "America/Los_Angeles"])(
+      "uses identical half-open AT TIME ZONE boundaries across screens for %s",
+      async (tz) => {
+        query.mockImplementation(async (sql: string) => {
+          if (sql.includes("tz.name as timezone")) return { rows: [{ timezone: tz }] };
+          return { rows: [] };
+        });
+
+        const body = {
+          teams: ["team-1"],
+          projects: ["proj-1"],
+          categories: ["cat-1"],
+          members: ["mem-1"],
+          id: "proj-1",
+          date_range: ["2026-11-01", "2026-11-30"],
+          billable: { billable: true, nonBillable: true },
+        };
+
+        await ReportingAllocationController.getMemberTimeSheets(createMockRequest({ body }), createMockResponse());
+        await ReportingAllocationController.getProjectTimeSheets(createMockRequest({ body }), createMockResponse());
+        await ReportingProjectsController.getProjectTimeLogs(createMockRequest({ body }), createMockResponse());
+
+        const memberSql = query.mock.calls.find(([sql]: [string]) => sql.includes("FROM team_member_info_view tmiv"));
+        const projectSheetSql = query.mock.calls.find(([sql]: [string]) => sql.includes("FROM projects p"));
+        const projectLogsSql = query.mock.calls.find(([sql]: [string]) => sql.includes("FROM task_work_log\n"));
+
+        expect(memberSql?.[1]).toEqual(expect.arrayContaining(["2026-11-01", "2026-11-30", tz]));
+        expect(projectSheetSql?.[1]).toEqual(expect.arrayContaining(["2026-11-01", "2026-11-30", tz]));
+        expect(projectLogsSql?.[1]).toEqual(expect.arrayContaining(["2026-11-01", "2026-11-30", tz]));
+      }
+    );
   });
 });
 

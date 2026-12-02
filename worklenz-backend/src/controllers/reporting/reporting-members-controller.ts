@@ -1548,41 +1548,30 @@ export default class ReportingMembersController extends ReportingControllerBaseW
 
   @HandleExceptions()
   public static async getTimelogsFlat(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
+    res.setHeader("Deprecation", "true");
+    res.setHeader("Link", '</api/v1/reporting/time-logs>; rel="successor-version"');
+
     const { team_member_id, duration, date_range, billable, search } = req.body || {};
 
     // Get the team_id from request user
     const teamId = req.user?.team_id;
 
     // Get user timezone and date clauses
-    const userTimezone = await this.getUserTimezone(req.user?.id as string);
-    
+    const userTimezone = req.user?.id ? await this.getUserTimezone(req.user.id) : "UTC";
+
     // Build params array with timezone first, then date range values
     const params: any[] = [userTimezone];
     let paramIndex = 2;
-    
-    // Add date range parameters and build duration clause
-    let durationClause = '';
-    if (date_range && date_range.length === 2) {
-      const startDate = moment(date_range[0]).format('YYYY-MM-DD HH:mm:ss');
-      const endDate = moment(date_range[1]).add(1, 'day').format('YYYY-MM-DD HH:mm:ss');
-      durationClause = `AND twl.created_at >= $${paramIndex}::TIMESTAMP AND twl.created_at < $${paramIndex + 1}::TIMESTAMP`;
-      params.push(startDate, endDate);
-      paramIndex += 2;
-    } else {
-      // Use default duration logic if no date_range provided
-      const rawDurationClause = this.getDateRangeClauseWithTimezone(duration || DATE_RANGES.LAST_WEEK, date_range, userTimezone);
-      // This method returns hardcoded $1, $2 - we need to extract the logic or handle it differently
-      // For now, use a simpler approach for common cases
-      if (!duration || duration === DATE_RANGES.LAST_WEEK) {
-        durationClause = `AND twl.created_at >= (CURRENT_DATE - INTERVAL '1 week')::TIMESTAMP`;
-      } else if (duration === DATE_RANGES.YESTERDAY) {
-        durationClause = `AND twl.created_at >= (CURRENT_DATE - INTERVAL '1 day')::TIMESTAMP AND twl.created_at < CURRENT_DATE::TIMESTAMP`;
-      } else if (duration === DATE_RANGES.LAST_MONTH) {
-        durationClause = `AND twl.created_at >= (CURRENT_DATE - INTERVAL '1 month')::TIMESTAMP`;
-      } else if (duration === DATE_RANGES.LAST_QUARTER) {
-        durationClause = `AND twl.created_at >= (CURRENT_DATE - INTERVAL '3 months')::TIMESTAMP`;
-      }
-    }
+
+    const { clause: durationClause, params: durationParams } = buildTimezoneDateRangeClause(
+      "twl.created_at",
+      duration || DATE_RANGES.LAST_WEEK,
+      date_range,
+      userTimezone,
+      paramIndex
+    );
+    params.push(...durationParams);
+    paramIndex += durationParams.length;
 
     const billableQuery = this.buildBillableQuery(billable || { billable: true, nonBillable: true }, "t");
 
@@ -1657,6 +1646,8 @@ export default class ReportingMembersController extends ReportingControllerBaseW
 
   @HandleExceptions()
   public static async exportTimelogsFlatCSV(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<void> {
+    res.setHeader("Deprecation", "true");
+    res.setHeader("Link", '</api/v1/reporting/time-logs/export>; rel="successor-version"');
     const { teamMemberId, duration, dateRange, billable, search } = this.parseTimelogExportQueryParams(req);
 
     // Get data using shared helper method
@@ -1856,6 +1847,8 @@ export default class ReportingMembersController extends ReportingControllerBaseW
 
   @HandleExceptions()
   public static async exportTimelogsFlatExcel(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<void> {
+    res.setHeader("Deprecation", "true");
+    res.setHeader("Link", '</api/v1/reporting/time-logs/export>; rel="successor-version"');
     const { teamMemberId, duration, dateRange, billable, search } = this.parseTimelogExportQueryParams(req);
 
     // Get data using shared helper method

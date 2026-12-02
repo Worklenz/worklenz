@@ -6,6 +6,7 @@ import { IWorkLenzResponse } from "../../interfaces/worklenz-response";
 import { ServerResponse } from "../../models/server-response";
 import { getColor, int, log_error } from "../../shared/utils";
 import ReportingControllerBase from "./reporting-controller-base";
+import { validateReportingRequestShape } from "./reporting-date-range";
 import { DATE_RANGES } from "../../shared/constants";
 import Excel from "exceljs";
 import { SqlHelper } from "../../shared/sql-helpers";
@@ -378,6 +379,11 @@ export default class ReportingAllocationController extends ReportingControllerBa
 
   @HandleExceptions()
   public static async getProjectTimeSheets(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
+    const validationError = validateReportingRequestShape(req.body);
+    if (validationError) {
+      return res.status(400).send(new ServerResponse(false, null, validationError));
+    }
+
     const archived = req.query.archived === "true";
 
     const teams = (req.body.teams || []) as string[]; // ids
@@ -477,6 +483,10 @@ export default class ReportingAllocationController extends ReportingControllerBa
 
   @HandleExceptions()
   public static async getMemberTimeSheets(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
+    const validationError = validateReportingRequestShape(req.body);
+    if (validationError) {
+      return res.status(400).send(new ServerResponse(false, null, validationError));
+    }
     const archived = req.query.archived === "true";
 
     const teams = (req.body.teams || []) as string[]; // ids
@@ -1044,9 +1054,12 @@ export default class ReportingAllocationController extends ReportingControllerBa
       member.utilized_hours = utilizedHours.toFixed(2);
       member.over_under_utilized_hours = overUnder.toFixed(2);
 
-      if (utilizationPercent < 90) {
+      const utilizationMinThreshold = 90;
+      const utilizationMaxThreshold = 110;
+
+      if (utilizationPercent < utilizationMinThreshold) {
         member.utilization_state = 'under';
-      } else if (utilizationPercent <= 110) {
+      } else if (utilizationPercent <= utilizationMaxThreshold) {
         member.utilization_state = 'optimal';
       } else {
         member.utilization_state = 'over';
@@ -1111,6 +1124,8 @@ export default class ReportingAllocationController extends ReportingControllerBa
         total_time_logs: ((total_time_logs / 3600).toFixed(2)).toString(),
         total_estimated_hours: total_estimated_hours.toString(),
         total_utilization: total_utilization.toString(),
+        utilization_thresholds: { min: 90, max: 110 },
+        generated_at: new Date().toISOString(),
         capacity_breakdown: [...capacityBreakdown.values()],
       },
     }));
@@ -1135,6 +1150,11 @@ export default class ReportingAllocationController extends ReportingControllerBa
 
   @HandleExceptions()
   public static async getEstimatedVsActual(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
+    const validationError = validateReportingRequestShape(req.body);
+    if (validationError) {
+      return res.status(400).send(new ServerResponse(false, null, validationError));
+    }
+
     const archived = req.query.archived === "true";
 
     const teams = (req.body.teams || []) as string[];

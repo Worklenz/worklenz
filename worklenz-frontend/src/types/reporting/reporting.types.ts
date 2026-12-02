@@ -421,6 +421,8 @@ export interface IRPTTimeTotals {
   total_estimated_hours?: string;
   total_time_logs?: string;
   total_utilization?: string;
+  utilization_thresholds?: { min: number; max: number };
+  generated_at?: string;
   capacity_breakdown?: IRPTCapacityBreakdown[];
 }
 export interface IRPTCapacityBreakdown {

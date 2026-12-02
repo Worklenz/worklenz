@@ -41,9 +41,13 @@ const TotalTimeUtilization: React.FC<TotalTimeUtilizationProps> = ({
     state => (state.adminCenterReducer as any)?.workPolicySettings
   );
   const utilizationMinThreshold =
-    workPolicySettings?.utilization_optimal_min_threshold_percent ?? 90;
+    totals.utilization_thresholds?.min ??
+    workPolicySettings?.utilization_optimal_min_threshold_percent ??
+    90;
   const utilizationMaxThreshold =
-    workPolicySettings?.utilization_optimal_max_threshold_percent ?? 110;
+    totals.utilization_thresholds?.max ??
+    workPolicySettings?.utilization_optimal_max_threshold_percent ??
+    110;
   const [isVisible, setIsVisible] = useState(() => {
     if (!showToggleButton) return true;
     const stored = localStorage.getItem('totalTimeUtilizationVisible');
@@ -300,21 +304,27 @@ const TotalTimeUtilization: React.FC<TotalTimeUtilizationProps> = ({
           <MetricCard
             title={t('variance')}
             value={`${isOver ? '+' : ''}${variance}h`}
-            valueColor={isOver ? colors.variance.colNeg : colors.variance.colPos}
+            valueColor={utilizationData.statusColor}
             subtitle={t(isOver ? 'overCapacity' : 'underCapacity')}
             extra={
               <span
                 style={{
                   padding: '4px 8px',
                   borderRadius: '4px',
-                  backgroundColor: isOver ? colors.variance.bgNeg : colors.variance.bgPos,
+                  backgroundColor: `${utilizationData.statusColor}${isDark ? '20' : '15'}`,
                   fontSize: 10,
-                  color: isOver ? colors.variance.colNeg : colors.variance.colPos,
+                  color: utilizationData.statusColor,
                   fontWeight: 500,
                   whiteSpace: 'normal',
                 }}
               >
-                {t(isOver ? 'considerWorkloadRedistribution' : 'capacityAvailableForNewProjects')}
+                {utilizationData.status === 'over'
+                  ? t('considerWorkloadRedistribution', {
+                      defaultValue: 'Consider workload redistribution',
+                    })
+                  : utilizationData.status === 'optimal'
+                    ? t('withinTargetCapacity', { defaultValue: 'Within target capacity' })
+                    : t('belowTargetCapacity', { defaultValue: 'Below target capacity' })}
               </span>
             }
           />
