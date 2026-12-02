@@ -33,7 +33,10 @@ import { UNASSIGNED_GROUP_ID } from '@/utils/assign-task-to-member';
 import { useAuthService } from '@/hooks/useAuth';
 import { canUseFeature } from '@/utils/subscription-utils';
 import useIsProjectManager from '@/hooks/useIsProjectManager';
-import { useTaskListMode } from '@/features/task-management/task-list-mode-context';
+import {
+  isSprintListChrome,
+  useTaskListMode,
+} from '@/features/task-management/task-list-mode-context';
 import { SprintSectionHeader } from './SprintSectionHeader';
 import { ITaskStatusUpdateModel } from '@/types/tasks/task-status-update-model.types';
 import { ITaskPhase } from '@/types/tasks/taskPhase.types';
@@ -544,11 +547,14 @@ const TaskGroupHeader: React.FC<TaskGroupHeaderProps> = ({
       />
     ) : null;
 
+  // Backlog hides completed sprints; the Sprints tab shows completed history.
   const isSprintPlanningSection =
-    listMode === 'backlog' &&
+    isSprintListChrome(listMode) &&
     isSoftwareProject &&
     currentGrouping === 'phase' &&
-    (isUnmappedPhase || (!!currentPhaseData && currentPhaseData.sprint_status !== 'completed'));
+    (isUnmappedPhase ||
+      !!currentPhaseData &&
+      (listMode === 'sprint' || currentPhaseData.sprint_status !== 'completed'));
 
   if (isSprintPlanningSection) {
     return (
@@ -560,9 +566,10 @@ const TaskGroupHeader: React.FC<TaskGroupHeaderProps> = ({
           onToggle={onToggle}
           projectId={projectId}
           canManage={canManageGroups}
-          extraControls={phaseAssigneeControl}
+          showLifecycleActions={listMode !== 'sprint'}
+          extraControls={listMode === 'sprint' ? undefined : phaseAssigneeControl}
         />
-        {phaseAssigneeSelector}
+        {listMode !== 'sprint' ? phaseAssigneeSelector : null}
       </>
     );
   }
