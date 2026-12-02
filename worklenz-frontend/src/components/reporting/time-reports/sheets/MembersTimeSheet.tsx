@@ -675,15 +675,17 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
                   const hours = parseFloat(value);
                   const wholeHours = Math.floor(hours);
                   const minutes = Math.round((hours - wholeHours) * 60);
+                  const formattedHours = `${wholeHours} ${t('chartHour', { count: wholeHours })}`;
+                  const formattedMinutes = `${minutes} ${t('chartMinute', { count: minutes })}`;
 
                   if (wholeHours === 0 && minutes === 0) {
-                    return '0 mins';
+                    return `0 ${t('chartMinute', { count: 0 })}`;
                   } else if (wholeHours === 0) {
-                    return `${minutes} mins`;
+                    return formattedMinutes;
                   } else if (minutes === 0) {
-                    return `${wholeHours} ${wholeHours === 1 ? 'hour' : 'hours'}`;
+                    return formattedHours;
                   } else {
-                    return `${wholeHours} ${wholeHours === 1 ? 'hour' : 'hours'} ${minutes} mins`;
+                    return `${formattedHours} ${formattedMinutes}`;
                   }
                 },
               }
