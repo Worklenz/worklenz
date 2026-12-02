@@ -13,6 +13,7 @@ export interface IApiClient {
   get: <T>(path: string, query?: Record<string, string | number | undefined>) => Promise<T>;
   post: <T>(path: string, body: unknown) => Promise<T>;
   put: <T>(path: string, body: unknown) => Promise<T>;
+  del: <T>(path: string) => Promise<T>;
 }
 
 const assertApiPath = (path: string) => {
@@ -95,6 +96,25 @@ export const createApiClient = (accessToken: string, baseUrl: string = getIntern
           method: "PUT",
           headers: { ...sharedHeaders(accessToken), "Content-Type": "application/json" },
           body: JSON.stringify(body),
+          signal,
+          redirect: "error",
+        });
+        return handleResponse(response) as Promise<T>;
+      } catch (error) {
+        if (error instanceof ApiError) throw error;
+        if ((error as Error).name === "AbortError") throw new ApiError(504, "Worklenz took too long to respond.");
+        throw new ApiError(502, "Could not reach Worklenz.");
+      }
+    });
+  },
+
+  del: <T>(path: string): Promise<T> => {
+    try { assertApiPath(path); } catch (err) { return Promise.reject(err); }
+    return withTimeout(async (signal) => {
+      try {
+        const response = await fetch(new URL(path, baseUrl), {
+          method: "DELETE",
+          headers: sharedHeaders(accessToken),
           signal,
           redirect: "error",
         });

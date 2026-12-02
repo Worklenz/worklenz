@@ -48,5 +48,24 @@
   },
   "messages": {
     "revoked": "连接已撤销。"
+  },
+  "guide": {
+    "title": "配置指南：Claude 与 ChatGPT",
+    "httpsNotice": "ChatGPT 和 Claude.ai 等云端客户端需要公网 HTTPS URL（本地测试请使用隧道）。",
+    "copySnippet": "复制",
+    "snippetCopied": "代码片段已复制到剪贴板。",
+    "claude": {
+      "webTitle": "Claude.ai 与 Claude Desktop",
+      "step1": "打开 设置 → Connectors → Add custom connector。",
+      "step2": "粘贴上方的 MCP 服务器 URL 并点击 Add / Connect。",
+      "step3": "登录 Worklenz 并选择“只读”或“读写”权限。",
+      "cliTitle": "Claude Code（命令行）"
+    },
+    "chatgpt": {
+      "step1": "打开 ChatGPT Plugins，点击 + 按钮，然后选择 Add custom MCP server。",
+      "step2": "输入名称（例如 Worklenz），并在 Connection 下粘贴公网 HTTPS MCP 服务器 URL。",
+      "step3": "选择 OAuth 身份验证，勾选 \"I understand and want to continue\"，然后点击 Create as a plugin。",
+      "step4": "完成 Worklenz 登录并选择“只读”或“读写”权限。"
+    }
   }
 }

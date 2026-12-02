@@ -202,7 +202,11 @@ export const refreshTokens = async (input: IRefreshInput): Promise<ITokenRespons
     const hash = hashToken(input.refreshToken);
     const found = await tx.query(
       `SELECT c.id, c.team_id, c.scopes, c.revoked_at, c.refresh_token_expires_at < NOW() AS expired,
-              (c.refresh_token_hash = $1) AS is_current, cl.client_id AS public_client_id
+              (c.refresh_token_hash = $1) AS is_current, cl.client_id AS public_client_id,
+              EXISTS (
+                SELECT 1 FROM team_members tm
+                 WHERE tm.user_id = c.user_id AND tm.team_id = c.team_id AND tm.active IS TRUE
+              ) AS is_active_member
          FROM mcp_connections c
          JOIN mcp_oauth_clients cl ON cl.id = c.client_id
         WHERE c.refresh_token_hash = $1 OR c.previous_refresh_token_hash = $1
@@ -217,6 +221,10 @@ export const refreshTokens = async (input: IRefreshInput): Promise<ITokenRespons
       return invalidGrant("Refresh token was already used. Reconnect to continue.");
     }
     if (row.revoked_at) return invalidGrant("This connection has been revoked.");
+    if (row.is_active_member === false) {
+      await tx.query(`UPDATE mcp_connections SET revoked_at = NOW(), updated_at = NOW() WHERE id = $1`, [row.id]);
+      return invalidGrant("Your workspace membership is no longer active.");
+    }
     if (row.expired) return invalidGrant("Refresh token has expired.");
     if (requested && !requested.every((scope) => (row.scopes as McpScope[]).includes(scope))) {
       return new OAuthError("invalid_scope", "Requested scope exceeds the original grant.");

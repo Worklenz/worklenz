@@ -48,5 +48,24 @@
   },
   "messages": {
     "revoked": "Connexion révoquée."
+  },
+  "guide": {
+    "title": "Guide d'installation : Claude et ChatGPT",
+    "httpsNotice": "Les clients cloud comme ChatGPT et Claude.ai nécessitent une URL HTTPS publique (utilisez un tunnel pour les tests locaux).",
+    "copySnippet": "Copier",
+    "snippetCopied": "Extrait copié dans le presse-papiers.",
+    "claude": {
+      "webTitle": "Claude.ai et Claude Desktop",
+      "step1": "Ouvrez Paramètres → Connectors → Add custom connector.",
+      "step2": "Collez l'URL du serveur MCP ci-dessus et cliquez sur Add / Connect.",
+      "step3": "Connectez-vous à Worklenz et choisissez Lecture seule ou Lecture et écriture.",
+      "cliTitle": "Claude Code (ligne de commande)"
+    },
+    "chatgpt": {
+      "step1": "Ouvrez ChatGPT Plugins, cliquez sur +, puis sélectionnez Add custom MCP server.",
+      "step2": "Saisissez un nom (ex. Worklenz) et collez l'URL HTTPS publique du serveur MCP sous Connection.",
+      "step3": "Choisissez l'authentification OAuth, cochez \"I understand and want to continue\" et cliquez sur Create as a plugin.",
+      "step4": "Terminez la connexion à Worklenz et sélectionnez Lecture seule ou Lecture et écriture."
+    }
   }
 }

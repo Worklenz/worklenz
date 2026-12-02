@@ -13,7 +13,7 @@ export const getResourceUrl = (): string => `${getPublicBaseUrl()}/mcp`;
 export const getConsentUrl = (): string => `${getBaseUrl()}/worklenz/mcp/authorize`;
 export const getResourceMetadataUrl = (): string => `${getPublicBaseUrl()}/.well-known/oauth-protected-resource`;
 
-export const RATE_LIMITS = { perTokenPerMinute: 60, writesPerTokenPerMinute: 20, perWorkspacePerDay: 2000 };
+export const RATE_LIMITS = { perTokenPerMinute: 120, writesPerTokenPerMinute: 60, perWorkspacePerDay: 2000 };
 
 // Tool calls reach the API through the server's own port. The secret exists only in this process,
 // so only the server can mark a request as internal and skip the per-IP limiter.

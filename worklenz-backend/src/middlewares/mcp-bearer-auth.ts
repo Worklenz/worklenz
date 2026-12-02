@@ -46,6 +46,7 @@ export const mcpBearerAuth = async (req: Request, res: Response, next: NextFunct
       `SELECT c.id, c.user_id, c.team_id, c.organization_id, c.scopes, cl.client_name
          FROM mcp_connections c
          JOIN mcp_oauth_clients cl ON cl.id = c.client_id
+         JOIN team_members tm ON tm.user_id = c.user_id AND tm.team_id = c.team_id AND tm.active IS TRUE
         WHERE c.access_token_hash = $1
           AND c.revoked_at IS NULL
           AND c.access_token_expires_at > NOW()`,

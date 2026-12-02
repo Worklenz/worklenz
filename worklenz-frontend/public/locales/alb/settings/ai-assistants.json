@@ -48,5 +48,24 @@
   },
   "messages": {
     "revoked": "Lidhja u revokua."
+  },
+  "guide": {
+    "title": "Udhëzues konfigurimi: Claude dhe ChatGPT",
+    "httpsNotice": "Klientët në cloud si ChatGPT dhe Claude.ai kërkojnë një URL publike HTTPS (përdorni një tunel për testim lokal).",
+    "copySnippet": "Kopjo",
+    "snippetCopied": "Kodi u kopjua në kujtesë.",
+    "claude": {
+      "webTitle": "Claude.ai dhe Claude Desktop",
+      "step1": "Hapni Cilësimet → Connectors → Add custom connector.",
+      "step2": "Ngjitni URL-në e serverit MCP më sipër dhe klikoni Add / Connect.",
+      "step3": "Identifikohuni në Worklenz dhe zgjidhni aksesin Vetëm lexim ose Lexim dhe shkrim.",
+      "cliTitle": "Claude Code (linja e komandës)"
+    },
+    "chatgpt": {
+      "step1": "Hapni ChatGPT Plugins, zgjidhni butonin +, pastaj Add custom MCP server.",
+      "step2": "Vendosni një emër (p.sh. Worklenz) dhe ngjitni URL-në publike HTTPS të serverit MCP te Connection.",
+      "step3": "Zgjidhni autentifikimin OAuth, shënoni \"I understand and want to continue\" dhe klikoni Create as a plugin.",
+      "step4": "Përfundoni hyrjen në Worklenz dhe zgjidhni aksesin Vetëm lexim ose Lexim dhe shkrim."
+    }
   }
 }

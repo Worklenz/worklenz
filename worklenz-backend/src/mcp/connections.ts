@@ -40,6 +40,7 @@ export const listWorkspaceConnections = async (teamId: string, currentUserId: st
        FROM mcp_connections c
        JOIN mcp_oauth_clients cl ON cl.id = c.client_id
        JOIN users u ON u.id = c.user_id
+       JOIN team_members tm ON tm.user_id = c.user_id AND tm.team_id = c.team_id AND tm.active IS TRUE
       WHERE c.team_id = $1
         AND c.revoked_at IS NULL
         AND c.refresh_token_expires_at > NOW()
@@ -47,6 +48,41 @@ export const listWorkspaceConnections = async (teamId: string, currentUserId: st
     [teamId, currentUserId]
   );
   return result.rows as IMcpConnectionSummary[];
+};
+
+export const revokeConnectionsForTeamMember = async (
+  teamMemberId: string,
+  actorUserId?: string
+): Promise<void> => {
+  await db.query(
+    `UPDATE mcp_connections c
+        SET revoked_at = NOW(),
+            revoked_by = $2,
+            updated_at = NOW()
+       FROM team_members tm
+      WHERE tm.id = $1
+        AND c.user_id = tm.user_id
+        AND c.team_id = tm.team_id
+        AND c.revoked_at IS NULL`,
+    [teamMemberId, actorUserId ?? null]
+  );
+};
+
+export const revokeConnectionsForUserInTeam = async (
+  userId: string,
+  teamId: string,
+  actorUserId?: string
+): Promise<void> => {
+  await db.query(
+    `UPDATE mcp_connections
+        SET revoked_at = NOW(),
+            revoked_by = $3,
+            updated_at = NOW()
+      WHERE user_id = $1
+        AND team_id = $2
+        AND revoked_at IS NULL`,
+    [userId, teamId, actorUserId ?? null]
+  );
 };
 
 export const revokeConnectionById = async (

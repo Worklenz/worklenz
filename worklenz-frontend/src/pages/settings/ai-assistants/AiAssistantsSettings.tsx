@@ -8,6 +8,7 @@ import {
   Empty,
   Flex,
   Input,
+  Modal,
   Popconfirm,
   Skeleton,
   Space,
@@ -18,7 +19,13 @@ import {
   message,
   theme,
 } from '@/shared/antd-imports';
-import { CopyOutlined, DisconnectOutlined, RobotOutlined } from '@ant-design/icons';
+import {
+  CopyOutlined,
+  DisconnectOutlined,
+  LinkOutlined,
+  QuestionCircleOutlined,
+  RobotOutlined,
+} from '@ant-design/icons';
 import { mcpConnectionsApiService } from '@/api/mcp/mcp-connections.api.service';
 import { IMcpConnection, IMcpConnectionsPayload } from '@/types/mcp/mcp-oauth.types';
 import logger from '@/utils/errorLogger';
@@ -42,6 +49,7 @@ export const AiAssistantsSettings: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
   const [revokingId, setRevokingId] = useState<string | null>(null);
+  const [isGuideOpen, setIsGuideOpen] = useState(false);
 
   const refreshConnections = useCallback(async () => {
     setIsLoading(true);
@@ -87,21 +95,33 @@ export const AiAssistantsSettings: React.FC = () => {
   }, []);
 
   const mcpUrl = data?.mcp_url;
+  const isLocalHttpUrl = !!mcpUrl && mcpUrl.startsWith('http://');
+
+  const copyText = useCallback(
+    async (value: string, successText: string) => {
+      try {
+        await navigator.clipboard.writeText(value);
+        messageApi.success(successText);
+      } catch {
+        messageApi.error(
+          t('endpoint.copyFailed', {
+            defaultValue: 'Could not copy the URL. Please copy it manually.',
+          })
+        );
+      }
+    },
+    [messageApi, t]
+  );
+
   const handleCopyUrl = useCallback(async () => {
     if (!mcpUrl) return;
-    try {
-      await navigator.clipboard.writeText(mcpUrl);
-      messageApi.success(
-        t('endpoint.copied', { defaultValue: 'MCP server URL copied to clipboard.' })
-      );
-    } catch {
-      messageApi.error(
-        t('endpoint.copyFailed', {
-          defaultValue: 'Could not copy the URL. Please copy it manually.',
-        })
-      );
-    }
-  }, [mcpUrl, messageApi, t]);
+    await copyText(
+      mcpUrl,
+      t('endpoint.copied', { defaultValue: 'MCP server URL copied to clipboard.' })
+    );
+  }, [copyText, mcpUrl, t]);
+
+  const claudeCodeCommand = mcpUrl ? `claude mcp add --transport http worklenz ${mcpUrl}` : '';
 
   const handleRevoke = useCallback(
     async (connectionId: string) => {
@@ -159,9 +179,7 @@ export const AiAssistantsSettings: React.FC = () => {
             <Space direction="vertical" size={0}>
               <Space size={6}>
                 <Typography.Text>{row.user_name || row.user_email}</Typography.Text>
-                {row.is_own && (
-                  <Tag color="blue">{t('table.you', { defaultValue: 'You' })}</Tag>
-                )}
+                {row.is_own && <Tag color="blue">{t('table.you', { defaultValue: 'You' })}</Tag>}
               </Space>
               {row.user_name && row.user_email && (
                 <Typography.Text type="secondary" style={{ fontSize: 12 }}>
@@ -194,9 +212,7 @@ export const AiAssistantsSettings: React.FC = () => {
           dataIndex: 'created_at',
           key: 'created_at',
           render: (value: string) => (
-            <Typography.Text type="secondary">
-              {formatTimestamp(value, neverLabel)}
-            </Typography.Text>
+            <Typography.Text type="secondary">{formatTimestamp(value, neverLabel)}</Typography.Text>
           ),
         },
         {
@@ -204,9 +220,7 @@ export const AiAssistantsSettings: React.FC = () => {
           dataIndex: 'last_used_at',
           key: 'last_used_at',
           render: (value: string | null) => (
-            <Typography.Text type="secondary">
-              {formatTimestamp(value, neverLabel)}
-            </Typography.Text>
+            <Typography.Text type="secondary">{formatTimestamp(value, neverLabel)}</Typography.Text>
           ),
         },
         {
@@ -299,17 +313,35 @@ export const AiAssistantsSettings: React.FC = () => {
     <Flex vertical gap={16}>
       {contextHolder}
 
-      <div>
-        <Typography.Title level={4} style={{ marginTop: 0, marginBottom: 4 }}>
-          {t('title', { defaultValue: 'AI Assistants (MCP)' })}
-        </Typography.Title>
-        <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
-          {t('subtitle', {
-            defaultValue:
-              'Connect Claude, Cursor, ChatGPT, and other MCP-compatible AI assistants to your Worklenz workspace.',
-          })}
-        </Typography.Paragraph>
-      </div>
+      <Flex align="flex-start" gap={12}>
+        <Flex
+          align="center"
+          justify="center"
+          aria-hidden
+          style={{
+            width: 40,
+            height: 40,
+            flex: '0 0 40px',
+            borderRadius: token.borderRadiusLG,
+            color: token.colorPrimary,
+            background: token.colorPrimaryBg,
+            fontSize: 18,
+          }}
+        >
+          <RobotOutlined />
+        </Flex>
+        <div>
+          <Typography.Title level={4} style={{ marginTop: 0, marginBottom: 4 }}>
+            {t('title', { defaultValue: 'AI Assistants (MCP)' })}
+          </Typography.Title>
+          <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
+            {t('subtitle', {
+              defaultValue:
+                'Connect Claude, Cursor, ChatGPT, and other MCP-compatible AI assistants to your Worklenz workspace.',
+            })}
+          </Typography.Paragraph>
+        </div>
+      </Flex>
 
       {data.is_guest ? (
         <Alert
@@ -331,27 +363,78 @@ export const AiAssistantsSettings: React.FC = () => {
           })}
         />
       ) : (
-        <Card size="small">
-          <Flex vertical gap={8}>
-            <Typography.Text strong>
-              {t('endpoint.title', { defaultValue: 'MCP Server URL' })}
-            </Typography.Text>
-            <Typography.Text type="secondary" style={{ fontSize: 13 }}>
-              {t('endpoint.description', {
-                defaultValue:
-                  "Add this URL in your AI assistant's MCP settings. You will be asked to sign in and choose Read only or Read & write access.",
-              })}
-            </Typography.Text>
-            <Space.Compact style={{ width: '100%', maxWidth: 560 }}>
-              <Input
-                readOnly
-                value={data.mcp_url}
-                aria-label={t('endpoint.title', { defaultValue: 'MCP Server URL' })}
+        <Card
+          size="small"
+          styles={{ body: { padding: 20 } }}
+          style={{ borderColor: token.colorBorderSecondary }}
+        >
+          <Flex vertical gap={16}>
+            <Flex align="flex-start" gap={12}>
+              <Flex
+                align="center"
+                justify="center"
+                aria-hidden
+                style={{
+                  width: 36,
+                  height: 36,
+                  flex: '0 0 36px',
+                  borderRadius: token.borderRadius,
+                  color: token.colorPrimary,
+                  background: token.colorPrimaryBg,
+                }}
+              >
+                <LinkOutlined />
+              </Flex>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <Typography.Text strong style={{ fontSize: 15 }}>
+                  {t('endpoint.title', { defaultValue: 'MCP Server URL' })}
+                </Typography.Text>
+                <Typography.Paragraph
+                  type="secondary"
+                  style={{ fontSize: 13, marginTop: 4, marginBottom: 0 }}
+                >
+                  {t('endpoint.description', {
+                    defaultValue:
+                      "Add this URL in your AI assistant's MCP settings. You will be asked to sign in and choose Read only or Read & write access.",
+                  })}
+                </Typography.Paragraph>
+              </div>
+            </Flex>
+            <Flex vertical gap={8}>
+              <Flex align="center" gap={8} wrap="wrap">
+                <Space.Compact style={{ width: '100%', maxWidth: 620 }}>
+                  <Input
+                    readOnly
+                    value={data.mcp_url}
+                    aria-label={t('endpoint.title', { defaultValue: 'MCP Server URL' })}
+                    style={{ fontFamily: 'monospace', minWidth: 0 }}
+                  />
+                  <Button
+                    type="primary"
+                    icon={<CopyOutlined />}
+                    onClick={() => void handleCopyUrl()}
+                  >
+                    {t('endpoint.copy', { defaultValue: 'Copy URL' })}
+                  </Button>
+                </Space.Compact>
+              </Flex>
+              <Flex>
+                <Button icon={<QuestionCircleOutlined />} onClick={() => setIsGuideOpen(true)}>
+                  {t('guide.title', { defaultValue: 'Setup guide: Claude & ChatGPT' })}
+                </Button>
+              </Flex>
+            </Flex>
+
+            {isLocalHttpUrl && (
+              <Alert
+                type="info"
+                showIcon
+                message={t('guide.httpsNotice', {
+                  defaultValue:
+                    'Cloud clients like ChatGPT and Claude.ai require a public HTTPS URL (use a tunnel for local testing).',
+                })}
               />
-              <Button icon={<CopyOutlined />} onClick={() => void handleCopyUrl()}>
-                {t('endpoint.copy', { defaultValue: 'Copy URL' })}
-              </Button>
-            </Space.Compact>
+            )}
           </Flex>
         </Card>
       )}
@@ -395,6 +478,118 @@ export const AiAssistantsSettings: React.FC = () => {
           )
         )}
       </Card>
+
+      <Modal
+        title={t('guide.title', { defaultValue: 'Setup guide: Claude & ChatGPT' })}
+        open={isGuideOpen}
+        onCancel={() => setIsGuideOpen(false)}
+        footer={null}
+        width={600}
+      >
+        <Tabs
+          items={[
+            {
+              key: 'claude',
+              label: 'Claude',
+              children: (
+                <Flex vertical gap={10}>
+                  <Typography.Text strong style={{ fontSize: 13 }}>
+                    {t('guide.claude.webTitle', {
+                      defaultValue: 'Claude.ai & Claude Desktop',
+                    })}
+                  </Typography.Text>
+                  <ol style={{ margin: 0, paddingLeft: 18, fontSize: 13 }}>
+                    <li>
+                      {t('guide.claude.step1', {
+                        defaultValue: 'Open Settings → Connectors → Add custom connector.',
+                      })}
+                    </li>
+                    <li>
+                      {t('guide.claude.step2', {
+                        defaultValue: 'Paste the MCP Server URL above and click Add / Connect.',
+                      })}
+                    </li>
+                    <li>
+                      {t('guide.claude.step3', {
+                        defaultValue:
+                          'Sign in to Worklenz and select Read only or Read and write access.',
+                      })}
+                    </li>
+                  </ol>
+                  <Typography.Text strong style={{ fontSize: 13, marginTop: 4 }}>
+                    {t('guide.claude.cliTitle', {
+                      defaultValue: 'Claude Code (CLI)',
+                    })}
+                  </Typography.Text>
+                  <Flex
+                    align="center"
+                    justify="space-between"
+                    gap={8}
+                    style={{
+                      padding: '8px 12px',
+                      borderRadius: token.borderRadius,
+                      backgroundColor: token.colorFillAlter,
+                      border: `1px solid ${token.colorBorderSecondary}`,
+                    }}
+                  >
+                    <Typography.Text code style={{ fontSize: 12, wordBreak: 'break-all' }}>
+                      {claudeCodeCommand}
+                    </Typography.Text>
+                    <Button
+                      size="small"
+                      icon={<CopyOutlined />}
+                      onClick={() =>
+                        void copyText(
+                          claudeCodeCommand,
+                          t('guide.snippetCopied', {
+                            defaultValue: 'Snippet copied to clipboard.',
+                          })
+                        )
+                      }
+                    >
+                      {t('guide.copySnippet', { defaultValue: 'Copy' })}
+                    </Button>
+                  </Flex>
+                </Flex>
+              ),
+            },
+            {
+              key: 'chatgpt',
+              label: 'ChatGPT',
+              children: (
+                <Flex vertical gap={8}>
+                  <ol style={{ margin: 0, paddingLeft: 18, fontSize: 13 }}>
+                    <li>
+                      {t('guide.chatgpt.step1', {
+                        defaultValue:
+                          'Open ChatGPT Plugins, select the + button, then choose Add custom MCP server.',
+                      })}
+                    </li>
+                    <li>
+                      {t('guide.chatgpt.step2', {
+                        defaultValue:
+                          'Enter a name (e.g. Worklenz) and paste the public HTTPS MCP Server URL under Connection.',
+                      })}
+                    </li>
+                    <li>
+                      {t('guide.chatgpt.step3', {
+                        defaultValue:
+                          'Select OAuth authentication, check "I understand and want to continue", and click Create as a plugin.',
+                      })}
+                    </li>
+                    <li>
+                      {t('guide.chatgpt.step4', {
+                        defaultValue:
+                          'Complete Worklenz sign-in and choose Read only or Read and write access.',
+                      })}
+                    </li>
+                  </ol>
+                </Flex>
+              ),
+            },
+          ]}
+        />
+      </Modal>
     </Flex>
   );
 };

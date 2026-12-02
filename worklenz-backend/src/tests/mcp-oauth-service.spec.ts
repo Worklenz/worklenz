@@ -174,6 +174,15 @@ describe("refreshTokens", () => {
     await expectOAuthError(refresh(), "invalid_grant", message as RegExp);
   });
 
+  it("revokes and refuses when the user is no longer an active member of the workspace", async () => {
+    const tx = makeTx((sql) => ({
+      rows: sql.includes("FROM mcp_connections") ? [connRow({ is_active_member: false })] : [],
+    }));
+    await expectOAuthError(refresh(), "invalid_grant", /membership is no longer active/);
+    expect(tx.has("SET revoked_at = NOW()")).toBe(true);
+    expect(tx.calls.some((c) => c.sql === "COMMIT")).toBe(true);
+  });
+
   it("refuses to refresh once the workspace has left Business, without rotating", async () => {
     mockedCanUse.mockResolvedValue(false);
     const tx = makeTx((sql) => ({ rows: sql.includes("FROM mcp_connections") ? [connRow()] : [] }));

@@ -62,10 +62,12 @@ describe("mcpBearerAuth", () => {
     expect(next).not.toHaveBeenCalled();
   });
 
-  it("looks the token up by its hash, never the raw value", async () => {
+  it("looks the token up by its hash, never the raw value, and requires active team membership", async () => {
     await run();
-    const [, params] = mockedDb.query.mock.calls[0] as [string, string[]];
+    const [sql, params] = mockedDb.query.mock.calls[0] as [string, string[]];
     expect(params).toEqual([hashToken(TOKEN)]);
+    expect(sql).toContain("JOIN team_members tm");
+    expect(sql).toContain("tm.active IS TRUE");
     expect(JSON.stringify(mockedDb.query.mock.calls)).not.toContain(TOKEN);
   });
 
@@ -190,7 +192,7 @@ describe("findMcpRoute", () => {
 
   it("refuses other methods, sibling paths, case changes and encoded paths", () => {
     for (const [method, url] of [
-      ["POST", "/api/v1/projects"],
+      ["PUT", "/api/v1/projects"],
       ["DELETE", "/api/v1/projects"],
       ["GET", "/api/v1/projects/123"],
       ["GET", "/api/v1/projects/archive"],

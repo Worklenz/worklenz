@@ -93,17 +93,17 @@ describe("checkRateLimit", () => {
   beforeEach(() => jest.resetAllMocks());
 
   it("allows calls under every limit", async () => {
-    counts({ per_minute: 59, writes_per_minute: 19, per_day: 1999 });
+    counts({ per_minute: 119, writes_per_minute: 59, per_day: 1999 });
     expect(await checkRateLimit(auth(), "write")).toEqual({ allowed: true });
   });
 
-  it("blocks at 60 calls a minute with the time until a slot frees up", async () => {
-    counts({ per_minute: 60, minute_retry: 17 });
+  it("blocks at 120 calls a minute with the time until a slot frees up", async () => {
+    counts({ per_minute: 120, minute_retry: 17 });
     expect(await checkRateLimit(auth(), "read")).toMatchObject({ allowed: false, retryAfterSeconds: 17 });
   });
 
-  it("blocks writes at 20 a minute while reads continue", async () => {
-    counts({ per_minute: 25, writes_per_minute: 20, write_retry: 9 });
+  it("blocks writes at 60 a minute while reads continue", async () => {
+    counts({ per_minute: 65, writes_per_minute: 60, write_retry: 9 });
     expect(await checkRateLimit(auth(), "write")).toMatchObject({ allowed: false, retryAfterSeconds: 9 });
     expect(await checkRateLimit(auth(), "read")).toEqual({ allowed: true });
   });
@@ -114,7 +114,7 @@ describe("checkRateLimit", () => {
   });
 
   it("counts every call in a batch, so batching cannot get past the limits", async () => {
-    counts({ per_minute: 55, writes_per_minute: 15 });
+    counts({ per_minute: 115, writes_per_minute: 55 });
     expect(await checkRateLimit(auth(), "read", 5)).toEqual({ allowed: true });
     expect(await checkRateLimit(auth(), "read", 6)).toMatchObject({ allowed: false });
     expect(await checkRateLimit(auth(), "write", 5)).toEqual({ allowed: true });
@@ -125,7 +125,7 @@ describe("checkRateLimit", () => {
   });
 
   it("never reports a retry time below one second and ignores its own rate-limited rows", async () => {
-    counts({ per_minute: 60, minute_retry: -4 });
+    counts({ per_minute: 120, minute_retry: -4 });
     expect(await checkRateLimit(auth(), "read")).toMatchObject({ retryAfterSeconds: 1 });
     expect(String(mockedDb.query.mock.calls[0][0])).toContain("result <> 'rate_limited'");
   });
@@ -233,21 +233,42 @@ describe("list_projects", () => {
 describe("tool registry and allowlist", () => {
   it("registers all tools with correct scopes", () => {
     const names = TOOLS.map((t) => t.name);
-    expect(names).toContain("list_projects");
-    expect(names).toContain("get_project");
-    expect(names).toContain("search_tasks");
-    expect(names).toContain("get_task");
-    expect(names).toContain("get_my_time");
-    expect(names).toContain("get_project_budget");
-    expect(names).toContain("create_task");
-    expect(names).toContain("update_task_status");
-    expect(names).toContain("log_time");
-    expect(names).toContain("add_comment");
-    // Read/write split
-    for (const name of ["list_projects", "get_project", "search_tasks", "get_task", "get_my_time", "get_project_budget"]) {
+    const expectedRead = [
+      "list_projects",
+      "get_project",
+      "list_project_members",
+      "list_project_tasks",
+      "get_my_tasks",
+      "search_tasks",
+      "get_task",
+      "list_subtasks",
+      "list_phases",
+      "get_my_time",
+      "list_time_logs",
+      "get_project_budget",
+      "get_my_notifications",
+      "get_my_todos",
+    ];
+    const expectedWrite = [
+      "create_project",
+      "create_task",
+      "update_task",
+      "update_task_status",
+      "delete_task",
+      "create_phase",
+      "update_phase",
+      "delete_phase",
+      "manage_sprint",
+      "log_time",
+      "add_comment",
+      "manage_todo",
+    ];
+    for (const name of expectedRead) {
+      expect(names).toContain(name);
       expect(TOOL_SCOPES[name]).toBe("read");
     }
-    for (const name of ["create_task", "update_task_status", "log_time", "add_comment"]) {
+    for (const name of expectedWrite) {
+      expect(names).toContain(name);
       expect(TOOL_SCOPES[name]).toBe("write");
     }
     // TOOL_SCOPES must stay in sync with TOOLS
@@ -265,21 +286,42 @@ describe("tool registry and allowlist", () => {
       ["GET",    "/api/v1/clients?search=a"],
       ["GET",    "/api/v1/projects/00000000-0000-0000-0000-000000000001"],
       ["GET",    "/api/v1/projects/overview/00000000-0000-0000-0000-000000000001"],
+      ["GET",    "/api/v1/project-members/00000000-0000-0000-0000-000000000001"],
+      ["GET",    "/api/v1/tasks/list/v2/00000000-0000-0000-0000-000000000001?group=status"],
+      ["GET",    "/api/v1/home/tasks?current_tab=all"],
       ["GET",    "/api/v1/tasks/quick-search?search=foo"],
       ["GET",    "/api/v1/tasks/info?task_id=00000000-0000-0000-0000-000000000001"],
+      ["GET",    "/api/v1/sub-tasks/00000000-0000-0000-0000-000000000001"],
       ["GET",    "/api/v1/task-comments/00000000-0000-0000-0000-000000000001"],
+      ["GET",    "/api/v1/task-phases?id=00000000-0000-0000-0000-000000000001"],
       ["GET",    "/api/v1/task-time-log/my-summary"],
+      ["GET",    "/api/v1/task-time-log/my-time-log-entries"],
+      ["GET",    "/api/v1/task-time-log/task/00000000-0000-0000-0000-000000000001"],
       ["GET",    "/api/v1/statuses?project=00000000-0000-0000-0000-000000000001"],
+      ["GET",    "/api/v1/task-priorities"],
+      ["GET",    "/api/v1/notifications?filter=Unread"],
+      ["GET",    "/api/v1/todo-list"],
       ["GET",    "/api/v1/project-finance/project/00000000-0000-0000-0000-000000000001/tasks"],
     ]) {
       expect(findMcpRoute(method, url)?.scope).toBe("read");
     }
     // Write routes
     for (const [method, url] of [
+      ["POST", "/api/v1/projects"],
       ["POST", "/api/v1/tasks"],
+      ["PUT",  "/api/v1/tasks/00000000-0000-0000-0000-000000000001"],
+      ["PUT",  "/api/v1/tasks/00000000-0000-0000-0000-000000000001/group"],
       ["PUT",  "/api/v1/tasks/status/00000000-0000-0000-0000-000000000001/00000000-0000-0000-0000-000000000002"],
+      ["DELETE", "/api/v1/tasks/00000000-0000-0000-0000-000000000001"],
+      ["POST", "/api/v1/task-phases?id=00000000-0000-0000-0000-000000000001"],
+      ["PUT",  "/api/v1/task-phases/00000000-0000-0000-0000-000000000002?id=00000000-0000-0000-0000-000000000001"],
+      ["DELETE", "/api/v1/task-phases/00000000-0000-0000-0000-000000000002?id=00000000-0000-0000-0000-000000000001"],
+      ["POST", "/api/v1/task-phases/00000000-0000-0000-0000-000000000002/start?id=00000000-0000-0000-0000-000000000001"],
+      ["POST", "/api/v1/task-phases/00000000-0000-0000-0000-000000000002/complete?id=00000000-0000-0000-0000-000000000001"],
       ["POST", "/api/v1/task-time-log"],
       ["POST", "/api/v1/task-comments"],
+      ["POST", "/api/v1/todo-list"],
+      ["PUT",  "/api/v1/todo-list/status/00000000-0000-0000-0000-000000000001"],
     ]) {
       expect(findMcpRoute(method, url)?.scope).toBe("write");
     }
@@ -289,11 +331,13 @@ describe("tool registry and allowlist", () => {
       ["GET",   "/api/v1/clients/123"],
       ["GET",   "/api/v1/clients/portal/requests"],
       ["PUT",   "/api/v1/projects"],
+      ["DELETE","/api/v1/projects/00000000-0000-0000-0000-000000000001"],
       ["GET",   "/mcp/extra"],
       ["POST",  "/api/v1/mcp/oauth/authorize/approve"],
       ["GET",   "/api/v1/mcp/connections"],
       ["DELETE","/api/v1/mcp/connections/00000000-0000-0000-0000-000000000001"],
       ["DELETE","/api/v1/tasks"],
+      ["DELETE","/api/v1/task-time-log/00000000-0000-0000-0000-000000000001"],
       ["GET",   "/api/v1/tasks"],
     ]) {
       expect(findMcpRoute(method, url)).toBeNull();
