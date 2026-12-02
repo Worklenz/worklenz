@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { getBaseUrl } from "../../cron_jobs/helpers";
-import { defineTool, ToolInputError } from "./types";
+import { defineTool, idempotencyKeySchema, ToolInputError } from "./types";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -58,6 +58,7 @@ export const createTask = defineTool({
       "Status UUID to assign (from get_project or update_task_status). " +
       "If omitted the task is created in the project's default 'todo' status.",
     ),
+    idempotency_key: idempotencyKeySchema,
   },
   run: async ({ api }, args) => {
     const { project_id, name, description } = args;

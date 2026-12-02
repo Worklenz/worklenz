@@ -82,6 +82,15 @@ export const findClient = async (clientId: string | undefined): Promise<IOAuthCl
 };
 
 export const registerClient = async (registration: IClientRegistration): Promise<IOAuthClient> => {
+  void db
+    .query(
+      `DELETE FROM mcp_oauth_clients cl
+        WHERE cl.created_at < NOW() - INTERVAL '7 days'
+          AND NOT EXISTS (SELECT 1 FROM mcp_connections c WHERE c.client_id = cl.id)
+          AND NOT EXISTS (SELECT 1 FROM mcp_authorization_codes ac WHERE ac.client_id = cl.id)`
+    )
+    .catch(() => undefined);
+
   const clientId = `wlzc_${randomBytes(18).toString("base64url")}`;
   const result = await db.query(
     `INSERT INTO mcp_oauth_clients (client_id, client_name, redirect_uris) VALUES ($1, $2, $3) RETURNING id`,

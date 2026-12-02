@@ -291,6 +291,8 @@ describe("tool registry and allowlist", () => {
       ["PUT",   "/api/v1/projects"],
       ["GET",   "/mcp/extra"],
       ["POST",  "/api/v1/mcp/oauth/authorize/approve"],
+      ["GET",   "/api/v1/mcp/connections"],
+      ["DELETE","/api/v1/mcp/connections/00000000-0000-0000-0000-000000000001"],
       ["DELETE","/api/v1/tasks"],
       ["GET",   "/api/v1/tasks"],
     ]) {

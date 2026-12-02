@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { defineTool, ToolInputError } from "./types";
+import { defineTool, idempotencyKeySchema, ToolInputError } from "./types";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -18,6 +18,7 @@ export const logTime = defineTool({
     minutes: z.number().int().min(1).max(1440).describe("Duration in minutes (1–1440)."),
     date: z.string().optional().describe("Date in YYYY-MM-DD format (default: today)."),
     note: z.string().max(500).optional().describe("Optional note for the time entry."),
+    idempotency_key: idempotencyKeySchema,
   },
   run: async ({ api }, args) => {
     const { task_id, minutes, note } = args;

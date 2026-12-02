@@ -1,0 +1,52 @@
+{
+  "title": "Assistants IA (MCP)",
+  "subtitle": "Connectez Claude, Cursor, ChatGPT et d'autres assistants IA compatibles MCP à votre espace de travail Worklenz.",
+  "endpoint": {
+    "title": "URL du serveur MCP",
+    "description": "Ajoutez cette adresse dans les paramètres MCP de votre assistant IA. Vous devrez vous connecter et choisir un accès Lecture seule ou Lecture et écriture.",
+    "copy": "Copier l'URL",
+    "copied": "URL du serveur MCP copiée dans le presse-papiers.",
+    "copyFailed": "Impossible de copier l'URL. Veuillez la copier manuellement."
+  },
+  "planAlert": {
+    "title": "Forfait Business requis",
+    "description": "La connexion d'assistants IA via MCP hébergé nécessite un forfait Business. Les connexions existantes listées ci-dessous peuvent toujours être consultées ou révoquées."
+  },
+  "guestAlert": {
+    "title": "Indisponible pour les comptes invités",
+    "description": "Les comptes invités ne peuvent pas connecter d'assistants IA externes à Worklenz."
+  },
+  "tabs": {
+    "myConnections": "Mes connexions",
+    "workspaceConnections": "Connexions de l'espace de travail"
+  },
+  "table": {
+    "client": "Assistant IA",
+    "member": "Membre",
+    "access": "Accès",
+    "connectedAt": "Connecté",
+    "lastUsed": "Dernière utilisation",
+    "actions": "Actions",
+    "neverUsed": "Jamais",
+    "you": "Vous",
+    "readOnly": "Lecture seule",
+    "readWrite": "Lecture et écriture",
+    "revoke": "Révoquer",
+    "revokeTitle": "Révoquer l'accès de l'assistant IA ?",
+    "revokeDescription": "Cela déconnectera immédiatement {{clientName}} et invalidera ses jetons d'accès et de rafraîchissement.",
+    "confirmRevoke": "Révoquer",
+    "cancel": "Annuler"
+  },
+  "empty": {
+    "my": "Aucun assistant IA n'est connecté à votre compte dans cet espace de travail.",
+    "workspace": "Aucune connexion active d'assistant IA dans cet espace de travail."
+  },
+  "errors": {
+    "loadFailed": "Impossible de charger les assistants IA connectés.",
+    "revokeFailed": "Impossible de révoquer la connexion. Veuillez réessayer.",
+    "retry": "Réessayer"
+  },
+  "messages": {
+    "revoked": "Connexion révoquée."
+  }
+}

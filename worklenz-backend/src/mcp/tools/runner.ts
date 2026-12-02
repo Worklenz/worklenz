@@ -1,8 +1,9 @@
 import { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { ApiError } from "../api-client";
 import { recordToolCall, ToolCallResult } from "../audit";
+import { runWithIdempotency } from "../idempotency";
 import { log_error } from "../../shared/utils";
-import { IToolContext, IToolDefinition, ToolInputError } from "./types";
+import { IToolContext, IToolDefinition, IToolOutcome, ToolInputError } from "./types";
 
 const textResult = (text: string, isError = false): CallToolResult => ({
   content: [{ type: "text", text }],
@@ -40,7 +41,26 @@ export const runTool = async (tool: IToolDefinition, ctx: IToolContext, args: un
   }
 
   try {
-    const outcome = await tool.run(ctx, args as never);
+    const rawArgs = (args && typeof args === "object" && !Array.isArray(args))
+      ? (args as Record<string, unknown>)
+      : {};
+    const idempotencyKey = typeof rawArgs.idempotency_key === "string" ? rawArgs.idempotency_key.trim() : "";
+
+    let outcome: IToolOutcome;
+    if (tool.scope === "write" && idempotencyKey) {
+      const { idempotency_key: _ignored, ...restArgs } = rawArgs;
+      const result = await runWithIdempotency(
+        ctx.auth.userId,
+        tool.name,
+        idempotencyKey,
+        restArgs,
+        () => tool.run(ctx, restArgs as never)
+      );
+      outcome = result.outcome;
+    } else {
+      outcome = await tool.run(ctx, args as never);
+    }
+
     await record("success", undefined, outcome.targetIds);
     return textResult(JSON.stringify(outcome.data));
   } catch (error) {

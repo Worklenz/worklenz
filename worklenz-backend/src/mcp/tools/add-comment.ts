@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { defineTool, ToolInputError } from "./types";
+import { defineTool, idempotencyKeySchema, ToolInputError } from "./types";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -18,6 +18,7 @@ export const addComment = defineTool({
   inputSchema: {
     task_id: z.string().uuid().describe("The task to comment on."),
     content: z.string().min(1).max(2000).describe("The comment text (plain text, no HTML)."),
+    idempotency_key: idempotencyKeySchema,
   },
   run: async ({ api }, args) => {
     const { task_id, content } = args;

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { defineTool, ToolInputError } from "./types";
+import { defineTool, idempotencyKeySchema, ToolInputError } from "./types";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -13,6 +13,7 @@ export const updateTaskStatus = defineTool({
   name: "update_task_status",
   scope: "write",
   title: "Update task status",
+  annotations: { destructiveHint: false, idempotentHint: true },
   description:
     "Changes the status of a task. Pass the task id, the project id and the new status name " +
     "(e.g. \"In Progress\", \"Done\"). The match is case-insensitive. " +
@@ -21,6 +22,7 @@ export const updateTaskStatus = defineTool({
     task_id: z.string().uuid().describe("The task's UUID."),
     project_id: z.string().uuid().describe("The project UUID the task belongs to."),
     status: z.string().min(1).max(100).describe("The status name to set, e.g. \"Done\". Case-insensitive."),
+    idempotency_key: idempotencyKeySchema,
   },
   run: async ({ api }, args) => {
     const { task_id, project_id, status } = args;

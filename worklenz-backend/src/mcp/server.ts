@@ -18,7 +18,13 @@ export const createMcpServer = (ctx: IToolContext): McpServer => {
         title: tool.title,
         description: tool.description,
         inputSchema: tool.inputSchema,
-        annotations: { readOnlyHint: tool.scope === "read", openWorldHint: false },
+        annotations: {
+          readOnlyHint: tool.scope === "read",
+          destructiveHint: false,
+          idempotentHint: tool.scope === "read",
+          openWorldHint: false,
+          ...tool.annotations,
+        },
       },
       ((args: unknown) => runTool(tool, ctx, args)) as never
     );

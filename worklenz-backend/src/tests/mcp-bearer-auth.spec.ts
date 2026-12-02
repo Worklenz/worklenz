@@ -71,11 +71,17 @@ describe("mcpBearerAuth", () => {
 
   it("refuses routes outside the allowlist before loading the user", async () => {
     mockedDb.query.mockResolvedValueOnce(createQueryResult([connection()]));
-    const { res, next } = await run({ url: "/api/v1/tasks/info?task_id=1" });
+    const { res, next } = await run({ url: "/api/v1/clients/portal/requests" });
     expect(res.statusCode).toBe(403);
     expect(res.body.body.code).toBe("route_not_allowed");
     expect(mockedDeserialize).not.toHaveBeenCalled();
     expect(next).not.toHaveBeenCalled();
+  });
+
+  it("allows routes on the allowlist such as /api/v1/tasks/info", async () => {
+    mockedDb.query.mockResolvedValueOnce(createQueryResult([connection()]));
+    const { next } = await run({ url: "/api/v1/tasks/info?task_id=1" });
+    expect(next).toHaveBeenCalled();
   });
 
   it("refuses a connection that lacks the required scope", async () => {
