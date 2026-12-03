@@ -90,6 +90,8 @@
   "underCapacity": "Sotto Capacità",
   "considerWorkloadRedistribution": "Considera la ridistribuzione del carico di lavoro",
   "capacityAvailableForNewProjects": "Capacità disponibile per nuovi progetti",
+  "withinTargetCapacity": "Entro la capacità prevista",
+  "belowTargetCapacity": "Al di sotto della capacità prevista",
   "optimal": "Ottimale",
   "noDataAvailable": "Nessun dato disponibile",
   "teamMembersFor": "Membri della squadra di {{name}}",

@@ -41,12 +41,12 @@ const TotalTimeUtilization: React.FC<TotalTimeUtilizationProps> = ({
     state => (state.adminCenterReducer as any)?.workPolicySettings
   );
   const utilizationMinThreshold =
-    totals.utilization_thresholds?.min ??
     workPolicySettings?.utilization_optimal_min_threshold_percent ??
+    totals.utilization_thresholds?.min ??
     90;
   const utilizationMaxThreshold =
-    totals.utilization_thresholds?.max ??
     workPolicySettings?.utilization_optimal_max_threshold_percent ??
+    totals.utilization_thresholds?.max ??
     110;
   const [isVisible, setIsVisible] = useState(() => {
     if (!showToggleButton) return true;
