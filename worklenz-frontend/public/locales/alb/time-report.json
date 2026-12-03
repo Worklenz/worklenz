@@ -109,6 +109,8 @@
   "underCapacity": "Nën kapacitet",
   "considerWorkloadRedistribution": "Konsideroni rishpërndarjen e ngarkesës së punës",
   "capacityAvailableForNewProjects": "Kapacitet i disponueshëm për projekte të reja",
+  "withinTargetCapacity": "Brenda kapacitetit të synuar",
+  "belowTargetCapacity": "Nën kapacitetin e synuar",
   "optimal": "Optimale",
   "noDataAvailable": "Asnjë të dhënë e disponueshme",
   "teamMembersFor": "Anëtarët e ekipit të {{name}}",

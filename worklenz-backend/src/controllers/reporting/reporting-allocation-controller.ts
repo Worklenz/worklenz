@@ -6,6 +6,7 @@ import { IWorkLenzResponse } from "../../interfaces/worklenz-response";
 import { ServerResponse } from "../../models/server-response";
 import { getColor, int, log_error } from "../../shared/utils";
 import ReportingControllerBase from "./reporting-controller-base";
+import { buildTimezoneDateRangeClause, validateReportingRequestShape } from "./reporting-date-range";
 import { DATE_RANGES } from "../../shared/constants";
 import Excel from "exceljs";
 import { SqlHelper } from "../../shared/sql-helpers";
@@ -378,6 +379,11 @@ export default class ReportingAllocationController extends ReportingControllerBa
 
   @HandleExceptions()
   public static async getProjectTimeSheets(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
+    const validationError = validateReportingRequestShape(req.body);
+    if (validationError) {
+      return res.status(400).send(new ServerResponse(false, null, validationError));
+    }
+
     const archived = req.query.archived === "true";
 
     const teams = (req.body.teams || []) as string[]; // ids
@@ -477,6 +483,10 @@ export default class ReportingAllocationController extends ReportingControllerBa
 
   @HandleExceptions()
   public static async getMemberTimeSheets(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
+    const validationError = validateReportingRequestShape(req.body);
+    if (validationError) {
+      return res.status(400).send(new ServerResponse(false, null, validationError));
+    }
     const archived = req.query.archived === "true";
 
     const teams = (req.body.teams || []) as string[]; // ids
@@ -552,27 +562,15 @@ export default class ReportingAllocationController extends ReportingControllerBa
     let paramOffsetForFilters = teamIdsParams.length + 1;
 
     // 1. Duration filter (appears first in subquery)
-    let customDurationClause = "";
-    let customDurationParams: any[] = [];
-    if (date_range && date_range.length === 2) {
-      const start = moment(date_range[0]).format("YYYY-MM-DD");
-      const end = moment(date_range[1]).format("YYYY-MM-DD");
-      const timezone = await this.getUserTimezone(req.user?.id || "");
-      customDurationClause = `AND twl.created_at >= ($${Number(paramOffsetForFilters)}::date)::timestamp AT TIME ZONE $${Number(paramOffsetForFilters) + 2}::text
-        AND twl.created_at < (($${Number(paramOffsetForFilters) + 1}::date + 1)::timestamp AT TIME ZONE $${Number(paramOffsetForFilters) + 2}::text)`;
-      customDurationParams = [start, end, timezone];
-      paramOffsetForFilters += customDurationParams.length;
-    } else {
-      const key = duration || DATE_RANGES.LAST_WEEK;
-      if (key === DATE_RANGES.YESTERDAY)
-        customDurationClause = "AND twl.created_at >= (CURRENT_DATE - INTERVAL '1 day')::DATE AND twl.created_at < CURRENT_DATE::DATE";
-      else if (key === DATE_RANGES.LAST_WEEK)
-        customDurationClause = "AND twl.created_at >= (CURRENT_DATE - INTERVAL '1 week')::DATE AND twl.created_at < CURRENT_DATE::DATE + INTERVAL '1 day'";
-      else if (key === DATE_RANGES.LAST_MONTH)
-        customDurationClause = "AND twl.created_at >= (CURRENT_DATE - INTERVAL '1 month')::DATE AND twl.created_at < CURRENT_DATE::DATE + INTERVAL '1 day'";
-      else if (key === DATE_RANGES.LAST_QUARTER)
-        customDurationClause = "AND twl.created_at >= (CURRENT_DATE - INTERVAL '3 months')::DATE AND twl.created_at < CURRENT_DATE::DATE + INTERVAL '1 day'";
-    }
+    const timezone = await this.getUserTimezone(req.user?.id || "");
+    const { clause: customDurationClause, params: customDurationParams } = buildTimezoneDateRangeClause(
+      "twl.created_at",
+      duration || DATE_RANGES.LAST_WEEK,
+      date_range,
+      timezone,
+      paramOffsetForFilters
+    );
+    paramOffsetForFilters += customDurationParams.length;
 
     // 2. Projects filter (appears second in subquery) - Build clause NOW with correct offset
     let conditionalProjectsFilter = "";
@@ -697,6 +695,7 @@ export default class ReportingAllocationController extends ReportingControllerBa
     const q = `
       SELECT 
         tmiv.team_member_id, 
+        tmiv.user_id,
         tmiv.team_id,
         tmiv.email, 
         tmiv.name, 
@@ -1044,9 +1043,12 @@ export default class ReportingAllocationController extends ReportingControllerBa
       member.utilized_hours = utilizedHours.toFixed(2);
       member.over_under_utilized_hours = overUnder.toFixed(2);
 
-      if (utilizationPercent < 90) {
+      const utilizationMinThreshold = 90;
+      const utilizationMaxThreshold = 110;
+
+      if (utilizationPercent < utilizationMinThreshold) {
         member.utilization_state = 'under';
-      } else if (utilizationPercent <= 110) {
+      } else if (utilizationPercent <= utilizationMaxThreshold) {
         member.utilization_state = 'optimal';
       } else {
         member.utilization_state = 'over';
@@ -1076,10 +1078,16 @@ export default class ReportingAllocationController extends ReportingControllerBa
       );
     }
 
-    // Calculate totals
+    // Calculate totals, counting expected capacity once per user across teams (R-11)
     const total_time_logs = filteredRows.reduce((sum, member) => sum + parseFloat(member.logged_time || '0'), 0);
 
-    const total_estimated_hours = filteredRows.reduce((sum, member) => sum + (member.total_working_hours || 0), 0);
+    const userCapacityMap = new Map<string, number>();
+    for (const member of filteredRows) {
+      const userKey = member.user_id || member.email || member.team_member_id;
+      const hours = member.total_working_hours || 0;
+      userCapacityMap.set(userKey, Math.max(userCapacityMap.get(userKey) ?? 0, hours));
+    }
+    const total_estimated_hours = [...userCapacityMap.values()].reduce((sum, hours) => sum + hours, 0);
     const capacityBreakdown = new Map<string, {
       team_id: string; team_name: string; member_count: number; working_days: number;
       scheduled_working_days: number; holiday_working_days: number;
@@ -1111,6 +1119,13 @@ export default class ReportingAllocationController extends ReportingControllerBa
         total_time_logs: ((total_time_logs / 3600).toFixed(2)).toString(),
         total_estimated_hours: total_estimated_hours.toString(),
         total_utilization: total_utilization.toString(),
+        utilization_thresholds: { min: 90, max: 110 },
+        generated_at: new Date().toISOString(),
+        resolved_range: {
+          from: startDate.format("YYYY-MM-DD"),
+          to: endDate.format("YYYY-MM-DD"),
+          timezone,
+        },
         capacity_breakdown: [...capacityBreakdown.values()],
       },
     }));
@@ -1135,6 +1150,11 @@ export default class ReportingAllocationController extends ReportingControllerBa
 
   @HandleExceptions()
   public static async getEstimatedVsActual(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
+    const validationError = validateReportingRequestShape(req.body);
+    if (validationError) {
+      return res.status(400).send(new ServerResponse(false, null, validationError));
+    }
+
     const archived = req.query.archived === "true";
 
     const teams = (req.body.teams || []) as string[];

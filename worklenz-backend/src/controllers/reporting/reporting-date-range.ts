@@ -119,3 +119,37 @@ export function buildTimezoneDateRangeClause(
   };
 }
 
+/**
+ * Validates reporting request shape at the API edge so malformed date ranges
+ * or filter arrays fail loudly with 400 instead of returning wrong numbers.
+ */
+export function validateReportingRequestShape(payload: Record<string, unknown> | undefined): string | null {
+  if (!payload || typeof payload !== "object") return null;
+
+  for (const arrayField of ["teams", "projects", "categories", "members", "utilization"]) {
+    const val = payload[arrayField];
+    if (val !== undefined && !Array.isArray(val)) {
+      return `Invalid ${arrayField}: expected an array`;
+    }
+  }
+
+  const dateRange = payload.date_range;
+  if (dateRange !== undefined && dateRange !== null) {
+    if (!Array.isArray(dateRange) || (dateRange.length !== 0 && dateRange.length !== 2)) {
+      return "Invalid date_range: expected a 2-element [from, to] array";
+    }
+    if (dateRange.length === 2) {
+      const from = parseCalendarDate(dateRange[0]);
+      const to = parseCalendarDate(dateRange[1]);
+      if (!from || !to) {
+        return "Invalid date_range: expected valid calendar dates";
+      }
+      if (from > to) {
+        return "Invalid date_range: start date must be on or before end date";
+      }
+    }
+  }
+
+  return null;
+}
+

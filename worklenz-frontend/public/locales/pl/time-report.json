@@ -109,6 +109,8 @@
   "underCapacity": "W obszarze Pojemność",
   "considerWorkloadRedistribution": "Rozważ redystrybucję obciążenia",
   "capacityAvailableForNewProjects": "Dostępna pojemność dla nowych projektów",
+  "withinTargetCapacity": "W ramach docelowej pojemności",
+  "belowTargetCapacity": "Poniżej docelowej pojemności",
   "optimal": "Optymalny",
   "noDataAvailable": "Brak dostępnych danych",
   "teamMembersFor": "Członkowie zespołu {{name}}",
