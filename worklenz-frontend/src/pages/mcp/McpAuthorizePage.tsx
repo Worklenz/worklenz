@@ -21,7 +21,14 @@ import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useAuthService } from '@/hooks/useAuth';
 import { useDocumentTitle } from '@/hooks/useDoumentTItle';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
 import { postLoginRedirectService } from '@/services/post-login-redirect.service';
+import {
+  evt_mcp_authorize_approve,
+  evt_mcp_authorize_billing_click,
+  evt_mcp_authorize_deny,
+  evt_mcp_authorize_page_visit,
+} from '@/shared/worklenz-analytics-events';
 import { IMcpAuthorizeParams, IMcpAuthorizePreview, McpScope } from '@/types/mcp/mcp-oauth.types';
 import logo from '@/assets/images/worklenz-light-mode.png';
 import logoDark from '@/assets/images/worklenz-dark-mode.png';
@@ -69,6 +76,7 @@ export const McpAuthorizePage: React.FC = () => {
   const { token } = theme.useToken();
   const isDarkMode = useAppSelector(state => state.themeReducer.mode) === 'dark';
   const currentUser = useAuthService().getCurrentSession();
+  const { trackMixpanelEvent } = useMixpanelTracking();
 
   const params = useMemo(() => readParams(searchParams), [searchParams]);
   const [state, setState] = useState<PageState>(() => (params ? { kind: 'loading' } : { kind: 'invalid' }));
@@ -131,6 +139,18 @@ export const McpAuthorizePage: React.FC = () => {
     };
   }, [params, dispatch, navigate, t]);
 
+  // Once per checked request: what was asked for, and whether this user may approve it.
+  useEffect(() => {
+    if (state.kind !== 'consent' && state.kind !== 'blocked') return;
+    trackMixpanelEvent(evt_mcp_authorize_page_visit, {
+      client_name: state.preview.client_name,
+      requested_scopes: state.preview.requested_scopes,
+      status: state.kind,
+      blocked_reason: state.preview.blocked_reason,
+      is_lifetime_deal: state.preview.is_lifetime_deal,
+    });
+  }, [state, trackMixpanelEvent]);
+
   const finish = useCallback(
     (url: string, clientName: string) => {
       if (UNSAFE_LINK.test(url)) {
@@ -155,6 +175,10 @@ export const McpAuthorizePage: React.FC = () => {
         grantWrite ? ['read', 'write'] : ['read']
       );
       if (response.done) {
+        trackMixpanelEvent(evt_mcp_authorize_approve, {
+          client_name: state.preview.client_name,
+          access: grantWrite ? 'read_write' : 'read_only',
+        });
         finish(response.body.redirect_url, state.preview.client_name);
       } else {
         setErrorMessage(response.message || t('approveFailed', { defaultValue: "We couldn't complete the connection. Please try again." }));
@@ -164,11 +188,15 @@ export const McpAuthorizePage: React.FC = () => {
     } finally {
       setIsSubmitting(false);
     }
-  }, [access, state, finish, t]);
+  }, [access, state, finish, t, trackMixpanelEvent]);
 
   const handleCancel = useCallback(async () => {
     if (state.kind !== 'consent' && state.kind !== 'blocked') return;
     setIsSubmitting(true);
+    trackMixpanelEvent(evt_mcp_authorize_deny, {
+      client_name: state.preview.client_name,
+      status: state.kind,
+    });
     try {
       const response = await mcpOAuthApiService.deny(state.params);
       if (response.done) {
@@ -180,7 +208,7 @@ export const McpAuthorizePage: React.FC = () => {
     }
     postLoginRedirectService.clear();
     navigate('/worklenz/home');
-  }, [params, state, finish, navigate]);
+  }, [params, state, finish, navigate, trackMixpanelEvent]);
 
   const renderContent = () => {
     switch (state.kind) {
@@ -216,7 +244,12 @@ export const McpAuthorizePage: React.FC = () => {
             canManageBilling={!!(currentUser?.owner || currentUser?.is_admin)}
             isSubmitting={isSubmitting}
             onCancel={handleCancel}
-            onBilling={() => navigate('/worklenz/admin-center/billing')}
+            onBilling={() => {
+              trackMixpanelEvent(evt_mcp_authorize_billing_click, {
+                client_name: state.preview.client_name,
+              });
+              navigate('/worklenz/admin-center/billing');
+            }}
           />
         );
 

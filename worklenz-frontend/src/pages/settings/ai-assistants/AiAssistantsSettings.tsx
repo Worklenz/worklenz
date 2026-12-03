@@ -27,6 +27,14 @@ import {
   RobotOutlined,
 } from '@ant-design/icons';
 import { mcpConnectionsApiService } from '@/api/mcp/mcp-connections.api.service';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import {
+  evt_mcp_connection_revoke,
+  evt_mcp_server_url_copy,
+  evt_mcp_settings_visit,
+  evt_mcp_setup_guide_open,
+  evt_mcp_setup_snippet_copy,
+} from '@/shared/worklenz-analytics-events';
 import { IMcpConnection, IMcpConnectionsPayload } from '@/types/mcp/mcp-oauth.types';
 import logger from '@/utils/errorLogger';
 
@@ -44,6 +52,7 @@ export const AiAssistantsSettings: React.FC = () => {
   const { t } = useTranslation('settings/ai-assistants');
   const { token } = theme.useToken();
   const [messageApi, contextHolder] = message.useMessage();
+  const { trackMixpanelEvent } = useMixpanelTracking();
 
   const [data, setData] = useState<IMcpConnectionsPayload | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -81,6 +90,10 @@ export const AiAssistantsSettings: React.FC = () => {
     };
   }, [refreshConnections]);
 
+  useEffect(() => {
+    trackMixpanelEvent(evt_mcp_settings_visit);
+  }, [trackMixpanelEvent]);
+
   const mcpUrl = data?.mcp_url;
   const isLocalHttpUrl = !!mcpUrl && mcpUrl.startsWith('http://');
 
@@ -89,12 +102,14 @@ export const AiAssistantsSettings: React.FC = () => {
       try {
         await navigator.clipboard.writeText(value);
         messageApi.success(successText);
+        return true;
       } catch {
         messageApi.error(
           t('endpoint.copyFailed', {
             defaultValue: 'Could not copy the URL. Please copy it manually.',
           })
         );
+        return false;
       }
     },
     [messageApi, t]
@@ -102,20 +117,27 @@ export const AiAssistantsSettings: React.FC = () => {
 
   const handleCopyUrl = useCallback(async () => {
     if (!mcpUrl) return;
-    await copyText(
+    const copied = await copyText(
       mcpUrl,
       t('endpoint.copied', { defaultValue: 'MCP server URL copied to clipboard.' })
     );
-  }, [copyText, mcpUrl, t]);
+    if (copied) trackMixpanelEvent(evt_mcp_server_url_copy);
+  }, [copyText, mcpUrl, t, trackMixpanelEvent]);
 
   const claudeCodeCommand = mcpUrl ? `claude mcp add --transport http worklenz ${mcpUrl}` : '';
 
   const handleRevoke = useCallback(
-    async (connectionId: string) => {
-      setRevokingId(connectionId);
+    async (connection: IMcpConnection) => {
+      setRevokingId(connection.id);
       try {
-        const response = await mcpConnectionsApiService.revoke(connectionId);
+        const response = await mcpConnectionsApiService.revoke(connection.id);
         if (response.done) {
+          trackMixpanelEvent(evt_mcp_connection_revoke, {
+            client_name: connection.client_name,
+            access: connection.scopes.includes('write') ? 'read_write' : 'read_only',
+            // Rows in "My Connections" carry no is_own flag; they are always the user's.
+            is_own: connection.is_own ?? true,
+          });
           messageApi.success(t('messages.revoked', { defaultValue: 'Connection revoked.' }));
           await refreshConnections();
         } else {
@@ -137,7 +159,7 @@ export const AiAssistantsSettings: React.FC = () => {
         setRevokingId(null);
       }
     },
-    [refreshConnections, messageApi, t]
+    [refreshConnections, messageApi, t, trackMixpanelEvent]
   );
 
   const buildColumns = useCallback(
@@ -225,7 +247,7 @@ export const AiAssistantsSettings: React.FC = () => {
               okText={t('table.confirmRevoke', { defaultValue: 'Revoke' })}
               cancelText={t('table.cancel', { defaultValue: 'Cancel' })}
               okButtonProps={{ danger: true, loading: revokingId === row.id }}
-              onConfirm={() => handleRevoke(row.id)}
+              onConfirm={() => handleRevoke(row)}
             >
               <Button
                 danger
@@ -407,7 +429,13 @@ export const AiAssistantsSettings: React.FC = () => {
                 </Space.Compact>
               </Flex>
               <Flex>
-                <Button icon={<QuestionCircleOutlined />} onClick={() => setIsGuideOpen(true)}>
+                <Button
+                  icon={<QuestionCircleOutlined />}
+                  onClick={() => {
+                    trackMixpanelEvent(evt_mcp_setup_guide_open);
+                    setIsGuideOpen(true);
+                  }}
+                >
                   {t('guide.title', { defaultValue: 'Setup guide: Claude & ChatGPT' })}
                 </Button>
               </Flex>
@@ -532,7 +560,12 @@ export const AiAssistantsSettings: React.FC = () => {
                           t('guide.snippetCopied', {
                             defaultValue: 'Snippet copied to clipboard.',
                           })
-                        )
+                        ).then(copied => {
+                          if (copied)
+                            trackMixpanelEvent(evt_mcp_setup_snippet_copy, {
+                              client: 'claude_code',
+                            });
+                        })
                       }
                     >
                       {t('guide.copySnippet', { defaultValue: 'Copy' })}
