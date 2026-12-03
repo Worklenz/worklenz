@@ -69,7 +69,7 @@ mcpRouter.post("/", async (req: Request, res: Response) => {
   }
 
   try {
-    let auditFailed = false;
+    let onAudit: ((saved: boolean) => void) | undefined;
     const calls = requestedTools(req.body);
     if (calls.length) {
       const strictest: McpScope = calls.some((call) => call.scope === "write") ? "write" : "read";
@@ -81,16 +81,23 @@ mcpRouter.post("/", async (req: Request, res: Response) => {
           "Retry-After": String(limit.retryAfterSeconds),
         });
       }
-      // Tool calls are logged before the response is sent. If the client disconnects first, they may
-      // still be running, and if logging failed they are not counted anywhere else. In both cases the
-      // reservation is left to expire.
+      // The reservation stands in for these calls until they are logged. A client that disconnects
+      // leaves them running, so it is released by their audit records, or by a completed response
+      // for messages rejected before reaching a tool. A call that cannot be logged keeps it.
+      let unlogged = calls.length;
+      let auditFailed = false;
+      const release = () => { if (!auditFailed && limit.allowed) limit.release?.(); };
+      onAudit = (saved) => {
+        if (!saved) auditFailed = true;
+        else if (--unlogged === 0) release();
+      };
       res.on("close", () => {
-        if (res.writableFinished && !auditFailed && limit.allowed) limit.release?.();
+        if (res.writableFinished) release();
       });
     }
 
     const api = createApiClient(accessToken, getInternalApiUrl(req.socket.localPort));
-    const server = createMcpServer({ auth: mcpAuth, api, onAuditFailure: () => { auditFailed = true; } });
+    const server = createMcpServer({ auth: mcpAuth, api, onAudit });
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
     res.on("close", () => {
       void transport.close();

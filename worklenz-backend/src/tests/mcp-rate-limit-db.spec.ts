@@ -63,6 +63,7 @@ integration("MCP rate limit under concurrent requests", () => {
       admitted: next.mock.calls.length === 1,
       status: res.statusCode as number,
       finish: () => { res.writableFinished = true; listeners.finish(); },
+      disconnect: () => listeners.close(),
     };
   };
   const burst = (size: number) => Promise.all(Array.from({ length: size }, directCall));
@@ -133,14 +134,64 @@ integration("MCP rate limit under concurrent requests", () => {
     expect((await directCall()).admitted).toBe(false);
   });
 
+  const settle = async (act: () => void) => {
+    const before = (db.query as jest.Mock).mock.results.length;
+    act();
+    await Promise.allSettled((db.query as jest.Mock).mock.results.slice(before).map(result => result.value));
+    // Gives releases, which follow the audit writes, time to reach the database.
+    await new Promise(resolve => setTimeout(resolve, 200));
+  };
+  const { perWorkspacePerDay } = RATE_LIMITS;
+  afterEach(() => { RATE_LIMITS.perWorkspacePerDay = perWorkspacePerDay; });
+  const age = (interval: string) => pool.query(`UPDATE mcp_rate_reservations SET created_at = NOW() - INTERVAL '${interval}'`);
+
+  it("counts disconnected calls once when their audit writes succeed", async () => {
+    const calls = await burst(limit);
+    await settle(() => calls.forEach(call => call.disconnect()));
+
+    expect(await count("mcp_tool_calls WHERE error_code = 'aborted'")).toBe(limit);
+    expect(await count("mcp_rate_reservations")).toBe(0);
+    expect((await directCall()).admitted).toBe(false);
+  });
+
+  it("keeps the slots of disconnected calls when the audit writes fail", async () => {
+    const calls = await burst(limit);
+    await breakAuditWrites();
+    await settle(() => calls.forEach(call => call.disconnect()));
+
+    expect(await count("mcp_rate_reservations")).toBe(limit);
+    expect((await directCall()).admitted).toBe(false);
+  });
+
+  it("holds unlogged calls against the daily limit for a day", async () => {
+    RATE_LIMITS.perWorkspacePerDay = limit;
+    const calls = await burst(limit);
+    await breakAuditWrites();
+    await settle(() => calls.forEach(call => call.finish()));
+
+    await age("2 minutes");
+    expect((await directCall()).status).toBe(429);
+    await age("25 hours");
+    expect((await directCall()).admitted).toBe(true);
+    expect(await count("mcp_rate_reservations")).toBe(1);
+  });
+
   describe("through /mcp", () => {
     let server: Server;
     let url: string;
+    let gate: Promise<void> | undefined;
+    let waiting = 0;
 
     beforeAll(done => {
       const app = express();
       app.use(express.json());
       app.use("/mcp", mcpRouter);
+      // The tools' own API requests wait here, then find nothing.
+      app.use("/api", async (_req, res) => {
+        waiting++;
+        await gate;
+        res.status(404).json({});
+      });
       server = app.listen(0, "127.0.0.1", () => {
         url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/mcp`;
         done();
@@ -148,13 +199,17 @@ integration("MCP rate limit under concurrent requests", () => {
     });
     afterAll(done => { server.close(done); });
 
-    // The tool's own API request finds no route here; the call is still admitted and audited.
-    const toolCall = async () => {
-      const response = await fetch(url, {
+    beforeEach(() => { gate = undefined; waiting = 0; });
+
+    const send = (signal?: AbortSignal) =>
+      fetch(url, {
         method: "POST",
+        signal,
         headers: { authorization, "content-type": "application/json", accept: "application/json, text/event-stream" },
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "list_projects", arguments: {} } }),
       });
+    const toolCall = async () => {
+      const response = await send();
       await response.text();
       return response.status;
     };
@@ -174,6 +229,36 @@ integration("MCP rate limit under concurrent requests", () => {
 
       expect(await count("mcp_tool_calls")).toBe(0);
       expect(await count("mcp_rate_reservations")).toBe(1);
+    });
+
+    // Disconnects every client while its tool is still running, then lets the tools finish.
+    const abandon = async (size: number) => {
+      let open: () => void = () => undefined;
+      gate = new Promise<void>(resolve => { open = resolve; });
+      const clients = Array.from({ length: size }, () => new AbortController());
+      const requests = clients.map(client => send(client.signal).catch(() => undefined));
+      await until(async () => waiting >= size);
+      clients.forEach(client => client.abort());
+      await Promise.all(requests);
+      await new Promise(resolve => setTimeout(resolve, 100));
+      expect(await count("mcp_rate_reservations")).toBe(size);
+      open();
+    };
+
+    it("releases disconnected tool calls once they are logged", async () => {
+      await abandon(10);
+      await until(async () => (await count("mcp_rate_reservations")) === 0);
+
+      expect(await count("mcp_tool_calls")).toBe(10);
+    });
+
+    it("keeps the slots of disconnected tool calls that could not be logged", async () => {
+      await breakAuditWrites();
+      await abandon(10);
+      await new Promise(resolve => setTimeout(resolve, 300));
+
+      expect(await count("mcp_tool_calls")).toBe(0);
+      expect(await count("mcp_rate_reservations")).toBe(10);
     });
   });
 });

@@ -34,7 +34,7 @@ export const runTool = async (tool: IToolDefinition, ctx: IToolContext, args: un
     const saved = await recordToolCall({
       auth: ctx.auth, tool: tool.name, scope: tool.scope, result, errorCode, targetIds, durationMs: Date.now() - started,
     });
-    if (saved === false) ctx.onAuditFailure?.();
+    ctx.onAudit?.(saved);
   };
 
   if (!ctx.auth.scopes.includes(tool.scope)) {

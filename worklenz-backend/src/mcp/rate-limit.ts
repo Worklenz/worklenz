@@ -7,7 +7,7 @@ export type RateLimitResult = { allowed: true; release: () => void } | { allowed
 
 type Refusal = Extract<RateLimitResult, { allowed: false }>;
 
-// $1 connection, $2 organization. Logged calls plus the ones admitted but not logged yet.
+// $1 connection, $2 organization. Logged calls plus the ones admitted but not logged.
 const COUNT_CALLS = `
   WITH usage AS (
     SELECT connection_id, scope, created_at, 1 AS calls
@@ -16,7 +16,7 @@ const COUNT_CALLS = `
     UNION ALL
     SELECT connection_id, scope, created_at, calls
       FROM mcp_rate_reservations
-     WHERE organization_id = $2
+     WHERE organization_id = $2 AND created_at > NOW() - INTERVAL '1 day'
   ), recent AS (
     SELECT * FROM usage WHERE connection_id = $1 AND created_at > NOW() - INTERVAL '1 minute'
   )
@@ -39,7 +39,7 @@ const releaseOnce = (reservationId: string) => {
 /**
  * Counts and reserves under a per-workspace database lock, so concurrent requests cannot take the
  * same slot, on this server or another. Call release() on an allowed result once the calls have
- * been logged; a reservation that is never released expires after a minute.
+ * been logged; a reservation that is never released counts like a logged call, up to a day.
  */
 export const checkRateLimit = async (auth: IMcpAuth, scope: McpScope, requested = 1): Promise<RateLimitResult> => {
   const client = await db.pool.connect();
@@ -47,7 +47,7 @@ export const checkRateLimit = async (auth: IMcpAuth, scope: McpScope, requested 
     await client.query("BEGIN");
     await client.query(`SELECT pg_advisory_xact_lock(hashtext('mcp_rate:' || $1::text))`, [auth.organizationId]);
     await client.query(
-      `DELETE FROM mcp_rate_reservations WHERE organization_id = $1 AND created_at <= NOW() - INTERVAL '1 minute'`,
+      `DELETE FROM mcp_rate_reservations WHERE organization_id = $1 AND created_at <= NOW() - INTERVAL '1 day'`,
       [auth.organizationId]
     );
     const counted = await client.query(COUNT_CALLS, [auth.connectionId, auth.organizationId]);

@@ -5,7 +5,7 @@ import { IMcpAuth, McpScope } from "../types";
 export interface IToolContext {
   auth: IMcpAuth;
   api: IApiClient;
-  onAuditFailure?: () => void;
+  onAudit?: (saved: boolean) => void;
 }
 
 export interface IToolOutcome {
