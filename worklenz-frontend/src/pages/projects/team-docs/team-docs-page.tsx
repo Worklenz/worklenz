@@ -25,6 +25,7 @@ import {
 } from '@/types/project/project-documents.types';
 
 import DocsEditor from '@/pages/projects/project-view-1/docs/DocsEditor';
+import { DocsPageActions } from '@/pages/projects/project-view-1/docs/DocsPageActions';
 import DocsSidebar from '@/pages/projects/project-view-1/docs/docs-sidebar';
 import { mentionStore } from '@/pages/projects/project-view-1/docs/mention-store';
 import { useDocsFavorites } from '@/pages/projects/project-view-1/docs/use-docs-favorites';
@@ -38,6 +39,10 @@ const TeamDocsContent = () => {
   const replaceDocsSearch = useDocsSearchReplace(setSearchParams);
   const dispatch = useAppDispatch();
   const { socket } = useSocket();
+
+  const session = useAuthService().getCurrentSession();
+  // Guests cannot hold pages outside a project; the server enforces the same rule.
+  const canCreate = !session?.is_guest || !!session?.owner || !!session?.is_admin;
 
   const favorites = useDocsFavorites('', 'team');
   const handleToggleFavorite = (id: string) => {
@@ -231,7 +236,8 @@ const TeamDocsContent = () => {
 
   useEffect(() => {
     mentionStore.openTask = taskId => {
-      const projectId = activeRef.current?.project_id;
+      // A page without a project can mention tasks from several projects.
+      const projectId = activeRef.current?.project_id || mentionStore.get().tasks[taskId]?.project_id;
       if (!projectId) return;
       dispatch(setSelectedTaskId(taskId));
       dispatch(setShowTaskDrawer(true));
@@ -333,6 +339,73 @@ const TeamDocsContent = () => {
     }
   };
 
+  const handleCreate = async (parentId: string | null) => {
+    const flushed = await flush();
+    if (flushed === 'conflict' || flushed === 'error') return;
+    try {
+      const response = await teamDocumentsApiService.create(
+        t('untitled', { defaultValue: 'Untitled' }),
+        parentId
+      );
+      if (!response.done || !response.body) throw new Error('Create failed');
+      selectionRequestRef.current += 1;
+      showNewPage(response.body);
+    } catch {
+      message.error(t('actionFailed', { defaultValue: "Couldn't create the page" }));
+    }
+  };
+
+  const handleDuplicate = async (id: string) => {
+    const flushed = await flush();
+    if (flushed === 'conflict' || flushed === 'error') return;
+    const page = pagesRef.current.find(item => item.id === id);
+    if (!page) return;
+    const copyTitle = `${page.title} ${t('copySuffix', { defaultValue: 'copy' })}`.slice(0, 500);
+    try {
+      const response = await projectDocumentsApiService.duplicate(id, copyTitle);
+      if (!response.done || !response.body) throw new Error('Duplicate failed');
+      selectionRequestRef.current += 1;
+      showNewPage(response.body);
+    } catch {
+      message.error(t('actionFailed', { defaultValue: "Couldn't duplicate the page" }));
+    }
+  };
+
+  const showNewPage = (document: IProjectDocument) => {
+    setPages(current => [
+      ...current,
+      {
+        id: document.id,
+        project_id: document.project_id,
+        parent_id: document.parent_id,
+        title: document.title,
+        position: document.position,
+        updated_at: document.updated_at,
+        updated_by_name: document.updated_by_name,
+        project_name: null,
+        project_color: null,
+      },
+    ]);
+    applyDocument(document, markClean);
+    setReloadToken(value => value + 1);
+    writeDocParam(document.id);
+  };
+
+  const beforeMove = async () => {
+    const flushed = await flush();
+    return flushed !== 'conflict' && flushed !== 'error';
+  };
+
+  const handleMoved = (document: IProjectDocument) => {
+    applyDocument(document, markClean);
+    setReloadToken(value => value + 1);
+    void loadPages();
+  };
+
+  const handleSharedChange = (documentId: string, shared: boolean) => {
+    setActive(current => (current?.id === documentId ? { ...current, is_shared: shared } : current));
+  };
+
   const handleDelete = (id: string) => {
     Modal.confirm({
       title: t('deleteConfirm', { defaultValue: 'Delete this page?' }),
@@ -398,17 +471,22 @@ const TeamDocsContent = () => {
             setSearchQuery('');
             void openDocument(id);
           }}
-          canCreate={false}
           groupByProject
-          onCreate={() => undefined}
+          canCreate={canCreate}
+          onCreate={parentId => {
+            void handleCreate(parentId);
+          }}
           onRename={(id, nextTitle) => {
             void handleRename(id, nextTitle);
           }}
-          onDuplicate={() => undefined}
+          onDuplicate={id => {
+            void handleDuplicate(id);
+          }}
           onDelete={handleDelete}
           onReorder={items => {
-            const projectId = pagesRef.current.find(page => page.id === items[0]?.id)?.project_id;
-            if (!projectId) return;
+            const moved = pagesRef.current.find(page => page.id === items[0]?.id);
+            if (!moved) return;
+            const projectId = moved.project_id;
             const previous = pagesRef.current;
             const moves = new Map(items.map(item => [item.id, item]));
             setPages(current =>
@@ -417,8 +495,9 @@ const TeamDocsContent = () => {
                 return move ? { ...page, parent_id: move.parent_id, position: move.position } : page;
               })
             );
-            void projectDocumentsApiService
-              .reorder(projectId, items)
+            void (projectId
+              ? projectDocumentsApiService.reorder(projectId, items)
+              : teamDocumentsApiService.reorder(items))
               .then(response => {
                 if (response.done && response.body) {
                   const byId = new Map(response.body.map(page => [page.id, page]));
@@ -462,9 +541,15 @@ const TeamDocsContent = () => {
             <Flex align="center" justify="center" className="flex-1 p-8">
               <Empty
                 description={t('teamEmptyDescription', {
-                  defaultValue: 'Documents from your projects will show up here.',
+                  defaultValue: 'Create a page, or add pages inside your projects.',
                 })}
-              />
+              >
+                {canCreate ? (
+                  <Button type="primary" onClick={() => void handleCreate(null)}>
+                    {t('createPage', { defaultValue: 'Create page' })}
+                  </Button>
+                ) : null}
+              </Empty>
             </Flex>
           ) : active ? (
             <DocsEditor
@@ -478,6 +563,15 @@ const TeamDocsContent = () => {
               isFavoriteDisabled={favorites.loading || favorites.hasError || favorites.pending.has(active.id)}
               onToggleFavorite={() => handleToggleFavorite(active.id)}
               projectId={active.project_id}
+              headerActions={
+                <DocsPageActions
+                  document={active}
+                  pages={pages}
+                  beforeMove={beforeMove}
+                  onMoved={handleMoved}
+                  onSharedChange={handleSharedChange}
+                />
+              }
               title={title}
               content={content}
               saveState={conflictDocument ? 'conflict' : saveState}

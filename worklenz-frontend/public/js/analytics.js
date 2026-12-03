@@ -21,6 +21,8 @@ class AnalyticsManager {
   init() {
     // Self-hosted instances never contact Google Analytics, like clarity.js and hubspot.js
     if (!this.isWorklenzHosted) return;
+    // Shared document addresses carry an access token
+    if (window.location.pathname.startsWith('/docs/share/')) return;
 
     const loadAnalytics = () => {
       // Load the Google Analytics script

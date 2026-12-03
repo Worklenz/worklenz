@@ -20,6 +20,7 @@ import { initializeCsrfToken } from './api/api-client';
 import CacheCleanup from './utils/cache-cleanup';
 import ChunkErrorHandler from './utils/chunk-error-handler';
 import { consentManager } from './utils/consentManager';
+import { isPublicShareRoute } from './utils/public-share-route';
 
 // Types & Constants
 import { Language } from './features/i18n/localesSlice';
@@ -61,6 +62,7 @@ const App: React.FC = memo(() => {
   // Defer mixpanel initialization to not block initial render
   useEffect(() => {
     const initializeMixpanel = () => {
+      if (isPublicShareRoute()) return;
       try {
         initMixpanel(mixpanelToken);
       } catch (error) {

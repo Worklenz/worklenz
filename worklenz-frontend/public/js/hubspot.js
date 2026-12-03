@@ -16,6 +16,8 @@ class HubSpotManager {
    */
   init() {
     if (!this.isProduction) return;
+    // Shared document addresses carry an access token
+    if (window.location.pathname.startsWith('/docs/share/')) return;
 
     const loadHubSpot = () => {
       const script = document.createElement('script');

@@ -25,13 +25,26 @@ import {
   validateDocumentContent,
   validateDocumentTree,
 } from "../services/project-documents/project-document-content";
+import {
+  DocumentScope,
+  canManageDocument,
+  isAuthorizedScope,
+  lockDocumentTrees,
+  requestScope,
+  rowScope,
+  scopeClause,
+  seesAllProjects,
+} from "../services/project-documents/document-scope";
+import { IPassportSession } from "../interfaces/passport-session";
 import { log_error, sanitizePlainText } from "../shared/utils";
 import { isValidUuid } from "../shared/validation-helpers";
 import WorklenzControllerBase from "./worklenz-controller-base";
 
-interface DocumentRow {
+export interface DocumentRow {
   id: string;
-  project_id: string;
+  project_id: string | null;
+  team_id?: string;
+  public_share_enabled?: boolean;
   parent_id: string | null;
   title: string;
   content: unknown;
@@ -52,6 +65,7 @@ interface MentionRow {
   member_avatar_url?: string | null;
   task_name?: string | null;
   task_project_id?: string | null;
+  task_readable?: boolean | null;
   task_key?: string | null;
   status_name?: string | null;
   status_color?: string | null;
@@ -71,7 +85,7 @@ const snippetFor = (title: string, text: string, query: string): string => {
   return `${start > 0 ? "…" : ""}${slice}`;
 };
 
-const isActionError = (
+export const isActionError = (
   result: object
 ): result is { error: string; status: number } =>
   "error" in result &&
@@ -86,7 +100,7 @@ const normalizeTitle = (value: unknown): string | null => {
 };
 
 export default class ProjectDocumentsController extends WorklenzControllerBase {
-  private static async withTransaction<T>(work: (client: PoolClient) => Promise<T>): Promise<T> {
+  public static async withTransaction<T>(work: (client: PoolClient) => Promise<T>): Promise<T> {
     const client = await db.connect();
     try {
       await client.query("BEGIN");
@@ -101,12 +115,13 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
     }
   }
 
-  private static async loadTree(client: PoolClient, projectId: string): Promise<TreeItem[]> {
+  public static async loadTree(client: PoolClient, scope: DocumentScope): Promise<TreeItem[]> {
+    const clause = scopeClause(scope, 1);
     const result = await client.query(
       `SELECT id, parent_id
        FROM project_documents
-       WHERE project_id = $1 AND deleted_at IS NULL`,
-      [projectId]
+       WHERE ${clause.sql} AND deleted_at IS NULL`,
+      [clause.value]
     );
     return result.rows.map((row: { id: string; parent_id: string | null }) => ({
       id: row.id,
@@ -114,7 +129,7 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
     }));
   }
 
-  private static async loadMentionRefs(client: PoolClient, documentId: string): Promise<DocumentMentionRef[]> {
+  public static async loadMentionRefs(client: PoolClient, documentId: string): Promise<DocumentMentionRef[]> {
     const result = await client.query(
       `SELECT mention_type, user_id, task_id
        FROM project_document_mentions
@@ -133,49 +148,77 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
   }
 
   /**
-   * Checks mentions that are new to the page. A target that is on the project passes, a
-   * target that exists elsewhere is rejected, and a target that no longer exists at all
-   * (deleted user or task) is reported in `gone` so the caller can drop it instead of
-   * failing the save or violating a foreign key.
+   * Checks mentions that are new to the page. A target that belongs to the page's scope
+   * passes, a target that exists elsewhere is rejected, and a target that no longer exists
+   * at all (deleted user or task) is reported in `gone` so the caller can drop it instead
+   * of failing the save or violating a foreign key.
+   *
+   * A page without a project can mention anyone on the team, and any task the author can
+   * open: being on the same team does not grant access to every project.
    */
   private static async assertMentionTargets(
     client: PoolClient,
-    projectId: string,
-    mentions: DocumentMentionRef[]
+    scope: DocumentScope,
+    mentions: DocumentMentionRef[],
+    author?: IPassportSession
   ): Promise<{ error: string | null; gone: Set<string> }> {
     const gone = new Set<string>();
     const memberIds = mentions.filter(mention => mention.type === "member").map(mention => mention.id);
     const taskIds = mentions.filter(mention => mention.type === "task").map(mention => mention.id);
 
     if (memberIds.length > 0) {
-      const onProject = await client.query(
-        `SELECT tm.user_id
-         FROM project_members pm
-         INNER JOIN team_members tm ON tm.id = pm.team_member_id
-         WHERE pm.project_id = $1 AND tm.user_id = ANY($2::uuid[])`,
-        [projectId, memberIds]
-      );
-      const found = new Set<string>(onProject.rows.map((row: { user_id: string }) => row.user_id));
+      const allowed = scope.projectId
+        ? await client.query(
+          `SELECT tm.user_id
+           FROM project_members pm
+           INNER JOIN team_members tm ON tm.id = pm.team_member_id
+           WHERE pm.project_id = $1 AND tm.user_id = ANY($2::uuid[])`,
+          [scope.projectId, memberIds]
+        )
+        : await client.query(
+          `SELECT user_id FROM team_members
+           WHERE team_id = $1 AND active = TRUE AND user_id = ANY($2::uuid[])`,
+          [scope.teamId, memberIds]
+        );
+      const found = new Set<string>(allowed.rows.map((row: { user_id: string }) => row.user_id));
       const missing = memberIds.filter(id => !found.has(id));
       if (missing.length > 0) {
         const existing = await client.query(`SELECT id FROM users WHERE id = ANY($1::uuid[])`, [missing]);
         const existingIds = new Set<string>(existing.rows.map((row: { id: string }) => row.id));
-        if (missing.some(id => existingIds.has(id))) return { error: "A mentioned member is not on this project", gone };
+        if (missing.some(id => existingIds.has(id))) {
+          const error = scope.projectId
+            ? "A mentioned member is not on this project"
+            : "A mentioned member is not on this team";
+          return { error, gone };
+        }
         missing.forEach(id => gone.add(`member:${id}`));
       }
     }
 
     if (taskIds.length > 0) {
-      const onProject = await client.query(
-        `SELECT id FROM tasks WHERE project_id = $1 AND id = ANY($2::uuid[])`,
-        [projectId, taskIds]
-      );
-      const found = new Set<string>(onProject.rows.map((row: { id: string }) => row.id));
+      const allowed = scope.projectId
+        ? await client.query(
+          `SELECT id FROM tasks WHERE project_id = $1 AND id = ANY($2::uuid[])`,
+          [scope.projectId, taskIds]
+        )
+        : await client.query(
+          `SELECT t.id FROM tasks t
+           INNER JOIN projects p ON p.id = t.project_id
+           WHERE p.team_id = $1 AND t.id = ANY($2::uuid[])
+             AND ($3::boolean OR is_member_of_project(p.id, $4::uuid, $1::uuid))`,
+          [scope.teamId, taskIds, seesAllProjects(author), author?.id]
+        );
+      const found = new Set<string>(allowed.rows.map((row: { id: string }) => row.id));
       const missing = taskIds.filter(id => !found.has(id));
       if (missing.length > 0) {
         const existing = await client.query(`SELECT id FROM tasks WHERE id = ANY($1::uuid[])`, [missing]);
         const existingIds = new Set<string>(existing.rows.map((row: { id: string }) => row.id));
-        if (missing.some(id => existingIds.has(id))) return { error: "A mentioned task is not in this project", gone };
+        if (missing.some(id => existingIds.has(id))) {
+          const error = scope.projectId
+            ? "A mentioned task is not in this project"
+            : "You cannot open a mentioned task";
+          return { error, gone };
+        }
         missing.forEach(id => gone.add(`task:${id}`));
       }
     }
@@ -183,7 +226,7 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
     return { error: null, gone };
   }
 
-  private static async replaceMentions(
+  public static async replaceMentions(
     client: PoolClient,
     documentId: string,
     previous: DocumentMentionRef[],
@@ -223,9 +266,19 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
     return diff;
   }
 
-  private static async resolveMentions(documentId: string, projectId: string, content: SectionDocument) {
+  private static async resolveMentions(
+    documentId: string,
+    scope: DocumentScope,
+    reader: IPassportSession | undefined,
+    content: SectionDocument
+  ) {
+    // Without a project, a task is shown only to readers who can open it.
+    const readable = scope.projectId
+      ? ""
+      : `(p.team_id = $2 AND ($3::boolean OR is_member_of_project(p.id, $4::uuid, $2::uuid))) AS task_readable,`;
     const result = await db.query(
       `SELECT m.mention_type,
+              ${readable}
               m.user_id,
               m.task_id,
               u.name AS member_name,
@@ -241,7 +294,9 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
        LEFT JOIN projects p ON p.id = t.project_id
        LEFT JOIN task_statuses ts ON ts.id = t.status_id
        WHERE m.document_id = $1`,
-      [documentId]
+      scope.projectId
+        ? [documentId]
+        : [documentId, scope.teamId, seesAllProjects(reader), reader?.id]
     );
 
     const members: Record<string, { id: string; name: string | null; avatar_url: string | null; unavailable: boolean }> = {};
@@ -252,6 +307,7 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
       status_name: string | null;
       status_color: string | null;
       unavailable: boolean;
+      project_id?: string | null;
     }> = {};
 
     for (const row of result.rows as MentionRow[]) {
@@ -264,7 +320,8 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
         };
       }
       if (row.mention_type === "task" && row.task_id) {
-        const inProject = row.task_project_id === projectId && !!row.task_name;
+        const inScope = scope.projectId ? row.task_project_id === scope.projectId : !!row.task_readable;
+        const inProject = inScope && !!row.task_name;
         tasks[row.task_id] = {
           id: row.task_id,
           name: inProject ? row.task_name || null : null,
@@ -272,6 +329,8 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
           status_name: inProject ? row.status_name || null : null,
           status_color: inProject ? row.status_color || null : null,
           unavailable: !inProject,
+          // Without a page project, the client needs the task's own project to open it.
+          ...(!scope.projectId && inProject ? { project_id: row.task_project_id } : {}),
         };
       }
     }
@@ -295,7 +354,7 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
     return { members, tasks };
   }
 
-  private static presentSummary(row: DocumentRow) {
+  public static presentSummary(row: DocumentRow) {
     return {
       id: row.id,
       project_id: row.project_id,
@@ -307,7 +366,7 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
     };
   }
 
-  private static async presentDocument(row: DocumentRow) {
+  public static async presentDocument(row: DocumentRow, req: IWorkLenzRequest) {
     const content = readDocumentContent(row.content);
     return {
       ...this.presentSummary(row),
@@ -315,13 +374,15 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
       created_at: toIso(row.created_at),
       created_by: row.created_by,
       updated_by: row.updated_by,
-      mentions: await this.resolveMentions(row.id, row.project_id, content),
+      is_shared: !!row.public_share_enabled,
+      can_manage: canManageDocument(req.user, row.created_by),
+      mentions: await this.resolveMentions(row.id, rowScope(row, req), req.user, content),
     };
   }
 
-  private static async getDocumentRow(documentId: string): Promise<DocumentRow | null> {
+  public static async getDocumentRow(documentId: string): Promise<DocumentRow | null> {
     const result = await db.query(
-      `SELECT d.id, d.project_id, d.parent_id, d.title, d.content, d.content_text, d.position,
+      `SELECT d.id, d.team_id, d.project_id, d.public_share_enabled, d.parent_id, d.title, d.content, d.content_text, d.position,
               d.created_by, d.updated_by, d.created_at, d.updated_at,
               u.name AS updated_by_name
        FROM project_documents d
@@ -333,7 +394,7 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
   }
 
   private static async notifyMentionedMembers(
-    projectId: string,
+    projectId: string | null,
     documentId: string,
     actorId: string,
     actorName: string,
@@ -343,13 +404,19 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
     if (memberIds.length === 0) return;
 
     try {
-      const projectResult = await db.query(`SELECT name FROM projects WHERE id = $1`, [projectId]);
-      const projectName = sanitizePlainText(projectResult.rows[0]?.name || "project");
+      const projectResult = projectId
+        ? await db.query(`SELECT name FROM projects WHERE id = $1`, [projectId])
+        : null;
+      const projectName = projectResult ? sanitizePlainText(projectResult.rows[0]?.name || "project") : "";
       const safeActor = sanitizePlainText(actorName || "Someone");
-      const message = `<b>${safeActor}</b> mentioned you in a document on <b>${projectName}</b>`;
+      const where = projectName ? ` on <b>${projectName}</b>` : "";
+      const message = `<b>${safeActor}</b> mentioned you in a document${where}`;
       // Built from the sanitized parts directly; stripping tags from `message` with a
       // regex can leave a reassembled tag behind.
-      const plainMessage = `${safeActor} mentioned you in a document on ${projectName}`;
+      const plainMessage = `${safeActor} mentioned you in a document${projectName ? ` on ${projectName}` : ""}`;
+      const documentPath = projectId
+        ? `/worklenz/projects/${projectId}?tab=docs&doc=${documentId}`
+        : `/worklenz/projects/docs?doc=${documentId}`;
 
       for (const userId of memberIds) {
         if (!userId || userId === actorId) continue;
@@ -370,22 +437,22 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
           teamId,
           socketId: member.socket_id,
           message,
-          messageKey: "notifications.mentionedInProjectDocument",
+          messageKey: projectId ? "notifications.mentionedInProjectDocument" : "notifications.mentionedInDocument",
           messageParams: { user: safeActor, project: projectName, documentId },
           notificationTypeKey: "PROJECT_DOCUMENT_MENTION",
           taskId: null,
-          projectId,
+          projectId: projectId as string,
         });
 
         if (member.email_notifications_enabled && member.email) {
           const email: IProjectCommentEmailNotification = {
             greeting: `Hi ${member.name || ""}`,
-            summary: `${safeActor} mentioned you in a document on ${projectName}`,
+            summary: plainMessage,
             team: "",
             project_name: projectName,
             comment: plainMessage,
             settings_url: `${getBaseUrl()}/worklenz/settings/notifications`,
-            project_url: `${getBaseUrl()}/worklenz/projects/${projectId}?tab=docs&doc=${documentId}`,
+            project_url: `${getBaseUrl()}${documentPath}`,
             logo_url: await getOrganizationLogoUrl(teamId),
           };
           await sendProjectComment(member.email, email);
@@ -396,19 +463,22 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
     }
   }
 
-  @HandleExceptions()
-  public static async list(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
-    const projectId = String(req.query.project_id || "");
+  private static async listScope(scope: DocumentScope) {
+    const clause = scopeClause(scope, 1, "d");
     const result = await db.query(
       `SELECT d.id, d.project_id, d.parent_id, d.title, d.position, d.updated_at, u.name AS updated_by_name
        FROM project_documents d
        LEFT JOIN users u ON u.id = d.updated_by
-       WHERE d.project_id = $1 AND d.deleted_at IS NULL
+       WHERE ${clause.sql} AND d.deleted_at IS NULL
        ORDER BY d.position ASC, d.created_at ASC`,
-      [projectId]
+      [clause.value]
     );
+    return result.rows.map(row => this.presentSummary(row));
+  }
 
-    return res.status(200).send(new ServerResponse(true, result.rows.map(row => this.presentSummary(row))));
+  @HandleExceptions()
+  public static async list(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
+    return res.status(200).send(new ServerResponse(true, await this.listScope(requestScope(req, req.query.project_id))));
   }
 
   @HandleExceptions()
@@ -455,12 +525,23 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
     if (!row) {
       return res.status(404).send(new ServerResponse(false, null, "Document not found"));
     }
-    return res.status(200).send(new ServerResponse(true, await this.presentDocument(row)));
+    return res.status(200).send(new ServerResponse(true, await this.presentDocument(row, req)));
+  }
+
+  public static async nextPosition(client: PoolClient, scope: DocumentScope, parentId: string | null) {
+    const clause = scopeClause(scope, 1);
+    const result = await client.query(
+      `SELECT COALESCE(MAX(position), -1) + 1 AS position
+       FROM project_documents
+       WHERE ${clause.sql} AND deleted_at IS NULL AND parent_id IS NOT DISTINCT FROM $2`,
+      [clause.value, parentId]
+    );
+    return result.rows[0].position as number;
   }
 
   @HandleExceptions()
   public static async create(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
-    const projectId = req.body?.project_id as string;
+    const scope = requestScope(req, req.body?.project_id);
     const title = normalizeTitle(req.body?.title);
     const parentId = (req.body?.parent_id as string | null | undefined) ?? null;
     const userId = req.user?.id;
@@ -473,37 +554,33 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
     }
 
     const created = await this.withTransaction(async client => {
+      await lockDocumentTrees(client, scope.teamId);
       if (parentId) {
+        const clause = scopeClause(scope, 2);
         const parent = await client.query(
           `SELECT id FROM project_documents
-           WHERE id = $1 AND project_id = $2 AND deleted_at IS NULL`,
-          [parentId, projectId]
+           WHERE id = $1 AND ${clause.sql} AND deleted_at IS NULL`,
+          [parentId, clause.value]
         );
         if (!parent.rows[0]) {
           return { error: "Parent page was not found", status: 404 as const };
         }
       }
 
-      const tree = await this.loadTree(client, projectId);
+      const tree = await this.loadTree(client, scope);
       const draftId = "00000000-0000-4000-8000-000000000001";
       const nextTree = validateDocumentTree([...tree, { id: draftId, parentId }]);
       if (!nextTree.ok) {
         return { error: nextTree.error, status: 400 as const };
       }
 
-      const positionResult = await client.query(
-        `SELECT COALESCE(MAX(position), -1) + 1 AS position
-         FROM project_documents
-         WHERE project_id = $1 AND deleted_at IS NULL AND parent_id IS NOT DISTINCT FROM $2`,
-        [projectId, parentId]
-      );
-
+      const position = await this.nextPosition(client, scope, parentId);
       const inserted = await client.query(
         `INSERT INTO project_documents
-           (project_id, parent_id, title, content, content_text, position, created_by, updated_by)
-         VALUES ($1, $2, $3, $4::jsonb, '', $5, $6, $6)
+           (project_id, parent_id, title, content, content_text, position, created_by, updated_by, team_id)
+         VALUES ($1, $2, $3, $4::jsonb, '', $5, $6, $6, $7)
          RETURNING id`,
-        [projectId, parentId, title, JSON.stringify(emptyDocument()), positionResult.rows[0].position, userId]
+        [scope.projectId, parentId, title, JSON.stringify(emptyDocument()), position, userId, scope.teamId]
       );
       return { id: inserted.rows[0].id as string };
     });
@@ -513,7 +590,7 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
     }
 
     const row = await this.getDocumentRow(created.id);
-    return res.status(200).send(new ServerResponse(true, row ? await this.presentDocument(row) : null));
+    return res.status(200).send(new ServerResponse(true, row ? await this.presentDocument(row, req) : null));
   }
 
   @HandleExceptions()
@@ -554,16 +631,17 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
 
     const saved = await this.withTransaction(async client => {
       const currentResult = await client.query(
-        `SELECT id, project_id, parent_id, title, content, updated_at
+        `SELECT id, team_id, project_id, parent_id, title, content, updated_at
          FROM project_documents
          WHERE id = $1 AND deleted_at IS NULL
          FOR UPDATE`,
         [documentId]
       );
       const current = currentResult.rows[0] as DocumentRow | undefined;
-      if (!current) {
+      if (!current || !isAuthorizedScope(req, current)) {
         return { error: "Document not found", status: 404 as const };
       }
+      const scope = rowScope(current, req);
 
       let expectedIso = "";
       try {
@@ -584,7 +662,8 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
 
       const nextParent = parentId === undefined ? current.parent_id : parentId;
       if (hasParent) {
-        const tree = await this.loadTree(client, current.project_id);
+        await lockDocumentTrees(client, scope.teamId);
+        const tree = await this.loadTree(client, scope);
         const moved = applyParentMoves(tree, [{ id: documentId, parentId: nextParent }]);
         if (!moved.ok) {
           return { error: moved.error, status: 400 as const };
@@ -598,7 +677,7 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
         // the project or the task moved. Only mentions new to this save are validated.
         const known = new Set(previousMentions.map(mention => `${mention.type}:${mention.id}`));
         const added = nextMentions.filter(mention => !known.has(`${mention.type}:${mention.id}`));
-        const { error: targetError, gone } = await this.assertMentionTargets(client, current.project_id, added);
+        const { error: targetError, gone } = await this.assertMentionTargets(client, scope, added, req.user);
         if (targetError) {
           return { error: targetError, status: 400 as const };
         }
@@ -645,7 +724,7 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
       const latest = await this.getDocumentRow(documentId);
       return res.status(409).send(new ServerResponse(
         false,
-        latest ? await this.presentDocument(latest) : null,
+        latest ? await this.presentDocument(latest, req) : null,
         "This page was updated by someone else"
       ));
     }
@@ -662,7 +741,7 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
     }
 
     const row = await this.getDocumentRow(documentId);
-    return res.status(200).send(new ServerResponse(true, row ? await this.presentDocument(row) : null));
+    return res.status(200).send(new ServerResponse(true, row ? await this.presentDocument(row, req) : null));
   }
 
   @HandleExceptions()
@@ -675,26 +754,26 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
     }
 
     const created = await this.withTransaction(async client => {
+      await lockDocumentTrees(client, req.user?.team_id as string);
       const sourceResult = await client.query(
-        `SELECT id, project_id, parent_id, title, content, content_text
+        `SELECT id, team_id, project_id, parent_id, title, content, content_text
          FROM project_documents
          WHERE id = $1 AND deleted_at IS NULL`,
         [documentId]
       );
       const source = sourceResult.rows[0] as DocumentRow | undefined;
-      if (!source) return { error: "Document not found", status: 404 as const };
+      if (!source || !isAuthorizedScope(req, source)) {
+        return { error: "Document not found", status: 404 as const };
+      }
+      const scope = rowScope(source, req);
 
       const title = requestedTitle || `${source.title} copy`.slice(0, 500);
-      const positionResult = await client.query(
-        `SELECT COALESCE(MAX(position), -1) + 1 AS position
-         FROM project_documents
-         WHERE project_id = $1 AND deleted_at IS NULL AND parent_id IS NOT DISTINCT FROM $2`,
-        [source.project_id, source.parent_id]
-      );
+      const position = await this.nextPosition(client, scope, source.parent_id);
+      // Public sharing settings are never copied to the duplicate.
       const inserted = await client.query(
         `INSERT INTO project_documents
-           (project_id, parent_id, title, content, content_text, position, created_by, updated_by)
-         VALUES ($1, $2, $3, $4::jsonb, $5, $6, $7, $7)
+           (project_id, parent_id, title, content, content_text, position, created_by, updated_by, team_id)
+         VALUES ($1, $2, $3, $4::jsonb, $5, $6, $7, $7, $8)
          RETURNING id`,
         [
           source.project_id,
@@ -702,8 +781,9 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
           title,
           JSON.stringify(source.content),
           source.content_text,
-          positionResult.rows[0].position,
+          position,
           userId,
+          scope.teamId,
         ]
       );
       const newId = inserted.rows[0].id as string;
@@ -722,34 +802,41 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
     }
 
     const row = await this.getDocumentRow(created.id);
-    return res.status(200).send(new ServerResponse(true, row ? await this.presentDocument(row) : null));
+    return res.status(200).send(new ServerResponse(true, row ? await this.presentDocument(row, req) : null));
   }
 
   @HandleExceptions()
   public static async remove(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
     const documentId = req.params.id;
-    const projectId = String(req.query.project_id || "");
+    const scope = requestScope(req, req.query.project_id);
     const userId = req.user?.id;
+    const root = scopeClause(scope, 2);
+    const child = scopeClause(scope, 2, "child");
 
-    const result = await db.query(
-      `WITH RECURSIVE subtree AS (
-         SELECT id
-         FROM project_documents
-         WHERE id = $1 AND project_id = $2 AND deleted_at IS NULL
-         UNION ALL
-         SELECT child.id
-         FROM project_documents child
-         INNER JOIN subtree ON child.parent_id = subtree.id
-         WHERE child.project_id = $2 AND child.deleted_at IS NULL
-       )
-       UPDATE project_documents
-       SET deleted_at = CURRENT_TIMESTAMP,
-           updated_at = CURRENT_TIMESTAMP,
-           updated_by = $3
-       WHERE id IN (SELECT id FROM subtree)
-       RETURNING id`,
-      [documentId, projectId, userId]
-    );
+    const result = await this.withTransaction(async client => {
+      await lockDocumentTrees(client, scope.teamId);
+      return client.query(
+        `WITH RECURSIVE subtree AS (
+           SELECT id
+           FROM project_documents
+           WHERE id = $1 AND ${root.sql} AND deleted_at IS NULL
+           UNION ALL
+           SELECT child.id
+           FROM project_documents child
+           INNER JOIN subtree ON child.parent_id = subtree.id
+           WHERE ${child.sql} AND child.deleted_at IS NULL
+         )
+         UPDATE project_documents
+         SET deleted_at = CURRENT_TIMESTAMP,
+             updated_at = CURRENT_TIMESTAMP,
+             updated_by = $3,
+             public_share_enabled = FALSE,
+             public_share_token = NULL
+         WHERE id IN (SELECT id FROM subtree)
+         RETURNING id`,
+        [documentId, root.value, userId]
+      );
+    });
 
     if (result.rows.length === 0) {
       return res.status(404).send(new ServerResponse(false, null, "Document not found"));
@@ -763,7 +850,7 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
 
   @HandleExceptions()
   public static async reorder(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
-    const projectId = req.body?.project_id as string;
+    const scope = requestScope(req, req.body?.project_id);
     const items = req.body?.items as Array<{ id?: string; parent_id?: string | null; position?: number }> | undefined;
 
     if (!Array.isArray(items) || items.length === 0) {
@@ -781,10 +868,11 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
     }
 
     const saved = await this.withTransaction(async client => {
-      const tree = await this.loadTree(client, projectId);
+      await lockDocumentTrees(client, scope.teamId);
+      const tree = await this.loadTree(client, scope);
       const known = new Set(tree.map(item => item.id));
       if (moves.length !== known.size || moves.some(item => !known.has(item.id))) {
-        return { error: "Reorder must include every page in the project", status: 400 as const };
+        return { error: scope.projectId ? "Reorder must include every page in the project" : "Reorder must include every page", status: 400 as const };
       }
 
       const moved = applyParentMoves(
@@ -804,11 +892,12 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
       for (const [parentKey, siblings] of grouped) {
         siblings.sort((a, b) => a.position - b.position || a.id.localeCompare(b.id));
         for (let index = 0; index < siblings.length; index += 1) {
+          const clause = scopeClause(scope, 4);
           await client.query(
             `UPDATE project_documents
              SET parent_id = $2, position = $3
-             WHERE id = $1 AND project_id = $4 AND deleted_at IS NULL`,
-            [siblings[index].id, parentKey || null, index, projectId]
+             WHERE id = $1 AND ${clause.sql} AND deleted_at IS NULL`,
+            [siblings[index].id, parentKey || null, index, clause.value]
           );
         }
       }
@@ -820,15 +909,7 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
       return res.status(saved.status).send(new ServerResponse(false, null, saved.error));
     }
 
-    const result = await db.query(
-      `SELECT d.id, d.project_id, d.parent_id, d.title, d.position, d.updated_at, u.name AS updated_by_name
-       FROM project_documents d
-       LEFT JOIN users u ON u.id = d.updated_by
-       WHERE d.project_id = $1 AND d.deleted_at IS NULL
-       ORDER BY d.position ASC, d.created_at ASC`,
-      [projectId]
-    );
-    return res.status(200).send(new ServerResponse(true, result.rows.map(row => this.presentSummary(row))));
+    return res.status(200).send(new ServerResponse(true, await this.listScope(scope)));
   }
 
   @HandleExceptions()

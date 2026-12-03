@@ -84,7 +84,7 @@ export default class NotificationController extends WorklenzControllerBase {
       if (!hasOwnUrl && item.comment_id) {
         item.params.comment = item.comment_id;
       }
-      if (item.notification_type_key === "PROJECT_DOCUMENT_MENTION" && item.project_id) {
+      if (item.notification_type_key === "PROJECT_DOCUMENT_MENTION") {
         let params = item.message_params;
         if (typeof params === "string") {
           try {
@@ -95,8 +95,13 @@ export default class NotificationController extends WorklenzControllerBase {
         }
         const documentId = params?.documentId;
         if (typeof documentId === "string" && documentId) {
-          item.url = `/worklenz/projects/${item.project_id}?tab=docs&doc=${documentId}`;
-          item.params = { tab: "docs", doc: documentId, from: "notification" };
+          // A document that is not in a project opens on the team Docs page.
+          item.url = item.project_id
+            ? `/worklenz/projects/${item.project_id}?tab=docs&doc=${documentId}`
+            : `/worklenz/projects/docs?doc=${documentId}`;
+          item.params = item.project_id
+            ? { tab: "docs", doc: documentId, from: "notification" }
+            : { doc: documentId, from: "notification" };
         }
       }
     }

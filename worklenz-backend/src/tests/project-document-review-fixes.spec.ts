@@ -24,7 +24,7 @@ describe('mention targets for newly added mentions', () => {
     const client = { query: jest.fn() };
     rows.forEach(result => client.query.mockResolvedValueOnce({ rows: result }));
     client.query.mockResolvedValue({ rows: [] });
-    return (ProjectDocumentsController as any).assertMentionTargets(client, 'project', mentions);
+    return (ProjectDocumentsController as any).assertMentionTargets(client, { teamId: 'team', projectId: 'project' }, mentions);
   };
 
   it('accepts targets that are on the project', async () => {
