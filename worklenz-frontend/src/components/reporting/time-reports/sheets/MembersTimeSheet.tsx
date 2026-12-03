@@ -663,7 +663,33 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
           indexAxis: 'y',
           responsive: false,
           plugins: {
-            datalabels: { display: false },
+            datalabels: shouldShowDatalabels
+              ? {
+                color: 'white',
+                anchor: 'start' as const,
+                align: 'right' as const,
+                offset: 20,
+                textStrokeColor: 'black',
+                textStrokeWidth: 4,
+                formatter: function (value: string) {
+                  const hours = parseFloat(value);
+                  const wholeHours = Math.floor(hours);
+                  const minutes = Math.round((hours - wholeHours) * 60);
+                  const formattedHours = `${wholeHours} ${t('chartHour', { count: wholeHours })}`;
+                  const formattedMinutes = `${minutes} ${t('chartMinute', { count: minutes })}`;
+
+                  if (wholeHours === 0 && minutes === 0) {
+                    return `0 ${t('chartMinute', { count: 0 })}`;
+                  } else if (wholeHours === 0) {
+                    return formattedMinutes;
+                  } else if (minutes === 0) {
+                    return formattedHours;
+                  } else {
+                    return `${formattedHours} ${formattedMinutes}`;
+                  }
+                },
+              }
+              : { display: false },
             legend: { display: false },
           },
           scales: {
@@ -690,7 +716,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
 
       // Cleanup
       exportChart.destroy();
-    }, [jsonData, themeMode, t]);
+    }, [jsonData, themeMode, t, shouldShowDatalabels]);
 
     useImperativeHandle(ref, () => ({
       exportChart,
