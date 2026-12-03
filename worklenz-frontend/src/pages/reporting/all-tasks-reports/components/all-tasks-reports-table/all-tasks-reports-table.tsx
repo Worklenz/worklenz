@@ -34,6 +34,8 @@ import {
   setSelectedPriorities,
   setSelectedAssignees,
   updateTaskAssignees,
+  updateTaskDueDate,
+  updateTaskEstimation,
   updateTaskStatus,
   updateTaskPriority,
 } from '@/features/reporting/allTasksReports/all-tasks-reports-slice';
@@ -77,8 +79,8 @@ const AllTasksReportsTable = () => {
   // Get filter options for columns
   const filterOptions = useAllTasksReportsFilterOptions();
 
-  // Keep Status / Priority columns in sync when the task drawer (or another
-  // client) changes them over the socket — without refetching the full report.
+  // Keep task fields in sync when the task drawer (or another client) changes
+  // them over the socket — without refetching the full report.
   useEffect(() => {
     if (!socket) return;
 
@@ -112,12 +114,31 @@ const AllTasksReportsTable = () => {
       );
     };
 
+    const handleDueDateChange = (data: { id: string; end_date: string | null } | null) => {
+      if (!data?.id) return;
+      dispatch(updateTaskDueDate({ id: data.id, end_date: data.end_date }));
+    };
+
+    const handleEstimationChange = (data: { id: string; total_minutes: number } | null) => {
+      if (!data?.id) return;
+      dispatch(
+        updateTaskEstimation({
+          id: data.id,
+          total_minutes: data.total_minutes,
+        })
+      );
+    };
+
     socket.on(SocketEvents.TASK_STATUS_CHANGE.toString(), handleStatusChange);
     socket.on(SocketEvents.TASK_PRIORITY_CHANGE.toString(), handlePriorityChange);
+    socket.on(SocketEvents.TASK_END_DATE_CHANGE.toString(), handleDueDateChange);
+    socket.on(SocketEvents.TASK_TIME_ESTIMATION_CHANGE.toString(), handleEstimationChange);
 
     return () => {
       socket.off(SocketEvents.TASK_STATUS_CHANGE.toString(), handleStatusChange);
       socket.off(SocketEvents.TASK_PRIORITY_CHANGE.toString(), handlePriorityChange);
+      socket.off(SocketEvents.TASK_END_DATE_CHANGE.toString(), handleDueDateChange);
+      socket.off(SocketEvents.TASK_TIME_ESTIMATION_CHANGE.toString(), handleEstimationChange);
     };
   }, [socket, dispatch]);
 

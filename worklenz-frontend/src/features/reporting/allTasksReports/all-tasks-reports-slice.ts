@@ -281,6 +281,47 @@ const allTasksReportsSlice = createSlice({
       task.names = action.payload.names;
     },
 
+    updateTaskDueDate: (
+      state,
+      action: PayloadAction<{ id: string; end_date: string | null }>
+    ) => {
+      const { id, end_date } = action.payload;
+      const applyDueDate = (task: IProjectTask) => {
+        task.end_date = end_date ?? undefined;
+      };
+
+      const task = state.tasksList.find(t => t.id === id);
+      if (task) applyDueDate(task);
+
+      for (const group of state.groupedTasks) {
+        const groupedTask = group.tasks.find(t => t.id === id);
+        if (groupedTask) applyDueDate(groupedTask);
+      }
+    },
+
+    updateTaskEstimation: (
+      state,
+      action: PayloadAction<{ id: string; total_minutes: number }>
+    ) => {
+      const { id, total_minutes } = action.payload;
+      const applyEstimation = (task: IProjectTask) => {
+        const totalMinutes = total_minutes || 0;
+        const hours = Math.floor(totalMinutes / 60);
+        const minutes = totalMinutes % 60;
+        task.total_hours = hours;
+        task.total_minutes = minutes;
+        task.total_time_string = `${hours}h ${minutes}m`;
+      };
+
+      const task = state.tasksList.find(t => t.id === id);
+      if (task) applyEstimation(task);
+
+      for (const group of state.groupedTasks) {
+        const groupedTask = group.tasks.find(t => t.id === id);
+        if (groupedTask) applyEstimation(groupedTask);
+      }
+    },
+
     // Applies status changes from TASK_STATUS_CHANGE socket events so the
     // All Tasks report reflects drawer/list edits without a full refetch.
     updateTaskStatus: (
@@ -648,6 +689,8 @@ export const {
   resetState,
   setSelectedClients,
   toggleClient,
+  updateTaskDueDate,
+  updateTaskEstimation,
 } = allTasksReportsSlice.actions;
 
 export default allTasksReportsSlice.reducer;

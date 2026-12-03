@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import reducer, {
+  updateTaskDueDate,
+  updateTaskEstimation,
   updateTaskPriority,
   updateTaskStatus,
 } from './all-tasks-reports-slice';
@@ -61,5 +63,34 @@ describe('allTasksReportsSlice status/priority colors', () => {
     expect(next.tasksList[0].priority_color).toBe('#8B1A1A');
     expect(next.tasksList[0].priority_color_dark).toBe('#B22222');
     expect(next.groupedTasks[0].tasks[0].priority_color).toBe('#8B1A1A');
+  });
+});
+
+describe('allTasksReportsSlice task date and estimation updates', () => {
+  it('updates and clears due dates in the list and grouped tasks', () => {
+    const initial = withTask({ ...baseTask, end_date: undefined });
+    const updated = reducer(
+      initial,
+      updateTaskDueDate({ id: 'task-1', end_date: '2026-12-10' })
+    );
+
+    expect(updated.tasksList[0].end_date).toBe('2026-12-10');
+    expect(updated.groupedTasks[0].tasks[0].end_date).toBe('2026-12-10');
+
+    const cleared = reducer(updated, updateTaskDueDate({ id: 'task-1', end_date: null }));
+    expect(cleared.tasksList[0].end_date).toBeUndefined();
+    expect(cleared.groupedTasks[0].tasks[0].end_date).toBeUndefined();
+  });
+
+  it('formats updated estimates in the list and grouped tasks', () => {
+    const next = reducer(
+      withTask({ ...baseTask, total_time_string: '0h 0m' }),
+      updateTaskEstimation({ id: 'task-1', total_minutes: 150 })
+    );
+
+    expect(next.tasksList[0].total_time_string).toBe('2h 30m');
+    expect(next.tasksList[0].total_hours).toBe(2);
+    expect(next.tasksList[0].total_minutes).toBe(30);
+    expect(next.groupedTasks[0].tasks[0].total_time_string).toBe('2h 30m');
   });
 });
