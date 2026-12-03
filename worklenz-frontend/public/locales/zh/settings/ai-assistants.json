@@ -35,7 +35,10 @@
     "revokeTitle": "撤销 AI 助手访问权限？",
     "revokeDescription": "这将立即断开 {{clientName}} 的连接，并使其访问令牌和刷新令牌失效。",
     "confirmRevoke": "撤销",
-    "cancel": "取消"
+    "cancel": "取消",
+    "expires": "闲置将过期",
+    "olderDuplicate": "较旧",
+    "olderDuplicateHint": "此助手有更新的连接。如果这一条不再使用，请将其撤销。"
   },
   "empty": {
     "my": "您的账户在此工作区尚未连接任何 AI 助手。",
@@ -57,10 +60,7 @@
     "claude": {
       "step1": "打开 自定义 → Connectors → Add custom connector。",
       "step2": "输入名称，粘贴 MCP 服务器 URL，点击 Add，然后点击 Connect。",
-      "openStep": "打开 Claude，名称和 URL 已预先填好：",
-      "addButton": "添加到 Claude",
-      "confirmStep": "在 Claude 中核对信息，点击 Add，然后点击 Connect。",
-      "manual": "改为手动添加"
+      "confirmStep": "在 Claude 中核对信息，点击 Add，然后点击 Connect。"
     },
     "chatgpt": {
       "step1": "打开 ChatGPT Plugins，点击 + 按钮，然后选择 Add custom MCP server。",
@@ -87,6 +87,13 @@
       "title": "{{client}} 已连接",
       "tryAsking": "回到您的助手，试着这样问：",
       "done": "完成"
+    },
+    "openStep": "打开 {{client}}，详细信息已预先填好：",
+    "addButton": "添加到 {{client}}",
+    "manual": "改为手动添加",
+    "vscode": {
+      "confirmStep": "在 VS Code 中确认安装，然后启动服务器并登录。",
+      "manualStep": "在命令面板中运行“MCP: Add Server”，选择 HTTP 并粘贴 MCP 服务器 URL。"
     }
   },
   "connect": "连接助手",

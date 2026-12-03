@@ -19,7 +19,7 @@ const handlers = {
   onCopyName: vi.fn(),
   onCopySnippet: vi.fn(),
   onSelectClient: vi.fn(),
-  onOpenClaude: vi.fn(),
+  onOpenInstallLink: vi.fn(),
   onCopyPrompt: vi.fn(),
   onOpenTopic: vi.fn(),
 };
@@ -54,6 +54,17 @@ describe('ConnectGuideModal', () => {
       'href',
       'https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Worklenz&connectorUrl=https%3A%2F%2Fapi.example.com%2Fmcp'
     );
+  });
+
+  it('offers one-click links for Cursor and VS Code', () => {
+    renderModal();
+
+    for (const app of ['Cursor', 'VS Code']) {
+      fireEvent.click(screen.getByRole('tab', { name: app }));
+      fireEvent.click(screen.getByRole('link', { name: new RegExp(`Add to ${app}`) }));
+    }
+
+    expect(handlers.onOpenInstallLink.mock.calls).toEqual([['cursor'], ['vscode']]);
   });
 
   it('offers only the manual Claude steps for a local URL', () => {

@@ -35,7 +35,10 @@
     "revokeTitle": "Revoke AI assistant access?",
     "revokeDescription": "This will immediately disconnect {{clientName}} and invalidate its access and refresh tokens.",
     "confirmRevoke": "Revoke",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "expires": "Expires if unused",
+    "olderDuplicate": "Older",
+    "olderDuplicateHint": "A newer connection exists for this assistant. Revoke this one if it is no longer used."
   },
   "empty": {
     "my": "No AI assistants are connected to your account in this workspace.",
@@ -57,10 +60,7 @@
     "claude": {
       "step1": "Open Customize → Connectors → Add custom connector.",
       "step2": "Enter a name, paste the MCP Server URL and click Add, then Connect.",
-      "openStep": "Open Claude with the name and URL already filled in:",
-      "addButton": "Add to Claude",
-      "confirmStep": "In Claude, check the details, click Add, then Connect.",
-      "manual": "Add it manually instead"
+      "confirmStep": "In Claude, check the details, click Add, then Connect."
     },
     "chatgpt": {
       "step1": "Open ChatGPT Plugins, select the + button, then choose Add custom MCP server.",
@@ -87,6 +87,13 @@
       "title": "{{client}} is connected",
       "tryAsking": "Go back to your assistant and try asking:",
       "done": "Done"
+    },
+    "openStep": "Open {{client}} with the details already filled in:",
+    "addButton": "Add to {{client}}",
+    "manual": "Add it manually instead",
+    "vscode": {
+      "confirmStep": "In VS Code, confirm the installation, then start the server and sign in.",
+      "manualStep": "Run \"MCP: Add Server\" from the Command Palette, choose HTTP and paste the MCP Server URL."
     }
   },
   "connect": "Connect an assistant",

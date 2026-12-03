@@ -35,7 +35,10 @@
     "revokeTitle": "Odwołać dostęp asystenta AI?",
     "revokeDescription": "Spowoduje to natychmiastowe odłączenie {{clientName}} oraz unieważnienie jego tokenów dostępu i odświeżania.",
     "confirmRevoke": "Odwołaj",
-    "cancel": "Anuluj"
+    "cancel": "Anuluj",
+    "expires": "Wygasa, jeśli nieużywane",
+    "olderDuplicate": "Starsze",
+    "olderDuplicateHint": "Istnieje nowsze połączenie dla tego asystenta. Unieważnij to, jeśli nie jest już używane."
   },
   "empty": {
     "my": "Żaden asystent AI nie jest połączony z Twoim kontem w tym obszarze roboczym.",
@@ -57,10 +60,7 @@
     "claude": {
       "step1": "Otwórz Dostosuj → Connectors → Add custom connector.",
       "step2": "Wpisz nazwę, wklej adres URL serwera MCP, kliknij Add, a następnie Connect.",
-      "openStep": "Otwórz Claude z już wypełnioną nazwą i adresem URL:",
-      "addButton": "Dodaj do Claude",
-      "confirmStep": "W Claude sprawdź dane, kliknij Add, a następnie Connect.",
-      "manual": "Dodaj ręcznie"
+      "confirmStep": "W Claude sprawdź dane, kliknij Add, a następnie Connect."
     },
     "chatgpt": {
       "step1": "Otwórz ChatGPT Plugins, kliknij przycisk +, a następnie wybierz Add custom MCP server.",
@@ -87,6 +87,13 @@
       "title": "Połączono: {{client}}",
       "tryAsking": "Wróć do asystenta i spróbuj zapytać:",
       "done": "Gotowe"
+    },
+    "openStep": "Otwórz {{client}} z już wypełnionymi danymi:",
+    "addButton": "Dodaj do {{client}}",
+    "manual": "Dodaj ręcznie",
+    "vscode": {
+      "confirmStep": "W VS Code potwierdź instalację, uruchom serwer i zaloguj się.",
+      "manualStep": "Uruchom „MCP: Add Server” z palety poleceń, wybierz HTTP i wklej adres URL serwera MCP."
     }
   },
   "connect": "Połącz asystenta",

@@ -18,6 +18,7 @@ import {
 } from '@/shared/antd-imports';
 import { IMcpConnection } from '@/types/mcp/mcp-oauth.types';
 import { MCP_CAPABILITIES } from './mcp-capabilities';
+import { McpInstallClient, mcpInstallLink } from './mcp-install-links';
 import McpPromptList from './McpPromptList';
 import McpTroubleshooting from './McpTroubleshooting';
 
@@ -33,16 +34,12 @@ interface ConnectGuideModalProps {
   /** A connection that appeared while the guide was open. */
   newConnection: IMcpConnection | null;
   onSelectClient: (client: string) => void;
-  onOpenClaude: () => void;
+  onOpenInstallLink: (client: McpInstallClient) => void;
   onCopyPrompt: (goal: string, prompt: string) => void;
   onOpenTopic: (topic: string) => void;
 }
 
 const SERVER_NAME = 'Worklenz';
-
-/** Opens Claude's "add custom connector" dialog with the name and URL filled in. */
-export const claudeConnectorLink = (mcpUrl: string) =>
-  `https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=${SERVER_NAME}&connectorUrl=${encodeURIComponent(mcpUrl)}`;
 
 const ConnectGuideModal: React.FC<ConnectGuideModalProps> = ({
   open,
@@ -53,7 +50,7 @@ const ConnectGuideModal: React.FC<ConnectGuideModalProps> = ({
   onCopySnippet,
   newConnection,
   onSelectClient,
-  onOpenClaude,
+  onOpenInstallLink,
   onCopyPrompt,
   onOpenTopic,
 }) => {
@@ -99,9 +96,6 @@ const ConnectGuideModal: React.FC<ConnectGuideModalProps> = ({
     />
   );
 
-  // Claude can only reach a public HTTPS server, so a local URL gets the manual steps.
-  const canPrefillClaude = mcpUrl.startsWith('https://');
-
   const manualClaudeSteps = [
     t('guide.claude.step1', {
       defaultValue: 'Open Customize → Connectors → Add custom connector.',
@@ -118,50 +112,65 @@ const ConnectGuideModal: React.FC<ConnectGuideModalProps> = ({
     </>,
   ];
 
+  // A one-click link to add the server, with the manual steps kept for when the link does nothing.
+  const installTab = (
+    client: McpInstallClient,
+    appName: string,
+    followUp: string,
+    manualSteps: React.ReactNode[]
+  ) => (
+    <>
+      {steps([
+        <>
+          {t('guide.openStep', {
+            client: appName,
+            defaultValue: 'Open {{client}} with the details already filled in:',
+          })}
+          <div>
+            <Button
+              type="primary"
+              icon={<ExportOutlined />}
+              href={mcpInstallLink(client, mcpUrl)}
+              target={client === 'claude' ? '_blank' : undefined}
+              rel="noopener noreferrer"
+              onClick={() => onOpenInstallLink(client)}
+            >
+              {t('guide.addButton', { client: appName, defaultValue: 'Add to {{client}}' })}
+            </Button>
+          </div>
+        </>,
+        followUp,
+        signIn,
+      ])}
+      <Collapse
+        ghost
+        size="small"
+        items={[
+          {
+            key: 'manual',
+            label: t('guide.manual', { defaultValue: 'Add it manually instead' }),
+            children: steps(manualSteps),
+          },
+        ]}
+      />
+    </>
+  );
+
   const tabs = [
     {
       key: 'claude',
       label: 'Claude',
-      children: canPrefillClaude ? (
-        <>
-          {steps([
-            <>
-              {t('guide.claude.openStep', {
-                defaultValue: 'Open Claude with the name and URL already filled in:',
-              })}
-              <div>
-                <Button
-                  type="primary"
-                  icon={<ExportOutlined />}
-                  href={claudeConnectorLink(mcpUrl)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={onOpenClaude}
-                >
-                  {t('guide.claude.addButton', { defaultValue: 'Add to Claude' })}
-                </Button>
-              </div>
-            </>,
+      // Claude can only reach a public HTTPS server, so a local URL gets the manual steps.
+      children: mcpUrl.startsWith('https://')
+        ? installTab(
+            'claude',
+            'Claude',
             t('guide.claude.confirmStep', {
               defaultValue: 'In Claude, check the details, click Add, then Connect.',
             }),
-            signIn,
-          ])}
-          <Collapse
-            ghost
-            size="small"
-            items={[
-              {
-                key: 'manual',
-                label: t('guide.claude.manual', { defaultValue: 'Add it manually instead' }),
-                children: steps(manualClaudeSteps),
-              },
-            ]}
-          />
-        </>
-      ) : (
-        steps([...manualClaudeSteps, signIn])
-      ),
+            manualClaudeSteps
+          )
+        : steps([...manualClaudeSteps, signIn]),
     },
     {
       key: 'claude-code',
@@ -199,19 +208,39 @@ const ConnectGuideModal: React.FC<ConnectGuideModalProps> = ({
     {
       key: 'cursor',
       label: 'Cursor',
-      children: steps([
-        <>
-          {t('guide.cursor.step1', {
-            defaultValue:
-              'Add Worklenz to your Cursor MCP configuration file (~/.cursor/mcp.json):',
-          })}
-          {snippet('cursor', cursorConfig)}
-        </>,
+      children: installTab(
+        'cursor',
+        'Cursor',
         t('guide.cursor.step2', {
           defaultValue: "Open Cursor's MCP settings and start the sign-in for worklenz.",
         }),
-        signIn,
-      ]),
+        [
+          <>
+            {t('guide.cursor.step1', {
+              defaultValue:
+                'Add Worklenz to your Cursor MCP configuration file (~/.cursor/mcp.json):',
+            })}
+            {snippet('cursor', cursorConfig)}
+          </>,
+        ]
+      ),
+    },
+    {
+      key: 'vscode',
+      label: 'VS Code',
+      children: installTab(
+        'vscode',
+        'VS Code',
+        t('guide.vscode.confirmStep', {
+          defaultValue: 'In VS Code, confirm the installation, then start the server and sign in.',
+        }),
+        [
+          t('guide.vscode.manualStep', {
+            defaultValue:
+              'Run "MCP: Add Server" from the Command Palette, choose HTTP and paste the MCP Server URL.',
+          }),
+        ]
+      ),
     },
     {
       key: 'other',

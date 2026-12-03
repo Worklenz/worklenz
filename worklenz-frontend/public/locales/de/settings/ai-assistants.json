@@ -35,7 +35,10 @@
     "revokeTitle": "Zugriff des KI-Assistenten widerrufen?",
     "revokeDescription": "Dadurch wird {{clientName}} sofort getrennt und seine Zugriffs- und Aktualisierungstokens werden ungültig.",
     "confirmRevoke": "Widerrufen",
-    "cancel": "Abbrechen"
+    "cancel": "Abbrechen",
+    "expires": "Läuft bei Nichtnutzung ab",
+    "olderDuplicate": "Älter",
+    "olderDuplicateHint": "Für diesen Assistenten gibt es eine neuere Verbindung. Widerrufen Sie diese, wenn sie nicht mehr genutzt wird."
   },
   "empty": {
     "my": "In diesem Arbeitsbereich sind keine KI-Assistenten mit Ihrem Konto verbunden.",
@@ -57,10 +60,7 @@
     "claude": {
       "step1": "Öffnen Sie Anpassen → Connectors → Add custom connector.",
       "step2": "Geben Sie einen Namen ein, fügen Sie die MCP-Server-URL ein und klicken Sie auf Add und dann auf Connect.",
-      "openStep": "Öffnen Sie Claude mit bereits ausgefülltem Namen und URL:",
-      "addButton": "Zu Claude hinzufügen",
-      "confirmStep": "Prüfen Sie in Claude die Angaben, klicken Sie auf Add und dann auf Connect.",
-      "manual": "Stattdessen manuell hinzufügen"
+      "confirmStep": "Prüfen Sie in Claude die Angaben, klicken Sie auf Add und dann auf Connect."
     },
     "chatgpt": {
       "step1": "Öffnen Sie ChatGPT Plugins, klicken Sie auf +, und wählen Sie Add custom MCP server.",
@@ -87,6 +87,13 @@
       "title": "{{client}} ist verbunden",
       "tryAsking": "Gehen Sie zurück zu Ihrem Assistenten und fragen Sie zum Beispiel:",
       "done": "Fertig"
+    },
+    "openStep": "Öffnen Sie {{client}} mit bereits ausgefüllten Angaben:",
+    "addButton": "Zu {{client}} hinzufügen",
+    "manual": "Stattdessen manuell hinzufügen",
+    "vscode": {
+      "confirmStep": "Bestätigen Sie in VS Code die Installation, starten Sie den Server und melden Sie sich an.",
+      "manualStep": "Führen Sie „MCP: Add Server“ in der Befehlspalette aus, wählen Sie HTTP und fügen Sie die MCP-Server-URL ein."
     }
   },
   "connect": "Assistent verbinden",

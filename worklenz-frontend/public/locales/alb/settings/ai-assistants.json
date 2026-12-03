@@ -35,7 +35,10 @@
     "revokeTitle": "Të revokohet aksesi i asistentit AI?",
     "revokeDescription": "Kjo do ta shkëputë menjëherë {{clientName}} dhe do të çaktivizojë tokenët e tij të aksesit dhe rifreskimit.",
     "confirmRevoke": "Revoko",
-    "cancel": "Anulo"
+    "cancel": "Anulo",
+    "expires": "Skadon nëse nuk përdoret",
+    "olderDuplicate": "Më e vjetër",
+    "olderDuplicateHint": "Ekziston një lidhje më e re për këtë asistent. Revokojeni këtë nëse nuk përdoret më."
   },
   "empty": {
     "my": "Asnjë asistent AI nuk është i lidhur me llogarinë tuaj në këtë hapësirë pune.",
@@ -57,10 +60,7 @@
     "claude": {
       "step1": "Hapni Personalizoni → Connectors → Add custom connector.",
       "step2": "Shkruani një emër, ngjitni URL-në e serverit MCP dhe klikoni Add, pastaj Connect.",
-      "openStep": "Hapni Claude me emrin dhe URL-në e plotësuar tashmë:",
-      "addButton": "Shto te Claude",
-      "confirmStep": "Në Claude kontrolloni të dhënat, klikoni Add, pastaj Connect.",
-      "manual": "Shtojeni manualisht"
+      "confirmStep": "Në Claude kontrolloni të dhënat, klikoni Add, pastaj Connect."
     },
     "chatgpt": {
       "step1": "Hapni ChatGPT Plugins, zgjidhni butonin +, pastaj Add custom MCP server.",
@@ -87,6 +87,13 @@
       "title": "{{client}} u lidh",
       "tryAsking": "Kthehuni te asistenti dhe provoni të pyesni:",
       "done": "U krye"
+    },
+    "openStep": "Hapni {{client}} me të dhënat e plotësuara tashmë:",
+    "addButton": "Shto te {{client}}",
+    "manual": "Shtojeni manualisht",
+    "vscode": {
+      "confirmStep": "Në VS Code konfirmoni instalimin, nisni serverin dhe identifikohuni.",
+      "manualStep": "Ekzekutoni \"MCP: Add Server\" nga paleta e komandave, zgjidhni HTTP dhe ngjitni URL-në e serverit MCP."
     }
   },
   "connect": "Lidh një asistent",

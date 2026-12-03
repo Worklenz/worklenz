@@ -14,6 +14,7 @@ import {
   Table,
   Tabs,
   Tag,
+  Tooltip,
   Typography,
   message,
   theme,
@@ -28,10 +29,10 @@ import {
 import { mcpConnectionsApiService } from '@/api/mcp/mcp-connections.api.service';
 import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
 import {
-  evt_mcp_add_to_claude_click,
   evt_mcp_connection_revoke,
   evt_mcp_connection_success,
   evt_mcp_example_prompt_copy,
+  evt_mcp_install_link_click,
   evt_mcp_server_url_copy,
   evt_mcp_settings_visit,
   evt_mcp_setup_guide_client_select,
@@ -42,6 +43,7 @@ import {
 import { IMcpConnection, IMcpConnectionsPayload } from '@/types/mcp/mcp-oauth.types';
 import logger from '@/utils/errorLogger';
 import ConnectGuideModal, { McpSnippetClient } from './ConnectGuideModal';
+import { olderDuplicateIds } from './connection-duplicates';
 import McpCapabilities from './McpCapabilities';
 import { useNewMcpConnection } from './useNewMcpConnection';
 
@@ -219,7 +221,7 @@ export const AiAssistantsSettings: React.FC = () => {
   );
 
   const buildColumns = useCallback(
-    (includeMember: boolean): ColumnsType<IMcpConnection> => {
+    (includeMember: boolean, olderIds: Set<string>): ColumnsType<IMcpConnection> => {
       const neverLabel = t('table.neverUsed', { defaultValue: 'Never' });
 
       const columns: ColumnsType<IMcpConnection> = [
@@ -227,10 +229,20 @@ export const AiAssistantsSettings: React.FC = () => {
           title: t('table.client', { defaultValue: 'Assistant' }),
           dataIndex: 'client_name',
           key: 'client_name',
-          render: (name: string) => (
+          render: (name: string, row: IMcpConnection) => (
             <Space size={8}>
               <RobotOutlined style={{ color: token.colorPrimary }} aria-hidden />
               <Typography.Text strong>{name}</Typography.Text>
+              {olderIds.has(row.id) && (
+                <Tooltip
+                  title={t('table.olderDuplicateHint', {
+                    defaultValue:
+                      'A newer connection exists for this assistant. Revoke this one if it is no longer used.',
+                  })}
+                >
+                  <Tag tabIndex={0}>{t('table.olderDuplicate', { defaultValue: 'Older' })}</Tag>
+                </Tooltip>
+              )}
             </Space>
           ),
         },
@@ -289,6 +301,14 @@ export const AiAssistantsSettings: React.FC = () => {
           ),
         },
         {
+          title: t('table.expires', { defaultValue: 'Expires if unused' }),
+          dataIndex: 'refresh_token_expires_at',
+          key: 'refresh_token_expires_at',
+          render: (value: string) => (
+            <Typography.Text type="secondary">{formatTimestamp(value, '-')}</Typography.Text>
+          ),
+        },
+        {
           title: t('table.actions', { defaultValue: 'Actions' }),
           key: 'actions',
           align: 'right',
@@ -324,8 +344,14 @@ export const AiAssistantsSettings: React.FC = () => {
     [handleRevoke, revokingId, t, token.colorPrimary]
   );
 
-  const myColumns = useMemo(() => buildColumns(false), [buildColumns]);
-  const workspaceColumns = useMemo(() => buildColumns(true), [buildColumns]);
+  const myColumns = useMemo(
+    () => buildColumns(false, olderDuplicateIds(data?.my_connections ?? [])),
+    [buildColumns, data?.my_connections]
+  );
+  const workspaceColumns = useMemo(
+    () => buildColumns(true, olderDuplicateIds(data?.workspace_connections ?? [])),
+    [buildColumns, data?.workspace_connections]
+  );
 
   const renderTable = (
     rows: IMcpConnection[],
@@ -508,7 +534,8 @@ export const AiAssistantsSettings: React.FC = () => {
         </Card>
       )}
 
-      {data.can_use_mcp && !data.is_guest && (
+      {/* Also shown without the Business plan, so users can see what they would get. */}
+      {!data.is_guest && (
         <McpCapabilities
           onCopyPrompt={(goal, prompt) => void handleCopyPrompt(goal, prompt, 'settings')}
         />
@@ -568,7 +595,7 @@ export const AiAssistantsSettings: React.FC = () => {
           onSelectClient={client =>
             trackMixpanelEvent(evt_mcp_setup_guide_client_select, { client })
           }
-          onOpenClaude={() => trackMixpanelEvent(evt_mcp_add_to_claude_click)}
+          onOpenInstallLink={client => trackMixpanelEvent(evt_mcp_install_link_click, { client })}
           onCopyPrompt={(goal, prompt) => void handleCopyPrompt(goal, prompt, 'connected_guide')}
           onOpenTopic={topic => trackMixpanelEvent(evt_mcp_troubleshooting_open, { topic })}
         />
