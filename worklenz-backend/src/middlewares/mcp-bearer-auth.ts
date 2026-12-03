@@ -123,7 +123,10 @@ export const mcpBearerAuth = async (req: Request, res: Response, next: NextFunct
             result: completed && !failed ? "success" : "error",
             errorCode: !completed ? "aborted" : failed ? String(res.statusCode) : undefined,
             durationMs: Date.now() - startedAt,
-          }).finally(release);
+          }).then((saved) => {
+            // An unlogged call stays counted by its reservation until that expires.
+            if (saved) release();
+          });
         };
         res.on("finish", logCall);
         res.on("close", logCall);

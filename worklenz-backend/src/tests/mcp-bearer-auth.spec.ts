@@ -260,7 +260,7 @@ describe("mcpBearerAuth rate-limit reservations", () => {
 
   it("logs a disconnected call before releasing its slot", async () => {
     let logged: () => void = () => undefined;
-    (recordToolCall as jest.Mock).mockReturnValue(new Promise<void>((resolve) => { logged = resolve; }));
+    (recordToolCall as jest.Mock).mockReturnValue(new Promise<boolean>((resolve) => { logged = () => resolve(true); }));
     const { listeners } = await start();
 
     listeners.close();
@@ -273,7 +273,7 @@ describe("mcpBearerAuth rate-limit reservations", () => {
   });
 
   it("logs a completed call once, although finish and close both fire", async () => {
-    (recordToolCall as jest.Mock).mockResolvedValue(undefined);
+    (recordToolCall as jest.Mock).mockResolvedValue(true);
     const { res, listeners } = await start();
 
     res.writableFinished = true;
@@ -282,5 +282,17 @@ describe("mcpBearerAuth rate-limit reservations", () => {
 
     expect(recordToolCall).toHaveBeenCalledTimes(1);
     expect(recordToolCall).toHaveBeenCalledWith(expect.objectContaining({ result: "success" }));
+  });
+
+  it("keeps the slot when the call could not be logged", async () => {
+    (recordToolCall as jest.Mock).mockResolvedValue(false);
+    const { res, listeners } = await start();
+
+    res.writableFinished = true;
+    listeners.finish();
+    await new Promise((resolve) => setImmediate(resolve));
+
+    expect(recordToolCall).toHaveBeenCalledTimes(1);
+    expect(release).not.toHaveBeenCalled();
   });
 });

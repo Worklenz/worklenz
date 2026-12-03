@@ -14,8 +14,9 @@ export interface IToolCallRecord {
   durationMs?: number;
 }
 
-// Records who called what, never the request or response content. A failed write must not fail the call.
-export const recordToolCall = async (record: IToolCallRecord): Promise<void> => {
+// Records who called what, never the request or response content. A failed write must not fail the call,
+// so it resolves false instead: the call is then missing from the rate-limit counts.
+export const recordToolCall = async (record: IToolCallRecord): Promise<boolean> => {
   try {
     await db.query(
       `INSERT INTO mcp_tool_calls
@@ -27,7 +28,9 @@ export const recordToolCall = async (record: IToolCallRecord): Promise<void> => 
         (record.targetIds ?? []).slice(0, 50), record.durationMs ?? null,
       ]
     );
+    return true;
   } catch (error) {
     log_error(error);
+    return false;
   }
 };

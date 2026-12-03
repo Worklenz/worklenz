@@ -69,6 +69,7 @@ mcpRouter.post("/", async (req: Request, res: Response) => {
   }
 
   try {
+    let auditFailed = false;
     const calls = requestedTools(req.body);
     if (calls.length) {
       const strictest: McpScope = calls.some((call) => call.scope === "write") ? "write" : "read";
@@ -81,14 +82,15 @@ mcpRouter.post("/", async (req: Request, res: Response) => {
         });
       }
       // Tool calls are logged before the response is sent. If the client disconnects first, they may
-      // still be running, so the reservation is left to expire.
+      // still be running, and if logging failed they are not counted anywhere else. In both cases the
+      // reservation is left to expire.
       res.on("close", () => {
-        if (res.writableFinished && limit.allowed) limit.release?.();
+        if (res.writableFinished && !auditFailed && limit.allowed) limit.release?.();
       });
     }
 
     const api = createApiClient(accessToken, getInternalApiUrl(req.socket.localPort));
-    const server = createMcpServer({ auth: mcpAuth, api });
+    const server = createMcpServer({ auth: mcpAuth, api, onAuditFailure: () => { auditFailed = true; } });
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
     res.on("close", () => {
       void transport.close();
