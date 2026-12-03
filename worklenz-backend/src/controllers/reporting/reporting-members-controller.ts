@@ -1414,7 +1414,7 @@ export default class ReportingMembersController extends ReportingControllerBaseW
       minMaxDateClause,
       team_id,
       team_member_id,
-      archived,
+      includeArchivedProjects(archived),
       req.user?.id as string,
       billableQuery,
       queryParams
@@ -1652,8 +1652,9 @@ export default class ReportingMembersController extends ReportingControllerBaseW
   }
 
   private static explicitRangeError(range: unknown): string | null {
-    // Nothing selected, including an empty query value, falls back to the preset
-    if (!Array.isArray(range) || (range.length === 1 && range[0] === "")) return null;
+    // Nothing selected, including an empty value, falls back to the preset
+    if (range === undefined || range === null || range === "") return null;
+    if (Array.isArray(range) && range.length === 1 && range[0] === "") return null;
     return validateReportingRequestShape({ date_range: range });
   }
 
@@ -1718,7 +1719,8 @@ export default class ReportingMembersController extends ReportingControllerBaseW
     return {
       teamMemberId: this.convertQueryParam(team_member_id),
       duration: this.convertQueryParam(duration),
-      dateRange: this.convertQueryParam(date_range),
+      // Keeps every value of a repeated parameter, so a partial range is refused rather than dropped
+      dateRange: this.convertQueryParam(Array.isArray(date_range) ? date_range.join(",") : date_range),
       billable: this.convertQueryParam(billable),
       search: this.convertQueryParam(search),
     };

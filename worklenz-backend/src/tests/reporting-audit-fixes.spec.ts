@@ -238,6 +238,21 @@ describe("reporting audit fixes", () => {
   });
 
   describe("R-19: legacy timelogs-flat endpoint sets Deprecation headers and uses timezone-aware dates", () => {
+    it("refuses a date_range that is not a list", async () => {
+      const res = createMockResponse();
+      await ReportingMembersController.getTimelogsFlat(createMockRequest({ body: { date_range: "2026-11-01,2026-11-30" } }), res);
+      expect(res.status).toHaveBeenCalledWith(400);
+    });
+
+    it("refuses a repeated export date_range with an empty first value", async () => {
+      for (const handler of ["exportTimelogsFlatCSV", "exportTimelogsFlatExcel"] as const) {
+        const res = createMockResponse();
+        res.setHeader = jest.fn();
+        await ReportingMembersController[handler](createMockRequest({ query: { date_range: ["", "2026-11-30"] } }), res);
+        expect(res.status).toHaveBeenCalledWith(400);
+      }
+    });
+
     it("sets Deprecation and Link headers and queries with AT TIME ZONE", async () => {
       query.mockImplementation(async (sql: string) => {
         if (sql.includes("tz.name as timezone")) return { rows: [{ timezone: "Asia/Colombo" }] };
