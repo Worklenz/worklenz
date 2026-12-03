@@ -305,18 +305,28 @@ const TaskDrawerActivityLog = ({ refreshTrigger = 0, isActive = true }: TaskDraw
 
       case IActivityLogAttributeTypes.TIME_LOG: {
         const isMove = activity.source === 'moved_to' || activity.source === 'moved_from';
-        const previousLabel = isMove && activity.source === 'moved_from'
-          ? t('taskActivityLogTab.movedFrom', {
-              defaultValue: 'From {{location}}',
-              location: activity.previous || t('taskActivityLogTab.none', { defaultValue: 'None' }),
-            })
-          : activity.previous;
-        const currentLabel = isMove && activity.source === 'moved_to'
-          ? t('taskActivityLogTab.movedTo', {
-              defaultValue: 'To {{location}}',
-              location: activity.current || t('taskActivityLogTab.none', { defaultValue: 'None' }),
-            })
-          : activity.current;
+        const previousLabel =
+          isMove && activity.source === 'moved_from'
+            ? activity.previous
+              ? t('taskActivityLogTab.movedFrom', {
+                  defaultValue: 'From {{location}}',
+                  location: activity.previous,
+                })
+              : t('taskActivityLogTab.movedFromRestricted', {
+                  defaultValue: 'From another project',
+                })
+            : activity.previous;
+        const currentLabel =
+          isMove && activity.source === 'moved_to'
+            ? activity.current
+              ? t('taskActivityLogTab.movedTo', {
+                  defaultValue: 'To {{location}}',
+                  location: activity.current,
+                })
+              : t('taskActivityLogTab.movedToRestricted', {
+                  defaultValue: 'To another project',
+                })
+            : activity.current;
 
         return (
           <Flex gap={4} align="center" wrap="wrap">

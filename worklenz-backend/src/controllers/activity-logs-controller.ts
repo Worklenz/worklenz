@@ -8,6 +8,7 @@ import {ServerResponse} from "../models/server-response";
 import WorklenzControllerBase from "./worklenz-controller-base";
 import HandleExceptions from "../decorators/handle-exceptions";
 import {formatDuration, formatLogText, getColor} from "../shared/utils";
+import {resolveAuthorizedMoveLocation} from "../shared/activity-log-move-location";
 
 export default class ActivitylogsController extends WorklenzControllerBase {
   @HandleExceptions()
@@ -35,7 +36,7 @@ export default class ActivitylogsController extends WorklenzControllerBase {
     const formatTimeLogValue = (value: unknown) => {
       if (value == null || value === "") return null;
       const asString = String(value);
-      // Duration seconds stay numeric; move labels are "Project / Task".
+      // Duration seconds stay numeric; move labels are resolved separately.
       if (/^\d+(\.\d+)?$/.test(asString.trim())) {
         return formatDuration(moment.duration(Number(asString), "seconds"));
       }
@@ -52,8 +53,16 @@ export default class ActivitylogsController extends WorklenzControllerBase {
         log.current = formatDuration(moment.duration(log.current, "minutes"));
       }
       if (log.attribute_type === "time_log") {
-        log.previous = formatTimeLogValue(log.previous);
-        log.current = formatTimeLogValue(log.current);
+        if (log.source === "moved_to") {
+          log.previous = formatTimeLogValue(log.previous);
+          log.current = await resolveAuthorizedMoveLocation(log.current, req.user?.id);
+        } else if (log.source === "moved_from") {
+          log.previous = await resolveAuthorizedMoveLocation(log.previous, req.user?.id);
+          log.current = formatTimeLogValue(log.current);
+        } else {
+          log.previous = formatTimeLogValue(log.previous);
+          log.current = formatTimeLogValue(log.current);
+        }
       }
       if (log.assigned_user) log.assigned_user.color_code = getColor(log.assigned_user.name);
       log.done_by.color_code = getColor(log.done_by.name);

@@ -255,6 +255,8 @@
     "movedThe": "移动了 ",
     "movedTo": "至 {{location}}",
     "movedFrom": "自 {{location}}",
+    "movedToRestricted": "至其他项目",
+    "movedFromRestricted": "自其他项目",
     "periodSuffix": "。",
     "attributes": {
       "status": "状态",

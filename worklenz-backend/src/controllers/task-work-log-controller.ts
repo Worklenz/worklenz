@@ -383,9 +383,7 @@ export default class TaskWorklogController extends WorklenzControllerBase {
       const logRes = await client.query(
         `SELECT twl.logged_by_timer,
                 twl.time_spent,
-                p.team_id,
-                t.name AS task_name,
-                p.name AS project_name
+                p.team_id
          FROM task_work_log twl
          JOIN tasks t ON t.id = twl.task_id
          JOIN projects p ON p.id = t.project_id
@@ -396,13 +394,9 @@ export default class TaskWorklogController extends WorklenzControllerBase {
       const isTimer = Boolean(logRes.rows[0]?.logged_by_timer);
       const previousTimeSpent = logRes.rows[0]?.time_spent;
       const teamId = req.user?.team_id || access.team_id || logRes.rows[0]?.team_id;
-      const sourceLocation = logRes.rows[0]
-        ? `${logRes.rows[0].project_name} / ${logRes.rows[0].task_name}`
-        : oldTaskId;
 
       // Destination authorization must run before the UPDATE (team boundary +
       // VIEW_PROJECT + canUserEditTask). Without this, new_task_id is an IDOR.
-      let destinationLocation: string | null = null;
       if (wantsMove) {
         const moveAccess = await resolveTimeLogMoveDestinationAccess({
           destinationTaskId: new_task_id,
@@ -417,7 +411,6 @@ export default class TaskWorklogController extends WorklenzControllerBase {
             .send(new ServerResponse(false, null, moveAccess.message));
         }
         targetTaskId = moveAccess.destination.task_id;
-        destinationLocation = moveAccess.destination.location_label;
       }
 
       const additions: DailyTimeEntry[] = [
@@ -475,6 +468,8 @@ export default class TaskWorklogController extends WorklenzControllerBase {
       const [data] = result.rows;
 
       // Audit trail inside the same transaction as the move/update.
+      // Store related task IDs only — never cross-project names. Activity log
+      // readers resolve labels only when they have VIEW_PROJECT on that project.
       if (oldTaskId && data?.task_id && oldTaskId !== data.task_id) {
         await logTimeLogActivity({
           task_id: oldTaskId,
@@ -482,7 +477,7 @@ export default class TaskWorklogController extends WorklenzControllerBase {
           team_id: teamId,
           log_type: IActivityLogChangeType.UPDATE,
           old_value: previousTimeSpent,
-          new_value: destinationLocation || data.task_id,
+          new_value: data.task_id,
           next_string: "moved_to",
           client,
         });
@@ -491,7 +486,7 @@ export default class TaskWorklogController extends WorklenzControllerBase {
           user_id: req.user?.id,
           team_id: teamId,
           log_type: IActivityLogChangeType.UPDATE,
-          old_value: sourceLocation,
+          old_value: oldTaskId,
           new_value: seconds_spent,
           next_string: "moved_from",
           client,

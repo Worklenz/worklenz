@@ -255,6 +255,8 @@
     "movedThe": "a déplacé le ",
     "movedTo": "Vers {{location}}",
     "movedFrom": "Depuis {{location}}",
+    "movedToRestricted": "Vers un autre projet",
+    "movedFromRestricted": "Depuis un autre projet",
     "periodSuffix": ".",
     "attributes": {
       "status": "statut",
