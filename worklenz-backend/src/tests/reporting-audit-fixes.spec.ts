@@ -6,6 +6,7 @@ import {
   groupByViewerDay,
   parseCalendarDate,
   reportingExportDate,
+  readQueryDateRange,
   reportingPeriodLabel,
   validateReportingRequestShape,
 } from "../controllers/reporting/reporting-date-range";
@@ -235,15 +236,24 @@ describe("reporting audit fixes", () => {
     });
 
     it.each(["export", "exportTimeLogs", "exportActivityLogs"] as const)(
-      "refuses an unreadable range in the member %s instead of exporting every date", async handler => {
-        query.mockReset();
-        const res = createMockResponse();
+      "refuses an unreadable range in the member %s instead of exporting other dates", async handler => {
+        for (const date_range of ["2026-11-01,not-a-date", ["2026-11-01", "not-a-date"]]) {
+          query.mockReset();
+          const res = createMockResponse();
 
-        await ReportingMembersController[handler](createMockRequest({ query: { date_range: "2026-11-01,not-a-date" } }), res);
+          await ReportingMembersController[handler](createMockRequest({ query: { date_range } }), res);
 
-        expect(res.status).toHaveBeenCalledWith(400);
-        expect(query).not.toHaveBeenCalled();
+          expect(res.status).toHaveBeenCalledWith(400);
+          expect(query).not.toHaveBeenCalled();
+        }
       });
+
+    it("reads a repeated date_range as the range it spells out", () => {
+      expect(readQueryDateRange(["2026-11-01", "2026-11-30"])).toEqual({ dateRange: ["2026-11-01", "2026-11-30"], error: null });
+      expect(readQueryDateRange("")).toEqual({ dateRange: [""], error: null });
+      expect(readQueryDateRange(undefined)).toEqual({ dateRange: [], error: null });
+      expect(readQueryDateRange({ from: "2026-11-01" }).error).toContain("Invalid date_range");
+    });
 
     it("returns 400 from reporting endpoints on invalid date_range", async () => {
       const badReq = createMockRequest({ body: { id: "p-1", date_range: ["2026-11-30", "2026-11-01"] } });

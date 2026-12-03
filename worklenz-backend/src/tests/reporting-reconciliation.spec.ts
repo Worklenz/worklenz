@@ -335,6 +335,46 @@ const enabled = process.env.RECONCILIATION_DB === "1";
     }
   });
 
+  it("records where an entry ended up when its task is deleted during an edit", async () => {
+    const taskId = randomUUID();
+    const setup = await db.connect();
+    try {
+      await setup.query("SET session_replication_role = replica");
+      await setup.query(
+        `INSERT INTO tasks (id, project_id, name, task_no, billable, priority_id, reporter_id, status_id)
+         VALUES ($1, $2, 'Deleted mid edit', 98, TRUE, $3, $4, $5)`,
+        [taskId, id.p1, randomUUID(), id.viewer, randomUUID()]
+      );
+    } finally {
+      await setup.query("SET session_replication_role = DEFAULT");
+      setup.release();
+    }
+    const logId = await addLog(id.userA, taskId, "2026-11-18T06:00:00Z");
+    const editor = await db.connect();
+    const deleter = await db.connect();
+    let seen: string;
+    try {
+      await editor.query("BEGIN");
+      await editor.query("UPDATE task_work_log SET created_at = '2026-11-19T06:00:00Z' WHERE id = $1", [logId]);
+      await deleter.query("BEGIN");
+      const pid = (await deleter.query("SELECT pg_backend_pid() AS pid")).rows[0].pid;
+      const deletion = deleter.query("DELETE FROM tasks WHERE id = $1", [taskId]);
+      const blocked = async () => (await db.query("SELECT cardinality(pg_blocking_pids($1)) > 0 AS blocked", [pid])).rows[0].blocked;
+      while (!(await blocked())) await new Promise(resolve => setTimeout(resolve, 10));
+      await editor.query("COMMIT");
+      await deletion;
+      // The edit is committed and the deletion not yet: this view shows the entry on its new day.
+      seen = (await timeSheet({ date_range: ["2026-11-19", "2026-11-19"] })).totals.view_snapshot;
+      await deleter.query("COMMIT");
+    } finally {
+      editor.release();
+      deleter.release();
+    }
+
+    const { totals } = await timeSheet({ date_range: ["2026-11-19", "2026-11-19"], changes_since: seen });
+    expect([totals.changed_entries, totals.removed_entries]).toEqual([0, 1]);
+  });
+
   it("reports an entry whose new description no longer matches the search as removed", async () => {
     const logId = await addLog(id.userA, id.task1, "2026-11-27T06:00:00Z");
     await db.query("UPDATE task_work_log SET description = 'invoice' WHERE id = $1", [logId]);

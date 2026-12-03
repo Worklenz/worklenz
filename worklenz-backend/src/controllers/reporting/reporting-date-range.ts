@@ -204,3 +204,13 @@ export function explicitRangeError(range: unknown): string | null {
   if (Array.isArray(range) && range.length === 1 && range[0] === "") return null;
   return validateReportingRequestShape({ date_range: range });
 }
+
+/**
+ * Reads `date_range` from a query string: comma-joined, or repeated and so already a list.
+ * Anything else that was sent is reported rather than dropped for the preset.
+ */
+export function readQueryDateRange(value: unknown): { dateRange: string[]; error: string | null } {
+  const range = typeof value === "string" ? value.split(",") : value ?? [];
+  const error = explicitRangeError(range);
+  return { dateRange: error ? [] : range as string[], error };
+}

@@ -79,6 +79,9 @@ exports.up = (pgm) => pgm.sql(`
   -- Deleting a task takes its entries with it, after the task can no longer be read.
   CREATE OR REPLACE FUNCTION record_task_time_log_removals() RETURNS TRIGGER AS $$
   BEGIN
+    -- Lets an edit still in flight commit first, so the copy holds where each entry ended up.
+    PERFORM 1 FROM task_work_log WHERE task_id = OLD.id FOR UPDATE;
+
     INSERT INTO task_work_log_removals
       (log_id, task_id, project_id, user_id, billable, task_name, task_no, description, created_at, inserted_xid)
     SELECT l.id, l.task_id, OLD.project_id, l.user_id, OLD.billable, OLD.name, OLD.task_no, l.description,

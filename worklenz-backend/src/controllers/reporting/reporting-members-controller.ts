@@ -9,7 +9,7 @@ import { DATE_RANGES, TASK_PRIORITY_COLOR_ALPHA } from "../../shared/constants";
 import { formatDuration, getColor, int } from "../../shared/utils";
 import ReportingControllerBaseWithTimezone from "./reporting-controller-base-with-timezone";
 import ReportingControllerBase from "./reporting-controller-base";
-import { buildTimezoneDateRangeClause, explicitRangeError, groupByViewerDay, parseCalendarDate, pinReportingPeriod, reportingExportDate, reportingPeriodLabel, reportingToday, resolveReportingDateRange } from "./reporting-date-range";
+import { buildTimezoneDateRangeClause, explicitRangeError, groupByViewerDay, parseCalendarDate, pinReportingPeriod, readQueryDateRange, reportingExportDate, reportingPeriodLabel, reportingToday, resolveReportingDateRange } from "./reporting-date-range";
 import { includeArchivedProjects } from "./reporting-rules";
 import Excel from "exceljs";
 
@@ -496,11 +496,7 @@ export default class ReportingMembersController extends ReportingControllerBaseW
     const { duration, date_range } = req.query;
     const archived = includeArchivedProjects(req.query.archived);
 
-    let dateRange: string[] = [];
-    if (typeof date_range === "string") {
-      dateRange = date_range.split(",");
-    }
-    const rangeError = explicitRangeError(dateRange);
+    const { dateRange, error: rangeError } = readQueryDateRange(date_range);
     if (rangeError) {
       return res.status(400).send(new ServerResponse(false, null, rangeError));
     }
@@ -590,12 +586,8 @@ export default class ReportingMembersController extends ReportingControllerBaseW
 
     const includeArchived = includeArchivedProjects(req.query.archived);
 
-    let dateRange: string[] = [];
-    if (typeof date_range === "string") {
-      dateRange = date_range.split(",");
-    }
+    const { dateRange, error: rangeError } = readQueryDateRange(date_range);
 
-    const rangeError = explicitRangeError(dateRange);
     if (rangeError) {
       return res.status(400).send(new ServerResponse(false, null, rangeError));
     }
@@ -681,12 +673,8 @@ export default class ReportingMembersController extends ReportingControllerBaseW
     const { duration, date_range, team_id, team_member_id } = req.query;
     const includeArchived = includeArchivedProjects(req.query.archived);
 
-    let dateRange: string[] = [];
-    if (typeof date_range === "string") {
-      dateRange = date_range.split(",");
-    }
+    const { dateRange, error: rangeError } = readQueryDateRange(date_range);
 
-    const rangeError = explicitRangeError(dateRange);
     if (rangeError) {
       return res.status(400).send(new ServerResponse(false, null, rangeError));
     }

@@ -6,7 +6,7 @@ import { IWorkLenzResponse } from "../../interfaces/worklenz-response";
 import { ServerResponse } from "../../models/server-response";
 import { getColor, int, log_error } from "../../shared/utils";
 import ReportingControllerBase from "./reporting-controller-base";
-import { buildTimezoneDateRangeClause, explicitRangeError, pinReportingPeriod, reportingExportDate, reportingPeriodLabel, resolveReportingDateRange, validateReportingRequestShape } from "./reporting-date-range";
+import { buildTimezoneDateRangeClause, pinReportingPeriod, readQueryDateRange, reportingExportDate, reportingPeriodLabel, resolveReportingDateRange, validateReportingRequestShape } from "./reporting-date-range";
 import { billableClause, includeArchivedProjects, SqlParams } from "./reporting-rules";
 import {
   CapacityCount, capacityThroughDate, countCapacity, DEFAULT_UTILIZATION_THRESHOLDS,
@@ -223,8 +223,7 @@ export default class ReportingAllocationController extends ReportingControllerBa
 
     const duration = req.query.duration;
 
-    const dateRange = (req.query.date_range as string)?.split(",") || [];
-    const rangeError = explicitRangeError(dateRange);
+    const { dateRange, error: rangeError } = readQueryDateRange(req.query.date_range);
     if (rangeError) {
       return res.status(400).send(new ServerResponse(false, null, rangeError));
     }
