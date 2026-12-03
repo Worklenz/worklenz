@@ -6,6 +6,7 @@
   "excelButton": "Sobresalir",
   "projectColumn": "Proyecto",
   "estimatedVsActualColumn": "Estimado vs Real",
+  "estimatedVsActualTooltip": "Totales históricos, incluidas las tareas archivadas",
   "tasksProgressColumn": "Progreso de Tareas",
   "lastActivityColumn": "Última Actividad",
   "statusColumn": "Estado",

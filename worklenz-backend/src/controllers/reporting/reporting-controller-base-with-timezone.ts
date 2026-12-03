@@ -2,7 +2,7 @@ import WorklenzControllerBase from "../worklenz-controller-base";
 import { IWorkLenzRequest } from "../../interfaces/worklenz-request";
 import db from "../../config/db";
 import moment from "moment-timezone";
-import { parseCalendarDate } from "./reporting-date-range";
+import { parseCalendarDate, resolveReportingDateRange } from "./reporting-date-range";
 import { DATE_RANGES } from "../../shared/constants";
 
 export default abstract class ReportingControllerBaseWithTimezone extends WorklenzControllerBase {
@@ -126,26 +126,12 @@ export default abstract class ReportingControllerBaseWithTimezone extends Workle
     let startDate;
     let endDate;
 
-    switch (key) {
-      case DATE_RANGES.YESTERDAY:
-        startDate = now.clone().subtract(1, "day").startOf("day");
-        endDate = now.clone().startOf("day");
-        break;
-      case DATE_RANGES.LAST_WEEK:
-        startDate = now.clone().subtract(1, "week").startOf("day");
-        endDate = now.clone().startOf("day");
-        break;
-      case DATE_RANGES.LAST_MONTH:
-        startDate = now.clone().subtract(1, "month").startOf("day");
-        endDate = now.clone().startOf("day");
-        break;
-      case DATE_RANGES.LAST_QUARTER:
-        startDate = now.clone().subtract(3, "months").startOf("day");
-        endDate = now.clone().startOf("day").add(1, "day");
-        break;
-      default:
-        return { clause: "", params: [] };
-    }
+    // Presets mean the same here as everywhere else.
+    const preset = resolveReportingDateRange(key, null, userTimezone);
+    if (!preset) return { clause: "", params: [] };
+    const zone = moment.tz.zone(userTimezone) ? userTimezone : "UTC";
+    startDate = moment.tz(preset.from, "YYYY-MM-DD", zone).startOf("day");
+    endDate = moment.tz(preset.to, "YYYY-MM-DD", zone).startOf("day").add(1, "day");
 
     if (startDate && endDate) {
       const startUtc = startDate.utc().format("YYYY-MM-DD HH:mm:ss");

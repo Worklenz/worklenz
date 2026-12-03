@@ -153,3 +153,9 @@ export function validateReportingRequestShape(payload: Record<string, unknown> |
   return null;
 }
 
+/** A client-supplied instant, or null when it is not a valid ISO timestamp. */
+export function parseTimestamp(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const parsed = moment(value, moment.ISO_8601, true);
+  return parsed.isValid() ? parsed.toISOString() : null;
+}

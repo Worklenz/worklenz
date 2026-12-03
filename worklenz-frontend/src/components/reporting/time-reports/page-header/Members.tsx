@@ -140,6 +140,8 @@ const Members: React.FC = () => {
     membersByTeamLead.length > 0 && membersByTeamLead.every(member => member.selected);
   const isNoneSelected =
     membersByTeamLead.length > 0 && !membersByTeamLead.some(member => member.selected);
+  // With nobody listed there is no selection to change
+  const isListEmpty = membersByTeamLead.length === 0;
 
   // Apply search filter to the team-lead-filtered members
   const filteredMembers = membersByTeamLead.filter(member =>
@@ -544,12 +546,12 @@ const Members: React.FC = () => {
                 type="link"
                 size="small"
                 onClick={handleSelectAllClick}
-                disabled={isAllSelected}
+                disabled={isAllSelected || isListEmpty}
                 style={{
                   padding: '0 2px',
                   height: 'auto',
                   fontSize: '11px',
-                  color: isAllSelected ? colors.linkDisabled : colors.linkActive,
+                  color: isAllSelected || isListEmpty ? colors.linkDisabled : colors.linkActive,
                 }}
               >
                 {t('selectAll')}
@@ -559,12 +561,12 @@ const Members: React.FC = () => {
                 type="link"
                 size="small"
                 onClick={handleClearAll}
-                disabled={isNoneSelected}
+                disabled={isNoneSelected || isListEmpty}
                 style={{
                   padding: '0 2px',
                   height: 'auto',
                   fontSize: '11px',
-                  color: isNoneSelected ? colors.linkDisabled : colors.errorColor,
+                  color: isNoneSelected || isListEmpty ? colors.linkDisabled : colors.errorColor,
                 }}
               >
                 {t('clearAll')}

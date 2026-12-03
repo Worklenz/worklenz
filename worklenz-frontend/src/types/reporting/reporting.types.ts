@@ -416,13 +416,20 @@ export interface IRPTTimeMember {
   utilization_percent?: string;
   over_under_utilized_hours?: string;
   utilization_state?: string;
+  total_working_hours?: number;
 }
 export interface IRPTTimeTotals {
   total_estimated_hours?: string;
   total_time_logs?: string;
   total_utilization?: string;
   utilization_thresholds?: { min: number; max: number };
+  utilization_time_logs?: string;
+  full_period_capacity_hours?: string;
+  capacity_through?: string | null;
+  changed_entries?: number | null;
   generated_at?: string;
+  utilization_state?: 'under' | 'optimal' | 'over';
+  change_cursor?: string;
   resolved_range?: { from: string; to: string; timezone: string };
   capacity_breakdown?: IRPTCapacityBreakdown[];
 }

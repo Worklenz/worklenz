@@ -6,6 +6,7 @@
   "excelButton": "Excel",
   "projectColumn": "Projeto",
   "estimatedVsActualColumn": "Estimado Vs Real",
+  "estimatedVsActualTooltip": "Totais de todo o período, incluindo tarefas arquivadas",
   "tasksProgressColumn": "Progresso das Tarefas",
   "lastActivityColumn": "Última Atividade",
   "statusColumn": "Estado",

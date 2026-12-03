@@ -40,7 +40,8 @@ describe('utilization summary', () => {
     const wrap = (logged: string, capacity: string, loading: boolean) => (
       <Profiler id="summary" onRender={() => snapshots.push(document.body.textContent ?? '')}>
         <TotalTimeUtilization showToggleButton={false} loading={loading} totals={{
-          total_time_logs: logged, total_estimated_hours: capacity, total_utilization: '0',
+          total_time_logs: logged, total_estimated_hours: capacity,
+          total_utilization: ((Number(logged) / Number(capacity)) * 100).toFixed(2),
         }} />
       </Profiler>
     );
@@ -57,21 +58,25 @@ describe('utilization summary', () => {
 
   it('shows the configured lower boundary in the under-utilization label', () => {
     render(<TotalTimeUtilization showToggleButton={false} totals={{
-      total_time_logs: '707.35', total_estimated_hours: '1120', total_utilization: '63.16',
+      total_time_logs: '707.35', total_estimated_hours: '1120', total_utilization: '63.2',
+      utilization_thresholds: { min: 80, max: 100 },
     }} />);
 
     expect(screen.getByText('Under-utilized (Under 80%)')).toBeTruthy();
     expect(screen.queryByText('Under-utilized (Under 90%)')).toBeNull();
   });
 
-  it('does not let the backend default thresholds override the configured policy', () => {
+  it('compares only the time inside the capacity period and reports later changes', () => {
     render(<TotalTimeUtilization showToggleButton={false} totals={{
-      total_time_logs: '85', total_estimated_hours: '100', total_utilization: '85',
-      utilization_thresholds: { min: 90, max: 110 },
+      total_time_logs: '92', utilization_time_logs: '85', total_estimated_hours: '100', total_utilization: '85.0',
+      utilization_thresholds: { min: 80, max: 100 }, full_period_capacity_hours: '160',
+      capacity_through: '2026-12-02', generated_at: '2026-12-03T06:00:00.000Z', changed_entries: 3,
     }} />);
 
-    expect(screen.queryByText('Under-utilized (Under 90%)')).toBeNull();
     expect(screen.getByText('Within target capacity')).toBeTruthy();
+    expect(screen.getByText('-15.0h')).toBeTruthy();
+    expect(screen.getByText('Capacity counted through 2026-12-02. Full period: 160 h.')).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toContain('3');
   });
 
   it('shows the working-day calculation and time-off deduction', () => {
@@ -89,5 +94,24 @@ describe('utilization summary', () => {
     expect(screen.getByText('Working days: 20 × hours per day: 8 × members: 6 = 960 hours')).toBeTruthy();
     expect(screen.getByText('−32 h')).toBeTruthy();
     expect(screen.getAllByText('928 h')).toHaveLength(2);
+  });
+
+  it('uses the backend status where the rounded percentage sits on a threshold', () => {
+    render(<TotalTimeUtilization showToggleButton={false} totals={{
+      total_time_logs: '110.04', total_estimated_hours: '100', total_utilization: '110.0',
+      utilization_state: 'over', utilization_thresholds: { min: 90, max: 110 },
+    }} />);
+
+    expect(screen.getByText('Over-utilized (Over 110%)')).toBeTruthy();
+  });
+
+  it('shows no percentage or period note when the response has neither', () => {
+    render(<TotalTimeUtilization showToggleButton={false} totals={{
+      total_time_logs: '1', total_estimated_hours: '0', total_utilization: '100+',
+      generated_at: '2026-12-03T06:00:00.000Z',
+    }} />);
+
+    expect(screen.getByText('No expected capacity')).toBeTruthy();
+    expect(screen.queryByText(/This period has not started/)).toBeNull();
   });
 });

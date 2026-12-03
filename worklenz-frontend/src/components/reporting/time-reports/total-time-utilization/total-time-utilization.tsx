@@ -37,17 +37,9 @@ const TotalTimeUtilization: React.FC<TotalTimeUtilizationProps> = ({
 }) => {
   const { t } = useTranslation('time-report');
   const isDark = useAppSelector(state => state.themeReducer.mode) === 'dark';
-  const workPolicySettings = useAppSelector(
-    state => (state.adminCenterReducer as any)?.workPolicySettings
-  );
-  const utilizationMinThreshold =
-    workPolicySettings?.utilization_optimal_min_threshold_percent ??
-    totals.utilization_thresholds?.min ??
-    90;
-  const utilizationMaxThreshold =
-    workPolicySettings?.utilization_optimal_max_threshold_percent ??
-    totals.utilization_thresholds?.max ??
-    110;
+  // The backend reads the organization's thresholds and labels members with them.
+  const utilizationMinThreshold = totals.utilization_thresholds?.min ?? 90;
+  const utilizationMaxThreshold = totals.utilization_thresholds?.max ?? 110;
   const [isVisible, setIsVisible] = useState(() => {
     if (!showToggleButton) return true;
     const stored = localStorage.getItem('totalTimeUtilizationVisible');
@@ -68,17 +60,21 @@ const TotalTimeUtilization: React.FC<TotalTimeUtilizationProps> = ({
   const utilizationData = useMemo(() => {
     const timeLogged = parseFloat(totals.total_time_logs || '0');
     const estimatedHours = parseFloat(totals.total_estimated_hours || '0');
-    const utilizationPercent = estimatedHours > 0 ? (timeLogged / estimatedHours) * 100 : 0;
+    // Time that falls inside the capacity period; today is excluded from both.
+    const comparedHours = parseFloat(totals.utilization_time_logs ?? totals.total_time_logs ?? '0');
+    const utilizationPercent = parseFloat(totals.total_utilization || '0');
 
-    // Time logged against no expected capacity is over target, not under it
+    // The backend judges the unrounded ratio; the fallback covers a response without it.
+    // Time logged against no expected capacity is over target, not under it.
     const status =
-      estimatedHours <= 0 && timeLogged > 0
+      totals.utilization_state ??
+      (estimatedHours <= 0 && comparedHours > 0
         ? 'over'
         : utilizationPercent < utilizationMinThreshold
           ? 'under'
           : utilizationPercent > utilizationMaxThreshold
             ? 'over'
-            : 'optimal';
+            : 'optimal');
     const statusConfigs = {
       under: {
         color: '#faad14',
@@ -97,8 +93,9 @@ const TotalTimeUtilization: React.FC<TotalTimeUtilizationProps> = ({
     const config = statusConfigs[status];
     return {
       timeLogged,
+      comparedHours,
       estimatedHours,
-      utilizationPercent: Math.round(utilizationPercent * 100) / 100,
+      utilizationPercent,
       status,
       statusColor: config.color,
       statusText: config.text,
@@ -187,8 +184,8 @@ const TotalTimeUtilization: React.FC<TotalTimeUtilizationProps> = ({
     </Card>
   );
 
-  const isOver = utilizationData.timeLogged > utilizationData.estimatedHours;
-  const variance = (utilizationData.timeLogged - utilizationData.estimatedHours).toFixed(1);
+  const isOver = utilizationData.comparedHours > utilizationData.estimatedHours;
+  const variance = (utilizationData.comparedHours - utilizationData.estimatedHours).toFixed(1);
 
   return (
     <div style={{ marginBottom: '16px' }}>
@@ -276,7 +273,9 @@ const TotalTimeUtilization: React.FC<TotalTimeUtilizationProps> = ({
                   flexShrink: 0,
                 }}
               >
-                {utilizationData.utilizationPercent}%
+                {totals.total_utilization === '100+'
+                  ? t('noExpectedCapacity', { defaultValue: 'No expected capacity' })
+                  : `${utilizationData.utilizationPercent}%`}
               </div>
               <div style={{ flex: '1 1 180px', minWidth: 0 }}>
                 <Progress
@@ -331,6 +330,40 @@ const TotalTimeUtilization: React.FC<TotalTimeUtilizationProps> = ({
               </span>
             }
           />
+        </Flex>
+      )}
+      {isVisible && !loading && totals.generated_at && (
+        <Flex vertical gap={4} style={{ marginTop: 8, fontSize: 11, color: colors.text.tertiary }}>
+          {totals.capacity_through !== undefined && (
+            <span>
+              {totals.capacity_through
+                ? t('capacityThrough', {
+                    defaultValue: 'Capacity counted through {{date}}. Full period: {{hours}} h.',
+                    date: totals.capacity_through,
+                    hours: totals.full_period_capacity_hours ?? '0',
+                  })
+                : t('capacityNotStarted', {
+                    defaultValue: 'This period has not started. Full period capacity: {{hours}} h.',
+                    hours: totals.full_period_capacity_hours ?? '0',
+                  })}
+            </span>
+          )}
+          <span>
+            {t('reportGeneratedAt', {
+              defaultValue: 'Generated {{time}}',
+              time: new Date(totals.generated_at).toLocaleString(),
+            })}
+            {totals.resolved_range &&
+              ` · ${totals.resolved_range.from} – ${totals.resolved_range.to} · ${totals.resolved_range.timezone}`}
+          </span>
+          {!!totals.changed_entries && (
+            <span role="status" style={{ color: '#faad14' }}>
+              {t('periodChangedNotice', {
+                defaultValue: 'Time entries added or edited for this period since you last viewed it: {{entries}}',
+                entries: totals.changed_entries,
+              })}
+            </span>
+          )}
         </Flex>
       )}
       <Modal

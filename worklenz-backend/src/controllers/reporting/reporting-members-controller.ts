@@ -9,7 +9,8 @@ import { DATE_RANGES, TASK_PRIORITY_COLOR_ALPHA } from "../../shared/constants";
 import { formatDuration, getColor, int } from "../../shared/utils";
 import ReportingControllerBaseWithTimezone from "./reporting-controller-base-with-timezone";
 import ReportingControllerBase from "./reporting-controller-base";
-import { buildTimezoneDateRangeClause, parseCalendarDate } from "./reporting-date-range";
+import { buildTimezoneDateRangeClause, parseCalendarDate, validateReportingRequestShape } from "./reporting-date-range";
+import { includeArchivedProjects } from "./reporting-rules";
 import Excel from "exceljs";
 
 interface TimelogFlatExportRow {
@@ -564,7 +565,7 @@ export default class ReportingMembersController extends ReportingControllerBaseW
     // teamId is $1, so search params start at $2
     const { searchQuery, searchParams, size, offset } = this.toPaginationOptions(req.query, ["tmiv.name"], false, 2);
     const { duration, date_range } = req.query;
-    const archived = req.query.archived === "true";
+    const archived = includeArchivedProjects(req.query.archived);
 
     let dateRange: string[] = [];
     if (typeof date_range === "string") {
@@ -612,7 +613,7 @@ export default class ReportingMembersController extends ReportingControllerBaseW
   public static async export(req: IWorkLenzRequest, res: IWorkLenzResponse) {
     const { search } = req.body;
     const { duration, date_range } = req.query;
-    const archived = req.query.archived === "true";
+    const archived = includeArchivedProjects(req.query.archived);
 
     let dateRange: string[] = [];
     if (typeof date_range === "string") {
@@ -722,7 +723,7 @@ export default class ReportingMembersController extends ReportingControllerBaseW
 
     const { duration, date_range, team_id, team_member_id } = req.query;
 
-    const includeArchived = req.query.archived === "true";
+    const includeArchived = includeArchivedProjects(req.query.archived);
 
     let dateRange: string[] = [];
     if (typeof date_range === "string") {
@@ -845,7 +846,7 @@ export default class ReportingMembersController extends ReportingControllerBaseW
   public static async exportActivityLogs(req: IWorkLenzRequest, res: IWorkLenzResponse) {
 
     const { duration, date_range, team_id, team_member_id } = req.query;
-    const includeArchived = req.query.archived === "true";
+    const includeArchived = includeArchivedProjects(req.query.archived);
 
     let dateRange: string[] = [];
     if (typeof date_range === "string") {
@@ -1007,11 +1008,7 @@ export default class ReportingMembersController extends ReportingControllerBaseW
                       AND task_id IN (SELECT id FROM tasks t WHERE t.project_id = pm.project_id))::INT AS task_count,
                   (SELECT COUNT(*)
                       FROM tasks
-                      WHERE archived IS FALSE
-                      AND project_id = pm.project_id
-                      AND CASE
-                              WHEN (TRUE IS TRUE) THEN project_id IS NOT NULL
-                              ELSE archived IS FALSE END)::INT AS project_task_count,
+                      WHERE project_id = pm.project_id)::INT AS project_task_count,
                   (SELECT COUNT(*)
                       FROM tasks t
                               LEFT JOIN tasks_assignees ta ON ta.task_id = t.id
@@ -1053,7 +1050,7 @@ export default class ReportingMembersController extends ReportingControllerBaseW
     // No other parameters before search params, so they start at $1
     const { searchQuery, searchParams } = this.toPaginationOptions(req.query, ["p.name"], false, 1);
     const { teamMemberId, teamId } = req.query;
-    const archived = req.query.archived === "true";
+    const archived = includeArchivedProjects(req.query.archived);
 
     const result = await this.getMemberProjectsData(teamId as string, teamMemberId as string, searchQuery, searchParams, archived, req.user?.id as string, req);
 
@@ -1115,7 +1112,7 @@ export default class ReportingMembersController extends ReportingControllerBaseW
 
     // Combine all parameters for the query
     const allParams = [...durationParams, ...minMaxParams];
-    const logGroups = await this.memberActivityLogsData(durationClause, minMaxDateClause, team_id, team_member_id, archived, req.user?.id as string, allParams);
+    const logGroups = await this.memberActivityLogsData(durationClause, minMaxDateClause, team_id, team_member_id, includeArchivedProjects(archived), req.user?.id as string, allParams);
 
     return res.status(200).send(new ServerResponse(true, logGroups));
   }
@@ -1413,7 +1410,7 @@ export default class ReportingMembersController extends ReportingControllerBaseW
       minMaxDateClause,
       team_id,
       team_member_id,
-      archived,
+      includeArchivedProjects(archived),
       req.user?.id as string,
       billableQuery,
       queryParams
@@ -1426,7 +1423,7 @@ export default class ReportingMembersController extends ReportingControllerBaseW
   public static async getMemberTaskStats(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
 
     const { duration, date_range, team_member_id } = req.query;
-    const includeArchived = req.query.archived === "true";
+    const includeArchived = includeArchivedProjects(req.query.archived);
 
     let dateRange: string[] = [];
     if (typeof date_range === "string") {
@@ -1553,6 +1550,12 @@ export default class ReportingMembersController extends ReportingControllerBaseW
 
     const { team_member_id, duration, date_range, billable, search } = req.body || {};
 
+    // An unreadable explicit range must not silently become "all time"
+    const rangeError = this.explicitRangeError(date_range);
+    if (rangeError) {
+      return res.status(400).send(new ServerResponse(false, null, rangeError));
+    }
+
     // Get the team_id from request user
     const teamId = req.user?.team_id;
 
@@ -1644,11 +1647,23 @@ export default class ReportingMembersController extends ReportingControllerBaseW
     return res.status(200).send(new ServerResponse(true, groups));
   }
 
+  private static explicitRangeError(range: unknown): string | null {
+    // Nothing selected, including an empty value, falls back to the preset
+    if (range === undefined || range === null || range === "") return null;
+    if (Array.isArray(range) && range.length === 1 && range[0] === "") return null;
+    return validateReportingRequestShape({ date_range: range });
+  }
+
   @HandleExceptions()
   public static async exportTimelogsFlatCSV(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<void> {
     res.setHeader("Deprecation", "true");
     res.setHeader("Link", '</api/v1/reporting/time-logs/export>; rel="successor-version"');
     const { teamMemberId, duration, dateRange, billable, search } = this.parseTimelogExportQueryParams(req);
+    const rangeError = this.explicitRangeError(dateRange?.split(","));
+    if (rangeError) {
+      res.status(400).send(new ServerResponse(false, null, rangeError));
+      return;
+    }
 
     // Get data using shared helper method
     const rows = await this.getTimelogsFlatData(req, teamMemberId, duration, dateRange, billable, search);
@@ -1700,7 +1715,8 @@ export default class ReportingMembersController extends ReportingControllerBaseW
     return {
       teamMemberId: this.convertQueryParam(team_member_id),
       duration: this.convertQueryParam(duration),
-      dateRange: this.convertQueryParam(date_range),
+      // Keeps every value of a repeated parameter, so a partial range is refused rather than dropped
+      dateRange: this.convertQueryParam(Array.isArray(date_range) ? date_range.join(",") : date_range),
       billable: this.convertQueryParam(billable),
       search: this.convertQueryParam(search),
     };
@@ -1838,6 +1854,11 @@ export default class ReportingMembersController extends ReportingControllerBaseW
     res.setHeader("Deprecation", "true");
     res.setHeader("Link", '</api/v1/reporting/time-logs/export>; rel="successor-version"');
     const { teamMemberId, duration, dateRange, billable, search } = this.parseTimelogExportQueryParams(req);
+    const rangeError = this.explicitRangeError(dateRange?.split(","));
+    if (rangeError) {
+      res.status(400).send(new ServerResponse(false, null, rangeError));
+      return;
+    }
 
     // Get data using shared helper method
     const rows = await this.getTimelogsFlatData(req, teamMemberId, duration, dateRange, billable, search);
@@ -1901,7 +1922,7 @@ export default class ReportingMembersController extends ReportingControllerBaseW
 @HandleExceptions()
 public static async getSingleMemberProjects(req: IWorkLenzRequest, res: IWorkLenzResponse) {
   const { team_member_id } = req.query;
-  const includeArchived = req.query.archived === "true";
+  const includeArchived = includeArchivedProjects(req.query.archived);
 
   const archivedClause = includeArchived
     ? ""
@@ -1995,7 +2016,7 @@ public static async getSingleMemberProjects(req: IWorkLenzRequest, res: IWorkLen
     const teamId = (req.query.team_id as string)?.trim() || null;
     const memberName = (req.query.team_member_name as string)?.trim() || null;
     const teamName = (req.query.team_name as string)?.trim() || "";
-    const archived = req.query.archived === "true";
+    const archived = includeArchivedProjects(req.query.archived);
 
     const result = await this.getMemberProjectsData(teamId as string, teamMemberId as string, "", [], archived, req.user?.id as string, req);
 

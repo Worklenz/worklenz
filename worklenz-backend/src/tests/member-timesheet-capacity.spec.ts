@@ -9,6 +9,10 @@ jest.mock("../decorators/handle-exceptions", () => ({
 }));
 
 describe("member timesheet capacity across teams", () => {
+  // A day after the reported period, so all of its capacity has been completed.
+  beforeAll(() => jest.useFakeTimers({ now: new Date("2026-12-03T00:00:00Z"), doNotFake: ["performance"] }));
+  afterAll(() => jest.useRealTimers());
+
   const query = db.query as jest.Mock;
   const teamMembers = ["gayan", "malinga", "nuwan", "sasith", "shamika", "supun"];
   let includeFinanceMember = false;
@@ -21,8 +25,8 @@ describe("member timesheet capacity across teams", () => {
     query.mockImplementation(async (sql: string, params: unknown[]) => {
       if (sql.includes("tz.name as timezone")) return { rows: [{ timezone: "Asia/Colombo" }] };
       if (sql.includes("FROM team_member_info_view tmiv")) {
-        const rows = teamMembers.map(name => ({ team_member_id: name, team_id: "ncinga", name, email: name, logged_time: "0" }));
-        if (includeFinanceMember) rows.push({ team_member_id: "finance-member", team_id: "finance", name: "finance-member", email: "finance", logged_time: "3600" });
+        const rows = teamMembers.map(name => ({ team_member_id: name, team_id: "ncinga", name, email: name, logged_time: "0", logged_to_date: "0" }));
+        if (includeFinanceMember) rows.push({ team_member_id: "finance-member", team_id: "finance", name: "finance-member", email: "finance", logged_time: "3600", logged_to_date: "3600" });
         return { rows };
       }
       if (sql.includes("FROM organization_working_days")) {
@@ -30,10 +34,9 @@ describe("member timesheet capacity across teams", () => {
         const weekdays = !(weekends && isFinanceNonWorking);
         return { rows: [{ monday: weekdays, tuesday: weekdays, wednesday: weekdays, thursday: weekdays, friday: weekdays, saturday: weekends && weekdays, sunday: weekends && weekdays }] };
       }
-      if (sql.includes("SELECT t.organization_id")) return { rows: [{ organization_id: params[0], team_name: params[0] }] };
-      if (sql.includes("FROM organization_holiday_settings")) return { rows: [{ country_code: "LK", auto_sync_holidays: true }] };
+      if (sql.includes("FROM teams t")) return { rows: [{ organization_id: params[0], team_name: params[0], hours_per_day: "8.00" }] };
+      // Organization, country and state holidays are read together.
       if (sql.includes("FROM country_holidays")) return { rows: [{ date: "2026-11-08", is_recurring: false }, { date: "2026-11-24", is_recurring: false }] };
-      if (sql.includes("SELECT hours_per_day")) return { rows: [{ hours_per_day: "8.00" }] };
       if (sql.includes("FROM member_time_off")) return { rows: [
         { team_member_id: "malinga", start_date: "2026-11-10", end_date: "2026-11-11", is_full_day: true, hours_off: null },
         { team_member_id: "malinga", start_date: "2026-11-27", end_date: "2026-11-27", is_full_day: true, hours_off: null },
