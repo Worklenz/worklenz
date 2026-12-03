@@ -112,6 +112,7 @@
   "withinTargetCapacity": "Entro la capacità prevista",
   "comparedWithCapacity": "Rispetto alla capacità prevista",
   "capacityThrough": "Capacità conteggiata fino al {{date}}. Periodo completo: {{hours}} h.",
+  "noExpectedCapacity": "Nessuna capacità prevista",
   "capacityNotStarted": "Questo periodo non è ancora iniziato. Capacità del periodo completo: {{hours}} h.",
   "reportGeneratedAt": "Generato: {{time}}",
   "periodChangedNotice": "Registrazioni di tempo aggiunte o modificate in questo periodo dall’ultima visualizzazione: {{entries}}",

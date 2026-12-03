@@ -273,7 +273,9 @@ const TotalTimeUtilization: React.FC<TotalTimeUtilizationProps> = ({
                   flexShrink: 0,
                 }}
               >
-                {utilizationData.utilizationPercent}%
+                {totals.total_utilization === '100+'
+                  ? t('noExpectedCapacity', { defaultValue: 'No expected capacity' })
+                  : `${utilizationData.utilizationPercent}%`}
               </div>
               <div style={{ flex: '1 1 180px', minWidth: 0 }}>
                 <Progress
@@ -332,18 +334,20 @@ const TotalTimeUtilization: React.FC<TotalTimeUtilizationProps> = ({
       )}
       {isVisible && !loading && totals.generated_at && (
         <Flex vertical gap={4} style={{ marginTop: 8, fontSize: 11, color: colors.text.tertiary }}>
-          <span>
-            {totals.capacity_through
-              ? t('capacityThrough', {
-                  defaultValue: 'Capacity counted through {{date}}. Full period: {{hours}} h.',
-                  date: totals.capacity_through,
-                  hours: totals.full_period_capacity_hours ?? '0',
-                })
-              : t('capacityNotStarted', {
-                  defaultValue: 'This period has not started. Full period capacity: {{hours}} h.',
-                  hours: totals.full_period_capacity_hours ?? '0',
-                })}
-          </span>
+          {totals.capacity_through !== undefined && (
+            <span>
+              {totals.capacity_through
+                ? t('capacityThrough', {
+                    defaultValue: 'Capacity counted through {{date}}. Full period: {{hours}} h.',
+                    date: totals.capacity_through,
+                    hours: totals.full_period_capacity_hours ?? '0',
+                  })
+                : t('capacityNotStarted', {
+                    defaultValue: 'This period has not started. Full period capacity: {{hours}} h.',
+                    hours: totals.full_period_capacity_hours ?? '0',
+                  })}
+            </span>
+          )}
           <span>
             {t('reportGeneratedAt', {
               defaultValue: 'Generated {{time}}',

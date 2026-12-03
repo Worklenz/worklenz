@@ -18,6 +18,7 @@ import { IRPTTimeMember, IRPTTimeTotals } from '@/types/reporting/reporting.type
 import logger from '@/utils/errorLogger';
 import { format } from 'date-fns';
 import { getLastViewed, setLastViewed } from '@/utils/report-last-viewed';
+import { getUtilizationColor } from './utilization-display';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend, ChartDataLabels);
 
@@ -26,6 +27,15 @@ const BAR_HEIGHT = 50; // Height per bar in pixels
 const VISIBLE_BUFFER = 5; // Extra bars above/below viewport for smooth scrolling
 const VIRTUALIZATION_THRESHOLD = 25; // Only virtualize when more than this many members (lowered for better performance)
 const DATALABELS_THRESHOLD = 50; // Disable datalabels above this count for performance (lowered to reduce rendering load)
+
+// The backend labels each member against the organization's thresholds; the
+// fixed defaults only cover a response without that label.
+const barColor = (member: IRPTTimeMember) => {
+  const percent = parseFloat(member.utilization_percent || '0');
+  return getUtilizationColor(
+    member.utilization_state ?? (percent < 90 ? 'under' : percent <= 110 ? 'optimal' : 'over')
+  );
+};
 
 interface MembersTimeSheetProps {
   onTotalsUpdate: (totals: IRPTTimeTotals) => void;
@@ -69,6 +79,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
 
     const [loading, setLoading] = useState(false);
     const [jsonData, setJsonData] = useState<IRPTTimeMember[]>([]);
+    const [thresholds, setThresholds] = useState({ min: 90, max: 110 });
     const [scrollTop, setScrollTop] = useState(0);
     // Fallback used only until the ResizeObserver below reports the real,
     // measured container height (and as a floor for very short viewports).
@@ -153,17 +164,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
         const loggedTimeInHours = parseFloat(item.logged_time || '0') / 3600;
         return Number(loggedTimeInHours.toFixed(2));
       });
-      const colors = visibleData.map(item => {
-        const utilizationPercent = parseFloat(item.utilization_percent || '0');
-
-        if (utilizationPercent < 90) {
-          return '#faad14'; // Orange for under-utilized (< 90%)
-        } else if (utilizationPercent <= 110) {
-          return '#52c41a'; // Green for optimal utilization (90-110%)
-        } else {
-          return '#ef4444'; // Red for over-utilized (> 110%)
-        }
-      });
+      const colors = visibleData.map(barColor);
 
       return { labels, dataValues, colors };
     }, [visibleData]);
@@ -268,24 +269,28 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
               switch (member?.utilization_state) {
                 case 'under':
                   statusText = 'Under-Utilized';
-                  criteriaText = '(< 90%)';
+                  criteriaText = `(< ${thresholds.min}%)`;
                   break;
                 case 'optimal':
                   statusText = 'Optimally Utilized';
-                  criteriaText = '(90% - 110%)';
+                  criteriaText = `(${thresholds.min}% - ${thresholds.max}%)`;
                   break;
                 case 'over':
                   statusText = 'Over-Utilized';
-                  criteriaText = '(> 110%)';
+                  criteriaText = `(> ${thresholds.max}%)`;
                   break;
                 default:
                   statusText = 'Unknown';
                   criteriaText = '';
               }
 
+              const noCapacity = Number(member?.total_working_hours) === 0 && hours > 0;
+
               return [
                 `${context.dataset.label}: ${formatHours(hours)}`,
-                `Utilization: ${percent.toFixed(1)}%`,
+                noCapacity
+                  ? t('noExpectedCapacity', { defaultValue: 'No expected capacity' })
+                  : `Utilization: ${percent.toFixed(1)}%`,
                 `${statusText} ${criteriaText}`,
                 `Variance: ${formatHours(Math.abs(overUnder))}${overUnder < 0 ? ' (under)' : overUnder > 0 ? ' (over)' : ''}`,
               ];
@@ -337,7 +342,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
           },
         },
       },
-    }), [themeMode, shouldShowDatalabels, visibleData, formatHours, t]);
+    }), [themeMode, shouldShowDatalabels, visibleData, formatHours, thresholds, t]);
 
     // Scroll handler with requestAnimationFrame for smooth performance
     const handleScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
@@ -421,7 +426,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
         const hasInvalidFilters =
           selectedProjects.length === 0 || // Projects are required
           selectedTeams.length === 0 || // Teams are required
-          selectedMembers.length === 0; // Members are required
+          (selectedMembers.length === 0 && members.length > 0); // Cleared; an empty list still has past members
 
         if (hasInvalidFilters) {
           setJsonData([]);
@@ -482,6 +487,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
             total_utilization: totalsRaw.total_utilization ?? '0',
           };
           if (totalsRaw.change_cursor) setLastViewed(viewKey, totalsRaw.change_cursor);
+          setThresholds(totalsRaw.utilization_thresholds ?? { min: 90, max: 110 });
           onTotalsUpdate(totals);
         } else {
           console.error('[MembersTimeSheet] API response not successful:', {
@@ -636,12 +642,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
         const loggedTimeInHours = parseFloat(item.logged_time || '0') / 3600;
         return loggedTimeInHours.toFixed(2);
       });
-      const fullColors = jsonData.map(item => {
-        const pct = parseFloat(item.utilization_percent || '0');
-        if (pct < 90) return '#faad14';
-        if (pct <= 110) return '#52c41a';
-        return '#ef4444';
-      });
+      const fullColors = jsonData.map(barColor);
 
       // Create an offscreen canvas and render the full chart
       const offscreenCanvas = document.createElement('canvas');

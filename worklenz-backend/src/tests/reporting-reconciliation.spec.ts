@@ -228,6 +228,27 @@ const enabled = process.env.RECONCILIATION_DB === "1";
     expect(totals.resolved_range.from).toBe("2026-11-01");
   });
 
+  it("starts all-time capacity from counted time only", async () => {
+    // A non-billable entry from before every project existed.
+    await db.query(
+      "INSERT INTO task_work_log (time_spent, task_id, user_id, created_at) VALUES (60, $1, $2, $3)",
+      [id.taskB, id.userB, "2026-10-05T06:00:00Z"]
+    );
+    const allTime = { date_range: [], duration: "ALL_TIME" };
+
+    expect((await timeSheet(allTime)).totals.resolved_range.from).toBe("2026-10-05");
+    const billableOnly = await timeSheet({ ...allTime, billable: { billable: true, nonBillable: false } });
+    expect(billableOnly.totals.resolved_range.from).toBe("2026-11-01");
+  });
+
+  it("lists past members when everyone is selected from an empty picker, and nobody once cleared", async () => {
+    const everyone = await timeSheet({ members: [], all_members_selected: true });
+    expect(everyone.filteredRows.map((row: any) => row.user_id)).toEqual([id.userB]);
+
+    const cleared = await timeSheet({ members: [], all_members_selected: false });
+    expect(cleared.filteredRows).toHaveLength(0);
+  });
+
   it("judges time logged against no capacity as over, per row and in total", async () => {
     // 7 November 2026 is a Saturday.
     await db.query(

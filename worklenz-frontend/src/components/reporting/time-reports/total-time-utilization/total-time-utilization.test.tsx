@@ -95,4 +95,23 @@ describe('utilization summary', () => {
     expect(screen.getByText('−32 h')).toBeTruthy();
     expect(screen.getAllByText('928 h')).toHaveLength(2);
   });
+
+  it('uses the backend status where the rounded percentage sits on a threshold', () => {
+    render(<TotalTimeUtilization showToggleButton={false} totals={{
+      total_time_logs: '110.04', total_estimated_hours: '100', total_utilization: '110.0',
+      utilization_state: 'over', utilization_thresholds: { min: 90, max: 110 },
+    }} />);
+
+    expect(screen.getByText('Over-utilized (Over 110%)')).toBeTruthy();
+  });
+
+  it('shows no percentage or period note when the response has neither', () => {
+    render(<TotalTimeUtilization showToggleButton={false} totals={{
+      total_time_logs: '1', total_estimated_hours: '0', total_utilization: '100+',
+      generated_at: '2026-12-03T06:00:00.000Z',
+    }} />);
+
+    expect(screen.getByText('No expected capacity')).toBeTruthy();
+    expect(screen.queryByText(/This period has not started/)).toBeNull();
+  });
 });

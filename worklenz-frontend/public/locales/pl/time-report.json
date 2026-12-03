@@ -112,6 +112,7 @@
   "withinTargetCapacity": "W ramach docelowej pojemności",
   "comparedWithCapacity": "W porównaniu z oczekiwaną pojemnością",
   "capacityThrough": "Pojemność liczona do {{date}}. Cały okres: {{hours}} godz.",
+  "noExpectedCapacity": "Brak oczekiwanej dostępności",
   "capacityNotStarted": "Ten okres jeszcze się nie rozpoczął. Pojemność w całym okresie: {{hours}} godz.",
   "reportGeneratedAt": "Wygenerowano {{time}}",
   "periodChangedNotice": "Wpisy czasu dodane lub zmienione w tym okresie od ostatniego wyświetlenia: {{entries}}",

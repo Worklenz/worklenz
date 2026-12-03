@@ -504,19 +504,14 @@ export default class ReportingAllocationController extends ReportingControllerBa
 
     let range = resolveReportingDateRange(periodKey, date_range, tz);
     if (!range && isAllTime) {
-      // Capacity for "all time" starts when the earliest selected project did, or
-      // earlier if time was logged before that, so no counted time lacks capacity.
+      // Capacity for "all time" starts when the earliest selected project did. Time
+      // counted from before that moves the start back once the logs are read.
       const scope = projects.length > 0
         ? { column: "id", values: projects }
         : { column: "team_id", values: teams };
       const minDateResult = await db.query(
-        `SELECT TO_CHAR(LEAST(
-                  MIN(COALESCE(p.start_date, p.created_at) AT TIME ZONE $2::text),
-                  MIN(twl.created_at AT TIME ZONE $2::text)
-                ), 'YYYY-MM-DD') AS min_date
+        `SELECT TO_CHAR(MIN(COALESCE(p.start_date, p.created_at) AT TIME ZONE $2::text), 'YYYY-MM-DD') AS min_date
            FROM projects p
-           LEFT JOIN tasks t ON t.project_id = p.id
-           LEFT JOIN task_work_log twl ON twl.task_id = t.id
           WHERE p.${scope.column} = ANY($1::uuid[])`,
         [scope.values, tz]
       );
@@ -524,7 +519,7 @@ export default class ReportingAllocationController extends ReportingControllerBa
     }
     if (!range) range = resolveReportingDateRange(DATE_RANGES.LAST_WEEK, null, tz)!;
     // Utilization compares time and capacity up to this day; null for a future period.
-    const capacityThrough = capacityThroughDate(range.from, range.to, today);
+    let capacityThrough = capacityThroughDate(range.from, range.to, today);
 
     const billableQuery = billableClause(billable, 't');
     const members = (req.body.members || []) as string[];
@@ -666,6 +661,7 @@ export default class ReportingAllocationController extends ReportingControllerBa
 
     const queryParams: any[] = [...teamIdsParams, ...customDurationParams, ...conditionalProjectParams, ...conditionalCategoryParams, ...archivedParams, ...practiceParams, ...departmentParams, ...memberParams];
     const extra = new SqlParams(queryParams);
+    const throughIndex = extra.values.length;
     const throughParam = extra.add(capacityThrough);
     const timezoneParam = extra.add(tz);
     const changesSince = parseTimestamp(req.body.changes_since);
@@ -675,7 +671,7 @@ export default class ReportingAllocationController extends ReportingControllerBa
 
     // The member picker lists current members, so selecting all of them also
     // brings in deactivated members who logged time in the period.
-    const memberScope = req.body.all_members_selected === true && memberParams.length
+    const memberScope = req.body.all_members_selected === true
       ? `AND (tmiv.active IS NOT TRUE OR ${membersFilter.replace(/^AND /, "")})`
       : membersFilter;
 
@@ -689,14 +685,16 @@ export default class ReportingAllocationController extends ReportingControllerBa
         tmiv.active,
         logs.logged_time,
         logs.logged_to_date,
-        logs.changed_entries
+        logs.changed_entries,
+        logs.first_log_day
       FROM team_member_info_view tmiv
       CROSS JOIN LATERAL (
         SELECT COALESCE(SUM(twl.time_spent), 0) AS logged_time,
                COALESCE(SUM(twl.time_spent) FILTER (
                  WHERE twl.created_at < ((${throughParam}::date + 1)::timestamp AT TIME ZONE ${timezoneParam}::text)
                ), 0) AS logged_to_date,
-               ${changedEntries}::INT AS changed_entries
+               ${changedEntries}::INT AS changed_entries,
+               TO_CHAR(MIN(twl.created_at AT TIME ZONE ${timezoneParam}::text), 'YYYY-MM-DD') AS first_log_day
           FROM task_work_log twl
           LEFT JOIN tasks t ON t.id = twl.task_id
           LEFT JOIN projects p ON p.id = t.project_id
@@ -717,7 +715,22 @@ export default class ReportingAllocationController extends ReportingControllerBa
 
     // Taken before the logs are read, so nothing this report misses is marked as seen.
     const changeCursor = await this.getChangeCursor();
-    const result = await db.query(q, extra.values);
+    let result = await db.query(q, extra.values);
+    if (isAllTime) {
+      // The start comes from the same read as the totals, so it covers exactly the time counted.
+      const startOf = (rows: any[]) => rows.reduce(
+        (from: string, row: any) => row.first_log_day && row.first_log_day < from ? row.first_log_day : from, range!.from);
+      let from = startOf(result.rows);
+      const through = capacityThroughDate(from, range.to, today);
+      if (through !== capacityThrough) {
+        // Only when every project started today: the earlier time changes which day utilization ends on.
+        capacityThrough = through;
+        extra.values[throughIndex] = through;
+        result = await db.query(q, extra.values);
+        from = startOf(result.rows);
+      }
+      range = { ...range, from };
+    }
     const people = await this.summarisePeople(result.rows, range, capacityThrough);
 
     const utilization = (req.body.utilization || []) as string[];
@@ -791,14 +804,17 @@ export default class ReportingAllocationController extends ReportingControllerBa
    * writing to the log, whose entries are not visible yet.
    */
   private static async getChangeCursor(): Promise<string> {
+    // Read first: a writer that the lock sample misses stamps its rows after this.
+    const bound = await db.query("SELECT clock_timestamp() AS upper_bound");
     const result = await db.query(
-      `SELECT LEAST(clock_timestamp(), MIN(a.xact_start)) - INTERVAL '1 millisecond' AS change_cursor
+      `SELECT LEAST($1::timestamptz, MIN(a.xact_start)) - INTERVAL '1 millisecond' AS change_cursor
          FROM pg_locks l
          JOIN pg_stat_activity a ON a.pid = l.pid
         WHERE l.relation = 'task_work_log'::regclass
           AND l.mode = 'RowExclusiveLock'
           AND a.datname = current_database()
-          AND a.pid <> pg_backend_pid()`
+          AND a.pid <> pg_backend_pid()`,
+      [bound.rows[0]?.upper_bound ?? new Date()]
     );
     return new Date(result.rows[0]?.change_cursor ?? Date.now()).toISOString();
   }

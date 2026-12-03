@@ -416,6 +416,7 @@ export interface IRPTTimeMember {
   utilization_percent?: string;
   over_under_utilized_hours?: string;
   utilization_state?: string;
+  total_working_hours?: number;
 }
 export interface IRPTTimeTotals {
   total_estimated_hours?: string;
