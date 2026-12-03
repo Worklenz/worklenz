@@ -38,6 +38,7 @@ export interface IProjectTask {
   end_date?: string;
   total_hours?: number;
   total_minutes?: number;
+  time_spent_seconds?: number | string;
   total_minutes_spent?: number;
   progress?: number;
   overdue?: boolean;
@@ -95,7 +96,8 @@ export interface IProjectTask {
   priority_name?: string;
   status_category?: ITaskStatusCategory;
   overdue_days?: string | null;
-  overlogged_time_string?: string;
+  report_date?: string;
+  overlogged_time_string?: string | null;
   offset_from?: number;
   width?: number;
   isVisible?: boolean;

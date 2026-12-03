@@ -156,12 +156,32 @@ const getSelectedTeamIds = (state: AllTasksReportsState): string[] => {
 };
 
 const updateTaskOverdueFields = (task: IProjectTask) => {
+  const reportDate = dayjs(task.report_date || undefined).startOf('day');
   const overdueDays =
     task.end_date && !task.is_completed
-      ? dayjs().startOf('day').diff(dayjs(task.end_date).startOf('day'), 'day')
+      ? reportDate.diff(dayjs(task.end_date).startOf('day'), 'day')
       : 0;
   task.is_overdue = overdueDays > 0;
   task.overdue_days = overdueDays > 0 ? String(overdueDays) : null;
+};
+
+const findReportTask = (state: AllTasksReportsState, id: string) => {
+  const task = state.tasksList.find(item => item.id === id);
+  if (task) return task;
+
+  for (const group of state.groupedTasks) {
+    const groupedTask = group.tasks.find(item => item.id === id);
+    if (groupedTask) return groupedTask;
+  }
+};
+
+const updateOverdueTaskCount = (
+  state: AllTasksReportsState,
+  wasOverdue: boolean,
+  isOverdue: boolean
+) => {
+  if (wasOverdue === isOverdue) return;
+  state.stats.overdueTasks = Math.max(0, state.stats.overdueTasks + (isOverdue ? 1 : -1));
 };
 
 // ─── Async Thunks ────────────────────────────────────────────────────────────
@@ -296,6 +316,8 @@ const allTasksReportsSlice = createSlice({
       action: PayloadAction<{ id: string; end_date: string | null }>
     ) => {
       const { id, end_date } = action.payload;
+      const previousTask = findReportTask(state, id);
+      const wasOverdue = previousTask?.is_overdue === true;
       const applyDueDate = (task: IProjectTask) => {
         task.end_date = end_date ?? undefined;
         updateTaskOverdueFields(task);
@@ -308,6 +330,9 @@ const allTasksReportsSlice = createSlice({
         const groupedTask = group.tasks.find(t => t.id === id);
         if (groupedTask) applyDueDate(groupedTask);
       }
+
+      const updatedTask = findReportTask(state, id);
+      if (updatedTask) updateOverdueTaskCount(state, wasOverdue, updatedTask.is_overdue === true);
     },
 
     updateTaskEstimation: (
@@ -322,6 +347,16 @@ const allTasksReportsSlice = createSlice({
         task.total_hours = hours;
         task.total_minutes = totalMinutes;
         task.total_time_string = `${hours}h ${minutes}m`;
+
+        const overloggedSeconds = Number(task.time_spent_seconds || 0) - totalMinutes * 60;
+        if (overloggedSeconds > 0) {
+          const overloggedMinutes = Math.ceil(overloggedSeconds / 60);
+          const overloggedHours = Math.floor(overloggedMinutes / 60);
+          const remainingMinutes = overloggedMinutes % 60;
+          task.overlogged_time_string = `${overloggedHours}h ${remainingMinutes}m`;
+        } else {
+          task.overlogged_time_string = null;
+        }
       };
 
       const task = state.tasksList.find(t => t.id === id);
@@ -359,6 +394,8 @@ const allTasksReportsSlice = createSlice({
         statusCategory,
       } = action.payload;
 
+      const previousTask = findReportTask(state, id);
+      const wasOverdue = previousTask?.is_overdue === true;
       const applyStatus = (task: IProjectTask) => {
         if (status_id !== undefined) {
           task.status_id = status_id;
@@ -397,6 +434,9 @@ const allTasksReportsSlice = createSlice({
         const groupedTask = group.tasks.find(t => t.id === id);
         if (groupedTask) applyStatus(groupedTask);
       }
+
+      const updatedTask = findReportTask(state, id);
+      if (updatedTask) updateOverdueTaskCount(state, wasOverdue, updatedTask.is_overdue === true);
     },
 
     // Applies priority changes from TASK_PRIORITY_CHANGE socket events.

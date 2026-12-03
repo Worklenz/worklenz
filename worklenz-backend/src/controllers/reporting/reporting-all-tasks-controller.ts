@@ -397,6 +397,7 @@ export default class ReportingAllTasksController extends ReportingControllerBase
         (SELECT color_code FROM task_priorities WHERE id = t.priority_id) AS priority_color,
         t.start_date,
         t.end_date,
+        CURRENT_DATE::DATE AS report_date,
         t.created_at,
         t.updated_at,
         t.completed_at,

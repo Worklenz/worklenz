@@ -69,13 +69,18 @@ describe('allTasksReportsSlice status/priority colors', () => {
 
 describe('allTasksReportsSlice task date and estimation updates', () => {
   it('recalculates overdue fields when due dates change or are cleared', () => {
-    const initial = withTask({
+    const taskState = withTask({
       ...baseTask,
+      report_date: dayjs().format('YYYY-MM-DD'),
       end_date: dayjs().subtract(1, 'day').format('YYYY-MM-DD'),
       is_completed: false,
       is_overdue: true,
       overdue_days: '1',
     });
+    const initial = {
+      ...taskState,
+      stats: { ...taskState.stats, overdueTasks: 1 },
+    };
     const updated = reducer(
       initial,
       updateTaskDueDate({
@@ -93,6 +98,51 @@ describe('allTasksReportsSlice task date and estimation updates', () => {
     expect(cleared.groupedTasks[0].tasks[0].end_date).toBeUndefined();
     expect(cleared.tasksList[0].is_overdue).toBe(false);
     expect(cleared.tasksList[0].overdue_days).toBeNull();
+    expect(cleared.stats.overdueTasks).toBe(0);
+  });
+
+  it('uses the report date instead of the browser date for overdue days', () => {
+    const initial = withTask({
+      ...baseTask,
+      report_date: dayjs().subtract(2, 'day').format('YYYY-MM-DD'),
+      end_date: dayjs().subtract(5, 'day').format('YYYY-MM-DD'),
+      is_completed: false,
+      is_overdue: true,
+      overdue_days: '3',
+    });
+
+    const next = reducer(
+      initial,
+      updateTaskStatus({
+        id: 'task-1',
+        statusCategory: { is_done: false },
+      })
+    );
+
+    expect(next.tasksList[0].overdue_days).toBe('3');
+  });
+
+  it('updates overdue task stats once when a due date crosses the overdue boundary', () => {
+    const initial = withTask({
+      ...baseTask,
+      report_date: dayjs().format('YYYY-MM-DD'),
+      end_date: dayjs().add(1, 'day').format('YYYY-MM-DD'),
+      is_completed: false,
+      is_overdue: false,
+      overdue_days: null,
+    });
+
+    const next = reducer(
+      initial,
+      updateTaskDueDate({
+        id: 'task-1',
+        end_date: dayjs().subtract(5, 'day').format('YYYY-MM-DD'),
+      })
+    );
+
+    expect(next.tasksList[0].is_overdue).toBe(true);
+    expect(next.groupedTasks[0].tasks[0].is_overdue).toBe(true);
+    expect(next.stats.overdueTasks).toBe(1);
   });
 
   it('does not mark completed tasks as overdue', () => {
@@ -179,5 +229,27 @@ describe('allTasksReportsSlice task date and estimation updates', () => {
     expect(next.tasksList[0].total_hours).toBe(2);
     expect(next.tasksList[0].total_minutes).toBe(150);
     expect(next.groupedTasks[0].tasks[0].total_time_string).toBe('2h 30m');
+  });
+
+  it('recalculates overlogged time for estimate changes in both collections', () => {
+    const initial = withTask({
+      ...baseTask,
+      time_spent_seconds: 7200,
+      overlogged_time_string: '1h 0m',
+    });
+
+    const stillOverlogged = reducer(
+      initial,
+      updateTaskEstimation({ id: 'task-1', total_minutes: 90 })
+    );
+    expect(stillOverlogged.tasksList[0].overlogged_time_string).toBe('0h 30m');
+    expect(stillOverlogged.groupedTasks[0].tasks[0].overlogged_time_string).toBe('0h 30m');
+
+    const noLongerOverlogged = reducer(
+      stillOverlogged,
+      updateTaskEstimation({ id: 'task-1', total_minutes: 120 })
+    );
+    expect(noLongerOverlogged.tasksList[0].overlogged_time_string).toBeNull();
+    expect(noLongerOverlogged.groupedTasks[0].tasks[0].overlogged_time_string).toBeNull();
   });
 });
