@@ -109,17 +109,26 @@ export const mcpBearerAuth = async (req: Request, res: Response, next: NextFunct
       const release = () => limit.allowed && limit.release?.();
       const startedAt = Date.now();
       if (typeof res.on === "function") {
-        res.on("close", () => { if (!res.writableFinished) release(); });
-        res.on("finish", () => {
+        let logged = false;
+        // A client that disconnects early is still counted: the handler may be running.
+        const logCall = () => {
+          if (logged) return;
+          logged = true;
+          const completed = res.writableFinished;
+          const failed = res.statusCode >= 400;
           void recordToolCall({
             auth: mcpAuth,
             tool: toolName,
             scope: route.scope,
-            result: res.statusCode < 400 ? "success" : "error",
-            errorCode: res.statusCode >= 400 ? String(res.statusCode) : undefined,
+            result: completed && !failed ? "success" : "error",
+            errorCode: !completed ? "aborted" : failed ? String(res.statusCode) : undefined,
             durationMs: Date.now() - startedAt,
           }).finally(release);
-        });
+        };
+        res.on("finish", logCall);
+        res.on("close", logCall);
+        // Already disconnected while the token was being checked, so neither event will fire.
+        if (res.destroyed) logCall();
       } else {
         release();
       }

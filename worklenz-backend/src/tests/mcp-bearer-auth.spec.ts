@@ -13,6 +13,7 @@ jest.mock("../mcp/audit", () => ({ recordToolCall: jest.fn() }));
 
 import db from "../config/db";
 import { deserialize } from "../passport/deserialize";
+import { recordToolCall } from "../mcp/audit";
 import { checkRateLimit } from "../mcp/rate-limit";
 import { mcpBearerAuth, skipForMcp } from "../middlewares/mcp-bearer-auth";
 import { findMcpRoute } from "../mcp/route-allowlist";
@@ -232,5 +233,54 @@ describe("mcp tokens", () => {
     for (const bad of [undefined, "", "Bearer", "Bearer a b", "Basic abc", "abc"]) {
       expect(readBearerToken(bad)).toBeNull();
     }
+  });
+});
+
+describe("mcpBearerAuth rate-limit reservations", () => {
+  const release = jest.fn();
+
+  beforeEach(() => {
+    jest.resetAllMocks();
+    mockedDb.query.mockResolvedValue(createQueryResult([connection()]));
+    mockedDeserialize.mockImplementation((_u, done) => done(null, businessUser));
+    (checkRateLimit as jest.Mock).mockResolvedValue({ allowed: true, release });
+  });
+
+  const start = async () => {
+    const req = createMockRequest({
+      headers: { authorization: `Bearer ${TOKEN}` }, method: "GET", originalUrl: "/api/v1/projects", path: "/projects",
+    });
+    const res = createMockResponse();
+    const listeners: Record<string, () => void> = {};
+    res.on = (event: string, listener: () => void) => { listeners[event] = listener; };
+    res.writableFinished = false;
+    await mcpBearerAuth(req, res, jest.fn());
+    return { res, listeners };
+  };
+
+  it("logs a disconnected call before releasing its slot", async () => {
+    let logged: () => void = () => undefined;
+    (recordToolCall as jest.Mock).mockReturnValue(new Promise<void>((resolve) => { logged = resolve; }));
+    const { listeners } = await start();
+
+    listeners.close();
+    expect(recordToolCall).toHaveBeenCalledWith(expect.objectContaining({ result: "error", errorCode: "aborted" }));
+    expect(release).not.toHaveBeenCalled();
+
+    logged();
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(release).toHaveBeenCalledTimes(1);
+  });
+
+  it("logs a completed call once, although finish and close both fire", async () => {
+    (recordToolCall as jest.Mock).mockResolvedValue(undefined);
+    const { res, listeners } = await start();
+
+    res.writableFinished = true;
+    listeners.finish();
+    listeners.close();
+
+    expect(recordToolCall).toHaveBeenCalledTimes(1);
+    expect(recordToolCall).toHaveBeenCalledWith(expect.objectContaining({ result: "success" }));
   });
 });
