@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import i18next from 'i18next';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 import { MemoryRouter } from 'react-router-dom';
@@ -78,5 +78,27 @@ describe('McpAuthorizePage', () => {
     expect(
       await screen.findByText("We couldn't check this request. Please try again.")
     ).toBeInTheDocument();
+  });
+
+  it('warns about permanent deletion only while read and write access is selected', async () => {
+    vi.mocked(mcpOAuthApiService.preview).mockResolvedValue({
+      done: true,
+      body: {
+        client_name: 'Assistant',
+        redirect_host: 'example.com',
+        requested_scopes: ['read', 'write'],
+        allowed: true,
+        workspace_name: 'Acme',
+      } as never,
+    });
+
+    renderPage();
+
+    expect(await screen.findByText('Acme')).toBeInTheDocument();
+    expect(screen.queryByText(/permanently delete tasks/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: /Read and write/ }));
+    expect(screen.getByText(/permanently delete tasks/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: /^Read only/ }));
+    expect(screen.queryByText(/permanently delete tasks/)).not.toBeInTheDocument();
   });
 });

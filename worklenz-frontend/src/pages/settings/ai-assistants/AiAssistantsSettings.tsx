@@ -8,13 +8,13 @@ import {
   Empty,
   Flex,
   Input,
-  Modal,
   Popconfirm,
   Skeleton,
   Space,
   Table,
   Tabs,
   Tag,
+  Tooltip,
   Typography,
   message,
   theme,
@@ -23,20 +23,29 @@ import {
   CopyOutlined,
   DisconnectOutlined,
   LinkOutlined,
-  QuestionCircleOutlined,
+  PlusOutlined,
   RobotOutlined,
 } from '@ant-design/icons';
 import { mcpConnectionsApiService } from '@/api/mcp/mcp-connections.api.service';
 import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
 import {
   evt_mcp_connection_revoke,
+  evt_mcp_connection_success,
+  evt_mcp_example_prompt_copy,
+  evt_mcp_install_link_click,
   evt_mcp_server_url_copy,
   evt_mcp_settings_visit,
+  evt_mcp_setup_guide_client_select,
   evt_mcp_setup_guide_open,
   evt_mcp_setup_snippet_copy,
+  evt_mcp_troubleshooting_open,
 } from '@/shared/worklenz-analytics-events';
 import { IMcpConnection, IMcpConnectionsPayload } from '@/types/mcp/mcp-oauth.types';
 import logger from '@/utils/errorLogger';
+import ConnectGuideModal, { McpSnippetClient } from './ConnectGuideModal';
+import { olderDuplicateIds } from './connection-duplicates';
+import McpCapabilities from './McpCapabilities';
+import { useNewMcpConnection } from './useNewMcpConnection';
 
 const formatTimestamp = (iso: string | null, neverLabel: string): string => {
   if (!iso) return neverLabel;
@@ -90,6 +99,31 @@ export const AiAssistantsSettings: React.FC = () => {
     };
   }, [refreshConnections]);
 
+  // Background check used while the guide is open: no spinner, no error toast.
+  const checkConnections = useCallback(async () => {
+    const request = latestRequest.current;
+    try {
+      const response = await mcpConnectionsApiService.list(true);
+      // A full refresh started in the meantime has newer data.
+      if (request !== latestRequest.current || !response.done || !response.body) return null;
+      setData(response.body);
+      return response.body.my_connections;
+    } catch (error) {
+      logger.error('Failed to check for a new MCP connection', error);
+      return null;
+    }
+  }, []);
+
+  const newConnection = useNewMcpConnection(isGuideOpen, checkConnections);
+
+  useEffect(() => {
+    if (!newConnection) return;
+    trackMixpanelEvent(evt_mcp_connection_success, {
+      client_name: newConnection.client_name,
+      access: newConnection.scopes.includes('write') ? 'read_write' : 'read_only',
+    });
+  }, [newConnection, trackMixpanelEvent]);
+
   useEffect(() => {
     trackMixpanelEvent(evt_mcp_settings_visit);
   }, [trackMixpanelEvent]);
@@ -106,7 +140,7 @@ export const AiAssistantsSettings: React.FC = () => {
       } catch {
         messageApi.error(
           t('endpoint.copyFailed', {
-            defaultValue: 'Could not copy the URL. Please copy it manually.',
+            defaultValue: 'Could not copy. Please copy it manually.',
           })
         );
         return false;
@@ -124,7 +158,31 @@ export const AiAssistantsSettings: React.FC = () => {
     if (copied) trackMixpanelEvent(evt_mcp_server_url_copy);
   }, [copyText, mcpUrl, t, trackMixpanelEvent]);
 
-  const claudeCodeCommand = mcpUrl ? `claude mcp add --transport http worklenz ${mcpUrl}` : '';
+  const openGuide = useCallback(() => {
+    trackMixpanelEvent(evt_mcp_setup_guide_open);
+    setIsGuideOpen(true);
+  }, [trackMixpanelEvent]);
+
+  const snippetCopied = t('guide.snippetCopied', { defaultValue: 'Copied to clipboard.' });
+
+  const handleCopySnippet = useCallback(
+    async (client: McpSnippetClient, snippet: string) => {
+      if (await copyText(snippet, snippetCopied))
+        trackMixpanelEvent(evt_mcp_setup_snippet_copy, { client });
+    },
+    [copyText, snippetCopied, trackMixpanelEvent]
+  );
+
+  const handleCopyPrompt = useCallback(
+    async (goal: string, prompt: string, source: 'settings' | 'connected_guide') => {
+      const copied = await copyText(
+        prompt,
+        t('capabilities.promptCopied', { defaultValue: 'Example copied to clipboard.' })
+      );
+      if (copied) trackMixpanelEvent(evt_mcp_example_prompt_copy, { goal, source });
+    },
+    [copyText, t, trackMixpanelEvent]
+  );
 
   const handleRevoke = useCallback(
     async (connection: IMcpConnection) => {
@@ -163,7 +221,7 @@ export const AiAssistantsSettings: React.FC = () => {
   );
 
   const buildColumns = useCallback(
-    (includeMember: boolean): ColumnsType<IMcpConnection> => {
+    (includeMember: boolean, olderIds: Set<string>): ColumnsType<IMcpConnection> => {
       const neverLabel = t('table.neverUsed', { defaultValue: 'Never' });
 
       const columns: ColumnsType<IMcpConnection> = [
@@ -171,10 +229,20 @@ export const AiAssistantsSettings: React.FC = () => {
           title: t('table.client', { defaultValue: 'Assistant' }),
           dataIndex: 'client_name',
           key: 'client_name',
-          render: (name: string) => (
+          render: (name: string, row: IMcpConnection) => (
             <Space size={8}>
               <RobotOutlined style={{ color: token.colorPrimary }} aria-hidden />
               <Typography.Text strong>{name}</Typography.Text>
+              {olderIds.has(row.id) && (
+                <Tooltip
+                  title={t('table.olderDuplicateHint', {
+                    defaultValue:
+                      'A newer connection exists for this assistant. Revoke this one if it is no longer used.',
+                  })}
+                >
+                  <Tag tabIndex={0}>{t('table.olderDuplicate', { defaultValue: 'Older' })}</Tag>
+                </Tooltip>
+              )}
             </Space>
           ),
         },
@@ -233,6 +301,14 @@ export const AiAssistantsSettings: React.FC = () => {
           ),
         },
         {
+          title: t('table.expires', { defaultValue: 'Expires if unused' }),
+          dataIndex: 'refresh_token_expires_at',
+          key: 'refresh_token_expires_at',
+          render: (value: string) => (
+            <Typography.Text type="secondary">{formatTimestamp(value, '-')}</Typography.Text>
+          ),
+        },
+        {
           title: t('table.actions', { defaultValue: 'Actions' }),
           key: 'actions',
           align: 'right',
@@ -268,13 +344,20 @@ export const AiAssistantsSettings: React.FC = () => {
     [handleRevoke, revokingId, t, token.colorPrimary]
   );
 
-  const myColumns = useMemo(() => buildColumns(false), [buildColumns]);
-  const workspaceColumns = useMemo(() => buildColumns(true), [buildColumns]);
+  const myColumns = useMemo(
+    () => buildColumns(false, olderDuplicateIds(data?.my_connections ?? [])),
+    [buildColumns, data?.my_connections]
+  );
+  const workspaceColumns = useMemo(
+    () => buildColumns(true, olderDuplicateIds(data?.workspace_connections ?? [])),
+    [buildColumns, data?.workspace_connections]
+  );
 
   const renderTable = (
     rows: IMcpConnection[],
     columns: ColumnsType<IMcpConnection>,
-    emptyText: string
+    emptyText: string,
+    offerConnect = false
   ) => (
     <Table<IMcpConnection>
       rowKey="id"
@@ -288,7 +371,13 @@ export const AiAssistantsSettings: React.FC = () => {
           <Empty
             image={Empty.PRESENTED_IMAGE_SIMPLE}
             description={<Typography.Text type="secondary">{emptyText}</Typography.Text>}
-          />
+          >
+            {offerConnect && data?.can_use_mcp && !data.is_guest && (
+              <Button type="primary" icon={<PlusOutlined />} onClick={openGuide}>
+                {t('connect', { defaultValue: 'Connect an assistant' })}
+              </Button>
+            )}
+          </Empty>
         ),
       }}
     />
@@ -419,24 +508,14 @@ export const AiAssistantsSettings: React.FC = () => {
                     aria-label={t('endpoint.title', { defaultValue: 'MCP Server URL' })}
                     style={{ fontFamily: 'monospace', minWidth: 0 }}
                   />
-                  <Button
-                    type="primary"
-                    icon={<CopyOutlined />}
-                    onClick={() => void handleCopyUrl()}
-                  >
+                  <Button icon={<CopyOutlined />} onClick={() => void handleCopyUrl()}>
                     {t('endpoint.copy', { defaultValue: 'Copy URL' })}
                   </Button>
                 </Space.Compact>
               </Flex>
               <Flex>
-                <Button
-                  icon={<QuestionCircleOutlined />}
-                  onClick={() => {
-                    trackMixpanelEvent(evt_mcp_setup_guide_open);
-                    setIsGuideOpen(true);
-                  }}
-                >
-                  {t('guide.title', { defaultValue: 'Setup guide: Claude & ChatGPT' })}
+                <Button type="primary" icon={<PlusOutlined />} onClick={openGuide}>
+                  {t('connect', { defaultValue: 'Connect an assistant' })}
                 </Button>
               </Flex>
             </Flex>
@@ -455,6 +534,13 @@ export const AiAssistantsSettings: React.FC = () => {
         </Card>
       )}
 
+      {/* Also shown without the Business plan, so users can see what they would get. */}
+      {!data.is_guest && (
+        <McpCapabilities
+          onCopyPrompt={(goal, prompt) => void handleCopyPrompt(goal, prompt, 'settings')}
+        />
+      )}
+
       <Card>
         {data.is_admin ? (
           <Tabs
@@ -468,7 +554,8 @@ export const AiAssistantsSettings: React.FC = () => {
                   t('empty.my', {
                     defaultValue:
                       'No AI assistants are connected to your account in this workspace.',
-                  })
+                  }),
+                  true
                 ),
               },
               {
@@ -490,127 +577,29 @@ export const AiAssistantsSettings: React.FC = () => {
             myColumns,
             t('empty.my', {
               defaultValue: 'No AI assistants are connected to your account in this workspace.',
-            })
+            }),
+            true
           )
         )}
       </Card>
 
-      <Modal
-        title={t('guide.title', { defaultValue: 'Setup guide: Claude & ChatGPT' })}
-        open={isGuideOpen}
-        onCancel={() => setIsGuideOpen(false)}
-        footer={null}
-        width={600}
-      >
-        <Tabs
-          items={[
-            {
-              key: 'claude',
-              label: 'Claude',
-              children: (
-                <Flex vertical gap={10}>
-                  <Typography.Text strong style={{ fontSize: 13 }}>
-                    {t('guide.claude.webTitle', {
-                      defaultValue: 'Claude.ai & Claude Desktop',
-                    })}
-                  </Typography.Text>
-                  <ol style={{ margin: 0, paddingLeft: 18, fontSize: 13 }}>
-                    <li>
-                      {t('guide.claude.step1', {
-                        defaultValue: 'Open Customize → Connectors → Add custom connector.',
-                      })}
-                    </li>
-                    <li>
-                      {t('guide.claude.step2', {
-                        defaultValue: 'Paste the MCP Server URL above and click Add / Connect.',
-                      })}
-                    </li>
-                    <li>
-                      {t('guide.claude.step3', {
-                        defaultValue:
-                          'Sign in to Worklenz and select Read only or Read and write access.',
-                      })}
-                    </li>
-                  </ol>
-                  <Typography.Text strong style={{ fontSize: 13, marginTop: 4 }}>
-                    {t('guide.claude.cliTitle', {
-                      defaultValue: 'Claude Code (CLI)',
-                    })}
-                  </Typography.Text>
-                  <Flex
-                    align="center"
-                    justify="space-between"
-                    gap={8}
-                    style={{
-                      padding: '8px 12px',
-                      borderRadius: token.borderRadius,
-                      backgroundColor: token.colorFillAlter,
-                      border: `1px solid ${token.colorBorderSecondary}`,
-                    }}
-                  >
-                    <Typography.Text code style={{ fontSize: 12, wordBreak: 'break-all' }}>
-                      {claudeCodeCommand}
-                    </Typography.Text>
-                    <Button
-                      size="small"
-                      icon={<CopyOutlined />}
-                      onClick={() =>
-                        void copyText(
-                          claudeCodeCommand,
-                          t('guide.snippetCopied', {
-                            defaultValue: 'Snippet copied to clipboard.',
-                          })
-                        ).then(copied => {
-                          if (copied)
-                            trackMixpanelEvent(evt_mcp_setup_snippet_copy, {
-                              client: 'claude_code',
-                            });
-                        })
-                      }
-                    >
-                      {t('guide.copySnippet', { defaultValue: 'Copy' })}
-                    </Button>
-                  </Flex>
-                </Flex>
-              ),
-            },
-            {
-              key: 'chatgpt',
-              label: 'ChatGPT',
-              children: (
-                <Flex vertical gap={8}>
-                  <ol style={{ margin: 0, paddingLeft: 18, fontSize: 13 }}>
-                    <li>
-                      {t('guide.chatgpt.step1', {
-                        defaultValue:
-                          'Open ChatGPT Plugins, select the + button, then choose Add custom MCP server.',
-                      })}
-                    </li>
-                    <li>
-                      {t('guide.chatgpt.step2', {
-                        defaultValue:
-                          'Enter a name (e.g. Worklenz) and paste the public HTTPS MCP Server URL under Connection.',
-                      })}
-                    </li>
-                    <li>
-                      {t('guide.chatgpt.step3', {
-                        defaultValue:
-                          'Select OAuth authentication, check "I understand and want to continue", and click Create as a plugin.',
-                      })}
-                    </li>
-                    <li>
-                      {t('guide.chatgpt.step4', {
-                        defaultValue:
-                          'Complete Worklenz sign-in and choose Read only or Read and write access.',
-                      })}
-                    </li>
-                  </ol>
-                </Flex>
-              ),
-            },
-          ]}
+      {mcpUrl && (
+        <ConnectGuideModal
+          open={isGuideOpen}
+          mcpUrl={mcpUrl}
+          onClose={() => setIsGuideOpen(false)}
+          onCopyUrl={() => void handleCopyUrl()}
+          onCopyName={name => void copyText(name, snippetCopied)}
+          onCopySnippet={(client, snippet) => void handleCopySnippet(client, snippet)}
+          newConnection={newConnection}
+          onSelectClient={client =>
+            trackMixpanelEvent(evt_mcp_setup_guide_client_select, { client })
+          }
+          onOpenInstallLink={client => trackMixpanelEvent(evt_mcp_install_link_click, { client })}
+          onCopyPrompt={(goal, prompt) => void handleCopyPrompt(goal, prompt, 'connected_guide')}
+          onOpenTopic={topic => trackMixpanelEvent(evt_mcp_troubleshooting_open, { topic })}
         />
-      </Modal>
+      )}
     </Flex>
   );
 };

@@ -6,7 +6,7 @@
     "description": "Add this URL in your AI assistant's MCP settings. You will be asked to sign in and choose Read only or Read & write access.",
     "copy": "Copy URL",
     "copied": "MCP server URL copied to clipboard.",
-    "copyFailed": "Could not copy the URL. Please copy it manually."
+    "copyFailed": "Could not copy. Please copy it manually."
   },
   "planAlert": {
     "title": "Business Plan Required",
@@ -35,7 +35,10 @@
     "revokeTitle": "Revoke AI assistant access?",
     "revokeDescription": "This will immediately disconnect {{clientName}} and invalidate its access and refresh tokens.",
     "confirmRevoke": "Revoke",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "expires": "Expires if unused",
+    "olderDuplicate": "Older",
+    "olderDuplicateHint": "A newer connection exists for this assistant. Revoke this one if it is no longer used."
   },
   "empty": {
     "my": "No AI assistants are connected to your account in this workspace.",
@@ -50,22 +53,125 @@
     "revoked": "Connection revoked."
   },
   "guide": {
-    "title": "Setup guide: Claude & ChatGPT",
+    "title": "Connect an AI assistant",
     "httpsNotice": "Cloud clients like ChatGPT and Claude.ai require a public HTTPS URL (use a tunnel for local testing).",
     "copySnippet": "Copy",
-    "snippetCopied": "Snippet copied to clipboard.",
+    "snippetCopied": "Copied to clipboard.",
     "claude": {
-      "webTitle": "Claude.ai & Claude Desktop",
       "step1": "Open Customize → Connectors → Add custom connector.",
-      "step2": "Paste the MCP Server URL above and click Add / Connect.",
-      "step3": "Sign in to Worklenz and select Read only or Read and write access.",
-      "cliTitle": "Claude Code (CLI)"
+      "step2": "Enter a name, paste the MCP Server URL and click Add, then Connect.",
+      "confirmStep": "In Claude, check the details, click Add, then Connect."
     },
     "chatgpt": {
       "step1": "Open ChatGPT Plugins, select the + button, then choose Add custom MCP server.",
       "step2": "Enter a name (e.g. Worklenz) and paste the public HTTPS MCP Server URL under Connection.",
-      "step3": "Select OAuth authentication, check \"I understand and want to continue\", and click Create as a plugin.",
-      "step4": "Complete Worklenz sign-in and choose Read only or Read and write access."
+      "step3": "Select OAuth authentication, check \"I understand and want to continue\", and click Create as a plugin."
+    },
+    "signIn": "Sign in to Worklenz and choose Read only or Read and write access.",
+    "copyName": "Copy name: {{name}}",
+    "claudeCode": {
+      "step1": "Run this command in your terminal:",
+      "step2": "In Claude Code, run /mcp, select worklenz and choose Authenticate."
+    },
+    "cursor": {
+      "step1": "Add Worklenz to your Cursor MCP configuration file (~/.cursor/mcp.json):",
+      "step2": "Open Cursor's MCP settings and start the sign-in for worklenz."
+    },
+    "other": {
+      "tab": "Other",
+      "step1": "In your assistant, add a remote (Streamable HTTP) MCP server and paste the MCP Server URL.",
+      "step2": "If asked for an authentication type, choose OAuth."
+    },
+    "waiting": "Waiting for your assistant to connect. This updates on its own.",
+    "connected": {
+      "title": "{{client}} is connected",
+      "tryAsking": "Go back to your assistant and try asking:",
+      "done": "Done"
+    },
+    "openStep": "Open {{client}} with the details already filled in:",
+    "addButton": "Add to {{client}}",
+    "manual": "Add it manually instead",
+    "vscode": {
+      "confirmStep": "In VS Code, confirm the installation, then start the server and sign in.",
+      "manualStep": "Run \"MCP: Add Server\" from the Command Palette, choose HTTP and paste the MCP Server URL."
+    }
+  },
+  "connect": "Connect an assistant",
+  "capabilities": {
+    "title": "What can your AI assistant do?",
+    "intro": "Ask in your own words. For example:",
+    "showAll": "See everything it can do",
+    "copyPrompt": "Copy example",
+    "promptCopied": "Example copied to clipboard.",
+    "columns": {
+      "goal": "Goal",
+      "example": "Ask something like",
+      "access": "Access needed"
+    },
+    "notes": {
+      "title": "Good to know",
+      "permissions": "It only sees and does what you are allowed to in Worklenz. Creating projects needs an owner or admin, and costs need finance access.",
+      "deletion": "With read and write access, it can permanently delete tasks, phases and sprints.",
+      "limits": "It cannot delete projects, manage members or billing, upload files, or edit or delete comments and time logs."
+    },
+    "goals": {
+      "planDay": {
+        "title": "Plan my day",
+        "prompt": "What's overdue or due this week?"
+      },
+      "checkProject": {
+        "title": "Check on a project",
+        "prompt": "Summarize the progress on [project name]."
+      },
+      "findThings": {
+        "title": "Find things",
+        "prompt": "Find tasks about [topic]."
+      },
+      "timeBudget": {
+        "title": "Review time and budget",
+        "prompt": "How much time did I log this week?"
+      },
+      "manageWork": {
+        "title": "Create and update work",
+        "prompt": "Add a task to [project name] to fix the home page, due Friday."
+      },
+      "planSprints": {
+        "title": "Plan phases and sprints",
+        "prompt": "Create a one-week sprint in [project name] starting Monday."
+      },
+      "keepRecords": {
+        "title": "Keep records",
+        "prompt": "Log 2 hours on [task name] and add a comment about what was done."
+      },
+      "todos": {
+        "title": "Manage my to-dos",
+        "prompt": "Add 'Call the client' to my to-do list."
+      }
+    }
+  },
+  "troubleshooting": {
+    "title": "Having trouble?",
+    "topics": {
+      "cannotReach": {
+        "question": "The assistant can't reach Worklenz",
+        "answer": "Copy the URL again and check that it is complete. Claude and ChatGPT need a public HTTPS address."
+      },
+      "wrongWorkspace": {
+        "question": "It connected to the wrong workspace",
+        "answer": "A connection uses the workspace that is active when you approve it. Switch workspace in Worklenz, then connect again."
+      },
+      "switchedWorkspace": {
+        "question": "It stopped working after I switched workspace",
+        "answer": "A connection only works while its workspace is the active one. Switch back to it, or connect again."
+      },
+      "readOnly": {
+        "question": "It can't create or change anything",
+        "answer": "It was probably connected as Read only. Disconnect it in your assistant, connect again and choose Read and write."
+      },
+      "signInAgain": {
+        "question": "It asks me to sign in again",
+        "answer": "Connect it again with the same steps. If an old entry stays in your connections list, you can revoke it."
+      }
     }
   }
 }

@@ -6,7 +6,7 @@
     "description": "Shtoni këtë URL në cilësimet MCP të asistentit tuaj AI. Do t'ju kërkohet të identifikoheni dhe të zgjidhni aksesin Vetëm lexim ose Lexim dhe shkrim.",
     "copy": "Kopjo URL-në",
     "copied": "URL e serverit MCP u kopjua në kujtesë.",
-    "copyFailed": "Nuk mund të kopjohej URL-ja. Ju lutemi kopjojeni manualisht."
+    "copyFailed": "Nuk u kopjua. Ju lutemi kopjojeni manualisht."
   },
   "planAlert": {
     "title": "Kërkohet plani Business",
@@ -35,7 +35,10 @@
     "revokeTitle": "Të revokohet aksesi i asistentit AI?",
     "revokeDescription": "Kjo do ta shkëputë menjëherë {{clientName}} dhe do të çaktivizojë tokenët e tij të aksesit dhe rifreskimit.",
     "confirmRevoke": "Revoko",
-    "cancel": "Anulo"
+    "cancel": "Anulo",
+    "expires": "Skadon nëse nuk përdoret",
+    "olderDuplicate": "Më e vjetër",
+    "olderDuplicateHint": "Ekziston një lidhje më e re për këtë asistent. Revokojeni këtë nëse nuk përdoret më."
   },
   "empty": {
     "my": "Asnjë asistent AI nuk është i lidhur me llogarinë tuaj në këtë hapësirë pune.",
@@ -50,22 +53,125 @@
     "revoked": "Lidhja u revokua."
   },
   "guide": {
-    "title": "Udhëzues konfigurimi: Claude dhe ChatGPT",
+    "title": "Lidh një asistent AI",
     "httpsNotice": "Klientët në cloud si ChatGPT dhe Claude.ai kërkojnë një URL publike HTTPS (përdorni një tunel për testim lokal).",
     "copySnippet": "Kopjo",
-    "snippetCopied": "Kodi u kopjua në kujtesë.",
+    "snippetCopied": "U kopjua në kujtesë.",
     "claude": {
-      "webTitle": "Claude.ai dhe Claude Desktop",
       "step1": "Hapni Personalizoni → Connectors → Add custom connector.",
-      "step2": "Ngjitni URL-në e serverit MCP më sipër dhe klikoni Add / Connect.",
-      "step3": "Identifikohuni në Worklenz dhe zgjidhni aksesin Vetëm lexim ose Lexim dhe shkrim.",
-      "cliTitle": "Claude Code (linja e komandës)"
+      "step2": "Shkruani një emër, ngjitni URL-në e serverit MCP dhe klikoni Add, pastaj Connect.",
+      "confirmStep": "Në Claude kontrolloni të dhënat, klikoni Add, pastaj Connect."
     },
     "chatgpt": {
       "step1": "Hapni ChatGPT Plugins, zgjidhni butonin +, pastaj Add custom MCP server.",
       "step2": "Vendosni një emër (p.sh. Worklenz) dhe ngjitni URL-në publike HTTPS të serverit MCP te Connection.",
-      "step3": "Zgjidhni autentifikimin OAuth, shënoni \"I understand and want to continue\" dhe klikoni Create as a plugin.",
-      "step4": "Përfundoni hyrjen në Worklenz dhe zgjidhni aksesin Vetëm lexim ose Lexim dhe shkrim."
+      "step3": "Zgjidhni autentifikimin OAuth, shënoni \"I understand and want to continue\" dhe klikoni Create as a plugin."
+    },
+    "signIn": "Identifikohuni në Worklenz dhe zgjidhni Vetëm lexim ose Lexim dhe shkrim.",
+    "copyName": "Kopjo emrin: {{name}}",
+    "claudeCode": {
+      "step1": "Ekzekutoni këtë komandë në terminal:",
+      "step2": "Në Claude Code ekzekutoni /mcp, zgjidhni worklenz dhe Authenticate."
+    },
+    "cursor": {
+      "step1": "Shtoni Worklenz në skedarin e konfigurimit MCP të Cursor (~/.cursor/mcp.json):",
+      "step2": "Hapni cilësimet MCP të Cursor dhe filloni identifikimin për worklenz."
+    },
+    "other": {
+      "tab": "Tjetër",
+      "step1": "Në asistentin tuaj shtoni një server MCP në distancë (Streamable HTTP) dhe ngjitni URL-në e serverit MCP.",
+      "step2": "Nëse kërkohet lloji i autentikimit, zgjidhni OAuth."
+    },
+    "waiting": "Në pritje të lidhjes së asistentit. Kjo përditësohet vetë.",
+    "connected": {
+      "title": "{{client}} u lidh",
+      "tryAsking": "Kthehuni te asistenti dhe provoni të pyesni:",
+      "done": "U krye"
+    },
+    "openStep": "Hapni {{client}} me të dhënat e plotësuara tashmë:",
+    "addButton": "Shto te {{client}}",
+    "manual": "Shtojeni manualisht",
+    "vscode": {
+      "confirmStep": "Në VS Code konfirmoni instalimin, nisni serverin dhe identifikohuni.",
+      "manualStep": "Ekzekutoni \"MCP: Add Server\" nga paleta e komandave, zgjidhni HTTP dhe ngjitni URL-në e serverit MCP."
+    }
+  },
+  "connect": "Lidh një asistent",
+  "capabilities": {
+    "title": "Çfarë mund të bëjë asistenti juaj AI?",
+    "intro": "Pyesni me fjalët tuaja. Për shembull:",
+    "showAll": "Shihni gjithçka që mund të bëjë",
+    "copyPrompt": "Kopjo shembullin",
+    "promptCopied": "Shembulli u kopjua në kujtesë.",
+    "columns": {
+      "goal": "Qëllimi",
+      "example": "Pyesni diçka si",
+      "access": "Aksesi i nevojshëm"
+    },
+    "notes": {
+      "title": "Mirë të dihet",
+      "permissions": "Sheh dhe bën vetëm atë që ju lejohet në Worklenz. Krijimi i projekteve kërkon pronar ose administrator, ndërsa kostot kërkojnë akses financiar.",
+      "deletion": "Me akses leximi dhe shkrimi mund të fshijë përgjithmonë detyra, faza dhe sprinte.",
+      "limits": "Nuk mund të fshijë projekte, të menaxhojë anëtarë ose faturime, të ngarkojë skedarë, apo të ndryshojë ose fshijë komente dhe regjistrime kohe."
+    },
+    "goals": {
+      "planDay": {
+        "title": "Planifiko ditën time",
+        "prompt": "Çfarë është e vonuar ose skadon këtë javë?"
+      },
+      "checkProject": {
+        "title": "Kontrollo një projekt",
+        "prompt": "Përmblidh ecurinë e [emri i projektit]."
+      },
+      "findThings": {
+        "title": "Gjej gjëra",
+        "prompt": "Gjej detyra rreth [tema]."
+      },
+      "timeBudget": {
+        "title": "Rishiko kohën dhe buxhetin",
+        "prompt": "Sa kohë kam regjistruar këtë javë?"
+      },
+      "manageWork": {
+        "title": "Krijo dhe përditëso punën",
+        "prompt": "Shto te [emri i projektit] një detyrë për të rregulluar faqen kryesore, me afat të premten."
+      },
+      "planSprints": {
+        "title": "Planifiko faza dhe sprinte",
+        "prompt": "Krijo te [emri i projektit] një sprint njëjavor duke filluar të hënën."
+      },
+      "keepRecords": {
+        "title": "Mbaj shënime",
+        "prompt": "Regjistro 2 orë te [emri i detyrës] dhe shto një koment për punën e bërë."
+      },
+      "todos": {
+        "title": "Menaxho gjërat për t'u bërë",
+        "prompt": "Shto “Telefono klientin” në listën time të gjërave për t'u bërë."
+      }
+    }
+  },
+  "troubleshooting": {
+    "title": "Keni probleme?",
+    "topics": {
+      "cannotReach": {
+        "question": "Asistenti nuk arrin të lidhet me Worklenz",
+        "answer": "Kopjojeni sërish URL-në dhe kontrolloni që është e plotë. Claude dhe ChatGPT kërkojnë një adresë publike HTTPS."
+      },
+      "wrongWorkspace": {
+        "question": "U lidh me hapësirën e gabuar të punës",
+        "answer": "Lidhja përdor hapësirën e punës që është aktive kur e miratoni. Ndërroni hapësirën në Worklenz dhe lidheni sërish."
+      },
+      "switchedWorkspace": {
+        "question": "Nuk funksionon më pasi ndërrova hapësirën e punës",
+        "answer": "Lidhja funksionon vetëm kur hapësira e saj e punës është aktive. Kthehuni te ajo ose lidheni sërish."
+      },
+      "readOnly": {
+        "question": "Nuk mund të krijojë ose ndryshojë asgjë",
+        "answer": "Me gjasë u lidh si Vetëm lexim. Shkëputeni te asistenti, lidheni sërish dhe zgjidhni Lexim dhe shkrim."
+      },
+      "signInAgain": {
+        "question": "Më kërkon të identifikohem sërish",
+        "answer": "Lidheni sërish me të njëjtat hapa. Nëse një hyrje e vjetër mbetet në listën e lidhjeve, mund ta revokoni."
+      }
     }
   }
 }
