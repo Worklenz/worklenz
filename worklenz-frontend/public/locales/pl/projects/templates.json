@@ -92,5 +92,16 @@
   "builtInProjectName": "Nazwa projektu",
   "builtInProjectNameRequired": "Proszę wpisać nazwę projektu.",
   "copyCustomizeSource": "Na podstawie wbudowanego szablonu „{{name}}”. Zapisanie powoduje utworzenie nowego szablonu projektu.",
-  "definitionStatusCategoryRequired": "Każdy status wymaga kategorii przed zapisaniem."
+  "definitionStatusCategoryRequired": "Każdy status wymaga kategorii przed zapisaniem.",
+  "definitionStatusRequired": "Dodaj co najmniej jeden status przed zapisaniem zadań.",
+  "definitionTaskStatusRequired": "Każde zadanie wymaga statusu przed zapisaniem.",
+  "cannotMoveStatus": "Nie można przenieść stanu",
+  "cannotMoveStatusMessage": "Nie można przenieść tego stanu, ponieważ pozostawiłoby to pustą kategorię '{{categoryName}}'. Każda kategoria musi mieć co najmniej jeden status.",
+  "definitionDeleteStatusTitle": "Usuń status",
+  "definitionDeleteStatusConfirm": "Czy na pewno chcesz usunąć ten status? Przyszłe zadania używałyby zamiast tego '{{statusName}}'.",
+  "definitionDeleteStatusMoveTasksConfirm": "Czy na pewno chcesz usunąć ten status? {{count}} zadanie/zadań zostanie przeniesionych do '{{statusName}}' w tej samej kategorii.",
+  "definitionDeleteStatusOk": "Usuń",
+  "ok": "OK",
+  "cannotDeleteStatus": "Nie można usunąć statusu",
+  "cannotDeleteStatusMessage": "Nie można usunąć tego statusu, ponieważ pozostawiłoby to pustą kategorię '{{categoryName}}'. Każda kategoria musi mieć co najmniej jeden status."
 }

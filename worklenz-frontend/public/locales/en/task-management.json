@@ -44,7 +44,6 @@
   "inProgress": "Doing",
   "done": "Done",
   "defaultTaskName": "Untitled Task",
-
   "editSprintName": "Click to rename",
   "editSprintDates": "Click to change dates",
   "addDates": "Add dates",
@@ -63,5 +62,8 @@
       "dependencies": "Task has dependencies",
       "recurring": "Recurring task"
     }
-  }
+  },
+  "cannotMoveStatus": "Cannot Move Status",
+  "cannotMoveStatusMessage": "Cannot move this status because it would leave the '{{categoryName}}' category empty. Each category must have at least one status.",
+  "ok": "OK"
 }

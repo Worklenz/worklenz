@@ -161,8 +161,9 @@ export default class ReportingProjectsExportController extends ReportingProjects
     const projectId = req.query.id;
     const duration = req.query.duration as string;
     const date_range = req.query.date_range as [];
+    const userTimezone = req.user?.id ? await this.getUserTimezone(req.user.id) : "UTC";
 
-    const durationClause = this.getDateRangeClause(duration || DATE_RANGES.LAST_WEEK, date_range);
+    const { clause: durationClause, params: durationParams } = this.getDateRangeClause(duration || DATE_RANGES.LAST_WEEK, date_range, 2, userTimezone);
     const minMaxDateClause = this.getMinMaxDates(duration || DATE_RANGES.LAST_WEEK, date_range);
 
     const q = `SELECT
@@ -182,7 +183,7 @@ export default class ReportingProjectsExportController extends ReportingProjects
                       ${durationClause}
                   ORDER BY task_work_log.created_at DESC`;
 
-    const result = await db.query(q, [projectId]);
+    const result = await db.query(q, [projectId, ...durationParams]);
 
     const formattedResult = await this.formatLog(result.rows);
 

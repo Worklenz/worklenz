@@ -230,7 +230,9 @@
   "listColumnEpic": "Epic",
   "listColumnAssignee": "Assignee",
   "listColumnPriority": "Priority",
+  "listColumnLabels": "Labels",
   "listColumnPoints": "Points",
+  "listOpenLabels": "Open issue to edit labels",
   "listNoSprint": "Backlog",
   "listFilterByEpic": "Show only {{name}}",
   "listSearchPlaceholder": "Search work…",
@@ -335,6 +337,18 @@
     "sprint": "Backlog",
     "release": "No release"
   },
+  "sprints": "Sprints",
+  "sprintsSelectLabel": "Sprint",
+  "sprintsSelectPlaceholder": "Select sprint",
+  "sprintsSelectHint": "Select a sprint from the dropdown to view its work.",
+  "sprintsStatusActive": "Active",
+  "sprintsStatusPlanned": "Planned",
+  "sprintsStatusCompleted": "Completed",
+  "sprintsNoActiveTitle": "No active sprint",
+  "sprintsNoActiveHintStart": "Start {{name}} to track its work here.",
+  "sprintsNoActiveHintCreate": "Create a sprint and start it to track work here.",
+  "sprintsStartNamed": "Start {{name}}",
+  "sprintsLoadError": "Could not load sprints. Please try again.",
   "releases": "Releases",
   "releasesDescription": "Versions group features and fixes shipped together.",
   "releasesLoadError": "Could not load releases",
@@ -463,5 +477,6 @@
   "deleteSavedView": "Delete tab",
   "deleteSavedViewTitle": "Delete \"{{name}}\"?",
   "deleteSavedViewContent": "This tab will be removed for everyone in the project. Tasks are not affected.",
-  "deleteSavedViewOk": "Delete"
+  "deleteSavedViewOk": "Delete",
+  "NewTab": "New tab"
 }

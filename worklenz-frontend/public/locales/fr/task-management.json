@@ -62,5 +62,8 @@
       "dependencies": "La tâche a des dépendances",
       "recurring": "Tâche récurrente"
     }
-  }
+  },
+  "cannotMoveStatus": "Impossible de déplacer le statut",
+  "cannotMoveStatusMessage": "Impossible de déplacer ce statut car cela laisserait la catégorie '{{categoryName}}' vide. Chaque catégorie doit avoir au moins un statut.",
+  "ok": "OK"
 }

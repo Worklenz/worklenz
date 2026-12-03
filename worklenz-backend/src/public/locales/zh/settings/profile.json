@@ -10,5 +10,6 @@
   "profileJoinedText": "加入于 {{date}}",
   "profileLastUpdatedText": "最后更新于 {{date}}",
   "avatarTooltip": "点击上传头像",
+  "uploadProfilePicture": "上传个人资料照片",
   "title": "个人资料设置"
 }

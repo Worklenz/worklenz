@@ -38,6 +38,8 @@ interface SprintSectionHeaderProps {
   onToggle: () => void;
   projectId: string;
   canManage: boolean;
+  /** When false, hides View on Board / Complete / Start / edit actions (Sprints tab). */
+  showLifecycleActions?: boolean;
   extraControls?: React.ReactNode;
 }
 
@@ -52,6 +54,7 @@ export const SprintSectionHeader = ({
   onToggle,
   projectId,
   canManage,
+  showLifecycleActions = true,
   extraControls,
 }: SprintSectionHeaderProps) => {
   const { t } = useTranslation('task-management');
@@ -68,7 +71,6 @@ export const SprintSectionHeader = ({
   const [isCreatingSprint, setIsCreatingSprint] = useState(false);
   const phaseList = useAppSelector(state => state.phaseReducer.phaseList);
   const hasActiveSprint = phaseList.some(phase => phase.sprint_status === 'active');
-  const hasNoSprints = phaseList.length === 0;
 
   const dispatch = useAppDispatch();
   const [isEditingName, setIsEditingName] = useState(false);
@@ -102,7 +104,9 @@ export const SprintSectionHeader = ({
   };
 
   // Completed sprints are historical records, so their name and dates are read-only.
-  const canEditSprint = canManage && sprint?.sprint_status !== 'completed';
+  // Sprints tab is view-only for lifecycle/edit controls.
+  const canEditSprint =
+    showLifecycleActions && canManage && sprint?.sprint_status !== 'completed';
 
   const startEditName = () => {
     if (!sprint) return;
@@ -418,18 +422,19 @@ export const SprintSectionHeader = ({
           onKeyDown={e => e.stopPropagation()}
         >
           {extraControls}
-          {isBacklogSection && canManage && (
+          {showLifecycleActions && isBacklogSection && canManage && (
             <Button
               size="small"
-              type={hasNoSprints ? 'primary' : 'default'}
+              type="primary"
               icon={<PlusOutlined />}
               loading={isCreatingSprint}
               onClick={handleCreateSprint}
+              style={{ height: 30 }}
             >
               {t('createSprint', { defaultValue: 'Create sprint' })}
             </Button>
           )}
-          {sprint && canManage && (
+          {showLifecycleActions && sprint && canManage && (
             <>
               {isActiveSprint && (
                 <>
