@@ -1008,11 +1008,7 @@ export default class ReportingMembersController extends ReportingControllerBaseW
                       AND task_id IN (SELECT id FROM tasks t WHERE t.project_id = pm.project_id))::INT AS task_count,
                   (SELECT COUNT(*)
                       FROM tasks
-                      WHERE archived IS FALSE
-                      AND project_id = pm.project_id
-                      AND CASE
-                              WHEN (TRUE IS TRUE) THEN project_id IS NOT NULL
-                              ELSE archived IS FALSE END)::INT AS project_task_count,
+                      WHERE project_id = pm.project_id)::INT AS project_task_count,
                   (SELECT COUNT(*)
                       FROM tasks t
                               LEFT JOIN tasks_assignees ta ON ta.task_id = t.id

@@ -10,6 +10,7 @@
 import { randomUUID } from "crypto";
 import ReportingOverviewController from "../controllers/reporting/overview/reporting-overview-controller";
 import ReportingAllocationController from "../controllers/reporting/reporting-allocation-controller";
+import ReportingMembersController from "../controllers/reporting/reporting-members-controller";
 import ReportingTimeLogsController from "../controllers/reporting/reporting-time-logs-controller";
 import db from "../config/db";
 import { createMockRequest, createMockResponse } from "./utils/express-mock";
@@ -177,6 +178,29 @@ const enabled = process.env.RECONCILIATION_DB === "1";
     };
 
     expect((await memberSeconds(true)) - (await memberSeconds(false))).toBe(7200);
+  });
+
+  it("measures a member's contribution against every task they could be counted on", async () => {
+    const client = await db.connect();
+    try {
+      await client.query("SET session_replication_role = replica");
+      const projectMember = randomUUID();
+      await client.query(
+        "INSERT INTO project_members (id, team_member_id, project_id, project_access_level_id, role_id) VALUES ($1, $2, $3, $4, $5)",
+        [projectMember, id.a1, id.p1, randomUUID(), randomUUID()]
+      );
+      await client.query(
+        "INSERT INTO tasks_assignees (task_id, project_member_id, team_member_id, assigned_by) VALUES ($1, $2, $3, $4)",
+        [id.archivedTask, projectMember, id.a1, id.viewer]
+      );
+    } finally {
+      await client.query("SET session_replication_role = DEFAULT");
+      client.release();
+    }
+
+    const [project] = await ReportingMembersController.getMemberProjectsData(id.team1, id.a1, "", [], true, id.viewer);
+
+    expect(project).toMatchObject({ task_count: 1, project_task_count: 3, contribution: "33" });
   });
 
   it("runs the member overview counts for a preset period", async () => {
