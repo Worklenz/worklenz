@@ -56,7 +56,11 @@
     "snippetCopied": "Skopiowano do schowka.",
     "claude": {
       "step1": "Otwórz Dostosuj → Connectors → Add custom connector.",
-      "step2": "Wpisz nazwę, wklej adres URL serwera MCP, kliknij Add, a następnie Connect."
+      "step2": "Wpisz nazwę, wklej adres URL serwera MCP, kliknij Add, a następnie Connect.",
+      "openStep": "Otwórz Claude z już wypełnioną nazwą i adresem URL:",
+      "addButton": "Dodaj do Claude",
+      "confirmStep": "W Claude sprawdź dane, kliknij Add, a następnie Connect.",
+      "manual": "Dodaj ręcznie"
     },
     "chatgpt": {
       "step1": "Otwórz ChatGPT Plugins, kliknij przycisk +, a następnie wybierz Add custom MCP server.",
@@ -77,6 +81,12 @@
       "tab": "Inne",
       "step1": "W swoim asystencie dodaj zdalny serwer MCP (Streamable HTTP) i wklej adres URL serwera MCP.",
       "step2": "Jeśli pojawi się pytanie o typ uwierzytelniania, wybierz OAuth."
+    },
+    "waiting": "Oczekiwanie na połączenie asystenta. Widok odświeży się sam.",
+    "connected": {
+      "title": "Połączono: {{client}}",
+      "tryAsking": "Wróć do asystenta i spróbuj zapytać:",
+      "done": "Gotowe"
     }
   },
   "connect": "Połącz asystenta",
@@ -129,6 +139,31 @@
       "todos": {
         "title": "Moje rzeczy do zrobienia",
         "prompt": "Dodaj „Zadzwonić do klienta” do mojej listy rzeczy do zrobienia."
+      }
+    }
+  },
+  "troubleshooting": {
+    "title": "Masz problem?",
+    "topics": {
+      "cannotReach": {
+        "question": "Asystent nie może połączyć się z Worklenz",
+        "answer": "Skopiuj adres URL ponownie i sprawdź, czy jest pełny. Claude i ChatGPT wymagają publicznego adresu HTTPS."
+      },
+      "wrongWorkspace": {
+        "question": "Połączył się z niewłaściwym obszarem roboczym",
+        "answer": "Połączenie używa obszaru roboczego aktywnego w chwili zatwierdzenia. Przełącz obszar w Worklenz i połącz ponownie."
+      },
+      "switchedWorkspace": {
+        "question": "Przestał działać po zmianie obszaru roboczego",
+        "answer": "Połączenie działa tylko wtedy, gdy jego obszar roboczy jest aktywny. Przełącz się z powrotem lub połącz ponownie."
+      },
+      "readOnly": {
+        "question": "Nie może niczego tworzyć ani zmieniać",
+        "answer": "Prawdopodobnie połączono go tylko do odczytu. Rozłącz go w asystencie, połącz ponownie i wybierz odczyt i zapis."
+      },
+      "signInAgain": {
+        "question": "Prosi o ponowne zalogowanie",
+        "answer": "Połącz go ponownie, wykonując te same kroki. Jeśli na liście połączeń zostanie stary wpis, możesz go unieważnić."
       }
     }
   }

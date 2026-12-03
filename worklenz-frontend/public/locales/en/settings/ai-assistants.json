@@ -56,7 +56,11 @@
     "snippetCopied": "Copied to clipboard.",
     "claude": {
       "step1": "Open Customize → Connectors → Add custom connector.",
-      "step2": "Enter a name, paste the MCP Server URL and click Add, then Connect."
+      "step2": "Enter a name, paste the MCP Server URL and click Add, then Connect.",
+      "openStep": "Open Claude with the name and URL already filled in:",
+      "addButton": "Add to Claude",
+      "confirmStep": "In Claude, check the details, click Add, then Connect.",
+      "manual": "Add it manually instead"
     },
     "chatgpt": {
       "step1": "Open ChatGPT Plugins, select the + button, then choose Add custom MCP server.",
@@ -77,6 +81,12 @@
       "tab": "Other",
       "step1": "In your assistant, add a remote (Streamable HTTP) MCP server and paste the MCP Server URL.",
       "step2": "If asked for an authentication type, choose OAuth."
+    },
+    "waiting": "Waiting for your assistant to connect. This updates on its own.",
+    "connected": {
+      "title": "{{client}} is connected",
+      "tryAsking": "Go back to your assistant and try asking:",
+      "done": "Done"
     }
   },
   "connect": "Connect an assistant",
@@ -129,6 +139,31 @@
       "todos": {
         "title": "Manage my to-dos",
         "prompt": "Add 'Call the client' to my to-do list."
+      }
+    }
+  },
+  "troubleshooting": {
+    "title": "Having trouble?",
+    "topics": {
+      "cannotReach": {
+        "question": "The assistant can't reach Worklenz",
+        "answer": "Copy the URL again and check that it is complete. Claude and ChatGPT need a public HTTPS address."
+      },
+      "wrongWorkspace": {
+        "question": "It connected to the wrong workspace",
+        "answer": "A connection uses the workspace that is active when you approve it. Switch workspace in Worklenz, then connect again."
+      },
+      "switchedWorkspace": {
+        "question": "It stopped working after I switched workspace",
+        "answer": "A connection only works while its workspace is the active one. Switch back to it, or connect again."
+      },
+      "readOnly": {
+        "question": "It can't create or change anything",
+        "answer": "It was probably connected as Read only. Disconnect it in your assistant, connect again and choose Read and write."
+      },
+      "signInAgain": {
+        "question": "It asks me to sign in again",
+        "answer": "Connect it again with the same steps. If an old entry stays in your connections list, you can revoke it."
       }
     }
   }

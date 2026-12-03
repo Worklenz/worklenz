@@ -1,18 +1,25 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { CopyOutlined } from '@ant-design/icons';
+import { CopyOutlined, ExportOutlined } from '@ant-design/icons';
 import {
   Alert,
   Button,
+  Collapse,
   Flex,
   Input,
   Modal,
+  Result,
   Space,
+  Spin,
   Steps,
   Tabs,
   Typography,
   theme,
 } from '@/shared/antd-imports';
+import { IMcpConnection } from '@/types/mcp/mcp-oauth.types';
+import { MCP_CAPABILITIES } from './mcp-capabilities';
+import McpPromptList from './McpPromptList';
+import McpTroubleshooting from './McpTroubleshooting';
 
 export type McpSnippetClient = 'claude_code' | 'cursor';
 
@@ -23,9 +30,19 @@ interface ConnectGuideModalProps {
   onCopyUrl: () => void;
   onCopyName: (name: string) => void;
   onCopySnippet: (client: McpSnippetClient, snippet: string) => void;
+  /** A connection that appeared while the guide was open. */
+  newConnection: IMcpConnection | null;
+  onSelectClient: (client: string) => void;
+  onOpenClaude: () => void;
+  onCopyPrompt: (goal: string, prompt: string) => void;
+  onOpenTopic: (topic: string) => void;
 }
 
 const SERVER_NAME = 'Worklenz';
+
+/** Opens Claude's "add custom connector" dialog with the name and URL filled in. */
+export const claudeConnectorLink = (mcpUrl: string) =>
+  `https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=${SERVER_NAME}&connectorUrl=${encodeURIComponent(mcpUrl)}`;
 
 const ConnectGuideModal: React.FC<ConnectGuideModalProps> = ({
   open,
@@ -34,6 +51,11 @@ const ConnectGuideModal: React.FC<ConnectGuideModalProps> = ({
   onCopyUrl,
   onCopyName,
   onCopySnippet,
+  newConnection,
+  onSelectClient,
+  onOpenClaude,
+  onCopyPrompt,
+  onOpenTopic,
 }) => {
   const { t } = useTranslation('settings/ai-assistants');
   const { token } = theme.useToken();
@@ -77,26 +99,69 @@ const ConnectGuideModal: React.FC<ConnectGuideModalProps> = ({
     />
   );
 
+  // Claude can only reach a public HTTPS server, so a local URL gets the manual steps.
+  const canPrefillClaude = mcpUrl.startsWith('https://');
+
+  const manualClaudeSteps = [
+    t('guide.claude.step1', {
+      defaultValue: 'Open Customize → Connectors → Add custom connector.',
+    }),
+    <>
+      {t('guide.claude.step2', {
+        defaultValue: 'Enter a name, paste the MCP Server URL and click Add, then Connect.',
+      })}
+      <div>
+        <Button size="small" icon={<CopyOutlined />} onClick={() => onCopyName(SERVER_NAME)}>
+          {t('guide.copyName', { name: SERVER_NAME, defaultValue: 'Copy name: {{name}}' })}
+        </Button>
+      </div>
+    </>,
+  ];
+
   const tabs = [
     {
       key: 'claude',
       label: 'Claude',
-      children: steps([
-        t('guide.claude.step1', {
-          defaultValue: 'Open Customize → Connectors → Add custom connector.',
-        }),
+      children: canPrefillClaude ? (
         <>
-          {t('guide.claude.step2', {
-            defaultValue: 'Enter a name, paste the MCP Server URL and click Add, then Connect.',
-          })}
-          <div>
-            <Button size="small" icon={<CopyOutlined />} onClick={() => onCopyName(SERVER_NAME)}>
-              {t('guide.copyName', { name: SERVER_NAME, defaultValue: 'Copy name: {{name}}' })}
-            </Button>
-          </div>
-        </>,
-        signIn,
-      ]),
+          {steps([
+            <>
+              {t('guide.claude.openStep', {
+                defaultValue: 'Open Claude with the name and URL already filled in:',
+              })}
+              <div>
+                <Button
+                  type="primary"
+                  icon={<ExportOutlined />}
+                  href={claudeConnectorLink(mcpUrl)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={onOpenClaude}
+                >
+                  {t('guide.claude.addButton', { defaultValue: 'Add to Claude' })}
+                </Button>
+              </div>
+            </>,
+            t('guide.claude.confirmStep', {
+              defaultValue: 'In Claude, check the details, click Add, then Connect.',
+            }),
+            signIn,
+          ])}
+          <Collapse
+            ghost
+            size="small"
+            items={[
+              {
+                key: 'manual',
+                label: t('guide.claude.manual', { defaultValue: 'Add it manually instead' }),
+                children: steps(manualClaudeSteps),
+              },
+            ]}
+          />
+        </>
+      ) : (
+        steps([...manualClaudeSteps, signIn])
+      ),
     },
     {
       key: 'claude-code',
@@ -164,6 +229,10 @@ const ConnectGuideModal: React.FC<ConnectGuideModalProps> = ({
     },
   ];
 
+  const grantedPrompts = MCP_CAPABILITIES.filter(
+    item => item.featured && (item.access === 'read' || newConnection?.scopes.includes('write'))
+  );
+
   return (
     <Modal
       title={t('guide.title', { defaultValue: 'Connect an AI assistant' })}
@@ -172,37 +241,70 @@ const ConnectGuideModal: React.FC<ConnectGuideModalProps> = ({
       footer={null}
       width={640}
     >
-      <Flex vertical gap={12}>
-        <div>
-          <Typography.Text strong>
-            {t('endpoint.title', { defaultValue: 'MCP Server URL' })}
-          </Typography.Text>
-          <Space.Compact style={{ width: '100%', marginTop: 4 }}>
-            <Input
-              readOnly
-              value={mcpUrl}
-              aria-label={t('endpoint.title', { defaultValue: 'MCP Server URL' })}
-              style={{ fontFamily: 'monospace', minWidth: 0 }}
-            />
-            <Button type="primary" icon={<CopyOutlined />} onClick={onCopyUrl}>
-              {t('endpoint.copy', { defaultValue: 'Copy URL' })}
-            </Button>
-          </Space.Compact>
-        </div>
-
-        {mcpUrl.startsWith('http://') && (
-          <Alert
-            type="info"
-            showIcon
-            message={t('guide.httpsNotice', {
-              defaultValue:
-                'Cloud clients like ChatGPT and Claude.ai require a public HTTPS URL (use a tunnel for local testing).',
+      {newConnection ? (
+        <Flex vertical gap={12}>
+          <Result
+            status="success"
+            style={{ padding: '12px 0' }}
+            title={t('guide.connected.title', {
+              client: newConnection.client_name,
+              defaultValue: '{{client}} is connected',
+            })}
+            subTitle={t('guide.connected.tryAsking', {
+              defaultValue: 'Go back to your assistant and try asking:',
             })}
           />
-        )}
+          <McpPromptList items={grantedPrompts} onCopyPrompt={onCopyPrompt} />
+          <Flex justify="flex-end">
+            <Button type="primary" onClick={onClose}>
+              {t('guide.connected.done', { defaultValue: 'Done' })}
+            </Button>
+          </Flex>
+        </Flex>
+      ) : (
+        <Flex vertical gap={12}>
+          <div>
+            <Typography.Text strong>
+              {t('endpoint.title', { defaultValue: 'MCP Server URL' })}
+            </Typography.Text>
+            <Space.Compact style={{ width: '100%', marginTop: 4 }}>
+              <Input
+                readOnly
+                value={mcpUrl}
+                aria-label={t('endpoint.title', { defaultValue: 'MCP Server URL' })}
+                style={{ fontFamily: 'monospace', minWidth: 0 }}
+              />
+              <Button type="primary" icon={<CopyOutlined />} onClick={onCopyUrl}>
+                {t('endpoint.copy', { defaultValue: 'Copy URL' })}
+              </Button>
+            </Space.Compact>
+          </div>
 
-        <Tabs items={tabs} />
-      </Flex>
+          {mcpUrl.startsWith('http://') && (
+            <Alert
+              type="info"
+              showIcon
+              message={t('guide.httpsNotice', {
+                defaultValue:
+                  'Cloud clients like ChatGPT and Claude.ai require a public HTTPS URL (use a tunnel for local testing).',
+              })}
+            />
+          )}
+
+          <Tabs items={tabs} onChange={onSelectClient} />
+
+          <Flex align="center" gap={8} role="status">
+            <Spin size="small" />
+            <Typography.Text type="secondary">
+              {t('guide.waiting', {
+                defaultValue: 'Waiting for your assistant to connect. This updates on its own.',
+              })}
+            </Typography.Text>
+          </Flex>
+
+          <McpTroubleshooting onOpenTopic={onOpenTopic} />
+        </Flex>
+      )}
     </Modal>
   );
 };

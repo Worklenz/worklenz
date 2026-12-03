@@ -56,7 +56,11 @@
     "snippetCopied": "Copiado al portapapeles.",
     "claude": {
       "step1": "Abre Personalizar → Connectors → Add custom connector.",
-      "step2": "Escribe un nombre, pega la URL del servidor MCP y haz clic en Add y después en Connect."
+      "step2": "Escribe un nombre, pega la URL del servidor MCP y haz clic en Add y después en Connect.",
+      "openStep": "Abre Claude con el nombre y la URL ya rellenados:",
+      "addButton": "Añadir a Claude",
+      "confirmStep": "En Claude, revisa los datos, haz clic en Add y después en Connect.",
+      "manual": "Añadirlo manualmente"
     },
     "chatgpt": {
       "step1": "Abre ChatGPT Plugins, pulsa el botón + y elige Add custom MCP server.",
@@ -77,6 +81,12 @@
       "tab": "Otros",
       "step1": "En tu asistente, añade un servidor MCP remoto (Streamable HTTP) y pega la URL del servidor MCP.",
       "step2": "Si se pide un tipo de autenticación, elige OAuth."
+    },
+    "waiting": "Esperando a que tu asistente se conecte. Esto se actualiza solo.",
+    "connected": {
+      "title": "{{client}} está conectado",
+      "tryAsking": "Vuelve a tu asistente y prueba a pedir:",
+      "done": "Listo"
     }
   },
   "connect": "Conectar un asistente",
@@ -129,6 +139,31 @@
       "todos": {
         "title": "Gestionar mis pendientes",
         "prompt": "Añade «Llamar al cliente» a mi lista de pendientes."
+      }
+    }
+  },
+  "troubleshooting": {
+    "title": "¿Tienes problemas?",
+    "topics": {
+      "cannotReach": {
+        "question": "El asistente no puede acceder a Worklenz",
+        "answer": "Copia la URL de nuevo y comprueba que está completa. Claude y ChatGPT necesitan una dirección HTTPS pública."
+      },
+      "wrongWorkspace": {
+        "question": "Se conectó al espacio de trabajo equivocado",
+        "answer": "La conexión usa el espacio de trabajo activo al aprobarla. Cambia de espacio de trabajo en Worklenz y vuelve a conectar."
+      },
+      "switchedWorkspace": {
+        "question": "Dejó de funcionar al cambiar de espacio de trabajo",
+        "answer": "Una conexión solo funciona mientras su espacio de trabajo es el activo. Vuelve a él o conecta de nuevo."
+      },
+      "readOnly": {
+        "question": "No puede crear ni cambiar nada",
+        "answer": "Probablemente se conectó como Solo lectura. Desconéctalo en tu asistente, vuelve a conectar y elige Lectura y escritura."
+      },
+      "signInAgain": {
+        "question": "Me pide iniciar sesión otra vez",
+        "answer": "Vuelve a conectarlo con los mismos pasos. Si queda una entrada antigua en tu lista de conexiones, puedes revocarla."
       }
     }
   }

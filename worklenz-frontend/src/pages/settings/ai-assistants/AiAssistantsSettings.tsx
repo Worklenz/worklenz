@@ -28,17 +28,22 @@ import {
 import { mcpConnectionsApiService } from '@/api/mcp/mcp-connections.api.service';
 import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
 import {
+  evt_mcp_add_to_claude_click,
   evt_mcp_connection_revoke,
+  evt_mcp_connection_success,
   evt_mcp_example_prompt_copy,
   evt_mcp_server_url_copy,
   evt_mcp_settings_visit,
+  evt_mcp_setup_guide_client_select,
   evt_mcp_setup_guide_open,
   evt_mcp_setup_snippet_copy,
+  evt_mcp_troubleshooting_open,
 } from '@/shared/worklenz-analytics-events';
 import { IMcpConnection, IMcpConnectionsPayload } from '@/types/mcp/mcp-oauth.types';
 import logger from '@/utils/errorLogger';
 import ConnectGuideModal, { McpSnippetClient } from './ConnectGuideModal';
 import McpCapabilities from './McpCapabilities';
+import { useNewMcpConnection } from './useNewMcpConnection';
 
 const formatTimestamp = (iso: string | null, neverLabel: string): string => {
   if (!iso) return neverLabel;
@@ -92,6 +97,31 @@ export const AiAssistantsSettings: React.FC = () => {
     };
   }, [refreshConnections]);
 
+  // Background check used while the guide is open: no spinner, no error toast.
+  const checkConnections = useCallback(async () => {
+    const request = latestRequest.current;
+    try {
+      const response = await mcpConnectionsApiService.list(true);
+      // A full refresh started in the meantime has newer data.
+      if (request !== latestRequest.current || !response.done || !response.body) return null;
+      setData(response.body);
+      return response.body.my_connections;
+    } catch (error) {
+      logger.error('Failed to check for a new MCP connection', error);
+      return null;
+    }
+  }, []);
+
+  const newConnection = useNewMcpConnection(isGuideOpen, checkConnections);
+
+  useEffect(() => {
+    if (!newConnection) return;
+    trackMixpanelEvent(evt_mcp_connection_success, {
+      client_name: newConnection.client_name,
+      access: newConnection.scopes.includes('write') ? 'read_write' : 'read_only',
+    });
+  }, [newConnection, trackMixpanelEvent]);
+
   useEffect(() => {
     trackMixpanelEvent(evt_mcp_settings_visit);
   }, [trackMixpanelEvent]);
@@ -142,12 +172,12 @@ export const AiAssistantsSettings: React.FC = () => {
   );
 
   const handleCopyPrompt = useCallback(
-    async (goal: string, prompt: string) => {
+    async (goal: string, prompt: string, source: 'settings' | 'connected_guide') => {
       const copied = await copyText(
         prompt,
         t('capabilities.promptCopied', { defaultValue: 'Example copied to clipboard.' })
       );
-      if (copied) trackMixpanelEvent(evt_mcp_example_prompt_copy, { goal });
+      if (copied) trackMixpanelEvent(evt_mcp_example_prompt_copy, { goal, source });
     },
     [copyText, t, trackMixpanelEvent]
   );
@@ -479,7 +509,9 @@ export const AiAssistantsSettings: React.FC = () => {
       )}
 
       {data.can_use_mcp && !data.is_guest && (
-        <McpCapabilities onCopyPrompt={(goal, prompt) => void handleCopyPrompt(goal, prompt)} />
+        <McpCapabilities
+          onCopyPrompt={(goal, prompt) => void handleCopyPrompt(goal, prompt, 'settings')}
+        />
       )}
 
       <Card>
@@ -532,6 +564,13 @@ export const AiAssistantsSettings: React.FC = () => {
           onCopyUrl={() => void handleCopyUrl()}
           onCopyName={name => void copyText(name, snippetCopied)}
           onCopySnippet={(client, snippet) => void handleCopySnippet(client, snippet)}
+          newConnection={newConnection}
+          onSelectClient={client =>
+            trackMixpanelEvent(evt_mcp_setup_guide_client_select, { client })
+          }
+          onOpenClaude={() => trackMixpanelEvent(evt_mcp_add_to_claude_click)}
+          onCopyPrompt={(goal, prompt) => void handleCopyPrompt(goal, prompt, 'connected_guide')}
+          onOpenTopic={topic => trackMixpanelEvent(evt_mcp_troubleshooting_open, { topic })}
         />
       )}
     </Flex>

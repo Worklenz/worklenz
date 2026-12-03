@@ -1,8 +1,8 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { CopyOutlined } from '@ant-design/icons';
-import { Button, Card, Collapse, Flex, Table, Tag, Typography, theme } from '@/shared/antd-imports';
+import { Card, Collapse, Flex, Table, Typography, theme } from '@/shared/antd-imports';
 import { IMcpCapability, MCP_CAPABILITIES } from './mcp-capabilities';
+import McpPromptList, { AccessTag, CopyPromptButton, useCapabilityText } from './McpPromptList';
 
 interface McpCapabilitiesProps {
   onCopyPrompt: (goal: string, prompt: string) => void;
@@ -12,26 +12,7 @@ const McpCapabilities: React.FC<McpCapabilitiesProps> = ({ onCopyPrompt }) => {
   const { t } = useTranslation('settings/ai-assistants');
   const { token } = theme.useToken();
 
-  const goalTitle = (item: IMcpCapability) =>
-    t(`capabilities.goals.${item.key}.title`, { defaultValue: item.title });
-  const goalPrompt = (item: IMcpCapability) =>
-    t(`capabilities.goals.${item.key}.prompt`, { defaultValue: item.prompt });
-  const accessTag = (item: IMcpCapability) => (
-    <Tag color={item.access === 'write' ? 'gold' : 'green'} style={{ marginInlineEnd: 0 }}>
-      {item.access === 'write'
-        ? t('table.readWrite', { defaultValue: 'Read & write' })
-        : t('table.readOnly', { defaultValue: 'Read only' })}
-    </Tag>
-  );
-  const copyButton = (item: IMcpCapability) => (
-    <Button
-      type="text"
-      size="small"
-      icon={<CopyOutlined />}
-      aria-label={`${t('capabilities.copyPrompt', { defaultValue: 'Copy example' })}: ${goalTitle(item)}`}
-      onClick={() => onCopyPrompt(item.key, goalPrompt(item))}
-    />
-  );
+  const { goalTitle, goalPrompt } = useCapabilityText();
 
   const notes = [
     t('capabilities.notes.permissions', {
@@ -60,26 +41,10 @@ const McpCapabilities: React.FC<McpCapabilitiesProps> = ({ onCopyPrompt }) => {
           </Typography.Paragraph>
         </div>
 
-        <Flex vertical gap={8}>
-          {MCP_CAPABILITIES.filter(item => item.featured).map(item => (
-            <Flex
-              key={item.key}
-              align="center"
-              gap={8}
-              wrap="wrap"
-              style={{
-                padding: '8px 12px',
-                borderRadius: token.borderRadius,
-                background: token.colorFillAlter,
-                border: `1px solid ${token.colorBorderSecondary}`,
-              }}
-            >
-              <Typography.Text style={{ flex: '1 1 220px' }}>{goalPrompt(item)}</Typography.Text>
-              {accessTag(item)}
-              {copyButton(item)}
-            </Flex>
-          ))}
-        </Flex>
+        <McpPromptList
+          items={MCP_CAPABILITIES.filter(item => item.featured)}
+          onCopyPrompt={onCopyPrompt}
+        />
 
         <Collapse
           ghost
@@ -111,14 +76,14 @@ const McpCapabilities: React.FC<McpCapabilitiesProps> = ({ onCopyPrompt }) => {
                         render: (_: unknown, item) => (
                           <Flex align="center" justify="space-between" gap={8}>
                             <span>{goalPrompt(item)}</span>
-                            {copyButton(item)}
+                            <CopyPromptButton item={item} onCopyPrompt={onCopyPrompt} />
                           </Flex>
                         ),
                       },
                       {
                         key: 'access',
                         title: t('capabilities.columns.access', { defaultValue: 'Access needed' }),
-                        render: (_: unknown, item) => accessTag(item),
+                        render: (_: unknown, item) => <AccessTag item={item} />,
                       },
                     ]}
                   />
