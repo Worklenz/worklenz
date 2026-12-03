@@ -1,6 +1,6 @@
 process.env.FRONTEND_URL = "app.example.com";
 
-jest.mock("../config/db", () => ({ __esModule: true, default: { query: jest.fn() } }));
+jest.mock("../config/db", () => ({ __esModule: true, default: { query: jest.fn(), pool: { connect: jest.fn() } } }));
 jest.mock("../shared/utils", () => ({ log_error: jest.fn(), isLocalServer: () => false }));
 jest.mock("../mcp/audit", () => ({ recordToolCall: jest.fn() }));
 
@@ -90,10 +90,20 @@ describe("createApiClient", () => {
 });
 
 describe("checkRateLimit", () => {
+  const mockClient = { query: jest.fn(), release: jest.fn() };
   const counts = (row: Record<string, number | null>) =>
-    mockedDb.query.mockResolvedValue({ rows: [{ per_minute: 0, writes_per_minute: 0, per_day: 0, minute_retry: null, write_retry: null, day_retry: null, ...row }] } as never);
+    mockClient.query.mockImplementation(async (sql: string) => ({
+      rows: sql.includes("INSERT INTO mcp_rate_reservations")
+        ? [{ id: "res-1" }]
+        : [{ per_minute: 0, writes_per_minute: 0, per_day: 0, minute_retry: null, write_retry: null, day_retry: null, ...row }],
+    }));
+  const statements = () => mockClient.query.mock.calls.map((call) => String(call[0]));
 
-  beforeEach(() => jest.resetAllMocks());
+  beforeEach(() => {
+    jest.resetAllMocks();
+    (mockedDb.pool.connect as jest.Mock).mockResolvedValue(mockClient);
+    mockedDb.query.mockResolvedValue({ rows: [] } as never);
+  });
 
   // Checks and then releases the reservation, as a finished request does.
   const check = async (...args: Parameters<typeof checkRateLimit>) => {
@@ -102,12 +112,39 @@ describe("checkRateLimit", () => {
     return result;
   };
 
-  it("holds capacity for admitted calls until they are released", async () => {
-    counts({ per_minute: 119 });
-    const [first, second] = await Promise.all([checkRateLimit(auth(), "read"), checkRateLimit(auth(), "read")]);
-    expect([first.allowed, second.allowed].filter(Boolean)).toHaveLength(1);
-    for (const result of [first, second]) if (result.allowed) result.release();
-    expect(await check(auth(), "read")).toMatchObject({ allowed: true });
+  it("locks the workspace, then counts and reserves in one transaction", async () => {
+    counts({});
+    const result = await checkRateLimit(auth(), "write", 3);
+    const sql = statements();
+    expect(sql[0]).toBe("BEGIN");
+    expect(sql[1]).toContain("pg_advisory_xact_lock");
+    expect(sql[3]).toContain("mcp_rate_reservations");
+    expect(sql[4]).toContain("INSERT INTO mcp_rate_reservations");
+    expect(sql[5]).toBe("COMMIT");
+    expect(mockClient.release).toHaveBeenCalledTimes(1);
+
+    if (result.allowed) {
+      result.release();
+      result.release();
+    }
+    expect(mockedDb.query).toHaveBeenCalledTimes(1);
+    expect(mockedDb.query.mock.calls[0][1]).toEqual(["res-1"]);
+  });
+
+  it("reserves nothing for a refused call", async () => {
+    counts({ per_minute: 120 });
+    await checkRateLimit(auth(), "read");
+    expect(statements().some((sql) => sql.includes("INSERT"))).toBe(false);
+  });
+
+  it("rolls back and returns the connection when counting fails", async () => {
+    mockClient.query.mockImplementation(async (sql: string) => {
+      if (sql.includes("WITH usage")) throw new Error("db down");
+      return { rows: [] };
+    });
+    await expect(checkRateLimit(auth(), "read")).rejects.toThrow("db down");
+    expect(statements()).toContain("ROLLBACK");
+    expect(mockClient.release).toHaveBeenCalledTimes(1);
   });
 
   it("allows calls under every limit", async () => {
@@ -145,7 +182,7 @@ describe("checkRateLimit", () => {
   it("never reports a retry time below one second and ignores its own rate-limited rows", async () => {
     counts({ per_minute: 120, minute_retry: -4 });
     expect(await check(auth(), "read")).toMatchObject({ retryAfterSeconds: 1 });
-    expect(String(mockedDb.query.mock.calls[0][0])).toContain("result <> 'rate_limited'");
+    expect(statements().join()).toContain("result <> 'rate_limited'");
   });
 });
 

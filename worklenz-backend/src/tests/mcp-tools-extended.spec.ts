@@ -143,10 +143,11 @@ describe("update_task", () => {
 
     await updateTask.run(ctx, { task_id: T1, project_id: P1, name: "Renamed" } as never);
 
-    expect(api.put).toHaveBeenCalledWith(`/api/v1/tasks/${T1}`, expect.objectContaining({
+    expect(api.put).toHaveBeenCalledWith(`/api/v1/tasks/${T1}?inline=true`, expect.objectContaining({
       start: "2026-12-01T00:00:00.000Z",
       end: "2026-12-05T23:59:59.000Z",
       expected_updated_at: "2026-12-02T10:00:00.123456+00:00",
+      expected_assignees: [],
     }));
   });
 
@@ -182,7 +183,7 @@ describe("update_task", () => {
     } as never);
 
     expect(api.put).toHaveBeenCalledWith(
-      `/api/v1/tasks/${T1}`,
+      `/api/v1/tasks/${T1}?inline=true`,
       expect.objectContaining({ id: T1, project_id: P1, name: "New Name", priority_id: PRIO_HIGH, status_id: S1 })
     );
     expect(api.put).toHaveBeenCalledWith(`/api/v1/tasks/${T1}/group`, {

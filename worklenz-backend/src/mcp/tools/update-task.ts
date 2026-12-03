@@ -22,7 +22,6 @@ interface ITaskViewModel {
     total_hours?: number | null;
     total_minutes: number | null;
     assignees?: string[];
-    labels?: Array<string | { id?: string; name?: string }>;
   };
 }
 
@@ -141,10 +140,6 @@ export const updateTask = defineTool({
           ? (await assertMembersInProjectRecords(api, projectId, args.assignee_ids)).map((m) => m.team_member_id)
           : existing.assignees ?? [];
 
-      const labels = (existing.labels ?? [])
-        .map((l) => (typeof l === "string" ? l : l?.name ?? ""))
-        .filter(Boolean);
-
       const totalMinutes =
         args.estimated_minutes !== undefined
           ? args.estimated_minutes
@@ -153,7 +148,8 @@ export const updateTask = defineTool({
       const nextName = args.name !== undefined ? args.name.trim() : existing.name;
       if (!nextName) throw new ToolInputError("name must not be empty.");
 
-      await api.put(`/api/v1/tasks/${taskId}`, {
+      // inline=true leaves the task's labels as they are.
+      await api.put(`/api/v1/tasks/${taskId}?inline=true`, {
         id: taskId,
         project_id: projectId,
         name: nextName,
@@ -167,10 +163,10 @@ export const updateTask = defineTool({
         start: startDate,
         end: endDate,
         expected_updated_at: existing.updated_at,
+        expected_assignees: existing.assignees ?? [],
         total_hours: Math.floor(totalMinutes / 60),
         total_minutes: totalMinutes % 60,
         assignees,
-        labels,
       });
     }
 

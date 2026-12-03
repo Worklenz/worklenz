@@ -402,7 +402,7 @@ export default class TasksController extends TasksControllerBase {
     req.body.id = req.params.id;
 
     const q = `SELECT update_task($1) AS task;`;
-    const { expected_updated_at: expectedUpdatedAt, ...body } = req.body;
+    const { expected_updated_at: expectedUpdatedAt, expected_assignees: expectedAssignees, ...body } = req.body;
     let rows: any[];
 
     if (typeof expectedUpdatedAt === "string") {
@@ -413,6 +413,13 @@ export default class TasksController extends TasksControllerBase {
           [req.params.id, expectedUpdatedAt],
         );
         if (!unchanged.rows.length) return null;
+        // Assigning someone leaves updated_at alone. New assignments wait on the row lock above,
+        // so the list read here stays complete until commit.
+        if (Array.isArray(expectedAssignees)) {
+          const current = await client.query("SELECT team_member_id FROM tasks_assignees WHERE task_id = $1;", [req.params.id]);
+          const ids = current.rows.map((row: { team_member_id: string }) => row.team_member_id);
+          if (ids.sort().join() !== [...expectedAssignees].sort().join()) return null;
+        }
         const change = await this.applyStatusChange(client, userId, req.params.id, body.status_id);
         const updated = await client.query(q, [JSON.stringify(body)]);
         return { change, rows: updated.rows };
@@ -480,23 +487,24 @@ export default class TasksController extends TasksControllerBase {
     }
 
     // The task and the status must both belong to this project.
-    const oldStatusResult = await db.query(
-      `SELECT ts.project_id AS status_project_id
+    const pairResult = await db.query(
+      `SELECT 1
          FROM tasks t
-         LEFT JOIN task_statuses ts ON ts.id = $2
+         INNER JOIN task_statuses ts ON ts.id = $2 AND ts.project_id = t.project_id
         WHERE t.id = $1 AND t.project_id = $3;`,
       [task_id, status_id, project_id]
     );
-    const taskRow = oldStatusResult.rows[0];
-    if (!taskRow || taskRow.status_project_id !== project_id) {
+    if (!pairResult.rows.length) {
       return res.status(200).send(new ServerResponse(false, {}, "Task or status not found in this project."));
     }
 
     const q = `SELECT update_task_status($1, $2, $3, $4, $5) AS status;`;
     const persisted = await this.inTransaction(async (client) => {
       // Lock the row so the activity log records the status this write actually replaces.
-      const locked = await client.query("SELECT status_id FROM tasks WHERE id = $1 FOR UPDATE;", [task_id]);
-      const oldStatusId: string | null = locked.rows[0]?.status_id ?? null;
+      // The project is checked again in case the task was moved since the check above.
+      const locked = await client.query("SELECT status_id FROM tasks WHERE id = $1 AND project_id = $2 FOR UPDATE;", [task_id, project_id]);
+      if (!locked.rows.length) return null;
+      const oldStatusId: string | null = locked.rows[0].status_id ?? null;
       const change = await this.applyStatusChange(client, userId, task_id, status_id);
       const result = await client.query(q, [
         task_id,
