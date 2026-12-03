@@ -9,7 +9,7 @@ import {
   Button,
   Popover,
 } from '@/shared/antd-imports';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowRightOutlined } from '@/shared/antd-imports';
 
@@ -30,32 +30,38 @@ import { useAuthService } from '@/hooks/useAuth';
 import { hasBusinessFeatureAccess } from '@/utils/subscription-utils';
 import { useAppSumoTracking } from '@/hooks/useAppSumoTracking';
 import { AppSumoUpsellEvents } from '@/types/mixpanel-events.types';
+import { useSocket } from '@/socket/socketContext';
+import { SocketEvents } from '@/shared/socket-events';
 
-const TaskDrawerActivityLog = () => {
+interface TaskDrawerActivityLogProps {
+  refreshTrigger?: number;
+  isActive?: boolean;
+}
+
+const TaskDrawerActivityLog = ({ refreshTrigger = 0, isActive = true }: TaskDrawerActivityLogProps) => {
   const dispatch = useAppDispatch();
   const [activityLogs, setActivityLogs] = useState<IActivityLogsResponse>({});
   const [loading, setLoading] = useState<boolean>(false);
   const [isHistoryPopoverOpen, setIsHistoryPopoverOpen] = useState(false);
   const { selectedTaskId, taskFormViewModel, lastDeletedTaskId } = useAppSelector(state => state.taskDrawerReducer);
   const { mode: themeMode } = useAppSelector(state => state.themeReducer);
+  const { socket } = useSocket();
   const selectedTaskIdRef = useRef(selectedTaskId);
   selectedTaskIdRef.current = selectedTaskId;
   const lastDeletedTaskIdRef = useRef(lastDeletedTaskId);
   lastDeletedTaskIdRef.current = lastDeletedTaskId;
+  const hasLoadedRef = useRef(false);
   const { t, i18n } = useTranslation('task-drawer/task-drawer');
   const currentSession = useAuthService().getCurrentSession();
   const hasBusinessAccess = hasBusinessFeatureAccess(currentSession);
   const { trackAppSumoEvent } = useAppSumoTracking();
   const isAppSumoUser = String(currentSession?.subscription_type || '').toLowerCase().includes('appsumo');
 
-  useEffect(() => {
-    fetchActivityLogs();
-  }, [taskFormViewModel]);
-
-  const fetchActivityLogs = async () => {
+  const fetchActivityLogs = useCallback(async (options?: { silent?: boolean }) => {
     if (!selectedTaskId || selectedTaskId === lastDeletedTaskId) return;
     const requestedTaskId = selectedTaskId;
-    setLoading(true);
+    const silent = options?.silent && hasLoadedRef.current;
+    if (!silent) setLoading(true);
     try {
       const res = await taskActivityLogsApiService.getActivityLogsByTaskId(requestedTaskId);
       if (
@@ -64,15 +70,63 @@ const TaskDrawerActivityLog = () => {
         lastDeletedTaskIdRef.current !== requestedTaskId
       ) {
         setActivityLogs(res.body);
+        hasLoadedRef.current = true;
       }
     } catch (error) {
       logger.error('Error fetching activity logs', error);
     } finally {
-      if (selectedTaskIdRef.current === requestedTaskId) {
+      if (selectedTaskIdRef.current === requestedTaskId && !silent) {
         setLoading(false);
       }
     }
-  };
+  }, [selectedTaskId, lastDeletedTaskId]);
+
+  useEffect(() => {
+    hasLoadedRef.current = false;
+    fetchActivityLogs();
+  }, [selectedTaskId, taskFormViewModel, fetchActivityLogs]);
+
+  // Local time-log create/edit/delete bumps this from the drawer parent.
+  useEffect(() => {
+    if (refreshTrigger > 0) {
+      void fetchActivityLogs({ silent: true });
+    }
+  }, [refreshTrigger, fetchActivityLogs]);
+
+  // Catch updates that landed while this tab was hidden.
+  useEffect(() => {
+    if (isActive) {
+      void fetchActivityLogs({ silent: true });
+    }
+  }, [isActive, fetchActivityLogs]);
+
+  useEffect(() => {
+    if (!socket || !selectedTaskId) return;
+
+    const matchesSelectedTask = (taskId?: string | null) =>
+      !!taskId && taskId === selectedTaskIdRef.current;
+
+    const handleTimeLogUpdated = (data: { task_id?: string } | null) => {
+      if (matchesSelectedTask(data?.task_id)) {
+        void fetchActivityLogs({ silent: true });
+      }
+    };
+
+    const handleCommentsUpdated = (data: string | { task_id?: string }) => {
+      const taskId = typeof data === 'string' ? data : data?.task_id;
+      if (matchesSelectedTask(taskId)) {
+        void fetchActivityLogs({ silent: true });
+      }
+    };
+
+    socket.on(SocketEvents.TASK_TIME_LOG_UPDATED.toString(), handleTimeLogUpdated);
+    socket.on(SocketEvents.TASK_COMMENTS_UPDATED.toString(), handleCommentsUpdated);
+
+    return () => {
+      socket.off(SocketEvents.TASK_TIME_LOG_UPDATED.toString(), handleTimeLogUpdated);
+      socket.off(SocketEvents.TASK_COMMENTS_UPDATED.toString(), handleCommentsUpdated);
+    };
+  }, [socket, selectedTaskId, fetchActivityLogs]);
 
   const renderAttributeType = (activity: IActivityLog) => {
     const truncateText = (text?: string) => {
@@ -309,10 +363,6 @@ const TaskDrawerActivityLog = () => {
       </>
     );
   };
-
-  useEffect(() => {
-    !loading && fetchActivityLogs();
-  }, []);
 
   const ninetyDaysAgo = Date.now() - 90 * 24 * 60 * 60 * 1000;
   const allLogs = activityLogs.logs || [];

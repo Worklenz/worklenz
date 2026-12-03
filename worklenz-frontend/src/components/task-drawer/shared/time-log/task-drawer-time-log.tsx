@@ -23,9 +23,15 @@ interface TaskDrawerTimeLogProps {
   t: TFunction;
   refreshTrigger?: number;
   isGuest?: boolean;
+  onLocalChange?: () => void;
 }
 
-const TaskDrawerTimeLog = ({ t, refreshTrigger = 0, isGuest = false }: TaskDrawerTimeLogProps) => {
+const TaskDrawerTimeLog = ({
+  t,
+  refreshTrigger = 0,
+  isGuest = false,
+  onLocalChange,
+}: TaskDrawerTimeLogProps) => {
   const [timeLoggedList, setTimeLoggedList] = useState<ITaskLogViewModel[]>([]);
   const [totalTimeText, setTotalTimeText] = useState<string>('0s');
   const [subtasksTotalSeconds, setSubtasksTotalSeconds] = useState<number>(0);
@@ -79,9 +85,14 @@ const TaskDrawerTimeLog = ({ t, refreshTrigger = 0, isGuest = false }: TaskDrawe
     }
   }, [selectedTaskId, buildTotalTimeText]);
 
+  const handleLocalTimeLogChange = useCallback(async () => {
+    await fetchTimeLoggedList();
+    onLocalChange?.();
+  }, [fetchTimeLoggedList, onLocalChange]);
+
   const handleTimerStop = async () => {
     handleStopTimer();
-    await fetchTimeLoggedList();
+    await handleLocalTimeLogChange();
   };
 
   const handleExportToExcel = () => {
@@ -118,7 +129,7 @@ const TaskDrawerTimeLog = ({ t, refreshTrigger = 0, isGuest = false }: TaskDrawe
 
     return (
       <Flex vertical gap={8}>
-        <TimeLogList timeLoggedList={visibleLogs} onRefresh={fetchTimeLoggedList} isGuest={isGuest} />
+        <TimeLogList timeLoggedList={visibleLogs} onRefresh={handleLocalTimeLogChange} isGuest={isGuest} />
         {lockedCount > 0 && (
           <Flex align="center" justify="space-between">
             <Typography.Text type="secondary">
