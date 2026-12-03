@@ -727,7 +727,9 @@ export default class ReportingAllocationController extends ReportingControllerBa
         capacityThrough = through;
         extra.values[throughIndex] = through;
         result = await db.query(q, extra.values);
-        from = startOf(result.rows);
+        // The start only moves earlier, so it always agrees with the day utilization now ends on.
+        const reread = startOf(result.rows);
+        if (reread < from) from = reread;
       }
       range = { ...range, from };
     }
