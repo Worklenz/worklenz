@@ -13,6 +13,8 @@ import {
 import ReportingControllerBaseWithTimezone from "../controllers/reporting/reporting-controller-base-with-timezone";
 import ReportingProjectsController from "../controllers/reporting/projects/reporting-projects-controller";
 import ReportingAllocationController from "../controllers/reporting/reporting-allocation-controller";
+import ReportingOverviewController from "../controllers/reporting/overview/reporting-overview-controller";
+import ReportingOverviewExportController from "../controllers/reporting/overview/reporting-overview-export-controller";
 import ReportingMembersController from "../controllers/reporting/reporting-members-controller";
 import { createMockRequest, createMockResponse } from "./utils/express-mock";
 
@@ -247,6 +249,24 @@ describe("reporting audit fixes", () => {
           expect(query).not.toHaveBeenCalled();
         }
       });
+
+    it.each([
+      ["member list", ReportingMembersController, "getReportingMembers"],
+      ["member task stats", ReportingMembersController, "getMemberTaskStats"],
+      ["member overview", ReportingOverviewController, "getMemberOverview"],
+      ["member tasks", ReportingOverviewController, "getMemberTasks"],
+      ["member tasks export", ReportingOverviewExportController, "exportMemberTasks"],
+    ] as const)("returns 400 for an unreadable range on the %s", async (_label, controller: any, handler) => {
+      for (const date_range of ["2026-11-01,not-a-date", ["2026-11-01", "not-a-date"]]) {
+        query.mockReset();
+        const res = createMockResponse();
+
+        await controller[handler](createMockRequest({ params: { team_member_id: "tm-1" }, query: { date_range } }), res);
+
+        expect(res.status).toHaveBeenCalledWith(400);
+        expect(query).not.toHaveBeenCalled();
+      }
+    });
 
     it("queries the days the member export heading names, even across midnight", async () => {
       jest.useFakeTimers({ doNotFake: ["performance"], now: new Date("2026-11-10T23:59:59Z") });

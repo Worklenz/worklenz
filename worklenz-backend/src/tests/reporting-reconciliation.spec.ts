@@ -360,13 +360,27 @@ const enabled = process.env.RECONCILIATION_DB === "1";
       const pid = (await deleter.query("SELECT pg_backend_pid() AS pid")).rows[0].pid;
       const deletion = deleter.query("DELETE FROM tasks WHERE id = $1", [taskId]);
       const blocked = async () => (await db.query("SELECT cardinality(pg_blocking_pids($1)) > 0 AS blocked", [pid])).rows[0].blocked;
-      while (!(await blocked())) await new Promise(resolve => setTimeout(resolve, 10));
+      const waiting = async () => {
+        const deadline = Date.now() + 3000;
+        while (!(await blocked())) {
+          if (Date.now() > deadline) throw new Error("the deletion never waited on the edit");
+          await new Promise(resolve => setTimeout(resolve, 10));
+        }
+      };
+      // A deletion that fails or finishes instead of waiting ends the test with that outcome.
+      await Promise.race([
+        waiting(),
+        deletion.then(() => { throw new Error("the deletion did not wait on the edit"); }),
+      ]);
       await editor.query("COMMIT");
       await deletion;
       // The edit is committed and the deletion not yet: this view shows the entry on its new day.
       seen = (await timeSheet({ date_range: ["2026-11-19", "2026-11-19"] })).totals.view_snapshot;
       await deleter.query("COMMIT");
     } finally {
+      // Ends whatever a failure left open; after the commits there is nothing to roll back.
+      await editor.query("ROLLBACK");
+      await deleter.query("ROLLBACK");
       editor.release();
       deleter.release();
     }

@@ -457,9 +457,9 @@ export default class ReportingMembersController extends ReportingControllerBaseW
     const { duration, date_range } = req.query;
     const archived = includeArchivedProjects(req.query.archived);
 
-    let dateRange: string[] = [];
-    if (typeof date_range === "string") {
-      dateRange = date_range.split(",");
+    const { dateRange, error: rangeError } = readQueryDateRange(date_range);
+    if (rangeError) {
+      return res.status(400).send(new ServerResponse(false, null, rangeError));
     }
 
     let teamsClause = "";
@@ -1108,9 +1108,9 @@ export default class ReportingMembersController extends ReportingControllerBaseW
     const { duration, date_range, team_member_id } = req.query;
     const includeArchived = includeArchivedProjects(req.query.archived);
 
-    let dateRange: string[] = [];
-    if (typeof date_range === "string") {
-      dateRange = date_range.split(",");
+    const { dateRange, error: rangeError } = readQueryDateRange(date_range);
+    if (rangeError) {
+      return res.status(400).send(new ServerResponse(false, null, rangeError));
     }
 
     const archivedClause = includeArchived
