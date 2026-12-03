@@ -252,6 +252,9 @@
     "updatedThe": "a mis à jour le ",
     "addedA": "a ajouté ",
     "removedA": "a supprimé ",
+    "movedThe": "a déplacé le ",
+    "movedTo": "Vers {{location}}",
+    "movedFrom": "Depuis {{location}}",
     "periodSuffix": ".",
     "attributes": {
       "status": "statut",

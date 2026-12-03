@@ -252,6 +252,9 @@
     "updatedThe": "更新了 ",
     "addedA": "添加了 ",
     "removedA": "移除了 ",
+    "movedThe": "移动了 ",
+    "movedTo": "至 {{location}}",
+    "movedFrom": "自 {{location}}",
     "periodSuffix": "。",
     "attributes": {
       "status": "状态",

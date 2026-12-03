@@ -252,6 +252,9 @@
     "updatedThe": "përditësoi ",
     "addedA": "shtoi ",
     "removedA": "hoqi ",
+    "movedThe": "zhvendosi ",
+    "movedTo": "Te {{location}}",
+    "movedFrom": "Nga {{location}}",
     "periodSuffix": ".",
     "attributes": {
       "status": "statusin",

@@ -158,7 +158,8 @@ const TaskDrawerActivityLog = ({ refreshTrigger = 0, isActive = true }: TaskDraw
       return plainText.length > 28 ? `${plainText.slice(0, 27)}...` : plainText;
     };
 
-    switch (activity.attribute_type) {
+    // API replaces underscores with spaces (e.g. time_log → "time log").
+    switch (activity.attribute_type?.toLowerCase().replace(/[\s_]+/g, '_')) {
       case IActivityLogAttributeTypes.ASSIGNEES:
         return (
           <Flex gap={4} align="center">
@@ -302,6 +303,39 @@ const TaskDrawerActivityLog = ({ refreshTrigger = 0, isActive = true }: TaskDraw
           </Flex>
         );
 
+      case IActivityLogAttributeTypes.TIME_LOG: {
+        const isMove = activity.source === 'moved_to' || activity.source === 'moved_from';
+        const previousLabel = isMove && activity.source === 'moved_from'
+          ? t('taskActivityLogTab.movedFrom', {
+              defaultValue: 'From {{location}}',
+              location: activity.previous || t('taskActivityLogTab.none', { defaultValue: 'None' }),
+            })
+          : activity.previous;
+        const currentLabel = isMove && activity.source === 'moved_to'
+          ? t('taskActivityLogTab.movedTo', {
+              defaultValue: 'To {{location}}',
+              location: activity.current || t('taskActivityLogTab.none', { defaultValue: 'None' }),
+            })
+          : activity.current;
+
+        return (
+          <Flex gap={4} align="center" wrap="wrap">
+            <Tooltip title={previousLabel || t('taskActivityLogTab.none', { defaultValue: 'None' })}>
+              <Tag color={isMove ? 'orange' : 'default'} tabIndex={0}>
+                {truncateText(previousLabel || undefined) || t('taskActivityLogTab.none')}
+              </Tag>
+            </Tooltip>
+            <ArrowRightOutlined />
+            &nbsp;
+            <Tooltip title={currentLabel || t('taskActivityLogTab.none', { defaultValue: 'None' })}>
+              <Tag color={isMove ? 'orange' : 'default'} tabIndex={0}>
+                {truncateText(currentLabel || undefined) || t('taskActivityLogTab.none')}
+              </Tag>
+            </Tooltip>
+          </Flex>
+        );
+      }
+
       default:
         return (
           <Flex gap={4} align="center">
@@ -364,9 +398,15 @@ const TaskDrawerActivityLog = ({ refreshTrigger = 0, isActive = true }: TaskDraw
   const renderActivityAction = (activity: IActivityLog) => {
     const attribute = getLocalizedAttribute(activity.attribute_type);
     const logType = activity.log_type?.toLowerCase();
+    const normalizedAttribute = activity.attribute_type?.toLowerCase().replace(/[\s_]+/g, '_');
+    const isTimeLogMove =
+      normalizedAttribute === 'time_log' &&
+      (activity.source === 'moved_to' || activity.source === 'moved_from');
 
     let prefix = activity.log_text || '';
-    if (logType === 'update') {
+    if (isTimeLogMove) {
+      prefix = t('taskActivityLogTab.movedThe', { defaultValue: 'moved the ' });
+    } else if (logType === 'update') {
       prefix = t('taskActivityLogTab.updatedThe', { defaultValue: 'updated the ' });
     } else if (logType === 'create' || logType === 'assign') {
       prefix = t('taskActivityLogTab.addedA', { defaultValue: 'added ' });

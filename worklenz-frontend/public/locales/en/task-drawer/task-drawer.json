@@ -252,6 +252,9 @@
     "updatedThe": "updated the ",
     "addedA": "added ",
     "removedA": "removed ",
+    "movedThe": "moved the ",
+    "movedTo": "To {{location}}",
+    "movedFrom": "From {{location}}",
     "periodSuffix": ".",
     "attributes": {
       "status": "status",

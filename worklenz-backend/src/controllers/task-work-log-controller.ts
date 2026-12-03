@@ -444,21 +444,43 @@ export default class TaskWorklogController extends WorklenzControllerBase {
       await client.query("COMMIT");
 
       if (oldTaskId && data?.task_id && oldTaskId !== data.task_id) {
+        const locationRes = await db.query(
+          `SELECT t.id,
+                  t.name AS task_name,
+                  p.name AS project_name
+           FROM tasks t
+           INNER JOIN projects p ON p.id = t.project_id
+           WHERE t.id = ANY($1::uuid[])`,
+          [[oldTaskId, data.task_id]]
+        );
+        const locationById = new Map<string, string>(
+          locationRes.rows.map((row: { id: string; project_name: string; task_name: string }) => [
+            row.id,
+            `${row.project_name} / ${row.task_name}`,
+          ])
+        );
+        const sourceLocation = locationById.get(oldTaskId) || oldTaskId;
+        const destinationLocation = locationById.get(data.task_id) || data.task_id;
+
+        // Source task: duration → destination project/task
         await logTimeLogActivity({
           task_id: oldTaskId,
           user_id: req.user?.id,
           team_id: req.user?.team_id,
-          log_type: IActivityLogChangeType.DELETE,
+          log_type: IActivityLogChangeType.UPDATE,
           old_value: previousTimeSpent,
-          new_value: null,
+          new_value: destinationLocation,
+          next_string: "moved_to",
         });
+        // Destination task: source project/task → duration
         await logTimeLogActivity({
           task_id: data.task_id,
           user_id: req.user?.id,
           team_id: req.user?.team_id,
-          log_type: IActivityLogChangeType.CREATE,
-          old_value: null,
+          log_type: IActivityLogChangeType.UPDATE,
+          old_value: sourceLocation,
           new_value: seconds_spent,
+          next_string: "moved_from",
         });
       } else if (data?.task_id) {
         await logTimeLogActivity({

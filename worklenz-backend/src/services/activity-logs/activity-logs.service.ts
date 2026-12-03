@@ -344,11 +344,12 @@ export async function logTimeLogActivity(activityLog: {
   log_type: IActivityLogChangeType;
   old_value?: string | number | null;
   new_value?: string | number | null;
+  next_string?: string | null;
 }) {
   try {
     if (!activityLog.task_id || !activityLog.user_id) return;
 
-    const toSecondsString = (value: string | number | null | undefined) => {
+    const toStoredString = (value: string | number | null | undefined) => {
       if (value === null || value === undefined || value === "") return null;
       return String(value);
     };
@@ -359,8 +360,9 @@ export async function logTimeLogActivity(activityLog: {
       team_id: activityLog.team_id || undefined,
       attribute_type: IActivityLogAttributeTypes.TIME_LOG,
       log_type: activityLog.log_type,
-      old_value: toSecondsString(activityLog.old_value),
-      new_value: toSecondsString(activityLog.new_value),
+      old_value: toStoredString(activityLog.old_value),
+      new_value: toStoredString(activityLog.new_value),
+      next_string: activityLog.next_string ?? null,
     });
   } catch (e) {
     log_error(e);

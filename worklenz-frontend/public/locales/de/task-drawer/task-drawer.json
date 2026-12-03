@@ -252,6 +252,9 @@
     "updatedThe": "hat aktualisiert: ",
     "addedA": "hat hinzugefügt: ",
     "removedA": "hat entfernt: ",
+    "movedThe": "hat verschoben: ",
+    "movedTo": "Nach {{location}}",
+    "movedFrom": "Von {{location}}",
     "periodSuffix": ".",
     "attributes": {
       "status": "Status",
