@@ -136,6 +136,7 @@ reportingApiRouter.post("/project-timelogs", teamOwnerOrAdminValidator, safeCont
 reportingApiRouter.get("/portfolio",
   teamOwnerOrAdminValidator,
   validateEnumParam("period", ["yearly", "quarterly", "monthly"]),
+  validateEnumParam("archived", ["true", "false"]),
   safeControllerFunction(ReportingPortfolioController.get)
 );
 
