@@ -49,7 +49,7 @@ const UNSAFE_LINK = /^\s*(javascript|data|vbscript):/i;
 
 type PageState =
   | { kind: 'loading' }
-  | { kind: 'invalid'; message?: string }
+  | { kind: 'invalid'; message?: string; loadFailed?: boolean }
   | { kind: 'blocked'; preview: IMcpAuthorizePreview; params: IMcpAuthorizeParams }
   | { kind: 'consent'; preview: IMcpAuthorizePreview; params: IMcpAuthorizeParams }
   | { kind: 'redirecting'; url: string; clientName: string };
@@ -127,17 +127,16 @@ export const McpAuthorizePage: React.FC = () => {
         });
       } catch {
         if (!active) return;
-        setState({
-          kind: 'invalid',
-          message: t('loadFailed', { defaultValue: "We couldn't check this request. Please try again." }),
-        });
+        setState({ kind: 'invalid', loadFailed: true });
       }
     };
     void load();
     return () => {
       active = false;
     };
-  }, [params, dispatch, navigate, t]);
+    // `t` must stay out: verifying the session reapplies the user's language, which replaces `t`
+    // and would verify again, endlessly.
+  }, [params, dispatch, navigate]);
 
   // Once per checked request: what was asked for, and whether this user may approve it.
   useEffect(() => {
@@ -227,8 +226,10 @@ export const McpAuthorizePage: React.FC = () => {
             status="warning"
             title={t('invalidTitle', { defaultValue: "This connection request isn't valid" })}
             subTitle={
-              state.message ||
-              t('invalidSubtitle', { defaultValue: 'Go back to your AI app and try connecting again.' })
+              state.loadFailed
+                ? t('loadFailed', { defaultValue: "We couldn't check this request. Please try again." })
+                : state.message ||
+                  t('invalidSubtitle', { defaultValue: 'Go back to your AI app and try connecting again.' })
             }
             extra={
               <Button type="primary" onClick={() => navigate('/worklenz/home')}>
