@@ -1,5 +1,6 @@
 import db from "../config/db";
 import AdminCenterOrganizationController from "../controllers/admin-center/admin-center-organization-controller";
+import { logAuditEvent } from "../services/audit-log.service";
 import { createMockRequest, createMockResponse } from "./utils/express-mock";
 
 jest.mock("../config/db", () => ({ query: jest.fn() }));
@@ -27,8 +28,9 @@ describe("organization utilization thresholds", () => {
   });
 
   it("saves a valid band for the owner's organization", async () => {
-    query.mockResolvedValueOnce({ rows: [{ min: "90", max: "110" }] })
-      .mockResolvedValueOnce({ rows: [{ utilization_optimal_min_threshold_percent: "80" }] });
+    query.mockResolvedValueOnce({
+      rows: [{ utilization_optimal_min_threshold_percent: "80", previous_min: "90", previous_max: "110" }],
+    });
     const res = createMockResponse();
 
     await AdminCenterOrganizationController.updateUtilizationThresholds(
@@ -36,6 +38,8 @@ describe("organization utilization thresholds", () => {
     );
 
     expect(res.status).toHaveBeenCalledWith(200);
-    expect(query.mock.calls[1][1]).toEqual([80, 100, "owner"]);
+    expect(query.mock.calls[0][1]).toEqual([80, 100, "owner"]);
+    expect(logAuditEvent).toHaveBeenCalledWith(expect.objectContaining({ oldValue: '{"min":90,"max":110}' }));
+    expect(res.body.body).toEqual({ utilization_optimal_min_threshold_percent: "80" });
   });
 });

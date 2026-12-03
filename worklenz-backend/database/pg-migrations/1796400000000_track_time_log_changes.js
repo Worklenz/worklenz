@@ -19,6 +19,8 @@ exports.up = (pgm) => pgm.sql(`
     project_id   UUID NOT NULL,
     user_id      UUID NOT NULL,
     billable     BOOLEAN,
+    task_name    TEXT,
+    task_no      BIGINT,
     description  TEXT,
     created_at   TIMESTAMPTZ,
     inserted_xid xid8,
@@ -48,8 +50,9 @@ exports.up = (pgm) => pgm.sql(`
   CREATE OR REPLACE FUNCTION record_task_work_log_removal() RETURNS TRIGGER AS $$
   BEGIN
     INSERT INTO task_work_log_removals
-      (log_id, task_id, project_id, user_id, billable, description, created_at, inserted_xid)
-    SELECT OLD.id, OLD.task_id, t.project_id, OLD.user_id, t.billable, OLD.description, OLD.created_at, OLD.inserted_xid
+      (log_id, task_id, project_id, user_id, billable, task_name, task_no, description, created_at, inserted_xid)
+    SELECT OLD.id, OLD.task_id, t.project_id, OLD.user_id, t.billable, t.name, t.task_no, OLD.description,
+           OLD.created_at, OLD.inserted_xid
       FROM tasks t
      WHERE t.id = OLD.task_id;
     RETURN NULL;
@@ -61,20 +64,23 @@ exports.up = (pgm) => pgm.sql(`
     FOR EACH ROW
     EXECUTE FUNCTION record_task_work_log_removal();
 
+  -- Anything a report filters or searches on: an edit can take the entry out of it.
   CREATE OR REPLACE TRIGGER record_task_work_log_move
     AFTER UPDATE ON task_work_log
     FOR EACH ROW
     WHEN (OLD.created_at IS DISTINCT FROM NEW.created_at
           OR OLD.task_id IS DISTINCT FROM NEW.task_id
-          OR OLD.user_id IS DISTINCT FROM NEW.user_id)
+          OR OLD.user_id IS DISTINCT FROM NEW.user_id
+          OR OLD.description IS DISTINCT FROM NEW.description)
     EXECUTE FUNCTION record_task_work_log_removal();
 
   -- Deleting a task takes its entries with it, after the task can no longer be read.
   CREATE OR REPLACE FUNCTION record_task_time_log_removals() RETURNS TRIGGER AS $$
   BEGIN
     INSERT INTO task_work_log_removals
-      (log_id, task_id, project_id, user_id, billable, description, created_at, inserted_xid)
-    SELECT l.id, l.task_id, OLD.project_id, l.user_id, OLD.billable, l.description, l.created_at, l.inserted_xid
+      (log_id, task_id, project_id, user_id, billable, task_name, task_no, description, created_at, inserted_xid)
+    SELECT l.id, l.task_id, OLD.project_id, l.user_id, OLD.billable, OLD.name, OLD.task_no, l.description,
+           l.created_at, l.inserted_xid
       FROM task_work_log l
      WHERE l.task_id = OLD.id;
     RETURN OLD;

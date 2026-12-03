@@ -12,6 +12,7 @@ import ReportingOverviewController from "../controllers/reporting/overview/repor
 import ReportingAllocationController from "../controllers/reporting/reporting-allocation-controller";
 import ReportingMembersController from "../controllers/reporting/reporting-members-controller";
 import ReportingProjectsController from "../controllers/reporting/projects/reporting-projects-controller";
+import AdminCenterOrganizationController from "../controllers/admin-center/admin-center-organization-controller";
 import ReportingTimeLogsController from "../controllers/reporting/reporting-time-logs-controller";
 import db from "../config/db";
 import { createMockRequest, createMockResponse } from "./utils/express-mock";
@@ -323,9 +324,56 @@ const enabled = process.env.RECONCILIATION_DB === "1";
     await addLog(id.userA, taskId, "2026-11-26T06:00:00Z");
     const seen = await snapshots();
 
+    const searched = (await changes(undefined, { search: "Short lived" })).view_snapshot;
+
     await db.query("DELETE FROM tasks WHERE id = $1", [taskId]);
 
     expect(await since(seen)).toEqual({ sheet: [0, 1], logs: [0, 1] });
+    // The task can no longer be read, but a search for its name or key still finds what left.
+    for (const search of ["Short lived", "P1-99"]) {
+      expect(await changes(searched, { search })).toMatchObject({ removed_entries: 1 });
+    }
+  });
+
+  it("reports an entry whose new description no longer matches the search as removed", async () => {
+    const logId = await addLog(id.userA, id.task1, "2026-11-27T06:00:00Z");
+    await db.query("UPDATE task_work_log SET description = 'invoice' WHERE id = $1", [logId]);
+    const seen = (await changes()).view_snapshot;
+
+    await db.query("UPDATE task_work_log SET description = 'meeting' WHERE id = $1", [logId]);
+
+    expect(await changes(seen, { search: "invoice" })).toMatchObject({ changed_entries: 0, removed_entries: 1 });
+    expect(await changes(seen, { search: "meeting" })).toMatchObject({ changed_entries: 1, removed_entries: 0 });
+    expect(await changes(seen)).toMatchObject({ changed_entries: 1, removed_entries: 0 });
+  });
+
+  it("counts an entry moved between two people in the report once, as changed", async () => {
+    const logId = await addLog(id.userA, id.task1, "2026-11-27T07:00:00Z");
+    const everyone = { teams: [id.team1], members: [id.a1, id.b1] };
+    const onlyA = { teams: [id.team1], members: [id.a1], all_members_selected: false };
+    const both = (await timeSheet(everyone)).totals.view_snapshot;
+    const alone = (await timeSheet(onlyA)).totals.view_snapshot;
+
+    await db.query("UPDATE task_work_log SET user_id = $2 WHERE id = $1", [logId, id.userB]);
+
+    const shared = (await timeSheet({ ...everyone, changes_since: both })).totals;
+    expect([shared.changed_entries, shared.removed_entries]).toEqual([1, 0]);
+    const left = (await timeSheet({ ...onlyA, changes_since: alone })).totals;
+    expect([left.changed_entries, left.removed_entries]).toEqual([0, 1]);
+  });
+
+  it("records the band that was replaced when the thresholds are saved", async () => {
+    const save = async (min: number, max: number) => {
+      const res = createMockResponse();
+      await AdminCenterOrganizationController.updateUtilizationThresholds(
+        createMockRequest({ user: { id: id.viewer, owner_id: id.viewer }, body: { min, max } }), res
+      );
+      expect(res.body).toMatchObject({ done: true });
+      return res.body.body;
+    };
+
+    expect(Number((await save(80, 100)).utilization_optimal_min_threshold_percent)).toBe(80);
+    expect(Number((await save(90, 110)).utilization_optimal_max_threshold_percent)).toBe(110);
   });
 
   it("starts all-time capacity no later than the first logged day", async () => {

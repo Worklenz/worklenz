@@ -143,14 +143,11 @@ const FROM_CLAUSE = `
   JOIN tasks t ON t.id = twl.task_id
   JOIN projects p ON p.id = t.project_id${LOOKUP_JOINS}`;
 
-// The same shape over removed entries, so the same filters apply. A removal keeps the project and
-// billable flag it had; the task's name and number are gone with a deleted task.
+// The same shape over removed entries, so the same filters apply. A removal keeps the project,
+// billable flag and task name and number it had, so it still matches after the task is deleted.
 const REMOVED_FROM_CLAUSE = `
   FROM task_work_log_removals twl
-  CROSS JOIN LATERAL (
-    SELECT twl.billable, tk.name, tk.task_no
-      FROM (SELECT 1) one LEFT JOIN tasks tk ON tk.id = twl.task_id
-  ) t
+  CROSS JOIN LATERAL (SELECT twl.billable, twl.task_name AS name, twl.task_no) t
   JOIN projects p ON p.id = twl.project_id${LOOKUP_JOINS}`;
 
 const buildDateCondition = (bag: ParamBag, timezone: string, dateFrom?: string | null, dateTo?: string | null): string => {

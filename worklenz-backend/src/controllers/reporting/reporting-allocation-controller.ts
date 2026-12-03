@@ -23,7 +23,7 @@ enum IToggleOptions {
 
 interface IPersonCapacity {
   team_member_id: string; user_id: string; team_id: string; team_name: string; email: string; name: string;
-  color_code: string; deactivated: boolean; logged_time: number; logged_to_date: number; changed_entries: number; removed_entries: number;
+  color_code: string; deactivated: boolean; logged_time: number; logged_to_date: number; changed_ids: string[]; removed_ids: string[];
   value: number; utilized_hours: string; total_working_hours: number; full_period_working_hours: number;
   over_under_utilized_hours: string; utilization_percent: string; utilization_state: UtilizationState;
   thresholds: UtilizationThresholds; hours_per_day: number; count: CapacityCount;
@@ -640,12 +640,14 @@ export default class ReportingAllocationController extends ReportingControllerBa
     const timezoneParam = extra.add(tz);
     const changesSince = parseSnapshot(req.body.changes_since);
     const sinceParam = changesSince ? extra.add(changesSince) : "";
+    // Cast to text[]: the driver does not parse uuid[].
     const changedIds = changesSince
-      ? `ARRAY_AGG(twl.id) FILTER (WHERE ${changedSince("twl", sinceParam)})`
-      : "NULL::uuid[]";
-    // Entries that left this report: deleted, or moved outside its filters.
-    const removedEntries = changesSince
-      ? `(SELECT COUNT(DISTINCT twl.log_id)
+      ? `ARRAY_AGG(twl.id::text) FILTER (WHERE ${changedSince("twl", sinceParam)})`
+      : "NULL::text[]";
+    // Entries that left a row: deleted, or moved outside its filters. Whether they left the
+    // whole report is decided once every row's changes are known.
+    const removedIds = changesSince
+      ? `(SELECT ARRAY_AGG(DISTINCT twl.log_id::text)
             FROM task_work_log_removals twl
            CROSS JOIN LATERAL (SELECT twl.billable) t
             JOIN projects p ON p.id = twl.project_id
@@ -656,9 +658,8 @@ export default class ReportingAllocationController extends ReportingControllerBa
              ${archivedClause}
              ${billableQuery}
              AND p.team_id = tmiv.team_id
-             AND ${removedSince("twl", sinceParam)}
-             AND twl.log_id <> ALL(COALESCE(logs.changed_ids, '{}')))`
-      : "0";
+             AND ${removedSince("twl", sinceParam)})`
+      : "NULL::text[]";
 
     // The member picker lists current members, so selecting all of them also
     // brings in deactivated members who logged time in the period.
@@ -676,8 +677,8 @@ export default class ReportingAllocationController extends ReportingControllerBa
         tmiv.active,
         logs.logged_time,
         logs.logged_to_date,
-        COALESCE(CARDINALITY(logs.changed_ids), 0) AS changed_entries,
-        gone.removed_entries,
+        logs.changed_ids,
+        gone.removed_ids,
         logs.first_log_day,
         pg_current_snapshot()::text AS view_snapshot
       FROM team_member_info_view tmiv
@@ -699,9 +700,9 @@ export default class ReportingAllocationController extends ReportingControllerBa
            ${billableQuery}
            AND p.team_id = tmiv.team_id
       ) logs
-      CROSS JOIN LATERAL (SELECT ${removedEntries}::INT AS removed_entries) gone
+      CROSS JOIN LATERAL (SELECT ${removedIds} AS removed_ids) gone
       WHERE tmiv.team_id IN (${teamIdsClause})
-        AND (tmiv.active IS TRUE OR logs.logged_time > 0 OR gone.removed_entries > 0)
+        AND (tmiv.active IS TRUE OR logs.logged_time > 0 OR gone.removed_ids IS NOT NULL)
         ${practicesFilter}
         ${departmentsFilter}
         ${memberScope}
@@ -727,20 +728,27 @@ export default class ReportingAllocationController extends ReportingControllerBa
     }
     // A past member whose only entries were removed is not listed, but the removal is still reported.
     const listed = result.rows.filter(row => row.active !== false || Number(row.logged_time) > 0);
-    const unlistedRemovals = result.rows
-      .filter(row => !listed.includes(row))
-      .reduce((total, row) => total + Number(row.removed_entries || 0), 0);
+    const unlisted = result.rows.filter(row => !listed.includes(row));
     const people = await this.summarisePeople(listed, range, capacityThrough);
 
     const utilization = (req.body.utilization || []) as string[];
-    let filteredRows = utilization.length > 0
+    const matching = utilization.length > 0
       ? people.filter(person => utilization.includes(person.utilization_state))
       : people;
 
     // Optionally exclude members with no logged time
-    if (req.body.showOnlyMembersWithTimeLogs === true) {
-      filteredRows = filteredRows.filter(person => person.logged_time > 0);
-    }
+    const filteredRows = req.body.showOnlyMembersWithTimeLogs === true
+      ? matching.filter(person => person.logged_time > 0)
+      : matching;
+
+    // An entry that moved between two people in this report counts once, as changed. Someone hidden
+    // for having no time left may be so precisely because their entries were removed.
+    const changed = new Set(filteredRows.flatMap(person => person.changed_ids));
+    const left = (ids: string[]) => ids.filter(id => !changed.has(id));
+    const removed = new Set(left([
+      ...matching.flatMap(person => person.removed_ids),
+      ...unlisted.flatMap(row => row.removed_ids ?? []),
+    ]));
 
     const sum = (pick: (person: IPersonCapacity) => number) =>
       filteredRows.reduce((total, person) => total + pick(person), 0);
@@ -776,8 +784,9 @@ export default class ReportingAllocationController extends ReportingControllerBa
       : loggedToDate > 0 ? "100+" : "0";
 
     return res.status(200).send(new ServerResponse(true, {
-      filteredRows: filteredRows.map(({ count, ...person }) => person)
-        .sort((a, b) => b.logged_time - a.logged_time),
+      filteredRows: filteredRows.map(({ count, changed_ids, removed_ids, ...person }) => ({
+        ...person, changed_entries: changed_ids.length, removed_entries: left(removed_ids).length,
+      })).sort((a, b) => b.logged_time - a.logged_time),
       totals: {
         total_time_logs: (totalLogged / 3600).toFixed(2),
         utilization_time_logs: (loggedToDate / 3600).toFixed(2),
@@ -791,8 +800,8 @@ export default class ReportingAllocationController extends ReportingControllerBa
         generated_at: new Date().toISOString(),
         // The snapshot the totals were read from; sent back as `changes_since` next time.
         view_snapshot: result.rows[0]?.view_snapshot ?? null,
-        changed_entries: changesSince ? sum(person => person.changed_entries) : null,
-        removed_entries: changesSince ? sum(person => person.removed_entries) + unlistedRemovals : null,
+        changed_entries: changesSince ? changed.size : null,
+        removed_entries: changesSince ? removed.size : null,
         resolved_range: { ...range, timezone: tz },
         capacity_breakdown: [...capacityBreakdown.values()],
       },
@@ -834,6 +843,7 @@ export default class ReportingAllocationController extends ReportingControllerBa
       const primary = candidates.reduce((best, next) => next.full.hours > best.full.hours ? next : best);
 
       const total = (field: string) => own.reduce((value, row) => value + Number(row[field] || 0), 0);
+      const ids = (field: string) => [...new Set<string>(own.flatMap(row => row[field] ?? []))];
       const logged = total("logged_time");
       const loggedToDate = total("logged_to_date");
       const capacity = primary.toDate.hours;
@@ -851,8 +861,8 @@ export default class ReportingAllocationController extends ReportingControllerBa
         deactivated: active.length === 0,
         logged_time: logged,
         logged_to_date: loggedToDate,
-        changed_entries: total("changed_entries"),
-        removed_entries: total("removed_entries"),
+        changed_ids: ids("changed_ids"),
+        removed_ids: ids("removed_ids"),
         value: parseFloat(hours.toFixed(2)),
         utilized_hours: hours.toFixed(2),
         total_working_hours: capacity,

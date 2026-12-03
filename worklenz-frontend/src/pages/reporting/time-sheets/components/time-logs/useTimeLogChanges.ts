@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { reportingTimeLogsApiService } from '@/api/reporting/reporting-time-logs.api.service';
 import { ITimeLogsFilterRequest } from '@/types/reporting/time-logs.types';
 import { getLastViewed, setLastViewed } from '@/utils/report-last-viewed';
@@ -17,15 +17,21 @@ export const useTimeLogChanges = (filters: ITimeLogsFilterRequest) => {
     async request => {
       const key = `time-logs:${JSON.stringify(request)}`;
       if (seenRef.current?.key !== key) seenRef.current = { key, since: getLastViewed(key) };
-      const res = await reportingTimeLogsApiService.getTimeLogChanges({
+      return reportingTimeLogsApiService.getTimeLogChanges({
         ...request,
         changes_since: seenRef.current.since,
       });
-      if (res.done && res.body?.view_snapshot) setLastViewed(key, res.body.view_snapshot);
-      return res;
     },
     { enabled: true, errorLabel: 'Error fetching time log changes' }
   );
+
+  // Only an answer for the filters on screen counts as seen; one the viewer has moved on from
+  // must not hide its changes the next time.
+  useEffect(() => {
+    if (!loading && body?.view_snapshot && seenRef.current) {
+      setLastViewed(seenRef.current.key, body.view_snapshot);
+    }
+  }, [loading, body]);
 
   return {
     loading,

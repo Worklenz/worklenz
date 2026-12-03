@@ -502,10 +502,10 @@ export default class ReportingMembersController extends ReportingControllerBaseW
 
     const teamId = this.getCurrentTeamId(req);
     const teamName = (req.query.team_name as string)?.trim() || null;
-    const result = await this.getMembers(teamId as string, "", [], null, null, "", [], duration as string, dateRange, archived, req.user?.id as string, req);
-
     const userTimezone = await this.getUserTimezone(req.user?.id as string);
+    // Named before the query, so a slow read across midnight cannot shift the heading.
     const { from: start, to: end } = reportingPeriodLabel((duration as string) || DATE_RANGES.LAST_WEEK, dateRange, userTimezone);
+    const result = await this.getMembers(teamId as string, "", [], null, null, "", [], duration as string, dateRange, archived, req.user?.id as string, req);
 
     // excel file
     const exportDate = reportingExportDate(userTimezone);
@@ -602,6 +602,7 @@ export default class ReportingMembersController extends ReportingControllerBaseW
     const durationParams = durationClauseResult.params;
 
     const memberName = (req.query.member_name as string)?.trim() || null;
+    const { from: start, to: end } = reportingPeriodLabel((duration as string) || DATE_RANGES.LAST_WEEK, dateRange, userTimezone);
 
     const logGroups = await this.memberTimeLogsData(
       durationClause,
@@ -613,8 +614,6 @@ export default class ReportingMembersController extends ReportingControllerBaseW
       "",
       durationParams
     );
-
-    const { from: start, to: end } = reportingPeriodLabel((duration as string) || DATE_RANGES.LAST_WEEK, dateRange, userTimezone);
 
     const exportDate = reportingExportDate(userTimezone);
     const fileName = `${memberName} timelogs - ${exportDate}`;
@@ -691,9 +690,8 @@ export default class ReportingMembersController extends ReportingControllerBaseW
 
     const memberName = (req.query.member_name as string)?.trim() || null;
 
-    const logGroups = await this.memberActivityLogsData(durationClause, team_id as string, team_member_id as string, includeArchived, req.user?.id as string, userTimezone, durationParams);
-
     const { from: start, to: end } = reportingPeriodLabel((duration as string) || DATE_RANGES.LAST_WEEK, dateRange, userTimezone);
+    const logGroups = await this.memberActivityLogsData(durationClause, team_id as string, team_member_id as string, includeArchived, req.user?.id as string, userTimezone, durationParams);
 
     const exportDate = reportingExportDate(userTimezone);
     const fileName = `${memberName} activitylogs - ${exportDate}`;

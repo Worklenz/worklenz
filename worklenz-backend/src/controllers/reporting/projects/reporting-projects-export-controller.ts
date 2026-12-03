@@ -5,7 +5,8 @@ import { IWorkLenzResponse } from "../../../interfaces/worklenz-response";
 import ReportingProjectsBase from "./reporting-projects-base";
 import Excel from "exceljs";
 import ReportingControllerBase from "../reporting-controller-base";
-import { groupByViewerDay, reportingExportDate, reportingPeriodLabel } from "../reporting-date-range";
+import { groupByViewerDay, reportingExportDate, reportingPeriodLabel, resolveReportingDateRange, validateReportingRequestShape } from "../reporting-date-range";
+import { ServerResponse } from "../../../models/server-response";
 import { DATE_RANGES } from "../../../shared/constants";
 import db from "../../../config/db";
 
@@ -111,12 +112,23 @@ export default class ReportingProjectsExportController extends ReportingProjects
 
   @HandleExceptions()
   public static async exportProjectTimeLogs(req: IWorkLenzRequest, res: IWorkLenzResponse) {
-    const userTimezone = req.user?.id ? await this.getUserTimezone(req.user.id) : "UTC";
     // A custom range arrives in the query string as "from,to".
-    const dateRange = typeof req.query.date_range === "string" ? req.query.date_range.split(",") : [];
+    const requested = typeof req.query.date_range === "string"
+      ? (req.query.date_range ? req.query.date_range.split(",") : [])
+      : req.query.date_range;
+    // An unreadable range would otherwise leave the export without any date filter.
+    const rangeError = validateReportingRequestShape({ date_range: requested });
+    if (rangeError) {
+      return res.status(400).send(new ServerResponse(false, null, rangeError));
+    }
+
+    const userTimezone = req.user?.id ? await this.getUserTimezone(req.user.id) : "UTC";
     const duration = (req.query.duration as string) || DATE_RANGES.LAST_WEEK;
-    const result = await this.getProjectTimeLogs(req.query.id as string, duration, dateRange, userTimezone);
+    // Resolved once, so the heading names the days the rows were read for even across midnight.
+    const period = resolveReportingDateRange(duration, requested, userTimezone);
+    const dateRange = period ? [period.from, period.to] : [];
     const { from, to } = reportingPeriodLabel(duration, dateRange, userTimezone);
+    const result = await this.getProjectTimeLogs(req.query.id as string, duration, dateRange, userTimezone);
 
     const exportDate = reportingExportDate(userTimezone);
     const fileName = `${req.query.project_name} Time Logs - ${exportDate}`;
