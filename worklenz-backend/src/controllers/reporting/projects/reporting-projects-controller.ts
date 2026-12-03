@@ -4,6 +4,7 @@ import { IWorkLenzResponse } from "../../../interfaces/worklenz-response";
 import { ServerResponse } from "../../../models/server-response";
 import ReportingProjectsBase from "./reporting-projects-base";
 import ReportingControllerBase from "../reporting-controller-base";
+import { includeArchivedProjects } from "../reporting-rules";
 import { parseCalendarDate, validateReportingRequestShape } from "../reporting-date-range";
 import moment from "moment";
 import { DATE_RANGES, TASK_PRIORITY_COLOR_ALPHA } from "../../../shared/constants";
@@ -19,7 +20,7 @@ export default class ReportingProjectsController extends ReportingProjectsBase {
   public static async get(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
     // teamId is $1, size is $2, offset is $3, so search params start at $4
     const { searchQuery, searchParams, sortField, sortOrder, size, offset } = this.toPaginationOptions(req.query, ["p.name"], false, 4);
-    const archived = req.query.archived === "true";
+    const archived = includeArchivedProjects(req.query.archived);
 
     const teamId = this.getCurrentTeamId(req);
 
@@ -333,7 +334,7 @@ export default class ReportingProjectsController extends ReportingProjectsBase {
   public static async getGrouped(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
     // teamId is $1, so search params start at $2
     const { searchQuery, searchParams, sortField, sortOrder, size, offset } = this.toPaginationOptions(req.query, ["p.name"], false, 2);
-    const archived = req.query.archived === "true";
+    const archived = includeArchivedProjects(req.query.archived);
     const groupBy = (req.query.group_by as string) || "category";
 
     const teamId = this.getCurrentTeamId(req);

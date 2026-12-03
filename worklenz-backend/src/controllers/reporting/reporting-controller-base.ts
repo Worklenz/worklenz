@@ -385,7 +385,7 @@ export default abstract class ReportingControllerBase extends ReportingControlle
       return " AND tasks.billable IS TRUE";
     } else if (nonBillable) {
       // Only non-billable is enabled
-      return " AND tasks.billable IS FALSE";
+      return " AND tasks.billable IS NOT TRUE";
     }
 
     return "";

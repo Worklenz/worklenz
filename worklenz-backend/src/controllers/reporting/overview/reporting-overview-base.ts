@@ -1,7 +1,8 @@
 import db from "../../../config/db";
 import { IChartPoint, ITasksByDue, ITasksByPriority, ITasksByStatus } from "../interfaces";
 import ReportingControllerBase from "../reporting-controller-base";
-import { parseCalendarDate } from "../reporting-date-range";
+import { buildTimezoneDateRangeClause, parseCalendarDate } from "../reporting-date-range";
+import { SqlParams, uuidLiteral } from "../reporting-rules";
 import {
   DATE_RANGES,
   TASK_DUE_COMPLETED_COLOR,
@@ -308,7 +309,7 @@ export default class ReportingOverviewBase extends ReportingControllerBase {
 
     const archivedClause = includeArchived
     ? ""
-    : `AND pm.project_id NOT IN (SELECT project_id FROM archived_projects WHERE project_id = pm.project_id AND archived_projects.user_id = '${userId}')`;
+    : `AND pm.project_id NOT IN (SELECT project_id FROM archived_projects WHERE project_id = pm.project_id AND archived_projects.user_id = ${uuidLiteral(userId)})`;
 
 
     const q = `
@@ -470,32 +471,17 @@ export default class ReportingOverviewBase extends ReportingControllerBase {
     return "";
   }
 
-  protected static taskWorklogDurationFilter(key: string, dateRange: string[]) {
-    if (Array.isArray(dateRange) && dateRange.length === 2) {
-      const start = parseCalendarDate(dateRange[0]);
-      const end = parseCalendarDate(dateRange[1]);
-      if (start && end) {
-        return `AND created_at::DATE >= '${start}'::DATE AND created_at::DATE <= '${end}'::DATE`;
-      }
-    }
-
-    if (key === DATE_RANGES.YESTERDAY)
-      return `AND created_at::DATE >= (CURRENT_DATE - INTERVAL '1 day')::DATE AND created_at::DATE < CURRENT_DATE::DATE`;
-    if (key === DATE_RANGES.LAST_WEEK)
-      return `AND created_at::DATE >= (CURRENT_DATE - INTERVAL '1 week')::DATE AND created_at::DATE < CURRENT_DATE::DATE + INTERVAL '1 day'`;
-    if (key === DATE_RANGES.LAST_MONTH)
-      return `AND created_at::DATE >= (CURRENT_DATE - INTERVAL '1 month')::DATE AND created_at::DATE < CURRENT_DATE::DATE + INTERVAL '1 day'`;
-    if (key === DATE_RANGES.LAST_QUARTER)
-      return `AND created_at::DATE >= (CURRENT_DATE - INTERVAL '3 months')::DATE AND created_at::DATE < CURRENT_DATE::DATE + INTERVAL '1 day'`;
-
-    return "";
+  protected static taskWorklogDurationFilter(key: string, dateRange: string[], timezone: string, bag: SqlParams) {
+    const { clause, params } = buildTimezoneDateRangeClause("created_at", key, dateRange, timezone, bag.values.length + 1);
+    bag.values.push(...params);
+    return clause;
   }
 
   protected static async getTeamMemberStats(teamMemberId: string | null, includeArchived: boolean, userId: string) {
 
     const archivedClause = includeArchived
     ? ""
-    : `AND t.project_id NOT IN (SELECT project_id FROM archived_projects WHERE project_id = t.project_id AND archived_projects.user_id = '${userId}')`;
+    : `AND t.project_id NOT IN (SELECT project_id FROM archived_projects WHERE project_id = t.project_id AND archived_projects.user_id = ${uuidLiteral(userId)})`;
 
     const q = `SELECT JSON_BUILD_OBJECT(
 
@@ -544,10 +530,11 @@ export default class ReportingOverviewBase extends ReportingControllerBase {
 
     const archivedClause = includeArchived
     ? ""
-    : `AND t.project_id NOT IN (SELECT project_id FROM archived_projects WHERE project_id = t.project_id AND archived_projects.user_id = '${userId}')`;
+    : `AND t.project_id NOT IN (SELECT project_id FROM archived_projects WHERE project_id = t.project_id AND archived_projects.user_id = ${uuidLiteral(userId)})`;
 
     const durationFilter = this.memberTasksDurationFilter(key, dateRange);
-    const workLogDurationFilter = this.taskWorklogDurationFilter(key, dateRange);
+    const params = new SqlParams([teamMemberId]);
+    const workLogDurationFilter = this.taskWorklogDurationFilter(key, dateRange, await this.getUserTimezone(userId), params);
     const assignClause = this.memberAssignDurationFilter(key, dateRange);
     const completedDurationClasue = this.completedDurationFilter(key, dateRange);
     const overdueClauseByDate = this.overdueTasksByDate(key, dateRange, archivedClause);
@@ -583,7 +570,7 @@ export default class ReportingOverviewBase extends ReportingControllerBase {
                     WHERE ta.team_member_id = $1)
                 ) AS counts;`;
 
-    const res = await db.query(q, [teamMemberId]);
+    const res = await db.query(q, params.values);
     const [data] = res.rows;
 
     return {
@@ -602,7 +589,7 @@ export default class ReportingOverviewBase extends ReportingControllerBase {
 
     const archivedClause = includeArchived
     ? ""
-    : `AND p.id NOT IN (SELECT project_id FROM archived_projects WHERE project_id = p.id AND archived_projects.user_id = '${userId}')`;
+    : `AND p.id NOT IN (SELECT project_id FROM archived_projects WHERE project_id = p.id AND archived_projects.user_id = ${uuidLiteral(userId)})`;
 
     const q = `
       SELECT p.id,
@@ -638,7 +625,7 @@ export default class ReportingOverviewBase extends ReportingControllerBase {
 
     const archivedClause = includeArchived
     ? ""
-    : `AND p.id NOT IN (SELECT project_id FROM archived_projects WHERE project_id = p.id AND archived_projects.user_id = '${userId}')`;
+    : `AND p.id NOT IN (SELECT project_id FROM archived_projects WHERE project_id = p.id AND archived_projects.user_id = ${uuidLiteral(userId)})`;
 
     const durationFilter = this.memberTasksDurationFilter(key, dateRange);
     const activityLogDateFilter = this.getActivityLogsCreationClause(key, dateRange);
@@ -692,7 +679,7 @@ export default class ReportingOverviewBase extends ReportingControllerBase {
 
     const archivedClause = includeArchived
     ? ""
-    : `AND t.project_id NOT IN (SELECT project_id FROM archived_projects WHERE project_id = t.project_id AND archived_projects.user_id = '${userId}')`;
+    : `AND t.project_id NOT IN (SELECT project_id FROM archived_projects WHERE project_id = t.project_id AND archived_projects.user_id = ${uuidLiteral(userId)})`;
 
 
     const q = `
@@ -734,7 +721,7 @@ export default class ReportingOverviewBase extends ReportingControllerBase {
 
     const archivedClause = includeArchived
     ? ""
-    : `AND t.project_id NOT IN (SELECT project_id FROM archived_projects WHERE project_id = t.project_id AND archived_projects.user_id = '${userId}')`;
+    : `AND t.project_id NOT IN (SELECT project_id FROM archived_projects WHERE project_id = t.project_id AND archived_projects.user_id = ${uuidLiteral(userId)})`;
 
 
     const durationFilter = this.memberTasksDurationFilter(key, dateRange);
@@ -815,7 +802,7 @@ export default class ReportingOverviewBase extends ReportingControllerBase {
 
     const archivedClause = includeArchived
     ? ""
-    : `AND t.project_id NOT IN (SELECT project_id FROM archived_projects WHERE project_id = t.project_id AND archived_projects.user_id = '${userId}')`;
+    : `AND t.project_id NOT IN (SELECT project_id FROM archived_projects WHERE project_id = t.project_id AND archived_projects.user_id = ${uuidLiteral(userId)})`;
 
 
     const q = `
@@ -853,7 +840,7 @@ export default class ReportingOverviewBase extends ReportingControllerBase {
 
     const archivedClause = includeArchived
     ? ""
-    : `AND t.project_id NOT IN (SELECT project_id FROM archived_projects WHERE project_id = t.project_id AND archived_projects.user_id = '${userId}')`;
+    : `AND t.project_id NOT IN (SELECT project_id FROM archived_projects WHERE project_id = t.project_id AND archived_projects.user_id = ${uuidLiteral(userId)})`;
 
 
     const durationFilter = this.memberTasksDurationFilter(key, dateRange);

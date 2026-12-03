@@ -1,0 +1,176 @@
+/**
+ * Runs the real report controllers against a real PostgreSQL schema and checks that the
+ * Members Time Sheet and Time Logs agree on the same seeded entries.
+ *
+ * Skipped unless RECONCILIATION_DB=1. Point DB_* at a throwaway database that has the
+ * schema and all migrations applied: the test inserts rows and does not remove them.
+ */
+import { randomUUID } from "crypto";
+import ReportingAllocationController from "../controllers/reporting/reporting-allocation-controller";
+import ReportingTimeLogsController from "../controllers/reporting/reporting-time-logs-controller";
+import db from "../config/db";
+import { createMockRequest, createMockResponse } from "./utils/express-mock";
+
+const enabled = process.env.RECONCILIATION_DB === "1";
+
+(enabled ? describe : describe.skip)("reporting reconciliation against PostgreSQL", () => {
+  const id = {
+    timezone: randomUUID(), organization: randomUUID(),
+    viewer: randomUUID(), userA: randomUUID(), userB: randomUUID(),
+    team1: randomUUID(), team2: randomUUID(),
+    a1: randomUUID(), a2: randomUUID(), b1: randomUUID(),
+    p1: randomUUID(), p2: randomUUID(), p3: randomUUID(),
+    task1: randomUUID(), archivedTask: randomUUID(), task2: randomUUID(), task3: randomUUID(), taskB: randomUUID(),
+    editedLog: randomUUID(),
+  };
+  const range = ["2026-11-01", "2026-11-30"];
+
+  beforeAll(async () => {
+    const client = await db.connect();
+    // Skips foreign keys and triggers so only the rows the reports read are needed.
+    const insert = async (table: string, row: Record<string, unknown>) => {
+      const columns = Object.keys(row);
+      await client.query(
+        `INSERT INTO ${table} (${columns.join(", ")}) VALUES (${columns.map((_, i) => `$${i + 1}`).join(", ")})`,
+        Object.values(row)
+      );
+    };
+    try {
+      await client.query("SET session_replication_role = replica");
+      await insert("timezones", { id: id.timezone, name: "Asia/Colombo", abbrev: "+0530", utc_offset: "05:30" });
+      for (const [userId, name] of [[id.viewer, "Viewer"], [id.userA, "Member A"], [id.userB, "Member B"]]) {
+        await insert("users", { id: userId, name, email: `${userId}@example.test`, timezone_id: id.timezone });
+      }
+      await insert("organizations", { id: id.organization, organization_name: "Org", user_id: id.viewer, hours_per_day: 8 });
+      await insert("organization_working_days", {
+        organization_id: id.organization,
+        monday: true, tuesday: true, wednesday: true, thursday: true, friday: true, saturday: false, sunday: false,
+      });
+      await insert("organization_holidays", {
+        organization_id: id.organization, holiday_type_id: randomUUID(), name: "Yearly", date: "2020-11-04", is_recurring: true,
+      });
+      for (const [teamId, name] of [[id.team1, "Team 1"], [id.team2, "Team 2"]]) {
+        await insert("teams", { id: teamId, name, user_id: id.viewer, organization_id: id.organization });
+      }
+      for (const [memberId, teamId, userId, active] of [
+        [id.a1, id.team1, id.userA, true], [id.a2, id.team2, id.userA, true], [id.b1, id.team1, id.userB, false],
+      ]) {
+        await insert("team_members", { id: memberId, team_id: teamId, user_id: userId, role_id: randomUUID(), active });
+      }
+      for (const [projectId, teamId, key] of [[id.p1, id.team1, "P1"], [id.p2, id.team1, "P2"], [id.p3, id.team2, "P3"]]) {
+        await insert("projects", { id: projectId, team_id: teamId, name: key, key, owner_id: id.viewer, status_id: randomUUID() });
+      }
+      await insert("archived_projects", { user_id: id.viewer, project_id: id.p2 });
+      const tasks: [string, string, boolean | null, boolean][] = [
+        [id.task1, id.p1, true, false], [id.archivedTask, id.p1, null, true], [id.task2, id.p2, true, false],
+        [id.task3, id.p3, true, false], [id.taskB, id.p1, false, false],
+      ];
+      for (const [index, [taskId, projectId, billable, archived]] of tasks.entries()) {
+        await insert("tasks", {
+          id: taskId, project_id: projectId, name: `Task ${index}`, task_no: index + 1, billable, archived,
+          priority_id: randomUUID(), reporter_id: id.viewer, status_id: randomUUID(),
+        });
+      }
+      const logs: [string, string, string, number, string][] = [
+        // 01:30 on 1 November for the viewer: inside the period.
+        [id.editedLog, id.task1, id.userA, 3600, "2026-10-31T20:00:00Z"],
+        // 00:30 on 1 December for the viewer: outside it.
+        [randomUUID(), id.task1, id.userA, 3600, "2026-11-30T19:00:00Z"],
+        [randomUUID(), id.archivedTask, id.userA, 1800, "2026-11-10T06:00:00Z"],
+        [randomUUID(), id.task2, id.userA, 7200, "2026-11-11T06:00:00Z"],
+        [randomUUID(), id.task3, id.userA, 3600, "2026-11-12T06:00:00Z"],
+        [randomUUID(), id.taskB, id.userB, 5400, "2026-11-13T06:00:00Z"],
+      ];
+      for (const [logId, taskId, userId, seconds, createdAt] of logs) {
+        await insert("task_work_log", {
+          id: logId, task_id: taskId, user_id: userId, time_spent: seconds,
+          created_at: createdAt, updated_at: createdAt,
+        });
+      }
+    } finally {
+      await client.query("SET session_replication_role = DEFAULT");
+      client.release();
+    }
+  });
+
+  afterAll(async () => {
+    await db.pool.end();
+  });
+
+  const user = { id: id.viewer, team_id: id.team1 };
+
+  const timeSheet = async (body: Record<string, unknown> = {}, query: Record<string, unknown> = {}) => {
+    const req = createMockRequest({
+      user,
+      query,
+      body: {
+        teams: [id.team1, id.team2], projects: [], categories: [], noCategory: true,
+        members: [id.a1, id.a2], all_members_selected: true, date_range: range,
+        billable: { billable: true, nonBillable: true },
+        ...body,
+      },
+    });
+    const res = createMockResponse();
+    await ReportingAllocationController.getMemberTimeSheets(req, res);
+    expect(res.body).toMatchObject({ done: true });
+    return res.body.body;
+  };
+
+  const timeLogs = async (body: Record<string, unknown> = {}) => {
+    const req = createMockRequest({ user, body: { date_from: range[0], date_to: range[1], ...body } });
+    const res = createMockResponse();
+    await ReportingTimeLogsController.getTimeLogs(req, res);
+    expect(res.body).toMatchObject({ done: true });
+    return res.body.body;
+  };
+
+  it("counts one row per person, with archived work and deactivated members' time", async () => {
+    const { filteredRows, totals } = await timeSheet();
+
+    expect(totals.total_time_logs).toBe("6.00");
+    expect(filteredRows).toHaveLength(2);
+    expect(filteredRows.find((row: any) => row.user_id === id.userA)).toMatchObject({
+      logged_time: 16200, total_working_hours: 160, deactivated: false,
+    });
+    expect(filteredRows.find((row: any) => row.user_id === id.userB)).toMatchObject({
+      logged_time: 5400, total_working_hours: 0, deactivated: true,
+    });
+    expect(totals.total_estimated_hours).toBe("160");
+    expect(totals.total_utilization).toBe("3.8");
+    expect(totals.capacity_breakdown.reduce((sum: number, team: any) => sum + team.total_capacity, 0)).toBe(160);
+    expect(totals.utilization_thresholds).toEqual({ min: 90, max: 110 });
+  });
+
+  it("agrees with Time Logs for the same team and period", async () => {
+    const sheet = await timeSheet({ teams: [id.team1] });
+    const logs = await timeLogs();
+
+    expect(Number(logs.total_seconds)).toBe(18000);
+    expect(Number(sheet.totals.total_time_logs) * 3600).toBe(18000);
+  });
+
+  it("leaves out the viewer's archived projects only when asked to", async () => {
+    const { totals } = await timeSheet({}, { archived: "false" });
+
+    expect(totals.total_time_logs).toBe("4.00");
+  });
+
+  it("treats a task with no billable flag as non-billable in both reports", async () => {
+    const billable = { billable: false, nonBillable: true };
+    const sheet = await timeSheet({ teams: [id.team1], billable });
+    const logs = await timeLogs({ billable });
+
+    expect(sheet.totals.total_time_logs).toBe("2.00");
+    expect(Number(logs.total_seconds)).toBe(7200);
+  });
+
+  it("reports an entry edited since the report was last viewed", async () => {
+    const before = await db.query("SELECT NOW() AS now");
+    const changesSince = new Date(before.rows[0].now).toISOString();
+    expect((await timeSheet({ changes_since: changesSince })).totals.changed_entries).toBe(0);
+
+    await db.query("UPDATE task_work_log SET time_spent = 3601 WHERE id = $1", [id.editedLog]);
+
+    expect((await timeSheet({ changes_since: changesSince })).totals.changed_entries).toBe(1);
+  });
+});

@@ -17,6 +17,7 @@ import { reportingTimesheetApiService } from '@/api/reporting/reporting.timeshee
 import { IRPTTimeMember, IRPTTimeTotals } from '@/types/reporting/reporting.types';
 import logger from '@/utils/errorLogger';
 import { format } from 'date-fns';
+import { getLastViewed, setLastViewed } from '@/utils/report-last-viewed';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend, ChartDataLabels);
 
@@ -455,7 +456,16 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
           showOnlyMembersWithTimeLogs,
         };
 
-        const res = await reportingTimesheetApiService.getMemberTimeSheets(body, archived);
+        // Deactivated members are not in the picker, so "everyone selected" has to be said.
+        const viewKey = JSON.stringify({ ...body, archived });
+        const res = await reportingTimesheetApiService.getMemberTimeSheets(
+          {
+            ...body,
+            all_members_selected: selectedMembers.length === members.length,
+            changes_since: getLastViewed(viewKey),
+          },
+          archived
+        );
         if (requestVersion !== requestVersionRef.current) return;
 
         if (res.done) {
@@ -466,11 +476,12 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
 
           const totalsRaw = responseData?.totals || {};
           const totals = {
+            ...totalsRaw,
             total_time_logs: totalsRaw.total_time_logs ?? '0',
             total_estimated_hours: totalsRaw.total_estimated_hours ?? '0',
             total_utilization: totalsRaw.total_utilization ?? '0',
-            capacity_breakdown: totalsRaw.capacity_breakdown,
           };
+          if (totalsRaw.generated_at) setLastViewed(viewKey, totalsRaw.generated_at);
           onTotalsUpdate(totals);
         } else {
           console.error('[MembersTimeSheet] API response not successful:', {

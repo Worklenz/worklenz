@@ -41,7 +41,7 @@ const MembersOverviewProjectsStatsDrawer = ({
         setLoading(true);
         const body = {
           team_member_id: memberId,
-          archived: false,
+          archived: true,
         };
         const response = await reportingApiService.getSingleMemberProjects(body);
         if (response.done) {
