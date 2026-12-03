@@ -112,6 +112,25 @@ const TaskDrawerActivityLog = ({ refreshTrigger = 0, isActive = true }: TaskDraw
       }
     };
 
+    const handleTimerStop = (data: unknown) => {
+      try {
+        const parsed = typeof data === 'string' ? JSON.parse(data) : data;
+        const payload = parsed as {
+          task_id?: string;
+          id?: string;
+          discarded?: boolean;
+          over_limit?: boolean;
+        } | null;
+        if (!payload || payload.discarded || payload.over_limit) return;
+        const taskId = payload.task_id || payload.id;
+        if (matchesSelectedTask(taskId)) {
+          void fetchActivityLogs({ silent: true });
+        }
+      } catch (error) {
+        logger.error('Error handling timer stop for activity log', error);
+      }
+    };
+
     const handleCommentsUpdated = (data: string | { task_id?: string }) => {
       const taskId = typeof data === 'string' ? data : data?.task_id;
       if (matchesSelectedTask(taskId)) {
@@ -120,10 +139,12 @@ const TaskDrawerActivityLog = ({ refreshTrigger = 0, isActive = true }: TaskDraw
     };
 
     socket.on(SocketEvents.TASK_TIME_LOG_UPDATED.toString(), handleTimeLogUpdated);
+    socket.on(SocketEvents.TASK_TIMER_STOP.toString(), handleTimerStop);
     socket.on(SocketEvents.TASK_COMMENTS_UPDATED.toString(), handleCommentsUpdated);
 
     return () => {
       socket.off(SocketEvents.TASK_TIME_LOG_UPDATED.toString(), handleTimeLogUpdated);
+      socket.off(SocketEvents.TASK_TIMER_STOP.toString(), handleTimerStop);
       socket.off(SocketEvents.TASK_COMMENTS_UPDATED.toString(), handleCommentsUpdated);
     };
   }, [socket, selectedTaskId, fetchActivityLogs]);

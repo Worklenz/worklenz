@@ -8,6 +8,7 @@ import {checkDailyTimeLimit} from "../../services/daily-time-limit.service";
 import {DailyTimeEntry} from "../../shared/daily-time-limit";
 import {logTimeLogActivity} from "../../services/activity-logs/activity-logs.service";
 import {IActivityLogChangeType} from "../../services/activity-logs/interfaces";
+import {IO} from "../../shared/io";
 
 export async function on_task_timer_stop(_io: Server, socket: Socket, data?: string) {
   let client: PoolClient | null = null;
@@ -154,7 +155,8 @@ export async function on_task_timer_stop(_io: Server, socket: Socket, data?: str
         new_value: secondsToLog,
       });
 
-      // Notify team members of time log update
+      // Notify team members of time log update (including the actor — socket.to
+      // would skip the current socket and leave Activity Log stale until refresh).
       const membersQuery = `
         SELECT DISTINCT u.socket_id
         FROM team_members tm
@@ -164,7 +166,7 @@ export async function on_task_timer_stop(_io: Server, socket: Socket, data?: str
       `;
       const membersResult = await db.query(membersQuery, [timerRow.team_id]);
       for (const member of membersResult.rows) {
-        socket.to(member.socket_id).emit(SocketEvents.TASK_TIME_LOG_UPDATED.toString(), { task_id: body.task_id });
+        IO.emit(SocketEvents.TASK_TIME_LOG_UPDATED, member.socket_id, { task_id: body.task_id });
       }
     } catch (error) {
       await transactionClient.query("ROLLBACK");

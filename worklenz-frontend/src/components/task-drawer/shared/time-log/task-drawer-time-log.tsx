@@ -18,6 +18,8 @@ import { hasBusinessFeatureAccess } from '@/utils/subscription-utils';
 import { useAppSumoTracking } from '@/hooks/useAppSumoTracking';
 import { formatSecondsToTimeString } from '@/utils/time-format.utils';
 import { groupContiguousOvernightLogs } from '@/utils/timeUtils';
+import { useSocket } from '@/socket/socketContext';
+import { SocketEvents } from '@/shared/socket-events';
 
 interface TaskDrawerTimeLogProps {
   t: TFunction;
@@ -40,6 +42,7 @@ const TaskDrawerTimeLog = ({
 
   const { selectedTaskId, taskFormViewModel } = useAppSelector(state => state.taskDrawerReducer);
   const dispatch = useAppDispatch();
+  const { socket } = useSocket();
   const currentSession = useAuthService().getCurrentSession();
   const hasBusinessAccess = hasBusinessFeatureAccess(currentSession);
   const { trackAppSumoEvent } = useAppSumoTracking();
@@ -90,9 +93,9 @@ const TaskDrawerTimeLog = ({
     onLocalChange?.();
   }, [fetchTimeLoggedList, onLocalChange]);
 
-  const handleTimerStop = async () => {
+  // Emit stop only — refresh after the backend confirms the work log was saved.
+  const handleTimerStop = () => {
     handleStopTimer();
-    await handleLocalTimeLogChange();
   };
 
   const handleExportToExcel = () => {
@@ -104,6 +107,23 @@ const TaskDrawerTimeLog = ({
   useEffect(() => {
     fetchTimeLoggedList();
   }, [selectedTaskId, fetchTimeLoggedList, refreshTrigger]);
+
+  // Timer stop / remote edits persist asynchronously; refresh after the work-log event.
+  useEffect(() => {
+    if (!socket || !selectedTaskId) return;
+
+    const refreshAfterTimeLogUpdated = (data: { task_id?: string } | null) => {
+      if (data?.task_id === selectedTaskId) {
+        void handleLocalTimeLogChange();
+      }
+    };
+
+    socket.on(SocketEvents.TASK_TIME_LOG_UPDATED.toString(), refreshAfterTimeLogUpdated);
+
+    return () => {
+      socket.off(SocketEvents.TASK_TIME_LOG_UPDATED.toString(), refreshAfterTimeLogUpdated);
+    };
+  }, [socket, selectedTaskId, handleLocalTimeLogChange]);
 
   const renderTimeLogContent = () => {
     const ninetyDaysAgo = Date.now() - 90 * 24 * 60 * 60 * 1000;
