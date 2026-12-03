@@ -12,7 +12,7 @@
   "readOnlyTitle": "Tylko do odczytu",
   "readOnlyDescription": "Przeglądaj projekty, zadania i wpisy czasu, do których masz dostęp. Nic nie może zostać zmienione.",
   "readWriteTitle": "Odczyt i zapis",
-  "readWriteDescription": "Pozwala także tworzyć zadania, zmieniać status zadań, rejestrować czas i dodawać komentarze.",
+  "readWriteDescription": "Pozwala także tworzyć zadania, zmieniać status zadań, rejestrować czas, dodawać komentarze i trwale usuwać zadania.",
   "readOnlyFixed": "Ta aplikacja prosi o dostęp tylko do odczytu. Może widzieć to, co Ty, ale nie może niczego zmienić.",
   "trustNotice": "Zatwierdzaj wyłącznie zaufane aplikacje. Zobaczy ona tylko to, co Ty w Worklenz, i możesz ją odłączyć w dowolnym momencie.",
   "approve": "Zatwierdź",

@@ -226,10 +226,11 @@ export default class TaskPhasesController extends WorklenzControllerBase {
   @HandleExceptions()
   public static async update(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
     const hasOwn = (key: string) => Object.prototype.hasOwnProperty.call(req.body, key);
-    const hasDates = hasOwn("start_date") || hasOwn("end_date");
+    const hasStartDate = hasOwn("start_date");
+    const hasEndDate = hasOwn("end_date");
     const hasGoal = hasOwn("sprint_goal");
 
-    if (hasDates && req.body.start_date && req.body.end_date
+    if (hasStartDate && hasEndDate && req.body.start_date && req.body.end_date
       && new Date(req.body.end_date).getTime() < new Date(req.body.start_date).getTime()) {
       return res.status(400).send(new ServerResponse(false, null, "End date cannot be before start date"));
     }
@@ -243,8 +244,8 @@ export default class TaskPhasesController extends WorklenzControllerBase {
       UPDATE project_phases
       SET name = COALESCE(NULLIF(TRIM($3), ''), name),
           start_date = CASE WHEN $4::BOOLEAN THEN $5::TIMESTAMPTZ ELSE start_date END,
-          end_date = CASE WHEN $4::BOOLEAN THEN $6::TIMESTAMPTZ ELSE end_date END,
-          sprint_goal = CASE WHEN $7::BOOLEAN THEN $8 ELSE sprint_goal END
+          end_date = CASE WHEN $6::BOOLEAN THEN $7::TIMESTAMPTZ ELSE end_date END,
+          sprint_goal = CASE WHEN $8::BOOLEAN THEN $9 ELSE sprint_goal END
       WHERE id = $1
         AND project_id = $2
       RETURNING ${this.PHASE_RETURNING_COLUMNS};
@@ -254,8 +255,9 @@ export default class TaskPhasesController extends WorklenzControllerBase {
       req.params.id,
       req.query.id,
       typeof req.body.name === "string" ? req.body.name : "",
-      hasDates,
+      hasStartDate,
       req.body.start_date || null,
+      hasEndDate,
       req.body.end_date || null,
       hasGoal,
       sprintGoal,

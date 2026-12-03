@@ -284,7 +284,7 @@ export const AiAssistantsSettings: React.FC = () => {
     />
   );
 
-  if (isLoading) {
+  if (isLoading && !data) {
     return (
       <Card>
         <Skeleton active paragraph={{ rows: 5 }} />
@@ -501,7 +501,7 @@ export const AiAssistantsSettings: React.FC = () => {
                   <ol style={{ margin: 0, paddingLeft: 18, fontSize: 13 }}>
                     <li>
                       {t('guide.claude.step1', {
-                        defaultValue: 'Open Settings → Connectors → Add custom connector.',
+                        defaultValue: 'Open Customize → Connectors → Add custom connector.',
                       })}
                     </li>
                     <li>

@@ -1,7 +1,35 @@
 import { createHash } from "crypto";
 import db from "../config/db";
 import { log_error } from "../shared/utils";
+import { ApiError } from "./api-client";
 import { IToolOutcome, ToolInputError } from "./tools/types";
+
+interface IStoredIdempotencyPayload {
+  __v: 1;
+  data: unknown;
+  targetIds?: string[];
+  __uncertain?: boolean;
+  error?: string;
+}
+
+const isStoredPayload = (value: unknown): value is IStoredIdempotencyPayload =>
+  typeof value === "object" && value !== null && (value as IStoredIdempotencyPayload).__v === 1;
+
+const persistResponseWithRetry = async (id: string, payload: unknown): Promise<void> => {
+  const json = JSON.stringify(payload);
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      await db.query(`UPDATE mcp_idempotency_keys SET response = $2::jsonb WHERE id = $1`, [id, json]);
+      return;
+    } catch (error) {
+      if (attempt === 2) {
+        log_error(error);
+        return;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 50 * (attempt + 1)));
+    }
+  }
+};
 
 const canonicalize = (value: unknown): unknown => {
   if (Array.isArray(value)) return value.map(canonicalize);
@@ -66,18 +94,42 @@ export const runWithIdempotency = async (
     if (row.response === null || row.response === undefined) {
       throw new ToolInputError("A request with this idempotency_key is already in progress. Retry in a moment.");
     }
+    if (isStoredPayload(row.response)) {
+      if (row.response.__uncertain) {
+        throw new ToolInputError(
+          "The previous attempt with this idempotency_key timed out or lost connection and may have already succeeded. Verify whether the change occurred or use a new idempotency_key."
+        );
+      }
+      return {
+        outcome: {
+          data: row.response.data,
+          targetIds: Array.isArray(row.response.targetIds) ? row.response.targetIds : undefined,
+        },
+        replayed: true,
+      };
+    }
     return { outcome: { data: row.response }, replayed: true };
   }
 
   try {
     const outcome = await execute();
-    await db.query(
-      `UPDATE mcp_idempotency_keys SET response = $2::jsonb WHERE id = $1`,
-      [claimedId, JSON.stringify(outcome.data ?? null)]
-    ).catch(log_error);
+    await persistResponseWithRetry(claimedId, {
+      __v: 1,
+      data: outcome.data ?? null,
+      targetIds: outcome.targetIds ?? [],
+    } satisfies IStoredIdempotencyPayload);
     return { outcome, replayed: false };
   } catch (error) {
-    await db.query(`DELETE FROM mcp_idempotency_keys WHERE id = $1`, [claimedId]).catch(log_error);
+    if (error instanceof ApiError && error.mayHaveCommitted) {
+      await persistResponseWithRetry(claimedId, {
+        __v: 1,
+        data: null,
+        __uncertain: true,
+        error: error.message,
+      } satisfies IStoredIdempotencyPayload);
+    } else {
+      await db.query(`DELETE FROM mcp_idempotency_keys WHERE id = $1`, [claimedId]).catch(log_error);
+    }
     throw error;
   }
 };

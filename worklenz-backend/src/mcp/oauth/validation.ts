@@ -1,5 +1,5 @@
 import { createHash, timingSafeEqual } from "crypto";
-import { MCP_SCOPES } from "../config";
+import { MCP_SCOPES, stripTrailingSlashes } from "../config";
 import { McpScope } from "../types";
 
 const BLOCKED_SCHEMES = new Set(["javascript:", "data:", "file:", "vbscript:", "blob:", "about:", "ftp:"]);
@@ -103,7 +103,7 @@ export const validateAuthorizeRequest = (
   if (!scopes) return fail("invalid_scope", "Unsupported scope. Use read and/or write.");
 
   const resource = asString(query.resource);
-  if (resource !== undefined && resource.replace(/\/+$/, "") !== resourceUrl) {
+  if (resource !== undefined && stripTrailingSlashes(resource) !== resourceUrl) {
     return fail("invalid_target", "resource does not identify this server.");
   }
 

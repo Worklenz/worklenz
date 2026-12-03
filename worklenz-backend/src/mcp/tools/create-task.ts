@@ -23,11 +23,9 @@ interface IPriority {
 }
 
 interface ICreatedTask {
-  task?: {
-    id: string;
-    name: string;
-    task_key?: string;
-  };
+  id: string;
+  name: string;
+  task_key?: string;
 }
 
 const resolveStatus = async (
@@ -38,11 +36,21 @@ const resolveStatus = async (
 ): Promise<{ id: string | null; name: string | null }> => {
   const statuses = await api.get<IStatus[]>("/api/v1/statuses", { project: projectId });
   const list = Array.isArray(statuses) ? statuses : [];
-  if (!list.length) return { id: statusIdArg ?? null, name: null };
+  if (!list.length) {
+    if (statusIdArg || statusNameArg) {
+      throw new ToolInputError("No statuses found for this project.");
+    }
+    return { id: null, name: null };
+  }
 
   if (statusIdArg) {
     const byId = list.find((s) => s.id === statusIdArg);
-    return { id: statusIdArg, name: byId?.name ?? null };
+    if (!byId) {
+      throw new ToolInputError(
+        `Unknown status_id "${statusIdArg}". Valid statuses: ${list.map((s) => s.name).join(", ")}.`
+      );
+    }
+    return { id: byId.id, name: byId.name };
   }
   if (statusNameArg) {
     const byName = list.find((s) => s.name.toLowerCase() === statusNameArg.trim().toLowerCase());
@@ -149,11 +157,13 @@ export const createTask = defineTool({
     if (args.parent_task_id) body.parent_task_id = args.parent_task_id;
     if (startDate) body.start = `${startDate}T00:00:00.000Z`;
     if (endDate) body.end = `${endDate}T23:59:59.000Z`;
-    if (args.estimated_minutes !== undefined) body.total_minutes = args.estimated_minutes;
+    if (args.estimated_minutes !== undefined) {
+      body.total_hours = Math.floor(args.estimated_minutes / 60);
+      body.total_minutes = args.estimated_minutes % 60;
+    }
     if (assignees) body.assignees = assignees;
 
-    const result = await api.post<ICreatedTask>("/api/v1/tasks", body);
-    const task = result?.task;
+    const task = await api.post<ICreatedTask>("/api/v1/tasks", body);
     if (!task?.id) throw new Error("Task was not created.");
 
     const baseUrl = getBaseUrl();

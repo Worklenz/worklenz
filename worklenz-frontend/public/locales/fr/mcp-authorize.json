@@ -12,7 +12,7 @@
   "readOnlyTitle": "Lecture seule",
   "readOnlyDescription": "Consulter les projets, tâches et saisies de temps auxquels vous avez accès. Rien ne peut être modifié.",
   "readWriteTitle": "Lecture et écriture",
-  "readWriteDescription": "Permet aussi de créer des tâches, modifier leur statut, enregistrer du temps et ajouter des commentaires.",
+  "readWriteDescription": "Permet aussi de créer des tâches, modifier leur statut, enregistrer du temps, ajouter des commentaires et supprimer définitivement des tâches.",
   "readOnlyFixed": "Cette application demande un accès en lecture seule. Elle peut voir ce que vous voyez, mais ne peut rien modifier.",
   "trustNotice": "N'approuvez que des applications de confiance. Elle ne peut voir que ce que vous voyez dans Worklenz et vous pouvez la déconnecter à tout moment.",
   "approve": "Approuver",

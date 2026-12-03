@@ -6,8 +6,10 @@ import { IWorkLenzRequest } from "../interfaces/worklenz-request";
 import { ServerResponse } from "../models/server-response";
 import { findMcpRoute } from "../mcp/route-allowlist";
 import { ACCESS_TOKEN_PREFIX, hashToken, readBearerToken } from "../mcp/tokens";
-import { getResourceMetadataUrl } from "../mcp/config";
-import { McpScope } from "../mcp/types";
+import { getResourceMetadataUrl, isMcpLoopbackRequest } from "../mcp/config";
+import { checkRateLimit } from "../mcp/rate-limit";
+import { recordToolCall } from "../mcp/audit";
+import { IMcpAuth, McpScope } from "../mcp/types";
 import { canUseFeature } from "../shared/entitlements/gates";
 import { log_error } from "../shared/utils";
 
@@ -78,8 +80,7 @@ export const mcpBearerAuth = async (req: Request, res: Response, next: NextFunct
       return deny(res, 403, "Hosted MCP requires a Business plan.", "plan_required");
     }
 
-    (req as IWorkLenzRequest).user = user;
-    (req as IWorkLenzRequest).mcpAuth = {
+    const mcpAuth: IMcpAuth = {
       connectionId: connection.id,
       userId: connection.user_id,
       teamId: connection.team_id,
@@ -87,6 +88,38 @@ export const mcpBearerAuth = async (req: Request, res: Response, next: NextFunct
       scopes: connection.scopes,
       clientName: connection.client_name,
     };
+
+    (req as IWorkLenzRequest).user = user;
+    (req as IWorkLenzRequest).mcpAuth = mcpAuth;
+
+    // Direct /api/v1/* calls with an MCP bearer token (outside internal /mcp loopback) must
+    // still enforce the per-token/per-workspace rate limits and write audit records.
+    const isDirectApiCall = !req.originalUrl.split("?")[0].replace(/\/+$/, "").endsWith("/mcp")
+      && !isMcpLoopbackRequest(req.headers);
+
+    if (isDirectApiCall) {
+      const toolName = `api:${req.method.toUpperCase()} ${req.path}`;
+      const limit = await checkRateLimit(mcpAuth, route.scope);
+      if (!limit.allowed) {
+        res.setHeader("Retry-After", String(limit.retryAfterSeconds));
+        void recordToolCall({ auth: mcpAuth, tool: toolName, scope: route.scope, result: "rate_limited" });
+        return deny(res, 429, limit.message, "rate_limited");
+      }
+
+      const startedAt = Date.now();
+      if (typeof res.on === "function") {
+        res.on("finish", () => {
+          void recordToolCall({
+            auth: mcpAuth,
+            tool: toolName,
+            scope: route.scope,
+            result: res.statusCode < 400 ? "success" : "error",
+            errorCode: res.statusCode >= 400 ? String(res.statusCode) : undefined,
+            durationMs: Date.now() - startedAt,
+          });
+        });
+      }
+    }
 
     void db
       .query(

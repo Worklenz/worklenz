@@ -30,7 +30,7 @@ interface IFeedTimeLogRow {
 }
 
 interface IFeedResponse {
-  data?: IFeedTimeLogRow[];
+  logs?: IFeedTimeLogRow[];
   total?: number;
 }
 
@@ -80,6 +80,9 @@ export const listTimeLogs = defineTool({
 
     const dateFrom = args.date_from ? assertIsoDate(args.date_from, "date_from") : undefined;
     const dateTo = args.date_to ? assertIsoDate(args.date_to, "date_to") : undefined;
+    if ((dateFrom && !dateTo) || (!dateFrom && dateTo)) {
+      throw new ToolInputError("Provide both date_from and date_to when filtering by date range.");
+    }
     if (dateFrom && dateTo && dateTo < dateFrom) {
       throw new ToolInputError("date_to cannot be before date_from.");
     }
@@ -88,12 +91,12 @@ export const listTimeLogs = defineTool({
       project_id: args.project_id ? assertUuid(args.project_id, "project_id") : undefined,
       date_from: dateFrom,
       date_to: dateTo,
-      date_filter: dateFrom || dateTo ? "custom" : undefined,
+      date_filter: dateFrom && dateTo ? "custom" : undefined,
       page: args.page ?? 1,
       page_size: limit,
     });
 
-    const rows = Array.isArray(res?.data) ? res.data.slice(0, limit) : [];
+    const rows = Array.isArray(res?.logs) ? res.logs.slice(0, limit) : [];
     return {
       data: {
         entries: rows.map((r) => ({

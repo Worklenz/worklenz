@@ -1339,6 +1339,10 @@ export default class TeamMembersController extends WorklenzControllerBase {
           );
       }
 
+      if (removedMemberInfo?.user_id && req.user?.team_id) {
+        await revokeConnectionsForUserInTeam(removedMemberInfo.user_id, req.user.team_id, req.user.id, client);
+      }
+
       await client.query("COMMIT");
     } catch (error) {
       await client.query("ROLLBACK");
@@ -1347,10 +1351,6 @@ export default class TeamMembersController extends WorklenzControllerBase {
       client.release();
     }
     const [data] = result.rows;
-
-    if (removedMemberInfo?.user_id && req.user?.team_id) {
-      void revokeConnectionsForUserInTeam(removedMemberInfo.user_id, req.user.team_id, req.user.id).catch(log_error);
-    }
 
     if (req.user?.organization_id) {
       logAuditEvent({
@@ -2280,13 +2280,26 @@ export default class TeamMembersController extends WorklenzControllerBase {
         await db.query(updateQ1, [req.params?.id]);
       }
 
-      const q = `UPDATE team_members SET active = NOT active WHERE id = $1 RETURNING active;`;
-      const result = await db.query(q, [req.params?.id]);
-      data = result.rows[0];
+      const client = await db.pool.connect();
+      try {
+        await client.query("BEGIN");
+        const q = `UPDATE team_members SET active = NOT active WHERE id = $1 RETURNING active;`;
+        const result = await client.query(q, [req.params?.id]);
+        data = result.rows[0];
 
-      // Phase 6: deactivating a member clears their PM elevation (query.active === true branch).
+        // Phase 6: deactivating a member clears their PM elevation (query.active === true branch).
+        if (data && data.active === false) {
+          await revokeConnectionsForTeamMember(req.params.id, req.user?.id, client);
+        }
+        await client.query("COMMIT");
+      } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+      } finally {
+        client.release();
+      }
+
       if (data && data.active === false) {
-        void revokeConnectionsForTeamMember(req.params.id, req.user?.id).catch(log_error);
         const cleared = await clearPmAccessForTeamMember(req.params.id);
         if (cleared.length) {
           for (const row of cleared) {
@@ -2449,13 +2462,26 @@ export default class TeamMembersController extends WorklenzControllerBase {
         await db.query(updateQ1, [req.params?.id]);
       }
 
-      const q = `UPDATE team_members SET active = NOT active WHERE id = $1 RETURNING active;`;
-      const result = await db.query(q, [req.params?.id]);
-      data = result.rows[0];
+      const client = await db.pool.connect();
+      try {
+        await client.query("BEGIN");
+        const q = `UPDATE team_members SET active = NOT active WHERE id = $1 RETURNING active;`;
+        const result = await client.query(q, [req.params?.id]);
+        data = result.rows[0];
 
-      // Phase 6: deactivating a member clears their PM elevation.
+        // Phase 6: deactivating a member clears their PM elevation.
+        if (data && data.active === false) {
+          await revokeConnectionsForTeamMember(req.params.id, req.user?.id, client);
+        }
+        await client.query("COMMIT");
+      } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+      } finally {
+        client.release();
+      }
+
       if (data && data.active === false) {
-        void revokeConnectionsForTeamMember(req.params.id, req.user?.id).catch(log_error);
         const cleared = await clearPmAccessForTeamMember(req.params.id);
         if (cleared.length) {
           for (const row of cleared) {

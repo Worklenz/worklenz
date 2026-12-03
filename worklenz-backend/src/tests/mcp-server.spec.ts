@@ -186,7 +186,7 @@ describe("list_projects", () => {
     expect(targetIds).toEqual(["p1", "p2"]);
 
     const next = JSON.parse(Buffer.from(data.next_cursor as string, "base64url").toString());
-    expect(next).toEqual({ p: 2 });
+    expect(next).toEqual({ p: 2, s: 2 });
   });
 
   it("stops offering a cursor on the last page and defaults to 25 per page", async () => {
@@ -219,7 +219,7 @@ describe("list_projects", () => {
   it("resolves client names to ids and explains when none match, without listing projects", async () => {
     const api = { get: jest.fn().mockImplementation(async (path: string) => (path.includes("clients") ? { data: [{ id: "c1" }, { id: "c2" }] } : { total: 0, data: [] })) };
     await run(api, { client: "acme" });
-    expect(api.get).toHaveBeenCalledWith("/api/v1/clients", { search: "acme", size: 10 });
+    expect(api.get).toHaveBeenCalledWith("/api/v1/clients", { search: "acme", size: 100, index: 1 });
     expect(api.get).toHaveBeenLastCalledWith("/api/v1/projects", expect.objectContaining({ clients: "c1 c2" }));
 
     api.get.mockClear();

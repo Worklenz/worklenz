@@ -12,7 +12,7 @@
   "readOnlyTitle": "Vetëm lexim",
   "readOnlyDescription": "Shihni projektet, detyrat dhe hyrjet e kohës ku keni akses. Asgjë nuk mund të ndryshohet.",
   "readWriteTitle": "Lexim dhe shkrim",
-  "readWriteDescription": "Gjithashtu krijoni detyra, ndryshoni statusin e detyrave, regjistroni kohën dhe shtoni komente.",
+  "readWriteDescription": "Gjithashtu krijoni detyra, ndryshoni statusin e detyrave, regjistroni kohën, shtoni komente dhe fshini detyra përgjithmonë.",
   "readOnlyFixed": "Ky aplikacion po kërkon akses vetëm për lexim. Mund të shohë atë që shihni ju, por nuk mund të ndryshojë asgjë.",
   "trustNotice": "Miratoni vetëm aplikacionet që u besoni. Mund të shohë vetëm atë që shihni ju në Worklenz dhe mund ta shkëputni në çdo kohë.",
   "approve": "Mirato",

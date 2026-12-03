@@ -1,8 +1,7 @@
-import cors from "cors";
 import express, { NextFunction, Request, Response } from "express";
 import rateLimit from "express-rate-limit";
 import { log_error } from "../../shared/utils";
-import { MCP_SCOPES, getConsentUrl, getPublicBaseUrl, getResourceUrl } from "../config";
+import { MCP_SCOPES, createMcpCors, getConsentUrl, getPublicBaseUrl, getResourceUrl } from "../config";
 import {
   OAuthError,
   exchangeAuthorizationCode,
@@ -16,8 +15,7 @@ import { asString, buildRedirect, validateAuthorizeRequest, validateRegistration
 const oauthRouter = express.Router();
 
 // Public endpoints used by MCP clients, including browser-based ones. No cookies are involved.
-oauthRouter.use(["/.well-known", "/oauth"], cors({
-  origin: "*",
+oauthRouter.use(["/.well-known", "/oauth"], createMcpCors({
   methods: ["GET", "POST", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization", "MCP-Protocol-Version"],
 }));

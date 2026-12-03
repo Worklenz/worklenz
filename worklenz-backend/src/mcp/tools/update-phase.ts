@@ -13,7 +13,7 @@ export const updatePhase = defineTool({
   inputSchema: {
     project_id: z.string().uuid().describe("The project UUID."),
     phase_id: z.string().uuid().describe("The phase or sprint UUID (from list_phases)."),
-    name: z.string().min(1).max(100).optional().describe("New phase or sprint name."),
+    name: z.string().min(2).max(50).optional().describe("New phase or sprint name (2-50 chars)."),
     start_date: z.string().nullable().optional().describe("New start date (YYYY-MM-DD) or null to clear."),
     end_date: z.string().nullable().optional().describe("New end date (YYYY-MM-DD) or null to clear."),
     sprint_goal: z.string().max(500).nullable().optional().describe("New sprint goal or null to clear."),
@@ -54,16 +54,27 @@ export const updatePhase = defineTool({
       throw new ToolInputError("end_date cannot be before start_date.");
     }
 
-    const body: Record<string, unknown> = { name: nextName };
-    if (args.start_date !== undefined || args.end_date !== undefined) {
-      body.start_date = startDate;
-      body.end_date = endDate;
+    const body: Record<string, unknown> = {};
+    if (args.name !== undefined) {
+      if (nextName.length < 2 || nextName.length > 50) {
+        throw new ToolInputError("name must be between 2 and 50 characters.");
+      }
+      body.name = nextName;
     }
+    if (args.start_date !== undefined) body.start_date = startDate;
+    if (args.end_date !== undefined) body.end_date = endDate;
     if (args.sprint_goal !== undefined) {
       body.sprint_goal = args.sprint_goal === null ? null : args.sprint_goal.trim();
     }
 
     const updated = await api.put<IPhaseRecord>(`/api/v1/task-phases/${phaseId}?id=${projectId}`, body);
+
+    const resolvedSprintGoal =
+      updated && Object.prototype.hasOwnProperty.call(updated, "sprint_goal")
+        ? updated.sprint_goal ?? null
+        : args.sprint_goal !== undefined
+          ? (args.sprint_goal === null ? null : args.sprint_goal.trim())
+          : existing.sprint_goal ?? null;
 
     return {
       data: {
@@ -72,7 +83,7 @@ export const updatePhase = defineTool({
         name: updated?.name ?? nextName,
         start_date: updated?.start_date ?? startDate ?? null,
         end_date: updated?.end_date ?? endDate ?? null,
-        sprint_goal: updated?.sprint_goal ?? existing.sprint_goal ?? null,
+        sprint_goal: resolvedSprintGoal,
       },
       targetIds: [phaseId],
     };

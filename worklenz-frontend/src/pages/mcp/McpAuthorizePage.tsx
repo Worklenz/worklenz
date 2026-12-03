@@ -43,8 +43,8 @@ const UNSAFE_LINK = /^\s*(javascript|data|vbscript):/i;
 type PageState =
   | { kind: 'loading' }
   | { kind: 'invalid'; message?: string }
-  | { kind: 'blocked'; preview: IMcpAuthorizePreview }
-  | { kind: 'consent'; preview: IMcpAuthorizePreview }
+  | { kind: 'blocked'; preview: IMcpAuthorizePreview; params: IMcpAuthorizeParams }
+  | { kind: 'consent'; preview: IMcpAuthorizePreview; params: IMcpAuthorizeParams }
   | { kind: 'redirecting'; url: string; clientName: string };
 
 const readParams = (search: URLSearchParams): IMcpAuthorizeParams | null => {
@@ -79,10 +79,14 @@ export const McpAuthorizePage: React.FC = () => {
   useDocumentTitle('Connect AI assistant');
 
   useEffect(() => {
-    if (!params) return;
+    if (!params) {
+      setState({ kind: 'invalid' });
+      return;
+    }
 
-    // Stored before any call so a login detour returns here with the request intact.
-    postLoginRedirectService.store(`${window.location.pathname}${window.location.search}`);
+    let active = true;
+    setState({ kind: 'loading' });
+    setErrorMessage(null);
 
     const load = async () => {
       let hasSession = false;
@@ -92,19 +96,28 @@ export const McpAuthorizePage: React.FC = () => {
       } catch {
         hasSession = false;
       }
+      if (!active) return;
       if (!hasSession) {
+        // Store only when redirecting to login so authenticated visits don't leave a stale return path.
+        postLoginRedirectService.store(`${window.location.pathname}${window.location.search}`);
         navigate('/auth/login', { replace: true });
         return;
       }
 
       try {
         const response = await mcpOAuthApiService.preview(params);
+        if (!active) return;
         if (!response.done) {
           setState({ kind: 'invalid', message: response.message });
           return;
         }
-        setState({ kind: response.body.allowed ? 'consent' : 'blocked', preview: response.body });
+        setState({
+          kind: response.body.allowed ? 'consent' : 'blocked',
+          preview: response.body,
+          params,
+        });
       } catch {
+        if (!active) return;
         setState({
           kind: 'invalid',
           message: t('loadFailed', { defaultValue: "We couldn't check this request. Please try again." }),
@@ -112,6 +125,9 @@ export const McpAuthorizePage: React.FC = () => {
       }
     };
     void load();
+    return () => {
+      active = false;
+    };
   }, [params, dispatch, navigate, t]);
 
   const finish = useCallback(
@@ -128,15 +144,15 @@ export const McpAuthorizePage: React.FC = () => {
   );
 
   const handleApprove = useCallback(async () => {
-    if (!params) return;
+    if (state.kind !== 'consent') return;
     setIsSubmitting(true);
     setErrorMessage(null);
     try {
       const response = await mcpOAuthApiService.approve(
-        params,
+        state.params,
         access === 'write' ? ['read', 'write'] : ['read']
       );
-      if (response.done && state.kind === 'consent') {
+      if (response.done) {
         finish(response.body.redirect_url, state.preview.client_name);
       } else {
         setErrorMessage(response.message || t('approveFailed', { defaultValue: "We couldn't complete the connection. Please try again." }));
@@ -146,13 +162,13 @@ export const McpAuthorizePage: React.FC = () => {
     } finally {
       setIsSubmitting(false);
     }
-  }, [params, access, state, finish, t]);
+  }, [access, state, finish, t]);
 
   const handleCancel = useCallback(async () => {
-    if (!params || (state.kind !== 'consent' && state.kind !== 'blocked')) return;
+    if (state.kind !== 'consent' && state.kind !== 'blocked') return;
     setIsSubmitting(true);
     try {
-      const response = await mcpOAuthApiService.deny(params);
+      const response = await mcpOAuthApiService.deny(state.params);
       if (response.done) {
         finish(response.body.redirect_url, state.preview.client_name);
         return;
@@ -321,7 +337,7 @@ const ConsentView: React.FC<ConsentViewProps> = ({
                 <br />
                 <Text type="secondary">
                   {t('readWriteDescription', {
-                    defaultValue: 'Also create tasks, change task status, log time and add comments.',
+                    defaultValue: 'Also create tasks, change task status, log time, add comments and permanently delete tasks.',
                   })}
                 </Text>
               </Radio>

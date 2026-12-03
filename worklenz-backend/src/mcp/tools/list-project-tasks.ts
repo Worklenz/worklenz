@@ -11,11 +11,15 @@ interface ITaskItem {
   name: string;
   task_no?: number;
   task_key?: string;
+  status?: string;
   status_name?: string;
+  priority?: string;
   priority_name?: string;
+  priority_value?: string;
   end_date?: string | null;
   phase_id?: string | null;
   phase_name?: string | null;
+  is_complete?: boolean;
   done?: boolean;
   sub_tasks_count?: number;
   names?: Array<{ name?: string }>;
@@ -51,11 +55,12 @@ export const listProjectTasks = defineTool({
     const limit = args.limit ?? DEFAULT_LIMIT;
 
     let statusIds: string | undefined;
+    const statuses = await api.get<IStatus[]>("/api/v1/statuses", { project: projectId });
+    const statusList = Array.isArray(statuses) ? statuses : [];
+    const statusById = new Map(statusList.map((s) => [s.id, s.name]));
+
     if (args.status) {
-      const statuses = await api.get<IStatus[]>("/api/v1/statuses", { project: projectId });
-      const match = (Array.isArray(statuses) ? statuses : []).find(
-        (s) => s.name.toLowerCase() === args.status!.trim().toLowerCase()
-      );
+      const match = statusList.find((s) => s.name.toLowerCase() === args.status!.trim().toLowerCase());
       if (!match) {
         return { data: { tasks: [], total: 0, note: `No status named "${args.status}" in this project.` } };
       }
@@ -87,12 +92,12 @@ export const listProjectTasks = defineTool({
           id: task.id,
           name: truncateText(task.name, 200),
           task_key: task.task_key ?? (task.task_no !== undefined ? `#${task.task_no}` : null),
-          status: task.status_name ?? group.name ?? null,
-          priority: task.priority_name ?? null,
+          status: task.status_name ?? (task.status ? statusById.get(task.status) ?? null : null) ?? (args.phase_id ? null : group.name ?? null),
+          priority: task.priority_name ?? task.priority_value ?? null,
           phase_id: task.phase_id ?? null,
           phase_name: task.phase_name ?? null,
           due_date: task.end_date ?? null,
-          done: Boolean(task.done),
+          done: Boolean(task.is_complete ?? task.done),
           sub_tasks_count: Number(task.sub_tasks_count ?? 0),
           assignees: (task.names ?? []).map((n) => n.name).filter(Boolean),
           link: `${baseUrl}/worklenz/projects/${projectId}?task=${task.id}`,

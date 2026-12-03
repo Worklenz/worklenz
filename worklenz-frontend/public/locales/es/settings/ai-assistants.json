@@ -56,7 +56,7 @@
     "snippetCopied": "Fragmento copiado al portapapeles.",
     "claude": {
       "webTitle": "Claude.ai y Claude Desktop",
-      "step1": "Abre Configuración → Connectors → Add custom connector.",
+      "step1": "Abre Personalizar → Connectors → Add custom connector.",
       "step2": "Pega la URL del servidor MCP de arriba y haz clic en Add / Connect.",
       "step3": "Inicia sesión en Worklenz y elige acceso de Solo lectura o Lectura y escritura.",
       "cliTitle": "Claude Code (línea de comandos)"

@@ -1,6 +1,10 @@
 process.env.FRONTEND_URL = "app.example.com";
 
-jest.mock("../shared/utils", () => ({ log_error: jest.fn(), isLocalServer: () => false }));
+jest.mock("../shared/utils", () => ({
+  log_error: jest.fn(),
+  isLocalServer: () => false,
+  htmlToPlainText: (s: string | null) => (s ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim(),
+}));
 
 import { createProject } from "../mcp/tools/create-project";
 import { createTask } from "../mcp/tools/create-task";
@@ -53,7 +57,7 @@ describe("create_task with phases, dates, and assignees", () => {
       if (path === `/api/v1/project-members/${P1}`) return [{ id: M1, team_member_id: "tm-1", name: "Alex" }];
       return [];
     });
-    api.post.mockResolvedValue({ task: { id: T1, name: "Build API", task_key: "WLZ-1" } });
+    api.post.mockResolvedValue({ id: T1, name: "Build API", task_key: "WLZ-1" });
 
     const outcome = await createTask.run(ctx, {
       project_id: P1,
@@ -289,7 +293,7 @@ describe("create_project, update_phase, delete_task, delete_phase, and markdown 
   it("converts markdown descriptions to HTML and returns status name on create_task", async () => {
     const { api, ctx } = makeCtx();
     api.get.mockResolvedValue([{ id: S1, name: "To Do", category_name: "Todo", is_done: false }]);
-    api.post.mockResolvedValue({ task: { id: T1, name: "Spec Task" } });
+    api.post.mockResolvedValue({ id: T1, name: "Spec Task" });
 
     const res = await createTask.run(ctx, {
       project_id: P1,

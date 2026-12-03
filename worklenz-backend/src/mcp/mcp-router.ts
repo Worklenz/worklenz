@@ -1,5 +1,4 @@
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
-import cors from "cors";
 import express, { NextFunction, Request, Response } from "express";
 import rateLimit from "express-rate-limit";
 import { mcpBearerAuth } from "../middlewares/mcp-bearer-auth";
@@ -7,7 +6,7 @@ import { IWorkLenzRequest } from "../interfaces/worklenz-request";
 import { log_error } from "../shared/utils";
 import { createApiClient } from "./api-client";
 import { recordToolCall } from "./audit";
-import { getInternalApiUrl, getResourceMetadataUrl } from "./config";
+import { createMcpCors, getInternalApiUrl, getResourceMetadataUrl } from "./config";
 import { checkRateLimit } from "./rate-limit";
 import { createMcpServer } from "./server";
 import { TOOL_SCOPES } from "./tools";
@@ -23,8 +22,7 @@ const rpcError = (res: Response, status: number, message: string, headers: Recor
   return res.status(status).json({ jsonrpc: "2.0", error: { code: -32000, message }, id: null });
 };
 
-mcpRouter.use(cors({
-  origin: "*",
+mcpRouter.use(createMcpCors({
   methods: ["GET", "POST", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization", "Accept", "Mcp-Session-Id", "MCP-Protocol-Version", "Last-Event-ID"],
   exposedHeaders: ["Mcp-Session-Id", "WWW-Authenticate", "Retry-After"],

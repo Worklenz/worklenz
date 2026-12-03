@@ -17,18 +17,30 @@ interface IProjectDetail {
 }
 
 interface IFinanceTask {
+  total_actual?: number | string | null;
   actual_cost?: number | string | null;
   estimated_cost?: number | string | null;
+  total_time_logged_seconds?: number | string | null;
   logged_seconds?: number | string | null;
   estimated_seconds?: number | string | null;
 }
 
+interface IFinanceGroup {
+  tasks?: IFinanceTask[];
+}
+
 interface IFinanceResult {
+  groups?: IFinanceGroup[];
   data?: IFinanceTask[];
 }
 
-const sumField = (rows: IFinanceTask[], field: keyof IFinanceTask): number =>
-  rows.reduce((acc, r) => acc + (Number(r[field]) || 0), 0);
+const sumField = (rows: IFinanceTask[], ...fields: Array<keyof IFinanceTask>): number =>
+  rows.reduce((acc, r) => {
+    for (const f of fields) {
+      if (r[f] !== undefined && r[f] !== null) return acc + (Number(r[f]) || 0);
+    }
+    return acc;
+  }, 0);
 
 export const getProjectBudget = defineTool({
   name: "get_project_budget",
@@ -50,13 +62,17 @@ export const getProjectBudget = defineTool({
 
     let finance: { actual_cost: number; estimated_cost: number; logged_hours: number; estimated_hours: number } | null = null;
     try {
-      const result = await api.get<IFinanceResult>(`/api/v1/project-finance/project/${project_id}/tasks`);
-      const rows: IFinanceTask[] = result?.data ?? (Array.isArray(result) ? (result as IFinanceTask[]) : []);
+      const result = await api.get<IFinanceResult | IFinanceTask[]>(`/api/v1/project-finance/project/${project_id}/tasks`);
+      const rows: IFinanceTask[] = Array.isArray(result)
+        ? result
+        : Array.isArray(result?.groups)
+          ? result.groups.flatMap((g) => g.tasks ?? [])
+          : result?.data ?? [];
       if (rows.length) {
         finance = {
-          actual_cost:      Math.round(sumField(rows, "actual_cost") * 100) / 100,
+          actual_cost:      Math.round(sumField(rows, "total_actual", "actual_cost") * 100) / 100,
           estimated_cost:   Math.round(sumField(rows, "estimated_cost") * 100) / 100,
-          logged_hours:     Math.round((sumField(rows, "logged_seconds") / 3600) * 100) / 100,
+          logged_hours:     Math.round((sumField(rows, "total_time_logged_seconds", "logged_seconds") / 3600) * 100) / 100,
           estimated_hours:  Math.round((sumField(rows, "estimated_seconds") / 3600) * 100) / 100,
         };
       }

@@ -427,9 +427,22 @@ export default class TasksController extends TasksControllerBase {
       return res.status(200).send(new ServerResponse(false, { completed_deps: false }, "Task has incomplete dependencies and cannot be marked as done."));
     }
 
-    // Capture old status before update so activity log can record the change.
-    const oldStatusResult = await db.query(`SELECT status_id FROM tasks WHERE id = $1;`, [task_id]);
-    const oldStatusId: string | null = oldStatusResult.rows[0]?.status_id ?? null;
+    // Capture old status and notify before update_task_status persists the new status
+    // (handle_on_task_status_change compares the current DB status with status_id).
+    const oldStatusResult = await db.query(
+      `SELECT t.status_id, ts.project_id AS status_project_id
+         FROM tasks t
+         LEFT JOIN task_statuses ts ON ts.id = $2
+        WHERE t.id = $1 AND t.project_id = $3;`,
+      [task_id, status_id, project_id]
+    );
+    const taskRow = oldStatusResult.rows[0];
+    if (!taskRow || taskRow.status_project_id !== project_id) {
+      return res.status(200).send(new ServerResponse(false, {}, "Task or status not found in this project."));
+    }
+    const oldStatusId: string | null = taskRow.status_id ?? null;
+
+    await this.notifyStatusChange(userId, task_id, status_id);
 
     const q = `SELECT update_task_status($1, $2, $3, $4, $5) AS status;`;
     const result = await db.query(q, [
@@ -441,18 +454,14 @@ export default class TasksController extends TasksControllerBase {
     ]);
     const [data] = result.rows;
     if (data?.status) {
-      // Write activity log and send notifications in parallel (non-blocking on failure).
-      void Promise.all([
-        insertToActivityLogs({
-          task_id,
-          user_id: userId,
-          attribute_type: IActivityLogAttributeTypes.STATUS,
-          log_type: IActivityLogChangeType.UPDATE,
-          old_value: oldStatusId,
-          new_value: status_id,
-        }),
-        this.notifyStatusChange(userId, task_id, status_id),
-      ]).catch(log_error);
+      void insertToActivityLogs({
+        task_id,
+        user_id: userId,
+        attribute_type: IActivityLogAttributeTypes.STATUS,
+        log_type: IActivityLogChangeType.UPDATE,
+        old_value: oldStatusId,
+        new_value: status_id,
+      }).catch(log_error);
 
       return res.status(200).send(new ServerResponse(true, {}));
     }

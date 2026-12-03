@@ -56,7 +56,7 @@
     "snippetCopied": "代码片段已复制到剪贴板。",
     "claude": {
       "webTitle": "Claude.ai 与 Claude Desktop",
-      "step1": "打开 设置 → Connectors → Add custom connector。",
+      "step1": "打开 自定义 → Connectors → Add custom connector。",
       "step2": "粘贴上方的 MCP 服务器 URL 并点击 Add / Connect。",
       "step3": "登录 Worklenz 并选择“只读”或“读写”权限。",
       "cliTitle": "Claude Code（命令行）"

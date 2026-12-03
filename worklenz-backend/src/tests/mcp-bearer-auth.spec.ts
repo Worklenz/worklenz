@@ -8,9 +8,12 @@ jest.mock("../config/db", () => ({
 jest.mock("../shared/utils", () => ({ log_error: jest.fn(), isLocalServer: () => false }));
 jest.mock("../shared/paddle-utils");
 jest.mock("../passport/deserialize", () => ({ deserialize: jest.fn() }));
+jest.mock("../mcp/rate-limit", () => ({ checkRateLimit: jest.fn().mockResolvedValue({ allowed: true }) }));
+jest.mock("../mcp/audit", () => ({ recordToolCall: jest.fn() }));
 
 import db from "../config/db";
 import { deserialize } from "../passport/deserialize";
+import { checkRateLimit } from "../mcp/rate-limit";
 import { mcpBearerAuth, skipForMcp } from "../middlewares/mcp-bearer-auth";
 import { findMcpRoute } from "../mcp/route-allowlist";
 import { ACCESS_TOKEN_PREFIX, generateToken, hashToken, readBearerToken } from "../mcp/tokens";
@@ -43,6 +46,7 @@ describe("mcpBearerAuth", () => {
     jest.resetAllMocks();
     mockedDb.query.mockResolvedValue(createQueryResult([]));
     mockedDeserialize.mockImplementation((_u, done) => done(null, businessUser));
+    (checkRateLimit as jest.Mock).mockResolvedValue({ allowed: true });
   });
 
   it("ignores requests without an MCP token and never touches the database", async () => {

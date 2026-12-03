@@ -1,7 +1,7 @@
 import { z } from "zod";
 import {
   assertIsoDate,
-  assertMembersInProject,
+  assertMembersInProjectRecords,
   assertPhaseInProject,
   assertUuid,
   markdownToDescriptionHtml,
@@ -18,8 +18,10 @@ interface ITaskViewModel {
     priority_id: string | null;
     start_date: string | null;
     end_date: string | null;
+    total_hours?: number | null;
     total_minutes: number | null;
     assignees?: string[];
+    labels?: Array<string | { id?: string; name?: string }>;
   };
 }
 
@@ -135,8 +137,17 @@ export const updateTask = defineTool({
 
       const assignees =
         args.assignee_ids !== undefined
-          ? await assertMembersInProject(api, projectId, args.assignee_ids)
+          ? (await assertMembersInProjectRecords(api, projectId, args.assignee_ids)).map((m) => m.team_member_id)
           : existing.assignees ?? [];
+
+      const labels = (existing.labels ?? [])
+        .map((l) => (typeof l === "string" ? l : l?.name ?? ""))
+        .filter(Boolean);
+
+      const totalMinutes =
+        args.estimated_minutes !== undefined
+          ? args.estimated_minutes
+          : (existing.total_hours ?? 0) * 60 + (existing.total_minutes ?? 0);
 
       const nextName = args.name !== undefined ? args.name.trim() : existing.name;
       if (!nextName) throw new ToolInputError("name must not be empty.");
@@ -153,8 +164,10 @@ export const updateTask = defineTool({
         priority_id: priorityId,
         start_date: startDate,
         end_date: endDate,
-        total_minutes: args.estimated_minutes !== undefined ? args.estimated_minutes : existing.total_minutes ?? 0,
+        total_hours: Math.floor(totalMinutes / 60),
+        total_minutes: totalMinutes % 60,
         assignees,
+        labels,
       });
     }
 

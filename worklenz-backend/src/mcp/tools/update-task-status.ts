@@ -29,6 +29,14 @@ export const updateTaskStatus = defineTool({
     if (!UUID_RE.test(task_id)) throw new ToolInputError("task_id must be a valid UUID.");
     if (!UUID_RE.test(project_id)) throw new ToolInputError("project_id must be a valid UUID.");
 
+    const taskView = await api.get<{ task?: { id?: string; project_id?: string } }>("/api/v1/tasks/info", {
+      task_id,
+      project_id,
+    });
+    if (!taskView?.task?.id || taskView.task.project_id !== project_id) {
+      throw new ToolInputError("Task not found in the specified project, or you don't have access to it.");
+    }
+
     const statuses = await api.get<IStatus[]>("/api/v1/statuses", { project: project_id });
     const list = Array.isArray(statuses) ? statuses : [];
     if (!list.length) throw new ToolInputError("No statuses found for this project. Check the project id.");

@@ -4,7 +4,11 @@ const REQUEST_TIMEOUT_MS = 15_000;
 const MAX_RESPONSE_CHARS = 5_000_000;
 
 export class ApiError extends Error {
-  constructor(public readonly status: number, message: string) {
+  constructor(
+    public readonly status: number,
+    message: string,
+    public readonly mayHaveCommitted: boolean = false
+  ) {
     super(message);
   }
 }
@@ -62,8 +66,8 @@ export const createApiClient = (accessToken: string, baseUrl: string = getIntern
         return handleResponse(response) as Promise<T>;
       } catch (error) {
         if (error instanceof ApiError) throw error;
-        if ((error as Error).name === "AbortError") throw new ApiError(504, "Worklenz took too long to respond.");
-        throw new ApiError(502, "Could not reach Worklenz.");
+        if ((error as Error).name === "AbortError") throw new ApiError(504, "Worklenz took too long to respond.", true);
+        throw new ApiError(502, "Could not reach Worklenz.", true);
       }
     });
   },
@@ -82,8 +86,8 @@ export const createApiClient = (accessToken: string, baseUrl: string = getIntern
         return handleResponse(response) as Promise<T>;
       } catch (error) {
         if (error instanceof ApiError) throw error;
-        if ((error as Error).name === "AbortError") throw new ApiError(504, "Worklenz took too long to respond.");
-        throw new ApiError(502, "Could not reach Worklenz.");
+        if ((error as Error).name === "AbortError") throw new ApiError(504, "Worklenz took too long to respond.", true);
+        throw new ApiError(502, "Could not reach Worklenz.", true);
       }
     });
   },
@@ -102,8 +106,8 @@ export const createApiClient = (accessToken: string, baseUrl: string = getIntern
         return handleResponse(response) as Promise<T>;
       } catch (error) {
         if (error instanceof ApiError) throw error;
-        if ((error as Error).name === "AbortError") throw new ApiError(504, "Worklenz took too long to respond.");
-        throw new ApiError(502, "Could not reach Worklenz.");
+        if ((error as Error).name === "AbortError") throw new ApiError(504, "Worklenz took too long to respond.", true);
+        throw new ApiError(502, "Could not reach Worklenz.", true);
       }
     });
   },
@@ -121,8 +125,8 @@ export const createApiClient = (accessToken: string, baseUrl: string = getIntern
         return handleResponse(response) as Promise<T>;
       } catch (error) {
         if (error instanceof ApiError) throw error;
-        if ((error as Error).name === "AbortError") throw new ApiError(504, "Worklenz took too long to respond.");
-        throw new ApiError(502, "Could not reach Worklenz.");
+        if ((error as Error).name === "AbortError") throw new ApiError(504, "Worklenz took too long to respond.", true);
+        throw new ApiError(502, "Could not reach Worklenz.", true);
       }
     });
   },

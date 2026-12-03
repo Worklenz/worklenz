@@ -56,7 +56,7 @@
     "snippetCopied": "Kodi u kopjua në kujtesë.",
     "claude": {
       "webTitle": "Claude.ai dhe Claude Desktop",
-      "step1": "Hapni Cilësimet → Connectors → Add custom connector.",
+      "step1": "Hapni Personalizoni → Connectors → Add custom connector.",
       "step2": "Ngjitni URL-në e serverit MCP më sipër dhe klikoni Add / Connect.",
       "step3": "Identifikohuni në Worklenz dhe zgjidhni aksesin Vetëm lexim ose Lexim dhe shkrim.",
       "cliTitle": "Claude Code (linja e komandës)"

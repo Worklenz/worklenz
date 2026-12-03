@@ -73,23 +73,33 @@ export interface IProjectMemberRecord {
   job_title: string | null;
 }
 
+/** Ensures every project_member_id belongs to the target project and returns the matched records. */
+export const assertMembersInProjectRecords = async (
+  api: IApiClient,
+  projectId: string,
+  memberIds: string[]
+): Promise<IProjectMemberRecord[]> => {
+  const unique = [...new Set(memberIds)];
+  for (const id of unique) assertUuid(id, "assignee_ids[]");
+  if (!unique.length) return [];
+
+  const members = await api.get<IProjectMemberRecord[]>(`/api/v1/project-members/${projectId}`);
+  const byId = new Map((Array.isArray(members) ? members : []).map((m) => [m.id, m]));
+  const invalid = unique.filter((id) => !byId.has(id));
+  if (invalid.length) {
+    throw new ToolInputError(
+      `Some assignee_ids do not belong to this project (${invalid.join(", ")}). Call list_project_members first.`
+    );
+  }
+  return unique.map((id) => byId.get(id)!);
+};
+
 /** Ensures every project_member_id belongs to the target project before assigning. */
 export const assertMembersInProject = async (
   api: IApiClient,
   projectId: string,
   memberIds: string[]
 ): Promise<string[]> => {
-  const unique = [...new Set(memberIds)];
-  for (const id of unique) assertUuid(id, "assignee_ids[]");
-  if (!unique.length) return [];
-
-  const members = await api.get<IProjectMemberRecord[]>(`/api/v1/project-members/${projectId}`);
-  const validIds = new Set((Array.isArray(members) ? members : []).map((m) => m.id));
-  const invalid = unique.filter((id) => !validIds.has(id));
-  if (invalid.length) {
-    throw new ToolInputError(
-      `Some assignee_ids do not belong to this project (${invalid.join(", ")}). Call list_project_members first.`
-    );
-  }
-  return unique;
+  const records = await assertMembersInProjectRecords(api, projectId, memberIds);
+  return records.map((m) => m.id);
 };

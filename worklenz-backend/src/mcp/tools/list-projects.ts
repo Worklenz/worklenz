@@ -13,13 +13,17 @@ interface IProjectRow {
   project_owner: string | null;
 }
 
-const encodeCursor = (page: number): string => Buffer.from(JSON.stringify({ p: page })).toString("base64url");
+const encodeCursor = (page: number, size: number): string =>
+  Buffer.from(JSON.stringify({ p: page, s: size })).toString("base64url");
 
-const decodeCursor = (cursor: string | undefined): number => {
-  if (!cursor) return 1;
+const decodeCursor = (cursor: string | undefined): { page: number; size?: number } => {
+  if (!cursor) return { page: 1 };
   try {
-    const page = JSON.parse(Buffer.from(cursor, "base64url").toString("utf8")).p;
-    if (Number.isInteger(page) && page >= 1 && page <= 10_000) return page;
+    const parsed = JSON.parse(Buffer.from(cursor, "base64url").toString("utf8"));
+    if (Number.isInteger(parsed.p) && parsed.p >= 1 && parsed.p <= 10_000) {
+      const size = Number.isInteger(parsed.s) && parsed.s >= 1 && parsed.s <= 100 ? parsed.s : undefined;
+      return { page: parsed.p, size };
+    }
   } catch {
     // falls through to the error below
   }
@@ -34,8 +38,20 @@ const resolveStatusId = async (api: IApiClient, name: string): Promise<string> =
 };
 
 const resolveClientIds = async (api: IApiClient, name: string): Promise<string[]> => {
-  const result = await api.get<{ data: Array<{ id: string }> }>("/api/v1/clients", { search: name.trim(), size: 10 });
-  return (result?.data ?? []).map((client) => client.id);
+  const ids: string[] = [];
+  const pageSize = 100;
+  for (let index = 1; index <= 20; index++) {
+    const result = await api.get<{ total?: number | string; data: Array<{ id: string }> }>("/api/v1/clients", {
+      search: name.trim(),
+      size: pageSize,
+      index,
+    });
+    const rows = result?.data ?? [];
+    for (const client of rows) ids.push(client.id);
+    const total = Number(result?.total) || rows.length;
+    if (rows.length < pageSize || ids.length >= total) break;
+  }
+  return ids;
 };
 
 export const listProjects = defineTool({
@@ -54,8 +70,9 @@ export const listProjects = defineTool({
     cursor: z.string().max(200).optional().describe("Cursor from a previous call's next_cursor."),
   },
   run: async ({ api }, args) => {
-    const size = args.limit ?? DEFAULT_LIMIT;
-    const page = decodeCursor(args.cursor);
+    const decoded = decodeCursor(args.cursor);
+    const size = args.limit ?? decoded.size ?? DEFAULT_LIMIT;
+    const page = decoded.page;
 
     const statusId = args.status ? await resolveStatusId(api, args.status) : undefined;
     let clientIds: string[] | undefined;
@@ -87,7 +104,7 @@ export const listProjects = defineTool({
           link: `${baseUrl}/worklenz/projects/${project.id}`,
         })),
         total,
-        ...(page * size < total ? { next_cursor: encodeCursor(page + 1) } : {}),
+        ...(page * size < total ? { next_cursor: encodeCursor(page + 1, size) } : {}),
       },
       targetIds: rows.map((project) => project.id),
     };

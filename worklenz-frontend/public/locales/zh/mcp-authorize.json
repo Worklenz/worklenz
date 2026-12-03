@@ -12,7 +12,7 @@
   "readOnlyTitle": "只读",
   "readOnlyDescription": "查看您有权访问的项目、任务和工时记录。无法进行任何修改。",
   "readWriteTitle": "读写",
-  "readWriteDescription": "还可创建任务、更改任务状态、记录工时并添加评论。",
+  "readWriteDescription": "还可创建任务、更改任务状态、记录工时、添加评论以及永久删除任务。",
   "readOnlyFixed": "此应用正在请求只读权限。它可以查看您能看到的内容，但无法修改任何内容。",
   "trustNotice": "仅批准您信任的应用。它只能查看您在 Worklenz 中有权访问的数据，您可以随时断开连接。",
   "approve": "批准",

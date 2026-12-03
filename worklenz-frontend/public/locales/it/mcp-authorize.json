@@ -12,7 +12,7 @@
   "readOnlyTitle": "Solo lettura",
   "readOnlyDescription": "Visualizza i progetti, le attività e le registrazioni di tempo a cui hai accesso. Non è possibile modificare nulla.",
   "readWriteTitle": "Lettura e scrittura",
-  "readWriteDescription": "Consente anche di creare attività, cambiare stato alle attività, registrare ore e aggiungere commenti.",
+  "readWriteDescription": "Consente anche di creare attività, cambiare stato alle attività, registrare ore, aggiungere commenti ed eliminare definitivamente le attività.",
   "readOnlyFixed": "Questa app richiede l'accesso in sola lettura. Può vedere ciò che vedi tu, ma non può modificare nulla.",
   "trustNotice": "Approva solo app di cui ti fidi. Può vedere solo ciò che vedi tu in Worklenz e puoi disconnetterla in qualsiasi momento.",
   "approve": "Approva",

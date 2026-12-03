@@ -12,7 +12,7 @@
   "readOnlyTitle": "Nur lesen",
   "readOnlyDescription": "Projekte, Aufgaben und Zeiteinträge ansehen, auf die Sie Zugriff haben. Es kann nichts geändert werden.",
   "readWriteTitle": "Lesen und schreiben",
-  "readWriteDescription": "Außerdem Aufgaben erstellen, Aufgabenstatus ändern, Zeit erfassen und Kommentare hinzufügen.",
+  "readWriteDescription": "Außerdem Aufgaben erstellen, Aufgabenstatus ändern, Zeit erfassen, Kommentare hinzufügen und Aufgaben dauerhaft löschen.",
   "readOnlyFixed": "Diese App fordert Nur-Lese-Zugriff an. Sie kann sehen, was Sie sehen, aber nichts ändern.",
   "trustNotice": "Genehmigen Sie nur Apps, denen Sie vertrauen. Sie kann nur das sehen, was Sie in Worklenz sehen, und Sie können die Verbindung jederzeit trennen.",
   "approve": "Genehmigen",
