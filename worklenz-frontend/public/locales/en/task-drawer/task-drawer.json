@@ -267,6 +267,7 @@
       "description": "description",
       "attachment": "attachment",
       "comment": "comment",
+      "timeLog": "time log",
       "assignee": "assignee",
       "archive": "archive",
       "project": "project"

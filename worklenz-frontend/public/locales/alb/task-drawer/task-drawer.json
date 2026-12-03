@@ -267,6 +267,7 @@
       "description": "përshkrimin",
       "attachment": "bashkëngjitjen",
       "comment": "komentin",
+      "timeLog": "regjistrim kohe",
       "assignee": "të caktuarin",
       "archive": "arkivin",
       "project": "projekt"

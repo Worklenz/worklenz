@@ -309,3 +309,60 @@ export async function logWeightChange(activityLog: IActivityLog) {
     log_error(e);
   }
 }
+
+/** Record comment create/update/delete from HTTP controllers (no socket required). */
+export async function logCommentActivity(activityLog: {
+  task_id?: string | null;
+  user_id?: string | null;
+  team_id?: string | null;
+  log_type: IActivityLogChangeType;
+  old_value?: string | null;
+  new_value?: string | null;
+}) {
+  try {
+    if (!activityLog.task_id || !activityLog.user_id) return;
+
+    await insertToActivityLogs({
+      task_id: activityLog.task_id,
+      user_id: activityLog.user_id,
+      team_id: activityLog.team_id || undefined,
+      attribute_type: IActivityLogAttributeTypes.COMMENT,
+      log_type: activityLog.log_type,
+      old_value: activityLog.old_value ?? null,
+      new_value: activityLog.new_value ?? null,
+    });
+  } catch (e) {
+    log_error(e);
+  }
+}
+
+/** Record time-log create/update/delete from HTTP/socket handlers (no socket required). */
+export async function logTimeLogActivity(activityLog: {
+  task_id?: string | null;
+  user_id?: string | null;
+  team_id?: string | null;
+  log_type: IActivityLogChangeType;
+  old_value?: string | number | null;
+  new_value?: string | number | null;
+}) {
+  try {
+    if (!activityLog.task_id || !activityLog.user_id) return;
+
+    const toSecondsString = (value: string | number | null | undefined) => {
+      if (value === null || value === undefined || value === "") return null;
+      return String(value);
+    };
+
+    await insertToActivityLogs({
+      task_id: activityLog.task_id,
+      user_id: activityLog.user_id,
+      team_id: activityLog.team_id || undefined,
+      attribute_type: IActivityLogAttributeTypes.TIME_LOG,
+      log_type: activityLog.log_type,
+      old_value: toSecondsString(activityLog.old_value),
+      new_value: toSecondsString(activityLog.new_value),
+    });
+  } catch (e) {
+    log_error(e);
+  }
+}

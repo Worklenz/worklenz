@@ -21,6 +21,8 @@ import { resolveTaskWorkLogManageAccess } from "../shared/task-work-log-access";
 import { sanitizeCsvValue } from "../shared/csv-export";
 import { DailyTimeEntry } from "../shared/daily-time-limit";
 import { checkDailyTimeLimit, getDailyTimeAllowance } from "../services/daily-time-limit.service";
+import { logTimeLogActivity } from "../services/activity-logs/activity-logs.service";
+import { IActivityLogChangeType } from "../services/activity-logs/interfaces";
 
 type GroupByDimension = "member" | "client" | "project";
 
@@ -223,6 +225,17 @@ export default class TaskWorklogController extends WorklenzControllerBase {
 
       await client.query("COMMIT");
 
+      for (const row of inserted) {
+        await logTimeLogActivity({
+          task_id: row.task_id,
+          user_id: req.user?.id,
+          team_id: req.user?.team_id,
+          log_type: IActivityLogChangeType.CREATE,
+          old_value: null,
+          new_value: row.time_spent,
+        });
+      }
+
       for (const taskId of affectedTaskIds) {
         await this.emitTaskTimeLogUpdated(req.user?.team_id, taskId);
       }
@@ -362,7 +375,7 @@ export default class TaskWorklogController extends WorklenzControllerBase {
       await client.query("BEGIN");
 
       const logRes = await client.query(
-        `SELECT twl.logged_by_timer, p.team_id
+        `SELECT twl.logged_by_timer, twl.time_spent, p.team_id
          FROM task_work_log twl
          JOIN tasks t ON t.id = twl.task_id
          JOIN projects p ON p.id = t.project_id
@@ -371,6 +384,7 @@ export default class TaskWorklogController extends WorklenzControllerBase {
         [req.params.id]
       );
       const isTimer = Boolean(logRes.rows[0]?.logged_by_timer);
+      const previousTimeSpent = logRes.rows[0]?.time_spent;
       const teamId = req.user?.team_id || access.team_id || logRes.rows[0]?.team_id;
 
       const additions: DailyTimeEntry[] = [
@@ -429,6 +443,34 @@ export default class TaskWorklogController extends WorklenzControllerBase {
 
       await client.query("COMMIT");
 
+      if (oldTaskId && data?.task_id && oldTaskId !== data.task_id) {
+        await logTimeLogActivity({
+          task_id: oldTaskId,
+          user_id: req.user?.id,
+          team_id: req.user?.team_id,
+          log_type: IActivityLogChangeType.DELETE,
+          old_value: previousTimeSpent,
+          new_value: null,
+        });
+        await logTimeLogActivity({
+          task_id: data.task_id,
+          user_id: req.user?.id,
+          team_id: req.user?.team_id,
+          log_type: IActivityLogChangeType.CREATE,
+          old_value: null,
+          new_value: seconds_spent,
+        });
+      } else if (data?.task_id) {
+        await logTimeLogActivity({
+          task_id: data.task_id,
+          user_id: req.user?.id,
+          team_id: req.user?.team_id,
+          log_type: IActivityLogChangeType.UPDATE,
+          old_value: previousTimeSpent,
+          new_value: seconds_spent,
+        });
+      }
+
       // Notify the new (or same) task
       await this.emitTaskTimeLogUpdated(req.user?.team_id, data?.task_id);
       // If the log was moved, also notify the old task so its totals refresh
@@ -476,9 +518,20 @@ export default class TaskWorklogController extends WorklenzControllerBase {
     const q = `DELETE
                FROM task_work_log
                WHERE id = $1
-               RETURNING task_id;`;
+               RETURNING task_id, time_spent;`;
     const result = await db.query(q, [req.params.id]);
     const [data] = result.rows;
+
+    if (data?.task_id) {
+      await logTimeLogActivity({
+        task_id: data.task_id,
+        user_id: req.user?.id,
+        team_id: req.user?.team_id,
+        log_type: IActivityLogChangeType.DELETE,
+        old_value: data.time_spent,
+        new_value: null,
+      });
+    }
 
     await this.emitTaskTimeLogUpdated(req.user?.team_id, data?.task_id);
 
@@ -505,7 +558,7 @@ export default class TaskWorklogController extends WorklenzControllerBase {
       await client.query("BEGIN");
 
       const lockQ = `
-        SELECT twl.task_id, twl.user_id, twl.logged_by_timer, p.team_id
+        SELECT twl.task_id, twl.user_id, twl.logged_by_timer, twl.time_spent, p.team_id
         FROM task_work_log AS twl
         INNER JOIN tasks t ON t.id = twl.task_id
         INNER JOIN projects p ON p.id = t.project_id
@@ -579,6 +632,17 @@ export default class TaskWorklogController extends WorklenzControllerBase {
 
       await client.query("COMMIT");
 
+      if (data?.task_id) {
+        await logTimeLogActivity({
+          task_id: data.task_id,
+          user_id: req.user?.id,
+          team_id: req.user?.team_id,
+          log_type: IActivityLogChangeType.UPDATE,
+          old_value: originalLog.time_spent,
+          new_value: seconds_spent,
+        });
+      }
+
       await this.emitTaskTimeLogUpdated(req.user?.team_id, data?.task_id);
 
       return res.status(200).send(new ServerResponse(true, data));
@@ -603,7 +667,7 @@ export default class TaskWorklogController extends WorklenzControllerBase {
                WHERE twl.id = $1
                  AND twl.task_id = $2
                  AND ${timeLogModifiableByUser(3, 4, 5)}
-               RETURNING twl.task_id;`;
+               RETURNING twl.task_id, twl.time_spent;`;
     const result = await db.query(q, [
       req.params.id,
       req.query.task,
@@ -618,6 +682,15 @@ export default class TaskWorklogController extends WorklenzControllerBase {
         new ServerResponse(false, null, "You can only delete your own time entries.")
       );
     }
+
+    await logTimeLogActivity({
+      task_id: data.task_id,
+      user_id: req.user?.id,
+      team_id: req.user?.team_id,
+      log_type: IActivityLogChangeType.DELETE,
+      old_value: data.time_spent,
+      new_value: null,
+    });
 
     await this.emitTaskTimeLogUpdated(req.user?.team_id, data.task_id);
 

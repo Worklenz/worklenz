@@ -6,6 +6,8 @@ import {SocketEvents} from "../events";
 import {getLoggedInUserIdFromSocket, log_error, notifyProjectUpdates} from "../util";
 import {checkDailyTimeLimit} from "../../services/daily-time-limit.service";
 import {DailyTimeEntry} from "../../shared/daily-time-limit";
+import {logTimeLogActivity} from "../../services/activity-logs/activity-logs.service";
+import {IActivityLogChangeType} from "../../services/activity-logs/interfaces";
 
 export async function on_task_timer_stop(_io: Server, socket: Socket, data?: string) {
   let client: PoolClient | null = null;
@@ -142,6 +144,15 @@ export async function on_task_timer_stop(_io: Server, socket: Socket, data?: str
       await transactionClient.query(deleteQuery, [userId, body.task_id]);
       
       await transactionClient.query("COMMIT");
+
+      await logTimeLogActivity({
+        task_id: body.task_id,
+        user_id: userId,
+        team_id: timerRow.team_id,
+        log_type: IActivityLogChangeType.CREATE,
+        old_value: null,
+        new_value: secondsToLog,
+      });
 
       // Notify team members of time log update
       const membersQuery = `

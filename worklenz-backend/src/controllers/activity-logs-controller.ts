@@ -35,6 +35,14 @@ export default class ActivitylogsController extends WorklenzControllerBase {
         log.previous = formatDuration(moment.duration(log.previous, "minutes"));
         log.current = formatDuration(moment.duration(log.current, "minutes"));
       }
+      if (log.attribute_type === "time_log") {
+        log.previous = log.previous != null && log.previous !== ""
+          ? formatDuration(moment.duration(Number(log.previous), "seconds"))
+          : null;
+        log.current = log.current != null && log.current !== ""
+          ? formatDuration(moment.duration(Number(log.current), "seconds"))
+          : null;
+      }
       if (log.assigned_user) log.assigned_user.color_code = getColor(log.assigned_user.name);
       log.done_by.color_code = getColor(log.done_by.name);
       log.log_text = await formatLogText(log);

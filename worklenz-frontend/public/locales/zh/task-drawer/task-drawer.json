@@ -267,6 +267,7 @@
       "description": "描述",
       "attachment": "附件",
       "comment": "评论",
+      "timeLog": "工时记录",
       "assignee": "指派人",
       "archive": "归档",
       "project": "项目"

@@ -273,6 +273,8 @@ const TaskDrawerActivityLog = () => {
         return t('taskActivityLogTab.attributes.attachment', { defaultValue: 'attachment' });
       case 'comment':
         return t('taskActivityLogTab.attributes.comment', { defaultValue: 'comment' });
+      case 'time_log':
+        return t('taskActivityLogTab.attributes.timeLog', { defaultValue: 'time log' });
       case 'assignee':
         return t('taskActivityLogTab.attributes.assignee', { defaultValue: 'assignee' });
       case 'project':

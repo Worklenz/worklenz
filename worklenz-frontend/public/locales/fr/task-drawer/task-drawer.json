@@ -267,6 +267,7 @@
       "description": "descriptif",
       "attachment": "pièce jointe",
       "comment": "commentaire",
+      "timeLog": "journal de temps",
       "assignee": "assigné",
       "archive": "archiver",
       "project": "projet"

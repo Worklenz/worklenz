@@ -267,6 +267,7 @@
       "description": "descripción",
       "attachment": "archivo adjunto",
       "comment": "comentario",
+      "timeLog": "registro de tiempo",
       "assignee": "asignado",
       "archive": "archivo",
       "project": "proyecto"
