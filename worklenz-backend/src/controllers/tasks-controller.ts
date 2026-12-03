@@ -1,3 +1,4 @@
+import { PoolClient } from "pg";
 import moment from "moment";
 
 import { IWorkLenzRequest } from "../interfaces/worklenz-request";
@@ -342,25 +343,52 @@ export default class TasksController extends TasksControllerBase {
     statusId: string,
   ) {
     try {
-      const q2 = "SELECT handle_on_task_status_change($1, $2, $3) AS res;";
-      const results1 = await db.query(q2, [userId, taskId, statusId]);
-      const [d] = results1.rows;
-      const changeResponse = d.res;
-
-      // notify to all task members of the change
-      for (const member of changeResponse.members || []) {
-        if (member.user_id === userId) continue;
-        NotificationsService.createNotification({
-          userId: member.user_id,
-          teamId: member.team_id,
-          socketId: member.socket_id,
-          message: changeResponse.message,
-          taskId,
-          projectId: changeResponse.project_id,
-        });
-      }
+      const change = await this.applyStatusChange(db, userId, taskId, statusId);
+      this.publishStatusChange(userId, taskId, change);
     } catch (error) {
       log_error(error);
+    }
+  }
+
+  private static async applyStatusChange(
+    queryable: { query: (text: string, values?: unknown[]) => Promise<{ rows: any[] }> },
+    userId: string,
+    taskId: string,
+    statusId: string,
+  ) {
+    const q = "SELECT handle_on_task_status_change($1, $2, $3) AS res;";
+    const result = await queryable.query(q, [userId, taskId, statusId]);
+    return result.rows[0]?.res;
+  }
+
+  // notify to all task members of the change
+  private static publishStatusChange(userId: string, taskId: string, change: any) {
+    for (const member of change?.members || []) {
+      if (member.user_id === userId) continue;
+      NotificationsService.createNotification({
+        userId: member.user_id,
+        teamId: member.team_id,
+        socketId: member.socket_id,
+        message: change.message,
+        taskId,
+        projectId: change.project_id,
+      });
+    }
+  }
+
+  /** Runs `work` in one transaction, committing only when it returns a result. */
+  private static async inTransaction<T>(work: (client: PoolClient) => Promise<T | null>): Promise<T | null> {
+    const client = await db.pool.connect();
+    try {
+      await client.query("BEGIN");
+      const result = await work(client);
+      await client.query(result ? "COMMIT" : "ROLLBACK");
+      return result;
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
     }
   }
 
@@ -370,12 +398,43 @@ export default class TasksController extends TasksControllerBase {
     res: IWorkLenzResponse,
   ): Promise<IWorkLenzResponse> {
     const userId = req.user?.id as string;
-
-    await this.notifyStatusChange(userId, req.body.id, req.body.status_id);
+    // Access was checked against the URL id, so nothing below may act on a different one.
+    req.body.id = req.params.id;
 
     const q = `SELECT update_task($1) AS task;`;
-    const result = await db.query(q, [JSON.stringify(req.body)]);
-    const [data] = result.rows;
+    const { expected_updated_at: expectedUpdatedAt, expected_assignees: expectedAssignees, ...body } = req.body;
+    let rows: any[];
+
+    if (typeof expectedUpdatedAt === "string") {
+      // The caller sends every field back, so refuse the write if the task changed since it was read.
+      const guarded = await this.inTransaction(async (client) => {
+        const unchanged = await client.query(
+          "SELECT 1 FROM tasks WHERE id = $1 AND updated_at = $2::TIMESTAMPTZ FOR UPDATE;",
+          [req.params.id, expectedUpdatedAt],
+        );
+        if (!unchanged.rows.length) return null;
+        // Assigning someone leaves updated_at alone. New assignments wait on the row lock above,
+        // so the list read here stays complete until commit.
+        if (Array.isArray(expectedAssignees)) {
+          const current = await client.query("SELECT team_member_id FROM tasks_assignees WHERE task_id = $1;", [req.params.id]);
+          const ids = current.rows.map((row: { team_member_id: string }) => row.team_member_id);
+          if (ids.sort().join() !== [...expectedAssignees].sort().join()) return null;
+        }
+        const change = await this.applyStatusChange(client, userId, req.params.id, body.status_id);
+        const updated = await client.query(q, [JSON.stringify(body)]);
+        return { change, rows: updated.rows };
+      });
+      if (!guarded) {
+        return res.status(200).send(new ServerResponse(false, null, "The task changed while it was being updated. Fetch it again and retry."));
+      }
+      this.publishStatusChange(userId, req.params.id, guarded.change);
+      rows = guarded.rows;
+    } else {
+      await this.notifyStatusChange(userId, body.id, body.status_id);
+      rows = (await db.query(q, [JSON.stringify(body)])).rows;
+    }
+
+    const [data] = rows;
     const task = data.task || null;
 
     if (task) {
@@ -387,7 +446,7 @@ export default class TasksController extends TasksControllerBase {
       void syncTaskDescriptionLinks(req.body.project_id, req.body.id, teamId, req.body.description || "", userId);
     }
 
-    return res.status(200).send(new ServerResponse(true, result.rows));
+    return res.status(200).send(new ServerResponse(true, rows));
   }
 
   @HandleExceptions()
@@ -420,22 +479,55 @@ export default class TasksController extends TasksControllerBase {
   ): Promise<IWorkLenzResponse> {
     const { status_id, task_id } = req.params;
     const { project_id, from_index, to_index } = req.body;
+    const userId = req.user?.id as string;
 
     const canContinue = await TasksControllerV2.checkForCompletedDependencies(task_id, status_id);
     if (!canContinue) {
       return res.status(200).send(new ServerResponse(false, { completed_deps: false }, "Task has incomplete dependencies and cannot be marked as done."));
     }
 
+    // The task and the status must both belong to this project.
+    const pairResult = await db.query(
+      `SELECT 1
+         FROM tasks t
+         INNER JOIN task_statuses ts ON ts.id = $2 AND ts.project_id = t.project_id
+        WHERE t.id = $1 AND t.project_id = $3;`,
+      [task_id, status_id, project_id]
+    );
+    if (!pairResult.rows.length) {
+      return res.status(200).send(new ServerResponse(false, {}, "Task or status not found in this project."));
+    }
+
     const q = `SELECT update_task_status($1, $2, $3, $4, $5) AS status;`;
-    const result = await db.query(q, [
-      task_id,
-      project_id,
-      status_id,
-      from_index,
-      to_index,
-    ]);
-    const [data] = result.rows;
-    if (data?.status) return res.status(200).send(new ServerResponse(true, {}));
+    const persisted = await this.inTransaction(async (client) => {
+      // Lock the row so the activity log records the status this write actually replaces.
+      // The project is checked again in case the task was moved since the check above.
+      const locked = await client.query("SELECT status_id FROM tasks WHERE id = $1 AND project_id = $2 FOR UPDATE;", [task_id, project_id]);
+      if (!locked.rows.length) return null;
+      const oldStatusId: string | null = locked.rows[0].status_id ?? null;
+      const change = await this.applyStatusChange(client, userId, task_id, status_id);
+      const result = await client.query(q, [
+        task_id,
+        project_id,
+        status_id,
+        from_index,
+        to_index,
+      ]);
+      return result.rows[0]?.status ? { change, oldStatusId } : null;
+    });
+    if (persisted) {
+      this.publishStatusChange(userId, task_id, persisted.change);
+      void insertToActivityLogs({
+        task_id,
+        user_id: userId,
+        attribute_type: IActivityLogAttributeTypes.STATUS,
+        log_type: IActivityLogChangeType.UPDATE,
+        old_value: persisted.oldStatusId,
+        new_value: status_id,
+      }).catch(log_error);
+
+      return res.status(200).send(new ServerResponse(true, {}));
+    }
 
     return res
       .status(200)

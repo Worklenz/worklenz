@@ -55,5 +55,7 @@
   "help": "Aide",
   "help-search": "aide support documentation documents notes de version nouveautés changelog mises à jour communauté youtube discord github facebook linkedin twitter x social politique de confidentialité à propos de la version dernière mise à jour e-mail contact",
   "mobile-app": "Application mobile",
-  "mobile-app-search": "ios android téléphone mobile télécharger qr code app store google play"
+  "mobile-app-search": "ios android téléphone mobile télécharger qr code app store google play",
+  "ai-assistants": "Assistants IA",
+  "ai-assistants-search": "mcp claude cursor chatgpt assistants ia applications connectées oauth jetons"
 }

@@ -82,6 +82,14 @@ export default function verifyProjectAccess(
 
       const projectTeamId = projectTeamResult.rows[0].team_id;
 
+      // MCP tokens are bound to a single workspace and must never cross teams or auto-switch team.
+      if (req.mcpAuth && projectTeamId !== req.mcpAuth.teamId) {
+        logUnauthorizedAccess(userId, teamId, "project", projectId, req.path, "MCP_WORKSPACE_MISMATCH");
+        return res.status(403).send(
+          new ServerResponse(false, null, "You do not have permission to access this project")
+        );
+      }
+
       if (!(await checkProjectRolePermission(userId, projectId, PROJECT_ROLE_PERMISSIONS.VIEW_PROJECT)).allowed) {
         return res.status(403).send(new ServerResponse(false, null, "You do not have permission to access this project"));
       }
@@ -255,15 +263,20 @@ export function verifyNonGuestProjectAccess(
     }
 
     try {
+      const params: unknown[] = [projectId, userId];
+      const mcpTeamFilter = req.mcpAuth ? "AND p.team_id = $3" : "";
+      if (req.mcpAuth) params.push(req.mcpAuth.teamId);
+
       const q = `
         SELECT 1
         FROM projects p
         ${NON_GUEST_ACCESS_JOIN('$2')}
         WHERE p.id = $1
           AND ${NON_GUEST_ACCESS_PREDICATE}
+          ${mcpTeamFilter}
         LIMIT 1;
       `;
-      const result = await db.query(q, [projectId, userId]);
+      const result = await db.query(q, params);
 
       if (result.rowCount && result.rowCount > 0) {
         if (!(await checkProjectRolePermission(userId, projectId, PROJECT_ROLE_PERMISSIONS.VIEW_PROJECT)).allowed) {

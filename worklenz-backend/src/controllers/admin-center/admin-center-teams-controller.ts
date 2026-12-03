@@ -17,6 +17,7 @@ import { SocketEvents } from "../../socket.io/events";
 import { IO } from "../../shared/io";
 import { actorFromSessionUser, logAuditEvent } from "../../services/audit-log.service";
 import { AUDIT_EVENT_TYPE } from "../../shared/audit-log-constants";
+import { revokeConnectionsForUserInTeam } from "../../mcp/connections";
 
 export default class AdminCenterTeamsController extends WorklenzControllerBase {
   private static readonly TEAM_DELETE_BLOCKERS = {
@@ -444,6 +445,10 @@ export default class AdminCenterTeamsController extends WorklenzControllerBase {
     const q = `SELECT remove_team_member($1, $2, $3) AS member;`;
     const result = await db.query(q, [id, req.user?.id, teamId]);
     const [data] = result.rows;
+
+    if (data?.member?.user_id) {
+      void revokeConnectionsForUserInTeam(data.member.user_id, teamId, req.user?.id).catch(log_error);
+    }
 
     const safeName = sanitizePlainText(req.user?.name || 'an administrator');
     const safeTeamName = sanitizePlainText(req.user?.team_name || 'the team');
