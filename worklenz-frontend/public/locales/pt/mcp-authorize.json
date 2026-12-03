@@ -10,9 +10,9 @@
   "returnLabel": "Após aprovar, você será redirecionado para",
   "accessLabel": "Nível de acesso",
   "readOnlyTitle": "Somente leitura",
-  "readOnlyDescription": "Visualize projetos, tarefas e registros de tempo aos quais você tem acesso. Nada pode ser alterado.",
+  "readOnlyDescription": "Ver os projetos, tarefas, comentários, registros de tempo, orçamentos, pendências e notificações aos quais você tem acesso. Nada pode ser alterado.",
   "readWriteTitle": "Leitura e escrita",
-  "readWriteDescription": "Também cria tarefas, altera o status das tarefas, registra horas, adiciona comentários e exclui tarefas permanentemente.",
+  "readWriteDescription": "Tudo de Somente leitura. Além disso, criar projetos; criar, editar e excluir tarefas, fases e sprints; iniciar e concluir sprints; registrar tempo; adicionar comentários; e gerenciar suas pendências.",
   "readOnlyFixed": "Este aplicativo está solicitando acesso somente leitura. Ele pode ver o que você vê, mas não pode alterar nada.",
   "trustNotice": "Aprove apenas aplicativos em que você confia. Ele só pode ver o que você vê no Worklenz e você pode desconectá-lo a qualquer momento.",
   "approve": "Aprovar",
@@ -25,5 +25,6 @@
   "guestSubtitle": "Peça a um membro do espaço de trabalho para conectar por você.",
   "planTitle": "Conectar um assistente de IA requer o plano Business",
   "planSubtitle": "Com o plano Business, seu assistente de IA pode ajudar a preparar atualizações para clientes, cobrar planilhas de horas pendentes e conferir orçamentos usando seus dados do Worklenz. Peça o upgrade a um proprietário ou administrador.",
-  "viewBilling": "Ver opções de cobrança"
+  "viewBilling": "Ver opções de cobrança",
+  "writeWarning": "Isso permite que o assistente exclua permanentemente tarefas, fases e sprints."
 }

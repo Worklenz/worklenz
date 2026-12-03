@@ -6,7 +6,7 @@
     "description": "在您的 AI 助手的 MCP 设置中添加此 URL。系统将提示您登录并选择“只读”或“读写”权限。",
     "copy": "复制 URL",
     "copied": "MCP 服务器 URL 已复制到剪贴板。",
-    "copyFailed": "无法复制 URL，请手动复制。"
+    "copyFailed": "复制失败，请手动复制。"
   },
   "planAlert": {
     "title": "需要 Business 方案",
@@ -50,22 +50,86 @@
     "revoked": "连接已撤销。"
   },
   "guide": {
-    "title": "配置指南：Claude 与 ChatGPT",
+    "title": "连接 AI 助手",
     "httpsNotice": "ChatGPT 和 Claude.ai 等云端客户端需要公网 HTTPS URL（本地测试请使用隧道）。",
     "copySnippet": "复制",
-    "snippetCopied": "代码片段已复制到剪贴板。",
+    "snippetCopied": "已复制到剪贴板。",
     "claude": {
-      "webTitle": "Claude.ai 与 Claude Desktop",
       "step1": "打开 自定义 → Connectors → Add custom connector。",
-      "step2": "粘贴上方的 MCP 服务器 URL 并点击 Add / Connect。",
-      "step3": "登录 Worklenz 并选择“只读”或“读写”权限。",
-      "cliTitle": "Claude Code（命令行）"
+      "step2": "输入名称，粘贴 MCP 服务器 URL，点击 Add，然后点击 Connect。"
     },
     "chatgpt": {
       "step1": "打开 ChatGPT Plugins，点击 + 按钮，然后选择 Add custom MCP server。",
       "step2": "输入名称（例如 Worklenz），并在 Connection 下粘贴公网 HTTPS MCP 服务器 URL。",
-      "step3": "选择 OAuth 身份验证，勾选 \"I understand and want to continue\"，然后点击 Create as a plugin。",
-      "step4": "完成 Worklenz 登录并选择“只读”或“读写”权限。"
+      "step3": "选择 OAuth 身份验证，勾选 \"I understand and want to continue\"，然后点击 Create as a plugin。"
+    },
+    "signIn": "登录 Worklenz，然后选择“只读”或“读写”权限。",
+    "copyName": "复制名称：{{name}}",
+    "claudeCode": {
+      "step1": "在终端中运行以下命令：",
+      "step2": "在 Claude Code 中运行 /mcp，选择 worklenz，然后选择 Authenticate。"
+    },
+    "cursor": {
+      "step1": "将 Worklenz 添加到 Cursor 的 MCP 配置文件（~/.cursor/mcp.json）：",
+      "step2": "打开 Cursor 的 MCP 设置，并为 worklenz 发起登录。"
+    },
+    "other": {
+      "tab": "其他",
+      "step1": "在您的助手中添加远程（Streamable HTTP）MCP 服务器，并粘贴 MCP 服务器 URL。",
+      "step2": "如果要求选择身份验证类型，请选择 OAuth。"
+    }
+  },
+  "connect": "连接助手",
+  "capabilities": {
+    "title": "您的 AI 助手能做什么？",
+    "intro": "用您自己的话提问。例如：",
+    "showAll": "查看全部功能",
+    "copyPrompt": "复制示例",
+    "promptCopied": "示例已复制到剪贴板。",
+    "columns": {
+      "goal": "目标",
+      "example": "可以这样问",
+      "access": "所需权限"
+    },
+    "notes": {
+      "title": "须知",
+      "permissions": "它只能查看和执行您在 Worklenz 中有权限的内容。创建项目需要所有者或管理员身份，查看成本需要财务权限。",
+      "deletion": "拥有读写权限时，它可以永久删除任务、阶段和冲刺。",
+      "limits": "它无法删除项目、管理成员或账单、上传文件，也无法编辑或删除评论和工时记录。"
+    },
+    "goals": {
+      "planDay": {
+        "title": "规划我的一天",
+        "prompt": "哪些任务已逾期或本周到期？"
+      },
+      "checkProject": {
+        "title": "查看项目进展",
+        "prompt": "总结 [项目名称] 的进展。"
+      },
+      "findThings": {
+        "title": "查找内容",
+        "prompt": "查找与 [主题] 相关的任务。"
+      },
+      "timeBudget": {
+        "title": "查看工时和预算",
+        "prompt": "我本周记录了多少工时？"
+      },
+      "manageWork": {
+        "title": "创建和更新工作",
+        "prompt": "在 [项目名称] 中添加一个修复首页的任务，周五到期。"
+      },
+      "planSprints": {
+        "title": "规划阶段和冲刺",
+        "prompt": "在 [项目名称] 中创建一个从周一开始、为期一周的冲刺。"
+      },
+      "keepRecords": {
+        "title": "做好记录",
+        "prompt": "为 [任务名称] 记录 2 小时工时，并添加评论说明完成的内容。"
+      },
+      "todos": {
+        "title": "管理我的待办",
+        "prompt": "将“给客户打电话”添加到我的待办清单。"
+      }
     }
   }
 }

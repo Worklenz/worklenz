@@ -365,7 +365,8 @@ const ConsentView: React.FC<ConsentViewProps> = ({
                 <br />
                 <Text type="secondary">
                   {t('readOnlyDescription', {
-                    defaultValue: 'See the projects, tasks and time entries you can access. Nothing can be changed.',
+                    defaultValue:
+                      'See the projects, tasks, comments, time logs, budgets, to-dos and notifications you have access to. Nothing can be changed.',
                   })}
                 </Text>
               </Radio>
@@ -374,7 +375,8 @@ const ConsentView: React.FC<ConsentViewProps> = ({
                 <br />
                 <Text type="secondary">
                   {t('readWriteDescription', {
-                    defaultValue: 'Also create tasks, change task status, log time, add comments and permanently delete tasks.',
+                    defaultValue:
+                      'Everything in Read only. Also create projects; create, edit and delete tasks, phases and sprints; start and complete sprints; log time; add comments; and manage your to-dos.',
                   })}
                 </Text>
               </Radio>
@@ -386,6 +388,16 @@ const ConsentView: React.FC<ConsentViewProps> = ({
             showIcon
             message={t('readOnlyFixed', {
               defaultValue: 'This app is asking for read-only access. It can see what you can see, but cannot change anything.',
+            })}
+          />
+        )}
+
+        {canWrite && access === 'write' && (
+          <Alert
+            type="warning"
+            showIcon
+            message={t('writeWarning', {
+              defaultValue: 'This lets the assistant permanently delete tasks, phases and sprints.',
             })}
           />
         )}

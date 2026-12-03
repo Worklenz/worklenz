@@ -1,0 +1,210 @@
+import React from 'react';
+import { useTranslation } from 'react-i18next';
+import { CopyOutlined } from '@ant-design/icons';
+import {
+  Alert,
+  Button,
+  Flex,
+  Input,
+  Modal,
+  Space,
+  Steps,
+  Tabs,
+  Typography,
+  theme,
+} from '@/shared/antd-imports';
+
+export type McpSnippetClient = 'claude_code' | 'cursor';
+
+interface ConnectGuideModalProps {
+  open: boolean;
+  mcpUrl: string;
+  onClose: () => void;
+  onCopyUrl: () => void;
+  onCopyName: (name: string) => void;
+  onCopySnippet: (client: McpSnippetClient, snippet: string) => void;
+}
+
+const SERVER_NAME = 'Worklenz';
+
+const ConnectGuideModal: React.FC<ConnectGuideModalProps> = ({
+  open,
+  mcpUrl,
+  onClose,
+  onCopyUrl,
+  onCopyName,
+  onCopySnippet,
+}) => {
+  const { t } = useTranslation('settings/ai-assistants');
+  const { token } = theme.useToken();
+
+  const claudeCodeCommand = `claude mcp add --transport http worklenz ${mcpUrl}`;
+  const cursorConfig = JSON.stringify({ mcpServers: { worklenz: { url: mcpUrl } } }, null, 2);
+  const signIn = t('guide.signIn', {
+    defaultValue: 'Sign in to Worklenz and choose Read only or Read and write access.',
+  });
+
+  const snippet = (client: McpSnippetClient, value: string) => (
+    <Flex
+      align="flex-start"
+      justify="space-between"
+      gap={8}
+      style={{
+        marginTop: 8,
+        padding: '8px 12px',
+        borderRadius: token.borderRadius,
+        background: token.colorFillAlter,
+        border: `1px solid ${token.colorBorderSecondary}`,
+      }}
+    >
+      <pre style={{ margin: 0, fontSize: 12, whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}>
+        {value}
+      </pre>
+      <Button size="small" icon={<CopyOutlined />} onClick={() => onCopySnippet(client, value)}>
+        {t('guide.copySnippet', { defaultValue: 'Copy' })}
+      </Button>
+    </Flex>
+  );
+
+  const steps = (items: React.ReactNode[]) => (
+    <Steps
+      direction="vertical"
+      size="small"
+      items={items.map(item => ({
+        status: 'process' as const,
+        title: <div style={{ fontSize: 13, lineHeight: 1.6, color: token.colorText }}>{item}</div>,
+      }))}
+    />
+  );
+
+  const tabs = [
+    {
+      key: 'claude',
+      label: 'Claude',
+      children: steps([
+        t('guide.claude.step1', {
+          defaultValue: 'Open Customize → Connectors → Add custom connector.',
+        }),
+        <>
+          {t('guide.claude.step2', {
+            defaultValue: 'Enter a name, paste the MCP Server URL and click Add, then Connect.',
+          })}
+          <div>
+            <Button size="small" icon={<CopyOutlined />} onClick={() => onCopyName(SERVER_NAME)}>
+              {t('guide.copyName', { name: SERVER_NAME, defaultValue: 'Copy name: {{name}}' })}
+            </Button>
+          </div>
+        </>,
+        signIn,
+      ]),
+    },
+    {
+      key: 'claude-code',
+      label: 'Claude Code',
+      children: steps([
+        <>
+          {t('guide.claudeCode.step1', { defaultValue: 'Run this command in your terminal:' })}
+          {snippet('claude_code', claudeCodeCommand)}
+        </>,
+        t('guide.claudeCode.step2', {
+          defaultValue: 'In Claude Code, run /mcp, select worklenz and choose Authenticate.',
+        }),
+        signIn,
+      ]),
+    },
+    {
+      key: 'chatgpt',
+      label: 'ChatGPT',
+      children: steps([
+        t('guide.chatgpt.step1', {
+          defaultValue:
+            'Open ChatGPT Plugins, select the + button, then choose Add custom MCP server.',
+        }),
+        t('guide.chatgpt.step2', {
+          defaultValue:
+            'Enter a name (e.g. Worklenz) and paste the public HTTPS MCP Server URL under Connection.',
+        }),
+        t('guide.chatgpt.step3', {
+          defaultValue:
+            'Select OAuth authentication, check "I understand and want to continue", and click Create as a plugin.',
+        }),
+        signIn,
+      ]),
+    },
+    {
+      key: 'cursor',
+      label: 'Cursor',
+      children: steps([
+        <>
+          {t('guide.cursor.step1', {
+            defaultValue:
+              'Add Worklenz to your Cursor MCP configuration file (~/.cursor/mcp.json):',
+          })}
+          {snippet('cursor', cursorConfig)}
+        </>,
+        t('guide.cursor.step2', {
+          defaultValue: "Open Cursor's MCP settings and start the sign-in for worklenz.",
+        }),
+        signIn,
+      ]),
+    },
+    {
+      key: 'other',
+      label: t('guide.other.tab', { defaultValue: 'Other' }),
+      children: steps([
+        t('guide.other.step1', {
+          defaultValue:
+            'In your assistant, add a remote (Streamable HTTP) MCP server and paste the MCP Server URL.',
+        }),
+        t('guide.other.step2', {
+          defaultValue: 'If asked for an authentication type, choose OAuth.',
+        }),
+        signIn,
+      ]),
+    },
+  ];
+
+  return (
+    <Modal
+      title={t('guide.title', { defaultValue: 'Connect an AI assistant' })}
+      open={open}
+      onCancel={onClose}
+      footer={null}
+      width={640}
+    >
+      <Flex vertical gap={12}>
+        <div>
+          <Typography.Text strong>
+            {t('endpoint.title', { defaultValue: 'MCP Server URL' })}
+          </Typography.Text>
+          <Space.Compact style={{ width: '100%', marginTop: 4 }}>
+            <Input
+              readOnly
+              value={mcpUrl}
+              aria-label={t('endpoint.title', { defaultValue: 'MCP Server URL' })}
+              style={{ fontFamily: 'monospace', minWidth: 0 }}
+            />
+            <Button type="primary" icon={<CopyOutlined />} onClick={onCopyUrl}>
+              {t('endpoint.copy', { defaultValue: 'Copy URL' })}
+            </Button>
+          </Space.Compact>
+        </div>
+
+        {mcpUrl.startsWith('http://') && (
+          <Alert
+            type="info"
+            showIcon
+            message={t('guide.httpsNotice', {
+              defaultValue:
+                'Cloud clients like ChatGPT and Claude.ai require a public HTTPS URL (use a tunnel for local testing).',
+            })}
+          />
+        )}
+
+        <Tabs items={tabs} />
+      </Flex>
+    </Modal>
+  );
+};
+
+export default ConnectGuideModal;

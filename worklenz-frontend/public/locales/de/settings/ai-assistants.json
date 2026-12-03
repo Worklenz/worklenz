@@ -6,7 +6,7 @@
     "description": "Fügen Sie diese URL in den MCP-Einstellungen Ihres KI-Assistenten hinzu. Sie werden aufgefordert, sich anzumelden und Nur-Lese- oder Lese-/Schreibzugriff auszuwählen.",
     "copy": "URL kopieren",
     "copied": "MCP-Server-URL in die Zwischenablage kopiert.",
-    "copyFailed": "Die URL konnte nicht kopiert werden. Bitte kopieren Sie sie manuell."
+    "copyFailed": "Kopieren nicht möglich. Bitte kopieren Sie manuell."
   },
   "planAlert": {
     "title": "Business-Tarif erforderlich",
@@ -50,22 +50,86 @@
     "revoked": "Verbindung widerrufen."
   },
   "guide": {
-    "title": "Einrichtungsanleitung: Claude & ChatGPT",
+    "title": "KI-Assistenten verbinden",
     "httpsNotice": "Cloud-Clients wie ChatGPT und Claude.ai erfordern eine öffentliche HTTPS-URL (verwenden Sie für lokale Tests einen Tunnel).",
     "copySnippet": "Kopieren",
-    "snippetCopied": "Snippet in die Zwischenablage kopiert.",
+    "snippetCopied": "In die Zwischenablage kopiert.",
     "claude": {
-      "webTitle": "Claude.ai und Claude Desktop",
       "step1": "Öffnen Sie Anpassen → Connectors → Add custom connector.",
-      "step2": "Fügen Sie die obige MCP-Server-URL ein und klicken Sie auf Add / Connect.",
-      "step3": "Melden Sie sich bei Worklenz an und wählen Sie Nur-Lese- oder Lese-/Schreibzugriff.",
-      "cliTitle": "Claude Code (Befehlszeile)"
+      "step2": "Geben Sie einen Namen ein, fügen Sie die MCP-Server-URL ein und klicken Sie auf Add und dann auf Connect."
     },
     "chatgpt": {
       "step1": "Öffnen Sie ChatGPT Plugins, klicken Sie auf +, und wählen Sie Add custom MCP server.",
       "step2": "Geben Sie einen Namen ein (z. B. Worklenz) und fügen Sie unter Connection die öffentliche HTTPS-MCP-Server-URL ein.",
-      "step3": "Wählen Sie OAuth-Authentifizierung, aktivieren Sie \"I understand and want to continue\" und klicken Sie auf Create as a plugin.",
-      "step4": "Schließen Sie die Worklenz-Anmeldung ab und wählen Sie Nur-Lese- oder Lese-/Schreibzugriff."
+      "step3": "Wählen Sie OAuth-Authentifizierung, aktivieren Sie \"I understand and want to continue\" und klicken Sie auf Create as a plugin."
+    },
+    "signIn": "Melden Sie sich bei Worklenz an und wählen Sie „Nur lesen“ oder „Lesen und schreiben“.",
+    "copyName": "Name kopieren: {{name}}",
+    "claudeCode": {
+      "step1": "Führen Sie diesen Befehl in Ihrem Terminal aus:",
+      "step2": "Führen Sie in Claude Code /mcp aus, wählen Sie worklenz und dann Authenticate."
+    },
+    "cursor": {
+      "step1": "Fügen Sie Worklenz zu Ihrer Cursor-MCP-Konfigurationsdatei hinzu (~/.cursor/mcp.json):",
+      "step2": "Öffnen Sie die MCP-Einstellungen von Cursor und starten Sie die Anmeldung für worklenz."
+    },
+    "other": {
+      "tab": "Andere",
+      "step1": "Fügen Sie in Ihrem Assistenten einen entfernten MCP-Server (Streamable HTTP) hinzu und fügen Sie die MCP-Server-URL ein.",
+      "step2": "Wenn nach einem Authentifizierungstyp gefragt wird, wählen Sie OAuth."
+    }
+  },
+  "connect": "Assistent verbinden",
+  "capabilities": {
+    "title": "Was kann Ihr KI-Assistent?",
+    "intro": "Fragen Sie in eigenen Worten. Zum Beispiel:",
+    "showAll": "Alle Möglichkeiten anzeigen",
+    "copyPrompt": "Beispiel kopieren",
+    "promptCopied": "Beispiel in die Zwischenablage kopiert.",
+    "columns": {
+      "goal": "Ziel",
+      "example": "Fragen Sie zum Beispiel",
+      "access": "Erforderlicher Zugriff"
+    },
+    "notes": {
+      "title": "Gut zu wissen",
+      "permissions": "Er sieht und tut nur, was Ihnen in Worklenz erlaubt ist. Zum Erstellen von Projekten sind Inhaber- oder Administratorrechte nötig, für Kosten ein Finanzzugriff.",
+      "deletion": "Mit Lese- und Schreibzugriff kann er Aufgaben, Phasen und Sprints dauerhaft löschen.",
+      "limits": "Er kann keine Projekte löschen, keine Mitglieder oder Abrechnung verwalten, keine Dateien hochladen und keine Kommentare oder Zeiteinträge bearbeiten oder löschen."
+    },
+    "goals": {
+      "planDay": {
+        "title": "Meinen Tag planen",
+        "prompt": "Was ist überfällig oder diese Woche fällig?"
+      },
+      "checkProject": {
+        "title": "Projektstand prüfen",
+        "prompt": "Fasse den Fortschritt von [Projektname] zusammen."
+      },
+      "findThings": {
+        "title": "Dinge finden",
+        "prompt": "Finde Aufgaben zu [Thema]."
+      },
+      "timeBudget": {
+        "title": "Zeit und Budget prüfen",
+        "prompt": "Wie viel Zeit habe ich diese Woche erfasst?"
+      },
+      "manageWork": {
+        "title": "Arbeit erstellen und ändern",
+        "prompt": "Füge in [Projektname] eine Aufgabe zur Korrektur der Startseite hinzu, fällig am Freitag."
+      },
+      "planSprints": {
+        "title": "Phasen und Sprints planen",
+        "prompt": "Erstelle in [Projektname] einen einwöchigen Sprint ab Montag."
+      },
+      "keepRecords": {
+        "title": "Dokumentieren",
+        "prompt": "Erfasse 2 Stunden für [Aufgabenname] und kommentiere, was erledigt wurde."
+      },
+      "todos": {
+        "title": "Meine To-dos verwalten",
+        "prompt": "Setze „Kunden anrufen“ auf meine To-do-Liste."
+      }
     }
   }
 }

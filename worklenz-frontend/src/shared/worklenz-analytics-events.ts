@@ -241,6 +241,7 @@ export const evt_mcp_settings_visit = 'mcp_settings_visit';
 export const evt_mcp_server_url_copy = 'mcp_server_url_copy';
 export const evt_mcp_setup_guide_open = 'mcp_setup_guide_open';
 export const evt_mcp_setup_snippet_copy = 'mcp_setup_snippet_copy';
+export const evt_mcp_example_prompt_copy = 'mcp_example_prompt_copy';
 export const evt_mcp_connection_revoke = 'mcp_connection_revoke';
 export const evt_mcp_authorize_page_visit = 'mcp_authorize_page_visit';
 export const evt_mcp_authorize_approve = 'mcp_authorize_approve';
