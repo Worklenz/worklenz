@@ -387,6 +387,7 @@ export default class ReportingAllTasksController extends ReportingControllerBase
         (SELECT color_code FROM projects WHERE id = t.project_id) AS color_code,
         t.status_id,
         (SELECT name FROM task_statuses WHERE id = t.status_id) AS status_name,
+        is_completed(t.status_id, t.project_id) AS is_completed,
         (SELECT COALESCE(ts.color_code, stsc.color_code)
         FROM task_statuses ts
         LEFT JOIN sys_task_status_categories stsc ON stsc.id = ts.category_id

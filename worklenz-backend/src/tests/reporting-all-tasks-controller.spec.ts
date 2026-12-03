@@ -166,6 +166,7 @@ describe("ReportingAllTasksController", () => {
       // Check clauses
       expect(executedTaskQuery).toContain("t.project_id IN (SELECT id FROM projects WHERE team_id IN ($1, $2))");
       expect(executedTaskQuery).toContain("t.project_id IN ($3)");
+      expect(executedTaskQuery).toContain("is_completed(t.status_id, t.project_id) AS is_completed");
       expect(executedTaskQuery).toContain("is_todo(t.status_id, t.project_id)");
       expect(executedTaskQuery).toContain("is_doing(t.status_id, t.project_id)");
       expect(executedTaskQuery).toContain("is_completed(t.status_id, t.project_id)");

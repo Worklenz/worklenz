@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import dayjs from 'dayjs';
 import reducer, {
   updateTaskDueDate,
   updateTaskEstimation,
@@ -67,19 +68,50 @@ describe('allTasksReportsSlice status/priority colors', () => {
 });
 
 describe('allTasksReportsSlice task date and estimation updates', () => {
-  it('updates and clears due dates in the list and grouped tasks', () => {
-    const initial = withTask({ ...baseTask, end_date: undefined });
+  it('recalculates overdue fields when due dates change or are cleared', () => {
+    const initial = withTask({
+      ...baseTask,
+      end_date: dayjs().subtract(1, 'day').format('YYYY-MM-DD'),
+      is_completed: false,
+      is_overdue: true,
+      overdue_days: '1',
+    });
     const updated = reducer(
       initial,
-      updateTaskDueDate({ id: 'task-1', end_date: '2026-12-10' })
+      updateTaskDueDate({
+        id: 'task-1',
+        end_date: dayjs().subtract(5, 'day').format('YYYY-MM-DD'),
+      })
     );
 
-    expect(updated.tasksList[0].end_date).toBe('2026-12-10');
-    expect(updated.groupedTasks[0].tasks[0].end_date).toBe('2026-12-10');
+    expect(updated.tasksList[0].is_overdue).toBe(true);
+    expect(updated.tasksList[0].overdue_days).toBe('5');
+    expect(updated.groupedTasks[0].tasks[0].overdue_days).toBe('5');
 
     const cleared = reducer(updated, updateTaskDueDate({ id: 'task-1', end_date: null }));
     expect(cleared.tasksList[0].end_date).toBeUndefined();
     expect(cleared.groupedTasks[0].tasks[0].end_date).toBeUndefined();
+    expect(cleared.tasksList[0].is_overdue).toBe(false);
+    expect(cleared.tasksList[0].overdue_days).toBeNull();
+  });
+
+  it('does not mark completed tasks as overdue', () => {
+    const next = reducer(
+      withTask({
+        ...baseTask,
+        is_completed: true,
+        end_date: dayjs().subtract(5, 'day').format('YYYY-MM-DD'),
+        is_overdue: true,
+        overdue_days: '5',
+      }),
+      updateTaskDueDate({
+        id: 'task-1',
+        end_date: dayjs().subtract(3, 'day').format('YYYY-MM-DD'),
+      })
+    );
+
+    expect(next.tasksList[0].is_overdue).toBe(false);
+    expect(next.tasksList[0].overdue_days).toBeNull();
   });
 
   it('formats updated estimates in the list and grouped tasks', () => {
@@ -90,7 +122,7 @@ describe('allTasksReportsSlice task date and estimation updates', () => {
 
     expect(next.tasksList[0].total_time_string).toBe('2h 30m');
     expect(next.tasksList[0].total_hours).toBe(2);
-    expect(next.tasksList[0].total_minutes).toBe(30);
+    expect(next.tasksList[0].total_minutes).toBe(150);
     expect(next.groupedTasks[0].tasks[0].total_time_string).toBe('2h 30m');
   });
 });

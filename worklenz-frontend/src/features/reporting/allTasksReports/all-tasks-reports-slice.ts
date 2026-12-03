@@ -5,6 +5,7 @@ import { reportingApiService } from '@/api/reporting/reporting.api.service';
 import { allTasksReportsApiService } from '@/api/reporting/all-tasks-reports.api.service';
 import { toArray } from '@/utils/to-array';
 import { toSolidTagColor } from '@/utils/colorUtils';
+import dayjs from 'dayjs';
 
 // Types
 export type AllTasksGroupBy =
@@ -288,6 +289,12 @@ const allTasksReportsSlice = createSlice({
       const { id, end_date } = action.payload;
       const applyDueDate = (task: IProjectTask) => {
         task.end_date = end_date ?? undefined;
+        const overdueDays =
+          end_date && !task.is_completed
+            ? dayjs().startOf('day').diff(dayjs(end_date).startOf('day'), 'day')
+            : 0;
+        task.is_overdue = overdueDays > 0;
+        task.overdue_days = overdueDays > 0 ? String(overdueDays) : null;
       };
 
       const task = state.tasksList.find(t => t.id === id);
@@ -309,7 +316,7 @@ const allTasksReportsSlice = createSlice({
         const hours = Math.floor(totalMinutes / 60);
         const minutes = totalMinutes % 60;
         task.total_hours = hours;
-        task.total_minutes = minutes;
+        task.total_minutes = totalMinutes;
         task.total_time_string = `${hours}h ${minutes}m`;
       };
 

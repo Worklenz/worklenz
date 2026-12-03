@@ -83,6 +83,7 @@ export interface IProjectTask {
   complete_ratio?: number;
   completed_count?: number;
   priority_value?: number;
+  is_completed?: boolean;
   is_overdue?: boolean;
   timer_start_time?: number | null;
   description?: string;
