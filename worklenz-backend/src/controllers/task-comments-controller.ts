@@ -6,7 +6,7 @@ import { ServerResponse } from "../models/server-response";
 import WorklenzControllerBase from "./worklenz-controller-base";
 import HandleExceptions from "../decorators/handle-exceptions";
 import { NotificationsService } from "../services/notifications/notifications.service";
-import { decodeHtmlEntities, escapeRegExp, htmlToPlainText, humanFileSize, log_error, megabytesToBytes, sanitizeCommentContent, sanitizePlainText } from "../shared/utils";
+import { decodeHtmlEntities, escapeRegExp, htmlToPlainText, humanFileSize, log_error, megabytesToBytes, sanitizeCommentContent, sanitizePlainText, toActivityLogPlainText } from "../shared/utils";
 import { HTML_TAG_REGEXP, S3_URL } from "../shared/constants";
 import { getBaseUrl } from "../cron_jobs/helpers";
 import { ICommentEmailNotification } from "../interfaces/comment-email-notification";
@@ -122,9 +122,7 @@ export default class TaskCommentsController extends WorklenzControllerBase {
 
   /** Plain-text snippet stored on activity logs for comment create/update/delete. */
   private static toActivityLogCommentText(content: string | null | undefined): string | null {
-    const plain = htmlToPlainText(content || "").trim();
-    if (!plain) return null;
-    return plain.length > 200 ? `${plain.slice(0, 197)}...` : plain;
+    return toActivityLogPlainText(content);
   }
 
   private static async getUserDataByTeamMemberId(senderUserId: string, teamMemberId: string, projectId: string) {

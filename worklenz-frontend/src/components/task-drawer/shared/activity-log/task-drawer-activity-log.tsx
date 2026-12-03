@@ -32,6 +32,7 @@ import { useAppSumoTracking } from '@/hooks/useAppSumoTracking';
 import { AppSumoUpsellEvents } from '@/types/mixpanel-events.types';
 import { useSocket } from '@/socket/socketContext';
 import { SocketEvents } from '@/shared/socket-events';
+import { stripHtmlTags } from '@/utils/sanitizeInput';
 
 interface TaskDrawerActivityLogProps {
   refreshTrigger?: number;
@@ -150,11 +151,11 @@ const TaskDrawerActivityLog = ({ refreshTrigger = 0, isActive = true }: TaskDraw
   }, [socket, selectedTaskId, fetchActivityLogs]);
 
   const renderAttributeType = (activity: IActivityLog) => {
+    // Strip tags via DOMPurify + textContent — never assign untrusted input to
+    // `innerHTML` (stored XSS when comment activity values contain markup).
     const truncateText = (text?: string) => {
       if (!text) return text;
-      const div = document.createElement('div');
-      div.innerHTML = text;
-      const plainText = div.textContent || div.innerText || '';
+      const plainText = stripHtmlTags(text);
       return plainText.length > 28 ? `${plainText.slice(0, 27)}...` : plainText;
     };
 
