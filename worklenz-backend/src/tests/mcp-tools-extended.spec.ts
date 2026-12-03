@@ -57,7 +57,7 @@ describe("create_task with phases, dates, and assignees", () => {
       if (path === `/api/v1/project-members/${P1}`) return [{ id: M1, team_member_id: "tm-1", name: "Alex" }];
       return [];
     });
-    api.post.mockResolvedValue({ id: T1, name: "Build API", task_key: "WLZ-1" });
+    api.post.mockResolvedValue({ task: { id: T1, name: "Build API", task_key: "WLZ-1" }, assignees: [] });
 
     const outcome = await createTask.run(ctx, {
       project_id: P1,
@@ -112,6 +112,21 @@ describe("create_task with phases, dates, and assignees", () => {
     ).rejects.toThrow(/parent_task_id/);
 
     expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it("defaults to the first to-do status, although in-progress statuses are listed first", async () => {
+    const { api, ctx } = makeCtx();
+    api.get.mockResolvedValue([
+      { id: PH_OTHER, name: "In Progress", category_name: "Doing", is_done: false },
+      { id: S1, name: "Backlog", category_name: "To do", is_done: false },
+      { id: PH1, name: "Done", category_name: "Done", is_done: true },
+    ]);
+    api.post.mockResolvedValue({ task: { id: T1, name: "New" }, assignees: [] });
+
+    const outcome = await createTask.run(ctx, { project_id: P1, name: "New" } as never);
+
+    expect(api.post).toHaveBeenCalledWith("/api/v1/tasks", expect.objectContaining({ status_id: S1 }));
+    expect(outcome).toMatchObject({ data: { id: T1, status: "Backlog" }, targetIds: [T1] });
   });
 
   it("rejects end_date earlier than start_date", async () => {
@@ -314,7 +329,7 @@ describe("create_project, update_phase, delete_task, delete_phase, and markdown 
   it("converts markdown descriptions to HTML and returns status name on create_task", async () => {
     const { api, ctx } = makeCtx();
     api.get.mockResolvedValue([{ id: S1, name: "To Do", category_name: "Todo", is_done: false }]);
-    api.post.mockResolvedValue({ id: T1, name: "Spec Task" });
+    api.post.mockResolvedValue({ task: { id: T1, name: "Spec Task" }, assignees: [] });
 
     const res = await createTask.run(ctx, {
       project_id: P1,
