@@ -248,6 +248,13 @@ export default class TaskPhasesController extends WorklenzControllerBase {
           sprint_goal = CASE WHEN $8::BOOLEAN THEN $9 ELSE sprint_goal END
       WHERE id = $1
         AND project_id = $2
+        AND (
+          NOT ($4::BOOLEAN OR $6::BOOLEAN)
+          OR COALESCE(
+               (CASE WHEN $6::BOOLEAN THEN $7::TIMESTAMPTZ ELSE end_date END)
+                 >= (CASE WHEN $4::BOOLEAN THEN $5::TIMESTAMPTZ ELSE start_date END),
+               TRUE)
+        )
       RETURNING ${this.PHASE_RETURNING_COLUMNS};
     `;
 
@@ -263,6 +270,14 @@ export default class TaskPhasesController extends WorklenzControllerBase {
       sprintGoal,
     ]);
     const [data] = result.rows;
+
+    // The phase exists but was not updated: the new date conflicts with the stored one.
+    if (!data && (hasStartDate || hasEndDate)) {
+      const existing = await db.query("SELECT 1 FROM project_phases WHERE id = $1 AND project_id = $2;", [req.params.id, req.query.id]);
+      if (existing.rows.length) {
+        return res.status(400).send(new ServerResponse(false, null, "End date cannot be before start date"));
+      }
+    }
 
     return res.status(200).send(new ServerResponse(true, data));
   }

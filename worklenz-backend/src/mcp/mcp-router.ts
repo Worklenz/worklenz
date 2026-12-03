@@ -80,6 +80,8 @@ mcpRouter.post("/", async (req: Request, res: Response) => {
           "Retry-After": String(limit.retryAfterSeconds),
         });
       }
+      // Tool calls are logged before the response is sent, so the reservation can go once it closes.
+      res.on("close", () => limit.allowed && limit.release?.());
     }
 
     const api = createApiClient(accessToken, getInternalApiUrl(req.socket.localPort));

@@ -4,6 +4,7 @@ import { IApiClient } from "../api-client";
 import { defineTool, ToolInputError } from "./types";
 
 const DEFAULT_LIMIT = 25;
+const MAX_CLIENT_PAGES = 20;
 
 interface IProjectRow {
   id: string;
@@ -40,7 +41,7 @@ const resolveStatusId = async (api: IApiClient, name: string): Promise<string> =
 const resolveClientIds = async (api: IApiClient, name: string): Promise<string[]> => {
   const ids: string[] = [];
   const pageSize = 100;
-  for (let index = 1; index <= 20; index++) {
+  for (let index = 1; index <= MAX_CLIENT_PAGES; index++) {
     const result = await api.get<{ total?: number | string; data: Array<{ id: string }> }>("/api/v1/clients", {
       search: name.trim(),
       size: pageSize,
@@ -49,9 +50,10 @@ const resolveClientIds = async (api: IApiClient, name: string): Promise<string[]
     const rows = result?.data ?? [];
     for (const client of rows) ids.push(client.id);
     const total = Number(result?.total) || rows.length;
-    if (rows.length < pageSize || ids.length >= total) break;
+    if (rows.length < pageSize || ids.length >= total) return ids;
   }
-  return ids;
+  // Filtering on a partial list would silently hide projects.
+  throw new ToolInputError(`Too many clients match "${name}". Use a more specific client name.`);
 };
 
 export const listProjects = defineTool({
@@ -71,6 +73,9 @@ export const listProjects = defineTool({
   },
   run: async ({ api }, args) => {
     const decoded = decodeCursor(args.cursor);
+    if (args.limit && decoded.size && args.limit !== decoded.size) {
+      throw new ToolInputError(`Keep limit at ${decoded.size} (or omit it) when using this cursor, or call again without a cursor.`);
+    }
     const size = args.limit ?? decoded.size ?? DEFAULT_LIMIT;
     const page = decoded.page;
 

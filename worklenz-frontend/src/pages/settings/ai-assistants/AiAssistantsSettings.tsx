@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ColumnsType } from 'antd/es/table';
 import {
@@ -51,48 +51,35 @@ export const AiAssistantsSettings: React.FC = () => {
   const [revokingId, setRevokingId] = useState<string | null>(null);
   const [isGuideOpen, setIsGuideOpen] = useState(false);
 
+  // Only the newest list request may update the page, so a slow one can't restore a revoked row.
+  const latestRequest = useRef(0);
+
   const refreshConnections = useCallback(async () => {
+    const request = ++latestRequest.current;
     setIsLoading(true);
     setHasError(false);
     try {
       const response = await mcpConnectionsApiService.list();
+      if (request !== latestRequest.current) return;
       if (response.done && response.body) {
         setData(response.body);
       } else {
         setHasError(true);
       }
     } catch (error) {
+      if (request !== latestRequest.current) return;
       logger.error('Failed to load MCP connections', error);
       setHasError(true);
-    } finally {
-      setIsLoading(false);
     }
+    setIsLoading(false);
   }, []);
 
   useEffect(() => {
-    let active = true;
-    mcpConnectionsApiService
-      .list()
-      .then(response => {
-        if (!active) return;
-        if (response.done && response.body) {
-          setData(response.body);
-        } else {
-          setHasError(true);
-        }
-      })
-      .catch(error => {
-        if (!active) return;
-        logger.error('Failed to load MCP connections', error);
-        setHasError(true);
-      })
-      .finally(() => {
-        if (active) setIsLoading(false);
-      });
+    void refreshConnections();
     return () => {
-      active = false;
+      latestRequest.current += 1;
     };
-  }, []);
+  }, [refreshConnections]);
 
   const mcpUrl = data?.mcp_url;
   const isLocalHttpUrl = !!mcpUrl && mcpUrl.startsWith('http://');
@@ -269,6 +256,7 @@ export const AiAssistantsSettings: React.FC = () => {
   ) => (
     <Table<IMcpConnection>
       rowKey="id"
+      loading={isLoading}
       dataSource={rows}
       columns={columns}
       pagination={rows.length > 10 ? { pageSize: 10 } : false}

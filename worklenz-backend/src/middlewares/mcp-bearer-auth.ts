@@ -106,8 +106,10 @@ export const mcpBearerAuth = async (req: Request, res: Response, next: NextFunct
         return deny(res, 429, limit.message, "rate_limited");
       }
 
+      const release = () => limit.allowed && limit.release?.();
       const startedAt = Date.now();
       if (typeof res.on === "function") {
+        res.on("close", () => { if (!res.writableFinished) release(); });
         res.on("finish", () => {
           void recordToolCall({
             auth: mcpAuth,
@@ -116,8 +118,10 @@ export const mcpBearerAuth = async (req: Request, res: Response, next: NextFunct
             result: res.statusCode < 400 ? "success" : "error",
             errorCode: res.statusCode >= 400 ? String(res.statusCode) : undefined,
             durationMs: Date.now() - startedAt,
-          });
+          }).finally(release);
         });
+      } else {
+        release();
       }
     }
 

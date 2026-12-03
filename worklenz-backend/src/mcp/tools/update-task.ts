@@ -18,6 +18,7 @@ interface ITaskViewModel {
     priority_id: string | null;
     start_date: string | null;
     end_date: string | null;
+    updated_at?: string;
     total_hours?: number | null;
     total_minutes: number | null;
     assignees?: string[];
@@ -162,8 +163,10 @@ export const updateTask = defineTool({
             : existing.description ?? "",
         status_id: statusId,
         priority_id: priorityId,
-        start_date: startDate,
-        end_date: endDate,
+        // update_task reads the dates from "start" and "end".
+        start: startDate,
+        end: endDate,
+        expected_updated_at: existing.updated_at,
         total_hours: Math.floor(totalMinutes / 60),
         total_minutes: totalMinutes % 60,
         assignees,

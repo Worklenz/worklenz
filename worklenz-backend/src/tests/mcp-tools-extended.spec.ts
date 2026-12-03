@@ -130,6 +130,26 @@ describe("create_task with phases, dates, and assignees", () => {
 });
 
 describe("update_task", () => {
+  it("keeps the stored dates under the keys update_task reads, and guards against stale writes", async () => {
+    const { api, ctx } = makeCtx();
+    api.get.mockResolvedValue({
+      task: {
+        id: T1, name: "Task", description: null, project_id: P1, status_id: S1, priority_id: PRIO_HIGH,
+        start_date: "2026-12-01T00:00:00.000Z", end_date: "2026-12-05T23:59:59.000Z",
+        updated_at: "2026-12-02T10:00:00.123456+00:00", total_minutes: 0, assignees: [],
+      },
+    });
+    api.put.mockResolvedValue({});
+
+    await updateTask.run(ctx, { task_id: T1, project_id: P1, name: "Renamed" } as never);
+
+    expect(api.put).toHaveBeenCalledWith(`/api/v1/tasks/${T1}`, expect.objectContaining({
+      start: "2026-12-01T00:00:00.000Z",
+      end: "2026-12-05T23:59:59.000Z",
+      expected_updated_at: "2026-12-02T10:00:00.123456+00:00",
+    }));
+  });
+
   it("updates task fields and moves phase/sprint cleanly", async () => {
     const { api, ctx } = makeCtx();
     api.get.mockImplementation(async (path: string) => {

@@ -86,6 +86,7 @@ export const McpAuthorizePage: React.FC = () => {
 
     let active = true;
     setState({ kind: 'loading' });
+    setAccess('read');
     setErrorMessage(null);
 
     const load = async () => {
@@ -148,9 +149,10 @@ export const McpAuthorizePage: React.FC = () => {
     setIsSubmitting(true);
     setErrorMessage(null);
     try {
+      const grantWrite = access === 'write' && state.preview.requested_scopes.includes('write');
       const response = await mcpOAuthApiService.approve(
         state.params,
-        access === 'write' ? ['read', 'write'] : ['read']
+        grantWrite ? ['read', 'write'] : ['read']
       );
       if (response.done) {
         finish(response.body.redirect_url, state.preview.client_name);

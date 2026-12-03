@@ -111,8 +111,8 @@ exports.down = (pgm) => {
   pgm.sql(`
     DROP TABLE IF EXISTS mcp_idempotency_keys;
     DROP TABLE IF EXISTS mcp_tool_calls;
-    DROP TABLE IF EXISTS mcp_connections;
     DROP TABLE IF EXISTS mcp_authorization_codes;
+    DROP TABLE IF EXISTS mcp_connections;
     DROP TABLE IF EXISTS mcp_oauth_clients;
   `);
 };

@@ -80,7 +80,10 @@ describe("createApiClient", () => {
   it("reports unreachable servers and oversized responses without leaking details", async () => {
     const api = createApiClient("t", "http://127.0.0.1:3000");
     jest.spyOn(global, "fetch").mockRejectedValue(new Error("ECONNREFUSED 10.0.0.5:3000"));
-    await expect(api.get("/api/v1/x")).rejects.toMatchObject({ status: 502, message: "Could not reach Worklenz." });
+    await expect(api.get("/api/v1/x")).rejects.toMatchObject({ status: 502, message: "Could not reach Worklenz.", mayHaveCommitted: false });
+    await expect(api.post("/api/v1/x", {})).rejects.toMatchObject({ mayHaveCommitted: true });
+    jest.spyOn(global, "fetch").mockResolvedValue({ ok: true, status: 200, text: () => Promise.reject(new Error("socket reset")) } as unknown as Response);
+    await expect(api.post("/api/v1/x", {})).rejects.toMatchObject({ status: 502, mayHaveCommitted: true });
     respond(200, "x".repeat(5_000_001));
     await expect(api.get("/api/v1/x")).rejects.toMatchObject({ status: 502 });
   });
@@ -92,41 +95,56 @@ describe("checkRateLimit", () => {
 
   beforeEach(() => jest.resetAllMocks());
 
+  // Checks and then releases the reservation, as a finished request does.
+  const check = async (...args: Parameters<typeof checkRateLimit>) => {
+    const result = await checkRateLimit(...args);
+    if (result.allowed) result.release();
+    return result;
+  };
+
+  it("holds capacity for admitted calls until they are released", async () => {
+    counts({ per_minute: 119 });
+    const [first, second] = await Promise.all([checkRateLimit(auth(), "read"), checkRateLimit(auth(), "read")]);
+    expect([first.allowed, second.allowed].filter(Boolean)).toHaveLength(1);
+    for (const result of [first, second]) if (result.allowed) result.release();
+    expect(await check(auth(), "read")).toMatchObject({ allowed: true });
+  });
+
   it("allows calls under every limit", async () => {
     counts({ per_minute: 119, writes_per_minute: 59, per_day: 1999 });
-    expect(await checkRateLimit(auth(), "write")).toEqual({ allowed: true });
+    expect(await check(auth(), "write")).toMatchObject({ allowed: true });
   });
 
   it("blocks at 120 calls a minute with the time until a slot frees up", async () => {
     counts({ per_minute: 120, minute_retry: 17 });
-    expect(await checkRateLimit(auth(), "read")).toMatchObject({ allowed: false, retryAfterSeconds: 17 });
+    expect(await check(auth(), "read")).toMatchObject({ allowed: false, retryAfterSeconds: 17 });
   });
 
   it("blocks writes at 60 a minute while reads continue", async () => {
     counts({ per_minute: 65, writes_per_minute: 60, write_retry: 9 });
-    expect(await checkRateLimit(auth(), "write")).toMatchObject({ allowed: false, retryAfterSeconds: 9 });
-    expect(await checkRateLimit(auth(), "read")).toEqual({ allowed: true });
+    expect(await check(auth(), "write")).toMatchObject({ allowed: false, retryAfterSeconds: 9 });
+    expect(await check(auth(), "read")).toMatchObject({ allowed: true });
   });
 
   it("blocks the whole workspace at 2,000 calls a day", async () => {
     counts({ per_day: 2000, day_retry: 3600 });
-    expect(await checkRateLimit(auth(), "read")).toMatchObject({ allowed: false, retryAfterSeconds: 3600, message: expect.stringContaining("daily limit") });
+    expect(await check(auth(), "read")).toMatchObject({ allowed: false, retryAfterSeconds: 3600, message: expect.stringContaining("daily limit") });
   });
 
   it("counts every call in a batch, so batching cannot get past the limits", async () => {
     counts({ per_minute: 115, writes_per_minute: 55 });
-    expect(await checkRateLimit(auth(), "read", 5)).toEqual({ allowed: true });
-    expect(await checkRateLimit(auth(), "read", 6)).toMatchObject({ allowed: false });
-    expect(await checkRateLimit(auth(), "write", 5)).toEqual({ allowed: true });
-    expect(await checkRateLimit(auth(), "write", 6)).toMatchObject({ allowed: false });
+    expect(await check(auth(), "read", 5)).toMatchObject({ allowed: true });
+    expect(await check(auth(), "read", 6)).toMatchObject({ allowed: false });
+    expect(await check(auth(), "write", 5)).toMatchObject({ allowed: true });
+    expect(await check(auth(), "write", 6)).toMatchObject({ allowed: false });
 
     counts({ per_day: 1995 });
-    expect(await checkRateLimit(auth(), "read", 6)).toMatchObject({ allowed: false, message: expect.stringContaining("daily limit") });
+    expect(await check(auth(), "read", 6)).toMatchObject({ allowed: false, message: expect.stringContaining("daily limit") });
   });
 
   it("never reports a retry time below one second and ignores its own rate-limited rows", async () => {
     counts({ per_minute: 120, minute_retry: -4 });
-    expect(await checkRateLimit(auth(), "read")).toMatchObject({ retryAfterSeconds: 1 });
+    expect(await check(auth(), "read")).toMatchObject({ retryAfterSeconds: 1 });
     expect(String(mockedDb.query.mock.calls[0][0])).toContain("result <> 'rate_limited'");
   });
 });

@@ -15,15 +15,30 @@ interface IStoredIdempotencyPayload {
 const isStoredPayload = (value: unknown): value is IStoredIdempotencyPayload =>
   typeof value === "object" && value !== null && (value as IStoredIdempotencyPayload).__v === 1;
 
-const persistResponseWithRetry = async (id: string, payload: unknown): Promise<void> => {
+// A claim without a stored response older than this is no longer running.
+const STALE_CLAIM_INTERVAL = "2 minutes";
+const MAX_UNPERSISTED = 500;
+
+// Results the database refused to store, kept by claim id so same-key retries on this instance can
+// still be answered. Other instances (and restarts) fall back to the stale-claim message.
+const unpersisted = new Map<string, IStoredIdempotencyPayload>();
+
+const rememberUnpersisted = (id: string, payload: IStoredIdempotencyPayload) => {
+  unpersisted.set(id, payload);
+  if (unpersisted.size > MAX_UNPERSISTED) unpersisted.delete(unpersisted.keys().next().value as string);
+};
+
+const persistResponseWithRetry = async (id: string, payload: IStoredIdempotencyPayload): Promise<void> => {
   const json = JSON.stringify(payload);
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       await db.query(`UPDATE mcp_idempotency_keys SET response = $2::jsonb WHERE id = $1`, [id, json]);
+      unpersisted.delete(id);
       return;
     } catch (error) {
       if (attempt === 2) {
         log_error(error);
+        rememberUnpersisted(id, payload);
         return;
       }
       await new Promise((resolve) => setTimeout(resolve, 50 * (attempt + 1)));
@@ -79,17 +94,29 @@ export const runWithIdempotency = async (
   const claimedId = (inserted.rows[0] as { id?: string } | undefined)?.id;
   if (!claimedId) {
     const existing = await db.query(
-      `SELECT request_hash, response
+      `SELECT id, request_hash, response, created_at < NOW() - INTERVAL '${STALE_CLAIM_INTERVAL}' AS is_stale
          FROM mcp_idempotency_keys
         WHERE user_id = $1 AND tool = $2 AND idempotency_key = $3`,
       [userId, tool, key]
     );
-    const row = existing.rows[0] as { request_hash: string; response: unknown } | undefined;
+    const row = existing.rows[0] as
+      { id: string; request_hash: string; response: unknown; is_stale?: boolean } | undefined;
     if (!row) {
       throw new ToolInputError("The previous attempt for this idempotency_key did not complete. Please retry.");
     }
     if (row.request_hash !== requestHash) {
       throw new ToolInputError("This idempotency_key was already used with different arguments.");
+    }
+    if (row.response === null || row.response === undefined) {
+      const pending = unpersisted.get(row.id);
+      if (pending) {
+        await persistResponseWithRetry(row.id, pending);
+        row.response = pending;
+      } else if (row.is_stale) {
+        throw new ToolInputError(
+          "The result of the previous attempt with this idempotency_key was not saved, and it may have already succeeded. Verify whether the change occurred or use a new idempotency_key."
+        );
+      }
     }
     if (row.response === null || row.response === undefined) {
       throw new ToolInputError("A request with this idempotency_key is already in progress. Retry in a moment.");
@@ -117,7 +144,7 @@ export const runWithIdempotency = async (
       __v: 1,
       data: outcome.data ?? null,
       targetIds: outcome.targetIds ?? [],
-    } satisfies IStoredIdempotencyPayload);
+    });
     return { outcome, replayed: false };
   } catch (error) {
     if (error instanceof ApiError && error.mayHaveCommitted) {
@@ -126,7 +153,7 @@ export const runWithIdempotency = async (
         data: null,
         __uncertain: true,
         error: error.message,
-      } satisfies IStoredIdempotencyPayload);
+      });
     } else {
       await db.query(`DELETE FROM mcp_idempotency_keys WHERE id = $1`, [claimedId]).catch(log_error);
     }

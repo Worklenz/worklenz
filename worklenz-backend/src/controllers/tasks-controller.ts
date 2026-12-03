@@ -1,3 +1,4 @@
+import { PoolClient } from "pg";
 import moment from "moment";
 
 import { IWorkLenzRequest } from "../interfaces/worklenz-request";
@@ -342,25 +343,52 @@ export default class TasksController extends TasksControllerBase {
     statusId: string,
   ) {
     try {
-      const q2 = "SELECT handle_on_task_status_change($1, $2, $3) AS res;";
-      const results1 = await db.query(q2, [userId, taskId, statusId]);
-      const [d] = results1.rows;
-      const changeResponse = d.res;
-
-      // notify to all task members of the change
-      for (const member of changeResponse.members || []) {
-        if (member.user_id === userId) continue;
-        NotificationsService.createNotification({
-          userId: member.user_id,
-          teamId: member.team_id,
-          socketId: member.socket_id,
-          message: changeResponse.message,
-          taskId,
-          projectId: changeResponse.project_id,
-        });
-      }
+      const change = await this.applyStatusChange(db, userId, taskId, statusId);
+      this.publishStatusChange(userId, taskId, change);
     } catch (error) {
       log_error(error);
+    }
+  }
+
+  private static async applyStatusChange(
+    queryable: { query: (text: string, values?: unknown[]) => Promise<{ rows: any[] }> },
+    userId: string,
+    taskId: string,
+    statusId: string,
+  ) {
+    const q = "SELECT handle_on_task_status_change($1, $2, $3) AS res;";
+    const result = await queryable.query(q, [userId, taskId, statusId]);
+    return result.rows[0]?.res;
+  }
+
+  // notify to all task members of the change
+  private static publishStatusChange(userId: string, taskId: string, change: any) {
+    for (const member of change?.members || []) {
+      if (member.user_id === userId) continue;
+      NotificationsService.createNotification({
+        userId: member.user_id,
+        teamId: member.team_id,
+        socketId: member.socket_id,
+        message: change.message,
+        taskId,
+        projectId: change.project_id,
+      });
+    }
+  }
+
+  /** Runs `work` in one transaction, committing only when it returns a result. */
+  private static async inTransaction<T>(work: (client: PoolClient) => Promise<T | null>): Promise<T | null> {
+    const client = await db.pool.connect();
+    try {
+      await client.query("BEGIN");
+      const result = await work(client);
+      await client.query(result ? "COMMIT" : "ROLLBACK");
+      return result;
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
     }
   }
 
@@ -371,11 +399,33 @@ export default class TasksController extends TasksControllerBase {
   ): Promise<IWorkLenzResponse> {
     const userId = req.user?.id as string;
 
-    await this.notifyStatusChange(userId, req.body.id, req.body.status_id);
-
     const q = `SELECT update_task($1) AS task;`;
-    const result = await db.query(q, [JSON.stringify(req.body)]);
-    const [data] = result.rows;
+    const { expected_updated_at: expectedUpdatedAt, ...body } = req.body;
+    let rows: any[];
+
+    if (typeof expectedUpdatedAt === "string") {
+      // The caller sends every field back, so refuse the write if the task changed since it was read.
+      const guarded = await this.inTransaction(async (client) => {
+        const unchanged = await client.query(
+          "SELECT 1 FROM tasks WHERE id = $1 AND updated_at = $2::TIMESTAMPTZ FOR UPDATE;",
+          [req.params.id, expectedUpdatedAt],
+        );
+        if (!unchanged.rows.length) return null;
+        const change = await this.applyStatusChange(client, userId, req.params.id, body.status_id);
+        const updated = await client.query(q, [JSON.stringify({ ...body, id: req.params.id })]);
+        return { change, rows: updated.rows };
+      });
+      if (!guarded) {
+        return res.status(200).send(new ServerResponse(false, null, "The task changed while it was being updated. Fetch it again and retry."));
+      }
+      this.publishStatusChange(userId, req.params.id, guarded.change);
+      rows = guarded.rows;
+    } else {
+      await this.notifyStatusChange(userId, body.id, body.status_id);
+      rows = (await db.query(q, [JSON.stringify(body)])).rows;
+    }
+
+    const [data] = rows;
     const task = data.task || null;
 
     if (task) {
@@ -387,7 +437,7 @@ export default class TasksController extends TasksControllerBase {
       void syncTaskDescriptionLinks(req.body.project_id, req.body.id, teamId, req.body.description || "", userId);
     }
 
-    return res.status(200).send(new ServerResponse(true, result.rows));
+    return res.status(200).send(new ServerResponse(true, rows));
   }
 
   @HandleExceptions()
@@ -427,8 +477,7 @@ export default class TasksController extends TasksControllerBase {
       return res.status(200).send(new ServerResponse(false, { completed_deps: false }, "Task has incomplete dependencies and cannot be marked as done."));
     }
 
-    // Capture old status and notify before update_task_status persists the new status
-    // (handle_on_task_status_change compares the current DB status with status_id).
+    // Capture the old status before it changes, for the activity log.
     const oldStatusResult = await db.query(
       `SELECT t.status_id, ts.project_id AS status_project_id
          FROM tasks t
@@ -442,18 +491,20 @@ export default class TasksController extends TasksControllerBase {
     }
     const oldStatusId: string | null = taskRow.status_id ?? null;
 
-    await this.notifyStatusChange(userId, task_id, status_id);
-
     const q = `SELECT update_task_status($1, $2, $3, $4, $5) AS status;`;
-    const result = await db.query(q, [
-      task_id,
-      project_id,
-      status_id,
-      from_index,
-      to_index,
-    ]);
-    const [data] = result.rows;
-    if (data?.status) {
+    const persisted = await this.inTransaction(async (client) => {
+      const change = await this.applyStatusChange(client, userId, task_id, status_id);
+      const result = await client.query(q, [
+        task_id,
+        project_id,
+        status_id,
+        from_index,
+        to_index,
+      ]);
+      return result.rows[0]?.status ? { change } : null;
+    });
+    if (persisted) {
+      this.publishStatusChange(userId, task_id, persisted.change);
       void insertToActivityLogs({
         task_id,
         user_id: userId,

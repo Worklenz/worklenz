@@ -130,3 +130,39 @@ describe("idempotency", () => {
     expect(tool.run).not.toHaveBeenCalled();
   });
 });
+
+describe("idempotency when the result cannot be saved", () => {
+  const hash = hashIdempotencyArgs({ name: "Task" });
+
+  beforeEach(() => jest.resetAllMocks());
+
+  it("answers a same-key retry from memory after every save attempt failed", async () => {
+    mockedDb.query.mockImplementation((async (sql: string) => {
+      if (sql.includes("INSERT INTO")) return { rows: [{ id: "idem-lost" }] };
+      if (sql.startsWith("UPDATE")) throw new Error("db down");
+      return { rows: [] };
+    }) as never);
+    const execute = jest.fn().mockResolvedValue({ data: { id: "task-1" }, targetIds: ["task-1"] });
+    await runWithIdempotency("u-1", "create_task", "key-lost", { name: "Task" }, execute);
+
+    mockedDb.query.mockImplementation((async (sql: string) =>
+      sql.includes("SELECT id, request_hash")
+        ? { rows: [{ id: "idem-lost", request_hash: hash, response: null }] }
+        : { rows: [] }) as never);
+    const retry = await runWithIdempotency("u-1", "create_task", "key-lost", { name: "Task" }, execute);
+
+    expect(retry).toEqual({ outcome: { data: { id: "task-1" }, targetIds: ["task-1"] }, replayed: true });
+    expect(execute).toHaveBeenCalledTimes(1);
+  });
+
+  it("tells the caller to verify when an old claim has no saved result", async () => {
+    mockedDb.query.mockImplementation((async (sql: string) =>
+      sql.includes("SELECT id, request_hash")
+        ? { rows: [{ id: "idem-old", request_hash: hash, response: null, is_stale: true }] }
+        : { rows: [] }) as never);
+
+    await expect(
+      runWithIdempotency("u-1", "create_task", "key-old", { name: "Task" }, jest.fn())
+    ).rejects.toThrow(/may have already succeeded/);
+  });
+});

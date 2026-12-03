@@ -2273,16 +2273,16 @@ export default class TeamMembersController extends WorklenzControllerBase {
         }
       }
 
-      if (status.active) {
-        const updateQ1 = `UPDATE users
-              SET active_team = (SELECT id FROM teams WHERE user_id = users.id ORDER BY created_at DESC LIMIT 1)
-              WHERE id = (SELECT user_id FROM team_members WHERE id = $1 AND active IS TRUE LIMIT 1);`;
-        await db.query(updateQ1, [req.params?.id]);
-      }
-
       const client = await db.pool.connect();
       try {
         await client.query("BEGIN");
+        // Must run before the toggle: it only matches while the member is still active.
+        if (status.active) {
+          const updateQ1 = `UPDATE users
+                SET active_team = (SELECT id FROM teams WHERE user_id = users.id ORDER BY created_at DESC LIMIT 1)
+                WHERE id = (SELECT user_id FROM team_members WHERE id = $1 AND active IS TRUE LIMIT 1);`;
+          await client.query(updateQ1, [req.params?.id]);
+        }
         const q = `UPDATE team_members SET active = NOT active WHERE id = $1 RETURNING active;`;
         const result = await client.query(q, [req.params?.id]);
         data = result.rows[0];
@@ -2455,16 +2455,16 @@ export default class TeamMembersController extends WorklenzControllerBase {
         }
       }
 
-      if (status.active) {
-        const updateQ1 = `UPDATE users
-              SET active_team = (SELECT id FROM teams WHERE user_id = users.id ORDER BY created_at DESC LIMIT 1)
-              WHERE id = (SELECT user_id FROM team_members WHERE id = $1 AND active IS TRUE LIMIT 1);`;
-        await db.query(updateQ1, [req.params?.id]);
-      }
-
       const client = await db.pool.connect();
       try {
         await client.query("BEGIN");
+        // Must run before the toggle: it only matches while the member is still active.
+        if (status.active) {
+          const updateQ1 = `UPDATE users
+                SET active_team = (SELECT id FROM teams WHERE user_id = users.id ORDER BY created_at DESC LIMIT 1)
+                WHERE id = (SELECT user_id FROM team_members WHERE id = $1 AND active IS TRUE LIMIT 1);`;
+          await client.query(updateQ1, [req.params?.id]);
+        }
         const q = `UPDATE team_members SET active = NOT active WHERE id = $1 RETURNING active;`;
         const result = await client.query(q, [req.params?.id]);
         data = result.rows[0];

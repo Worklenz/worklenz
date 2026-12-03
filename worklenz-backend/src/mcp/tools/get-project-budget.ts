@@ -62,7 +62,9 @@ export const getProjectBudget = defineTool({
 
     let finance: { actual_cost: number; estimated_cost: number; logged_hours: number; estimated_hours: number } | null = null;
     try {
-      const result = await api.get<IFinanceResult | IFinanceTask[]>(`/api/v1/project-finance/project/${project_id}/tasks`);
+      const result = await api.get<IFinanceResult | IFinanceTask[]>(`/api/v1/project-finance/project/${project_id}/tasks`, {
+        billable_filter: "all",
+      });
       const rows: IFinanceTask[] = Array.isArray(result)
         ? result
         : Array.isArray(result?.groups)
