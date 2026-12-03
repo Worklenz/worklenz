@@ -1,4 +1,5 @@
 import moment from "moment";
+import type {PoolClient} from "pg";
 
 import { IWorkLenzRequest } from "../interfaces/worklenz-request";
 import { IWorkLenzResponse } from "../interfaces/worklenz-response";
@@ -336,29 +337,44 @@ export default class TasksController extends TasksControllerBase {
     }
   }
 
+  private static async getTaskStatusChange(
+    userId: string,
+    taskId: string,
+    statusId: string,
+    client?: PoolClient,
+  ) {
+    const q = "SELECT handle_on_task_status_change($1, $2, $3) AS res;";
+    const result = await (client ?? db).query(q, [userId, taskId, statusId]);
+    return result.rows[0]?.res;
+  }
+
+  private static sendStatusChangeNotifications(
+    userId: string,
+    taskId: string,
+    changeResponse: any,
+  ) {
+    // notify to all task members of the change
+    for (const member of changeResponse?.members || []) {
+      if (member.user_id === userId) continue;
+      void NotificationsService.createNotification({
+        userId: member.user_id,
+        teamId: member.team_id,
+        socketId: member.socket_id,
+        message: changeResponse.message,
+        taskId,
+        projectId: changeResponse.project_id,
+      });
+    }
+  }
+
   public static async notifyStatusChange(
     userId: string,
     taskId: string,
     statusId: string,
   ) {
     try {
-      const q2 = "SELECT handle_on_task_status_change($1, $2, $3) AS res;";
-      const results1 = await db.query(q2, [userId, taskId, statusId]);
-      const [d] = results1.rows;
-      const changeResponse = d.res;
-
-      // notify to all task members of the change
-      for (const member of changeResponse.members || []) {
-        if (member.user_id === userId) continue;
-        NotificationsService.createNotification({
-          userId: member.user_id,
-          teamId: member.team_id,
-          socketId: member.socket_id,
-          message: changeResponse.message,
-          taskId,
-          projectId: changeResponse.project_id,
-        });
-      }
+      const changeResponse = await this.getTaskStatusChange(userId, taskId, statusId);
+      this.sendStatusChangeNotifications(userId, taskId, changeResponse);
     } catch (error) {
       log_error(error);
     }
@@ -555,11 +571,31 @@ export default class TasksController extends TasksControllerBase {
         taskUpdateBody.priority_id = group_value;
       }
 
-      const result = await db.query(updateTaskQ, [JSON.stringify(taskUpdateBody)]);
-      const [data] = result.rows;
+      const client = await db.connect();
+      let data: any;
+      let changeResponse: any;
+
+      try {
+        await client.query("BEGIN");
+
+        if (group_type === 'status') {
+          // handle_on_task_status_change must read the pre-update status; update_task
+          // otherwise makes the transition look unchanged and suppresses recipients.
+          changeResponse = await this.getTaskStatusChange(userId, taskId, group_value, client);
+        }
+
+        const result = await client.query(updateTaskQ, [JSON.stringify(taskUpdateBody)]);
+        [data] = result.rows;
+        await client.query("COMMIT");
+      } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+      } finally {
+        client.release();
+      }
 
       if (group_type === 'status') {
-        await this.notifyStatusChange(userId, taskId, group_value);
+        this.sendStatusChangeNotifications(userId, taskId, changeResponse);
         IO.getInstance()?.to(project_id).emit(SocketEvents.TASK_STATUS_CHANGE.toString(), data?.task);
       } else if (group_type === 'priority') {
         IO.getInstance()?.to(project_id).emit(SocketEvents.TASK_PRIORITY_CHANGE.toString(), data?.task);

@@ -20,13 +20,14 @@ interface ITaskSubscriberNotifyRow {
   team_name: string;
   members: string | null;
   project_name: string;
+  is_assignee: boolean;
 }
 
 /**
  * Notify WHEN_DONE task subscribers with both in-app notification and email.
  * Exported for unit testing.
  */
-export async function notifyTaskDoneSubscribers(taskId: string): Promise<void> {
+export async function notifyTaskDoneSubscribers(taskId: string, includeAssigneeInApp = true): Promise<void> {
   try {
     const q = `
       WITH subscribers AS (
@@ -45,7 +46,11 @@ export async function notifyTaskDoneSubscribers(taskId: string): Promise<void> {
                                    WHERE team_member_id = tasks_assignees.team_member_id),
                                   ', ')
                 FROM tasks_assignees
-                WHERE task_id = ts.task_id) AS members
+                WHERE task_id = ts.task_id) AS members,
+               EXISTS(SELECT 1
+                      FROM tasks_assignees ta
+                      WHERE ta.task_id = ts.task_id
+                        AND ta.team_member_id = ts.team_member_id) AS is_assignee
         FROM task_subscribers ts
                LEFT JOIN users u ON u.id = ts.user_id
                LEFT JOIN tasks t ON t.id = ts.task_id
@@ -53,6 +58,11 @@ export async function notifyTaskDoneSubscribers(taskId: string): Promise<void> {
         WHERE ts.task_id = $1
           AND u.is_deleted IS NOT TRUE
           AND u.id IS NOT NULL
+          AND EXISTS(SELECT 1
+                     FROM project_members pm
+                     WHERE pm.team_member_id = ts.team_member_id
+                       AND pm.project_id = t.project_id)
+          AND can_team_member_view_task(ts.task_id, ts.team_member_id)
         ORDER BY ts.created_at
       )
       SELECT user_id,
@@ -65,6 +75,7 @@ export async function notifyTaskDoneSubscribers(taskId: string): Promise<void> {
              project_id,
              team_name,
              members,
+             is_assignee,
              (SELECT name FROM projects WHERE id = project_id) AS project_name
       FROM subscribers;
     `;
@@ -72,7 +83,11 @@ export async function notifyTaskDoneSubscribers(taskId: string): Promise<void> {
     const result = await db.query(q, [taskId]);
 
     for (const data of result.rows as ITaskSubscriberNotifyRow[]) {
-      await sendInAppNotification(data);
+      // Producer-driven status changes already notify assignees durably. Direct
+      // status updates do not, so includeAssigneeInApp keeps that path covered.
+      if (!data.is_assignee || includeAssigneeInApp) {
+        await sendInAppNotification(data);
+      }
       sendEmailNotification(data);
     }
   } catch (error) {
@@ -123,6 +138,24 @@ function sendEmailNotification(data: ITaskSubscriberNotifyRow) {
   void sendTaskDone([data.email], payload);
 }
 
+function parseTaskStatusNotification(payload?: string) {
+  if (!payload) return {taskId: null, statusChangeInApp: false};
+
+  try {
+    const parsed = JSON.parse(payload);
+    if (parsed && typeof parsed === "object") {
+      return {
+        taskId: typeof parsed.task_id === "string" ? parsed.task_id : null,
+        statusChangeInApp: parsed.status_change_in_app === true,
+      };
+    }
+  } catch {
+    // Legacy payloads contain only the task id.
+  }
+
+  return {taskId: payload, statusChangeInApp: false};
+}
+
 export default class DbTaskStatusChangeListener {
   private static connected = false;
 
@@ -138,9 +171,9 @@ export default class DbTaskStatusChangeListener {
 
       client.on("notification", (notification: Notification) => {
         if (notification.channel === "db_task_status_changed") {
-          const taskId = notification.payload;
+          const {taskId, statusChangeInApp} = parseTaskStatusNotification(notification.payload);
           if (taskId) {
-            void notifyTaskDoneSubscribers(taskId);
+            void notifyTaskDoneSubscribers(taskId, !statusChangeInApp);
           }
         }
       });
