@@ -10,14 +10,15 @@ jest.mock("../decorators/handle-exceptions", () => ({
 }));
 
 describe("member timesheet date boundaries", () => {
+  beforeAll(() => jest.useFakeTimers({ now: new Date("2026-12-03T00:00:00Z"), doNotFake: ["performance"] }));
+  afterAll(() => jest.useRealTimers());
+
   const query = db.query as jest.Mock;
 
   beforeEach(() => {
     query.mockReset();
     query.mockImplementation(async (sql: string) => {
       if (sql.includes("tz.name as timezone")) return { rows: [{ timezone: "Asia/Colombo" }] };
-      if (sql.includes("SELECT t.organization_id")) return { rows: [{ organization_id: "org" }] };
-      if (sql.includes("SELECT hours_per_day")) return { rows: [{ hours_per_day: 8 }] };
       return { rows: [] };
     });
   });
@@ -36,7 +37,8 @@ describe("member timesheet date boundaries", () => {
     expect(call).toBeDefined();
     expect(call[0]).toContain("twl.created_at >= ($2::date)::timestamp AT TIME ZONE $4::text");
     expect(call[0]).toContain("twl.created_at < (($3::date + 1)::timestamp AT TIME ZONE $4::text)");
-    expect(call[1]).toEqual(["team", start, end, "Asia/Colombo", "project", "category", "user-123", "member"]);
+    // The last two are the day utilization is measured to and its timezone.
+    expect(call[1]).toEqual(["team", start, end, "Asia/Colombo", "project", "category", "member", end, "Asia/Colombo"]);
 
     const startInstant = moment.tz(start, "Asia/Colombo").toISOString();
     expect(startInstant).toBe("2026-10-31T18:30:00.000Z");

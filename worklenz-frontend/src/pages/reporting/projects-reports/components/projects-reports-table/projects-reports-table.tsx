@@ -209,7 +209,14 @@ const ProjectsReportsTable = () => {
       },
       {
         key: 'estimatedVsActual',
-        title: <CustomTableTitle title={t('estimatedVsActualColumn')} />,
+        title: (
+          <CustomTableTitle
+            title={t('estimatedVsActualColumn')}
+            tooltip={t('estimatedVsActualTooltip', {
+              defaultValue: 'All-time totals, including archived tasks',
+            })}
+          />
+        ),
         render: record => (
           <EstimatedVsActualCell
             actualTime={record.actual_time || 0}

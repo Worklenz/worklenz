@@ -1763,28 +1763,16 @@ export default class ReportingMembersController extends ReportingControllerBaseW
     const params: any[] = [userTimezone];
     let paramIndex = 2;
     
-    // Add date range parameters and build duration clause
-    let durationClause = '';
-    if (Array.isArray(dateRange) && dateRange.length === 2) {
-      const startCal = parseCalendarDate(dateRange[0]);
-      const endCal = parseCalendarDate(dateRange[1]);
-      if (startCal && endCal) {
-        durationClause = `AND twl.created_at >= ($${paramIndex}::date)::timestamp AT TIME ZONE $1::text AND twl.created_at < (($${paramIndex + 1}::date + 1)::timestamp AT TIME ZONE $1::text)`;
-        params.push(startCal, endCal);
-        paramIndex += 2;
-      }
-    } else {
-      // Use default duration logic if no date_range provided
-      if (!duration || duration === DATE_RANGES.LAST_WEEK) {
-        durationClause = `AND twl.created_at >= (CURRENT_DATE - INTERVAL '1 week')::TIMESTAMP`;
-      } else if (duration === DATE_RANGES.YESTERDAY) {
-        durationClause = `AND twl.created_at >= (CURRENT_DATE - INTERVAL '1 day')::TIMESTAMP AND twl.created_at < CURRENT_DATE::TIMESTAMP`;
-      } else if (duration === DATE_RANGES.LAST_MONTH) {
-        durationClause = `AND twl.created_at >= (CURRENT_DATE - INTERVAL '1 month')::TIMESTAMP`;
-      } else if (duration === DATE_RANGES.LAST_QUARTER) {
-        durationClause = `AND twl.created_at >= (CURRENT_DATE - INTERVAL '3 months')::TIMESTAMP`;
-      }
-    }
+    // Resolve the range in the viewer's timezone, exactly as the on-screen list does
+    const { clause: durationClause, params: durationParams } = buildTimezoneDateRangeClause(
+      "twl.created_at",
+      duration || DATE_RANGES.LAST_WEEK,
+      dateRange,
+      userTimezone,
+      paramIndex
+    );
+    params.push(...durationParams);
+    paramIndex += durationParams.length;
 
     // Parse billable filter
     let billableFilter = { billable: true, nonBillable: true };

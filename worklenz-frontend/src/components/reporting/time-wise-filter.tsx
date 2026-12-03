@@ -10,7 +10,7 @@ import {
   Typography,
   Space,
 } from '@/shared/antd-imports';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
 import type { Dayjs } from 'dayjs';
@@ -127,10 +127,41 @@ const TimeWiseFilter = () => {
     setIsDropdownOpen(false);
   };
 
+  // The calendar day, re-checked so a tab left open overnight does not keep yesterday's ranges
+  const [today, setToday] = useState(() => dayjs().format('YYYY-MM-DD'));
+  const presetRangeRef = useRef<[string, string] | null>(null);
+
+  useEffect(() => {
+    const checkDay = () => setToday(dayjs().format('YYYY-MM-DD'));
+    const timer = window.setInterval(checkDay, 60_000);
+    document.addEventListener('visibilitychange', checkDay);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', checkDay);
+    };
+  }, []);
+
   useEffect(() => {
     const selectedDuration = durations.find(item => item.key === duration);
-    dispatch(setDateRange(resolvePresetDateRange(duration, selectedDuration?.dates)));
+    const range = resolvePresetDateRange(duration, selectedDuration?.dates);
+    presetRangeRef.current = range;
+    dispatch(setDateRange(range));
   }, [duration]);
+
+  useEffect(() => {
+    const previous = presetRangeRef.current;
+    const selectedDuration = durations.find(item => item.key === duration);
+    const next = resolvePresetDateRange(duration, selectedDuration?.dates);
+    presetRangeRef.current = next;
+    // Move the applied range only if it still is the preset's; a custom range stays as chosen
+    const followsPreset = previous && dateRange[0] === previous[0] && dateRange[1] === previous[1];
+    if (followsPreset && (next[0] !== previous[0] || next[1] !== previous[1])) {
+      dispatch(setDateRange(next));
+    }
+  }, [today]);
+
+  const currentDates = (item: { key: string; dates?: string }) =>
+    item.dates ? resolvePresetDateRange(item.key, item.dates).join(' - ') : item.dates;
 
   // custom dropdown content
   const renderDropdownContent = () => (
@@ -165,7 +196,7 @@ const TimeWiseFilter = () => {
           {t('quickRanges', { defaultValue: 'Quick Ranges' })}
         </Typography.Text>
 
-        {durations.map(item => (
+        {durations.map(item => ({ ...item, dates: currentDates(item) })).map(item => (
           <div
             key={item.key}
             className={`custom-list-item ${themeMode === 'dark' ? 'dark' : ''}`}
