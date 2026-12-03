@@ -136,7 +136,7 @@
         "prompt": "Ajoute « Appeler le client » à ma liste de choses à faire."
       }
     },
-    "actionCount": "{{total}} actions",
+    "actionCount": "{{total}} actions disponibles",
     "actions": {
       "get_my_tasks": "Voir vos tâches",
       "get_my_notifications": "Consulter vos notifications",
