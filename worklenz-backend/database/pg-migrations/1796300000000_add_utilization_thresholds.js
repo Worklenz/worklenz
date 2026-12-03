@@ -2,8 +2,8 @@
 
 /**
  * Work-policy thresholds the reports use to label a member under, optimal or over,
- * and an updated_at that moves when a time log is edited, so reports can say that
- * a past period changed.
+ * and an updated_at that records when a time log row was written, including edits
+ * and imports of past work, so reports can say that a past period changed.
  */
 exports.up = (pgm) => pgm.sql(`
   ALTER TABLE organizations
@@ -12,13 +12,15 @@ exports.up = (pgm) => pgm.sql(`
 
   CREATE OR REPLACE FUNCTION set_task_work_log_updated_at() RETURNS TRIGGER AS $$
   BEGIN
-    NEW.updated_at = CURRENT_TIMESTAMP;
+    -- The wall clock, not the transaction start: a long transaction's rows must
+    -- not look older than a report that could not yet see them.
+    NEW.updated_at = clock_timestamp();
     RETURN NEW;
   END;
   $$ LANGUAGE plpgsql;
 
   CREATE OR REPLACE TRIGGER set_task_work_log_updated_at
-    BEFORE UPDATE ON task_work_log
+    BEFORE INSERT OR UPDATE ON task_work_log
     FOR EACH ROW
     EXECUTE FUNCTION set_task_work_log_updated_at();
 `);

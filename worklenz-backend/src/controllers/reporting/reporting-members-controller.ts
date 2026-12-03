@@ -9,7 +9,7 @@ import { DATE_RANGES, TASK_PRIORITY_COLOR_ALPHA } from "../../shared/constants";
 import { formatDuration, getColor, int } from "../../shared/utils";
 import ReportingControllerBaseWithTimezone from "./reporting-controller-base-with-timezone";
 import ReportingControllerBase from "./reporting-controller-base";
-import { buildTimezoneDateRangeClause, parseCalendarDate } from "./reporting-date-range";
+import { buildTimezoneDateRangeClause, parseCalendarDate, validateReportingRequestShape } from "./reporting-date-range";
 import { includeArchivedProjects } from "./reporting-rules";
 import Excel from "exceljs";
 
@@ -1554,6 +1554,12 @@ export default class ReportingMembersController extends ReportingControllerBaseW
 
     const { team_member_id, duration, date_range, billable, search } = req.body || {};
 
+    // An unreadable explicit range must not silently become "all time"
+    const rangeError = this.explicitRangeError(date_range);
+    if (rangeError) {
+      return res.status(400).send(new ServerResponse(false, null, rangeError));
+    }
+
     // Get the team_id from request user
     const teamId = req.user?.team_id;
 
@@ -1645,11 +1651,20 @@ export default class ReportingMembersController extends ReportingControllerBaseW
     return res.status(200).send(new ServerResponse(true, groups));
   }
 
+  private static explicitRangeError(range: unknown): string | null {
+    return Array.isArray(range) && range.length === 2 ? validateReportingRequestShape({ date_range: range }) : null;
+  }
+
   @HandleExceptions()
   public static async exportTimelogsFlatCSV(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<void> {
     res.setHeader("Deprecation", "true");
     res.setHeader("Link", '</api/v1/reporting/time-logs/export>; rel="successor-version"');
     const { teamMemberId, duration, dateRange, billable, search } = this.parseTimelogExportQueryParams(req);
+    const rangeError = this.explicitRangeError(dateRange?.split(","));
+    if (rangeError) {
+      res.status(400).send(new ServerResponse(false, null, rangeError));
+      return;
+    }
 
     // Get data using shared helper method
     const rows = await this.getTimelogsFlatData(req, teamMemberId, duration, dateRange, billable, search);
@@ -1839,6 +1854,11 @@ export default class ReportingMembersController extends ReportingControllerBaseW
     res.setHeader("Deprecation", "true");
     res.setHeader("Link", '</api/v1/reporting/time-logs/export>; rel="successor-version"');
     const { teamMemberId, duration, dateRange, billable, search } = this.parseTimelogExportQueryParams(req);
+    const rangeError = this.explicitRangeError(dateRange?.split(","));
+    if (rangeError) {
+      res.status(400).send(new ServerResponse(false, null, rangeError));
+      return;
+    }
 
     // Get data using shared helper method
     const rows = await this.getTimelogsFlatData(req, teamMemberId, duration, dateRange, billable, search);

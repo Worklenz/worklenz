@@ -64,15 +64,17 @@ const TotalTimeUtilization: React.FC<TotalTimeUtilizationProps> = ({
     const comparedHours = parseFloat(totals.utilization_time_logs ?? totals.total_time_logs ?? '0');
     const utilizationPercent = parseFloat(totals.total_utilization || '0');
 
-    // Time logged against no expected capacity is over target, not under it
+    // The backend judges the unrounded ratio; the fallback covers a response without it.
+    // Time logged against no expected capacity is over target, not under it.
     const status =
-      estimatedHours <= 0 && comparedHours > 0
+      totals.utilization_state ??
+      (estimatedHours <= 0 && comparedHours > 0
         ? 'over'
         : utilizationPercent < utilizationMinThreshold
           ? 'under'
           : utilizationPercent > utilizationMaxThreshold
             ? 'over'
-            : 'optimal';
+            : 'optimal');
     const statusConfigs = {
       under: {
         color: '#faad14',

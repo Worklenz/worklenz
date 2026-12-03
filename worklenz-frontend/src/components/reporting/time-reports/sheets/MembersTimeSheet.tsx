@@ -481,7 +481,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
             total_estimated_hours: totalsRaw.total_estimated_hours ?? '0',
             total_utilization: totalsRaw.total_utilization ?? '0',
           };
-          if (totalsRaw.generated_at) setLastViewed(viewKey, totalsRaw.generated_at);
+          if (totalsRaw.change_cursor) setLastViewed(viewKey, totalsRaw.change_cursor);
           onTotalsUpdate(totals);
         } else {
           console.error('[MembersTimeSheet] API response not successful:', {

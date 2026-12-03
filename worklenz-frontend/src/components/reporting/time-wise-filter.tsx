@@ -154,7 +154,11 @@ const TimeWiseFilter = () => {
     const next = resolvePresetDateRange(duration, selectedDuration?.dates);
     presetRangeRef.current = next;
     // Move the applied range only if it still is the preset's; a custom range stays as chosen
-    const followsPreset = previous && dateRange[0] === previous[0] && dateRange[1] === previous[1];
+    const followsPreset =
+      !appliedCustomRange &&
+      previous &&
+      dateRange[0] === previous[0] &&
+      dateRange[1] === previous[1];
     if (followsPreset && (next[0] !== previous[0] || next[1] !== previous[1])) {
       dispatch(setDateRange(next));
     }

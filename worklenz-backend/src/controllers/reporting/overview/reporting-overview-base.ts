@@ -379,56 +379,6 @@ export default class ReportingOverviewBase extends ReportingControllerBase {
     OR is_completed(t.status_id::UUID, t.project_id::UUID))`;
   }
 
-  protected static memberAssignDurationFilter(key: string, dateRange: string[]) {
-    if (Array.isArray(dateRange) && dateRange.length === 2) {
-      const start = parseCalendarDate(dateRange[0]);
-      const end = parseCalendarDate(dateRange[1]);
-      if (start && end) {
-        if (start === end) {
-          return `AND ta.updated_at::DATE = '${start}'::DATE`;
-        }
-
-        return `AND ta.updated_at::DATE >= '${start}'::DATE AND ta.updated_at::DATE <= '${end}'::DATE`;
-      }
-    }
-
-    if (key === DATE_RANGES.YESTERDAY)
-      return `AND ta.updated_at::DATE >= (CURRENT_DATE - INTERVAL '1 day')::DATE AND ta.updated_at::DATE < CURRENT_DATE::DATE`;
-    if (key === DATE_RANGES.LAST_WEEK)
-      return `AND ta.updated_at::DATE >= (CURRENT_DATE - INTERVAL '1 week')::DATE AND ta.updated_at::DATE < CURRENT_DATE::DATE + INTERVAL '1 day'`;
-    if (key === DATE_RANGES.LAST_MONTH)
-      return `AND ta.updated_at::DATE >= (CURRENT_DATE - INTERVAL '1 month')::DATE AND ta.updated_at::DATE < CURRENT_DATE::DATE + INTERVAL '1 day'`;
-    if (key === DATE_RANGES.LAST_QUARTER)
-      return `AND ta.updated_at::DATE >= (CURRENT_DATE - INTERVAL '3 months')::DATE AND ta.updated_at::DATE < CURRENT_DATE::DATE + INTERVAL '1 day'`;
-
-    return "";
-  }
-
-  protected static completedDurationFilter(key: string, dateRange: string[]) {
-    if (Array.isArray(dateRange) && dateRange.length === 2) {
-      const start = parseCalendarDate(dateRange[0]);
-      const end = parseCalendarDate(dateRange[1]);
-      if (start && end) {
-        if (start === end) {
-          return `AND t.completed_at::DATE = '${start}'::DATE`;
-        }
-
-        return `AND t.completed_at::DATE >= '${start}'::DATE AND t.completed_at::DATE <= '${end}'::DATE`;
-      }
-    }
-
-    if (key === DATE_RANGES.YESTERDAY)
-      return `AND t.completed_at::DATE >= (CURRENT_DATE - INTERVAL '1 day')::DATE AND t.completed_at::DATE < CURRENT_DATE::DATE`;
-    if (key === DATE_RANGES.LAST_WEEK)
-      return `AND t.completed_at::DATE >= (CURRENT_DATE - INTERVAL '1 week')::DATE AND t.completed_at::DATE < CURRENT_DATE::DATE + INTERVAL '1 day'`;
-    if (key === DATE_RANGES.LAST_MONTH)
-      return `AND t.completed_at::DATE >= (CURRENT_DATE - INTERVAL '1 month')::DATE AND t.completed_at::DATE < CURRENT_DATE::DATE + INTERVAL '1 day'`;
-    if (key === DATE_RANGES.LAST_QUARTER)
-      return `AND t.completed_at::DATE >= (CURRENT_DATE - INTERVAL '3 months')::DATE AND t.completed_at::DATE < CURRENT_DATE::DATE + INTERVAL '1 day'`;
-
-    return "";
-  }
-
   protected static overdueTasksByDate(key: string, dateRange: string[], archivedClause: string) {
     if (Array.isArray(dateRange) && dateRange.length === 2) {
       const end = parseCalendarDate(dateRange[1]);
@@ -471,8 +421,8 @@ export default class ReportingOverviewBase extends ReportingControllerBase {
     return "";
   }
 
-  protected static taskWorklogDurationFilter(key: string, dateRange: string[], timezone: string, bag: SqlParams) {
-    const { clause, params } = buildTimezoneDateRangeClause("created_at", key, dateRange, timezone, bag.values.length + 1);
+  protected static periodFilter(column: string, key: string, dateRange: string[], timezone: string, bag: SqlParams) {
+    const { clause, params } = buildTimezoneDateRangeClause(column, key, dateRange, timezone, bag.values.length + 1);
     bag.values.push(...params);
     return clause;
   }
@@ -534,9 +484,11 @@ export default class ReportingOverviewBase extends ReportingControllerBase {
 
     const durationFilter = this.memberTasksDurationFilter(key, dateRange);
     const params = new SqlParams([teamMemberId]);
-    const workLogDurationFilter = this.taskWorklogDurationFilter(key, dateRange, await this.getUserTimezone(userId), params);
-    const assignClause = this.memberAssignDurationFilter(key, dateRange);
-    const completedDurationClasue = this.completedDurationFilter(key, dateRange);
+    // Logged time, assignments and completions cover the same days in the viewer's timezone
+    const timezone = await this.getUserTimezone(userId);
+    const workLogDurationFilter = this.periodFilter("created_at", key, dateRange, timezone, params);
+    const assignClause = this.periodFilter("ta.updated_at", key, dateRange, timezone, params);
+    const completedDurationClasue = this.periodFilter("t.completed_at", key, dateRange, timezone, params);
     const overdueClauseByDate = this.overdueTasksByDate(key, dateRange, archivedClause);
 
     const q = `SELECT JSON_BUILD_OBJECT(

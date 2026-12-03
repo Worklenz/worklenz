@@ -16,6 +16,12 @@ export function utilizationState(percent: number, thresholds: UtilizationThresho
   return "optimal";
 }
 
+/** State of logged time against expected hours; time logged with nothing expected is over. */
+export function capacityState(loggedSeconds: number, capacityHours: number, thresholds: UtilizationThresholds): UtilizationState {
+  if (capacityHours <= 0) return loggedSeconds > 0 ? "over" : utilizationState(0, thresholds);
+  return utilizationState((loggedSeconds / (capacityHours * 3600)) * 100, thresholds);
+}
+
 /**
  * The last day whose capacity counts towards utilization: completed days only,
  * except that a range starting today is measured against today. Null when the

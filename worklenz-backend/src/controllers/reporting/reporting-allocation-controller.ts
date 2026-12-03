@@ -10,7 +10,7 @@ import { buildTimezoneDateRangeClause, parseTimestamp, resolveReportingDateRange
 import { billableClause, includeArchivedProjects, SqlParams } from "./reporting-rules";
 import {
   CapacityCount, capacityThroughDate, countCapacity, DEFAULT_UTILIZATION_THRESHOLDS,
-  loadTeamCapacityConfig, loadTimeOff, UtilizationState, utilizationState, UtilizationThresholds,
+  capacityState, loadTeamCapacityConfig, loadTimeOff, UtilizationState, UtilizationThresholds,
 } from "./reporting-capacity";
 import { DATE_RANGES } from "../../shared/constants";
 import Excel from "exceljs";
@@ -55,7 +55,7 @@ export default class ReportingAllocationController extends ReportingControllerBa
       const billableQuery = this.buildBillableQuery(billable);
 
       const projectTimeLogs = await this.getTotalTimeLogsByProject(archived, durationClauseForProject, projectIdsClause, userIdsClauseForProject, archivedClause, billableQuery, projectIdsParams, durationParamsForProject, userIdsParamsForProject, archivedParams, throwOnError);
-      const userTimeLogs = await this.getTotalTimeLogsByUser(archived, durationClauseForUser, projectIdsClause, userIdsClauseForUser, billableQuery, projectIdsParams, durationParamsForUser, userIdsParamsForUser, throwOnError);
+      const userTimeLogs = await this.getTotalTimeLogsByUser(archived, durationClauseForUser, projectIdsClause, userIdsClauseForUser, archivedClause, billableQuery, projectIdsParams, durationParamsForUser, userIdsParamsForUser, archivedParams, throwOnError);
 
       const format = (seconds: number) => {
         if (seconds === 0) return "-";
@@ -145,7 +145,7 @@ export default class ReportingAllocationController extends ReportingControllerBa
     }
   }
 
-  private static async getTotalTimeLogsByUser(archived: boolean, durationClause: string, projectIdsClause: string, userIdsClause: string, billableQuery: string, projectIdsParams: any[], durationParams: any[], userIdsParams: any[], throwOnError = false) {
+  private static async getTotalTimeLogsByUser(archived: boolean, durationClause: string, projectIdsClause: string, userIdsClause: string, archivedClause: string, billableQuery: string, projectIdsParams: any[], durationParams: any[], userIdsParams: any[], archivedParams: any[], throwOnError = false) {
     try {
       const q = `(SELECT id,
                     (SELECT COALESCE(SUM(time_spent), 0)
@@ -153,13 +153,13 @@ export default class ReportingAllocationController extends ReportingControllerBa
                             LEFT JOIN tasks ON task_work_log.task_id = tasks.id
                     WHERE user_id = users.id
                     AND $1::BOOLEAN IS NOT NULL
-                    AND tasks.project_id IN (${projectIdsClause})
+                    AND tasks.project_id IN (SELECT projects.id FROM projects WHERE projects.id IN (${projectIdsClause}) ${archivedClause})
                     ${billableQuery}
                     ${durationClause}) AS time_logged
                     FROM users
                     WHERE id IN (${userIdsClause})
                     ORDER BY name);`;
-      const result = await db.query(q, [archived, ...projectIdsParams, ...durationParams, ...userIdsParams]);
+      const result = await db.query(q, [archived, ...projectIdsParams, ...durationParams, ...userIdsParams, ...archivedParams]);
       return result.rows;
     } catch (error) {
       if (throwOnError) throw error;
@@ -504,14 +504,21 @@ export default class ReportingAllocationController extends ReportingControllerBa
 
     let range = resolveReportingDateRange(periodKey, date_range, tz);
     if (!range && isAllTime) {
-      // Capacity for "all time" starts when the earliest selected project did.
+      // Capacity for "all time" starts when the earliest selected project did, or
+      // earlier if time was logged before that, so no counted time lacks capacity.
       const scope = projects.length > 0
         ? { column: "id", values: projects }
         : { column: "team_id", values: teams };
       const minDateResult = await db.query(
-        `SELECT TO_CHAR(MIN(COALESCE(start_date, created_at)), 'YYYY-MM-DD') AS min_date
-           FROM projects WHERE ${scope.column} = ANY($1::uuid[])`,
-        [scope.values]
+        `SELECT TO_CHAR(LEAST(
+                  MIN(COALESCE(p.start_date, p.created_at) AT TIME ZONE $2::text),
+                  MIN(twl.created_at AT TIME ZONE $2::text)
+                ), 'YYYY-MM-DD') AS min_date
+           FROM projects p
+           LEFT JOIN tasks t ON t.project_id = p.id
+           LEFT JOIN task_work_log twl ON twl.task_id = t.id
+          WHERE p.${scope.column} = ANY($1::uuid[])`,
+        [scope.values, tz]
       );
       range = { from: minDateResult.rows[0]?.min_date || today, to: today };
     }
@@ -708,6 +715,8 @@ export default class ReportingAllocationController extends ReportingControllerBa
         ${memberScope}
       ORDER BY tmiv.name, tmiv.team_member_id;`;
 
+    // Taken before the logs are read, so nothing this report misses is marked as seen.
+    const changeCursor = await this.getChangeCursor();
     const result = await db.query(q, extra.values);
     const people = await this.summarisePeople(result.rows, range, capacityThrough);
 
@@ -749,6 +758,7 @@ export default class ReportingAllocationController extends ReportingControllerBa
       capacityBreakdown.set(person.team_id, group);
     }
 
+    const thresholds = filteredRows[0]?.thresholds ?? DEFAULT_UTILIZATION_THRESHOLDS;
     const total_utilization = capacity > 0
       ? ((loggedToDate / (capacity * 3600)) * 100).toFixed(1)
       : loggedToDate > 0 ? "100+" : "0";
@@ -763,13 +773,34 @@ export default class ReportingAllocationController extends ReportingControllerBa
         full_period_capacity_hours: sum(person => person.full_period_working_hours).toString(),
         capacity_through: capacityThrough,
         total_utilization,
-        utilization_thresholds: filteredRows[0]?.thresholds ?? DEFAULT_UTILIZATION_THRESHOLDS,
+        // Judged before rounding, by the same rule as each row
+        utilization_state: capacityState(loggedToDate, capacity, thresholds),
+        utilization_thresholds: thresholds,
         generated_at: new Date().toISOString(),
+        change_cursor: changeCursor,
         changed_entries: changesSince ? sum(person => person.changed_entries) : null,
         resolved_range: { ...range, timezone: tz },
         capacity_breakdown: [...capacityBreakdown.values()],
       },
     }));
+  }
+
+  /**
+   * The point up to which time log changes are certainly visible to a read that
+   * starts now: the current time, or the start of the oldest transaction still
+   * writing to the log, whose entries are not visible yet.
+   */
+  private static async getChangeCursor(): Promise<string> {
+    const result = await db.query(
+      `SELECT LEAST(clock_timestamp(), MIN(a.xact_start)) - INTERVAL '1 millisecond' AS change_cursor
+         FROM pg_locks l
+         JOIN pg_stat_activity a ON a.pid = l.pid
+        WHERE l.relation = 'task_work_log'::regclass
+          AND l.mode = 'RowExclusiveLock'
+          AND a.datname = current_database()
+          AND a.pid <> pg_backend_pid()`
+    );
+    return new Date(result.rows[0]?.change_cursor ?? Date.now()).toISOString();
   }
 
   /**
@@ -831,7 +862,7 @@ export default class ReportingAllocationController extends ReportingControllerBa
         full_period_working_hours: primary.full.hours,
         over_under_utilized_hours: (loggedToDate / 3600 - capacity).toFixed(2),
         utilization_percent: percent.toFixed(2),
-        utilization_state: utilizationState(percent, primary.config.thresholds),
+        utilization_state: capacityState(loggedToDate, capacity, primary.config.thresholds),
         thresholds: primary.config.thresholds,
         hours_per_day: primary.config.hoursPerDay,
         count: primary.toDate,

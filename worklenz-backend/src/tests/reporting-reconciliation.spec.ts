@@ -4,8 +4,11 @@
  *
  * Skipped unless RECONCILIATION_DB=1. Point DB_* at a throwaway database that has the
  * schema and all migrations applied: the test inserts rows and does not remove them.
+ * DB_USER must be allowed to set session_replication_role (a superuser, or a role
+ * granted SET on that parameter).
  */
 import { randomUUID } from "crypto";
+import ReportingOverviewController from "../controllers/reporting/overview/reporting-overview-controller";
 import ReportingAllocationController from "../controllers/reporting/reporting-allocation-controller";
 import ReportingTimeLogsController from "../controllers/reporting/reporting-time-logs-controller";
 import db from "../config/db";
@@ -164,6 +167,24 @@ const enabled = process.env.RECONCILIATION_DB === "1";
     expect(Number(logs.total_seconds)).toBe(7200);
   });
 
+  it("leaves a viewer-archived project out of the allocation member totals too", async () => {
+    const memberSeconds = async (includeArchived: boolean) => {
+      const { userTimeLogs } = await ReportingAllocationController.getTimeLoggedByProjects(
+        [id.p1, id.p2, id.p3], [id.userA], "", range, includeArchived, id.viewer,
+        { billable: true, nonBillable: true }, true
+      );
+      return userTimeLogs[0].totalUsersTime;
+    };
+
+    expect((await memberSeconds(true)) - (await memberSeconds(false))).toBe(7200);
+  });
+
+  it("runs the member overview counts for a preset period", async () => {
+    const stats = await (ReportingOverviewController as any).getMemberStats(id.a1, "LAST_WEEK", [], false, id.viewer);
+
+    expect(stats).toMatchObject({ completed: 0, assigned: 0 });
+  });
+
   it("reports an entry edited since the report was last viewed", async () => {
     const before = await db.query("SELECT NOW() AS now");
     const changesSince = new Date(before.rows[0].now).toISOString();
@@ -172,5 +193,50 @@ const enabled = process.env.RECONCILIATION_DB === "1";
     await db.query("UPDATE task_work_log SET time_spent = 3601 WHERE id = $1", [id.editedLog]);
 
     expect((await timeSheet({ changes_since: changesSince })).totals.changed_entries).toBe(1);
+  });
+
+  it("still reports an edit that was committing while the report was read", async () => {
+    const writer = await db.connect();
+    let cursor: string;
+    try {
+      await writer.query("BEGIN");
+      await writer.query("UPDATE task_work_log SET time_spent = 3602 WHERE id = $1", [id.editedLog]);
+      cursor = (await timeSheet()).totals.change_cursor;
+      await writer.query("COMMIT");
+    } finally {
+      writer.release();
+    }
+
+    expect((await timeSheet({ changes_since: cursor })).totals.changed_entries).toBe(1);
+  });
+
+  it("counts imported past work as a new entry", async () => {
+    const cursor = (await timeSheet()).totals.change_cursor;
+    await db.query(
+      `INSERT INTO task_work_log (time_spent, task_id, user_id, created_at, updated_at)
+       VALUES (60, $1, $2, $3, $3)`,
+      [id.task1, id.userA, "2026-11-20T06:00:00Z"]
+    );
+
+    expect((await timeSheet({ changes_since: cursor })).totals.changed_entries).toBe(1);
+  });
+
+  it("starts all-time capacity no later than the first logged day", async () => {
+    const { totals } = await timeSheet({ date_range: [], duration: "ALL_TIME" });
+
+    // The earliest log is 01:30 on 1 November for the viewer; the projects were created later.
+    expect(totals.resolved_range.from).toBe("2026-11-01");
+  });
+
+  it("judges time logged against no capacity as over, per row and in total", async () => {
+    // 7 November 2026 is a Saturday.
+    await db.query(
+      "INSERT INTO task_work_log (time_spent, task_id, user_id, created_at) VALUES (3600, $1, $2, $3)",
+      [id.task1, id.userA, "2026-11-07T06:00:00Z"]
+    );
+    const { filteredRows, totals } = await timeSheet({ date_range: ["2026-11-07", "2026-11-07"] });
+
+    expect(totals.utilization_state).toBe("over");
+    expect(filteredRows.find((row: any) => row.user_id === id.userA).utilization_state).toBe("over");
   });
 });
