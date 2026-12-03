@@ -179,12 +179,13 @@ export const AiAssistantsSettings: React.FC = () => {
   );
 
   const handleCopyPrompt = useCallback(
-    async (goal: string, prompt: string, source: 'settings' | 'connected_guide') => {
+    async (goal: string, prompt: string) => {
       const copied = await copyText(
         prompt,
         t('capabilities.promptCopied', { defaultValue: 'Example copied to clipboard.' })
       );
-      if (copied) trackMixpanelEvent(evt_mcp_example_prompt_copy, { goal, source });
+      if (copied)
+        trackMixpanelEvent(evt_mcp_example_prompt_copy, { goal, source: 'connected_guide' });
     },
     [copyText, t, trackMixpanelEvent]
   );
@@ -540,11 +541,7 @@ export const AiAssistantsSettings: React.FC = () => {
       )}
 
       {/* Also shown without the Business plan, so users can see what they would get. */}
-      {!data.is_guest && (
-        <McpCapabilities
-          onCopyPrompt={(goal, prompt) => void handleCopyPrompt(goal, prompt, 'settings')}
-        />
-      )}
+      {!data.is_guest && <McpCapabilities />}
 
       <Card>
         {data.is_admin ? (
@@ -601,7 +598,7 @@ export const AiAssistantsSettings: React.FC = () => {
             trackMixpanelEvent(evt_mcp_setup_guide_client_select, { client })
           }
           onOpenInstallLink={client => trackMixpanelEvent(evt_mcp_install_link_click, { client })}
-          onCopyPrompt={(goal, prompt) => void handleCopyPrompt(goal, prompt, 'connected_guide')}
+          onCopyPrompt={(goal, prompt) => void handleCopyPrompt(goal, prompt)}
           onOpenTopic={topic => trackMixpanelEvent(evt_mcp_troubleshooting_open, { topic })}
         />
       )}

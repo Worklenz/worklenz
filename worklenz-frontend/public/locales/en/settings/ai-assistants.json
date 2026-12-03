@@ -94,26 +94,14 @@
     "vscode": {
       "confirmStep": "In VS Code, confirm the installation, then start the server and sign in.",
       "manualStep": "Run \"MCP: Add Server\" from the Command Palette, choose HTTP and paste the MCP Server URL."
-    }
+    },
+    "chooseClient": "Choose your assistant"
   },
   "connect": "Connect an assistant",
   "capabilities": {
     "title": "What can your AI assistant do?",
-    "intro": "Ask in your own words. For example:",
-    "showAll": "See everything it can do",
     "copyPrompt": "Copy example",
     "promptCopied": "Example copied to clipboard.",
-    "columns": {
-      "goal": "Goal",
-      "example": "Ask something like",
-      "access": "Access needed"
-    },
-    "notes": {
-      "title": "Good to know",
-      "permissions": "It only sees and does what you are allowed to in Worklenz. Creating projects needs an owner or admin, and costs need finance access.",
-      "deletion": "With read and write access, it can permanently delete tasks, phases and sprints.",
-      "limits": "It cannot delete projects, manage members or billing, upload files, or edit or delete comments and time logs."
-    },
     "goals": {
       "planDay": {
         "title": "Plan my day",
@@ -147,6 +135,35 @@
         "title": "Manage my to-dos",
         "prompt": "Add 'Call the client' to my to-do list."
       }
+    },
+    "actionCount": "{{total}} actions",
+    "actions": {
+      "get_my_tasks": "See your tasks",
+      "get_my_notifications": "Check your notifications",
+      "get_my_todos": "See your to-do list",
+      "list_projects": "List projects",
+      "get_project": "View project details",
+      "list_phases": "List phases and sprints",
+      "list_project_tasks": "List a project's tasks",
+      "list_project_members": "List project members",
+      "search_tasks": "Search tasks",
+      "get_task": "View task details",
+      "list_subtasks": "List subtasks",
+      "get_my_time": "See your logged time",
+      "list_time_logs": "List time logs",
+      "get_project_budget": "View a project budget",
+      "create_project": "Create a project",
+      "create_task": "Create a task",
+      "update_task": "Edit a task",
+      "update_task_status": "Change a task status",
+      "delete_task": "Permanently delete a task",
+      "create_phase": "Create a phase or sprint",
+      "update_phase": "Edit a phase or sprint",
+      "delete_phase": "Delete a phase or sprint",
+      "manage_sprint": "Start or complete a sprint",
+      "log_time": "Log time on a task",
+      "add_comment": "Comment on a task",
+      "manage_todo": "Add or complete a to-do"
     }
   },
   "troubleshooting": {

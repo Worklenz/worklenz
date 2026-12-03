@@ -94,26 +94,14 @@
     "vscode": {
       "confirmStep": "W VS Code potwierdź instalację, uruchom serwer i zaloguj się.",
       "manualStep": "Uruchom „MCP: Add Server” z palety poleceń, wybierz HTTP i wklej adres URL serwera MCP."
-    }
+    },
+    "chooseClient": "Wybierz asystenta"
   },
   "connect": "Połącz asystenta",
   "capabilities": {
     "title": "Co potrafi Twój asystent AI?",
-    "intro": "Pytaj własnymi słowami. Na przykład:",
-    "showAll": "Zobacz wszystkie możliwości",
     "copyPrompt": "Kopiuj przykład",
     "promptCopied": "Skopiowano przykład do schowka.",
-    "columns": {
-      "goal": "Cel",
-      "example": "Zapytaj na przykład",
-      "access": "Wymagany dostęp"
-    },
-    "notes": {
-      "title": "Warto wiedzieć",
-      "permissions": "Widzi i robi tylko to, na co masz uprawnienia w Worklenz. Tworzenie projektów wymaga roli właściciela lub administratora, a koszty dostępu do finansów.",
-      "deletion": "Z dostępem do odczytu i zapisu może trwale usuwać zadania, fazy i sprinty.",
-      "limits": "Nie może usuwać projektów, zarządzać członkami ani rozliczeniami, przesyłać plików ani edytować lub usuwać komentarzy i wpisów czasu."
-    },
     "goals": {
       "planDay": {
         "title": "Zaplanuj mój dzień",
@@ -147,6 +135,35 @@
         "title": "Moje rzeczy do zrobienia",
         "prompt": "Dodaj „Zadzwonić do klienta” do mojej listy rzeczy do zrobienia."
       }
+    },
+    "actionCount": "Działania: {{total}}",
+    "actions": {
+      "get_my_tasks": "Przeglądanie swoich zadań",
+      "get_my_notifications": "Sprawdzanie powiadomień",
+      "get_my_todos": "Przeglądanie listy rzeczy do zrobienia",
+      "list_projects": "Wyświetlanie listy projektów",
+      "get_project": "Przeglądanie szczegółów projektu",
+      "list_phases": "Wyświetlanie faz i sprintów",
+      "list_project_tasks": "Wyświetlanie zadań projektu",
+      "list_project_members": "Wyświetlanie członków projektu",
+      "search_tasks": "Wyszukiwanie zadań",
+      "get_task": "Przeglądanie szczegółów zadania",
+      "list_subtasks": "Wyświetlanie podzadań",
+      "get_my_time": "Przeglądanie zarejestrowanego czasu",
+      "list_time_logs": "Wyświetlanie wpisów czasu",
+      "get_project_budget": "Przeglądanie budżetu projektu",
+      "create_project": "Tworzenie projektu",
+      "create_task": "Tworzenie zadania",
+      "update_task": "Edycja zadania",
+      "update_task_status": "Zmiana statusu zadania",
+      "delete_task": "Trwałe usuwanie zadania",
+      "create_phase": "Tworzenie fazy lub sprintu",
+      "update_phase": "Edycja fazy lub sprintu",
+      "delete_phase": "Usuwanie fazy lub sprintu",
+      "manage_sprint": "Rozpoczynanie lub kończenie sprintu",
+      "log_time": "Rejestrowanie czasu w zadaniu",
+      "add_comment": "Komentowanie zadania",
+      "manage_todo": "Dodawanie lub odhaczanie pozycji do zrobienia"
     }
   },
   "troubleshooting": {

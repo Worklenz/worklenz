@@ -94,26 +94,14 @@
     "vscode": {
       "confirmStep": "Dans VS Code, confirmez l'installation, démarrez le serveur puis connectez-vous.",
       "manualStep": "Exécutez « MCP: Add Server » dans la palette de commandes, choisissez HTTP et collez l'URL du serveur MCP."
-    }
+    },
+    "chooseClient": "Choisissez votre assistant"
   },
   "connect": "Connecter un assistant",
   "capabilities": {
     "title": "Que peut faire votre assistant IA ?",
-    "intro": "Demandez avec vos propres mots. Par exemple :",
-    "showAll": "Voir tout ce qu'il peut faire",
     "copyPrompt": "Copier l'exemple",
     "promptCopied": "Exemple copié dans le presse-papiers.",
-    "columns": {
-      "goal": "Objectif",
-      "example": "Demandez par exemple",
-      "access": "Accès requis"
-    },
-    "notes": {
-      "title": "Bon à savoir",
-      "permissions": "Il ne voit et ne fait que ce que vous êtes autorisé à faire dans Worklenz. La création de projets nécessite un propriétaire ou un administrateur, et les coûts un accès aux finances.",
-      "deletion": "Avec l'accès en lecture et écriture, il peut supprimer définitivement des tâches, des phases et des sprints.",
-      "limits": "Il ne peut pas supprimer de projets, gérer les membres ou la facturation, téléverser des fichiers, ni modifier ou supprimer des commentaires et des saisies de temps."
-    },
     "goals": {
       "planDay": {
         "title": "Organiser ma journée",
@@ -147,6 +135,35 @@
         "title": "Gérer mes choses à faire",
         "prompt": "Ajoute « Appeler le client » à ma liste de choses à faire."
       }
+    },
+    "actionCount": "{{total}} actions",
+    "actions": {
+      "get_my_tasks": "Voir vos tâches",
+      "get_my_notifications": "Consulter vos notifications",
+      "get_my_todos": "Voir votre liste de choses à faire",
+      "list_projects": "Lister les projets",
+      "get_project": "Voir les détails d'un projet",
+      "list_phases": "Lister les phases et sprints",
+      "list_project_tasks": "Lister les tâches d'un projet",
+      "list_project_members": "Lister les membres du projet",
+      "search_tasks": "Rechercher des tâches",
+      "get_task": "Voir les détails d'une tâche",
+      "list_subtasks": "Lister les sous-tâches",
+      "get_my_time": "Voir votre temps saisi",
+      "list_time_logs": "Lister les saisies de temps",
+      "get_project_budget": "Voir le budget d'un projet",
+      "create_project": "Créer un projet",
+      "create_task": "Créer une tâche",
+      "update_task": "Modifier une tâche",
+      "update_task_status": "Changer le statut d'une tâche",
+      "delete_task": "Supprimer définitivement une tâche",
+      "create_phase": "Créer une phase ou un sprint",
+      "update_phase": "Modifier une phase ou un sprint",
+      "delete_phase": "Supprimer une phase ou un sprint",
+      "manage_sprint": "Démarrer ou terminer un sprint",
+      "log_time": "Saisir du temps sur une tâche",
+      "add_comment": "Commenter une tâche",
+      "manage_todo": "Ajouter ou terminer une chose à faire"
     }
   },
   "troubleshooting": {

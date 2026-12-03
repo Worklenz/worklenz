@@ -94,26 +94,14 @@
     "vscode": {
       "confirmStep": "Bestätigen Sie in VS Code die Installation, starten Sie den Server und melden Sie sich an.",
       "manualStep": "Führen Sie „MCP: Add Server“ in der Befehlspalette aus, wählen Sie HTTP und fügen Sie die MCP-Server-URL ein."
-    }
+    },
+    "chooseClient": "Wählen Sie Ihren Assistenten"
   },
   "connect": "Assistent verbinden",
   "capabilities": {
     "title": "Was kann Ihr KI-Assistent?",
-    "intro": "Fragen Sie in eigenen Worten. Zum Beispiel:",
-    "showAll": "Alle Möglichkeiten anzeigen",
     "copyPrompt": "Beispiel kopieren",
     "promptCopied": "Beispiel in die Zwischenablage kopiert.",
-    "columns": {
-      "goal": "Ziel",
-      "example": "Fragen Sie zum Beispiel",
-      "access": "Erforderlicher Zugriff"
-    },
-    "notes": {
-      "title": "Gut zu wissen",
-      "permissions": "Er sieht und tut nur, was Ihnen in Worklenz erlaubt ist. Zum Erstellen von Projekten sind Inhaber- oder Administratorrechte nötig, für Kosten ein Finanzzugriff.",
-      "deletion": "Mit Lese- und Schreibzugriff kann er Aufgaben, Phasen und Sprints dauerhaft löschen.",
-      "limits": "Er kann keine Projekte löschen, keine Mitglieder oder Abrechnung verwalten, keine Dateien hochladen und keine Kommentare oder Zeiteinträge bearbeiten oder löschen."
-    },
     "goals": {
       "planDay": {
         "title": "Meinen Tag planen",
@@ -147,6 +135,35 @@
         "title": "Meine To-dos verwalten",
         "prompt": "Setze „Kunden anrufen“ auf meine To-do-Liste."
       }
+    },
+    "actionCount": "{{total}} Aktionen",
+    "actions": {
+      "get_my_tasks": "Eigene Aufgaben ansehen",
+      "get_my_notifications": "Benachrichtigungen prüfen",
+      "get_my_todos": "To-do-Liste ansehen",
+      "list_projects": "Projekte auflisten",
+      "get_project": "Projektdetails ansehen",
+      "list_phases": "Phasen und Sprints auflisten",
+      "list_project_tasks": "Aufgaben eines Projekts auflisten",
+      "list_project_members": "Projektmitglieder auflisten",
+      "search_tasks": "Aufgaben suchen",
+      "get_task": "Aufgabendetails ansehen",
+      "list_subtasks": "Unteraufgaben auflisten",
+      "get_my_time": "Erfasste Zeit ansehen",
+      "list_time_logs": "Zeiteinträge auflisten",
+      "get_project_budget": "Projektbudget ansehen",
+      "create_project": "Projekt erstellen",
+      "create_task": "Aufgabe erstellen",
+      "update_task": "Aufgabe bearbeiten",
+      "update_task_status": "Aufgabenstatus ändern",
+      "delete_task": "Aufgabe endgültig löschen",
+      "create_phase": "Phase oder Sprint erstellen",
+      "update_phase": "Phase oder Sprint bearbeiten",
+      "delete_phase": "Phase oder Sprint löschen",
+      "manage_sprint": "Sprint starten oder abschließen",
+      "log_time": "Zeit auf eine Aufgabe buchen",
+      "add_comment": "Aufgabe kommentieren",
+      "manage_todo": "To-do hinzufügen oder abhaken"
     }
   },
   "troubleshooting": {

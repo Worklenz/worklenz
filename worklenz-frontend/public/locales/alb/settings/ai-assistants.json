@@ -94,26 +94,14 @@
     "vscode": {
       "confirmStep": "Në VS Code konfirmoni instalimin, nisni serverin dhe identifikohuni.",
       "manualStep": "Ekzekutoni \"MCP: Add Server\" nga paleta e komandave, zgjidhni HTTP dhe ngjitni URL-në e serverit MCP."
-    }
+    },
+    "chooseClient": "Zgjidhni asistentin tuaj"
   },
   "connect": "Lidh një asistent",
   "capabilities": {
     "title": "Çfarë mund të bëjë asistenti juaj AI?",
-    "intro": "Pyesni me fjalët tuaja. Për shembull:",
-    "showAll": "Shihni gjithçka që mund të bëjë",
     "copyPrompt": "Kopjo shembullin",
     "promptCopied": "Shembulli u kopjua në kujtesë.",
-    "columns": {
-      "goal": "Qëllimi",
-      "example": "Pyesni diçka si",
-      "access": "Aksesi i nevojshëm"
-    },
-    "notes": {
-      "title": "Mirë të dihet",
-      "permissions": "Sheh dhe bën vetëm atë që ju lejohet në Worklenz. Krijimi i projekteve kërkon pronar ose administrator, ndërsa kostot kërkojnë akses financiar.",
-      "deletion": "Me akses leximi dhe shkrimi mund të fshijë përgjithmonë detyra, faza dhe sprinte.",
-      "limits": "Nuk mund të fshijë projekte, të menaxhojë anëtarë ose faturime, të ngarkojë skedarë, apo të ndryshojë ose fshijë komente dhe regjistrime kohe."
-    },
     "goals": {
       "planDay": {
         "title": "Planifiko ditën time",
@@ -147,6 +135,35 @@
         "title": "Menaxho gjërat për t'u bërë",
         "prompt": "Shto “Telefono klientin” në listën time të gjërave për t'u bërë."
       }
+    },
+    "actionCount": "{{total}} veprime",
+    "actions": {
+      "get_my_tasks": "Shihni detyrat tuaja",
+      "get_my_notifications": "Kontrolloni njoftimet",
+      "get_my_todos": "Shihni listën tuaj të punëve",
+      "list_projects": "Listoni projektet",
+      "get_project": "Shihni detajet e projektit",
+      "list_phases": "Listoni fazat dhe sprintet",
+      "list_project_tasks": "Listoni detyrat e një projekti",
+      "list_project_members": "Listoni anëtarët e projektit",
+      "search_tasks": "Kërkoni detyra",
+      "get_task": "Shihni detajet e detyrës",
+      "list_subtasks": "Listoni nëndetyrat",
+      "get_my_time": "Shihni kohën tuaj të regjistruar",
+      "list_time_logs": "Listoni regjistrimet e kohës",
+      "get_project_budget": "Shihni buxhetin e projektit",
+      "create_project": "Krijoni një projekt",
+      "create_task": "Krijoni një detyrë",
+      "update_task": "Ndryshoni një detyrë",
+      "update_task_status": "Ndryshoni statusin e detyrës",
+      "delete_task": "Fshini përgjithmonë një detyrë",
+      "create_phase": "Krijoni një fazë ose sprint",
+      "update_phase": "Ndryshoni një fazë ose sprint",
+      "delete_phase": "Fshini një fazë ose sprint",
+      "manage_sprint": "Nisni ose përfundoni një sprint",
+      "log_time": "Regjistroni kohë në një detyrë",
+      "add_comment": "Komentoni një detyrë",
+      "manage_todo": "Shtoni ose përfundoni një punë"
     }
   },
   "troubleshooting": {
