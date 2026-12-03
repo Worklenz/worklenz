@@ -391,8 +391,9 @@ export default class ReportingOverviewExportController extends ReportingOverview
 
     // set table data
     for (const item of results) {
-      const time_spent = { hours: ~~(item.total_minutes_spent / 60), minutes: item.total_minutes_spent % 60 };
-      item.total_minutes_spent = Math.ceil(item.total_seconds_spent / 60);
+      const loggedMinutes = Math.ceil(Number(item.total_seconds_spent || 0) / 60);
+      const time_spent = { hours: ~~(loggedMinutes / 60), minutes: loggedMinutes % 60 };
+      item.total_minutes_spent = loggedMinutes;
 
       sheet.addRow({
         task: item.name,

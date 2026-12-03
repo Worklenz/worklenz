@@ -41,9 +41,13 @@ const TotalTimeUtilization: React.FC<TotalTimeUtilizationProps> = ({
     state => (state.adminCenterReducer as any)?.workPolicySettings
   );
   const utilizationMinThreshold =
-    workPolicySettings?.utilization_optimal_min_threshold_percent ?? 90;
+    workPolicySettings?.utilization_optimal_min_threshold_percent ??
+    totals.utilization_thresholds?.min ??
+    90;
   const utilizationMaxThreshold =
-    workPolicySettings?.utilization_optimal_max_threshold_percent ?? 110;
+    workPolicySettings?.utilization_optimal_max_threshold_percent ??
+    totals.utilization_thresholds?.max ??
+    110;
   const [isVisible, setIsVisible] = useState(() => {
     if (!showToggleButton) return true;
     const stored = localStorage.getItem('totalTimeUtilizationVisible');
@@ -66,12 +70,15 @@ const TotalTimeUtilization: React.FC<TotalTimeUtilizationProps> = ({
     const estimatedHours = parseFloat(totals.total_estimated_hours || '0');
     const utilizationPercent = estimatedHours > 0 ? (timeLogged / estimatedHours) * 100 : 0;
 
+    // Time logged against no expected capacity is over target, not under it
     const status =
-      utilizationPercent < utilizationMinThreshold
-        ? 'under'
-        : utilizationPercent > utilizationMaxThreshold
-          ? 'over'
-          : 'optimal';
+      estimatedHours <= 0 && timeLogged > 0
+        ? 'over'
+        : utilizationPercent < utilizationMinThreshold
+          ? 'under'
+          : utilizationPercent > utilizationMaxThreshold
+            ? 'over'
+            : 'optimal';
     const statusConfigs = {
       under: {
         color: '#faad14',
@@ -300,21 +307,27 @@ const TotalTimeUtilization: React.FC<TotalTimeUtilizationProps> = ({
           <MetricCard
             title={t('variance')}
             value={`${isOver ? '+' : ''}${variance}h`}
-            valueColor={isOver ? colors.variance.colNeg : colors.variance.colPos}
-            subtitle={t(isOver ? 'overCapacity' : 'underCapacity')}
+            valueColor={utilizationData.statusColor}
+            subtitle={t('comparedWithCapacity', { defaultValue: 'Compared with expected capacity' })}
             extra={
               <span
                 style={{
                   padding: '4px 8px',
                   borderRadius: '4px',
-                  backgroundColor: isOver ? colors.variance.bgNeg : colors.variance.bgPos,
+                  backgroundColor: `${utilizationData.statusColor}${isDark ? '20' : '15'}`,
                   fontSize: 10,
-                  color: isOver ? colors.variance.colNeg : colors.variance.colPos,
+                  color: utilizationData.statusColor,
                   fontWeight: 500,
                   whiteSpace: 'normal',
                 }}
               >
-                {t(isOver ? 'considerWorkloadRedistribution' : 'capacityAvailableForNewProjects')}
+                {utilizationData.status === 'over'
+                  ? t('considerWorkloadRedistribution', {
+                      defaultValue: 'Consider workload redistribution',
+                    })
+                  : utilizationData.status === 'optimal'
+                    ? t('withinTargetCapacity', { defaultValue: 'Within target capacity' })
+                    : t('belowTargetCapacity', { defaultValue: 'Below target capacity' })}
               </span>
             }
           />

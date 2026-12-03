@@ -64,6 +64,16 @@ describe('utilization summary', () => {
     expect(screen.queryByText('Under-utilized (Under 90%)')).toBeNull();
   });
 
+  it('does not let the backend default thresholds override the configured policy', () => {
+    render(<TotalTimeUtilization showToggleButton={false} totals={{
+      total_time_logs: '85', total_estimated_hours: '100', total_utilization: '85',
+      utilization_thresholds: { min: 90, max: 110 },
+    }} />);
+
+    expect(screen.queryByText('Under-utilized (Under 90%)')).toBeNull();
+    expect(screen.getByText('Within target capacity')).toBeTruthy();
+  });
+
   it('shows the working-day calculation and time-off deduction', () => {
     render(<TotalTimeUtilization showToggleButton={false} totals={{
       total_time_logs: '871.93', total_estimated_hours: '928',

@@ -4,7 +4,7 @@ import { IWorkLenzResponse } from "../../../interfaces/worklenz-response";
 import { ServerResponse } from "../../../models/server-response";
 import ReportingProjectsBase from "./reporting-projects-base";
 import ReportingControllerBase from "../reporting-controller-base";
-import { parseCalendarDate } from "../reporting-date-range";
+import { parseCalendarDate, validateReportingRequestShape } from "../reporting-date-range";
 import moment from "moment";
 import { DATE_RANGES, TASK_PRIORITY_COLOR_ALPHA } from "../../../shared/constants";
 import { getColor, int, formatDuration, formatLogText } from "../../../shared/utils";
@@ -223,6 +223,11 @@ export default class ReportingProjectsController extends ReportingProjectsBase {
 
   @HandleExceptions()
   public static async getProjectTimeLogs(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
+    const validationError = validateReportingRequestShape(req.body);
+    if (validationError) {
+      return res.status(400).send(new ServerResponse(false, null, validationError));
+    }
+
     const projectId = req.body.id;
     const { duration, date_range } = req.body;
     const userTimezone = req.user?.id ? await this.getUserTimezone(req.user.id) : "UTC";

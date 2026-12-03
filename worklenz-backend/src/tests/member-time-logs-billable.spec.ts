@@ -19,7 +19,7 @@ describe("member time logs billable filter", () => {
 
   it.each([
     [{ billable: true, nonBillable: false }, "tasks.billable IS TRUE"],
-    [{ billable: false, nonBillable: true }, "tasks.billable IS FALSE"],
+    [{ billable: false, nonBillable: true }, "tasks.billable IS NOT TRUE"],
     [{ billable: true, nonBillable: true }, null],
   ])("preserves filtering for %j", async (billable, expectedClause) => {
     (db.query as jest.Mock).mockResolvedValueOnce({ rows: [{ timezone: "UTC" }] })
