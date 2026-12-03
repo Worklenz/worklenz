@@ -94,6 +94,39 @@ export function resolveReportingDateRange(
   }
 }
 
+const reportingTimezone = (timezone: string) => timezone && moment.tz.zone(timezone) ? timezone : "UTC";
+
+/** Today as the viewer's calendar shows it. */
+export function reportingToday(timezone = "UTC"): string {
+  return moment.tz(reportingTimezone(timezone)).format("YYYY-MM-DD");
+}
+
+/** The days a report covers, for an export heading. All time has no start and runs to today. */
+export function reportingPeriodLabel(key: string, dateRange: unknown, timezone = "UTC"): CalendarDateRange {
+  return resolveReportingDateRange(key, dateRange, timezone) || { from: "-", to: reportingToday(timezone) };
+}
+
+/** The "Exported on" stamp of a report file. */
+export function reportingExportDate(timezone = "UTC"): string {
+  return moment.tz(reportingTimezone(timezone)).format("MMM-DD-YYYY");
+}
+
+/** Groups timestamped rows under the day they fall on for the viewer, oldest day first. */
+export function groupByViewerDay<T extends { created_at: string | Date }>(
+  rows: T[],
+  timezone = "UTC"
+): { log_day: string; logs: T[] }[] {
+  const zone = reportingTimezone(timezone);
+  const days = new Map<string, T[]>();
+  for (const row of rows) {
+    const day = moment(row.created_at).tz(zone).format("YYYY-MM-DD");
+    const logs = days.get(day);
+    if (logs) logs.push(row);
+    else days.set(day, [row]);
+  }
+  return Array.from(days.keys()).sort().map(day => ({ log_day: day, logs: days.get(day) as T[] }));
+}
+
 /**
  * Builds a parameterized, timezone-aware half-open [from, to + 1 day) SQL filter
  * for a timestamp column.

@@ -6,7 +6,7 @@ import { IWorkLenzResponse } from "../../interfaces/worklenz-response";
 import { ServerResponse } from "../../models/server-response";
 import { getColor, int, log_error } from "../../shared/utils";
 import ReportingControllerBase from "./reporting-controller-base";
-import { buildTimezoneDateRangeClause, resolveReportingDateRange, validateReportingRequestShape } from "./reporting-date-range";
+import { buildTimezoneDateRangeClause, reportingExportDate, reportingPeriodLabel, resolveReportingDateRange, validateReportingRequestShape } from "./reporting-date-range";
 import { billableClause, includeArchivedProjects, SqlParams } from "./reporting-rules";
 import {
   CapacityCount, capacityThroughDate, countCapacity, DEFAULT_UTILIZATION_THRESHOLDS,
@@ -30,18 +30,18 @@ interface IPersonCapacity {
 }
 
 export default class ReportingAllocationController extends ReportingControllerBase {
-  public static async getTimeLoggedByProjects(projects: string[], users: string[], key: string, dateRange: string[], archived = true, user_id = "", billable: { billable: boolean; nonBillable: boolean }, throwOnError = false): Promise<any> {
+  public static async getTimeLoggedByProjects(projects: string[], users: string[], key: string, dateRange: string[], archived = true, user_id = "", billable: { billable: boolean; nonBillable: boolean }, throwOnError = false, timezone = "UTC"): Promise<any> {
     try {
       // Use SqlHelper.buildInClause for safe IN clauses
       // Start from $2 because $1 is used for 'archived' parameter in subqueries
       const { clause: projectIdsClause, params: projectIdsParams } = SqlHelper.buildInClause(projects, 2);
 
       // For getTotalTimeLogsByUser: duration comes after projectIds, then userIds
-      const { clause: durationClauseForUser, params: durationParamsForUser } = this.getDateRangeClause(key || DATE_RANGES.LAST_WEEK, dateRange, 2 + projectIdsParams.length);
+      const { clause: durationClauseForUser, params: durationParamsForUser } = this.getDateRangeClause(key || DATE_RANGES.LAST_WEEK, dateRange, 2 + projectIdsParams.length, timezone);
       const { clause: userIdsClauseForUser, params: userIdsParamsForUser } = SqlHelper.buildInClause(users, 2 + projectIdsParams.length + durationParamsForUser.length);
 
       // For getTotalTimeLogsByProject: duration comes after projectIds, then userIds
-      const { clause: durationClauseForProject, params: durationParamsForProject } = this.getDateRangeClause(key || DATE_RANGES.LAST_WEEK, dateRange, 2 + projectIdsParams.length);
+      const { clause: durationClauseForProject, params: durationParamsForProject } = this.getDateRangeClause(key || DATE_RANGES.LAST_WEEK, dateRange, 2 + projectIdsParams.length, timezone);
       const { clause: userIdsClauseForProject, params: userIdsParamsForProject } = SqlHelper.buildInClause(users, 2 + projectIdsParams.length + durationParamsForProject.length);
 
       let paramOffset = 2 + projectIdsParams.length + userIdsParamsForProject.length + durationParamsForProject.length;
@@ -203,7 +203,8 @@ export default class ReportingAllocationController extends ReportingControllerBa
     const users = await this.getUserIds(teams);
     const userIds = users.map((u: any) => u.id);
 
-    const { projectTimeLogs, userTimeLogs } = await this.getTimeLoggedByProjects(projectIds, userIds, req.body.duration, req.body.date_range, includeArchivedProjects(req.query.archived), req.user?.id, billable);
+    const userTimezone = req.user?.id ? await this.getUserTimezone(req.user.id) : "UTC";
+    const { projectTimeLogs, userTimeLogs } = await this.getTimeLoggedByProjects(projectIds, userIds, req.body.duration, req.body.date_range, includeArchivedProjects(req.query.archived), req.user?.id, billable, false, userTimezone);
 
     for (const [i, user] of users.entries()) {
       user.total_time = userTimeLogs[i].time_logged;
@@ -211,13 +212,6 @@ export default class ReportingAllocationController extends ReportingControllerBa
 
     return res.status(200).send(new ServerResponse(true, { users, projects: projectTimeLogs }));
   }
-
-  public static formatDurationDate = (date: Date) => {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const day = String(date.getDate()).padStart(2, "0");
-    return `${year}-${month}-${day}`;
-  };
 
   @HandleExceptions()
   public static async export(req: IWorkLenzRequest, res: IWorkLenzResponse) {
@@ -229,43 +223,22 @@ export default class ReportingAllocationController extends ReportingControllerBa
 
     const duration = req.query.duration;
 
-    const dateRange = (req.query.date_range as string)?.split(",");
+    const dateRange = (req.query.date_range as string)?.split(",") || [];
 
-    let start = "-";
-    let end = "-";
-
-    if (dateRange.length === 2) {
-      start = dateRange[0] ? this.formatDurationDate(new Date(dateRange[0])).toString() : "-";
-      end = dateRange[1] ? this.formatDurationDate(new Date(dateRange[1])).toString() : "-";
-    } else {
-      switch (duration) {
-        case DATE_RANGES.YESTERDAY:
-          start = moment().subtract(1, "day").format("YYYY-MM-DD").toString();
-          break;
-        case DATE_RANGES.LAST_WEEK:
-          start = moment().subtract(1, "week").format("YYYY-MM-DD").toString();
-          break;
-        case DATE_RANGES.LAST_MONTH:
-          start = moment().subtract(1, "month").format("YYYY-MM-DD").toString();
-          break;
-        case DATE_RANGES.LAST_QUARTER:
-          start = moment().subtract(3, "months").format("YYYY-MM-DD").toString();
-          break;
-      }
-      end = moment().format("YYYY-MM-DD").toString();
-    }
+    const userTimezone = req.user?.id ? await this.getUserTimezone(req.user.id) : "UTC";
+    const { from: start, to: end } = reportingPeriodLabel((duration as string) || DATE_RANGES.LAST_WEEK, dateRange, userTimezone);
 
     const users = await this.getUserIds(teams);
     const userIds = users.map((u: any) => u.id);
 
-    const { projectTimeLogs, userTimeLogs } = await this.getTimeLoggedByProjects(projectIds, userIds, duration as string, dateRange, includeArchivedProjects(req.query.include_archived), req.user?.id, billable);
+    const { projectTimeLogs, userTimeLogs } = await this.getTimeLoggedByProjects(projectIds, userIds, duration as string, dateRange, includeArchivedProjects(req.query.include_archived), req.user?.id, billable, false, userTimezone);
 
     for (const [i, user] of users.entries()) {
       user.total_time = userTimeLogs[i].time_logged;
     }
 
     // excel file
-    const exportDate = moment().format("MMM-DD-YYYY");
+    const exportDate = reportingExportDate(userTimezone);
     const fileName = `Reporting Time Sheet - ${exportDate}`;
     const workbook = new Excel.Workbook();
 

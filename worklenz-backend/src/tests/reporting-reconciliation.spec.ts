@@ -11,6 +11,7 @@ import { randomUUID } from "crypto";
 import ReportingOverviewController from "../controllers/reporting/overview/reporting-overview-controller";
 import ReportingAllocationController from "../controllers/reporting/reporting-allocation-controller";
 import ReportingMembersController from "../controllers/reporting/reporting-members-controller";
+import ReportingProjectsController from "../controllers/reporting/projects/reporting-projects-controller";
 import ReportingTimeLogsController from "../controllers/reporting/reporting-time-logs-controller";
 import db from "../config/db";
 import { createMockRequest, createMockResponse } from "./utils/express-mock";
@@ -365,5 +366,38 @@ const enabled = process.env.RECONCILIATION_DB === "1";
 
     expect(totals.utilization_state).toBe("over");
     expect(filteredRows.find((row: any) => row.user_id === id.userA).utilization_state).toBe("over");
+  });
+
+  it("runs the member and project reports over the viewer's days", async () => {
+    const call = async (handler: (req: any, res: any) => Promise<unknown>, request: Record<string, unknown>) => {
+      const res = createMockResponse();
+      await handler.call(ReportingMembersController, createMockRequest({ user, ...request }), res);
+      expect(res.body).toMatchObject({ done: true });
+      return res.body.body;
+    };
+    const member = { team_member_id: id.a1, team_id: id.team1 };
+
+    // The entry logged at 20:00 UTC on 31 October is on 1 November in Colombo.
+    const days = await call(ReportingMembersController.getMemberTimelogs, {
+      body: { ...member, date_range: ["2026-11-01", "2026-11-01"], billable: { billable: true, nonBillable: true } },
+    });
+    expect(days.map((day: any) => day.log_day)).toEqual(["2026-11-01"]);
+
+    const projectDays = await call(ReportingProjectsController.getProjectTimeLogs, {
+      body: { id: id.p1, date_range: ["2026-11-01", "2026-11-01"] },
+    });
+    expect(projectDays.map((day: any) => day.log_day)).toEqual(["2026-11-01"]);
+
+    for (const query of [{ date_range: range.join(",") }, { duration: "LAST_WEEK" }, { duration: "ALL_TIME", archived: "false" }]) {
+      await call(ReportingMembersController.getMemberTaskStats, { query: { team_member_id: id.a1, ...query } });
+    }
+    await call(ReportingMembersController.getMemberActivities, { body: { ...member, duration: "LAST_WEEK" } });
+
+    for (const dateRange of [range, []]) {
+      const members = await ReportingMembersController.getMembers(
+        id.team1, "", [], 10, 0, "", [], "LAST_WEEK", dateRange, false, id.viewer, { user, query: {} }
+      );
+      expect(Number(members.total)).toBeGreaterThan(0);
+    }
   });
 });

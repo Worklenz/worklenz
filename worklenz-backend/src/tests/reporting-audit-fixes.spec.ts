@@ -3,7 +3,10 @@ import path from "path";
 import db from "../config/db";
 import {
   buildTimezoneDateRangeClause,
+  groupByViewerDay,
   parseCalendarDate,
+  reportingExportDate,
+  reportingPeriodLabel,
   validateReportingRequestShape,
 } from "../controllers/reporting/reporting-date-range";
 import ReportingControllerBaseWithTimezone from "../controllers/reporting/reporting-controller-base-with-timezone";
@@ -77,14 +80,28 @@ describe("reporting audit fixes", () => {
       const logQuery = query.mock.calls.find(([sql]: [string]) => sql.includes("FROM task_work_log"));
       expect(logQuery).toBeDefined();
       expect(logQuery[0]).not.toContain("[object Object]");
-      expect(logQuery[1]).toEqual([
-        "proj-1",
-        "2026-11-01",
-        "2026-11-30",
-        "Asia/Colombo",
-        "2026-11-01",
-        "2026-11-30",
-      ]);
+      expect(logQuery[1]).toEqual(["proj-1", "2026-11-01", "2026-11-30", "Asia/Colombo"]);
+    });
+  });
+
+  describe("export headings and day groups follow the viewer's calendar", () => {
+    afterEach(() => jest.useRealTimers());
+
+    it("labels presets with the same days the data covers", () => {
+      // 20:00 UTC on 10 March is already 11 March in Colombo
+      jest.useFakeTimers({ doNotFake: ["performance"] }).setSystemTime(new Date("2026-03-10T20:00:00Z"));
+
+      expect(reportingPeriodLabel("LAST_WEEK", [], "Asia/Colombo")).toEqual({ from: "2026-03-04", to: "2026-03-10" });
+      expect(reportingPeriodLabel("LAST_WEEK", [], "UTC")).toEqual({ from: "2026-03-03", to: "2026-03-09" });
+      expect(reportingPeriodLabel("ALL_TIME", [], "Asia/Colombo")).toEqual({ from: "-", to: "2026-03-11" });
+      expect(reportingExportDate("Asia/Colombo")).toBe("Mar-11-2026");
+    });
+
+    it("groups an entry under the viewer's day, oldest first", () => {
+      const rows = [{ created_at: "2026-03-10T20:00:00+00:00" }, { created_at: "2026-03-10T10:00:00+00:00" }];
+
+      expect(groupByViewerDay(rows, "Asia/Colombo").map(group => group.log_day)).toEqual(["2026-03-10", "2026-03-11"]);
+      expect(groupByViewerDay(rows, "UTC")).toEqual([{ log_day: "2026-03-10", logs: rows }]);
     });
   });
 
@@ -275,8 +292,8 @@ describe("reporting audit fixes", () => {
     });
   });
 
-  describe("G1: static guard against moment(dateRange[...]) in reporting controllers", () => {
-    it("has no un-zoned moment(dateRange[...]) calls in controllers/reporting", () => {
+  describe("G1: static guard against server-clock dates in reporting controllers", () => {
+    it("resolves periods through reporting-date-range, never from the server clock", () => {
       const reportingDir = path.resolve(__dirname, "../controllers/reporting");
       const files: string[] = [];
       const walk = (dir: string) => {
@@ -291,7 +308,12 @@ describe("reporting audit fixes", () => {
       const offenders: string[] = [];
       for (const file of files) {
         const content = fs.readFileSync(file, "utf8");
-        if (/moment\(\s*dateRange\[/.test(content)) {
+        const serverClockDates = [
+          /(moment|new Date)\(\s*dateRange\[/, // parses a client date in the server's zone
+          /moment\(\)\s*\.subtract\(/, // builds a preset from the server's clock
+          /CURRENT_DATE\s*-\s*INTERVAL/i,
+        ];
+        if (serverClockDates.some(pattern => pattern.test(content))) {
           offenders.push(path.relative(reportingDir, file));
         }
       }
