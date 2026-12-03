@@ -1652,7 +1652,9 @@ export default class ReportingMembersController extends ReportingControllerBaseW
   }
 
   private static explicitRangeError(range: unknown): string | null {
-    return Array.isArray(range) && range.length === 2 ? validateReportingRequestShape({ date_range: range }) : null;
+    // Nothing selected, including an empty query value, falls back to the preset
+    if (!Array.isArray(range) || (range.length === 1 && range[0] === "")) return null;
+    return validateReportingRequestShape({ date_range: range });
   }
 
   @HandleExceptions()
