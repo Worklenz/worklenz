@@ -253,7 +253,8 @@ describe("resolveTimeLogMoveDestinationAccess", () => {
     expect(mockedCheckProjectRolePermission).toHaveBeenCalledWith(
       "u1",
       "project-2",
-      PROJECT_ROLE_PERMISSIONS.VIEW_PROJECT
+      PROJECT_ROLE_PERMISSIONS.VIEW_PROJECT,
+      undefined
     );
     expect(mockedCanUserEditTask).not.toHaveBeenCalled();
   });
@@ -277,7 +278,7 @@ describe("resolveTimeLogMoveDestinationAccess", () => {
   });
 
   it("allows a same-team destination the caller can view and edit", async () => {
-    mockedDb.query.mockResolvedValueOnce({ rows: [DEST_ROW] } as never);
+    const txClient = { query: jest.fn().mockResolvedValue({ rows: [DEST_ROW] }) };
     mockedCheckProjectRolePermission.mockResolvedValueOnce({
       allowed: true,
       roleName: "Member",
@@ -288,6 +289,7 @@ describe("resolveTimeLogMoveDestinationAccess", () => {
       destinationTaskId: "task-2",
       sourceTeamId: "team-1",
       user: session({ id: "u1", team_id: "team-1" }),
+      client: txClient as never,
     });
 
     expect(result).toEqual({
@@ -301,5 +303,19 @@ describe("resolveTimeLogMoveDestinationAccess", () => {
         location_label: "Dest Project / Dest Task",
       },
     });
+    expect(txClient.query).toHaveBeenCalled();
+    expect(mockedDb.query).not.toHaveBeenCalled();
+    expect(mockedCheckProjectRolePermission).toHaveBeenCalledWith(
+      "u1",
+      "project-2",
+      PROJECT_ROLE_PERMISSIONS.VIEW_PROJECT,
+      txClient
+    );
+    expect(mockedCanUserEditTask).toHaveBeenCalledWith(
+      "u1",
+      "task-2",
+      expect.objectContaining({ id: "u1" }),
+      txClient
+    );
   });
 });

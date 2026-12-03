@@ -187,7 +187,8 @@ export const resolveTimeLogMoveDestinationAccess = async (params: {
     const viewPermission = await checkProjectRolePermission(
       user.id,
       row.project_id,
-      PROJECT_ROLE_PERMISSIONS.VIEW_PROJECT
+      PROJECT_ROLE_PERMISSIONS.VIEW_PROJECT,
+      client
     );
     if (!viewPermission.allowed) {
       return {
