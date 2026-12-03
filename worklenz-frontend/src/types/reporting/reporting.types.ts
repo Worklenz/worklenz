@@ -429,7 +429,8 @@ export interface IRPTTimeTotals {
   changed_entries?: number | null;
   generated_at?: string;
   utilization_state?: 'under' | 'optimal' | 'over';
-  change_cursor?: string;
+  view_snapshot?: string | null;
+  removed_entries?: number | null;
   resolved_range?: { from: string; to: string; timezone: string };
   capacity_breakdown?: IRPTCapacityBreakdown[];
 }

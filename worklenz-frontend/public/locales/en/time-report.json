@@ -116,6 +116,7 @@
   "capacityNotStarted": "This period has not started. Full period capacity: {{hours}} h.",
   "reportGeneratedAt": "Generated {{time}}",
   "periodChangedNotice": "Time entries added or edited for this period since you last viewed it: {{entries}}",
+  "periodRemovedNotice": "Time entries deleted or moved out of this report since you last viewed it: {{entries}}",
   "belowTargetCapacity": "Below target capacity",
   "optimal": "Optimal",
   "noDataAvailable": "No Data Available",
