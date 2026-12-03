@@ -234,6 +234,17 @@ describe("reporting audit fixes", () => {
       expect(validateReportingRequestShape({ date_range: ["2026-11-01", "2026-11-30"], teams: ["t-1"] })).toBeNull();
     });
 
+    it.each(["export", "exportTimeLogs", "exportActivityLogs"] as const)(
+      "refuses an unreadable range in the member %s instead of exporting every date", async handler => {
+        query.mockReset();
+        const res = createMockResponse();
+
+        await ReportingMembersController[handler](createMockRequest({ query: { date_range: "2026-11-01,not-a-date" } }), res);
+
+        expect(res.status).toHaveBeenCalledWith(400);
+        expect(query).not.toHaveBeenCalled();
+      });
+
     it("returns 400 from reporting endpoints on invalid date_range", async () => {
       const badReq = createMockRequest({ body: { id: "p-1", date_range: ["2026-11-30", "2026-11-01"] } });
       const res1 = createMockResponse();

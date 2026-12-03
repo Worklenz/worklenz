@@ -32,6 +32,8 @@ exports.up = (pgm) => pgm.sql(`
     ON task_work_log_removals (user_id, created_at);
   CREATE INDEX IF NOT EXISTS task_work_log_removals_project_idx
     ON task_work_log_removals (project_id, created_at);
+  CREATE INDEX IF NOT EXISTS task_work_log_removals_log_idx
+    ON task_work_log_removals (log_id, id);
 
   CREATE OR REPLACE FUNCTION set_task_work_log_updated_at() RETURNS TRIGGER AS $$
   BEGIN

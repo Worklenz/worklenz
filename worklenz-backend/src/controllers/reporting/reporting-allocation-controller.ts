@@ -6,7 +6,7 @@ import { IWorkLenzResponse } from "../../interfaces/worklenz-response";
 import { ServerResponse } from "../../models/server-response";
 import { getColor, int, log_error } from "../../shared/utils";
 import ReportingControllerBase from "./reporting-controller-base";
-import { buildTimezoneDateRangeClause, reportingExportDate, reportingPeriodLabel, resolveReportingDateRange, validateReportingRequestShape } from "./reporting-date-range";
+import { buildTimezoneDateRangeClause, explicitRangeError, pinReportingPeriod, reportingExportDate, reportingPeriodLabel, resolveReportingDateRange, validateReportingRequestShape } from "./reporting-date-range";
 import { billableClause, includeArchivedProjects, SqlParams } from "./reporting-rules";
 import {
   CapacityCount, capacityThroughDate, countCapacity, DEFAULT_UTILIZATION_THRESHOLDS,
@@ -224,14 +224,20 @@ export default class ReportingAllocationController extends ReportingControllerBa
     const duration = req.query.duration;
 
     const dateRange = (req.query.date_range as string)?.split(",") || [];
+    const rangeError = explicitRangeError(dateRange);
+    if (rangeError) {
+      return res.status(400).send(new ServerResponse(false, null, rangeError));
+    }
 
     const userTimezone = req.user?.id ? await this.getUserTimezone(req.user.id) : "UTC";
-    const { from: start, to: end } = reportingPeriodLabel((duration as string) || DATE_RANGES.LAST_WEEK, dateRange, userTimezone);
+    const periodKey = (duration as string) || DATE_RANGES.LAST_WEEK;
+    const period = pinReportingPeriod(periodKey, dateRange, userTimezone);
+    const { from: start, to: end } = reportingPeriodLabel(periodKey, period, userTimezone);
 
     const users = await this.getUserIds(teams);
     const userIds = users.map((u: any) => u.id);
 
-    const { projectTimeLogs, userTimeLogs } = await this.getTimeLoggedByProjects(projectIds, userIds, duration as string, dateRange, includeArchivedProjects(req.query.include_archived), req.user?.id, billable, false, userTimezone);
+    const { projectTimeLogs, userTimeLogs } = await this.getTimeLoggedByProjects(projectIds, userIds, periodKey, period, includeArchivedProjects(req.query.include_archived), req.user?.id, billable, false, userTimezone);
 
     for (const [i, user] of users.entries()) {
       user.total_time = userTimeLogs[i].time_logged;

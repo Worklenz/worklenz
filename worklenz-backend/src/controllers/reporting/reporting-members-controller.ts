@@ -9,7 +9,7 @@ import { DATE_RANGES, TASK_PRIORITY_COLOR_ALPHA } from "../../shared/constants";
 import { formatDuration, getColor, int } from "../../shared/utils";
 import ReportingControllerBaseWithTimezone from "./reporting-controller-base-with-timezone";
 import ReportingControllerBase from "./reporting-controller-base";
-import { buildTimezoneDateRangeClause, groupByViewerDay, parseCalendarDate, reportingExportDate, reportingPeriodLabel, reportingToday, resolveReportingDateRange, validateReportingRequestShape } from "./reporting-date-range";
+import { buildTimezoneDateRangeClause, explicitRangeError, groupByViewerDay, parseCalendarDate, pinReportingPeriod, reportingExportDate, reportingPeriodLabel, reportingToday, resolveReportingDateRange } from "./reporting-date-range";
 import { includeArchivedProjects } from "./reporting-rules";
 import Excel from "exceljs";
 
@@ -107,7 +107,8 @@ export default class ReportingMembersController extends ReportingControllerBaseW
     userId: string,
     req?: any,
     practiceIds: string[] = [],
-    departmentIds: string[] = []
+    departmentIds: string[] = [],
+    viewerTimezone?: string
   ) {
 
     const sortDirection = req?.query?.order === "desc" ? "DESC" : "ASC";
@@ -117,7 +118,7 @@ export default class ReportingMembersController extends ReportingControllerBaseW
         ? `LOWER(BTRIM(tmiv.name)) ${sortDirection} NULLS LAST, tmiv.team_member_id ASC`
         : "last_user_activity DESC NULLS LAST, tmiv.team_member_id ASC";
 
-    const userTimezone = req?.user?.id ? await this.getUserTimezone(req.user.id) : "UTC";
+    const userTimezone = viewerTimezone || (req?.user?.id ? await this.getUserTimezone(req.user.id) : "UTC");
 
     // Use parameterized queries
     // Note: $1 is teamId, searchParams use $2+, teamIdsParams follow searchParams
@@ -499,13 +500,18 @@ export default class ReportingMembersController extends ReportingControllerBaseW
     if (typeof date_range === "string") {
       dateRange = date_range.split(",");
     }
+    const rangeError = explicitRangeError(dateRange);
+    if (rangeError) {
+      return res.status(400).send(new ServerResponse(false, null, rangeError));
+    }
 
     const teamId = this.getCurrentTeamId(req);
     const teamName = (req.query.team_name as string)?.trim() || null;
     const userTimezone = await this.getUserTimezone(req.user?.id as string);
-    // Named before the query, so a slow read across midnight cannot shift the heading.
+    // Named right before the query, which takes the viewer's timezone from here, so that both
+    // read the same day.
     const { from: start, to: end } = reportingPeriodLabel((duration as string) || DATE_RANGES.LAST_WEEK, dateRange, userTimezone);
-    const result = await this.getMembers(teamId as string, "", [], null, null, "", [], duration as string, dateRange, archived, req.user?.id as string, req);
+    const result = await this.getMembers(teamId as string, "", [], null, null, "", [], duration as string, dateRange, archived, req.user?.id as string, req, [], [], userTimezone);
 
     // excel file
     const exportDate = reportingExportDate(userTimezone);
@@ -589,20 +595,22 @@ export default class ReportingMembersController extends ReportingControllerBaseW
       dateRange = date_range.split(",");
     }
 
+    const rangeError = explicitRangeError(dateRange);
+    if (rangeError) {
+      return res.status(400).send(new ServerResponse(false, null, rangeError));
+    }
+
     // Get user timezone for proper date filtering
     const userTimezone = await this.getUserTimezone(req.user?.id as string);
+    const periodKey = (duration as string) || DATE_RANGES.LAST_WEEK;
+    const period = pinReportingPeriod(periodKey, dateRange, userTimezone);
     // $1 => team_id, $2 => team_member_id, so date params start at $3
-    const durationClauseResult = this.getDateRangeClauseWithTimezoneParams(
-      (duration as string) || DATE_RANGES.LAST_WEEK,
-      dateRange,
-      userTimezone,
-      3
-    );
+    const durationClauseResult = this.getDateRangeClauseWithTimezoneParams(periodKey, period, userTimezone, 3);
     const durationClause = durationClauseResult.clause;
     const durationParams = durationClauseResult.params;
 
     const memberName = (req.query.member_name as string)?.trim() || null;
-    const { from: start, to: end } = reportingPeriodLabel((duration as string) || DATE_RANGES.LAST_WEEK, dateRange, userTimezone);
+    const { from: start, to: end } = reportingPeriodLabel(periodKey, period, userTimezone);
 
     const logGroups = await this.memberTimeLogsData(
       durationClause,
@@ -678,11 +686,18 @@ export default class ReportingMembersController extends ReportingControllerBaseW
       dateRange = date_range.split(",");
     }
 
+    const rangeError = explicitRangeError(dateRange);
+    if (rangeError) {
+      return res.status(400).send(new ServerResponse(false, null, rangeError));
+    }
+
     const userTimezone = await this.getUserTimezone(req.user?.id as string);
+    const periodKey = (duration as string) || DATE_RANGES.LAST_WEEK;
+    const period = pinReportingPeriod(periodKey, dateRange, userTimezone);
     // $1 => team_id, $2 => team_member_id, so date params start at $3
     const { clause: durationClause, params: durationParams } = ReportingMembersController.getDateRangeClauseMembers(
-      duration as string || DATE_RANGES.LAST_WEEK,
-      dateRange,
+      periodKey,
+      period,
       "tal",
       3,
       userTimezone
@@ -690,7 +705,7 @@ export default class ReportingMembersController extends ReportingControllerBaseW
 
     const memberName = (req.query.member_name as string)?.trim() || null;
 
-    const { from: start, to: end } = reportingPeriodLabel((duration as string) || DATE_RANGES.LAST_WEEK, dateRange, userTimezone);
+    const { from: start, to: end } = reportingPeriodLabel(periodKey, period, userTimezone);
     const logGroups = await this.memberActivityLogsData(durationClause, team_id as string, team_member_id as string, includeArchived, req.user?.id as string, userTimezone, durationParams);
 
     const exportDate = reportingExportDate(userTimezone);
@@ -1230,7 +1245,7 @@ export default class ReportingMembersController extends ReportingControllerBaseW
     const { team_member_id, duration, date_range, billable, search } = req.body || {};
 
     // An unreadable explicit range must not silently become "all time"
-    const rangeError = this.explicitRangeError(date_range);
+    const rangeError = explicitRangeError(date_range);
     if (rangeError) {
       return res.status(400).send(new ServerResponse(false, null, rangeError));
     }
@@ -1326,19 +1341,12 @@ export default class ReportingMembersController extends ReportingControllerBaseW
     return res.status(200).send(new ServerResponse(true, groups));
   }
 
-  private static explicitRangeError(range: unknown): string | null {
-    // Nothing selected, including an empty value, falls back to the preset
-    if (range === undefined || range === null || range === "") return null;
-    if (Array.isArray(range) && range.length === 1 && range[0] === "") return null;
-    return validateReportingRequestShape({ date_range: range });
-  }
-
   @HandleExceptions()
   public static async exportTimelogsFlatCSV(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<void> {
     res.setHeader("Deprecation", "true");
     res.setHeader("Link", '</api/v1/reporting/time-logs/export>; rel="successor-version"');
     const { teamMemberId, duration, dateRange, billable, search } = this.parseTimelogExportQueryParams(req);
-    const rangeError = this.explicitRangeError(dateRange?.split(","));
+    const rangeError = explicitRangeError(dateRange?.split(","));
     if (rangeError) {
       res.status(400).send(new ServerResponse(false, null, rangeError));
       return;
@@ -1533,7 +1541,7 @@ export default class ReportingMembersController extends ReportingControllerBaseW
     res.setHeader("Deprecation", "true");
     res.setHeader("Link", '</api/v1/reporting/time-logs/export>; rel="successor-version"');
     const { teamMemberId, duration, dateRange, billable, search } = this.parseTimelogExportQueryParams(req);
-    const rangeError = this.explicitRangeError(dateRange?.split(","));
+    const rangeError = explicitRangeError(dateRange?.split(","));
     if (rangeError) {
       res.status(400).send(new ServerResponse(false, null, rangeError));
       return;

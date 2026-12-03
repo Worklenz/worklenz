@@ -29,7 +29,15 @@ export function parseSnapshot(value: unknown): string | null {
 export const changedSince = (alias: string, since: string): string =>
   `${alias}.changed_xid IS NOT NULL AND NOT pg_visible_in_snapshot(${alias}.changed_xid, ${since}::pg_snapshot)`;
 
-/** A removal in `alias` of an entry the snapshot in `since` could still see. */
+const unseen = (alias: string, since: string): string =>
+  `NOT pg_visible_in_snapshot(${alias}.removed_xid, ${since}::pg_snapshot)`;
+
+/**
+ * A removal in `alias` of an entry as the snapshot in `since` saw it. Only the first removal the
+ * snapshot missed holds that position; later ones are places the entry has been in between.
+ */
 export const removedSince = (alias: string, since: string): string =>
   `(${alias}.inserted_xid IS NULL OR pg_visible_in_snapshot(${alias}.inserted_xid, ${since}::pg_snapshot))`
-  + ` AND NOT pg_visible_in_snapshot(${alias}.removed_xid, ${since}::pg_snapshot)`;
+  + ` AND ${unseen(alias, since)}`
+  + ` AND NOT EXISTS (SELECT 1 FROM task_work_log_removals earlier`
+  + ` WHERE earlier.log_id = ${alias}.log_id AND earlier.id < ${alias}.id AND ${unseen("earlier", since)})`;

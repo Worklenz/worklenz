@@ -101,6 +101,15 @@ export function reportingToday(timezone = "UTC"): string {
   return moment.tz(reportingTimezone(timezone)).format("YYYY-MM-DD");
 }
 
+/**
+ * The bounds of a period as of now, to hand to both a query and its export heading so that
+ * midnight cannot pass between them. All time has none, so the input is returned.
+ */
+export function pinReportingPeriod(key: string, dateRange: string[], timezone = "UTC"): string[] {
+  const period = resolveReportingDateRange(key, dateRange, timezone);
+  return period ? [period.from, period.to] : dateRange;
+}
+
 /** The days a report covers, for an export heading. All time has no start and runs to today. */
 export function reportingPeriodLabel(key: string, dateRange: unknown, timezone = "UTC"): CalendarDateRange {
   return resolveReportingDateRange(key, dateRange, timezone) || { from: "-", to: reportingToday(timezone) };
@@ -184,4 +193,14 @@ export function validateReportingRequestShape(payload: Record<string, unknown> |
   }
 
   return null;
+}
+
+/**
+ * Why a `date_range` taken from a query string cannot be used, or null. Nothing selected,
+ * including an empty value, falls back to the preset.
+ */
+export function explicitRangeError(range: unknown): string | null {
+  if (range === undefined || range === null || range === "") return null;
+  if (Array.isArray(range) && range.length === 1 && range[0] === "") return null;
+  return validateReportingRequestShape({ date_range: range });
 }

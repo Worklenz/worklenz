@@ -28,9 +28,8 @@ describe("organization utilization thresholds", () => {
   });
 
   it("saves a valid band for the owner's organization", async () => {
-    query.mockResolvedValueOnce({
-      rows: [{ utilization_optimal_min_threshold_percent: "80", previous_min: "90", previous_max: "110" }],
-    });
+    const saved = { utilization_optimal_min_threshold_percent: "80", utilization_optimal_max_threshold_percent: "100" };
+    query.mockResolvedValueOnce({ rows: [{ ...saved, previous_min: "90", previous_max: "110" }] });
     const res = createMockResponse();
 
     await AdminCenterOrganizationController.updateUtilizationThresholds(
@@ -39,7 +38,9 @@ describe("organization utilization thresholds", () => {
 
     expect(res.status).toHaveBeenCalledWith(200);
     expect(query.mock.calls[0][1]).toEqual([80, 100, "owner"]);
-    expect(logAuditEvent).toHaveBeenCalledWith(expect.objectContaining({ oldValue: '{"min":90,"max":110}' }));
-    expect(res.body.body).toEqual({ utilization_optimal_min_threshold_percent: "80" });
+    expect(logAuditEvent).toHaveBeenCalledWith(expect.objectContaining({
+      oldValue: '{"min":90,"max":110}', newValue: '{"min":80,"max":100}',
+    }));
+    expect(res.body.body).toEqual(saved);
   });
 });

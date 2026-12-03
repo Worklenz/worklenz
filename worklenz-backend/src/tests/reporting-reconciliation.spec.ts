@@ -344,7 +344,26 @@ const enabled = process.env.RECONCILIATION_DB === "1";
 
     expect(await changes(seen, { search: "invoice" })).toMatchObject({ changed_entries: 0, removed_entries: 1 });
     expect(await changes(seen, { search: "meeting" })).toMatchObject({ changed_entries: 1, removed_entries: 0 });
+    // Both descriptions match this one.
+    expect(await changes(seen, { search: "i" })).toMatchObject({ changed_entries: 1, removed_entries: 0 });
     expect(await changes(seen)).toMatchObject({ changed_entries: 1, removed_entries: 0 });
+  });
+
+  it("judges a removal by where the entry was when last viewed, not by places it passed through", async () => {
+    const logId = await addLog(id.userA, id.task1, "2026-11-28T06:00:00Z");
+    const on = async (day: string, changes_since?: string) => {
+      const { totals } = await timeSheet({ date_range: [day, day], changes_since });
+      return { seen: totals.view_snapshot as string, counts: [totals.changed_entries, totals.removed_entries] };
+    };
+    const was = (await on("2026-11-28")).seen;
+    const passed = (await on("2026-11-29")).seen;
+
+    for (const to of ["2026-11-29T06:00:00Z", "2026-11-30T06:00:00Z"]) {
+      await db.query("UPDATE task_work_log SET created_at = $2 WHERE id = $1", [logId, to]);
+    }
+
+    expect((await on("2026-11-28", was)).counts).toEqual([0, 1]);
+    expect((await on("2026-11-29", passed)).counts).toEqual([0, 0]);
   });
 
   it("counts an entry moved between two people in the report once, as changed", async () => {
