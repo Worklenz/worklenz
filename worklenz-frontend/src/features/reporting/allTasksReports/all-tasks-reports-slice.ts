@@ -46,6 +46,10 @@ interface AllTasksReportsState {
   stats: IAllTasksStats;
   isLoading: boolean;
   error: string | null;
+  taskEditVersion: number;
+  fetchTaskEditVersion: number;
+  activeFetchRequestId: string | null;
+  needsRefresh: boolean;
 
   // View settings
   viewMode: AllTasksViewMode;
@@ -114,6 +118,10 @@ const initialState: AllTasksReportsState = {
   },
   isLoading: false,
   error: null,
+  taskEditVersion: 0,
+  fetchTaskEditVersion: 0,
+  activeFetchRequestId: null,
+  needsRefresh: false,
 
   viewMode: 'table',
   groupBy: 'none',
@@ -307,6 +315,7 @@ const allTasksReportsSlice = createSlice({
       state,
       action: PayloadAction<{ id: string; assignees?: IProjectTask['assignees']; names?: IProjectTask['names'] }>
     ) => {
+      state.taskEditVersion += 1;
       const task = state.tasksList.find(t => t.id === action.payload.id);
       if (!task) return;
       task.assignees = action.payload.assignees;
@@ -317,6 +326,7 @@ const allTasksReportsSlice = createSlice({
       state,
       action: PayloadAction<{ id: string; end_date: string | null }>
     ) => {
+      state.taskEditVersion += 1;
       const { id, end_date } = action.payload;
       const previousTask = findReportTask(state, id);
       const wasOverdue = previousTask?.is_overdue === true;
@@ -341,6 +351,7 @@ const allTasksReportsSlice = createSlice({
       state,
       action: PayloadAction<{ id: string; total_minutes: number }>
     ) => {
+      state.taskEditVersion += 1;
       const { id, total_minutes } = action.payload;
       const applyEstimation = (task: IProjectTask) => {
         const totalMinutes = total_minutes || 0;
@@ -396,6 +407,7 @@ const allTasksReportsSlice = createSlice({
         statusCategory,
       } = action.payload;
 
+      state.taskEditVersion += 1;
       const previousTask = findReportTask(state, id);
       const wasOverdue = previousTask?.is_overdue === true;
       const applyStatus = (task: IProjectTask) => {
@@ -456,6 +468,7 @@ const allTasksReportsSlice = createSlice({
       const { id, priority_id, priority_name, color_code, color_code_dark, priority_value } =
         action.payload;
 
+      state.taskEditVersion += 1;
       const applyPriority = (task: IProjectTask) => {
         if (priority_id !== undefined) {
           task.priority_id = priority_id;
@@ -685,12 +698,21 @@ const allTasksReportsSlice = createSlice({
         state.teamsLoaded = false;
       })
 
-      .addCase(fetchAllTasks.pending, state => {
+      .addCase(fetchAllTasks.pending, (state, action) => {
         state.isLoading = true;
         state.error = null;
+        state.needsRefresh = false;
+        state.activeFetchRequestId = action.meta.requestId;
+        state.fetchTaskEditVersion = state.taskEditVersion;
       })
       .addCase(fetchAllTasks.fulfilled, (state, action) => {
+        if (state.activeFetchRequestId !== action.meta.requestId) return;
+        state.activeFetchRequestId = null;
         state.isLoading = false;
+        if (state.fetchTaskEditVersion !== state.taskEditVersion) {
+          state.needsRefresh = true;
+          return;
+        }
         state.tasksList = action.payload.data || [];
         state.total = action.payload.total || 0;
         state.stats = action.payload.stats || initialState.stats;
@@ -702,6 +724,8 @@ const allTasksReportsSlice = createSlice({
         }
       })
       .addCase(fetchAllTasks.rejected, (state, action) => {
+        if (state.activeFetchRequestId !== action.meta.requestId) return;
+        state.activeFetchRequestId = null;
         state.isLoading = false;
         state.error = action.error.message || 'Failed to fetch tasks';
       });

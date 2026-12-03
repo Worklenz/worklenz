@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, Suspense } from 'react';
+import { memo, useEffect, useMemo, useRef, Suspense } from 'react';
 import {
   Table,
   TableColumnsType,
@@ -84,11 +84,22 @@ const AllTasksReportsTable = () => {
       ),
     [tasksList, groupedTasks]
   );
+  const reportTaskIdsRef = useRef(reportTaskIds);
+  const timeLogRefreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const needsRefresh = useAppSelector(state => state.allTasksReportsReducer.needsRefresh);
 
   const isDarkMode = useAppSelector(state => state.themeReducer.mode === 'dark');
 
   // Get filter options for columns
   const filterOptions = useAllTasksReportsFilterOptions();
+
+  useEffect(() => {
+    reportTaskIdsRef.current = reportTaskIds;
+  }, [reportTaskIds]);
+
+  useEffect(() => {
+    if (needsRefresh) dispatch(fetchAllTasks());
+  }, [needsRefresh, dispatch]);
 
   // Keep report fields in sync with socket updates. Time-log events only carry
   // a task ID, so refetch that report page to refresh logged-time totals.
@@ -141,8 +152,12 @@ const AllTasksReportsTable = () => {
     };
 
     const handleTimeLogUpdate = (data: { task_id: string } | null) => {
-      if (!data?.task_id || !reportTaskIds.has(data.task_id)) return;
-      dispatch(fetchAllTasks());
+      if (!data?.task_id || !reportTaskIdsRef.current.has(data.task_id)) return;
+      if (timeLogRefreshTimerRef.current) clearTimeout(timeLogRefreshTimerRef.current);
+      timeLogRefreshTimerRef.current = setTimeout(() => {
+        timeLogRefreshTimerRef.current = null;
+        dispatch(fetchAllTasks());
+      }, 150);
     };
 
     socket.on(SocketEvents.TASK_STATUS_CHANGE.toString(), handleStatusChange);
@@ -157,8 +172,12 @@ const AllTasksReportsTable = () => {
       socket.off(SocketEvents.TASK_END_DATE_CHANGE.toString(), handleDueDateChange);
       socket.off(SocketEvents.TASK_TIME_ESTIMATION_CHANGE.toString(), handleEstimationChange);
       socket.off(SocketEvents.TASK_TIME_LOG_UPDATED.toString(), handleTimeLogUpdate);
+      if (timeLogRefreshTimerRef.current) {
+        clearTimeout(timeLogRefreshTimerRef.current);
+        timeLogRefreshTimerRef.current = null;
+      }
     };
-  }, [socket, dispatch, reportTaskIds]);
+  }, [socket, dispatch]);
 
   const handleTaskClick = (task: IProjectTask) => {
     if (!task.id || !task.project_id) return;

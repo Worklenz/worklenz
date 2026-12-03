@@ -6,6 +6,7 @@ import reducer, {
   updateTaskPriority,
   updateTaskStatus,
   setCompletionStatus,
+  fetchAllTasks,
 } from './all-tasks-reports-slice';
 import { IProjectTask } from '@/types/project/projectTasksViewModel.types';
 
@@ -278,5 +279,46 @@ describe('allTasksReportsSlice task date and estimation updates', () => {
     );
     expect(noLongerOverlogged.tasksList[0].overlogged_time_string).toBeNull();
     expect(noLongerOverlogged.groupedTasks[0].tasks[0].overlogged_time_string).toBeNull();
+  });
+
+  it('skips stale refresh results after a socket estimate update', () => {
+    const task = {
+      ...baseTask,
+      total_minutes: 60,
+      total_time_string: '1h 0m',
+      time_spent_seconds: 7200,
+      overlogged_time_string: '1h 0m',
+    };
+    const state = withTask(task);
+    state.total = 1;
+    state.stats = { ...state.stats, totalTasks: 1, overdueTasks: 1 };
+
+    const pending = reducer(state, fetchAllTasks.pending('refresh-1', undefined));
+    const edited = reducer(
+      pending,
+      updateTaskEstimation({ id: 'task-1', total_minutes: 90 })
+    );
+    const staleTask = { ...task };
+    const staleResponse = reducer(
+      edited,
+      fetchAllTasks.fulfilled(
+        {
+          data: [staleTask],
+          total: 99,
+          stats: { ...state.stats, totalTasks: 99, overdueTasks: 99 },
+          groups: [{ id: 'g1', name: 'Group', color: '#ccc', tasks: [staleTask] }],
+        },
+        'refresh-1',
+        undefined
+      )
+    );
+
+    expect(staleResponse.tasksList[0].total_time_string).toBe('1h 30m');
+    expect(staleResponse.tasksList[0].overlogged_time_string).toBe('0h 30m');
+    expect(staleResponse.groupedTasks[0].tasks[0].total_time_string).toBe('1h 30m');
+    expect(staleResponse.total).toBe(1);
+    expect(staleResponse.stats.totalTasks).toBe(1);
+    expect(staleResponse.stats.overdueTasks).toBe(1);
+    expect(staleResponse.needsRefresh).toBe(true);
   });
 });
