@@ -273,6 +273,7 @@ reportingApiRouter.post("/members/timelogs-flat",
   safeControllerFunction(ReportingMembersController.getTimelogsFlat)
 );
 reportingApiRouter.post("/time-logs", teamOwnerOrAdminValidator, safeControllerFunction(ReportingTimeLogsController.getTimeLogs));
+reportingApiRouter.post("/time-logs/changes", teamOwnerOrAdminValidator, safeControllerFunction(ReportingTimeLogsController.getTimeLogChanges));
 reportingApiRouter.post("/time-logs/groups", teamOwnerOrAdminValidator, safeControllerFunction(ReportingTimeLogsController.getTimeLogGroups));
 reportingApiRouter.get("/time-logs/members", teamOwnerOrAdminValidator, safeControllerFunction(ReportingTimeLogsController.getTimeLogMembers));
 reportingApiRouter.get("/time-logs/projects", teamOwnerOrAdminValidator, safeControllerFunction(ReportingTimeLogsController.getTimeLogProjects));

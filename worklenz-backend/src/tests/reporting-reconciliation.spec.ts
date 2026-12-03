@@ -209,40 +209,122 @@ const enabled = process.env.RECONCILIATION_DB === "1";
     expect(stats).toMatchObject({ completed: 0, assigned: 0 });
   });
 
-  it("reports an entry edited since the report was last viewed", async () => {
-    const before = await db.query("SELECT NOW() AS now");
-    const changesSince = new Date(before.rows[0].now).toISOString();
-    expect((await timeSheet({ changes_since: changesSince })).totals.changed_entries).toBe(0);
+  const changes = async (since?: string, body: Record<string, unknown> = {}) => {
+    const req = createMockRequest({
+      user, body: { date_from: range[0], date_to: range[1], changes_since: since, ...body },
+    });
+    const res = createMockResponse();
+    await ReportingTimeLogsController.getTimeLogChanges(req, res);
+    expect(res.body).toMatchObject({ done: true });
+    return res.body.body;
+  };
+
+  const snapshots = async () => ({
+    sheet: (await timeSheet()).totals.view_snapshot as string,
+    logs: (await changes()).view_snapshot as string,
+  });
+
+  const since = async (seen: { sheet: string; logs: string }) => {
+    const sheet = (await timeSheet({ changes_since: seen.sheet })).totals;
+    const logs = await changes(seen.logs);
+    return {
+      sheet: [sheet.changed_entries, sheet.removed_entries],
+      logs: [logs.changed_entries, logs.removed_entries],
+    };
+  };
+
+  const addLog = async (userId: string, taskId: string, createdAt: string) => {
+    const logId = randomUUID();
+    await db.query(
+      "INSERT INTO task_work_log (id, time_spent, task_id, user_id, created_at) VALUES ($1, 60, $2, $3, $4)",
+      [logId, taskId, userId, createdAt]
+    );
+    return logId;
+  };
+
+  it("reports an entry edited since the report was last viewed, once", async () => {
+    const seen = await snapshots();
+    expect(await since(seen)).toEqual({ sheet: [0, 0], logs: [0, 0] });
 
     await db.query("UPDATE task_work_log SET time_spent = 3601 WHERE id = $1", [id.editedLog]);
 
-    expect((await timeSheet({ changes_since: changesSince })).totals.changed_entries).toBe(1);
+    expect(await since(seen)).toEqual({ sheet: [1, 0], logs: [1, 0] });
+    expect(await since(await snapshots())).toEqual({ sheet: [0, 0], logs: [0, 0] });
   });
 
-  it("still reports an edit that was committing while the report was read", async () => {
+  it("neither misses an edit committing during the view nor repeats one already shown", async () => {
     const writer = await db.connect();
-    let cursor: string;
+    let seen: { sheet: string; logs: string };
     try {
       await writer.query("BEGIN");
       await writer.query("UPDATE task_work_log SET time_spent = 3602 WHERE id = $1", [id.editedLog]);
-      cursor = (await timeSheet()).totals.change_cursor;
+      // Committed while the other write is still open: this view includes it.
+      await addLog(id.userA, id.task1, "2026-11-20T07:00:00Z");
+      seen = await snapshots();
+      expect(await since(seen)).toEqual({ sheet: [0, 0], logs: [0, 0] });
       await writer.query("COMMIT");
     } finally {
       writer.release();
     }
 
-    expect((await timeSheet({ changes_since: cursor })).totals.changed_entries).toBe(1);
+    expect(await since(seen)).toEqual({ sheet: [1, 0], logs: [1, 0] });
   });
 
   it("counts imported past work as a new entry", async () => {
-    const cursor = (await timeSheet()).totals.change_cursor;
-    await db.query(
-      `INSERT INTO task_work_log (time_spent, task_id, user_id, created_at, updated_at)
-       VALUES (60, $1, $2, $3, $3)`,
-      [id.task1, id.userA, "2026-11-20T06:00:00Z"]
-    );
+    const seen = await snapshots();
+    await addLog(id.userA, id.task1, "2026-11-20T06:00:00Z");
 
-    expect((await timeSheet({ changes_since: cursor })).totals.changed_entries).toBe(1);
+    expect(await since(seen)).toEqual({ sheet: [1, 0], logs: [1, 0] });
+  });
+
+  it("reports deleted entries and entries moved out of the period", async () => {
+    const deleted = await addLog(id.userA, id.task1, "2026-11-21T06:00:00Z");
+    const moved = await addLog(id.userA, id.task1, "2026-11-22T06:00:00Z");
+    const seen = await snapshots();
+
+    await db.query("DELETE FROM task_work_log WHERE id = $1", [deleted]);
+    await db.query("UPDATE task_work_log SET created_at = '2026-12-02T06:00:00Z' WHERE id = $1", [moved]);
+
+    expect(await since(seen)).toEqual({ sheet: [0, 2], logs: [0, 2] });
+  });
+
+  it("counts an entry moved within the period as edited, not removed", async () => {
+    const moved = await addLog(id.userA, id.task1, "2026-11-23T06:00:00Z");
+    const seen = await snapshots();
+
+    await db.query("UPDATE task_work_log SET created_at = '2026-11-24T06:00:00Z' WHERE id = $1", [moved]);
+
+    expect(await since(seen)).toEqual({ sheet: [1, 0], logs: [1, 0] });
+  });
+
+  it("ignores an entry added and removed between two views", async () => {
+    const seen = await snapshots();
+    const brief = await addLog(id.userA, id.task1, "2026-11-25T06:00:00Z");
+    await db.query("DELETE FROM task_work_log WHERE id = $1", [brief]);
+
+    expect(await since(seen)).toEqual({ sheet: [0, 0], logs: [0, 0] });
+  });
+
+  it("reports the entries of a deleted task as removed", async () => {
+    const taskId = randomUUID();
+    const client = await db.connect();
+    try {
+      await client.query("SET session_replication_role = replica");
+      await client.query(
+        `INSERT INTO tasks (id, project_id, name, task_no, billable, priority_id, reporter_id, status_id)
+         VALUES ($1, $2, 'Short lived', 99, TRUE, $3, $4, $5)`,
+        [taskId, id.p1, randomUUID(), id.viewer, randomUUID()]
+      );
+    } finally {
+      await client.query("SET session_replication_role = DEFAULT");
+      client.release();
+    }
+    await addLog(id.userA, taskId, "2026-11-26T06:00:00Z");
+    const seen = await snapshots();
+
+    await db.query("DELETE FROM tasks WHERE id = $1", [taskId]);
+
+    expect(await since(seen)).toEqual({ sheet: [0, 1], logs: [0, 1] });
   });
 
   it("starts all-time capacity no later than the first logged day", async () => {

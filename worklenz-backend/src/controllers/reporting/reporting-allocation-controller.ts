@@ -6,12 +6,13 @@ import { IWorkLenzResponse } from "../../interfaces/worklenz-response";
 import { ServerResponse } from "../../models/server-response";
 import { getColor, int, log_error } from "../../shared/utils";
 import ReportingControllerBase from "./reporting-controller-base";
-import { buildTimezoneDateRangeClause, parseTimestamp, resolveReportingDateRange, validateReportingRequestShape } from "./reporting-date-range";
+import { buildTimezoneDateRangeClause, resolveReportingDateRange, validateReportingRequestShape } from "./reporting-date-range";
 import { billableClause, includeArchivedProjects, SqlParams } from "./reporting-rules";
 import {
   CapacityCount, capacityThroughDate, countCapacity, DEFAULT_UTILIZATION_THRESHOLDS,
   capacityState, loadTeamCapacityConfig, loadTimeOff, UtilizationState, UtilizationThresholds,
 } from "./reporting-capacity";
+import { changedSince, parseSnapshot, removedSince } from "./reporting-change-tracking";
 import { DATE_RANGES } from "../../shared/constants";
 import Excel from "exceljs";
 import { SqlHelper } from "../../shared/sql-helpers";
@@ -22,7 +23,7 @@ enum IToggleOptions {
 
 interface IPersonCapacity {
   team_member_id: string; user_id: string; team_id: string; team_name: string; email: string; name: string;
-  color_code: string; deactivated: boolean; logged_time: number; logged_to_date: number; changed_entries: number;
+  color_code: string; deactivated: boolean; logged_time: number; logged_to_date: number; changed_entries: number; removed_entries: number;
   value: number; utilized_hours: string; total_working_hours: number; full_period_working_hours: number;
   over_under_utilized_hours: string; utilization_percent: string; utilization_state: UtilizationState;
   thresholds: UtilizationThresholds; hours_per_day: number; count: CapacityCount;
@@ -664,9 +665,26 @@ export default class ReportingAllocationController extends ReportingControllerBa
     const throughIndex = extra.values.length;
     const throughParam = extra.add(capacityThrough);
     const timezoneParam = extra.add(tz);
-    const changesSince = parseTimestamp(req.body.changes_since);
-    const changedEntries = changesSince
-      ? `COUNT(*) FILTER (WHERE twl.updated_at > ${extra.add(changesSince)}::timestamptz)`
+    const changesSince = parseSnapshot(req.body.changes_since);
+    const sinceParam = changesSince ? extra.add(changesSince) : "";
+    const changedIds = changesSince
+      ? `ARRAY_AGG(twl.id) FILTER (WHERE ${changedSince("twl", sinceParam)})`
+      : "NULL::uuid[]";
+    // Entries that left this report: deleted, or moved outside its filters.
+    const removedEntries = changesSince
+      ? `(SELECT COUNT(DISTINCT twl.log_id)
+            FROM task_work_log_removals twl
+           CROSS JOIN LATERAL (SELECT twl.billable) t
+            JOIN projects p ON p.id = twl.project_id
+           WHERE twl.user_id = tmiv.user_id
+             ${customDurationClause}
+             ${conditionalProjectsFilter}
+             ${conditionalCategoriesFilter}
+             ${archivedClause}
+             ${billableQuery}
+             AND p.team_id = tmiv.team_id
+             AND ${removedSince("twl", sinceParam)}
+             AND twl.log_id <> ALL(COALESCE(logs.changed_ids, '{}')))`
       : "0";
 
     // The member picker lists current members, so selecting all of them also
@@ -685,15 +703,17 @@ export default class ReportingAllocationController extends ReportingControllerBa
         tmiv.active,
         logs.logged_time,
         logs.logged_to_date,
-        logs.changed_entries,
-        logs.first_log_day
+        COALESCE(CARDINALITY(logs.changed_ids), 0) AS changed_entries,
+        gone.removed_entries,
+        logs.first_log_day,
+        pg_current_snapshot()::text AS view_snapshot
       FROM team_member_info_view tmiv
       CROSS JOIN LATERAL (
         SELECT COALESCE(SUM(twl.time_spent), 0) AS logged_time,
                COALESCE(SUM(twl.time_spent) FILTER (
                  WHERE twl.created_at < ((${throughParam}::date + 1)::timestamp AT TIME ZONE ${timezoneParam}::text)
                ), 0) AS logged_to_date,
-               ${changedEntries}::INT AS changed_entries,
+               ${changedIds} AS changed_ids,
                TO_CHAR(MIN(twl.created_at AT TIME ZONE ${timezoneParam}::text), 'YYYY-MM-DD') AS first_log_day
           FROM task_work_log twl
           LEFT JOIN tasks t ON t.id = twl.task_id
@@ -706,15 +726,14 @@ export default class ReportingAllocationController extends ReportingControllerBa
            ${billableQuery}
            AND p.team_id = tmiv.team_id
       ) logs
+      CROSS JOIN LATERAL (SELECT ${removedEntries}::INT AS removed_entries) gone
       WHERE tmiv.team_id IN (${teamIdsClause})
-        AND (tmiv.active IS TRUE OR logs.logged_time > 0)
+        AND (tmiv.active IS TRUE OR logs.logged_time > 0 OR gone.removed_entries > 0)
         ${practicesFilter}
         ${departmentsFilter}
         ${memberScope}
       ORDER BY tmiv.name, tmiv.team_member_id;`;
 
-    // Taken before the logs are read, so nothing this report misses is marked as seen.
-    const changeCursor = await this.getChangeCursor();
     let result = await db.query(q, extra.values);
     if (isAllTime) {
       // The start comes from the same read as the totals, so it covers exactly the time counted.
@@ -733,7 +752,12 @@ export default class ReportingAllocationController extends ReportingControllerBa
       }
       range = { ...range, from };
     }
-    const people = await this.summarisePeople(result.rows, range, capacityThrough);
+    // A past member whose only entries were removed is not listed, but the removal is still reported.
+    const listed = result.rows.filter(row => row.active !== false || Number(row.logged_time) > 0);
+    const unlistedRemovals = result.rows
+      .filter(row => !listed.includes(row))
+      .reduce((total, row) => total + Number(row.removed_entries || 0), 0);
+    const people = await this.summarisePeople(listed, range, capacityThrough);
 
     const utilization = (req.body.utilization || []) as string[];
     let filteredRows = utilization.length > 0
@@ -792,33 +816,14 @@ export default class ReportingAllocationController extends ReportingControllerBa
         utilization_state: capacityState(loggedToDate, capacity, thresholds),
         utilization_thresholds: thresholds,
         generated_at: new Date().toISOString(),
-        change_cursor: changeCursor,
+        // The snapshot the totals were read from; sent back as `changes_since` next time.
+        view_snapshot: result.rows[0]?.view_snapshot ?? null,
         changed_entries: changesSince ? sum(person => person.changed_entries) : null,
+        removed_entries: changesSince ? sum(person => person.removed_entries) + unlistedRemovals : null,
         resolved_range: { ...range, timezone: tz },
         capacity_breakdown: [...capacityBreakdown.values()],
       },
     }));
-  }
-
-  /**
-   * The point up to which time log changes are certainly visible to a read that
-   * starts now: the current time, or the start of the oldest transaction still
-   * writing to the log, whose entries are not visible yet.
-   */
-  private static async getChangeCursor(): Promise<string> {
-    // Read first: a writer that the lock sample misses stamps its rows after this.
-    const bound = await db.query("SELECT clock_timestamp() AS upper_bound");
-    const result = await db.query(
-      `SELECT LEAST($1::timestamptz, MIN(a.xact_start)) - INTERVAL '1 millisecond' AS change_cursor
-         FROM pg_locks l
-         JOIN pg_stat_activity a ON a.pid = l.pid
-        WHERE l.relation = 'task_work_log'::regclass
-          AND l.mode = 'RowExclusiveLock'
-          AND a.datname = current_database()
-          AND a.pid <> pg_backend_pid()`,
-      [bound.rows[0]?.upper_bound ?? new Date()]
-    );
-    return new Date(result.rows[0]?.change_cursor ?? Date.now()).toISOString();
   }
 
   /**
@@ -874,6 +879,7 @@ export default class ReportingAllocationController extends ReportingControllerBa
         logged_time: logged,
         logged_to_date: loggedToDate,
         changed_entries: total("changed_entries"),
+        removed_entries: total("removed_entries"),
         value: parseFloat(hours.toFixed(2)),
         utilized_hours: hours.toFixed(2),
         total_working_hours: capacity,
