@@ -5,6 +5,7 @@ import reducer, {
   updateTaskEstimation,
   updateTaskPriority,
   updateTaskStatus,
+  setCompletionStatus,
 } from './all-tasks-reports-slice';
 import { IProjectTask } from '@/types/project/projectTasksViewModel.types';
 
@@ -143,6 +144,32 @@ describe('allTasksReportsSlice task date and estimation updates', () => {
     expect(next.tasksList[0].is_overdue).toBe(true);
     expect(next.groupedTasks[0].tasks[0].is_overdue).toBe(true);
     expect(next.stats.overdueTasks).toBe(1);
+  });
+
+  it('does not increment overdue stats for a completed-filtered report', () => {
+    const initial = reducer(
+      withTask({
+        ...baseTask,
+        report_date: dayjs().format('YYYY-MM-DD'),
+        end_date: dayjs().subtract(2, 'day').format('YYYY-MM-DD'),
+        is_completed: true,
+        is_overdue: false,
+        overdue_days: null,
+      }),
+      setCompletionStatus('completed')
+    );
+
+    const next = reducer(
+      initial,
+      updateTaskStatus({
+        id: 'task-1',
+        statusCategory: { is_done: false },
+      })
+    );
+
+    expect(next.tasksList[0].is_completed).toBe(false);
+    expect(next.tasksList[0].is_overdue).toBe(true);
+    expect(next.stats.overdueTasks).toBe(0);
   });
 
   it('does not mark completed tasks as overdue', () => {

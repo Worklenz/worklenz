@@ -180,8 +180,10 @@ const updateOverdueTaskCount = (
   wasOverdue: boolean,
   isOverdue: boolean
 ) => {
-  if (wasOverdue === isOverdue) return;
-  state.stats.overdueTasks = Math.max(0, state.stats.overdueTasks + (isOverdue ? 1 : -1));
+  const wasIncluded = wasOverdue && state.completionStatus !== 'completed';
+  const isIncluded = isOverdue && state.completionStatus !== 'completed';
+  if (wasIncluded === isIncluded) return;
+  state.stats.overdueTasks = Math.max(0, state.stats.overdueTasks + (isIncluded ? 1 : -1));
 };
 
 // ─── Async Thunks ────────────────────────────────────────────────────────────

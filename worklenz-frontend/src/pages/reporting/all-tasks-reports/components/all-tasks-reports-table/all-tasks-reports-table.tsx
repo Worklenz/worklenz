@@ -63,6 +63,7 @@ const AllTasksReportsTable = () => {
 
   const {
     tasksList,
+    groupedTasks,
     total,
     isLoading,
     index,
@@ -74,13 +75,23 @@ const AllTasksReportsTable = () => {
     selectedAssignees,
   } = useAppSelector(state => state.allTasksReportsReducer);
 
+  const reportTaskIds = useMemo(
+    () =>
+      new Set(
+        [...tasksList, ...groupedTasks.flatMap(group => group.tasks)]
+          .map(task => task.id)
+          .filter((id): id is string => Boolean(id))
+      ),
+    [tasksList, groupedTasks]
+  );
+
   const isDarkMode = useAppSelector(state => state.themeReducer.mode === 'dark');
 
   // Get filter options for columns
   const filterOptions = useAllTasksReportsFilterOptions();
 
-  // Keep task fields in sync when the task drawer (or another client) changes
-  // them over the socket — without refetching the full report.
+  // Keep report fields in sync with socket updates. Time-log events only carry
+  // a task ID, so refetch that report page to refresh logged-time totals.
   useEffect(() => {
     if (!socket) return;
 
@@ -129,18 +140,25 @@ const AllTasksReportsTable = () => {
       );
     };
 
+    const handleTimeLogUpdate = (data: { task_id: string } | null) => {
+      if (!data?.task_id || !reportTaskIds.has(data.task_id)) return;
+      dispatch(fetchAllTasks());
+    };
+
     socket.on(SocketEvents.TASK_STATUS_CHANGE.toString(), handleStatusChange);
     socket.on(SocketEvents.TASK_PRIORITY_CHANGE.toString(), handlePriorityChange);
     socket.on(SocketEvents.TASK_END_DATE_CHANGE.toString(), handleDueDateChange);
     socket.on(SocketEvents.TASK_TIME_ESTIMATION_CHANGE.toString(), handleEstimationChange);
+    socket.on(SocketEvents.TASK_TIME_LOG_UPDATED.toString(), handleTimeLogUpdate);
 
     return () => {
       socket.off(SocketEvents.TASK_STATUS_CHANGE.toString(), handleStatusChange);
       socket.off(SocketEvents.TASK_PRIORITY_CHANGE.toString(), handlePriorityChange);
       socket.off(SocketEvents.TASK_END_DATE_CHANGE.toString(), handleDueDateChange);
       socket.off(SocketEvents.TASK_TIME_ESTIMATION_CHANGE.toString(), handleEstimationChange);
+      socket.off(SocketEvents.TASK_TIME_LOG_UPDATED.toString(), handleTimeLogUpdate);
     };
-  }, [socket, dispatch]);
+  }, [socket, dispatch, reportTaskIds]);
 
   const handleTaskClick = (task: IProjectTask) => {
     if (!task.id || !task.project_id) return;
