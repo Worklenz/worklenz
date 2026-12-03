@@ -160,10 +160,6 @@
         "question": "Er wurde mit dem falschen Arbeitsbereich verbunden",
         "answer": "Eine Verbindung nutzt den Arbeitsbereich, der beim Genehmigen aktiv ist. Wechseln Sie in Worklenz den Arbeitsbereich und verbinden Sie erneut."
       },
-      "switchedWorkspace": {
-        "question": "Nach dem Wechsel des Arbeitsbereichs funktioniert er nicht mehr",
-        "answer": "Eine Verbindung funktioniert nur, solange ihr Arbeitsbereich aktiv ist. Wechseln Sie zurück oder verbinden Sie erneut."
-      },
       "readOnly": {
         "question": "Er kann nichts erstellen oder ändern",
         "answer": "Vermutlich wurde er mit „Nur lesen“ verbunden. Trennen Sie ihn in Ihrem Assistenten, verbinden Sie erneut und wählen Sie „Lesen und schreiben“."

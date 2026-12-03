@@ -160,10 +160,6 @@
         "question": "Il s'est connecté au mauvais espace de travail",
         "answer": "Une connexion utilise l'espace de travail actif au moment de l'approbation. Changez d'espace de travail dans Worklenz, puis reconnectez."
       },
-      "switchedWorkspace": {
-        "question": "Il ne fonctionne plus depuis que j'ai changé d'espace de travail",
-        "answer": "Une connexion ne fonctionne que lorsque son espace de travail est actif. Revenez-y ou reconnectez."
-      },
       "readOnly": {
         "question": "Il ne peut rien créer ni modifier",
         "answer": "Il a probablement été connecté en Lecture seule. Déconnectez-le dans votre assistant, reconnectez-le et choisissez Lecture et écriture."

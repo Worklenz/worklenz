@@ -71,6 +71,7 @@ export const AiAssistantsSettings: React.FC = () => {
 
   // Only the newest list request may update the page, so a slow one can't restore a revoked row.
   const latestRequest = useRef(0);
+  const finishedRefreshes = useRef(0);
 
   const refreshConnections = useCallback(async () => {
     const request = ++latestRequest.current;
@@ -89,6 +90,7 @@ export const AiAssistantsSettings: React.FC = () => {
       logger.error('Failed to load MCP connections', error);
       setHasError(true);
     }
+    finishedRefreshes.current += 1;
     setIsLoading(false);
   }, []);
 
@@ -102,10 +104,13 @@ export const AiAssistantsSettings: React.FC = () => {
   // Background check used while the guide is open: no spinner, no error toast.
   const checkConnections = useCallback(async () => {
     const request = latestRequest.current;
+    const finished = finishedRefreshes.current;
     try {
       const response = await mcpConnectionsApiService.list(true);
-      // A full refresh started in the meantime has newer data.
-      if (request !== latestRequest.current || !response.done || !response.body) return null;
+      // A full refresh that started or finished in the meantime may have newer data.
+      const isOutdated =
+        request !== latestRequest.current || finished !== finishedRefreshes.current;
+      if (isOutdated || !response.done || !response.body) return null;
       setData(response.body);
       return response.body.my_connections;
     } catch (error) {
@@ -114,7 +119,7 @@ export const AiAssistantsSettings: React.FC = () => {
     }
   }, []);
 
-  const newConnection = useNewMcpConnection(isGuideOpen, checkConnections);
+  const newConnection = useNewMcpConnection(isGuideOpen, checkConnections, data?.my_connections);
 
   useEffect(() => {
     if (!newConnection) return;

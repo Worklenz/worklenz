@@ -1,24 +1,30 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { IMcpConnection } from '@/types/mcp/mcp-oauth.types';
 
 export const CONNECTION_CHECK_INTERVAL_MS = 5000;
 
 /**
- * While `active`, checks the user's connections and returns one that appeared after watching began.
+ * While `active`, checks the user's connections and returns one that was not among
+ * `listedConnections` when watching began.
  * Checks pause while the tab is hidden and run again as soon as the user comes back.
  */
 export const useNewMcpConnection = (
   active: boolean,
-  fetchConnections: () => Promise<IMcpConnection[] | null>
+  fetchConnections: () => Promise<IMcpConnection[] | null>,
+  listedConnections?: IMcpConnection[]
 ): IMcpConnection | null => {
   const [connection, setConnection] = useState<IMcpConnection | null>(null);
+  // Read once when watching begins; later list updates must not move the starting point.
+  const listed = useRef(listedConnections);
+  listed.current = listedConnections;
 
   useEffect(() => {
     if (!active) return;
 
     let isWatching = true;
     let isChecking = false;
-    let knownIds: Set<string> | null = null;
+    // Taken from the page's list so that a connection approved before the first check still counts.
+    let knownIds = listed.current ? new Set(listed.current.map(row => row.id)) : null;
 
     const check = async () => {
       if (isChecking || document.hidden) return;

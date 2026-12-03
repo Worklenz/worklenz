@@ -160,10 +160,6 @@
         "question": "Połączył się z niewłaściwym obszarem roboczym",
         "answer": "Połączenie używa obszaru roboczego aktywnego w chwili zatwierdzenia. Przełącz obszar w Worklenz i połącz ponownie."
       },
-      "switchedWorkspace": {
-        "question": "Przestał działać po zmianie obszaru roboczego",
-        "answer": "Połączenie działa tylko wtedy, gdy jego obszar roboczy jest aktywny. Przełącz się z powrotem lub połącz ponownie."
-      },
       "readOnly": {
         "question": "Nie może niczego tworzyć ani zmieniać",
         "answer": "Prawdopodobnie połączono go tylko do odczytu. Rozłącz go w asystencie, połącz ponownie i wybierz odczyt i zapis."

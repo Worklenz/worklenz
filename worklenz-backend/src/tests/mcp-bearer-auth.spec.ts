@@ -98,11 +98,36 @@ describe("mcpBearerAuth", () => {
     expect(res.body.body.code).toBe("insufficient_scope");
   });
 
-  it("refuses when the user's active workspace differs from the connection's", async () => {
+  it("loads the connection's workspace when the user is working in another one", async () => {
+    mockedDb.query.mockResolvedValueOnce(createQueryResult([connection({ team_id: "t-other" })]));
+    mockedDeserialize.mockImplementation((_u, done, teamId) => done(null, { ...businessUser, team_id: teamId ?? "t-1" }));
+    const { req, next } = await run();
+    expect(next).toHaveBeenCalledTimes(1);
+    expect(req.user.team_id).toBe("t-other");
+    expect(mockedDeserialize.mock.calls[1][2]).toBe("t-other");
+  });
+
+  it("does not build a special session when the workspaces already match", async () => {
+    mockedDb.query.mockResolvedValueOnce(createQueryResult([connection()]));
+    await run();
+    expect(mockedDeserialize).toHaveBeenCalledTimes(1);
+    expect(mockedDeserialize.mock.calls[0][2]).toBeUndefined();
+  });
+
+  it("refuses when the session cannot be built for the connection's workspace", async () => {
     mockedDb.query.mockResolvedValueOnce(createQueryResult([connection({ team_id: "t-other" })]));
     const { res, next } = await run();
     expect(res.statusCode).toBe(403);
     expect(res.body.body.code).toBe("workspace_mismatch");
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it("applies the plan of the connection's workspace, not of the active one", async () => {
+    mockedDb.query.mockResolvedValueOnce(createQueryResult([connection({ team_id: "t-other" })]));
+    mockedDeserialize.mockImplementation((_u, done, teamId) =>
+      done(null, teamId ? { ...proLtdUser, team_id: teamId } : businessUser));
+    const { res, next } = await run();
+    expect(res.body.body.code).toBe("plan_required");
     expect(next).not.toHaveBeenCalled();
   });
 
