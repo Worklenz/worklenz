@@ -172,7 +172,8 @@ export const McpAuthorizePage: React.FC = () => {
       const grantWrite = access === 'write' && state.preview.requested_scopes.includes('write');
       const response = await mcpOAuthApiService.approve(
         state.params,
-        grantWrite ? ['read', 'write'] : ['read']
+        grantWrite ? ['read', 'write'] : ['read'],
+        state.preview.workspace_id
       );
       if (response.done) {
         trackMixpanelEvent(evt_mcp_authorize_approve, {

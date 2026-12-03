@@ -21,6 +21,7 @@ export interface IMcpAuthorizePreview {
   allowed: boolean;
   blocked_reason: McpBlockedReason;
   is_lifetime_deal: boolean;
+  workspace_id: string | null;
   workspace_name: string | null;
 }
 

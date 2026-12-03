@@ -23,11 +23,12 @@ export const mcpOAuthApiService = {
 
   async approve(
     params: IMcpAuthorizeParams,
-    scopes: McpScope[]
+    scopes: McpScope[],
+    teamId: string | null
   ): Promise<IServerResponse<IMcpRedirect>> {
     const response = await apiClient.post<IServerResponse<IMcpRedirect>>(
       `${API_BASE_URL}/approve`,
-      { ...params, scopes },
+      { ...params, scopes, team_id: teamId },
       silent
     );
     return response.data;

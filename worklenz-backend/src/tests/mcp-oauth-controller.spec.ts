@@ -79,7 +79,7 @@ describe("McpOAuthController", () => {
 
   describe("approve", () => {
     it("issues a code bound to the user's active workspace and redirects with state and issuer", async () => {
-      const res = await call("approve", { body: { ...authorizeParams(), scopes: ["read"] } });
+      const res = await call("approve", { body: { ...authorizeParams(), team_id: "t-1", scopes: ["read"] } });
       expect(mockedCreateCode).toHaveBeenCalledWith({
         client: CLIENT, userId: "u-1", teamId: "t-1", organizationId: "o-1",
         scopes: ["read"], redirectUri: REDIRECT, codeChallenge: CHALLENGE,
@@ -91,13 +91,22 @@ describe("McpOAuthController", () => {
       expect(target.searchParams.get("iss")).toBe("https://app.example.com");
     });
 
+    it.each([["another workspace", "t-2"], ["no workspace", undefined]])(
+      "issues no code when the request names %s",
+      async (_name, team_id) => {
+        const res = await call("approve", { body: { ...authorizeParams(), team_id } });
+        expect(res.body).toMatchObject({ done: false, body: { code: "workspace_changed" } });
+        expect(mockedCreateCode).not.toHaveBeenCalled();
+      }
+    );
+
     it("defaults to read-only when no scopes are chosen", async () => {
-      await call("approve", { body: authorizeParams() });
+      await call("approve", { body: { ...authorizeParams(), team_id: "t-1" } });
       expect(mockedCreateCode).toHaveBeenCalledWith(expect.objectContaining({ scopes: ["read"] }));
     });
 
     it("never grants more than the client asked for", async () => {
-      const res = await call("approve", { body: { ...authorizeParams({ scope: "read" }), scopes: ["read", "write"] } });
+      const res = await call("approve", { body: { ...authorizeParams({ scope: "read" }), team_id: "t-1", scopes: ["read", "write"] } });
       expect(res.body.done).toBe(false);
       expect(mockedCreateCode).not.toHaveBeenCalled();
     });
@@ -105,7 +114,7 @@ describe("McpOAuthController", () => {
     it.each([["bad type", ["read", 5]], ["unknown scope", ["admin"]], ["not an array", "read"]])(
       "rejects malformed scope selections (%s)",
       async (_name, scopes) => {
-        const res = await call("approve", { body: { ...authorizeParams(), scopes } });
+        const res = await call("approve", { body: { ...authorizeParams(), team_id: "t-1", scopes } });
         expect(res.body.done).toBe(false);
         expect(mockedCreateCode).not.toHaveBeenCalled();
       }
@@ -113,24 +122,24 @@ describe("McpOAuthController", () => {
 
     it("issues no code to Pro users or guests", async () => {
       mockedCanUse.mockReturnValue(false);
-      const blocked = await call("approve", { body: authorizeParams() });
+      const blocked = await call("approve", { body: { ...authorizeParams(), team_id: "t-1" } });
       expect(blocked.body).toMatchObject({ done: false, body: { code: "plan_required" } });
 
       mockedCanUse.mockReturnValue(true);
-      const guest = await call("approve", { body: authorizeParams(), u: user({ is_guest: true }) });
+      const guest = await call("approve", { body: { ...authorizeParams(), team_id: "t-1" }, u: user({ is_guest: true }) });
       expect(guest.body).toMatchObject({ done: false, body: { code: "guest" } });
       expect(mockedCreateCode).not.toHaveBeenCalled();
     });
 
     it("refuses an unregistered redirect URI instead of redirecting to it", async () => {
-      const res = await call("approve", { body: authorizeParams({ redirect_uri: "https://evil.example.com/cb" }) });
+      const res = await call("approve", { body: { ...authorizeParams({ redirect_uri: "https://evil.example.com/cb" }), team_id: "t-1" } });
       expect(res.body.done).toBe(false);
       expect(res.body.body?.redirect_url).toBeUndefined();
       expect(mockedCreateCode).not.toHaveBeenCalled();
     });
 
     it("refuses when the workspace cannot be determined", async () => {
-      const res = await call("approve", { body: authorizeParams(), u: user({ organization_id: undefined }) });
+      const res = await call("approve", { body: { ...authorizeParams(), team_id: "t-1" }, u: user({ organization_id: undefined }) });
       expect(res.body.done).toBe(false);
       expect(mockedCreateCode).not.toHaveBeenCalled();
     });

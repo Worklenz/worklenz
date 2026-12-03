@@ -398,6 +398,8 @@ export default class TasksController extends TasksControllerBase {
     res: IWorkLenzResponse,
   ): Promise<IWorkLenzResponse> {
     const userId = req.user?.id as string;
+    // Access was checked against the URL id, so nothing below may act on a different one.
+    req.body.id = req.params.id;
 
     const q = `SELECT update_task($1) AS task;`;
     const { expected_updated_at: expectedUpdatedAt, ...body } = req.body;
@@ -412,7 +414,7 @@ export default class TasksController extends TasksControllerBase {
         );
         if (!unchanged.rows.length) return null;
         const change = await this.applyStatusChange(client, userId, req.params.id, body.status_id);
-        const updated = await client.query(q, [JSON.stringify({ ...body, id: req.params.id })]);
+        const updated = await client.query(q, [JSON.stringify(body)]);
         return { change, rows: updated.rows };
       });
       if (!guarded) {
@@ -477,9 +479,9 @@ export default class TasksController extends TasksControllerBase {
       return res.status(200).send(new ServerResponse(false, { completed_deps: false }, "Task has incomplete dependencies and cannot be marked as done."));
     }
 
-    // Capture the old status before it changes, for the activity log.
+    // The task and the status must both belong to this project.
     const oldStatusResult = await db.query(
-      `SELECT t.status_id, ts.project_id AS status_project_id
+      `SELECT ts.project_id AS status_project_id
          FROM tasks t
          LEFT JOIN task_statuses ts ON ts.id = $2
         WHERE t.id = $1 AND t.project_id = $3;`,
@@ -489,10 +491,12 @@ export default class TasksController extends TasksControllerBase {
     if (!taskRow || taskRow.status_project_id !== project_id) {
       return res.status(200).send(new ServerResponse(false, {}, "Task or status not found in this project."));
     }
-    const oldStatusId: string | null = taskRow.status_id ?? null;
 
     const q = `SELECT update_task_status($1, $2, $3, $4, $5) AS status;`;
     const persisted = await this.inTransaction(async (client) => {
+      // Lock the row so the activity log records the status this write actually replaces.
+      const locked = await client.query("SELECT status_id FROM tasks WHERE id = $1 FOR UPDATE;", [task_id]);
+      const oldStatusId: string | null = locked.rows[0]?.status_id ?? null;
       const change = await this.applyStatusChange(client, userId, task_id, status_id);
       const result = await client.query(q, [
         task_id,
@@ -501,7 +505,7 @@ export default class TasksController extends TasksControllerBase {
         from_index,
         to_index,
       ]);
-      return result.rows[0]?.status ? { change } : null;
+      return result.rows[0]?.status ? { change, oldStatusId } : null;
     });
     if (persisted) {
       this.publishStatusChange(userId, task_id, persisted.change);
@@ -510,7 +514,7 @@ export default class TasksController extends TasksControllerBase {
         user_id: userId,
         attribute_type: IActivityLogAttributeTypes.STATUS,
         log_type: IActivityLogChangeType.UPDATE,
-        old_value: oldStatusId,
+        old_value: persisted.oldStatusId,
         new_value: status_id,
       }).catch(log_error);
 
