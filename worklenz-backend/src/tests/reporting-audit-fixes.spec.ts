@@ -248,6 +248,34 @@ describe("reporting audit fixes", () => {
         }
       });
 
+    it("queries the days the member export heading names, even across midnight", async () => {
+      jest.useFakeTimers({ doNotFake: ["performance"], now: new Date("2026-11-10T23:59:59Z") });
+      const getMembers = ReportingMembersController.getMembers;
+      const spy = jest.spyOn(ReportingMembersController, "getMembers").mockImplementation((...args) => {
+        jest.setSystemTime(new Date("2026-11-11T00:00:01Z"));
+        return getMembers.apply(ReportingMembersController, args);
+      });
+      try {
+        query.mockReset();
+        query.mockImplementation(async (sql: string) => {
+          if (sql.includes("tz.name as timezone")) return { rows: [{ timezone: "UTC" }] };
+          if (sql.includes("FROM team_member_info_view tmiv")) throw new Error("stop after the query");
+          return { rows: [] };
+        });
+
+        await ReportingMembersController.export(
+          createMockRequest({ user: { id: "user-1", team_id: "team-1" }, query: { duration: "LAST_WEEK" } }), createMockResponse()
+        )?.catch(() => undefined);
+
+        const [, params] = query.mock.calls.find(([sql]: [string]) => sql.includes("FROM team_member_info_view tmiv"));
+        expect(params).toEqual(expect.arrayContaining(["2026-11-03", "2026-11-09"]));
+        expect(params).not.toContain("2026-11-04");
+      } finally {
+        spy.mockRestore();
+        jest.useRealTimers();
+      }
+    });
+
     it("reads a repeated date_range as the range it spells out", () => {
       expect(readQueryDateRange(["2026-11-01", "2026-11-30"])).toEqual({ dateRange: ["2026-11-01", "2026-11-30"], error: null });
       expect(readQueryDateRange("")).toEqual({ dateRange: [""], error: null });

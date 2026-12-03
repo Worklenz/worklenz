@@ -108,7 +108,8 @@ export default class ReportingMembersController extends ReportingControllerBaseW
     req?: any,
     practiceIds: string[] = [],
     departmentIds: string[] = [],
-    viewerTimezone?: string
+    // Passed by a caller that has already named the period, so that this query covers those days.
+    pinned?: { timezone: string; period: string[] }
   ) {
 
     const sortDirection = req?.query?.order === "desc" ? "DESC" : "ASC";
@@ -118,7 +119,7 @@ export default class ReportingMembersController extends ReportingControllerBaseW
         ? `LOWER(BTRIM(tmiv.name)) ${sortDirection} NULLS LAST, tmiv.team_member_id ASC`
         : "last_user_activity DESC NULLS LAST, tmiv.team_member_id ASC";
 
-    const userTimezone = viewerTimezone || (req?.user?.id ? await this.getUserTimezone(req.user.id) : "UTC");
+    const userTimezone = pinned?.timezone || (req?.user?.id ? await this.getUserTimezone(req.user.id) : "UTC");
 
     // Use parameterized queries
     // Note: $1 is teamId, searchParams use $2+, teamIdsParams follow searchParams
@@ -132,12 +133,13 @@ export default class ReportingMembersController extends ReportingControllerBaseW
       paramOffset += 1;
     }
 
-    const assignClauseResult = this.memberAssignDurationFilter(key, dateRange, paramOffset, userTimezone);
+    const period = pinned?.period ?? dateRange;
+    const assignClauseResult = this.memberAssignDurationFilter(key, period, paramOffset, userTimezone);
     const assignClause = assignClauseResult.clause;
     const assignParams = assignClauseResult.params;
     paramOffset += assignParams.length;
 
-    const completedDurationResult = this.completedDurationFilter(key, dateRange, paramOffset, userTimezone);
+    const completedDurationResult = this.completedDurationFilter(key, period, paramOffset, userTimezone);
     const completedDurationClasue = completedDurationResult.clause;
     const completedParams = completedDurationResult.params;
     paramOffset += completedParams.length;
@@ -152,7 +154,7 @@ export default class ReportingMembersController extends ReportingControllerBaseW
     const activityLogParams = activityLogCreationResult.params;
     paramOffset += activityLogParams.length;
     
-    const timeLogDateRangeResult = this.getTimeLogDateRangeClause(key, dateRange, paramOffset, userTimezone);
+    const timeLogDateRangeResult = this.getTimeLogDateRangeClause(key, period, paramOffset, userTimezone);
     const timeLogDateRangeClause = timeLogDateRangeResult.clause;
     const timeLogParams = timeLogDateRangeResult.params;
     paramOffset += timeLogParams.length;
@@ -504,10 +506,10 @@ export default class ReportingMembersController extends ReportingControllerBaseW
     const teamId = this.getCurrentTeamId(req);
     const teamName = (req.query.team_name as string)?.trim() || null;
     const userTimezone = await this.getUserTimezone(req.user?.id as string);
-    // Named right before the query, which takes the viewer's timezone from here, so that both
-    // read the same day.
-    const { from: start, to: end } = reportingPeriodLabel((duration as string) || DATE_RANGES.LAST_WEEK, dateRange, userTimezone);
-    const result = await this.getMembers(teamId as string, "", [], null, null, "", [], duration as string, dateRange, archived, req.user?.id as string, req, [], [], userTimezone);
+    const periodKey = (duration as string) || DATE_RANGES.LAST_WEEK;
+    const period = pinReportingPeriod(periodKey, dateRange, userTimezone);
+    const { from: start, to: end } = reportingPeriodLabel(periodKey, period, userTimezone);
+    const result = await this.getMembers(teamId as string, "", [], null, null, "", [], duration as string, dateRange, archived, req.user?.id as string, req, [], [], { timezone: userTimezone, period });
 
     // excel file
     const exportDate = reportingExportDate(userTimezone);
