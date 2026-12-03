@@ -20,6 +20,7 @@ export async function insertToActivityLogs(activityLog: IActivityLog) {
       old_value,
       new_value,
       next_string,
+      client,
     } = activityLog;
 
     const q = `
@@ -35,7 +36,8 @@ export async function insertToActivityLogs(activityLog: IActivityLog) {
         $8,
         COALESCE($9, (SELECT project_id FROM tasks WHERE tasks.id = $1)));
     `;
-    const queryResult = await db.query(q, [
+    const query = client ? client.query.bind(client) : db.query.bind(db);
+    await query(q, [
       task_id,
       team_id,
       attribute_type,
@@ -48,6 +50,8 @@ export async function insertToActivityLogs(activityLog: IActivityLog) {
     ]);
   } catch (e) {
     log_error(e);
+    // When participating in a caller transaction, fail the whole unit of work.
+    if (activityLog.client) throw e;
   }
 }
 
@@ -345,6 +349,7 @@ export async function logTimeLogActivity(activityLog: {
   old_value?: string | number | null;
   new_value?: string | number | null;
   next_string?: string | null;
+  client?: IActivityLog["client"];
 }) {
   try {
     if (!activityLog.task_id || !activityLog.user_id) return;
@@ -363,8 +368,10 @@ export async function logTimeLogActivity(activityLog: {
       old_value: toStoredString(activityLog.old_value),
       new_value: toStoredString(activityLog.new_value),
       next_string: activityLog.next_string ?? null,
+      client: activityLog.client,
     });
   } catch (e) {
     log_error(e);
+    if (activityLog.client) throw e;
   }
 }

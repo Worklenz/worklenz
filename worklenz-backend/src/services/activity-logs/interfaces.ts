@@ -1,3 +1,4 @@
+import { PoolClient } from "pg";
 import { Socket } from "socket.io";
 
 export interface IActivityLog {
@@ -14,6 +15,8 @@ export interface IActivityLog {
   socket?: Socket;
   prev_string?: string | null;
   next_string?: string | null;
+  /** When set, the insert runs on this client (same transaction as the mutation). */
+  client?: PoolClient;
 }
 
 export enum IActivityLogAttributeTypes {

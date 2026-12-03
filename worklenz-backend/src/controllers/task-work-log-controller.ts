@@ -17,12 +17,17 @@ import {
   buildTimeEntriesScopePredicate,
 } from "../shared/time-entries-visibility";
 import { isTeamOwner, isTeamAdmin } from "../shared/team-permissions";
-import { resolveTaskWorkLogManageAccess } from "../shared/task-work-log-access";
+import {
+  resolveTaskWorkLogManageAccess,
+  resolveTimeLogMoveDestinationAccess,
+} from "../shared/task-work-log-access";
 import { sanitizeCsvValue } from "../shared/csv-export";
 import { DailyTimeEntry } from "../shared/daily-time-limit";
 import { checkDailyTimeLimit, getDailyTimeAllowance } from "../services/daily-time-limit.service";
 import { logTimeLogActivity } from "../services/activity-logs/activity-logs.service";
 import { IActivityLogChangeType } from "../services/activity-logs/interfaces";
+import { checkProjectRolePermission } from "../shared/project-role-permissions";
+import { PROJECT_ROLE_PERMISSIONS } from "../shared/organization-permissions";
 
 type GroupByDimension = "member" | "client" | "project";
 
@@ -368,14 +373,19 @@ export default class TaskWorklogController extends WorklenzControllerBase {
     }
 
     const oldTaskId = access.task_id;
-    const targetTaskId = new_task_id || oldTaskId;
+    const wantsMove = Boolean(new_task_id && new_task_id !== oldTaskId);
+    let targetTaskId = oldTaskId;
 
     const client = await db.connect();
     try {
       await client.query("BEGIN");
 
       const logRes = await client.query(
-        `SELECT twl.logged_by_timer, twl.time_spent, p.team_id
+        `SELECT twl.logged_by_timer,
+                twl.time_spent,
+                p.team_id,
+                t.name AS task_name,
+                p.name AS project_name
          FROM task_work_log twl
          JOIN tasks t ON t.id = twl.task_id
          JOIN projects p ON p.id = t.project_id
@@ -386,6 +396,29 @@ export default class TaskWorklogController extends WorklenzControllerBase {
       const isTimer = Boolean(logRes.rows[0]?.logged_by_timer);
       const previousTimeSpent = logRes.rows[0]?.time_spent;
       const teamId = req.user?.team_id || access.team_id || logRes.rows[0]?.team_id;
+      const sourceLocation = logRes.rows[0]
+        ? `${logRes.rows[0].project_name} / ${logRes.rows[0].task_name}`
+        : oldTaskId;
+
+      // Destination authorization must run before the UPDATE (team boundary +
+      // VIEW_PROJECT + canUserEditTask). Without this, new_task_id is an IDOR.
+      let destinationLocation: string | null = null;
+      if (wantsMove) {
+        const moveAccess = await resolveTimeLogMoveDestinationAccess({
+          destinationTaskId: new_task_id,
+          sourceTeamId: teamId,
+          user: req.user as NonNullable<typeof req.user>,
+          client,
+        });
+        if (!moveAccess.ok) {
+          await client.query("ROLLBACK");
+          return res
+            .status(moveAccess.status)
+            .send(new ServerResponse(false, null, moveAccess.message));
+        }
+        targetTaskId = moveAccess.destination.task_id;
+        destinationLocation = moveAccess.destination.location_label;
+      }
 
       const additions: DailyTimeEntry[] = [
         {
@@ -441,57 +474,41 @@ export default class TaskWorklogController extends WorklenzControllerBase {
       const result = await client.query(q, params);
       const [data] = result.rows;
 
-      await client.query("COMMIT");
-
+      // Audit trail inside the same transaction as the move/update.
       if (oldTaskId && data?.task_id && oldTaskId !== data.task_id) {
-        const locationRes = await db.query(
-          `SELECT t.id,
-                  t.name AS task_name,
-                  p.name AS project_name
-           FROM tasks t
-           INNER JOIN projects p ON p.id = t.project_id
-           WHERE t.id = ANY($1::uuid[])`,
-          [[oldTaskId, data.task_id]]
-        );
-        const locationById = new Map<string, string>(
-          locationRes.rows.map((row: { id: string; project_name: string; task_name: string }) => [
-            row.id,
-            `${row.project_name} / ${row.task_name}`,
-          ])
-        );
-        const sourceLocation = locationById.get(oldTaskId) || oldTaskId;
-        const destinationLocation = locationById.get(data.task_id) || data.task_id;
-
-        // Source task: duration → destination project/task
         await logTimeLogActivity({
           task_id: oldTaskId,
           user_id: req.user?.id,
-          team_id: req.user?.team_id,
+          team_id: teamId,
           log_type: IActivityLogChangeType.UPDATE,
           old_value: previousTimeSpent,
-          new_value: destinationLocation,
+          new_value: destinationLocation || data.task_id,
           next_string: "moved_to",
+          client,
         });
-        // Destination task: source project/task → duration
         await logTimeLogActivity({
           task_id: data.task_id,
           user_id: req.user?.id,
-          team_id: req.user?.team_id,
+          team_id: teamId,
           log_type: IActivityLogChangeType.UPDATE,
           old_value: sourceLocation,
           new_value: seconds_spent,
           next_string: "moved_from",
+          client,
         });
       } else if (data?.task_id) {
         await logTimeLogActivity({
           task_id: data.task_id,
           user_id: req.user?.id,
-          team_id: req.user?.team_id,
+          team_id: teamId,
           log_type: IActivityLogChangeType.UPDATE,
           old_value: previousTimeSpent,
           new_value: seconds_spent,
+          client,
         });
       }
+
+      await client.query("COMMIT");
 
       // Notify the new (or same) task
       await this.emitTaskTimeLogUpdated(req.user?.team_id, data?.task_id);
@@ -1415,15 +1432,32 @@ export default class TaskWorklogController extends WorklenzControllerBase {
   ): Promise<IWorkLenzResponse> {
     const { project_id, search } = req.query as Record<string, string>;
     if (!project_id) return res.status(200).send(new ServerResponse(false, [], "project_id is required"));
+    if (!req.user?.id || !req.user?.team_id) {
+      return res.status(401).send(new ServerResponse(false, null, "Authentication required"));
+    }
 
-    const params: any[] = [project_id];
+    // Same gate as creating a time log on a task: caller must be able to view the project.
+    const viewPermission = await checkProjectRolePermission(
+      req.user.id,
+      project_id,
+      PROJECT_ROLE_PERMISSIONS.VIEW_PROJECT
+    );
+    if (!viewPermission.allowed) {
+      return res
+        .status(403)
+        .send(new ServerResponse(false, null, "You do not have permission to access this project."));
+    }
+
+    const params: any[] = [project_id, req.user.team_id, req.user.id];
     const conditions: string[] = [
       `t.project_id = $1::uuid`,
       `t.archived = FALSE`,
+      `p.team_id = $2::uuid`,
+      `NOT EXISTS (SELECT 1 FROM archived_projects ap WHERE ap.project_id = p.id AND ap.user_id = $3)`,
     ];
 
     if (search) {
-      conditions.push(`(t.name ILIKE $2 OR CAST(t.task_no AS TEXT) = $3)`);
+      conditions.push(`(t.name ILIKE $4 OR CAST(t.task_no AS TEXT) = $5)`);
       params.push(`%${search}%`, search);
     }
 
@@ -1434,6 +1468,7 @@ export default class TaskWorklogController extends WorklenzControllerBase {
         t.end_date AS due_date,
         t.task_no
       FROM tasks t
+      INNER JOIN projects p ON p.id = t.project_id
       WHERE ${conditions.join(" AND ")}
       ORDER BY t.name ASC
       LIMIT 500;
