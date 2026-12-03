@@ -114,6 +114,61 @@ describe('allTasksReportsSlice task date and estimation updates', () => {
     expect(next.tasksList[0].overdue_days).toBeNull();
   });
 
+  it('updates completion and overdue state when status changes before a due-date edit', () => {
+    const initial = withTask({
+      ...baseTask,
+      end_date: dayjs().subtract(4, 'day').format('YYYY-MM-DD'),
+      is_completed: false,
+      is_overdue: true,
+      overdue_days: '4',
+    });
+
+    const completed = reducer(
+      initial,
+      updateTaskStatus({
+        id: 'task-1',
+        statusCategory: { is_done: true },
+      })
+    );
+    expect(completed.tasksList[0].is_completed).toBe(true);
+    expect(completed.tasksList[0].is_overdue).toBe(false);
+    expect(completed.tasksList[0].overdue_days).toBeNull();
+    expect(completed.groupedTasks[0].tasks[0].is_overdue).toBe(false);
+
+    const completedDueDateChanged = reducer(
+      completed,
+      updateTaskDueDate({
+        id: 'task-1',
+        end_date: dayjs().subtract(6, 'day').format('YYYY-MM-DD'),
+      })
+    );
+    expect(completedDueDateChanged.tasksList[0].is_overdue).toBe(false);
+    expect(completedDueDateChanged.tasksList[0].overdue_days).toBeNull();
+
+    const reopened = reducer(
+      completedDueDateChanged,
+      updateTaskStatus({
+        id: 'task-1',
+        statusCategory: { is_done: false },
+      })
+    );
+    expect(reopened.tasksList[0].is_completed).toBe(false);
+    expect(reopened.tasksList[0].is_overdue).toBe(true);
+    expect(reopened.tasksList[0].overdue_days).toBe('6');
+    expect(reopened.groupedTasks[0].tasks[0].overdue_days).toBe('6');
+
+    const reopenedDueDateChanged = reducer(
+      reopened,
+      updateTaskDueDate({
+        id: 'task-1',
+        end_date: dayjs().subtract(9, 'day').format('YYYY-MM-DD'),
+      })
+    );
+    expect(reopenedDueDateChanged.tasksList[0].is_overdue).toBe(true);
+    expect(reopenedDueDateChanged.tasksList[0].overdue_days).toBe('9');
+    expect(reopenedDueDateChanged.groupedTasks[0].tasks[0].overdue_days).toBe('9');
+  });
+
   it('formats updated estimates in the list and grouped tasks', () => {
     const next = reducer(
       withTask({ ...baseTask, total_time_string: '0h 0m' }),

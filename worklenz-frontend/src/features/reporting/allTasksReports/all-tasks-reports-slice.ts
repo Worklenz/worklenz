@@ -155,6 +155,15 @@ const getSelectedTeamIds = (state: AllTasksReportsState): string[] => {
   return state.teams.filter(team => team.selected).map(team => team.id) as string[];
 };
 
+const updateTaskOverdueFields = (task: IProjectTask) => {
+  const overdueDays =
+    task.end_date && !task.is_completed
+      ? dayjs().startOf('day').diff(dayjs(task.end_date).startOf('day'), 'day')
+      : 0;
+  task.is_overdue = overdueDays > 0;
+  task.overdue_days = overdueDays > 0 ? String(overdueDays) : null;
+};
+
 // ─── Async Thunks ────────────────────────────────────────────────────────────
 
 export const fetchAllTasksTeams = createAsyncThunk('allTasksReports/fetchTeams', async () => {
@@ -289,12 +298,7 @@ const allTasksReportsSlice = createSlice({
       const { id, end_date } = action.payload;
       const applyDueDate = (task: IProjectTask) => {
         task.end_date = end_date ?? undefined;
-        const overdueDays =
-          end_date && !task.is_completed
-            ? dayjs().startOf('day').diff(dayjs(end_date).startOf('day'), 'day')
-            : 0;
-        task.is_overdue = overdueDays > 0;
-        task.overdue_days = overdueDays > 0 ? String(overdueDays) : null;
+        updateTaskOverdueFields(task);
       };
 
       const task = state.tasksList.find(t => t.id === id);
@@ -376,7 +380,13 @@ const allTasksReportsSlice = createSlice({
         if (completed_at !== undefined) {
           task.completed_at = completed_at ?? undefined;
         }
-        if (statusCategory !== undefined) task.status_category = statusCategory;
+        if (statusCategory !== undefined) {
+          task.status_category = statusCategory;
+          if (statusCategory.is_done !== undefined) {
+            task.is_completed = statusCategory.is_done;
+          }
+        }
+        updateTaskOverdueFields(task);
         task.updated_at = new Date().toISOString();
       };
 
