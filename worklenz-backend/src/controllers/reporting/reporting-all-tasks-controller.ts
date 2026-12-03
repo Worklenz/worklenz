@@ -504,8 +504,9 @@ export default class ReportingAllTasksController extends ReportingControllerBase
       const timeSpentSeconds = Number(task.time_spent_seconds || 0);
 
       // Format estimated time for display
-      const estHours = Math.floor(totalMinutes / 60);
-      const estMins = Math.round(totalMinutes % 60);
+      const roundedMinutes = Math.round(totalMinutes);
+      const estHours = Math.floor(roundedMinutes / 60);
+      const estMins = roundedMinutes % 60;
       task.total_time_string = `${estHours}h ${estMins}m`;
 
       // Format logged time for display only (keep exact seconds in task.time_spent_seconds)

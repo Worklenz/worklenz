@@ -70,12 +70,15 @@ const TotalTimeUtilization: React.FC<TotalTimeUtilizationProps> = ({
     const estimatedHours = parseFloat(totals.total_estimated_hours || '0');
     const utilizationPercent = estimatedHours > 0 ? (timeLogged / estimatedHours) * 100 : 0;
 
+    // Time logged against no expected capacity is over target, not under it
     const status =
-      utilizationPercent < utilizationMinThreshold
-        ? 'under'
-        : utilizationPercent > utilizationMaxThreshold
-          ? 'over'
-          : 'optimal';
+      estimatedHours <= 0 && timeLogged > 0
+        ? 'over'
+        : utilizationPercent < utilizationMinThreshold
+          ? 'under'
+          : utilizationPercent > utilizationMaxThreshold
+            ? 'over'
+            : 'optimal';
     const statusConfigs = {
       under: {
         color: '#faad14',
@@ -305,7 +308,7 @@ const TotalTimeUtilization: React.FC<TotalTimeUtilizationProps> = ({
             title={t('variance')}
             value={`${isOver ? '+' : ''}${variance}h`}
             valueColor={utilizationData.statusColor}
-            subtitle={t(isOver ? 'overCapacity' : 'underCapacity')}
+            subtitle={t('comparedWithCapacity', { defaultValue: 'Compared with expected capacity' })}
             extra={
               <span
                 style={{

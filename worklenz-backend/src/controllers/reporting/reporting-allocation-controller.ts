@@ -6,7 +6,7 @@ import { IWorkLenzResponse } from "../../interfaces/worklenz-response";
 import { ServerResponse } from "../../models/server-response";
 import { getColor, int, log_error } from "../../shared/utils";
 import ReportingControllerBase from "./reporting-controller-base";
-import { buildTimezoneDateRangeClause, validateReportingRequestShape } from "./reporting-date-range";
+import { buildTimezoneDateRangeClause, resolveReportingDateRange, validateReportingRequestShape } from "./reporting-date-range";
 import { DATE_RANGES } from "../../shared/constants";
 import Excel from "exceljs";
 import { SqlHelper } from "../../shared/sql-helpers";
@@ -28,7 +28,7 @@ export default class ReportingAllocationController extends ReportingControllerBa
       return ` AND ${tableAlias}.billable IS TRUE`;
     } else if (!billable && nonBillable) {
       // Only non-billable is enabled - show only non-billable tasks
-      return ` AND ${tableAlias}.billable IS FALSE`;
+      return ` AND ${tableAlias}.billable IS NOT TRUE`;
     } else {
       // Neither selected - this shouldn't happen in normal UI flow
       return "";
@@ -503,12 +503,15 @@ export default class ReportingAllocationController extends ReportingControllerBa
 
     const { duration, date_range } = req.body;
 
-    // Calculate the date range (start and end)
+    // Calculate the date range (start and end). Logs and capacity must cover the
+    // same calendar days, so both come from the viewer's timezone.
+    const timezone = await this.getUserTimezone(req.user?.id || "");
+    const range = resolveReportingDateRange(duration || DATE_RANGES.LAST_WEEK, date_range, timezone);
     let startDate: moment.Moment;
     let endDate: moment.Moment;
-    if (date_range && date_range.length === 2) {
-      startDate = moment(date_range[0]);
-      endDate = moment(date_range[1]);
+    if (range) {
+      startDate = moment(range.from);
+      endDate = moment(range.to);
     } else if (duration === DATE_RANGES.ALL_TIME) {
       // Fetch the earliest start_date (or created_at if null) from selected projects
       // Use parameterized queries
@@ -528,27 +531,8 @@ export default class ReportingAllocationController extends ReportingControllerBa
       startDate = minDate ? moment(minDate) : moment('2000-01-01');
       endDate = moment();
     } else {
-      switch (duration) {
-        case DATE_RANGES.YESTERDAY:
-          startDate = moment().subtract(1, "day");
-          endDate = moment().subtract(1, "day");
-          break;
-        case DATE_RANGES.LAST_WEEK:
-          startDate = moment().subtract(1, "week").startOf("isoWeek");
-          endDate = moment().subtract(1, "week").endOf("isoWeek");
-          break;
-        case DATE_RANGES.LAST_MONTH:
-          startDate = moment().subtract(1, "month").startOf("month");
-          endDate = moment().subtract(1, "month").endOf("month");
-          break;
-        case DATE_RANGES.LAST_QUARTER:
-          startDate = moment().subtract(3, "months").startOf("quarter");
-          endDate = moment().subtract(1, "quarter").endOf("quarter");
-          break;
-        default:
-          startDate = moment().startOf("day");
-          endDate = moment().endOf("day");
-      }
+      startDate = moment().startOf("day");
+      endDate = moment().endOf("day");
     }
 
     const billableQuery = this.buildBillableQueryWithAlias(billable, 't');
@@ -562,7 +546,6 @@ export default class ReportingAllocationController extends ReportingControllerBa
     let paramOffsetForFilters = teamIdsParams.length + 1;
 
     // 1. Duration filter (appears first in subquery)
-    const timezone = await this.getUserTimezone(req.user?.id || "");
     const { clause: customDurationClause, params: customDurationParams } = buildTimezoneDateRangeClause(
       "twl.created_at",
       duration || DATE_RANGES.LAST_WEEK,

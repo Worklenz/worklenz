@@ -91,6 +91,7 @@
   "considerWorkloadRedistribution": "Considere redistribuir la carga de trabajo",
   "capacityAvailableForNewProjects": "Capacidad disponible para nuevos proyectos",
   "withinTargetCapacity": "Dentro de la capacidad objetivo",
+  "comparedWithCapacity": "En comparación con la capacidad prevista",
   "belowTargetCapacity": "Por debajo de la capacidad objetivo",
   "optimal": "Óptimo",
   "noDataAvailable": "No hay datos disponibles",

@@ -93,6 +93,7 @@
   "considerWorkloadRedistribution": "考虑工作负载重新分配",
   "capacityAvailableForNewProjects": "可用于新项目的容量",
   "withinTargetCapacity": "处于目标容量范围内",
+  "comparedWithCapacity": "与预期容量相比",
   "belowTargetCapacity": "低于目标容量",
   "optimal": "最佳",
   "noDataAvailable": "无可用数据",

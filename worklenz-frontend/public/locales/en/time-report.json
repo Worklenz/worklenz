@@ -102,6 +102,7 @@
   "considerWorkloadRedistribution": "Consider workload redistribution",
   "capacityAvailableForNewProjects": "Capacity available for new projects",
   "withinTargetCapacity": "Within target capacity",
+  "comparedWithCapacity": "Compared with expected capacity",
   "belowTargetCapacity": "Below target capacity",
   "optimal": "Optimal",
   "noDataAvailable": "No Data Available",

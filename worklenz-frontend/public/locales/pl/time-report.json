@@ -91,6 +91,7 @@
   "considerWorkloadRedistribution": "Rozważ redystrybucję obciążenia",
   "capacityAvailableForNewProjects": "Dostępna pojemność dla nowych projektów",
   "withinTargetCapacity": "W ramach docelowej pojemności",
+  "comparedWithCapacity": "W porównaniu z oczekiwaną pojemnością",
   "belowTargetCapacity": "Poniżej docelowej pojemności",
   "optimal": "Optymalny",
   "noDataAvailable": "Brak dostępnych danych",
