@@ -109,7 +109,7 @@ export const UtilizationTable: React.FC<UtilizationTableProps> = ({ members, loa
         ),
       },
     ],
-    [t]
+    [t, token.colorText]
   );
 
   const borderedColumns = columns.map((column) => ({
