@@ -1,6 +1,6 @@
 import { NextFunction, Request, RequestHandler, Response } from "express";
 import db from "../config/db";
-import { deserialize } from "../passport/deserialize";
+import { deserialize, deserializeInTeam } from "../passport/deserialize";
 import { IPassportSession } from "../interfaces/passport-session";
 import { IWorkLenzRequest } from "../interfaces/worklenz-request";
 import { ServerResponse } from "../models/server-response";
@@ -31,7 +31,8 @@ const deny = (res: Response, status: number, message: string, code: string, auth
 
 const loadSessionUser = (userId: string, teamId?: string) =>
   new Promise<IPassportSession | null>((resolve, reject) => {
-    void deserialize({ id: userId }, (error, user) => (error ? reject(error) : resolve(user)), teamId);
+    const done = (error: unknown, user: IPassportSession | null) => (error ? reject(error) : resolve(user));
+    void (teamId ? deserializeInTeam({ id: userId }, teamId, done) : deserialize({ id: userId }, done));
   });
 
 /**

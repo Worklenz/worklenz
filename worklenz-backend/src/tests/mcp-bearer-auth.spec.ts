@@ -7,12 +7,12 @@ jest.mock("../config/db", () => ({
 }));
 jest.mock("../shared/utils", () => ({ log_error: jest.fn(), isLocalServer: () => false }));
 jest.mock("../shared/paddle-utils");
-jest.mock("../passport/deserialize", () => ({ deserialize: jest.fn() }));
+jest.mock("../passport/deserialize", () => ({ deserialize: jest.fn(), deserializeInTeam: jest.fn() }));
 jest.mock("../mcp/rate-limit", () => ({ checkRateLimit: jest.fn().mockResolvedValue({ allowed: true }) }));
 jest.mock("../mcp/audit", () => ({ recordToolCall: jest.fn() }));
 
 import db from "../config/db";
-import { deserialize } from "../passport/deserialize";
+import { deserialize, deserializeInTeam } from "../passport/deserialize";
 import { recordToolCall } from "../mcp/audit";
 import { checkRateLimit } from "../mcp/rate-limit";
 import { mcpBearerAuth, skipForMcp } from "../middlewares/mcp-bearer-auth";
@@ -23,6 +23,7 @@ import { createQueryResult } from "./utils/db-mock";
 
 const mockedDb = db as jest.Mocked<typeof db>;
 const mockedDeserialize = deserialize as jest.Mock;
+const mockedDeserializeInTeam = deserializeInTeam as jest.Mock;
 
 const TOKEN = `${ACCESS_TOKEN_PREFIX}abc123`;
 const connection = (overrides: Record<string, unknown> = {}) => ({
@@ -100,22 +101,23 @@ describe("mcpBearerAuth", () => {
 
   it("loads the connection's workspace when the user is working in another one", async () => {
     mockedDb.query.mockResolvedValueOnce(createQueryResult([connection({ team_id: "t-other" })]));
-    mockedDeserialize.mockImplementation((_u, done, teamId) => done(null, { ...businessUser, team_id: teamId ?? "t-1" }));
+    mockedDeserializeInTeam.mockImplementation((_u, teamId, done) => done(null, { ...businessUser, team_id: teamId }));
     const { req, next } = await run();
     expect(next).toHaveBeenCalledTimes(1);
     expect(req.user.team_id).toBe("t-other");
-    expect(mockedDeserialize.mock.calls[1][2]).toBe("t-other");
+    expect(mockedDeserializeInTeam.mock.calls[0][1]).toBe("t-other");
   });
 
   it("does not build a special session when the workspaces already match", async () => {
     mockedDb.query.mockResolvedValueOnce(createQueryResult([connection()]));
     await run();
     expect(mockedDeserialize).toHaveBeenCalledTimes(1);
-    expect(mockedDeserialize.mock.calls[0][2]).toBeUndefined();
+    expect(mockedDeserializeInTeam).not.toHaveBeenCalled();
   });
 
   it("refuses when the session cannot be built for the connection's workspace", async () => {
     mockedDb.query.mockResolvedValueOnce(createQueryResult([connection({ team_id: "t-other" })]));
+    mockedDeserializeInTeam.mockImplementation((_u, _teamId, done) => done(null, businessUser));
     const { res, next } = await run();
     expect(res.statusCode).toBe(403);
     expect(res.body.body.code).toBe("workspace_mismatch");
@@ -124,8 +126,7 @@ describe("mcpBearerAuth", () => {
 
   it("applies the plan of the connection's workspace, not of the active one", async () => {
     mockedDb.query.mockResolvedValueOnce(createQueryResult([connection({ team_id: "t-other" })]));
-    mockedDeserialize.mockImplementation((_u, done, teamId) =>
-      done(null, teamId ? { ...proLtdUser, team_id: teamId } : businessUser));
+    mockedDeserializeInTeam.mockImplementation((_u, teamId, done) => done(null, { ...proLtdUser, team_id: teamId }));
     const { res, next } = await run();
     expect(res.body.body.code).toBe("plan_required");
     expect(next).not.toHaveBeenCalled();

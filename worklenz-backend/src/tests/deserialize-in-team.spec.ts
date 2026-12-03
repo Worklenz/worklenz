@@ -1,18 +1,49 @@
+import { Passport } from "passport";
 import { Client, Pool } from "pg";
 import db from "../config/db";
-import { deserialize } from "../passport/deserialize";
+import passportConfig from "../passport";
+import { deserialize, deserializeInTeam } from "../passport/deserialize";
 
 jest.mock("../config/db", () => ({
   __esModule: true,
   default: { query: jest.fn(), pool: { connect: jest.fn() } },
 }));
 jest.mock("../shared/utils", () => ({ log_error: jest.fn(), isLocalServer: () => false }));
+// The sign-in strategies are not under test and need real credentials to load.
+jest.mock("../passport/passport-strategies/passport-local-login", () => ({ __esModule: true, default: { name: "passport-local-login", authenticate: jest.fn() } }));
+jest.mock("../passport/passport-strategies/passport-local-signup", () => ({ __esModule: true, default: { name: "passport-local-signup", authenticate: jest.fn() } }));
+jest.mock("../passport/passport-strategies/passport-google", () => ({ __esModule: true, default: { name: "passport-google", authenticate: jest.fn() } }));
+jest.mock("../passport/passport-strategies/passport-google-mobile", () => ({ __esModule: true, default: { name: "passport-google-mobile", authenticate: jest.fn() } }));
+jest.mock("../passport/passport-strategies/passport-apple-mobile", () => ({ __esModule: true, default: { name: "passport-apple-mobile", authenticate: jest.fn() } }));
+jest.mock("../passport/passport-strategies/passport-apple-web", () => ({ __esModule: true, default: { name: "passport-apple-web", authenticate: jest.fn() } }));
 jest.mock("../shared/template-create-access", () => ({ enrichSessionWithTemplateCreateAccess: jest.fn() }));
 
 const load = (teamId?: string) =>
   new Promise<any>((resolve, reject) => {
-    void deserialize({ id: "00000000-0000-0000-0000-000000000001" }, (error, user) => (error ? reject(error) : resolve(user)), teamId);
+    const user = { id: "00000000-0000-0000-0000-000000000001" };
+    const done = (error: unknown, session: unknown) => (error ? reject(error) : resolve(session));
+    void (teamId ? deserializeInTeam(user, teamId, done) : deserialize(user, done));
   });
+
+// Web requests restore their session through Passport, which picks the arguments from the arity.
+describe("session restore through Passport", () => {
+  it("loads the user for a signed-in web request", async () => {
+    jest.resetAllMocks();
+    (db.query as jest.Mock).mockImplementation(async (sql: string) => ({
+      rows: sql.includes("deserialize_user") ? [{ user: { id: "u-1", team_id: "t-1" } }] : [],
+    }));
+    const passport = new Passport();
+    passportConfig(passport);
+
+    const user = await new Promise<any>((resolve, reject) => {
+      (passport as any).deserializeUser({ id: "u-1" }, {}, (error: unknown, session: unknown) =>
+        error ? reject(error) : resolve(session));
+    });
+
+    expect(user.id).toBe("u-1");
+    expect(db.pool.connect).not.toHaveBeenCalled();
+  });
+});
 
 const statements = (mock: jest.Mock) => mock.mock.calls.map(([sql]) => sql as string);
 

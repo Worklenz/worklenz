@@ -49,8 +49,7 @@ async function querySessionInTeam(userId: string, teamId: string) {
   }
 }
 
-// Check whether the user still exists on the database
-export async function deserialize(user: { id: string | null }, done: IDeserializeCallback, teamId?: string) {
+async function loadSession(user: { id: string | null }, done: IDeserializeCallback, teamId?: string) {
   try {
     if (!user || !user.id) {
       return done(null, null);
@@ -119,4 +118,17 @@ export async function deserialize(user: { id: string | null }, done: IDeserializ
   } catch (error) {
     return done(error, null);
   }
+}
+
+/**
+ * Check whether the user still exists on the database. Passport chooses what to pass in from the
+ * number of parameters, so this must keep exactly two: a third one makes it send the request first.
+ */
+export async function deserialize(user: { id: string | null }, done: IDeserializeCallback) {
+  return loadSession(user, done);
+}
+
+/** The session for one of the user's workspaces, without switching them to it. */
+export async function deserializeInTeam(user: { id: string | null }, teamId: string, done: IDeserializeCallback) {
+  return loadSession(user, done, teamId);
 }
