@@ -284,7 +284,7 @@ export default class TasksController extends TasksControllerBase {
       NotificationsService.createTaskUpdate(
         "ASSIGN",
         userId,
-        data.task.id,
+        data.task.task.id,
         member.user_id,
         member.team_id,
       );

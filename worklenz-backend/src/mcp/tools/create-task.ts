@@ -62,8 +62,9 @@ const resolveStatus = async (
     return { id: byName.id, name: byName.name };
   }
 
-  const todoByName = list.find((s) => !s.is_done && s.category_name?.toLowerCase().includes("todo"));
-  if (todoByName) return { id: todoByName.id, name: todoByName.name };
+  // The list starts with the "Doing" category, so the first open status is not a to-do one.
+  const todo = list.find((s) => s.category_name?.replace(/\s+/g, "").toLowerCase() === "todo");
+  if (todo) return { id: todo.id, name: todo.name };
   const firstNonDone = list.find((s) => !s.is_done);
   const chosen = firstNonDone ?? list[0];
   return { id: chosen.id, name: chosen.name };
@@ -163,7 +164,8 @@ export const createTask = defineTool({
     }
     if (assignees) body.assignees = assignees;
 
-    const task = await api.post<ICreatedTask>("/api/v1/tasks", body);
+    // The API answers with the task form's view model, which holds the new task under `task`.
+    const { task } = (await api.post<{ task?: ICreatedTask }>("/api/v1/tasks", body)) ?? {};
     if (!task?.id) throw new Error("Task was not created.");
 
     const baseUrl = getBaseUrl();
