@@ -160,10 +160,6 @@
         "question": "Conectou ao espaço de trabalho errado",
         "answer": "A conexão usa o espaço de trabalho ativo no momento da aprovação. Troque de espaço de trabalho no Worklenz e conecte novamente."
       },
-      "switchedWorkspace": {
-        "question": "Parou de funcionar depois que troquei de espaço de trabalho",
-        "answer": "Uma conexão só funciona enquanto o seu espaço de trabalho está ativo. Volte para ele ou conecte novamente."
-      },
       "readOnly": {
         "question": "Não consegue criar nem alterar nada",
         "answer": "Provavelmente foi conectado como Somente leitura. Desconecte no assistente, conecte novamente e escolha Leitura e escrita."

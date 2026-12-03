@@ -160,10 +160,6 @@
         "question": "U lidh me hapësirën e gabuar të punës",
         "answer": "Lidhja përdor hapësirën e punës që është aktive kur e miratoni. Ndërroni hapësirën në Worklenz dhe lidheni sërish."
       },
-      "switchedWorkspace": {
-        "question": "Nuk funksionon më pasi ndërrova hapësirën e punës",
-        "answer": "Lidhja funksionon vetëm kur hapësira e saj e punës është aktive. Kthehuni te ajo ose lidheni sërish."
-      },
       "readOnly": {
         "question": "Nuk mund të krijojë ose ndryshojë asgjë",
         "answer": "Me gjasë u lidh si Vetëm lexim. Shkëputeni te asistenti, lidheni sërish dhe zgjidhni Lexim dhe shkrim."

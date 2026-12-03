@@ -29,9 +29,9 @@ const deny = (res: Response, status: number, message: string, code: string, auth
   return res.status(status).send(new ServerResponse(false, { code }, message));
 };
 
-const loadSessionUser = (userId: string) =>
+const loadSessionUser = (userId: string, teamId?: string) =>
   new Promise<IPassportSession | null>((resolve, reject) => {
-    void deserialize({ id: userId }, (error, user) => (error ? reject(error) : resolve(user)));
+    void deserialize({ id: userId }, (error, user) => (error ? reject(error) : resolve(user)), teamId);
   });
 
 /**
@@ -63,13 +63,18 @@ export const mcpBearerAuth = async (req: Request, res: Response, next: NextFunct
       return deny(res, 403, `This connection does not have the "${route.scope}" scope.`, "insufficient_scope", "insufficient_scope");
     }
 
-    const user = await loadSessionUser(connection.user_id);
+    let user = await loadSessionUser(connection.user_id);
+    // The connection stays in its own workspace while the user works in another one. Membership
+    // was checked by the token lookup above.
+    if (user && user.team_id !== connection.team_id) {
+      user = await loadSessionUser(connection.user_id, connection.team_id);
+    }
     if (!user) return deny(res, 401, "Invalid or expired access token.", "invalid_token", "invalid_token");
 
     if (user.team_id !== connection.team_id) {
       return deny(
         res, 403,
-        "This connection is bound to a different workspace than the one currently active in Worklenz. Switch back to it or reconnect.",
+        "Could not open the workspace this connection belongs to. Reconnect to continue.",
         "workspace_mismatch"
       );
     }

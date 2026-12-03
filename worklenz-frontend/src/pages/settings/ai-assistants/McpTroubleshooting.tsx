@@ -16,12 +16,6 @@ const TOPICS = [
       'A connection uses the workspace that is active when you approve it. Switch workspace in Worklenz, then connect again.',
   },
   {
-    key: 'switchedWorkspace',
-    question: 'It stopped working after I switched workspace',
-    answer:
-      'A connection only works while its workspace is the active one. Switch back to it, or connect again.',
-  },
-  {
     key: 'readOnly',
     question: "It can't create or change anything",
     answer:

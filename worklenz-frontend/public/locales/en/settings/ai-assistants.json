@@ -160,10 +160,6 @@
         "question": "It connected to the wrong workspace",
         "answer": "A connection uses the workspace that is active when you approve it. Switch workspace in Worklenz, then connect again."
       },
-      "switchedWorkspace": {
-        "question": "It stopped working after I switched workspace",
-        "answer": "A connection only works while its workspace is the active one. Switch back to it, or connect again."
-      },
       "readOnly": {
         "question": "It can't create or change anything",
         "answer": "It was probably connected as Read only. Disconnect it in your assistant, connect again and choose Read and write."

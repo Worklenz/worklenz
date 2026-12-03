@@ -23,8 +23,34 @@ async function clearEmailInvitations(email: string, teamId: string) {
   }
 }
 
+const SESSION_QUERY = "SELECT deserialize_user($1) AS user;";
+
+/**
+ * Builds the session as if `teamId` were the user's active workspace, without switching them to it.
+ * deserialize_user() reads users.active_team, so it is set inside a transaction that is always
+ * rolled back. Calling the function itself keeps whichever definition this deployment has.
+ * The caller must already have checked that the user is an active member of the workspace.
+ */
+async function querySessionInTeam(userId: string, teamId: string) {
+  const client = await db.pool.connect();
+  let broken: Error | undefined;
+  try {
+    await client.query("BEGIN");
+    await client.query("UPDATE users SET active_team = $2 WHERE id = $1;", [userId, teamId]);
+    return await client.query(SESSION_QUERY, [userId]);
+  } finally {
+    try {
+      await client.query("ROLLBACK");
+    } catch (error) {
+      // Never hand a connection with an open transaction back to the pool.
+      broken = error as Error;
+    }
+    client.release(broken);
+  }
+}
+
 // Check whether the user still exists on the database
-export async function deserialize(user: { id: string | null }, done: IDeserializeCallback) {
+export async function deserialize(user: { id: string | null }, done: IDeserializeCallback, teamId?: string) {
   try {
     if (!user || !user.id) {
       return done(null, null);
@@ -32,8 +58,7 @@ export async function deserialize(user: { id: string | null }, done: IDeserializ
     
     const {id} = user;
     const excludedSubscriptionTypes = ["TRIAL", "PADDLE"];
-    const q = `SELECT deserialize_user($1) AS user;`;
-    const result = await db.query(q, [id]);
+    const result = teamId ? await querySessionInTeam(id, teamId) : await db.query(SESSION_QUERY, [id]);
     if (result.rows.length) {
       const [data] = result.rows;
       if (data?.user) {
@@ -84,7 +109,8 @@ export async function deserialize(user: { id: string | null }, done: IDeserializ
         data.user.deployment_mode = getDeploymentMode();
 
         void setLastActive(data.user.id);
-        void clearEmailInvitations(data.user.email, data.user.team_id);
+        // Only the workspace the user is really in; a session built for another one changes nothing.
+        if (!teamId) void clearEmailInvitations(data.user.email, data.user.team_id);
 
         return done(null, data.user as IPassportSession);
       }
