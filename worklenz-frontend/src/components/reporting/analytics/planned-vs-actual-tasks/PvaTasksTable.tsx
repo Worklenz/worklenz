@@ -3,6 +3,11 @@ import { Table, Typography, theme } from '@/shared/antd-imports';
 import type { ColumnsType } from 'antd/es/table';
 import { useTranslation } from 'react-i18next';
 import { getClientTablePagination } from '@/lib/reporting/analytics-table-pagination';
+import {
+  formatVarianceDaysLabel,
+  overdueCountColor,
+  varianceDaysColor,
+} from '@/lib/reporting/analytics-table-value-colors';
 import type { PlannedVsActualTasksRow } from '@/types/reporting/analytics-planned-vs-actual-tasks.types';
 
 const { Text } = Typography;
