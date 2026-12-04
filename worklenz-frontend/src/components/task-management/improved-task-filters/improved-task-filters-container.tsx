@@ -9,6 +9,7 @@ import {
   FlagOutlined,
   GroupOutlined,
   MenuOutlined,
+  MoreOutlined,
   SettingOutlined,
   TagOutlined,
   TeamOutlined,
@@ -1016,8 +1017,7 @@ const ImprovedTaskFiltersContainer: React.FC<ImprovedTaskFiltersProps> = ({
             />
           )}
 
-          {/* General board + software compact Backlog/Sprints/Board: Show archived (list Filters panel covers non-software list). */}
-          {(isCompactToolbar || (position === 'board' && !isSoftwareProject)) && (
+          {position === 'board' && !isSoftwareProject && (
             <label
               className={`inline-flex items-center gap-2 cursor-pointer px-2.5 py-1.5 rounded-md border text-xs ${themeClasses.buttonBg} ${themeClasses.buttonBorder} ${themeClasses.buttonText}`}
             >
@@ -1123,6 +1123,61 @@ const ImprovedTaskFiltersContainer: React.FC<ImprovedTaskFiltersProps> = ({
               isDarkMode={isDarkMode}
               createDebouncedFunction={createDebouncedFunction}
             />
+          )}
+
+          {isCompactToolbar && (
+            <Dropdown
+              menu={{
+                items: [
+                  {
+                    key: 'show-archived',
+                    label: (
+                      <div className="inline-flex items-center gap-2 w-full min-w-[160px]">
+                        <span
+                          className={`
+                            inline-flex items-center justify-center w-3.5 h-3.5 border rounded
+                            ${
+                              showArchived
+                                ? 'bg-gray-600 border-gray-600 text-white'
+                                : isDarkMode
+                                  ? 'border-gray-600'
+                                  : 'border-gray-300'
+                            }
+                          `}
+                          aria-hidden
+                        >
+                          {showArchived && <CheckOutlined className="text-[10px]" />}
+                        </span>
+                        <span>
+                          {t('showArchivedText', { defaultValue: 'Show Archived' })}
+                        </span>
+                      </div>
+                    ),
+                  },
+                ],
+                onClick: ({ key }) => {
+                  if (key === 'show-archived') {
+                    toggleArchived();
+                  }
+                },
+              }}
+              trigger={['click']}
+              placement="bottomRight"
+            >
+              <button
+                type="button"
+                aria-label={t('optionsMenu', { defaultValue: 'Options' })}
+                title={t('optionsMenu', { defaultValue: 'Options' })}
+                className={`
+                  inline-flex h-[30px] box-border items-center justify-center px-2 py-0 text-xs font-medium rounded-md
+                  border transition-all duration-200 ease-in-out flex-shrink-0
+                  ${themeClasses.buttonBg} ${themeClasses.buttonBorder} ${themeClasses.buttonText}
+                  hover:shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-inset
+                `}
+              >
+                <MoreOutlined className="w-3.5 h-3.5" />
+              </button>
+            </Dropdown>
           )}
         </div>
       </div>
