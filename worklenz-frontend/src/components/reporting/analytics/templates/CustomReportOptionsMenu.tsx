@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Button,
   Dropdown,
@@ -39,6 +39,7 @@ export const CustomReportOptionsMenu: React.FC<CustomReportOptionsMenuProps> = (
   const [editOpen, setEditOpen] = useState(false);
   const [editName, setEditName] = useState(templateName);
   const [busy, setBusy] = useState(false);
+  const editInFlightRef = useRef(false);
 
   useEffect(() => {
     if (editOpen) {
@@ -48,8 +49,9 @@ export const CustomReportOptionsMenu: React.FC<CustomReportOptionsMenuProps> = (
 
   const handleEdit = async () => {
     const nextName = editName.trim();
-    if (!nextName) return;
+    if (!nextName || editInFlightRef.current) return;
 
+    editInFlightRef.current = true;
     try {
       setBusy(true);
       const res = await analyticsTemplatesApiService.renameTemplate(templateId, nextName);
@@ -77,6 +79,7 @@ export const CustomReportOptionsMenu: React.FC<CustomReportOptionsMenuProps> = (
       message.error(t('templateActionFailed', { defaultValue: 'Action failed' }));
     } finally {
       setBusy(false);
+      editInFlightRef.current = false;
     }
   };
 
