@@ -214,11 +214,32 @@ export class PlanTrialService {
   }
 
   /**
+   * Cancels and re-evaluates the seat limit together: nothing else would revisit an over-limit
+   * organization if the trial ended without recording a pending downgrade.
+   */
+  private static async cancelAndReevaluate(userId: string, query: string, values: unknown[]) {
+    const client = await db.connect();
+    try {
+      await client.query("BEGIN");
+      const result = await client.query(query, values);
+      if (result.rows.length) await applyPlanDowngrade(userId, "trial_cancelled", client);
+      await client.query("COMMIT");
+      return result;
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  /**
    * Cancel an active plan trial
    */
   public static async cancelPlanTrial(userId: string, reason?: string): Promise<ServerResponse<any>> {
     try {
-      const result = await db.query(
+      const result = await PlanTrialService.cancelAndReevaluate(
+        userId,
         `UPDATE licensing_plan_trials
          SET is_active = FALSE,
              cancellation_reason = COALESCE($2, 'cancelled'),
@@ -249,7 +270,8 @@ export class PlanTrialService {
     reason?: string
   ): Promise<ServerResponse<any>> {
     try {
-      const result = await db.query(
+      const result = await PlanTrialService.cancelAndReevaluate(
+        userId,
         `UPDATE licensing_plan_trials pt
          SET is_active = FALSE,
              cancellation_reason = COALESCE($3, 'cancelled'),

@@ -481,6 +481,26 @@ describe("Release 3 backend tasks", () => {
       expect(next).not.toHaveBeenCalled();
     });
 
+    it.each([
+      { fails: false, ending: "COMMIT" },
+      { fails: true, ending: "ROLLBACK" },
+    ])("re-evaluates seats in the cancel transaction ($ending)", async ({ fails, ending }) => {
+      process.env.WORKLENZ_DEPLOYMENT_MODE = "cloud";
+      const statements: string[] = [];
+      mockDbConnect.mockResolvedValueOnce({
+        query: jest.fn(async (sql: string) => {
+          statements.push(sql);
+          if (fails && sql.includes("FROM organizations o")) throw new Error("boom");
+          return { rows: sql.includes("RETURNING id") ? [{ id: "t" }] : [] };
+        }),
+        release: jest.fn(),
+      });
+      const result = await PlanTrialService.cancelPlanTrial("owner-1");
+      expect(result.done).toBe(!fails);
+      expect(statements.some(sql => sql.includes("FROM organizations o"))).toBe(true);
+      expect(statements[statements.length - 1]).toBe(ending);
+    });
+
     it("keeps owners already expired when a later connection fails", async () => {
       mockDbQuery.mockResolvedValueOnce({ rows: [{ user_id: "owner-a" }, { user_id: "owner-b" }] });
       mockDbConnect

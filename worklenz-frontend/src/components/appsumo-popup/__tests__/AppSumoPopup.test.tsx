@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AppSumoPopup } from '../AppSumoPopup';
-import { triggerAppSumoIntentPopup } from '@/config/appsumo-promo.config';
+import { beginLifecycleSelection, triggerAppSumoIntentPopup } from '@/config/appsumo-promo.config';
 import { MixpanelBillingEvents } from '@/types/mixpanel-events.types';
 
 const { mockClaim, mockTrack, mockDispatch } = vi.hoisted(() => ({
@@ -273,6 +273,19 @@ describe('AppSumoPopup', () => {
       source_component: 'seat_limit',
       billing: 'annual',
     });
+  });
+
+  it('keeps a business-intent trigger until the lifecycle selection is made', async () => {
+    vi.mocked(localStorage.getItem).mockReturnValue(String(Date.now()));
+    const settle = beginLifecycleSelection();
+    render(<AppSumoPopup isAppSumoUser frequencyDays={7} />);
+
+    act(() => triggerAppSumoIntentPopup('gantt'));
+    await flush();
+    expect(screen.queryByRole('button', { name: CTA_LABEL })).not.toBeInTheDocument();
+
+    await act(async () => settle());
+    expect(await screen.findByRole('button', { name: CTA_LABEL })).toBeInTheDocument();
   });
 
   it('ignores business-intent trigger once session interruption has already been claimed', async () => {

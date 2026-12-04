@@ -675,6 +675,7 @@ export default class CustomcolumnsController extends WorklenzControllerBase {
       WITH column_data AS (
         SELECT 
           cc.id,
+          cc.created_at,
           cc.key,
           cc.name,
           cc.field_type,
@@ -733,6 +734,8 @@ export default class CustomcolumnsController extends WorklenzControllerBase {
               'labelsList', COALESCE(cd.labels_list, '[]'::json)
             )
           )
+          -- Same order as the edit limit (isCustomColumnReadOnly), so both lock the same columns.
+          ORDER BY cd.created_at ASC, cd.id ASC
         ) as columns
       FROM column_data cd;
     `;

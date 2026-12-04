@@ -112,6 +112,11 @@ export default class PlanTrialController extends WorklenzControllerBase {
       const result = await PlanTrialService.cancelPlanTrial(userId, reason);
 
       if (result.done) {
+        try {
+          await emitOrgEntitlementsUpdated(userId, "trial_cancelled");
+        } catch (error) {
+          log_error(error);
+        }
         // Log analytics event
         this.logTrialCancelEvent(userId, reason);
       }

@@ -113,7 +113,16 @@ export const AppSumoPopup = ({ isAppSumoUser, frequencyDays }: AppSumoPopupProps
 
   useEffect(() => {
     const handleIntentPopup = (event: Event) => {
-      if (!isEligibleRef.current || getPendingLifecycleSelection() || hasClaimedSessionInterruption()) {
+      if (!isEligibleRef.current || hasClaimedSessionInterruption()) {
+        return;
+      }
+
+      // Lifecycle modals go first; keep the request until that choice is made.
+      const lifecycleSelection = getPendingLifecycleSelection();
+      if (lifecycleSelection) {
+        void lifecycleSelection.then(() => {
+          if (isMountedRef.current) handleIntentPopup(event);
+        });
         return;
       }
 
