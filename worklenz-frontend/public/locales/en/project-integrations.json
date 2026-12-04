@@ -54,6 +54,7 @@
   "businessPlan": "Business",
   "center": {
     "title": "Integration Center",
-    "teamScope": "Team integrations. Project-specific options are in the project integrations menu."
+    "teamScope": "Team integrations. Project-specific options are in the project integrations menu.",
+    "projectTitle": "Integrations · {{project}}"
   }
 }

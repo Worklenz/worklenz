@@ -23,7 +23,13 @@
     "planPro": "Pro",
     "planEnterprise": "Enterprise",
     "notConnected": "Not connected",
-    "aiAssistants": "AI assistants"
+    "aiAssistants": "AI assistants",
+    "projectViewLabel": "Project integration view",
+    "connectedTab": "Connected to this project",
+    "exploreTab": "Explore integrations",
+    "projectStatusError": "Some project connection statuses could not be loaded.",
+    "retry": "Retry",
+    "noProjectConnections": "No integrations are configured for this project. Explore integrations to add one."
   },
   "connect": "Connect",
   "manage": "Manage",
@@ -61,5 +67,6 @@
   "googleCalendar": {
     "title": "Google Calendar",
     "description": "Sync your tasks and deadlines with Google Calendar to manage your schedule, set reminders, and never miss important project milestones."
-  }
+  },
+  "loading": "Loading"
 }

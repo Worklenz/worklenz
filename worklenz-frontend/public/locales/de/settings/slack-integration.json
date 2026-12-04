@@ -144,5 +144,6 @@
     "success": "Slack-Arbeitsbereich erfolgreich verbunden!",
     "error": "Verbindung zum Slack-Arbeitsbereich fehlgeschlagen",
     "cancelled": "Slack-Installation abgebrochen"
-  }
+  },
+  "integrationName": "Slack"
 }

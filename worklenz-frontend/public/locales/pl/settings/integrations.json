@@ -22,20 +22,6 @@
     "title": "Kalendarz Google",
     "description": "Synchronizuj swoje zadania i terminy z Kalendarzem Google, aby zarządzać harmonogramem, ustawiać przypomnienia i nigdy nie przegapić ważnych kamieni milowych projektu."
   },
-  "manage": "Zarządzaj",
-  "aiAssistants": {
-    "title": "Asystenci AI (MCP)",
-    "description": "Połącz Claude, Cursor i innych asystentów AI zgodnych z MCP oraz zarządzaj aktywnym dostępem w obszarze roboczym.",
-    "checkingStatus": "Sprawdzanie statusu",
-    "statusUnavailable": "Status niedostępny",
-    "guestUnavailable": "Niedostępne dla gości",
-    "planRequired": "Plan Business",
-    "connectionCount": "Twoje połączenia: {{total}}",
-    "notConnected": "Niepołączone",
-    "planRequiredDescription": "Łączenie asystentów AI wymaga planu Business.",
-    "viewPlans": "Zobacz plany",
-    "manageConnections": "Zarządzaj połączeniami"
-  },
   "center": {
     "configuredForProject": "Skonfigurowano dla tego projektu",
     "notConnectedToProject": "Nie skonfigurowano dla tego projektu",
@@ -60,6 +46,27 @@
     "planPro": "Pro",
     "planEnterprise": "Enterprise",
     "notConnected": "Nie połączono",
-    "aiAssistants": "Asystenci AI"
-  }
+    "aiAssistants": "Asystenci AI",
+    "projectViewLabel": "Widok integracji projektu",
+    "connectedTab": "Połączone z tym projektem",
+    "exploreTab": "Przeglądaj integracje",
+    "projectStatusError": "Nie udało się wczytać niektórych statusów połączeń projektu.",
+    "retry": "Spróbuj ponownie",
+    "noProjectConnections": "Dla tego projektu nie skonfigurowano integracji. Przejrzyj integracje, aby dodać jedną."
+  },
+  "manage": "Zarządzaj",
+  "aiAssistants": {
+    "title": "Asystenci AI (MCP)",
+    "description": "Połącz Claude, Cursor i innych asystentów AI zgodnych z MCP oraz zarządzaj aktywnym dostępem w obszarze roboczym.",
+    "checkingStatus": "Sprawdzanie statusu",
+    "statusUnavailable": "Status niedostępny",
+    "guestUnavailable": "Niedostępne dla gości",
+    "planRequired": "Plan Business",
+    "connectionCount": "Twoje połączenia: {{total}}",
+    "notConnected": "Niepołączone",
+    "planRequiredDescription": "Łączenie asystentów AI wymaga planu Business.",
+    "viewPlans": "Zobacz plany",
+    "manageConnections": "Zarządzaj połączeniami"
+  },
+  "loading": "Ładowanie"
 }

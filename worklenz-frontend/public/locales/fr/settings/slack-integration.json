@@ -144,5 +144,6 @@
     "success": "Espace de travail Slack connecté avec succès !",
     "error": "Échec de la connexion à l'espace de travail Slack",
     "cancelled": "Installation de Slack annulée"
-  }
+  },
+  "integrationName": "Slack"
 }

@@ -54,6 +54,7 @@
   "businessPlan": "Affaires",
   "center": {
     "title": "Centre des intégrations",
-    "teamScope": "Intégrations de l’équipe. Les options du projet se trouvent dans son menu d’intégrations."
+    "teamScope": "Intégrations de l’équipe. Les options du projet se trouvent dans son menu d’intégrations.",
+    "projectTitle": "Intégrations · {{project}}"
   }
 }
