@@ -51,7 +51,11 @@ export const startAddonJobs = startAddonWorkers;
 export async function stopAddonWorkers(): Promise<void> {
   await Promise.all(addonLifecycles.map(async lifecycle => {
     await pendingStarts.get(lifecycle);
-    if (lifecycle.stop) await lifecycle.stop();
+    try {
+      if (lifecycle.stop) await lifecycle.stop();
+    } catch (error) {
+      console.error("[Addon] Worker shutdown failed:", error);
+    }
   }));
 }
 

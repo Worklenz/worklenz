@@ -35,7 +35,10 @@ interface IntegrationsSettingsProps {
 function IntegrationsSettings({ projectId, projectName, onClose, hideTitle = false }: IntegrationsSettingsProps) {
   const { t } = useTranslation('settings/integrations');
   const dispatch = useAppDispatch();
-  const session = useAuthService().getCurrentSession();
+  const authService = useAuthService();
+  const session = authService.getCurrentSession();
+  // Integration settings, where the workspace is connected, are limited to owners and admins.
+  const canOpenIntegrationSettings = authService.isOwnerOrAdmin();
   const isSelfHosted =
     session?.deployment_mode === 'self_hosted' ||
     session?.subscription_type === ISUBSCRIPTION_TYPE.SELF_HOSTED;
@@ -47,7 +50,7 @@ function IntegrationsSettings({ projectId, projectName, onClose, hideTitle = fal
   const [searchQuery, setSearchQuery] = useState('');
   const [category, setCategory] = useState('all');
   const [projectView, setProjectView] = useState<'connected' | 'explore'>('connected');
-  const [projectConnections, setProjectConnections] = useState<{ slack: boolean; slackWorkspace: boolean; github: boolean; hasError: boolean } | null>(null);
+  const [projectConnections, setProjectConnections] = useState<{ slack: boolean; slackWorkspace: boolean; slackWorkspaceError: boolean; github: boolean; hasError: boolean } | null>(null);
   const [statusAttempt, setStatusAttempt] = useState(0);
   const [isSlackModalOpen, setIsSlackModalOpen] = useState(false);
   const [detailsIntegration, setDetailsIntegration] = useState<'slack' | 'github' | null>(null);
@@ -82,6 +85,7 @@ function IntegrationsSettings({ projectId, projectName, onClose, hideTitle = fal
     return {
       slack: Boolean(slackConfigs?.done) && (slackConfigs?.body || []).some(channel => channel.isActive),
       slackWorkspace: workspace.status === 'fulfilled' && Boolean(workspace.value?.connected),
+      slackWorkspaceError: workspace.status === 'rejected',
       github: github.status === 'fulfilled' && Boolean(github.value.done) && Boolean(github.value.body?.connected && github.value.body.linked.length),
       hasError: slack.status === 'rejected' || workspace.status === 'rejected' || github.status === 'rejected' ||
         Boolean(slackConfigs && !slackConfigs.done) || (github.status === 'fulfilled' && !github.value.done),
@@ -202,10 +206,10 @@ function IntegrationsSettings({ projectId, projectName, onClose, hideTitle = fal
           {!hasSlackAccess ? <>
             <Alert type="info" showIcon message={t('center.slackPlanRequired', { defaultValue: 'Slack integration requires a Business plan.' })} />
             <Button type="primary" onClick={openSlackUpgrade}>{t('center.viewPlans', { defaultValue: 'View plans' })}</Button>
-          </> : projectConnections && !projectConnections.slackWorkspace && !projectConnections.hasError ? <>
+          </> : projectConnections && !projectConnections.slackWorkspace && !projectConnections.slackWorkspaceError ? (canOpenIntegrationSettings ? <>
             <Alert type="info" showIcon message={t('center.slackWorkspaceRequired', { defaultValue: 'Connect your Slack workspace in Settings first.' })} />
             <Button type="primary" onClick={openIntegrationSettings}>{t('center.openIntegrationSettings', { defaultValue: 'Open integration settings' })}</Button>
-          </> : <Button type="primary" loading={!projectConnections} disabled={!projectConnections?.slackWorkspace} onClick={() => { setDetailsIntegration(null); setIsSlackModalOpen(true); }}>{t('center.addSlackChannel', { defaultValue: 'Add project channel' })}</Button>}
+          </> : <Alert type="info" showIcon message={t('center.slackWorkspaceAskAdmin', { defaultValue: 'Ask a workspace admin to connect the Slack workspace.' })} />) : <Button type="primary" loading={!projectConnections} disabled={!projectConnections?.slackWorkspace} onClick={() => { setDetailsIntegration(null); setIsSlackModalOpen(true); }}>{t('center.addSlackChannel', { defaultValue: 'Add project channel' })}</Button>}
         </Space> : detailsIntegration === 'github' && <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           {projectConnections && !projectConnections.hasError && <Badge status={projectConnections.github ? 'success' : 'default'} text={projectConnections.github ? t('center.configuredForProject', { defaultValue: 'Configured for this project' }) : t('center.notConnectedToProject', { defaultValue: 'Not configured for this project' })} />}
           <Typography.Paragraph>{githubDescription}</Typography.Paragraph>

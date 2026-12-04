@@ -16,7 +16,8 @@ const navigate = vi.fn();
 vi.mock('react-router-dom', () => ({ useNavigate: () => navigate }));
 vi.mock('@/api/mcp/mcp-connections.api.service', () => ({ mcpConnectionsApiService: { list: vi.fn() } }));
 const getCurrentSession = vi.fn();
-vi.mock('@/hooks/useAuth', () => ({ useAuthService: () => ({ getCurrentSession }) }));
+const isOwnerOrAdmin = vi.fn();
+vi.mock('@/hooks/useAuth', () => ({ useAuthService: () => ({ getCurrentSession, isOwnerOrAdmin }) }));
 vi.mock('@/addons/addon-slots', () => ({ getAddonSlotItems: vi.fn() }));
 vi.mock('@/api/slack/slack.api.service', () => ({ slackApiService: { getProjectChannelConfigs: vi.fn(), getStatus: vi.fn() } }));
 vi.mock('@/api/github/github.api.service', () => ({ githubApiService: { getProjectRepositories: vi.fn() } }));
@@ -43,6 +44,7 @@ describe('IntegrationsSettings', () => {
   beforeEach(() => {
     vi.mocked(getAddonSlotItems).mockReturnValue([]);
     getCurrentSession.mockReturnValue({ deployment_mode: 'cloud', business_features_enabled: true });
+    isOwnerOrAdmin.mockReturnValue(true);
     navigate.mockClear();
     vi.mocked(slackApiService.getStatus).mockResolvedValue({ connected: true } as never);
     vi.mocked(slackApiService.getProjectChannelConfigs).mockClear();
@@ -187,6 +189,25 @@ describe('IntegrationsSettings', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Open integration settings' }));
     expect(navigate).toHaveBeenCalledWith('/worklenz/settings/integrations');
     expect(screen.queryByRole('button', { name: 'Add project channel' })).not.toBeInTheDocument();
+  });
+
+  it('tells a non-admin to ask an admin for the Slack workspace', async () => {
+    isOwnerOrAdmin.mockReturnValue(false);
+    vi.mocked(slackApiService.getProjectChannelConfigs).mockResolvedValue({ done: true, body: [] } as never);
+    vi.mocked(slackApiService.getStatus).mockResolvedValue({ connected: false } as never);
+    await openSlackDetails();
+    expect(await screen.findByText('Ask a workspace admin to connect the Slack workspace.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Open integration settings' })).not.toBeInTheDocument();
+  });
+
+  it('keeps Slack setup reachable when only GitHub status fails', async () => {
+    vi.mocked(slackApiService.getProjectChannelConfigs).mockResolvedValue({ done: true, body: [] } as never);
+    vi.mocked(slackApiService.getStatus).mockResolvedValue({ connected: false } as never);
+    vi.mocked(githubApiService.getProjectRepositories).mockRejectedValue(new Error('unavailable'));
+    render(<IntegrationsSettings projectId="project-1" />);
+    await userEvent.click(screen.getByText('Explore integrations'));
+    await userEvent.click(screen.getByRole('button', { name: 'Slack' }));
+    expect(await screen.findByRole('button', { name: 'Open integration settings' })).toBeInTheDocument();
   });
 
   it('does not claim a project has no integrations when a search hides them', async () => {

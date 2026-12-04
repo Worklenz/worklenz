@@ -56,6 +56,7 @@
     "slackPlanRequired": "Integrimi me Slack kërkon një plan Business.",
     "viewPlans": "Shiko planet",
     "slackWorkspaceRequired": "Së pari lidhni hapësirën tuaj të punës në Slack te Cilësimet.",
+    "slackWorkspaceAskAdmin": "Kërkojini një administratori të hapësirës së punës të lidhë hapësirën e punës në Slack.",
     "openIntegrationSettings": "Hap cilësimet e integrimeve"
   },
   "manage": "Menaxho",

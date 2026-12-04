@@ -56,6 +56,7 @@
     "slackPlanRequired": "L'intégration Slack nécessite un forfait Business.",
     "viewPlans": "Voir les forfaits",
     "slackWorkspaceRequired": "Connectez d'abord votre espace de travail Slack dans les paramètres.",
+    "slackWorkspaceAskAdmin": "Demandez à un administrateur de l’espace de travail de connecter l’espace de travail Slack.",
     "openIntegrationSettings": "Ouvrir les paramètres d'intégration"
   },
   "manage": "Gérer",
