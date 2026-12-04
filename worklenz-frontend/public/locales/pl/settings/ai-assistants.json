@@ -1,0 +1,52 @@
+{
+  "title": "Asystenci AI (MCP)",
+  "subtitle": "Połącz Claude, Cursor, ChatGPT i innych asystentów AI zgodnych z MCP ze swoim obszarem roboczym Worklenz.",
+  "endpoint": {
+    "title": "Adres URL serwera MCP",
+    "description": "Dodaj ten adres URL w ustawieniach MCP swojego asystenta AI. Zostaniesz poproszony o zalogowanie się i wybór dostępu Tylko do odczytu lub Odczyt i zapis.",
+    "copy": "Kopiuj adres URL",
+    "copied": "Adres URL serwera MCP skopiowany do schowka.",
+    "copyFailed": "Nie udało się skopiować adresu URL. Skopiuj go ręcznie."
+  },
+  "planAlert": {
+    "title": "Wymagany plan Business",
+    "description": "Łączenie asystentów AI przez hostowany MCP wymaga planu Business. Istniejące połączenia wymienione poniżej nadal można przeglądać lub odwoływać."
+  },
+  "guestAlert": {
+    "title": "Niedostępne dla kont gości",
+    "description": "Konta gości nie mogą łączyć zewnętrznych asystentów AI z Worklenz."
+  },
+  "tabs": {
+    "myConnections": "Moje połączenia",
+    "workspaceConnections": "Połączenia obszaru roboczego"
+  },
+  "table": {
+    "client": "Asystent",
+    "member": "Członek",
+    "access": "Dostęp",
+    "connectedAt": "Połączono",
+    "lastUsed": "Ostatnie użycie",
+    "actions": "Działania",
+    "neverUsed": "Nigdy",
+    "you": "Ty",
+    "readOnly": "Tylko do odczytu",
+    "readWrite": "Odczyt i zapis",
+    "revoke": "Odwołaj",
+    "revokeTitle": "Odwołać dostęp asystenta AI?",
+    "revokeDescription": "Spowoduje to natychmiastowe odłączenie {{clientName}} oraz unieważnienie jego tokenów dostępu i odświeżania.",
+    "confirmRevoke": "Odwołaj",
+    "cancel": "Anuluj"
+  },
+  "empty": {
+    "my": "Żaden asystent AI nie jest połączony z Twoim kontem w tym obszarze roboczym.",
+    "workspace": "Brak aktywnych połączeń asystentów AI w tym obszarze roboczym."
+  },
+  "errors": {
+    "loadFailed": "Nie udało się załadować połączonych asystentów AI.",
+    "revokeFailed": "Nie udało się odwołać połączenia. Spróbuj ponownie.",
+    "retry": "Spróbuj ponownie"
+  },
+  "messages": {
+    "revoked": "Połączenie odwołane."
+  }
+}

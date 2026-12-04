@@ -1,0 +1,52 @@
+{
+  "title": "AI Assistants (MCP)",
+  "subtitle": "Connect Claude, Cursor, ChatGPT, and other MCP-compatible AI assistants to your Worklenz workspace.",
+  "endpoint": {
+    "title": "MCP Server URL",
+    "description": "Add this URL in your AI assistant's MCP settings. You will be asked to sign in and choose Read only or Read & write access.",
+    "copy": "Copy URL",
+    "copied": "MCP server URL copied to clipboard.",
+    "copyFailed": "Could not copy the URL. Please copy it manually."
+  },
+  "planAlert": {
+    "title": "Business Plan Required",
+    "description": "Connecting AI assistants via Hosted MCP requires a Business plan. Any existing connections listed below can still be reviewed or revoked."
+  },
+  "guestAlert": {
+    "title": "Unavailable for Guest Accounts",
+    "description": "Guest accounts cannot connect external AI assistants to Worklenz."
+  },
+  "tabs": {
+    "myConnections": "My Connections",
+    "workspaceConnections": "Workspace Connections"
+  },
+  "table": {
+    "client": "Assistant",
+    "member": "Member",
+    "access": "Access",
+    "connectedAt": "Connected",
+    "lastUsed": "Last Used",
+    "actions": "Actions",
+    "neverUsed": "Never",
+    "you": "You",
+    "readOnly": "Read only",
+    "readWrite": "Read & write",
+    "revoke": "Revoke",
+    "revokeTitle": "Revoke AI assistant access?",
+    "revokeDescription": "This will immediately disconnect {{clientName}} and invalidate its access and refresh tokens.",
+    "confirmRevoke": "Revoke",
+    "cancel": "Cancel"
+  },
+  "empty": {
+    "my": "No AI assistants are connected to your account in this workspace.",
+    "workspace": "No active AI assistant connections in this workspace."
+  },
+  "errors": {
+    "loadFailed": "Could not load connected AI assistants.",
+    "revokeFailed": "Could not revoke the connection. Please try again.",
+    "retry": "Retry"
+  },
+  "messages": {
+    "revoked": "Connection revoked."
+  }
+}

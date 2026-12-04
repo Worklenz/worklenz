@@ -1,0 +1,95 @@
+import { z } from "zod";
+import { getBaseUrl } from "../../cron_jobs/helpers";
+import { IApiClient } from "../api-client";
+import { defineTool, ToolInputError } from "./types";
+
+const DEFAULT_LIMIT = 25;
+
+interface IProjectRow {
+  id: string;
+  name: string;
+  status: string | null;
+  client_name: string | null;
+  project_owner: string | null;
+}
+
+const encodeCursor = (page: number): string => Buffer.from(JSON.stringify({ p: page })).toString("base64url");
+
+const decodeCursor = (cursor: string | undefined): number => {
+  if (!cursor) return 1;
+  try {
+    const page = JSON.parse(Buffer.from(cursor, "base64url").toString("utf8")).p;
+    if (Number.isInteger(page) && page >= 1 && page <= 10_000) return page;
+  } catch {
+    // falls through to the error below
+  }
+  throw new ToolInputError("That cursor is not valid. Call list_projects again without a cursor.");
+};
+
+const resolveStatusId = async (api: IApiClient, name: string): Promise<string> => {
+  const statuses = await api.get<Array<{ id: string; name: string }>>("/api/v1/project-statuses");
+  const match = statuses.find((status) => status.name.toLowerCase() === name.trim().toLowerCase());
+  if (!match) throw new ToolInputError(`Unknown status "${name}". Valid statuses: ${statuses.map((s) => s.name).join(", ")}.`);
+  return match.id;
+};
+
+const resolveClientIds = async (api: IApiClient, name: string): Promise<string[]> => {
+  const result = await api.get<{ data: Array<{ id: string }> }>("/api/v1/clients", { search: name.trim(), size: 10 });
+  return (result?.data ?? []).map((client) => client.id);
+};
+
+export const listProjects = defineTool({
+  name: "list_projects",
+  scope: "read",
+  title: "List projects",
+  description:
+    "Lists the projects you can access in Worklenz, with id, name, client, status and owner. " +
+    "Filter by status name, client name or text in the project name. Returns up to 25 projects by default " +
+    "(maximum 100); pass next_cursor as cursor to get the next page.",
+  inputSchema: {
+    status: z.string().max(100).optional().describe("Project status name, for example \"In Progress\"."),
+    client: z.string().max(100).optional().describe("Client name (partial match)."),
+    search: z.string().max(100).optional().describe("Text to find in the project name."),
+    limit: z.number().int().min(1).max(100).optional().describe("Maximum projects to return (default 25)."),
+    cursor: z.string().max(200).optional().describe("Cursor from a previous call's next_cursor."),
+  },
+  run: async ({ api }, args) => {
+    const size = args.limit ?? DEFAULT_LIMIT;
+    const page = decodeCursor(args.cursor);
+
+    const statusId = args.status ? await resolveStatusId(api, args.status) : undefined;
+    let clientIds: string[] | undefined;
+    if (args.client) {
+      clientIds = await resolveClientIds(api, args.client);
+      if (!clientIds.length) return { data: { projects: [], total: 0, note: `No client matches "${args.client}".` } };
+    }
+
+    const result = await api.get<{ total: number | string; data: IProjectRow[] }>("/api/v1/projects", {
+      size,
+      index: page,
+      search: args.search,
+      statuses: statusId,
+      clients: clientIds?.join(" "),
+    });
+
+    const total = Number(result?.total) || 0;
+    const rows = result?.data ?? [];
+    const baseUrl = getBaseUrl();
+
+    return {
+      data: {
+        projects: rows.map((project) => ({
+          id: project.id,
+          name: project.name,
+          client: project.client_name ?? null,
+          status: project.status ?? null,
+          owner: project.project_owner ?? null,
+          link: `${baseUrl}/worklenz/projects/${project.id}`,
+        })),
+        total,
+        ...(page * size < total ? { next_cursor: encodeCursor(page + 1) } : {}),
+      },
+      targetIds: rows.map((project) => project.id),
+    };
+  },
+});

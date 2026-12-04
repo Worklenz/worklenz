@@ -21,5 +21,10 @@
   "googleCalendar": {
     "title": "Kalendarz Google",
     "description": "Synchronizuj swoje zadania i terminy z Kalendarzem Google, aby zarządzać harmonogramem, ustawiać przypomnienia i nigdy nie przegapić ważnych kamieni milowych projektu."
+  },
+  "manage": "Zarządzaj",
+  "aiAssistants": {
+    "title": "Asystenci AI (MCP)",
+    "description": "Połącz Claude, Cursor i innych asystentów AI zgodnych z MCP oraz zarządzaj aktywnym dostępem w obszarze roboczym."
   }
 }

@@ -1,0 +1,52 @@
+{
+  "title": "Asistentët AI (MCP)",
+  "subtitle": "Lidhni Claude, Cursor, ChatGPT dhe asistentë të tjerë AI të pajtueshëm me MCP në hapësirën tuaj të punës Worklenz.",
+  "endpoint": {
+    "title": "URL e serverit MCP",
+    "description": "Shtoni këtë URL në cilësimet MCP të asistentit tuaj AI. Do t'ju kërkohet të identifikoheni dhe të zgjidhni aksesin Vetëm lexim ose Lexim dhe shkrim.",
+    "copy": "Kopjo URL-në",
+    "copied": "URL e serverit MCP u kopjua në kujtesë.",
+    "copyFailed": "Nuk mund të kopjohej URL-ja. Ju lutemi kopjojeni manualisht."
+  },
+  "planAlert": {
+    "title": "Kërkohet plani Business",
+    "description": "Lidhja e asistentëve AI përmes MCP të hostuar kërkon një plan Business. Lidhjet ekzistuese të listuara më poshtë mund të rishikohen ose revokohen ende."
+  },
+  "guestAlert": {
+    "title": "E padisponueshme për llogaritë mysafire",
+    "description": "Llogaritë mysafire nuk mund të lidhin asistentë të jashtëm AI me Worklenz."
+  },
+  "tabs": {
+    "myConnections": "Lidhjet e mia",
+    "workspaceConnections": "Lidhjet e hapësirës së punës"
+  },
+  "table": {
+    "client": "Asistenti",
+    "member": "Anëtari",
+    "access": "Aksesi",
+    "connectedAt": "Lidhur më",
+    "lastUsed": "Përdorur së fundmi",
+    "actions": "Veprimet",
+    "neverUsed": "Asnjëherë",
+    "you": "Ju",
+    "readOnly": "Vetëm lexim",
+    "readWrite": "Lexim dhe shkrim",
+    "revoke": "Revoko",
+    "revokeTitle": "Të revokohet aksesi i asistentit AI?",
+    "revokeDescription": "Kjo do ta shkëputë menjëherë {{clientName}} dhe do të çaktivizojë tokenët e tij të aksesit dhe rifreskimit.",
+    "confirmRevoke": "Revoko",
+    "cancel": "Anulo"
+  },
+  "empty": {
+    "my": "Asnjë asistent AI nuk është i lidhur me llogarinë tuaj në këtë hapësirë pune.",
+    "workspace": "Nuk ka lidhje aktive të asistentëve AI në këtë hapësirë pune."
+  },
+  "errors": {
+    "loadFailed": "Nuk mund të ngarkoheshin asistentët AI të lidhur.",
+    "revokeFailed": "Lidhja nuk mund të revokohej. Ju lutemi provoni përsëri.",
+    "retry": "Provo përsëri"
+  },
+  "messages": {
+    "revoked": "Lidhja u revokua."
+  }
+}
