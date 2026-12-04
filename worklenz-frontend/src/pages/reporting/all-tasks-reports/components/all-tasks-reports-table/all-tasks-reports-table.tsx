@@ -34,8 +34,6 @@ import {
   setSelectedPriorities,
   setSelectedAssignees,
   updateTaskAssignees,
-  updateTaskDueDate,
-  updateTaskEstimation,
   updateTaskStatus,
   updateTaskPriority,
 } from '@/features/reporting/allTasksReports/all-tasks-reports-slice';
@@ -85,8 +83,6 @@ const AllTasksReportsTable = () => {
     [tasksList, groupedTasks]
   );
   const reportTaskIdsRef = useRef(reportTaskIds);
-  const timeLogRefreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const needsRefresh = useAppSelector(state => state.allTasksReportsReducer.needsRefresh);
 
   const isDarkMode = useAppSelector(state => state.themeReducer.mode === 'dark');
 
@@ -97,14 +93,26 @@ const AllTasksReportsTable = () => {
     reportTaskIdsRef.current = reportTaskIds;
   }, [reportTaskIds]);
 
-  useEffect(() => {
-    if (needsRefresh) dispatch(fetchAllTasks());
-  }, [needsRefresh, dispatch]);
-
-  // Keep report fields in sync with socket updates. Time-log events only carry
-  // a task ID, so refetch that report page to refresh logged-time totals.
+  // Refresh only when the changed task, or its parent, is visible in this report.
   useEffect(() => {
     if (!socket) return;
+
+    const handleTaskReportUpdate = (data: {
+      id?: string;
+      task_id?: string;
+      parent_task_id?: string;
+      parent_task?: string | null;
+    } | null) => {
+      if (!data) return;
+      const taskId = data.task_id || data.id;
+      const parentTaskId = data.parent_task_id || data.parent_task;
+      if (
+        (taskId && reportTaskIdsRef.current.has(taskId)) ||
+        (parentTaskId && reportTaskIdsRef.current.has(parentTaskId))
+      ) {
+        dispatch(fetchAllTasks());
+      }
+    };
 
     const handleStatusChange = (data: ITaskListStatusChangeResponse) => {
       if (!data?.id) return;
@@ -120,6 +128,7 @@ const AllTasksReportsTable = () => {
           statusCategory: data.statusCategory,
         })
       );
+      handleTaskReportUpdate(data);
     };
 
     const handlePriorityChange = (data: ITaskListPriorityChangeResponse) => {
@@ -134,48 +143,31 @@ const AllTasksReportsTable = () => {
           priority_value: data.priority_value,
         })
       );
+      handleTaskReportUpdate(data);
     };
 
-    const handleDueDateChange = (data: { id: string; end_date: string | null } | null) => {
-      if (!data?.id) return;
-      dispatch(updateTaskDueDate({ id: data.id, end_date: data.end_date }));
-    };
-
-    const handleEstimationChange = (data: { id: string; total_minutes: number } | null) => {
-      if (!data?.id) return;
-      dispatch(
-        updateTaskEstimation({
-          id: data.id,
-          total_minutes: data.total_minutes,
-        })
-      );
-    };
-
-    const handleTimeLogUpdate = (data: { task_id: string } | null) => {
-      if (!data?.task_id || !reportTaskIdsRef.current.has(data.task_id)) return;
-      if (timeLogRefreshTimerRef.current) clearTimeout(timeLogRefreshTimerRef.current);
-      timeLogRefreshTimerRef.current = setTimeout(() => {
-        timeLogRefreshTimerRef.current = null;
-        dispatch(fetchAllTasks());
-      }, 150);
-    };
+    const taskReportUpdateEvents = [
+      SocketEvents.TASK_NAME_CHANGE,
+      SocketEvents.TASK_LABELS_CHANGE,
+      SocketEvents.TASK_START_DATE_CHANGE,
+      SocketEvents.TASK_END_DATE_CHANGE,
+      SocketEvents.TASK_TIME_ESTIMATION_CHANGE,
+      SocketEvents.TASK_TIME_LOG_UPDATED,
+      SocketEvents.QUICK_TASK,
+    ];
 
     socket.on(SocketEvents.TASK_STATUS_CHANGE.toString(), handleStatusChange);
     socket.on(SocketEvents.TASK_PRIORITY_CHANGE.toString(), handlePriorityChange);
-    socket.on(SocketEvents.TASK_END_DATE_CHANGE.toString(), handleDueDateChange);
-    socket.on(SocketEvents.TASK_TIME_ESTIMATION_CHANGE.toString(), handleEstimationChange);
-    socket.on(SocketEvents.TASK_TIME_LOG_UPDATED.toString(), handleTimeLogUpdate);
+    taskReportUpdateEvents.forEach(event => {
+      socket.on(event.toString(), handleTaskReportUpdate);
+    });
 
     return () => {
       socket.off(SocketEvents.TASK_STATUS_CHANGE.toString(), handleStatusChange);
       socket.off(SocketEvents.TASK_PRIORITY_CHANGE.toString(), handlePriorityChange);
-      socket.off(SocketEvents.TASK_END_DATE_CHANGE.toString(), handleDueDateChange);
-      socket.off(SocketEvents.TASK_TIME_ESTIMATION_CHANGE.toString(), handleEstimationChange);
-      socket.off(SocketEvents.TASK_TIME_LOG_UPDATED.toString(), handleTimeLogUpdate);
-      if (timeLogRefreshTimerRef.current) {
-        clearTimeout(timeLogRefreshTimerRef.current);
-        timeLogRefreshTimerRef.current = null;
-      }
+      taskReportUpdateEvents.forEach(event => {
+        socket.off(event.toString(), handleTaskReportUpdate);
+      });
     };
   }, [socket, dispatch]);
 
