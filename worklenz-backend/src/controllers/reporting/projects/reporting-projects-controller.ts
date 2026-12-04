@@ -5,7 +5,7 @@ import { ServerResponse } from "../../../models/server-response";
 import ReportingProjectsBase from "./reporting-projects-base";
 import ReportingControllerBase from "../reporting-controller-base";
 import { includeArchivedProjects } from "../reporting-rules";
-import { parseCalendarDate, validateReportingRequestShape } from "../reporting-date-range";
+import { groupByViewerDay, parseCalendarDate, validateReportingRequestShape } from "../reporting-date-range";
 import moment from "moment";
 import { DATE_RANGES, TASK_PRIORITY_COLOR_ALPHA } from "../../../shared/constants";
 import { getColor, int, formatDuration, formatLogText } from "../../../shared/utils";
@@ -195,33 +195,6 @@ export default class ReportingProjectsController extends ReportingProjectsBase {
     return res.status(200).send(new ServerResponse(true, result));
   }
 
-  protected static getMinMaxDates(key: string, dateRange: string[], paramOffset = 1): { clause: string; params: any[] } {
-    if (Array.isArray(dateRange) && dateRange.length === 2) {
-      // Use parameterized queries for dates
-      const start = parseCalendarDate(dateRange[0]);
-      const end = parseCalendarDate(dateRange[1]);
-      if (start && end) {
-        return {
-          clause: `,(SELECT $${paramOffset}::DATE )AS start_date, (SELECT $${paramOffset + 1}::DATE )AS end_date`,
-          params: [start, end]
-        };
-      }
-    }
-
-    if (key === DATE_RANGES.YESTERDAY)
-      return { clause: ",(SELECT (CURRENT_DATE - INTERVAL '1 day')::DATE) AS start_date, (SELECT (CURRENT_DATE)::DATE) AS end_date", params: [] };
-    if (key === DATE_RANGES.LAST_WEEK)
-      return { clause: ",(SELECT (CURRENT_DATE - INTERVAL '1 week')::DATE) AS start_date, (SELECT (CURRENT_DATE)::DATE) AS end_date", params: [] };
-    if (key === DATE_RANGES.LAST_MONTH)
-      return { clause: ",(SELECT (CURRENT_DATE - INTERVAL '1 month')::DATE) AS start_date, (SELECT (CURRENT_DATE)::DATE) AS end_date", params: [] };
-    if (key === DATE_RANGES.LAST_QUARTER)
-      return { clause: ",(SELECT (CURRENT_DATE - INTERVAL '3 months')::DATE) AS start_date, (SELECT (CURRENT_DATE)::DATE) AS end_date", params: [] };
-    if (key === DATE_RANGES.ALL_TIME)
-      return { clause: ",(SELECT (MIN(task_work_log.created_at)::DATE) FROM task_work_log WHERE task_id IN (SELECT id FROM tasks WHERE project_id = $1)) AS start_date, (SELECT (MAX(task_work_log.created_at)::DATE) FROM task_work_log WHERE task_id IN (SELECT id FROM tasks WHERE project_id = $1)) AS end_date", params: [] };
-
-    return { clause: "", params: [] };
-  }
-
   @HandleExceptions()
   public static async getProjectTimeLogs(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
     const validationError = validateReportingRequestShape(req.body);
@@ -234,10 +207,6 @@ export default class ReportingProjectsController extends ReportingProjectsBase {
     const userTimezone = req.user?.id ? await this.getUserTimezone(req.user.id) : "UTC";
 
     const { clause: durationClause, params: durationParams } = this.getDateRangeClause(duration || DATE_RANGES.LAST_WEEK, date_range, 2, userTimezone);
-    // Extract clause and params from getMinMaxDates
-    const minMaxDateClauseResult = this.getMinMaxDates(duration || DATE_RANGES.LAST_WEEK, date_range, 2 + durationParams.length);
-    const minMaxDateClause = minMaxDateClauseResult.clause;
-    const minMaxParams = minMaxDateClauseResult.params;
 
     const q = `SELECT
                     (SELECT name FROM projects WHERE projects.id = $1) AS project_name,
@@ -249,20 +218,17 @@ export default class ReportingProjectsController extends ReportingProjectsBase {
                     (SELECT email FROM users WHERE users.id = task_work_log.user_id) AS user_email,
                     (SELECT avatar_url FROM users WHERE users.id = task_work_log.user_id) AS avatar_url,
                     task_work_log.created_at
-                    ${minMaxDateClause}
                 FROM task_work_log
                 WHERE
                     task_id IN (select id from tasks WHERE project_id = $1)
                     ${durationClause}
                 ORDER BY task_work_log.created_at DESC`;
 
-    // Pass all parameters
-    const queryParams = [projectId, ...durationParams, ...minMaxParams];
-    const result = await db.query(q, queryParams);
+    const result = await db.query(q, [projectId, ...durationParams]);
 
     const formattedResult = await this.formatLog(result.rows);
 
-    const logGroups = await this.getTimeLogDays(formattedResult);
+    const logGroups = groupByViewerDay<any>(formattedResult, userTimezone);
 
     return res.status(200).send(new ServerResponse(true, logGroups));
   }
@@ -276,35 +242,6 @@ export default class ReportingProjectsController extends ReportingProjectsBase {
     });
 
     return result;
-  }
-
-  private static async getTimeLogDays(result: any[]) {
-    if (result.length) {
-      const startDate = moment(result[0].start_date).isValid() ? moment(result[0].start_date, "YYYY-MM-DD").clone() : null;
-      const endDate = moment(result[0].end_date).isValid() ? moment(result[0].end_date, "YYYY-MM-DD").clone() : null;
-
-      const days = [];
-      const logDayGroups = [];
-
-      while (startDate && moment(startDate).isSameOrBefore(endDate)) {
-        days.push(startDate.clone().format("YYYY-MM-DD"));
-        startDate ? startDate.add(1, "day") : null;
-      }
-
-      for (const day of days) {
-        const logsForDay = result.filter((log) => moment(moment(log.created_at).format("YYYY-MM-DD")).isSame(moment(day).format("YYYY-MM-DD")));
-        if (logsForDay.length) {
-          logDayGroups.push({
-            log_day: day,
-            logs: logsForDay
-          });
-        }
-      }
-
-      return logDayGroups;
-
-    }
-    return [];
   }
 
   private static formatDuration(duration: moment.Duration) {

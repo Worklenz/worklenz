@@ -20,6 +20,7 @@ import { scheduleAPIService } from '@/api/schedule/schedule.api.service';
 import { adminCenterApiService } from '@/api/admin-center/admin-center.api.service';
 import { Settings } from '@/types/schedule/schedule-v2.types';
 import OrganizationCalculationMethod from '@/components/admin-center/overview/organization-calculation-method/organization-calculation-method';
+import UtilizationThresholds from '@/components/admin-center/overview/utilization-thresholds/utilization-thresholds';
 import HolidayCalendar from '@/components/admin-center/overview/holiday-calendar/HolidayCalendar';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useAppSelector } from '@/hooks/useAppSelector';
@@ -229,6 +230,10 @@ const SettingsPage: React.FC = () => {
             organization={organization}
             refetch={getAdminCenterSettings}
           />
+        )}
+
+        {organization && (
+          <UtilizationThresholds organization={organization} refetch={getAdminCenterSettings} />
         )}
 
         <Card>

@@ -29,5 +29,10 @@
   "workingDay": "工作日",
   "holiday": "假期",
   "today": "今天",
-  "cannotEditOfficialHoliday": "无法编辑官方假期"
+  "cannotEditOfficialHoliday": "无法编辑官方假期",
+  "utilizationThresholds": "利用率阈值",
+  "utilizationThresholdsDescription": "工时报表将低于最小值的利用率显示为利用不足，高于最大值的显示为超负荷。",
+  "utilizationMinimum": "最佳下限 (%)",
+  "utilizationMaximum": "最佳上限 (%)",
+  "utilizationMaximumTooLow": "上限必须高于下限"
 }

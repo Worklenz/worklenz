@@ -1,3 +1,4 @@
+import { ServerResponse } from "../../../models/server-response";
 import HandleExceptions from "../../../decorators/handle-exceptions";
 import { IWorkLenzRequest } from "../../../interfaces/worklenz-request";
 import { IWorkLenzResponse } from "../../../interfaces/worklenz-response";
@@ -10,6 +11,7 @@ import Excel from "exceljs";
 import ReportingControllerBase from "../reporting-controller-base";
 import { TASK_PRIORITY_COLOR_ALPHA } from "../../../shared/constants";
 import { sanitizeFilename } from "../../../shared/sanitize-filename";
+import { readQueryDateRange } from "../reporting-date-range";
 
 export default class ReportingOverviewExportController extends ReportingOverviewBase {
 
@@ -430,9 +432,9 @@ export default class ReportingOverviewExportController extends ReportingOverview
 
     const includeArchived = includeArchivedProjects(req.query.archived);
 
-    let dateRange: string[] = [];
-    if (typeof date_range === "string") {
-      dateRange = date_range.split(",");
+    const { dateRange, error: rangeError } = readQueryDateRange(date_range);
+    if (rangeError) {
+      return res.status(400).send(new ServerResponse(false, null, rangeError));
     }
 
     const results = await ReportingExportModel.getMemberTasks(teamMemberId as string, null, only_single_member as string, duration as string, dateRange, includeArchived, req.user?.id as string);

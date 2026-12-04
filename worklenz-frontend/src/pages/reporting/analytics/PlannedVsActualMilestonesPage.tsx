@@ -308,6 +308,25 @@ const PlannedVsActualMilestonesPage: React.FC<PlannedVsActualMilestonesPageProps
     void loadSeries();
   }, [loadSeries]);
 
+  // Fallback: populate Projects filter from series rows if overview/projects was discarded.
+  useEffect(() => {
+    if (!data?.projects?.length) return;
+    setProjectOptions(prev => {
+      if (prev.length > 0) return prev;
+      const seen = new Set<string>();
+      const options: FilterOption[] = [];
+      for (const project of data.projects) {
+        if (!project.project_id || seen.has(project.project_id)) continue;
+        seen.add(project.project_id);
+        options.push({
+          value: project.project_id,
+          label: project.project_name || project.project_id,
+        });
+      }
+      return options;
+    });
+  }, [data]);
+
   const handleExport = async (format: AnalyticsExportFormat) => {
     if (!data) return;
     setExporting(true);

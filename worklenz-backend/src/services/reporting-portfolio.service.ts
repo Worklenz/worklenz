@@ -237,12 +237,13 @@ export function buildPortfolio(
   };
 }
 
-/** Loads the team's projects (archived ones excluded, per user) with the joined display fields. */
+/** Loads the team's projects with the joined display fields; the viewer may leave out the ones they archived. */
 export async function getPortfolio(
   teamId: string,
   userId: string,
   period: PortfolioPeriod,
-  range: PortfolioRange
+  range: PortfolioRange,
+  includeArchived = true
 ): Promise<PortfolioResult> {
   const q = `
     SELECT p.id,
@@ -274,9 +275,9 @@ export async function getPortfolio(
            LEFT JOIN sys_project_priorities pr ON pr.id = p.priority_id
            LEFT JOIN sys_project_healths h ON h.id = p.health_id
     WHERE p.team_id = $1
-      AND p.id NOT IN (SELECT project_id FROM archived_projects WHERE project_id = p.id AND user_id = $2)`;
+      AND ($3::boolean OR p.id NOT IN (SELECT project_id FROM archived_projects WHERE project_id = p.id AND user_id = $2))`;
   const [projects, statuses, priorities, healths] = await Promise.all([
-    db.query(q, [teamId, userId]),
+    db.query(q, [teamId, userId, includeArchived]),
     db.query("SELECT id, name, color_code AS color FROM sys_project_statuses ORDER BY sort_order, name"),
     db.query("SELECT id, name, color_code AS color FROM sys_project_priorities ORDER BY value"),
     db.query("SELECT id, name, color_code AS color FROM sys_project_healths ORDER BY sort_order, name"),

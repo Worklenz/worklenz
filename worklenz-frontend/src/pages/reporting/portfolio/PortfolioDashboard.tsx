@@ -86,6 +86,8 @@ export const PortfolioDashboard = () => {
   const [quarter, setQuarter] = useState<number>(Math.floor(now.getMonth() / 3) + 1);
   const [month, setMonth] = useState<number>(now.getMonth() + 1);
 
+  const [includeArchived, setIncludeArchived] = useState(true);
+
   const [hiddenColumns, setHiddenColumns] = useState<string[]>(readHiddenColumns);
   const handleHiddenColumnsChange = useCallback((next: string[]) => {
     setHiddenColumns(next);
@@ -101,7 +103,10 @@ export const PortfolioDashboard = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const selection = useMemo(() => ({ period, year, quarter, month }), [period, year, quarter, month]);
+  const selection = useMemo(
+    () => ({ period, year, quarter, month, includeArchived }),
+    [period, year, quarter, month, includeArchived]
+  );
   const { data, isLoading, isFetching, isError, refetch } = useGetPortfolioQuery(selection);
   const portfolio = data?.body;
 
@@ -186,6 +191,9 @@ export const PortfolioDashboard = () => {
               onChange={setYear}
               aria-label={t('year', { defaultValue: 'Year' })}
             />
+            <Checkbox checked={includeArchived} onChange={e => setIncludeArchived(e.target.checked)}>
+              {t('includeArchivedProjects', { defaultValue: 'Include archived projects' })}
+            </Checkbox>
           </Flex>
           <Flex gap={8} align="center">
             <Dropdown menu={{ items: exportItems }} trigger={['click']} disabled={!portfolio}>

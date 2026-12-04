@@ -13,6 +13,7 @@ import { ReportingExportModel } from "../../../models/reporting-export";
 import moment from "moment";
 import ReportingControllerBase from "../reporting-controller-base";
 import { getAccessibleReportingTeamIds } from "../../../shared/analytics-expand-projects";
+import { readQueryDateRange } from "../reporting-date-range";
 
 export default class ReportingOverviewController extends ReportingOverviewBase {
   @HandleExceptions()
@@ -474,9 +475,9 @@ export default class ReportingOverviewController extends ReportingOverviewBase {
     const { duration, date_range } = req.query;
     const archived = includeArchivedProjects(req.query.archived);
 
-    let dateRange: string[] = [];
-    if (typeof date_range === "string") {
-      dateRange = date_range.split(",");
+    const { dateRange, error: rangeError } = readQueryDateRange(date_range);
+    if (rangeError) {
+      return res.status(400).send(new ServerResponse(false, null, rangeError));
     }
 
     const stats = await this.getMemberStats(teamMemberId, duration as string, dateRange, archived, req.user?.id as string);
@@ -505,9 +506,9 @@ export default class ReportingOverviewController extends ReportingOverviewBase {
     const { duration, date_range } = req.query;
     const includeArchived = includeArchivedProjects(req.query.archived);
 
-    let dateRange: string[] = [];
-    if (typeof date_range === "string") {
-      dateRange = date_range.split(",");
+    const { dateRange, error: rangeError } = readQueryDateRange(date_range);
+    if (rangeError) {
+      return res.status(400).send(new ServerResponse(false, null, rangeError));
     }
 
     const results = await ReportingExportModel.getMemberTasks(teamMemberId as string, projectId, onlySingleMember, duration as string, dateRange, includeArchived, req.user?.id as string);
