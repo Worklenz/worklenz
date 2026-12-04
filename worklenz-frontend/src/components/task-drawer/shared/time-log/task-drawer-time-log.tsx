@@ -18,14 +18,22 @@ import { hasBusinessFeatureAccess } from '@/utils/subscription-utils';
 import { useAppSumoTracking } from '@/hooks/useAppSumoTracking';
 import { formatSecondsToTimeString } from '@/utils/time-format.utils';
 import { groupContiguousOvernightLogs } from '@/utils/timeUtils';
+import { useSocket } from '@/socket/socketContext';
+import { SocketEvents } from '@/shared/socket-events';
 
 interface TaskDrawerTimeLogProps {
   t: TFunction;
   refreshTrigger?: number;
   isGuest?: boolean;
+  onLocalChange?: () => void;
 }
 
-const TaskDrawerTimeLog = ({ t, refreshTrigger = 0, isGuest = false }: TaskDrawerTimeLogProps) => {
+const TaskDrawerTimeLog = ({
+  t,
+  refreshTrigger = 0,
+  isGuest = false,
+  onLocalChange,
+}: TaskDrawerTimeLogProps) => {
   const [timeLoggedList, setTimeLoggedList] = useState<ITaskLogViewModel[]>([]);
   const [totalTimeText, setTotalTimeText] = useState<string>('0s');
   const [subtasksTotalSeconds, setSubtasksTotalSeconds] = useState<number>(0);
@@ -34,6 +42,7 @@ const TaskDrawerTimeLog = ({ t, refreshTrigger = 0, isGuest = false }: TaskDrawe
 
   const { selectedTaskId, taskFormViewModel } = useAppSelector(state => state.taskDrawerReducer);
   const dispatch = useAppDispatch();
+  const { socket } = useSocket();
   const currentSession = useAuthService().getCurrentSession();
   const hasBusinessAccess = hasBusinessFeatureAccess(currentSession);
   const { trackAppSumoEvent } = useAppSumoTracking();
@@ -79,9 +88,14 @@ const TaskDrawerTimeLog = ({ t, refreshTrigger = 0, isGuest = false }: TaskDrawe
     }
   }, [selectedTaskId, buildTotalTimeText]);
 
-  const handleTimerStop = async () => {
-    handleStopTimer();
+  const handleLocalTimeLogChange = useCallback(async () => {
     await fetchTimeLoggedList();
+    onLocalChange?.();
+  }, [fetchTimeLoggedList, onLocalChange]);
+
+  // Emit stop only — refresh after the backend confirms the work log was saved.
+  const handleTimerStop = () => {
+    handleStopTimer();
   };
 
   const handleExportToExcel = () => {
@@ -93,6 +107,23 @@ const TaskDrawerTimeLog = ({ t, refreshTrigger = 0, isGuest = false }: TaskDrawe
   useEffect(() => {
     fetchTimeLoggedList();
   }, [selectedTaskId, fetchTimeLoggedList, refreshTrigger]);
+
+  // Timer stop / remote edits persist asynchronously; refresh after the work-log event.
+  useEffect(() => {
+    if (!socket || !selectedTaskId) return;
+
+    const refreshAfterTimeLogUpdated = (data: { task_id?: string } | null) => {
+      if (data?.task_id === selectedTaskId) {
+        void handleLocalTimeLogChange();
+      }
+    };
+
+    socket.on(SocketEvents.TASK_TIME_LOG_UPDATED.toString(), refreshAfterTimeLogUpdated);
+
+    return () => {
+      socket.off(SocketEvents.TASK_TIME_LOG_UPDATED.toString(), refreshAfterTimeLogUpdated);
+    };
+  }, [socket, selectedTaskId, handleLocalTimeLogChange]);
 
   const renderTimeLogContent = () => {
     const ninetyDaysAgo = Date.now() - 90 * 24 * 60 * 60 * 1000;
@@ -118,7 +149,7 @@ const TaskDrawerTimeLog = ({ t, refreshTrigger = 0, isGuest = false }: TaskDrawe
 
     return (
       <Flex vertical gap={8}>
-        <TimeLogList timeLoggedList={visibleLogs} onRefresh={fetchTimeLoggedList} isGuest={isGuest} />
+        <TimeLogList timeLoggedList={visibleLogs} onRefresh={handleLocalTimeLogChange} isGuest={isGuest} />
         {lockedCount > 0 && (
           <Flex align="center" justify="space-between">
             <Typography.Text type="secondary">

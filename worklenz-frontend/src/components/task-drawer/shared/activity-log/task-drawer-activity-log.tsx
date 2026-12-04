@@ -9,7 +9,7 @@ import {
   Button,
   Popover,
 } from '@/shared/antd-imports';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ArrowRightOutlined } from '@/shared/antd-imports';
 
@@ -30,32 +30,39 @@ import { useAuthService } from '@/hooks/useAuth';
 import { hasBusinessFeatureAccess } from '@/utils/subscription-utils';
 import { useAppSumoTracking } from '@/hooks/useAppSumoTracking';
 import { AppSumoUpsellEvents } from '@/types/mixpanel-events.types';
+import { useSocket } from '@/socket/socketContext';
+import { SocketEvents } from '@/shared/socket-events';
+import { stripHtmlTags } from '@/utils/sanitizeInput';
 
-const TaskDrawerActivityLog = () => {
+interface TaskDrawerActivityLogProps {
+  refreshTrigger?: number;
+  isActive?: boolean;
+}
+
+const TaskDrawerActivityLog = ({ refreshTrigger = 0, isActive = true }: TaskDrawerActivityLogProps) => {
   const dispatch = useAppDispatch();
   const [activityLogs, setActivityLogs] = useState<IActivityLogsResponse>({});
   const [loading, setLoading] = useState<boolean>(false);
   const [isHistoryPopoverOpen, setIsHistoryPopoverOpen] = useState(false);
   const { selectedTaskId, taskFormViewModel, lastDeletedTaskId } = useAppSelector(state => state.taskDrawerReducer);
   const { mode: themeMode } = useAppSelector(state => state.themeReducer);
+  const { socket } = useSocket();
   const selectedTaskIdRef = useRef(selectedTaskId);
   selectedTaskIdRef.current = selectedTaskId;
   const lastDeletedTaskIdRef = useRef(lastDeletedTaskId);
   lastDeletedTaskIdRef.current = lastDeletedTaskId;
+  const hasLoadedRef = useRef(false);
   const { t, i18n } = useTranslation('task-drawer/task-drawer');
   const currentSession = useAuthService().getCurrentSession();
   const hasBusinessAccess = hasBusinessFeatureAccess(currentSession);
   const { trackAppSumoEvent } = useAppSumoTracking();
   const isAppSumoUser = String(currentSession?.subscription_type || '').toLowerCase().includes('appsumo');
 
-  useEffect(() => {
-    fetchActivityLogs();
-  }, [taskFormViewModel]);
-
-  const fetchActivityLogs = async () => {
+  const fetchActivityLogs = useCallback(async (options?: { silent?: boolean }) => {
     if (!selectedTaskId || selectedTaskId === lastDeletedTaskId) return;
     const requestedTaskId = selectedTaskId;
-    setLoading(true);
+    const silent = options?.silent && hasLoadedRef.current;
+    if (!silent) setLoading(true);
     try {
       const res = await taskActivityLogsApiService.getActivityLogsByTaskId(requestedTaskId);
       if (
@@ -64,26 +71,96 @@ const TaskDrawerActivityLog = () => {
         lastDeletedTaskIdRef.current !== requestedTaskId
       ) {
         setActivityLogs(res.body);
+        hasLoadedRef.current = true;
       }
     } catch (error) {
       logger.error('Error fetching activity logs', error);
     } finally {
-      if (selectedTaskIdRef.current === requestedTaskId) {
+      if (selectedTaskIdRef.current === requestedTaskId && !silent) {
         setLoading(false);
       }
     }
-  };
+  }, [selectedTaskId, lastDeletedTaskId]);
+
+  useEffect(() => {
+    hasLoadedRef.current = false;
+    fetchActivityLogs();
+  }, [selectedTaskId, taskFormViewModel, fetchActivityLogs]);
+
+  // Local time-log create/edit/delete bumps this from the drawer parent.
+  useEffect(() => {
+    if (refreshTrigger > 0) {
+      void fetchActivityLogs({ silent: true });
+    }
+  }, [refreshTrigger, fetchActivityLogs]);
+
+  // Catch updates that landed while this tab was hidden.
+  useEffect(() => {
+    if (isActive) {
+      void fetchActivityLogs({ silent: true });
+    }
+  }, [isActive, fetchActivityLogs]);
+
+  useEffect(() => {
+    if (!socket || !selectedTaskId) return;
+
+    const matchesSelectedTask = (taskId?: string | null) =>
+      !!taskId && taskId === selectedTaskIdRef.current;
+
+    const handleTimeLogUpdated = (data: { task_id?: string } | null) => {
+      if (matchesSelectedTask(data?.task_id)) {
+        void fetchActivityLogs({ silent: true });
+      }
+    };
+
+    const handleTimerStop = (data: unknown) => {
+      try {
+        const parsed = typeof data === 'string' ? JSON.parse(data) : data;
+        const payload = parsed as {
+          task_id?: string;
+          id?: string;
+          discarded?: boolean;
+          over_limit?: boolean;
+        } | null;
+        if (!payload || payload.discarded || payload.over_limit) return;
+        const taskId = payload.task_id || payload.id;
+        if (matchesSelectedTask(taskId)) {
+          void fetchActivityLogs({ silent: true });
+        }
+      } catch (error) {
+        logger.error('Error handling timer stop for activity log', error);
+      }
+    };
+
+    const handleCommentsUpdated = (data: string | { task_id?: string }) => {
+      const taskId = typeof data === 'string' ? data : data?.task_id;
+      if (matchesSelectedTask(taskId)) {
+        void fetchActivityLogs({ silent: true });
+      }
+    };
+
+    socket.on(SocketEvents.TASK_TIME_LOG_UPDATED.toString(), handleTimeLogUpdated);
+    socket.on(SocketEvents.TASK_TIMER_STOP.toString(), handleTimerStop);
+    socket.on(SocketEvents.TASK_COMMENTS_UPDATED.toString(), handleCommentsUpdated);
+
+    return () => {
+      socket.off(SocketEvents.TASK_TIME_LOG_UPDATED.toString(), handleTimeLogUpdated);
+      socket.off(SocketEvents.TASK_TIMER_STOP.toString(), handleTimerStop);
+      socket.off(SocketEvents.TASK_COMMENTS_UPDATED.toString(), handleCommentsUpdated);
+    };
+  }, [socket, selectedTaskId, fetchActivityLogs]);
 
   const renderAttributeType = (activity: IActivityLog) => {
+    // Strip tags via DOMPurify + textContent — never assign untrusted input to
+    // `innerHTML` (stored XSS when comment activity values contain markup).
     const truncateText = (text?: string) => {
       if (!text) return text;
-      const div = document.createElement('div');
-      div.innerHTML = text;
-      const plainText = div.textContent || div.innerText || '';
+      const plainText = stripHtmlTags(text);
       return plainText.length > 28 ? `${plainText.slice(0, 27)}...` : plainText;
     };
 
-    switch (activity.attribute_type) {
+    // API replaces underscores with spaces (e.g. time_log → "time log").
+    switch (activity.attribute_type?.toLowerCase().replace(/[\s_]+/g, '_')) {
       case IActivityLogAttributeTypes.ASSIGNEES:
         return (
           <Flex gap={4} align="center">
@@ -227,6 +304,49 @@ const TaskDrawerActivityLog = () => {
           </Flex>
         );
 
+      case IActivityLogAttributeTypes.TIME_LOG: {
+        const isMove = activity.source === 'moved_to' || activity.source === 'moved_from';
+        const previousLabel =
+          isMove && activity.source === 'moved_from'
+            ? activity.previous
+              ? t('taskActivityLogTab.movedFrom', {
+                  defaultValue: 'From {{location}}',
+                  location: activity.previous,
+                })
+              : t('taskActivityLogTab.movedFromRestricted', {
+                  defaultValue: 'From another project',
+                })
+            : activity.previous;
+        const currentLabel =
+          isMove && activity.source === 'moved_to'
+            ? activity.current
+              ? t('taskActivityLogTab.movedTo', {
+                  defaultValue: 'To {{location}}',
+                  location: activity.current,
+                })
+              : t('taskActivityLogTab.movedToRestricted', {
+                  defaultValue: 'To another project',
+                })
+            : activity.current;
+
+        return (
+          <Flex gap={4} align="center" wrap="wrap">
+            <Tooltip title={previousLabel || t('taskActivityLogTab.none', { defaultValue: 'None' })}>
+              <Tag color={isMove ? 'orange' : 'default'} tabIndex={0}>
+                {truncateText(previousLabel || undefined) || t('taskActivityLogTab.none')}
+              </Tag>
+            </Tooltip>
+            <ArrowRightOutlined />
+            &nbsp;
+            <Tooltip title={currentLabel || t('taskActivityLogTab.none', { defaultValue: 'None' })}>
+              <Tag color={isMove ? 'orange' : 'default'} tabIndex={0}>
+                {truncateText(currentLabel || undefined) || t('taskActivityLogTab.none')}
+              </Tag>
+            </Tooltip>
+          </Flex>
+        );
+      }
+
       default:
         return (
           <Flex gap={4} align="center">
@@ -273,6 +393,8 @@ const TaskDrawerActivityLog = () => {
         return t('taskActivityLogTab.attributes.attachment', { defaultValue: 'attachment' });
       case 'comment':
         return t('taskActivityLogTab.attributes.comment', { defaultValue: 'comment' });
+      case 'time_log':
+        return t('taskActivityLogTab.attributes.timeLog', { defaultValue: 'time log' });
       case 'assignee':
         return t('taskActivityLogTab.attributes.assignee', { defaultValue: 'assignee' });
       case 'project':
@@ -287,9 +409,15 @@ const TaskDrawerActivityLog = () => {
   const renderActivityAction = (activity: IActivityLog) => {
     const attribute = getLocalizedAttribute(activity.attribute_type);
     const logType = activity.log_type?.toLowerCase();
+    const normalizedAttribute = activity.attribute_type?.toLowerCase().replace(/[\s_]+/g, '_');
+    const isTimeLogMove =
+      normalizedAttribute === 'time_log' &&
+      (activity.source === 'moved_to' || activity.source === 'moved_from');
 
     let prefix = activity.log_text || '';
-    if (logType === 'update') {
+    if (isTimeLogMove) {
+      prefix = t('taskActivityLogTab.movedThe', { defaultValue: 'moved the ' });
+    } else if (logType === 'update') {
       prefix = t('taskActivityLogTab.updatedThe', { defaultValue: 'updated the ' });
     } else if (logType === 'create' || logType === 'assign') {
       prefix = t('taskActivityLogTab.addedA', { defaultValue: 'added ' });
@@ -307,10 +435,6 @@ const TaskDrawerActivityLog = () => {
       </>
     );
   };
-
-  useEffect(() => {
-    !loading && fetchActivityLogs();
-  }, []);
 
   const ninetyDaysAgo = Date.now() - 90 * 24 * 60 * 60 * 1000;
   const allLogs = activityLogs.logs || [];
