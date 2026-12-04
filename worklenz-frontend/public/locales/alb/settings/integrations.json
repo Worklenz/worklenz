@@ -25,7 +25,16 @@
   "manage": "Menaxho",
   "aiAssistants": {
     "title": "Asistentët AI (MCP)",
-    "description": "Lidhni Claude, Cursor dhe asistentë të tjerë AI të pajtueshëm me MCP dhe menaxhoni aksesin aktiv të hapësirës së punës."
+    "description": "Lidhni Claude, Cursor dhe asistentë të tjerë AI të pajtueshëm me MCP dhe menaxhoni aksesin aktiv të hapësirës së punës.",
+    "checkingStatus": "Po kontrollohet statusi",
+    "statusUnavailable": "Statusi nuk është i disponueshëm",
+    "guestUnavailable": "Nuk ofrohet për mysafirët",
+    "planRequired": "Plani Business",
+    "connectionCount": "Lidhjet tuaja: {{total}}",
+    "notConnected": "Nuk është lidhur",
+    "planRequiredDescription": "Lidhja e asistentëve AI kërkon planin Business.",
+    "viewPlans": "Shiko planet",
+    "manageConnections": "Menaxho lidhjet"
   },
   "center": {
     "configuredForProject": "Konfiguruar për këtë projekt",
@@ -50,6 +59,7 @@
     "searchLabel": "Kërko integrime",
     "planPro": "Pro",
     "planEnterprise": "Enterprise",
-    "notConnected": "Nuk është lidhur"
+    "notConnected": "Nuk është lidhur",
+    "aiAssistants": "Asistentët AI"
   }
 }

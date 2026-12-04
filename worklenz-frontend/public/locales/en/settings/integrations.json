@@ -22,7 +22,8 @@
     "noResults": "No integrations found.",
     "planPro": "Pro",
     "planEnterprise": "Enterprise",
-    "notConnected": "Not connected"
+    "notConnected": "Not connected",
+    "aiAssistants": "AI assistants"
   },
   "connect": "Connect",
   "manage": "Manage",
@@ -30,7 +31,16 @@
   "availableSoon": "Available Soon",
   "aiAssistants": {
     "title": "AI Assistants (MCP)",
-    "description": "Connect Claude, Cursor, and other MCP-compatible AI assistants and manage active workspace access."
+    "description": "Connect Claude, Cursor, and other MCP-compatible AI assistants and manage active workspace access.",
+    "checkingStatus": "Checking status",
+    "statusUnavailable": "Status unavailable",
+    "guestUnavailable": "Not available to guests",
+    "planRequired": "Business plan",
+    "connectionCount": "Your connections: {{total}}",
+    "notConnected": "Not connected",
+    "planRequiredDescription": "Connecting AI assistants requires a Business plan.",
+    "viewPlans": "View plans",
+    "manageConnections": "Manage connections"
   },
   "slack": {
     "title": "Slack",
