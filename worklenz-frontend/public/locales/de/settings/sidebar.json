@@ -55,5 +55,7 @@
   "guest-members": "Gastmitglieder",
   "guest-members-search": "gäste besucher externe benutzer temporärer zugriff",
   "mobile-app": "Mobile App",
-  "mobile-app-search": "ios android handy mobil herunterladen qr code app store google play"
+  "mobile-app-search": "ios android handy mobil herunterladen qr code app store google play",
+  "ai-assistants": "KI-Assistenten",
+  "ai-assistants-search": "mcp claude cursor chatgpt ki assistenten verbundene apps oauth tokens"
 }

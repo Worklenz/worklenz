@@ -3,6 +3,7 @@ import { Avatar, Flex, Table, Tag, Typography, theme } from '@/shared/antd-impor
 import type { ColumnsType } from 'antd/es/table';
 import { useTranslation } from 'react-i18next';
 import { getClientTablePagination } from '@/lib/reporting/analytics-table-pagination';
+import { utilizationPctColor } from '@/lib/reporting/analytics-table-value-colors';
 import type {
   UtilizationMemberRow,
   UtilizationStatus,
@@ -15,16 +16,10 @@ interface UtilizationTableProps {
   loading?: boolean;
 }
 
-const statusColor = (status: UtilizationStatus): string => {
+const statusTagColor = (status: UtilizationStatus): string => {
   if (status === 'over') return 'error';
   if (status === 'optimal') return 'success';
   return 'warning';
-};
-
-const utilizationStroke = (pct: number): string => {
-  if (pct > 100) return '#ff4d4f';
-  if (pct > 80) return '#52c41a';
-  return '#faad14';
 };
 
 const fmtHours = (value: number): string => `${Number(value.toFixed(1))}h`;
@@ -71,7 +66,7 @@ export const UtilizationTable: React.FC<UtilizationTableProps> = ({ members, loa
         dataIndex: 'capacity_hours',
         key: 'capacity_hours',
         width: 110,
-        align: 'right',
+        align: 'left',
         sorter: (a, b) => a.capacity_hours - b.capacity_hours,
         render: (value: number) => fmtHours(value),
       },
@@ -80,7 +75,7 @@ export const UtilizationTable: React.FC<UtilizationTableProps> = ({ members, loa
         dataIndex: 'logged_hours',
         key: 'logged_hours',
         width: 110,
-        align: 'right',
+        align: 'left',
         sorter: (a, b) => a.logged_hours - b.logged_hours,
         render: (value: number) => <Text strong>{fmtHours(value)}</Text>,
       },
@@ -89,10 +84,10 @@ export const UtilizationTable: React.FC<UtilizationTableProps> = ({ members, loa
         dataIndex: 'utilization_pct',
         key: 'utilization_pct',
         width: 110,
-        align: 'right',
+        align: 'left',
         sorter: (a, b) => a.utilization_pct - b.utilization_pct,
         render: (pct: number) => (
-          <Text style={{ color: utilizationStroke(pct) }}>{pct}%</Text>
+          <Text style={{ color: utilizationPctColor(pct) }}>{pct}%</Text>
         ),
       },
       {
@@ -101,10 +96,14 @@ export const UtilizationTable: React.FC<UtilizationTableProps> = ({ members, loa
         key: 'status',
         width: 120,
         render: (status: UtilizationStatus) => (
-          <Tag color={statusColor(status)}>
+          <Tag color={statusTagColor(status)}>
             {t(`utilStatus.${status}`, {
               defaultValue:
-                status === 'over' ? 'Overutilized' : status === 'optimal' ? 'Optimal' : 'Underutilized',
+                status === 'over'
+                  ? 'Overutilized'
+                  : status === 'optimal'
+                    ? 'Optimal'
+                    : 'Underutilized',
             })}
           </Tag>
         ),

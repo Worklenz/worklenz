@@ -62,5 +62,8 @@
       "dependencies": "任务有依赖项",
       "recurring": "重复任务"
     }
-  }
+  },
+  "cannotMoveStatus": "无法移动状态",
+  "cannotMoveStatusMessage": "无法移动此状态，因为这会使'{{categoryName}}'类别为空。每个类别必须至少有一个状态。",
+  "ok": "确定"
 }

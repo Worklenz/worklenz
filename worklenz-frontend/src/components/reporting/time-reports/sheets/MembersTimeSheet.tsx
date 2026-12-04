@@ -14,7 +14,7 @@ import { Spin, Empty } from '@/shared/antd-imports';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useTranslation } from 'react-i18next';
 import { reportingTimesheetApiService } from '@/api/reporting/reporting.timesheet.api.service';
-import { IRPTTimeMember } from '@/types/reporting/reporting.types';
+import { IRPTTimeMember, IRPTTimeTotals } from '@/types/reporting/reporting.types';
 import logger from '@/utils/errorLogger';
 import { format } from 'date-fns';
 
@@ -27,11 +27,7 @@ const VIRTUALIZATION_THRESHOLD = 25; // Only virtualize when more than this many
 const DATALABELS_THRESHOLD = 50; // Disable datalabels above this count for performance (lowered to reduce rendering load)
 
 interface MembersTimeSheetProps {
-  onTotalsUpdate: (totals: {
-    total_time_logs: string;
-    total_estimated_hours: string;
-    total_utilization: string;
-  }) => void;
+  onTotalsUpdate: (totals: IRPTTimeTotals) => void;
   onLoadingChange?: (loading: boolean) => void;
 }
 export interface MembersTimeSheetRef {
@@ -46,6 +42,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
     const scrollTimerRef = useRef<ReturnType<typeof requestAnimationFrame> | null>(null);
     const availableSpaceRef = useRef<HTMLDivElement>(null);
     const fetchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const requestVersionRef = useRef(0);
 
     const {
       teams,
@@ -354,6 +351,22 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
       });
     }, []);
 
+    // Synchronize scroll position when the virtualized viewport is recreated
+    useEffect(() => {
+      if (scrollTimerRef.current) {
+        cancelAnimationFrame(scrollTimerRef.current);
+        scrollTimerRef.current = null;
+      }
+
+      const scrollContainer = scrollContainerRef.current;
+
+      setScrollTop(
+        shouldVirtualize && scrollContainer
+          ? scrollContainer.scrollTop
+          : 0
+      );
+    }, [shouldVirtualize]);
+
     // Cleanup rAF on unmount
     useEffect(() => {
       return () => {
@@ -363,7 +376,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
       };
     }, []);
 
-    const fetchChartData = useCallback(async () => {
+    const fetchChartData = useCallback(async (requestVersion: number) => {
       // The filter option lists (teams, projects, categories, members, ...)
       // are still being fetched — "no selection" right now doesn't mean the
       // user has an empty selection, it means we don't know yet. Resolving
@@ -392,7 +405,6 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
         // Validate dateRange before making API call
         if (!dateRange || dateRange.length !== 2 || !dateRange[0] || !dateRange[1]) {
           console.warn('[MembersTimeSheet] Invalid dateRange, skipping fetch:', dateRange);
-          setLoading(false);
           return;
         }
 
@@ -404,13 +416,11 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
         const selectedMembers = members.filter(member => member.selected);
         const selectedUtilization = utilization.filter(item => item.selected);
 
-        // Validate primary filters - show empty chart if any required filter is not met
-        // This matches backend logic which returns no data when primary filters are empty
+        // Categories are optional; an empty selection leaves the backend category filter unset.
         const hasInvalidFilters =
           selectedProjects.length === 0 || // Projects are required
           selectedTeams.length === 0 || // Teams are required
-          selectedCategories.length === 0 || // Categories required unless "No Category" is checked
-          selectedMembers.length === 0; // Members are required (backend line 790: members.length === 0 → show nothing)
+          selectedMembers.length === 0; // Members are required
 
         if (hasInvalidFilters) {
           setJsonData([]);
@@ -425,9 +435,9 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
         // Format dates using date-fns
         const formattedDateRange = dateRange
           ? [
-              format(new Date(dateRange[0]), 'yyyy-MM-dd'),
-              format(new Date(dateRange[1]), 'yyyy-MM-dd'),
-            ]
+            format(new Date(dateRange[0]), 'yyyy-MM-dd'),
+            format(new Date(dateRange[1]), 'yyyy-MM-dd'),
+          ]
           : undefined;
 
         const body = {
@@ -446,6 +456,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
         };
 
         const res = await reportingTimesheetApiService.getMemberTimeSheets(body, archived);
+        if (requestVersion !== requestVersionRef.current) return;
 
         if (res.done) {
           // Ensure filteredRows is always an array, even if API returns null/undefined
@@ -458,6 +469,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
             total_time_logs: totalsRaw.total_time_logs ?? '0',
             total_estimated_hours: totalsRaw.total_estimated_hours ?? '0',
             total_utilization: totalsRaw.total_utilization ?? '0',
+            capacity_breakdown: totalsRaw.capacity_breakdown,
           };
           onTotalsUpdate(totals);
         } else {
@@ -474,6 +486,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
           });
         }
       } catch (error) {
+        if (requestVersion !== requestVersionRef.current) return;
         console.error('Error fetching chart data:', error);
         logger.error('Error fetching chart data:', error);
         setJsonData([]);
@@ -483,9 +496,12 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
           total_utilization: '0',
         });
       } finally {
-        setLoading(false);
-        onLoadingChange?.(false);
+        if (requestVersion === requestVersionRef.current) {
+          setLoading(false);
+          onLoadingChange?.(false);
+        }
       }
+
     }, [
       onLoadingChange,
       teams,
@@ -575,10 +591,12 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
     // burst into a single fetch once the filters settle.
     useEffect(() => {
       if (fetchDebounceRef.current) clearTimeout(fetchDebounceRef.current);
+      const requestVersion = ++requestVersionRef.current;
       fetchDebounceRef.current = setTimeout(() => {
-        fetchChartData();
+        fetchChartData(requestVersion);
       }, 200);
       return () => {
+        requestVersionRef.current++;
         if (fetchDebounceRef.current) clearTimeout(fetchDebounceRef.current);
       };
     }, [
@@ -732,74 +750,74 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
         ) : (
           <>
             {totalCount > 0 && (
-          <div
-            style={{
-              flexShrink: 0,
-              marginBottom: 12,
-              fontSize: '14px',
-              color: themeMode === 'dark' ? '#a0a0a0' : '#666',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-            }}
-          >
-            <span>
-              Displaying {totalCount} member{totalCount !== 1 ? 's' : ''}
-              {shouldVirtualize && (
-                <span style={{ marginLeft: 8, fontSize: '12px', opacity: 0.7 }}>
-                  (showing {visibleStart + 1}–{Math.min(visibleEnd, totalCount)} in view)
+              <div
+                style={{
+                  flexShrink: 0,
+                  marginBottom: 12,
+                  fontSize: '14px',
+                  color: themeMode === 'dark' ? '#a0a0a0' : '#666',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                }}
+              >
+                <span>
+                  Displaying {totalCount} member{totalCount !== 1 ? 's' : ''}
+                  {shouldVirtualize && (
+                    <span style={{ marginLeft: 8, fontSize: '12px', opacity: 0.7 }}>
+                      (showing {visibleStart + 1}–{Math.min(visibleEnd, totalCount)} in view)
+                    </span>
+                  )}
                 </span>
-              )}
-            </span>
-          </div>
-        )}
+              </div>
+            )}
 
-        {shouldVirtualize ? (
-          /* Virtualized rendering for large datasets — availableSpaceRef fills
-             the remaining height the surrounding layout gives this component,
-             which is what the ResizeObserver above measures into
-             containerHeight, so the scroll box below matches it exactly. */
-          <div ref={availableSpaceRef} style={{ flex: 1, minHeight: 0 }}>
-            <div
-              ref={scrollContainerRef}
-              onScroll={handleScroll}
-              style={{
-                width: '100%',
-                height: `${viewportHeight}px`,
-                overflowY: 'auto',
-                overflowX: 'hidden',
-                position: 'relative',
-              }}
-            >
-              {/* Spacer div to create the full scrollable height */}
-              <div style={{ height: `${totalVirtualHeight}px`, position: 'relative' }}>
-                {/* Chart positioned at the correct offset within the virtual space */}
+            {shouldVirtualize ? (
+              /* Virtualized rendering for large datasets — availableSpaceRef fills
+                 the remaining height the surrounding layout gives this component,
+                 which is what the ResizeObserver above measures into
+                 containerHeight, so the scroll box below matches it exactly. */
+              <div ref={availableSpaceRef} style={{ flex: 1, minHeight: 0 }}>
                 <div
+                  ref={scrollContainerRef}
+                  onScroll={handleScroll}
                   style={{
-                    position: 'absolute',
-                    top: `${chartOffsetTop}px`,
-                    left: 0,
-                    right: 0,
-                    height: `${chartCanvasHeight}px`,
+                    width: '100%',
+                    height: `${viewportHeight}px`,
+                    overflowY: 'auto',
+                    overflowX: 'hidden',
+                    position: 'relative',
                   }}
                 >
-                  <Bar data={data} options={options} ref={chartRef} />
+                  {/* Spacer div to create the full scrollable height */}
+                  <div style={{ height: `${totalVirtualHeight}px`, position: 'relative' }}>
+                    {/* Chart positioned at the correct offset within the virtual space */}
+                    <div
+                      style={{
+                        position: 'absolute',
+                        top: `${chartOffsetTop}px`,
+                        left: 0,
+                        right: 0,
+                        height: `${chartCanvasHeight}px`,
+                      }}
+                    >
+                      <Bar data={data} options={options} ref={chartRef} />
+                    </div>
+                  </div>
                 </div>
               </div>
-            </div>
-          </div>
-        ) : (
-          /* Standard rendering for small datasets */
-          <div
-            style={{
-              width: '100%',
-              height: `${chartCanvasHeight}px`,
-              overflowX: 'hidden',
-            }}
-          >
-            <Bar data={data} options={options} ref={chartRef} />
-          </div>
-        )}
+            ) : (
+              /* Standard rendering for small datasets */
+              <div
+                style={{
+                  width: '100%',
+                  height: `${chartCanvasHeight}px`,
+                  overflowX: 'hidden',
+                }}
+              >
+                <Bar data={data} options={options} ref={chartRef} />
+              </div>
+            )}
           </>
         )}
       </div>

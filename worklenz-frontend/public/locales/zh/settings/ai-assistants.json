@@ -1,0 +1,71 @@
+{
+  "title": "AI 助手 (MCP)",
+  "subtitle": "将 Claude、Cursor、ChatGPT 及其他兼容 MCP 的 AI 助手连接到您的 Worklenz 工作区。",
+  "endpoint": {
+    "title": "MCP 服务器 URL",
+    "description": "在您的 AI 助手的 MCP 设置中添加此 URL。系统将提示您登录并选择“只读”或“读写”权限。",
+    "copy": "复制 URL",
+    "copied": "MCP 服务器 URL 已复制到剪贴板。",
+    "copyFailed": "无法复制 URL，请手动复制。"
+  },
+  "planAlert": {
+    "title": "需要 Business 方案",
+    "description": "通过托管 MCP 连接 AI 助手需要 Business 方案。下面列出的现有连接仍可查看或撤销。"
+  },
+  "guestAlert": {
+    "title": "访客账户不可用",
+    "description": "访客账户无法将外部 AI 助手连接到 Worklenz。"
+  },
+  "tabs": {
+    "myConnections": "我的连接",
+    "workspaceConnections": "工作区连接"
+  },
+  "table": {
+    "client": "助手",
+    "member": "成员",
+    "access": "权限",
+    "connectedAt": "连接时间",
+    "lastUsed": "最后使用",
+    "actions": "操作",
+    "neverUsed": "从未",
+    "you": "您",
+    "readOnly": "只读",
+    "readWrite": "读写",
+    "revoke": "撤销",
+    "revokeTitle": "撤销 AI 助手访问权限？",
+    "revokeDescription": "这将立即断开 {{clientName}} 的连接，并使其访问令牌和刷新令牌失效。",
+    "confirmRevoke": "撤销",
+    "cancel": "取消"
+  },
+  "empty": {
+    "my": "您的账户在此工作区尚未连接任何 AI 助手。",
+    "workspace": "此工作区没有活动的 AI 助手连接。"
+  },
+  "errors": {
+    "loadFailed": "无法加载已连接的 AI 助手。",
+    "revokeFailed": "无法撤销连接，请重试。",
+    "retry": "重试"
+  },
+  "messages": {
+    "revoked": "连接已撤销。"
+  },
+  "guide": {
+    "title": "配置指南：Claude 与 ChatGPT",
+    "httpsNotice": "ChatGPT 和 Claude.ai 等云端客户端需要公网 HTTPS URL（本地测试请使用隧道）。",
+    "copySnippet": "复制",
+    "snippetCopied": "代码片段已复制到剪贴板。",
+    "claude": {
+      "webTitle": "Claude.ai 与 Claude Desktop",
+      "step1": "打开 设置 → Connectors → Add custom connector。",
+      "step2": "粘贴上方的 MCP 服务器 URL 并点击 Add / Connect。",
+      "step3": "登录 Worklenz 并选择“只读”或“读写”权限。",
+      "cliTitle": "Claude Code（命令行）"
+    },
+    "chatgpt": {
+      "step1": "打开 ChatGPT Plugins，点击 + 按钮，然后选择 Add custom MCP server。",
+      "step2": "输入名称（例如 Worklenz），并在 Connection 下粘贴公网 HTTPS MCP 服务器 URL。",
+      "step3": "选择 OAuth 身份验证，勾选 \"I understand and want to continue\"，然后点击 Create as a plugin。",
+      "step4": "完成 Worklenz 登录并选择“只读”或“读写”权限。"
+    }
+  }
+}

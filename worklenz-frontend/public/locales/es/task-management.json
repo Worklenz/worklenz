@@ -62,5 +62,8 @@
       "dependencies": "La tarea tiene dependencias",
       "recurring": "Tarea recurrente"
     }
-  }
+  },
+  "cannotMoveStatus": "No se puede mover el estado",
+  "cannotMoveStatusMessage": "No se puede mover este estado porque dejaría vacía la categoría '{{categoryName}}'. Cada categoría debe tener al menos un estado.",
+  "ok": "OK"
 }

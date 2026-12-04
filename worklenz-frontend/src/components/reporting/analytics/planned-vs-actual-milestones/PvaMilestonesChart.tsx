@@ -20,6 +20,7 @@ import {
   chartToPngDataUrl,
   chartToSvgMarkup,
 } from '@/lib/reporting/chart-export';
+import { shortAnalyticsLabel } from '@/lib/reporting/analytics-display-text';
 import { InChartEmptyState } from '../states/ReportStateViews';
 import type { PlannedVsActualMilestonesRow } from '@/types/reporting/analytics-planned-vs-actual-milestones.types';
 
@@ -37,11 +38,6 @@ interface PvaMilestonesChartProps {
 /** Prototype color c4 — Days late */
 const VARIANCE_COLOR = '#fa8c16';
 
-const shortLabel = (name: string, max = 16): string => {
-  if (name.length <= max) return name;
-  return `${name.slice(0, max - 1)}…`;
-};
-
 export const PvaMilestonesChart = forwardRef<PvaMilestonesChartHandle, PvaMilestonesChartProps>(
   ({ milestones }, ref) => {
     const { t } = useTranslation('reporting-analytics');
@@ -50,18 +46,17 @@ export const PvaMilestonesChart = forwardRef<PvaMilestonesChartHandle, PvaMilest
     const chartRef = useRef<ChartJS<'bar'>>(null);
 
     useImperativeHandle(ref, () => ({
-          toPngDataUrl: () => chartToPngDataUrl(chartRef.current, token.colorBgContainer),
-    toSvgMarkup: () =>
-      chartToSvgMarkup(
-        chartRef.current,
-        t('plannedVsActualMilestones', { defaultValue: 'Planned vs Actual: Milestones' }),
-        token.colorBgContainer
-      ),
+      toPngDataUrl: () => chartToPngDataUrl(chartRef.current),
+      toSvgMarkup: () =>
+        chartToSvgMarkup(
+          chartRef.current,
+          t('plannedVsActualMilestones', { defaultValue: 'Planned vs Actual: Milestones' })
+        ),
     }));
 
     const chartData = useMemo((): ChartData<'bar'> => {
       return {
-        labels: milestones.map(m => shortLabel(m.milestone_name)),
+        labels: milestones.map(m => shortAnalyticsLabel(m.milestone_name, 16)),
         datasets: [
           {
             label: t('pvaMsLegendDaysLate', { defaultValue: 'Days late' }),
@@ -97,6 +92,7 @@ export const PvaMilestonesChart = forwardRef<PvaMilestonesChartHandle, PvaMilest
                 const index = items[0]?.dataIndex ?? 0;
                 const row = milestones[index];
                 if (!row) return '';
+                // Series names are already decoded by the analytics API.
                 return `${row.milestone_name} · ${row.project_name}`;
               },
               label: item => {

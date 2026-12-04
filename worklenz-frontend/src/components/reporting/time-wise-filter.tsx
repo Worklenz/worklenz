@@ -20,6 +20,19 @@ import { useAppSelector } from '@/hooks/useAppSelector';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { durations } from '@/shared/constants';
 import { setDateRange, setDuration } from '@/features/reporting/reporting.slice';
+import { DatePresetKey, getDatePresetRange } from '@/utils/date-presets';
+
+const DURATION_TO_PRESET: Record<string, DatePresetKey> = {
+  TODAY: 'today',
+  YESTERDAY: 'yesterday',
+  LAST_WEEK: 'last_7_days',
+  PREV_WEEK: 'last_week',
+  THIS_MONTH: 'this_month',
+  LAST_MONTH: 'last_30_days',
+  PREV_MONTH: 'last_month',
+  LAST_QUARTER: 'last_3_months',
+  ALL_TIME: 'all_time',
+};
 
 const TimeWiseFilter = () => {
   const { t } = useTranslation('reporting-members');
@@ -37,13 +50,14 @@ const TimeWiseFilter = () => {
   //   dateRange.length === 2 ? [dateRange[0], dateRange[1]] : null
   // );
   const [customRange, setCustomRange] = useState<[string, string] | null>(null);
+  const [appliedCustomRange, setAppliedCustomRange] = useState<[string, string] | null>(null);
   const [dateError, setDateError] = useState<string | null>(null);
 
-  // Format customRange for display
+  // The label must reflect the applied range, not an unconfirmed selection.
   const getDisplayLabel = () => {
     const f = 'YY-MM-DD';
-    if (customRange && customRange.length === 2) {
-      return `${dayjs(customRange[0]).format(f)} - ${dayjs(customRange[1]).format(f)}`;
+    if (appliedCustomRange) {
+      return `${dayjs(appliedCustomRange[0]).format(f)} - ${dayjs(appliedCustomRange[1]).format(f)}`;
     }
     return t(selectedTimeFrame);
   };
@@ -61,8 +75,7 @@ const TimeWiseFilter = () => {
         return;
       }
       setDateError(null);
-      setSelectedTimeFrame('');
-      setCustomRange([dates[0].toDate().toString(), dates[1].toDate().toString()]);
+      setCustomRange([dates[0].format('YYYY-MM-DD'), dates[1].format('YYYY-MM-DD')]);
     } else {
       if (!dates || !dates[0]) {
         setDateError(null);
@@ -75,53 +88,45 @@ const TimeWiseFilter = () => {
   const applyCustomDateFilter = () => {
     if (customRange) {
       setSelectedTimeFrame('customRange');
+      setAppliedCustomRange(customRange);
       setIsDropdownOpen(false);
       dispatch(setDateRange([customRange[0], customRange[1]]));
     }
+  };
+
+  // Resolve preset ranges dynamically when selected or when duration changes
+  const resolvePresetDateRange = (key: string, fallbackDates?: string): [string, string] => {
+    const presetKey = DURATION_TO_PRESET[key];
+    if (presetKey) {
+      const range = getDatePresetRange(presetKey);
+      if (range) {
+        return [range.from, range.to];
+      }
+    } else if (fallbackDates) {
+      const parts = fallbackDates.split(' - ');
+      if (parts.length === 2) {
+        return [parts[0], parts[1]];
+      }
+    }
+    return [
+      dayjs().subtract(1, 'year').format('YYYY-MM-DD'),
+      dayjs().format('YYYY-MM-DD'),
+    ];
   };
 
   // Handle duration item selection
   const handleDurationSelect = (item: any) => {
     setSelectedTimeFrame(item.label);
     setCustomRange(null);
+    setAppliedCustomRange(null);
     dispatch(setDuration(item.key));
-    if (item.key === 'TODAY') {
-      const today = dayjs().format('YYYY-MM-DD');
-      dispatch(setDateRange([today, today]));
-    } else if (item.key === 'YESTERDAY') {
-      const yesterday = dayjs().subtract(1, 'day').format('YYYY-MM-DD');
-      dispatch(setDateRange([yesterday, yesterday]));
-    } else if (item.dates) {
-      const [startDate, endDate] = item.dates.split(' - ');
-      dispatch(setDateRange([startDate, endDate]));
-    } else {
-      // For ALL_TIME or any other case without specific dates, use a default range
-      const defaultStartDate = dayjs().subtract(1, 'year').format('YYYY-MM-DD');
-      const defaultEndDate = dayjs().format('YYYY-MM-DD');
-      dispatch(setDateRange([defaultStartDate, defaultEndDate]));
-    }
+    dispatch(setDateRange(resolvePresetDateRange(item.key, item.dates)));
     setIsDropdownOpen(false);
   };
 
   useEffect(() => {
     const selectedDuration = durations.find(item => item.key === duration);
-    if (selectedDuration?.dates) {
-      if (duration === 'TODAY') {
-        const today = dayjs().format('YYYY-MM-DD');
-        dispatch(setDateRange([today, today]));
-      } else if (duration === 'YESTERDAY') {
-        const yesterday = dayjs().subtract(1, 'day').format('YYYY-MM-DD');
-        dispatch(setDateRange([yesterday, yesterday]));
-      } else {
-        const [startDate, endDate] = selectedDuration.dates.split(' - ');
-        dispatch(setDateRange([startDate, endDate]));
-      }
-    } else {
-      // For ALL_TIME or any other case without specific dates, use a default range
-      const defaultStartDate = dayjs().subtract(1, 'year').format('YYYY-MM-DD');
-      const defaultEndDate = dayjs().format('YYYY-MM-DD');
-      dispatch(setDateRange([defaultStartDate, defaultEndDate]));
-    }
+    dispatch(setDateRange(resolvePresetDateRange(duration, selectedDuration?.dates)));
   }, [duration]);
 
   // custom dropdown content

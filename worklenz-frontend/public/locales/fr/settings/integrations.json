@@ -21,5 +21,10 @@
   "googleCalendar": {
     "title": "Google Agenda",
     "description": "Synchronisez vos tâches et vos délais avec Google Agenda pour gérer votre emploi du temps, définir des rappels et ne jamais manquer les étapes importantes du projet."
+  },
+  "manage": "Gérer",
+  "aiAssistants": {
+    "title": "Assistants IA (MCP)",
+    "description": "Connectez Claude, Cursor et autres assistants IA compatibles MCP et gérez les accès actifs de l'espace de travail."
   }
 }

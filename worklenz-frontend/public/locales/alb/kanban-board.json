@@ -69,5 +69,11 @@
   "high": "I lartë",
   "critical": "Kritik",
   "unarchive": "Ç'arkivo",
-  "addSubtask": "Shto Nën-detyrë"
+  "addSubtask": "Shto Nën-detyrë",
+  "deleteStatusMoveTasksConfirm": "Jeni i sigurt që doni të fshini këtë status? Detyrat e tij do të zhvendosen te '{{statusName}}' në të njëjtën kategori.",
+  "cannotDeleteStatus": "Statusi nuk mund të fshihet",
+  "cannotDeleteStatusMessage": "Ky status nuk mund të fshihet sepse do të linte kategorinë '{{categoryName}}' bosh. Çdo kategori duhet të ketë të paktën një status.",
+  "cannotMoveStatus": "Nuk mund të lëvizet statusi",
+  "cannotMoveStatusMessage": "Nuk mund të lëvizet ky status sepse do të linte kategorinë '{{categoryName}}' bosh. Çdo kategori duhet të ketë të paktën një status.",
+  "ok": "OK"
 }
