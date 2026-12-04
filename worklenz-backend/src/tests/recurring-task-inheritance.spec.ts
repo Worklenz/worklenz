@@ -4,8 +4,8 @@ import {
   coercePgNumber,
   resolveRecurringAssigneeReporter,
   resolveRecurringDurationDays,
-  resolveRecurringOccurrenceStartDate,
   resolveRecurringReporterForCreate,
+  resolveRecurringStartOffsetDays,
   resolveRecurringStatusId,
 } from "../cron_jobs/recurring-task-inheritance";
 import { ITaskTemplate } from "../interfaces/recurring-tasks";
@@ -98,28 +98,16 @@ describe("resolveRecurringDurationDays", () => {
   });
 });
 
-describe("resolveRecurringOccurrenceStartDate", () => {
-  const endDate = {
-    clone: () => ({
-      subtract: (amount: number) => ({
-        format: () => `start-minus-${amount}`,
-      }),
-    }),
-  };
-
-  it("sets start to the due date when duration_days is 0", () => {
-    expect(resolveRecurringOccurrenceStartDate(endDate, 0, "YYYY-MM-DD")).toBe(
-      "start-minus-0"
-    );
+describe("resolveRecurringStartOffsetDays", () => {
+  it("returns 0 for same-day occurrences", () => {
+    expect(resolveRecurringStartOffsetDays(0)).toBe(0);
+    expect(resolveRecurringStartOffsetDays("0")).toBe(0);
   });
 
-  it("subtracts positive durations and skips null", () => {
-    expect(resolveRecurringOccurrenceStartDate(endDate, 3, "YYYY-MM-DD")).toBe(
-      "start-minus-3"
-    );
-    expect(
-      resolveRecurringOccurrenceStartDate(endDate, null, "YYYY-MM-DD")
-    ).toBeNull();
+  it("returns positive offsets and null when start should stay unset", () => {
+    expect(resolveRecurringStartOffsetDays(3)).toBe(3);
+    expect(resolveRecurringStartOffsetDays(null)).toBeNull();
+    expect(resolveRecurringStartOffsetDays(-1)).toBeNull();
   });
 });
 

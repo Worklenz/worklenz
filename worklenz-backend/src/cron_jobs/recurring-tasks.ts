@@ -6,8 +6,8 @@ import {
   buildRecurringInheritedFields,
   canAssignRecurringAssignee,
   resolveRecurringAssigneeReporter,
-  resolveRecurringOccurrenceStartDate,
   resolveRecurringReporterForCreate,
+  resolveRecurringStartOffsetDays,
   resolveRecurringStatusId,
 } from "./recurring-task-inheritance";
 import db from "../config/db";
@@ -390,11 +390,11 @@ async function createSingleRecurringTask(
     const inherited = buildRecurringInheritedFields(source, template);
 
     // Preserve duration_days = 0 as same-day start/end; null leaves start unset.
-    const startDate = resolveRecurringOccurrenceStartDate(
-      nextEndDate,
-      inherited.duration_days,
-      TIME_FORMAT
-    );
+    const startOffsetDays = resolveRecurringStartOffsetDays(inherited.duration_days);
+    const startDate =
+      startOffsetDays === null
+        ? null
+        : nextEndDate.clone().subtract(startOffsetDays, "days").format(TIME_FORMAT);
 
     // Guard cross-project status_id (task moved after recurring was enabled).
     const statusIsValid = template.status_id

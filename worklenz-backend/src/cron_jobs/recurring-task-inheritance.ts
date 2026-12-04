@@ -67,18 +67,15 @@ export function resolveRecurringDurationDays(
 }
 
 /**
- * Compute the occurrence start_date from its due date and inherited duration.
- * duration_days = 0 yields the same calendar day (same-day occurrence).
- * null duration leaves start_date unset.
+ * Resolve how many days to subtract from the occurrence due date for start_date.
+ * Returns 0 for same-day occurrences, or null when start_date should stay unset.
  */
-export function resolveRecurringOccurrenceStartDate(
-  endDate: { clone: () => { subtract: (amount: number, unit: string) => { format: (fmt: string) => string } } },
-  durationDays: number | string | null | undefined,
-  dateFormat: string
-): string | null {
+export function resolveRecurringStartOffsetDays(
+  durationDays: number | string | null | undefined
+): number | null {
   const days = coercePgNumber(durationDays);
   if (days === null || days < 0) return null;
-  return endDate.clone().subtract(days, "days").format(dateFormat);
+  return days;
 }
 
 /**
