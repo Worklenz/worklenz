@@ -7080,7 +7080,17 @@ BEGIN
         status_id,
         assignees,
         labels,
-        duration_days
+        duration_days,
+        phase_id,
+        total_minutes,
+        billable,
+        due_time,
+        issue_type,
+        epic_id,
+        story_points,
+        weight,
+        fixed_cost,
+        progress_mode
     )
     SELECT
         uuid_generate_v4(),
@@ -7094,22 +7104,42 @@ BEGIN
         t.reporter_id,
         t.status_id,
         COALESCE(
-            (SELECT JSONB_AGG(JSONB_BUILD_OBJECT('project_member_id', tas.project_member_id, 'team_member_id', tas.team_member_id))
-             FROM tasks_assignees tas
-             WHERE tas.task_id = t.id),
+            (
+              SELECT JSONB_AGG(
+                JSONB_BUILD_OBJECT(
+                  'project_member_id', tas.project_member_id,
+                  'team_member_id', tas.team_member_id,
+                  'assigned_by', tas.assigned_by
+                )
+              )
+              FROM tasks_assignees tas
+              WHERE tas.task_id = t.id
+            ),
             '[]'::JSONB
         ) AS assignees,
         COALESCE(
-            (SELECT JSONB_AGG(JSONB_BUILD_OBJECT('label_id', tla.label_id))
-             FROM task_labels tla
-             WHERE tla.task_id = t.id),
+            (
+              SELECT JSONB_AGG(JSONB_BUILD_OBJECT('label_id', tla.label_id))
+              FROM task_labels tla
+              WHERE tla.task_id = t.id
+            ),
             '[]'::JSONB
         ) AS labels,
-        CASE 
-            WHEN t.start_date IS NOT NULL AND t.end_date IS NOT NULL 
+        CASE
+            WHEN t.start_date IS NOT NULL AND t.end_date IS NOT NULL
             THEN (t.end_date::DATE - t.start_date::DATE)
             ELSE NULL
-        END AS duration_days
+        END AS duration_days,
+        (SELECT phase_id FROM task_phase WHERE task_id = t.id LIMIT 1) AS phase_id,
+        t.total_minutes,
+        t.billable,
+        t.due_time,
+        t.issue_type,
+        t.epic_id,
+        t.story_points,
+        t.weight,
+        t.fixed_cost,
+        t.progress_mode
     FROM tasks t
     WHERE t.id = p_task_id
     RETURNING id INTO v_new_id;

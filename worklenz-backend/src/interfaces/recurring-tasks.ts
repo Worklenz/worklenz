@@ -16,7 +16,8 @@ export interface IRecurringSchedule {
 
 interface ITaskTemplateAssignee {
   team_member_id: string;
-  assigned_by: string
+  assigned_by?: string | null;
+  project_member_id?: string | null;
 }
 
 interface ITaskTemplateLabel {
@@ -37,4 +38,34 @@ export interface ITaskTemplate {
   assignees: ITaskTemplateAssignee[];
   labels: ITaskTemplateLabel[];
   duration_days: number | null;
+  phase_id?: string | null;
+  total_minutes?: number | null;
+  billable?: boolean | null;
+  due_time?: string | null;
+  issue_type?: string | null;
+  epic_id?: string | null;
+  story_points?: number | null;
+  weight?: number | null;
+  fixed_cost?: number | null;
+  progress_mode?: string | null;
+}
+
+/** Scalar fields copied from the original task onto each generated occurrence. */
+export interface IRecurringInheritedTaskFields {
+  name: string;
+  description: string | null;
+  priority_id: string;
+  project_id: string;
+  reporter_id: string | null;
+  phase_id: string | null;
+  duration_days: number | null;
+  total_minutes: number | null;
+  billable: boolean | null;
+  due_time: string | null;
+  issue_type: string | null;
+  epic_id: string | null;
+  story_points: number | null;
+  weight: number | null;
+  fixed_cost: number | null;
+  progress_mode: string | null;
 }
