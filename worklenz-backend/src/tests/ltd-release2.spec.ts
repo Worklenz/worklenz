@@ -185,6 +185,7 @@ describe("Release 2 backend tasks", () => {
     });
 
     it("notifies the organization owner and returns 200 { sent: true }", async () => {
+      mockQuery.mockResolvedValueOnce({ rows: [] });
       mockQuery.mockResolvedValueOnce({ rows: [{ res: true }] });
       const req = createMockRequest({
         user: {
@@ -220,8 +221,28 @@ describe("Release 2 backend tasks", () => {
       );
     });
 
+    it("does not notify the owner again for the same request within a day", async () => {
+      mockQuery.mockResolvedValueOnce({ rows: [{ "?column?": 1 }] });
+      mockSendNotificationToUser.mockClear();
+      mockQuery.mockClear();
+      const req = createMockRequest({
+        user: { id: "member-1", owner_id: "owner-1", team_id: "team-1", name: "Alice" } as any,
+        body: { feature: "Finance" },
+      });
+      const res = createMockResponse();
+
+      await AdminCenterBillingController.requestUpgrade(req, res);
+
+      expect(mockQuery).toHaveBeenCalledTimes(1);
+      expect(mockSendNotificationToUser).not.toHaveBeenCalled();
+      expect(res.send).toHaveBeenCalledWith(
+        expect.objectContaining({ done: true, body: { sent: true, already_requested: true } }),
+      );
+    });
+
     it("resolves owner via getOwnerIdByTeam and succeeds even if create_notification fails", async () => {
       mockGetOwnerIdByTeam.mockResolvedValueOnce("owner-2");
+      mockQuery.mockResolvedValueOnce({ rows: [] });
       mockQuery.mockRejectedValueOnce(new Error("notification fn unavailable"));
 
       const req = createMockRequest({

@@ -822,6 +822,28 @@ export default class AdminCenterBillingController extends WorklenzControllerBase
     const featureClause = safeFeature ? ` to unlock ${safeFeature}` : "";
     const message = `<b>${safeRequesterName}</b> requested an upgrade to the Business plan${featureClause}.`;
 
+    const recent = await db.query(
+      `SELECT 1
+       FROM user_notifications
+       WHERE user_id = $1
+         AND team_id = $2
+         AND message = TRIM($3)
+         AND created_at > NOW() - INTERVAL '24 hours'
+       LIMIT 1;`,
+      [ownerId, req.user.team_id, message],
+    );
+    if (recent.rows.length > 0) {
+      return res
+        .status(200)
+        .send(
+          new ServerResponse(
+            true,
+            { sent: true, already_requested: true },
+            "Your organization admin has already been asked to upgrade."
+          )
+        );
+    }
+
     try {
       await db.query("SELECT create_notification($1, $2, $3, $4, $5) AS res;", [
         ownerId,
