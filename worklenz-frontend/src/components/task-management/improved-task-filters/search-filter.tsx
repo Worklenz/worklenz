@@ -173,7 +173,7 @@ const CollapsibleSearchFilter = ({
           onClick={handleToggle}
           title={t('search', { defaultValue: 'Search' })}
           aria-label={t('search', { defaultValue: 'Search' })}
-          className={`inline-flex h-8 box-border items-center gap-1.5 px-3 py-0 text-xs font-semibold rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-inset active:ring-0 ${themeClasses.buttonBg} ${themeClasses.buttonBorder} ${themeClasses.buttonText}`}
+          className={`inline-flex h-8 box-border items-center gap-1.5 px-3 py-0 text-xs font-semibold rounded-md border transition-colors duration-200 ease-in-out hover:shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-inset active:ring-0 ${themeClasses.buttonBg} ${themeClasses.buttonBorder} ${themeClasses.buttonText}`}
         >
           <SearchOutlined className="w-3.5 h-3.5" />
           <span>{t('search', { defaultValue: 'Search' })}</span>
@@ -190,7 +190,7 @@ const CollapsibleSearchFilter = ({
               placeholder={
                 placeholder || t('searchTasks', { defaultValue: 'Search tasks by name or key...' })
               }
-              className={`w-full pr-4 pl-8 py-1 rounded border-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-inset transition-colors duration-150 ${isDarkMode
+              className={`w-full pr-4 pl-8 py-1 rounded border focus:outline-none focus-visible:ring-0 transition-colors duration-150 ${isDarkMode
                 ? 'bg-gray-700 text-gray-100 placeholder-gray-400 border-gray-600'
                 : 'bg-white text-gray-900 placeholder-gray-400 border-gray-300'
                 }`}
@@ -224,8 +224,7 @@ const CollapsibleSearchFilter = ({
               onChange('');
               setIsExpanded(false);
             }}
-            className={`px-2.5 py-1.5 text-xs font-medium transition-colors duration-200 ${isDarkMode ? 'text-gray-400 hover:text-gray-200' : 'text-gray-600 hover:text-gray-800'
-              }`}
+            className={`inline-flex h-8 box-border items-center px-3 py-0 text-xs font-semibold rounded-md border transition-colors duration-200 ease-in-out hover:shadow-sm focus:outline-none focus-visible:ring-0 ${themeClasses.buttonBg} ${themeClasses.buttonBorder} ${themeClasses.buttonText}`}
           >
             {t('cancel', { defaultValue: 'Cancel' })}
           </button>
