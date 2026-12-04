@@ -13,6 +13,8 @@ export interface PortfolioPeriodSelection {
   quarter?: number;
   /** 1-12, monthly only */
   month?: number;
+  /** Defaults to true; false leaves out the projects the viewer archived. */
+  includeArchived?: boolean;
 }
 
 /** One option of a project lookup (status / priority / health), in display order. */
@@ -76,10 +78,12 @@ export interface PortfolioResponse {
 
 export type PortfolioExportType = 'summary' | 'detailed';
 
-const buildParams = ({ period, year, quarter, month }: PortfolioPeriodSelection) => {
+const buildParams = ({ period, year, quarter, month, includeArchived }: PortfolioPeriodSelection) => {
   const params: Record<string, string> = { period, year: String(year) };
   if (period === 'quarterly' && quarter) params.quarter = String(quarter);
   if (period === 'monthly' && month) params.month = String(month);
+  // Archived projects count unless the viewer leaves them out.
+  if (includeArchived === false) params.archived = 'false';
   return params;
 };
 

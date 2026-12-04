@@ -14,6 +14,7 @@ import React, { useMemo, useEffect, useState } from 'react';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useTranslation } from 'react-i18next';
 import { IRPTTimeTotals } from '@/types/reporting/reporting.types';
+import ReportChangeNotice from '../../report-change-notice';
 import { formatUtilizationRange } from '../sheets/utilization-display';
 
 interface TotalTimeUtilizationProps {
@@ -356,14 +357,7 @@ const TotalTimeUtilization: React.FC<TotalTimeUtilizationProps> = ({
             {totals.resolved_range &&
               ` · ${totals.resolved_range.from} – ${totals.resolved_range.to} · ${totals.resolved_range.timezone}`}
           </span>
-          {!!totals.changed_entries && (
-            <span role="status" style={{ color: '#faad14' }}>
-              {t('periodChangedNotice', {
-                defaultValue: 'Time entries added or edited for this period since you last viewed it: {{entries}}',
-                entries: totals.changed_entries,
-              })}
-            </span>
-          )}
+          <ReportChangeNotice changed={totals.changed_entries} removed={totals.removed_entries} />
         </Flex>
       )}
       <Modal

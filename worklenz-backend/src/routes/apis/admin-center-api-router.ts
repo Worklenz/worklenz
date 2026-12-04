@@ -137,6 +137,7 @@ adminCenterApiRouter.get("/settings", teamOwnerOrAdminValidator, safeControllerF
 adminCenterApiRouter.get("/organization", teamOwnerOrAdminValidator, safeControllerFunction(AdminCenterOrganizationController.getOrganizationDetails));
 adminCenterApiRouter.get("/organization/admins", teamOwnerOrAdminValidator, safeControllerFunction(AdminCenterOrganizationController.getOrganizationAdmins));
 adminCenterApiRouter.put("/organization", teamOwnerOrAdminValidator, organizationSettingsValidator, safeControllerFunction(AdminCenterOrganizationController.updateOrganizationName));
+adminCenterApiRouter.put("/organization/utilization-thresholds", teamOwnerOrAdminValidator, safeControllerFunction(AdminCenterOrganizationController.updateUtilizationThresholds));
 adminCenterApiRouter.put("/organization/calculation-method", teamOwnerOrAdminValidator, safeControllerFunction(AdminCenterOrganizationController.updateOrganizationCalculationMethod));
 adminCenterApiRouter.put("/organization/owner/contact-number", teamOwnerOrAdminValidator, phoneNumberValidator, safeControllerFunction(AdminCenterOrganizationController.updateOwnerContactNumber));
 adminCenterApiRouter.post("/organization/logo", teamOwnerOrAdminValidator, requireFeature("client_portal_branding"), safeControllerFunction(AdminCenterOrganizationController.uploadOrganizationLogo));

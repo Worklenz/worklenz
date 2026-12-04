@@ -1,3 +1,5 @@
+import { getUserSession } from '@/utils/session-helper';
+
 /**
  * When this viewer last saw a report with the same filters, so the next request
  * can ask how many time entries changed since. A per-browser convenience: it
@@ -15,15 +17,24 @@ const read = (): [string, string][] => {
   }
 };
 
-export const getLastViewed = (filters: string): string | undefined =>
-  read().find(([key]) => key === filters)?.[1];
+/** The same filters in another team, or for another viewer, are a different report. */
+const scoped = (filters: string): string => {
+  const session = getUserSession();
+  return `${session?.team_id ?? ''}:${session?.id ?? ''}:${filters}`;
+};
+
+export const getLastViewed = (filters: string): string | undefined => {
+  const wanted = scoped(filters);
+  return read().find(([key]) => key === wanted)?.[1];
+};
 
 export const setLastViewed = (filters: string, viewedAt: string): void => {
-  const others = read().filter(([key]) => key !== filters);
+  const wanted = scoped(filters);
+  const others = read().filter(([key]) => key !== wanted);
   try {
     localStorage.setItem(
       STORAGE_KEY,
-      JSON.stringify([[filters, viewedAt], ...others].slice(0, MAX_ENTRIES))
+      JSON.stringify([[wanted, viewedAt], ...others].slice(0, MAX_ENTRIES))
     );
   } catch {
     // Storage is full or blocked.

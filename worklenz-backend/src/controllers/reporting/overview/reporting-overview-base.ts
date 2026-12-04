@@ -1,7 +1,7 @@
 import db from "../../../config/db";
 import { IChartPoint, ITasksByDue, ITasksByPriority, ITasksByStatus } from "../interfaces";
 import ReportingControllerBase from "../reporting-controller-base";
-import { buildTimezoneDateRangeClause, parseCalendarDate } from "../reporting-date-range";
+import { buildTimezoneDateRangeClause, parseCalendarDate, resolveReportingDateRange } from "../reporting-date-range";
 import { SqlParams, uuidLiteral } from "../reporting-rules";
 import {
   DATE_RANGES,
@@ -333,26 +333,11 @@ export default class ReportingOverviewBase extends ReportingControllerBase {
     return int(data.count);
   }
 
-  protected static memberTasksDurationFilter(key: string, dateRange: string[]) {
-    if (Array.isArray(dateRange) && dateRange.length === 2) {
-      const start = parseCalendarDate(dateRange[0]);
-      const end = parseCalendarDate(dateRange[1]);
-      if (start && end) {
-        return `AND t.end_date::DATE >= '${start}'::DATE AND t.end_date::DATE <= '${end}'::DATE`;
-      }
-    }
-
-    if (key === DATE_RANGES.YESTERDAY)
-      return `AND t.end_date::DATE >= (CURRENT_DATE - INTERVAL '1 day')::DATE AND t.end_date::DATE < CURRENT_DATE::DATE`;
-    if (key === DATE_RANGES.LAST_WEEK)
-      return `AND t.end_date::DATE >= (CURRENT_DATE - INTERVAL '1 week')::DATE AND t.end_date::DATE < CURRENT_DATE::DATE + INTERVAL '1 day'`;
-    if (key === DATE_RANGES.LAST_MONTH)
-      return `AND t.end_date::DATE >= (CURRENT_DATE - INTERVAL '1 month')::DATE AND t.end_date::DATE < CURRENT_DATE::DATE + INTERVAL '1 day'`;
-    if (key === DATE_RANGES.LAST_QUARTER)
-      return `AND t.end_date::DATE >= (CURRENT_DATE - INTERVAL '3 months')::DATE AND t.end_date::DATE < CURRENT_DATE::DATE + INTERVAL '1 day'`;
-
-    return "";
-
+  protected static memberTasksDurationFilter(key: string, dateRange: string[], timezone = "UTC") {
+    // Both bounds are YYYY-MM-DD strings produced by the resolver, so they are safe to inline.
+    const period = resolveReportingDateRange(key, dateRange, timezone);
+    if (!period) return "";
+    return `AND t.end_date::DATE >= '${period.from}'::DATE AND t.end_date::DATE <= '${period.to}'::DATE`;
   }
 
   protected static activityLogDurationFilter(key: string, dateRange: string[]) {
@@ -397,29 +382,6 @@ export default class ReportingOverviewBase extends ReportingControllerBase {
 
   }
 
-
-  protected static overdueTasksDurationFilter(key: string, dateRange: string[]) {
-    if (Array.isArray(dateRange) && dateRange.length === 2) {
-      const start = parseCalendarDate(dateRange[0]);
-      const end = parseCalendarDate(dateRange[1]);
-      if (start && end) {
-        return `AND t.end_date::DATE >= '${start}'::DATE AND t.end_date::DATE <= '${end}'::DATE`;
-      }
-    }
-
-    if (key === DATE_RANGES.YESTERDAY)
-      return `AND t.end_date::DATE >= (CURRENT_DATE - INTERVAL '1 day')::DATE AND t.end_date::DATE < NOW()::DATE`;
-    if (key === DATE_RANGES.LAST_WEEK)
-      return `AND t.end_date::DATE >= (CURRENT_DATE - INTERVAL '1 week')::DATE AND t.end_date::DATE < NOW()::DATE`;
-    if (key === DATE_RANGES.LAST_MONTH)
-      return `AND t.end_date::DATE >= (CURRENT_DATE - INTERVAL '1 month')::DATE AND t.end_date::DATE < NOW()::DATE`;
-    if (key === DATE_RANGES.LAST_QUARTER)
-      return `AND t.end_date::DATE >= (CURRENT_DATE - INTERVAL '3 months')::DATE AND t.end_date::DATE < NOW()::DATE`;
-    if (key === DATE_RANGES.ALL_TIME)
-      return `AND t.end_date::DATE < NOW()::DATE`;
-
-    return "";
-  }
 
   protected static periodFilter(column: string, key: string, dateRange: string[], timezone: string, bag: SqlParams) {
     const { clause, params } = buildTimezoneDateRangeClause(column, key, dateRange, timezone, bag.values.length + 1);
@@ -482,10 +444,10 @@ export default class ReportingOverviewBase extends ReportingControllerBase {
     ? ""
     : `AND t.project_id NOT IN (SELECT project_id FROM archived_projects WHERE project_id = t.project_id AND archived_projects.user_id = ${uuidLiteral(userId)})`;
 
-    const durationFilter = this.memberTasksDurationFilter(key, dateRange);
     const params = new SqlParams([teamMemberId]);
-    // Logged time, assignments and completions cover the same days in the viewer's timezone
+    // Due dates, logged time, assignments and completions cover the same days in the viewer's timezone
     const timezone = await this.getUserTimezone(userId);
+    const durationFilter = this.memberTasksDurationFilter(key, dateRange, timezone);
     const workLogDurationFilter = this.periodFilter("created_at", key, dateRange, timezone, params);
     const assignClause = this.periodFilter("ta.updated_at", key, dateRange, timezone, params);
     const completedDurationClasue = this.periodFilter("t.completed_at", key, dateRange, timezone, params);
@@ -579,7 +541,7 @@ export default class ReportingOverviewBase extends ReportingControllerBase {
     ? ""
     : `AND p.id NOT IN (SELECT project_id FROM archived_projects WHERE project_id = p.id AND archived_projects.user_id = ${uuidLiteral(userId)})`;
 
-    const durationFilter = this.memberTasksDurationFilter(key, dateRange);
+    const durationFilter = this.memberTasksDurationFilter(key, dateRange, await this.getUserTimezone(userId));
     const activityLogDateFilter = this.getActivityLogsCreationClause(key, dateRange);
     const completedDatebetweenClause = this.getCompletedBetweenClause(key, dateRange);
 
@@ -676,7 +638,7 @@ export default class ReportingOverviewBase extends ReportingControllerBase {
     : `AND t.project_id NOT IN (SELECT project_id FROM archived_projects WHERE project_id = t.project_id AND archived_projects.user_id = ${uuidLiteral(userId)})`;
 
 
-    const durationFilter = this.memberTasksDurationFilter(key, dateRange);
+    const durationFilter = this.memberTasksDurationFilter(key, dateRange, await this.getUserTimezone(userId));
     const activityLogDateFilter = this.getActivityLogsCreationClause(key, dateRange);
     const completedDatebetweenClause = this.getCompletedBetweenClause(key, dateRange);
 
@@ -795,7 +757,7 @@ export default class ReportingOverviewBase extends ReportingControllerBase {
     : `AND t.project_id NOT IN (SELECT project_id FROM archived_projects WHERE project_id = t.project_id AND archived_projects.user_id = ${uuidLiteral(userId)})`;
 
 
-    const durationFilter = this.memberTasksDurationFilter(key, dateRange);
+    const durationFilter = this.memberTasksDurationFilter(key, dateRange, await this.getUserTimezone(userId));
     const completedBetweenFilter = this.getCompletedBetweenClause(key, dateRange);
     const activityLogCreationFilter = this.getActivityLogsCreationClause(key, dateRange);
 

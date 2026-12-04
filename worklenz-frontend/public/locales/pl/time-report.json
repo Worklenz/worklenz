@@ -116,6 +116,7 @@
   "capacityNotStarted": "Ten okres jeszcze się nie rozpoczął. Pojemność w całym okresie: {{hours}} godz.",
   "reportGeneratedAt": "Wygenerowano {{time}}",
   "periodChangedNotice": "Wpisy czasu dodane lub zmienione w tym okresie od ostatniego wyświetlenia: {{entries}}",
+  "periodRemovedNotice": "Wpisy czasu usunięte lub przeniesione poza ten raport od ostatniego wyświetlenia: {{entries}}",
   "belowTargetCapacity": "Poniżej docelowej pojemności",
   "optimal": "Optymalny",
   "noDataAvailable": "Brak dostępnych danych",
