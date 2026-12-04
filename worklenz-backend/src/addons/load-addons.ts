@@ -2,15 +2,6 @@ import { Express, RequestHandler } from "express";
 import fs from "fs";
 import path from "path";
 
-const addonJobs: Array<() => void> = [];
-
-/** Start background jobs only after the server is listening. */
-export function startAddonJobs(): void {
-  for (const start of addonJobs) {
-    try { start(); } catch (error) { console.error("[Addon] Failed to start background job:", error); }
-  }
-}
-
 export interface AddonManifest {
   id: string;
   name?: string;
@@ -23,12 +14,54 @@ export interface AddonManifest {
   backend?: {
     routes?: string;
     routePrefix?: string;
+    publicRoutes?: boolean;
+    webhookRoutes?: boolean;
+    lifecycle?: boolean;
   };
   frontend?: {
     routes?: string;
     slots?: string;
     store?: string;
   };
+}
+
+interface AddonLifecycle {
+  start: () => void | Promise<void>;
+  stop?: () => void | Promise<void>;
+}
+
+const addonLifecycles: AddonLifecycle[] = [];
+const addonJobs: Array<() => void> = [];
+const pendingStarts = new Map<AddonLifecycle, Promise<void>>();
+
+export function startAddonWorkers(): void {
+  for (const lifecycle of addonLifecycles) {
+    pendingStarts.set(lifecycle, Promise.resolve().then(() => lifecycle.start()).catch(error => {
+      console.error("[Addon] Worker startup failed:", error);
+    }));
+  }
+}
+
+/** Start jobs of add-ons that export `start` without opting into the worker lifecycle. */
+export function startAddonJobs(): void {
+  for (const start of addonJobs) {
+    try { start(); } catch (error) { console.error("[Addon] Failed to start background job:", error); }
+  }
+}
+
+/**
+ * Waits for each worker's pending `start` before calling its `stop`, so `stop`
+ * sees every resource `start` created.
+ */
+export async function stopAddonWorkers(): Promise<void> {
+  await Promise.all(addonLifecycles.map(async lifecycle => {
+    await pendingStarts.get(lifecycle);
+    try {
+      if (lifecycle.stop) await lifecycle.stop();
+    } catch (error) {
+      console.error("[Addon] Worker shutdown failed:", error);
+    }
+  }));
 }
 
 /**
@@ -186,8 +219,18 @@ export function loadAddonRouters(app: Express, authMiddleware?: RequestHandler):
       } else {
         app.use(mountPath, router);
       }
+      if (manifest?.backend?.publicRoutes && imported.publicRouter) {
+        app.use(`/public/addons/${apiPrefix}`, imported.publicRouter);
+      }
+      if (manifest?.backend?.webhookRoutes && imported.webhookRouter) {
+        app.use(`/webhook/addons/${apiPrefix}`, imported.webhookRouter);
+      }
+      if (manifest?.backend?.lifecycle && typeof imported.start === "function") {
+        addonLifecycles.push({ start: imported.start, stop: imported.stop });
+      } else if (typeof imported.start === "function") {
+        addonJobs.push(imported.start);
+      }
       console.log(`[Addon] Successfully mounted addon "${addonId}" at ${mountPath}`);
-      if (typeof imported.start === "function") addonJobs.push(imported.start);
     } catch (error) {
       console.error(`[Addon] Failed to mount backend router for addon "${addonId}":`, error);
     }

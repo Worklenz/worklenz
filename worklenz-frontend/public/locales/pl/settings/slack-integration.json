@@ -144,5 +144,6 @@
     "success": "Pomyślnie połączono obszar roboczy Slack!",
     "error": "Nie udało się połączyć obszaru roboczego Slack",
     "cancelled": "Instalacja Slacka została anulowana"
-  }
+  },
+  "integrationName": "Slack"
 }

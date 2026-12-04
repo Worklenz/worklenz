@@ -51,5 +51,12 @@
     "refreshChannelsFailed": "Dështoi rifreskimi i kanaleve",
     "addIntegrationFailed": "Dështoi shtimi i integrimit"
   },
-  "businessPlan": "Biznes"
+  "businessPlan": "Biznes",
+  "center": {
+    "title": "Qendra e integrimeve",
+    "teamScope": "Integrimet e ekipit. Opsionet e projektit janë në menunë e integrimeve të projektit.",
+    "projectTitle": "Integrimet · {{project}}",
+    "loadError": "Qendra e Integrimeve nuk mund të ngarkohej. Ringarkoni faqen për të provuar përsëri.",
+    "reloadPage": "Ringarko faqen"
+  }
 }

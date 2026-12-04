@@ -144,5 +144,6 @@
     "success": "L'area di lavoro Slack è stata collegata correttamente!",
     "error": "Impossibile connettere l'area di lavoro Slack",
     "cancelled": "Installazione lenta annullata"
-  }
+  },
+  "integrationName": "Slack"
 }

@@ -1,11 +1,57 @@
 {
+  "center": {
+    "configuredForProject": "Configured for this project",
+    "notConnectedToProject": "Not configured for this project",
+    "slackTeamScope": "The Slack workspace connection is shared by the team.",
+    "githubTeamScope": "The GitHub account connection is shared by the team.",
+    "addSlackChannel": "Add project channel",
+    "manageRepositories": "Manage project repositories",
+    "githubSoftwareOnly": "Available for software projects",
+    "title": "Integration Center",
+    "viewLabel": "Integration view",
+    "explore": "Explore",
+    "manage": "Manage",
+    "searchPlaceholder": "Search integrations",
+    "searchLabel": "Search integrations",
+    "categoryLabel": "Integration category",
+    "allCategories": "All categories",
+    "messaging": "Communication",
+    "development": "Development",
+    "imports": "Imports",
+    "manageDescription": "Manage Slack, GitHub, and your connected integrations.",
+    "noResults": "No integrations found.",
+    "planPro": "Pro",
+    "planEnterprise": "Enterprise",
+    "notConnected": "Not connected",
+    "aiAssistants": "AI assistants",
+    "projectViewLabel": "Project integration view",
+    "connectedTab": "Connected to this project",
+    "exploreTab": "Explore integrations",
+    "projectStatusError": "Some project connection statuses could not be loaded.",
+    "retry": "Retry",
+    "noProjectConnections": "No integrations are configured for this project. Explore integrations to add one.",
+    "slackPlanRequired": "Slack integration requires a Business plan.",
+    "viewPlans": "View plans",
+    "slackWorkspaceRequired": "Connect your Slack workspace in Settings first.",
+    "slackWorkspaceAskAdmin": "Ask a workspace admin to connect the Slack workspace.",
+    "openIntegrationSettings": "Open integration settings"
+  },
   "connect": "Connect",
   "manage": "Manage",
   "comingSoon": "Coming Soon",
   "availableSoon": "Available Soon",
   "aiAssistants": {
     "title": "AI Assistants (MCP)",
-    "description": "Connect Claude, Cursor, and other MCP-compatible AI assistants and manage active workspace access."
+    "description": "Connect Claude, Cursor, and other MCP-compatible AI assistants and manage active workspace access.",
+    "checkingStatus": "Checking status",
+    "statusUnavailable": "Status unavailable",
+    "guestUnavailable": "Not available to guests",
+    "planRequired": "Business plan",
+    "connectionCount": "Your connections: {{total}}",
+    "notConnected": "Not connected",
+    "planRequiredDescription": "Connecting AI assistants requires a Business plan.",
+    "viewPlans": "View plans",
+    "manageConnections": "Manage connections"
   },
   "slack": {
     "title": "Slack",
@@ -26,5 +72,6 @@
   "googleCalendar": {
     "title": "Google Calendar",
     "description": "Sync your tasks and deadlines with Google Calendar to manage your schedule, set reminders, and never miss important project milestones."
-  }
+  },
+  "loading": "Loading"
 }
