@@ -1,6 +1,7 @@
 import { PoolClient } from "pg";
 import db from "../config/db";
 import { isSelfHostedDeployment } from "../shared/deployment-mode";
+import { isEnforceMode } from "../shared/entitlements/gates";
 import { CUSTOM_FIELDS_PER_PROJECT, UNLIMITED } from "../shared/entitlements/feature-registry";
 import { resolveEntitlements, tierAtLeast } from "../shared/entitlements/resolve-entitlements";
 import { checkTeamSubscriptionStatus } from "../shared/paddle-utils";
@@ -23,7 +24,9 @@ export async function getCustomFieldOverage(
 
   const plan = await checkTeamSubscriptionStatus(project.rows[0].team_id, client);
   if (!plan) throw new Error("Unable to determine the project's billing plan");
-  const limit = CUSTOM_FIELDS_PER_PROJECT[resolveEntitlements(plan).tier];
+  const { tier } = resolveEntitlements(plan);
+  // Until the matrix is enforced, Free keeps the same allowance as Pro.
+  const limit = CUSTOM_FIELDS_PER_PROJECT[tier === "free" && !isEnforceMode() ? "pro" : tier];
   if (limit === UNLIMITED) return null;
 
   const count = await client.query<{ count: number }>(

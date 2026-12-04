@@ -200,8 +200,8 @@ async function getOrgActiveNonGuestMembers(
 
 /**
  * Evaluates an organization's active non-guest member count against its current seat limit.
- * Preserves any existing downgrade grace deadline; when LTD_DOWNGRADE_ENFORCE=true and the
- * grace period has expired, marks excess non-owner/non-admin members read-only across all teams.
+ * The grace deadline only runs while LTD_DOWNGRADE_ENFORCE=true, and is preserved once set.
+ * When it has expired, marks excess non-owner/non-admin members read-only across all teams.
  */
 export async function applyPlanDowngrade(
   ownerId: string,
@@ -213,7 +213,8 @@ export async function applyPlanDowngrade(
   }
 
   return withClient(client, async (tx) => {
-    const { snapshot, downgradeGraceEndsAt, retainedEmails } = await getOrgPlanSnapshot(tx, ownerId, true);
+    const { snapshot, downgradeGraceEndsAt, downgradeReason, retainedEmails } =
+      await getOrgPlanSnapshot(tx, ownerId, true);
     const entitlements = resolveEntitlements(snapshot);
     const seatLimit = entitlements.seatLimit;
 
@@ -221,7 +222,7 @@ export async function applyPlanDowngrade(
     const activeCount = members.length;
 
     if (seatLimit === null || seatLimit === UNLIMITED || activeCount <= seatLimit) {
-      if (downgradeGraceEndsAt || retainedEmails !== null) {
+      if (downgradeGraceEndsAt || downgradeReason || retainedEmails !== null) {
         await clearDowngradeState(tx, ownerId);
       }
       return {
@@ -234,17 +235,19 @@ export async function applyPlanDowngrade(
     }
 
     const graceDays = getGraceDays();
+    const enforce = process.env.LTD_DOWNGRADE_ENFORCE === "true";
     const graceRes = await tx.query<{ downgrade_grace_ends_at: Date | string | null }>(
       `UPDATE organizations
-       SET downgrade_grace_ends_at = COALESCE(downgrade_grace_ends_at, NOW() + ($2 || ' days')::INTERVAL),
+       SET downgrade_grace_ends_at = CASE WHEN $4::boolean
+             THEN COALESCE(downgrade_grace_ends_at, NOW() + ($2 || ' days')::INTERVAL)
+           END,
            downgrade_reason = COALESCE(downgrade_reason, $3)
        WHERE user_id = $1
        RETURNING downgrade_grace_ends_at`,
-      [ownerId, String(graceDays), reason]
+      [ownerId, String(graceDays), reason, enforce]
     );
 
     const graceEndsAt = graceRes.rows[0]?.downgrade_grace_ends_at ?? null;
-    const enforce = process.env.LTD_DOWNGRADE_ENFORCE === "true";
     const graceExpired = graceEndsAt ? new Date(graceEndsAt).getTime() <= Date.now() : false;
 
     if (!enforce || !graceExpired) {
@@ -395,7 +398,8 @@ export async function restoreOrgMembersOnUpgrade(
     await clearDowngradeState(tx, ownerId);
   });
 
-  await emitOrgEntitlementsUpdated(ownerId, "plan_upgraded");
+  // A caller that passed its own transaction announces the change after committing it.
+  if (!client) await emitOrgEntitlementsUpdated(ownerId, "plan_upgraded");
 }
 
 async function clearDowngradeState(tx: PoolClient, ownerId: string): Promise<void> {

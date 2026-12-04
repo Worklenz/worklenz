@@ -203,6 +203,24 @@ describe("Release 3 backend tasks", () => {
       else expect(writes[0][1]).toEqual(["owner-id", ["old"], RESTRICTED_BY_RELEASE_TAG]);
     });
 
+    it("does not start the grace clock while enforcement is off", async () => {
+      const query = jest.fn(async (sql: string, _values?: unknown[]) => {
+        if (sql.includes("FROM organizations o")) return { rows: [{
+          subscription_type: "LIFE_TIME_DEAL", redeemed_codes_count: 1, is_ltd: true,
+        }] };
+        if (sql.includes("FROM team_member_info_view")) return {
+          rows: Array.from({ length: 6 }, (_, i) => ({ email: `m${i}`, is_owner: false, is_admin: false })),
+        };
+        return { rows: [{ downgrade_grace_ends_at: null }] };
+      });
+
+      const result = await applyPlanDowngrade("owner-1", "seat_reconciliation", { query } as any);
+
+      expect(result).toEqual(expect.objectContaining({ overLimit: true, graceEndsAt: null }));
+      const update = query.mock.calls.find(([sql]) => sql.includes("RETURNING downgrade_grace_ends_at"));
+      expect(update?.[1]?.[3]).toBe(false);
+    });
+
     it("restores read-only members, clears grace columns, and emits entitlements update on upgrade", async () => {
       const emitMock = jest.fn();
       IO.setInstance({ to: jest.fn(() => ({ emit: emitMock })) } as any);
@@ -270,6 +288,8 @@ describe("Release 3 backend tasks", () => {
         "/admin-center/billing/request-upgrade",
         "/plan-trial/mark-end-screen-seen",
         "/notifications/read",
+        "/notifications/read-all",
+        "/teams/activate",
       ]) {
         const allowNext = jest.fn();
         const allowRes = createMockResponse();
@@ -331,6 +351,22 @@ describe("Release 3 backend tasks", () => {
   });
 
   describe("sendTrialEmail & reminder idempotency", () => {
+    it("claims earlier stages so only one reminder goes out, and links to billing", async () => {
+      const previousUrl = process.env.FRONTEND_URL;
+      process.env.FRONTEND_URL = "app.example.com";
+      mockDbQuery.mockResolvedValueOnce({ rows: [{ id: "trial-1" }] });
+      await processTrialReminderStage({
+        id: "trial-1", user_id: "owner-1", email: "owner@example.com",
+        trial_end_date: new Date().toISOString(), sent_reminder_stages: ["day_7"],
+      }, "day_13");
+      expect(mockDbQuery.mock.calls[0][1]).toEqual(["trial-1", JSON.stringify(["day_11", "day_13"]), "day_13"]);
+      expect(mockSendEmail.mock.calls[0][0].html).toContain(
+        "https://app.example.com/worklenz/admin-center/billing?upgrade=true"
+      );
+      if (previousUrl === undefined) delete process.env.FRONTEND_URL;
+      else process.env.FRONTEND_URL = previousUrl;
+    });
+
     it("sends email via shared sendEmail", async () => {
       await sendTrialEmail({
         to: "owner@example.com",

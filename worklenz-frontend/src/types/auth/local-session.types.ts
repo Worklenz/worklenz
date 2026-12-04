@@ -44,6 +44,7 @@ export interface ILocalSession extends IUserType {
   trial_plan_display_name?: string; // Display name of trial plan
   is_plan_trial?: boolean; // Quick flag for plan trial status
   post_trial_plan_name?: string; // Plan the user will drop to once the active trial ends
+  last_expired_trial_id?: string | null;
   // Manual override flags
   business_plan_override?: boolean; // Manual override for business plan feature access
   business_features_enabled?: boolean;

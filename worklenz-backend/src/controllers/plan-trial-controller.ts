@@ -4,6 +4,9 @@ import { ServerResponse } from "../models/server-response";
 import WorklenzControllerBase from "./worklenz-controller-base";
 import HandleExceptions from "../decorators/handle-exceptions";
 import { PlanTrialService } from "../services/plan-trial-service";
+import { applyPlanDowngrade } from "../services/plan-downgrade-service";
+import { emitOrgEntitlementsUpdated } from "../shared/entitlements/entitlements-events";
+import { log_error } from "../shared/utils";
 
 export default class PlanTrialController extends WorklenzControllerBase {
   /**
@@ -45,6 +48,14 @@ export default class PlanTrialController extends WorklenzControllerBase {
 
       if (!result.done) {
         return res.status(400).send(result);
+      }
+
+      // The trial raises the seat limit. The reconciliation job retries if this fails.
+      try {
+        await applyPlanDowngrade(userId, "trial_started");
+        await emitOrgEntitlementsUpdated(userId, "trial_started");
+      } catch (error) {
+        log_error(error);
       }
 
       // Log analytics event

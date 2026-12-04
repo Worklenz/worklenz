@@ -9,11 +9,16 @@ const ALLOWLIST_PREFIXES = [
   "/secure",
   "/admin-center/billing",
   "/plan-trial",
-  "/notifications/read",
+  // A member's own notifications.
+  "/notifications",
+  // Leaving a restricted team for another one must stay possible.
+  "/teams/activate",
 ];
 
 function isAllowlistedPath(req: IWorkLenzRequest): boolean {
-  const candidatePath = (req.path || req.originalUrl || "").split("?")[0];
+  const path = (req.path || req.originalUrl || "").split("?")[0];
+  // The legacy /api/imports mount strips its prefix, so /auth there is not the login router.
+  const candidatePath = req.baseUrl === "/api/imports" ? `/imports${path}` : path;
   const normalized = candidatePath.startsWith("/api/v1")
     ? candidatePath.slice("/api/v1".length) || "/"
     : candidatePath;

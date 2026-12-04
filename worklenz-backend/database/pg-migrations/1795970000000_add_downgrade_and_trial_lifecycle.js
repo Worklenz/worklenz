@@ -126,6 +126,8 @@ BEGIN
       AND pt.organization_id = tod.organization_id
       AND pt.is_active = FALSE
       AND pt.trial_end_date <= NOW()
+      -- Long-finished trials must not raise the end screen after a deploy.
+      AND pt.trial_end_date > NOW() - INTERVAL '14 days'
       AND COALESCE(pt.converted_to_paid, FALSE) = FALSE
       AND pt.cancellation_reason IS NULL
     ORDER BY pt.trial_end_date DESC
@@ -299,6 +301,8 @@ COMMENT ON FUNCTION deserialize_user(uuid) IS 'Returns user session data includi
 
 /** @param {import('node-pg-migrate').MigrationBuilder} pgm */
 exports.down = async (pgm) => {
+  // The new deserialize_user reads the columns dropped below, so restore the previous one first.
+  await require('./1789740000000_add_is_guest_to_deserialize_user').up(pgm);
   pgm.sql(`
 ALTER TABLE team_members
   DROP COLUMN IF EXISTS restricted_at,

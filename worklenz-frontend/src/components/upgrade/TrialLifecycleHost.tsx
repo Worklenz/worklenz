@@ -57,7 +57,7 @@ export const resolveLifecycleInterruption = ({
 export const isTrialEndedUnseen = (session: ILocalSession | null): boolean => {
   if (!session || session.trial_end_screen_seen_at) return false;
   if (hasBusinessFeatureAccess(session)) return false;
-  if (session.downgrade_grace_ends_at) return true;
+  if (session.last_expired_trial_id) return true;
   if (session.post_trial_plan_name && session.plan_trial_end_date) {
     return new Date(session.plan_trial_end_date).getTime() <= Date.now();
   }

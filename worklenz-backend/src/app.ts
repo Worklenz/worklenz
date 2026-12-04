@@ -672,7 +672,7 @@ const csrfRotation = createCsrfRotation(generateToken);
 // TEMPORARY: Disable CSRF rotation to prevent token conflicts with concurrent requests
 // Backward compatibility for clients still calling /api/imports (without v1 prefix)
 app.use("/api/v1", isLoggedIn, blockReadOnlyMembers, apiRouter);
-app.use("/api/imports", isLoggedIn, importsApiRouter);
+app.use("/api/imports", isLoggedIn, blockReadOnlyMembers, importsApiRouter);
 app.use("/api/client-portal", clientPortalApiRouter);
 
 // Dynamic Addon routers

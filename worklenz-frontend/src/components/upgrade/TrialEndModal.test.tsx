@@ -6,6 +6,7 @@ import type { ILocalSession } from '@/types/auth/local-session.types';
 import { TrialEndModal } from './TrialEndModal';
 import {
   TrialLifecycleHost,
+  isTrialEndedUnseen,
   resolveLifecycleInterruption,
 } from './TrialLifecycleHost';
 
@@ -167,11 +168,18 @@ describe('TrialLifecycleHost & 1-interruption-per-session precedence', () => {
     ).toBeNull();
   });
 
+  it('does not report a trial end for an over-limit organization without an expired trial', () => {
+    expect(
+      isTrialEndedUnseen({ downgrade_grace_ends_at: '2026-12-01T00:00:00Z' } as ILocalSession)
+    ).toBe(false);
+  });
+
   it('shows TrialEndModal and non-blocking MemberOverageBanner when both exist', async () => {
     mockIsOwnerOrAdmin.mockReturnValue(true);
     mockGetCurrentSession.mockReturnValue({
       team_id: 'team-1',
       post_trial_plan_name: 'Free',
+      last_expired_trial_id: 'trial-1',
       downgrade_grace_ends_at: '2026-12-01T00:00:00Z',
       trial_end_screen_seen_at: null,
     });

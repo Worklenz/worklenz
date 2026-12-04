@@ -80,14 +80,20 @@ export async function sendTrialEmail(emailData: ITrialEmailPayload): Promise<str
   });
 }
 
+/** FRONTEND_URL may be a list of origins, with or without a scheme. */
+function buildUpgradeUrl(): string {
+  const origin = (process.env.FRONTEND_URL || "").split(",")[0].trim().replace(/\/+$/, "");
+  const base = !origin || /^https?:\/\//.test(origin) ? origin : `https://${origin}`;
+  return `${base}/worklenz/admin-center/billing?upgrade=true`;
+}
+
 function buildStageEmailPayload(
   trial: ITrialReminderCandidate,
   stage: TrialReminderStage
 ): ITrialEmailPayload {
   const planName = trial.plan_name || "Business";
   const hoursRemaining = Math.max(0, Math.round(Number(trial.hours_remaining ?? 0)));
-  const clientUrl = process.env.CLIENT_URL || "";
-  const upgradeUrl = `${clientUrl}/admin-center/billing?upgrade=true`;
+  const upgradeUrl = buildUpgradeUrl();
 
   let subject: string;
   let template: keyof typeof TrialEmailTemplates;
@@ -152,6 +158,11 @@ export async function processTrialReminderStage(
     return false;
   }
 
+  // Earlier stages are claimed too: once a later reminder goes out they are out of date.
+  const claimedStages = TRIAL_REMINDER_STAGES
+    .slice(0, TRIAL_REMINDER_STAGES.indexOf(stage) + 1)
+    .filter(item => !trial.sent_reminder_stages?.includes(item));
+
   // Atomically claim the stage so concurrent or repeated runs never double-send.
   const claim = await db.query(
     `UPDATE licensing_plan_trials pt
@@ -171,7 +182,7 @@ export async function processTrialReminderStage(
        )
        AND NOT (COALESCE(pt.sent_reminder_stages, '[]'::jsonb) ? $3)
      RETURNING pt.id`,
-    [trial.id, JSON.stringify([stage]), stage]
+    [trial.id, JSON.stringify(claimedStages), stage]
   );
 
   if (!claim.rows.length) {
@@ -224,7 +235,7 @@ async function getTrialsForStage(stage: TrialReminderStage): Promise<ITrialRemin
        u.email,
        u.name AS user_name,
        lpt.display_name AS plan_name,
-       GREATEST(0, EXTRACT(HOUR FROM (pt.trial_end_date - NOW()))) AS hours_remaining
+       GREATEST(0, FLOOR(EXTRACT(EPOCH FROM (pt.trial_end_date - NOW())) / 3600)) AS hours_remaining
      FROM licensing_plan_trials pt
      JOIN users u ON u.id = pt.user_id
      JOIN organizations o ON o.user_id = pt.user_id
@@ -268,7 +279,8 @@ async function onPlanTrialExpirationTick(): Promise<void> {
     }
 
     // 2. Send stage-based reminder emails idempotently
-    for (const stage of TRIAL_REMINDER_STAGES) {
+    // Most urgent first, so a trial matching several windows gets one email.
+    for (const stage of [...TRIAL_REMINDER_STAGES].reverse()) {
       const candidates = await getTrialsForStage(stage);
       let sentCount = 0;
       for (const trial of candidates) {

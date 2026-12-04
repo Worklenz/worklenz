@@ -395,6 +395,7 @@ export class PlanTrialService {
          SET trial_end_screen_seen_at = COALESCE(trial_end_screen_seen_at, NOW()),
              updated_at = NOW()
          WHERE user_id = $1
+           AND trial_end_date <= NOW()
            AND ($2::uuid IS NULL OR id = $2::uuid)
          RETURNING id, trial_end_screen_seen_at`,
         [userId, trialId ?? null]

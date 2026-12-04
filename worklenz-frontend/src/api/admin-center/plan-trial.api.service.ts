@@ -101,7 +101,7 @@ export class PlanTrialApiService {
     IServerResponse<{ trial_end_screen_seen_at?: string }>
   > {
     const response = await apiClient.post<IServerResponse<{ trial_end_screen_seen_at?: string }>>(
-      `${this.rootUrl}/plan-trials/trial/end-screen-seen`
+      `${this.rootUrl}/plan-trials/mark-end-screen-seen`
     );
     return response.data;
   }

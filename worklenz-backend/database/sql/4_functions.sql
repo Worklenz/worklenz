@@ -1704,6 +1704,8 @@ BEGIN
                                                     AND pt.organization_id = tod.organization_id
                                                     AND pt.is_active = FALSE
                                                     AND pt.trial_end_date <= NOW()
+                                                    -- Long-finished trials must not raise the end screen after a deploy.
+                                                    AND pt.trial_end_date > NOW() - INTERVAL '14 days'
                                                     AND COALESCE(pt.converted_to_paid, FALSE) = FALSE
                                                     AND pt.cancellation_reason IS NULL
                                   ORDER BY pt.trial_end_date DESC

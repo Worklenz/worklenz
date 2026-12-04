@@ -588,8 +588,8 @@ export default class AdminCenterBillingController extends WorklenzControllerBase
         client.release();
       }
 
-      await emitOrgEntitlementsUpdated(ownerId, "switch_to_free_plan");
       await applyPlanDowngrade(ownerId, "switch_to_free_plan");
+      await emitOrgEntitlementsUpdated(ownerId, "switch_to_free_plan");
 
       return res
         .status(200)
