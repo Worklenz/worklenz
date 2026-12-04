@@ -66,6 +66,7 @@ const ALLOWED_SOURCE_VALUES = new Set([
   'Marketing',
   'Plan',
   'Menu',
+  'Options',
   'Logo',
   'Date',
   'Currency',
