@@ -7,6 +7,7 @@ import {
 import { log_error } from "../../shared/utils";
 import moment from "moment";
 import { getLoggedInUserIdFromSocket } from "../../socket.io/util";
+import { mirrorTaskActivityToAuditLog } from "../task-audit.service";
 
 export async function insertToActivityLogs(activityLog: IActivityLog) {
   try {
@@ -48,6 +49,9 @@ export async function insertToActivityLogs(activityLog: IActivityLog) {
       next_string,
       project_id,
     ]);
+
+    // Mirror drawer / task activity into Admin Center > Security > Audit Log (tasks category).
+    mirrorTaskActivityToAuditLog(activityLog);
   } catch (e) {
     log_error(e);
     // When participating in a caller transaction, fail the whole unit of work.

@@ -16,6 +16,7 @@ import { isTaskCreationRestricted } from "../../shared/task-creation-restriction
 import { createQuickTaskRecord } from "../../shared/create-quick-task-record";
 import { verifyNonGuestProjectAccessSocket } from "../authorization";
 import { PROJECT_ROLE_PERMISSIONS } from "../../shared/organization-permissions";
+import { logTaskCreatedForUser } from "../../services/task-audit.service";
 
 export async function getTaskCompleteInfo(task: any) {
   if (!task) return null;
@@ -165,6 +166,16 @@ export async function on_quick_task(_io: Server, socket: Socket, data?: string, 
           const userQuery = `SELECT name FROM users WHERE id = $1`;
           const userResult = await db.query(userQuery, [userId]);
           const userName = userResult.rows[0]?.name || "Unknown User";
+
+          const teamIdResult = await db.query(
+            `SELECT team_id FROM projects WHERE id = $1 LIMIT 1`,
+            [d.task.project_id]
+          );
+          void logTaskCreatedForUser(
+            userId,
+            teamIdResult.rows[0]?.team_id || body.team_id || null,
+            body.name || d.task.name || "Untitled task"
+          );
           
           await ExternalNotificationsService.sendExternalNotifications(
             d.task.project_id,

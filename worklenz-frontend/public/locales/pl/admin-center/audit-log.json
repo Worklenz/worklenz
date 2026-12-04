@@ -113,5 +113,11 @@
   "retentionShortenTitle": "Skrócić okres przechowywania dziennika audytu?",
   "retentionShortenContent": "Wpisy starsze niż {{months}} zostaną trwale usunięte w następnym cyklu przechowywania. Tej operacji nie można cofnąć.",
   "retentionShortenConfirm": "Skróć okres przechowywania",
-  "cancel": "Anuluj"
+  "cancel": "Anuluj",
+  "categoryTasks": "Tasks",
+  "eventTaskCreated": "Task created",
+  "eventTaskUpdated": "Task updated",
+  "eventTaskDeleted": "Task deleted",
+  "eventProjectFileUploaded": "Project file uploaded",
+  "chipTasks": "Tasks"
 }

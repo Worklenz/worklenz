@@ -104,5 +104,11 @@
   "retentionShortenTitle": "Ridurre la conservazione del registro di controllo?",
   "retentionShortenContent": "Le voci più vecchie di {{months}} verranno eliminate definitivamente nel ciclo di conservazione successivo. Questa operazione non può essere annullata.",
   "retentionShortenConfirm": "Ridurre la conservazione",
-  "cancel": "Annulla"
+  "cancel": "Annulla",
+  "categoryTasks": "Tasks",
+  "eventTaskCreated": "Task created",
+  "eventTaskUpdated": "Task updated",
+  "eventTaskDeleted": "Task deleted",
+  "eventProjectFileUploaded": "Project file uploaded",
+  "chipTasks": "Tasks"
 }

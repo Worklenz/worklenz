@@ -170,7 +170,7 @@ describe("audit-log.service", () => {
       expect(mockedLogError.mock.calls[0][0].message).toBe("connection reset");
     });
 
-    it("derives category independently per event type, across all 4 categories", async () => {
+    it("derives category independently per event type, across all categories", async () => {
       mockedDb.query.mockResolvedValue({ rows: [] });
 
       const cases: Array<[string, string]> = [
@@ -178,6 +178,7 @@ describe("audit-log.service", () => {
         [AUDIT_EVENT_TYPE.MEMBER_REMOVED.id, "user"],
         [AUDIT_EVENT_TYPE.PROJECT_PRIVACY_CHANGED.id, "permission"],
         [AUDIT_EVENT_TYPE.PROJECT_ARCHIVED.id, "lifecycle"],
+        [AUDIT_EVENT_TYPE.TASK_CREATED.id, "tasks"],
       ];
 
       for (const [eventType, expectedCategory] of cases) {

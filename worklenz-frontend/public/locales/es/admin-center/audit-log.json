@@ -105,5 +105,11 @@
   "retentionShortenTitle": "¿Acortar la retención del registro de auditoría?",
   "retentionShortenContent": "Las entradas con más de {{months}} de antigüedad se eliminarán de forma permanente en el próximo ciclo de retención. Esta acción no se puede deshacer.",
   "retentionShortenConfirm": "Acortar retención",
-  "cancel": "Cancelar"
+  "cancel": "Cancelar",
+  "categoryTasks": "Tasks",
+  "eventTaskCreated": "Task created",
+  "eventTaskUpdated": "Task updated",
+  "eventTaskDeleted": "Task deleted",
+  "eventProjectFileUploaded": "Project file uploaded",
+  "chipTasks": "Tasks"
 }

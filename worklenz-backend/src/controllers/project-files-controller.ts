@@ -29,6 +29,7 @@ import {
   PRESIGN_EXPIRY_MS,
   sanitizeDisplayName,
 } from "../shared/project-file-rules";
+import { logProjectFileUploadedFromSession } from "../services/task-audit.service";
 
 const ALLOWED_SORT_FIELDS: Record<string, string> = {
   name: "pf.name",
@@ -129,6 +130,12 @@ export default class ProjectFilesController extends WorklenzControllerBase {
         userId,
       ]);
       const uploadedBy = uploader.rows?.[0]?.name || "";
+
+      logProjectFileUploadedFromSession(
+        req.user,
+        meta.cleanFileName || data.name,
+        projectId,
+      );
 
       return res.status(200).send(
         new ServerResponse(true, {
@@ -587,6 +594,12 @@ export default class ProjectFilesController extends WorklenzControllerBase {
     }
 
     const [data] = confirmResult.rows;
+
+    logProjectFileUploadedFromSession(
+      req.user,
+      data.name || "Untitled file",
+      projectId,
+    );
 
     return res.status(200).send(new ServerResponse(true, data));
   }

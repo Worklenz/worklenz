@@ -105,5 +105,11 @@
   "retentionShortenTitle": "Reduzir a retenção do log de auditoria?",
   "retentionShortenContent": "Entradas com mais de {{months}} serão removidas permanentemente no próximo ciclo de retenção. Esta ação não pode ser desfeita.",
   "retentionShortenConfirm": "Reduzir retenção",
-  "cancel": "Cancelar"
+  "cancel": "Cancelar",
+  "categoryTasks": "Tasks",
+  "eventTaskCreated": "Task created",
+  "eventTaskUpdated": "Task updated",
+  "eventTaskDeleted": "Task deleted",
+  "eventProjectFileUploaded": "Project file uploaded",
+  "chipTasks": "Tasks"
 }

@@ -40,6 +40,10 @@ import { IO } from "../shared/io";
 import { SocketEvents } from "../socket.io/events";
 import TasksControllerBase from "./tasks-controller-base";
 import { insertToActivityLogs } from "../services/activity-logs/activity-logs.service";
+import {
+  logTaskCreatedFromSession,
+  logTaskDeletedFromSession,
+} from "../services/task-audit.service";
 import { syncTaskDescriptionLinks } from "../shared/url-extractor";
 import {
   IActivityLog,
@@ -289,6 +293,10 @@ export default class TasksController extends TasksControllerBase {
         member.team_id,
       );
     }
+
+    const createdName =
+      data?.task?.task?.name || req.body.name || "Untitled task";
+    logTaskCreatedFromSession(req.user, createdName);
 
     return res.status(200).send(new ServerResponse(true, data.task));
   }
@@ -986,6 +994,7 @@ export default class TasksController extends TasksControllerBase {
     const result = await db.query(q, [taskId]);
 
     await insertToActivityLogs(activityLog);
+    logTaskDeletedFromSession(req.user, taskDetails.name || "Untitled task");
 
     TasksController.notifyProjectUpdates(
       req.user?.socket_id as string,
@@ -1124,6 +1133,7 @@ export default class TasksController extends TasksControllerBase {
     );
     const result = await db.query(q, [JSON.stringify(req.body)]);
     const [data] = result.rows;
+    logTaskCreatedFromSession(req.user, req.body.name || "Untitled task");
     return res.status(200).send(new ServerResponse(true, data));
   }
 
@@ -1158,6 +1168,7 @@ export default class TasksController extends TasksControllerBase {
     req.body.team_id = req.user?.team_id ?? null;
     const result = await db.query(q, [JSON.stringify(req.body)]);
     const [data] = result.rows;
+    logTaskCreatedFromSession(req.user, req.body.name || "Untitled task");
     return res
       .status(200)
       .send(new ServerResponse(true, data.create_home_task.task));
@@ -1280,6 +1291,7 @@ export default class TasksController extends TasksControllerBase {
         old_value: task.name,
         new_value: null,
       });
+      logTaskDeletedFromSession(req.user, task.name || "Untitled task");
     }
 
     TasksController.notifyProjectUpdates(

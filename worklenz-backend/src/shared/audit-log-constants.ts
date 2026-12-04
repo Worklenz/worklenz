@@ -1,12 +1,12 @@
 /**
  * Audit Log event taxonomy — Audit log spec, task 1.4.
  *
- * Single source of truth for the 4 event categories and their concrete event types used by
+ * Single source of truth for the event categories and their concrete event types used by
  * Admin Center > Security > Audit Log. The `id` values here are the literal strings persisted
  * in `audit_events.category` / `audit_events.event_type`
- * (see database/pg-migrations/1791193625587_create-audit-events-table.js) — treat them as a
- * public contract: add new entries freely, never rename or remove an existing `id` once it may
- * have been written to a row.
+ * (see database/pg-migrations/1791193625587_create-audit-events-table.js and
+ * 1796400000000_add_tasks_audit_event_category.js) — treat them as a public contract: add new
+ * entries freely, never rename or remove an existing `id` once it may have been written to a row.
  *
  * `worklenz-backend` and `worklenz-frontend` are separate deployable apps with no shared
  * package between them, so this module is intentionally duplicated (not imported) at
@@ -47,6 +47,12 @@ export const AUDIT_EVENT_CATEGORY = {
     i18nKey: "categoryLifecycle",
     defaultLabel: "Project & Workspace Lifecycle",
     color: "red",
+  },
+  TASKS: {
+    id: "tasks",
+    i18nKey: "categoryTasks",
+    defaultLabel: "Tasks",
+    color: "purple",
   },
 } as const;
 
@@ -256,6 +262,32 @@ export const AUDIT_EVENT_TYPE = {
     i18nKey: "eventWorkspaceDeleted",
     defaultLabel: "Workspace deleted",
   }),
+
+  // --- Tasks -----------------------------------------------------------------------------
+  TASK_CREATED: defineEventType({
+    id: "task_created",
+    category: AUDIT_EVENT_CATEGORY.TASKS.id,
+    i18nKey: "eventTaskCreated",
+    defaultLabel: "Task created",
+  }),
+  TASK_UPDATED: defineEventType({
+    id: "task_updated",
+    category: AUDIT_EVENT_CATEGORY.TASKS.id,
+    i18nKey: "eventTaskUpdated",
+    defaultLabel: "Task updated",
+  }),
+  TASK_DELETED: defineEventType({
+    id: "task_deleted",
+    category: AUDIT_EVENT_CATEGORY.TASKS.id,
+    i18nKey: "eventTaskDeleted",
+    defaultLabel: "Task deleted",
+  }),
+  PROJECT_FILE_UPLOADED: defineEventType({
+    id: "project_file_uploaded",
+    category: AUDIT_EVENT_CATEGORY.TASKS.id,
+    i18nKey: "eventProjectFileUploaded",
+    defaultLabel: "Project file uploaded",
+  }),
 } as const;
 
 export type AuditEventTypeId =
@@ -273,7 +305,7 @@ export function isValidAuditEventType(value: string): value is AuditEventTypeId 
   return value in EVENT_TYPE_BY_ID;
 }
 
-/** True if `value` is one of the 4 known audit event category ids. */
+/** True if `value` is one of the known audit event category ids. */
 export function isValidAuditEventCategory(value: string): value is AuditEventCategoryId {
   return value in CATEGORY_BY_ID;
 }

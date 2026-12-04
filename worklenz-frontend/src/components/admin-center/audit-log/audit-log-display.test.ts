@@ -21,8 +21,11 @@ const NOW = dayjs('2026-10-06T09:00:00');
 describe('audit log display helpers', () => {
   it('labels known categories and event types from the shared catalog', () => {
     expect(getCategoryLabel(t, 'access')).toBe('Access & Authentication');
+    expect(getCategoryLabel(t, 'tasks')).toBe('Tasks');
     expect(getEventLabel(t, 'role_changed')).toBe('Role changed');
     expect(getEventLabel(t, 'team_deleted')).toBe('Team deleted');
+    expect(getEventLabel(t, 'task_created')).toBe('Task created');
+    expect(getEventLabel(t, 'project_file_uploaded')).toBe('Project file uploaded');
   });
 
   it('humanizes event types this build does not know yet', () => {

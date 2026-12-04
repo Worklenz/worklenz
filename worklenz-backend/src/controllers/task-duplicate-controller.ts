@@ -7,6 +7,7 @@ import HandleExceptions from "../decorators/handle-exceptions";
 import { copyObject, getKey } from "../shared/storage";
 import { NON_GUEST_ACCESS_JOIN, NON_GUEST_ACCESS_PREDICATE } from "../shared/guest-access-sql";
 import { PoolClient } from "pg";
+import { logTaskCreatedFromSession } from "../services/task-audit.service";
 
 interface DuplicateOptions {
   dates?: boolean;
@@ -1291,6 +1292,11 @@ export default class TaskDuplicateController extends WorklenzControllerBase {
         singleTask.task.has_subscribers = hasSubscribers;
         singleTask.task.comments_count = commentsCount;
       }
+
+      logTaskCreatedFromSession(
+        req.user,
+        singleTask?.task?.name || "Untitled task"
+      );
 
       return res.status(201).send(new ServerResponse(true, singleTask.task || {}, "Task duplicated successfully"));
 

@@ -105,5 +105,11 @@
   "retentionShortenTitle": "Aufbewahrung des Audit-Protokolls verkürzen?",
   "retentionShortenContent": "Einträge, die älter als {{months}} sind, werden im nächsten Aufbewahrungszyklus endgültig gelöscht. Dies kann nicht rückgängig gemacht werden.",
   "retentionShortenConfirm": "Aufbewahrung verkürzen",
-  "cancel": "Abbrechen"
+  "cancel": "Abbrechen",
+  "categoryTasks": "Tasks",
+  "eventTaskCreated": "Task created",
+  "eventTaskUpdated": "Task updated",
+  "eventTaskDeleted": "Task deleted",
+  "eventProjectFileUploaded": "Project file uploaded",
+  "chipTasks": "Tasks"
 }
