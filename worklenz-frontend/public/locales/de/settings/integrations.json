@@ -46,7 +46,13 @@
     "planPro": "Pro",
     "planEnterprise": "Enterprise",
     "notConnected": "Nicht verbunden",
-    "aiAssistants": "KI-Assistenten"
+    "aiAssistants": "KI-Assistenten",
+    "projectViewLabel": "Ansicht der Projektintegrationen",
+    "connectedTab": "Mit diesem Projekt verbunden",
+    "exploreTab": "Integrationen entdecken",
+    "projectStatusError": "Einige Verbindungsstatus des Projekts konnten nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "noProjectConnections": "Für dieses Projekt sind keine Integrationen konfiguriert. Entdecken Sie Integrationen, um eine hinzuzufügen."
   },
   "manage": "Verwalten",
   "aiAssistants": {
@@ -61,5 +67,6 @@
     "planRequiredDescription": "Zum Verbinden von KI-Assistenten ist ein Business-Tarif erforderlich.",
     "viewPlans": "Tarife ansehen",
     "manageConnections": "Verbindungen verwalten"
-  }
+  },
+  "loading": "Wird geladen"
 }

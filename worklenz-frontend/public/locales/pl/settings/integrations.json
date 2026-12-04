@@ -46,7 +46,13 @@
     "planPro": "Pro",
     "planEnterprise": "Enterprise",
     "notConnected": "Nie połączono",
-    "aiAssistants": "Asystenci AI"
+    "aiAssistants": "Asystenci AI",
+    "projectViewLabel": "Widok integracji projektu",
+    "connectedTab": "Połączone z tym projektem",
+    "exploreTab": "Przeglądaj integracje",
+    "projectStatusError": "Nie udało się wczytać niektórych statusów połączeń projektu.",
+    "retry": "Spróbuj ponownie",
+    "noProjectConnections": "Dla tego projektu nie skonfigurowano integracji. Przejrzyj integracje, aby dodać jedną."
   },
   "manage": "Zarządzaj",
   "aiAssistants": {
@@ -61,5 +67,6 @@
     "planRequiredDescription": "Łączenie asystentów AI wymaga planu Business.",
     "viewPlans": "Zobacz plany",
     "manageConnections": "Zarządzaj połączeniami"
-  }
+  },
+  "loading": "Ładowanie"
 }

@@ -46,7 +46,13 @@
     "planPro": "Pro",
     "planEnterprise": "Empresarial",
     "notConnected": "Não conectado",
-    "aiAssistants": "Assistentes de IA"
+    "aiAssistants": "Assistentes de IA",
+    "projectViewLabel": "Visualização de integrações do projeto",
+    "connectedTab": "Conectadas a este projeto",
+    "exploreTab": "Explorar integrações",
+    "projectStatusError": "Não foi possível carregar alguns status de conexão do projeto.",
+    "retry": "Tentar novamente",
+    "noProjectConnections": "Nenhuma integração está configurada para este projeto. Explore as integrações para adicionar uma."
   },
   "manage": "Gerenciar",
   "aiAssistants": {
@@ -61,5 +67,6 @@
     "planRequiredDescription": "Conectar assistentes de IA requer um plano Business.",
     "viewPlans": "Ver planos",
     "manageConnections": "Gerenciar conexões"
-  }
+  },
+  "loading": "Carregando"
 }

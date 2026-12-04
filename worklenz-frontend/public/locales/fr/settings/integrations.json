@@ -37,7 +37,7 @@
     "searchPlaceholder": "Rechercher des intégrations",
     "categoryLabel": "Catégorie d’intégration",
     "allCategories": "Toutes les catégories",
-    "messaging": "Communication",
+    "messaging": "Messagerie",
     "development": "Développement",
     "imports": "Importations",
     "manageDescription": "Gérez Slack, GitHub et vos intégrations connectées.",
@@ -46,7 +46,13 @@
     "planPro": "Pro",
     "planEnterprise": "Entreprise",
     "notConnected": "Non connecté",
-    "aiAssistants": "Assistants IA"
+    "aiAssistants": "Assistants IA",
+    "projectViewLabel": "Vue des intégrations du projet",
+    "connectedTab": "Connectées à ce projet",
+    "exploreTab": "Explorer les intégrations",
+    "projectStatusError": "Certains statuts de connexion du projet n’ont pas pu être chargés.",
+    "retry": "Réessayer",
+    "noProjectConnections": "Aucune intégration n’est configurée pour ce projet. Explorez les intégrations pour en ajouter une."
   },
   "manage": "Gérer",
   "aiAssistants": {
@@ -61,5 +67,6 @@
     "planRequiredDescription": "La connexion d’assistants IA nécessite un forfait Business.",
     "viewPlans": "Voir les forfaits",
     "manageConnections": "Gérer les connexions"
-  }
+  },
+  "loading": "Chargement"
 }

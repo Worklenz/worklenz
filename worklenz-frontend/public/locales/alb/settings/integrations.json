@@ -46,7 +46,13 @@
     "planPro": "Pro",
     "planEnterprise": "Enterprise",
     "notConnected": "Nuk është lidhur",
-    "aiAssistants": "Asistentët AI"
+    "aiAssistants": "Asistentët AI",
+    "projectViewLabel": "Pamja e integrimeve të projektit",
+    "connectedTab": "Të lidhura me këtë projekt",
+    "exploreTab": "Eksploro integrimet",
+    "projectStatusError": "Disa statuse të lidhjeve të projektit nuk mund të ngarkoheshin.",
+    "retry": "Provo përsëri",
+    "noProjectConnections": "Asnjë integrim nuk është konfiguruar për këtë projekt. Eksploroni integrimet për të shtuar një."
   },
   "manage": "Menaxho",
   "aiAssistants": {
@@ -61,5 +67,6 @@
     "planRequiredDescription": "Lidhja e asistentëve AI kërkon planin Business.",
     "viewPlans": "Shiko planet",
     "manageConnections": "Menaxho lidhjet"
-  }
+  },
+  "loading": "Duke u ngarkuar"
 }

@@ -144,5 +144,6 @@
     "success": "Slack workspace connected successfully!",
     "error": "Failed to connect Slack workspace",
     "cancelled": "Slack installation cancelled"
-  }
+  },
+  "integrationName": "Slack"
 }

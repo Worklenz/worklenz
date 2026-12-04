@@ -144,5 +144,6 @@
     "success": "Slack 工作区连接成功！",
     "error": "连接 Slack 工作区失败",
     "cancelled": "Slack 安装已取消"
-  }
+  },
+  "integrationName": "Slack"
 }

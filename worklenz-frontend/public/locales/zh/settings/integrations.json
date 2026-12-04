@@ -46,7 +46,13 @@
     "planPro": "Pro",
     "planEnterprise": "企业版",
     "notConnected": "未连接",
-    "aiAssistants": "AI 助手"
+    "aiAssistants": "AI 助手",
+    "projectViewLabel": "项目集成视图",
+    "connectedTab": "已连接到此项目",
+    "exploreTab": "浏览集成",
+    "projectStatusError": "部分项目连接状态无法加载。",
+    "retry": "重试",
+    "noProjectConnections": "此项目尚未配置任何集成。浏览集成以添加。"
   },
   "manage": "管理",
   "aiAssistants": {
@@ -61,5 +67,6 @@
     "planRequiredDescription": "连接 AI 助手需要商业版套餐。",
     "viewPlans": "查看套餐",
     "manageConnections": "管理连接"
-  }
+  },
+  "loading": "加载中"
 }
