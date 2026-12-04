@@ -165,10 +165,12 @@ let isShuttingDown = false;
 async function shutdown() {
   if (isShuttingDown) return;
   isShuttingDown = true;
-  server.close();
+  const httpClosed = new Promise<void>(resolve => server.close(() => resolve()));
+  // Open sockets would hold the server until the deadline. Closing the transport lets clients reconnect.
+  io.engine.close();
   const deadline = new Promise<void>(resolve => setTimeout(resolve, SHUTDOWN_TIMEOUT_MS));
   const cleanup = stopAddonWorkers().catch(error => console.error("[Addon] Worker shutdown failed:", error));
-  await Promise.race([cleanup, deadline]);
+  await Promise.race([Promise.all([httpClosed, cleanup]), deadline]);
   DbTaskStatusChangeListener.disconnect();
   process.exit(0);
 }

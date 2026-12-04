@@ -15,5 +15,8 @@ export default {
   max: +(process.env.DB_MAX_CLIENTS as string),
   connectionTimeoutMillis: +(process.env.DB_CONNECTION_TIMEOUT_MS || "10000"),
   idleTimeoutMillis: 30000,
-  options: `${process.env.PGOPTIONS ? `${process.env.PGOPTIONS} ` : ""}-c worklenz.enabled_addons=${enabledAddons}`,
+  // Only sent when needed: poolers such as PgBouncer reject the `options` startup parameter.
+  ...(enabledAddons && {
+    options: `${process.env.PGOPTIONS ? `${process.env.PGOPTIONS} ` : ""}-c worklenz.enabled_addons=${enabledAddons}`,
+  }),
 };
