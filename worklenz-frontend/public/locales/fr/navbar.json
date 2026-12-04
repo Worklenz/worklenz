@@ -102,5 +102,11 @@
     "readFullChangelog": "Lire le journal des modifications complet →",
     "releaseUnavailable": "Cette mise à jour n'est plus disponible."
   },
-  "guestRole": "Invité"
+  "guestRole": "Invité",
+  "askAdminToUpgradeSuccess": "Demande de mise à niveau envoyée à l’administrateur de votre espace de travail",
+  "askAdminToUpgradeError": "Échec de l’envoi de la demande de mise à niveau",
+  "askAdminToUpgrade": "Demander la mise à niveau à l’admin",
+  "askAdminToUpgradeTooltip": "Demandez à l’administrateur de votre espace de travail de changer de forfait",
+  "appSumoUpgrade": "Voir l’offre Business Life Time Deal",
+  "appSumoMember": "Membre Life Time Deal"
 }

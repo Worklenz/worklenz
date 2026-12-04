@@ -13,6 +13,7 @@ import teamOwnerOrAdminValidator from "../../middlewares/validators/team-owner-o
 import auditLogAccessValidator, { auditLogOwnerValidator } from "../../middlewares/validators/audit-log-access-validator";
 import phoneNumberValidator from "../../middlewares/validators/phone-number-validator";
 import idParamValidator from "../../middlewares/validators/id-param-validator";
+import upgradeRequestRateLimiter from "../../middlewares/upgrade-request-rate-limiter";
 import { requireFeature } from "../../shared/entitlements/gates";
 import PermissionSchemesController from "../../controllers/permission-schemes-controller";
 
@@ -203,6 +204,11 @@ adminCenterApiRouter.get("/billing/switch-to-free-plan/:id", teamOwnerOrAdminVal
 adminCenterApiRouter.get("/billing/free-plan", teamOwnerOrAdminValidator, safeControllerFunction(AdminCenterBillingController.getFreePlanLimits));
 
 adminCenterApiRouter.post("/billing/redeem", teamOwnerOrAdminValidator, safeControllerFunction(AdminCenterBillingController.redeem));
+adminCenterApiRouter.get("/billing/member-overage", teamOwnerOrAdminValidator, safeControllerFunction(AdminCenterBillingController.getMemberOverage));
+adminCenterApiRouter.post("/billing/member-overage/select", teamOwnerOrAdminValidator, safeControllerFunction(AdminCenterBillingController.selectRetainedMembers));
+
+// Non-admin team member request to notify the organization owner to upgrade.
+adminCenterApiRouter.post("/billing/request-upgrade", upgradeRequestRateLimiter, safeControllerFunction(AdminCenterBillingController.requestUpgrade));
 
 // AppSumo endpoints
 adminCenterApiRouter.get("/appsumo/countdown-widget", teamOwnerOrAdminValidator, safeControllerFunction(AdminCenterBillingController.getAppSumoCountdownWidget));

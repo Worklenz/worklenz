@@ -76,5 +76,6 @@
     "searchEmpty": "Ningún usuario del cliente coincide con tu búsqueda.",
     "noClientLinked": "Este proyecto aún no está vinculado a un cliente. Asigna un cliente en el Portal del cliente para gestionar el acceso del equipo del cliente aquí.",
     "goToClientPortal": "Ir al Portal del cliente"
-  }
+  },
+  "assigneeReadOnly": "Los miembros de solo lectura no pueden recibir nuevas asignaciones de tareas."
 }

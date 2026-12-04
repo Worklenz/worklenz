@@ -227,6 +227,29 @@ describe("verify-project-access middleware", () => {
       expect(req.user.team_id).toBe("team-b"); // auto switched
     });
 
+    it("rejects a write by a member who is read-only in the project's team", async () => {
+      const req = createMockRequest({
+        method: "PUT",
+        user: { id: "u-1", team_id: "t-1", owner: true },
+        params: { id: "p-1" },
+      });
+      const res = createMockResponse();
+      const next = jest.fn();
+
+      mockedDb.query
+        .mockResolvedValueOnce(createQueryResult([{ "?column?": 1 }]))
+        .mockResolvedValueOnce(createQueryResult([{ team_id: "t-2" }]))
+        .mockResolvedValueOnce(createQueryResult([{ id: "tm-2", is_read_only: true, owner: false, admin_role: false }]))
+        .mockResolvedValue(createQueryResult([{ "?column?": 1 }]));
+
+      await verifyProjectAccess("params", "id")(req, res, next);
+
+      expect(res.statusCode).toBe(403);
+      expect(res.body.body.error_code).toBe("MEMBER_READ_ONLY");
+      expect(next).not.toHaveBeenCalled();
+      expect(mockedDb.query.mock.calls.some(call => String(call[0]).includes("SET active_team"))).toBe(false);
+    });
+
     it("does not auto-switch teams while a manual switch suppress window is active", async () => {
       const req = createMockRequest({
         user: { id: "u-multi", team_id: "team-a" },

@@ -76,5 +76,6 @@
     "searchEmpty": "Aucun utilisateur client ne correspond à votre recherche.",
     "noClientLinked": "Ce projet n'est pas encore lié à un client. Assignez un client dans le Portail client pour gérer l'accès de l'équipe client ici.",
     "goToClientPortal": "Aller au Portail client"
-  }
+  },
+  "assigneeReadOnly": "Les membres en lecture seule ne peuvent pas recevoir de nouvelles tâches."
 }

@@ -3,6 +3,7 @@ import {IWorkLenzRequest} from "../interfaces/worklenz-request";
 import {IWorkLenzResponse} from "../interfaces/worklenz-response";
 import {ServerResponse} from "../models/server-response";
 import db from "../config/db";
+import { isMutatingRequest, sendReadOnlyMemberResponse } from "./read-only-member-middleware";
 import {log_error} from "../shared/utils";
 import {NON_GUEST_ACCESS_JOIN, NON_GUEST_ACCESS_PREDICATE} from "../shared/guest-access-sql";
 import { checkProjectRolePermission } from "../shared/project-role-permissions";
@@ -90,7 +91,7 @@ export default function verifyProjectAccess(
       if (projectTeamId !== teamId) {
         // Check if user has access to the project's team (is a member of that team)
         const userTeamAccessQuery = `
-          SELECT tm.id, r.owner, r.admin_role
+          SELECT tm.id, tm.is_read_only, r.owner, r.admin_role
           FROM team_members tm
           INNER JOIN roles r ON tm.role_id = r.id
           WHERE tm.user_id = $1 AND tm.team_id = $2 AND tm.active = TRUE
@@ -107,6 +108,10 @@ export default function verifyProjectAccess(
           const hasProjectAccessInTeam = await checkProjectAccessInTeam(projectId, userId, projectTeamId, isOwnerOfProjectTeam, isAdminOfProjectTeam);
 
           if (hasProjectAccessInTeam) {
+            // The read-only gate ran against the previous team, so check the target one.
+            if (userTeamRole.is_read_only && !isOwnerOfProjectTeam && !isAdminOfProjectTeam && isMutatingRequest(req)) {
+              return sendReadOnlyMemberResponse(res);
+            }
 
             try {
 

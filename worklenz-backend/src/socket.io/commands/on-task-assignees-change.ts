@@ -1,3 +1,4 @@
+import { isReadOnlyAssignmentError, readOnlyAssignmentError } from "../../shared/read-only-assignment";
 import { Server, Socket } from "socket.io";
 import { NotificationsService } from "../../services/notifications/notifications.service";
 import { SocketEvents } from "../events";
@@ -6,7 +7,7 @@ import {
   notifyProjectUpdates 
 } from "../util";
 import { logMemberAssignment } from "../../services/activity-logs/activity-logs.service";
-import { getAssignees, ITaskAssignee, runAssignOrRemove } from "./on-quick-assign-or-remove";
+import { getAssignees, runAssignOrRemove } from "./on-quick-assign-or-remove";
 import { ExternalNotificationsService } from "../../services/external-notifications.service";
 import db from "../../config/db";
 import { log_error } from "../../shared/utils";
@@ -53,100 +54,49 @@ export async function on_task_assignees_change(
       }
     }
 
-    const newAssignees: string[] = body.team_member_id;
-    const prevAssignees: ITaskAssignee[] = await getAssignees(body.task_id);
-
-    const removedAssignees = prevAssignees.filter(assignee => !newAssignees.includes(assignee.team_member_id || ""));
-    const addedAssignees = newAssignees.filter(assignee => !prevAssignees.map(a => a.team_member_id || "").includes(assignee));
-
-    if (!Array.isArray(newAssignees) || newAssignees.length === 0) {
-      throw new Error("Invalid or empty assignee IDs.");
+    if (!Array.isArray(body.team_member_id)) throw new Error("Invalid assignee IDs");
+    const newAssignees = [...new Set(body.team_member_id)];
+    const changes: { memberId: string; assigned: boolean; recipient?: string }[] = [];
+    const client = await db.connect();
+    try {
+      await client.query("BEGIN");
+      // Replace the set atomically, including when one addition is ineligible.
+      await client.query("SELECT id FROM tasks WHERE id = $1 FOR UPDATE", [body.task_id]);
+      const previous = await getAssignees(body.task_id, client);
+      const previousIds = previous.flatMap(assignee => assignee.team_member_id ? [assignee.team_member_id] : []);
+      for (const memberId of previousIds.filter(id => !newAssignees.includes(id))) {
+        changes.push({ memberId, assigned: false });
+      }
+      for (const memberId of newAssignees.filter(id => !previousIds.includes(id))) {
+        changes.push({ memberId, assigned: true });
+      }
+      for (const change of changes) {
+        const assignment = await runAssignOrRemove({ ...body, team_member_id: change.memberId }, change.assigned, client);
+        change.recipient = assignment?.user_id;
+      }
+      await client.query("UPDATE tasks SET updated_at = NOW() WHERE id = $1", [body.task_id]);
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
     }
 
-    // Handle removed assignees
-    const removeResults = await Promise.all(
-      removedAssignees.map(async (assignee) => {
-        const data = {
-          task_id: body.task_id,
-          team_id: body.team_id,
-          team_member_id: assignee.team_member_id,
-          project_id: body.project_id,
-          reporter_id: body.reporter_id
-        };
-
-        const assignment = await runAssignOrRemove(data, false);
-
-        // Log activity
-        logMemberAssignment({
-          task_id: body.task_id,
-          socket,
-          new_value: assignee.team_member_id,
-          old_value: assignee.team_member_id,
-          assign_type: "UNASSIGN",
-        });
-
-        // Notify if userId and assignment.user_id are different
-        if (userId && userId !== assignment.user_id) {
-          NotificationsService.createTaskUpdate(
-            "UNASSIGN",
-            userId,
-            body.task_id,
-            assignment.user_id,
-            body.team_id
-          );
-        }
-
-        return assignee.team_member_id;
-      })
-    );
-
-    // Handle new assignees
-    const addResults = await Promise.all(
-      addedAssignees.map(async (assigneeId) => {
-        const data = {
-          task_id: body.task_id,
-          team_id: body.team_id,
-          team_member_id: assigneeId,
-          project_id: body.project_id,
-          reporter_id: body.reporter_id
-        };
-
-        const assignment = await runAssignOrRemove(data, true);
-
-        // Log activity
-        logMemberAssignment({
-          task_id: body.task_id,
-          socket,
-          new_value: assigneeId,
-          old_value: null,
-          assign_type: "ASSIGN",
-        });
-
-        // Notify if userId and assignment.user_id are different
-        if (userId && userId !== assignment.user_id) {
-          NotificationsService.createTaskUpdate(
-            "ASSIGN",
-            userId,
-            body.task_id,
-            assignment.user_id,
-            body.team_id
-          );
-        }
-
-        return assigneeId;
-      })
-    );
-
-    // Notify project updates once after all changes
+    for (const { memberId, assigned, recipient } of changes) {
+      const type = assigned ? "ASSIGN" : "UNASSIGN";
+      logMemberAssignment({
+        task_id: body.task_id, socket, new_value: memberId,
+        old_value: assigned ? null : memberId, assign_type: type
+      });
+      if (userId && recipient && userId !== recipient) {
+        NotificationsService.createTaskUpdate(type, userId, body.task_id, recipient, body.team_id);
+      }
+    }
     notifyProjectUpdates(socket, body.task_id);
 
-    // Bump updated_at so the "Last Updated" column reflects the assignment change
-    // (on-quick-assign-or-remove already does this for inline row clicks; we must
-    //  mirror it here for the full assignee picker path)
-    await db.query(`UPDATE tasks SET updated_at = NOW() WHERE id = $1;`, [body.task_id]);
-
     // Send external notifications (Slack, Teams) if there were assignments
-    if (addedAssignees.length > 0) {
+    if (changes.some(change => change.assigned)) {
       try {
         const userQuery = `SELECT name FROM users WHERE id = $1`;
         const userResult = await db.query(userQuery, [userId]);
@@ -169,6 +119,10 @@ export async function on_task_assignees_change(
     // Emit updated assignee list (include task_id so the frontend can update the correct task)
     socket.emit(SocketEvents.TASK_ASSIGNEES_CHANGE.toString(), { task_id: body.task_id, assigneeIds: newAssignees });
   } catch (error) {
+    if (isReadOnlyAssignmentError(error)) {
+      socket.emit(SocketEvents.TASK_ASSIGNEES_CHANGE.toString(), readOnlyAssignmentError);
+      return;
+    }
     log_error(error);
   }
 }

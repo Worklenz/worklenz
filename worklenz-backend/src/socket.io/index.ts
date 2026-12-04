@@ -1,3 +1,4 @@
+import { guardMemberSocketWrites } from "./member-write-guard";
 import { Socket } from "socket.io";
 import { on_login } from "./commands/on-connect";
 import { on_create_label } from "./commands/on-create-label";
@@ -12,7 +13,7 @@ import { on_task_priority_change } from "./commands/on-task-priority-change";
 import { on_task_status_change } from "./commands/on-task-status-change";
 import { on_task_start_date_change } from "./commands/on-task-start-date-change";
 import { SocketEvents } from "./events";
-import { log } from "./util";
+import { getLoggedInUserIdFromSocket, log } from "./util";
 import { on_time_estimation_change } from "./commands/on-time-estimation-change";
 import { on_task_description_change } from "./commands/on-task-description-change";
 import { on_get_task_progress } from "./commands/on-get-task-progress";
@@ -74,8 +75,12 @@ import { CLIENT_PORTAL_SOCKET } from "./client-portal-room";
 
 export function register(io: any, socket: Socket) {
   log(socket.id, "client registered");
+  socket.use(guardMemberSocketWrites(socket));
 
-  socket.on(SocketEvents.LOGIN.toString(), id => on_login(io, socket, id));
+  socket.on(SocketEvents.LOGIN.toString(), () => {
+    const id = getLoggedInUserIdFromSocket(socket);
+    if (id) void on_login(io, socket, id);
+  });
   socket.on(SocketEvents.QUICK_TASK.toString(), (data, acknowledge) => on_quick_task(io, socket, data, acknowledge));
   socket.on(SocketEvents.QUICK_ASSIGNEES_UPDATE.toString(), data => on_quick_assign_or_remove(io, socket, data));
   socket.on(SocketEvents.TASK_STATUS_CHANGE.toString(), data => on_task_status_change(io, socket, data));

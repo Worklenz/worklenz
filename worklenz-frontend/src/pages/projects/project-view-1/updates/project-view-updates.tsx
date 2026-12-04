@@ -666,7 +666,7 @@ const ProjectViewUpdates = ({ projectId: projectIdProp, fullHeight }: ProjectVie
                               trackAppSumoEvent(AppSumoUpsellEvents.LOCKED_HISTORY_VIEW_CLICKED, { feature: 'project_updates_history' });
                               trackAppSumoEvent(AppSumoUpsellEvents.UPGRADE_NOW_CLICKED, { feature: 'project_updates_history' });
                             }
-                            dispatch(toggleUpgradeModal());
+                            dispatch(toggleUpgradeModal('project_view_updates'));
                           }}
                         >
                           {t('upgradeNow', { defaultValue: 'Upgrade Now' })}

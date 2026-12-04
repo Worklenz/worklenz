@@ -184,7 +184,7 @@ const HomeLeftSidebar: React.FC<HomeLeftSidebarProps> = ({ activeView, onViewCha
         {isTrial && trialDaysLeft !== null && (
           <Tooltip title={tCommon('sidebarTrialTooltip', { count: trialDaysLeft, defaultValue: '{{count}} days left in your trial' })} placement="right">
             <button
-              onClick={() => dispatch(toggleUpgradeModal())}
+              onClick={() => dispatch(toggleUpgradeModal('home_left_sidebar'))}
               aria-label={tCommon('sidebarTrialTooltip', { count: trialDaysLeft, defaultValue: '{{count}} days left in your trial' })}
               style={{
                 display: 'flex', flexDirection: 'column',
@@ -207,7 +207,7 @@ const HomeLeftSidebar: React.FC<HomeLeftSidebarProps> = ({ activeView, onViewCha
         {isTrial && (
           <Tooltip title={tCommon('sidebarUpgradeTooltip', { defaultValue: 'Upgrade your plan' })} placement="right">
             <button
-              onClick={() => dispatch(toggleUpgradeModal())}
+              onClick={() => dispatch(toggleUpgradeModal('home_left_sidebar'))}
               aria-label={tCommon('sidebarUpgradeTooltip', { defaultValue: 'Upgrade your plan' })}
               style={{
                 display: 'flex', flexDirection: 'column',

@@ -427,7 +427,7 @@ const TaskDrawerActivityLog = () => {
                         trackAppSumoEvent(AppSumoUpsellEvents.LOCKED_HISTORY_VIEW_CLICKED, { feature: 'task_activity_history' });
                         trackAppSumoEvent(AppSumoUpsellEvents.UPGRADE_NOW_CLICKED, { feature: 'task_activity_history' });
                       }
-                      dispatch(toggleUpgradeModal());
+                      dispatch(toggleUpgradeModal('task_drawer_activity_log'));
                     }}
                   >
                     {t('upgradeNow', { defaultValue: 'Upgrade Now' })}
