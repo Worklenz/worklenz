@@ -104,5 +104,7 @@
     "content": "O seu plano pago termina e perde as funcionalidades pagas, incluindo projetos acima do limite do Free. Não pode ser revertido aqui.",
     "ok": "Mudar para Free",
     "cancel": "Manter o plano atual"
-  }
+  },
+  "offerUnavailable": "Sua oferta de upgrade está indisponível no momento.",
+  "retryOffer": "Tentar novamente"
 }

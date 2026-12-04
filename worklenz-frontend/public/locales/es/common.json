@@ -178,5 +178,65 @@
   "sidebarUpgradeLabel": "MEJORAR",
   "sidebarUpgradeTooltip": "Mejorar tu plan",
   "sidebarTrialTooltip_one": "Queda {{count}} día de prueba",
-  "sidebarTrialTooltip_other": "Quedan {{count}} días de prueba"
+  "sidebarTrialTooltip_other": "Quedan {{count}} días de prueba",
+  "trialRequestFailed": "No se pudo confirmar el estado de su prueba.",
+  "retry": "Intentar de nuevo",
+  "ltdBusinessTrial": "Pruebe Business gratis durante 14 días",
+  "askAdminToUpgradeSuccess": "Solicitud de mejora enviada al administrador del espacio de trabajo",
+  "askAdminToUpgradeError": "No se pudo enviar la solicitud de mejora",
+  "day13Modal": {
+    "title": "Su prueba de Business termina mañana",
+    "subtitleWithDate": "Su prueba de Business termina el {{date}}. Conserve Business para mantener sin interrupciones sus flujos de trabajo, el portal de clientes y las herramientas financieras.",
+    "subtitle": "Conserve Business para mantener sin interrupciones sus flujos de trabajo, el portal de clientes y las herramientas financieras.",
+    "keepBusiness": "Conservar Business",
+    "maybeLater": "Quizás más tarde"
+  },
+  "lockedWidgets": {
+    "hideFor30Days": "Ocultar durante 30 días",
+    "menuAria": "Opciones del widget",
+    "unlockCta": "Desbloquear con Business"
+  },
+  "memberOverage": {
+    "summary": "Su plan cubre {{seats}} miembros y tiene {{count}}.",
+    "manageMembers": "Gestionar miembros",
+    "upgradeToBusiness": "Mejorar a Business",
+    "savedSuccess": "Acceso de miembros actualizado correctamente",
+    "savedError": "No se pudo actualizar el acceso de los miembros",
+    "title": "Gestionar el acceso de los miembros del equipo",
+    "selectHint": "Seleccione hasta {{seats}} miembros que conservarán el acceso completo.",
+    "noNonAdminMembers": "No hay miembros sin rol de administrador para seleccionar.",
+    "saveSelection": "Guardar selección",
+    "ownerTag": "Propietario",
+    "adminTag": "Admin"
+  },
+  "readOnlyAccessBanner": "Su acceso es de solo lectura: consulte a su administrador",
+  "trialCountdown": {
+    "day13MemberNotice": "La prueba de su administrador termina el {{date}}",
+    "day13AdminTitle": "Su prueba de Business termina mañana.",
+    "keepBusiness": "Conservar Business",
+    "day10AdminTitle": "Quedan {{days}} días de Business. Conserve sus funciones cuando termine la prueba."
+  },
+  "trialEnd": {
+    "title": "Su prueba de Business ha terminado",
+    "subtitle": "Mejore su plan para recuperar las funciones de Business o continúe con su plan actual.",
+    "restoreBusiness": "Restaurar Business",
+    "continueOnPlan": "Continuar con {{plan}}"
+  },
+  "trialUpgradeModal": {
+    "trialStarted": "Su prueba de Business de 14 días ha comenzado.",
+    "trialStartFailed": "No se pudo iniciar la prueba de Business.",
+    "startFreeTrial": "Iniciar prueba gratuita de 14 días",
+    "comparePlans": "Comparar planes",
+    "ltdMemberOffer": "Oferta para miembros de Life Time Deal",
+    "startLtdTrial": "Pruebe Business gratis durante 14 días",
+    "seeLtdUpgrade": "Ver la mejora de Life Time Deal",
+    "upgradeLtdPrimary": "Mejorar Life Time Deal a Business",
+    "maybeLater": "Quizás más tarde",
+    "upgradeToBusiness": "Mejorar a Business",
+    "businessBadge": "Business",
+    "previewUtilization": "Utilización del equipo",
+    "previewMargin": "Margen del proyecto",
+    "title": "Desbloquee la suite completa de Worklenz Business",
+    "subtitle": "Gestione portales de clientes, controle la rentabilidad de los proyectos y equilibre la carga del equipo en un solo lugar."
+  }
 }

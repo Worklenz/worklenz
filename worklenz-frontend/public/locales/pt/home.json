@@ -354,7 +354,8 @@
     "today": "Hoje",
     "thisWeek": "Esta semana",
     "todaysPriorities": "Prioridades de hoje",
-    "weeksPriorities": "Prioridades desta semana"
+    "weeksPriorities": "Prioridades desta semana",
+    "weeklyStatsSubtitle": "{{n}} tarefas concluídas esta semana · {{m}} horas registradas"
   },
   "overview": {
     "today": "Hoje",

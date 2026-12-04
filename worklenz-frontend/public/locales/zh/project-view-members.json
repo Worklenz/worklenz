@@ -76,5 +76,6 @@
     "searchEmpty": "没有与搜索匹配的客户用户。",
     "noClientLinked": "此项目尚未关联客户。请在客户门户中分配客户，以便在此管理客户团队访问权限。",
     "goToClientPortal": "前往客户门户"
-  }
+  },
+  "assigneeReadOnly": "只读成员无法接收新的任务分配。"
 }

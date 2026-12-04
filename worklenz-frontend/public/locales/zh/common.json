@@ -178,5 +178,65 @@
   "sidebarUpgradeLabel": "升级",
   "sidebarUpgradeTooltip": "升级方案",
   "sidebarTrialTooltip_one": "试用期还剩 {{count}} 天",
-  "sidebarTrialTooltip_other": "试用期还剩 {{count}} 天"
+  "sidebarTrialTooltip_other": "试用期还剩 {{count}} 天",
+  "trialRequestFailed": "无法确认您的试用状态。",
+  "retry": "重试",
+  "ltdBusinessTrial": "免费试用商业版 14 天",
+  "askAdminToUpgradeSuccess": "升级请求已发送给工作区管理员",
+  "askAdminToUpgradeError": "发送升级请求失败",
+  "day13Modal": {
+    "title": "您的商业版试用明天结束",
+    "subtitleWithDate": "您的商业版试用将于 {{date}} 结束。保留商业版，即可继续使用您的工作流、客户门户和财务工具。",
+    "subtitle": "保留商业版，即可继续使用您的工作流、客户门户和财务工具。",
+    "keepBusiness": "保留商业版",
+    "maybeLater": "以后再说"
+  },
+  "lockedWidgets": {
+    "hideFor30Days": "隐藏 30 天",
+    "menuAria": "小组件选项",
+    "unlockCta": "使用商业版解锁"
+  },
+  "memberOverage": {
+    "summary": "您的套餐包含 {{seats}} 名成员，当前有 {{count}} 名。",
+    "manageMembers": "管理成员",
+    "upgradeToBusiness": "升级到商业版",
+    "savedSuccess": "成员访问权限已更新",
+    "savedError": "更新成员访问权限失败",
+    "title": "管理团队成员访问权限",
+    "selectHint": "最多选择 {{seats}} 名成员保留完整访问权限。",
+    "noNonAdminMembers": "没有可选择的非管理员成员。",
+    "saveSelection": "保存选择",
+    "ownerTag": "所有者",
+    "adminTag": "管理员"
+  },
+  "readOnlyAccessBanner": "您的访问权限为只读，请联系管理员",
+  "trialCountdown": {
+    "day13MemberNotice": "您的管理员试用将于 {{date}} 结束",
+    "day13AdminTitle": "您的商业版试用明天结束。",
+    "keepBusiness": "保留商业版",
+    "day10AdminTitle": "商业版还剩 {{days}} 天。试用结束后继续保留您的功能。"
+  },
+  "trialEnd": {
+    "title": "您的商业版试用已结束",
+    "subtitle": "升级以恢复商业版功能，或继续使用当前套餐。",
+    "restoreBusiness": "恢复商业版",
+    "continueOnPlan": "继续使用 {{plan}}"
+  },
+  "trialUpgradeModal": {
+    "trialStarted": "您的 14 天商业版试用已开始。",
+    "trialStartFailed": "无法开始商业版试用。",
+    "startFreeTrial": "开始 14 天免费试用",
+    "comparePlans": "比较套餐",
+    "ltdMemberOffer": "终身优惠会员专享",
+    "startLtdTrial": "免费试用商业版 14 天",
+    "seeLtdUpgrade": "查看终身优惠升级",
+    "upgradeLtdPrimary": "将终身优惠升级到商业版",
+    "maybeLater": "以后再说",
+    "upgradeToBusiness": "升级到商业版",
+    "businessBadge": "商业版",
+    "previewUtilization": "团队利用率",
+    "previewMargin": "项目利润率",
+    "title": "解锁完整的 Worklenz 商业版套件",
+    "subtitle": "在一处管理客户门户、跟踪项目盈利能力并平衡团队工作量。"
+  }
 }

@@ -178,5 +178,65 @@
   "sidebarUpgradeLabel": "PASSA A PRO",
   "sidebarUpgradeTooltip": "Passa a un piano superiore",
   "sidebarTrialTooltip_one": "Resta {{count}} giorno di prova",
-  "sidebarTrialTooltip_other": "Restano {{count}} giorni di prova"
+  "sidebarTrialTooltip_other": "Restano {{count}} giorni di prova",
+  "trialRequestFailed": "Impossibile confermare lo stato della prova.",
+  "retry": "Riprova",
+  "ltdBusinessTrial": "Prova Business gratis per 14 giorni",
+  "askAdminToUpgradeSuccess": "Richiesta di upgrade inviata all’amministratore dello spazio di lavoro",
+  "askAdminToUpgradeError": "Invio della richiesta di upgrade non riuscito",
+  "day13Modal": {
+    "title": "La prova Business termina domani",
+    "subtitleWithDate": "La prova Business termina il {{date}}. Mantieni Business per conservare senza interruzioni flussi di lavoro, portale clienti e strumenti finanziari.",
+    "subtitle": "Mantieni Business per conservare senza interruzioni flussi di lavoro, portale clienti e strumenti finanziari.",
+    "keepBusiness": "Mantieni Business",
+    "maybeLater": "Forse più tardi"
+  },
+  "lockedWidgets": {
+    "hideFor30Days": "Nascondi per 30 giorni",
+    "menuAria": "Opzioni del widget",
+    "unlockCta": "Sblocca con Business"
+  },
+  "memberOverage": {
+    "summary": "Il piano include {{seats}} membri, ne hai {{count}}.",
+    "manageMembers": "Gestisci membri",
+    "upgradeToBusiness": "Passa a Business",
+    "savedSuccess": "Accesso dei membri aggiornato",
+    "savedError": "Aggiornamento dell’accesso dei membri non riuscito",
+    "title": "Gestisci l’accesso dei membri del team",
+    "selectHint": "Seleziona fino a {{seats}} membri che manterranno l’accesso completo.",
+    "noNonAdminMembers": "Nessun membro non amministratore da selezionare.",
+    "saveSelection": "Salva selezione",
+    "ownerTag": "Proprietario",
+    "adminTag": "Admin"
+  },
+  "readOnlyAccessBanner": "Il tuo accesso è in sola lettura: contatta l’amministratore",
+  "trialCountdown": {
+    "day13MemberNotice": "La prova del tuo amministratore termina il {{date}}",
+    "day13AdminTitle": "La prova Business termina domani.",
+    "keepBusiness": "Mantieni Business",
+    "day10AdminTitle": "Restano {{days}} giorni di Business. Mantieni le funzioni al termine della prova."
+  },
+  "trialEnd": {
+    "title": "La prova Business è terminata",
+    "subtitle": "Esegui l’upgrade per ripristinare le funzioni Business o continua con il piano attuale.",
+    "restoreBusiness": "Ripristina Business",
+    "continueOnPlan": "Continua con {{plan}}"
+  },
+  "trialUpgradeModal": {
+    "trialStarted": "La prova Business di 14 giorni è iniziata.",
+    "trialStartFailed": "Impossibile avviare la prova Business.",
+    "startFreeTrial": "Inizia la prova gratuita di 14 giorni",
+    "comparePlans": "Confronta i piani",
+    "ltdMemberOffer": "Offerta per i membri Life Time Deal",
+    "startLtdTrial": "Prova Business gratis per 14 giorni",
+    "seeLtdUpgrade": "Vedi l’upgrade Life Time Deal",
+    "upgradeLtdPrimary": "Passa da Life Time Deal a Business",
+    "maybeLater": "Forse più tardi",
+    "upgradeToBusiness": "Passa a Business",
+    "businessBadge": "Business",
+    "previewUtilization": "Utilizzo del team",
+    "previewMargin": "Margine di progetto",
+    "title": "Sblocca l’intera suite Worklenz Business",
+    "subtitle": "Gestisci i portali clienti, monitora la redditività dei progetti e bilancia il carico del team in un unico posto."
+  }
 }

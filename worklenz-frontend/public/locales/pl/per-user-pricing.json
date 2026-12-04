@@ -101,5 +101,7 @@
   },
   "decreaseUsers": "Zmniejsz liczbę użytkowników",
   "increaseUsers": "Zwiększ liczbę użytkowników",
-  "freeLimitHint": "Plan bezpłatny obsługuje do {{count}} użytkowników. Usuń użytkowników, aby na niego przejść."
+  "freeLimitHint": "Plan bezpłatny obsługuje do {{count}} użytkowników. Usuń użytkowników, aby na niego przejść.",
+  "offerUnavailable": "Oferta zmiany planu jest obecnie niedostępna.",
+  "retryOffer": "Spróbuj ponownie"
 }

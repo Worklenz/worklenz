@@ -104,5 +104,9 @@
     "readFullChangelog": "Read full changelog →",
     "releaseUnavailable": "This update is no longer available."
   },
-  "guestRole": "Guest"
+  "guestRole": "Guest",
+  "askAdminToUpgradeSuccess": "Upgrade request sent to your workspace admin",
+  "askAdminToUpgradeError": "Failed to send upgrade request",
+  "askAdminToUpgrade": "Ask admin to upgrade",
+  "askAdminToUpgradeTooltip": "Ask your workspace admin to upgrade the plan"
 }
