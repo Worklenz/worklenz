@@ -52,6 +52,8 @@ const TaskDrawerActivityLog = ({ refreshTrigger = 0, isActive = true }: TaskDraw
   const lastDeletedTaskIdRef = useRef(lastDeletedTaskId);
   lastDeletedTaskIdRef.current = lastDeletedTaskId;
   const hasLoadedRef = useRef(false);
+  // Monotonic request id so an older overlapping refresh cannot overwrite a newer one.
+  const activityLogRequestIdRef = useRef(0);
   const { t, i18n } = useTranslation('task-drawer/task-drawer');
   const currentSession = useAuthService().getCurrentSession();
   const hasBusinessAccess = hasBusinessFeatureAccess(currentSession);
@@ -61,22 +63,30 @@ const TaskDrawerActivityLog = ({ refreshTrigger = 0, isActive = true }: TaskDraw
   const fetchActivityLogs = useCallback(async (options?: { silent?: boolean }) => {
     if (!selectedTaskId || selectedTaskId === lastDeletedTaskId) return;
     const requestedTaskId = selectedTaskId;
+    const requestId = ++activityLogRequestIdRef.current;
     const silent = options?.silent && hasLoadedRef.current;
     if (!silent) setLoading(true);
     try {
       const res = await taskActivityLogsApiService.getActivityLogsByTaskId(requestedTaskId);
       if (
-        res.done &&
-        selectedTaskIdRef.current === requestedTaskId &&
-        lastDeletedTaskIdRef.current !== requestedTaskId
+        requestId !== activityLogRequestIdRef.current ||
+        selectedTaskIdRef.current !== requestedTaskId ||
+        lastDeletedTaskIdRef.current === requestedTaskId
       ) {
+        return;
+      }
+      if (res.done) {
         setActivityLogs(res.body);
         hasLoadedRef.current = true;
       }
     } catch (error) {
       logger.error('Error fetching activity logs', error);
     } finally {
-      if (selectedTaskIdRef.current === requestedTaskId && !silent) {
+      if (
+        requestId === activityLogRequestIdRef.current &&
+        selectedTaskIdRef.current === requestedTaskId &&
+        !silent
+      ) {
         setLoading(false);
       }
     }

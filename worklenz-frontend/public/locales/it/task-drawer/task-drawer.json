@@ -272,7 +272,7 @@
       "description": "descrizione",
       "attachment": "attaccamento",
       "comment": "commento",
-      "timeLog": "registro tempo",
+      "timeLog": "registro del tempo",
       "assignee": "assegnatario",
       "archive": "archivio",
       "project": "progetto"

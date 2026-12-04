@@ -109,6 +109,10 @@ export const resolveTaskWorkLogManageAccess = async (
  * Authorize moving a time log onto `destinationTaskId`.
  * Enforces: task exists, not archived, same team as the source log / caller,
  * VIEW_PROJECT on the destination project, and canUserEditTask on the destination.
+ *
+ * When called while holding an open transaction (e.g. after FOR UPDATE on the
+ * work-log row), pass that same `client` so permission lookups reuse it instead
+ * of acquiring a second pool connection (pool exhaustion / deadlock risk).
  */
 export const resolveTimeLogMoveDestinationAccess = async (params: {
   destinationTaskId: string;

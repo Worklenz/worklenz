@@ -228,8 +228,6 @@ export default class TaskWorklogController extends WorklenzControllerBase {
         }
       }
 
-      await client.query("COMMIT");
-
       for (const row of inserted) {
         await logTimeLogActivity({
           task_id: row.task_id,
@@ -238,8 +236,11 @@ export default class TaskWorklogController extends WorklenzControllerBase {
           log_type: IActivityLogChangeType.CREATE,
           old_value: null,
           new_value: row.time_spent,
+          client,
         });
       }
+
+      await client.query("COMMIT");
 
       for (const taskId of affectedTaskIds) {
         await this.emitTaskTimeLogUpdated(req.user?.team_id, taskId);
@@ -372,16 +373,15 @@ export default class TaskWorklogController extends WorklenzControllerBase {
         );
     }
 
-    const oldTaskId = access.task_id;
-    const wantsMove = Boolean(new_task_id && new_task_id !== oldTaskId);
-    let targetTaskId = oldTaskId;
-
     const client = await db.connect();
     try {
       await client.query("BEGIN");
 
+      // Lock the row first, then take oldTaskId from the locked snapshot so a
+      // concurrent move cannot leave us authorizing/auditing against a stale task_id.
       const logRes = await client.query(
-        `SELECT twl.logged_by_timer,
+        `SELECT twl.task_id,
+                twl.logged_by_timer,
                 twl.time_spent,
                 p.team_id
          FROM task_work_log twl
@@ -391,12 +391,25 @@ export default class TaskWorklogController extends WorklenzControllerBase {
          FOR UPDATE;`,
         [req.params.id]
       );
-      const isTimer = Boolean(logRes.rows[0]?.logged_by_timer);
-      const previousTimeSpent = logRes.rows[0]?.time_spent;
-      const teamId = req.user?.team_id || access.team_id || logRes.rows[0]?.team_id;
+      const lockedLog = logRes.rows[0];
+      if (!lockedLog) {
+        await client.query("ROLLBACK");
+        return res
+          .status(404)
+          .send(new ServerResponse(false, null, "Time log was not found."));
+      }
+
+      const oldTaskId: string = lockedLog.task_id;
+      const wantsMove = Boolean(new_task_id && new_task_id !== oldTaskId);
+      let targetTaskId = oldTaskId;
+      const isTimer = Boolean(lockedLog.logged_by_timer);
+      const previousTimeSpent = lockedLog.time_spent;
+      const teamId = req.user?.team_id || access.team_id || lockedLog.team_id;
 
       // Destination authorization must run before the UPDATE (team boundary +
       // VIEW_PROJECT + canUserEditTask). Without this, new_task_id is an IDOR.
+      // Pass the transaction client so auth helpers do not open a second pool
+      // connection while this FOR UPDATE lock is held.
       if (wantsMove) {
         const moveAccess = await resolveTimeLogMoveDestinationAccess({
           destinationTaskId: new_task_id,
@@ -664,8 +677,6 @@ export default class TaskWorklogController extends WorklenzControllerBase {
       ]);
       const [data] = result.rows;
 
-      await client.query("COMMIT");
-
       if (data?.task_id) {
         await logTimeLogActivity({
           task_id: data.task_id,
@@ -674,8 +685,11 @@ export default class TaskWorklogController extends WorklenzControllerBase {
           log_type: IActivityLogChangeType.UPDATE,
           old_value: originalLog.time_spent,
           new_value: seconds_spent,
+          client,
         });
       }
+
+      await client.query("COMMIT");
 
       await this.emitTaskTimeLogUpdated(req.user?.team_id, data?.task_id);
 
