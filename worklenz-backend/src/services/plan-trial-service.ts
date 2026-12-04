@@ -1,3 +1,4 @@
+import { PoolClient } from "pg";
 import { isSelfHostedDeployment } from "../shared/deployment-mode";
 import db from "../config/db";
 import { log_error } from "../shared/utils";
@@ -220,7 +221,7 @@ export class PlanTrialService {
       const result = await db.query(
         `UPDATE licensing_plan_trials
          SET is_active = FALSE,
-             cancellation_reason = $2,
+             cancellation_reason = COALESCE($2, 'cancelled'),
              updated_at = NOW()
          WHERE user_id = $1
            AND is_active = TRUE
@@ -251,7 +252,7 @@ export class PlanTrialService {
       const result = await db.query(
         `UPDATE licensing_plan_trials pt
          SET is_active = FALSE,
-             cancellation_reason = $3,
+             cancellation_reason = COALESCE($3, 'cancelled'),
              updated_at = NOW()
          FROM licensing_plan_tiers lpt
          WHERE pt.user_id = $1
@@ -316,8 +317,9 @@ export class PlanTrialService {
       );
       const owners: string[] = [];
       for (const { user_id: ownerId } of candidates.rows) {
-        const client = await db.connect();
+        let client: PoolClient | null = null;
         try {
+          client = await db.connect();
           await client.query("BEGIN");
           const expired = await client.query(
             `UPDATE licensing_plan_trials SET is_active = FALSE, updated_at = NOW()
@@ -331,10 +333,10 @@ export class PlanTrialService {
           await client.query("COMMIT");
           if (expired.rows.length) owners.push(ownerId);
         } catch (error) {
-          await client.query("ROLLBACK");
           log_error(error);
+          await client?.query("ROLLBACK").catch(log_error);
         } finally {
-          client.release();
+          client?.release();
         }
       }
 

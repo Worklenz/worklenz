@@ -579,6 +579,7 @@ export default class AdminCenterBillingController extends WorklenzControllerBase
         // acquiring its lock so a concurrent redemption always retains the LTD.
         await client.query("SELECT user_id FROM organizations WHERE user_id = $1 FOR UPDATE", [ownerId]);
         const updated = await client.query(update_q, [ownerId]);
+        if (updated.rows.length) await applyPlanDowngrade(ownerId, "switch_to_free_plan", client);
         await client.query("COMMIT");
         if (!updated.rows.length) return rejectLtd();
       } catch (error) {
@@ -588,7 +589,6 @@ export default class AdminCenterBillingController extends WorklenzControllerBase
         client.release();
       }
 
-      await applyPlanDowngrade(ownerId, "switch_to_free_plan");
       await emitOrgEntitlementsUpdated(ownerId, "switch_to_free_plan");
 
       return res

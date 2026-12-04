@@ -58,6 +58,9 @@ BEGIN
             IF affected_owners IS NOT NULL THEN
                 FOREACH owner_id IN ARRAY affected_owners
                     LOOP
+                        -- Redemption locks this row too, so the count below includes a concurrent redemption.
+                        PERFORM 1 FROM organizations WHERE user_id = owner_id FOR UPDATE;
+
                         SELECT COUNT(*) FILTER (WHERE is_redeemed IS TRUE AND is_refunded IS FALSE)::INT,
                                COUNT(*) FILTER (WHERE is_redeemed IS TRUE)::INT
                         INTO valid_code_count, total_code_count

@@ -47,7 +47,7 @@ export async function reconcilePendingDowngrades(): Promise<void> {
     );
     for (const { user_id: ownerId } of pending.rows) {
       const result = await reconcileDowngrade(ownerId);
-      if (result && !result.overLimit) {
+      if (result && (!result.overLimit || result.membersChanged)) {
         await emitOrgEntitlementsUpdated(ownerId, "downgrade_cleared");
       }
     }
@@ -102,6 +102,9 @@ async function onReconcileTick(): Promise<void> {
       const res = await reconcileDowngrade(row.user_id);
       if (res && res.restrictedCount > 0) {
         downgradedOrgs += 1;
+      }
+      if (res?.membersChanged) {
+        await emitOrgEntitlementsUpdated(row.user_id, "seat_reconciliation");
       }
     }
 

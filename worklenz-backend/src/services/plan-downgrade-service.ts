@@ -28,6 +28,8 @@ export interface IDowngradeResult {
   seatLimit: number | null;
   graceEndsAt: Date | string | null;
   restrictedCount: number;
+  /** True when this pass restricted or restored any membership. */
+  membersChanged: boolean;
 }
 
 export interface IMemberOverageInfo {
@@ -209,7 +211,7 @@ export async function applyPlanDowngrade(
   client?: PoolClient
 ): Promise<IDowngradeResult> {
   if (!ownerId || isSelfHostedDeployment()) {
-    return { overLimit: false, activeCount: 0, seatLimit: null, graceEndsAt: null, restrictedCount: 0 };
+    return { overLimit: false, activeCount: 0, seatLimit: null, graceEndsAt: null, restrictedCount: 0, membersChanged: false };
   }
 
   return withClient(client, async (tx) => {
@@ -222,8 +224,9 @@ export async function applyPlanDowngrade(
     const activeCount = members.length;
 
     if (seatLimit === null || seatLimit === UNLIMITED || activeCount <= seatLimit) {
+      let restored = 0;
       if (downgradeGraceEndsAt || downgradeReason || retainedEmails !== null) {
-        await clearDowngradeState(tx, ownerId);
+        restored = await clearDowngradeState(tx, ownerId);
       }
       return {
         overLimit: false,
@@ -231,6 +234,7 @@ export async function applyPlanDowngrade(
         seatLimit,
         graceEndsAt: null,
         restrictedCount: 0,
+        membersChanged: restored > 0,
       };
     }
 
@@ -257,6 +261,7 @@ export async function applyPlanDowngrade(
         seatLimit,
         graceEndsAt,
         restrictedCount: 0,
+        membersChanged: false,
       };
     }
 
@@ -271,28 +276,29 @@ export async function applyPlanDowngrade(
     const kept = new Set(retained.map(m => m.email));
     const emailsToRestrict = nonPrivileged.filter(m => !kept.has(m.email)).map(m => m.email);
 
-    await tx.query(
+    // Match emails through the view so pending invitees, who count toward seats, are included.
+    const restrictedRows = await tx.query(
       `UPDATE team_members tm
        SET is_read_only = TRUE,
            restricted_by_release = $3,
            restricted_at = NOW()
-       FROM teams t, users u
+       FROM teams t, team_member_info_view tmiv
        WHERE tm.team_id = t.id
-         AND tm.user_id = u.id
+         AND tm.id = tmiv.team_member_id
          AND t.user_id = $1
          AND tm.active IS TRUE
          AND tm.is_read_only IS NOT TRUE
-         AND LOWER(u.email) = ANY($2::text[])`,
+         AND LOWER(tmiv.email) = ANY($2::text[])`,
       [ownerId, emailsToRestrict, RESTRICTED_BY_RELEASE_TAG]
     );
 
     // A changed selection or larger seat allowance can release a previous hold.
-    await tx.query(
+    const releasedRows = await tx.query(
       `UPDATE team_members tm
        SET is_read_only = FALSE, restricted_by_release = NULL, restricted_at = NULL
-       FROM teams t, users u
-       WHERE tm.team_id = t.id AND tm.user_id = u.id AND t.user_id = $1
-         AND tm.restricted_by_release = $3 AND NOT (LOWER(u.email) = ANY($2::text[]))`,
+       FROM teams t, team_member_info_view tmiv
+       WHERE tm.team_id = t.id AND tm.id = tmiv.team_member_id AND t.user_id = $1
+         AND tm.restricted_by_release = $3 AND NOT (LOWER(tmiv.email) = ANY($2::text[]))`,
       [ownerId, emailsToRestrict, RESTRICTED_BY_RELEASE_TAG]
     );
 
@@ -302,6 +308,7 @@ export async function applyPlanDowngrade(
       seatLimit,
       graceEndsAt,
       restrictedCount: emailsToRestrict.length,
+      membersChanged: Boolean(restrictedRows?.rowCount || releasedRows?.rowCount),
     };
   });
 }
@@ -402,8 +409,8 @@ export async function restoreOrgMembersOnUpgrade(
   if (!client) await emitOrgEntitlementsUpdated(ownerId, "plan_upgraded");
 }
 
-async function clearDowngradeState(tx: PoolClient, ownerId: string): Promise<void> {
-  await tx.query(
+async function clearDowngradeState(tx: PoolClient, ownerId: string): Promise<number> {
+  const restored = await tx.query(
     `UPDATE team_members tm
      SET is_read_only = FALSE,
          restricted_by_release = NULL,
@@ -423,4 +430,6 @@ async function clearDowngradeState(tx: PoolClient, ownerId: string): Promise<voi
      WHERE user_id = $1`,
     [ownerId]
   );
+
+  return restored?.rowCount ?? 0;
 }

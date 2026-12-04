@@ -22,6 +22,17 @@ ALTER TABLE licensing_plan_trials
   ADD COLUMN IF NOT EXISTS sent_reminder_stages JSONB NOT NULL DEFAULT '[]'::jsonb,
   ADD COLUMN IF NOT EXISTS trial_end_screen_seen_at TIMESTAMPTZ;
 
+-- Keep the active definition (including in-place patches) so down() can restore it exactly.
+DO $backup$
+BEGIN
+  IF to_regprocedure('deserialize_user_before_downgrade(uuid)') IS NULL THEN
+    EXECUTE regexp_replace(
+      pg_get_functiondef('deserialize_user(uuid)'::regprocedure),
+      'deserialize_user\\(', 'deserialize_user_before_downgrade(');
+  END IF;
+END
+$backup$;
+
 CREATE OR REPLACE FUNCTION deserialize_user(_id uuid) RETURNS json
   LANGUAGE plpgsql
 AS
@@ -198,7 +209,7 @@ BEGIN
         ELSE (
           SELECT name
           FROM licensing_pricing_plans lpp
-          LEFT JOIN licensing_user_subscriptions lus ON lus.subscription_plan_id = lpp.paddle_id
+          LEFT JOIN licensing_user_subscriptions lus ON ((lus.billing_provider = 'paddle_billing' AND lus.plan_id = lpp.id) OR (lus.billing_provider <> 'paddle_billing' AND lus.subscription_plan_id = lpp.paddle_id))
           WHERE lus.user_id = nd.owner_id AND lus.active IS TRUE
           LIMIT 1
         )
@@ -223,12 +234,12 @@ BEGIN
         WHEN EXISTS(
           SELECT 1
           FROM licensing_pricing_plans lpp
-          LEFT JOIN licensing_user_subscriptions lus ON lus.subscription_plan_id = lpp.paddle_id
+          LEFT JOIN licensing_user_subscriptions lus ON ((lus.billing_provider = 'paddle_billing' AND lus.plan_id = lpp.id) OR (lus.billing_provider <> 'paddle_billing' AND lus.subscription_plan_id = lpp.paddle_id))
           WHERE lus.user_id = nd.owner_id AND lus.active IS TRUE
         ) THEN (
           SELECT name
           FROM licensing_pricing_plans lpp
-          LEFT JOIN licensing_user_subscriptions lus ON lus.subscription_plan_id = lpp.paddle_id
+          LEFT JOIN licensing_user_subscriptions lus ON ((lus.billing_provider = 'paddle_billing' AND lus.plan_id = lpp.id) OR (lus.billing_provider <> 'paddle_billing' AND lus.subscription_plan_id = lpp.paddle_id))
           WHERE lus.user_id = nd.owner_id AND lus.active IS TRUE
           LIMIT 1
         )
@@ -301,9 +312,17 @@ COMMENT ON FUNCTION deserialize_user(uuid) IS 'Returns user session data includi
 
 /** @param {import('node-pg-migrate').MigrationBuilder} pgm */
 exports.down = async (pgm) => {
-  // The new deserialize_user reads the columns dropped below, so restore the previous one first.
-  await require('./1789740000000_add_is_guest_to_deserialize_user').up(pgm);
   pgm.sql(`
+-- The new deserialize_user reads the columns dropped below, so restore the previous one first.
+DO $restore$
+BEGIN
+  EXECUTE regexp_replace(
+    pg_get_functiondef('deserialize_user_before_downgrade(uuid)'::regprocedure),
+    'deserialize_user_before_downgrade\\(', 'deserialize_user(');
+END
+$restore$;
+DROP FUNCTION deserialize_user_before_downgrade(uuid);
+
 ALTER TABLE team_members
   DROP COLUMN IF EXISTS restricted_at,
   DROP COLUMN IF EXISTS restricted_by_release,

@@ -53,6 +53,10 @@ export default class PlanTrialController extends WorklenzControllerBase {
       // The trial raises the seat limit. The reconciliation job retries if this fails.
       try {
         await applyPlanDowngrade(userId, "trial_started");
+      } catch (error) {
+        log_error(error);
+      }
+      try {
         await emitOrgEntitlementsUpdated(userId, "trial_started");
       } catch (error) {
         log_error(error);

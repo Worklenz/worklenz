@@ -6,6 +6,7 @@ import {
   APPSUMO_PROMO_DEFAULT_BILLING,
   AppSumoIntentEventDetail,
   claimSessionInterruption,
+  getPendingLifecycleSelection,
   hasAppSumoPopupBeenShownRecently,
   hasClaimedSessionInterruption,
   markAppSumoPopupShown,
@@ -64,6 +65,9 @@ export const AppSumoPopup = ({ isAppSumoUser, frequencyDays }: AppSumoPopupProps
     const claimAndShow = async () => {
       if (hasStartedClaimRef.current) return;
       hasStartedClaimRef.current = true;
+      const lifecycleSelection = getPendingLifecycleSelection();
+      if (lifecycleSelection) await lifecycleSelection;
+      if (!isMountedRef.current) return;
       // Re-check eligibility right before consuming the server-side slot: it's a one-shot
       // resource, so we shouldn't spend it on a user billing info has since ruled out.
       if (!isEligibleRef.current || hasClaimedSessionInterruption()) return;
@@ -109,7 +113,7 @@ export const AppSumoPopup = ({ isAppSumoUser, frequencyDays }: AppSumoPopupProps
 
   useEffect(() => {
     const handleIntentPopup = (event: Event) => {
-      if (!isEligibleRef.current || hasClaimedSessionInterruption()) {
+      if (!isEligibleRef.current || getPendingLifecycleSelection() || hasClaimedSessionInterruption()) {
         return;
       }
 

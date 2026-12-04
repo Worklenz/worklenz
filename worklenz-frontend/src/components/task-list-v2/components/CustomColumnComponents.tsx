@@ -561,7 +561,13 @@ export const CustomColumnCell: React.FC<{
   }
 
   if (disabled || isBeyondLimit) {
-    return <ReadOnlyCustomColumnCell fieldType={fieldType} customValue={customValue} />;
+    return (
+      <ReadOnlyCustomColumnCell
+        fieldType={fieldType}
+        customValue={customValue}
+        columnObj={column.custom_column_obj}
+      />
+    );
   }
 
   // Render different input types based on field type
@@ -622,10 +628,31 @@ export const CustomColumnCell: React.FC<{
 
 CustomColumnCell.displayName = 'CustomColumnCell';
 
+const formatNumberValue = (value: unknown, columnObj: any): string => {
+  const numValue = parseFloat(String(value ?? ''));
+  if (isNaN(numValue)) return '';
+
+  const decimals = columnObj?.decimals || 0;
+  const label = columnObj?.label || '';
+  switch (columnObj?.numberType || 'formatted') {
+    case 'formatted':
+      return numValue.toFixed(decimals);
+    case 'percentage':
+      return `${numValue.toFixed(decimals)}%`;
+    case 'withLabel':
+      return (columnObj?.labelPosition || 'left') === 'left'
+        ? `${label} ${numValue.toFixed(decimals)}`
+        : `${numValue.toFixed(decimals)} ${label}`;
+    default:
+      return numValue.toString();
+  }
+};
+
 const ReadOnlyCustomColumnCell: React.FC<{
   fieldType: string;
   customValue: any;
-}> = memo(({ fieldType, customValue }) => {
+  columnObj?: any;
+}> = memo(({ fieldType, customValue, columnObj }) => {
   const members = useAppSelector(state => state.teamMembersReducer.teamMembers);
   const displayValue =
     fieldType === 'people'
@@ -633,7 +660,9 @@ const ReadOnlyCustomColumnCell: React.FC<{
           .map(memberId => members?.data?.find(member => member.id === memberId)?.name)
           .filter(Boolean)
           .join(', ')
-      : fieldType === 'date' && customValue
+      : fieldType === 'number'
+        ? formatNumberValue(customValue, columnObj)
+        : fieldType === 'date' && customValue
         ? dayjs(customValue).format('MMM DD, YYYY')
         : Array.isArray(customValue)
           ? customValue.join(', ')
@@ -892,7 +921,6 @@ export const NumberCustomColumnCell: React.FC<{
   const isDarkMode = useAppSelector(state => state.themeReducer.mode === 'dark');
 
   const numberType = columnObj?.numberType || 'formatted';
-  const decimals = columnObj?.decimals || 0;
   const label = columnObj?.label || '';
   const labelPosition = columnObj?.labelPosition || 'left';
 
@@ -938,29 +966,7 @@ export const NumberCustomColumnCell: React.FC<{
     }
   };
 
-  const getDisplayValue = () => {
-    if (isEditing) return inputValue;
-
-    // Safely convert inputValue to string to avoid .trim() errors
-    const stringValue = String(inputValue || '');
-    if (!stringValue || stringValue.trim() === '') return '';
-
-    const numValue = parseFloat(stringValue);
-    if (isNaN(numValue)) return ''; // Return empty string instead of showing NaN
-
-    switch (numberType) {
-      case 'formatted':
-        return numValue.toFixed(decimals);
-      case 'percentage':
-        return `${numValue.toFixed(decimals)}%`;
-      case 'withLabel':
-        return labelPosition === 'left'
-          ? `${label} ${numValue.toFixed(decimals)}`
-          : `${numValue.toFixed(decimals)} ${label}`;
-      default:
-        return numValue.toString();
-    }
-  };
+  const getDisplayValue = () => (isEditing ? inputValue : formatNumberValue(inputValue, columnObj));
 
   const addonBefore = numberType === 'withLabel' && labelPosition === 'left' ? label : undefined;
   const addonAfter = numberType === 'withLabel' && labelPosition === 'right' ? label : undefined;

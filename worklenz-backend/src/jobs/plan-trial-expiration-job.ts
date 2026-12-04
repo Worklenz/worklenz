@@ -33,6 +33,7 @@ export interface ITrialReminderCandidate {
   hours_remaining?: number;
   sent_reminder_stages?: string[];
   is_upgraded?: boolean;
+  downgrade_grace_ends_at?: Date | string | null;
 }
 
 export interface ITrialEmailPayload {
@@ -94,6 +95,10 @@ function buildStageEmailPayload(
   const planName = trial.plan_name || "Business";
   const hoursRemaining = Math.max(0, Math.round(Number(trial.hours_remaining ?? 0)));
   const upgradeUrl = buildUpgradeUrl();
+  const graceEndsAt = trial.downgrade_grace_ends_at ? new Date(trial.downgrade_grace_ends_at) : null;
+  const graceNotice = graceEndsAt && graceEndsAt.getTime() > Date.now()
+    ? `Your workspace exceeds your current plan's seat limit. You have until ${graceEndsAt.toLocaleDateString()} to select retained members or upgrade.`
+    : "";
 
   let subject: string;
   let template: keyof typeof TrialEmailTemplates;
@@ -108,7 +113,7 @@ function buildStageEmailPayload(
       template = "trial-day-reminder";
       break;
     case "day_15_grace":
-      subject = `Your ${planName} trial has ended — action required`;
+      subject = `Your ${planName} trial has ended${graceNotice ? " — action required" : ""}`;
       template = "trial-grace-reminder";
       break;
     case "day_11":
@@ -132,6 +137,7 @@ function buildStageEmailPayload(
       hoursRemaining,
       expirationDate: new Date(trial.trial_end_date).toLocaleDateString(),
       upgradeUrl,
+      graceNotice,
       businessFeatures: [
         "Client Portal Access",
         "Project Finance Management",
@@ -171,6 +177,8 @@ export async function processTrialReminderStage(
      FROM organizations o
      WHERE pt.id = $1
        AND o.user_id = pt.user_id
+       -- The trial may have left the window while earlier emails were sending.
+       AND ${getStageWindowSql(stage)}
        AND COALESCE(pt.converted_to_paid, FALSE) IS FALSE
        AND COALESCE(o.business_plan_override, FALSE) IS FALSE
        AND NOT EXISTS (
@@ -197,41 +205,39 @@ export async function processTrialReminderStage(
   } catch (error) {
     await db.query(
       `UPDATE licensing_plan_trials
-       SET sent_reminder_stages = COALESCE(sent_reminder_stages, '[]'::jsonb) - $2,
+       SET sent_reminder_stages = COALESCE(sent_reminder_stages, '[]'::jsonb) - $2::text[],
            updated_at = NOW()
        WHERE id = $1`,
-      [trial.id, stage]
+      [trial.id, claimedStages]
     );
     throw error;
   }
 }
 
-async function getTrialsForStage(stage: TrialReminderStage): Promise<ITrialReminderCandidate[]> {
-  let timeWindowSql: string;
+/** SQL condition on `pt` for trials that are still due this stage. */
+function getStageWindowSql(stage: TrialReminderStage): string {
   switch (stage) {
     case "day_7":
-      timeWindowSql = `pt.is_active = TRUE AND pt.trial_start_date <= NOW() - INTERVAL '7 days' AND pt.trial_end_date > NOW()`;
-      break;
+      return `pt.is_active = TRUE AND pt.trial_start_date <= NOW() - INTERVAL '7 days' AND pt.trial_end_date > NOW()`;
     case "day_11":
-      timeWindowSql = `pt.is_active = TRUE AND pt.trial_end_date > NOW() AND pt.trial_end_date <= NOW() + INTERVAL '3 days'`;
-      break;
+      return `pt.is_active = TRUE AND pt.trial_end_date > NOW() AND pt.trial_end_date <= NOW() + INTERVAL '3 days'`;
     case "day_13":
-      timeWindowSql = `pt.is_active = TRUE AND pt.trial_end_date > NOW() AND pt.trial_end_date <= NOW() + INTERVAL '24 hours'`;
-      break;
+      return `pt.is_active = TRUE AND pt.trial_end_date > NOW() AND pt.trial_end_date <= NOW() + INTERVAL '24 hours'`;
     case "final_6h":
-      timeWindowSql = `pt.is_active = TRUE AND pt.trial_end_date > NOW() AND pt.trial_end_date <= NOW() + INTERVAL '6 hours'`;
-      break;
+      return `pt.is_active = TRUE AND pt.trial_end_date > NOW() AND pt.trial_end_date <= NOW() + INTERVAL '6 hours'`;
     case "day_15_grace":
-      timeWindowSql = `pt.is_active = FALSE AND pt.trial_end_date <= NOW() AND pt.trial_end_date >= NOW() - INTERVAL '2 days' AND pt.cancellation_reason IS NULL`;
-      break;
+      return `pt.is_active = FALSE AND pt.trial_end_date <= NOW() AND pt.trial_end_date >= NOW() - INTERVAL '2 days' AND pt.cancellation_reason IS NULL`;
   }
+}
 
+async function getTrialsForStage(stage: TrialReminderStage): Promise<ITrialReminderCandidate[]> {
   const result = await db.query(
     `SELECT
        pt.id,
        pt.user_id,
        pt.trial_end_date,
        pt.sent_reminder_stages,
+       o.downgrade_grace_ends_at,
        u.email,
        u.name AS user_name,
        lpt.display_name AS plan_name,
@@ -240,7 +246,7 @@ async function getTrialsForStage(stage: TrialReminderStage): Promise<ITrialRemin
      JOIN users u ON u.id = pt.user_id
      JOIN organizations o ON o.user_id = pt.user_id
      JOIN licensing_plan_tiers lpt ON lpt.id = pt.plan_tier_id
-     WHERE ${timeWindowSql}
+     WHERE ${getStageWindowSql(stage)}
        AND COALESCE(pt.converted_to_paid, FALSE) IS FALSE
        AND COALESCE(o.business_plan_override, FALSE) IS FALSE
        AND u.is_deleted IS NOT TRUE
@@ -376,7 +382,7 @@ export const TrialEmailTemplates = {
   "trial-grace-reminder": `
     <h2>Your {{planName}} trial has ended</h2>
     <p>Hi {{userName}},</p>
-    <p>Your {{planName}} trial ended on {{expirationDate}}. If your workspace exceeds your current plan's seat limit, you have a grace period to select retained members or upgrade.</p>
+    <p>Your {{planName}} trial ended on {{expirationDate}}. {{graceNotice}}</p>
     <a href="{{upgradeUrl}}" style="background: #1890ff; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px;">
       Manage Plan & Members
     </a>

@@ -1,6 +1,6 @@
 import db from "../config/db";
 import { processTrialReminderStage, sendTrialEmail } from "../jobs/plan-trial-expiration-job";
-import { blockReadOnlyMembers } from "../middlewares/read-only-member-middleware";
+import { blockReadOnlyMembers, requireWritableMember } from "../middlewares/read-only-member-middleware";
 import { isCustomColumnReadOnly } from "../services/custom-field-quota";
 import {
   applyPlanDowngrade,
@@ -8,6 +8,7 @@ import {
   restoreOrgMembersOnUpgrade,
   selectRetainedMembers,
 } from "../services/plan-downgrade-service";
+import { PlanTrialService } from "../services/plan-trial-service";
 import { sendEmail } from "../shared/email";
 import { ORG_ENTITLEMENTS_UPDATED_EVENT } from "../shared/entitlements/entitlements-events";
 import { IO } from "../shared/io";
@@ -110,6 +111,7 @@ describe("Release 3 backend tasks", () => {
         seatLimit: 5,
         graceEndsAt: existingGrace,
         restrictedCount: 0,
+        membersChanged: false,
       });
       // Only 3 queries (snapshot, members, grace update) — no restriction UPDATE
       expect(txClient.query).toHaveBeenCalledTimes(3);
@@ -165,7 +167,8 @@ describe("Release 3 backend tasks", () => {
       expect(result.restrictedCount).toBe(2);
       const restrictCall = txClient.query.mock.calls[3];
       expect(restrictCall[0]).toContain("SET is_read_only = TRUE");
-      expect(restrictCall[0]).toContain("LOWER(u.email) = ANY($2::text[])");
+      // Through the view, so pending invitees are restricted too
+      expect(restrictCall[0]).toContain("LOWER(tmiv.email) = ANY($2::text[])");
       expect(restrictCall[1]).toEqual([
         "owner-1",
         ["m6@example.com", "m5@example.com"],
@@ -425,7 +428,69 @@ describe("Release 3 backend tasks", () => {
       mockDbQuery.mockResolvedValueOnce({ rows: [{ id: trial.id }] }).mockResolvedValueOnce({ rows: [] });
       mockSendEmail.mockResolvedValueOnce(null);
       await expect(processTrialReminderStage(trial, "final_6h")).rejects.toThrow("not accepted");
-      expect(mockDbQuery).toHaveBeenLastCalledWith(expect.stringContaining("sent_reminder_stages, '[]'::jsonb) - $2"), [trial.id, "final_6h"]);
+      // Earlier stages are released too, so one still due can go out instead
+      expect(mockDbQuery).toHaveBeenLastCalledWith(
+        expect.stringContaining("sent_reminder_stages, '[]'::jsonb) - $2::text[]"),
+        [trial.id, ["day_7", "day_11", "day_13", "final_6h"]]
+      );
+    });
+
+    it("rechecks the stage window when claiming", async () => {
+      mockDbQuery.mockResolvedValueOnce({ rows: [] });
+      await expect(processTrialReminderStage({
+        id: "trial-1", user_id: "owner-1", email: "owner@example.com",
+        trial_end_date: new Date().toISOString(),
+      }, "final_6h")).resolves.toBe(false);
+      expect(mockDbQuery.mock.calls[0][0]).toContain("INTERVAL '6 hours'");
+      expect(mockSendEmail).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      { graceEndsAt: null, promised: false },
+      { graceEndsAt: new Date(Date.now() + 86400000).toISOString(), promised: true },
+    ])("mentions a grace period only when one is running (promised=$promised)", async ({ graceEndsAt, promised }) => {
+      mockDbQuery.mockResolvedValueOnce({ rows: [{ id: "trial-1" }] });
+      await processTrialReminderStage({
+        id: "trial-1", user_id: "owner-1", email: "owner@example.com",
+        trial_end_date: new Date().toISOString(), downgrade_grace_ends_at: graceEndsAt,
+      }, "day_15_grace");
+      const { html, subject } = mockSendEmail.mock.calls[0][0];
+      expect(html.includes("You have until")).toBe(promised);
+      expect(subject.includes("action required")).toBe(promised);
+    });
+
+    it.each([
+      { method: "POST", path: "/change-password", allowed: true },
+      { method: "DELETE", path: "/change-password", allowed: false },
+      { method: "POST", path: "/projects", allowed: false },
+    ])("read-only member $method $path allowed=$allowed", ({ method, path, allowed }) => {
+      const next = jest.fn();
+      blockReadOnlyMembers(
+        createMockRequest({ method, path, user: { is_read_only: true } }) as any,
+        createMockResponse() as any,
+        next
+      );
+      expect(next).toHaveBeenCalledTimes(allowed ? 1 : 0);
+    });
+
+    it("rejects read-only members on routes that write through GET", () => {
+      const next = jest.fn();
+      const res = createMockResponse();
+      requireWritableMember(createMockRequest({ method: "GET", user: { is_read_only: true } }) as any, res as any, next);
+      expect(res.statusCode).toBe(403);
+      expect(next).not.toHaveBeenCalled();
+    });
+
+    it("keeps owners already expired when a later connection fails", async () => {
+      mockDbQuery.mockResolvedValueOnce({ rows: [{ user_id: "owner-a" }, { user_id: "owner-b" }] });
+      mockDbConnect
+        .mockResolvedValueOnce({
+          query: jest.fn(async (sql: string) => ({ rows: sql.includes("RETURNING id") ? [{ id: "t" }] : [] })),
+          release: jest.fn(),
+        })
+        .mockRejectedValueOnce(new Error("pool exhausted"));
+      process.env.WORKLENZ_DEPLOYMENT_MODE = "self_hosted";
+      await expect(PlanTrialService.expireOverdueTrialsWithOwners()).resolves.toEqual(["owner-a"]);
     });
   });
 });

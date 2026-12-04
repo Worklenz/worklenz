@@ -97,6 +97,30 @@ export const claimSessionInterruption = (): void => {
   }
 };
 
+let pendingLifecycleSelection: { done: Promise<void>; settle: () => void } | null = null;
+
+/**
+ * Holds back the AppSumo popup while a higher-priority lifecycle modal may still claim
+ * the session. Call the returned function once that choice has been made.
+ */
+export const beginLifecycleSelection = (): (() => void) => {
+  let resolve: () => void = () => {};
+  const done = new Promise<void>(r => {
+    resolve = r;
+  });
+  const settle = () => {
+    if (pendingLifecycleSelection?.done === done) pendingLifecycleSelection = null;
+    resolve();
+  };
+  pendingLifecycleSelection = { done, settle };
+  return settle;
+};
+
+export const settleLifecycleSelection = (): void => pendingLifecycleSelection?.settle();
+
+export const getPendingLifecycleSelection = (): Promise<void> | null =>
+  pendingLifecycleSelection?.done ?? null;
+
 /**
  * Dispatches a business-intent trigger to open the AppSumo upgrade popup even within
  * the 7-day passive cooldown, while still respecting the 1-interruption-per-session cap.

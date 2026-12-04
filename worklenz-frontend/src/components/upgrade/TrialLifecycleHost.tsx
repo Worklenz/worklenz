@@ -5,7 +5,9 @@ import {
   type IMemberOverageResponse,
 } from '@/api/admin-center/billing.api.service';
 import {
+  beginLifecycleSelection,
   claimSessionInterruption,
+  settleLifecycleSelection,
   hasClaimedSessionInterruption,
 } from '@/config/appsumo-promo.config';
 import type { ILocalSession } from '@/types/auth/local-session.types';
@@ -109,6 +111,7 @@ export const TrialLifecycleHost: React.FC<TrialLifecycleHostProps> = ({
     }
 
     let cancelled = false;
+    const settleSelection = beginLifecycleSelection();
     billingApiService
       .getMemberOverage()
       .then(res => {
@@ -128,6 +131,7 @@ export const TrialLifecycleHost: React.FC<TrialLifecycleHostProps> = ({
 
     return () => {
       cancelled = true;
+      settleSelection();
     };
   }, [currentSession?.team_id, isOwnerOrAdmin]);
 
@@ -146,6 +150,7 @@ export const TrialLifecycleHost: React.FC<TrialLifecycleHostProps> = ({
       claimSessionInterruption();
       setActiveInterruption(winner);
     }
+    settleLifecycleSelection();
   }, [
     activeInterruption,
     overage,
