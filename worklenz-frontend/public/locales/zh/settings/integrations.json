@@ -52,7 +52,11 @@
     "exploreTab": "浏览集成",
     "projectStatusError": "部分项目连接状态无法加载。",
     "retry": "重试",
-    "noProjectConnections": "此项目尚未配置任何集成。浏览集成以添加。"
+    "noProjectConnections": "此项目尚未配置任何集成。浏览集成以添加。",
+    "slackPlanRequired": "Slack 集成需要 Business 套餐。",
+    "viewPlans": "查看套餐",
+    "slackWorkspaceRequired": "请先在设置中连接您的 Slack 工作区。",
+    "openIntegrationSettings": "打开集成设置"
   },
   "manage": "管理",
   "aiAssistants": {

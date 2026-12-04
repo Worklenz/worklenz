@@ -52,7 +52,11 @@
     "exploreTab": "Przeglądaj integracje",
     "projectStatusError": "Nie udało się wczytać niektórych statusów połączeń projektu.",
     "retry": "Spróbuj ponownie",
-    "noProjectConnections": "Dla tego projektu nie skonfigurowano integracji. Przejrzyj integracje, aby dodać jedną."
+    "noProjectConnections": "Dla tego projektu nie skonfigurowano integracji. Przejrzyj integracje, aby dodać jedną.",
+    "slackPlanRequired": "Integracja ze Slackiem wymaga planu Business.",
+    "viewPlans": "Zobacz plany",
+    "slackWorkspaceRequired": "Najpierw połącz swój obszar roboczy Slack w Ustawieniach.",
+    "openIntegrationSettings": "Otwórz ustawienia integracji"
   },
   "manage": "Zarządzaj",
   "aiAssistants": {

@@ -55,6 +55,8 @@
   "center": {
     "title": "Integrationszentrum",
     "teamScope": "Team-Integrationen. Projektspezifische Optionen finden Sie im Integrationsmenü des Projekts.",
-    "projectTitle": "Integrationen · {{project}}"
+    "projectTitle": "Integrationen · {{project}}",
+    "loadError": "Das Integrationscenter konnte nicht geladen werden. Laden Sie die Seite neu, um es erneut zu versuchen.",
+    "reloadPage": "Seite neu laden"
   }
 }

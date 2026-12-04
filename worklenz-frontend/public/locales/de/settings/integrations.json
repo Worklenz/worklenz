@@ -52,7 +52,11 @@
     "exploreTab": "Integrationen entdecken",
     "projectStatusError": "Einige Verbindungsstatus des Projekts konnten nicht geladen werden.",
     "retry": "Erneut versuchen",
-    "noProjectConnections": "Für dieses Projekt sind keine Integrationen konfiguriert. Entdecken Sie Integrationen, um eine hinzuzufügen."
+    "noProjectConnections": "Für dieses Projekt sind keine Integrationen konfiguriert. Entdecken Sie Integrationen, um eine hinzuzufügen.",
+    "slackPlanRequired": "Die Slack-Integration erfordert einen Business-Tarif.",
+    "viewPlans": "Tarife ansehen",
+    "slackWorkspaceRequired": "Verbinden Sie zuerst Ihren Slack-Arbeitsbereich in den Einstellungen.",
+    "openIntegrationSettings": "Integrationseinstellungen öffnen"
   },
   "manage": "Verwalten",
   "aiAssistants": {
