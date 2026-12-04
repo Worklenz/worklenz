@@ -17,10 +17,17 @@ import {
   buildTimeEntriesScopePredicate,
 } from "../shared/time-entries-visibility";
 import { isTeamOwner, isTeamAdmin } from "../shared/team-permissions";
-import { resolveTaskWorkLogManageAccess } from "../shared/task-work-log-access";
+import {
+  resolveTaskWorkLogManageAccess,
+  resolveTimeLogMoveDestinationAccess,
+} from "../shared/task-work-log-access";
 import { sanitizeCsvValue } from "../shared/csv-export";
 import { DailyTimeEntry } from "../shared/daily-time-limit";
 import { checkDailyTimeLimit, getDailyTimeAllowance } from "../services/daily-time-limit.service";
+import { logTimeLogActivity } from "../services/activity-logs/activity-logs.service";
+import { IActivityLogChangeType } from "../services/activity-logs/interfaces";
+import { checkProjectRolePermission } from "../shared/project-role-permissions";
+import { PROJECT_ROLE_PERMISSIONS } from "../shared/organization-permissions";
 
 type GroupByDimension = "member" | "client" | "project";
 
@@ -221,6 +228,18 @@ export default class TaskWorklogController extends WorklenzControllerBase {
         }
       }
 
+      for (const row of inserted) {
+        await logTimeLogActivity({
+          task_id: row.task_id,
+          user_id: req.user?.id,
+          team_id: req.user?.team_id,
+          log_type: IActivityLogChangeType.CREATE,
+          old_value: null,
+          new_value: row.time_spent,
+          client,
+        });
+      }
+
       await client.query("COMMIT");
 
       for (const taskId of affectedTaskIds) {
@@ -354,15 +373,17 @@ export default class TaskWorklogController extends WorklenzControllerBase {
         );
     }
 
-    const oldTaskId = access.task_id;
-    const targetTaskId = new_task_id || oldTaskId;
-
     const client = await db.connect();
     try {
       await client.query("BEGIN");
 
+      // Lock the row first, then take oldTaskId from the locked snapshot so a
+      // concurrent move cannot leave us authorizing/auditing against a stale task_id.
       const logRes = await client.query(
-        `SELECT twl.logged_by_timer, p.team_id
+        `SELECT twl.task_id,
+                twl.logged_by_timer,
+                twl.time_spent,
+                p.team_id
          FROM task_work_log twl
          JOIN tasks t ON t.id = twl.task_id
          JOIN projects p ON p.id = t.project_id
@@ -370,8 +391,40 @@ export default class TaskWorklogController extends WorklenzControllerBase {
          FOR UPDATE;`,
         [req.params.id]
       );
-      const isTimer = Boolean(logRes.rows[0]?.logged_by_timer);
-      const teamId = req.user?.team_id || access.team_id || logRes.rows[0]?.team_id;
+      const lockedLog = logRes.rows[0];
+      if (!lockedLog) {
+        await client.query("ROLLBACK");
+        return res
+          .status(404)
+          .send(new ServerResponse(false, null, "Time log was not found."));
+      }
+
+      const oldTaskId: string = lockedLog.task_id;
+      const wantsMove = Boolean(new_task_id && new_task_id !== oldTaskId);
+      let targetTaskId = oldTaskId;
+      const isTimer = Boolean(lockedLog.logged_by_timer);
+      const previousTimeSpent = lockedLog.time_spent;
+      const teamId = req.user?.team_id || access.team_id || lockedLog.team_id;
+
+      // Destination authorization must run before the UPDATE (team boundary +
+      // VIEW_PROJECT + canUserEditTask). Without this, new_task_id is an IDOR.
+      // Pass the transaction client so auth helpers do not open a second pool
+      // connection while this FOR UPDATE lock is held.
+      if (wantsMove) {
+        const moveAccess = await resolveTimeLogMoveDestinationAccess({
+          destinationTaskId: new_task_id,
+          sourceTeamId: teamId,
+          user: req.user as NonNullable<typeof req.user>,
+          client,
+        });
+        if (!moveAccess.ok) {
+          await client.query("ROLLBACK");
+          return res
+            .status(moveAccess.status)
+            .send(new ServerResponse(false, null, moveAccess.message));
+        }
+        targetTaskId = moveAccess.destination.task_id;
+      }
 
       const additions: DailyTimeEntry[] = [
         {
@@ -427,6 +480,42 @@ export default class TaskWorklogController extends WorklenzControllerBase {
       const result = await client.query(q, params);
       const [data] = result.rows;
 
+      // Audit trail inside the same transaction as the move/update.
+      // Store related task IDs only — never cross-project names. Activity log
+      // readers resolve labels only when they have VIEW_PROJECT on that project.
+      if (oldTaskId && data?.task_id && oldTaskId !== data.task_id) {
+        await logTimeLogActivity({
+          task_id: oldTaskId,
+          user_id: req.user?.id,
+          team_id: teamId,
+          log_type: IActivityLogChangeType.UPDATE,
+          old_value: previousTimeSpent,
+          new_value: data.task_id,
+          next_string: "moved_to",
+          client,
+        });
+        await logTimeLogActivity({
+          task_id: data.task_id,
+          user_id: req.user?.id,
+          team_id: teamId,
+          log_type: IActivityLogChangeType.UPDATE,
+          old_value: oldTaskId,
+          new_value: seconds_spent,
+          next_string: "moved_from",
+          client,
+        });
+      } else if (data?.task_id) {
+        await logTimeLogActivity({
+          task_id: data.task_id,
+          user_id: req.user?.id,
+          team_id: teamId,
+          log_type: IActivityLogChangeType.UPDATE,
+          old_value: previousTimeSpent,
+          new_value: seconds_spent,
+          client,
+        });
+      }
+
       await client.query("COMMIT");
 
       // Notify the new (or same) task
@@ -476,9 +565,20 @@ export default class TaskWorklogController extends WorklenzControllerBase {
     const q = `DELETE
                FROM task_work_log
                WHERE id = $1
-               RETURNING task_id;`;
+               RETURNING task_id, time_spent;`;
     const result = await db.query(q, [req.params.id]);
     const [data] = result.rows;
+
+    if (data?.task_id) {
+      await logTimeLogActivity({
+        task_id: data.task_id,
+        user_id: req.user?.id,
+        team_id: req.user?.team_id,
+        log_type: IActivityLogChangeType.DELETE,
+        old_value: data.time_spent,
+        new_value: null,
+      });
+    }
 
     await this.emitTaskTimeLogUpdated(req.user?.team_id, data?.task_id);
 
@@ -505,7 +605,7 @@ export default class TaskWorklogController extends WorklenzControllerBase {
       await client.query("BEGIN");
 
       const lockQ = `
-        SELECT twl.task_id, twl.user_id, twl.logged_by_timer, p.team_id
+        SELECT twl.task_id, twl.user_id, twl.logged_by_timer, twl.time_spent, p.team_id
         FROM task_work_log AS twl
         INNER JOIN tasks t ON t.id = twl.task_id
         INNER JOIN projects p ON p.id = t.project_id
@@ -577,6 +677,18 @@ export default class TaskWorklogController extends WorklenzControllerBase {
       ]);
       const [data] = result.rows;
 
+      if (data?.task_id) {
+        await logTimeLogActivity({
+          task_id: data.task_id,
+          user_id: req.user?.id,
+          team_id: req.user?.team_id,
+          log_type: IActivityLogChangeType.UPDATE,
+          old_value: originalLog.time_spent,
+          new_value: seconds_spent,
+          client,
+        });
+      }
+
       await client.query("COMMIT");
 
       await this.emitTaskTimeLogUpdated(req.user?.team_id, data?.task_id);
@@ -603,7 +715,7 @@ export default class TaskWorklogController extends WorklenzControllerBase {
                WHERE twl.id = $1
                  AND twl.task_id = $2
                  AND ${timeLogModifiableByUser(3, 4, 5)}
-               RETURNING twl.task_id;`;
+               RETURNING twl.task_id, twl.time_spent;`;
     const result = await db.query(q, [
       req.params.id,
       req.query.task,
@@ -618,6 +730,15 @@ export default class TaskWorklogController extends WorklenzControllerBase {
         new ServerResponse(false, null, "You can only delete your own time entries.")
       );
     }
+
+    await logTimeLogActivity({
+      task_id: data.task_id,
+      user_id: req.user?.id,
+      team_id: req.user?.team_id,
+      log_type: IActivityLogChangeType.DELETE,
+      old_value: data.time_spent,
+      new_value: null,
+    });
 
     await this.emitTaskTimeLogUpdated(req.user?.team_id, data.task_id);
 
@@ -1320,15 +1441,32 @@ export default class TaskWorklogController extends WorklenzControllerBase {
   ): Promise<IWorkLenzResponse> {
     const { project_id, search } = req.query as Record<string, string>;
     if (!project_id) return res.status(200).send(new ServerResponse(false, [], "project_id is required"));
+    if (!req.user?.id || !req.user?.team_id) {
+      return res.status(401).send(new ServerResponse(false, null, "Authentication required"));
+    }
 
-    const params: any[] = [project_id];
+    // Same gate as creating a time log on a task: caller must be able to view the project.
+    const viewPermission = await checkProjectRolePermission(
+      req.user.id,
+      project_id,
+      PROJECT_ROLE_PERMISSIONS.VIEW_PROJECT
+    );
+    if (!viewPermission.allowed) {
+      return res
+        .status(403)
+        .send(new ServerResponse(false, null, "You do not have permission to access this project."));
+    }
+
+    const params: any[] = [project_id, req.user.team_id, req.user.id];
     const conditions: string[] = [
       `t.project_id = $1::uuid`,
       `t.archived = FALSE`,
+      `p.team_id = $2::uuid`,
+      `NOT EXISTS (SELECT 1 FROM archived_projects ap WHERE ap.project_id = p.id AND ap.user_id = $3)`,
     ];
 
     if (search) {
-      conditions.push(`(t.name ILIKE $2 OR CAST(t.task_no AS TEXT) = $3)`);
+      conditions.push(`(t.name ILIKE $4 OR CAST(t.task_no AS TEXT) = $5)`);
       params.push(`%${search}%`, search);
     }
 
@@ -1339,6 +1477,7 @@ export default class TaskWorklogController extends WorklenzControllerBase {
         t.end_date AS due_date,
         t.task_no
       FROM tasks t
+      INNER JOIN projects p ON p.id = t.project_id
       WHERE ${conditions.join(" AND ")}
       ORDER BY t.name ASC
       LIMIT 500;

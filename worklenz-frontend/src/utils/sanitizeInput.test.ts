@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { sanitizeCommentContent } from './sanitizeInput';
+import { sanitizeCommentContent, stripHtmlTags } from './sanitizeInput';
 
 describe('sanitizeCommentContent', () => {
   afterEach(() => {
@@ -122,3 +122,12 @@ describe('sanitizeCommentContent', () => {
     expect(output).toContain('class="rich-blockquote"');
   });
 });
+
+describe('stripHtmlTags', () => {
+  it('returns plain text without executing markup from activity-log style payloads', () => {
+    expect(stripHtmlTags('<img src=x onerror=alert(1)>hi')).toBe('hi');
+    expect(stripHtmlTags('&lt;img src=x onerror=alert(1)&gt;')).toBe('<img src=x onerror=alert(1)>');
+    expect(stripHtmlTags('R&amp;D')).toBe('R&D');
+  });
+});
+
