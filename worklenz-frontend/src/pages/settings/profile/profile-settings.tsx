@@ -218,11 +218,11 @@ const ProfileSettings = () => {
 
   const avatarPreview = (
     <div
-      className="avatar-uploader ant-upload-select-picture-card"
+      className="profile-avatar-uploader"
       onClick={triggerFileInput}
       style={{
-        width: '104px',
-        height: '104px',
+        width: '184px',
+        height: '184px',
         cursor: uploading ? 'wait' : 'pointer',
         position: 'relative',
         border: `1px dashed ${token.colorBorder}`,
@@ -262,12 +262,10 @@ const ProfileSettings = () => {
         <Flex align="center" justify="center" style={{ height: '100%' }}>
           <div
             style={{
-              width: 88,
-              height: 88,
+              width: 164,
+              height: 164,
               borderRadius: '50%',
-              border: hasAvatar
-                ? `1px solid ${token.colorBorderSecondary}`
-                : '1px solid transparent',
+              border: `2px solid ${token.colorBorderSecondary}`,
               overflow: 'hidden',
               display: 'flex',
               alignItems: 'center',
@@ -278,7 +276,8 @@ const ProfileSettings = () => {
               avatarUrl={imageUrl || currentSession?.avatar_url}
               name={currentSession?.name}
               email={currentSession?.email}
-              size={86}
+              size={160}
+              fontSize={64}
               marginRight={0}
             />
           </div>
@@ -290,10 +289,10 @@ const ProfileSettings = () => {
               })}
               style={{
                 position: 'absolute',
-                bottom: 6,
-                right: 6,
-                width: 24,
-                height: 24,
+                bottom: 10,
+                right: 10,
+                width: 34,
+                height: 34,
                 borderRadius: '50%',
                 background: token.colorPrimary,
                 color: token.colorWhite ?? '#fff',
@@ -303,7 +302,7 @@ const ProfileSettings = () => {
                 justifyContent: 'center',
               }}
             >
-              <PlusOutlined style={{ fontSize: 12 }} />
+              <PlusOutlined style={{ fontSize: 16 }} />
             </span>
           )}
         </Flex>
