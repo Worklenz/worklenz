@@ -52,7 +52,11 @@
     "exploreTab": "Explorar integrações",
     "projectStatusError": "Não foi possível carregar alguns status de conexão do projeto.",
     "retry": "Tentar novamente",
-    "noProjectConnections": "Nenhuma integração está configurada para este projeto. Explore as integrações para adicionar uma."
+    "noProjectConnections": "Nenhuma integração está configurada para este projeto. Explore as integrações para adicionar uma.",
+    "slackPlanRequired": "A integração com o Slack requer um plano Business.",
+    "viewPlans": "Ver planos",
+    "slackWorkspaceRequired": "Primeiro conecte seu workspace do Slack nas Configurações.",
+    "openIntegrationSettings": "Abrir configurações de integração"
   },
   "manage": "Gerenciar",
   "aiAssistants": {

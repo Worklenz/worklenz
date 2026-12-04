@@ -52,7 +52,11 @@
     "exploreTab": "Explorer les intégrations",
     "projectStatusError": "Certains statuts de connexion du projet n’ont pas pu être chargés.",
     "retry": "Réessayer",
-    "noProjectConnections": "Aucune intégration n’est configurée pour ce projet. Explorez les intégrations pour en ajouter une."
+    "noProjectConnections": "Aucune intégration n’est configurée pour ce projet. Explorez les intégrations pour en ajouter une.",
+    "slackPlanRequired": "L'intégration Slack nécessite un forfait Business.",
+    "viewPlans": "Voir les forfaits",
+    "slackWorkspaceRequired": "Connectez d'abord votre espace de travail Slack dans les paramètres.",
+    "openIntegrationSettings": "Ouvrir les paramètres d'intégration"
   },
   "manage": "Gérer",
   "aiAssistants": {

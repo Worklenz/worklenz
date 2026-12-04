@@ -55,6 +55,8 @@
   "center": {
     "title": "Centro integrazioni",
     "teamScope": "Integrazioni del team. Le opzioni del progetto sono nel relativo menu integrazioni.",
-    "projectTitle": "Integrazioni · {{project}}"
+    "projectTitle": "Integrazioni · {{project}}",
+    "loadError": "Impossibile caricare il Centro integrazioni. Ricarica la pagina per riprovare.",
+    "reloadPage": "Ricarica pagina"
   }
 }

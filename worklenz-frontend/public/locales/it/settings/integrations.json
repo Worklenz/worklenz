@@ -52,7 +52,11 @@
     "exploreTab": "Esplora integrazioni",
     "projectStatusError": "Impossibile caricare alcuni stati di connessione del progetto.",
     "retry": "Riprova",
-    "noProjectConnections": "Nessuna integrazione configurata per questo progetto. Esplora le integrazioni per aggiungerne una."
+    "noProjectConnections": "Nessuna integrazione configurata per questo progetto. Esplora le integrazioni per aggiungerne una.",
+    "slackPlanRequired": "L'integrazione con Slack richiede un piano Business.",
+    "viewPlans": "Visualizza i piani",
+    "slackWorkspaceRequired": "Collega prima il tuo spazio di lavoro Slack nelle Impostazioni.",
+    "openIntegrationSettings": "Apri le impostazioni di integrazione"
   },
   "manage": "Gestisci",
   "aiAssistants": {

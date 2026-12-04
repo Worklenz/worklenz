@@ -29,7 +29,11 @@
     "exploreTab": "Explore integrations",
     "projectStatusError": "Some project connection statuses could not be loaded.",
     "retry": "Retry",
-    "noProjectConnections": "No integrations are configured for this project. Explore integrations to add one."
+    "noProjectConnections": "No integrations are configured for this project. Explore integrations to add one.",
+    "slackPlanRequired": "Slack integration requires a Business plan.",
+    "viewPlans": "View plans",
+    "slackWorkspaceRequired": "Connect your Slack workspace in Settings first.",
+    "openIntegrationSettings": "Open integration settings"
   },
   "connect": "Connect",
   "manage": "Manage",

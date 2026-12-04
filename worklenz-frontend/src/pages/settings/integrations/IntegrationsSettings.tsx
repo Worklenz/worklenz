@@ -21,6 +21,9 @@ import { fetchProjectData, setProjectId as setDrawerProjectId } from '@/features
 import { openProjectSettingsModal, setActiveSettingsSection } from '@/features/project/project-settings-modal.slice';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { isSoftwareProjectType } from '@/lib/project/software-project';
+import { useNavigate } from 'react-router-dom';
+import { canUseFeature } from '@/utils/subscription-utils';
+import { showUpgradePrompt } from '@/features/admin-center/admin-center.slice';
 
 interface IntegrationsSettingsProps {
   projectId?: string;
@@ -38,11 +41,13 @@ function IntegrationsSettings({ projectId, projectName, onClose, hideTitle = fal
     session?.subscription_type === ISUBSCRIPTION_TYPE.SELF_HOSTED;
   // MCP connections belong to a user and hosted MCP is cloud only.
   const isMcpAvailable = !projectId && !isSelfHosted;
+  const navigate = useNavigate();
+  const hasSlackAccess = canUseFeature(session, 'slack_integration');
   const isSoftwareProject = useAppSelector(state => isSoftwareProjectType(state.projectReducer.project?.project_type));
   const [searchQuery, setSearchQuery] = useState('');
   const [category, setCategory] = useState('all');
   const [projectView, setProjectView] = useState<'connected' | 'explore'>('connected');
-  const [projectConnections, setProjectConnections] = useState<{ slack: boolean; github: boolean; hasError: boolean } | null>(null);
+  const [projectConnections, setProjectConnections] = useState<{ slack: boolean; slackWorkspace: boolean; github: boolean; hasError: boolean } | null>(null);
   const [statusAttempt, setStatusAttempt] = useState(0);
   const [isSlackModalOpen, setIsSlackModalOpen] = useState(false);
   const [detailsIntegration, setDetailsIntegration] = useState<'slack' | 'github' | null>(null);
@@ -53,17 +58,35 @@ function IntegrationsSettings({ projectId, projectName, onClose, hideTitle = fal
     dispatch(setDrawerProjectId(projectId));
     void dispatch(fetchProjectData(projectId)).finally(() => dispatch(openProjectSettingsModal()));
   };
+  const openSlackUpgrade = () => {
+    setDetailsIntegration(null);
+    onClose?.();
+    dispatch(showUpgradePrompt({
+      title: t('slack.title', { defaultValue: 'Slack' }),
+      description: t('center.slackPlanRequired', { defaultValue: 'Slack integration requires a Business plan.' }),
+    }));
+  };
+  const openIntegrationSettings = () => {
+    setDetailsIntegration(null);
+    onClose?.();
+    navigate('/worklenz/settings/integrations');
+  };
   const loadProjectConnections = useCallback(async (id: string) => {
-    const [slack, github] = await Promise.allSettled([
-      slackApiService.getProjectChannelConfigs(id), githubApiService.getProjectRepositories(id),
+    const [slack, workspace, github] = await Promise.allSettled([
+      // Slack endpoints are only called for teams whose plan includes Slack.
+      hasSlackAccess ? slackApiService.getProjectChannelConfigs(id) : Promise.resolve(null),
+      hasSlackAccess ? slackApiService.getStatus() : Promise.resolve(null),
+      githubApiService.getProjectRepositories(id),
     ]);
+    const slackConfigs = slack.status === 'fulfilled' ? slack.value : null;
     return {
-      slack: slack.status === 'fulfilled' && Boolean(slack.value.done) && (slack.value.body || []).some(channel => channel.isActive),
+      slack: Boolean(slackConfigs?.done) && (slackConfigs?.body || []).some(channel => channel.isActive),
+      slackWorkspace: workspace.status === 'fulfilled' && Boolean(workspace.value?.connected),
       github: github.status === 'fulfilled' && Boolean(github.value.done) && Boolean(github.value.body?.connected && github.value.body.linked.length),
-      hasError: slack.status === 'rejected' || github.status === 'rejected' ||
-        (slack.status === 'fulfilled' && !slack.value.done) || (github.status === 'fulfilled' && !github.value.done),
+      hasError: slack.status === 'rejected' || workspace.status === 'rejected' || github.status === 'rejected' ||
+        Boolean(slackConfigs && !slackConfigs.done) || (github.status === 'fulfilled' && !github.value.done),
     };
-  }, []);
+  }, [hasSlackAccess]);
   useEffect(() => {
     if (!projectId) return;
     let isCurrent = true;
@@ -140,7 +163,7 @@ function IntegrationsSettings({ projectId, projectName, onClose, hideTitle = fal
             {!showSlack && !showGithub && !showAiAssistants && addonItems.length === 0 && (!projectId || projectView === 'explore' || (projectConnections && !projectConnections.hasError)) && (
               <Empty
                 className="col-span-full"
-                description={projectId && projectView === 'connected'
+                description={projectId && projectView === 'connected' && !projectConnections?.slack && !projectConnections?.github
                   ? t('center.noProjectConnections', { defaultValue: 'No integrations are configured for this project. Explore integrations to add one.' })
                   : t('center.noResults', { defaultValue: 'No integrations found.' })}
               />
@@ -176,7 +199,13 @@ function IntegrationsSettings({ projectId, projectName, onClose, hideTitle = fal
           {projectConnections && !projectConnections.hasError && <Badge status={projectConnections.slack ? 'success' : 'default'} text={projectConnections.slack ? t('center.configuredForProject', { defaultValue: 'Configured for this project' }) : t('center.notConnectedToProject', { defaultValue: 'Not configured for this project' })} />}
           <Typography.Paragraph>{slackDescription}</Typography.Paragraph>
           <Typography.Text type="secondary">{t('center.slackTeamScope', { defaultValue: 'The Slack workspace connection is shared by the team.' })}</Typography.Text>
-          <Button type="primary" onClick={() => { setDetailsIntegration(null); setIsSlackModalOpen(true); }}>{t('center.addSlackChannel', { defaultValue: 'Add project channel' })}</Button>
+          {!hasSlackAccess ? <>
+            <Alert type="info" showIcon message={t('center.slackPlanRequired', { defaultValue: 'Slack integration requires a Business plan.' })} />
+            <Button type="primary" onClick={openSlackUpgrade}>{t('center.viewPlans', { defaultValue: 'View plans' })}</Button>
+          </> : projectConnections && !projectConnections.slackWorkspace && !projectConnections.hasError ? <>
+            <Alert type="info" showIcon message={t('center.slackWorkspaceRequired', { defaultValue: 'Connect your Slack workspace in Settings first.' })} />
+            <Button type="primary" onClick={openIntegrationSettings}>{t('center.openIntegrationSettings', { defaultValue: 'Open integration settings' })}</Button>
+          </> : <Button type="primary" loading={!projectConnections} disabled={!projectConnections?.slackWorkspace} onClick={() => { setDetailsIntegration(null); setIsSlackModalOpen(true); }}>{t('center.addSlackChannel', { defaultValue: 'Add project channel' })}</Button>}
         </Space> : detailsIntegration === 'github' && <Space direction="vertical" size="middle" style={{ width: '100%' }}>
           {projectConnections && !projectConnections.hasError && <Badge status={projectConnections.github ? 'success' : 'default'} text={projectConnections.github ? t('center.configuredForProject', { defaultValue: 'Configured for this project' }) : t('center.notConnectedToProject', { defaultValue: 'Not configured for this project' })} />}
           <Typography.Paragraph>{githubDescription}</Typography.Paragraph>

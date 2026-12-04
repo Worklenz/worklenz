@@ -18,7 +18,7 @@ vi.mock('@/api/mcp/mcp-connections.api.service', () => ({ mcpConnectionsApiServi
 const getCurrentSession = vi.fn();
 vi.mock('@/hooks/useAuth', () => ({ useAuthService: () => ({ getCurrentSession }) }));
 vi.mock('@/addons/addon-slots', () => ({ getAddonSlotItems: vi.fn() }));
-vi.mock('@/api/slack/slack.api.service', () => ({ slackApiService: { getProjectChannelConfigs: vi.fn() } }));
+vi.mock('@/api/slack/slack.api.service', () => ({ slackApiService: { getProjectChannelConfigs: vi.fn(), getStatus: vi.fn() } }));
 vi.mock('@/api/github/github.api.service', () => ({ githubApiService: { getProjectRepositories: vi.fn() } }));
 vi.mock('@/hooks/useAppDispatch', () => ({ useAppDispatch: () => vi.fn() }));
 vi.mock('@/hooks/useAppSelector', () => ({ useAppSelector: () => true }));
@@ -42,8 +42,10 @@ describe('IntegrationsSettings', () => {
 
   beforeEach(() => {
     vi.mocked(getAddonSlotItems).mockReturnValue([]);
-    getCurrentSession.mockReturnValue({ deployment_mode: 'cloud' });
+    getCurrentSession.mockReturnValue({ deployment_mode: 'cloud', business_features_enabled: true });
     navigate.mockClear();
+    vi.mocked(slackApiService.getStatus).mockResolvedValue({ connected: true } as never);
+    vi.mocked(slackApiService.getProjectChannelConfigs).mockClear();
     mockMcp();
   });
 
@@ -159,5 +161,41 @@ describe('IntegrationsSettings', () => {
     expect(await screen.findByText('Some project connection statuses could not be loaded.')).toBeInTheDocument();
     expect(screen.queryByText(/No integrations are configured/)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+  });
+
+  const openSlackDetails = async () => {
+    vi.mocked(githubApiService.getProjectRepositories).mockResolvedValue({ done: true, body: { connected: false, linked: [] } } as never);
+    render(<IntegrationsSettings projectId="project-1" />);
+    await userEvent.click(screen.getByText('Explore integrations'));
+    await userEvent.click(screen.getByRole('button', { name: 'Slack' }));
+  };
+
+  it('locks project Slack setup when the plan does not include it', async () => {
+    getCurrentSession.mockReturnValue({ deployment_mode: 'cloud', subscription_type: 'FREE' });
+    await openSlackDetails();
+    expect(screen.getByText('Slack integration requires a Business plan.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'View plans' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add project channel' })).not.toBeInTheDocument();
+    expect(slackApiService.getProjectChannelConfigs).not.toHaveBeenCalled();
+  });
+
+  it('asks for the Slack workspace before adding a project channel', async () => {
+    getCurrentSession.mockReturnValue({ deployment_mode: 'cloud', business_features_enabled: true });
+    vi.mocked(slackApiService.getProjectChannelConfigs).mockResolvedValue({ done: true, body: [] } as never);
+    vi.mocked(slackApiService.getStatus).mockResolvedValue({ connected: false } as never);
+    await openSlackDetails();
+    await userEvent.click(await screen.findByRole('button', { name: 'Open integration settings' }));
+    expect(navigate).toHaveBeenCalledWith('/worklenz/settings/integrations');
+    expect(screen.queryByRole('button', { name: 'Add project channel' })).not.toBeInTheDocument();
+  });
+
+  it('does not claim a project has no integrations when a search hides them', async () => {
+    getCurrentSession.mockReturnValue({ deployment_mode: 'cloud', business_features_enabled: true });
+    vi.mocked(slackApiService.getProjectChannelConfigs).mockResolvedValue({ done: true, body: [{ isActive: true }] } as never);
+    vi.mocked(githubApiService.getProjectRepositories).mockResolvedValue({ done: true, body: { connected: false, linked: [] } } as never);
+    render(<IntegrationsSettings projectId="project-1" />);
+    await screen.findByRole('button', { name: 'Manage' });
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search integrations' }), 'unknown');
+    expect(screen.getByText('No integrations found.')).toBeInTheDocument();
   });
 });
