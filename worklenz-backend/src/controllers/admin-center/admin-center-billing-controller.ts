@@ -5,7 +5,7 @@ import db from "../../config/db";
 import { ServerResponse } from "../../models/server-response";
 import WorklenzControllerBase from "../worklenz-controller-base";
 import HandleExceptions from "../../decorators/handle-exceptions";
-import { calculateMonthDays, megabytesToBytes, sanitizePlainText } from "../../shared/utils";
+import { calculateMonthDays, megabytesToBytes, sanitizePlainText, log_error } from "../../shared/utils";
 import { emitOrgEntitlementsUpdated } from "../../shared/entitlements/entitlements-events";
 import {
   applyPlanDowngrade,
@@ -822,17 +822,25 @@ export default class AdminCenterBillingController extends WorklenzControllerBase
     const featureClause = safeFeature ? ` to unlock ${safeFeature}` : "";
     const message = `<b>${safeRequesterName}</b> requested an upgrade to the Business plan${featureClause}.`;
 
-    const recent = await db.query(
-      `SELECT 1
-       FROM user_notifications
-       WHERE user_id = $1
-         AND team_id = $2
-         AND message = TRIM($3)
-         AND created_at > NOW() - INTERVAL '24 hours'
-       LIMIT 1;`,
-      [ownerId, req.user.team_id, message],
-    );
-    if (recent.rows.length > 0) {
+    let alreadyRequested = false;
+    try {
+      const recent = await db.query(
+        `SELECT 1
+         FROM user_notifications
+         WHERE user_id = $1
+           AND team_id = $2
+           AND message = TRIM($3)
+           AND created_at > NOW() - INTERVAL '24 hours'
+         LIMIT 1;`,
+        [ownerId, req.user.team_id, message],
+      );
+      alreadyRequested = recent.rows.length > 0;
+    } catch (error) {
+      // A failed duplicate check must not stop the request: the route is rate limited
+      log_error(error);
+    }
+
+    if (alreadyRequested) {
       return res
         .status(200)
         .send(

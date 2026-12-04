@@ -240,6 +240,22 @@ describe("Release 2 backend tasks", () => {
       );
     });
 
+    it("still notifies the owner when the duplicate check fails", async () => {
+      mockQuery.mockRejectedValueOnce(new Error("DB offline"));
+      mockQuery.mockResolvedValueOnce({ rows: [{ res: true }] });
+      mockSendNotificationToUser.mockClear();
+      const req = createMockRequest({
+        user: { id: "member-1", owner_id: "owner-1", team_id: "team-1", name: "Alice" } as any,
+        body: {},
+      });
+      const res = createMockResponse();
+
+      await AdminCenterBillingController.requestUpgrade(req, res);
+
+      expect(mockSendNotificationToUser).toHaveBeenCalledTimes(1);
+      expect(res.status).toHaveBeenCalledWith(200);
+    });
+
     it("resolves owner via getOwnerIdByTeam and succeeds even if create_notification fails", async () => {
       mockGetOwnerIdByTeam.mockResolvedValueOnce("owner-2");
       mockQuery.mockResolvedValueOnce({ rows: [] });
