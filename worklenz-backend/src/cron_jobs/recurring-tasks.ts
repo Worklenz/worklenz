@@ -6,6 +6,9 @@ import {
   buildRecurringInheritedFields,
   canAssignRecurringAssignee,
   resolveRecurringAssigneeReporter,
+  resolveRecurringOccurrenceStartDate,
+  resolveRecurringReporterForCreate,
+  resolveRecurringStatusId,
 } from "./recurring-task-inheritance";
 import db from "../config/db";
 import {
@@ -179,6 +182,44 @@ async function isTeamMemberOfProject(
   return (result.rowCount ?? 0) > 0;
 }
 
+async function isUserProjectMember(
+  client: PoolClient,
+  projectId: string,
+  userId: string
+): Promise<boolean> {
+  const result = await client.query(
+    `
+      SELECT 1
+      FROM project_members pm
+      INNER JOIN team_members tm ON tm.id = pm.team_member_id
+      INNER JOIN projects p ON p.id = pm.project_id AND p.team_id = tm.team_id
+      WHERE pm.project_id = $1
+        AND tm.user_id = $2
+      LIMIT 1
+    `,
+    [projectId, userId]
+  );
+  return (result.rowCount ?? 0) > 0;
+}
+
+async function statusBelongsToProject(
+  client: PoolClient,
+  statusId: string,
+  projectId: string
+): Promise<boolean> {
+  const result = await client.query(
+    `
+      SELECT 1
+      FROM task_statuses
+      WHERE id = $1
+        AND project_id = $2
+      LIMIT 1
+    `,
+    [statusId, projectId]
+  );
+  return (result.rowCount ?? 0) > 0;
+}
+
 async function assignRecurringTaskMember(
   client: PoolClient,
   createdTaskId: string,
@@ -257,6 +298,7 @@ async function inheritAssigneesFromTemplate(
   client: PoolClient,
   createdTaskId: string,
   template: ITaskTemplate,
+  projectId: string,
   pendingNotifications: IRecurringAssignmentNotification[]
 ): Promise<void> {
   if (!template.assignees || !Array.isArray(template.assignees)) return;
@@ -268,10 +310,12 @@ async function inheritAssigneesFromTemplate(
     );
     if (!assignee.team_member_id || !assignedBy) continue;
 
+    // Use the occurrence project (may differ from template.project_id if the
+    // live task was moved). Membership is always checked against that project.
     await assignRecurringTaskMember(
       client,
       createdTaskId,
-      template.project_id,
+      projectId,
       assignee.team_member_id,
       assignedBy,
       pendingNotifications
@@ -345,24 +389,37 @@ async function createSingleRecurringTask(
     const source = await loadInheritedFieldsFromOriginalTask(client, template.task_id);
     const inherited = buildRecurringInheritedFields(source, template);
 
-    // Calculate start_date based on original task's duration
-    let startDate = null;
-    if (inherited.duration_days != null && inherited.duration_days > 0) {
-      startDate = nextEndDate
-        .clone()
-        .subtract(inherited.duration_days, "days")
-        .format(TIME_FORMAT);
-    }
+    // Preserve duration_days = 0 as same-day start/end; null leaves start unset.
+    const startDate = resolveRecurringOccurrenceStartDate(
+      nextEndDate,
+      inherited.duration_days,
+      TIME_FORMAT
+    );
+
+    // Guard cross-project status_id (task moved after recurring was enabled).
+    const statusIsValid = template.status_id
+      ? await statusBelongsToProject(client, template.status_id, inherited.project_id)
+      : false;
+    const statusId = resolveRecurringStatusId(template.status_id, statusIsValid);
+
+    // create_quick_task may re-add removed admin reporters via auto-assign;
+    // only pass reporter_id when they are a current project_members row.
+    const reporterIsMember = inherited.reporter_id
+      ? await isUserProjectMember(client, inherited.project_id, inherited.reporter_id)
+      : false;
+    const { reporterIdForCreate, reporterIdToRestore } =
+      resolveRecurringReporterForCreate(inherited.reporter_id, reporterIsMember);
 
     const taskData = {
       name: inherited.name,
       description: inherited.description,
       priority_id: inherited.priority_id,
       project_id: inherited.project_id,
-      reporter_id: inherited.reporter_id,
-      // Keep the snapshot status from when recurring was enabled so a completed
-      // original task does not spawn already-done occurrences.
-      status_id: template.status_id || null,
+      reporter_id: reporterIdForCreate,
+      // Prefer the snapshot status from when recurring was enabled (so a
+      // completed original does not spawn already-done occurrences), but only
+      // when that status still belongs to the occurrence's project.
+      status_id: statusId,
       phase_id: inherited.phase_id,
       start_date: startDate,
       end_date: nextEndDate.format(TIME_FORMAT),
@@ -378,6 +435,13 @@ async function createSingleRecurringTask(
     if (!createdTask?.id) {
       await client.query("ROLLBACK");
       return false;
+    }
+
+    if (reporterIdToRestore) {
+      await client.query(`UPDATE tasks SET reporter_id = $1 WHERE id = $2`, [
+        reporterIdToRestore,
+        createdTask.id,
+      ]);
     }
 
     await applyInheritedScalarFields(client, createdTask.id, inherited);
@@ -403,6 +467,7 @@ async function createSingleRecurringTask(
         client,
         createdTask.id,
         template,
+        inherited.project_id,
         pendingNotifications
       );
       await inheritLabelsFromTemplate(client, createdTask.id, template);

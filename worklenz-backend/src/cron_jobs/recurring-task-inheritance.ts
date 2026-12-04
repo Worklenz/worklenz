@@ -1,6 +1,7 @@
 import {
   IRecurringInheritedTaskFields,
   ITaskTemplate,
+  PgNumeric,
 } from "../interfaces/recurring-tasks";
 
 /**
@@ -29,6 +30,89 @@ export function canAssignRecurringAssignee(
 }
 
 /**
+ * Coerce a pg NUMERIC / integer value to a finite number, or null.
+ * node-pg often returns NUMERIC columns as strings.
+ */
+export function coercePgNumber(
+  value: PgNumeric | number | string | null | undefined
+): number | null {
+  if (value === null || value === undefined || value === "") return null;
+  const parsed = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+/**
+ * Resolve duration for a generated occurrence.
+ *
+ * When the live task is present:
+ * - Preserve duration_days = 0 (same-day start/end).
+ * - Do not fall back to the template when the live task has no start_date
+ *   (duration_days is explicitly null).
+ * When the live task is absent, fall back to the template snapshot.
+ */
+export function resolveRecurringDurationDays(
+  sourceDurationDays: number | string | null | undefined,
+  hasLiveSource: boolean,
+  templateDurationDays: number | string | null | undefined
+): number | null {
+  if (hasLiveSource) {
+    // Source row was loaded — treat missing/null duration as intentional
+    // (e.g. start_date is null), not as a cue to restore the template.
+    if (sourceDurationDays === undefined) {
+      return coercePgNumber(templateDurationDays);
+    }
+    return coercePgNumber(sourceDurationDays);
+  }
+  return coercePgNumber(templateDurationDays);
+}
+
+/**
+ * Compute the occurrence start_date from its due date and inherited duration.
+ * duration_days = 0 yields the same calendar day (same-day occurrence).
+ * null duration leaves start_date unset.
+ */
+export function resolveRecurringOccurrenceStartDate(
+  endDate: { clone: () => { subtract: (amount: number, unit: string) => { format: (fmt: string) => string } } },
+  durationDays: number | string | null | undefined,
+  dateFormat: string
+): string | null {
+  const days = coercePgNumber(durationDays);
+  if (days === null || days < 0) return null;
+  return endDate.clone().subtract(days, "days").format(dateFormat);
+}
+
+/**
+ * Use template.status_id only when it belongs to the occurrence's project.
+ * Cross-project mismatches (task moved after recurring was enabled) must not
+ * be passed through — return null so create_quick_task picks the project Todo.
+ */
+export function resolveRecurringStatusId(
+  statusId: string | null | undefined,
+  statusBelongsToProject: boolean | null | undefined
+): string | null {
+  if (!statusId) return null;
+  return statusBelongsToProject === true ? statusId : null;
+}
+
+/**
+ * create_quick_task auto-assigns the reporter and may re-add removed admins via
+ * create_task_assignee. Only pass reporter_id into create when they are a
+ * current project member; restore attribution afterward if needed.
+ */
+export function resolveRecurringReporterForCreate(
+  reporterId: string | null | undefined,
+  isProjectMember: boolean | null | undefined
+): { reporterIdForCreate: string | null; reporterIdToRestore: string | null } {
+  if (!reporterId) {
+    return { reporterIdForCreate: null, reporterIdToRestore: null };
+  }
+  if (isProjectMember === true) {
+    return { reporterIdForCreate: reporterId, reporterIdToRestore: null };
+  }
+  return { reporterIdForCreate: null, reporterIdToRestore: reporterId };
+}
+
+/**
  * Build the property set a generated occurrence should inherit.
  * Prefers the live original task, falling back to the stored template snapshot.
  */
@@ -36,6 +120,8 @@ export function buildRecurringInheritedFields(
   source: Partial<IRecurringInheritedTaskFields> | null | undefined,
   template: ITaskTemplate
 ): IRecurringInheritedTaskFields {
+  const hasLiveSource = source != null;
+
   return {
     name: source?.name || template.name,
     description:
@@ -52,10 +138,11 @@ export function buildRecurringInheritedFields(
       source?.phase_id !== undefined
         ? source.phase_id ?? null
         : template.phase_id ?? null,
-    duration_days:
-      source?.duration_days !== undefined && source.duration_days !== null
-        ? source.duration_days
-        : template.duration_days ?? null,
+    duration_days: resolveRecurringDurationDays(
+      source?.duration_days,
+      hasLiveSource,
+      template.duration_days
+    ),
     total_minutes:
       source?.total_minutes !== undefined
         ? source.total_minutes

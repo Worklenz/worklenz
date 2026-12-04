@@ -5,6 +5,9 @@
  * include assigned_by so generated occurrences can inherit assignees/labels/
  * phase/estimation and related config from the original task.
  * Date: 2026-12-04
+ *
+ * Note: Do not wrap in BEGIN/COMMIT — node-pg-migrate already runs each
+ * migration inside a transaction so schema + migration history stay atomic.
  */
 
 /** @type {import('node-pg-migrate').ColumnDefinitions | undefined} */
@@ -13,8 +16,6 @@ exports.shorthands = undefined;
 /** @param {import('node-pg-migrate').MigrationBuilder} pgm */
 exports.up = async (pgm) => {
   pgm.sql(`
-BEGIN;
-
 ALTER TABLE task_recurring_templates
   ADD COLUMN IF NOT EXISTS phase_id UUID,
   ADD COLUMN IF NOT EXISTS total_minutes NUMERIC DEFAULT 0,
@@ -27,7 +28,9 @@ ALTER TABLE task_recurring_templates
   ADD COLUMN IF NOT EXISTS fixed_cost NUMERIC,
   ADD COLUMN IF NOT EXISTS progress_mode TEXT;
 
--- Backfill newly added columns from the live original task when available
+-- Backfill newly added columns + assignees.assigned_by from the live original task.
+-- duration_days is intentionally left untouched: that column already existed and
+-- mutating it here would not be safely reversible in down.
 UPDATE task_recurring_templates trt
 SET
   phase_id = src.phase_id,
@@ -40,8 +43,7 @@ SET
   weight = src.weight,
   fixed_cost = src.fixed_cost,
   progress_mode = src.progress_mode,
-  assignees = src.assignees,
-  duration_days = COALESCE(trt.duration_days, src.duration_days)
+  assignees = src.assignees
 FROM (
   SELECT
     t.id AS task_id,
@@ -55,11 +57,6 @@ FROM (
     t.weight,
     t.fixed_cost,
     t.progress_mode,
-    CASE
-      WHEN t.start_date IS NOT NULL AND t.end_date IS NOT NULL
-      THEN (t.end_date::DATE - t.start_date::DATE)
-      ELSE NULL
-    END AS duration_days,
     COALESCE(
       (
         SELECT JSONB_AGG(
@@ -165,15 +162,28 @@ BEGIN
     RETURN v_new_id;
 END;
 $$;
-
-COMMIT;
   `);
 };
 
 /** @param {import('node-pg-migrate').MigrationBuilder} pgm */
 exports.down = async (pgm) => {
   pgm.sql(`
-BEGIN;
+-- Reverse assignees backfill: strip assigned_by so the prior template shape is restored
+UPDATE task_recurring_templates
+SET assignees = COALESCE(
+  (
+    SELECT JSONB_AGG(
+      JSONB_BUILD_OBJECT(
+        'project_member_id', elem->>'project_member_id',
+        'team_member_id', elem->>'team_member_id'
+      )
+    )
+    FROM JSONB_ARRAY_ELEMENTS(COALESCE(assignees, '[]'::JSONB)) AS elem
+  ),
+  '[]'::JSONB
+)
+WHERE assignees IS NOT NULL
+  AND JSONB_TYPEOF(assignees) = 'array';
 
 ALTER TABLE task_recurring_templates
   DROP COLUMN IF EXISTS phase_id,
@@ -245,7 +255,5 @@ BEGIN
     RETURN v_new_id;
 END;
 $$;
-
-COMMIT;
   `);
 };

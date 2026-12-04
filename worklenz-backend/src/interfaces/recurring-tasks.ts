@@ -24,6 +24,8 @@ interface ITaskTemplateLabel {
   label_id: string;
 }
 
+/** node-pg returns PostgreSQL NUMERIC columns as string | number | null. */
+export type PgNumeric = string | number | null;
 
 export interface ITaskTemplate {
   task_id: string;
@@ -37,16 +39,16 @@ export interface ITaskTemplate {
   status_id: string | null;
   assignees: ITaskTemplateAssignee[];
   labels: ITaskTemplateLabel[];
-  duration_days: number | null;
+  duration_days: number | string | null;
   phase_id?: string | null;
-  total_minutes?: number | null;
+  total_minutes?: PgNumeric;
   billable?: boolean | null;
   due_time?: string | null;
   issue_type?: string | null;
   epic_id?: string | null;
   story_points?: number | null;
-  weight?: number | null;
-  fixed_cost?: number | null;
+  weight?: PgNumeric;
+  fixed_cost?: PgNumeric;
   progress_mode?: string | null;
 }
 
@@ -58,14 +60,14 @@ export interface IRecurringInheritedTaskFields {
   project_id: string;
   reporter_id: string | null;
   phase_id: string | null;
-  duration_days: number | null;
-  total_minutes: number | null;
+  duration_days: number | string | null;
+  total_minutes: PgNumeric;
   billable: boolean | null;
   due_time: string | null;
   issue_type: string | null;
   epic_id: string | null;
   story_points: number | null;
-  weight: number | null;
-  fixed_cost: number | null;
+  weight: PgNumeric;
+  fixed_cost: PgNumeric;
   progress_mode: string | null;
 }
