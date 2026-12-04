@@ -194,7 +194,16 @@
   "lockedWidgets": {
     "hideFor30Days": "Masquer pendant 30 jours",
     "menuAria": "Options du widget",
-    "unlockCta": "Débloquer avec Business"
+    "unlockCta": "Débloquer avec Business",
+    "team_utilization": {
+      "title": "Taux d’occupation de l’équipe"
+    },
+    "project_margin": {
+      "title": "Marge du projet"
+    },
+    "client_portal_activity": {
+      "title": "Activité du portail client"
+    }
   },
   "memberOverage": {
     "summary": "Votre forfait couvre {{seats}} membres, vous en avez {{count}}.",
@@ -237,6 +246,14 @@
     "previewUtilization": "Taux d’occupation de l’équipe",
     "previewMargin": "Marge du projet",
     "title": "Débloquez toute la suite Worklenz Business",
-    "subtitle": "Gérez les portails clients, suivez la rentabilité des projets et équilibrez la charge de l’équipe au même endroit."
+    "subtitle": "Gérez les portails clients, suivez la rentabilité des projets et équilibrez la charge de l’équipe au même endroit.",
+    "features": {
+      "utilization": "Utilisation des ressources et de l’équipe",
+      "margins": "Budgets et marges des projets",
+      "clientPortal": "Portail client et facturation",
+      "customFields": "Champs personnalisés et modèles",
+      "billableTime": "Heures facturables et grilles tarifaires",
+      "permissions": "Rôles et autorisations avancés"
+    }
   }
 }

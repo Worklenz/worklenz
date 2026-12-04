@@ -194,7 +194,16 @@
   "lockedWidgets": {
     "hideFor30Days": "Hide for 30 days",
     "menuAria": "Widget options",
-    "unlockCta": "Unlock with Business"
+    "unlockCta": "Unlock with Business",
+    "team_utilization": {
+      "title": "Team utilization"
+    },
+    "project_margin": {
+      "title": "Project margin"
+    },
+    "client_portal_activity": {
+      "title": "Client portal activity"
+    }
   },
   "memberOverage": {
     "summary": "Your plan covers {{seats}} members, you have {{count}}.",
@@ -237,6 +246,14 @@
     "previewUtilization": "Team utilization",
     "previewMargin": "Project margin",
     "title": "Unlock the full Worklenz Business suite",
-    "subtitle": "Manage client portals, track project profitability, and balance team workload in one place."
+    "subtitle": "Manage client portals, track project profitability, and balance team workload in one place.",
+    "features": {
+      "utilization": "Resource & team utilization",
+      "margins": "Project budgets & margins",
+      "clientPortal": "Client portal & invoicing",
+      "customFields": "Custom fields & templates",
+      "billableTime": "Billable hours & rate cards",
+      "permissions": "Advanced roles & permissions"
+    }
   }
 }

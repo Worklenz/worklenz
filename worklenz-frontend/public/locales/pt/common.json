@@ -194,7 +194,16 @@
   "lockedWidgets": {
     "hideFor30Days": "Ocultar por 30 dias",
     "menuAria": "Opções do widget",
-    "unlockCta": "Desbloquear com o Business"
+    "unlockCta": "Desbloquear com o Business",
+    "team_utilization": {
+      "title": "Utilização da equipe"
+    },
+    "project_margin": {
+      "title": "Margem do projeto"
+    },
+    "client_portal_activity": {
+      "title": "Atividade do portal do cliente"
+    }
   },
   "memberOverage": {
     "summary": "Seu plano cobre {{seats}} membros, você tem {{count}}.",
@@ -237,6 +246,14 @@
     "previewUtilization": "Utilização da equipe",
     "previewMargin": "Margem do projeto",
     "title": "Desbloqueie o pacote completo Worklenz Business",
-    "subtitle": "Gerencie portais de clientes, acompanhe a rentabilidade dos projetos e equilibre a carga da equipe em um só lugar."
+    "subtitle": "Gerencie portais de clientes, acompanhe a rentabilidade dos projetos e equilibre a carga da equipe em um só lugar.",
+    "features": {
+      "utilization": "Utilização de recursos e da equipe",
+      "margins": "Orçamentos e margens de projetos",
+      "clientPortal": "Portal do cliente e faturamento",
+      "customFields": "Campos personalizados e modelos",
+      "billableTime": "Horas faturáveis e tabelas de preços",
+      "permissions": "Funções e permissões avançadas"
+    }
   }
 }

@@ -194,7 +194,16 @@
   "lockedWidgets": {
     "hideFor30Days": "隐藏 30 天",
     "menuAria": "小组件选项",
-    "unlockCta": "使用商业版解锁"
+    "unlockCta": "使用商业版解锁",
+    "team_utilization": {
+      "title": "团队利用率"
+    },
+    "project_margin": {
+      "title": "项目利润率"
+    },
+    "client_portal_activity": {
+      "title": "客户门户动态"
+    }
   },
   "memberOverage": {
     "summary": "您的套餐包含 {{seats}} 名成员，当前有 {{count}} 名。",
@@ -237,6 +246,14 @@
     "previewUtilization": "团队利用率",
     "previewMargin": "项目利润率",
     "title": "解锁完整的 Worklenz 商业版套件",
-    "subtitle": "在一处管理客户门户、跟踪项目盈利能力并平衡团队工作量。"
+    "subtitle": "在一处管理客户门户、跟踪项目盈利能力并平衡团队工作量。",
+    "features": {
+      "utilization": "资源与团队利用率",
+      "margins": "项目预算与利润率",
+      "clientPortal": "客户门户与开票",
+      "customFields": "自定义字段与模板",
+      "billableTime": "可计费工时与费率卡",
+      "permissions": "高级角色与权限"
+    }
   }
 }

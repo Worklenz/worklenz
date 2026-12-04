@@ -194,7 +194,16 @@
   "lockedWidgets": {
     "hideFor30Days": "30 Tage ausblenden",
     "menuAria": "Widget-Optionen",
-    "unlockCta": "Mit Business freischalten"
+    "unlockCta": "Mit Business freischalten",
+    "team_utilization": {
+      "title": "Teamauslastung"
+    },
+    "project_margin": {
+      "title": "Projektmarge"
+    },
+    "client_portal_activity": {
+      "title": "Aktivität im Kundenportal"
+    }
   },
   "memberOverage": {
     "summary": "Ihr Tarif umfasst {{seats}} Mitglieder, Sie haben {{count}}.",
@@ -237,6 +246,14 @@
     "previewUtilization": "Teamauslastung",
     "previewMargin": "Projektmarge",
     "title": "Das komplette Worklenz-Business-Paket freischalten",
-    "subtitle": "Verwalten Sie Kundenportale, verfolgen Sie die Projektrentabilität und verteilen Sie die Teamauslastung an einem Ort."
+    "subtitle": "Verwalten Sie Kundenportale, verfolgen Sie die Projektrentabilität und verteilen Sie die Teamauslastung an einem Ort.",
+    "features": {
+      "utilization": "Ressourcen- und Teamauslastung",
+      "margins": "Projektbudgets und Margen",
+      "clientPortal": "Kundenportal und Rechnungsstellung",
+      "customFields": "Benutzerdefinierte Felder und Vorlagen",
+      "billableTime": "Abrechenbare Stunden und Tarifkarten",
+      "permissions": "Erweiterte Rollen und Berechtigungen"
+    }
   }
 }
