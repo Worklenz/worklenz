@@ -22,20 +22,6 @@
     "title": "Google Agenda",
     "description": "Synchronisez vos tâches et vos délais avec Google Agenda pour gérer votre emploi du temps, définir des rappels et ne jamais manquer les étapes importantes du projet."
   },
-  "manage": "Gérer",
-  "aiAssistants": {
-    "title": "Assistants IA (MCP)",
-    "description": "Connectez Claude, Cursor et autres assistants IA compatibles MCP et gérez les accès actifs de l'espace de travail.",
-    "checkingStatus": "Vérification du statut",
-    "statusUnavailable": "Statut indisponible",
-    "guestUnavailable": "Non disponible pour les invités",
-    "planRequired": "Forfait Business",
-    "connectionCount": "Vos connexions : {{total}}",
-    "notConnected": "Non connecté",
-    "planRequiredDescription": "La connexion d’assistants IA nécessite un forfait Business.",
-    "viewPlans": "Voir les forfaits",
-    "manageConnections": "Gérer les connexions"
-  },
   "center": {
     "configuredForProject": "Configuré pour ce projet",
     "notConnectedToProject": "Non configuré pour ce projet",
@@ -51,7 +37,7 @@
     "searchPlaceholder": "Rechercher des intégrations",
     "categoryLabel": "Catégorie d’intégration",
     "allCategories": "Toutes les catégories",
-    "messaging": "Communication",
+    "messaging": "Messagerie",
     "development": "Développement",
     "imports": "Importations",
     "manageDescription": "Gérez Slack, GitHub et vos intégrations connectées.",
@@ -60,6 +46,27 @@
     "planPro": "Pro",
     "planEnterprise": "Entreprise",
     "notConnected": "Non connecté",
-    "aiAssistants": "Assistants IA"
-  }
+    "aiAssistants": "Assistants IA",
+    "projectViewLabel": "Vue des intégrations du projet",
+    "connectedTab": "Connectées à ce projet",
+    "exploreTab": "Explorer les intégrations",
+    "projectStatusError": "Certains statuts de connexion du projet n’ont pas pu être chargés.",
+    "retry": "Réessayer",
+    "noProjectConnections": "Aucune intégration n’est configurée pour ce projet. Explorez les intégrations pour en ajouter une."
+  },
+  "manage": "Gérer",
+  "aiAssistants": {
+    "title": "Assistants IA (MCP)",
+    "description": "Connectez Claude, Cursor et autres assistants IA compatibles MCP et gérez les accès actifs de l'espace de travail.",
+    "checkingStatus": "Vérification du statut",
+    "statusUnavailable": "Statut indisponible",
+    "guestUnavailable": "Non disponible pour les invités",
+    "planRequired": "Forfait Business",
+    "connectionCount": "Vos connexions : {{total}}",
+    "notConnected": "Non connecté",
+    "planRequiredDescription": "La connexion d’assistants IA nécessite un forfait Business.",
+    "viewPlans": "Voir les forfaits",
+    "manageConnections": "Gérer les connexions"
+  },
+  "loading": "Chargement"
 }

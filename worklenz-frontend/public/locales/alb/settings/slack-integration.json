@@ -144,5 +144,6 @@
     "success": "Hapësira e punës së Slack u lidh me sukses!",
     "error": "Dështoi lidhja e hapësirës së punës së Slack",
     "cancelled": "Instalimi i Slack u anulua"
-  }
+  },
+  "integrationName": "Slack"
 }

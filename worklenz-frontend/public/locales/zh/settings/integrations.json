@@ -22,20 +22,6 @@
     "title": "谷歌日历",
     "description": "将您的任务和截止日期与 Google Calendar 同步，以管理您的日程安排、设置提醒，并且永远不会错过重要的项目里程碑。"
   },
-  "manage": "管理",
-  "aiAssistants": {
-    "title": "AI 助手 (MCP)",
-    "description": "连接 Claude、Cursor 及其他兼容 MCP 的 AI 助手，并管理工作区的当前访问权限。",
-    "checkingStatus": "正在检查状态",
-    "statusUnavailable": "状态不可用",
-    "guestUnavailable": "访客无法使用",
-    "planRequired": "商业版",
-    "connectionCount": "您的连接数：{{total}}",
-    "notConnected": "未连接",
-    "planRequiredDescription": "连接 AI 助手需要商业版套餐。",
-    "viewPlans": "查看套餐",
-    "manageConnections": "管理连接"
-  },
   "center": {
     "configuredForProject": "已为此项目配置",
     "notConnectedToProject": "尚未为此项目配置",
@@ -60,6 +46,27 @@
     "planPro": "Pro",
     "planEnterprise": "企业版",
     "notConnected": "未连接",
-    "aiAssistants": "AI 助手"
-  }
+    "aiAssistants": "AI 助手",
+    "projectViewLabel": "项目集成视图",
+    "connectedTab": "已连接到此项目",
+    "exploreTab": "浏览集成",
+    "projectStatusError": "部分项目连接状态无法加载。",
+    "retry": "重试",
+    "noProjectConnections": "此项目尚未配置任何集成。浏览集成以添加。"
+  },
+  "manage": "管理",
+  "aiAssistants": {
+    "title": "AI 助手 (MCP)",
+    "description": "连接 Claude、Cursor 及其他兼容 MCP 的 AI 助手，并管理工作区的当前访问权限。",
+    "checkingStatus": "正在检查状态",
+    "statusUnavailable": "状态不可用",
+    "guestUnavailable": "访客无法使用",
+    "planRequired": "商业版",
+    "connectionCount": "您的连接数：{{total}}",
+    "notConnected": "未连接",
+    "planRequiredDescription": "连接 AI 助手需要商业版套餐。",
+    "viewPlans": "查看套餐",
+    "manageConnections": "管理连接"
+  },
+  "loading": "加载中"
 }

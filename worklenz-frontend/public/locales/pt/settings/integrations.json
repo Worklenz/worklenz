@@ -22,20 +22,6 @@
     "title": "Google Agenda",
     "description": "Sincronize suas tarefas e prazos com o Google Calendar para gerenciar sua agenda, definir lembretes e nunca perder marcos importantes do projeto."
   },
-  "manage": "Gerenciar",
-  "aiAssistants": {
-    "title": "Assistentes de IA (MCP)",
-    "description": "Conecte Claude, Cursor e outros assistentes de IA compatíveis com MCP e gerencie o acesso ativo do espaço de trabalho.",
-    "checkingStatus": "Verificando status",
-    "statusUnavailable": "Status indisponível",
-    "guestUnavailable": "Não disponível para convidados",
-    "planRequired": "Plano Business",
-    "connectionCount": "Suas conexões: {{total}}",
-    "notConnected": "Não conectado",
-    "planRequiredDescription": "Conectar assistentes de IA requer um plano Business.",
-    "viewPlans": "Ver planos",
-    "manageConnections": "Gerenciar conexões"
-  },
   "center": {
     "configuredForProject": "Configurado para este projeto",
     "notConnectedToProject": "Não configurado para este projeto",
@@ -60,6 +46,27 @@
     "planPro": "Pro",
     "planEnterprise": "Empresarial",
     "notConnected": "Não conectado",
-    "aiAssistants": "Assistentes de IA"
-  }
+    "aiAssistants": "Assistentes de IA",
+    "projectViewLabel": "Visualização de integrações do projeto",
+    "connectedTab": "Conectadas a este projeto",
+    "exploreTab": "Explorar integrações",
+    "projectStatusError": "Não foi possível carregar alguns status de conexão do projeto.",
+    "retry": "Tentar novamente",
+    "noProjectConnections": "Nenhuma integração está configurada para este projeto. Explore as integrações para adicionar uma."
+  },
+  "manage": "Gerenciar",
+  "aiAssistants": {
+    "title": "Assistentes de IA (MCP)",
+    "description": "Conecte Claude, Cursor e outros assistentes de IA compatíveis com MCP e gerencie o acesso ativo do espaço de trabalho.",
+    "checkingStatus": "Verificando status",
+    "statusUnavailable": "Status indisponível",
+    "guestUnavailable": "Não disponível para convidados",
+    "planRequired": "Plano Business",
+    "connectionCount": "Suas conexões: {{total}}",
+    "notConnected": "Não conectado",
+    "planRequiredDescription": "Conectar assistentes de IA requer um plano Business.",
+    "viewPlans": "Ver planos",
+    "manageConnections": "Gerenciar conexões"
+  },
+  "loading": "Carregando"
 }

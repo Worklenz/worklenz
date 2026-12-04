@@ -22,20 +22,6 @@
     "title": "Google Kalender",
     "description": "Synchronisieren Sie Ihre Aufgaben und Fristen mit Google Kalender, um Ihren Zeitplan zu verwalten, Erinnerungen einzustellen und wichtige Projektmeilensteine nicht zu verpassen."
   },
-  "manage": "Verwalten",
-  "aiAssistants": {
-    "title": "KI-Assistenten (MCP)",
-    "description": "Verbinden Sie Claude, Cursor und andere MCP-kompatible KI-Assistenten und verwalten Sie den aktiven Arbeitsbereich-Zugriff.",
-    "checkingStatus": "Status wird geprüft",
-    "statusUnavailable": "Status nicht verfügbar",
-    "guestUnavailable": "Für Gäste nicht verfügbar",
-    "planRequired": "Business-Tarif",
-    "connectionCount": "Ihre Verbindungen: {{total}}",
-    "notConnected": "Nicht verbunden",
-    "planRequiredDescription": "Zum Verbinden von KI-Assistenten ist ein Business-Tarif erforderlich.",
-    "viewPlans": "Tarife ansehen",
-    "manageConnections": "Verbindungen verwalten"
-  },
   "center": {
     "configuredForProject": "Für dieses Projekt konfiguriert",
     "notConnectedToProject": "Für dieses Projekt nicht konfiguriert",
@@ -60,6 +46,27 @@
     "planPro": "Pro",
     "planEnterprise": "Enterprise",
     "notConnected": "Nicht verbunden",
-    "aiAssistants": "KI-Assistenten"
-  }
+    "aiAssistants": "KI-Assistenten",
+    "projectViewLabel": "Ansicht der Projektintegrationen",
+    "connectedTab": "Mit diesem Projekt verbunden",
+    "exploreTab": "Integrationen entdecken",
+    "projectStatusError": "Einige Verbindungsstatus des Projekts konnten nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "noProjectConnections": "Für dieses Projekt sind keine Integrationen konfiguriert. Entdecken Sie Integrationen, um eine hinzuzufügen."
+  },
+  "manage": "Verwalten",
+  "aiAssistants": {
+    "title": "KI-Assistenten (MCP)",
+    "description": "Verbinden Sie Claude, Cursor und andere MCP-kompatible KI-Assistenten und verwalten Sie den aktiven Arbeitsbereich-Zugriff.",
+    "checkingStatus": "Status wird geprüft",
+    "statusUnavailable": "Status nicht verfügbar",
+    "guestUnavailable": "Für Gäste nicht verfügbar",
+    "planRequired": "Business-Tarif",
+    "connectionCount": "Ihre Verbindungen: {{total}}",
+    "notConnected": "Nicht verbunden",
+    "planRequiredDescription": "Zum Verbinden von KI-Assistenten ist ein Business-Tarif erforderlich.",
+    "viewPlans": "Tarife ansehen",
+    "manageConnections": "Verbindungen verwalten"
+  },
+  "loading": "Wird geladen"
 }

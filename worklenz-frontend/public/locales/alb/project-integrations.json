@@ -54,6 +54,7 @@
   "businessPlan": "Biznes",
   "center": {
     "title": "Qendra e integrimeve",
-    "teamScope": "Integrimet e ekipit. Opsionet e projektit janë në menunë e integrimeve të projektit."
+    "teamScope": "Integrimet e ekipit. Opsionet e projektit janë në menunë e integrimeve të projektit.",
+    "projectTitle": "Integrimet · {{project}}"
   }
 }
