@@ -46,5 +46,10 @@
     "planPro": "Pro",
     "planEnterprise": "Enterprise",
     "notConnected": "Nicht verbunden"
+  },
+  "manage": "Verwalten",
+  "aiAssistants": {
+    "title": "KI-Assistenten (MCP)",
+    "description": "Verbinden Sie Claude, Cursor und andere MCP-kompatible KI-Assistenten und verwalten Sie den aktiven Arbeitsbereich-Zugriff."
   }
 }

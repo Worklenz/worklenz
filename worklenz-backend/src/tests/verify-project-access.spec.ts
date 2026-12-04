@@ -5,6 +5,15 @@ jest.mock("../config/db", () => ({
   },
 }));
 
+jest.mock("../redis/client", () => ({
+  redisClient: {
+    isOpen: false,
+    get: jest.fn(),
+    setEx: jest.fn(),
+    del: jest.fn(),
+  },
+}));
+
 jest.mock("../shared/utils", () => ({
   log_error: jest.fn(),
 }));
@@ -209,13 +218,36 @@ describe("verify-project-access middleware", () => {
         .mockResolvedValueOnce(createQueryResult([{ id: 1 }])) // active in team-a
         .mockResolvedValueOnce(createQueryResult([{ team_id: "team-b" }])) // project is in team-b
         .mockResolvedValueOnce(createQueryResult([{ owner: true, admin_role: false }])) // user has owner role in team-b
-        .mockResolvedValueOnce(createQueryResult([{ activate_team: true }])); // activate_team function
+        .mockResolvedValueOnce(createQueryResult([{ id: "u-multi" }])); // conditional active_team update
 
       const middleware = verifyProjectAccess("params", "id");
       await middleware(req, res, next);
 
       expect(next).toHaveBeenCalled();
       expect(req.user.team_id).toBe("team-b"); // auto switched
+    });
+
+    it("does not auto-switch teams while a manual switch suppress window is active", async () => {
+      const req = createMockRequest({
+        user: { id: "u-multi", team_id: "team-a" },
+        params: { id: "p-teamb" },
+      });
+      const res = createMockResponse();
+      const next = jest.fn();
+
+      mockedDb.query
+        .mockResolvedValueOnce(createQueryResult([{ id: 1 }])) // active in team-a
+        .mockResolvedValueOnce(createQueryResult([{ team_id: "team-b" }])) // project is in team-b
+        .mockResolvedValueOnce(createQueryResult([{ owner: true, admin_role: false }])) // role in team-b
+        .mockResolvedValueOnce(createQueryResult([])); // atomic switch suppressed
+
+      const middleware = verifyProjectAccess("params", "id");
+      await middleware(req, res, next);
+
+      expect(res.statusCode).toBe(403);
+      expect(next).not.toHaveBeenCalled();
+      expect(req.user.team_id).toBe("team-a");
+      expect(mockedDb.query.mock.calls.some(call => String(call[0]).includes("manual_team_switch_until"))).toBe(true);
     });
 
     it("returns 500 when database throws an error", async () => {
@@ -336,5 +368,50 @@ describe("verify-project-access middleware", () => {
       const access = await userHasProjectAccessInTeam("p-1", "u-member", "t-1", false, false);
       expect(access).toBe(true);
     });
+  });
+});
+
+describe("verify-project-access middleware with MCP tokens", () => {
+  beforeEach(() => {
+    jest.resetAllMocks();
+    const { checkProjectRolePermission } = jest.requireMock("../shared/project-role-permissions");
+    checkProjectRolePermission.mockResolvedValue({ allowed: true });
+  });
+
+  const mcpRequest = () => {
+    const req = createMockRequest({
+      user: { id: "u-1", team_id: "t-1", owner: true },
+      params: { id: "p-1" },
+    });
+    (req as any).mcpAuth = { teamId: "t-1" };
+    return req;
+  };
+
+  it("refuses a project in another workspace without switching the active team", async () => {
+    mockedDb.query
+      .mockResolvedValueOnce(createQueryResult([{ ok: 1 }])) // active membership
+      .mockResolvedValueOnce(createQueryResult([{ team_id: "t-2" }])); // project team
+    const res = createMockResponse();
+    const next = jest.fn();
+
+    await verifyProjectAccess("params", "id")(mcpRequest(), res, next);
+
+    expect(res.statusCode).toBe(403);
+    expect(next).not.toHaveBeenCalled();
+    expect(mockedDb.query).toHaveBeenCalledTimes(2);
+  });
+
+  it("limits the non-guest check to the connection's workspace", async () => {
+    mockedDb.query.mockResolvedValueOnce(createQueryResult([]));
+    const res = createMockResponse();
+    const next = jest.fn();
+
+    await verifyNonGuestProjectAccess("params", "id")(mcpRequest(), res, next);
+
+    expect(res.statusCode).toBe(403);
+    expect(next).not.toHaveBeenCalled();
+    const [sql, params] = mockedDb.query.mock.calls[0] as unknown as [string, unknown[]];
+    expect(sql).toContain("p.team_id = $3");
+    expect(params).toEqual(["p-1", "u-1", "t-1"]);
   });
 });

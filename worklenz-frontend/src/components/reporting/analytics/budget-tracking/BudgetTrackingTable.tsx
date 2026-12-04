@@ -3,6 +3,12 @@ import { Flex, Table, Tag, Typography, theme } from '@/shared/antd-imports';
 import type { ColumnsType } from 'antd/es/table';
 import { useTranslation } from 'react-i18next';
 import { getClientTablePagination } from '@/lib/reporting/analytics-table-pagination';
+import {
+  budgetAlertColor,
+  budgetBurnPctColor,
+  budgetRemainingColor,
+  budgetSpentColor,
+} from '@/lib/reporting/analytics-table-value-colors';
 import type {
   BudgetAlert,
   BudgetTrackingRow,
@@ -21,18 +27,7 @@ const fmtMoney = (value: number, currency = 'USD'): string =>
     maximumFractionDigits: 0,
   }).format(value)}`;
 
-const burnColor = (pct: number): string => {
-  if (pct > 85) return '#ff4d4f';
-  if (pct > 65) return '#faad14';
-  return '#52c41a';
-};
-
-const alertColor = (alert: BudgetAlert): string => {
-  if (alert === 'high') return '#ff4d4f';
-  if (alert === 'watch') return '#faad14';
-  if (alert === 'ok') return '#52c41a';
-  return 'default';
-};
+const alertTagColor = (alert: BudgetAlert): string => budgetAlertColor(alert) || 'default';
 
 export const BudgetTrackingTable: React.FC<BudgetTrackingTableProps> = ({
   projects,
@@ -49,6 +44,7 @@ export const BudgetTrackingTable: React.FC<BudgetTrackingTableProps> = ({
         key: 'project_name',
         width: 200,
         ellipsis: true,
+        // Series names are already decoded by the analytics API.
         sorter: (a, b) => a.project_name.localeCompare(b.project_name),
         render: (name: string, record) => (
           <Flex align="center" gap={8}>
@@ -71,7 +67,8 @@ export const BudgetTrackingTable: React.FC<BudgetTrackingTableProps> = ({
         key: 'client_name',
         width: 150,
         ellipsis: true,
-        sorter: (a, b) => (a.client_name || '').localeCompare(b.client_name || ''),
+        sorter: (a, b) =>
+          (a.client_name || '').localeCompare(b.client_name || ''),
         render: (value: string | null) =>
           value ? <Text>{value}</Text> : <Text type="secondary">—</Text>,
       },
@@ -80,7 +77,7 @@ export const BudgetTrackingTable: React.FC<BudgetTrackingTableProps> = ({
         dataIndex: 'budget',
         key: 'budget',
         width: 130,
-        align: 'right',
+        align: 'left',
         sorter: (a, b) => a.budget - b.budget,
         render: (value: number, record) =>
           record.has_budget ? (
@@ -96,10 +93,10 @@ export const BudgetTrackingTable: React.FC<BudgetTrackingTableProps> = ({
         dataIndex: 'spent',
         key: 'spent',
         width: 130,
-        align: 'right',
+        align: 'left',
         sorter: (a, b) => a.spent - b.spent,
         render: (value: number, record) => (
-          <Text strong style={{ color: record.burn_pct > 85 ? '#ff4d4f' : undefined }}>
+          <Text strong style={{ color: budgetSpentColor(record.burn_pct) || undefined }}>
             {fmtMoney(value, record.currency)}
           </Text>
         ),
@@ -109,11 +106,11 @@ export const BudgetTrackingTable: React.FC<BudgetTrackingTableProps> = ({
         dataIndex: 'remaining',
         key: 'remaining',
         width: 130,
-        align: 'right',
+        align: 'left',
         sorter: (a, b) => a.remaining - b.remaining,
         render: (value: number, record) =>
           record.has_budget ? (
-            <Text strong style={{ color: value < 0 ? '#ff4d4f' : '#52c41a' }}>
+            <Text strong style={{ color: budgetRemainingColor(value) }}>
               {fmtMoney(value, record.currency)}
             </Text>
           ) : (
@@ -124,11 +121,13 @@ export const BudgetTrackingTable: React.FC<BudgetTrackingTableProps> = ({
         title: t('btColBurn', { defaultValue: 'Burn rate' }),
         key: 'burn',
         width: 110,
-        align: 'right',
+        align: 'left',
         sorter: (a, b) => a.burn_pct - b.burn_pct,
         render: (_: unknown, record) =>
           record.has_budget ? (
-            <Text style={{ color: burnColor(record.burn_pct) }}>{record.burn_pct}%</Text>
+            <Text style={{ color: budgetBurnPctColor(record.burn_pct) }}>
+              {record.burn_pct}%
+            </Text>
           ) : (
             <Text type="secondary">—</Text>
           ),
@@ -154,7 +153,7 @@ export const BudgetTrackingTable: React.FC<BudgetTrackingTableProps> = ({
                 : alert === 'ok'
                   ? t('btAlertOk', { defaultValue: 'OK' })
                   : t('btAlertNone', { defaultValue: 'None' });
-          return <Tag color={alertColor(alert)}>{alertLabel}</Tag>;
+          return <Tag color={alertTagColor(alert)}>{alertLabel}</Tag>;
         },
       },
     ],

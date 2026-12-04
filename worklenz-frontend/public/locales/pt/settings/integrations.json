@@ -46,5 +46,10 @@
     "planPro": "Pro",
     "planEnterprise": "Empresarial",
     "notConnected": "Não conectado"
+  },
+  "manage": "Gerenciar",
+  "aiAssistants": {
+    "title": "Assistentes de IA (MCP)",
+    "description": "Conecte Claude, Cursor e outros assistentes de IA compatíveis com MCP e gerencie o acesso ativo do espaço de trabalho."
   }
 }

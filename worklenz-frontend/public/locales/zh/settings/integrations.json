@@ -46,5 +46,10 @@
     "planPro": "Pro",
     "planEnterprise": "企业版",
     "notConnected": "未连接"
+  },
+  "manage": "管理",
+  "aiAssistants": {
+    "title": "AI 助手 (MCP)",
+    "description": "连接 Claude、Cursor 及其他兼容 MCP 的 AI 助手，并管理工作区的当前访问权限。"
   }
 }

@@ -13,6 +13,7 @@ import {
   Tooltip,
   Typography,
   message,
+  theme,
 } from '@/shared/antd-imports';
 import {
   CheckCircleOutlined,
@@ -29,6 +30,7 @@ import { IntegrationTile } from '@/components/settings/integrations/IntegrationT
 /** Team-level GitHub connection card for Settings > Integrations. */
 export const GithubIntegrationCard = () => {
   const { t } = useTranslation('github-integration');
+  const { token } = theme.useToken();
   const [messageApi, contextHolder] = message.useMessage();
 
   const [status, setStatus] = useState<IGithubStatus | null>(null);

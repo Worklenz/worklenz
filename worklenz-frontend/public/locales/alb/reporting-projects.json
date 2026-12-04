@@ -6,6 +6,7 @@
   "excelButton": "Excel",
   "projectColumn": "Projekti",
   "estimatedVsActualColumn": "Vlerësuar vs Aktual",
+  "estimatedVsActualTooltip": "Totalet për të gjithë kohën, përfshirë detyrat e arkivuara",
   "tasksProgressColumn": "Progresi i Detyrave",
   "lastActivityColumn": "Aktiviteti i Fundit",
   "statusColumn": "Statusi",

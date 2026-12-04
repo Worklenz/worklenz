@@ -5,7 +5,14 @@ import { resolveNextOccurrence } from "./recurring-occurrence";
 import db from "../config/db";
 import { IRecurringSchedule, ITaskTemplate } from "../interfaces/recurring-tasks";
 import moment from "moment-timezone";
-import TasksController from "../controllers/tasks-controller";
+import { NotificationsService } from "../services/notifications/notifications.service";
+
+interface IRecurringAssignmentNotification {
+  reporterId: string;
+  taskId: string;
+  userId: string;
+  teamId: string;
+}
 
 const TIME = process.env.RECURRING_JOBS_INTERVAL || "0 11 * * *";
 const TIME_FORMAT = "YYYY-MM-DD";
@@ -48,12 +55,38 @@ async function releaseAdvisoryLock(client: PoolClient): Promise<void> {
   await client.query("SELECT pg_advisory_unlock($1);", [ADVISORY_LOCK_ID]);
 }
 
+/**
+ * Notify assignees after a recurring occurrence is committed.
+ * Mirrors create_task / quick-assign flows: in-app bell + email queue via
+ * notify_task_assignment_update, plus real-time socket push.
+ */
+export async function notifyRecurringTaskAssignees(
+  assignments: IRecurringAssignmentNotification[]
+): Promise<void> {
+  for (const assignment of assignments) {
+    try {
+      await NotificationsService.createTaskUpdate(
+        "ASSIGN",
+        assignment.reporterId,
+        assignment.taskId,
+        assignment.userId,
+        assignment.teamId
+      );
+    } catch (error) {
+      // Don't fail the cron tick if a single notification fails
+      log_error(error);
+    }
+  }
+}
+
 // Create a single recurring task from a template
 async function createSingleRecurringTask(
   template: ITaskTemplate & IRecurringSchedule,
   nextEndDate: moment.Moment
 ): Promise<boolean> {
   const client = await db.pool.connect();
+  const pendingNotifications: IRecurringAssignmentNotification[] = [];
+
   try {
     await client.query("BEGIN");
 
@@ -85,17 +118,31 @@ async function createSingleRecurringTask(
       return false;
     }
 
-    // Assign team members
+    // Assign team members (queue notifications until after COMMIT — notify_* uses a
+    // separate pool connection and cannot see this uncommitted task)
     if (template.assignees && Array.isArray(template.assignees)) {
       for (const assignee of template.assignees) {
         if (assignee.team_member_id && assignee.assigned_by) {
-          const assignQuery = `SELECT create_bulk_task_assignees($1,$2,$3,$4)`;
-          await client.query(assignQuery, [
+          const assignQuery = `SELECT create_bulk_task_assignees($1,$2,$3,$4) AS assignment`;
+          const assignResult = await client.query(assignQuery, [
             assignee.team_member_id,
             template.project_id,
             createdTask.id,
             assignee.assigned_by
           ]);
+          const assignment = assignResult.rows[0]?.assignment as {
+            user_id?: string;
+            team_id?: string;
+          } | undefined;
+
+          if (assignment?.user_id && assignment?.team_id) {
+            pendingNotifications.push({
+              reporterId: assignee.assigned_by,
+              taskId: createdTask.id,
+              userId: assignment.user_id,
+              teamId: assignment.team_id,
+            });
+          }
         }
       }
     }
@@ -122,6 +169,11 @@ async function createSingleRecurringTask(
 
     await client.query("COMMIT");
     log(`Created recurring task "${template.name}" due ${nextEndDate.format(TIME_FORMAT)}`);
+
+    if (pendingNotifications.length > 0) {
+      await notifyRecurringTaskAssignees(pendingNotifications);
+    }
+
     return true;
   } catch (error: any) {
     await client.query("ROLLBACK");

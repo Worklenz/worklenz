@@ -25,8 +25,13 @@
     "notConnected": "Not connected"
   },
   "connect": "Connect",
+  "manage": "Manage",
   "comingSoon": "Coming Soon",
   "availableSoon": "Available Soon",
+  "aiAssistants": {
+    "title": "AI Assistants (MCP)",
+    "description": "Connect Claude, Cursor, and other MCP-compatible AI assistants and manage active workspace access."
+  },
   "slack": {
     "title": "Slack",
     "description": "Integrate Slack to receive real-time notifications, create tasks, and sync your team."

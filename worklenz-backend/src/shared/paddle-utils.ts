@@ -100,8 +100,8 @@ export async function checkTeamSubscriptionStatus(team_id: string) {
                       COALESCE(
                         (SELECT name FROM licensing_pricing_plans lpp
                          JOIN licensing_user_subscriptions lus2 ON lpp.id = lus2.plan_id
-                         WHERE lus2.user_id = ud.user_id AND lus2.status IN ('active', 'trialing')
-                         ORDER BY CASE WHEN lus2.status = 'trialing' THEN 1 ELSE 2 END
+                         WHERE lus2.user_id = ud.user_id AND lus2.status IN ('active', 'trialing', 'past_due')
+                         ORDER BY CASE WHEN lus2.status = 'trialing' THEN 1 WHEN lus2.status = 'active' THEN 2 ELSE 3 END
                          LIMIT 1),
                         (SELECT CASE
                            WHEN tier_name = 'BUSINESS_LARGE' THEN 'business'
@@ -116,8 +116,8 @@ export async function checkTeamSubscriptionStatus(team_id: string) {
                       COALESCE(
                         (SELECT user_limit FROM licensing_pricing_plans lpp 
                          JOIN licensing_user_subscriptions lus2 ON lpp.id = lus2.plan_id 
-                         WHERE lus2.user_id = ud.user_id AND lus2.status IN ('active', 'trialing')
-                         ORDER BY CASE WHEN lus2.status = 'trialing' THEN 1 ELSE 2 END
+                         WHERE lus2.user_id = ud.user_id AND lus2.status IN ('active', 'trialing', 'past_due')
+                         ORDER BY CASE WHEN lus2.status = 'trialing' THEN 1 WHEN lus2.status = 'active' THEN 2 ELSE 3 END
                          LIMIT 1),
                         (SELECT max_users FROM licensing_plan_trials pt
                          JOIN licensing_plan_tiers lpt ON pt.plan_tier_id = lpt.id
@@ -232,7 +232,8 @@ export async function getOwnerIdByTeam(teamId: string) {
 export async function getCurrentProjectsCount(owner_id: string) {
   const projects_counts_q = `SELECT COUNT(*)
     FROM projects
-    WHERE team_id IN (SELECT id FROM teams WHERE owner_id = $1);`;
+    WHERE team_id IN (SELECT id FROM teams WHERE owner_id = $1)
+      AND COALESCE(archived_for_team, FALSE) = FALSE;`;
   const result = await db.query(projects_counts_q, [owner_id]);
   const [data] = result.rows;
 

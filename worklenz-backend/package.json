@@ -1,6 +1,6 @@
 {
   "name": "worklenz-backend",
-  "version": "3.0.0",
+  "version": "3.4.4",
   "private": true,
   "engines": {
     "npm": ">=8.11.0",
@@ -48,7 +48,8 @@
     "build:addons": "node scripts/build-addons.js",
     "migrate:bootstrap": "node scripts/migrate-bootstrap.js",
     "migrate:reconcile-legacy-ids": "node scripts/reconcile-legacy-migration-ids.js",
-    "migrate:validate-ids": "node scripts/validate-migration-ids.js"
+    "migrate:validate-ids": "node scripts/validate-migration-ids.js",
+    "sample:analytics-pdf": "ts-node --transpile-only -O \"{\\\"module\\\":\\\"commonjs\\\",\\\"jsx\\\":\\\"react-jsx\\\"}\" scripts/generate-sample-analytics-pdf.ts"
   },
   "jestSonar": {
     "reportPath": "coverage",
@@ -58,22 +59,24 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.952.0",
     "@aws-sdk/client-ses": "^3.378.0",
+    "@aws-sdk/client-sesv2": "^3.1161.0",
     "@aws-sdk/s3-request-presigner": "^3.378.0",
     "@aws-sdk/util-format-url": "^3.357.0",
     "@azure/storage-blob": "^12.27.0",
     "@fontsource/noto-sans": "^5.3.0",
     "@fontsource/noto-sans-sinhala": "^5.3.0",
     "@fontsource/noto-sans-tamil": "^5.3.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@react-pdf/renderer": "^3.4.5",
     "@reductoai/portable-fonts": "^0.0.5",
     "@slack/events-api": "^3.0.1",
-    "@slack/interactive-messages": "^2.0.2",
     "@slack/web-api": "^7.11.0",
     "archiver": "^7.0.1",
     "axios": "^1.20.0",
-    "bcrypt": "^5.1.0",
+    "bcrypt": "^6.0.0",
     "bluebird": "^3.7.2",
     "chartjs-to-image": "^1.2.1",
+    "chartsheet": "^0.3.2",
     "compression": "^1.8.2",
     "connect-flash": "^0.1.1",
     "connect-pg-simple": "^10.0.0",
@@ -95,7 +98,7 @@
     "helmet": "^6.2.0",
     "hpp": "^0.2.3",
     "http-errors": "^2.0.0",
-    "i18next": "^23.16.8",
+    "i18next": "^26.7.2",
     "i18next-fs-backend": "^2.6.8",
     "jsonschema": "^1.4.1",
     "jsonwebtoken": "^9.0.1",
@@ -129,7 +132,8 @@
     "uglify-js": "^3.17.4",
     "winston": "^3.10.0",
     "worklenz-backend": "file:",
-    "xss-filters": "^1.2.7"
+    "xss-filters": "^1.2.7",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@babel/plugin-proposal-decorators": "^7.29.7",
@@ -184,7 +188,7 @@
     "@typescript-eslint/eslint-plugin": "^5.62.0",
     "@typescript-eslint/parser": "^5.62.0",
     "chokidar": "^3.5.3",
-    "concurrently": "^9.1.2",
+    "concurrently": "^9.2.5",
     "cpx2": "^8.0.0",
     "esbuild": "^0.25.8",
     "esbuild-envfile-plugin": "^1.0.5",
@@ -203,12 +207,18 @@
     "terser": "^5.40.0",
     "ts-jest": "^28.0.8",
     "ts-node": "^10.9.1",
-    "typescript": "^4.9.5",
+    "typescript": "^5.9.3",
     "yamljs": "^0.3.0"
   },
   "overrides": {
     "passport-custom": {
       "@types/express": "$@types/express"
+    },
+    "exceljs": {
+      "uuid": "^11.1.1"
+    },
+    "archiver-utils": {
+      "glob": "^14.0.6"
     }
   },
   "allowScripts": {

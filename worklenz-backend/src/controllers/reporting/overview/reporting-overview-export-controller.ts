@@ -2,6 +2,7 @@ import HandleExceptions from "../../../decorators/handle-exceptions";
 import { IWorkLenzRequest } from "../../../interfaces/worklenz-request";
 import { IWorkLenzResponse } from "../../../interfaces/worklenz-response";
 import ReportingOverviewBase from "./reporting-overview-base";
+import { includeArchivedProjects } from "../reporting-rules";
 import { ReportingExportModel } from "../../../models/reporting-export";
 import { formatDuration, formatLogText, getColor, int } from "../../../shared/utils";
 import moment from "moment";
@@ -16,7 +17,7 @@ export default class ReportingOverviewExportController extends ReportingOverview
   public static async getProjects(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
     // teamId is $1, size is $2, offset is $3, so search params start at $4
     const { searchQuery, searchParams, sortField, sortOrder, size, offset } = this.toPaginationOptions(req.query, ["p.name"], false, 4);
-    const archived = req.query.archived === "true";
+    const archived = includeArchivedProjects(req.query.archived);
 
     const teamId = req.query.team as string;
 
@@ -391,8 +392,9 @@ export default class ReportingOverviewExportController extends ReportingOverview
 
     // set table data
     for (const item of results) {
-      const time_spent = { hours: ~~(item.total_minutes_spent / 60), minutes: item.total_minutes_spent % 60 };
-      item.total_minutes_spent = Math.ceil(item.total_seconds_spent / 60);
+      const loggedMinutes = Math.ceil(Number(item.total_seconds_spent || 0) / 60);
+      const time_spent = { hours: ~~(loggedMinutes / 60), minutes: loggedMinutes % 60 };
+      item.total_minutes_spent = loggedMinutes;
 
       sheet.addRow({
         task: item.name,
@@ -426,7 +428,7 @@ export default class ReportingOverviewExportController extends ReportingOverview
 
     const { duration, date_range, only_single_member, archived} = req.query;
 
-    const includeArchived = req.query.archived === "true";
+    const includeArchived = includeArchivedProjects(req.query.archived);
 
     let dateRange: string[] = [];
     if (typeof date_range === "string") {
@@ -514,7 +516,7 @@ export default class ReportingOverviewExportController extends ReportingOverview
     const projectName = (req.query.project_name as string)?.trim() || null;
     const teamName = (req.query.team_name as string)?.trim() || "";
 
-    const includeArchived = req.query.archived === "true";
+    const includeArchived = includeArchivedProjects(req.query.archived);
 
     const results = await ReportingExportModel.getMemberTasks(
       teamMemberId as string,
@@ -601,7 +603,7 @@ export default class ReportingOverviewExportController extends ReportingOverview
     const projectId = (req.query.project_id as string)?.trim() || null;
     const projectName = (req.query.project_name as string)?.trim() || null;
 
-    const includeArchived = req.query.archived === "true";
+    const includeArchived = includeArchivedProjects(req.query.archived);
 
     const results = await ReportingExportModel.getMemberTasks(teamMemberId as string, projectId,  "false", "", [], includeArchived, req.user?.id as string);
 

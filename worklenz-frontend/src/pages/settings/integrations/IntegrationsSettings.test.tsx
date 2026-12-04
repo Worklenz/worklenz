@@ -11,6 +11,8 @@ vi.mock('react-i18next', () => ({
     t: (key: string, options?: { defaultValue?: string }) => options?.defaultValue ?? key,
   }),
 }));
+const navigate = vi.fn();
+vi.mock('react-router-dom', () => ({ useNavigate: () => navigate }));
 vi.mock('@/addons/addon-slots', () => ({ getAddonSlotItems: vi.fn() }));
 vi.mock('@/api/slack/slack.api.service', () => ({ slackApiService: { getProjectChannelConfigs: vi.fn() } }));
 vi.mock('@/api/github/github.api.service', () => ({ githubApiService: { getProjectRepositories: vi.fn() } }));
@@ -37,6 +39,12 @@ describe('IntegrationsSettings', () => {
     await userEvent.type(screen.getByRole('searchbox', { name: 'Search integrations' }), 'unknown');
     expect(screen.getByText('No integrations found.')).toBeInTheDocument();
     expect(screen.queryByText('Slack integration')).not.toBeInTheDocument();
+  });
+
+  it('opens AI assistant settings from the catalog', async () => {
+    render(<IntegrationsSettings />);
+    await userEvent.click(screen.getByRole('button', { name: 'AI Assistants (MCP)' }));
+    expect(navigate).toHaveBeenCalledWith('/worklenz/settings/ai-assistants');
   });
 
   it('filters the built-in cards through category navigation', async () => {

@@ -1,7 +1,11 @@
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 CREATE ROLE worklenz_client;
 
-GRANT CONNECT ON DATABASE worklenz_db TO worklenz_client;
+DO $$
+BEGIN
+  EXECUTE format('GRANT CONNECT ON DATABASE %I TO worklenz_client', current_database());
+END
+$$;
 GRANT INSERT, SELECT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO worklenz_client;
 
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO worklenz_client;
@@ -27,5 +31,14 @@ GRANT SELECT ON sys_project_statuses TO worklenz_client;
 REVOKE ALL PRIVILEGES ON sys_project_healths FROM worklenz_client;
 GRANT SELECT ON sys_project_healths TO worklenz_client;
 
-CREATE USER worklenz_backend WITH PASSWORD 'n?&bb24=aWmnw+G@';
+-- Role created without a hardcoded default password. To enable password login for this
+-- role, set a strong password in your deployment environment:
+--   ALTER ROLE worklenz_backend WITH LOGIN PASSWORD 'your_secure_password';
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = 'worklenz_backend') THEN
+    CREATE ROLE worklenz_backend WITH NOLOGIN;
+  END IF;
+END
+$$;
 GRANT worklenz_client TO worklenz_backend;

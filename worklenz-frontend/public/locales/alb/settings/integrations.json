@@ -46,5 +46,10 @@
     "planPro": "Pro",
     "planEnterprise": "Enterprise",
     "notConnected": "Nuk është lidhur"
+  },
+  "manage": "Menaxho",
+  "aiAssistants": {
+    "title": "Asistentët AI (MCP)",
+    "description": "Lidhni Claude, Cursor dhe asistentë të tjerë AI të pajtueshëm me MCP dhe menaxhoni aksesin aktiv të hapësirës së punës."
   }
 }

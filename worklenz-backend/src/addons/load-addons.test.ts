@@ -2,7 +2,7 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import type { Express } from "express";
-import { loadAddonRouters, resolveAddonDir, startAddonWorkers, stopAddonWorkers } from "./load-addons";
+import { loadAddonRouters, resolveAddonDir, startAddonJobs, startAddonWorkers, stopAddonWorkers } from "./load-addons";
 
 describe("resolveAddonDir", () => {
   let root: string;
@@ -24,11 +24,12 @@ describe("resolveAddonDir", () => {
     expect(resolveAddonDir("test-addon")).toBe(addonDir);
   });
 
-  it("prefers a directly installed add-on", () => {
+  it("prefers the private add-on repository over a directly installed copy", () => {
     const direct = path.join(root, "addons", "test-addon");
     fs.mkdirSync(direct, { recursive: true });
-    fs.mkdirSync(path.join(root, "addons", "worklenz-addons", "test-addon"), { recursive: true });
-    expect(resolveAddonDir("test-addon")).toBe(direct);
+    const nested = path.join(root, "addons", "worklenz-addons", "test-addon");
+    fs.mkdirSync(nested, { recursive: true });
+    expect(resolveAddonDir("test-addon")).toBe(nested);
   });
 
   it("returns null for a missing add-on", () => {
@@ -73,6 +74,34 @@ describe("add-on opt-in entry points", () => {
       else process.env.ENABLED_ADDONS = previous;
       delete globals.__addonStart;
       delete globals.__addonStop;
+      cwd.mockRestore();
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("starts a job without the lifecycle flag only through startAddonJobs", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "worklenz-addon-job-"));
+    const addon = path.join(root, "addons", "test-job");
+    fs.mkdirSync(path.join(addon, "backend"), { recursive: true });
+    fs.writeFileSync(path.join(addon, "backend", "routes.js"), `
+      module.exports = { default: () => {},
+        start: () => { global.__addonJobRuns = (global.__addonJobRuns || 0) + 1; } };
+    `);
+    const globals = global as typeof globalThis & { __addonJobRuns?: number };
+    const previous = process.env.ENABLED_ADDONS;
+    const cwd = jest.spyOn(process, "cwd").mockReturnValue(root);
+    try {
+      process.env.ENABLED_ADDONS = "test-job";
+      loadAddonRouters({ use: jest.fn() } as unknown as Express);
+      startAddonWorkers();
+      await Promise.resolve();
+      expect(globals.__addonJobRuns).toBeUndefined();
+      startAddonJobs();
+      expect(globals.__addonJobRuns).toBe(1);
+    } finally {
+      if (previous === undefined) delete process.env.ENABLED_ADDONS;
+      else process.env.ENABLED_ADDONS = previous;
+      delete globals.__addonJobRuns;
       cwd.mockRestore();
       fs.rmSync(root, { recursive: true, force: true });
     }

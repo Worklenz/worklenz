@@ -437,8 +437,8 @@ const ImprovedTaskFiltersContainer: React.FC<ImprovedTaskFiltersProps> = ({
   >(null);
   const filterSectionsData = useFilterData(position);
   const visibleFilterSections = useMemo(() => {
-    if (mode !== 'backlog') return filterSectionsData;
-    // The Backlog is always grouped by sprint, so sprint filtering and grouping are fixed.
+    if (mode !== 'backlog' && mode !== 'sprint') return filterSectionsData;
+    // Backlog/Sprints are always grouped by sprint, so sprint filtering and grouping are fixed.
     return filterSectionsData.filter(section => section.id !== 'phase' && section.id !== 'groupBy');
   }, [filterSectionsData, mode]);
   const isDataLoaded = useMemo(() => visibleFilterSections.length > 0, [visibleFilterSections]);
@@ -460,8 +460,8 @@ const ImprovedTaskFiltersContainer: React.FC<ImprovedTaskFiltersProps> = ({
   const canConfigure = isOwnerOrAdmin || isProjectManager;
   const projectType = useAppSelector(state => state.projectReducer.project?.project_type);
   const isSoftwareProject = isSoftwareProjectType(projectType);
-  const isBacklogMode = mode === 'backlog';
-  /** Software Backlog and Board show only search and quick filters, like the prototype toolbar. */
+  const isBacklogMode = mode === 'backlog' || mode === 'sprint';
+  /** Software Backlog/Sprints and Board show only search and quick filters, like the prototype toolbar. */
   const isCompactToolbar = isSoftwareProject && (isBacklogMode || position === 'board');
   const currentGroupBySection = filterSectionsData.find(s => s.id === 'groupBy');
   const currentGroupByValue = currentGroupBySection?.selectedValues[0] || 'status';
@@ -486,8 +486,8 @@ const ImprovedTaskFiltersContainer: React.FC<ImprovedTaskFiltersProps> = ({
       attributeFilterSections.reduce(
         (total, section) => total + section.selectedValues.length,
         0
-      ),
-    [attributeFilterSections]
+      ) + (position === 'list' && showArchived ? 1 : 0),
+    [attributeFilterSections, position, showArchived]
   );
 
   useEffect(() => {
@@ -710,7 +710,7 @@ const ImprovedTaskFiltersContainer: React.FC<ImprovedTaskFiltersProps> = ({
         dispatch(setCurrentGrouping(values[0]));
         dispatch(fetchTasksV3(projectId));
         // Backlog and saved view grouping must not overwrite the List tab preference.
-        if (mode !== 'backlog' && !isSavedViewActive) {
+        if (mode !== 'backlog' && mode !== 'sprint' && !isSavedViewActive) {
           debouncedGroupBySaveRef.current?.(projectId, 'list', values[0]);
         }
         return;
@@ -841,7 +841,6 @@ const ImprovedTaskFiltersContainer: React.FC<ImprovedTaskFiltersProps> = ({
         dispatch(setKanbanPriorities([]));
       }
 
-      // Persist cleared filters only after restoration completes.
       if (!isRestoringFilters) {
         dispatch(persistFilters());
       }
@@ -907,6 +906,10 @@ const ImprovedTaskFiltersContainer: React.FC<ImprovedTaskFiltersProps> = ({
         dispatch(setStatuses([]));
         dispatch(setPhases([]));
       }
+      // Clear Show Archived when using Clear all in List view.
+      if (position === 'list' && showArchived) {
+        dispatch(toggleTaskManagementArchived());
+      }
 
       if (!isRestoringFilters) {
         dispatch(persistFilters());
@@ -928,6 +931,7 @@ const ImprovedTaskFiltersContainer: React.FC<ImprovedTaskFiltersProps> = ({
     projectId,
     clearingFilters,
     position,
+    showArchived,
     kanbanState.labels,
     kanbanState.taskAssignees,
     currentTaskLabels,
@@ -1009,8 +1013,6 @@ const ImprovedTaskFiltersContainer: React.FC<ImprovedTaskFiltersProps> = ({
             <SortDropdown
               themeClasses={themeClasses}
               isDarkMode={isDarkMode}
-              showArchived={showArchived}
-              onToggleArchived={toggleArchived}
             />
           )}
 
@@ -1023,8 +1025,8 @@ const ImprovedTaskFiltersContainer: React.FC<ImprovedTaskFiltersProps> = ({
                 checked={showArchived}
                 onChange={toggleArchived}
                 className={`w-3.5 h-3.5 rounded focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 ${isDarkMode
-                    ? 'border-[#303030] bg-[#141414] focus:ring-offset-gray-800'
-                    : 'border-gray-300 bg-white focus:ring-offset-white'
+                  ? 'border-[#303030] bg-[#141414] focus:ring-offset-gray-800'
+                  : 'border-gray-300 bg-white focus:ring-offset-white'
                   }`}
               />
               <span>{t('showArchivedText', { defaultValue: 'Show Archived' })}</span>
@@ -1046,6 +1048,8 @@ const ImprovedTaskFiltersContainer: React.FC<ImprovedTaskFiltersProps> = ({
                   onClearAttributeFilters={clearAttributeFilters}
                   onManageStatus={() => setShowManageStatusModal(true)}
                   onManagePhase={() => setShowManagePhaseModal(true)}
+                  showArchived={position === 'list' ? showArchived : undefined}
+                  onToggleArchived={position === 'list' ? toggleArchived : undefined}
                 />
               )}
 
@@ -1102,6 +1106,8 @@ const ImprovedTaskFiltersContainer: React.FC<ImprovedTaskFiltersProps> = ({
         <div className="flex flex-wrap items-center gap-2 ml-auto min-w-0 shrink-0">
           <AssigneeScopeIndicator />
 
+          {extraActions}
+
           {!isCompactToolbar && (
             <FilteredTaskExportButton
               position={position}
@@ -1110,9 +1116,7 @@ const ImprovedTaskFiltersContainer: React.FC<ImprovedTaskFiltersProps> = ({
             />
           )}
 
-          {extraActions}
-
-          {position === 'list' && !isCompactToolbar && (
+          {position === 'list' && (
             <FieldsDropdown
               themeClasses={themeClasses}
               isDarkMode={isDarkMode}

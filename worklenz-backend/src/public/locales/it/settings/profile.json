@@ -11,6 +11,7 @@
   "profileJoinedText": "Iscritto il {{date}}",
   "profileLastUpdatedText": "Ultimo aggiornamento: {{date}}",
   "avatarTooltip": "Fai clic per caricare un avatar",
+  "uploadProfilePicture": "Carica foto del profilo",
   "removeAvatar": "Rimuovi foto",
   "removeAvatarConfirmTitle": "Rimuovere la foto del profilo?",
   "removeAvatarConfirmDescription": "Il tuo avatar sarà rimosso e verranno mostrate le tue iniziali.",

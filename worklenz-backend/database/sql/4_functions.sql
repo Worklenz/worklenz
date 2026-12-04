@@ -5,27 +5,25 @@ $$
 DECLARE
     _team_id UUID;
 BEGIN
-    IF _team_member_id IS NOT NULL
-    THEN
-        -- Get the team_id before updating
-        SELECT team_id FROM team_members WHERE id = _team_member_id INTO _team_id;
-        
-        UPDATE team_members SET user_id = _user_id WHERE id = _team_member_id;
-        DELETE FROM email_invitations WHERE email = _email AND team_member_id = _team_member_id;
-        
-        -- Mark all related team invitation notifications as read
-        UPDATE user_notifications 
-        SET read = TRUE 
-        WHERE user_id = _user_id 
-          AND team_id = _team_id 
-          AND message LIKE '%invited you to work with%'
-          AND read = FALSE;
-    END IF;
+    -- Lock both rows so an invitation can only be claimed once, by its recipient.
+    SELECT tm.team_id INTO _team_id
+    FROM team_members tm
+    JOIN email_invitations ei ON ei.team_member_id = tm.id AND ei.team_id = tm.team_id
+    JOIN users u ON u.id = _user_id AND LOWER(TRIM(u.email)) = LOWER(TRIM(ei.email))
+    WHERE tm.id = _team_member_id AND (tm.user_id IS NULL OR tm.user_id = _user_id) AND tm.active IS TRUE
+      AND LOWER(TRIM(ei.email)) = LOWER(TRIM(_email))
+    FOR UPDATE OF tm, ei;
 
-    RETURN JSON_BUILD_OBJECT(
-        'email', _email,
-        'id', (SELECT id FROM teams WHERE id = (SELECT team_id FROM team_members WHERE id = _team_member_id))
-        );
+    IF NOT FOUND THEN RETURN NULL; END IF;
+
+    UPDATE team_members SET user_id = _user_id WHERE id = _team_member_id;
+    DELETE FROM email_invitations
+    WHERE team_member_id = _team_member_id AND LOWER(TRIM(email)) = LOWER(TRIM(_email));
+    UPDATE user_notifications SET read = TRUE
+    WHERE user_id = _user_id AND team_id = _team_id
+      AND message LIKE '%invited you to work with%' AND read = FALSE;
+
+    RETURN JSON_BUILD_OBJECT('email', _email, 'id', _team_id);
 END;
 $$;
 
@@ -5180,6 +5178,27 @@ BEGIN
 
     SELECT team_id INTO _team_id FROM projects WHERE id = _project_id;
 
+    IF _team_id IS NULL THEN
+        RAISE EXCEPTION 'Project not found';
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM team_members tm
+        WHERE tm.team_id = _team_id
+          AND tm.user_id = _user_id
+          AND tm.active IS TRUE
+          AND (
+              tm.is_guest IS FALSE
+              OR EXISTS (
+                  SELECT 1 FROM project_members pm
+                  WHERE pm.project_id = _project_id
+                    AND pm.user_id = _user_id
+              )
+          )
+    ) THEN
+        RAISE EXCEPTION 'Access denied: user does not have permission to import tasks into this project';
+    END IF;
+
     SELECT id INTO _default_status_id
     FROM task_statuses
     WHERE project_id = _project_id
@@ -5494,29 +5513,71 @@ CREATE OR REPLACE FUNCTION move_tasks_and_delete_status(_body json) RETURNS void
 AS
 $$
 DECLARE
-    _status_id   UUID;
-    _category_id UUID;
+    _status_id            UUID;
+    _project_id           UUID;
+    _category_id          UUID;
+    _replacing_status_id  UUID;
 BEGIN
     _status_id = (_body ->> 'id')::UUID;
-    SELECT category_id FROM task_statuses WHERE id = _status_id INTO _category_id;
+    _project_id = (_body ->> 'project_id')::UUID;
 
-    IF (is_null_or_empty(_body ->> 'replacing_status') IS FALSE)
+    SELECT category_id
+    FROM task_statuses
+    WHERE id = _status_id
+      AND project_id = _project_id
+    INTO _category_id;
+
+    IF _category_id IS NULL
     THEN
-        UPDATE tasks
-        SET status_id = (_body ->> 'replacing_status')::UUID
-        WHERE project_id = (_body ->> 'project_id')::UUID
-          AND status_id = _status_id;
+        RAISE 'ERROR_STATUS_NOT_FOUND';
     END IF;
 
+    -- Keep at least one status under each category
     IF ((SELECT COUNT(*)
          FROM task_statuses
          WHERE category_id = _category_id
-           AND project_id = (_body ->> 'project_id')::UUID) < 2)
+           AND project_id = _project_id) < 2)
     THEN
         RAISE 'ERROR_ONE_SHOULD_EXISTS';
     END IF;
 
-    DELETE FROM task_statuses WHERE id = _status_id AND project_id = (_body ->> 'project_id')::UUID;
+    -- Prefer an explicit replacement, but only if it stays in the same category
+    IF (is_null_or_empty(_body ->> 'replacing_status') IS FALSE)
+    THEN
+        SELECT id
+        FROM task_statuses
+        WHERE id = (_body ->> 'replacing_status')::UUID
+          AND project_id = _project_id
+          AND category_id = _category_id
+          AND id <> _status_id
+        INTO _replacing_status_id;
+    END IF;
+
+    -- Fallback: another status under the same category
+    IF _replacing_status_id IS NULL
+    THEN
+        SELECT id
+        FROM task_statuses
+        WHERE project_id = _project_id
+          AND category_id = _category_id
+          AND id <> _status_id
+        ORDER BY sort_order ASC NULLS LAST, name ASC
+        LIMIT 1
+        INTO _replacing_status_id;
+    END IF;
+
+    IF _replacing_status_id IS NULL
+    THEN
+        RAISE 'ERROR_ONE_SHOULD_EXISTS';
+    END IF;
+
+    -- Move tasks to the same-category replacement before deleting the status
+    UPDATE tasks
+    SET status_id = _replacing_status_id
+    WHERE project_id = _project_id
+      AND status_id = _status_id;
+
+    DELETE FROM task_statuses WHERE id = _status_id AND project_id = _project_id;
 END
 $$;
 
@@ -6039,9 +6100,11 @@ AS
 $$
 DECLARE
     _user_id UUID;
-
+    _is_archived BOOLEAN;
 BEGIN
-    IF EXISTS(SELECT project_id FROM archived_projects WHERE project_id = _project_id)
+    SELECT COALESCE(archived_for_team, FALSE) INTO _is_archived FROM projects WHERE id = _project_id;
+
+    IF _is_archived IS TRUE
     THEN
         DELETE FROM archived_projects WHERE project_id = _project_id;
         UPDATE projects SET archived_for_team = FALSE WHERE id = _project_id;
@@ -6052,7 +6115,8 @@ BEGIN
                 IF NOT (is_null_or_empty(_user_id))
                 THEN
                     INSERT INTO archived_projects (user_id, project_id)
-                    VALUES (_user_id, _project_id);
+                    VALUES (_user_id, _project_id)
+                    ON CONFLICT (user_id, project_id) DO NOTHING;
                 END IF;
             END LOOP;
         UPDATE projects SET archived_for_team = TRUE WHERE id = _project_id;

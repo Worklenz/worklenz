@@ -4,10 +4,11 @@ import { IntegrationCategoryNavigation } from './IntegrationCategoryNavigation';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getAddonSlotItems } from '@/addons/addon-slots';
+import { useNavigate } from 'react-router-dom';
 import { SlackIntegration } from '@/components/settings/integrations/SlackIntegration';
 import { GithubIntegrationCard } from '@/components/github/GithubIntegrationCard';
 import { IntegrationTile } from '@/components/settings/integrations/IntegrationTile';
-import { GithubOutlined } from '@ant-design/icons';
+import { GithubOutlined, RobotOutlined } from '@ant-design/icons';
 import { SlackIcon } from '@/components/settings/integrations/IntegrationIcons';
 import { Typography } from 'antd';
 import { slackApiService } from '@/api/slack/slack.api.service';
@@ -29,6 +30,7 @@ interface IntegrationsSettingsProps {
 function IntegrationsSettings({ projectId, projectName, onClose, hideTitle = false }: IntegrationsSettingsProps) {
   const { t } = useTranslation('settings/integrations');
   const dispatch = useAppDispatch();
+  const navigate = useNavigate();
   const isSoftwareProject = useAppSelector(state => isSoftwareProjectType(state.projectReducer.project?.project_type));
   const [searchQuery, setSearchQuery] = useState('');
   const [category, setCategory] = useState('all');
@@ -81,6 +83,14 @@ function IntegrationsSettings({ projectId, projectName, onClose, hideTitle = fal
   const showGithub =
     (category === 'all' || category === 'issue-tracking') && matches(githubName, githubDescription) &&
     (!projectId || projectView === 'explore' || Boolean(projectConnections?.github));
+  const aiAssistantsName = t('aiAssistants.title', { defaultValue: 'AI Assistants (MCP)' });
+  const aiAssistantsDescription = t('aiAssistants.description', {
+    defaultValue:
+      'Connect Claude, Cursor, and other MCP-compatible AI assistants and manage active workspace access.',
+  });
+  // MCP connections belong to the user, so the tile is left out of the project view.
+  const showAiAssistants =
+    !projectId && category === 'all' && matches(aiAssistantsName, aiAssistantsDescription);
   const addonItems = getAddonSlotItems('integrationSettings');
 
   return (
@@ -117,7 +127,13 @@ function IntegrationsSettings({ projectId, projectName, onClose, hideTitle = fal
                 <Typography.Paragraph style={{ marginBottom: 0 }}>{githubDescription}</Typography.Paragraph>
               </IntegrationTile>
             ) : <GithubIntegrationCard />)}
-            {!showSlack && !showGithub && addonItems.length === 0 && (!projectId || projectView === 'explore' || (projectConnections && !projectConnections.hasError)) && (
+            {showAiAssistants && (
+              <IntegrationTile icon={<RobotOutlined />} title={aiAssistantsName}
+                onOpenDetails={() => navigate('/worklenz/settings/ai-assistants')}>
+                <Typography.Paragraph style={{ marginBottom: 0 }}>{aiAssistantsDescription}</Typography.Paragraph>
+              </IntegrationTile>
+            )}
+            {!showSlack && !showGithub && !showAiAssistants && addonItems.length === 0 && (!projectId || projectView === 'explore' || (projectConnections && !projectConnections.hasError)) && (
               <Empty
                 className="col-span-full"
                 description={projectId && projectView === 'connected'
@@ -142,7 +158,7 @@ function IntegrationsSettings({ projectId, projectName, onClose, hideTitle = fal
                     projectView={projectId ? projectView : undefined}
                     searchQuery={searchQuery}
                     category={category}
-                    hasBuiltinMatches={showSlack || showGithub || Boolean(projectId && projectView === 'connected' && (!projectConnections || projectConnections.hasError))}
+                    hasBuiltinMatches={showSlack || showGithub || showAiAssistants || Boolean(projectId && projectView === 'connected' && (!projectConnections || projectConnections.hasError))}
                   />
                 </Suspense>
               ) : null

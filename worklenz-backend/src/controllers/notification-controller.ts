@@ -42,12 +42,16 @@ export default class NotificationController extends WorklenzControllerBase {
              LEFT JOIN tasks t ON un.task_id = t.id
       WHERE user_id = $1
         AND read = $2
+        ${req.mcpAuth ? "AND un.team_id = $3" : ""}
       ORDER BY created_at DESC
       LIMIT 100;
 
     `;
 
-    const params = [req.user?.id, req.query.filter === "Read"];
+    const params: unknown[] = [req.user?.id, req.query.filter === "Read"];
+    if (req.mcpAuth) {
+      params.push(req.mcpAuth.teamId);
+    }
 
     // Retry without whichever newer column is missing (42703 = undefined_column), remembering it so
     // later requests skip straight to the working query.

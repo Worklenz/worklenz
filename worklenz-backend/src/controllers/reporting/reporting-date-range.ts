@@ -1,0 +1,161 @@
+import moment from "moment-timezone";
+import { DATE_RANGES } from "../../shared/constants";
+
+export interface CalendarDateRange {
+  from: string;
+  to: string;
+}
+
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Parses a client-supplied date value into a strict YYYY-MM-DD calendar date
+ * without shifting across server timezones. Returns null if invalid.
+ */
+export function parseCalendarDate(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+
+  if (ISO_DATE_RE.test(trimmed)) {
+    return moment(trimmed, "YYYY-MM-DD", true).isValid() ? trimmed : null;
+  }
+
+  // Handle JS Date.toString() ("Sun Nov 01 2026 00:00:00 GMT+0530 ...") and ISO timestamps
+  // using parseZone so the client's offset is preserved even when server TZ=UTC.
+  const parsed = moment.parseZone(trimmed);
+  if (!parsed.isValid()) return null;
+
+  const formatted = parsed.format("YYYY-MM-DD");
+  return ISO_DATE_RE.test(formatted) ? formatted : null;
+}
+
+/**
+ * Resolves either an explicit [from, to] date range or a preset key into
+ * calendar dates in the viewer's timezone.
+ */
+export function resolveReportingDateRange(
+  key: string,
+  dateRange: unknown,
+  timezone = "UTC"
+): CalendarDateRange | null {
+  if (Array.isArray(dateRange) && dateRange.length === 2) {
+    const from = parseCalendarDate(dateRange[0]);
+    const to = parseCalendarDate(dateRange[1]);
+    if (from && to) {
+      return { from, to };
+    }
+    return null;
+  }
+
+  const tz = timezone && moment.tz.zone(timezone) ? timezone : "UTC";
+  const now = moment.tz(tz);
+
+  switch (key) {
+    case "TODAY": {
+      const today = now.format("YYYY-MM-DD");
+      return { from: today, to: today };
+    }
+    case DATE_RANGES.YESTERDAY: {
+      const yesterday = now.clone().subtract(1, "day").format("YYYY-MM-DD");
+      return { from: yesterday, to: yesterday };
+    }
+    case DATE_RANGES.LAST_WEEK: {
+      const from = now.clone().subtract(7, "days").format("YYYY-MM-DD");
+      const to = now.clone().subtract(1, "day").format("YYYY-MM-DD");
+      return { from, to };
+    }
+    case DATE_RANGES.LAST_MONTH: {
+      const from = now.clone().subtract(30, "days").format("YYYY-MM-DD");
+      const to = now.clone().subtract(1, "day").format("YYYY-MM-DD");
+      return { from, to };
+    }
+    case "PREV_MONTH": {
+      const prev = now.clone().subtract(1, "month");
+      return {
+        from: prev.clone().startOf("month").format("YYYY-MM-DD"),
+        to: prev.clone().endOf("month").format("YYYY-MM-DD"),
+      };
+    }
+    case "THIS_MONTH": {
+      return {
+        from: now.clone().startOf("month").format("YYYY-MM-DD"),
+        to: now.clone().endOf("month").format("YYYY-MM-DD"),
+      };
+    }
+    case DATE_RANGES.LAST_QUARTER: {
+      const from = now.clone().subtract(3, "months").format("YYYY-MM-DD");
+      const to = now.format("YYYY-MM-DD");
+      return { from, to };
+    }
+    case DATE_RANGES.ALL_TIME:
+    default:
+      return null;
+  }
+}
+
+/**
+ * Builds a parameterized, timezone-aware half-open [from, to + 1 day) SQL filter
+ * for a timestamp column.
+ */
+export function buildTimezoneDateRangeClause(
+  columnExpr: string,
+  key: string,
+  dateRange: unknown,
+  timezone = "UTC",
+  paramOffset = 1
+): { clause: string; params: string[] } {
+  const resolved = resolveReportingDateRange(key, dateRange, timezone);
+  if (!resolved) {
+    return { clause: "", params: [] };
+  }
+
+  const tz = timezone && moment.tz.zone(timezone) ? timezone : "UTC";
+  return {
+    clause:
+      `AND ${columnExpr} >= ($${paramOffset}::date)::timestamp AT TIME ZONE $${paramOffset + 2}::text` +
+      ` AND ${columnExpr} < (($${paramOffset + 1}::date + 1)::timestamp AT TIME ZONE $${paramOffset + 2}::text)`,
+    params: [resolved.from, resolved.to, tz],
+  };
+}
+
+/**
+ * Validates reporting request shape at the API edge so malformed date ranges
+ * or filter arrays fail loudly with 400 instead of returning wrong numbers.
+ */
+export function validateReportingRequestShape(payload: Record<string, unknown> | undefined): string | null {
+  if (!payload || typeof payload !== "object") return null;
+
+  for (const arrayField of ["teams", "projects", "categories", "members", "utilization"]) {
+    const val = payload[arrayField];
+    if (val !== undefined && !Array.isArray(val)) {
+      return `Invalid ${arrayField}: expected an array`;
+    }
+  }
+
+  const dateRange = payload.date_range;
+  if (dateRange !== undefined && dateRange !== null) {
+    if (!Array.isArray(dateRange) || (dateRange.length !== 0 && dateRange.length !== 2)) {
+      return "Invalid date_range: expected a 2-element [from, to] array";
+    }
+    if (dateRange.length === 2) {
+      const from = parseCalendarDate(dateRange[0]);
+      const to = parseCalendarDate(dateRange[1]);
+      if (!from || !to) {
+        return "Invalid date_range: expected valid calendar dates";
+      }
+      if (from > to) {
+        return "Invalid date_range: start date must be on or before end date";
+      }
+    }
+  }
+
+  return null;
+}
+
+/** A client-supplied instant, or null when it is not a valid ISO timestamp. */
+export function parseTimestamp(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const parsed = moment(value, moment.ISO_8601, true);
+  return parsed.isValid() ? parsed.toISOString() : null;
+}

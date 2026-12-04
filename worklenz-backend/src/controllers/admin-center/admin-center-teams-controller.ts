@@ -17,6 +17,7 @@ import { SocketEvents } from "../../socket.io/events";
 import { IO } from "../../shared/io";
 import { actorFromSessionUser, logAuditEvent } from "../../services/audit-log.service";
 import { AUDIT_EVENT_TYPE } from "../../shared/audit-log-constants";
+import { revokeConnectionsForUserInTeam } from "../../mcp/connections";
 
 export default class AdminCenterTeamsController extends WorklenzControllerBase {
   private static readonly TEAM_DELETE_BLOCKERS = {
@@ -29,6 +30,11 @@ export default class AdminCenterTeamsController extends WorklenzControllerBase {
       title: "Unable to delete team",
       message:
         "This team cannot be deleted because it still has project folders associated with it. Please remove those folders and try again.",
+    },
+    EXTERNAL_PROJECT_DEPENDENCIES: {
+      title: "Unable to delete team",
+      message:
+        "This team has records used by projects in another team. Contact an administrator to resolve these links before deleting the team.",
     },
   } as const;
 
@@ -60,7 +66,8 @@ export default class AdminCenterTeamsController extends WorklenzControllerBase {
                  SELECT 1
                  FROM project_folders
                  WHERE team_id = $1::UUID
-               ) AS has_project_folders;`;
+               ) AS has_project_folders,
+               team_has_cross_project_dependencies($1::UUID) AS has_external_project_dependencies;`;
     const result = await db.query(q, [teamId]);
     const [data] = result.rows;
 
@@ -70,6 +77,10 @@ export default class AdminCenterTeamsController extends WorklenzControllerBase {
 
     if (data?.has_project_folders) {
       return this.TEAM_DELETE_BLOCKERS.PROJECT_FOLDERS;
+    }
+
+    if (data?.has_external_project_dependencies) {
+      return this.TEAM_DELETE_BLOCKERS.EXTERNAL_PROJECT_DEPENDENCIES;
     }
 
     return null;
@@ -411,6 +422,16 @@ export default class AdminCenterTeamsController extends WorklenzControllerBase {
         );
     }
 
+    // Scope both the team and member to the caller's organization.
+    const scope = await db.query(
+      `SELECT 1 FROM teams t JOIN team_members tm ON tm.team_id = t.id
+       WHERE t.id = $1 AND tm.id = $2 AND t.user_id = $3`,
+      [teamId, id, req.user?.owner_id || null],
+    );
+    if (!scope.rows.length) {
+      return res.status(403).send(new ServerResponse(false, null, "You are not authorized to perform this action"));
+    }
+
     // check subscription status
     const subscriptionData = await checkTeamSubscriptionStatus(teamId);
     if (statusExclude.includes(subscriptionData.subscription_status)) {
@@ -424,6 +445,10 @@ export default class AdminCenterTeamsController extends WorklenzControllerBase {
     const q = `SELECT remove_team_member($1, $2, $3) AS member;`;
     const result = await db.query(q, [id, req.user?.id, teamId]);
     const [data] = result.rows;
+
+    if (data?.member?.user_id) {
+      void revokeConnectionsForUserInTeam(data.member.user_id, teamId, req.user?.id).catch(log_error);
+    }
 
     const safeName = sanitizePlainText(req.user?.name || 'an administrator');
     const safeTeamName = sanitizePlainText(req.user?.team_name || 'the team');

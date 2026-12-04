@@ -31,6 +31,7 @@ interface AddonLifecycle {
 }
 
 const addonLifecycles: AddonLifecycle[] = [];
+const addonJobs: Array<() => void> = [];
 
 export function startAddonWorkers(): void {
   for (const lifecycle of addonLifecycles) {
@@ -40,8 +41,12 @@ export function startAddonWorkers(): void {
   }
 }
 
-/** Alias for backward compatibility */
-export const startAddonJobs = startAddonWorkers;
+/** Start jobs of add-ons that export `start` without opting into the worker lifecycle. */
+export function startAddonJobs(): void {
+  for (const start of addonJobs) {
+    try { start(); } catch (error) { console.error("[Addon] Failed to start background job:", error); }
+  }
+}
 
 export async function stopAddonWorkers(): Promise<void> {
   await Promise.all(addonLifecycles.map(async lifecycle => {
@@ -54,14 +59,14 @@ export async function stopAddonWorkers(): Promise<void> {
  */
 export function resolveAddonDir(addonId: string): string | null {
   const candidates = [
-    path.resolve(process.cwd(), "addons", addonId),
-    path.resolve(process.cwd(), "../addons", addonId),
-    path.resolve(process.cwd(), "../addons/worklenz-addons", addonId),
     path.resolve(process.cwd(), "addons/worklenz-addons", addonId),
-    path.resolve(__dirname, "../../../addons", addonId),
-    path.resolve(__dirname, "../../../../addons", addonId),
+    path.resolve(process.cwd(), "../addons/worklenz-addons", addonId),
     path.resolve(__dirname, "../../../addons/worklenz-addons", addonId),
     path.resolve(__dirname, "../../../../addons/worklenz-addons", addonId),
+    path.resolve(process.cwd(), "addons", addonId),
+    path.resolve(process.cwd(), "../addons", addonId),
+    path.resolve(__dirname, "../../../addons", addonId),
+    path.resolve(__dirname, "../../../../addons", addonId),
   ];
 
   for (const candidate of candidates) {
@@ -212,6 +217,8 @@ export function loadAddonRouters(app: Express, authMiddleware?: RequestHandler):
       }
       if (manifest?.backend?.lifecycle && typeof imported.start === "function") {
         addonLifecycles.push({ start: imported.start, stop: imported.stop });
+      } else if (typeof imported.start === "function") {
+        addonJobs.push(imported.start);
       }
       console.log(`[Addon] Successfully mounted addon "${addonId}" at ${mountPath}`);
     } catch (error) {

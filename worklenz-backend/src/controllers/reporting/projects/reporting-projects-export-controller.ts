@@ -5,6 +5,7 @@ import { IWorkLenzResponse } from "../../../interfaces/worklenz-response";
 import ReportingProjectsBase from "./reporting-projects-base";
 import Excel from "exceljs";
 import ReportingControllerBase from "../reporting-controller-base";
+import { parseCalendarDate } from "../reporting-date-range";
 import { DATE_RANGES } from "../../../shared/constants";
 import db from "../../../config/db";
 
@@ -161,8 +162,9 @@ export default class ReportingProjectsExportController extends ReportingProjects
     const projectId = req.query.id;
     const duration = req.query.duration as string;
     const date_range = req.query.date_range as [];
+    const userTimezone = req.user?.id ? await this.getUserTimezone(req.user.id) : "UTC";
 
-    const durationClause = this.getDateRangeClause(duration || DATE_RANGES.LAST_WEEK, date_range);
+    const { clause: durationClause, params: durationParams } = this.getDateRangeClause(duration || DATE_RANGES.LAST_WEEK, date_range, 2, userTimezone);
     const minMaxDateClause = this.getMinMaxDates(duration || DATE_RANGES.LAST_WEEK, date_range);
 
     const q = `SELECT
@@ -182,7 +184,7 @@ export default class ReportingProjectsExportController extends ReportingProjects
                       ${durationClause}
                   ORDER BY task_work_log.created_at DESC`;
 
-    const result = await db.query(q, [projectId]);
+    const result = await db.query(q, [projectId, ...durationParams]);
 
     const formattedResult = await this.formatLog(result.rows);
 
@@ -198,9 +200,7 @@ export default class ReportingProjectsExportController extends ReportingProjects
    * (array/object params) and SQL injection via the interpolated clause below.
    */
   private static toStrictIsoDate(value: unknown): string | null {
-    if (typeof value !== "string" && typeof value !== "number") return null;
-    const formatted = moment(String(value)).format("YYYY-MM-DD");
-    return /^\d{4}-\d{2}-\d{2}$/.test(formatted) ? formatted : null;
+    return parseCalendarDate(typeof value === "number" ? String(value) : value);
   }
 
   protected static getMinMaxDates(key: string, dateRange: string[]) {

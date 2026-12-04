@@ -143,5 +143,12 @@
   "groupBySelected": "{{label}}: {{value}}",
   "selectedCount": "{{label}}: {{count}} u zgjodh",
   "searchBacklog": "Kërko çështjet e prapambetura...",
-  "more": "Më shumë"
+  "more": "Më shumë",
+  "deleteStatusMoveTasksConfirm": "Jeni i sigurt që doni të fshini këtë status? Detyrat e tij do të zhvendosen te '{{statusName}}' në të njëjtën kategori.",
+  "deleteStatusDrawerTitle": "Po fshini një status",
+  "deleteStatusMoveSameCategoryHint": "Zgjidhni një status tjetër në të njëjtën kategori. Detyrat do të zhvendosen atje.",
+  "selectReplacementStatus": "Zgjidhni një status në të njëjtën kategori",
+  "done": "U krye",
+  "cannotDeleteStatus": "Statusi nuk mund të fshihet",
+  "cannotDeleteStatusMessage": "Ky status nuk mund të fshihet sepse do të linte kategorinë '{{categoryName}}' bosh. Çdo kategori duhet të ketë të paktën një status."
 }

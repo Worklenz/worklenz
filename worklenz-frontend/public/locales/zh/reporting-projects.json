@@ -6,6 +6,7 @@
   "excelButton": "Excel",
   "projectColumn": "项目",
   "estimatedVsActualColumn": "预计用时 vs 实际用时",
+  "estimatedVsActualTooltip": "累计总计，包括已归档的任务",
   "tasksProgressColumn": "任务进度",
   "lastActivityColumn": "最后活动",
   "statusColumn": "状态",

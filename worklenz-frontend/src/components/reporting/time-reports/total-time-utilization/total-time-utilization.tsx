@@ -7,12 +7,14 @@ import {
   Skeleton,
   EyeOutlined,
   EyeInvisibleOutlined,
+  Modal,
+  Typography,
 } from '@/shared/antd-imports';
 import React, { useMemo, useEffect, useState } from 'react';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useTranslation } from 'react-i18next';
 import { IRPTTimeTotals } from '@/types/reporting/reporting.types';
-import dayjs from 'dayjs';
+import { formatUtilizationRange } from '../sheets/utilization-display';
 
 interface TotalTimeUtilizationProps {
   totals: IRPTTimeTotals;
@@ -30,45 +32,20 @@ interface TotalTimeUtilizationProps {
 
 const TotalTimeUtilization: React.FC<TotalTimeUtilizationProps> = ({
   totals,
-  dateRange,
   showToggleButton = true,
   loading = false,
 }) => {
   const { t } = useTranslation('time-report');
   const isDark = useAppSelector(state => state.themeReducer.mode) === 'dark';
-  const workPolicySettings = useAppSelector(
-    state => (state.adminCenterReducer as any)?.workPolicySettings
-  );
-  const utilizationMinThreshold =
-    workPolicySettings?.utilization_optimal_min_threshold_percent ?? 90;
-  const utilizationMaxThreshold =
-    workPolicySettings?.utilization_optimal_max_threshold_percent ?? 110;
-  const [holidayInfo, setHolidayInfo] = useState<{ count: number; adjustedHours: number } | null>(
-    null
-  );
+  // The backend reads the organization's thresholds and labels members with them.
+  const utilizationMinThreshold = totals.utilization_thresholds?.min ?? 90;
+  const utilizationMaxThreshold = totals.utilization_thresholds?.max ?? 110;
   const [isVisible, setIsVisible] = useState(() => {
     if (!showToggleButton) return true;
     const stored = localStorage.getItem('totalTimeUtilizationVisible');
     return stored !== null ? stored === 'true' : true;
   });
-
-  const currentDateRange = useMemo(
-    () =>
-      dateRange && dateRange.length >= 2 && dateRange[0] && dateRange[1]
-        ? {
-          from: dayjs(dateRange[0]).format('YYYY-MM-DD'),
-          to: dayjs(dateRange[1]).format('YYYY-MM-DD'),
-        }
-        : {
-          from: dayjs().startOf('month').format('YYYY-MM-DD'),
-          to: dayjs().endOf('month').format('YYYY-MM-DD'),
-        },
-    [dateRange]
-  );
-
-  useEffect(() => {
-    setHolidayInfo({ count: 0, adjustedHours: parseFloat(totals.total_estimated_hours || '0') });
-  }, [currentDateRange.from, currentDateRange.to, totals.total_estimated_hours]);
+  const [isCapacityOpen, setIsCapacityOpen] = useState(false);
 
   useEffect(() => {
     if (showToggleButton) {
@@ -82,34 +59,48 @@ const TotalTimeUtilization: React.FC<TotalTimeUtilizationProps> = ({
 
   const utilizationData = useMemo(() => {
     const timeLogged = parseFloat(totals.total_time_logs || '0');
-    const estimatedHours =
-      holidayInfo && holidayInfo.adjustedHours > 0
-        ? holidayInfo.adjustedHours
-        : parseFloat(totals.total_estimated_hours || '0');
-    const utilizationPercent = estimatedHours > 0 ? (timeLogged / estimatedHours) * 100 : 0;
+    const estimatedHours = parseFloat(totals.total_estimated_hours || '0');
+    // Time that falls inside the capacity period; today is excluded from both.
+    const comparedHours = parseFloat(totals.utilization_time_logs ?? totals.total_time_logs ?? '0');
+    const utilizationPercent = parseFloat(totals.total_utilization || '0');
 
+    // The backend judges the unrounded ratio; the fallback covers a response without it.
+    // Time logged against no expected capacity is over target, not under it.
     const status =
-      utilizationPercent < utilizationMinThreshold
-        ? 'under'
-        : utilizationPercent > utilizationMaxThreshold
-          ? 'over'
-          : 'optimal';
+      totals.utilization_state ??
+      (estimatedHours <= 0 && comparedHours > 0
+        ? 'over'
+        : utilizationPercent < utilizationMinThreshold
+          ? 'under'
+          : utilizationPercent > utilizationMaxThreshold
+            ? 'over'
+            : 'optimal');
     const statusConfigs = {
-      under: { color: '#faad14', text: t('underUtilized') },
-      optimal: { color: '#52c41a', text: t('optimal') },
-      over: { color: '#ff4d4f', text: t('overUtilized') },
+      under: {
+        color: '#faad14',
+        text: formatUtilizationRange(t, 'under', utilizationMinThreshold, utilizationMaxThreshold),
+      },
+      optimal: {
+        color: '#52c41a',
+        text: formatUtilizationRange(t, 'optimal', utilizationMinThreshold, utilizationMaxThreshold),
+      },
+      over: {
+        color: '#ff4d4f',
+        text: formatUtilizationRange(t, 'over', utilizationMinThreshold, utilizationMaxThreshold),
+      },
     };
 
     const config = statusConfigs[status];
     return {
       timeLogged,
+      comparedHours,
       estimatedHours,
-      utilizationPercent: Math.round(utilizationPercent * 100) / 100,
+      utilizationPercent,
       status,
       statusColor: config.color,
       statusText: config.text,
     };
-  }, [totals, t, holidayInfo, utilizationMinThreshold, utilizationMaxThreshold]);
+  }, [totals, t, utilizationMinThreshold, utilizationMaxThreshold]);
 
   const colors = useMemo(
     () => ({
@@ -193,8 +184,8 @@ const TotalTimeUtilization: React.FC<TotalTimeUtilizationProps> = ({
     </Card>
   );
 
-  const isOver = utilizationData.timeLogged > utilizationData.estimatedHours;
-  const variance = (utilizationData.timeLogged - utilizationData.estimatedHours).toFixed(1);
+  const isOver = utilizationData.comparedHours > utilizationData.estimatedHours;
+  const variance = (utilizationData.comparedHours - utilizationData.estimatedHours).toFixed(1);
 
   return (
     <div style={{ marginBottom: '16px' }}>
@@ -234,11 +225,12 @@ const TotalTimeUtilization: React.FC<TotalTimeUtilizationProps> = ({
           <MetricCard
             title={t('expectedCapacity')}
             value={`${utilizationData.estimatedHours.toFixed(1)}h`}
-            subtitle={
-              holidayInfo?.count
-                ? `${t('basedOnWorkingSchedule')} (${holidayInfo.count} ${t('holidaysExcluded')})`
-                : t('basedOnWorkingSchedule')
-            }
+            subtitle={t('basedOnWorkingSchedule')}
+            extra={totals.capacity_breakdown?.length ? (
+              <Button type="link" size="small" onClick={() => setIsCapacityOpen(true)}>
+                {t('capacityBreakdownAction', { defaultValue: 'View breakdown' })}
+              </Button>
+            ) : undefined}
           />
 
           <Card
@@ -281,7 +273,9 @@ const TotalTimeUtilization: React.FC<TotalTimeUtilizationProps> = ({
                   flexShrink: 0,
                 }}
               >
-                {utilizationData.utilizationPercent}%
+                {totals.total_utilization === '100+'
+                  ? t('noExpectedCapacity', { defaultValue: 'No expected capacity' })
+                  : `${utilizationData.utilizationPercent}%`}
               </div>
               <div style={{ flex: '1 1 180px', minWidth: 0 }}>
                 <Progress
@@ -312,28 +306,115 @@ const TotalTimeUtilization: React.FC<TotalTimeUtilizationProps> = ({
           <MetricCard
             title={t('variance')}
             value={`${isOver ? '+' : ''}${variance}h`}
-            valueColor={isOver ? colors.variance.colNeg : colors.variance.colPos}
-            subtitle={t(isOver ? 'overCapacity' : 'underCapacity')}
+            valueColor={utilizationData.statusColor}
+            subtitle={t('comparedWithCapacity', { defaultValue: 'Compared with expected capacity' })}
             extra={
               <span
                 style={{
                   padding: '4px 8px',
                   borderRadius: '4px',
-                  backgroundColor: isOver ? colors.variance.bgNeg : colors.variance.bgPos,
+                  backgroundColor: `${utilizationData.statusColor}${isDark ? '20' : '15'}`,
                   fontSize: 10,
-                  color: isOver ? colors.variance.colNeg : colors.variance.colPos,
+                  color: utilizationData.statusColor,
                   fontWeight: 500,
                   whiteSpace: 'normal',
                 }}
               >
-                {t(isOver ? 'considerWorkloadRedistribution' : 'capacityAvailableForNewProjects')}
+                {utilizationData.status === 'over'
+                  ? t('considerWorkloadRedistribution', {
+                      defaultValue: 'Consider workload redistribution',
+                    })
+                  : utilizationData.status === 'optimal'
+                    ? t('withinTargetCapacity', { defaultValue: 'Within target capacity' })
+                    : t('belowTargetCapacity', { defaultValue: 'Below target capacity' })}
               </span>
             }
           />
         </Flex>
       )}
+      {isVisible && !loading && totals.generated_at && (
+        <Flex vertical gap={4} style={{ marginTop: 8, fontSize: 11, color: colors.text.tertiary }}>
+          {totals.capacity_through !== undefined && (
+            <span>
+              {totals.capacity_through
+                ? t('capacityThrough', {
+                    defaultValue: 'Capacity counted through {{date}}. Full period: {{hours}} h.',
+                    date: totals.capacity_through,
+                    hours: totals.full_period_capacity_hours ?? '0',
+                  })
+                : t('capacityNotStarted', {
+                    defaultValue: 'This period has not started. Full period capacity: {{hours}} h.',
+                    hours: totals.full_period_capacity_hours ?? '0',
+                  })}
+            </span>
+          )}
+          <span>
+            {t('reportGeneratedAt', {
+              defaultValue: 'Generated {{time}}',
+              time: new Date(totals.generated_at).toLocaleString(),
+            })}
+            {totals.resolved_range &&
+              ` · ${totals.resolved_range.from} – ${totals.resolved_range.to} · ${totals.resolved_range.timezone}`}
+          </span>
+          {!!totals.changed_entries && (
+            <span role="status" style={{ color: '#faad14' }}>
+              {t('periodChangedNotice', {
+                defaultValue: 'Time entries added or edited for this period since you last viewed it: {{entries}}',
+                entries: totals.changed_entries,
+              })}
+            </span>
+          )}
+        </Flex>
+      )}
+      <Modal
+        title={t('capacityBreakdownTitle', { defaultValue: 'Expected capacity breakdown' })}
+        open={isCapacityOpen && !loading}
+        onCancel={() => setIsCapacityOpen(false)}
+        footer={null}
+        width={560}
+      >
+        <Typography.Paragraph type="secondary">
+          {t('capacityBreakdownDescription', { defaultValue: 'Capacity is based on each team’s working schedule, excluding holidays and time off in the selected period.' })}
+        </Typography.Paragraph>
+        <Flex vertical gap={16}>
+          {totals.capacity_breakdown?.map(group => (
+            <Card key={group.team_id} size="small" title={group.team_name || t('capacityBreakdownTeam', { defaultValue: 'Team' })}>
+              <Typography.Paragraph type="secondary">
+                {t('capacityBreakdownWorkingDays', {
+                  defaultValue: 'Scheduled working days: {{scheduled}} − holidays on working days: {{holidays}} = working days after holidays: {{days}}',
+                  scheduled: formatCapacity(group.scheduled_working_days),
+                  holidays: formatCapacity(group.holiday_working_days),
+                  days: formatCapacity(group.working_days),
+                })}
+              </Typography.Paragraph>
+              <Typography.Paragraph>
+                {t('capacityBreakdownFormula', {
+                  defaultValue: 'Working days: {{days}} × hours per day: {{hours}} × members: {{members}} = {{baseline}} hours',
+                  days: formatCapacity(group.working_days), hours: formatCapacity(group.hours_per_day),
+                  members: group.member_count, baseline: formatCapacity(group.capacity_before_time_off),
+                })}
+              </Typography.Paragraph>
+              <Flex justify="space-between" gap={12} wrap="wrap">
+                <Typography.Text type="secondary">{t('capacityBreakdownTimeOff', { defaultValue: 'Time off deducted' })}</Typography.Text>
+                <Typography.Text>{t('capacityBreakdownDeductionHours', { defaultValue: '−{{hours}} h', hours: formatCapacity(group.time_off_hours) })}</Typography.Text>
+              </Flex>
+              <Flex justify="space-between" gap={12} wrap="wrap">
+                <Typography.Text strong>{t('capacityBreakdownTeamTotal', { defaultValue: 'Team capacity' })}</Typography.Text>
+                <Typography.Text strong>{t('capacityBreakdownHours', { defaultValue: '{{hours}} h', hours: formatCapacity(group.total_capacity) })}</Typography.Text>
+              </Flex>
+            </Card>
+          ))}
+          <Flex justify="space-between" gap={12} wrap="wrap">
+            <Typography.Text strong>{t('capacityBreakdownTotal', { defaultValue: 'Total expected capacity' })}</Typography.Text>
+            <Typography.Text strong>{t('capacityBreakdownHours', { defaultValue: '{{hours}} h', hours: formatCapacity(utilizationData.estimatedHours) })}</Typography.Text>
+          </Flex>
+        </Flex>
+      </Modal>
     </div>
   );
 };
+
+const formatCapacity = (value: number): string =>
+  new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(value);
 
 export default TotalTimeUtilization;

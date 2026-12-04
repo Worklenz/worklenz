@@ -90,6 +90,27 @@ describe('AnalyticsFilterBar', () => {
     expect(onTeamsChange).toHaveBeenCalledWith(['t-default']);
   });
 
+  it('offers Select all on the Members filter', async () => {
+    const onMembersChange = vi.fn();
+    renderBar({
+      selectedProjectIds: [],
+      selectedTeamIds: ['t-default'],
+      memberOptions: [
+        { value: 'm1', label: 'Ada' },
+        { value: 'm2', label: 'Grace' },
+      ],
+      selectedMemberIds: [],
+      onMembersChange,
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Filter/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /caret-down\s+Members/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Select all' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+
+    expect(onMembersChange).toHaveBeenCalledWith(['m1', 'm2']);
+  });
+
   const datePill = (label: string) =>
     screen.getByRole('button', { name: new RegExp(`^caret-down\\s+${label}`) });
 
@@ -131,6 +152,23 @@ describe('AnalyticsFilterBar', () => {
     fireEvent.click(await screen.findByRole('option', { name: /Custom Range/ }));
 
     expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled();
+  });
+
+  it('shows the selected custom dates on the date pill instead of Custom Range', async () => {
+    renderBar({
+      selectedProjectIds: [],
+      selectedTeamIds: ['t-default'],
+      datePreset: 'custom',
+      customRange: ['2026-12-16', '2026-12-24'],
+      onDateChange: vi.fn(),
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Filter/ }));
+
+    expect(
+      await screen.findByRole('button', { name: /caret-down\s+Dec 16, 2026 – Dec 24, 2026/ })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /caret-down\s+Custom Range/ })).not.toBeInTheDocument();
   });
   it('hides custom ranges from preset-only callers even when explicitly allowed', async () => {
     renderBar({ datePreset: 'last_30_days', onDatePresetChange: vi.fn(),
