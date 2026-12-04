@@ -16,6 +16,19 @@ export function resolveRecurringAssigneeReporter(
 }
 
 /**
+ * Gate recurring assignee inheritance on current project membership.
+ *
+ * create_bulk_task_assignees auto-creates a project_members row when the
+ * assignee is missing, which would re-add people who were intentionally
+ * removed from the project. Only assign when membership is confirmed.
+ */
+export function canAssignRecurringAssignee(
+  isProjectMember: boolean | null | undefined
+): boolean {
+  return isProjectMember === true;
+}
+
+/**
  * Build the property set a generated occurrence should inherit.
  * Prefers the live original task, falling back to the stored template snapshot.
  */

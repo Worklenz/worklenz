@@ -4,6 +4,7 @@ import { log_error } from "../shared/utils";
 import { resolveNextOccurrence } from "./recurring-occurrence";
 import {
   buildRecurringInheritedFields,
+  canAssignRecurringAssignee,
   resolveRecurringAssigneeReporter,
 } from "./recurring-task-inheritance";
 import db from "../config/db";
@@ -160,6 +161,56 @@ async function applyInheritedScalarFields(
   );
 }
 
+async function isTeamMemberOfProject(
+  client: PoolClient,
+  projectId: string,
+  teamMemberId: string
+): Promise<boolean> {
+  const result = await client.query(
+    `
+      SELECT 1
+      FROM project_members
+      WHERE project_id = $1
+        AND team_member_id = $2
+      LIMIT 1
+    `,
+    [projectId, teamMemberId]
+  );
+  return (result.rowCount ?? 0) > 0;
+}
+
+async function assignRecurringTaskMember(
+  client: PoolClient,
+  createdTaskId: string,
+  projectId: string,
+  teamMemberId: string,
+  assignedBy: string,
+  pendingNotifications: IRecurringAssignmentNotification[]
+): Promise<void> {
+  // create_bulk_task_assignees auto-adds missing project_members rows; skip
+  // anyone who is no longer on the project so recurring generation cannot
+  // re-add removed members.
+  const isMember = await isTeamMemberOfProject(client, projectId, teamMemberId);
+  if (!canAssignRecurringAssignee(isMember)) return;
+
+  const assignResult = await client.query(
+    `SELECT create_bulk_task_assignees($1, $2, $3, $4) AS assignment`,
+    [teamMemberId, projectId, createdTaskId, assignedBy]
+  );
+  const assignment = assignResult.rows[0]?.assignment as
+    | { user_id?: string; team_id?: string }
+    | undefined;
+
+  if (assignment?.user_id && assignment?.team_id) {
+    pendingNotifications.push({
+      reporterId: assignedBy,
+      taskId: createdTaskId,
+      userId: assignment.user_id,
+      teamId: assignment.team_id,
+    });
+  }
+}
+
 async function inheritAssigneesFromOriginalTask(
   client: PoolClient,
   createdTaskId: string,
@@ -168,13 +219,17 @@ async function inheritAssigneesFromOriginalTask(
   fallbackReporterId: string | null,
   pendingNotifications: IRecurringAssignmentNotification[]
 ): Promise<void> {
+  // Only consider assignees who are still project members.
   const assigneesResult = await client.query(
     `
-      SELECT team_member_id, assigned_by
-      FROM tasks_assignees
-      WHERE task_id = $1
+      SELECT ta.team_member_id, ta.assigned_by
+      FROM tasks_assignees ta
+      INNER JOIN project_members pm
+        ON pm.team_member_id = ta.team_member_id
+       AND pm.project_id = $2
+      WHERE ta.task_id = $1
     `,
-    [originalTaskId]
+    [originalTaskId, projectId]
   );
 
   for (const assignee of assigneesResult.rows as Array<{
@@ -187,22 +242,14 @@ async function inheritAssigneesFromOriginalTask(
     );
     if (!assignee.team_member_id || !assignedBy) continue;
 
-    const assignResult = await client.query(
-      `SELECT create_bulk_task_assignees($1, $2, $3, $4) AS assignment`,
-      [assignee.team_member_id, projectId, createdTaskId, assignedBy]
+    await assignRecurringTaskMember(
+      client,
+      createdTaskId,
+      projectId,
+      assignee.team_member_id,
+      assignedBy,
+      pendingNotifications
     );
-    const assignment = assignResult.rows[0]?.assignment as
-      | { user_id?: string; team_id?: string }
-      | undefined;
-
-    if (assignment?.user_id && assignment?.team_id) {
-      pendingNotifications.push({
-        reporterId: assignedBy,
-        taskId: createdTaskId,
-        userId: assignment.user_id,
-        teamId: assignment.team_id,
-      });
-    }
   }
 }
 
@@ -221,22 +268,14 @@ async function inheritAssigneesFromTemplate(
     );
     if (!assignee.team_member_id || !assignedBy) continue;
 
-    const assignResult = await client.query(
-      `SELECT create_bulk_task_assignees($1, $2, $3, $4) AS assignment`,
-      [assignee.team_member_id, template.project_id, createdTaskId, assignedBy]
+    await assignRecurringTaskMember(
+      client,
+      createdTaskId,
+      template.project_id,
+      assignee.team_member_id,
+      assignedBy,
+      pendingNotifications
     );
-    const assignment = assignResult.rows[0]?.assignment as
-      | { user_id?: string; team_id?: string }
-      | undefined;
-
-    if (assignment?.user_id && assignment?.team_id) {
-      pendingNotifications.push({
-        reporterId: assignedBy,
-        taskId: createdTaskId,
-        userId: assignment.user_id,
-        teamId: assignment.team_id,
-      });
-    }
   }
 }
 

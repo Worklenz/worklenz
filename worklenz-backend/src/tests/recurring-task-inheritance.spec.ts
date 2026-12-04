@@ -1,5 +1,6 @@
 import {
   buildRecurringInheritedFields,
+  canAssignRecurringAssignee,
   resolveRecurringAssigneeReporter,
 } from "../cron_jobs/recurring-task-inheritance";
 import { ITaskTemplate } from "../interfaces/recurring-tasks";
@@ -47,6 +48,18 @@ describe("resolveRecurringAssigneeReporter", () => {
 
   it("returns null when neither assigner nor reporter is available", () => {
     expect(resolveRecurringAssigneeReporter(null, null)).toBeNull();
+  });
+});
+
+describe("canAssignRecurringAssignee", () => {
+  it("allows assignment only for confirmed project members", () => {
+    expect(canAssignRecurringAssignee(true)).toBe(true);
+  });
+
+  it("blocks assignment when the member is not on the project", () => {
+    expect(canAssignRecurringAssignee(false)).toBe(false);
+    expect(canAssignRecurringAssignee(null)).toBe(false);
+    expect(canAssignRecurringAssignee(undefined)).toBe(false);
   });
 });
 
