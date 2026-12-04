@@ -1016,7 +1016,8 @@ const ImprovedTaskFiltersContainer: React.FC<ImprovedTaskFiltersProps> = ({
             />
           )}
 
-          {position === 'board' && !isSoftwareProject && (
+          {/* General board + software compact Backlog/Sprints/Board: Show archived (list Filters panel covers non-software list). */}
+          {(isCompactToolbar || (position === 'board' && !isSoftwareProject)) && (
             <label
               className={`inline-flex items-center gap-2 cursor-pointer px-2.5 py-1.5 rounded-md border text-xs ${themeClasses.buttonBg} ${themeClasses.buttonBorder} ${themeClasses.buttonText}`}
             >
