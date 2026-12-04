@@ -45,11 +45,21 @@
     "searchLabel": "Rechercher des intégrations",
     "planPro": "Pro",
     "planEnterprise": "Entreprise",
-    "notConnected": "Non connecté"
+    "notConnected": "Non connecté",
+    "aiAssistants": "Assistants IA"
   },
   "manage": "Gérer",
   "aiAssistants": {
     "title": "Assistants IA (MCP)",
-    "description": "Connectez Claude, Cursor et autres assistants IA compatibles MCP et gérez les accès actifs de l'espace de travail."
+    "description": "Connectez Claude, Cursor et autres assistants IA compatibles MCP et gérez les accès actifs de l'espace de travail.",
+    "checkingStatus": "Vérification du statut",
+    "statusUnavailable": "Statut indisponible",
+    "guestUnavailable": "Non disponible pour les invités",
+    "planRequired": "Forfait Business",
+    "connectionCount": "Vos connexions : {{total}}",
+    "notConnected": "Non connecté",
+    "planRequiredDescription": "La connexion d’assistants IA nécessite un forfait Business.",
+    "viewPlans": "Voir les forfaits",
+    "manageConnections": "Gérer les connexions"
   }
 }

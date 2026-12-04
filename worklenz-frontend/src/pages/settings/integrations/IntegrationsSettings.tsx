@@ -4,11 +4,13 @@ import { IntegrationCategoryNavigation } from './IntegrationCategoryNavigation';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getAddonSlotItems } from '@/addons/addon-slots';
-import { useNavigate } from 'react-router-dom';
 import { SlackIntegration } from '@/components/settings/integrations/SlackIntegration';
 import { GithubIntegrationCard } from '@/components/github/GithubIntegrationCard';
 import { IntegrationTile } from '@/components/settings/integrations/IntegrationTile';
-import { GithubOutlined, RobotOutlined } from '@ant-design/icons';
+import { McpIntegrationTile } from '@/components/settings/integrations/McpIntegrationTile';
+import { useAuthService } from '@/hooks/useAuth';
+import { ISUBSCRIPTION_TYPE } from '@/shared/constants';
+import { GithubOutlined } from '@ant-design/icons';
 import { SlackIcon } from '@/components/settings/integrations/IntegrationIcons';
 import { Typography } from 'antd';
 import { slackApiService } from '@/api/slack/slack.api.service';
@@ -30,7 +32,12 @@ interface IntegrationsSettingsProps {
 function IntegrationsSettings({ projectId, projectName, onClose, hideTitle = false }: IntegrationsSettingsProps) {
   const { t } = useTranslation('settings/integrations');
   const dispatch = useAppDispatch();
-  const navigate = useNavigate();
+  const session = useAuthService().getCurrentSession();
+  const isSelfHosted =
+    session?.deployment_mode === 'self_hosted' ||
+    session?.subscription_type === ISUBSCRIPTION_TYPE.SELF_HOSTED;
+  // MCP connections belong to a user and hosted MCP is cloud only.
+  const isMcpAvailable = !projectId && !isSelfHosted;
   const isSoftwareProject = useAppSelector(state => isSoftwareProjectType(state.projectReducer.project?.project_type));
   const [searchQuery, setSearchQuery] = useState('');
   const [category, setCategory] = useState('all');
@@ -88,9 +95,9 @@ function IntegrationsSettings({ projectId, projectName, onClose, hideTitle = fal
     defaultValue:
       'Connect Claude, Cursor, and other MCP-compatible AI assistants and manage active workspace access.',
   });
-  // MCP connections belong to the user, so the tile is left out of the project view.
   const showAiAssistants =
-    !projectId && category === 'all' && matches(aiAssistantsName, aiAssistantsDescription);
+    isMcpAvailable && (category === 'all' || category === 'ai-assistants') &&
+    matches(aiAssistantsName, aiAssistantsDescription);
   const addonItems = getAddonSlotItems('integrationSettings');
 
   return (
@@ -106,7 +113,7 @@ function IntegrationsSettings({ projectId, projectName, onClose, hideTitle = fal
         message={t('center.projectStatusError', { defaultValue: 'Some project connection statuses could not be loaded.' })}
         action={<Button size="small" onClick={() => setStatusAttempt(attempt => attempt + 1)}>{t('center.retry', { defaultValue: 'Retry' })}</Button>} />}
       <div className="flex flex-col lg:flex-row gap-6">
-        <IntegrationCategoryNavigation category={category} onChange={setCategory} />
+        <IntegrationCategoryNavigation category={category} onChange={setCategory} showAiAssistants={isMcpAvailable} />
         <div className="min-w-0 flex-1 space-y-4">
           <IntegrationCenterSearch searchQuery={searchQuery} setSearchQuery={setSearchQuery} />
           {projectId && projectView === 'connected' && !projectConnections && <Spin size="small" />}
@@ -128,10 +135,7 @@ function IntegrationsSettings({ projectId, projectName, onClose, hideTitle = fal
               </IntegrationTile>
             ) : <GithubIntegrationCard />)}
             {showAiAssistants && (
-              <IntegrationTile icon={<RobotOutlined />} title={aiAssistantsName}
-                onOpenDetails={() => navigate('/worklenz/settings/ai-assistants')}>
-                <Typography.Paragraph style={{ marginBottom: 0 }}>{aiAssistantsDescription}</Typography.Paragraph>
-              </IntegrationTile>
+              <McpIntegrationTile title={aiAssistantsName} description={aiAssistantsDescription} />
             )}
             {!showSlack && !showGithub && !showAiAssistants && addonItems.length === 0 && (!projectId || projectView === 'explore' || (projectConnections && !projectConnections.hasError)) && (
               <Empty

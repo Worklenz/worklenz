@@ -5,6 +5,7 @@ import IntegrationsSettings from './IntegrationsSettings';
 import { getAddonSlotItems } from '@/addons/addon-slots';
 import { slackApiService } from '@/api/slack/slack.api.service';
 import { githubApiService } from '@/api/github/github.api.service';
+import { mcpConnectionsApiService } from '@/api/mcp/mcp-connections.api.service';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -13,6 +14,9 @@ vi.mock('react-i18next', () => ({
 }));
 const navigate = vi.fn();
 vi.mock('react-router-dom', () => ({ useNavigate: () => navigate }));
+vi.mock('@/api/mcp/mcp-connections.api.service', () => ({ mcpConnectionsApiService: { list: vi.fn() } }));
+const getCurrentSession = vi.fn();
+vi.mock('@/hooks/useAuth', () => ({ useAuthService: () => ({ getCurrentSession }) }));
 vi.mock('@/addons/addon-slots', () => ({ getAddonSlotItems: vi.fn() }));
 vi.mock('@/api/slack/slack.api.service', () => ({ slackApiService: { getProjectChannelConfigs: vi.fn() } }));
 vi.mock('@/api/github/github.api.service', () => ({ githubApiService: { getProjectRepositories: vi.fn() } }));
@@ -30,7 +34,18 @@ vi.mock('@/components/github/GithubIntegrationCard', () => ({
 }));
 
 describe('IntegrationsSettings', () => {
-  beforeEach(() => vi.mocked(getAddonSlotItems).mockReturnValue([]));
+  const mockMcp = (payload: Record<string, unknown> = {}) =>
+    vi.mocked(mcpConnectionsApiService.list).mockResolvedValue({
+      done: true,
+      body: { can_use_mcp: true, is_guest: false, my_connections: [], ...payload },
+    } as never);
+
+  beforeEach(() => {
+    vi.mocked(getAddonSlotItems).mockReturnValue([]);
+    getCurrentSession.mockReturnValue({ deployment_mode: 'cloud' });
+    navigate.mockClear();
+    mockMcp();
+  });
 
   it('keeps built-in integrations usable without the factory and supports search', async () => {
     render(<IntegrationsSettings />);
@@ -43,8 +58,41 @@ describe('IntegrationsSettings', () => {
 
   it('opens AI assistant settings from the catalog', async () => {
     render(<IntegrationsSettings />);
+    expect(await screen.findByText('Not connected')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'AI Assistants (MCP)' }));
     expect(navigate).toHaveBeenCalledWith('/worklenz/settings/ai-assistants');
+  });
+
+  it('shows the connection count and filters by the AI assistants category', async () => {
+    mockMcp({ my_connections: [{ id: '1' }, { id: '2' }] });
+    render(<IntegrationsSettings />);
+    await userEvent.click(screen.getByRole('button', { name: 'AI assistants' }));
+    expect(await screen.findByText('Your connections: {{total}}')).toBeInTheDocument();
+    expect(screen.queryByText('Slack integration')).not.toBeInTheDocument();
+  });
+
+  it('offers plans and connection management when the plan does not include MCP', async () => {
+    mockMcp({ can_use_mcp: false });
+    render(<IntegrationsSettings />);
+    await userEvent.click(await screen.findByRole('button', { name: 'View plans' }));
+    expect(navigate).toHaveBeenLastCalledWith('/worklenz/admin-center/billing');
+    await userEvent.click(screen.getByRole('button', { name: 'Manage connections' }));
+    expect(navigate).toHaveBeenLastCalledWith('/worklenz/settings/ai-assistants');
+    expect(screen.queryByRole('button', { name: 'AI Assistants (MCP)' })).not.toBeInTheDocument();
+  });
+
+  it('keeps the tile usable when the status cannot be loaded', async () => {
+    vi.mocked(mcpConnectionsApiService.list).mockRejectedValue(new Error('unavailable'));
+    render(<IntegrationsSettings />);
+    expect(await screen.findByText('Status unavailable')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'AI Assistants (MCP)' })).toBeInTheDocument();
+  });
+
+  it('leaves MCP out on self-hosted deployments', () => {
+    getCurrentSession.mockReturnValue({ deployment_mode: 'self_hosted' });
+    render(<IntegrationsSettings />);
+    expect(screen.queryByText('AI Assistants (MCP)')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'AI assistants' })).not.toBeInTheDocument();
   });
 
   it('filters the built-in cards through category navigation', async () => {
