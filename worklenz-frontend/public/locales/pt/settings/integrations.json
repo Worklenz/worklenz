@@ -56,6 +56,7 @@
     "slackPlanRequired": "A integração com o Slack requer um plano Business.",
     "viewPlans": "Ver planos",
     "slackWorkspaceRequired": "Primeiro conecte seu workspace do Slack nas Configurações.",
+    "slackWorkspaceAskAdmin": "Peça a um administrador do espaço de trabalho para conectar o espaço de trabalho do Slack.",
     "openIntegrationSettings": "Abrir configurações de integração"
   },
   "manage": "Gerenciar",

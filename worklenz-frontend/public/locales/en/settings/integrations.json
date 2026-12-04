@@ -33,6 +33,7 @@
     "slackPlanRequired": "Slack integration requires a Business plan.",
     "viewPlans": "View plans",
     "slackWorkspaceRequired": "Connect your Slack workspace in Settings first.",
+    "slackWorkspaceAskAdmin": "Ask a workspace admin to connect the Slack workspace.",
     "openIntegrationSettings": "Open integration settings"
   },
   "connect": "Connect",
