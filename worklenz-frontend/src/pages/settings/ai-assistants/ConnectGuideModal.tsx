@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CopyOutlined, ExportOutlined } from '@ant-design/icons';
 import {
@@ -11,8 +11,6 @@ import {
   Result,
   Space,
   Spin,
-  Steps,
-  Tabs,
   Typography,
   theme,
 } from '@/shared/antd-imports';
@@ -56,6 +54,7 @@ const ConnectGuideModal: React.FC<ConnectGuideModalProps> = ({
 }) => {
   const { t } = useTranslation('settings/ai-assistants');
   const { token } = theme.useToken();
+  const [client, setClient] = useState('claude');
 
   const claudeCodeCommand = `claude mcp add --transport http worklenz ${mcpUrl}`;
   const cursorConfig = JSON.stringify({ mcpServers: { worklenz: { url: mcpUrl } } }, null, 2);
@@ -86,14 +85,32 @@ const ConnectGuideModal: React.FC<ConnectGuideModalProps> = ({
   );
 
   const steps = (items: React.ReactNode[]) => (
-    <Steps
-      direction="vertical"
-      size="small"
-      items={items.map(item => ({
-        status: 'process' as const,
-        title: <div style={{ fontSize: 13, lineHeight: 1.6, color: token.colorText }}>{item}</div>,
-      }))}
-    />
+    <ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+      {items.map((item, index) => (
+        <li
+          key={index}
+          style={{ display: 'flex', gap: 12, marginTop: index ? 16 : 0, lineHeight: '22px' }}
+        >
+          <span
+            aria-hidden
+            style={{
+              width: 22,
+              height: 22,
+              flex: '0 0 22px',
+              borderRadius: '50%',
+              textAlign: 'center',
+              fontSize: 12,
+              fontWeight: 600,
+              color: token.colorPrimary,
+              background: token.colorPrimaryBg,
+            }}
+          >
+            {index + 1}
+          </span>
+          <div style={{ minWidth: 0, flex: 1 }}>{item}</div>
+        </li>
+      ))}
+    </ol>
   );
 
   const manualClaudeSteps = [
@@ -105,7 +122,12 @@ const ConnectGuideModal: React.FC<ConnectGuideModalProps> = ({
         defaultValue: 'Enter a name, paste the MCP Server URL and click Add, then Connect.',
       })}
       <div>
-        <Button size="small" icon={<CopyOutlined />} onClick={() => onCopyName(SERVER_NAME)}>
+        <Button
+          size="small"
+          icon={<CopyOutlined />}
+          style={{ marginTop: 8 }}
+          onClick={() => onCopyName(SERVER_NAME)}
+        >
           {t('guide.copyName', { name: SERVER_NAME, defaultValue: 'Copy name: {{name}}' })}
         </Button>
       </div>
@@ -126,7 +148,7 @@ const ConnectGuideModal: React.FC<ConnectGuideModalProps> = ({
             client: appName,
             defaultValue: 'Open {{client}} with the details already filled in:',
           })}
-          <div>
+          <div style={{ marginTop: 8 }}>
             <Button
               type="primary"
               icon={<ExportOutlined />}
@@ -145,6 +167,7 @@ const ConnectGuideModal: React.FC<ConnectGuideModalProps> = ({
       <Collapse
         ghost
         size="small"
+        style={{ marginTop: 12, borderTop: `1px solid ${token.colorBorderSecondary}` }}
         items={[
           {
             key: 'manual',
@@ -258,6 +281,20 @@ const ConnectGuideModal: React.FC<ConnectGuideModalProps> = ({
     },
   ];
 
+  const selected = tabs.find(tab => tab.key === client) ?? tabs[0];
+
+  const selectClient = (key: string) => {
+    if (key === client) return;
+    setClient(key);
+    onSelectClient(key);
+  };
+
+  const sectionLabel = (text: string) => (
+    <Typography.Text strong style={{ display: 'block', marginBottom: 8 }}>
+      {text}
+    </Typography.Text>
+  );
+
   const grantedPrompts = MCP_CAPABILITIES.filter(
     item => item.featured && (item.access === 'read' || newConnection?.scopes.includes('write'))
   );
@@ -291,19 +328,50 @@ const ConnectGuideModal: React.FC<ConnectGuideModalProps> = ({
           </Flex>
         </Flex>
       ) : (
-        <Flex vertical gap={12}>
+        <Flex vertical gap={20} style={{ marginTop: 16 }}>
           <div>
-            <Typography.Text strong>
-              {t('endpoint.title', { defaultValue: 'MCP Server URL' })}
-            </Typography.Text>
-            <Space.Compact style={{ width: '100%', marginTop: 4 }}>
+            {sectionLabel(t('guide.chooseClient', { defaultValue: 'Choose your assistant' }))}
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))',
+                gap: 8,
+              }}
+            >
+              {tabs.map(tab => {
+                const isSelected = tab.key === selected.key;
+                return (
+                  <Button
+                    key={tab.key}
+                    aria-pressed={isSelected}
+                    onClick={() => selectClient(tab.key)}
+                    style={{
+                      height: 40,
+                      ...(isSelected && {
+                        color: token.colorPrimary,
+                        borderColor: token.colorPrimary,
+                        background: token.colorPrimaryBg,
+                        fontWeight: 600,
+                      }),
+                    }}
+                  >
+                    {tab.label}
+                  </Button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            {sectionLabel(t('endpoint.title', { defaultValue: 'MCP Server URL' }))}
+            <Space.Compact style={{ width: '100%' }}>
               <Input
                 readOnly
                 value={mcpUrl}
                 aria-label={t('endpoint.title', { defaultValue: 'MCP Server URL' })}
                 style={{ fontFamily: 'monospace', minWidth: 0 }}
               />
-              <Button type="primary" icon={<CopyOutlined />} onClick={onCopyUrl}>
+              <Button icon={<CopyOutlined />} onClick={onCopyUrl}>
                 {t('endpoint.copy', { defaultValue: 'Copy URL' })}
               </Button>
             </Space.Compact>
@@ -320,18 +388,39 @@ const ConnectGuideModal: React.FC<ConnectGuideModalProps> = ({
             />
           )}
 
-          <Tabs items={tabs} onChange={onSelectClient} />
+          <div
+            // Remounted per assistant, so "Add it manually" starts closed each time.
+            key={selected.key}
+            style={{
+              padding: 16,
+              borderRadius: token.borderRadiusLG,
+              border: `1px solid ${token.colorBorderSecondary}`,
+            }}
+          >
+            {selected.children}
+          </div>
 
-          <Flex align="center" gap={8} role="status">
-            <Spin size="small" />
-            <Typography.Text type="secondary">
-              {t('guide.waiting', {
-                defaultValue: 'Waiting for your assistant to connect. This updates on its own.',
-              })}
-            </Typography.Text>
-          </Flex>
+          <div>
+            <Flex
+              align="center"
+              gap={12}
+              role="status"
+              style={{
+                padding: '10px 12px',
+                borderRadius: token.borderRadius,
+                background: token.colorFillAlter,
+              }}
+            >
+              <Spin size="small" />
+              <Typography.Text type="secondary">
+                {t('guide.waiting', {
+                  defaultValue: 'Waiting for your assistant to connect. This updates on its own.',
+                })}
+              </Typography.Text>
+            </Flex>
 
-          <McpTroubleshooting onOpenTopic={onOpenTopic} />
+            <McpTroubleshooting onOpenTopic={onOpenTopic} />
+          </div>
         </Flex>
       )}
     </Modal>

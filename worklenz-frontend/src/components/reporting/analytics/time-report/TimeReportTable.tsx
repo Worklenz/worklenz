@@ -64,6 +64,7 @@ export const TimeReportTable: React.FC<TimeReportTableProps> = ({ rows, loading 
           </Flex>
         ),
       },
+
       {
         title: t('trColProject', { defaultValue: 'Project' }),
         dataIndex: 'project_name',
@@ -72,7 +73,14 @@ export const TimeReportTable: React.FC<TimeReportTableProps> = ({ rows, loading 
         ellipsis: true,
         sorter: (a, b) => a.project_name.localeCompare(b.project_name),
         render: (name: string, record) => (
-          <Flex align="center" gap={8}>
+          <Flex
+            align="center"
+            gap={8}
+            style={{
+              width: '100%',
+              minWidth: 0,
+            }}
+          >
             <span
               style={{
                 width: 8,
@@ -82,10 +90,25 @@ export const TimeReportTable: React.FC<TimeReportTableProps> = ({ rows, loading 
                 flexShrink: 0,
               }}
             />
-            <Text>{name}</Text>
+            <Text
+              tabIndex={0}
+              ellipsis={{
+                tooltip: {
+                  title: name,
+                  trigger: ['hover', 'focus'],
+                },
+              }}
+              style={{
+                flex: 1,
+                minWidth: 0,
+              }}
+            >
+              {name}
+            </Text>
           </Flex>
         ),
       },
+
       {
         title: t('trColLogged', { defaultValue: 'Logged' }),
         dataIndex: 'logged_hours',

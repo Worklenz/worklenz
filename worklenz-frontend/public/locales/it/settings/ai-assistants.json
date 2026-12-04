@@ -94,26 +94,14 @@
     "vscode": {
       "confirmStep": "In VS Code conferma l'installazione, avvia il server e accedi.",
       "manualStep": "Esegui \"MCP: Add Server\" dalla tavolozza dei comandi, scegli HTTP e incolla l'URL del server MCP."
-    }
+    },
+    "chooseClient": "Scegli il tuo assistente"
   },
   "connect": "Collega un assistente",
   "capabilities": {
     "title": "Cosa può fare il tuo assistente IA?",
-    "intro": "Chiedi con parole tue. Ad esempio:",
-    "showAll": "Vedi tutto ciò che può fare",
     "copyPrompt": "Copia esempio",
     "promptCopied": "Esempio copiato negli appunti.",
-    "columns": {
-      "goal": "Obiettivo",
-      "example": "Chiedi ad esempio",
-      "access": "Accesso richiesto"
-    },
-    "notes": {
-      "title": "Da sapere",
-      "permissions": "Vede e fa solo ciò che ti è consentito in Worklenz. Per creare progetti serve essere proprietario o amministratore, e per i costi l'accesso alle finanze.",
-      "deletion": "Con accesso in lettura e scrittura può eliminare definitivamente attività, fasi e sprint.",
-      "limits": "Non può eliminare progetti, gestire membri o fatturazione, caricare file, né modificare o eliminare commenti e registrazioni di tempo."
-    },
     "goals": {
       "planDay": {
         "title": "Pianificare la giornata",
@@ -147,6 +135,35 @@
         "title": "Gestire le mie cose da fare",
         "prompt": "Aggiungi «Chiamare il cliente» alla mia lista di cose da fare."
       }
+    },
+    "actionCount": "{{total}} azioni",
+    "actions": {
+      "get_my_tasks": "Vedere le tue attività",
+      "get_my_notifications": "Controllare le notifiche",
+      "get_my_todos": "Vedere la tua lista di cose da fare",
+      "list_projects": "Elencare i progetti",
+      "get_project": "Vedere i dettagli di un progetto",
+      "list_phases": "Elencare fasi e sprint",
+      "list_project_tasks": "Elencare le attività di un progetto",
+      "list_project_members": "Elencare i membri del progetto",
+      "search_tasks": "Cercare attività",
+      "get_task": "Vedere i dettagli di un'attività",
+      "list_subtasks": "Elencare le sottoattività",
+      "get_my_time": "Vedere il tempo registrato",
+      "list_time_logs": "Elencare le registrazioni di tempo",
+      "get_project_budget": "Vedere il budget di un progetto",
+      "create_project": "Creare un progetto",
+      "create_task": "Creare un'attività",
+      "update_task": "Modificare un'attività",
+      "update_task_status": "Cambiare lo stato di un'attività",
+      "delete_task": "Eliminare definitivamente un'attività",
+      "create_phase": "Creare una fase o uno sprint",
+      "update_phase": "Modificare una fase o uno sprint",
+      "delete_phase": "Eliminare una fase o uno sprint",
+      "manage_sprint": "Avviare o completare uno sprint",
+      "log_time": "Registrare tempo su un'attività",
+      "add_comment": "Commentare un'attività",
+      "manage_todo": "Aggiungere o completare una cosa da fare"
     }
   },
   "troubleshooting": {

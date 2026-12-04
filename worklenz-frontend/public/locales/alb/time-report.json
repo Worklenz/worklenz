@@ -116,6 +116,7 @@
   "capacityNotStarted": "Kjo periudhë nuk ka filluar ende. Kapaciteti i periudhës së plotë: {{hours}} orë.",
   "reportGeneratedAt": "Gjeneruar më {{time}}",
   "periodChangedNotice": "Regjistrime kohe të shtuara ose të ndryshuara për këtë periudhë që nga shikimi juaj i fundit: {{entries}}",
+  "periodRemovedNotice": "Regjistrime kohe të fshira ose të zhvendosura jashtë këtij raporti që nga shikimi juaj i fundit: {{entries}}",
   "belowTargetCapacity": "Nën kapacitetin e synuar",
   "optimal": "Optimale",
   "noDataAvailable": "Asnjë të dhënë e disponueshme",

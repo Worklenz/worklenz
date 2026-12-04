@@ -1,6 +1,9 @@
 import { ISUBSCRIPTION_TYPE } from '@/shared/constants';
 
 export interface IOrganization {
+  /** NUMERIC columns, so they arrive as strings. */
+  utilization_optimal_min_threshold_percent?: string | number;
+  utilization_optimal_max_threshold_percent?: string | number;
   name?: string;
   owner_name?: string;
   email?: string;

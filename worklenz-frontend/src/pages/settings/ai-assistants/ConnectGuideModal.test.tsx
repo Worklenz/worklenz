@@ -37,7 +37,7 @@ describe('ConnectGuideModal', () => {
     fireEvent.click(screen.getByRole('button', { name: /Copy URL/ }));
     expect(handlers.onCopyUrl).toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Claude Code' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Claude Code' }));
     expect(handlers.onSelectClient).toHaveBeenCalledWith('claude-code');
     expect(screen.getByText(/choose Authenticate/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Copy$/ }));
@@ -60,7 +60,7 @@ describe('ConnectGuideModal', () => {
     renderModal();
 
     for (const app of ['Cursor', 'VS Code']) {
-      fireEvent.click(screen.getByRole('tab', { name: app }));
+      fireEvent.click(screen.getByRole('button', { name: app }));
       fireEvent.click(screen.getByRole('link', { name: new RegExp(`Add to ${app}`) }));
     }
 

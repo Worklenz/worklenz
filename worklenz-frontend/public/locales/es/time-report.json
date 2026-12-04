@@ -116,6 +116,7 @@
   "capacityNotStarted": "Este periodo aún no ha comenzado. Capacidad del periodo completo: {{hours}} h.",
   "reportGeneratedAt": "Generado: {{time}}",
   "periodChangedNotice": "Registros de tiempo añadidos o editados en este periodo desde su última visita: {{entries}}",
+  "periodRemovedNotice": "Registros de tiempo eliminados o movidos fuera de este informe desde su última visita: {{entries}}",
   "belowTargetCapacity": "Por debajo de la capacidad objetivo",
   "optimal": "Óptimo",
   "noDataAvailable": "No hay datos disponibles",

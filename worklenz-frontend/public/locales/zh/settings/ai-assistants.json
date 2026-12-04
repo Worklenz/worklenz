@@ -94,26 +94,14 @@
     "vscode": {
       "confirmStep": "在 VS Code 中确认安装，然后启动服务器并登录。",
       "manualStep": "在命令面板中运行“MCP: Add Server”，选择 HTTP 并粘贴 MCP 服务器 URL。"
-    }
+    },
+    "chooseClient": "选择您的助手"
   },
   "connect": "连接助手",
   "capabilities": {
     "title": "您的 AI 助手能做什么？",
-    "intro": "用您自己的话提问。例如：",
-    "showAll": "查看全部功能",
     "copyPrompt": "复制示例",
     "promptCopied": "示例已复制到剪贴板。",
-    "columns": {
-      "goal": "目标",
-      "example": "可以这样问",
-      "access": "所需权限"
-    },
-    "notes": {
-      "title": "须知",
-      "permissions": "它只能查看和执行您在 Worklenz 中有权限的内容。创建项目需要所有者或管理员身份，查看成本需要财务权限。",
-      "deletion": "拥有读写权限时，它可以永久删除任务、阶段和冲刺。",
-      "limits": "它无法删除项目、管理成员或账单、上传文件，也无法编辑或删除评论和工时记录。"
-    },
     "goals": {
       "planDay": {
         "title": "规划我的一天",
@@ -147,6 +135,35 @@
         "title": "管理我的待办",
         "prompt": "将“给客户打电话”添加到我的待办清单。"
       }
+    },
+    "actionCount": "{{total}} 项操作",
+    "actions": {
+      "get_my_tasks": "查看您的任务",
+      "get_my_notifications": "查看您的通知",
+      "get_my_todos": "查看您的待办清单",
+      "list_projects": "列出项目",
+      "get_project": "查看项目详情",
+      "list_phases": "列出阶段和冲刺",
+      "list_project_tasks": "列出项目任务",
+      "list_project_members": "列出项目成员",
+      "search_tasks": "搜索任务",
+      "get_task": "查看任务详情",
+      "list_subtasks": "列出子任务",
+      "get_my_time": "查看您记录的工时",
+      "list_time_logs": "列出工时记录",
+      "get_project_budget": "查看项目预算",
+      "create_project": "创建项目",
+      "create_task": "创建任务",
+      "update_task": "编辑任务",
+      "update_task_status": "更改任务状态",
+      "delete_task": "永久删除任务",
+      "create_phase": "创建阶段或冲刺",
+      "update_phase": "编辑阶段或冲刺",
+      "delete_phase": "删除阶段或冲刺",
+      "manage_sprint": "开始或完成冲刺",
+      "log_time": "记录任务工时",
+      "add_comment": "评论任务",
+      "manage_todo": "添加或完成待办事项"
     }
   },
   "troubleshooting": {

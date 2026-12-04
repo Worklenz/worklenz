@@ -57,6 +57,7 @@ import {
   resolveAnalyticsDisplayProjects,
 } from '@/lib/reporting/analytics-chart-projects';
 import { buildAnalyticsScheduleFilters } from '@/lib/reporting/analytics-schedule-filters';
+import { analyticsDisplayText } from '@/lib/reporting/analytics-display-text';
 import { downloadBlob, downloadText } from '@/lib/reporting/download-file';
 import { BOUNDED_ANALYTICS_DATE_PRESETS, resolveAnalyticsDateBounds } from '@/utils/date-presets';
 import type {
@@ -343,6 +344,23 @@ const PlannedVsActualTasksPage: React.FC<PlannedVsActualTasksPageProps> = ({
   // Default project filter: latest updated 20 (once per team selection).
   useEffect(() => {
     const teamKey = [...selectedTeamIds].sort().join(',');
+    if (matchingData?.projects?.length) {
+      // Fallback when overview/projects load is discarded — keep the filter list usable.
+      setProjectOptions(prev => {
+        if (prev.length > 0) return prev;
+        const seen = new Set<string>();
+        const options: FilterOption[] = [];
+        for (const project of matchingData.projects) {
+          if (!project.project_id || seen.has(project.project_id)) continue;
+          seen.add(project.project_id);
+          options.push({
+            value: project.project_id,
+            label: project.project_name || project.project_id,
+          });
+        }
+        return options;
+      });
+    }
     if (selectedProjectIds.length > 0) {
       seededProjectsForTeamsRef.current = teamKey;
       return;

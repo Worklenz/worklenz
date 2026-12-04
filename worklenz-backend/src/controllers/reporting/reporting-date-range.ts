@@ -94,6 +94,48 @@ export function resolveReportingDateRange(
   }
 }
 
+const reportingTimezone = (timezone: string) => timezone && moment.tz.zone(timezone) ? timezone : "UTC";
+
+/** Today as the viewer's calendar shows it. */
+export function reportingToday(timezone = "UTC"): string {
+  return moment.tz(reportingTimezone(timezone)).format("YYYY-MM-DD");
+}
+
+/**
+ * The bounds of a period as of now, to hand to both a query and its export heading so that
+ * midnight cannot pass between them. All time has none, so the input is returned.
+ */
+export function pinReportingPeriod(key: string, dateRange: string[], timezone = "UTC"): string[] {
+  const period = resolveReportingDateRange(key, dateRange, timezone);
+  return period ? [period.from, period.to] : dateRange;
+}
+
+/** The days a report covers, for an export heading. All time has no start and runs to today. */
+export function reportingPeriodLabel(key: string, dateRange: unknown, timezone = "UTC"): CalendarDateRange {
+  return resolveReportingDateRange(key, dateRange, timezone) || { from: "-", to: reportingToday(timezone) };
+}
+
+/** The "Exported on" stamp of a report file. */
+export function reportingExportDate(timezone = "UTC"): string {
+  return moment.tz(reportingTimezone(timezone)).format("MMM-DD-YYYY");
+}
+
+/** Groups timestamped rows under the day they fall on for the viewer, oldest day first. */
+export function groupByViewerDay<T extends { created_at: string | Date }>(
+  rows: T[],
+  timezone = "UTC"
+): { log_day: string; logs: T[] }[] {
+  const zone = reportingTimezone(timezone);
+  const days = new Map<string, T[]>();
+  for (const row of rows) {
+    const day = moment(row.created_at).tz(zone).format("YYYY-MM-DD");
+    const logs = days.get(day);
+    if (logs) logs.push(row);
+    else days.set(day, [row]);
+  }
+  return Array.from(days.keys()).sort().map(day => ({ log_day: day, logs: days.get(day) as T[] }));
+}
+
 /**
  * Builds a parameterized, timezone-aware half-open [from, to + 1 day) SQL filter
  * for a timestamp column.
@@ -153,9 +195,22 @@ export function validateReportingRequestShape(payload: Record<string, unknown> |
   return null;
 }
 
-/** A client-supplied instant, or null when it is not a valid ISO timestamp. */
-export function parseTimestamp(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const parsed = moment(value, moment.ISO_8601, true);
-  return parsed.isValid() ? parsed.toISOString() : null;
+/**
+ * Why a `date_range` taken from a query string cannot be used, or null. Nothing selected,
+ * including an empty value, falls back to the preset.
+ */
+export function explicitRangeError(range: unknown): string | null {
+  if (range === undefined || range === null || range === "") return null;
+  if (Array.isArray(range) && range.length === 1 && range[0] === "") return null;
+  return validateReportingRequestShape({ date_range: range });
+}
+
+/**
+ * Reads `date_range` from a query string: comma-joined, or repeated and so already a list.
+ * Anything else that was sent is reported rather than dropped for the preset.
+ */
+export function readQueryDateRange(value: unknown): { dateRange: string[]; error: string | null } {
+  const range = typeof value === "string" ? value.split(",") : value ?? [];
+  const error = explicitRangeError(range);
+  return { dateRange: error ? [] : range as string[], error };
 }
