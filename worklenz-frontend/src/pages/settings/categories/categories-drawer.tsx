@@ -380,12 +380,9 @@ const CategoriesDrawer = ({
         if (updateProjectCategory.fulfilled.match(result)) {
           message.success(t('updateCategorySuccessMessage', 'Category updated successfully'));
           drawerClosed();
-        } else {
-          const errorMessage =
-            (result.payload as string) ||
-            t('updateCategoryErrorMessage', 'Failed to update category');
-          message.error(errorMessage);
         }
+        // Soft failures (e.g. duplicate name) are already toasted by the API
+        // response interceptor — don't show a second error or a success toast.
       } else {
         const result = await dispatch(
           createProjectCategory({
@@ -397,15 +394,16 @@ const CategoriesDrawer = ({
         if (createProjectCategory.fulfilled.match(result)) {
           message.success(t('createCategorySuccessMessage', 'Category created successfully'));
           drawerClosed();
-        } else {
-          const errorMessage =
-            (result.payload as string) ||
-            t('createCategoryErrorMessage', 'Failed to create category');
-          message.error(errorMessage);
         }
+        // Soft failures (e.g. duplicate name) are already toasted by the API
+        // response interceptor — don't show a second error or a success toast.
       }
     } catch (error) {
-      message.error(t('updateCategoryErrorMessage', 'Failed to update category'));
+      message.error(
+        categoryId
+          ? t('updateCategoryErrorMessage', 'Failed to update category')
+          : t('createCategoryErrorMessage', 'Failed to create category')
+      );
     }
   };
 

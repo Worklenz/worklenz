@@ -48,7 +48,8 @@
     "build:addons": "node scripts/build-addons.js",
     "migrate:bootstrap": "node scripts/migrate-bootstrap.js",
     "migrate:reconcile-legacy-ids": "node scripts/reconcile-legacy-migration-ids.js",
-    "migrate:validate-ids": "node scripts/validate-migration-ids.js"
+    "migrate:validate-ids": "node scripts/validate-migration-ids.js",
+    "sample:analytics-pdf": "ts-node --transpile-only -O \"{\\\"module\\\":\\\"commonjs\\\",\\\"jsx\\\":\\\"react-jsx\\\"}\" scripts/generate-sample-analytics-pdf.ts"
   },
   "jestSonar": {
     "reportPath": "coverage",
@@ -65,6 +66,7 @@
     "@fontsource/noto-sans": "^5.3.0",
     "@fontsource/noto-sans-sinhala": "^5.3.0",
     "@fontsource/noto-sans-tamil": "^5.3.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@react-pdf/renderer": "^3.4.5",
     "@reductoai/portable-fonts": "^0.0.5",
     "@slack/events-api": "^3.0.1",
@@ -74,6 +76,7 @@
     "bcrypt": "^6.0.0",
     "bluebird": "^3.7.2",
     "chartjs-to-image": "^1.2.1",
+    "chartsheet": "^0.3.2",
     "compression": "^1.8.2",
     "connect-flash": "^0.1.1",
     "connect-pg-simple": "^10.0.0",
@@ -129,7 +132,8 @@
     "uglify-js": "^3.17.4",
     "winston": "^3.10.0",
     "worklenz-backend": "file:",
-    "xss-filters": "^1.2.7"
+    "xss-filters": "^1.2.7",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@babel/plugin-proposal-decorators": "^7.29.7",

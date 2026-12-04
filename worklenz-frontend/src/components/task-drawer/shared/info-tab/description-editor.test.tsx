@@ -6,6 +6,7 @@ import { projectCommentsApiService } from '@/api/projects/comments/project-comme
 
 const quillMock = vi.hoisted(() => ({
   formatText: vi.fn(),
+  format: vi.fn(),
   register: vi.fn(),
 }));
 
@@ -50,6 +51,7 @@ vi.mock('react-quill-new', async () => {
     getSelection: () => { index: number; length: number };
     getBounds: () => { left: number; top: number; bottom: number };
     getFormat: () => Record<string, unknown>;
+    format: (...args: unknown[]) => void;
     formatText: (...args: unknown[]) => void;
     deleteText: (index: number, length: number) => void;
     insertText: (index: number, text: string) => void;
@@ -61,11 +63,12 @@ vi.mock('react-quill-new', async () => {
     value?: string;
     defaultValue?: string;
     onChange: (value: string) => void;
+    onChangeSelection?: () => void;
     onKeyDown?: React.KeyboardEventHandler<HTMLTextAreaElement>;
   }
 
   const MockQuill = React.forwardRef<{ getEditor: () => MockEditor }, MockProps>(
-    ({ value, defaultValue, onChange, onKeyDown }, ref) => {
+    ({ value, defaultValue, onChange, onChangeSelection, onKeyDown }, ref) => {
       const initialValue = value ?? defaultValue ?? '';
       const [editorValue, setEditorValue] = React.useState(initialValue);
       const valueRef = React.useRef(initialValue);
@@ -91,6 +94,7 @@ vi.mock('react-quill-new', async () => {
           getSelection: () => ({ index: cursorRef.current, length: 0 }),
           getBounds: () => ({ left: 0, top: 0, bottom: 20 }),
           getFormat: () => ({}),
+          format: (...args) => quillMock.format(...args),
           formatText: (...args) => quillMock.formatText(...args),
           deleteText: (index, length) =>
             commit(
@@ -121,6 +125,7 @@ vi.mock('react-quill-new', async () => {
               const nextValue = event.target.value;
               commit(nextValue, nextValue.length);
             }}
+            onSelect={onChangeSelection}
             onKeyDown={onKeyDown}
           />
         </div>
@@ -144,6 +149,7 @@ describe('DescriptionEditor', () => {
   beforeEach(() => {
     vi.mocked(projectCommentsApiService.getMentionMembers).mockReset();
     quillMock.formatText.mockClear();
+    quillMock.format.mockClear();
     quillMock.register.mockClear();
   });
 
@@ -235,6 +241,7 @@ describe('DescriptionEditor', () => {
     fireEvent.mouseDown(suggestion);
 
     expect(textarea).toHaveValue('@Alice Example ');
+    expect(quillMock.format).toHaveBeenCalledWith('mention', false, 'user');
     await waitFor(() =>
       expect(quillMock.formatText).toHaveBeenCalledWith(0, 14, 'mention', true, 'silent')
     );
@@ -262,6 +269,54 @@ describe('DescriptionEditor', () => {
 
     await waitFor(() =>
       expect(quillMock.formatText).toHaveBeenCalledWith(0, 14, 'mention', true, 'silent')
+    );
+  });
+
+  it('preserves mention marks while members load and clears stale marks after lookup succeeds', async () => {
+    let resolveMembers!: (
+      response: Awaited<ReturnType<typeof projectCommentsApiService.getMentionMembers>>
+    ) => void;
+    vi.mocked(projectCommentsApiService.getMentionMembers).mockReturnValue(
+      new Promise(resolve => {
+        resolveMembers = resolve;
+      })
+    );
+
+    render(
+      <DescriptionEditor
+        description='<p><span class="mentions">@Former Member</span></p>'
+        taskId="task-123"
+        parentTaskId={null}
+        projectId="project-123"
+      />
+    );
+
+    fireEvent.click(screen.getByText('@Former Member'));
+    const textarea = await screen.findByTestId('mock-quill-textarea');
+    await waitFor(() => expect(projectCommentsApiService.getMentionMembers).toHaveBeenCalled());
+
+    fireEvent.select(textarea);
+    expect(quillMock.formatText).not.toHaveBeenCalledWith(
+      expect.any(Number),
+      expect.any(Number),
+      'mention',
+      false,
+      'silent'
+    );
+
+    resolveMembers({
+      done: true,
+      body: [{ id: 'member-1', name: 'Alice Example', role: <span /> }],
+    });
+
+    await waitFor(() =>
+      expect(quillMock.formatText).toHaveBeenCalledWith(
+        expect.any(Number),
+        expect.any(Number),
+        'mention',
+        false,
+        'silent'
+      )
     );
   });
 

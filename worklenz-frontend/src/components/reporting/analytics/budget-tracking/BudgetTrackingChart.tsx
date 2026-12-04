@@ -20,10 +20,7 @@ import {
   chartToPngDataUrl,
   chartToSvgMarkup,
 } from '@/lib/reporting/chart-export';
-import {
-  analyticsDisplayText,
-  shortAnalyticsLabel,
-} from '@/lib/reporting/analytics-display-text';
+import { shortAnalyticsLabel } from '@/lib/reporting/analytics-display-text';
 import { InChartEmptyState } from '../states/ReportStateViews';
 import type { BudgetTrackingRow } from '@/types/reporting/analytics-budget-tracking.types';
 
@@ -61,14 +58,13 @@ export const BudgetTrackingChart = forwardRef<
   const chartProjects = projects;
 
   useImperativeHandle(ref, () => ({
-        toPngDataUrl: () => chartToPngDataUrl(chartRef.current, token.colorBgContainer),
-    toSvgMarkup: () =>
-      chartToSvgMarkup(
-        chartRef.current,
-        t('budgetTracking', { defaultValue: 'Budget Tracking' }),
-        token.colorBgContainer
-      ),
-  }));
+      toPngDataUrl: () => chartToPngDataUrl(chartRef.current),
+      toSvgMarkup: () =>
+        chartToSvgMarkup(
+          chartRef.current,
+          t('budgetTracking', { defaultValue: 'Budget Tracking' })
+        ),
+    }));
 
   const chartData = useMemo((): ChartData<'bar'> => {
     return {
@@ -113,7 +109,8 @@ export const BudgetTrackingChart = forwardRef<
           callbacks: {
             title: items => {
               const index = items[0]?.dataIndex ?? 0;
-              return analyticsDisplayText(chartProjects[index]?.project_name);
+              // Series names are already decoded by the analytics API.
+              return chartProjects[index]?.project_name ?? '';
             },
             label: item => {
               const label = item.dataset.label ?? '';

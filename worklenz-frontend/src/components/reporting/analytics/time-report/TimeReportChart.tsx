@@ -20,10 +20,7 @@ import {
   chartToPngDataUrl,
   chartToSvgMarkup,
 } from '@/lib/reporting/chart-export';
-import {
-  analyticsDisplayText,
-  shortAnalyticsLabel,
-} from '@/lib/reporting/analytics-display-text';
+import { shortAnalyticsLabel } from '@/lib/reporting/analytics-display-text';
 import { InChartEmptyState } from '../states/ReportStateViews';
 import type { TimeReportProjectSeries } from '@/types/reporting/analytics-time-report.types';
 
@@ -52,13 +49,12 @@ export const TimeReportChart = forwardRef<TimeReportChartHandle, TimeReportChart
     const chartRef = useRef<ChartJS<'bar'>>(null);
 
     useImperativeHandle(ref, () => ({
-          toPngDataUrl: () => chartToPngDataUrl(chartRef.current, token.colorBgContainer),
-    toSvgMarkup: () =>
-      chartToSvgMarkup(
-        chartRef.current,
-        t('timeReport', { defaultValue: 'Time Report' }),
-        token.colorBgContainer
-      ),
+      toPngDataUrl: () => chartToPngDataUrl(chartRef.current),
+      toSvgMarkup: () =>
+        chartToSvgMarkup(
+          chartRef.current,
+          t('timeReport', { defaultValue: 'Time Report' })
+        ),
     }));
 
     const chartData = useMemo((): ChartData<'bar'> => {
@@ -104,7 +100,8 @@ export const TimeReportChart = forwardRef<TimeReportChartHandle, TimeReportChart
             callbacks: {
               title: items => {
                 const index = items[0]?.dataIndex ?? 0;
-                return analyticsDisplayText(projects[index]?.project_name);
+                // Series names are already decoded by the analytics API.
+                return projects[index]?.project_name ?? '';
               },
               label: item => {
                 const label = item.dataset.label ?? '';

@@ -1,0 +1,71 @@
+{
+  "title": "KI-Assistenten (MCP)",
+  "subtitle": "Verbinden Sie Claude, Cursor, ChatGPT und andere MCP-kompatible KI-Assistenten mit Ihrem Worklenz-Arbeitsbereich.",
+  "endpoint": {
+    "title": "MCP-Server-URL",
+    "description": "Fügen Sie diese URL in den MCP-Einstellungen Ihres KI-Assistenten hinzu. Sie werden aufgefordert, sich anzumelden und Nur-Lese- oder Lese-/Schreibzugriff auszuwählen.",
+    "copy": "URL kopieren",
+    "copied": "MCP-Server-URL in die Zwischenablage kopiert.",
+    "copyFailed": "Die URL konnte nicht kopiert werden. Bitte kopieren Sie sie manuell."
+  },
+  "planAlert": {
+    "title": "Business-Tarif erforderlich",
+    "description": "Das Verbinden von KI-Assistenten über Hosted MCP erfordert einen Business-Tarif. Unten aufgeführte bestehende Verbindungen können weiterhin überprüft oder widerrufen werden."
+  },
+  "guestAlert": {
+    "title": "Für Gastkonten nicht verfügbar",
+    "description": "Gastkonten können keine externen KI-Assistenten mit Worklenz verbinden."
+  },
+  "tabs": {
+    "myConnections": "Meine Verbindungen",
+    "workspaceConnections": "Arbeitsbereich-Verbindungen"
+  },
+  "table": {
+    "client": "Assistent",
+    "member": "Mitglied",
+    "access": "Zugriff",
+    "connectedAt": "Verbunden",
+    "lastUsed": "Zuletzt verwendet",
+    "actions": "Aktionen",
+    "neverUsed": "Nie",
+    "you": "Sie",
+    "readOnly": "Nur lesen",
+    "readWrite": "Lesen & schreiben",
+    "revoke": "Widerrufen",
+    "revokeTitle": "Zugriff des KI-Assistenten widerrufen?",
+    "revokeDescription": "Dadurch wird {{clientName}} sofort getrennt und seine Zugriffs- und Aktualisierungstokens werden ungültig.",
+    "confirmRevoke": "Widerrufen",
+    "cancel": "Abbrechen"
+  },
+  "empty": {
+    "my": "In diesem Arbeitsbereich sind keine KI-Assistenten mit Ihrem Konto verbunden.",
+    "workspace": "Keine aktiven KI-Assistenten-Verbindungen in diesem Arbeitsbereich."
+  },
+  "errors": {
+    "loadFailed": "Verbundene KI-Assistenten konnten nicht geladen werden.",
+    "revokeFailed": "Die Verbindung konnte nicht widerrufen werden. Bitte versuchen Sie es erneut.",
+    "retry": "Erneut versuchen"
+  },
+  "messages": {
+    "revoked": "Verbindung widerrufen."
+  },
+  "guide": {
+    "title": "Einrichtungsanleitung: Claude & ChatGPT",
+    "httpsNotice": "Cloud-Clients wie ChatGPT und Claude.ai erfordern eine öffentliche HTTPS-URL (verwenden Sie für lokale Tests einen Tunnel).",
+    "copySnippet": "Kopieren",
+    "snippetCopied": "Snippet in die Zwischenablage kopiert.",
+    "claude": {
+      "webTitle": "Claude.ai und Claude Desktop",
+      "step1": "Öffnen Sie Einstellungen → Connectors → Add custom connector.",
+      "step2": "Fügen Sie die obige MCP-Server-URL ein und klicken Sie auf Add / Connect.",
+      "step3": "Melden Sie sich bei Worklenz an und wählen Sie Nur-Lese- oder Lese-/Schreibzugriff.",
+      "cliTitle": "Claude Code (Befehlszeile)"
+    },
+    "chatgpt": {
+      "step1": "Öffnen Sie ChatGPT Plugins, klicken Sie auf +, und wählen Sie Add custom MCP server.",
+      "step2": "Geben Sie einen Namen ein (z. B. Worklenz) und fügen Sie unter Connection die öffentliche HTTPS-MCP-Server-URL ein.",
+      "step3": "Wählen Sie OAuth-Authentifizierung, aktivieren Sie \"I understand and want to continue\" und klicken Sie auf Create as a plugin.",
+      "step4": "Schließen Sie die Worklenz-Anmeldung ab und wählen Sie Nur-Lese- oder Lese-/Schreibzugriff."
+    }
+  }
+}

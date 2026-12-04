@@ -8,7 +8,6 @@ import type {
   DeliveryConfidenceStatus,
   ProjectHealthRow,
 } from '@/types/reporting/analytics-project-health.types';
-import { decodeHtmlEntities } from '@/utils/html-entities';
 import { MetricCalcHint } from '../MetricCalcHint';
 import { PROJECT_HEALTH_TONE_COLORS } from './project-health-colors';
 
@@ -108,7 +107,7 @@ export const ProjectHealthTable: React.FC<ProjectHealthTableProps> = ({
                 }}
               />
               <Text strong ellipsis style={{ color: token.colorText }}>
-                {decodeHtmlEntities(name)}
+                {name}
               </Text>
             </Flex>
           );
@@ -146,9 +145,9 @@ export const ProjectHealthTable: React.FC<ProjectHealthTableProps> = ({
                   type="secondary"
                   ellipsis
                   style={{ fontSize: 12, maxWidth: '100%' }}
-                  title={decodeHtmlEntities(note)}
+                  title={note}
                 >
-                  {decodeHtmlEntities(note)}
+                  {note}
                 </Text>
               ) : null}
             </Flex>
@@ -256,7 +255,7 @@ export const ProjectHealthTable: React.FC<ProjectHealthTableProps> = ({
         ellipsis: true,
         render: (value: string | null) =>
           value ? (
-            <Text ellipsis>{decodeHtmlEntities(value)}</Text>
+            <Text ellipsis>{value}</Text>
           ) : (
             <Text type="secondary">-</Text>
           ),

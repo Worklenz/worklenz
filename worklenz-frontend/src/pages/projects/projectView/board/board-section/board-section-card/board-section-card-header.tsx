@@ -6,14 +6,13 @@ import {
   Flex,
   Input,
   InputRef,
-  Popconfirm,
+  Modal,
   Tooltip,
   Typography,
 } from '@/shared/antd-imports';
 import {
   DeleteOutlined,
   EditOutlined,
-  ExclamationCircleFilled,
   LoadingOutlined,
   MoreOutlined,
   PlusOutlined,
@@ -53,6 +52,11 @@ import {
   deleteStatusToggleDrawer,
   seletedStatusCategory,
 } from '@/features/projects/status/DeleteStatusSlice';
+import {
+  EXISTING_STATUS_PER_CATEGORY_ERROR,
+  findSameCategoryReplacementStatus,
+  isLastStatusInCategory,
+} from '@/utils/status-delete-same-category';
 
 interface BoardSectionCardHeaderProps {
   groupId: string;
@@ -131,6 +135,25 @@ const BoardSectionCardHeader: React.FC<BoardSectionCardHeaderProps> = ({
 
   const updateStatus = async (category = categoryId) => {
     if (!category || !projectId || !groupId) return;
+
+    // Changing category must not leave the current category empty
+    if (
+      categoryId &&
+      category !== categoryId &&
+      isLastStatusInCategory(status, groupId, categoryId)
+    ) {
+      Modal.error({
+        title: t('cannotMoveStatus', { defaultValue: 'Cannot Move Status' }),
+        content: t('cannotMoveStatusMessage', {
+          defaultValue:
+            "Cannot move this status because it would leave the '{{categoryName}}' category empty. Each category must have at least one status.",
+          categoryName: statusCategories.find(c => c.id === categoryId)?.name || 'category',
+        }),
+        okText: t('ok', { defaultValue: 'OK' }),
+      });
+      return;
+    }
+
     const sectionName = getUniqueSectionName(name);
     const body: ITaskStatusUpdateModel = {
       name: sectionName,
@@ -198,17 +221,70 @@ const BoardSectionCardHeader: React.FC<BoardSectionCardHeaderProps> = ({
 
     try {
       if (groupBy === IGroupBy.STATUS) {
-        const replacingStatusId = '';
-        const res = await statusApiService.deleteStatus(groupId, projectId, replacingStatusId);
-        if (res.message === 'At least one status should exists under each category.') return;
+        const currentCategoryId = categoryId ?? '';
+        if (isLastStatusInCategory(status, groupId, currentCategoryId)) {
+          Modal.error({
+            title: t('cannotDeleteStatus', { defaultValue: 'Cannot Delete Status' }),
+            content: t('cannotDeleteStatusMessage', {
+              defaultValue:
+                "Cannot delete this status because it would leave the '{{categoryName}}' category empty. Each category must have at least one status.",
+              categoryName:
+                statusCategories.find(c => c.id === currentCategoryId)?.name || 'category',
+            }),
+            okText: t('ok', { defaultValue: 'OK' }),
+          });
+          return;
+        }
+
+        const replacingStatus = findSameCategoryReplacementStatus(
+          status,
+          groupId,
+          currentCategoryId
+        );
+        if (!replacingStatus?.id) {
+          Modal.error({
+            title: t('cannotDeleteStatus', { defaultValue: 'Cannot Delete Status' }),
+            content: t('cannotDeleteStatusMessage', {
+              defaultValue:
+                "Cannot delete this status because it would leave the '{{categoryName}}' category empty. Each category must have at least one status.",
+              categoryName:
+                statusCategories.find(c => c.id === currentCategoryId)?.name || 'category',
+            }),
+            okText: t('ok', { defaultValue: 'OK' }),
+          });
+          return;
+        }
+
+        const res = await statusApiService.deleteStatus(
+          groupId,
+          projectId,
+          replacingStatus.id
+        );
+        if (
+          res.message === EXISTING_STATUS_PER_CATEGORY_ERROR ||
+          res.message === 'At least one status should exists under each category.'
+        ) {
+          Modal.error({
+            title: t('cannotDeleteStatus', { defaultValue: 'Cannot Delete Status' }),
+            content: t('cannotDeleteStatusMessage', {
+              defaultValue:
+                "Cannot delete this status because it would leave the '{{categoryName}}' category empty. Each category must have at least one status.",
+              categoryName:
+                statusCategories.find(c => c.id === currentCategoryId)?.name || 'category',
+            }),
+            okText: t('ok', { defaultValue: 'OK' }),
+          });
+          return;
+        }
         if (res.done) {
           dispatch(deleteSection({ sectionId: groupId }));
+          dispatch(fetchStatuses(projectId));
         } else {
           dispatch(
             seletedStatusCategory({
               id: groupId,
               name: name,
-              category_id: categoryId ?? '',
+              category_id: currentCategoryId,
               message: res.message ?? '',
             })
           );
@@ -263,18 +339,72 @@ const BoardSectionCardHeader: React.FC<BoardSectionCardHeaderProps> = ({
     groupBy !== IGroupBy.PRIORITY && {
       key: '3',
       label: (
-        <Popconfirm
-          title={t('deleteConfirmationTitle')}
-          icon={<ExclamationCircleFilled style={{ color: colors.vibrantOrange }} />}
-          okText={t('deleteConfirmationOk')}
-          cancelText={t('deleteConfirmationCancel')}
-          onConfirm={handleDeleteSection}
+        <Flex
+          gap={8}
+          align="center"
+          style={{ width: '100%' }}
+          onClick={e => {
+            e.stopPropagation();
+            if (groupBy === IGroupBy.STATUS) {
+              const currentCategoryId = categoryId ?? '';
+              if (isLastStatusInCategory(status, groupId, currentCategoryId)) {
+                Modal.error({
+                  title: t('cannotDeleteStatus', { defaultValue: 'Cannot Delete Status' }),
+                  content: t('cannotDeleteStatusMessage', {
+                    defaultValue:
+                      "Cannot delete this status because it would leave the '{{categoryName}}' category empty. Each category must have at least one status.",
+                    categoryName:
+                      statusCategories.find(c => c.id === currentCategoryId)?.name ||
+                      'category',
+                  }),
+                  okText: t('ok', { defaultValue: 'OK' }),
+                });
+                return;
+              }
+
+              const replacingStatus = findSameCategoryReplacementStatus(
+                status,
+                groupId,
+                currentCategoryId
+              );
+              Modal.confirm({
+                title: t('deleteStatusTitle', { defaultValue: 'Delete Status' }),
+                content: replacingStatus?.name
+                  ? t('deleteStatusMoveTasksConfirm', {
+                      defaultValue:
+                        "Are you sure you want to delete this status? Its tasks will move to '{{statusName}}' in the same category.",
+                      statusName: replacingStatus.name,
+                    })
+                  : t('deleteStatusContent', {
+                      defaultValue:
+                        'Are you sure you want to delete this status? This action cannot be undone.',
+                    }),
+                okText: t('deleteConfirmationOk', { defaultValue: 'Yes' }),
+                cancelText: t('deleteConfirmationCancel', { defaultValue: 'Cancel' }),
+                okButtonProps: { danger: true },
+                centered: true,
+                onOk: () => handleDeleteSection(),
+              });
+              return;
+            }
+
+            Modal.confirm({
+              title: t('deleteConfirmationTitle'),
+              content: t('deletePhaseContent', {
+                defaultValue:
+                  'Are you sure you want to delete this phase? This action cannot be undone.',
+              }),
+              okText: t('deleteConfirmationOk'),
+              cancelText: t('deleteConfirmationCancel'),
+              okButtonProps: { danger: true },
+              centered: true,
+              onOk: () => handleDeleteSection(),
+            });
+          }}
         >
-          <Flex gap={8} align="center" style={{ width: '100%' }}>
-            <DeleteOutlined />
-            {t('delete')}
-          </Flex>
-        </Popconfirm>
+          <DeleteOutlined />
+          {t('delete')}
+        </Flex>
       ),
     },
   ].filter(Boolean) as MenuProps['items'];

@@ -1,7 +1,12 @@
 {
   "connect": "Connect",
+  "manage": "Manage",
   "comingSoon": "Coming Soon",
   "availableSoon": "Available Soon",
+  "aiAssistants": {
+    "title": "AI Assistants (MCP)",
+    "description": "Connect Claude, Cursor, and other MCP-compatible AI assistants and manage active workspace access."
+  },
   "slack": {
     "title": "Slack",
     "description": "Integrate Slack to receive real-time notifications, create tasks, and sync your team."
@@ -21,7 +26,5 @@
   "googleCalendar": {
     "title": "Google Calendar",
     "description": "Sync your tasks and deadlines with Google Calendar to manage your schedule, set reminders, and never miss important project milestones."
-  },
-  "connect": "Connect",
-  "comingSoon": "Coming Soon"
+  }
 }
