@@ -55,6 +55,8 @@
   "center": {
     "title": "集成中心",
     "teamScope": "团队集成。项目专用选项位于项目集成菜单中。",
-    "projectTitle": "集成 · {{project}}"
+    "projectTitle": "集成 · {{project}}",
+    "loadError": "无法加载集成中心。请刷新页面重试。",
+    "reloadPage": "刷新页面"
   }
 }

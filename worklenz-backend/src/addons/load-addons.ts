@@ -31,20 +31,26 @@ interface AddonLifecycle {
 }
 
 const addonLifecycles: AddonLifecycle[] = [];
+const pendingStarts = new Map<AddonLifecycle, Promise<void>>();
 
 export function startAddonWorkers(): void {
   for (const lifecycle of addonLifecycles) {
-    Promise.resolve().then(() => lifecycle.start()).catch(error => {
+    pendingStarts.set(lifecycle, Promise.resolve().then(() => lifecycle.start()).catch(error => {
       console.error("[Addon] Worker startup failed:", error);
-    });
+    }));
   }
 }
 
 /** Alias for backward compatibility */
 export const startAddonJobs = startAddonWorkers;
 
+/**
+ * Waits for each worker's pending `start` before calling its `stop`, so `stop`
+ * sees every resource `start` created.
+ */
 export async function stopAddonWorkers(): Promise<void> {
   await Promise.all(addonLifecycles.map(async lifecycle => {
+    await pendingStarts.get(lifecycle);
     if (lifecycle.stop) await lifecycle.stop();
   }));
 }

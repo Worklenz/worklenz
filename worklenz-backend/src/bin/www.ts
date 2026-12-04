@@ -163,18 +163,26 @@ function onListening() {
   console.info(`Listening on ${bind}`);
 }
 
-function onClose() {
-  void stopAddonWorkers().catch(error => console.error("[Addon] Worker shutdown failed:", error));
+// Docker gives a container 10 seconds to stop before killing it.
+const SHUTDOWN_TIMEOUT_MS = 8000;
+let isShuttingDown = false;
+
+async function shutdown() {
+  if (isShuttingDown) return;
+  isShuttingDown = true;
+  server.close();
+  const deadline = new Promise<void>(resolve => setTimeout(resolve, SHUTDOWN_TIMEOUT_MS));
+  const cleanup = stopAddonWorkers().catch(error => console.error("[Addon] Worker shutdown failed:", error));
+  await Promise.race([cleanup, deadline]);
   DbTaskStatusChangeListener.disconnect();
+  process.exit(0);
 }
 
 server.on("error", onError);
-server.on("close", onClose);
 server.on("listening", onListening);
 
-process.on("SIGINT", () => {
-  server.close();
-});
+process.on("SIGINT", () => void shutdown());
+process.on("SIGTERM", () => void shutdown());
 
 const startServer = async (): Promise<void> => {
   try {

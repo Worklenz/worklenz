@@ -52,7 +52,11 @@
     "exploreTab": "Eksploro integrimet",
     "projectStatusError": "Disa statuse të lidhjeve të projektit nuk mund të ngarkoheshin.",
     "retry": "Provo përsëri",
-    "noProjectConnections": "Asnjë integrim nuk është konfiguruar për këtë projekt. Eksploroni integrimet për të shtuar një."
+    "noProjectConnections": "Asnjë integrim nuk është konfiguruar për këtë projekt. Eksploroni integrimet për të shtuar një.",
+    "slackPlanRequired": "Integrimi me Slack kërkon një plan Business.",
+    "viewPlans": "Shiko planet",
+    "slackWorkspaceRequired": "Së pari lidhni hapësirën tuaj të punës në Slack te Cilësimet.",
+    "openIntegrationSettings": "Hap cilësimet e integrimeve"
   },
   "manage": "Menaxho",
   "aiAssistants": {
