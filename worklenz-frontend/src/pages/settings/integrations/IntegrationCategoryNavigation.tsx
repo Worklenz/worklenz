@@ -1,15 +1,23 @@
-import { AppstoreOutlined, CodeOutlined, ImportOutlined, MessageOutlined } from '@ant-design/icons';
+import {
+  AppstoreOutlined,
+  CodeOutlined,
+  ImportOutlined,
+  MessageOutlined,
+  RobotOutlined,
+} from '@ant-design/icons';
 import { Button, Select, Typography, theme } from 'antd';
 import { useTranslation } from 'react-i18next';
 
 interface IntegrationCategoryNavigationProps {
   category: string;
   onChange: (category: string) => void;
+  showAiAssistants: boolean;
 }
 
 export function IntegrationCategoryNavigation({
   category,
   onChange,
+  showAiAssistants,
 }: IntegrationCategoryNavigationProps) {
   const { t } = useTranslation('settings/integrations');
   const { token } = theme.useToken();
@@ -34,6 +42,15 @@ export function IntegrationCategoryNavigation({
       label: t('center.imports', { defaultValue: 'Imports' }),
       icon: <ImportOutlined aria-hidden="true" />,
     },
+    ...(showAiAssistants
+      ? [
+          {
+            value: 'ai-assistants',
+            label: t('center.aiAssistants', { defaultValue: 'AI assistants' }),
+            icon: <RobotOutlined aria-hidden="true" />,
+          },
+        ]
+      : []),
   ];
   return (
     <nav
