@@ -26,7 +26,7 @@ import sessionMiddleware from "./middlewares/session-middleware";
 import { mcpBearerAuth, skipForMcp } from "./middlewares/mcp-bearer-auth";
 import mcpOAuthRouter from "./mcp/oauth/oauth-router";
 import mcpRouter from "./mcp/mcp-router";
-import { isMcpLoopbackRequest } from "./mcp/config";
+import { isMcpEnabled, isMcpLoopbackRequest } from "./mcp/config";
 import safeControllerFunction from "./shared/safe-controller-function";
 import AwsSesController from "./controllers/aws-ses-controller";
 import { verifySnsNotification } from "./shared/sns-validator";
@@ -56,7 +56,7 @@ const globalRateLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   // MCP tool calls come back in over loopback and are limited per token instead, not per IP.
-  skip: (req) => isMcpLoopbackRequest(req.headers),
+  skip: (req) => isMcpEnabled() && isMcpLoopbackRequest(req.headers),
 });
 
 export const startBackgroundWorkers = (): void => {
@@ -184,9 +184,11 @@ allowedOrigins.push(
   ...parseCsvOrigins(process.env.FRONTEND_URL)
 );
 
-// MCP OAuth endpoints are public and cookie-less: mounted before the global CORS, session and CSRF.
-app.use(mcpOAuthRouter);
-app.use("/mcp", mcpRouter);
+if (isMcpEnabled()) {
+  // MCP OAuth endpoints are public and cookie-less: mounted before the global CORS, session and CSRF.
+  app.use(mcpOAuthRouter);
+  app.use("/mcp", mcpRouter);
+}
 
 app.use(cors({
   origin: (origin, callback) => {
@@ -237,13 +239,17 @@ app.options("*", cors());
 // }
 
 // Session setup - must be before passport and CSRF
-app.use(mcpBearerAuth);
-app.use(skipForMcp(sessionMiddleware));
+if (isMcpEnabled()) {
+  app.use(mcpBearerAuth);
+  app.use(skipForMcp(sessionMiddleware));
+} else {
+  app.use(sessionMiddleware);
+}
 
 // Passport initialization
 passportConfig(passport);
 app.use(passport.initialize());
-app.use(skipForMcp(passport.session()));
+app.use(isMcpEnabled() ? skipForMcp(passport.session()) : passport.session());
 
 // Flash messages
 app.use(flash());

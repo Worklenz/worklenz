@@ -100,17 +100,19 @@ function IntegrationsSettings() {
         <GithubIntegrationCard />
 
         {/* AI Assistants (MCP) - Active */}
-        <IntegrationCard
-          icon={<RobotOutlined className="text-blue-500" />}
-          title={t('aiAssistants.title', { defaultValue: 'AI Assistants (MCP)' })}
-          description={t('aiAssistants.description', {
-            defaultValue:
-              'Connect Claude, Cursor, and other MCP-compatible AI assistants and manage active workspace access.',
-          })}
-          available={true}
-          actionLabel={t('manage', { defaultValue: 'Manage' })}
-          onAction={() => navigate('/worklenz/settings/ai-assistants')}
-        />
+        {import.meta.env.VITE_ENABLE_MCP === 'true' && (
+          <IntegrationCard
+            icon={<RobotOutlined className="text-blue-500" />}
+            title={t('aiAssistants.title', { defaultValue: 'AI Assistants (MCP)' })}
+            description={t('aiAssistants.description', {
+              defaultValue:
+                'Connect Claude, Cursor, and other MCP-compatible AI assistants and manage active workspace access.',
+            })}
+            available={true}
+            actionLabel={t('manage', { defaultValue: 'Manage' })}
+            onAction={() => navigate('/worklenz/settings/ai-assistants')}
+          />
+        )}
 
         {/* MS Teams Integration - Coming Soon */}
         <IntegrationCard

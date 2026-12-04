@@ -4,6 +4,8 @@ import { getBaseUrl } from "../cron_jobs/helpers";
 import { isProduction } from "../shared/utils";
 import { McpScope } from "./types";
 
+export const isMcpEnabled = (): boolean => process.env.ENABLE_MCP === "true";
+
 export const MCP_SCOPES: McpScope[] = ["read", "write"];
 
 export const AUTH_CODE_TTL_SECONDS = 120;
