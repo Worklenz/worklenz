@@ -68,6 +68,7 @@ const AllTasksReportsTable = () => {
 
   const {
     tasksList,
+    groupedTasks,
     total,
     isLoading,
     index,
@@ -79,10 +80,19 @@ const AllTasksReportsTable = () => {
     selectedAssignees,
   } = useAppSelector(state => state.allTasksReportsReducer);
 
-  const tasksListRef = useRef(tasksList);
+  const reportTaskIds = useMemo(
+    () =>
+      new Set(
+        [...tasksList, ...groupedTasks.flatMap(group => group.tasks)]
+          .map(task => task.id)
+          .filter((id): id is string => Boolean(id))
+      ),
+    [tasksList, groupedTasks]
+  );
+  const reportTaskIdsRef = useRef(reportTaskIds);
   useEffect(() => {
-    tasksListRef.current = tasksList;
-  }, [tasksList]);
+    reportTaskIdsRef.current = reportTaskIds;
+  }, [reportTaskIds]);
 
   const isDarkMode = useAppSelector(state => state.themeReducer.mode === 'dark');
 
@@ -97,10 +107,12 @@ const AllTasksReportsTable = () => {
       if (!data) return;
       const taskId = data.task_id ?? data.id;
       const parentTaskId = data.parent_task_id ?? data.parent_task;
-      const isVisible = tasksListRef.current.some(
-        task => task.id === taskId || task.id === parentTaskId
-      );
-      if (isVisible) dispatch(fetchAllTasks());
+      const taskIsInReport =
+        reportTaskIdsRef.current.has(taskId ?? '') ||
+        reportTaskIdsRef.current.has(parentTaskId ?? '');
+      if (taskIsInReport) {
+        dispatch(fetchAllTasks());
+      }
     };
 
     const handleStatusChange = (data: ITaskListStatusChangeResponse) => {
@@ -235,7 +247,6 @@ const AllTasksReportsTable = () => {
       dispatch(fetchAllTasks());
     }
   };
-
 
   const allColumns: TableColumnsType<IProjectTask> = useMemo(
     () => [
@@ -633,71 +644,71 @@ const AllTasksReportsTable = () => {
     return allColumns.filter(col => visibleColumns.includes(col.key as string));
   }, [allColumns, visibleColumns]);
 
-  if (!isLoading && tasksList.length === 0) {
-    return (
-      <Empty
-        description={
-          <Flex vertical align="center" gap={8}>
-            <Typography.Text>
-              {t('noTasksFound', { defaultValue: 'No tasks found' })}
-            </Typography.Text>
-            <Typography.Text type="secondary">
-              {t('noTasksDescription', {
-                defaultValue: 'Try adjusting your filters or search criteria',
-              })}
-            </Typography.Text>
-          </Flex>
-        }
-      />
-    );
-  }
-
+  const isEmpty = !isLoading && tasksList.length === 0;
   return (
-    <Flex vertical gap={16}>
-      <Table
-        columns={filteredColumns}
-        dataSource={tasksList}
-        rowKey={record => record.id || ''}
-        loading={isLoading}
-        pagination={false}
-        scroll={{ x: 'max-content' }}
-        onChange={handleTableChange}
-        size="small"
-        onRow={() => ({
-          className: 'all-tasks-table-row',
-        })}
-        className="all-tasks-table"
-      />
-
-      <TablePagination
-        navigationLabel={t('common:paginationNavigation')}
-        firstPageLabel={t('common:firstPage')}
-        previousPageLabel={t('common:previousPage')}
-        nextPageLabel={t('common:nextPage')}
-        lastPageLabel={t('common:lastPage')}
-        renderDefaultSummary={(range, total) => t('common:paginationSummary', { range, total })}
-        page={index}
-        pageSize={pageSize}
-        total={total}
-        onPageChange={(nextPage, nextPageSize) => {
-          dispatch(setIndex(nextPage));
-
-          if (nextPageSize !== pageSize) {
-            dispatch(setPageSize(nextPageSize));
+    <>
+      {isEmpty ? (
+        <Empty
+          description={
+            <Flex vertical align="center" gap={8}>
+              <Typography.Text>
+                {t('noTasksFound', { defaultValue: 'No tasks found' })}
+              </Typography.Text>
+              <Typography.Text type="secondary">
+                {t('noTasksDescription', {
+                  defaultValue: 'Try adjusting your filters or search criteria',
+                })}
+              </Typography.Text>
+            </Flex>
           }
+        />
+      ) : (
+        <Flex vertical gap={16}>
+          <Table
+            columns={filteredColumns}
+            dataSource={tasksList}
+            rowKey={record => record.id || ''}
+            loading={isLoading}
+            pagination={false}
+            scroll={{ x: 'max-content' }}
+            onChange={handleTableChange}
+            size="small"
+            onRow={() => ({
+              className: 'all-tasks-table-row',
+            })}
+            className="all-tasks-table"
+          />
 
-          dispatch(fetchAllTasks());
-        }}
-        rowsPerPageLabel={t('rowsPerPage', {
-          defaultValue: 'Rows per page',
-        })}
-        variant="dropdown"
-      />
+          <TablePagination
+            navigationLabel={t('common:paginationNavigation')}
+            firstPageLabel={t('common:firstPage')}
+            previousPageLabel={t('common:previousPage')}
+            nextPageLabel={t('common:nextPage')}
+            lastPageLabel={t('common:lastPage')}
+            renderDefaultSummary={(range, total) => t('common:paginationSummary', { range, total })}
+            page={index}
+            pageSize={pageSize}
+            total={total}
+            onPageChange={(nextPage, nextPageSize) => {
+              dispatch(setIndex(nextPage));
 
+              if (nextPageSize !== pageSize) {
+                dispatch(setPageSize(nextPageSize));
+              }
+
+              dispatch(fetchAllTasks());
+            }}
+            rowsPerPageLabel={t('rowsPerPage', {
+              defaultValue: 'Rows per page',
+            })}
+            variant="dropdown"
+          />
+        </Flex>
+      )}
       <Suspense fallback={<Spin size="small" />}>
         <TaskDrawer />
       </Suspense>
-    </Flex>
+    </>
   );
 };
 

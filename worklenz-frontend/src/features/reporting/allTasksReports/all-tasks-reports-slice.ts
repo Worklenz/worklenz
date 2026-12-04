@@ -45,6 +45,7 @@ interface AllTasksReportsState {
   stats: IAllTasksStats;
   isLoading: boolean;
   error: string | null;
+  currentRequestId: string | null;
 
   // View settings
   viewMode: AllTasksViewMode;
@@ -113,6 +114,7 @@ const initialState: AllTasksReportsState = {
   },
   isLoading: false,
   error: null,
+  currentRequestId: null,
 
   viewMode: 'table',
   groupBy: 'none',
@@ -585,11 +587,14 @@ const allTasksReportsSlice = createSlice({
         state.teamsLoaded = false;
       })
 
-      .addCase(fetchAllTasks.pending, state => {
+      .addCase(fetchAllTasks.pending, (state, action) => {
         state.isLoading = true;
         state.error = null;
+        state.currentRequestId = action.meta.requestId;
       })
       .addCase(fetchAllTasks.fulfilled, (state, action) => {
+        if (state.currentRequestId !== action.meta.requestId) return;
+        state.currentRequestId = null;
         state.isLoading = false;
         state.tasksList = action.payload.data || [];
         state.total = action.payload.total || 0;
@@ -602,6 +607,8 @@ const allTasksReportsSlice = createSlice({
         }
       })
       .addCase(fetchAllTasks.rejected, (state, action) => {
+        if (state.currentRequestId !== action.meta.requestId) return;
+        state.currentRequestId = null;
         state.isLoading = false;
         state.error = action.error.message || 'Failed to fetch tasks';
       });

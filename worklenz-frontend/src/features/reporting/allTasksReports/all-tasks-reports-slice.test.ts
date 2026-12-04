@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import reducer, {
+  fetchAllTasks,
   updateTaskPriority,
   updateTaskStatus,
 } from './all-tasks-reports-slice';
@@ -61,5 +62,44 @@ describe('allTasksReportsSlice status/priority colors', () => {
     expect(next.tasksList[0].priority_color).toBe('#8B1A1A');
     expect(next.tasksList[0].priority_color_dark).toBe('#B22222');
     expect(next.groupedTasks[0].tasks[0].priority_color).toBe('#8B1A1A');
+  });
+});
+
+describe('allTasksReportsSlice fetch request ordering', () => {
+  it('ignores stale fulfilled and rejected fetches after a newer request completes', () => {
+    const stats = {
+      totalTasks: 1,
+      completedTasks: 0,
+      inProgressTasks: 0,
+      overdueTasks: 0,
+      unassignedTasks: 1,
+      dueThisWeek: 0,
+    };
+    const createResponse = (taskName: string) => ({
+      data: [{ ...baseTask, name: taskName }],
+      total: 1,
+      page: 1,
+      pageSize: 50,
+      stats,
+    });
+
+    let state = reducer(undefined, fetchAllTasks.pending('request-1', undefined));
+    state = reducer(state, fetchAllTasks.pending('request-2', undefined));
+    state = reducer(
+      state,
+      fetchAllTasks.fulfilled(createResponse('newer result'), 'request-2', undefined)
+    );
+    state = reducer(
+      state,
+      fetchAllTasks.fulfilled(createResponse('stale result'), 'request-1', undefined)
+    );
+    state = reducer(
+      state,
+      fetchAllTasks.rejected(new Error('stale request failed'), 'request-1', undefined)
+    );
+
+    expect(state.tasksList[0].name).toBe('newer result');
+    expect(state.isLoading).toBe(false);
+    expect(state.error).toBeNull();
   });
 });
