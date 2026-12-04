@@ -20,18 +20,29 @@ export default class ActivitylogsController extends WorklenzControllerBase {
 
     // Extra metadata lives in next_string (GitHub automation source, time-log moves, etc.).
     const sources = await db.query(
-      `SELECT created_at, attribute_type, next_string FROM task_activity_logs
+      `SELECT created_at, attribute_type, old_value, new_value, next_string
+       FROM task_activity_logs
        WHERE task_id = $1
          AND next_string IS NOT NULL
-         AND attribute_type IN ('status', 'time_log')`,
+         AND attribute_type IN ('status', 'time_log')
+       ORDER BY created_at ASC`,
       [id],
     );
-    const sourceByTime = new Map<string, string>(
-      sources.rows.map(r => [
-        `${r.attribute_type}:${new Date(r.created_at).getTime()}`,
-        r.next_string,
-      ]),
-    );
+    const sourcesByKey = new Map<string, string[]>();
+    const makeSourceKey = (
+      attributeType: string,
+      createdAt: string | Date,
+      oldValue: unknown,
+      newValue: unknown,
+    ) =>
+      `${attributeType}:${new Date(createdAt).getTime()}:${oldValue ?? ""}:${newValue ?? ""}`;
+
+    for (const r of sources.rows) {
+      const key = makeSourceKey(r.attribute_type, r.created_at, r.old_value, r.new_value);
+      const list = sourcesByKey.get(key) ?? [];
+      list.push(r.next_string);
+      sourcesByKey.set(key, list);
+    }
 
     const formatTimeLogValue = (value: unknown) => {
       if (value == null || value === "") return null;
@@ -44,9 +55,14 @@ export default class ActivitylogsController extends WorklenzControllerBase {
     };
 
     for (const log of data.activity_logs.logs) {
-      const sourceKey = `${log.attribute_type}:${new Date(log.created_at).getTime()}`;
       if (log.attribute_type === "status" || log.attribute_type === "time_log") {
-        log.source = sourceByTime.get(sourceKey) ?? null;
+        const sourceKey = makeSourceKey(
+          log.attribute_type,
+          log.created_at,
+          log.previous,
+          log.current,
+        );
+        log.source = sourcesByKey.get(sourceKey)?.shift() ?? null;
       }
       if (log.attribute_type === "estimation") {
         log.previous = formatDuration(moment.duration(log.previous, "minutes"));
@@ -55,9 +71,9 @@ export default class ActivitylogsController extends WorklenzControllerBase {
       if (log.attribute_type === "time_log") {
         if (log.source === "moved_to") {
           log.previous = formatTimeLogValue(log.previous);
-          log.current = await resolveAuthorizedMoveLocation(log.current, req.user?.id);
+          log.current = await resolveAuthorizedMoveLocation(log.current, req.user?.id, req.user);
         } else if (log.source === "moved_from") {
-          log.previous = await resolveAuthorizedMoveLocation(log.previous, req.user?.id);
+          log.previous = await resolveAuthorizedMoveLocation(log.previous, req.user?.id, req.user);
           log.current = formatTimeLogValue(log.current);
         } else {
           log.previous = formatTimeLogValue(log.previous);

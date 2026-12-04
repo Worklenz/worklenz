@@ -13,14 +13,22 @@ jest.mock("../shared/project-role-permissions", () => ({
   checkProjectRolePermission: jest.fn(),
 }));
 
+jest.mock("../shared/assignee-task-scope", () => ({
+  canUserAccessTaskDetail: jest.fn(),
+}));
+
 import db from "../config/db";
 import { checkProjectRolePermission } from "../shared/project-role-permissions";
+import { canUserAccessTaskDetail } from "../shared/assignee-task-scope";
 import { resolveAuthorizedMoveLocation } from "../shared/activity-log-move-location";
 import { PROJECT_ROLE_PERMISSIONS } from "../shared/organization-permissions";
 
 const mockedDb = db as jest.Mocked<typeof db>;
 const mockedCheck = checkProjectRolePermission as jest.MockedFunction<
   typeof checkProjectRolePermission
+>;
+const mockedCanAccessTask = canUserAccessTaskDetail as jest.MockedFunction<
+  typeof canUserAccessTaskDetail
 >;
 
 const TASK_ID = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
@@ -51,11 +59,23 @@ describe("resolveAuthorizedMoveLocation", () => {
     );
   });
 
-  it("returns Project / Task when the viewer may VIEW_PROJECT", async () => {
+  it("returns null when the viewer has VIEW_PROJECT but lacks task-level access (assignee scope)", async () => {
     mockedDb.query.mockResolvedValueOnce({
       rows: [{ task_name: "Dest Task", project_name: "Dest Project", project_id: PROJECT_ID }],
     } as never);
     mockedCheck.mockResolvedValueOnce({ allowed: true, roleName: "Member" });
+    mockedCanAccessTask.mockResolvedValueOnce(false);
+
+    expect(await resolveAuthorizedMoveLocation(TASK_ID, "u1")).toBeNull();
+    expect(mockedCanAccessTask).toHaveBeenCalledWith("u1", TASK_ID, undefined);
+  });
+
+  it("returns Project / Task when the viewer may VIEW_PROJECT and access the task", async () => {
+    mockedDb.query.mockResolvedValueOnce({
+      rows: [{ task_name: "Dest Task", project_name: "Dest Project", project_id: PROJECT_ID }],
+    } as never);
+    mockedCheck.mockResolvedValueOnce({ allowed: true, roleName: "Member" });
+    mockedCanAccessTask.mockResolvedValueOnce(true);
 
     expect(await resolveAuthorizedMoveLocation(TASK_ID, "u1")).toBe("Dest Project / Dest Task");
   });

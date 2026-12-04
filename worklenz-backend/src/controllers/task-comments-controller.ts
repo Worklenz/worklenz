@@ -1120,15 +1120,20 @@ export default class TaskCommentsController extends WorklenzControllerBase {
       attachmentProjectId = taskDetails?.project_id;
     }
 
+    const attachmentNames = Array.isArray(attachments)
+      ? attachments
+          .map((a: { file_name?: string }) => (a.file_name ?? "").trim())
+          .filter(Boolean)
+          .join(", ")
+      : "";
+
     await logCommentActivity({
       task_id,
       user_id: req.user?.id,
       team_id: req.user?.team_id,
       log_type: IActivityLogChangeType.CREATE,
       old_value: null,
-      new_value: attachments?.[0]?.file_name
-        ? this.toActivityLogCommentText(attachments.map((a: { file_name?: string }) => a.file_name).filter(Boolean).join(", "))
-        : null,
+      new_value: attachmentNames ? attachmentNames.slice(0, 200) : null,
     });
 
     this.emitTaskCommentsUpdated(attachmentProjectId, task_id);

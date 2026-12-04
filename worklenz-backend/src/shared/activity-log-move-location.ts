@@ -8,12 +8,15 @@
 import db from "../config/db";
 import { checkProjectRolePermission } from "./project-role-permissions";
 import { PROJECT_ROLE_PERMISSIONS } from "./organization-permissions";
+import { canUserAccessTaskDetail } from "./assignee-task-scope";
+import { IPassportSession } from "../interfaces/passport-session";
 
 const TASK_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function resolveAuthorizedMoveLocation(
   relatedTaskId: unknown,
-  userId: string | undefined
+  userId: string | undefined,
+  session?: IPassportSession | null
 ): Promise<string | null> {
   if (!userId || relatedTaskId == null || relatedTaskId === "") return null;
   const taskId = String(relatedTaskId);
@@ -39,6 +42,9 @@ export async function resolveAuthorizedMoveLocation(
     PROJECT_ROLE_PERMISSIONS.VIEW_PROJECT
   );
   if (!viewPermission.allowed) return null;
+
+  const mayAccessTask = await canUserAccessTaskDetail(userId, taskId, session);
+  if (!mayAccessTask) return null;
 
   return `${row.project_name} / ${row.task_name}`;
 }
