@@ -95,18 +95,14 @@ const TaskDrawerDueDate = ({ task, t, form, disabled = false }: TaskDrawerDueDat
   const handleEndDateChange = (date: Dayjs | null) => {
     if (disabled) return;
     try {
-      socket?.emit(
-        SocketEvents.TASK_END_DATE_CHANGE.toString(),
-        JSON.stringify({
-          task_id: task.id,
-          end_date: date ? date.format('YYYY-MM-DD') : null,
-          parent_task: task.parent_task_id,
-          time_zone: getUserSession()?.timezone_name
-            ? getUserSession()?.timezone_name
-            : Intl.DateTimeFormat().resolvedOptions().timeZone,
-        })
-      );
-      socket?.once(SocketEvents.TASK_END_DATE_CHANGE.toString(), (data: IProjectTask) => {
+      const taskId = task.id;
+      const eventName = SocketEvents.TASK_END_DATE_CHANGE.toString();
+      // Filter by task id before unsubscribing — socket.once would be consumed by
+      // a peer's broadcast for a different task before this task's confirmation.
+      const onAck = (data: IProjectTask) => {
+        if (!data || data.id !== taskId) return;
+        socket?.off(eventName, onAck);
+
         dispatch(setTaskEndDate(data));
 
         // Keep task-management entities in sync so surfaces that read dueDate
@@ -127,7 +123,19 @@ const TaskDrawerDueDate = ({ task, t, form, disabled = false }: TaskDrawerDueDat
         if (tab === 'board') {
           dispatch(updateEnhancedKanbanTaskEndDate({ task: data }));
         }
-      });
+      };
+      socket?.on(eventName, onAck);
+      socket?.emit(
+        eventName,
+        JSON.stringify({
+          task_id: taskId,
+          end_date: date ? date.format('YYYY-MM-DD') : null,
+          parent_task: task.parent_task_id,
+          time_zone: getUserSession()?.timezone_name
+            ? getUserSession()?.timezone_name
+            : Intl.DateTimeFormat().resolvedOptions().timeZone,
+        })
+      );
     } catch (error) {
       logger.error('Failed to update due date:', error);
     }

@@ -29,6 +29,7 @@ import { useSocket } from '@/socket/socketContext';
 import { SocketEvents } from '@/shared/socket-events';
 import { decodeHtmlEntities } from '@/utils/html-entities';
 import { useAppSelector } from '@/hooks/useAppSelector';
+import { useProjectRoomSync, projectIdsFromTasks } from '@/hooks/useProjectRoomSync';
 import './time-entries.css';
 
 const { Title } = Typography;
@@ -450,20 +451,41 @@ const TimeEntriesPage: React.FC = () => {
     });
   };
 
+  // Join project rooms for every project currently visible in the table/list so
+  // TASK_END_DATE_CHANGE broadcasts (emitted to project rooms) reach this page.
+  const visibleProjectIds = React.useMemo(() => {
+    const ids = projectIdsFromTasks(logs);
+    groups.forEach(group => {
+      group.entries.forEach(entry => {
+        if (entry.project_id) ids.add(entry.project_id);
+      });
+    });
+    return ids;
+  }, [logs, groups]);
+  useProjectRoomSync(visibleProjectIds);
+
   // Patch due_date on every local row that belongs to this task (flat + grouped).
-  const patchTaskDueDate = React.useCallback((taskId: string, dueDate: string | null) => {
-    setLogs(prevLogs =>
-      prevLogs.map(log => (log.task_id === taskId ? { ...log, due_date: dueDate } : log))
-    );
-    setGroups(prevGroups =>
-      prevGroups.map(group => ({
-        ...group,
-        entries: group.entries.map(entry =>
-          entry.task_id === taskId ? { ...entry, due_date: dueDate } : entry
-        ),
-      }))
-    );
-  }, []);
+  // When the flat table is sorted by due_date, also refetch so the server
+  // re-orders (in-place patch alone leaves row order / pagination stale).
+  const patchTaskDueDate = React.useCallback(
+    (taskId: string, dueDate: string | null) => {
+      setLogs(prevLogs =>
+        prevLogs.map(log => (log.task_id === taskId ? { ...log, due_date: dueDate } : log))
+      );
+      setGroups(prevGroups =>
+        prevGroups.map(group => ({
+          ...group,
+          entries: group.entries.map(entry =>
+            entry.task_id === taskId ? { ...entry, due_date: dueDate } : entry
+          ),
+        }))
+      );
+      if (!usesGroupedEndpoint && logSortField === 'due_date') {
+        refetchActiveView();
+      }
+    },
+    [usesGroupedEndpoint, logSortField, refetchActiveView]
+  );
 
   // Real-time task field updates from the task drawer / task list. Time Entries
   // keeps its own local logs/groups state (not taskManagement Redux), so patch
@@ -635,8 +657,8 @@ const TimeEntriesPage: React.FC = () => {
   }, [showTaskDrawer, contextLoaded, refetchActiveView]);
 
   // If the user left this tab (task list / another window), became hidden, then
-  // returned, refetch — TASK_END_DATE_CHANGE only echoes to the editing socket,
-  // so a still-mounted Time Entries page would otherwise stay stale.
+  // returned, refetch as a safety net for any updates missed while unfocused
+  // (e.g. before project rooms were joined, or while the socket was reconnecting).
   const wasHiddenRef = React.useRef(false);
   React.useEffect(() => {
     if (!contextLoaded) return;
