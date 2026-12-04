@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, Suspense } from 'react';
+import { memo, useEffect, useMemo, useRef, Suspense } from 'react';
 import {
   Table,
   TableColumnsType,
@@ -54,6 +54,13 @@ import TablePagination from '@/components/TablePagination';
 
 const TaskDrawer = React.lazy(() => import('@components/task-drawer/task-drawer'));
 
+interface TaskReportSocketPayload {
+  id?: string;
+  task_id?: string;
+  parent_task_id?: string;
+  parent_task?: string;
+}
+
 const AllTasksReportsTable = () => {
   const { t } = useTranslation('reporting-all-tasks');
   const dispatch = useAppDispatch();
@@ -72,15 +79,29 @@ const AllTasksReportsTable = () => {
     selectedAssignees,
   } = useAppSelector(state => state.allTasksReportsReducer);
 
+  const tasksListRef = useRef(tasksList);
+  useEffect(() => {
+    tasksListRef.current = tasksList;
+  }, [tasksList]);
+
   const isDarkMode = useAppSelector(state => state.themeReducer.mode === 'dark');
 
   // Get filter options for columns
   const filterOptions = useAllTasksReportsFilterOptions();
 
-  // Keep Status / Priority columns in sync when the task drawer (or another
-  // client) changes them over the socket — without refetching the full report.
+  // Keep task fields and report-derived values in sync with task drawer edits.
   useEffect(() => {
     if (!socket) return;
+
+    const refreshReportIfTaskIsVisible = (data?: TaskReportSocketPayload | null) => {
+      if (!data) return;
+      const taskId = data.task_id ?? data.id;
+      const parentTaskId = data.parent_task_id ?? data.parent_task;
+      const isVisible = tasksListRef.current.some(
+        task => task.id === taskId || task.id === parentTaskId
+      );
+      if (isVisible) dispatch(fetchAllTasks());
+    };
 
     const handleStatusChange = (data: ITaskListStatusChangeResponse) => {
       if (!data?.id) return;
@@ -96,6 +117,7 @@ const AllTasksReportsTable = () => {
           statusCategory: data.statusCategory,
         })
       );
+      refreshReportIfTaskIsVisible(data);
     };
 
     const handlePriorityChange = (data: ITaskListPriorityChangeResponse) => {
@@ -114,10 +136,26 @@ const AllTasksReportsTable = () => {
 
     socket.on(SocketEvents.TASK_STATUS_CHANGE.toString(), handleStatusChange);
     socket.on(SocketEvents.TASK_PRIORITY_CHANGE.toString(), handlePriorityChange);
+    socket.on(SocketEvents.TASK_NAME_CHANGE.toString(), refreshReportIfTaskIsVisible);
+    socket.on(SocketEvents.TASK_START_DATE_CHANGE.toString(), refreshReportIfTaskIsVisible);
+    socket.on(SocketEvents.TASK_END_DATE_CHANGE.toString(), refreshReportIfTaskIsVisible);
+    socket.on(SocketEvents.TASK_LABELS_CHANGE.toString(), refreshReportIfTaskIsVisible);
+    socket.on(SocketEvents.CREATE_LABEL.toString(), refreshReportIfTaskIsVisible);
+    socket.on(SocketEvents.TASK_TIME_ESTIMATION_CHANGE.toString(), refreshReportIfTaskIsVisible);
+    socket.on(SocketEvents.TASK_TIME_LOG_UPDATED.toString(), refreshReportIfTaskIsVisible);
+    socket.on(SocketEvents.QUICK_TASK.toString(), refreshReportIfTaskIsVisible);
 
     return () => {
       socket.off(SocketEvents.TASK_STATUS_CHANGE.toString(), handleStatusChange);
       socket.off(SocketEvents.TASK_PRIORITY_CHANGE.toString(), handlePriorityChange);
+      socket.off(SocketEvents.TASK_NAME_CHANGE.toString(), refreshReportIfTaskIsVisible);
+      socket.off(SocketEvents.TASK_START_DATE_CHANGE.toString(), refreshReportIfTaskIsVisible);
+      socket.off(SocketEvents.TASK_END_DATE_CHANGE.toString(), refreshReportIfTaskIsVisible);
+      socket.off(SocketEvents.TASK_LABELS_CHANGE.toString(), refreshReportIfTaskIsVisible);
+      socket.off(SocketEvents.CREATE_LABEL.toString(), refreshReportIfTaskIsVisible);
+      socket.off(SocketEvents.TASK_TIME_ESTIMATION_CHANGE.toString(), refreshReportIfTaskIsVisible);
+      socket.off(SocketEvents.TASK_TIME_LOG_UPDATED.toString(), refreshReportIfTaskIsVisible);
+      socket.off(SocketEvents.QUICK_TASK.toString(), refreshReportIfTaskIsVisible);
     };
   }, [socket, dispatch]);
 
