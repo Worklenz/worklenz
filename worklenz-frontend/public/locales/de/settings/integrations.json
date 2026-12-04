@@ -21,5 +21,10 @@
   "googleCalendar": {
     "title": "Google Kalender",
     "description": "Synchronisieren Sie Ihre Aufgaben und Fristen mit Google Kalender, um Ihren Zeitplan zu verwalten, Erinnerungen einzustellen und wichtige Projektmeilensteine nicht zu verpassen."
+  },
+  "manage": "Verwalten",
+  "aiAssistants": {
+    "title": "KI-Assistenten (MCP)",
+    "description": "Verbinden Sie Claude, Cursor und andere MCP-kompatible KI-Assistenten und verwalten Sie den aktiven Arbeitsbereich-Zugriff."
   }
 }

@@ -64,6 +64,7 @@
     "@fontsource/noto-sans": "^5.3.0",
     "@fontsource/noto-sans-sinhala": "^5.3.0",
     "@fontsource/noto-sans-tamil": "^5.3.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@react-pdf/renderer": "^3.4.5",
     "@reductoai/portable-fonts": "^0.0.5",
     "@slack/events-api": "^3.0.1",
@@ -127,7 +128,8 @@
     "uglify-js": "^3.17.4",
     "winston": "^3.10.0",
     "worklenz-backend": "file:",
-    "xss-filters": "^1.2.7"
+    "xss-filters": "^1.2.7",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@babel/plugin-proposal-decorators": "^7.29.7",
