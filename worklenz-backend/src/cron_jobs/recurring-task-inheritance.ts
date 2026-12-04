@@ -93,20 +93,21 @@ export function resolveRecurringStatusId(
 
 /**
  * create_quick_task auto-assigns the reporter and may re-add removed admins via
- * create_task_assignee. Only pass reporter_id into create when they are a
- * current project member; restore attribution afterward if needed.
+ * create_task_assignee. Keep reporter_id non-null for the NOT NULL constraint
+ * on tasks.reporter_id, and set skipAutoAssign when the reporter is not a
+ * current project member so auto-assign cannot re-add them.
  */
 export function resolveRecurringReporterForCreate(
   reporterId: string | null | undefined,
   isProjectMember: boolean | null | undefined
-): { reporterIdForCreate: string | null; reporterIdToRestore: string | null } {
+): { reporterIdForCreate: string | null; skipAutoAssign: boolean } {
   if (!reporterId) {
-    return { reporterIdForCreate: null, reporterIdToRestore: null };
+    return { reporterIdForCreate: null, skipAutoAssign: true };
   }
-  if (isProjectMember === true) {
-    return { reporterIdForCreate: reporterId, reporterIdToRestore: null };
-  }
-  return { reporterIdForCreate: null, reporterIdToRestore: reporterId };
+  return {
+    reporterIdForCreate: reporterId,
+    skipAutoAssign: isProjectMember !== true,
+  };
 }
 
 /**

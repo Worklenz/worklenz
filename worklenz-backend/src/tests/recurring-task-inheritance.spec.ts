@@ -124,17 +124,17 @@ describe("resolveRecurringStatusId", () => {
 });
 
 describe("resolveRecurringReporterForCreate", () => {
-  it("passes reporter through when they are a current project member", () => {
+  it("passes reporter through without skipping auto-assign when they are a current project member", () => {
     expect(resolveRecurringReporterForCreate("reporter-1", true)).toEqual({
       reporterIdForCreate: "reporter-1",
-      reporterIdToRestore: null,
+      skipAutoAssign: false,
     });
   });
 
-  it("withholds reporter from create_quick_task when membership is missing", () => {
+  it("keeps non-null reporter_id and skips auto-assign when membership is missing", () => {
     expect(resolveRecurringReporterForCreate("reporter-1", false)).toEqual({
-      reporterIdForCreate: null,
-      reporterIdToRestore: "reporter-1",
+      reporterIdForCreate: "reporter-1",
+      skipAutoAssign: true,
     });
   });
 });

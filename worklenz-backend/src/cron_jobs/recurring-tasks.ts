@@ -176,6 +176,7 @@ async function isTeamMemberOfProject(
       WHERE project_id = $1
         AND team_member_id = $2
       LIMIT 1
+      FOR SHARE
     `,
     [projectId, teamMemberId]
   );
@@ -196,6 +197,7 @@ async function isUserProjectMember(
       WHERE pm.project_id = $1
         AND tm.user_id = $2
       LIMIT 1
+      FOR SHARE OF pm
     `,
     [projectId, userId]
   );
@@ -403,11 +405,12 @@ async function createSingleRecurringTask(
     const statusId = resolveRecurringStatusId(template.status_id, statusIsValid);
 
     // create_quick_task may re-add removed admin reporters via auto-assign;
-    // only pass reporter_id when they are a current project_members row.
+    // keep reporter_id non-null for tasks.reporter_id NOT NULL and pass
+    // skip_auto_assign when they are not a current project_members row.
     const reporterIsMember = inherited.reporter_id
       ? await isUserProjectMember(client, inherited.project_id, inherited.reporter_id)
       : false;
-    const { reporterIdForCreate, reporterIdToRestore } =
+    const { reporterIdForCreate, skipAutoAssign } =
       resolveRecurringReporterForCreate(inherited.reporter_id, reporterIsMember);
 
     const taskData = {
@@ -416,6 +419,7 @@ async function createSingleRecurringTask(
       priority_id: inherited.priority_id,
       project_id: inherited.project_id,
       reporter_id: reporterIdForCreate,
+      skip_auto_assign: skipAutoAssign,
       // Prefer the snapshot status from when recurring was enabled (so a
       // completed original does not spawn already-done occurrences), but only
       // when that status still belongs to the occurrence's project.
@@ -435,13 +439,6 @@ async function createSingleRecurringTask(
     if (!createdTask?.id) {
       await client.query("ROLLBACK");
       return false;
-    }
-
-    if (reporterIdToRestore) {
-      await client.query(`UPDATE tasks SET reporter_id = $1 WHERE id = $2`, [
-        reporterIdToRestore,
-        createdTask.id,
-      ]);
     }
 
     await applyInheritedScalarFields(client, createdTask.id, inherited);
