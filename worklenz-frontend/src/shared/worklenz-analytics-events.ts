@@ -235,3 +235,19 @@ export const evt_appsumo_oversized_file_blocked = 'appsumo_oversized_file_blocke
 export const evt_appsumo_task_attachment_upgrade_link_clicked = 'appsumo_task_attachment_upgrade_link_clicked';
 export const evt_appsumo_comment_attachment_file_replaced = 'appsumo_comment_attachment_file_replaced';
 export const evt_appsumo_locked_history_view_clicked = 'appsumo_locked_history_view_clicked';
+
+// Hosted MCP (AI assistants)
+export const evt_mcp_settings_visit = 'mcp_settings_visit';
+export const evt_mcp_server_url_copy = 'mcp_server_url_copy';
+export const evt_mcp_setup_guide_open = 'mcp_setup_guide_open';
+export const evt_mcp_setup_snippet_copy = 'mcp_setup_snippet_copy';
+export const evt_mcp_example_prompt_copy = 'mcp_example_prompt_copy';
+export const evt_mcp_setup_guide_client_select = 'mcp_setup_guide_client_select';
+export const evt_mcp_install_link_click = 'mcp_install_link_click';
+export const evt_mcp_connection_success = 'mcp_connection_success';
+export const evt_mcp_troubleshooting_open = 'mcp_troubleshooting_open';
+export const evt_mcp_connection_revoke = 'mcp_connection_revoke';
+export const evt_mcp_authorize_page_visit = 'mcp_authorize_page_visit';
+export const evt_mcp_authorize_approve = 'mcp_authorize_approve';
+export const evt_mcp_authorize_deny = 'mcp_authorize_deny';
+export const evt_mcp_authorize_billing_click = 'mcp_authorize_billing_click';

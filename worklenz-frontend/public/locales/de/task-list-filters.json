@@ -143,5 +143,12 @@
   "groupBySelected": "{{label}}: {{value}}",
   "selectedCount": "{{label}}: {{count}} ausgewählt",
   "searchBacklog": "Rückstandsprobleme durchsuchen...",
-  "more": "Mehr"
+  "more": "Mehr",
+  "deleteStatusMoveTasksConfirm": "Möchten Sie diesen Status wirklich löschen? Seine Aufgaben werden zu '{{statusName}}' in derselben Kategorie verschoben.",
+  "deleteStatusDrawerTitle": "Sie löschen einen Status",
+  "deleteStatusMoveSameCategoryHint": "Wählen Sie einen anderen Status in derselben Kategorie. Aufgaben werden dorthin verschoben.",
+  "selectReplacementStatus": "Status in derselben Kategorie auswählen",
+  "done": "Fertig",
+  "cannotDeleteStatus": "Status kann nicht gelöscht werden",
+  "cannotDeleteStatusMessage": "Dieser Status kann nicht gelöscht werden, da die Kategorie '{{categoryName}}' leer bleiben würde. Jede Kategorie muss mindestens einen Status haben."
 }

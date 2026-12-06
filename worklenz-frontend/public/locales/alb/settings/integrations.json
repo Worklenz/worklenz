@@ -21,5 +21,10 @@
   "googleCalendar": {
     "title": "Kalendari i Google",
     "description": "Sinkronizoni detyrat dhe afatet tuaja me Google Calendar për të menaxhuar orarin tuaj, për të vendosur kujtues dhe për të mos humbur asnjëherë pikat kryesore të rëndësishme të projektit."
+  },
+  "manage": "Menaxho",
+  "aiAssistants": {
+    "title": "Asistentët AI (MCP)",
+    "description": "Lidhni Claude, Cursor dhe asistentë të tjerë AI të pajtueshëm me MCP dhe menaxhoni aksesin aktiv të hapësirës së punës."
   }
 }

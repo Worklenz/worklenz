@@ -4,6 +4,7 @@ import type { ColumnsType } from 'antd/es/table';
 import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
 import { getClientTablePagination } from '@/lib/reporting/analytics-table-pagination';
+import { varianceDaysColor } from '@/lib/reporting/analytics-table-value-colors';
 import type { PlannedVsActualMilestonesRow } from '@/types/reporting/analytics-planned-vs-actual-milestones.types';
 
 const { Text } = Typography;
@@ -43,7 +44,11 @@ export const PvaMilestonesTable: React.FC<PvaMilestonesTableProps> = ({
         key: 'milestone_name',
         width: 250,
         ellipsis: true,
+        // Series names are already decoded by the analytics API.
         sorter: (a, b) => a.milestone_name.localeCompare(b.milestone_name),
+        render: (name: string) => (
+          <Text ellipsis={{ tooltip: name }}>{name}</Text>
+        ),
       },
       {
         title: t('pvaMsColProject', { defaultValue: 'Project' }),
@@ -52,6 +57,9 @@ export const PvaMilestonesTable: React.FC<PvaMilestonesTableProps> = ({
         width: 250,
         ellipsis: true,
         sorter: (a, b) => a.project_name.localeCompare(b.project_name),
+        render: (name: string) => (
+          <Text ellipsis={{ tooltip: name }}>{name}</Text>
+        ),
       },
       {
         title: t('pvaMsColPlanned', { defaultValue: 'Planned date' }),
@@ -77,27 +85,11 @@ export const PvaMilestonesTable: React.FC<PvaMilestonesTableProps> = ({
         width: 120,
         align: 'left',
         sorter: (a, b) => a.variance_days - b.variance_days,
-        render: (value: number) => {
-          if (value > 0) {
-            return (
-              <Text type="danger">
-                {formatVariance(value)} {t('pvaMsDaysUnit', { defaultValue: 'days' })}
-              </Text>
-            );
-          }
-          if (value < 0) {
-            return (
-              <Text type="success">
-                {formatVariance(value)} {t('pvaMsDaysUnit', { defaultValue: 'days' })}
-              </Text>
-            );
-          }
-          return (
-            <Text type="secondary">
-              0 {t('pvaMsDaysUnit', { defaultValue: 'days' })}
-            </Text>
-          );
-        },
+        render: (value: number) => (
+          <Text style={{ color: varianceDaysColor(value) }}>
+            {formatVariance(value)} {t('pvaMsDaysUnit', { defaultValue: 'days' })}
+          </Text>
+        ),
       },
     ],
     [t]

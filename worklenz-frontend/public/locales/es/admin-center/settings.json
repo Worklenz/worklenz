@@ -29,5 +29,10 @@
   "workingDay": "Día Laboral",
   "holiday": "Día Festivo",
   "today": "Hoy",
-  "cannotEditOfficialHoliday": "No se pueden editar los días festivos oficiales"
+  "cannotEditOfficialHoliday": "No se pueden editar los días festivos oficiales",
+  "utilizationThresholds": "Umbrales de utilización",
+  "utilizationThresholdsDescription": "Los informes de tiempo muestran como infrautilización lo que queda por debajo del mínimo y como sobreutilización lo que supera el máximo.",
+  "utilizationMinimum": "Óptimo desde (%)",
+  "utilizationMaximum": "Óptimo hasta (%)",
+  "utilizationMaximumTooLow": "El máximo debe ser mayor que el mínimo"
 }

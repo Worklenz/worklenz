@@ -92,5 +92,16 @@
   "builtInProjectName": "Nome do projeto",
   "builtInProjectNameRequired": "Introduza um nome de projeto.",
   "copyCustomizeSource": "Com base no modelo integrado \"{{name}}\". Ao guardar, é criado um novo modelo de projeto.",
-  "definitionStatusCategoryRequired": "Cada estado precisa de uma categoria antes de guardar."
+  "definitionStatusCategoryRequired": "Cada estado precisa de uma categoria antes de guardar.",
+  "definitionStatusRequired": "Adicione pelo menos um status antes de guardar tarefas.",
+  "definitionTaskStatusRequired": "Cada tarefa precisa de um status antes de guardar.",
+  "cannotMoveStatus": "Não é possível mover o status",
+  "cannotMoveStatusMessage": "Não é possível mover este status porque deixaria a categoria '{{categoryName}}' vazia. Cada categoria deve ter pelo menos um status.",
+  "definitionDeleteStatusTitle": "Excluir status",
+  "definitionDeleteStatusConfirm": "Tem a certeza de que deseja excluir este status? As tarefas futuras usariam '{{statusName}}' em alternativa.",
+  "definitionDeleteStatusMoveTasksConfirm": "Tem a certeza de que deseja excluir este status? {{count}} tarefa(s) serão movidas para '{{statusName}}' na mesma categoria.",
+  "definitionDeleteStatusOk": "Excluir",
+  "ok": "OK",
+  "cannotDeleteStatus": "Não é possível excluir o status",
+  "cannotDeleteStatusMessage": "Não é possível excluir este status porque deixaria a categoria '{{categoryName}}' vazia. Cada categoria deve ter pelo menos um status."
 }

@@ -143,5 +143,12 @@
   "groupBySelected": "{{label}}: {{value}}",
   "selectedCount": "{{label}}: {{count}} selecionado",
   "searchBacklog": "Pesquisar problemas de pendências...",
-  "more": "Mais"
+  "more": "Mais",
+  "deleteStatusMoveTasksConfirm": "Tem a certeza de que deseja excluir este status? As respetivas tarefas serão movidas para '{{statusName}}' na mesma categoria.",
+  "deleteStatusDrawerTitle": "Está a excluir um status",
+  "deleteStatusMoveSameCategoryHint": "Escolha outro status na mesma categoria. As tarefas serão movidas para lá.",
+  "selectReplacementStatus": "Selecione um status na mesma categoria",
+  "done": "Concluído",
+  "cannotDeleteStatus": "Não é possível excluir o status",
+  "cannotDeleteStatusMessage": "Não é possível excluir este status porque deixaria a categoria '{{categoryName}}' vazia. Cada categoria deve ter pelo menos um status."
 }

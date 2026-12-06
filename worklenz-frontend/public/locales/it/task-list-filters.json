@@ -143,5 +143,12 @@
   "groupBySelected": "{{label}}: {{value}}",
   "selectedCount": "{{label}}: {{count}} selezionato",
   "searchBacklog": "Cerca problemi di arretrato...",
-  "more": "Di più"
+  "more": "Di più",
+  "deleteStatusMoveTasksConfirm": "Vuoi eliminare questo stato? Le relative attività verranno spostate in '{{statusName}}' nella stessa categoria.",
+  "deleteStatusDrawerTitle": "Stai eliminando uno stato",
+  "deleteStatusMoveSameCategoryHint": "Scegli un altro stato nella stessa categoria. Le attività verranno spostate lì.",
+  "selectReplacementStatus": "Seleziona uno stato nella stessa categoria",
+  "done": "Fatto",
+  "cannotDeleteStatus": "Impossibile eliminare lo stato",
+  "cannotDeleteStatusMessage": "Impossibile eliminare questo stato perché lascerebbe vuota la categoria '{{categoryName}}'. Ogni categoria deve avere almeno uno stato."
 }

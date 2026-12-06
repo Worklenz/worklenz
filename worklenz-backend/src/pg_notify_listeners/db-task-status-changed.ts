@@ -23,6 +23,49 @@ interface ITaskSubscriberNotifyRow {
   is_assignee: boolean;
 }
 
+async function sendInAppNotification(data: ITaskSubscriberNotifyRow) {
+  if (!data.user_id || !data.team_id || !data.task_id || !data.project_id) return;
+
+  const safeTaskName = sanitizePlainText(data.task_name || "");
+  const message = `Task <b>${safeTaskName}</b> has been marked as Done`;
+
+  await NotificationsService.createNotification({
+    userId: data.user_id,
+    teamId: data.team_id,
+    socketId: data.socket_id || undefined,
+    message,
+    messageKey: "notifications.taskMarkedDone",
+    messageParams: {task: safeTaskName},
+    notificationTypeKey: NotificationTypes.TASK_MARKED_DONE,
+    taskId: data.task_id,
+    projectId: data.project_id,
+  });
+}
+
+function sendEmailNotification(data: ITaskSubscriberNotifyRow) {
+  if (!data.email) return;
+
+  const taskUrl = `${getBaseUrl()}/worklenz/projects/${data.project_id}?tab=tasks-list&task=${data.task_id}&from=notification`;
+  const settingsUrl = `${getBaseUrl()}/worklenz/settings/notifications`;
+
+  const task = {
+    name: data.task_name,
+    members: data.members || "",
+    url: taskUrl,
+    team_name: data.team_name,
+    project_name: data.project_name
+  };
+
+  const payload: ITaskMovedToDoneRecord = {
+    greeting: `Hi ${data.user_name}`,
+    summary: "Great news! a task just got completed!",
+    settings_url: settingsUrl,
+    task
+  };
+
+  void sendTaskDone([data.email], payload);
+}
+
 /**
  * Notify WHEN_DONE task subscribers with both in-app notification and email.
  * Exported for unit testing.
@@ -93,49 +136,6 @@ export async function notifyTaskDoneSubscribers(taskId: string, includeAssigneeI
   } catch (error) {
     log_error(error);
   }
-}
-
-async function sendInAppNotification(data: ITaskSubscriberNotifyRow) {
-  if (!data.user_id || !data.team_id || !data.task_id || !data.project_id) return;
-
-  const safeTaskName = sanitizePlainText(data.task_name || "");
-  const message = `Task <b>${safeTaskName}</b> has been marked as Done`;
-
-  await NotificationsService.createNotification({
-    userId: data.user_id,
-    teamId: data.team_id,
-    socketId: data.socket_id || undefined,
-    message,
-    messageKey: "notifications.taskMarkedDone",
-    messageParams: {task: safeTaskName},
-    notificationTypeKey: NotificationTypes.TASK_MARKED_DONE,
-    taskId: data.task_id,
-    projectId: data.project_id,
-  });
-}
-
-function sendEmailNotification(data: ITaskSubscriberNotifyRow) {
-  if (!data.email) return;
-
-  const taskUrl = `${getBaseUrl()}/worklenz/projects/${data.project_id}?tab=tasks-list&task=${data.task_id}&from=notification`;
-  const settingsUrl = `${getBaseUrl()}/worklenz/settings/notifications`;
-
-  const task = {
-    name: data.task_name,
-    members: data.members || "",
-    url: taskUrl,
-    team_name: data.team_name,
-    project_name: data.project_name
-  };
-
-  const payload: ITaskMovedToDoneRecord = {
-    greeting: `Hi ${data.user_name}`,
-    summary: "Great news! a task just got completed!",
-    settings_url: settingsUrl,
-    task
-  };
-
-  void sendTaskDone([data.email], payload);
 }
 
 function parseTaskStatusNotification(payload?: string) {

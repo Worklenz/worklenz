@@ -11,6 +11,7 @@
   "profileJoinedText": "U bashkua më {{date}}",
   "profileLastUpdatedText": "Përditësuar më {{date}}",
   "avatarTooltip": "Klikoni për të ngarkuar një avatar",
+  "uploadProfilePicture": "Ngarko fotografinë e profilit",
   "removeAvatar": "Hiq foton",
   "removeAvatarConfirmTitle": "Të hiqet fotografia e profilit?",
   "removeAvatarConfirmDescription": "Avatari juaj do të hiqet dhe në vend të tij do të shfaqen inicialet tuaja.",

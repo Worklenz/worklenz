@@ -107,7 +107,12 @@ export function legacySnapshotToPlanSources(
     case "ANNUAL_PRO":
       sources.push({ kind: "annual_license", tier: "pro" });
       break;
-    case "PADDLE":
+    case "PADDLE": {
+      // A cancelled subscription row keeps its plan name, so without this an LTD holder would stay
+      // on Business after cancelling. (The session snapshot carries no billing_provider.)
+      const cancelled = String(snapshot.subscription_status ?? "").toLowerCase() === "deleted";
+      if (cancelled && snapshot.is_ltd === true && toInt(snapshot.redeemed_codes_count) > 0) break;
+
       // Everything on Classic today is a pre-October-2026 plan, i.e. grandfathered once new
       // plans launch on Paddle Billing.
       sources.push({
@@ -117,6 +122,7 @@ export function legacySnapshotToPlanSources(
         seats: toInt(snapshot.quantity) || undefined,
       });
       break;
+    }
     case "CUSTOM":
       // Custom subscriptions include DirectPay (LKR) plans; unknown names count as Pro.
       sources.push({ kind: "custom", tier: namedTier ?? "pro" });

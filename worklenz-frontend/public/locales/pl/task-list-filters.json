@@ -143,5 +143,12 @@
   "groupBySelected": "{{label}}: {{value}}",
   "selectedCount": "{{label}}: Wybrano {{count}}",
   "searchBacklog": "Wyszukaj problemy z zaległościami...",
-  "more": "Więcej"
+  "more": "Więcej",
+  "deleteStatusMoveTasksConfirm": "Czy na pewno chcesz usunąć ten status? Jego zadania zostaną przeniesione do '{{statusName}}' w tej samej kategorii.",
+  "deleteStatusDrawerTitle": "Usuwasz status",
+  "deleteStatusMoveSameCategoryHint": "Wybierz inny status w tej samej kategorii. Zadania zostaną tam przeniesione.",
+  "selectReplacementStatus": "Wybierz status w tej samej kategorii",
+  "done": "Gotowe",
+  "cannotDeleteStatus": "Nie można usunąć statusu",
+  "cannotDeleteStatusMessage": "Nie można usunąć tego statusu, ponieważ pozostawiłoby to pustą kategorię '{{categoryName}}'. Każda kategoria musi mieć co najmniej jeden status."
 }

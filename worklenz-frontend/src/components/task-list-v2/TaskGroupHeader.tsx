@@ -6,7 +6,7 @@ import {
   PencilIcon,
   ArrowPathIcon,
 } from '@heroicons/react/24/outline';
-import { Checkbox, Dropdown, Input, Badge } from '@/shared/antd-imports';
+import { Checkbox, Dropdown, Input, Badge, Modal } from '@/shared/antd-imports';
 import GroupProgressBar from './GroupProgressBar';
 import { useTranslation } from 'react-i18next';
 import { getContrastColor } from '@/utils/colorUtils';
@@ -33,11 +33,15 @@ import { UNASSIGNED_GROUP_ID } from '@/utils/assign-task-to-member';
 import { useAuthService } from '@/hooks/useAuth';
 import { canUseFeature } from '@/utils/subscription-utils';
 import useIsProjectManager from '@/hooks/useIsProjectManager';
-import { useTaskListMode } from '@/features/task-management/task-list-mode-context';
+import {
+  isSprintListChrome,
+  useTaskListMode,
+} from '@/features/task-management/task-list-mode-context';
 import { SprintSectionHeader } from './SprintSectionHeader';
 import { ITaskStatusUpdateModel } from '@/types/tasks/task-status-update-model.types';
 import { ITaskPhase } from '@/types/tasks/taskPhase.types';
 import logger from '@/utils/errorLogger';
+import { isLastStatusInCategory } from '@/utils/status-delete-same-category';
 import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
 import { evt_project_board_column_setting_click } from '@/shared/worklenz-analytics-events';
 import AvatarGroup from '@/components/AvatarGroup';
@@ -353,10 +357,30 @@ const TaskGroupHeader: React.FC<TaskGroupHeaderProps> = ({
   const handleCategoryChange = useCallback(
     async (categoryId: string) => {
       if (isChangingCategory) return;
+      const statusId = group.id.replace('status-', '');
+      const currentStatus = statusList.find(s => s.id === statusId);
+      const currentCategoryId = currentStatus?.category_id;
+      if (
+        currentCategoryId &&
+        categoryId !== currentCategoryId &&
+        isLastStatusInCategory(statusList, statusId, currentCategoryId)
+      ) {
+        Modal.error({
+          title: t('cannotMoveStatus', { defaultValue: 'Cannot Move Status' }),
+          content: t('cannotMoveStatusMessage', {
+            defaultValue:
+              "Cannot move this status because it would leave the '{{categoryName}}' category empty. Each category must have at least one status.",
+            categoryName:
+              statusCategories.find(c => c.id === currentCategoryId)?.name || 'category',
+          }),
+          okText: t('ok', { defaultValue: 'OK' }),
+        });
+        return;
+      }
+
       setIsChangingCategory(true);
       setDropdownVisible(false);
       try {
-        const statusId = group.id.replace('status-', '');
         await statusApiService.updateStatusCategory(statusId, categoryId, projectId);
         trackMixpanelEvent(evt_project_board_column_setting_click, { 'Change category': 'Status' });
         dispatch(fetchStatuses(projectId));
@@ -367,7 +391,16 @@ const TaskGroupHeader: React.FC<TaskGroupHeaderProps> = ({
         setIsChangingCategory(false);
       }
     },
-    [group.id, projectId, dispatch, trackMixpanelEvent, isChangingCategory]
+    [
+      group.id,
+      projectId,
+      dispatch,
+      trackMixpanelEvent,
+      isChangingCategory,
+      statusList,
+      statusCategories,
+      t,
+    ]
   );
 
   const isUnmappedPhase = useMemo(() => {
@@ -514,11 +547,14 @@ const TaskGroupHeader: React.FC<TaskGroupHeaderProps> = ({
       />
     ) : null;
 
+  // Backlog hides completed sprints; the Sprints tab shows completed history.
   const isSprintPlanningSection =
-    listMode === 'backlog' &&
+    isSprintListChrome(listMode) &&
     isSoftwareProject &&
     currentGrouping === 'phase' &&
-    (isUnmappedPhase || (!!currentPhaseData && currentPhaseData.sprint_status !== 'completed'));
+    (isUnmappedPhase ||
+      !!currentPhaseData &&
+      (listMode === 'sprint' || currentPhaseData.sprint_status !== 'completed'));
 
   if (isSprintPlanningSection) {
     return (
@@ -530,9 +566,10 @@ const TaskGroupHeader: React.FC<TaskGroupHeaderProps> = ({
           onToggle={onToggle}
           projectId={projectId}
           canManage={canManageGroups}
-          extraControls={phaseAssigneeControl}
+          showLifecycleActions={listMode !== 'sprint'}
+          extraControls={listMode === 'sprint' ? undefined : phaseAssigneeControl}
         />
-        {phaseAssigneeSelector}
+        {listMode !== 'sprint' ? phaseAssigneeSelector : null}
       </>
     );
   }

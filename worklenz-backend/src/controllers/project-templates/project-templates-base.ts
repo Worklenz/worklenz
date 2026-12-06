@@ -103,9 +103,10 @@ export default abstract class ProjectTemplatesControllerBase extends WorklenzCon
   @HandleExceptions()
   protected static async insertProjectTemplate(body: IProjectTemplate) {
     const { name, key, description, phase_label } = body;
+    const projectType = body.project_type === "software" ? "software" : "general";
 
-    const q = `INSERT INTO pt_project_templates(name, key, description, phase_label) VALUES ($1, $2, $3, $4) RETURNING id;`;
-    const result = await db.query(q, [name, key, description, phase_label]);
+    const q = `INSERT INTO pt_project_templates(name, key, description, phase_label, project_type) VALUES ($1, $2, $3, $4, $5) RETURNING id;`;
+    const result = await db.query(q, [name, key, description, phase_label, projectType]);
     const [data] = result.rows;
     return data.id;
   }
@@ -202,6 +203,7 @@ export default abstract class ProjectTemplatesControllerBase extends WorklenzCon
                 name,
                 description,
                 phase_label,
+                project_type,
                 image_url,
                 color_code,
                 (SELECT COALESCE(ARRAY_TO_JSON(ARRAY_AGG(ROW_TO_JSON(rec))), '[]'::JSON)
@@ -229,6 +231,7 @@ export default abstract class ProjectTemplatesControllerBase extends WorklenzCon
                 (SELECT COALESCE(ARRAY_TO_JSON(ARRAY_AGG(ROW_TO_JSON(rec))), '[]'::JSON)
                     FROM (SELECT name,
                             (SELECT name FROM pt_statuses WHERE status_id = pt_statuses.id) AS status_name,
+                            (SELECT category_id FROM pt_statuses WHERE status_id = pt_statuses.id) AS status_category_id,
                             (SELECT name FROM task_priorities tp WHERE priority_id = tp.id ) AS priority_name,
                             (SELECT COALESCE(ARRAY_TO_JSON(ARRAY_AGG(ROW_TO_JSON(rec))), '[]'::JSON)
                                 FROM (SELECT name
@@ -1354,7 +1357,7 @@ export default abstract class ProjectTemplatesControllerBase extends WorklenzCon
         const q = `INSERT INTO tasks(name, project_id, status_id, priority_id, reporter_id,
                               sort_order, roadmap_sort_order,
                               status_sort_order, priority_sort_order, phase_sort_order, member_sort_order)
-                    VALUES ($1, $2, (SELECT id FROM task_statuses ts WHERE ts.name = $3 AND ts.project_id = $2),
+                    VALUES ($1, $2, (SELECT id FROM task_statuses ts WHERE ts.project_id = $2 AND (ts.name = $3 OR ts.category_id = $7::uuid) ORDER BY (ts.name = $3) DESC, (LOWER(REPLACE(ts.name, ' ', '')) = 'todo') DESC, ts.sort_order LIMIT 1),
                             (SELECT id FROM task_priorities tp WHERE tp.name = $4), $5,
                             $6, $6,
                             $6, $6, $6, $6)
@@ -1366,6 +1369,7 @@ export default abstract class ProjectTemplatesControllerBase extends WorklenzCon
           task.priority_name,
           user_id,
           key,
+          task.status_category_id ?? null,
         ]);
         const [data] = result.rows;
 
@@ -1830,6 +1834,10 @@ export default abstract class ProjectTemplatesControllerBase extends WorklenzCon
 
     const taskIdMap: Map<string, string> = new Map(); // original task id -> new cpt_task id
 
+    // status_id is NOT NULL — ensure at least one template status exists, then
+    // resolve each task's status by name with a deterministic fallback.
+    await this.ensureCustomTemplateStatuses(template_id, team_id);
+
     // Pass 1: Insert all tasks without parent relationships
     for await (const task of body) {
       const {
@@ -1865,6 +1873,13 @@ export default abstract class ProjectTemplatesControllerBase extends WorklenzCon
         priority_id = fallbackPriority.rows[0]?.id;
       }
 
+      const status_id = await this.resolveCptStatusId(template_id, status_name);
+      if (!status_id) {
+        throw new Error(
+          `Cannot insert template task "${name || "untitled"}": no status available for template ${template_id}.`
+        );
+      }
+
       const descriptionValue =
         description === undefined ? null : description;
       const totalMinutesValue = normalizeTotalMinutes(total_minutes);
@@ -1874,9 +1889,7 @@ export default abstract class ProjectTemplatesControllerBase extends WorklenzCon
                       parent_task_id, original_task_id, status_sort_order, priority_sort_order, phase_sort_order,
                       billable, start_offset_days, due_offset_days, task_duration_days)
                         VALUES (
-                          $1, $2, $3, $4, $5, $6,
-                          (SELECT id FROM cpt_task_statuses cts WHERE cts.name = $7 AND cts.template_id = $6),
-                          $8,
+                          $1, $2, $3, $4, $5, $6, $7, $8,
                           NULL, $9, $10, $11, $12,
                           $13, $14, $15, $16)
                         RETURNING id;`;
@@ -1897,7 +1910,7 @@ export default abstract class ProjectTemplatesControllerBase extends WorklenzCon
         sort_order,
         priority_id,
         template_id,
-        status_name,
+        status_id,
         resolvedTaskNo || 1,
         id,
         status_sort_order || 0,
@@ -2718,6 +2731,75 @@ export default abstract class ProjectTemplatesControllerBase extends WorklenzCon
       `SELECT id FROM sys_task_status_categories WHERE is_todo IS TRUE LIMIT 1;`
     );
     return result.rows[0]?.id || null;
+  }
+
+  /**
+   * Resolve a cpt_task_statuses id for insert into cpt_tasks (status_id NOT NULL).
+   * Matches by case-insensitive trimmed name, then falls back to the template's
+   * todo status / first status by sort_order.
+   */
+  protected static async resolveCptStatusId(
+    templateId: string,
+    statusName?: string | null
+  ): Promise<string | null> {
+    const trimmed = typeof statusName === "string" ? statusName.trim() : "";
+    if (trimmed) {
+      const byName = await db.query(
+        `SELECT id
+         FROM cpt_task_statuses
+         WHERE template_id = $1
+           AND LOWER(TRIM(name)) = LOWER($2)
+         LIMIT 1;`,
+        [templateId, trimmed]
+      );
+      if (byName.rows[0]?.id) return byName.rows[0].id as string;
+    }
+
+    const fallback = await db.query(
+      `SELECT id
+       FROM cpt_task_statuses
+       WHERE template_id = $1
+       ORDER BY
+         CASE
+           WHEN category_id IN (
+             SELECT id FROM sys_task_status_categories WHERE is_todo IS TRUE
+           ) THEN 0
+           ELSE 1
+         END,
+         sort_order ASC NULLS LAST
+       LIMIT 1;`,
+      [templateId]
+    );
+    return (fallback.rows[0]?.id as string | undefined) || null;
+  }
+
+  /**
+   * Ensure the template has at least one status before inserting tasks.
+   * Creates a default "To Do" when the definition omitted statuses.
+   */
+  protected static async ensureCustomTemplateStatuses(
+    templateId: string,
+    teamId: string
+  ): Promise<void> {
+    const existing = await db.query(
+      `SELECT COUNT(*)::int AS c FROM cpt_task_statuses WHERE template_id = $1;`,
+      [templateId]
+    );
+    const count = Number(existing.rows[0]?.c ?? 0);
+    if (count > 0) return;
+
+    const categoryId = await this.resolveDefaultStatusCategoryId();
+    if (!categoryId) {
+      throw new Error(
+        "Cannot create template tasks: no status category is available."
+      );
+    }
+
+    await this.insertCustomTemplateStatus(
+      [{ name: "To Do", category_id: categoryId, sort_order: "0" }],
+      templateId,
+      teamId
+    );
   }
 
   protected static async listCustomTemplateNames(

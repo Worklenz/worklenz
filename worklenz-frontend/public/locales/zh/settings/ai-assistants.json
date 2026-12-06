@@ -1,0 +1,190 @@
+{
+  "title": "AI 助手 (MCP)",
+  "subtitle": "将 Claude、Cursor、ChatGPT 及其他兼容 MCP 的 AI 助手连接到您的 Worklenz 工作区。",
+  "endpoint": {
+    "title": "MCP 服务器 URL",
+    "description": "在您的 AI 助手的 MCP 设置中添加此 URL。系统将提示您登录并选择“只读”或“读写”权限。",
+    "copy": "复制 URL",
+    "copied": "MCP 服务器 URL 已复制到剪贴板。",
+    "copyFailed": "复制失败，请手动复制。"
+  },
+  "planAlert": {
+    "title": "需要 Business 方案",
+    "description": "通过托管 MCP 连接 AI 助手需要 Business 方案。下面列出的现有连接仍可查看或撤销。"
+  },
+  "guestAlert": {
+    "title": "访客账户不可用",
+    "description": "访客账户无法将外部 AI 助手连接到 Worklenz。"
+  },
+  "tabs": {
+    "myConnections": "我的连接",
+    "workspaceConnections": "工作区连接"
+  },
+  "table": {
+    "client": "助手",
+    "member": "成员",
+    "access": "权限",
+    "connectedAt": "连接时间",
+    "lastUsed": "最后使用",
+    "actions": "操作",
+    "neverUsed": "从未",
+    "you": "您",
+    "readOnly": "只读",
+    "readWrite": "读写",
+    "revoke": "撤销",
+    "revokeTitle": "撤销 AI 助手访问权限？",
+    "revokeDescription": "这将立即断开 {{clientName}} 的连接，并使其访问令牌和刷新令牌失效。",
+    "confirmRevoke": "撤销",
+    "cancel": "取消",
+    "expires": "闲置将过期",
+    "olderDuplicate": "较旧",
+    "olderDuplicateHint": "此助手有更新的连接。如果这一条不再使用，请将其撤销。"
+  },
+  "empty": {
+    "my": "您的账户在此工作区尚未连接任何 AI 助手。",
+    "workspace": "此工作区没有活动的 AI 助手连接。"
+  },
+  "errors": {
+    "loadFailed": "无法加载已连接的 AI 助手。",
+    "revokeFailed": "无法撤销连接，请重试。",
+    "retry": "重试"
+  },
+  "messages": {
+    "revoked": "连接已撤销。"
+  },
+  "guide": {
+    "title": "连接 AI 助手",
+    "httpsNotice": "ChatGPT 和 Claude.ai 等云端客户端需要公网 HTTPS URL（本地测试请使用隧道）。",
+    "copySnippet": "复制",
+    "snippetCopied": "已复制到剪贴板。",
+    "claude": {
+      "step1": "打开 自定义 → Connectors → Add custom connector。",
+      "step2": "输入名称，粘贴 MCP 服务器 URL，点击 Add，然后点击 Connect。",
+      "confirmStep": "在 Claude 中核对信息，点击 Add，然后点击 Connect。"
+    },
+    "chatgpt": {
+      "step1": "打开 ChatGPT Plugins，点击 + 按钮，然后选择 Add custom MCP server。",
+      "step2": "输入名称（例如 Worklenz），并在 Connection 下粘贴公网 HTTPS MCP 服务器 URL。",
+      "step3": "选择 OAuth 身份验证，勾选 \"I understand and want to continue\"，然后点击 Create as a plugin。"
+    },
+    "signIn": "登录 Worklenz，然后选择“只读”或“读写”权限。",
+    "copyName": "复制名称：{{name}}",
+    "claudeCode": {
+      "step1": "在终端中运行以下命令：",
+      "step2": "在 Claude Code 中运行 /mcp，选择 worklenz，然后选择 Authenticate。"
+    },
+    "cursor": {
+      "step1": "将 Worklenz 添加到 Cursor 的 MCP 配置文件（~/.cursor/mcp.json）：",
+      "step2": "打开 Cursor 的 MCP 设置，并为 worklenz 发起登录。"
+    },
+    "other": {
+      "tab": "其他",
+      "step1": "在您的助手中添加远程（Streamable HTTP）MCP 服务器，并粘贴 MCP 服务器 URL。",
+      "step2": "如果要求选择身份验证类型，请选择 OAuth。"
+    },
+    "waiting": "正在等待您的助手连接，此处会自动更新。",
+    "connected": {
+      "title": "{{client}} 已连接",
+      "tryAsking": "回到您的助手，试着这样问：",
+      "done": "完成"
+    },
+    "openStep": "打开 {{client}}，详细信息已预先填好：",
+    "addButton": "添加到 {{client}}",
+    "manual": "改为手动添加",
+    "vscode": {
+      "confirmStep": "在 VS Code 中确认安装，然后启动服务器并登录。",
+      "manualStep": "在命令面板中运行“MCP: Add Server”，选择 HTTP 并粘贴 MCP 服务器 URL。"
+    },
+    "chooseClient": "选择您的助手"
+  },
+  "connect": "连接助手",
+  "capabilities": {
+    "title": "您的 AI 助手能做什么？",
+    "copyPrompt": "复制示例",
+    "promptCopied": "示例已复制到剪贴板。",
+    "goals": {
+      "planDay": {
+        "title": "规划我的一天",
+        "prompt": "哪些任务已逾期或本周到期？"
+      },
+      "checkProject": {
+        "title": "查看项目进展",
+        "prompt": "总结 [项目名称] 的进展。"
+      },
+      "findThings": {
+        "title": "查找内容",
+        "prompt": "查找与 [主题] 相关的任务。"
+      },
+      "timeBudget": {
+        "title": "查看工时和预算",
+        "prompt": "我本周记录了多少工时？"
+      },
+      "manageWork": {
+        "title": "创建和更新工作",
+        "prompt": "在 [项目名称] 中添加一个修复首页的任务，周五到期。"
+      },
+      "planSprints": {
+        "title": "规划阶段和冲刺",
+        "prompt": "在 [项目名称] 中创建一个从周一开始、为期一周的冲刺。"
+      },
+      "keepRecords": {
+        "title": "做好记录",
+        "prompt": "为 [任务名称] 记录 2 小时工时，并添加评论说明完成的内容。"
+      },
+      "todos": {
+        "title": "管理我的待办",
+        "prompt": "将“给客户打电话”添加到我的待办清单。"
+      }
+    },
+    "actionCount": "{{total}} 项操作",
+    "actions": {
+      "get_my_tasks": "查看您的任务",
+      "get_my_notifications": "查看您的通知",
+      "get_my_todos": "查看您的待办清单",
+      "list_projects": "列出项目",
+      "get_project": "查看项目详情",
+      "list_phases": "列出阶段和冲刺",
+      "list_project_tasks": "列出项目任务",
+      "list_project_members": "列出项目成员",
+      "search_tasks": "搜索任务",
+      "get_task": "查看任务详情",
+      "list_subtasks": "列出子任务",
+      "get_my_time": "查看您记录的工时",
+      "list_time_logs": "列出工时记录",
+      "get_project_budget": "查看项目预算",
+      "create_project": "创建项目",
+      "create_task": "创建任务",
+      "update_task": "编辑任务",
+      "update_task_status": "更改任务状态",
+      "delete_task": "永久删除任务",
+      "create_phase": "创建阶段或冲刺",
+      "update_phase": "编辑阶段或冲刺",
+      "delete_phase": "删除阶段或冲刺",
+      "manage_sprint": "开始或完成冲刺",
+      "log_time": "记录任务工时",
+      "add_comment": "评论任务",
+      "manage_todo": "添加或完成待办事项"
+    }
+  },
+  "troubleshooting": {
+    "title": "遇到问题？",
+    "topics": {
+      "cannotReach": {
+        "question": "助手无法访问 Worklenz",
+        "answer": "重新复制 URL 并确认完整。Claude 和 ChatGPT 需要公网 HTTPS 地址。"
+      },
+      "wrongWorkspace": {
+        "question": "连接到了错误的工作区",
+        "answer": "连接使用您批准时处于活动状态的工作区。请在 Worklenz 中切换工作区，然后重新连接。"
+      },
+      "readOnly": {
+        "question": "无法创建或修改任何内容",
+        "answer": "很可能是以“只读”权限连接的。请在助手中断开连接，重新连接并选择“读写”。"
+      },
+      "signInAgain": {
+        "question": "要求我重新登录",
+        "answer": "按相同步骤重新连接。如果连接列表中仍有旧条目，可以将其撤销。"
+      }
+    }
+  }
+}

@@ -98,16 +98,15 @@ describe("1795471734830_notify_task_subscribers_on_status_change", () => {
     expect(methodEnd).toBeGreaterThan(methodStart);
 
     const method = tasksControllerSource.slice(methodStart, methodEnd);
-    const beginPosition = method.indexOf("await client.query(\"BEGIN\");");
-    const notifyPosition = method.indexOf("await this.getTaskStatusChange(userId, taskId, group_value, client);");
+    const transactionPosition = method.indexOf("await this.inTransaction");
+    const notifyPosition = method.indexOf("await this.applyStatusChange(client, userId, taskId, group_value);");
     const updatePosition = method.indexOf("await client.query(updateTaskQ");
-    const commitPosition = method.indexOf("await client.query(\"COMMIT\");");
+    const publishPosition = method.indexOf("this.publishStatusChange(userId, taskId, updated?.change);");
 
-    expect(beginPosition).toBeGreaterThanOrEqual(0);
-    expect(notifyPosition).toBeGreaterThan(beginPosition);
+    expect(transactionPosition).toBeGreaterThanOrEqual(0);
+    expect(notifyPosition).toBeGreaterThan(transactionPosition);
     expect(updatePosition).toBeGreaterThan(notifyPosition);
-    expect(commitPosition).toBeGreaterThan(updatePosition);
-    expect(method).toContain("await client.query(\"ROLLBACK\");");
+    expect(publishPosition).toBeGreaterThan(updatePosition);
   });
 
   it("keeps Done transitions single-owner without dropping assignee notifications", async () => {

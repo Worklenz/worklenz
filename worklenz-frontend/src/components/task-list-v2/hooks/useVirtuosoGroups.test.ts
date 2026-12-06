@@ -1,6 +1,7 @@
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { Task, TaskGroup } from '@/types/task-management.types';
+import { UNMAPPED_PHASE_ID } from '@/features/task-management/task-list-mode-context';
 import { useVirtuosoGroups } from './useVirtuosoGroups';
 
 describe('useVirtuosoGroups', () => {
@@ -94,6 +95,26 @@ describe('development category ordering with virtualized groups', () => {
     );
     expect(result.current.map(group => group.id)).toEqual(['doing', 'todo']);
     expect(result.current.every(group => group.actualCount === 0 && group.count === 1)).toBe(true);
+  });
+
+  it('omits the Backlog section in software backlog chrome when not requested', () => {
+    const groups: TaskGroup[] = [
+      { id: 'sprint-1', title: 'Sprint 1', taskIds: ['a'] },
+      { id: UNMAPPED_PHASE_ID, title: UNMAPPED_PHASE_ID, taskIds: [] },
+    ];
+    const { result } = renderHook(() =>
+      useVirtuosoGroups({
+        ...baseOptions,
+        groups,
+        allTasks: [task('a', 'todo')],
+        currentGrouping: 'phase',
+        isBacklogMode: true,
+        isSoftwareProject: true,
+        includeBacklogSection: false,
+        phaseList: [{ id: 'sprint-1', name: 'Sprint 1', sprint_status: 'active' }],
+      })
+    );
+    expect(result.current.map(group => group.id)).toEqual(['sprint-1']);
   });
 
   it('sorts tasks within other groupings by status category while retaining lookup indexes', () => {

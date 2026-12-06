@@ -37,6 +37,7 @@ import logger from '@/utils/errorLogger';
 import { calculateTimeDifference } from '@/utils/calculate-time-difference';
 import { formatDateTimeWithLocale } from '@/utils/format-date-time-with-locale';
 import { setSession } from '@/utils/session-helper';
+import SingleAvatar from '@/components/common/single-avatar/single-avatar';
 
 // ─── Helper: crop the image on a canvas and return a base64 string ───────────
 const getCroppedImg = (imageSrc: string, pixelCrop: Area): Promise<string> => {
@@ -214,13 +215,14 @@ const ProfileSettings = () => {
   };
 
   // ── Avatar preview button ─────────────────────────────────────────────────
+
   const avatarPreview = (
     <div
-      className="avatar-uploader ant-upload-select-picture-card"
+      className="profile-avatar-uploader"
       onClick={triggerFileInput}
       style={{
-        width: '104px',
-        height: '104px',
+        width: '184px',
+        height: '184px',
         cursor: uploading ? 'wait' : 'pointer',
         position: 'relative',
         border: `1px dashed ${token.colorBorder}`,
@@ -243,27 +245,71 @@ const ProfileSettings = () => {
             borderRadius: '4px',
           }}
         >
-          <Spin indicator={<LoadingOutlined style={{ fontSize: 24, color: 'white' }} spin />} />
+          <Spin
+            indicator={
+              <LoadingOutlined
+                style={{ fontSize: 24, color: 'white' }}
+                spin
+              />
+            }
+          />
         </div>
       )}
+
       {loading ? (
         <LoadingOutlined />
-      ) : hasAvatar ? (
-        <img
-          src={imageUrl || currentSession?.avatar_url}
-          alt="avatar"
-          style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '4px' }}
-        />
       ) : (
-        <Flex align="center" justify="center" vertical gap={8} style={{ height: '100%' }}>
-          <PlusOutlined />
-          <Typography.Text style={{ color: token.colorTextSecondary }}>
-            {t('upload', { defaultValue: 'Upload' })}
-          </Typography.Text>
+        <Flex align="center" justify="center" style={{ height: '100%' }}>
+          <div
+            style={{
+              width: 164,
+              height: 164,
+              borderRadius: '50%',
+              border: `2px solid ${token.colorBorderSecondary}`,
+              overflow: 'hidden',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <SingleAvatar
+              avatarUrl={imageUrl || currentSession?.avatar_url}
+              name={currentSession?.name}
+              email={currentSession?.email}
+              size={160}
+              fontSize={64}
+              marginRight={0}
+            />
+          </div>
+
+          {!hasAvatar && (
+            <span
+              aria-label={t('uploadProfilePicture', {
+                defaultValue: 'Upload profile picture',
+              })}
+              style={{
+                position: 'absolute',
+                bottom: 10,
+                right: 10,
+                width: 34,
+                height: 34,
+                borderRadius: '50%',
+                background: token.colorPrimary,
+                color: token.colorWhite ?? '#fff',
+                border: `2px solid ${token.colorBgContainer}`,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <PlusOutlined style={{ fontSize: 16 }} />
+            </span>
+          )}
         </Flex>
       )}
     </div>
   );
+
 
   // ── Name update ───────────────────────────────────────────────────────────
   const handleFormSubmit = async ({ name }: { name: string }) => {

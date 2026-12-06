@@ -1,3 +1,4 @@
+import { PoolClient } from "pg";
 import db from "../config/db";
 import { IPassportSession } from "../interfaces/passport-session";
 import {
@@ -146,14 +147,16 @@ export async function getProjectSchemeRoleGrants(
   teamId: string,
   projectId: string,
   roleName: string,
-  permissions: string[]
+  permissions: string[],
+  client?: PoolClient
 ): Promise<string[]> {
   const sourcePermissions = permissions
     .map(permission => INHERITED_PERMISSION_SOURCES[permission])
     .filter((permission): permission is string => Boolean(permission));
   const queriedPermissions = [...new Set([...permissions, ...sourcePermissions])];
 
-  const result = await db.query(
+  const query = client ? client.query.bind(client) : db.query.bind(db);
+  const result = await query(
     `SELECT psg.permission, psg.granted, ps.is_default
      FROM permission_schemes ps
      JOIN permission_scheme_grants psg ON psg.scheme_id = ps.id

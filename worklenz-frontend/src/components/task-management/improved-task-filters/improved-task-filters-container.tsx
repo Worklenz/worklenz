@@ -437,8 +437,8 @@ const ImprovedTaskFiltersContainer: React.FC<ImprovedTaskFiltersProps> = ({
   >(null);
   const filterSectionsData = useFilterData(position);
   const visibleFilterSections = useMemo(() => {
-    if (mode !== 'backlog') return filterSectionsData;
-    // The Backlog is always grouped by sprint, so sprint filtering and grouping are fixed.
+    if (mode !== 'backlog' && mode !== 'sprint') return filterSectionsData;
+    // Backlog/Sprints are always grouped by sprint, so sprint filtering and grouping are fixed.
     return filterSectionsData.filter(section => section.id !== 'phase' && section.id !== 'groupBy');
   }, [filterSectionsData, mode]);
   const isDataLoaded = useMemo(() => visibleFilterSections.length > 0, [visibleFilterSections]);
@@ -460,8 +460,8 @@ const ImprovedTaskFiltersContainer: React.FC<ImprovedTaskFiltersProps> = ({
   const canConfigure = isOwnerOrAdmin || isProjectManager;
   const projectType = useAppSelector(state => state.projectReducer.project?.project_type);
   const isSoftwareProject = isSoftwareProjectType(projectType);
-  const isBacklogMode = mode === 'backlog';
-  /** Software Backlog and Board show only search and quick filters, like the prototype toolbar. */
+  const isBacklogMode = mode === 'backlog' || mode === 'sprint';
+  /** Software Backlog/Sprints and Board show only search and quick filters, like the prototype toolbar. */
   const isCompactToolbar = isSoftwareProject && (isBacklogMode || position === 'board');
   const currentGroupBySection = filterSectionsData.find(s => s.id === 'groupBy');
   const currentGroupByValue = currentGroupBySection?.selectedValues[0] || 'status';
@@ -710,7 +710,7 @@ const ImprovedTaskFiltersContainer: React.FC<ImprovedTaskFiltersProps> = ({
         dispatch(setCurrentGrouping(values[0]));
         dispatch(fetchTasksV3(projectId));
         // Backlog and saved view grouping must not overwrite the List tab preference.
-        if (mode !== 'backlog' && !isSavedViewActive) {
+        if (mode !== 'backlog' && mode !== 'sprint' && !isSavedViewActive) {
           debouncedGroupBySaveRef.current?.(projectId, 'list', values[0]);
         }
         return;
@@ -1116,7 +1116,7 @@ const ImprovedTaskFiltersContainer: React.FC<ImprovedTaskFiltersProps> = ({
             />
           )}
 
-          {position === 'list' && !isCompactToolbar && (
+          {position === 'list' && (
             <FieldsDropdown
               themeClasses={themeClasses}
               isDarkMode={isDarkMode}

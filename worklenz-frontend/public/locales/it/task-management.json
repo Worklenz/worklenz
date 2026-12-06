@@ -62,5 +62,8 @@
       "dependencies": "L’attività ha dipendenze",
       "recurring": "Attività ricorrente"
     }
-  }
+  },
+  "cannotMoveStatus": "Impossibile spostare lo stato",
+  "cannotMoveStatusMessage": "Impossibile spostare questo stato perché lascerebbe vuota la categoria '{{categoryName}}'. Ogni categoria deve avere almeno uno stato.",
+  "ok": "OK"
 }

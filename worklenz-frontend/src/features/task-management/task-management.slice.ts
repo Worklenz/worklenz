@@ -97,6 +97,8 @@ const initialState: TaskManagementState = {
   selectedPriorities: [],
   search: '',
   archived: false,
+  /** Sprints tab: include archived done work that remains on completed sprints. */
+  includeArchived: false,
   loadingSubtasks: {},
   // Add column-related state
   loadingColumns: false,
@@ -319,6 +321,7 @@ export const fetchTasksV3 = createAsyncThunk(
       const config: ITaskListConfigV2 = {
         id: projectId,
         archived: archivedState,
+        include_archived: state.taskManagement.includeArchived || undefined,
         group: currentGrouping || '',
         category_order: currentGrouping === 'status',
         field: sortField,
@@ -1095,6 +1098,9 @@ const taskManagementSlice = createSlice({
     setArchived: (state, action: PayloadAction<boolean>) => {
       state.archived = action.payload;
     },
+    setIncludeArchived: (state, action: PayloadAction<boolean>) => {
+      state.includeArchived = action.payload;
+    },
     setDuplicateTaskModalStatus: (state, action: PayloadAction<boolean>) => {
       state.isOpenDuplicateTaskModal = action.payload;
     },
@@ -1123,6 +1129,7 @@ const taskManagementSlice = createSlice({
       state.selectedPriorities = [];
       state.search = '';
       state.archived = false;
+      state.includeArchived = false;
       state.sortField = '';
       state.sortOrder = 'ASC';
       state.ids = [];
@@ -1644,6 +1651,7 @@ export const {
   setSelectedPriorities,
   setSearch,
   setArchived,
+  setIncludeArchived,
   setDuplicateTaskModalStatus,
   setDuplicateTask,
   toggleArchived,

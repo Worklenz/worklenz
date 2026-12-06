@@ -252,6 +252,11 @@
     "updatedThe": "actualizó el ",
     "addedA": "agregó ",
     "removedA": "eliminó ",
+    "movedThe": "movió el ",
+    "movedTo": "A {{location}}",
+    "movedFrom": "Desde {{location}}",
+    "movedToRestricted": "A otro proyecto",
+    "movedFromRestricted": "Desde otro proyecto",
     "periodSuffix": ".",
     "attributes": {
       "status": "estado",
@@ -267,6 +272,7 @@
       "description": "descripción",
       "attachment": "archivo adjunto",
       "comment": "comentario",
+      "timeLog": "registro de tiempo",
       "assignee": "asignado",
       "archive": "archivo",
       "project": "proyecto"

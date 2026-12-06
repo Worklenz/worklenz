@@ -11,6 +11,7 @@
   "profileJoinedText": "Dołączył do {{date}}",
   "profileLastUpdatedText": "Ostatnia aktualizacja {{date}}",
   "avatarTooltip": "Kliknij, aby przesłać awatar",
+  "uploadProfilePicture": "Prześlij zdjęcie profilowe",
   "removeAvatar": "Usuń zdjęcie",
   "removeAvatarConfirmTitle": "Usunąć zdjęcie profilowe?",
   "removeAvatarConfirmDescription": "Twój awatar zostanie usunięty, a zamiast niego pojawią się Twoje inicjały.",

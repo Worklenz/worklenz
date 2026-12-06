@@ -20,6 +20,7 @@ import {
   chartToPngDataUrl,
   chartToSvgMarkup,
 } from '@/lib/reporting/chart-export';
+import { shortAnalyticsLabel } from '@/lib/reporting/analytics-display-text';
 import { InChartEmptyState } from '../states/ReportStateViews';
 import type { BudgetTrackingRow } from '@/types/reporting/analytics-budget-tracking.types';
 
@@ -36,11 +37,6 @@ interface BudgetTrackingChartProps {
 
 const BUDGET_COLOR = '#1890ff';
 const SPENT_COLOR = '#eb2f96';
-
-const shortLabel = (name: string, max = 16): string => {
-  if (name.length <= max) return name;
-  return `${name.slice(0, max - 1)}…`;
-};
 
 const fmtMoney = (value: number, currency = 'USD'): string =>
   `${currency.toUpperCase()} ${new Intl.NumberFormat('en-US', {
@@ -62,18 +58,17 @@ export const BudgetTrackingChart = forwardRef<
   const chartProjects = projects;
 
   useImperativeHandle(ref, () => ({
-        toPngDataUrl: () => chartToPngDataUrl(chartRef.current, token.colorBgContainer),
-    toSvgMarkup: () =>
-      chartToSvgMarkup(
-        chartRef.current,
-        t('budgetTracking', { defaultValue: 'Budget Tracking' }),
-        token.colorBgContainer
-      ),
-  }));
+      toPngDataUrl: () => chartToPngDataUrl(chartRef.current),
+      toSvgMarkup: () =>
+        chartToSvgMarkup(
+          chartRef.current,
+          t('budgetTracking', { defaultValue: 'Budget Tracking' })
+        ),
+    }));
 
   const chartData = useMemo((): ChartData<'bar'> => {
     return {
-      labels: chartProjects.map(p => shortLabel(p.project_name)),
+      labels: chartProjects.map(p => shortAnalyticsLabel(p.project_name, 16)),
       datasets: [
         {
           label: t('btLegendBudget', { defaultValue: 'Budget' }),
@@ -114,6 +109,7 @@ export const BudgetTrackingChart = forwardRef<
           callbacks: {
             title: items => {
               const index = items[0]?.dataIndex ?? 0;
+              // Series names are already decoded by the analytics API.
               return chartProjects[index]?.project_name ?? '';
             },
             label: item => {

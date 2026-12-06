@@ -252,6 +252,11 @@
     "updatedThe": "更新了 ",
     "addedA": "添加了 ",
     "removedA": "移除了 ",
+    "movedThe": "移动了 ",
+    "movedTo": "至 {{location}}",
+    "movedFrom": "自 {{location}}",
+    "movedToRestricted": "至其他项目",
+    "movedFromRestricted": "自其他项目",
     "periodSuffix": "。",
     "attributes": {
       "status": "状态",
@@ -267,6 +272,7 @@
       "description": "描述",
       "attachment": "附件",
       "comment": "评论",
+      "timeLog": "工时记录",
       "assignee": "指派人",
       "archive": "归档",
       "project": "项目"
