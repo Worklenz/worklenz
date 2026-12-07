@@ -209,7 +209,7 @@ const ClientsSettings: React.FC = () => {
         },
       },
     ],
-    [t, deleteClientHandler, confirmOpenForId, isDeleting]
+    [t, deleteClientHandler, confirmOpenForId, isDeleting, token.colorWarning]
   );
 
   return (
