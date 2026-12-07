@@ -1,4 +1,6 @@
 {
+  "offerUnavailable": "Your upgrade offer is currently unavailable.",
+  "retryOffer": "Try again",
   "title": "Choose a plan",
   "subtitle": "Pay only for the people on your team. Prices are per user, in USD.",
   "monthly": "Monthly",
@@ -29,7 +31,7 @@
         "Everything in Free",
         "Unlimited projects",
         "Time tracking and reports",
-        "Custom fields and templates",
+        "Custom fields (3 per project)",
         "Unlimited guests and client portal"
       ]
     },

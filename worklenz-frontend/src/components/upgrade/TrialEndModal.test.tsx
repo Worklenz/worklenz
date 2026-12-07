@@ -1,0 +1,204 @@
+import React from 'react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ILocalSession } from '@/types/auth/local-session.types';
+import { TrialEndModal } from './TrialEndModal';
+import {
+  TrialLifecycleHost,
+  isTrialEndedUnseen,
+  resolveLifecycleInterruption,
+} from './TrialLifecycleHost';
+
+const {
+  mockMarkTrialEndScreenSeen,
+  mockGetMemberOverage,
+  mockTrackMixpanelEvent,
+  mockOpenUpgradeForCurrentUser,
+  mockGetCurrentSession,
+  mockIsOwnerOrAdmin,
+} = vi.hoisted(() => ({
+  mockMarkTrialEndScreenSeen: vi.fn(),
+  mockGetMemberOverage: vi.fn(),
+  mockTrackMixpanelEvent: vi.fn(),
+  mockOpenUpgradeForCurrentUser: vi.fn(),
+  mockGetCurrentSession: vi.fn<() => ILocalSession | null>(),
+  mockIsOwnerOrAdmin: vi.fn<() => boolean>(),
+}));
+
+vi.mock('@/api/admin-center/plan-trial.api.service', () => ({
+  PlanTrialApiService: {
+    markTrialEndScreenSeen: mockMarkTrialEndScreenSeen,
+  },
+}));
+
+vi.mock('@/api/admin-center/billing.api.service', () => ({
+  billingApiService: {
+    getMemberOverage: mockGetMemberOverage,
+    selectRetainedMembers: vi.fn(),
+  },
+}));
+
+vi.mock('@/hooks/useMixpanelTracking', () => ({
+  useMixpanelTracking: () => ({
+    trackMixpanelEvent: mockTrackMixpanelEvent,
+  }),
+}));
+
+vi.mock('@/hooks/useUpgradeForCurrentUser', () => ({
+  useUpgradeForCurrentUser: () => ({
+    openUpgradeForCurrentUser: mockOpenUpgradeForCurrentUser,
+  }),
+}));
+
+vi.mock('@/hooks/useAuth', () => ({
+  useAuthService: () => ({
+    getCurrentSession: mockGetCurrentSession,
+    isOwnerOrAdmin: mockIsOwnerOrAdmin,
+  }),
+}));
+
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (_key: string, options?: Record<string, unknown>) => {
+      let text = String(options?.defaultValue ?? _key);
+      if (options) {
+        for (const [k, v] of Object.entries(options)) {
+          if (k !== 'defaultValue') {
+            text = text.replace(new RegExp(`\\{\\{${k}\\}\\}`, 'g'), String(v));
+          }
+        }
+      }
+      return text;
+    },
+  }),
+}));
+
+describe('TrialEndModal', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    sessionStorage.clear();
+    mockMarkTrialEndScreenSeen.mockResolvedValue({ done: true, body: {} });
+  });
+
+  it('tracks trial_end_screen_viewed and marks screen seen when opened', async () => {
+    render(<TrialEndModal open planName="Pro" onClose={vi.fn()} />);
+
+    expect(screen.getByText('Your Business trial ended')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Continue on Pro' })).toBeInTheDocument();
+    expect(mockTrackMixpanelEvent).toHaveBeenCalledWith('trial_end_screen_viewed', {
+      plan_name: 'Pro',
+    });
+    await waitFor(() => {
+      expect(mockMarkTrialEndScreenSeen).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('tracks trial_end_restore_clicked and opens upgrade on Restore Business', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+
+    render(<TrialEndModal open planName="Free" onClose={onClose} />);
+    await user.click(screen.getByRole('button', { name: 'Restore Business' }));
+
+    expect(mockTrackMixpanelEvent).toHaveBeenCalledWith('trial_end_restore_clicked', {
+      plan_name: 'Free',
+    });
+    expect(mockOpenUpgradeForCurrentUser).toHaveBeenCalledWith('trial_end');
+    expect(onClose).toHaveBeenCalled();
+  });
+});
+
+describe('TrialLifecycleHost & 1-interruption-per-session precedence', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    sessionStorage.clear();
+    mockMarkTrialEndScreenSeen.mockResolvedValue({ done: true, body: {} });
+  });
+
+  it('enforces precedence: TrialEndModal > MemberOverageModal > Day13Modal > AppSumoPopup', () => {
+    expect(
+      resolveLifecycleInterruption({
+        shouldShowTrialEnd: true,
+        hasMemberOverage: true,
+        shouldShowDay13: true,
+        shouldShowAppSumo: true,
+        sessionClaimed: false,
+      })
+    ).toBe('trial_end');
+
+    expect(
+      resolveLifecycleInterruption({
+        shouldShowTrialEnd: false,
+        hasMemberOverage: true,
+        shouldShowDay13: true,
+        shouldShowAppSumo: true,
+        sessionClaimed: false,
+      })
+    ).toBe('member_overage');
+
+    expect(
+      resolveLifecycleInterruption({
+        shouldShowTrialEnd: false,
+        hasMemberOverage: false,
+        shouldShowDay13: true,
+        shouldShowAppSumo: true,
+        sessionClaimed: false,
+      })
+    ).toBe('day_13');
+
+    expect(
+      resolveLifecycleInterruption({
+        shouldShowTrialEnd: false,
+        hasMemberOverage: false,
+        shouldShowDay13: false,
+        shouldShowAppSumo: true,
+        sessionClaimed: false,
+      })
+    ).toBe('appsumo');
+
+    expect(
+      resolveLifecycleInterruption({
+        shouldShowTrialEnd: true,
+        hasMemberOverage: true,
+        shouldShowDay13: true,
+        shouldShowAppSumo: true,
+        sessionClaimed: true,
+      })
+    ).toBeNull();
+  });
+
+  it('does not report a trial end for an over-limit organization without an expired trial', () => {
+    expect(
+      isTrialEndedUnseen({ downgrade_grace_ends_at: '2026-12-01T00:00:00Z' } as ILocalSession)
+    ).toBe(false);
+  });
+
+  it('shows TrialEndModal and non-blocking MemberOverageBanner when both exist', async () => {
+    mockIsOwnerOrAdmin.mockReturnValue(true);
+    mockGetCurrentSession.mockReturnValue({
+      team_id: 'team-1',
+      post_trial_plan_name: 'Free',
+      last_expired_trial_id: 'trial-1',
+      downgrade_grace_ends_at: '2026-12-01T00:00:00Z',
+      trial_end_screen_seen_at: null,
+    });
+    mockGetMemberOverage.mockResolvedValue({
+      done: true,
+      body: {
+        isOverLimit: true,
+        seatLimit: 5,
+        activeCount: 7,
+        members: [{ id: '1', name: 'User', email: 'user@example.com' }],
+      },
+    });
+
+    render(<TrialLifecycleHost />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Your Business trial ended')).toBeInTheDocument();
+      expect(screen.getByText('Your plan covers 5 members, you have 7.')).toBeInTheDocument();
+    });
+    expect(screen.queryByText('Manage team member access')).not.toBeInTheDocument();
+  });
+});

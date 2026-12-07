@@ -60,6 +60,13 @@ const POST_CHECKOUT_REFRESH_STEPS_MS = [3000, 6000];
 const MAX_SEATS = 10000;
 const FREE_USER_LIMIT = 5;
 const MOST_POPULAR_KEY = 'pro';
+const PRO_DEFAULT_FEATURES = [
+  'Everything in Free',
+  'Unlimited projects',
+  'Time tracking and reports',
+  'Custom fields (3 per project)',
+  'Unlimited guests and client portal',
+];
 
 interface PerUserUpgradePlansProps {
   data: IPerUserPlansResponse;
@@ -362,7 +369,10 @@ const PerUserUpgradePlans: React.FC<PerUserUpgradePlansProps> = ({ data }) => {
     const planCopy = isExpansion ? 'expansion' : group.key;
     const cardSeats = isExpansion ? expansionSeats : seats;
     const savings = annualSavingsPercent(group);
-    const features = t(`plans.${planCopy}.features`, { returnObjects: true }) as string[];
+    const features = t(`plans.${planCopy}.features`, {
+      returnObjects: true,
+      ...(planCopy === 'pro' ? { defaultValue: PRO_DEFAULT_FEATURES } : {}),
+    }) as string[];
     // Exact plan (this billing period): disables the button. Same tier in the other period only
     // marks the card, so switching billing period stays possible.
     const isCurrent = !!plan && billingInfo?.plan_id === plan.id;

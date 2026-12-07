@@ -105,5 +105,7 @@
   "lkr": {
     "perMonth": "/mois",
     "maxUsers": "Ce forfait prend en charge jusqu'à {{count}} utilisateurs. Réduisez le nombre d'utilisateurs pour continuer."
-  }
+  },
+  "offerUnavailable": "Votre offre de mise à niveau est actuellement indisponible.",
+  "retryOffer": "Réessayer"
 }

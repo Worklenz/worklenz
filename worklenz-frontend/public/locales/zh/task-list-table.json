@@ -323,7 +323,8 @@
     "clickToEdit": "点击编辑列名",
     "columnSettings": "列设置",
     "textPlaceholder": "输入文本",
-    "apply": "应用"
+    "apply": "应用",
+    "upgradeToUnlock": "升级到商业版以解锁此自定义字段"
   },
   "indicators": {
     "tooltips": {

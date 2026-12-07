@@ -510,7 +510,7 @@ const ProjectViewDocs = () => {
     <Result
       title={t('proRequired', { defaultValue: 'Pro plan required' })}
       subTitle={t('docsProRequired', { defaultValue: 'Project Docs are available on the Pro plan and above.' })}
-      extra={<Button type="primary" onClick={() => dispatch(openUpgradeModal('default'))}>{t('upgrade', { defaultValue: 'Upgrade plan' })}</Button>}
+      extra={<Button type="primary" onClick={() => dispatch(openUpgradeModal('default', 'project_view_docs'))}>{t('upgrade', { defaultValue: 'Upgrade plan' })}</Button>}
     />
   );
 };

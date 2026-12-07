@@ -105,5 +105,7 @@
   "lkr": {
     "perMonth": "/miesiąc",
     "maxUsers": "Ten plan obsługuje do {{count}} użytkowników. Zmniejsz liczbę użytkowników, aby kontynuować."
-  }
+  },
+  "offerUnavailable": "Oferta zmiany planu jest obecnie niedostępna.",
+  "retryOffer": "Spróbuj ponownie"
 }

@@ -108,5 +108,7 @@
   "lkr": {
     "perMonth": "/mes",
     "maxUsers": "Este plan admite hasta {{count}} usuarios. Reduzca el número de usuarios para continuar."
-  }
+  },
+  "offerUnavailable": "Su oferta de mejora no está disponible en este momento.",
+  "retryOffer": "Intentar de nuevo"
 }

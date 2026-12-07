@@ -102,5 +102,11 @@
     "readFullChangelog": "Vollständiges Änderungsprotokoll ansehen →",
     "releaseUnavailable": "Dieses Update ist nicht mehr verfügbar."
   },
-  "guestRole": "Gast"
+  "guestRole": "Gast",
+  "askAdminToUpgradeSuccess": "Upgrade-Anfrage an Ihren Workspace-Administrator gesendet",
+  "askAdminToUpgradeError": "Upgrade-Anfrage konnte nicht gesendet werden",
+  "askAdminToUpgrade": "Admin um Upgrade bitten",
+  "askAdminToUpgradeTooltip": "Bitten Sie Ihren Workspace-Administrator, den Tarif zu upgraden",
+  "appSumoUpgrade": "Business-Angebot für Life Time Deal ansehen",
+  "appSumoMember": "Life-Time-Deal-Mitglied"
 }

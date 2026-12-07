@@ -17,6 +17,7 @@ import { setUser } from '@/features/user/userSlice';
 import { billingApiService, type ILkrTierPricing } from '@/api/admin-center/billing.api.service';
 import { SeatStepper } from '../upgrade-plans-per-user/PerUserUpgradePlans';
 import { verifyAuthentication } from '@/features/auth/authSlice';
+import { isAppSumoUser } from '@/utils/subscription-utils';
 import { ILocalPlans } from '@/shared/constants';
 
 type PaidPlanKey = 'pro' | 'startup';
@@ -72,6 +73,10 @@ const UpgradePlansLKR: React.FC = () => {
   }, [activeUsers, seatsEdited]);
 
   const currentSession = useAuthService().getCurrentSession();
+
+  const hasLtdCodes = currentSession?.redeemed_codes_count !== undefined
+    ? currentSession.redeemed_codes_count > 0
+    : isAppSumoUser(currentSession ?? null);
 
   const hasValidPricing = isTierSellable(businessTier);
   const hasValidProPricing = isTierSellable(proTier);
@@ -471,48 +476,50 @@ const UpgradePlansLKR: React.FC = () => {
 
       <Row justify="center" gutter={[24, 32]}>
         {/* Free Plan */}
-        <Col xs={24} sm={20} md={8} lg={8} xl={8} style={{ minWidth: 260, maxWidth: 320 }}>
-          <Card
-            hoverable
-            style={getCardStyle(isPlanSelected('free'))}
-            onClick={() => handlePlanSelect('free')}
-            title={
-              <div style={cardStyles.title}>
-                {plans.free.title}
-                {plans.free.tag && <Tag color="orange">{plans.free.tag}</Tag>}
-              </div>
-            }
-            styles={{ body: { display: 'flex', flexDirection: 'column', height: '100%', padding: 0 } }}
-          >
-            <div style={{ padding: '20px 16px', display: 'flex', flexDirection: 'column', height: '100%', flex: 1 }}>
-              <div style={{ flex: 1 }}>
-                <div style={{ marginBottom: '16px' }}>
-                  <Typography.Title level={1} style={cardStyles.price}>
-                    {userCurrency} {plans.free.price}
-                  </Typography.Title>
-                  <Typography.Text type="secondary" style={cardStyles.subtitle}>/month</Typography.Text>
-                  <Typography.Text type="secondary" style={{ fontSize: '14px', marginTop: '8px', display: 'block' }}>
-                    {plans.free.tagline}
-                  </Typography.Text>
+        {!hasLtdCodes && (
+          <Col xs={24} sm={20} md={8} lg={8} xl={8} style={{ minWidth: 260, maxWidth: 320 }}>
+            <Card
+              hoverable
+              style={getCardStyle(isPlanSelected('free'))}
+              onClick={() => handlePlanSelect('free')}
+              title={
+                <div style={cardStyles.title}>
+                  {plans.free.title}
+                  {plans.free.tag && <Tag color="orange">{plans.free.tag}</Tag>}
                 </div>
-                <div style={cardStyles.featuresContainer}>
-                  {plans.free.features.map((f, index) => renderFeature(f, index))}
+              }
+              styles={{ body: { display: 'flex', flexDirection: 'column', height: '100%', padding: 0 } }}
+            >
+              <div style={{ padding: '20px 16px', display: 'flex', flexDirection: 'column', height: '100%', flex: 1 }}>
+                <div style={{ flex: 1 }}>
+                  <div style={{ marginBottom: '16px' }}>
+                    <Typography.Title level={1} style={cardStyles.price}>
+                      {userCurrency} {plans.free.price}
+                    </Typography.Title>
+                    <Typography.Text type="secondary" style={cardStyles.subtitle}>/month</Typography.Text>
+                    <Typography.Text type="secondary" style={{ fontSize: '14px', marginTop: '8px', display: 'block' }}>
+                      {plans.free.tagline}
+                    </Typography.Text>
+                  </div>
+                  <div style={cardStyles.featuresContainer}>
+                    {plans.free.features.map((f, index) => renderFeature(f, index))}
+                  </div>
+                </div>
+                <div style={{ marginTop: 'auto', paddingTop: '20px', textAlign: 'center' as const }}>
+                  <Button
+                    type="primary"
+                    size="large"
+                    loading={switchingToFreePlan}
+                    onClick={(e) => { e.stopPropagation(); switchToFreePlan(); }}
+                    style={{ width: '100%' }}
+                  >
+                    {t('switchToFreePlan')}
+                  </Button>
                 </div>
               </div>
-              <div style={{ marginTop: 'auto', paddingTop: '20px', textAlign: 'center' as const }}>
-                <Button
-                  type="primary"
-                  size="large"
-                  loading={switchingToFreePlan}
-                  onClick={(e) => { e.stopPropagation(); switchToFreePlan(); }}
-                  style={{ width: '100%' }}
-                >
-                  {t('switchToFreePlan')}
-                </Button>
-              </div>
-            </div>
-          </Card>
-        </Col>
+            </Card>
+          </Col>
+        )}
 
         {/* Pro Plan */}
         <Col xs={24} sm={20} md={8} lg={8} xl={8} style={{ minWidth: 260, maxWidth: 320 }}>

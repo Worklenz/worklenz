@@ -108,5 +108,7 @@
   "lkr": {
     "perMonth": "/mês",
     "maxUsers": "Este plano suporta até {{count}} usuários. Reduza o número de usuários para continuar."
-  }
+  },
+  "offerUnavailable": "Sua oferta de upgrade está indisponível no momento.",
+  "retryOffer": "Tentar novamente"
 }

@@ -39,6 +39,8 @@ import { calculateTimeGap } from '@/utils/calculate-time-gap';
 // UpgradePlans modal is now handled globally in MainLayout.tsx
 import { ISUBSCRIPTION_TYPE, SUBSCRIPTION_STATUS } from '@/shared/constants';
 import { billingApiService, type ILkrSubscription } from '@/api/admin-center/billing.api.service';
+import { LtdBusinessTrial } from './LtdBusinessTrial';
+import { isLtdUpgradePathEnabled, isOnBusinessTrial } from '@/utils/subscription-utils';
 import { useAuthService } from '@/hooks/useAuth';
 
 type SubscriptionAction = 'pause' | 'resume';
@@ -201,7 +203,7 @@ const CurrentPlanDetails = () => {
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.get('action') === 'upgrade-plans') {
-      dispatch(toggleUpgradeModal());
+      dispatch(toggleUpgradeModal('billing_card'));
       // Clean up URL to remove the query parameter
       window.history.replaceState(
         {},
@@ -312,7 +314,7 @@ const CurrentPlanDetails = () => {
                 subscription_type: billingInfo.subscription_type,
                 source: 'admin_center_billing',
               });
-              dispatch(toggleUpgradeModal());
+              dispatch(toggleUpgradeModal('billing_card'));
             }}
           >
             {t('renewPlan', { defaultValue: 'Renew Plan' })}
@@ -356,7 +358,7 @@ const CurrentPlanDetails = () => {
                 subscription_type: billingInfo.subscription_type,
                 source: 'admin_center_billing',
               });
-              dispatch(toggleUpgradeModal());
+              dispatch(toggleUpgradeModal('billing_card'));
             }}
           >
             {t('upgradePlan', { defaultValue: 'Upgrade Plan' })}
@@ -373,7 +375,7 @@ const CurrentPlanDetails = () => {
                 subscription_type: billingInfo.subscription_type,
                 source: 'admin_center_billing',
               });
-              dispatch(toggleUpgradeModal());
+              dispatch(toggleUpgradeModal('billing_card'));
             }}
           >
             {t('upgradePlan', { defaultValue: 'Upgrade Plan' })}
@@ -390,7 +392,7 @@ const CurrentPlanDetails = () => {
                 subscription_type: billingInfo.subscription_type,
                 source: 'admin_center_billing',
               });
-              dispatch(toggleUpgradeModal());
+              dispatch(toggleUpgradeModal('billing_card'));
             }}
           >
             {t('upgradePlan', { defaultValue: 'Upgrade Plan' })}
@@ -401,7 +403,7 @@ const CurrentPlanDetails = () => {
           <Button
             type="primary"
             loading={pausingPlan || cancellingPlan}
-            onClick={() => dispatch(toggleUpgradeModal())}
+            onClick={() => dispatch(toggleUpgradeModal('billing_card'))}
           >
             {t('changePlan', { defaultValue: 'Change Plan' })}
           </Button>
@@ -451,11 +453,11 @@ const CurrentPlanDetails = () => {
             {t('includedPlan', { defaultValue: 'Included plan' })}
           </Typography.Text>
           <Typography.Text strong>
-            {t('appsumoLifetimeDeal', { defaultValue: 'AppSumo Lifetime Deal' })}
+            {t('appsumoLifetimeDeal', { defaultValue: 'Life Time Deal' })}
           </Typography.Text>
           <Typography.Text type="secondary">
             {t('includedThroughCodes', {
-              defaultValue: 'Included through your redeemed AppSumo codes',
+              defaultValue: 'Included through your redeemed Life Time Deal codes',
             })}
           </Typography.Text>
         </Flex>
@@ -466,7 +468,7 @@ const CurrentPlanDetails = () => {
           </Typography.Text>
           <Typography.Text strong>
             {billingInfo.paid_plan_name ||
-              t('appsumoExpansion', { defaultValue: 'Business AppSumo Expansion' })}
+              t('appsumoExpansion', { defaultValue: 'Business Life Time Deal Expansion' })}
           </Typography.Text>
           {billingInfo.unit_price != null && (
             <Typography.Text>
@@ -950,6 +952,13 @@ const CurrentPlanDetails = () => {
     billingInfo?.subscription_type === ISUBSCRIPTION_TYPE.PADDLE &&
     billingInfo?.billing_provider !== 'paddle_billing';
 
+  const trialEnd = currentSession?.plan_trial_end_date
+    ? new Date(currentSession.plan_trial_end_date)
+    : null;
+  const trialEndLabel = trialEnd && trialEnd.getTime() > Date.now() && isOnBusinessTrial(currentSession)
+    ? trialEnd.toLocaleDateString(i18n.language)
+    : null;
+
   const appsumoRedeemedCodesCount = useMemo(
     () => billingInfo?.redeemed_codes_count ?? 0,
     [billingInfo?.redeemed_codes_count]
@@ -973,6 +982,28 @@ const CurrentPlanDetails = () => {
       extra={renderExtra()}
     >
       <Flex vertical>
+        {trialEndLabel && (
+          <Alert
+            type="info"
+            showIcon
+            style={{ marginBottom: 12 }}
+            message={t('common:business-trial-active', { defaultValue: 'Business Trial Active' })}
+            description={
+              <Space direction="vertical" size={0}>
+                <span>{t('trialExpireDate', {
+                  trial_expire_date: trialEndLabel,
+                  defaultValue: 'Valid until {{trial_expire_date}}',
+                })}</span>
+                {currentSession?.post_trial_plan_name && (
+                  <span>{t('common:business-trial-then-plan', {
+                    plan: currentSession.post_trial_plan_name,
+                    defaultValue: "you'll continue on {{plan}} after that",
+                  })}</span>
+                )}
+              </Space>
+            }
+          />
+        )}
         <div style={{ marginBottom: '14px' }}>{renderSubscriptionContent()}</div>
 
         {shouldShowManagementUrl && (
@@ -1003,7 +1034,10 @@ const CurrentPlanDetails = () => {
           />
         )}
 
-        {shouldShowAppSumoBusinessUnlock && (
+        {isLtdUpgradePathEnabled() && billingInfo?.is_ltd_user && !trialEndLabel &&
+          (currentSession?.owner || currentSession?.is_admin) && <LtdBusinessTrial />}
+
+        {!isLtdUpgradePathEnabled() && shouldShowAppSumoBusinessUnlock && (
           <Alert
             type="info"
             showIcon
@@ -1013,7 +1047,7 @@ const CurrentPlanDetails = () => {
               count: appsumoRedeemedCodesCount,
               required: APPSUMO_BUSINESS_UNLOCK_CODE_COUNT,
               defaultValue:
-                '{{count}} of {{required}} AppSumo codes redeemed. Redeem {{required}} codes to unlock Business Plan features.',
+                '{{count}} of {{required}} Life Time Deal codes redeemed. Redeem {{required}} codes to unlock Business Plan features.',
             })}
           />
         )}

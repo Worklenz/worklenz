@@ -108,5 +108,7 @@
   "lkr": {
     "perMonth": "/muaj",
     "maxUsers": "Ky plan mbështet deri në {{count}} përdorues. Zvogëloni numrin e përdoruesve për të vazhduar."
-  }
+  },
+  "offerUnavailable": "Oferta juaj për përmirësim nuk është e disponueshme për momentin.",
+  "retryOffer": "Provo përsëri"
 }

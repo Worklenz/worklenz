@@ -317,7 +317,7 @@ const ProjectViewHeader = memo(() => {
 
   const handleImportTaskTemplate = useCallback(() => {
     if (isFreeUser(currentSession)) {
-      dispatch(toggleUpgradeModal());
+      dispatch(toggleUpgradeModal('project_view_header'));
     } else {
       dispatch(setImportTaskTemplateDrawerOpen(true));
     }
@@ -379,7 +379,7 @@ const ProjectViewHeader = memo(() => {
 
   const handleSaveAsTemplate = useCallback(() => {
     if (isFreeUser(currentSession)) {
-      dispatch(toggleUpgradeModal());
+      dispatch(toggleUpgradeModal('project_view_header'));
     } else {
       dispatch(openSaveAsTemplateDrawer());
     }
