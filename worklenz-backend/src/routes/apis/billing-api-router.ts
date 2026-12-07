@@ -16,10 +16,10 @@ billingApiRouter.get("/lkr-pricing", BillingController.getLkrPricing);
 
 // DirectPay Tokenization APIs
 billingApiRouter.post("/directpay/create-card-session", BillingController.createCardAddSession);
-billingApiRouter.post("/directpay/create-token-payment-session", BillingController.createCardTokenPaymentSession);
-billingApiRouter.get("/directpay/list-cards", BillingController.listCards);
+billingApiRouter.post("/directpay/create-token-payment-session", teamOwnerOrAdminValidator, BillingController.createCardTokenPaymentSession);
+billingApiRouter.get("/directpay/list-cards", teamOwnerOrAdminValidator, BillingController.listCards);
 billingApiRouter.post("/directpay/delete-card", teamOwnerOrAdminValidator, BillingController.deleteCard);
-billingApiRouter.post("/directpay/pay-with-card", BillingController.payWithCard);
+billingApiRouter.post("/directpay/pay-with-card", teamOwnerOrAdminValidator, BillingController.payWithCard);
 billingApiRouter.post("/directpay/save-card-response", BillingController.saveDirectPayCardResponse);
 billingApiRouter.get("/lkr-payment-history", BillingController.getLkrPaymentHistory);
 billingApiRouter.get("/lkr-receipt/:id", BillingController.downloadLkrReceipt);

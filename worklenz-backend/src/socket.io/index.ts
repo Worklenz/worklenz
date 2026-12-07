@@ -1,3 +1,5 @@
+import { getLoggedInUserIdFromSocket } from "./util";
+import { guardSocketTeamScope } from "./team-scope-guard";
 import { Socket } from "socket.io";
 import { on_login } from "./commands/on-connect";
 import { on_create_label } from "./commands/on-create-label";
@@ -75,7 +77,13 @@ import { CLIENT_PORTAL_SOCKET } from "./client-portal-room";
 export function register(io: any, socket: Socket) {
   log(socket.id, "client registered");
 
-  socket.on(SocketEvents.LOGIN.toString(), id => on_login(io, socket, id));
+  socket.use(guardSocketTeamScope(socket));
+
+  // Bind the socket to the session user; never trust an id sent by the client
+  socket.on(SocketEvents.LOGIN.toString(), () => {
+    const id = getLoggedInUserIdFromSocket(socket);
+    if (id) void on_login(io, socket, id);
+  });
   socket.on(SocketEvents.QUICK_TASK.toString(), (data, acknowledge) => on_quick_task(io, socket, data, acknowledge));
   socket.on(SocketEvents.QUICK_ASSIGNEES_UPDATE.toString(), data => on_quick_assign_or_remove(io, socket, data));
   socket.on(SocketEvents.TASK_STATUS_CHANGE.toString(), data => on_task_status_change(io, socket, data));

@@ -15,6 +15,12 @@ export async function on_chat_send_message(io: Server, socket: Socket, data: any
       return;
     }
 
+    // Only sockets that were authorized to join the chat room may post to it
+    if (!socket.rooms.has(`chat_${chatId}`)) {
+      socket.emit('error', { message: 'Not a participant of this chat' });
+      return;
+    }
+
     // Insert message into database
     const query = `
       INSERT INTO client_portal_chat_messages (

@@ -17,15 +17,23 @@ export async function on_project_subscriber_change(_io: Server, socket: Socket, 
 
   try {
     const isSubscribe = data.mode == 0;
+    // user_id and team_member_id must be the same active member of the project's team
     const q = isSubscribe
       ? `INSERT INTO project_subscribers (user_id, project_id, team_member_id)
-         VALUES ($1, $2, $3)
+         SELECT tm.user_id, p.id, tm.id
+         FROM projects p
+                JOIN team_members tm ON tm.team_id = p.team_id
+         WHERE p.id = $2 AND tm.id = $3 AND tm.user_id = $1
          ON CONFLICT (user_id, project_id, team_member_id) DO NOTHING;`
       : `DELETE
-         FROM project_subscribers
-         WHERE user_id = $1
-           AND project_id = $2
-           AND team_member_id = $3;`;
+         FROM project_subscribers ps
+         USING projects p, team_members tm
+         WHERE ps.user_id = $1
+           AND ps.project_id = $2
+           AND ps.team_member_id = $3
+           AND p.id = ps.project_id
+           AND tm.id = ps.team_member_id
+           AND tm.team_id = p.team_id;`;
     await db.query(q, [data.user_id, data.project_id, data.team_member_id]);
 
     const subscribers = await TasksControllerV2.getProjectSubscribers(data.project_id);

@@ -9,6 +9,8 @@ export async function on_chat_typing(io: Server, socket: Socket, data: any) {
       return;
     }
 
+    if (!socket.rooms.has(`chat_${chatId}`)) return;
+
     const userId = (socket as any).user?.id;
     const userName = (socket as any).user?.name || 'Unknown User';
     

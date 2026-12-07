@@ -1,3 +1,5 @@
+import type { Server } from "socket.io";
+
 /** Team-scoped room: Owners/Admins viewing the Admin Client Portal. */
 export const clientPortalTeamRoomName = (teamId: string) => `client_portal_team:${teamId}`;
 
@@ -27,3 +29,11 @@ export type ClientPortalDataUpdatedPayload = {
   referenceId?: string | null;
   source: "staff" | "client";
 };
+
+/** Rooms that may receive a Client Portal event for one client: the team's Owners/Admins and that client. */
+export function emitToClientPortalRooms(io: Server, teamId: string | undefined, clientId: string | undefined, event: string, payload: unknown) {
+  if (!teamId || !clientId) return; // never fall back to a broadcast
+  io.to(clientPortalTeamRoomName(teamId))
+    .to(clientPortalClientRoomName(teamId, clientId))
+    .emit(event, payload);
+}
