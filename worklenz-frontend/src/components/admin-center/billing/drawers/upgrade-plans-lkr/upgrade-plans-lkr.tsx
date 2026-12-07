@@ -354,7 +354,7 @@ const UpgradePlansLKR: React.FC = () => {
       if (!paymentUrl) throw new Error('No payment URL available from session data');
 
       // Store pending plan so billing page can charge card after DirectPay redirects back
-      localStorage.setItem('dp_pending_plan', JSON.stringify({ plan: effectivePlan, amount, ...checkoutOptions }));
+      localStorage.setItem('dp_pending_plan', JSON.stringify({ plan: effectivePlan, amount, ...(checkoutOptions.seats ? { seats: checkoutOptions.seats, period: checkoutOptions.billingType } : {}) }));
       window.location.href = paymentUrl;
     } catch (error: any) {
       setDirectPayLoading(false);
