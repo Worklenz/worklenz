@@ -27,7 +27,7 @@ import {
 } from "../shared/constants";
 import { checkTeamSubscriptionStatus } from "../shared/paddle-utils";
 import { updateUsers } from "../shared/paddle-requests";
-import { getTeamMemberSeatLimit, shouldEnforceSeatLimit } from "../shared/subscription-limits";
+import { getPerUserCustomSeats, getTeamMemberSeatLimit, shouldEnforceSeatLimit } from "../shared/subscription-limits";
 import { withTeamSeatLock } from "../shared/team-seat-lock";
 import { isSelfHostedDeployment } from "../shared/deployment-mode";
 import {
@@ -2626,9 +2626,11 @@ export default class TeamMembersController extends WorklenzControllerBase {
     // Per-user Paddle Billing plans sell a fixed number of seats that members fill later, so adding
     // a member never changes the quantity here: it only has to fit the purchased seats.
     // Paddle Classic subscriptions keep the original behavior below.
+    // Per-user DirectPay (LKR) plans are sold by seat the same way and take the same locked path.
     if (
-      subscriptionData.billing_provider === "paddle_billing" &&
-      subscriptionData.subscription_status === "active" &&
+      ((subscriptionData.billing_provider === "paddle_billing" &&
+        subscriptionData.subscription_status === "active") ||
+        getPerUserCustomSeats(subscriptionData) > 0) &&
       subscriptionData.team_member_limit_override !== true
     ) {
       const emailsToAdd = req.body.emails?.length || 1;

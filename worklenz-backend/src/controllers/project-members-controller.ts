@@ -13,7 +13,7 @@ import TeamMembersController from "./team-members-controller";
 import { checkTeamSubscriptionStatus } from "../shared/paddle-utils";
 import { updateUsers } from "../shared/paddle-requests";
 import { statusExclude, TRIAL_MEMBER_LIMIT, APPSUMO_PLAN_LIMIT, BUSINESS_PLAN_LIMIT } from "../shared/constants";
-import { getTeamMemberSeatLimit } from "../shared/subscription-limits";
+import { getPerUserCustomSeats, getTeamMemberSeatLimit, shouldEnforceSeatLimit } from "../shared/subscription-limits";
 import { getGuestSeatLimit } from "../shared/guest-seat-limits";
 import { NotificationsService } from "../services/notifications/notifications.service";
 import { sendInvitationEmail } from "../shared/email-templates";
@@ -442,7 +442,7 @@ export default class ProjectMembersController extends WorklenzControllerBase {
       // Skip limit checks if team_member_limit_override is enabled
       if (subscriptionData.team_member_limit_override !== true) {
         // Check Business plan limits first - Business plans override AppSumo lifetime limits
-        if (!ownerUserExists && !subscriptionData.is_credit && !subscriptionData.is_custom && subscriptionData.subscription_status !== "trialing") {
+        if (!ownerUserExists && !subscriptionData.is_credit && (getPerUserCustomSeats(subscriptionData) > 0 || (!subscriptionData.is_custom && subscriptionData.subscription_status !== "trialing"))) {
           // if (subscriptionData.subscription_status === "active") {
           //   const response = await updateUsers(subscriptionData.subscription_id, (subscriptionData.quantity + 1));
           //   if (!response.body.subscription_id) return res.status(200).send(new ServerResponse(false, null, response.message || "Unable to add user! Please check your subscription."));
@@ -771,7 +771,7 @@ export default class ProjectMembersController extends WorklenzControllerBase {
         }
 
         // Check seat availability for active subscriptions (Business plans override LTD limits)
-        if (!subscriptionData.is_credit && !subscriptionData.is_custom && subscriptionData.subscription_status === "active") {
+        if (shouldEnforceSeatLimit(subscriptionData)) {
           const currentCount = parseInt(subscriptionData.current_count) || 0;
           const effectiveUserLimit = getTeamMemberSeatLimit(subscriptionData);
           if (currentCount >= effectiveUserLimit) {
@@ -1062,7 +1062,7 @@ export default class ProjectMembersController extends WorklenzControllerBase {
         // Skip limit checks if team_member_limit_override is enabled
         if (subscriptionData.team_member_limit_override !== true) {
           // Check seat availability for active subscriptions (Business plans override LTD limits)
-          if (!subscriptionData.is_credit && !subscriptionData.is_custom && subscriptionData.subscription_status === "active") {
+          if (shouldEnforceSeatLimit(subscriptionData)) {
             const updatedCount = parseInt(subscriptionData.current_count) + incrementBy;
             const effectiveUserLimit = getTeamMemberSeatLimit(subscriptionData);
             const requiredSeats = updatedCount - effectiveUserLimit;
