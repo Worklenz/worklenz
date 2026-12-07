@@ -78,7 +78,7 @@ describe("Release 1 — LTD entitlement & backfill guards", () => {
       expect(secondRun).toBeNull();
     });
 
-    it("auto-repairs an overridden org whose refunds reduced valid codes below 5", () => {
+    it("auto-repairs a code-granted override whose refunds reduced valid codes below 5", () => {
       const row = {
         user_id: "org-2",
         license_type_id: 4,
@@ -88,7 +88,7 @@ describe("Release 1 — LTD entitlement & backfill guards", () => {
         storage: 10240,
         business_plan_override: true,
         team_member_limit_override: true,
-        override_origin: null,
+        override_origin: "appsumo_codes",
         valid_codes: 1,
         total_codes: 5,
         valid_storage_sum: 10240,
@@ -150,6 +150,50 @@ describe("Release 1 — LTD entitlement & backfill guards", () => {
         ltdTypeId
       );
       expect(manual).toBeNull();
+    });
+
+    it("never auto-clears an untagged override, even after 5+ codes were redeemed and refunded", () => {
+      const item = classifyCandidate(
+        {
+          user_id: "org-5",
+          license_type_id: 4,
+          license_key: "LIFE_TIME_DEAL",
+          subscription_status: "life_time_deal",
+          trial_in_progress: false,
+          storage: 10240,
+          business_plan_override: true,
+          team_member_limit_override: true,
+          override_origin: null,
+          valid_codes: 1,
+          total_codes: 5,
+          valid_storage_sum: 10240,
+        },
+        ltdTypeId
+      );
+      expect(item?.category).toBe("ambiguous_override");
+      expect(item?.action).toBe("manual_review");
+      expect(item?.after).toBeNull();
+    });
+
+    it("keeps a manual grant even after 5+ codes were redeemed and refunded", () => {
+      const item = classifyCandidate(
+        {
+          user_id: "org-6",
+          license_type_id: 4,
+          license_key: "LIFE_TIME_DEAL",
+          subscription_status: "life_time_deal",
+          trial_in_progress: false,
+          storage: 10240,
+          business_plan_override: true,
+          team_member_limit_override: true,
+          override_origin: "manual_grant",
+          valid_codes: 1,
+          total_codes: 5,
+          valid_storage_sum: 10240,
+        },
+        ltdTypeId
+      );
+      expect(item).toBeNull();
     });
   });
 });

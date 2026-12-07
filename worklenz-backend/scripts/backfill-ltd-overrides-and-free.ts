@@ -5,8 +5,10 @@ import db from "../src/config/db";
  * Release 1 backfill script for:
  *  1) "LTD marked Free" orgs with >= 1 valid non-refunded code -> auto-repair to LIFE_TIME_DEAL.
  *  2) Overridden orgs with < 5 valid non-refunded codes:
- *     - >= 5 total redeemed codes (refunded below 5) -> auto-repair (clear overrides).
- *     - < 5 total redeemed codes & override_origin IS NULL -> quarantine for manual review.
+ *     - override_origin = 'appsumo_codes' -> auto-repair (clear overrides).
+ *     - override_origin IS NULL -> quarantine for manual review: an untagged override may be
+ *       a manual grant, so it is never cleared automatically.
+ *     - override_origin = 'manual_grant' -> left alone.
  *
  * Usage:
  *   npx ts-node scripts/backfill-ltd-overrides-and-free.ts           # dry-run (default)
@@ -70,7 +72,7 @@ export function classifyCandidate(row: OrgCandidate, ltdLicenseTypeId: number): 
   }
 
   if (row.business_plan_override && row.valid_codes < 5 && row.override_origin !== "manual_grant") {
-    if (row.override_origin === "appsumo_codes" || row.total_codes >= 5) {
+    if (row.override_origin === "appsumo_codes") {
       return {
         user_id: row.user_id,
         category: "refunded_override",

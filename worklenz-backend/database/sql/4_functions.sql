@@ -6866,7 +6866,6 @@ DECLARE
     affected_owners  UUID[];
     owner_id         UUID;
     valid_code_count INT;
-    total_code_count INT;
 BEGIN
     FOREACH data_record IN ARRAY coupon_data
         LOOP
@@ -6889,12 +6888,13 @@ BEGIN
                         -- Redemption locks this row too, so the count below includes a concurrent redemption.
                         PERFORM 1 FROM organizations WHERE user_id = owner_id FOR UPDATE;
 
-                        SELECT COUNT(*) FILTER (WHERE is_redeemed IS TRUE AND is_refunded IS FALSE)::INT,
-                               COUNT(*) FILTER (WHERE is_redeemed IS TRUE)::INT
-                        INTO valid_code_count, total_code_count
+                        SELECT COUNT(*) FILTER (WHERE is_redeemed IS TRUE AND is_refunded IS FALSE)::INT
+                        INTO valid_code_count
                         FROM licensing_coupon_codes
                         WHERE redeemed_by = owner_id;
 
+                        -- Only overrides granted by code redemption are revoked; manual grants and
+                        -- untagged legacy overrides are left for an admin to decide.
                         IF valid_code_count < 5 THEN
                             UPDATE organizations
                             SET business_plan_override     = FALSE,
@@ -6902,8 +6902,7 @@ BEGIN
                                 override_origin            = NULL
                             WHERE user_id = owner_id
                               AND business_plan_override IS TRUE
-                              AND override_origin IS DISTINCT FROM 'manual_grant'
-                              AND (override_origin = 'appsumo_codes' OR total_code_count >= 5);
+                              AND override_origin = 'appsumo_codes';
                         END IF;
                     END LOOP;
             END IF;
