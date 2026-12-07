@@ -9,6 +9,8 @@ interface ISubscriptionDataForLimits {
   is_credit?: boolean | null;
   subscription_status?: string | null;
   custom_per_user_seats?: number | string | null;
+  /** Seats being bought in a DirectPay checkout that is still being charged (see seat-checkout-hold). */
+  pending_checkout_seats?: number | string | null;
 }
 
 const parsePositiveInt = (value: unknown): number => {
@@ -34,14 +36,47 @@ export const getPerUserCustomSeats = (
 export const shouldEnforceSeatLimit = (
   subscriptionData: ISubscriptionDataForLimits | null | undefined,
 ): boolean => {
-  if (!subscriptionData || subscriptionData.is_credit) return false;
+  if (!subscriptionData) return false;
+  // While a per-user checkout is being charged, members must fit the seats being bought.
+  if (getPendingCheckoutSeats(subscriptionData) > 0) return true;
+  return isPlanSeatLimitEnforced(subscriptionData);
+};
+
+const isPlanSeatLimitEnforced = (subscriptionData: ISubscriptionDataForLimits): boolean => {
+  if (subscriptionData.is_credit) return false;
   if (getPerUserCustomSeats(subscriptionData) > 0) return true;
   return !subscriptionData.is_custom && subscriptionData.subscription_status === "active";
 };
 
+const getPendingCheckoutSeats = (
+  subscriptionData: ISubscriptionDataForLimits | null | undefined,
+): number => parsePositiveInt(subscriptionData?.pending_checkout_seats);
+
+/**
+ * The member seat limit. During a per-user DirectPay checkout it is capped at what the checkout
+ * will set (the seats being bought plus lifetime seats), so members invited while the card is
+ * being charged can never leave the new limit below the active member count.
+ */
 export const getTeamMemberSeatLimit = (
   subscriptionData: ISubscriptionDataForLimits | null | undefined,
   defaultLimit = 25,
+): number => {
+  const planLimit = getPlanSeatLimit(subscriptionData, defaultLimit);
+  const pendingSeats = getPendingCheckoutSeats(subscriptionData);
+  if (!subscriptionData || pendingSeats === 0) return planLimit;
+
+  const ltdSeats =
+    subscriptionData.is_ltd === true ? parsePositiveInt(subscriptionData.ltd_users) : 0;
+  const limitAfterCheckout = pendingSeats + ltdSeats;
+  // The current plan's limit still applies until the payment succeeds, when it is enforced.
+  return isPlanSeatLimitEnforced(subscriptionData)
+    ? Math.min(planLimit, limitAfterCheckout)
+    : limitAfterCheckout;
+};
+
+const getPlanSeatLimit = (
+  subscriptionData: ISubscriptionDataForLimits | null | undefined,
+  defaultLimit: number,
 ): number => {
   // Per-user DirectPay plans: the purchased seat count is the limit, with no free floor.
   // Lifetime (AppSumo) seats are a separate entitlement and stack on top of the purchased seats.

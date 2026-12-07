@@ -15,6 +15,8 @@ import { isIP } from "net";
 import { log_error } from "../shared/utils";
 import { sendEmail } from "../shared/email";
 import { buildReceiptPdf } from "../shared/pdf";
+import { withTeamSeatLock } from "../shared/team-seat-lock";
+import { createSeatCheckoutHold, releaseSeatCheckoutHold } from "../shared/seat-checkout-hold";
 
 interface IDirectPaySessionOwner {
   userId: string | null;
@@ -1076,6 +1078,29 @@ export default class BillingController extends WorklenzControllerBase {
       return res.status(200).send(new ServerResponse(false, null, "A payment was already processed recently. Please wait before retrying."));
     }
 
+    // Per-user plans: reserve the seats being bought while the card is charged. The check and the
+    // hold run under the owner's seat lock, which invites also take, so no invite can commit between
+    // them; while the hold exists invites must fit the seats being bought. Activation can therefore
+    // never store a seat limit below the active member count.
+    let seatHoldId: string | null = null;
+    if (charge.perUser && charge.seats) {
+      const seatsToHold = charge.seats;
+      try {
+        seatHoldId = await withTeamSeatLock(req.user?.team_id ?? "", async () => {
+          await this.resolveLkrPlanCharge(plan, req.body.currency, {
+            ownerId: ownerId as string,
+            seats,
+            billingType: billing_type,
+          });
+          return createSeatCheckoutHold(ownerId as string, seatsToHold);
+        });
+      } catch (err: any) {
+        console.warn("[payWithCard] Rejected — seats no longer cover active users:", err?.message);
+        return res.status(400).send(new ServerResponse(false, null,
+          err?.message || "Unable to reserve seats. Please try again."));
+      }
+    }
+
     try {
       const response = await axios.post(apiUrl, base64EncodedPayload, {
         headers: {
@@ -1127,6 +1152,10 @@ export default class BillingController extends WorklenzControllerBase {
       console.error("[payWithCard] axios error:", error?.response?.status, error?.response?.data);
       return res.status(500).send(new ServerResponse(false, null,
         error?.response?.data?.message || "Failed to process payment"));
+    } finally {
+      if (seatHoldId) {
+        await releaseSeatCheckoutHold(seatHoldId, ownerId as string).catch(log_error);
+      }
     }
   }
 

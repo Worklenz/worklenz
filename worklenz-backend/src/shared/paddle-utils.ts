@@ -134,6 +134,9 @@ export async function checkTeamSubscriptionStatus(team_id: string, connection: P
                         WHERE lcs.user_id = ud.user_id AND lcs.status IN ('active', 'past_due')
                         ORDER BY (lcs.status = 'active') DESC, lcs.created_at DESC NULLS LAST
                         LIMIT 1) AS custom_per_user_seats,
+                      -- Seats being bought in a DirectPay checkout that is still being charged.
+                      (SELECT MIN(h.seats) FROM licensing_seat_checkout_holds h
+                        WHERE h.owner_id = ud.user_id AND h.expires_at > NOW()) AS pending_checkout_seats,
                       (SELECT EXISTS(SELECT id FROM licensing_credit_subs lcs WHERE lcs.user_id = ud.user_id)) AS is_credit,
                       ltd.redeemed_codes_count > 0 AS is_ltd,
                       ltd.ltd_users,
