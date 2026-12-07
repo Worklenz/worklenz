@@ -9,15 +9,16 @@ import {
   Card,
   Flex,
   Input,
+  Modal,
   Popconfirm,
   Table,
   TableProps,
+  theme,
   Tooltip,
   Typography,
   message,
 } from '@/shared/antd-imports';
 import { useEffect, useCallback, useMemo, useState } from 'react';
-import { colors } from '@/styles/colors';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import {
   deleteClient,
@@ -38,6 +39,7 @@ import { decodeHtmlEntities } from '@/utils/html-entities';
 
 const ClientsSettings: React.FC = () => {
   const { t } = useTranslation('settings/clients');
+  const { token } = theme.useToken();
   const { clients, loading } = useAppSelector(state => state.clientReducer);
   const dispatch = useAppDispatch();
   const { trackMixpanelEvent } = useMixpanelTracking();
@@ -47,6 +49,8 @@ const ClientsSettings: React.FC = () => {
   const [selectedClient, setSelectedClient] = useState<IClientViewModel | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [confirmOpenForId, setConfirmOpenForId] = useState<string | null>(null);
+  const [clientWithAssignedProjects, setClientWithAssignedProjects] =
+    useState<IClientViewModel | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [pagination, setPagination] = useState({
     current: 1,
@@ -133,8 +137,54 @@ const ClientsSettings: React.FC = () => {
         width: 80,
         render: (record: IClientViewModel) => {
           const hasProjects = Number(record.projects_count ?? 0) > 0;
-          const projectCount = Number(record.projects_count ?? 0);
           const isConfirmOpen = confirmOpenForId === record.id;
+
+          const deleteAction = hasProjects ? (
+            <Tooltip title={t('deleteTooltip', { defaultValue: 'Delete' })}>
+              <Button
+                shape="default"
+                icon={<DeleteOutlined />}
+                size="small"
+                aria-label={t('deleteTooltip', { defaultValue: 'Delete' })}
+                onClick={e => {
+                  e.stopPropagation();
+                  setClientWithAssignedProjects(record);
+                }}
+              />
+            </Tooltip>
+          ) : (
+            <Popconfirm
+              open={isConfirmOpen}
+              onOpenChange={open => {
+                if (isDeleting) return;
+                setConfirmOpenForId(open ? (record.id ?? null) : null);
+              }}
+              title={t('deleteConfirmationTitle', { defaultValue: 'Are you sure?' })}
+              icon={<ExclamationCircleFilled style={{ color: token.colorWarning }} />}
+              okText={t('deleteConfirmationOk', { defaultValue: 'Yes' })}
+              cancelText={t('deleteConfirmationCancel', { defaultValue: 'Cancel' })}
+              okButtonProps={{ loading: isDeleting }}
+              onConfirm={e => {
+                e?.stopPropagation();
+                return deleteClientHandler(record.id);
+              }}
+              onCancel={e => {
+                e?.stopPropagation();
+                setConfirmOpenForId(null);
+              }}
+              destroyTooltipOnHide={false}
+            >
+              <Tooltip title={t('deleteTooltip', { defaultValue: 'Delete' })}>
+                <Button
+                  shape="default"
+                  icon={<DeleteOutlined />}
+                  size="small"
+                  aria-label={t('deleteTooltip', { defaultValue: 'Delete' })}
+                  onClick={e => e.stopPropagation()}
+                />
+              </Tooltip>
+            </Popconfirm>
+          );
 
           return (
             <div
@@ -152,59 +202,7 @@ const ClientsSettings: React.FC = () => {
                     }}
                   />
                 </Tooltip>
-                <Popconfirm
-                  open={isConfirmOpen}
-                  onOpenChange={open => {
-                    if (isDeleting) return;
-                    setConfirmOpenForId(open ? (record.id ?? null) : null);
-                  }}
-                  title={
-                    hasProjects
-                      ? t('cannotDeleteTitle', { defaultValue: 'Cannot delete client' })
-                      : t('deleteConfirmationTitle', { defaultValue: 'Are you sure?' })
-                  }
-                  description={
-                    hasProjects
-                      ? t('cannotDeleteWithProjects', {
-                          count: projectCount,
-                          defaultValue:
-                            'This client is assigned to {{count}} project(s) and cannot be deleted. Reassign or remove those projects first.',
-                        })
-                      : undefined
-                  }
-                  icon={<ExclamationCircleFilled style={{ color: colors.vibrantOrange }} />}
-                  okText={
-                    hasProjects
-                      ? t('cannotDeleteOk', { defaultValue: 'OK' })
-                      : t('deleteConfirmationOk', { defaultValue: 'Yes' })
-                  }
-                  cancelText={t('deleteConfirmationCancel', { defaultValue: 'Cancel' })}
-                  showCancel={!hasProjects}
-                  okType={hasProjects ? 'default' : 'primary'}
-                  okButtonProps={{ loading: isDeleting && !hasProjects }}
-                  onConfirm={e => {
-                    e?.stopPropagation();
-                    if (hasProjects) {
-                      setConfirmOpenForId(null);
-                      return;
-                    }
-                    return deleteClientHandler(record.id);
-                  }}
-                  onCancel={e => {
-                    e?.stopPropagation();
-                    setConfirmOpenForId(null);
-                  }}
-                  destroyTooltipOnHide={false}
-                >
-                  <Tooltip title={t('deleteTooltip', { defaultValue: 'Delete' })}>
-                    <Button
-                      shape="default"
-                      icon={<DeleteOutlined />}
-                      size="small"
-                      onClick={e => e.stopPropagation()}
-                    />
-                  </Tooltip>
-                </Popconfirm>
+                {deleteAction}
               </Flex>
             </div>
           );
@@ -285,6 +283,54 @@ const ClientsSettings: React.FC = () => {
             }));
           }}
         />
+        <Modal
+          open={Boolean(clientWithAssignedProjects)}
+          title={
+            <Flex align="center" gap={8}>
+              <ExclamationCircleFilled style={{ color: token.colorWarning }} />
+              <span id="client-delete-warning-title">
+                {t('cannotDeleteTitle', { defaultValue: 'Cannot delete client' })}
+              </span>
+            </Flex>
+          }
+          onCancel={() => setClientWithAssignedProjects(null)}
+          footer={
+            <Flex justify="flex-end">
+              <Button type="primary" onClick={() => setClientWithAssignedProjects(null)}>
+                {t('cannotDeleteOk', { defaultValue: 'OK' })}
+              </Button>
+            </Flex>
+          }
+          width={480}
+          centered
+          aria-labelledby="client-delete-warning-title"
+          styles={{
+            content: { borderRadius: 12 },
+            header: {
+              paddingBottom: 12,
+              borderBottom: `1px solid ${token.colorBorderSecondary}`,
+            },
+          }}
+        >
+          <div
+            role="alert"
+            style={{
+              marginTop: 12,
+              border: `1px solid ${token.colorWarningBorder}`,
+              borderRadius: 8,
+              background: token.colorWarningBg,
+              padding: 12,
+            }}
+          >
+            <Typography.Text>
+              {t('cannotDeleteWithProjects', {
+                count: Number(clientWithAssignedProjects?.projects_count ?? 0),
+                defaultValue:
+                  'This client is assigned to {{count}} project(s) and cannot be deleted. Reassign or remove those projects first.',
+              })}
+            </Typography.Text>
+          </div>
+        </Modal>
         <ClientDrawer
           client={selectedClient}
           drawerClosed={() => {
