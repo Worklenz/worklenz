@@ -12,12 +12,19 @@ export async function on_chat_join(io: Server, socket: Socket, data: any) {
       return;
     }
 
+    // The portal identity this join is authorized by. A portal rejection can run while the access
+    // check awaits the database; it clears socket.user first, so compare again before joining.
+    const portalUserAtCheck = (socket as any).user;
     if (typeof chatId !== "string" || !(await canAccessChat(socket, chatId))) {
       socket.emit('chat:joined', { success: false, error: 'Not allowed to join this chat' });
       return;
     }
+    if (portalUserAtCheck?.type === "client" && (socket as any).user !== portalUserAtCheck) {
+      socket.emit('chat:joined', { success: false, error: 'Not allowed to join this chat' });
+      return;
+    }
 
-    // Join the chat room
+    // Join the chat room (synchronously after the check above, so nothing can run in between)
     socket.join(`chat_${chatId}`);
     
     // Log the join
@@ -47,6 +54,12 @@ export async function on_chat_join(io: Server, socket: Socket, data: any) {
       error: 'Failed to join chat'
     });
   }
+}
+
+/** The client a chat room (`chat_<chatId>`) belongs to, or undefined when it is not a client chat. */
+export function getChatRoomClientId(room: string): string | undefined {
+  if (!room.startsWith("chat_")) return undefined;
+  return CHAT_CLIENT_ID.exec(room.slice("chat_".length))?.[1]?.toLowerCase();
 }
 
 const CHAT_CLIENT_ID = /^(?:client_)?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:-\d{4}-\d{2}-\d{2})?$/i;

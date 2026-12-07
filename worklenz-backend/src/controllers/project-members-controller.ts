@@ -713,7 +713,10 @@ export default class ProjectMembersController extends WorklenzControllerBase {
     const removedMemberLabels = await getProjectMemberLabelsById(req.user, projectMemberId);
 
     const q = `SELECT remove_project_member($1, $2, $3) AS res;`;
-    const result = await db.query(q, [projectMemberId, req.user?.id, req.user?.team_id]);
+    // Removing a guest's last project row changes whether they count as a seat; serialize it with
+    // seat checks (e.g. reactivation) under the owner's seat lock.
+    const result = await withTeamSeatLock(req.user?.team_id ?? "", () =>
+      db.query(q, [projectMemberId, req.user?.id, req.user?.team_id]));
     const [data] = result.rows;
 
     logProjectMemberRemoved(req.user, removedMemberLabels);
@@ -1072,6 +1075,21 @@ export default class ProjectMembersController extends WorklenzControllerBase {
     }
   }
 
+  /** Invite-link answer for someone already on the project: switch them to its team. */
+  private static async sendAlreadyProjectMember(
+    res: IWorkLenzResponse,
+    userId: string | undefined,
+    teamId: string,
+    projectId: string,
+  ): Promise<IWorkLenzResponse> {
+    if (userId) {
+      await db.query(`SELECT set_active_team($1, $2)`, [userId, teamId]);
+    }
+    return res
+      .status(200)
+      .send(new ServerResponse(true, { team_id: teamId, project_id: projectId }, "You are already a member of this project."));
+  }
+
   @HandleExceptions()
   public static async acceptProjectInvitationByLink(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
     const { token } = req.params;
@@ -1142,6 +1160,12 @@ export default class ProjectMembersController extends WorklenzControllerBase {
 
       // Seats this join adds. A regular link needs a seat unless the email already holds a counted
       // one under the owner; a guest-only membership (here or in another team) does not count.
+      // Someone already on the project gets no new access, so answer before any seat or limit
+      // check: a full team must not turn them away.
+      if (teamMemberId && (await ProjectMembersController.checkIfMemberExists(projectId, teamMemberId))) {
+        return ProjectMembersController.sendAlreadyProjectMember(res, userId, teamId, projectId);
+      }
+
       let incrementBy = 0;
       if (isGuestLink) {
         const userExists = await ProjectMembersController.checkIfUserAlreadyExists(owner.owner_id, email);
@@ -1263,12 +1287,7 @@ export default class ProjectMembersController extends WorklenzControllerBase {
       const existingProjectResult = await db.query(existingProjectMemberQuery, [teamMemberId, projectId]);
 
       if (existingProjectResult.rows.length > 0) {
-        // Set the joined team as active for the user
-        if (userId) {
-          const setActiveTeamQuery = `SELECT set_active_team($1, $2)`;
-          await db.query(setActiveTeamQuery, [userId, teamId]);
-        }
-        return res.status(200).send(new ServerResponse(true, { team_id: teamId, project_id: projectId }, "You are already a member of this project."));
+        return ProjectMembersController.sendAlreadyProjectMember(res, userId, teamId, projectId);
       }
 
       // Add to project
@@ -1560,7 +1579,9 @@ export default class ProjectMembersController extends WorklenzControllerBase {
         RETURNING id
       `;
 
-      const result = await db.query(query, [resolvedTeamMemberId]);
+      // Removing guest rows changes whether the member counts as a seat, so it takes the owner's
+      // seat lock: a reactivation's seat check and its update cannot straddle the delete.
+      const result = await withTeamSeatLock(teamId, () => db.query(query, [resolvedTeamMemberId]));
       if (result.rows.length === 0) {
         return res.status(200).send(
           new ServerResponse(false, null, "Guest member not found")

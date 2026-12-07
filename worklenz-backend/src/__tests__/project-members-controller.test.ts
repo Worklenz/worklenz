@@ -260,3 +260,46 @@ describe('ProjectMembersController.createByEmail review regressions', () => {
     }
   });
 });
+
+describe('ProjectMembersController.acceptProjectInvitationByLink for an existing project member', () => {
+  const query = jest.mocked(db.query);
+  beforeEach(() => {
+    jest.restoreAllMocks();
+    jest.clearAllMocks();
+    query.mockReset().mockImplementation(async (sql: string) => {
+      if (sql.includes('validate_invitation_link')) {
+        return { rows: [{ is_valid: true, team_id: 'team-1', project_id: 'project-1', access_level: 'MEMBER' }], rowCount: 1 } as any;
+      }
+      if (sql.includes('t.user_id as owner_id')) {
+        return { rows: [{ id: 'owner-1', name: 'Owner', team_name: 'Team', owner_id: 'owner-1' }], rowCount: 1 } as any;
+      }
+      if (sql.includes('FROM team_members') && sql.includes('user_id = $1 AND team_id = $2')) {
+        return { rows: [{ id: 'tm-guest' }], rowCount: 1 } as any;
+      }
+      return { rows: [], rowCount: 0 } as any;
+    });
+    jest.spyOn(ProjectMembersController, 'checkIfMemberExists').mockResolvedValue(true);
+    // A full per-user plan: any seat charge would reject the link.
+    mockedCheckTeamSubscriptionStatus.mockResolvedValue({
+      subscription_status: 'active', subscription_type: 'CUSTOM', is_custom: true,
+      custom_per_user_seats: 2, current_count: '2',
+    });
+  });
+  afterEach(() => { jest.restoreAllMocks(); });
+
+  it('answers "already a member" without charging a seat, even when seats are full', async () => {
+    const res = createMockResponse();
+    await ProjectMembersController.acceptProjectInvitationByLink(createMockRequest({
+      params: { token: 'link-token' },
+      body: { name: 'Guest', email: 'guest@example.com' },
+      user: { id: 'guest-user' },
+    }), res);
+
+    expect(res.send).toHaveBeenCalledWith(expect.objectContaining({
+      done: true,
+      message: 'You are already a member of this project.',
+    }));
+    expect(hasCountedSeat).not.toHaveBeenCalled();
+    expect(mockedCheckTeamSubscriptionStatus).not.toHaveBeenCalled();
+  });
+});
