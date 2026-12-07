@@ -21,6 +21,7 @@ import {
   Row,
   Col,
   Alert,
+  Skeleton,
   message,
 } from '@/shared/antd-imports';
 import RedeemCodeDrawer from '../drawers/redeem-code-drawer/redeem-code-drawer';
@@ -745,6 +746,7 @@ const CurrentPlanDetails = () => {
   // each period and for how many users comes from their own subscription, not from billingInfo.
   const [lkrSubscription, setLkrSubscription] = useState<ILkrSubscription | null>(null);
   const [lkrLoadFailed, setLkrLoadFailed] = useState(false);
+  const [lkrLoading, setLkrLoading] = useState(false);
   const [lkrReloadKey, setLkrReloadKey] = useState(0);
   const isLkrBilling = !!billingInfo?.is_lkr_billing;
   const lkrValidTill = billingInfo?.valid_till_date;
@@ -759,16 +761,19 @@ const CurrentPlanDetails = () => {
       lkrLoadedForRef.current = lkrValidTill;
     }
     setLkrLoadFailed(false);
+    setLkrLoading(true);
     billingApiService
       .getLkrSubscription()
       .then(res => {
         if (cancelled) return;
         if (res.done) setLkrSubscription(res.body ?? null);
         else setLkrLoadFailed(true);
+        setLkrLoading(false);
       })
       .catch(error => {
         if (cancelled) return;
         setLkrLoadFailed(true);
+        setLkrLoading(false);
         logger.error('Failed to load the LKR subscription', error);
       });
     return () => {
@@ -845,7 +850,9 @@ const CurrentPlanDetails = () => {
             defaultValue: 'Your plan is valid till {{date}}',
           })}
         </Typography.Text>
-        {billingInfo?.is_lkr_billing && lkrLoadFailed && !lkrSubscription ? (
+        {billingInfo?.is_lkr_billing && lkrLoading && !lkrSubscription ? (
+          <Skeleton active paragraph={{ rows: 2 }} title={false} />
+        ) : billingInfo?.is_lkr_billing && lkrLoadFailed && !lkrSubscription ? (
           <Flex align="center" gap={8} wrap>
             <Typography.Text type="danger">
               {t('lkrLoadFailed', {
@@ -888,6 +895,7 @@ const CurrentPlanDetails = () => {
     billingInfo?.is_lkr_billing,
     lkrSubscription,
     lkrLoadFailed,
+    lkrLoading,
     renderLkrSubscriptionDetails,
     t,
   ]);
