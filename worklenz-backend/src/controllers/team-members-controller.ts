@@ -257,6 +257,18 @@ export default class TeamMembersController extends WorklenzControllerBase {
     return null;
   }
 
+  /** Seats an invite would add: distinct, trimmed, lowercased emails not already active under the owner. */
+  private static async countNewSeatIdentities(ownerId: string | undefined, emails: unknown): Promise<number> {
+    if (!Array.isArray(emails) || !emails.length) return 1;
+    const distinct = [...new Set(emails.map(e => String(e ?? "").trim().toLowerCase()).filter(Boolean))];
+    if (!ownerId) return distinct.length || 1;
+    let count = 0;
+    for (const email of distinct) {
+      if (!(await TeamMembersController.checkIfUserAlreadyExists(ownerId, email))) count++;
+    }
+    return count;
+  }
+
   public static async checkIfUserAlreadyExists(
     owner_id: string,
     email: string,
@@ -266,7 +278,8 @@ export default class TeamMembersController extends WorklenzControllerBase {
     const q = `SELECT EXISTS(SELECT tmi.team_member_id
               FROM team_member_info_view AS tmi
                        JOIN teams AS t ON tmi.team_id = t.id
-              WHERE tmi.email = $1::TEXT
+              WHERE LOWER(tmi.email) = LOWER($1::TEXT)
+                AND tmi.active = true
                 AND t.user_id = $2::UUID);`;
     const result = await db.query(q, [email, owner_id]);
 
@@ -410,6 +423,10 @@ export default class TeamMembersController extends WorklenzControllerBase {
     res: IWorkLenzResponse,
   ): Promise<IWorkLenzResponse> {
     req.body.team_id = req.user?.team_id || null;
+
+    // The seat check and the member insert run under the owner's seat lock so concurrent
+    // invites cannot both take the last seat.
+    return withTeamSeatLock(req.body.team_id ?? "", async () => {
 
     const requestedRoleName =
       req.body.role_name ||
@@ -724,6 +741,7 @@ export default class TeamMembersController extends WorklenzControllerBase {
           `Your teammates will get an email that gives them access to your team.`,
         ).withTitle("Invitations sent"),
       );
+    });
   }
 
   @HandleExceptions()
@@ -2211,7 +2229,7 @@ export default class TeamMembersController extends WorklenzControllerBase {
     const teamId = req.user?.team_id;
     // Reactivation checks the free seats and then flips the member; hold the team's lock across
     // both so it cannot race with an invite taking the last seat.
-    if (!teamId || req.query.active !== "true") return this.toggleMemberActive(req, res);
+    if (!teamId) return this.toggleMemberActive(req, res);
     return withTeamSeatLock(teamId, () => this.toggleMemberActive(req, res));
   }
 
@@ -2633,7 +2651,6 @@ export default class TeamMembersController extends WorklenzControllerBase {
         getPerUserCustomSeats(subscriptionData) > 0) &&
       subscriptionData.team_member_limit_override !== true
     ) {
-      const emailsToAdd = req.body.emails?.length || 1;
       const teamId: string = req.body.team_id;
       const user = req.user;
 
@@ -2643,6 +2660,8 @@ export default class TeamMembersController extends WorklenzControllerBase {
         const current = await checkTeamSubscriptionStatus(teamId);
         const seatLimit = getTeamMemberSeatLimit(current);
         const currentMembers = parseInt(current.current_count) || 0;
+        // Only distinct addresses that are not already an active seat under this owner take a seat.
+        const emailsToAdd = await this.countNewSeatIdentities(user?.owner_id, req.body.emails);
         if (currentMembers + emailsToAdd > seatLimit) {
           return res.status(200).send(
             new ServerResponse(
@@ -2802,6 +2821,7 @@ export default class TeamMembersController extends WorklenzControllerBase {
 
       // Check seat availability for active subscriptions (Business plans override LTD limits)
       if (
+        subscriptionData.team_member_limit_override !== true &&
         shouldEnforceSeatLimit(subscriptionData)
       ) {
         const currentCount = parseInt(subscriptionData.current_count) || 0;
@@ -3131,6 +3151,7 @@ export default class TeamMembersController extends WorklenzControllerBase {
 
         // Check seat availability for active subscriptions (Business plans override LTD limits)
         if (
+          subscriptionData.team_member_limit_override !== true &&
           shouldEnforceSeatLimit(subscriptionData)
         ) {
           const updatedCount =

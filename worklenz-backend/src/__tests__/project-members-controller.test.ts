@@ -1,3 +1,4 @@
+jest.mock('../shared/team-seat-lock', () => ({ withTeamSeatLock: (_teamId: string, fn: () => unknown) => fn() }));
 jest.mock('../config/db', () => ({
   __esModule: true,
   default: {

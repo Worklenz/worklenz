@@ -8,6 +8,7 @@ import db from "../config/db";
 import { ServerResponse } from "../models/server-response";
 import WorklenzControllerBase from "./worklenz-controller-base";
 import HandleExceptions from "../decorators/handle-exceptions";
+import { withTeamSeatLock } from "../shared/team-seat-lock";
 import { getColor, log_error } from "../shared/utils";
 import TeamMembersController from "./team-members-controller";
 import { checkTeamSubscriptionStatus } from "../shared/paddle-utils";
@@ -91,6 +92,7 @@ export default class ProjectMembersController extends WorklenzControllerBase {
               FROM team_member_info_view AS tmi
                        JOIN teams AS t ON tmi.team_id = t.id
               WHERE tmi.email = $1::TEXT
+                AND tmi.active = true
                 AND t.user_id = $2::UUID);`;
     const result = await db.query(q, [email, owner_id]);
 
@@ -223,6 +225,9 @@ export default class ProjectMembersController extends WorklenzControllerBase {
     const sessionUser = req.user;
     const teamId = sessionUser?.team_id;
     if (!sessionUser || !teamId) return res.status(200).send(new ServerResponse(false, "Required fields are missing."));
+
+    // Seat check and insert under the owner's seat lock so concurrent invites cannot both take the last seat.
+    return withTeamSeatLock(teamId, async () => {
 
     const projectId = (req.body.project_id || req.query.current_project_id) as string | undefined;
     if (!projectId) {
@@ -530,6 +535,7 @@ export default class ProjectMembersController extends WorklenzControllerBase {
     };
     const data = await ProjectMembersController.createOrInviteMembers(projectMemberReq, sessionUser);
     return res.status(200).send(new ServerResponse(true, data.member));
+      });
   }
 
   @HandleExceptions()
@@ -770,8 +776,15 @@ export default class ProjectMembersController extends WorklenzControllerBase {
           }
         }
 
+        // Guest links never take a member seat; they are bounded by the guest limit instead.
+        const isGuestLink = accessLevel === "GUEST";
+        if (isGuestLink) {
+          const guestLimitError = await ProjectMembersController.getGuestLimitError(teamId, accessLevel, subscriptionData);
+          if (guestLimitError) return res.status(200).send(guestLimitError);
+        }
+
         // Check seat availability for active subscriptions (Business plans override LTD limits)
-        if (shouldEnforceSeatLimit(subscriptionData)) {
+        if (!isGuestLink && shouldEnforceSeatLimit(subscriptionData)) {
           const currentCount = parseInt(subscriptionData.current_count) || 0;
           const effectiveUserLimit = getTeamMemberSeatLimit(subscriptionData);
           if (currentCount >= effectiveUserLimit) {
@@ -999,6 +1012,9 @@ export default class ProjectMembersController extends WorklenzControllerBase {
       const teamId = validation.team_id;
       const projectId = validation.project_id;
 
+      // Seat check and insert under the owner's seat lock.
+      return await withTeamSeatLock(teamId, async () => {
+
       // Get team owner ID for checking user existence
       const ownerQuery = `
         SELECT u.id, u.name, t.name as team_name, t.user_id as owner_id
@@ -1061,8 +1077,15 @@ export default class ProjectMembersController extends WorklenzControllerBase {
 
         // Skip limit checks if team_member_limit_override is enabled
         if (subscriptionData.team_member_limit_override !== true) {
+          // Guest links never take a member seat; they are bounded by the guest limit instead.
+          const isGuestLink = normalizeProjectAccessLevel(validation.access_level) === "GUEST";
+          if (isGuestLink && incrementBy > 0) {
+            const guestLimitError = await ProjectMembersController.getGuestLimitError(teamId, "GUEST", subscriptionData);
+            if (guestLimitError) return res.status(200).send(guestLimitError);
+          }
+
           // Check seat availability for active subscriptions (Business plans override LTD limits)
-          if (shouldEnforceSeatLimit(subscriptionData)) {
+          if (!isGuestLink && shouldEnforceSeatLimit(subscriptionData)) {
             const updatedCount = parseInt(subscriptionData.current_count) + incrementBy;
             const effectiveUserLimit = getTeamMemberSeatLimit(subscriptionData);
             const requiredSeats = updatedCount - effectiveUserLimit;
@@ -1210,6 +1233,7 @@ export default class ProjectMembersController extends WorklenzControllerBase {
       }
 
       return res.status(200).send(new ServerResponse(true, { team_id: teamId, project_id: projectId, member: projectMemberResult }, "Successfully joined the project!"));
+      });
 
     } catch (error) {
       console.error('Error accepting project invitation:', error);

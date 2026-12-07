@@ -752,7 +752,7 @@ export default class BillingController extends WorklenzControllerBase {
       order_id: orderId,
       currency: "LKR",
       response_url: `${webhookBaseUrl}/directpay-webhook/card-response`,
-      return_url: `${frontendBaseUrl}/worklenz/admin-center/billing?dp_card_added=1`,
+      return_url: `${frontendBaseUrl}/worklenz/admin-center/billing?dp_card_added=1&dp_order=${encodeURIComponent(orderId)}`,
       first_name: firstName,
       email: email,
       description: "Worklenz - Add Payment Method",
@@ -1264,7 +1264,7 @@ export default class BillingController extends WorklenzControllerBase {
 
     // Extend existing active/pending subscription or create a new one
     const existingResult = await db.query(
-      `SELECT id, end_date FROM licensing_custom_subs
+      `SELECT id, end_date, user_limit, billing_type, pricing_model, plan_tier_id FROM licensing_custom_subs
        WHERE user_id = $1 AND status IN ('active', 'pending')
        ORDER BY created_at DESC LIMIT 1`,
       [ownerId]
@@ -1272,7 +1272,16 @@ export default class BillingController extends WorklenzControllerBase {
 
     if (existingResult.rows.length > 0) {
       const existing = existingResult.rows[0];
-      const startsFromEndDate = existing.end_date && new Date(existing.end_date) > new Date();
+      // Paid time is only carried over for a plain renewal of the same terms. A change of seats,
+      // period, model or plan restarts the term from today: extending the old end date would give
+      // the new (larger) terms for time that was only paid at the old ones.
+      const isSameTerms =
+        Number(existing.user_limit) === Number(userLimit) &&
+        existing.billing_type === billingType &&
+        (existing.pricing_model ?? "flat") === pricingModel &&
+        existing.plan_tier_id === planTierId;
+      const startsFromEndDate =
+        isSameTerms && existing.end_date && new Date(existing.end_date) > new Date();
       const newEndDate = startsFromEndDate
         ? "(end_date + make_interval(months => $6))"
         : "(CURRENT_DATE + make_interval(months => $6))";

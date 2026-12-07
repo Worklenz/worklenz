@@ -30,6 +30,9 @@ const BillingSection: React.FC = React.memo(() => {
     const trnId = searchParams.get('trnId');
     const orderId = searchParams.get('orderId');
     const dpCardAdded = searchParams.get('dp_card_added');
+    const dpOrder = searchParams.get('dp_order');
+    // Selection saved for this checkout session; the unkeyed entry is the pre-session-key fallback.
+    const pendingKey = dpOrder ? `dp_pending_plan:${dpOrder}` : 'dp_pending_plan';
 
     // On card-add return: skip payment status messages (they belong to the card-add transaction, not a plan payment)
     if (dpCardAdded === '1') {
@@ -40,6 +43,7 @@ const BillingSection: React.FC = React.memo(() => {
       const isDirectPayError = dpDesc.length > 0 && !isCardAlreadyExists && !isCardAddSuccess;
 
       searchParams.delete('dp_card_added');
+      searchParams.delete('dp_order');
       searchParams.delete('status');
       searchParams.delete('trnId');
       searchParams.delete('orderId');
@@ -49,14 +53,14 @@ const BillingSection: React.FC = React.memo(() => {
 
       if (isDirectPayError) {
         // DirectPay returned a non-recoverable error — clear pending plan and show error
-        localStorage.removeItem('dp_pending_plan');
+        localStorage.removeItem(pendingKey);
         notification.error({ message: 'Card add failed', description: dpDesc, duration: 8 });
         return;
       }
 
-      const pending = localStorage.getItem('dp_pending_plan');
+      const pending = localStorage.getItem(pendingKey);
       if (pending) {
-        localStorage.removeItem('dp_pending_plan');
+        localStorage.removeItem(pendingKey);
         const { plan, amount, seats, period } = JSON.parse(pending) as {
           plan: string;
           amount: number;

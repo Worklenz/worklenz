@@ -44,8 +44,13 @@ export const getTeamMemberSeatLimit = (
   defaultLimit = 25,
 ): number => {
   // Per-user DirectPay plans: the purchased seat count is the limit, with no free floor.
+  // Lifetime (AppSumo) seats are a separate entitlement and stack on top of the purchased seats.
   const customSeats = getPerUserCustomSeats(subscriptionData);
-  if (customSeats > 0) return customSeats;
+  if (customSeats > 0) {
+    const ltdSeats =
+      subscriptionData?.is_ltd === true ? parsePositiveInt(subscriptionData?.ltd_users) : 0;
+    return customSeats + ltdSeats;
+  }
 
   // Per-user Paddle Billing plans are sold by seat: the purchased quantity is the limit, with no
   // free floor. Lifetime/AppSumo seats still stack on top, as below.

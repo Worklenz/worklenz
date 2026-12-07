@@ -261,6 +261,7 @@ export const billingApiService = {
     IServerResponse<{
       sessionData?: any;
       stage: string;
+      orderId?: string;
       existingCard?: {
         card_id: string;
         wallet_id: string;
@@ -275,6 +276,7 @@ export const billingApiService = {
       IServerResponse<{
         sessionData?: any;
         stage: string;
+        orderId?: string;
         existingCard?: {
           card_id: string;
           wallet_id: string;
