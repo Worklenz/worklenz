@@ -1329,7 +1329,9 @@ export default class BillingController extends WorklenzControllerBase {
     const orgUpdateResult = await db.query(
       `UPDATE organizations
        SET license_type_id = (SELECT id FROM sys_license_types WHERE key = $2),
-           subscription_status = 'active'
+           subscription_status = 'active',
+           -- The billing page uses this flag to show the DirectPay charge, seats and card.
+           is_lkr_billing = TRUE
        WHERE user_id = $1
        RETURNING license_type_id`,
       [ownerId, licenseTypeKey]

@@ -45,7 +45,14 @@ const UpgradePlansLKR: React.FC = () => {
   const { t } = useTranslation(['admin-center/current-bill', 'pricing-modal']);
   const { t: tp } = useTranslation('per-user-pricing');
   const billingInfo = useAppSelector((state: RootState) => state.adminCenterReducer.billingInfo);
+  const isLoadingBillingInfo = useAppSelector(
+    (state: RootState) => state.adminCenterReducer.loadingBillingInfo
+  );
   const activeUsers = Math.max(1, billingInfo?.total_used ?? 1);
+  // Per-user checkout needs the team's real usage: before it loads, `activeUsers` is a 1-seat
+  // placeholder the server would reject as below the active-user count.
+  const isUsageLoaded = billingInfo?.total_used != null;
+  const [hasRequestedUsage, setHasRequestedUsage] = useState(false);
   const userTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const userCurrency = timeZoneCurrencyMap[userTimeZone] || 'LKR';
 
@@ -66,6 +73,15 @@ const UpgradePlansLKR: React.FC = () => {
   const [seats, setSeats] = useState<number>(activeUsers);
   const [seatsEdited, setSeatsEdited] = useState(false);
 
+  // The drawer can open outside the billing page, before billing info has been fetched.
+  React.useEffect(() => {
+    if (!isUsageLoaded && !isLoadingBillingInfo) dispatch(fetchBillingInfo());
+    setHasRequestedUsage(true);
+    // Mount only: a failed load is retried from the button below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const hasUsageLoadFailed = hasRequestedUsage && !isLoadingBillingInfo && !isUsageLoaded;
+
   // Never leave the seat count below the team's usage (billing info can arrive after mount).
   React.useEffect(() => {
     if (!seatsEdited) setSeats(activeUsers);
@@ -81,6 +97,9 @@ const UpgradePlansLKR: React.FC = () => {
   const hasValidPricing = isTierSellable(businessTier);
   const hasValidProPricing = isTierSellable(proTier);
   const hasPerUserTier = proTier.per_user || businessTier.per_user;
+  /** A per-user tier cannot be bought until usage has loaded and set the seat minimum. */
+  const isAwaitingUsage = (planKey: PaidPlanKey): boolean =>
+    tierOf(planKey).per_user && !isUsageLoaded;
   const tierOf = (planKey: PaidPlanKey): ILkrTierPricing => (planKey === 'pro' ? proTier : businessTier);
 
   // Yearly billing is offered only when every per-user tier on sale has a yearly price.
@@ -330,6 +349,8 @@ const UpgradePlansLKR: React.FC = () => {
         }
         message.success(`Payment successful with ${card_brand} ${card_number_masked}`);
         dispatch(verifyAuthentication());
+        // Reload billing info so the plan details show the new charge and seats.
+        dispatch(fetchBillingInfo());
         dispatch(toggleUpgradeModal());
         setDirectPayLoading(false);
         setCheckoutPlan(null);
@@ -435,6 +456,19 @@ const UpgradePlansLKR: React.FC = () => {
             Use a different card
           </Button>
         </div>
+      )}
+
+      {hasPerUserTier && hasUsageLoadFailed && (
+        <Flex align="center" gap={8} wrap style={{ marginBottom: '1rem' }}>
+          <Typography.Text type="danger">
+            {tp('lkr.usageLoadFailed', {
+              defaultValue: 'We could not load your active users, so checkout is unavailable.',
+            })}
+          </Typography.Text>
+          <Button size="small" onClick={() => dispatch(fetchBillingInfo())}>
+            {tp('retryOffer', { defaultValue: 'Try again' })}
+          </Button>
+        </Flex>
       )}
 
       {hasPerUserTier && (
@@ -556,6 +590,7 @@ const UpgradePlansLKR: React.FC = () => {
                   type="primary"
                   size="large"
                   loading={directPayLoading && checkoutPlan === 'pro'}
+                  disabled={isAwaitingUsage('pro')}
                   onClick={(e) => handleUpgradeNow(e, 'pro')}
                   style={{ width: '100%' }}
                 >
@@ -603,6 +638,7 @@ const UpgradePlansLKR: React.FC = () => {
                   type="primary"
                   size="large"
                   loading={directPayLoading && checkoutPlan === 'startup'}
+                  disabled={isAwaitingUsage('startup')}
                   onClick={(e) => handleUpgradeNow(e, 'startup')}
                   style={{ width: '100%' }}
                 >

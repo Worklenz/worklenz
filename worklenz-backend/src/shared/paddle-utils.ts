@@ -126,10 +126,14 @@ export async function checkTeamSubscriptionStatus(team_id: string, connection: P
                       ) AS base_user_limit,
                       (SELECT EXISTS(SELECT id FROM licensing_custom_subs lcs WHERE lcs.user_id = ud.user_id)) AS is_custom,
                       -- Seats bought on a per-user DirectPay (LKR) plan; NULL for flat or no custom plan.
-                      (SELECT lcs.user_limit FROM licensing_custom_subs lcs
-                       WHERE lcs.user_id = ud.user_id AND lcs.pricing_model = 'per_user'
-                         AND lcs.status IN ('active', 'past_due') AND COALESCE(lcs.user_limit, 0) > 0
-                       ORDER BY lcs.created_at DESC NULLS LAST LIMIT 1) AS custom_per_user_seats,
+                      -- Read from the current subscription only: a flat plan that replaced a past-due
+                      -- per-user one must not inherit the old seat limit.
+                      (SELECT CASE WHEN lcs.pricing_model = 'per_user' AND COALESCE(lcs.user_limit, 0) > 0
+                                   THEN lcs.user_limit END
+                         FROM licensing_custom_subs lcs
+                        WHERE lcs.user_id = ud.user_id AND lcs.status IN ('active', 'past_due')
+                        ORDER BY (lcs.status = 'active') DESC, lcs.created_at DESC NULLS LAST
+                        LIMIT 1) AS custom_per_user_seats,
                       (SELECT EXISTS(SELECT id FROM licensing_credit_subs lcs WHERE lcs.user_id = ud.user_id)) AS is_credit,
                       ltd.redeemed_codes_count > 0 AS is_ltd,
                       ltd.ltd_users,

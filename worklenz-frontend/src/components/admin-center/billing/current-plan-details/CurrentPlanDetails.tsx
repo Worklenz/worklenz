@@ -781,7 +781,9 @@ const CurrentPlanDetails = () => {
     return () => {
       cancelled = true;
     };
-  }, [isLkrBilling, lkrValidTill, lkrReloadKey]);
+    // billingInfo is replaced on every fetch, e.g. after a checkout. A seat change can keep the
+    // same validity date, so reload on each fetch rather than only when the date moves.
+  }, [isLkrBilling, lkrValidTill, lkrReloadKey, billingInfo]);
 
   const renderLkrSubscriptionDetails = useCallback(
     (sub: ILkrSubscription) => {
@@ -932,6 +934,9 @@ const CurrentPlanDetails = () => {
         return renderCustomSubscriptionInfo();
       case ISUBSCRIPTION_TYPE.ANNUAL_BUSINESS:
         return renderAnnualBusinessSubscriptionInfo();
+      case ISUBSCRIPTION_TYPE.ANNUAL_PRO:
+        // DirectPay (LKR) Pro activates as ANNUAL_PRO; it has the same subscription details.
+        return billingInfo.is_lkr_billing ? renderAnnualBusinessSubscriptionInfo() : null;
       default:
         return null;
     }

@@ -12,6 +12,7 @@ import { billingApiService } from '@/api/admin-center/billing.api.service';
 import { adminCenterApiService } from '@/api/admin-center/admin-center.api.service';
 import logger from '@/utils/errorLogger';
 import { verifyAuthentication } from '@/features/auth/authSlice';
+import { fetchBillingInfo } from '@/features/admin-center/admin-center.slice';
 import { ISUBSCRIPTION_TYPE } from '@/shared/constants';
 import {
   evt_current_bill_click,
@@ -86,6 +87,8 @@ const BillingSection: React.FC = React.memo(() => {
                 console.log('[DirectPay] Subscription activated by webhook — skipping payWithCard');
                 notification.success({ message: 'Payment successful', description: 'Your plan has been activated.' });
                 dispatch(verifyAuthentication());
+                // Reload billing info so the plan details show the new charge and seats.
+                dispatch(fetchBillingInfo());
                 return;
               }
 
@@ -117,6 +120,8 @@ const BillingSection: React.FC = React.memo(() => {
               if (payResult.done) {
                 notification.success({ message: 'Payment successful', description: 'Your plan has been activated.' });
                 dispatch(verifyAuthentication());
+                // Reload billing info so the plan details show the new charge and seats.
+                dispatch(fetchBillingInfo());
               } else {
                 notification.error({ message: 'Payment failed', description: payResult.message || 'Please try again.' });
               }

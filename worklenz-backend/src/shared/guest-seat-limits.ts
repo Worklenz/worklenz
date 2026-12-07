@@ -54,9 +54,11 @@ export function resolveLegacyGuestPlan(subscriptionData: any): { guestLimit: num
     guestLimit = APPSUMO_LTD_GUEST_LIMIT; // unlimited, same as Pro
     planTier = "APPSUMO_LTD";
   } else if (
-    subscriptionData?.subscription_type === "PADDLE" &&
-    // "Professional" (Classic) or "Pro (per user, ...)" (Paddle Billing)
-    /^pro\b|professional/.test(String(subscriptionData?.plan_name ?? "").toLowerCase())
+    // DirectPay (LKR) Pro activates as ANNUAL_PRO
+    subscriptionData?.subscription_type === "ANNUAL_PRO" ||
+    (subscriptionData?.subscription_type === "PADDLE" &&
+      // "Professional" (Classic) or "Pro (per user, ...)" (Paddle Billing)
+      /^pro\b|professional/.test(String(subscriptionData?.plan_name ?? "").toLowerCase()))
   ) {
     guestLimit = PRO_GUEST_LIMIT;
     planTier = "PROFESSIONAL";

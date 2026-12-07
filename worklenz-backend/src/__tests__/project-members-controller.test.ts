@@ -18,6 +18,11 @@ jest.mock('../shared/guest-seat-limits', () => ({
   getGuestSeatLimit: jest.fn(),
 }));
 
+jest.mock('../shared/seat-identity', () => ({
+  hasCountedSeat: jest.fn().mockResolvedValue(false),
+  getReactivationSeatIncrement: jest.fn().mockResolvedValue(1),
+}));
+
 import db from '../config/db';
 import * as projectAccess from '../shared/project-access';
 import * as emailTemplates from '../shared/email-templates';
@@ -26,6 +31,7 @@ import ProjectMembersController from '../controllers/project-members-controller'
 import TeamMembersController from '../controllers/team-members-controller';
 import { checkTeamSubscriptionStatus, getActiveGuestCount } from '../shared/paddle-utils';
 import { getGuestSeatLimit } from '../shared/guest-seat-limits';
+import { hasCountedSeat } from '../shared/seat-identity';
 
 const mockedCheckTeamSubscriptionStatus = checkTeamSubscriptionStatus as jest.MockedFunction<typeof checkTeamSubscriptionStatus>;
 const mockedGetGuestSeatLimit = getGuestSeatLimit as jest.MockedFunction<typeof getGuestSeatLimit>;
@@ -236,14 +242,15 @@ describe('ProjectMembersController.createByEmail review regressions', () => {
     ['subscription seats', false, true], ['subscription seats', false, false],
     ['lifetime seats', true, true], ['lifetime seats', true, false],
   ])('uses owner membership for %s (isLtd=%s, ownerExists=%s)', async (_label, isLtd, ownerExists) => {
-    jest.mocked(ProjectMembersController.checkIfUserAlreadyExists).mockResolvedValue(ownerExists);
+    // A counted (non-guest-only) seat under the owner lets the invite skip the seat check.
+    jest.mocked(hasCountedSeat).mockResolvedValue(ownerExists);
     mockedCheckTeamSubscriptionStatus.mockResolvedValue({
       subscription_status: 'active', subscription_type: 'PADDLE', current_count: '25',
       quantity: 25, is_ltd: isLtd, ltd_users: '25', is_credit: isLtd,
     });
     const res = createMockResponse();
     await ProjectMembersController.createByEmail(request(), res);
-    expect(ProjectMembersController.checkIfUserAlreadyExists).toHaveBeenCalledWith('owner-123', 'invitee@example.com');
+    expect(hasCountedSeat).toHaveBeenCalledWith('owner-123', 'invitee@example.com');
     expect(res.send).toHaveBeenCalledWith(expect.objectContaining({ done: ownerExists }));
     if (ownerExists) {
       expect(TeamMembersController.createOrInviteMembers).toHaveBeenCalled();

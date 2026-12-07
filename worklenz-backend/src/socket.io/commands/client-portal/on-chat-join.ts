@@ -1,5 +1,6 @@
 import { Server, Socket } from "socket.io";
 import db from "../../../config/db";
+import { loadClientSubject } from "../../../services/client-portal-v2/subject";
 import { getLoggedInUserIdFromSocket, log } from "../../util";
 
 export async function on_chat_join(io: Server, socket: Socket, data: any) {
@@ -58,9 +59,20 @@ async function canAccessChat(socket: Socket, chatId: string): Promise<boolean> {
   const clientId = CHAT_CLIENT_ID.exec(chatId)?.[1];
   if (!clientId) return false;
 
-  const portalUser = (socket as any).user as { type?: string; id?: string; clientId?: string } | undefined;
+  const portalUser = (socket as any).user as
+    | { type?: string; clientId?: string; teamId?: string; clientUserId?: string }
+    | undefined;
   if (portalUser?.type === "client") {
-    return (portalUser.clientId ?? portalUser.id) === clientId;
+    if (portalUser.clientId !== clientId || !portalUser.teamId || !portalUser.clientUserId) return false;
+    // socket.user is set once, when the portal room is joined. Check the contact again so a revoked
+    // contact cannot join (and then receive) this client's chat.
+    const subject = await loadClientSubject(db, {
+      clientUserId: portalUser.clientUserId,
+      clientId,
+      teamId: portalUser.teamId,
+      requirePortalAccess: true,
+    });
+    return !!subject?.contactId;
   }
 
   const userId = getLoggedInUserIdFromSocket(socket);

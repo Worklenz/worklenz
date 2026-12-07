@@ -107,7 +107,8 @@
   "totalAnnual_other": "{{count}} 位用户，每年 {{total}}",
   "lkr": {
     "perMonth": "/月",
-    "maxUsers": "此套餐最多支持 {{count}} 位用户。请减少用户数量后继续。"
+    "maxUsers": "此套餐最多支持 {{count}} 位用户。请减少用户数量后继续。",
+    "usageLoadFailed": "无法加载您的活跃用户，因此暂时无法结账。"
   },
   "offerUnavailable": "您的升级优惠目前不可用。",
   "retryOffer": "重试"

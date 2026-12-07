@@ -29,6 +29,7 @@ import { checkTeamSubscriptionStatus } from "../shared/paddle-utils";
 import { updateUsers } from "../shared/paddle-requests";
 import { getPerUserCustomSeats, getTeamMemberSeatLimit, shouldEnforceSeatLimit } from "../shared/subscription-limits";
 import { withTeamSeatLock } from "../shared/team-seat-lock";
+import { getReactivationSeatIncrement, hasCountedSeat } from "../shared/seat-identity";
 import { isSelfHostedDeployment } from "../shared/deployment-mode";
 import {
   canAssignRole,
@@ -99,7 +100,8 @@ async function discardTimersForTeamMember(
 function notifyDiscardedTimers(discarded: IDiscardedTimers) {
   if (!discarded.userId) return;
   for (const taskId of discarded.taskIds) {
-    void IO.emitByUserId(discarded.userId, null, SocketEvents.TASK_TIMER_STOP, {
+    // The user room reaches every open tab; users.socket_id only holds the latest one.
+    IO.emitToRoom(`user:${discarded.userId}`, SocketEvents.TASK_TIMER_STOP, {
       id: taskId,
       task_id: taskId,
       discarded: true,
@@ -257,14 +259,27 @@ export default class TeamMembersController extends WorklenzControllerBase {
     return null;
   }
 
-  /** Seats an invite would add: distinct, trimmed, lowercased emails not already active under the owner. */
-  private static async countNewSeatIdentities(ownerId: string | undefined, emails: unknown): Promise<number> {
+  /**
+   * Seats an invite would add: distinct, trimmed, lowercased emails that do not already hold a
+   * counted seat under the owner. Addresses already in the target team add none (create_team_member
+   * skips them); an address that is only a guest elsewhere still takes a seat.
+   */
+  private static async countNewSeatIdentities(
+    ownerId: string | undefined,
+    teamId: string,
+    emails: unknown,
+  ): Promise<number> {
     if (!Array.isArray(emails) || !emails.length) return 1;
     const distinct = [...new Set(emails.map(e => String(e ?? "").trim().toLowerCase()).filter(Boolean))];
     if (!ownerId) return distinct.length || 1;
     let count = 0;
     for (const email of distinct) {
-      if (!(await TeamMembersController.checkIfUserAlreadyExists(ownerId, email))) count++;
+      const inTargetTeam = await db.query(
+        `SELECT 1 FROM team_member_info_view WHERE team_id = $1::UUID AND LOWER(email) = $2 LIMIT 1;`,
+        [teamId, email],
+      );
+      if (inTargetTeam.rowCount) continue;
+      if (!(await hasCountedSeat(ownerId, email))) count++;
     }
     return count;
   }
@@ -2293,8 +2308,10 @@ export default class TeamMembersController extends WorklenzControllerBase {
           shouldEnforceSeatLimit(subscriptionData)
         ) {
           const effectiveUserLimit = getTeamMemberSeatLimit(subscriptionData);
-          if (currentCount + 1 > effectiveUserLimit) {
-            const requiredSeats = currentCount + 1 - effectiveUserLimit;
+          // No new seat when the email is already counted through another active membership.
+          const seatIncrement = await getReactivationSeatIncrement(req.params.id);
+          if (currentCount + seatIncrement > effectiveUserLimit) {
+            const requiredSeats = currentCount + seatIncrement - effectiveUserLimit;
             const obj = {
               seats_enough: false,
               required_count: requiredSeats,
@@ -2417,8 +2434,10 @@ export default class TeamMembersController extends WorklenzControllerBase {
           shouldEnforceSeatLimit(subscriptionData)
         ) {
           const effectiveUserLimit = getTeamMemberSeatLimit(subscriptionData);
-          if (currentCount + 1 > effectiveUserLimit) {
-            const requiredSeats = currentCount + 1 - effectiveUserLimit;
+          // No new seat when the email is already counted through another active membership.
+          const seatIncrement = await getReactivationSeatIncrement(req.params.id);
+          if (currentCount + seatIncrement > effectiveUserLimit) {
+            const requiredSeats = currentCount + seatIncrement - effectiveUserLimit;
             const obj = {
               seats_enough: false,
               required_count: requiredSeats,
@@ -2661,7 +2680,7 @@ export default class TeamMembersController extends WorklenzControllerBase {
         const seatLimit = getTeamMemberSeatLimit(current);
         const currentMembers = parseInt(current.current_count) || 0;
         // Only distinct addresses that are not already an active seat under this owner take a seat.
-        const emailsToAdd = await this.countNewSeatIdentities(user?.owner_id, req.body.emails);
+        const emailsToAdd = await this.countNewSeatIdentities(user?.owner_id, teamId, req.body.emails);
         if (currentMembers + emailsToAdd > seatLimit) {
           return res.status(200).send(
             new ServerResponse(

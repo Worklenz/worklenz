@@ -171,6 +171,12 @@ async function handleClientRoom(socket: Socket, token: string, action: "join" | 
 
 async function rejectClientJoin(socket: Socket, teamId: string, clientId: string) {
   await leaveClientPortalRooms(socket, teamId, clientId);
+  await leaveClientChatRooms(socket, clientId);
+  // Forget the identity too, so later chat joins on this socket are not authorized by it.
+  const user = (socket as ClientSocket).user;
+  if (user?.teamId === teamId && user.clientId === clientId) {
+    (socket as ClientSocket).user = undefined;
+  }
   logUnauthorizedSocketAccess(socket, CLIENT_PORTAL_SOCKET.JOIN_ROOM, "client_portal", clientId);
 }
 
@@ -188,6 +194,19 @@ async function leaveClientPortalRooms(socket: Socket, teamId: string, clientId: 
   const prefix = `client_portal_contact:${teamId}:${clientId}:`;
   for (const name of [...rooms]) {
     if (name.startsWith(prefix)) {
+      await socket.leave(name);
+    }
+  }
+}
+
+/** Chat rooms for one client: `chat_client_<id>` and the dated `chat_<id>-<date>` rooms. */
+async function leaveClientChatRooms(socket: Socket, clientId: string) {
+  const rooms = socket.rooms;
+  if (!rooms) return;
+  const id = clientId.toLowerCase();
+  for (const name of [...rooms]) {
+    const lower = name.toLowerCase();
+    if (lower === `chat_client_${id}` || lower === `chat_${id}` || lower.startsWith(`chat_${id}-`)) {
       await socket.leave(name);
     }
   }
