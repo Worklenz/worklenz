@@ -104,5 +104,9 @@
     "content": "O seu plano pago termina e perde as funcionalidades pagas, incluindo projetos acima do limite do Free. Não pode ser revertido aqui.",
     "ok": "Mudar para Free",
     "cancel": "Manter o plano atual"
+  },
+  "lkr": {
+    "perMonth": "/mês",
+    "maxUsers": "Este plano suporta até {{count}} usuários. Reduza o número de usuários para continuar."
   }
 }

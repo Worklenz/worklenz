@@ -101,5 +101,9 @@
   },
   "decreaseUsers": "Riduci utenti",
   "increaseUsers": "Aumenta utenti",
-  "freeLimitHint": "Il piano Free supporta fino a {{count}} utenti. Rimuovi utenti per passare a Free."
+  "freeLimitHint": "Il piano Free supporta fino a {{count}} utenti. Rimuovi utenti per passare a Free.",
+  "lkr": {
+    "perMonth": "/mese",
+    "maxUsers": "Questo piano supporta fino a {{count}} utenti. Riduci il numero di utenti per continuare."
+  }
 }

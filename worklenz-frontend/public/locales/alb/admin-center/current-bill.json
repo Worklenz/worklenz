@@ -240,5 +240,12 @@
   "upToUsers": "(deri në {{count}} përdorues)",
   "legacyPlanTitle": "Plani i mëparshëm",
   "legacyPlanDescription": "Plani juaj nuk ofrohet më dhe mbetet i pandryshuar. Kalimi në një plan aktual për përdorues është opsional dhe abonimi juaj zëvendësohet vetëm kur ju konfirmoni.",
-  "everythingInFree": "Gjithçka në Free, plus:"
+  "everythingInFree": "Gjithçka në Free, plus:",
+  "lkrChargeMonthly": "{{amount}} / muaj",
+  "lkrChargeYearly": "{{amount}} / vit",
+  "lkrSeats": "Përdorues: {{used}} nga {{count}} të paguar",
+  "lkrCancelling": "Abonimi juaj nuk do të rinovohet dhe përfundon më {{date}}",
+  "lkrPaymentFailed": "Pagesa juaj e fundit dështoi. Përditësoni kartën për të mbajtur planin tuaj.",
+  "lkrNextBilling": "Pagesa e radhës më {{date}}",
+  "lkrCard": "Karta: {{card}}"
 }

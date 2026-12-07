@@ -240,5 +240,12 @@
   "upToUsers": "(bis zu {{count}} Benutzer)",
   "legacyPlanTitle": "Bisheriger Tarif",
   "legacyPlanDescription": "Ihr Tarif wird nicht mehr angeboten und bleibt unverändert. Der Wechsel zu einem aktuellen Tarif pro Benutzer ist freiwillig. Ihr bestehendes Abonnement wird erst nach Ihrer Bestätigung ersetzt.",
-  "everythingInFree": "Alles aus Free, plus:"
+  "everythingInFree": "Alles aus Free, plus:",
+  "lkrChargeMonthly": "{{amount}} / Monat",
+  "lkrChargeYearly": "{{amount}} / Jahr",
+  "lkrSeats": "Benutzer: {{used}} von {{count}} bezahlt",
+  "lkrCancelling": "Ihr Abonnement wird nicht verlängert und endet am {{date}}",
+  "lkrPaymentFailed": "Ihre letzte Zahlung ist fehlgeschlagen. Aktualisieren Sie Ihre Karte, um Ihren Plan zu behalten.",
+  "lkrNextBilling": "Nächste Zahlung am {{date}}",
+  "lkrCard": "Karte: {{card}}"
 }

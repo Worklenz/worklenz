@@ -240,5 +240,12 @@
   "upToUsers": "(até {{count}} usuários)",
   "legacyPlanTitle": "Plano anterior",
   "legacyPlanDescription": "Seu plano não é mais oferecido e permanece como está. A mudança para um plano atual por usuário é opcional e sua assinatura só será substituída quando você confirmar.",
-  "everythingInFree": "Tudo do Free, mais:"
+  "everythingInFree": "Tudo do Free, mais:",
+  "lkrChargeMonthly": "{{amount}} / mês",
+  "lkrChargeYearly": "{{amount}} / ano",
+  "lkrSeats": "Usuários: {{used}} de {{count}} pagos",
+  "lkrCancelling": "Sua assinatura não será renovada e termina em {{date}}",
+  "lkrPaymentFailed": "Seu último pagamento falhou. Atualize seu cartão para manter seu plano.",
+  "lkrNextBilling": "Próximo pagamento em {{date}}",
+  "lkrCard": "Cartão: {{card}}"
 }

@@ -104,5 +104,9 @@
     "content": "Ihr kostenpflichtiger Plan endet und Sie verlieren die kostenpflichtigen Funktionen, einschließlich Projekten über dem Free-Limit. Dies kann hier nicht rückgängig gemacht werden.",
     "ok": "Zu Free wechseln",
     "cancel": "Aktuellen Plan behalten"
+  },
+  "lkr": {
+    "perMonth": "/Monat",
+    "maxUsers": "Dieser Plan unterstützt bis zu {{count}} Benutzer. Reduzieren Sie die Anzahl der Benutzer, um fortzufahren."
   }
 }

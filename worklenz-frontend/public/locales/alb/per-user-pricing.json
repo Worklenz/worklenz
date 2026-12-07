@@ -104,5 +104,9 @@
     "content": "Plani juaj me pagesë përfundon dhe humbisni veçoritë me pagesë, përfshirë projektet mbi kufirin e Free. Kjo nuk mund të zhbëhet këtu.",
     "ok": "Kalo te Free",
     "cancel": "Mbaj planin aktual"
+  },
+  "lkr": {
+    "perMonth": "/muaj",
+    "maxUsers": "Ky plan mbështet deri në {{count}} përdorues. Zvogëloni numrin e përdoruesve për të vazhduar."
   }
 }

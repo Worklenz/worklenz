@@ -104,5 +104,9 @@
   "totalMonthly_one": "{{count}} 位用户，每月 {{total}}",
   "totalMonthly_other": "{{count}} 位用户，每月 {{total}}",
   "totalAnnual_one": "{{count}} 位用户，每年 {{total}}",
-  "totalAnnual_other": "{{count}} 位用户，每年 {{total}}"
+  "totalAnnual_other": "{{count}} 位用户，每年 {{total}}",
+  "lkr": {
+    "perMonth": "/月",
+    "maxUsers": "此套餐最多支持 {{count}} 位用户。请减少用户数量后继续。"
+  }
 }

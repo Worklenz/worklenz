@@ -101,5 +101,9 @@
   },
   "decreaseUsers": "Zmniejsz liczbę użytkowników",
   "increaseUsers": "Zwiększ liczbę użytkowników",
-  "freeLimitHint": "Plan bezpłatny obsługuje do {{count}} użytkowników. Usuń użytkowników, aby na niego przejść."
+  "freeLimitHint": "Plan bezpłatny obsługuje do {{count}} użytkowników. Usuń użytkowników, aby na niego przejść.",
+  "lkr": {
+    "perMonth": "/miesiąc",
+    "maxUsers": "Ten plan obsługuje do {{count}} użytkowników. Zmniejsz liczbę użytkowników, aby kontynuować."
+  }
 }

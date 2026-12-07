@@ -232,5 +232,12 @@
   "upToUsers": "(fino a {{count}} utenti)",
   "legacyPlanTitle": "Piano legacy",
   "legacyPlanDescription": "Hai un piano che non vendiamo più e rimane così com'è. Il passaggio a un piano per utente corrente è facoltativo e l'abbonamento esistente verrà sostituito solo dopo la conferma.",
-  "everythingInFree": "Tutto gratis, più:"
+  "everythingInFree": "Tutto gratis, più:",
+  "lkrChargeMonthly": "{{amount}} / mese",
+  "lkrChargeYearly": "{{amount}} / anno",
+  "lkrSeats": "Utenti: {{used}} su {{count}} pagati",
+  "lkrCancelling": "Il tuo abbonamento non verrà rinnovato e termina il {{date}}",
+  "lkrPaymentFailed": "L'ultimo pagamento non è riuscito. Aggiorna la carta per mantenere il tuo piano.",
+  "lkrNextBilling": "Prossimo pagamento il {{date}}",
+  "lkrCard": "Carta: {{card}}"
 }
