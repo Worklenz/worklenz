@@ -52,6 +52,11 @@ const getPendingCheckoutSeats = (
   subscriptionData: ISubscriptionDataForLimits | null | undefined,
 ): number => parsePositiveInt(subscriptionData?.pending_checkout_seats);
 
+/** A per-user DirectPay checkout is being charged: every seat-taking add must be seat-checked. */
+export const hasPendingCheckoutSeats = (
+  subscriptionData: ISubscriptionDataForLimits | null | undefined,
+): boolean => getPendingCheckoutSeats(subscriptionData) > 0;
+
 /**
  * The member seat limit. During a per-user DirectPay checkout it is capped at what the checkout
  * will set (the seats being bought plus lifetime seats), so members invited while the card is

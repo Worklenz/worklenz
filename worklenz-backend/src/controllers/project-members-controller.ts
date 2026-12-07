@@ -15,7 +15,7 @@ import TeamMembersController from "./team-members-controller";
 import { checkTeamSubscriptionStatus } from "../shared/paddle-utils";
 import { updateUsers } from "../shared/paddle-requests";
 import { statusExclude, TRIAL_MEMBER_LIMIT, APPSUMO_PLAN_LIMIT, BUSINESS_PLAN_LIMIT } from "../shared/constants";
-import { getPerUserCustomSeats, getTeamMemberSeatLimit, shouldEnforceSeatLimit } from "../shared/subscription-limits";
+import { getPerUserCustomSeats, getTeamMemberSeatLimit, hasPendingCheckoutSeats, shouldEnforceSeatLimit } from "../shared/subscription-limits";
 import { getGuestSeatLimit } from "../shared/guest-seat-limits";
 import { NotificationsService } from "../services/notifications/notifications.service";
 import { sendInvitationEmail } from "../shared/email-templates";
@@ -204,15 +204,70 @@ export default class ProjectMembersController extends WorklenzControllerBase {
       }
     }
 
-    const subscriptionData = await checkTeamSubscriptionStatus(teamId);
-    const guestLimitError = await ProjectMembersController.getGuestLimitError(teamId, req.body.access_level, subscriptionData);
+    // Regular access can turn a guest-only member into a counted seat, so the check and the insert
+    // run under the owner's seat lock, like every other seat-taking add.
+    return withTeamSeatLock(teamId, async () => {
+      const subscriptionData = await checkTeamSubscriptionStatus(teamId);
+      const guestLimitError = await ProjectMembersController.getGuestLimitError(teamId, req.body.access_level, subscriptionData);
 
-    if (guestLimitError) {
-      return res.status(200).send(guestLimitError);
-    }
+      if (guestLimitError) {
+        return res.status(200).send(guestLimitError);
+      }
 
-    const data = await ProjectMembersController.createOrInviteMembers(req.body, sessionUser);
-    return res.status(200).send(new ServerResponse(true, data));
+      const seatLimitError = await ProjectMembersController.getExistingMemberSeatError(
+        req.body.team_member_id,
+        req.body.access_level,
+        subscriptionData,
+      );
+      if (seatLimitError) return res.status(200).send(seatLimitError);
+
+      const data = await ProjectMembersController.createOrInviteMembers(req.body, sessionUser);
+      return res.status(200).send(new ServerResponse(true, data));
+    });
+  }
+
+  /**
+   * Seat check for giving an existing team member regular project access. It adds a seat only when
+   * the member is active and their email holds no counted seat yet (e.g. they are guest-only).
+   */
+  private static async getExistingMemberSeatError(
+    teamMemberId: unknown,
+    accessLevel: string | undefined,
+    subscriptionData: any,
+  ): Promise<ServerResponse<unknown> | null> {
+    if (accessLevel === "GUEST" || typeof teamMemberId !== "string" || !teamMemberId) return null;
+    if (subscriptionData?.team_member_limit_override === true) return null;
+    if (subscriptionData?.subscription_type === "SELF_HOSTED") return null;
+    if (!shouldEnforceSeatLimit(subscriptionData)) return null;
+
+    const memberResult = await db.query(
+      `SELECT tm.active, tmiv.email, t.user_id AS owner_id
+         FROM team_members tm
+         JOIN teams t ON t.id = tm.team_id
+         JOIN team_member_info_view tmiv ON tmiv.team_member_id = tm.id
+        WHERE tm.id = $1::UUID
+        LIMIT 1;`,
+      [teamMemberId],
+    );
+    const member = memberResult.rows[0];
+    if (!member || member.active !== true || !member.email) return null;
+    if (await hasCountedSeat(member.owner_id, member.email)) return null;
+
+    const currentCount = parseInt(subscriptionData.current_count) || 0;
+    const effectiveUserLimit = getTeamMemberSeatLimit(subscriptionData);
+    if (currentCount + 1 <= effectiveUserLimit) return null;
+
+    return new ServerResponse(false, {
+      error_code: "SEAT_LIMIT_EXCEEDED",
+      seats_enough: false,
+      required_count: currentCount + 1 - effectiveUserLimit,
+      current_members: currentCount,
+      plan_seat_limit: effectiveUserLimit,
+      business_plan_limit: APPSUMO_PLAN_LIMIT,
+      is_appsumo_user: subscriptionData.is_ltd === true,
+      subscription_type: subscriptionData.subscription_type,
+      current_seat_amount: effectiveUserLimit,
+    });
   }
 
   @HandleExceptions({
@@ -474,7 +529,8 @@ export default class ProjectMembersController extends WorklenzControllerBase {
       // Skip limit checks if team_member_limit_override is enabled
       if (subscriptionData.team_member_limit_override !== true) {
         // Check Business plan limits first - Business plans override AppSumo lifetime limits
-        if (!ownerUserExists && !subscriptionData.is_credit && (getPerUserCustomSeats(subscriptionData) > 0 || (!subscriptionData.is_custom && subscriptionData.subscription_status !== "trialing"))) {
+        // A DirectPay checkout hold applies whatever the current plan (e.g. a flat custom plan switching).
+        if (!ownerUserExists && (hasPendingCheckoutSeats(subscriptionData) || (!subscriptionData.is_credit && (getPerUserCustomSeats(subscriptionData) > 0 || (!subscriptionData.is_custom && subscriptionData.subscription_status !== "trialing"))))) {
           // if (subscriptionData.subscription_status === "active") {
           //   const response = await updateUsers(subscriptionData.subscription_id, (subscriptionData.quantity + 1));
           //   if (!response.body.subscription_id) return res.status(200).send(new ServerResponse(false, null, response.message || "Unable to add user! Please check your subscription."));

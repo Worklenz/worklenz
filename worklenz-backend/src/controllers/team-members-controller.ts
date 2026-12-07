@@ -27,7 +27,7 @@ import {
 } from "../shared/constants";
 import { checkTeamSubscriptionStatus } from "../shared/paddle-utils";
 import { updateUsers } from "../shared/paddle-requests";
-import { getPerUserCustomSeats, getTeamMemberSeatLimit, shouldEnforceSeatLimit } from "../shared/subscription-limits";
+import { getPerUserCustomSeats, getTeamMemberSeatLimit, hasPendingCheckoutSeats, shouldEnforceSeatLimit } from "../shared/subscription-limits";
 import { withTeamSeatLock } from "../shared/team-seat-lock";
 import { getReactivationSeatIncrement, hasCountedSeat } from "../shared/seat-identity";
 import { isSelfHostedDeployment } from "../shared/deployment-mode";
@@ -2627,6 +2627,20 @@ export default class TeamMembersController extends WorklenzControllerBase {
         .status(200)
         .send(new ServerResponse(false, "Required fields are missing."));
 
+    // The plan is read, the seats checked and the members inserted under the owner's seat lock, so
+    // neither a concurrent invite nor a DirectPay checkout hold can change the count in between.
+    return withTeamSeatLock(req.body.team_id, () => this.addTeamMemberUnderSeatLock(req, res));
+  }
+
+  private static async addTeamMemberUnderSeatLock(
+    req: IWorkLenzRequest,
+    res: IWorkLenzResponse,
+  ): Promise<IWorkLenzResponse> {
+    if (!req.user)
+      return res
+        .status(200)
+        .send(new ServerResponse(false, "Required fields are missing."));
+
     // check the subscription status
     const subscriptionData = await checkTeamSubscriptionStatus(
       req.body.team_id,
@@ -2663,20 +2677,21 @@ export default class TeamMembersController extends WorklenzControllerBase {
     // Per-user Paddle Billing plans sell a fixed number of seats that members fill later, so adding
     // a member never changes the quantity here: it only has to fit the purchased seats.
     // Paddle Classic subscriptions keep the original behavior below.
-    // Per-user DirectPay (LKR) plans are sold by seat the same way and take the same locked path.
+    // Per-user DirectPay (LKR) plans are sold by seat the same way and take the same path, as does
+    // any plan while a per-user DirectPay checkout holds seats (e.g. a flat custom plan switching).
     if (
       ((subscriptionData.billing_provider === "paddle_billing" &&
         subscriptionData.subscription_status === "active") ||
-        getPerUserCustomSeats(subscriptionData) > 0) &&
+        getPerUserCustomSeats(subscriptionData) > 0 ||
+        hasPendingCheckoutSeats(subscriptionData)) &&
       subscriptionData.team_member_limit_override !== true
     ) {
       const teamId: string = req.body.team_id;
       const user = req.user;
 
-      // The seat check and the insert run under one lock per team, on a fresh member count, so
-      // concurrent invites cannot both take the last seat.
-      return withTeamSeatLock(teamId, async () => {
-        const current = await checkTeamSubscriptionStatus(teamId);
+      // Already under the owner's seat lock (see addTeamMember), on a fresh member count.
+      {
+        const current = subscriptionData;
         const seatLimit = getTeamMemberSeatLimit(current);
         const currentMembers = parseInt(current.current_count) || 0;
         // Only distinct addresses that are not already an active seat under this owner take a seat.
@@ -2709,7 +2724,7 @@ export default class TeamMembersController extends WorklenzControllerBase {
               `Your teammates will get an email that gives them access to your team.`,
             ).withTitle("Invitations sent"),
           );
-      });
+      }
     } else if (!subscriptionData.is_credit && !subscriptionData.is_custom) {
       if (subscriptionData.subscription_status === "active") {
         const response = await updateUsers(
