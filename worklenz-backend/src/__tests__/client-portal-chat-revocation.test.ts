@@ -61,9 +61,10 @@ describe("client chat access after the contact is revoked", () => {
 
   it("does not join the chat room when a portal rejection runs while the access check awaits", async () => {
     const socket = clientSocket();
-    let finishSubjectLookup!: (value: unknown) => void;
+    type Subject = Awaited<ReturnType<typeof loadClientSubject>>;
+    let finishSubjectLookup!: (value: Subject) => void;
     jest.mocked(loadClientSubject).mockImplementation(
-      () => new Promise(resolve => { finishSubjectLookup = resolve; }) as ReturnType<typeof loadClientSubject>,
+      () => new Promise<Subject>(resolve => { finishSubjectLookup = resolve; }),
     );
 
     // The chat join starts and is waiting on the contact lookup, which still sees the contact as active.
@@ -74,7 +75,7 @@ describe("client chat access after the contact is revoked", () => {
     await rejectPortalJoin(socket);
     expect(socket.user).toBeUndefined();
 
-    finishSubjectLookup({ contactId: "contact-1" });
+    finishSubjectLookup({ contactId: "contact-1" } as Subject);
     await pendingJoin;
 
     expect(socket.join).not.toHaveBeenCalled();
