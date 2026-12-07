@@ -753,7 +753,9 @@ export default class BillingController extends WorklenzControllerBase {
       type: "CARD_ADD",
       order_id: orderId,
       currency: "LKR",
-      response_url: `${webhookBaseUrl}/directpay-webhook/card-response`,
+      // DirectPay's server response (POSTed to response_url) has no order_id, so the order id rides
+      // in the URL: the webhook matches the checkout session by it instead of guessing.
+      response_url: `${webhookBaseUrl}/directpay-webhook/card-response?order_id=${encodeURIComponent(orderId)}`,
       return_url: `${frontendBaseUrl}/worklenz/admin-center/billing?dp_card_added=1&dp_order=${encodeURIComponent(orderId)}`,
       first_name: firstName,
       email: email,
