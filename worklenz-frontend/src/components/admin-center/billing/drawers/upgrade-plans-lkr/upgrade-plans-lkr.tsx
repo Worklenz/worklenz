@@ -450,6 +450,7 @@ const UpgradePlansLKR: React.FC = () => {
             <SeatStepper
               value={seats}
               min={activeUsers}
+              max={Math.max(10000, activeUsers)}
               labelId="lkr-seats-label"
               onChange={next => {
                 setSeatsEdited(true);

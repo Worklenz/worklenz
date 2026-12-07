@@ -247,5 +247,7 @@
   "lkrCancelling": "Twoja subskrypcja nie zostanie odnowiona i kończy się {{date}}",
   "lkrPaymentFailed": "Ostatnia płatność nie powiodła się. Zaktualizuj kartę, aby zachować plan.",
   "lkrNextBilling": "Następna płatność: {{date}}",
-  "lkrCard": "Karta: {{card}}"
+  "lkrCard": "Karta: {{card}}",
+  "lkrLoadFailed": "Nie udało się wczytać szczegółów subskrypcji.",
+  "lkrRetry": "Spróbuj ponownie"
 }

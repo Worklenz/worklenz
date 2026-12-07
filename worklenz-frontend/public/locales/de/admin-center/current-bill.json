@@ -247,5 +247,7 @@
   "lkrCancelling": "Ihr Abonnement wird nicht verlängert und endet am {{date}}",
   "lkrPaymentFailed": "Ihre letzte Zahlung ist fehlgeschlagen. Aktualisieren Sie Ihre Karte, um Ihren Plan zu behalten.",
   "lkrNextBilling": "Nächste Zahlung am {{date}}",
-  "lkrCard": "Karte: {{card}}"
+  "lkrCard": "Karte: {{card}}",
+  "lkrLoadFailed": "Ihre Abonnementdetails konnten nicht geladen werden.",
+  "lkrRetry": "Erneut versuchen"
 }

@@ -27,7 +27,7 @@ import {
 } from "../shared/constants";
 import { checkTeamSubscriptionStatus } from "../shared/paddle-utils";
 import { updateUsers } from "../shared/paddle-requests";
-import { getTeamMemberSeatLimit } from "../shared/subscription-limits";
+import { getTeamMemberSeatLimit, shouldEnforceSeatLimit } from "../shared/subscription-limits";
 import { withTeamSeatLock } from "../shared/team-seat-lock";
 import { isSelfHostedDeployment } from "../shared/deployment-mode";
 import {
@@ -69,17 +69,42 @@ import { AUDIT_EVENT_TYPE } from "../shared/audit-log-constants";
  * members, and a reactivated member's timer would otherwise count the revoked period.
  * Discards (does not log) the member's timers on tasks in their team.
  */
-async function discardTimersForTeamMember(teamMemberId: string, client: { query: (q: string, v: unknown[]) => Promise<unknown> }) {
-  await client.query(
+interface IDiscardedTimers {
+  userId: string;
+  taskIds: string[];
+}
+
+async function discardTimersForTeamMember(
+  teamMemberId: string,
+  client: { query: (q: string, v: unknown[]) => Promise<{ rows: Array<{ task_id: string; user_id: string }> }> }
+): Promise<IDiscardedTimers> {
+  const result = await client.query(
     `DELETE FROM task_timers tt
       USING team_members tm, tasks t, projects p
       WHERE tm.id = $1
         AND tt.user_id = tm.user_id
         AND t.id = tt.task_id
         AND p.id = t.project_id
-        AND p.team_id = tm.team_id;`,
+        AND p.team_id = tm.team_id
+      RETURNING tt.task_id, tt.user_id;`,
     [teamMemberId]
   );
+  return { userId: result.rows[0]?.user_id ?? "", taskIds: result.rows.map(r => r.task_id) };
+}
+
+/**
+ * Tells the member's open clients their timers were discarded so the UI stops ticking.
+ * Call only after the transaction that deleted the timers has committed.
+ */
+function notifyDiscardedTimers(discarded: IDiscardedTimers) {
+  if (!discarded.userId) return;
+  for (const taskId of discarded.taskIds) {
+    void IO.emitByUserId(discarded.userId, null, SocketEvents.TASK_TIMER_STOP, {
+      id: taskId,
+      task_id: taskId,
+      discarded: true,
+    });
+  }
 }
 
 export default class TeamMembersController extends WorklenzControllerBase {
@@ -508,9 +533,7 @@ export default class TeamMembersController extends WorklenzControllerBase {
     if (subscriptionData.team_member_limit_override !== true) {
       // Check Business plan limits first - Business plans override AppSumo lifetime limits
       if (
-        !subscriptionData.is_credit &&
-        !subscriptionData.is_custom &&
-        subscriptionData.subscription_status === "active"
+        shouldEnforceSeatLimit(subscriptionData)
       ) {
         const updatedCount =
           parseInt(subscriptionData.current_count) + incrementBy;
@@ -1338,8 +1361,11 @@ export default class TeamMembersController extends WorklenzControllerBase {
 
     const client = await db.pool.connect();
     let result;
+    let removedTimers: IDiscardedTimers = { userId: "", taskIds: [] };
     try {
       await client.query("BEGIN");
+      // Before the membership row goes: the guard rejects timer stop/discard once the member is gone.
+      removedTimers = await discardTimersForTeamMember(id, client);
       result = await client.query(q, [id, req.user?.id, req.user?.team_id]);
 
       // An outdated remove_team_member() definition can return normally without
@@ -1362,6 +1388,7 @@ export default class TeamMembersController extends WorklenzControllerBase {
       }
 
       await client.query("COMMIT");
+      notifyDiscardedTimers(removedTimers);
     } catch (error) {
       await client.query("ROLLBACK");
       throw error;
@@ -2245,9 +2272,7 @@ export default class TeamMembersController extends WorklenzControllerBase {
 
         // Check Business plan limits first - Business plans override AppSumo lifetime limits
         if (
-          !subscriptionData.is_credit &&
-          !subscriptionData.is_custom &&
-          subscriptionData.subscription_status === "active"
+          shouldEnforceSeatLimit(subscriptionData)
         ) {
           const effectiveUserLimit = getTeamMemberSeatLimit(subscriptionData);
           if (currentCount + 1 > effectiveUserLimit) {
@@ -2291,6 +2316,7 @@ export default class TeamMembersController extends WorklenzControllerBase {
         }
       }
 
+      let discardedTimers: IDiscardedTimers = { userId: "", taskIds: [] };
       const client = await db.pool.connect();
       try {
         await client.query("BEGIN");
@@ -2308,9 +2334,10 @@ export default class TeamMembersController extends WorklenzControllerBase {
         // Phase 6: deactivating a member clears their PM elevation (query.active === true branch).
         if (data && data.active === false) {
           await revokeConnectionsForTeamMember(req.params.id, req.user?.id, client);
-          await discardTimersForTeamMember(req.params.id, client);
+          discardedTimers = await discardTimersForTeamMember(req.params.id, client);
         }
         await client.query("COMMIT");
+        notifyDiscardedTimers(discardedTimers);
       } catch (error) {
         await client.query("ROLLBACK");
         throw error;
@@ -2369,9 +2396,7 @@ export default class TeamMembersController extends WorklenzControllerBase {
 
         // Check Business plan limits first - Business plans override AppSumo lifetime limits
         if (
-          !subscriptionData.is_credit &&
-          !subscriptionData.is_custom &&
-          subscriptionData.subscription_status === "active"
+          shouldEnforceSeatLimit(subscriptionData)
         ) {
           const effectiveUserLimit = getTeamMemberSeatLimit(subscriptionData);
           if (currentCount + 1 > effectiveUserLimit) {
@@ -2474,6 +2499,7 @@ export default class TeamMembersController extends WorklenzControllerBase {
         }
       }
 
+      let discardedTimers: IDiscardedTimers = { userId: "", taskIds: [] };
       const client = await db.pool.connect();
       try {
         await client.query("BEGIN");
@@ -2491,9 +2517,10 @@ export default class TeamMembersController extends WorklenzControllerBase {
         // Phase 6: deactivating a member clears their PM elevation.
         if (data && data.active === false) {
           await revokeConnectionsForTeamMember(req.params.id, req.user?.id, client);
-          await discardTimersForTeamMember(req.params.id, client);
+          discardedTimers = await discardTimersForTeamMember(req.params.id, client);
         }
         await client.query("COMMIT");
+        notifyDiscardedTimers(discardedTimers);
       } catch (error) {
         await client.query("ROLLBACK");
         throw error;
@@ -2773,9 +2800,7 @@ export default class TeamMembersController extends WorklenzControllerBase {
 
       // Check seat availability for active subscriptions (Business plans override LTD limits)
       if (
-        !subscriptionData.is_credit &&
-        !subscriptionData.is_custom &&
-        subscriptionData.subscription_status === "active"
+        shouldEnforceSeatLimit(subscriptionData)
       ) {
         const currentCount = parseInt(subscriptionData.current_count) || 0;
         const effectiveUserLimit = getTeamMemberSeatLimit(subscriptionData);
@@ -3104,9 +3129,7 @@ export default class TeamMembersController extends WorklenzControllerBase {
 
         // Check seat availability for active subscriptions (Business plans override LTD limits)
         if (
-          !subscriptionData.is_credit &&
-          !subscriptionData.is_custom &&
-          subscriptionData.subscription_status === "active"
+          shouldEnforceSeatLimit(subscriptionData)
         ) {
           const updatedCount =
             parseInt(subscriptionData.current_count) + incrementBy;

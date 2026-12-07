@@ -247,5 +247,7 @@
   "lkrCancelling": "您的订阅不会续订，将于 {{date}} 结束",
   "lkrPaymentFailed": "您的上次付款失败。请更新银行卡以保留您的套餐。",
   "lkrNextBilling": "下次付款日期：{{date}}",
-  "lkrCard": "银行卡：{{card}}"
+  "lkrCard": "银行卡：{{card}}",
+  "lkrLoadFailed": "无法加载您的订阅详情。",
+  "lkrRetry": "重试"
 }

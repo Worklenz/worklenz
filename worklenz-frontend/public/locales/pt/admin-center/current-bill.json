@@ -247,5 +247,7 @@
   "lkrCancelling": "Sua assinatura não será renovada e termina em {{date}}",
   "lkrPaymentFailed": "Seu último pagamento falhou. Atualize seu cartão para manter seu plano.",
   "lkrNextBilling": "Próximo pagamento em {{date}}",
-  "lkrCard": "Cartão: {{card}}"
+  "lkrCard": "Cartão: {{card}}",
+  "lkrLoadFailed": "Não foi possível carregar os detalhes da sua assinatura.",
+  "lkrRetry": "Tentar novamente"
 }

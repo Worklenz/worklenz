@@ -239,5 +239,7 @@
   "lkrCancelling": "Il tuo abbonamento non verrà rinnovato e termina il {{date}}",
   "lkrPaymentFailed": "L'ultimo pagamento non è riuscito. Aggiorna la carta per mantenere il tuo piano.",
   "lkrNextBilling": "Prossimo pagamento il {{date}}",
-  "lkrCard": "Carta: {{card}}"
+  "lkrCard": "Carta: {{card}}",
+  "lkrLoadFailed": "Impossibile caricare i dettagli del tuo abbonamento.",
+  "lkrRetry": "Riprova"
 }

@@ -247,5 +247,7 @@
   "lkrCancelling": "Votre abonnement ne sera pas renouvelé et prend fin le {{date}}",
   "lkrPaymentFailed": "Votre dernier paiement a échoué. Mettez à jour votre carte pour conserver votre forfait.",
   "lkrNextBilling": "Prochain paiement le {{date}}",
-  "lkrCard": "Carte : {{card}}"
+  "lkrCard": "Carte : {{card}}",
+  "lkrLoadFailed": "Impossible de charger les détails de votre abonnement.",
+  "lkrRetry": "Réessayer"
 }

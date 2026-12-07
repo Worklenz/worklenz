@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback, useEffect } from 'react';
+import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { adminCenterApiService } from '@/api/admin-center/admin-center.api.service';
 import {
   evt_billing_pause_plan,
@@ -744,20 +744,37 @@ const CurrentPlanDetails = () => {
   // DirectPay (LKR) subscribers are charged on a card by the license manager, so what they pay
   // each period and for how many users comes from their own subscription, not from billingInfo.
   const [lkrSubscription, setLkrSubscription] = useState<ILkrSubscription | null>(null);
+  const [lkrLoadFailed, setLkrLoadFailed] = useState(false);
+  const [lkrReloadKey, setLkrReloadKey] = useState(0);
   const isLkrBilling = !!billingInfo?.is_lkr_billing;
+  const lkrValidTill = billingInfo?.valid_till_date;
+  const lkrLoadedForRef = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (!isLkrBilling) return;
     let cancelled = false;
+    // A renewal moves the billing period: drop the previous record so its charge, status and
+    // next-payment date are never shown against the new period. Same period (retry) keeps it.
+    if (lkrLoadedForRef.current !== lkrValidTill) {
+      setLkrSubscription(null);
+      lkrLoadedForRef.current = lkrValidTill;
+    }
+    setLkrLoadFailed(false);
     billingApiService
       .getLkrSubscription()
       .then(res => {
-        if (!cancelled && res.done) setLkrSubscription(res.body ?? null);
+        if (cancelled) return;
+        if (res.done) setLkrSubscription(res.body ?? null);
+        else setLkrLoadFailed(true);
       })
-      .catch(error => logger.error('Failed to load the LKR subscription', error));
+      .catch(error => {
+        if (cancelled) return;
+        setLkrLoadFailed(true);
+        logger.error('Failed to load the LKR subscription', error);
+      });
     return () => {
       cancelled = true;
     };
-  }, [isLkrBilling, billingInfo?.valid_till_date]);
+  }, [isLkrBilling, lkrValidTill, lkrReloadKey]);
 
   const renderLkrSubscriptionDetails = useCallback(
     (sub: ILkrSubscription) => {
@@ -828,7 +845,18 @@ const CurrentPlanDetails = () => {
             defaultValue: 'Your plan is valid till {{date}}',
           })}
         </Typography.Text>
-        {billingInfo?.is_lkr_billing && lkrSubscription ? (
+        {billingInfo?.is_lkr_billing && lkrLoadFailed && !lkrSubscription ? (
+          <Flex align="center" gap={8} wrap>
+            <Typography.Text type="danger">
+              {t('lkrLoadFailed', {
+                defaultValue: 'We could not load your subscription details.',
+              })}
+            </Typography.Text>
+            <Button size="small" onClick={() => setLkrReloadKey(key => key + 1)}>
+              {t('lkrRetry', { defaultValue: 'Retry' })}
+            </Button>
+          </Flex>
+        ) : billingInfo?.is_lkr_billing && lkrSubscription ? (
           renderLkrSubscriptionDetails(lkrSubscription)
         ) : (
           billingInfo?.unit_price != null && (
@@ -859,6 +887,7 @@ const CurrentPlanDetails = () => {
     billingInfo?.total_used,
     billingInfo?.is_lkr_billing,
     lkrSubscription,
+    lkrLoadFailed,
     renderLkrSubscriptionDetails,
     t,
   ]);

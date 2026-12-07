@@ -1219,7 +1219,7 @@ export default class BillingController extends WorklenzControllerBase {
     }
     if (options.ownerId) {
       const members = await getActiveTeamMemberCount(options.ownerId);
-      const activeUsers = Number(members?.user_count) || 0;
+      const activeUsers = (Number(members?.user_count) || 0) + (Number(members?.free_count) || 0);
       if (seats < activeUsers) {
         throw new Error(`Seats cannot be fewer than your ${activeUsers} active users`);
       }

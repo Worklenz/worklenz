@@ -177,6 +177,8 @@
   "lkrPaymentFailed": "Your last payment failed. Update your card to keep your plan.",
   "lkrNextBilling": "Next payment on {{date}}",
   "lkrCard": "Card: {{card}}",
+  "lkrLoadFailed": "We could not load your subscription details.",
+  "lkrRetry": "Retry",
   "unitPrice": "LKR {{price}} / user / month",
   "totalUsed": "Members: {{count}}",
   "business-trial-start": "Start Free Trial",

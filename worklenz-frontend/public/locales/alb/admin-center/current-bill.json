@@ -247,5 +247,7 @@
   "lkrCancelling": "Abonimi juaj nuk do të rinovohet dhe përfundon më {{date}}",
   "lkrPaymentFailed": "Pagesa juaj e fundit dështoi. Përditësoni kartën për të mbajtur planin tuaj.",
   "lkrNextBilling": "Pagesa e radhës më {{date}}",
-  "lkrCard": "Karta: {{card}}"
+  "lkrCard": "Karta: {{card}}",
+  "lkrLoadFailed": "Nuk mund t'i ngarkonim detajet e abonimit tuaj.",
+  "lkrRetry": "Provo përsëri"
 }

@@ -247,5 +247,7 @@
   "lkrCancelling": "Su suscripción no se renovará y finaliza el {{date}}",
   "lkrPaymentFailed": "Su último pago falló. Actualice su tarjeta para conservar su plan.",
   "lkrNextBilling": "Próximo pago el {{date}}",
-  "lkrCard": "Tarjeta: {{card}}"
+  "lkrCard": "Tarjeta: {{card}}",
+  "lkrLoadFailed": "No pudimos cargar los detalles de tu suscripción.",
+  "lkrRetry": "Reintentar"
 }
