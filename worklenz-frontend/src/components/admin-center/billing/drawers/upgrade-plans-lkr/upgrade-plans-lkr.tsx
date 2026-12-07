@@ -82,11 +82,11 @@ const UpgradePlansLKR: React.FC = () => {
   const isYearlyAvailable = [proTier, businessTier]
     .filter(tier => tier.per_user && isTierSellable(tier))
     .every(tier => tier.annual_per_user_price > 0);
-  const billingType: BillingPeriod = isYearlyAvailable && period === 'year' ? 'year' : 'month';
+  const planTerm: BillingPeriod = isYearlyAvailable && period === 'year' ? 'year' : 'month';
 
   /** What one user pays per billing period. */
   const periodUnitPrice = (tier: ILkrTierPricing): number =>
-    billingType === 'year' ? tier.annual_per_user_price : tier.monthly_per_user_price;
+    planTerm === 'year' ? tier.annual_per_user_price : tier.monthly_per_user_price;
 
   /** The amount the checkout will charge for the tier (the server recomputes it). */
   const checkoutAmount = (tier: ILkrTierPricing): number =>
@@ -225,7 +225,7 @@ const UpgradePlansLKR: React.FC = () => {
   const renderPrice = (planKey: PaidPlanKey, tagline: string) => {
     const tier = tierOf(planKey);
     const perMonth = tier.per_user
-      ? periodUnitPrice(tier) / (billingType === 'year' ? 12 : 1)
+      ? periodUnitPrice(tier) / (planTerm === 'year' ? 12 : 1)
       : tier.price;
     return (
       <>
@@ -237,7 +237,7 @@ const UpgradePlansLKR: React.FC = () => {
             ? tp('perUserPerMonth', { defaultValue: 'per user / month' })
             : tp('lkr.perMonth', { defaultValue: '/month' })}
         </Typography.Text>
-        {tier.per_user && billingType === 'year' && (
+        {tier.per_user && planTerm === 'year' && (
           <Typography.Text type="secondary" style={{ fontSize: '12px', display: 'block' }}>
             {tp('billedAnnually', {
               total: formatLkr(tier.annual_per_user_price),
@@ -247,11 +247,11 @@ const UpgradePlansLKR: React.FC = () => {
         )}
         {tier.per_user && (
           <Typography.Text strong style={{ fontSize: '13px', display: 'block', marginTop: '4px' }}>
-            {tp(billingType === 'year' ? 'totalAnnual' : 'totalMonthly', {
+            {tp(planTerm === 'year' ? 'totalAnnual' : 'totalMonthly', {
               count: seats,
               total: formatLkr(checkoutAmount(tier)),
               defaultValue:
-                billingType === 'year'
+                planTerm === 'year'
                   ? '{{total}} per year for {{count}} users'
                   : '{{total}} per month for {{count}} users',
             })}
@@ -293,7 +293,7 @@ const UpgradePlansLKR: React.FC = () => {
           })
         );
       }
-      const checkoutOptions = tier.per_user ? { seats, billingType } : {};
+      const checkoutOptions = tier.per_user ? { seats, billingType: planTerm } : {};
 
       const response = await billingApiService.createCardAddSession(
         amount,
@@ -356,7 +356,7 @@ const UpgradePlansLKR: React.FC = () => {
       // Store pending plan so billing page can charge card after DirectPay redirects back
       // Keyed by checkout session so two tabs cannot overwrite each other's selection.
       const pendingKey = response.body.orderId ? `dp_pending_plan:${response.body.orderId}` : 'dp_pending_plan';
-      localStorage.setItem(pendingKey, JSON.stringify({ plan: effectivePlan, amount, ...(checkoutOptions.seats ? { seats: checkoutOptions.seats, period: checkoutOptions.billingType } : {}) }));
+      localStorage.setItem(pendingKey, JSON.stringify({ plan: effectivePlan, amount, ...(checkoutOptions.seats ? { seats: checkoutOptions.seats, period: planTerm } : {}) }));
       window.location.href = paymentUrl;
     } catch (error: any) {
       setDirectPayLoading(false);
@@ -437,7 +437,7 @@ const UpgradePlansLKR: React.FC = () => {
           {isYearlyAvailable && (
             <Segmented<BillingPeriod>
               aria-label={tp('billingPeriod', { defaultValue: 'Billing period' })}
-              value={billingType}
+              value={planTerm}
               onChange={setPeriod}
               options={[
                 { label: tp('monthly', { defaultValue: 'Monthly' }), value: 'month' },

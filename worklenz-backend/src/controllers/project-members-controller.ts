@@ -91,7 +91,7 @@ export default class ProjectMembersController extends WorklenzControllerBase {
     const q = `SELECT EXISTS(SELECT tmi.team_member_id
               FROM team_member_info_view AS tmi
                        JOIN teams AS t ON tmi.team_id = t.id
-              WHERE tmi.email = $1::TEXT
+              WHERE LOWER(tmi.email) = LOWER($1::TEXT)
                 AND tmi.active = true
                 AND t.user_id = $2::UUID);`;
     const result = await db.query(q, [email, owner_id]);
