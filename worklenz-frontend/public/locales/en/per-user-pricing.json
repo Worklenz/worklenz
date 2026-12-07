@@ -101,5 +101,9 @@
   },
   "decreaseUsers": "Decrease users",
   "increaseUsers": "Increase users",
-  "freeLimitHint": "The Free plan supports up to {{count}} users. Remove users to switch to Free."
+  "freeLimitHint": "The Free plan supports up to {{count}} users. Remove users to switch to Free.",
+  "lkr": {
+    "perMonth": "/month",
+    "maxUsers": "This plan supports up to {{count}} users. Reduce the number of users to continue."
+  }
 }

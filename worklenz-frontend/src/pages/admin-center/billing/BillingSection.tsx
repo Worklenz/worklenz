@@ -57,7 +57,12 @@ const BillingSection: React.FC = React.memo(() => {
       const pending = localStorage.getItem('dp_pending_plan');
       if (pending) {
         localStorage.removeItem('dp_pending_plan');
-        const { plan, amount } = JSON.parse(pending) as { plan: string; amount: number };
+        const { plan, amount, seats, billingType } = JSON.parse(pending) as {
+          plan: string;
+          amount: number;
+          seats?: number;
+          billingType?: 'month' | 'year';
+        };
         const description = isCardAlreadyExists
           ? 'Card already exists in DirectPay. Checking for saved card...'
           : 'Processing your payment...';
@@ -101,7 +106,10 @@ const BillingSection: React.FC = React.memo(() => {
               const walletId = String((card as any).wallet_id ?? '');
               const cardId = String(card.card_id ?? '');
               console.log('[DirectPay] Webhook did not activate — falling back to payWithCard');
-              const payResult = await billingApiService.payWithCard(walletId, cardId, payOrderId, amount, 'LKR', plan);
+              const payResult = await billingApiService.payWithCard(walletId, cardId, payOrderId, amount, 'LKR', plan, {
+                seats,
+                billingType,
+              });
               if (payResult.done) {
                 notification.success({ message: 'Payment successful', description: 'Your plan has been activated.' });
                 dispatch(verifyAuthentication());

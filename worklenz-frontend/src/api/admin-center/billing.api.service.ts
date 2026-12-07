@@ -97,6 +97,46 @@ export interface IPerUserPlansResponse {
   has_billing_subscription: boolean;
 }
 
+/** One paid tier of the LKR (DirectPay) plans. `per_user` tiers are sold per user; others are flat. */
+export interface ILkrTierPricing {
+  display_name: string;
+  /** Flat monthly price; 0 for per-user tiers. */
+  price: number;
+  per_user: boolean;
+  monthly_per_user_price: number;
+  annual_per_user_price: number;
+  max_users: number | null;
+}
+
+export interface ILkrPricingResponse {
+  free: { display_name: string; price: number };
+  pro: ILkrTierPricing;
+  business: ILkrTierPricing;
+}
+
+/** Seats and billing period chosen for a per-user LKR plan. */
+export interface ILkrCheckoutOptions {
+  seats?: number;
+  billingType?: 'month' | 'year';
+}
+
+/** The owner's current DirectPay (LKR) subscription, as shown on the billing page. */
+export interface ILkrSubscription {
+  status: 'active' | 'past_due' | 'suspended' | 'cancelling' | 'pending';
+  billing_type: 'month' | 'year';
+  currency: string;
+  /** Amount charged each billing period. */
+  rate: number;
+  /** Seats paid for on per-user plans; a cap on legacy flat plans. */
+  user_limit: number | null;
+  pricing_model: 'flat' | 'per_user';
+  end_date: string | null;
+  next_billing_date: string | null;
+  auto_renew: boolean | null;
+  card_number_masked: string | null;
+  card_brand: string | null;
+}
+
 const rootUrl = `${API_BASE_URL}/billing`;
 export const billingApiService = {
   /** Per-user plans sold on Paddle Billing; `plans` is empty until they are activated. */
@@ -202,20 +242,8 @@ export const billingApiService = {
    * Get LKR (local) pricing for Free, Pro, and Business plans.
    * This is a simplified endpoint used by the LKR upgrade modal.
    */
-  async getLkrPricing(): Promise<
-    IServerResponse<{
-      free: { display_name: string; price: number };
-      pro: { display_name: string; price: number };
-      business: { display_name: string; price: number };
-    }>
-  > {
-    const response = await apiClient.get<
-      IServerResponse<{
-        free: { display_name: string; price: number };
-        pro: { display_name: string; price: number };
-        business: { display_name: string; price: number };
-      }>
-    >(`${rootUrl}/lkr-pricing`);
+  async getLkrPricing(): Promise<IServerResponse<ILkrPricingResponse>> {
+    const response = await apiClient.get<IServerResponse<ILkrPricingResponse>>(`${rootUrl}/lkr-pricing`);
     return response.data;
   },
 
@@ -227,7 +255,8 @@ export const billingApiService = {
   async createCardAddSession(
     amount?: number,
     doInitialPayment?: boolean,
-    plan?: string
+    plan?: string,
+    options: ILkrCheckoutOptions = {}
   ): Promise<
     IServerResponse<{
       sessionData?: any;
@@ -259,6 +288,8 @@ export const billingApiService = {
       amount,
       doInitialPayment,
       ...(plan ? { plan } : {}),
+      ...(options.seats ? { seats: options.seats } : {}),
+      ...(options.billingType ? { billing_type: options.billingType } : {}),
     });
     return response.data;
   },
@@ -379,7 +410,8 @@ export const billingApiService = {
     orderId: string,
     amount: number,
     currency: string = 'LKR',
-    plan?: string
+    plan?: string,
+    options: ILkrCheckoutOptions = {}
   ): Promise<
     IServerResponse<{
       status: number;
@@ -428,7 +460,16 @@ export const billingApiService = {
       amount: String(amount),
       currency,
       ...(plan ? { plan } : {}),
+      ...(options.seats ? { seats: options.seats } : {}),
+      ...(options.billingType ? { billing_type: options.billingType } : {}),
     });
+    return response.data;
+  },
+
+  async getLkrSubscription(): Promise<IServerResponse<ILkrSubscription | null>> {
+    const response = await apiClient.get<IServerResponse<ILkrSubscription | null>>(
+      `${rootUrl}/lkr-subscription`
+    );
     return response.data;
   },
 

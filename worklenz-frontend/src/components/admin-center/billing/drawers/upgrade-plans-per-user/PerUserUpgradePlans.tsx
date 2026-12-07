@@ -65,7 +65,7 @@ interface PerUserUpgradePlansProps {
   data: IPerUserPlansResponse;
 }
 
-interface SeatStepperProps {
+export interface SeatStepperProps {
   value: number;
   min: number;
   labelId: string;
@@ -73,7 +73,7 @@ interface SeatStepperProps {
 }
 
 /** Compact "- 5 +" control. Values below the minimum are not accepted. */
-const SeatStepper: React.FC<SeatStepperProps> = ({ value, min, labelId, onChange }) => {
+export const SeatStepper: React.FC<SeatStepperProps> = ({ value, min, labelId, onChange }) => {
   const { t } = useTranslation('per-user-pricing');
   const clamp = (next: number) => Math.min(MAX_SEATS, Math.max(min, Math.floor(next) || min));
   return (

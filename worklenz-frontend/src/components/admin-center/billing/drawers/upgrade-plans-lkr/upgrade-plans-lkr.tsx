@@ -1,4 +1,4 @@
-import { Button, Card, Col, Row, Tag, Typography, message } from '@/shared/antd-imports';
+import { Button, Card, Col, Flex, Row, Segmented, Tag, Typography, message } from '@/shared/antd-imports';
 import React, { useState } from 'react';
 import './upgrade-plans-lkr.css';
 import { CheckCircleFilled } from '@/shared/antd-imports';
@@ -14,14 +14,37 @@ import logger from '@/utils/errorLogger';
 import { setSession } from '@/utils/session-helper';
 import { authApiService } from '@/api/auth/auth.api.service';
 import { setUser } from '@/features/user/userSlice';
-import { billingApiService } from '@/api/admin-center/billing.api.service';
+import { billingApiService, type ILkrTierPricing } from '@/api/admin-center/billing.api.service';
+import { SeatStepper } from '../upgrade-plans-per-user/PerUserUpgradePlans';
 import { verifyAuthentication } from '@/features/auth/authSlice';
 import { ILocalPlans } from '@/shared/constants';
+
+type PaidPlanKey = 'pro' | 'startup';
+type BillingPeriod = 'month' | 'year';
+
+const EMPTY_TIER: ILkrTierPricing = {
+  display_name: '',
+  price: 0,
+  per_user: false,
+  monthly_per_user_price: 0,
+  annual_per_user_price: 0,
+  max_users: null,
+};
+
+const formatLkr = (amount: number): string =>
+  `LKR ${Math.round(amount).toLocaleString('en-US')}`;
+
+/** A tier can be bought online once it has a price: per user, or the legacy flat monthly one. */
+const isTierSellable = (tier: ILkrTierPricing): boolean =>
+  tier.per_user ? tier.monthly_per_user_price > 0 : tier.price > 0;
 
 const UpgradePlansLKR: React.FC = () => {
   const dispatch = useAppDispatch();
   const themeMode = useAppSelector((state: RootState) => state.themeReducer.mode);
   const { t } = useTranslation(['admin-center/current-bill', 'pricing-modal']);
+  const { t: tp } = useTranslation('per-user-pricing');
+  const billingInfo = useAppSelector((state: RootState) => state.adminCenterReducer.billingInfo);
+  const activeUsers = Math.max(1, billingInfo?.total_used ?? 1);
   const userTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const userCurrency = timeZoneCurrencyMap[userTimeZone] || 'LKR';
 
@@ -36,13 +59,38 @@ const UpgradePlansLKR: React.FC = () => {
   const [lkrPricingLoading, setLkrPricingLoading] = useState<boolean>(true);
   const [lkrPricingError, setLkrPricingError] = useState<string | null>(null);
   const [freePrice] = useState<number>(0);
-  const [proPrice, setProPrice] = useState<number>(0);
-  const [businessPrice, setBusinessPrice] = useState<number>(0);
+  const [proTier, setProTier] = useState<ILkrTierPricing>(EMPTY_TIER);
+  const [businessTier, setBusinessTier] = useState<ILkrTierPricing>(EMPTY_TIER);
+  const [period, setPeriod] = useState<BillingPeriod>('year');
+  const [seats, setSeats] = useState<number>(activeUsers);
+  const [seatsEdited, setSeatsEdited] = useState(false);
+
+  // Never leave the seat count below the team's usage (billing info can arrive after mount).
+  React.useEffect(() => {
+    if (!seatsEdited) setSeats(activeUsers);
+    else setSeats(current => Math.max(current, activeUsers));
+  }, [activeUsers, seatsEdited]);
 
   const currentSession = useAuthService().getCurrentSession();
 
-  const hasValidPricing = businessPrice > 0;
-  const hasValidProPricing = proPrice > 0;
+  const hasValidPricing = isTierSellable(businessTier);
+  const hasValidProPricing = isTierSellable(proTier);
+  const hasPerUserTier = proTier.per_user || businessTier.per_user;
+  const tierOf = (planKey: PaidPlanKey): ILkrTierPricing => (planKey === 'pro' ? proTier : businessTier);
+
+  // Yearly billing is offered only when every per-user tier on sale has a yearly price.
+  const isYearlyAvailable = [proTier, businessTier]
+    .filter(tier => tier.per_user && isTierSellable(tier))
+    .every(tier => tier.annual_per_user_price > 0);
+  const billingType: BillingPeriod = isYearlyAvailable && period === 'year' ? 'year' : 'month';
+
+  /** What one user pays per billing period. */
+  const periodUnitPrice = (tier: ILkrTierPricing): number =>
+    billingType === 'year' ? tier.annual_per_user_price : tier.monthly_per_user_price;
+
+  /** The amount the checkout will charge for the tier (the server recomputes it). */
+  const checkoutAmount = (tier: ILkrTierPricing): number =>
+    tier.per_user ? periodUnitPrice(tier) * seats : tier.price;
 
   const plans = {
     free: {
@@ -59,7 +107,7 @@ const UpgradePlansLKR: React.FC = () => {
     },
     pro: {
       title: t('pro', { defaultValue: 'Pro' }),
-      price: proPrice,
+      price: proTier.price,
       tagline: 'Best for small teams',
       features: [
         t('unlimitedProjects', { defaultValue: 'Unlimited Projects' }),
@@ -73,7 +121,7 @@ const UpgradePlansLKR: React.FC = () => {
     },
     startup: {
       title: t('business'),
-      price: businessPrice,
+      price: businessTier.price,
       tagline: 'Best for growing teams',
       features: [
         t('everythingInPro', { defaultValue: 'Everything in Pro, plus:' }),
@@ -158,8 +206,8 @@ const UpgradePlansLKR: React.FC = () => {
         const response = await billingApiService.getLkrPricing();
         if (response.done && response.body) {
           const { pro, business } = response.body;
-          setProPrice(pro?.price ?? 0);
-          setBusinessPrice(business?.price ?? 0);
+          setProTier(pro ?? EMPTY_TIER);
+          setBusinessTier(business ?? EMPTY_TIER);
         } else {
           setLkrPricingError('Failed to load pricing');
         }
@@ -172,6 +220,49 @@ const UpgradePlansLKR: React.FC = () => {
     };
     loadLkrPricing();
   }, []);
+
+  /** Price block of a paid card: per user (with the total for the chosen seats), or legacy flat. */
+  const renderPrice = (planKey: PaidPlanKey, tagline: string) => {
+    const tier = tierOf(planKey);
+    const perMonth = tier.per_user
+      ? periodUnitPrice(tier) / (billingType === 'year' ? 12 : 1)
+      : tier.price;
+    return (
+      <>
+        <Typography.Title level={1} style={cardStyles.price}>
+          {formatLkr(perMonth)}
+        </Typography.Title>
+        <Typography.Text type="secondary" style={cardStyles.subtitle}>
+          {tier.per_user
+            ? tp('perUserPerMonth', { defaultValue: 'per user / month' })
+            : tp('lkr.perMonth', { defaultValue: '/month' })}
+        </Typography.Text>
+        {tier.per_user && billingType === 'year' && (
+          <Typography.Text type="secondary" style={{ fontSize: '12px', display: 'block' }}>
+            {tp('billedAnnually', {
+              total: formatLkr(tier.annual_per_user_price),
+              defaultValue: 'billed annually ({{total}} per user / year)',
+            })}
+          </Typography.Text>
+        )}
+        {tier.per_user && (
+          <Typography.Text strong style={{ fontSize: '13px', display: 'block', marginTop: '4px' }}>
+            {tp(billingType === 'year' ? 'totalAnnual' : 'totalMonthly', {
+              count: seats,
+              total: formatLkr(checkoutAmount(tier)),
+              defaultValue:
+                billingType === 'year'
+                  ? '{{total}} per year for {{count}} users'
+                  : '{{total}} per month for {{count}} users',
+            })}
+          </Typography.Text>
+        )}
+        <Typography.Text type="secondary" style={{ fontSize: '14px', marginTop: '8px', display: 'block' }}>
+          {tagline}
+        </Typography.Text>
+      </>
+    );
+  };
 
   const renderFeature = (text: string, index: number) => (
     <div key={index} style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', marginBottom: '12px' }}>
@@ -188,13 +279,28 @@ const UpgradePlansLKR: React.FC = () => {
       const effectivePlan = planKey ?? (
         selectedPlan === ILocalPlans.PRO_ANNUAL || selectedPlan === ILocalPlans.PRO_MONTHLY ? 'pro' : 'startup'
       );
-      const amount = effectivePlan === 'pro' ? proPrice : businessPrice;
+      const tier = tierOf(effectivePlan);
+      const amount = checkoutAmount(tier);
 
       if (!amount || amount <= 0) {
         throw new Error('Invalid pricing. Please contact support.');
       }
+      if (tier.per_user && tier.max_users && seats > tier.max_users) {
+        throw new Error(
+          tp('lkr.maxUsers', {
+            count: tier.max_users,
+            defaultValue: 'This plan supports up to {{count}} users. Reduce the number of users to continue.',
+          })
+        );
+      }
+      const checkoutOptions = tier.per_user ? { seats, billingType } : {};
 
-      const response = await billingApiService.createCardAddSession(amount, false, effectivePlan);
+      const response = await billingApiService.createCardAddSession(
+        amount,
+        false,
+        effectivePlan,
+        checkoutOptions
+      );
 
       if (!response.done || !response.body) {
         throw new Error(response.message || 'Failed to create card add session');
@@ -210,7 +316,8 @@ const UpgradePlansLKR: React.FC = () => {
           orderId,
           amount,
           'LKR',
-          effectivePlan
+          effectivePlan,
+          checkoutOptions
         );
         if (!payResult.done) {
           setSavedCardFailed({ card_id: String(card_id), card_brand, card_number_masked });
@@ -247,7 +354,7 @@ const UpgradePlansLKR: React.FC = () => {
       if (!paymentUrl) throw new Error('No payment URL available from session data');
 
       // Store pending plan so billing page can charge card after DirectPay redirects back
-      localStorage.setItem('dp_pending_plan', JSON.stringify({ plan: effectivePlan, amount }));
+      localStorage.setItem('dp_pending_plan', JSON.stringify({ plan: effectivePlan, amount, ...checkoutOptions }));
       window.location.href = paymentUrl;
     } catch (error: any) {
       setDirectPayLoading(false);
@@ -323,6 +430,42 @@ const UpgradePlansLKR: React.FC = () => {
         </div>
       )}
 
+      {hasPerUserTier && (
+        <Flex justify="center" align="center" gap={24} wrap style={{ marginBottom: '1.5rem' }}>
+          {isYearlyAvailable && (
+            <Segmented<BillingPeriod>
+              aria-label={tp('billingPeriod', { defaultValue: 'Billing period' })}
+              value={billingType}
+              onChange={setPeriod}
+              options={[
+                { label: tp('monthly', { defaultValue: 'Monthly' }), value: 'month' },
+                { label: tp('annual', { defaultValue: 'Annual' }), value: 'year' },
+              ]}
+            />
+          )}
+          <Flex align="center" gap={8} wrap>
+            <Typography.Text id="lkr-seats-label">
+              {tp('seats', { defaultValue: 'Users' })}
+            </Typography.Text>
+            <SeatStepper
+              value={seats}
+              min={activeUsers}
+              labelId="lkr-seats-label"
+              onChange={next => {
+                setSeatsEdited(true);
+                setSeats(next);
+              }}
+            />
+            <Typography.Text type="secondary">
+              {tp('seatsHelp', {
+                count: activeUsers,
+                defaultValue: 'Minimum {{count}} (your current active users)',
+              })}
+            </Typography.Text>
+          </Flex>
+        </Flex>
+      )}
+
       <Row justify="center" gutter={[24, 32]}>
         {/* Free Plan */}
         <Col xs={24} sm={20} md={8} lg={8} xl={8} style={{ minWidth: 260, maxWidth: 320 }}>
@@ -386,15 +529,7 @@ const UpgradePlansLKR: React.FC = () => {
               <div style={{ flex: 1 }}>
                 <div style={{ marginBottom: '16px' }}>
                   {hasValidProPricing ? (
-                    <>
-                      <Typography.Title level={1} style={cardStyles.price}>
-                        {userCurrency} {plans.pro.price.toLocaleString()}
-                      </Typography.Title>
-                      <Typography.Text type="secondary" style={cardStyles.subtitle}>/month</Typography.Text>
-                      <Typography.Text type="secondary" style={{ fontSize: '14px', marginTop: '8px', display: 'block' }}>
-                        {plans.pro.tagline}
-                      </Typography.Text>
-                    </>
+                    renderPrice('pro', plans.pro.tagline)
                   ) : (
                     <div style={{ textAlign: 'center' as const }}>
                       <Typography.Title level={3} style={{ margin: 0, color: '#8c8c8c' }}>Contact Sales</Typography.Title>
@@ -441,15 +576,7 @@ const UpgradePlansLKR: React.FC = () => {
               <div style={{ flex: 1 }}>
                 <div style={{ marginBottom: '16px' }}>
                   {hasValidPricing ? (
-                    <>
-                      <Typography.Title level={1} style={cardStyles.price}>
-                        {userCurrency} {plans.startup.price.toLocaleString()}
-                      </Typography.Title>
-                      <Typography.Text type="secondary" style={cardStyles.subtitle}>/month</Typography.Text>
-                      <Typography.Text type="secondary" style={{ fontSize: '14px', marginTop: '8px', display: 'block' }}>
-                        {plans.startup.tagline}
-                      </Typography.Text>
-                    </>
+                    renderPrice('startup', plans.startup.tagline)
                   ) : (
                     <div style={{ textAlign: 'center' as const }}>
                       <Typography.Title level={3} style={{ margin: 0, color: '#8c8c8c' }}>Contact Sales</Typography.Title>
