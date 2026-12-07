@@ -31,9 +31,10 @@ export type ClientPortalDataUpdatedPayload = {
 };
 
 /** Rooms that may receive a Client Portal event for one client: the team's Owners/Admins and that client. */
-export function emitToClientPortalRooms(io: Server, teamId: string | undefined, clientId: string | undefined, event: string, payload: unknown) {
+export function emitToClientPortalRooms(io: Server, teamId: string | undefined, clientId: string | undefined, event: string, payload: unknown, extraRooms: string[] = []) {
   if (!teamId || !clientId) return; // never fall back to a broadcast
-  io.to(clientPortalTeamRoomName(teamId))
-    .to(clientPortalClientRoomName(teamId, clientId))
-    .emit(event, payload);
+  // Chained rooms are de-duplicated by Socket.IO, so a socket in several of them gets one copy.
+  let target = io.to(clientPortalTeamRoomName(teamId)).to(clientPortalClientRoomName(teamId, clientId));
+  for (const room of extraRooms) target = target.to(room);
+  target.emit(event, payload);
 }
