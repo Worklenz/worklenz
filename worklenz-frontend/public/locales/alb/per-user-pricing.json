@@ -104,5 +104,7 @@
     "content": "Plani juaj me pagesë përfundon dhe humbisni veçoritë me pagesë, përfshirë projektet mbi kufirin e Free. Kjo nuk mund të zhbëhet këtu.",
     "ok": "Kalo te Free",
     "cancel": "Mbaj planin aktual"
-  }
+  },
+  "offerUnavailable": "Oferta juaj për përmirësim nuk është e disponueshme për momentin.",
+  "retryOffer": "Provo përsëri"
 }

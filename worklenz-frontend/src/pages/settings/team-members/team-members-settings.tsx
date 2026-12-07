@@ -315,7 +315,7 @@ const TeamMembersSettings = () => {
   const handleSeatLimitUpgrade = () => {
     setSeatLimitModalOpen(false);
     setSeatLimitData(null);
-    dispatch(toggleUpgradeModal());
+    dispatch(toggleUpgradeModal('team_members_settings'));
   };
 
   const handleSeatLimitDeactivate = () => {
@@ -1045,7 +1045,7 @@ const TeamMembersSettings = () => {
                           trackAppSumoEvent(AppSumoUpsellEvents.UPGRADE_NOW_CLICKED, { feature: 'seat_limit_team_members' });
                           trackAppSumoEvent(AppSumoUpsellEvents.SEAT_LIMIT_ADD_MORE_CLICKED, { feature: 'team_members' });
                         }
-                        dispatch(toggleUpgradeModal());
+                        dispatch(toggleUpgradeModal('team_members_settings'));
                       }}
                     >
                       {t('seatLimitPopoverCta', { defaultValue: 'Upgrade Now' })}

@@ -104,5 +104,7 @@
   "totalMonthly_one": "{{count}} 位用户，每月 {{total}}",
   "totalMonthly_other": "{{count}} 位用户，每月 {{total}}",
   "totalAnnual_one": "{{count}} 位用户，每年 {{total}}",
-  "totalAnnual_other": "{{count}} 位用户，每年 {{total}}"
+  "totalAnnual_other": "{{count}} 位用户，每年 {{total}}",
+  "offerUnavailable": "您的升级优惠目前不可用。",
+  "retryOffer": "重试"
 }

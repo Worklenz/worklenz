@@ -1,3 +1,4 @@
+import { LICENSING_SETTINGS } from "../licensing_settings";
 import { PlanSourceKind, PlanTier } from "./types";
 
 /**
@@ -152,6 +153,13 @@ export const FEATURE_KEYS = Object.keys(FEATURE_REGISTRY) as FeatureKey[];
 export const FREE_MEMBER_LIMIT = 5;
 export const FREE_PROJECT_LIMIT = 3;
 export const UNLIMITED = -1;
+
+export const CUSTOM_FIELDS_PER_PROJECT: Record<PlanTier, number> = {
+  free: 0,
+  pro: LICENSING_SETTINGS.CUSTOM_FIELDS_LIMIT,
+  business: UNLIMITED,
+  enterprise: UNLIMITED,
+};
 
 /** Default guest allowance per tier (-1 = unlimited). */
 export const TIER_GUEST_LIMIT: Record<PlanTier, number> = {

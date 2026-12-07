@@ -82,7 +82,7 @@ const TaskExportSettingsSection = ({ projectId }: TaskExportSettingsSectionProps
   );
 
   const handleUpgradeClick = useCallback(() => {
-    dispatch(toggleUpgradeModal());
+    dispatch(toggleUpgradeModal('task_export_settings_section'));
   }, [dispatch]);
 
   const fetchJobs = useCallback(async () => {

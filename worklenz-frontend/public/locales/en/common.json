@@ -178,5 +178,82 @@
   "sidebarUpgradeLabel": "UPGRADE",
   "sidebarUpgradeTooltip": "Upgrade your plan",
   "sidebarTrialTooltip_one": "{{count}} day left in your trial",
-  "sidebarTrialTooltip_other": "{{count}} days left in your trial"
+  "sidebarTrialTooltip_other": "{{count}} days left in your trial",
+  "trialRequestFailed": "Unable to confirm your trial status.",
+  "retry": "Try again",
+  "ltdBusinessTrial": "Try Business free for 14 days",
+  "askAdminToUpgradeSuccess": "Upgrade request sent to your workspace admin",
+  "askAdminToUpgradeError": "Failed to send upgrade request",
+  "day13Modal": {
+    "title": "Your Business trial ends tomorrow",
+    "subtitleWithDate": "Your Business trial ends on {{date}}. Keep Business to retain your workflows, client portal, and finance tools without interruption.",
+    "subtitle": "Keep Business to retain your workflows, client portal, and finance tools without interruption.",
+    "keepBusiness": "Keep Business",
+    "maybeLater": "Maybe later"
+  },
+  "lockedWidgets": {
+    "hideFor30Days": "Hide for 30 days",
+    "menuAria": "Widget options",
+    "unlockCta": "Unlock with Business",
+    "team_utilization": {
+      "title": "Team utilization"
+    },
+    "project_margin": {
+      "title": "Project margin"
+    },
+    "client_portal_activity": {
+      "title": "Client portal activity"
+    }
+  },
+  "memberOverage": {
+    "summary": "Your plan covers {{seats}} members, you have {{count}}.",
+    "manageMembers": "Manage members",
+    "upgradeToBusiness": "Upgrade to Business",
+    "savedSuccess": "Member access updated successfully",
+    "savedError": "Failed to update member access",
+    "title": "Manage team member access",
+    "selectHint": "Select up to {{seats}} members to keep full access.",
+    "noNonAdminMembers": "No non-admin members to select.",
+    "saveSelection": "Save selection",
+    "ownerTag": "Owner",
+    "adminTag": "Admin"
+  },
+  "readOnlyAccessBanner": "Your access is read-only — ask your admin",
+  "trialCountdown": {
+    "day13MemberNotice": "Your admin's trial ends {{date}}",
+    "day13AdminTitle": "Your Business trial ends tomorrow.",
+    "keepBusiness": "Keep Business",
+    "day10AdminTitle": "{{days}} days left on Business. Keep your features when the trial ends."
+  },
+  "trialEnd": {
+    "title": "Your Business trial ended",
+    "subtitle": "Upgrade to restore Business features or continue on your current plan.",
+    "restoreBusiness": "Restore Business",
+    "continueOnPlan": "Continue on {{plan}}"
+  },
+  "trialUpgradeModal": {
+    "trialStarted": "Your 14-day Business trial has started.",
+    "trialStartFailed": "Unable to start Business trial.",
+    "startFreeTrial": "Start 14-day free trial",
+    "comparePlans": "Compare plans",
+    "ltdMemberOffer": "Life Time Deal member offer",
+    "startLtdTrial": "Try Business free for 14 days",
+    "seeLtdUpgrade": "See Life Time Deal upgrade",
+    "upgradeLtdPrimary": "Upgrade Life Time Deal to Business",
+    "maybeLater": "Maybe later",
+    "upgradeToBusiness": "Upgrade to Business",
+    "businessBadge": "Business",
+    "previewUtilization": "Team utilization",
+    "previewMargin": "Project margin",
+    "title": "Unlock the full Worklenz Business suite",
+    "subtitle": "Manage client portals, track project profitability, and balance team workload in one place.",
+    "features": {
+      "utilization": "Resource & team utilization",
+      "margins": "Project budgets & margins",
+      "clientPortal": "Client portal & invoicing",
+      "customFields": "Custom fields & templates",
+      "billableTime": "Billable hours & rate cards",
+      "permissions": "Advanced roles & permissions"
+    }
+  }
 }

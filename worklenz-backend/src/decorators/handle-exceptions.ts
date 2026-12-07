@@ -1,3 +1,4 @@
+import { isReadOnlyAssignmentError, readOnlyAssignmentError } from "../shared/read-only-assignment";
 import WorklenzControllerBase from "../controllers/worklenz-controller-base";
 import {ServerResponse} from "../models/server-response";
 import {DEFAULT_ERROR_MESSAGE} from "../shared/constants";
@@ -60,6 +61,9 @@ function withDevCause(message: string, error: any): string {
 }
 
 async function handleError(error: any, res: Response, opt: any, req: any) {
+  if (isReadOnlyAssignmentError(error)) {
+    return res.status(403).send(new ServerResponse(false, { error_code: readOnlyAssignmentError.error_code }, readOnlyAssignmentError.message));
+  }
   const securityRejection = await handleSecurityPolicyError(error, req.user?.team_id, req.user?.id);
   if (securityRejection) {
     return res.status(securityRejection.status).send(new ServerResponse(

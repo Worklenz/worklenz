@@ -11,6 +11,7 @@ import safeControllerFunction from "../../shared/safe-controller-function";
 import { requireProjectPermission } from "../../middlewares/validators/require-project-permission";
 import projectMemberValidator from "../../middlewares/validators/project-member-validator";
 import verifyProjectAccess from "../../middlewares/verify-project-access";
+import { requireWritableMember } from "../../middlewares/read-only-member-middleware";
 import projectFilesApiRouter from "./project-files-api-router";
 import projectLinksApiRouter from "./project-links-api-router";
 import projectSavedViewsApiRouter from "./project-saved-views-api-router";
@@ -21,10 +22,12 @@ const projectsApiRouter = express.Router();
 // db changes. One time only
 projectsApiRouter.get(
   "/update-exist-phase-colors",
+  requireWritableMember,
   safeControllerFunction(ProjectsController.updateExistPhaseColors),
 );
 projectsApiRouter.get(
   "/update-exist-sort-order",
+  requireWritableMember,
   safeControllerFunction(ProjectsController.updateExistSortOrder),
 );
 

@@ -53,3 +53,11 @@ export { default as ReportingMembersController } from "../controllers/reporting/
 export { default as ReportingAllocationController } from "../controllers/reporting/reporting-allocation-controller";
 export { sendEmailEnhanced } from "../shared/email";
 export { getOrganizationLogoUrl } from "../shared/email-templates";
+export {
+  registerPrivateExtensions,
+  type IAppSumoService,
+  type IAppSumoLtdEntitlementService,
+  type IAppSumoMigrationService,
+  type ISignupEmailDomainPolicy,
+  type IPrivateExtensionsRegistration,
+} from "../shared/private-extensions";

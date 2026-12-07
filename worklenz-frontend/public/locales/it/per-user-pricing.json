@@ -101,5 +101,7 @@
   },
   "decreaseUsers": "Riduci utenti",
   "increaseUsers": "Aumenta utenti",
-  "freeLimitHint": "Il piano Free supporta fino a {{count}} utenti. Rimuovi utenti per passare a Free."
+  "freeLimitHint": "Il piano Free supporta fino a {{count}} utenti. Rimuovi utenti per passare a Free.",
+  "offerUnavailable": "L’offerta di upgrade non è al momento disponibile.",
+  "retryOffer": "Riprova"
 }
