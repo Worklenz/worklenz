@@ -1299,8 +1299,10 @@ export default class BillingController extends WorklenzControllerBase {
       [ownerId]
     );
 
+    let activeSubscriptionId: string | undefined;
     if (existingResult.rows.length > 0) {
       const existing = existingResult.rows[0];
+      activeSubscriptionId = existing.id;
       // Paid time is only carried over for a plain renewal of the same terms. A change of seats,
       // period, model or plan restarts the term from today: extending the old end date would give
       // the new (larger) terms for time that was only paid at the old ones.
@@ -1350,8 +1352,25 @@ export default class BillingController extends WorklenzControllerBase {
          ) RETURNING id`,
         [ownerId, amount, userLimit, planTierId, billingType, periodMonths, pricingModel]
       );
+      activeSubscriptionId = insertResult.rows[0]?.id;
       console.log(`[activateLkrSubscription] Created new subscription=${insertResult.rows[0]?.id} for owner=${ownerId}`);
     }
+
+    // A past-due or suspended subscription this checkout replaces must stop being billed: the
+    // license manager's retry job would otherwise keep charging it and reactivate it next to the new
+    // one. Kept in step with the license manager's DirectPayController.retireReplacedSubscriptions.
+    if (activeSubscriptionId) await db.query(
+      `UPDATE licensing_custom_subs
+          SET status = 'cancelled',
+              auto_renew = FALSE,
+              next_retry_date = NULL,
+              cancellation_reason = 'Replaced by a new subscription',
+              cancelled_at = CURRENT_TIMESTAMP
+        WHERE user_id = $1
+          AND id <> $2
+          AND status IN ('past_due', 'suspended')`,
+      [ownerId, activeSubscriptionId]
+    );
 
     // Pro tier → ANNUAL_PRO, Business tier → ANNUAL_BUSINESS
     const licenseTypeKey = tierName === 'pro' ? 'ANNUAL_PRO' : 'ANNUAL_BUSINESS';

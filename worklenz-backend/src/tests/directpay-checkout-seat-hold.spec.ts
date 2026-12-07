@@ -97,6 +97,7 @@ jest.mock("../config/db", () => ({
 }));
 
 import axios from "axios";
+import db from "../config/db";
 import BillingController from "../controllers/billing-controller";
 import TeamMembersController from "../controllers/team-members-controller";
 import ProjectMembersController from "../controllers/project-members-controller";
@@ -219,6 +220,15 @@ describe("DirectPay checkout seat hold with concurrent invites", () => {
     // One lock for the checkout's recheck + hold; it is released before DirectPay is called.
     expect(mockState.lockEvents).toEqual(["acquire", "release"]);
     expect(mockState.hold).toBeNull();
+  });
+
+  it("cancels a past-due or suspended subscription that the activated one replaces", async () => {
+    await checkoutWithConcurrentInvite(async () => undefined);
+    const retire = jest.mocked(db.query).mock.calls.find(([sql]) =>
+      String(sql).includes("SET status = 'cancelled'"));
+    expect(retire).toBeDefined();
+    expect(String(retire![0])).toContain("status IN ('past_due', 'suspended')");
+    expect(retire![1]).toEqual(["owner-1", "sub-1"]);
   });
 
   it("without a checkout, a flat custom plan keeps its unenforced limit", async () => {
