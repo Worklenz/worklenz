@@ -45,7 +45,7 @@ exports.up = (pgm) => {
       access_token_hash            TEXT                                                NOT NULL UNIQUE,
       access_token_expires_at      TIMESTAMP WITH TIME ZONE                            NOT NULL,
       refresh_token_hash           TEXT                                                NOT NULL UNIQUE,
-      previous_refresh_token_hash  TEXT,
+      previous_refresh_token_hashes TEXT[]                  DEFAULT ARRAY[]::TEXT[]    NOT NULL,
       refresh_token_expires_at     TIMESTAMP WITH TIME ZONE                            NOT NULL,
       last_used_at                 TIMESTAMP WITH TIME ZONE,
       revoked_at                   TIMESTAMP WITH TIME ZONE,
@@ -53,6 +53,9 @@ exports.up = (pgm) => {
       created_at                   TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP  NOT NULL,
       updated_at                   TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP  NOT NULL
     );
+
+    ALTER TABLE mcp_authorization_codes
+      ADD COLUMN IF NOT EXISTS connection_id UUID REFERENCES mcp_connections ON DELETE SET NULL;
 
     CREATE UNIQUE INDEX IF NOT EXISTS uidx_mcp_connections_active_grant
       ON mcp_connections (client_id, user_id, team_id) WHERE revoked_at IS NULL;
@@ -108,8 +111,8 @@ exports.down = (pgm) => {
   pgm.sql(`
     DROP TABLE IF EXISTS mcp_idempotency_keys;
     DROP TABLE IF EXISTS mcp_tool_calls;
-    DROP TABLE IF EXISTS mcp_connections;
     DROP TABLE IF EXISTS mcp_authorization_codes;
+    DROP TABLE IF EXISTS mcp_connections;
     DROP TABLE IF EXISTS mcp_oauth_clients;
   `);
 };

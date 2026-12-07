@@ -6,7 +6,7 @@
     "description": "Dodaj ten adres URL w ustawieniach MCP swojego asystenta AI. Zostaniesz poproszony o zalogowanie się i wybór dostępu Tylko do odczytu lub Odczyt i zapis.",
     "copy": "Kopiuj adres URL",
     "copied": "Adres URL serwera MCP skopiowany do schowka.",
-    "copyFailed": "Nie udało się skopiować adresu URL. Skopiuj go ręcznie."
+    "copyFailed": "Nie udało się skopiować. Skopiuj ręcznie."
   },
   "planAlert": {
     "title": "Wymagany plan Business",
@@ -35,7 +35,10 @@
     "revokeTitle": "Odwołać dostęp asystenta AI?",
     "revokeDescription": "Spowoduje to natychmiastowe odłączenie {{clientName}} oraz unieważnienie jego tokenów dostępu i odświeżania.",
     "confirmRevoke": "Odwołaj",
-    "cancel": "Anuluj"
+    "cancel": "Anuluj",
+    "expires": "Wygasa, jeśli nieużywane",
+    "olderDuplicate": "Starsze",
+    "olderDuplicateHint": "Istnieje nowsze połączenie dla tego asystenta. Unieważnij to, jeśli nie jest już używane."
   },
   "empty": {
     "my": "Żaden asystent AI nie jest połączony z Twoim kontem w tym obszarze roboczym.",
@@ -50,22 +53,138 @@
     "revoked": "Połączenie odwołane."
   },
   "guide": {
-    "title": "Instrukcja konfiguracji: Claude i ChatGPT",
+    "title": "Połącz asystenta AI",
     "httpsNotice": "Klienci chmurowi, tacy jak ChatGPT i Claude.ai, wymagają publicznego adresu HTTPS (użyj tunelu do testów lokalnych).",
     "copySnippet": "Kopiuj",
-    "snippetCopied": "Fragment skopiowany do schowka.",
+    "snippetCopied": "Skopiowano do schowka.",
     "claude": {
-      "webTitle": "Claude.ai i Claude Desktop",
-      "step1": "Otwórz Ustawienia → Connectors → Add custom connector.",
-      "step2": "Wklej powyższy adres URL serwera MCP i kliknij Add / Connect.",
-      "step3": "Zaloguj się do Worklenz i wybierz dostęp Tylko do odczytu lub Odczyt i zapis.",
-      "cliTitle": "Claude Code (wiersz poleceń)"
+      "step1": "Otwórz Dostosuj → Connectors → Add custom connector.",
+      "step2": "Wpisz nazwę, wklej adres URL serwera MCP, kliknij Add, a następnie Connect.",
+      "confirmStep": "W Claude sprawdź dane, kliknij Add, a następnie Connect."
     },
     "chatgpt": {
       "step1": "Otwórz ChatGPT Plugins, kliknij przycisk +, a następnie wybierz Add custom MCP server.",
       "step2": "Wpisz nazwę (np. Worklenz) i wklej publiczny adres HTTPS serwera MCP w polu Connection.",
-      "step3": "Wybierz uwierzytelnianie OAuth, zaznacz \"I understand and want to continue\" i kliknij Create as a plugin.",
-      "step4": "Dokończ logowanie w Worklenz i wybierz dostęp Tylko do odczytu lub Odczyt i zapis."
+      "step3": "Wybierz uwierzytelnianie OAuth, zaznacz \"I understand and want to continue\" i kliknij Create as a plugin."
+    },
+    "signIn": "Zaloguj się do Worklenz i wybierz dostęp tylko do odczytu lub do odczytu i zapisu.",
+    "copyName": "Kopiuj nazwę: {{name}}",
+    "claudeCode": {
+      "step1": "Uruchom to polecenie w terminalu:",
+      "step2": "W Claude Code uruchom /mcp, wybierz worklenz i kliknij Authenticate."
+    },
+    "cursor": {
+      "step1": "Dodaj Worklenz do pliku konfiguracji MCP w Cursor (~/.cursor/mcp.json):",
+      "step2": "Otwórz ustawienia MCP w Cursor i rozpocznij logowanie dla worklenz."
+    },
+    "other": {
+      "tab": "Inne",
+      "step1": "W swoim asystencie dodaj zdalny serwer MCP (Streamable HTTP) i wklej adres URL serwera MCP.",
+      "step2": "Jeśli pojawi się pytanie o typ uwierzytelniania, wybierz OAuth."
+    },
+    "waiting": "Oczekiwanie na połączenie asystenta. Widok odświeży się sam.",
+    "connected": {
+      "title": "Połączono: {{client}}",
+      "tryAsking": "Wróć do asystenta i spróbuj zapytać:",
+      "done": "Gotowe"
+    },
+    "openStep": "Otwórz {{client}} z już wypełnionymi danymi:",
+    "addButton": "Dodaj do {{client}}",
+    "manual": "Dodaj ręcznie",
+    "vscode": {
+      "confirmStep": "W VS Code potwierdź instalację, uruchom serwer i zaloguj się.",
+      "manualStep": "Uruchom „MCP: Add Server” z palety poleceń, wybierz HTTP i wklej adres URL serwera MCP."
+    },
+    "chooseClient": "Wybierz asystenta"
+  },
+  "connect": "Połącz asystenta",
+  "capabilities": {
+    "title": "Co potrafi Twój asystent AI?",
+    "copyPrompt": "Kopiuj przykład",
+    "promptCopied": "Skopiowano przykład do schowka.",
+    "goals": {
+      "planDay": {
+        "title": "Zaplanuj mój dzień",
+        "prompt": "Co jest zaległe lub ma termin w tym tygodniu?"
+      },
+      "checkProject": {
+        "title": "Sprawdź projekt",
+        "prompt": "Podsumuj postęp w projekcie [nazwa projektu]."
+      },
+      "findThings": {
+        "title": "Wyszukiwanie",
+        "prompt": "Znajdź zadania dotyczące [temat]."
+      },
+      "timeBudget": {
+        "title": "Przegląd czasu i budżetu",
+        "prompt": "Ile czasu zarejestrowałem w tym tygodniu?"
+      },
+      "manageWork": {
+        "title": "Tworzenie i aktualizacja pracy",
+        "prompt": "Dodaj w [nazwa projektu] zadanie naprawy strony głównej z terminem na piątek."
+      },
+      "planSprints": {
+        "title": "Planowanie faz i sprintów",
+        "prompt": "Utwórz w [nazwa projektu] tygodniowy sprint od poniedziałku."
+      },
+      "keepRecords": {
+        "title": "Prowadzenie zapisów",
+        "prompt": "Zarejestruj 2 godziny w [nazwa zadania] i dodaj komentarz o wykonanej pracy."
+      },
+      "todos": {
+        "title": "Moje rzeczy do zrobienia",
+        "prompt": "Dodaj „Zadzwonić do klienta” do mojej listy rzeczy do zrobienia."
+      }
+    },
+    "actionCount": "Działania: {{total}}",
+    "actions": {
+      "get_my_tasks": "Przeglądanie swoich zadań",
+      "get_my_notifications": "Sprawdzanie powiadomień",
+      "get_my_todos": "Przeglądanie listy rzeczy do zrobienia",
+      "list_projects": "Wyświetlanie listy projektów",
+      "get_project": "Przeglądanie szczegółów projektu",
+      "list_phases": "Wyświetlanie faz i sprintów",
+      "list_project_tasks": "Wyświetlanie zadań projektu",
+      "list_project_members": "Wyświetlanie członków projektu",
+      "search_tasks": "Wyszukiwanie zadań",
+      "get_task": "Przeglądanie szczegółów zadania",
+      "list_subtasks": "Wyświetlanie podzadań",
+      "get_my_time": "Przeglądanie zarejestrowanego czasu",
+      "list_time_logs": "Wyświetlanie wpisów czasu",
+      "get_project_budget": "Przeglądanie budżetu projektu",
+      "create_project": "Tworzenie projektu",
+      "create_task": "Tworzenie zadania",
+      "update_task": "Edycja zadania",
+      "update_task_status": "Zmiana statusu zadania",
+      "delete_task": "Trwałe usuwanie zadania",
+      "create_phase": "Tworzenie fazy lub sprintu",
+      "update_phase": "Edycja fazy lub sprintu",
+      "delete_phase": "Usuwanie fazy lub sprintu",
+      "manage_sprint": "Rozpoczynanie lub kończenie sprintu",
+      "log_time": "Rejestrowanie czasu w zadaniu",
+      "add_comment": "Komentowanie zadania",
+      "manage_todo": "Dodawanie lub odhaczanie pozycji do zrobienia"
+    }
+  },
+  "troubleshooting": {
+    "title": "Masz problem?",
+    "topics": {
+      "cannotReach": {
+        "question": "Asystent nie może połączyć się z Worklenz",
+        "answer": "Skopiuj adres URL ponownie i sprawdź, czy jest pełny. Claude i ChatGPT wymagają publicznego adresu HTTPS."
+      },
+      "wrongWorkspace": {
+        "question": "Połączył się z niewłaściwym obszarem roboczym",
+        "answer": "Połączenie używa obszaru roboczego aktywnego w chwili zatwierdzenia. Przełącz obszar w Worklenz i połącz ponownie."
+      },
+      "readOnly": {
+        "question": "Nie może niczego tworzyć ani zmieniać",
+        "answer": "Prawdopodobnie połączono go tylko do odczytu. Rozłącz go w asystencie, połącz ponownie i wybierz odczyt i zapis."
+      },
+      "signInAgain": {
+        "question": "Prosi o ponowne zalogowanie",
+        "answer": "Połącz go ponownie, wykonując te same kroki. Jeśli na liście połączeń zostanie stary wpis, możesz go unieważnić."
+      }
     }
   }
 }

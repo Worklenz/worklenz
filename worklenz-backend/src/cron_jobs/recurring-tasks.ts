@@ -2,8 +2,20 @@ import { CronJob } from "cron";
 import { PoolClient } from "pg";
 import { log_error } from "../shared/utils";
 import { resolveNextOccurrence } from "./recurring-occurrence";
+import {
+  buildRecurringInheritedFields,
+  canAssignRecurringAssignee,
+  resolveRecurringAssigneeReporter,
+  resolveRecurringReporterForCreate,
+  resolveRecurringStartOffsetDays,
+  resolveRecurringStatusId,
+} from "./recurring-task-inheritance";
 import db from "../config/db";
-import { IRecurringSchedule, ITaskTemplate } from "../interfaces/recurring-tasks";
+import {
+  IRecurringInheritedTaskFields,
+  IRecurringSchedule,
+  ITaskTemplate,
+} from "../interfaces/recurring-tasks";
 import moment from "moment-timezone";
 import { NotificationsService } from "../services/notifications/notifications.service";
 
@@ -79,7 +91,293 @@ export async function notifyRecurringTaskAssignees(
   }
 }
 
-// Create a single recurring task from a template
+async function loadInheritedFieldsFromOriginalTask(
+  client: PoolClient,
+  originalTaskId: string | null | undefined
+): Promise<Partial<IRecurringInheritedTaskFields> | null> {
+  if (!originalTaskId) return null;
+
+  const sourceResult = await client.query(
+    `
+      SELECT
+        t.name,
+        t.description,
+        t.priority_id,
+        t.project_id,
+        t.reporter_id,
+        t.total_minutes,
+        t.billable,
+        t.due_time::TEXT AS due_time,
+        t.issue_type,
+        t.epic_id,
+        t.story_points,
+        t.weight,
+        t.fixed_cost,
+        t.progress_mode,
+        (SELECT phase_id FROM task_phase WHERE task_id = t.id LIMIT 1) AS phase_id,
+        CASE
+          WHEN t.start_date IS NOT NULL AND t.end_date IS NOT NULL
+          THEN (t.end_date::DATE - t.start_date::DATE)
+          ELSE NULL
+        END AS duration_days
+      FROM tasks t
+      WHERE t.id = $1
+    `,
+    [originalTaskId]
+  );
+
+  return (sourceResult.rows[0] as Partial<IRecurringInheritedTaskFields> | undefined) || null;
+}
+
+async function applyInheritedScalarFields(
+  client: PoolClient,
+  taskId: string,
+  inherited: IRecurringInheritedTaskFields
+): Promise<void> {
+  await client.query(
+    `
+      UPDATE tasks
+      SET total_minutes = COALESCE($2, total_minutes),
+          billable = COALESCE($3, billable),
+          due_time = $4::TIME,
+          issue_type = COALESCE($5, issue_type),
+          epic_id = $6,
+          story_points = $7,
+          weight = COALESCE($8, weight),
+          fixed_cost = COALESCE($9, fixed_cost),
+          progress_mode = COALESCE($10::progress_mode_type, progress_mode),
+          updated_at = NOW()
+      WHERE id = $1
+    `,
+    [
+      taskId,
+      inherited.total_minutes,
+      inherited.billable,
+      inherited.due_time,
+      inherited.issue_type,
+      inherited.epic_id,
+      inherited.story_points,
+      inherited.weight,
+      inherited.fixed_cost,
+      inherited.progress_mode,
+    ]
+  );
+}
+
+async function isTeamMemberOfProject(
+  client: PoolClient,
+  projectId: string,
+  teamMemberId: string
+): Promise<boolean> {
+  const result = await client.query(
+    `
+      SELECT 1
+      FROM project_members
+      WHERE project_id = $1
+        AND team_member_id = $2
+      LIMIT 1
+      FOR SHARE
+    `,
+    [projectId, teamMemberId]
+  );
+  return (result.rowCount ?? 0) > 0;
+}
+
+async function isUserProjectMember(
+  client: PoolClient,
+  projectId: string,
+  userId: string
+): Promise<boolean> {
+  const result = await client.query(
+    `
+      SELECT 1
+      FROM project_members pm
+      INNER JOIN team_members tm ON tm.id = pm.team_member_id
+      INNER JOIN projects p ON p.id = pm.project_id AND p.team_id = tm.team_id
+      WHERE pm.project_id = $1
+        AND tm.user_id = $2
+      LIMIT 1
+      FOR SHARE OF pm
+    `,
+    [projectId, userId]
+  );
+  return (result.rowCount ?? 0) > 0;
+}
+
+async function statusBelongsToProject(
+  client: PoolClient,
+  statusId: string,
+  projectId: string
+): Promise<boolean> {
+  const result = await client.query(
+    `
+      SELECT 1
+      FROM task_statuses
+      WHERE id = $1
+        AND project_id = $2
+      LIMIT 1
+    `,
+    [statusId, projectId]
+  );
+  return (result.rowCount ?? 0) > 0;
+}
+
+async function assignRecurringTaskMember(
+  client: PoolClient,
+  createdTaskId: string,
+  projectId: string,
+  teamMemberId: string,
+  assignedBy: string,
+  pendingNotifications: IRecurringAssignmentNotification[]
+): Promise<void> {
+  // create_bulk_task_assignees auto-adds missing project_members rows; skip
+  // anyone who is no longer on the project so recurring generation cannot
+  // re-add removed members.
+  const isMember = await isTeamMemberOfProject(client, projectId, teamMemberId);
+  if (!canAssignRecurringAssignee(isMember)) return;
+
+  const assignResult = await client.query(
+    `SELECT create_bulk_task_assignees($1, $2, $3, $4) AS assignment`,
+    [teamMemberId, projectId, createdTaskId, assignedBy]
+  );
+  const assignment = assignResult.rows[0]?.assignment as
+    | { user_id?: string; team_id?: string }
+    | undefined;
+
+  if (assignment?.user_id && assignment?.team_id) {
+    pendingNotifications.push({
+      reporterId: assignedBy,
+      taskId: createdTaskId,
+      userId: assignment.user_id,
+      teamId: assignment.team_id,
+    });
+  }
+}
+
+async function inheritAssigneesFromOriginalTask(
+  client: PoolClient,
+  createdTaskId: string,
+  originalTaskId: string,
+  projectId: string,
+  fallbackReporterId: string | null,
+  pendingNotifications: IRecurringAssignmentNotification[]
+): Promise<void> {
+  // Only consider assignees who are still project members.
+  const assigneesResult = await client.query(
+    `
+      SELECT ta.team_member_id, ta.assigned_by
+      FROM tasks_assignees ta
+      INNER JOIN project_members pm
+        ON pm.team_member_id = ta.team_member_id
+       AND pm.project_id = $2
+      WHERE ta.task_id = $1
+    `,
+    [originalTaskId, projectId]
+  );
+
+  for (const assignee of assigneesResult.rows as Array<{
+    team_member_id?: string;
+    assigned_by?: string | null;
+  }>) {
+    const assignedBy = resolveRecurringAssigneeReporter(
+      assignee.assigned_by,
+      fallbackReporterId
+    );
+    if (!assignee.team_member_id || !assignedBy) continue;
+
+    await assignRecurringTaskMember(
+      client,
+      createdTaskId,
+      projectId,
+      assignee.team_member_id,
+      assignedBy,
+      pendingNotifications
+    );
+  }
+}
+
+async function inheritAssigneesFromTemplate(
+  client: PoolClient,
+  createdTaskId: string,
+  template: ITaskTemplate,
+  projectId: string,
+  pendingNotifications: IRecurringAssignmentNotification[]
+): Promise<void> {
+  if (!template.assignees || !Array.isArray(template.assignees)) return;
+
+  for (const assignee of template.assignees) {
+    const assignedBy = resolveRecurringAssigneeReporter(
+      assignee.assigned_by,
+      template.reporter_id
+    );
+    if (!assignee.team_member_id || !assignedBy) continue;
+
+    // Use the occurrence project (may differ from template.project_id if the
+    // live task was moved). Membership is always checked against that project.
+    await assignRecurringTaskMember(
+      client,
+      createdTaskId,
+      projectId,
+      assignee.team_member_id,
+      assignedBy,
+      pendingNotifications
+    );
+  }
+}
+
+async function inheritLabelsFromOriginalTask(
+  client: PoolClient,
+  createdTaskId: string,
+  originalTaskId: string
+): Promise<void> {
+  await client.query(
+    `
+      INSERT INTO task_labels (task_id, label_id)
+      SELECT $1, label_id
+      FROM task_labels
+      WHERE task_id = $2
+      ON CONFLICT (task_id, label_id) DO NOTHING
+    `,
+    [createdTaskId, originalTaskId]
+  );
+}
+
+async function inheritLabelsFromTemplate(
+  client: PoolClient,
+  createdTaskId: string,
+  template: ITaskTemplate
+): Promise<void> {
+  if (!template.labels || !Array.isArray(template.labels)) return;
+
+  for (const label of template.labels) {
+    if (!label.label_id) continue;
+    await client.query(`SELECT add_or_remove_task_label($1, $2) AS labels;`, [
+      createdTaskId,
+      label.label_id,
+    ]);
+  }
+}
+
+async function inheritCustomColumnsFromOriginalTask(
+  client: PoolClient,
+  createdTaskId: string,
+  originalTaskId: string
+): Promise<void> {
+  await client.query(
+    `
+      INSERT INTO cc_column_values (
+        task_id, column_id, text_value, number_value, date_value, boolean_value, json_value
+      )
+      SELECT $1, column_id, text_value, number_value, date_value, boolean_value, json_value
+      FROM cc_column_values
+      WHERE task_id = $2
+      ON CONFLICT (task_id, column_id) DO NOTHING
+    `,
+    [createdTaskId, originalTaskId]
+  );
+}
+
+// Create a single recurring task from a template, inheriting the original task's properties
 async function createSingleRecurringTask(
   template: ITaskTemplate & IRecurringSchedule,
   nextEndDate: moment.Moment
@@ -90,71 +388,86 @@ async function createSingleRecurringTask(
   try {
     await client.query("BEGIN");
 
-    const createTaskQuery = `SELECT create_quick_task($1::json) as task;`;
-    
-    // Calculate start_date based on original task's duration
-    let startDate = null;
-    if (template.duration_days != null && template.duration_days > 0) {
-      startDate = nextEndDate.clone().subtract(template.duration_days, 'days').format(TIME_FORMAT);
-    }
-    
+    const source = await loadInheritedFieldsFromOriginalTask(client, template.task_id);
+    const inherited = buildRecurringInheritedFields(source, template);
+
+    // Preserve duration_days = 0 as same-day start/end; null leaves start unset.
+    const startOffsetDays = resolveRecurringStartOffsetDays(inherited.duration_days);
+    const startDate =
+      startOffsetDays === null
+        ? null
+        : nextEndDate.clone().subtract(startOffsetDays, "days").format(TIME_FORMAT);
+
+    // Guard cross-project status_id (task moved after recurring was enabled).
+    const statusIsValid = template.status_id
+      ? await statusBelongsToProject(client, template.status_id, inherited.project_id)
+      : false;
+    const statusId = resolveRecurringStatusId(template.status_id, statusIsValid);
+
+    // create_quick_task may re-add removed admin reporters via auto-assign;
+    // keep reporter_id non-null for tasks.reporter_id NOT NULL and pass
+    // skip_auto_assign when they are not a current project_members row.
+    const reporterIsMember = inherited.reporter_id
+      ? await isUserProjectMember(client, inherited.project_id, inherited.reporter_id)
+      : false;
+    const { reporterIdForCreate, skipAutoAssign } =
+      resolveRecurringReporterForCreate(inherited.reporter_id, reporterIsMember);
+
     const taskData = {
-      name: template.name,
-      description: template.description || null,
-      priority_id: template.priority_id,
-      project_id: template.project_id,
-      reporter_id: template.reporter_id || null,
-      status_id: template.status_id || null,
+      name: inherited.name,
+      description: inherited.description,
+      priority_id: inherited.priority_id,
+      project_id: inherited.project_id,
+      reporter_id: reporterIdForCreate,
+      skip_auto_assign: skipAutoAssign,
+      // Prefer the snapshot status from when recurring was enabled (so a
+      // completed original does not spawn already-done occurrences), but only
+      // when that status still belongs to the occurrence's project.
+      status_id: statusId,
+      phase_id: inherited.phase_id,
       start_date: startDate,
       end_date: nextEndDate.format(TIME_FORMAT),
-      schedule_id: template.schedule_id
+      schedule_id: template.schedule_id,
     };
 
-    const createTaskResult = await client.query(createTaskQuery, [JSON.stringify(taskData)]);
-    const createdTask = createTaskResult.rows[0]?.task;
+    const createTaskResult = await client.query(
+      `SELECT create_quick_task($1::json) as task;`,
+      [JSON.stringify(taskData)]
+    );
+    const createdTask = createTaskResult.rows[0]?.task as { id?: string } | undefined;
 
-    if (!createdTask) {
+    if (!createdTask?.id) {
       await client.query("ROLLBACK");
       return false;
     }
 
-    // Assign team members (queue notifications until after COMMIT — notify_* uses a
-    // separate pool connection and cannot see this uncommitted task)
-    if (template.assignees && Array.isArray(template.assignees)) {
-      for (const assignee of template.assignees) {
-        if (assignee.team_member_id && assignee.assigned_by) {
-          const assignQuery = `SELECT create_bulk_task_assignees($1,$2,$3,$4) AS assignment`;
-          const assignResult = await client.query(assignQuery, [
-            assignee.team_member_id,
-            template.project_id,
-            createdTask.id,
-            assignee.assigned_by
-          ]);
-          const assignment = assignResult.rows[0]?.assignment as {
-            user_id?: string;
-            team_id?: string;
-          } | undefined;
+    await applyInheritedScalarFields(client, createdTask.id, inherited);
 
-          if (assignment?.user_id && assignment?.team_id) {
-            pendingNotifications.push({
-              reporterId: assignee.assigned_by,
-              taskId: createdTask.id,
-              userId: assignment.user_id,
-              teamId: assignment.team_id,
-            });
-          }
-        }
-      }
-    }
-
-    // Assign labels
-    if (template.labels && Array.isArray(template.labels)) {
-      for (const label of template.labels) {
-        if (label.label_id) {
-          const labelQuery = `SELECT add_or_remove_task_label($1, $2) AS labels;`;
-          await client.query(labelQuery, [createdTask.id, label.label_id]);
-        }
-      }
+    if (template.task_id) {
+      await inheritAssigneesFromOriginalTask(
+        client,
+        createdTask.id,
+        template.task_id,
+        inherited.project_id,
+        inherited.reporter_id,
+        pendingNotifications
+      );
+      await inheritLabelsFromOriginalTask(client, createdTask.id, template.task_id);
+      await inheritCustomColumnsFromOriginalTask(
+        client,
+        createdTask.id,
+        template.task_id
+      );
+    } else {
+      // Fallback for legacy/orphan templates that no longer point at a live task
+      await inheritAssigneesFromTemplate(
+        client,
+        createdTask.id,
+        template,
+        inherited.project_id,
+        pendingNotifications
+      );
+      await inheritLabelsFromTemplate(client, createdTask.id, template);
     }
 
     // Update schedule tracking
@@ -165,10 +478,15 @@ async function createSingleRecurringTask(
           occurrence_count = COALESCE(occurrence_count, 0) + 1
       WHERE id = $2;
     `;
-    await client.query(updateScheduleQuery, [nextEndDate.format(TIME_FORMAT), template.schedule_id]);
+    await client.query(updateScheduleQuery, [
+      nextEndDate.format(TIME_FORMAT),
+      template.schedule_id,
+    ]);
 
     await client.query("COMMIT");
-    log(`Created recurring task "${template.name}" due ${nextEndDate.format(TIME_FORMAT)}`);
+    log(
+      `Created recurring task "${inherited.name}" due ${nextEndDate.format(TIME_FORMAT)}`
+    );
 
     if (pendingNotifications.length > 0) {
       await notifyRecurringTaskAssignees(pendingNotifications);
@@ -177,10 +495,12 @@ async function createSingleRecurringTask(
     return true;
   } catch (error: any) {
     await client.query("ROLLBACK");
-    
+
     // Handle unique constraint violation gracefully (duplicate task for same date)
     if (error?.code === "23505") {
-      log(`Skipped duplicate: "${template.name}" for ${nextEndDate.format(TIME_FORMAT)}`);
+      log(
+        `Skipped duplicate: "${template.name}" for ${nextEndDate.format(TIME_FORMAT)}`
+      );
       return false;
     }
     throw error;

@@ -10,9 +10,9 @@
   "returnLabel": "Nach der Genehmigung werden Sie zurückgeleitet zu",
   "accessLabel": "Zugriffsebene",
   "readOnlyTitle": "Nur lesen",
-  "readOnlyDescription": "Projekte, Aufgaben und Zeiteinträge ansehen, auf die Sie Zugriff haben. Es kann nichts geändert werden.",
+  "readOnlyDescription": "Projekte, Aufgaben, Kommentare, Zeiteinträge, Budgets, To-dos und Benachrichtigungen ansehen, auf die Sie Zugriff haben. Es kann nichts geändert werden.",
   "readWriteTitle": "Lesen und schreiben",
-  "readWriteDescription": "Außerdem Aufgaben erstellen, Aufgabenstatus ändern, Zeit erfassen und Kommentare hinzufügen.",
+  "readWriteDescription": "Alles aus „Nur lesen“. Außerdem Projekte erstellen; Aufgaben, Phasen und Sprints erstellen, bearbeiten und löschen; Sprints starten und abschließen; Zeit erfassen; Kommentare hinzufügen; und Ihre To-dos verwalten.",
   "readOnlyFixed": "Diese App fordert Nur-Lese-Zugriff an. Sie kann sehen, was Sie sehen, aber nichts ändern.",
   "trustNotice": "Genehmigen Sie nur Apps, denen Sie vertrauen. Sie kann nur das sehen, was Sie in Worklenz sehen, und Sie können die Verbindung jederzeit trennen.",
   "approve": "Genehmigen",
@@ -25,5 +25,6 @@
   "guestSubtitle": "Bitten Sie ein Mitglied des Arbeitsbereichs, die Verbindung für Sie herzustellen.",
   "planTitle": "Für die Verbindung eines KI-Assistenten ist der Business-Tarif erforderlich",
   "planSubtitle": "Mit Business kann Ihr KI-Assistent helfen, Kunden-Updates vorzubereiten, fehlende Stundenzettel nachzuverfolgen und Projektbudgets mit Ihren Worklenz-Daten zu prüfen. Fragen Sie einen Eigentümer oder Administrator des Arbeitsbereichs nach einem Upgrade.",
-  "viewBilling": "Abrechnungsoptionen ansehen"
+  "viewBilling": "Abrechnungsoptionen ansehen",
+  "writeWarning": "Damit kann der Assistent Aufgaben, Phasen und Sprints dauerhaft löschen."
 }

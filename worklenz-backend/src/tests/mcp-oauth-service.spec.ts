@@ -94,7 +94,11 @@ describe("exchangeAuthorizationCode", () => {
   });
 
   it("revokes the resulting connection and commits when a code is replayed", async () => {
-    const tx = makeTx((sql) => ({ rows: sql.includes("FROM mcp_authorization_codes") ? [codeRow({ consumed_at: new Date() })] : [] }));
+    const tx = makeTx((sql) => ({
+      rows: sql.includes("FROM mcp_authorization_codes")
+        ? [codeRow({ consumed_at: new Date(), connection_id: "conn-1" })]
+        : [],
+    }));
     await expectOAuthError(exchange(), "invalid_grant", /already used/);
     expect(tx.has("UPDATE mcp_connections SET revoked_at = NOW()")).toBe(true);
     expect(tx.calls.some((c) => c.sql === "COMMIT")).toBe(true);
@@ -150,7 +154,7 @@ describe("refreshTokens", () => {
     const tokens = await refresh();
 
     expect(tokens.scope).toBe("read write");
-    const update = tx.calls.find((c) => c.sql.includes("previous_refresh_token_hash = refresh_token_hash"));
+    const update = tx.calls.find((c) => c.sql.includes("previous_refresh_token_hashes = array_append"));
     expect(update).toBeDefined();
     expect(JSON.stringify(tx.calls)).not.toContain(tokens.refresh_token);
     expect(update?.params).toContain(hashToken(tokens.refresh_token));
@@ -187,14 +191,17 @@ describe("refreshTokens", () => {
     mockedCanUse.mockResolvedValue(false);
     const tx = makeTx((sql) => ({ rows: sql.includes("FROM mcp_connections") ? [connRow()] : [] }));
     await expectOAuthError(refresh(), "invalid_grant", /plan/);
-    expect(tx.has("previous_refresh_token_hash = refresh_token_hash")).toBe(false);
+    expect(tx.has("previous_refresh_token_hashes = array_append")).toBe(false);
   });
 
   it("allows narrowing scope but never widening it", async () => {
     makeTx((sql) => ({ rows: sql.includes("FROM mcp_connections") ? [connRow({ scopes: ["read"] })] : [] }));
     await expectOAuthError(refresh({ scope: "read write" }), "invalid_scope");
-    makeTx((sql) => ({ rows: sql.includes("FROM mcp_connections") ? [connRow()] : [] }));
-    await expect(refresh({ scope: "read" })).resolves.toBeDefined();
+    const tx = makeTx((sql) => ({ rows: sql.includes("FROM mcp_connections") ? [connRow()] : [] }));
+    const narrowed = await refresh({ scope: "read" });
+    expect(narrowed.scope).toBe("read");
+    const updateCall = tx.calls.find((c) => c.sql.includes("UPDATE mcp_connections"));
+    expect(updateCall?.params).toContainEqual(["read"]);
     await expectOAuthError(refresh({ scope: "admin" }), "invalid_scope");
   });
 });

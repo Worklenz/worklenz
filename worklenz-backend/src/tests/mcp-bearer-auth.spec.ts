@@ -7,10 +7,14 @@ jest.mock("../config/db", () => ({
 }));
 jest.mock("../shared/utils", () => ({ log_error: jest.fn(), isLocalServer: () => false }));
 jest.mock("../shared/paddle-utils");
-jest.mock("../passport/deserialize", () => ({ deserialize: jest.fn() }));
+jest.mock("../passport/deserialize", () => ({ deserialize: jest.fn(), deserializeInTeam: jest.fn() }));
+jest.mock("../mcp/rate-limit", () => ({ checkRateLimit: jest.fn().mockResolvedValue({ allowed: true }) }));
+jest.mock("../mcp/audit", () => ({ recordToolCall: jest.fn() }));
 
 import db from "../config/db";
-import { deserialize } from "../passport/deserialize";
+import { deserialize, deserializeInTeam } from "../passport/deserialize";
+import { recordToolCall } from "../mcp/audit";
+import { checkRateLimit } from "../mcp/rate-limit";
 import { mcpBearerAuth, skipForMcp } from "../middlewares/mcp-bearer-auth";
 import { findMcpRoute } from "../mcp/route-allowlist";
 import { ACCESS_TOKEN_PREFIX, generateToken, hashToken, readBearerToken } from "../mcp/tokens";
@@ -19,6 +23,7 @@ import { createQueryResult } from "./utils/db-mock";
 
 const mockedDb = db as jest.Mocked<typeof db>;
 const mockedDeserialize = deserialize as jest.Mock;
+const mockedDeserializeInTeam = deserializeInTeam as jest.Mock;
 
 const TOKEN = `${ACCESS_TOKEN_PREFIX}abc123`;
 const connection = (overrides: Record<string, unknown> = {}) => ({
@@ -43,6 +48,7 @@ describe("mcpBearerAuth", () => {
     jest.resetAllMocks();
     mockedDb.query.mockResolvedValue(createQueryResult([]));
     mockedDeserialize.mockImplementation((_u, done) => done(null, businessUser));
+    (checkRateLimit as jest.Mock).mockResolvedValue({ allowed: true });
   });
 
   it("ignores requests without an MCP token and never touches the database", async () => {
@@ -93,11 +99,36 @@ describe("mcpBearerAuth", () => {
     expect(res.body.body.code).toBe("insufficient_scope");
   });
 
-  it("refuses when the user's active workspace differs from the connection's", async () => {
+  it("loads the connection's workspace when the user is working in another one", async () => {
     mockedDb.query.mockResolvedValueOnce(createQueryResult([connection({ team_id: "t-other" })]));
+    mockedDeserializeInTeam.mockImplementation((_u, teamId, done) => done(null, { ...businessUser, team_id: teamId }));
+    const { req, next } = await run();
+    expect(next).toHaveBeenCalledTimes(1);
+    expect(req.user.team_id).toBe("t-other");
+    expect(mockedDeserializeInTeam.mock.calls[0][1]).toBe("t-other");
+  });
+
+  it("does not build a special session when the workspaces already match", async () => {
+    mockedDb.query.mockResolvedValueOnce(createQueryResult([connection()]));
+    await run();
+    expect(mockedDeserialize).toHaveBeenCalledTimes(1);
+    expect(mockedDeserializeInTeam).not.toHaveBeenCalled();
+  });
+
+  it("refuses when the session cannot be built for the connection's workspace", async () => {
+    mockedDb.query.mockResolvedValueOnce(createQueryResult([connection({ team_id: "t-other" })]));
+    mockedDeserializeInTeam.mockImplementation((_u, _teamId, done) => done(null, businessUser));
     const { res, next } = await run();
     expect(res.statusCode).toBe(403);
     expect(res.body.body.code).toBe("workspace_mismatch");
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it("applies the plan of the connection's workspace, not of the active one", async () => {
+    mockedDb.query.mockResolvedValueOnce(createQueryResult([connection({ team_id: "t-other" })]));
+    mockedDeserializeInTeam.mockImplementation((_u, teamId, done) => done(null, { ...proLtdUser, team_id: teamId }));
+    const { res, next } = await run();
+    expect(res.body.body.code).toBe("plan_required");
     expect(next).not.toHaveBeenCalled();
   });
 
@@ -228,5 +259,66 @@ describe("mcp tokens", () => {
     for (const bad of [undefined, "", "Bearer", "Bearer a b", "Basic abc", "abc"]) {
       expect(readBearerToken(bad)).toBeNull();
     }
+  });
+});
+
+describe("mcpBearerAuth rate-limit reservations", () => {
+  const release = jest.fn();
+
+  beforeEach(() => {
+    jest.resetAllMocks();
+    mockedDb.query.mockResolvedValue(createQueryResult([connection()]));
+    mockedDeserialize.mockImplementation((_u, done) => done(null, businessUser));
+    (checkRateLimit as jest.Mock).mockResolvedValue({ allowed: true, release });
+  });
+
+  const start = async () => {
+    const req = createMockRequest({
+      headers: { authorization: `Bearer ${TOKEN}` }, method: "GET", originalUrl: "/api/v1/projects", path: "/projects",
+    });
+    const res = createMockResponse();
+    const listeners: Record<string, () => void> = {};
+    res.on = (event: string, listener: () => void) => { listeners[event] = listener; };
+    res.writableFinished = false;
+    await mcpBearerAuth(req, res, jest.fn());
+    return { res, listeners };
+  };
+
+  it("logs a disconnected call before releasing its slot", async () => {
+    let logged: () => void = () => undefined;
+    (recordToolCall as jest.Mock).mockReturnValue(new Promise<boolean>((resolve) => { logged = () => resolve(true); }));
+    const { listeners } = await start();
+
+    listeners.close();
+    expect(recordToolCall).toHaveBeenCalledWith(expect.objectContaining({ result: "error", errorCode: "aborted" }));
+    expect(release).not.toHaveBeenCalled();
+
+    logged();
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(release).toHaveBeenCalledTimes(1);
+  });
+
+  it("logs a completed call once, although finish and close both fire", async () => {
+    (recordToolCall as jest.Mock).mockResolvedValue(true);
+    const { res, listeners } = await start();
+
+    res.writableFinished = true;
+    listeners.finish();
+    listeners.close();
+
+    expect(recordToolCall).toHaveBeenCalledTimes(1);
+    expect(recordToolCall).toHaveBeenCalledWith(expect.objectContaining({ result: "success" }));
+  });
+
+  it("keeps the slot when the call could not be logged", async () => {
+    (recordToolCall as jest.Mock).mockResolvedValue(false);
+    const { res, listeners } = await start();
+
+    res.writableFinished = true;
+    listeners.finish();
+    await new Promise((resolve) => setImmediate(resolve));
+
+    expect(recordToolCall).toHaveBeenCalledTimes(1);
+    expect(release).not.toHaveBeenCalled();
   });
 });

@@ -33,7 +33,7 @@ export const logTime = defineTool({
       seconds_spent,
       formatted_start: dateStr,
     };
-    if (note) body.note = note;
+    if (note) body.description = note;
 
     await api.post("/api/v1/task-time-log", body);
 

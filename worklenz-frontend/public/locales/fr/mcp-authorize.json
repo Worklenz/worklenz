@@ -10,9 +10,9 @@
   "returnLabel": "Après approbation, vous serez redirigé vers",
   "accessLabel": "Niveau d'accès",
   "readOnlyTitle": "Lecture seule",
-  "readOnlyDescription": "Consulter les projets, tâches et saisies de temps auxquels vous avez accès. Rien ne peut être modifié.",
+  "readOnlyDescription": "Voir les projets, tâches, commentaires, saisies de temps, budgets, choses à faire et notifications auxquels vous avez accès. Rien ne peut être modifié.",
   "readWriteTitle": "Lecture et écriture",
-  "readWriteDescription": "Permet aussi de créer des tâches, modifier leur statut, enregistrer du temps et ajouter des commentaires.",
+  "readWriteDescription": "Tout ce qui est en Lecture seule. Également créer des projets ; créer, modifier et supprimer des tâches, phases et sprints ; démarrer et terminer des sprints ; saisir du temps ; ajouter des commentaires ; et gérer vos choses à faire.",
   "readOnlyFixed": "Cette application demande un accès en lecture seule. Elle peut voir ce que vous voyez, mais ne peut rien modifier.",
   "trustNotice": "N'approuvez que des applications de confiance. Elle ne peut voir que ce que vous voyez dans Worklenz et vous pouvez la déconnecter à tout moment.",
   "approve": "Approuver",
@@ -25,5 +25,6 @@
   "guestSubtitle": "Demandez à un membre de l'espace de travail de le connecter pour vous.",
   "planTitle": "La connexion d'un assistant IA nécessite le forfait Business",
   "planSubtitle": "Avec Business, votre assistant IA peut préparer des points d'avancement, relancer les feuilles de temps manquantes et vérifier les budgets de vos projets Worklenz. Demandez une mise à niveau à un propriétaire ou administrateur.",
-  "viewBilling": "Voir les options de facturation"
+  "viewBilling": "Voir les options de facturation",
+  "writeWarning": "L'assistant pourra supprimer définitivement des tâches, des phases et des sprints."
 }

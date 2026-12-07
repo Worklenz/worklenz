@@ -1,5 +1,4 @@
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
-import cors from "cors";
 import express, { NextFunction, Request, Response } from "express";
 import rateLimit from "express-rate-limit";
 import { mcpBearerAuth } from "../middlewares/mcp-bearer-auth";
@@ -7,7 +6,7 @@ import { IWorkLenzRequest } from "../interfaces/worklenz-request";
 import { log_error } from "../shared/utils";
 import { createApiClient } from "./api-client";
 import { recordToolCall } from "./audit";
-import { getInternalApiUrl, getResourceMetadataUrl } from "./config";
+import { createMcpCors, getInternalApiUrl, getResourceMetadataUrl } from "./config";
 import { checkRateLimit } from "./rate-limit";
 import { createMcpServer } from "./server";
 import { TOOL_SCOPES } from "./tools";
@@ -23,8 +22,7 @@ const rpcError = (res: Response, status: number, message: string, headers: Recor
   return res.status(status).json({ jsonrpc: "2.0", error: { code: -32000, message }, id: null });
 };
 
-mcpRouter.use(cors({
-  origin: "*",
+mcpRouter.use(createMcpCors({
   methods: ["GET", "POST", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization", "Accept", "Mcp-Session-Id", "MCP-Protocol-Version", "Last-Event-ID"],
   exposedHeaders: ["Mcp-Session-Id", "WWW-Authenticate", "Retry-After"],
@@ -71,6 +69,7 @@ mcpRouter.post("/", async (req: Request, res: Response) => {
   }
 
   try {
+    let onAudit: ((saved: boolean) => void) | undefined;
     const calls = requestedTools(req.body);
     if (calls.length) {
       const strictest: McpScope = calls.some((call) => call.scope === "write") ? "write" : "read";
@@ -82,10 +81,23 @@ mcpRouter.post("/", async (req: Request, res: Response) => {
           "Retry-After": String(limit.retryAfterSeconds),
         });
       }
+      // The reservation stands in for these calls until they are logged. A client that disconnects
+      // leaves them running, so it is released by their audit records, or by a completed response
+      // for messages rejected before reaching a tool. A call that cannot be logged keeps it.
+      let unlogged = calls.length;
+      let auditFailed = false;
+      const release = () => { if (!auditFailed && limit.allowed) limit.release?.(); };
+      onAudit = (saved) => {
+        if (!saved) auditFailed = true;
+        else if (--unlogged === 0) release();
+      };
+      res.on("close", () => {
+        if (res.writableFinished) release();
+      });
     }
 
     const api = createApiClient(accessToken, getInternalApiUrl(req.socket.localPort));
-    const server = createMcpServer({ auth: mcpAuth, api });
+    const server = createMcpServer({ auth: mcpAuth, api, onAudit });
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
     res.on("close", () => {
       void transport.close();

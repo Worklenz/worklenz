@@ -6,6 +6,9 @@ import { useAuthService } from '@/hooks/useAuth';
 import { getUserSession } from '@/utils/session-helper';
 
 const STORAGE_KEY_PREFIX = 'worklenz.analyticsCustomReports';
+let customReportsMutationSeq = 0;
+
+export const getAnalyticsCustomReportsMutationSeq = (): number => customReportsMutationSeq;
 
 /** User-saved custom report / template (shown under Custom reports). */
 export interface AnalyticsCustomReport {
@@ -65,14 +68,18 @@ const labelForKind = (kind: string): string => {
  */
 export const syncTemplatesToCustomReports = (
   templates: AnalyticsReportTemplate[],
-  storageKey?: string
+  storageKey?: string,
+  expectedMutationSeq?: number
 ): AnalyticsCustomReport[] => {
   const session = getUserSession();
   const activeKey = getAnalyticsCustomReportsStorageKey(session?.team_id, session?.id);
   const key = storageKey || activeKey;
 
-  // Discard stale responses after a team/user switch.
-  if (storageKey && storageKey !== activeKey) {
+  // Discard stale responses after a team/user switch or a completed local mutation.
+  if (
+    (storageKey && storageKey !== activeKey) ||
+    (expectedMutationSeq !== undefined && expectedMutationSeq !== customReportsMutationSeq)
+  ) {
     return readStore(activeKey);
   }
 
@@ -133,6 +140,7 @@ export const useAnalyticsCustomReports = () => {
 
   const upsert = useCallback(
     (report: AnalyticsCustomReport) => {
+      customReportsMutationSeq += 1;
       setReports(prev => {
         const without = prev.filter(r => r.id !== report.id);
         const next = [report, ...without];
@@ -146,6 +154,7 @@ export const useAnalyticsCustomReports = () => {
 
   const remove = useCallback(
     (id: string) => {
+      customReportsMutationSeq += 1;
       setReports(prev => {
         const next = prev.filter(r => r.id !== id);
         writeStore(storageKey, next);

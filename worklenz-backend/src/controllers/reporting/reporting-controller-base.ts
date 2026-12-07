@@ -170,11 +170,15 @@ export default abstract class ReportingControllerBase extends ReportingControlle
         item.overdue_days = "0";
       }
 
-      item.total_minutes_spent = Math.ceil(item.total_seconds_spent / 60);
+      const totalSecondsSpent = Number(item.total_seconds_spent || 0);
+      const estimatedMinutes = Number(item.total_minutes || 0);
+      const estimatedSeconds = estimatedMinutes * 60;
 
-      if (~~(item.total_minutes_spent) > ~~(item.total_minutes)) {
-        const overlogged_time = ~~(item.total_minutes_spent) - ~~(item.total_minutes);
-        item.overlogged_time_string = formatDuration(moment.duration(overlogged_time, "minutes"));
+      item.total_minutes_spent = totalSecondsSpent / 60;
+
+      if (totalSecondsSpent > estimatedSeconds) {
+        const overloggedSeconds = totalSecondsSpent - estimatedSeconds;
+        item.overlogged_time_string = formatDuration(moment.duration(overloggedSeconds, "seconds"));
       } else {
         item.overlogged_time_string = `0h 0m`;
       }
@@ -307,13 +311,17 @@ export default abstract class ReportingControllerBase extends ReportingControlle
         item.overdue_days = "0";
       }
 
-      item.total_minutes_spent = Math.ceil((item.total_seconds_spent || 0) / 60);
-      item.total_time_string = formatDuration(moment.duration(item.total_minutes || 0, "minutes"));
-      item.time_spent_string = formatDuration(moment.duration(item.total_minutes_spent || 0, "minutes"));
+      const totalSecondsSpent = Number(item.total_seconds_spent || 0);
+      const estimatedMinutes = Number(item.total_minutes || 0);
+      const estimatedSeconds = estimatedMinutes * 60;
 
-      if (~~(item.total_minutes_spent) > ~~(item.total_minutes)) {
-        const overlogged_time = ~~(item.total_minutes_spent) - ~~(item.total_minutes);
-        item.overlogged_time_string = formatDuration(moment.duration(overlogged_time, "minutes"));
+      item.total_minutes_spent = totalSecondsSpent / 60;
+      item.total_time_string = formatDuration(moment.duration(estimatedMinutes, "minutes"));
+      item.time_spent_string = formatDuration(moment.duration(totalSecondsSpent, "seconds"));
+
+      if (totalSecondsSpent > estimatedSeconds) {
+        const overloggedSeconds = totalSecondsSpent - estimatedSeconds;
+        item.overlogged_time_string = formatDuration(moment.duration(overloggedSeconds, "seconds"));
       } else {
         item.overlogged_time_string = `0h 0m`;
       }
@@ -377,7 +385,7 @@ export default abstract class ReportingControllerBase extends ReportingControlle
       return " AND tasks.billable IS TRUE";
     } else if (nonBillable) {
       // Only non-billable is enabled
-      return " AND tasks.billable IS FALSE";
+      return " AND tasks.billable IS NOT TRUE";
     }
 
     return "";

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import {
   assertIsoDate,
-  assertMembersInProject,
+  assertMembersInProjectRecords,
   assertPhaseInProject,
   assertUuid,
   markdownToDescriptionHtml,
@@ -18,6 +18,8 @@ interface ITaskViewModel {
     priority_id: string | null;
     start_date: string | null;
     end_date: string | null;
+    updated_at?: string;
+    total_hours?: number | null;
     total_minutes: number | null;
     assignees?: string[];
   };
@@ -135,13 +137,19 @@ export const updateTask = defineTool({
 
       const assignees =
         args.assignee_ids !== undefined
-          ? await assertMembersInProject(api, projectId, args.assignee_ids)
+          ? (await assertMembersInProjectRecords(api, projectId, args.assignee_ids)).map((m) => m.team_member_id)
           : existing.assignees ?? [];
+
+      const totalMinutes =
+        args.estimated_minutes !== undefined
+          ? args.estimated_minutes
+          : (existing.total_hours ?? 0) * 60 + (existing.total_minutes ?? 0);
 
       const nextName = args.name !== undefined ? args.name.trim() : existing.name;
       if (!nextName) throw new ToolInputError("name must not be empty.");
 
-      await api.put(`/api/v1/tasks/${taskId}`, {
+      // inline=true leaves the task's labels as they are.
+      await api.put(`/api/v1/tasks/${taskId}?inline=true`, {
         id: taskId,
         project_id: projectId,
         name: nextName,
@@ -151,9 +159,13 @@ export const updateTask = defineTool({
             : existing.description ?? "",
         status_id: statusId,
         priority_id: priorityId,
-        start_date: startDate,
-        end_date: endDate,
-        total_minutes: args.estimated_minutes !== undefined ? args.estimated_minutes : existing.total_minutes ?? 0,
+        // update_task reads the dates from "start" and "end".
+        start: startDate,
+        end: endDate,
+        expected_updated_at: existing.updated_at,
+        expected_assignees: existing.assignees ?? [],
+        total_hours: Math.floor(totalMinutes / 60),
+        total_minutes: totalMinutes % 60,
         assignees,
       });
     }

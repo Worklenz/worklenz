@@ -387,6 +387,7 @@ export default class ReportingAllTasksController extends ReportingControllerBase
         (SELECT color_code FROM projects WHERE id = t.project_id) AS color_code,
         t.status_id,
         (SELECT name FROM task_statuses WHERE id = t.status_id) AS status_name,
+        is_completed(t.status_id, t.project_id) AS is_completed,
         (SELECT COALESCE(ts.color_code, stsc.color_code)
         FROM task_statuses ts
         LEFT JOIN sys_task_status_categories stsc ON stsc.id = ts.category_id
@@ -396,6 +397,7 @@ export default class ReportingAllTasksController extends ReportingControllerBase
         (SELECT color_code FROM task_priorities WHERE id = t.priority_id) AS priority_color,
         t.start_date,
         t.end_date,
+        CURRENT_DATE::DATE AS report_date,
         t.created_at,
         t.updated_at,
         t.completed_at,
@@ -498,29 +500,28 @@ export default class ReportingAllTasksController extends ReportingControllerBase
     const total = parseInt(countResult.rows[0]?.total || "0", 10);
     const stats = statsResult.rows[0] || {};
 
-    // Format time strings in application layer
+    // Format time strings in application layer without rounding up seconds before comparison
     for (const task of tasks) {
-      const totalMinutes = parseInt(task.total_minutes || "0", 10);
-      const timeSpentSeconds = parseInt(task.time_spent_seconds || "0", 10);
-      const timeSpentMinutes = Math.ceil(timeSpentSeconds / 60);
+      const totalMinutes = Number(task.total_minutes || 0);
+      const timeSpentSeconds = Number(task.time_spent_seconds || 0);
 
-      // Format estimated time
-      const estHours = Math.floor(totalMinutes / 60);
-      const estMins = totalMinutes % 60;
+      // Format estimated time for display
+      const roundedMinutes = Math.round(totalMinutes);
+      const estHours = Math.floor(roundedMinutes / 60);
+      const estMins = roundedMinutes % 60;
       task.total_time_string = `${estHours}h ${estMins}m`;
 
-      // Format logged time
-      const logHours = Math.floor(timeSpentMinutes / 60);
-      const logMins = timeSpentMinutes % 60;
+      // Format logged time for display only (keep exact seconds in task.time_spent_seconds)
+      const logHours = Math.floor(timeSpentSeconds / 3600);
+      const logMins = Math.floor((timeSpentSeconds % 3600) / 60);
       task.time_spent_string = `${logHours}h ${logMins}m`;
 
-      // Format overlogged time
+      // Compare and format overlogged time in seconds
       const estimatedSeconds = totalMinutes * 60;
       if (timeSpentSeconds > estimatedSeconds) {
         const overloggedSeconds = timeSpentSeconds - estimatedSeconds;
-        const overloggedMinutes = Math.ceil(overloggedSeconds / 60);
-        const overHours = Math.floor(overloggedMinutes / 60);
-        const overMins = overloggedMinutes % 60;
+        const overHours = Math.floor(overloggedSeconds / 3600);
+        const overMins = Math.floor((overloggedSeconds % 3600) / 60);
         task.overlogged_time_string = `${overHours}h ${overMins}m`;
       } else {
         task.overlogged_time_string = null;

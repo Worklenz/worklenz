@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { htmlToPlainText } from "../../shared/utils";
 import { truncateText } from "./helpers";
 import { defineTool } from "./types";
 
@@ -18,7 +19,7 @@ interface INotificationRow {
 
 const stripHtml = (input: string | null | undefined): string | null => {
   if (!input) return null;
-  return input.replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim() || null;
+  return htmlToPlainText(input) || null;
 };
 
 export const getMyNotifications = defineTool({

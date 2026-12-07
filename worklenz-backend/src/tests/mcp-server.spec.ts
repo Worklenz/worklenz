@@ -1,6 +1,6 @@
 process.env.FRONTEND_URL = "app.example.com";
 
-jest.mock("../config/db", () => ({ __esModule: true, default: { query: jest.fn() } }));
+jest.mock("../config/db", () => ({ __esModule: true, default: { query: jest.fn(), pool: { connect: jest.fn() } } }));
 jest.mock("../shared/utils", () => ({ log_error: jest.fn(), isLocalServer: () => false }));
 jest.mock("../mcp/audit", () => ({ recordToolCall: jest.fn() }));
 
@@ -80,54 +80,109 @@ describe("createApiClient", () => {
   it("reports unreachable servers and oversized responses without leaking details", async () => {
     const api = createApiClient("t", "http://127.0.0.1:3000");
     jest.spyOn(global, "fetch").mockRejectedValue(new Error("ECONNREFUSED 10.0.0.5:3000"));
-    await expect(api.get("/api/v1/x")).rejects.toMatchObject({ status: 502, message: "Could not reach Worklenz." });
+    await expect(api.get("/api/v1/x")).rejects.toMatchObject({ status: 502, message: "Could not reach Worklenz.", mayHaveCommitted: false });
+    await expect(api.post("/api/v1/x", {})).rejects.toMatchObject({ mayHaveCommitted: true });
+    jest.spyOn(global, "fetch").mockResolvedValue({ ok: true, status: 200, text: () => Promise.reject(new Error("socket reset")) } as unknown as Response);
+    await expect(api.post("/api/v1/x", {})).rejects.toMatchObject({ status: 502, mayHaveCommitted: true });
     respond(200, "x".repeat(5_000_001));
     await expect(api.get("/api/v1/x")).rejects.toMatchObject({ status: 502 });
   });
 });
 
 describe("checkRateLimit", () => {
+  const mockClient = { query: jest.fn(), release: jest.fn() };
   const counts = (row: Record<string, number | null>) =>
-    mockedDb.query.mockResolvedValue({ rows: [{ per_minute: 0, writes_per_minute: 0, per_day: 0, minute_retry: null, write_retry: null, day_retry: null, ...row }] } as never);
+    mockClient.query.mockImplementation(async (sql: string) => ({
+      rows: sql.includes("INSERT INTO mcp_rate_reservations")
+        ? [{ id: "res-1" }]
+        : [{ per_minute: 0, writes_per_minute: 0, per_day: 0, minute_retry: null, write_retry: null, day_retry: null, ...row }],
+    }));
+  const statements = () => mockClient.query.mock.calls.map((call) => String(call[0]));
 
-  beforeEach(() => jest.resetAllMocks());
+  beforeEach(() => {
+    jest.resetAllMocks();
+    (mockedDb.pool.connect as jest.Mock).mockResolvedValue(mockClient);
+    mockedDb.query.mockResolvedValue({ rows: [] } as never);
+  });
+
+  // Checks and then releases the reservation, as a finished request does.
+  const check = async (...args: Parameters<typeof checkRateLimit>) => {
+    const result = await checkRateLimit(...args);
+    if (result.allowed) result.release();
+    return result;
+  };
+
+  it("locks the workspace, then counts and reserves in one transaction", async () => {
+    counts({});
+    const result = await checkRateLimit(auth(), "write", 3);
+    const sql = statements();
+    expect(sql[0]).toBe("BEGIN");
+    expect(sql[1]).toContain("pg_advisory_xact_lock");
+    expect(sql[3]).toContain("mcp_rate_reservations");
+    expect(sql[4]).toContain("INSERT INTO mcp_rate_reservations");
+    expect(sql[5]).toBe("COMMIT");
+    expect(mockClient.release).toHaveBeenCalledTimes(1);
+
+    if (result.allowed) {
+      result.release();
+      result.release();
+    }
+    expect(mockedDb.query).toHaveBeenCalledTimes(1);
+    expect(mockedDb.query.mock.calls[0][1]).toEqual(["res-1"]);
+  });
+
+  it("reserves nothing for a refused call", async () => {
+    counts({ per_minute: 120 });
+    await checkRateLimit(auth(), "read");
+    expect(statements().some((sql) => sql.includes("INSERT"))).toBe(false);
+  });
+
+  it("rolls back and returns the connection when counting fails", async () => {
+    mockClient.query.mockImplementation(async (sql: string) => {
+      if (sql.includes("WITH usage")) throw new Error("db down");
+      return { rows: [] };
+    });
+    await expect(checkRateLimit(auth(), "read")).rejects.toThrow("db down");
+    expect(statements()).toContain("ROLLBACK");
+    expect(mockClient.release).toHaveBeenCalledTimes(1);
+  });
 
   it("allows calls under every limit", async () => {
     counts({ per_minute: 119, writes_per_minute: 59, per_day: 1999 });
-    expect(await checkRateLimit(auth(), "write")).toEqual({ allowed: true });
+    expect(await check(auth(), "write")).toMatchObject({ allowed: true });
   });
 
   it("blocks at 120 calls a minute with the time until a slot frees up", async () => {
     counts({ per_minute: 120, minute_retry: 17 });
-    expect(await checkRateLimit(auth(), "read")).toMatchObject({ allowed: false, retryAfterSeconds: 17 });
+    expect(await check(auth(), "read")).toMatchObject({ allowed: false, retryAfterSeconds: 17 });
   });
 
   it("blocks writes at 60 a minute while reads continue", async () => {
     counts({ per_minute: 65, writes_per_minute: 60, write_retry: 9 });
-    expect(await checkRateLimit(auth(), "write")).toMatchObject({ allowed: false, retryAfterSeconds: 9 });
-    expect(await checkRateLimit(auth(), "read")).toEqual({ allowed: true });
+    expect(await check(auth(), "write")).toMatchObject({ allowed: false, retryAfterSeconds: 9 });
+    expect(await check(auth(), "read")).toMatchObject({ allowed: true });
   });
 
   it("blocks the whole workspace at 2,000 calls a day", async () => {
     counts({ per_day: 2000, day_retry: 3600 });
-    expect(await checkRateLimit(auth(), "read")).toMatchObject({ allowed: false, retryAfterSeconds: 3600, message: expect.stringContaining("daily limit") });
+    expect(await check(auth(), "read")).toMatchObject({ allowed: false, retryAfterSeconds: 3600, message: expect.stringContaining("daily limit") });
   });
 
   it("counts every call in a batch, so batching cannot get past the limits", async () => {
     counts({ per_minute: 115, writes_per_minute: 55 });
-    expect(await checkRateLimit(auth(), "read", 5)).toEqual({ allowed: true });
-    expect(await checkRateLimit(auth(), "read", 6)).toMatchObject({ allowed: false });
-    expect(await checkRateLimit(auth(), "write", 5)).toEqual({ allowed: true });
-    expect(await checkRateLimit(auth(), "write", 6)).toMatchObject({ allowed: false });
+    expect(await check(auth(), "read", 5)).toMatchObject({ allowed: true });
+    expect(await check(auth(), "read", 6)).toMatchObject({ allowed: false });
+    expect(await check(auth(), "write", 5)).toMatchObject({ allowed: true });
+    expect(await check(auth(), "write", 6)).toMatchObject({ allowed: false });
 
     counts({ per_day: 1995 });
-    expect(await checkRateLimit(auth(), "read", 6)).toMatchObject({ allowed: false, message: expect.stringContaining("daily limit") });
+    expect(await check(auth(), "read", 6)).toMatchObject({ allowed: false, message: expect.stringContaining("daily limit") });
   });
 
   it("never reports a retry time below one second and ignores its own rate-limited rows", async () => {
     counts({ per_minute: 120, minute_retry: -4 });
-    expect(await checkRateLimit(auth(), "read")).toMatchObject({ retryAfterSeconds: 1 });
-    expect(String(mockedDb.query.mock.calls[0][0])).toContain("result <> 'rate_limited'");
+    expect(await check(auth(), "read")).toMatchObject({ retryAfterSeconds: 1 });
+    expect(statements().join()).toContain("result <> 'rate_limited'");
   });
 });
 
@@ -186,7 +241,7 @@ describe("list_projects", () => {
     expect(targetIds).toEqual(["p1", "p2"]);
 
     const next = JSON.parse(Buffer.from(data.next_cursor as string, "base64url").toString());
-    expect(next).toEqual({ p: 2 });
+    expect(next).toEqual({ p: 2, s: 2 });
   });
 
   it("stops offering a cursor on the last page and defaults to 25 per page", async () => {
@@ -219,7 +274,7 @@ describe("list_projects", () => {
   it("resolves client names to ids and explains when none match, without listing projects", async () => {
     const api = { get: jest.fn().mockImplementation(async (path: string) => (path.includes("clients") ? { data: [{ id: "c1" }, { id: "c2" }] } : { total: 0, data: [] })) };
     await run(api, { client: "acme" });
-    expect(api.get).toHaveBeenCalledWith("/api/v1/clients", { search: "acme", size: 10 });
+    expect(api.get).toHaveBeenCalledWith("/api/v1/clients", { search: "acme", size: 100, index: 1 });
     expect(api.get).toHaveBeenLastCalledWith("/api/v1/projects", expect.objectContaining({ clients: "c1 c2" }));
 
     api.get.mockClear();

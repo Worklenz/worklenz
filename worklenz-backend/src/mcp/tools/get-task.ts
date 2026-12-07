@@ -38,6 +38,7 @@ interface ITaskViewModel {
     names?: IAssigneeTag[];
     labels: Array<{ name: string }>;
     sub_tasks_count: number;
+    is_complete?: boolean;
     done: boolean;
   };
   statuses?: Array<{ id: string; name: string }>;
@@ -93,7 +94,7 @@ export const getTask = defineTool({
 
     const baseUrl = getBaseUrl();
     const recentComments = Array.isArray(comments)
-      ? comments.slice(0, MAX_COMMENTS).map((c) => ({
+      ? comments.slice(-MAX_COMMENTS).reverse().map((c) => ({
           author: c.member_name ?? "Unknown",
           content: c.content,
           date:    c.created_at,
@@ -118,12 +119,15 @@ export const getTask = defineTool({
         labels:    (task.labels ?? []).map((l) => l.name),
         start_date:  task.start_date ?? null,
         end_date:    task.end_date ?? null,
-        estimated_hours: task.total_hours ?? null,
+        estimated_hours:
+          task.total_hours != null || task.total_minutes != null
+            ? Math.round((Number(task.total_hours ?? 0) + Number(task.total_minutes ?? 0) / 60) * 100) / 100
+            : null,
         description: task.description
           ? task.description.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 500)
           : null,
         subtask_count:   task.sub_tasks_count ?? 0,
-        completed:       task.done ?? false,
+        completed:       Boolean(task.is_complete ?? task.done),
         recent_comments: recentComments,
         link: `${baseUrl}/worklenz/projects/${project_id}?task=${task.id}`,
       },

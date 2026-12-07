@@ -64,6 +64,24 @@ import {
 } from "../services/team-member-audit.service";
 import { AUDIT_EVENT_TYPE } from "../shared/audit-log-constants";
 
+/**
+ * Running timers must not outlive membership: the socket guard rejects stop/discard for inactive
+ * members, and a reactivated member's timer would otherwise count the revoked period.
+ * Discards (does not log) the member's timers on tasks in their team.
+ */
+async function discardTimersForTeamMember(teamMemberId: string, client: { query: (q: string, v: unknown[]) => Promise<unknown> }) {
+  await client.query(
+    `DELETE FROM task_timers tt
+      USING team_members tm, tasks t, projects p
+      WHERE tm.id = $1
+        AND tt.user_id = tm.user_id
+        AND t.id = tt.task_id
+        AND p.id = t.project_id
+        AND p.team_id = tm.team_id;`,
+    [teamMemberId]
+  );
+}
+
 export default class TeamMembersController extends WorklenzControllerBase {
   private static async isSelfMemberInTeam(
     userId?: string,
@@ -1339,6 +1357,10 @@ export default class TeamMembersController extends WorklenzControllerBase {
           );
       }
 
+      if (removedMemberInfo?.user_id && req.user?.team_id) {
+        await revokeConnectionsForUserInTeam(removedMemberInfo.user_id, req.user.team_id, req.user.id, client);
+      }
+
       await client.query("COMMIT");
     } catch (error) {
       await client.query("ROLLBACK");
@@ -1347,10 +1369,6 @@ export default class TeamMembersController extends WorklenzControllerBase {
       client.release();
     }
     const [data] = result.rows;
-
-    if (removedMemberInfo?.user_id && req.user?.team_id) {
-      void revokeConnectionsForUserInTeam(removedMemberInfo.user_id, req.user.team_id, req.user.id).catch(log_error);
-    }
 
     if (req.user?.organization_id) {
       logAuditEvent({
@@ -2273,20 +2291,34 @@ export default class TeamMembersController extends WorklenzControllerBase {
         }
       }
 
-      if (status.active) {
-        const updateQ1 = `UPDATE users
-              SET active_team = (SELECT id FROM teams WHERE user_id = users.id ORDER BY created_at DESC LIMIT 1)
-              WHERE id = (SELECT user_id FROM team_members WHERE id = $1 AND active IS TRUE LIMIT 1);`;
-        await db.query(updateQ1, [req.params?.id]);
+      const client = await db.pool.connect();
+      try {
+        await client.query("BEGIN");
+        // Must run before the toggle: it only matches while the member is still active.
+        if (status.active) {
+          const updateQ1 = `UPDATE users
+                SET active_team = (SELECT id FROM teams WHERE user_id = users.id ORDER BY created_at DESC LIMIT 1)
+                WHERE id = (SELECT user_id FROM team_members WHERE id = $1 AND active IS TRUE LIMIT 1);`;
+          await client.query(updateQ1, [req.params?.id]);
+        }
+        const q = `UPDATE team_members SET active = NOT active WHERE id = $1 RETURNING active;`;
+        const result = await client.query(q, [req.params?.id]);
+        data = result.rows[0];
+
+        // Phase 6: deactivating a member clears their PM elevation (query.active === true branch).
+        if (data && data.active === false) {
+          await revokeConnectionsForTeamMember(req.params.id, req.user?.id, client);
+          await discardTimersForTeamMember(req.params.id, client);
+        }
+        await client.query("COMMIT");
+      } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+      } finally {
+        client.release();
       }
 
-      const q = `UPDATE team_members SET active = NOT active WHERE id = $1 RETURNING active;`;
-      const result = await db.query(q, [req.params?.id]);
-      data = result.rows[0];
-
-      // Phase 6: deactivating a member clears their PM elevation (query.active === true branch).
       if (data && data.active === false) {
-        void revokeConnectionsForTeamMember(req.params.id, req.user?.id).catch(log_error);
         const cleared = await clearPmAccessForTeamMember(req.params.id);
         if (cleared.length) {
           for (const row of cleared) {
@@ -2442,20 +2474,34 @@ export default class TeamMembersController extends WorklenzControllerBase {
         }
       }
 
-      if (status.active) {
-        const updateQ1 = `UPDATE users
-              SET active_team = (SELECT id FROM teams WHERE user_id = users.id ORDER BY created_at DESC LIMIT 1)
-              WHERE id = (SELECT user_id FROM team_members WHERE id = $1 AND active IS TRUE LIMIT 1);`;
-        await db.query(updateQ1, [req.params?.id]);
+      const client = await db.pool.connect();
+      try {
+        await client.query("BEGIN");
+        // Must run before the toggle: it only matches while the member is still active.
+        if (status.active) {
+          const updateQ1 = `UPDATE users
+                SET active_team = (SELECT id FROM teams WHERE user_id = users.id ORDER BY created_at DESC LIMIT 1)
+                WHERE id = (SELECT user_id FROM team_members WHERE id = $1 AND active IS TRUE LIMIT 1);`;
+          await client.query(updateQ1, [req.params?.id]);
+        }
+        const q = `UPDATE team_members SET active = NOT active WHERE id = $1 RETURNING active;`;
+        const result = await client.query(q, [req.params?.id]);
+        data = result.rows[0];
+
+        // Phase 6: deactivating a member clears their PM elevation.
+        if (data && data.active === false) {
+          await revokeConnectionsForTeamMember(req.params.id, req.user?.id, client);
+          await discardTimersForTeamMember(req.params.id, client);
+        }
+        await client.query("COMMIT");
+      } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+      } finally {
+        client.release();
       }
 
-      const q = `UPDATE team_members SET active = NOT active WHERE id = $1 RETURNING active;`;
-      const result = await db.query(q, [req.params?.id]);
-      data = result.rows[0];
-
-      // Phase 6: deactivating a member clears their PM elevation.
       if (data && data.active === false) {
-        void revokeConnectionsForTeamMember(req.params.id, req.user?.id).catch(log_error);
         const cleared = await clearPmAccessForTeamMember(req.params.id);
         if (cleared.length) {
           for (const row of cleared) {

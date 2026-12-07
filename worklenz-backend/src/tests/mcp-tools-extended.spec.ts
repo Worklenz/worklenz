@@ -1,6 +1,10 @@
 process.env.FRONTEND_URL = "app.example.com";
 
-jest.mock("../shared/utils", () => ({ log_error: jest.fn(), isLocalServer: () => false }));
+jest.mock("../shared/utils", () => ({
+  log_error: jest.fn(),
+  isLocalServer: () => false,
+  htmlToPlainText: (s: string | null) => (s ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim(),
+}));
 
 import { createProject } from "../mcp/tools/create-project";
 import { createTask } from "../mcp/tools/create-task";
@@ -53,7 +57,7 @@ describe("create_task with phases, dates, and assignees", () => {
       if (path === `/api/v1/project-members/${P1}`) return [{ id: M1, team_member_id: "tm-1", name: "Alex" }];
       return [];
     });
-    api.post.mockResolvedValue({ task: { id: T1, name: "Build API", task_key: "WLZ-1" } });
+    api.post.mockResolvedValue({ task: { id: T1, name: "Build API", task_key: "WLZ-1" }, assignees: [] });
 
     const outcome = await createTask.run(ctx, {
       project_id: P1,
@@ -110,6 +114,21 @@ describe("create_task with phases, dates, and assignees", () => {
     expect(api.post).not.toHaveBeenCalled();
   });
 
+  it("defaults to the first to-do status, although in-progress statuses are listed first", async () => {
+    const { api, ctx } = makeCtx();
+    api.get.mockResolvedValue([
+      { id: PH_OTHER, name: "In Progress", category_name: "Doing", is_done: false },
+      { id: S1, name: "Backlog", category_name: "To do", is_done: false },
+      { id: PH1, name: "Done", category_name: "Done", is_done: true },
+    ]);
+    api.post.mockResolvedValue({ task: { id: T1, name: "New" }, assignees: [] });
+
+    const outcome = await createTask.run(ctx, { project_id: P1, name: "New" } as never);
+
+    expect(api.post).toHaveBeenCalledWith("/api/v1/tasks", expect.objectContaining({ status_id: S1 }));
+    expect(outcome).toMatchObject({ data: { id: T1, status: "Backlog" }, targetIds: [T1] });
+  });
+
   it("rejects end_date earlier than start_date", async () => {
     const { api, ctx } = makeCtx();
     api.get.mockResolvedValue([{ id: S1, name: "To Do", category_name: "Todo", is_done: false }]);
@@ -126,6 +145,27 @@ describe("create_task with phases, dates, and assignees", () => {
 });
 
 describe("update_task", () => {
+  it("keeps the stored dates under the keys update_task reads, and guards against stale writes", async () => {
+    const { api, ctx } = makeCtx();
+    api.get.mockResolvedValue({
+      task: {
+        id: T1, name: "Task", description: null, project_id: P1, status_id: S1, priority_id: PRIO_HIGH,
+        start_date: "2026-12-01T00:00:00.000Z", end_date: "2026-12-05T23:59:59.000Z",
+        updated_at: "2026-12-02T10:00:00.123456+00:00", total_minutes: 0, assignees: [],
+      },
+    });
+    api.put.mockResolvedValue({});
+
+    await updateTask.run(ctx, { task_id: T1, project_id: P1, name: "Renamed" } as never);
+
+    expect(api.put).toHaveBeenCalledWith(`/api/v1/tasks/${T1}?inline=true`, expect.objectContaining({
+      start: "2026-12-01T00:00:00.000Z",
+      end: "2026-12-05T23:59:59.000Z",
+      expected_updated_at: "2026-12-02T10:00:00.123456+00:00",
+      expected_assignees: [],
+    }));
+  });
+
   it("updates task fields and moves phase/sprint cleanly", async () => {
     const { api, ctx } = makeCtx();
     api.get.mockImplementation(async (path: string) => {
@@ -158,7 +198,7 @@ describe("update_task", () => {
     } as never);
 
     expect(api.put).toHaveBeenCalledWith(
-      `/api/v1/tasks/${T1}`,
+      `/api/v1/tasks/${T1}?inline=true`,
       expect.objectContaining({ id: T1, project_id: P1, name: "New Name", priority_id: PRIO_HIGH, status_id: S1 })
     );
     expect(api.put).toHaveBeenCalledWith(`/api/v1/tasks/${T1}/group`, {
@@ -289,7 +329,7 @@ describe("create_project, update_phase, delete_task, delete_phase, and markdown 
   it("converts markdown descriptions to HTML and returns status name on create_task", async () => {
     const { api, ctx } = makeCtx();
     api.get.mockResolvedValue([{ id: S1, name: "To Do", category_name: "Todo", is_done: false }]);
-    api.post.mockResolvedValue({ task: { id: T1, name: "Spec Task" } });
+    api.post.mockResolvedValue({ task: { id: T1, name: "Spec Task" }, assignees: [] });
 
     const res = await createTask.run(ctx, {
       project_id: P1,

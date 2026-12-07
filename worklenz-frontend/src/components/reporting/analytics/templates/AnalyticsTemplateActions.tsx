@@ -55,7 +55,8 @@ export const AnalyticsTemplateActions: React.FC<AnalyticsTemplateActionsProps> =
   return (
     <>
       <Button
-        className="analytics-blue-action"
+        className="analytics-report-action"
+        type="primary"
         icon={<SaveOutlined />}
         onClick={handleClick}
         disabled={canSaveTemplate ? saveDisabled : false}

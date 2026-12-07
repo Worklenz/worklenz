@@ -20,6 +20,7 @@ export async function insertToActivityLogs(activityLog: IActivityLog) {
       old_value,
       new_value,
       next_string,
+      client,
     } = activityLog;
 
     const q = `
@@ -35,7 +36,8 @@ export async function insertToActivityLogs(activityLog: IActivityLog) {
         $8,
         COALESCE($9, (SELECT project_id FROM tasks WHERE tasks.id = $1)));
     `;
-    const queryResult = await db.query(q, [
+    const query = client ? client.query.bind(client) : db.query.bind(db);
+    await query(q, [
       task_id,
       team_id,
       attribute_type,
@@ -48,6 +50,8 @@ export async function insertToActivityLogs(activityLog: IActivityLog) {
     ]);
   } catch (e) {
     log_error(e);
+    // When participating in a caller transaction, fail the whole unit of work.
+    if (activityLog.client) throw e;
   }
 }
 
@@ -307,5 +311,67 @@ export async function logWeightChange(activityLog: IActivityLog) {
     }
   } catch (e) {
     log_error(e);
+  }
+}
+
+/** Record comment create/update/delete from HTTP controllers (no socket required). */
+export async function logCommentActivity(activityLog: {
+  task_id?: string | null;
+  user_id?: string | null;
+  team_id?: string | null;
+  log_type: IActivityLogChangeType;
+  old_value?: string | null;
+  new_value?: string | null;
+}) {
+  try {
+    if (!activityLog.task_id || !activityLog.user_id) return;
+
+    await insertToActivityLogs({
+      task_id: activityLog.task_id,
+      user_id: activityLog.user_id,
+      team_id: activityLog.team_id || undefined,
+      attribute_type: IActivityLogAttributeTypes.COMMENT,
+      log_type: activityLog.log_type,
+      old_value: activityLog.old_value ?? null,
+      new_value: activityLog.new_value ?? null,
+    });
+  } catch (e) {
+    log_error(e);
+  }
+}
+
+/** Record time-log create/update/delete from HTTP/socket handlers (no socket required). */
+export async function logTimeLogActivity(activityLog: {
+  task_id?: string | null;
+  user_id?: string | null;
+  team_id?: string | null;
+  log_type: IActivityLogChangeType;
+  old_value?: string | number | null;
+  new_value?: string | number | null;
+  next_string?: string | null;
+  client?: IActivityLog["client"];
+}) {
+  try {
+    if (!activityLog.task_id || !activityLog.user_id) return;
+
+    const toStoredString = (value: string | number | null | undefined) => {
+      if (value === null || value === undefined || value === "") return null;
+      return String(value);
+    };
+
+    await insertToActivityLogs({
+      task_id: activityLog.task_id,
+      user_id: activityLog.user_id,
+      team_id: activityLog.team_id || undefined,
+      attribute_type: IActivityLogAttributeTypes.TIME_LOG,
+      log_type: activityLog.log_type,
+      old_value: toStoredString(activityLog.old_value),
+      new_value: toStoredString(activityLog.new_value),
+      next_string: activityLog.next_string ?? null,
+      client: activityLog.client,
+    });
+  } catch (e) {
+    log_error(e);
+    if (activityLog.client) throw e;
   }
 }

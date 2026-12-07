@@ -9,6 +9,7 @@ import { ServerResponse } from "../../models/server-response";
 import ReportingControllerBaseWithTimezone from "./reporting-controller-base-with-timezone";
 import {
   buildTimeLogMembersQuery,
+  buildTimeLogsChangesQuery,
   buildTimeLogsGroupsQuery,
   buildTimeLogsRowsQuery,
   buildTimeLogsTotalsQuery,
@@ -21,6 +22,7 @@ import {
   TimeLogsExportMode,
   TimeLogsFilterError,
 } from "./time-logs-query-builder";
+import { parseSnapshot } from "./reporting-change-tracking";
 import { buildTimeLogsCsv, buildTimeLogsWorkbook, getTimeLogsExportFileName, ITimeLogExportRow } from "./time-logs-export";
 import { buildTimeLogGroupsCsv, buildTimeLogGroupsWorkbook, ITimeLogGroupExportRow } from "./time-logs-groups-export";
 
@@ -118,6 +120,23 @@ export default class ReportingTimeLogsController extends ReportingControllerBase
           page_size: pageSize,
         })
       );
+    });
+  }
+
+  /**
+   * `POST /reporting/time-logs/changes` — what happened to the filtered set since the snapshot in
+   * `changes_since`, and the snapshot to send next time. Ask before loading the entries, so that
+   * nothing the entries miss is taken as seen.
+   */
+  @HandleExceptions()
+  public static async getTimeLogChanges(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
+    return this.answerFilterErrors(res, async () => {
+      const body = (req.body || {}) as Record<string, unknown>;
+      const filters = await this.resolveFilters(req, body);
+      const query = buildTimeLogsChangesQuery(filters, parseSnapshot(body.changes_since));
+      const result = await db.query(query.text, query.values);
+
+      return res.status(200).send(new ServerResponse(true, result.rows[0]));
     });
   }
 

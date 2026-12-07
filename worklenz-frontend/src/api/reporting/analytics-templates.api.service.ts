@@ -43,8 +43,10 @@ export const analyticsTemplatesApiService = {
   },
 
   deleteTemplate: async (id: string): Promise<IServerResponse<null>> => {
+    // Callers show their own success toast; suppress interceptor "Deleted" alert.
     const response = await apiClient.delete<IServerResponse<null>>(
-      `${rootUrl}/templates/${id}`
+      `${rootUrl}/templates/${id}`,
+      { headers: { 'X-Silent-Request': '1' } }
     );
     return response.data;
   },

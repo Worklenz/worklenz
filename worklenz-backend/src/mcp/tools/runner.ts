@@ -30,10 +30,12 @@ const describeFailure = (error: unknown): { message: string; code: string } => {
 /** Runs one tool call: scope check, execution, audit record, and a plain-language error if it fails. */
 export const runTool = async (tool: IToolDefinition, ctx: IToolContext, args: unknown): Promise<CallToolResult> => {
   const started = Date.now();
-  const record = (result: ToolCallResult, errorCode?: string, targetIds?: string[]) =>
-    recordToolCall({
+  const record = async (result: ToolCallResult, errorCode?: string, targetIds?: string[]) => {
+    const saved = await recordToolCall({
       auth: ctx.auth, tool: tool.name, scope: tool.scope, result, errorCode, targetIds, durationMs: Date.now() - started,
     });
+    ctx.onAudit?.(saved);
+  };
 
   if (!ctx.auth.scopes.includes(tool.scope)) {
     await record("denied", "insufficient_scope");

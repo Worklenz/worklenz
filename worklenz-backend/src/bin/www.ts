@@ -30,6 +30,7 @@ import { getDeploymentMode } from "../shared/deployment-mode";
 import { isPaddleServiceConfigured } from "../shared/paddle-requests";
 import { initializeI18n } from "../config/i18n";
 import { startTelemetryHeartbeat } from "../services/telemetry-heartbeat";
+import { isValidClientHandshakeToken } from "../socket.io/client-handshake-auth";
 
 function normalizePort(val?: string) {
   const p = parseInt(val || "0", 10);
@@ -61,7 +62,7 @@ const wrap = (middleware: any) => (socket: any, next: any) => middleware(socket.
 
 io.use(wrap(sessionMiddleware));
 
-io.use((socket, next) => {
+io.use(async (socket, next) => {
   // Check for regular user authentication
   const userId = getLoggedInUserIdFromSocket(socket);
   if (userId) {
@@ -70,9 +71,13 @@ io.use((socket, next) => {
   
   // Check for client portal authentication via handshake auth
   const auth = socket.handshake.auth;
-  if (auth && auth.token && auth.type === 'client') {
-    // Client portal authentication will be handled in on_client_connect
-    return next();
+  if (auth && auth.type === 'client') {
+    try {
+      if (await isValidClientHandshakeToken(auth.token)) return next();
+    } catch (error) {
+      console.error("[SOCKET.IO] client handshake check failed", error);
+      return next(new Error("503 service unavailable"));
+    }
   }
   
   return next(new Error("401 unauthorized"));

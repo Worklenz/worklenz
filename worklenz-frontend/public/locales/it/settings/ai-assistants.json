@@ -6,7 +6,7 @@
     "description": "Aggiungi questo URL nelle impostazioni MCP del tuo assistente AI. Ti verrà chiesto di accedere e scegliere tra accesso in Solo lettura o Lettura e scrittura.",
     "copy": "Copia URL",
     "copied": "URL del server MCP copiato negli appunti.",
-    "copyFailed": "Impossibile copiare l'URL. Copialo manualmente."
+    "copyFailed": "Impossibile copiare. Copia manualmente."
   },
   "planAlert": {
     "title": "Piano Business richiesto",
@@ -35,7 +35,10 @@
     "revokeTitle": "Revocare l'accesso dell'assistente AI?",
     "revokeDescription": "Questa azione disconnetterà immediatamente {{clientName}} e invaliderà i relativi token di accesso e aggiornamento.",
     "confirmRevoke": "Revoca",
-    "cancel": "Annulla"
+    "cancel": "Annulla",
+    "expires": "Scade se inutilizzata",
+    "olderDuplicate": "Precedente",
+    "olderDuplicateHint": "Esiste una connessione più recente per questo assistente. Revoca questa se non viene più usata."
   },
   "empty": {
     "my": "Nessun assistente AI è connesso al tuo account in questo spazio di lavoro.",
@@ -50,22 +53,138 @@
     "revoked": "Connessione revocata."
   },
   "guide": {
-    "title": "Guida alla configurazione: Claude e ChatGPT",
+    "title": "Collega un assistente IA",
     "httpsNotice": "I client cloud come ChatGPT e Claude.ai richiedono un URL HTTPS pubblico (usa un tunnel per i test locali).",
     "copySnippet": "Copia",
-    "snippetCopied": "Frammento copiato negli appunti.",
+    "snippetCopied": "Copiato negli appunti.",
     "claude": {
-      "webTitle": "Claude.ai e Claude Desktop",
-      "step1": "Apri Impostazioni → Connectors → Add custom connector.",
-      "step2": "Incolla l'URL del server MCP sopra e fai clic su Add / Connect.",
-      "step3": "Accedi a Worklenz e seleziona l'accesso Solo lettura o Lettura e scrittura.",
-      "cliTitle": "Claude Code (riga di comando)"
+      "step1": "Apri Personalizza → Connectors → Add custom connector.",
+      "step2": "Inserisci un nome, incolla l'URL del server MCP e fai clic su Add, poi su Connect.",
+      "confirmStep": "In Claude controlla i dati, fai clic su Add e poi su Connect."
     },
     "chatgpt": {
       "step1": "Apri ChatGPT Plugins, seleziona il pulsante +, quindi scegli Add custom MCP server.",
       "step2": "Inserisci un nome (es. Worklenz) e incolla l'URL HTTPS pubblico del server MCP sotto Connection.",
-      "step3": "Seleziona l'autenticazione OAuth, spunta \"I understand and want to continue\" e fai clic su Create as a plugin.",
-      "step4": "Completa l'accesso a Worklenz e scegli Solo lettura o Lettura e scrittura."
+      "step3": "Seleziona l'autenticazione OAuth, spunta \"I understand and want to continue\" e fai clic su Create as a plugin."
+    },
+    "signIn": "Accedi a Worklenz e scegli Sola lettura o Lettura e scrittura.",
+    "copyName": "Copia nome: {{name}}",
+    "claudeCode": {
+      "step1": "Esegui questo comando nel terminale:",
+      "step2": "In Claude Code esegui /mcp, seleziona worklenz e scegli Authenticate."
+    },
+    "cursor": {
+      "step1": "Aggiungi Worklenz al file di configurazione MCP di Cursor (~/.cursor/mcp.json):",
+      "step2": "Apri le impostazioni MCP di Cursor e avvia l'accesso per worklenz."
+    },
+    "other": {
+      "tab": "Altro",
+      "step1": "Nel tuo assistente aggiungi un server MCP remoto (Streamable HTTP) e incolla l'URL del server MCP.",
+      "step2": "Se viene richiesto un tipo di autenticazione, scegli OAuth."
+    },
+    "waiting": "In attesa che l'assistente si connetta. L'aggiornamento è automatico.",
+    "connected": {
+      "title": "{{client}} è connesso",
+      "tryAsking": "Torna al tuo assistente e prova a chiedere:",
+      "done": "Fine"
+    },
+    "openStep": "Apri {{client}} con i dati già compilati:",
+    "addButton": "Aggiungi a {{client}}",
+    "manual": "Aggiungilo manualmente",
+    "vscode": {
+      "confirmStep": "In VS Code conferma l'installazione, avvia il server e accedi.",
+      "manualStep": "Esegui \"MCP: Add Server\" dalla tavolozza dei comandi, scegli HTTP e incolla l'URL del server MCP."
+    },
+    "chooseClient": "Scegli il tuo assistente"
+  },
+  "connect": "Collega un assistente",
+  "capabilities": {
+    "title": "Cosa può fare il tuo assistente IA?",
+    "copyPrompt": "Copia esempio",
+    "promptCopied": "Esempio copiato negli appunti.",
+    "goals": {
+      "planDay": {
+        "title": "Pianificare la giornata",
+        "prompt": "Cosa è in ritardo o scade questa settimana?"
+      },
+      "checkProject": {
+        "title": "Controllare un progetto",
+        "prompt": "Riassumi l'avanzamento di [nome progetto]."
+      },
+      "findThings": {
+        "title": "Trovare cose",
+        "prompt": "Trova le attività su [argomento]."
+      },
+      "timeBudget": {
+        "title": "Rivedere tempo e budget",
+        "prompt": "Quanto tempo ho registrato questa settimana?"
+      },
+      "manageWork": {
+        "title": "Creare e aggiornare il lavoro",
+        "prompt": "Aggiungi in [nome progetto] un'attività per correggere la home page, con scadenza venerdì."
+      },
+      "planSprints": {
+        "title": "Pianificare fasi e sprint",
+        "prompt": "Crea in [nome progetto] uno sprint di una settimana a partire da lunedì."
+      },
+      "keepRecords": {
+        "title": "Tenere traccia",
+        "prompt": "Registra 2 ore su [nome attività] e aggiungi un commento su cosa è stato fatto."
+      },
+      "todos": {
+        "title": "Gestire le mie cose da fare",
+        "prompt": "Aggiungi «Chiamare il cliente» alla mia lista di cose da fare."
+      }
+    },
+    "actionCount": "{{total}} azioni",
+    "actions": {
+      "get_my_tasks": "Vedere le tue attività",
+      "get_my_notifications": "Controllare le notifiche",
+      "get_my_todos": "Vedere la tua lista di cose da fare",
+      "list_projects": "Elencare i progetti",
+      "get_project": "Vedere i dettagli di un progetto",
+      "list_phases": "Elencare fasi e sprint",
+      "list_project_tasks": "Elencare le attività di un progetto",
+      "list_project_members": "Elencare i membri del progetto",
+      "search_tasks": "Cercare attività",
+      "get_task": "Vedere i dettagli di un'attività",
+      "list_subtasks": "Elencare le sottoattività",
+      "get_my_time": "Vedere il tempo registrato",
+      "list_time_logs": "Elencare le registrazioni di tempo",
+      "get_project_budget": "Vedere il budget di un progetto",
+      "create_project": "Creare un progetto",
+      "create_task": "Creare un'attività",
+      "update_task": "Modificare un'attività",
+      "update_task_status": "Cambiare lo stato di un'attività",
+      "delete_task": "Eliminare definitivamente un'attività",
+      "create_phase": "Creare una fase o uno sprint",
+      "update_phase": "Modificare una fase o uno sprint",
+      "delete_phase": "Eliminare una fase o uno sprint",
+      "manage_sprint": "Avviare o completare uno sprint",
+      "log_time": "Registrare tempo su un'attività",
+      "add_comment": "Commentare un'attività",
+      "manage_todo": "Aggiungere o completare una cosa da fare"
+    }
+  },
+  "troubleshooting": {
+    "title": "Problemi?",
+    "topics": {
+      "cannotReach": {
+        "question": "L'assistente non riesce a raggiungere Worklenz",
+        "answer": "Copia di nuovo l'URL e controlla che sia completo. Claude e ChatGPT richiedono un indirizzo HTTPS pubblico."
+      },
+      "wrongWorkspace": {
+        "question": "Si è connesso allo spazio di lavoro sbagliato",
+        "answer": "La connessione usa lo spazio di lavoro attivo al momento dell'approvazione. Cambia spazio di lavoro in Worklenz e ricollega."
+      },
+      "readOnly": {
+        "question": "Non riesce a creare o modificare nulla",
+        "answer": "Probabilmente è stato connesso in Sola lettura. Disconnettilo nell'assistente, ricollega e scegli Lettura e scrittura."
+      },
+      "signInAgain": {
+        "question": "Mi chiede di accedere di nuovo",
+        "answer": "Ricollegalo con gli stessi passaggi. Se nell'elenco delle connessioni resta una voce vecchia, puoi revocarla."
+      }
     }
   }
 }

@@ -10,9 +10,9 @@
   "returnLabel": "Pasi të miratoni, do të ktheheni te",
   "accessLabel": "Niveli i aksesit",
   "readOnlyTitle": "Vetëm lexim",
-  "readOnlyDescription": "Shihni projektet, detyrat dhe hyrjet e kohës ku keni akses. Asgjë nuk mund të ndryshohet.",
+  "readOnlyDescription": "Shihni projektet, detyrat, komentet, regjistrimet e kohës, buxhetet, gjërat për t'u bërë dhe njoftimet ku keni akses. Asgjë nuk mund të ndryshohet.",
   "readWriteTitle": "Lexim dhe shkrim",
-  "readWriteDescription": "Gjithashtu krijoni detyra, ndryshoni statusin e detyrave, regjistroni kohën dhe shtoni komente.",
+  "readWriteDescription": "Gjithçka te Vetëm lexim. Gjithashtu krijoni projekte; krijoni, ndryshoni dhe fshini detyra, faza dhe sprinte; filloni dhe përfundoni sprinte; regjistroni kohë; shtoni komente; dhe menaxhoni gjërat për t'u bërë.",
   "readOnlyFixed": "Ky aplikacion po kërkon akses vetëm për lexim. Mund të shohë atë që shihni ju, por nuk mund të ndryshojë asgjë.",
   "trustNotice": "Miratoni vetëm aplikacionet që u besoni. Mund të shohë vetëm atë që shihni ju në Worklenz dhe mund ta shkëputni në çdo kohë.",
   "approve": "Mirato",
@@ -25,5 +25,6 @@
   "guestSubtitle": "Kërkojini një anëtari të hapësirës së punës ta lidhë për ju.",
   "planTitle": "Lidhja e një asistenti AI kërkon planin Business",
   "planSubtitle": "Me planin Business, asistenti juaj AI mund të ndihmojë në përgatitjen e përditësimeve për klientët, ndjekjen e fletëve të kohës që mungojnë dhe kontrollin e buxheteve duke përdorur të dhënat tuaja në Worklenz. Pyesni një pronar ose administrator të hapësirës së punës për përmirësimin e planit.",
-  "viewBilling": "Shiko opsionet e faturimit"
+  "viewBilling": "Shiko opsionet e faturimit",
+  "writeWarning": "Kjo i lejon asistentit të fshijë përgjithmonë detyra, faza dhe sprinte."
 }

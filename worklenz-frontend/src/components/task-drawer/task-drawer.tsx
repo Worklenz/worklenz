@@ -261,7 +261,12 @@ const TaskDrawer = () => {
         t('taskTimeLogTab.title', { defaultValue: 'Time Log' })
       ),
       children: (
-        <TaskDrawerTimeLog t={t} refreshTrigger={refreshTimeLogTrigger} isGuest={isTaskReadOnly} />
+        <TaskDrawerTimeLog
+          t={t}
+          refreshTrigger={refreshTimeLogTrigger}
+          isGuest={isTaskReadOnly}
+          onLocalChange={refreshTimeLogs}
+        />
       ),
       disabled: isFree,
     },
@@ -280,7 +285,12 @@ const TaskDrawer = () => {
       ) : (
         t('taskActivityLogTab.title', { defaultValue: 'Activity Log' })
       ),
-      children: <TaskDrawerActivityLog />,
+      children: (
+        <TaskDrawerActivityLog
+          refreshTrigger={refreshTimeLogTrigger}
+          isActive={activeTab === 'activityLog'}
+        />
+      ),
       disabled: isFree,
     },
   ];

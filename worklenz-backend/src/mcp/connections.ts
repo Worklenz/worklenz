@@ -52,9 +52,10 @@ export const listWorkspaceConnections = async (teamId: string, currentUserId: st
 
 export const revokeConnectionsForTeamMember = async (
   teamMemberId: string,
-  actorUserId?: string
+  actorUserId?: string,
+  queryable: { query: typeof db.query } = db
 ): Promise<void> => {
-  await db.query(
+  await queryable.query(
     `UPDATE mcp_connections c
         SET revoked_at = NOW(),
             revoked_by = $2,
@@ -71,9 +72,10 @@ export const revokeConnectionsForTeamMember = async (
 export const revokeConnectionsForUserInTeam = async (
   userId: string,
   teamId: string,
-  actorUserId?: string
+  actorUserId?: string,
+  queryable: { query: typeof db.query } = db
 ): Promise<void> => {
-  await db.query(
+  await queryable.query(
     `UPDATE mcp_connections
         SET revoked_at = NOW(),
             revoked_by = $3,

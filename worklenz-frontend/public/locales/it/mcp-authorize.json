@@ -10,9 +10,9 @@
   "returnLabel": "Dopo l'approvazione, verrai reindirizzato a",
   "accessLabel": "Livello di accesso",
   "readOnlyTitle": "Solo lettura",
-  "readOnlyDescription": "Visualizza i progetti, le attività e le registrazioni di tempo a cui hai accesso. Non è possibile modificare nulla.",
+  "readOnlyDescription": "Visualizza progetti, attività, commenti, registrazioni di tempo, budget, cose da fare e notifiche a cui hai accesso. Nulla può essere modificato.",
   "readWriteTitle": "Lettura e scrittura",
-  "readWriteDescription": "Consente anche di creare attività, cambiare stato alle attività, registrare ore e aggiungere commenti.",
+  "readWriteDescription": "Tutto ciò che è in Sola lettura. Inoltre creare progetti; creare, modificare ed eliminare attività, fasi e sprint; avviare e completare sprint; registrare tempo; aggiungere commenti; e gestire le tue cose da fare.",
   "readOnlyFixed": "Questa app richiede l'accesso in sola lettura. Può vedere ciò che vedi tu, ma non può modificare nulla.",
   "trustNotice": "Approva solo app di cui ti fidi. Può vedere solo ciò che vedi tu in Worklenz e puoi disconnetterla in qualsiasi momento.",
   "approve": "Approva",
@@ -25,5 +25,6 @@
   "guestSubtitle": "Chiedi a un membro dello spazio di lavoro di connetterlo per te.",
   "planTitle": "La connessione di un assistente AI richiede il piano Business",
   "planSubtitle": "Con Business, il tuo assistente AI può preparare aggiornamenti per i clienti, sollecitare i fogli ore mancanti e verificare i budget con i tuoi dati Worklenz. Chiedi un upgrade a un proprietario o amministratore.",
-  "viewBilling": "Visualizza opzioni di fatturazione"
+  "viewBilling": "Visualizza opzioni di fatturazione",
+  "writeWarning": "Consente all'assistente di eliminare definitivamente attività, fasi e sprint."
 }

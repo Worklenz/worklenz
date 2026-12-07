@@ -21,7 +21,14 @@ import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useAuthService } from '@/hooks/useAuth';
 import { useDocumentTitle } from '@/hooks/useDoumentTItle';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
 import { postLoginRedirectService } from '@/services/post-login-redirect.service';
+import {
+  evt_mcp_authorize_approve,
+  evt_mcp_authorize_billing_click,
+  evt_mcp_authorize_deny,
+  evt_mcp_authorize_page_visit,
+} from '@/shared/worklenz-analytics-events';
 import { IMcpAuthorizeParams, IMcpAuthorizePreview, McpScope } from '@/types/mcp/mcp-oauth.types';
 import logo from '@/assets/images/worklenz-light-mode.png';
 import logoDark from '@/assets/images/worklenz-dark-mode.png';
@@ -42,9 +49,9 @@ const UNSAFE_LINK = /^\s*(javascript|data|vbscript):/i;
 
 type PageState =
   | { kind: 'loading' }
-  | { kind: 'invalid'; message?: string }
-  | { kind: 'blocked'; preview: IMcpAuthorizePreview }
-  | { kind: 'consent'; preview: IMcpAuthorizePreview }
+  | { kind: 'invalid'; message?: string; loadFailed?: boolean }
+  | { kind: 'blocked'; preview: IMcpAuthorizePreview; params: IMcpAuthorizeParams }
+  | { kind: 'consent'; preview: IMcpAuthorizePreview; params: IMcpAuthorizeParams }
   | { kind: 'redirecting'; url: string; clientName: string };
 
 const readParams = (search: URLSearchParams): IMcpAuthorizeParams | null => {
@@ -69,6 +76,7 @@ export const McpAuthorizePage: React.FC = () => {
   const { token } = theme.useToken();
   const isDarkMode = useAppSelector(state => state.themeReducer.mode) === 'dark';
   const currentUser = useAuthService().getCurrentSession();
+  const { trackMixpanelEvent } = useMixpanelTracking();
 
   const params = useMemo(() => readParams(searchParams), [searchParams]);
   const [state, setState] = useState<PageState>(() => (params ? { kind: 'loading' } : { kind: 'invalid' }));
@@ -79,10 +87,15 @@ export const McpAuthorizePage: React.FC = () => {
   useDocumentTitle('Connect AI assistant');
 
   useEffect(() => {
-    if (!params) return;
+    if (!params) {
+      setState({ kind: 'invalid' });
+      return;
+    }
 
-    // Stored before any call so a login detour returns here with the request intact.
-    postLoginRedirectService.store(`${window.location.pathname}${window.location.search}`);
+    let active = true;
+    setState({ kind: 'loading' });
+    setAccess('read');
+    setErrorMessage(null);
 
     const load = async () => {
       let hasSession = false;
@@ -92,27 +105,50 @@ export const McpAuthorizePage: React.FC = () => {
       } catch {
         hasSession = false;
       }
+      if (!active) return;
       if (!hasSession) {
+        // Store only when redirecting to login so authenticated visits don't leave a stale return path.
+        postLoginRedirectService.store(`${window.location.pathname}${window.location.search}`);
         navigate('/auth/login', { replace: true });
         return;
       }
 
       try {
         const response = await mcpOAuthApiService.preview(params);
+        if (!active) return;
         if (!response.done) {
           setState({ kind: 'invalid', message: response.message });
           return;
         }
-        setState({ kind: response.body.allowed ? 'consent' : 'blocked', preview: response.body });
-      } catch {
         setState({
-          kind: 'invalid',
-          message: t('loadFailed', { defaultValue: "We couldn't check this request. Please try again." }),
+          kind: response.body.allowed ? 'consent' : 'blocked',
+          preview: response.body,
+          params,
         });
+      } catch {
+        if (!active) return;
+        setState({ kind: 'invalid', loadFailed: true });
       }
     };
     void load();
-  }, [params, dispatch, navigate, t]);
+    return () => {
+      active = false;
+    };
+    // `t` must stay out: verifying the session reapplies the user's language, which replaces `t`
+    // and would verify again, endlessly.
+  }, [params, dispatch, navigate]);
+
+  // Once per checked request: what was asked for, and whether this user may approve it.
+  useEffect(() => {
+    if (state.kind !== 'consent' && state.kind !== 'blocked') return;
+    trackMixpanelEvent(evt_mcp_authorize_page_visit, {
+      client_name: state.preview.client_name,
+      requested_scopes: state.preview.requested_scopes,
+      status: state.kind,
+      blocked_reason: state.preview.blocked_reason,
+      is_lifetime_deal: state.preview.is_lifetime_deal,
+    });
+  }, [state, trackMixpanelEvent]);
 
   const finish = useCallback(
     (url: string, clientName: string) => {
@@ -128,15 +164,21 @@ export const McpAuthorizePage: React.FC = () => {
   );
 
   const handleApprove = useCallback(async () => {
-    if (!params) return;
+    if (state.kind !== 'consent') return;
     setIsSubmitting(true);
     setErrorMessage(null);
     try {
+      const grantWrite = access === 'write' && state.preview.requested_scopes.includes('write');
       const response = await mcpOAuthApiService.approve(
-        params,
-        access === 'write' ? ['read', 'write'] : ['read']
+        state.params,
+        grantWrite ? ['read', 'write'] : ['read'],
+        state.preview.workspace_id
       );
-      if (response.done && state.kind === 'consent') {
+      if (response.done) {
+        trackMixpanelEvent(evt_mcp_authorize_approve, {
+          client_name: state.preview.client_name,
+          access: grantWrite ? 'read_write' : 'read_only',
+        });
         finish(response.body.redirect_url, state.preview.client_name);
       } else {
         setErrorMessage(response.message || t('approveFailed', { defaultValue: "We couldn't complete the connection. Please try again." }));
@@ -146,13 +188,17 @@ export const McpAuthorizePage: React.FC = () => {
     } finally {
       setIsSubmitting(false);
     }
-  }, [params, access, state, finish, t]);
+  }, [access, state, finish, t, trackMixpanelEvent]);
 
   const handleCancel = useCallback(async () => {
-    if (!params || (state.kind !== 'consent' && state.kind !== 'blocked')) return;
+    if (state.kind !== 'consent' && state.kind !== 'blocked') return;
     setIsSubmitting(true);
+    trackMixpanelEvent(evt_mcp_authorize_deny, {
+      client_name: state.preview.client_name,
+      status: state.kind,
+    });
     try {
-      const response = await mcpOAuthApiService.deny(params);
+      const response = await mcpOAuthApiService.deny(state.params);
       if (response.done) {
         finish(response.body.redirect_url, state.preview.client_name);
         return;
@@ -162,7 +208,7 @@ export const McpAuthorizePage: React.FC = () => {
     }
     postLoginRedirectService.clear();
     navigate('/worklenz/home');
-  }, [params, state, finish, navigate]);
+  }, [params, state, finish, navigate, trackMixpanelEvent]);
 
   const renderContent = () => {
     switch (state.kind) {
@@ -180,8 +226,10 @@ export const McpAuthorizePage: React.FC = () => {
             status="warning"
             title={t('invalidTitle', { defaultValue: "This connection request isn't valid" })}
             subTitle={
-              state.message ||
-              t('invalidSubtitle', { defaultValue: 'Go back to your AI app and try connecting again.' })
+              state.loadFailed
+                ? t('loadFailed', { defaultValue: "We couldn't check this request. Please try again." })
+                : state.message ||
+                  t('invalidSubtitle', { defaultValue: 'Go back to your AI app and try connecting again.' })
             }
             extra={
               <Button type="primary" onClick={() => navigate('/worklenz/home')}>
@@ -198,7 +246,12 @@ export const McpAuthorizePage: React.FC = () => {
             canManageBilling={!!(currentUser?.owner || currentUser?.is_admin)}
             isSubmitting={isSubmitting}
             onCancel={handleCancel}
-            onBilling={() => navigate('/worklenz/admin-center/billing')}
+            onBilling={() => {
+              trackMixpanelEvent(evt_mcp_authorize_billing_click, {
+                client_name: state.preview.client_name,
+              });
+              navigate('/worklenz/admin-center/billing');
+            }}
           />
         );
 
@@ -312,7 +365,8 @@ const ConsentView: React.FC<ConsentViewProps> = ({
                 <br />
                 <Text type="secondary">
                   {t('readOnlyDescription', {
-                    defaultValue: 'See the projects, tasks and time entries you can access. Nothing can be changed.',
+                    defaultValue:
+                      'See the projects, tasks, comments, time logs, budgets, to-dos and notifications you have access to. Nothing can be changed.',
                   })}
                 </Text>
               </Radio>
@@ -321,7 +375,8 @@ const ConsentView: React.FC<ConsentViewProps> = ({
                 <br />
                 <Text type="secondary">
                   {t('readWriteDescription', {
-                    defaultValue: 'Also create tasks, change task status, log time and add comments.',
+                    defaultValue:
+                      'Everything in Read only. Also create projects; create, edit and delete tasks, phases and sprints; start and complete sprints; log time; add comments; and manage your to-dos.',
                   })}
                 </Text>
               </Radio>
@@ -333,6 +388,16 @@ const ConsentView: React.FC<ConsentViewProps> = ({
             showIcon
             message={t('readOnlyFixed', {
               defaultValue: 'This app is asking for read-only access. It can see what you can see, but cannot change anything.',
+            })}
+          />
+        )}
+
+        {canWrite && access === 'write' && (
+          <Alert
+            type="warning"
+            showIcon
+            message={t('writeWarning', {
+              defaultValue: 'This lets the assistant permanently delete tasks, phases and sprints.',
             })}
           />
         )}

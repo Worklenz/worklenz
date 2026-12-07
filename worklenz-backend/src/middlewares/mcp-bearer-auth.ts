@@ -1,13 +1,15 @@
 import { NextFunction, Request, RequestHandler, Response } from "express";
 import db from "../config/db";
-import { deserialize } from "../passport/deserialize";
+import { deserialize, deserializeInTeam } from "../passport/deserialize";
 import { IPassportSession } from "../interfaces/passport-session";
 import { IWorkLenzRequest } from "../interfaces/worklenz-request";
 import { ServerResponse } from "../models/server-response";
 import { findMcpRoute } from "../mcp/route-allowlist";
 import { ACCESS_TOKEN_PREFIX, hashToken, readBearerToken } from "../mcp/tokens";
-import { getResourceMetadataUrl } from "../mcp/config";
-import { McpScope } from "../mcp/types";
+import { getResourceMetadataUrl, isMcpLoopbackRequest } from "../mcp/config";
+import { checkRateLimit } from "../mcp/rate-limit";
+import { recordToolCall } from "../mcp/audit";
+import { IMcpAuth, McpScope } from "../mcp/types";
 import { canUseFeature } from "../shared/entitlements/gates";
 import { log_error } from "../shared/utils";
 
@@ -27,9 +29,10 @@ const deny = (res: Response, status: number, message: string, code: string, auth
   return res.status(status).send(new ServerResponse(false, { code }, message));
 };
 
-const loadSessionUser = (userId: string) =>
+const loadSessionUser = (userId: string, teamId?: string) =>
   new Promise<IPassportSession | null>((resolve, reject) => {
-    void deserialize({ id: userId }, (error, user) => (error ? reject(error) : resolve(user)));
+    const done = (error: unknown, user: IPassportSession | null) => (error ? reject(error) : resolve(user));
+    void (teamId ? deserializeInTeam({ id: userId }, teamId, done) : deserialize({ id: userId }, done));
   });
 
 /**
@@ -61,13 +64,18 @@ export const mcpBearerAuth = async (req: Request, res: Response, next: NextFunct
       return deny(res, 403, `This connection does not have the "${route.scope}" scope.`, "insufficient_scope", "insufficient_scope");
     }
 
-    const user = await loadSessionUser(connection.user_id);
+    let user = await loadSessionUser(connection.user_id);
+    // The connection stays in its own workspace while the user works in another one. Membership
+    // was checked by the token lookup above.
+    if (user && user.team_id !== connection.team_id) {
+      user = await loadSessionUser(connection.user_id, connection.team_id);
+    }
     if (!user) return deny(res, 401, "Invalid or expired access token.", "invalid_token", "invalid_token");
 
     if (user.team_id !== connection.team_id) {
       return deny(
         res, 403,
-        "This connection is bound to a different workspace than the one currently active in Worklenz. Switch back to it or reconnect.",
+        "Could not open the workspace this connection belongs to. Reconnect to continue.",
         "workspace_mismatch"
       );
     }
@@ -78,8 +86,7 @@ export const mcpBearerAuth = async (req: Request, res: Response, next: NextFunct
       return deny(res, 403, "Hosted MCP requires a Business plan.", "plan_required");
     }
 
-    (req as IWorkLenzRequest).user = user;
-    (req as IWorkLenzRequest).mcpAuth = {
+    const mcpAuth: IMcpAuth = {
       connectionId: connection.id,
       userId: connection.user_id,
       teamId: connection.team_id,
@@ -87,6 +94,54 @@ export const mcpBearerAuth = async (req: Request, res: Response, next: NextFunct
       scopes: connection.scopes,
       clientName: connection.client_name,
     };
+
+    (req as IWorkLenzRequest).user = user;
+    (req as IWorkLenzRequest).mcpAuth = mcpAuth;
+
+    // Direct /api/v1/* calls with an MCP bearer token (outside internal /mcp loopback) must
+    // still enforce the per-token/per-workspace rate limits and write audit records.
+    const isDirectApiCall = !req.originalUrl.split("?")[0].replace(/\/+$/, "").endsWith("/mcp")
+      && !isMcpLoopbackRequest(req.headers);
+
+    if (isDirectApiCall) {
+      const toolName = `api:${req.method.toUpperCase()} ${req.path}`;
+      const limit = await checkRateLimit(mcpAuth, route.scope);
+      if (!limit.allowed) {
+        res.setHeader("Retry-After", String(limit.retryAfterSeconds));
+        void recordToolCall({ auth: mcpAuth, tool: toolName, scope: route.scope, result: "rate_limited" });
+        return deny(res, 429, limit.message, "rate_limited");
+      }
+
+      const release = () => limit.allowed && limit.release?.();
+      const startedAt = Date.now();
+      if (typeof res.on === "function") {
+        let logged = false;
+        // A client that disconnects early is still counted: the handler may be running.
+        const logCall = () => {
+          if (logged) return;
+          logged = true;
+          const completed = res.writableFinished;
+          const failed = res.statusCode >= 400;
+          void recordToolCall({
+            auth: mcpAuth,
+            tool: toolName,
+            scope: route.scope,
+            result: completed && !failed ? "success" : "error",
+            errorCode: !completed ? "aborted" : failed ? String(res.statusCode) : undefined,
+            durationMs: Date.now() - startedAt,
+          }).then((saved) => {
+            // An unlogged call stays counted by its reservation.
+            if (saved) release();
+          });
+        };
+        res.on("finish", logCall);
+        res.on("close", logCall);
+        // Already disconnected while the token was being checked, so neither event will fire.
+        if (res.destroyed) logCall();
+      } else {
+        release();
+      }
+    }
 
     void db
       .query(

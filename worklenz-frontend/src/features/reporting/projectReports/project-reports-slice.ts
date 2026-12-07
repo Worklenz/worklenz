@@ -302,7 +302,7 @@ const initialState: ProjectReportsState = {
   order: 'asc',
   searchQuery: '',
   filterIndex: filterIndex(),
-  archived: false,
+  archived: true,
   teams: [],
   loadingTeams: false,
   projectHealths: [],

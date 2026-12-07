@@ -5,8 +5,12 @@ import apiClient from '../api-client';
 const API_BASE_URL = '/api/v1/mcp/connections';
 
 export const mcpConnectionsApiService = {
-  async list(): Promise<IServerResponse<IMcpConnectionsPayload>> {
-    const response = await apiClient.get<IServerResponse<IMcpConnectionsPayload>>(API_BASE_URL);
+  /** Pass `silent` for background checks that must not raise error toasts. */
+  async list(silent = false): Promise<IServerResponse<IMcpConnectionsPayload>> {
+    const response = await apiClient.get<IServerResponse<IMcpConnectionsPayload>>(
+      API_BASE_URL,
+      silent ? { headers: { 'X-Silent-Request': '1' } } : undefined
+    );
     return response.data;
   },
 

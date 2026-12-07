@@ -51,6 +51,7 @@ export default class McpOAuthController extends WorklenzControllerBase {
       allowed: reason === null,
       blocked_reason: reason,
       is_lifetime_deal: user.entitlements?.primary_source === "appsumo_ltd",
+      workspace_id: reason === null ? user.team_id ?? null : null,
       workspace_name: reason === null ? user.team_name ?? null : null,
     }));
   }
@@ -66,6 +67,12 @@ export default class McpOAuthController extends WorklenzControllerBase {
     if (reason) return res.status(200).send(new ServerResponse(false, { code: reason }, BLOCKED_MESSAGES[reason]));
     if (!user.id || !user.team_id || !user.organization_id) {
       return res.status(200).send(new ServerResponse(false, null, "Your workspace could not be determined."));
+    }
+
+    // The user consented to the workspace shown in the preview; another tab may have switched since.
+    if (asString(body.team_id) !== user.team_id) {
+      return res.status(200).send(new ServerResponse(false, { code: "workspace_changed" },
+        "Your active workspace changed. Reload this page to review the request again."));
     }
 
     const selected = body.scopes;

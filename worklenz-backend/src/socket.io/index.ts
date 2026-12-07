@@ -1,4 +1,5 @@
 import { guardMemberSocketWrites } from "./member-write-guard";
+import { guardSocketTeamScope } from "./team-scope-guard";
 import { Socket } from "socket.io";
 import { on_login } from "./commands/on-connect";
 import { on_create_label } from "./commands/on-create-label";
@@ -75,8 +76,10 @@ import { CLIENT_PORTAL_SOCKET } from "./client-portal-room";
 
 export function register(io: any, socket: Socket) {
   log(socket.id, "client registered");
+  socket.use(guardSocketTeamScope(socket));
   socket.use(guardMemberSocketWrites(socket));
 
+  // Bind the socket to the session user; never trust an id sent by the client
   socket.on(SocketEvents.LOGIN.toString(), () => {
     const id = getLoggedInUserIdFromSocket(socket);
     if (id) void on_login(io, socket, id);

@@ -7,6 +7,7 @@ import {
   AUTH_CODE_TTL_SECONDS,
   REFRESH_TOKEN_TTL_SECONDS,
   getResourceUrl,
+  stripTrailingSlashes,
 } from "../config";
 import { ACCESS_TOKEN_PREFIX, REFRESH_TOKEN_PREFIX, generateToken, hashToken } from "../tokens";
 import { McpScope } from "../types";
@@ -66,7 +67,7 @@ const toResponse = (accessToken: string, refreshToken: string, scopes: McpScope[
 });
 
 const assertResource = (resource: string | undefined) => {
-  if (resource !== undefined && resource.replace(/\/+$/, "") !== getResourceUrl()) {
+  if (resource !== undefined && stripTrailingSlashes(resource) !== getResourceUrl()) {
     throw new OAuthError("invalid_target", "resource does not identify this server.");
   }
 };
@@ -138,7 +139,7 @@ export const exchangeAuthorizationCode = async (input: ICodeExchangeInput): Prom
   const outcome = await withTransaction(async (tx): Promise<ITokenResponse | OAuthError> => {
     const found = await tx.query(
       `SELECT ac.id, ac.client_id, ac.user_id, ac.team_id, ac.organization_id, ac.scopes, ac.redirect_uri,
-              ac.code_challenge, ac.consumed_at, ac.expires_at < NOW() AS expired, cl.client_id AS public_client_id
+              ac.code_challenge, ac.consumed_at, ac.connection_id, ac.expires_at < NOW() AS expired, cl.client_id AS public_client_id
          FROM mcp_authorization_codes ac
          JOIN mcp_oauth_clients cl ON cl.id = ac.client_id
         WHERE ac.code_hash = $1
@@ -148,21 +149,22 @@ export const exchangeAuthorizationCode = async (input: ICodeExchangeInput): Prom
     const row = found.rows[0];
     if (!row || row.public_client_id !== input.clientId) return invalidGrant("Authorization code is invalid.");
 
+    if (row.redirect_uri !== input.redirectUri) return invalidGrant("redirect_uri does not match the authorization request.");
+    if (!verifyPkce(input.codeVerifier, row.code_challenge)) return invalidGrant("PKCE verification failed.");
     if (row.consumed_at) {
-      // A replayed code means it may have leaked: revoke whatever it produced.
-      await tx.query(
-        `UPDATE mcp_connections SET revoked_at = NOW(), updated_at = NOW()
-          WHERE client_id = $1 AND user_id = $2 AND team_id = $3 AND revoked_at IS NULL`,
-        [row.client_id, row.user_id, row.team_id]
-      );
+      // A replayed code means it may have leaked: revoke only the connection that code produced.
+      if (row.connection_id) {
+        await tx.query(
+          `UPDATE mcp_connections SET revoked_at = NOW(), updated_at = NOW()
+            WHERE id = $1 AND revoked_at IS NULL`,
+          [row.connection_id]
+        );
+      }
       return invalidGrant("Authorization code was already used.");
     }
     if (row.expired) return invalidGrant("Authorization code has expired.");
-    if (row.redirect_uri !== input.redirectUri) return invalidGrant("redirect_uri does not match the authorization request.");
-    if (!verifyPkce(input.codeVerifier, row.code_challenge)) return invalidGrant("PKCE verification failed.");
     if (!(await teamCanUseFeature(row.team_id, "mcp_hosted"))) return invalidGrant(PLAN_MESSAGE);
 
-    await tx.query(`UPDATE mcp_authorization_codes SET consumed_at = NOW() WHERE id = $1`, [row.id]);
     await tx.query(
       `UPDATE mcp_connections SET revoked_at = NOW(), updated_at = NOW()
         WHERE client_id = $1 AND user_id = $2 AND team_id = $3 AND revoked_at IS NULL`,
@@ -170,16 +172,21 @@ export const exchangeAuthorizationCode = async (input: ICodeExchangeInput): Prom
     );
 
     const tokens = newTokenPair();
-    await tx.query(
+    const inserted = await tx.query(
       `INSERT INTO mcp_connections
          (client_id, user_id, team_id, organization_id, scopes, access_token_hash, access_token_expires_at,
           refresh_token_hash, refresh_token_expires_at)
        VALUES ($1, $2, $3, $4, $5, $6, NOW() + make_interval(secs => $7::double precision), $8,
-               NOW() + make_interval(secs => $9::double precision))`,
+               NOW() + make_interval(secs => $9::double precision))
+       RETURNING id`,
       [
         row.client_id, row.user_id, row.team_id, row.organization_id, row.scopes, tokens.accessHash,
         ACCESS_TOKEN_TTL_SECONDS, tokens.refreshHash, REFRESH_TOKEN_TTL_SECONDS,
       ]
+    );
+    await tx.query(
+      `UPDATE mcp_authorization_codes SET consumed_at = NOW(), connection_id = $2 WHERE id = $1`,
+      [row.id, inserted.rows[0]?.id ?? null]
     );
     return toResponse(tokens.accessToken, tokens.refreshToken, row.scopes);
   });
@@ -209,7 +216,7 @@ export const refreshTokens = async (input: IRefreshInput): Promise<ITokenRespons
               ) AS is_active_member
          FROM mcp_connections c
          JOIN mcp_oauth_clients cl ON cl.id = c.client_id
-        WHERE c.refresh_token_hash = $1 OR c.previous_refresh_token_hash = $1
+        WHERE c.refresh_token_hash = $1 OR $1 = ANY(c.previous_refresh_token_hashes)
         FOR UPDATE OF c`,
       [hash]
     );
@@ -231,19 +238,21 @@ export const refreshTokens = async (input: IRefreshInput): Promise<ITokenRespons
     }
     if (!(await teamCanUseFeature(row.team_id, "mcp_hosted"))) return invalidGrant(PLAN_MESSAGE);
 
+    const nextScopes = requested ?? (row.scopes as McpScope[]);
     const tokens = newTokenPair();
     await tx.query(
       `UPDATE mcp_connections
           SET access_token_hash = $2,
               access_token_expires_at = NOW() + make_interval(secs => $3::double precision),
-              previous_refresh_token_hash = refresh_token_hash,
+              previous_refresh_token_hashes = array_append(previous_refresh_token_hashes, refresh_token_hash),
               refresh_token_hash = $4,
               refresh_token_expires_at = NOW() + make_interval(secs => $5::double precision),
+              scopes = $6,
               updated_at = NOW()
         WHERE id = $1`,
-      [row.id, tokens.accessHash, ACCESS_TOKEN_TTL_SECONDS, tokens.refreshHash, REFRESH_TOKEN_TTL_SECONDS]
+      [row.id, tokens.accessHash, ACCESS_TOKEN_TTL_SECONDS, tokens.refreshHash, REFRESH_TOKEN_TTL_SECONDS, nextScopes]
     );
-    return toResponse(tokens.accessToken, tokens.refreshToken, row.scopes);
+    return toResponse(tokens.accessToken, tokens.refreshToken, nextScopes);
   });
 
   if (outcome instanceof OAuthError) throw outcome;

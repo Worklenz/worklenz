@@ -11,7 +11,7 @@ export const createPhase = defineTool({
     "Requires project_id and name; optionally accepts start_date, end_date (YYYY-MM-DD), and sprint_goal.",
   inputSchema: {
     project_id: z.string().uuid().describe("The project UUID."),
-    name: z.string().min(1).max(100).describe("Phase or sprint name."),
+    name: z.string().min(2).max(50).describe("Phase or sprint name (2-50 chars)."),
     start_date: z.string().optional().describe("Optional start date (YYYY-MM-DD)."),
     end_date: z.string().optional().describe("Optional end date (YYYY-MM-DD)."),
     sprint_goal: z.string().max(500).optional().describe("Optional sprint goal (max 500 chars)."),

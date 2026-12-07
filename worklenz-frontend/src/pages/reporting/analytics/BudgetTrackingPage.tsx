@@ -59,6 +59,7 @@ import {
 import { buildAnalyticsScheduleFilters } from '@/lib/reporting/analytics-schedule-filters';
 import { downloadBlob, downloadText } from '@/lib/reporting/download-file';
 import { analyticsDisplayText } from '@/lib/reporting/analytics-display-text';
+import { BOUNDED_ANALYTICS_DATE_PRESETS, resolveAnalyticsDateBounds } from '@/utils/date-presets';
 import type {
   BudgetTrackingFilters,
   BudgetTrackingSeriesResponse,
@@ -593,6 +594,11 @@ const BudgetTrackingPage: React.FC<BudgetTrackingPageProps> = ({
             extra: { custom_range: customRange },
           }),
       }}
+      customReport={
+        isCustomTemplateView && customTemplateId
+          ? { templateId: customTemplateId, templateName: title }
+          : undefined
+      }
       actions={
         !isCustomTemplateView ? (
           <AnalyticsTemplateActions

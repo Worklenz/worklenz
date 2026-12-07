@@ -12,6 +12,7 @@ interface ISubtaskRow {
   end_date?: string | null;
   completed_at?: string | null;
   names?: Array<{ name?: string }>;
+  assignees?: Array<string | { name?: string }>;
 }
 
 export const listSubtasks = defineTool({
@@ -37,7 +38,9 @@ export const listSubtasks = defineTool({
           priority: s.priority_name ?? null,
           due_date: s.end_date ?? null,
           completed: Boolean(s.completed_at),
-          assignees: (s.names ?? []).map((n) => n.name).filter(Boolean),
+          assignees: Array.isArray(s.assignees)
+            ? s.assignees.map((a) => (typeof a === "string" ? a : a?.name ?? "")).filter(Boolean)
+            : (s.names ?? []).map((n) => n.name).filter(Boolean),
         })),
         total: Array.isArray(rows) ? rows.length : 0,
       },

@@ -26,7 +26,7 @@ i18n
 
     backend: {
       // Bump when locale JSON changes so browsers do not keep a stale translation file.
-      loadPath: '/locales/{{lng}}/{{ns}}.json?v=20261204-ltd-upgrade-features',
+      loadPath: '/locales/{{lng}}/{{ns}}.json?v=20261207-ltd-upgrade-features',
     },
 
     react: {

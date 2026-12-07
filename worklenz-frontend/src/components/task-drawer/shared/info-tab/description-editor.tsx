@@ -599,7 +599,13 @@ const DescriptionEditor = ({
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (!isEditorOpen || !wrapperRef.current) return;
-      if (wrapperRef.current.contains(event.target as Node)) return;
+      const eventPath = event.composedPath();
+      if (
+        eventPath.includes(wrapperRef.current) ||
+        wrapperRef.current.contains(event.target as Node)
+      ) {
+        return;
+      }
       if (contentRef.current === baselineRef.current) {
         setIsEditorOpen(false);
         return;
