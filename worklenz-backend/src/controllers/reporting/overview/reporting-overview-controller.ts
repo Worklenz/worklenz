@@ -5,6 +5,7 @@ import { ServerResponse } from "../../../models/server-response";
 import db from "../../../config/db";
 import { formatDuration, formatLogText, getColor, int } from "../../../shared/utils";
 import ReportingOverviewBase from "./reporting-overview-base";
+import { includeArchivedProjects } from "../reporting-rules";
 import { GroupBy, ITaskGroup } from "../../tasks-controller-base";
 import TasksControllerV2, { TaskListGroup } from "../../tasks-controller-v2";
 import { TASK_PRIORITY_COLOR_ALPHA } from "../../../shared/constants";
@@ -12,12 +13,13 @@ import { ReportingExportModel } from "../../../models/reporting-export";
 import moment from "moment";
 import ReportingControllerBase from "../reporting-controller-base";
 import { getAccessibleReportingTeamIds } from "../../../shared/analytics-expand-projects";
+import { readQueryDateRange } from "../reporting-date-range";
 
 export default class ReportingOverviewController extends ReportingOverviewBase {
   @HandleExceptions()
   public static async getStatistics(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
     const teamId = this.getCurrentTeamId(req);
-    const includeArchived = req.query.archived === "true";
+    const includeArchived = includeArchivedProjects(req.query.archived);
 
     // Build archived filter using 'p' alias (matches filtered_projects CTE)
     const archivedClause = includeArchived
@@ -118,7 +120,7 @@ export default class ReportingOverviewController extends ReportingOverviewBase {
   public static async getTeams(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
     const teamId = this.getCurrentTeamId(req);
     const userId = req.user?.id;
-    const includeArchived = req.query.archived === "true";
+    const includeArchived = includeArchivedProjects(req.query.archived);
 
     if (!teamId || !userId) {
       return res.status(401).send(new ServerResponse(false, null, "Unauthorized"));
@@ -169,7 +171,7 @@ export default class ReportingOverviewController extends ReportingOverviewBase {
   public static async getProjects(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
     // teamId is $1, size is $2, offset is $3, so search params start at $4
     const { searchQuery, searchParams, sortField, sortOrder, size, offset } = this.toPaginationOptions(req.query, ["p.name"], false, 4);
-    const archived = req.query.archived === "true";
+    const archived = includeArchivedProjects(req.query.archived);
 
     const teamId = req.query.team as string;
     const sessionTeamId = this.getCurrentTeamId(req);
@@ -246,7 +248,7 @@ export default class ReportingOverviewController extends ReportingOverviewBase {
   public static async getProjectsByTeamOrMember(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
     const teamId = req.params.team_id?.trim() || null;
     const teamMemberId = (req.query.member as string)?.trim() || null;
-    const includeArchived = req.query.archived === "true";
+    const includeArchived = includeArchivedProjects(req.query.archived);
     const userId = req.user?.id;
 
     // Build params array first to determine userId parameter position
@@ -305,7 +307,7 @@ export default class ReportingOverviewController extends ReportingOverviewBase {
   @HandleExceptions()
   public static async getMembersByTeam(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
     const teamId = req.params.team_id?.trim() || null;
-    const archived = req.query.archived === "true";
+    const archived = includeArchivedProjects(req.query.archived);
 
     const pmArchivedClause = archived ? `` : `AND project_members.project_id NOT IN (SELECT project_id FROM archived_projects WHERE project_id = project_members.project_id AND user_id = '${req.user?.id}')`;
     const taArchivedClause = archived ? `` : `AND (SELECT tasks.project_id FROM tasks WHERE tasks.id = tasks_assignees.task_id) NOT IN (SELECT project_id FROM archived_projects WHERE project_id = (SELECT tasks.project_id FROM tasks WHERE tasks.id = tasks_assignees.task_id) AND user_id = '${req.user?.id}')`;
@@ -448,7 +450,7 @@ export default class ReportingOverviewController extends ReportingOverviewBase {
   @HandleExceptions()
   public static async getTeamMemberOverview(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
     const teamMemberId = req.query.teamMemberId as string;
-    const archived = req.query.archived === "true";
+    const archived = includeArchivedProjects(req.query.archived);
 
     const stats = await this.getTeamMemberStats(teamMemberId, archived, req.user?.id as string);
     const byStatus = await this.getTasksByStatusOfTeamMemberOverview(teamMemberId, archived, req.user?.id as string);
@@ -471,11 +473,11 @@ export default class ReportingOverviewController extends ReportingOverviewBase {
   public static async getMemberOverview(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
     const teamMemberId = req.query.teamMemberId as string;
     const { duration, date_range } = req.query;
-    const archived = req.query.archived === "true";
+    const archived = includeArchivedProjects(req.query.archived);
 
-    let dateRange: string[] = [];
-    if (typeof date_range === "string") {
-      dateRange = date_range.split(",");
+    const { dateRange, error: rangeError } = readQueryDateRange(date_range);
+    if (rangeError) {
+      return res.status(400).send(new ServerResponse(false, null, rangeError));
     }
 
     const stats = await this.getMemberStats(teamMemberId, duration as string, dateRange, archived, req.user?.id as string);
@@ -502,11 +504,11 @@ export default class ReportingOverviewController extends ReportingOverviewBase {
     const projectId = (req.query.project as string)?.trim() || null;
     const onlySingleMember = req.query.only_single_member as string;
     const { duration, date_range } = req.query;
-    const includeArchived = req.query.archived === "true";
+    const includeArchived = includeArchivedProjects(req.query.archived);
 
-    let dateRange: string[] = [];
-    if (typeof date_range === "string") {
-      dateRange = date_range.split(",");
+    const { dateRange, error: rangeError } = readQueryDateRange(date_range);
+    if (rangeError) {
+      return res.status(400).send(new ServerResponse(false, null, rangeError));
     }
 
     const results = await ReportingExportModel.getMemberTasks(teamMemberId as string, projectId, onlySingleMember, duration as string, dateRange, includeArchived, req.user?.id as string);
@@ -517,7 +519,7 @@ export default class ReportingOverviewController extends ReportingOverviewBase {
   @HandleExceptions()
   public static async getTeamOverview(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
     const teamId = req.params.team_id || null;
-    const archived = req.query.archived === "true";
+    const archived = includeArchivedProjects(req.query.archived);
 
     const archivedClauseResult = await this.getArchivedProjectsClause(archived, req.user?.id as string, "projects.id", 1);
     const archivedClause = archivedClauseResult.clause;

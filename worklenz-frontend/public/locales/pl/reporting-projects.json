@@ -6,6 +6,7 @@
   "excelButton": "Excela",
   "projectColumn": "Projekt",
   "estimatedVsActualColumn": "Szacunkowe vs rzeczywiste",
+  "estimatedVsActualTooltip": "Sumy z całego okresu, łącznie z zarchiwizowanymi zadaniami",
   "tasksProgressColumn": "Postęp zadań",
   "lastActivityColumn": "Ostatnia aktywność",
   "statusColumn": "Stan",

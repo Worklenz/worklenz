@@ -45,7 +45,7 @@ export interface ImprovedTaskFiltersProps {
   position: 'board' | 'list';
   className?: string;
   /** Backlog mode hides sprint/phase and group-by filters. */
-  mode?: 'default' | 'backlog';
+  mode?: 'default' | 'backlog' | 'sprint';
   /** Rendered at the right end of the toolbar row. */
   extraActions?: React.ReactNode;
 }

@@ -959,6 +959,7 @@ CREATE TABLE IF NOT EXISTS pt_project_templates (
     id          UUID DEFAULT uuid_generate_v4() NOT NULL,
     name        TEXT                            NOT NULL,
     key         TEXT                            NOT NULL,
+    project_type TEXT DEFAULT 'general' NOT NULL CHECK (project_type IN ('general', 'software')),
     description TEXT,
     phase_label TEXT,
     image_url   TEXT,
@@ -1733,6 +1734,7 @@ CREATE TABLE IF NOT EXISTS users (
     email           WL_EMAIL                                                                NOT NULL,
     password        TEXT,
     active_team     UUID,
+    manual_team_switch_until TIMESTAMP WITH TIME ZONE,
     avatar_url      TEXT,
     setup_completed BOOLEAN                  DEFAULT FALSE                                  NOT NULL,
     user_no         BIGINT                   DEFAULT NEXTVAL('users_user_no_seq'::REGCLASS) NOT NULL,
@@ -2277,6 +2279,16 @@ CREATE TABLE IF NOT EXISTS task_recurring_templates (
     assignees     JSONB,
     labels        JSONB,
     duration_days INTEGER,
+    phase_id      UUID,
+    total_minutes NUMERIC                  DEFAULT 0,
+    billable      BOOLEAN                  DEFAULT TRUE,
+    due_time      TIME,
+    issue_type    TEXT,
+    epic_id       UUID,
+    story_points  DOUBLE PRECISION,
+    weight        NUMERIC,
+    fixed_cost    NUMERIC,
+    progress_mode TEXT,
     created_at    TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 

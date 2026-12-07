@@ -230,7 +230,9 @@
   "listColumnEpic": "Episch",
   "listColumnAssignee": "Bevollmächtigter",
   "listColumnPriority": "Priorität",
+  "listColumnLabels": "Bezeichnungen",
   "listColumnPoints": "Punkte",
+  "listOpenLabels": "Issue öffnen, um Bezeichnungen zu bearbeiten",
   "listNoSprint": "Rückstand",
   "listFilterByEpic": "Nur {{name}} anzeigen",
   "listSearchPlaceholder": "Arbeit suchen…",
@@ -335,6 +337,18 @@
     "sprint": "Rückstand",
     "release": "Keine Veröffentlichung"
   },
+  "sprints": "Arbeitszyklen",
+  "sprintsSelectLabel": "Arbeitszyklus",
+  "sprintsSelectPlaceholder": "Arbeitszyklus auswählen",
+  "sprintsSelectHint": "Wählen Sie einen Arbeitszyklus aus der Liste, um die Arbeit anzuzeigen.",
+  "sprintsStatusActive": "Aktiv",
+  "sprintsStatusPlanned": "Geplant",
+  "sprintsStatusCompleted": "Abgeschlossen",
+  "sprintsNoActiveTitle": "Kein aktiver Arbeitszyklus",
+  "sprintsNoActiveHintStart": "Starten Sie {{name}}, um die Arbeit hier zu verfolgen.",
+  "sprintsNoActiveHintCreate": "Erstellen und starten Sie einen Arbeitszyklus, um die Arbeit hier zu verfolgen.",
+  "sprintsStartNamed": "{{name}} starten",
+  "sprintsLoadError": "Arbeitszyklen konnten nicht geladen werden. Bitte erneut versuchen.",
   "releases": "Veröffentlichungen",
   "releasesDescription": "Versionen gruppieren Funktionen und Korrekturen, die zusammen ausgeliefert werden.",
   "releasesLoadError": "Versionen konnten nicht geladen werden",
@@ -463,5 +477,6 @@
   "deleteSavedView": "Tab löschen",
   "deleteSavedViewTitle": "\"{{name}}\" löschen?",
   "deleteSavedViewContent": "Dieser Tab wird für alle im Projekt entfernt. Aufgaben sind nicht betroffen.",
-  "deleteSavedViewOk": "Löschen"
+  "deleteSavedViewOk": "Löschen",
+  "NewTab": "Neuer Tab"
 }

@@ -50,6 +50,14 @@ export const ReportingDatePresetPill: React.FC<ReportingDatePresetPillProps> = (
       defaultValue: REPORTING_DATE_PRESET_LABELS[preset].defaultValue,
     });
 
+  // When a custom range is picked, show those dates on the pill (Classic Members
+  // style) instead of the generic "Custom Range" label — used by Classic Time
+  // Logs and Advanced analytics filters.
+  const buttonLabel =
+    datePreset === 'custom' && customRange
+      ? formatResolvedRange({ from: customRange[0], to: customRange[1] }) ?? labelOf(datePreset)
+      : labelOf(datePreset);
+
   const handleRangeChange = (dates: [Dayjs | null, Dayjs | null] | null) => {
     if (dates && dates[0] && dates[1]) {
       if (dates[1].isBefore(dates[0], 'day')) {
@@ -94,9 +102,12 @@ export const ReportingDatePresetPill: React.FC<ReportingDatePresetPillProps> = (
         <List style={{ padding: 0 }}>
           {presetsToShow.map(preset => {
             const selected = datePreset === preset;
-            const rangeText =
-              !shouldShowRange || preset === 'custom'
-                ? null
+            const rangeText = !shouldShowRange
+              ? null
+              : preset === 'custom'
+                ? customRange
+                  ? formatResolvedRange({ from: customRange[0], to: customRange[1] })
+                  : null
                 : formatResolvedRange(
                     resolveReportingDateRange({ datePreset: preset, customRange: null })
                   );
@@ -148,7 +159,7 @@ export const ReportingDatePresetPill: React.FC<ReportingDatePresetPillProps> = (
             <DatePicker.RangePicker
               value={customRange ? [dayjs(customRange[0]), dayjs(customRange[1])] : null}
               onChange={handleRangeChange}
-              format="YYYY-MM-DD"
+              format="MMM DD, YYYY"
               allowClear
               order={false}
               size="small"
@@ -184,7 +195,7 @@ export const ReportingDatePresetPill: React.FC<ReportingDatePresetPillProps> = (
             : FILTER_PILL_BUTTON_STYLE
         }
       >
-        {labelOf(datePreset)}
+        {buttonLabel}
       </Button>
     </Dropdown>
   );

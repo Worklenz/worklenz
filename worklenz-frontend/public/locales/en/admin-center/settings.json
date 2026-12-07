@@ -23,5 +23,10 @@
   "autoSyncHolidays": "Automatically sync official holidays",
   "saveHolidaySettings": "Save Holiday Settings",
   "holidaySettingsSaved": "Holiday settings saved successfully",
-  "errorSavingHolidaySettings": "Error saving holiday settings"
+  "errorSavingHolidaySettings": "Error saving holiday settings",
+  "utilizationThresholds": "Utilization Thresholds",
+  "utilizationThresholdsDescription": "Time reports show utilization below the minimum as under-utilized and above the maximum as over-utilized.",
+  "utilizationMinimum": "Optimal from (%)",
+  "utilizationMaximum": "Optimal up to (%)",
+  "utilizationMaximumTooLow": "The maximum must be higher than the minimum"
 }

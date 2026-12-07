@@ -5513,29 +5513,71 @@ CREATE OR REPLACE FUNCTION move_tasks_and_delete_status(_body json) RETURNS void
 AS
 $$
 DECLARE
-    _status_id   UUID;
-    _category_id UUID;
+    _status_id            UUID;
+    _project_id           UUID;
+    _category_id          UUID;
+    _replacing_status_id  UUID;
 BEGIN
     _status_id = (_body ->> 'id')::UUID;
-    SELECT category_id FROM task_statuses WHERE id = _status_id INTO _category_id;
+    _project_id = (_body ->> 'project_id')::UUID;
 
-    IF (is_null_or_empty(_body ->> 'replacing_status') IS FALSE)
+    SELECT category_id
+    FROM task_statuses
+    WHERE id = _status_id
+      AND project_id = _project_id
+    INTO _category_id;
+
+    IF _category_id IS NULL
     THEN
-        UPDATE tasks
-        SET status_id = (_body ->> 'replacing_status')::UUID
-        WHERE project_id = (_body ->> 'project_id')::UUID
-          AND status_id = _status_id;
+        RAISE 'ERROR_STATUS_NOT_FOUND';
     END IF;
 
+    -- Keep at least one status under each category
     IF ((SELECT COUNT(*)
          FROM task_statuses
          WHERE category_id = _category_id
-           AND project_id = (_body ->> 'project_id')::UUID) < 2)
+           AND project_id = _project_id) < 2)
     THEN
         RAISE 'ERROR_ONE_SHOULD_EXISTS';
     END IF;
 
-    DELETE FROM task_statuses WHERE id = _status_id AND project_id = (_body ->> 'project_id')::UUID;
+    -- Prefer an explicit replacement, but only if it stays in the same category
+    IF (is_null_or_empty(_body ->> 'replacing_status') IS FALSE)
+    THEN
+        SELECT id
+        FROM task_statuses
+        WHERE id = (_body ->> 'replacing_status')::UUID
+          AND project_id = _project_id
+          AND category_id = _category_id
+          AND id <> _status_id
+        INTO _replacing_status_id;
+    END IF;
+
+    -- Fallback: another status under the same category
+    IF _replacing_status_id IS NULL
+    THEN
+        SELECT id
+        FROM task_statuses
+        WHERE project_id = _project_id
+          AND category_id = _category_id
+          AND id <> _status_id
+        ORDER BY sort_order ASC NULLS LAST, name ASC
+        LIMIT 1
+        INTO _replacing_status_id;
+    END IF;
+
+    IF _replacing_status_id IS NULL
+    THEN
+        RAISE 'ERROR_ONE_SHOULD_EXISTS';
+    END IF;
+
+    -- Move tasks to the same-category replacement before deleting the status
+    UPDATE tasks
+    SET status_id = _replacing_status_id
+    WHERE project_id = _project_id
+      AND status_id = _status_id;
+
+    DELETE FROM task_statuses WHERE id = _status_id AND project_id = _project_id;
 END
 $$;
 
@@ -6058,9 +6100,11 @@ AS
 $$
 DECLARE
     _user_id UUID;
-
+    _is_archived BOOLEAN;
 BEGIN
-    IF EXISTS(SELECT project_id FROM archived_projects WHERE project_id = _project_id)
+    SELECT COALESCE(archived_for_team, FALSE) INTO _is_archived FROM projects WHERE id = _project_id;
+
+    IF _is_archived IS TRUE
     THEN
         DELETE FROM archived_projects WHERE project_id = _project_id;
         UPDATE projects SET archived_for_team = FALSE WHERE id = _project_id;
@@ -6071,7 +6115,8 @@ BEGIN
                 IF NOT (is_null_or_empty(_user_id))
                 THEN
                     INSERT INTO archived_projects (user_id, project_id)
-                    VALUES (_user_id, _project_id);
+                    VALUES (_user_id, _project_id)
+                    ON CONFLICT (user_id, project_id) DO NOTHING;
                 END IF;
             END LOOP;
         UPDATE projects SET archived_for_team = TRUE WHERE id = _project_id;
@@ -7035,7 +7080,17 @@ BEGIN
         status_id,
         assignees,
         labels,
-        duration_days
+        duration_days,
+        phase_id,
+        total_minutes,
+        billable,
+        due_time,
+        issue_type,
+        epic_id,
+        story_points,
+        weight,
+        fixed_cost,
+        progress_mode
     )
     SELECT
         uuid_generate_v4(),
@@ -7049,22 +7104,42 @@ BEGIN
         t.reporter_id,
         t.status_id,
         COALESCE(
-            (SELECT JSONB_AGG(JSONB_BUILD_OBJECT('project_member_id', tas.project_member_id, 'team_member_id', tas.team_member_id))
-             FROM tasks_assignees tas
-             WHERE tas.task_id = t.id),
+            (
+              SELECT JSONB_AGG(
+                JSONB_BUILD_OBJECT(
+                  'project_member_id', tas.project_member_id,
+                  'team_member_id', tas.team_member_id,
+                  'assigned_by', tas.assigned_by
+                )
+              )
+              FROM tasks_assignees tas
+              WHERE tas.task_id = t.id
+            ),
             '[]'::JSONB
         ) AS assignees,
         COALESCE(
-            (SELECT JSONB_AGG(JSONB_BUILD_OBJECT('label_id', tla.label_id))
-             FROM task_labels tla
-             WHERE tla.task_id = t.id),
+            (
+              SELECT JSONB_AGG(JSONB_BUILD_OBJECT('label_id', tla.label_id))
+              FROM task_labels tla
+              WHERE tla.task_id = t.id
+            ),
             '[]'::JSONB
         ) AS labels,
-        CASE 
-            WHEN t.start_date IS NOT NULL AND t.end_date IS NOT NULL 
+        CASE
+            WHEN t.start_date IS NOT NULL AND t.end_date IS NOT NULL
             THEN (t.end_date::DATE - t.start_date::DATE)
             ELSE NULL
-        END AS duration_days
+        END AS duration_days,
+        (SELECT phase_id FROM task_phase WHERE task_id = t.id LIMIT 1) AS phase_id,
+        t.total_minutes,
+        t.billable,
+        t.due_time,
+        t.issue_type,
+        t.epic_id,
+        t.story_points,
+        t.weight,
+        t.fixed_cost,
+        t.progress_mode
     FROM tasks t
     WHERE t.id = p_task_id
     RETURNING id INTO v_new_id;

@@ -1,9 +1,12 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { Button, Result } from '@/shared/antd-imports';
-import CacheCleanup from '@/utils/cache-cleanup';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+import { isChunkError, recoverChunkError } from '@/utils/chunk-recovery';
 
 interface Props {
   children: ReactNode;
+  t: TFunction;
 }
 
 interface State {
@@ -19,11 +22,7 @@ class ModuleErrorBoundary extends Component<Props, State> {
 
   static getDerivedStateFromError(error: Error): State {
     // Check if this is a module loading error
-    const isModuleError =
-      error.message.includes('Failed to fetch dynamically imported module') ||
-      error.message.includes('Loading chunk') ||
-      error.message.includes('Loading CSS chunk') ||
-      error.name === 'ChunkLoadError';
+    const isModuleError = isChunkError(error);
 
     if (isModuleError) {
       return { hasError: true, error };
@@ -36,36 +35,11 @@ class ModuleErrorBoundary extends Component<Props, State> {
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error('Module Error Boundary caught an error:', error, errorInfo);
 
-    // If this is a module loading error, clear caches and reload
-    if (this.state.hasError) {
-      this.handleModuleError();
-    }
+    recoverChunkError(error);
   }
 
-  private async handleModuleError() {
-    try {
-      console.log('Handling module loading error - clearing caches...');
-
-      // Clear all caches
-      await CacheCleanup.clearAllCaches();
-
-      // Force reload to login page
-      CacheCleanup.forceReload('/auth/login');
-    } catch (cacheError) {
-      console.error('Failed to handle module error:', cacheError);
-      // Fallback: just reload the page
-      window.location.reload();
-    }
-  }
-
-  private handleRetry = async () => {
-    try {
-      await CacheCleanup.clearAllCaches();
-      CacheCleanup.forceReload('/auth/login');
-    } catch (error) {
-      console.error('Retry failed:', error);
-      window.location.reload();
-    }
+  private handleRetry = () => {
+    window.location.reload();
   };
 
   render() {
@@ -82,14 +56,14 @@ class ModuleErrorBoundary extends Component<Props, State> {
         >
           <Result
             status="error"
-            title="Module Loading Error"
-            subTitle="There was an issue loading the application. This usually happens after updates or during logout."
+            title={this.props.t('error.moduleLoadingTitle', { defaultValue: 'Module Loading Error' })}
+            subTitle={this.props.t('error.moduleLoadingDescription', { defaultValue: 'There was an issue loading the application. Please try again.' })}
             extra={[
               <Button type="primary" key="retry" onClick={this.handleRetry} loading={false}>
-                Retry
+                {this.props.t('error.retry', { defaultValue: 'Retry' })}
               </Button>,
               <Button key="reload" onClick={() => window.location.reload()}>
-                Reload Page
+                {this.props.t('error.reloadPage', { defaultValue: 'Reload Page' })}
               </Button>,
             ]}
           />
@@ -101,4 +75,9 @@ class ModuleErrorBoundary extends Component<Props, State> {
   }
 }
 
-export default ModuleErrorBoundary;
+const TranslatedModuleErrorBoundary = ({ children }: { children: ReactNode }) => {
+  const { t } = useTranslation();
+  return <ModuleErrorBoundary t={t}>{children}</ModuleErrorBoundary>;
+};
+
+export default TranslatedModuleErrorBoundary;

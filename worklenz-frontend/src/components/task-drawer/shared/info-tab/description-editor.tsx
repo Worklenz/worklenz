@@ -8,6 +8,7 @@ import { Button, message } from '@/shared/antd-imports';
 import logger from '@/utils/errorLogger';
 import { projectCommentsApiService } from '@/api/projects/comments/project-comments.api.service';
 import { createMentionEnterBinding } from './description-editor-keyboard';
+import { findMentionRanges, normalizeMentionText, removeActiveMentionQuery } from './mention-matching';
 import 'react-quill-new/dist/quill.snow.css';
 import './description-editor.css';
 
@@ -35,6 +36,7 @@ interface QuillEditorInstance {
   getSelection: (focus?: boolean) => { index: number; length: number } | null;
   getBounds: (index: number, length?: number) => QuillBounds | null;
   getFormat: (index: number, length?: number) => Record<string, unknown>;
+  format: (name: string, value: unknown, source?: 'api' | 'user' | 'silent') => void;
   formatText: (
     index: number,
     length: number,
@@ -76,6 +78,18 @@ const registerMentionFormat = (Quill: typeof import('react-quill-new').Quill) =>
     static blotName = 'mention';
     static tagName = 'span';
     static className = 'mentions';
+
+    static create(value: boolean) {
+      const node = super.create(value) as HTMLElement;
+      if (value) {
+        node.classList.add('mentions');
+      }
+      return node;
+    }
+
+    static formats(node: HTMLElement) {
+      return node.classList.contains('mentions') ? true : undefined;
+    }
   }
 
   Quill.register(MentionBlot, true);
@@ -110,44 +124,28 @@ const SANITIZE_CONFIG = {
   ALLOWED_ATTR: ['href', 'target', 'rel', 'class', 'data-list'],
 };
 
-const findMentionRanges = (text: string, members: MentionMember[]) => {
-  const normalizedText = text.toLocaleLowerCase();
-  const ranges: Array<{ start: number; length: number }> = [];
-  const orderedMembers = [...members].sort((a, b) => b.name.length - a.name.length);
 
-  orderedMembers.forEach(member => {
-    const mention = `@${member.name.trim()}`;
-    if (mention.length < 2) return;
-    const normalizedMention = mention.toLocaleLowerCase();
-    let searchFrom = 0;
-    let matchIndex = normalizedText.indexOf(normalizedMention, searchFrom);
-
-    while (matchIndex !== -1) {
-      const previousCharacter = matchIndex > 0 ? text[matchIndex - 1] : '';
-      const nextCharacter = text[matchIndex + mention.length] || '';
-      const hasValidStart = !previousCharacter || /[\s([{,:;.!?]/.test(previousCharacter);
-      const hasValidEnd = !nextCharacter || /[\s.,;:!?)}\]]/.test(nextCharacter);
-      const overlapsExisting = ranges.some(
-        range =>
-          matchIndex < range.start + range.length &&
-          matchIndex + mention.length > range.start
-      );
-
-      if (hasValidStart && hasValidEnd && !overlapsExisting) {
-        ranges.push({ start: matchIndex, length: mention.length });
-      }
-
-      searchFrom = matchIndex + mention.length;
-      matchIndex = normalizedText.indexOf(normalizedMention, searchFrom);
-    }
-  });
-
-  return ranges;
-};
 
 const applyMentionFormatting = (editor: QuillEditorInstance, members: MentionMember[]) => {
   const text = editor.getText();
-  findMentionRanges(text, members).forEach(({ start, length }) => {
+  const ranges = findMentionRanges(text, members)
+    .slice()
+    .sort((a, b) => a.start - b.start);
+
+  if (editor.root.querySelector('.mentions')) {
+    let cursor = 0;
+    for (const { start, length } of ranges) {
+      if (start > cursor) {
+        editor.formatText(cursor, start - cursor, 'mention', false, 'silent');
+      }
+      cursor = Math.max(cursor, start + length);
+    }
+    if (text.length > cursor) {
+      editor.formatText(cursor, text.length - cursor, 'mention', false, 'silent');
+    }
+  }
+
+  ranges.forEach(({ start, length }) => {
     if (editor.getFormat(start, length).mention !== true) {
       editor.formatText(start, length, 'mention', true, 'silent');
     }
@@ -180,6 +178,9 @@ const DescriptionEditor = ({
   const [mentionMembers, setMentionMembers] = useState<MentionMember[]>([]);
   const [isLoadingMentionMembers, setIsLoadingMentionMembers] = useState(false);
   const [mentionMembersLoadFailed, setMentionMembersLoadFailed] = useState(false);
+  const [mentionMembersLoadedForProjectId, setMentionMembersLoadedForProjectId] = useState<
+    string | null
+  >(null);
   const [mentionQuery, setMentionQuery] = useState<MentionQuery | null>(null);
   const [selectedMentionIndex, setSelectedMentionIndex] = useState(0);
   const mentionMembersCacheRef = useRef<{ projectId: string; members: MentionMember[] } | null>(null);
@@ -187,6 +188,7 @@ const DescriptionEditor = ({
   const filteredMentionMembersRef = useRef<MentionMember[]>([]);
   const selectedMentionIndexRef = useRef(selectedMentionIndex);
   const insertMentionRef = useRef<(member: MentionMember) => void>(() => undefined);
+  const pendingCaretRafRef = useRef<number | null>(null);
   mentionQueryRef.current = mentionQuery;
   selectedMentionIndexRef.current = selectedMentionIndex;
 
@@ -200,12 +202,15 @@ const DescriptionEditor = ({
     if (cachedMembers?.projectId === projectId) {
       setMentionMembers(cachedMembers.members);
       setMentionMembersLoadFailed(false);
+      setMentionMembersLoadedForProjectId(projectId);
+      setIsLoadingMentionMembers(false);
       return;
     }
 
     let isCancelled = false;
     setMentionMembers([]);
     setMentionMembersLoadFailed(false);
+    setMentionMembersLoadedForProjectId(null);
     setIsLoadingMentionMembers(true);
 
     projectCommentsApiService
@@ -226,6 +231,7 @@ const DescriptionEditor = ({
         });
         mentionMembersCacheRef.current = { projectId, members };
         setMentionMembers(members);
+        setMentionMembersLoadedForProjectId(projectId);
       })
       .catch(error => {
         if (isCancelled) return;
@@ -241,14 +247,18 @@ const DescriptionEditor = ({
     };
   }, [isEditorOpen, projectId]);
 
+  const canFormatMentions = Boolean(
+    projectId && mentionMembersLoadedForProjectId === projectId
+  );
+
   useEffect(() => {
-    if (!isEditorOpen || mentionMembers.length === 0) return;
+    if (!isEditorOpen || !canFormatMentions) return;
     const frame = requestAnimationFrame(() => {
       const editor = quillRef.current?.getEditor();
       if (editor) applyMentionFormatting(editor, mentionMembers);
     });
     return () => cancelAnimationFrame(frame);
-  }, [isEditorOpen, mentionMembers]);
+  }, [canFormatMentions, isEditorOpen, mentionMembers]);
 
   // Mirrors of state used inside effect cleanups / callbacks that must see
   // the latest value without re-subscribing (avoids stale closures).
@@ -379,15 +389,15 @@ const DescriptionEditor = ({
     []
   );
 
- const extractWordCount = useCallback((html: string) => {
-  if (!html) return 0;
+  const extractWordCount = useCallback((html: string) => {
+    if (!html) return 0;
 
-  const parser = new DOMParser();
-  const doc = parser.parseFromString(html, 'text/html');
-  const text = doc.body.textContent?.trim() || '';
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(html, 'text/html');
+    const text = doc.body.textContent?.trim() || '';
 
-  return text ? text.split(/\s+/).length : 0;
-}, []);
+    return text ? text.split(/\s+/).length : 0;
+  }, []);
 
   // Classifies a list element as ordered or bulleted. Quill 1 used <ul>/<ol>;
   // Quill 2 emits <ol> for both and marks the items with data-list, so the tag
@@ -589,7 +599,13 @@ const DescriptionEditor = ({
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (!isEditorOpen || !wrapperRef.current) return;
-      if (wrapperRef.current.contains(event.target as Node)) return;
+      const eventPath = event.composedPath();
+      if (
+        eventPath.includes(wrapperRef.current) ||
+        wrapperRef.current.contains(event.target as Node)
+      ) {
+        return;
+      }
       if (contentRef.current === baselineRef.current) {
         setIsEditorOpen(false);
         return;
@@ -620,9 +636,14 @@ const DescriptionEditor = ({
 
   const filteredMentionMembers = useMemo(() => {
     if (!mentionQuery) return [];
-    const query = mentionQuery.query.trim().toLocaleLowerCase();
+
+    const query = normalizeMentionText(mentionQuery.query.trim());
+
     return mentionMembers
-      .filter(member => member.name.toLocaleLowerCase().includes(query))
+      .filter(member => {
+        const normalizedName = normalizeMentionText(member.name.trim());
+        return normalizedName.includes(query);
+      })
       .slice(0, 8);
   }, [mentionMembers, mentionQuery]);
   filteredMentionMembersRef.current = filteredMentionMembers;
@@ -680,13 +701,47 @@ const DescriptionEditor = ({
       if (!mentionQuery || !quillRef.current) return;
       const editor = quillRef.current.getEditor();
       const mention = `@${member.name}`;
-      const mentionEnd = mentionQuery.start + mention.length;
+      const start = mentionQuery.start;
+      const queryLength = mentionQuery.end - start;
 
       editor.focus();
-      editor.deleteText(mentionQuery.start, mentionQuery.end - mentionQuery.start, 'user');
-      editor.insertText(mentionQuery.start, mention, { mention: true }, 'user');
+
+      // Remove the typed @query
+      editor.deleteText(start, queryLength, 'user');
+
+      // Insert the mention
+      editor.insertText(start, mention, { mention: true }, 'user');
+
+      // Insert a normal space (without mention format)
+      const mentionEnd = start + mention.length;
       editor.insertText(mentionEnd, ' ', {}, 'user');
-      editor.setSelection(mentionEnd + 1, 0, 'silent');
+
+      //  Move caret after the space
+      const caretPos = mentionEnd + 1;
+      editor.setSelection(caretPos, 0, 'user');
+
+      //Force turn OFF the mention format at the caret
+      editor.format('mention', false, 'user');
+
+      if (pendingCaretRafRef.current !== null) {
+        cancelAnimationFrame(pendingCaretRafRef.current);
+      }
+      pendingCaretRafRef.current = requestAnimationFrame(() => {
+        pendingCaretRafRef.current = null;
+        if (typeof document !== 'undefined' && !editor.root.contains(document.activeElement)) {
+          return;
+        }
+        const currentSelection = editor.getSelection();
+        if (
+          currentSelection &&
+          currentSelection.index === caretPos &&
+          currentSelection.length === 0
+        ) {
+          editor.setSelection(caretPos, 0, 'silent');
+          editor.format('mention', false, 'silent');
+        }
+      });
+
       setMentionQuery(null);
     },
     [mentionQuery]
@@ -711,8 +766,12 @@ const DescriptionEditor = ({
   };
 
   const handleEditorChange = (nextHtml: string) => {
+    if (pendingCaretRafRef.current !== null) {
+      cancelAnimationFrame(pendingCaretRafRef.current);
+      pendingCaretRafRef.current = null;
+    }
     const editor = quillRef.current?.getEditor();
-    if (editor) applyMentionFormatting(editor, mentionMembers);
+    if (editor && canFormatMentions) applyMentionFormatting(editor, mentionMembers);
     // Prefer live HTML after silent mention formatting so mention spans are
     // included in the draft we persist. Safe because the editor is uncontrolled
     // while open — this string is never pushed back through Quill's `value` prop.
@@ -725,7 +784,16 @@ const DescriptionEditor = ({
 
   const handleEditorSelectionChange = () => {
     const editor = quillRef.current?.getEditor();
-    if (editor) applyMentionFormatting(editor, mentionMembers);
+    if (editor) {
+      if (canFormatMentions) applyMentionFormatting(editor, mentionMembers);
+      const selection = editor.getSelection();
+      if (selection && selection.length === 0 && selection.index > 0) {
+        const prevChar = editor.getText().slice(selection.index - 1, selection.index);
+        if (/\s/.test(prevChar) && editor.getFormat(selection.index).mention) {
+          editor.format('mention', false, 'silent');
+        }
+      }
+    }
     updateMentionQuery(editor || null);
   };
 
@@ -763,6 +831,8 @@ const DescriptionEditor = ({
               // typed spaces. defaultValue seeds the editor on mount/reopen.
               defaultValue={content}
               preserveWhitespace
+              spellCheck={false}
+              autoCorrect="off"
               onChange={handleEditorChange}
               onChangeSelection={handleEditorSelectionChange}
               onKeyDown={handleEditorKeyDown}

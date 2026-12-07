@@ -2,6 +2,7 @@ import WorklenzControllerBase from "../worklenz-controller-base";
 import { IWorkLenzRequest } from "../../interfaces/worklenz-request";
 import db from "../../config/db";
 import moment from "moment-timezone";
+import { parseCalendarDate, resolveReportingDateRange } from "./reporting-date-range";
 import { DATE_RANGES } from "../../shared/constants";
 
 export default abstract class ReportingControllerBaseWithTimezone extends WorklenzControllerBase {
@@ -87,49 +88,35 @@ export default abstract class ReportingControllerBaseWithTimezone extends Workle
     if (dateRange.length === 2) {
       try {
         // Handle different date formats that might come from frontend
-        let startDate;
-        let endDate;
+        const startCal = parseCalendarDate(dateRange[0]);
+        const endCal = parseCalendarDate(dateRange[1]);
 
-        // Try to parse the date - it might be a full JS Date string or ISO string
-        if (dateRange[0].includes("GMT") || dateRange[0].includes("(")) {
-          // Parse JavaScript Date toString() format
-          startDate = moment(new Date(dateRange[0]));
-          endDate = moment(new Date(dateRange[1]));
-        } else {
-          // Parse ISO format or other formats
-          startDate = moment(dateRange[0]);
-          endDate = moment(dateRange[1]);
+        if (!startCal || !endCal) {
+          throw new Error("Invalid date range");
         }
 
-        // Convert to user's timezone and get start/end of day
-        const start = startDate.tz(userTimezone).startOf("day");
-        const end = endDate.tz(userTimezone).endOf("day");
+        const tz = userTimezone && moment.tz.zone(userTimezone) ? userTimezone : "UTC";
+        const start = moment.tz(startCal, "YYYY-MM-DD", tz).startOf("day");
+        const endExclusive = moment.tz(endCal, "YYYY-MM-DD", tz).startOf("day").add(1, "day");
 
         // Convert to UTC for database comparison
         const startUtc = start.utc().format("YYYY-MM-DD HH:mm:ss");
-        const endUtc = end.utc().format("YYYY-MM-DD HH:mm:ss");
-
-        if (start.isSame(end, "day")) {
-          return {
-            clause: `AND twl.created_at >= $${paramOffset}::TIMESTAMP AND twl.created_at <= $${paramOffset}::TIMESTAMP`,
-            params: [startUtc]
-          };
-        }
+        const endExclusiveUtc = endExclusive.utc().format("YYYY-MM-DD HH:mm:ss");
 
         return {
-          clause: `AND twl.created_at >= $${paramOffset}::TIMESTAMP AND twl.created_at <= $${paramOffset + 1}::TIMESTAMP`,
-          params: [startUtc, endUtc]
+          clause: `AND twl.created_at >= $${paramOffset}::TIMESTAMP AND twl.created_at < $${paramOffset + 1}::TIMESTAMP`,
+          params: [startUtc, endExclusiveUtc]
         };
       } catch (error) {
         console.error("Error parsing date range:", error, { dateRange, userTimezone });
         // Fallback to current date if parsing fails
         const now = moment.tz(userTimezone);
         const startUtc = now.clone().startOf("day").utc().format("YYYY-MM-DD HH:mm:ss");
-        const endUtc = now.clone().endOf("day").utc().format("YYYY-MM-DD HH:mm:ss");
+        const endExclusiveUtc = now.clone().startOf("day").add(1, "day").utc().format("YYYY-MM-DD HH:mm:ss");
 
         return {
-          clause: `AND twl.created_at >= $${paramOffset}::TIMESTAMP AND twl.created_at <= $${paramOffset + 1}::TIMESTAMP`,
-          params: [startUtc, endUtc]
+          clause: `AND twl.created_at >= $${paramOffset}::TIMESTAMP AND twl.created_at < $${paramOffset + 1}::TIMESTAMP`,
+          params: [startUtc, endExclusiveUtc]
         };
       }
     }
@@ -139,34 +126,20 @@ export default abstract class ReportingControllerBaseWithTimezone extends Workle
     let startDate;
     let endDate;
 
-    switch (key) {
-      case DATE_RANGES.YESTERDAY:
-        startDate = now.clone().subtract(1, "day").startOf("day");
-        endDate = now.clone().subtract(1, "day").endOf("day");
-        break;
-      case DATE_RANGES.LAST_WEEK:
-        startDate = now.clone().subtract(1, "week").startOf("day");
-        endDate = now.clone().subtract(1, "day").endOf("day");
-        break;
-      case DATE_RANGES.LAST_MONTH:
-        startDate = now.clone().subtract(1, "month").startOf("day");
-        endDate = now.clone().subtract(1, "day").endOf("day");
-        break;
-      case DATE_RANGES.LAST_QUARTER:
-        startDate = now.clone().subtract(3, "months").startOf("day");
-        endDate = now.clone().endOf("day");
-        break;
-      default:
-        return { clause: "", params: [] };
-    }
+    // Presets mean the same here as everywhere else.
+    const preset = resolveReportingDateRange(key, null, userTimezone);
+    if (!preset) return { clause: "", params: [] };
+    const zone = moment.tz.zone(userTimezone) ? userTimezone : "UTC";
+    startDate = moment.tz(preset.from, "YYYY-MM-DD", zone).startOf("day");
+    endDate = moment.tz(preset.to, "YYYY-MM-DD", zone).startOf("day").add(1, "day");
 
     if (startDate && endDate) {
       const startUtc = startDate.utc().format("YYYY-MM-DD HH:mm:ss");
-      const endUtc = endDate.utc().format("YYYY-MM-DD HH:mm:ss");
+      const endExclusiveUtc = endDate.utc().format("YYYY-MM-DD HH:mm:ss");
 
       return {
-        clause: `AND twl.created_at >= $${paramOffset}::TIMESTAMP AND twl.created_at <= $${paramOffset + 1}::TIMESTAMP`,
-        params: [startUtc, endUtc]
+        clause: `AND twl.created_at >= $${paramOffset}::TIMESTAMP AND twl.created_at < $${paramOffset + 1}::TIMESTAMP`,
+        params: [startUtc, endExclusiveUtc]
       };
     }
 

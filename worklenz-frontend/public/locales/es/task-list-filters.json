@@ -143,5 +143,12 @@
   "groupBySelected": "{{label}}: {{value}}",
   "selectedCount": "{{label}}: {{count}} seleccionado",
   "searchBacklog": "Problemas con trabajos pendientes de búsqueda...",
-  "more": "Más"
+  "more": "Más",
+  "deleteStatusMoveTasksConfirm": "¿Seguro que desea eliminar este estado? Sus tareas se moverán a '{{statusName}}' en la misma categoría.",
+  "deleteStatusDrawerTitle": "Está eliminando un estado",
+  "deleteStatusMoveSameCategoryHint": "Elija otro estado en la misma categoría. Las tareas se moverán allí.",
+  "selectReplacementStatus": "Seleccione un estado en la misma categoría",
+  "done": "Listo",
+  "cannotDeleteStatus": "No se puede eliminar el estado",
+  "cannotDeleteStatusMessage": "No se puede eliminar este estado porque dejaría vacía la categoría '{{categoryName}}'. Cada categoría debe tener al menos un estado."
 }

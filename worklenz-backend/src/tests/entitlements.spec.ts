@@ -51,7 +51,7 @@ describe("feature registry", () => {
   it("gates the Business-only matrix rows at business", () => {
     for (const key of [
       "finance_module", "billable_reporting", "client_portal_branding", "slack_integration",
-      "advanced_reporting", "priority_support", "gantt_edit", "planner_schedule", "planner_timeline", "planner_workload",
+      "advanced_reporting", "priority_support", "gantt_edit", "planner_schedule_edit", "planner_timeline", "planner_workload",
     ] as const) {
       expect(FEATURE_REGISTRY[key].minTier).toBe("business");
     }
@@ -73,13 +73,14 @@ describe("resolveEntitlements", () => {
     expect(resolveEntitlements(null, NOW).tier).toBe("free");
   });
 
-  it("classic Pro: pro features, client portal, unlimited guests, no Planner, no Branding or other Business features", () => {
+  it("classic Pro: read-only Schedule and other Pro features", () => {
     const e = resolveEntitlements(paddle("Pro", { quantity: 8 }), NOW);
     expect(e.tier).toBe("pro");
     expect(e.primarySource).toBe("paddle_classic");
     expect(hasFeature(e, "project_health")).toBe(true);
     expect(hasFeature(e, "reports_export")).toBe(true);
-    expect(hasFeature(e, "planner_schedule")).toBe(false);
+    expect(hasFeature(e, "planner_schedule")).toBe(true);
+    expect(hasFeature(e, "planner_schedule_edit")).toBe(false);
     expect(hasFeature(e, "finance_module")).toBe(false);
     expect(hasFeature(e, "client_portal")).toBe(true);
     expect(hasFeature(e, "client_portal_invoices")).toBe(true);
@@ -88,11 +89,12 @@ describe("resolveEntitlements", () => {
     expect(e.seatLimit).toBe(8);
   });
 
-  it("new Paddle Billing Pro: no Planner", () => {
+  it("new Paddle Billing Pro: read-only Schedule", () => {
     const e = resolveEntitlements(paddle("Pro", { billing_provider: "paddle_billing" }), NOW);
     expect(e.primarySource).toBe("paddle_billing");
     expect(hasFeature(e, "project_health")).toBe(true);
-    expect(hasFeature(e, "planner_schedule")).toBe(false);
+    expect(hasFeature(e, "planner_schedule")).toBe(true);
+    expect(hasFeature(e, "planner_schedule_edit")).toBe(false);
     expect(hasFeature(e, "planner_workload")).toBe(false);
     expect(e.seatLimit).toBe(-1);
   });
@@ -191,6 +193,117 @@ describe("resolveEntitlements", () => {
     expect(e.seatLimit).toBe(13); // 2 codes x 5 seats + 3 paid seats
     expect(e.guestLimit).toBe(-1);
     expect(hasFeature(e, "client_portal")).toBe(true);
+  });
+
+  describe("hosted MCP and Business-data API (PRD plan access table)", () => {
+    const MCP_FLAGS = ["mcp_hosted", "api_business_data"] as const;
+    const expectFlags = (snapshot: Parameters<typeof resolveEntitlements>[0], expected: boolean) => {
+      const e = resolveEntitlements(snapshot, NOW);
+      for (const key of MCP_FLAGS) expect(hasFeature(e, key)).toBe(expected);
+    };
+
+    it("registers both flags at Business and always enforces them", () => {
+      for (const key of MCP_FLAGS) {
+        expect(FEATURE_REGISTRY[key].minTier).toBe("business");
+        expect((FEATURE_REGISTRY[key] as { alwaysEnforce?: boolean }).alwaysEnforce).toBe(true);
+      }
+    });
+
+    it("LTD on Pro (1-4 codes): off, until they upgrade", () => {
+      for (const codes of [1, 2, 4]) {
+        expectFlags({ subscription_type: "LIFE_TIME_DEAL", is_ltd: true, redeemed_codes_count: codes }, false);
+      }
+    });
+
+    it("LTD mapped to Business (5+ codes): included at no extra cost", () => {
+      expectFlags({ subscription_type: "LIFE_TIME_DEAL", is_ltd: true, redeemed_codes_count: 5 }, true);
+      expectFlags({ subscription_type: "LIFE_TIME_DEAL", is_ltd: true, redeemed_codes_count: 15 }, true);
+    });
+
+    it("LTD on discounted Business (AppSumo Expansion plan): on", () => {
+      expectFlags(
+        {
+          subscription_type: "PADDLE",
+          plan_name: "Business AppSumo Expansion (per seat, monthly)",
+          billing_provider: "paddle_billing",
+          quantity: 3,
+          is_ltd: true,
+          redeemed_codes_count: 2,
+        },
+        true,
+      );
+    });
+
+    it("monthly Pro and classic Pro: off", () => {
+      expectFlags(paddle("Pro", { quantity: 8 }), false);
+      expectFlags(paddle("Pro", { billing_provider: "paddle_billing" }), false);
+    });
+
+    it("Business subscriber, Business trial and manual override: on", () => {
+      expectFlags(paddle("Business Plan"), true);
+      expectFlags(
+        { subscription_type: "BUSINESS_TRIAL", active_plan_trial: "BUSINESS_LARGE", plan_trial_end_date: FUTURE },
+        true,
+      );
+      expectFlags({ subscription_type: "FREE", business_plan_override: true }, true);
+    });
+
+    it("free accounts: off", () => {
+      expectFlags({ subscription_type: "FREE" }, false);
+      expectFlags(null, false);
+    });
+
+    it("returns to the lifetime deal once the Business source is gone, with no state change needed", () => {
+      const onBusiness = {
+        subscription_type: "PADDLE",
+        plan_name: "Business AppSumo Expansion (per seat, monthly)",
+        billing_provider: "paddle_billing",
+        quantity: 3,
+        is_ltd: true,
+        redeemed_codes_count: 2,
+      };
+      expect(hasFeature(resolveEntitlements(onBusiness, NOW), "mcp_hosted")).toBe(true);
+
+      // Same workspace after the paid period ends: the subscription row no longer counts, but the
+      // redeemed codes still do, so the lifetime plan is what remains.
+      const afterReturn = { ...onBusiness, subscription_type: "FREE", plan_name: null, quantity: null };
+      const e = resolveEntitlements(afterReturn, NOW);
+      expect(e.tier).toBe("pro");
+      expect(e.primarySource).toBe("appsumo_ltd");
+      expect(e.seatLimit).toBe(10); // 2 codes x 5 seats: the lifetime allowance, nobody is removed here
+      expect(hasFeature(e, "mcp_hosted")).toBe(false);
+      expect(hasFeature(e, "api_business_data")).toBe(false);
+      expect(hasFeature(e, "finance_module")).toBe(false); // Business data is gated, not deleted
+    });
+
+    it("a cancelled subscription (row keeps its plan name) returns an LTD holder to the lifetime plan", () => {
+      const cancelled = {
+        subscription_type: "PADDLE",
+        subscription_status: "deleted",
+        plan_name: "Business AppSumo Expansion (per seat, monthly)",
+        quantity: 3,
+        is_ltd: true,
+        redeemed_codes_count: 2,
+      };
+      const e = resolveEntitlements(cancelled, NOW);
+      expect(e.sources.map((s) => s.kind)).toEqual(["appsumo_ltd"]);
+      expect(e.seatLimit).toBe(10);
+      expect(hasFeature(e, "mcp_hosted")).toBe(false);
+
+      const stillPaying = resolveEntitlements({ ...cancelled, subscription_status: "past_due" }, NOW);
+      expect(hasFeature(stillPaying, "mcp_hosted")).toBe(true);
+    });
+
+    it("a cancelled subscription without a lifetime deal is unchanged", () => {
+      const e = resolveEntitlements(paddle("Pro", { subscription_status: "deleted" }), NOW);
+      expect(e.primarySource).toBe("paddle_classic");
+    });
+
+    it("self-hosted installs do not get hosted MCP, but keep Business-data API access", () => {
+      const e = resolveEntitlements({ subscription_type: "SELF_HOSTED" }, NOW);
+      expect(hasFeature(e, "mcp_hosted")).toBe(false);
+      expect(hasFeature(e, "api_business_data")).toBe(true);
+    });
   });
 
   it("self hosted and manual override are Business with unlimited seats and guests", () => {

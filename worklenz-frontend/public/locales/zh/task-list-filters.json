@@ -143,5 +143,12 @@
   "groupBySelected": "{{label}}：{{value}}",
   "selectedCount": "{{label}}：已选择 {{count}}",
   "searchBacklog": "搜索积压问题...",
-  "more": "更多"
+  "more": "更多",
+  "deleteStatusMoveTasksConfirm": "确定要删除此状态吗？其任务将移动到同一类别中的'{{statusName}}'。",
+  "deleteStatusDrawerTitle": "您正在删除一个状态",
+  "deleteStatusMoveSameCategoryHint": "请选择同一类别中的另一个状态。任务将移动到那里。",
+  "selectReplacementStatus": "选择同一类别中的状态",
+  "done": "完成",
+  "cannotDeleteStatus": "无法删除状态",
+  "cannotDeleteStatusMessage": "无法删除此状态，因为这会使'{{categoryName}}'类别为空。每个类别必须至少有一个状态。"
 }

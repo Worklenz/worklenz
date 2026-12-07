@@ -4,6 +4,8 @@ import { IRPTTeam } from '@/types/reporting/reporting.types';
 import { reportingApiService } from '@/api/reporting/reporting.api.service';
 import { allTasksReportsApiService } from '@/api/reporting/all-tasks-reports.api.service';
 import { toArray } from '@/utils/to-array';
+import { toSolidTagColor } from '@/utils/colorUtils';
+import dayjs from 'dayjs';
 
 // Types
 export type AllTasksGroupBy =
@@ -44,6 +46,10 @@ interface AllTasksReportsState {
   stats: IAllTasksStats;
   isLoading: boolean;
   error: string | null;
+  taskEditVersion: number;
+  fetchTaskEditVersion: number;
+  activeFetchRequestId: string | null;
+  needsRefresh: boolean;
 
   // View settings
   viewMode: AllTasksViewMode;
@@ -112,6 +118,10 @@ const initialState: AllTasksReportsState = {
   },
   isLoading: false,
   error: null,
+  taskEditVersion: 0,
+  fetchTaskEditVersion: 0,
+  activeFetchRequestId: null,
+  needsRefresh: false,
 
   viewMode: 'table',
   groupBy: 'none',
@@ -151,6 +161,37 @@ const initialState: AllTasksReportsState = {
 const getSelectedTeamIds = (state: AllTasksReportsState): string[] => {
   if (state.teams.length === 0) return [];
   return state.teams.filter(team => team.selected).map(team => team.id) as string[];
+};
+
+const updateTaskOverdueFields = (task: IProjectTask) => {
+  const reportDate = dayjs(task.report_date || undefined).startOf('day');
+  const overdueDays =
+    task.end_date && !task.is_completed
+      ? reportDate.diff(dayjs(task.end_date).startOf('day'), 'day')
+      : 0;
+  task.is_overdue = overdueDays > 0;
+  task.overdue_days = overdueDays > 0 ? String(overdueDays) : null;
+};
+
+const findReportTask = (state: AllTasksReportsState, id: string) => {
+  const task = state.tasksList.find(item => item.id === id);
+  if (task) return task;
+
+  for (const group of state.groupedTasks) {
+    const groupedTask = group.tasks.find(item => item.id === id);
+    if (groupedTask) return groupedTask;
+  }
+};
+
+const updateOverdueTaskCount = (
+  state: AllTasksReportsState,
+  wasOverdue: boolean,
+  isOverdue: boolean
+) => {
+  const wasIncluded = wasOverdue && state.completionStatus !== 'completed';
+  const isIncluded = isOverdue && state.completionStatus !== 'completed';
+  if (wasIncluded === isIncluded) return;
+  state.stats.overdueTasks = Math.max(0, state.stats.overdueTasks + (isIncluded ? 1 : -1));
 };
 
 // ─── Async Thunks ────────────────────────────────────────────────────────────
@@ -274,10 +315,70 @@ const allTasksReportsSlice = createSlice({
       state,
       action: PayloadAction<{ id: string; assignees?: IProjectTask['assignees']; names?: IProjectTask['names'] }>
     ) => {
+      state.taskEditVersion += 1;
       const task = state.tasksList.find(t => t.id === action.payload.id);
       if (!task) return;
       task.assignees = action.payload.assignees;
       task.names = action.payload.names;
+    },
+
+    updateTaskDueDate: (
+      state,
+      action: PayloadAction<{ id: string; end_date: string | null }>
+    ) => {
+      state.taskEditVersion += 1;
+      const { id, end_date } = action.payload;
+      const previousTask = findReportTask(state, id);
+      const wasOverdue = previousTask?.is_overdue === true;
+      const applyDueDate = (task: IProjectTask) => {
+        task.end_date = end_date ?? undefined;
+        updateTaskOverdueFields(task);
+      };
+
+      const task = state.tasksList.find(t => t.id === id);
+      if (task) applyDueDate(task);
+
+      for (const group of state.groupedTasks) {
+        const groupedTask = group.tasks.find(t => t.id === id);
+        if (groupedTask) applyDueDate(groupedTask);
+      }
+
+      const updatedTask = findReportTask(state, id);
+      if (updatedTask) updateOverdueTaskCount(state, wasOverdue, updatedTask.is_overdue === true);
+    },
+
+    updateTaskEstimation: (
+      state,
+      action: PayloadAction<{ id: string; total_minutes: number }>
+    ) => {
+      state.taskEditVersion += 1;
+      const { id, total_minutes } = action.payload;
+      const applyEstimation = (task: IProjectTask) => {
+        const totalMinutes = total_minutes || 0;
+        const hours = Math.floor(totalMinutes / 60);
+        const minutes = totalMinutes % 60;
+        task.total_hours = hours;
+        task.total_minutes = totalMinutes;
+        task.total_time_string = `${hours}h ${minutes}m`;
+
+        const overloggedSeconds = Number(task.time_spent_seconds || 0) - totalMinutes * 60;
+        if (overloggedSeconds > 0) {
+          const overloggedMinutes = Math.ceil(overloggedSeconds / 60);
+          const overloggedHours = Math.floor(overloggedMinutes / 60);
+          const remainingMinutes = overloggedMinutes % 60;
+          task.overlogged_time_string = `${overloggedHours}h ${remainingMinutes}m`;
+        } else {
+          task.overlogged_time_string = null;
+        }
+      };
+
+      const task = state.tasksList.find(t => t.id === id);
+      if (task) applyEstimation(task);
+
+      for (const group of state.groupedTasks) {
+        const groupedTask = group.tasks.find(t => t.id === id);
+        if (groupedTask) applyEstimation(groupedTask);
+      }
     },
 
     // Applies status changes from TASK_STATUS_CHANGE socket events so the
@@ -306,14 +407,23 @@ const allTasksReportsSlice = createSlice({
         statusCategory,
       } = action.payload;
 
+      state.taskEditVersion += 1;
+      const previousTask = findReportTask(state, id);
+      const wasOverdue = previousTask?.is_overdue === true;
       const applyStatus = (task: IProjectTask) => {
         if (status_id !== undefined) {
           task.status_id = status_id;
           task.status = status_id;
         }
         if (status_name !== undefined) task.status_name = status_name;
-        if (color_code !== undefined) task.status_color = color_code;
-        if (color_code_dark !== undefined) task.status_color_dark = color_code_dark;
+        // Socket payloads append a 2-char alpha (e.g. #70a6f369). Strip it so
+        // live colors match the solid codes returned by the report API.
+        if (color_code !== undefined) {
+          task.status_color = toSolidTagColor(color_code) ?? color_code;
+        }
+        if (color_code_dark !== undefined) {
+          task.status_color_dark = toSolidTagColor(color_code_dark) ?? color_code_dark;
+        }
         if (typeof complete_ratio === 'number') {
           task.complete_ratio = complete_ratio;
           task.progress = complete_ratio;
@@ -321,7 +431,13 @@ const allTasksReportsSlice = createSlice({
         if (completed_at !== undefined) {
           task.completed_at = completed_at ?? undefined;
         }
-        if (statusCategory !== undefined) task.status_category = statusCategory;
+        if (statusCategory !== undefined) {
+          task.status_category = statusCategory;
+          if (statusCategory.is_done !== undefined) {
+            task.is_completed = statusCategory.is_done;
+          }
+        }
+        updateTaskOverdueFields(task);
         task.updated_at = new Date().toISOString();
       };
 
@@ -332,6 +448,9 @@ const allTasksReportsSlice = createSlice({
         const groupedTask = group.tasks.find(t => t.id === id);
         if (groupedTask) applyStatus(groupedTask);
       }
+
+      const updatedTask = findReportTask(state, id);
+      if (updatedTask) updateOverdueTaskCount(state, wasOverdue, updatedTask.is_overdue === true);
     },
 
     // Applies priority changes from TASK_PRIORITY_CHANGE socket events.
@@ -349,14 +468,21 @@ const allTasksReportsSlice = createSlice({
       const { id, priority_id, priority_name, color_code, color_code_dark, priority_value } =
         action.payload;
 
+      state.taskEditVersion += 1;
       const applyPriority = (task: IProjectTask) => {
         if (priority_id !== undefined) {
           task.priority_id = priority_id;
           task.priority = priority_id;
         }
         if (priority_name !== undefined) task.priority_name = priority_name;
-        if (color_code !== undefined) task.priority_color = color_code;
-        if (color_code_dark !== undefined) task.priority_color_dark = color_code_dark;
+        // Same alpha-strip as status — Critical (#8B1A1A69) otherwise looks pale
+        // until a full refetch returns the solid API color.
+        if (color_code !== undefined) {
+          task.priority_color = toSolidTagColor(color_code) ?? color_code;
+        }
+        if (color_code_dark !== undefined) {
+          task.priority_color_dark = toSolidTagColor(color_code_dark) ?? color_code_dark;
+        }
         if (priority_value !== undefined) task.priority_value = priority_value;
         task.updated_at = new Date().toISOString();
       };
@@ -572,12 +698,21 @@ const allTasksReportsSlice = createSlice({
         state.teamsLoaded = false;
       })
 
-      .addCase(fetchAllTasks.pending, state => {
+      .addCase(fetchAllTasks.pending, (state, action) => {
         state.isLoading = true;
         state.error = null;
+        state.needsRefresh = false;
+        state.activeFetchRequestId = action.meta.requestId;
+        state.fetchTaskEditVersion = state.taskEditVersion;
       })
       .addCase(fetchAllTasks.fulfilled, (state, action) => {
+        if (state.activeFetchRequestId !== action.meta.requestId) return;
+        state.activeFetchRequestId = null;
         state.isLoading = false;
+        if (state.fetchTaskEditVersion !== state.taskEditVersion) {
+          state.needsRefresh = true;
+          return;
+        }
         state.tasksList = action.payload.data || [];
         state.total = action.payload.total || 0;
         state.stats = action.payload.stats || initialState.stats;
@@ -589,6 +724,8 @@ const allTasksReportsSlice = createSlice({
         }
       })
       .addCase(fetchAllTasks.rejected, (state, action) => {
+        if (state.activeFetchRequestId !== action.meta.requestId) return;
+        state.activeFetchRequestId = null;
         state.isLoading = false;
         state.error = action.error.message || 'Failed to fetch tasks';
       });
@@ -635,6 +772,8 @@ export const {
   resetState,
   setSelectedClients,
   toggleClient,
+  updateTaskDueDate,
+  updateTaskEstimation,
 } = allTasksReportsSlice.actions;
 
 export default allTasksReportsSlice.reducer;

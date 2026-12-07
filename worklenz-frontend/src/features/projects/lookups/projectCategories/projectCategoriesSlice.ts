@@ -32,6 +32,11 @@ export const createProjectCategory = createAsyncThunk(
   async (category: Partial<IProjectCategoryViewModel>, { rejectWithValue }) => {
     try {
       const response = await categoriesApiService.createCategory(category);
+      // Soft failures (e.g. duplicate name) return HTTP 200 with done:false —
+      // reject so callers don't treat them as success.
+      if (!response.done) {
+        return rejectWithValue(response.message || 'Failed to create project category');
+      }
       return response.body;
     } catch (error) {
       logger.error('Create Project Category', error);
@@ -53,6 +58,9 @@ export const updateProjectCategory = createAsyncThunk(
         name: category.name!,
         color: category.color_code || '',
       });
+      if (!response.done) {
+        return rejectWithValue(response.message || 'Failed to update project category');
+      }
       return response.body;
     } catch (error) {
       logger.error('Update Project Category', error);
@@ -68,7 +76,10 @@ export const deleteProjectCategory = createAsyncThunk(
   'projectCategories/delete',
   async (id: string, { rejectWithValue }) => {
     try {
-      await categoriesApiService.deleteCategory(id);
+      const response = await categoriesApiService.deleteCategory(id);
+      if (!response.done) {
+        return rejectWithValue(response.message || 'Failed to delete project category');
+      }
       return id;
     } catch (error) {
       logger.error('Delete Project Category', error);
@@ -122,7 +133,9 @@ const projectCategoriesSlice = createSlice({
         state.loading = true;
       })
       .addCase(createProjectCategory.fulfilled, (state, action) => {
-        state.projectCategories.push(action.payload);
+        if (action.payload) {
+          state.projectCategories.push(action.payload);
+        }
         state.loading = false;
       })
       .addCase(createProjectCategory.rejected, state => {

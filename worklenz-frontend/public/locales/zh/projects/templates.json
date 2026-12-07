@@ -92,5 +92,16 @@
   "builtInProjectName": "项目名称",
   "builtInProjectNameRequired": "请输入项目名称。",
   "copyCustomizeSource": "基于内置模板“{{name}}”。保存后将创建新的项目模板。",
-  "definitionStatusCategoryRequired": "保存前每个状态都需要选择类别。"
+  "definitionStatusCategoryRequired": "保存前每个状态都需要选择类别。",
+  "definitionStatusRequired": "保存任务前请至少添加一个状态。",
+  "definitionTaskStatusRequired": "保存前每个任务都需要一个状态。",
+  "cannotMoveStatus": "无法移动状态",
+  "cannotMoveStatusMessage": "无法移动此状态，因为这会使'{{categoryName}}'类别为空。每个类别必须至少有一个状态。",
+  "definitionDeleteStatusTitle": "删除状态",
+  "definitionDeleteStatusConfirm": "确定要删除此状态吗？之后的任务将改用'{{statusName}}'。",
+  "definitionDeleteStatusMoveTasksConfirm": "确定要删除此状态吗？{{count}} 个任务将移动到同一类别中的'{{statusName}}'。",
+  "definitionDeleteStatusOk": "删除",
+  "ok": "确定",
+  "cannotDeleteStatus": "无法删除状态",
+  "cannotDeleteStatusMessage": "无法删除此状态，因为这会使'{{categoryName}}'类别为空。每个类别必须至少有一个状态。"
 }

@@ -8,6 +8,7 @@ import {
 import { getOrgFinanceSettings } from "../../controllers/finance-overview-controller";
 import { buildRateSql } from "../../shared/finance-rate";
 import { sanitizeCsvFormulaValue } from "../../shared/csv-utils";
+import { decodeHtmlEntities } from "../../shared/html-entity-utils";
 
 export type BudgetAlert = "high" | "watch" | "ok" | "none";
 
@@ -15,6 +16,8 @@ export interface BudgetTrackingFilters {
   projectIds: string[];
   memberIds: string[];
   teamIds: string[];
+  dateFrom: string;
+  dateTo: string;
   sessionTeamId: string;
 }
 
@@ -77,6 +80,23 @@ function burnAlert(pct: number, hasBudget: boolean): BudgetAlert {
   return "ok";
 }
 
+function toDateOnly(value: string | null | undefined, fallback: string): string {
+  if (!value) return fallback;
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return fallback;
+  return d.toISOString().slice(0, 10);
+}
+
+function defaultDateRange(): { from: string; to: string } {
+  const to = new Date();
+  const from = new Date();
+  from.setUTCDate(from.getUTCDate() - 30);
+  return {
+    from: from.toISOString().slice(0, 10),
+    to: to.toISOString().slice(0, 10),
+  };
+}
+
 export function parseBudgetTrackingFilters(
   query: Record<string, unknown>,
   accessibleProjectIds: string[],
@@ -93,10 +113,27 @@ export function parseBudgetTrackingFilters(
     projectIds = projectIds.slice(0, MAX_PROJECTS);
   }
 
+  const defaults = defaultDateRange();
+  let dateFrom = toDateOnly(
+    typeof query.date_from === "string" ? query.date_from : null,
+    defaults.from
+  );
+  let dateTo = toDateOnly(
+    typeof query.date_to === "string" ? query.date_to : null,
+    defaults.to
+  );
+  if (dateFrom > dateTo) {
+    const swap = dateFrom;
+    dateFrom = dateTo;
+    dateTo = swap;
+  }
+
   return {
     projectIds,
     memberIds: parseCsvIds(query.member_ids),
     teamIds: parseCsvIds(query.team_ids),
+    dateFrom,
+    dateTo,
     sessionTeamId,
   };
 }
@@ -110,11 +147,13 @@ function cacheParts(
     p: [...filters.projectIds].sort(),
     m: [...filters.memberIds].sort(),
     t: [...filters.teamIds].sort(),
+    df: filters.dateFrom,
+    dt: filters.dateTo,
     st: filters.sessionTeamId,
     cm: calcMethod,
     hpd: hoursPerDay,
   });
-  return ["budget-tracking", createHash("sha1").update(payload).digest("hex")];
+  return ["budget-tracking-v2", createHash("sha1").update(payload).digest("hex")];
 }
 
 type Payload = Omit<BudgetTrackingResult, "last_updated_at">;
@@ -178,6 +217,18 @@ export async function getBudgetTrackingSeries(
     param += 1;
   }
 
+  // Keep projects whose effective span overlaps the selected range.
+  // Effective start = start_date ?? created_at; effective end = end_date ?? updated_at.
+  const dateFromParam = param;
+  params.push(filters.dateFrom);
+  param += 1;
+  const dateToParam = param;
+  params.push(filters.dateTo);
+  param += 1;
+  const dateClause = `
+      AND COALESCE(p.start_date::DATE, p.created_at::DATE) <= $${dateToParam}::DATE
+      AND COALESCE(p.end_date::DATE, p.updated_at::DATE) >= $${dateFromParam}::DATE`;
+
   const result = await db.query(
     `
     SELECT
@@ -211,6 +262,7 @@ export async function getBudgetTrackingSeries(
     WHERE ${projectClause}
       ${teamClause}
       ${memberClause}
+      ${dateClause}
     ORDER BY LOWER(p.name) ASC
     `,
     params
@@ -229,9 +281,11 @@ export async function getBudgetTrackingSeries(
 
     return {
       project_id: String(row.project_id),
-      project_name: String(row.project_name || ""),
+      project_name: decodeHtmlEntities(String(row.project_name || "")),
       color_code: String(row.color_code || "#1890ff"),
-      client_name: row.client_name ? String(row.client_name) : null,
+      client_name: row.client_name
+        ? decodeHtmlEntities(String(row.client_name))
+        : null,
       currency: String(row.currency || "USD").toUpperCase(),
       budget,
       spent,
@@ -303,6 +357,7 @@ export function buildBudgetTrackingCsv(result: BudgetTrackingResult): string {
 }
 
 function csvEscape(value: string): string {
+  // Values are already decoded in the series row mapper; do not decode again.
   const text = sanitizeCsvFormulaValue(value);
   if (/[",\n\r]/.test(text)) {
     return `"${text.replace(/"/g, '""')}"`;

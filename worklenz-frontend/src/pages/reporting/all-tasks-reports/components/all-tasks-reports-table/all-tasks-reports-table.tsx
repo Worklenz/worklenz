@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, Suspense } from 'react';
+import { memo, useEffect, useMemo, useRef, Suspense } from 'react';
 import {
   Table,
   TableColumnsType,
@@ -19,6 +19,8 @@ import { colors } from '@/styles/colors';
 import dayjs from 'dayjs';
 import React from 'react';
 import { decodeHtmlEntities } from '@/utils/html-entities';
+import { getContrastColor, toSolidTagColor } from '@/utils/colorUtils';
+import { themeWiseColor } from '@/utils/themeWiseColor';
 import CustomTableTitle from '@/components/CustomTableTitle';
 import AssigneeSelector from '@/components/AssigneeSelector';
 import AvatarGroup from '@/components/AvatarGroup';
@@ -32,6 +34,8 @@ import {
   setSelectedPriorities,
   setSelectedAssignees,
   updateTaskAssignees,
+  updateTaskDueDate,
+  updateTaskEstimation,
   updateTaskStatus,
   updateTaskPriority,
 } from '@/features/reporting/allTasksReports/all-tasks-reports-slice';
@@ -59,6 +63,7 @@ const AllTasksReportsTable = () => {
 
   const {
     tasksList,
+    groupedTasks,
     total,
     isLoading,
     index,
@@ -70,13 +75,34 @@ const AllTasksReportsTable = () => {
     selectedAssignees,
   } = useAppSelector(state => state.allTasksReportsReducer);
 
+  const reportTaskIds = useMemo(
+    () =>
+      new Set(
+        [...tasksList, ...groupedTasks.flatMap(group => group.tasks)]
+          .map(task => task.id)
+          .filter((id): id is string => Boolean(id))
+      ),
+    [tasksList, groupedTasks]
+  );
+  const reportTaskIdsRef = useRef(reportTaskIds);
+  const timeLogRefreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const needsRefresh = useAppSelector(state => state.allTasksReportsReducer.needsRefresh);
+
   const isDarkMode = useAppSelector(state => state.themeReducer.mode === 'dark');
 
   // Get filter options for columns
   const filterOptions = useAllTasksReportsFilterOptions();
 
-  // Keep Status / Priority columns in sync when the task drawer (or another
-  // client) changes them over the socket — without refetching the full report.
+  useEffect(() => {
+    reportTaskIdsRef.current = reportTaskIds;
+  }, [reportTaskIds]);
+
+  useEffect(() => {
+    if (needsRefresh) dispatch(fetchAllTasks());
+  }, [needsRefresh, dispatch]);
+
+  // Keep report fields in sync with socket updates. Time-log events only carry
+  // a task ID, so refetch that report page to refresh logged-time totals.
   useEffect(() => {
     if (!socket) return;
 
@@ -110,12 +136,46 @@ const AllTasksReportsTable = () => {
       );
     };
 
+    const handleDueDateChange = (data: { id: string; end_date: string | null } | null) => {
+      if (!data?.id) return;
+      dispatch(updateTaskDueDate({ id: data.id, end_date: data.end_date }));
+    };
+
+    const handleEstimationChange = (data: { id: string; total_minutes: number } | null) => {
+      if (!data?.id) return;
+      dispatch(
+        updateTaskEstimation({
+          id: data.id,
+          total_minutes: data.total_minutes,
+        })
+      );
+    };
+
+    const handleTimeLogUpdate = (data: { task_id: string } | null) => {
+      if (!data?.task_id || !reportTaskIdsRef.current.has(data.task_id)) return;
+      if (timeLogRefreshTimerRef.current) clearTimeout(timeLogRefreshTimerRef.current);
+      timeLogRefreshTimerRef.current = setTimeout(() => {
+        timeLogRefreshTimerRef.current = null;
+        dispatch(fetchAllTasks());
+      }, 150);
+    };
+
     socket.on(SocketEvents.TASK_STATUS_CHANGE.toString(), handleStatusChange);
     socket.on(SocketEvents.TASK_PRIORITY_CHANGE.toString(), handlePriorityChange);
+    socket.on(SocketEvents.TASK_END_DATE_CHANGE.toString(), handleDueDateChange);
+    socket.on(SocketEvents.TASK_TIME_ESTIMATION_CHANGE.toString(), handleEstimationChange);
+    socket.on(SocketEvents.TASK_TIME_LOG_UPDATED.toString(), handleTimeLogUpdate);
 
     return () => {
       socket.off(SocketEvents.TASK_STATUS_CHANGE.toString(), handleStatusChange);
       socket.off(SocketEvents.TASK_PRIORITY_CHANGE.toString(), handlePriorityChange);
+      socket.off(SocketEvents.TASK_END_DATE_CHANGE.toString(), handleDueDateChange);
+      socket.off(SocketEvents.TASK_TIME_ESTIMATION_CHANGE.toString(), handleEstimationChange);
+      socket.off(SocketEvents.TASK_TIME_LOG_UPDATED.toString(), handleTimeLogUpdate);
+      if (timeLogRefreshTimerRef.current) {
+        clearTimeout(timeLogRefreshTimerRef.current);
+        timeLogRefreshTimerRef.current = null;
+      }
     };
   }, [socket, dispatch]);
 
@@ -266,14 +326,24 @@ const AllTasksReportsTable = () => {
         filters: filterOptions.status,
         filteredValue: selectedStatuses,
         filterMultiple: true,
-        render: (_, record) => (
-          <Tag
-            style={{ color: colors.darkGray, borderRadius: 48, fontSize: 11, margin: 0 }}
-            color={record.status_color}
-          >
-            {record.status_name || '-'}
-          </Tag>
-        ),
+        render: (_, record) => {
+          const statusColor = toSolidTagColor(
+            themeWiseColor(
+              record.status_color || '',
+              record.status_color_dark || record.status_color || '',
+              isDarkMode ? 'dark' : 'light'
+            )
+          );
+          return (
+            <Tag
+              key={`${record.id}-status-${record.status_id}-${statusColor}`}
+              style={{ color: statusColor ? getContrastColor(statusColor) : undefined, borderRadius: 48, fontSize: 11, margin: 0 }}
+              color={statusColor}
+            >
+              {record.status_name || '-'}
+            </Tag>
+          );
+        },
       },
       {
         key: 'priority',
@@ -284,17 +354,27 @@ const AllTasksReportsTable = () => {
         filters: filterOptions.priority,
         filteredValue: selectedPriorities,
         filterMultiple: true,
-        render: (_, record) =>
-          record.priority_name ? (
+        render: (_, record) => {
+          if (!record.priority_name) {
+            return <Typography.Text type="secondary">-</Typography.Text>;
+          }
+          const priorityColor = toSolidTagColor(
+            themeWiseColor(
+              record.priority_color || '',
+              record.priority_color_dark || record.priority_color || '',
+              isDarkMode ? 'dark' : 'light'
+            )
+          );
+          return (
             <Tag
-              style={{ color: colors.darkGray, borderRadius: 48, fontSize: 11, margin: 0 }}
-              color={record.priority_color}
+              key={`${record.id}-priority-${record.priority_id}-${priorityColor}`}
+              style={{ color: priorityColor ? getContrastColor(priorityColor) : undefined, borderRadius: 48, fontSize: 11, margin: 0 }}
+              color={priorityColor}
             >
               {record.priority_name}
             </Tag>
-          ) : (
-            <Typography.Text type="secondary">-</Typography.Text>
-          ),
+          );
+        },
       },
       {
         key: 'assignees',

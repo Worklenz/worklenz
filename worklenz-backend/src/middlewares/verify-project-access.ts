@@ -82,6 +82,14 @@ export default function verifyProjectAccess(
 
       const projectTeamId = projectTeamResult.rows[0].team_id;
 
+      // MCP tokens are bound to a single workspace and must never cross teams or auto-switch team.
+      if (req.mcpAuth && projectTeamId !== req.mcpAuth.teamId) {
+        logUnauthorizedAccess(userId, teamId, "project", projectId, req.path, "MCP_WORKSPACE_MISMATCH");
+        return res.status(403).send(
+          new ServerResponse(false, null, "You do not have permission to access this project")
+        );
+      }
+
       if (!(await checkProjectRolePermission(userId, projectId, PROJECT_ROLE_PERMISSIONS.VIEW_PROJECT)).allowed) {
         return res.status(403).send(new ServerResponse(false, null, "You do not have permission to access this project"));
       }
@@ -107,10 +115,37 @@ export default function verifyProjectAccess(
           const hasProjectAccessInTeam = await checkProjectAccessInTeam(projectId, userId, projectTeamId, isOwnerOfProjectTeam, isAdminOfProjectTeam);
 
           if (hasProjectAccessInTeam) {
+
             try {
-              // Call the activate_team database function to switch teams
-              const activateTeamQuery = `SELECT activate_team($1, $2)`;
-              await db.query(activateTeamQuery, [projectTeamId, userId]);
+
+              // The deadline and active team are checked while acquiring the user row lock.
+              // Accept an already-active target for simultaneous requests.
+              const activateResult = await db.query(
+                `WITH switched AS (
+                 UPDATE users
+                 SET active_team = $1
+                 WHERE id = $2
+                   AND (active_team IS NOT DISTINCT FROM $3 OR active_team = $1)
+                   AND (manual_team_switch_until IS NULL OR manual_team_switch_until <= clock_timestamp())
+                   AND EXISTS (
+                     SELECT 1 FROM team_members
+                     WHERE team_id = $1 AND user_id = $2 AND active = TRUE
+                   )
+                 RETURNING id
+                 ), removed_invitations AS (
+                   DELETE FROM email_invitations WHERE team_id = $1 AND team_member_id IN (
+                     SELECT id FROM team_members WHERE team_id = $1 AND user_id = $2
+                   ) AND EXISTS (SELECT 1 FROM switched)
+                 ) SELECT id FROM switched`,
+                [projectTeamId, userId, teamId]
+              );
+
+              if (!activateResult.rowCount) {
+                logUnauthorizedAccess(userId, teamId, "project", projectId, req.path, "SUPPRESSED_AUTO_TEAM_SWITCH");
+                return res.status(403).send(
+                  new ServerResponse(false, null, "You do not have permission to access this project")
+                );
+              }
 
               // Update the request user's team_id to reflect the new active team
               if (req.user) {
@@ -228,15 +263,20 @@ export function verifyNonGuestProjectAccess(
     }
 
     try {
+      const params: unknown[] = [projectId, userId];
+      const mcpTeamFilter = req.mcpAuth ? "AND p.team_id = $3" : "";
+      if (req.mcpAuth) params.push(req.mcpAuth.teamId);
+
       const q = `
         SELECT 1
         FROM projects p
         ${NON_GUEST_ACCESS_JOIN('$2')}
         WHERE p.id = $1
           AND ${NON_GUEST_ACCESS_PREDICATE}
+          ${mcpTeamFilter}
         LIMIT 1;
       `;
-      const result = await db.query(q, [projectId, userId]);
+      const result = await db.query(q, params);
 
       if (result.rowCount && result.rowCount > 0) {
         if (!(await checkProjectRolePermission(userId, projectId, PROJECT_ROLE_PERMISSIONS.VIEW_PROJECT)).allowed) {

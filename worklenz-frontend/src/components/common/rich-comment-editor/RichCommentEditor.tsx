@@ -249,10 +249,13 @@ export const RichCommentEditor = ({
         HTMLAttributes: { class: 'mention' },
         suggestion: {
           char: '@',
-          items: ({ query }: { query: string }) =>
-            optionsRef.current
-              .filter(person => person.name.toLowerCase().includes(query.toLowerCase()))
-              .slice(0, MAX_SUGGESTIONS),
+          items: ({ query }: { query: string }) => {
+            return optionsRef.current
+              .filter(person =>
+                person.name.toLowerCase().includes(query.toLowerCase())
+              )
+              .slice(0, MAX_SUGGESTIONS);
+          },
           render: () => ({
             onStart: props => {
               updateSuggestion({

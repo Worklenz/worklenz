@@ -14,9 +14,11 @@ import { Spin, Empty } from '@/shared/antd-imports';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useTranslation } from 'react-i18next';
 import { reportingTimesheetApiService } from '@/api/reporting/reporting.timesheet.api.service';
-import { IRPTTimeMember } from '@/types/reporting/reporting.types';
+import { IRPTTimeMember, IRPTTimeTotals } from '@/types/reporting/reporting.types';
 import logger from '@/utils/errorLogger';
 import { format } from 'date-fns';
+import { getLastViewed, setLastViewed } from '@/utils/report-last-viewed';
+import { getUtilizationColor } from './utilization-display';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend, ChartDataLabels);
 
@@ -26,12 +28,17 @@ const VISIBLE_BUFFER = 5; // Extra bars above/below viewport for smooth scrollin
 const VIRTUALIZATION_THRESHOLD = 25; // Only virtualize when more than this many members (lowered for better performance)
 const DATALABELS_THRESHOLD = 50; // Disable datalabels above this count for performance (lowered to reduce rendering load)
 
+// The backend labels each member against the organization's thresholds; the
+// fixed defaults only cover a response without that label.
+const barColor = (member: IRPTTimeMember) => {
+  const percent = parseFloat(member.utilization_percent || '0');
+  return getUtilizationColor(
+    member.utilization_state ?? (percent < 90 ? 'under' : percent <= 110 ? 'optimal' : 'over')
+  );
+};
+
 interface MembersTimeSheetProps {
-  onTotalsUpdate: (totals: {
-    total_time_logs: string;
-    total_estimated_hours: string;
-    total_utilization: string;
-  }) => void;
+  onTotalsUpdate: (totals: IRPTTimeTotals) => void;
   onLoadingChange?: (loading: boolean) => void;
 }
 export interface MembersTimeSheetRef {
@@ -46,6 +53,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
     const scrollTimerRef = useRef<ReturnType<typeof requestAnimationFrame> | null>(null);
     const availableSpaceRef = useRef<HTMLDivElement>(null);
     const fetchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const requestVersionRef = useRef(0);
 
     const {
       teams,
@@ -71,6 +79,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
 
     const [loading, setLoading] = useState(false);
     const [jsonData, setJsonData] = useState<IRPTTimeMember[]>([]);
+    const [thresholds, setThresholds] = useState({ min: 90, max: 110 });
     const [scrollTop, setScrollTop] = useState(0);
     // Fallback used only until the ResizeObserver below reports the real,
     // measured container height (and as a floor for very short viewports).
@@ -155,17 +164,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
         const loggedTimeInHours = parseFloat(item.logged_time || '0') / 3600;
         return Number(loggedTimeInHours.toFixed(2));
       });
-      const colors = visibleData.map(item => {
-        const utilizationPercent = parseFloat(item.utilization_percent || '0');
-
-        if (utilizationPercent < 90) {
-          return '#faad14'; // Orange for under-utilized (< 90%)
-        } else if (utilizationPercent <= 110) {
-          return '#52c41a'; // Green for optimal utilization (90-110%)
-        } else {
-          return '#ef4444'; // Red for over-utilized (> 110%)
-        }
-      });
+      const colors = visibleData.map(barColor);
 
       return { labels, dataValues, colors };
     }, [visibleData]);
@@ -270,24 +269,28 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
               switch (member?.utilization_state) {
                 case 'under':
                   statusText = 'Under-Utilized';
-                  criteriaText = '(< 90%)';
+                  criteriaText = `(< ${thresholds.min}%)`;
                   break;
                 case 'optimal':
                   statusText = 'Optimally Utilized';
-                  criteriaText = '(90% - 110%)';
+                  criteriaText = `(${thresholds.min}% - ${thresholds.max}%)`;
                   break;
                 case 'over':
                   statusText = 'Over-Utilized';
-                  criteriaText = '(> 110%)';
+                  criteriaText = `(> ${thresholds.max}%)`;
                   break;
                 default:
                   statusText = 'Unknown';
                   criteriaText = '';
               }
 
+              const noCapacity = Number(member?.total_working_hours) === 0 && hours > 0;
+
               return [
                 `${context.dataset.label}: ${formatHours(hours)}`,
-                `Utilization: ${percent.toFixed(1)}%`,
+                noCapacity
+                  ? t('noExpectedCapacity', { defaultValue: 'No expected capacity' })
+                  : `Utilization: ${percent.toFixed(1)}%`,
                 `${statusText} ${criteriaText}`,
                 `Variance: ${formatHours(Math.abs(overUnder))}${overUnder < 0 ? ' (under)' : overUnder > 0 ? ' (over)' : ''}`,
               ];
@@ -339,7 +342,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
           },
         },
       },
-    }), [themeMode, shouldShowDatalabels, visibleData, formatHours, t]);
+    }), [themeMode, shouldShowDatalabels, visibleData, formatHours, thresholds, t]);
 
     // Scroll handler with requestAnimationFrame for smooth performance
     const handleScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
@@ -354,6 +357,22 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
       });
     }, []);
 
+    // Synchronize scroll position when the virtualized viewport is recreated
+    useEffect(() => {
+      if (scrollTimerRef.current) {
+        cancelAnimationFrame(scrollTimerRef.current);
+        scrollTimerRef.current = null;
+      }
+
+      const scrollContainer = scrollContainerRef.current;
+
+      setScrollTop(
+        shouldVirtualize && scrollContainer
+          ? scrollContainer.scrollTop
+          : 0
+      );
+    }, [shouldVirtualize]);
+
     // Cleanup rAF on unmount
     useEffect(() => {
       return () => {
@@ -363,7 +382,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
       };
     }, []);
 
-    const fetchChartData = useCallback(async () => {
+    const fetchChartData = useCallback(async (requestVersion: number) => {
       // The filter option lists (teams, projects, categories, members, ...)
       // are still being fetched — "no selection" right now doesn't mean the
       // user has an empty selection, it means we don't know yet. Resolving
@@ -392,7 +411,6 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
         // Validate dateRange before making API call
         if (!dateRange || dateRange.length !== 2 || !dateRange[0] || !dateRange[1]) {
           console.warn('[MembersTimeSheet] Invalid dateRange, skipping fetch:', dateRange);
-          setLoading(false);
           return;
         }
 
@@ -404,13 +422,11 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
         const selectedMembers = members.filter(member => member.selected);
         const selectedUtilization = utilization.filter(item => item.selected);
 
-        // Validate primary filters - show empty chart if any required filter is not met
-        // This matches backend logic which returns no data when primary filters are empty
+        // Categories are optional; an empty selection leaves the backend category filter unset.
         const hasInvalidFilters =
           selectedProjects.length === 0 || // Projects are required
           selectedTeams.length === 0 || // Teams are required
-          selectedCategories.length === 0 || // Categories required unless "No Category" is checked
-          selectedMembers.length === 0; // Members are required (backend line 790: members.length === 0 → show nothing)
+          (selectedMembers.length === 0 && members.length > 0); // Cleared; an empty list still has past members
 
         if (hasInvalidFilters) {
           setJsonData([]);
@@ -425,9 +441,9 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
         // Format dates using date-fns
         const formattedDateRange = dateRange
           ? [
-              format(new Date(dateRange[0]), 'yyyy-MM-dd'),
-              format(new Date(dateRange[1]), 'yyyy-MM-dd'),
-            ]
+            format(new Date(dateRange[0]), 'yyyy-MM-dd'),
+            format(new Date(dateRange[1]), 'yyyy-MM-dd'),
+          ]
           : undefined;
 
         const body = {
@@ -445,7 +461,17 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
           showOnlyMembersWithTimeLogs,
         };
 
-        const res = await reportingTimesheetApiService.getMemberTimeSheets(body, archived);
+        // Deactivated members are not in the picker, so "everyone selected" has to be said.
+        const viewKey = JSON.stringify({ ...body, archived });
+        const res = await reportingTimesheetApiService.getMemberTimeSheets(
+          {
+            ...body,
+            all_members_selected: selectedMembers.length === members.length,
+            changes_since: getLastViewed(viewKey),
+          },
+          archived
+        );
+        if (requestVersion !== requestVersionRef.current) return;
 
         if (res.done) {
           // Ensure filteredRows is always an array, even if API returns null/undefined
@@ -455,10 +481,13 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
 
           const totalsRaw = responseData?.totals || {};
           const totals = {
+            ...totalsRaw,
             total_time_logs: totalsRaw.total_time_logs ?? '0',
             total_estimated_hours: totalsRaw.total_estimated_hours ?? '0',
             total_utilization: totalsRaw.total_utilization ?? '0',
           };
+          if (totalsRaw.view_snapshot) setLastViewed(viewKey, totalsRaw.view_snapshot);
+          setThresholds(totalsRaw.utilization_thresholds ?? { min: 90, max: 110 });
           onTotalsUpdate(totals);
         } else {
           console.error('[MembersTimeSheet] API response not successful:', {
@@ -474,6 +503,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
           });
         }
       } catch (error) {
+        if (requestVersion !== requestVersionRef.current) return;
         console.error('Error fetching chart data:', error);
         logger.error('Error fetching chart data:', error);
         setJsonData([]);
@@ -483,9 +513,12 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
           total_utilization: '0',
         });
       } finally {
-        setLoading(false);
-        onLoadingChange?.(false);
+        if (requestVersion === requestVersionRef.current) {
+          setLoading(false);
+          onLoadingChange?.(false);
+        }
       }
+
     }, [
       onLoadingChange,
       teams,
@@ -575,10 +608,12 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
     // burst into a single fetch once the filters settle.
     useEffect(() => {
       if (fetchDebounceRef.current) clearTimeout(fetchDebounceRef.current);
+      const requestVersion = ++requestVersionRef.current;
       fetchDebounceRef.current = setTimeout(() => {
-        fetchChartData();
+        fetchChartData(requestVersion);
       }, 200);
       return () => {
+        requestVersionRef.current++;
         if (fetchDebounceRef.current) clearTimeout(fetchDebounceRef.current);
       };
     }, [
@@ -607,12 +642,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
         const loggedTimeInHours = parseFloat(item.logged_time || '0') / 3600;
         return loggedTimeInHours.toFixed(2);
       });
-      const fullColors = jsonData.map(item => {
-        const pct = parseFloat(item.utilization_percent || '0');
-        if (pct < 90) return '#faad14';
-        if (pct <= 110) return '#52c41a';
-        return '#ef4444';
-      });
+      const fullColors = jsonData.map(barColor);
 
       // Create an offscreen canvas and render the full chart
       const offscreenCanvas = document.createElement('canvas');
@@ -645,7 +675,33 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
           indexAxis: 'y',
           responsive: false,
           plugins: {
-            datalabels: { display: false },
+            datalabels: shouldShowDatalabels
+              ? {
+                color: 'white',
+                anchor: 'start' as const,
+                align: 'right' as const,
+                offset: 20,
+                textStrokeColor: 'black',
+                textStrokeWidth: 4,
+                formatter: function (value: string) {
+                  const hours = parseFloat(value);
+                  const wholeHours = Math.floor(hours);
+                  const minutes = Math.round((hours - wholeHours) * 60);
+                  const formattedHours = `${wholeHours} ${t('chartHour', { count: wholeHours })}`;
+                  const formattedMinutes = `${minutes} ${t('chartMinute', { count: minutes })}`;
+
+                  if (wholeHours === 0 && minutes === 0) {
+                    return `0 ${t('chartMinute', { count: 0 })}`;
+                  } else if (wholeHours === 0) {
+                    return formattedMinutes;
+                  } else if (minutes === 0) {
+                    return formattedHours;
+                  } else {
+                    return `${formattedHours} ${formattedMinutes}`;
+                  }
+                },
+              }
+              : { display: false },
             legend: { display: false },
           },
           scales: {
@@ -672,7 +728,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
 
       // Cleanup
       exportChart.destroy();
-    }, [jsonData, themeMode, t]);
+    }, [jsonData, themeMode, t, shouldShowDatalabels]);
 
     useImperativeHandle(ref, () => ({
       exportChart,
@@ -732,74 +788,74 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
         ) : (
           <>
             {totalCount > 0 && (
-          <div
-            style={{
-              flexShrink: 0,
-              marginBottom: 12,
-              fontSize: '14px',
-              color: themeMode === 'dark' ? '#a0a0a0' : '#666',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-            }}
-          >
-            <span>
-              Displaying {totalCount} member{totalCount !== 1 ? 's' : ''}
-              {shouldVirtualize && (
-                <span style={{ marginLeft: 8, fontSize: '12px', opacity: 0.7 }}>
-                  (showing {visibleStart + 1}–{Math.min(visibleEnd, totalCount)} in view)
+              <div
+                style={{
+                  flexShrink: 0,
+                  marginBottom: 12,
+                  fontSize: '14px',
+                  color: themeMode === 'dark' ? '#a0a0a0' : '#666',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                }}
+              >
+                <span>
+                  Displaying {totalCount} member{totalCount !== 1 ? 's' : ''}
+                  {shouldVirtualize && (
+                    <span style={{ marginLeft: 8, fontSize: '12px', opacity: 0.7 }}>
+                      (showing {visibleStart + 1}–{Math.min(visibleEnd, totalCount)} in view)
+                    </span>
+                  )}
                 </span>
-              )}
-            </span>
-          </div>
-        )}
+              </div>
+            )}
 
-        {shouldVirtualize ? (
-          /* Virtualized rendering for large datasets — availableSpaceRef fills
-             the remaining height the surrounding layout gives this component,
-             which is what the ResizeObserver above measures into
-             containerHeight, so the scroll box below matches it exactly. */
-          <div ref={availableSpaceRef} style={{ flex: 1, minHeight: 0 }}>
-            <div
-              ref={scrollContainerRef}
-              onScroll={handleScroll}
-              style={{
-                width: '100%',
-                height: `${viewportHeight}px`,
-                overflowY: 'auto',
-                overflowX: 'hidden',
-                position: 'relative',
-              }}
-            >
-              {/* Spacer div to create the full scrollable height */}
-              <div style={{ height: `${totalVirtualHeight}px`, position: 'relative' }}>
-                {/* Chart positioned at the correct offset within the virtual space */}
+            {shouldVirtualize ? (
+              /* Virtualized rendering for large datasets — availableSpaceRef fills
+                 the remaining height the surrounding layout gives this component,
+                 which is what the ResizeObserver above measures into
+                 containerHeight, so the scroll box below matches it exactly. */
+              <div ref={availableSpaceRef} style={{ flex: 1, minHeight: 0 }}>
                 <div
+                  ref={scrollContainerRef}
+                  onScroll={handleScroll}
                   style={{
-                    position: 'absolute',
-                    top: `${chartOffsetTop}px`,
-                    left: 0,
-                    right: 0,
-                    height: `${chartCanvasHeight}px`,
+                    width: '100%',
+                    height: `${viewportHeight}px`,
+                    overflowY: 'auto',
+                    overflowX: 'hidden',
+                    position: 'relative',
                   }}
                 >
-                  <Bar data={data} options={options} ref={chartRef} />
+                  {/* Spacer div to create the full scrollable height */}
+                  <div style={{ height: `${totalVirtualHeight}px`, position: 'relative' }}>
+                    {/* Chart positioned at the correct offset within the virtual space */}
+                    <div
+                      style={{
+                        position: 'absolute',
+                        top: `${chartOffsetTop}px`,
+                        left: 0,
+                        right: 0,
+                        height: `${chartCanvasHeight}px`,
+                      }}
+                    >
+                      <Bar data={data} options={options} ref={chartRef} />
+                    </div>
+                  </div>
                 </div>
               </div>
-            </div>
-          </div>
-        ) : (
-          /* Standard rendering for small datasets */
-          <div
-            style={{
-              width: '100%',
-              height: `${chartCanvasHeight}px`,
-              overflowX: 'hidden',
-            }}
-          >
-            <Bar data={data} options={options} ref={chartRef} />
-          </div>
-        )}
+            ) : (
+              /* Standard rendering for small datasets */
+              <div
+                style={{
+                  width: '100%',
+                  height: `${chartCanvasHeight}px`,
+                  overflowX: 'hidden',
+                }}
+              >
+                <Bar data={data} options={options} ref={chartRef} />
+              </div>
+            )}
           </>
         )}
       </div>

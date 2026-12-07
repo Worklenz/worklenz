@@ -62,5 +62,8 @@
       "dependencies": "Zadanie ma zależności",
       "recurring": "Zadanie powtarzające się"
     }
-  }
+  },
+  "cannotMoveStatus": "Nie można przenieść stanu",
+  "cannotMoveStatusMessage": "Nie można przenieść tego stanu, ponieważ pozostawiłoby to pustą kategorię '{{categoryName}}'. Każda kategoria musi mieć co najmniej jeden status.",
+  "ok": "OK"
 }

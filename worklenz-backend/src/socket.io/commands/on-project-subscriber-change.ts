@@ -17,16 +17,24 @@ export async function on_project_subscriber_change(_io: Server, socket: Socket, 
 
   try {
     const isSubscribe = data.mode == 0;
+    // The member row is resolved from user_id inside the project's own team, so the stored team_member_id is always valid.
+    // Unsubscribe removes by user and project so legacy rows that stored another team's member id can still be removed
     const q = isSubscribe
       ? `INSERT INTO project_subscribers (user_id, project_id, team_member_id)
-         VALUES ($1, $2, $3)
-         ON CONFLICT (user_id, project_id, team_member_id) DO NOTHING;`
+         SELECT tm.user_id, p.id, tm.id
+         FROM projects p
+                JOIN team_members tm ON tm.team_id = p.team_id
+         WHERE p.id = $2 AND tm.user_id = $1 AND tm.active IS TRUE
+         ON CONFLICT (user_id, project_id, team_member_id) DO NOTHING
+         RETURNING 1;`
       : `DELETE
-         FROM project_subscribers
-         WHERE user_id = $1
-           AND project_id = $2
-           AND team_member_id = $3;`;
-    await db.query(q, [data.user_id, data.project_id, data.team_member_id]);
+         FROM project_subscribers ps
+         USING projects p
+         WHERE ps.user_id = $1
+           AND ps.project_id = $2
+           AND p.id = ps.project_id
+         RETURNING 1;`;
+    await db.query(q, [data.user_id, data.project_id]);
 
     const subscribers = await TasksControllerV2.getProjectSubscribers(data.project_id);
     socket.emit(SocketEvents.PROJECT_SUBSCRIBERS_CHANGE.toString(), subscribers);

@@ -1,4 +1,4 @@
-import moment from "moment";
+import moment from "moment-timezone";
 import db from "../../config/db";
 import HandleExceptions from "../../decorators/handle-exceptions";
 import { IWorkLenzRequest } from "../../interfaces/worklenz-request";
@@ -6,49 +6,44 @@ import { IWorkLenzResponse } from "../../interfaces/worklenz-response";
 import { ServerResponse } from "../../models/server-response";
 import { getColor, int, log_error } from "../../shared/utils";
 import ReportingControllerBase from "./reporting-controller-base";
+import { buildTimezoneDateRangeClause, pinReportingPeriod, readQueryDateRange, reportingExportDate, reportingPeriodLabel, resolveReportingDateRange, validateReportingRequestShape } from "./reporting-date-range";
+import { billableClause, includeArchivedProjects, SqlParams } from "./reporting-rules";
+import {
+  CapacityCount, capacityThroughDate, countCapacity, DEFAULT_UTILIZATION_THRESHOLDS,
+  capacityState, loadTeamCapacityConfig, loadTimeOff, UtilizationState, UtilizationThresholds,
+} from "./reporting-capacity";
+import { changedSince, parseSnapshot, removedSince } from "./reporting-change-tracking";
 import { DATE_RANGES } from "../../shared/constants";
 import Excel from "exceljs";
-import ChartJsImage from "chartjs-to-image";
 import { SqlHelper } from "../../shared/sql-helpers";
 
 enum IToggleOptions {
   'WORKING_DAYS' = 'WORKING_DAYS', 'MAN_DAYS' = 'MAN_DAYS'
 }
 
-export default class ReportingAllocationController extends ReportingControllerBase {
-  // Helper method to build billable query with custom table alias
-  private static buildBillableQueryWithAlias(selectedStatuses: { billable: boolean; nonBillable: boolean }, tableAlias: string = 'tasks'): string {
-    const { billable, nonBillable } = selectedStatuses;
-  
-    if (billable && nonBillable) {
-      // Both are enabled, no need to filter
-      return "";
-    } else if (billable && !nonBillable) {
-      // Only billable is enabled - show only billable tasks
-      return ` AND ${tableAlias}.billable IS TRUE`;
-    } else if (!billable && nonBillable) {
-      // Only non-billable is enabled - show only non-billable tasks
-      return ` AND ${tableAlias}.billable IS FALSE`;
-    } else {
-      // Neither selected - this shouldn't happen in normal UI flow
-      return "";
-    }
-  }
+interface IPersonCapacity {
+  team_member_id: string; user_id: string; team_id: string; team_name: string; email: string; name: string;
+  color_code: string; deactivated: boolean; logged_time: number; logged_to_date: number; changed_ids: string[]; removed_ids: string[];
+  value: number; utilized_hours: string; total_working_hours: number; full_period_working_hours: number;
+  over_under_utilized_hours: string; utilization_percent: string; utilization_state: UtilizationState;
+  thresholds: UtilizationThresholds; hours_per_day: number; count: CapacityCount;
+}
 
-  public static async getTimeLoggedByProjects(projects: string[], users: string[], key: string, dateRange: string[], archived = false, user_id = "", billable: { billable: boolean; nonBillable: boolean }, throwOnError = false): Promise<any> {
+export default class ReportingAllocationController extends ReportingControllerBase {
+  public static async getTimeLoggedByProjects(projects: string[], users: string[], key: string, dateRange: string[], archived = true, user_id = "", billable: { billable: boolean; nonBillable: boolean }, throwOnError = false, timezone = "UTC"): Promise<any> {
     try {
       // Use SqlHelper.buildInClause for safe IN clauses
       // Start from $2 because $1 is used for 'archived' parameter in subqueries
       const { clause: projectIdsClause, params: projectIdsParams } = SqlHelper.buildInClause(projects, 2);
-      
+
       // For getTotalTimeLogsByUser: duration comes after projectIds, then userIds
-      const { clause: durationClauseForUser, params: durationParamsForUser } = this.getDateRangeClause(key || DATE_RANGES.LAST_WEEK, dateRange, 2 + projectIdsParams.length);
+      const { clause: durationClauseForUser, params: durationParamsForUser } = this.getDateRangeClause(key || DATE_RANGES.LAST_WEEK, dateRange, 2 + projectIdsParams.length, timezone);
       const { clause: userIdsClauseForUser, params: userIdsParamsForUser } = SqlHelper.buildInClause(users, 2 + projectIdsParams.length + durationParamsForUser.length);
-      
+
       // For getTotalTimeLogsByProject: duration comes after projectIds, then userIds
-      const { clause: durationClauseForProject, params: durationParamsForProject } = this.getDateRangeClause(key || DATE_RANGES.LAST_WEEK, dateRange, 2 + projectIdsParams.length);
+      const { clause: durationClauseForProject, params: durationParamsForProject } = this.getDateRangeClause(key || DATE_RANGES.LAST_WEEK, dateRange, 2 + projectIdsParams.length, timezone);
       const { clause: userIdsClauseForProject, params: userIdsParamsForProject } = SqlHelper.buildInClause(users, 2 + projectIdsParams.length + durationParamsForProject.length);
-      
+
       let paramOffset = 2 + projectIdsParams.length + userIdsParamsForProject.length + durationParamsForProject.length;
 
       let archivedClause = "";
@@ -61,7 +56,7 @@ export default class ReportingAllocationController extends ReportingControllerBa
       const billableQuery = this.buildBillableQuery(billable);
 
       const projectTimeLogs = await this.getTotalTimeLogsByProject(archived, durationClauseForProject, projectIdsClause, userIdsClauseForProject, archivedClause, billableQuery, projectIdsParams, durationParamsForProject, userIdsParamsForProject, archivedParams, throwOnError);
-      const userTimeLogs = await this.getTotalTimeLogsByUser(archived, durationClauseForUser, projectIdsClause, userIdsClauseForUser, billableQuery, projectIdsParams, durationParamsForUser, userIdsParamsForUser, throwOnError);
+      const userTimeLogs = await this.getTotalTimeLogsByUser(archived, durationClauseForUser, projectIdsClause, userIdsClauseForUser, archivedClause, billableQuery, projectIdsParams, durationParamsForUser, userIdsParamsForUser, archivedParams, throwOnError);
 
       const format = (seconds: number) => {
         if (seconds === 0) return "-";
@@ -130,7 +125,6 @@ export default class ReportingAllocationController extends ReportingControllerBa
                                 FROM task_work_log
                                        LEFT JOIN tasks ON task_work_log.task_id = tasks.id
                                 WHERE user_id = users.id
-                                  AND CASE WHEN ($1 IS TRUE) THEN tasks.project_id IS NOT NULL ELSE tasks.archived = FALSE END
                                   AND tasks.project_id = projects.id
                                   ${billableQuery}
                                   ${durationClause}) AS time_logged
@@ -152,21 +146,21 @@ export default class ReportingAllocationController extends ReportingControllerBa
     }
   }
 
-  private static async getTotalTimeLogsByUser(archived: boolean, durationClause: string, projectIdsClause: string, userIdsClause: string, billableQuery: string, projectIdsParams: any[], durationParams: any[], userIdsParams: any[], throwOnError = false) {
+  private static async getTotalTimeLogsByUser(archived: boolean, durationClause: string, projectIdsClause: string, userIdsClause: string, archivedClause: string, billableQuery: string, projectIdsParams: any[], durationParams: any[], userIdsParams: any[], archivedParams: any[], throwOnError = false) {
     try {
       const q = `(SELECT id,
                     (SELECT COALESCE(SUM(time_spent), 0)
                     FROM task_work_log
                             LEFT JOIN tasks ON task_work_log.task_id = tasks.id
                     WHERE user_id = users.id
-                    AND CASE WHEN ($1 IS TRUE) THEN tasks.project_id IS NOT NULL ELSE tasks.archived = FALSE END
-                    AND tasks.project_id IN (${projectIdsClause})
+                    AND $1::BOOLEAN IS NOT NULL
+                    AND tasks.project_id IN (SELECT projects.id FROM projects WHERE projects.id IN (${projectIdsClause}) ${archivedClause})
                     ${billableQuery}
                     ${durationClause}) AS time_logged
                     FROM users
                     WHERE id IN (${userIdsClause})
                     ORDER BY name);`;
-      const result = await db.query(q, [archived, ...projectIdsParams, ...durationParams, ...userIdsParams]);
+      const result = await db.query(q, [archived, ...projectIdsParams, ...durationParams, ...userIdsParams, ...archivedParams]);
       return result.rows;
     } catch (error) {
       if (throwOnError) throw error;
@@ -209,7 +203,8 @@ export default class ReportingAllocationController extends ReportingControllerBa
     const users = await this.getUserIds(teams);
     const userIds = users.map((u: any) => u.id);
 
-    const { projectTimeLogs, userTimeLogs } = await this.getTimeLoggedByProjects(projectIds, userIds, req.body.duration, req.body.date_range, (req.query.archived === "true"), req.user?.id, billable);
+    const userTimezone = req.user?.id ? await this.getUserTimezone(req.user.id) : "UTC";
+    const { projectTimeLogs, userTimeLogs } = await this.getTimeLoggedByProjects(projectIds, userIds, req.body.duration, req.body.date_range, includeArchivedProjects(req.query.archived), req.user?.id, billable, false, userTimezone);
 
     for (const [i, user] of users.entries()) {
       user.total_time = userTimeLogs[i].time_logged;
@@ -217,13 +212,6 @@ export default class ReportingAllocationController extends ReportingControllerBa
 
     return res.status(200).send(new ServerResponse(true, { users, projects: projectTimeLogs }));
   }
-
-  public static formatDurationDate = (date: Date) => {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const day = String(date.getDate()).padStart(2, "0");
-    return `${year}-${month}-${day}`;
-  };
 
   @HandleExceptions()
   public static async export(req: IWorkLenzRequest, res: IWorkLenzResponse) {
@@ -235,43 +223,27 @@ export default class ReportingAllocationController extends ReportingControllerBa
 
     const duration = req.query.duration;
 
-    const dateRange = (req.query.date_range as string)?.split(",");
-
-    let start = "-";
-    let end = "-";
-
-    if (dateRange.length === 2) {
-      start = dateRange[0] ? this.formatDurationDate(new Date(dateRange[0])).toString() : "-";
-      end = dateRange[1] ? this.formatDurationDate(new Date(dateRange[1])).toString() : "-";
-    } else {
-      switch (duration) {
-        case DATE_RANGES.YESTERDAY:
-          start = moment().subtract(1, "day").format("YYYY-MM-DD").toString();
-          break;
-        case DATE_RANGES.LAST_WEEK:
-          start = moment().subtract(1, "week").format("YYYY-MM-DD").toString();
-          break;
-        case DATE_RANGES.LAST_MONTH:
-          start = moment().subtract(1, "month").format("YYYY-MM-DD").toString();
-          break;
-        case DATE_RANGES.LAST_QUARTER:
-          start = moment().subtract(3, "months").format("YYYY-MM-DD").toString();
-          break;
-      }
-      end = moment().format("YYYY-MM-DD").toString();
+    const { dateRange, error: rangeError } = readQueryDateRange(req.query.date_range);
+    if (rangeError) {
+      return res.status(400).send(new ServerResponse(false, null, rangeError));
     }
+
+    const userTimezone = req.user?.id ? await this.getUserTimezone(req.user.id) : "UTC";
+    const periodKey = (duration as string) || DATE_RANGES.LAST_WEEK;
+    const period = pinReportingPeriod(periodKey, dateRange, userTimezone);
+    const { from: start, to: end } = reportingPeriodLabel(periodKey, period, userTimezone);
 
     const users = await this.getUserIds(teams);
     const userIds = users.map((u: any) => u.id);
 
-    const { projectTimeLogs, userTimeLogs } = await this.getTimeLoggedByProjects(projectIds, userIds, duration as string, dateRange, (req.query.include_archived === "true"), req.user?.id, billable);
+    const { projectTimeLogs, userTimeLogs } = await this.getTimeLoggedByProjects(projectIds, userIds, periodKey, period, includeArchivedProjects(req.query.include_archived), req.user?.id, billable, false, userTimezone);
 
     for (const [i, user] of users.entries()) {
       user.total_time = userTimeLogs[i].time_logged;
     }
 
     // excel file
-    const exportDate = moment().format("MMM-DD-YYYY");
+    const exportDate = reportingExportDate(userTimezone);
     const fileName = `Reporting Time Sheet - ${exportDate}`;
     const workbook = new Excel.Workbook();
 
@@ -379,12 +351,17 @@ export default class ReportingAllocationController extends ReportingControllerBa
 
   @HandleExceptions()
   public static async getProjectTimeSheets(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
-    const archived = req.query.archived === "true";
+    const validationError = validateReportingRequestShape(req.body);
+    if (validationError) {
+      return res.status(400).send(new ServerResponse(false, null, validationError));
+    }
+
+    const archived = includeArchivedProjects(req.query.archived);
 
     const teams = (req.body.teams || []) as string[]; // ids
     const projects = (req.body.projects || []) as string[];
     const categories = (req.body.categories || []) as string[];
-    const noCategory = req.body.noCategory || true;
+    const noCategory = req.body.noCategory ?? false;
     const billable = req.body.billable;
 
     // Early return if no teams or projects
@@ -398,8 +375,9 @@ export default class ReportingAllocationController extends ReportingControllerBa
     let paramOffset = projectIdsParams.length + 1;
 
     const { duration, date_range } = req.body;
+    const userTimezone = req.user?.id ? await this.getUserTimezone(req.user.id) : "UTC";
 
-    const { clause: durationClause, params: durationParams } = this.getDateRangeClause(duration || DATE_RANGES.LAST_WEEK, date_range, paramOffset);
+    const { clause: durationClause, params: durationParams } = this.getDateRangeClause(duration || DATE_RANGES.LAST_WEEK, date_range, paramOffset, userTimezone);
     paramOffset += durationParams.length;
 
     const { clause: archivedClause, params: archivedParams } = await this.getArchivedProjectsClause(archived, req.user?.id || "", "p.id", paramOffset);
@@ -447,7 +425,7 @@ export default class ReportingAllocationController extends ReportingControllerBa
         SELECT p.id,
             p.name,
             COALESCE(SUM(task_work_log.time_spent), 0) AS logged_time,
-            COALESCE(SUM(tasks.total_minutes), 0) AS estimated,
+            COALESCE((SELECT SUM(t.total_minutes) FROM tasks t WHERE t.project_id = p.id), 0) AS estimated,
             p.color_code
         FROM projects p
                 LEFT JOIN tasks ON tasks.project_id = p.id
@@ -455,7 +433,7 @@ export default class ReportingAllocationController extends ReportingControllerBa
         WHERE ${projectsFilter} ${durationClause} ${archivedClause} ${categoriesFilter} ${billableQuery}
         GROUP BY p.id, p.name, p.color_code
         ORDER BY logged_time DESC;`;
-    
+
     const result = await db.query(q, [...projectIdsParams, ...durationParams, ...archivedParams, ...categoryParams]);
 
     const utilization = (req.body.utilization || []) as string[];
@@ -475,10 +453,13 @@ export default class ReportingAllocationController extends ReportingControllerBa
     return res.status(200).send(new ServerResponse(true, data));
   }
 
-
   @HandleExceptions()
   public static async getMemberTimeSheets(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
-    const archived = req.query.archived === "true";
+    const validationError = validateReportingRequestShape(req.body);
+    if (validationError) {
+      return res.status(400).send(new ServerResponse(false, null, validationError));
+    }
+    const archived = includeArchivedProjects(req.query.archived);
 
     const teams = (req.body.teams || []) as string[]; // ids
     // Use parameterized queries
@@ -494,264 +475,50 @@ export default class ReportingAllocationController extends ReportingControllerBa
 
     const { duration, date_range } = req.body;
 
-    // Calculate the date range (start and end)
-    let startDate: moment.Moment;
-    let endDate: moment.Moment;
-    if (date_range && date_range.length === 2) {
-      startDate = moment(date_range[0]);
-      endDate = moment(date_range[1]);
-    } else if (duration === DATE_RANGES.ALL_TIME) {
-      // Fetch the earliest start_date (or created_at if null) from selected projects
-      // Use parameterized queries
-      let minDateQuery: string;
-      let minDateParams: any[];
-      if (projects.length > 0) {
-        // Build a temporary clause just for this query
-        const { clause: tempProjectClause, params: tempProjectParams } = SqlHelper.buildInClause(projects, 1);
-        minDateQuery = `SELECT MIN(COALESCE(start_date, created_at)) as min_date FROM projects WHERE id IN (${tempProjectClause})`;
-        minDateParams = tempProjectParams;
-      } else {
-        minDateQuery = `SELECT MIN(COALESCE(start_date, created_at)) as min_date FROM projects WHERE team_id IN (${teamIdsClause})`;
-        minDateParams = teamIdsParams;
-      }
-      const minDateResult = await db.query(minDateQuery, minDateParams);
-      const minDate = minDateResult.rows[0]?.min_date;
-      startDate = minDate ? moment(minDate) : moment('2000-01-01');
-      endDate = moment();
-    } else {
-      switch (duration) {
-        case DATE_RANGES.YESTERDAY:
-          startDate = moment().subtract(1, "day");
-          endDate = moment().subtract(1, "day");
-          break;
-        case DATE_RANGES.LAST_WEEK:
-          startDate = moment().subtract(1, "week").startOf("isoWeek");
-          endDate = moment().subtract(1, "week").endOf("isoWeek");
-          break;
-        case DATE_RANGES.LAST_MONTH:
-          startDate = moment().subtract(1, "month").startOf("month");
-          endDate = moment().subtract(1, "month").endOf("month");
-          break;
-        case DATE_RANGES.LAST_QUARTER:
-          startDate = moment().subtract(3, "months").startOf("quarter");
-          endDate = moment().subtract(1, "quarter").endOf("quarter");
-          break;
-        default:
-          startDate = moment().startOf("day");
-          endDate = moment().endOf("day");
-      }
-    }
+    const timezone = await this.getUserTimezone(req.user?.id || "");
+    const tz = moment.tz.zone(timezone) ? timezone : "UTC";
+    const today = moment.tz(tz).format("YYYY-MM-DD");
+    const periodKey = duration || DATE_RANGES.LAST_WEEK;
+    const isAllTime = periodKey === DATE_RANGES.ALL_TIME && !(date_range && date_range.length === 2);
 
-    // Get organization working days
-    const orgWorkingDaysQuery = `
-      SELECT monday, tuesday, wednesday, thursday, friday, saturday, sunday
-      FROM organization_working_days
-      WHERE organization_id IN (
-        SELECT t.organization_id 
-        FROM teams t 
-        WHERE t.id IN (${teamIdsClause})
-        LIMIT 1
+    let range = resolveReportingDateRange(periodKey, date_range, tz);
+    if (!range && isAllTime) {
+      // Capacity for "all time" starts when the earliest selected project did. Time
+      // counted from before that moves the start back once the logs are read.
+      const scope = projects.length > 0
+        ? { column: "id", values: projects }
+        : { column: "team_id", values: teams };
+      const minDateResult = await db.query(
+        `SELECT TO_CHAR(MIN(COALESCE(p.start_date, p.created_at) AT TIME ZONE $2::text), 'YYYY-MM-DD') AS min_date
+           FROM projects p
+          WHERE p.${scope.column} = ANY($1::uuid[])`,
+        [scope.values, tz]
       );
-    `;
-    const orgWorkingDaysResult = await db.query(orgWorkingDaysQuery, teamIdsParams);
-    const workingDaysConfig = orgWorkingDaysResult.rows[0] || {
-      monday: true,
-      tuesday: true,
-      wednesday: true,
-      thursday: true,
-      friday: true,
-      saturday: false,
-      sunday: false
-    };
-
-    // Get organization ID for holiday queries
-    // Use parameterized query
-    const orgIdQuery = `SELECT t.organization_id FROM teams t WHERE t.id IN (${teamIdsClause}) LIMIT 1`;
-    const orgIdResult = await db.query(orgIdQuery, teamIdsParams);
-    const organizationId = orgIdResult.rows[0]?.organization_id;
-
-    // Fetch organization holidays within the date range. Do not hide rows that
-    // share a name/date with another country's official holiday (e.g. Christmas).
-    // Leftover auto-synced rows are removed on country change instead.
-    const orgHolidaysQuery = `
-      SELECT oh.date 
-      FROM organization_holidays oh
-      LEFT JOIN holiday_types ht ON oh.holiday_type_id = ht.id
-      WHERE oh.organization_id = $1
-        AND oh.date >= $2::date
-        AND oh.date <= $3::date
-    `;
-    const orgHolidaysResult = await db.query(orgHolidaysQuery, [
-      organizationId,
-      startDate.format('YYYY-MM-DD'),
-      endDate.format('YYYY-MM-DD')
-    ]);
-
-    // Fetch country/state holidays if auto-sync is enabled
-    let countryStateHolidays: any[] = [];
-    const holidaySettingsQuery = `
-      SELECT country_code, state_code, auto_sync_holidays
-      FROM organization_holiday_settings
-      WHERE organization_id = $1
-    `;
-    const holidaySettingsResult = await db.query(holidaySettingsQuery, [organizationId]);
-    const holidaySettings = holidaySettingsResult.rows[0];
-
-    if (holidaySettings?.auto_sync_holidays && holidaySettings.country_code) {
-      // Fetch country holidays
-      const countryHolidaysQuery = `
-        SELECT date 
-        FROM country_holidays
-        WHERE country_code = $1
-          AND (
-            (is_recurring = false AND date >= $2::date AND date <= $3::date) OR
-            (is_recurring = true AND 
-             EXTRACT(MONTH FROM date) || '-' || EXTRACT(DAY FROM date) IN (
-               SELECT EXTRACT(MONTH FROM d::date) || '-' || EXTRACT(DAY FROM d::date)
-               FROM generate_series($2::date, $3::date, '1 day'::interval) d
-             )
-            )
-          )
-      `;
-      const countryHolidaysResult = await db.query(countryHolidaysQuery, [
-        holidaySettings.country_code,
-        startDate.format('YYYY-MM-DD'),
-        endDate.format('YYYY-MM-DD')
-      ]);
-      countryStateHolidays = countryStateHolidays.concat(countryHolidaysResult.rows);
-
-      // Fetch state holidays if state_code is set
-      if (holidaySettings.state_code) {
-        const stateHolidaysQuery = `
-          SELECT date 
-          FROM state_holidays
-          WHERE country_code = $1 AND state_code = $2
-            AND (
-              (is_recurring = false AND date >= $3::date AND date <= $4::date) OR
-              (is_recurring = true AND 
-               EXTRACT(MONTH FROM date) || '-' || EXTRACT(DAY FROM date) IN (
-                 SELECT EXTRACT(MONTH FROM d::date) || '-' || EXTRACT(DAY FROM d::date)
-                 FROM generate_series($3::date, $4::date, '1 day'::interval) d
-               )
-              )
-            )
-        `;
-        const stateHolidaysResult = await db.query(stateHolidaysQuery, [
-          holidaySettings.country_code,
-          holidaySettings.state_code,
-          startDate.format('YYYY-MM-DD'),
-          endDate.format('YYYY-MM-DD')
-        ]);
-        countryStateHolidays = countryStateHolidays.concat(stateHolidaysResult.rows);
-      }
+      range = { from: minDateResult.rows[0]?.min_date || today, to: today };
     }
+    if (!range) range = resolveReportingDateRange(DATE_RANGES.LAST_WEEK, null, tz)!;
+    // Utilization compares time and capacity up to this day; null for a future period.
+    let capacityThrough = capacityThroughDate(range.from, range.to, today);
 
-    // Create a Set of holiday dates for efficient lookup
-    const holidayDates = new Set<string>();
-    
-    // Add organization holidays
-    orgHolidaysResult.rows.forEach(row => {
-      holidayDates.add(moment(row.date).format('YYYY-MM-DD'));
-    });
-
-    // Add country/state holidays (handling recurring holidays)
-    countryStateHolidays.forEach(row => {
-      const holidayDate = moment(row.date);
-      if (row.is_recurring) {
-        // For recurring holidays, check each year in the date range
-        let checkDate = startDate.clone().month(holidayDate.month()).date(holidayDate.date());
-        if (checkDate.isBefore(startDate)) {
-          checkDate.add(1, 'year');
-        }
-        while (checkDate.isSameOrBefore(endDate)) {
-          if (checkDate.isSameOrAfter(startDate)) {
-            holidayDates.add(checkDate.format('YYYY-MM-DD'));
-          }
-          checkDate.add(1, 'year');
-        }
-      } else {
-        holidayDates.add(holidayDate.format('YYYY-MM-DD'));
-      }
-    });
-
-    // Count working days based on organization settings, excluding holidays
-    let workingDays = 0;
-    let current = startDate.clone();
-    while (current.isSameOrBefore(endDate, 'day')) {
-      const day = current.isoWeekday();
-      const currentDateStr = current.format('YYYY-MM-DD');
-      
-      // Check if it's a working day AND not a holiday
-      if (
-        !holidayDates.has(currentDateStr) && (
-          (day === 1 && workingDaysConfig.monday) ||
-          (day === 2 && workingDaysConfig.tuesday) ||
-          (day === 3 && workingDaysConfig.wednesday) ||
-          (day === 4 && workingDaysConfig.thursday) ||
-          (day === 5 && workingDaysConfig.friday) ||
-          (day === 6 && workingDaysConfig.saturday) ||
-          (day === 7 && workingDaysConfig.sunday)
-        )
-      ) {
-        workingDays++;
-      }
-      current.add(1, 'day');
-    }
-
-    // Get organization working hours
-    // Use parameterized query
-    const orgWorkingHoursQuery = `SELECT hours_per_day FROM organizations WHERE id = (SELECT t.organization_id FROM teams t WHERE t.id IN (${teamIdsClause}) LIMIT 1)`;
-    const orgWorkingHoursResult = await db.query(orgWorkingHoursQuery, teamIdsParams);
-    const orgWorkingHours = orgWorkingHoursResult.rows[0]?.hours_per_day || 8;
-    
-    // Calculate total working hours with minimum baseline for non-working day scenarios
-    let totalWorkingHours = workingDays * orgWorkingHours;
-    let isNonWorkingPeriod = false;
-    
-    // If no working days but there might be logged time, set minimum baseline
-    // This ensures that time logged on non-working days is treated as over-utilization
-    // Business Logic: If someone works on weekends/holidays when workingDays = 0,
-    // we use a minimal baseline (1 hour) so any logged time results in >100% utilization
-    if (totalWorkingHours === 0) {
-      totalWorkingHours = 1; // Minimal baseline to ensure over-utilization
-      isNonWorkingPeriod = true;
-    }
-
-    const billableQuery = this.buildBillableQueryWithAlias(billable, 't');
+    const billableQuery = billableClause(billable, 't');
     const members = (req.body.members || []) as string[];
     const practiceIds = (req.body.practice_ids || []) as string[];
     const departmentIds = (req.body.department_ids || []) as string[];
-    
+
     // Build all filters in the order they appear in the query to ensure parameter positions match
     // Query parameter order: teams (main WHERE), dates (subquery), projects (subquery), categories (subquery), archived (subquery), practices (main WHERE), departments (main WHERE), members (main WHERE)
-    
+
     let paramOffsetForFilters = teamIdsParams.length + 1;
-    
+
     // 1. Duration filter (appears first in subquery)
-    let customDurationClause = "";
-    let customDurationParams: any[] = [];
-    if (date_range && date_range.length === 2) {
-      const start = moment(date_range[0]).format("YYYY-MM-DD");
-      const end = moment(date_range[1]).format("YYYY-MM-DD");
-      if (start === end) {
-        customDurationClause = `AND twl.created_at::DATE = $${Number(paramOffsetForFilters)}::DATE`;
-        customDurationParams = [start];
-      } else {
-        customDurationClause = `AND twl.created_at::DATE >= $${Number(paramOffsetForFilters)}::DATE AND twl.created_at < $${Number(paramOffsetForFilters) + 1}::DATE + INTERVAL '1 day'`;
-        customDurationParams = [start, end];
-      }
-      paramOffsetForFilters += customDurationParams.length;
-    } else {
-      const key = duration || DATE_RANGES.LAST_WEEK;
-      if (key === DATE_RANGES.YESTERDAY)
-        customDurationClause = "AND twl.created_at >= (CURRENT_DATE - INTERVAL '1 day')::DATE AND twl.created_at < CURRENT_DATE::DATE";
-      else if (key === DATE_RANGES.LAST_WEEK)
-        customDurationClause = "AND twl.created_at >= (CURRENT_DATE - INTERVAL '1 week')::DATE AND twl.created_at < CURRENT_DATE::DATE + INTERVAL '1 day'";
-      else if (key === DATE_RANGES.LAST_MONTH)
-        customDurationClause = "AND twl.created_at >= (CURRENT_DATE - INTERVAL '1 month')::DATE AND twl.created_at < CURRENT_DATE::DATE + INTERVAL '1 day'";
-      else if (key === DATE_RANGES.LAST_QUARTER)
-        customDurationClause = "AND twl.created_at >= (CURRENT_DATE - INTERVAL '3 months')::DATE AND twl.created_at < CURRENT_DATE::DATE + INTERVAL '1 day'";
-    }
+    const { clause: customDurationClause, params: customDurationParams } = buildTimezoneDateRangeClause(
+      "twl.created_at",
+      periodKey,
+      isAllTime ? null : [range.from, range.to],
+      tz,
+      paramOffsetForFilters
+    );
+    paramOffsetForFilters += customDurationParams.length;
 
     // 2. Projects filter (appears second in subquery) - Build clause NOW with correct offset
     let conditionalProjectsFilter = "";
@@ -865,24 +632,30 @@ export default class ReportingAllocationController extends ReportingControllerBa
       // Still need to check utilization filter, but we'll do a quick check
       const utilization = (req.body.utilization || []) as string[];
       const hasUtilizationFilter = utilization.length > 0;
-      
+
       if (!hasUtilizationFilter) {
         return res.status(200).send(new ServerResponse(true, { filteredRows: [], totals: { total_time_logs: "0", total_estimated_hours: "0", total_utilization: "0" } }));
       }
     }
 
-    // Modified query to start from team members and calculate filtered time logs
-    // This query ensures ALL active team members are included, even if they have no logged time
-    const q = `
-      SELECT 
-        tmiv.team_member_id, 
-        tmiv.email, 
-        tmiv.name, 
-        COALESCE(
-          (SELECT SUM(twl.time_spent)
-           FROM task_work_log twl
-           LEFT JOIN tasks t ON t.id = twl.task_id
-           LEFT JOIN projects p ON p.id = t.project_id
+    const queryParams: any[] = [...teamIdsParams, ...customDurationParams, ...conditionalProjectParams, ...conditionalCategoryParams, ...archivedParams, ...practiceParams, ...departmentParams, ...memberParams];
+    const extra = new SqlParams(queryParams);
+    const throughIndex = extra.values.length;
+    const throughParam = extra.add(capacityThrough);
+    const timezoneParam = extra.add(tz);
+    const changesSince = parseSnapshot(req.body.changes_since);
+    const sinceParam = changesSince ? extra.add(changesSince) : "";
+    // Cast to text[]: the driver does not parse uuid[].
+    const changedIds = changesSince
+      ? `ARRAY_AGG(twl.id::text) FILTER (WHERE ${changedSince("twl", sinceParam)})`
+      : "NULL::text[]";
+    // Entries that left a row: deleted, or moved outside its filters. Whether they left the
+    // whole report is decided once every row's changes are known.
+    const removedIds = changesSince
+      ? `(SELECT ARRAY_AGG(DISTINCT twl.log_id::text)
+            FROM task_work_log_removals twl
+           CROSS JOIN LATERAL (SELECT twl.billable) t
+            JOIN projects p ON p.id = twl.project_id
            WHERE twl.user_id = tmiv.user_id
              ${customDurationClause}
              ${conditionalProjectsFilter}
@@ -890,255 +663,223 @@ export default class ReportingAllocationController extends ReportingControllerBa
              ${archivedClause}
              ${billableQuery}
              AND p.team_id = tmiv.team_id
-          ), 0
-        ) AS logged_time
+             AND ${removedSince("twl", sinceParam)})`
+      : "NULL::text[]";
+
+    // The member picker lists current members, so selecting all of them also
+    // brings in deactivated members who logged time in the period.
+    const memberScope = req.body.all_members_selected === true
+      ? `AND (tmiv.active IS NOT TRUE OR ${membersFilter.replace(/^AND /, "")})`
+      : membersFilter;
+
+    const q = `
+      SELECT
+        tmiv.team_member_id,
+        tmiv.user_id,
+        tmiv.team_id,
+        tmiv.email,
+        tmiv.name,
+        tmiv.active,
+        logs.logged_time,
+        logs.logged_to_date,
+        logs.changed_ids,
+        gone.removed_ids,
+        logs.first_log_day,
+        pg_current_snapshot()::text AS view_snapshot
       FROM team_member_info_view tmiv
+      CROSS JOIN LATERAL (
+        SELECT COALESCE(SUM(twl.time_spent), 0) AS logged_time,
+               COALESCE(SUM(twl.time_spent) FILTER (
+                 WHERE twl.created_at < ((${throughParam}::date + 1)::timestamp AT TIME ZONE ${timezoneParam}::text)
+               ), 0) AS logged_to_date,
+               ${changedIds} AS changed_ids,
+               TO_CHAR(MIN(twl.created_at AT TIME ZONE ${timezoneParam}::text), 'YYYY-MM-DD') AS first_log_day
+          FROM task_work_log twl
+          LEFT JOIN tasks t ON t.id = twl.task_id
+          LEFT JOIN projects p ON p.id = t.project_id
+         WHERE twl.user_id = tmiv.user_id
+           ${customDurationClause}
+           ${conditionalProjectsFilter}
+           ${conditionalCategoriesFilter}
+           ${archivedClause}
+           ${billableQuery}
+           AND p.team_id = tmiv.team_id
+      ) logs
+      CROSS JOIN LATERAL (SELECT ${removedIds} AS removed_ids) gone
       WHERE tmiv.team_id IN (${teamIdsClause})
-        AND tmiv.active = TRUE
+        AND (tmiv.active IS TRUE OR logs.logged_time > 0 OR gone.removed_ids IS NOT NULL)
         ${practicesFilter}
         ${departmentsFilter}
-        ${membersFilter}
-      GROUP BY tmiv.email, tmiv.name, tmiv.team_member_id, tmiv.user_id, tmiv.team_id
-      ORDER BY logged_time DESC;`;
+        ${memberScope}
+      ORDER BY tmiv.name, tmiv.team_member_id;`;
 
-    // Pass all parameters in order matching the query:
-    // 1. teamIdsClause (main WHERE clause)
-    // 2. customDurationParams (subquery filter - appears first)
-    // 3. conditionalProjectParams (subquery filter - appears second)
-    // 4. conditionalCategoryParams (subquery filter - appears third)
-    // 5. archivedParams (subquery filter - appears fourth)
-    // 6. practiceParams (main WHERE clause)
-    // 7. departmentParams (main WHERE clause)
-    // 8. memberParams (main WHERE clause)
-    const queryParams = [...teamIdsParams, ...customDurationParams, ...conditionalProjectParams, ...conditionalCategoryParams, ...archivedParams, ...practiceParams, ...departmentParams, ...memberParams];
-    const result = await db.query(q, queryParams);
+    let result = await db.query(q, extra.values);
+    if (isAllTime) {
+      // The start comes from the same read as the totals, so it covers exactly the time counted.
+      const startOf = (rows: any[]) => rows.reduce(
+        (from: string, row: any) => row.first_log_day && row.first_log_day < from ? row.first_log_day : from, range!.from);
+      let from = startOf(result.rows);
+      const through = capacityThroughDate(from, range.to, today);
+      if (through !== capacityThrough) {
+        // Only when every project started today: the earlier time changes which day utilization ends on.
+        capacityThrough = through;
+        extra.values[throughIndex] = through;
+        result = await db.query(q, extra.values);
+        // The start only moves earlier, so it always agrees with the day utilization now ends on.
+        const reread = startOf(result.rows);
+        if (reread < from) from = reread;
+      }
+      range = { ...range, from };
+    }
+    // A past member whose only entries were removed is not listed, but the removal is still reported.
+    const listed = result.rows.filter(row => row.active !== false || Number(row.logged_time) > 0);
+    const unlisted = result.rows.filter(row => !listed.includes(row));
+    const people = await this.summarisePeople(listed, range, capacityThrough);
+
     const utilization = (req.body.utilization || []) as string[];
+    const matching = utilization.length > 0
+      ? people.filter(person => utilization.includes(person.utilization_state))
+      : people;
 
-    // Fetch approved leave/time-off overlapping the selected date range for these members.
-    // Mirrors calculate_member_capacity() (used by the schedule/workload capacity view):
-    // a full-day entry removes the whole day, a partial-day entry removes hours_off
-    // (capped at the org's hours-per-day).
-    interface IMemberTimeOffEntry {
-      start: moment.Moment;
-      end: moment.Moment;
-      isFullDay: boolean;
-      hoursOff: number | null;
-    }
-    const memberTimeOffMap = new Map<string, IMemberTimeOffEntry[]>();
-    const memberIds: string[] = result.rows.map((r: any) => r.team_member_id).filter(Boolean);
-    if (memberIds.length > 0 && !isNonWorkingPeriod) {
-      const timeOffResult = await db.query(
-        `SELECT team_member_id, start_date, end_date, is_full_day, hours_off
-         FROM member_time_off
-         WHERE team_member_id = ANY($1::uuid[])
-           AND start_date::date <= $3::date
-           AND end_date::date >= $2::date`,
-        [memberIds, startDate.format('YYYY-MM-DD'), endDate.format('YYYY-MM-DD')]
-      );
-      timeOffResult.rows.forEach((row: any) => {
-        const list = memberTimeOffMap.get(row.team_member_id) ?? [];
-        list.push({
-          start: moment(row.start_date),
-          end: moment(row.end_date),
-          isFullDay: row.is_full_day !== false,
-          hoursOff: row.hours_off !== null ? parseFloat(row.hours_off) : null,
-        });
-        memberTimeOffMap.set(row.team_member_id, list);
-      });
-    }
+    // Optionally exclude members with no logged time
+    const filteredRows = req.body.showOnlyMembersWithTimeLogs === true
+      ? matching.filter(person => person.logged_time > 0)
+      : matching;
 
-    // Counts a member's expected working hours in the date range, subtracting holidays and
-    // any overlapping time-off so members on leave aren't shown as under-utilized. Time-off
-    // is only subtracted on days that are otherwise working days (not weekends/holidays),
-    // matching calculate_member_capacity()'s day_flags -> holiday_check -> time_off_check chain.
-    const calcMemberEffectiveWorkingHours = (
-      holidays: Set<string>,
-      timeOffEntries: IMemberTimeOffEntry[]
-    ): number => {
-      let total = 0;
-      const cur = startDate.clone();
-      while (cur.isSameOrBefore(endDate, 'day')) {
-        const day = cur.isoWeekday();
-        const dateStr = cur.format('YYYY-MM-DD');
-        const isWorkingDay =
-          (day === 1 && workingDaysConfig.monday) ||
-          (day === 2 && workingDaysConfig.tuesday) ||
-          (day === 3 && workingDaysConfig.wednesday) ||
-          (day === 4 && workingDaysConfig.thursday) ||
-          (day === 5 && workingDaysConfig.friday) ||
-          (day === 6 && workingDaysConfig.saturday) ||
-          (day === 7 && workingDaysConfig.sunday);
+    // An entry that moved between two people in this report counts once, as changed. Someone hidden
+    // for having no time left may be so precisely because their entries were removed.
+    const changed = new Set(filteredRows.flatMap(person => person.changed_ids));
+    const left = (ids: string[]) => ids.filter(id => !changed.has(id));
+    const removed = new Set(left([
+      ...matching.flatMap(person => person.removed_ids),
+      ...unlisted.flatMap(row => row.removed_ids ?? []),
+    ]));
 
-        if (isWorkingDay && !holidays.has(dateStr)) {
-          let fullDayOff = false;
-          let partialOffHours = 0;
-          for (const entry of timeOffEntries) {
-            if (cur.isSameOrAfter(entry.start, 'day') && cur.isSameOrBefore(entry.end, 'day')) {
-              if (entry.isFullDay) {
-                fullDayOff = true;
-              } else {
-                partialOffHours += Math.min(entry.hoursOff ?? 0, orgWorkingHours);
-              }
-            }
-          }
-          const dayOffHours = fullDayOff ? orgWorkingHours : Math.min(partialOffHours, orgWorkingHours);
-          total += Math.max(orgWorkingHours - dayOffHours, 0);
-        }
-        cur.add(1, 'day');
-      }
-      return total;
-    };
+    const sum = (pick: (person: IPersonCapacity) => number) =>
+      filteredRows.reduce((total, person) => total + pick(person), 0);
+    const totalLogged = sum(person => person.logged_time);
+    const loggedToDate = sum(person => person.logged_to_date);
+    const capacity = sum(person => person.total_working_hours);
 
-    // calculate utilization state
-    for (let i = 0, len = result.rows.length; i < len; i++) {
-      const member = result.rows[i];
-      const loggedSeconds = member.logged_time ? parseFloat(member.logged_time) : 0;
-      const utilizedHours = loggedSeconds / 3600;
-      
-      // For individual members, use the same logic as total calculation
-      let memberWorkingHours;
-      let utilizationPercent;
-      
-      if (isNonWorkingPeriod) {
-        // Non-working period: each member's expected working hours is 0
-        memberWorkingHours = 0;
-        // Any time logged during non-working period is overtime
-        utilizationPercent = loggedSeconds > 0 ? 100 : 0; // Show 100+ as numeric 100 for consistency
-      } else {
-        // Normal working period: subtract any approved leave (full-day or partial-day) that overlaps the range.
-        const memberTimeOffEntries = memberTimeOffMap.get(member.team_member_id) ?? [];
-        const rawMemberWorkingHours = calcMemberEffectiveWorkingHours(holidayDates, memberTimeOffEntries);
-
-        if (rawMemberWorkingHours > 0) {
-          memberWorkingHours = rawMemberWorkingHours;
-          utilizationPercent = loggedSeconds
-            ? ((loggedSeconds / (memberWorkingHours * 3600)) * 100)
-            : 0;
-        } else {
-          // No expected working hours for this member in the range (e.g. fully on leave,
-          // or every day is a holiday/weekend) - expected capacity is genuinely 0, not a
-          // divide-by-zero placeholder. Any time logged anyway is flagged as overtime,
-          // matching the org-wide isNonWorkingPeriod handling above.
-          memberWorkingHours = 0;
-          utilizationPercent = loggedSeconds > 0 ? 100 : 0;
-        }
-      }
-      const overUnder = utilizedHours - memberWorkingHours;
-
-      member.value = utilizedHours ? parseFloat(utilizedHours.toFixed(2)) : 0;
-      member.color_code = getColor(member.name);
-      member.total_working_hours = memberWorkingHours;
-      member.utilization_percent = utilizationPercent.toFixed(2);
-      member.utilized_hours = utilizedHours.toFixed(2);
-      member.over_under_utilized_hours = overUnder.toFixed(2);
-
-      if (utilizationPercent < 90) {
-        member.utilization_state = 'under';
-      } else if (utilizationPercent <= 110) {
-        member.utilization_state = 'optimal';
-      } else {
-        member.utilization_state = 'over';
-      }
+    const capacityBreakdown = new Map<string, {
+      team_id: string; team_name: string; member_count: number; working_days: number;
+      scheduled_working_days: number; holiday_working_days: number;
+      hours_per_day: number; capacity_before_time_off: number; time_off_hours: number; total_capacity: number;
+    }>();
+    // Each person appears under one team only, so the groups add up to the total.
+    for (const person of filteredRows) {
+      if (person.deactivated) continue;
+      const group = capacityBreakdown.get(person.team_id) ?? {
+        team_id: person.team_id, team_name: person.team_name, member_count: 0,
+        working_days: person.count.workingDays, hours_per_day: person.hours_per_day,
+        scheduled_working_days: person.count.scheduledWorkingDays,
+        holiday_working_days: person.count.holidayWorkingDays,
+        capacity_before_time_off: 0, time_off_hours: 0, total_capacity: 0,
+      };
+      group.member_count += 1;
+      group.capacity_before_time_off += person.count.baseHours;
+      group.time_off_hours += person.count.baseHours - person.count.hours;
+      group.total_capacity += person.count.hours;
+      capacityBreakdown.set(person.team_id, group);
     }
 
-    // Apply utilization filter
-    let filteredRows;
-    if (utilization.length > 0) {
-      // Filter to only show selected utilization states
-      filteredRows = result.rows.filter(member => utilization.includes(member.utilization_state));
-    } else {
-      // No utilization states selected
-      // If we reached here, it means at least one other filter was applied
-      // so we show all members (don't filter by utilization)
-      filteredRows = result.rows;
-    }
-
-    // Calculate totals
-    const total_time_logs = filteredRows.reduce((sum, member) => sum + parseFloat(member.logged_time || '0'), 0);
-    
-    let total_estimated_hours;
-    let total_utilization;
-
-    if (isNonWorkingPeriod) {
-      // Non-working period: expected capacity is 0
-      total_estimated_hours = 0;
-      // Special handling for utilization on non-working days
-      total_utilization = total_time_logs > 0 ? "100+" : "0";
-    } else {
-      // Normal working period calculation: sum each member's own expected hours
-      // (already adjusted per-member for holidays and approved leave) rather
-      // than a uniform org-wide figure, so leave is reflected in the card's totals too.
-      total_estimated_hours = filteredRows.reduce((sum, member) => sum + (member.total_working_hours || 0), 0);
-      total_utilization = total_time_logs > 0 && total_estimated_hours > 0
-        ? ((total_time_logs / (total_estimated_hours * 3600)) * 100).toFixed(1)
-        : '0';
-    }
+    const thresholds = filteredRows[0]?.thresholds ?? DEFAULT_UTILIZATION_THRESHOLDS;
+    const total_utilization = capacity > 0
+      ? ((loggedToDate / (capacity * 3600)) * 100).toFixed(1)
+      : loggedToDate > 0 ? "100+" : "0";
 
     return res.status(200).send(new ServerResponse(true, {
-      filteredRows,
+      filteredRows: filteredRows.map(({ count, changed_ids, removed_ids, ...person }) => ({
+        ...person, changed_entries: changed_ids.length, removed_entries: left(removed_ids).length,
+      })).sort((a, b) => b.logged_time - a.logged_time),
       totals: {
-        total_time_logs: ((total_time_logs / 3600).toFixed(2)).toString(),
-        total_estimated_hours: total_estimated_hours.toString(),
-        total_utilization: total_utilization.toString(),
+        total_time_logs: (totalLogged / 3600).toFixed(2),
+        utilization_time_logs: (loggedToDate / 3600).toFixed(2),
+        total_estimated_hours: capacity.toString(),
+        full_period_capacity_hours: sum(person => person.full_period_working_hours).toString(),
+        capacity_through: capacityThrough,
+        total_utilization,
+        // Judged before rounding, by the same rule as each row
+        utilization_state: capacityState(loggedToDate, capacity, thresholds),
+        utilization_thresholds: thresholds,
+        generated_at: new Date().toISOString(),
+        // The snapshot the totals were read from; sent back as `changes_since` next time.
+        view_snapshot: result.rows[0]?.view_snapshot ?? null,
+        changed_entries: changesSince ? changed.size : null,
+        removed_entries: changesSince ? removed.size : null,
+        resolved_range: { ...range, timezone: tz },
+        capacity_breakdown: [...capacityBreakdown.values()],
       },
     }));
   }
 
-  @HandleExceptions()
-  public static async exportTest(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
+  /**
+   * One row per person across the selected teams: logged time adds up, and
+   * capacity counts once, using the team whose schedule expects the most.
+   */
+  private static async summarisePeople(rows: any[], range: { from: string; to: string }, through: string | null): Promise<IPersonCapacity[]> {
+    const teamIds = [...new Set<string>(rows.map(row => row.team_id))];
+    const configs = new Map(await Promise.all(teamIds.map(async teamId =>
+      [teamId, await loadTeamCapacityConfig(teamId, range.from, range.to)] as const)));
+    const timeOff = await loadTimeOff(rows.map(row => row.team_member_id).filter(Boolean), range.from, range.to);
 
-    const archived = req.query.archived === "true";
-    const teamId = this.getCurrentTeamId(req);
-    const { duration, date_range } = req.query;
-
-    const durationClause = this.getDateRangeClause(duration as string || DATE_RANGES.LAST_WEEK, date_range as string[]);
-
-    let archivedClause = "";
-    let archivedParams: any[] = [];
-    if (!archived) {
-      archivedClause = `AND p.id NOT IN (SELECT project_id FROM archived_projects WHERE project_id = p.id AND user_id = $2)`;
-      archivedParams = [req.user?.id];
+    const memberships = new Map<string, any[]>();
+    for (const row of rows) {
+      const key = row.user_id || row.team_member_id;
+      memberships.set(key, [...(memberships.get(key) ?? []), row]);
     }
 
-    const q = `
-        SELECT p.id,
-            p.name,
-            (SELECT SUM(time_spent)) AS logged_time,
-            SUM(total_minutes) AS estimated,
-            color_code
-        FROM projects p
-                LEFT JOIN tasks t ON t.project_id = p.id
-                LEFT JOIN task_work_log ON task_work_log.task_id = t.id
-        WHERE in_organization(p.team_id, $1)
-        ${durationClause} ${archivedClause}
-        GROUP BY p.id, p.name
-        ORDER BY p.name ASC;`;
-    const result = await db.query(q, [teamId, ...archivedParams]);
+    return [...memberships.values()].map(own => {
+      // Leave recorded in any of the person's teams applies to them, once.
+      const leave = [...new Map(own
+        .flatMap(row => timeOff.get(row.team_member_id) ?? [])
+        .map(entry => [JSON.stringify(entry), entry])).values()];
+      const active = own.filter(row => row.active !== false);
+      const candidates = (active.length ? active : own).map(row => {
+        const config = configs.get(row.team_id)!;
+        const expected = active.length ? config : { ...config, hoursPerDay: 0 };
+        return {
+          row,
+          config,
+          full: countCapacity(expected, leave, range.from, range.to),
+          toDate: countCapacity(expected, leave, range.from, through),
+        };
+      });
+      const primary = candidates.reduce((best, next) => next.full.hours > best.full.hours ? next : best);
 
-    const labelsX = [];
-    const dataX = [];
+      const total = (field: string) => own.reduce((value, row) => value + Number(row[field] || 0), 0);
+      const ids = (field: string) => [...new Set<string>(own.flatMap(row => row[field] ?? []))];
+      const logged = total("logged_time");
+      const loggedToDate = total("logged_to_date");
+      const capacity = primary.toDate.hours;
+      const percent = capacity > 0 ? (loggedToDate / (capacity * 3600)) * 100 : loggedToDate > 0 ? 100 : 0;
+      const hours = logged / 3600;
 
-    for (const project of result.rows) {
-      project.value = project.logged_time ? parseFloat(moment.duration(project.logged_time, "seconds").asHours().toFixed(2)) : 0;
-      project.estimated_value = project.estimated ? parseFloat(moment.duration(project.estimated, "minutes").asHours().toFixed(2)) : 0;
-      labelsX.push(project.name);
-      dataX.push(project.value || 0);
-    }
-
-    const chart = new ChartJsImage();
-    chart.setConfig({
-      type: "bar",
-      data: {
-        labels: labelsX,
-        datasets: [
-          { label: "", data: dataX }
-        ]
-      },
+      return {
+        team_member_id: primary.row.team_member_id,
+        user_id: primary.row.user_id,
+        team_id: primary.row.team_id,
+        team_name: primary.config.teamName,
+        email: primary.row.email,
+        name: primary.row.name,
+        color_code: getColor(primary.row.name),
+        deactivated: active.length === 0,
+        logged_time: logged,
+        logged_to_date: loggedToDate,
+        changed_ids: ids("changed_ids"),
+        removed_ids: ids("removed_ids"),
+        value: parseFloat(hours.toFixed(2)),
+        utilized_hours: hours.toFixed(2),
+        total_working_hours: capacity,
+        full_period_working_hours: primary.full.hours,
+        over_under_utilized_hours: (loggedToDate / 3600 - capacity).toFixed(2),
+        utilization_percent: percent.toFixed(2),
+        utilization_state: capacityState(loggedToDate, capacity, primary.config.thresholds),
+        thresholds: primary.config.thresholds,
+        hours_per_day: primary.config.hoursPerDay,
+        count: primary.toDate,
+      };
     });
-    chart.setWidth(1920).setHeight(1080).setBackgroundColor("transparent");
-    const url = chart.getUrl();
-    chart.toFile("test.png");
-    return res.status(200).send(new ServerResponse(true, url));
   }
 
   private static getEstimated(project: any, type: string) {
@@ -1160,15 +901,20 @@ export default class ReportingAllocationController extends ReportingControllerBa
 
   @HandleExceptions()
   public static async getEstimatedVsActual(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
-    const archived = req.query.archived === "true";
+    const validationError = validateReportingRequestShape(req.body);
+    if (validationError) {
+      return res.status(400).send(new ServerResponse(false, null, validationError));
+    }
+
+    const archived = includeArchivedProjects(req.query.archived);
 
     const teams = (req.body.teams || []) as string[];
     const projects = (req.body.projects || []) as string[];
-    
+
     // Use parameterized queries - start from $1 since teams aren't used in the query
     const { clause: projectIdsClause, params: projectIdsParams } = SqlHelper.buildInClause(projects, 1);
     let paramOffset = projectIdsParams.length + 1;
-    
+
     const categories = (req.body.categories || []) as string[];
     const noCategory = req.body.selectNoCategory || req.body.noCategory || false;
     const { type, billable } = req.body;
@@ -1177,8 +923,9 @@ export default class ReportingAllocationController extends ReportingControllerBa
       return res.status(200).send(new ServerResponse(true, []));
 
     const { duration, date_range } = req.body;
+    const userTimezone = req.user?.id ? await this.getUserTimezone(req.user.id) : "UTC";
 
-    const { clause: durationClause, params: durationParams } = this.getDateRangeClause(duration || DATE_RANGES.LAST_WEEK, date_range, paramOffset);
+    const { clause: durationClause, params: durationParams } = this.getDateRangeClause(duration || DATE_RANGES.LAST_WEEK, date_range, paramOffset, userTimezone);
     paramOffset += durationParams.length;
 
     const { clause: archivedClause, params: archivedParams } = await this.getArchivedProjectsClause(archived, req.user?.id || "", "p.id", paramOffset);
@@ -1222,7 +969,7 @@ export default class ReportingAllocationController extends ReportingControllerBa
         SELECT p.id,
             p.name,
             p.end_date,
-            p.hours_per_day::INT,
+            p.hours_per_day,
             p.estimated_man_days::INT,
             p.estimated_working_days::INT,
             COALESCE(SUM(task_work_log.time_spent), 0) AS logged_time,
@@ -1236,7 +983,7 @@ export default class ReportingAllocationController extends ReportingControllerBa
         WHERE p.id IN (${projectIdsClause}) ${durationClause} ${archivedClause} ${categoriesFilter} ${billableQuery}
         GROUP BY p.id, p.name, p.end_date, p.hours_per_day, p.estimated_man_days, p.estimated_working_days, p.color_code
         ORDER BY logged_time DESC;`;
-    
+
     const queryParams = [...projectIdsParams, ...durationParams, ...archivedParams, ...categoryParams];
     const result = await db.query(q, queryParams);
 
@@ -1244,9 +991,9 @@ export default class ReportingAllocationController extends ReportingControllerBa
 
     for (const project of result.rows) {
       const durationInHours = parseFloat(moment.duration(project.logged_time, "seconds").asHours().toFixed(2));
-      const hoursPerDay = parseInt(project.hours_per_day ?? 1);
+      const hoursPerDay = parseFloat(project.hours_per_day ?? 0);
 
-      project.value = parseFloat((durationInHours / hoursPerDay).toFixed(2)) ?? 0;
+      project.value = hoursPerDay > 0 ? parseFloat((durationInHours / hoursPerDay).toFixed(2)) : 0;
 
       project.estimated_value = this.getEstimated(project, type);
       project.estimated_man_days = project.estimated_man_days ?? 0;

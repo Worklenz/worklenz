@@ -3,6 +3,7 @@ import { AuthenticatedClientRequest } from "../../middlewares/client-auth-middle
 import { IWorkLenzResponse } from "../../interfaces/worklenz-response";
 import { ServerResponse } from "../../models/server-response";
 import db from "../../config/db";
+import { emitToClientPortalRooms } from "../../socket.io/client-portal-room";
 import { IO } from "../../shared/io";
 import moment from "moment-timezone";
 
@@ -188,7 +189,7 @@ export default class ClientPortalChatController extends ClientPortalControllerBa
         const io = IO.getInstance();
         if (io) {
           // Emit to organization team members
-          io.emit(`client_portal:new_message`, {
+          emitToClientPortalRooms(io, organizationId, clientId, `client_portal:new_message`, {
             id: newMessage.id,
             clientId,
             organizationId,
@@ -200,7 +201,7 @@ export default class ClientPortalChatController extends ClientPortalControllerBa
           });
 
           // Emit chat message event
-          io.emit("chat:message_received", {
+          emitToClientPortalRooms(io, organizationId, clientId, "chat:message_received", {
             clientId,
             organizationId,
             message: newMessage,
@@ -481,7 +482,7 @@ export default class ClientPortalChatController extends ClientPortalControllerBa
         const io = IO.getInstance();
         if (io) {
           // Emit to organization team members
-          io.emit(`client_portal:new_message`, {
+          emitToClientPortalRooms(io, organizationId, clientId, `client_portal:new_message`, {
             id: newMessage.id,
             clientId,
             organizationId,
@@ -494,7 +495,7 @@ export default class ClientPortalChatController extends ClientPortalControllerBa
           });
 
           // Emit chat message event
-          io.emit("chat:message_received", {
+          emitToClientPortalRooms(io, organizationId, clientId, "chat:message_received", {
             id: newMessage.id,
             chatId: `client_${clientId}`,
             senderId: clientUserId,

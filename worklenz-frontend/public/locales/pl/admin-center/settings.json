@@ -23,5 +23,10 @@
   "autoSyncHolidays": "Automatycznie synchronizuj oficjalne święta",
   "saveHolidaySettings": "Zapisz ustawienia urlopowe",
   "holidaySettingsSaved": "Ustawienia urlopowe zostały pomyślnie zapisane",
-  "errorSavingHolidaySettings": "Błąd podczas zapisywania ustawień urlopowych"
+  "errorSavingHolidaySettings": "Błąd podczas zapisywania ustawień urlopowych",
+  "utilizationThresholds": "Progi wykorzystania",
+  "utilizationThresholdsDescription": "Raporty czasu pokazują wykorzystanie poniżej minimum jako niedostateczne, a powyżej maksimum jako nadmierne.",
+  "utilizationMinimum": "Optymalne od (%)",
+  "utilizationMaximum": "Optymalne do (%)",
+  "utilizationMaximumTooLow": "Maksimum musi być wyższe niż minimum"
 }

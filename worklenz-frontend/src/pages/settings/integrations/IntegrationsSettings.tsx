@@ -1,5 +1,7 @@
-import { Card, Badge, Button } from 'antd';
+import { Card, Button } from 'antd';
 import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
+import { RobotOutlined } from '@ant-design/icons';
 import { SlackIntegration } from '@/components/settings/integrations/SlackIntegration';
 import { GithubIntegrationCard } from '@/components/github/GithubIntegrationCard';
 import {
@@ -14,10 +16,20 @@ interface IntegrationCardProps {
   title: string;
   description: string;
   available: boolean;
+  actionLabel?: string;
+  onAction?: () => void;
   children?: React.ReactNode;
 }
 
-function IntegrationCard({ icon, title, description, available, children }: IntegrationCardProps) {
+function IntegrationCard({
+  icon,
+  title,
+  description,
+  available,
+  actionLabel,
+  onAction,
+  children,
+}: IntegrationCardProps) {
   const { t } = useTranslation('settings/integrations');
 
   if (available && children) {
@@ -47,9 +59,10 @@ function IntegrationCard({ icon, title, description, available, children }: Inte
             <Button
               type="primary"
               size="large"
+              onClick={onAction}
               className="w-full h-12 text-base font-medium bg-blue-500 hover:bg-blue-600 border-blue-500 hover:border-blue-600"
             >
-              {t('connect', { defaultValue: 'Connect' })}
+              {actionLabel || t('connect', { defaultValue: 'Connect' })}
             </Button>
           ) : (
             <Button disabled size="large" className="w-full h-12 text-base font-medium">
@@ -64,6 +77,7 @@ function IntegrationCard({ icon, title, description, available, children }: Inte
 
 function IntegrationsSettings() {
   const { t } = useTranslation('settings/integrations');
+  const navigate = useNavigate();
 
   return (
     <div className="space-y-6">
@@ -84,6 +98,21 @@ function IntegrationsSettings() {
 
         {/* GitHub Integration - Active (software projects) */}
         <GithubIntegrationCard />
+
+        {/* AI Assistants (MCP) - Active */}
+        {import.meta.env.VITE_ENABLE_MCP === 'true' && (
+          <IntegrationCard
+            icon={<RobotOutlined className="text-blue-500" />}
+            title={t('aiAssistants.title', { defaultValue: 'AI Assistants (MCP)' })}
+            description={t('aiAssistants.description', {
+              defaultValue:
+                'Connect Claude, Cursor, and other MCP-compatible AI assistants and manage active workspace access.',
+            })}
+            available={true}
+            actionLabel={t('manage', { defaultValue: 'Manage' })}
+            onAction={() => navigate('/worklenz/settings/ai-assistants')}
+          />
+        )}
 
         {/* MS Teams Integration - Coming Soon */}
         <IntegrationCard

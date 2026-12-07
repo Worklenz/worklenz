@@ -15,7 +15,7 @@ const rootUrl = `${API_BASE_URL}/reporting`;
 export const reportingTimesheetApiService = {
   getTimeSheetData: async (
     body = {},
-    archived = false
+    archived = true
   ): Promise<IServerResponse<IAllocationViewModel>> => {
     const q = toQueryString({ archived });
     const response = await apiClient.post(`${rootUrl}/allocation/${q}`, body);
@@ -29,7 +29,7 @@ export const reportingTimesheetApiService = {
 
   getProjectTimeSheets: async (
     body = {},
-    archived = false
+    archived = true
   ): Promise<IServerResponse<IRPTTimeProject[]>> => {
     const q = toQueryString({ archived });
     const response = await apiClient.post(`${rootUrl}/time-reports/projects/${q}`, body);
@@ -38,7 +38,7 @@ export const reportingTimesheetApiService = {
 
   getMemberTimeSheets: async (
     body = {},
-    archived = false
+    archived = true
   ): Promise<IServerResponse<IRPTTimeMember[]>> => {
     const q = toQueryString({ archived });
     const response = await apiClient.post(`${rootUrl}/time-reports/members/${q}`, body);
@@ -54,7 +54,7 @@ export const reportingTimesheetApiService = {
 
   getProjectEstimatedVsActual: async (
     body = {},
-    archived = false
+    archived = true
   ): Promise<IServerResponse<IRPTTimeProject[]>> => {
     const q = toQueryString({ archived });
     const response = await apiClient.post(`${rootUrl}/time-reports/estimated-vs-actual${q}`, body);

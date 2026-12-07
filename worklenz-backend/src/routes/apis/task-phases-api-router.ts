@@ -2,10 +2,12 @@ import express from "express";
 
 import TaskPhasesController from "../../controllers/task-phases-controller";
 import schemaValidator from "../../middlewares/schema-validator";
-import taskPhaseCreateSchema from "../../json_schemas/task-phase-create-schema";
+import taskPhaseUpdateSchema from "../../json_schemas/task-phase-update-schema";
+import taskPhaseUpdateNameValidator from "../../middlewares/validators/task-phase-update-name-validator";
 import taskPhaseNameValidator from "../../middlewares/validators/task-phase-name-validator";
 import safeControllerFunction from "../../shared/safe-controller-function";
 import { requireProjectPermission } from "../../middlewares/validators/require-project-permission";
+import { requireFeature } from "../../shared/entitlements/gates";
 import verifyProjectAccess from "../../middlewares/verify-project-access";
 
 const taskPhasesApiRouter = express.Router();
@@ -30,8 +32,8 @@ taskPhasesApiRouter.put(
 taskPhasesApiRouter.post("/:id/start", requireQueryProjectPhases, safeControllerFunction(TaskPhasesController.startSprint));
 taskPhasesApiRouter.post("/:id/complete", requireQueryProjectPhases, safeControllerFunction(TaskPhasesController.completeSprint));
 taskPhasesApiRouter.put("/change-color/:id", requireQueryProjectPhases, safeControllerFunction(TaskPhasesController.updateColor));
-taskPhasesApiRouter.patch("/:id/default-assignee", requireQueryProjectPhases, safeControllerFunction(TaskPhasesController.updateDefaultAssignee));
-taskPhasesApiRouter.put("/:id", requireQueryProjectPhases, taskPhaseNameValidator, schemaValidator(taskPhaseCreateSchema), safeControllerFunction(TaskPhasesController.update));
+taskPhasesApiRouter.patch("/:id/default-assignee", requireQueryProjectPhases, requireFeature("phase_assignee"), safeControllerFunction(TaskPhasesController.updateDefaultAssignee));
+taskPhasesApiRouter.put("/:id", requireQueryProjectPhases, taskPhaseUpdateNameValidator, schemaValidator(taskPhaseUpdateSchema), safeControllerFunction(TaskPhasesController.update));
 taskPhasesApiRouter.delete("/:id", requireQueryProjectPhases, safeControllerFunction(TaskPhasesController.deleteById));
 
 export default taskPhasesApiRouter;
