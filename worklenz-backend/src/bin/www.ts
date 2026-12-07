@@ -71,8 +71,13 @@ io.use(async (socket, next) => {
   
   // Check for client portal authentication via handshake auth
   const auth = socket.handshake.auth;
-  if (auth && auth.type === 'client' && (await isValidClientHandshakeToken(auth.token))) {
-    return next();
+  if (auth && auth.type === 'client') {
+    try {
+      if (await isValidClientHandshakeToken(auth.token)) return next();
+    } catch (error) {
+      console.error("[SOCKET.IO] client handshake check failed", error);
+      return next(new Error("503 service unavailable"));
+    }
   }
   
   return next(new Error("401 unauthorized"));

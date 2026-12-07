@@ -77,8 +77,8 @@ const TEAM_SCOPED_EVENTS = new Set<string>(
   ].map(String)
 );
 
-/** Time tracking is open to guests who are members; everything else excludes guests. */
-const GUEST_ALLOWED_EVENTS = new Set<string>([E.TASK_TIMER_START, E.TASK_TIMER_STOP].map(String));
+/** Time tracking and project subscriptions are open to guest members; everything else excludes guests. */
+const GUEST_ALLOWED_EVENTS = new Set<string>([E.TASK_TIMER_START, E.TASK_TIMER_STOP, E.PROJECT_SUBSCRIBERS_CHANGE].map(String));
 
 function parseBody(raw: unknown): Record<string, any> | null {
   try {

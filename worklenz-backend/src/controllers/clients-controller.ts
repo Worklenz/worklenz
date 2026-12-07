@@ -2478,7 +2478,7 @@ export default class ClientsController extends WorklenzControllerBase {
         const io = IO.getInstance();
         if (io) {
           // Emit to organization team members and client
-          emitToClientPortalRooms(io, organizationId, clientId, `client_portal:new_message`, {
+          emitToClientPortalRooms(io, organizationId, extractedClientId, `client_portal:new_message`, {
             id: newMessage.id,
             clientId: extractedClientId,
             organizationId,
@@ -2491,7 +2491,7 @@ export default class ClientsController extends WorklenzControllerBase {
           });
 
           // Emit chat message event
-          emitToClientPortalRooms(io, organizationId, clientId, "chat:message_received", {
+          emitToClientPortalRooms(io, organizationId, extractedClientId, "chat:message_received", {
             id: newMessage.id,
             chatId: chatId,
             senderId: userId,
