@@ -17,6 +17,7 @@ import {
   SlackChannelFormModal,
 } from './slack';
 import logger from '@/utils/errorLogger';
+import { useSlackWorkspaceConnect } from './slack/useSlackWorkspaceConnect';
 
 // Local type definitions
 interface Project {
@@ -38,7 +39,20 @@ interface ApiResponse<T> {
   };
 }
 
-export function SlackIntegration() {
+export interface SlackConnectionState {
+  hasBusinessAccess: boolean;
+  /** Null until the first status check finishes. */
+  connected: boolean | null;
+  workspaceName?: string;
+  activeChannelCount: number;
+}
+
+interface SlackIntegrationProps {
+  /** Reports the team connection state, e.g. to the Integration Center list. */
+  onStatusChange?: (state: SlackConnectionState) => void;
+}
+
+export function SlackIntegration({ onStatusChange }: SlackIntegrationProps = {}) {
   const { t } = useTranslation('settings/slack-integration');
   const [messageApi, contextHolder] = message.useMessage();
   const authService = useAuthService();
@@ -48,6 +62,7 @@ export function SlackIntegration() {
     [currentSession]
   );
   const [isConnected, setIsConnected] = useState(false);
+  const [hasCheckedConnection, setHasCheckedConnection] = useState(false);
   const [workspace, setWorkspace] = useState<{
     id: string;
     name: string;
@@ -56,7 +71,6 @@ export function SlackIntegration() {
   } | null>(null);
   const [channels, setChannels] = useState<ISlackChannelConfig[]>([]);
   const [availableChannels, setAvailableChannels] = useState<ISlackChannel[]>([]);
-  const [loading, setLoading] = useState(false);
   const [manageModalVisible, setManageModalVisible] = useState(false);
   const [addModalVisible, setAddModalVisible] = useState(false);
   const [editingChannel, setEditingChannel] = useState<ISlackChannelConfig | null>(null);
@@ -125,18 +139,37 @@ export function SlackIntegration() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasBusinessAccess]);
 
+  const activeChannelCount = channels.filter(channel => channel.isActive).length;
+  useEffect(() => {
+    onStatusChange?.({
+      hasBusinessAccess,
+      connected: hasBusinessAccess && !hasCheckedConnection ? null : isConnected,
+      workspaceName: workspace?.name,
+      activeChannelCount,
+    });
+  }, [
+    onStatusChange,
+    hasBusinessAccess,
+    hasCheckedConnection,
+    isConnected,
+    workspace?.name,
+    activeChannelCount,
+  ]);
+
   // Memoized API calls
   const checkSlackConnection = useCallback(async () => {
     try {
       const response = await slackApiService.getStatus();
       setIsConnected(response.connected);
       setWorkspace(response.workspace || null);
+      setHasCheckedConnection(true);
 
       if (response.connected) {
         await loadAvailableChannels();
       }
     } catch (error) {
       logger.error('Failed to check Slack connection', error);
+      setHasCheckedConnection(true);
     }
   }, []);
 
@@ -158,65 +191,10 @@ export function SlackIntegration() {
     }
   }, []);
 
-  const handleConnect = useCallback(async () => {
-    try {
-      setLoading(true);
-      const response = await slackApiService.getInstallUrl();
-
-      // Open Slack OAuth in new window
-      const width = 600;
-      const height = 700;
-      const left = window.screen.width / 2 - width / 2;
-      const top = window.screen.height / 2 - height / 2;
-
-      const authWindow = window.open(
-        response.url,
-        'slack-auth',
-        `width=${width},height=${height},left=${left},top=${top}`
-      );
-
-      // Listen for messages from popup
-      const handleMessage = (event: MessageEvent) => {
-        if (event.origin !== window.location.origin) return;
-
-        if (event.data.type === 'SLACK_AUTH_SUCCESS') {
-          messageApi.success(
-            t('connection.success', { defaultValue: 'Slack workspace connected successfully!' })
-          );
-          checkSlackConnection();
-          setLoading(false);
-          window.removeEventListener('message', handleMessage);
-        } else if (event.data.type === 'SLACK_AUTH_ERROR') {
-          messageApi.error(
-            t('connection.error', { defaultValue: 'Failed to connect Slack workspace' })
-          );
-          setLoading(false);
-          window.removeEventListener('message', handleMessage);
-        } else if (event.data.type === 'SLACK_AUTH_CANCELLED') {
-          messageApi.info(
-            t('connection.cancelled', { defaultValue: 'Slack installation cancelled' })
-          );
-          setLoading(false);
-          window.removeEventListener('message', handleMessage);
-        }
-      };
-
-      window.addEventListener('message', handleMessage);
-
-      // Fallback: Check if window was closed without message
-      const checkInterval = setInterval(() => {
-        if (authWindow?.closed) {
-          clearInterval(checkInterval);
-          window.removeEventListener('message', handleMessage);
-          setLoading(false);
-          checkSlackConnection();
-        }
-      }, 1000);
-    } catch (error) {
-      messageApi.error(t('errors.initiateConnectionFailed'));
-      setLoading(false);
-    }
-  }, [checkSlackConnection, messageApi, t]);
+  const { connect: handleConnect, connecting } = useSlackWorkspaceConnect(
+    messageApi,
+    checkSlackConnection
+  );
 
   const handleDisconnect = useCallback(async () => {
     Modal.confirm({
@@ -349,7 +327,7 @@ export function SlackIntegration() {
         <SlackManageModal
           open={manageModalVisible}
           channels={channels}
-          loading={loading}
+          loading={false}
           onClose={() => setManageModalVisible(false)}
           onAddNew={() => setAddModalVisible(true)}
           onEdit={handleOpenEditModal}
@@ -375,7 +353,7 @@ export function SlackIntegration() {
     <>
       {contextHolder}
       <SlackDisconnectedCard
-        loading={loading}
+        loading={connecting}
         onConnect={handleConnect}
         hasBusinessAccess={hasBusinessAccess}
       />

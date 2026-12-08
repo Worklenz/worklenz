@@ -32,7 +32,8 @@ export function IntegrationCenterErrorBoundary({ children }: { children: ReactNo
           type="error"
           showIcon
           message={t('center.loadError', {
-            defaultValue: 'The Integration Center could not be loaded. Reload the page to try again.',
+            defaultValue:
+              'The Integration Center could not be loaded. Reload the page to try again.',
           })}
           action={
             // A failed lazy import stays cached, so only a page reload retries it.

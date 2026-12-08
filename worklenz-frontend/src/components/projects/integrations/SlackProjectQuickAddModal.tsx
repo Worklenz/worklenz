@@ -13,7 +13,7 @@ import {
   Typography,
 } from '@/shared/antd-imports';
 import { slackApiService } from '@/api/slack/slack.api.service';
-import type { ISlackChannel } from '@/api/slack/slack.api.service';
+import type { ISlackChannel, ISlackChannelConfig } from '@/api/slack/slack.api.service';
 import logger from '@/utils/errorLogger';
 import { decodeHtmlEntities } from '@/utils/html-entities';
 
@@ -23,6 +23,8 @@ interface SlackProjectQuickAddModalProps {
   projectName?: string;
   onClose: () => void;
   onSuccess?: () => void;
+  /** Edits this channel's notifications instead of adding a channel. */
+  editingChannel?: ISlackChannelConfig | null;
 }
 
 const NOTIFICATION_TYPE_DEFINITIONS = [
@@ -64,7 +66,9 @@ export const SlackProjectQuickAddModal: React.FC<SlackProjectQuickAddModalProps>
   projectName,
   onClose,
   onSuccess,
+  editingChannel,
 }) => {
+  const isEditing = Boolean(editingChannel);
   const { t } = useTranslation('project-integrations');
   const { token } = theme.useToken();
   const [form] = Form.useForm();
@@ -85,19 +89,27 @@ export const SlackProjectQuickAddModal: React.FC<SlackProjectQuickAddModalProps>
     [t]
   );
 
-  // Memoize channel options
-  const channelOptions = useMemo(
-    () =>
-      availableChannels.map(channel => ({
-        value: channel.id,
-        label: (
-          <span>
-            {channel.is_private && '🔒 '} #{channel.channel_name}
-          </span>
-        ),
-      })),
-    [availableChannels]
-  );
+  // Memoize channel options. Keep the edited channel labelled even if Slack no longer lists it.
+  const channelOptions = useMemo(() => {
+    const options = availableChannels.map(channel => ({
+      value: channel.id,
+      label: (
+        <span>
+          {channel.is_private && '🔒 '} #{channel.channel_name}
+        </span>
+      ),
+    }));
+    if (
+      editingChannel &&
+      !availableChannels.some(channel => channel.id === editingChannel.slackChannelId)
+    ) {
+      options.unshift({
+        value: editingChannel.slackChannelId,
+        label: <span>#{editingChannel.slackChannelName}</span>,
+      });
+    }
+    return options;
+  }, [availableChannels, editingChannel]);
 
   const loadAvailableChannels = async () => {
     try {
@@ -131,7 +143,11 @@ export const SlackProjectQuickAddModal: React.FC<SlackProjectQuickAddModalProps>
         autoJoin: false,
       });
       messageApi.success(
-        t('messages.integrationAdded', { defaultValue: 'Slack integration added successfully!' })
+        isEditing
+          ? t('messages.channelUpdated', { defaultValue: 'Slack channel updated' })
+          : t('messages.integrationAdded', {
+              defaultValue: 'Slack integration added successfully!',
+            })
       );
       form.resetFields();
       onSuccess?.();
@@ -149,16 +165,28 @@ export const SlackProjectQuickAddModal: React.FC<SlackProjectQuickAddModalProps>
   useEffect(() => {
     if (open) {
       loadAvailableChannels();
-      // Set default notification types
-      form.setFieldsValue({
-        notificationTypes: ['task_created', 'task_assigned', 'status_changed'],
-      });
+      form.setFieldsValue(
+        editingChannel
+          ? {
+              slackChannelId: editingChannel.slackChannelId,
+              notificationTypes: editingChannel.notificationTypes ?? [],
+            }
+          : {
+              slackChannelId: undefined,
+              // Default notification types
+              notificationTypes: ['task_created', 'task_assigned', 'status_changed'],
+            }
+      );
     }
-  }, [open, form]);
+  }, [open, form, editingChannel]);
 
   return (
     <Modal
-      title={t('slack.quickAddTitle', { defaultValue: 'Add Slack to Project' })}
+      title={
+        isEditing
+          ? t('slack.editTitle', { defaultValue: 'Edit Slack channel' })
+          : t('slack.quickAddTitle', { defaultValue: 'Add Slack to Project' })
+      }
       open={open}
       onCancel={onClose}
       footer={null}
@@ -213,6 +241,8 @@ export const SlackProjectQuickAddModal: React.FC<SlackProjectQuickAddModalProps>
               defaultValue: 'Select a Slack channel...',
             })}
             showSearch
+            // The channel identifies the configuration, so editing keeps it.
+            disabled={isEditing}
             optionFilterProp="children"
             options={channelOptions}
             filterOption={(input, option) => {
@@ -262,7 +292,9 @@ export const SlackProjectQuickAddModal: React.FC<SlackProjectQuickAddModalProps>
           <Space style={{ width: '100%', justifyContent: 'flex-end' }}>
             <Button onClick={onClose}>{t('cancel', { defaultValue: 'Cancel' })}</Button>
             <Button type="primary" htmlType="submit" loading={submitting}>
-              {t('slack.addButton', { defaultValue: 'Add Integration' })}
+              {isEditing
+                ? t('slack.saveButton', { defaultValue: 'Save' })
+                : t('slack.addButton', { defaultValue: 'Add Integration' })}
             </Button>
           </Space>
         </Form.Item>

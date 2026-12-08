@@ -17,7 +17,9 @@
     "selectNotificationsPlaceholder": "Select notification types...",
     "refresh": "Refresh",
     "addButton": "Add Integration",
-    "inviteBotTip": "Tip: Make sure to invite @Worklenz bot to your Slack channel first!"
+    "inviteBotTip": "Tip: Make sure to invite @Worklenz bot to your Slack channel first!",
+    "editTitle": "Edit Slack channel",
+    "saveButton": "Save"
   },
   "teams": {
     "title": "Microsoft Teams",
@@ -44,7 +46,8 @@
   },
   "messages": {
     "integrationAdded": "Slack integration added successfully!",
-    "channelsRefreshed": "Channels refreshed successfully"
+    "channelsRefreshed": "Channels refreshed successfully",
+    "channelUpdated": "Slack channel updated"
   },
   "errors": {
     "loadChannelsFailed": "Failed to load channels",
@@ -58,5 +61,11 @@
     "projectTitle": "Integrations · {{project}}",
     "loadError": "The Integration Center could not be loaded. Reload the page to try again.",
     "reloadPage": "Reload page"
+  },
+  "buttonLabel": "Integrations",
+  "oauth": {
+    "connected": "Integration connected",
+    "cancelled": "Connection cancelled",
+    "failed": "The connection could not be completed. Try again."
   }
 }

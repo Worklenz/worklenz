@@ -17,7 +17,9 @@
     "selectNotificationsPlaceholder": "Zgjidh llojet e njoftimeve...",
     "refresh": "Rifresko",
     "addButton": "Shto Integrimin",
-    "inviteBotTip": "Këshillë: Sigurohuni që të ftoni bot-in @Worklenz në kanalin tuaj të Slack fillimisht!"
+    "inviteBotTip": "Këshillë: Sigurohuni që të ftoni bot-in @Worklenz në kanalin tuaj të Slack fillimisht!",
+    "editTitle": "Ndrysho kanalin e Slack",
+    "saveButton": "Ruaj"
   },
   "teams": {
     "title": "Ekipet e Microsoft",
@@ -44,7 +46,8 @@
   },
   "messages": {
     "integrationAdded": "Integrimi i Slack u shtua me sukses!",
-    "channelsRefreshed": "Kanalet u rifreskuan me sukses"
+    "channelsRefreshed": "Kanalet u rifreskuan me sukses",
+    "channelUpdated": "Kanali i Slack u përditësua"
   },
   "errors": {
     "loadChannelsFailed": "Dështoi ngarkimi i kanaleve",
@@ -58,5 +61,11 @@
     "projectTitle": "Integrimet · {{project}}",
     "loadError": "Qendra e Integrimeve nuk mund të ngarkohej. Ringarkoni faqen për të provuar përsëri.",
     "reloadPage": "Ringarko faqen"
+  },
+  "buttonLabel": "Integrimet",
+  "oauth": {
+    "connected": "Integrimi u lidh",
+    "cancelled": "Lidhja u anulua",
+    "failed": "Lidhja nuk u përfundua. Provoni përsëri."
   }
 }
