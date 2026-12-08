@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import reducer, {
+  fetchAllTasks,
   updateTaskPriority,
   updateTaskName,
   updateTaskStatus,
@@ -72,5 +73,59 @@ describe('allTasksReportsSlice updates', () => {
     expect(next.tasksList[0].priority_color).toBe('#8B1A1A');
     expect(next.tasksList[0].priority_color_dark).toBe('#B22222');
     expect(next.groupedTasks[0].tasks[0].priority_color).toBe('#8B1A1A');
+  });
+
+  it('ignores stale task report responses that resolve after a newer request', () => {
+    let state = withTask({ ...baseTask, name: 'Existing task' });
+
+    state = reducer(state, fetchAllTasks.pending('request-1', undefined));
+    state = reducer(state, fetchAllTasks.pending('request-2', undefined));
+    state = reducer(
+      state,
+      fetchAllTasks.fulfilled(
+        {
+          data: [{ ...baseTask, name: 'Latest response' }],
+          total: 1,
+          page: 1,
+          pageSize: 1,
+          stats: {
+            totalTasks: 1,
+            completedTasks: 0,
+            inProgressTasks: 0,
+            overdueTasks: 0,
+            unassignedTasks: 0,
+            dueThisWeek: 0,
+          },
+          groups: [],
+        },
+        'request-2',
+        undefined
+      )
+    );
+    state = reducer(
+      state,
+      fetchAllTasks.fulfilled(
+        {
+          data: [{ ...baseTask, name: 'Stale response' }],
+          total: 1,
+          page: 1,
+          pageSize: 1,
+          stats: {
+            totalTasks: 1,
+            completedTasks: 0,
+            inProgressTasks: 0,
+            overdueTasks: 0,
+            unassignedTasks: 0,
+            dueThisWeek: 0,
+          },
+          groups: [],
+        },
+        'request-1',
+        undefined
+      )
+    );
+
+    expect(state.tasksList[0].name).toBe('Latest response');
+    expect(state.isLoading).toBe(false);
   });
 });

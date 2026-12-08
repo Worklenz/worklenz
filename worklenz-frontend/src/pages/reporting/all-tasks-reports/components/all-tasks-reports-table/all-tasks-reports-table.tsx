@@ -59,6 +59,7 @@ const AllTasksReportsTable = () => {
   const { t } = useTranslation('reporting-all-tasks');
   const dispatch = useAppDispatch();
   const { socket } = useSocket();
+  const reportRefreshTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const {
     tasksList,
@@ -111,7 +112,13 @@ const AllTasksReportsTable = () => {
         (taskId && reportTaskIdsRef.current.has(taskId)) ||
         (parentTaskId && reportTaskIdsRef.current.has(parentTaskId))
       ) {
-        dispatch(fetchAllTasks());
+        if (reportRefreshTimeoutRef.current) {
+          clearTimeout(reportRefreshTimeoutRef.current);
+        }
+        reportRefreshTimeoutRef.current = setTimeout(() => {
+          reportRefreshTimeoutRef.current = null;
+          dispatch(fetchAllTasks());
+        }, 150);
       }
     };
 
@@ -180,6 +187,10 @@ const AllTasksReportsTable = () => {
       taskReportUpdateEvents.forEach(event => {
         socket.off(event.toString(), handleTaskReportUpdate);
       });
+      if (reportRefreshTimeoutRef.current) {
+        clearTimeout(reportRefreshTimeoutRef.current);
+        reportRefreshTimeoutRef.current = null;
+      }
     };
   }, [socket, dispatch]);
 

@@ -44,6 +44,7 @@ interface AllTasksReportsState {
   total: number;
   stats: IAllTasksStats;
   isLoading: boolean;
+  activeFetchRequestId: string | null;
   error: string | null;
 
   // View settings
@@ -112,6 +113,7 @@ const initialState: AllTasksReportsState = {
     dueThisWeek: 0,
   },
   isLoading: false,
+  activeFetchRequestId: null,
   error: null,
 
   viewMode: 'table',
@@ -596,12 +598,16 @@ const allTasksReportsSlice = createSlice({
         state.teamsLoaded = false;
       })
 
-      .addCase(fetchAllTasks.pending, state => {
+      .addCase(fetchAllTasks.pending, (state, action) => {
         state.isLoading = true;
+        state.activeFetchRequestId = action.meta.requestId;
         state.error = null;
       })
       .addCase(fetchAllTasks.fulfilled, (state, action) => {
+        if (state.activeFetchRequestId !== action.meta.requestId) return;
+
         state.isLoading = false;
+        state.activeFetchRequestId = null;
         state.tasksList = action.payload.data || [];
         state.total = action.payload.total || 0;
         state.stats = action.payload.stats || initialState.stats;
@@ -613,7 +619,10 @@ const allTasksReportsSlice = createSlice({
         }
       })
       .addCase(fetchAllTasks.rejected, (state, action) => {
+        if (state.activeFetchRequestId !== action.meta.requestId) return;
+
         state.isLoading = false;
+        state.activeFetchRequestId = null;
         state.error = action.error.message || 'Failed to fetch tasks';
       });
   },
