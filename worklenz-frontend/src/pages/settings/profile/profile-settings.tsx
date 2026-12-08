@@ -221,8 +221,8 @@ const ProfileSettings = () => {
       className="profile-avatar-uploader"
       onClick={triggerFileInput}
       style={{
-        width: '184px',
-        height: '184px',
+        width: '104px',
+        height: '104px',
         cursor: uploading ? 'wait' : 'pointer',
         position: 'relative',
         border: `1px dashed ${token.colorBorder}`,
@@ -262,10 +262,10 @@ const ProfileSettings = () => {
         <Flex align="center" justify="center" style={{ height: '100%' }}>
           <div
             style={{
-              width: 164,
-              height: 164,
+              width: 88,
+              height: 88,
               borderRadius: '50%',
-              border: `2px solid ${token.colorBorderSecondary}`,
+              border: `1px solid ${token.colorBorderSecondary}`,
               overflow: 'hidden',
               display: 'flex',
               alignItems: 'center',
@@ -276,8 +276,8 @@ const ProfileSettings = () => {
               avatarUrl={imageUrl || currentSession?.avatar_url}
               name={currentSession?.name}
               email={currentSession?.email}
-              size={160}
-              fontSize={64}
+              size={86}
+              fontSize={32}
               marginRight={0}
             />
           </div>
@@ -289,10 +289,10 @@ const ProfileSettings = () => {
               })}
               style={{
                 position: 'absolute',
-                bottom: 10,
-                right: 10,
-                width: 34,
-                height: 34,
+                bottom: 6,
+                right: 6,
+                width: 24,
+                height: 24,
                 borderRadius: '50%',
                 background: token.colorPrimary,
                 color: token.colorWhite ?? '#fff',
@@ -302,7 +302,7 @@ const ProfileSettings = () => {
                 justifyContent: 'center',
               }}
             >
-              <PlusOutlined style={{ fontSize: 16 }} />
+              <PlusOutlined style={{ fontSize: 12 }} />
             </span>
           )}
         </Flex>
