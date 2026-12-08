@@ -72,6 +72,7 @@ import {
   Upload,
   QRCode,
   Tree,
+  Grid,
 } from 'antd/es';
 
 import TextArea from 'antd/es/input/TextArea';
@@ -308,6 +309,7 @@ export {
   Upload,
   QRCode,
   Tree,
+  Grid,
 };
 
 // TypeScript Types - Import commonly used ones

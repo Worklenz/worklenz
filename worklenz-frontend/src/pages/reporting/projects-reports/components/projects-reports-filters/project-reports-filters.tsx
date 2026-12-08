@@ -1,4 +1,4 @@
-import { Flex } from '@/shared/antd-imports';
+import { Flex, Grid } from '@/shared/antd-imports';
 import { useMemo, useCallback, memo, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import ProjectViewModeToggle from './project-view-mode-toggle';
@@ -16,6 +16,7 @@ const SEARCH_DEBOUNCE_MS = 500;
 const ProjectsReportsFilters = () => {
   const dispatch = useAppDispatch();
   const { t } = useTranslation('reporting-projects-filters');
+  const screens = Grid.useBreakpoint();
 
   const { searchQuery, viewMode } = useAppSelector(state => state.projectReportsReducer);
   const [localSearch, setLocalSearch] = useState(searchQuery);
@@ -49,8 +50,9 @@ const ProjectsReportsFilters = () => {
       <Flex
         gap={8}
         align="center"
-        wrap="wrap"
-        style={{ marginLeft: 'auto' }}
+        justify={screens.md ? 'flex-end' : 'flex-start'}
+        wrap={!screens.md}
+        style={{ marginLeft: 'auto', width: '100%' }}
       >
         <ProjectViewModeToggle />
         <ProjectReportsFilterPanel />
@@ -63,7 +65,7 @@ const ProjectsReportsFilters = () => {
         />
       </Flex>
     ),
-    [t, localSearch, handleSearchQueryChange]
+    [t, localSearch, handleSearchQueryChange, screens.md]
   );
 
   return (
