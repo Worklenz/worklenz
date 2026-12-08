@@ -111,6 +111,7 @@ export const CfdTable: React.FC<CfdTableProps> = ({ data, visibleStatusIds, stat
 
   return (
     <Table
+      className="advanced-report-table"
       bordered
       size="small"
       tableLayout="fixed"

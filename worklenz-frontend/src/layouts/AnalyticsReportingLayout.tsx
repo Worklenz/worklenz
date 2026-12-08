@@ -24,7 +24,6 @@ const AnalyticsReportingLayout = () => {
   return (
     <ConfigProvider wave={{ disabled: true }}>
       <div
-        className="analytics-reporting-layout"
         style={{
           display: 'flex',
           height: 'calc(100vh - 52px)',

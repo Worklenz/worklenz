@@ -113,6 +113,7 @@ export const PvaMilestonesTable: React.FC<PvaMilestonesTableProps> = ({
 
   return (
     <Table<PlannedVsActualMilestonesRow>
+      className="advanced-report-table"
       bordered
       rowKey="milestone_id"
       columns={borderedColumns}

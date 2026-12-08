@@ -154,7 +154,7 @@ export const VelocityTable: React.FC<VelocityTableProps> = ({
 
   return (
     <Table
-      className="velocity-table"
+      className="velocity-table advanced-report-table"
       size="middle"
       bordered
       rowKey="key"

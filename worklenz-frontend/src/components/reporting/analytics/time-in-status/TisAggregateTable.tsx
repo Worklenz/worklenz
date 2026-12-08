@@ -93,6 +93,7 @@ export const TisAggregateTable: React.FC<TisAggregateTableProps> = ({ rows }) =>
 
   return (
     <Table
+      className="advanced-report-table"
       bordered
       size="small"
       pagination={false}

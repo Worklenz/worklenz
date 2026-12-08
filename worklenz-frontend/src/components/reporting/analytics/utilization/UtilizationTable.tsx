@@ -130,6 +130,7 @@ export const UtilizationTable: React.FC<UtilizationTableProps> = ({ members, loa
 
   return (
     <Table<UtilizationMemberRow>
+      className="advanced-report-table"
       bordered
       rowKey="team_member_id"
       columns={borderedColumns}

@@ -178,6 +178,7 @@ export const BudgetTrackingTable: React.FC<BudgetTrackingTableProps> = ({
 
   return (
     <Table<BudgetTrackingRow>
+      className="advanced-report-table"
       bordered
       rowKey={row => row.project_id}
       columns={borderedColumns}

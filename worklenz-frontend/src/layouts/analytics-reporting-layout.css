@@ -1,7 +1,15 @@
-.analytics-reporting-layout .ant-table-thead > tr > th {
+.advanced-report-table .ant-table-thead > tr > th {
   text-align: left !important;
 }
 
-.analytics-reporting-layout .ant-table-thead > tr > th .ant-table-column-sorters {
+.advanced-report-table .ant-table-thead > tr > th .ant-table-column-sorters {
   justify-content: flex-start !important;
+}
+
+.advanced-report-table .ant-table-thead .ant-table-column-title {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

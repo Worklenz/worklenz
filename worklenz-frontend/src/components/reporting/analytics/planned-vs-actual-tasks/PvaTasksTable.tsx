@@ -101,6 +101,7 @@ export const PvaTasksTable: React.FC<PvaTasksTableProps> = ({ projects, loading 
 
   return (
     <Table<PlannedVsActualTasksRow>
+      className="advanced-report-table"
       bordered
       rowKey="project_id"
       columns={borderedColumns}

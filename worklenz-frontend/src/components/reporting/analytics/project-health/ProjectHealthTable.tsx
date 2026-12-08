@@ -285,6 +285,7 @@ export const ProjectHealthTable: React.FC<ProjectHealthTableProps> = ({
 
   return (
     <Table<ProjectHealthRow>
+      className="advanced-report-table"
       bordered
       rowKey="project_id"
       columns={borderedColumns}

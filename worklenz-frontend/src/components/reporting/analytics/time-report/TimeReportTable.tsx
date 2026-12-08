@@ -167,6 +167,7 @@ export const TimeReportTable: React.FC<TimeReportTableProps> = ({ rows, loading 
 
   return (
     <Table<TimeReportRow>
+      className="advanced-report-table"
       bordered
       rowKey={row => `${row.team_member_id}-${row.project_id}`}
       columns={borderedColumns}
