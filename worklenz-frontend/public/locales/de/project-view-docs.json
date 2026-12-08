@@ -61,6 +61,7 @@
   "saving": "Speichern…",
   "saved": "Gespeichert",
   "saveFailed": "Speichern fehlgeschlagen",
+  "titleRequiredToSave": "Titel hinzufügen, um zu speichern",
   "retry": "Erneut versuchen",
   "conflictShort": "Neu laden erforderlich",
   "conflictTitle": "Diese Seite wurde aktualisiert",

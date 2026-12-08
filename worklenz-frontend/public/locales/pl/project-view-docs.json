@@ -61,6 +61,7 @@
   "saving": "Zapisywanie…",
   "saved": "Zapisano",
   "saveFailed": "Nie udało się zapisać",
+  "titleRequiredToSave": "Dodaj tytuł, aby zapisać",
   "retry": "Spróbuj ponownie",
   "conflictShort": "Wymaga odświeżenia",
   "conflictTitle": "Ta strona została zaktualizowana",

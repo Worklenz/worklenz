@@ -61,6 +61,7 @@
   "saving": "Enregistrement…",
   "saved": "Enregistré",
   "saveFailed": "Échec de l'enregistrement",
+  "titleRequiredToSave": "Ajoutez un titre pour enregistrer",
   "retry": "Réessayer",
   "conflictShort": "Rechargement requis",
   "conflictTitle": "Cette page a été mise à jour",

@@ -61,6 +61,7 @@
   "saving": "A guardar…",
   "saved": "Guardado",
   "saveFailed": "Não foi possível guardar",
+  "titleRequiredToSave": "Adicione um título para salvar",
   "retry": "Tentar novamente",
   "conflictShort": "Requer recarregamento",
   "conflictTitle": "Esta página foi atualizada",

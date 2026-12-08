@@ -61,6 +61,7 @@
   "saving": "正在保存…",
   "saved": "已保存",
   "saveFailed": "保存失败",
+  "titleRequiredToSave": "添加标题后才能保存",
   "retry": "重试",
   "conflictShort": "需要重新加载",
   "conflictTitle": "此页面已更新",
