@@ -17,5 +17,6 @@ export const documentPageAccess = [
   idParamValidator,
   attachDocumentScope,
   forProjectPages(verifyProjectAccess("query", "project_id")),
-  forProjectPages(requireProjectPermission("docs")),
+  // Only the project the page is in counts, never a project id the caller supplied.
+  forProjectPages(requireProjectPermission("docs", { sources: ["query.project_id"] })),
 ];

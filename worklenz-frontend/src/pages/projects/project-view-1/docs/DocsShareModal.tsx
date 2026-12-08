@@ -36,34 +36,45 @@ export const DocsShareModal = ({ documentId, open, onClose, onSharedChange }: Do
   const [saving, setSaving] = useState(false);
   const onSharedChangeRef = useRef(onSharedChange);
   onSharedChangeRef.current = onSharedChange;
+  /** Only the newest load or update may change what the modal shows. */
+  const requestRef = useRef(0);
 
   const load = useCallback(async () => {
+    const request = ++requestRef.current;
     setFailed(false);
+    setSaving(false);
     setShare(null);
     try {
       const response = await teamDocumentsApiService.getShare(documentId);
+      if (request !== requestRef.current) return;
       if (!response.done) throw new Error('Share settings unavailable');
       setShare(response.body);
     } catch {
-      setFailed(true);
+      if (request === requestRef.current) setFailed(true);
     }
   }, [documentId]);
 
   useEffect(() => {
     if (open) void load();
+    // Closing the modal discards any response still on its way.
+    else requestRef.current += 1;
   }, [open, load]);
 
   const apply = async (change: () => Promise<IServerResponse<IDocumentShare>>) => {
+    const request = ++requestRef.current;
     setSaving(true);
     try {
       const response = await change();
       if (!response.done) throw new Error('Share update failed');
-      setShare(response.body);
+      // The page's shared flag follows the server even if the modal has moved on.
       onSharedChangeRef.current(response.body.enabled);
+      if (request === requestRef.current) setShare(response.body);
     } catch {
-      message.error(t('shareFailed', { defaultValue: "Couldn't update sharing. Try again." }));
+      if (request === requestRef.current) {
+        message.error(t('shareFailed', { defaultValue: "Couldn't update sharing. Try again." }));
+      }
     } finally {
-      setSaving(false);
+      if (request === requestRef.current) setSaving(false);
     }
   };
 

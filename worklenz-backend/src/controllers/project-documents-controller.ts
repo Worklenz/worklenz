@@ -27,6 +27,7 @@ import {
 } from "../services/project-documents/project-document-content";
 import {
   DocumentScope,
+  TEAM_DOCS_MEMBER_SQL,
   canManageDocument,
   isAuthorizedScope,
   lockDocumentTrees,
@@ -36,6 +37,10 @@ import {
   seesAllProjects,
 } from "../services/project-documents/document-scope";
 import { IPassportSession } from "../interfaces/passport-session";
+import {
+  buildMultiProjectAssigneeScopeClause,
+  isAssigneeScopeSessionExempt,
+} from "../shared/assignee-task-scope";
 import { log_error, sanitizePlainText } from "../shared/utils";
 import { isValidUuid } from "../shared/validation-helpers";
 import WorklenzControllerBase from "./worklenz-controller-base";
@@ -91,6 +96,17 @@ export const isActionError = (
   "error" in result &&
   typeof (result as { error?: unknown }).error === "string" &&
   typeof (result as { status?: unknown }).status === "number";
+
+/**
+ * Limits tasks (alias `t`, project alias `p`) to the ones `user` may open in projects that
+ * restrict tasks to their assignees. Empty when the user is exempt from that setting.
+ */
+const visibleTaskClause = (user: IPassportSession | undefined, userIdParamIndex: number): string =>
+  buildMultiProjectAssigneeScopeClause("t.id", userIdParamIndex, isAssigneeScopeSessionExempt(user));
+
+/** The user id parameter for `visibleTaskClause`, sent only when the clause uses it. */
+const visibleTaskParams = (user: IPassportSession | undefined): Array<string | null> =>
+  isAssigneeScopeSessionExempt(user) ? [] : [user?.id ?? null];
 
 const normalizeTitle = (value: unknown): string | null => {
   if (typeof value !== "string") return null;
@@ -154,7 +170,8 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
    * of failing the save or violating a foreign key.
    *
    * A page without a project can mention anyone on the team, and any task the author can
-   * open: being on the same team does not grant access to every project.
+   * open: being on the same team does not grant access to every project. In either scope a
+   * task the author cannot open (a project restricted to task assignees) is rejected.
    */
   private static async assertMentionTargets(
     client: PoolClient,
@@ -176,8 +193,9 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
           [scope.projectId, memberIds]
         )
         : await client.query(
-          `SELECT user_id FROM team_members
-           WHERE team_id = $1 AND active = TRUE AND user_id = ANY($2::uuid[])`,
+          `SELECT tm.user_id FROM team_members tm
+           WHERE tm.team_id = $1 AND tm.active = TRUE AND tm.user_id = ANY($2::uuid[])
+             AND ${TEAM_DOCS_MEMBER_SQL}`,
           [scope.teamId, memberIds]
         );
       const found = new Set<string>(allowed.rows.map((row: { user_id: string }) => row.user_id));
@@ -198,15 +216,19 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
     if (taskIds.length > 0) {
       const allowed = scope.projectId
         ? await client.query(
-          `SELECT id FROM tasks WHERE project_id = $1 AND id = ANY($2::uuid[])`,
-          [scope.projectId, taskIds]
+          `SELECT t.id FROM tasks t
+           INNER JOIN projects p ON p.id = t.project_id
+           WHERE t.project_id = $1 AND t.id = ANY($2::uuid[])
+             ${visibleTaskClause(author, 3)}`,
+          [scope.projectId, taskIds, ...visibleTaskParams(author)]
         )
         : await client.query(
           `SELECT t.id FROM tasks t
            INNER JOIN projects p ON p.id = t.project_id
            WHERE p.team_id = $1 AND t.id = ANY($2::uuid[])
-             AND ($3::boolean OR is_member_of_project(p.id, $4::uuid, $1::uuid))`,
-          [scope.teamId, taskIds, seesAllProjects(author), author?.id]
+             AND ($3::boolean OR is_member_of_project(p.id, $4::uuid, $1::uuid))
+             ${visibleTaskClause(author, 4)}`,
+          [scope.teamId, taskIds, seesAllProjects(author), author?.id ?? null]
         );
       const found = new Set<string>(allowed.rows.map((row: { id: string }) => row.id));
       const missing = taskIds.filter(id => !found.has(id));
@@ -215,7 +237,7 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
         const existingIds = new Set<string>(existing.rows.map((row: { id: string }) => row.id));
         if (missing.some(id => existingIds.has(id))) {
           const error = scope.projectId
-            ? "A mentioned task is not in this project"
+            ? "A mentioned task is not in this project or you cannot open it"
             : "You cannot open a mentioned task";
           return { error, gone };
         }
@@ -272,10 +294,12 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
     reader: IPassportSession | undefined,
     content: SectionDocument
   ) {
-    // Without a project, a task is shown only to readers who can open it.
+    // A task is shown only to readers who can open it: without a project that needs access
+    // to the task's project, and in any project the task must not be limited to its assignees.
     const readable = scope.projectId
-      ? ""
-      : `(p.team_id = $2 AND ($3::boolean OR is_member_of_project(p.id, $4::uuid, $2::uuid))) AS task_readable,`;
+      ? `(TRUE ${visibleTaskClause(reader, 2)}) AS task_readable,`
+      : `(p.team_id = $2 AND ($3::boolean OR is_member_of_project(p.id, $4::uuid, $2::uuid))
+          ${visibleTaskClause(reader, 4)}) AS task_readable,`;
     const result = await db.query(
       `SELECT m.mention_type,
               ${readable}
@@ -295,8 +319,8 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
        LEFT JOIN task_statuses ts ON ts.id = t.status_id
        WHERE m.document_id = $1`,
       scope.projectId
-        ? [documentId]
-        : [documentId, scope.teamId, seesAllProjects(reader), reader?.id]
+        ? [documentId, ...visibleTaskParams(reader)]
+        : [documentId, scope.teamId, seesAllProjects(reader), reader?.id ?? null]
     );
 
     const members: Record<string, { id: string; name: string | null; avatar_url: string | null; unavailable: boolean }> = {};
@@ -320,7 +344,7 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
         };
       }
       if (row.mention_type === "task" && row.task_id) {
-        const inScope = scope.projectId ? row.task_project_id === scope.projectId : !!row.task_readable;
+        const inScope = !!row.task_readable && (!scope.projectId || row.task_project_id === scope.projectId);
         const inProject = inScope && !!row.task_name;
         tasks[row.task_id] = {
           id: row.task_id,
@@ -391,6 +415,15 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
       [documentId]
     );
     return (result.rows[0] as DocumentRow | undefined) || null;
+  }
+
+  /**
+   * Reads a page and confirms it is still where the route middleware authorized it. A page
+   * moved to another project after that check reads as missing instead of leaking content.
+   */
+  public static async getAuthorizedDocumentRow(req: IWorkLenzRequest, documentId: string): Promise<DocumentRow | null> {
+    const row = await this.getDocumentRow(documentId);
+    return row && isAuthorizedScope(req, row) ? row : null;
   }
 
   private static async notifyMentionedMembers(
@@ -521,7 +554,7 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
 
   @HandleExceptions()
   public static async getById(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
-    const row = await this.getDocumentRow(req.params.id);
+    const row = await this.getAuthorizedDocumentRow(req, req.params.id);
     if (!row) {
       return res.status(404).send(new ServerResponse(false, null, "Document not found"));
     }
@@ -630,6 +663,11 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
     }
 
     const saved = await this.withTransaction(async client => {
+      // Tree changes take the team lock before the row lock, the same order as create,
+      // move and delete, so two of them cannot deadlock.
+      if (hasParent) {
+        await lockDocumentTrees(client, req.user?.team_id as string);
+      }
       const currentResult = await client.query(
         `SELECT id, team_id, project_id, parent_id, title, content, updated_at
          FROM project_documents
@@ -662,7 +700,9 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
 
       const nextParent = parentId === undefined ? current.parent_id : parentId;
       if (hasParent) {
-        await lockDocumentTrees(client, scope.teamId);
+        if (scope.teamId !== req.user?.team_id) {
+          await lockDocumentTrees(client, scope.teamId);
+        }
         const tree = await this.loadTree(client, scope);
         const moved = applyParentMoves(tree, [{ id: documentId, parentId: nextParent }]);
         if (!moved.ok) {
@@ -721,7 +761,7 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
       return res.status(saved.status).send(new ServerResponse(false, null, saved.error));
     }
     if ("conflict" in saved) {
-      const latest = await this.getDocumentRow(documentId);
+      const latest = await this.getAuthorizedDocumentRow(req, documentId);
       return res.status(409).send(new ServerResponse(
         false,
         latest ? await this.presentDocument(latest, req) : null,
@@ -740,8 +780,11 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
       );
     }
 
-    const row = await this.getDocumentRow(documentId);
-    return res.status(200).send(new ServerResponse(true, row ? await this.presentDocument(row, req) : null));
+    const row = await this.getAuthorizedDocumentRow(req, documentId);
+    if (!row) {
+      return res.status(404).send(new ServerResponse(false, null, "Document not found"));
+    }
+    return res.status(200).send(new ServerResponse(true, await this.presentDocument(row, req)));
   }
 
   @HandleExceptions()
@@ -865,6 +908,10 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
 
     if (moves.some(item => !isValidUuid(item.id) || (item.parentId !== null && !isValidUuid(item.parentId)))) {
       return res.status(400).send(new ServerResponse(false, null, "Invalid page id"));
+    }
+    // Each page appears once: a repeated id would let validation and the update disagree.
+    if (new Set(moves.map(item => item.id)).size !== moves.length) {
+      return res.status(400).send(new ServerResponse(false, null, "Each page can appear only once"));
     }
 
     const saved = await this.withTransaction(async client => {

@@ -14,6 +14,18 @@ export interface DocumentScope {
 export const canUseTeamDocs = (user: IPassportSession | undefined): boolean =>
   !!user?.id && !!user.team_id && (!user.is_guest || !!user.owner || !!user.is_admin);
 
+/**
+ * SQL boolean for a `team_members` row aliased `tm`: the member can open team docs.
+ * Mirrors canUseTeamDocs, so guests are never offered or notified about a team page.
+ */
+export const TEAM_DOCS_MEMBER_SQL = `(
+  COALESCE(tm.is_guest, FALSE) = FALSE
+  OR EXISTS (
+    SELECT 1 FROM roles r_docs
+    WHERE r_docs.id = tm.role_id AND (r_docs.owner = TRUE OR r_docs.admin_role = TRUE)
+  )
+)`;
+
 export const seesAllProjects = (user: IPassportSession | undefined): boolean =>
   !!user?.owner || !!user?.is_admin || isTeamLeadFromSession(user);
 

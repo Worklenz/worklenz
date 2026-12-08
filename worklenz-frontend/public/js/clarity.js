@@ -5,7 +5,7 @@
 (function () {
   if (window.location.hostname !== 'app.worklenz.com') return;
   // Shared document addresses carry an access token
-  if (window.location.pathname.startsWith('/docs/share/')) return;
+  if (/^\/docs\/share\//i.test(window.location.pathname)) return;
 
   const CLARITY_PROJECT_ID = 'siut8ujo0c';
   const STORAGE_KEY = 'worklenz_cookie_consent';

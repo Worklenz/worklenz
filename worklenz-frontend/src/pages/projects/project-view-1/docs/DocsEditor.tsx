@@ -169,14 +169,18 @@ const DocsEditor = ({
         ? t('saveFailed', { defaultValue: "Couldn't save" })
         : saveState === 'conflict'
           ? t('conflictShort', { defaultValue: 'Needs reload' })
-          : t('saved', { defaultValue: 'Saved' });
+          : saveState === 'titleRequired'
+            ? t('titleRequiredToSave', { defaultValue: 'Add a title to save' })
+            : t('saved', { defaultValue: 'Saved' });
 
   const saveTone =
     saveState === 'error' || saveState === 'conflict'
       ? token.colorError
       : saveState === 'saving'
         ? token.colorPrimary
-        : token.colorSuccess;
+        : saveState === 'titleRequired'
+          ? token.colorWarning
+          : token.colorSuccess;
 
   const surfaceVars = {
     color: token.colorText,

@@ -7,11 +7,13 @@ import { ServerResponse } from "../models/server-response";
 import { canUseTeamDocs } from "../services/project-documents/document-scope";
 import { isValidUuid } from "../shared/validation-helpers";
 
+/**
+ * The looked-up project replaces any project id the caller sent, so later checks and
+ * helpers that read `current_project_id` cannot be pointed at another project.
+ */
 const assignProjectId = (req: IWorkLenzRequest, projectId: string) => {
   req.query.project_id = projectId;
-  if (!req.query.current_project_id) {
-    req.query.current_project_id = projectId;
-  }
+  req.query.current_project_id = projectId;
 };
 
 export const attachTaskProject = async (

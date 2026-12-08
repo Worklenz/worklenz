@@ -94,10 +94,15 @@ export const DocsMoveModal = ({
 
   const projectLabel = t('project', { defaultValue: 'Project' });
 
+  // Once a move starts the modal stays open until it finishes: closing it would let the
+  // page be edited, and those edits would be replaced by the moved page.
   return (
     <Modal
       open={open}
-      onCancel={onClose}
+      onCancel={moving ? undefined : onClose}
+      closable={!moving}
+      maskClosable={!moving}
+      keyboard={!moving}
       destroyOnHidden
       title={projectId
         ? t('changeProject', { defaultValue: 'Change project' })
@@ -105,6 +110,7 @@ export const DocsMoveModal = ({
       okText={t('movePage', { defaultValue: 'Move page' })}
       cancelText={t('cancel', { defaultValue: 'Cancel' })}
       okButtonProps={{ disabled: !target, loading: moving }}
+      cancelButtonProps={{ disabled: moving }}
       onOk={() => void move()}
     >
       <Flex vertical gap={12}>
@@ -116,6 +122,7 @@ export const DocsMoveModal = ({
             showSearch
             filterOption={false}
             loading={loading}
+            disabled={moving}
             value={target}
             placeholder={t('selectProject', { defaultValue: 'Select a project' })}
             options={options}

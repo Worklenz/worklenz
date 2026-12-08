@@ -183,22 +183,26 @@ export default class DocumentSharingController extends WorklenzControllerBase {
 
       const subtree = await client.query(
         `WITH RECURSIVE subtree AS (
-           SELECT id, parent_id FROM project_documents WHERE id = $1
+           SELECT id, parent_id, deleted_at FROM project_documents WHERE id = $1
            UNION ALL
-           SELECT child.id, child.parent_id
+           SELECT child.id, child.parent_id, child.deleted_at
            FROM project_documents child
            INNER JOIN subtree ON child.parent_id = subtree.id
          )
-         SELECT id, parent_id FROM subtree`,
+         SELECT id, parent_id, deleted_at FROM subtree`,
         [documentId]
       );
-      const rows = subtree.rows as Array<{ id: string; parent_id: string | null }>;
+      const rows = subtree.rows as Array<{ id: string; parent_id: string | null; deleted_at: Date | null }>;
       const ids = rows.map(row => row.id);
 
+      // Only live pages count toward the depth limit; deleted subpages still move with
+      // the tree (below) so their links are revoked, but they are not part of it.
       const destinationTree = await ProjectDocumentsController.loadTree(client, destination);
       const nextTree = validateDocumentTree([
         ...destinationTree,
-        ...rows.map(row => ({ id: row.id, parentId: row.id === documentId ? null : row.parent_id })),
+        ...rows
+          .filter(row => !row.deleted_at)
+          .map(row => ({ id: row.id, parentId: row.id === documentId ? null : row.parent_id })),
       ]);
       if (!nextTree.ok) return { error: nextTree.error, status: 400 as const };
 

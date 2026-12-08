@@ -4,7 +4,8 @@ import { IPassportSession } from "../interfaces/passport-session";
 import { IWorkLenzRequest } from "../interfaces/worklenz-request";
 import { IWorkLenzResponse } from "../interfaces/worklenz-response";
 import { ServerResponse } from "../models/server-response";
-import { canUseTeamDocs, seesAllProjects } from "../services/project-documents/document-scope";
+import { TEAM_DOCS_MEMBER_SQL, canUseTeamDocs, seesAllProjects } from "../services/project-documents/document-scope";
+import { buildMultiProjectAssigneeScopeClause, isAssigneeScopeSessionExempt } from "../shared/assignee-task-scope";
 import WorklenzControllerBase from "./worklenz-controller-base";
 
 /**
@@ -177,14 +178,17 @@ export default class TeamDocumentsController extends WorklenzControllerBase {
     const pattern = `%${escapeLike(String(req.query.q || "").trim())}%`;
 
     if (req.query.kind === "task") {
+      // Only tasks the caller can open, including in projects limited to task assignees.
+      // The project id lets a newly inserted mention open before the page is saved.
       const tasks = await db.query(
-        `SELECT t.id, t.name AS label, CONCAT(p.key, '-', t.task_no) AS detail
+        `SELECT t.id, t.name AS label, CONCAT(p.key, '-', t.task_no) AS detail, t.project_id
          FROM tasks t
          INNER JOIN projects p ON p.id = t.project_id
          WHERE p.team_id = $1
            AND t.archived IS FALSE
            AND ($2::boolean OR is_member_of_project(p.id, $3::uuid, $1::uuid))
            AND (t.name ILIKE $4 ESCAPE '\\' OR CONCAT(p.key, '-', t.task_no) ILIKE $4 ESCAPE '\\')
+           ${buildMultiProjectAssigneeScopeClause("t.id", 3, isAssigneeScopeSessionExempt(req.user))}
          ORDER BY t.updated_at DESC
          LIMIT 8`,
         [scope.teamId, scope.seesAll, scope.userId, pattern]
@@ -197,6 +201,7 @@ export default class TeamDocumentsController extends WorklenzControllerBase {
        FROM team_members tm
        INNER JOIN users u ON u.id = tm.user_id
        WHERE tm.team_id = $1 AND tm.active = TRUE AND u.name ILIKE $2 ESCAPE '\\'
+         AND ${TEAM_DOCS_MEMBER_SQL}
        ORDER BY u.name
        LIMIT 8`,
       [scope.teamId, pattern]

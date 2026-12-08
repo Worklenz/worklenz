@@ -23,8 +23,12 @@ const request = async (token: string, init: RequestInit = {}): Promise<PublicDoc
     });
     if (response.status === 403 || response.status === 404) return { status: 'unavailable' };
     if (!response.ok && response.status !== 409) return { status: 'error' };
-    const body = (await response.json()) as IServerResponse<IPublicDocument>;
-    return { status: response.status === 409 ? 'conflict' : 'ok', document: body.body };
+    const body = (await response.json()) as IServerResponse<IPublicDocument> | null;
+    // A conflict carries the latest page. A success must say so and carry the page: an
+    // unexpected server error can still arrive as HTTP 200 with `done: false`.
+    if (!body?.body) return { status: 'error' };
+    if (response.status === 409) return { status: 'conflict', document: body.body };
+    return body.done ? { status: 'ok', document: body.body } : { status: 'error' };
   } catch {
     return { status: 'error' };
   }

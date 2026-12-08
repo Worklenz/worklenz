@@ -72,9 +72,11 @@ const TeamDocsContent = () => {
   const searchParamsRef = useRef(searchParams);
   const selectionRequestRef = useRef(0);
   const listRequestRef = useRef(0);
+  const listLoadingRef = useRef(listLoading);
   const isMountedRef = useRef(true);
   activeRef.current = active;
   pagesRef.current = pages;
+  listLoadingRef.current = listLoading;
   contentRef.current = content;
   titleRef.current = title;
   searchParamsRef.current = searchParams;
@@ -340,6 +342,7 @@ const TeamDocsContent = () => {
   };
 
   const handleCreate = async (parentId: string | null) => {
+    const generation = ++selectionRequestRef.current;
     const flushed = await flush();
     if (flushed === 'conflict' || flushed === 'error') return;
     try {
@@ -348,14 +351,14 @@ const TeamDocsContent = () => {
         parentId
       );
       if (!response.done || !response.body) throw new Error('Create failed');
-      selectionRequestRef.current += 1;
-      showNewPage(response.body);
+      await showNewPage(response.body, generation);
     } catch {
       message.error(t('actionFailed', { defaultValue: "Couldn't create the page" }));
     }
   };
 
   const handleDuplicate = async (id: string) => {
+    const generation = ++selectionRequestRef.current;
     const flushed = await flush();
     if (flushed === 'conflict' || flushed === 'error') return;
     const page = pagesRef.current.find(item => item.id === id);
@@ -364,16 +367,33 @@ const TeamDocsContent = () => {
     try {
       const response = await projectDocumentsApiService.duplicate(id, copyTitle);
       if (!response.done || !response.body) throw new Error('Duplicate failed');
-      selectionRequestRef.current += 1;
-      showNewPage(response.body);
+      await showNewPage(response.body, generation);
     } catch {
       message.error(t('actionFailed', { defaultValue: "Couldn't duplicate the page" }));
     }
   };
 
-  const showNewPage = (document: IProjectDocument) => {
+  /**
+   * Adds a created or duplicated page to the sidebar, then opens it. Edits typed while the
+   * request was pending are saved to the page they were made on first; if that save fails,
+   * or another page was opened meanwhile, the current page stays open.
+   */
+  const showNewPage = async (document: IProjectDocument, generation: number) => {
+    addPageToList(document);
+    // A list request still in flight was sent before this page existed and would drop it.
+    if (listLoadingRef.current) void loadPages();
+    if (!isCurrentSelection(generation)) return;
+    const flushed = await flush();
+    if (!isCurrentSelection(generation)) return;
+    if (flushed === 'conflict' || flushed === 'error') return;
+    applyDocument(document, markClean);
+    setReloadToken(value => value + 1);
+    writeDocParam(document.id);
+  };
+
+  const addPageToList = (document: IProjectDocument) => {
     setPages(current => [
-      ...current,
+      ...current.filter(page => page.id !== document.id),
       {
         id: document.id,
         project_id: document.project_id,
@@ -386,9 +406,6 @@ const TeamDocsContent = () => {
         project_color: null,
       },
     ]);
-    applyDocument(document, markClean);
-    setReloadToken(value => value + 1);
-    writeDocParam(document.id);
   };
 
   const beforeMove = async () => {

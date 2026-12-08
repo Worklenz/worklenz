@@ -84,7 +84,9 @@ app.set("trust proxy", 1);
 // Basic middleware setup
 app.use(compression());
 // Public document links carry their access token in the path, so they are never logged.
-app.use(logger("dev", { skip: req => (req.originalUrl || req.url || "").startsWith("/api/public/docs/") }));
+// Express routes match case-insensitively, so the check does too.
+const PUBLIC_DOCS_PATH = /^\/api\/public\/docs\//i;
+app.use(logger("dev", { skip: req => PUBLIC_DOCS_PATH.test(req.originalUrl || req.url || "") }));
 app.use(express.json({
   limit: "50mb",
   verify: (req: Request & { rawBody?: string }, _res, buf) => {
@@ -363,7 +365,7 @@ app.use((req, res, next) => {
   }
 
   // Shared documents are authorized by the token in the path alone, never by cookies.
-  if (originalUrl.startsWith("/api/public/docs/")) return next();
+  if (PUBLIC_DOCS_PATH.test(originalUrl)) return next();
 
   // Exclude public routes (read-only or public access)
   if (path.startsWith("/public/") || originalUrl.startsWith("/public/")) {

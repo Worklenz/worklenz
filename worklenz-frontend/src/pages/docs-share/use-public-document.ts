@@ -62,8 +62,12 @@ export const usePublicDocument = (token: string) => {
   const save = useCallback(async () => {
     window.clearTimeout(timerRef.current);
     const draft = draftRef.current;
-    // An empty title is not saved; the next keystroke schedules another attempt.
-    if (savingRef.current || blockedRef.current || !dirtyRef.current || !draft?.title.trim()) return;
+    if (savingRef.current || blockedRef.current || !dirtyRef.current || !draft) return;
+    // An empty title is not saved, and says so; the next keystroke schedules another attempt.
+    if (!draft.title.trim()) {
+      setSaveState('titleRequired');
+      return;
+    }
     const generation = generationRef.current;
     savingRef.current = true;
     dirtyRef.current = false;
