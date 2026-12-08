@@ -76,5 +76,6 @@
     "searchEmpty": "Nessun utente cliente corrisponde alla ricerca.",
     "noClientLinked": "Questo progetto non è ancora collegato a un cliente. Assegna un cliente nel portale clienti per gestire l’accesso del suo team qui.",
     "goToClientPortal": "Vai al portale clienti"
-  }
+  },
+  "assigneeReadOnly": "I membri in sola lettura non possono ricevere nuove assegnazioni."
 }

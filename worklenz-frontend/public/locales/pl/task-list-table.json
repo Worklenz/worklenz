@@ -323,7 +323,8 @@
     "clickToEdit": "Kliknij, aby edytować nazwę kolumny",
     "columnSettings": "Ustawienia kolumny",
     "textPlaceholder": "Wpisz tekst",
-    "apply": "Zastosuj"
+    "apply": "Zastosuj",
+    "upgradeToUnlock": "Przejdź na Business, aby odblokować to pole niestandardowe"
   },
   "indicators": {
     "tooltips": {

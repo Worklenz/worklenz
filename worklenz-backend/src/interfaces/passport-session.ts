@@ -12,6 +12,11 @@ export interface IPassportSession extends IUser {
   is_admin?: boolean;
   is_member?: boolean;
   is_guest?: boolean;
+  is_read_only?: boolean;
+  downgrade_grace_ends_at?: string | Date | null;
+  trial_end_screen_seen_at?: string | Date | null;
+  last_expired_trial_id?: string | null;
+  post_trial_plan_name?: string | null;
   role_name?: string;
   /** Phase 5 — may create projects from templates (Owner/Admin always true). */
   can_create_projects_from_templates?: boolean;

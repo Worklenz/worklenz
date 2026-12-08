@@ -22,11 +22,56 @@ export function isEnforceMode(): boolean {
 }
 
 /**
+ * Compare the legacy Business-access decision against `tierAtLeast(resolveEntitlements(...), "business")`
+ * when `ENTITLEMENTS_SHADOW_LOG === "true"`. No-op when disabled.
+ */
+export function shadowCompareBusinessAccess(
+  subscriptionData: any,
+  context?: string,
+  legacyDecision?: boolean,
+): { mismatch: boolean; legacy: boolean; entitlements: boolean } | null {
+  if (process.env.ENTITLEMENTS_SHADOW_LOG !== "true" || !subscriptionData) {
+    return null;
+  }
+
+  try {
+    const legacy = legacyDecision ?? hasBusinessPlanAccess(subscriptionData);
+    const resolved = resolveEntitlements(subscriptionData);
+    const entitlements = tierAtLeast(resolved, "business");
+    const mismatch = legacy !== entitlements;
+
+    if (mismatch) {
+      console.warn(
+        "[entitlements-shadow]",
+        JSON.stringify({
+          context: context ?? "business_access",
+          legacy,
+          entitlements,
+          subscription_type: subscriptionData.subscription_type,
+          plan_name: subscriptionData.plan_name,
+          tier: resolved.tier,
+          primarySource: resolved.primarySource,
+          owner_id: subscriptionData.owner_id,
+          team_id: subscriptionData.team_id,
+        }),
+      );
+    }
+
+    return { mismatch, legacy, entitlements };
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Legacy-equivalent decision. Before the registry only Business-tier features were gated (by
  * hasBusinessPlanAccess); everything else was open.
  */
 function legacyAllows(feature: FeatureKey, subscriptionData: any): boolean {
-  return FEATURE_REGISTRY[feature].minTier === "business" ? hasBusinessPlanAccess(subscriptionData) : true;
+  if (FEATURE_REGISTRY[feature].minTier !== "business") return true;
+  const legacy = hasBusinessPlanAccess(subscriptionData);
+  shadowCompareBusinessAccess(subscriptionData, `feature:${feature}`, legacy);
+  return legacy;
 }
 
 /** Can a session user / subscription-status row use the feature? */
@@ -121,10 +166,11 @@ export function planLiftsLtdMemberLimit(subscriptionData: any): boolean {
   if (!subscriptionData) return false;
   if (subscriptionData.billing_provider === "paddle_billing") return true;
   if (isEnforceMode()) return tierAtLeast(resolveEntitlements(subscriptionData), "business");
-  return (
+  const legacy =
     subscriptionData.subscription_type === "ANNUAL_BUSINESS" ||
     Boolean(subscriptionData.plan_name?.toLowerCase().includes("business")) ||
     subscriptionData.business_plan_override === true ||
-    subscriptionData.appsumo_business_eligible === true
-  );
+    subscriptionData.appsumo_business_eligible === true;
+  shadowCompareBusinessAccess(subscriptionData, "planLiftsLtdMemberLimit", legacy);
+  return legacy;
 }

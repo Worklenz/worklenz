@@ -2,6 +2,7 @@ import React from 'react';
 import { Flex, Space, Typography, theme } from '@/shared/antd-imports';
 import { AnalyticsExportMenu, type AnalyticsExportFormat } from './AnalyticsExportMenu';
 import { AnalyticsScheduleAction } from './schedule/AnalyticsScheduleAction';
+import { CustomReportOptionsMenu } from './templates/CustomReportOptionsMenu';
 
 const { Title } = Typography;
 
@@ -13,6 +14,11 @@ export interface ReportPageShellScheduleConfig {
   disabled?: boolean;
 }
 
+export interface ReportPageShellCustomReportConfig {
+  templateId: string;
+  templateName: string;
+}
+
 export interface ReportPageShellProps {
   title: string;
   filters?: React.ReactNode;
@@ -22,6 +28,8 @@ export interface ReportPageShellProps {
   exportLoading?: boolean;
   /** When set, shows Schedule next to Export (prototype flow). */
   schedule?: ReportPageShellScheduleConfig;
+  /** When set (custom report view), shows Edit/Delete options after Schedule. */
+  customReport?: ReportPageShellCustomReportConfig;
   actions?: React.ReactNode;
   children: React.ReactNode;
 }
@@ -34,11 +42,12 @@ export const ReportPageShell: React.FC<ReportPageShellProps> = ({
   exportFormats,
   exportLoading,
   schedule,
+  customReport,
   actions,
   children,
 }) => {
   const { token } = theme.useToken();
-  const hasToolbar = !!(filters || onExport || actions || schedule);
+  const hasToolbar = !!(filters || onExport || actions || schedule || customReport);
 
   return (
     <Flex vertical gap={16} style={{ minHeight: '100%' }}>
@@ -63,7 +72,7 @@ export const ReportPageShell: React.FC<ReportPageShellProps> = ({
             style={{ width: '100%' }}
           >
             <div style={{ flex: '1 1 auto', minWidth: 0 }}>{filters}</div>
-            {(actions || onExport || schedule) && (
+            {(actions || onExport || schedule || customReport) && (
               <Space wrap size={8}>
                 {actions}
                 {onExport && (
@@ -81,6 +90,12 @@ export const ReportPageShell: React.FC<ReportPageShellProps> = ({
                     templateId={schedule.templateId}
                     getFilters={schedule.getFilters}
                     disabled={schedule.disabled}
+                  />
+                )}
+                {customReport && (
+                  <CustomReportOptionsMenu
+                    templateId={customReport.templateId}
+                    templateName={customReport.templateName}
                   />
                 )}
               </Space>

@@ -191,7 +191,7 @@ const PlannerLeftSidebar: React.FC<PlannerLeftSidebarProps> = ({ activeView, onV
             {...tooltipProps}
           >
             <button
-              onClick={() => dispatch(toggleUpgradeModal())}
+              onClick={() => dispatch(toggleUpgradeModal('planner_left_sidebar'))}
               aria-label={tCommon('sidebarTrialTooltip', { count: trialDaysLeft, defaultValue: '{{count}} days left in your trial' })}
               style={{
                 display: 'flex',
@@ -220,7 +220,7 @@ const PlannerLeftSidebar: React.FC<PlannerLeftSidebarProps> = ({ activeView, onV
         {isTrial && (
           <Tooltip title={tCommon('sidebarUpgradeTooltip', { defaultValue: 'Upgrade your plan' })} placement="right" {...tooltipProps}>
             <button
-              onClick={() => dispatch(toggleUpgradeModal())}
+              onClick={() => dispatch(toggleUpgradeModal('planner_left_sidebar'))}
               aria-label={tCommon('sidebarUpgradeTooltip', { defaultValue: 'Upgrade your plan' })}
               style={{
                 display: 'flex',

@@ -64,6 +64,24 @@ import {
 } from "../services/team-member-audit.service";
 import { AUDIT_EVENT_TYPE } from "../shared/audit-log-constants";
 
+/**
+ * Running timers must not outlive membership: the socket guard rejects stop/discard for inactive
+ * members, and a reactivated member's timer would otherwise count the revoked period.
+ * Discards (does not log) the member's timers on tasks in their team.
+ */
+async function discardTimersForTeamMember(teamMemberId: string, client: { query: (q: string, v: unknown[]) => Promise<unknown> }) {
+  await client.query(
+    `DELETE FROM task_timers tt
+      USING team_members tm, tasks t, projects p
+      WHERE tm.id = $1
+        AND tt.user_id = tm.user_id
+        AND t.id = tt.task_id
+        AND p.id = t.project_id
+        AND p.team_id = tm.team_id;`,
+    [teamMemberId]
+  );
+}
+
 export default class TeamMembersController extends WorklenzControllerBase {
   private static async isSelfMemberInTeam(
     userId?: string,
@@ -2290,6 +2308,7 @@ export default class TeamMembersController extends WorklenzControllerBase {
         // Phase 6: deactivating a member clears their PM elevation (query.active === true branch).
         if (data && data.active === false) {
           await revokeConnectionsForTeamMember(req.params.id, req.user?.id, client);
+          await discardTimersForTeamMember(req.params.id, client);
         }
         await client.query("COMMIT");
       } catch (error) {
@@ -2472,6 +2491,7 @@ export default class TeamMembersController extends WorklenzControllerBase {
         // Phase 6: deactivating a member clears their PM elevation.
         if (data && data.active === false) {
           await revokeConnectionsForTeamMember(req.params.id, req.user?.id, client);
+          await discardTimersForTeamMember(req.params.id, client);
         }
         await client.query("COMMIT");
       } catch (error) {

@@ -73,7 +73,7 @@ const ConfigurationSettings = () => {
   };
 
   const handleUpgradeClick = () => {
-    dispatch(toggleUpgradeModal());
+    dispatch(toggleUpgradeModal('configuration_settings'));
   };
 
   const renderBusinessPlanAlert = (locked: boolean) => locked && (

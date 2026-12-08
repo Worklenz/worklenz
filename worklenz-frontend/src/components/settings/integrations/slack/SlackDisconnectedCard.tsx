@@ -19,7 +19,7 @@ export function SlackDisconnectedCard({
   const dispatch = useAppDispatch();
 
   const handleUpgradeClick = () => {
-    dispatch(toggleUpgradeModal());
+    dispatch(toggleUpgradeModal('slack_disconnected_card'));
   };
 
   return (

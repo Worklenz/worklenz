@@ -182,5 +182,82 @@
   "sidebarTrialDays_few": "{{count}} dni",
   "sidebarTrialDays_many": "{{count}} dni",
   "sidebarTrialTooltip_few": "Pozostały {{count}} dni okresu próbnego",
-  "sidebarTrialTooltip_many": "Pozostało {{count}} dni okresu próbnego"
+  "sidebarTrialTooltip_many": "Pozostało {{count}} dni okresu próbnego",
+  "trialRequestFailed": "Nie można potwierdzić statusu okresu próbnego.",
+  "retry": "Spróbuj ponownie",
+  "ltdBusinessTrial": "Wypróbuj Business za darmo przez 14 dni",
+  "askAdminToUpgradeSuccess": "Prośba o zmianę planu została wysłana do administratora przestrzeni roboczej",
+  "askAdminToUpgradeError": "Nie udało się wysłać prośby o zmianę planu",
+  "day13Modal": {
+    "title": "Okres próbny Business kończy się jutro",
+    "subtitleWithDate": "Okres próbny Business kończy się {{date}}. Pozostań przy Business, aby bez przerw korzystać z przepływów pracy, portalu klienta i narzędzi finansowych.",
+    "subtitle": "Pozostań przy Business, aby bez przerw korzystać z przepływów pracy, portalu klienta i narzędzi finansowych.",
+    "keepBusiness": "Zachowaj Business",
+    "maybeLater": "Może później"
+  },
+  "lockedWidgets": {
+    "hideFor30Days": "Ukryj na 30 dni",
+    "menuAria": "Opcje widżetu",
+    "unlockCta": "Odblokuj z Business",
+    "team_utilization": {
+      "title": "Wykorzystanie zespołu"
+    },
+    "project_margin": {
+      "title": "Marża projektu"
+    },
+    "client_portal_activity": {
+      "title": "Aktywność w portalu klienta"
+    }
+  },
+  "memberOverage": {
+    "summary": "Twój plan obejmuje {{seats}} członków, masz {{count}}.",
+    "manageMembers": "Zarządzaj członkami",
+    "upgradeToBusiness": "Przejdź na Business",
+    "savedSuccess": "Dostęp członków został zaktualizowany",
+    "savedError": "Nie udało się zaktualizować dostępu członków",
+    "title": "Zarządzaj dostępem członków zespołu",
+    "selectHint": "Wybierz maksymalnie {{seats}} członków, którzy zachowają pełny dostęp.",
+    "noNonAdminMembers": "Brak członków bez uprawnień administratora do wyboru.",
+    "saveSelection": "Zapisz wybór",
+    "ownerTag": "Właściciel",
+    "adminTag": "Admin"
+  },
+  "readOnlyAccessBanner": "Masz dostęp tylko do odczytu — skontaktuj się z administratorem",
+  "trialCountdown": {
+    "day13MemberNotice": "Okres próbny administratora kończy się {{date}}",
+    "day13AdminTitle": "Okres próbny Business kończy się jutro.",
+    "keepBusiness": "Zachowaj Business",
+    "day10AdminTitle": "Pozostało {{days}} dni Business. Zachowaj funkcje po zakończeniu okresu próbnego."
+  },
+  "trialEnd": {
+    "title": "Okres próbny Business dobiegł końca",
+    "subtitle": "Zmień plan, aby przywrócić funkcje Business, lub kontynuuj w obecnym planie.",
+    "restoreBusiness": "Przywróć Business",
+    "continueOnPlan": "Kontynuuj w planie {{plan}}"
+  },
+  "trialUpgradeModal": {
+    "trialStarted": "Rozpoczął się 14-dniowy okres próbny Business.",
+    "trialStartFailed": "Nie można rozpocząć okresu próbnego Business.",
+    "startFreeTrial": "Rozpocznij 14-dniowy bezpłatny okres próbny",
+    "comparePlans": "Porównaj plany",
+    "ltdMemberOffer": "Oferta dla członków Life Time Deal",
+    "startLtdTrial": "Wypróbuj Business za darmo przez 14 dni",
+    "seeLtdUpgrade": "Zobacz rozszerzenie Life Time Deal",
+    "upgradeLtdPrimary": "Rozszerz Life Time Deal do Business",
+    "maybeLater": "Może później",
+    "upgradeToBusiness": "Przejdź na Business",
+    "businessBadge": "Business",
+    "previewUtilization": "Wykorzystanie zespołu",
+    "previewMargin": "Marża projektu",
+    "title": "Odblokuj pełny pakiet Worklenz Business",
+    "subtitle": "Zarządzaj portalami klientów, śledź rentowność projektów i równoważ obciążenie zespołu w jednym miejscu.",
+    "features": {
+      "utilization": "Wykorzystanie zasobów i zespołu",
+      "margins": "Budżety i marże projektów",
+      "clientPortal": "Portal klienta i fakturowanie",
+      "customFields": "Pola niestandardowe i szablony",
+      "billableTime": "Godziny rozliczalne i cenniki",
+      "permissions": "Zaawansowane role i uprawnienia"
+    }
+  }
 }

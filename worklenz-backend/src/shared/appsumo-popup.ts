@@ -1,7 +1,7 @@
 import db from "../config/db";
 import { log_error } from "./utils";
 
-const DEFAULT_APPSUMO_POPUP_FREQUENCY_DAYS = 1;
+const MIN_APPSUMO_POPUP_FREQUENCY_DAYS = 7;
 
 export interface IAppSumoPopupClaim {
   should_show: boolean;
@@ -10,11 +10,11 @@ export interface IAppSumoPopupClaim {
 /**
  * How often (in days) the AppSumo promo popup may reappear for a user.
  * Backend-configurable via APPSUMO_POPUP_FREQUENCY_DAYS so it can be tuned without a frontend deploy.
- * Falls back to once per day when the variable is unset or not a positive integer.
+ * The automatic popup has a minimum interval of seven days.
  */
 export function getAppSumoPopupFrequencyDays(): number {
   const parsed = parseInt(process.env.APPSUMO_POPUP_FREQUENCY_DAYS || "", 10);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_APPSUMO_POPUP_FREQUENCY_DAYS;
+  return Number.isFinite(parsed) ? Math.max(parsed, MIN_APPSUMO_POPUP_FREQUENCY_DAYS) : MIN_APPSUMO_POPUP_FREQUENCY_DAYS;
 }
 
 /**

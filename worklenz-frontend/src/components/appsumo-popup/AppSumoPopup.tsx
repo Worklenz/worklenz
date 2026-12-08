@@ -2,8 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
 import { MixpanelBillingEvents } from '@/types/mixpanel-events.types';
 import {
+  APPSUMO_INTENT_POPUP_EVENT,
   APPSUMO_PROMO_DEFAULT_BILLING,
+  AppSumoIntentEventDetail,
+  claimSessionInterruption,
+  getPendingLifecycleSelection,
   hasAppSumoPopupBeenShownRecently,
+  hasClaimedSessionInterruption,
   markAppSumoPopupShown,
 } from '@/config/appsumo-promo.config';
 import { profileSettingsApiService } from '@/api/settings/profile/profile-settings.api.service';
@@ -18,6 +23,7 @@ interface AppSumoPopupProps {
 export const AppSumoPopup = ({ isAppSumoUser, frequencyDays }: AppSumoPopupProps) => {
   const { trackMixpanelEvent } = useMixpanelTracking();
   const [open, setOpen] = useState(false);
+  const [sourceComponent, setSourceComponent] = useState('AppSumoPopup');
 
   // Claiming consumes the server-side "shown" slot, so it is issued at most once per mount and its
   // continuation must survive effect cleanup (React 18 StrictMode double-invokes effects in dev).
@@ -43,7 +49,12 @@ export const AppSumoPopup = ({ isAppSumoUser, frequencyDays }: AppSumoPopupProps
   }, []);
 
   useEffect(() => {
-    if (!isAppSumoUser || hasStartedClaimRef.current || hasAppSumoPopupBeenShownRecently(frequencyDays)) {
+    if (
+      !isAppSumoUser ||
+      hasStartedClaimRef.current ||
+      hasClaimedSessionInterruption() ||
+      hasAppSumoPopupBeenShownRecently(frequencyDays)
+    ) {
       return;
     }
 
@@ -54,9 +65,12 @@ export const AppSumoPopup = ({ isAppSumoUser, frequencyDays }: AppSumoPopupProps
     const claimAndShow = async () => {
       if (hasStartedClaimRef.current) return;
       hasStartedClaimRef.current = true;
+      const lifecycleSelection = getPendingLifecycleSelection();
+      if (lifecycleSelection) await lifecycleSelection;
+      if (!isMountedRef.current) return;
       // Re-check eligibility right before consuming the server-side slot: it's a one-shot
       // resource, so we shouldn't spend it on a user billing info has since ruled out.
-      if (!isEligibleRef.current) return;
+      if (!isEligibleRef.current || hasClaimedSessionInterruption()) return;
 
       let serverAllowsPopup = true;
       try {
@@ -71,9 +85,11 @@ export const AppSumoPopup = ({ isAppSumoUser, frequencyDays }: AppSumoPopupProps
       // The component may have actually unmounted (e.g. logout) while the request was in flight;
       // don't stamp localStorage or open the popup for a torn-down instance.
       if (!isMountedRef.current) return;
-      if (!serverAllowsPopup || !isEligibleRef.current) return;
+      if (!serverAllowsPopup || !isEligibleRef.current || hasClaimedSessionInterruption()) return;
 
+      claimSessionInterruption();
       markAppSumoPopupShown();
+      setSourceComponent('AppSumoPopup');
       setOpen(true);
       if (!hasTrackedViewRef.current) {
         hasTrackedViewRef.current = true;
@@ -95,11 +111,47 @@ export const AppSumoPopup = ({ isAppSumoUser, frequencyDays }: AppSumoPopupProps
     };
   }, [isAppSumoUser, frequencyDays, trackMixpanelEvent]);
 
+  useEffect(() => {
+    const handleIntentPopup = (event: Event) => {
+      if (!isEligibleRef.current || hasClaimedSessionInterruption()) {
+        return;
+      }
+
+      // Lifecycle modals go first; keep the request until that choice is made.
+      const lifecycleSelection = getPendingLifecycleSelection();
+      if (lifecycleSelection) {
+        void lifecycleSelection.then(() => {
+          if (isMountedRef.current) handleIntentPopup(event);
+        });
+        return;
+      }
+
+      const customEvent = event as CustomEvent<AppSumoIntentEventDetail>;
+      const intentSource = customEvent.detail?.source || 'AppSumoPopup';
+
+      claimSessionInterruption();
+      setSourceComponent(intentSource);
+      setOpen(true);
+      if (!hasTrackedViewRef.current) {
+        hasTrackedViewRef.current = true;
+        trackMixpanelEvent(MixpanelBillingEvents.APPSUMO_PROMO_POPUP_VIEWED, {
+          source_component: intentSource,
+          billing: APPSUMO_PROMO_DEFAULT_BILLING,
+        });
+      }
+    };
+
+    window.addEventListener(APPSUMO_INTENT_POPUP_EVENT, handleIntentPopup);
+    return () => {
+      window.removeEventListener(APPSUMO_INTENT_POPUP_EVENT, handleIntentPopup);
+    };
+  }, [trackMixpanelEvent]);
+
   return (
     <AppSumoUpgradeModal
       open={open}
       onClose={() => setOpen(false)}
-      sourceComponent="AppSumoPopup"
+      sourceComponent={sourceComponent}
       trackViewOnOpen={false}
     />
   );

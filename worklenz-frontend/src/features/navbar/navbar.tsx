@@ -47,6 +47,8 @@ import { getSessionRoleName } from '@/utils/role-permissions.utils';
 import { isSessionGuest } from '@/utils/guest-session';
 import { useOrganizationPermissions } from '@/hooks/useOrganizationPermission';
 
+import { shouldShowNavbarUpgrade } from '@/utils/subscription-utils';
+
 const Navbar = () => {
   const dispatch = useAppDispatch();
   const [current, setCurrent] = useState<string>('home');
@@ -73,7 +75,6 @@ const Navbar = () => {
 
   const { setIdentity } = useMixpanelTracking();
   const [navRoutesList, setNavRoutesList] = useState<NavRoutesType[]>(navRoutes);
-  const showUpgradeTypes = useMemo(() => [ISUBSCRIPTION_TYPE.TRIAL], []);
   const currentProject = useAppSelector(selectCurrentProject);
   const guestProjectStateRef = useRef<{ projectId: string | null; isGuest: boolean }>({
     projectId: null,
@@ -281,7 +282,7 @@ const Navbar = () => {
         const shouldOpenModal = isRouteGatedForFreePlan(clickedRoute, isFreePlan);
 
         if (shouldOpenModal) {
-          dispatch(toggleUpgradeModal());
+          dispatch(toggleUpgradeModal('navbar'));
         }
       }
     },
@@ -348,10 +349,7 @@ const Navbar = () => {
                   <Flex gap={12} align="center">
                     {!isSelfHostedDeployment && <TrialDaysBadge />}
                     {!isSelfHostedDeployment &&
-                      isOwnerOrAdmin &&
-                      showUpgradeTypes.includes(
-                        currentSession?.subscription_type as ISUBSCRIPTION_TYPE
-                      ) && <UpgradePlanButton showModal redirectToBilling={false} />}
+                      shouldShowNavbarUpgrade(currentSession) && <UpgradePlanButton showModal redirectToBilling={false} />}
                     <ConnectionStatusIndicator />
                     <Flex align="center" gap={6}>
                       <WhatsNewTag />
@@ -376,7 +374,7 @@ const Navbar = () => {
                   <SwitchTeamButton />
                   <NotificationButton />
                   <ProfileButton isOwnerOrAdmin={isOwnerOrAdmin} />
-                  <MobileMenuButton routes={filteredRoutes} isFreePlan={isFreePlan} />
+                  <MobileMenuButton routes={filteredRoutes} isFreePlan={isFreePlan} showUpgrade={!isSelfHostedDeployment && shouldShowNavbarUpgrade(currentSession)} />
                 </Flex>
               )}
               {isMobile && (
@@ -384,7 +382,7 @@ const Navbar = () => {
                   {!isSelfHostedDeployment && <TrialDaysBadge />}
                   <NotificationButton />
                   <ProfileButton isOwnerOrAdmin={isOwnerOrAdmin} />
-                  <MobileMenuButton routes={filteredRoutes} isFreePlan={isFreePlan} />
+                  <MobileMenuButton routes={filteredRoutes} isFreePlan={isFreePlan} showUpgrade={!isSelfHostedDeployment && shouldShowNavbarUpgrade(currentSession)} />
                 </Flex>
               )}
             </ConfigProvider>

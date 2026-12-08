@@ -101,5 +101,7 @@
   },
   "decreaseUsers": "Réduire le nombre d’utilisateurs",
   "increaseUsers": "Augmenter le nombre d’utilisateurs",
-  "freeLimitHint": "L’offre gratuite accepte jusqu’à {{count}} utilisateurs. Supprimez des utilisateurs pour y passer."
+  "freeLimitHint": "L’offre gratuite accepte jusqu’à {{count}} utilisateurs. Supprimez des utilisateurs pour y passer.",
+  "offerUnavailable": "Votre offre de mise à niveau est actuellement indisponible.",
+  "retryOffer": "Réessayer"
 }

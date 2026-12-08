@@ -178,5 +178,82 @@
   "sidebarUpgradeLabel": "AMÉLIORER",
   "sidebarUpgradeTooltip": "Changer de forfait",
   "sidebarTrialTooltip_one": "Il reste {{count}} jour d’essai",
-  "sidebarTrialTooltip_other": "Il reste {{count}} jours d’essai"
+  "sidebarTrialTooltip_other": "Il reste {{count}} jours d’essai",
+  "trialRequestFailed": "Impossible de confirmer le statut de votre essai.",
+  "retry": "Réessayer",
+  "ltdBusinessTrial": "Essayez Business gratuitement pendant 14 jours",
+  "askAdminToUpgradeSuccess": "Demande de mise à niveau envoyée à l’administrateur de votre espace de travail",
+  "askAdminToUpgradeError": "Échec de l’envoi de la demande de mise à niveau",
+  "day13Modal": {
+    "title": "Votre essai Business se termine demain",
+    "subtitleWithDate": "Votre essai Business se termine le {{date}}. Conservez Business pour garder sans interruption vos flux de travail, le portail client et les outils financiers.",
+    "subtitle": "Conservez Business pour garder sans interruption vos flux de travail, le portail client et les outils financiers.",
+    "keepBusiness": "Conserver Business",
+    "maybeLater": "Peut-être plus tard"
+  },
+  "lockedWidgets": {
+    "hideFor30Days": "Masquer pendant 30 jours",
+    "menuAria": "Options du widget",
+    "unlockCta": "Débloquer avec Business",
+    "team_utilization": {
+      "title": "Taux d’occupation de l’équipe"
+    },
+    "project_margin": {
+      "title": "Marge du projet"
+    },
+    "client_portal_activity": {
+      "title": "Activité du portail client"
+    }
+  },
+  "memberOverage": {
+    "summary": "Votre forfait couvre {{seats}} membres, vous en avez {{count}}.",
+    "manageMembers": "Gérer les membres",
+    "upgradeToBusiness": "Passer à Business",
+    "savedSuccess": "Accès des membres mis à jour",
+    "savedError": "Échec de la mise à jour de l’accès des membres",
+    "title": "Gérer l’accès des membres de l’équipe",
+    "selectHint": "Sélectionnez jusqu’à {{seats}} membres qui conserveront un accès complet.",
+    "noNonAdminMembers": "Aucun membre non administrateur à sélectionner.",
+    "saveSelection": "Enregistrer la sélection",
+    "ownerTag": "Propriétaire",
+    "adminTag": "Admin"
+  },
+  "readOnlyAccessBanner": "Votre accès est en lecture seule : contactez votre administrateur",
+  "trialCountdown": {
+    "day13MemberNotice": "L’essai de votre administrateur se termine le {{date}}",
+    "day13AdminTitle": "Votre essai Business se termine demain.",
+    "keepBusiness": "Conserver Business",
+    "day10AdminTitle": "Il reste {{days}} jours de Business. Conservez vos fonctionnalités à la fin de l’essai."
+  },
+  "trialEnd": {
+    "title": "Votre essai Business est terminé",
+    "subtitle": "Passez à un forfait supérieur pour retrouver les fonctionnalités Business ou continuez avec votre forfait actuel.",
+    "restoreBusiness": "Rétablir Business",
+    "continueOnPlan": "Continuer avec {{plan}}"
+  },
+  "trialUpgradeModal": {
+    "trialStarted": "Votre essai Business de 14 jours a commencé.",
+    "trialStartFailed": "Impossible de démarrer l’essai Business.",
+    "startFreeTrial": "Démarrer l’essai gratuit de 14 jours",
+    "comparePlans": "Comparer les forfaits",
+    "ltdMemberOffer": "Offre pour les membres Life Time Deal",
+    "startLtdTrial": "Essayez Business gratuitement pendant 14 jours",
+    "seeLtdUpgrade": "Voir la mise à niveau Life Time Deal",
+    "upgradeLtdPrimary": "Passer de Life Time Deal à Business",
+    "maybeLater": "Peut-être plus tard",
+    "upgradeToBusiness": "Passer à Business",
+    "businessBadge": "Business",
+    "previewUtilization": "Taux d’occupation de l’équipe",
+    "previewMargin": "Marge du projet",
+    "title": "Débloquez toute la suite Worklenz Business",
+    "subtitle": "Gérez les portails clients, suivez la rentabilité des projets et équilibrez la charge de l’équipe au même endroit.",
+    "features": {
+      "utilization": "Utilisation des ressources et de l’équipe",
+      "margins": "Budgets et marges des projets",
+      "clientPortal": "Portail client et facturation",
+      "customFields": "Champs personnalisés et modèles",
+      "billableTime": "Heures facturables et grilles tarifaires",
+      "permissions": "Rôles et autorisations avancés"
+    }
+  }
 }
