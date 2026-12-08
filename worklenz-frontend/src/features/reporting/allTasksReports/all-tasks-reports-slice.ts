@@ -281,6 +281,17 @@ const allTasksReportsSlice = createSlice({
       task.names = action.payload.names;
     },
 
+    updateTaskName: (state, action: PayloadAction<{ id: string; name: string }>) => {
+      const { id, name } = action.payload;
+      const task = state.tasksList.find(item => item.id === id);
+      if (task) task.name = name;
+
+      for (const group of state.groupedTasks) {
+        const groupedTask = group.tasks.find(item => item.id === id);
+        if (groupedTask) groupedTask.name = name;
+      }
+    },
+
     // Applies status changes from TASK_STATUS_CHANGE socket events so the
     // All Tasks report reflects drawer/list edits without a full refetch.
     updateTaskStatus: (
@@ -618,6 +629,7 @@ export const {
   setSort,
   setSearchQuery,
   updateTaskAssignees,
+  updateTaskName,
   updateTaskStatus,
   updateTaskPriority,
   setSelectOrDeselectAllTeams,

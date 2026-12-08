@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import reducer, {
   updateTaskPriority,
+  updateTaskName,
   updateTaskStatus,
 } from './all-tasks-reports-slice';
 import { IProjectTask } from '@/types/project/projectTasksViewModel.types';
@@ -26,7 +27,17 @@ const withTask = (task: IProjectTask) => {
   };
 };
 
-describe('allTasksReportsSlice status/priority colors', () => {
+describe('allTasksReportsSlice updates', () => {
+  it('updates the task name in flat and grouped report rows', () => {
+    const next = reducer(
+      withTask({ ...baseTask, name: 'Old name' }),
+      updateTaskName({ id: 'task-1', name: 'New name' })
+    );
+
+    expect(next.tasksList[0].name).toBe('New name');
+    expect(next.groupedTasks[0].tasks[0].name).toBe('New name');
+  });
+
   it('applies status updates with solid colors (strips socket alpha)', () => {
     const next = reducer(
       withTask({ ...baseTask }),

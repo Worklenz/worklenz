@@ -34,6 +34,7 @@ import {
   setSelectedPriorities,
   setSelectedAssignees,
   updateTaskAssignees,
+  updateTaskName,
   updateTaskStatus,
   updateTaskPriority,
 } from '@/features/reporting/allTasksReports/all-tasks-reports-slice';
@@ -146,8 +147,17 @@ const AllTasksReportsTable = () => {
       handleTaskReportUpdate(data);
     };
 
+    const handleTaskNameChange = (data: {
+      id?: string;
+      name?: string;
+      parent_task?: string | null;
+    } | null) => {
+      if (!data?.id || typeof data.name !== 'string') return;
+      dispatch(updateTaskName({ id: data.id, name: data.name }));
+      handleTaskReportUpdate(data);
+    };
+
     const taskReportUpdateEvents = [
-      SocketEvents.TASK_NAME_CHANGE,
       SocketEvents.TASK_LABELS_CHANGE,
       SocketEvents.TASK_START_DATE_CHANGE,
       SocketEvents.TASK_END_DATE_CHANGE,
@@ -158,6 +168,7 @@ const AllTasksReportsTable = () => {
 
     socket.on(SocketEvents.TASK_STATUS_CHANGE.toString(), handleStatusChange);
     socket.on(SocketEvents.TASK_PRIORITY_CHANGE.toString(), handlePriorityChange);
+    socket.on(SocketEvents.TASK_NAME_CHANGE.toString(), handleTaskNameChange);
     taskReportUpdateEvents.forEach(event => {
       socket.on(event.toString(), handleTaskReportUpdate);
     });
@@ -165,6 +176,7 @@ const AllTasksReportsTable = () => {
     return () => {
       socket.off(SocketEvents.TASK_STATUS_CHANGE.toString(), handleStatusChange);
       socket.off(SocketEvents.TASK_PRIORITY_CHANGE.toString(), handlePriorityChange);
+      socket.off(SocketEvents.TASK_NAME_CHANGE.toString(), handleTaskNameChange);
       taskReportUpdateEvents.forEach(event => {
         socket.off(event.toString(), handleTaskReportUpdate);
       });
