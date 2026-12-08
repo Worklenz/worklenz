@@ -37,6 +37,10 @@ describe('project visibility in aggregate responses', () => {
     await ProjectsController.getGrouped(request(), createMockResponse());
     const [sql, params] = query.mock.calls[0];
     expect(sql).toContain('p2.id = ANY(');
+    const nestedProjectQuery = sql.split('FROM projects p2')[1].split(') project_data')[0];
+    expect(nestedProjectQuery).toContain('p2.archived_for_team');
+    expect(nestedProjectQuery).toContain('project_id = p2.id');
+    expect(nestedProjectQuery).not.toContain('projects.id');
     expect(sql.match(/projects\.id = ANY\(\$\d+::UUID\[\]\)/g)).toHaveLength(2);
     expect(params.at(-1)).toEqual(['visible-project']);
   });
