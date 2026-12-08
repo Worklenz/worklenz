@@ -55,11 +55,8 @@ export const UtilizationTable: React.FC<UtilizationTableProps> = ({ members, loa
         dataIndex: 'role_name',
         key: 'role_name',
         width: 130,
-        render: (value: string | null) => (
-          <Text style={{ fontSize: 12, color: token.colorText }}>
-            {value || t('utilEmptyValue', { defaultValue: '—' })}
-          </Text>
-        ),
+        render: (value: string | null) =>
+          value || t('utilEmptyValue', { defaultValue: '—' }),
       },
       {
         title: t('utilColCapacity', { defaultValue: 'Capacity' }),
@@ -109,7 +106,7 @@ export const UtilizationTable: React.FC<UtilizationTableProps> = ({ members, loa
         ),
       },
     ],
-    [t, token.colorText]
+    [t]
   );
 
   const borderedColumns = columns.map((column) => ({
