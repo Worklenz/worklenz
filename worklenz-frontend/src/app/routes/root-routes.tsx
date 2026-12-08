@@ -33,18 +33,14 @@ const rootRoutes: RouteObject[] = [
     path: '/',
     element: <Navigate to="/auth/login" replace />,
   },
-  ...(import.meta.env.VITE_ENABLE_MCP === 'true'
-    ? [
-        {
-          path: '/worklenz/mcp/authorize',
-          element: (
-            <Suspense fallback={<SuspenseFallback />}>
-              <McpAuthorizePage />
-            </Suspense>
-          ),
-        },
-      ]
-    : []),
+  {
+    path: '/worklenz/mcp/authorize',
+    element: (
+      <Suspense fallback={<SuspenseFallback />}>
+        <McpAuthorizePage />
+      </Suspense>
+    ),
+  },
   {
     path: '/organization-invite',
     element: (

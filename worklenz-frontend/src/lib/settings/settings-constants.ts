@@ -156,20 +156,16 @@ export const settingsItems: SettingMenuItem[] = [
     icon: React.createElement(MobileOutlined),
     element: React.createElement(MobileAppSettings),
   },
-  ...(import.meta.env.VITE_ENABLE_MCP === 'true'
-    ? [
-        {
-          key: 'ai-assistants',
-          name: 'ai-assistants',
-          defaultValue: 'AI Assistants',
-          endpoint: 'ai-assistants',
-          groupKey: 'account-personal',
-          groupDefaultValue: 'Account & Personal',
-          icon: React.createElement(RobotOutlined),
-          element: React.createElement(AiAssistantsSettings),
-        },
-      ]
-    : []),
+  {
+    key: 'ai-assistants',
+    name: 'ai-assistants',
+    defaultValue: 'AI Assistants',
+    endpoint: 'ai-assistants',
+    groupKey: 'account-personal',
+    groupDefaultValue: 'Account & Personal',
+    icon: React.createElement(RobotOutlined),
+    element: React.createElement(AiAssistantsSettings),
+  },
   // Admin only items
   {
     key: 'clients',
