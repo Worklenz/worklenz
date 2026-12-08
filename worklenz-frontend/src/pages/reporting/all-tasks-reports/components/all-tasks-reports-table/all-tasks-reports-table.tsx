@@ -686,7 +686,7 @@ const AllTasksReportsTable = () => {
         style={
           {
             '--all-tasks-fixed-cell-bg': token.colorBgContainer,
-            '--all-tasks-row-hover-bg': token.colorPrimaryBg,
+            '--all-tasks-row-hover-bg': `color-mix(in srgb, ${token.colorBgContainer} 94%, ${token.colorTextBase} 6%)`,
           } as React.CSSProperties
         }
         onChange={handleTableChange}
