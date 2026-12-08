@@ -105,6 +105,11 @@
     "ok": "Zu Free wechseln",
     "cancel": "Aktuellen Plan behalten"
   },
+  "lkr": {
+    "perMonth": "/Monat",
+    "maxUsers": "Dieser Plan unterstützt bis zu {{count}} Benutzer. Reduzieren Sie die Anzahl der Benutzer, um fortzufahren.",
+    "usageLoadFailed": "Ihre aktiven Benutzer konnten nicht geladen werden, daher ist der Checkout nicht verfügbar."
+  },
   "offerUnavailable": "Ihr Upgrade-Angebot ist derzeit nicht verfügbar.",
   "retryOffer": "Erneut versuchen"
 }
