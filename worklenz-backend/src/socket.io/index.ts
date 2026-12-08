@@ -79,6 +79,7 @@ export function register(io: any, socket: Socket) {
   socket.use(guardSocketTeamScope(socket));
   socket.use(guardMemberSocketWrites(socket));
 
+
   // Bind the socket to the session user; never trust an id sent by the client
   socket.on(SocketEvents.LOGIN.toString(), () => {
     const id = getLoggedInUserIdFromSocket(socket);
