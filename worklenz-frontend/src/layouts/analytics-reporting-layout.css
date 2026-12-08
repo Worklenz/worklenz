@@ -1,17 +1,9 @@
 .advanced-report-table .ant-table-thead > tr > th {
-  text-align: left;
+  text-align: left !important;
 }
 
 .advanced-report-table .ant-table-thead > tr > th .ant-table-column-sorters {
   justify-content: flex-start !important;
-}
-
-.advanced-report-table
-  .ant-table-thead
-  > tr
-  > th[style*="text-align: right"]
-  .ant-table-column-sorters {
-  justify-content: flex-end !important;
 }
 
 .advanced-report-table .ant-table-thead .ant-table-column-title {
