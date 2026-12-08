@@ -1,0 +1,7 @@
+.analytics-reporting-layout .ant-table-thead > tr > th {
+  text-align: left !important;
+}
+
+.analytics-reporting-layout .ant-table-thead > tr > th .ant-table-column-sorters {
+  justify-content: flex-start !important;
+}

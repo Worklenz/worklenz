@@ -4,6 +4,7 @@ import { useAppSelector } from '@/hooks/useAppSelector';
 import { AnalyticsSidebar } from '@/components/reporting/analytics/AnalyticsSidebar';
 import GlobalUpgradeModal from '@/components/upgrade/GlobalUpgradeModal';
 import { ANALYTICS_BASE_PATH } from '@/lib/reporting/analytics-nav';
+import './analytics-reporting-layout.css';
 
 /**
  * Dedicated layout for Reporting & Analytics — uses the prototype list sidebar,
@@ -23,6 +24,7 @@ const AnalyticsReportingLayout = () => {
   return (
     <ConfigProvider wave={{ disabled: true }}>
       <div
+        className="analytics-reporting-layout"
         style={{
           display: 'flex',
           height: 'calc(100vh - 52px)',
