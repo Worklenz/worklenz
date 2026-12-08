@@ -9,6 +9,7 @@ import {
   Tooltip,
   Empty,
   Spin,
+  theme,
 } from '@/shared/antd-imports';
 import { DoubleRightOutlined } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
@@ -57,6 +58,7 @@ import TablePagination from '@/components/TablePagination';
 const TaskDrawer = React.lazy(() => import('@components/task-drawer/task-drawer'));
 
 const AllTasksReportsTable = () => {
+  const { token } = theme.useToken();
   const { t } = useTranslation('reporting-all-tasks');
   const dispatch = useAppDispatch();
   const { socket } = useSocket();
@@ -681,6 +683,12 @@ const AllTasksReportsTable = () => {
         loading={isLoading}
         pagination={false}
         scroll={{ x: 'max-content' }}
+        style={
+          {
+            '--all-tasks-fixed-cell-bg': token.colorBgContainer,
+            '--all-tasks-row-hover-bg': token.colorPrimaryBg,
+          } as React.CSSProperties
+        }
         onChange={handleTableChange}
         size="small"
         onRow={() => ({
