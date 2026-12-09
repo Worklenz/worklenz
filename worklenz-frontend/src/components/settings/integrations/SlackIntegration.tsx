@@ -220,6 +220,9 @@ export function SlackIntegration({ onStatusChange }: SlackIntegrationProps = {})
       onOk: async () => {
         try {
           await slackApiService.disconnect();
+          // Drop any status check started before the disconnect.
+          statusRequestRef.current += 1;
+          setHasStatusError(false);
           setIsConnected(false);
           setWorkspace(null);
           setChannels([]);

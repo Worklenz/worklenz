@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { slackApiService } from '@/api/slack/slack.api.service';
+import { Modal } from '@/shared/antd-imports';
 import { SlackIntegration, type SlackConnectionState } from './SlackIntegration';
 
 vi.mock('react-i18next', () => ({
@@ -16,6 +17,7 @@ vi.mock('@/api/slack/slack.api.service', () => ({
     getStatus: vi.fn(),
     getAllChannelConfigs: vi.fn(),
     getAvailableChannels: vi.fn(),
+    disconnect: vi.fn(),
   },
 }));
 // Captures the refresh that runs after the Slack workspace is connected.
@@ -27,7 +29,12 @@ vi.mock('./slack/useSlackWorkspaceConnect', () => ({
   },
 }));
 vi.mock('./slack', () => ({
-  SlackConnectedCard: () => <div>Connected card</div>,
+  SlackConnectedCard: ({ onDisconnect }: { onDisconnect: () => void }) => (
+    <div>
+      Connected card
+      <button onClick={onDisconnect}>Disconnect</button>
+    </div>
+  ),
   SlackDisconnectedCard: () => <div>Disconnected card</div>,
   SlackManageModal: () => null,
   SlackChannelFormModal: () => null,
@@ -91,5 +98,35 @@ describe('SlackIntegration status', () => {
     await act(async () => initial.reject(new Error('unavailable')));
     expect(screen.getByText('Connected card')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+  });
+
+  it('ignores a status check that finishes after a disconnect', async () => {
+    const user = userEvent.setup();
+    vi.mocked(slackApiService.getStatus).mockResolvedValueOnce({ connected: true } as never);
+    vi.mocked(slackApiService.disconnect).mockResolvedValue(undefined as never);
+    const confirm = vi.spyOn(Modal, 'confirm').mockImplementation(config => {
+      void config.onOk?.();
+      return { destroy: vi.fn(), update: vi.fn() } as never;
+    });
+    render(<SlackIntegration />);
+    expect(await screen.findByText('Connected card')).toBeInTheDocument();
+
+    // A refresh is still pending when the workspace is disconnected.
+    const pending = deferred<never>();
+    vi.mocked(slackApiService.getStatus).mockReturnValueOnce(pending.promise);
+    let refresh!: Promise<void>;
+    act(() => {
+      refresh = onWorkspaceConnected();
+    });
+    await user.click(screen.getByRole('button', { name: 'Disconnect' }));
+    expect(await screen.findByText('Disconnected card')).toBeInTheDocument();
+
+    await act(async () => {
+      pending.resolve({ connected: true } as never);
+      await refresh;
+    });
+    expect(screen.getByText('Disconnected card')).toBeInTheDocument();
+    expect(screen.queryByText('Connected card')).not.toBeInTheDocument();
+    confirm.mockRestore();
   });
 });
