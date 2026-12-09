@@ -555,7 +555,7 @@ const UpdateMemberDrawer = ({
             placeholder={t('memberNamePlaceholder', {
               defaultValue: 'Enter member name',
             })}
-            disabled={!canEditMemberDetails}
+            disabled={saving || !canEditMemberDetails}
           />
         </Form.Item>
 
@@ -571,7 +571,7 @@ const UpdateMemberDrawer = ({
               defaultValue: 'Select or search job title (Optional)',
             })}
             showSearch
-            disabled={!canEditMemberDetails}
+            disabled={saving || !canEditMemberDetails}
             filterOption={(input, option) =>
               String(option?.children || option?.label || '')
                 .toLowerCase()
@@ -656,7 +656,7 @@ const UpdateMemberDrawer = ({
             size="middle"
             placeholder={t('departmentPlaceholder', { defaultValue: 'Select department' })}
             showSearch
-            disabled={!canEditMemberDetails}
+            disabled={saving || !canEditMemberDetails}
             filterOption={(input, option) =>
               (option?.label as string)?.toLowerCase().includes(input.toLowerCase())
             }
@@ -678,7 +678,7 @@ const UpdateMemberDrawer = ({
             size="middle"
             placeholder={t('practicePlaceholder', { defaultValue: 'Select practice' })}
             showSearch
-            disabled={!canEditMemberDetails}
+            disabled={saving || !canEditMemberDetails}
             filterOption={(input, option) =>
               (option?.label as string)?.toLowerCase().includes(input.toLowerCase())
             }
@@ -701,7 +701,7 @@ const UpdateMemberDrawer = ({
             rules={[{ required: true }]}
           >
             <Select
-              disabled={!canEditRole}
+              disabled={saving || !canEditRole}
               options={translatedRoleOptions}
               optionRender={option => (
                 <Flex vertical gap={2} style={{ whiteSpace: 'normal', lineHeight: 1.4 }}>
@@ -739,7 +739,7 @@ const UpdateMemberDrawer = ({
               allowClear
               placeholder={t('selectManagerPlaceholder', { defaultValue: 'Select a Team Lead as manager' })}
               loading={loadingTeamLeads}
-              disabled={!canEditManager}
+              disabled={saving || !canEditManager}
               showSearch
               filterOption={(input, option) =>
                 (option?.label as string)?.toLowerCase().includes(input.toLowerCase())
@@ -768,7 +768,7 @@ const UpdateMemberDrawer = ({
               style={{ width: '100%' }}
               htmlType="submit"
               loading={saving}
-              disabled={!canEditMemberDetails}
+              disabled={saving || !canEditMemberDetails}
             >
               {t('updateButton', { defaultValue: 'Save Changes' })}
             </Button>
