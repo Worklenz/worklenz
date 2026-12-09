@@ -76,6 +76,21 @@ async function resolveName(table: "task_statuses" | "task_priorities" | "project
   }
 }
 
+/**
+ * Phrases the description's verb to match what actually happened, instead of a generic
+ * "changed" for every field. Label and assignee edits are additions/removals, not a value
+ * replacement, so the Audit Log should read "Label added"/"Label removed" accordingly.
+ */
+function describeFieldAction(attributeType: string, logType: string | undefined, fieldLabel: string): string {
+  if (attributeType === IActivityLogAttributeTypes.LABEL) {
+    return logType === IActivityLogChangeType.DELETE ? `${fieldLabel} removed` : `${fieldLabel} added`;
+  }
+  if (attributeType === IActivityLogAttributeTypes.ASSIGNEES) {
+    return logType === IActivityLogChangeType.UNASSIGN ? `${fieldLabel} removed` : `${fieldLabel} added`;
+  }
+  return `${fieldLabel} changed`;
+}
+
 /** Resolves old/new into human-readable text; IDs (status, priority, phase, label) are looked up by name. */
 async function resolveDisplayValues(activityLog: IActivityLog): Promise<[string | null, string | null]> {
   const { attribute_type, old_value, new_value, next_string, log_type } = activityLog;
@@ -121,13 +136,14 @@ async function writeTaskFieldAudit(activityLog: IActivityLog, label: string): Pr
     if (!context) return;
 
     const [oldValue, newValue] = await resolveDisplayValues(activityLog);
+    const action = describeFieldAction(activityLog.attribute_type as string, activityLog.log_type, label);
 
     logAuditEvent({
       organizationId: context.organizationId,
       teamId: context.teamId,
       actor: { userId: activityLog.user_id as string, name: context.actorName },
       eventType: AUDIT_EVENT_TYPE.TASK_UPDATED.id,
-      description: `Task "${context.taskName}": ${label} changed`,
+      description: `Task "${context.taskName}": ${action}`,
       oldValue,
       newValue,
     });

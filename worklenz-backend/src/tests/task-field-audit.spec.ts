@@ -113,7 +113,7 @@ describe("mirrorTaskFieldChangeToAuditLog", () => {
     );
   });
 
-  it("logs an assignment as null -> name, and an unassignment as name -> null", async () => {
+  it("logs an assignment as added (null -> name), and an unassignment as removed (name -> null)", async () => {
     mirrorTaskFieldChangeToAuditLog({
       ...baseLog,
       attribute_type: IActivityLogAttributeTypes.ASSIGNEES,
@@ -123,7 +123,11 @@ describe("mirrorTaskFieldChangeToAuditLog", () => {
     await flush();
     expect(mockedLogAuditEvent).toHaveBeenNthCalledWith(
       1,
-      expect.objectContaining({ oldValue: null, newValue: "Chamika Perera" })
+      expect.objectContaining({
+        oldValue: null,
+        newValue: "Chamika Perera",
+        description: 'Task "Fix login bug": Assignee added',
+      })
     );
 
     mirrorTaskFieldChangeToAuditLog({
@@ -135,7 +139,11 @@ describe("mirrorTaskFieldChangeToAuditLog", () => {
     await flush();
     expect(mockedLogAuditEvent).toHaveBeenNthCalledWith(
       2,
-      expect.objectContaining({ oldValue: "Chamika Perera", newValue: null })
+      expect.objectContaining({
+        oldValue: "Chamika Perera",
+        newValue: null,
+        description: 'Task "Fix login bug": Assignee removed',
+      })
     );
   });
 
@@ -149,7 +157,11 @@ describe("mirrorTaskFieldChangeToAuditLog", () => {
     await flush();
     expect(mockedLogAuditEvent).toHaveBeenNthCalledWith(
       1,
-      expect.objectContaining({ oldValue: null, newValue: "Urgent" })
+      expect.objectContaining({
+        oldValue: null,
+        newValue: "Urgent",
+        description: 'Task "Fix login bug": Label added',
+      })
     );
 
     mirrorTaskFieldChangeToAuditLog({
@@ -161,7 +173,11 @@ describe("mirrorTaskFieldChangeToAuditLog", () => {
     await flush();
     expect(mockedLogAuditEvent).toHaveBeenNthCalledWith(
       2,
-      expect.objectContaining({ oldValue: "Urgent", newValue: null })
+      expect.objectContaining({
+        oldValue: "Urgent",
+        newValue: null,
+        description: 'Task "Fix login bug": Label removed',
+      })
     );
   });
 
