@@ -18,7 +18,8 @@ export function getAddonSlotItems<K extends keyof AddonSlots>(
  * Returns a map of item key -> visible, only for items that declare the hook.
  */
 export function useAddonNavVisibility(): Record<string, boolean> {
-  const visibility: Record<string, boolean> = {};
+  // No prototype, so a key such as `constructor` can never resolve to an inherited value.
+  const visibility: Record<string, boolean> = Object.create(null);
   for (const item of getAddonSlotItems('navigationItems')) {
     if (item.useIsVisible) {
       // eslint-disable-next-line react-hooks/rules-of-hooks

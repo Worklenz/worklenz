@@ -13,6 +13,7 @@ export type NavRoutesType = {
   selfHostedExcluded?: boolean;
   teamLeadOnly?: boolean;
   guestExcluded?: boolean; // Hide for guest-only users
+  addonKey?: string; // Set for add-on routes so add-on visibility rules never touch core routes
   defaultLabel?: string; // Fallback label for routes without a navbar translation (add-ons)
 };
 
@@ -80,5 +81,6 @@ export const navRoutes: NavRoutesType[] = [
     freePlanFeature: item.freePlanFeature ?? false,
     guestExcluded: item.guestExcluded ?? true,
     defaultLabel: item.defaultLabel,
+    addonKey: item.key,
   })),
 ];
