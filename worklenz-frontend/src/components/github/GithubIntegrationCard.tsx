@@ -13,6 +13,7 @@ import {
   Tooltip,
   Typography,
   message,
+  theme,
 } from '@/shared/antd-imports';
 import {
   CheckCircleOutlined,
@@ -25,11 +26,25 @@ import logger from '@/utils/errorLogger';
 import { useGithubInstallResult } from './useGithubInstallResult';
 import { GithubSyncStatusDrawer } from './GithubSyncStatusDrawer';
 import { IntegrationTile } from '@/components/settings/integrations/IntegrationTile';
+import { useIsInIntegrationDetail } from '@/components/integration-center/integration-center-context';
+
+export interface GithubConnectionState {
+  loading: boolean;
+  failed: boolean;
+  status: IGithubStatus | null;
+}
+
+interface GithubIntegrationCardProps {
+  /** Reports the team connection state, e.g. to the Integration Center list. */
+  onStatusChange?: (state: GithubConnectionState) => void;
+}
 
 /** Team-level GitHub connection card for Settings > Integrations. */
-export const GithubIntegrationCard = () => {
+export const GithubIntegrationCard = ({ onStatusChange }: GithubIntegrationCardProps = {}) => {
+  const isInDetail = useIsInIntegrationDetail();
   const { t } = useTranslation('github-integration');
   const [messageApi, contextHolder] = message.useMessage();
+  const { token } = theme.useToken();
 
   const [status, setStatus] = useState<IGithubStatus | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -54,6 +69,10 @@ export const GithubIntegrationCard = () => {
   }, []);
 
   useGithubInstallResult(messageApi);
+
+  useEffect(() => {
+    onStatusChange?.({ loading: isLoading, failed: loadFailed, status });
+  }, [onStatusChange, isLoading, loadFailed, status]);
 
   useEffect(() => {
     void loadStatus();
@@ -155,19 +174,23 @@ export const GithubIntegrationCard = () => {
     if (!status.connected || !status.integration) {
       return (
         <Flex vertical gap={16} style={{ flex: 1 }}>
-          <Badge
-            status="default"
-            text={t('center.notConnected', {
-              ns: 'settings/integrations',
-              defaultValue: 'Not connected',
-            })}
-          />
-          <Typography.Paragraph style={{ margin: 0 }}>
-            {t('description', {
-              defaultValue:
-                'Link GitHub repositories to software projects to see branches, pull requests and commits on your issues.',
-            })}
-          </Typography.Paragraph>
+          {!isInDetail && (
+            <>
+              <Badge
+                status="default"
+                text={t('center.notConnected', {
+                  ns: 'settings/integrations',
+                  defaultValue: 'Not connected',
+                })}
+              />
+              <Typography.Paragraph style={{ margin: 0 }}>
+                {t('description', {
+                  defaultValue:
+                    'Link GitHub repositories to software projects to see branches, pull requests and commits on your issues.',
+                })}
+              </Typography.Paragraph>
+            </>
+          )}
           <Tooltip
             title={
               status.can_manage

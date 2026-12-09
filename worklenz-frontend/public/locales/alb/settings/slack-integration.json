@@ -143,7 +143,10 @@
   "connection": {
     "success": "Hapësira e punës së Slack u lidh me sukses!",
     "error": "Dështoi lidhja e hapësirës së punës së Slack",
-    "cancelled": "Instalimi i Slack u anulua"
+    "cancelled": "Instalimi i Slack u anulua",
+    "popupBlocked": "Lejoni dritaret kërcyese për Worklenz në shfletues dhe provoni përsëri.",
+    "statusFailed": "Lidhja me Slack nuk mund të kontrollohej.",
+    "retry": "Provo përsëri"
   },
   "integrationName": "Slack"
 }

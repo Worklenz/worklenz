@@ -143,7 +143,10 @@
   "connection": {
     "success": "Espace de travail Slack connecté avec succès !",
     "error": "Échec de la connexion à l'espace de travail Slack",
-    "cancelled": "Installation de Slack annulée"
+    "cancelled": "Installation de Slack annulée",
+    "popupBlocked": "Autorisez les fenêtres pop-up pour Worklenz dans votre navigateur, puis réessayez.",
+    "statusFailed": "Impossible de vérifier la connexion à Slack.",
+    "retry": "Réessayer"
   },
   "integrationName": "Slack"
 }

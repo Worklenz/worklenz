@@ -143,7 +143,10 @@
   "connection": {
     "success": "Slack workspace connected successfully!",
     "error": "Failed to connect Slack workspace",
-    "cancelled": "Slack installation cancelled"
+    "cancelled": "Slack installation cancelled",
+    "popupBlocked": "Allow pop-ups for Worklenz in your browser, then try again.",
+    "statusFailed": "Could not check the Slack connection.",
+    "retry": "Retry"
   },
   "integrationName": "Slack"
 }

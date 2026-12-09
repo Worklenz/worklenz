@@ -17,7 +17,9 @@
     "selectNotificationsPlaceholder": "Wybierz typy powiadomień...",
     "refresh": "Odśwież",
     "addButton": "Dodaj integrację",
-    "inviteBotTip": "Wskazówka: pamiętaj, aby najpierw zaprosić bota @Worklenz na swój kanał Slack!"
+    "inviteBotTip": "Wskazówka: pamiętaj, aby najpierw zaprosić bota @Worklenz na swój kanał Slack!",
+    "editTitle": "Edytuj kanał Slack",
+    "saveButton": "Zapisz"
   },
   "teams": {
     "title": "Zespoły Microsoftu",
@@ -44,7 +46,8 @@
   },
   "messages": {
     "integrationAdded": "Integracja ze Slackiem została pomyślnie dodana!",
-    "channelsRefreshed": "Kanały zostały odświeżone pomyślnie"
+    "channelsRefreshed": "Kanały zostały odświeżone pomyślnie",
+    "channelUpdated": "Zaktualizowano kanał Slack"
   },
   "errors": {
     "loadChannelsFailed": "Nie udało się załadować kanałów",
@@ -58,5 +61,11 @@
     "projectTitle": "Integracje · {{project}}",
     "loadError": "Nie udało się załadować Centrum integracji. Odśwież stronę, aby spróbować ponownie.",
     "reloadPage": "Odśwież stronę"
+  },
+  "buttonLabel": "Integracje",
+  "oauth": {
+    "connected": "Połączono integrację",
+    "cancelled": "Anulowano połączenie",
+    "failed": "Nie udało się nawiązać połączenia. Spróbuj ponownie."
   }
 }
