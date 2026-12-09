@@ -59,9 +59,6 @@ const TimeWiseFilter = () => {
     if (appliedCustomRange) {
       return `${dayjs(appliedCustomRange[0]).format(f)} - ${dayjs(appliedCustomRange[1]).format(f)}`;
     }
-    if (dateRange && dateRange.length === 2 && duration !== 'ALL_TIME') {
-      return `${t(selectedTimeFrame)} (${dayjs(dateRange[0]).format(f)} - ${dayjs(dateRange[1]).format(f)})`;
-    }
     return t(selectedTimeFrame);
   };
 
