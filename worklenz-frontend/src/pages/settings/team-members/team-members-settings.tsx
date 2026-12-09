@@ -42,7 +42,7 @@ import { BulkAssignOrganizationDrawer } from '@/components/settings/bulk-assign-
 import TimeOffCalendar from '@/components/schedule/task-timeline/TimeOffCalendar';
 import {
   toggleInviteMemberDrawer,
-  toggleUpdateMemberDrawer,
+  setUpdateMemberDrawerOpen,
 } from '@features/settings/member/memberSlice';
 import { ITeamMembersViewModel } from '@/types/teamMembers/teamMembersViewModel.types';
 import { ITeamMemberViewModel } from '@/types/teamMembers/teamMembersGetResponse.types';
@@ -416,7 +416,7 @@ const TeamMembersSettings = () => {
       setSelectedMemberId(memberId);
       setSelectedMemberRole(roleName || null);
       setSelectedMemberName(memberName || null);
-      dispatch(toggleUpdateMemberDrawer());
+      dispatch(setUpdateMemberDrawerOpen(true));
     },
     [dispatch]
   );
