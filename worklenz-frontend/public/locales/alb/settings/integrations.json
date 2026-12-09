@@ -68,7 +68,7 @@
     "repositoryCount_one": "{{count}} depo e lidhur",
     "repositoryCount_other": "{{count}} depo të lidhura",
     "linkedRepositories": "Depot e lidhura",
-    "privateRepository": "Private",
+    "privateRepository": "Privat",
     "notSetUp": "Nuk është konfiguruar për këtë instalim",
     "slackStepConnect": "Lidhni hapësirën tuaj të punës në Slack",
     "slackStepConnectHint": "Hap Slack në një dritare të re. Lidhja ndahet nga ekipi.",
