@@ -13,6 +13,8 @@ import type { IWorkLenzRequest } from "../interfaces/worklenz-request";
 import type { IWorkLenzResponse } from "../interfaces/worklenz-response";
 import idParamValidator from "../middlewares/validators/id-param-validator";
 import teamOwnerOrAdminValidator from "../middlewares/validators/team-owner-or-admin-validator";
+import { requireProjectPermission } from "../middlewares/validators/require-project-permission";
+import verifyProjectAccess from "../middlewares/verify-project-access";
 import { generateProjectKey } from "../utils/generate-project-key";
 import {
   createPresignedUrlWithClient,
@@ -40,6 +42,8 @@ export {
   safeControllerFunction,
   idParamValidator,
   teamOwnerOrAdminValidator,
+  requireProjectPermission,
+  verifyProjectAccess,
   generateProjectKey,
   createPresignedUrlWithClient,
   getProjectFileStorageKey,
