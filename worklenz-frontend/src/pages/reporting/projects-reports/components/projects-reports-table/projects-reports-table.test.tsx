@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { setField, setIndex, setOrder } from '@/features/reporting/projectReports/project-reports-slice';
+import { fetchProjectHealth } from '@/features/projects/lookups/projectHealth/projectHealthSlice';
 import ProjectsReportsTable from './projects-reports-table';
 
 const { dispatch, reportState } = vi.hoisted(() => ({
@@ -10,6 +11,7 @@ const { dispatch, reportState } = vi.hoisted(() => ({
     order: '', field: 'name', searchQuery: '', archived: false,
     selectedProjectStatuses: [], selectedProjectHealths: [], selectedProjectCategories: [],
     selectedProjectManagers: [], selectedClients: [], selectedProjectPriorities: [], teams: [],
+    projectHealths: [] as { id: string }[], projectHealthsLoading: false,
   },
 }));
 
@@ -21,6 +23,10 @@ vi.mock('@/hooks/useAppSelector', () => ({
   useAppSelector: (select: (state: unknown) => unknown) => select({
     projectReportsReducer: reportState,
     projectStatusesReducer: { projectStatuses: [], loading: false },
+    projectHealthReducer: {
+      projectHealths: reportState.projectHealths,
+      loading: reportState.projectHealthsLoading,
+    },
     projectReportsTableColumnsReducer: {
       name: true, lastActivity: true, status: true, priority: true, daysLeft: true,
       projectHealth: true, category: true, projectUpdate: true, client: true,
@@ -31,12 +37,30 @@ vi.mock('@/hooks/useAppSelector', () => ({
 vi.mock('@/socket/socketContext', () => ({ useSocket: () => ({ socket: null, connected: false }) }));
 vi.mock('@/hooks/useProjectRoomSync', () => ({ useProjectRoomSync: vi.fn() }));
 vi.mock('@/features/reporting/projectReports/projectReportsDrawer/ProjectReportsDrawer', () => ({ default: () => null }));
+vi.mock('@/features/projects/lookups/projectHealth/projectHealthSlice', () => ({
+  fetchProjectHealth: () => ({ type: 'projectHealth/fetchAll' }),
+}));
 
 describe('project report server sorting', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     reportState.field = 'name';
     reportState.order = '';
+    reportState.projectHealths = [];
+    reportState.projectHealthsLoading = false;
+  });
+
+  it('fetches project health options when the reports page loads without them', () => {
+    render(<ProjectsReportsTable />);
+
+    expect(dispatch).toHaveBeenCalledWith(fetchProjectHealth());
+  });
+
+  it('does not refetch project health options when they are already loaded', () => {
+    reportState.projectHealths = [{ id: 'health-good' }];
+    render(<ProjectsReportsTable />);
+
+    expect(dispatch).not.toHaveBeenCalledWith(fetchProjectHealth());
   });
 
   it.each([

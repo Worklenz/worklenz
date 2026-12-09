@@ -1,5 +1,4 @@
-import { Badge, Card, Dropdown, Flex, Menu, MenuProps, Typography } from '@/shared/antd-imports';
-import { useEffect, useState } from 'react';
+import { Badge, Dropdown, Flex, MenuProps, Typography } from '@/shared/antd-imports';
 import { DownOutlined } from '@/shared/antd-imports';
 import { colors } from '@/styles/colors';
 import './project-health-cell.css';
@@ -8,6 +7,8 @@ import { useAppSelector } from '@/hooks/useAppSelector';
 import { useSocket } from '@/socket/socketContext';
 import { SocketEvents } from '@/shared/socket-events';
 import { themeWiseColor } from '@utils/themeWiseColor';
+import { useAppDispatch } from '@/hooks/useAppDispatch';
+import { setProjectHealth } from '@/features/reporting/projectReports/project-reports-slice';
 
 interface HealthStatusDataType {
   value: string;
@@ -18,6 +19,7 @@ interface HealthStatusDataType {
 
 const ProjectHealthCell = ({ value, label, color, projectId }: HealthStatusDataType) => {
   const { t } = useTranslation('reporting-projects');
+  const dispatch = useAppDispatch();
   const { socket } = useSocket();
   const { projectHealths, loading } = useAppSelector(state => state.projectHealthReducer);
   const themeMode = useAppSelector(state => state.themeReducer.mode);
@@ -39,28 +41,27 @@ const ProjectHealthCell = ({ value, label, color, projectId }: HealthStatusDataT
   }));
 
   const onClick: MenuProps['onClick'] = e => {
-    if (!e.key || !projectId) return;
+    const selectedHealth = projectHealths.find(status => status.id === e.key);
+    if (!selectedHealth || !projectId) return;
+
+    dispatch(
+      setProjectHealth({
+        id: projectId,
+        health_id: selectedHealth.id,
+        name: selectedHealth.name,
+        color_code: selectedHealth.color_code,
+      })
+    );
 
     socket?.emit(
       SocketEvents.PROJECT_HEALTH_CHANGE.toString(),
       JSON.stringify({
         project_id: projectId,
-        health_id: e.key,
+        health_id: selectedHealth.id,
       })
     );
   };
 
-  // dropdown items
-  const projectHealthCellItems: MenuProps['items'] = [
-    {
-      key: '1',
-      label: (
-        <Card className="project-health-dropdown-card" bordered={false}>
-          <Menu className="project-health-menu" items={healthOptions} onClick={onClick} />
-        </Card>
-      ),
-    },
-  ];
   if (loading || projectHealths.length === 0) {
     return (
       <Flex
@@ -93,7 +94,7 @@ const ProjectHealthCell = ({ value, label, color, projectId }: HealthStatusDataT
   return (
     <Dropdown
       overlayClassName="project-health-dropdown"
-      menu={{ items: projectHealthCellItems }}
+      menu={{ items: healthOptions, onClick }}
       placement="bottomRight"
       trigger={['click']}
     >
