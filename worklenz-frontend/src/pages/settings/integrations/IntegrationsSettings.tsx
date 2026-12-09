@@ -151,7 +151,7 @@ function IntegrationsSettings() {
       </div>
       {getAddonSlotItems('integrationSettings').map(({ key, component: Component }) =>
         Component ? (
-          <Suspense key={key} fallback={<Spin tip={t('loading', { defaultValue: 'Loading' })} />}>
+          <Suspense key={key} fallback={<Spin aria-label={t('loading', { defaultValue: 'Loading' })} />}>
             <Component />
           </Suspense>
         ) : null
