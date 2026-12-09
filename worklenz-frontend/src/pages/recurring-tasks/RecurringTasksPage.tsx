@@ -13,6 +13,9 @@ import { useAuthService } from '@/hooks/useAuth';
 import { canUseFeature, hasBusinessFeatureAccess } from '@/utils/subscription-utils';
 import { UpgradeOverlayCard, useUpgradeMaskBackground } from '@/components/upgrade/FeatureUpgradePreview';
 import { IRecurringMode } from '@/types/tasks/task-recurring-schedule';
+import { useSocket } from '@/socket/socketContext';
+import { SocketEvents } from '@/shared/socket-events';
+import { useAppSelector } from '@/hooks/useAppSelector';
 
 const { Title } = Typography;
 
@@ -71,6 +74,81 @@ const RecurringTasksPage: React.FC = () => {
     fetchTasks(1, pageSize);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filters, selectedPriorityIds, sortField, sortOrder, hasBusinessAccess]);
+
+  // The task drawer edits a task's name, assignees, priority, time estimate and
+  // recurring schedule through socket events / REST calls that never touch this
+  // page's local `tasks` state, so without this the table only shows the new
+  // values after a manual refresh. Re-fetch the current page whenever a task
+  // that's visible in it changes, so the row catches up without a full reload.
+  const { socket } = useSocket();
+  const tasksRef = React.useRef(tasks);
+  React.useEffect(() => {
+    tasksRef.current = tasks;
+  }, [tasks]);
+  const pageRef = React.useRef(page);
+  React.useEffect(() => {
+    pageRef.current = page;
+  }, [page]);
+  const pageSizeRef = React.useRef(pageSize);
+  React.useEffect(() => {
+    pageSizeRef.current = pageSize;
+  }, [pageSize]);
+
+  const refreshTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const scheduleRefresh = React.useCallback(
+    (taskId?: string | null) => {
+      if (taskId && !tasksRef.current.some(task => task.id === taskId)) return;
+      if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
+      refreshTimerRef.current = setTimeout(() => {
+        refreshTimerRef.current = null;
+        fetchTasks(pageRef.current, pageSizeRef.current);
+      }, 300);
+    },
+    [fetchTasks]
+  );
+
+  React.useEffect(() => {
+    if (!socket) return;
+
+    const handleTaskChange = (data: { id?: string; task_id?: string } | null) => {
+      scheduleRefresh(data?.id || data?.task_id || null);
+    };
+
+    const events = [
+      SocketEvents.TASK_NAME_CHANGE,
+      SocketEvents.TASK_PRIORITY_CHANGE,
+      SocketEvents.TASK_TIME_ESTIMATION_CHANGE,
+      SocketEvents.TASK_ASSIGNEES_CHANGE,
+      SocketEvents.QUICK_ASSIGNEES_UPDATE,
+      SocketEvents.TASK_RECURRING_CHANGE,
+    ];
+
+    for (const event of events) {
+      socket.on(event.toString(), handleTaskChange);
+    }
+
+    return () => {
+      for (const event of events) {
+        socket.off(event.toString(), handleTaskChange);
+      }
+      if (refreshTimerRef.current) {
+        clearTimeout(refreshTimerRef.current);
+        refreshTimerRef.current = null;
+      }
+    };
+  }, [socket, scheduleRefresh]);
+
+  // Recurring schedule edits (recur type, interval, days) are saved over plain REST
+  // with no socket broadcast, so catch them when the drawer closes.
+  const showTaskDrawer = useAppSelector(state => state.taskDrawerReducer.showTaskDrawer);
+  const selectedDrawerTaskId = useAppSelector(state => state.taskDrawerReducer.selectedTaskId);
+  const wasShowingDrawerRef = React.useRef(showTaskDrawer);
+  React.useEffect(() => {
+    if (wasShowingDrawerRef.current && !showTaskDrawer) {
+      scheduleRefresh(selectedDrawerTaskId);
+    }
+    wasShowingDrawerRef.current = showTaskDrawer;
+  }, [showTaskDrawer, selectedDrawerTaskId, scheduleRefresh]);
 
   const handlePageChange = (newPage: number, newPageSize: number) => {
     setPage(newPage);
