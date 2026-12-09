@@ -9,6 +9,7 @@ import { ServerResponse } from "../models/server-response";
 import { NotificationsService } from "../services/notifications/notifications.service";
 import { claimAppSumoPopupSlot } from "../shared/appsumo-popup";
 import { slugify, sanitizePlainText } from "../shared/utils";
+import { ensureWorkspace } from "../shared/ensure-workspace";
 import { generateProjectKey } from "../utils/generate-project-key";
 import WorklenzControllerBase from "./worklenz-controller-base";
 
@@ -17,7 +18,13 @@ export default class ProfileSettingsController extends WorklenzControllerBase {
   public static async setup(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
     const q = `SELECT complete_account_setup($1, $2, $3) AS account;`;
     req.body.key = generateProjectKey(req.body.project_name, []) || null;
-    const result = await db.query(q, [req.user?.id, req.user?.team_id, JSON.stringify(req.body)]);
+
+    // Lazy signup: the workspace is created here, named from the wizard's organization step.
+    const teamId = await ensureWorkspace(req, req.body.team_name);
+    if (!teamId)
+      return res.status(200).send(new ServerResponse(false, null, "Account setup failed! Please try again"));
+
+    const result = await db.query(q, [req.user?.id, teamId, JSON.stringify(req.body)]);
     const [data] = result.rows;
 
     if (!data)

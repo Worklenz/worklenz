@@ -1,3 +1,4 @@
+import { withRegistrationContext } from "../../shared/registration-context";
 import GoogleStrategy from "passport-google-oauth20";
 import { sendWelcomeEmail } from "../../shared/email-templates";
 import { log_error } from "../../shared/utils";
@@ -69,7 +70,7 @@ async function handleGoogleLogin(req: Request, _accessToken: string, _refreshTok
 
     // Register new user
     const q2 = `SELECT register_google_user($1) AS user;`;
-    const result2 = await db.query(q2, [JSON.stringify(body)]);
+    const result2 = await db.query(q2, [JSON.stringify(withRegistrationContext(body))]);
     const [data] = result2.rows;
 
     sendWelcomeEmail(data.user.email, body.displayName);

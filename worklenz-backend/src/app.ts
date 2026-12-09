@@ -253,6 +253,19 @@ app.use(skipForMcp(passport.session()));
 // Flash messages
 app.use(flash());
 
+const WORKSPACE_LESS_ALLOWED_PREFIXES = [
+  "/settings/setup",
+  "/settings/profile",
+  "/onboarding/account-setup",
+  "/project-templates/worklenz-templates",
+  "/teams/invites",
+];
+
+function isWorkspaceLessAllowedPath(path: string, method: string): boolean {
+  if (method !== "GET" && method !== "POST") return false;
+  return WORKSPACE_LESS_ALLOWED_PREFIXES.some(prefix => path === prefix || path.startsWith(`${prefix}/`));
+}
+
 // Auth check middleware
 async function isLoggedIn(req: Request, res: Response, next: NextFunction) {
   // Allow client portal invitation routes to bypass authentication
@@ -280,6 +293,18 @@ async function isLoggedIn(req: Request, res: Response, next: NextFunction) {
 
   try {
     const sessionUser = (req as IWorkLenzRequest).user;
+
+    // A user who has not created or joined a workspace yet may only use the account setup and
+    // invitation endpoints; everything else needs a team.
+    if (sessionUser?.needs_workspace) {
+      if (isWorkspaceLessAllowedPath(req.path, req.method)) return next();
+      return res.status(403).send({
+        success: false,
+        message: "Create or join a workspace to continue.",
+        body: { code: "NEEDS_WORKSPACE" },
+      });
+    }
+
     const result = await db.query(
       `SELECT 1
        FROM team_members

@@ -1,3 +1,4 @@
+import { withRegistrationContext } from "../shared/registration-context";
 import bcrypt from "bcrypt";
 import crypto from "crypto";
 import passport from "passport";
@@ -598,7 +599,7 @@ export default class AuthController extends WorklenzControllerBase {
           picture: profile.picture
         };
 
-        const registerResult = await db.query("SELECT register_google_user($1) AS user;", [JSON.stringify(googleUserData)]);
+        const registerResult = await db.query("SELECT register_google_user($1) AS user;", [JSON.stringify(withRegistrationContext(googleUserData))]);
         user = registerResult.rows[0].user;
       }
 

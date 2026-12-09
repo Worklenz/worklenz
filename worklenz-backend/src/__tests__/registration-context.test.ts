@@ -1,0 +1,71 @@
+import { isInviteFirstSignupEnabled, isLazyWorkspaceSignupEnabled, withRegistrationContext } from "../shared/registration-context";
+
+const originalInviteFirst = process.env.INVITE_FIRST_SIGNUP;
+const originalLazy = process.env.LAZY_WORKSPACE_SIGNUP;
+const originalMode = process.env.WORKLENZ_DEPLOYMENT_MODE;
+
+const restore = (key: string, value: string | undefined): void => {
+  if (value === undefined) delete process.env[key];
+  else process.env[key] = value;
+};
+
+afterEach(() => {
+  restore("INVITE_FIRST_SIGNUP", originalInviteFirst);
+  restore("LAZY_WORKSPACE_SIGNUP", originalLazy);
+  restore("WORKLENZ_DEPLOYMENT_MODE", originalMode);
+});
+
+describe("isInviteFirstSignupEnabled", () => {
+  it.each([undefined, "", "false", "0", "yes"])("is off for %p", value => {
+    restore("INVITE_FIRST_SIGNUP", value);
+    expect(isInviteFirstSignupEnabled()).toBe(false);
+  });
+
+  it.each(["true", " TRUE "])("is on for %p", value => {
+    process.env.INVITE_FIRST_SIGNUP = value;
+    expect(isInviteFirstSignupEnabled()).toBe(true);
+  });
+});
+
+describe("isLazyWorkspaceSignupEnabled", () => {
+  it("requires invite-first signup as well", () => {
+    delete process.env.INVITE_FIRST_SIGNUP;
+    process.env.LAZY_WORKSPACE_SIGNUP = "true";
+    expect(isLazyWorkspaceSignupEnabled()).toBe(false);
+
+    process.env.INVITE_FIRST_SIGNUP = "true";
+    expect(isLazyWorkspaceSignupEnabled()).toBe(true);
+  });
+
+  it("is off by default", () => {
+    process.env.INVITE_FIRST_SIGNUP = "true";
+    delete process.env.LAZY_WORKSPACE_SIGNUP;
+    expect(isLazyWorkspaceSignupEnabled()).toBe(false);
+  });
+});
+
+describe("withRegistrationContext", () => {
+  it("adds the flag and deployment mode without dropping body fields", () => {
+    process.env.INVITE_FIRST_SIGNUP = "true";
+    process.env.LAZY_WORKSPACE_SIGNUP = "true";
+    process.env.WORKLENZ_DEPLOYMENT_MODE = "cloud";
+    expect(withRegistrationContext({ email: "a@b.com" })).toEqual({
+      email: "a@b.com",
+      invite_first: "true",
+      lazy_workspace: "true",
+      deployment_mode: "cloud",
+    });
+  });
+
+  it("defaults to legacy signup on self-hosted installs", () => {
+    delete process.env.INVITE_FIRST_SIGNUP;
+    delete process.env.WORKLENZ_DEPLOYMENT_MODE;
+    expect(withRegistrationContext({})).toEqual({ invite_first: "false", lazy_workspace: "false", deployment_mode: "self_hosted" });
+  });
+
+  it("cannot be overridden by client-supplied body keys", () => {
+    delete process.env.INVITE_FIRST_SIGNUP;
+    const result = withRegistrationContext({ invite_first: "true", deployment_mode: "cloud" });
+    expect(result.invite_first).toBe("false");
+  });
+});

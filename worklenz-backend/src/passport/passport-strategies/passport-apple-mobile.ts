@@ -1,3 +1,4 @@
+import { withRegistrationContext } from "../../shared/registration-context";
 import { Strategy as CustomStrategy } from "passport-custom";
 import { Request } from "express";
 import jwt from "jsonwebtoken";
@@ -249,7 +250,7 @@ async function handleAppleMobileAuth(req: Request, done: any) {
       // Register new user via database function
       const registerResult = await db.query(
         "SELECT register_apple_user($1) AS user;",
-        [JSON.stringify(appleUserData)]
+        [JSON.stringify(withRegistrationContext(appleUserData))]
       );
 
       const { user } = registerResult.rows[0];

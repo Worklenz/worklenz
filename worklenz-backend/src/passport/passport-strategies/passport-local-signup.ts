@@ -1,3 +1,4 @@
+import { withRegistrationContext } from "../../shared/registration-context";
 import { verifyRegistrationInvitationToken } from "../../shared/registration-invitation-token";
 import bcrypt from "bcrypt";
 import { Strategy as LocalStrategy } from "passport-local";
@@ -51,7 +52,7 @@ async function registerUser(password: string, team_id: string, name: string, tea
     invitation_id,
   };
 
-  const result = await db.query(q, [JSON.stringify(body)]);
+  const result = await db.query(q, [JSON.stringify(withRegistrationContext(body))]);
   const [data] = result.rows;
   return data.user;
 }

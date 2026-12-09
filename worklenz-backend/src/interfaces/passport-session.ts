@@ -28,6 +28,8 @@ export interface IPassportSession extends IUser {
   socket_id?: string;
   is_expired?: boolean;
   owner_id?: string;
+  /** True for a user with no workspace yet (lazy signup); they must finish account setup first. */
+  needs_workspace?: boolean;
   subscription_status?: string;
   mobile_app_banner_dismissed?: boolean;
   appsumo_popup_frequency_days?: number;

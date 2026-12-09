@@ -4,6 +4,7 @@ import { IWorkLenzRequest } from "../interfaces/worklenz-request";
 import { IWorkLenzResponse } from "../interfaces/worklenz-response";
 import { ServerResponse } from "../models/server-response";
 import { LOG_DESCRIPTIONS } from "../shared/constants";
+import { ensureWorkspace } from "../shared/ensure-workspace";
 import { IO } from "../shared/io";
 import ProjectTemplatesControllerBase from "./project-templates/project-templates-base";
 
@@ -37,7 +38,8 @@ export default class OnboardingController extends ProjectTemplatesControllerBase
       (req.body || {}) as ISetupAccountFromTemplateBody;
 
     const userId = req.user?.id;
-    const teamId = req.user?.team_id;
+    // Lazy signup: create the workspace now if the user does not have one yet.
+    const teamId = userId ? await ensureWorkspace(req, team_name) : null;
 
     if (!userId || !teamId) {
       return res
