@@ -6,6 +6,7 @@ import { CrownOutlined } from '@ant-design/icons';
 import { createPortal } from 'react-dom';
 
 import InviteTeamMembers from '../../components/common/invite-team-members/InviteTeamMembers';
+import { useAddonNavVisibility } from '@/addons/addon-slots';
 import MobileMenuButton from './mobile-menu/MobileMenuButton';
 import NavbarLogo from './NavbarLogo';
 import NotificationButton from '../../components/navbar/notifications/notifications-drawer/notification/notification-button';
@@ -61,6 +62,7 @@ const Navbar = () => {
   const authService = useAuthService();
   const currentSession = useMemo(() => authService.getCurrentSession(), [authService]);
   const isOwnerOrAdmin = useMemo(() => authService.isOwnerOrAdmin(), [authService]);
+  const addonNavVisibility = useAddonNavVisibility();
   const { permissions: organizationPermissions } = useOrganizationPermissions();
   const currentRole = useMemo(() => getSessionRoleName(currentSession), [currentSession]);
   const isFreePlan = currentSession?.subscription_type === ISUBSCRIPTION_TYPE.FREE;
@@ -215,7 +217,11 @@ const Navbar = () => {
     const isTeamLead = currentSession?.role_name ? isTeamLeadRole(currentSession.role_name) : false;
 
     return navRoutesList.filter(route => {
-      if (route.adminOnly && !isOwnerOrAdmin) return false;
+      // Add-on items can decide their own visibility (e.g. per-member access grants).
+      const addonVisible = route.addonKey ? addonNavVisibility[route.addonKey] : undefined;
+      if (addonVisible !== undefined) {
+        if (!addonVisible) return false;
+      } else if (route.adminOnly && !isOwnerOrAdmin) return false;
       if (route.requiredPermission && !organizationPermissions.includes(route.requiredPermission)) {
         return false;
       }
@@ -224,7 +230,14 @@ const Navbar = () => {
       if (route.guestExcluded && shouldHideGuestHome) return false; // Hide Home for guest-only users
       return true;
     });
-  }, [navRoutesList, isOwnerOrAdmin, organizationPermissions, currentSession, shouldHideGuestHome]);
+  }, [
+    navRoutesList,
+    isOwnerOrAdmin,
+    organizationPermissions,
+    currentSession,
+    shouldHideGuestHome,
+    addonNavVisibility,
+  ]);
 
   const visibleRoutes = useMemo(() => {
     return filteredRoutes
