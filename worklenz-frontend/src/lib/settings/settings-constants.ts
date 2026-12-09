@@ -97,7 +97,7 @@ type SettingMenuItem = {
 // settings all element items use for sidebar and routes
 const addonSettingsItems: SettingMenuItem[] = getAddonSlotItems('settingsPages').map(item => ({
   key: item.key,
-  name: item.key,
+  name: item.labelKey ?? item.key,
   defaultValue: item.defaultLabel ?? item.key,
   endpoint: item.path ?? item.key,
   groupKey: item.groupKey ?? 'financial-billing',

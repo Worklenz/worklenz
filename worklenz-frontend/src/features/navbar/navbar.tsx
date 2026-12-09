@@ -218,7 +218,7 @@ const Navbar = () => {
 
     return navRoutesList.filter(route => {
       // Add-on items can decide their own visibility (e.g. per-member access grants).
-      const addonVisible = addonNavVisibility[route.name];
+      const addonVisible = route.addonKey ? addonNavVisibility[route.addonKey] : undefined;
       if (addonVisible !== undefined) {
         if (!addonVisible) return false;
       } else if (route.adminOnly && !isOwnerOrAdmin) return false;
