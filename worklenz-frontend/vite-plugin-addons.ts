@@ -113,6 +113,7 @@ export const addonRoutes = [];
 export const addonSlots = {};
 export const addonReducers = {};
 export const addonMiddlewares = [];
+export const addonLocales = {};
 `;
       }
 
@@ -121,6 +122,7 @@ export const addonMiddlewares = [];
       const slotObjects: string[] = [];
       const reducerSpreads: string[] = [];
       const middlewareSpreads: string[] = [];
+      const localeEntries: string[] = [];
 
       enabledAddonIds.forEach((addonId, index) => {
         const safeVar = `addon_${addonId.replace(/[^a-zA-Z0-9]/g, '_')}_${index}`;
@@ -170,6 +172,23 @@ export const addonMiddlewares = [];
           slotObjects.push(`${safeVar}_slots`);
         }
 
+        // Locale bundles: <addon>/frontend/locales/<lang>.json, registered under the add-on id as namespace
+        const localesDir = path.join(frontendDir, 'locales');
+        if (fs.existsSync(localesDir)) {
+          const langEntries: string[] = [];
+          fs.readdirSync(localesDir)
+            .filter(file => file.endsWith('.json'))
+            .forEach((file, fileIndex) => {
+              const lang = file.replace(/\.json$/, '');
+              const normPath = path.join(localesDir, file).replace(/\\/g, '/');
+              importStatements.push(`import ${safeVar}_locale_${fileIndex} from '${normPath}';`);
+              langEntries.push(`${JSON.stringify(lang)}: ${safeVar}_locale_${fileIndex}`);
+            });
+          if (langEntries.length > 0) {
+            localeEntries.push(`${JSON.stringify(addonId)}: { ${langEntries.join(', ')} }`);
+          }
+        }
+
         // Check store
         const storeFile = ['store.ts', 'store.js'].map(f => path.join(frontendDir, f)).find(f => fs.existsSync(f));
         if (storeFile) {
@@ -214,6 +233,10 @@ export const addonReducers = {
 export const addonMiddlewares = [
   ${middlewareSpreads.join(',\n  ')}
 ];
+
+export const addonLocales = {
+  ${localeEntries.join(',\n  ')}
+};
 `;
     },
   };

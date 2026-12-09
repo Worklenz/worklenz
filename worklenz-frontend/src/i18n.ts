@@ -2,6 +2,7 @@ import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
 import HttpApi from 'i18next-http-backend';
+import { addonLocales } from 'virtual:addons-registry';
 
 i18n
   .use(HttpApi)
@@ -28,9 +29,20 @@ i18n
       loadPath: '/locales/{{lng}}/{{ns}}.json?v=20261207-ltd-upgrade-features',
     },
 
+    // Add-on bundles are registered in memory below, alongside the HTTP-loaded namespaces.
+    partialBundledLanguages: true,
+
     react: {
       useSuspense: false,
     },
   });
+
+// Register add-on translations under the add-on id as namespace. Languages an add-on does
+// not ship fall back to English through `fallbackLng`.
+for (const [namespace, bundles] of Object.entries(addonLocales ?? {})) {
+  for (const [language, resources] of Object.entries(bundles)) {
+    i18n.addResourceBundle(language, namespace, resources, true, true);
+  }
+}
 
 export default i18n;

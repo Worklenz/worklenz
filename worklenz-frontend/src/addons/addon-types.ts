@@ -48,4 +48,6 @@ export interface AddonRegistry {
   addonSlots: AddonSlots;
   addonReducers: Record<string, Reducer<any, any>>;
   addonMiddlewares: Middleware[];
+  /** Translation bundles keyed by add-on id (the i18n namespace), then by language. */
+  addonLocales: Record<string, Record<string, Record<string, unknown>>>;
 }
