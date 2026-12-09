@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Alert, Button, Modal, Form, message } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
 
@@ -163,9 +163,14 @@ export function SlackIntegration({ onStatusChange }: SlackIntegrationProps = {})
   ]);
 
   // Memoized API calls
+  // Only the latest status check may update the state, so an earlier request
+  // that finishes late cannot overwrite a newer result.
+  const statusRequestRef = useRef(0);
   const checkSlackConnection = useCallback(async () => {
+    const request = ++statusRequestRef.current;
     try {
       const response = await slackApiService.getStatus();
+      if (request !== statusRequestRef.current) return;
       setIsConnected(response.connected);
       setWorkspace(response.workspace || null);
       setHasStatusError(false);
@@ -176,6 +181,7 @@ export function SlackIntegration({ onStatusChange }: SlackIntegrationProps = {})
       }
     } catch (error) {
       logger.error('Failed to check Slack connection', error);
+      if (request !== statusRequestRef.current) return;
       setHasStatusError(true);
       setHasCheckedConnection(true);
     }
@@ -324,10 +330,38 @@ export function SlackIntegration({ onStatusChange }: SlackIntegrationProps = {})
     [editingChannel, handleUpdateChannel, handleAddChannel]
   );
 
+  const retryStatusCheck = async () => {
+    setIsRetryingStatus(true);
+    try {
+      await Promise.all([checkSlackConnection(), loadChannelConfigurations()]);
+    } finally {
+      setIsRetryingStatus(false);
+    }
+  };
+
+  // Shown whenever the last status check failed, whatever the last known state was.
+  const statusErrorAlert =
+    hasBusinessAccess && hasStatusError ? (
+      <Alert
+        type="warning"
+        showIcon
+        style={{ marginBottom: 16 }}
+        message={t('connection.statusFailed', {
+          defaultValue: 'Could not check the Slack connection.',
+        })}
+        action={
+          <Button size="small" loading={isRetryingStatus} onClick={() => void retryStatusCheck()}>
+            {t('connection.retry', { defaultValue: 'Retry' })}
+          </Button>
+        }
+      />
+    ) : null;
+
   if (isConnected) {
     return (
       <>
         {contextHolder}
+        {statusErrorAlert}
         <SlackConnectedCard
           workspace={workspace}
           channels={channels}
@@ -360,32 +394,12 @@ export function SlackIntegration({ onStatusChange }: SlackIntegrationProps = {})
     );
   }
 
-  const retryStatusCheck = async () => {
-    setIsRetryingStatus(true);
-    try {
-      await Promise.all([checkSlackConnection(), loadChannelConfigurations()]);
-    } finally {
-      setIsRetryingStatus(false);
-    }
-  };
-
   // The status could not be loaded, so don't claim the workspace is disconnected.
-  if (hasBusinessAccess && hasStatusError) {
+  if (statusErrorAlert) {
     return (
       <>
         {contextHolder}
-        <Alert
-          type="warning"
-          showIcon
-          message={t('connection.statusFailed', {
-            defaultValue: 'Could not check the Slack connection.',
-          })}
-          action={
-            <Button size="small" loading={isRetryingStatus} onClick={() => void retryStatusCheck()}>
-              {t('connection.retry', { defaultValue: 'Retry' })}
-            </Button>
-          }
-        />
+        {statusErrorAlert}
       </>
     );
   }
