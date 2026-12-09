@@ -35,6 +35,8 @@ export interface AddonSlots {
   projectListColumns?: AddonSlotItem[];
   navigationItems?: AddonSlotItem[];
   integrationSettings?: AddonSlotItem[];
+  /** Rendered in the project drawer's basic info section; receives ProjectDrawerSectionProps. */
+  projectDrawerSections?: AddonSlotItem[];
   [customSlotName: string]: AddonSlotItem[] | undefined;
 }
 
@@ -48,4 +50,12 @@ export interface AddonRegistry {
   addonSlots: AddonSlots;
   addonReducers: Record<string, Reducer<any, any>>;
   addonMiddlewares: Middleware[];
+}
+
+/** Props every project drawer section receives from core. */
+export interface ProjectDrawerSectionProps {
+  project: import('@/types/project/projectViewModel.types').IProjectViewModel | null;
+  editMode: boolean;
+  disabled: boolean;
+  form: import('antd').FormInstance;
 }

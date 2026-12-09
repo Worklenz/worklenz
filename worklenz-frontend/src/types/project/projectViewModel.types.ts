@@ -30,6 +30,10 @@ export interface IProjectPermissions {
 }
 
 export interface IProjectViewModel extends IProject {
+  /** Added by add-ons (Worklenz ID, CRM handoffs) when they are installed. */
+  worklenz_id?: string | null;
+  crm_deal_id?: string | null;
+  crm_metadata?: Record<string, unknown> | null;
   task_role_permissions?: { create_tasks: boolean; edit_tasks: boolean; delete_tasks: boolean; comment: boolean };
   status_category_order?: StatusCategoryOrder | null;
   key?: string;

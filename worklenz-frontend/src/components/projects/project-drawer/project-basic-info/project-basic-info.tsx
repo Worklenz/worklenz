@@ -1,6 +1,7 @@
 import { ColorPicker, Form, FormInstance, Input } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
 
+import { getAddonSlotItems } from '@/addons/addon-slots';
 import { IProjectViewModel } from '@/types/project/projectViewModel.types';
 
 interface ProjectBasicInfoProps {
@@ -29,6 +30,12 @@ const ProjectBasicInfo = ({ editMode, project, form, disabled }: ProjectBasicInf
         <Form.Item name="key" label={t('key')}>
           <Input placeholder={t('enterProjectKey')} value={project?.key} disabled={disabled} />
         </Form.Item>
+      )}
+
+      {getAddonSlotItems('projectDrawerSections').map(({ key, component: Section }) =>
+        Section ? (
+          <Section key={key} project={project} editMode={editMode} disabled={disabled} form={form} />
+        ) : null
       )}
 
       <Form.Item name="color_code" label={t('projectColor')} layout="horizontal" required>

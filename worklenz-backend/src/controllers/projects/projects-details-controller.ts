@@ -62,6 +62,8 @@ export default class ProjectsDetailsController extends WorklenzControllerBase {
              projects.phase_assignees_enabled,
              projects.members_can_view_client_team,
              to_jsonb(projects)->>'worklenz_id' AS worklenz_id,
+             to_jsonb(projects)->>'crm_deal_id' AS crm_deal_id,
+             to_jsonb(projects)->'crm_metadata' AS crm_metadata,
              projects.restrict_tasks_to_assignee,
              projects.auto_assign_subtask_phase,
              (SELECT task_list_group_by FROM project_members WHERE project_id = $1 AND team_member_id = (SELECT id FROM team_members WHERE user_id = $3 AND team_id = $2 LIMIT 1)) AS task_list_group_by,
