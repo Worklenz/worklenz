@@ -3,6 +3,7 @@
   "manage": "Manage",
   "comingSoon": "Coming Soon",
   "availableSoon": "Available Soon",
+  "loading": "Loading",
   "aiAssistants": {
     "title": "AI Assistants (MCP)",
     "description": "Connect Claude, Cursor, and other MCP-compatible AI assistants and manage active workspace access."

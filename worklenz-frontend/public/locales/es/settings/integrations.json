@@ -2,6 +2,7 @@
   "connect": "Conectar",
   "comingSoon": "Próximamente",
   "availableSoon": "Próximamente",
+  "loading": "Cargando",
   "slack": {
     "title": "flojo",
     "description": "Integre Slack para recibir notificaciones en tiempo real, crear tareas y sincronizar su equipo."
