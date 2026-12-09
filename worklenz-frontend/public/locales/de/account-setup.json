@@ -248,5 +248,15 @@
     "clientCommunication": "Mit Kunden in Verbindung bleiben",
     "timeTracking": "Projektstunden überwachen",
     "other": "Etwas anderes"
-  }
+  },
+  "joinTeamTitle": "Ihre Kolleginnen und Kollegen nutzen Worklenz bereits",
+  "joinTeamSubtitle": "Fragen Sie den Beitritt zu einem bestehenden Arbeitsbereich für Ihre E-Mail-Domain an.",
+  "requestToJoin": "Beitritt anfragen",
+  "joinRequestPending": "Anfrage ausstehend",
+  "joinRequestSent": "Anfrage gesendet. Ein Administrator wird sie prüfen.",
+  "joinRequestSentHint": "In der Zwischenzeit können Sie fortfahren und Ihren eigenen Arbeitsbereich erstellen.",
+  "joinRequestFailed": "Ihre Anfrage konnte nicht gesendet werden. Bitte versuchen Sie es erneut.",
+  "joinMemberCount_one": "{{count}} Mitglied",
+  "joinMemberCount_other": "{{count}} Mitglieder",
+  "createNewWorkspaceInstead": "Stattdessen einen neuen Arbeitsbereich erstellen"
 }

@@ -2,5 +2,15 @@
   "googleOneTapFailed": "No se pudo completar el inicio de sesión con Google. Utiliza otro método de acceso.",
   "loggingOut": "Cerrando sesión...",
   "authenticating": "Autenticando...",
-  "gettingThingsReady": "Preparando todo para ti..."
+  "gettingThingsReady": "Preparando todo para ti...",
+  "verifyEmailBanner": "Confirma tu dirección de correo. Revisa tu bandeja de entrada para encontrar el enlace de verificación.",
+  "resendVerificationEmail": "Reenviar correo",
+  "verificationEmailSent": "Correo de verificación enviado.",
+  "verificationEmailSentShort": "Enviado",
+  "verificationEmailFailed": "No se pudo enviar el correo de verificación.",
+  "emailVerifiedTitle": "Correo confirmado",
+  "emailVerifiedSubtitle": "Gracias, tu dirección de correo ya está verificada.",
+  "emailVerifyInvalidTitle": "Este enlace no es válido o ha caducado",
+  "emailVerifyInvalidSubtitle": "Inicia sesión y solicita un nuevo correo de verificación.",
+  "continue": "Continuar"
 }

@@ -248,5 +248,15 @@
     "clientCommunication": "Rimani connesso con i clienti",
     "timeTracking": "Monitorare le ore del progetto",
     "other": "Qualcos'altro"
-  }
+  },
+  "joinTeamTitle": "I tuoi colleghi sono già su Worklenz",
+  "joinTeamSubtitle": "Chiedi di unirti a uno spazio di lavoro esistente per il tuo dominio email.",
+  "requestToJoin": "Chiedi di unirti",
+  "joinRequestPending": "Richiesta in sospeso",
+  "joinRequestSent": "Richiesta inviata. Un amministratore la esaminerà.",
+  "joinRequestSentHint": "Nel frattempo puoi continuare creando il tuo spazio di lavoro.",
+  "joinRequestFailed": "Impossibile inviare la richiesta. Riprova.",
+  "joinMemberCount_one": "{{count}} membro",
+  "joinMemberCount_other": "{{count}} membri",
+  "createNewWorkspaceInstead": "Crea invece un nuovo spazio di lavoro"
 }

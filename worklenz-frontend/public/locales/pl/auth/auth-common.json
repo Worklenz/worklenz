@@ -2,5 +2,15 @@
   "googleOneTapFailed": "Nie udało się zalogować przez Google. Użyj innej metody logowania.",
   "loggingOut": "Wylogowanie...",
   "authenticating": "Uwierzytelnianie...",
-  "gettingThingsReady": "Przygotowuję dla Ciebie wszystko..."
+  "gettingThingsReady": "Przygotowuję dla Ciebie wszystko...",
+  "verifyEmailBanner": "Potwierdź swój adres e-mail. Link weryfikacyjny znajdziesz w skrzynce odbiorczej.",
+  "resendVerificationEmail": "Wyślij e-mail ponownie",
+  "verificationEmailSent": "Wysłano e-mail weryfikacyjny.",
+  "verificationEmailSentShort": "Wysłano",
+  "verificationEmailFailed": "Nie udało się wysłać e-maila weryfikacyjnego.",
+  "emailVerifiedTitle": "E-mail potwierdzony",
+  "emailVerifiedSubtitle": "Dziękujemy, Twój adres e-mail został zweryfikowany.",
+  "emailVerifyInvalidTitle": "Ten link jest nieprawidłowy lub wygasł",
+  "emailVerifyInvalidSubtitle": "Zaloguj się i poproś o nowy e-mail weryfikacyjny.",
+  "continue": "Kontynuuj"
 }

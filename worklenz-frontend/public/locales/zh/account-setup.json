@@ -248,5 +248,15 @@
     "clientCommunication": "与客户保持联系",
     "timeTracking": "监控项目时间",
     "other": "其他"
-  }
+  },
+  "joinTeamTitle": "您的同事已经在使用 Worklenz",
+  "joinTeamSubtitle": "为您的电子邮件域名申请加入现有工作区。",
+  "requestToJoin": "申请加入",
+  "joinRequestPending": "申请待处理",
+  "joinRequestSent": "申请已发送，管理员将进行审核。",
+  "joinRequestSentHint": "在此期间，您可以继续创建自己的工作区。",
+  "joinRequestFailed": "无法发送您的申请，请重试。",
+  "joinMemberCount_one": "{{count}} 位成员",
+  "joinMemberCount_other": "{{count}} 位成员",
+  "createNewWorkspaceInstead": "改为创建新的工作区"
 }

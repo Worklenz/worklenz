@@ -2,5 +2,15 @@
   "googleOneTapFailed": "Impossibile completare l'accesso con Google. Utilizza un altro metodo di accesso.",
   "loggingOut": "Disconnessione in corso...",
   "authenticating": "Autenticazione in corso...",
-  "gettingThingsReady": "Preparazione in corso..."
+  "gettingThingsReady": "Preparazione in corso...",
+  "verifyEmailBanner": "Conferma il tuo indirizzo email. Controlla la posta in arrivo per il link di verifica.",
+  "resendVerificationEmail": "Invia di nuovo l’email",
+  "verificationEmailSent": "Email di verifica inviata.",
+  "verificationEmailSentShort": "Inviato",
+  "verificationEmailFailed": "Impossibile inviare l’email di verifica.",
+  "emailVerifiedTitle": "Email confermata",
+  "emailVerifiedSubtitle": "Grazie, il tuo indirizzo email è ora verificato.",
+  "emailVerifyInvalidTitle": "Questo link non è valido o è scaduto",
+  "emailVerifyInvalidSubtitle": "Accedi e richiedi una nuova email di verifica.",
+  "continue": "Continua"
 }
