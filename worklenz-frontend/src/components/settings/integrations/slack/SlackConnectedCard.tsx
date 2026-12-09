@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Button, Flex, Tag, Typography } from '@/shared/antd-imports';
 import { SlackIcon } from '../IntegrationIcons';
 import { IntegrationTile } from '../IntegrationTile';
+import { useIsInIntegrationDetail } from '@/components/integration-center/integration-center-context';
 import type { ISlackChannelConfig } from '@/api/slack/slack.api.service';
 
 interface SlackConnectedCardProps {
@@ -21,12 +22,17 @@ export function SlackConnectedCard({
 }: SlackConnectedCardProps) {
   const { t } = useTranslation('settings/slack-integration');
   const activeChannels = channels.filter(channel => channel.isActive);
+  const isInDetail = useIsInIntegrationDetail();
 
   return (
     <IntegrationTile
       icon={<SlackIcon />}
       title={t('integrationName', { defaultValue: 'Slack' })}
-      extra={<Tag color="success">{t('status.connected', { defaultValue: 'Connected' })}</Tag>}
+      extra={
+        isInDetail ? undefined : (
+          <Tag color="success">{t('status.connected', { defaultValue: 'Connected' })}</Tag>
+        )
+      }
     >
       <Typography.Text strong>
         {workspace?.name || t('defaultWorkspaceName', { defaultValue: 'Slack Workspace' })}

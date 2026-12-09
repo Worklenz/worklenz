@@ -23,6 +23,7 @@ import {
 } from '@/types/project/project-documents.types';
 
 import DocsEditor from './DocsEditor';
+import { DocsPageActions } from './DocsPageActions';
 import DocsSidebar from './docs-sidebar';
 import { mentionStore } from './mention-store';
 import { useDocsFavorites } from './use-docs-favorites';
@@ -365,6 +366,29 @@ const ProjectViewDocsContent = () => {
     }
   };
 
+  const beforeMove = async () => {
+    const flushed = await flush();
+    return flushed !== 'conflict' && flushed !== 'error';
+  };
+
+  // A moved page leaves this project together with its subpages.
+  const handleMoved = async (document: IProjectDocument, movedIds: string[]) => {
+    const moved = new Set(movedIds);
+    const remaining = pages.filter(page => !moved.has(page.id));
+    markClean(document);
+    setPages(remaining);
+    setActive(null);
+    activeRef.current = null;
+    mentionStore.set(EMPTY_MENTIONS);
+    message.success(t('pageMoved', { defaultValue: 'Page moved' }));
+    if (remaining[0]) await openDocument(remaining[0].id);
+    else writeDocParam(null);
+  };
+
+  const handleSharedChange = (documentId: string, shared: boolean) => {
+    setActive(current => (current?.id === documentId ? { ...current, is_shared: shared } : current));
+  };
+
   const handleDelete = (id: string) => {
     Modal.confirm({
       title: t('deleteConfirm', { defaultValue: 'Delete this page?' }),
@@ -485,6 +509,17 @@ const ProjectViewDocsContent = () => {
             isFavoriteDisabled={favorites.loading || favorites.hasError || favorites.pending.has(active.id)}
             onToggleFavorite={() => handleToggleFavorite(active.id)}
             projectId={projectId}
+            headerActions={
+              <DocsPageActions
+                document={active}
+                pages={pages}
+                beforeMove={beforeMove}
+                onMoved={(document, movedIds) => {
+                  void handleMoved(document, movedIds);
+                }}
+                onSharedChange={handleSharedChange}
+              />
+            }
             title={title}
             content={content}
             saveState={conflictDocument ? 'conflict' : saveState}

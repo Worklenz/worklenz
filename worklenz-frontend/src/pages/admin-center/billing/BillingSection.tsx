@@ -12,6 +12,7 @@ import { billingApiService } from '@/api/admin-center/billing.api.service';
 import { adminCenterApiService } from '@/api/admin-center/admin-center.api.service';
 import logger from '@/utils/errorLogger';
 import { verifyAuthentication } from '@/features/auth/authSlice';
+import { fetchBillingInfo } from '@/features/admin-center/admin-center.slice';
 import { ISUBSCRIPTION_TYPE } from '@/shared/constants';
 import {
   evt_current_bill_click,
@@ -30,6 +31,9 @@ const BillingSection: React.FC = React.memo(() => {
     const trnId = searchParams.get('trnId');
     const orderId = searchParams.get('orderId');
     const dpCardAdded = searchParams.get('dp_card_added');
+    const dpOrder = searchParams.get('dp_order');
+    // Selection saved for this checkout session; the unkeyed entry is the pre-session-key fallback.
+    const pendingKey = dpOrder ? `dp_pending_plan:${dpOrder}` : 'dp_pending_plan';
 
     // On card-add return: skip payment status messages (they belong to the card-add transaction, not a plan payment)
     if (dpCardAdded === '1') {
@@ -40,6 +44,7 @@ const BillingSection: React.FC = React.memo(() => {
       const isDirectPayError = dpDesc.length > 0 && !isCardAlreadyExists && !isCardAddSuccess;
 
       searchParams.delete('dp_card_added');
+      searchParams.delete('dp_order');
       searchParams.delete('status');
       searchParams.delete('trnId');
       searchParams.delete('orderId');
@@ -49,15 +54,20 @@ const BillingSection: React.FC = React.memo(() => {
 
       if (isDirectPayError) {
         // DirectPay returned a non-recoverable error — clear pending plan and show error
-        localStorage.removeItem('dp_pending_plan');
+        localStorage.removeItem(pendingKey);
         notification.error({ message: 'Card add failed', description: dpDesc, duration: 8 });
         return;
       }
 
-      const pending = localStorage.getItem('dp_pending_plan');
+      const pending = localStorage.getItem(pendingKey);
       if (pending) {
-        localStorage.removeItem('dp_pending_plan');
-        const { plan, amount } = JSON.parse(pending) as { plan: string; amount: number };
+        localStorage.removeItem(pendingKey);
+        const { plan, amount, seats, period } = JSON.parse(pending) as {
+          plan: string;
+          amount: number;
+          seats?: number;
+          period?: 'month' | 'year';
+        };
         const description = isCardAlreadyExists
           ? 'Card already exists in DirectPay. Checking for saved card...'
           : 'Processing your payment...';
@@ -77,6 +87,8 @@ const BillingSection: React.FC = React.memo(() => {
                 console.log('[DirectPay] Subscription activated by webhook — skipping payWithCard');
                 notification.success({ message: 'Payment successful', description: 'Your plan has been activated.' });
                 dispatch(verifyAuthentication());
+                // Reload billing info so the plan details show the new charge and seats.
+                dispatch(fetchBillingInfo());
                 return;
               }
 
@@ -101,10 +113,15 @@ const BillingSection: React.FC = React.memo(() => {
               const walletId = String((card as any).wallet_id ?? '');
               const cardId = String(card.card_id ?? '');
               console.log('[DirectPay] Webhook did not activate — falling back to payWithCard');
-              const payResult = await billingApiService.payWithCard(walletId, cardId, payOrderId, amount, 'LKR', plan);
+              const payResult = await billingApiService.payWithCard(walletId, cardId, payOrderId, amount, 'LKR', plan, {
+                seats,
+                billingType: period,
+              });
               if (payResult.done) {
                 notification.success({ message: 'Payment successful', description: 'Your plan has been activated.' });
                 dispatch(verifyAuthentication());
+                // Reload billing info so the plan details show the new charge and seats.
+                dispatch(fetchBillingInfo());
               } else {
                 notification.error({ message: 'Payment failed', description: payResult.message || 'Please try again.' });
               }

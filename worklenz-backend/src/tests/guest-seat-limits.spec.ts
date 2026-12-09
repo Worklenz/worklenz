@@ -132,6 +132,19 @@ describe("guest-seat-limits", () => {
       });
     });
 
+    it("should treat DirectPay (LKR) Pro, activated as ANNUAL_PRO, as PROFESSIONAL", async () => {
+      (paddleUtils.checkTeamSubscriptionStatus as jest.Mock).mockResolvedValue({
+        subscription_type: "ANNUAL_PRO",
+        subscription_status: "active",
+      });
+      (paddleUtils.getActiveGuestCount as jest.Mock).mockResolvedValue(0);
+
+      const result = await getGuestSeatLimit(teamId);
+
+      expect(result.plan_tier).toBe("PROFESSIONAL");
+      expect(result.can_add_guest).toBe(true);
+    });
+
     it("should treat per-user Paddle Billing Pro plans as PROFESSIONAL", async () => {
       (paddleUtils.checkTeamSubscriptionStatus as jest.Mock).mockResolvedValue({
         subscription_type: "PADDLE",

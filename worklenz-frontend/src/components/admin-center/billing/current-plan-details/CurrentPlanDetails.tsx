@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback, useEffect } from 'react';
+import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { adminCenterApiService } from '@/api/admin-center/admin-center.api.service';
 import {
   evt_billing_pause_plan,
@@ -21,6 +21,7 @@ import {
   Row,
   Col,
   Alert,
+  Skeleton,
   message,
 } from '@/shared/antd-imports';
 import RedeemCodeDrawer from '../drawers/redeem-code-drawer/redeem-code-drawer';
@@ -37,7 +38,7 @@ import { calculateTimeGap } from '@/utils/calculate-time-gap';
 // import UpgradePlansLKR from '../drawers/upgrade-plans-lkr/upgrade-plans-lkr';
 // UpgradePlans modal is now handled globally in MainLayout.tsx
 import { ISUBSCRIPTION_TYPE, SUBSCRIPTION_STATUS } from '@/shared/constants';
-import { billingApiService } from '@/api/admin-center/billing.api.service';
+import { billingApiService, type ILkrSubscription } from '@/api/admin-center/billing.api.service';
 import { LtdBusinessTrial } from './LtdBusinessTrial';
 import { isLtdUpgradePathEnabled, isOnBusinessTrial } from '@/utils/subscription-utils';
 import { useAuthService } from '@/hooks/useAuth';
@@ -743,6 +744,106 @@ const CurrentPlanDetails = () => {
     );
   }, [billingInfo?.valid_till_date, t]);
 
+  // DirectPay (LKR) subscribers are charged on a card by the license manager, so what they pay
+  // each period and for how many users comes from their own subscription, not from billingInfo.
+  const [lkrSubscription, setLkrSubscription] = useState<ILkrSubscription | null>(null);
+  const [lkrLoadFailed, setLkrLoadFailed] = useState(false);
+  const [lkrLoading, setLkrLoading] = useState(false);
+  const [lkrReloadKey, setLkrReloadKey] = useState(0);
+  const isLkrBilling = !!billingInfo?.is_lkr_billing;
+  const lkrValidTill = billingInfo?.valid_till_date;
+  const lkrLoadedForRef = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!isLkrBilling) return;
+    let cancelled = false;
+    // A renewal moves the billing period: drop the previous record so its charge, status and
+    // next-payment date are never shown against the new period. Same period (retry) keeps it.
+    if (lkrLoadedForRef.current !== lkrValidTill) {
+      setLkrSubscription(null);
+      lkrLoadedForRef.current = lkrValidTill;
+    }
+    setLkrLoadFailed(false);
+    setLkrLoading(true);
+    billingApiService
+      .getLkrSubscription()
+      .then(res => {
+        if (cancelled) return;
+        if (res.done) setLkrSubscription(res.body ?? null);
+        else setLkrLoadFailed(true);
+        setLkrLoading(false);
+      })
+      .catch(error => {
+        if (cancelled) return;
+        setLkrLoadFailed(true);
+        setLkrLoading(false);
+        logger.error('Failed to load the LKR subscription', error);
+      });
+    return () => {
+      cancelled = true;
+    };
+    // billingInfo is replaced on every fetch, e.g. after a checkout. A seat change can keep the
+    // same validity date, so reload on each fetch rather than only when the date moves.
+  }, [isLkrBilling, lkrValidTill, lkrReloadKey, billingInfo]);
+
+  const renderLkrSubscriptionDetails = useCallback(
+    (sub: ILkrSubscription) => {
+      const amount = `${sub.currency} ${sub.rate.toLocaleString('en-US')}`;
+      const period = sub.billing_type === 'year' ? 'year' : 'month';
+      const seats = sub.pricing_model === 'per_user' ? sub.user_limit : null;
+      return (
+        <>
+          <Typography.Text>
+            {t(period === 'year' ? 'lkrChargeYearly' : 'lkrChargeMonthly', {
+              amount,
+              defaultValue: period === 'year' ? '{{amount}} / year' : '{{amount}} / month',
+            })}
+          </Typography.Text>
+          {seats !== null && (
+            <Typography.Text>
+              {t('lkrSeats', {
+                count: seats,
+                used: billingInfo?.total_used ?? 0,
+                defaultValue: 'Users: {{used}} of {{count}} paid',
+              })}
+            </Typography.Text>
+          )}
+          {sub.status === 'cancelling' && (
+            <Typography.Text type="warning">
+              {t('lkrCancelling', {
+                date: sub.end_date,
+                defaultValue: 'Your subscription will not renew and ends on {{date}}',
+              })}
+            </Typography.Text>
+          )}
+          {(sub.status === 'past_due' || sub.status === 'suspended') && (
+            <Typography.Text type="danger">
+              {t('lkrPaymentFailed', {
+                defaultValue: 'Your last payment failed. Update your card to keep your plan.',
+              })}
+            </Typography.Text>
+          )}
+          {sub.status === 'active' && sub.auto_renew !== false && sub.next_billing_date && (
+            <Typography.Text type="secondary">
+              {t('lkrNextBilling', {
+                date: sub.next_billing_date,
+                defaultValue: 'Next payment on {{date}}',
+              })}
+            </Typography.Text>
+          )}
+          {sub.card_number_masked && (
+            <Typography.Text type="secondary">
+              {t('lkrCard', {
+                card: `${sub.card_brand ?? ''} ${sub.card_number_masked}`.trim(),
+                defaultValue: 'Card: {{card}}',
+              })}
+            </Typography.Text>
+          )}
+        </>
+      );
+    },
+    [billingInfo?.total_used, t]
+  );
+
   const renderAnnualBusinessSubscriptionInfo = useCallback(() => {
     return (
       <Flex vertical>
@@ -753,18 +854,35 @@ const CurrentPlanDetails = () => {
             defaultValue: 'Your plan is valid till {{date}}',
           })}
         </Typography.Text>
-        {billingInfo?.unit_price != null && (
-          <Typography.Text>
-            {billingInfo.is_lkr_billing
-              ? t('unitPriceFlat', {
-                  price: billingInfo.unit_price,
-                  defaultValue: 'LKR {{price}} / month',
-                })
-              : t('unitPrice', {
-                  price: billingInfo.unit_price,
-                  defaultValue: 'LKR {{price}} / user / month',
-                })}
-          </Typography.Text>
+        {billingInfo?.is_lkr_billing && lkrLoading && !lkrSubscription ? (
+          <Skeleton active paragraph={{ rows: 2 }} title={false} />
+        ) : billingInfo?.is_lkr_billing && lkrLoadFailed && !lkrSubscription ? (
+          <Flex align="center" gap={8} wrap>
+            <Typography.Text type="danger">
+              {t('lkrLoadFailed', {
+                defaultValue: 'We could not load your subscription details.',
+              })}
+            </Typography.Text>
+            <Button size="small" onClick={() => setLkrReloadKey(key => key + 1)}>
+              {t('lkrRetry', { defaultValue: 'Retry' })}
+            </Button>
+          </Flex>
+        ) : billingInfo?.is_lkr_billing && lkrSubscription ? (
+          renderLkrSubscriptionDetails(lkrSubscription)
+        ) : (
+          billingInfo?.unit_price != null && (
+            <Typography.Text>
+              {billingInfo.is_lkr_billing
+                ? t('unitPriceFlat', {
+                    price: billingInfo.unit_price,
+                    defaultValue: 'LKR {{price}} / month',
+                  })
+                : t('unitPrice', {
+                    price: billingInfo.unit_price,
+                    defaultValue: 'LKR {{price}} / user / month',
+                  })}
+            </Typography.Text>
+          )
         )}
         {!billingInfo?.is_lkr_billing && billingInfo?.total_used != null && (
           <Typography.Text>
@@ -779,6 +897,10 @@ const CurrentPlanDetails = () => {
     billingInfo?.unit_price,
     billingInfo?.total_used,
     billingInfo?.is_lkr_billing,
+    lkrSubscription,
+    lkrLoadFailed,
+    lkrLoading,
+    renderLkrSubscriptionDetails,
     t,
   ]);
 
@@ -812,6 +934,9 @@ const CurrentPlanDetails = () => {
         return renderCustomSubscriptionInfo();
       case ISUBSCRIPTION_TYPE.ANNUAL_BUSINESS:
         return renderAnnualBusinessSubscriptionInfo();
+      case ISUBSCRIPTION_TYPE.ANNUAL_PRO:
+        // DirectPay (LKR) Pro activates as ANNUAL_PRO; it has the same subscription details.
+        return billingInfo.is_lkr_billing ? renderAnnualBusinessSubscriptionInfo() : null;
       default:
         return null;
     }

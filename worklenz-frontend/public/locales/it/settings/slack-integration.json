@@ -143,7 +143,10 @@
   "connection": {
     "success": "L'area di lavoro Slack è stata collegata correttamente!",
     "error": "Impossibile connettere l'area di lavoro Slack",
-    "cancelled": "Installazione lenta annullata"
+    "cancelled": "Installazione lenta annullata",
+    "popupBlocked": "Consenti i pop-up per Worklenz nel browser, quindi riprova.",
+    "statusFailed": "Impossibile verificare la connessione a Slack.",
+    "retry": "Riprova"
   },
   "integrationName": "Slack"
 }

@@ -6,6 +6,7 @@ const mockRelease = jest.fn();
 jest.mock("../config/db", () => ({
   __esModule: true,
   default: {
+    query: jest.fn(async () => ({ rows: [{ user_id: "owner-1" }] })),
     pool: {
       connect: jest.fn(async () => ({
         query: mockQuery,
@@ -29,7 +30,7 @@ describe("withTeamSeatLock", () => {
 
     expect(result).toBe("done");
     expect(mockQuery.mock.calls[0][0]).toContain("pg_try_advisory_lock");
-    expect(mockQuery.mock.calls[0][1]).toEqual(["team-seats:team-1"]);
+    expect(mockQuery.mock.calls[0][1]).toEqual(["owner-seats:owner-1"]);
     expect(mockQuery.mock.calls[1][0]).toContain("pg_advisory_unlock");
     expect(mockRelease).toHaveBeenCalledTimes(1);
   });
@@ -94,5 +95,15 @@ describe("team seat lock contention", () => {
       withTeamSeatLock("team-1", async () => "done"),
     ).rejects.toThrow("unlock failed");
     expect(mockRelease).toHaveBeenCalledWith(true);
+  });
+});
+
+describe("owner-scoped key", () => {
+  it("falls back to the team id when the team has no owner row", async () => {
+    const db = jest.requireMock("../config/db").default;
+    db.query.mockResolvedValueOnce({ rows: [] });
+    mockQuery.mockReset().mockResolvedValue({ rows: [{ acquired: true }] });
+    await withTeamSeatLock("team-9", async () => "ok");
+    expect(mockQuery.mock.calls[0][1]).toEqual(["owner-seats:team-9"]);
   });
 });
