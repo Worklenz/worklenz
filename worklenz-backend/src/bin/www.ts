@@ -7,6 +7,7 @@ import {Server, Socket} from "socket.io";
 import http, {IncomingHttpHeaders} from "http";
 
 import app, { startBackgroundWorkers } from "../app";
+import { stopAddonWorkers } from "../addons/load-addons";
 import {register} from "../socket.io";
 import {on_login} from "../socket.io/commands/on-connect";
 import {IO} from "../shared/io";
@@ -30,6 +31,7 @@ import { getDeploymentMode } from "../shared/deployment-mode";
 import { isPaddleServiceConfigured } from "../shared/paddle-requests";
 import { initializeI18n } from "../config/i18n";
 import { startTelemetryHeartbeat } from "../services/telemetry-heartbeat";
+import { isValidClientHandshakeToken } from "../socket.io/client-handshake-auth";
 
 function normalizePort(val?: string) {
   const p = parseInt(val || "0", 10);
@@ -61,7 +63,7 @@ const wrap = (middleware: any) => (socket: any, next: any) => middleware(socket.
 
 io.use(wrap(sessionMiddleware));
 
-io.use((socket, next) => {
+io.use(async (socket, next) => {
   // Check for regular user authentication
   const userId = getLoggedInUserIdFromSocket(socket);
   if (userId) {
@@ -70,9 +72,13 @@ io.use((socket, next) => {
   
   // Check for client portal authentication via handshake auth
   const auth = socket.handshake.auth;
-  if (auth && auth.token && auth.type === 'client') {
-    // Client portal authentication will be handled in on_client_connect
-    return next();
+  if (auth && auth.type === 'client') {
+    try {
+      if (await isValidClientHandshakeToken(auth.token)) return next();
+    } catch (error) {
+      console.error("[SOCKET.IO] client handshake check failed", error);
+      return next(new Error("503 service unavailable"));
+    }
   }
   
   return next(new Error("401 unauthorized"));
@@ -157,17 +163,28 @@ function onListening() {
   console.info(`Listening on ${bind}`);
 }
 
-function onClose() {
+// Docker gives a container 10 seconds to stop before killing it.
+const SHUTDOWN_TIMEOUT_MS = 8000;
+let isShuttingDown = false;
+
+async function shutdown() {
+  if (isShuttingDown) return;
+  isShuttingDown = true;
+  const httpClosed = new Promise<void>(resolve => server.close(() => resolve()));
+  // Open sockets would hold the server until the deadline. Closing the transport lets clients reconnect.
+  io.engine.close();
+  const deadline = new Promise<void>(resolve => setTimeout(resolve, SHUTDOWN_TIMEOUT_MS));
+  const cleanup = stopAddonWorkers().catch(error => console.error("[Addon] Worker shutdown failed:", error));
+  await Promise.race([Promise.all([httpClosed, cleanup]), deadline]);
   DbTaskStatusChangeListener.disconnect();
+  process.exit(0);
 }
 
 server.on("error", onError);
-server.on("close", onClose);
 server.on("listening", onListening);
 
-process.on("SIGINT", () => {
-  server.close();
-});
+process.on("SIGINT", () => void shutdown());
+process.on("SIGTERM", () => void shutdown());
 
 const startServer = async (): Promise<void> => {
   try {

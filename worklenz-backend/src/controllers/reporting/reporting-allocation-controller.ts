@@ -6,12 +6,13 @@ import { IWorkLenzResponse } from "../../interfaces/worklenz-response";
 import { ServerResponse } from "../../models/server-response";
 import { getColor, int, log_error } from "../../shared/utils";
 import ReportingControllerBase from "./reporting-controller-base";
-import { buildTimezoneDateRangeClause, parseTimestamp, resolveReportingDateRange, validateReportingRequestShape } from "./reporting-date-range";
+import { buildTimezoneDateRangeClause, pinReportingPeriod, readQueryDateRange, reportingExportDate, reportingPeriodLabel, resolveReportingDateRange, validateReportingRequestShape } from "./reporting-date-range";
 import { billableClause, includeArchivedProjects, SqlParams } from "./reporting-rules";
 import {
   CapacityCount, capacityThroughDate, countCapacity, DEFAULT_UTILIZATION_THRESHOLDS,
   capacityState, loadTeamCapacityConfig, loadTimeOff, UtilizationState, UtilizationThresholds,
 } from "./reporting-capacity";
+import { changedSince, parseSnapshot, removedSince } from "./reporting-change-tracking";
 import { DATE_RANGES } from "../../shared/constants";
 import Excel from "exceljs";
 import { SqlHelper } from "../../shared/sql-helpers";
@@ -22,25 +23,25 @@ enum IToggleOptions {
 
 interface IPersonCapacity {
   team_member_id: string; user_id: string; team_id: string; team_name: string; email: string; name: string;
-  color_code: string; deactivated: boolean; logged_time: number; logged_to_date: number; changed_entries: number;
+  color_code: string; deactivated: boolean; logged_time: number; logged_to_date: number; changed_ids: string[]; removed_ids: string[];
   value: number; utilized_hours: string; total_working_hours: number; full_period_working_hours: number;
   over_under_utilized_hours: string; utilization_percent: string; utilization_state: UtilizationState;
   thresholds: UtilizationThresholds; hours_per_day: number; count: CapacityCount;
 }
 
 export default class ReportingAllocationController extends ReportingControllerBase {
-  public static async getTimeLoggedByProjects(projects: string[], users: string[], key: string, dateRange: string[], archived = true, user_id = "", billable: { billable: boolean; nonBillable: boolean }, throwOnError = false): Promise<any> {
+  public static async getTimeLoggedByProjects(projects: string[], users: string[], key: string, dateRange: string[], archived = true, user_id = "", billable: { billable: boolean; nonBillable: boolean }, throwOnError = false, timezone = "UTC"): Promise<any> {
     try {
       // Use SqlHelper.buildInClause for safe IN clauses
       // Start from $2 because $1 is used for 'archived' parameter in subqueries
       const { clause: projectIdsClause, params: projectIdsParams } = SqlHelper.buildInClause(projects, 2);
 
       // For getTotalTimeLogsByUser: duration comes after projectIds, then userIds
-      const { clause: durationClauseForUser, params: durationParamsForUser } = this.getDateRangeClause(key || DATE_RANGES.LAST_WEEK, dateRange, 2 + projectIdsParams.length);
+      const { clause: durationClauseForUser, params: durationParamsForUser } = this.getDateRangeClause(key || DATE_RANGES.LAST_WEEK, dateRange, 2 + projectIdsParams.length, timezone);
       const { clause: userIdsClauseForUser, params: userIdsParamsForUser } = SqlHelper.buildInClause(users, 2 + projectIdsParams.length + durationParamsForUser.length);
 
       // For getTotalTimeLogsByProject: duration comes after projectIds, then userIds
-      const { clause: durationClauseForProject, params: durationParamsForProject } = this.getDateRangeClause(key || DATE_RANGES.LAST_WEEK, dateRange, 2 + projectIdsParams.length);
+      const { clause: durationClauseForProject, params: durationParamsForProject } = this.getDateRangeClause(key || DATE_RANGES.LAST_WEEK, dateRange, 2 + projectIdsParams.length, timezone);
       const { clause: userIdsClauseForProject, params: userIdsParamsForProject } = SqlHelper.buildInClause(users, 2 + projectIdsParams.length + durationParamsForProject.length);
 
       let paramOffset = 2 + projectIdsParams.length + userIdsParamsForProject.length + durationParamsForProject.length;
@@ -202,7 +203,8 @@ export default class ReportingAllocationController extends ReportingControllerBa
     const users = await this.getUserIds(teams);
     const userIds = users.map((u: any) => u.id);
 
-    const { projectTimeLogs, userTimeLogs } = await this.getTimeLoggedByProjects(projectIds, userIds, req.body.duration, req.body.date_range, includeArchivedProjects(req.query.archived), req.user?.id, billable);
+    const userTimezone = req.user?.id ? await this.getUserTimezone(req.user.id) : "UTC";
+    const { projectTimeLogs, userTimeLogs } = await this.getTimeLoggedByProjects(projectIds, userIds, req.body.duration, req.body.date_range, includeArchivedProjects(req.query.archived), req.user?.id, billable, false, userTimezone);
 
     for (const [i, user] of users.entries()) {
       user.total_time = userTimeLogs[i].time_logged;
@@ -210,13 +212,6 @@ export default class ReportingAllocationController extends ReportingControllerBa
 
     return res.status(200).send(new ServerResponse(true, { users, projects: projectTimeLogs }));
   }
-
-  public static formatDurationDate = (date: Date) => {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const day = String(date.getDate()).padStart(2, "0");
-    return `${year}-${month}-${day}`;
-  };
 
   @HandleExceptions()
   public static async export(req: IWorkLenzRequest, res: IWorkLenzResponse) {
@@ -228,43 +223,27 @@ export default class ReportingAllocationController extends ReportingControllerBa
 
     const duration = req.query.duration;
 
-    const dateRange = (req.query.date_range as string)?.split(",");
-
-    let start = "-";
-    let end = "-";
-
-    if (dateRange.length === 2) {
-      start = dateRange[0] ? this.formatDurationDate(new Date(dateRange[0])).toString() : "-";
-      end = dateRange[1] ? this.formatDurationDate(new Date(dateRange[1])).toString() : "-";
-    } else {
-      switch (duration) {
-        case DATE_RANGES.YESTERDAY:
-          start = moment().subtract(1, "day").format("YYYY-MM-DD").toString();
-          break;
-        case DATE_RANGES.LAST_WEEK:
-          start = moment().subtract(1, "week").format("YYYY-MM-DD").toString();
-          break;
-        case DATE_RANGES.LAST_MONTH:
-          start = moment().subtract(1, "month").format("YYYY-MM-DD").toString();
-          break;
-        case DATE_RANGES.LAST_QUARTER:
-          start = moment().subtract(3, "months").format("YYYY-MM-DD").toString();
-          break;
-      }
-      end = moment().format("YYYY-MM-DD").toString();
+    const { dateRange, error: rangeError } = readQueryDateRange(req.query.date_range);
+    if (rangeError) {
+      return res.status(400).send(new ServerResponse(false, null, rangeError));
     }
+
+    const userTimezone = req.user?.id ? await this.getUserTimezone(req.user.id) : "UTC";
+    const periodKey = (duration as string) || DATE_RANGES.LAST_WEEK;
+    const period = pinReportingPeriod(periodKey, dateRange, userTimezone);
+    const { from: start, to: end } = reportingPeriodLabel(periodKey, period, userTimezone);
 
     const users = await this.getUserIds(teams);
     const userIds = users.map((u: any) => u.id);
 
-    const { projectTimeLogs, userTimeLogs } = await this.getTimeLoggedByProjects(projectIds, userIds, duration as string, dateRange, includeArchivedProjects(req.query.include_archived), req.user?.id, billable);
+    const { projectTimeLogs, userTimeLogs } = await this.getTimeLoggedByProjects(projectIds, userIds, periodKey, period, includeArchivedProjects(req.query.include_archived), req.user?.id, billable, false, userTimezone);
 
     for (const [i, user] of users.entries()) {
       user.total_time = userTimeLogs[i].time_logged;
     }
 
     // excel file
-    const exportDate = moment().format("MMM-DD-YYYY");
+    const exportDate = reportingExportDate(userTimezone);
     const fileName = `Reporting Time Sheet - ${exportDate}`;
     const workbook = new Excel.Workbook();
 
@@ -664,10 +643,28 @@ export default class ReportingAllocationController extends ReportingControllerBa
     const throughIndex = extra.values.length;
     const throughParam = extra.add(capacityThrough);
     const timezoneParam = extra.add(tz);
-    const changesSince = parseTimestamp(req.body.changes_since);
-    const changedEntries = changesSince
-      ? `COUNT(*) FILTER (WHERE twl.updated_at > ${extra.add(changesSince)}::timestamptz)`
-      : "0";
+    const changesSince = parseSnapshot(req.body.changes_since);
+    const sinceParam = changesSince ? extra.add(changesSince) : "";
+    // Cast to text[]: the driver does not parse uuid[].
+    const changedIds = changesSince
+      ? `ARRAY_AGG(twl.id::text) FILTER (WHERE ${changedSince("twl", sinceParam)})`
+      : "NULL::text[]";
+    // Entries that left a row: deleted, or moved outside its filters. Whether they left the
+    // whole report is decided once every row's changes are known.
+    const removedIds = changesSince
+      ? `(SELECT ARRAY_AGG(DISTINCT twl.log_id::text)
+            FROM task_work_log_removals twl
+           CROSS JOIN LATERAL (SELECT twl.billable) t
+            JOIN projects p ON p.id = twl.project_id
+           WHERE twl.user_id = tmiv.user_id
+             ${customDurationClause}
+             ${conditionalProjectsFilter}
+             ${conditionalCategoriesFilter}
+             ${archivedClause}
+             ${billableQuery}
+             AND p.team_id = tmiv.team_id
+             AND ${removedSince("twl", sinceParam)})`
+      : "NULL::text[]";
 
     // The member picker lists current members, so selecting all of them also
     // brings in deactivated members who logged time in the period.
@@ -685,15 +682,17 @@ export default class ReportingAllocationController extends ReportingControllerBa
         tmiv.active,
         logs.logged_time,
         logs.logged_to_date,
-        logs.changed_entries,
-        logs.first_log_day
+        logs.changed_ids,
+        gone.removed_ids,
+        logs.first_log_day,
+        pg_current_snapshot()::text AS view_snapshot
       FROM team_member_info_view tmiv
       CROSS JOIN LATERAL (
         SELECT COALESCE(SUM(twl.time_spent), 0) AS logged_time,
                COALESCE(SUM(twl.time_spent) FILTER (
                  WHERE twl.created_at < ((${throughParam}::date + 1)::timestamp AT TIME ZONE ${timezoneParam}::text)
                ), 0) AS logged_to_date,
-               ${changedEntries}::INT AS changed_entries,
+               ${changedIds} AS changed_ids,
                TO_CHAR(MIN(twl.created_at AT TIME ZONE ${timezoneParam}::text), 'YYYY-MM-DD') AS first_log_day
           FROM task_work_log twl
           LEFT JOIN tasks t ON t.id = twl.task_id
@@ -706,15 +705,14 @@ export default class ReportingAllocationController extends ReportingControllerBa
            ${billableQuery}
            AND p.team_id = tmiv.team_id
       ) logs
+      CROSS JOIN LATERAL (SELECT ${removedIds} AS removed_ids) gone
       WHERE tmiv.team_id IN (${teamIdsClause})
-        AND (tmiv.active IS TRUE OR logs.logged_time > 0)
+        AND (tmiv.active IS TRUE OR logs.logged_time > 0 OR gone.removed_ids IS NOT NULL)
         ${practicesFilter}
         ${departmentsFilter}
         ${memberScope}
       ORDER BY tmiv.name, tmiv.team_member_id;`;
 
-    // Taken before the logs are read, so nothing this report misses is marked as seen.
-    const changeCursor = await this.getChangeCursor();
     let result = await db.query(q, extra.values);
     if (isAllTime) {
       // The start comes from the same read as the totals, so it covers exactly the time counted.
@@ -733,17 +731,29 @@ export default class ReportingAllocationController extends ReportingControllerBa
       }
       range = { ...range, from };
     }
-    const people = await this.summarisePeople(result.rows, range, capacityThrough);
+    // A past member whose only entries were removed is not listed, but the removal is still reported.
+    const listed = result.rows.filter(row => row.active !== false || Number(row.logged_time) > 0);
+    const unlisted = result.rows.filter(row => !listed.includes(row));
+    const people = await this.summarisePeople(listed, range, capacityThrough);
 
     const utilization = (req.body.utilization || []) as string[];
-    let filteredRows = utilization.length > 0
+    const matching = utilization.length > 0
       ? people.filter(person => utilization.includes(person.utilization_state))
       : people;
 
     // Optionally exclude members with no logged time
-    if (req.body.showOnlyMembersWithTimeLogs === true) {
-      filteredRows = filteredRows.filter(person => person.logged_time > 0);
-    }
+    const filteredRows = req.body.showOnlyMembersWithTimeLogs === true
+      ? matching.filter(person => person.logged_time > 0)
+      : matching;
+
+    // An entry that moved between two people in this report counts once, as changed. Someone hidden
+    // for having no time left may be so precisely because their entries were removed.
+    const changed = new Set(filteredRows.flatMap(person => person.changed_ids));
+    const left = (ids: string[]) => ids.filter(id => !changed.has(id));
+    const removed = new Set(left([
+      ...matching.flatMap(person => person.removed_ids),
+      ...unlisted.flatMap(row => row.removed_ids ?? []),
+    ]));
 
     const sum = (pick: (person: IPersonCapacity) => number) =>
       filteredRows.reduce((total, person) => total + pick(person), 0);
@@ -779,8 +789,9 @@ export default class ReportingAllocationController extends ReportingControllerBa
       : loggedToDate > 0 ? "100+" : "0";
 
     return res.status(200).send(new ServerResponse(true, {
-      filteredRows: filteredRows.map(({ count, ...person }) => person)
-        .sort((a, b) => b.logged_time - a.logged_time),
+      filteredRows: filteredRows.map(({ count, changed_ids, removed_ids, ...person }) => ({
+        ...person, changed_entries: changed_ids.length, removed_entries: left(removed_ids).length,
+      })).sort((a, b) => b.logged_time - a.logged_time),
       totals: {
         total_time_logs: (totalLogged / 3600).toFixed(2),
         utilization_time_logs: (loggedToDate / 3600).toFixed(2),
@@ -792,33 +803,14 @@ export default class ReportingAllocationController extends ReportingControllerBa
         utilization_state: capacityState(loggedToDate, capacity, thresholds),
         utilization_thresholds: thresholds,
         generated_at: new Date().toISOString(),
-        change_cursor: changeCursor,
-        changed_entries: changesSince ? sum(person => person.changed_entries) : null,
+        // The snapshot the totals were read from; sent back as `changes_since` next time.
+        view_snapshot: result.rows[0]?.view_snapshot ?? null,
+        changed_entries: changesSince ? changed.size : null,
+        removed_entries: changesSince ? removed.size : null,
         resolved_range: { ...range, timezone: tz },
         capacity_breakdown: [...capacityBreakdown.values()],
       },
     }));
-  }
-
-  /**
-   * The point up to which time log changes are certainly visible to a read that
-   * starts now: the current time, or the start of the oldest transaction still
-   * writing to the log, whose entries are not visible yet.
-   */
-  private static async getChangeCursor(): Promise<string> {
-    // Read first: a writer that the lock sample misses stamps its rows after this.
-    const bound = await db.query("SELECT clock_timestamp() AS upper_bound");
-    const result = await db.query(
-      `SELECT LEAST($1::timestamptz, MIN(a.xact_start)) - INTERVAL '1 millisecond' AS change_cursor
-         FROM pg_locks l
-         JOIN pg_stat_activity a ON a.pid = l.pid
-        WHERE l.relation = 'task_work_log'::regclass
-          AND l.mode = 'RowExclusiveLock'
-          AND a.datname = current_database()
-          AND a.pid <> pg_backend_pid()`,
-      [bound.rows[0]?.upper_bound ?? new Date()]
-    );
-    return new Date(result.rows[0]?.change_cursor ?? Date.now()).toISOString();
   }
 
   /**
@@ -856,6 +848,7 @@ export default class ReportingAllocationController extends ReportingControllerBa
       const primary = candidates.reduce((best, next) => next.full.hours > best.full.hours ? next : best);
 
       const total = (field: string) => own.reduce((value, row) => value + Number(row[field] || 0), 0);
+      const ids = (field: string) => [...new Set<string>(own.flatMap(row => row[field] ?? []))];
       const logged = total("logged_time");
       const loggedToDate = total("logged_to_date");
       const capacity = primary.toDate.hours;
@@ -873,7 +866,8 @@ export default class ReportingAllocationController extends ReportingControllerBa
         deactivated: active.length === 0,
         logged_time: logged,
         logged_to_date: loggedToDate,
-        changed_entries: total("changed_entries"),
+        changed_ids: ids("changed_ids"),
+        removed_ids: ids("removed_ids"),
         value: parseFloat(hours.toFixed(2)),
         utilized_hours: hours.toFixed(2),
         total_working_hours: capacity,

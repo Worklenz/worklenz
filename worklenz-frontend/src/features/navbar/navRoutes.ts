@@ -13,6 +13,8 @@ export type NavRoutesType = {
   selfHostedExcluded?: boolean;
   teamLeadOnly?: boolean;
   guestExcluded?: boolean; // Hide for guest-only users
+  addonKey?: string; // Set for add-on routes so add-on visibility rules never touch core routes
+  defaultLabel?: string; // Fallback label for routes without a navbar translation (add-ons)
 };
 
 // Shared by desktop (navbar.tsx) and mobile (MobileMenuButton.tsx) so both
@@ -78,5 +80,7 @@ export const navRoutes: NavRoutesType[] = [
     adminOnly: item.adminOnly ?? true,
     freePlanFeature: item.freePlanFeature ?? false,
     guestExcluded: item.guestExcluded ?? true,
+    defaultLabel: item.defaultLabel,
+    addonKey: item.key,
   })),
 ];

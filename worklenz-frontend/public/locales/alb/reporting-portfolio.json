@@ -47,5 +47,6 @@
   "openingTip": "Projekte që kanë filluar para kësaj periudhe dhe ishin ende të hapura kur ajo filloi. Përdor datën e fillimit të projektit, ose datën e krijimit kur nuk është vendosur data e fillimit.",
   "newTip": "Projekte data e fillimit të të cilave bie në këtë periudhë. Përdor datën e krijimit kur nuk është vendosur data e fillimit.",
   "closeTip": "Projekte të Përfunduara ose të Anuluara që u përditësuan për herë të fundit në këtë periudhë. Projektet nuk kanë datë mbylljeje, ndaj përditësimi i fundit përdoret si data e mbylljes.",
-  "closingTip": "Projekte ende të hapura në fund të kësaj periudhe: Fillimi + Të reja − Mbyllur."
+  "closingTip": "Projekte ende të hapura në fund të kësaj periudhe: Fillimi + Të reja − Mbyllur.",
+  "includeArchivedProjects": "Përfshi projektet e arkivuara"
 }

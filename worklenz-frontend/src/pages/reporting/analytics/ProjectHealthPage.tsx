@@ -58,6 +58,7 @@ import {
   latestUpdatedProjectIds,
   sortProjectsByUpdatedAtDesc,
 } from '@/lib/reporting/analytics-chart-projects';
+import { analyticsDisplayText } from '@/lib/reporting/analytics-display-text';
 import { downloadBlob, downloadText } from '@/lib/reporting/download-file';
 import { BOUNDED_ANALYTICS_DATE_PRESETS, resolveAnalyticsDateBounds } from '@/utils/date-presets';
 import type {
@@ -286,17 +287,23 @@ const ProjectHealthPage: React.FC<ProjectHealthPageProps> = ({
           (
             res.body as Array<{ id: string; name: string; updated_at?: string | null }>
           ).forEach(project => {
-            if (!seen.has(project.id)) {
-              seen.add(project.id);
-              projects.push({ value: project.id, label: analyticsDisplayText(project.name) });
-              projectsWithUpdatedAt.push({
-                id: project.id,
-                updated_at: project.updated_at ?? null,
-              });
+            if (!project?.id || seen.has(project.id)) return;
+            seen.add(project.id);
+            let label = project.name || project.id;
+            try {
+              label = analyticsDisplayText(project.name) || label;
+            } catch {
+              // Keep the raw name if entity decoding fails for an outlier row.
             }
+            projects.push({ value: project.id, label });
+            projectsWithUpdatedAt.push({
+              id: project.id,
+              updated_at: project.updated_at ?? null,
+            });
           });
         }
       });
+      // Prefer the full overview list over any smaller series fallback.
       setProjectOptions(projects);
 
       const teamKey = [...teamIds].sort().join(',');
@@ -317,7 +324,7 @@ const ProjectHealthPage: React.FC<ProjectHealthPageProps> = ({
     } catch {
       // Preserve existing selections and options when a team request fails.
     }
-  }, [seededProjectsForTeamsRef]);
+  }, [seededProjectsForTeamsRef, setAutomaticProjectIds]);
 
   const seriesRequestKey = JSON.stringify([projectOptionsScope, filters]);
   const { data, matchingData, setData } = useScopedAnalyticsSeriesData<ProjectHealthSeriesResponse>(projectOptionsScope, seriesRequestKey);
@@ -390,6 +397,19 @@ const ProjectHealthPage: React.FC<ProjectHealthPageProps> = ({
       .join(',');
     seededProjectsForTeamsRef.current = seriesProjectKey;
     setAutomaticProjectIds(topIds);
+    // Fallback: keep the Projects filter populated even if the overview/projects
+    // request was discarded by a stale loader race — series rows already carry names.
+    setProjectOptions(prev => {
+      if (prev.length > 0) return prev;
+      const seen = new Set<string>();
+      const options: FilterOption[] = [];
+      for (const project of matchingData.projects) {
+        if (!project.project_id || seen.has(project.project_id)) continue;
+        seen.add(project.project_id);
+        options.push({ value: project.project_id, label: project.project_name || project.project_id });
+      }
+      return options;
+    });
   }, [matchingData, seededProjectsForTeamsRef, setAutomaticProjectIds]);
   const handleExport = async (format: AnalyticsExportFormat) => {
     if (!data) return;
@@ -647,6 +667,11 @@ const ProjectHealthPage: React.FC<ProjectHealthPageProps> = ({
             extra: { custom_range: customRange },
           }),
       }}
+      customReport={
+        isCustomTemplateView && customTemplateId
+          ? { templateId: customTemplateId, templateName: title }
+          : undefined
+      }
       actions={
         !isCustomTemplateView ? (
           <AnalyticsTemplateActions

@@ -354,7 +354,8 @@
     "today": "今天",
     "thisWeek": "本周",
     "todaysPriorities": "今天的优先事项",
-    "weeksPriorities": "本周的优先事项"
+    "weeksPriorities": "本周的优先事项",
+    "weeklyStatsSubtitle": "本周完成 {{n}} 个任务 · 记录 {{m}} 小时"
   },
   "overview": {
     "today": "今天",

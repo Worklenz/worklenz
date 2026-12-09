@@ -486,7 +486,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
             total_estimated_hours: totalsRaw.total_estimated_hours ?? '0',
             total_utilization: totalsRaw.total_utilization ?? '0',
           };
-          if (totalsRaw.change_cursor) setLastViewed(viewKey, totalsRaw.change_cursor);
+          if (totalsRaw.view_snapshot) setLastViewed(viewKey, totalsRaw.view_snapshot);
           setThresholds(totalsRaw.utilization_thresholds ?? { min: 90, max: 110 });
           onTotalsUpdate(totals);
         } else {

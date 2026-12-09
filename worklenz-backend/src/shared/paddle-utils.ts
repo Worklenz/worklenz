@@ -8,7 +8,7 @@ export async function getTeamMemberCount(userId: string) {
   if (!userId) return;
 
   const q = `SELECT (COUNT(*)::INT) AS user_count,
-       (SELECT SUM(team_members_limit)::INT FROM licensing_coupon_codes WHERE redeemed_by = $1) AS free_count,
+       (SELECT SUM(team_members_limit)::INT FROM licensing_coupon_codes WHERE redeemed_by = $1 AND is_redeemed IS TRUE AND is_refunded IS FALSE) AS free_count,
        (SELECT email FROM users WHERE id = $1) AS email
         FROM (SELECT DISTINCT email
             FROM team_member_info_view tmiv
@@ -26,7 +26,7 @@ export async function getActiveTeamMemberCount(userId: string) {
   if (!userId) return;
 
   const q = `SELECT (COUNT(*)::INT) AS user_count,
-                    (SELECT SUM(team_members_limit)::INT FROM licensing_coupon_codes WHERE redeemed_by = $1) AS free_count,
+                    (SELECT SUM(team_members_limit)::INT FROM licensing_coupon_codes WHERE redeemed_by = $1 AND is_redeemed IS TRUE AND is_refunded IS FALSE) AS free_count,
                     (SELECT email FROM users WHERE id = $1) AS email
               FROM (
                 SELECT DISTINCT tmiv.email FROM team_member_info_view tmiv
@@ -82,7 +82,7 @@ export async function getCurrentSubscriptionRef(ownerId: string): Promise<string
   return any.rows[0]?.subscription_ref ?? undefined;
 }
 
-export async function checkTeamSubscriptionStatus(team_id: string) {
+export async function checkTeamSubscriptionStatus(team_id: string, connection: Pick<typeof db, "query"> = db) {
   try {
     const q = `SELECT trial_expire_date,
                       subscription_status,
@@ -125,10 +125,22 @@ export async function checkTeamSubscriptionStatus(team_id: string) {
                          LIMIT 1)
                       ) AS base_user_limit,
                       (SELECT EXISTS(SELECT id FROM licensing_custom_subs lcs WHERE lcs.user_id = ud.user_id)) AS is_custom,
+                      -- Seats bought on a per-user DirectPay (LKR) plan; NULL for flat or no custom plan.
+                      -- Read from the current subscription only: a flat plan that replaced a past-due
+                      -- per-user one must not inherit the old seat limit.
+                      (SELECT CASE WHEN lcs.pricing_model = 'per_user' AND COALESCE(lcs.user_limit, 0) > 0
+                                   THEN lcs.user_limit END
+                         FROM licensing_custom_subs lcs
+                        WHERE lcs.user_id = ud.user_id AND lcs.status IN ('active', 'past_due')
+                        ORDER BY (lcs.status = 'active') DESC, lcs.created_at DESC NULLS LAST
+                        LIMIT 1) AS custom_per_user_seats,
+                      -- Seats being bought in a DirectPay checkout that is still being charged.
+                      (SELECT MIN(h.seats) FROM licensing_seat_checkout_holds h
+                        WHERE h.owner_id = ud.user_id AND h.expires_at > NOW()) AS pending_checkout_seats,
                       (SELECT EXISTS(SELECT id FROM licensing_credit_subs lcs WHERE lcs.user_id = ud.user_id)) AS is_credit,
-                      (SELECT EXISTS(SELECT id FROM licensing_coupon_codes WHERE redeemed_by = ud.user_id)) AS is_ltd,
-                      (SELECT SUM(team_members_limit) FROM licensing_coupon_codes WHERE redeemed_by = ud.user_id) AS ltd_users,
-                      (SELECT COUNT(*)::INT FROM licensing_coupon_codes WHERE redeemed_by = ud.user_id AND is_redeemed = TRUE) AS redeemed_codes_count,
+                      ltd.redeemed_codes_count > 0 AS is_ltd,
+                      ltd.ltd_users,
+                      ltd.redeemed_codes_count,
                       (SELECT COUNT(DISTINCT tmiv.email)
                         FROM team_member_info_view tmiv
                         JOIN team_members tm ON tmiv.team_member_id = tm.id
@@ -155,6 +167,11 @@ export async function checkTeamSubscriptionStatus(team_id: string) {
                               )
                           )) AS current_count
                     FROM organizations ud
+                CROSS JOIN LATERAL (SELECT COUNT(*)::INT AS redeemed_codes_count,
+                                           SUM(team_members_limit) AS ltd_users
+                                    FROM licensing_coupon_codes
+                                    WHERE redeemed_by = ud.user_id
+                                      AND is_redeemed IS TRUE AND is_refunded IS FALSE) ltd
                 -- A user can have several subscription rows (e.g. a cancelled one and its replacement).
                 -- Prefer the live row so quantity and ids describe the current subscription.
                 LEFT JOIN LATERAL (SELECT *
@@ -165,7 +182,7 @@ export async function checkTeamSubscriptionStatus(team_id: string) {
                                             event_time DESC NULLS LAST
                                    LIMIT 1) lus ON TRUE
         WHERE ud.user_id = (SELECT user_id FROM teams WHERE id = $1);`;
-    const result = await db.query(q, [team_id]);
+    const result = await connection.query(q, [team_id]);
     const [data] = result.rows;
 
     // Resolve effective subscription_type to account for active plan trials,

@@ -113,7 +113,7 @@ export const FilteredTaskExportButton = ({
   }, [hasBusinessAccess, taskIds.length, t]);
 
   const handleUpgradeClick = useCallback(() => {
-    dispatch(toggleUpgradeModal());
+    dispatch(toggleUpgradeModal('filtered_task_export_button'));
   }, [dispatch]);
 
   const handleExport = useCallback(async () => {

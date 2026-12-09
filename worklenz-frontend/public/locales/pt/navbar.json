@@ -102,5 +102,11 @@
     "readFullChangelog": "Ver changelog completo →",
     "releaseUnavailable": "Esta atualização não está mais disponível."
   },
-  "guestRole": "Convidado"
+  "guestRole": "Convidado",
+  "askAdminToUpgradeSuccess": "Solicitação de upgrade enviada ao administrador do espaço de trabalho",
+  "askAdminToUpgradeError": "Falha ao enviar a solicitação de upgrade",
+  "askAdminToUpgrade": "Pedir upgrade ao admin",
+  "askAdminToUpgradeTooltip": "Peça ao administrador do espaço de trabalho para fazer upgrade do plano",
+  "appSumoUpgrade": "Ver oferta Business do Life Time Deal",
+  "appSumoMember": "Membro do Life Time Deal"
 }

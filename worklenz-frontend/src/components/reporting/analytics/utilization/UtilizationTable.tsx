@@ -55,11 +55,8 @@ export const UtilizationTable: React.FC<UtilizationTableProps> = ({ members, loa
         dataIndex: 'role_name',
         key: 'role_name',
         width: 130,
-        render: (value: string | null) => (
-          <Text type="secondary" style={{ fontSize: 12 }}>
-            {value || t('utilEmptyValue', { defaultValue: '—' })}
-          </Text>
-        ),
+        render: (value: string | null) =>
+          value || t('utilEmptyValue', { defaultValue: '—' }),
       },
       {
         title: t('utilColCapacity', { defaultValue: 'Capacity' }),
@@ -113,20 +110,20 @@ export const UtilizationTable: React.FC<UtilizationTableProps> = ({ members, loa
   );
 
   const borderedColumns = columns.map((column) => ({
-  ...column,
-  onCell: () => ({
-    style: {
-      borderInlineEnd: `1px solid ${token.colorBorder}`,
-      borderBottom: `1px solid ${token.colorBorder}`,
-    },
-  }),
-  onHeaderCell: () => ({
-    style: {
-      borderInlineEnd: `1px solid ${token.colorBorder}`,
-      borderBottom: `1px solid ${token.colorBorder}`,
-    },
-  }),
-}));
+    ...column,
+    onCell: () => ({
+      style: {
+        borderInlineEnd: `1px solid ${token.colorBorder}`,
+        borderBottom: `1px solid ${token.colorBorder}`,
+      },
+    }),
+    onHeaderCell: () => ({
+      style: {
+        borderInlineEnd: `1px solid ${token.colorBorder}`,
+        borderBottom: `1px solid ${token.colorBorder}`,
+      },
+    }),
+  }));
 
   return (
     <Table<UtilizationMemberRow>

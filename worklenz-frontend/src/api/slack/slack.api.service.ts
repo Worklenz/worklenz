@@ -143,6 +143,8 @@ export const slackApiService = {
     slackChannelId: string;
     notificationTypes: string[];
     autoJoin?: boolean;
+    /** Keeps an existing channel's on/off state instead of turning it on. */
+    keepActiveState?: boolean;
   }): Promise<ISlackChannelConfig> => {
     const response = await apiClient.post<IServerResponse<ISlackChannelConfig>>(
       `${rootUrl}/channel-configs`,
@@ -157,7 +159,14 @@ export const slackApiService = {
   },
 
   updateChannelConfig: async (configId: string, data: { isActive: boolean }): Promise<void> => {
-    await apiClient.patch(`${rootUrl}/channel-configs/${configId}`, data);
+    const response = await apiClient.patch<IServerResponse<void>>(
+      `${rootUrl}/channel-configs/${configId}`,
+      data
+    );
+    // Handled server errors come back as HTTP 200 with done: false.
+    if (!response.data?.done) {
+      throw new Error(response.data?.message || 'Failed to update channel configuration');
+    }
   },
 
   deleteChannelConfig: async (configId: string): Promise<void> => {

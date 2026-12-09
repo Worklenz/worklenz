@@ -250,7 +250,7 @@ export const BusinessPlanTrialAlert = () => {
     });
 
     // Open the upgrade plans modal directly
-    dispatch(toggleUpgradeModal());
+    dispatch(toggleUpgradeModal('business_plan_trial_alert'));
   };
 
   const handleDismiss = () => {

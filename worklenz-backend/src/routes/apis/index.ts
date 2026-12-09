@@ -200,6 +200,7 @@ api.get(
 
 api.use("/billing", billingApiRouter);
 api.use("/plan-trials", planTrialApiRouter);
+api.use("/plan-trial", planTrialApiRouter);
 api.use("/task-dependencies", taskDependenciesApiRouter);
 
 api.use("/task-recurring", taskRecurringApiRouter);

@@ -47,5 +47,6 @@
   "openingTip": "Projekty rozpoczęte przed tym okresem, które były nadal otwarte na jego początku. Używa daty rozpoczęcia projektu lub daty utworzenia, gdy data rozpoczęcia nie jest ustawiona.",
   "newTip": "Projekty, których data rozpoczęcia przypada na ten okres. Używa daty utworzenia, gdy data rozpoczęcia nie jest ustawiona.",
   "closeTip": "Projekty obecnie Ukończone lub Anulowane, które były ostatnio aktualizowane w tym okresie. Projekty nie mają daty zamknięcia, więc jako datę zamknięcia przyjmuje się ostatnią aktualizację.",
-  "closingTip": "Projekty nadal otwarte na koniec tego okresu: Początkowe + Nowe − Zamknięte."
+  "closingTip": "Projekty nadal otwarte na koniec tego okresu: Początkowe + Nowe − Zamknięte.",
+  "includeArchivedProjects": "Uwzględnij zarchiwizowane projekty"
 }

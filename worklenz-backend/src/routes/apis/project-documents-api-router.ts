@@ -2,9 +2,9 @@ import express from "express";
 
 import ProjectDocumentsController from "../../controllers/project-documents-controller";
 import { requireFeature } from "../../shared/entitlements/gates";
-import { attachDocumentProject, attachTaskProject } from "../../middlewares/project-document-access";
+import { documentPageAccess } from "../../middlewares/document-page-access";
+import { attachTaskProject } from "../../middlewares/project-document-access";
 import { documentFavoriteRateLimiter } from "../../middlewares/project-document-favorite-rate-limiter";
-import idParamValidator from "../../middlewares/validators/id-param-validator";
 import requireProjectPermission from "../../middlewares/validators/require-project-permission";
 import verifyProjectAccess from "../../middlewares/verify-project-access";
 import { ServerResponse } from "../../models/server-response";
@@ -59,46 +59,16 @@ projectDocumentsApiRouter.get(
   docsPermission,
   safeControllerFunction(ProjectDocumentsController.favorites)
 );
+// A single page may or may not be in a project; documentPageAccess handles both.
 projectDocumentsApiRouter.put(
   "/:id/favorite",
   documentFavoriteRateLimiter,
-  idParamValidator,
-  attachDocumentProject,
-  verifyProjectAccess("query", "project_id"),
-  docsPermission,
+  ...documentPageAccess,
   safeControllerFunction(ProjectDocumentsController.setFavorite)
 );
-projectDocumentsApiRouter.get(
-  "/:id",
-  idParamValidator,
-  attachDocumentProject,
-  verifyProjectAccess("query", "project_id"),
-  docsPermission,
-  safeControllerFunction(ProjectDocumentsController.getById)
-);
-projectDocumentsApiRouter.put(
-  "/:id",
-  idParamValidator,
-  attachDocumentProject,
-  verifyProjectAccess("query", "project_id"),
-  docsPermission,
-  safeControllerFunction(ProjectDocumentsController.update)
-);
-projectDocumentsApiRouter.post(
-  "/:id/duplicate",
-  idParamValidator,
-  attachDocumentProject,
-  verifyProjectAccess("query", "project_id"),
-  docsPermission,
-  safeControllerFunction(ProjectDocumentsController.duplicate)
-);
-projectDocumentsApiRouter.delete(
-  "/:id",
-  idParamValidator,
-  attachDocumentProject,
-  verifyProjectAccess("query", "project_id"),
-  docsPermission,
-  safeControllerFunction(ProjectDocumentsController.remove)
-);
+projectDocumentsApiRouter.get("/:id", ...documentPageAccess, safeControllerFunction(ProjectDocumentsController.getById));
+projectDocumentsApiRouter.put("/:id", ...documentPageAccess, safeControllerFunction(ProjectDocumentsController.update));
+projectDocumentsApiRouter.post("/:id/duplicate", ...documentPageAccess, safeControllerFunction(ProjectDocumentsController.duplicate));
+projectDocumentsApiRouter.delete("/:id", ...documentPageAccess, safeControllerFunction(ProjectDocumentsController.remove));
 
 export default projectDocumentsApiRouter;

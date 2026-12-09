@@ -3,6 +3,7 @@ import { AuthenticatedClientRequest } from "../../middlewares/client-auth-middle
 import { IWorkLenzResponse } from "../../interfaces/worklenz-response";
 import { ServerResponse } from "../../models/server-response";
 import db from "../../config/db";
+import { emitToClientPortalRooms } from "../../socket.io/client-portal-room";
 import { IO } from "../../shared/io";
 import { getBaseUrl } from "../../cron_jobs/helpers";
 import { sendClientPortalRequestCommentNotification } from "../../shared/email-notifications";
@@ -125,7 +126,7 @@ export default class ClientPortalCommentsController extends ClientPortalControll
       try {
         const io = IO.getInstance();
         if (io) {
-          io.emit(`client_portal:request_comment_added`, {
+          emitToClientPortalRooms(io, organizationId, clientId, `client_portal:request_comment_added`, {
             requestId: id,
             comment: newComment,
             clientId,

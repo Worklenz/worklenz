@@ -1662,7 +1662,8 @@ BEGIN
                                   o.trial_expire_date,
                                   o.id      AS organization_id,
                                   o.business_plan_override,
-                                  o.team_member_limit_override
+                                  o.team_member_limit_override,
+                                  o.downgrade_grace_ends_at
                            FROM user_team_data utd
                                     INNER JOIN teams t ON t.id = utd.team_id
                                     LEFT JOIN organizations o ON o.user_id = t.user_id),
@@ -1680,6 +1681,7 @@ BEGIN
                                     pt.plan_tier_id,
                                     pt.trial_end_date                                                AS plan_trial_end_date,
                                     pt.is_active,
+                                    pt.trial_end_screen_seen_at,
                                     lpt.tier_name                                                    AS active_plan_trial,
                                     lpt.display_name                                                 AS trial_plan_display_name,
                                     GREATEST(0,
@@ -1692,24 +1694,45 @@ BEGIN
                                                     AND pt.is_active = TRUE
                                                     AND pt.trial_end_date > NOW()
                                       LEFT JOIN licensing_plan_tiers lpt ON lpt.id = pt.plan_tier_id
-                             WHERE pt.id IS NULL
-                                OR NOT (
-                                 ad.is_ltd = TRUE
-                                     AND COALESCE(ad.redeemed_codes_count, 0) < 5
-                                     AND lpt.tier_name = 'BUSINESS_LARGE'
-                                 )
                              ORDER BY pt.trial_end_date DESC
                              LIMIT 1),
+         recent_expired_trial AS (SELECT pt.id AS trial_id,
+                                         pt.trial_end_screen_seen_at
+                                  FROM team_org_data tod
+                                           JOIN licensing_plan_trials pt
+                                                ON pt.user_id = tod.owner_id
+                                                    AND pt.organization_id = tod.organization_id
+                                                    AND pt.is_active = FALSE
+                                                    AND pt.trial_end_date <= NOW()
+                                                    -- Long-finished trials must not raise the end screen after a deploy.
+                                                    AND pt.trial_end_date > NOW() - INTERVAL '14 days'
+                                                    AND COALESCE(pt.converted_to_paid, FALSE) = FALSE
+                                                    AND pt.cancellation_reason IS NULL
+                                  ORDER BY pt.trial_end_date DESC
+                                  LIMIT 1),
          notification_data AS (SELECT tod.*,
                                       ptd.active_plan_trial,
                                       ptd.plan_trial_end_date,
                                       ptd.trial_days_remaining,
                                       ptd.trial_plan_display_name,
+                                      CASE
+                                          WHEN ptd.active_plan_trial IS NULL THEN ret.trial_id
+                                          ELSE NULL
+                                          END                                        AS last_expired_trial_id,
+                                      COALESCE(
+                                          ptd.trial_end_screen_seen_at,
+                                          CASE
+                                              WHEN ptd.active_plan_trial IS NULL THEN ret.trial_end_screen_seen_at
+                                              ELSE NULL
+                                              END
+                                      )                                              AS trial_end_screen_seen_at,
                                       ad.redeemed_codes_count,
                                       (ad.is_ltd AND ad.appsumo_business_eligible)   AS appsumo_business_eligible,
+                                      ad.is_ltd,
                                       COALESCE(ns.email_notifications_enabled, TRUE) AS email_notifications_enabled
                                FROM team_org_data tod
                                         LEFT JOIN plan_trial_data ptd ON TRUE
+                                        LEFT JOIN recent_expired_trial ret ON TRUE
                                         LEFT JOIN appsumo_data ad ON TRUE
                                         LEFT JOIN notification_settings ns
                                                   ON (ns.user_id = tod.id AND ns.team_id = tod.team_id)),
@@ -1749,6 +1772,36 @@ BEGIN
                                                    AND lus.active IS TRUE
                                                  LIMIT 1)
                                            END                                                             AS plan_name,
+                                       CASE
+                                           WHEN nd.active_plan_trial IS NULL AND nd.last_expired_trial_id IS NULL THEN NULL
+                                           WHEN nd.appsumo_business_eligible = TRUE THEN 'Business Plan'
+                                           WHEN EXISTS(SELECT 1
+                                                       FROM licensing_custom_subs lcs
+                                                       WHERE lcs.user_id = nd.owner_id
+                                                         AND lcs.status IN ('active', 'pending'))
+                                               THEN (SELECT lpp.display_name
+                                                     FROM licensing_custom_subs lcs
+                                                              JOIN licensing_custom_plan_pricing lpp ON lpp.id = lcs.plan_tier_id
+                                                     WHERE lcs.user_id = nd.owner_id
+                                                       AND lcs.status IN ('active', 'pending')
+                                                     ORDER BY lcs.created_at DESC
+                                                     LIMIT 1)
+                                           WHEN EXISTS(SELECT 1
+                                                       FROM licensing_pricing_plans lpp
+                                                                LEFT JOIN licensing_user_subscriptions lus
+                                                                          ON lus.subscription_plan_id = lpp.paddle_id
+                                                       WHERE lus.user_id = nd.owner_id
+                                                         AND lus.active IS TRUE)
+                                               THEN (SELECT name
+                                                     FROM licensing_pricing_plans lpp
+                                                              LEFT JOIN licensing_user_subscriptions lus
+                                                                        ON lus.subscription_plan_id = lpp.paddle_id
+                                                     WHERE lus.user_id = nd.owner_id
+                                                       AND lus.active IS TRUE
+                                                     LIMIT 1)
+                                           WHEN nd.is_ltd THEN 'AppSumo LTD'
+                                           ELSE 'Free'
+                                           END                                                             AS post_trial_plan_name,
                                        tm.id                                                               AS team_member_id,
                                        ad.alerts,
                                        nd.active_plan_trial,
@@ -1788,7 +1841,10 @@ BEGIN
                                        is_admin(nd.id, nd.active_team)                                     AS is_admin,
                                        (COALESCE(tm.is_guest, FALSE) = TRUE
                                            AND NOT is_owner(nd.id, nd.active_team)
-                                           AND NOT is_admin(nd.id, nd.active_team))                         AS is_guest
+                                           AND NOT is_admin(nd.id, nd.active_team))                         AS is_guest,
+                                       (COALESCE(tm.is_read_only, FALSE) = TRUE
+                                           AND NOT is_owner(nd.id, nd.active_team)
+                                           AND NOT is_admin(nd.id, nd.active_team))                         AS is_read_only
                                 FROM notification_data nd
                                          CROSS JOIN alerts_data ad
                                          LEFT JOIN timezones tz ON tz.id = nd.timezone
@@ -1961,7 +2017,7 @@ DECLARE
     _result    JSON;
 BEGIN
     SELECT EXISTS(SELECT 1 FROM licensing_custom_subs WHERE user_id = _user_id) INTO _is_custom;
-    SELECT EXISTS(SELECT 1 FROM licensing_coupon_codes WHERE redeemed_by = _user_id) INTO _is_ltd;
+    SELECT EXISTS(SELECT 1 FROM licensing_coupon_codes WHERE redeemed_by = _user_id AND is_redeemed IS TRUE AND is_refunded IS FALSE) INTO _is_ltd;
 
     SELECT ROW_TO_JSON(rec)
     INTO _result
@@ -1980,7 +2036,7 @@ BEGIN
                  lus.paused_reason,
                  _is_custom AS is_custom,
                  _is_ltd AS is_ltd_user,
-                 (SELECT SUM(team_members_limit) FROM licensing_coupon_codes WHERE redeemed_by = _user_id) AS ltd_users,
+                 (SELECT SUM(team_members_limit) FROM licensing_coupon_codes WHERE redeemed_by = _user_id AND is_redeemed IS TRUE AND is_refunded IS FALSE) AS ltd_users,
                  (SELECT COUNT(*)
                   FROM licensing_coupon_codes lcc
                   WHERE lcc.redeemed_by = _user_id
@@ -6806,7 +6862,10 @@ CREATE OR REPLACE FUNCTION mark_bulk_refunds(coupon_data jsonb[]) RETURNS void
 AS
 $$
 DECLARE
-    data_record JSONB;
+    data_record      JSONB;
+    affected_owners  UUID[];
+    owner_id         UUID;
+    valid_code_count INT;
 BEGIN
     FOREACH data_record IN ARRAY coupon_data
         LOOP
@@ -6816,6 +6875,37 @@ BEGIN
                 feedback    = TRIM(data_record ->> 'feedback'),
                 refunded_at = (data_record ->> 'refund_date')::TIMESTAMPTZ
             WHERE coupon_code = (data_record ->> 'code')::TEXT;
+
+            SELECT array_agg(DISTINCT redeemed_by)
+            INTO affected_owners
+            FROM licensing_coupon_codes
+            WHERE coupon_code = (data_record ->> 'code')::TEXT
+              AND redeemed_by IS NOT NULL;
+
+            IF affected_owners IS NOT NULL THEN
+                FOREACH owner_id IN ARRAY affected_owners
+                    LOOP
+                        -- Redemption locks this row too, so the count below includes a concurrent redemption.
+                        PERFORM 1 FROM organizations WHERE user_id = owner_id FOR UPDATE;
+
+                        SELECT COUNT(*) FILTER (WHERE is_redeemed IS TRUE AND is_refunded IS FALSE)::INT
+                        INTO valid_code_count
+                        FROM licensing_coupon_codes
+                        WHERE redeemed_by = owner_id;
+
+                        -- Only overrides granted by code redemption are revoked; manual grants and
+                        -- untagged legacy overrides are left for an admin to decide.
+                        IF valid_code_count < 5 THEN
+                            UPDATE organizations
+                            SET business_plan_override     = FALSE,
+                                team_member_limit_override = FALSE,
+                                override_origin            = NULL
+                            WHERE user_id = owner_id
+                              AND business_plan_override IS TRUE
+                              AND override_origin = 'appsumo_codes';
+                        END IF;
+                    END LOOP;
+            END IF;
         END LOOP;
 END;
 $$;
@@ -7080,7 +7170,17 @@ BEGIN
         status_id,
         assignees,
         labels,
-        duration_days
+        duration_days,
+        phase_id,
+        total_minutes,
+        billable,
+        due_time,
+        issue_type,
+        epic_id,
+        story_points,
+        weight,
+        fixed_cost,
+        progress_mode
     )
     SELECT
         uuid_generate_v4(),
@@ -7094,22 +7194,42 @@ BEGIN
         t.reporter_id,
         t.status_id,
         COALESCE(
-            (SELECT JSONB_AGG(JSONB_BUILD_OBJECT('project_member_id', tas.project_member_id, 'team_member_id', tas.team_member_id))
-             FROM tasks_assignees tas
-             WHERE tas.task_id = t.id),
+            (
+              SELECT JSONB_AGG(
+                JSONB_BUILD_OBJECT(
+                  'project_member_id', tas.project_member_id,
+                  'team_member_id', tas.team_member_id,
+                  'assigned_by', tas.assigned_by
+                )
+              )
+              FROM tasks_assignees tas
+              WHERE tas.task_id = t.id
+            ),
             '[]'::JSONB
         ) AS assignees,
         COALESCE(
-            (SELECT JSONB_AGG(JSONB_BUILD_OBJECT('label_id', tla.label_id))
-             FROM task_labels tla
-             WHERE tla.task_id = t.id),
+            (
+              SELECT JSONB_AGG(JSONB_BUILD_OBJECT('label_id', tla.label_id))
+              FROM task_labels tla
+              WHERE tla.task_id = t.id
+            ),
             '[]'::JSONB
         ) AS labels,
-        CASE 
-            WHEN t.start_date IS NOT NULL AND t.end_date IS NOT NULL 
+        CASE
+            WHEN t.start_date IS NOT NULL AND t.end_date IS NOT NULL
             THEN (t.end_date::DATE - t.start_date::DATE)
             ELSE NULL
-        END AS duration_days
+        END AS duration_days,
+        (SELECT phase_id FROM task_phase WHERE task_id = t.id LIMIT 1) AS phase_id,
+        t.total_minutes,
+        t.billable,
+        t.due_time,
+        t.issue_type,
+        t.epic_id,
+        t.story_points,
+        t.weight,
+        t.fixed_cost,
+        t.progress_mode
     FROM tasks t
     WHERE t.id = p_task_id
     RETURNING id INTO v_new_id;

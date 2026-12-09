@@ -19,6 +19,7 @@ import ClientPortalAuthController from "../controllers/client-portal/client-port
 import {uploadBase64, deleteObject, getClientPortalStorageKey} from "../shared/storage";
 import {sendClientPortalRequestCommentNotification} from "../shared/email-notifications";
 import {getClientPortalBaseUrl} from "../cron_jobs/helpers";
+import { emitToClientPortalRooms } from "../socket.io/client-portal-room";
 import { IO } from "../shared/io";
 import moment from "moment-timezone";
 
@@ -2296,7 +2297,7 @@ export default class ClientsController extends WorklenzControllerBase {
         const io = IO.getInstance();
         if (io) {
           // Emit to organization team members
-          io.emit(`client_portal:new_message`, {
+          emitToClientPortalRooms(io, organizationId, clientId, `client_portal:new_message`, {
             id: newMessage.id,
             clientId,
             organizationId,
@@ -2305,10 +2306,10 @@ export default class ClientsController extends WorklenzControllerBase {
             message: newMessage.message,
             messageType: newMessage.message_type,
             createdAt: newMessage.created_at,
-          });
+          }, [`chat_${chatId}`]);
           
           // Emit chat message event
-          io.emit("chat:message_received", {
+          emitToClientPortalRooms(io, organizationId, clientId, "chat:message_received", {
             id: newMessage.id,
             chatId: chatId,
             clientId,
@@ -2319,7 +2320,7 @@ export default class ClientsController extends WorklenzControllerBase {
             message: newMessage.message,
             messageType: newMessage.message_type,
             createdAt: newMessage.created_at,
-          });
+          }, [`chat_${chatId}`]);
         }
       } catch (socketError) {
         console.error("Error emitting socket events:", socketError);
@@ -2477,7 +2478,7 @@ export default class ClientsController extends WorklenzControllerBase {
         const io = IO.getInstance();
         if (io) {
           // Emit to organization team members and client
-          io.emit(`client_portal:new_message`, {
+          emitToClientPortalRooms(io, organizationId, extractedClientId, `client_portal:new_message`, {
             id: newMessage.id,
             clientId: extractedClientId,
             organizationId,
@@ -2487,10 +2488,10 @@ export default class ClientsController extends WorklenzControllerBase {
             messageType: newMessage.message_type,
             fileUrl: newMessage.file_url,
             createdAt: newMessage.created_at,
-          });
+          }, [`chat_${chatId}`]);
 
           // Emit chat message event
-          io.emit("chat:message_received", {
+          emitToClientPortalRooms(io, organizationId, extractedClientId, "chat:message_received", {
             id: newMessage.id,
             chatId: chatId,
             senderId: userId,
@@ -2501,7 +2502,7 @@ export default class ClientsController extends WorklenzControllerBase {
             fileUrl: newMessage.file_url,
             createdAt: newMessage.created_at,
             isMe: false,
-          });
+          }, [`chat_${chatId}`]);
         }
       } catch (socketError) {
         console.error("Error emitting socket events:", socketError);

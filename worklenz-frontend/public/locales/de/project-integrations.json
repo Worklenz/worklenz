@@ -17,7 +17,9 @@
     "selectNotificationsPlaceholder": "Benachrichtigungstypen auswählen...",
     "refresh": "Aktualisieren",
     "addButton": "Integration hinzufügen",
-    "inviteBotTip": "Tipp: Stellen Sie sicher, dass Sie den @Worklenz-Bot zuerst zu Ihrem Slack-Kanal einladen!"
+    "inviteBotTip": "Tipp: Stellen Sie sicher, dass Sie den @Worklenz-Bot zuerst zu Ihrem Slack-Kanal einladen!",
+    "editTitle": "Slack-Kanal bearbeiten",
+    "saveButton": "Speichern"
   },
   "teams": {
     "title": "Microsoft-Teams",
@@ -44,12 +46,26 @@
   },
   "messages": {
     "integrationAdded": "Slack-Integration erfolgreich hinzugefügt!",
-    "channelsRefreshed": "Kanäle erfolgreich aktualisiert"
+    "channelsRefreshed": "Kanäle erfolgreich aktualisiert",
+    "channelUpdated": "Slack-Kanal aktualisiert"
   },
   "errors": {
     "loadChannelsFailed": "Laden der Kanäle fehlgeschlagen",
     "refreshChannelsFailed": "Aktualisierung der Kanäle fehlgeschlagen",
     "addIntegrationFailed": "Hinzufügen der Integration fehlgeschlagen"
   },
-  "businessPlan": "Geschäft"
+  "businessPlan": "Geschäft",
+  "center": {
+    "title": "Integrationszentrum",
+    "teamScope": "Team-Integrationen. Projektspezifische Optionen finden Sie im Integrationsmenü des Projekts.",
+    "projectTitle": "Integrationen · {{project}}",
+    "loadError": "Das Integrationscenter konnte nicht geladen werden. Laden Sie die Seite neu, um es erneut zu versuchen.",
+    "reloadPage": "Seite neu laden"
+  },
+  "buttonLabel": "Integrationen",
+  "oauth": {
+    "connected": "Integration verbunden",
+    "cancelled": "Verbindung abgebrochen",
+    "failed": "Die Verbindung konnte nicht hergestellt werden. Versuchen Sie es erneut."
+  }
 }

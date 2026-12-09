@@ -1,6 +1,6 @@
 import { DownloadOutlined } from '@/shared/antd-imports';
 import { Button, Divider, Flex, Skeleton, Typography, Popover } from '@/shared/antd-imports';
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { TFunction } from 'i18next';
 
 import EmptyListPlaceholder from '@/components/EmptyListPlaceholder';
@@ -16,6 +16,7 @@ import { toggleUpgradeModal } from '@/features/admin-center/admin-center.slice';
 import { useAuthService } from '@/hooks/useAuth';
 import { hasBusinessFeatureAccess } from '@/utils/subscription-utils';
 import { useAppSumoTracking } from '@/hooks/useAppSumoTracking';
+import { AppSumoUpsellEvents } from '@/types/mixpanel-events.types';
 import { formatSecondsToTimeString } from '@/utils/time-format.utils';
 import { groupContiguousOvernightLogs } from '@/utils/timeUtils';
 import { useSocket } from '@/socket/socketContext';
@@ -47,6 +48,10 @@ const TaskDrawerTimeLog = ({
   const hasBusinessAccess = hasBusinessFeatureAccess(currentSession);
   const { trackAppSumoEvent } = useAppSumoTracking();
   const isAppSumoUser = String(currentSession?.subscription_type || '').toLowerCase().includes('appsumo');
+  const selectedTaskIdRef = useRef(selectedTaskId);
+  selectedTaskIdRef.current = selectedTaskId;
+  // Drop slow responses that resolve after the drawer switches selectedTaskId.
+  const timeLogRequestIdRef = useRef(0);
 
   const { started, timeString, handleStartTimer, handleStopTimer } = useTaskTimerWithConflictCheck(
     selectedTaskId || '',
@@ -72,9 +77,17 @@ const TaskDrawerTimeLog = ({
 
   const fetchTimeLoggedList = useCallback(async () => {
     if (!selectedTaskId) return;
+    const requestedTaskId = selectedTaskId;
+    const requestId = ++timeLogRequestIdRef.current;
     try {
       setLoading(true);
-      const res = await taskTimeLogsApiService.getByTask(selectedTaskId);
+      const res = await taskTimeLogsApiService.getByTask(requestedTaskId);
+      if (
+        requestId !== timeLogRequestIdRef.current ||
+        selectedTaskIdRef.current !== requestedTaskId
+      ) {
+        return;
+      }
       if (res.done) {
         const grouped = groupContiguousOvernightLogs(res.body.logs || []);
         buildTotalTimeText(grouped);
@@ -84,7 +97,12 @@ const TaskDrawerTimeLog = ({
     } catch (error) {
       logger.error('Failed to fetch time logs', error);
     } finally {
-      setLoading(false);
+      if (
+        requestId === timeLogRequestIdRef.current &&
+        selectedTaskIdRef.current === requestedTaskId
+      ) {
+        setLoading(false);
+      }
     }
   }, [selectedTaskId, buildTotalTimeText]);
 
@@ -188,7 +206,7 @@ const TaskDrawerTimeLog = ({
                         trackAppSumoEvent(AppSumoUpsellEvents.LOCKED_HISTORY_VIEW_CLICKED, { feature: 'time_log_history' });
                         trackAppSumoEvent(AppSumoUpsellEvents.UPGRADE_NOW_CLICKED, { feature: 'time_log_history' });
                       }
-                      dispatch(toggleUpgradeModal());
+                      dispatch(toggleUpgradeModal('task_drawer_time_log'));
                     }}
                   >
                     {t('upgradeNow', { defaultValue: 'Upgrade Now' })}

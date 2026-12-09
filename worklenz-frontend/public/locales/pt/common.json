@@ -178,5 +178,82 @@
   "sidebarUpgradeLabel": "MELHORAR",
   "sidebarUpgradeTooltip": "Melhorar seu plano",
   "sidebarTrialTooltip_one": "Resta {{count}} dia de teste",
-  "sidebarTrialTooltip_other": "Restam {{count}} dias de teste"
+  "sidebarTrialTooltip_other": "Restam {{count}} dias de teste",
+  "trialRequestFailed": "Não foi possível confirmar o status do seu teste.",
+  "retry": "Tentar novamente",
+  "ltdBusinessTrial": "Experimente o Business grátis por 14 dias",
+  "askAdminToUpgradeSuccess": "Solicitação de upgrade enviada ao administrador do espaço de trabalho",
+  "askAdminToUpgradeError": "Falha ao enviar a solicitação de upgrade",
+  "day13Modal": {
+    "title": "Seu teste do Business termina amanhã",
+    "subtitleWithDate": "Seu teste do Business termina em {{date}}. Mantenha o Business para conservar sem interrupções seus fluxos de trabalho, o portal do cliente e as ferramentas financeiras.",
+    "subtitle": "Mantenha o Business para conservar sem interrupções seus fluxos de trabalho, o portal do cliente e as ferramentas financeiras.",
+    "keepBusiness": "Manter o Business",
+    "maybeLater": "Talvez mais tarde"
+  },
+  "lockedWidgets": {
+    "hideFor30Days": "Ocultar por 30 dias",
+    "menuAria": "Opções do widget",
+    "unlockCta": "Desbloquear com o Business",
+    "team_utilization": {
+      "title": "Utilização da equipe"
+    },
+    "project_margin": {
+      "title": "Margem do projeto"
+    },
+    "client_portal_activity": {
+      "title": "Atividade do portal do cliente"
+    }
+  },
+  "memberOverage": {
+    "summary": "Seu plano cobre {{seats}} membros, você tem {{count}}.",
+    "manageMembers": "Gerenciar membros",
+    "upgradeToBusiness": "Fazer upgrade para o Business",
+    "savedSuccess": "Acesso dos membros atualizado com sucesso",
+    "savedError": "Falha ao atualizar o acesso dos membros",
+    "title": "Gerenciar acesso dos membros da equipe",
+    "selectHint": "Selecione até {{seats}} membros para manter acesso total.",
+    "noNonAdminMembers": "Não há membros não administradores para selecionar.",
+    "saveSelection": "Salvar seleção",
+    "ownerTag": "Proprietário",
+    "adminTag": "Admin"
+  },
+  "readOnlyAccessBanner": "Seu acesso é somente leitura — fale com o administrador",
+  "trialCountdown": {
+    "day13MemberNotice": "O teste do seu administrador termina em {{date}}",
+    "day13AdminTitle": "Seu teste do Business termina amanhã.",
+    "keepBusiness": "Manter o Business",
+    "day10AdminTitle": "Restam {{days}} dias de Business. Mantenha seus recursos quando o teste terminar."
+  },
+  "trialEnd": {
+    "title": "Seu teste do Business terminou",
+    "subtitle": "Faça upgrade para restaurar os recursos do Business ou continue no plano atual.",
+    "restoreBusiness": "Restaurar o Business",
+    "continueOnPlan": "Continuar no {{plan}}"
+  },
+  "trialUpgradeModal": {
+    "trialStarted": "Seu teste de 14 dias do Business começou.",
+    "trialStartFailed": "Não foi possível iniciar o teste do Business.",
+    "startFreeTrial": "Iniciar teste grátis de 14 dias",
+    "comparePlans": "Comparar planos",
+    "ltdMemberOffer": "Oferta para membros do Life Time Deal",
+    "startLtdTrial": "Experimente o Business grátis por 14 dias",
+    "seeLtdUpgrade": "Ver upgrade do Life Time Deal",
+    "upgradeLtdPrimary": "Fazer upgrade do Life Time Deal para o Business",
+    "maybeLater": "Talvez mais tarde",
+    "upgradeToBusiness": "Fazer upgrade para o Business",
+    "businessBadge": "Business",
+    "previewUtilization": "Utilização da equipe",
+    "previewMargin": "Margem do projeto",
+    "title": "Desbloqueie o pacote completo Worklenz Business",
+    "subtitle": "Gerencie portais de clientes, acompanhe a rentabilidade dos projetos e equilibre a carga da equipe em um só lugar.",
+    "features": {
+      "utilization": "Utilização de recursos e da equipe",
+      "margins": "Orçamentos e margens de projetos",
+      "clientPortal": "Portal do cliente e faturamento",
+      "customFields": "Campos personalizados e modelos",
+      "billableTime": "Horas faturáveis e tabelas de preços",
+      "permissions": "Funções e permissões avançadas"
+    }
+  }
 }

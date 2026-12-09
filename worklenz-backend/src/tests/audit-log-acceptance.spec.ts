@@ -25,7 +25,8 @@ import * as utils from "../shared/utils";
 import * as auditLogService from "../services/audit-log.service";
 import localLoginStrategy from "../passport/passport-strategies/passport-local-login";
 import TeamMembersController from "../controllers/team-members-controller";
-import ProjectsController from "../controllers/projects-controller";
+import ProjectsManageController from '../controllers/projects/projects-manage-controller';
+import ProjectsArchiveController from '../controllers/projects/projects-archive-controller';
 import ProjectMembersController from "../controllers/project-members-controller";
 import AdminCenterOrganizationController from "../controllers/admin-center/admin-center-organization-controller";
 import AuditLogController from "../controllers/audit-log-controller";
@@ -260,7 +261,7 @@ describeWithDb("audit log acceptance against Postgres (task 8)", () => {
 
   const createProject = async (name: string) => {
     const status = await query("SELECT id FROM sys_project_statuses ORDER BY is_default DESC, sort_order LIMIT 1");
-    const res = await call(ProjectsController.create as Handler, {
+    const res = await call(ProjectsManageController.create as Handler, {
       user: owner,
       body: { name, color_code: "#70a6f3", notes: null, status_id: status.rows[0].id },
     });
@@ -439,7 +440,7 @@ describeWithDb("audit log acceptance against Postgres (task 8)", () => {
     it("Permission & Settings Changes: project privacy, workspace setting and retention", async () => {
       const project = await createProject(`QA privacy ${Date.now()}`);
       const projectRow = await query("SELECT key, color_code, status_id FROM projects WHERE id = $1", [project.id]);
-      const privacyRes = await call(ProjectsController.update as Handler, {
+      const privacyRes = await call(ProjectsManageController.update as Handler, {
         user: owner,
         params: { id: project.id },
         body: {
@@ -476,9 +477,9 @@ describeWithDb("audit log acceptance against Postgres (task 8)", () => {
 
     it("Project & Workspace Lifecycle: create, archive, restore, delete and rename", async () => {
       const project = await createProject(`QA lifecycle ${Date.now()}`);
-      await call(ProjectsController.toggleArchive as Handler, { user: owner, params: { id: project.id } });
-      await call(ProjectsController.toggleArchive as Handler, { user: owner, params: { id: project.id } });
-      const deleteRes = await call(ProjectsController.deleteById as Handler, { user: owner, params: { id: project.id } });
+      await call(ProjectsArchiveController.toggleArchive as Handler, { user: owner, params: { id: project.id } });
+      await call(ProjectsArchiveController.toggleArchive as Handler, { user: owner, params: { id: project.id } });
+      const deleteRes = await call(ProjectsManageController.deleteById as Handler, { user: owner, params: { id: project.id } });
       expect(deleteRes.body?.done).toBe(true);
 
       const lifecycle = (await newEvents()).filter((row) => row.category === "lifecycle");
@@ -494,8 +495,8 @@ describeWithDb("audit log acceptance against Postgres (task 8)", () => {
       });
 
       const sharedProject = await createProject(`QA archive all ${Date.now()}`);
-      await call(ProjectsController.toggleArchiveAll as Handler, { user: owner, params: { id: sharedProject.id } });
-      await call(ProjectsController.toggleArchiveAll as Handler, { user: owner, params: { id: sharedProject.id } });
+      await call(ProjectsArchiveController.toggleArchiveAll as Handler, { user: owner, params: { id: sharedProject.id } });
+      await call(ProjectsArchiveController.toggleArchiveAll as Handler, { user: owner, params: { id: sharedProject.id } });
       const archiveAll = (await newEvents()).filter((row) => row.description.includes(sharedProject.name));
       expect(archiveAll.map((row) => row.event_type)).toEqual(["project_created", "project_archived", "project_restored"]);
       archiveAll.forEach((row) => expect(row.actor_user_id).toBe(owner.id));
@@ -570,7 +571,7 @@ describeWithDb("audit log acceptance against Postgres (task 8)", () => {
       );
       const previousStatus = await query("SELECT name FROM sys_project_statuses WHERE id = $1", [projectRow.rows[0].status_id]);
 
-      const res = await call(ProjectsController.update as Handler, {
+      const res = await call(ProjectsManageController.update as Handler, {
         user: owner,
         params: { id: project.id },
         body: {
@@ -594,7 +595,7 @@ describeWithDb("audit log acceptance against Postgres (task 8)", () => {
       expect(byDescription[`Project "${project.name}": Notes changed`]).toMatchObject({ old_value: null, new_value: "QA notes" });
       expect(Object.keys(byDescription)).not.toContain(`Project "${project.name}": Name changed`);
 
-      const unchangedRes = await call(ProjectsController.update as Handler, {
+      const unchangedRes = await call(ProjectsManageController.update as Handler, {
         user: owner,
         params: { id: project.id },
         body: {

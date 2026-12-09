@@ -1,4 +1,5 @@
 import moment from "moment";
+import { changedSince, removedSince } from "./reporting-change-tracking";
 
 /**
  * Query building for the Reports > Time Logs page (list, totals, member
@@ -16,7 +17,6 @@ import moment from "moment";
  *  - Placeholders are allocated lazily (see ParamBag) so a parameter is never
  *    left unreferenced — Postgres rejects those with 42P18.
  */
-
 export const NO_PRACTICE_FILTER_ID = "__no_practice__";
 export const NO_CLIENT_FILTER_ID = "__no_client__";
 export const TIME_LOGS_EXPORT_ROW_CAP = 50000;
@@ -132,13 +132,23 @@ const MEMBER_STATUS_EXPRESSION = `CASE
              ELSE 'active'
            END`;
 
-const FROM_CLAUSE = `
-  FROM task_work_log twl
-  JOIN tasks t ON t.id = twl.task_id
-  JOIN projects p ON p.id = t.project_id
+// Joins from an entry (`twl`) and its task (`t`); the caller appends the team placeholder.
+const LOOKUP_JOINS = `
   JOIN users u ON u.id = twl.user_id
   LEFT JOIN clients c ON c.id = p.client_id
   LEFT JOIN team_members tm ON tm.user_id = twl.user_id AND tm.team_id = `;
+
+const FROM_CLAUSE = `
+  FROM task_work_log twl
+  JOIN tasks t ON t.id = twl.task_id
+  JOIN projects p ON p.id = t.project_id${LOOKUP_JOINS}`;
+
+// The same shape over removed entries, so the same filters apply. A removal keeps the project,
+// billable flag and task name and number it had, so it still matches after the task is deleted.
+const REMOVED_FROM_CLAUSE = `
+  FROM task_work_log_removals twl
+  CROSS JOIN LATERAL (SELECT twl.billable, twl.task_name AS name, twl.task_no) t
+  JOIN projects p ON p.id = twl.project_id${LOOKUP_JOINS}`;
 
 const buildDateCondition = (bag: ParamBag, timezone: string, dateFrom?: string | null, dateTo?: string | null): string => {
   if (!dateFrom || !dateTo) return "";
@@ -284,6 +294,44 @@ export const buildTimeLogsRowsQuery = (filters: ITimeLogsFilters, options: ITime
 
   if (options.limit !== undefined) text += ` LIMIT ${bag.add(options.limit)}`;
   if (options.offset !== undefined) text += ` OFFSET ${bag.add(options.offset)}`;
+
+  return { text, values: bag.values };
+};
+
+/**
+ * How many entries of the filtered set were added or edited after the snapshot in `since`, how
+ * many left it (deleted, or moved outside the filters), and the snapshot this answer was read
+ * from. Without `since` only the snapshot is of interest.
+ */
+export const buildTimeLogsChangesQuery = (filters: ITimeLogsFilters, since: string | null): IBuiltQuery => {
+  if (!since) {
+    return {
+      text: "SELECT 0 AS changed_entries, 0 AS removed_entries, pg_current_snapshot()::text AS view_snapshot",
+      values: [],
+    };
+  }
+
+  const bag = new ParamBag();
+  const where = buildWhere(bag, filters);
+  const removedWhere = buildWhere(bag, filters);
+  const team = bag.once("team", filters.teamId);
+  const snapshot = bag.add(since);
+
+  const text = `
+    WITH changed AS (
+      SELECT twl.id
+      ${FROM_CLAUSE}${team}
+      ${where} AND ${changedSince("twl", snapshot)}
+    ),
+    removed AS (
+      SELECT DISTINCT twl.log_id
+      ${REMOVED_FROM_CLAUSE}${team}
+      ${removedWhere} AND ${removedSince("twl", snapshot)}
+        AND twl.log_id NOT IN (SELECT id FROM changed)
+    )
+    SELECT (SELECT COUNT(DISTINCT id)::INT FROM changed) AS changed_entries,
+           (SELECT COUNT(*)::INT FROM removed) AS removed_entries,
+           pg_current_snapshot()::text AS view_snapshot`;
 
   return { text, values: bag.values };
 };

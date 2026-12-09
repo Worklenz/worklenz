@@ -44,6 +44,9 @@ interface DocsDocumentEditorProps {
   onChange: (content: ISectionDocument) => void;
   onActivity: (editor: TiptapEditor) => void;
   onReady?: (editor: TiptapEditor | null) => void;
+  /** Fixed for the life of the editor. */
+  readOnly?: boolean;
+  mentionsEnabled?: boolean;
 }
 
 export const DocsDocumentEditor = ({
@@ -52,6 +55,8 @@ export const DocsDocumentEditor = ({
   onChange,
   onActivity,
   onReady,
+  readOnly = false,
+  mentionsEnabled = true,
 }: DocsDocumentEditorProps) => {
   const { t } = useTranslation('project-view-docs');
   const translationRef = useRef(t);
@@ -77,7 +82,7 @@ export const DocsDocumentEditor = ({
         heading: { levels: [1, 2, 3] },
         trailingNode: false,
         link: {
-          openOnClick: false,
+          openOnClick: readOnly,
           autolink: true,
           defaultProtocol: 'https',
           protocols: ['http', 'https'],
@@ -95,7 +100,7 @@ export const DocsDocumentEditor = ({
       }),
       MemberMention,
       TaskMention,
-      Extension.create({
+      ...(mentionsEnabled ? [Extension.create({
         name: 'documentMentions',
         addProseMirrorPlugins() {
           return (['member', 'task'] as const).map(kind => {
@@ -144,8 +149,9 @@ export const DocsDocumentEditor = ({
             });
           });
         },
-      }),
+      })] : []),
     ],
+    editable: !readOnly,
     content: toEditorDocument(content),
     editorProps: {
       attributes: {
@@ -219,7 +225,7 @@ export const DocsDocumentEditor = ({
 
   return (
     <div className="docs-document-editor" ref={containerRef}>
-      {editor ? (
+      {editor && !readOnly ? (
         <BubbleMenu editor={editor} options={{ placement: 'top' }}>
           <div
             className="docs-bubble-toolbar"
@@ -271,7 +277,7 @@ export const DocsDocumentEditor = ({
           </div>
         </BubbleMenu>
       ) : null}
-      {editor ? (
+      {editor && !readOnly ? (
         <DocsBlockControls editor={editor} containerRef={containerRef} commands={commands} />
       ) : null}
       <DocsSuggestionMenu
@@ -283,12 +289,14 @@ export const DocsDocumentEditor = ({
         onActiveOption={activeSlashOption}
       />
       <EditorContent editor={editor} />
-      <button
-        type="button"
-        className="docs-writing-tail"
-        aria-label={t('continueWriting', { defaultValue: 'Continue writing' })}
-        onClick={focusBelow}
-      />
+      {readOnly ? null : (
+        <button
+          type="button"
+          className="docs-writing-tail"
+          aria-label={t('continueWriting', { defaultValue: 'Continue writing' })}
+          onClick={focusBelow}
+        />
+      )}
     </div>
   );
 };

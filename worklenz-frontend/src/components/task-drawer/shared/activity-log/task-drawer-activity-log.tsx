@@ -66,10 +66,13 @@ const TaskDrawerActivityLog = ({ refreshTrigger = 0, isActive = true }: TaskDraw
     try {
       const res = await taskActivityLogsApiService.getActivityLogsByTaskId(requestedTaskId);
       if (
-        res.done &&
-        selectedTaskIdRef.current === requestedTaskId &&
-        lastDeletedTaskIdRef.current !== requestedTaskId
+        requestId !== activityLogRequestIdRef.current ||
+        selectedTaskIdRef.current !== requestedTaskId ||
+        lastDeletedTaskIdRef.current === requestedTaskId
       ) {
+        return;
+      }
+      if (res.done) {
         setActivityLogs(res.body);
         hasLoadedRef.current = true;
       }
@@ -551,7 +554,7 @@ const TaskDrawerActivityLog = ({ refreshTrigger = 0, isActive = true }: TaskDraw
                         trackAppSumoEvent(AppSumoUpsellEvents.LOCKED_HISTORY_VIEW_CLICKED, { feature: 'task_activity_history' });
                         trackAppSumoEvent(AppSumoUpsellEvents.UPGRADE_NOW_CLICKED, { feature: 'task_activity_history' });
                       }
-                      dispatch(toggleUpgradeModal());
+                      dispatch(toggleUpgradeModal('task_drawer_activity_log'));
                     }}
                   >
                     {t('upgradeNow', { defaultValue: 'Upgrade Now' })}

@@ -76,5 +76,6 @@
     "searchEmpty": "Keine Client-Benutzer entsprechen Ihrer Suche.",
     "noClientLinked": "Dieses Projekt ist noch keinem Kunden zugeordnet. Weisen Sie im Client-Portal einen Kunden zu, um den Zugriff des Kundenteams hier zu verwalten.",
     "goToClientPortal": "Zum Client-Portal"
-  }
+  },
+  "assigneeReadOnly": "Mitgliedern mit Lesezugriff können keine neuen Aufgaben zugewiesen werden."
 }

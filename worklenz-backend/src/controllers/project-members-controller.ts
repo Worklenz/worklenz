@@ -8,12 +8,14 @@ import db from "../config/db";
 import { ServerResponse } from "../models/server-response";
 import WorklenzControllerBase from "./worklenz-controller-base";
 import HandleExceptions from "../decorators/handle-exceptions";
+import { withTeamSeatLock } from "../shared/team-seat-lock";
+import { hasCountedSeat } from "../shared/seat-identity";
 import { getColor, log_error } from "../shared/utils";
 import TeamMembersController from "./team-members-controller";
 import { checkTeamSubscriptionStatus } from "../shared/paddle-utils";
 import { updateUsers } from "../shared/paddle-requests";
 import { statusExclude, TRIAL_MEMBER_LIMIT, APPSUMO_PLAN_LIMIT, BUSINESS_PLAN_LIMIT } from "../shared/constants";
-import { getTeamMemberSeatLimit } from "../shared/subscription-limits";
+import { getPerUserCustomSeats, getTeamMemberSeatLimit, hasPendingCheckoutSeats, shouldEnforceSeatLimit } from "../shared/subscription-limits";
 import { getGuestSeatLimit } from "../shared/guest-seat-limits";
 import { NotificationsService } from "../services/notifications/notifications.service";
 import { sendInvitationEmail } from "../shared/email-templates";
@@ -90,7 +92,8 @@ export default class ProjectMembersController extends WorklenzControllerBase {
     const q = `SELECT EXISTS(SELECT tmi.team_member_id
               FROM team_member_info_view AS tmi
                        JOIN teams AS t ON tmi.team_id = t.id
-              WHERE tmi.email = $1::TEXT
+              WHERE LOWER(tmi.email) = LOWER($1::TEXT)
+                AND tmi.active = true
                 AND t.user_id = $2::UUID);`;
     const result = await db.query(q, [email, owner_id]);
 
@@ -201,15 +204,70 @@ export default class ProjectMembersController extends WorklenzControllerBase {
       }
     }
 
-    const subscriptionData = await checkTeamSubscriptionStatus(teamId);
-    const guestLimitError = await ProjectMembersController.getGuestLimitError(teamId, req.body.access_level, subscriptionData);
+    // Regular access can turn a guest-only member into a counted seat, so the check and the insert
+    // run under the owner's seat lock, like every other seat-taking add.
+    return withTeamSeatLock(teamId, async () => {
+      const subscriptionData = await checkTeamSubscriptionStatus(teamId);
+      const guestLimitError = await ProjectMembersController.getGuestLimitError(teamId, req.body.access_level, subscriptionData);
 
-    if (guestLimitError) {
-      return res.status(200).send(guestLimitError);
-    }
+      if (guestLimitError) {
+        return res.status(200).send(guestLimitError);
+      }
 
-    const data = await ProjectMembersController.createOrInviteMembers(req.body, sessionUser);
-    return res.status(200).send(new ServerResponse(true, data));
+      const seatLimitError = await ProjectMembersController.getExistingMemberSeatError(
+        req.body.team_member_id,
+        req.body.access_level,
+        subscriptionData,
+      );
+      if (seatLimitError) return res.status(200).send(seatLimitError);
+
+      const data = await ProjectMembersController.createOrInviteMembers(req.body, sessionUser);
+      return res.status(200).send(new ServerResponse(true, data));
+    });
+  }
+
+  /**
+   * Seat check for giving an existing team member regular project access. It adds a seat only when
+   * the member is active and their email holds no counted seat yet (e.g. they are guest-only).
+   */
+  private static async getExistingMemberSeatError(
+    teamMemberId: unknown,
+    accessLevel: string | undefined,
+    subscriptionData: any,
+  ): Promise<ServerResponse<unknown> | null> {
+    if (accessLevel === "GUEST" || typeof teamMemberId !== "string" || !teamMemberId) return null;
+    if (subscriptionData?.team_member_limit_override === true) return null;
+    if (subscriptionData?.subscription_type === "SELF_HOSTED") return null;
+    if (!shouldEnforceSeatLimit(subscriptionData)) return null;
+
+    const memberResult = await db.query(
+      `SELECT tm.active, tmiv.email, t.user_id AS owner_id
+         FROM team_members tm
+         JOIN teams t ON t.id = tm.team_id
+         JOIN team_member_info_view tmiv ON tmiv.team_member_id = tm.id
+        WHERE tm.id = $1::UUID
+        LIMIT 1;`,
+      [teamMemberId],
+    );
+    const member = memberResult.rows[0];
+    if (!member || member.active !== true || !member.email) return null;
+    if (await hasCountedSeat(member.owner_id, member.email)) return null;
+
+    const currentCount = parseInt(subscriptionData.current_count) || 0;
+    const effectiveUserLimit = getTeamMemberSeatLimit(subscriptionData);
+    if (currentCount + 1 <= effectiveUserLimit) return null;
+
+    return new ServerResponse(false, {
+      error_code: "SEAT_LIMIT_EXCEEDED",
+      seats_enough: false,
+      required_count: currentCount + 1 - effectiveUserLimit,
+      current_members: currentCount,
+      plan_seat_limit: effectiveUserLimit,
+      business_plan_limit: APPSUMO_PLAN_LIMIT,
+      is_appsumo_user: subscriptionData.is_ltd === true,
+      subscription_type: subscriptionData.subscription_type,
+      current_seat_amount: effectiveUserLimit,
+    });
   }
 
   @HandleExceptions({
@@ -223,6 +281,9 @@ export default class ProjectMembersController extends WorklenzControllerBase {
     const sessionUser = req.user;
     const teamId = sessionUser?.team_id;
     if (!sessionUser || !teamId) return res.status(200).send(new ServerResponse(false, "Required fields are missing."));
+
+    // Seat check and insert under the owner's seat lock so concurrent invites cannot both take the last seat.
+    return withTeamSeatLock(teamId, async () => {
 
     const projectId = (req.body.project_id || req.query.current_project_id) as string | undefined;
     if (!projectId) {
@@ -283,7 +344,8 @@ export default class ProjectMembersController extends WorklenzControllerBase {
 
     // Check if user already exists in the team
     const userExists = await ProjectMembersController.checkIfUserAlreadyExistsInTeam(teamId, req.body.email);
-    const ownerUserExists = await ProjectMembersController.checkIfUserAlreadyExists(req.user?.owner_id as string, req.body.email);
+    // Only a counted seat (not a guest-only membership) lets a regular invite skip the seat check.
+    const ownerUserExists = await hasCountedSeat(req.user?.owner_id as string, req.body.email);
 
     // If user exists in the team, check if they're already in the project
     if (userExists && req.body.project_id) {
@@ -304,6 +366,31 @@ export default class ProjectMembersController extends WorklenzControllerBase {
 
         if (projectMemberExists) {
           return res.status(200).send(new ServerResponse(false, null, "User already exists in the project."));
+        }
+
+        // A guest-only member given regular access starts taking a seat.
+        if (
+          req.body.access_level !== "GUEST" &&
+          !ownerUserExists &&
+          subscriptionData.subscription_type !== "SELF_HOSTED" &&
+          subscriptionData.team_member_limit_override !== true &&
+          shouldEnforceSeatLimit(subscriptionData)
+        ) {
+          const currentCount = parseInt(subscriptionData.current_count) || 0;
+          const effectiveUserLimit = getTeamMemberSeatLimit(subscriptionData);
+          if (currentCount + 1 > effectiveUserLimit) {
+            return res.status(200).send(new ServerResponse(false, {
+              error_code: "SEAT_LIMIT_EXCEEDED",
+              seats_enough: false,
+              required_count: currentCount + 1 - effectiveUserLimit,
+              current_members: currentCount,
+              plan_seat_limit: effectiveUserLimit,
+              business_plan_limit: APPSUMO_PLAN_LIMIT,
+              is_appsumo_user: subscriptionData.is_ltd === true,
+              subscription_type: subscriptionData.subscription_type,
+              current_seat_amount: effectiveUserLimit,
+            }));
+          }
         }
 
         // User exists in team but not in project - add them to the project
@@ -442,7 +529,8 @@ export default class ProjectMembersController extends WorklenzControllerBase {
       // Skip limit checks if team_member_limit_override is enabled
       if (subscriptionData.team_member_limit_override !== true) {
         // Check Business plan limits first - Business plans override AppSumo lifetime limits
-        if (!ownerUserExists && !subscriptionData.is_credit && !subscriptionData.is_custom && subscriptionData.subscription_status !== "trialing") {
+        // A DirectPay checkout hold applies whatever the current plan (e.g. a flat custom plan switching).
+        if (!ownerUserExists && (hasPendingCheckoutSeats(subscriptionData) || (!subscriptionData.is_credit && (getPerUserCustomSeats(subscriptionData) > 0 || (!subscriptionData.is_custom && subscriptionData.subscription_status !== "trialing"))))) {
           // if (subscriptionData.subscription_status === "active") {
           //   const response = await updateUsers(subscriptionData.subscription_id, (subscriptionData.quantity + 1));
           //   if (!response.body.subscription_id) return res.status(200).send(new ServerResponse(false, null, response.message || "Unable to add user! Please check your subscription."));
@@ -530,6 +618,7 @@ export default class ProjectMembersController extends WorklenzControllerBase {
     };
     const data = await ProjectMembersController.createOrInviteMembers(projectMemberReq, sessionUser);
     return res.status(200).send(new ServerResponse(true, data.member));
+      });
   }
 
   @HandleExceptions()
@@ -624,7 +713,10 @@ export default class ProjectMembersController extends WorklenzControllerBase {
     const removedMemberLabels = await getProjectMemberLabelsById(req.user, projectMemberId);
 
     const q = `SELECT remove_project_member($1, $2, $3) AS res;`;
-    const result = await db.query(q, [projectMemberId, req.user?.id, req.user?.team_id]);
+    // Removing a guest's last project row changes whether they count as a seat; serialize it with
+    // seat checks (e.g. reactivation) under the owner's seat lock.
+    const result = await withTeamSeatLock(req.user?.team_id ?? "", () =>
+      db.query(q, [projectMemberId, req.user?.id, req.user?.team_id]));
     const [data] = result.rows;
 
     logProjectMemberRemoved(req.user, removedMemberLabels);
@@ -770,8 +862,15 @@ export default class ProjectMembersController extends WorklenzControllerBase {
           }
         }
 
+        // Guest links never take a member seat; they are bounded by the guest limit instead.
+        const isGuestLink = accessLevel === "GUEST";
+        if (isGuestLink) {
+          const guestLimitError = await ProjectMembersController.getGuestLimitError(teamId, accessLevel, subscriptionData);
+          if (guestLimitError) return res.status(200).send(guestLimitError);
+        }
+
         // Check seat availability for active subscriptions (Business plans override LTD limits)
-        if (!subscriptionData.is_credit && !subscriptionData.is_custom && subscriptionData.subscription_status === "active") {
+        if (!isGuestLink && shouldEnforceSeatLimit(subscriptionData)) {
           const currentCount = parseInt(subscriptionData.current_count) || 0;
           const effectiveUserLimit = getTeamMemberSeatLimit(subscriptionData);
           if (currentCount >= effectiveUserLimit) {
@@ -976,6 +1075,21 @@ export default class ProjectMembersController extends WorklenzControllerBase {
     }
   }
 
+  /** Invite-link answer for someone already on the project: switch them to its team. */
+  private static async sendAlreadyProjectMember(
+    res: IWorkLenzResponse,
+    userId: string | undefined,
+    teamId: string,
+    projectId: string,
+  ): Promise<IWorkLenzResponse> {
+    if (userId) {
+      await db.query(`SELECT set_active_team($1, $2)`, [userId, teamId]);
+    }
+    return res
+      .status(200)
+      .send(new ServerResponse(true, { team_id: teamId, project_id: projectId }, "You are already a member of this project."));
+  }
+
   @HandleExceptions()
   public static async acceptProjectInvitationByLink(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
     const { token } = req.params;
@@ -998,6 +1112,9 @@ export default class ProjectMembersController extends WorklenzControllerBase {
 
       const teamId = validation.team_id;
       const projectId = validation.project_id;
+
+      // Seat check and insert under the owner's seat lock.
+      return await withTeamSeatLock(teamId, async () => {
 
       // Get team owner ID for checking user existence
       const ownerQuery = `
@@ -1038,12 +1155,22 @@ export default class ProjectMembersController extends WorklenzControllerBase {
         }
       }
 
-      // Check if user already exists in any team owned by this owner
-      const userExists = await ProjectMembersController.checkIfUserAlreadyExists(owner.owner_id, email);
+      // Guest links never take a member seat; they are bounded by the guest limit instead.
+      const isGuestLink = normalizeProjectAccessLevel(validation.access_level) === "GUEST";
 
-      // Determine if this will increment the user count (only if creating new team member)
+      // Seats this join adds. A regular link needs a seat unless the email already holds a counted
+      // one under the owner; a guest-only membership (here or in another team) does not count.
+      // Someone already on the project gets no new access, so answer before any seat or limit
+      // check: a full team must not turn them away.
+      if (teamMemberId && (await ProjectMembersController.checkIfMemberExists(projectId, teamMemberId))) {
+        return ProjectMembersController.sendAlreadyProjectMember(res, userId, teamId, projectId);
+      }
+
       let incrementBy = 0;
-      if (!userExistsInTeam && !userExists) {
+      if (isGuestLink) {
+        const userExists = await ProjectMembersController.checkIfUserAlreadyExists(owner.owner_id, email);
+        if (!userExistsInTeam && !userExists) incrementBy = 1;
+      } else if (!(await hasCountedSeat(owner.owner_id, email))) {
         incrementBy = 1;
       }
 
@@ -1061,8 +1188,15 @@ export default class ProjectMembersController extends WorklenzControllerBase {
 
         // Skip limit checks if team_member_limit_override is enabled
         if (subscriptionData.team_member_limit_override !== true) {
+          // Check the target team's own membership: the invitee may already be active in another
+          // team of this owner and still be new here.
+          if (isGuestLink && !userExistsInTeam) {
+            const guestLimitError = await ProjectMembersController.getGuestLimitError(teamId, "GUEST", subscriptionData);
+            if (guestLimitError) return res.status(200).send(guestLimitError);
+          }
+
           // Check seat availability for active subscriptions (Business plans override LTD limits)
-          if (!subscriptionData.is_credit && !subscriptionData.is_custom && subscriptionData.subscription_status === "active") {
+          if (!isGuestLink && shouldEnforceSeatLimit(subscriptionData)) {
             const updatedCount = parseInt(subscriptionData.current_count) + incrementBy;
             const effectiveUserLimit = getTeamMemberSeatLimit(subscriptionData);
             const requiredSeats = updatedCount - effectiveUserLimit;
@@ -1153,12 +1287,7 @@ export default class ProjectMembersController extends WorklenzControllerBase {
       const existingProjectResult = await db.query(existingProjectMemberQuery, [teamMemberId, projectId]);
 
       if (existingProjectResult.rows.length > 0) {
-        // Set the joined team as active for the user
-        if (userId) {
-          const setActiveTeamQuery = `SELECT set_active_team($1, $2)`;
-          await db.query(setActiveTeamQuery, [userId, teamId]);
-        }
-        return res.status(200).send(new ServerResponse(true, { team_id: teamId, project_id: projectId }, "You are already a member of this project."));
+        return ProjectMembersController.sendAlreadyProjectMember(res, userId, teamId, projectId);
       }
 
       // Add to project
@@ -1210,6 +1339,7 @@ export default class ProjectMembersController extends WorklenzControllerBase {
       }
 
       return res.status(200).send(new ServerResponse(true, { team_id: teamId, project_id: projectId, member: projectMemberResult }, "Successfully joined the project!"));
+      });
 
     } catch (error) {
       console.error('Error accepting project invitation:', error);
@@ -1449,7 +1579,9 @@ export default class ProjectMembersController extends WorklenzControllerBase {
         RETURNING id
       `;
 
-      const result = await db.query(query, [resolvedTeamMemberId]);
+      // Removing guest rows changes whether the member counts as a seat, so it takes the owner's
+      // seat lock: a reactivation's seat check and its update cannot straddle the delete.
+      const result = await withTeamSeatLock(teamId, () => db.query(query, [resolvedTeamMemberId]));
       if (result.rows.length === 0) {
         return res.status(200).send(
           new ServerResponse(false, null, "Guest member not found")

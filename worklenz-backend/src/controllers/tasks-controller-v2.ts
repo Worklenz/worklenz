@@ -1,4 +1,5 @@
 import { IO } from "../shared/io";
+import { isCustomColumnReadOnly } from "../services/custom-field-quota";
 import { SocketEvents } from "../socket.io/events";
 import { IActivityLogAttributeTypes, IActivityLogChangeType } from "../services/activity-logs/interfaces";
 import TaskMoveService from "../services/task-move.service";
@@ -1997,6 +1998,18 @@ export default class TasksControllerV2 extends TasksControllerBase {
     const column = columnResult.rows[0];
     const columnId = column.id;
     const fieldType = column.field_type;
+
+    if (await isCustomColumnReadOnly(db, project_id, columnId)) {
+      return res
+        .status(403)
+        .send(
+          new ServerResponse(
+            false,
+            { error_code: "CUSTOM_FIELD_READ_ONLY" },
+            "Upgrade to Business to edit values in this custom field."
+          )
+        );
+    }
 
     const normalizedPeopleValue =
       fieldType === "people" ? normalizePeopleCustomColumnValue(value) : null;

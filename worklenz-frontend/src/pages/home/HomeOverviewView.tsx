@@ -13,6 +13,7 @@ import { AddWidgetButton } from './home-widgets/AddWidgetButton';
 import { HomeGreetingFrame } from './home-widgets/HomeGreetingFrame';
 import { HomeWidgetBoard } from './home-widgets/HomeWidgetBoard';
 import { HomeWidgetDnd } from './home-widgets/HomeWidgetDnd';
+import { LockedBusinessWidgets } from '@/components/upgrade/LockedBusinessWidgets';
 import { useHomePreferencesSync } from './home-layout/useHomePreferencesSync';
 import {
   addSection,
@@ -134,14 +135,17 @@ const HomeOverviewView: React.FC = () => {
             today), so the page never flashes the default layout or fires a request with the
             wrong tab. */}
         {isReady && (
-          <HomeWidgetBoard
-            layout={layout}
-            isDesktop={isDesktop}
-            onLayoutChange={handleLayoutChange}
-            renderWidget={renderWidgetContent}
-            justAddedId={justAddedId}
-            onAddSection={handleAddSection}
-          />
+          <>
+            <HomeWidgetBoard
+              layout={layout}
+              isDesktop={isDesktop}
+              onLayoutChange={handleLayoutChange}
+              renderWidget={renderWidgetContent}
+              justAddedId={justAddedId}
+              onAddSection={handleAddSection}
+            />
+            <LockedBusinessWidgets />
+          </>
         )}
       </HomeWidgetDnd>
     </div>

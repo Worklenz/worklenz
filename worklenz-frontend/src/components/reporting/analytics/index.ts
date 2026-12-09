@@ -3,7 +3,10 @@ export { ReportPageShell } from './ReportPageShell';
 export type {
   ReportPageShellProps,
   ReportPageShellScheduleConfig,
+  ReportPageShellCustomReportConfig,
 } from './ReportPageShell';
+export { CustomReportOptionsMenu } from './templates/CustomReportOptionsMenu';
+export type { CustomReportOptionsMenuProps } from './templates/CustomReportOptionsMenu';
 export { ChartTableWrapper } from './ChartTableWrapper';
 export {
   AnalyticsExportMenu,

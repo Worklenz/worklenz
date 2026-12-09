@@ -44,6 +44,7 @@ export interface ILocalSession extends IUserType {
   trial_plan_display_name?: string; // Display name of trial plan
   is_plan_trial?: boolean; // Quick flag for plan trial status
   post_trial_plan_name?: string; // Plan the user will drop to once the active trial ends
+  last_expired_trial_id?: string | null;
   // Manual override flags
   business_plan_override?: boolean; // Manual override for business plan feature access
   business_features_enabled?: boolean;
@@ -73,4 +74,8 @@ export interface ILocalSession extends IUserType {
   mobile_app_banner_dismissed?: boolean;
   // AppSumo popup: backend-configurable reappearance interval in days
   appsumo_popup_frequency_days?: number;
+  // Release 3: Trial end & member overage lifecycle
+  is_read_only?: boolean;
+  downgrade_grace_ends_at?: string | null;
+  trial_end_screen_seen_at?: string | null;
 }

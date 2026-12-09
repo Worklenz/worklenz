@@ -72,7 +72,7 @@ export const AnalyticsBusinessGate: React.FC<AnalyticsBusinessGateProps> = ({
                   'Velocity, Cumulative Flow, Time in Status, and SLA Tracking are available on the Business plan.',
               })}
           extra={
-            <Button type="primary" icon={<CrownOutlined />} onClick={() => dispatch(openUpgradeModal('default'))}>
+            <Button type="primary" icon={<CrownOutlined />} onClick={() => dispatch(openUpgradeModal('default', 'analytics_business_gate'))}>
               {t('upgradeToBusiness', { defaultValue: 'Upgrade to Business' })}
             </Button>
           }

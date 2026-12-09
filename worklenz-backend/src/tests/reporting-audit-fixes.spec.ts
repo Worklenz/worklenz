@@ -3,12 +3,18 @@ import path from "path";
 import db from "../config/db";
 import {
   buildTimezoneDateRangeClause,
+  groupByViewerDay,
   parseCalendarDate,
+  reportingExportDate,
+  readQueryDateRange,
+  reportingPeriodLabel,
   validateReportingRequestShape,
 } from "../controllers/reporting/reporting-date-range";
 import ReportingControllerBaseWithTimezone from "../controllers/reporting/reporting-controller-base-with-timezone";
 import ReportingProjectsController from "../controllers/reporting/projects/reporting-projects-controller";
 import ReportingAllocationController from "../controllers/reporting/reporting-allocation-controller";
+import ReportingOverviewController from "../controllers/reporting/overview/reporting-overview-controller";
+import ReportingOverviewExportController from "../controllers/reporting/overview/reporting-overview-export-controller";
 import ReportingMembersController from "../controllers/reporting/reporting-members-controller";
 import { createMockRequest, createMockResponse } from "./utils/express-mock";
 
@@ -77,14 +83,28 @@ describe("reporting audit fixes", () => {
       const logQuery = query.mock.calls.find(([sql]: [string]) => sql.includes("FROM task_work_log"));
       expect(logQuery).toBeDefined();
       expect(logQuery[0]).not.toContain("[object Object]");
-      expect(logQuery[1]).toEqual([
-        "proj-1",
-        "2026-11-01",
-        "2026-11-30",
-        "Asia/Colombo",
-        "2026-11-01",
-        "2026-11-30",
-      ]);
+      expect(logQuery[1]).toEqual(["proj-1", "2026-11-01", "2026-11-30", "Asia/Colombo"]);
+    });
+  });
+
+  describe("export headings and day groups follow the viewer's calendar", () => {
+    afterEach(() => jest.useRealTimers());
+
+    it("labels presets with the same days the data covers", () => {
+      // 20:00 UTC on 10 March is already 11 March in Colombo
+      jest.useFakeTimers({ doNotFake: ["performance"] }).setSystemTime(new Date("2026-03-10T20:00:00Z"));
+
+      expect(reportingPeriodLabel("LAST_WEEK", [], "Asia/Colombo")).toEqual({ from: "2026-03-04", to: "2026-03-10" });
+      expect(reportingPeriodLabel("LAST_WEEK", [], "UTC")).toEqual({ from: "2026-03-03", to: "2026-03-09" });
+      expect(reportingPeriodLabel("ALL_TIME", [], "Asia/Colombo")).toEqual({ from: "-", to: "2026-03-11" });
+      expect(reportingExportDate("Asia/Colombo")).toBe("Mar-11-2026");
+    });
+
+    it("groups an entry under the viewer's day, oldest first", () => {
+      const rows = [{ created_at: "2026-03-10T20:00:00+00:00" }, { created_at: "2026-03-10T10:00:00+00:00" }];
+
+      expect(groupByViewerDay(rows, "Asia/Colombo").map(group => group.log_day)).toEqual(["2026-03-10", "2026-03-11"]);
+      expect(groupByViewerDay(rows, "UTC")).toEqual([{ log_day: "2026-03-10", logs: rows }]);
     });
   });
 
@@ -217,6 +237,72 @@ describe("reporting audit fixes", () => {
       expect(validateReportingRequestShape({ date_range: ["2026-11-01", "2026-11-30"], teams: ["t-1"] })).toBeNull();
     });
 
+    it.each(["export", "exportTimeLogs", "exportActivityLogs"] as const)(
+      "refuses an unreadable range in the member %s instead of exporting other dates", async handler => {
+        for (const date_range of ["2026-11-01,not-a-date", ["2026-11-01", "not-a-date"]]) {
+          query.mockReset();
+          const res = createMockResponse();
+
+          await ReportingMembersController[handler](createMockRequest({ query: { date_range } }), res);
+
+          expect(res.status).toHaveBeenCalledWith(400);
+          expect(query).not.toHaveBeenCalled();
+        }
+      });
+
+    it.each([
+      ["member list", ReportingMembersController, "getReportingMembers"],
+      ["member task stats", ReportingMembersController, "getMemberTaskStats"],
+      ["member overview", ReportingOverviewController, "getMemberOverview"],
+      ["member tasks", ReportingOverviewController, "getMemberTasks"],
+      ["member tasks export", ReportingOverviewExportController, "exportMemberTasks"],
+    ] as const)("returns 400 for an unreadable range on the %s", async (_label, controller: any, handler) => {
+      for (const date_range of ["2026-11-01,not-a-date", ["2026-11-01", "not-a-date"]]) {
+        query.mockReset();
+        const res = createMockResponse();
+
+        await controller[handler](createMockRequest({ params: { team_member_id: "tm-1" }, query: { date_range } }), res);
+
+        expect(res.status).toHaveBeenCalledWith(400);
+        expect(query).not.toHaveBeenCalled();
+      }
+    });
+
+    it("queries the days the member export heading names, even across midnight", async () => {
+      jest.useFakeTimers({ doNotFake: ["performance"], now: new Date("2026-11-10T23:59:59Z") });
+      const getMembers = ReportingMembersController.getMembers;
+      const spy = jest.spyOn(ReportingMembersController, "getMembers").mockImplementation((...args) => {
+        jest.setSystemTime(new Date("2026-11-11T00:00:01Z"));
+        return getMembers.apply(ReportingMembersController, args);
+      });
+      try {
+        query.mockReset();
+        query.mockImplementation(async (sql: string) => {
+          if (sql.includes("tz.name as timezone")) return { rows: [{ timezone: "UTC" }] };
+          if (sql.includes("FROM team_member_info_view tmiv")) throw new Error("stop after the query");
+          return { rows: [] };
+        });
+
+        await ReportingMembersController.export(
+          createMockRequest({ user: { id: "user-1", team_id: "team-1" }, query: { duration: "LAST_WEEK" } }), createMockResponse()
+        )?.catch(() => undefined);
+
+        const [, params] = query.mock.calls.find(([sql]: [string]) => sql.includes("FROM team_member_info_view tmiv"));
+        expect(params).toEqual(expect.arrayContaining(["2026-11-03", "2026-11-09"]));
+        expect(params).not.toContain("2026-11-04");
+      } finally {
+        spy.mockRestore();
+        jest.useRealTimers();
+      }
+    });
+
+    it("reads a repeated date_range as the range it spells out", () => {
+      expect(readQueryDateRange(["2026-11-01", "2026-11-30"])).toEqual({ dateRange: ["2026-11-01", "2026-11-30"], error: null });
+      expect(readQueryDateRange("")).toEqual({ dateRange: [""], error: null });
+      expect(readQueryDateRange(undefined)).toEqual({ dateRange: [], error: null });
+      expect(readQueryDateRange({ from: "2026-11-01" }).error).toContain("Invalid date_range");
+    });
+
     it("returns 400 from reporting endpoints on invalid date_range", async () => {
       const badReq = createMockRequest({ body: { id: "p-1", date_range: ["2026-11-30", "2026-11-01"] } });
       const res1 = createMockResponse();
@@ -275,8 +361,8 @@ describe("reporting audit fixes", () => {
     });
   });
 
-  describe("G1: static guard against moment(dateRange[...]) in reporting controllers", () => {
-    it("has no un-zoned moment(dateRange[...]) calls in controllers/reporting", () => {
+  describe("G1: static guard against server-clock dates in reporting controllers", () => {
+    it("resolves periods through reporting-date-range, never from the server clock", () => {
       const reportingDir = path.resolve(__dirname, "../controllers/reporting");
       const files: string[] = [];
       const walk = (dir: string) => {
@@ -291,7 +377,12 @@ describe("reporting audit fixes", () => {
       const offenders: string[] = [];
       for (const file of files) {
         const content = fs.readFileSync(file, "utf8");
-        if (/moment\(\s*dateRange\[/.test(content)) {
+        const serverClockDates = [
+          /(moment|new Date)\(\s*dateRange\[/, // parses a client date in the server's zone
+          /moment\(\)\s*\.subtract\(/, // builds a preset from the server's clock
+          /CURRENT_DATE\s*-\s*INTERVAL/i,
+        ];
+        if (serverClockDates.some(pattern => pattern.test(content))) {
           offenders.push(path.relative(reportingDir, file));
         }
       }

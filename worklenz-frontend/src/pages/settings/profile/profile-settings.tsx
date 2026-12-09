@@ -218,7 +218,7 @@ const ProfileSettings = () => {
 
   const avatarPreview = (
     <div
-      className="avatar-uploader ant-upload-select-picture-card"
+      className="profile-avatar-uploader"
       onClick={triggerFileInput}
       style={{
         width: '104px',
@@ -265,9 +265,7 @@ const ProfileSettings = () => {
               width: 88,
               height: 88,
               borderRadius: '50%',
-              border: hasAvatar
-                ? `1px solid ${token.colorBorderSecondary}`
-                : '1px solid transparent',
+              border: `1px solid ${token.colorBorderSecondary}`,
               overflow: 'hidden',
               display: 'flex',
               alignItems: 'center',
@@ -279,6 +277,7 @@ const ProfileSettings = () => {
               name={currentSession?.name}
               email={currentSession?.email}
               size={86}
+              fontSize={32}
               marginRight={0}
             />
           </div>
