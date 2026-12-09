@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import {
   recurringTasksListApiService,
   IRecurringTaskRow,
+  IRecurringTaskAssignee,
 } from '@/api/tasks/recurring-tasks-list.api.service';
 import { RecurringTasksFilters, RecurringTasksFiltersValue } from '@/components/recurring-tasks/RecurringTasksFilters';
 import { RecurringTasksTable, RecurringTasksSortField } from '@/components/recurring-tasks/RecurringTasksTable';
@@ -16,6 +17,23 @@ import { IRecurringMode } from '@/types/tasks/task-recurring-schedule';
 import { useSocket } from '@/socket/socketContext';
 import { SocketEvents } from '@/shared/socket-events';
 import { useAppSelector } from '@/hooks/useAppSelector';
+import { decodeHtmlEntities } from '@/utils/html-entities';
+import { InlineMember } from '@/types/teamMembers/inlineMember.types';
+
+// Mirrors the backend's formatting in task-recurring-controller.ts (getRecurringTasks)
+// so a locally patched row renders identically to one just fetched from the server.
+const formatEstTimeString = (totalMinutes: number): string =>
+  `${~~(totalMinutes / 60)}h ${totalMinutes % 60}m`;
+
+const mapInlineMembersToAssignees = (members: InlineMember[]): IRecurringTaskAssignee[] =>
+  members.map(member => ({
+    team_member_id: member.team_member_id || '',
+    project_member_id: '',
+    name: decodeHtmlEntities(member.name || ''),
+    avatar_url: member.avatar_url || '',
+    user_id: '',
+    email: '',
+  }));
 
 const { Title } = Typography;
 
@@ -40,9 +58,9 @@ const RecurringTasksPage: React.FC = () => {
   const [selectedPriorityIds, setSelectedPriorityIds] = React.useState<string[]>([]);
 
   const fetchTasks = React.useCallback(
-    async (currentPage: number, currentPageSize: number) => {
+    async (currentPage: number, currentPageSize: number, options?: { silent?: boolean }) => {
       if (!hasBusinessAccess) return;
-      setLoading(true);
+      if (!options?.silent) setLoading(true);
       try {
         const res = await recurringTasksListApiService.getRecurringTasks({
           index: currentPage,
@@ -60,10 +78,12 @@ const RecurringTasksPage: React.FC = () => {
           setTotal(res.body.total || 0);
         }
       } catch {
-        setTasks([]);
-        setTotal(0);
+        if (!options?.silent) {
+          setTasks([]);
+          setTotal(0);
+        }
       } finally {
-        setLoading(false);
+        if (!options?.silent) setLoading(false);
       }
     },
     [filters, selectedPriorityIds, sortField, sortOrder, hasBusinessAccess]
@@ -78,13 +98,80 @@ const RecurringTasksPage: React.FC = () => {
   // The task drawer edits a task's name, assignees, priority, time estimate and
   // recurring schedule through socket events / REST calls that never touch this
   // page's local `tasks` state, so without this the table only shows the new
-  // values after a manual refresh. Re-fetch the current page whenever a task
-  // that's visible in it changes, so the row catches up without a full reload.
+  // values after a manual refresh. Patch the matching row in place as each
+  // socket ack arrives, so the table updates instantly with no refetch/flicker.
   const { socket } = useSocket();
-  const tasksRef = React.useRef(tasks);
+
+  const patchTask = React.useCallback(
+    (taskId: string, updates: Partial<IRecurringTaskRow>) => {
+      setTasks(prev => prev.map(task => (task.id === taskId ? { ...task, ...updates } : task)));
+    },
+    []
+  );
+
   React.useEffect(() => {
-    tasksRef.current = tasks;
-  }, [tasks]);
+    if (!socket) return;
+
+    const handleNameChange = (data: { id?: string; name?: string } | null) => {
+      if (!data?.id || data.name === undefined) return;
+      patchTask(data.id, { name: decodeHtmlEntities(data.name) });
+    };
+
+    const handlePriorityChange = (
+      data: {
+        id?: string;
+        priority_id?: string;
+        priority_name?: string;
+        color_code?: string;
+        color_code_dark?: string;
+      } | null
+    ) => {
+      if (!data?.id) return;
+      patchTask(data.id, {
+        priority_id: data.priority_id,
+        priority_name: data.priority_name,
+        priority_color: data.color_code,
+        priority_color_dark: data.color_code_dark ?? null,
+      });
+    };
+
+    const handleEstimationChange = (data: { id?: string; total_minutes?: number } | null) => {
+      if (!data?.id || data.total_minutes === undefined) return;
+      patchTask(data.id, {
+        total_minutes: data.total_minutes,
+        est_time_string: formatEstTimeString(data.total_minutes),
+      });
+    };
+
+    const handleAssigneesChange = (
+      data: { id?: string; names?: InlineMember[]; assignee_names?: InlineMember[] } | null
+    ) => {
+      if (!data?.id) return;
+      const members = data.assignee_names || data.names;
+      if (!members) return;
+      patchTask(data.id, { assignees: mapInlineMembersToAssignees(members) });
+    };
+
+    socket.on(SocketEvents.TASK_NAME_CHANGE.toString(), handleNameChange);
+    socket.on(SocketEvents.TASK_PRIORITY_CHANGE.toString(), handlePriorityChange);
+    socket.on(SocketEvents.TASK_TIME_ESTIMATION_CHANGE.toString(), handleEstimationChange);
+    socket.on(SocketEvents.QUICK_ASSIGNEES_UPDATE.toString(), handleAssigneesChange);
+
+    return () => {
+      socket.off(SocketEvents.TASK_NAME_CHANGE.toString(), handleNameChange);
+      socket.off(SocketEvents.TASK_PRIORITY_CHANGE.toString(), handlePriorityChange);
+      socket.off(SocketEvents.TASK_TIME_ESTIMATION_CHANGE.toString(), handleEstimationChange);
+      socket.off(SocketEvents.QUICK_ASSIGNEES_UPDATE.toString(), handleAssigneesChange);
+    };
+  }, [socket, patchTask]);
+
+  // Recurring schedule edits (recur type, interval, days) are saved over plain REST
+  // with no socket broadcast, so there's no event to patch from directly. Catch them
+  // with a *silent* re-fetch when the drawer closes — it skips the loading flag, so
+  // the table swaps in the fresh row without showing the skeleton/refresh state.
+  const showTaskDrawer = useAppSelector(state => state.taskDrawerReducer.showTaskDrawer);
+  const selectedDrawerTaskId = useAppSelector(state => state.taskDrawerReducer.selectedTaskId);
+  const wasShowingDrawerRef = React.useRef(showTaskDrawer);
   const pageRef = React.useRef(page);
   React.useEffect(() => {
     pageRef.current = page;
@@ -93,62 +180,22 @@ const RecurringTasksPage: React.FC = () => {
   React.useEffect(() => {
     pageSizeRef.current = pageSize;
   }, [pageSize]);
-
-  const refreshTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
-  const scheduleRefresh = React.useCallback(
-    (taskId?: string | null) => {
-      if (taskId && !tasksRef.current.some(task => task.id === taskId)) return;
-      if (refreshTimerRef.current) clearTimeout(refreshTimerRef.current);
-      refreshTimerRef.current = setTimeout(() => {
-        refreshTimerRef.current = null;
-        fetchTasks(pageRef.current, pageSizeRef.current);
-      }, 300);
-    },
-    [fetchTasks]
-  );
+  const tasksRef = React.useRef(tasks);
+  React.useEffect(() => {
+    tasksRef.current = tasks;
+  }, [tasks]);
 
   React.useEffect(() => {
-    if (!socket) return;
-
-    const handleTaskChange = (data: { id?: string; task_id?: string } | null) => {
-      scheduleRefresh(data?.id || data?.task_id || null);
-    };
-
-    const events = [
-      SocketEvents.TASK_NAME_CHANGE,
-      SocketEvents.TASK_PRIORITY_CHANGE,
-      SocketEvents.TASK_TIME_ESTIMATION_CHANGE,
-      SocketEvents.TASK_ASSIGNEES_CHANGE,
-      SocketEvents.QUICK_ASSIGNEES_UPDATE,
-      SocketEvents.TASK_RECURRING_CHANGE,
-    ];
-
-    for (const event of events) {
-      socket.on(event.toString(), handleTaskChange);
-    }
-
-    return () => {
-      for (const event of events) {
-        socket.off(event.toString(), handleTaskChange);
-      }
-      if (refreshTimerRef.current) {
-        clearTimeout(refreshTimerRef.current);
-        refreshTimerRef.current = null;
-      }
-    };
-  }, [socket, scheduleRefresh]);
-
-  // Recurring schedule edits (recur type, interval, days) are saved over plain REST
-  // with no socket broadcast, so catch them when the drawer closes.
-  const showTaskDrawer = useAppSelector(state => state.taskDrawerReducer.showTaskDrawer);
-  const selectedDrawerTaskId = useAppSelector(state => state.taskDrawerReducer.selectedTaskId);
-  const wasShowingDrawerRef = React.useRef(showTaskDrawer);
-  React.useEffect(() => {
-    if (wasShowingDrawerRef.current && !showTaskDrawer) {
-      scheduleRefresh(selectedDrawerTaskId);
+    if (
+      wasShowingDrawerRef.current &&
+      !showTaskDrawer &&
+      selectedDrawerTaskId &&
+      tasksRef.current.some(task => task.id === selectedDrawerTaskId)
+    ) {
+      fetchTasks(pageRef.current, pageSizeRef.current, { silent: true });
     }
     wasShowingDrawerRef.current = showTaskDrawer;
-  }, [showTaskDrawer, selectedDrawerTaskId, scheduleRefresh]);
+  }, [showTaskDrawer, selectedDrawerTaskId, fetchTasks]);
 
   const handlePageChange = (newPage: number, newPageSize: number) => {
     setPage(newPage);
