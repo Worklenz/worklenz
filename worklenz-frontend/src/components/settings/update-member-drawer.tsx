@@ -403,6 +403,7 @@ const UpdateMemberDrawer = ({
           : prev
       );
       setSelectedJobTitle(null);
+      setSaving(false);
       dispatch(setUpdateMemberDrawerOpen(false));
 
       const authorizeResponse = await authApiService.verify();
