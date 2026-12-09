@@ -144,7 +144,9 @@
     "success": "Slack-Arbeitsbereich erfolgreich verbunden!",
     "error": "Verbindung zum Slack-Arbeitsbereich fehlgeschlagen",
     "cancelled": "Slack-Installation abgebrochen",
-    "popupBlocked": "Erlauben Sie Pop-ups für Worklenz in Ihrem Browser und versuchen Sie es erneut."
+    "popupBlocked": "Erlauben Sie Pop-ups für Worklenz in Ihrem Browser und versuchen Sie es erneut.",
+    "statusFailed": "Die Slack-Verbindung konnte nicht geprüft werden.",
+    "retry": "Erneut versuchen"
   },
   "integrationName": "Slack"
 }

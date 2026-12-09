@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { Modal, Form, message } from '@/shared/antd-imports';
+import { Alert, Button, Modal, Form, message } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
 
 import {
@@ -43,6 +43,8 @@ export interface SlackConnectionState {
   hasBusinessAccess: boolean;
   /** Null until the first status check finishes. */
   connected: boolean | null;
+  /** True when the last status check failed, so the connection is unknown. */
+  statusFailed?: boolean;
   workspaceName?: string;
   activeChannelCount: number;
 }
@@ -63,6 +65,8 @@ export function SlackIntegration({ onStatusChange }: SlackIntegrationProps = {})
   );
   const [isConnected, setIsConnected] = useState(false);
   const [hasCheckedConnection, setHasCheckedConnection] = useState(false);
+  const [hasStatusError, setHasStatusError] = useState(false);
+  const [isRetryingStatus, setIsRetryingStatus] = useState(false);
   const [workspace, setWorkspace] = useState<{
     id: string;
     name: string;
@@ -144,6 +148,7 @@ export function SlackIntegration({ onStatusChange }: SlackIntegrationProps = {})
     onStatusChange?.({
       hasBusinessAccess,
       connected: hasBusinessAccess && !hasCheckedConnection ? null : isConnected,
+      statusFailed: hasStatusError,
       workspaceName: workspace?.name,
       activeChannelCount,
     });
@@ -151,6 +156,7 @@ export function SlackIntegration({ onStatusChange }: SlackIntegrationProps = {})
     onStatusChange,
     hasBusinessAccess,
     hasCheckedConnection,
+    hasStatusError,
     isConnected,
     workspace?.name,
     activeChannelCount,
@@ -162,6 +168,7 @@ export function SlackIntegration({ onStatusChange }: SlackIntegrationProps = {})
       const response = await slackApiService.getStatus();
       setIsConnected(response.connected);
       setWorkspace(response.workspace || null);
+      setHasStatusError(false);
       setHasCheckedConnection(true);
 
       if (response.connected) {
@@ -169,6 +176,7 @@ export function SlackIntegration({ onStatusChange }: SlackIntegrationProps = {})
       }
     } catch (error) {
       logger.error('Failed to check Slack connection', error);
+      setHasStatusError(true);
       setHasCheckedConnection(true);
     }
   }, []);
@@ -249,8 +257,12 @@ export function SlackIntegration({ onStatusChange }: SlackIntegrationProps = {})
       if (!editingChannel) return;
 
       try {
-        // Re-create the channel config with updated values (upsert behavior)
-        await slackApiService.createChannelConfig({ ...values, autoJoin: false });
+        // Upsert the channel config, keeping its on/off state.
+        await slackApiService.createChannelConfig({
+          ...values,
+          autoJoin: false,
+          keepActiveState: true,
+        });
         setAddModalVisible(false);
         setEditingChannel(null);
         form.resetFields();
@@ -343,6 +355,36 @@ export function SlackIntegration({ onStatusChange }: SlackIntegrationProps = {})
           onClose={handleModalClose}
           onSubmit={handleFormSubmit}
           onRefreshChannels={loadAvailableChannels}
+        />
+      </>
+    );
+  }
+
+  const retryStatusCheck = async () => {
+    setIsRetryingStatus(true);
+    try {
+      await Promise.all([checkSlackConnection(), loadChannelConfigurations()]);
+    } finally {
+      setIsRetryingStatus(false);
+    }
+  };
+
+  // The status could not be loaded, so don't claim the workspace is disconnected.
+  if (hasBusinessAccess && hasStatusError) {
+    return (
+      <>
+        {contextHolder}
+        <Alert
+          type="warning"
+          showIcon
+          message={t('connection.statusFailed', {
+            defaultValue: 'Could not check the Slack connection.',
+          })}
+          action={
+            <Button size="small" loading={isRetryingStatus} onClick={() => void retryStatusCheck()}>
+              {t('connection.retry', { defaultValue: 'Retry' })}
+            </Button>
+          }
         />
       </>
     );

@@ -9,6 +9,7 @@ import db from "../config/db";
 import jwt from "jsonwebtoken";
 import { IPassportSession } from "../interfaces/passport-session";
 import { getEffectiveTeamRole, TEAM_ROLE_NAMES } from "../shared/team-permissions";
+import { getProjectAccessForRequest } from "../shared/project-access";
 
 const SLACK_STATE_PURPOSE = "slack-install";
 const SLACK_STATE_TTL = "15m";
@@ -623,7 +624,7 @@ export default class SlackController extends WorklenzControllerBase {
    */
   @HandleExceptions()
   public static async createChannelConfig(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
-    const { projectId, slackChannelId, notificationTypes, autoJoin = true } = req.body;
+    const { projectId, slackChannelId, notificationTypes, autoJoin = true, keepActiveState = false } = req.body;
     const createdBy = req.user?.id;
     const organizationId = req.user?.organization_id;
 
@@ -642,7 +643,8 @@ export default class SlackController extends WorklenzControllerBase {
       slackChannelId,
       notificationTypes || [],
       createdBy,
-      autoJoin
+      autoJoin,
+      keepActiveState === true
     );
 
     // Provide feedback about auto-join result
@@ -688,6 +690,12 @@ export default class SlackController extends WorklenzControllerBase {
     const projectResult = await db.query(projectQuery, [projectId, teamId]);
 
     if (projectResult.rows.length === 0) {
+      return res.status(403).send(new ServerResponse(false, null, "Access denied: Project not found or you don't have access"));
+    }
+
+    // Team membership alone is not enough: the user must be able to see the project.
+    const access = await getProjectAccessForRequest(req, projectId);
+    if (!access.isProjectMember) {
       return res.status(403).send(new ServerResponse(false, null, "Access denied: Project not found or you don't have access"));
     }
 

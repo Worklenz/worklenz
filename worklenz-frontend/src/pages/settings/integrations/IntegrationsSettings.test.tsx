@@ -425,6 +425,36 @@ describe('IntegrationsSettings', () => {
     open.mockRestore();
   });
 
+  it('still continues to channel setup when the refresh after connecting is retried', async () => {
+    const user = userEvent.setup();
+    vi.mocked(slackApiService.getProjectChannelConfigs).mockResolvedValue({
+      done: true,
+      body: [],
+    } as never);
+    vi.mocked(slackApiService.getStatus).mockResolvedValue({ connected: false } as never);
+    vi.mocked(slackApiService.getInstallUrl).mockResolvedValue({
+      url: 'https://slack.test/install',
+    } as never);
+    const open = vi.spyOn(window, 'open').mockReturnValue({ closed: false } as Window);
+    await openProjectSlack(user);
+    await user.click(await screen.findByRole('button', { name: /Connect Slack workspace/ }));
+
+    vi.mocked(slackApiService.getStatus).mockRejectedValueOnce(new Error('unavailable'));
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        origin: window.location.origin,
+        data: { type: 'SLACK_AUTH_SUCCESS' },
+      })
+    );
+    const retry = await screen.findByRole('button', { name: 'Retry' });
+    expect(screen.queryByText('Slack setup: project-1')).not.toBeInTheDocument();
+
+    vi.mocked(slackApiService.getStatus).mockResolvedValue({ connected: true } as never);
+    await user.click(retry);
+    expect(await screen.findByText('Slack setup: project-1')).toBeInTheDocument();
+    open.mockRestore();
+  });
+
   it('explains a blocked Slack pop-up instead of waiting forever', async () => {
     const user = userEvent.setup();
     vi.mocked(slackApiService.getProjectChannelConfigs).mockResolvedValue({

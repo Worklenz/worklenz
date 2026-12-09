@@ -61,9 +61,11 @@ function SlackTeamSource() {
         }
       : state.connected === null
         ? { ...base, status: 'loading' }
-        : state.connected
-          ? { ...base, status: 'connected', summary: state.workspaceName }
-          : { ...base, status: 'available' };
+        : state.statusFailed
+          ? { ...base, status: 'unknown' }
+          : state.connected
+            ? { ...base, status: 'connected', summary: state.workspaceName }
+            : { ...base, status: 'available' };
   useIntegrationSource(SLACK_ID, { entries: [entry] });
 
   return (
@@ -111,10 +113,17 @@ function SlackProjectSource({ projectId }: { projectId: string }) {
   });
 
   useEffect(() => {
-    if (addAfterAttempt === null || status?.attempt !== addAfterAttempt) return;
+    if (addAfterAttempt === null || !status || status.attempt < addAfterAttempt) return;
+    // If the refresh failed, keep waiting so a manual retry still continues.
+    if (status.workspaceFailed) return;
     setAddAfterAttempt(null);
     if (status.workspaceConnected) setIsAddOpen(true);
   }, [addAfterAttempt, status]);
+
+  // A pending continuation belongs to the project it was started from.
+  useEffect(() => {
+    setAddAfterAttempt(null);
+  }, [projectId]);
 
   useEffect(() => {
     // Slack endpoints are only called for teams whose plan includes Slack.

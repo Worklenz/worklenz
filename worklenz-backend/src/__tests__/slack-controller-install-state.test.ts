@@ -2,12 +2,18 @@ import jwt from "jsonwebtoken";
 import SlackController, { verifySlackInstallState } from "../controllers/slack-controller";
 import { SlackService } from "../services/slack.service";
 import db from "../config/db";
+import { getProjectAccessForRequest } from "../shared/project-access";
 import { createMockRequest, createMockResponse } from "../tests/utils/express-mock";
 
 jest.mock("../config/db", () => ({ __esModule: true, default: { query: jest.fn() } }));
 jest.mock("../services/slack.service", () => ({
-  SlackService: { connectWorkspace: jest.fn(), getChannelConfigsByProject: jest.fn() },
+  SlackService: {
+    connectWorkspace: jest.fn(),
+    getChannelConfigsByProject: jest.fn(),
+    createChannelConfig: jest.fn(),
+  },
 }));
+jest.mock("../shared/project-access", () => ({ getProjectAccessForRequest: jest.fn() }));
 jest.mock("../decorators/handle-exceptions", () => ({
   __esModule: true,
   default: () => (_target: unknown, _key: string, descriptor: PropertyDescriptor) => descriptor,
@@ -62,6 +68,34 @@ describe("Slack install state", () => {
 });
 
 describe("project channel configs", () => {
+  const projectId = "11111111-2222-4333-8444-555555555555";
+  beforeEach(() => {
+    (getProjectAccessForRequest as jest.Mock).mockResolvedValue({ isProjectMember: true });
+  });
+
+  it("does not list channels of a team project the user cannot see", async () => {
+    (db.query as jest.Mock).mockResolvedValueOnce({ rows: [{ id: "project-1" }] });
+    (getProjectAccessForRequest as jest.Mock).mockResolvedValueOnce({ isProjectMember: false });
+    (SlackService.getChannelConfigsByProject as jest.Mock).mockClear();
+    const res = createMockResponse();
+    await SlackController.getProjectChannelConfigs(
+      createMockRequest({ user: { team_id: "team" }, params: { projectId } }),
+      res,
+    );
+    expect(res.statusCode).toBe(403);
+    expect(SlackService.getChannelConfigsByProject).not.toHaveBeenCalled();
+  });
+
+  it("keeps a channel's on/off state only when asked to", async () => {
+    (SlackService.createChannelConfig as jest.Mock).mockResolvedValue({ id: "c1" });
+    const body = { projectId, slackChannelId: "s1", notificationTypes: ["task_created"], autoJoin: false };
+    const user = { id: "user-1", organization_id: "org-1" };
+    await SlackController.createChannelConfig(createMockRequest({ user, body: { ...body, keepActiveState: true } }), createMockResponse());
+    expect(SlackService.createChannelConfig).toHaveBeenLastCalledWith(projectId, "s1", ["task_created"], "user-1", false, true);
+    await SlackController.createChannelConfig(createMockRequest({ user, body }), createMockResponse());
+    expect(SlackService.createChannelConfig).toHaveBeenLastCalledWith(projectId, "s1", ["task_created"], "user-1", false, false);
+  });
+
   it("returns the camelCase shape the frontend reads", async () => {
     (db.query as jest.Mock).mockResolvedValueOnce({ rows: [{ id: "project-1" }] });
     (SlackService.getChannelConfigsByProject as jest.Mock).mockResolvedValueOnce([

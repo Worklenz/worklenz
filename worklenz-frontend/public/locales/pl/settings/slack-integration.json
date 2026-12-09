@@ -144,7 +144,9 @@
     "success": "Pomyślnie połączono obszar roboczy Slack!",
     "error": "Nie udało się połączyć obszaru roboczego Slack",
     "cancelled": "Instalacja Slacka została anulowana",
-    "popupBlocked": "Zezwól na wyskakujące okna dla Worklenz w przeglądarce i spróbuj ponownie."
+    "popupBlocked": "Zezwól na wyskakujące okna dla Worklenz w przeglądarce i spróbuj ponownie.",
+    "statusFailed": "Nie udało się sprawdzić połączenia ze Slackiem.",
+    "retry": "Spróbuj ponownie"
   },
   "integrationName": "Slack"
 }

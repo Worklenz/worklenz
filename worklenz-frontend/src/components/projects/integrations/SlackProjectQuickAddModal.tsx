@@ -141,6 +141,8 @@ export const SlackProjectQuickAddModal: React.FC<SlackProjectQuickAddModalProps>
         slackChannelId: values.slackChannelId,
         notificationTypes: values.notificationTypes,
         autoJoin: false,
+        // Editing must not turn a paused channel back on.
+        keepActiveState: isEditing,
       });
       messageApi.success(
         isEditing
