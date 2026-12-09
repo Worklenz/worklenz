@@ -235,7 +235,7 @@ const Navbar = () => {
         // preview with an upgrade prompt for non-business users instead.
         const shouldDisable = isRouteGatedForFreePlan(route, isFreePlan);
 
-        const defaultLabel = t(route.name);
+        const defaultLabel = t(route.name, { defaultValue: route.defaultLabel ?? route.name });
 
         return {
           key: route.path.split('/').pop() || route.name,
