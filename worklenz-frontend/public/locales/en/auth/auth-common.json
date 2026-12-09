@@ -2,5 +2,15 @@
   "googleOneTapFailed": "Google sign-in could not be completed. Please use another sign-in method.",
   "loggingOut": "Logging out...",
   "authenticating": "Authenticating...",
-  "gettingThingsReady": "Getting things ready for you..."
+  "gettingThingsReady": "Getting things ready for you...",
+  "verifyEmailBanner": "Please confirm your email address. Check your inbox for the verification link.",
+  "resendVerificationEmail": "Resend email",
+  "verificationEmailSent": "Verification email sent.",
+  "verificationEmailSentShort": "Sent",
+  "verificationEmailFailed": "Could not send the verification email.",
+  "emailVerifiedTitle": "Email confirmed",
+  "emailVerifiedSubtitle": "Thanks, your email address is now verified.",
+  "emailVerifyInvalidTitle": "This link is invalid or has expired",
+  "emailVerifyInvalidSubtitle": "Sign in and request a new verification email.",
+  "continue": "Continue"
 }

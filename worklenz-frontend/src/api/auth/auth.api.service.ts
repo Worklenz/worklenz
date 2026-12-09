@@ -38,6 +38,11 @@ export const authApiService = {
     return response.data;
   },
 
+  async resendVerificationEmail(): Promise<IServerResponse<null>> {
+    const response = await apiClient.post<IServerResponse<null>>(`${rootUrl}/resend-verification`, {});
+    return response.data;
+  },
+
   async logout(): Promise<IServerResponse<void>> {
     const response = await apiClient.get<IServerResponse<void>>(`${rootUrl}/logout`);
     clearCsrfToken();

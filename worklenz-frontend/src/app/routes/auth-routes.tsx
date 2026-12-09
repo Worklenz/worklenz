@@ -32,6 +32,12 @@ const VerifyResetEmailPage = lazy(
     'VerifyResetEmailPage'
   )
 );
+const EmailVerifiedPage = lazy(
+  ChunkErrorHandler.wrapLazyImport(
+    () => import('@/pages/auth/EmailVerifiedPage'),
+    'EmailVerifiedPage'
+  )
+);
 const ResetPasswordRedirect = lazy(
   ChunkErrorHandler.wrapLazyImport(
     () => import('@/pages/auth/ResetPasswordRedirect'),
@@ -93,6 +99,14 @@ const authRoutes = [
         element: (
           <Suspense fallback={<SuspenseFallback />}>
             <VerifyResetEmailPage />
+          </Suspense>
+        ),
+      },
+      {
+        path: 'email-verified',
+        element: (
+          <Suspense fallback={<SuspenseFallback />}>
+            <EmailVerifiedPage />
           </Suspense>
         ),
       },

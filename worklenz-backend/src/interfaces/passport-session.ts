@@ -22,6 +22,10 @@ export interface IPassportSession extends IUser {
   can_create_projects_from_templates?: boolean;
   is_google?: boolean;
   has_password?: boolean;
+  /** False until the user confirms their email address (or signs in with Google/Apple). */
+  email_verified?: boolean;
+  /** Mirrors EMAIL_VERIFICATION_ENABLED so the UI only nags when verification is actually on. */
+  email_verification_enabled?: boolean;
   build_v?: string;
   timezone?: string;
   timezone_name?: string;
