@@ -18,6 +18,7 @@ import importsApiRouter from "./routes/apis/imports-api-router";
 import authRouter from "./routes/auth";
 import emailTemplatesRouter from "./routes/email-templates";
 import public_router from "./routes/public";
+import publicDocumentsRouter from "./routes/public/documents";
 import clientPortalApiRouter from "./routes/apis/client-portal-api-router";
 import { loadAddonRouters, startAddonWorkers } from "./addons/load-addons";
 import { isInternalServer, isProduction, log_error } from "./shared/utils";
@@ -83,7 +84,10 @@ app.set("trust proxy", 1);
 
 // Basic middleware setup
 app.use(compression());
-app.use(logger("dev"));
+// Public document links carry their access token in the path, so they are never logged.
+// Express routes match case-insensitively, so the check does too.
+const PUBLIC_DOCS_PATH = /^\/api\/public\/docs\//i;
+app.use(logger("dev", { skip: req => PUBLIC_DOCS_PATH.test(req.originalUrl || req.url || "") }));
 app.use(express.json({
   limit: "50mb",
   verify: (req: Request & { rawBody?: string }, _res, buf) => {
@@ -360,6 +364,9 @@ app.use((req, res, next) => {
     log_error(`[CSRF] Excluding webhook: ${path}`);
     return next();
   }
+
+  // Shared documents are authorized by the token in the path alone, never by cookies.
+  if (PUBLIC_DOCS_PATH.test(originalUrl)) return next();
 
   // Exclude public routes (read-only or public access)
   if (path.startsWith("/public/") || originalUrl.startsWith("/public/")) {
@@ -686,6 +693,7 @@ const csrfRotation = createCsrfRotation(generateToken);
 // Add CSRF token rotation to state-changing routes
 // TEMPORARY: Disable CSRF rotation to prevent token conflicts with concurrent requests
 // Backward compatibility for clients still calling /api/imports (without v1 prefix)
+app.use("/api/public/docs", publicDocumentsRouter);
 app.use("/api/v1", isLoggedIn, blockReadOnlyMembers, apiRouter);
 app.use("/api/imports", isLoggedIn, blockReadOnlyMembers, importsApiRouter);
 app.use("/api/client-portal", clientPortalApiRouter);
