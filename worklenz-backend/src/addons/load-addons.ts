@@ -2,15 +2,6 @@ import { Express, RequestHandler } from "express";
 import fs from "fs";
 import path from "path";
 
-const addonJobs: Array<() => void> = [];
-
-/** Start background jobs only after the server is listening. */
-export function startAddonJobs(): void {
-  for (const start of addonJobs) {
-    try { start(); } catch (error) { console.error("[Addon] Failed to start background job:", error); }
-  }
-}
-
 export interface AddonManifest {
   id: string;
   name?: string;
@@ -23,6 +14,9 @@ export interface AddonManifest {
   backend?: {
     routes?: string;
     routePrefix?: string;
+    publicRoutes?: boolean;
+    webhookRoutes?: boolean;
+    lifecycle?: boolean;
   };
   frontend?: {
     routes?: string;
@@ -31,13 +25,44 @@ export interface AddonManifest {
   };
 }
 
+interface AddonLifecycle {
+  start: () => void | Promise<void>;
+  stop?: () => void | Promise<void>;
+}
+
+const addonLifecycles: AddonLifecycle[] = [];
+
+let addonWorkersStarted = false;
+
+export function startAddonWorkers(): void {
+  if (addonWorkersStarted) return;
+  addonWorkersStarted = true;
+  for (const lifecycle of addonLifecycles) {
+    Promise.resolve().then(() => lifecycle.start()).catch(error => {
+      console.error("[Addon] Worker startup failed:", error);
+    });
+  }
+}
+
+/** Alias for backward compatibility */
+export const startAddonJobs = startAddonWorkers;
+
+export async function stopAddonWorkers(): Promise<void> {
+  addonWorkersStarted = false;
+  await Promise.all(addonLifecycles.map(async lifecycle => {
+    if (lifecycle.stop) await lifecycle.stop();
+  }));
+}
+
 /**
  * Resolves the absolute directory path of an addon.
  */
 export function resolveAddonDir(addonId: string): string | null {
+  // The separate add-ons repository wins over a directly installed copy, matching
+  // the build, migration and frontend resolution.
   const candidates = [
-    path.resolve(process.cwd(), "addons/worklenz-addons", addonId),
     path.resolve(process.cwd(), "../addons/worklenz-addons", addonId),
+    path.resolve(process.cwd(), "addons/worklenz-addons", addonId),
     path.resolve(__dirname, "../../../addons/worklenz-addons", addonId),
     path.resolve(__dirname, "../../../../addons/worklenz-addons", addonId),
     path.resolve(process.cwd(), "addons", addonId),
@@ -186,8 +211,16 @@ export function loadAddonRouters(app: Express, authMiddleware?: RequestHandler):
       } else {
         app.use(mountPath, router);
       }
+      if (manifest?.backend?.publicRoutes && imported.publicRouter) {
+        app.use(`/public/addons/${apiPrefix}`, imported.publicRouter);
+      }
+      if (manifest?.backend?.webhookRoutes && imported.webhookRouter) {
+        app.use(`/webhook/addons/${apiPrefix}`, imported.webhookRouter);
+      }
+      if (manifest?.backend?.lifecycle && typeof imported.start === "function") {
+        addonLifecycles.push({ start: imported.start, stop: imported.stop });
+      }
       console.log(`[Addon] Successfully mounted addon "${addonId}" at ${mountPath}`);
-      if (typeof imported.start === "function") addonJobs.push(imported.start);
     } catch (error) {
       console.error(`[Addon] Failed to mount backend router for addon "${addonId}":`, error);
     }

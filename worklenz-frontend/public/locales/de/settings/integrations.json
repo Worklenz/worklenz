@@ -2,6 +2,7 @@
   "connect": "Verbinden",
   "comingSoon": "Demnächst",
   "availableSoon": "Demnächst verfügbar",
+  "loading": "Wird geladen",
   "slack": {
     "title": "Locker",
     "description": "Integrieren Sie Slack, um Echtzeit-Benachrichtigungen zu erhalten, Aufgaben zu erstellen und Ihr Team zu synchronisieren."

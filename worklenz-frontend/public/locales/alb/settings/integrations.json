@@ -2,6 +2,7 @@
   "connect": "Lidhu",
   "comingSoon": "Së shpejti",
   "availableSoon": "Në dispozicion së shpejti",
+  "loading": "Duke u ngarkuar",
   "slack": {
     "title": "I plogët",
     "description": "Integroni Slack për të marrë njoftime në kohë reale, për të krijuar detyra dhe për të sinkronizuar ekipin tuaj."
