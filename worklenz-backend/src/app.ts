@@ -257,6 +257,8 @@ const WORKSPACE_LESS_ALLOWED_PREFIXES = [
   "/settings/setup",
   "/settings/profile",
   "/onboarding/account-setup",
+  "/onboarding/discover",
+  "/onboarding/join",
   "/project-templates/worklenz-templates",
   "/teams/invites",
 ];

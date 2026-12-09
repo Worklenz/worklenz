@@ -1,0 +1,219 @@
+import { IWorkLenzRequest } from "../interfaces/worklenz-request";
+import { IWorkLenzResponse } from "../interfaces/worklenz-response";
+
+import db from "../config/db";
+import HandleExceptions from "../decorators/handle-exceptions";
+import { ServerResponse } from "../models/server-response";
+import { sendEmail } from "../shared/email";
+import { getFrontendBaseUrl } from "../shared/email-verification";
+import { log_error, sanitizePlainText } from "../shared/utils";
+import TeamMembersController from "./team-members-controller";
+import WorklenzControllerBase from "./worklenz-controller-base";
+
+interface IDiscoveredOrganization {
+  organization_id: string;
+  organization_name: string;
+  join_policy: string;
+  member_count: number;
+  request_pending: boolean;
+}
+
+/**
+ * Runs an existing controller action and returns what it would have sent, so the join approval
+ * reuses the member-invite path (seat limits, trial limits, notifications) instead of copying it.
+ */
+async function runAndCapture(
+  action: (req: IWorkLenzRequest, res: IWorkLenzResponse) => Promise<unknown>,
+  req: IWorkLenzRequest,
+): Promise<{ status: number; body: { done?: boolean; message?: string | null } | null }> {
+  return new Promise(resolve => {
+    let status = 200;
+    const fake = {
+      status(code: number) {
+        status = code;
+        return fake;
+      },
+      send(body: { done?: boolean; message?: string | null }) {
+        resolve({ status, body });
+        return fake;
+      },
+      json(body: { done?: boolean; message?: string | null }) {
+        resolve({ status, body });
+        return fake;
+      },
+    } as unknown as IWorkLenzResponse;
+    action(req, fake).then(() => resolve({ status, body: null })).catch(error => {
+      log_error(error);
+      resolve({ status: 500, body: null });
+    });
+  });
+}
+
+/** "Join your team": what a signed-in user with a verified company email can do. */
+export default class OrganizationJoinController extends WorklenzControllerBase {
+  /** Organizations the user may ask to join, based on their verified email domain. */
+  @HandleExceptions()
+  public static async discover(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
+    const user = await db.query(
+      "SELECT (email_verified_at IS NOT NULL) AS email_verified FROM users WHERE id = $1;",
+      [req.user?.id],
+    );
+    const result = await db.query("SELECT discover_organizations_for_user($1) AS organizations;", [req.user?.id]);
+    return res.status(200).send(
+      new ServerResponse(true, {
+        email_verified: user.rows[0]?.email_verified === true,
+        organizations: (result.rows[0]?.organizations ?? []) as IDiscoveredOrganization[],
+      }),
+    );
+  }
+
+  /** Creates a join request for an organization returned by discover(). */
+  @HandleExceptions()
+  public static async requestToJoin(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
+    const organizationId = req.body?.organization_id;
+    if (typeof organizationId !== "string")
+      return res.status(200).send(new ServerResponse(false, null, "Organization is required."));
+
+    // Always re-derive eligibility on the server; never trust that the client only offered valid ones.
+    const discovered = await db.query("SELECT discover_organizations_for_user($1) AS organizations;", [req.user?.id]);
+    const match = ((discovered.rows[0]?.organizations ?? []) as IDiscoveredOrganization[]).find(
+      org => org.organization_id === organizationId,
+    );
+    if (!match)
+      return res
+        .status(200)
+        .send(new ServerResponse(false, null, "This workspace is not available for your email address."));
+    if (match.request_pending)
+      return res.status(200).send(new ServerResponse(true, null, "Your request is already waiting for approval."));
+
+    const email = await db.query("SELECT email FROM users WHERE id = $1;", [req.user?.id]);
+    await db.query(
+      `INSERT INTO organization_join_requests (organization_id, user_id, email)
+       VALUES ($1, $2, $3)
+       ON CONFLICT DO NOTHING;`,
+      [organizationId, req.user?.id, email.rows[0]?.email],
+    );
+
+    void this.notifyAdmins(organizationId, req.user?.name ?? "", email.rows[0]?.email ?? "");
+    return res.status(200).send(new ServerResponse(true, null, "Request sent. An admin will review it."));
+  }
+
+  private static async notifyAdmins(organizationId: string, requesterName: string, requesterEmail: string) {
+    try {
+      const admins = await db.query(
+        `SELECT DISTINCT u.email
+         FROM team_members tm
+                  JOIN roles r ON r.id = tm.role_id
+                  JOIN teams t ON t.id = tm.team_id
+                  JOIN users u ON u.id = tm.user_id
+         WHERE t.organization_id = $1
+           AND tm.active IS TRUE
+           AND (r.owner IS TRUE OR (r.admin_role IS TRUE AND r.name = 'Admin'))
+         LIMIT 10;`,
+        [organizationId],
+      );
+      const to = admins.rows.map(row => row.email as string).filter(Boolean);
+      if (!to.length) return;
+      const name = sanitizePlainText(requesterName);
+      const email = sanitizePlainText(requesterEmail);
+      await sendEmail({
+        to,
+        subject: "Someone asked to join your Worklenz workspace",
+        html: `<div style="font-family:Arial,Helvetica,sans-serif;max-width:480px;margin:0 auto;color:#1f1f1f">
+          <h2 style="margin:0 0 16px">New join request</h2>
+          <p><b>${name}</b> (${email}) asked to join your workspace.</p>
+          <p>Review the request in Admin center &rarr; Domains.</p>
+          <p><a href="${getFrontendBaseUrl()}/worklenz/admin-center/domains">Open Admin center</a></p>
+        </div>`,
+      });
+    } catch (error) {
+      log_error(error);
+    }
+  }
+
+  // ---- admin side ----------------------------------------------------------------------------
+
+  @HandleExceptions()
+  public static async listRequests(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
+    const status = typeof req.query.status === "string" ? req.query.status.toUpperCase() : "PENDING";
+    const result = await db.query(
+      `SELECT jr.id, jr.email, jr.status, jr.created_at, jr.decided_at, u.name,
+                (u.email_verified_at IS NOT NULL) AS email_verified
+         FROM organization_join_requests jr
+                  JOIN organizations o ON o.id = jr.organization_id
+                  JOIN users u ON u.id = jr.user_id
+         WHERE o.user_id = $1
+           AND jr.status = $2
+         ORDER BY jr.created_at DESC
+         LIMIT 200;`,
+      [req.user?.owner_id, status],
+    );
+    return res.status(200).send(new ServerResponse(true, result.rows));
+  }
+
+  /**
+   * Approving adds the person to the admin's current team through the normal member-invite flow, so
+   * plan seat and trial limits apply exactly as they do for any other invitation. The person then
+   * accepts the invitation like any invited user.
+   */
+  @HandleExceptions()
+  public static async approve(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
+    const found = await db.query(
+      `SELECT jr.id, jr.email, jr.user_id, jr.organization_id, u.email_verified_at
+       FROM organization_join_requests jr
+                JOIN organizations o ON o.id = jr.organization_id
+                JOIN users u ON u.id = jr.user_id
+       WHERE jr.id = $1 AND o.user_id = $2 AND jr.status = 'PENDING';`,
+      [req.params.id, req.user?.owner_id],
+    );
+    const request = found.rows[0];
+    if (!request) return res.status(404).send(new ServerResponse(false, null, "Request not found."));
+
+    // The domain may have been removed or the policy changed since the request was made.
+    const stillEligible = await db.query(
+      `SELECT 1
+       FROM organization_domains d
+       WHERE d.organization_id = $1
+         AND d.domain = LOWER(SPLIT_PART($2, '@', 2))
+         AND d.status = 'VERIFIED'
+         AND d.join_policy <> 'OFF';`,
+      [request.organization_id, request.email],
+    );
+    if (!request.email_verified_at || !stillEligible.rowCount)
+      return res
+        .status(200)
+        .send(new ServerResponse(false, null, "This request is no longer valid for your domain settings."));
+
+    // Same pattern the member controller itself uses: it reads its input from req.body.
+    req.body = { emails: [request.email], role_name: "Member" };
+    const outcome = await runAndCapture(TeamMembersController.create.bind(TeamMembersController), req);
+
+    if (!outcome.body?.done) {
+      return res
+        .status(200)
+        .send(new ServerResponse(false, null, outcome.body?.message || "Could not add this person to the team."));
+    }
+
+    await db.query(
+      `UPDATE organization_join_requests
+       SET status = 'APPROVED', decided_by = $2, decided_at = CURRENT_TIMESTAMP, team_id = $3
+       WHERE id = $1;`,
+      [request.id, req.user?.id, req.user?.team_id],
+    );
+    return res.status(200).send(new ServerResponse(true, null, "Request approved. An invitation was sent."));
+  }
+
+  @HandleExceptions()
+  public static async reject(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
+    const result = await db.query(
+      `UPDATE organization_join_requests jr
+       SET status = 'REJECTED', decided_by = $3, decided_at = CURRENT_TIMESTAMP
+       FROM organizations o
+       WHERE jr.id = $1 AND o.id = jr.organization_id AND o.user_id = $2 AND jr.status = 'PENDING'
+       RETURNING jr.id;`,
+      [req.params.id, req.user?.owner_id, req.user?.id],
+    );
+    if (!result.rowCount) return res.status(404).send(new ServerResponse(false, null, "Request not found."));
+    return res.status(200).send(new ServerResponse(true, null, "Request rejected."));
+  }
+}

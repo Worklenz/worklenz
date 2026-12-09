@@ -1,0 +1,88 @@
+jest.mock("../config/db", () => ({ __esModule: true, default: { query: jest.fn() } }));
+jest.mock("../shared/email", () => ({ sendEmail: jest.fn() }));
+jest.mock("../controllers/team-members-controller", () => ({ __esModule: true, default: { create: jest.fn() } }));
+
+import db from "../config/db";
+import OrganizationJoinController from "../controllers/organization-join-controller";
+import TeamMembersController from "../controllers/team-members-controller";
+
+const query = db.query as jest.Mock;
+const create = TeamMembersController.create as unknown as jest.Mock;
+
+const makeRes = () => {
+  const res: any = { statusCode: 200, body: undefined };
+  res.status = (code: number) => ((res.statusCode = code), res);
+  res.send = (body: unknown) => ((res.body = body), res);
+  return res;
+};
+const makeReq = () => ({ params: { id: "req-1" }, body: {}, user: { id: "admin-1", owner_id: "owner-1", team_id: "team-1" } }) as any;
+
+const pendingRequest = {
+  id: "req-1",
+  email: "col@acme.com",
+  user_id: "u-2",
+  organization_id: "org-1",
+  email_verified_at: new Date(),
+};
+
+beforeEach(() => {
+  query.mockReset();
+  create.mockReset();
+});
+
+describe("OrganizationJoinController.approve", () => {
+  it("invites through the member flow and marks the request approved", async () => {
+    query
+      .mockResolvedValueOnce({ rows: [pendingRequest], rowCount: 1 }) // load request
+      .mockResolvedValueOnce({ rows: [{}], rowCount: 1 }) // domain still verified
+      .mockResolvedValueOnce({ rows: [], rowCount: 1 }); // update status
+    create.mockImplementation(async (req: any, res: any) => {
+      expect(req.body).toEqual({ emails: ["col@acme.com"], role_name: "Member" });
+      return res.status(200).send({ done: true, body: [], message: null });
+    });
+
+    const res = makeRes();
+    await OrganizationJoinController.approve(makeReq(), res);
+
+    expect(res.body.done).toBe(true);
+    const update = query.mock.calls[2];
+    expect(update[0]).toContain("SET status = 'APPROVED'");
+    expect(update[1]).toEqual(["req-1", "admin-1", "team-1"]);
+  });
+
+  it("leaves the request pending and relays the reason when the invite is refused (e.g. seat limit)", async () => {
+    query
+      .mockResolvedValueOnce({ rows: [pendingRequest], rowCount: 1 })
+      .mockResolvedValueOnce({ rows: [{}], rowCount: 1 });
+    create.mockImplementation(async (_req: any, res: any) =>
+      res.status(200).send({ done: false, body: null, message: "Trial users cannot exceed 10 team members." }),
+    );
+
+    const res = makeRes();
+    await OrganizationJoinController.approve(makeReq(), res);
+
+    expect(res.body.done).toBe(false);
+    expect(res.body.message).toBe("Trial users cannot exceed 10 team members.");
+    expect(query).toHaveBeenCalledTimes(2); // no status update
+  });
+
+  it("refuses when the domain is no longer verified or the email is no longer verified", async () => {
+    query
+      .mockResolvedValueOnce({ rows: [pendingRequest], rowCount: 1 })
+      .mockResolvedValueOnce({ rows: [], rowCount: 0 });
+
+    const res = makeRes();
+    await OrganizationJoinController.approve(makeReq(), res);
+
+    expect(res.body.done).toBe(false);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("returns 404 for a request outside the admin's organization", async () => {
+    query.mockResolvedValueOnce({ rows: [], rowCount: 0 });
+    const res = makeRes();
+    await OrganizationJoinController.approve(makeReq(), res);
+    expect(res.statusCode).toBe(404);
+    expect(create).not.toHaveBeenCalled();
+  });
+});

@@ -241,5 +241,16 @@
     "clientCommunication": "Stay connected with clients",
     "timeTracking": "Monitor project hours",
     "other": "Something else"
-  }
+  },
+
+  "joinTeamTitle": "Your colleagues are already on Worklenz",
+  "joinTeamSubtitle": "Ask to join an existing workspace for your email domain.",
+  "requestToJoin": "Request to join",
+  "joinRequestPending": "Request pending",
+  "joinRequestSent": "Request sent. An admin will review it.",
+  "joinRequestSentHint": "You can continue by creating your own workspace in the meantime.",
+  "joinRequestFailed": "Could not send your request. Please try again.",
+  "joinMemberCount_one": "{{count}} member",
+  "joinMemberCount_other": "{{count}} members",
+  "createNewWorkspaceInstead": "Create a new workspace instead"
 }

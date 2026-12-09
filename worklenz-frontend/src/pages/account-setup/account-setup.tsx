@@ -12,6 +12,7 @@ import { setCurrentStep } from '@/features/account-setup/account-setup.slice';
 import { OrganizationStep } from '@/components/account-setup/organization-step';
 import { ProjectStep } from '@/components/account-setup/project-step';
 import MembersStep from '@/components/account-setup/members-step';
+import { JoinOrganizationStep } from '@/components/account-setup/JoinOrganizationStep';
 import {
   evt_account_setup_visit,
   evt_account_setup_complete,
@@ -76,6 +77,8 @@ const AccountSetup: React.FC = () => {
   const themeMode = useSelector((state: RootState) => state.themeReducer.mode);
 
   const [isSkipping, setIsSkipping] = React.useState(false);
+  // 'Join your team' card: shown instead of the wizard while colleagues' workspaces exist.
+  const [isJoinStepActive, setIsJoinStepActive] = React.useState(false);
 
   // Single loading flag guards ALL async nextStep paths, preventing double-clicks
   // on Continue from firing completeAccountSetupWithTemplate()/completeAccountSetup() twice.
@@ -512,10 +515,18 @@ const AccountSetup: React.FC = () => {
 
       {/* Body */}
       <div className="wiz-body">
-        <div className="wiz-page-wrap">{stepContent[currentStep]}</div>
+        <div className="wiz-page-wrap">
+          <JoinOrganizationStep
+            isActive={isJoinStepActive}
+            onDiscovered={setIsJoinStepActive}
+            onCreateOwn={() => setIsJoinStepActive(false)}
+          />
+          {!isJoinStepActive && stepContent[currentStep]}
+        </div>
       </div>
 
       {/* Footer */}
+      {!isJoinStepActive && (
       <div className="wiz-footer" style={{ borderTop: `1px solid ${token.colorBorder}` }}>
         <div className="wiz-page-wrap wiz-footer-inner">
           <div>
@@ -601,6 +612,7 @@ const AccountSetup: React.FC = () => {
           </Dropdown>
         </div>
       </div>
+      )}
     </div>
   );
 };
