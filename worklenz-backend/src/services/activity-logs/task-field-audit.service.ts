@@ -1,0 +1,163 @@
+import db from "../../config/db";
+import { log_error } from "../../shared/utils";
+import { AUDIT_EVENT_TYPE } from "../../shared/audit-log-constants";
+import { logAuditEvent, resolveOrganizationIdForUserId } from "../audit-log.service";
+import { IActivityLog, IActivityLogAttributeTypes, IActivityLogChangeType } from "./interfaces";
+
+/**
+ * Mirrors Task Drawer field edits into the workspace Audit Log (ticket 1121), alongside the
+ * per-task Activity Log write `insertToActivityLogs` already performs. Only the fields a user
+ * can change from the Task Drawer are mirrored — comments and time logs stay per-task only, per
+ * the existing scope decision for those two (see activity-logging.service.ts).
+ *
+ * Fire-and-forget by design, matching `logAuditEvent`: never throws, never blocks the caller.
+ */
+
+const TASK_FIELD_LABELS: Partial<Record<string, string>> = {
+  [IActivityLogAttributeTypes.NAME]: "Name",
+  [IActivityLogAttributeTypes.DESCRIPTION]: "Description",
+  [IActivityLogAttributeTypes.STATUS]: "Status",
+  [IActivityLogAttributeTypes.PRIORITY]: "Priority",
+  [IActivityLogAttributeTypes.ASSIGNEES]: "Assignee",
+  [IActivityLogAttributeTypes.LABEL]: "Label",
+  [IActivityLogAttributeTypes.START_DATE]: "Start date",
+  [IActivityLogAttributeTypes.END_DATE]: "End date",
+  [IActivityLogAttributeTypes.ESTIMATION]: "Estimation",
+  [IActivityLogAttributeTypes.PHASE]: "Phase",
+  [IActivityLogAttributeTypes.PROGRESS]: "Progress",
+  [IActivityLogAttributeTypes.WEIGHT]: "Weight",
+};
+
+interface TaskAuditContext {
+  taskName: string;
+  teamId: string;
+  organizationId: string;
+  actorName: string;
+}
+
+async function resolveTaskAuditContext(taskId: string, userId: string): Promise<TaskAuditContext | null> {
+  try {
+    const result = await db.query(
+      `SELECT t.name AS task_name, p.team_id, u.name AS actor_name
+       FROM tasks t
+              JOIN projects p ON p.id = t.project_id
+              JOIN users u ON u.id = $2
+       WHERE t.id = $1`,
+      [taskId, userId]
+    );
+    const row = result.rows[0];
+    if (!row) return null;
+
+    // Reuses the same membership-checked org/team lookup the rest of the Audit Log write
+    // path uses, pinned to the task's own team rather than the actor's active team.
+    const org = await resolveOrganizationIdForUserId(userId, row.team_id);
+    if (!org) return null;
+
+    return {
+      taskName: row.task_name,
+      teamId: org.teamId,
+      organizationId: org.organizationId,
+      actorName: row.actor_name,
+    };
+  } catch (error) {
+    log_error(error, { scope: "resolveTaskAuditContext", taskId });
+    return null;
+  }
+}
+
+async function resolveName(table: "task_statuses" | "task_priorities" | "project_phases" | "team_labels", id?: string | null): Promise<string | null> {
+  if (!id) return null;
+  try {
+    const result = await db.query(`SELECT name FROM ${table} WHERE id = $1`, [id]);
+    return result.rows[0]?.name ?? null;
+  } catch (error) {
+    log_error(error, { scope: "resolveName", table });
+    return null;
+  }
+}
+
+/** Resolves old/new into human-readable text; IDs (status, priority, phase, label) are looked up by name. */
+async function resolveDisplayValues(activityLog: IActivityLog): Promise<[string | null, string | null]> {
+  const { attribute_type, old_value, new_value, next_string, log_type } = activityLog;
+
+  switch (attribute_type) {
+    case IActivityLogAttributeTypes.STATUS: {
+      const [oldName, newName] = await Promise.all([
+        resolveName("task_statuses", old_value),
+        resolveName("task_statuses", new_value),
+      ]);
+      return [oldName, newName];
+    }
+    case IActivityLogAttributeTypes.PRIORITY: {
+      const [oldName, newName] = await Promise.all([
+        resolveName("task_priorities", old_value),
+        resolveName("task_priorities", new_value),
+      ]);
+      return [oldName, newName];
+    }
+    case IActivityLogAttributeTypes.PHASE: {
+      const [oldName, newName] = await Promise.all([
+        resolveName("project_phases", old_value),
+        resolveName("project_phases", new_value),
+      ]);
+      return [oldName, newName];
+    }
+    case IActivityLogAttributeTypes.LABEL: {
+      const labelName = await resolveName("team_labels", new_value);
+      return log_type === IActivityLogChangeType.DELETE ? [labelName, null] : [null, labelName];
+    }
+    case IActivityLogAttributeTypes.ASSIGNEES:
+      return log_type === IActivityLogChangeType.UNASSIGN
+        ? [next_string ?? null, null]
+        : [null, next_string ?? null];
+    default:
+      return [old_value ?? null, new_value ?? null];
+  }
+}
+
+async function writeTaskFieldAudit(activityLog: IActivityLog, label: string): Promise<void> {
+  try {
+    const context = await resolveTaskAuditContext(activityLog.task_id as string, activityLog.user_id as string);
+    if (!context) return;
+
+    const [oldValue, newValue] = await resolveDisplayValues(activityLog);
+
+    logAuditEvent({
+      organizationId: context.organizationId,
+      teamId: context.teamId,
+      actor: { userId: activityLog.user_id as string, name: context.actorName },
+      eventType: AUDIT_EVENT_TYPE.TASK_UPDATED.id,
+      description: `Task "${context.taskName}": ${label} changed`,
+      oldValue,
+      newValue,
+    });
+  } catch (error) {
+    log_error(error, { scope: "mirrorTaskFieldChangeToAuditLog", taskId: activityLog.task_id });
+  }
+}
+
+/**
+ * Call after a successful `insertToActivityLogs` write. Attribute types outside
+ * `TASK_FIELD_LABELS` (comments, time logs, archive, attachments, project-level entries) are
+ * not mirrored. Task deletion (attribute_type NAME + log_type DELETE) is excluded too — that is
+ * audited directly as `task_deleted` by TasksController.deleteById, with the task's full
+ * details captured before the row is gone.
+ */
+export function mirrorTaskFieldChangeToAuditLog(activityLog: IActivityLog): void {
+  if (!activityLog.task_id || !activityLog.user_id || !activityLog.attribute_type) return;
+  if (
+    activityLog.attribute_type === IActivityLogAttributeTypes.NAME &&
+    activityLog.log_type === IActivityLogChangeType.DELETE
+  ) {
+    return;
+  }
+
+  const label = TASK_FIELD_LABELS[activityLog.attribute_type];
+  if (!label) return;
+
+  queueMicrotask(() => {
+    writeTaskFieldAudit(activityLog, label).catch(() => {
+      // writeTaskFieldAudit already catches and logs internally; last-resort net.
+    });
+  });
+}

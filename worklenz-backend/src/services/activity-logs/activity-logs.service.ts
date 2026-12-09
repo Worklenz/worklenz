@@ -7,6 +7,7 @@ import {
 import { log_error } from "../../shared/utils";
 import moment from "moment";
 import { getLoggedInUserIdFromSocket } from "../../socket.io/util";
+import { mirrorTaskFieldChangeToAuditLog } from "./task-field-audit.service";
 
 export async function insertToActivityLogs(activityLog: IActivityLog) {
   try {
@@ -48,6 +49,10 @@ export async function insertToActivityLogs(activityLog: IActivityLog) {
       next_string,
       project_id,
     ]);
+
+    // Additive: mirrors Task Drawer field edits into the workspace Audit Log (ticket 1121).
+    // Fire-and-forget and error-isolated — never affects this write or its caller.
+    mirrorTaskFieldChangeToAuditLog(activityLog);
   } catch (e) {
     log_error(e);
     // When participating in a caller transaction, fail the whole unit of work.

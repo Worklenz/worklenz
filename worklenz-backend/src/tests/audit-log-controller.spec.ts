@@ -294,7 +294,7 @@ describe("AuditLogController.getSummary", () => {
     expect(res.body.body).toEqual({
       total: 8,
       failed_logins: 2,
-      by_category: { access: 5, user: 0, permission: 3, lifecycle: 0 },
+      by_category: { access: 5, user: 0, permission: 3, lifecycle: 0, task: 0 },
     });
   });
 
@@ -327,7 +327,7 @@ describe("AuditLogController.getSummary", () => {
     expect(res.body.body).toEqual({
       total: 0,
       failed_logins: 0,
-      by_category: { access: 0, user: 0, permission: 0, lifecycle: 0 },
+      by_category: { access: 0, user: 0, permission: 0, lifecycle: 0, task: 0 },
     });
   });
 

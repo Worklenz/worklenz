@@ -29,6 +29,8 @@ import {
   PRESIGN_EXPIRY_MS,
   sanitizeDisplayName,
 } from "../shared/project-file-rules";
+import { actorFromSessionUser, logAuditEvent } from "../services/audit-log.service";
+import { AUDIT_EVENT_TYPE } from "../shared/audit-log-constants";
 
 const ALLOWED_SORT_FIELDS: Record<string, string> = {
   name: "pf.name",
@@ -129,6 +131,16 @@ export default class ProjectFilesController extends WorklenzControllerBase {
         userId,
       ]);
       const uploadedBy = uploader.rows?.[0]?.name || "";
+
+      if (req.user?.organization_id) {
+        logAuditEvent({
+          organizationId: req.user.organization_id,
+          teamId: teamId || null,
+          actor: actorFromSessionUser(req.user),
+          eventType: AUDIT_EVENT_TYPE.PROJECT_FILE_UPLOADED.id,
+          description: `Uploaded file "${data.name}" to project`,
+        });
+      }
 
       return res.status(200).send(
         new ServerResponse(true, {
@@ -587,6 +599,16 @@ export default class ProjectFilesController extends WorklenzControllerBase {
     }
 
     const [data] = confirmResult.rows;
+
+    if (req.user?.organization_id) {
+      logAuditEvent({
+        organizationId: req.user.organization_id,
+        teamId: teamId || null,
+        actor: actorFromSessionUser(req.user),
+        eventType: AUDIT_EVENT_TYPE.PROJECT_FILE_UPLOADED.id,
+        description: `Uploaded file "${data.name}" to project`,
+      });
+    }
 
     return res.status(200).send(new ServerResponse(true, data));
   }

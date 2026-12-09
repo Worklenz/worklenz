@@ -49,6 +49,8 @@ import {
 import { getKey, getRootDir, uploadBase64 } from "../shared/s3";
 import { isRestrictedFromProPlanFeatures } from "../middlewares/subscription-middleware";
 import { isEnforceMode, teamCanUseFeature } from "../shared/entitlements/gates";
+import { actorFromSessionUser, logAuditEvent } from "../services/audit-log.service";
+import { AUDIT_EVENT_TYPE } from "../shared/audit-log-constants";
 
 export default class TasksController extends TasksControllerBase {
   private static async getTaskDrawerCustomColumns(projectId: string | null) {
@@ -288,6 +290,16 @@ export default class TasksController extends TasksControllerBase {
         member.user_id,
         member.team_id,
       );
+    }
+
+    if (data?.task?.task?.id && req.user?.organization_id) {
+      logAuditEvent({
+        organizationId: req.user.organization_id,
+        teamId: req.user.team_id || null,
+        actor: actorFromSessionUser(req.user),
+        eventType: AUDIT_EVENT_TYPE.TASK_CREATED.id,
+        description: `Created task "${req.body.name}"`,
+      });
     }
 
     return res.status(200).send(new ServerResponse(true, data.task));
@@ -986,6 +998,16 @@ export default class TasksController extends TasksControllerBase {
     const result = await db.query(q, [taskId]);
 
     await insertToActivityLogs(activityLog);
+
+    if (req.user?.organization_id) {
+      logAuditEvent({
+        organizationId: req.user.organization_id,
+        teamId: taskDetails.team_id || req.user.team_id || null,
+        actor: actorFromSessionUser(req.user),
+        eventType: AUDIT_EVENT_TYPE.TASK_DELETED.id,
+        description: `Deleted task "${taskDetails.name}"`,
+      });
+    }
 
     TasksController.notifyProjectUpdates(
       req.user?.socket_id as string,

@@ -13,6 +13,7 @@ export const CATEGORY_TAG_COLOR: Record<AuditEventCategoryId, string> = {
   user: 'green',
   permission: 'gold',
   lifecycle: 'red',
+  task: 'purple',
 };
 
 /** Theme-token colors for the active category chips (blue / green / amber / red in the mockup). */
@@ -22,6 +23,7 @@ export const getCategoryTokenColor = (category: AuditEventCategoryId, token: Glo
     user: token.colorSuccess,
     permission: token.colorWarning,
     lifecycle: token.colorError,
+    task: token.colorInfo,
   })[category];
 
 /** Short chip labels from the mockup ("Access & Auth", "User & Role", ...). */
@@ -30,6 +32,7 @@ const CATEGORY_CHIP_LABELS: Record<AuditEventCategoryId, { key: string; defaultV
   user: { key: 'chipUser', defaultValue: 'User & Role' },
   permission: { key: 'chipPermission', defaultValue: 'Permissions' },
   lifecycle: { key: 'chipLifecycle', defaultValue: 'Lifecycle' },
+  task: { key: 'chipTask', defaultValue: 'Task & Files' },
 };
 
 export const getCategoryLabel = (t: TFunction, category: string): string => {
