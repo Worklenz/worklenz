@@ -4,6 +4,8 @@ import { Alert, Button, Card, Flex, List, Tag, Typography, theme } from '@/share
 import { organizationJoinApiService } from '@/api/onboarding/organization-join.api.service';
 import { IDiscoverableOrganization } from '@/types/onboarding/organization-join.types';
 import logger from '@/utils/errorLogger';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import { evt_join_request_sent } from '@/shared/worklenz-analytics-events';
 
 interface JoinOrganizationStepProps {
   /** Called once discovery resolves: true when the card should be shown instead of the wizard. */
@@ -21,6 +23,7 @@ export const JoinOrganizationStep: React.FC<JoinOrganizationStepProps> = ({
 }) => {
   const { t } = useTranslation('account-setup');
   const { token } = theme.useToken();
+  const { trackMixpanelEvent } = useMixpanelTracking();
   const [organizations, setOrganizations] = useState<IDiscoverableOrganization[]>([]);
   const [submittingId, setSubmittingId] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -56,6 +59,7 @@ export const JoinOrganizationStep: React.FC<JoinOrganizationStepProps> = ({
         organization_id: organizationId,
       });
       if (res.done) {
+        trackMixpanelEvent(evt_join_request_sent);
         setSuccessMessage(
           t('joinRequestSent', { defaultValue: 'Request sent. An admin will review it.' })
         );
@@ -65,15 +69,20 @@ export const JoinOrganizationStep: React.FC<JoinOrganizationStepProps> = ({
           )
         );
       } else {
-        const isUnavailable = (res.body as { code?: string } | null)?.code === 'NOT_AVAILABLE';
+        const code = (res.body as { code?: string } | null)?.code;
+        const refusals: Record<string, string> = {
+          NOT_AVAILABLE: t('joinNotAvailable', {
+            defaultValue: 'This workspace is not available for your email address.',
+          }),
+          RECENTLY_DECLINED: t('joinRecentlyDeclined', {
+            defaultValue: 'Your last request was declined. You can ask again in a few days.',
+          }),
+        };
         setErrorMessage(
-          isUnavailable
-            ? t('joinNotAvailable', {
-                defaultValue: 'This workspace is not available for your email address.',
-              })
-            : t('joinRequestFailed', {
-                defaultValue: 'Could not send your request. Please try again.',
-              })
+          (code && refusals[code]) ||
+            t('joinRequestFailed', {
+              defaultValue: 'Could not send your request. Please try again.',
+            })
         );
       }
     } catch (error) {
@@ -123,7 +132,11 @@ export const JoinOrganizationStep: React.FC<JoinOrganizationStepProps> = ({
             <List.Item
               key={org.organization_id}
               actions={[
-                org.request_pending ? (
+                org.request_declined ? (
+                  <Tag key="declined">
+                    {t('joinRequestDeclined', { defaultValue: 'Request declined' })}
+                  </Tag>
+                ) : org.request_pending ? (
                   <Tag key="pending" color="processing">
                     {t('joinRequestPending', { defaultValue: 'Request pending' })}
                   </Tag>

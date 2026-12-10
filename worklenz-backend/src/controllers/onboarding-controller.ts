@@ -1,4 +1,7 @@
 import db from "../config/db";
+import { IPassportSession } from "../interfaces/passport-session";
+import { NotificationsService } from "../services/notifications/notifications.service";
+import { generateProjectKey } from "../utils/generate-project-key";
 import HandleExceptions from "../decorators/handle-exceptions";
 import { IWorkLenzRequest } from "../interfaces/worklenz-request";
 import { IWorkLenzResponse } from "../interfaces/worklenz-response";
@@ -14,7 +17,76 @@ interface ISetupAccountFromTemplateBody {
   project_name?: string | null;
 }
 
+const NOT_OWNER_MESSAGE = "Only the workspace owner can run account setup.";
+
 export default class OnboardingController extends ProjectTemplatesControllerBase {
+  /**
+   * Setup renames the team and records an organization for the caller, so someone who only joined
+   * another person's team must not run it.
+   */
+  private static async ownsTeam(userId: string, teamId: string): Promise<boolean> {
+    const result = await db.query("SELECT 1 FROM teams WHERE id = $1 AND user_id = $2;", [teamId, userId]);
+    return Boolean(result.rowCount);
+  }
+
+  @HandleExceptions()
+  private static async updateTeamName(
+    name: string,
+    team_id: string,
+    user_id: string,
+  ) {
+    const q = `UPDATE teams SET name = TRIM($1::TEXT) WHERE id = $2 AND user_id = $3;`;
+    const result = await db.query(q, [name, team_id, user_id]);
+    return result.rows;
+  }
+
+  @HandleExceptions()
+  private static async handleAccountSetup(
+    project_id: string,
+    user_id: string,
+    team_name: string,
+  ) {
+    // update user setup status
+    await db.query(`UPDATE users SET setup_completed = TRUE WHERE id = $1;`, [
+      user_id,
+    ]);
+
+    await db.query(
+      `INSERT INTO organizations (user_id, organization_name, contact_number, contact_number_secondary, trial_in_progress,
+                            trial_expire_date, subscription_status)
+                        VALUES ($1, TRIM($2::TEXT), NULL, NULL, TRUE, CURRENT_DATE + INTERVAL '14 days', 'trialing')
+                        ON CONFLICT (user_id) DO UPDATE SET organization_name = TRIM($2::TEXT);`,
+      [user_id, team_name],
+    );
+  }
+
+  /** The account setup wizard (POST /settings/setup): names the workspace and creates the first project. */
+  @HandleExceptions()
+  public static async setup(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
+    const q = `SELECT complete_account_setup($1, $2, $3) AS account;`;
+    req.body.key = generateProjectKey(req.body.project_name, []) || null;
+
+    // Lazy signup: the workspace is created here, named from the wizard's organization step.
+    const teamId = await ensureWorkspace(req, req.body.team_name);
+    if (!teamId)
+      return res.status(200).send(new ServerResponse(false, null, "Account setup failed! Please try again"));
+    if (!(await this.ownsTeam(req.user?.id as string, teamId)))
+      return res.status(200).send(new ServerResponse(false, null, NOT_OWNER_MESSAGE));
+
+    const result = await db.query(q, [req.user?.id, teamId, JSON.stringify(req.body)]);
+    const [data] = result.rows;
+
+    if (!data)
+      return res.status(200).send(new ServerResponse(false, null, "Account setup failed! Please try again"));
+
+    const newMembers = data.account.members || [];
+
+    // Pass project_id so invitation emails include direct project access link
+    NotificationsService.sendTeamMembersInvitations(newMembers, req.user as IPassportSession, data.account.id);
+
+    return res.status(200).send(new ServerResponse(true, data.account));
+  }
+
   @HandleExceptions()
   private static async getDefaultProjectStatusId() {
     const q = `SELECT id FROM sys_project_statuses WHERE is_default IS TRUE LIMIT 1;`;
@@ -45,6 +117,10 @@ export default class OnboardingController extends ProjectTemplatesControllerBase
       return res
         .status(200)
         .send(new ServerResponse(false, null, "Session is invalid. Please sign in again."));
+    }
+
+    if (!(await this.ownsTeam(userId, teamId))) {
+      return res.status(200).send(new ServerResponse(false, null, NOT_OWNER_MESSAGE));
     }
 
     if (!template_id || typeof template_id !== "string") {

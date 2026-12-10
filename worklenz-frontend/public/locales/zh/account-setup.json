@@ -259,5 +259,7 @@
   "joinMemberCount_one": "{{count}} 位成员",
   "joinMemberCount_other": "{{count}} 位成员",
   "createNewWorkspaceInstead": "改为创建新的工作区",
-  "joinNotAvailable": "您的邮箱地址无法使用此工作区。"
+  "joinNotAvailable": "您的邮箱地址无法使用此工作区。",
+  "joinRequestDeclined": "请求已被拒绝",
+  "joinRecentlyDeclined": "您上次的请求已被拒绝。几天后可以再次申请。"
 }

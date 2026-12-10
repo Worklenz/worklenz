@@ -259,5 +259,7 @@
   "joinMemberCount_one": "{{count}} anëtar",
   "joinMemberCount_other": "{{count}} anëtarë",
   "createNewWorkspaceInstead": "Krijo një hapësirë të re pune në vend të kësaj",
-  "joinNotAvailable": "Kjo hapësirë pune nuk është e disponueshme për adresën tuaj të email-it."
+  "joinNotAvailable": "Kjo hapësirë pune nuk është e disponueshme për adresën tuaj të email-it.",
+  "joinRequestDeclined": "Kërkesa u refuzua",
+  "joinRecentlyDeclined": "Kërkesa juaj e fundit u refuzua. Mund të kërkoni përsëri pas disa ditësh."
 }

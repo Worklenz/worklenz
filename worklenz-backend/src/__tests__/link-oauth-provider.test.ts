@@ -21,6 +21,8 @@ describe("linkOAuthProvider", () => {
     await linkOAuthProvider("u-1", "google_id", "g-1");
     expect(mockIn).toHaveBeenCalledWith("user:u-1");
     expect(mockDisconnect).toHaveBeenCalledWith(true);
+    // and tells the other server instances
+    expect(query).toHaveBeenLastCalledWith("SELECT pg_notify($1, $2);", ["user_sessions_revoked", "u-1"]);
   });
 
   it("leaves sockets alone when the password was kept", async () => {

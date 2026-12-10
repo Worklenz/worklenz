@@ -2106,40 +2106,9 @@ export default abstract class ProjectTemplatesControllerBase extends WorklenzCon
   }
 
   @HandleExceptions()
-  protected static async updateTeamName(
-    name: string,
-    team_id: string,
-    user_id: string,
-  ) {
-    const q = `UPDATE teams SET name = TRIM($1::TEXT) WHERE id = $2 AND user_id = $3;`;
-    const result = await db.query(q, [name, team_id, user_id]);
-    return result.rows;
-  }
-
-  @HandleExceptions()
   protected static async deleteDefaultStatusForProject(task_id: string) {
     const q = `DELETE FROM task_statuses WHERE project_id = $1;`;
     await db.query(q, [task_id]);
-  }
-
-  @HandleExceptions()
-  protected static async handleAccountSetup(
-    project_id: string,
-    user_id: string,
-    team_name: string,
-  ) {
-    // update user setup status
-    await db.query(`UPDATE users SET setup_completed = TRUE WHERE id = $1;`, [
-      user_id,
-    ]);
-
-    await db.query(
-      `INSERT INTO organizations (user_id, organization_name, contact_number, contact_number_secondary, trial_in_progress,
-                            trial_expire_date, subscription_status)
-                        VALUES ($1, TRIM($2::TEXT), NULL, NULL, TRUE, CURRENT_DATE + INTERVAL '14 days', 'trialing')
-                        ON CONFLICT (user_id) DO UPDATE SET organization_name = TRIM($2::TEXT);`,
-      [user_id, team_name],
-    );
   }
 
   /**

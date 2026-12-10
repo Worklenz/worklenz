@@ -5,6 +5,7 @@ import { IWorkLenzResponse } from "../interfaces/worklenz-response";
 import db from "../config/db";
 import HandleExceptions from "../decorators/handle-exceptions";
 import { ServerResponse } from "../models/server-response";
+import { NotificationsService } from "../services/notifications/notifications.service";
 import { sendEmail } from "../shared/email";
 import { getFrontendBaseUrl } from "../shared/email-verification";
 import { log_error, sanitizePlainText } from "../shared/utils";
@@ -17,7 +18,12 @@ interface IDiscoveredOrganization {
   join_policy: string;
   member_count: number;
   request_pending: boolean;
+  /** An admin declined a request recently; a new one is not accepted yet. */
+  request_declined?: boolean;
 }
+
+/** How long after a rejection the same person has to wait before asking again. */
+const REJECTION_COOLDOWN_DAYS = 7;
 
 /**
  * Runs an existing controller action and returns what it would have sent, so the join approval
@@ -50,6 +56,18 @@ async function runAndCapture(
   });
 }
 
+async function recentlyDeclinedBy(userId: string | undefined): Promise<Set<string>> {
+  const result = await db.query(
+    `SELECT organization_id
+     FROM organization_join_requests
+     WHERE user_id = $1
+       AND status = 'REJECTED'
+       AND decided_at > CURRENT_TIMESTAMP - make_interval(days => $2);`,
+    [userId, REJECTION_COOLDOWN_DAYS],
+  );
+  return new Set(result.rows.map(row => row.organization_id as string));
+}
+
 /** "Join your team": what a signed-in user with a verified company email can do. */
 export default class OrganizationJoinController extends WorklenzControllerBase {
   /** Organizations the user may ask to join, based on their verified email domain. */
@@ -60,11 +78,13 @@ export default class OrganizationJoinController extends WorklenzControllerBase {
       [req.user?.id],
     );
     const result = await db.query("SELECT discover_organizations_for_user($1) AS organizations;", [req.user?.id]);
+    const declined = await recentlyDeclinedBy(req.user?.id);
+    const organizations = ((result.rows[0]?.organizations ?? []) as IDiscoveredOrganization[]).map(org => ({
+      ...org,
+      request_declined: declined.has(org.organization_id),
+    }));
     return res.status(200).send(
-      new ServerResponse(true, {
-        email_verified: user.rows[0]?.email_verified === true,
-        organizations: (result.rows[0]?.organizations ?? []) as IDiscoveredOrganization[],
-      }),
+      new ServerResponse(true, { email_verified: user.rows[0]?.email_verified === true, organizations }),
     );
   }
 
@@ -86,6 +106,10 @@ export default class OrganizationJoinController extends WorklenzControllerBase {
         .send(new ServerResponse(false, { code: "NOT_AVAILABLE" }, "This workspace is not available for your email address."));
     if (match.request_pending)
       return res.status(200).send(new ServerResponse(true, null, "Your request is already waiting for approval."));
+    if ((await recentlyDeclinedBy(req.user?.id)).has(organizationId))
+      return res
+        .status(200)
+        .send(new ServerResponse(false, { code: "RECENTLY_DECLINED" }, "Your last request was declined. You can ask again in a few days."));
 
     const email = await db.query("SELECT email FROM users WHERE id = $1;", [req.user?.id]);
     await db.query(
@@ -99,10 +123,11 @@ export default class OrganizationJoinController extends WorklenzControllerBase {
     return res.status(200).send(new ServerResponse(true, null, "Request sent. An admin will review it."));
   }
 
+  /** Tells owners and admins in the app and by email, so it is noticed without outbound email too. */
   private static async notifyAdmins(organizationId: string, requesterName: string, requesterEmail: string) {
     try {
       const admins = await db.query(
-        `SELECT DISTINCT u.email
+        `SELECT DISTINCT ON (u.id) u.id, u.email, tm.team_id
          FROM team_members tm
                   JOIN roles r ON r.id = tm.role_id
                   JOIN teams t ON t.id = tm.team_id
@@ -110,13 +135,29 @@ export default class OrganizationJoinController extends WorklenzControllerBase {
          WHERE t.organization_id = $1
            AND tm.active IS TRUE
            AND (r.owner IS TRUE OR (r.admin_role IS TRUE AND r.name = 'Admin'))
+         ORDER BY u.id, (tm.team_id = u.active_team) DESC
          LIMIT 10;`,
         [organizationId],
       );
-      const to = admins.rows.map(row => row.email as string).filter(Boolean);
-      if (!to.length) return;
+      if (!admins.rows.length) return;
       const name = sanitizePlainText(requesterName);
       const email = sanitizePlainText(requesterEmail);
+
+      for (const admin of admins.rows) {
+        await NotificationsService.createNotification({
+          userId: admin.id,
+          teamId: admin.team_id,
+          message: `<b>${name}</b> (${email}) asked to join your workspace`,
+          messageKey: "notifications.joinRequestReceived",
+          messageParams: { name, email },
+          taskId: null,
+          projectId: null,
+          url: "/worklenz/admin-center/domains",
+        });
+      }
+
+      const to = admins.rows.map(row => row.email as string).filter(Boolean);
+      if (!to.length) return;
       await sendEmail({
         to,
         subject: "Someone asked to join your Worklenz workspace",
@@ -125,6 +166,23 @@ export default class OrganizationJoinController extends WorklenzControllerBase {
           <p><b>${name}</b> (${email}) asked to join your workspace.</p>
           <p>Review the request in Admin center &rarr; Domains.</p>
           <p><a href="${getFrontendBaseUrl()}/worklenz/admin-center/domains">Open Admin center</a></p>
+        </div>`,
+      });
+    } catch (error) {
+      log_error(error);
+    }
+  }
+
+  private static async notifyDeclined(email: string, organizationName: string) {
+    try {
+      await sendEmail({
+        to: [email],
+        subject: "Your request to join a Worklenz workspace was declined",
+        html: `<div style="font-family:Arial,Helvetica,sans-serif;max-width:480px;margin:0 auto;color:#1f1f1f">
+          <h2 style="margin:0 0 16px">Request declined</h2>
+          <p>An admin of <b>${sanitizePlainText(organizationName || "")}</b> declined your request to join.</p>
+          <p>You can still create your own workspace, or ask a colleague there to invite you.</p>
+          <p><a href="${getFrontendBaseUrl()}/worklenz/setup">Open Worklenz</a></p>
         </div>`,
       });
     } catch (error) {
@@ -233,10 +291,11 @@ export default class OrganizationJoinController extends WorklenzControllerBase {
        SET status = 'REJECTED', decided_by = $3, decided_at = CURRENT_TIMESTAMP
        FROM organizations o
        WHERE jr.id = $1 AND o.id = jr.organization_id AND o.user_id = $2 AND jr.status = 'PENDING'
-       RETURNING jr.id;`,
+       RETURNING jr.id, jr.email, o.organization_name;`,
       [req.params.id, req.user?.owner_id, req.user?.id],
     );
     if (!result.rowCount) return res.status(404).send(new ServerResponse(false, null, "Request not found."));
+    void this.notifyDeclined(result.rows[0].email, result.rows[0].organization_name);
     return res.status(200).send(new ServerResponse(true, null, "Request rejected."));
   }
 }

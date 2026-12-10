@@ -178,6 +178,7 @@ const AccountSetup: React.FC = () => {
         trackMixpanelEvent(evt_signup_completed, {
           plan_type: currentUser?.subscription_type?.toLowerCase() || 'free',
           signup_method: 'email',
+          signup_path: 'created',
           template_used: false,
         });
 
@@ -244,6 +245,7 @@ const AccountSetup: React.FC = () => {
         trackMixpanelEvent(evt_signup_completed, {
           plan_type: currentUser?.subscription_type?.toLowerCase() || 'free',
           signup_method: 'email',
+          signup_path: 'created',
           template_used: true,
         });
 

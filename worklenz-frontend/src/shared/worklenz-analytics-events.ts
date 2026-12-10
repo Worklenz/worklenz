@@ -202,6 +202,7 @@ export const evt_paywall_hit = 'paywall_hit';
 
 // Signup & Onboarding
 export const evt_signup_completed = 'signup_completed';
+export const evt_join_request_sent = 'join_request_sent';
 
 // Admin Center
 export const evt_admin_center_teams_visit = 'admin_center_teams_visit';

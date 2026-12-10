@@ -259,5 +259,7 @@
   "joinMemberCount_one": "{{count}} membro",
   "joinMemberCount_other": "{{count}} membri",
   "createNewWorkspaceInstead": "Crea invece un nuovo spazio di lavoro",
-  "joinNotAvailable": "Questo spazio di lavoro non è disponibile per il tuo indirizzo e-mail."
+  "joinNotAvailable": "Questo spazio di lavoro non è disponibile per il tuo indirizzo e-mail.",
+  "joinRequestDeclined": "Richiesta rifiutata",
+  "joinRecentlyDeclined": "La tua ultima richiesta è stata rifiutata. Potrai riprovare tra qualche giorno."
 }

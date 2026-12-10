@@ -1,5 +1,5 @@
 import db from "../config/db";
-import { IO } from "./io";
+import { disconnectUserSockets, USER_SESSIONS_REVOKED_CHANNEL } from "../pg_notify_listeners/db-user-sessions-revoked";
 
 /**
  * Links a Google or Apple id to an existing account.
@@ -14,5 +14,9 @@ export async function linkOAuthProvider(userId: string, column: "google_id" | "a
   if (!before.rows[0]?.has_password) return;
 
   const after = await db.query("SELECT password IS NOT NULL AS has_password FROM users WHERE id = $1;", [userId]);
-  if (!after.rows[0]?.has_password) IO.getInstance()?.in(`user:${userId}`).disconnectSockets(true);
+  if (after.rows[0]?.has_password) return;
+
+  disconnectUserSockets(userId);
+  // Other server instances hold their own sockets.
+  await db.query("SELECT pg_notify($1, $2);", [USER_SESSIONS_REVOKED_CHANNEL, userId]);
 }

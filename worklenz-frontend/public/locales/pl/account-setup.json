@@ -261,5 +261,7 @@
   "createNewWorkspaceInstead": "Utwórz zamiast tego nowy obszar roboczy",
   "joinMemberCount_few": "{{count}} członków",
   "joinMemberCount_many": "{{count}} członków",
-  "joinNotAvailable": "Ten obszar roboczy nie jest dostępny dla Twojego adresu e-mail."
+  "joinNotAvailable": "Ten obszar roboczy nie jest dostępny dla Twojego adresu e-mail.",
+  "joinRequestDeclined": "Prośba odrzucona",
+  "joinRecentlyDeclined": "Twoja ostatnia prośba została odrzucona. Możesz poprosić ponownie za kilka dni."
 }
