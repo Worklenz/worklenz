@@ -28,7 +28,13 @@
 }
 
 .all-tasks-table .ant-table-row:hover > td.ant-table-cell-fix-left {
-  background-color: var(--all-tasks-row-hover-bg) !important;
+  background-color: var(--all-tasks-fixed-cell-bg) !important;
+}
+
+@supports (background-color: color-mix(in srgb, white, black)) {
+  .all-tasks-table .ant-table-row:hover > td.ant-table-cell-fix-left {
+    background-color: var(--all-tasks-row-hover-bg) !important;
+  }
 }
 
 /* Task name cell */
