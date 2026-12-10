@@ -257,13 +257,18 @@ describe("members, notifications, and todos", () => {
       members: [{ project_member_id: M1, name: "Alex", job_title: "PM" }],
     });
 
-    api.get.mockResolvedValueOnce([
-      { id: "n-1", message: "<b>Alex</b> mentioned you", read: false },
-    ]);
+    api.get
+      .mockResolvedValueOnce([{ id: "n-1", message: "<b>Alex</b> mentioned you", read: false }])
+      .mockResolvedValueOnce(140);
     const notifs = await getMyNotifications.run(ctx, {} as never);
     expect(notifs.data).toMatchObject({
       notifications: [{ id: "n-1", message: "Alex mentioned you", read: false }],
+      returned: 1,
+      total: 140,
+      total_is_minimum: false,
+      scope: "current_workspace",
     });
+    expect(api.get).toHaveBeenCalledWith("/api/v1/notifications/unread-count");
   });
 
   it("validates manage_todo inputs", async () => {
