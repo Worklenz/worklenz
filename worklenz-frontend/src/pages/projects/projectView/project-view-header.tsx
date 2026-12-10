@@ -317,7 +317,7 @@ const ProjectViewHeader = memo(() => {
 
   const handleImportTaskTemplate = useCallback(() => {
     if (isFreeUser(currentSession)) {
-      dispatch(toggleUpgradeModal());
+      dispatch(toggleUpgradeModal('project_view_header'));
     } else {
       dispatch(setImportTaskTemplateDrawerOpen(true));
     }
@@ -379,7 +379,7 @@ const ProjectViewHeader = memo(() => {
 
   const handleSaveAsTemplate = useCallback(() => {
     if (isFreeUser(currentSession)) {
-      dispatch(toggleUpgradeModal());
+      dispatch(toggleUpgradeModal('project_view_header'));
     } else {
       dispatch(openSaveAsTemplateDrawer());
     }
@@ -633,12 +633,13 @@ const ProjectViewHeader = memo(() => {
 
     if ((isOwnerOrAdmin || isProjectManager) && !isGuest) {
       actions.push(
-        <div key="integrations" className={styles.actionButton}>
-          <ProjectIntegrationsButton
-            projectId={selectedProject?.id || ''}
-            projectName={decodeHtmlEntities(selectedProject?.name)}
-          />
-        </div>
+        <ProjectIntegrationsButton
+          key="integrations"
+          className={styles.subscribeButton}
+          labelClassName={styles.buttonLabel}
+          projectId={selectedProject?.id || ''}
+          projectName={decodeHtmlEntities(selectedProject?.name)}
+        />
       );
     }
 

@@ -9,6 +9,7 @@ import {
   Tooltip,
   Empty,
   Spin,
+  theme,
 } from '@/shared/antd-imports';
 import { DoubleRightOutlined } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
@@ -56,6 +57,7 @@ import TablePagination from '@/components/TablePagination';
 const TaskDrawer = React.lazy(() => import('@components/task-drawer/task-drawer'));
 
 const AllTasksReportsTable = () => {
+  const { token } = theme.useToken();
   const { t } = useTranslation('reporting-all-tasks');
   const dispatch = useAppDispatch();
   const { socket } = useSocket();
@@ -689,22 +691,66 @@ const AllTasksReportsTable = () => {
 
 
   return (
-    <Flex vertical gap={16}>
-      {!isLoading && tasksList.length === 0 ? (
-        <Empty
-          description={
-            <Flex vertical align="center" gap={8}>
-              <Typography.Text>
-                {t('noTasksFound', { defaultValue: 'No tasks found' })}
-              </Typography.Text>
-              <Typography.Text type="secondary">
-                {t('noTasksDescription', {
-                  defaultValue: 'Try adjusting your filters or search criteria',
-                })}
-              </Typography.Text>
-            </Flex>
-          }
-        />
+   <Flex vertical gap={16}>
+  {!isLoading && tasksList.length === 0 ? (
+    <Empty
+      description={
+        <Flex vertical align="center" gap={8}>
+          <Typography.Text>
+            {t('noTasksFound', { defaultValue: 'No tasks found' })}
+          </Typography.Text>
+          <Typography.Text type="secondary">
+            {t('noTasksDescription', {
+              defaultValue: 'Try adjusting your filters or search criteria',
+            })}
+          </Typography.Text>
+        </Flex>
+      }
+    />
+  ) : (
+    <Table
+      columns={filteredColumns}
+      dataSource={tasksList}
+      rowKey={record => record.id || ''}
+      loading={isLoading}
+      pagination={false}
+      scroll={{ x: 'max-content' }}
+      style={
+        {
+          '--all-tasks-fixed-cell-bg': token.colorBgContainer,
+          '--all-tasks-row-hover-bg': `color-mix(in srgb, ${token.colorBgContainer} 94%, ${token.colorTextBase} 6%)`,
+        } as React.CSSProperties
+      }
+      onChange={handleTableChange}
+      size="small"
+      onRow={() => ({
+        className: 'all-tasks-table-row',
+      })}
+      className="all-tasks-table"
+    />
+  )}
+
+  <TablePagination
+    navigationLabel={t('common:paginationNavigation')}
+    firstPageLabel={t('common:firstPage')}
+    previousPageLabel={t('common:previousPage')}
+    nextPageLabel={t('common:nextPage')}
+    lastPageLabel={t('common:lastPage')}
+    renderDefaultSummary={(range, total) =>
+      t('common:paginationSummary', { range, total })
+    }
+    page={index}
+    pageSize={pageSize}
+    total={total}
+    onPageChange={(nextPage, nextPageSize) => {
+      dispatch(setIndex(nextPage));
+
+      if (nextPageSize !== pageSize) {
+        dispatch(setPageSize(nextPageSize));
+      }
+    }}
+  />
+</Flex>
       ) : (
         <>
           <Table

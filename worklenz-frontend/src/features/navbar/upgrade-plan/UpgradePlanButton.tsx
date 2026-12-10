@@ -1,6 +1,7 @@
-import { Button, Tooltip, Badge, Modal } from '@/shared/antd-imports';
-import React, { useEffect, useState, useCallback, useMemo } from 'react';
-import { colors } from '../../../styles/colors';
+import { Button, Tooltip, message, theme } from '@/shared/antd-imports';
+import React, { useEffect, useState, useCallback } from 'react';
+import { isAppSumoUser as detectAppSumoUser } from '@/utils/subscription-utils';
+import { billingApiService } from '@/api/admin-center/billing.api.service';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { useAppSelector } from '@/hooks/useAppSelector';
@@ -16,7 +17,7 @@ import {
 import { fetchBillingInfo } from '@/features/admin-center/admin-center.slice';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
-import { toggleUpgradeModal } from '@/features/admin-center/admin-center.slice';
+import { openUpgradeModal } from '@/features/admin-center/admin-center.slice';
 import {
   MixpanelBillingEvents,
   UpgradeButtonEventProps,
@@ -42,38 +43,24 @@ const UpgradePlanButton: React.FC<UpgradePlanButtonProps> = ({
   const dispatch = useAppDispatch();
   const authService = useAuthService();
   const [daysRemaining, setDaysRemaining] = useState<number | null>(null);
+  const [isRequestingUpgrade, setIsRequestingUpgrade] = useState(false);
   // Local pricing modal state removed; using global UpgradePlans modal
-  const [isAppSumoUser, setIsAppSumoUser] = useState(false);
+  const { token } = theme.useToken();
 
   const themeMode = useAppSelector(state => state.themeReducer.mode);
   const { billingInfo } = useAppSelector(state => state.adminCenterReducer);
   const currentSession = authService.getCurrentSession();
+  const isOwnerOrAdmin = authService.isOwnerOrAdmin();
   const { trackMixpanelEvent } = useMixpanelTracking();
 
-  // Detect AppSumo user
-  const checkAppSumoUser = useCallback(() => {
-    const planName = billingInfo?.plan_name?.toLowerCase() || '';
-    const subscriptionType = currentSession?.subscription_type?.toLowerCase() || '';
-
-    // First check if user is on trial - trial users should never be considered AppSumo users
-    if (currentSession?.subscription_type === 'TRIAL') {
-      return false;
-    }
-
-    return (
-      planName.includes('appsumo') ||
-      subscriptionType.includes('appsumo') ||
-      planName.includes('lifetime') ||
-      subscriptionType.includes('lifetime')
-    );
-  }, [billingInfo, currentSession]);
+  const isAppSumoUser = detectAppSumoUser(currentSession, billingInfo);
 
   useEffect(() => {
-    // Fetch billing info if not loaded
-    if (!billingInfo) {
+    // Fetch billing info if not loaded (owner/admin only)
+    if (isOwnerOrAdmin && !billingInfo) {
       dispatch(fetchBillingInfo());
     }
-  }, [dispatch]);
+  }, [dispatch, isOwnerOrAdmin, billingInfo]);
 
   // Track upgrade button viewed
   useEffect(() => {
@@ -86,17 +73,14 @@ const UpgradePlanButton: React.FC<UpgradePlanButtonProps> = ({
       team_size: billingInfo?.total_used,
       subscription_status: billingInfo?.status,
       source_location: 'navbar_button',
-      badge_state: getBadgeState() as any,
-      button_style: getButtonStyleType() as any,
+      badge_state: getBadgeState(),
+      button_style: getButtonStyleType(),
     };
     trackMixpanelEvent(MixpanelBillingEvents.UPGRADE_BUTTON_VIEWED, eventProps);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [billingInfo, isAppSumoUser, daysRemaining]);
 
   useEffect(() => {
-    // Check if AppSumo user
-    setIsAppSumoUser(checkAppSumoUser());
-
     // Calculate days remaining for expirable subscription types
     const expirableTypes = [
       ISUBSCRIPTION_TYPE.TRIAL,
@@ -188,8 +172,8 @@ const UpgradePlanButton: React.FC<UpgradePlanButtonProps> = ({
     if (isAppSumoUser) {
       return {
         ...baseStyles,
-        background: 'linear-gradient(135deg, #9b59b6 0%, #8e44ad 100%)',
-        color: '#fff',
+        background: token.colorWarningBg,
+        color: token.colorText,
       };
     }
 
@@ -218,13 +202,62 @@ const UpgradePlanButton: React.FC<UpgradePlanButtonProps> = ({
     };
   };
 
+  const handleAskAdminToUpgrade = useCallback(async () => {
+    if (isRequestingUpgrade) return;
+    setIsRequestingUpgrade(true);
+    try {
+      const response = await billingApiService.requestUpgrade();
+      if (response.done) {
+        message.success(
+          t('askAdminToUpgradeSuccess', {
+            defaultValue: 'Upgrade request sent to your workspace admin',
+          })
+        );
+        trackMixpanelEvent(MixpanelBillingEvents.UPGRADE_REQUEST_SENT, {
+          user_type: getUserType(),
+          current_plan: currentSession?.subscription_type,
+          is_appsumo_user: isAppSumoUser,
+          source_location: 'navbar_button',
+        });
+      } else {
+        message.error(
+          response.message ||
+            t('askAdminToUpgradeError', {
+              defaultValue: 'Failed to send upgrade request',
+            })
+        );
+      }
+    } catch {
+      message.error(
+        t('askAdminToUpgradeError', {
+          defaultValue: 'Failed to send upgrade request',
+        })
+      );
+    } finally {
+      setIsRequestingUpgrade(false);
+    }
+  }, [
+    isRequestingUpgrade,
+    t,
+    trackMixpanelEvent,
+    getUserType,
+    currentSession?.subscription_type,
+    isAppSumoUser,
+  ]);
+
   const button = (
     <Button
       style={getButtonStyles()}
       size="small"
       type="primary"
+      loading={isRequestingUpgrade}
       icon={getButtonIcon()}
       onClick={() => {
+        if (!isOwnerOrAdmin) {
+          void handleAskAdminToUpgrade();
+          return;
+        }
+
         // Track upgrade button click
         const eventProps: UpgradeButtonEventProps = {
           user_type: getUserType(),
@@ -234,14 +267,14 @@ const UpgradePlanButton: React.FC<UpgradePlanButtonProps> = ({
           team_size: billingInfo?.total_used,
           subscription_status: billingInfo?.status,
           source_location: showModal ? 'navbar_modal' : 'navbar_redirect',
-          badge_state: getBadgeState() as any,
-          button_style: getButtonStyleType() as any,
+          badge_state: getBadgeState(),
+          button_style: getButtonStyleType(),
         };
         trackMixpanelEvent(MixpanelBillingEvents.UPGRADE_BUTTON_CLICKED, eventProps);
 
         if (showModal) {
           // Open global UpgradePlans modal
-          dispatch(toggleUpgradeModal());
+          dispatch(openUpgradeModal(undefined, 'navbar_button'));
           const modalProps: PricingModalEventProps = {
             user_type: getUserType(),
             current_plan: billingInfo?.plan_name,
@@ -268,18 +301,28 @@ const UpgradePlanButton: React.FC<UpgradePlanButtonProps> = ({
           themeMode === 'dark' ? '0 2px 4px rgba(0,0,0,0.2)' : '0 2px 4px rgba(0,0,0,0.05)';
       }}
     >
-      {t('upgradePlan')}
+      {!isOwnerOrAdmin
+        ? t('askAdminToUpgrade', { defaultValue: 'Ask admin to upgrade' })
+        : isAppSumoUser
+          ? t('appSumoUpgrade', { defaultValue: 'View Life Time Deal Business offer' })
+          : t('upgradePlan', { defaultValue: 'Upgrade Plan' })}
     </Button>
   );
 
   const getTooltipContent = () => {
+    if (!isOwnerOrAdmin) {
+      return t('askAdminToUpgradeTooltip', {
+        defaultValue: 'Ask your workspace admin to upgrade the plan',
+      });
+    }
+
     if (isAppSumoUser) {
       return (
         <div style={{ textAlign: 'center' }}>
           <RocketOutlined style={{ fontSize: '16px', marginBottom: '4px' }} />
-          <div>AppSumo Lifetime Deal Member</div>
+          <div>{t('appSumoMember', { defaultValue: 'Life Time Deal member' })}</div>
           <div style={{ fontSize: '11px', opacity: 0.8, marginTop: '2px' }}>
-            Upgrade to Business or Enterprise plans
+            {t('appSumoUpgrade', { defaultValue: 'View Life Time Deal Business offer' })}
           </div>
         </div>
       );

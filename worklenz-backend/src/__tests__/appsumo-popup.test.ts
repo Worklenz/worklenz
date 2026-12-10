@@ -35,14 +35,14 @@ afterAll(() => setFrequency(ORIGINAL_FREQUENCY));
 
 describe('getAppSumoPopupFrequencyDays', () => {
   it.each([
-    [undefined, 1],
-    ['', 1],
-    ['abc', 1],
-    ['0', 1],
-    ['-2', 1],
-    ['1', 1],
+    [undefined, 7],
+    ['', 7],
+    ['abc', 7],
+    ['0', 7],
+    ['-2', 7],
+    ['1', 7],
     ['7', 7],
-    ['3.9', 3],
+    ['14', 14],
   ])('APPSUMO_POPUP_FREQUENCY_DAYS=%p resolves to %p day(s)', (raw, expected) => {
     setFrequency(raw);
 
@@ -69,12 +69,12 @@ describe('claimAppSumoPopupSlot', () => {
     expect(sql).toContain('CURRENT_TIMESTAMP - make_interval(days => $2::int)');
   });
 
-  it('defaults to a one day interval when the env var is not set', async () => {
+  it('defaults to a seven day interval when the env var is not set', async () => {
     mockedQuery.mockResolvedValue({ rows: [{ should_show: true }], rowCount: 1 });
 
     await claimAppSumoPopupSlot('user-1');
 
-    expect(mockedQuery.mock.calls[0][1]).toEqual(['user-1', 1]);
+    expect(mockedQuery.mock.calls[0][1]).toEqual(['user-1', 7]);
   });
 
   it('reports should_show true when the slot was claimed', async () => {

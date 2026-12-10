@@ -18,15 +18,16 @@ import importsApiRouter from "./routes/apis/imports-api-router";
 import authRouter from "./routes/auth";
 import emailTemplatesRouter from "./routes/email-templates";
 import public_router from "./routes/public";
+import publicDocumentsRouter from "./routes/public/documents";
 import clientPortalApiRouter from "./routes/apis/client-portal-api-router";
-import { loadAddonRouters } from "./addons/load-addons";
+import { loadAddonRouters, startAddonWorkers } from "./addons/load-addons";
 import { isInternalServer, isProduction, log_error } from "./shared/utils";
 import { STORAGE_PROVIDER } from "./shared/constants";
 import sessionMiddleware from "./middlewares/session-middleware";
 import { mcpBearerAuth, skipForMcp } from "./middlewares/mcp-bearer-auth";
 import mcpOAuthRouter from "./mcp/oauth/oauth-router";
 import mcpRouter from "./mcp/mcp-router";
-import { isMcpEnabled, isMcpLoopbackRequest } from "./mcp/config";
+import { isMcpLoopbackRequest } from "./mcp/config";
 import safeControllerFunction from "./shared/safe-controller-function";
 import AwsSesController from "./controllers/aws-ses-controller";
 import { verifySnsNotification } from "./shared/sns-validator";
@@ -56,10 +57,11 @@ const globalRateLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   // MCP tool calls come back in over loopback and are limited per token instead, not per IP.
-  skip: (req) => isMcpEnabled() && isMcpLoopbackRequest(req.headers),
+  skip: (req) => isMcpLoopbackRequest(req.headers),
 });
 
 export const startBackgroundWorkers = (): void => {
+  startAddonWorkers();
   if (process.env.IMPORT_WORKER_ENABLED !== "false") {
     importWorker.start();
   }
@@ -82,7 +84,10 @@ app.set("trust proxy", 1);
 
 // Basic middleware setup
 app.use(compression());
-app.use(logger("dev"));
+// Public document links carry their access token in the path, so they are never logged.
+// Express routes match case-insensitively, so the check does too.
+const PUBLIC_DOCS_PATH = /^\/api\/public\/docs\//i;
+app.use(logger("dev", { skip: req => PUBLIC_DOCS_PATH.test(req.originalUrl || req.url || "") }));
 app.use(express.json({
   limit: "50mb",
   verify: (req: Request & { rawBody?: string }, _res, buf) => {
@@ -91,7 +96,7 @@ app.use(express.json({
       req.rawBody = buf.toString("utf8");
     }
     // GitHub signs the exact bytes; keep the raw buffer for HMAC verification.
-    if (url.startsWith("/webhook/github")) {
+    if (url.startsWith("/webhook/github") || url.startsWith("/webhook/addons/")) {
       (req as Request & { rawBodyBuffer?: Buffer }).rawBodyBuffer = Buffer.from(buf);
     }
   },
@@ -184,11 +189,9 @@ allowedOrigins.push(
   ...parseCsvOrigins(process.env.FRONTEND_URL)
 );
 
-if (isMcpEnabled()) {
-  // MCP OAuth endpoints are public and cookie-less: mounted before the global CORS, session and CSRF.
-  app.use(mcpOAuthRouter);
-  app.use("/mcp", mcpRouter);
-}
+// MCP OAuth endpoints are public and cookie-less: mounted before the global CORS, session and CSRF.
+app.use(mcpOAuthRouter);
+app.use("/mcp", mcpRouter);
 
 app.use(cors({
   origin: (origin, callback) => {
@@ -239,17 +242,13 @@ app.options("*", cors());
 // }
 
 // Session setup - must be before passport and CSRF
-if (isMcpEnabled()) {
-  app.use(mcpBearerAuth);
-  app.use(skipForMcp(sessionMiddleware));
-} else {
-  app.use(sessionMiddleware);
-}
+app.use(mcpBearerAuth);
+app.use(skipForMcp(sessionMiddleware));
 
 // Passport initialization
 passportConfig(passport);
 app.use(passport.initialize());
-app.use(isMcpEnabled() ? skipForMcp(passport.session()) : passport.session());
+app.use(skipForMcp(passport.session()));
 
 // Flash messages
 app.use(flash());
@@ -365,6 +364,9 @@ app.use((req, res, next) => {
     log_error(`[CSRF] Excluding webhook: ${path}`);
     return next();
   }
+
+  // Shared documents are authorized by the token in the path alone, never by cookies.
+  if (PUBLIC_DOCS_PATH.test(originalUrl)) return next();
 
   // Exclude public routes (read-only or public access)
   if (path.startsWith("/public/") || originalUrl.startsWith("/public/")) {
@@ -682,6 +684,8 @@ if (!isProduction()) {
 // - api_export: 20 req/s + burst 30
 // - api_socket: 50 req/s + burst 30
 
+import { blockReadOnlyMembers } from "./middlewares/read-only-member-middleware";
+
 // Create CSRF rotation middleware
 const csrfRotation = createCsrfRotation(generateToken);
 
@@ -689,8 +693,9 @@ const csrfRotation = createCsrfRotation(generateToken);
 // Add CSRF token rotation to state-changing routes
 // TEMPORARY: Disable CSRF rotation to prevent token conflicts with concurrent requests
 // Backward compatibility for clients still calling /api/imports (without v1 prefix)
-app.use("/api/v1", isLoggedIn, apiRouter);
-app.use("/api/imports", isLoggedIn, importsApiRouter);
+app.use("/api/public/docs", publicDocumentsRouter);
+app.use("/api/v1", isLoggedIn, blockReadOnlyMembers, apiRouter);
+app.use("/api/imports", isLoggedIn, blockReadOnlyMembers, importsApiRouter);
 app.use("/api/client-portal", clientPortalApiRouter);
 
 // Dynamic Addon routers

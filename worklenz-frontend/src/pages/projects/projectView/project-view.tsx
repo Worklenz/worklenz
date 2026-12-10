@@ -324,7 +324,7 @@ const ProjectView = React.memo(() => {
         setActiveTab(firstAvailableTab.key);
         // Show upgrade modal after a brief delay to ensure component is mounted
         setTimeout(() => {
-          dispatch(toggleUpgradeModal());
+          dispatch(toggleUpgradeModal('project_view'));
         }, 100);
       }
     } else {
@@ -695,7 +695,7 @@ const ProjectView = React.memo(() => {
       // (Finance is never disabled here — its business-plan gating is
       // handled in-page by ProjectViewFinance's blurred preview.)
       if (tabItem?.disabled) {
-        dispatch(toggleUpgradeModal());
+        dispatch(toggleUpgradeModal('project_view'));
         return;
       }
 

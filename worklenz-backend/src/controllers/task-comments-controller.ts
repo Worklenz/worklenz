@@ -6,7 +6,7 @@ import { ServerResponse } from "../models/server-response";
 import WorklenzControllerBase from "./worklenz-controller-base";
 import HandleExceptions from "../decorators/handle-exceptions";
 import { NotificationsService } from "../services/notifications/notifications.service";
-import { decodeHtmlEntities, escapeRegExp, htmlToPlainText, humanFileSize, log_error, megabytesToBytes, sanitizeCommentContent, sanitizePlainText } from "../shared/utils";
+import { decodeHtmlEntities, escapeRegExp, htmlToPlainText, humanFileSize, log_error, megabytesToBytes, sanitizeCommentContent, sanitizePlainText, toActivityLogPlainText } from "../shared/utils";
 import { HTML_TAG_REGEXP, S3_URL } from "../shared/constants";
 import { getBaseUrl } from "../cron_jobs/helpers";
 import { ICommentEmailNotification } from "../interfaces/comment-email-notification";
@@ -17,6 +17,8 @@ import { ExternalNotificationsService } from "../services/external-notifications
 import { syncCommentLinks, deleteCommentLinks } from "../shared/url-extractor";
 import { SocketEvents } from "../socket.io/events";
 import { IO } from "../shared/io";
+import { logCommentActivity } from "../services/activity-logs/activity-logs.service";
+import { IActivityLogChangeType } from "../services/activity-logs/interfaces";
 
 interface ITaskAssignee {
   team_member_id: string;
@@ -116,6 +118,11 @@ export default class TaskCommentsController extends WorklenzControllerBase {
   /** Strip rich-text/mention HTML so email clients show readable plain text. */
   private static toEmailCommentText(content: string): string {
     return htmlToPlainText(content || "");
+  }
+
+  /** Plain-text snippet stored on activity logs for comment create/update/delete. */
+  private static toActivityLogCommentText(content: string | null | undefined): string | null {
+    return toActivityLogPlainText(content);
   }
 
   private static async getUserDataByTeamMemberId(senderUserId: string, teamMemberId: string, projectId: string) {
@@ -410,6 +417,15 @@ export default class TaskCommentsController extends WorklenzControllerBase {
 
     void syncCommentLinks(response.project_id, task_id, commentId, req.user?.team_id as string, commentContent, req.user?.id);
 
+    await logCommentActivity({
+      task_id,
+      user_id: req.user?.id,
+      team_id: req.user?.team_id,
+      log_type: IActivityLogChangeType.CREATE,
+      old_value: null,
+      new_value: this.toActivityLogCommentText(commentContent),
+    });
+
     this.emitTaskCommentsUpdated(response.project_id, task_id);
 
     return res.status(200).send(new ServerResponse(true, commentdata));
@@ -434,6 +450,7 @@ export default class TaskCommentsController extends WorklenzControllerBase {
 
     const client = await db.connect();
     let transactionStarted = false;
+    let previousCommentContent: string | null = null;
     let updatedComment: {
       id: string;
       task_id: string;
@@ -467,7 +484,11 @@ export default class TaskCommentsController extends WorklenzControllerBase {
       `;
 
       const commentLockResult = await client.query(
-        `SELECT id
+        `SELECT id,
+                (SELECT text_content
+                 FROM task_comment_contents
+                 WHERE comment_id = task_comments.id
+                 LIMIT 1) AS text_content
          FROM task_comments
          WHERE id = $1 AND user_id = $2
          FOR UPDATE;`,
@@ -478,6 +499,7 @@ export default class TaskCommentsController extends WorklenzControllerBase {
         transactionStarted = false;
         return res.status(200).send(new ServerResponse(false, null, "Comment not found or you don't have permission to edit it"));
       }
+      previousCommentContent = commentLockResult.rows[0]?.text_content as string | null;
 
       const attachmentsResult = await client.query(
         `SELECT EXISTS (
@@ -580,6 +602,15 @@ export default class TaskCommentsController extends WorklenzControllerBase {
     if (projectRow.rows[0]) {
       void syncCommentLinks(projectRow.rows[0].project_id, updatedComment.task_id, commentId, req.user?.team_id as string, commentContent, req.user?.id);
     }
+
+    await logCommentActivity({
+      task_id: updatedComment.task_id,
+      user_id: req.user?.id,
+      team_id: req.user?.team_id,
+      log_type: IActivityLogChangeType.UPDATE,
+      old_value: this.toActivityLogCommentText(previousCommentContent),
+      new_value: this.toActivityLogCommentText(commentContent),
+    });
 
     this.emitTaskCommentsUpdated(projectRow.rows[0]?.project_id, updatedComment.task_id);
 
@@ -699,11 +730,24 @@ export default class TaskCommentsController extends WorklenzControllerBase {
       WHERE id = $1
         AND task_id = $2
         AND user_id = $3
-      RETURNING id, (SELECT project_id FROM tasks WHERE id = task_comments.task_id) AS project_id;
+      RETURNING id,
+                (SELECT project_id FROM tasks WHERE id = task_comments.task_id) AS project_id,
+                (SELECT text_content
+                 FROM task_comment_contents
+                 WHERE comment_id = task_comments.id
+                 LIMIT 1) AS text_content;
     `;
     const result = await db.query(q, [req.params.id, req.params.taskId, req.user?.id || null]);
     if (result.rowCount) {
       void deleteCommentLinks(req.params.id);
+      await logCommentActivity({
+        task_id: req.params.taskId,
+        user_id: req.user?.id,
+        team_id: req.user?.team_id,
+        log_type: IActivityLogChangeType.DELETE,
+        old_value: this.toActivityLogCommentText(result.rows[0]?.text_content),
+        new_value: null,
+      });
       this.emitTaskCommentsUpdated(result.rows[0]?.project_id, req.params.taskId);
     }
     const rows = result.rows.map((row: { id: string }) => ({ id: row.id }));
@@ -1075,6 +1119,23 @@ export default class TaskCommentsController extends WorklenzControllerBase {
     if (!attachmentProjectId && task_id) {
       attachmentProjectId = taskDetails?.project_id;
     }
+
+    const attachmentNames = Array.isArray(attachments)
+      ? attachments
+          .map((a: { file_name?: string }) => (a.file_name ?? "").trim())
+          .filter(Boolean)
+          .join(", ")
+      : "";
+
+    await logCommentActivity({
+      task_id,
+      user_id: req.user?.id,
+      team_id: req.user?.team_id,
+      log_type: IActivityLogChangeType.CREATE,
+      old_value: null,
+      new_value: attachmentNames ? attachmentNames.slice(0, 200) : null,
+    });
+
     this.emitTaskCommentsUpdated(attachmentProjectId, task_id);
 
     return res.status(200).send(new ServerResponse(true, []));

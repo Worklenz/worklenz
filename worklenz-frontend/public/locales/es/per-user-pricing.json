@@ -104,5 +104,12 @@
     "content": "Tu plan de pago termina y pierdes las funciones de pago, incluidos los proyectos que superen el límite de Free. No se puede deshacer desde aquí.",
     "ok": "Cambiar a Free",
     "cancel": "Mantener el plan actual"
-  }
+  },
+  "lkr": {
+    "perMonth": "/mes",
+    "maxUsers": "Este plan admite hasta {{count}} usuarios. Reduzca el número de usuarios para continuar.",
+    "usageLoadFailed": "No pudimos cargar tus usuarios activos, por lo que el pago no está disponible."
+  },
+  "offerUnavailable": "Su oferta de mejora no está disponible en este momento.",
+  "retryOffer": "Intentar de nuevo"
 }

@@ -469,6 +469,11 @@ const PlannedVsActualMilestonesPage: React.FC<PlannedVsActualMilestonesPageProps
             extra: { custom_range: customRange },
           }),
       }}
+      customReport={
+        isCustomTemplateView && customTemplateId
+          ? { templateId: customTemplateId, templateName: title }
+          : undefined
+      }
       actions={
         !isCustomTemplateView ? (
           <AnalyticsTemplateActions

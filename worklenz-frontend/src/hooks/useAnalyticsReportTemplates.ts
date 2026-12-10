@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { analyticsTemplatesApiService } from '@/api/reporting/analytics-templates.api.service';
 import {
+  getAnalyticsCustomReportsMutationSeq,
   getAnalyticsCustomReportsStorageKey,
   isAnalyticsCustomReportsSessionActive,
   syncTemplatesToCustomReports,
@@ -83,9 +84,10 @@ export const useAnalyticsReportTemplates = ({
       // Refresh hub/sidebar Custom reports from all kinds only when that list succeeds.
       // Do not overwrite the cache with a single-kind list on failure.
       try {
+        const mutationSeqAtFetch = getAnalyticsCustomReportsMutationSeq();
         const all = await analyticsTemplatesApiService.listTemplates('all');
         if (all.done && Array.isArray(all.body)) {
-          syncTemplatesToCustomReports(all.body, storageKeyAtFetch);
+          syncTemplatesToCustomReports(all.body, storageKeyAtFetch, mutationSeqAtFetch);
         }
       } catch {
         // preserve cached reports from other kinds

@@ -6,6 +6,7 @@ import { CrownOutlined } from '@ant-design/icons';
 import { createPortal } from 'react-dom';
 
 import InviteTeamMembers from '../../components/common/invite-team-members/InviteTeamMembers';
+import { useAddonNavVisibility } from '@/addons/addon-slots';
 import MobileMenuButton from './mobile-menu/MobileMenuButton';
 import NavbarLogo from './NavbarLogo';
 import NotificationButton from '../../components/navbar/notifications/notifications-drawer/notification/notification-button';
@@ -47,6 +48,8 @@ import { getSessionRoleName } from '@/utils/role-permissions.utils';
 import { isSessionGuest } from '@/utils/guest-session';
 import { useOrganizationPermissions } from '@/hooks/useOrganizationPermission';
 
+import { shouldShowNavbarUpgrade } from '@/utils/subscription-utils';
+
 const Navbar = () => {
   const dispatch = useAppDispatch();
   const [current, setCurrent] = useState<string>('home');
@@ -61,6 +64,7 @@ const Navbar = () => {
   const authService = useAuthService();
   const currentSession = useMemo(() => authService.getCurrentSession(), [authService]);
   const isOwnerOrAdmin = useMemo(() => authService.isOwnerOrAdmin(), [authService]);
+  const addonNavVisibility = useAddonNavVisibility();
   const { permissions: organizationPermissions } = useOrganizationPermissions();
   const currentRole = useMemo(() => getSessionRoleName(currentSession), [currentSession]);
   const isFreePlan = currentSession?.subscription_type === ISUBSCRIPTION_TYPE.FREE;
@@ -73,7 +77,6 @@ const Navbar = () => {
 
   const { setIdentity } = useMixpanelTracking();
   const [navRoutesList, setNavRoutesList] = useState<NavRoutesType[]>(navRoutes);
-  const showUpgradeTypes = useMemo(() => [ISUBSCRIPTION_TYPE.TRIAL], []);
   const currentProject = useAppSelector(selectCurrentProject);
   const guestProjectStateRef = useRef<{ projectId: string | null; isGuest: boolean }>({
     projectId: null,
@@ -215,7 +218,11 @@ const Navbar = () => {
     const isTeamLead = currentSession?.role_name ? isTeamLeadRole(currentSession.role_name) : false;
 
     return navRoutesList.filter(route => {
-      if (route.adminOnly && !isOwnerOrAdmin) return false;
+      // Add-on items can decide their own visibility (e.g. per-member access grants).
+      const addonVisible = route.addonKey ? addonNavVisibility[route.addonKey] : undefined;
+      if (addonVisible !== undefined) {
+        if (!addonVisible) return false;
+      } else if (route.adminOnly && !isOwnerOrAdmin) return false;
       if (route.requiredPermission && !organizationPermissions.includes(route.requiredPermission)) {
         return false;
       }
@@ -224,7 +231,14 @@ const Navbar = () => {
       if (route.guestExcluded && shouldHideGuestHome) return false; // Hide Home for guest-only users
       return true;
     });
-  }, [navRoutesList, isOwnerOrAdmin, organizationPermissions, currentSession, shouldHideGuestHome]);
+  }, [
+    navRoutesList,
+    isOwnerOrAdmin,
+    organizationPermissions,
+    currentSession,
+    shouldHideGuestHome,
+    addonNavVisibility,
+  ]);
 
   const visibleRoutes = useMemo(() => {
     return filteredRoutes
@@ -235,7 +249,7 @@ const Navbar = () => {
         // preview with an upgrade prompt for non-business users instead.
         const shouldDisable = isRouteGatedForFreePlan(route, isFreePlan);
 
-        const defaultLabel = t(route.name);
+        const defaultLabel = t(route.name, { defaultValue: route.defaultLabel ?? route.name });
 
         return {
           key: route.path.split('/').pop() || route.name,
@@ -281,7 +295,7 @@ const Navbar = () => {
         const shouldOpenModal = isRouteGatedForFreePlan(clickedRoute, isFreePlan);
 
         if (shouldOpenModal) {
-          dispatch(toggleUpgradeModal());
+          dispatch(toggleUpgradeModal('navbar'));
         }
       }
     },
@@ -348,10 +362,7 @@ const Navbar = () => {
                   <Flex gap={12} align="center">
                     {!isSelfHostedDeployment && <TrialDaysBadge />}
                     {!isSelfHostedDeployment &&
-                      isOwnerOrAdmin &&
-                      showUpgradeTypes.includes(
-                        currentSession?.subscription_type as ISUBSCRIPTION_TYPE
-                      ) && <UpgradePlanButton showModal redirectToBilling={false} />}
+                      shouldShowNavbarUpgrade(currentSession) && <UpgradePlanButton showModal redirectToBilling={false} />}
                     <ConnectionStatusIndicator />
                     <Flex align="center" gap={6}>
                       <WhatsNewTag />
@@ -376,7 +387,7 @@ const Navbar = () => {
                   <SwitchTeamButton />
                   <NotificationButton />
                   <ProfileButton isOwnerOrAdmin={isOwnerOrAdmin} />
-                  <MobileMenuButton routes={filteredRoutes} isFreePlan={isFreePlan} />
+                  <MobileMenuButton routes={filteredRoutes} isFreePlan={isFreePlan} showUpgrade={!isSelfHostedDeployment && shouldShowNavbarUpgrade(currentSession)} />
                 </Flex>
               )}
               {isMobile && (
@@ -384,7 +395,7 @@ const Navbar = () => {
                   {!isSelfHostedDeployment && <TrialDaysBadge />}
                   <NotificationButton />
                   <ProfileButton isOwnerOrAdmin={isOwnerOrAdmin} />
-                  <MobileMenuButton routes={filteredRoutes} isFreePlan={isFreePlan} />
+                  <MobileMenuButton routes={filteredRoutes} isFreePlan={isFreePlan} showUpgrade={!isSelfHostedDeployment && shouldShowNavbarUpgrade(currentSession)} />
                 </Flex>
               )}
             </ConfigProvider>

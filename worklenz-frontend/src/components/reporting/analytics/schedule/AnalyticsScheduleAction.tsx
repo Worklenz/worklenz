@@ -97,7 +97,8 @@ export const AnalyticsScheduleAction: React.FC<AnalyticsScheduleActionProps> = (
   return (
     <>
       <Button
-        className="analytics-blue-action"
+        className="analytics-report-action"
+        type="primary"
         icon={<CalendarOutlined />}
         disabled={isButtonDisabled}
         onClick={handleClick}

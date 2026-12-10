@@ -48,11 +48,14 @@ export const hasBusinessFeatureAccess = (session: ILocalSession | null): boolean
     return true;
   }
 
-  // Check for active Business plan trial
-  if (session.active_plan_trial === 'BUSINESS_LARGE' && session.plan_trial_end_date) {
+  // Active Business and Enterprise plan trials include Business features
+  if (
+    (session.active_plan_trial === 'BUSINESS_LARGE' || session.active_plan_trial === 'ENTERPRISE') &&
+    session.plan_trial_end_date
+  ) {
     const trialEndDate = new Date(session.plan_trial_end_date);
     if (trialEndDate > new Date()) {
-      return true; // Active Business trial grants access
+      return true;
     }
   }
 
@@ -346,6 +349,15 @@ export const getTrialExpirationMessage = (session: ILocalSession | null): string
 export const shouldRestrictProjectHealth = (session: ILocalSession | null): boolean => {
   // No restrictions - all users can access project health
   return false;
+};
+
+export const isLtdUpgradePathEnabled = () => import.meta.env.VITE_LTD_UPGRADE_PATH_V2 === 'true';
+
+export const shouldShowNavbarUpgrade = (session: ILocalSession | null): boolean => {
+  if (!session || session.deployment_mode === 'self_hosted') return false;
+  if (session.subscription_type === ISUBSCRIPTION_TYPE.TRIAL) return true;
+  if (!isLtdUpgradePathEnabled() || hasBusinessFeatureAccess(session)) return false;
+  return session.subscription_type === ISUBSCRIPTION_TYPE.FREE || isAppSumoUser(session);
 };
 
 const LIFETIME_KEYWORDS = ['appsumo', 'life_time_deal', 'lifetime', 'life time'];

@@ -1,3 +1,5 @@
+import type { PoolClient } from "pg";
+import { isReadOnlyAssignmentError, readOnlyAssignmentError } from "../../shared/read-only-assignment";
 import { verifyNonGuestTaskAccessSocket } from "../authorization";
 import {Server, Socket} from "socket.io";
 import db from "../../config/db";
@@ -21,8 +23,8 @@ export interface ITaskAssignee {
   user_id?: string;
 }
 
-export async function getAssignees(taskId: string): Promise<ITaskAssignee[]> {
-  const result1 = await db.query("SELECT get_task_assignees($1) AS assignees;", [taskId]);
+export async function getAssignees(taskId: string, client?: PoolClient): Promise<ITaskAssignee[]> {
+  const result1 = await (client ?? db).query("SELECT get_task_assignees($1) AS assignees;", [taskId]);
   const [d] = result1.rows;
   const assignees = d.assignees || [];
 
@@ -37,7 +39,14 @@ export async function getTeamMembers(teamId: string) {
   return data?.members || [];
 }
 
-export async function runAssignOrRemove(data: any, isAssignment = false) {
+interface AssigneeChange {
+  team_member_id?: string;
+  project_id: string;
+  task_id: string;
+  reporter_id?: string;
+}
+
+export async function runAssignOrRemove(data: AssigneeChange, isAssignment = false, client?: PoolClient) {
   const q = isAssignment
     ? "SELECT create_task_assignee($1, $2, $3, $4) AS data;"
     : `SELECT remove_task_assignee($1, $2, $3) AS data;`;
@@ -46,7 +55,7 @@ export async function runAssignOrRemove(data: any, isAssignment = false) {
     ? [data.team_member_id, data.project_id, data.task_id, data.reporter_id]
     : [data.task_id, data.team_member_id, data.project_id];
 
-  const result = await db.query(q, params);
+  const result = await (client ?? db).query(q, params);
   const [assignment] = result.rows;
 
   return assignment.data as {
@@ -59,8 +68,10 @@ export async function runAssignOrRemove(data: any, isAssignment = false) {
 }
 
 export async function on_quick_assign_or_remove(_io: Server, socket: Socket, data?: string) {
+  let taskId: string | undefined;
   try {
     const body = JSON.parse(data as string);
+    taskId = body.task_id;
     if (!(await verifyNonGuestTaskAccessSocket(socket, body.task_id))) return;
     const isAssign = body.mode == 0;
     const userId = getLoggedInUserIdFromSocket(socket);
@@ -181,6 +192,10 @@ export async function on_quick_assign_or_remove(_io: Server, socket: Socket, dat
     }
     return;
   } catch (error) {
+    if (isReadOnlyAssignmentError(error)) {
+      socket.emit(SocketEvents.QUICK_ASSIGNEES_UPDATE.toString(), { ...readOnlyAssignmentError, id: taskId });
+      return;
+    }
     log_error(error);
   }
 

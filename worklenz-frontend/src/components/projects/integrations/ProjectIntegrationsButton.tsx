@@ -1,201 +1,82 @@
-import { useState, useEffect, useMemo, useCallback, lazy, Suspense, memo } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  Button,
-  Dropdown,
-  Tooltip,
-  Badge,
-  ApiOutlined,
-  CrownOutlined,
-  Spin,
-} from '@/shared/antd-imports';
-const IntegrationsDropdown = lazy(() =>
-  import('./IntegrationsDropdown').then(module => ({ default: module.IntegrationsDropdown }))
-);
-import { slackApiService } from '@/api/slack/slack.api.service';
-import { githubApiService } from '@/api/github/github.api.service';
-import { useAppSelector } from '@/hooks/useAppSelector';
-import { isSoftwareProjectType } from '@/lib/project/software-project';
-import { useAuthService } from '@/hooks/useAuth';
-import { hasBusinessFeatureAccess } from '@/utils/subscription-utils';
-import { useAppDispatch } from '@/hooks/useAppDispatch';
-import { showUpgradePrompt } from '@/features/admin-center/admin-center.slice';
-import type { ProjectIntegrationStatus } from './integrations.types';
+import { useSearchParams } from 'react-router-dom';
+import { ApiOutlined, Button, Tooltip, message } from '@/shared/antd-imports';
+import { ProjectIntegrationCenterModal } from './ProjectIntegrationCenterModal';
 
 interface ProjectIntegrationsButtonProps {
   projectId: string;
   projectName?: string;
+  className?: string;
+  /** Lets the header hide the text on narrow screens, like its other buttons. */
+  labelClassName?: string;
 }
 
-export const ProjectIntegrationsButton: React.FC<ProjectIntegrationsButtonProps> = memo(
-  ({ projectId, projectName }) => {
+/** Query parameters an integration sign-in adds when it returns to the project. */
+const RETURN_PARAMS = ['integrations', 'connected', 'error'];
+
+export const ProjectIntegrationsButton = memo(
+  ({ projectId, projectName, className, labelClassName }: ProjectIntegrationsButtonProps) => {
     const { t } = useTranslation('project-integrations');
-    const dispatch = useAppDispatch();
-    const authService = useAuthService();
-    const currentSession = useMemo(() => authService.getCurrentSession(), [authService]);
-    const hasBusinessAccess = useMemo(
-      () => hasBusinessFeatureAccess(currentSession),
-      [currentSession]
-    );
+    const [searchParams, setSearchParams] = useSearchParams();
+    const [messageApi, contextHolder] = message.useMessage();
+    const [isOpen, setIsOpen] = useState(false);
+    const [initialSelectedId, setInitialSelectedId] = useState<string>();
+    const label = t('buttonLabel', { defaultValue: 'Integrations' });
+    const handledReturnRef = useRef<string | null>(null);
 
-    const isSoftwareProject = useAppSelector(state =>
-      isSoftwareProjectType(state.projectReducer.project?.project_type)
-    );
-
-    const [open, setOpen] = useState(false);
-    const [hasOpened, setHasOpened] = useState(false);
-    const [integrationStatus, setIntegrationStatus] = useState<ProjectIntegrationStatus | null>(
-      null
-    );
-    const [loading, setLoading] = useState(false);
-
-    const fetchIntegrationStatus = useCallback(async () => {
-      if (!projectId || (!hasBusinessAccess && !isSoftwareProject)) return;
-
-      try {
-        setLoading(true);
-
-        // GitHub is available to every team with software projects; Slack needs Business.
-        const [slackWorkspace, slackConfigsResponse, githubRepositories] = await Promise.all([
-          hasBusinessAccess ? slackApiService.getStatus().catch(() => null) : null,
-          hasBusinessAccess
-            ? slackApiService.getProjectChannelConfigs(projectId).catch(() => null)
-            : null,
-          isSoftwareProject
-            ? githubApiService
-                .getProjectRepositories(projectId)
-                .then(response => response.body)
-                .catch(() => null)
-            : null,
-        ]);
-
-        const slackChannels = slackConfigsResponse?.body || [];
-        const activeSlackChannels = Array.isArray(slackChannels)
-          ? slackChannels.filter((ch: any) => ch.isActive)
-          : [];
-
-        setIntegrationStatus({
-          slack: {
-            connected: !!slackWorkspace?.connected,
-            workspaceConnected: !!slackWorkspace?.connected,
-            channelCount: activeSlackChannels.length,
-            channels: activeSlackChannels.map((ch: any) => ({
-              id: ch.id,
-              name: ch.slackChannelName || ch.channel_name || 'Unknown',
-              isActive: ch.isActive,
-            })),
-          },
-          teams: {
-            connected: false,
-            tenantConnected: false,
-            channelCount: 0,
-          },
-          github: {
-            connected: !!githubRepositories?.connected,
-            accountConnected: !!githubRepositories?.connected,
-            repositoryCount: githubRepositories?.connected ? githubRepositories.linked.length : 0,
-          },
-        });
-      } catch (error) {
-        console.error('Failed to fetch integration status:', error);
-      } finally {
-        setLoading(false);
-      }
-    }, [projectId, hasBusinessAccess, isSoftwareProject]);
-
+    // Reopen the Integration Center after a provider sign-in sends the browser back here.
     useEffect(() => {
-      if (projectId) {
-        fetchIntegrationStatus();
+      if (searchParams.get('integrations') !== 'open') return;
+      // Handle each return once, even if this effect runs again before the URL is cleaned.
+      const returnKey = searchParams.toString();
+      if (handledReturnRef.current === returnKey) return;
+      handledReturnRef.current = returnKey;
+      const connected = searchParams.get('connected');
+      const error = searchParams.get('error');
+      setInitialSelectedId(connected ?? undefined);
+      setIsOpen(true);
+      if (connected) {
+        messageApi.success(t('oauth.connected', { defaultValue: 'Integration connected' }));
+      } else if (error === 'access_denied') {
+        messageApi.info(t('oauth.cancelled', { defaultValue: 'Connection cancelled' }));
+      } else if (error) {
+        messageApi.error(
+          t('oauth.failed', { defaultValue: 'The connection could not be completed. Try again.' })
+        );
       }
-    }, [projectId, fetchIntegrationStatus]);
-
-    const activeCount = useMemo(() => {
-      if (!integrationStatus) return 0;
-      return (
-        (integrationStatus.slack?.channelCount || 0) +
-        (integrationStatus.teams?.channelCount || 0) +
-        (integrationStatus.github?.repositoryCount || 0)
-      );
-    }, [integrationStatus]);
-
-    const handleRefresh = useCallback(() => {
-      fetchIntegrationStatus();
-    }, [fetchIntegrationStatus]);
-
-    const handleUpgradeClick = useCallback(() => {
-      dispatch(
-        showUpgradePrompt({
-          title: 'Integrations',
-          description:
-            'Connect Slack, Teams, and GitHub to your projects. Available on the Business plan.',
-        })
-      );
-    }, [dispatch]);
-
-    // Non-business teams only get the upsell when no integration is available to them
-    if (!hasBusinessAccess && !isSoftwareProject) {
-      return (
-        <Tooltip
-          title={t('upgradeRequired', { defaultValue: 'Integrations available on Business plan' })}
-        >
-          <Badge count={<CrownOutlined style={{ color: '#faad14' }} />} offset={[-5, 5]}>
-            <Button shape="circle" icon={<ApiOutlined />} onClick={handleUpgradeClick} />
-          </Badge>
-        </Tooltip>
-      );
-    }
-
-    const trigger = (
-      <Tooltip title={t('tooltip', { defaultValue: 'Manage project integrations' })}>
-        <Badge count={activeCount} offset={[-5, 5]} showZero={false}>
-          <Button
-            shape="circle"
-            icon={<ApiOutlined />}
-            type={activeCount > 0 ? 'primary' : 'default'}
-            loading={loading}
-            aria-label={t('tooltip', { defaultValue: 'Manage project integrations' })}
-            autoFocus={hasOpened}
-            onClick={
-              hasOpened
-                ? undefined
-                : () => {
-                    setHasOpened(true);
-                    setOpen(true);
-                    void fetchIntegrationStatus();
-                  }
-            }
-          />
-        </Badge>
-      </Tooltip>
-    );
-
-    if (!hasOpened) return trigger;
+      const next = new URLSearchParams(searchParams);
+      RETURN_PARAMS.forEach(param => next.delete(param));
+      setSearchParams(next, { replace: true });
+    }, [searchParams, setSearchParams, messageApi, t]);
 
     return (
-      <Dropdown
-        open={open}
-        onOpenChange={nextOpen => {
-          setOpen(nextOpen);
-          if (nextOpen) void fetchIntegrationStatus();
-        }}
-        popupRender={() => (
-          <Suspense fallback={<Spin size="small" />}>
-            <IntegrationsDropdown
-              projectId={projectId}
-              projectName={projectName}
-              status={integrationStatus}
-              hasBusinessAccess={hasBusinessAccess}
-              isSoftwareProject={isSoftwareProject}
-              onClose={() => setOpen(false)}
-              onRefresh={handleRefresh}
-            />
-          </Suspense>
-        )}
-        trigger={['click']}
-        placement="bottomRight"
-      >
-        {trigger}
-      </Dropdown>
+      <>
+        {contextHolder}
+        <Tooltip title={t('tooltip', { defaultValue: 'Manage project integrations' })}>
+          <Button
+            className={className}
+            shape="round"
+            icon={<ApiOutlined aria-hidden="true" />}
+            // Keeps the name when the visible text is hidden on small screens.
+            aria-label={label}
+            aria-haspopup="dialog"
+            onClick={() => {
+              setInitialSelectedId(undefined);
+              setIsOpen(true);
+            }}
+          >
+            <span className={labelClassName}>{label}</span>
+          </Button>
+        </Tooltip>
+        <ProjectIntegrationCenterModal
+          open={isOpen}
+          projectId={projectId}
+          projectName={projectName}
+          initialSelectedId={initialSelectedId}
+          onClose={() => setIsOpen(false)}
+        />
+      </>
     );
   }
 );

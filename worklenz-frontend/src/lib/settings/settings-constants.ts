@@ -22,6 +22,7 @@ import {
   QuestionCircleOutlined,
 } from '@/shared/antd-imports';
 import { MobileOutlined, RobotOutlined, SwapOutlined } from '@ant-design/icons';
+import { getAddonSlotItems } from '@/addons/addon-slots';
 import React, { ReactNode, lazy } from 'react';
 import { ILocalSession } from '@/types/auth/local-session.types';
 import { canUseFeature } from '@/utils/subscription-utils';
@@ -94,6 +95,18 @@ type SettingMenuItem = {
   showInSidebar?: boolean;
 };
 // settings all element items use for sidebar and routes
+const addonSettingsItems: SettingMenuItem[] = getAddonSlotItems('settingsPages').map(item => ({
+  key: item.key,
+  name: item.labelKey ?? item.key,
+  defaultValue: item.defaultLabel ?? item.key,
+  endpoint: item.path ?? item.key,
+  groupKey: item.groupKey ?? 'financial-billing',
+  groupDefaultValue: item.groupDefaultLabel ?? 'Financial & Billing',
+  icon: item.icon,
+  element: item.component ? React.createElement(item.component) : null,
+  adminOnly: item.adminOnly ?? true,
+}));
+
 export const settingsItems: SettingMenuItem[] = [
   // Available for everyone
   {
@@ -156,20 +169,16 @@ export const settingsItems: SettingMenuItem[] = [
     icon: React.createElement(MobileOutlined),
     element: React.createElement(MobileAppSettings),
   },
-  ...(import.meta.env.VITE_ENABLE_MCP === 'true'
-    ? [
-        {
-          key: 'ai-assistants',
-          name: 'ai-assistants',
-          defaultValue: 'AI Assistants',
-          endpoint: 'ai-assistants',
-          groupKey: 'account-personal',
-          groupDefaultValue: 'Account & Personal',
-          icon: React.createElement(RobotOutlined),
-          element: React.createElement(AiAssistantsSettings),
-        },
-      ]
-    : []),
+  {
+    key: 'ai-assistants',
+    name: 'ai-assistants',
+    defaultValue: 'AI Assistants',
+    endpoint: 'ai-assistants',
+    groupKey: 'account-personal',
+    groupDefaultValue: 'Account & Personal',
+    icon: React.createElement(RobotOutlined),
+    element: React.createElement(AiAssistantsSettings),
+  },
   // Admin only items
   {
     key: 'clients',
@@ -358,6 +367,7 @@ export const settingsItems: SettingMenuItem[] = [
     icon: React.createElement(QuestionCircleOutlined),
     element: React.createElement(HelpSettings),
   },
+  ...addonSettingsItems,
   // Danger zone - always at the bottom
   {
     key: 'account-deletion',

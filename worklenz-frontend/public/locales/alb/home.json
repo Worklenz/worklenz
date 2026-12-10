@@ -354,7 +354,8 @@
     "today": "Sot",
     "thisWeek": "Këtë javë",
     "todaysPriorities": "Prioritetet e sotme",
-    "weeksPriorities": "Prioritetet e kësaj jave"
+    "weeksPriorities": "Prioritetet e kësaj jave",
+    "weeklyStatsSubtitle": "{{n}} detyra të përfunduara këtë javë · {{m}} orë të regjistruara"
   },
   "overview": {
     "today": "Sot",

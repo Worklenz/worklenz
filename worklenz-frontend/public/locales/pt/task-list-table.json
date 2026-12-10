@@ -323,7 +323,8 @@
     "clickToEdit": "Clique para editar o nome da coluna",
     "columnSettings": "Configurações da coluna",
     "textPlaceholder": "Digite o texto",
-    "apply": "Aplicar"
+    "apply": "Aplicar",
+    "upgradeToUnlock": "Faça upgrade para o Business para desbloquear este campo personalizado"
   },
   "indicators": {
     "tooltips": {

@@ -326,7 +326,7 @@ const GeneralProjectSettingsModal = ({ onClose }: { onClose: () => void }) => {
     useProjectDateSync(form, projectId);
 
   const handleUpgradeClick = useCallback(() => {
-    dispatch(toggleUpgradeModal());
+    dispatch(toggleUpgradeModal('project_settings_modal'));
   }, [dispatch]);
   const handleVisibilityChange = useCallback(
     (visible: boolean) => {

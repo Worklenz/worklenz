@@ -23,7 +23,7 @@ const UpgradePromptModal: React.FC = () => {
   const handleUpgrade = () => {
     dispatch(hideUpgradePrompt());
     setTimeout(() => {
-      dispatch(toggleUpgradeModal());
+      dispatch(toggleUpgradeModal('upgrade_prompt_modal'));
     }, 0);
   };
 

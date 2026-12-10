@@ -231,7 +231,7 @@ const NotifyMemberSelector = ({ task, t, disabled = false }: NotifyMemberSelecto
         <Tooltip title={t('common:upgrade-plan')} placement="top">
           <div
             style={{ display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}
-            onClick={() => dispatch(toggleUpgradeModal())}
+            onClick={() => dispatch(toggleUpgradeModal('notify_member_selector'))}
           >
             <Button
               type="dashed"

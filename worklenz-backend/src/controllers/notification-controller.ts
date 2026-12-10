@@ -6,6 +6,7 @@ import { ServerResponse } from "../models/server-response";
 import WorklenzControllerBase from "./worklenz-controller-base";
 import HandleExceptions from "../decorators/handle-exceptions";
 import { getColor } from "../shared/utils";
+import { isValidUuid } from "../shared/validation-helpers";
 
 // Set once the un.release_id column is found missing (Postgres 42703 =
 // undefined_column) so later requests skip straight to the fallback query
@@ -74,6 +75,34 @@ export default class NotificationController extends WorklenzControllerBase {
 
     if (!result) throw new Error("Could not load notifications");
 
+    const documentIdOf = (item: any): string | null => {
+      if (item.notification_type_key !== "PROJECT_DOCUMENT_MENTION") return null;
+      let params = item.message_params;
+      if (typeof params === "string") {
+        try {
+          params = JSON.parse(params);
+        } catch {
+          params = null;
+        }
+      }
+      const documentId = params?.documentId;
+      return typeof documentId === "string" && isValidUuid(documentId) ? documentId : null;
+    };
+
+    // A mentioned document may have moved into or out of a project since the notification
+    // was sent, so its link follows where the document is now, not the stored project.
+    const documentIds = [...new Set(result.rows.map(documentIdOf).filter((id): id is string => !!id))];
+    const documentProjects = new Map<string, string | null>();
+    if (documentIds.length > 0) {
+      const documents = await db.query(
+        `SELECT id, project_id FROM project_documents WHERE id = ANY($1::uuid[]) AND deleted_at IS NULL`,
+        [documentIds]
+      );
+      for (const row of documents.rows as Array<{ id: string; project_id: string | null }>) {
+        documentProjects.set(row.id, row.project_id);
+      }
+    }
+
     for (const item of result.rows) {
       item.team_color = getColor(item.team_name);
       // A stored url (Client Portal notifications) opens its own item; every other notification
@@ -84,20 +113,17 @@ export default class NotificationController extends WorklenzControllerBase {
       if (!hasOwnUrl && item.comment_id) {
         item.params.comment = item.comment_id;
       }
-      if (item.notification_type_key === "PROJECT_DOCUMENT_MENTION" && item.project_id) {
-        let params = item.message_params;
-        if (typeof params === "string") {
-          try {
-            params = JSON.parse(params);
-          } catch {
-            params = null;
-          }
-        }
-        const documentId = params?.documentId;
-        if (typeof documentId === "string" && documentId) {
-          item.url = `/worklenz/projects/${item.project_id}?tab=docs&doc=${documentId}`;
-          item.params = { tab: "docs", doc: documentId, from: "notification" };
-        }
+      const documentId = documentIdOf(item);
+      if (documentId) {
+        // A deleted document falls back to the project it was mentioned in.
+        const projectId = documentProjects.has(documentId) ? documentProjects.get(documentId) : item.project_id;
+        // A document that is not in a project opens on the team Docs page.
+        item.url = projectId
+          ? `/worklenz/projects/${projectId}?tab=docs&doc=${documentId}`
+          : `/worklenz/projects/docs?doc=${documentId}`;
+        item.params = projectId
+          ? { tab: "docs", doc: documentId, from: "notification" }
+          : { doc: documentId, from: "notification" };
       }
     }
 

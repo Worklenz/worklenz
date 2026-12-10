@@ -178,5 +178,82 @@
   "sidebarUpgradeLabel": "PËRMIRËSO",
   "sidebarUpgradeTooltip": "Përmirëso planin",
   "sidebarTrialTooltip_one": "Ka mbetur {{count}} ditë provë",
-  "sidebarTrialTooltip_other": "Kanë mbetur {{count}} ditë provë"
+  "sidebarTrialTooltip_other": "Kanë mbetur {{count}} ditë provë",
+  "trialRequestFailed": "Statusi i periudhës suaj provë nuk mund të konfirmohet.",
+  "retry": "Provo përsëri",
+  "ltdBusinessTrial": "Provoni Business falas për 14 ditë",
+  "askAdminToUpgradeSuccess": "Kërkesa për përmirësim iu dërgua administratorit të hapësirës së punës",
+  "askAdminToUpgradeError": "Dërgimi i kërkesës për përmirësim dështoi",
+  "day13Modal": {
+    "title": "Periudha provë Business përfundon nesër",
+    "subtitleWithDate": "Periudha provë Business përfundon më {{date}}. Mbani Business për të ruajtur pa ndërprerje rrjedhat e punës, portalin e klientëve dhe mjetet financiare.",
+    "subtitle": "Mbani Business për të ruajtur pa ndërprerje rrjedhat e punës, portalin e klientëve dhe mjetet financiare.",
+    "keepBusiness": "Mbaj Business",
+    "maybeLater": "Ndoshta më vonë"
+  },
+  "lockedWidgets": {
+    "hideFor30Days": "Fshih për 30 ditë",
+    "menuAria": "Opsionet e widget-it",
+    "unlockCta": "Zhblloko me Business",
+    "team_utilization": {
+      "title": "Shfrytëzimi i ekipit"
+    },
+    "project_margin": {
+      "title": "Marzhi i projektit"
+    },
+    "client_portal_activity": {
+      "title": "Aktiviteti i portalit të klientëve"
+    }
+  },
+  "memberOverage": {
+    "summary": "Plani juaj mbulon {{seats}} anëtarë, ju keni {{count}}.",
+    "manageMembers": "Menaxho anëtarët",
+    "upgradeToBusiness": "Kalo në Business",
+    "savedSuccess": "Qasja e anëtarëve u përditësua me sukses",
+    "savedError": "Përditësimi i qasjes së anëtarëve dështoi",
+    "title": "Menaxho qasjen e anëtarëve të ekipit",
+    "selectHint": "Zgjidhni deri në {{seats}} anëtarë që të ruajnë qasje të plotë.",
+    "noNonAdminMembers": "Nuk ka anëtarë jo-administratorë për të zgjedhur.",
+    "saveSelection": "Ruaj zgjedhjen",
+    "ownerTag": "Pronari",
+    "adminTag": "Administrator"
+  },
+  "readOnlyAccessBanner": "Qasja juaj është vetëm për lexim — pyesni administratorin",
+  "trialCountdown": {
+    "day13MemberNotice": "Periudha provë e administratorit përfundon më {{date}}",
+    "day13AdminTitle": "Periudha provë Business përfundon nesër.",
+    "keepBusiness": "Mbaj Business",
+    "day10AdminTitle": "Edhe {{days}} ditë me Business. Ruani veçoritë kur të përfundojë periudha provë."
+  },
+  "trialEnd": {
+    "title": "Periudha provë Business përfundoi",
+    "subtitle": "Përmirësoni planin për të rikthyer veçoritë Business ose vazhdoni me planin aktual.",
+    "restoreBusiness": "Rikthe Business",
+    "continueOnPlan": "Vazhdo me {{plan}}"
+  },
+  "trialUpgradeModal": {
+    "trialStarted": "Periudha juaj provë 14-ditore Business ka filluar.",
+    "trialStartFailed": "Periudha provë Business nuk mund të fillohet.",
+    "startFreeTrial": "Fillo periudhën provë falas 14-ditore",
+    "comparePlans": "Krahaso planet",
+    "ltdMemberOffer": "Ofertë për anëtarët Life Time Deal",
+    "startLtdTrial": "Provoni Business falas për 14 ditë",
+    "seeLtdUpgrade": "Shiko përmirësimin Life Time Deal",
+    "upgradeLtdPrimary": "Kaloni Life Time Deal në Business",
+    "maybeLater": "Ndoshta më vonë",
+    "upgradeToBusiness": "Kalo në Business",
+    "businessBadge": "Business",
+    "previewUtilization": "Shfrytëzimi i ekipit",
+    "previewMargin": "Marzhi i projektit",
+    "title": "Zhbllokoni paketën e plotë Worklenz Business",
+    "subtitle": "Menaxhoni portalet e klientëve, ndiqni përfitueshmërinë e projekteve dhe balanconi ngarkesën e ekipit në një vend.",
+    "features": {
+      "utilization": "Shfrytëzimi i burimeve dhe ekipit",
+      "margins": "Buxhetet dhe marzhet e projekteve",
+      "clientPortal": "Portali i klientëve dhe faturimi",
+      "customFields": "Fusha të personalizuara dhe shabllone",
+      "billableTime": "Orët e faturueshme dhe tarifat",
+      "permissions": "Role dhe leje të avancuara"
+    }
+  }
 }

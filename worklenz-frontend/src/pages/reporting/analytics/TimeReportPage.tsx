@@ -550,6 +550,11 @@ const TimeReportPage: React.FC<TimeReportPageProps> = ({
         extra: { custom_range: customRange },
       }),
       }}
+      customReport={
+        isCustomTemplateView && customTemplateId
+          ? { templateId: customTemplateId, templateName: title }
+          : undefined
+      }
       actions={
         !isCustomTemplateView ? (
           <AnalyticsTemplateActions

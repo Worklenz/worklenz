@@ -2279,6 +2279,16 @@ CREATE TABLE IF NOT EXISTS task_recurring_templates (
     assignees     JSONB,
     labels        JSONB,
     duration_days INTEGER,
+    phase_id      UUID,
+    total_minutes NUMERIC                  DEFAULT 0,
+    billable      BOOLEAN                  DEFAULT TRUE,
+    due_time      TIME,
+    issue_type    TEXT,
+    epic_id       UUID,
+    story_points  DOUBLE PRECISION,
+    weight        NUMERIC,
+    fixed_cost    NUMERIC,
+    progress_mode TEXT,
     created_at    TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 
