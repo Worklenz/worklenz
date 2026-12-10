@@ -1132,7 +1132,11 @@ const ImprovedTaskFiltersContainer: React.FC<ImprovedTaskFiltersProps> = ({
                   {
                     key: 'show-archived',
                     label: (
-                      <div className="inline-flex items-center gap-2 w-full min-w-[160px]">
+                      <div
+                        role="menuitemcheckbox"
+                        aria-checked={showArchived}
+                        className="inline-flex items-center gap-2 w-full min-w-[160px]"
+                      >
                         <span
                           className={`
                             inline-flex items-center justify-center w-3.5 h-3.5 border rounded
@@ -1144,7 +1148,6 @@ const ImprovedTaskFiltersContainer: React.FC<ImprovedTaskFiltersProps> = ({
                                   : 'border-gray-300'
                             }
                           `}
-                          aria-hidden
                         >
                           {showArchived && <CheckOutlined className="text-[10px]" />}
                         </span>
