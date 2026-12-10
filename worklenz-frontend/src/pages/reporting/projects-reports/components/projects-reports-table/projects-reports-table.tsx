@@ -47,6 +47,7 @@ import { IRPTProject } from '@/types/reporting/reporting.types';
 import ProjectReportsDrawer from '@/features/reporting/projectReports/projectReportsDrawer/ProjectReportsDrawer';
 import './projects-reports-table.css';
 import { fetchProjectStatuses } from '@/features/projects/lookups/projectStatuses/projectStatusesSlice';
+import { fetchProjectHealth } from '@/features/projects/lookups/projectHealth/projectHealthSlice';
 import { useSocket } from '@/socket/socketContext';
 import { SocketEvents } from '@/shared/socket-events';
 import ProjectTeamFilterDropdown from '../projects-reports-filters/project-team-filter-dropdown';
@@ -67,6 +68,9 @@ const ProjectsReportsTable = () => {
   const [selectedProject, setSelectedProject] = useState<IRPTProject | null>(null);
   const { projectStatuses, loading: projectStatusesLoading } = useAppSelector(
     state => state.projectStatusesReducer
+  );
+  const { projectHealths, loading: projectHealthsLoading } = useAppSelector(
+    state => state.projectHealthReducer
   );
 
 
@@ -489,8 +493,15 @@ const ProjectsReportsTable = () => {
     if (projectStatuses.length === 0 && !projectStatusesLoading) {
       dispatch(fetchProjectStatuses());
     }
+    if (projectHealths.length === 0 && !projectHealthsLoading) {
+      dispatch(fetchProjectHealth());
+    }
   }, [
     dispatch,
+    projectStatuses.length,
+    projectStatusesLoading,
+    projectHealths.length,
+    projectHealthsLoading,
     searchQuery,
     selectedProjectStatuses,
     selectedProjectHealths,
