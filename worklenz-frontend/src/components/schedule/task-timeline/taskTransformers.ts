@@ -1,3 +1,4 @@
+import dayjs from 'dayjs';
 import { Task, ViewMode } from 'gantt-task-react';
 
 // Task data from API
@@ -200,8 +201,9 @@ export const transformTimeOffToGanttFormat = (
   return timeOffEntries.map(entry => ({
     id: `timeoff-${entry.id}`,
     name: `${entry.member_name} - ${entry.reason || 'Time Off'}`,
-    start: new Date(entry.start_date),
-    end: new Date(entry.end_date),
+    // dayjs reads a YYYY-MM-DD string as a local date; new Date() would read it as UTC.
+    start: dayjs(entry.start_date).toDate(),
+    end: dayjs(entry.end_date).toDate(),
     progress: 0,
     type: 'milestone' as const,
     styles: {
