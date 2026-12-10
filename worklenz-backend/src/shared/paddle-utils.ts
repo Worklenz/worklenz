@@ -168,6 +168,9 @@ export async function checkTeamSubscriptionStatus(team_id: string) {
     const result = await db.query(q, [team_id]);
     const [data] = result.rows;
 
+    // Keep the organization's own license key: a plan trial overrides subscription_type below.
+    if (data) data.license_type_key = data.subscription_type;
+
     // Resolve effective subscription_type to account for active plan trials,
     // mirroring the logic in deserialize_user so server-side checks are consistent.
     if (data && data.active_plan_trial) {

@@ -7,6 +7,7 @@ import {
   SELF_HOSTED_GUEST_LIMIT
 } from "./constants";
 import { log_error } from "./utils";
+import { isSelfHostedLicense } from "./deployment-mode";
 import { isEnforceMode } from "./entitlements/gates";
 import { resolveEntitlements } from "./entitlements/resolve-entitlements";
 
@@ -29,7 +30,7 @@ export function resolveLegacyGuestPlan(subscriptionData: any): { guestLimit: num
   let guestLimit = FREE_GUEST_LIMIT;
   let planTier = "FREE";
 
-  if (subscriptionData?.subscription_type === "SELF_HOSTED") {
+  if (isSelfHostedLicense(subscriptionData)) {
     guestLimit = SELF_HOSTED_GUEST_LIMIT;
     planTier = "SELF_HOSTED";
   } else if (
