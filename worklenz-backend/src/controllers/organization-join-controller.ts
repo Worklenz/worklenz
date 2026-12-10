@@ -22,6 +22,13 @@ interface IDiscoveredOrganization {
   request_declined?: boolean;
 }
 
+interface IDecision {
+  status: number;
+  response: ServerResponse<unknown>;
+}
+
+const normalizeEmail = (email: unknown): string => String(email ?? "").trim().toLowerCase();
+
 /** How long after a rejection the same person has to wait before asking again. */
 const REJECTION_COOLDOWN_DAYS = 7;
 
@@ -220,26 +227,29 @@ export default class OrganizationJoinController extends WorklenzControllerBase {
     // The row stays locked until the decision is written, so a second approve or a reject waits and
     // then finds the request no longer pending.
     const client = await db.pool.connect();
+    let result: IDecision;
     try {
       await client.query("BEGIN");
-      const response = await this.approveLocked(req, res, client);
+      result = await this.approveLocked(req, client);
       await client.query("COMMIT");
-      return response;
     } catch (error) {
       await client.query("ROLLBACK");
       throw error;
     } finally {
       client.release();
     }
+    // Answer only once the decision is committed.
+    return res.status(result.status).send(result.response);
   }
 
-  private static async approveLocked(
-    req: IWorkLenzRequest,
-    res: IWorkLenzResponse,
-    client: PoolClient,
-  ): Promise<IWorkLenzResponse> {
+  private static async approveLocked(req: IWorkLenzRequest, client: PoolClient): Promise<IDecision> {
+    const refused = (message: string, code?: string): IDecision => ({
+      status: 200,
+      response: new ServerResponse(false, code ? { code } : null, message),
+    });
+
     const found = await client.query(
-      `SELECT jr.id, jr.email, jr.user_id, jr.organization_id, u.email_verified_at
+      `SELECT jr.id, jr.email, jr.user_id, jr.organization_id, u.email_verified_at, u.email AS current_email
        FROM organization_join_requests jr
                 JOIN organizations o ON o.id = jr.organization_id
                 JOIN users u ON u.id = jr.user_id
@@ -248,7 +258,7 @@ export default class OrganizationJoinController extends WorklenzControllerBase {
       [req.params.id, req.user?.owner_id],
     );
     const request = found.rows[0];
-    if (!request) return res.status(404).send(new ServerResponse(false, null, "Request not found."));
+    if (!request) return { status: 404, response: new ServerResponse(false, null, "Request not found.") };
 
     // The domain may have been removed or the policy changed since the request was made.
     const stillEligible = await client.query(
@@ -260,19 +270,22 @@ export default class OrganizationJoinController extends WorklenzControllerBase {
          AND d.join_policy <> 'OFF';`,
       [request.organization_id, request.email],
     );
-    if (!request.email_verified_at || !stillEligible.rowCount)
-      return res
-        .status(200)
-        .send(new ServerResponse(false, { code: "NO_LONGER_VALID" }, "This request is no longer valid for your domain settings."));
+    // The verification belongs to the account's current address, which must still be the one that asked.
+    const sameAddress = normalizeEmail(request.current_email) === normalizeEmail(request.email);
+    if (!request.email_verified_at || !sameAddress || !stillEligible.rowCount)
+      return refused("This request is no longer valid for your domain settings.", "NO_LONGER_VALID");
 
-    // Same pattern the member controller itself uses: it reads its input from req.body.
-    req.body = { emails: [request.email], role_name: "Member" };
-    const outcome = await runAndCapture(TeamMembersController.create.bind(TeamMembersController), req);
-
-    if (!outcome.body?.done) {
-      return res
-        .status(200)
-        .send(new ServerResponse(false, null, outcome.body?.message || "Could not add this person to the team."));
+    // They may already be in the team: invited by hand, or by an earlier approval whose status update
+    // failed after the invitation was saved. Then only the request needs closing.
+    const member = await client.query(
+      "SELECT 1 FROM team_members WHERE team_id = $1 AND user_id = $2 AND active IS TRUE;",
+      [req.user?.team_id, request.user_id],
+    );
+    if (!member.rowCount) {
+      // Same pattern the member controller itself uses: it reads its input from req.body.
+      req.body = { emails: [request.email], role_name: "Member" };
+      const outcome = await runAndCapture(TeamMembersController.create.bind(TeamMembersController), req);
+      if (!outcome.body?.done) return refused(outcome.body?.message || "Could not add this person to the team.");
     }
 
     await client.query(
@@ -281,7 +294,7 @@ export default class OrganizationJoinController extends WorklenzControllerBase {
        WHERE id = $1;`,
       [request.id, req.user?.id, req.user?.team_id],
     );
-    return res.status(200).send(new ServerResponse(true, null, "Request approved. An invitation was sent."));
+    return { status: 200, response: new ServerResponse(true, null, "Request approved. An invitation was sent.") };
   }
 
   @HandleExceptions()

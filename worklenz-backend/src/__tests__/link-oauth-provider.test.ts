@@ -37,4 +37,14 @@ describe("linkOAuthProvider", () => {
     expect(query).toHaveBeenCalledTimes(2);
     expect(mockDisconnect).not.toHaveBeenCalled();
   });
+
+  it("disconnects when it cannot check whether the password was cleared", async () => {
+    query
+      .mockResolvedValueOnce(row(true))
+      .mockResolvedValueOnce({ rows: [] })
+      .mockRejectedValueOnce(new Error("connection lost"))
+      .mockResolvedValueOnce({ rows: [] });
+    await linkOAuthProvider("u-1", "google_id", "g-1");
+    expect(mockDisconnect).toHaveBeenCalledWith(true);
+  });
 });

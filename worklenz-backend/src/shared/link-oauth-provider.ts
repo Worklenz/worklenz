@@ -1,4 +1,5 @@
 import db from "../config/db";
+import { log_error } from "./utils";
 import { disconnectUserSockets, USER_SESSIONS_REVOKED_CHANNEL } from "../pg_notify_listeners/db-user-sessions-revoked";
 
 /**
@@ -13,8 +14,14 @@ export async function linkOAuthProvider(userId: string, column: "google_id" | "a
   await db.query(`UPDATE users SET ${column} = $1 WHERE id = $2;`, [providerId, userId]);
   if (!before.rows[0]?.has_password) return;
 
-  const after = await db.query("SELECT password IS NOT NULL AS has_password FROM users WHERE id = $1;", [userId]);
-  if (after.rows[0]?.has_password) return;
+  try {
+    const after = await db.query("SELECT password IS NOT NULL AS has_password FROM users WHERE id = $1;", [userId]);
+    if (after.rows[0]?.has_password) return;
+  } catch (error) {
+    // The password may already be gone and no later sign-in comes through here, so disconnect.
+    // A user whose password was kept just reconnects.
+    log_error(error);
+  }
 
   disconnectUserSockets(userId);
   // Other server instances hold their own sockets.

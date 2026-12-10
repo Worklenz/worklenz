@@ -209,7 +209,7 @@ export const DomainsPage: React.FC = () => {
       render: (_: string, record) => (
         <Flex vertical gap={8}>
           <Typography.Text strong>{record.domain}</Typography.Text>
-          {record.status === 'PENDING' && record.dns_record && (
+          {record.status !== 'VERIFIED' && record.dns_record && (
             <Card
               size="small"
               style={{ background: token.colorFillQuaternary }}
