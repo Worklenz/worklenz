@@ -29,7 +29,7 @@ import { checkTeamSubscriptionStatus } from "../shared/paddle-utils";
 import { updateUsers } from "../shared/paddle-requests";
 import { getTeamMemberSeatLimit } from "../shared/subscription-limits";
 import { withTeamSeatLock } from "../shared/team-seat-lock";
-import { isSelfHostedDeployment } from "../shared/deployment-mode";
+import { isSelfHostedLicense } from "../shared/deployment-mode";
 import {
   canAssignRole,
   canManageTargetRole,
@@ -249,19 +249,6 @@ export default class TeamMembersController extends WorklenzControllerBase {
     return data.exists;
   }
 
-  /**
-   * A self-hosted deployment is licensed at the deployment level, so the
-   * organization's license row (which may be a stale trial) must not apply seat limits.
-   */
-  private static isSelfHostedLicense(subscriptionData: {
-    subscription_type?: string;
-  } | null | undefined): boolean {
-    return (
-      isSelfHostedDeployment() ||
-      subscriptionData?.subscription_type === "SELF_HOSTED"
-    );
-  }
-
   /** Returns true when the email is already a member (or has a pending invite) in this team. */
   public static async checkIfEmailInTeam(
     team_id: string,
@@ -448,7 +435,7 @@ export default class TeamMembersController extends WorklenzControllerBase {
     let incrementBy = 0;
 
     // Handle self-hosted subscriptions differently
-    if (TeamMembersController.isSelfHostedLicense(subscriptionData)) {
+    if (isSelfHostedLicense(subscriptionData)) {
       // Check if users exist and add them if they don't
       await Promise.all(
         req.body.emails.map(async (email: string) => {
@@ -2224,7 +2211,9 @@ export default class TeamMembersController extends WorklenzControllerBase {
     const subscriptionData = await checkTeamSubscriptionStatus(
       req.user?.team_id,
     );
-    if (statusExclude.includes(subscriptionData.subscription_status)) {
+    const isSelfHosted = isSelfHostedLicense(subscriptionData);
+
+    if (!isSelfHosted && statusExclude.includes(subscriptionData.subscription_status)) {
       return res
         .status(200)
         .send(
@@ -2240,7 +2229,7 @@ export default class TeamMembersController extends WorklenzControllerBase {
       const [status] = result1.rows;
 
       // Check if reactivating an inactive member would exceed limits
-      if (!status.active && subscriptionData.team_member_limit_override !== true) {
+      if (!status.active && !isSelfHosted && subscriptionData.team_member_limit_override !== true) {
         const currentCount = parseInt(subscriptionData.current_count) || 0;
 
         // Check Business plan limits first - Business plans override AppSumo lifetime limits
@@ -2364,7 +2353,7 @@ export default class TeamMembersController extends WorklenzControllerBase {
       const [status] = result1.rows;
 
       // Check if reactivating an inactive member would exceed limits
-      if (!status.active && subscriptionData.team_member_limit_override !== true) {
+      if (!status.active && !isSelfHosted && subscriptionData.team_member_limit_override !== true) {
         const currentCount = parseInt(subscriptionData.current_count) || 0;
 
         // Check Business plan limits first - Business plans override AppSumo lifetime limits
@@ -2568,6 +2557,19 @@ export default class TeamMembersController extends WorklenzControllerBase {
       req.body.team_id,
     );
 
+    if (isSelfHostedLicense(subscriptionData)) {
+      const invited = await this.createOrInviteMembers(req.body, req.user as IPassportSession);
+      return res
+        .status(200)
+        .send(
+          new ServerResponse(
+            true,
+            invited,
+            `Your teammates will get an email that gives them access to your team.`,
+          ).withTitle("Invitations sent"),
+        );
+    }
+
     if (statusExclude.includes(subscriptionData.subscription_status)) {
       return res
         .status(200)
@@ -2699,7 +2701,7 @@ export default class TeamMembersController extends WorklenzControllerBase {
     const subscriptionData = await checkTeamSubscriptionStatus(teamId);
 
     // Handle self-hosted subscriptions - allow link generation
-    if (TeamMembersController.isSelfHostedLicense(subscriptionData)) {
+    if (isSelfHostedLicense(subscriptionData)) {
       // Self-hosted can generate links without restrictions
     } else {
       // Check if subscription status is valid
@@ -3086,7 +3088,7 @@ export default class TeamMembersController extends WorklenzControllerBase {
       const subscriptionData = await checkTeamSubscriptionStatus(teamId);
 
       // Handle self-hosted subscriptions
-      if (TeamMembersController.isSelfHostedLicense(subscriptionData)) {
+      if (isSelfHostedLicense(subscriptionData)) {
         // Self-hosted can accept invitations without restrictions
       } else {
         // Check if subscription status is valid
