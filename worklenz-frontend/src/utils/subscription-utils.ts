@@ -428,3 +428,8 @@ export const hasReachedSeatLimit = (
   if (billing?.billing_provider === 'paddle_billing') return true;
   return !hasBusinessFeatureAccess(session);
 };
+
+/** True on a self-hosted deployment, where cloud-only features do not exist. */
+export const isSelfHostedSession = (session: ILocalSession | null | undefined): boolean =>
+  session?.deployment_mode === 'self_hosted' ||
+  session?.subscription_type === ISUBSCRIPTION_TYPE.SELF_HOSTED;

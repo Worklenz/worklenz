@@ -25,7 +25,7 @@ import { MobileOutlined, RobotOutlined, SwapOutlined } from '@ant-design/icons';
 import { getAddonSlotItems } from '@/addons/addon-slots';
 import React, { ReactNode, lazy } from 'react';
 import { ILocalSession } from '@/types/auth/local-session.types';
-import { canUseFeature } from '@/utils/subscription-utils';
+import { canUseFeature, isSelfHostedSession } from '@/utils/subscription-utils';
 const ProfileSettings = lazy(() => import('../../pages/settings/profile/profile-settings'));
 const NotificationsSettings = lazy(
   () => import('../../pages/settings/notifications/notifications-settings')
@@ -93,6 +93,8 @@ type SettingMenuItem = {
   /** Registry feature the plan must grant for the item to be listed. */
   requiredFeature?: string;
   showInSidebar?: boolean;
+  /** Hidden on self-hosted deployments, where the feature does not exist. */
+  cloudOnly?: boolean;
 };
 // settings all element items use for sidebar and routes
 const addonSettingsItems: SettingMenuItem[] = getAddonSlotItems('settingsPages').map(item => ({
@@ -168,6 +170,8 @@ export const settingsItems: SettingMenuItem[] = [
     groupDefaultValue: 'Account & Personal',
     icon: React.createElement(MobileOutlined),
     element: React.createElement(MobileAppSettings),
+    // Not offered to self-hosted deployments.
+    cloudOnly: true,
   },
   {
     key: 'ai-assistants',
@@ -383,7 +387,11 @@ export const settingsItems: SettingMenuItem[] = [
 ];
 
 export const getAccessibleSettings = (isAdmin: boolean, session: ILocalSession | null) => {
+  const isSelfHosted = isSelfHostedSession(session);
+
   return settingsItems.filter(item => {
+    if (item.cloudOnly && isSelfHosted) return false;
+
     // Check admin requirement
     if (item.adminOnly && !isAdmin) {
       return false;
