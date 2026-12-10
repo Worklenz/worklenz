@@ -300,7 +300,7 @@ export const taskTimeLogsApiService = {
   },
 
   exportToExcel(taskId: string) {
-    window.location.href = `${import.meta.env.VITE_API_URL}${API_BASE_URL}/task-time-log/export/${taskId}`;
+    window.location.href = `${config.apiUrl}${rootUrl}/export/${taskId}`;
   },
 
   getMySummary: async (params?: IScopeAwareParams): Promise<IServerResponse<IMySummary>> => {
