@@ -36,7 +36,8 @@ jest.mock('../services/activity-logging.service', () => ({
 import db from '../config/db';
 import { getProjectAccessForRequest } from '../shared/project-access';
 import { createMockRequest, createMockResponse } from '../tests/utils/express-mock';
-import ProjectsController from '../controllers/projects-controller';
+import ProjectsManageController from '../controllers/projects/projects-manage-controller';
+import ProjectsArchiveController from '../controllers/projects/projects-archive-controller';
 
 const mockedDbQuery = db.query as jest.Mock;
 const mockedGetProjectAccess = getProjectAccessForRequest as jest.Mock;
@@ -46,18 +47,18 @@ describe('ProjectsController - members_can_view_client_team toggle persistence',
     jest.clearAllMocks();
   });
 
-  describe('ProjectsController.update', () => {
+  describe('ProjectsManageController.update', () => {
     it('normalizes a string false before applying project settings', async () => {
       const req = createMockRequest({ body: { phase_assignees_enabled: 'false' } });
       const res = createMockResponse();
-      await ProjectsController.update(req, res);
+      await ProjectsManageController.update(req, res);
       expect(req.body.phase_assignees_enabled).toBe(false);
     });
 
     it('rejects invalid phase assignee settings', async () => {
       const req = createMockRequest({ body: { phase_assignees_enabled: 'yes' } });
       const res = createMockResponse();
-      await ProjectsController.update(req, res);
+      await ProjectsManageController.update(req, res);
       expect(res.statusCode).toBe(400);
     });
     it('passes members_can_view_client_team in update_project payload when user has settings permission', async () => {
@@ -95,7 +96,7 @@ describe('ProjectsController - members_can_view_client_team toggle persistence',
       });
       const res = createMockResponse();
 
-      await ProjectsController.update(req, res);
+      await ProjectsManageController.update(req, res);
 
       expect(res.statusCode).toBe(200);
 
@@ -142,7 +143,7 @@ describe('ProjectsController - members_can_view_client_team toggle persistence',
       });
       const res = createMockResponse();
 
-      await ProjectsController.update(req, res);
+      await ProjectsManageController.update(req, res);
 
       expect(res.statusCode).toBe(200);
 
@@ -180,7 +181,7 @@ describe('ProjectsController - members_can_view_client_team toggle persistence',
       });
       const res = createMockResponse();
 
-      await ProjectsController.update(req, res);
+      await ProjectsManageController.update(req, res);
 
       expect(res.statusCode).toBe(200);
       expect(res.body?.done).toBe(false);
@@ -193,7 +194,7 @@ describe('ProjectsController - members_can_view_client_team toggle persistence',
     });
   });
 
-  describe('ProjectsController.create', () => {
+  describe('ProjectsManageController.create', () => {
     it('continues enforcing the Free project limit in cloud deployments', async () => {
       const previousMode = process.env.WORKLENZ_DEPLOYMENT_MODE;
       process.env.WORKLENZ_DEPLOYMENT_MODE = 'cloud';
@@ -207,7 +208,7 @@ describe('ProjectsController - members_can_view_client_team toggle persistence',
         });
         const res = createMockResponse();
 
-        await ProjectsController.create(req, res);
+        await ProjectsManageController.create(req, res);
 
         expect(res.body?.done).toBe(false);
         expect(mockedDbQuery.mock.calls.some(([sql]: [string]) => sql.includes('SELECT create_project'))).toBe(false);
@@ -229,7 +230,7 @@ describe('ProjectsController - members_can_view_client_team toggle persistence',
         });
         const res = createMockResponse();
 
-        await ProjectsController.create(req, res);
+        await ProjectsManageController.create(req, res);
 
         expect(mockedDbQuery.mock.calls.some(([sql]: [string]) => sql.includes('SELECT create_project'))).toBe(true);
         expect(mockedDbQuery.mock.calls.some(([sql]: [string]) => sql.includes('FROM licensing_settings'))).toBe(false);
@@ -261,7 +262,7 @@ describe('ProjectsController - members_can_view_client_team toggle persistence',
       });
       const res = createMockResponse();
 
-      await ProjectsController.create(req, res);
+      await ProjectsManageController.create(req, res);
 
       expect(res.statusCode).toBe(200);
 
@@ -287,7 +288,7 @@ describe('ProjectsController - members_can_view_client_team toggle persistence',
       });
       const res = createMockResponse();
 
-      await ProjectsController.create(req, res);
+      await ProjectsManageController.create(req, res);
 
       expect(res.statusCode).toBe(200);
       expect(res.body?.done).toBe(false);
@@ -300,7 +301,7 @@ describe('ProjectsController - members_can_view_client_team toggle persistence',
     });
   });
 
-  describe('ProjectsController.toggleArchiveAll', () => {
+  describe('ProjectsArchiveController.toggleArchiveAll', () => {
     it('blocks restoring an archived project when Free plan project limit is reached in cloud', async () => {
       const previousMode = process.env.WORKLENZ_DEPLOYMENT_MODE;
       process.env.WORKLENZ_DEPLOYMENT_MODE = 'cloud';
@@ -326,7 +327,7 @@ describe('ProjectsController - members_can_view_client_team toggle persistence',
         });
         const res = createMockResponse();
 
-        await ProjectsController.toggleArchiveAll(req, res);
+        await ProjectsArchiveController.toggleArchiveAll(req, res);
 
         expect(res.statusCode).toBe(200);
         expect(res.body?.done).toBe(false);
@@ -363,7 +364,7 @@ describe('ProjectsController - members_can_view_client_team toggle persistence',
         });
         const res = createMockResponse();
 
-        await ProjectsController.toggleArchiveAll(req, res);
+        await ProjectsArchiveController.toggleArchiveAll(req, res);
 
         expect(res.statusCode).toBe(200);
         expect(res.body?.done).toBe(true);
@@ -393,7 +394,7 @@ describe('ProjectsController - members_can_view_client_team toggle persistence',
         });
         const res = createMockResponse();
 
-        await ProjectsController.toggleArchiveAll(req, res);
+        await ProjectsArchiveController.toggleArchiveAll(req, res);
 
         expect(res.statusCode).toBe(200);
         expect(res.body?.done).toBe(true);
@@ -424,7 +425,7 @@ describe('ProjectsController - members_can_view_client_team toggle persistence',
         });
         const res = createMockResponse();
 
-        await ProjectsController.toggleArchiveAll(req, res);
+        await ProjectsArchiveController.toggleArchiveAll(req, res);
 
         expect(res.statusCode).toBe(200);
         expect(res.body?.done).toBe(true);
@@ -461,7 +462,7 @@ describe('ProjectsController - members_can_view_client_team toggle persistence',
         });
         const res = createMockResponse();
 
-        await ProjectsController.toggleArchiveAll(req, res);
+        await ProjectsArchiveController.toggleArchiveAll(req, res);
 
         expect(res.statusCode).toBe(200);
         expect(res.body?.done).toBe(true);
@@ -473,7 +474,7 @@ describe('ProjectsController - members_can_view_client_team toggle persistence',
     });
   });
 
-  describe('ProjectsController.toggleArchive (personal archive/unarchive)', () => {
+  describe('ProjectsArchiveController.toggleArchive (personal archive/unarchive)', () => {
     it('blocks personal unarchive/modification when project is archived for team', async () => {
       mockedDbQuery.mockImplementation((sql: string) => {
         if (sql.includes('archived_for_team') && sql.includes('WHERE p.id = $2')) {
@@ -490,7 +491,7 @@ describe('ProjectsController - members_can_view_client_team toggle persistence',
       });
       const res = createMockResponse();
 
-      await ProjectsController.toggleArchive(req, res);
+      await ProjectsArchiveController.toggleArchive(req, res);
 
       expect(res.statusCode).toBe(400);
       expect(res.body?.done).toBe(false);
@@ -517,7 +518,7 @@ describe('ProjectsController - members_can_view_client_team toggle persistence',
       });
       const res = createMockResponse();
 
-      await ProjectsController.toggleArchive(req, res);
+      await ProjectsArchiveController.toggleArchive(req, res);
 
       expect(res.statusCode).toBe(200);
       expect(res.body?.done).toBe(true);

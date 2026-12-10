@@ -27,11 +27,14 @@ WITH visible_projects AS (
   FROM projects p
   LEFT JOIN clients c ON c.id = p.client_id
   WHERE p.team_id = $1::uuid
-    AND NOT EXISTS (
-      SELECT 1
-      FROM archived_projects ap
-      WHERE ap.project_id = p.id
-        AND ap.user_id = $2::uuid
+    AND (
+      $3::boolean IS TRUE
+      OR NOT EXISTS (
+        SELECT 1
+        FROM archived_projects ap
+        WHERE ap.project_id = p.id
+          AND ap.user_id = $2::uuid
+      )
     )
 ),
 task_stats AS (
@@ -91,12 +94,12 @@ portfolio AS (
 `;
 
 const SUMMARY_SQL = `
-SELECT COUNT(*) FILTER (WHERE ap.project_id IS NULL)::int AS total,
-       COUNT(*) FILTER (WHERE ap.project_id IS NULL AND pdc.status = 'green')::int AS on_track,
-       COUNT(*) FILTER (WHERE ap.project_id IS NULL AND pdc.status = 'amber')::int AS at_risk,
-       COUNT(*) FILTER (WHERE ap.project_id IS NULL AND pdc.status = 'red')::int AS off_track,
-       COUNT(*) FILTER (WHERE ap.project_id IS NULL AND pdc.status IS NULL)::int AS not_set,
-       COUNT(*) FILTER (WHERE ap.project_id IS NOT NULL)::int AS archived_excluded
+SELECT COUNT(*) FILTER (WHERE $3::boolean IS TRUE OR ap.project_id IS NULL)::int AS total,
+       COUNT(*) FILTER (WHERE ($3::boolean IS TRUE OR ap.project_id IS NULL) AND pdc.status = 'green')::int AS on_track,
+       COUNT(*) FILTER (WHERE ($3::boolean IS TRUE OR ap.project_id IS NULL) AND pdc.status = 'amber')::int AS at_risk,
+       COUNT(*) FILTER (WHERE ($3::boolean IS TRUE OR ap.project_id IS NULL) AND pdc.status = 'red')::int AS off_track,
+       COUNT(*) FILTER (WHERE ($3::boolean IS TRUE OR ap.project_id IS NULL) AND pdc.status IS NULL)::int AS not_set,
+       COUNT(*) FILTER (WHERE $3::boolean IS NOT TRUE AND ap.project_id IS NOT NULL)::int AS archived_excluded
 FROM projects p
        LEFT JOIN project_delivery_confidence pdc ON pdc.project_id = p.id
        LEFT JOIN archived_projects ap ON ap.project_id = p.id AND ap.user_id = $2::uuid
@@ -152,6 +155,8 @@ export default class ProgressTrackingController extends ReportingControllerBase 
       pagination?: { page: number; pageSize: number; offset: number };
     }).pagination ?? { page: 1, pageSize: 20, offset: 0 };
 
+    const includeArchived = req.query.include_archived === "true";
+
     const listQuery = buildProgressTrackingListQuery({
       search: typeof req.query.search === "string" ? req.query.search : "",
       confidence: typeof req.query.confidence === "string" ? req.query.confidence : undefined,
@@ -159,11 +164,11 @@ export default class ProgressTrackingController extends ReportingControllerBase 
       hasBlockers: req.query.has_blockers === "true",
       sortField: typeof req.query.field === "string" ? req.query.field : undefined,
       sortOrder: typeof req.query.order === "string" ? req.query.order : undefined,
-    }, 3);
+    }, 4);
 
-    const limitIndex = 3 + listQuery.params.length;
+    const limitIndex = 4 + listQuery.params.length;
     const offsetIndex = limitIndex + 1;
-    const filterParams = [teamId, userId, ...listQuery.params];
+    const filterParams = [teamId, userId, includeArchived, ...listQuery.params];
     const countSql = `
       ${PORTFOLIO_CTE}
       SELECT COUNT(*)::int AS total
@@ -190,7 +195,7 @@ export default class ProgressTrackingController extends ReportingControllerBase 
     `;
 
     const [summaryResult, countResult, pageResult] = await Promise.all([
-      db.query(SUMMARY_SQL, [teamId, userId]),
+      db.query(SUMMARY_SQL, [teamId, userId, includeArchived]),
       db.query(countSql, filterParams),
       db.query(pageSql, [...filterParams, pagination.pageSize, pagination.offset]),
     ]);

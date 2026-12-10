@@ -1,152 +1,85 @@
-import { Card, Button } from 'antd';
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
-import { RobotOutlined } from '@ant-design/icons';
-import { SlackIntegration } from '@/components/settings/integrations/SlackIntegration';
-import { GithubIntegrationCard } from '@/components/github/GithubIntegrationCard';
-import {
-  MSTeamsIcon,
-  SlackIcon,
-  GoogleDriveIcon,
-  GoogleCalendarIcon,
-} from '@/components/settings/integrations/IntegrationIcons';
+import { Typography } from 'antd';
+import { getAddonSlotItems } from '@/addons/addon-slots';
+import { IntegrationCenter } from '@/components/integration-center/IntegrationCenter';
+import type { IntegrationSourceDefinition } from '@/components/integration-center/integration-center.types';
+import { SlackSource } from '@/components/integration-center/sources/SlackSource';
+import { GithubSource } from '@/components/integration-center/sources/GithubSource';
+import { McpSource } from '@/components/integration-center/sources/McpSource';
+import { useAuthService } from '@/hooks/useAuth';
+import { ISUBSCRIPTION_TYPE } from '@/shared/constants';
 
-interface IntegrationCardProps {
-  icon: React.ReactNode;
-  title: string;
-  description: string;
-  available: boolean;
-  actionLabel?: string;
-  onAction?: () => void;
-  children?: React.ReactNode;
+interface IntegrationsSettingsProps {
+  projectId?: string;
+  hideTitle?: boolean;
+  projectName?: string;
+  onClose?: () => void;
+  /** Entry to open first. Settings otherwise reads it from an OAuth redirect. */
+  initialSelectedId?: string;
 }
 
-function IntegrationCard({
-  icon,
-  title,
-  description,
-  available,
-  actionLabel,
-  onAction,
-  children,
-}: IntegrationCardProps) {
+/** Entry to open first after an OAuth redirect back to this page. */
+function getRedirectSelection() {
+  const params = new URLSearchParams(window.location.search);
+  if (params.has('slack')) return 'slack';
+  if (params.has('github')) return 'github';
+  return params.get('connected') ?? undefined;
+}
+
+function IntegrationsSettings({
+  projectId,
+  projectName,
+  onClose,
+  hideTitle = false,
+  initialSelectedId: requestedSelectedId,
+}: IntegrationsSettingsProps) {
   const { t } = useTranslation('settings/integrations');
+  const session = useAuthService().getCurrentSession();
+  const isSelfHosted =
+    session?.deployment_mode === 'self_hosted' ||
+    session?.subscription_type === ISUBSCRIPTION_TYPE.SELF_HOSTED;
+  // MCP connections belong to a user and hosted MCP is cloud only.
+  const isMcpAvailable = !projectId && !isSelfHosted;
 
-  if (available && children) {
-    return <>{children}</>;
-  }
-
-  return (
-    <Card
-      className="text-center bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:shadow-lg transition-shadow duration-200"
-      styles={{ body: { padding: '32px 24px', height: '100%' } }}
-    >
-      <div className="flex flex-col items-center justify-between h-full">
-        {/* Icon */}
-        <div className="text-6xl text-gray-400 dark:text-gray-500 mb-6">{icon}</div>
-
-        {/* Content */}
-        <div className="flex-1 flex flex-col justify-center">
-          <h3 className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-4">{title}</h3>
-          <p className="text-gray-600 dark:text-gray-400 text-sm leading-relaxed mb-8 max-w-sm mx-auto">
-            {description}
-          </p>
-        </div>
-
-        {/* Action Button */}
-        <div className="w-full">
-          {available ? (
-            <Button
-              type="primary"
-              size="large"
-              onClick={onAction}
-              className="w-full h-12 text-base font-medium bg-blue-500 hover:bg-blue-600 border-blue-500 hover:border-blue-600"
-            >
-              {actionLabel || t('connect', { defaultValue: 'Connect' })}
-            </Button>
-          ) : (
-            <Button disabled size="large" className="w-full h-12 text-base font-medium">
-              {t('comingSoon', { defaultValue: 'Coming Soon' })}
-            </Button>
-          )}
-        </div>
-      </div>
-    </Card>
+  const sources = useMemo<IntegrationSourceDefinition[]>(
+    () => [
+      { key: 'slack', component: SlackSource },
+      { key: 'github', component: GithubSource },
+      ...(isMcpAvailable ? [{ key: 'mcp', component: McpSource }] : []),
+      ...getAddonSlotItems('integrationSettings').flatMap(item =>
+        item.component ? [{ key: item.key, component: item.component }] : []
+      ),
+    ],
+    [isMcpAvailable]
   );
-}
-
-function IntegrationsSettings() {
-  const { t } = useTranslation('settings/integrations');
-  const navigate = useNavigate();
+  const initialSelectedId = useMemo(
+    () => requestedSelectedId ?? (projectId ? undefined : getRedirectSelection()),
+    [projectId, requestedSelectedId]
+  );
 
   return (
-    <div className="space-y-6">
-      {/* Integration Cards Grid - Consistent Heights */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {/* Slack Integration - Active */}
-        <IntegrationCard
-          icon={<SlackIcon />}
-          title={t('slack.title', { defaultValue: 'Slack' })}
-          description={t('slack.description', {
-            defaultValue:
-              'Integrate Slack to receive real-time notifications, create tasks, and sync your team.',
-          })}
-          available={true}
-        >
-          <SlackIntegration />
-        </IntegrationCard>
-
-        {/* GitHub Integration - Active (software projects) */}
-        <GithubIntegrationCard />
-
-        {/* AI Assistants (MCP) - Active */}
-        {import.meta.env.VITE_ENABLE_MCP === 'true' && (
-          <IntegrationCard
-            icon={<RobotOutlined className="text-blue-500" />}
-            title={t('aiAssistants.title', { defaultValue: 'AI Assistants (MCP)' })}
-            description={t('aiAssistants.description', {
-              defaultValue:
-                'Connect Claude, Cursor, and other MCP-compatible AI assistants and manage active workspace access.',
+    <div className="space-y-4">
+      {!hideTitle && (
+        <div>
+          <Typography.Title level={4} style={{ margin: 0 }}>
+            {t('center.title', { defaultValue: 'Integration Center' })}
+          </Typography.Title>
+          <Typography.Text type="secondary">
+            {t('center.manageDescription', {
+              defaultValue: 'Manage Slack, GitHub, and your connected integrations.',
             })}
-            available={true}
-            actionLabel={t('manage', { defaultValue: 'Manage' })}
-            onAction={() => navigate('/worklenz/settings/ai-assistants')}
-          />
-        )}
-
-        {/* MS Teams Integration - Coming Soon */}
-        <IntegrationCard
-          icon={<MSTeamsIcon />}
-          title={t('teams.title', { defaultValue: 'Microsoft Teams' })}
-          description={t('teams.description', {
-            defaultValue:
-              'Integrate Microsoft Teams with your Worklenz team to receive real-time notifications, create tasks from Teams, and keep your team synchronized across both platforms.',
-          })}
-          available={false}
-        />
-
-        {/* Google Drive Integration - Coming Soon */}
-        <IntegrationCard
-          icon={<GoogleDriveIcon />}
-          title={t('googleDrive.title', { defaultValue: 'Google Drive' })}
-          description={t('googleDrive.description', {
-            defaultValue:
-              'Connect Google Drive to attach files, share documents, and collaborate seamlessly with your team on project deliverables.',
-          })}
-          available={false}
-        />
-
-        {/* Google Calendar Integration - Coming Soon */}
-        <IntegrationCard
-          icon={<GoogleCalendarIcon />}
-          title={t('googleCalendar.title', { defaultValue: 'Google Calendar' })}
-          description={t('googleCalendar.description', {
-            defaultValue:
-              'Sync your tasks and deadlines with Google Calendar to manage your schedule, set reminders, and never miss important project milestones.',
-          })}
-          available={false}
-        />
-      </div>
+          </Typography.Text>
+        </div>
+      )}
+      <IntegrationCenter
+        scope={projectId ? 'project' : 'team'}
+        sources={sources}
+        projectId={projectId}
+        projectName={projectName}
+        onClose={onClose}
+        initialSelectedId={initialSelectedId}
+      />
     </div>
   );
 }
