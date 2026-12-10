@@ -22,6 +22,7 @@
   "percentRange51": "51–75%",
   "percentRange76": "76-100%",
   "hasBlockers": "Tiene bloqueadores",
+  "includeArchivedProjects": "Incluir proyectos archivados",
   "columnProject": "Proyecto",
   "columnClient": "Cliente",
   "columnPercent": "% completado",
