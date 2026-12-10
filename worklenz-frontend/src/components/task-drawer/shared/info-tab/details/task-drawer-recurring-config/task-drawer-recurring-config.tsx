@@ -36,6 +36,7 @@ import { isFreeUser } from '@/utils/subscription-utils';
 import { toggleUpgradeModal } from '@/features/admin-center/admin-center.slice';
 import { statusApiService } from '@/api/taskAttributes/status/status.api.service';
 import { ITaskStatus } from '@/types/tasks/taskStatus.types';
+import { TASK_RECURRING_SCHEDULE_UPDATED_EVENT } from '@/shared/constants';
 
 const monthlyDateOptions = Array.from({ length: 28 }, (_, i) => i + 1);
 
@@ -237,6 +238,9 @@ const TaskDrawerRecurringConfig = ({ task, disabled = false }: { task: ITaskView
 
       const res = await taskRecurringApiService.updateTaskRecurringData(task.schedule_id, body);
       if (res.done) {
+        document.dispatchEvent(
+          new CustomEvent(TASK_RECURRING_SCHEDULE_UPDATED_EVENT, { detail: { taskId: task.id } })
+        );
         setRecurring(true);
         setShowConfig(false);
         configVisibleChange(false);
