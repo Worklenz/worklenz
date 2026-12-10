@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, Suspense } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, Suspense } from 'react';
 import {
   Table,
   TableColumnsType,
@@ -88,6 +88,10 @@ const AllTasksReportsTable = () => {
 
   const isDarkMode = useAppSelector(state => state.themeReducer.mode === 'dark');
 
+  const { selectedTaskId, showTaskDrawer } = useAppSelector(
+    state => state.taskDrawerReducer
+  );
+
   // Get filter options for columns
   const filterOptions = useAllTasksReportsFilterOptions();
 
@@ -110,7 +114,8 @@ const AllTasksReportsTable = () => {
       const parentTaskId = data.parent_task_id || data.parent_task;
       if (
         (taskId && reportTaskIdsRef.current.has(taskId)) ||
-        (parentTaskId && reportTaskIdsRef.current.has(parentTaskId))
+        (parentTaskId && reportTaskIdsRef.current.has(parentTaskId)) ||
+        (showTaskDrawer && taskId === selectedTaskId)
       ) {
         if (reportRefreshTimeoutRef.current) {
           clearTimeout(reportRefreshTimeoutRef.current);
@@ -171,6 +176,7 @@ const AllTasksReportsTable = () => {
       SocketEvents.TASK_TIME_ESTIMATION_CHANGE,
       SocketEvents.TASK_TIME_LOG_UPDATED,
       SocketEvents.QUICK_TASK,
+      SocketEvents.QUICK_ASSIGNEES_UPDATE,
     ];
 
     socket.on(SocketEvents.TASK_STATUS_CHANGE.toString(), handleStatusChange);
@@ -192,17 +198,19 @@ const AllTasksReportsTable = () => {
         reportRefreshTimeoutRef.current = null;
       }
     };
-  }, [socket, dispatch]);
+  }, [socket, dispatch, selectedTaskId, showTaskDrawer]);
 
-  const handleTaskClick = (task: IProjectTask) => {
-    if (!task.id || !task.project_id) return;
-    dispatch(setSelectedTaskId(task.id));
-    dispatch(setProjectId(task.project_id));
-    dispatch(fetchPhasesByProjectId(task.project_id));
-    dispatch(fetchTask({ taskId: task.id, projectId: task.project_id }));
-    dispatch(setShowTaskDrawer(true));
-  };
-
+  const handleTaskClick = useCallback(
+    (task: IProjectTask) => {
+      if (!task.id || !task.project_id) return;
+      dispatch(setSelectedTaskId(task.id));
+      dispatch(setProjectId(task.project_id));
+      dispatch(fetchPhasesByProjectId(task.project_id));
+      dispatch(fetchTask({ taskId: task.id, projectId: task.project_id }));
+      dispatch(setShowTaskDrawer(true));
+    },
+    [dispatch]
+  );
   /**
    * Helper function to check if two arrays are equal
    */
@@ -661,73 +669,87 @@ const AllTasksReportsTable = () => {
         },
       },
     ],
-    [t, filterOptions, selectedProjects, selectedStatuses, selectedPriorities, selectedAssignees, isDarkMode]
+    [
+      t,
+      filterOptions,
+      selectedProjects,
+      selectedStatuses,
+      selectedPriorities,
+      selectedAssignees,
+      isDarkMode,
+      dispatch,
+      handleTaskClick,
+    ]
   );
 
   const filteredColumns = useMemo(() => {
     return allColumns.filter(col => visibleColumns.includes(col.key as string));
   }, [allColumns, visibleColumns]);
 
-  if (!isLoading && tasksList.length === 0) {
-    return (
-      <Empty
-        description={
-          <Flex vertical align="center" gap={8}>
-            <Typography.Text>
-              {t('noTasksFound', { defaultValue: 'No tasks found' })}
-            </Typography.Text>
-            <Typography.Text type="secondary">
-              {t('noTasksDescription', {
-                defaultValue: 'Try adjusting your filters or search criteria',
-              })}
-            </Typography.Text>
-          </Flex>
-        }
-      />
-    );
-  }
+
 
   return (
     <Flex vertical gap={16}>
-      <Table
-        columns={filteredColumns}
-        dataSource={tasksList}
-        rowKey={record => record.id || ''}
-        loading={isLoading}
-        pagination={false}
-        scroll={{ x: 'max-content' }}
-        onChange={handleTableChange}
-        size="small"
-        onRow={() => ({
-          className: 'all-tasks-table-row',
-        })}
-        className="all-tasks-table"
-      />
-
-      <TablePagination
-        navigationLabel={t('common:paginationNavigation')}
-        firstPageLabel={t('common:firstPage')}
-        previousPageLabel={t('common:previousPage')}
-        nextPageLabel={t('common:nextPage')}
-        lastPageLabel={t('common:lastPage')}
-        renderDefaultSummary={(range, total) => t('common:paginationSummary', { range, total })}
-        page={index}
-        pageSize={pageSize}
-        total={total}
-        onPageChange={(nextPage, nextPageSize) => {
-          dispatch(setIndex(nextPage));
-
-          if (nextPageSize !== pageSize) {
-            dispatch(setPageSize(nextPageSize));
+      {!isLoading && tasksList.length === 0 ? (
+        <Empty
+          description={
+            <Flex vertical align="center" gap={8}>
+              <Typography.Text>
+                {t('noTasksFound', { defaultValue: 'No tasks found' })}
+              </Typography.Text>
+              <Typography.Text type="secondary">
+                {t('noTasksDescription', {
+                  defaultValue: 'Try adjusting your filters or search criteria',
+                })}
+              </Typography.Text>
+            </Flex>
           }
+        />
+      ) : (
+        <>
+          <Table
+            columns={filteredColumns}
+            dataSource={tasksList}
+            rowKey={record => record.id || ''}
+            loading={isLoading}
+            pagination={false}
+            scroll={{ x: 'max-content' }}
+            onChange={handleTableChange}
+            size="small"
+            onRow={() => ({
+              className: 'all-tasks-table-row',
+            })}
+            className="all-tasks-table"
+          />
 
-          dispatch(fetchAllTasks());
-        }}
-        rowsPerPageLabel={t('rowsPerPage', {
-          defaultValue: 'Rows per page',
-        })}
-        variant="dropdown"
-      />
+          <TablePagination
+            navigationLabel={t('common:paginationNavigation')}
+            firstPageLabel={t('common:firstPage')}
+            previousPageLabel={t('common:previousPage')}
+            nextPageLabel={t('common:nextPage')}
+            lastPageLabel={t('common:lastPage')}
+            renderDefaultSummary={(range, total) =>
+              t('common:paginationSummary', { range, total })
+            }
+            page={index}
+            pageSize={pageSize}
+            total={total}
+            onPageChange={(nextPage, nextPageSize) => {
+              dispatch(setIndex(nextPage));
+
+              if (nextPageSize !== pageSize) {
+                dispatch(setPageSize(nextPageSize));
+              }
+
+              dispatch(fetchAllTasks());
+            }}
+            rowsPerPageLabel={t('rowsPerPage', {
+              defaultValue: 'Rows per page',
+            })}
+            variant="dropdown"
+          />
+        </>
+      )}
 
       <Suspense fallback={<Spin size="small" />}>
         <TaskDrawer />
