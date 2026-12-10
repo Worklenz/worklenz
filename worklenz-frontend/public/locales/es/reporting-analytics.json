@@ -523,6 +523,8 @@
   "btAlertNone": "Ninguno",
   "btNoSelectionTitle": "Seleccionar proyectos o equipos",
   "btNoSelectionDescription": "Elija uno o más proyectos (o un equipo) para ver el presupuesto gastado y el restante.",
+  "btCurrencyRatesUnavailable": "Los tipos de cambio no están disponibles. Inténtalo de nuevo.",
+  "btCurrencyConversionUnavailable": "No se pudieron convertir algunas monedas de proyectos a la moneda de la organización.",
   "velCalcAvg": "Trabajo completado promedio por sprint/fase: suma de puntos (o tareas) completados ÷ número de buckets completados.",
   "velCalcLast": "Trabajo completado en el sprint o fase completado más reciente.",
   "velCalcCommitment": "Promedio de (completado ÷ comprometido) × 100 en sprints/fases completados con compromiso.",
