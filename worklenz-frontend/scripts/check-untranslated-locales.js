@@ -207,6 +207,7 @@ const LANGUAGE_SOURCE_VALUES = {
     // Same spelling as English; correct French for export format / schedule status.
     'Format',
     'Active',
+    'Options',
     // Color names spelled the same in French.
     'Cyan',
     'Orange',

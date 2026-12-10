@@ -2,15 +2,23 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import dayjs from 'dayjs';
 
-const mocks = vi.hoisted(() => ({ dispatch: vi.fn(), dateRange: ['2026-11-01', '2026-11-30'] }));
+const mocks = vi.hoisted(() => ({
+  dispatch: vi.fn(),
+  dateRange: ['2026-11-01', '2026-11-30'],
+  duration: 'LAST_WEEK',
+}));
 vi.mock('@/shared/constants', () => ({
-  durations: [{ key: 'LAST_WEEK', label: 'lastSevenDaysText', dates: '2026-11-01 - 2026-11-30' }],
+  durations: [
+    { key: 'TODAY', label: 'todayText', dates: '2026-11-10' },
+    { key: 'YESTERDAY', label: 'yesterdayText', dates: '2026-11-09' },
+    { key: 'LAST_WEEK', label: 'lastSevenDaysText', dates: '2026-11-01 - 2026-11-30' },
+  ],
 }));
 vi.mock('@/hooks/useAppDispatch', () => ({ useAppDispatch: () => mocks.dispatch }));
 vi.mock('@/hooks/useAppSelector', () => ({
   useAppSelector: (selector: (state: unknown) => unknown) => selector({
     themeReducer: { mode: 'light' },
-    reportingReducer: { duration: 'LAST_WEEK', dateRange: mocks.dateRange },
+    reportingReducer: { duration: mocks.duration, dateRange: mocks.dateRange },
   }),
 }));
 vi.mock('react-i18next', () => ({
@@ -36,7 +44,21 @@ import TimeWiseFilter from './time-wise-filter';
 import { getDatePresetRange } from '@/utils/date-presets';
 
 describe('report date filter', () => {
+  it.each([
+    ['TODAY', 'todayText'],
+    ['YESTERDAY', 'yesterdayText'],
+    ['LAST_WEEK', 'lastSevenDaysText'],
+  ])('shows only the %s preset label', (duration, label) => {
+    mocks.duration = duration;
+    mocks.dateRange = ['2026-11-10', '2026-11-10'];
+
+    render(<TimeWiseFilter />);
+
+    expect(screen.getByRole('button', { name: label })).toBeTruthy();
+  });
+
   it('shows a custom range only after the user applies it', () => {
+    mocks.duration = 'LAST_WEEK';
     render(<TimeWiseFilter />);
     mocks.dispatch.mockClear();
 
