@@ -105,5 +105,14 @@
   "retentionShortenTitle": "Të shkurtohet ruajtja e regjistrit të auditimit?",
   "retentionShortenContent": "Hyrjet më të vjetra se {{months}} do të fshihen përgjithmonë në ciklin e ardhshëm të ruajtjes. Ky veprim nuk mund të zhbëhet.",
   "retentionShortenConfirm": "Shkurto ruajtjen",
-  "cancel": "Anulo"
+  "cancel": "Anulo",
+  "categoryTask": "Aktiviteti i detyrave dhe skedarëve",
+  "eventTaskCreated": "Detyra u krijua",
+  "eventTaskUpdated": "Detyra u përditësua",
+  "eventTaskDeleted": "Detyra u fshi",
+  "eventProjectFileUploaded": "Skedari u ngarkua në projekt",
+  "eventTimeLogAdded": "Koha u regjistrua",
+  "eventTimeLogUpdated": "Regjistrimi i kohës u përditësua",
+  "eventTimeLogDeleted": "Regjistrimi i kohës u fshi",
+  "chipTask": "Detyra dhe skedarët"
 }

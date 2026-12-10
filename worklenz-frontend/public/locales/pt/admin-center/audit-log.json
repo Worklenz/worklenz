@@ -105,5 +105,14 @@
   "retentionShortenTitle": "Reduzir a retenção do log de auditoria?",
   "retentionShortenContent": "Entradas com mais de {{months}} serão removidas permanentemente no próximo ciclo de retenção. Esta ação não pode ser desfeita.",
   "retentionShortenConfirm": "Reduzir retenção",
-  "cancel": "Cancelar"
+  "cancel": "Cancelar",
+  "categoryTask": "Atividade de tarefas e arquivos",
+  "eventTaskCreated": "Tarefa criada",
+  "eventTaskUpdated": "Tarefa atualizada",
+  "eventTaskDeleted": "Tarefa excluída",
+  "eventProjectFileUploaded": "Arquivo enviado para o projeto",
+  "eventTimeLogAdded": "Tempo registrado",
+  "eventTimeLogUpdated": "Registro de tempo atualizado",
+  "eventTimeLogDeleted": "Registro de tempo excluído",
+  "chipTask": "Tarefas e arquivos"
 }
