@@ -1,14 +1,15 @@
+import moment from "moment";
 import db from "../../config/db";
-import { log_error } from "../../shared/utils";
+import { formatDuration, log_error } from "../../shared/utils";
 import { AUDIT_EVENT_TYPE } from "../../shared/audit-log-constants";
 import { logAuditEvent, resolveOrganizationIdForUserId } from "../audit-log.service";
 import { IActivityLog, IActivityLogAttributeTypes, IActivityLogChangeType } from "./interfaces";
 
 /**
- * Mirrors Task Drawer field edits into the workspace Audit Log (ticket 1121), alongside the
- * per-task Activity Log write `insertToActivityLogs` already performs. Only the fields a user
- * can change from the Task Drawer are mirrored — comments and time logs stay per-task only, per
- * the existing scope decision for those two (see activity-logging.service.ts).
+ * Mirrors Task Drawer field edits and time log entries into the workspace Audit Log (ticket
+ * 1121), alongside the per-task Activity Log write `insertToActivityLogs` already performs. Only
+ * the fields a user can change from the Task Drawer, plus time logs, are mirrored — comments
+ * stay per-task only, per the existing scope decision (see activity-logging.service.ts).
  *
  * Fire-and-forget by design, matching `logAuditEvent`: never throws, never blocks the caller.
  */
@@ -154,10 +155,10 @@ async function writeTaskFieldAudit(activityLog: IActivityLog, label: string): Pr
 
 /**
  * Call after a successful `insertToActivityLogs` write. Attribute types outside
- * `TASK_FIELD_LABELS` (comments, time logs, archive, attachments, project-level entries) are
- * not mirrored. Task deletion (attribute_type NAME + log_type DELETE) is excluded too — that is
- * audited directly as `task_deleted` by TasksController.deleteById, with the task's full
- * details captured before the row is gone.
+ * `TASK_FIELD_LABELS` (comments, archive, attachments, project-level entries) are not mirrored.
+ * Time logs are handled separately by `mirrorTimeLogToAuditLog`. Task deletion (attribute_type
+ * NAME + log_type DELETE) is excluded too — that is audited directly as `task_deleted` by
+ * TasksController.deleteById, with the task's full details captured before the row is gone.
  */
 export function mirrorTaskFieldChangeToAuditLog(activityLog: IActivityLog): void {
   if (!activityLog.task_id || !activityLog.user_id || !activityLog.attribute_type) return;
@@ -174,6 +175,78 @@ export function mirrorTaskFieldChangeToAuditLog(activityLog: IActivityLog): void
   queueMicrotask(() => {
     writeTaskFieldAudit(activityLog, label).catch(() => {
       // writeTaskFieldAudit already catches and logs internally; last-resort net.
+    });
+  });
+}
+
+/** Renders a `task_work_log.time_spent` seconds value (stored as a string) as "1h 30m". */
+function formatSecondsValue(value: string | null): string | null {
+  if (value === null || value === undefined || value === "") return null;
+  const seconds = Number(value);
+  if (!Number.isFinite(seconds)) return null;
+  return formatDuration(moment.duration(seconds, "seconds"));
+}
+
+async function writeTimeLogAudit(activityLog: IActivityLog): Promise<void> {
+  try {
+    const context = await resolveTaskAuditContext(activityLog.task_id as string, activityLog.user_id as string);
+    if (!context) return;
+
+    const isMove = activityLog.next_string === "moved_to" || activityLog.next_string === "moved_from";
+
+    let eventType: string;
+    let description: string;
+
+    switch (activityLog.log_type) {
+      case IActivityLogChangeType.CREATE: {
+        eventType = AUDIT_EVENT_TYPE.TIME_LOG_ADDED.id;
+        const duration = formatSecondsValue(activityLog.new_value ?? null) ?? "time";
+        description = `Logged ${duration} on task "${context.taskName}"`;
+        break;
+      }
+      case IActivityLogChangeType.DELETE: {
+        eventType = AUDIT_EVENT_TYPE.TIME_LOG_DELETED.id;
+        const duration = formatSecondsValue(activityLog.old_value ?? null) ?? "a";
+        description = `Removed a ${duration} time log from task "${context.taskName}"`;
+        break;
+      }
+      case IActivityLogChangeType.UPDATE:
+      default: {
+        eventType = AUDIT_EVENT_TYPE.TIME_LOG_UPDATED.id;
+        if (isMove) {
+          description = `Time log ${activityLog.next_string === "moved_to" ? "moved to" : "moved from"} task "${context.taskName}"`;
+        } else {
+          const duration = formatSecondsValue(activityLog.new_value ?? null) ?? "a new duration";
+          description = `Updated a time log on task "${context.taskName}" to ${duration}`;
+        }
+        break;
+      }
+    }
+
+    logAuditEvent({
+      organizationId: context.organizationId,
+      teamId: context.teamId,
+      actor: { userId: activityLog.user_id as string, name: context.actorName },
+      eventType,
+      description,
+    });
+  } catch (error) {
+    log_error(error, { scope: "mirrorTimeLogToAuditLog", taskId: activityLog.task_id });
+  }
+}
+
+/**
+ * Call after a successful `insertToActivityLogs` write for a TIME_LOG attribute_type. Mirrors
+ * time log create/update/delete (manual entries, timer-based entries, Time Entries page edits,
+ * task moves, and overnight splits — every path funnels through `logTimeLogActivity` ->
+ * `insertToActivityLogs`) into the workspace Audit Log (ticket 1121).
+ */
+export function mirrorTimeLogToAuditLog(activityLog: IActivityLog): void {
+  if (!activityLog.task_id || !activityLog.user_id) return;
+
+  queueMicrotask(() => {
+    writeTimeLogAudit(activityLog).catch(() => {
+      // writeTimeLogAudit already catches and logs internally; last-resort net.
     });
   });
 }

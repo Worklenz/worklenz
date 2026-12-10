@@ -3,10 +3,14 @@ jest.mock("../config/db", () => ({
   default: { query: jest.fn() },
 }));
 
-jest.mock("../shared/utils", () => ({
-  __esModule: true,
-  log_error: jest.fn(),
-}));
+jest.mock("../shared/utils", () => {
+  const actual = jest.requireActual("../shared/utils");
+  return {
+    __esModule: true,
+    log_error: jest.fn(),
+    formatDuration: actual.formatDuration,
+  };
+});
 
 jest.mock("../services/audit-log.service", () => ({
   __esModule: true,
@@ -17,7 +21,7 @@ jest.mock("../services/audit-log.service", () => ({
 import db from "../config/db";
 import { logAuditEvent, resolveOrganizationIdForUserId } from "../services/audit-log.service";
 import { AUDIT_EVENT_TYPE } from "../shared/audit-log-constants";
-import { mirrorTaskFieldChangeToAuditLog } from "../services/activity-logs/task-field-audit.service";
+import { mirrorTaskFieldChangeToAuditLog, mirrorTimeLogToAuditLog } from "../services/activity-logs/task-field-audit.service";
 import { IActivityLogAttributeTypes, IActivityLogChangeType } from "../services/activity-logs/interfaces";
 
 const mockedDb = db as unknown as { query: jest.Mock };
@@ -202,6 +206,121 @@ describe("mirrorTaskFieldChangeToAuditLog", () => {
       log_type: IActivityLogChangeType.UPDATE,
       old_value: "A",
       new_value: "B",
+    });
+    await flush();
+
+    expect(mockedLogAuditEvent).not.toHaveBeenCalled();
+    expect(mockedDb.query).not.toHaveBeenCalled();
+  });
+});
+
+describe("mirrorTimeLogToAuditLog", () => {
+  beforeEach(() => {
+    mockedDb.query.mockReset();
+    mockedLogAuditEvent.mockReset();
+    mockedResolveOrg.mockReset();
+
+    mockedDb.query.mockImplementation((sql: string) => {
+      if (sql.includes("FROM tasks t")) {
+        return Promise.resolve({ rows: [{ task_name: "Fix login bug", team_id: "team-1", actor_name: "Gayan Thakshila" }] });
+      }
+      return Promise.resolve({ rows: [] });
+    });
+    mockedResolveOrg.mockResolvedValue({ organizationId: "org-1", teamId: "team-1" });
+  });
+
+  const baseLog = {
+    task_id: "task-1",
+    user_id: "user-1",
+  };
+
+  it("mirrors a CREATE as time_log_added with the duration in the description", async () => {
+    mirrorTimeLogToAuditLog({
+      ...baseLog,
+      log_type: IActivityLogChangeType.CREATE,
+      old_value: null,
+      new_value: "5400",
+    });
+    await flush();
+
+    expect(mockedLogAuditEvent).toHaveBeenCalledWith({
+      organizationId: "org-1",
+      teamId: "team-1",
+      actor: { userId: "user-1", name: "Gayan Thakshila" },
+      eventType: AUDIT_EVENT_TYPE.TIME_LOG_ADDED.id,
+      description: 'Logged 1h 30m on task "Fix login bug"',
+    });
+  });
+
+  it("mirrors a DELETE as time_log_deleted with the removed duration", async () => {
+    mirrorTimeLogToAuditLog({
+      ...baseLog,
+      log_type: IActivityLogChangeType.DELETE,
+      old_value: "120",
+      new_value: null,
+    });
+    await flush();
+
+    expect(mockedLogAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventType: AUDIT_EVENT_TYPE.TIME_LOG_DELETED.id,
+        description: 'Removed a 0h 2m time log from task "Fix login bug"',
+      })
+    );
+  });
+
+  it("mirrors a plain UPDATE as time_log_updated with the new duration", async () => {
+    mirrorTimeLogToAuditLog({
+      ...baseLog,
+      log_type: IActivityLogChangeType.UPDATE,
+      old_value: "60",
+      new_value: "90",
+    });
+    await flush();
+
+    expect(mockedLogAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventType: AUDIT_EVENT_TYPE.TIME_LOG_UPDATED.id,
+        description: 'Updated a time log on task "Fix login bug" to 1m 30s',
+      })
+    );
+  });
+
+  it("mirrors a task-to-task move as time_log_updated without treating the task id as a duration", async () => {
+    mirrorTimeLogToAuditLog({
+      ...baseLog,
+      log_type: IActivityLogChangeType.UPDATE,
+      old_value: "60",
+      new_value: "task-2",
+      next_string: "moved_to",
+    });
+    await flush();
+
+    expect(mockedLogAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventType: AUDIT_EVENT_TYPE.TIME_LOG_UPDATED.id,
+        description: 'Time log moved to task "Fix login bug"',
+      })
+    );
+  });
+
+  it("logs nothing when the acting user's org/team cannot be resolved", async () => {
+    mockedResolveOrg.mockResolvedValue(null);
+
+    mirrorTimeLogToAuditLog({
+      ...baseLog,
+      log_type: IActivityLogChangeType.CREATE,
+      new_value: "60",
+    });
+    await flush();
+
+    expect(mockedLogAuditEvent).not.toHaveBeenCalled();
+  });
+
+  it("logs nothing without a task_id or user_id", async () => {
+    mirrorTimeLogToAuditLog({
+      log_type: IActivityLogChangeType.CREATE,
+      new_value: "60",
     });
     await flush();
 
