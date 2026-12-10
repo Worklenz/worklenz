@@ -261,21 +261,29 @@ const UpdateMemberDrawer = ({
     }
   }, [selectedMemberId, projectId]);
 
-  const handleFormSubmit = async (values: any) => {
-    if (!selectedMemberId || !teamMember?.email || saving) return;
-    const accessValue = form.getFieldValue('access') ?? values.access;
-    const trimmedName = (values.name || '').trim();
-    const submittedValues = {
-      name: trimmedName,
-      jobTitle: values.jobTitle ?? form.getFieldValue('jobTitle') ?? null,
-      departmentId: values.departmentId ?? form.getFieldValue('departmentId') ?? null,
-      practiceId: values.practiceId ?? form.getFieldValue('practiceId') ?? null,
-      access: accessValue,
-      manager: values.manager ?? form.getFieldValue('manager') ?? null,
-    };
+ const handleFormSubmit = async (values: any) => {
+  if (!selectedMemberId || !teamMember?.email || saving) return;
 
-    try {
-      setSaving(true);
+  const accessValue = form.getFieldValue('access') ?? values.access;
+  const trimmedName = (values.name || '').trim();
+
+  const departmentId: string | null =
+    form.getFieldValue('departmentId') ?? null;
+
+  const practiceId: string | null =
+    form.getFieldValue('practiceId') ?? null;
+
+  const submittedValues = {
+    name: trimmedName,
+    jobTitle: values.jobTitle ?? form.getFieldValue('jobTitle') ?? null,
+    departmentId: values.departmentId ?? departmentId,
+    practiceId: values.practiceId ?? practiceId,
+    access: accessValue,
+    manager: values.manager ?? form.getFieldValue('manager') ?? null,
+  };
+
+  try {
+    setSaving(true);
 
       if (submittedValues.name && submittedValues.name !== teamMember.name) {
         const nameResponse = await teamMembersApiService.updateMemberName(
@@ -292,20 +300,22 @@ const UpdateMemberDrawer = ({
       // For any user editing their own details, protect role/admin fields
       // and only update basic details (job title, department, practice).
       // Project Manage members also cannot elevate team roles.
-      if (isOwnAccount || (allowProjectMemberManage && !canEditRole)) {
-        const currentJobTitle = teamMember?.job_title;
-        const newJobTitle = submittedValues.jobTitle;
-        const newDepartmentId = submittedValues.departmentId;
-        const newPracticeId = submittedValues.practiceId;
-        const basicInfoChanged =
-          newJobTitle !== currentJobTitle ||
-          newDepartmentId !== teamMember?.department_id ||
-          newPracticeId !== teamMember?.practice_id;
+     if (isOwnAccount || (allowProjectMemberManage && !canEditRole)) {
+  const currentJobTitle = teamMember?.job_title;
+
+  const newJobTitle = submittedValues.jobTitle;
+  const newDepartmentId = submittedValues.departmentId;
+  const newPracticeId = submittedValues.practiceId;
+
+  const basicInfoChanged =
+    newJobTitle !== currentJobTitle ||
+    newDepartmentId !== (teamMember?.department_id ?? null) ||
+    newPracticeId !== (teamMember?.practice_id ?? null);
         if (basicInfoChanged) {
           const body: ITeamMemberCreateRequest = {
             job_title: newJobTitle,
-            department_id: newDepartmentId,
-            practice_id: newPracticeId,
+            department_id: departmentId,
+            practice_id: practiceId,
             emails: [teamMember.email],
             is_admin: Boolean(teamMember.is_admin || teamMember.role_name === ROLE_NAMES.ADMIN),
             role_name: teamMember.role_name || ROLE_NAMES.MEMBER,
@@ -316,21 +326,21 @@ const UpdateMemberDrawer = ({
           }
         }
       } else {
-        const body: ITeamMemberCreateRequest = {
-          job_title: submittedValues.jobTitle,
-          department_id: submittedValues.departmentId,
-          practice_id: submittedValues.practiceId,
-          emails: [teamMember.email],
-          is_admin: accessValue === 'admin' || accessValue === 'owner',
-          role_name:
-            accessValue === 'owner'
-              ? ROLE_NAMES.OWNER
-              : accessValue === 'team-lead'
-                ? ROLE_NAMES.TEAM_LEAD
-                : accessValue === 'admin'
-                  ? ROLE_NAMES.ADMIN
-                  : ROLE_NAMES.MEMBER,
-        };
+       const body: ITeamMemberCreateRequest = {
+  job_title: submittedValues.jobTitle,
+  department_id: submittedValues.departmentId,
+  practice_id: submittedValues.practiceId,
+  emails: [teamMember.email],
+  is_admin: accessValue === 'admin' || accessValue === 'owner',
+  role_name:
+    accessValue === 'owner'
+      ? ROLE_NAMES.OWNER
+      : accessValue === 'team-lead'
+        ? ROLE_NAMES.TEAM_LEAD
+        : accessValue === 'admin'
+          ? ROLE_NAMES.ADMIN
+          : ROLE_NAMES.MEMBER,
+};
 
         const res = await teamMembersApiService.update(selectedMemberId, body, projectId);
         if (!res.done) {
