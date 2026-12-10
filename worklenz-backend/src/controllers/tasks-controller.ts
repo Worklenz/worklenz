@@ -292,14 +292,30 @@ export default class TasksController extends TasksControllerBase {
       );
     }
 
-    if (data?.task?.task?.id && req.user?.organization_id) {
-      logAuditEvent({
-        organizationId: req.user.organization_id,
-        teamId: req.user.team_id || null,
-        actor: actorFromSessionUser(req.user),
-        eventType: AUDIT_EVENT_TYPE.TASK_CREATED.id,
-        description: `Created task "${req.body.name}"`,
-      });
+    if (data?.task?.task?.id) {
+      try {
+        const auditScopeResult = await db.query(
+          `SELECT p.team_id, team.organization_id
+           FROM tasks t
+           INNER JOIN projects p ON p.id = t.project_id
+           INNER JOIN teams team ON team.id = p.team_id
+           WHERE t.id = $1;`,
+          [data.task.task.id],
+        );
+        const auditScope = auditScopeResult.rows[0];
+
+        if (auditScope?.organization_id && req.user) {
+          logAuditEvent({
+            organizationId: auditScope.organization_id,
+            teamId: auditScope.team_id || null,
+            actor: actorFromSessionUser(req.user),
+            eventType: AUDIT_EVENT_TYPE.TASK_CREATED.id,
+            description: `Created task "${req.body.name}"`,
+          });
+        }
+      } catch (auditError) {
+        log_error("Failed to determine task audit scope:", auditError);
+      }
     }
 
     return res.status(200).send(new ServerResponse(true, data.task));
@@ -964,9 +980,10 @@ export default class TasksController extends TasksControllerBase {
 
     // First, get task details before deletion to log the activity
     const taskDetailsQuery = `
-      SELECT t.id, t.project_id, p.team_id, t.name
+      SELECT t.id, t.project_id, p.team_id, team.organization_id, t.name
       FROM tasks t
       INNER JOIN projects p ON t.project_id = p.id
+      INNER JOIN teams team ON team.id = p.team_id
       WHERE t.id = $1;
     `;
     const taskDetailsResult = await db.query(taskDetailsQuery, [taskId]);
@@ -999,10 +1016,10 @@ export default class TasksController extends TasksControllerBase {
 
     await insertToActivityLogs(activityLog);
 
-    if (req.user?.organization_id) {
+    if (taskDetails.organization_id && req.user) {
       logAuditEvent({
-        organizationId: req.user.organization_id,
-        teamId: taskDetails.team_id || req.user.team_id || null,
+        organizationId: taskDetails.organization_id,
+        teamId: taskDetails.team_id || null,
         actor: actorFromSessionUser(req.user),
         eventType: AUDIT_EVENT_TYPE.TASK_DELETED.id,
         description: `Deleted task "${taskDetails.name}"`,
@@ -1273,9 +1290,10 @@ export default class TasksController extends TasksControllerBase {
 
     // Step 1: fetch task details BEFORE deleting (task row won't exist after delete)
     const detailsQ = `
-      SELECT t.id, t.name, t.project_id, p.team_id
+      SELECT t.id, t.name, t.project_id, p.team_id, team.organization_id
       FROM tasks t
       INNER JOIN projects p ON t.project_id = p.id
+      INNER JOIN teams team ON team.id = p.team_id
       WHERE t.id = ANY($1::uuid[]);
     `;
     const detailsResult = await db.query(detailsQ, [taskIds]);
@@ -1302,6 +1320,16 @@ export default class TasksController extends TasksControllerBase {
         old_value: task.name,
         new_value: null,
       });
+
+      if (task.organization_id && req.user) {
+        logAuditEvent({
+          organizationId: task.organization_id,
+          teamId: task.team_id || null,
+          actor: actorFromSessionUser(req.user),
+          eventType: AUDIT_EVENT_TYPE.TASK_DELETED.id,
+          description: `Deleted task "${task.name}"`,
+        });
+      }
     }
 
     TasksController.notifyProjectUpdates(

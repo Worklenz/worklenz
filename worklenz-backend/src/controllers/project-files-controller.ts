@@ -67,7 +67,10 @@ export default class ProjectFilesController extends WorklenzControllerBase {
     }
 
     const projectResult = await db.query(
-      "SELECT team_id FROM projects WHERE id = $1",
+      `SELECT p.team_id, team.organization_id
+       FROM projects p
+       INNER JOIN teams team ON team.id = p.team_id
+       WHERE p.id = $1`,
       [projectId],
     );
 
@@ -132,10 +135,11 @@ export default class ProjectFilesController extends WorklenzControllerBase {
       ]);
       const uploadedBy = uploader.rows?.[0]?.name || "";
 
-      if (req.user?.organization_id) {
+      const project = projectResult.rows[0];
+      if (project.organization_id && req.user) {
         logAuditEvent({
-          organizationId: req.user.organization_id,
-          teamId: teamId || null,
+          organizationId: project.organization_id,
+          teamId: project.team_id || null,
           actor: actorFromSessionUser(req.user),
           eventType: AUDIT_EVENT_TYPE.PROJECT_FILE_UPLOADED.id,
           description: `Uploaded file "${data.name}" to project`,
@@ -326,7 +330,7 @@ export default class ProjectFilesController extends WorklenzControllerBase {
 
     const result = await db.query(
       `DELETE FROM project_files
-       WHERE id = $1
+       WHERE pf.id = $1
          AND project_id = $2
          AND team_id = $3
          AND status = 'active'
@@ -520,12 +524,15 @@ export default class ProjectFilesController extends WorklenzControllerBase {
 
     // Fetch the pending record — must belong to this project and team
     const pendingResult = await db.query(
-      `SELECT id, name, size, type, project_id, team_id, uploaded_by, created_at
-       FROM project_files
-       WHERE id = $1
-         AND project_id = $2
-         AND team_id = $3
-         AND status = 'pending';`,
+      `SELECT pf.id, pf.name, pf.size, pf.type, pf.project_id, pf.team_id,
+              pf.uploaded_by, pf.created_at, team.organization_id
+       FROM project_files pf
+       INNER JOIN projects p ON p.id = pf.project_id AND p.team_id = pf.team_id
+       INNER JOIN teams team ON team.id = p.team_id
+       WHERE pf.id = $1
+         AND pf.project_id = $2
+         AND pf.team_id = $3
+         AND pf.status = 'pending';`,
       [file_id, projectId, teamId],
     );
 
@@ -600,10 +607,10 @@ export default class ProjectFilesController extends WorklenzControllerBase {
 
     const [data] = confirmResult.rows;
 
-    if (req.user?.organization_id) {
+    if (record.organization_id && req.user) {
       logAuditEvent({
-        organizationId: req.user.organization_id,
-        teamId: teamId || null,
+        organizationId: record.organization_id,
+        teamId: record.team_id || null,
         actor: actorFromSessionUser(req.user),
         eventType: AUDIT_EVENT_TYPE.PROJECT_FILE_UPLOADED.id,
         description: `Uploaded file "${data.name}" to project`,

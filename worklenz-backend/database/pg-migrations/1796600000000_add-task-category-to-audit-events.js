@@ -33,11 +33,25 @@ exports.down = (pgm) => {
     ALTER TABLE audit_events
       DROP CONSTRAINT IF EXISTS audit_events_category_check;
 
-    ALTER TABLE audit_events
-      ADD CONSTRAINT audit_events_category_check
-        CHECK (category IN ('access', 'user', 'permission', 'lifecycle'));
+    DO $$
+    BEGIN
+      IF EXISTS (
+        SELECT 1 FROM audit_events WHERE category IN ('task', 'tasks')
+      ) THEN
+        ALTER TABLE audit_events
+          ADD CONSTRAINT audit_events_category_check
+            CHECK (category IN ('access', 'user', 'permission', 'lifecycle', 'task', 'tasks'));
 
-    COMMENT ON COLUMN audit_events.category IS
-      'One of: access (Access & Authentication), user (User & Role Management), permission (Permission & Settings Changes), lifecycle (Project/Workspace Lifecycle).';
+        COMMENT ON COLUMN audit_events.category IS
+          'Task audit categories are retained because audit_events is append-only.';
+      ELSE
+        ALTER TABLE audit_events
+          ADD CONSTRAINT audit_events_category_check
+            CHECK (category IN ('access', 'user', 'permission', 'lifecycle'));
+
+        COMMENT ON COLUMN audit_events.category IS
+          'One of: access (Access & Authentication), user (User & Role Management), permission (Permission & Settings Changes), lifecycle (Project/Workspace Lifecycle).';
+      END IF;
+    END $$;
   `);
 };
