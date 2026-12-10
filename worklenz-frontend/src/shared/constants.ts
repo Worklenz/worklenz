@@ -174,6 +174,8 @@ export const DEFAULT_TASK_NAME = 'Untitled Task';
 // task comments (see task-comments.tsx).
 export const TASK_FIXED_COST_CHANGED_EVENT = 'task-fixed-cost-changed';
 
+export const TASK_RECURRING_SCHEDULE_UPDATED_EVENT = 'task-recurring-schedule-updated';
+
 export const TODAY = 'TODAY';
 export const YESTERDAY = 'YESTERDAY';
 export const LAST_WEEK = 'LAST_WEEK';

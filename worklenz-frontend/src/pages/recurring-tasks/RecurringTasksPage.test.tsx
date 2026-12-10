@@ -1,7 +1,8 @@
-import { render, act } from '@testing-library/react';
+import { render, act, fireEvent } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import RecurringTasksPage from './RecurringTasksPage';
 import { SocketEvents } from '@/shared/socket-events';
+import { TASK_RECURRING_SCHEDULE_UPDATED_EVENT } from '@/shared/constants';
 import type { IRecurringTaskRow } from '@/api/tasks/recurring-tasks-list.api.service';
 
 const mocks = vi.hoisted(() => {
@@ -45,7 +46,11 @@ vi.mock('@/hooks/useAppSelector', () => ({
   useAppSelector: (selector: (state: typeof mocks.state) => unknown) => selector(mocks.state),
 }));
 vi.mock('@components/task-drawer/task-drawer', () => ({ default: () => null }));
-vi.mock('@/components/recurring-tasks/RecurringTasksFilters', () => ({ RecurringTasksFilters: () => null }));
+vi.mock('@/components/recurring-tasks/RecurringTasksFilters', () => ({
+  RecurringTasksFilters: ({ onChange }: { onChange: (value: { projectIds: string[] }) => void }) => (
+    <button onClick={() => onChange({ projectIds: ['p2'] })}>Change filter</button>
+  ),
+}));
 vi.mock('@/components/recurring-tasks/RecurringTasksTable', () => ({
   RecurringTasksTable: ({ tasks, loading }: { tasks: IRecurringTaskRow[]; loading: boolean }) => (
     <div>
@@ -104,7 +109,7 @@ beforeEach(() => {
 });
 
 describe('RecurringTasksPage real-time sync', () => {
-  it('patches the task name in place when TASK_NAME_CHANGE arrives, with no re-fetch', async () => {
+  it('stores the task name as received when TASK_NAME_CHANGE arrives, with no re-fetch', async () => {
     mocks.getRecurringTasks.mockResolvedValue({ done: true, body: { data: [taskRow()], total: 1 } });
 
     const { findByTestId } = render(<RecurringTasksPage />);
@@ -112,10 +117,10 @@ describe('RecurringTasksPage real-time sync', () => {
     expect(mocks.getRecurringTasks).toHaveBeenCalledTimes(1);
 
     act(() => {
-      mocks.socket.emit(SocketEvents.TASK_NAME_CHANGE.toString(), { id: 't1', name: 'Edited name' });
+      mocks.socket.emit(SocketEvents.TASK_NAME_CHANGE.toString(), { id: 't1', name: 'A &amp;amp; B' });
     });
 
-    expect((await findByTestId('name-t1')).textContent).toBe('Edited name');
+    expect((await findByTestId('name-t1')).textContent).toBe('A &amp;amp; B');
     // Still just the initial load — the row was patched locally, not refetched.
     expect(mocks.getRecurringTasks).toHaveBeenCalledTimes(1);
   });
@@ -163,11 +168,21 @@ describe('RecurringTasksPage real-time sync', () => {
     act(() => {
       mocks.socket.emit(SocketEvents.QUICK_ASSIGNEES_UPDATE.toString(), {
         id: 't1',
+        assignees: Array.from({ length: 5 }, (_, index) => ({
+          team_member_id: `m${index + 1}`,
+          project_member_id: `pm${index + 1}`,
+          user_id: `u${index + 1}`,
+          email: `member${index + 1}@example.com`,
+          name: `Member ${index + 1}`,
+          avatar_url: '',
+        })),
         assignee_names: [{ team_member_id: 'm1', name: 'Jane Doe', avatar_url: '' }],
       });
     });
 
-    expect((await findByTestId('assignees-t1')).textContent).toBe('Jane Doe');
+    expect((await findByTestId('assignees-t1')).textContent).toBe(
+      'Member 1,Member 2,Member 3,Member 4,Member 5'
+    );
     expect(mocks.getRecurringTasks).toHaveBeenCalledTimes(1);
   });
 
@@ -207,5 +222,63 @@ describe('RecurringTasksPage real-time sync', () => {
     expect(mocks.getRecurringTasks).toHaveBeenCalledTimes(2);
     // The silent re-fetch never flips the loading flag, so no skeleton/flicker is shown.
     expect((await findByTestId('loading')).textContent).toBe('false');
+  });
+
+  it('refreshes after a schedule save completes while the drawer is already closed', async () => {
+    mocks.getRecurringTasks.mockResolvedValue({ done: true, body: { data: [taskRow()], total: 1 } });
+
+    render(<RecurringTasksPage />);
+    await act(async () => {});
+
+    await act(async () => {
+      document.dispatchEvent(
+        new CustomEvent(TASK_RECURRING_SCHEDULE_UPDATED_EVENT, { detail: { taskId: 't1' } })
+      );
+    });
+
+    expect(mocks.getRecurringTasks).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not let a late silent close-refresh overwrite a newer filter fetch', async () => {
+    let resolveSilentFetch!: (response: {
+      done: boolean;
+      body: { data: IRecurringTaskRow[]; total: number };
+    }) => void;
+    mocks.getRecurringTasks
+      .mockResolvedValueOnce({ done: true, body: { data: [taskRow()], total: 1 } })
+      .mockImplementationOnce(
+        () =>
+          new Promise(resolve => {
+            resolveSilentFetch = resolve;
+          })
+      )
+      .mockResolvedValueOnce({
+        done: true,
+        body: { data: [taskRow({ name: 'New filtered result' })], total: 1 },
+      });
+
+    const { findByTestId, getByText, rerender } = render(<RecurringTasksPage />);
+    await findByTestId('name-t1');
+
+    mocks.state.taskDrawerReducer = { showTaskDrawer: true, selectedTaskId: 't1' };
+    rerender(<RecurringTasksPage />);
+    mocks.state.taskDrawerReducer = { showTaskDrawer: false, selectedTaskId: 't1' };
+    await act(async () => {
+      rerender(<RecurringTasksPage />);
+    });
+
+    await act(async () => {
+      fireEvent.click(getByText('Change filter'));
+    });
+    expect((await findByTestId('name-t1')).textContent).toBe('New filtered result');
+
+    await act(async () => {
+      resolveSilentFetch({
+        done: true,
+        body: { data: [taskRow({ name: 'Stale schedule result' })], total: 1 },
+      });
+    });
+
+    expect((await findByTestId('name-t1')).textContent).toBe('New filtered result');
   });
 });

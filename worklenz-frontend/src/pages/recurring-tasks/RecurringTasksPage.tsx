@@ -16,8 +16,8 @@ import { UpgradeOverlayCard, useUpgradeMaskBackground } from '@/components/upgra
 import { IRecurringMode } from '@/types/tasks/task-recurring-schedule';
 import { useSocket } from '@/socket/socketContext';
 import { SocketEvents } from '@/shared/socket-events';
+import { TASK_RECURRING_SCHEDULE_UPDATED_EVENT } from '@/shared/constants';
 import { useAppSelector } from '@/hooks/useAppSelector';
-import { decodeHtmlEntities } from '@/utils/html-entities';
 import { InlineMember } from '@/types/teamMembers/inlineMember.types';
 
 // Mirrors the backend's formatting in task-recurring-controller.ts (getRecurringTasks)
@@ -25,14 +25,16 @@ import { InlineMember } from '@/types/teamMembers/inlineMember.types';
 const formatEstTimeString = (totalMinutes: number): string =>
   `${~~(totalMinutes / 60)}h ${totalMinutes % 60}m`;
 
-const mapInlineMembersToAssignees = (members: InlineMember[]): IRecurringTaskAssignee[] =>
+const mapInlineMembersToAssignees = (
+  members: Array<Partial<IRecurringTaskAssignee>>
+): IRecurringTaskAssignee[] =>
   members.map(member => ({
     team_member_id: member.team_member_id || '',
-    project_member_id: '',
-    name: decodeHtmlEntities(member.name || ''),
+    project_member_id: member.project_member_id || '',
+    name: member.name || '',
     avatar_url: member.avatar_url || '',
-    user_id: '',
-    email: '',
+    user_id: member.user_id || '',
+    email: member.email || '',
   }));
 
 const { Title } = Typography;
@@ -56,11 +58,16 @@ const RecurringTasksPage: React.FC = () => {
   const [sortField, setSortField] = React.useState<RecurringTasksSortField | null>(null);
   const [sortOrder, setSortOrder] = React.useState<'asc' | 'desc'>('asc');
   const [selectedPriorityIds, setSelectedPriorityIds] = React.useState<string[]>([]);
+  const fetchRequestIdRef = React.useRef(0);
 
   const fetchTasks = React.useCallback(
     async (currentPage: number, currentPageSize: number, options?: { silent?: boolean }) => {
-      if (!hasBusinessAccess) return;
-      if (!options?.silent) setLoading(true);
+      const requestId = ++fetchRequestIdRef.current;
+      if (!hasBusinessAccess) {
+        setLoading(false);
+        return;
+      }
+      setLoading(!options?.silent);
       try {
         const res = await recurringTasksListApiService.getRecurringTasks({
           index: currentPage,
@@ -73,17 +80,17 @@ const RecurringTasksPage: React.FC = () => {
           field: sortField || undefined,
           order: sortOrder,
         });
-        if (res.done) {
+        if (requestId === fetchRequestIdRef.current && res.done) {
           setTasks(res.body.data || []);
           setTotal(res.body.total || 0);
         }
       } catch {
-        if (!options?.silent) {
+        if (requestId === fetchRequestIdRef.current && !options?.silent) {
           setTasks([]);
           setTotal(0);
         }
       } finally {
-        if (!options?.silent) setLoading(false);
+        if (requestId === fetchRequestIdRef.current) setLoading(false);
       }
     },
     [filters, selectedPriorityIds, sortField, sortOrder, hasBusinessAccess]
@@ -114,7 +121,7 @@ const RecurringTasksPage: React.FC = () => {
 
     const handleNameChange = (data: { id?: string; name?: string } | null) => {
       if (!data?.id || data.name === undefined) return;
-      patchTask(data.id, { name: decodeHtmlEntities(data.name) });
+      patchTask(data.id, { name: data.name });
     };
 
     const handlePriorityChange = (
@@ -144,10 +151,15 @@ const RecurringTasksPage: React.FC = () => {
     };
 
     const handleAssigneesChange = (
-      data: { id?: string; names?: InlineMember[]; assignee_names?: InlineMember[] } | null
+      data: {
+        id?: string;
+        assignees?: Array<Partial<IRecurringTaskAssignee>>;
+        names?: InlineMember[];
+        assignee_names?: InlineMember[];
+      } | null
     ) => {
       if (!data?.id) return;
-      const members = data.assignee_names || data.names;
+      const members = data.assignees || data.assignee_names || data.names;
       if (!members) return;
       patchTask(data.id, { assignees: mapInlineMembersToAssignees(members) });
     };
@@ -196,6 +208,19 @@ const RecurringTasksPage: React.FC = () => {
     }
     wasShowingDrawerRef.current = showTaskDrawer;
   }, [showTaskDrawer, selectedDrawerTaskId, fetchTasks]);
+
+  React.useEffect(() => {
+    const handleScheduleUpdated = (event: Event) => {
+      const { taskId } = (event as CustomEvent<{ taskId?: string }>).detail || {};
+      if (!taskId || !tasksRef.current.some(task => task.id === taskId)) return;
+      fetchTasks(pageRef.current, pageSizeRef.current, { silent: true });
+    };
+
+    document.addEventListener(TASK_RECURRING_SCHEDULE_UPDATED_EVENT, handleScheduleUpdated);
+    return () => {
+      document.removeEventListener(TASK_RECURRING_SCHEDULE_UPDATED_EVENT, handleScheduleUpdated);
+    };
+  }, [fetchTasks]);
 
   const handlePageChange = (newPage: number, newPageSize: number) => {
     setPage(newPage);
