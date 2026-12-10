@@ -523,6 +523,8 @@
   "btAlertNone": "Keine",
   "btNoSelectionTitle": "Wählen Sie Projekte oder Teams aus",
   "btNoSelectionDescription": "Wählen Sie ein oder mehrere Projekte (oder ein Team) aus, um das ausgegebene Budget im Vergleich zum verbleibenden Budget anzuzeigen.",
+  "btCurrencyRatesUnavailable": "Wechselkurse sind nicht verfügbar. Bitte versuchen Sie es erneut.",
+  "btCurrencyConversionUnavailable": "Einige Projektwährungen konnten nicht in die Organisationswährung umgerechnet werden.",
   "velCalcAvg": "Durchschnittlich abgeschlossene Arbeit pro Sprint/Phase: Summe der abgeschlossenen Punkte (oder Aufgaben) ÷ Anzahl abgeschlossener Buckets.",
   "velCalcLast": "Abgeschlossene Arbeit im zuletzt abgeschlossenen Sprint oder in der letzten Phase.",
   "velCalcCommitment": "Durchschnitt von (abgeschlossen ÷ zugesagt) × 100 über abgeschlossene Sprints/Phasen mit einer Zusage.",

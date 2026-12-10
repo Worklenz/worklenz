@@ -17,10 +17,13 @@ export const convertBudgetTrackingSeries = (
   };
 
   const projects = [];
+  let overBudgetCount = 0;
   for (const project of series.projects) {
     const budget = convert(project.budget, project.currency);
     const spent = convert(project.spent, project.currency);
     if (budget === null || spent === null) return null;
+
+    if (project.has_budget && spent > budget) overBudgetCount += 1;
 
     const roundedBudget = round2(budget);
     const roundedSpent = round2(spent);
@@ -49,8 +52,7 @@ export const convertBudgetTrackingSeries = (
       total_budget: totalBudget,
       spent,
       remaining,
-      over_budget_count: budgetedProjects.filter(project => project.spent > project.budget)
-        .length,
+      over_budget_count: overBudgetCount,
       utilization_pct: totalBudget > 0 ? Math.round((spent / totalBudget) * 100) : 0,
     },
   };

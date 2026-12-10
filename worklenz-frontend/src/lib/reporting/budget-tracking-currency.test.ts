@@ -65,6 +65,31 @@ describe('convertBudgetTrackingSeries', () => {
     expect(convertBudgetTrackingSeries(series, 'EUR', { USD: 0.9 })).toBeNull();
   });
 
+  it('counts small overspends before rounding display amounts', () => {
+    const slightlyOverBudget: BudgetTrackingSeriesResponse = {
+      ...series,
+      projects: [
+        {
+          ...series.projects[0],
+          budget: 10,
+          spent: 10.004,
+        },
+      ],
+      kpis: {
+        ...series.kpis,
+        total_budget: 10,
+        spent: 10.004,
+        remaining: -0.004,
+        over_budget_count: 1,
+      },
+    };
+
+    const converted = convertBudgetTrackingSeries(slightlyOverBudget, 'USD', {});
+
+    expect(converted?.projects[0]).toMatchObject({ budget: 10, spent: 10 });
+    expect(converted?.kpis.over_budget_count).toBe(1);
+  });
+
   it('exports converted amounts and the organization currency safely', () => {
     const converted = convertBudgetTrackingSeries(series, 'CAD', { USD: 0.75 });
     expect(converted).not.toBeNull();

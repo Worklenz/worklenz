@@ -232,10 +232,10 @@ const BudgetTrackingPage: React.FC<BudgetTrackingPageProps> = ({
   const currencyRatesLoading = !hasCurrentCurrencyRatesResult;
   const reportData = useMemo(
     () =>
-      data && currencyRates
-        ? convertBudgetTrackingSeries(data, displayCurrency, currencyRates)
+      matchingData && currencyRates
+        ? convertBudgetTrackingSeries(matchingData, displayCurrency, currencyRates)
         : null,
-    [data, currencyRates, displayCurrency]
+    [matchingData, currencyRates, displayCurrency]
   );
 
   const loadTeams = useCallback(async () => {
@@ -444,7 +444,7 @@ const BudgetTrackingPage: React.FC<BudgetTrackingPageProps> = ({
   }, [matchingData, selectedProjectIds.length, selectedTeamIds, seededProjectsForTeamsRef, setAutomaticProjectIds]);
 
   const handleExport = async (format: AnalyticsExportFormat) => {
-    if (!data || !reportData) return;
+    if (!matchingData || !reportData) return;
     setExporting(true);
     try {
       const stamp = dayjs().format('YYYY-MM-DD');
@@ -617,7 +617,7 @@ const BudgetTrackingPage: React.FC<BudgetTrackingPageProps> = ({
         onRetry={() => setCurrencyRatesRetry(retry => retry + 1)}
       />
     );
-  } else if (data && currencyRates && !reportData) {
+  } else if (matchingData && currencyRates && !reportData) {
     body = (
       <ReportErrorState
         message={t('btCurrencyConversionUnavailable', {
@@ -626,9 +626,14 @@ const BudgetTrackingPage: React.FC<BudgetTrackingPageProps> = ({
         onRetry={() => setCurrencyRatesRetry(retry => retry + 1)}
       />
     );
-  } else if (loading || currencyRatesLoading || (data && !reportData)) {
+  } else if (
+    loading ||
+    currencyRatesLoading ||
+    (data && !matchingData) ||
+    (matchingData && !reportData)
+  ) {
     body = <ReportLoadingSkeleton />;
-  } else if (data && reportData) {
+  } else if (matchingData && reportData) {
     body = (
       <Space direction="vertical" size={16} style={{ width: '100%' }}>
         <BudgetTrackingKpiTiles kpis={reportData.kpis} currency={displayCurrency} />
@@ -671,7 +676,7 @@ const BudgetTrackingPage: React.FC<BudgetTrackingPageProps> = ({
       filters={filterBar}
       onExport={handleExport}
       exportLoading={exporting}
-      exportDisabled={!reportData || reportData.projects.length === 0}
+      exportDisabled={!matchingData || !reportData || reportData.projects.length === 0}
       schedule={{
         reportKind: 'budget-tracking',
         reportName: title,
