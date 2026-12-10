@@ -258,5 +258,6 @@
   "joinRequestFailed": "无法发送您的申请，请重试。",
   "joinMemberCount_one": "{{count}} 位成员",
   "joinMemberCount_other": "{{count}} 位成员",
-  "createNewWorkspaceInstead": "改为创建新的工作区"
+  "createNewWorkspaceInstead": "改为创建新的工作区",
+  "joinNotAvailable": "您的邮箱地址无法使用此工作区。"
 }

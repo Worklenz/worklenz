@@ -4,13 +4,8 @@
   "verifiedDomains": "Zweryfikowane domeny",
   "domain": "Domena",
   "domainPlaceholder": "przyklad.pl",
-  "methodDnsRecommended": "Rekord DNS (zalecane)",
-  "methodEmailAddress": "Mój adres e-mail",
   "addDomain": "Dodaj domenę",
   "domainAdded": "Dodano domenę.",
-  "method": "Metoda",
-  "methodDns": "Rekord DNS",
-  "methodEmail": "Adres e-mail",
   "status": "Stan",
   "statusVerified": "Zweryfikowano",
   "statusPending": "Oczekuje",
@@ -54,5 +49,13 @@
   "requestRejected": "Prośba odrzucona.",
   "noRequests": "Brak oczekujących próśb",
   "loadRequestsError": "Nie udało się wczytać próśb o dołączenie.",
-  "genericError": "Coś poszło nie tak. Spróbuj ponownie."
+  "genericError": "Coś poszło nie tak. Spróbuj ponownie.",
+  "errorInvalid": "Wpisz prawidłową domenę, na przykład acme.com.",
+  "errorPublicProvider": "Nie można zgłosić publicznych dostawców poczty, takich jak gmail.com.",
+  "errorPublicSuffix": "Nie można zgłosić tej domeny. Użyj domeny swojej firmy.",
+  "errorTaken": "Ta domena została już zweryfikowana przez inną organizację.",
+  "errorDuplicate": "Ta domena została już dodana.",
+  "errorDnsRecordNotFound": "Nie znaleźliśmy jeszcze rekordu DNS. Zmiany DNS mogą potrwać do 48 godzin.",
+  "errorDnsLookupFailed": "Nie udało się sprawdzić rekordu DNS. Spróbuj ponownie za kilka minut.",
+  "errorNoLongerValid": "Ta prośba nie jest już ważna przy obecnych ustawieniach domeny."
 }

@@ -1,3 +1,4 @@
+import { linkOAuthProvider } from "../../shared/link-oauth-provider";
 import { withRegistrationContext } from "../../shared/registration-context";
 import { Strategy as CustomStrategy } from "passport-custom";
 import { Request } from "express";
@@ -179,10 +180,7 @@ async function handleAppleMobileAuth(req: Request, done: any) {
 
       // Update apple_id if not set (email-first signup scenario)
       if (!user.apple_id) {
-        await db.query(
-          "UPDATE users SET apple_id = $1 WHERE id = $2;",
-          [appleId, user.id]
-        );
+        await linkOAuthProvider(user.id, "apple_id", appleId);
         user.apple_id = appleId;
       }
 

@@ -49,4 +49,14 @@ describe("runDomainRecheck", () => {
     expect(mockLockClient.query).toHaveBeenLastCalledWith("SELECT pg_advisory_unlock($1);", [expect.any(Number)]);
     expect(mockLockClient.release).toHaveBeenCalledWith(false);
   });
+
+  it("keeps a domain verified when the lookup itself fails", async () => {
+    lock(true);
+    mockLockClient.query.mockResolvedValue({ rows: [] }); // unlock
+    query.mockResolvedValueOnce({ rows: [{ id: "d1", domain: "slow.com", verification_token: "t1" }] });
+    const check = jest.fn().mockRejectedValue(Object.assign(new Error("timeout"), { code: "ETIMEOUT" }));
+
+    expect(await runDomainRecheck(check)).toBe(0);
+    expect(query).toHaveBeenCalledTimes(1); // only the select: nothing was updated
+  });
 });

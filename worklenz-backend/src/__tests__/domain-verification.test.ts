@@ -1,7 +1,14 @@
 jest.mock("../config/db", () => ({ __esModule: true, default: { query: jest.fn() } }));
+const mockResolveTxt = jest.fn();
+jest.mock("dns", () => ({
+  promises: {
+    Resolver: jest.fn(() => ({ resolveTxt: mockResolveTxt })),
+  },
+}));
 
 import db from "../config/db";
 import {
+  checkDnsChallenge,
   checkDomainClaimable,
   createDomainChallengeToken,
   dnsChallengeRecord,
@@ -71,5 +78,24 @@ describe("challenge", () => {
       type: "TXT",
       value: "worklenz-verification=abc",
     });
+  });
+});
+
+describe("checkDnsChallenge", () => {
+  const dnsError = (code: string) => Object.assign(new Error(code), { code });
+
+  it("matches a record split into chunks", async () => {
+    mockResolveTxt.mockResolvedValueOnce([["worklenz-verification=", "abc"]]);
+    expect(await checkDnsChallenge("acme.com", "abc")).toBe(true);
+  });
+
+  it.each(["ENOTFOUND", "ENODATA"])("reports the record as absent on %s", async code => {
+    mockResolveTxt.mockRejectedValueOnce(dnsError(code));
+    expect(await checkDnsChallenge("acme.com", "abc")).toBe(false);
+  });
+
+  it.each(["ETIMEOUT", "ESERVFAIL"])("throws on %s instead of claiming the record is gone", async code => {
+    mockResolveTxt.mockRejectedValueOnce(dnsError(code));
+    await expect(checkDnsChallenge("acme.com", "abc")).rejects.toThrow(code);
   });
 });

@@ -4,13 +4,8 @@
   "verifiedDomains": "Verified domains",
   "domain": "Domain",
   "domainPlaceholder": "example.com",
-  "methodDnsRecommended": "DNS record (recommended)",
-  "methodEmailAddress": "My email address",
   "addDomain": "Add domain",
   "domainAdded": "Domain added.",
-  "method": "Method",
-  "methodDns": "DNS record",
-  "methodEmail": "Email address",
   "status": "Status",
   "statusVerified": "Verified",
   "statusPending": "Pending",
@@ -54,5 +49,13 @@
   "requestRejected": "Request rejected.",
   "noRequests": "No pending requests",
   "loadRequestsError": "Could not load join requests.",
-  "genericError": "Something went wrong. Please try again."
+  "genericError": "Something went wrong. Please try again.",
+  "errorInvalid": "Enter a valid domain, for example acme.com.",
+  "errorPublicProvider": "Public email providers such as gmail.com cannot be claimed.",
+  "errorPublicSuffix": "This domain cannot be claimed. Use your company's own domain.",
+  "errorTaken": "This domain is already verified by another organization.",
+  "errorDuplicate": "This domain was already added.",
+  "errorDnsRecordNotFound": "We could not find the DNS record yet. DNS changes can take up to 48 hours.",
+  "errorDnsLookupFailed": "We could not look up the DNS record. Please try again in a few minutes.",
+  "errorNoLongerValid": "This request is no longer valid for your domain settings."
 }

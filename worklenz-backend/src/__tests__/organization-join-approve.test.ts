@@ -1,4 +1,13 @@
-jest.mock("../config/db", () => ({ __esModule: true, default: { query: jest.fn() } }));
+jest.mock("../config/db", () => {
+  const query = jest.fn();
+  const release = jest.fn();
+  // The approval runs on one dedicated client; its statements share the query mock.
+  const connect = jest.fn(async () => ({
+    query: (sql: string, params?: unknown[]) => (/^(BEGIN|COMMIT|ROLLBACK)$/.test(sql) ? Promise.resolve({}) : query(sql, params)),
+    release,
+  }));
+  return { __esModule: true, default: { query, pool: { connect } } };
+});
 jest.mock("../shared/email", () => ({ sendEmail: jest.fn() }));
 jest.mock("../controllers/team-members-controller", () => ({ __esModule: true, default: { create: jest.fn() } }));
 
@@ -46,6 +55,7 @@ describe("OrganizationJoinController.approve", () => {
 
     expect(res.body.done).toBe(true);
     const update = query.mock.calls[2];
+    expect(query.mock.calls[0][0]).toContain("FOR UPDATE OF jr");
     expect(update[0]).toContain("SET status = 'APPROVED'");
     expect(update[1]).toEqual(["req-1", "admin-1", "team-1"]);
   });

@@ -29,9 +29,8 @@
  *     self-hosted installs).
  *   - set_active_team no longer nulls active_team for a user who owns no team.
  *
- * Rollback: set INVITE_FIRST_SIGNUP off in the application; the legacy path is unchanged.
- * down() drops the helpers and restores the functions from 1791775639912 / 1769754554000
- * only as far as the claim-guard wrappers need them, see below.
+ * Rollback: set INVITE_FIRST_SIGNUP off in the application, or run down(), which restores the
+ * previous functions (kept under a _pre_onboarding name).
  */
 
 /** @type {import('node-pg-migrate').ColumnDefinitions | undefined} */
@@ -40,6 +39,12 @@ exports.shorthands = undefined;
 /** @param {import('node-pg-migrate').MigrationBuilder} pgm */
 exports.up = async (pgm) => {
   pgm.sql(`
+-- Keep the previous definitions so down() can restore them.
+ALTER FUNCTION register_user_before_claim_guard(json) RENAME TO register_user_pre_onboarding;
+ALTER FUNCTION register_google_user_before_claim_guard(json) RENAME TO register_google_user_pre_onboarding;
+ALTER FUNCTION register_apple_user_before_claim_guard(json) RENAME TO register_apple_user_pre_onboarding;
+ALTER FUNCTION set_active_team(uuid, uuid) RENAME TO set_active_team_pre_onboarding;
+
 -- Creates the organization, team, default roles and owner membership for a user, and starts the
 -- cloud trial. Shared by every registration path and reusable for explicit workspace creation.
 CREATE OR REPLACE FUNCTION create_signup_workspace(_user_id uuid, _org_name text, _team_name text,
@@ -388,11 +393,17 @@ $$;
 
 /** @param {import('node-pg-migrate').MigrationBuilder} pgm */
 exports.down = async (pgm) => {
-  // The registration functions are replaced in place and the previous bodies live in earlier
-  // migrations. Dropping the helpers is only safe once those are restored, so down() is a no-op
-  // for them; disable the feature with INVITE_FIRST_SIGNUP=false instead.
   pgm.sql(`
-    -- intentionally empty: see header comment
-    SELECT 1;
+    DROP FUNCTION register_user_before_claim_guard(json);
+    ALTER FUNCTION register_user_pre_onboarding(json) RENAME TO register_user_before_claim_guard;
+    DROP FUNCTION register_google_user_before_claim_guard(json);
+    ALTER FUNCTION register_google_user_pre_onboarding(json) RENAME TO register_google_user_before_claim_guard;
+    DROP FUNCTION register_apple_user_before_claim_guard(json);
+    ALTER FUNCTION register_apple_user_pre_onboarding(json) RENAME TO register_apple_user_before_claim_guard;
+    DROP FUNCTION set_active_team(uuid, uuid);
+    ALTER FUNCTION set_active_team_pre_onboarding(uuid, uuid) RENAME TO set_active_team;
+    DROP FUNCTION claim_pending_invitations_by_email(uuid, text);
+    DROP FUNCTION claim_signup_invitation(uuid, uuid, uuid);
+    DROP FUNCTION create_signup_workspace(uuid, text, text, text, text);
   `);
 };

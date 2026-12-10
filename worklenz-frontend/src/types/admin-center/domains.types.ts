@@ -1,4 +1,4 @@
-export type DomainVerificationMethod = 'DNS_TXT' | 'EMAIL';
+export type DomainVerificationMethod = 'DNS_TXT';
 export type DomainStatus = 'PENDING' | 'VERIFIED' | 'FAILED';
 export type DomainJoinPolicy = 'OFF' | 'REQUEST';
 

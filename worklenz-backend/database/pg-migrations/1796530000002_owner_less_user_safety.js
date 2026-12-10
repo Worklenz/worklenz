@@ -9,8 +9,9 @@
  *  - remove_team_member reset the removed user's active_team to a team they own, i.e. NULL for an
  *    invitee, which leaves them with no session. It now falls back to another membership.
  *
- * Both bodies are the latest definitions (1758412804000 and 1790768082889) with only the
- * lookups below changed.
+ * Both bodies are the latest definitions (the up() of 1758412804000 and of 1790768082889) with
+ * only the lookups changed. The previous functions are kept under a _pre_onboarding name so down()
+ * restores them exactly.
  */
 
 /** @type {import('node-pg-migrate').ColumnDefinitions | undefined} */
@@ -19,6 +20,9 @@ exports.shorthands = undefined;
 /** @param {import('node-pg-migrate').MigrationBuilder} pgm */
 exports.up = (pgm) => {
   pgm.sql(`
+ALTER FUNCTION create_new_team(text, uuid) RENAME TO create_new_team_pre_onboarding;
+ALTER FUNCTION remove_team_member(uuid, uuid, uuid) RENAME TO remove_team_member_pre_onboarding;
+
 CREATE OR REPLACE FUNCTION create_new_team(_name text, _user_id uuid) RETURNS json
     LANGUAGE plpgsql
 AS
@@ -108,15 +112,25 @@ BEGIN
         'TEAM_MEMBER_REMOVED'
     );
 
+    DELETE FROM team_members WHERE id = _id AND team_id = _team_id;
+
     RETURN JSON_BUILD_OBJECT(
-        'user_id', _removed_user_id
+        'id', _removed_user_id,
+        'user_id', _removed_user_id,
+        'team', _removed_team_name,
+        'socket_id', (SELECT socket_id FROM users WHERE id = _removed_user_id)
     );
 END
 $$;
   `);
 };
 
-/** @param {import('node-pg-migrate').MigrationBuilder} _pgm */
-exports.down = (_pgm) => {
-  // Function replacement; the previous bodies live in 1758412804000 and 1790768082889.
+/** @param {import('node-pg-migrate').MigrationBuilder} pgm */
+exports.down = (pgm) => {
+  pgm.sql(`
+    DROP FUNCTION create_new_team(text, uuid);
+    ALTER FUNCTION create_new_team_pre_onboarding(text, uuid) RENAME TO create_new_team;
+    DROP FUNCTION remove_team_member(uuid, uuid, uuid);
+    ALTER FUNCTION remove_team_member_pre_onboarding(uuid, uuid, uuid) RENAME TO remove_team_member;
+  `);
 };

@@ -1,4 +1,5 @@
 import createError from "http-errors";
+import { isWorkspaceLessAllowedPath } from "./shared/workspace-less-access";
 import express, { NextFunction, Request, Response } from "express";
 import path from "path";
 import cookieParser from "cookie-parser";
@@ -252,21 +253,6 @@ app.use(skipForMcp(passport.session()));
 
 // Flash messages
 app.use(flash());
-
-const WORKSPACE_LESS_ALLOWED_PREFIXES = [
-  "/settings/setup",
-  "/settings/profile",
-  "/onboarding/account-setup",
-  "/onboarding/discover",
-  "/onboarding/join",
-  "/project-templates/worklenz-templates",
-  "/teams/invites",
-];
-
-function isWorkspaceLessAllowedPath(path: string, method: string): boolean {
-  if (method !== "GET" && method !== "POST") return false;
-  return WORKSPACE_LESS_ALLOWED_PREFIXES.some(prefix => path === prefix || path.startsWith(`${prefix}/`));
-}
 
 // Auth check middleware
 async function isLoggedIn(req: Request, res: Response, next: NextFunction) {

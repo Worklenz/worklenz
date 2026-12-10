@@ -27,6 +27,20 @@ exports.up = (pgm) => {
     DECLARE
         _result JSON;
     BEGIN
+        -- A user can gain a membership while having no active team (an approved join request adds
+        -- them directly). The base function needs a team, so pick one first.
+        UPDATE users u
+        SET active_team = (SELECT tm.team_id
+                           FROM team_members tm
+                           WHERE tm.user_id = u.id
+                             AND tm.active IS TRUE
+                           ORDER BY tm.created_at
+                           LIMIT 1)
+        WHERE u.id = _id
+          AND u.active_team IS NULL
+          AND NOT EXISTS(SELECT 1 FROM teams WHERE user_id = u.id)
+          AND EXISTS(SELECT 1 FROM team_members tm WHERE tm.user_id = u.id AND tm.active IS TRUE);
+
         IF EXISTS(SELECT 1 FROM users WHERE id = _id AND active_team IS NULL)
             AND NOT EXISTS(SELECT 1 FROM teams WHERE user_id = _id)
             AND NOT EXISTS(SELECT 1 FROM team_members WHERE user_id = _id AND active IS TRUE)

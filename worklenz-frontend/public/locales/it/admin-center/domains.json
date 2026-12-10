@@ -4,13 +4,8 @@
   "verifiedDomains": "Domini verificati",
   "domain": "Dominio",
   "domainPlaceholder": "esempio.it",
-  "methodDnsRecommended": "Record DNS (consigliato)",
-  "methodEmailAddress": "Il mio indirizzo email",
   "addDomain": "Aggiungi dominio",
   "domainAdded": "Dominio aggiunto.",
-  "method": "Metodo",
-  "methodDns": "Record DNS",
-  "methodEmail": "Indirizzo email",
   "status": "Stato",
   "statusVerified": "Verificato",
   "statusPending": "In sospeso",
@@ -54,5 +49,13 @@
   "requestRejected": "Richiesta rifiutata.",
   "noRequests": "Nessuna richiesta in sospeso",
   "loadRequestsError": "Impossibile caricare le richieste di adesione.",
-  "genericError": "Qualcosa è andato storto. Riprova."
+  "genericError": "Qualcosa è andato storto. Riprova.",
+  "errorInvalid": "Inserisci un dominio valido, ad esempio acme.com.",
+  "errorPublicProvider": "I provider di posta pubblici come gmail.com non possono essere rivendicati.",
+  "errorPublicSuffix": "Questo dominio non può essere rivendicato. Usa il dominio della tua azienda.",
+  "errorTaken": "Questo dominio è già stato verificato da un'altra organizzazione.",
+  "errorDuplicate": "Questo dominio è già stato aggiunto.",
+  "errorDnsRecordNotFound": "Non abbiamo ancora trovato il record DNS. Le modifiche DNS possono richiedere fino a 48 ore.",
+  "errorDnsLookupFailed": "Non è stato possibile controllare il record DNS. Riprova tra qualche minuto.",
+  "errorNoLongerValid": "Questa richiesta non è più valida per le impostazioni del tuo dominio."
 }

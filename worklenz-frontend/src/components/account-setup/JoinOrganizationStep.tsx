@@ -14,12 +14,6 @@ interface JoinOrganizationStepProps {
   isActive: boolean;
 }
 
-const getErrorMessage = (error: unknown): string | null => {
-  const message = (error as { response?: { data?: { message?: string } } })?.response?.data
-    ?.message;
-  return typeof message === 'string' ? message : null;
-};
-
 export const JoinOrganizationStep: React.FC<JoinOrganizationStepProps> = ({
   onDiscovered,
   onCreateOwn,
@@ -63,8 +57,7 @@ export const JoinOrganizationStep: React.FC<JoinOrganizationStepProps> = ({
       });
       if (res.done) {
         setSuccessMessage(
-          res.message ||
-            t('joinRequestSent', { defaultValue: 'Request sent. An admin will review it.' })
+          t('joinRequestSent', { defaultValue: 'Request sent. An admin will review it.' })
         );
         setOrganizations(prev =>
           prev.map(org =>
@@ -72,15 +65,21 @@ export const JoinOrganizationStep: React.FC<JoinOrganizationStepProps> = ({
           )
         );
       } else {
+        const isUnavailable = (res.body as { code?: string } | null)?.code === 'NOT_AVAILABLE';
         setErrorMessage(
-          res.message ||
-            t('joinRequestFailed', { defaultValue: 'Could not send your request. Please try again.' })
+          isUnavailable
+            ? t('joinNotAvailable', {
+                defaultValue: 'This workspace is not available for your email address.',
+              })
+            : t('joinRequestFailed', {
+                defaultValue: 'Could not send your request. Please try again.',
+              })
         );
       }
     } catch (error) {
+      logger.error('Failed to send join request', error);
       setErrorMessage(
-        getErrorMessage(error) ||
-          t('joinRequestFailed', { defaultValue: 'Could not send your request. Please try again.' })
+        t('joinRequestFailed', { defaultValue: 'Could not send your request. Please try again.' })
       );
     } finally {
       setSubmittingId(null);
@@ -112,8 +111,7 @@ export const JoinOrganizationStep: React.FC<JoinOrganizationStepProps> = ({
             showIcon
             message={successMessage}
             description={t('joinRequestSentHint', {
-              defaultValue:
-                'You can continue by creating your own workspace in the meantime.',
+              defaultValue: 'You can continue by creating your own workspace in the meantime.',
             })}
           />
         )}

@@ -13,6 +13,7 @@ import { OrganizationStep } from '@/components/account-setup/organization-step';
 import { ProjectStep } from '@/components/account-setup/project-step';
 import MembersStep from '@/components/account-setup/members-step';
 import { JoinOrganizationStep } from '@/components/account-setup/JoinOrganizationStep';
+import { EmailVerificationBanner } from '@/components/auth/EmailVerificationBanner';
 import {
   evt_account_setup_visit,
   evt_account_setup_complete,
@@ -516,6 +517,7 @@ const AccountSetup: React.FC = () => {
       {/* Body */}
       <div className="wiz-body">
         <div className="wiz-page-wrap">
+          <EmailVerificationBanner />
           <JoinOrganizationStep
             isActive={isJoinStepActive}
             onDiscovered={setIsJoinStepActive}

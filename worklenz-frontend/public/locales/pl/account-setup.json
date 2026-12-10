@@ -260,5 +260,6 @@
   "joinMemberCount_other": "{{count}} członka",
   "createNewWorkspaceInstead": "Utwórz zamiast tego nowy obszar roboczy",
   "joinMemberCount_few": "{{count}} członków",
-  "joinMemberCount_many": "{{count}} członków"
+  "joinMemberCount_many": "{{count}} członków",
+  "joinNotAvailable": "Ten obszar roboczy nie jest dostępny dla Twojego adresu e-mail."
 }

@@ -96,7 +96,13 @@ export async function sendEmailVerification(userId: string, email: string, name:
         </p>
         <p style="font-size:12px;color:#595959">This link expires in 48 hours. If you did not create a Worklenz account, you can ignore this email.</p>
       </div>`;
-    await sendEmail({ to: [email], subject: "Confirm your Worklenz email address", html });
+    await sendEmail({
+      to: [email],
+      subject: "Confirm your Worklenz email address",
+      html,
+      // The link alone confirms the address, so it must not be readable from email_logs.
+      logHtml: html.split(url).join("[verification link removed]"),
+    });
     return true;
   } catch {
     return false;

@@ -258,5 +258,6 @@
   "joinRequestFailed": "Kërkesa nuk u dërgua dot. Ju lutemi provoni përsëri.",
   "joinMemberCount_one": "{{count}} anëtar",
   "joinMemberCount_other": "{{count}} anëtarë",
-  "createNewWorkspaceInstead": "Krijo një hapësirë të re pune në vend të kësaj"
+  "createNewWorkspaceInstead": "Krijo një hapësirë të re pune në vend të kësaj",
+  "joinNotAvailable": "Kjo hapësirë pune nuk është e disponueshme për adresën tuaj të email-it."
 }

@@ -7,7 +7,7 @@ import { log_error } from "../shared/utils";
 /**
  * Weekly re-check of DNS-verified domains. A domain whose challenge record has disappeared (record
  * removed, domain transferred or lapsed) goes back to PENDING so it stops offering the organization
- * to new signups. Domains verified by an admin's own email are not re-checked here.
+ * to new signups. A failed lookup (resolver timeout or error) changes nothing.
  *
  * Advisory-locked so only one server instance sweeps per tick.
  */
@@ -40,7 +40,13 @@ export async function runDomainRecheck(
     );
 
     for (const row of due.rows) {
-      const stillThere = await checkChallenge(row.domain, row.verification_token);
+      let stillThere: boolean;
+      try {
+        stillThere = await checkChallenge(row.domain, row.verification_token);
+      } catch (error) {
+        log_error(error); // lookup failed: keep the domain as it is and try again next sweep
+        continue;
+      }
       if (stillThere) {
         await db.query("UPDATE organization_domains SET last_checked_at = CURRENT_TIMESTAMP WHERE id = $1;", [row.id]);
       } else {

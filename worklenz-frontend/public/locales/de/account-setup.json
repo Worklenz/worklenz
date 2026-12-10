@@ -258,5 +258,6 @@
   "joinRequestFailed": "Ihre Anfrage konnte nicht gesendet werden. Bitte versuchen Sie es erneut.",
   "joinMemberCount_one": "{{count}} Mitglied",
   "joinMemberCount_other": "{{count}} Mitglieder",
-  "createNewWorkspaceInstead": "Stattdessen einen neuen Arbeitsbereich erstellen"
+  "createNewWorkspaceInstead": "Stattdessen einen neuen Arbeitsbereich erstellen",
+  "joinNotAvailable": "Dieser Workspace ist für deine E-Mail-Adresse nicht verfügbar."
 }

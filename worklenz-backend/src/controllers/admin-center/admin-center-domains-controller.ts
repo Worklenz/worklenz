@@ -9,9 +9,9 @@ import {
   checkDomainClaimable,
   createDomainChallengeToken,
   dnsChallengeRecord,
-  emailDomain,
   normalizeDomain,
 } from "../../shared/domain-verification";
+import { log_error } from "../../shared/utils";
 import WorklenzControllerBase from "../worklenz-controller-base";
 
 const CLAIM_REJECTION_MESSAGES = {
@@ -21,7 +21,6 @@ const CLAIM_REJECTION_MESSAGES = {
 } as const;
 
 const JOIN_POLICIES = ["OFF", "REQUEST"];
-const VERIFICATION_METHODS = ["DNS_TXT", "EMAIL"];
 
 interface IDomainRow {
   id: string;
@@ -35,6 +34,12 @@ interface IDomainRow {
   check_expires_at: string;
   created_at: string;
 }
+
+const TAKEN_MESSAGE = "This domain is already verified by another organization.";
+
+/** A refusal with a code the frontend translates; the message is the English fallback. */
+const refuse = (res: IWorkLenzResponse, code: string, message: string) =>
+  res.status(200).send(new ServerResponse(false, { code }, message));
 
 /** Domain claims for the organization of the signed-in owner/admin. */
 export default class AdminCenterDomainsController extends WorklenzControllerBase {
@@ -76,46 +81,41 @@ export default class AdminCenterDomainsController extends WorklenzControllerBase
     if (!organizationId) return res.status(200).send(new ServerResponse(false, null, "Organization not found."));
 
     const domain = normalizeDomain(req.body?.domain);
-    const method = req.body?.verification_method ?? "DNS_TXT";
-    if (!domain) return res.status(200).send(new ServerResponse(false, null, CLAIM_REJECTION_MESSAGES.INVALID));
-    if (!VERIFICATION_METHODS.includes(method))
-      return res.status(200).send(new ServerResponse(false, null, "Unsupported verification method."));
+    if (!domain) return refuse(res, "INVALID", CLAIM_REJECTION_MESSAGES.INVALID);
+    // DNS is the only proof: a single mailbox on a domain does not show control of the domain, and a
+    // verified domain is exclusive to one organization.
+    if ((req.body?.verification_method ?? "DNS_TXT") !== "DNS_TXT")
+      return refuse(res, "UNSUPPORTED_METHOD", "Domains are verified with a DNS record.");
 
     const claimable = await checkDomainClaimable(domain);
-    if (!claimable.ok) return res.status(200).send(new ServerResponse(false, null, CLAIM_REJECTION_MESSAGES[claimable.reason]));
+    if (!claimable.ok) return refuse(res, claimable.reason, CLAIM_REJECTION_MESSAGES[claimable.reason]);
 
     const taken = await db.query(
       "SELECT 1 FROM organization_domains WHERE domain = $1 AND status = 'VERIFIED' AND organization_id <> $2;",
       [domain, organizationId],
     );
-    if (taken.rowCount)
-      return res.status(200).send(new ServerResponse(false, null, "This domain is already verified by another organization."));
+    if (taken.rowCount) return refuse(res, "TAKEN", TAKEN_MESSAGE);
 
     const inserted = await db.query(
       `INSERT INTO organization_domains (organization_id, domain, verification_method, verification_token, created_by)
-       VALUES ($1, $2, $3, $4, $5)
+       VALUES ($1, $2, 'DNS_TXT', $3, $4)
        ON CONFLICT (organization_id, domain) DO NOTHING
        RETURNING id;`,
-      [organizationId, domain, method, createDomainChallengeToken(), req.user?.id],
+      [organizationId, domain, createDomainChallengeToken(), req.user?.id],
     );
-    if (!inserted.rowCount) return res.status(200).send(new ServerResponse(false, null, "This domain was already added."));
+    if (!inserted.rowCount) return refuse(res, "DUPLICATE", "This domain was already added.");
 
-    const id = inserted.rows[0].id as string;
-    // Email proof needs no waiting: the admin's own verified address on the domain is the proof.
-    if (method === "EMAIL") return this.verifyById(req, res, organizationId, id);
-
-    return this.respondWithDomain(res, organizationId, id);
+    return this.respondWithDomain(res, organizationId, inserted.rows[0].id as string);
   }
 
   @HandleExceptions()
   public static async verify(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
     const organizationId = await this.getOrganizationId(req);
     if (!organizationId) return res.status(200).send(new ServerResponse(false, null, "Organization not found."));
-    return this.verifyById(req, res, organizationId, req.params.id);
+    return this.verifyById(res, organizationId, req.params.id);
   }
 
   private static async verifyById(
-    req: IWorkLenzRequest,
     res: IWorkLenzResponse,
     organizationId: string,
     id: string,
@@ -128,21 +128,12 @@ export default class AdminCenterDomainsController extends WorklenzControllerBase
     if (!row) return res.status(404).send(new ServerResponse(false, null, "Domain not found."));
     if (row.status === "VERIFIED") return this.respondWithDomain(res, organizationId, id);
 
-    let proven = false;
-    if (row.verification_method === "EMAIL") {
-      const actor = await db.query(
-        "SELECT email, (email_verified_at IS NOT NULL) AS verified FROM users WHERE id = $1;",
-        [req.user?.id],
-      );
-      const [user] = actor.rows;
-      if (!user?.verified || emailDomain(user.email) !== row.domain) {
-        return res
-          .status(200)
-          .send(new ServerResponse(false, null, `Your own verified email address must be on ${row.domain} to prove ownership.`));
-      }
-      proven = true;
-    } else {
+    let proven: boolean;
+    try {
       proven = await checkDnsChallenge(row.domain, row.verification_token);
+    } catch (error) {
+      log_error(error);
+      return refuse(res, "DNS_LOOKUP_FAILED", "We could not look up the DNS record. Please try again in a few minutes.");
     }
 
     if (!proven) {
@@ -154,9 +145,7 @@ export default class AdminCenterDomainsController extends WorklenzControllerBase
          WHERE id = $1;`,
         [id],
       );
-      return res
-        .status(200)
-        .send(new ServerResponse(false, null, "We could not find the DNS record yet. DNS changes can take up to 48 hours."));
+      return refuse(res, "DNS_RECORD_NOT_FOUND", "We could not find the DNS record yet. DNS changes can take up to 48 hours.");
     }
 
     try {
@@ -169,8 +158,7 @@ export default class AdminCenterDomainsController extends WorklenzControllerBase
       );
     } catch (error) {
       // organization_domains_verified_domain_uindex: another organization verified it first.
-      if ((error as { code?: string }).code === "23505")
-        return res.status(200).send(new ServerResponse(false, null, "This domain is already verified by another organization."));
+      if ((error as { code?: string }).code === "23505") return refuse(res, "TAKEN", TAKEN_MESSAGE);
       throw error;
     }
     return this.respondWithDomain(res, organizationId, id);

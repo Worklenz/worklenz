@@ -65,7 +65,11 @@ describe("withRegistrationContext", () => {
 
   it("cannot be overridden by client-supplied body keys", () => {
     delete process.env.INVITE_FIRST_SIGNUP;
-    const result = withRegistrationContext({ invite_first: "true", deployment_mode: "cloud" });
-    expect(result.invite_first).toBe("false");
+    process.env.WORKLENZ_DEPLOYMENT_MODE = "self_hosted";
+    expect(withRegistrationContext({ invite_first: "true", lazy_workspace: "true", deployment_mode: "cloud" })).toEqual({
+      invite_first: "false",
+      lazy_workspace: "false",
+      deployment_mode: "self_hosted",
+    });
   });
 });

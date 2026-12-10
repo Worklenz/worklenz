@@ -18,18 +18,31 @@ export async function ensureWorkspace(req: IWorkLenzRequest, organizationName?: 
 
   const name = sanitizePlainText(organizationName || "").trim() || sanitizePlainText(req.user?.name || "").trim() || "My workspace";
 
-  // Email/password accounts keep the TRIAL licence key; OAuth accounts never had one (the legacy
-  // registration looked up a misspelled key). The WHERE clause makes a double submit a no-op.
-  await db.query(
-    `SELECT create_signup_workspace(
-              u.id, $2, $2, $3,
-              CASE WHEN u.password IS NOT NULL AND BTRIM(u.password) <> '' THEN 'TRIAL' END)
-     FROM users u
-     WHERE u.id = $1
-       AND NOT EXISTS (SELECT 1 FROM teams WHERE user_id = u.id)
-       AND NOT EXISTS (SELECT 1 FROM team_members WHERE user_id = u.id AND active IS TRUE);`,
-    [userId, name, getDeploymentMode()],
-  );
+  const client = await db.pool.connect();
+  try {
+    await client.query("BEGIN");
+    // Serialises concurrent setup requests: the second one waits here, then sees the workspace the
+    // first one committed and creates nothing.
+    await client.query("SELECT 1 FROM users WHERE id = $1 FOR UPDATE;", [userId]);
+    // Email/password accounts keep the TRIAL licence key; OAuth accounts never had one (the legacy
+    // registration looked up a misspelled key).
+    await client.query(
+      `SELECT create_signup_workspace(
+                u.id, $2, $2, $3,
+                CASE WHEN u.password IS NOT NULL AND BTRIM(u.password) <> '' THEN 'TRIAL' END)
+       FROM users u
+       WHERE u.id = $1
+         AND NOT EXISTS (SELECT 1 FROM teams WHERE user_id = u.id)
+         AND NOT EXISTS (SELECT 1 FROM team_members WHERE user_id = u.id AND active IS TRUE);`,
+      [userId, name, getDeploymentMode()],
+    );
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
 
   const refreshed = await db.query("SELECT deserialize_user($1) AS user;", [userId]);
   const user = refreshed.rows[0]?.user;

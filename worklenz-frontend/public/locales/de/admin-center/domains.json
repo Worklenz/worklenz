@@ -4,13 +4,8 @@
   "verifiedDomains": "Verifizierte Domänen",
   "domain": "Domäne",
   "domainPlaceholder": "beispiel.de",
-  "methodDnsRecommended": "DNS-Eintrag (empfohlen)",
-  "methodEmailAddress": "Meine E-Mail-Adresse",
   "addDomain": "Domäne hinzufügen",
   "domainAdded": "Domäne hinzugefügt.",
-  "method": "Methode",
-  "methodDns": "DNS-Eintrag",
-  "methodEmail": "E-Mail-Adresse",
   "status": "Status",
   "statusVerified": "Verifiziert",
   "statusPending": "Ausstehend",
@@ -54,5 +49,13 @@
   "requestRejected": "Anfrage abgelehnt.",
   "noRequests": "Keine ausstehenden Anfragen",
   "loadRequestsError": "Beitrittsanfragen konnten nicht geladen werden.",
-  "genericError": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut."
+  "genericError": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
+  "errorInvalid": "Gib eine gültige Domain ein, zum Beispiel acme.com.",
+  "errorPublicProvider": "Öffentliche E-Mail-Anbieter wie gmail.com können nicht beansprucht werden.",
+  "errorPublicSuffix": "Diese Domain kann nicht beansprucht werden. Verwende die Domain deines Unternehmens.",
+  "errorTaken": "Diese Domain wurde bereits von einer anderen Organisation verifiziert.",
+  "errorDuplicate": "Diese Domain wurde bereits hinzugefügt.",
+  "errorDnsRecordNotFound": "Wir konnten den DNS-Eintrag noch nicht finden. DNS-Änderungen können bis zu 48 Stunden dauern.",
+  "errorDnsLookupFailed": "Wir konnten den DNS-Eintrag nicht abfragen. Bitte versuche es in ein paar Minuten erneut.",
+  "errorNoLongerValid": "Diese Anfrage ist mit deinen Domain-Einstellungen nicht mehr gültig."
 }

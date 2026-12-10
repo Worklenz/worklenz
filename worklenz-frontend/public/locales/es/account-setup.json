@@ -261,5 +261,6 @@
   "joinRequestFailed": "No se pudo enviar tu solicitud. Inténtalo de nuevo.",
   "joinMemberCount_one": "{{count}} miembro",
   "joinMemberCount_other": "{{count}} miembros",
-  "createNewWorkspaceInstead": "Crear un espacio de trabajo nuevo en su lugar"
+  "createNewWorkspaceInstead": "Crear un espacio de trabajo nuevo en su lugar",
+  "joinNotAvailable": "Este espacio de trabajo no está disponible para tu dirección de correo."
 }

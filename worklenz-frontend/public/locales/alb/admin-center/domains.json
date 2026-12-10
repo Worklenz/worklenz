@@ -4,13 +4,8 @@
   "verifiedDomains": "Domenet e verifikuara",
   "domain": "Domeni",
   "domainPlaceholder": "shembull.com",
-  "methodDnsRecommended": "Regjistrim DNS (rekomandohet)",
-  "methodEmailAddress": "Adresa ime e emailit",
   "addDomain": "Shto domen",
   "domainAdded": "Domeni u shtua.",
-  "method": "Metoda",
-  "methodDns": "Regjistrim DNS",
-  "methodEmail": "Adresa e emailit",
   "status": "Statusi",
   "statusVerified": "Verifikuar",
   "statusPending": "Në pritje",
@@ -54,5 +49,13 @@
   "requestRejected": "Kërkesa u refuzua.",
   "noRequests": "Asnjë kërkesë në pritje",
   "loadRequestsError": "Kërkesat për bashkim nuk u ngarkuan dot.",
-  "genericError": "Diçka shkoi keq. Ju lutemi provoni përsëri."
+  "genericError": "Diçka shkoi keq. Ju lutemi provoni përsëri.",
+  "errorInvalid": "Shkruani një domen të vlefshëm, për shembull acme.com.",
+  "errorPublicProvider": "Ofruesit publikë të email-it si gmail.com nuk mund të pretendohen.",
+  "errorPublicSuffix": "Ky domen nuk mund të pretendohet. Përdorni domenin e kompanisë suaj.",
+  "errorTaken": "Ky domen është verifikuar tashmë nga një organizatë tjetër.",
+  "errorDuplicate": "Ky domen është shtuar tashmë.",
+  "errorDnsRecordNotFound": "Nuk e gjetëm ende regjistrimin DNS. Ndryshimet në DNS mund të zgjasin deri në 48 orë.",
+  "errorDnsLookupFailed": "Nuk mundëm ta kontrollonim regjistrimin DNS. Provoni përsëri pas disa minutash.",
+  "errorNoLongerValid": "Kjo kërkesë nuk është më e vlefshme për cilësimet e domenit tuaj."
 }

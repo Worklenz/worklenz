@@ -1,3 +1,4 @@
+import { PoolClient } from "pg";
 import { IWorkLenzRequest } from "../interfaces/worklenz-request";
 import { IWorkLenzResponse } from "../interfaces/worklenz-response";
 
@@ -82,7 +83,7 @@ export default class OrganizationJoinController extends WorklenzControllerBase {
     if (!match)
       return res
         .status(200)
-        .send(new ServerResponse(false, null, "This workspace is not available for your email address."));
+        .send(new ServerResponse(false, { code: "NOT_AVAILABLE" }, "This workspace is not available for your email address."));
     if (match.request_pending)
       return res.status(200).send(new ServerResponse(true, null, "Your request is already waiting for approval."));
 
@@ -158,19 +159,41 @@ export default class OrganizationJoinController extends WorklenzControllerBase {
    */
   @HandleExceptions()
   public static async approve(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
-    const found = await db.query(
+    // The row stays locked until the decision is written, so a second approve or a reject waits and
+    // then finds the request no longer pending.
+    const client = await db.pool.connect();
+    try {
+      await client.query("BEGIN");
+      const response = await this.approveLocked(req, res, client);
+      await client.query("COMMIT");
+      return response;
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  private static async approveLocked(
+    req: IWorkLenzRequest,
+    res: IWorkLenzResponse,
+    client: PoolClient,
+  ): Promise<IWorkLenzResponse> {
+    const found = await client.query(
       `SELECT jr.id, jr.email, jr.user_id, jr.organization_id, u.email_verified_at
        FROM organization_join_requests jr
                 JOIN organizations o ON o.id = jr.organization_id
                 JOIN users u ON u.id = jr.user_id
-       WHERE jr.id = $1 AND o.user_id = $2 AND jr.status = 'PENDING';`,
+       WHERE jr.id = $1 AND o.user_id = $2 AND jr.status = 'PENDING'
+       FOR UPDATE OF jr;`,
       [req.params.id, req.user?.owner_id],
     );
     const request = found.rows[0];
     if (!request) return res.status(404).send(new ServerResponse(false, null, "Request not found."));
 
     // The domain may have been removed or the policy changed since the request was made.
-    const stillEligible = await db.query(
+    const stillEligible = await client.query(
       `SELECT 1
        FROM organization_domains d
        WHERE d.organization_id = $1
@@ -182,7 +205,7 @@ export default class OrganizationJoinController extends WorklenzControllerBase {
     if (!request.email_verified_at || !stillEligible.rowCount)
       return res
         .status(200)
-        .send(new ServerResponse(false, null, "This request is no longer valid for your domain settings."));
+        .send(new ServerResponse(false, { code: "NO_LONGER_VALID" }, "This request is no longer valid for your domain settings."));
 
     // Same pattern the member controller itself uses: it reads its input from req.body.
     req.body = { emails: [request.email], role_name: "Member" };
@@ -194,7 +217,7 @@ export default class OrganizationJoinController extends WorklenzControllerBase {
         .send(new ServerResponse(false, null, outcome.body?.message || "Could not add this person to the team."));
     }
 
-    await db.query(
+    await client.query(
       `UPDATE organization_join_requests
        SET status = 'APPROVED', decided_by = $2, decided_at = CURRENT_TIMESTAMP, team_id = $3
        WHERE id = $1;`,

@@ -8,7 +8,6 @@ import {
   Flex,
   Input,
   Popconfirm,
-  Radio,
   Select,
   Space,
   Table,
@@ -25,7 +24,6 @@ import { domainsApiService } from '@/api/admin-center/domains.api.service';
 import {
   DomainJoinPolicy,
   DomainStatus,
-  DomainVerificationMethod,
   IJoinRequest,
   IOrganizationDomain,
 } from '@/types/admin-center/domains.types';
@@ -37,10 +35,11 @@ const STATUS_COLORS: Record<DomainStatus, string> = {
   FAILED: 'error',
 };
 
-const getErrorMessage = (error: unknown): string | null => {
-  const text = (error as { response?: { data?: { message?: string } } })?.response?.data?.message;
-  return typeof text === 'string' ? text : null;
-};
+interface IActionResult {
+  done: boolean;
+  message?: string;
+  body?: unknown;
+}
 
 const formatDate = (value: string | null): string =>
   value ? new Date(value).toLocaleDateString() : '-';
@@ -57,11 +56,40 @@ export const DomainsPage: React.FC = () => {
   const [requestsError, setRequestsError] = useState(false);
 
   const [newDomain, setNewDomain] = useState('');
-  const [method, setMethod] = useState<DomainVerificationMethod>('DNS_TXT');
   const [isAdding, setIsAdding] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const genericError = t('genericError', { defaultValue: 'Something went wrong. Please try again.' });
+  const genericError = t('genericError', {
+    defaultValue: 'Something went wrong. Please try again.',
+  });
+
+  /** Translates the server's refusal code; unknown refusals (e.g. seat limits) keep its message. */
+  const getRefusalText = ({ body, message: serverMessage }: IActionResult): string => {
+    const messages: Record<string, string> = {
+      INVALID: t('errorInvalid', { defaultValue: 'Enter a valid domain, for example acme.com.' }),
+      PUBLIC_PROVIDER: t('errorPublicProvider', {
+        defaultValue: 'Public email providers such as gmail.com cannot be claimed.',
+      }),
+      PUBLIC_SUFFIX: t('errorPublicSuffix', {
+        defaultValue: "This domain cannot be claimed. Use your company's own domain.",
+      }),
+      TAKEN: t('errorTaken', {
+        defaultValue: 'This domain is already verified by another organization.',
+      }),
+      DUPLICATE: t('errorDuplicate', { defaultValue: 'This domain was already added.' }),
+      DNS_RECORD_NOT_FOUND: t('errorDnsRecordNotFound', {
+        defaultValue: 'We could not find the DNS record yet. DNS changes can take up to 48 hours.',
+      }),
+      DNS_LOOKUP_FAILED: t('errorDnsLookupFailed', {
+        defaultValue: 'We could not look up the DNS record. Please try again in a few minutes.',
+      }),
+      NO_LONGER_VALID: t('errorNoLongerValid', {
+        defaultValue: 'This request is no longer valid for your domain settings.',
+      }),
+    };
+    const code = (body as { code?: string } | null | undefined)?.code;
+    return (code && messages[code]) || serverMessage || genericError;
+  };
 
   const loadDomains = useCallback(async () => {
     setIsLoadingDomains(true);
@@ -98,10 +126,10 @@ export const DomainsPage: React.FC = () => {
     void loadRequests();
   }, [loadDomains, loadRequests]);
 
-  /** Runs an action returning an IServerResponse-like result and surfaces its message. */
+  /** Runs an action returning an IServerResponse-like result and reports the outcome. */
   const runAction = async (
     id: string | null,
-    action: () => Promise<{ done: boolean; message?: string }>,
+    action: () => Promise<IActionResult>,
     successText: string,
     onSuccess: () => Promise<void> | void
   ): Promise<boolean> => {
@@ -109,13 +137,14 @@ export const DomainsPage: React.FC = () => {
     try {
       const res = await action();
       if (res.done) {
-        void message.success(res.message || successText);
+        void message.success(successText);
         await onSuccess();
         return true;
       }
-      void message.error(res.message || genericError);
+      void message.error(getRefusalText(res));
     } catch (error) {
-      void message.error(getErrorMessage(error) || genericError);
+      logger.error('Domain action failed', error);
+      void message.error(genericError);
     } finally {
       setBusyId(null);
     }
@@ -128,7 +157,7 @@ export const DomainsPage: React.FC = () => {
     setIsAdding(true);
     const ok = await runAction(
       null,
-      () => domainsApiService.addDomain({ domain, verification_method: method }),
+      () => domainsApiService.addDomain({ domain, verification_method: 'DNS_TXT' }),
       t('domainAdded', { defaultValue: 'Domain added.' }),
       loadDomains
     );
@@ -180,7 +209,7 @@ export const DomainsPage: React.FC = () => {
       render: (_: string, record) => (
         <Flex vertical gap={8}>
           <Typography.Text strong>{record.domain}</Typography.Text>
-          {record.status === 'PENDING' && record.verification_method === 'DNS_TXT' && record.dns_record && (
+          {record.status === 'PENDING' && record.dns_record && (
             <Card
               size="small"
               style={{ background: token.colorFillQuaternary }}
@@ -196,23 +225,15 @@ export const DomainsPage: React.FC = () => {
                 {renderCopyRow(t('dnsType', { defaultValue: 'Type' }), record.dns_record.type)}
                 {renderCopyRow(t('dnsValue', { defaultValue: 'Value' }), record.dns_record.value)}
                 <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                  {t('dnsHint', { defaultValue: 'DNS changes can take up to 48 hours to propagate.' })}
+                  {t('dnsHint', {
+                    defaultValue: 'DNS changes can take up to 48 hours to propagate.',
+                  })}
                 </Typography.Text>
               </Flex>
             </Card>
           )}
         </Flex>
       ),
-    },
-    {
-      title: t('method', { defaultValue: 'Method' }),
-      dataIndex: 'verification_method',
-      key: 'method',
-      responsive: ['md'],
-      render: (value: DomainVerificationMethod) =>
-        value === 'DNS_TXT'
-          ? t('methodDns', { defaultValue: 'DNS record' })
-          : t('methodEmail', { defaultValue: 'Email address' }),
     },
     {
       title: t('status', { defaultValue: 'Status' }),
@@ -232,7 +253,10 @@ export const DomainsPage: React.FC = () => {
             disabled={busyId === record.id}
             aria-label={t('joinPolicy', { defaultValue: 'Join policy' })}
             options={[
-              { value: 'REQUEST', label: t('policyRequest', { defaultValue: 'Allow join requests' }) },
+              {
+                value: 'REQUEST',
+                label: t('policyRequest', { defaultValue: 'Allow join requests' }),
+              },
               { value: 'OFF', label: t('policyOff', { defaultValue: 'Off' }) },
             ]}
             onChange={next =>
@@ -272,7 +296,8 @@ export const DomainsPage: React.FC = () => {
           <Popconfirm
             title={t('deleteConfirmTitle', { defaultValue: 'Remove this domain?' })}
             description={t('deleteConfirmDescription', {
-              defaultValue: 'People with this email domain will no longer be able to request to join.',
+              defaultValue:
+                'People with this email domain will no longer be able to request to join.',
             })}
             okText={t('delete', { defaultValue: 'Delete' })}
             cancelText={t('cancel', { defaultValue: 'Cancel' })}
@@ -291,7 +316,10 @@ export const DomainsPage: React.FC = () => {
                 danger
                 size="small"
                 icon={<DeleteOutlined />}
-                aria-label={t('deleteDomain', { domain: record.domain, defaultValue: 'Delete {{domain}}' })}
+                aria-label={t('deleteDomain', {
+                  domain: record.domain,
+                  defaultValue: 'Delete {{domain}}',
+                })}
               />
             </Tooltip>
           </Popconfirm>
@@ -388,11 +416,12 @@ export const DomainsPage: React.FC = () => {
               onChange={e => setNewDomain(e.target.value)}
               onPressEnter={handleAdd}
             />
-            <Radio.Group value={method} onChange={e => setMethod(e.target.value as DomainVerificationMethod)}>
-              <Radio value="DNS_TXT">{t('methodDnsRecommended', { defaultValue: 'DNS record (recommended)' })}</Radio>
-              <Radio value="EMAIL">{t('methodEmailAddress', { defaultValue: 'My email address' })}</Radio>
-            </Radio.Group>
-            <Button type="primary" loading={isAdding} disabled={!newDomain.trim()} onClick={handleAdd}>
+            <Button
+              type="primary"
+              loading={isAdding}
+              disabled={!newDomain.trim()}
+              onClick={handleAdd}
+            >
               {t('addDomain', { defaultValue: 'Add domain' })}
             </Button>
           </Flex>
@@ -463,7 +492,9 @@ export const DomainsPage: React.FC = () => {
             pagination={false}
             scroll={{ x: 'max-content' }}
             locale={{
-              emptyText: <Empty description={t('noRequests', { defaultValue: 'No pending requests' })} />,
+              emptyText: (
+                <Empty description={t('noRequests', { defaultValue: 'No pending requests' })} />
+              ),
             }}
           />
         </Flex>

@@ -134,6 +134,8 @@ export interface IEmail {
   cc?: string[];
   subject: string;
   html: string;
+  /** Stored in email_logs instead of html, for messages that carry a secret link. */
+  logHtml?: string;
   attachments?: IEmailAttachment[];
 }
 
@@ -480,7 +482,7 @@ export async function sendEmailEnhanced(email: IEmail): Promise<IEmailResult> {
       const logId = await logEmailAttempt(
         recipient,
         options.subject,
-        options.html,
+        options.logHtml ?? options.html,
       );
       if (logId) {
         logIds.push(logId);

@@ -46,15 +46,22 @@ export function dnsChallengeRecord(domain: string, token: string): { name: strin
   return { name: `${DNS_CHALLENGE_LABEL}.${domain}`, type: "TXT", value: `${DNS_VALUE_PREFIX}${token}` };
 }
 
-/** True when any TXT record (chunks joined) at the challenge name equals the expected value. */
+/** Resolver answers that conclusively mean the record is not published. */
+const RECORD_ABSENT_CODES = ["ENOTFOUND", "ENODATA"];
+
+/**
+ * True when any TXT record (chunks joined) at the challenge name equals the expected value, false
+ * when the record is not there. Throws when the lookup itself failed (timeout, SERVFAIL, ...), since
+ * that says nothing about whether the record exists.
+ */
 export async function checkDnsChallenge(domain: string, token: string, timeoutMs = 5000): Promise<boolean> {
   const record = dnsChallengeRecord(domain, token);
   const resolver = new dns.Resolver({ timeout: timeoutMs, tries: 2 });
   try {
     const records = await resolver.resolveTxt(record.name);
     return records.some(chunks => chunks.join("").trim() === record.value);
-  } catch {
-    // NXDOMAIN, no TXT, timeout: the record is simply not there (yet).
-    return false;
+  } catch (error) {
+    if (RECORD_ABSENT_CODES.includes((error as { code?: string }).code ?? "")) return false;
+    throw error;
   }
 }
