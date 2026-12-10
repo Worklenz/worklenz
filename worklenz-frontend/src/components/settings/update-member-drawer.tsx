@@ -390,23 +390,23 @@ const UpdateMemberDrawer = ({
       setTeamMember(prev =>
         prev
           ? {
-              ...prev,
-              name: resolvedName,
-              job_title: savedJobTitle ?? undefined,
-              department_id: savedDepartmentId ?? undefined,
-              practice_id: savedPracticeId ?? undefined,
-              role_name: isOwnAccount ? prev.role_name : newRoleName,
-              reports_to_member_id: isOwnAccount
-                ? prev.reports_to_member_id
-                : savedManager ?? undefined,
-            }
+            ...prev,
+            name: resolvedName,
+            job_title: savedJobTitle ?? undefined,
+            department_id: savedDepartmentId ?? undefined,
+            practice_id: savedPracticeId ?? undefined,
+            role_name: isOwnAccount ? prev.role_name : newRoleName,
+            reports_to_member_id: isOwnAccount
+              ? prev.reports_to_member_id
+              : savedManager ?? undefined,
+          }
           : prev
       );
       setSelectedJobTitle(null);
-      setSaving(false);
       dispatch(setUpdateMemberDrawerOpen(false));
 
       const authorizeResponse = await authApiService.verify();
+
       if (authorizeResponse.authenticated) {
         setSession(authorizeResponse.user);
         dispatch(setUser(authorizeResponse.user));
