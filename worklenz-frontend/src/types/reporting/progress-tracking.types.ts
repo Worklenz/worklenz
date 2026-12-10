@@ -46,6 +46,7 @@ export interface IProgressTrackingQuery {
   confidence?: DeliveryConfidence | 'unset';
   percent_range?: ProgressTrackingPercentRange;
   has_blockers?: boolean;
+  include_archived?: boolean;
   field?: 'name' | 'client' | 'percent' | 'blocked' | 'confidence' | 'updated';
   order?: 'asc' | 'desc';
   page?: number;

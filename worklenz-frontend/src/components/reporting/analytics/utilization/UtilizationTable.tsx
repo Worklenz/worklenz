@@ -27,6 +27,36 @@ const fmtHours = (value: number): string => `${Number(value.toFixed(1))}h`;
 export const UtilizationTable: React.FC<UtilizationTableProps> = ({ members, loading }) => {
   const { t } = useTranslation('reporting-analytics');
   const { token } = theme.useToken();
+  const statusTagStyles = useMemo<Record<UtilizationStatus, React.CSSProperties>>(
+    () => ({
+      over: {
+        backgroundColor: token.colorErrorBg,
+        borderColor: token.colorErrorBorder,
+        color: token.colorErrorText,
+      },
+      optimal: {
+        backgroundColor: token.colorSuccessBg,
+        borderColor: token.colorSuccessBorder,
+        color: token.colorSuccessText,
+      },
+      under: {
+        backgroundColor: token.colorWarningBg,
+        borderColor: token.colorWarningBorder,
+        color: token.colorWarningText,
+      },
+    }),
+    [
+      token.colorErrorBg,
+      token.colorErrorBorder,
+      token.colorErrorText,
+      token.colorSuccessBg,
+      token.colorSuccessBorder,
+      token.colorSuccessText,
+      token.colorWarningBg,
+      token.colorWarningBorder,
+      token.colorWarningText,
+    ]
+  );
 
   const columns: ColumnsType<UtilizationMemberRow> = useMemo(
     () => [
@@ -63,7 +93,7 @@ export const UtilizationTable: React.FC<UtilizationTableProps> = ({ members, loa
         dataIndex: 'capacity_hours',
         key: 'capacity_hours',
         width: 110,
-        align: 'left',
+        align: 'right',
         sorter: (a, b) => a.capacity_hours - b.capacity_hours,
         render: (value: number) => fmtHours(value),
       },
@@ -72,7 +102,7 @@ export const UtilizationTable: React.FC<UtilizationTableProps> = ({ members, loa
         dataIndex: 'logged_hours',
         key: 'logged_hours',
         width: 110,
-        align: 'left',
+        align: 'right',
         sorter: (a, b) => a.logged_hours - b.logged_hours,
         render: (value: number) => <Text strong>{fmtHours(value)}</Text>,
       },
@@ -81,7 +111,7 @@ export const UtilizationTable: React.FC<UtilizationTableProps> = ({ members, loa
         dataIndex: 'utilization_pct',
         key: 'utilization_pct',
         width: 110,
-        align: 'left',
+        align: 'right',
         sorter: (a, b) => a.utilization_pct - b.utilization_pct,
         render: (pct: number) => (
           <Text style={{ color: utilizationPctColor(pct) }}>{pct}%</Text>
@@ -93,7 +123,7 @@ export const UtilizationTable: React.FC<UtilizationTableProps> = ({ members, loa
         key: 'status',
         width: 120,
         render: (status: UtilizationStatus) => (
-          <Tag color={statusTagColor(status)}>
+          <Tag color={statusTagColor(status)} style={statusTagStyles[status]}>
             {t(`utilStatus.${status}`, {
               defaultValue:
                 status === 'over'
@@ -106,7 +136,7 @@ export const UtilizationTable: React.FC<UtilizationTableProps> = ({ members, loa
         ),
       },
     ],
-    [t]
+    [statusTagStyles, t]
   );
 
   const borderedColumns = columns.map((column) => ({
@@ -127,6 +157,7 @@ export const UtilizationTable: React.FC<UtilizationTableProps> = ({ members, loa
 
   return (
     <Table<UtilizationMemberRow>
+      className="advanced-report-table"
       bordered
       rowKey="team_member_id"
       columns={borderedColumns}
