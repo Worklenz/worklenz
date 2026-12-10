@@ -239,6 +239,69 @@ describe('RecurringTasksPage real-time sync', () => {
     expect(mocks.getRecurringTasks).toHaveBeenCalledTimes(2);
   });
 
+  it('clears stale rows when a failed silent refresh supersedes a foreground filter fetch', async () => {
+    let rejectForegroundFetch!: (error: Error) => void;
+    mocks.getRecurringTasks
+      .mockResolvedValueOnce({ done: true, body: { data: [taskRow()], total: 1 } })
+      .mockImplementationOnce(
+        () =>
+          new Promise((_resolve, reject) => {
+            rejectForegroundFetch = reject;
+          })
+      )
+      .mockRejectedValueOnce(new Error('Silent refresh failed'));
+
+    const { findByTestId, getByText, queryByTestId } = render(<RecurringTasksPage />);
+    await findByTestId('name-t1');
+
+    await act(async () => {
+      fireEvent.click(getByText('Change filter'));
+    });
+    expect(mocks.getRecurringTasks).toHaveBeenCalledTimes(2);
+
+    await act(async () => {
+      document.dispatchEvent(
+        new CustomEvent(TASK_RECURRING_SCHEDULE_UPDATED_EVENT, { detail: { taskId: 't1' } })
+      );
+    });
+
+    expect(queryByTestId('task-t1')).toBeNull();
+
+    await act(async () => {
+      rejectForegroundFetch(new Error('Foreground filter fetch failed'));
+    });
+    expect(queryByTestId('task-t1')).toBeNull();
+  });
+
+  it('refreshes a selected drawer task after it leaves the filtered rows', async () => {
+    mocks.getRecurringTasks
+      .mockResolvedValueOnce({ done: true, body: { data: [taskRow()], total: 1 } })
+      .mockResolvedValueOnce({ done: true, body: { data: [], total: 0 } })
+      .mockResolvedValueOnce({ done: true, body: { data: [taskRow()], total: 1 } });
+
+    const { findByTestId, queryByTestId, rerender } = render(<RecurringTasksPage />);
+    await findByTestId('name-t1');
+
+    mocks.state.taskDrawerReducer = { showTaskDrawer: true, selectedTaskId: 't1' };
+    rerender(<RecurringTasksPage />);
+
+    await act(async () => {
+      document.dispatchEvent(
+        new CustomEvent(TASK_RECURRING_SCHEDULE_UPDATED_EVENT, { detail: { taskId: 't1' } })
+      );
+    });
+    expect(queryByTestId('task-t1')).toBeNull();
+
+    await act(async () => {
+      document.dispatchEvent(
+        new CustomEvent(TASK_RECURRING_SCHEDULE_UPDATED_EVENT, { detail: { taskId: 't1' } })
+      );
+    });
+
+    expect(mocks.getRecurringTasks).toHaveBeenCalledTimes(3);
+    expect(await findByTestId('name-t1')).toBeTruthy();
+  });
+
   it('does not let a late silent close-refresh overwrite a newer filter fetch', async () => {
     let resolveSilentFetch!: (response: {
       done: boolean;

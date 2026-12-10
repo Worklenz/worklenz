@@ -59,13 +59,25 @@ const RecurringTasksPage: React.FC = () => {
   const [sortOrder, setSortOrder] = React.useState<'asc' | 'desc'>('asc');
   const [selectedPriorityIds, setSelectedPriorityIds] = React.useState<string[]>([]);
   const fetchRequestIdRef = React.useRef(0);
+  const foregroundFetchRequestIdRef = React.useRef<number | null>(null);
+  const silentRefreshSupersededForegroundRef = React.useRef(false);
 
   const fetchTasks = React.useCallback(
     async (currentPage: number, currentPageSize: number, options?: { silent?: boolean }) => {
       const requestId = ++fetchRequestIdRef.current;
       if (!hasBusinessAccess) {
+        foregroundFetchRequestIdRef.current = null;
+        silentRefreshSupersededForegroundRef.current = false;
         setLoading(false);
         return;
+      }
+      if (options?.silent) {
+        if (foregroundFetchRequestIdRef.current !== null) {
+          silentRefreshSupersededForegroundRef.current = true;
+        }
+      } else {
+        foregroundFetchRequestIdRef.current = requestId;
+        silentRefreshSupersededForegroundRef.current = false;
       }
       setLoading(!options?.silent);
       try {
@@ -85,12 +97,21 @@ const RecurringTasksPage: React.FC = () => {
           setTotal(res.body.total || 0);
         }
       } catch {
-        if (requestId === fetchRequestIdRef.current && !options?.silent) {
+        if (
+          requestId === fetchRequestIdRef.current &&
+          (!options?.silent || silentRefreshSupersededForegroundRef.current)
+        ) {
           setTasks([]);
           setTotal(0);
         }
       } finally {
-        if (requestId === fetchRequestIdRef.current) setLoading(false);
+        if (foregroundFetchRequestIdRef.current === requestId) {
+          foregroundFetchRequestIdRef.current = null;
+        }
+        if (requestId === fetchRequestIdRef.current) {
+          silentRefreshSupersededForegroundRef.current = false;
+          setLoading(false);
+        }
       }
     },
     [filters, selectedPriorityIds, sortField, sortOrder, hasBusinessAccess]
@@ -212,7 +233,12 @@ const RecurringTasksPage: React.FC = () => {
   React.useEffect(() => {
     const handleScheduleUpdated = (event: Event) => {
       const { taskId } = (event as CustomEvent<{ taskId?: string }>).detail || {};
-      if (!taskId || !tasksRef.current.some(task => task.id === taskId)) return;
+      if (
+        !taskId ||
+        (!tasksRef.current.some(task => task.id === taskId) && taskId !== selectedDrawerTaskId)
+      ) {
+        return;
+      }
       fetchTasks(pageRef.current, pageSizeRef.current, { silent: true });
     };
 
@@ -220,7 +246,7 @@ const RecurringTasksPage: React.FC = () => {
     return () => {
       document.removeEventListener(TASK_RECURRING_SCHEDULE_UPDATED_EVENT, handleScheduleUpdated);
     };
-  }, [fetchTasks]);
+  }, [fetchTasks, selectedDrawerTaskId]);
 
   const handlePageChange = (newPage: number, newPageSize: number) => {
     setPage(newPage);
