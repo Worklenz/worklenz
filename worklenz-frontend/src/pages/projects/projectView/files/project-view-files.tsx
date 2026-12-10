@@ -166,6 +166,7 @@ const ProjectViewFiles = () => {
   const [previewDownloadFn, setPreviewDownloadFn] = useState<(() => void) | null>(null);
   const [isStorageUpgradePopoverOpen, setIsStorageUpgradePopoverOpen] = useState(false);
   const [oversizedFileSizeMb, setOversizedFileSizeMb] = useState<number | null>(null);
+  const previewRequestIdRef = useRef(0);
 
   // Aborts in-flight direct uploads when the uploader is closed or the
   // component unmounts, so the browser stops PUTting bytes and the backend
@@ -288,26 +289,30 @@ const ProjectViewFiles = () => {
 
   const openProjectFilePreview = async (file: ProjectFile) => {
     if (!projectId || !file.id) return;
+    const requestId = ++previewRequestIdRef.current;
     setPreviewName(file.name);
     setPreviewUrl(null);
     setPreviewUrlLoading(true);
     setPreviewOpen(true);
     try {
       const response = await projectFilesApiService.download(projectId, file.id, file.name, true);
-      if (response.done && response.body?.url) {
+      if (requestId === previewRequestIdRef.current && response.done && response.body?.url) {
         setPreviewUrl(response.body.url);
         setPreviewDownloadFn(() => () => void downloadFile(file));
       }
     } catch (error) {
       logger.error('Error loading preview', error);
-      message.error(t('downloadFailed', { defaultValue: 'Unable to download file.' }));
-      setPreviewOpen(false);
+      if (requestId === previewRequestIdRef.current) {
+        message.error(t('downloadFailed', { defaultValue: 'Unable to download file.' }));
+        setPreviewOpen(false);
+      }
     } finally {
-      setPreviewUrlLoading(false);
+      if (requestId === previewRequestIdRef.current) setPreviewUrlLoading(false);
     }
   };
 
   const openTaskAttachmentPreview = async (attachment: ITaskAttachmentViewModel) => {
+    const requestId = ++previewRequestIdRef.current;
     setPreviewName(attachment.name || null);
     setPreviewUrl(null);
     setPreviewDownloadFn(() => () => void downloadTaskAttachment(attachment));
@@ -320,16 +325,19 @@ const ProjectViewFiles = () => {
         attachment.name || '',
         true
       );
-      setPreviewUrl(response.body?.url || attachment.url || null);
+      if (requestId === previewRequestIdRef.current) {
+        setPreviewUrl(response.body?.url || attachment.url || null);
+      }
     } catch (error) {
       logger.error('Error loading preview', error);
-      setPreviewUrl(attachment.url || null);
+      if (requestId === previewRequestIdRef.current) setPreviewUrl(attachment.url || null);
     } finally {
-      setPreviewUrlLoading(false);
+      if (requestId === previewRequestIdRef.current) setPreviewUrlLoading(false);
     }
   };
 
   const closePreview = () => {
+    previewRequestIdRef.current += 1;
     setPreviewOpen(false);
     setPreviewUrl(null);
     setPreviewName(null);

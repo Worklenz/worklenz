@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { message } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { useAppSelector } from '@/hooks/useAppSelector';
@@ -26,6 +26,7 @@ export const useFileOperations = () => {
     isLoading: false,
     downloadFn: null,
   });
+  const previewRequestIdRef = useRef(0);
 
   const setDownloadingId = (id: string | null) =>
     setOperations(prev => ({ ...prev, downloadingId: id }));
@@ -117,6 +118,7 @@ export const useFileOperations = () => {
 
   const openProjectFilePreview = async (file: ProjectFile) => {
     if (!projectId || !file.id) return;
+    const requestId = ++previewRequestIdRef.current;
 
     setPreview(prev => ({
       ...prev,
@@ -128,7 +130,11 @@ export const useFileOperations = () => {
 
     try {
       const response = await projectFilesApiService.download(projectId, file.id, file.name, true);
-      if (response.done && response.body?.url) {
+      if (
+        requestId === previewRequestIdRef.current &&
+        response.done &&
+        response.body?.url
+      ) {
         setPreview(prev => ({
           ...prev,
           url: response.body.url,
@@ -137,14 +143,19 @@ export const useFileOperations = () => {
       }
     } catch (error) {
       logger.error('Error loading preview', error);
-      message.error(t('downloadFailed', { defaultValue: 'Unable to download file.' }));
-      setPreview(prev => ({ ...prev, open: false }));
+      if (requestId === previewRequestIdRef.current) {
+        message.error(t('downloadFailed', { defaultValue: 'Unable to download file.' }));
+        setPreview(prev => ({ ...prev, open: false }));
+      }
     } finally {
-      setPreview(prev => ({ ...prev, isLoading: false }));
+      if (requestId === previewRequestIdRef.current) {
+        setPreview(prev => ({ ...prev, isLoading: false }));
+      }
     }
   };
 
   const openTaskAttachmentPreview = async (attachment: ITaskAttachmentViewModel) => {
+    const requestId = ++previewRequestIdRef.current;
     setPreview({
       open: true,
       name: attachment.name || null,
@@ -164,10 +175,13 @@ export const useFileOperations = () => {
     } catch (error) {
       logger.error('Error loading preview', error);
     }
-    setPreview(prev => ({ ...prev, url, isLoading: false }));
+    if (requestId === previewRequestIdRef.current) {
+      setPreview(prev => ({ ...prev, url, isLoading: false }));
+    }
   };
 
   const closePreview = () => {
+    previewRequestIdRef.current += 1;
     setPreview({
       open: false,
       url: null,

@@ -708,6 +708,10 @@ async function createPresignedUrlWithAzureClient(key: string, file: string, expi
  * Portal downloads pass a much shorter value so a reused URL stops working soon after access is removed.
  */
 export async function createPresignedUrlWithClient(key: string, file: string, expiresInSeconds = 3600, inline = false) {
+  if (STORAGE_PROVIDER === "local") {
+    return getPublicUrl(key);
+  }
+
   if (STORAGE_PROVIDER === "azure") {
     return createPresignedUrlWithAzureClient(key, file, expiresInSeconds, inline);
   }
