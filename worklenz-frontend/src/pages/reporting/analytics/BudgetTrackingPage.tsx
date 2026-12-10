@@ -112,6 +112,8 @@ const BudgetTrackingPage: React.FC<BudgetTrackingPageProps> = ({
   const teamsList = useAppSelector(state => state.teamReducer.teamsList);
   const orgConfig = useAppSelector(state => state.orgConfigReducer);
   const baseCurrency = orgConfig.base_currency || 'USD';
+  const isOrgConfigReady =
+    orgConfig.isInitialized && !orgConfig.isLoading && !orgConfig.error;
 
   const {
     datePreset,
@@ -232,10 +234,10 @@ const BudgetTrackingPage: React.FC<BudgetTrackingPageProps> = ({
   const currencyRatesLoading = !hasCurrentCurrencyRatesResult;
   const reportData = useMemo(
     () =>
-      matchingData && currencyRates
+      isOrgConfigReady && matchingData && currencyRates
         ? convertBudgetTrackingSeries(matchingData, displayCurrency, currencyRates)
         : null,
-    [matchingData, currencyRates, displayCurrency]
+    [isOrgConfigReady, matchingData, currencyRates, displayCurrency]
   );
 
   const loadTeams = useCallback(async () => {
@@ -444,7 +446,7 @@ const BudgetTrackingPage: React.FC<BudgetTrackingPageProps> = ({
   }, [matchingData, selectedProjectIds.length, selectedTeamIds, seededProjectsForTeamsRef, setAutomaticProjectIds]);
 
   const handleExport = async (format: AnalyticsExportFormat) => {
-    if (!matchingData || !reportData) return;
+    if (!isOrgConfigReady || !matchingData || !reportData) return;
     setExporting(true);
     try {
       const stamp = dayjs().format('YYYY-MM-DD');
@@ -598,7 +600,14 @@ const BudgetTrackingPage: React.FC<BudgetTrackingPageProps> = ({
   );
 
   let body: React.ReactNode;
-  if (!hasSelection) {
+  if (orgConfig.error) {
+    body = (
+      <ReportErrorState
+        message={orgConfig.error}
+        onRetry={() => void dispatch(fetchOrgConfig())}
+      />
+    );
+  } else if (!hasSelection) {
     body = (
       <ReportEmptyState
         title={t('btNoSelectionTitle', { defaultValue: 'Select projects or teams' })}
@@ -676,7 +685,9 @@ const BudgetTrackingPage: React.FC<BudgetTrackingPageProps> = ({
       filters={filterBar}
       onExport={handleExport}
       exportLoading={exporting}
-      exportDisabled={!matchingData || !reportData || reportData.projects.length === 0}
+      exportDisabled={
+        !isOrgConfigReady || !matchingData || !reportData || reportData.projects.length === 0
+      }
       schedule={{
         reportKind: 'budget-tracking',
         reportName: title,
