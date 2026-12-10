@@ -646,19 +646,19 @@ export async function calculateStorage(prefix: string) {
   return calculateStorageS3(prefix);
 }
 
-async function createPresignedUrlWithS3Client(key: string, file: string, expiresInSeconds = 3600) {
+async function createPresignedUrlWithS3Client(key: string, file: string, expiresInSeconds = 3600, inline = false) {
   const fileExtension = path.extname(key).toLowerCase();
   const contentType = mimeTypes.lookup(fileExtension);
   const command = new GetObjectCommand({
     Bucket: BUCKET,
     Key: key,
     ResponseContentType: `${contentType}`,
-    ResponseContentDisposition: `attachment; filename*=UTF-8''${encodeURIComponent(file)}`,
+    ResponseContentDisposition: `${inline ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(file)}`,
   });
   return getSignedUrl(presignS3Client, command, { expiresIn: expiresInSeconds });
 }
 
-async function createPresignedUrlWithAzureClient(key: string, file: string, expiresInSeconds = 3600) {
+async function createPresignedUrlWithAzureClient(key: string, file: string, expiresInSeconds = 3600, inline = false) {
   try {
     if (
       !azureContainerClient ||
@@ -686,7 +686,7 @@ async function createPresignedUrlWithAzureClient(key: string, file: string, expi
       permissions: BlobSASPermissions.parse("r"), // Read permission
       startsOn: new Date(),
       expiresOn: new Date(new Date().valueOf() + expiresInSeconds * 1000),
-      contentDisposition: `attachment; filename*=UTF-8''${encodeURIComponent(file)}`,
+      contentDisposition: `${inline ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(file)}`,
       contentType: contentType || undefined,
     };
 
@@ -707,11 +707,11 @@ async function createPresignedUrlWithAzureClient(key: string, file: string, expi
  * A presigned download URL. `expiresInSeconds` defaults to one hour (the staff Files tab). Client
  * Portal downloads pass a much shorter value so a reused URL stops working soon after access is removed.
  */
-export async function createPresignedUrlWithClient(key: string, file: string, expiresInSeconds = 3600) {
+export async function createPresignedUrlWithClient(key: string, file: string, expiresInSeconds = 3600, inline = false) {
   if (STORAGE_PROVIDER === "azure") {
-    return createPresignedUrlWithAzureClient(key, file, expiresInSeconds);
+    return createPresignedUrlWithAzureClient(key, file, expiresInSeconds, inline);
   }
-  return createPresignedUrlWithS3Client(key, file, expiresInSeconds);
+  return createPresignedUrlWithS3Client(key, file, expiresInSeconds, inline);
 }
 
 // ---------------------------------------------------------------------------

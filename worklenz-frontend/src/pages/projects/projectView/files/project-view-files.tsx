@@ -293,7 +293,7 @@ const ProjectViewFiles = () => {
     setPreviewUrlLoading(true);
     setPreviewOpen(true);
     try {
-      const response = await projectFilesApiService.download(projectId, file.id, file.name);
+      const response = await projectFilesApiService.download(projectId, file.id, file.name, true);
       if (response.done && response.body?.url) {
         setPreviewUrl(response.body.url);
         setPreviewDownloadFn(() => () => void downloadFile(file));
@@ -307,11 +307,26 @@ const ProjectViewFiles = () => {
     }
   };
 
-  const openTaskAttachmentPreview = (attachment: ITaskAttachmentViewModel) => {
+  const openTaskAttachmentPreview = async (attachment: ITaskAttachmentViewModel) => {
     setPreviewName(attachment.name || null);
-    setPreviewUrl(attachment.url || null);
+    setPreviewUrl(null);
     setPreviewDownloadFn(() => () => void downloadTaskAttachment(attachment));
+    setPreviewUrlLoading(true);
     setPreviewOpen(true);
+    try {
+      // Request an inline-disposition URL so PDFs render in the preview instead of downloading.
+      const response = await taskAttachmentsApiService.downloadTaskAttachment(
+        attachment.id || '',
+        attachment.name || '',
+        true
+      );
+      setPreviewUrl(response.body?.url || attachment.url || null);
+    } catch (error) {
+      logger.error('Error loading preview', error);
+      setPreviewUrl(attachment.url || null);
+    } finally {
+      setPreviewUrlLoading(false);
+    }
   };
 
   const closePreview = () => {
@@ -731,7 +746,7 @@ const ProjectViewFiles = () => {
           align="center"
           gap={6}
           style={{ cursor: 'pointer' }}
-          onClick={() => openTaskAttachmentPreview(record)}
+          onClick={() => void openTaskAttachmentPreview(record)}
         >
           <img
             src={`/file-types/${getFileTypeIcon(record.type)}`}

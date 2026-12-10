@@ -127,7 +127,7 @@ export const useFileOperations = () => {
     }));
 
     try {
-      const response = await projectFilesApiService.download(projectId, file.id, file.name);
+      const response = await projectFilesApiService.download(projectId, file.id, file.name, true);
       if (response.done && response.body?.url) {
         setPreview(prev => ({
           ...prev,
@@ -144,14 +144,27 @@ export const useFileOperations = () => {
     }
   };
 
-  const openTaskAttachmentPreview = (attachment: ITaskAttachmentViewModel) => {
+  const openTaskAttachmentPreview = async (attachment: ITaskAttachmentViewModel) => {
     setPreview({
       open: true,
       name: attachment.name || null,
-      url: attachment.url || null,
-      isLoading: false,
+      url: null,
+      isLoading: true,
       downloadFn: () => void downloadTaskAttachment(attachment),
     });
+    let url = attachment.url || null;
+    try {
+      // Request an inline-disposition URL so PDFs render in the preview instead of downloading.
+      const response = await taskAttachmentsApiService.downloadTaskAttachment(
+        attachment.id || '',
+        attachment.name || '',
+        true
+      );
+      url = response.body?.url || url;
+    } catch (error) {
+      logger.error('Error loading preview', error);
+    }
+    setPreview(prev => ({ ...prev, url, isLoading: false }));
   };
 
   const closePreview = () => {
