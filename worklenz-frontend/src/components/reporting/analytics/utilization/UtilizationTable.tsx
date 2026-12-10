@@ -27,6 +27,36 @@ const fmtHours = (value: number): string => `${Number(value.toFixed(1))}h`;
 export const UtilizationTable: React.FC<UtilizationTableProps> = ({ members, loading }) => {
   const { t } = useTranslation('reporting-analytics');
   const { token } = theme.useToken();
+  const statusTagStyles = useMemo<Record<UtilizationStatus, React.CSSProperties>>(
+    () => ({
+      over: {
+        backgroundColor: token.colorErrorBg,
+        borderColor: token.colorErrorBorder,
+        color: token.colorErrorText,
+      },
+      optimal: {
+        backgroundColor: token.colorSuccessBg,
+        borderColor: token.colorSuccessBorder,
+        color: token.colorSuccessText,
+      },
+      under: {
+        backgroundColor: token.colorWarningBg,
+        borderColor: token.colorWarningBorder,
+        color: token.colorWarningText,
+      },
+    }),
+    [
+      token.colorErrorBg,
+      token.colorErrorBorder,
+      token.colorErrorText,
+      token.colorSuccessBg,
+      token.colorSuccessBorder,
+      token.colorSuccessText,
+      token.colorWarningBg,
+      token.colorWarningBorder,
+      token.colorWarningText,
+    ]
+  );
 
   const columns: ColumnsType<UtilizationMemberRow> = useMemo(
     () => [
@@ -93,7 +123,7 @@ export const UtilizationTable: React.FC<UtilizationTableProps> = ({ members, loa
         key: 'status',
         width: 120,
         render: (status: UtilizationStatus) => (
-          <Tag color={statusTagColor(status)}>
+          <Tag color={statusTagColor(status)} style={statusTagStyles[status]}>
             {t(`utilStatus.${status}`, {
               defaultValue:
                 status === 'over'
@@ -106,7 +136,7 @@ export const UtilizationTable: React.FC<UtilizationTableProps> = ({ members, loa
         ),
       },
     ],
-    [t]
+    [statusTagStyles, t]
   );
 
   const borderedColumns = columns.map((column) => ({
