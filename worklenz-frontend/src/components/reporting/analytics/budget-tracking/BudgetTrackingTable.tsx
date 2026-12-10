@@ -77,7 +77,7 @@ export const BudgetTrackingTable: React.FC<BudgetTrackingTableProps> = ({
         dataIndex: 'budget',
         key: 'budget',
         width: 130,
-        align: 'left',
+        align: 'right',
         sorter: (a, b) => a.budget - b.budget,
         render: (value: number, record) =>
           record.has_budget ? (
@@ -93,7 +93,7 @@ export const BudgetTrackingTable: React.FC<BudgetTrackingTableProps> = ({
         dataIndex: 'spent',
         key: 'spent',
         width: 130,
-        align: 'left',
+        align: 'right',
         sorter: (a, b) => a.spent - b.spent,
         render: (value: number, record) => (
           <Text strong style={{ color: budgetSpentColor(record.burn_pct) || undefined }}>
@@ -106,7 +106,7 @@ export const BudgetTrackingTable: React.FC<BudgetTrackingTableProps> = ({
         dataIndex: 'remaining',
         key: 'remaining',
         width: 130,
-        align: 'left',
+        align: 'right',
         sorter: (a, b) => a.remaining - b.remaining,
         render: (value: number, record) =>
           record.has_budget ? (
@@ -121,7 +121,7 @@ export const BudgetTrackingTable: React.FC<BudgetTrackingTableProps> = ({
         title: t('btColBurn', { defaultValue: 'Burn rate' }),
         key: 'burn',
         width: 110,
-        align: 'left',
+        align: 'right',
         sorter: (a, b) => a.burn_pct - b.burn_pct,
         render: (_: unknown, record) =>
           record.has_budget ? (
@@ -178,6 +178,7 @@ export const BudgetTrackingTable: React.FC<BudgetTrackingTableProps> = ({
 
   return (
     <Table<BudgetTrackingRow>
+      className="advanced-report-table"
       bordered
       rowKey={row => row.project_id}
       columns={borderedColumns}
