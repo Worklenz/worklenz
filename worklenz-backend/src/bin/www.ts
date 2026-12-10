@@ -7,6 +7,7 @@ import {Server, Socket} from "socket.io";
 import http, {IncomingHttpHeaders} from "http";
 
 import app, { startBackgroundWorkers } from "../app";
+import { stopAddonWorkers } from "../addons/load-addons";
 import {register} from "../socket.io";
 import {on_login} from "../socket.io/commands/on-connect";
 import {IO} from "../shared/io";
@@ -162,17 +163,28 @@ function onListening() {
   console.info(`Listening on ${bind}`);
 }
 
-function onClose() {
+// Docker gives a container 10 seconds to stop before killing it.
+const SHUTDOWN_TIMEOUT_MS = 8000;
+let isShuttingDown = false;
+
+async function shutdown() {
+  if (isShuttingDown) return;
+  isShuttingDown = true;
+  const httpClosed = new Promise<void>(resolve => server.close(() => resolve()));
+  // Open sockets would hold the server until the deadline. Closing the transport lets clients reconnect.
+  io.engine.close();
+  const deadline = new Promise<void>(resolve => setTimeout(resolve, SHUTDOWN_TIMEOUT_MS));
+  const cleanup = stopAddonWorkers().catch(error => console.error("[Addon] Worker shutdown failed:", error));
+  await Promise.race([Promise.all([httpClosed, cleanup]), deadline]);
   DbTaskStatusChangeListener.disconnect();
+  process.exit(0);
 }
 
 server.on("error", onError);
-server.on("close", onClose);
 server.on("listening", onListening);
 
-process.on("SIGINT", () => {
-  server.close();
-});
+process.on("SIGINT", () => void shutdown());
+process.on("SIGTERM", () => void shutdown());
 
 const startServer = async (): Promise<void> => {
   try {

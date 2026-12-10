@@ -24,6 +24,11 @@ export default defineConfig({
   },
   resolve: {
     alias: [
+      // Tests run without add-ons; resolve the build-time registry to an empty one.
+      {
+        find: 'virtual:addons-registry',
+        replacement: path.resolve(__dirname, './src/test/addons-registry-stub.ts'),
+      },
       { find: '@', replacement: path.resolve(__dirname, './src') },
       { find: '@components', replacement: path.resolve(__dirname, './src/components') },
       { find: '@features', replacement: path.resolve(__dirname, './src/features') },

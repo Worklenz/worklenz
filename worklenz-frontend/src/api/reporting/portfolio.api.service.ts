@@ -94,6 +94,7 @@ export const buildPortfolioExportUrl = (selection: PortfolioPeriodSelection, typ
 
 const portfolioApi = createApi({
   reducerPath: 'portfolioApi',
+  tagTypes: ['Portfolio'],
   baseQuery: fetchBaseQuery({
     baseUrl: `${config.apiUrl}${API_BASE_URL}`,
     prepareHeaders: async headers => {
@@ -113,6 +114,7 @@ const portfolioApi = createApi({
   endpoints: builder => ({
     getPortfolio: builder.query<IServerResponse<PortfolioResponse>, PortfolioPeriodSelection>({
       query: selection => ({ url: '/reporting/portfolio', params: buildParams(selection) }),
+      providesTags: ['Portfolio'],
     }),
   }),
 });

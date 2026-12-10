@@ -1,6 +1,7 @@
 import * as Sentry from '@sentry/react';
 import React from 'react';
 import { store } from '@/app/store';
+import { isPublicShareRoute } from '@/utils/public-share-route';
 
 // Get environment variables
 const SENTRY_DSN = import.meta.env.VITE_SENTRY_DSN;
@@ -9,6 +10,8 @@ const RELEASE = import.meta.env.VITE_APP_VERSION || '1.0.0';
 
 // Initialize Sentry configuration
 export const initSentry = () => {
+  if (isPublicShareRoute()) return;
+
   // Only initialize Sentry in production environment
   if (ENVIRONMENT !== 'production') {
     console.log('[Sentry] Skipping initialization in non-production environment:', ENVIRONMENT);

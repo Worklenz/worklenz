@@ -1,9 +1,14 @@
 import express from "express";
 import rateLimit from "express-rate-limit";
-import SlackController from "../../controllers/slack-controller";
+import { NextFunction } from "express";
+import SlackController, { canManageSlackWorkspace } from "../../controllers/slack-controller";
+import { IWorkLenzRequest } from "../../interfaces/worklenz-request";
+import { IWorkLenzResponse } from "../../interfaces/worklenz-response";
+import { ServerResponse } from "../../models/server-response";
 import idParamValidator from "../../middlewares/validators/id-param-validator";
 import configIdParamValidator from "../../middlewares/validators/config-id-param-validator";
 import projectIdParamValidator from "../../middlewares/validators/project-id-param-validator";
+import requireSlackConfigProjectSettings from "../../middlewares/validators/require-slack-config-project-permission";
 import safeControllerFunction from "../../shared/safe-controller-function";
 import { requireFeature } from "../../shared/entitlements/gates";
 import {
@@ -15,6 +20,12 @@ import {
 } from "../../middlewares/validators/slack-validators";
 
 const slackApiRouter = express.Router();
+
+/** Workspace connection changes are limited to team owners and admins. */
+const requireSlackWorkspaceManager = (req: IWorkLenzRequest, res: IWorkLenzResponse, next: NextFunction) => {
+  if (canManageSlackWorkspace(req.user)) return next();
+  return res.status(403).send(new ServerResponse(false, null, "Only team owners and admins can manage the Slack workspace"));
+};
 
 // Rate limiting specifically for Slack endpoints
 // More restrictive to prevent abuse
@@ -43,6 +54,7 @@ slackApiRouter.get(
 slackApiRouter.get(
   "/install-url",
   requireFeature("slack_integration"),
+  requireSlackWorkspaceManager,
   safeControllerFunction(SlackController.getInstallUrl)
 );
 
@@ -54,6 +66,7 @@ slackApiRouter.get(
 slackApiRouter.delete(
   "/disconnect",
   requireFeature("slack_integration"),
+  requireSlackWorkspaceManager,
   safeControllerFunction(SlackController.disconnect)
 );
 
@@ -72,6 +85,8 @@ slackApiRouter.post(
 // Workspace routes (legacy - for direct workspace management)
 slackApiRouter.post(
   "/workspace/connect",
+  requireFeature("slack_integration"),
+  requireSlackWorkspaceManager,
   slackOAuthValidator,
   safeControllerFunction(SlackController.connectWorkspace)
 );
@@ -83,6 +98,7 @@ slackApiRouter.get(
 
 slackApiRouter.delete(
   "/workspace/:workspaceId",
+  requireSlackWorkspaceManager,
   idParamValidator,
   safeControllerFunction(SlackController.disconnectWorkspace)
 );
@@ -111,6 +127,7 @@ slackApiRouter.post(
   "/channel-configs",
   requireFeature("slack_integration"),
   channelConfigValidator,
+  requireSlackConfigProjectSettings,
   safeControllerFunction(SlackController.createChannelConfig)
 );
 
@@ -118,18 +135,21 @@ slackApiRouter.patch(
   "/channel-configs/:configId",
   configIdParamValidator,
   channelConfigUpdateValidator,
+  requireSlackConfigProjectSettings,
   safeControllerFunction(SlackController.updateChannelConfig)
 );
 
 slackApiRouter.delete(
   "/channel-configs/:configId",
   configIdParamValidator,
+  requireSlackConfigProjectSettings,
   safeControllerFunction(SlackController.deleteChannelConfig)
 );
 
 slackApiRouter.post(
   "/channel-configs/:configId/reactivate",
   configIdParamValidator,
+  requireSlackConfigProjectSettings,
   safeControllerFunction(SlackController.reactivateChannelConfig)
 );
 
@@ -164,6 +184,7 @@ slackApiRouter.post(
   testNotificationLimiter,
   configIdParamValidator,
   testNotificationValidator,
+  requireSlackConfigProjectSettings,
   safeControllerFunction(SlackController.sendTestNotification)
 );
 
