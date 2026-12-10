@@ -1,6 +1,11 @@
 import express from "express";
 
-import ProjectsController from "../../controllers/projects-controller";
+import ProjectsListController from "../../controllers/projects/projects-list-controller";
+import ProjectsDetailsController from "../../controllers/projects/projects-details-controller";
+import ProjectsManageController from "../../controllers/projects/projects-manage-controller";
+import ProjectsPreferencesController from "../../controllers/projects/projects-preferences-controller";
+import ProjectsArchiveController from "../../controllers/projects/projects-archive-controller";
+import ProjectsMaintenanceController from "../../controllers/projects/projects-maintenance-controller";
 import ProgressTrackingController from "../../controllers/reporting/progress-tracking/progress-tracking-controller";
 import ProjectStatusCategoryOrderController from "../../controllers/project-status-category-order-controller";
 
@@ -23,70 +28,70 @@ const projectsApiRouter = express.Router();
 projectsApiRouter.get(
   "/update-exist-phase-colors",
   requireWritableMember,
-  safeControllerFunction(ProjectsController.updateExistPhaseColors),
+  safeControllerFunction(ProjectsMaintenanceController.updateExistPhaseColors),
 );
 projectsApiRouter.get(
   "/update-exist-sort-order",
   requireWritableMember,
-  safeControllerFunction(ProjectsController.updateExistSortOrder),
+  safeControllerFunction(ProjectsMaintenanceController.updateExistSortOrder),
 );
 
 projectsApiRouter.post(
   "/",
   teamOwnerOrAdminValidator,
   projectsBodyValidator,
-  safeControllerFunction(ProjectsController.create),
+  safeControllerFunction(ProjectsManageController.create),
 );
-projectsApiRouter.get("/", safeControllerFunction(ProjectsController.get));
+projectsApiRouter.get("/", safeControllerFunction(ProjectsListController.get));
 projectsApiRouter.get(
   "/grouped",
-  safeControllerFunction(ProjectsController.getGrouped),
+  safeControllerFunction(ProjectsListController.getGrouped),
 );
 projectsApiRouter.get(
   "/my-task-projects",
-  safeControllerFunction(ProjectsController.getMyProjectsToTasks),
+  safeControllerFunction(ProjectsListController.getMyProjectsToTasks),
 );
 projectsApiRouter.get(
   "/my-projects",
-  safeControllerFunction(ProjectsController.getMyProjects),
+  safeControllerFunction(ProjectsListController.getMyProjects),
 );
 projectsApiRouter.get(
   "/all",
-  safeControllerFunction(ProjectsController.getAllProjects),
+  safeControllerFunction(ProjectsListController.getAllProjects),
 );
 projectsApiRouter.get(
   "/tasks",
-  safeControllerFunction(ProjectsController.getAllTasks),
+  safeControllerFunction(ProjectsListController.getAllTasks),
 );
 projectsApiRouter.get(
   "/members/:id",
   idParamValidator,
   verifyProjectAccess("params", "id"),
-  safeControllerFunction(ProjectsController.getMembersByProjectId),
+  safeControllerFunction(ProjectsDetailsController.getMembersByProjectId),
 );
 projectsApiRouter.get(
   "/overview/:id",
   idParamValidator,
   verifyProjectAccess("params", "id"),
-  safeControllerFunction(ProjectsController.getOverview),
+  safeControllerFunction(ProjectsDetailsController.getOverview),
 );
 projectsApiRouter.get(
   "/overview-members/:id",
   idParamValidator,
   verifyProjectAccess("params", "id"),
-  safeControllerFunction(ProjectsController.getOverviewMembers),
+  safeControllerFunction(ProjectsDetailsController.getOverviewMembers),
 );
 projectsApiRouter.get(
   "/favorite/:id",
   idParamValidator,
   verifyProjectAccess("params", "id"),
-  safeControllerFunction(ProjectsController.toggleFavorite),
+  safeControllerFunction(ProjectsPreferencesController.toggleFavorite),
 );
 projectsApiRouter.get(
   "/archive/:id",
   idParamValidator,
   verifyProjectAccess("params", "id"),
-  safeControllerFunction(ProjectsController.toggleArchive),
+  safeControllerFunction(ProjectsArchiveController.toggleArchive),
 );
 projectsApiRouter.get(
   "/delivery-confidence/:id",
@@ -104,13 +109,13 @@ projectsApiRouter.get(
   "/:id",
   idParamValidator,
   verifyProjectAccess("params", "id"),
-  safeControllerFunction(ProjectsController.getById),
+  safeControllerFunction(ProjectsDetailsController.getById),
 );
 projectsApiRouter.put(
   "/update-pinned-view",
   verifyProjectAccess("body", "project_id"),
   projectMemberValidator,
-  safeControllerFunction(ProjectsController.updatePinnedView),
+  safeControllerFunction(ProjectsPreferencesController.updatePinnedView),
 );
 projectsApiRouter.put(
   "/:id",
@@ -119,7 +124,7 @@ projectsApiRouter.put(
   }),
   idParamValidator,
   projectsBodyValidator,
-  safeControllerFunction(ProjectsController.update),
+  safeControllerFunction(ProjectsManageController.update),
 );
 const requireStatusCategoryOrderPermission = requireProjectPermission("statuses", {
   sources: ["params.id", "query.current_project_id"],
@@ -145,7 +150,7 @@ projectsApiRouter.delete(
     sources: ["params.id", "query.current_project_id"],
   }),
   idParamValidator,
-  safeControllerFunction(ProjectsController.deleteById),
+  safeControllerFunction(ProjectsManageController.deleteById),
 );
 projectsApiRouter.get(
   "/archive-all/:id",
@@ -153,7 +158,7 @@ projectsApiRouter.get(
     sources: ["params.id", "query.current_project_id"],
   }),
   idParamValidator,
-  safeControllerFunction(ProjectsController.toggleArchiveAll),
+  safeControllerFunction(ProjectsArchiveController.toggleArchiveAll),
 );
 
 projectsApiRouter.use("/:projectId/files", projectFilesApiRouter);

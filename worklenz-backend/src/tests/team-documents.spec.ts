@@ -33,19 +33,16 @@ const sqlOf = (): string => query.mock.calls[0][0] as string;
 const paramsOf = (): unknown[] => query.mock.calls[0][1] as unknown[];
 
 describe('team document reads', () => {
-  it('exposes only read routes', () => {
-    const routes = (teamDocumentsApiRouter as any).stack
-      .filter((layer: { route?: { path: string; methods: Record<string, boolean> } }) => layer.route)
-      .map((layer: { route: { path: string; methods: Record<string, boolean> } }) => ({
-        path: layer.route.path,
-        methods: Object.keys(layer.route.methods),
-      }));
+  it('registers static routes before the parameterized ones', () => {
+    const paths: string[] = (teamDocumentsApiRouter as any).stack
+      .filter((layer: { route?: unknown }) => layer.route)
+      .map((layer: { route: { path: string } }) => layer.route.path);
 
-    expect(routes).toEqual([
-      { path: '/search', methods: ['get'] },
-      { path: '/favorites', methods: ['get'] },
-      { path: '/', methods: ['get'] },
-    ]);
+    const firstParameterized = paths.findIndex(path => path.startsWith('/:id'));
+    for (const path of ['/search', '/favorites', '/mention-targets', '/reorder']) {
+      expect(paths.indexOf(path)).toBeGreaterThanOrEqual(0);
+      expect(paths.indexOf(path)).toBeLessThan(firstParameterized);
+    }
   });
 
   it('lets an owner read every project in the session team and ignores a caller-supplied team id', async () => {

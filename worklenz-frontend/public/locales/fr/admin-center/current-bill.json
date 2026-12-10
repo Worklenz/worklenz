@@ -240,5 +240,14 @@
   "upToUsers": "(jusqu’à {{count}} utilisateurs)",
   "legacyPlanTitle": "Ancienne offre",
   "legacyPlanDescription": "Votre offre n’est plus commercialisée et reste inchangée. Le passage à une offre actuelle par utilisateur est facultatif et votre abonnement sera remplacé uniquement après votre confirmation.",
-  "everythingInFree": "Tout ce que comprend Free, plus :"
+  "everythingInFree": "Tout ce que comprend Free, plus :",
+  "lkrChargeMonthly": "{{amount}} / mois",
+  "lkrChargeYearly": "{{amount}} / an",
+  "lkrSeats": "Utilisateurs : {{used}} sur {{count}} payés",
+  "lkrCancelling": "Votre abonnement ne sera pas renouvelé et prend fin le {{date}}",
+  "lkrPaymentFailed": "Votre dernier paiement a échoué. Mettez à jour votre carte pour conserver votre forfait.",
+  "lkrNextBilling": "Prochain paiement le {{date}}",
+  "lkrCard": "Carte : {{card}}",
+  "lkrLoadFailed": "Impossible de charger les détails de votre abonnement.",
+  "lkrRetry": "Réessayer"
 }

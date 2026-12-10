@@ -6,6 +6,53 @@ import HandleExceptions from "../decorators/handle-exceptions";
 import { SlackService } from "../services/slack.service";
 import { log_error } from "../shared/utils";
 import db from "../config/db";
+import jwt from "jsonwebtoken";
+import { IPassportSession } from "../interfaces/passport-session";
+import { getEffectiveTeamRole, TEAM_ROLE_NAMES } from "../shared/team-permissions";
+import { getProjectAccessForRequest } from "../shared/project-access";
+
+const SLACK_STATE_PURPOSE = "slack-install";
+const SLACK_STATE_TTL = "15m";
+
+const getStateSecret = (): string =>
+  process.env.COOKIE_SECRET || process.env.SESSION_SECRET || process.env.ENCRYPTION_KEY || "";
+
+/** Connecting or disconnecting the Slack workspace is limited to team owners and admins. */
+export const canManageSlackWorkspace = (user: IPassportSession | undefined): boolean => {
+  const role = getEffectiveTeamRole(user);
+  return role === TEAM_ROLE_NAMES.OWNER || role === TEAM_ROLE_NAMES.ADMIN;
+};
+
+interface ISlackStateClaims {
+  purpose?: string;
+  organization_id?: string;
+  user_id?: string;
+}
+
+/**
+ * Returns the organization a Slack OAuth callback may connect, or null.
+ * The state must be signed by this server for the signed-in owner or admin who started the install.
+ */
+export function verifySlackInstallState(state: unknown, user: IPassportSession | undefined): string | null {
+  const secret = getStateSecret();
+  if (!secret || typeof state !== "string" || !user) return null;
+  let claims: ISlackStateClaims;
+  try {
+    claims = jwt.verify(state, secret) as ISlackStateClaims;
+  } catch {
+    return null;
+  }
+  if (
+    claims.purpose !== SLACK_STATE_PURPOSE ||
+    !claims.organization_id ||
+    claims.organization_id !== user.organization_id ||
+    claims.user_id !== user.id ||
+    !canManageSlackWorkspace(user)
+  ) {
+    return null;
+  }
+  return claims.organization_id;
+}
 
 export default class SlackController extends WorklenzControllerBase {
 
@@ -47,14 +94,26 @@ export default class SlackController extends WorklenzControllerBase {
     if (!organizationId) {
       return res.status(401).send(new ServerResponse(false, null, "Unauthorized: Organization ID is required"));
     }
+    if (!canManageSlackWorkspace(req.user)) {
+      return res.status(403).send(new ServerResponse(false, null, "Only team owners and admins can connect Slack"));
+    }
+    const secret = getStateSecret();
+    if (!secret) {
+      return res.status(500).send(new ServerResponse(false, null, "Server is missing a signing secret"));
+    }
 
-    // Generate Slack OAuth URL with redirect URI and organization state
+    // The state is signed and bound to this user, so a callback cannot connect a workspace to another organization.
+    const state = jwt.sign(
+      { purpose: SLACK_STATE_PURPOSE, organization_id: organizationId, user_id: req.user?.id },
+      secret,
+      { expiresIn: SLACK_STATE_TTL },
+    );
     const clientId = process.env.SLACK_CLIENT_ID;
     const redirectUri = process.env.SLACK_REDIRECT_URI || `${process.env.APP_URL}/public/slack/oauth/callback`;
     // Added channels:join for auto-joining public channels and incoming-webhook for better channel selection UX
     const scopes = "channels:read,groups:read,chat:write,commands,channels:join,incoming-webhook";
 
-    const installUrl = `https://slack.com/oauth/v2/authorize?client_id=${clientId}&scope=${scopes}&redirect_uri=${encodeURIComponent(redirectUri)}&state=${organizationId}`;
+    const installUrl = `https://slack.com/oauth/v2/authorize?client_id=${clientId}&scope=${scopes}&redirect_uri=${encodeURIComponent(redirectUri)}&state=${encodeURIComponent(state)}`;
 
     return res.status(200).send({ url: installUrl });
   }
@@ -277,8 +336,12 @@ export default class SlackController extends WorklenzControllerBase {
       return sendPopupResponse("error");
     }
 
+    const organizationId = verifySlackInstallState(state, req.user);
+    if (!organizationId) {
+      return sendPopupResponse("error");
+    }
+
     try {
-      const organizationId = state as string;
 
       // Exchange code for access token
       const tokenResponse = await fetch("https://slack.com/api/oauth.v2.access", {
@@ -561,7 +624,7 @@ export default class SlackController extends WorklenzControllerBase {
    */
   @HandleExceptions()
   public static async createChannelConfig(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
-    const { projectId, slackChannelId, notificationTypes, autoJoin = true } = req.body;
+    const { projectId, slackChannelId, notificationTypes, autoJoin = true, keepActiveState = false } = req.body;
     const createdBy = req.user?.id;
     const organizationId = req.user?.organization_id;
 
@@ -580,7 +643,8 @@ export default class SlackController extends WorklenzControllerBase {
       slackChannelId,
       notificationTypes || [],
       createdBy,
-      autoJoin
+      autoJoin,
+      keepActiveState === true
     );
 
     // Provide feedback about auto-join result
@@ -629,8 +693,23 @@ export default class SlackController extends WorklenzControllerBase {
       return res.status(403).send(new ServerResponse(false, null, "Access denied: Project not found or you don't have access"));
     }
 
+    // Team membership alone is not enough: the user must be able to see the project.
+    const access = await getProjectAccessForRequest(req, projectId);
+    if (!access.isProjectMember) {
+      return res.status(403).send(new ServerResponse(false, null, "Access denied: Project not found or you don't have access"));
+    }
+
     const configs = await SlackService.getChannelConfigsByProject(projectId);
-    return res.status(200).send(new ServerResponse(true, configs));
+    // Same shape as getAllChannelConfigs, which the frontend expects.
+    const transformedConfigs = configs.map(config => ({
+      id: config.id,
+      projectId: config.project_id,
+      slackChannelId: config.slack_channel_id,
+      slackChannelName: config.channel_name,
+      notificationTypes: config.notification_types,
+      isActive: config.is_active,
+    }));
+    return res.status(200).send(new ServerResponse(true, transformedConfigs));
   }
 
   /**

@@ -72,17 +72,20 @@ interface PerUserUpgradePlansProps {
   data: IPerUserPlansResponse;
 }
 
-interface SeatStepperProps {
+export interface SeatStepperProps {
   value: number;
   min: number;
   labelId: string;
+  /** Upper bound; defaults to MAX_SEATS. Never below `min`, so a large team can still reach its floor. */
+  max?: number;
   onChange: (value: number) => void;
 }
 
 /** Compact "- 5 +" control. Values below the minimum are not accepted. */
-const SeatStepper: React.FC<SeatStepperProps> = ({ value, min, labelId, onChange }) => {
+export const SeatStepper: React.FC<SeatStepperProps> = ({ value, min, labelId, max = MAX_SEATS, onChange }) => {
+  const upper = Math.max(max, min);
   const { t } = useTranslation('per-user-pricing');
-  const clamp = (next: number) => Math.min(MAX_SEATS, Math.max(min, Math.floor(next) || min));
+  const clamp = (next: number) => Math.min(upper, Math.max(min, Math.floor(next) || min));
   return (
     <Space.Compact>
       <Button
@@ -95,7 +98,7 @@ const SeatStepper: React.FC<SeatStepperProps> = ({ value, min, labelId, onChange
         className="seat-stepper-input"
         controls={false}
         min={min}
-        max={MAX_SEATS}
+        max={upper}
         precision={0}
         value={value}
         aria-labelledby={labelId}
@@ -106,7 +109,7 @@ const SeatStepper: React.FC<SeatStepperProps> = ({ value, min, labelId, onChange
       <Button
         aria-label={t('increaseUsers', { defaultValue: 'Increase users' })}
         icon={<PlusOutlined />}
-        disabled={value >= MAX_SEATS}
+        disabled={value >= upper}
         onClick={() => onChange(clamp(value + 1))}
       />
     </Space.Compact>

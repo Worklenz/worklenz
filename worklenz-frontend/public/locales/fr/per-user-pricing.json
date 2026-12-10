@@ -102,6 +102,11 @@
   "decreaseUsers": "Réduire le nombre d’utilisateurs",
   "increaseUsers": "Augmenter le nombre d’utilisateurs",
   "freeLimitHint": "L’offre gratuite accepte jusqu’à {{count}} utilisateurs. Supprimez des utilisateurs pour y passer.",
+  "lkr": {
+    "perMonth": "/mois",
+    "maxUsers": "Ce forfait prend en charge jusqu'à {{count}} utilisateurs. Réduisez le nombre d'utilisateurs pour continuer.",
+    "usageLoadFailed": "Impossible de charger vos utilisateurs actifs, le paiement n'est donc pas disponible."
+  },
   "offerUnavailable": "Votre offre de mise à niveau est actuellement indisponible.",
   "retryOffer": "Réessayer"
 }

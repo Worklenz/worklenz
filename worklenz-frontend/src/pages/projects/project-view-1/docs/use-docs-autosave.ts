@@ -4,7 +4,8 @@ import { projectDocumentsApiService } from '@/api/projects/docs/project-document
 import { IProjectDocument, ISectionDocument } from '@/types/project/project-documents.types';
 
 type FlushResult = 'idle' | 'saved' | 'conflict' | 'error';
-export type DocsSaveState = 'saved' | 'saving' | 'error' | 'conflict';
+/** `titleRequired`: there are unsaved changes, but a page cannot be saved without a title. */
+export type DocsSaveState = 'saved' | 'saving' | 'error' | 'conflict' | 'titleRequired';
 
 interface AutosavePayload {
   documentId: string;

@@ -198,14 +198,14 @@ export default class ClientPortalChatController extends ClientPortalControllerBa
             message: newMessage.message,
             messageType: newMessage.message_type,
             createdAt: newMessage.created_at,
-          });
+          }, [`chat_${chatId}`]);
 
           // Emit chat message event
           emitToClientPortalRooms(io, organizationId, clientId, "chat:message_received", {
             clientId,
             organizationId,
             message: newMessage,
-          });
+          }, [`chat_${chatId}`]);
         }
       } catch (socketError) {
         console.error("Error emitting socket events:", socketError);
@@ -492,7 +492,7 @@ export default class ClientPortalChatController extends ClientPortalControllerBa
             messageType: newMessage.message_type,
             fileUrl: newMessage.file_url,
             createdAt: newMessage.created_at,
-          });
+          }, [`chat_client_${clientId}`]);
 
           // Emit chat message event
           emitToClientPortalRooms(io, organizationId, clientId, "chat:message_received", {
@@ -506,7 +506,7 @@ export default class ClientPortalChatController extends ClientPortalControllerBa
             fileUrl: newMessage.file_url,
             createdAt: newMessage.created_at,
             isMe: false,
-          });
+          }, [`chat_client_${clientId}`]);
         }
       } catch (socketError) {
         console.error("Error emitting socket events:", socketError);
