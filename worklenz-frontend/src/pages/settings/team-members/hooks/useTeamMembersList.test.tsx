@@ -59,6 +59,17 @@ describe('useTeamMembersList', () => {
     expect(result.current.pagination.current).toBe(1);
   });
 
+  it('reloads with the current query even through an earlier reload reference', async () => {
+    const { result } = renderList();
+    await waitFor(() => expect(result.current.members).toHaveLength(2));
+    const earlierReload = result.current.reload;
+
+    act(() => result.current.setFilters({ status: ['active'] }));
+    await act(() => earlierReload());
+
+    expect(lastCall()[6]).toEqual({ status: ['active'] });
+  });
+
   it('saves a new sort and restarts from the first page', async () => {
     const { result } = renderList();
 

@@ -43,6 +43,13 @@ describe("buildTeamMemberListFilters", () => {
     expect(sql).toContain(" OR team_members.active IS FALSE)");
   });
 
+  it("ignores names inherited from Object", () => {
+    expect(build({ access: "toString,constructor", status: "toString,__proto__" })).toEqual({
+      sql: "",
+      params: [],
+    });
+  });
+
   it("ignores unknown and non-string values", () => {
     expect(
       build({

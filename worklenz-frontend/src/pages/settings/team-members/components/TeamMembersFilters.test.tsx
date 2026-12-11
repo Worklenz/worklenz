@@ -63,6 +63,17 @@ describe('TeamMembersFilters', () => {
     expect(onApply).toHaveBeenCalledWith({});
   });
 
+  it.each([
+    ['rejects', () => getPractices.mockRejectedValue(new Error('offline'))],
+    ['is not done', () => getPractices.mockResolvedValue({ done: false })],
+  ])('keeps the departments and shows an error when practices %s', async (_, fail) => {
+    fail();
+    await openPanel();
+
+    expect(screen.getByRole('alert').textContent).toBe('Could not load the options');
+    await selectDepartment();
+  });
+
   it('disables Clear when nothing is selected', async () => {
     await openPanel();
 

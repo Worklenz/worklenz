@@ -49,20 +49,29 @@ const TeamMembersFilters = ({ filters, onApply }: TeamMembersFiltersProps) => {
 
   useEffect(() => {
     const loadOptions = async () => {
-      try {
-        const [departmentsRes, practicesRes] = await Promise.all([
-          departmentsApiService.getDepartments(1, 1000, 'name', 'asc'),
-          practicesApiService.getPractices(1, 1000, 'name', 'asc'),
-        ]);
-        if (departmentsRes.done) setDepartments(toOptions(departmentsRes.body.data));
-        if (practicesRes.done) setPractices(toOptions(practicesRes.body.data));
-        setHasOptionsError(!departmentsRes.done || !practicesRes.done);
-      } catch (error) {
-        logger.error('Failed to load team member filter options:', error);
-        setHasOptionsError(true);
-      } finally {
-        setIsLoadingOptions(false);
-      }
+      // Loaded independently, so one failed list does not empty the other.
+      const load = async (
+        request: () => Promise<{
+          done: boolean;
+          body: { data?: Array<{ id?: string; name?: string }> };
+        }>,
+        setOptions: (options: Option[]) => void
+      ) => {
+        try {
+          const res = await request();
+          if (res.done) setOptions(toOptions(res.body.data));
+          else setHasOptionsError(true);
+        } catch (error) {
+          logger.error('Failed to load team member filter options:', error);
+          setHasOptionsError(true);
+        }
+      };
+
+      await Promise.all([
+        load(() => departmentsApiService.getDepartments(1, 1000, 'name', 'asc'), setDepartments),
+        load(() => practicesApiService.getPractices(1, 1000, 'name', 'asc'), setPractices),
+      ]);
+      setIsLoadingOptions(false);
     };
 
     void loadOptions();
@@ -134,10 +143,6 @@ const TeamMembersFilters = ({ filters, onApply }: TeamMembersFiltersProps) => {
     TEAM_MEMBER_FILTER_KEYS.filter(key => state[key]?.length).length;
   const activeCount = countSelected(filters);
 
-  const emptyText = hasOptionsError
-    ? t('filterOptionsError', { defaultValue: 'Could not load the options' })
-    : t('filterNoOptions', { defaultValue: 'No options found' });
-
   const content = (
     // 64px = the popover's side padding plus a gutter on each side of the screen.
     <div style={{ width: 'min(420px, calc(100vw - 64px))', padding: '4px 0' }}>
@@ -155,11 +160,18 @@ const TeamMembersFilters = ({ filters, onApply }: TeamMembersFiltersProps) => {
             onChange={values => setDraft(prev => ({ ...prev, [key]: values }))}
             searchable={Boolean(isLoadedList)}
             searchPlaceholder={t('filterSearchOptions', { defaultValue: 'Search...' })}
-            emptyText={emptyText}
+            emptyText={t('filterNoOptions', { defaultValue: 'No options found' })}
             loading={isLoadedList && isLoadingOptions}
           />
         ))}
       </Flex>
+
+      {/* Shown outside the pills: "Unassigned" means their lists are never empty. */}
+      {hasOptionsError && (
+        <Typography.Text type="danger" role="alert" style={{ display: 'block', marginTop: 8 }}>
+          {t('filterOptionsError', { defaultValue: 'Could not load the options' })}
+        </Typography.Text>
+      )}
 
       <Divider style={{ margin: '12px 0' }} />
 

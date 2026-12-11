@@ -47,7 +47,13 @@ export const useTeamMembersList = (refreshSignal?: unknown) => {
     ...(readSortPreference() ?? { field: 'role_level', order: 'asc' }),
   }));
 
+  // reload() reads from here, so an action that finishes after the query has
+  // changed still fetches what is on screen now.
+  const queryRef = useRef({ pagination, searchQuery, filters });
+  queryRef.current = { pagination, searchQuery, filters };
+
   const reload = useCallback(async () => {
+    const { pagination, searchQuery, filters } = queryRef.current;
     // Typing and filtering can overlap requests; only the latest response is applied.
     const requestId = ++latestRequestRef.current;
     try {
@@ -69,11 +75,11 @@ export const useTeamMembersList = (refreshSignal?: unknown) => {
     } finally {
       if (requestId === latestRequestRef.current) setIsLoading(false);
     }
-  }, [pagination, searchQuery, filters]);
+  }, []);
 
   useEffect(() => {
     void reload();
-  }, [reload, refreshSignal]);
+  }, [reload, refreshSignal, pagination, searchQuery, filters]);
 
   const search = useCallback((value: string) => {
     setSearchQuery(value);

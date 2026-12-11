@@ -25,7 +25,7 @@ const TeamMembersHeader = ({ total, isLoading, onRefresh, children }: TeamMember
 
   const usedSeats = billingInfo?.total_used ?? 0;
   const totalSeats = billingInfo?.total_seats ?? 0;
-  const isOverSeatLimit = totalSeats > 0 && total > totalSeats;
+  const isOverSeatLimit = totalSeats > 0 && usedSeats > totalSeats;
 
   return (
     <Flex justify="space-between" align="center" wrap="wrap" gap={8} style={{ paddingBlock: 12 }}>

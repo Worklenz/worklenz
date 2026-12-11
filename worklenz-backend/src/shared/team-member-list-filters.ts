@@ -28,6 +28,12 @@ const toList = (value: unknown): string[] =>
     ? value.split(",").map(item => item.trim()).filter(Boolean)
     : [];
 
+// Own keys only, so input like "toString" cannot pick up an inherited member.
+const lookup = <T>(map: Record<string, T>, keys: string[]): T[] =>
+  keys
+    .filter(key => Object.prototype.hasOwnProperty.call(map, key))
+    .map(key => map[key]);
+
 /**
  * Builds the extra WHERE conditions for the members list from the query string.
  * Unknown values are ignored, so raw input never reaches the SQL text.
@@ -59,16 +65,12 @@ export function buildTeamMemberListFilters(
   addAssignmentFilter(query.department, "team_members.department_id");
   addAssignmentFilter(query.practice, "team_members.practice_id");
 
-  const levels = toList(query.access)
-    .map(item => ACCESS_LEVELS[item])
-    .filter(Boolean);
+  const levels = lookup(ACCESS_LEVELS, toList(query.access));
   if (levels.length) {
     conditions.push(`${roleLevelExpr} = ANY(${addParam(levels)}::INT[])`);
   }
 
-  const statuses = toList(query.status)
-    .map(item => STATUS_CONDITIONS[item])
-    .filter(Boolean);
+  const statuses = lookup(STATUS_CONDITIONS, toList(query.status));
   if (statuses.length) conditions.push(`(${statuses.join(" OR ")})`);
 
   return {

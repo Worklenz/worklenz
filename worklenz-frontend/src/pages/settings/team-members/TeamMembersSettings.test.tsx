@@ -115,6 +115,19 @@ describe('TeamMembersSettings', () => {
     await waitFor(() => expect(lastCall()[6]).toEqual({}));
   });
 
+  it('drops the selection when the filters change', async () => {
+    renderPage('/?status=active');
+    await screen.findByText('Cloud');
+    const rowCheckbox = () => document.querySelector<HTMLInputElement>('input[name="Sara Silva"]')!;
+    fireEvent.click(rowCheckbox());
+    expect(rowCheckbox().checked).toBe(true);
+
+    fireEvent.click(screen.getByRole('button', { name: /Filter/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Clear' }));
+
+    await waitFor(() => expect(rowCheckbox().checked).toBe(false));
+  });
+
   it('searches from the first page', async () => {
     renderPage();
     await screen.findByText('Cloud');

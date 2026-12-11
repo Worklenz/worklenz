@@ -158,7 +158,7 @@ const OrganizationCurrencySettings = () => {
                 </Text>
               )}
               <RefreshButton
-                label={t('refreshRatesTooltip')}
+                label={t('refreshRatesAriaLabel')}
                 size="small"
                 isRefreshing={ratesLoading}
                 disabled={ratesLoading}

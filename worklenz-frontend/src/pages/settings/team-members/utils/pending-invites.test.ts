@@ -14,6 +14,7 @@ vi.mock('@/api/project-members/project-members.api.service', () => ({
   projectMembersApiService: { inviteByEmail },
 }));
 vi.mock('@/shared/antd-imports', () => ({ message: { success: vi.fn() } }));
+vi.mock('@/utils/errorLogger', () => ({ default: { error: vi.fn() } }));
 
 const t = ((key: string) => key) as unknown as TFunction;
 
@@ -66,6 +67,33 @@ describe('sendPendingInvites', () => {
       access_level: undefined,
     });
     expect(localStorage.getItem('pendingProjectInvite')).toBeNull();
+  });
+
+  it('keeps a team invitation when the request fails', async () => {
+    createTeamMember.mockRejectedValue(new Error('offline'));
+    localStorage.setItem('pendingTeamInvite', '{"emails":["a@example.com"]}');
+
+    await sendPendingInvites(t);
+
+    expect(localStorage.getItem('pendingTeamInvite')).not.toBeNull();
+  });
+
+  it('keeps only the project emails that did not go through', async () => {
+    inviteByEmail
+      .mockResolvedValueOnce({ done: true })
+      .mockResolvedValueOnce({ done: false })
+      .mockRejectedValueOnce(new Error('offline'));
+    localStorage.setItem(
+      'pendingProjectInvite',
+      JSON.stringify({ projectId: 'p1', emails: ['a@x.com', 'b@x.com', 'c@x.com'] })
+    );
+
+    await sendPendingInvites(t);
+
+    expect(JSON.parse(localStorage.getItem('pendingProjectInvite')!)).toEqual({
+      projectId: 'p1',
+      emails: ['b@x.com', 'c@x.com'],
+    });
   });
 
   it('discards an unreadable invitation', async () => {

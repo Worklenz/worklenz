@@ -77,6 +77,17 @@ describe('useMemberActions', () => {
     expect(api.sendPendingInvites).toHaveBeenCalledTimes(calls);
   });
 
+  it('refreshes only after the parked invites are sent', async () => {
+    api.toggleMemberActiveStatus.mockResolvedValue({ done: true });
+    const { result } = renderActions();
+
+    await act(() => result.current.toggleStatus({ id: 'm1', active: true }));
+
+    expect(api.sendPendingInvites.mock.invocationCallOrder[0]).toBeLessThan(
+      reload.mock.invocationCallOrder[0]
+    );
+  });
+
   it('updates the row after removing a team lead', async () => {
     api.removeManagerAssignment.mockResolvedValue({ done: true });
     const { result } = renderActions();

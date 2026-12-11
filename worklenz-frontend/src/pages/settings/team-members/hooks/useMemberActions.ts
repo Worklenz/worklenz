@@ -60,10 +60,11 @@ export const useMemberActions = ({ reload, onTeamLeadRemoved }: Options) => {
           return;
         }
 
-        await reload();
-        dispatch(fetchBillingInfo());
         // Deactivating frees a seat for any invitation that was waiting for one.
         if (member.active) await sendPendingInvites(t);
+        // Refresh afterwards so a sent invitation shows in the table and seat count.
+        await reload();
+        dispatch(fetchBillingInfo());
       }),
     [run, reload, dispatch, t]
   );
