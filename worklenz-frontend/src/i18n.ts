@@ -26,7 +26,7 @@ i18n
 
     backend: {
       // Bump when locale JSON changes so browsers do not keep a stale translation file.
-      loadPath: '/locales/{{lng}}/{{ns}}.json?v=20261207-ltd-upgrade-features',
+      loadPath: '/locales/{{lng}}/{{ns}}.json?v=20261211-team-time-off',
     },
 
     // Add-on bundles are registered in memory below, alongside the HTTP-loaded namespaces.
