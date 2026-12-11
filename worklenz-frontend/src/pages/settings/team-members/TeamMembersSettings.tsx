@@ -81,6 +81,11 @@ const TeamMembersSettings = () => {
     list.setFilters(filters);
   };
 
+  const changeSearch = (value: string) => {
+    setSelectedMembers([]);
+    list.search(value);
+  };
+
   const completeBulkAction = () => {
     setSelectedMembers([]);
     void list.reload();
@@ -97,7 +102,7 @@ const TeamMembersSettings = () => {
             total={list.total}
             isLoading={isLoading}
             searchQuery={list.searchQuery}
-            onSearch={list.search}
+            onSearch={changeSearch}
             onRefresh={list.reload}
           />
         }

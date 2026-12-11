@@ -6,6 +6,7 @@ import { fetchBillingInfo, toggleUpgradeModal } from '@/features/admin-center/ad
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useAppSumoTracking } from '@/hooks/useAppSumoTracking';
+import { useAuthService } from '@/hooks/useAuth';
 import { AppSumoUpsellEvents } from '@/types/mixpanel-events.types';
 import { ITeamMemberViewModel } from '@/types/teamMembers/teamMembersGetResponse.types';
 import logger from '@/utils/errorLogger';
@@ -28,6 +29,7 @@ export const useMemberActions = ({ reload, onTeamLeadRemoved }: Options) => {
   const { t } = useTranslation('settings/team-members');
   const dispatch = useAppDispatch();
   const { trackAppSumoEvent } = useAppSumoTracking();
+  const teamId = useAuthService().getCurrentSession()?.team_id;
   const billingInfo = useAppSelector(state => state.adminCenterReducer.billingInfo);
   const isAppSumoUser = billingInfo?.subscription_type?.toLowerCase().includes('appsumo') ?? false;
 
@@ -60,12 +62,13 @@ export const useMemberActions = ({ reload, onTeamLeadRemoved }: Options) => {
           return;
         }
 
+        // Deactivating frees a seat for any invitation that was waiting for one. Send it
+        // first so the reload below includes the invited members.
+        if (member.active) await sendPendingInvites(t, teamId);
         await reload();
         dispatch(fetchBillingInfo());
-        // Deactivating frees a seat for any invitation that was waiting for one.
-        if (member.active) await sendPendingInvites(t);
       }),
-    [run, reload, dispatch, t]
+    [run, reload, dispatch, t, teamId]
   );
 
   const deleteMember = useCallback(

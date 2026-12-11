@@ -61,7 +61,9 @@ export const sortMembersByField = (
       case 'department_name':
       case 'practice_name': {
         // Unassigned members stay last in both directions, as on the server.
-        if (!a[field] || !b[field]) return Number(!a[field]) - Number(!b[field]);
+        if (!a[field] || !b[field]) {
+          return Number(!a[field]) - Number(!b[field]) || compareText(a.name, b.name);
+        }
         return compareText(a[field], b[field]) * dir || compareText(a.name, b.name);
       }
       default:

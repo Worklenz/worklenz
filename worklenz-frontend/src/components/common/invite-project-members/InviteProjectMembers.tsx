@@ -16,6 +16,7 @@ import { toggleUpgradeModal } from '@/features/admin-center/admin-center.slice';
 import { useNavigate } from 'react-router-dom';
 import { decodeHtmlEntities } from '@/utils/html-entities';
 import { useAuthService } from '@/hooks/useAuth';
+import { parkInvite, PENDING_PROJECT_INVITE_KEY } from '@/utils/pending-invite-storage';
 
 interface FormValues {
   emails: string[];
@@ -342,7 +343,11 @@ const InviteProjectMembers = ({ projectId, projectName, prefillEmail }: InvitePr
     setSeatLimitModalOpen(false);
     // Store pending invite in localStorage for auto-send after deactivation
     if (pendingInvite) {
-      localStorage.setItem('pendingProjectInvite', JSON.stringify(pendingInvite));
+      parkInvite(
+        PENDING_PROJECT_INVITE_KEY,
+        pendingInvite,
+        authService.getCurrentSession()?.team_id
+      );
     }
     // Navigate to Settings > Members
     navigate('/worklenz/settings/team-members');

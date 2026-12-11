@@ -31,20 +31,26 @@ const TeamMembersFilters = ({ filters, onChange }: TeamMembersFiltersProps) => {
   const [practices, setPractices] = useState<Option[]>([]);
 
   useEffect(() => {
-    const loadOptions = async () => {
+    // Loaded separately so one failed lookup does not empty the other filter.
+    const loadDepartments = async () => {
       try {
-        const [departmentsRes, practicesRes] = await Promise.all([
-          departmentsApiService.getDepartments(1, 1000, 'name', 'asc'),
-          practicesApiService.getPractices(1, 1000, 'name', 'asc'),
-        ]);
-        if (departmentsRes.done) setDepartments(toOptions(departmentsRes.body.data));
-        if (practicesRes.done) setPractices(toOptions(practicesRes.body.data));
+        const res = await departmentsApiService.getDepartments(1, 1000, 'name', 'asc');
+        if (res.done) setDepartments(toOptions(res.body.data));
       } catch (error) {
-        logger.error('Failed to load team member filter options:', error);
+        logger.error('Failed to load department filter options:', error);
+      }
+    };
+    const loadPractices = async () => {
+      try {
+        const res = await practicesApiService.getPractices(1, 1000, 'name', 'asc');
+        if (res.done) setPractices(toOptions(res.body.data));
+      } catch (error) {
+        logger.error('Failed to load practice filter options:', error);
       }
     };
 
-    void loadOptions();
+    void loadDepartments();
+    void loadPractices();
   }, []);
 
   const unassigned = {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { TablePaginationConfig } from 'antd';
 import { SorterResult } from 'antd/es/table/interface';
@@ -47,7 +47,7 @@ export const useTeamMembersList = (refreshSignal?: unknown) => {
     ...(readSortPreference() ?? { field: 'role_level', order: 'asc' }),
   }));
 
-  const reload = useCallback(async () => {
+  const fetchMembers = useCallback(async () => {
     // Typing and filtering can overlap requests; only the latest response is applied.
     const requestId = ++latestRequestRef.current;
     try {
@@ -71,9 +71,18 @@ export const useTeamMembersList = (refreshSignal?: unknown) => {
     }
   }, [pagination, searchQuery, filters]);
 
+  const fetchMembersRef = useRef(fetchMembers);
+  useLayoutEffect(() => {
+    fetchMembersRef.current = fetchMembers;
+  }, [fetchMembers]);
+
+  // Actions hold on to `reload` while their request runs, so it must always fetch with
+  // the query that is current when it is called, not when it was captured.
+  const reload = useCallback(() => fetchMembersRef.current(), []);
+
   useEffect(() => {
     void reload();
-  }, [reload, refreshSignal]);
+  }, [reload, fetchMembers, refreshSignal]);
 
   const search = useCallback((value: string) => {
     setSearchQuery(value);

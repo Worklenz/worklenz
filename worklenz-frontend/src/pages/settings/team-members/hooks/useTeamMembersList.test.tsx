@@ -95,6 +95,17 @@ describe('useTeamMembersList', () => {
     expect(result.current.members[0]?.name).toBe('Newest');
   });
 
+  it('reloads with the current query through a previously captured callback', async () => {
+    const { result } = renderList();
+    const capturedReload = result.current.reload;
+
+    act(() => result.current.setFilters({ status: ['active'] }));
+    await waitFor(() => expect(result.current.filters).toEqual({ status: ['active'] }));
+    await act(() => capturedReload());
+
+    expect(lastCall()[6]).toEqual({ status: ['active'] });
+  });
+
   it('applies row edits without refetching a single-page list', async () => {
     const { result } = renderList();
     await waitFor(() => expect(result.current.members).toHaveLength(2));

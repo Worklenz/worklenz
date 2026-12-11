@@ -5,23 +5,24 @@ export const UNASSIGNED_FILTER_VALUE = "unassigned";
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // Values match the role_level CASE in TeamMembersController.get()
-const ACCESS_LEVELS: Record<string, number> = {
-  owner: 1,
-  admin: 2,
-  "team-lead": 3,
-  member: 4,
-};
+// Maps, so that keys such as "toString" from the URL never resolve to inherited properties.
+const ACCESS_LEVELS = new Map<string, number>([
+  ["owner", 1],
+  ["admin", 2],
+  ["team-lead", 3],
+  ["member", 4],
+]);
 
 const PENDING_INVITATION_SQL = `EXISTS(SELECT 1
           FROM email_invitations
           WHERE email_invitations.team_member_id = team_members.id
             AND email_invitations.team_id = team_members.team_id)`;
 
-const STATUS_CONDITIONS: Record<string, string> = {
-  active: `(team_members.active IS TRUE AND NOT ${PENDING_INVITATION_SQL})`,
-  pending: PENDING_INVITATION_SQL,
-  deactivated: "team_members.active IS FALSE",
-};
+const STATUS_CONDITIONS = new Map<string, string>([
+  ["active", `(team_members.active IS TRUE AND NOT ${PENDING_INVITATION_SQL})`],
+  ["pending", PENDING_INVITATION_SQL],
+  ["deactivated", "team_members.active IS FALSE"],
+]);
 
 const toList = (value: unknown): string[] =>
   typeof value === "string"
@@ -60,14 +61,14 @@ export function buildTeamMemberListFilters(
   addAssignmentFilter(query.practice, "team_members.practice_id");
 
   const levels = toList(query.access)
-    .map(item => ACCESS_LEVELS[item])
+    .map(item => ACCESS_LEVELS.get(item))
     .filter(Boolean);
   if (levels.length) {
     conditions.push(`${roleLevelExpr} = ANY(${addParam(levels)}::INT[])`);
   }
 
   const statuses = toList(query.status)
-    .map(item => STATUS_CONDITIONS[item])
+    .map(item => STATUS_CONDITIONS.get(item))
     .filter(Boolean);
   if (statuses.length) conditions.push(`(${statuses.join(" OR ")})`);
 

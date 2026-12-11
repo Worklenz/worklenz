@@ -27,6 +27,9 @@ vi.mock('@/features/admin-center/admin-center.slice', () => ({
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock('@/hooks/useAppDispatch', () => ({ useAppDispatch: () => api.dispatch }));
 vi.mock('@/hooks/useAppSelector', () => ({ useAppSelector: () => null }));
+vi.mock('@/hooks/useAuth', () => ({
+  useAuthService: () => ({ getCurrentSession: () => ({ team_id: 't1' }) }),
+}));
 vi.mock('@/hooks/useAppSumoTracking', () => ({
   useAppSumoTracking: () => ({ trackAppSumoEvent: vi.fn() }),
 }));
@@ -75,6 +78,18 @@ describe('useMemberActions', () => {
     await act(() => result.current.toggleStatus({ id: 'm1', active }));
 
     expect(api.sendPendingInvites).toHaveBeenCalledTimes(calls);
+  });
+
+  it('reloads the list after the parked invites are sent', async () => {
+    api.toggleMemberActiveStatus.mockResolvedValue({ done: true });
+    const { result } = renderActions();
+
+    await act(() => result.current.toggleStatus({ id: 'm1', active: true }));
+
+    expect(api.sendPendingInvites).toHaveBeenCalledWith(expect.any(Function), 't1');
+    expect(api.sendPendingInvites.mock.invocationCallOrder[0]).toBeLessThan(
+      reload.mock.invocationCallOrder[0]
+    );
   });
 
   it('updates the row after removing a team lead', async () => {

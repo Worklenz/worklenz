@@ -51,6 +51,12 @@ describe('sortMembersByField', () => {
     expect(names(sortMembersByField(members, 'department_name', order))).toEqual(expected);
   });
 
+  it('orders unassigned members by name', () => {
+    const unassigned = [{ name: 'Zoe' }, { name: 'Bea' }];
+
+    expect(names(sortMembersByField(unassigned, 'practice_name', 'desc'))).toEqual(['Bea', 'Zoe']);
+  });
+
   it('does not mutate its input', () => {
     const copy = [...members];
     sortMembersByField(members, 'name', 'asc');
