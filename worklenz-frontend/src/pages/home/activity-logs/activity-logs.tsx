@@ -1,10 +1,10 @@
-import { SyncOutlined } from '@/shared/antd-imports';
-import { Badge, Button, Card, Empty, Flex, List, Tooltip, Typography } from '@/shared/antd-imports';
+import { Badge, Button, Card, Empty, Flex, List, Typography } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
 import { useGetActivityLogsQuery } from '@/api/activity-logs/activity-logs.api.service';
 import moment from 'moment';
 import { renderActivityMessage, ActivityLogItem } from '@/utils/activity-log-i18n';
 import { decodeHtmlEntities } from '@/utils/html-entities';
+import RefreshButton from '@/components/common/refresh-button/RefreshButton';
 
 const ActivityLogs = () => {
   const { t } = useTranslation('home');
@@ -24,13 +24,11 @@ const ActivityLogs = () => {
   );
 
   const cardExtra = (
-    <Tooltip title={t('activityLogs.refresh', { defaultValue: 'Refresh activity logs' })}>
-      <Button
-        shape="circle"
-        icon={<SyncOutlined spin={activityLogsIsFetching} />}
-        onClick={refetch}
-      />
-    </Tooltip>
+    <RefreshButton
+      label={t('activityLogs.refresh', { defaultValue: 'Refresh activity logs' })}
+      isRefreshing={activityLogsIsFetching}
+      onClick={refetch}
+    />
   );
 
   return (

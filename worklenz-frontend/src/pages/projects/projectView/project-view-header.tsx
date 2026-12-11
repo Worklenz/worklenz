@@ -14,7 +14,6 @@ import {
   ImportOutlined,
   SaveOutlined,
   SettingOutlined,
-  SyncOutlined,
   UsergroupAddOutlined,
 } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
@@ -81,6 +80,7 @@ import useTaskCreationPermission from '@/hooks/useTaskCreationPermission';
 import { isUserGuest } from '@/lib/project/project-view-guest';
 import { getImportProgress } from '@/api/imports';
 import styles from './project-view-header.module.css';
+import RefreshButton from '@/components/common/refresh-button/RefreshButton';
 
 const CSV_IMPORT_SOURCE = { key: 'csv', label: 'CSV', icon: null };
 const ImportSourceModal = lazy(() => import('@/pages/settings/import-export/ImportSourceModal'));
@@ -803,13 +803,11 @@ const ProjectViewHeader = memo(() => {
 
   const actionControls = (
     <Flex gap={4} align="center" className={styles.actionsSection}>
-      <Tooltip title={t('refreshTooltip', { defaultValue: 'Refresh project data' })}>
-        <Button
-          shape="circle"
-          icon={<SyncOutlined spin={projectTasksFetching} />}
-          onClick={handleRefresh}
-        />
-      </Tooltip>
+      <RefreshButton
+        label={t('refreshTooltip', { defaultValue: 'Refresh project data' })}
+        isRefreshing={projectTasksFetching}
+        onClick={handleRefresh}
+      />
       {headerActions}
     </Flex>
   );

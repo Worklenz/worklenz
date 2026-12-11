@@ -15,7 +15,7 @@
   "seatLimitPopoverCta": "Aggiorna ora",
   "addMoreSeats": "Aggiungi più posti",
   "closePopover": "Chiudi il popover",
-  "searchPlaceholder": "Cerca membri per nome",
+  "searchPlaceholder": "Cerca per nome o e-mail",
   "pinTooltip": "Aggiorna l'elenco dei membri",
   "addMemberButton": "Aggiungi nuovo membro",
   "editTooltip": "Modifica membro",
@@ -256,5 +256,18 @@
   "bulk_assignment_member_load_failed": "Impossibile caricare il membro del team: {{member}}",
   "bulk_assignment_role_verify_failed": "Impossibile verificare il ruolo attuale per {{member}}",
   "bulk_assignment_member_update_failed": "Impossibile aggiornare il membro del team: {{member}}",
-  "member": "membro"
+  "member": "membro",
+  "memberColumn": "Membro",
+  "statusFilterLabel": "Stato",
+  "statusActive": "Attivo",
+  "statusPending": "Invito in sospeso",
+  "statusDeactivated": "Disattivato",
+  "memberActions": "Azioni membro",
+  "filtersTitle": "Filtri",
+  "filterButton": "Filtra",
+  "filterApply": "Applica",
+  "filterClear": "Cancella",
+  "filterSearchOptions": "Cerca...",
+  "filterNoOptions": "Nessuna opzione trovata",
+  "filterOptionsError": "Impossibile caricare le opzioni"
 }

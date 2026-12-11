@@ -15,7 +15,7 @@
   "seatLimitPopoverCta": "立即升级",
   "addMoreSeats": "添加更多席位",
   "closePopover": "关闭弹出层",
-  "searchPlaceholder": "按名称搜索成员",
+  "searchPlaceholder": "按姓名或邮箱搜索",
   "pinTooltip": "刷新成员列表",
   "addMemberButton": "添加新成员",
   "editTooltip": "编辑成员",
@@ -256,5 +256,18 @@
   "bulk_assignment_member_load_failed": "无法加载团队成员：{{member}}",
   "bulk_assignment_role_verify_failed": "无法验证 {{member}} 的角色",
   "bulk_assignment_member_update_failed": "无法更新团队成员：{{member}}",
-  "member": "成员"
+  "member": "成员",
+  "memberColumn": "成员",
+  "statusFilterLabel": "状态",
+  "statusActive": "活跃",
+  "statusPending": "邀请待接受",
+  "statusDeactivated": "已停用",
+  "memberActions": "成员操作",
+  "filtersTitle": "筛选条件",
+  "filterButton": "筛选",
+  "filterApply": "应用",
+  "filterClear": "清除",
+  "filterSearchOptions": "搜索...",
+  "filterNoOptions": "未找到选项",
+  "filterOptionsError": "无法加载选项"
 }

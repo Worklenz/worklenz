@@ -24,10 +24,11 @@ import {
   Tooltip,
   Typography,
 } from '@/shared/antd-imports';
-import { DeleteOutlined, SearchOutlined, SyncOutlined } from '@/shared/antd-imports';
+import { DeleteOutlined, SearchOutlined } from '@/shared/antd-imports';
 import WorklenzPageHeader from '@/components/common/WorklenzPageHeader';
 import { projectsApiService } from '@/api/projects/projects.api.service';
 import { decodeHtmlEntities } from '@/utils/html-entities';
+import RefreshButton from '@/components/common/refresh-button/RefreshButton';
 
 const Projects: React.FC = () => {
   const themeMode = useAppSelector((state: RootState) => state.themeReducer.mode);
@@ -193,13 +194,11 @@ const Projects: React.FC = () => {
         }
         extra={
           <Flex gap={8} align="center">
-            <Tooltip title={t('refreshProjects')}>
-              <Button
-                shape="circle"
-                icon={<SyncOutlined spin={isLoading} />}
-                onClick={() => fetchProjects()}
-              />
-            </Tooltip>
+            <RefreshButton
+              label={t('refreshProjects')}
+              isRefreshing={isLoading}
+              onClick={() => fetchProjects()}
+            />
             <Input
               placeholder={t('searchPlaceholder')}
               suffix={<SearchOutlined />}

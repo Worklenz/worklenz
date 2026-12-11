@@ -47,7 +47,7 @@ const TaskTemplatesSettings = lazy(
   () => import('@/pages/settings/task-templates/task-templates-settings')
 );
 const TeamMembersSettings = lazy(
-  () => import('@/pages/settings/team-members/team-members-settings')
+  () => import('@/pages/settings/team-members/TeamMembersSettings')
 );
 const GuestMembersSettings = lazy(
   () => import('@/pages/settings/guest-members/guest-members-settings')

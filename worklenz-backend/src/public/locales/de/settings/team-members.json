@@ -15,7 +15,7 @@
   "seatLimitPopoverCta": "Jetzt upgraden",
   "addMoreSeats": "Mehr Plätze hinzufügen",
   "closePopover": "Popover schließen",
-  "searchPlaceholder": "Mitglieder nach Namen suchen",
+  "searchPlaceholder": "Nach Name oder E-Mail suchen",
   "pinTooltip": "Mitgliederliste aktualisieren",
   "addMemberButton": "Neues Mitglied hinzufügen",
   "editTooltip": "Mitglied bearbeiten",
@@ -256,5 +256,18 @@
   "bulk_assignment_member_load_failed": "Teammitglied konnte nicht geladen werden: {{member}}",
   "bulk_assignment_role_verify_failed": "Rolle konnte nicht überprüft werden: {{member}}",
   "bulk_assignment_member_update_failed": "Teammitglied konnte nicht aktualisiert werden: {{member}}",
-  "member": "Mitglied"
+  "member": "Mitglied",
+  "memberColumn": "Mitglied",
+  "statusFilterLabel": "Status",
+  "statusActive": "Aktiv",
+  "statusPending": "Einladung ausstehend",
+  "statusDeactivated": "Deaktiviert",
+  "memberActions": "Mitgliederaktionen",
+  "filtersTitle": "Filter",
+  "filterButton": "Filter",
+  "filterApply": "Anwenden",
+  "filterClear": "Zurücksetzen",
+  "filterSearchOptions": "Suchen...",
+  "filterNoOptions": "Keine Optionen gefunden",
+  "filterOptionsError": "Optionen konnten nicht geladen werden"
 }
