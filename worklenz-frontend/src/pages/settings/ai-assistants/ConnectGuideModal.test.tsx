@@ -104,13 +104,16 @@ describe('ConnectGuideModal', () => {
     expect(screen.getByText(/Log 2 hours/)).toBeInTheDocument();
   });
 
-  it('shows an already-connected notice when the selected assistant is already connected', () => {
+  it('shows an already-connected notice instead of the waiting banner when the selected assistant is connected', () => {
     renderModal(mcpUrl, null, [
       { id: '1', client_name: 'ChatGPT', scopes: ['read'] } as IMcpConnection,
     ]);
 
     expect(screen.queryByText(/ChatGPT is already connected/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Waiting for your assistant to connect/)).toBeInTheDocument();
+
     fireEvent.click(screen.getByRole('button', { name: 'ChatGPT' }));
     expect(screen.getByText(/ChatGPT is already connected/)).toBeInTheDocument();
+    expect(screen.queryByText(/Waiting for your assistant to connect/)).not.toBeInTheDocument();
   });
 });

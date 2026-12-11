@@ -417,36 +417,36 @@ const ConnectGuideModal: React.FC<ConnectGuideModalProps> = ({
             {selected.children}
           </div>
 
-          {existingMatch && (
-            <Alert
-              type="success"
-              showIcon
-              message={t('guide.alreadyConnected', {
-                client: existingMatch.client_name,
-                defaultValue:
-                  '{{client}} is already connected. Reconnect above to refresh its access, or add another assistant.',
-              })}
-            />
-          )}
-
           <div>
-            <Flex
-              align="center"
-              gap={12}
-              role="status"
-              style={{
-                padding: '10px 12px',
-                borderRadius: token.borderRadius,
-                background: token.colorFillAlter,
-              }}
-            >
-              <Spin size="small" />
-              <Typography.Text type="secondary">
-                {t('guide.waiting', {
-                  defaultValue: 'Waiting for your assistant to connect. This updates on its own.',
+            {existingMatch ? (
+              <Alert
+                type="success"
+                showIcon
+                message={t('guide.alreadyConnected', {
+                  client: existingMatch.client_name,
+                  defaultValue:
+                    '{{client}} is already connected. Reconnect above to refresh its access, or add another assistant.',
                 })}
-              </Typography.Text>
-            </Flex>
+              />
+            ) : (
+              <Flex
+                align="center"
+                gap={12}
+                role="status"
+                style={{
+                  padding: '10px 12px',
+                  borderRadius: token.borderRadius,
+                  background: token.colorFillAlter,
+                }}
+              >
+                <Spin size="small" />
+                <Typography.Text type="secondary">
+                  {t('guide.waiting', {
+                    defaultValue: 'Waiting for your assistant to connect. This updates on its own.',
+                  })}
+                </Typography.Text>
+              </Flex>
+            )}
 
             <McpTroubleshooting onOpenTopic={onOpenTopic} />
           </div>
