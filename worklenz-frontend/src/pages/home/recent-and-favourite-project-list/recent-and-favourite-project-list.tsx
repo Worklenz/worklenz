@@ -1,4 +1,3 @@
-import { SyncOutlined } from '@/shared/antd-imports';
 import {
   Badge,
   Button,
@@ -9,7 +8,6 @@ import {
   Table,
   TableProps,
   theme,
-  Tooltip,
   Typography,
 } from '@/shared/antd-imports';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -22,6 +20,7 @@ import { useGetProjectsQuery } from '@/api/home-page/home-page.api.service';
 import { useNavigate } from 'react-router-dom';
 import { decodeHtmlEntities } from '@/utils/html-entities';
 import { buildProjectRoute } from '@/pages/projects/projectList/project-list.constants';
+import RefreshButton from '@/components/common/refresh-button/RefreshButton';
 const MY_PROJECTS_FILTER_KEY = 'my-dashboard-active-projects-filter';
 
 const RecentAndFavouriteProjectList = () => {
@@ -125,14 +124,12 @@ const RecentAndFavouriteProjectList = () => {
           {t('projects.title')} ({projectsData?.body?.length})
         </div>
         <Flex gap={8} align="center">
-          <Tooltip title={t('projects.refreshProjects')}>
-            <Button
-              shape="circle"
-              size="small"
-              icon={<SyncOutlined spin={projectsIsFetching} />}
-              onClick={refetch}
-            />
-          </Tooltip>
+          <RefreshButton
+            label={t('projects.refreshProjects')}
+            size="small"
+            isRefreshing={projectsIsFetching}
+            onClick={refetch}
+          />
           <Segmented<'Recent' | 'Favourites'>
             size="small"
             options={[

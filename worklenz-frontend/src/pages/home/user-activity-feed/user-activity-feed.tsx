@@ -7,9 +7,8 @@ import {
   Typography,
   Alert,
   Button,
-  Tooltip,
 } from '@/shared/antd-imports';
-import { ClockCircleOutlined, UnorderedListOutlined, SyncOutlined } from '@/shared/antd-imports';
+import { ClockCircleOutlined, UnorderedListOutlined } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
@@ -21,6 +20,7 @@ import {
 } from '@/api/home-page/user-activity.api.service';
 import TaskActivityList from './task-activity-list';
 import TimeLoggedTaskList from './time-logged-task-list';
+import RefreshButton from '@/components/common/refresh-button/RefreshButton';
 
 const { Title } = Typography;
 
@@ -214,14 +214,12 @@ const UserActivityFeed: React.FC = () => {
         </Typography.Title>
       }
       extra={
-        <Tooltip title={t('tasks.refresh')}>
-          <Button
-            shape="circle"
-            icon={<SyncOutlined spin={isLoading} />}
-            onClick={handleRefresh}
-            disabled={isLoading}
-          />
-        </Tooltip>
+        <RefreshButton
+          label={t('tasks.refresh')}
+          isRefreshing={isLoading}
+          disabled={isLoading}
+          onClick={handleRefresh}
+        />
       }
       style={{ width: '100%' }}
     >

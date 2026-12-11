@@ -17,6 +17,7 @@ import { ITeamMemberViewModel } from '@/types/teamMembers/teamMembersGetResponse
 import { getSessionRoleName } from '@/utils/role-permissions.utils';
 import BulkActions from './components/BulkActions';
 import TeamMembersHeader from './components/TeamMembersHeader';
+import TeamMembersToolbar from './components/TeamMembersToolbar';
 import { useTeamMembersColumns } from './hooks/useTeamMembersColumns';
 import { useMemberActions } from './hooks/useMemberActions';
 import { useTeamMembersList } from './hooks/useTeamMembersList';
@@ -92,15 +93,14 @@ const TeamMembersSettings = () => {
       <Card
         style={{ width: '100%' }}
         title={
-          <TeamMembersHeader
-            total={list.total}
-            isLoading={isLoading}
-            searchQuery={list.searchQuery}
-            onSearch={list.search}
-            filters={list.filters}
-            onApplyFilters={changeFilters}
-            onRefresh={list.reload}
-          />
+          <TeamMembersHeader total={list.total} isLoading={isLoading} onRefresh={list.reload}>
+            <TeamMembersToolbar
+              searchQuery={list.searchQuery}
+              onSearch={list.search}
+              filters={list.filters}
+              onApplyFilters={changeFilters}
+            />
+          </TeamMembersHeader>
         }
       >
         <Table<ITeamMemberViewModel>

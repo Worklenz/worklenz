@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { Gantt, Task, ViewMode } from 'gantt-task-react';
 import { Spin, Empty, message, Flex, Button, Tooltip } from '@/shared/antd-imports';
-import { CalendarOutlined, ReloadOutlined } from '@ant-design/icons';
+import { CalendarOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { themeWiseColor } from '@/utils/themeWiseColor';
@@ -27,6 +27,7 @@ import {
 
 // Socket.IO for real-time updates
 import { useSocket } from '@/socket/socketContext';
+import RefreshButton from '@/components/common/refresh-button/RefreshButton';
 
 interface TaskTimelineViewProps {
   type: 'week' | 'month';
@@ -242,13 +243,12 @@ const TaskTimelineView: React.FC<TaskTimelineViewProps> = ({ type, date }) => {
             {t('timeOff', { defaultValue: 'Time-Off' })}
           </Button>
         </Tooltip>
-        <Tooltip title={t('refresh', { defaultValue: 'Refresh' })}>
-          <Button
-            icon={<ReloadOutlined />}
-            onClick={() => refetchTasks()}
-            loading={isTasksLoading}
-          />
-        </Tooltip>
+        <RefreshButton
+          label={t('refresh', { defaultValue: 'Refresh' })}
+          isRefreshing={isTasksLoading}
+          disabled={isTasksLoading}
+          onClick={() => refetchTasks()}
+        />
       </Flex>
 
       {/* Gantt Chart */}

@@ -10,10 +10,7 @@ import {
   theme,
   Typography,
 } from '@/shared/antd-imports';
-import {
-  FILTER_PILL_BUTTON_STYLE,
-  MultiSelectFilterPill,
-} from '@/components/common/filters/MultiSelectFilterPill';
+import { MultiSelectFilterPill } from '@/components/common/filters/MultiSelectFilterPill';
 import { departmentsApiService } from '@/api/settings/departments/departments.api.service';
 import { practicesApiService } from '@/api/settings/practices/practices.api.service';
 import { ROLE_DEFINITIONS, ROLE_NAMES } from '@/types/roles/role.types';
@@ -200,14 +197,11 @@ const TeamMembersFilters = ({ filters, onApply }: TeamMembersFiltersProps) => {
         icon={<FilterOutlined />}
         aria-haspopup="dialog"
         aria-expanded={isOpen}
+        // Default control size, so it is as easy to spot as the other header buttons.
         style={
           isOpen || activeCount > 0
-            ? {
-                ...FILTER_PILL_BUTTON_STYLE,
-                borderColor: token.colorPrimary,
-                color: token.colorPrimary,
-              }
-            : FILTER_PILL_BUTTON_STYLE
+            ? { borderColor: token.colorPrimary, color: token.colorPrimary }
+            : undefined
         }
       >
         {t('filterButton', { defaultValue: 'Filter' })}
