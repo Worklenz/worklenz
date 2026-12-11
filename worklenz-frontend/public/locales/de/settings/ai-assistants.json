@@ -83,6 +83,7 @@
       "step2": "Wenn nach einem Authentifizierungstyp gefragt wird, wählen Sie OAuth."
     },
     "waiting": "Warten auf die Verbindung Ihres Assistenten. Die Anzeige aktualisiert sich selbst.",
+    "alreadyConnected": "{{client}} ist bereits verbunden. Verbinden Sie den Assistenten oben erneut, um den Zugriff zu aktualisieren, oder fügen Sie einen weiteren Assistenten hinzu.",
     "connected": {
       "title": "{{client}} ist verbunden",
       "tryAsking": "Gehen Sie zurück zu Ihrem Assistenten und fragen Sie zum Beispiel:",

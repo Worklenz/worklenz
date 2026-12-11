@@ -83,6 +83,7 @@
       "step2": "If asked for an authentication type, choose OAuth."
     },
     "waiting": "Waiting for your assistant to connect. This updates on its own.",
+    "alreadyConnected": "{{client}} is already connected. Reconnect above to refresh its access, or add another assistant.",
     "connected": {
       "title": "{{client}} is connected",
       "tryAsking": "Go back to your assistant and try asking:",

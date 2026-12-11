@@ -83,6 +83,7 @@
       "step2": "如果要求选择身份验证类型，请选择 OAuth。"
     },
     "waiting": "正在等待您的助手连接，此处会自动更新。",
+    "alreadyConnected": "{{client}} 已连接。请在上方重新连接以刷新其访问权限，或添加其他助手。",
     "connected": {
       "title": "{{client}} 已连接",
       "tryAsking": "回到您的助手，试着这样问：",

@@ -83,6 +83,7 @@
       "step2": "Nëse kërkohet lloji i autentikimit, zgjidhni OAuth."
     },
     "waiting": "Në pritje të lidhjes së asistentit. Kjo përditësohet vetë.",
+    "alreadyConnected": "{{client}} është lidhur tashmë. Rilidhuni më lart për të rifreskuar aksesin e tij, ose shtoni një asistent tjetër.",
     "connected": {
       "title": "{{client}} u lidh",
       "tryAsking": "Kthehuni te asistenti dhe provoni të pyesni:",

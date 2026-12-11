@@ -102,4 +102,22 @@ describe('useNewMcpConnection', () => {
     expect(result.current).toBeNull();
     expect(fetchConnections).toHaveBeenCalledTimes(checks);
   });
+
+  it('reports an existing connection when its tokens or scopes refresh while watching', async () => {
+    const initial = {
+      ...row('existing'),
+      access_token_expires_at: '2026-12-11T10:00:00.000Z',
+      refresh_token_expires_at: '2026-12-18T10:00:00.000Z',
+    };
+    const refreshed = {
+      ...initial,
+      access_token_expires_at: '2026-12-11T11:00:00.000Z',
+    };
+    const fetchConnections = vi.fn().mockResolvedValue([refreshed]);
+    const { result } = renderHook(() => useNewMcpConnection(true, fetchConnections, [initial]));
+
+    await act(() => vi.advanceTimersByTimeAsync(0));
+
+    expect(result.current?.id).toBe('existing');
+  });
 });

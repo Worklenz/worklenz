@@ -83,6 +83,7 @@
       "step2": "Jeśli pojawi się pytanie o typ uwierzytelniania, wybierz OAuth."
     },
     "waiting": "Oczekiwanie na połączenie asystenta. Widok odświeży się sam.",
+    "alreadyConnected": "{{client}} jest już połączony. Połącz go ponownie powyżej, aby odświeżyć dostęp, lub dodaj innego asystenta.",
     "connected": {
       "title": "Połączono: {{client}}",
       "tryAsking": "Wróć do asystenta i spróbuj zapytać:",
