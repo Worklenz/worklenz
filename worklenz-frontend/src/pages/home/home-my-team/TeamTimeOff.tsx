@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
 import {
@@ -42,6 +42,23 @@ const overlaps = (entry: TimeOffEntry, from: string, to: string) =>
 const countMembers = (entries: TimeOffEntry[], from: string, to: string) =>
   new Set(entries.filter(e => overlaps(e, from, to)).map(e => e.team_member_id)).size;
 
+/** Today's date, updated at local midnight so a page left open does not go stale. */
+const useToday = () => {
+  const [today, setToday] = useState(() => dayjs().format(DATE_KEY));
+
+  useEffect(() => {
+    const untilTomorrow = dayjs().add(1, 'day').startOf('day').diff(dayjs());
+    // The extra second keeps an early-firing timer from landing before midnight.
+    const timer = window.setTimeout(
+      () => setToday(dayjs().format(DATE_KEY)),
+      untilTomorrow + 1000
+    );
+    return () => window.clearTimeout(timer);
+  }, [today]);
+
+  return today;
+};
+
 const TeamTimeOff: React.FC = () => {
   const { t, i18n } = useTranslation('home');
   const [period, setPeriod] = useState<Period>('upcoming');
@@ -56,7 +73,7 @@ const TeamTimeOff: React.FC = () => {
   );
 
   const entries = useMemo(() => data?.body || [], [data]);
-  const today = dayjs().format(DATE_KEY);
+  const today = useToday();
 
   const dateFormatter = useMemo(() => {
     const language = i18n.language || 'en';
@@ -83,12 +100,20 @@ const TeamTimeOff: React.FC = () => {
     );
   }, [entries]);
 
+  // Member and type filters apply to both the counts and the table. The period filter
+  // applies only to the table, because each count has its own date range.
+  const matchingEntries = useMemo(
+    () =>
+      entries.filter(
+        e => (!memberId || e.team_member_id === memberId) && (!type || e.type === type)
+      ),
+    [entries, memberId, type]
+  );
+
   const visibleEntries = useMemo(() => {
-    const filtered = entries.filter(e => {
-      if (period === 'upcoming' && e.end_date < today) return false;
-      if (period === 'past' && e.end_date >= today) return false;
-      if (memberId && e.team_member_id !== memberId) return false;
-      if (type && e.type !== type) return false;
+    const filtered = matchingEntries.filter(e => {
+      if (period === 'upcoming') return e.end_date >= today;
+      if (period === 'past') return e.end_date < today;
       return true;
     });
 
@@ -98,25 +123,25 @@ const TeamTimeOff: React.FC = () => {
         ? a.start_date.localeCompare(b.start_date)
         : b.start_date.localeCompare(a.start_date)
     );
-  }, [entries, period, memberId, type, today]);
+  }, [matchingEntries, period, today]);
 
-  const daysFromToday = (days: number) => dayjs().add(days, 'day').format(DATE_KEY);
+  const daysFromToday = (days: number) => dayjs(today).add(days, 'day').format(DATE_KEY);
 
   const stats = [
     {
       key: 'today',
       title: t('myTeam.timeOff.offToday', { defaultValue: 'Off today' }),
-      value: countMembers(entries, today, today),
+      value: countMembers(matchingEntries, today, today),
     },
     {
       key: 'week',
       title: t('myTeam.timeOff.offNext7Days', { defaultValue: 'Off in the next 7 days' }),
-      value: countMembers(entries, today, daysFromToday(6)),
+      value: countMembers(matchingEntries, today, daysFromToday(6)),
     },
     {
       key: 'month',
       title: t('myTeam.timeOff.offNext30Days', { defaultValue: 'Off in the next 30 days' }),
-      value: countMembers(entries, today, daysFromToday(29)),
+      value: countMembers(matchingEntries, today, daysFromToday(29)),
     },
   ];
 

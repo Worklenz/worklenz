@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import dayjs from 'dayjs';
 import TeamTimeOff from './TeamTimeOff';
@@ -35,7 +35,15 @@ const entry = (id: string, name: string, start: number, end: number) => ({
   type: 'vacation',
 });
 
+const countFor = (title: string) =>
+  within(screen.getByText(title).closest('.ant-statistic') as HTMLElement).getByText(/^\d+$/)
+    .textContent;
+
 describe('TeamTimeOff', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   beforeEach(() => {
     timeOffQuery.mockReturnValue({
       data: { body: [entry('a', 'Alice', 0, 2), entry('b', 'Bob', -10, -9)] },
@@ -49,6 +57,42 @@ describe('TeamTimeOff', () => {
     render(<TeamTimeOff />);
 
     expect(timeOffQuery).toHaveBeenCalledWith({ activeTeamOnly: true }, expect.anything());
+  });
+
+  it('applies the member filter to the counts', async () => {
+    timeOffQuery.mockReturnValue({
+      data: { body: [entry('a', 'Alice', 0, 2), entry('c', 'Carol', 0, 0)] },
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    });
+    render(<TeamTimeOff />);
+    expect(countFor('Off today')).toBe('2');
+
+    await userEvent.click(screen.getByRole('combobox', { name: 'Member' }));
+    await userEvent.click(screen.getByTitle('Carol'));
+
+    expect(countFor('Off today')).toBe('1');
+  });
+
+  it('moves on to the next day at midnight', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(dayjs().startOf('day').add(23, 'hour').add(59, 'minute').toDate());
+    timeOffQuery.mockReturnValue({
+      data: { body: [entry('a', 'Alice', 0, 0)] },
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    });
+    render(<TeamTimeOff />);
+    expect(countFor('Off today')).toBe('1');
+
+    act(() => {
+      vi.advanceTimersByTime(2 * 60 * 1000);
+    });
+
+    expect(countFor('Off today')).toBe('0');
+    expect(screen.queryByText('Alice')).not.toBeInTheDocument();
   });
 
   it('shows upcoming time off first and past entries on request', async () => {
