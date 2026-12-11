@@ -1092,3 +1092,125 @@ describe("member removal and personal Roadmap views", () => {
     expect(fake.views).toHaveLength(6);
   });
 });
+
+// ================================================================================================
+// #2610 acceptance scenarios that span several requests or several people
+// ================================================================================================
+describe("#2610 acceptance: concurrent managers, persistence, downgrade", () => {
+  describe("built-in layout: two managers save the same layout", () => {
+    it("the last save wins, and undo returns to the value just before it", async () => {
+      await send("PUT", LAYOUT, PM, { task_color: "status" });
+      await send("PUT", LAYOUT, PM2, { task_color: "priority" }); // later save by another manager
+
+      expect((await send("GET", LAYOUT, MEMBER)).body.body).toEqual({ task_color: "priority", can_undo: true });
+      expect(fake.layouts.get(PROJECT_ID)).toMatchObject({ task_color: "priority", updated_by: PM2 });
+
+      // Either manager can undo; it returns to "status" (PM's save), not to "default".
+      const undo = await send("POST", `${LAYOUT}/undo`, PM);
+      expect(undo.status).toBe(200);
+      expect(undo.body.body).toEqual({ task_color: "status", can_undo: false });
+      expect((await send("POST", `${LAYOUT}/undo`, PM2)).status).toBe(409); // only one level
+    });
+
+    it("simultaneous saves leave one of the two values, never a mix, and undo goes to the other or the earlier one", async () => {
+      await send("PUT", LAYOUT, OWNER, { task_color: "none" });
+      const [a, b] = await Promise.all([
+        send("PUT", LAYOUT, PM, { task_color: "status" }),
+        send("PUT", LAYOUT, PM2, { task_color: "priority" }),
+      ]);
+      expect([a.status, b.status]).toEqual([200, 200]);
+      const final = (await send("GET", LAYOUT, MEMBER)).body.body.task_color;
+      expect(["status", "priority"]).toContain(final);
+      const undo = (await send("POST", `${LAYOUT}/undo`, PM)).body.body.task_color;
+      expect(["none", "status", "priority"]).toContain(undo);
+      expect(undo).not.toBe(final);
+    });
+  });
+
+  describe("shared Roadmap tab: two managers save the same tab", () => {
+    it("last save wins for everyone, and undo returns to the one before it", async () => {
+      const view = fake.seedView({ name: "Board view", created_by: PM, visibility: "shared", config: config("status") });
+      await send("PUT", `${VIEWS}/${view.id}`, PM, { config: config("priority") });
+      await send("PUT", `${VIEWS}/${view.id}`, PM2, { config: config("none") });
+
+      const seenByMember = (await send("GET", VIEWS, MEMBER)).body.body.find((v: { id: string }) => v.id === view.id);
+      expect(seenByMember.config).toEqual(config("none"));
+
+      const undo = await send("POST", `${VIEWS}/${view.id}/undo`, PM);
+      expect(undo.body.body).toMatchObject({ config: config("priority"), can_undo: false });
+      expect((await send("POST", `${VIEWS}/${view.id}/undo`, PM2)).status).toBe(409);
+    });
+  });
+
+  describe("saved tab persists and is visible to another member", () => {
+    it("a manager's shared tab and its saved rule show for a member on their next load; a member's personal tab does not", async () => {
+      const shared = await send("POST", VIEWS, PM, roadmapBody("Team status", "status", { visibility: "shared" }));
+      const personal = await send("POST", VIEWS, MEMBER, roadmapBody("Mine", "priority", { visibility: "personal" }));
+      expect([shared.status, personal.status]).toEqual([200, 200]);
+
+      const list = async (user: string) =>
+        (await send("GET", VIEWS, user)).body.body.map((v: { name: string; config: { task_color: string } }) => [v.name, v.config.task_color]);
+      expect(await list(MEMBER2)).toEqual([["Team status", "status"]]); // shared only
+      expect(await list(MEMBER)).toEqual([["Team status", "status"], ["Mine", "priority"]]);
+    });
+  });
+
+  describe("Save as new tab leaves the source alone", () => {
+    it("creating a tab does not touch the built-in layout or any other tab", async () => {
+      await send("PUT", LAYOUT, PM, { task_color: "status" });
+      const other = fake.seedView({ name: "Existing", created_by: PM, visibility: "shared", config: config("priority") });
+      const layoutBefore = { ...fake.layouts.get(PROJECT_ID)! };
+      const otherBefore = JSON.stringify(other);
+
+      const res = await send("POST", VIEWS, PM, roadmapBody("From preview", "none", { visibility: "shared" }));
+      expect(res.status).toBe(200);
+      expect(fake.layouts.get(PROJECT_ID)).toEqual(layoutBefore);
+      expect(JSON.stringify(fake.views.find(v => v.id === other.id))).toBe(otherBefore);
+      expect((await send("GET", LAYOUT, PM)).body.body).toEqual({ task_color: "status", can_undo: true });
+    });
+  });
+
+  describe("downgrade from Business and upgrade again", () => {
+    it("built-in layout: refused on Pro, data kept, and exactly as saved after upgrading (undo included)", async () => {
+      await send("PUT", LAYOUT, PM, { task_color: "status" });
+      await send("PUT", LAYOUT, PM, { task_color: "priority" });
+      const stored = { ...fake.layouts.get(PROJECT_ID)! };
+
+      for (const [method, path, body] of [
+        ["GET", LAYOUT, undefined],
+        ["PUT", LAYOUT, { task_color: "none" }],
+        ["POST", `${LAYOUT}/undo`, undefined],
+      ] as const) {
+        expect((await send(method, path, OWNER, body, "Pro")).status).toBe(403);
+      }
+      expect(fake.layouts.get(PROJECT_ID)).toEqual(stored); // kept, nothing applied or changed
+
+      const back = await send("GET", LAYOUT, MEMBER); // Business again
+      expect(back.body.body).toEqual({ task_color: "priority", can_undo: true });
+      expect((await send("POST", `${LAYOUT}/undo`, PM)).body.body.task_color).toBe("status");
+    });
+
+    it("tabs: hidden and untouchable on Pro, back with config, undo step and visibility after upgrading", async () => {
+      const shared = fake.seedView({ name: "Shared", created_by: PM, visibility: "shared", config: config("priority"), previous_config: config("status") });
+      const personal = fake.seedView({ name: "Mine", created_by: MEMBER, visibility: "personal", config: config("none") });
+      const snapshot = JSON.stringify(fake.views);
+
+      const names = async (user: string, plan: string) =>
+        (await send("GET", VIEWS, user, undefined, plan)).body.body.map((v: { name: string }) => v.name);
+      expect(await names(MEMBER, "Pro")).toEqual([]);
+      expect((await send("PUT", `${VIEWS}/${shared.id}`, PM, { config: config("status") }, "Pro")).status).toBe(403);
+      expect((await send("DELETE", `${VIEWS}/${personal.id}`, MEMBER, undefined, "Pro")).status).toBe(403);
+      expect(JSON.stringify(fake.views)).toBe(snapshot);
+
+      expect(await names(MEMBER, "Business")).toEqual(["Shared", "Mine"]);
+      expect((await send("POST", `${VIEWS}/${shared.id}/undo`, PM)).body.body.config).toEqual(config("status"));
+    });
+
+    it("a tab kept through a downgrade still counts toward the 3-tab limit", async () => {
+      for (const name of ["A", "B", "C"]) fake.seedView({ name, created_by: PM, visibility: "shared" });
+      const res = await send("POST", VIEWS, PM, roadmapBody("D"));
+      expect(res.status).toBeGreaterThanOrEqual(400);
+      expect(fake.views).toHaveLength(ROADMAP_SAVED_VIEWS_PER_PROJECT_LIMIT);
+    });
+  });
+});
