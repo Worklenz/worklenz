@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router-dom';
 import {
+  Tabs,
   Button,
   theme,
   Dropdown,
@@ -28,10 +30,13 @@ import { getRoleColor, ROLE_NAMES } from '@/types/roles/role.types';
 import { canManageUserRole, getSessionRoleName } from '@/utils/role-permissions.utils';
 import { fetchBillingInfo } from '@/features/admin-center/admin-center.slice';
 import TablePagination from '@/components/TablePagination';
+import TeamTimeOff from './TeamTimeOff';
 
+const TIME_OFF_TAB = 'time-off';
 
 const HomeMyTeam: React.FC = () => {
   const { token } = theme.useToken();
+  const [searchParams, setSearchParams] = useSearchParams();
   const dispatch = useAppDispatch();
   const auth = useAuthService();
   const { t } = useTranslation('home');
@@ -67,6 +72,8 @@ const HomeMyTeam: React.FC = () => {
   const currentUser = auth.getCurrentSession();
   const effectiveRole = getSessionRoleName(currentUser);
   const isPrivilegedUser = effectiveRole === ROLE_NAMES.OWNER || effectiveRole === ROLE_NAMES.ADMIN;
+  const canViewTimeOff = isPrivilegedUser || effectiveRole === ROLE_NAMES.TEAM_LEAD;
+  const showTimeOff = canViewTimeOff && searchParams.get('tab') === TIME_OFF_TAB;
   const canManageUser = useCallback(
     (targetRole: string | undefined) => {
       if (effectiveRole === ROLE_NAMES.ADMIN) {
@@ -249,12 +256,29 @@ const HomeMyTeam: React.FC = () => {
           <h1 style={{ fontSize: 22, fontWeight: 700, margin: 0 }}>{t('myTeam.pageTitle', { defaultValue: 'My Team' })}</h1>
           <p style={{ opacity: 0.5, fontSize: 13, margin: '4px 0 0' }}>{t('myTeam.pageSubtitle', { defaultValue: 'Manage your team members and their roles.' })}</p>
         </div>
-        <Button type="primary" onClick={() => dispatch(toggleInviteMemberDrawer())}>
-          {t('myTeam.inviteMember', { defaultValue: 'Invite Member' })}
-        </Button>
+        {!showTimeOff && (
+          <Button type="primary" onClick={() => dispatch(toggleInviteMemberDrawer())}>
+            {t('myTeam.inviteMember', { defaultValue: 'Invite Member' })}
+          </Button>
+        )}
       </div>
 
-      <div style={cardStyle}>
+      {canViewTimeOff && (
+        <Tabs
+          activeKey={showTimeOff ? TIME_OFF_TAB : 'members'}
+          onChange={key =>
+            setSearchParams(key === TIME_OFF_TAB ? { tab: TIME_OFF_TAB } : {}, { replace: true })
+          }
+          items={[
+            { key: 'members', label: t('myTeam.tabMembers', { defaultValue: 'Members' }) },
+            { key: TIME_OFF_TAB, label: t('myTeam.tabTimeOff', { defaultValue: 'Time Off' }) },
+          ]}
+        />
+      )}
+
+      {showTimeOff && <TeamTimeOff />}
+
+      <div style={{ ...cardStyle, display: showTimeOff ? 'none' : undefined }}>
         <div style={{ overflowX: 'auto' }}>
           <table style={{ width: '100%', minWidth: 920, borderCollapse: 'collapse', fontSize: 13 }}>
             <thead>
