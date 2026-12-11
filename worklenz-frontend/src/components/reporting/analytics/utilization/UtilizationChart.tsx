@@ -24,7 +24,13 @@ import { InChartEmptyState } from '../states/ReportStateViews';
 import type { UtilizationMemberRow } from '@/types/reporting/analytics-utilization.types';
 import ChartDataLabels from 'chartjs-plugin-datalabels';
 
-ChartJS.register(CategoryScale, LinearScale, BarElement, Legend, Tooltip, ChartDataLabels);
+ChartJS.register(
+  CategoryScale,
+  LinearScale,
+  BarElement,
+  Legend,
+  Tooltip
+);
 
 export interface UtilizationChartHandle {
   toPngDataUrl: () => string | null;
@@ -73,14 +79,15 @@ export const UtilizationChart = forwardRef<UtilizationChartHandle, UtilizationCh
             borderRadius: 3,
             maxBarThickness: 24,
             datalabels: {
-              display: true,
+              display: 'auto',
               anchor: 'center',
               align: 'center',
-              formatter: (value: number) => Number(value.toFixed(1)),
-              color: '#504b4b',
+              clamp: true,
+              formatter: (value: number) => Number(value.toFixed(1)).toString(),
+              color: '#585454',
               font: {
                 weight: 'bold',
-                size: 10,
+                size: 12,
               },
             },
           },
@@ -95,7 +102,7 @@ export const UtilizationChart = forwardRef<UtilizationChartHandle, UtilizationCh
               anchor: 'center',
               align: 'center',
               formatter: (value: number) => Number(value.toFixed(1)).toString(),
-              color:  '#504b4b',
+              color: '#585454',
               font: {
                 weight: 'bold',
                 size: 12,
@@ -183,7 +190,13 @@ export const UtilizationChart = forwardRef<UtilizationChartHandle, UtilizationCh
 
     return (
       <div style={{ height: 360, width: '100%' }}>
-        <Chart ref={chartRef} type="bar" data={chartData} options={options} />
+        <Chart
+          ref={chartRef}
+          type="bar"
+          data={chartData}
+          options={options}
+          plugins={[ChartDataLabels]}
+        />
       </div>
     );
   }
