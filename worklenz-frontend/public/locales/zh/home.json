@@ -371,8 +371,11 @@
       "empty": "暂无休假记录",
       "loadError": "无法加载休假记录。",
       "retry": "重试",
+      "days_one": "{{count}} 天",
       "days_other": "{{count}} 天",
+      "hours_one": "{{count}} 小时",
       "hours_other": "{{count}} 小时",
+      "hoursPerDay_one": "每天 {{count}} 小时",
       "hoursPerDay_other": "每天 {{count}} 小时"
     }
   },
