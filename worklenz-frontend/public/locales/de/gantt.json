@@ -102,5 +102,9 @@
   },
   "unscheduledTasksTitle": "Ungeplante Aufgaben",
   "noUnscheduledTasks": "Keine ungeplanten Aufgaben verfügbar.",
-  "statusReorderSameCategory": "Status können nur innerhalb derselben Kategorie neu angeordnet werden."
+  "statusReorderSameCategory": "Status können nur innerhalb derselben Kategorie neu angeordnet werden.",
+  "projectDateMarkers": {
+    "start": "Project start · {{date}}",
+    "end": "Project end · {{date}}"
+  }
 }

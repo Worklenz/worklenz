@@ -102,5 +102,9 @@
   },
   "unscheduledTasksTitle": "Tâches non planifiées",
   "noUnscheduledTasks": "Aucune tâche non planifiée disponible.",
-  "statusReorderSameCategory": "Les statuts peuvent uniquement être réorganisés au sein de la même catégorie."
+  "statusReorderSameCategory": "Les statuts peuvent uniquement être réorganisés au sein de la même catégorie.",
+  "projectDateMarkers": {
+    "start": "Project start · {{date}}",
+    "end": "Project end · {{date}}"
+  }
 }

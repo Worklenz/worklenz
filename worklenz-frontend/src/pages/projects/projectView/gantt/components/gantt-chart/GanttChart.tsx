@@ -18,6 +18,10 @@ import { taskDependenciesApiService } from '@/api/tasks/task-dependencies.api.se
 import { ITask } from '@/types/tasks/task.types';
 import { GanttTask, GanttViewMode, GanttPhase } from '../../types/gantt-types';
 import { useGanttContext } from '../../context/gantt-context';
+import {
+  ProjectDateMarkerLines,
+  useProjectDateMarkers,
+} from '../gantt-markers/ProjectDateMarkers';
 import { useUpdateTaskDatesMutation } from '../../services/roadmap-api.service';
 import { useAuthService } from '@/hooks/useAuth';
 import { canUseFeature } from '@/utils/subscription-utils';
@@ -1655,6 +1659,7 @@ const GanttChart = forwardRef<HTMLDivElement, GanttChartProps>(
     const contextValue = useGanttContext();
     const { timelineCalculator, groupingMode, setHighlightedDateRange, shouldScroll } = contextValue;
     const totalWidth = timelineCalculator ? timelineCalculator.getTotalWidth() : 0;
+    const { markers: projectDateMarkers } = useProjectDateMarkers();
     // State for popover task creation
     const [taskPopover, setTaskPopover] = useState<{
       taskName: string;
@@ -2717,6 +2722,9 @@ const GanttChart = forwardRef<HTMLDivElement, GanttChartProps>(
                 );
               })}
             </div>
+            {/* Project start / end lines: after the grid so they paint over it, before the
+                z-10 rows and z-11 dependency overlay so bars and arrows paint over them. */}
+            <ProjectDateMarkerLines markers={projectDateMarkers} />
             <div className="relative z-10">
               {finalTasks.map((item, index) => {
                 if ('isEmptyRow' in item && item.isEmptyRow) {

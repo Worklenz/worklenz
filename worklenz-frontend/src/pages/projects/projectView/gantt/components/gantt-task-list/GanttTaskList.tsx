@@ -28,6 +28,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { GanttTask, GanttViewMode, GanttGroupingMode } from '../../types/gantt-types';
 import { formatDateLocal } from '../../utils/date-utils';
 import { hasTopHeaderRow } from '../gantt-timeline/GanttTimeline';
+import { useProjectDateMarkers } from '../gantt-markers/ProjectDateMarkers';
 import { useSocket } from '../../../../../../socket/socketContext';
 import { SocketEvents } from '../../../../../../shared/socket-events';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
@@ -908,7 +909,9 @@ const GanttTaskList = forwardRef<HTMLDivElement, GanttTaskListProps>(
     // hasTopHeaderRow helper GanttTimeline.tsx derives its own hasTopHeaders from, instead
     // of a separately hardcoded view-mode list that could silently drift out of sync.
     const hasDualHeaders = hasTopHeaderRow(viewMode);
-    const headerHeightPx = hasDualHeaders ? 24 + 34 : 34;
+    // Plus the project start/end marker strip GanttTimeline.tsx adds under the columns.
+    const { stripHeight: projectMarkerStripHeight } = useProjectDateMarkers();
+    const headerHeightPx = (hasDualHeaders ? 24 + 34 : 34) + projectMarkerStripHeight;
 
     // Check if all rows are collapsed
     const allPhasesIds = useMemo(

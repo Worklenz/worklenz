@@ -102,5 +102,9 @@
   },
   "unscheduledTasksTitle": "Attività non pianificate",
   "noUnscheduledTasks": "Nessuna attività non pianificata disponibile.",
-  "statusReorderSameCategory": "Gli stati possono essere riordinati solo all’interno della stessa categoria."
+  "statusReorderSameCategory": "Gli stati possono essere riordinati solo all’interno della stessa categoria.",
+  "projectDateMarkers": {
+    "start": "Project start · {{date}}",
+    "end": "Project end · {{date}}"
+  }
 }

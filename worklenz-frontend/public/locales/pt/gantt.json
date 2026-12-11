@@ -102,5 +102,9 @@
   },
   "unscheduledTasksTitle": "Tarefas não agendadas",
   "noUnscheduledTasks": "Nenhuma tarefa não agendada disponível.",
-  "statusReorderSameCategory": "Os estados só podem ser reordenados dentro da mesma categoria."
+  "statusReorderSameCategory": "Os estados só podem ser reordenados dentro da mesma categoria.",
+  "projectDateMarkers": {
+    "start": "Project start · {{date}}",
+    "end": "Project end · {{date}}"
+  }
 }

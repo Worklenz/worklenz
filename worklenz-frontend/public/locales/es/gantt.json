@@ -102,5 +102,9 @@
   },
   "unscheduledTasksTitle": "Tareas sin programar",
   "noUnscheduledTasks": "No hay tareas sin programar disponibles.",
-  "statusReorderSameCategory": "Los estados solo se pueden reordenar dentro de la misma categoría."
+  "statusReorderSameCategory": "Los estados solo se pueden reordenar dentro de la misma categoría.",
+  "projectDateMarkers": {
+    "start": "Project start · {{date}}",
+    "end": "Project end · {{date}}"
+  }
 }

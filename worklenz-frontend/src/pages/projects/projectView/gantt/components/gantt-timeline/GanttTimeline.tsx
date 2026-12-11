@@ -4,6 +4,10 @@ import { GanttViewMode } from '../../types/gantt-types';
 import { TimelineUtils } from '../../utils/timeline-calculator';
 import { useGanttContext } from '../../context/gantt-context';
 import { useAppSelector } from '@/hooks/useAppSelector';
+import {
+  ProjectDateMarkerHeader,
+  useProjectDateMarkers,
+} from '../gantt-markers/ProjectDateMarkers';
 
 // Week zoom ticks by individual day, same as Day zoom (just narrower/zoomed further out) —
 // it is not "one column per week". Only Month/Quarter/Year tick by a coarser unit, so this
@@ -139,6 +143,7 @@ const GanttTimeline = forwardRef<HTMLDivElement, GanttTimelineProps>(
     }, [bottomColumns, viewMode]);
 
     const totalWidth = timelineCalculator ? timelineCalculator.getTotalWidth() : 0;
+    const { markers: projectMarkers, stripHeight: markerStripHeightPx } = useProjectDateMarkers();
 
     const hasTopHeaders = topGroups.length > 0;
     // Header row heights match Planner > Timeline's TOP_HEADER_HEIGHT/UNIT_HEADER_HEIGHT
@@ -154,7 +159,9 @@ const GanttTimeline = forwardRef<HTMLDivElement, GanttTimelineProps>(
           shouldScroll ? 'overflow-x-auto' : 'overflow-x-hidden'
         } scrollbar-hide flex flex-col`}
         style={{
-          height: hasTopHeaders ? TOP_HEADER_HEIGHT + UNIT_HEADER_HEIGHT : UNIT_HEADER_HEIGHT,
+          height:
+            (hasTopHeaders ? TOP_HEADER_HEIGHT + UNIT_HEADER_HEIGHT : UNIT_HEADER_HEIGHT) +
+            markerStripHeightPx,
           scrollbarWidth: 'none',
           msOverflowStyle: 'none',
           backgroundColor: token.colorBgContainer,
@@ -238,6 +245,7 @@ const GanttTimeline = forwardRef<HTMLDivElement, GanttTimelineProps>(
             );
           })}
         </div>
+        <ProjectDateMarkerHeader markers={projectMarkers} height={markerStripHeightPx} width={totalWidth} />
       </div>
     );
   }

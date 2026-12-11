@@ -102,5 +102,9 @@
   },
   "statusReorderSameCategory": "Statuses can only be reordered within the same category.",
   "unscheduledTasksTitle": "Unscheduled tasks",
-  "noUnscheduledTasks": "No unscheduled tasks available."
+  "noUnscheduledTasks": "No unscheduled tasks available.",
+  "projectDateMarkers": {
+    "start": "Project start · {{date}}",
+    "end": "Project end · {{date}}"
+  }
 }

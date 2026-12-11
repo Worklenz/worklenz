@@ -102,5 +102,9 @@
   },
   "unscheduledTasksTitle": "未安排的任务",
   "noUnscheduledTasks": "没有可用的未安排任务。",
-  "statusReorderSameCategory": "只能在同一类别内重新排列状态。"
+  "statusReorderSameCategory": "只能在同一类别内重新排列状态。",
+  "projectDateMarkers": {
+    "start": "Project start · {{date}}",
+    "end": "Project end · {{date}}"
+  }
 }

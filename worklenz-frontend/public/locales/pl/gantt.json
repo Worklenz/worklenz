@@ -102,5 +102,9 @@
   },
   "unscheduledTasksTitle": "Niezaplanowane zadania",
   "noUnscheduledTasks": "Brak dostępnych niezaplanowanych zadań.",
-  "statusReorderSameCategory": "Kolejność statusów można zmieniać tylko w ramach tej samej kategorii."
+  "statusReorderSameCategory": "Kolejność statusów można zmieniać tylko w ramach tej samej kategorii.",
+  "projectDateMarkers": {
+    "start": "Project start · {{date}}",
+    "end": "Project end · {{date}}"
+  }
 }

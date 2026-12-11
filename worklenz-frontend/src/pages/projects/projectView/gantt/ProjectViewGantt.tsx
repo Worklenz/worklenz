@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { useSocket } from '@/socket/socketContext';
 import { isSoftwareProjectType } from '@/lib/project/software-project';
 import dayjs from 'dayjs';
+import { extendRangeWithProjectDates, parseProjectDate } from './components/gantt-markers/project-date-markers';
 import GanttTimeline from './components/gantt-timeline/GanttTimeline';
 import GanttTaskList from './components/gantt-task-list/GanttTaskList';
 import GanttChart from './components/gantt-chart/GanttChart';
@@ -123,6 +124,8 @@ const ProjectViewGantt: React.FC = React.memo(() => {
   const priorities = useAppSelector(state => state.priorityReducer?.priorities || []);
   const currentProject = useAppSelector(state => state.projectReducer?.project);
   const isSoftwareProject = isSoftwareProjectType(currentProject?.project_type);
+  const projectStartValue = currentProject?.start_date;
+  const projectEndValue = currentProject?.end_date;
   const lastDeletedTaskId = useAppSelector(state => state.taskDrawerReducer?.lastDeletedTaskId);
   const [locallyDeletedTaskIds, setLocallyDeletedTaskIds] = useState<Set<string>>(new Set());
 
@@ -372,16 +375,25 @@ const ProjectViewGantt: React.FC = React.memo(() => {
     const maxEnd = new Date(today.getFullYear() + 2, today.getMonth() + 1, 0);
     maxEnd.setHours(23, 59, 59, 999);
 
+    // The project's own start / end dates must always be scrollable-to (their markers are drawn
+    // there), even when no task is anywhere near them.
+    const projectStart = parseProjectDate(projectStartValue);
+    const projectEnd = parseProjectDate(projectEndValue);
+
     if (tasks.length > 0) {
       const taskRange = UnifiedTimelineCalculator.createAlignedDateRange(tasks, viewMode, true);
-      return {
-        start: taskRange.start < minStart ? taskRange.start : minStart,
-        end: taskRange.end > maxEnd ? taskRange.end : maxEnd,
-      };
+      return extendRangeWithProjectDates(
+        {
+          start: taskRange.start < minStart ? taskRange.start : minStart,
+          end: taskRange.end > maxEnd ? taskRange.end : maxEnd,
+        },
+        projectStart,
+        projectEnd
+      );
     }
 
-    return { start: minStart, end: maxEnd };
-  }, [tasks, viewMode]);
+    return extendRangeWithProjectDates({ start: minStart, end: maxEnd }, projectStart, projectEnd);
+  }, [tasks, viewMode, projectStartValue, projectEndValue]);
 
   // Measured once here (the container GanttTimeline's header and GanttChart's grid both
   // render into — see containerRef on the wrapping div below) so the "stretch pxPerDay to
