@@ -9,7 +9,9 @@
 export const SAVED_VIEW_CONFIG_VERSION = 1;
 export const SAVED_VIEW_NAME_MAX_LENGTH = 100;
 export const SAVED_VIEWS_PER_PROJECT_LIMIT = 50;
-export const SAVED_VIEW_BASE_VIEWS = ["tasks-list"] as const;
+export const ROADMAP_SAVED_VIEWS_PER_PROJECT_LIMIT = 3;
+export const SAVED_VIEW_BASE_VIEWS = ["tasks-list", "roadmap"] as const;
+export const ROADMAP_TASK_COLORS = ["default", "status", "priority", "none"] as const;
 
 const MAX_IDS_PER_FILTER = 200;
 const MAX_SEARCH_LENGTH = 200;
@@ -20,6 +22,12 @@ const SORT_FIELD_PATTERN = /^[a-z][a-z0-9_]{0,63}$/;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export type SavedViewBaseView = (typeof SAVED_VIEW_BASE_VIEWS)[number];
+
+/** Roadmap saved view / layout: only the task colour rule, not grouping or zoom. */
+export interface RoadmapSavedViewConfig {
+  version: number;
+  task_color: (typeof ROADMAP_TASK_COLORS)[number];
+}
 
 export interface SavedViewConfig {
   version: number;
@@ -124,4 +132,25 @@ export function validateSavedViewConfig(raw: unknown): ValidationResult<SavedVie
       sort_order: sortOrder,
     },
   };
+}
+
+export function validateRoadmapSavedViewConfig(
+  raw: unknown
+): ValidationResult<RoadmapSavedViewConfig> {
+  if (!isPlainObject(raw)) return fail("config must be an object");
+  const unknownKey = Object.keys(raw).find(key => key !== "version" && key !== "task_color");
+  if (unknownKey) return fail(`Unknown config field: ${unknownKey}`);
+
+  if (raw.version !== SAVED_VIEW_CONFIG_VERSION) return fail("Unsupported config version");
+  if (!isOneOf(ROADMAP_TASK_COLORS, raw.task_color)) return fail("config.task_color is invalid");
+
+  return { ok: true, value: { version: SAVED_VIEW_CONFIG_VERSION, task_color: raw.task_color } };
+}
+
+/** Picks the config validator for a view's base view. */
+export function validateSavedViewConfigForBaseView(
+  baseView: SavedViewBaseView,
+  raw: unknown
+): ValidationResult<SavedViewConfig | RoadmapSavedViewConfig> {
+  return baseView === "roadmap" ? validateRoadmapSavedViewConfig(raw) : validateSavedViewConfig(raw);
 }
