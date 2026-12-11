@@ -10,6 +10,7 @@ interface ITimeOffFilters {
     teamMemberId?: string;
     startDate?: string;
     endDate?: string;
+    activeTeamOnly?: string;
 }
 
 interface ITimeOffBody {
@@ -91,6 +92,24 @@ export default class TimeOffController extends WorklenzControllerBase {
         return null;
     }
 
+    private static async isMemberInOrganization(
+        teamMemberId: string,
+        organizationId: string
+    ): Promise<boolean> {
+        const result = await db.query(
+            `
+            SELECT 1
+            FROM team_members tm
+            JOIN teams t ON t.id = tm.team_id
+            WHERE tm.id = $1 AND t.organization_id = $2
+            LIMIT 1
+            `,
+            [teamMemberId, organizationId]
+        );
+
+        return result.rows.length > 0;
+    }
+
     private static async canManageTargetMember(
         user: IWorkLenzRequest["user"],
         targetTeamMemberId: string
@@ -99,6 +118,13 @@ export default class TimeOffController extends WorklenzControllerBase {
 
         const actor = await TimeOffController.getActorContext(user.id);
         if (!actor?.actor_team_member_id) return false;
+
+        // Owner and admin rights never reach outside the user's own organization.
+        const organizationId = await TimeOffController.getOrganizationId(user.id, user.owner_id);
+        if (!organizationId) return false;
+        if (!(await TimeOffController.isMemberInOrganization(targetTeamMemberId, organizationId))) {
+            return false;
+        }
 
         if (user.owner) {
             return true;
@@ -121,7 +147,7 @@ export default class TimeOffController extends WorklenzControllerBase {
      */
     @HandleExceptions()
     public static async getTimeOff(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
-        const { teamMemberId, startDate, endDate } = req.query as ITimeOffFilters;
+        const { teamMemberId, startDate, endDate, activeTeamOnly } = req.query as ITimeOffFilters;
 
         const params: any[] = [];
         let paramIndex = 1;
@@ -158,6 +184,12 @@ export default class TimeOffController extends WorklenzControllerBase {
         } else if (!req.user?.owner && !req.user?.is_admin && !actor.is_admin) {
             whereClause += ` AND mto.team_member_id = $${paramIndex}`;
             params.push(actor.actor_team_member_id);
+            paramIndex++;
+        }
+
+        if (activeTeamOnly === "true") {
+            whereClause += ` AND tm.team_id = $${paramIndex} AND tm.active = TRUE`;
+            params.push(actor.active_team);
             paramIndex++;
         }
 
