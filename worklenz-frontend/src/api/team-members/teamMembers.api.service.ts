@@ -5,6 +5,7 @@ import { ITeamMemberCreateRequest } from '@/types/teamMembers/team-member-create
 import { ITeamMemberViewModel } from '@/types/teamMembers/teamMembersGetResponse.types';
 import { ITeamMembersViewModel } from '@/types/teamMembers/teamMembersViewModel.types';
 import { ITeamMember } from '@/types/teamMembers/teamMember.types';
+import { ITeamMemberListFilters } from '@/types/teamMembers/team-member-list-filters.types';
 
 const rootUrl = `${API_BASE_URL}/team-members`;
 
@@ -22,7 +23,8 @@ export const teamMembersApiService = {
     field: string | null,
     order: string | null,
     search: string | null,
-    all = false
+    all = false,
+    filters: ITeamMemberListFilters = {}
   ): Promise<IServerResponse<ITeamMembersViewModel>> => {
     const params = new URLSearchParams({
       index: index.toString(),
@@ -31,6 +33,9 @@ export const teamMembersApiService = {
       ...(order && { order }),
       ...(search && { search }),
       ...(all && { all: all.toString() }),
+    });
+    Object.entries(filters).forEach(([key, values]) => {
+      if (values?.length) params.set(key, values.join(','));
     });
     const response = await apiClient.get<IServerResponse<ITeamMembersViewModel>>(
       `${rootUrl}?${params}`
