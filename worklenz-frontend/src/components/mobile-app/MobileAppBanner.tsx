@@ -1,3 +1,4 @@
+import { isSelfHostedSession } from '@/utils/subscription-utils';
 import { useState, useCallback } from 'react';
 import { Alert, Button, Space } from '@/shared/antd-imports';
 import { CloseOutlined } from '@ant-design/icons';
@@ -41,7 +42,7 @@ export const MobileAppBanner = () => {
     setDismissed(true);
   }, []);
 
-  if (dismissed || currentSession?.mobile_app_banner_dismissed) {
+  if (dismissed || currentSession?.mobile_app_banner_dismissed || isSelfHostedSession(currentSession)) {
     return null;
   }
 

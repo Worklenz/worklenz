@@ -154,6 +154,18 @@ export default class NotificationController extends WorklenzControllerBase {
 
   @HandleExceptions()
   public static async getUnreadCount(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
+    // An MCP connection is limited to one workspace, so it counts only that workspace's
+    // notifications. Invitations belong to other workspaces and are left out.
+    if (req.mcpAuth) {
+      const scoped = await db.query(
+        `SELECT COUNT(*)::INTEGER AS notifications_count
+         FROM user_notifications
+         WHERE user_id = $1 AND read = false AND team_id = $2;`,
+        [req.user?.id, req.mcpAuth.teamId]
+      );
+      return res.status(200).send(new ServerResponse(true, scoped.rows[0]?.notifications_count ?? 0));
+    }
+
     const q = `
       SELECT COALESCE(COUNT(*)::INTEGER, 0) AS notifications_count,
             (SELECT COALESCE(COUNT(*)::INTEGER, 0) FROM email_invitations WHERE LOWER(email) = LOWER((SELECT email FROM users WHERE id = $1))) AS invitations_count

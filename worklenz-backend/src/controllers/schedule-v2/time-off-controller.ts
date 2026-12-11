@@ -23,6 +23,11 @@ interface ITimeOffBody {
     type?: "vacation" | "sick" | "personal" | "other" | null;
 }
 
+// Time off covers calendar days, but the columns are timestamps. Return plain dates so the
+// browser does not move them to the previous day in timezones behind the database.
+const dateColumn = (column: "start_date" | "end_date", prefix = "") =>
+    `TO_CHAR(${prefix}${column}, 'YYYY-MM-DD') AS ${column}`;
+
 export default class TimeOffController extends WorklenzControllerBase {
     private static async getOrganizationId(userId?: string, ownerId?: string): Promise<string | null> {
         const orgResult = await db.query(
@@ -172,8 +177,8 @@ export default class TimeOffController extends WorklenzControllerBase {
             SELECT 
                 mto.id,
                 mto.team_member_id,
-                mto.start_date,
-                mto.end_date,
+                ${dateColumn("start_date", "mto.")},
+                ${dateColumn("end_date", "mto.")},
                 mto.reason,
                 mto.is_full_day,
                 mto.hours_off,
@@ -259,7 +264,7 @@ export default class TimeOffController extends WorklenzControllerBase {
                 is_full_day, hours_off, timezone, type
             )
             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-            RETURNING id, team_member_id, start_date, end_date, reason, is_full_day, hours_off, timezone, type, created_at
+            RETURNING id, team_member_id, ${dateColumn("start_date")}, ${dateColumn("end_date")}, reason, is_full_day, hours_off, timezone, type, created_at
         `;
 
         const result = await db.query(insertQuery, [
@@ -370,7 +375,7 @@ export default class TimeOffController extends WorklenzControllerBase {
             UPDATE member_time_off
             SET ${updates.join(', ')}
             WHERE id = $${paramIndex}
-            RETURNING id, team_member_id, start_date, end_date, reason, is_full_day, hours_off, timezone, type, updated_at
+            RETURNING id, team_member_id, ${dateColumn("start_date")}, ${dateColumn("end_date")}, reason, is_full_day, hours_off, timezone, type, updated_at
         `;
 
         const result = await db.query(updateQuery, params);
@@ -457,8 +462,8 @@ export default class TimeOffController extends WorklenzControllerBase {
                     json_agg(
                         json_build_object(
                             'id', mto.id,
-                            'start_date', mto.start_date,
-                            'end_date', mto.end_date,
+                            'start_date', TO_CHAR(mto.start_date, 'YYYY-MM-DD'),
+                            'end_date', TO_CHAR(mto.end_date, 'YYYY-MM-DD'),
                             'reason', mto.reason,
                             'is_full_day', mto.is_full_day,
                             'hours_off', mto.hours_off,

@@ -1,3 +1,4 @@
+import { isSelfHostedSession } from '@/utils/subscription-utils';
 import {
   DashboardOutlined,
   LogoutOutlined,
@@ -199,7 +200,7 @@ const ProfileButton = ({ isOwnerOrAdmin }: ProfileButtonProps) => {
             </span>
             {t('settings', { defaultValue: 'Settings' })}
           </Link>
-          {!isLicenseExpired && (
+          {!isLicenseExpired && !isSelfHostedSession(authSession) && (
             <div
               onClick={() => { setMobileModalOpen(true); setDropdownOpen(false); }}
               onMouseEnter={handleItemMouseEnter}
