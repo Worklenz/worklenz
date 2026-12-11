@@ -25,6 +25,7 @@
 .member-name,
 .member-total-time {
   width: 100px;
+  flex-shrink: 0;
   padding: 16px 6px 16px 6px;
   border-right: 1px solid var(--border-color, rgba(0, 0, 0, 0.06));
   border-bottom: 1px solid var(--border-color, rgba(0, 0, 0, 0.06));
@@ -49,7 +50,8 @@
 
 .header-row,
 .table-row_ {
-  width: fit-content;
+  width: max-content;
+  min-width: 100%;
 }
 
 .header-row {
@@ -69,8 +71,14 @@
   }
 }
 
+.header-row .total-time {
+  justify-content: center;
+  text-align: center;
+}
+
 .total-time {
   width: 120px;
+  flex-shrink: 0;
   position: sticky;
   right: 0;
   text-align: right;
@@ -94,7 +102,12 @@
 }
 
 .member-project-table {
-  overflow: auto;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-x: auto;
+  overflow-y: auto;
   max-height: calc(100vh - 250px);
 }
 
