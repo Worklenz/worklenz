@@ -15,7 +15,7 @@
   "seatLimitPopoverCta": "Përmirëso Tani",
   "addMoreSeats": "Shto Më Shumë Vende",
   "closePopover": "Mbyll dritaren",
-  "searchPlaceholder": "Kërko anëtarë sipas emrit",
+  "searchPlaceholder": "Kërko sipas emrit ose email-it",
   "pinTooltip": "Rifresko listën e anëtarëve",
   "addMemberButton": "Shto Anëtar të Ri",
   "editTooltip": "Modifiko anëtarin",
@@ -256,5 +256,12 @@
   "bulk_assignment_member_load_failed": "Ngarkimi dështoi për {{member}}",
   "bulk_assignment_role_verify_failed": "Verifikimi i rolit dështoi për {{member}}",
   "bulk_assignment_member_update_failed": "Përditësimi dështoi për {{member}}",
-  "member": "anëtar"
+  "member": "anëtar",
+  "memberColumn": "Anëtari",
+  "statusFilterLabel": "Statusi",
+  "statusActive": "Aktiv",
+  "statusPending": "Ftesa në pritje",
+  "statusDeactivated": "Çaktivizuar",
+  "clearFilters": "Pastro filtrat",
+  "memberActions": "Veprimet e anëtarit"
 }

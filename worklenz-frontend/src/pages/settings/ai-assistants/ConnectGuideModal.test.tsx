@@ -116,4 +116,13 @@ describe('ConnectGuideModal', () => {
     expect(screen.getByText(/ChatGPT is already connected/)).toBeInTheDocument();
     expect(screen.queryByText(/Waiting for your assistant to connect/)).not.toBeInTheDocument();
   });
+
+  it('renders an icon for every assistant option', () => {
+    renderModal();
+
+    for (const label of ['Claude', 'Claude Code', 'ChatGPT', 'Cursor', 'VS Code', 'Other']) {
+      const button = screen.getByRole('button', { name: label });
+      expect(button.querySelector('svg[aria-hidden="true"]')).toBeInTheDocument();
+    }
+  });
 });

@@ -15,7 +15,7 @@
   "seatLimitPopoverCta": "Fazer upgrade agora",
   "addMoreSeats": "Adicionar mais assentos",
   "closePopover": "Fechar popover",
-  "searchPlaceholder": "Pesquisar membros pelo nome",
+  "searchPlaceholder": "Pesquisar por nome ou e-mail",
   "pinTooltip": "Atualizar lista de membros",
   "addMemberButton": "Adicionar Novo Membro",
   "editTooltip": "Editar membro",
@@ -256,5 +256,12 @@
   "bulk_assignment_member_load_failed": "Não foi possível carregar: {{member}}",
   "bulk_assignment_role_verify_failed": "Não foi possível verificar a função de {{member}}",
   "bulk_assignment_member_update_failed": "Não foi possível atualizar: {{member}}",
-  "member": "membro"
+  "member": "membro",
+  "memberColumn": "Membro",
+  "statusFilterLabel": "Status",
+  "statusActive": "Ativo",
+  "statusPending": "Convite pendente",
+  "statusDeactivated": "Desativado",
+  "clearFilters": "Limpar filtros",
+  "memberActions": "Ações do membro"
 }
