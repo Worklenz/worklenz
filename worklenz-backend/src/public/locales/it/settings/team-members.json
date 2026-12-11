@@ -262,6 +262,12 @@
   "statusActive": "Attivo",
   "statusPending": "Invito in sospeso",
   "statusDeactivated": "Disattivato",
-  "clearFilters": "Cancella filtri",
-  "memberActions": "Azioni membro"
+  "memberActions": "Azioni membro",
+  "filtersTitle": "Filtri",
+  "filterButton": "Filtra",
+  "filterApply": "Applica",
+  "filterClear": "Cancella",
+  "filterSearchOptions": "Cerca...",
+  "filterNoOptions": "Nessuna opzione trovata",
+  "filterOptionsError": "Impossibile caricare le opzioni"
 }

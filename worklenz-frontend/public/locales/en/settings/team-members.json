@@ -262,6 +262,12 @@
   "statusActive": "Active",
   "statusPending": "Invitation pending",
   "statusDeactivated": "Deactivated",
-  "clearFilters": "Clear filters",
-  "memberActions": "Member actions"
+  "memberActions": "Member actions",
+  "filtersTitle": "Filters",
+  "filterButton": "Filter",
+  "filterApply": "Apply",
+  "filterClear": "Clear",
+  "filterSearchOptions": "Search...",
+  "filterNoOptions": "No options found",
+  "filterOptionsError": "Could not load the options"
 }

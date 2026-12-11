@@ -31,7 +31,7 @@ vi.mock('@/hooks/useAppDispatch', () => {
 });
 vi.mock('@/hooks/useAppSelector', () => ({
   useAppSelector: (selector: (state: unknown) => unknown) =>
-    selector({ memberReducer: {}, adminCenterReducer: {} }),
+    selector({ memberReducer: {}, adminCenterReducer: {}, themeReducer: {} }),
 }));
 vi.mock('@/hooks/useAuth', () => {
   const session = { role_name: 'Owner', owner: true };
@@ -109,7 +109,8 @@ describe('TeamMembersSettings', () => {
       })
     );
 
-    fireEvent.click(screen.getByText('Clear filters'));
+    fireEvent.click(screen.getByRole('button', { name: /Filter/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Clear' }));
 
     await waitFor(() => expect(lastCall()[6]).toEqual({}));
   });

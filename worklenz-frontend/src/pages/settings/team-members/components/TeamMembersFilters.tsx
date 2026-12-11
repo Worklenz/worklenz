@@ -1,6 +1,19 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Flex, Select } from '@/shared/antd-imports';
+import {
+  Badge,
+  Button,
+  Divider,
+  FilterOutlined,
+  Flex,
+  Popover,
+  theme,
+  Typography,
+} from '@/shared/antd-imports';
+import {
+  FILTER_PILL_BUTTON_STYLE,
+  MultiSelectFilterPill,
+} from '@/components/common/filters/MultiSelectFilterPill';
 import { departmentsApiService } from '@/api/settings/departments/departments.api.service';
 import { practicesApiService } from '@/api/settings/practices/practices.api.service';
 import { ROLE_DEFINITIONS, ROLE_NAMES } from '@/types/roles/role.types';
@@ -22,13 +35,20 @@ const toOptions = (items?: Array<{ id?: string; name?: string }>): Option[] =>
 
 interface TeamMembersFiltersProps {
   filters: ITeamMemberListFilters;
-  onChange: (filters: ITeamMemberListFilters) => void;
+  onApply: (filters: ITeamMemberListFilters) => void;
 }
 
-const TeamMembersFilters = ({ filters, onChange }: TeamMembersFiltersProps) => {
+/** "Filter" button with a popover of pills, matching the reporting filters. */
+const TeamMembersFilters = ({ filters, onApply }: TeamMembersFiltersProps) => {
   const { t } = useTranslation('settings/team-members');
+  const { token } = theme.useToken();
+  const [isOpen, setIsOpen] = useState(false);
+  // Selections are staged here so ticking boxes does not refetch until Apply.
+  const [draft, setDraft] = useState<ITeamMemberListFilters>(filters);
   const [departments, setDepartments] = useState<Option[]>([]);
   const [practices, setPractices] = useState<Option[]>([]);
+  const [isLoadingOptions, setIsLoadingOptions] = useState(true);
+  const [hasOptionsError, setHasOptionsError] = useState(false);
 
   useEffect(() => {
     const loadOptions = async () => {
@@ -39,13 +59,28 @@ const TeamMembersFilters = ({ filters, onChange }: TeamMembersFiltersProps) => {
         ]);
         if (departmentsRes.done) setDepartments(toOptions(departmentsRes.body.data));
         if (practicesRes.done) setPractices(toOptions(practicesRes.body.data));
+        setHasOptionsError(!departmentsRes.done || !practicesRes.done);
       } catch (error) {
         logger.error('Failed to load team member filter options:', error);
+        setHasOptionsError(true);
+      } finally {
+        setIsLoadingOptions(false);
       }
     };
 
     void loadOptions();
   }, []);
+
+  const handleOpenChange = (open: boolean) => {
+    // Start from the applied filters so a discarded edit never lingers.
+    if (open) setDraft(filters);
+    setIsOpen(open);
+  };
+
+  const apply = (next: ITeamMemberListFilters) => {
+    onApply(next);
+    setIsOpen(false);
+  };
 
   const unassigned = {
     value: UNASSIGNED,
@@ -64,16 +99,23 @@ const TeamMembersFilters = ({ filters, onChange }: TeamMembersFiltersProps) => {
     }),
   }));
 
-  const selects: Array<{ key: TeamMemberFilterKey; label: string; options: Option[] }> = [
+  const pills: Array<{
+    key: TeamMemberFilterKey;
+    label: string;
+    options: Option[];
+    isLoadedList?: boolean;
+  }> = [
     {
       key: 'department',
       label: t('departmentLabel', { defaultValue: 'Department' }),
       options: [unassigned, ...departments],
+      isLoadedList: true,
     },
     {
       key: 'practice',
       label: t('practiceLabel', { defaultValue: 'Practice' }),
       options: [unassigned, ...practices],
+      isLoadedList: true,
     },
     {
       key: 'access',
@@ -91,32 +133,93 @@ const TeamMembersFilters = ({ filters, onChange }: TeamMembersFiltersProps) => {
     },
   ];
 
-  const hasFilters = TEAM_MEMBER_FILTER_KEYS.some(key => filters[key]?.length);
+  const countSelected = (state: ITeamMemberListFilters) =>
+    TEAM_MEMBER_FILTER_KEYS.filter(key => state[key]?.length).length;
+  const activeCount = countSelected(filters);
+
+  const emptyText = hasOptionsError
+    ? t('filterOptionsError', { defaultValue: 'Could not load the options' })
+    : t('filterNoOptions', { defaultValue: 'No options found' });
+
+  const content = (
+    // 64px = the popover's side padding plus a gutter on each side of the screen.
+    <div style={{ width: 'min(420px, calc(100vw - 64px))', padding: '4px 0' }}>
+      <Typography.Text strong style={{ fontSize: 14, display: 'block', marginBottom: 12 }}>
+        {t('filtersTitle', { defaultValue: 'Filters' })}
+      </Typography.Text>
+
+      <Flex gap={8} wrap="wrap" align="center">
+        {pills.map(({ key, label, options, isLoadedList }) => (
+          <MultiSelectFilterPill
+            key={key}
+            label={label}
+            options={options}
+            value={draft[key] ?? []}
+            onChange={values => setDraft(prev => ({ ...prev, [key]: values }))}
+            searchable={Boolean(isLoadedList)}
+            searchPlaceholder={t('filterSearchOptions', { defaultValue: 'Search...' })}
+            emptyText={emptyText}
+            loading={isLoadedList && isLoadingOptions}
+          />
+        ))}
+      </Flex>
+
+      <Divider style={{ margin: '12px 0' }} />
+
+      <Flex justify="space-between" align="center">
+        <Button
+          size="small"
+          disabled={!countSelected(draft)}
+          onClick={() => apply({})}
+          style={{ borderRadius: 7 }}
+        >
+          {t('filterClear', { defaultValue: 'Clear' })}
+        </Button>
+        <Button
+          type="primary"
+          size="small"
+          onClick={() => apply(draft)}
+          style={{ borderRadius: 7 }}
+        >
+          {t('filterApply', { defaultValue: 'Apply' })}
+        </Button>
+      </Flex>
+    </div>
+  );
 
   return (
-    <Flex gap={8} wrap="wrap" align="center" style={{ marginBottom: 12 }}>
-      {selects.map(({ key, label, options }) => (
-        <Select
-          key={key}
-          mode="multiple"
-          allowClear
-          showSearch
-          optionFilterProp="label"
-          maxTagCount="responsive"
-          aria-label={label}
-          placeholder={label}
-          options={options}
-          value={filters[key] ?? []}
-          onChange={(values: string[]) => onChange({ ...filters, [key]: values })}
-          style={{ width: 200 }}
-        />
-      ))}
-      {hasFilters && (
-        <Button type="link" onClick={() => onChange({})}>
-          {t('clearFilters', { defaultValue: 'Clear filters' })}
-        </Button>
-      )}
-    </Flex>
+    <Popover
+      content={content}
+      trigger="click"
+      placement="bottomRight"
+      open={isOpen}
+      onOpenChange={handleOpenChange}
+      styles={{ root: { padding: 0 }, body: { padding: '12px 16px', borderRadius: 8 } }}
+    >
+      <Button
+        icon={<FilterOutlined />}
+        aria-haspopup="dialog"
+        aria-expanded={isOpen}
+        style={
+          isOpen || activeCount > 0
+            ? {
+                ...FILTER_PILL_BUTTON_STYLE,
+                borderColor: token.colorPrimary,
+                color: token.colorPrimary,
+              }
+            : FILTER_PILL_BUTTON_STYLE
+        }
+      >
+        {t('filterButton', { defaultValue: 'Filter' })}
+        {activeCount > 0 && (
+          <Badge
+            count={activeCount}
+            size="small"
+            style={{ marginLeft: 4, backgroundColor: token.colorPrimary }}
+          />
+        )}
+      </Button>
+    </Popover>
   );
 };
 

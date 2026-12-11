@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ITeamMemberListFilters } from '@/types/teamMembers/team-member-list-filters.types';
 import TeamMembersFilters from './TeamMembersFilters';
 
 const { getDepartments, getPractices } = vi.hoisted(() => ({
@@ -13,10 +14,26 @@ vi.mock('@/api/settings/departments/departments.api.service', () => ({
 vi.mock('@/api/settings/practices/practices.api.service', () => ({
   practicesApiService: { getPractices },
 }));
+vi.mock('@/hooks/useAppSelector', () => ({ useAppSelector: () => 'light' }));
 vi.mock('react-i18next', () => {
   const t = (key: string, options?: { defaultValue?: string }) => options?.defaultValue ?? key;
   return { useTranslation: () => ({ t }) };
 });
+
+const openPanel = async (filters: ITeamMemberListFilters = {}) => {
+  const onApply = vi.fn();
+  render(<TeamMembersFilters filters={filters} onApply={onApply} />);
+  // Let the option requests settle.
+  await act(async () => {});
+  fireEvent.click(screen.getByRole('button', { name: /Filter/ }));
+  await screen.findByRole('button', { name: 'Apply' });
+  return onApply;
+};
+
+const selectDepartment = async () => {
+  fireEvent.click(screen.getByRole('button', { name: /Department/ }));
+  fireEvent.click(await screen.findByRole('checkbox', { name: 'Engineering' }));
+};
 
 describe('TeamMembersFilters', () => {
   beforeEach(() => {
@@ -27,27 +44,40 @@ describe('TeamMembersFilters', () => {
     getPractices.mockResolvedValue({ done: true, body: { data: [] } });
   });
 
-  it('offers "Unassigned" and the loaded departments', async () => {
-    const onChange = vi.fn();
-    render(<TeamMembersFilters filters={{}} onChange={onChange} />);
+  it('applies selections only when Apply is clicked', async () => {
+    const onApply = await openPanel();
 
-    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Department' }));
-    fireEvent.click(await screen.findByTitle('Engineering'));
+    await selectDepartment();
+    expect(screen.getByRole('checkbox', { name: 'Unassigned' })).toBeTruthy();
+    expect(onApply).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
 
-    expect(onChange).toHaveBeenCalledWith({ department: ['dep-1'] });
-    expect(screen.getByTitle('Unassigned')).toBeTruthy();
+    expect(onApply).toHaveBeenCalledWith({ department: ['dep-1'] });
   });
 
-  it('shows "Clear filters" only when something is filtered', async () => {
-    const onChange = vi.fn();
-    const { rerender } = render(<TeamMembersFilters filters={{}} onChange={onChange} />);
-    // Let the option requests settle before asserting.
+  it('clears the applied filters at once', async () => {
+    const onApply = await openPanel({ status: ['active'] });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+
+    expect(onApply).toHaveBeenCalledWith({});
+  });
+
+  it('disables Clear when nothing is selected', async () => {
+    await openPanel();
+
+    expect(screen.getByRole('button', { name: 'Clear' }).hasAttribute('disabled')).toBe(true);
+  });
+
+  it('shows how many filters are active on the button', async () => {
+    render(
+      <TeamMembersFilters
+        filters={{ department: ['dep-1', 'unassigned'], status: ['active'] }}
+        onApply={vi.fn()}
+      />
+    );
     await act(async () => {});
-    expect(screen.queryByText('Clear filters')).toBeNull();
 
-    rerender(<TeamMembersFilters filters={{ status: ['active'] }} onChange={onChange} />);
-    fireEvent.click(screen.getByText('Clear filters'));
-
-    expect(onChange).toHaveBeenCalledWith({});
+    expect(screen.getByRole('button', { name: /Filter/ }).textContent).toContain('2');
   });
 });

@@ -16,7 +16,6 @@ import { ITeamMemberListFilters } from '@/types/teamMembers/team-member-list-fil
 import { ITeamMemberViewModel } from '@/types/teamMembers/teamMembersGetResponse.types';
 import { getSessionRoleName } from '@/utils/role-permissions.utils';
 import BulkActions from './components/BulkActions';
-import TeamMembersFilters from './components/TeamMembersFilters';
 import TeamMembersHeader from './components/TeamMembersHeader';
 import { useTeamMembersColumns } from './hooks/useTeamMembersColumns';
 import { useMemberActions } from './hooks/useMemberActions';
@@ -98,11 +97,12 @@ const TeamMembersSettings = () => {
             isLoading={isLoading}
             searchQuery={list.searchQuery}
             onSearch={list.search}
+            filters={list.filters}
+            onApplyFilters={changeFilters}
             onRefresh={list.reload}
           />
         }
       >
-        <TeamMembersFilters filters={list.filters} onChange={changeFilters} />
         <Table<ITeamMemberViewModel>
           columns={columns}
           size="small"

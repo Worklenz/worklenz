@@ -262,6 +262,12 @@
   "statusActive": "Aktiv",
   "statusPending": "Einladung ausstehend",
   "statusDeactivated": "Deaktiviert",
-  "clearFilters": "Filter zurücksetzen",
-  "memberActions": "Mitgliederaktionen"
+  "memberActions": "Mitgliederaktionen",
+  "filtersTitle": "Filter",
+  "filterButton": "Filter",
+  "filterApply": "Anwenden",
+  "filterClear": "Zurücksetzen",
+  "filterSearchOptions": "Suchen...",
+  "filterNoOptions": "Keine Optionen gefunden",
+  "filterOptionsError": "Optionen konnten nicht geladen werden"
 }
