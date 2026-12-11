@@ -1392,6 +1392,7 @@ const newlyCollapsed = new Set(Array.from(previousExpanded).filter(id => !curren
           }}
         >
           <GanttToolbar
+            projectId={projectId}
             viewMode={viewMode}
             groupingMode={groupingMode}
             onViewModeChange={handleViewModeChange}

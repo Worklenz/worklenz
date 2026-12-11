@@ -38,7 +38,9 @@
     "taskAddedToRoadmap": "Aufgabe wurde für die nächsten 5 Tage zur Roadmap hinzugefügt.",
     "failedToAddTaskToRoadmap": "Fehler beim Hinzufügen der Aufgabe zur Roadmap.",
     "unscheduledTaskNotFound": "Ausgewählte Aufgabe konnte nicht gefunden werden.",
-    "undatedTaskReadOnly": "Aufgabe ohne Datum (nur für Gäste lesbar)"
+    "undatedTaskReadOnly": "Aufgabe ohne Datum (nur für Gäste lesbar)",
+    "tooltipStatus": "Status: {{status}}",
+    "tooltipPriority": "Priorität: {{priority}}"
   },
   "common": {
     "noStart": "Kein Start",
@@ -106,5 +108,22 @@
   "projectDateMarkers": {
     "start": "Project start · {{date}}",
     "end": "Project end · {{date}}"
+  },
+  "layout": {
+    "button": "Layout",
+    "buttonHint": "Darstellung dieser Roadmap ändern",
+    "title": "Layout-Optionen",
+    "taskColor": {
+      "label": "Aufgabenfarbe",
+      "default": "Worklenz-Standard",
+      "phase": "Phase",
+      "status": "Status",
+      "priority": "Priorität",
+      "none": "Keine Farbe"
+    },
+    "previewNote": "Änderungen sind eine Vorschau, bis Sie sie speichern.",
+    "lockedTitle": "Business-Tarif erforderlich",
+    "lockedDescription": "Roadmap-Layoutoptionen sind im Business-Tarif verfügbar.",
+    "upgradeToBusiness": "Auf Business upgraden"
   }
 }

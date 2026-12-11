@@ -38,7 +38,9 @@
     "taskAddedToRoadmap": "Detyra u shtua në rrugën e projektit për 5 ditët e ardhshme.",
     "failedToAddTaskToRoadmap": "Dështoi shtimi i detyrës në rrugën e projektit.",
     "unscheduledTaskNotFound": "Nuk mund të gjendet detyra e zgjedhur.",
-    "undatedTaskReadOnly": "Detyrë pa data (vetëm për lexim për mysafirët)"
+    "undatedTaskReadOnly": "Detyrë pa data (vetëm për lexim për mysafirët)",
+    "tooltipStatus": "Statusi: {{status}}",
+    "tooltipPriority": "Prioriteti: {{priority}}"
   },
   "common": {
     "noStart": "Pa fillim",
@@ -106,5 +108,22 @@
   "projectDateMarkers": {
     "start": "Project start · {{date}}",
     "end": "Project end · {{date}}"
+  },
+  "layout": {
+    "button": "Paraqitja",
+    "buttonHint": "Ndrysho pamjen e kësaj harte rruge",
+    "title": "Opsionet e paraqitjes",
+    "taskColor": {
+      "label": "Ngjyra e detyrës",
+      "default": "Parazgjedhja e Worklenz",
+      "phase": "Faza",
+      "status": "Statusi",
+      "priority": "Prioriteti",
+      "none": "Pa ngjyrë"
+    },
+    "previewNote": "Ndryshimet janë një pamje paraprake derisa t'i ruani.",
+    "lockedTitle": "Kërkohet plani Business",
+    "lockedDescription": "Opsionet e paraqitjes së hartës së rrugës ofrohen në planin Business.",
+    "upgradeToBusiness": "Kalo në Business"
   }
 }

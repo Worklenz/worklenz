@@ -273,6 +273,27 @@
   transition: background-color 0.15s ease-in-out;
 }
 
+/* Task bar fill by the Roadmap "Task colour" layout option. Each bar carries every rule's
+   fill as --gantt-bar-fill-<rule>; the chart's data-task-color-rule picks one. */
+.gantt-task-bar {
+  --gantt-bar-fill: var(--gantt-bar-fill-default);
+}
+[data-task-color-rule='phase'] .gantt-task-bar {
+  --gantt-bar-fill: var(--gantt-bar-fill-phase);
+}
+[data-task-color-rule='status'] .gantt-task-bar {
+  --gantt-bar-fill: var(--gantt-bar-fill-status);
+}
+[data-task-color-rule='priority'] .gantt-task-bar {
+  --gantt-bar-fill: var(--gantt-bar-fill-priority);
+}
+[data-task-color-rule='none'] .gantt-task-bar {
+  --gantt-bar-fill: var(--gantt-bar-fill-none);
+  --gantt-bar-text: var(--gantt-bar-ink);
+  outline: 1px solid var(--gantt-bar-outline);
+  outline-offset: -1px;
+}
+
 /* Task bar resize and drag styles */
 .gantt-task-bar {
   user-select: none;

@@ -27,7 +27,8 @@ import { useAuthService } from '@/hooks/useAuth';
 import { canUseFeature } from '@/utils/subscription-utils';
 import { formatDateLocal } from '../../utils/date-utils';
 import { addAlphaToHex } from '../../utils/color-utils';
-import { buildPhaseRowTints } from '../../utils/phase-tint';
+import { resolveTaskBarColor, TASK_COLOR_RULES } from '../../utils/task-bar-color';
+import TaskColorRuleSync from './TaskColorRuleSync';
 import { useTranslation } from 'react-i18next';
 import useTaskCreationPermission from '@/hooks/useTaskCreationPermission';
 import { useAppSelector } from '@/hooks/useAppSelector';
@@ -389,6 +390,10 @@ interface TaskBarRowProps {
   dependencyTargetTaskId?: string | null;
   expandedTasks?: Set<string>;
   onExpandedTasksChange?: (expanded: Set<string>) => void;
+  /** Inputs for the task colour rule. Every rule's fill is set on the bar as a CSS variable. */
+  projectColor?: string | null;
+  neutralColor?: string;
+  noneColor?: string;
 }
 
 const TaskBarRow: React.FC<TaskBarRowProps> = memo(
@@ -413,10 +418,35 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
     dependencyTargetTaskId,
     expandedTasks,
     onExpandedTasksChange,
+    projectColor,
+    neutralColor,
+    noneColor,
   }) => {
     const { t } = useTranslation('gantt');
     const { token } = theme.useToken();
     const isPhase = task.type === 'milestone' || task.is_milestone;
+    // Status and priority by name, so colour is never the only signal for either.
+    const taskSignalsSuffix = [
+      task.status ? t('task.tooltipStatus', { defaultValue: 'Status: {{status}}', status: task.status }) : null,
+      task.priority ? t('task.tooltipPriority', { defaultValue: 'Priority: {{priority}}', priority: task.priority }) : null,
+    ]
+      .filter(Boolean)
+      .map(line => `\n${line}`)
+      .join('');
+    // One fill per colour rule, picked in CSS from the chart's data-task-color-rule (see
+    // TaskColorRuleSync), so switching rules never re-renders the bars.
+    const barFillVars = useMemo(() => {
+      const context = { projectColor, neutralColor: neutralColor ?? '#8c8c8c', noneColor };
+      // Ink and outline for the "No colour" rule, whose fill is the chart background.
+      const vars: Record<string, string> = {
+        '--gantt-bar-ink': token.colorText,
+        '--gantt-bar-outline': token.colorBorder,
+      };
+      TASK_COLOR_RULES.forEach(rule => {
+        vars[`--gantt-bar-fill-${rule}`] = resolveTaskBarColor(task, rule, context);
+      });
+      return vars;
+    }, [task, projectColor, neutralColor, noneColor, token.colorText, token.colorBorder]);
     const subtasks = task.children ?? task.sub_tasks ?? [];
     const hasSubtasks = subtasks.length > 0;
     // Collapsed by default: a task's own id (and a phase's) must be explicitly present
@@ -1171,19 +1201,20 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
             style={{
               left: `${HOVER_CONTROL_SLOP}px`,
               width: `${width}px`,
-              backgroundColor: showHoverControls ? token.colorBgContainer : task.color || '#6b7280',
-              color: showHoverControls ? token.colorText : '#ffffff',
+              backgroundColor: showHoverControls ? token.colorBgContainer : `var(--gantt-bar-fill, ${task.color || '#6b7280'})`,
+              color: showHoverControls ? token.colorText : 'var(--gantt-bar-text, #ffffff)',
               border: showHoverControls ? `2px solid ${accentColor}` : undefined,
               opacity: isResizing || isDragging ? 0.8 : 1,
               transform: `translateY(-50%) ${isDragging ? 'scale(1.05)' : 'scale(1)'}`,
               boxShadow: isDragging || isResizing ? '0 4px 12px rgba(0,0,0,0.3)' : undefined,
               ['--gantt-bar-accent' as string]: accentColor,
+              ...barFillVars,
             }}
             title={t('task.taskTitle', '{{name}} - {{startDate}} to {{endDate}}', {
               name: decodeHtmlEntities(task.name),
               startDate: tempDates.start?.toLocaleDateString() || t('common.noStart', 'No start'),
               endDate: tempDates.end?.toLocaleDateString() || t('common.noEnd', 'No end'),
-            })}
+            }) + taskSignalsSuffix}
           >
           {/* Live date readout shown while dragging/resizing, matching Planner Timeline's drag tooltip */}
           {(isDragging || isResizing) && (
@@ -1646,7 +1677,11 @@ const GanttChart = forwardRef<HTMLDivElement, GanttChartProps>(
     // Get timeline calculator, grouping mode, highlighted date range, and shouldScroll from context
     const contextValue = useGanttContext();
     const { timelineCalculator, groupingMode, setHighlightedDateRange, shouldScroll } = contextValue;
-    const themeMode = useAppSelector(state => state.themeReducer.mode);
+    // Neutral grey for the "No colour" rule and empty fields, from the theme tokens.
+    const neutralBarColor = token.colorTextTertiary;
+    const projectBarColor = project?.color_code;
+    // "No colour" bars take the chart's own background.
+    const noneBarColor = token.colorBgContainer;
     const totalWidth = timelineCalculator ? timelineCalculator.getTotalWidth() : 0;
     const { markers: projectDateMarkers } = useProjectDateMarkers();
     // State for popover task creation
@@ -2334,18 +2369,6 @@ const GanttChart = forwardRef<HTMLDivElement, GanttChartProps>(
     // Use flattenedTasks directly since we're using popover instead of inline rows
     const finalTasks = flattenedTasks;
 
-    // Per-row phase tint (Phase grouping only); recomputed whenever tasks (and so a
-    // phase's colour) or the theme change, so a colour edit applies without a reload.
-    const phaseRowTints = useMemo(
-      () =>
-        buildPhaseRowTints(finalTasks, {
-          groupingMode,
-          themeMode: themeMode === 'dark' ? 'dark' : 'light',
-          expandedTasks,
-        }),
-      [finalTasks, groupingMode, themeMode, expandedTasks]
-    );
-
     // Handle timeline click - defined after flattenedTasks. Enabled for Phase, Status,
     // and Priority views alike — clicking empty space anywhere within a section's
     // timeline content (not just the dedicated trailing "Add Task" row) creates a task
@@ -2677,18 +2700,7 @@ const GanttChart = forwardRef<HTMLDivElement, GanttChartProps>(
               minWidth: shouldScroll ? 'auto' : '100%',
             }}
           >
-            {/* Phase tint: bottom layer (first in DOM, no z-index) so gridlines, Today and
-                project markers, dependency arrows and bars all paint over it. One 3rem band
-                per rendered row, matching the row heights below. */}
-            <div
-              className="absolute top-0 left-0 pointer-events-none"
-              style={{ width: `${totalWidth}px` }}
-              aria-hidden
-            >
-              {phaseRowTints.map((tint, i) => (
-                <div key={i} style={{ height: '3rem', backgroundColor: tint ?? undefined }} />
-              ))}
-            </div>
+            <TaskColorRuleSync projectId={projectId} />
             <div
               className="absolute top-0 left-0 bottom-0 flex pointer-events-none"
               style={{ width: `${totalWidth}px` }}
@@ -2936,6 +2948,9 @@ const GanttChart = forwardRef<HTMLDivElement, GanttChartProps>(
                       <div style={{ position: 'absolute', inset: 0, zIndex: 1 }}>
                         <TaskBarRow
                           task={task}
+                          projectColor={projectBarColor}
+                          neutralColor={neutralBarColor}
+                          noneColor={noneBarColor}
                           viewMode={viewMode}
                           columnWidth={actualColumnWidth}
                           columnsCount={effectiveColumnsCount}
@@ -3090,6 +3105,9 @@ const GanttChart = forwardRef<HTMLDivElement, GanttChartProps>(
                               <div style={{ position: 'absolute', inset: 0, zIndex: 1 }}>
                                 <TaskBarRow
                                   task={subtask}
+                                  projectColor={projectBarColor}
+                                  neutralColor={neutralBarColor}
+                                  noneColor={noneBarColor}
                                   viewMode={viewMode}
                                   columnWidth={actualColumnWidth}
                                   columnsCount={effectiveColumnsCount}

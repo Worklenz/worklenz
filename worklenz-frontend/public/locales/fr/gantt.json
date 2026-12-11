@@ -38,7 +38,9 @@
     "taskAddedToRoadmap": "Tâche ajoutée à la feuille de route pour les 5 prochains jours.",
     "failedToAddTaskToRoadmap": "Échec de l'ajout de la tâche à la feuille de route.",
     "unscheduledTaskNotFound": "Impossible de trouver la tâche sélectionnée.",
-    "undatedTaskReadOnly": "Tâche sans dates (lecture seule pour les invités)"
+    "undatedTaskReadOnly": "Tâche sans dates (lecture seule pour les invités)",
+    "tooltipStatus": "Statut : {{status}}",
+    "tooltipPriority": "Priorité : {{priority}}"
   },
   "common": {
     "noStart": "Pas de démarrage",
@@ -106,5 +108,22 @@
   "projectDateMarkers": {
     "start": "Project start · {{date}}",
     "end": "Project end · {{date}}"
+  },
+  "layout": {
+    "button": "Disposition",
+    "buttonHint": "Modifier l'apparence de cette feuille de route",
+    "title": "Options de disposition",
+    "taskColor": {
+      "label": "Couleur des tâches",
+      "default": "Par défaut de Worklenz",
+      "phase": "Phase",
+      "status": "Statut",
+      "priority": "Priorité",
+      "none": "Aucune couleur"
+    },
+    "previewNote": "Les modifications sont un aperçu tant que vous ne les enregistrez pas.",
+    "lockedTitle": "Forfait Business requis",
+    "lockedDescription": "Les options de disposition de la feuille de route sont disponibles avec le forfait Business.",
+    "upgradeToBusiness": "Passer à Business"
   }
 }

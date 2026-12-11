@@ -38,7 +38,9 @@
     "taskAddedToRoadmap": "Attività aggiunta alla roadmap per i prossimi 5 giorni.",
     "failedToAddTaskToRoadmap": "Impossibile aggiungere l’attività alla roadmap.",
     "unscheduledTaskNotFound": "Impossibile trovare l’attività selezionata.",
-    "undatedTaskReadOnly": "Attività senza date (sola lettura per gli ospiti)"
+    "undatedTaskReadOnly": "Attività senza date (sola lettura per gli ospiti)",
+    "tooltipStatus": "Stato: {{status}}",
+    "tooltipPriority": "Priorità: {{priority}}"
   },
   "common": {
     "noStart": "Nessun inizio",
@@ -106,5 +108,22 @@
   "projectDateMarkers": {
     "start": "Project start · {{date}}",
     "end": "Project end · {{date}}"
+  },
+  "layout": {
+    "button": "Layout",
+    "buttonHint": "Cambia l'aspetto di questa roadmap",
+    "title": "Opzioni di layout",
+    "taskColor": {
+      "label": "Colore attività",
+      "default": "Predefinito di Worklenz",
+      "phase": "Fase",
+      "status": "Stato",
+      "priority": "Priorità",
+      "none": "Nessun colore"
+    },
+    "previewNote": "Le modifiche sono un'anteprima finché non le salvi.",
+    "lockedTitle": "Piano Business richiesto",
+    "lockedDescription": "Le opzioni di layout della roadmap sono disponibili nel piano Business.",
+    "upgradeToBusiness": "Passa a Business"
   }
 }

@@ -48,7 +48,9 @@ export interface RoadmapTasksResponse {
     parent_task_id: string;
     phase_id?: string | null; // Keep this for subtasks compatibility
     status_name?: string | null;
+    status_color?: string | null;
     priority_name?: string | null;
+    priority_color?: string | null;
     assignees?: Array<{
       team_member_id: string;
       assignee_name: string;
@@ -578,6 +580,7 @@ export const transformToGanttTasksByPriority = (
  */
 const transformTask = (task: RoadmapTasksResponse, level: number = 0, projectColor?: string): GanttTask => {
   const taskPhaseId = task.phases.length > 0 ? task.phases[0].phase_id : null;
+  const taskPhaseColor = task.phases.length > 0 ? task.phases[0].phase_color || null : null;
 
   return {
     id: task.id,
@@ -610,6 +613,10 @@ const transformTask = (task: RoadmapTasksResponse, level: number = 0, projectCol
         phase_id: subtaskPhaseId,
         status: subtask.status_name || undefined,
         priority: subtask.priority_name || undefined,
+        status_color: subtask.status_color || null,
+        priority_color: subtask.priority_color || null,
+        // Subtasks sit under their parent's phase, so they take its colour.
+        phase_color: taskPhaseColor,
         assignees: (subtask.assignees || []).map(assignee => ({
           team_member_id: assignee.team_member_id,
           assignee_name: assignee.assignee_name,
@@ -627,6 +634,9 @@ const transformTask = (task: RoadmapTasksResponse, level: number = 0, projectCol
     })),
     priority: task.priority_name,
     status: task.status_name,
+    status_color: task.status_color || null,
+    priority_color: task.priority_color || null,
+    phase_color: taskPhaseColor,
     phase_id: taskPhaseId,
     is_milestone: false,
     type: 'task',

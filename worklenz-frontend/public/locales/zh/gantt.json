@@ -38,7 +38,9 @@
     "taskAddedToRoadmap": "任务已添加到路线图，持续5天。",
     "failedToAddTaskToRoadmap": "任务添加至路线图失败。",
     "unscheduledTaskNotFound": "无法找到所选任务。",
-    "undatedTaskReadOnly": "没有日期的任务（访客只读）"
+    "undatedTaskReadOnly": "没有日期的任务（访客只读）",
+    "tooltipStatus": "状态：{{status}}",
+    "tooltipPriority": "优先级：{{priority}}"
   },
   "common": {
     "noStart": "无开始",
@@ -106,5 +108,22 @@
   "projectDateMarkers": {
     "start": "Project start · {{date}}",
     "end": "Project end · {{date}}"
+  },
+  "layout": {
+    "button": "布局",
+    "buttonHint": "更改此路线图的外观",
+    "title": "布局选项",
+    "taskColor": {
+      "label": "任务颜色",
+      "default": "Worklenz 默认",
+      "phase": "阶段",
+      "status": "状态",
+      "priority": "优先级",
+      "none": "无颜色"
+    },
+    "previewNote": "在保存之前，更改仅为预览。",
+    "lockedTitle": "需要 Business 套餐",
+    "lockedDescription": "路线图布局选项适用于 Business 套餐。",
+    "upgradeToBusiness": "升级到 Business"
   }
 }

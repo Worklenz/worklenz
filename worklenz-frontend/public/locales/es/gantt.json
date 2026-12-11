@@ -38,7 +38,9 @@
     "taskAddedToRoadmap": "Tarea agregada a la hoja de ruta para los próximos 5 días.",
     "failedToAddTaskToRoadmap": "Error al agregar la tarea a la hoja de ruta.",
     "unscheduledTaskNotFound": "No se pudo encontrar la tarea seleccionada.",
-    "undatedTaskReadOnly": "Tarea sin fechas (solo lectura para invitados)"
+    "undatedTaskReadOnly": "Tarea sin fechas (solo lectura para invitados)",
+    "tooltipStatus": "Estado: {{status}}",
+    "tooltipPriority": "Prioridad: {{priority}}"
   },
   "common": {
     "noStart": "Sin inicio",
@@ -106,5 +108,22 @@
   "projectDateMarkers": {
     "start": "Project start · {{date}}",
     "end": "Project end · {{date}}"
+  },
+  "layout": {
+    "button": "Diseño",
+    "buttonHint": "Cambiar el aspecto de esta hoja de ruta",
+    "title": "Opciones de diseño",
+    "taskColor": {
+      "label": "Color de tarea",
+      "default": "Predeterminado de Worklenz",
+      "phase": "Fase",
+      "status": "Estado",
+      "priority": "Prioridad",
+      "none": "Sin color"
+    },
+    "previewNote": "Los cambios son una vista previa hasta que los guardes.",
+    "lockedTitle": "Se requiere el plan Business",
+    "lockedDescription": "Las opciones de diseño de la hoja de ruta están disponibles en el plan Business.",
+    "upgradeToBusiness": "Mejorar a Business"
   }
 }

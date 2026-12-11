@@ -38,7 +38,9 @@
     "taskAddedToRoadmap": "Zadanie dodane do planu działania na najbliższe 5 dni.",
     "failedToAddTaskToRoadmap": "Nie udało się dodać zadania do planu działania.",
     "unscheduledTaskNotFound": "Nie można znaleźć wybranego zadania.",
-    "undatedTaskReadOnly": "Zadanie bez dat (tylko do odczytu dla gości)"
+    "undatedTaskReadOnly": "Zadanie bez dat (tylko do odczytu dla gości)",
+    "tooltipStatus": "Status: {{status}}",
+    "tooltipPriority": "Priorytet: {{priority}}"
   },
   "common": {
     "noStart": "Bez początku",
@@ -106,5 +108,22 @@
   "projectDateMarkers": {
     "start": "Project start · {{date}}",
     "end": "Project end · {{date}}"
+  },
+  "layout": {
+    "button": "Układ",
+    "buttonHint": "Zmień wygląd tej mapy drogowej",
+    "title": "Opcje układu",
+    "taskColor": {
+      "label": "Kolor zadania",
+      "default": "Domyślny Worklenz",
+      "phase": "Faza",
+      "status": "Status",
+      "priority": "Priorytet",
+      "none": "Bez koloru"
+    },
+    "previewNote": "Zmiany są podglądem do czasu ich zapisania.",
+    "lockedTitle": "Wymagany plan Business",
+    "lockedDescription": "Opcje układu mapy drogowej są dostępne w planie Business.",
+    "upgradeToBusiness": "Przejdź na Business"
   }
 }

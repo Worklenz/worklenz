@@ -38,7 +38,9 @@
     "taskAddedToRoadmap": "Tarefa adicionada à linha do tempo para os próximos 5 dias.",
     "failedToAddTaskToRoadmap": "Falha ao adicionar a tarefa à linha do tempo.",
     "unscheduledTaskNotFound": "Não foi possível encontrar a tarefa selecionada.",
-    "undatedTaskReadOnly": "Tarefa sem datas (somente leitura para convidados)"
+    "undatedTaskReadOnly": "Tarefa sem datas (somente leitura para convidados)",
+    "tooltipStatus": "Status: {{status}}",
+    "tooltipPriority": "Prioridade: {{priority}}"
   },
   "common": {
     "noStart": "Sem início",
@@ -106,5 +108,22 @@
   "projectDateMarkers": {
     "start": "Project start · {{date}}",
     "end": "Project end · {{date}}"
+  },
+  "layout": {
+    "button": "Layout",
+    "buttonHint": "Alterar a aparência deste roadmap",
+    "title": "Opções de layout",
+    "taskColor": {
+      "label": "Cor da tarefa",
+      "default": "Padrão do Worklenz",
+      "phase": "Fase",
+      "status": "Status",
+      "priority": "Prioridade",
+      "none": "Sem cor"
+    },
+    "previewNote": "As alterações são uma pré-visualização até você salvá-las.",
+    "lockedTitle": "Plano Business necessário",
+    "lockedDescription": "As opções de layout do roadmap estão disponíveis no plano Business.",
+    "upgradeToBusiness": "Fazer upgrade para Business"
   }
 }

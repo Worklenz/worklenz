@@ -91,6 +91,7 @@ import allTasksReportsReducer from '../features/reporting/allTasksReports/all-ta
 import timeReportsOverviewReducer from '@features/reporting/time-reports/time-reports-overview.slice';
 
 import roadmapReducer from '../features/roadmap/roadmap-slice';
+import roadmapLayoutPreviewReducer from '../features/roadmap/roadmap-layout-preview-slice';
 import teamMembersReducer from '@features/team-members/team-members.slice';
 import groupByFilterDropdownReducer from '../features/group-by-filter-dropdown/group-by-filter-dropdown-slice';
 
@@ -227,6 +228,7 @@ const coreReducers = {
   membersReportsReducer: membersReportsReducer,
   allTasksReportsReducer: allTasksReportsReducer,
   roadmapReducer: roadmapReducer,
+  roadmapLayoutPreviewReducer: roadmapLayoutPreviewReducer,
   groupByFilterDropdownReducer: groupByFilterDropdownReducer,
   timeReportsOverviewReducer: timeReportsOverviewReducer,
 
