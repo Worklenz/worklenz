@@ -26,6 +26,8 @@ import { useUpdateTaskDatesMutation } from '../../services/roadmap-api.service';
 import { useAuthService } from '@/hooks/useAuth';
 import { canUseFeature } from '@/utils/subscription-utils';
 import { formatDateLocal } from '../../utils/date-utils';
+import { addAlphaToHex } from '../../utils/color-utils';
+import { buildPhaseRowTints } from '../../utils/phase-tint';
 import { useTranslation } from 'react-i18next';
 import useTaskCreationPermission from '@/hooks/useTaskCreationPermission';
 import { useAppSelector } from '@/hooks/useAppSelector';
@@ -268,20 +270,6 @@ const buildArrowHitPathAtMid = (mid: { x: number; y: number; angle: number }): s
   const perpY = cos * h;
 
   return `M ${backX + perpX} ${backY + perpY} L ${tipX} ${tipY} L ${backX - perpX} ${backY - perpY} Z`;
-};
-
-// Utility function to add alpha channel to hex color
-const addAlphaToHex = (hex: string, alpha: number): string => {
-  // Remove # if present
-  const cleanHex = hex.replace('#', '');
-
-  // Convert hex to RGB
-  const r = parseInt(cleanHex.substring(0, 2), 16);
-  const g = parseInt(cleanHex.substring(2, 4), 16);
-  const b = parseInt(cleanHex.substring(4, 6), 16);
-
-  // Return rgba string
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 };
 
 // Shared 3-cell duration used by both the click-to-create handler and the hover-preview
@@ -1658,6 +1646,7 @@ const GanttChart = forwardRef<HTMLDivElement, GanttChartProps>(
     // Get timeline calculator, grouping mode, highlighted date range, and shouldScroll from context
     const contextValue = useGanttContext();
     const { timelineCalculator, groupingMode, setHighlightedDateRange, shouldScroll } = contextValue;
+    const themeMode = useAppSelector(state => state.themeReducer.mode);
     const totalWidth = timelineCalculator ? timelineCalculator.getTotalWidth() : 0;
     const { markers: projectDateMarkers } = useProjectDateMarkers();
     // State for popover task creation
@@ -2345,6 +2334,18 @@ const GanttChart = forwardRef<HTMLDivElement, GanttChartProps>(
     // Use flattenedTasks directly since we're using popover instead of inline rows
     const finalTasks = flattenedTasks;
 
+    // Per-row phase tint (Phase grouping only); recomputed whenever tasks (and so a
+    // phase's colour) or the theme change, so a colour edit applies without a reload.
+    const phaseRowTints = useMemo(
+      () =>
+        buildPhaseRowTints(finalTasks, {
+          groupingMode,
+          themeMode: themeMode === 'dark' ? 'dark' : 'light',
+          expandedTasks,
+        }),
+      [finalTasks, groupingMode, themeMode, expandedTasks]
+    );
+
     // Handle timeline click - defined after flattenedTasks. Enabled for Phase, Status,
     // and Priority views alike — clicking empty space anywhere within a section's
     // timeline content (not just the dedicated trailing "Add Task" row) creates a task
@@ -2676,6 +2677,18 @@ const GanttChart = forwardRef<HTMLDivElement, GanttChartProps>(
               minWidth: shouldScroll ? 'auto' : '100%',
             }}
           >
+            {/* Phase tint: bottom layer (first in DOM, no z-index) so gridlines, Today and
+                project markers, dependency arrows and bars all paint over it. One 3rem band
+                per rendered row, matching the row heights below. */}
+            <div
+              className="absolute top-0 left-0 pointer-events-none"
+              style={{ width: `${totalWidth}px` }}
+              aria-hidden
+            >
+              {phaseRowTints.map((tint, i) => (
+                <div key={i} style={{ height: '3rem', backgroundColor: tint ?? undefined }} />
+              ))}
+            </div>
             <div
               className="absolute top-0 left-0 bottom-0 flex pointer-events-none"
               style={{ width: `${totalWidth}px` }}
