@@ -465,7 +465,7 @@
   "saveViewOptions": "Więcej opcji zapisu",
   "saveAsNewTab": "Zapisz jako nową kartę",
   "saveAsNewTabHint": "Zachowaj te filtry, sortowanie i grupowanie jako nową kartę projektu",
-  "revertToLastSave": "Przywróć ostatni zapis",
+  "discardChanges": "Odrzuć zmiany",
   "savedViewSaved": "Widok zapisany",
   "savedViewSaveFailed": "Nie udało się zapisać widoku",
   "savedViewRenameFailed": "Nie udało się zmienić nazwy widoku",
@@ -477,6 +477,7 @@
   "deleteSavedView": "Usuń kartę",
   "deleteSavedViewTitle": "Usunąć „{{name}}”?",
   "deleteSavedViewContent": "Ta karta zostanie usunięta dla wszystkich w projekcie. Zadania nie zostaną zmienione.",
+  "deletePersonalTabContent": "This tab will be removed. Only you can see it. Tasks are not affected.",
   "deleteSavedViewOk": "Usuń",
   "NewTab": "Nowa karta"
 }

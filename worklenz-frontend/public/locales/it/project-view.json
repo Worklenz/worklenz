@@ -465,7 +465,7 @@
   "saveViewOptions": "Altre opzioni di salvataggio",
   "saveAsNewTab": "Salva come nuova scheda",
   "saveAsNewTabHint": "Conserva questi filtri, ordinali e raggruppali come una nuova scheda di progetto",
-  "revertToLastSave": "Torna all'ultimo salvataggio",
+  "discardChanges": "Annulla modifiche",
   "savedViewSaved": "Vista salvata",
   "savedViewSaveFailed": "Impossibile salvare la vista",
   "savedViewRenameFailed": "Impossibile rinominare la vista",
@@ -477,6 +477,7 @@
   "deleteSavedView": "Elimina scheda",
   "deleteSavedViewTitle": "Eliminare \"{{name}}\"?",
   "deleteSavedViewContent": "Questa scheda verrà rimossa per tutti nel progetto. Le attività non sono interessate.",
+  "deletePersonalTabContent": "This tab will be removed. Only you can see it. Tasks are not affected.",
   "deleteSavedViewOk": "Elimina",
   "NewTab": "Nuova scheda"
 }

@@ -3,8 +3,12 @@ import type { AppDispatch, RootState } from '@/app/store';
 import projectSavedViewsApiService from '@/api/projects/project-saved-views.api.service';
 import {
   IProjectSavedView,
+  IRoadmapSavedView,
   ISavedViewConfig,
+  IUpdateRoadmapViewBody,
   IUpdateSavedViewBody,
+  RoadmapTaskColor,
+  SavedViewVisibility,
 } from '@/types/project/project-saved-views.types';
 import {
   fetchLabelsByProject,
@@ -24,11 +28,15 @@ import {
   setSort,
 } from '@/features/task-management/task-management.slice';
 import { isGroupingType, setCurrentGrouping } from '@/features/task-management/grouping.slice';
+import { SAVED_VIEW_CONFIG_VERSION } from '@/types/project/project-saved-views.types';
 import { areSavedViewConfigsEqual, serializeSavedViewConfig } from './saved-view-config';
 
 interface SavedViewsState {
   projectId: string | null;
+  /** Tasks-list tabs (the List tab's saved views). */
   views: IProjectSavedView[];
+  /** Roadmap tabs: the same list endpoint, split out by base_view. */
+  roadmapViews: IRoadmapSavedView[];
   loading: boolean;
   loaded: boolean;
   /** The saved view whose config is currently applied to the Task List. */
@@ -42,6 +50,7 @@ interface SavedViewsState {
 const initialState: SavedViewsState = {
   projectId: null,
   views: [],
+  roadmapViews: [],
   loading: false,
   loaded: false,
   activeViewId: null,
@@ -125,6 +134,57 @@ export const deleteSavedView = createAsyncThunk<
     return viewId;
   } catch (error) {
     return rejectWithValue(errorMessage(error, 'Failed to delete view'));
+  }
+});
+
+export const createRoadmapView = createAsyncThunk<
+  IRoadmapSavedView,
+  { projectId: string; name: string; taskColor: RoadmapTaskColor; visibility: SavedViewVisibility },
+  { rejectValue: string }
+>(
+  'savedViews/createRoadmap',
+  async ({ projectId, name, taskColor, visibility }, { rejectWithValue }) => {
+    try {
+      const response = await projectSavedViewsApiService.createRoadmapView(projectId, {
+        name,
+        base_view: 'roadmap',
+        visibility,
+        config: { version: SAVED_VIEW_CONFIG_VERSION, task_color: taskColor },
+      });
+      if (!response.done) return rejectWithValue(response.message || 'Failed to save the tab');
+      return response.body;
+    } catch (error) {
+      return rejectWithValue(errorMessage(error, 'Failed to save the tab'));
+    }
+  }
+);
+
+/** Rename a Roadmap tab and/or overwrite its saved colour rule. */
+export const updateRoadmapView = createAsyncThunk<
+  IRoadmapSavedView,
+  { projectId: string; viewId: string; body: IUpdateRoadmapViewBody },
+  { rejectValue: string }
+>('savedViews/updateRoadmap', async ({ projectId, viewId, body }, { rejectWithValue }) => {
+  try {
+    const response = await projectSavedViewsApiService.updateRoadmapView(projectId, viewId, body);
+    if (!response.done) return rejectWithValue(response.message || 'Failed to update the tab');
+    return response.body;
+  } catch (error) {
+    return rejectWithValue(errorMessage(error, 'Failed to update the tab'));
+  }
+});
+
+export const undoRoadmapView = createAsyncThunk<
+  IRoadmapSavedView,
+  { projectId: string; viewId: string },
+  { rejectValue: string }
+>('savedViews/undoRoadmap', async ({ projectId, viewId }, { rejectWithValue }) => {
+  try {
+    const response = await projectSavedViewsApiService.undoRoadmapView(projectId, viewId);
+    if (!response.done) return rejectWithValue(response.message || 'Failed to undo the save');
+    return response.body;
+  } catch (error) {
+    return rejectWithValue(errorMessage(error, 'Failed to undo the save'));
   }
 });
 
@@ -239,6 +299,14 @@ export const revertSavedView = createAsyncThunk<
   await dispatch(fetchTasksV3(projectId));
 });
 
+const replaceRoadmapView = (
+  state: SavedViewsState,
+  action: PayloadAction<IRoadmapSavedView>
+): void => {
+  const index = state.roadmapViews.findIndex(view => view.id === action.payload.id);
+  if (index !== -1) state.roadmapViews[index] = action.payload;
+};
+
 const savedViewsSlice = createSlice({
   name: 'savedViews',
   initialState,
@@ -263,6 +331,7 @@ const savedViewsSlice = createSlice({
       .addCase(fetchSavedViews.pending, (state, action) => {
         if (state.projectId !== action.meta.arg) {
           state.views = [];
+          state.roadmapViews = [];
           state.loaded = false;
         }
         state.projectId = action.meta.arg;
@@ -270,7 +339,12 @@ const savedViewsSlice = createSlice({
       })
       .addCase(fetchSavedViews.fulfilled, (state, action) => {
         if (state.projectId !== action.meta.arg) return;
-        state.views = action.payload;
+        state.views = action.payload.filter(
+          (view): view is IProjectSavedView => view.base_view !== 'roadmap'
+        );
+        state.roadmapViews = action.payload.filter(
+          (view): view is IRoadmapSavedView => view.base_view === 'roadmap'
+        );
         state.loading = false;
         state.loaded = true;
       })
@@ -288,8 +362,17 @@ const savedViewsSlice = createSlice({
         const index = state.views.findIndex(view => view.id === action.payload.id);
         if (index !== -1) state.views[index] = action.payload;
       })
+      .addCase(createRoadmapView.fulfilled, (state, action) => {
+        if (state.projectId !== action.meta.arg.projectId) return;
+        if (!state.roadmapViews.some(view => view.id === action.payload.id)) {
+          state.roadmapViews.push(action.payload);
+        }
+      })
+      .addCase(updateRoadmapView.fulfilled, replaceRoadmapView)
+      .addCase(undoRoadmapView.fulfilled, replaceRoadmapView)
       .addCase(deleteSavedView.fulfilled, (state, action) => {
         state.views = state.views.filter(view => view.id !== action.payload);
+        state.roadmapViews = state.roadmapViews.filter(view => view.id !== action.payload);
         if (state.renamingViewId === action.payload) state.renamingViewId = null;
       });
   },
@@ -298,6 +381,7 @@ const savedViewsSlice = createSlice({
 export const { resetSavedViews, setRenamingViewId } = savedViewsSlice.actions;
 
 export const selectSavedViews = (state: RootState) => state.savedViewsReducer.views;
+export const selectRoadmapViews = (state: RootState) => state.savedViewsReducer.roadmapViews;
 export const selectActiveSavedView = (state: RootState): IProjectSavedView | null => {
   const { activeViewId, views } = state.savedViewsReducer;
   return views.find(view => view.id === activeViewId) ?? null;

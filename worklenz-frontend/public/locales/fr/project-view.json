@@ -465,7 +465,7 @@
   "saveViewOptions": "Plus d’options d’enregistrement",
   "saveAsNewTab": "Enregistrer comme nouvel onglet",
   "saveAsNewTabHint": "Conserver ces filtres, ce tri et ce regroupement comme nouvel onglet de projet",
-  "revertToLastSave": "Revenir à la dernière sauvegarde",
+  "discardChanges": "Annuler les modifications",
   "savedViewSaved": "Vue enregistrée",
   "savedViewSaveFailed": "Impossible d’enregistrer la vue",
   "savedViewRenameFailed": "Impossible de renommer la vue",
@@ -477,6 +477,7 @@
   "deleteSavedView": "Supprimer l’onglet",
   "deleteSavedViewTitle": "Supprimer « {{name}} » ?",
   "deleteSavedViewContent": "Cet onglet sera supprimé pour tous les membres du projet. Les tâches ne sont pas affectées.",
+  "deletePersonalTabContent": "This tab will be removed. Only you can see it. Tasks are not affected.",
   "deleteSavedViewOk": "Supprimer",
   "NewTab": "Nouvel onglet"
 }

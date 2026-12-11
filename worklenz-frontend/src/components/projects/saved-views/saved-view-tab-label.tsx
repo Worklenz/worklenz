@@ -18,9 +18,10 @@ import { useAppSelector } from '@/hooks/useAppSelector';
 import {
   deleteSavedView,
   setRenamingViewId,
+  updateRoadmapView,
   updateSavedView,
 } from '@/features/projects/singleProject/saved-views/saved-views.slice';
-import { IProjectSavedView } from '@/types/project/project-saved-views.types';
+import { IAnySavedView } from '@/types/project/project-saved-views.types';
 
 const NAME_MAX_LENGTH = 100;
 
@@ -38,7 +39,8 @@ const TAB_ICON_BUTTON_STYLE: React.CSSProperties = {
 };
 
 interface SavedViewTabLabelProps {
-  view: IProjectSavedView;
+  /** A List saved view or a Roadmap tab. Roadmap tabs rename through their own endpoint. */
+  view: Pick<IAnySavedView, 'id' | 'name' | 'base_view' | 'visibility'>;
   projectId: string;
   isActive: boolean;
   canEdit: boolean;
@@ -83,8 +85,11 @@ export const SavedViewTabLabel: React.FC<SavedViewTabLabelProps> = ({
       dispatch(setRenamingViewId(null));
       const name = draftName.trim();
       if (!shouldSave || !name || name === view.name) return;
-      dispatch(updateSavedView({ projectId, viewId: view.id, body: { name } }))
-        .unwrap()
+      const renaming =
+        view.base_view === 'roadmap'
+          ? dispatch(updateRoadmapView({ projectId, viewId: view.id, body: { name } })).unwrap()
+          : dispatch(updateSavedView({ projectId, viewId: view.id, body: { name } })).unwrap();
+      renaming
         .catch(error =>
           message.error(
             typeof error === 'string'
@@ -93,7 +98,7 @@ export const SavedViewTabLabel: React.FC<SavedViewTabLabelProps> = ({
           )
         );
     },
-    [dispatch, draftName, projectId, t, view.id, view.name]
+    [dispatch, draftName, projectId, t, view.base_view, view.id, view.name]
   );
 
   const confirmDelete = useCallback(() => {
@@ -102,9 +107,15 @@ export const SavedViewTabLabel: React.FC<SavedViewTabLabelProps> = ({
         defaultValue: 'Delete "{{name}}"?',
         name: view.name,
       }),
-      content: t('deleteSavedViewContent', {
-        defaultValue: 'This tab will be removed for everyone in the project. Tasks are not affected.',
-      }),
+      content:
+        view.visibility === 'personal'
+          ? t('deletePersonalTabContent', {
+              defaultValue: 'This tab will be removed. Only you can see it. Tasks are not affected.',
+            })
+          : t('deleteSavedViewContent', {
+              defaultValue:
+                'This tab will be removed for everyone in the project. Tasks are not affected.',
+            }),
       okText: t('deleteSavedViewOk', { defaultValue: 'Delete' }),
       okType: 'danger',
       cancelText: t('cancel', { defaultValue: 'Cancel' }),
@@ -121,7 +132,7 @@ export const SavedViewTabLabel: React.FC<SavedViewTabLabelProps> = ({
         }
       },
     });
-  }, [dispatch, onDeleted, projectId, t, view.id, view.name]);
+  }, [dispatch, onDeleted, projectId, t, view.id, view.name, view.visibility]);
 
   const menu: MenuProps = {
     items: [

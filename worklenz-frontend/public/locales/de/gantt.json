@@ -124,6 +124,30 @@
     "previewNote": "Änderungen sind eine Vorschau, bis Sie sie speichern.",
     "lockedTitle": "Business-Tarif erforderlich",
     "lockedDescription": "Roadmap-Layoutoptionen sind im Business-Tarif verfügbar.",
-    "upgradeToBusiness": "Auf Business upgraden"
+    "upgradeToBusiness": "Auf Business upgraden",
+    "saved": "Layout saved",
+    "saveFailed": "Could not save the layout",
+    "undone": "Last save undone",
+    "undoFailed": "Could not undo the last save",
+    "previewOnly": "You can preview changes here, but only the tab owner or a project manager can save them. Your preview is discarded when you leave this tab.",
+    "save": "Save",
+    "undo": "Undo last save",
+    "undoHint": "Restore the previous saved layout for everyone",
+    "builtInTabName": "Roadmap",
+    "saveAsNew": {
+      "button": "Save as new tab",
+      "title": "Save as new tab",
+      "ok": "Create tab",
+      "cancel": "Cancel",
+      "sharedNote": "This tab will be visible to the whole project.",
+      "personalNote": "Only you will see this tab.",
+      "nameLabel": "Tab name",
+      "namePlaceholder": "e.g. By priority",
+      "nameRequired": "Enter a name for the tab.",
+      "nameTooLong": "The name can be at most {{max}} characters.",
+      "nameTaken": "You already have a Roadmap tab with this name.",
+      "failed": "Could not create the tab.",
+      "created": "Tab created"
+    }
   }
 }

@@ -465,7 +465,7 @@
   "saveViewOptions": "更多保存选项",
   "saveAsNewTab": "另存为新标签页",
   "saveAsNewTabHint": "将这些筛选、排序和分组保存为新的项目标签页",
-  "revertToLastSave": "还原到上次保存",
+  "discardChanges": "放弃更改",
   "savedViewSaved": "视图已保存",
   "savedViewSaveFailed": "无法保存视图",
   "savedViewRenameFailed": "无法重命名视图",
@@ -477,6 +477,7 @@
   "deleteSavedView": "删除标签页",
   "deleteSavedViewTitle": "删除“{{name}}”？",
   "deleteSavedViewContent": "此标签页将从项目中所有人处移除。任务不会受到影响。",
+  "deletePersonalTabContent": "This tab will be removed. Only you can see it. Tasks are not affected.",
   "deleteSavedViewOk": "删除",
   "NewTab": "新标签页"
 }

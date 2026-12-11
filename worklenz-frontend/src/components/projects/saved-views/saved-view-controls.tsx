@@ -32,7 +32,7 @@ import { isSoftwareProjectType } from '@/lib/project/software-project';
 /**
  * "Save view" for the Task List toolbar. On the List tab it offers to save the current filters,
  * sort and grouping as a new project tab; on a saved view tab it appears once the view has
- * unsaved changes, with "Save as a new tab" and "Revert to last save" in its menu.
+ * unsaved changes, with "Save as a new tab" and "Discard changes" in its menu.
  */
 export const SavedViewControls: React.FC = () => {
   const { t } = useTranslation('project-view');
@@ -104,7 +104,7 @@ export const SavedViewControls: React.FC = () => {
         {
           key: 'revert',
           icon: <ReloadOutlined />,
-          label: t('revertToLastSave', { defaultValue: 'Revert to last save' }),
+          label: t('discardChanges', { defaultValue: 'Discard changes' }),
         },
       ],
       onClick: ({ key }) => {

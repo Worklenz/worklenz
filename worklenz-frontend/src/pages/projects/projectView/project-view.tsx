@@ -109,11 +109,19 @@ import {
   exitSavedView,
   fetchSavedViews,
   resetSavedViews,
+  selectRoadmapViews,
   selectSavedViews,
 } from '@/features/projects/singleProject/saved-views/saved-views.slice';
+import { fetchRoadmapLayout, resetRoadmapLayout } from '@/features/roadmap/roadmap-layout.slice';
+import { RoadmapTabContext } from '@/features/roadmap/roadmap-tab-context';
+import { canUseFeature } from '@/utils/subscription-utils';
+import { useProjectPermissions } from '@/hooks/useProjectPermissions';
+import { canEditRoadmapTab, RoadmapActor } from '@/utils/roadmap-layout-permissions';
 import {
   isListTabKey,
+  parseRoadmapViewTabKey,
   parseSavedViewTabKey,
+  toRoadmapViewTabKey,
   toSavedViewTabKey,
 } from '@/features/projects/singleProject/saved-views/saved-view-config';
 
@@ -130,6 +138,7 @@ const ProjectView = React.memo(() => {
   const projectLoading = useAppSelector(state => state.projectReducer.projectLoading);
   const showTaskDrawer = useAppSelector(state => state.taskDrawerReducer.showTaskDrawer);
   const savedViews = useAppSelector(selectSavedViews);
+  const roadmapViews = useAppSelector(selectRoadmapViews);
   const savedViewsLoaded = useAppSelector(state => state.savedViewsReducer.loaded);
   const activeSavedViewId = useAppSelector(state => state.savedViewsReducer.activeViewId);
 
@@ -145,6 +154,17 @@ const ProjectView = React.memo(() => {
   const { trackMixpanelEvent } = useMixpanelTracking();
   const { canCreateTask } = useTaskCreationPermission();
   const { socket } = useSocket();
+  const { isProjectManager } = useProjectPermissions(projectId);
+  const isOwnerOrAdmin = authService.isOwnerOrAdmin();
+  const roadmapActor = useMemo<RoadmapActor>(
+    () => ({
+      userId: currentSession?.id,
+      isGuest: selectedProject?.is_guest === true,
+      isOwnerOrAdmin,
+      isProjectManager,
+    }),
+    [currentSession?.id, selectedProject?.is_guest, isOwnerOrAdmin, isProjectManager]
+  );
 
   // Memoize URL params to prevent unnecessary state updates
   const urlParams = useMemo(() => {
@@ -255,7 +275,16 @@ const ProjectView = React.memo(() => {
       );
     };
 
+    // Someone saved, undid, renamed or deleted a Roadmap layout / tab: refetch both.
+    const handleRoadmapLayoutChanged = (payload?: { project_id?: string; kind?: string }) => {
+      if (payload?.project_id && payload.project_id !== projectId) return;
+      if (!canUseFeature(currentSession, 'roadmap_layout')) return;
+      if (payload?.kind !== 'view') void dispatch(fetchRoadmapLayout(projectId));
+      if (payload?.kind !== 'layout') void dispatch(fetchSavedViews(projectId));
+    };
+
     const handlers: Record<string, (...args: any[]) => void> = {
+      [SocketEvents.ROADMAP_LAYOUT_CHANGED.toString()]: handleRoadmapLayoutChanged,
       [SocketEvents.PROJECT_DATA_CHANGE.toString()]: notify('projectDataUpdatedDesc'),
       [SocketEvents.PROJECT_HEALTH_CHANGE.toString()]: notify('projectHealthUpdatedDesc'),
       [SocketEvents.PROJECT_STATUS_CHANGE.toString()]: notify('projectStatusUpdatedDesc'),
@@ -285,8 +314,29 @@ const ProjectView = React.memo(() => {
     // tab renders briefly and then jumps, producing a visible URL/tab flash on load.
     const projectReady = !!selectedProject;
     const requestedSavedViewId = parseSavedViewTabKey(urlParams.tab);
+    const requestedRoadmapViewId = parseRoadmapViewTabKey(urlParams.tab);
 
-    if (requestedSavedViewId) {
+    if (requestedRoadmapViewId) {
+      const roadmapTab = filteredTabItems.find(item => item.key === 'roadmap');
+      const isUnavailable =
+        projectReady &&
+        savedViewsLoaded &&
+        (!roadmapTab || roadmapTab.disabled || !roadmapViews.some(view => view.id === requestedRoadmapViewId));
+      if (!isUnavailable) {
+        setActiveTab(urlParams.tab);
+      } else {
+        // The Roadmap tab was deleted, is someone else's personal tab, or Roadmap is unavailable.
+        const fallbackTab =
+          (roadmapTab && !roadmapTab.disabled ? roadmapTab : undefined) ??
+          filteredTabItems.find(item => !item.disabled);
+        if (fallbackTab) {
+          setActiveTab(fallbackTab.key);
+          const nextParams = new URLSearchParams(searchParams);
+          nextParams.set('tab', fallbackTab.key);
+          navigate({ pathname: location.pathname, search: nextParams.toString() }, { replace: true });
+        }
+      }
+    } else if (requestedSavedViewId) {
       const isUnavailable =
         projectReady &&
         savedViewsLoaded &&
@@ -350,6 +400,7 @@ const ProjectView = React.memo(() => {
     navigate,
     location.pathname,
     savedViews,
+    roadmapViews,
     savedViewsLoaded,
   ]);
 
@@ -458,6 +509,10 @@ const ProjectView = React.memo(() => {
           // Set project context for field visibility
           dispatch(setProjectContext(projectId));
           dispatch(fetchSavedViews(projectId));
+          dispatch(resetRoadmapLayout());
+          if (canUseFeature(currentSession, 'roadmap_layout')) {
+            dispatch(fetchRoadmapLayout(projectId));
+          }
 
           const requestedTab = searchParams.get('tab') || 'tasks-list';
           const shouldPreloadTaskList =
@@ -683,11 +738,18 @@ const ProjectView = React.memo(() => {
       // Find the tab item to check if it's disabled
       const filteredTabItems = getFilteredTabItems(currentSession, selectedProject, canCreateTask);
       const targetSavedViewId = parseSavedViewTabKey(key);
+      const targetRoadmapViewId = parseRoadmapViewTabKey(key);
       const tabItem = targetSavedViewId
         ? filteredTabItems.find(item => item.key === 'tasks-list')
-        : filteredTabItems.find(item => item.key === key);
+        : targetRoadmapViewId
+          ? filteredTabItems.find(item => item.key === 'roadmap')
+          : filteredTabItems.find(item => item.key === key);
 
-      if (!tabItem || (targetSavedViewId && !savedViews.some(view => view.id === targetSavedViewId))) {
+      if (
+        !tabItem ||
+        (targetSavedViewId && !savedViews.some(view => view.id === targetSavedViewId)) ||
+        (targetRoadmapViewId && !roadmapViews.some(view => view.id === targetRoadmapViewId))
+      ) {
         return;
       }
 
@@ -761,6 +823,7 @@ const ProjectView = React.memo(() => {
       showTaskDrawer,
       activeTab,
       savedViews,
+      roadmapViews,
       activeSavedViewId,
     ]
   );
@@ -781,6 +844,14 @@ const ProjectView = React.memo(() => {
   const handleSavedViewDeleted = useCallback(
     (viewId: string) => {
       if (activeTab === toSavedViewTabKey(viewId)) handleTabChange('tasks-list');
+    },
+    [activeTab, handleTabChange]
+  );
+
+  // Deleting the open Roadmap tab falls back to the built-in Roadmap tab.
+  const handleRoadmapViewDeleted = useCallback(
+    (viewId: string) => {
+      if (activeTab === toRoadmapViewTabKey(viewId)) handleTabChange('roadmap');
     },
     [activeTab, handleTabChange]
   );
@@ -899,9 +970,43 @@ const ProjectView = React.memo(() => {
       };
     });
 
+    // Roadmap tabs sit right after the built-in Roadmap tab.
+    const roadmapTab = filteredTabItems.find(item => item.key === 'roadmap');
+    let withRoadmapViews = menuItems;
+    if (!isSoftwareProject && projectId && roadmapTab && !roadmapTab.disabled && roadmapViews.length) {
+      const roadmapViewItems = roadmapViews.map(view => {
+        const key = toRoadmapViewTabKey(view.id);
+        return {
+          key,
+          disabled: false,
+          label: (
+            <SavedViewTabLabel
+              view={view}
+              projectId={projectId}
+              isActive={activeTab === key}
+              canEdit={canEditRoadmapTab(roadmapActor, view)}
+              onDeleted={handleRoadmapViewDeleted}
+            />
+          ),
+          children: (
+            <RoadmapTabContext.Provider value={view.id}>{roadmapTab.element}</RoadmapTabContext.Provider>
+          ),
+        };
+      });
+      const roadmapIndex = menuItems.findIndex(item => item.key === 'roadmap');
+      withRoadmapViews =
+        roadmapIndex === -1
+          ? menuItems
+          : [
+              ...menuItems.slice(0, roadmapIndex + 1),
+              ...roadmapViewItems,
+              ...menuItems.slice(roadmapIndex + 1),
+            ];
+    }
+
     const listTab = filteredTabItems.find(item => item.key === 'tasks-list');
     if (isSoftwareProject || !projectId || !listTab || listTab.disabled) {
-      return menuItems;
+      return withRoadmapViews;
     }
 
     const canEditSavedViews = selectedProject?.is_guest !== true;
@@ -923,9 +1028,12 @@ const ProjectView = React.memo(() => {
       };
     });
 
-    return [...menuItems, ...savedViewItems];
+    return [...withRoadmapViews, ...savedViewItems];
   }, [
     savedViews,
+    roadmapViews,
+    roadmapActor,
+    handleRoadmapViewDeleted,
     projectId,
     handleSavedViewDeleted,
     pinnedTab,
@@ -1090,6 +1198,17 @@ const ProjectView = React.memo(() => {
               }
             : undefined
         }
+        // Tabs that do not fit (Roadmap tabs add more of them) collapse into a "More" menu.
+        more={{
+          icon: (
+            <Flex align="center" gap={4} aria-label={t('moreTabs', { defaultValue: 'More' })}>
+              <span style={{ fontWeight: 500, fontSize: '13px' }}>
+                {t('moreTabs', { defaultValue: 'More' })}
+              </span>
+              <DownOutlined style={{ fontSize: 10 }} />
+            </Flex>
+          ),
+        }}
         destroyOnHidden={true}
         animated={{
           inkBar: true,

@@ -12,6 +12,15 @@ export const parseSavedViewTabKey = (tabKey: string | null | undefined): string 
   return tabKey.slice(SAVED_VIEW_TAB_PREFIX.length) || null;
 };
 
+export const ROADMAP_VIEW_TAB_PREFIX = 'roadmap-view:';
+
+export const toRoadmapViewTabKey = (viewId: string): string => `${ROADMAP_VIEW_TAB_PREFIX}${viewId}`;
+
+export const parseRoadmapViewTabKey = (tabKey: string | null | undefined): string | null => {
+  if (!tabKey?.startsWith(ROADMAP_VIEW_TAB_PREFIX)) return null;
+  return tabKey.slice(ROADMAP_VIEW_TAB_PREFIX.length) || null;
+};
+
 /** True for the List tab and for saved-view tabs that reuse the task list UI. */
 export const isListTabKey = (tabKey: string | null | undefined): boolean =>
   tabKey === 'tasks-list' || !!parseSavedViewTabKey(tabKey);
