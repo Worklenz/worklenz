@@ -102,6 +102,7 @@ const AllTasksReportsTable = () => {
   }, [reportTaskIds]);
 
   // Refresh only when the changed task, or its parent, is visible in this report.
+
   useEffect(() => {
     if (!socket) return;
 
@@ -112,8 +113,10 @@ const AllTasksReportsTable = () => {
       parent_task?: string | null;
     } | null) => {
       if (!data) return;
+
       const taskId = data.task_id || data.id;
       const parentTaskId = data.parent_task_id || data.parent_task;
+
       if (
         (taskId && reportTaskIdsRef.current.has(taskId)) ||
         (parentTaskId && reportTaskIdsRef.current.has(parentTaskId)) ||
@@ -122,6 +125,7 @@ const AllTasksReportsTable = () => {
         if (reportRefreshTimeoutRef.current) {
           clearTimeout(reportRefreshTimeoutRef.current);
         }
+
         reportRefreshTimeoutRef.current = setTimeout(() => {
           reportRefreshTimeoutRef.current = null;
           dispatch(fetchAllTasks());
@@ -131,6 +135,7 @@ const AllTasksReportsTable = () => {
 
     const handleStatusChange = (data: ITaskListStatusChangeResponse) => {
       if (!data?.id) return;
+
       dispatch(
         updateTaskStatus({
           id: data.id,
@@ -143,11 +148,11 @@ const AllTasksReportsTable = () => {
           statusCategory: data.statusCategory,
         })
       );
-      handleTaskReportUpdate(data);
     };
 
     const handlePriorityChange = (data: ITaskListPriorityChangeResponse) => {
       if (!data?.id) return;
+
       dispatch(
         updateTaskPriority({
           id: data.id,
@@ -158,17 +163,35 @@ const AllTasksReportsTable = () => {
           priority_value: data.priority_value,
         })
       );
-      handleTaskReportUpdate(data);
     };
 
     const handleTaskNameChange = (data: {
       id?: string;
       name?: string;
-      parent_task?: string | null;
     } | null) => {
       if (!data?.id || typeof data.name !== 'string') return;
+
       dispatch(updateTaskName({ id: data.id, name: data.name }));
-      handleTaskReportUpdate(data);
+    };
+
+    const handleAssigneesChange = (data: {
+      id?: string;
+      assignees?: IProjectTask['assignees'];
+      names?: IProjectTask['names'];
+      assignee_names?: IProjectTask['names'];
+    } | null) => {
+      if (!data?.id) return;
+
+      dispatch(
+        updateTaskAssignees({
+          id: data.id,
+          assignees: data.assignees?.map(assignee => ({
+            ...assignee,
+            selected: true,
+          })),
+          names: data.assignee_names || data.names,
+        })
+      );
     };
 
     const taskReportUpdateEvents = [
@@ -178,12 +201,13 @@ const AllTasksReportsTable = () => {
       SocketEvents.TASK_TIME_ESTIMATION_CHANGE,
       SocketEvents.TASK_TIME_LOG_UPDATED,
       SocketEvents.QUICK_TASK,
-      SocketEvents.QUICK_ASSIGNEES_UPDATE,
     ];
 
     socket.on(SocketEvents.TASK_STATUS_CHANGE.toString(), handleStatusChange);
     socket.on(SocketEvents.TASK_PRIORITY_CHANGE.toString(), handlePriorityChange);
     socket.on(SocketEvents.TASK_NAME_CHANGE.toString(), handleTaskNameChange);
+    socket.on(SocketEvents.QUICK_ASSIGNEES_UPDATE.toString(), handleAssigneesChange);
+
     taskReportUpdateEvents.forEach(event => {
       socket.on(event.toString(), handleTaskReportUpdate);
     });
@@ -192,9 +216,12 @@ const AllTasksReportsTable = () => {
       socket.off(SocketEvents.TASK_STATUS_CHANGE.toString(), handleStatusChange);
       socket.off(SocketEvents.TASK_PRIORITY_CHANGE.toString(), handlePriorityChange);
       socket.off(SocketEvents.TASK_NAME_CHANGE.toString(), handleTaskNameChange);
+      socket.off(SocketEvents.QUICK_ASSIGNEES_UPDATE.toString(), handleAssigneesChange);
+
       taskReportUpdateEvents.forEach(event => {
         socket.off(event.toString(), handleTaskReportUpdate);
       });
+
       if (reportRefreshTimeoutRef.current) {
         clearTimeout(reportRefreshTimeoutRef.current);
         reportRefreshTimeoutRef.current = null;
