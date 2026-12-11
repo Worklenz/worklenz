@@ -100,7 +100,7 @@ export async function teamCanUseFeature(
   return canUseFeature(subscriptionData, feature);
 }
 
-function upgradeMessage(feature: FeatureKey): string {
+export function upgradeMessage(feature: FeatureKey): string {
   const tier = FEATURE_REGISTRY[feature].minTier;
   const label = tier.charAt(0).toUpperCase() + tier.slice(1);
   return `This feature requires a ${label} plan`;

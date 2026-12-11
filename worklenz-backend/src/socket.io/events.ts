@@ -132,4 +132,7 @@ export enum SocketEvents {
 
   // Session was revoked by a password change; force the client to sign out.
   SESSION_REVOKED,
+
+  // A Roadmap layout or Roadmap tab was saved, undone, renamed or deleted; open Roadmaps refetch.
+  ROADMAP_LAYOUT_CHANGED,
 }

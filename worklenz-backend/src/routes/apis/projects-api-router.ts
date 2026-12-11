@@ -20,6 +20,7 @@ import { requireWritableMember } from "../../middlewares/read-only-member-middle
 import projectFilesApiRouter from "./project-files-api-router";
 import projectLinksApiRouter from "./project-links-api-router";
 import projectSavedViewsApiRouter from "./project-saved-views-api-router";
+import projectRoadmapLayoutApiRouter from "./project-roadmap-layout-api-router";
 import taskExportApiRouter from "./task-export-api-router";
 
 const projectsApiRouter = express.Router();
@@ -164,6 +165,7 @@ projectsApiRouter.get(
 projectsApiRouter.use("/:projectId/files", projectFilesApiRouter);
 projectsApiRouter.use("/:projectId/links", projectLinksApiRouter);
 projectsApiRouter.use("/:projectId/saved-views", projectSavedViewsApiRouter);
+projectsApiRouter.use("/:projectId/roadmap-layout", projectRoadmapLayoutApiRouter);
 projectsApiRouter.use("/:projectId/task-exports", taskExportApiRouter);
 
 export default projectsApiRouter;

@@ -1,3 +1,4 @@
+import { deletePersonalRoadmapViewsInTeam } from "../shared/roadmap-layouts";
 import { planLiftsLtdMemberLimit } from "../shared/entitlements/gates";
 import { revokeConnectionsForTeamMember, revokeConnectionsForUserInTeam } from "../mcp/connections";
 import moment from "moment";
@@ -1399,6 +1400,7 @@ export default class TeamMembersController extends WorklenzControllerBase {
       await client.query("BEGIN");
       // Before the membership row goes: the guard rejects timer stop/discard once the member is gone.
       removedTimers = await discardTimersForTeamMember(id, client);
+      await deletePersonalRoadmapViewsInTeam(removedMemberInfo?.user_id, req.user.team_id, client);
       result = await client.query(q, [id, req.user?.id, req.user?.team_id]);
 
       // An outdated remove_team_member() definition can return normally without
