@@ -251,5 +251,18 @@
   },
   "step2Title": "Crie suas primeiras tarefas",
   "step2InputLabel": "Digite algumas tarefas que você vai fazer em",
-  "step2AddAnother": "Adicionar outro"
+  "step2AddAnother": "Adicionar outro",
+  "joinTeamTitle": "Seus colegas já estão no Worklenz",
+  "joinTeamSubtitle": "Solicite entrada em um espaço de trabalho existente para o seu domínio de e-mail.",
+  "requestToJoin": "Solicitar entrada",
+  "joinRequestPending": "Solicitação pendente",
+  "joinRequestSent": "Solicitação enviada. Um administrador irá analisá-la.",
+  "joinRequestSentHint": "Enquanto isso, você pode continuar criando seu próprio espaço de trabalho.",
+  "joinRequestFailed": "Não foi possível enviar sua solicitação. Tente novamente.",
+  "joinMemberCount_one": "{{count}} membro",
+  "joinMemberCount_other": "{{count}} membros",
+  "createNewWorkspaceInstead": "Criar um novo espaço de trabalho em vez disso",
+  "joinNotAvailable": "Este espaço de trabalho não está disponível para o seu endereço de e-mail.",
+  "joinRequestDeclined": "Solicitação recusada",
+  "joinRecentlyDeclined": "Sua última solicitação foi recusada. Você poderá pedir novamente em alguns dias."
 }

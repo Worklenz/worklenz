@@ -1,4 +1,5 @@
 import createError from "http-errors";
+import { isWorkspaceLessAllowedPath } from "./shared/workspace-less-access";
 import express, { NextFunction, Request, Response } from "express";
 import path from "path";
 import cookieParser from "cookie-parser";
@@ -280,6 +281,18 @@ async function isLoggedIn(req: Request, res: Response, next: NextFunction) {
 
   try {
     const sessionUser = (req as IWorkLenzRequest).user;
+
+    // A user who has not created or joined a workspace yet may only use the account setup and
+    // invitation endpoints; everything else needs a team.
+    if (sessionUser?.needs_workspace) {
+      if (isWorkspaceLessAllowedPath(req.path, req.method)) return next();
+      return res.status(403).send({
+        success: false,
+        message: "Create or join a workspace to continue.",
+        body: { code: "NEEDS_WORKSPACE" },
+      });
+    }
+
     const result = await db.query(
       `SELECT 1
        FROM team_members

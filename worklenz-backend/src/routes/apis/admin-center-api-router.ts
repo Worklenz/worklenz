@@ -15,6 +15,9 @@ import phoneNumberValidator from "../../middlewares/validators/phone-number-vali
 import idParamValidator from "../../middlewares/validators/id-param-validator";
 import upgradeRequestRateLimiter from "../../middlewares/upgrade-request-rate-limiter";
 import { requireFeature } from "../../shared/entitlements/gates";
+import AdminCenterDomainsController from "../../controllers/admin-center/admin-center-domains-controller";
+import OrganizationJoinController from "../../controllers/organization-join-controller";
+import ownerOrAdminForbiddenValidator from "../../middlewares/validators/billing-owner-or-admin-validator";
 import PermissionSchemesController from "../../controllers/permission-schemes-controller";
 
 const adminCenterApiRouter = express.Router();
@@ -134,6 +137,16 @@ adminCenterApiRouter.delete(
 );
 
 // overview
+// Domain claims and join requests
+adminCenterApiRouter.get("/domains", ownerOrAdminForbiddenValidator, safeControllerFunction(AdminCenterDomainsController.get));
+adminCenterApiRouter.post("/domains", ownerOrAdminForbiddenValidator, safeControllerFunction(AdminCenterDomainsController.add));
+adminCenterApiRouter.post("/domains/:id/verify", ownerOrAdminForbiddenValidator, idParamValidator, safeControllerFunction(AdminCenterDomainsController.verify));
+adminCenterApiRouter.patch("/domains/:id", ownerOrAdminForbiddenValidator, idParamValidator, safeControllerFunction(AdminCenterDomainsController.updatePolicy));
+adminCenterApiRouter.delete("/domains/:id", ownerOrAdminForbiddenValidator, idParamValidator, safeControllerFunction(AdminCenterDomainsController.remove));
+adminCenterApiRouter.get("/join-requests", ownerOrAdminForbiddenValidator, safeControllerFunction(OrganizationJoinController.listRequests));
+adminCenterApiRouter.post("/join-requests/:id/approve", ownerOrAdminForbiddenValidator, idParamValidator, safeControllerFunction(OrganizationJoinController.approve));
+adminCenterApiRouter.post("/join-requests/:id/reject", ownerOrAdminForbiddenValidator, idParamValidator, safeControllerFunction(OrganizationJoinController.reject));
+
 adminCenterApiRouter.get("/settings", teamOwnerOrAdminValidator, safeControllerFunction(AdminCenterOrganizationController.getAdminCenterSettings));
 adminCenterApiRouter.get("/organization", teamOwnerOrAdminValidator, safeControllerFunction(AdminCenterOrganizationController.getOrganizationDetails));
 adminCenterApiRouter.get("/organization/admins", teamOwnerOrAdminValidator, safeControllerFunction(AdminCenterOrganizationController.getOrganizationAdmins));

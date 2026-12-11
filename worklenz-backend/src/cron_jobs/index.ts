@@ -5,6 +5,7 @@ import {startPlanTrialExpirationJob} from "../jobs/plan-trial-expiration-job";
 import {startDigestScheduler} from "./digest-scheduler";
 import {startClientPurgeJob} from "./client-purge-job";
 import {startAnalyticsReportScheduleJob} from "./analytics-report-schedule-job";
+import {startDomainRecheckJob} from "./domain-recheck-job";
 
 export function startCronJobs() {
   startNotificationsJob();
@@ -12,6 +13,9 @@ export function startCronJobs() {
   startProjectDigestJob();
   startDigestScheduler();
   startAnalyticsReportScheduleJob();
+
+  // Re-verify DNS-proven organization domains weekly
+  startDomainRecheckJob();
 
   // Initialize plan trial expiration job
   startPlanTrialExpirationJob();

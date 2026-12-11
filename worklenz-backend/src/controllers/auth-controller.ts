@@ -1,3 +1,5 @@
+import { confirmEmailVerification, getFrontendBaseUrl, isEmailVerificationEnabled, sendEmailVerification } from "../shared/email-verification";
+import { withRegistrationContext } from "../shared/registration-context";
 import bcrypt from "bcrypt";
 import crypto from "crypto";
 import passport from "passport";
@@ -165,6 +167,32 @@ export default class AuthController extends WorklenzControllerBase {
     }
   }
 
+  /** Target of the link in the verification email. Redirects to the app with the outcome. */
+  public static async verifyEmail(req: IWorkLenzRequest, res: IWorkLenzResponse) {
+    const verified = await confirmEmailVerification(req.query.token);
+    return res.redirect(`${getFrontendBaseUrl()}/auth/email-verified?status=${verified ? "success" : "invalid"}`);
+  }
+
+  /** Sends a fresh verification email to the signed-in user. */
+  public static async resendVerificationEmail(req: IWorkLenzRequest, res: IWorkLenzResponse) {
+    if (!req.user?.id) return res.status(401).send(new ServerResponse(false, null, "Sign in to continue."));
+    if (!isEmailVerificationEnabled())
+      return res.status(200).send(new ServerResponse(false, null, "Email verification is not enabled."));
+
+    const result = await db.query(
+      "SELECT id, name, email, (email_verified_at IS NOT NULL) AS verified FROM users WHERE id = $1 AND is_deleted IS NOT TRUE;",
+      [req.user.id],
+    );
+    const [user] = result.rows;
+    if (!user) return res.status(404).send(new ServerResponse(false, null, "User not found."));
+    if (user.verified) return res.status(200).send(new ServerResponse(true, null, "Your email is already verified."));
+
+    const sent = await sendEmailVerification(user.id, user.email, user.name);
+    return sent
+      ? res.status(200).send(new ServerResponse(true, null, "Verification email sent."))
+      : res.status(200).send(new ServerResponse(false, null, "Could not send the verification email. Please try again later."));
+  }
+
   @HandleExceptions({ logWithError: "body" })
   public static async reset_password(req: IWorkLenzRequest, res: IWorkLenzResponse) {
     const { email } = req.body;
@@ -299,7 +327,10 @@ export default class AuthController extends WorklenzControllerBase {
     // Update password
     const salt = bcrypt.genSaltSync(10);
     const encryptedPassword = bcrypt.hashSync(password, salt);
-    await db.query(`UPDATE users SET password = $1 WHERE id = $2;`, [encryptedPassword, userId || null]);
+    // Completing a reset proves control of the inbox, so the address counts as verified too.
+    await db.query(
+      `UPDATE users SET password = $1, email_verified_at = COALESCE(email_verified_at, CURRENT_TIMESTAMP) WHERE id = $2;`,
+      [encryptedPassword, userId || null]);
 
     // Mark token as used
     await db.query(
@@ -598,7 +629,7 @@ export default class AuthController extends WorklenzControllerBase {
           picture: profile.picture
         };
 
-        const registerResult = await db.query("SELECT register_google_user($1) AS user;", [JSON.stringify(googleUserData)]);
+        const registerResult = await db.query("SELECT register_google_user($1) AS user;", [JSON.stringify(withRegistrationContext(googleUserData))]);
         user = registerResult.rows[0].user;
       }
 

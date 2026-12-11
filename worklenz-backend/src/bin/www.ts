@@ -26,6 +26,7 @@ import {startCfdDailySnapshotJob} from "../cron_jobs/cfd-daily-snapshot-job";
 import FileConstants from "../shared/file-constants";
 import {initRedis} from "../redis/client";
 import DbTaskStatusChangeListener from "../pg_notify_listeners/db-task-status-changed";
+import DbUserSessionsRevokedListener from "../pg_notify_listeners/db-user-sessions-revoked";
 import { getEmailConfigurationErrors } from "../shared/email";
 import { getDeploymentMode } from "../shared/deployment-mode";
 import { isPaddleServiceConfigured } from "../shared/paddle-requests";
@@ -42,6 +43,11 @@ function normalizePort(val?: string) {
 
 const port = normalizePort(process.env.PORT);
 console.info(`Worklenz deployment mode: ${getDeploymentMode()}`);
+// Signup licenses new organizations from this at runtime, so a cloud server that loses it would
+// silently hand out self-hosted licenses.
+if (!process.env.WORKLENZ_DEPLOYMENT_MODE?.trim()) {
+  console.warn("[config] WORKLENZ_DEPLOYMENT_MODE is not set; running as self_hosted, so new signups get a self-hosted license and no trial. Set it to cloud on cloud deployments.");
+}
 const emailConfigurationErrors = getEmailConfigurationErrors();
 if (emailConfigurationErrors.length) {
   console.warn(`Email delivery is not configured: ${emailConfigurationErrors.join("; ")}`);
@@ -107,6 +113,7 @@ IO.setInstance(io);
 
 function onError(error: any) {
   DbTaskStatusChangeListener.disconnect();
+  DbUserSessionsRevokedListener.disconnect();
 
   if (error.syscall !== "listen") {
     throw error;
@@ -159,6 +166,7 @@ function onListening() {
   // void initRedis();
   FileConstants.init();
   void DbTaskStatusChangeListener.connect();
+  void DbUserSessionsRevokedListener.connect();
 
   console.info(`Listening on ${bind}`);
 }
@@ -177,6 +185,7 @@ async function shutdown() {
   const cleanup = stopAddonWorkers().catch(error => console.error("[Addon] Worker shutdown failed:", error));
   await Promise.race([Promise.all([httpClosed, cleanup]), deadline]);
   DbTaskStatusChangeListener.disconnect();
+  DbUserSessionsRevokedListener.disconnect();
   process.exit(0);
 }
 

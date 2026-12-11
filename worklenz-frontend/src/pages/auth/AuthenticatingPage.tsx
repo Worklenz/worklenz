@@ -7,6 +7,9 @@ import { verifyAuthentication } from '@/features/auth/authSlice';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { setSession } from '@/utils/session-helper';
 import { setUser } from '@/features/user/userSlice';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import { evt_signup_completed } from '@/shared/worklenz-analytics-events';
+import { claimJoinedSignup } from '@/utils/joinedSignup';
 import logger from '@/utils/errorLogger';
 import { WORKLENZ_REDIRECT_PROJ_KEY } from '@/shared/constants';
 import { invitationRedirectService } from '@/services/invitation-redirect.service';
@@ -21,6 +24,7 @@ const AuthenticatingPage: React.FC = () => {
   const { t } = useTranslation('auth/auth-common');
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
+  const { trackMixpanelEvent } = useMixpanelTracking();
 
   const handleSuccessRedirect = (user: ILocalSession) => {
     // Check for pending invitation first (highest priority)
@@ -67,6 +71,10 @@ const AuthenticatingPage: React.FC = () => {
         // Set user session and state
         setSession(session.user);
         dispatch(setUser(session.user));
+
+        if (claimJoinedSignup(session.user)) {
+          trackMixpanelEvent(evt_signup_completed, { signup_path: 'joined' });
+        }
 
         if (!session.user.setup_completed) {
           return navigate('/worklenz/setup');

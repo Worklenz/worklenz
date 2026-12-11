@@ -1,3 +1,5 @@
+import { linkOAuthProvider } from "../../shared/link-oauth-provider";
+import { withRegistrationContext } from "../../shared/registration-context";
 import { Strategy as CustomStrategy } from "passport-custom";
 import { Request } from "express";
 import jwt from "jsonwebtoken";
@@ -178,10 +180,7 @@ async function handleAppleMobileAuth(req: Request, done: any) {
 
       // Update apple_id if not set (email-first signup scenario)
       if (!user.apple_id) {
-        await db.query(
-          "UPDATE users SET apple_id = $1 WHERE id = $2;",
-          [appleId, user.id]
-        );
+        await linkOAuthProvider(user.id, "apple_id", appleId);
         user.apple_id = appleId;
       }
 
@@ -249,7 +248,7 @@ async function handleAppleMobileAuth(req: Request, done: any) {
       // Register new user via database function
       const registerResult = await db.query(
         "SELECT register_apple_user($1) AS user;",
-        [JSON.stringify(appleUserData)]
+        [JSON.stringify(withRegistrationContext(appleUserData))]
       );
 
       const { user } = registerResult.rows[0];

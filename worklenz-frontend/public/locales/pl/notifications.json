@@ -15,5 +15,6 @@
   "taskMarkedDone": "Zadanie <strong>{{task}}</strong> zostało oznaczone jako Ukończone",
   "orgSwapped": "Twoja organizacja <strong>{{previousOrganization}}</strong> została zamieniona z <strong>{{organization}}</strong>. Jesteś teraz jej właścicielem.",
   "teamOwnershipChanged": "Twoja własność zespołu <strong>{{team}}</strong> uległa zmianie.",
-  "mentionedInDocument": "<strong>{{user}}</strong> wspomniał(a) o Tobie w dokumencie"
+  "mentionedInDocument": "<strong>{{user}}</strong> wspomniał(a) o Tobie w dokumencie",
+  "joinRequestReceived": "<strong>{{name}}</strong> ({{email}}) prosi o dołączenie do Twojego obszaru roboczego"
 }

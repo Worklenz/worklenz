@@ -15,5 +15,6 @@
   "taskMarkedDone": "Task <strong>{{task}}</strong> has been marked as Done",
   "orgSwapped": "Your organization <strong>{{previousOrganization}}</strong> was swapped with <strong>{{organization}}</strong>. You are now its owner.",
   "teamOwnershipChanged": "Your ownership of <strong>{{team}}</strong> has changed.",
-  "mentionedInDocument": "<strong>{{user}}</strong> mentioned you in a document"
+  "mentionedInDocument": "<strong>{{user}}</strong> mentioned you in a document",
+  "joinRequestReceived": "<strong>{{name}}</strong> ({{email}}) asked to join your workspace"
 }
