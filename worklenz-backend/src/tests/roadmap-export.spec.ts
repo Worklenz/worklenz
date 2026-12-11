@@ -5,6 +5,9 @@ import { tmpdir } from "os";
 import path from "path";
 import {
   barGeometry,
+  colorLegend,
+  projectMarkers,
+  timelineWindowWithProject,
   buildRoadmapExcel,
   buildRoadmapPdf,
   excelSafeText,
@@ -265,5 +268,173 @@ describe("roadmap export", () => {
     expect(roadmapExportFileName("Client / rollout", "pdf", "2026-11-06")).toBe(
       "Roadmap - Client rollout - 2026-11-06.pdf"
     );
+  });
+
+  describe("project markers, task colours and phase tint", () => {
+    const withExtras = {
+      format: "xlsx",
+      group_by: "phase",
+      grouping_label: "Phase",
+      project_start: "2026-02-20",
+      project_end: "2026-04-15",
+      task_color_rule: "priority",
+      rows: [
+        row({ kind: "group", name: "Discovery", color: "#52c41a", tint: "#f6fbf3", startDate: "2026-03-01", endDate: "2026-03-20" }),
+        row({ name: "Design review", priority: "High", color: "#ff4d4f", tint: "#f6fbf3" }),
+        row({ name: "Build", priority: "Low", color: "#52c41a", tint: "#f6fbf3" }),
+        row({ kind: "subtask", name: "Wireframes", parent: "Design review", priority: "High", color: "#ff4d4f", tint: "#f6fbf3" }),
+      ],
+    };
+    const argb = (cell: Excel.Cell | undefined) => (cell?.fill as Excel.FillPattern | undefined)?.fgColor?.argb;
+    const load = async (body: Record<string, unknown>) => {
+      const prepared = prepareRoadmapExport(body);
+      expect(prepared.ok).toBe(true);
+      if (!prepared.ok) throw new Error("not prepared");
+      const buffer = await buildRoadmapExcel({
+        projectName: "Client rollout",
+        exportedOn: "2026-03-05",
+        groupingLabel: prepared.value.groupingLabel,
+        groupBy: prepared.value.groupBy,
+        rows: prepared.value.rows,
+        projectStart: prepared.value.projectStart,
+        projectEnd: prepared.value.projectEnd,
+        taskColorRule: prepared.value.taskColorRule,
+      });
+      const workbook = new Excel.Workbook();
+      await workbook.xlsx.load(buffer as unknown as Excel.Buffer);
+      return { prepared: prepared.value, workbook };
+    };
+
+    it("accepts and sanitises the new fields", () => {
+      const result = prepareRoadmapExport({
+        ...withExtras,
+        project_start: "2026-02-31",
+        project_end: "2026-04-15",
+        task_color_rule: "sparkles",
+        rows: [row({ color: "#F00", tint: "url(javascript:1)" })],
+      });
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.value.projectStart).toBeNull();
+      expect(result.value.projectEnd).toBe("2026-04-15");
+      expect(result.value.taskColorRule).toBeNull();
+      expect(result.value.rows[0].color).toBe("#ff0000");
+      expect(result.value.rows[0].tint).toBeNull();
+    });
+
+    it("stays compatible with payloads that lack the new fields", async () => {
+      const prepared = prepareRoadmapExport({ format: "xlsx", group_by: "phase", rows: [row()] });
+      expect(prepared.ok).toBe(true);
+      if (!prepared.ok) return;
+      expect([prepared.value.projectStart, prepared.value.projectEnd, prepared.value.taskColorRule]).toEqual([null, null, null]);
+      const { workbook } = await load({ format: "xlsx", group_by: "phase", rows: [row()] });
+      const timeline = workbook.getWorksheet("Timeline")!;
+      // No colour sent: the old blue task bar remains.
+      const barFills: string[] = [];
+      timeline.getRow(6).eachCell({ includeEmpty: true }, (cell, column) => {
+        if (column > 7) barFills.push(argb(cell) ?? "");
+      });
+      expect(barFills).toContain("FF1890FF");
+      expect(timeline.getCell("A4").value).toBeNull();
+    });
+
+    it("fills Excel bars with the resolved colour and tints phase rows", async () => {
+      const { workbook } = await load(withExtras);
+      const timeline = workbook.getWorksheet("Timeline")!;
+      const fills = (rowNumber: number) => {
+        const out: string[] = [];
+        timeline.getRow(rowNumber).eachCell({ includeEmpty: true }, (cell, column) => {
+          if (column > 7) out.push(argb(cell) ?? "");
+        });
+        return out;
+      };
+      expect(fills(7)).toContain("FFFF4D4F"); // High priority task
+      expect(fills(8)).toContain("FF52C41A"); // Low priority task
+      expect(fills(9)).toContain("FFFF4D4F"); // its subtask
+      expect(fills(7)).not.toContain("FF1890FF");
+      expect(argb(timeline.getRow(6).getCell(1))).toBe("FFF6FBF3"); // phase row tint
+      expect(argb(timeline.getRow(7).getCell(1))).toBe("FFF6FBF3");
+    });
+
+    it("writes project dates and the colour legend in the sheet header", async () => {
+      const { workbook } = await load(withExtras);
+      for (const name of ["Timeline", "Tasks"]) {
+        const cell = workbook.getWorksheet(name)!.getCell("A4").value as Excel.CellRichTextValue;
+        const text = cell.richText.map(part => part.text).join("");
+        expect(text).toContain("Project start: 2026-02-20");
+        expect(text).toContain("Project end: 2026-04-15");
+        expect(text).toContain("Coloured by: Priority");
+        expect(text).toContain("High");
+        expect(text).toContain("Low");
+      }
+      // The Dependencies sheet is untouched by this change.
+      expect(workbook.getWorksheet("Dependencies")!.getCell("A4").value).toBeNull();
+    });
+
+    it("omits dates and tint when none are sent", async () => {
+      const { workbook } = await load({
+        format: "xlsx",
+        group_by: "status",
+        task_color_rule: "status",
+        rows: [row({ kind: "group", name: "Doing", color: "#1890ff" }), row({ color: "#1890ff", tint: null })],
+      });
+      const timeline = workbook.getWorksheet("Timeline")!;
+      const header = (timeline.getCell("A4").value as Excel.CellRichTextValue).richText.map(part => part.text).join("");
+      expect(header).not.toContain("Project start");
+      expect(header).not.toContain("Project end");
+      expect(argb(timeline.getRow(7).getCell(1))).toBeUndefined();
+      expect(argb(timeline.getRow(6).getCell(1))).toBe("FFF5F5F5"); // plain group fill, no tint
+    });
+
+    it("places markers only for dates that are set, bracketing their days", () => {
+      const rows = [{ startDate: "2026-03-02", endDate: "2026-03-10" }];
+      const window = timelineWindowWithProject(rows, "2026-02-20", "2026-04-15")!;
+      // The window grows to hold both project dates.
+      expect(window.startMs).toBeLessThanOrEqual(Date.UTC(2026, 1, 20));
+      expect(window.endMs).toBeGreaterThanOrEqual(Date.UTC(2026, 3, 16));
+      const both = projectMarkers(window, "2026-02-20", "2026-04-15");
+      expect(both.map(marker => marker.kind)).toEqual(["start", "end"]);
+      expect(both[0].left).toBeLessThan(both[1].left);
+      expect(both[0].label).toBe("Project start · 20 Feb 2026");
+      expect(projectMarkers(window, "2026-02-20", null).map(marker => marker.kind)).toEqual(["start"]);
+      expect(projectMarkers(window, null, null)).toEqual([]);
+      // With no project dates the window is exactly the rows' window, as before.
+      expect(timelineWindowWithProject(rows, null, null)).toEqual(timelineWindow(rows));
+    });
+
+    it("builds a legend per colour rule", () => {
+      const prepared = prepareRoadmapExport(withExtras);
+      if (!prepared.ok) throw new Error("not prepared");
+      const rows = prepared.value.rows;
+      expect(colorLegend(rows, "priority")).toEqual({
+        title: "Coloured by: Priority",
+        entries: [{ label: "High", color: "#ff4d4f" }, { label: "Low", color: "#52c41a" }],
+      });
+      expect(colorLegend(rows, "none")?.entries).toEqual([]);
+      expect(colorLegend(rows, null)).toBeNull();
+    });
+
+    it("renders PDFs with markers, tint and legend, and without them", async () => {
+      const prepared = prepareRoadmapExport({ ...withExtras, format: "pdf" });
+      if (!prepared.ok) throw new Error("not prepared");
+      const full = await buildRoadmapPdf({
+        projectName: "Client rollout",
+        exportedOn: "2026-03-05",
+        groupingLabel: "Phase",
+        rows: prepared.value.rows,
+        projectStart: prepared.value.projectStart,
+        projectEnd: prepared.value.projectEnd,
+        taskColorRule: prepared.value.taskColorRule,
+      });
+      const plain = await buildRoadmapPdf({
+        projectName: "Client rollout",
+        exportedOn: "2026-03-05",
+        groupingLabel: "Phase",
+        rows: prepared.value.rows.map(item => ({ ...item, tint: null })),
+      });
+      expect(full.subarray(0, 5).toString()).toBe("%PDF-");
+      expect(plain.subarray(0, 5).toString()).toBe("%PDF-");
+      expect(full.length).not.toBe(plain.length);
+    });
   });
 });

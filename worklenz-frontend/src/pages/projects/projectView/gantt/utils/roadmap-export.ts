@@ -1,5 +1,7 @@
 import { DependencyType, GanttGroupingMode, GanttTask } from '../types/gantt-types';
 import { formatDateLocal } from './date-utils';
+import { getPhaseTintHex } from './phase-tint';
+import { resolveTaskBarColor, TaskColorRule } from './task-bar-color';
 
 export type RoadmapExportFormat = 'pdf' | 'xlsx';
 
@@ -16,7 +18,10 @@ export interface RoadmapExportRowPayload {
   dependencies: string;
   dependencyLinks?: Array<{ name: string; relation: string }>;
   parent: string;
+  /** Bar colour as the screen resolves it for the active colour rule (tasks); phase colour (groups). */
   color: string | null;
+  /** Opaque row tint for Phase grouping; absent / null under Status and Priority grouping. */
+  tint?: string | null;
 }
 
 const DEPENDENCY_TYPE_LABEL: Record<DependencyType, string> = {
@@ -35,6 +40,22 @@ export interface RoadmapExportPayload {
   rows: RoadmapExportRowPayload[];
   timeline_start?: string;
   timeline_end?: string;
+  /** Project start / end as YYYY-MM-DD, or null when the project has none. */
+  project_start?: string | null;
+  project_end?: string | null;
+  /** The colour rule the rows were resolved with, so the file can label its legend. */
+  task_color_rule?: TaskColorRule;
+}
+
+/** Fixed fills for the export: the screen's theme tokens are translucent / theme dependent. */
+export const EXPORT_NEUTRAL_COLOR = '#8c8c8c';
+/** "No colour" bars take the chart background, which on paper is white. */
+export const EXPORT_NONE_COLOR = '#ffffff';
+
+export interface RoadmapExportRowOptions {
+  groupBy?: GanttGroupingMode;
+  colorRule?: TaskColorRule;
+  projectColor?: string | null;
 }
 
 const toIsoDate = (value: Date | null | undefined): string | null => {
@@ -74,7 +95,12 @@ const isGroup = (task: GanttTask): boolean => task.type === 'milestone' || task.
  * sections are still included: the file is meant for people who cannot open
  * the project.
  */
-export const buildRoadmapExportRows = (tasks: GanttTask[]): RoadmapExportRowPayload[] => {
+export const buildRoadmapExportRows = (
+  tasks: GanttTask[],
+  options: RoadmapExportRowOptions = {}
+): RoadmapExportRowPayload[] => {
+  const { groupBy, colorRule, projectColor } = options;
+  const tintPhases = groupBy === 'phase';
   const names = new Map<string, string>();
   tasks.forEach(task => {
     names.set(task.id, task.name);
@@ -96,9 +122,24 @@ export const buildRoadmapExportRows = (tasks: GanttTask[]): RoadmapExportRowPayl
 
   const rows: RoadmapExportRowPayload[] = [];
   let currentGroup = '';
+  let currentTint: string | null = null;
 
-  const pushTask = (task: GanttTask, kind: 'task' | 'subtask', parent: string) => {
+  const pushTask = (
+    task: GanttTask,
+    kind: 'task' | 'subtask',
+    parent: string,
+    inheritedPhaseColor?: string | null
+  ) => {
     const links = dependencyLinks(task);
+    const color = colorRule
+      ? normalizeColor(
+          resolveTaskBarColor(
+            { ...task, phase_color: task.phase_color ?? inheritedPhaseColor },
+            colorRule,
+            { projectColor, neutralColor: EXPORT_NEUTRAL_COLOR, noneColor: EXPORT_NONE_COLOR }
+          )
+        )
+      : null;
     rows.push({
       kind,
       name: task.name || '',
@@ -112,7 +153,8 @@ export const buildRoadmapExportRows = (tasks: GanttTask[]): RoadmapExportRowPayl
       dependencies: links.map(link => link.relation === 'depends on' ? link.name : `${link.name} [${link.relation}]`).join('; '),
       dependencyLinks: links,
       parent,
-      color: null,
+      color,
+      tint: currentTint,
     });
   };
 
@@ -121,6 +163,7 @@ export const buildRoadmapExportRows = (tasks: GanttTask[]): RoadmapExportRowPayl
 
     if (isGroup(task)) {
       currentGroup = task.name || '';
+      currentTint = tintPhases ? getPhaseTintHex(task.color) : null;
       rows.push({
         kind: 'group',
         name: currentGroup,
@@ -134,6 +177,7 @@ export const buildRoadmapExportRows = (tasks: GanttTask[]): RoadmapExportRowPayl
         dependencies: '',
         parent: '',
         color: normalizeColor(task.color),
+        tint: currentTint,
       });
       return;
     }
@@ -141,7 +185,7 @@ export const buildRoadmapExportRows = (tasks: GanttTask[]): RoadmapExportRowPayl
     pushTask(task, 'task', '');
     (task.children || []).forEach(child => {
       if (child.type === 'add-task-button' || isGroup(child)) return;
-      pushTask(child, 'subtask', task.name || '');
+      pushTask(child, 'subtask', task.name || '', task.phase_color);
     });
   });
 

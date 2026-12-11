@@ -34,6 +34,8 @@ import { formatDateLocal } from './utils/date-utils';
 import { createHorizontalScrollSync } from './utils/horizontal-scroll-sync';
 import { getColumnWidth } from './constants/gantt-constants';
 import { buildRoadmapExportRows, RoadmapExportFormat } from './utils/roadmap-export';
+import { selectEffectiveTaskColor } from '@/features/roadmap/roadmap-layout-preview-slice';
+import { useRoadmapTabId } from '@/features/roadmap/roadmap-tab-context';
 import { exportRoadmapFile } from './services/roadmap-export.api';
 import { downloadBlob } from '@/lib/reporting/download-file';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
@@ -126,6 +128,8 @@ const ProjectViewGantt: React.FC = React.memo(() => {
   const isSoftwareProject = isSoftwareProjectType(currentProject?.project_type);
   const projectStartValue = currentProject?.start_date;
   const projectEndValue = currentProject?.end_date;
+  const roadmapTabId = useRoadmapTabId();
+  const taskColorRule = useAppSelector(state => selectEffectiveTaskColor(state, projectId || '', roadmapTabId));
   const lastDeletedTaskId = useAppSelector(state => state.taskDrawerReducer?.lastDeletedTaskId);
   const [locallyDeletedTaskIds, setLocallyDeletedTaskIds] = useState<Set<string>>(new Set());
 
@@ -1306,7 +1310,13 @@ const newlyCollapsed = new Set(Array.from(previousExpanded).filter(id => !curren
 
   const handleExport = async (format: RoadmapExportFormat) => {
     if (!projectId || exporting || loading || tasksError || (groupingMode === 'phase' && phasesError)) return;
-    const rows = buildRoadmapExportRows(tasks);
+    const rows = buildRoadmapExportRows(tasks, {
+      groupBy: groupingMode,
+      colorRule: taskColorRule,
+      projectColor: currentProject?.color_code,
+    });
+    const projectStart = parseProjectDate(projectStartValue);
+    const projectEnd = parseProjectDate(projectEndValue);
 
     const groupingKey =
       groupingMode === 'status'
@@ -1325,6 +1335,9 @@ const newlyCollapsed = new Set(Array.from(previousExpanded).filter(id => !curren
         group_by: groupingMode,
         grouping_label: t(groupingKey, { defaultValue: groupingFallback }),
         rows,
+        project_start: projectStart ? formatDateLocal(projectStart) : null,
+        project_end: projectEnd ? formatDateLocal(projectEnd) : null,
+        task_color_rule: taskColorRule,
       });
       downloadBlob(blob, fileName);
     } catch (error) {

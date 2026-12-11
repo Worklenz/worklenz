@@ -29,6 +29,26 @@ export const getPhaseTint = (
   return addAlphaToHex(base, PHASE_TINT_OPACITY[themeMode === 'dark' ? 'dark' : 'light']);
 };
 
+/**
+ * The same tint as getPhaseTint, but flattened onto white as an opaque `#rrggbb`, for files
+ * (PDF / Excel) that cannot layer a translucent fill over a page background.
+ */
+export const getPhaseTintHex = (color: string | null | undefined): string | null => {
+  if (!color) return null;
+  const trimmed = color.trim();
+  const base = trimmed.length === 9 ? trimmed.slice(0, 7) : trimmed;
+  if (!HEX_COLOR.test(base)) return null;
+  const hex = base.replace('#', '');
+  const alpha = PHASE_TINT_OPACITY.light;
+  const channel = (offset: number) => {
+    const value = parseInt(hex.substring(offset, offset + 2), 16);
+    return Math.round(value * alpha + 255 * (1 - alpha))
+      .toString(16)
+      .padStart(2, '0');
+  };
+  return `#${channel(0)}${channel(2)}${channel(4)}`;
+};
+
 const isSectionHeader = (task: GanttTask) => task.type === 'milestone' || !!task.is_milestone;
 
 /**

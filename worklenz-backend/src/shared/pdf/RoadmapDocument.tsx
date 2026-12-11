@@ -2,6 +2,8 @@ import { Page, StyleSheet, Text, View, Document } from "@react-pdf/renderer";
 import { hasCjkFontFace } from "./fonts";
 import { safeColor } from "./format";
 import type {
+  ColorLegend,
+  ProjectMarker,
   RoadmapDependencyLink,
   RoadmapExportRow,
   TimelineBar,
@@ -19,10 +21,16 @@ export interface RoadmapPdfModel {
   hasTimeline: boolean;
   ticks: TimelineTick[];
   todayLeft: number | null;
+  /** Project start / end lines; empty when the project has no dates. Optional for older callers. */
+  markers?: ProjectMarker[];
+  /** "Coloured by" legend; null when the payload carried no colour rule. */
+  legend?: ColorLegend | null;
   rows: RoadmapPdfRow[];
   dependencies: RoadmapDependencyLink[];
 }
 
+const MARKER_LABEL_WIDTH = 120;
+const MARKER_ROW_HEIGHT = 10;
 const NAME_WIDTH = 168;
 const META_WIDTH = 148;
 const TIMELINE_WIDTH = 454;
@@ -167,6 +175,54 @@ const styles = StyleSheet.create({
     width: 1,
     backgroundColor: "#ff4d4f",
   },
+  marker: {
+    position: "absolute",
+    top: 0,
+    bottom: 0,
+    width: 0,
+    borderLeftWidth: 1,
+    borderLeftStyle: "dashed",
+    borderLeftColor: "#8c8c8c",
+  },
+  markerStrip: {
+    position: "relative",
+    marginLeft: 1 + NAME_WIDTH + META_WIDTH,
+    width: TIMELINE_WIDTH,
+  },
+  markerLabel: {
+    position: "absolute",
+    width: MARKER_LABEL_WIDTH,
+    fontSize: 7,
+    color: "#595959",
+  },
+  legend: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    marginTop: 8,
+  },
+  legendTitle: {
+    fontSize: 8,
+    fontWeight: 700,
+    marginRight: 8,
+  },
+  legendItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginRight: 10,
+  },
+  legendSwatch: {
+    width: 8,
+    height: 8,
+    borderRadius: 2,
+    borderWidth: 0.5,
+    borderColor: "#bfbfbf",
+    marginRight: 3,
+  },
+  legendLabel: {
+    fontSize: 7,
+    color: "#595959",
+  },
   empty: {
     marginTop: 12,
     color: "#8c8c8c",
@@ -242,10 +298,69 @@ const isVeryLight = (hex: string): boolean => {
 };
 
 const barColor = (row: RoadmapPdfRow): string => {
-  if (row.kind === "subtask") return "#69b1ff";
-  if (row.kind === "task") return "#1890ff";
+  // Tasks use the colour resolved on screen; older payloads without one keep the blue defaults.
+  if (row.kind !== "group") return safeColor(row.color, row.kind === "subtask" ? "#69b1ff" : "#1890ff");
   const color = safeColor(row.color, "#8c8c8c");
   return isVeryLight(color) ? "#8c8c8c" : color;
+};
+
+/** Start labels open to the right of their line, end labels to the left. A close end label drops a row. */
+const markerLayout = (markers: ProjectMarker[]) => {
+  const placed = markers.map(marker => {
+    const x = marker.left * TIMELINE_WIDTH;
+    const from = marker.kind === "start" ? x : x - MARKER_LABEL_WIDTH;
+    return { marker, x, from: Math.max(0, Math.min(TIMELINE_WIDTH - MARKER_LABEL_WIDTH, from)), line: 0 };
+  });
+  if (placed.length === 2 && Math.abs(placed[0].from - placed[1].from) < MARKER_LABEL_WIDTH) {
+    placed[1].line = 1;
+  }
+  return placed;
+};
+
+const MarkerLines = ({ markers }: { markers: ProjectMarker[] }) => (
+  <>
+    {markers.map(marker => (
+      <View key={marker.kind} style={[styles.marker, { left: marker.left * TIMELINE_WIDTH }]} />
+    ))}
+  </>
+);
+
+const MarkerStrip = ({ markers }: { markers: ProjectMarker[] }) => {
+  if (markers.length === 0) return null;
+  const placed = markerLayout(markers);
+  const lines = Math.max(...placed.map(item => item.line)) + 1;
+  return (
+    <View style={[styles.markerStrip, { height: lines * MARKER_ROW_HEIGHT + 2 }]}>
+      {placed.map(item => (
+        <Text
+          key={item.marker.kind}
+          style={[
+            styles.markerLabel,
+            { left: item.from, top: item.line * MARKER_ROW_HEIGHT, textAlign: item.marker.kind === "start" ? "left" : "right" },
+          ]}
+        >
+          <PdfTextRuns text={item.marker.label} />
+        </Text>
+      ))}
+    </View>
+  );
+};
+
+const Legend = ({ legend }: { legend: ColorLegend | null | undefined }) => {
+  if (!legend) return null;
+  return (
+    <View style={styles.legend} wrap={false}>
+      <Text style={styles.legendTitle}>{legend.title}</Text>
+      {legend.entries.map(entry => (
+        <View key={`${entry.label}-${entry.color}`} style={styles.legendItem}>
+          <View style={[styles.legendSwatch, { backgroundColor: safeColor(entry.color, "#8c8c8c") }]} />
+          <Text style={styles.legendLabel}>
+            <PdfTextRuns text={clip(entry.label, 24)} />
+          </Text>
+        </View>
+      ))}
+    </View>
+  );
 };
 
 const indentFor = (kind: RoadmapPdfRow["kind"]): number => {
@@ -327,6 +442,7 @@ const ChartPage = ({ model }: RoadmapDocumentProps) => (
       <PdfTextRuns text={`Grouped by ${model.groupingLabel}  ·  Exported ${model.exportedOn}`} />
     </Text>
     <Text style={styles.sectionTitle}>Timeline</Text>
+    {model.hasTimeline ? <MarkerStrip markers={model.markers ?? []} /> : null}
 
     {model.hasTimeline ? (
       <View style={styles.axisRow}>
@@ -341,6 +457,7 @@ const ChartPage = ({ model }: RoadmapDocumentProps) => (
           {model.todayLeft != null ? (
             <View style={[styles.today, { left: model.todayLeft * TIMELINE_WIDTH }]} />
           ) : null}
+          <MarkerLines markers={model.markers ?? []} />
         </View>
       </View>
     ) : (
@@ -356,7 +473,11 @@ const ChartPage = ({ model }: RoadmapDocumentProps) => (
       model.rows.map((row, index) => (
         <View
           key={`chart-${row.kind}-${index}-${row.name}`}
-          style={row.kind === "group" ? [styles.row, styles.groupRow] : styles.row}
+          style={[
+            styles.row,
+            row.kind === "group" ? styles.groupRow : {},
+            row.tint ? { backgroundColor: safeColor(row.tint, "#ffffff") } : {},
+          ]}
           wrap={false}
         >
           <View style={[styles.nameCell, { paddingLeft: indentFor(row.kind) }]}>
@@ -388,6 +509,7 @@ const ChartPage = ({ model }: RoadmapDocumentProps) => (
             </Text>
           </View>
           <View style={styles.barTrack}>
+            <MarkerLines markers={model.markers ?? []} />
             {model.todayLeft != null ? (
               <View style={[styles.today, { left: model.todayLeft * TIMELINE_WIDTH }]} />
             ) : null}
@@ -411,6 +533,8 @@ const ChartPage = ({ model }: RoadmapDocumentProps) => (
         </View>
       ))
     )}
+
+    <Legend legend={model.legend} />
 
     <Text
       style={styles.footer}

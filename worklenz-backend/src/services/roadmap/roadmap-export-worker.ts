@@ -15,6 +15,9 @@ const generate = async (): Promise<void> => {
     exportedOn: input.exportedOn,
     groupingLabel: input.export.groupingLabel,
     rows: input.export.rows,
+    projectStart: input.export.projectStart,
+    projectEnd: input.export.projectEnd,
+    taskColorRule: input.export.taskColorRule,
   };
   const buffer = input.export.format === "pdf"
     ? await buildRoadmapPdf({ ...common, timelineStart: input.export.timelineStart, timelineEnd: input.export.timelineEnd })

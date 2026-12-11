@@ -9,6 +9,9 @@ import { safeColor } from "../../shared/pdf/format";
 export type RoadmapExportFormat = "pdf" | "xlsx";
 export type RoadmapGroupBy = "phase" | "status" | "priority";
 export type RoadmapRowKind = "group" | "task" | "subtask";
+export type RoadmapTaskColorRule = "default" | "phase" | "status" | "priority" | "none";
+
+const TASK_COLOR_RULES: readonly RoadmapTaskColorRule[] = ["default", "phase", "status", "priority", "none"];
 
 export interface RoadmapExportRow {
   kind: RoadmapRowKind;
@@ -24,6 +27,8 @@ export interface RoadmapExportRow {
   dependencyLinks?: Array<{ name: string; relation: string }>;
   parent: string;
   color: string | null;
+  /** Opaque light row fill (Phase grouping only). */
+  tint?: string | null;
 }
 
 export interface PreparedRoadmapExport {
@@ -33,6 +38,9 @@ export interface PreparedRoadmapExport {
   rows: RoadmapExportRow[];
   timelineStart: string | null;
   timelineEnd: string | null;
+  projectStart: string | null;
+  projectEnd: string | null;
+  taskColorRule: RoadmapTaskColorRule | null;
 }
 
 export interface TimelineWindow {
@@ -57,6 +65,19 @@ export interface TimelinePeriod {
   endMs: number;
 }
 
+export interface ProjectMarker {
+  kind: "start" | "end";
+  date: string;
+  /** 0–1 across the timeline. */
+  left: number;
+  label: string;
+}
+
+export interface ColorLegend {
+  title: string;
+  entries: Array<{ label: string; color: string }>;
+}
+
 export interface RoadmapDependencyLink {
   from: string;
   to: string;
@@ -72,6 +93,7 @@ const MAX_TIMELINE_COLUMNS = 52;
 const MAX_DEPENDENCY_LINKS_PER_ROW = 25;
 /** Hard ceiling across the whole export (Excel Dependencies sheet + PDF page). */
 const MAX_DEPENDENCY_LINKS = 1000;
+const MAX_LEGEND_ENTRIES = 10;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const DETAIL_HEADERS = [
@@ -228,6 +250,7 @@ export const prepareRoadmapExport = (
         : undefined,
       parent: cleanText(raw.parent),
       color: cleanColor(raw.color),
+      tint: cleanColor(raw.tint),
     });
   }
 
@@ -237,7 +260,15 @@ export const prepareRoadmapExport = (
       (!timelineStart || !timelineEnd || timelineStart > timelineEnd)) {
     return { ok: false, message: "Timeline bounds must be valid ordered dates" };
   }
-  return { ok: true, value: { format, groupBy, groupingLabel, rows, timelineStart, timelineEnd } };
+
+  // Optional extras: older clients omit them. Bad values are dropped rather than failing the export.
+  const projectStart = cleanDate(body.project_start);
+  const projectEnd = cleanDate(body.project_end);
+  const taskColorRule = TASK_COLOR_RULES.find(rule => rule === body.task_color_rule) ?? null;
+  return {
+    ok: true,
+    value: { format, groupBy, groupingLabel, rows, timelineStart, timelineEnd, projectStart, projectEnd, taskColorRule },
+  };
 };
 
 export const timelineWindow = (rows: Array<Pick<RoadmapExportRow, "startDate" | "endDate">>): TimelineWindow | null => {
@@ -343,6 +374,81 @@ export const barGeometry = (
     right = Math.min(1, left + 0.012);
   }
   return { left, width: Math.max(0.012, right - left) };
+};
+
+/** Window over the rows plus the project dates, so both markers always fall inside the chart. */
+export const timelineWindowWithProject = (
+  rows: Array<Pick<RoadmapExportRow, "startDate" | "endDate">>,
+  projectStart: string | null | undefined,
+  projectEnd: string | null | undefined
+): TimelineWindow | null =>
+  timelineWindow([
+    ...rows,
+    ...(projectStart || projectEnd ? [{ startDate: projectStart ?? null, endDate: projectEnd ?? null }] : []),
+  ]);
+
+const formatFullDate = (value: string): string => {
+  const ms = parseExportDay(value);
+  if (ms == null) return value;
+  const date = new Date(ms);
+  return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
+};
+
+/**
+ * Project start / end lines, positioned like the screen: the start line on the left edge of
+ * its day, the end line on the right edge of its day. Absent dates give no marker.
+ */
+export const projectMarkers = (
+  window: TimelineWindow,
+  projectStart: string | null | undefined,
+  projectEnd: string | null | undefined
+): ProjectMarker[] => {
+  const span = window.endMs - window.startMs;
+  if (span <= 0) return [];
+  const markers: ProjectMarker[] = [];
+  const add = (kind: "start" | "end", value: string | null | undefined) => {
+    const day = value ? parseExportDay(value) : null;
+    if (day == null || !value) return;
+    const edge = kind === "start" ? day : day + DAY_MS;
+    const left = (edge - window.startMs) / span;
+    if (left < 0 || left > 1) return;
+    markers.push({ kind, date: value, left, label: `Project ${kind} · ${formatFullDate(value)}` });
+  };
+  add("start", projectStart);
+  add("end", projectEnd);
+  return markers;
+};
+
+const RULE_TITLE: Record<RoadmapTaskColorRule, string> = {
+  default: "Project colour",
+  phase: "Phase",
+  status: "Status",
+  priority: "Priority",
+  none: "No colour",
+};
+
+/** "Coloured by: Priority" plus the colours the task bars actually use. Null when the rule is unknown. */
+export const colorLegend = (
+  rows: RoadmapExportRow[],
+  rule: RoadmapTaskColorRule | null | undefined
+): ColorLegend | null => {
+  if (!rule) return null;
+  const labelOf = (row: RoadmapExportRow): string =>
+    (rule === "status" ? row.status : rule === "priority" ? row.priority : rule === "phase" ? row.group : "") ||
+    (rule === "default" || rule === "none" ? "" : "Not set");
+  const seen = new Set<string>();
+  const entries: ColorLegend["entries"] = [];
+  if (rule !== "none") {
+    for (const row of rows) {
+      if (row.kind === "group" || !row.color) continue;
+      const label = labelOf(row);
+      const key = `${label}|${row.color}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      if (entries.length < MAX_LEGEND_ENTRIES) entries.push({ label: label || RULE_TITLE[rule], color: row.color });
+    }
+  }
+  return { title: `Coloured by: ${RULE_TITLE[rule]}`, entries };
 };
 
 export const todayMarker = (window: TimelineWindow, exportedOn: string): number | null => {
@@ -474,10 +580,16 @@ const argbFromHex = (hex: string | null, fallback: string): string => {
 };
 
 const barFillColor = (row: RoadmapExportRow): string => {
-  if (row.kind === "subtask") return "FF69B1FF";
-  if (row.kind === "task") return "FF1890FF";
+  // Tasks use the colour the screen resolved; older payloads without one keep the blue defaults.
+  if (row.kind === "subtask") return argbFromHex(row.color, "#69B1FF");
+  if (row.kind === "task") return argbFromHex(row.color, "#1890FF");
   return argbFromHex(row.color, "#8C8C8C");
 };
+
+const rowFillColor = (row: RoadmapExportRow): string | null =>
+  row.tint ? argbFromHex(row.tint, "#FFFFFF") : null;
+
+const MARKER_ARGB = "FF8C8C8C";
 
 const styleHeaderCell = (cell: Excel.Cell): void => {
   cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
@@ -485,10 +597,17 @@ const styleHeaderCell = (cell: Excel.Cell): void => {
   cell.alignment = { vertical: "middle", wrapText: true, horizontal: "center" };
 };
 
+interface ChartHeaderInput {
+  projectStart?: string | null;
+  projectEnd?: string | null;
+  legend?: ColorLegend | null;
+}
+
 const writeSheetTitle = (
   sheet: Excel.Worksheet,
-  input: { projectName: string; exportedOn: string; groupingLabel: string },
-  lastColumn: number
+  input: { projectName: string; exportedOn: string; groupingLabel: string } & ChartHeaderInput,
+  lastColumn: number,
+  withChartHeader = false
 ): void => {
   sheet.mergeCells(1, 1, 1, lastColumn);
   sheet.getCell(1, 1).value = "Roadmap";
@@ -501,6 +620,24 @@ const writeSheetTitle = (
   sheet.mergeCells(3, 1, 3, lastColumn);
   sheet.getCell(3, 1).value = `Grouped by ${excelSafeText(input.groupingLabel)}  ·  Exported ${input.exportedOn}`;
   sheet.getCell(3, 1).font = { size: 10, color: { argb: "FF595959" } };
+
+  if (!withChartHeader) return;
+  const parts: Excel.RichText[] = [];
+  const grey = { size: 10, color: { argb: "FF595959" } };
+  if (input.projectStart) parts.push({ text: `Project start: ${input.projectStart}`, font: grey });
+  if (input.projectEnd) parts.push({ text: `${parts.length ? "  ·  " : ""}Project end: ${input.projectEnd}`, font: grey });
+  if (input.legend) {
+    parts.push({ text: `${parts.length ? "  ·  " : ""}${input.legend.title}`, font: grey });
+    for (const entry of input.legend.entries) {
+      parts.push({ text: `  ■ `, font: { size: 10, color: { argb: argbFromHex(entry.color, "#8C8C8C") } } });
+      parts.push({ text: excelSafeText(entry.label), font: grey });
+    }
+  }
+  if (parts.length) {
+    sheet.mergeCells(4, 1, 4, lastColumn);
+    sheet.getCell(4, 1).value = { richText: parts };
+    sheet.getCell(4, 1).alignment = { wrapText: true, vertical: "top" };
+  }
 };
 
 const detailValues = (row: RoadmapExportRow, groupBy: RoadmapGroupBy): Array<string | number> => [
@@ -525,10 +662,10 @@ const writeTasksSheet = (
     groupingLabel: string;
     groupBy: RoadmapGroupBy;
     rows: RoadmapExportRow[];
-  }
+  } & ChartHeaderInput
 ): void => {
   const sheet = workbook.addWorksheet("Tasks");
-  writeSheetTitle(sheet, input, DETAIL_HEADERS.length);
+  writeSheetTitle(sheet, input, DETAIL_HEADERS.length, true);
 
   const header = sheet.getRow(5);
   DETAIL_HEADERS.forEach((label, index) => {
@@ -550,7 +687,7 @@ const writeTasksSheet = (
         excelRow.getCell(column + 1).fill = {
           type: "pattern",
           pattern: "solid",
-          fgColor: { argb: "FFF5F5F5" },
+          fgColor: { argb: rowFillColor(row) ?? "FFF5F5F5" },
         };
       });
     }
@@ -584,14 +721,25 @@ const writeTimelineSheet = (
     groupingLabel: string;
     groupBy: RoadmapGroupBy;
     rows: RoadmapExportRow[];
-  }
+  } & ChartHeaderInput
 ): void => {
   const sheet = workbook.addWorksheet("Timeline", { properties: { defaultColWidth: 4 } });
-  const window = timelineWindow(input.rows);
+  const window = timelineWindowWithProject(input.rows, input.projectStart, input.projectEnd);
   const periods = window ? timelinePeriods(window) : [];
   const metaHeaders = ["Name", "Type", "Start", "End", "Progress", "Status", "Dependencies"] as const;
   const lastColumn = Math.max(metaHeaders.length, metaHeaders.length + periods.length);
-  writeSheetTitle(sheet, input, lastColumn);
+  writeSheetTitle(sheet, input, lastColumn, true);
+
+  const markers = window ? projectMarkers(window, input.projectStart, input.projectEnd) : [];
+  const markerColumn = (kind: "start" | "end"): number => {
+    const marker = markers.find(item => item.kind === kind);
+    const ms = marker ? parseExportDay(marker.date) : null;
+    if (ms == null) return -1;
+    // The end line sits on the right edge of its day, so it belongs to the period holding that day.
+    return periods.findIndex(period => ms >= period.startMs && ms < period.endMs);
+  };
+  const startPeriod = markerColumn("start");
+  const endPeriod = markerColumn("end");
 
   const header = sheet.getRow(5);
   metaHeaders.forEach((label, index) => {
@@ -609,11 +757,15 @@ const writeTimelineSheet = (
     if (todayMs != null && todayMs >= period.startMs && todayMs < period.endMs) {
       cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFF4D4F" } };
     }
+    if (index === startPeriod || index === endPeriod) {
+      cell.border = { ...cell.border, [index === startPeriod ? "left" : "right"]: { style: "dashed", color: { argb: "FFFFFFFF" } } };
+    }
   });
   header.height = periods.length ? 48 : 20;
 
   input.rows.forEach((row, index) => {
     const excelRow = sheet.getRow(6 + index);
+    const tint = rowFillColor(row);
     const values: Array<string | number> = [
       excelSafeText(indentName(row)),
       rowTypeLabel(row, input.groupBy),
@@ -632,8 +784,22 @@ const writeTimelineSheet = (
         excelRow.getCell(column + 1).fill = {
           type: "pattern",
           pattern: "solid",
-          fgColor: { argb: "FFF5F5F5" },
+          fgColor: { argb: tint ?? "FFF5F5F5" },
         };
+      });
+    } else if (tint) {
+      values.forEach((_, column) => {
+        excelRow.getCell(column + 1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: tint } };
+      });
+    }
+
+    if (window && periods.length) {
+      periods.forEach((_, periodIndex) => {
+        const cell = excelRow.getCell(metaHeaders.length + periodIndex + 1);
+        if (tint) cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: tint } };
+        const dashed = { style: "dashed" as const, color: { argb: MARKER_ARGB } };
+        if (periodIndex === startPeriod) cell.border = { ...cell.border, left: dashed };
+        if (periodIndex === endPeriod) cell.border = { ...cell.border, right: dashed };
       });
     }
 
@@ -717,12 +883,16 @@ export const buildRoadmapExcel = async (input: {
   groupingLabel: string;
   groupBy: RoadmapGroupBy;
   rows: RoadmapExportRow[];
+  projectStart?: string | null;
+  projectEnd?: string | null;
+  taskColorRule?: RoadmapTaskColorRule | null;
 }): Promise<Buffer> => {
   const workbook = new Excel.Workbook();
   workbook.creator = "Worklenz";
+  const chartInput = { ...input, legend: colorLegend(input.rows, input.taskColorRule) };
   // Timeline first so the visual roadmap chart is the opening sheet.
-  writeTimelineSheet(workbook, input);
-  writeTasksSheet(workbook, input);
+  writeTimelineSheet(workbook, chartInput);
+  writeTasksSheet(workbook, chartInput);
   writeDependenciesSheet(workbook, input);
 
   const buffer = await workbook.xlsx.writeBuffer();
@@ -736,11 +906,18 @@ export const buildRoadmapPdf = async (input: {
   rows: RoadmapExportRow[];
   timelineStart?: string | null;
   timelineEnd?: string | null;
+  projectStart?: string | null;
+  projectEnd?: string | null;
+  taskColorRule?: RoadmapTaskColorRule | null;
 }): Promise<Buffer> => {
   registerPdfFonts();
-  const window = input.timelineStart && input.timelineEnd
-    ? timelineWindow([{ startDate: input.timelineStart, endDate: input.timelineEnd }])
-    : timelineWindow(input.rows);
+  const window = timelineWindowWithProject(
+    input.timelineStart && input.timelineEnd
+      ? [{ startDate: input.timelineStart, endDate: input.timelineEnd }]
+      : input.rows,
+    input.projectStart,
+    input.projectEnd
+  );
   const model = {
     projectName: input.projectName,
     exportedOn: input.exportedOn,
@@ -748,6 +925,8 @@ export const buildRoadmapPdf = async (input: {
     hasTimeline: window != null,
     ticks: window ? timelineTicks(window) : [],
     todayLeft: window ? todayMarker(window, input.exportedOn) : null,
+    markers: window ? projectMarkers(window, input.projectStart, input.projectEnd) : [],
+    legend: colorLegend(input.rows, input.taskColorRule),
     rows: input.rows.map(row => ({
       ...row,
       bar: window ? barGeometry(row.startDate, row.endDate, window) : null,
