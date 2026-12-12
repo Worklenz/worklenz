@@ -166,6 +166,7 @@ const ProjectViewFiles = () => {
   const [previewDownloadFn, setPreviewDownloadFn] = useState<(() => void) | null>(null);
   const [isStorageUpgradePopoverOpen, setIsStorageUpgradePopoverOpen] = useState(false);
   const [oversizedFileSizeMb, setOversizedFileSizeMb] = useState<number | null>(null);
+  const previewRequestIdRef = useRef(0);
 
   // Aborts in-flight direct uploads when the uploader is closed or the
   // component unmounts, so the browser stops PUTting bytes and the backend
@@ -288,33 +289,55 @@ const ProjectViewFiles = () => {
 
   const openProjectFilePreview = async (file: ProjectFile) => {
     if (!projectId || !file.id) return;
+    const requestId = ++previewRequestIdRef.current;
     setPreviewName(file.name);
     setPreviewUrl(null);
     setPreviewUrlLoading(true);
     setPreviewOpen(true);
     try {
-      const response = await projectFilesApiService.download(projectId, file.id, file.name);
-      if (response.done && response.body?.url) {
+      const response = await projectFilesApiService.download(projectId, file.id, file.name, true);
+      if (requestId === previewRequestIdRef.current && response.done && response.body?.url) {
         setPreviewUrl(response.body.url);
         setPreviewDownloadFn(() => () => void downloadFile(file));
       }
     } catch (error) {
       logger.error('Error loading preview', error);
-      message.error(t('downloadFailed', { defaultValue: 'Unable to download file.' }));
-      setPreviewOpen(false);
+      if (requestId === previewRequestIdRef.current) {
+        message.error(t('downloadFailed', { defaultValue: 'Unable to download file.' }));
+        setPreviewOpen(false);
+      }
     } finally {
-      setPreviewUrlLoading(false);
+      if (requestId === previewRequestIdRef.current) setPreviewUrlLoading(false);
     }
   };
 
-  const openTaskAttachmentPreview = (attachment: ITaskAttachmentViewModel) => {
+  const openTaskAttachmentPreview = async (attachment: ITaskAttachmentViewModel) => {
+    const requestId = ++previewRequestIdRef.current;
     setPreviewName(attachment.name || null);
-    setPreviewUrl(attachment.url || null);
+    setPreviewUrl(null);
     setPreviewDownloadFn(() => () => void downloadTaskAttachment(attachment));
+    setPreviewUrlLoading(true);
     setPreviewOpen(true);
+    try {
+      // Request an inline-disposition URL so PDFs render in the preview instead of downloading.
+      const response = await taskAttachmentsApiService.downloadTaskAttachment(
+        attachment.id || '',
+        attachment.name || '',
+        true
+      );
+      if (requestId === previewRequestIdRef.current) {
+        setPreviewUrl(response.body?.url || attachment.url || null);
+      }
+    } catch (error) {
+      logger.error('Error loading preview', error);
+      if (requestId === previewRequestIdRef.current) setPreviewUrl(attachment.url || null);
+    } finally {
+      if (requestId === previewRequestIdRef.current) setPreviewUrlLoading(false);
+    }
   };
 
   const closePreview = () => {
+    previewRequestIdRef.current += 1;
     setPreviewOpen(false);
     setPreviewUrl(null);
     setPreviewName(null);
@@ -731,7 +754,7 @@ const ProjectViewFiles = () => {
           align="center"
           gap={6}
           style={{ cursor: 'pointer' }}
-          onClick={() => openTaskAttachmentPreview(record)}
+          onClick={() => void openTaskAttachmentPreview(record)}
         >
           <img
             src={`/file-types/${getFileTypeIcon(record.type)}`}
