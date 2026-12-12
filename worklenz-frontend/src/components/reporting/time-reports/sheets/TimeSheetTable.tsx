@@ -95,14 +95,7 @@ const TimeSheetTable: React.FC = () => {
 
   return (
     <Spin spinning={loading} tip={t('loadingText')}>
-      <div
-        className="member-project-table"
-        style={{
-          overflow: 'auto',
-          width: 'max-content',
-          maxWidth: 'calc(100vw - 225px)',
-        }}
-      >
+      <div className="member-project-table">
         {members.length == 0 && projects.length == 0 && (
           <div className="no-data">
             <Empty description={t('noData')} />
