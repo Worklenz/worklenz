@@ -236,6 +236,14 @@
           "Notes internes et mission",
           "Marquage des priorités et des SLA"
         ]
+      },
+      "inbox": {
+        "description": "Voyez chaque approbation, demande de changement, message et devis en attente de votre part ou de celle du client.",
+        "features": [
+          "Tout ce qui vous attend dans une liste",
+          "Voyez ce qui attend le client",
+          "Agissez sans quitter la page"
+        ]
       }
     }
   },

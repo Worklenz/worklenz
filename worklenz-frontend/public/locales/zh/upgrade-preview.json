@@ -226,6 +226,14 @@
           "See what is hidden from that user",
           "Check what each role can do"
         ]
+      },
+      "inbox": {
+        "description": "查看所有等待您或客户处理的审批、变更请求、消息和报价。",
+        "features": [
+          "在一个列表中查看所有待办事项",
+          "查看正在等待客户处理的内容",
+          "无需离开页面即可处理"
+        ]
       }
     }
   },

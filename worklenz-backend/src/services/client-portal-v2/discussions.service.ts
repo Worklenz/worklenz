@@ -87,7 +87,7 @@ export interface ThreadView {
 }
 
 // $1 = team id, $2 = staff user id (for per-user unread).
-const THREAD_SELECT = `
+export const THREAD_SELECT = `
   SELECT th.id, th.ref_no, th.ref_seq, th.client_id, th.project_id, th.context_type, th.created_at,
          COALESCE(th.context_task_id, th.context_file_id, th.context_approval_id, th.context_change_request_id) AS context_ref,
          p.name AS project_name,

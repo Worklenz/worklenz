@@ -62,7 +62,9 @@ export const ChangeRequestsTab = ({ organizationId, organizationName }: ChangeRe
 
   return (
     <PortalPagedTable<ChangeRequest>
-      ariaLabel={t('workspace.changeRequests.tableLabel', { defaultValue: 'Change requests from this client' })}
+      ariaLabel={t('workspace.changeRequests.tableLabel', {
+        defaultValue: 'Change requests from this client',
+      })}
       columns={columns}
       rows={list?.items ?? []}
       rowKey={request => request.id}

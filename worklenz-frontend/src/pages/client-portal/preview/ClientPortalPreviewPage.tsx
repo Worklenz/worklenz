@@ -73,6 +73,8 @@ const ClientPortalPreviewPage = () => {
   const { token } = theme.useToken();
   const [searchParams] = useSearchParams();
   const projectParam = searchParams.get('project');
+  // Coming from a client: only that client's people may be picked by default.
+  const clientParam = searchParams.get('client');
   const branding = usePortalBranding();
 
   const [contactId, setContactId] = useState<string | null>(null);
@@ -85,16 +87,21 @@ const ClientPortalPreviewPage = () => {
   const users: PreviewUser[] = useMemo(() => previewUsers?.users ?? [], [previewUsers]);
   const hasClientUsers = previewUsers?.has_client_users === true;
 
+  const defaultUsers = useMemo(
+    () => (clientParam ? users.filter(user => user.organization_id === clientParam) : users),
+    [users, clientParam]
+  );
+
   // Coming from a project: preview as a Client Admin assigned to it (or anyone assigned), not the first user in the list.
   const accessQuery = useGetProjectAccessQuery(projectParam ?? '', { skip: !projectParam });
   const preferredUserId = useMemo(() => {
     const assigned = accessQuery.data?.body?.assigned ?? [];
-    const candidates = assigned.filter(user => users.some(candidate => candidate.id === user.id));
+    const candidates = assigned.filter(user => defaultUsers.some(candidate => candidate.id === user.id));
     return (candidates.find(user => user.role === 'admin') ?? candidates[0])?.id ?? null;
-  }, [accessQuery.data, users]);
+  }, [accessQuery.data, defaultUsers]);
 
   const selectedId =
-    contactId ?? (projectParam && accessQuery.isLoading ? null : (preferredUserId ?? users[0]?.id ?? null));
+    contactId ?? (projectParam && accessQuery.isLoading ? null : (preferredUserId ?? defaultUsers[0]?.id ?? null));
 
   const previewQuery = useGetPreviewQuery(selectedId ?? '', { skip: !selectedId });
   const preview = previewQuery.data?.body;
@@ -198,6 +205,16 @@ const ClientPortalPreviewPage = () => {
   const can = preview?.role?.can;
 
   const frameBody = () => {
+    if (clientParam && !selectedId && !accessQuery.isLoading) {
+      return (
+        <Empty
+          image={Empty.PRESENTED_IMAGE_SIMPLE}
+          description={t('noUsersWithProject', {
+            defaultValue: 'No client users with a project yet. Invite a user and assign a project to preview the portal.',
+          })}
+        />
+      );
+    }
     if (previewQuery.isLoading || !selectedId) return <PortalLoader />;
     if (previewQuery.isError || !preview) return <PreviewError onRetry={() => previewQuery.refetch()} />;
 

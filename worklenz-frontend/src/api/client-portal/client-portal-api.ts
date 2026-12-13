@@ -571,6 +571,8 @@ export const clientPortalApi = createApi({
     'Notifications',
     // Client Portal v2
     'PortalCounts',
+    'PortalBoard',
+    'PortalInbox',
     'PortalOverview',
     'PortalOverviewLayout',
     'PortalRoles',

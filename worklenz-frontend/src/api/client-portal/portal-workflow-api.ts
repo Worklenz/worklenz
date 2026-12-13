@@ -119,7 +119,12 @@ export const portalWorkflowApi = clientPortalApi.injectEndpoints({
 
     updateChangeRequest: builder.mutation<ServerEnvelope<ChangeRequest>, { id: string; body: UpdateChangeRequestRequest }>({
       query: ({ id, body }) => ({ url: `${PORTAL_V2}/change-requests/${id}`, method: 'PUT', body }),
-      invalidatesTags: (_result, _error, { id }) => [{ type: 'ChangeRequests', id }, 'ChangeRequests'],
+      invalidatesTags: (_result, _error, { id }) => [
+        { type: 'ChangeRequests', id },
+        'ChangeRequests',
+        'PortalInbox',
+        'PortalBoard',
+      ],
     }),
 
     convertChangeRequest: builder.mutation<ServerEnvelope<ChangeRequest>, { id: string; body: ConvertToWorkRequest }>({

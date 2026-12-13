@@ -1,0 +1,191 @@
+{
+  "retry": "Retry",
+  "breadcrumb": {
+    "clients": "Clients"
+  },
+  "errors": {
+    "notFoundTitle": "Client not found",
+    "loadTitle": "Could not load this client",
+    "notFoundDescription": "It may have been removed, or the link is wrong.",
+    "loadDescription": "Please try again.",
+    "backToClients": "Back to clients"
+  },
+  "tabs": {
+    "overview": "Overview",
+    "projects": "Projects",
+    "approvals": "Approvals",
+    "changeRequests": "Change requests",
+    "quotes": "Quotes and invoices",
+    "people": "People",
+    "activity": "Activity"
+  },
+  "newProject": {
+    "linked": "Project created for {{name}}. Set it to View to share it.",
+    "linkFailed": "The project was created but could not be added to this client. Use \"Assign project\" on the Projects tab."
+  },
+  "header": {
+    "primaryContact": "Primary contact: {{name}}",
+    "noContact": "No primary contact",
+    "message": "Message",
+    "messageDisabled": "Nobody at this client can sign in yet.",
+    "preview": "Preview as client",
+    "previewDisabled": "Invite someone and share a project with them to preview their portal.",
+    "edit": "Edit client",
+    "reactivate": "Reactivate client",
+    "deactivate": "Deactivate client",
+    "delete": "Delete client",
+    "actionsLabel": "Client actions"
+  },
+  "owner": {
+    "label": "Account owner",
+    "saved": "Account owner updated.",
+    "failed": "The account owner could not be changed.",
+    "loadFailed": "Could not be loaded.",
+    "none": "Not assigned"
+  },
+  "newMenu": {
+    "button": "New",
+    "heading": "New for {{name}}",
+    "project": "Project",
+    "projectHint": "Start a project for this client",
+    "quote": "Quote",
+    "quoteHint": "Price new work",
+    "invoice": "Invoice",
+    "invoiceHint": "Bill this client",
+    "approval": "Approval request",
+    "approvalHint": "Ask the client to sign off a file or milestone",
+    "person": "Person",
+    "personHint": "Add someone and give them portal access"
+  },
+  "figures": {
+    "error": "The key figures could not be loaded.",
+    "activeProjects": "Active projects",
+    "hoursThisMonth": "Hours this month",
+    "hours": "{{value}} h",
+    "openQuotes": "Open quotes",
+    "outstanding": "Outstanding",
+    "overdueSince": "Overdue since {{date}}"
+  },
+  "waiting": {
+    "you": "Waiting on you",
+    "client": "Waiting on the client",
+    "youEmpty": "Nothing is waiting on you for {{name}}.",
+    "clientEmpty": "Nothing is waiting on {{name}}.",
+    "openInbox": "Open inbox",
+    "error": "The waiting items could not be loaded.",
+    "more": "{{count}} more in the inbox",
+    "type": {
+      "approval": "Approval",
+      "change_request": "Change request",
+      "message": "Message",
+      "quote": "Quote"
+    },
+    "reason": {
+      "needs_estimate": "Needs your estimate",
+      "needs_review": "Needs your review",
+      "changes_requested": "Changes requested",
+      "ready_to_convert": "Ready to turn into tasks",
+      "unread_message": "Unread message",
+      "awaiting_decision": "Waiting for a decision",
+      "awaiting_estimate_approval": "Waiting for estimate approval",
+      "awaiting_information": "Waiting for information",
+      "awaiting_reply": "Waiting for a reply",
+      "quote_sent": "Quote sent"
+    }
+  },
+  "projectsSummary": {
+    "title": "Projects",
+    "all": "All projects",
+    "error": "The projects could not be loaded.",
+    "next": "Next: {{name}}, {{date}}",
+    "visible": "Visible in portal",
+    "hidden": "Hidden from portal"
+  },
+  "recent": {
+    "title": "Recent activity",
+    "all": "All activity",
+    "error": "Recent activity could not be loaded.",
+    "empty": "No activity yet."
+  },
+  "portal": {
+    "title": "Client portal",
+    "counts": "{{active}} active · {{invited}} invited · {{deactivated}} deactivated",
+    "sharedProjects": "Projects shared in the portal: {{count}}",
+    "inviteExpired": "{{name}}’s invitation expired",
+    "inviteExpiredAsked": "{{name}}’s invitation expired and they asked for a new link",
+    "review": "Review",
+    "peopleError": "The people could not be loaded.",
+    "noPeople": "Nobody has access yet. Invite someone to get started.",
+    "managePeople": "Manage people",
+    "invite": "Invite someone",
+    "preview": "Preview portal",
+    "settings": "Portal settings"
+  },
+  "access": {
+    "label": "Client access to {{name}}",
+    "hidden": "Hidden",
+    "view": "View",
+    "shown": "{{name}} is now visible in the client portal.",
+    "hiddenDone": "{{name}} is now hidden from the client portal.",
+    "failed": "Client access could not be changed.",
+    "confirmTitle": "Hide {{name}} from the client?",
+    "confirm": "Hide project",
+    "confirmBody": "It disappears from the portal right away. Active client users who lose access: {{count}}. Nothing is deleted, and you can show it again at any time."
+  },
+  "projects": {
+    "title": "Projects",
+    "tableLabel": "Projects of this client",
+    "empty": "No projects for {{name}} yet.",
+    "columns": {
+      "project": "Project",
+      "status": "Status",
+      "phase": "Phase",
+      "progress": "Progress",
+      "milestone": "Next milestone",
+      "users": "Client users",
+      "access": "Client access"
+    },
+    "openProject": "Open project",
+    "manage": "Portal settings",
+    "progressLabel": "Progress of {{name}}",
+    "assign": "Assign project",
+    "new": "New project",
+    "accessHelp": "Hidden keeps the project out of the client portal. View shows it there, with only the items you mark as client visible."
+  },
+  "assign": {
+    "description": "Choose workspace projects that do not belong to a client yet. They stay hidden from the client until you set them to View.",
+    "done_one": "{{count}} project assigned to {{name}}. Set it to View to share it.",
+    "done_other": "{{count}} projects assigned to {{name}}. Set them to View to share them."
+  },
+  "people": {
+    "description": "People at {{name}} who can sign in. Each sees only the projects assigned to them.",
+    "invite": "Invite person"
+  },
+  "money": {
+    "warningTitle": "{{name}} can’t use their portal yet",
+    "warningDescription": "Nobody there has accepted an invitation, so they can’t view quotes or pay invoices in their portal. You can still create them. Invite someone first if they should see them.",
+    "managePeople": "Manage people",
+    "quotes": "Quotes",
+    "newQuote": "New quote",
+    "invoices": "Invoices",
+    "newInvoice": "New invoice"
+  },
+  "quotes": {
+    "tableLabel": "Quotes for this client",
+    "empty": "No quotes for {{name}} yet.",
+    "columns": {
+      "number": "Quote",
+      "project": "Project",
+      "amount": "Amount",
+      "status": "Status",
+      "validUntil": "Valid until"
+    },
+    "status": {
+      "draft": "Draft",
+      "sent": "Sent",
+      "accepted": "Accepted",
+      "declined": "Declined",
+      "expired": "Expired"
+    }
+  }
+}

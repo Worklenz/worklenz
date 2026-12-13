@@ -1,0 +1,281 @@
+import React from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (_key: string, options?: Record<string, unknown>) =>
+      String(options?.defaultValue ?? '').replace(/{{(\w+)}}/g, (_match, name: string) =>
+        String(options?.[name] ?? '')
+      ),
+    i18n: { language: 'en' },
+  }),
+}));
+
+const state = vi.hoisted(() => ({
+  items: [] as unknown[],
+  isError: false,
+  isLoading: false,
+  isNarrow: false,
+  params: vi.fn(),
+  refetch: vi.fn(),
+  dispatch: vi.fn(),
+}));
+
+vi.mock('@/api/client-portal/portal-board-api', () => ({
+  useGetPortalInboxQuery: (params: unknown) => {
+    state.params(params);
+    return {
+      currentData:
+        state.isError || state.isLoading
+          ? undefined
+          : {
+              body: {
+                items: state.items,
+                counts: { all: 4, approval: 1, change_request: 1, message: 1, quote: 1 },
+              },
+            },
+      isError: state.isError,
+      refetch: state.refetch,
+    };
+  },
+}));
+
+vi.mock('@/api/client-portal/portal-access-api', () => ({
+  useGetPortalOrganizationsQuery: () => ({
+    data: { body: { items: [{ id: 'org-1', name: 'Acme' }] } },
+    isLoading: false,
+  }),
+}));
+
+vi.mock('@/api/client-portal/portal-workflow-api', () => ({
+  useGetThreadQuery: () => ({ data: { body: { id: 'th-1' } } }),
+}));
+
+vi.mock('@/api/client-portal/client-portal-api', () => ({
+  clientPortalApi: { util: { invalidateTags: (tags: string[]) => ({ type: 'invalidate', tags }) } },
+}));
+
+vi.mock('@/hooks/useAppDispatch', () => ({ useAppDispatch: () => state.dispatch }));
+vi.mock('@/hooks/useDebouncedMediaQuery', () => ({ useDebouncedMediaQuery: () => state.isNarrow }));
+vi.mock('@/components/client-portal/v2/PortalLoader', () => ({
+  PortalLoader: () => <div>Loading</div>,
+}));
+
+vi.mock('../approvals/ApprovalDetailModal', () => ({
+  ApprovalDetailModal: ({ embeddedId }: { embeddedId: string }) => (
+    <div>approval detail {embeddedId}</div>
+  ),
+}));
+vi.mock('../change-requests/ChangeRequestDetailModal', () => ({
+  ChangeRequestDetailModal: ({ embeddedId }: { embeddedId: string }) => (
+    <div>change detail {embeddedId}</div>
+  ),
+}));
+vi.mock('../discussions/ThreadView', () => ({
+  ThreadView: ({ threadId }: { threadId: string }) => <div>thread {threadId}</div>,
+}));
+vi.mock('../discussions/NewDiscussionModal', () => ({
+  NewDiscussionModal: ({ onCreated }: { onCreated: (thread: { id: string }) => void }) => (
+    <button type="button" onClick={() => onCreated({ id: 'th-new' })}>
+      create thread
+    </button>
+  ),
+}));
+
+import type { InboxItem } from '@/types/client-portal/v2/inbox';
+import InboxPage from './InboxPage';
+import { parseInboxSelection } from './inbox-params';
+
+const makeItem = (overrides: Partial<InboxItem>): InboxItem => ({
+  id: 'cr-1',
+  type: 'change_request',
+  side: 'you',
+  reason: 'needs_estimate',
+  title: 'Add a live chat widget',
+  excerpt: null,
+  ref: null,
+  client_id: 'org-1',
+  client_name: 'Acme',
+  project_id: 'p-1',
+  project_name: 'Website redesign',
+  updated_at: '2026-06-02T10:00:00Z',
+  ...overrides,
+});
+
+const ITEMS = [
+  makeItem({}),
+  makeItem({
+    id: 'th-1',
+    type: 'message',
+    reason: 'unread_message',
+    title: 'Launch date',
+    excerpt: 'Can we move it?',
+  }),
+  makeItem({
+    id: 'a-1',
+    type: 'approval',
+    side: 'client',
+    reason: 'awaiting_decision',
+    title: 'Homepage design',
+  }),
+  makeItem({
+    id: 'q-1',
+    type: 'quote',
+    side: 'client',
+    reason: 'quote_sent',
+    title: 'Phase two',
+    ref: 'Q-0001',
+  }),
+];
+
+const Location = () => {
+  const location = useLocation();
+  return <div data-testid="location">{location.pathname + location.search}</div>;
+};
+
+const renderPage = (search = '') =>
+  render(
+    <MemoryRouter initialEntries={[`/worklenz/client-portal/inbox${search}`]}>
+      <Routes>
+        <Route path="/worklenz/client-portal/inbox" element={<InboxPage />} />
+        <Route path="*" element={null} />
+      </Routes>
+      <Location />
+    </MemoryRouter>
+  );
+
+const url = () => decodeURIComponent(screen.getByTestId('location').textContent ?? '');
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  state.items = ITEMS;
+  state.isError = false;
+  state.isLoading = false;
+  state.isNarrow = false;
+});
+
+describe('parseInboxSelection', () => {
+  it('accepts type:id and ignores anything else', () => {
+    expect(parseInboxSelection('quote:q-1')).toEqual({ type: 'quote', id: 'q-1' });
+    expect(parseInboxSelection('invoice:1')).toBeNull();
+    expect(parseInboxSelection('quote:')).toBeNull();
+    expect(parseInboxSelection('quote')).toBeNull();
+    expect(parseInboxSelection(null)).toBeNull();
+  });
+});
+
+describe('InboxPage', () => {
+  it('groups items by who has to act and opens the first one', async () => {
+    renderPage();
+
+    const you = screen.getByRole('region', { name: 'Waiting on you' });
+    const client = screen.getByRole('region', { name: 'Waiting on client' });
+    expect(within(you).getAllByRole('button')).toHaveLength(2);
+    expect(within(client).getAllByRole('button')).toHaveLength(2);
+    expect(await screen.findByText('change detail cr-1')).toBeInTheDocument();
+    expect(url()).toContain('item=change_request:cr-1');
+  });
+
+  it('keeps the type filter and the selection in the URL', async () => {
+    renderPage();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Approvals 1' }));
+    expect(url()).toContain('type=approval');
+    expect(state.params).toHaveBeenLastCalledWith({ type: 'approval', client_id: undefined });
+
+    await userEvent.click(screen.getByRole('button', { name: /Homepage design/ }));
+    expect(url()).toContain('item=approval:a-1');
+    expect(screen.getByText('approval detail a-1')).toBeInTheDocument();
+  });
+
+  it('reads filters from the URL', () => {
+    renderPage('?type=quote&client_id=org-1');
+
+    expect(state.params).toHaveBeenCalledWith({ type: 'quote', client_id: 'org-1' });
+    expect(screen.getByRole('button', { name: 'Quotes 1' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+  });
+
+  it('refreshes the counts after an unread message is opened', async () => {
+    renderPage('?item=message:th-1');
+
+    expect(screen.getByText('thread th-1')).toBeInTheDocument();
+    expect(state.dispatch).toHaveBeenCalledWith({
+      type: 'invalidate',
+      tags: ['PortalCounts', 'PortalInbox', 'Threads'],
+    });
+  });
+
+  it('summarizes a quote and opens it on its own route', async () => {
+    renderPage('?item=quote:q-1');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Open quote' }));
+    expect(url()).toBe('/worklenz/client-portal/quotes/q-1');
+  });
+
+  it('opens the create approval flow for the filtered client', async () => {
+    renderPage('?client_id=org-1');
+
+    await userEvent.click(screen.getByRole('button', { name: /Request approval/ }));
+    expect(url()).toBe('/worklenz/client-portal/approvals/new?organization_id=org-1');
+  });
+
+  it('links to the full pages and selects a newly started discussion', async () => {
+    renderPage();
+
+    expect(screen.getByRole('link', { name: 'All approvals' })).toHaveAttribute(
+      'href',
+      '/worklenz/client-portal/approvals'
+    );
+    expect(screen.getByRole('link', { name: 'All change requests' })).toHaveAttribute(
+      'href',
+      '/worklenz/client-portal/change-requests'
+    );
+    expect(screen.getByRole('link', { name: 'All messages' })).toHaveAttribute(
+      'href',
+      '/worklenz/client-portal/discussions'
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'New discussion' }));
+    await userEvent.click(screen.getByRole('button', { name: 'create thread' }));
+    expect(url()).toContain('item=message:th-new');
+  });
+
+  it('shows the list first on a narrow screen, then the item with a way back', async () => {
+    state.isNarrow = true;
+    renderPage();
+
+    expect(screen.queryByText('change detail cr-1')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Add a live chat widget/ }));
+    expect(screen.getByText('change detail cr-1')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Waiting on you' })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: /Back to the inbox/ }));
+    expect(screen.getByRole('region', { name: 'Waiting on you' })).toBeInTheDocument();
+  });
+
+  it('has loading, empty and retry states', async () => {
+    state.isLoading = true;
+    const loading = renderPage();
+    expect(screen.getByText('Loading')).toBeInTheDocument();
+    loading.unmount();
+
+    state.isLoading = false;
+    state.items = [];
+    const empty = renderPage('?type=quote');
+    expect(screen.getByText('Nothing open matches these filters.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(url()).toBe('/worklenz/client-portal/inbox');
+    empty.unmount();
+
+    state.isError = true;
+    renderPage();
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(state.refetch).toHaveBeenCalled();
+  });
+});

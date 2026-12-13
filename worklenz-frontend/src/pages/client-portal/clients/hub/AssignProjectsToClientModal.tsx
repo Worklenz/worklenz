@@ -18,8 +18,8 @@ interface AssignProjectsToClientModalProps {
 const NO_CLIENT = 'none';
 
 /**
- * Assigns workspace projects to this client. Assigning only links the project; the Client Portal stays
- * off for it until it is switched on in the table, so nothing becomes visible to the client by accident.
+ * Assigns workspace projects to this client. Assigning only links the project; it stays hidden
+ * until it is set to View in the table, so nothing becomes visible to the client by accident.
  */
 export const AssignProjectsToClientModal = ({
   organizationId,
@@ -27,6 +27,7 @@ export const AssignProjectsToClientModal = ({
   onClose,
 }: AssignProjectsToClientModalProps) => {
   const { t } = useTranslation('client-portal-v2-clients');
+  const { t: tHub } = useTranslation('client-portal-v2-hub');
   const [picked, setPicked] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
 
@@ -55,10 +56,10 @@ export const AssignProjectsToClientModal = ({
     const linked = picked.length - failed.length;
     if (linked > 0) {
       message.success(
-        t('workspace.projects.assign.done', {
+        tHub('assign.done', {
           count: linked,
           name: organizationName,
-          defaultValue: '{{count}} project assigned to {{name}}. Switch the Client Portal on to share it.',
+          defaultValue: '{{count}} project assigned to {{name}}. Set it to View to share it.',
         })
       );
     }
@@ -89,15 +90,21 @@ export const AssignProjectsToClientModal = ({
         <Button key="cancel" onClick={onClose} disabled={saving}>
           {t('workspace.projects.assign.cancel', { defaultValue: 'Cancel' })}
         </Button>,
-        <Button key="assign" type="primary" onClick={assign} loading={saving} disabled={picked.length === 0}>
+        <Button
+          key="assign"
+          type="primary"
+          onClick={assign}
+          loading={saving}
+          disabled={picked.length === 0}
+        >
           {t('workspace.projects.assign.confirm', { defaultValue: 'Assign' })}
         </Button>,
       ]}
     >
       <Typography.Paragraph type="secondary" style={{ fontSize: 12.5 }}>
-        {t('workspace.projects.assign.description', {
+        {tHub('assign.description', {
           defaultValue:
-            'Choose workspace projects that do not belong to a client yet. The Client Portal stays off for them until you switch it on.',
+            'Choose workspace projects that do not belong to a client yet. They stay hidden from the client until you set them to View.',
         })}
       </Typography.Paragraph>
 
@@ -105,7 +112,9 @@ export const AssignProjectsToClientModal = ({
         <Alert
           type="error"
           showIcon
-          message={t('workspace.projects.assign.loadFailed', { defaultValue: 'The projects could not be loaded.' })}
+          message={t('workspace.projects.assign.loadFailed', {
+            defaultValue: 'The projects could not be loaded.',
+          })}
           action={
             <Button size="small" onClick={() => candidates.refetch()}>
               {t('workspace.projects.assign.retry', { defaultValue: 'Retry' })}
@@ -123,8 +132,12 @@ export const AssignProjectsToClientModal = ({
           onChange={setPicked}
           options={options}
           disabled={saving}
-          placeholder={t('workspace.projects.assign.placeholder', { defaultValue: 'Search projects…' })}
-          aria-label={t('workspace.projects.assign.placeholder', { defaultValue: 'Search projects…' })}
+          placeholder={t('workspace.projects.assign.placeholder', {
+            defaultValue: 'Search projects…',
+          })}
+          aria-label={t('workspace.projects.assign.placeholder', {
+            defaultValue: 'Search projects…',
+          })}
           notFoundContent={
             candidates.isLoading
               ? null

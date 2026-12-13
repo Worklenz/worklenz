@@ -226,6 +226,14 @@
           "See what is hidden from that user",
           "Check what each role can do"
         ]
+      },
+      "inbox": {
+        "description": "Alle Freigaben, Änderungsanfragen, Nachrichten und Angebote, die auf Sie oder Ihren Kunden warten.",
+        "features": [
+          "Alles, was auf Sie wartet, in einer Liste",
+          "Sehen, was beim Kunden liegt",
+          "Handeln, ohne die Seite zu verlassen"
+        ]
       }
     }
   },

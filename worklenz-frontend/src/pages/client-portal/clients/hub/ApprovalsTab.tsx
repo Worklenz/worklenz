@@ -60,7 +60,13 @@ export const ApprovalsTab = ({ organizationId, organizationName }: ApprovalsTabP
       render: (_value, approval) => {
         const due = formatPortalDate(approval.due_date, i18n.language);
         return due ? (
-          <Typography.Text type={approval.status === 'awaiting' && isBeforeToday(approval.due_date) ? 'danger' : undefined}>
+          <Typography.Text
+            type={
+              approval.status === 'awaiting' && isBeforeToday(approval.due_date)
+                ? 'danger'
+                : undefined
+            }
+          >
             {due}
           </Typography.Text>
         ) : (
@@ -88,7 +94,9 @@ export const ApprovalsTab = ({ organizationId, organizationName }: ApprovalsTabP
         </Button>
       </Flex>
       <PortalPagedTable<Approval>
-        ariaLabel={t('workspace.approvals.tableLabel', { defaultValue: 'Approvals for this client' })}
+        ariaLabel={t('workspace.approvals.tableLabel', {
+          defaultValue: 'Approvals for this client',
+        })}
         columns={columns}
         rows={list?.items ?? []}
         rowKey={approval => approval.id}

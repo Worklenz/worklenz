@@ -1,0 +1,63 @@
+{
+  "retry": "Riprova",
+  "page": {
+    "title": "Posta in arrivo",
+    "description": "Approvazioni, richieste di modifica, messaggi dei clienti e preventivi in un unico posto.",
+    "newDiscussion": "Nuova discussione",
+    "requestApproval": "Richiedi approvazione",
+    "allPages": "Elenchi completi",
+    "allApprovals": "Tutte le approvazioni",
+    "allChangeRequests": "Tutte le richieste di modifica",
+    "allMessages": "Tutti i messaggi"
+  },
+  "filter": {
+    "all": "Tutti",
+    "approval": "Approvazioni",
+    "change_request": "Richieste di modifica",
+    "message": "Messaggi",
+    "quote": "Preventivi",
+    "type": "Tipo",
+    "client": "Cliente",
+    "allClients": "Tutti i clienti"
+  },
+  "type": {
+    "approval": "Approvazione",
+    "change_request": "Richiesta di modifica",
+    "message": "Messaggio",
+    "quote": "Preventivo"
+  },
+  "side": {
+    "you": "In attesa di te",
+    "client": "In attesa del cliente"
+  },
+  "reason": {
+    "needs_estimate": "Serve la tua stima",
+    "needs_review": "Richiede la tua revisione",
+    "changes_requested": "Il cliente ha richiesto modifiche",
+    "ready_to_convert": "Approvata, pronta da convertire in attività",
+    "unread_message": "Messaggio non letto",
+    "awaiting_decision": "In attesa di una decisione",
+    "awaiting_estimate_approval": "In attesa di approvazione della stima",
+    "awaiting_information": "In attesa di ulteriori informazioni",
+    "awaiting_reply": "In attesa di una risposta",
+    "quote_sent": "Preventivo inviato"
+  },
+  "list": {
+    "loadFailed": "Impossibile caricare la posta in arrivo.",
+    "emptyFiltered": "Nessun elemento aperto corrisponde a questi filtri.",
+    "empty": "Non c’è nulla in sospeso. Richiedi un’approvazione o avvia una discussione per contattare un cliente.",
+    "clearFilters": "Cancella filtri"
+  },
+  "detail": {
+    "label": "Elemento selezionato",
+    "back": "Torna alla posta in arrivo",
+    "pick": "Seleziona un elemento per vederlo qui."
+  },
+  "quote": {
+    "fallbackTitle": "Dettagli del preventivo",
+    "client": "Cliente",
+    "project": "Progetto",
+    "status": "Stato",
+    "open": "Apri preventivo"
+  }
+}

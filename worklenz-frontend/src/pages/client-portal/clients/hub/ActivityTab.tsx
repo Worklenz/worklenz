@@ -19,7 +19,11 @@ export const ActivityTab = ({ organizationId, organizationName }: ActivityTabPro
   const { token } = theme.useToken();
   const navigate = useNavigate();
   const paging = usePortalPaging();
-  const query = useGetAuditLogQuery({ organization_id: organizationId, page: paging.page, limit: paging.limit });
+  const query = useGetAuditLogQuery({
+    organization_id: organizationId,
+    page: paging.page,
+    limit: paging.limit,
+  });
   const list = query.data?.body;
 
   const renderBody = () => {
@@ -29,7 +33,9 @@ export const ActivityTab = ({ organizationId, organizationName }: ActivityTabPro
         <Alert
           type="error"
           showIcon
-          message={t('workspace.activity.error', { defaultValue: 'The activity could not be loaded.' })}
+          message={t('workspace.activity.error', {
+            defaultValue: 'The activity could not be loaded.',
+          })}
           action={
             <Button size="small" onClick={() => query.refetch()}>
               {t('retry', { defaultValue: 'Retry' })}

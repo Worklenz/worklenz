@@ -1,0 +1,63 @@
+{
+  "retry": "Tentar novamente",
+  "page": {
+    "title": "Caixa de entrada",
+    "description": "Aprovações, pedidos de alteração, mensagens de clientes e orçamentos num só lugar.",
+    "newDiscussion": "Nova conversa",
+    "requestApproval": "Pedir aprovação",
+    "allPages": "Listas completas",
+    "allApprovals": "Todas as aprovações",
+    "allChangeRequests": "Todos os pedidos de alteração",
+    "allMessages": "Todas as mensagens"
+  },
+  "filter": {
+    "all": "Tudo",
+    "approval": "Aprovações",
+    "change_request": "Pedidos de alteração",
+    "message": "Mensagens",
+    "quote": "Orçamentos",
+    "type": "Tipo",
+    "client": "Cliente",
+    "allClients": "Todos os clientes"
+  },
+  "type": {
+    "approval": "Aprovação",
+    "change_request": "Pedido de alteração",
+    "message": "Mensagem",
+    "quote": "Orçamento"
+  },
+  "side": {
+    "you": "A aguardar por si",
+    "client": "A aguardar o cliente"
+  },
+  "reason": {
+    "needs_estimate": "Precisa da sua estimativa",
+    "needs_review": "Precisa da sua revisão",
+    "changes_requested": "O cliente pediu alterações",
+    "ready_to_convert": "Aprovado, pronto para converter em tarefas",
+    "unread_message": "Mensagem não lida",
+    "awaiting_decision": "A aguardar uma decisão",
+    "awaiting_estimate_approval": "A aguardar aprovação da estimativa",
+    "awaiting_information": "A aguardar mais informações",
+    "awaiting_reply": "A aguardar uma resposta",
+    "quote_sent": "Orçamento enviado"
+  },
+  "list": {
+    "loadFailed": "Não foi possível carregar a caixa de entrada.",
+    "emptyFiltered": "Nenhum item aberto corresponde a estes filtros.",
+    "empty": "Nada pendente. Peça uma aprovação ou inicie uma conversa para contactar um cliente.",
+    "clearFilters": "Limpar filtros"
+  },
+  "detail": {
+    "label": "Item selecionado",
+    "back": "Voltar à caixa de entrada",
+    "pick": "Selecione um item para o ver aqui."
+  },
+  "quote": {
+    "fallbackTitle": "Detalhes do orçamento",
+    "client": "Cliente",
+    "project": "Projeto",
+    "status": "Estado",
+    "open": "Abrir orçamento"
+  }
+}
