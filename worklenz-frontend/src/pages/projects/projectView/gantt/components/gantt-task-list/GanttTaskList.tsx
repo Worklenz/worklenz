@@ -10,8 +10,10 @@ import {
 import { Button, Input, Space, message, theme } from '@/shared/antd-imports';
 import dayjs from 'dayjs';
 import {
+  closestCenter,
   DndContext,
   DragEndEvent,
+  DragOverlay,
   DragOverEvent,
   DragStartEvent,
   DraggableAttributes,
@@ -24,6 +26,7 @@ import type { SyntheticListenerMap } from '@dnd-kit/core/dist/hooks/utilities';
 import { getUserSession } from '@/utils/session-helper';
 import { decodeHtmlEntities } from '@/utils/html-entities';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import { restrictToVerticalAxis } from '@dnd-kit/modifiers';
 import { CSS } from '@dnd-kit/utilities';
 import { GanttTask, GanttViewMode, GanttGroupingMode } from '../../types/gantt-types';
 import { formatDateLocal } from '../../utils/date-utils';
@@ -88,6 +91,8 @@ interface TaskRowProps {
   isAllCollapsed?: boolean;
   activeId?: string | null;
   overId?: string | null;
+  // Where the dragged row will land relative to this row (only set on the hovered row).
+  dropPosition?: 'before' | 'after';
   animationClass?: string;
   onTaskNameClick?: (task: GanttTask) => void;
 }
@@ -105,7 +110,8 @@ const SortableTaskRow: React.FC<SortableTaskRowProps> = memo(props => {
   const style = {
     transform: CSS.Transform.toString(transform),
     transition,
-    opacity: isDragging ? 0.7 : 1,
+    // The floating DragOverlay shows the dragged row; this slot is the drop placeholder.
+    opacity: isDragging ? 0.35 : 1,
   };
 
   return (
@@ -137,6 +143,7 @@ const TaskRow: React.FC<
     isDraggable = false,
     activeId,
     overId,
+    dropPosition,
     dragAttributes,
     dragListeners,
     animationClass = '',
@@ -353,15 +360,19 @@ const TaskRow: React.FC<
           className={`group flex ${isPhase ? 'h-12 gantt-phase-row' : 'h-12 gantt-task-row'} border-b ${isExpanded && isPhase ? 'border-b-0' : ''} border-gray-100 dark:border-gray-700 transition-colors bg-white dark:bg-gray-800 ${!isPhase
               ? 'hover:bg-gray-50 dark:hover:bg-gray-750 cursor-pointer'
               : ''
-            } ${isDraggable && !isPhase ? 'cursor-grab active:cursor-grabbing' : ''} ${activeId === task.id ? 'opacity-50' : ''
-            } ${overId === task.id && overId !== activeId ? 'ring-2 ring-blue-500 ring-inset' : ''} ${animationClass}`}
-          style={
-            isPhase && task.color
+            } ${isDraggable && !isPhase ? 'cursor-grab active:cursor-grabbing' : ''} ${animationClass}`}
+          style={{
+            ...(isPhase && task.color ? { color: task.color } : {}),
+            // Drop indicator: a line where the dragged row will land.
+            ...(overId === task.id && overId !== activeId
               ? {
-                color: task.color,
-              }
-              : {}
-          }
+                  boxShadow:
+                    dropPosition === 'after'
+                      ? 'inset 0 -2px 0 0 #3b82f6'
+                      : 'inset 0 2px 0 0 #3b82f6',
+                }
+              : {}),
+          }}
           {...(!isPhase && isDraggable ? dragAttributes : {})}
           {...(!isPhase && isDraggable ? dragListeners : {})}
         >
@@ -768,7 +779,9 @@ const GanttTaskList = forwardRef<HTMLDivElement, GanttTaskListProps>(
       [expandedTasks, taskParentMap]
     );
 
-    const visibleTasks = flattenTasks(tasks);
+    // Memoized so row objects keep a stable identity across drag-state re-renders —
+    // otherwise every row's memo() is defeated on each dragover.
+    const visibleTasks = useMemo(() => flattenTasks(tasks), [flattenTasks, tasks]);
     const visibleRealTasks = useMemo(
       () => visibleTasks.filter((task): task is GanttTask => !('isAddTaskRow' in task)),
       [visibleTasks]
@@ -776,6 +789,11 @@ const GanttTaskList = forwardRef<HTMLDivElement, GanttTaskListProps>(
 
     const handleDragStart = useCallback((event: DragStartEvent) => {
       setActiveId(event.active.id as string);
+    }, []);
+
+    const handleDragCancel = useCallback(() => {
+      setActiveId(null);
+      setOverId(null);
     }, []);
 
     const handleDragOver = useCallback((event: DragOverEvent) => {
@@ -854,6 +872,18 @@ const GanttTaskList = forwardRef<HTMLDivElement, GanttTaskListProps>(
               // Dropped on another task -> land adjacent to it.
               targetGroupId = taskParentMap.get(overTask.id);
               anchorTaskId = overTask.id;
+
+              // Moving down inside the same group: the live preview puts the dragged row
+              // AFTER the row it's over, so anchor on the next sibling (null = end of
+              // group). Anchoring on the over row itself would drop it back in place.
+              if (targetGroupId === sourceGroupId) {
+                const siblings = groupChildTaskIds.get(targetGroupId) || [];
+                const fromIdx = siblings.indexOf(activeTask.id);
+                const toIdx = siblings.indexOf(overTask.id);
+                if (fromIdx !== -1 && toIdx !== -1 && fromIdx < toIdx) {
+                  anchorTaskId = siblings[toIdx + 1] ?? null;
+                }
+              }
             }
           }
 
@@ -877,19 +907,38 @@ const GanttTaskList = forwardRef<HTMLDivElement, GanttTaskListProps>(
 
     // Separate group headers and tasks for drag and drop (exclude unmapped phase). Only
     // Phase and Status headers are draggable — Priority has no persisted order.
-    const phases =
-      groupingMode === 'phase' || groupingMode === 'status'
-        ? visibleRealTasks.filter(
-            task => (task.type === 'milestone' || task.is_milestone) && task.id !== 'phase-unmapped'
-          )
-        : [];
-    const regularTasks = visibleRealTasks.filter(
-      task => !(task.type === 'milestone' || task.is_milestone)
-    );
+    const allDraggableItems = useMemo(() => {
+      const phases =
+        groupingMode === 'phase' || groupingMode === 'status'
+          ? visibleRealTasks.filter(
+              task => (task.type === 'milestone' || task.is_milestone) && task.id !== 'phase-unmapped'
+            )
+          : [];
+      const regularTasks = visibleRealTasks.filter(
+        task => !(task.type === 'milestone' || task.is_milestone)
+      );
+      // All draggable items (phases + tasks)
+      return [...phases.map(p => p.id), ...regularTasks.map(t => t.id)];
+    }, [groupingMode, visibleRealTasks]);
 
-    // All draggable items (phases + tasks)
-    const allDraggableItems = [...phases.map(p => p.id), ...regularTasks.map(t => t.id)];
-    const phasesSet = new Set(phases.map(p => p.id));
+    // Row being dragged (for the floating overlay) and where it would land (drop line).
+    const activeRow = useMemo(
+      () => (activeId ? visibleRealTasks.find(t => t.id === activeId) ?? null : null),
+      [activeId, visibleRealTasks]
+    );
+    const overDropPosition: 'before' | 'after' | undefined = useMemo(() => {
+      if (!activeId || !overId || activeId === overId) return undefined;
+      const activeTask = visibleRealTasks.find(t => t.id === activeId);
+      const overTask = visibleRealTasks.find(t => t.id === overId);
+      if (!activeTask || !overTask) return undefined;
+      const activeIsGroup = activeTask.type === 'milestone' || activeTask.is_milestone;
+      const overIsGroup = overTask.type === 'milestone' || overTask.is_milestone;
+      if (!activeIsGroup && overIsGroup) return 'after'; // lands at the start of that group
+      const aIdx = visibleRealTasks.indexOf(activeTask);
+      const oIdx = visibleRealTasks.indexOf(overTask);
+      if (!activeIsGroup && taskParentMap.get(activeId) !== taskParentMap.get(overId)) return 'before';
+      return aIdx < oIdx ? 'after' : 'before';
+    }, [activeId, overId, visibleRealTasks, taskParentMap]);
 
     // Matches GanttTimeline.tsx's header stack height exactly (TOP_HEADER_HEIGHT 24px +
     // UNIT_HEADER_HEIGHT 34px, same constants as Planner > Timeline). Uses the same
@@ -938,9 +987,11 @@ const GanttTaskList = forwardRef<HTMLDivElement, GanttTaskListProps>(
 
           <DndContext
             sensors={sensors}
+            collisionDetection={closestCenter}
             onDragStart={handleDragStart}
             onDragOver={handleDragOver}
             onDragEnd={handleDragEnd}
+            onDragCancel={handleDragCancel}
           >
             <SortableContext items={allDraggableItems} strategy={verticalListSortingStrategy}>
               {visibleTasks.map((row, index) => {
@@ -1013,8 +1064,9 @@ const GanttTaskList = forwardRef<HTMLDivElement, GanttTaskListProps>(
                       onCreateTask={onCreateTask}
                       onCreateQuickTask={onCreateQuickTask}
                       isDraggable={canCreateTask}
-                      activeId={activeId}
-                      overId={overId}
+                      activeId={activeId === task.id ? activeId : null}
+                      overId={overId === task.id ? overId : null}
+                      dropPosition={overId === task.id ? overDropPosition : undefined}
                       onTaskNameClick={onTaskNameClick}
                       isAllCollapsed={isAllCollapsed}
                     />
@@ -1035,8 +1087,9 @@ const GanttTaskList = forwardRef<HTMLDivElement, GanttTaskListProps>(
                       onCreateTask={onCreateTask}
                       onCreateQuickTask={onCreateQuickTask}
                       isDraggable={false}
-                      activeId={activeId}
-                      overId={overId}
+                      activeId={activeId === task.id ? activeId : null}
+                      overId={overId === task.id ? overId : null}
+                      dropPosition={overId === task.id ? overDropPosition : undefined}
                       onTaskNameClick={onTaskNameClick}
                       isAllCollapsed={isAllCollapsed}
                     />
@@ -1055,8 +1108,9 @@ const GanttTaskList = forwardRef<HTMLDivElement, GanttTaskListProps>(
                       onCreateTask={onCreateTask}
                       onCreateQuickTask={onCreateQuickTask}
                       isDraggable={false}
-                      activeId={activeId}
-                      overId={overId}
+                      activeId={activeId === task.id ? activeId : null}
+                      overId={overId === task.id ? overId : null}
+                      dropPosition={overId === task.id ? overDropPosition : undefined}
                       onTaskNameClick={onTaskNameClick}
                       isAllCollapsed={isAllCollapsed}
                     />
@@ -1080,9 +1134,10 @@ const GanttTaskList = forwardRef<HTMLDivElement, GanttTaskListProps>(
                       expandedTasks={expandedTasks}
                       onCreateTask={onCreateTask}
                       onCreateQuickTask={onCreateQuickTask}
-                      activeId={activeId}
+                      activeId={activeId === task.id ? activeId : null}
                       isDraggable={canCreateTask}
-                      overId={overId}
+                      overId={overId === task.id ? overId : null}
+                      dropPosition={overId === task.id ? overDropPosition : undefined}
                       animationClass={animationClass}
                       onTaskNameClick={onTaskNameClick}
                       isAllCollapsed={isAllCollapsed}
@@ -1091,6 +1146,29 @@ const GanttTaskList = forwardRef<HTMLDivElement, GanttTaskListProps>(
                 }
               })}
             </SortableContext>
+            <DragOverlay
+              modifiers={[restrictToVerticalAxis]}
+              dropAnimation={{ duration: 180, easing: 'cubic-bezier(0.2, 0, 0, 1)' }}
+            >
+              {activeRow ? (
+                <div
+                  style={{
+                    boxShadow: '0 6px 16px rgba(0,0,0,0.22)',
+                    background: token.colorBgElevated,
+                    borderRadius: 4,
+                    cursor: 'grabbing',
+                  }}
+                >
+                  <TaskRow
+                    task={activeRow}
+                    index={0}
+                    projectId={projectId}
+                    expandedTasks={expandedTasks}
+                    isDraggable={false}
+                  />
+                </div>
+              ) : null}
+            </DragOverlay>
           </DndContext>
 
           {/* Add Phase Row - only show in phase view */}
