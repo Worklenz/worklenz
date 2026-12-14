@@ -12,6 +12,7 @@ import { canUseFeature } from '@/utils/subscription-utils';
 import FeatureUpgradePreview from '@/components/upgrade/FeatureUpgradePreview';
 import { useFinanceFeaturePreviews } from '@/components/upgrade/financeFeaturePreviews';
 import { Navigate, useLocation } from 'react-router-dom';
+import { useReleaseDocsOnLeave } from '@/pages/projects/project-view-1/docs/use-release-docs-on-leave';
 import { SuspenseFallback } from '@/components/suspense-fallback/suspense-fallback';
 import NavSurfaceIndexRedirect from '@/features/navigation/NavSurfaceIndexRedirect';
 import { useNavPreferences } from '@/features/navigation/useNavPreferences';
@@ -252,6 +253,11 @@ const TeamLeadGuard = ({ children }: { children: React.ReactNode }) => {
   }
 };
 
+const DocsRoute = ({ children }: { children: React.ReactNode }) => {
+  useReleaseDocsOnLeave();
+  return <div className="h-[calc(100vh-52px)] overflow-auto p-6">{children}</div>;
+};
+
 const LegacyDocsRedirect = () => {
   const { search } = useLocation();
   return <Navigate to={{ pathname: '/worklenz/docs', search }} replace />;
@@ -411,11 +417,11 @@ const mainRoutes: RouteObject[] = [
       {
         path: 'docs',
         element: (
-          <div className="h-[calc(100vh-52px)] overflow-auto p-6">
+          <DocsRoute>
             <Suspense fallback={<SuspenseFallback />}>
               <TeamDocsPage />
             </Suspense>
-          </div>
+          </DocsRoute>
         ),
       },
       {
