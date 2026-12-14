@@ -66,6 +66,7 @@ jest.mock("../shared/seat-identity", () => ({
 jest.mock("../shared/guest-seat-limits", () => ({ getGuestSeatLimit: jest.fn() }));
 jest.mock("../shared/paddle-requests", () => ({ updateUsers: jest.fn() }));
 jest.mock("../shared/email", () => ({ sendEmail: jest.fn() }));
+jest.mock("../shared/entitlements/entitlements-events", () => ({ emitOrgEntitlementsUpdated: jest.fn() }));
 jest.mock("axios", () => ({ __esModule: true, default: { post: jest.fn() } }));
 
 jest.mock("../config/db", () => ({
@@ -98,6 +99,7 @@ jest.mock("../config/db", () => ({
 
 import axios from "axios";
 import db from "../config/db";
+import { emitOrgEntitlementsUpdated } from "../shared/entitlements/entitlements-events";
 import BillingController from "../controllers/billing-controller";
 import TeamMembersController from "../controllers/team-members-controller";
 import ProjectMembersController from "../controllers/project-members-controller";
@@ -220,6 +222,12 @@ describe("DirectPay checkout seat hold with concurrent invites", () => {
     // One lock for the checkout's recheck + hold; it is released before DirectPay is called.
     expect(mockState.lockEvents).toEqual(["acquire", "release"]);
     expect(mockState.hold).toBeNull();
+  });
+
+  it("tells open tabs to reload billing info after a successful activation", async () => {
+    jest.mocked(emitOrgEntitlementsUpdated).mockClear();
+    await checkoutWithConcurrentInvite(async () => undefined);
+    expect(emitOrgEntitlementsUpdated).toHaveBeenCalledWith("owner-1", "seat_checkout_hold_released");
   });
 
   it("cancels a past-due or suspended subscription that the activated one replaces", async () => {

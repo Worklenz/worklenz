@@ -1,6 +1,6 @@
 {
   "title": "AI 助手 (MCP)",
-  "subtitle": "将 Claude、、ChatGPT 及其他兼容 MCP 的 AI 助手连接到您的 Worklenz 工作区。",
+  "subtitle": "将 Claude、ChatGPT 及其他兼容 MCP 的 AI 助手连接到您的 Worklenz 工作区。",
   "endpoint": {
     "title": "MCP 服务器 URL",
     "description": "在您的 AI 助手的 MCP 设置中添加此 URL。系统将提示您登录并选择“只读”或“读写”权限。",
