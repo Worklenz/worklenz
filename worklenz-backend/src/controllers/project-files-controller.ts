@@ -285,7 +285,12 @@ export default class ProjectFilesController extends WorklenzControllerBase {
     const replacementKey = await getReplacementObjectKey(file.id);
     const keyToUse = replacementKey ?? ((await objectExists(newKey)) ? newKey : legacyKey);
 
-    const url = await createPresignedUrlWithClient(keyToUse, file.name);
+    const url = await createPresignedUrlWithClient(
+      keyToUse,
+      file.name,
+      3600,
+      req.query.inline === "true",
+    );
 
     return res
       .status(200)
