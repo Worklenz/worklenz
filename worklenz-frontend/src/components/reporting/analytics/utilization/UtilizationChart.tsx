@@ -22,8 +22,15 @@ import {
 } from '@/lib/reporting/chart-export';
 import { InChartEmptyState } from '../states/ReportStateViews';
 import type { UtilizationMemberRow } from '@/types/reporting/analytics-utilization.types';
+import ChartDataLabels from 'chartjs-plugin-datalabels';
 
-ChartJS.register(CategoryScale, LinearScale, BarElement, Legend, Tooltip);
+ChartJS.register(
+  CategoryScale,
+  LinearScale,
+  BarElement,
+  Legend,
+  Tooltip
+);
 
 export interface UtilizationChartHandle {
   toPngDataUrl: () => string | null;
@@ -71,6 +78,18 @@ export const UtilizationChart = forwardRef<UtilizationChartHandle, UtilizationCh
             backgroundColor: CAPACITY_COLOR,
             borderRadius: 3,
             maxBarThickness: 24,
+            datalabels: {
+              display: 'auto',
+              anchor: 'center',
+              align: 'center',
+              clamp: true,
+              formatter: (value: number) => Number(value.toFixed(1)).toString(),
+              color: '#585454',
+              font: {
+                weight: 'bold',
+                size: 12,
+              },
+            },
           },
           {
             label: t('utilLegendLogged', { defaultValue: 'Logged' }),
@@ -78,6 +97,17 @@ export const UtilizationChart = forwardRef<UtilizationChartHandle, UtilizationCh
             backgroundColor: LOGGED_COLOR,
             borderRadius: 3,
             maxBarThickness: 24,
+            datalabels: {
+              display: true,
+              anchor: 'center',
+              align: 'center',
+              formatter: (value: number) => Number(value.toFixed(1)).toString(),
+              color: '#585454',
+              font: {
+                weight: 'bold',
+                size: 12,
+              },
+            },
           },
         ],
       };
@@ -160,7 +190,13 @@ export const UtilizationChart = forwardRef<UtilizationChartHandle, UtilizationCh
 
     return (
       <div style={{ height: 360, width: '100%' }}>
-        <Chart ref={chartRef} type="bar" data={chartData} options={options} />
+        <Chart
+          ref={chartRef}
+          type="bar"
+          data={chartData}
+          options={options}
+          plugins={[ChartDataLabels]}
+        />
       </div>
     );
   }
