@@ -47,9 +47,10 @@ it.each([
   expect(await screen.findByText('home')).toBeInTheDocument();
 });
 
-it('treats a trailing slash as the same page', async () => {
+it('treats a trailing slash or different case as the same page', async () => {
   const router = renderDocs();
   await act(() => router.navigate('/docs/?doc=2'));
   await act(() => router.navigate('/docs'));
+  await act(() => router.navigate('/Docs'));
   expect(release).not.toHaveBeenCalled();
 });

@@ -2,8 +2,8 @@ import { useBlocker } from 'react-router-dom';
 
 import { releaseDocsEditors } from './docs-editor-release';
 
-// `/docs/` and `/docs` are the same page.
-const trimSlashes = (pathname: string) => pathname.replace(/\/+$/, '');
+// The router treats `/Docs/` and `/docs` as the same page.
+const normalize = (pathname: string) => pathname.replace(/\/+$/, '').toLowerCase();
 
 /**
  * Unmounts the docs editor before the route changes away, however that was started: a link,
@@ -11,7 +11,7 @@ const trimSlashes = (pathname: string) => pathname.replace(/\/+$/, '');
  */
 export const useReleaseDocsOnLeave = () => {
   useBlocker(({ currentLocation, nextLocation }) => {
-    if (trimSlashes(currentLocation.pathname) !== trimSlashes(nextLocation.pathname)) {
+    if (normalize(currentLocation.pathname) !== normalize(nextLocation.pathname)) {
       releaseDocsEditors();
     }
     return false;
