@@ -42,6 +42,7 @@
   "underline": "Sublinhado",
   "strike": "Rasurado",
   "inlineCode": "Código em linha",
+  "clearFormatting": "Limpar formatação",
   "heading1": "Título 1",
   "heading2": "Título 2",
   "heading3": "Título 3",
@@ -149,6 +150,8 @@
   "linkUnavailable": "Este link não está disponível",
   "linkUnavailableHelp": "Ele pode ter expirado ou sido desativado. Peça um novo link ao proprietário.",
   "publicEditing": "Documento compartilhado. Qualquer pessoa com este link pode editá-lo.",
+  "switchToLightMode": "Mudar para o modo claro",
+  "switchToDarkMode": "Mudar para o modo escuro",
   "publicViewing": "Documento compartilhado. Somente leitura.",
   "editRevoked": "Este link não permite mais edição. Suas últimas alterações não foram salvas; copie o que precisar."
 }

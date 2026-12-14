@@ -263,12 +263,19 @@ export const moveDocumentBlock = (
 };
 
 /** Native regular-list commands cannot replace taskItem nodes. Convert that wrapper explicitly. */
-export const toggleDocumentList = (editor: Editor, kind: 'bulletList' | 'numberedList') => {
+export const toggleDocumentList = (
+  editor: Editor,
+  kind: 'bulletList' | 'numberedList' | 'checklist'
+) => {
   const { $from } = editor.state.selection;
   for (let depth = $from.depth; depth > 0; depth--) {
     const node = $from.node(depth);
     if (!['bulletList', 'orderedList', 'taskList'].includes(node.type.name)) continue;
-    const desired = kind === 'numberedList' ? 'orderedList' : 'bulletList';
+    const desired = {
+      bulletList: 'bulletList',
+      numberedList: 'orderedList',
+      checklist: 'taskList',
+    }[kind];
     if (node.type.name !== desired) {
       turnBlockInto(editor, kind, {
         node,
@@ -280,5 +287,27 @@ export const toggleDocumentList = (editor: Editor, kind: 'bulletList' | 'numbere
     break;
   }
   if (kind === 'bulletList') editor.chain().focus().toggleBulletList().run();
-  else editor.chain().focus().toggleOrderedList().run();
+  else if (kind === 'numberedList') editor.chain().focus().toggleOrderedList().run();
+  else editor.chain().focus().toggleList('taskList', 'taskItem').run();
+};
+
+const chainOutOfLists = (editor: Editor) => {
+  const { $from } = editor.state.selection;
+  const chain = editor.chain().focus();
+  for (let depth = 1; depth <= $from.depth; depth++) {
+    const { name } = $from.node(depth).type;
+    if (name === 'listItem' || name === 'taskItem') chain.liftListItem(name);
+  }
+  return chain;
+};
+
+/** A list item cannot start with a heading, so lift the selected items out of their lists first. */
+export const toggleDocumentHeading = (editor: Editor, level: 1 | 2 | 3) => {
+  chainOutOfLists(editor).toggleHeading({ level }).run();
+};
+
+/** A quote starts with a paragraph, so lists and headings are unwrapped before quoting. */
+export const toggleDocumentQuote = (editor: Editor) => {
+  if (editor.isActive('blockquote')) editor.chain().focus().unsetBlockquote().run();
+  else chainOutOfLists(editor).setParagraph().setBlockquote().run();
 };

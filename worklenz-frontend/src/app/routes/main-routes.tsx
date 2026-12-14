@@ -252,6 +252,11 @@ const TeamLeadGuard = ({ children }: { children: React.ReactNode }) => {
   }
 };
 
+const LegacyDocsRedirect = () => {
+  const { search } = useLocation();
+  return <Navigate to={{ pathname: '/worklenz/docs', search }} replace />;
+};
+
 const FINANCE_BASE_PATH = '/worklenz/finance';
 
 // Finance is a business-plan feature. Rather than redirecting users without
@@ -404,6 +409,16 @@ const mainRoutes: RouteObject[] = [
         ],
       },
       {
+        path: 'docs',
+        element: (
+          <div className="h-[calc(100vh-52px)] overflow-auto p-6">
+            <Suspense fallback={<SuspenseFallback />}>
+              <TeamDocsPage />
+            </Suspense>
+          </div>
+        ),
+      },
+      {
         path: 'projects',
         element: <SimpleRailLayout surfaceKey="projects" />,
         children: [
@@ -456,14 +471,8 @@ const mainRoutes: RouteObject[] = [
               </Suspense>
             ),
           },
-          {
-            path: 'docs',
-            element: (
-              <Suspense fallback={<SuspenseFallback />}>
-                <TeamDocsPage />
-              </Suspense>
-            ),
-          },
+          // Docs lived in the Projects rail before; keeps saved links working.
+          { path: 'docs', element: <LegacyDocsRedirect /> },
           {
             path: 'templates',
             element: (

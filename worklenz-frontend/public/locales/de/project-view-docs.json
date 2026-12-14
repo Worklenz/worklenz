@@ -42,6 +42,7 @@
   "underline": "Unterstrichen",
   "strike": "Durchgestrichen",
   "inlineCode": "Inline-Code",
+  "clearFormatting": "Formatierung entfernen",
   "heading1": "Überschrift 1",
   "heading2": "Überschrift 2",
   "heading3": "Überschrift 3",
@@ -149,6 +150,8 @@
   "linkUnavailable": "Dieser Link ist nicht verfügbar",
   "linkUnavailableHelp": "Er ist möglicherweise abgelaufen oder wurde deaktiviert. Bitte den Eigentümer um einen neuen Link.",
   "publicEditing": "Geteiltes Dokument. Jeder mit diesem Link kann es bearbeiten.",
+  "switchToLightMode": "Zum hellen Modus wechseln",
+  "switchToDarkMode": "Zum dunklen Modus wechseln",
   "publicViewing": "Geteiltes Dokument. Nur Ansicht.",
   "editRevoked": "Mit diesem Link kann nicht mehr bearbeitet werden. Deine letzten Änderungen wurden nicht gespeichert; kopiere, was du brauchst."
 }

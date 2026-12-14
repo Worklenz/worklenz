@@ -132,7 +132,10 @@ const Navbar = () => {
       // If user has customizations, show only pinned routes + custom routes
       // Otherwise show all defaults
       if (pinnedRouteNames.length > 0) {
-        routes = routes.filter(route => pinnedRouteNames.includes(route.name));
+        // Docs moved here from the Projects rail, so older saved lists don't name it.
+        routes = routes.filter(
+          route => route.name === 'docs' || pinnedRouteNames.includes(route.name)
+        );
       }
 
       setNavRoutesList(routes);
