@@ -17,6 +17,7 @@ import { sendEmail } from "../shared/email";
 import { buildReceiptPdf } from "../shared/pdf";
 import { withTeamSeatLock } from "../shared/team-seat-lock";
 import { createSeatCheckoutHold, releaseSeatCheckoutHold } from "../shared/seat-checkout-hold";
+import { emitOrgEntitlementsUpdated } from "../shared/entitlements/entitlements-events";
 
 interface IDirectPaySessionOwner {
   userId: string | null;
@@ -1085,6 +1086,7 @@ export default class BillingController extends WorklenzControllerBase {
     // them; while the hold exists invites must fit the seats being bought. Activation can therefore
     // never store a seat limit below the active member count.
     let seatHoldId: string | null = null;
+    let subscriptionActivated = false;
     if (charge.perUser && charge.seats) {
       const seatsToHold = charge.seats;
       try {
@@ -1143,6 +1145,7 @@ export default class BillingController extends WorklenzControllerBase {
           seats: charge.seats,
           billingType: charge.billingType,
         });
+        subscriptionActivated = true;
       } else {
         console.warn("[payWithCard] Payment not successful — txnStatus:", txnStatus, "message:", decoded?.data?.transaction?.message);
       }
@@ -1157,6 +1160,9 @@ export default class BillingController extends WorklenzControllerBase {
     } finally {
       if (seatHoldId) {
         await releaseSeatCheckoutHold(seatHoldId, ownerId as string).catch(log_error);
+        if (!subscriptionActivated) {
+          await emitOrgEntitlementsUpdated(ownerId as string, "seat_checkout_hold_released");
+        }
       }
     }
   }
