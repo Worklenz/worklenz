@@ -26,6 +26,7 @@ import { DocsSaveState } from './use-docs-autosave';
 import { DocsLinkControl } from './DocsLinkControl';
 import { DocsDocumentEditor } from './DocsDocumentEditor';
 import { DocsFormatButtons } from './DocsFormatButtons';
+import { docsSurfaceVars } from './docs-surface-vars';
 import { DocsSuggestionMenu, DocsSuggestionMenuHandle } from './DocsSuggestionMenu';
 import { insertMention, loadMentionItems, MentionHandlers } from './docs-mentions';
 
@@ -168,21 +169,7 @@ const DocsEditor = ({
           ? token.colorWarning
           : token.colorSuccess;
 
-  const surfaceVars = {
-    color: token.colorText,
-    background: token.colorBgContainer,
-    ['--docs-link' as string]: token.colorPrimary,
-    ['--docs-text' as string]: token.colorText,
-    ['--docs-muted' as string]: token.colorTextSecondary,
-    ['--docs-hover' as string]: token.colorFillTertiary,
-    ['--docs-active' as string]: token.colorPrimaryBg,
-    ['--docs-border' as string]: token.colorBorderSecondary,
-    ['--docs-surface' as string]: token.colorBgContainer,
-    ['--docs-shadow' as string]: token.boxShadowSecondary,
-    ['--docs-code-bg' as string]: token.colorFillSecondary,
-    ['--docs-chip-bg' as string]: token.colorFillSecondary,
-    ['--docs-chip-border' as string]: token.colorBorderSecondary,
-  };
+  const surfaceVars = docsSurfaceVars(token);
 
   return (
     <Flex

@@ -36,6 +36,7 @@ import {
   scopeClause,
   seesAllProjects,
 } from "../services/project-documents/document-scope";
+import { keepOriginalVersion, recordVersion } from "../services/project-documents/document-versions";
 import { IPassportSession } from "../interfaces/passport-session";
 import {
   buildMultiProjectAssigneeScopeClause,
@@ -288,7 +289,7 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
     return diff;
   }
 
-  private static async resolveMentions(
+  public static async resolveMentions(
     documentId: string,
     scope: DocumentScope,
     reader: IPassportSession | undefined,
@@ -730,6 +731,10 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
         : null;
 
       const position = hasPosition && Number.isInteger(req.body.position) ? Number(req.body.position) : null;
+      // Moving or reordering a page leaves its text alone, so it adds no history.
+      const editsText = hasTitle || hasContent;
+      if (editsText) await keepOriginalVersion(client, documentId);
+
       await client.query(
         `UPDATE project_documents
          SET title = COALESCE($2, title),
@@ -750,6 +755,8 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
           userId,
         ]
       );
+
+      if (editsText) await recordVersion(client, documentId);
 
       return {
         projectId: current.project_id,

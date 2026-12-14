@@ -153,5 +153,16 @@
   "switchToLightMode": "Mudar para o modo claro",
   "switchToDarkMode": "Mudar para o modo escuro",
   "publicViewing": "Documento compartilhado. Somente leitura.",
-  "editRevoked": "Este link não permite mais edição. Suas últimas alterações não foram salvas; copie o que precisar."
+  "editRevoked": "Este link não permite mais edição. Suas últimas alterações não foram salvas; copie o que precisar.",
+  "versionHistory": "Histórico de versões",
+  "close": "Fechar",
+  "restoreVersion": "Restaurar esta versão",
+  "versionRestored": "Versão restaurada",
+  "restoreFailed": "Não foi possível restaurar esta versão. Recarregue a página e tente novamente.",
+  "historyFailed": "Não foi possível carregar o histórico de versões",
+  "historyEmpty": "Ainda não há histórico. As alterações feitas a partir de agora aparecem aqui.",
+  "publicLinkEditor": "Alguém com o link público",
+  "unknownEditor": "Desconhecido",
+  "currentVersion": "Atual",
+  "restoredFrom": "Restaurada de"
 }

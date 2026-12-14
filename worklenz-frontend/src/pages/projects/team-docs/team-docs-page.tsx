@@ -587,6 +587,10 @@ const TeamDocsContent = () => {
                   beforeMove={beforeMove}
                   onMoved={handleMoved}
                   onSharedChange={handleSharedChange}
+                  onRestored={document => {
+                    applyDocument(document, markClean);
+                    setReloadToken(value => value + 1);
+                  }}
                 />
               }
               title={title}
