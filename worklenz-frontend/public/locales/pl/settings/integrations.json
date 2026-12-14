@@ -96,7 +96,7 @@
   "manage": "Zarządzaj",
   "aiAssistants": {
     "title": "Asystenci AI (MCP)",
-    "description": "Połącz Claude, Cursor i innych asystentów AI zgodnych z MCP oraz zarządzaj aktywnym dostępem w obszarze roboczym.",
+    "description": "Połącz Claude, ChatGPT i innych asystentów AI zgodnych z MCP oraz zarządzaj aktywnym dostępem w obszarze roboczym.",
     "checkingStatus": "Sprawdzanie statusu",
     "statusUnavailable": "Status niedostępny",
     "guestUnavailable": "Niedostępne dla gości",
