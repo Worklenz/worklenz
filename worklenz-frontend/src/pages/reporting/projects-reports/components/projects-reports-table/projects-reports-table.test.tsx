@@ -63,6 +63,19 @@ describe('project report server sorting', () => {
     expect(dispatch).not.toHaveBeenCalledWith(fetchProjectHealth());
   });
 
+  it('does not retry project health fetch in a loop after a failed or empty response', () => {
+    const { rerender } = render(<ProjectsReportsTable />);
+    expect(dispatch).toHaveBeenCalledWith(fetchProjectHealth());
+    dispatch.mockClear();
+
+    reportState.projectHealthsLoading = true;
+    rerender(<ProjectsReportsTable />);
+    reportState.projectHealthsLoading = false;
+    rerender(<ProjectsReportsTable />);
+
+    expect(dispatch).not.toHaveBeenCalledWith(fetchProjectHealth());
+  });
+
   it.each([
     ['projectColumn', 'name'], ['lastActivityColumn', 'last_activity'],
     ['statusColumn', 'status_name'], ['priorityColumn', 'priority_name'],

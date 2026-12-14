@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo, useCallback, memo } from 'react';
+import { useEffect, useState, useMemo, useCallback, useRef, memo } from 'react';
 import {
   Button,
   ConfigProvider,
@@ -487,13 +487,24 @@ const ProjectsReportsTable = () => {
     [dispatch, pageSize]
   );
 
-  useEffect(() => {
-    if (!isLoading) dispatch(fetchProjectData());
+  const hasAttemptedStatusesFetchRef = useRef(false);
+  const hasAttemptedHealthFetchRef = useRef(false);
 
-    if (projectStatuses.length === 0 && !projectStatusesLoading) {
+  useEffect(() => {
+    if (
+      !hasAttemptedStatusesFetchRef.current &&
+      projectStatuses.length === 0 &&
+      !projectStatusesLoading
+    ) {
+      hasAttemptedStatusesFetchRef.current = true;
       dispatch(fetchProjectStatuses());
     }
-    if (projectHealths.length === 0 && !projectHealthsLoading) {
+    if (
+      !hasAttemptedHealthFetchRef.current &&
+      projectHealths.length === 0 &&
+      !projectHealthsLoading
+    ) {
+      hasAttemptedHealthFetchRef.current = true;
       dispatch(fetchProjectHealth());
     }
   }, [
@@ -502,6 +513,12 @@ const ProjectsReportsTable = () => {
     projectStatusesLoading,
     projectHealths.length,
     projectHealthsLoading,
+  ]);
+
+  useEffect(() => {
+    if (!isLoading) dispatch(fetchProjectData());
+  }, [
+    dispatch,
     searchQuery,
     selectedProjectStatuses,
     selectedProjectHealths,
