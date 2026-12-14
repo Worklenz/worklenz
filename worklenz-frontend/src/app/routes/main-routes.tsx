@@ -13,11 +13,14 @@ import FeatureUpgradePreview from '@/components/upgrade/FeatureUpgradePreview';
 import { useFinanceFeaturePreviews } from '@/components/upgrade/financeFeaturePreviews';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useReleaseDocsOnLeave } from '@/pages/projects/project-view-1/docs/use-release-docs-on-leave';
-import { InlineSuspenseFallback, SuspenseFallback } from '@/components/suspense-fallback/suspense-fallback';
+import { SuspenseFallback } from '@/components/suspense-fallback/suspense-fallback';
 import NavSurfaceIndexRedirect from '@/features/navigation/NavSurfaceIndexRedirect';
 import { useNavPreferences } from '@/features/navigation/useNavPreferences';
 import ChunkErrorHandler from '@/utils/chunk-error-handler';
 import { isTeamLeadRole } from '@/types/roles/role.types';
+import PlannerScheduleView from '@/features/schedule/PlannerScheduleView';
+import PlannerTimelineView from '@/features/schedule/PlannerTimelineView';
+import PlannerWorkloadView from '@/features/schedule/PlannerWorkloadView';
 import { ControlOutlined, CalendarOutlined, InboxOutlined, FileOutlined } from '@ant-design/icons';
 import GuestRedirect from '@/guards/GuestRedirect';
 import { isSessionGuest } from '@/utils/guest-session';
@@ -55,24 +58,6 @@ const ProjectList = lazy(
 );
 const PlannerLayout = lazy(
   ChunkErrorHandler.wrapLazyImport(() => import('@/pages/schedule/PlannerLayout'), 'PlannerLayout')
-);
-const PlannerScheduleView = lazy(
-  ChunkErrorHandler.wrapLazyImport(
-    () => import('@/features/schedule/PlannerScheduleView'),
-    'PlannerScheduleView'
-  )
-);
-const PlannerTimelineView = lazy(
-  ChunkErrorHandler.wrapLazyImport(
-    () => import('@/features/schedule/PlannerTimelineView'),
-    'PlannerTimelineView'
-  )
-);
-const PlannerWorkloadView = lazy(
-  ChunkErrorHandler.wrapLazyImport(
-    () => import('@/features/schedule/PlannerWorkloadView'),
-    'PlannerWorkloadView'
-  )
 );
 const TimeEntriesPage = lazy(
   ChunkErrorHandler.wrapLazyImport(
@@ -348,7 +333,7 @@ const mainRoutes: RouteObject[] = [
           {
             path: 'overview',
             element: (
-              <Suspense fallback={<InlineSuspenseFallback />}>
+              <Suspense fallback={<SuspenseFallback />}>
                 <HomeOverviewView />
               </Suspense>
             ),
@@ -356,7 +341,7 @@ const mainRoutes: RouteObject[] = [
           {
             path: 'my-tasks',
             element: (
-              <Suspense fallback={<InlineSuspenseFallback />}>
+              <Suspense fallback={<SuspenseFallback />}>
                 <HomeMyTasksView />
               </Suspense>
             ),
@@ -364,25 +349,27 @@ const mainRoutes: RouteObject[] = [
           {
             path: 'calendar',
             element: (
-              <div
-                style={{
-                  padding: '24px',
-                  height: '100%',
-                  boxSizing: 'border-box',
-                  display: 'flex',
-                  flexDirection: 'column',
-                }}
-              >
-                <Suspense fallback={<Skeleton active />}>
-                  <HomeCalendarView />
-                </Suspense>
-              </div>
+              <Suspense fallback={<SuspenseFallback />}>
+                <div
+                  style={{
+                    padding: '24px',
+                    height: '100%',
+                    boxSizing: 'border-box',
+                    display: 'flex',
+                    flexDirection: 'column',
+                  }}
+                >
+                  <Suspense fallback={<Skeleton active />}>
+                    <HomeCalendarView />
+                  </Suspense>
+                </div>
+              </Suspense>
             ),
           },
           {
             path: 'inbox',
             element: (
-              <Suspense fallback={<InlineSuspenseFallback />}>
+              <Suspense fallback={<SuspenseFallback />}>
                 <div style={{ height: '100%' }}>
                   <HomeInboxView />
                 </div>
@@ -392,7 +379,7 @@ const mainRoutes: RouteObject[] = [
           {
             path: 'log-time',
             element: (
-              <Suspense fallback={<InlineSuspenseFallback />}>
+              <Suspense fallback={<SuspenseFallback />}>
                 <HomeLogTime />
               </Suspense>
             ),
@@ -400,7 +387,7 @@ const mainRoutes: RouteObject[] = [
           {
             path: 'todo',
             element: (
-              <Suspense fallback={<InlineSuspenseFallback />}>
+              <Suspense fallback={<SuspenseFallback />}>
                 <div style={{ height: '100%' }}>
                   <HomeTodoList />
                 </div>
@@ -410,7 +397,7 @@ const mainRoutes: RouteObject[] = [
           {
             path: 'my-team',
             element: (
-              <Suspense fallback={<InlineSuspenseFallback />}>
+              <Suspense fallback={<SuspenseFallback />}>
                 <HomeMyTeam />
               </Suspense>
             ),
@@ -419,7 +406,7 @@ const mainRoutes: RouteObject[] = [
             path: 'add-client',
             element: (
               <AdminGuard>
-                <Suspense fallback={<InlineSuspenseFallback />}>
+                <Suspense fallback={<SuspenseFallback />}>
                   <HomeAddClient />
                 </Suspense>
               </AdminGuard>
@@ -548,7 +535,7 @@ const mainRoutes: RouteObject[] = [
       {
         path: 'planner',
         element: (
-          <Suspense fallback={<InlineSuspenseFallback />}>
+          <Suspense fallback={<SuspenseFallback />}>
             <AdminGuard>
               <PlannerLayout />
             </AdminGuard>
@@ -556,30 +543,9 @@ const mainRoutes: RouteObject[] = [
         ),
         children: [
           { index: true, element: <NavSurfaceIndexRedirect surfaceKey="planner" /> },
-          {
-            path: 'schedule',
-            element: (
-              <Suspense fallback={<InlineSuspenseFallback />}>
-                <PlannerScheduleView />
-              </Suspense>
-            ),
-          },
-          {
-            path: 'timeline',
-            element: (
-              <Suspense fallback={<InlineSuspenseFallback />}>
-                <PlannerTimelineView />
-              </Suspense>
-            ),
-          },
-          {
-            path: 'workload',
-            element: (
-              <Suspense fallback={<InlineSuspenseFallback />}>
-                <PlannerWorkloadView />
-              </Suspense>
-            ),
-          },
+          { path: 'schedule', element: <PlannerScheduleView /> },
+          { path: 'timeline', element: <PlannerTimelineView /> },
+          { path: 'workload', element: <PlannerWorkloadView /> },
         ],
       },
       {

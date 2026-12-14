@@ -1,3 +1,4 @@
+import RateCardSettings from '@/pages/settings/rate-card-settings/RateCardSettings';
 import {
   AppstoreOutlined,
   BankOutlined,
@@ -76,9 +77,6 @@ const OrganizationCurrencySettings = lazy(
 );
 
 const HelpSettings = lazy(() => import('@/pages/settings/help/help-settings'));
-const RateCardSettings = lazy(
-  () => import('@/pages/settings/rate-card-settings/RateCardSettings')
-);
 
 // type of menu item in settings sidebar
 type SettingMenuItem = {

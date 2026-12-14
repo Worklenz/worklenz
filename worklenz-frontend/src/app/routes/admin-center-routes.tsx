@@ -4,7 +4,7 @@ import { adminCenterItems } from '@/lib/admin-center-constants';
 import { Navigate } from 'react-router-dom';
 import { useAuthService } from '@/hooks/useAuth';
 import { useAuditLogPermissions } from '@/hooks/useAuditLogPermissions';
-import { InlineSuspenseFallback } from '@/components/suspense-fallback/suspense-fallback';
+import { SuspenseFallback } from '@/components/suspense-fallback/suspense-fallback';
 import AdminCenterLayout from '@/layouts/AdminCenterLayout';
 
 const AdminCenterGuard = ({ children }: { children: React.ReactNode }) => {
@@ -40,7 +40,7 @@ const adminCenterRoutes: RouteObject[] = [
       </AdminCenterGuard>
     ),
     children: adminCenterItems.map(item => {
-      const page = <Suspense fallback={<InlineSuspenseFallback />}>{item.element}</Suspense>;
+      const page = <Suspense fallback={<SuspenseFallback />}>{item.element}</Suspense>;
       return {
         path: item.endpoint,
         element: item.ownerOrAdminOnly ? <OwnerOrAdminRouteGuard>{page}</OwnerOrAdminRouteGuard> : page,

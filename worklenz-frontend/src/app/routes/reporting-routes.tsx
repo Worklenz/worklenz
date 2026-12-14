@@ -3,7 +3,7 @@ import React, { Suspense, lazy, type ReactNode } from 'react';
 import ReportingLayout from '@/layouts/ReportingLayout';
 import AnalyticsReportingLayout from '@/layouts/AnalyticsReportingLayout';
 import { ReportingMenuItems, reportingsItems } from '@/lib/reporting/reporting-constants';
-import { InlineSuspenseFallback } from '@/components/suspense-fallback/suspense-fallback';
+import { SuspenseFallback } from '@/components/suspense-fallback/suspense-fallback';
 import NavSurfaceIndexRedirect from '@/features/navigation/NavSurfaceIndexRedirect';
 import { ANALYTICS_BASE_PATH, flatAnalyticsNavItems } from '@/lib/reporting/analytics-nav';
 import { AnalyticsBusinessGate, AnalyticsFinanceGate } from '@/components/reporting/analytics/AnalyticsBusinessGate';
@@ -50,7 +50,7 @@ const flattenItems = (items: ReportingMenuItems[]): ReportingMenuItems[] => {
 const flattenedItems = flattenItems(reportingsItems);
 
 const withSuspense = (element: ReactNode) => (
-  <Suspense fallback={<InlineSuspenseFallback />}>{element}</Suspense>
+  <Suspense fallback={<SuspenseFallback />}>{element}</Suspense>
 );
 
 const ClassicReportingLayout = () => (

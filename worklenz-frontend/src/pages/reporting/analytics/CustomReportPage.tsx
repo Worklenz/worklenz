@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useDocumentTitle } from '@/hooks/useDoumentTItle';
 import { ReportPageShell } from '@/components/reporting/analytics';
 import { AnalyticsBusinessGate, AnalyticsFinanceGate } from '@/components/reporting/analytics/AnalyticsBusinessGate';
-import { InlineSuspenseFallback } from '@/components/suspense-fallback/suspense-fallback';
+import { SuspenseFallback } from '@/components/suspense-fallback/suspense-fallback';
 import {
   ANALYTICS_BASE_PATH,
   isBusinessAnalyticsReport,
@@ -91,7 +91,7 @@ const CustomReportPage: React.FC = () => {
   useDocumentTitle(title);
 
   if (isSyncing && !report) {
-    return <InlineSuspenseFallback />;
+    return <SuspenseFallback />;
   }
 
   if (!report && hasSyncError) {
@@ -105,7 +105,7 @@ const CustomReportPage: React.FC = () => {
   const Page = report.sourceKind ? REPORT_PAGE_BY_KIND[report.sourceKind] : undefined;
   if (Page) {
     const page = (
-      <Suspense fallback={<InlineSuspenseFallback />}>
+      <Suspense fallback={<SuspenseFallback />}>
         <Page customTemplateId={report.id} customTemplateName={report.name} />
       </Suspense>
     );
