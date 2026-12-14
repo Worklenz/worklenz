@@ -32,6 +32,7 @@ interface adminCenterState {
   isRedeemCodeDrawerOpen: boolean;
   isUpgradeModalOpen: boolean;
   upgradeModalVariant: UpgradeModalVariant;
+  upgradeModalSource: string;
   upgradePrompt: UpgradePromptState;
   loadingBillingInfo: boolean;
   billingInfo: IBillingAccountInfo | null;
@@ -56,6 +57,7 @@ const initialState: adminCenterState = {
   isRedeemCodeDrawerOpen: false,
   isUpgradeModalOpen: false,
   upgradeModalVariant: 'default',
+  upgradeModalSource: 'unknown',
   upgradePrompt: { open: false, title: '', description: '' },
   loadingBillingInfo: false,
   billingInfo: null,
@@ -196,17 +198,22 @@ const adminCenterSlice = createSlice({
         ? (state.isRedeemCodeDrawerOpen = false)
         : (state.isRedeemCodeDrawerOpen = true);
     },
-    toggleUpgradeModal: state => {
+    toggleUpgradeModal: (state, action: PayloadAction<string | undefined>) => {
       if (state.isUpgradeModalOpen) {
         state.isUpgradeModalOpen = false;
         state.upgradeModalVariant = 'default';
       } else {
         state.isUpgradeModalOpen = true;
+        state.upgradeModalSource = action.payload ?? 'unknown';
       }
     },
-    openUpgradeModal: (state, action: PayloadAction<UpgradeModalVariant | undefined>) => {
-      state.isUpgradeModalOpen = true;
-      state.upgradeModalVariant = action.payload || 'default';
+    openUpgradeModal: {
+      prepare: (variant?: UpgradeModalVariant, source = 'unknown') => ({ payload: variant, meta: { source } }),
+      reducer: (state, action: PayloadAction<UpgradeModalVariant | undefined, string, { source: string }>) => {
+        state.isUpgradeModalOpen = true;
+        state.upgradeModalVariant = action.payload || 'default';
+        state.upgradeModalSource = action.meta.source;
+      },
     },
     closeUpgradeModal: state => {
       state.isUpgradeModalOpen = false;

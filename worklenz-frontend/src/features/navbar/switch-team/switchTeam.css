@@ -83,18 +83,12 @@
   background-color: transparent !important;
 }
 
-.navbar-switch-team-dropdown
-  .switch-team-menu
-  .ant-dropdown-menu-item
-  .ant-dropdown-menu-title-content {
+.navbar-switch-team-dropdown .switch-team-menu .ant-dropdown-menu-item .ant-dropdown-menu-title-content {
   display: block;
   width: 100%;
 }
 
-.navbar-switch-team-dropdown
-  .switch-team-menu
-  .ant-dropdown-menu-item
-  .switch-team-card {
+.navbar-switch-team-dropdown .switch-team-menu .ant-dropdown-menu-item .switch-team-card {
   width: 100% !important;
   margin: 0;
   background-color: transparent !important;
@@ -105,28 +99,16 @@
   padding: 0 !important;
   background-color: transparent !important;
 }
+
 /* 2. Light Mode Hover (covers entire item) */
-.navbar-switch-team-dropdown
-  .switch-team-menu
-  .ant-dropdown-menu-item:hover
-  .switch-team-card,
-.navbar-switch-team-dropdown.theme-light
-  .switch-team-menu
-  .ant-dropdown-menu-item:hover
-  .switch-team-card {
+.navbar-switch-team-dropdown .switch-team-menu .ant-dropdown-menu-item:hover .switch-team-card,
+.navbar-switch-team-dropdown.theme-light .switch-team-menu .ant-dropdown-menu-item:hover .switch-team-card {
   background-color: rgba(22, 119, 255, 0.15) !important;
 }
 
 /* 3. Dark Mode Hover (covers entire item with visible translucent light tint) */
-[data-theme='dark']
-  .navbar-switch-team-dropdown
-  .switch-team-menu
-  .ant-dropdown-menu-item:hover
-  .switch-team-card,
-.navbar-switch-team-dropdown.theme-dark
-  .switch-team-menu
-  .ant-dropdown-menu-item:hover
-  .switch-team-card {
+[data-theme='dark'] .navbar-switch-team-dropdown .switch-team-menu .ant-dropdown-menu-item:hover .switch-team-card,
+.navbar-switch-team-dropdown.theme-dark .switch-team-menu .ant-dropdown-menu-item:hover .switch-team-card {
   background-color: rgba(255, 255, 255, 0.12) !important;
 }
 
@@ -138,6 +120,26 @@
 .navbar-switch-team-dropdown.theme-dark .switch-team-search {
   border-bottom-color: rgba(255, 255, 255, 0.12);
 }
+
 .switch-team-trigger {
   transition: background-color 0.2s ease;
+}
+
+/* Team role badge */
+.team-role-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Team row styling */
+.switch-team-card {
+  border-radius: 8px;
+  transition: background-color 0.15s ease;
 }

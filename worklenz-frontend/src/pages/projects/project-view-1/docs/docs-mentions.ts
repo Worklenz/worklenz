@@ -1,6 +1,7 @@
 import { Editor as TiptapEditor } from '@tiptap/core';
 import { MutableRefObject } from 'react';
 import { projectCommentsApiService } from '@/api/projects/comments/project-comments.api.service';
+import { teamDocumentsApiService } from '@/api/projects/docs/team-documents.api.service';
 import { tasksApiService } from '@/api/tasks/tasks.api.service';
 import { mentionStore } from './mention-store';
 import { DocsSuggestionItem, DocsSuggestionMenuHandle } from './DocsSuggestionMenu';
@@ -14,14 +15,29 @@ export interface MentionHandlers {
 }
 
 export const loadMentionItems = async (
-  projectId: string,
+  projectId: string | null,
   query: string,
   membersRef: MutableRefObject<Array<{ id: string; name: string }>>,
   memberGroup: string,
   taskGroup: string,
   kind: 'member' | 'task'
 ): Promise<DocsSuggestionItem[]> => {
-  if (!projectId) return [];
+  // A page without a project draws on the whole team.
+  if (!projectId) {
+    try {
+      const response = await teamDocumentsApiService.mentionTargets(kind, query.trim());
+      return (response.body || []).map(target => ({
+        id: `${kind}:${target.id}`,
+        entityId: target.id,
+        kind,
+        label: target.label,
+        detail: target.detail,
+        group: kind === 'member' ? memberGroup : taskGroup,
+      }));
+    } catch {
+      return [];
+    }
+  }
   if (kind === 'member') {
     try {
       if (membersRef.current.length === 0) {

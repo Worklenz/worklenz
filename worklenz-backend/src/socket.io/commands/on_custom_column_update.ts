@@ -8,6 +8,7 @@ import {
   IClearedDependentValue,
   validateDependentSelectionValue,
 } from "../../services/cascading-selection-service";
+import { isCustomColumnReadOnly } from "../../services/custom-field-quota";
 
 interface TaskCustomColumnUpdateData {
   task_id: string;
@@ -119,6 +120,28 @@ export const on_task_custom_column_update = async (_io: Server, socket: Socket, 
     const column = columnResult.rows[0];
     const columnId = column.id;
     const fieldType = column.field_type;
+
+    if (await isCustomColumnReadOnly(db, project_id, columnId)) {
+      // Revert the sender's optimistic update to the stored value.
+      const stored = await db.query(
+        `SELECT COALESCE(to_jsonb(text_value), to_jsonb(number_value), to_jsonb(date_value),
+                         to_jsonb(boolean_value), json_value::jsonb) AS value
+         FROM cc_column_values WHERE task_id = $1 AND column_id = $2 LIMIT 1`,
+        [task_id, columnId]
+      );
+      socket.emit(
+        SocketEvents.TASK_CUSTOM_COLUMN_UPDATE.toString(),
+        JSON.stringify({
+          task_id,
+          column_key,
+          value: stored.rows[0]?.value ?? null,
+          rejected: true,
+          error_code: "CUSTOM_FIELD_READ_ONLY",
+          message: "Upgrade to Business to edit values in this custom field.",
+        })
+      );
+      return;
+    }
     
     const normalizedPeopleValue =
       fieldType === "people" ? normalizePeopleCustomColumnValue(value) : null;

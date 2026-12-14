@@ -15,6 +15,8 @@ import { isIP } from "net";
 import { log_error } from "../shared/utils";
 import { sendEmail } from "../shared/email";
 import { buildReceiptPdf } from "../shared/pdf";
+import { withTeamSeatLock } from "../shared/team-seat-lock";
+import { createSeatCheckoutHold, releaseSeatCheckoutHold } from "../shared/seat-checkout-hold";
 
 interface IDirectPaySessionOwner {
   userId: string | null;
@@ -672,7 +674,7 @@ export default class BillingController extends WorklenzControllerBase {
 
   @HandleExceptions()
   public static async createCardAddSession(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
-    const { amount, doInitialPayment = false, plan } = req.body;
+    const { amount, doInitialPayment = false, plan, seats, billing_type } = req.body;
     const email = req.user?.email;
     const name = req.user?.name;
     const userId = req.user?.id;
@@ -713,7 +715,22 @@ export default class BillingController extends WorklenzControllerBase {
       return res.status(500).send(new ServerResponse(false, null, "DirectPay credentials are not configured"));
     }
 
-    const checkoutAmount = Number(amount || 10);
+    // A plan checkout is charged straight after the card is saved, so its amount comes from
+    // server-side pricing; only a bare "add payment method" session uses the client amount.
+    let planCharge: Awaited<ReturnType<typeof BillingController.resolveLkrPlanCharge>> | undefined;
+    if (plan) {
+      try {
+        planCharge = await this.resolveLkrPlanCharge(plan, "LKR", {
+          ownerId: ownerId as string,
+          seats,
+          billingType: billing_type,
+        });
+      } catch (err: any) {
+        return res.status(400).send(new ServerResponse(false, null, err?.message || "Unsupported plan"));
+      }
+    }
+
+    const checkoutAmount = planCharge ? planCharge.amount : Number(amount || 10);
     if (!Number.isFinite(checkoutAmount) || checkoutAmount <= 0) {
       return res.status(400).send(new ServerResponse(false, null, "Valid amount is required"));
     }
@@ -736,8 +753,10 @@ export default class BillingController extends WorklenzControllerBase {
       type: "CARD_ADD",
       order_id: orderId,
       currency: "LKR",
-      response_url: `${webhookBaseUrl}/directpay-webhook/card-response`,
-      return_url: `${frontendBaseUrl}/worklenz/admin-center/billing?dp_card_added=1`,
+      // DirectPay's server response (POSTed to response_url) has no order_id, so the order id rides
+      // in the URL: the webhook matches the checkout session by it instead of guessing.
+      response_url: `${webhookBaseUrl}/directpay-webhook/card-response?order_id=${encodeURIComponent(orderId)}`,
+      return_url: `${frontendBaseUrl}/worklenz/admin-center/billing?dp_card_added=1&dp_order=${encodeURIComponent(orderId)}`,
       first_name: firstName,
       email: email,
       description: "Worklenz - Add Payment Method",
@@ -767,16 +786,23 @@ export default class BillingController extends WorklenzControllerBase {
       await db.query(
         `
           INSERT INTO licensing_directpay_sessions (
-            order_id, user_id, owner_id, amount, currency, status, request_payload, plan_key
+            order_id, user_id, owner_id, amount, currency, status, request_payload, plan_key,
+            seats, billing_type
           )
-          VALUES ($1, $2, $3, $4, 'LKR', 'pending', $5, $6)
+          VALUES ($1, $2, $3, $4, 'LKR', 'pending', $5, $6, $7, $8)
           ON CONFLICT (order_id) DO UPDATE
           SET amount = EXCLUDED.amount,
               request_payload = EXCLUDED.request_payload,
               plan_key = EXCLUDED.plan_key,
+              seats = EXCLUDED.seats,
+              billing_type = EXCLUDED.billing_type,
               updated_at = CURRENT_TIMESTAMP
         `,
-        [orderId, userId, ownerId, checkoutAmount, JSON.stringify(requestPayload), plan || null]
+        [
+          orderId, userId, ownerId, checkoutAmount, JSON.stringify(requestPayload), plan || null,
+          planCharge?.perUser ? planCharge.seats : null,
+          planCharge?.perUser ? planCharge.billingType : null,
+        ]
       );
       console.log(`[createCardAddSession] session upserted — orderId=${orderId} plan_key=${plan || null}`);
 
@@ -981,7 +1007,9 @@ export default class BillingController extends WorklenzControllerBase {
    */
   @HandleExceptions()
   public static async payWithCard(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
-    const { wallet_id, card_id, order_id, plan } = req.body;
+    const { wallet_id, card_id, order_id, plan, seats, billing_type } = req.body;
+    const userId = req.user?.id;
+    const ownerId = req.user?.owner_id || userId;
     console.log("[payWithCard] Request — wallet_id:", wallet_id, "card_id:", card_id, "order_id:", order_id, "plan:", plan);
 
     if (!wallet_id || !card_id || !order_id) {
@@ -993,9 +1021,13 @@ export default class BillingController extends WorklenzControllerBase {
     // Never trust the client-supplied amount/currency. Derive the charge from
     // server-side pricing for the requested plan and reject unsupported
     // plans/currencies before charging or activating a subscription.
-    let charge: { tierName: string; amount: number; currency: string };
+    let charge: Awaited<ReturnType<typeof BillingController.resolveLkrPlanCharge>>;
     try {
-      charge = await this.resolveLkrPlanCharge(plan, req.body.currency);
+      charge = await this.resolveLkrPlanCharge(plan, req.body.currency, {
+        ownerId: ownerId as string,
+        seats,
+        billingType: billing_type,
+      });
     } catch (err: any) {
       console.warn("[payWithCard] Rejected — invalid plan/currency:", err?.message);
       return res.status(400).send(new ServerResponse(false, null,
@@ -1031,8 +1063,6 @@ export default class BillingController extends WorklenzControllerBase {
     console.log("[payWithCard] signature:", signature);
 
     // Idempotency guard: block charge if subscription is active and already paid this month
-    const userId = req.user?.id;
-    const ownerId = req.user?.owner_id || userId;
     const recentPaymentResult = await db.query(
       `SELECT lp.id
        FROM licensing_lkr_payments lp
@@ -1048,6 +1078,29 @@ export default class BillingController extends WorklenzControllerBase {
     if (recentPaymentResult.rows.length > 0) {
       console.warn("[payWithCard] Blocked duplicate charge — active subscription with recent payment for ownerId:", ownerId);
       return res.status(200).send(new ServerResponse(false, null, "A payment was already processed recently. Please wait before retrying."));
+    }
+
+    // Per-user plans: reserve the seats being bought while the card is charged. The check and the
+    // hold run under the owner's seat lock, which invites also take, so no invite can commit between
+    // them; while the hold exists invites must fit the seats being bought. Activation can therefore
+    // never store a seat limit below the active member count.
+    let seatHoldId: string | null = null;
+    if (charge.perUser && charge.seats) {
+      const seatsToHold = charge.seats;
+      try {
+        seatHoldId = await withTeamSeatLock(req.user?.team_id ?? "", async () => {
+          await this.resolveLkrPlanCharge(plan, req.body.currency, {
+            ownerId: ownerId as string,
+            seats,
+            billingType: billing_type,
+          });
+          return createSeatCheckoutHold(ownerId as string, seatsToHold);
+        });
+      } catch (err: any) {
+        console.warn("[payWithCard] Rejected — seats no longer cover active users:", err?.message);
+        return res.status(400).send(new ServerResponse(false, null,
+          err?.message || "Unable to reserve seats. Please try again."));
+      }
     }
 
     try {
@@ -1085,7 +1138,11 @@ export default class BillingController extends WorklenzControllerBase {
         );
         console.log("[payWithCard] Payment SUCCESS — recorded in DB");
 
-        await this.activateLkrSubscription(ownerId as string, plan, parseFloat(String(amount)));
+        await this.activateLkrSubscription(ownerId as string, plan, parseFloat(String(amount)), {
+          perUser: charge.perUser,
+          seats: charge.seats,
+          billingType: charge.billingType,
+        });
       } else {
         console.warn("[payWithCard] Payment not successful — txnStatus:", txnStatus, "message:", decoded?.data?.transaction?.message);
       }
@@ -1097,18 +1154,54 @@ export default class BillingController extends WorklenzControllerBase {
       console.error("[payWithCard] axios error:", error?.response?.status, error?.response?.data);
       return res.status(500).send(new ServerResponse(false, null,
         error?.response?.data?.message || "Failed to process payment"));
+    } finally {
+      if (seatHoldId) {
+        await releaseSeatCheckoutHold(seatHoldId, ownerId as string).catch(log_error);
+      }
     }
   }
 
   /**
-   * Resolves the authoritative monthly charge for an LKR plan from server-side
-   * pricing. Rejects unsupported plans/currencies so the client cannot dictate
-   * the amount it is billed.
+   * A tier is sold per user once its monthly per-user price is set; until then it keeps the legacy
+   * flat monthly price. Turning per-user pricing on is a data change, not a deployment.
+   */
+  private static isPerUserTier(row: { monthly_per_user_price?: unknown } | undefined): boolean {
+    return Number(row?.monthly_per_user_price) > 0;
+  }
+
+  private static toLkrTierPricing(row: Record<string, unknown> | undefined, fallbackName: string) {
+    const perUser = BillingController.isPerUserTier(row);
+    const maxUsers = Number(row?.max_users);
+    return {
+      display_name: (row?.display_name as string) || fallbackName,
+      // Legacy flat monthly price; stays 0 for per-user tiers.
+      price: row && !perUser ? Number(row.monthly_base_price || 0) : 0,
+      per_user: perUser,
+      monthly_per_user_price: perUser ? Number(row?.monthly_per_user_price) : 0,
+      annual_per_user_price: perUser ? Number(row?.annual_per_user_price || 0) : 0,
+      max_users: Number.isFinite(maxUsers) && maxUsers > 0 ? maxUsers : null,
+    };
+  }
+
+  /**
+   * Resolves the authoritative charge for an LKR plan from server-side pricing. Rejects unsupported
+   * plans/currencies/seat counts so the client cannot dictate the amount it is billed.
+   *
+   * Per-user tiers charge seats x the per-user price of the chosen billing period; legacy flat tiers
+   * ignore seats and billing period and charge the monthly base price.
    */
   private static async resolveLkrPlanCharge(
     planKey: string | undefined,
-    currency: string | undefined
-  ): Promise<{ tierName: string; amount: number; currency: string }> {
+    currency: string | undefined,
+    options: { ownerId?: string; seats?: unknown; billingType?: unknown } = {}
+  ): Promise<{
+    tierName: string;
+    amount: number;
+    currency: string;
+    perUser: boolean;
+    seats: number | null;
+    billingType: "month" | "year";
+  }> {
     const normalizedCurrency = (currency || "LKR").toUpperCase();
     if (normalizedCurrency !== "LKR") {
       throw new Error(`Unsupported currency: ${normalizedCurrency}`);
@@ -1122,24 +1215,59 @@ export default class BillingController extends WorklenzControllerBase {
     const tierName = planKey === "pro" ? "pro" : "business";
 
     const pricingResult = await db.query(
-      `SELECT monthly_base_price
+      `SELECT monthly_base_price, monthly_per_user_price, annual_per_user_price, max_users
          FROM licensing_custom_plan_pricing
         WHERE tier_name = $1 AND currency = 'LKR' AND is_active = TRUE
         LIMIT 1`,
       [tierName]
     );
-    const price = Number(pricingResult.rows[0]?.monthly_base_price);
-    if (!Number.isFinite(price) || price <= 0) {
-      throw new Error(`No active LKR pricing found for plan: ${tierName}`);
+    const row = pricingResult.rows[0];
+
+    if (!BillingController.isPerUserTier(row)) {
+      const price = Number(row?.monthly_base_price);
+      if (!Number.isFinite(price) || price <= 0) {
+        throw new Error(`No active LKR pricing found for plan: ${tierName}`);
+      }
+      return { tierName, amount: price, currency: "LKR", perUser: false, seats: null, billingType: "month" };
     }
 
-    return { tierName, amount: price, currency: "LKR" };
+    const billingType = options.billingType === "year" ? "year" : options.billingType === "month" ? "month" : undefined;
+    if (!billingType) {
+      throw new Error("A billing period (month or year) is required");
+    }
+    const unitPrice = Number(billingType === "year" ? row.annual_per_user_price : row.monthly_per_user_price);
+    if (!Number.isFinite(unitPrice) || unitPrice <= 0) {
+      throw new Error(`Yearly billing is not available for plan: ${tierName}`);
+    }
+
+    const seats = Number(options.seats);
+    if (!Number.isInteger(seats) || seats < 1) {
+      throw new Error("A valid number of users is required");
+    }
+    const maxUsers = Number(row.max_users);
+    if (Number.isFinite(maxUsers) && maxUsers > 0 && seats > maxUsers) {
+      throw new Error(`The ${tierName} plan supports up to ${maxUsers} users`);
+    }
+    if (options.ownerId) {
+      const members = await getActiveTeamMemberCount(options.ownerId);
+      const activeUsers = (Number(members?.user_count) || 0) + (Number(members?.free_count) || 0);
+      if (seats < activeUsers) {
+        throw new Error(`Seats cannot be fewer than your ${activeUsers} active users`);
+      }
+    }
+
+    return { tierName, amount: unitPrice * seats, currency: "LKR", perUser: true, seats, billingType };
   }
 
   private static async activateLkrSubscription(
     ownerId: string,
     planKey: string | undefined,
-    amount: number
+    amount: number,
+    plan: { perUser: boolean; seats: number | null; billingType: "month" | "year" } = {
+      perUser: false,
+      seats: null,
+      billingType: "month",
+    }
   ): Promise<void> {
     // 'startup' is the UI key for the business tier; both map to ANNUAL_BUSINESS license type
     const tierName = planKey === "pro" ? "pro" : "business";
@@ -1157,29 +1285,47 @@ export default class BillingController extends WorklenzControllerBase {
       throw new Error(`No active pricing tier found for plan: ${tierName}`);
     }
     const planTierId = pricing.id;
-    const userLimit = pricing.max_users || pricing.included_users;
+    // Per-user plans are limited to the seats that were paid for; flat plans keep the tier's cap.
+    const userLimit = plan.perUser && plan.seats ? plan.seats : pricing.max_users || pricing.included_users;
+    const billingType = plan.billingType;
+    const periodMonths = billingType === "year" ? 12 : 1;
+    const pricingModel = plan.perUser ? "per_user" : "flat";
 
     console.log(`[activateLkrSubscription] planKey=${planKey} tierName=${tierName} planTierId=${planTierId} userLimit=${userLimit} amount=${amount}`);
 
     // Extend existing active/pending subscription or create a new one
     const existingResult = await db.query(
-      `SELECT id, end_date FROM licensing_custom_subs
+      `SELECT id, end_date, user_limit, billing_type, pricing_model, plan_tier_id FROM licensing_custom_subs
        WHERE user_id = $1 AND status IN ('active', 'pending')
        ORDER BY created_at DESC LIMIT 1`,
       [ownerId]
     );
 
+    let activeSubscriptionId: string | undefined;
     if (existingResult.rows.length > 0) {
       const existing = existingResult.rows[0];
-      const newEndDate = existing.end_date && new Date(existing.end_date) > new Date()
-        ? `(DATE '${existing.end_date}' + INTERVAL '1 month')`
-        : "(CURRENT_DATE + INTERVAL '1 month')";
+      activeSubscriptionId = existing.id;
+      // Paid time is only carried over for a plain renewal of the same terms. A change of seats,
+      // period, model or plan restarts the term from today: extending the old end date would give
+      // the new (larger) terms for time that was only paid at the old ones.
+      const isSameTerms =
+        Number(existing.user_limit) === Number(userLimit) &&
+        existing.billing_type === billingType &&
+        (existing.pricing_model ?? "flat") === pricingModel &&
+        existing.plan_tier_id === planTierId;
+      const startsFromEndDate =
+        isSameTerms && existing.end_date && new Date(existing.end_date) > new Date();
+      const newEndDate = startsFromEndDate
+        ? "(end_date + make_interval(months => $6))"
+        : "(CURRENT_DATE + make_interval(months => $6))";
       await db.query(
         `UPDATE licensing_custom_subs
          SET status = 'active',
              rate = $2,
              plan_tier_id = $3,
              user_limit = $4,
+             billing_type = $7,
+             pricing_model = $8,
              end_date = ${newEndDate},
              next_billing_date = ${newEndDate},
              auto_renew = TRUE,
@@ -1190,32 +1336,52 @@ export default class BillingController extends WorklenzControllerBase {
              payment_gateway_id = (SELECT id FROM licensing_payment_gateways WHERE name = 'directpay'),
              card_id = (SELECT id FROM licensing_directpay_cards WHERE user_id = $1 AND is_active = TRUE ORDER BY created_at DESC LIMIT 1)
          WHERE id = $5`,
-        [ownerId, amount, planTierId, userLimit, existing.id]
+        [ownerId, amount, planTierId, userLimit, existing.id, periodMonths, billingType, pricingModel]
       );
       console.log(`[activateLkrSubscription] Extended existing subscription=${existing.id} new_end_date=${newEndDate}`);
     } else {
       const insertResult = await db.query(
         `INSERT INTO licensing_custom_subs
-           (user_id, billing_type, currency, rate, end_date, next_billing_date, user_limit, plan_tier_id, status, auto_renew, payment_gateway_id, card_id)
+           (user_id, billing_type, currency, rate, end_date, next_billing_date, user_limit, plan_tier_id, status, auto_renew, payment_gateway_id, card_id, pricing_model)
          VALUES (
-           $1, 'month', 'LKR', $2,
-           CURRENT_DATE + INTERVAL '1 month',
-           CURRENT_DATE + INTERVAL '1 month',
+           $1, $5, 'LKR', $2,
+           CURRENT_DATE + make_interval(months => $6),
+           CURRENT_DATE + make_interval(months => $6),
            $3, $4, 'active', TRUE,
            (SELECT id FROM licensing_payment_gateways WHERE name = 'directpay'),
-           (SELECT id FROM licensing_directpay_cards WHERE user_id = $1 AND is_active = TRUE ORDER BY created_at DESC LIMIT 1)
+           (SELECT id FROM licensing_directpay_cards WHERE user_id = $1 AND is_active = TRUE ORDER BY created_at DESC LIMIT 1),
+           $7
          ) RETURNING id`,
-        [ownerId, amount, userLimit, planTierId]
+        [ownerId, amount, userLimit, planTierId, billingType, periodMonths, pricingModel]
       );
+      activeSubscriptionId = insertResult.rows[0]?.id;
       console.log(`[activateLkrSubscription] Created new subscription=${insertResult.rows[0]?.id} for owner=${ownerId}`);
     }
+
+    // A past-due or suspended subscription this checkout replaces must stop being billed: the
+    // license manager's retry job would otherwise keep charging it and reactivate it next to the new
+    // one. Kept in step with the license manager's DirectPayController.retireReplacedSubscriptions.
+    if (activeSubscriptionId) await db.query(
+      `UPDATE licensing_custom_subs
+          SET status = 'cancelled',
+              auto_renew = FALSE,
+              next_retry_date = NULL,
+              cancellation_reason = 'Replaced by a new subscription',
+              cancelled_at = CURRENT_TIMESTAMP
+        WHERE user_id = $1
+          AND id <> $2
+          AND status IN ('past_due', 'suspended')`,
+      [ownerId, activeSubscriptionId]
+    );
 
     // Pro tier → ANNUAL_PRO, Business tier → ANNUAL_BUSINESS
     const licenseTypeKey = tierName === 'pro' ? 'ANNUAL_PRO' : 'ANNUAL_BUSINESS';
     const orgUpdateResult = await db.query(
       `UPDATE organizations
        SET license_type_id = (SELECT id FROM sys_license_types WHERE key = $2),
-           subscription_status = 'active'
+           subscription_status = 'active',
+           -- The billing page uses this flag to show the DirectPay charge, seats and card.
+           is_lkr_billing = TRUE
        WHERE user_id = $1
        RETURNING license_type_id`,
       [ownerId, licenseTypeKey]
@@ -1287,6 +1453,37 @@ export default class BillingController extends WorklenzControllerBase {
       console.error('[downloadLkrReceipt] PDF error:', pdfErr);
       return res.status(500).send(new ServerResponse(false, null, 'Failed to generate receipt'));
     }
+  }
+
+  /**
+   * The owner's current DirectPay subscription as the billing page describes it: what is charged
+   * each period, for how many users, and when it renews. Null when there is none.
+   */
+  @HandleExceptions()
+  public static async getLkrSubscription(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
+    const ownerId = req.user?.owner_id || req.user?.id;
+    const result = await db.query(
+      `SELECT cs.status, cs.billing_type, cs.currency, cs.rate::NUMERIC AS rate, cs.user_limit,
+              COALESCE(cs.pricing_model, 'flat') AS pricing_model,
+              cs.end_date, cs.next_billing_date, cs.auto_renew,
+              c.card_number_masked, c.card_brand
+         FROM licensing_custom_subs cs
+         LEFT JOIN licensing_directpay_cards c ON c.id = cs.card_id
+        WHERE cs.user_id = $1 AND cs.status IN ('active', 'past_due', 'suspended', 'cancelling', 'pending')
+        ORDER BY cs.created_at DESC
+        LIMIT 1`,
+      [ownerId]
+    );
+    const row = result.rows[0];
+    if (!row) return res.status(200).send(new ServerResponse(true, null));
+
+    return res.status(200).send(
+      new ServerResponse(true, {
+        ...row,
+        rate: Number(row.rate),
+        user_limit: row.user_limit === null ? null : Number(row.user_limit),
+      })
+    );
   }
 
   @HandleExceptions()
@@ -1482,14 +1679,8 @@ export default class BillingController extends WorklenzControllerBase {
         display_name: 'Free',
         price: 0,
       },
-      pro: {
-        display_name: proRow?.display_name || 'Pro',
-        price: proRow ? Number(proRow.monthly_base_price || 0) : 0,
-      },
-      business: {
-        display_name: businessRow?.display_name || 'Business',
-        price: businessRow ? Number(businessRow.monthly_base_price || 0) : 0,
-      },
+      pro: BillingController.toLkrTierPricing(proRow, 'Pro'),
+      business: BillingController.toLkrTierPricing(businessRow, 'Business'),
     };
 
     // Log warning if using fallback pricing

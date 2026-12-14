@@ -1,4 +1,5 @@
 import { planLiftsLtdMemberLimit } from "../shared/entitlements/gates";
+import { revokeConnectionsForTeamMember, revokeConnectionsForUserInTeam } from "../mcp/connections";
 import moment from "moment";
 import Excel from "exceljs";
 import crypto from "crypto";
@@ -26,8 +27,9 @@ import {
 } from "../shared/constants";
 import { checkTeamSubscriptionStatus } from "../shared/paddle-utils";
 import { updateUsers } from "../shared/paddle-requests";
-import { getTeamMemberSeatLimit } from "../shared/subscription-limits";
+import { getPerUserCustomSeats, getTeamMemberSeatLimit, hasPendingCheckoutSeats, shouldEnforceSeatLimit } from "../shared/subscription-limits";
 import { withTeamSeatLock } from "../shared/team-seat-lock";
+import { getReactivationSeatIncrement, hasCountedSeat } from "../shared/seat-identity";
 import { isSelfHostedDeployment } from "../shared/deployment-mode";
 import {
   canAssignRole,
@@ -62,6 +64,50 @@ import {
   logTeamMemberEvent,
 } from "../services/team-member-audit.service";
 import { AUDIT_EVENT_TYPE } from "../shared/audit-log-constants";
+
+/**
+ * Running timers must not outlive membership: the socket guard rejects stop/discard for inactive
+ * members, and a reactivated member's timer would otherwise count the revoked period.
+ * Discards (does not log) the member's timers on tasks in their team.
+ */
+interface IDiscardedTimers {
+  userId: string;
+  taskIds: string[];
+}
+
+async function discardTimersForTeamMember(
+  teamMemberId: string,
+  client: { query: (q: string, v: unknown[]) => Promise<{ rows: Array<{ task_id: string; user_id: string }> }> }
+): Promise<IDiscardedTimers> {
+  const result = await client.query(
+    `DELETE FROM task_timers tt
+      USING team_members tm, tasks t, projects p
+      WHERE tm.id = $1
+        AND tt.user_id = tm.user_id
+        AND t.id = tt.task_id
+        AND p.id = t.project_id
+        AND p.team_id = tm.team_id
+      RETURNING tt.task_id, tt.user_id;`,
+    [teamMemberId]
+  );
+  return { userId: result.rows[0]?.user_id ?? "", taskIds: result.rows.map(r => r.task_id) };
+}
+
+/**
+ * Tells the member's open clients their timers were discarded so the UI stops ticking.
+ * Call only after the transaction that deleted the timers has committed.
+ */
+function notifyDiscardedTimers(discarded: IDiscardedTimers) {
+  if (!discarded.userId) return;
+  for (const taskId of discarded.taskIds) {
+    // The user room reaches every open tab; users.socket_id only holds the latest one.
+    IO.emitToRoom(`user:${discarded.userId}`, SocketEvents.TASK_TIMER_STOP, {
+      id: taskId,
+      task_id: taskId,
+      discarded: true,
+    });
+  }
+}
 
 export default class TeamMembersController extends WorklenzControllerBase {
   private static async isSelfMemberInTeam(
@@ -213,6 +259,31 @@ export default class TeamMembersController extends WorklenzControllerBase {
     return null;
   }
 
+  /**
+   * Seats an invite would add: distinct, trimmed, lowercased emails that do not already hold a
+   * counted seat under the owner. Addresses already in the target team add none (create_team_member
+   * skips them); an address that is only a guest elsewhere still takes a seat.
+   */
+  private static async countNewSeatIdentities(
+    ownerId: string | undefined,
+    teamId: string,
+    emails: unknown,
+  ): Promise<number> {
+    if (!Array.isArray(emails) || !emails.length) return 1;
+    const distinct = [...new Set(emails.map(e => String(e ?? "").trim().toLowerCase()).filter(Boolean))];
+    if (!ownerId) return distinct.length || 1;
+    let count = 0;
+    for (const email of distinct) {
+      const inTargetTeam = await db.query(
+        `SELECT 1 FROM team_member_info_view WHERE team_id = $1::UUID AND LOWER(email) = $2 LIMIT 1;`,
+        [teamId, email],
+      );
+      if (inTargetTeam.rowCount) continue;
+      if (!(await hasCountedSeat(ownerId, email))) count++;
+    }
+    return count;
+  }
+
   public static async checkIfUserAlreadyExists(
     owner_id: string,
     email: string,
@@ -222,7 +293,8 @@ export default class TeamMembersController extends WorklenzControllerBase {
     const q = `SELECT EXISTS(SELECT tmi.team_member_id
               FROM team_member_info_view AS tmi
                        JOIN teams AS t ON tmi.team_id = t.id
-              WHERE tmi.email = $1::TEXT
+              WHERE LOWER(tmi.email) = LOWER($1::TEXT)
+                AND tmi.active = true
                 AND t.user_id = $2::UUID);`;
     const result = await db.query(q, [email, owner_id]);
 
@@ -367,6 +439,10 @@ export default class TeamMembersController extends WorklenzControllerBase {
   ): Promise<IWorkLenzResponse> {
     req.body.team_id = req.user?.team_id || null;
 
+    // The seat check and the member insert run under the owner's seat lock so concurrent
+    // invites cannot both take the last seat.
+    return withTeamSeatLock(req.body.team_id ?? "", async () => {
+
     const requestedRoleName =
       req.body.role_name ||
       (req.body.is_admin ? TEAM_ROLE_NAMES.ADMIN : TEAM_ROLE_NAMES.MEMBER);
@@ -489,9 +565,7 @@ export default class TeamMembersController extends WorklenzControllerBase {
     if (subscriptionData.team_member_limit_override !== true) {
       // Check Business plan limits first - Business plans override AppSumo lifetime limits
       if (
-        !subscriptionData.is_credit &&
-        !subscriptionData.is_custom &&
-        subscriptionData.subscription_status === "active"
+        shouldEnforceSeatLimit(subscriptionData)
       ) {
         const updatedCount =
           parseInt(subscriptionData.current_count) + incrementBy;
@@ -682,6 +756,7 @@ export default class TeamMembersController extends WorklenzControllerBase {
           `Your teammates will get an email that gives them access to your team.`,
         ).withTitle("Invitations sent"),
       );
+    });
   }
 
   @HandleExceptions()
@@ -1307,7 +1382,7 @@ export default class TeamMembersController extends WorklenzControllerBase {
     // captured before remove_team_member() runs so the audit
     // description below still has a readable identity for the member being removed.
     const removedMemberInfoResult = await db.query(
-      `SELECT name, email FROM team_member_info_view WHERE team_member_id = $1`,
+      `SELECT name, email, (SELECT user_id FROM team_members WHERE id = $1) AS user_id FROM team_member_info_view WHERE team_member_id = $1`,
       [id]
     );
     const removedMemberInfo = removedMemberInfoResult.rows[0];
@@ -1319,8 +1394,11 @@ export default class TeamMembersController extends WorklenzControllerBase {
 
     const client = await db.pool.connect();
     let result;
+    let removedTimers: IDiscardedTimers = { userId: "", taskIds: [] };
     try {
       await client.query("BEGIN");
+      // Before the membership row goes: the guard rejects timer stop/discard once the member is gone.
+      removedTimers = await discardTimersForTeamMember(id, client);
       result = await client.query(q, [id, req.user?.id, req.user?.team_id]);
 
       // An outdated remove_team_member() definition can return normally without
@@ -1338,7 +1416,12 @@ export default class TeamMembersController extends WorklenzControllerBase {
           );
       }
 
+      if (removedMemberInfo?.user_id && req.user?.team_id) {
+        await revokeConnectionsForUserInTeam(removedMemberInfo.user_id, req.user.team_id, req.user.id, client);
+      }
+
       await client.query("COMMIT");
+      notifyDiscardedTimers(removedTimers);
     } catch (error) {
       await client.query("ROLLBACK");
       throw error;
@@ -2161,7 +2244,7 @@ export default class TeamMembersController extends WorklenzControllerBase {
     const teamId = req.user?.team_id;
     // Reactivation checks the free seats and then flips the member; hold the team's lock across
     // both so it cannot race with an invite taking the last seat.
-    if (!teamId || req.query.active !== "true") return this.toggleMemberActive(req, res);
+    if (!teamId) return this.toggleMemberActive(req, res);
     return withTeamSeatLock(teamId, () => this.toggleMemberActive(req, res));
   }
 
@@ -2222,13 +2305,13 @@ export default class TeamMembersController extends WorklenzControllerBase {
 
         // Check Business plan limits first - Business plans override AppSumo lifetime limits
         if (
-          !subscriptionData.is_credit &&
-          !subscriptionData.is_custom &&
-          subscriptionData.subscription_status === "active"
+          shouldEnforceSeatLimit(subscriptionData)
         ) {
           const effectiveUserLimit = getTeamMemberSeatLimit(subscriptionData);
-          if (currentCount + 1 > effectiveUserLimit) {
-            const requiredSeats = currentCount + 1 - effectiveUserLimit;
+          // No new seat when the email is already counted through another active membership.
+          const seatIncrement = await getReactivationSeatIncrement(req.params.id);
+          if (currentCount + seatIncrement > effectiveUserLimit) {
+            const requiredSeats = currentCount + seatIncrement - effectiveUserLimit;
             const obj = {
               seats_enough: false,
               required_count: requiredSeats,
@@ -2268,18 +2351,35 @@ export default class TeamMembersController extends WorklenzControllerBase {
         }
       }
 
-      if (status.active) {
-        const updateQ1 = `UPDATE users
-              SET active_team = (SELECT id FROM teams WHERE user_id = users.id ORDER BY created_at DESC LIMIT 1)
-              WHERE id = (SELECT user_id FROM team_members WHERE id = $1 AND active IS TRUE LIMIT 1);`;
-        await db.query(updateQ1, [req.params?.id]);
+      let discardedTimers: IDiscardedTimers = { userId: "", taskIds: [] };
+      const client = await db.pool.connect();
+      try {
+        await client.query("BEGIN");
+        // Must run before the toggle: it only matches while the member is still active.
+        if (status.active) {
+          const updateQ1 = `UPDATE users
+                SET active_team = (SELECT id FROM teams WHERE user_id = users.id ORDER BY created_at DESC LIMIT 1)
+                WHERE id = (SELECT user_id FROM team_members WHERE id = $1 AND active IS TRUE LIMIT 1);`;
+          await client.query(updateQ1, [req.params?.id]);
+        }
+        const q = `UPDATE team_members SET active = NOT active WHERE id = $1 RETURNING active;`;
+        const result = await client.query(q, [req.params?.id]);
+        data = result.rows[0];
+
+        // Phase 6: deactivating a member clears their PM elevation (query.active === true branch).
+        if (data && data.active === false) {
+          await revokeConnectionsForTeamMember(req.params.id, req.user?.id, client);
+          discardedTimers = await discardTimersForTeamMember(req.params.id, client);
+        }
+        await client.query("COMMIT");
+        notifyDiscardedTimers(discardedTimers);
+      } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+      } finally {
+        client.release();
       }
 
-      const q = `UPDATE team_members SET active = NOT active WHERE id = $1 RETURNING active;`;
-      const result = await db.query(q, [req.params?.id]);
-      data = result.rows[0];
-
-      // Phase 6: deactivating a member clears their PM elevation (query.active === true branch).
       if (data && data.active === false) {
         const cleared = await clearPmAccessForTeamMember(req.params.id);
         if (cleared.length) {
@@ -2331,13 +2431,13 @@ export default class TeamMembersController extends WorklenzControllerBase {
 
         // Check Business plan limits first - Business plans override AppSumo lifetime limits
         if (
-          !subscriptionData.is_credit &&
-          !subscriptionData.is_custom &&
-          subscriptionData.subscription_status === "active"
+          shouldEnforceSeatLimit(subscriptionData)
         ) {
           const effectiveUserLimit = getTeamMemberSeatLimit(subscriptionData);
-          if (currentCount + 1 > effectiveUserLimit) {
-            const requiredSeats = currentCount + 1 - effectiveUserLimit;
+          // No new seat when the email is already counted through another active membership.
+          const seatIncrement = await getReactivationSeatIncrement(req.params.id);
+          if (currentCount + seatIncrement > effectiveUserLimit) {
+            const requiredSeats = currentCount + seatIncrement - effectiveUserLimit;
             const obj = {
               seats_enough: false,
               required_count: requiredSeats,
@@ -2436,18 +2536,35 @@ export default class TeamMembersController extends WorklenzControllerBase {
         }
       }
 
-      if (status.active) {
-        const updateQ1 = `UPDATE users
-              SET active_team = (SELECT id FROM teams WHERE user_id = users.id ORDER BY created_at DESC LIMIT 1)
-              WHERE id = (SELECT user_id FROM team_members WHERE id = $1 AND active IS TRUE LIMIT 1);`;
-        await db.query(updateQ1, [req.params?.id]);
+      let discardedTimers: IDiscardedTimers = { userId: "", taskIds: [] };
+      const client = await db.pool.connect();
+      try {
+        await client.query("BEGIN");
+        // Must run before the toggle: it only matches while the member is still active.
+        if (status.active) {
+          const updateQ1 = `UPDATE users
+                SET active_team = (SELECT id FROM teams WHERE user_id = users.id ORDER BY created_at DESC LIMIT 1)
+                WHERE id = (SELECT user_id FROM team_members WHERE id = $1 AND active IS TRUE LIMIT 1);`;
+          await client.query(updateQ1, [req.params?.id]);
+        }
+        const q = `UPDATE team_members SET active = NOT active WHERE id = $1 RETURNING active;`;
+        const result = await client.query(q, [req.params?.id]);
+        data = result.rows[0];
+
+        // Phase 6: deactivating a member clears their PM elevation.
+        if (data && data.active === false) {
+          await revokeConnectionsForTeamMember(req.params.id, req.user?.id, client);
+          discardedTimers = await discardTimersForTeamMember(req.params.id, client);
+        }
+        await client.query("COMMIT");
+        notifyDiscardedTimers(discardedTimers);
+      } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+      } finally {
+        client.release();
       }
 
-      const q = `UPDATE team_members SET active = NOT active WHERE id = $1 RETURNING active;`;
-      const result = await db.query(q, [req.params?.id]);
-      data = result.rows[0];
-
-      // Phase 6: deactivating a member clears their PM elevation.
       if (data && data.active === false) {
         const cleared = await clearPmAccessForTeamMember(req.params.id);
         if (cleared.length) {
@@ -2510,6 +2627,20 @@ export default class TeamMembersController extends WorklenzControllerBase {
         .status(200)
         .send(new ServerResponse(false, "Required fields are missing."));
 
+    // The plan is read, the seats checked and the members inserted under the owner's seat lock, so
+    // neither a concurrent invite nor a DirectPay checkout hold can change the count in between.
+    return withTeamSeatLock(req.body.team_id, () => this.addTeamMemberUnderSeatLock(req, res));
+  }
+
+  private static async addTeamMemberUnderSeatLock(
+    req: IWorkLenzRequest,
+    res: IWorkLenzResponse,
+  ): Promise<IWorkLenzResponse> {
+    if (!req.user)
+      return res
+        .status(200)
+        .send(new ServerResponse(false, "Required fields are missing."));
+
     // check the subscription status
     const subscriptionData = await checkTeamSubscriptionStatus(
       req.body.team_id,
@@ -2546,21 +2677,25 @@ export default class TeamMembersController extends WorklenzControllerBase {
     // Per-user Paddle Billing plans sell a fixed number of seats that members fill later, so adding
     // a member never changes the quantity here: it only has to fit the purchased seats.
     // Paddle Classic subscriptions keep the original behavior below.
+    // Per-user DirectPay (LKR) plans are sold by seat the same way and take the same path, as does
+    // any plan while a per-user DirectPay checkout holds seats (e.g. a flat custom plan switching).
     if (
-      subscriptionData.billing_provider === "paddle_billing" &&
-      subscriptionData.subscription_status === "active" &&
+      ((subscriptionData.billing_provider === "paddle_billing" &&
+        subscriptionData.subscription_status === "active") ||
+        getPerUserCustomSeats(subscriptionData) > 0 ||
+        hasPendingCheckoutSeats(subscriptionData)) &&
       subscriptionData.team_member_limit_override !== true
     ) {
-      const emailsToAdd = req.body.emails?.length || 1;
       const teamId: string = req.body.team_id;
       const user = req.user;
 
-      // The seat check and the insert run under one lock per team, on a fresh member count, so
-      // concurrent invites cannot both take the last seat.
-      return withTeamSeatLock(teamId, async () => {
-        const current = await checkTeamSubscriptionStatus(teamId);
+      // Already under the owner's seat lock (see addTeamMember), on a fresh member count.
+      {
+        const current = subscriptionData;
         const seatLimit = getTeamMemberSeatLimit(current);
         const currentMembers = parseInt(current.current_count) || 0;
+        // Only distinct addresses that are not already an active seat under this owner take a seat.
+        const emailsToAdd = await this.countNewSeatIdentities(user?.owner_id, teamId, req.body.emails);
         if (currentMembers + emailsToAdd > seatLimit) {
           return res.status(200).send(
             new ServerResponse(
@@ -2589,7 +2724,7 @@ export default class TeamMembersController extends WorklenzControllerBase {
               `Your teammates will get an email that gives them access to your team.`,
             ).withTitle("Invitations sent"),
           );
-      });
+      }
     } else if (!subscriptionData.is_credit && !subscriptionData.is_custom) {
       if (subscriptionData.subscription_status === "active") {
         const response = await updateUsers(
@@ -2720,9 +2855,8 @@ export default class TeamMembersController extends WorklenzControllerBase {
 
       // Check seat availability for active subscriptions (Business plans override LTD limits)
       if (
-        !subscriptionData.is_credit &&
-        !subscriptionData.is_custom &&
-        subscriptionData.subscription_status === "active"
+        subscriptionData.team_member_limit_override !== true &&
+        shouldEnforceSeatLimit(subscriptionData)
       ) {
         const currentCount = parseInt(subscriptionData.current_count) || 0;
         const effectiveUserLimit = getTeamMemberSeatLimit(subscriptionData);
@@ -3051,9 +3185,8 @@ export default class TeamMembersController extends WorklenzControllerBase {
 
         // Check seat availability for active subscriptions (Business plans override LTD limits)
         if (
-          !subscriptionData.is_credit &&
-          !subscriptionData.is_custom &&
-          subscriptionData.subscription_status === "active"
+          subscriptionData.team_member_limit_override !== true &&
+          shouldEnforceSeatLimit(subscriptionData)
         ) {
           const updatedCount =
             parseInt(subscriptionData.current_count) + incrementBy;

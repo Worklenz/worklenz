@@ -322,7 +322,7 @@ const InviteTeamMembers = () => {
 
   const handleSeatLimitUpgrade = () => {
     setSeatLimitModalOpen(false);
-    dispatch(toggleUpgradeModal());
+    dispatch(toggleUpgradeModal('invite_team_members'));
   };
 
   const handleSeatLimitDeactivate = () => {

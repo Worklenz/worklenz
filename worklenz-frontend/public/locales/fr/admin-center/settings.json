@@ -23,5 +23,10 @@
   "autoSyncHolidays": "Synchronisez automatiquement les jours fériés",
   "saveHolidaySettings": "Enregistrer les paramètres de vacances",
   "holidaySettingsSaved": "Paramètres de vacances enregistrés avec succès",
-  "errorSavingHolidaySettings": "Erreur lors de l'enregistrement des paramètres de vacances"
+  "errorSavingHolidaySettings": "Erreur lors de l'enregistrement des paramètres de vacances",
+  "utilizationThresholds": "Seuils d’utilisation",
+  "utilizationThresholdsDescription": "Les rapports de temps affichent une utilisation inférieure au minimum comme sous-utilisation et supérieure au maximum comme surutilisation.",
+  "utilizationMinimum": "Optimal à partir de (%)",
+  "utilizationMaximum": "Optimal jusqu’à (%)",
+  "utilizationMaximumTooLow": "Le maximum doit être supérieur au minimum"
 }

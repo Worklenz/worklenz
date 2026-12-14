@@ -166,6 +166,7 @@ describe("ReportingAllTasksController", () => {
       // Check clauses
       expect(executedTaskQuery).toContain("t.project_id IN (SELECT id FROM projects WHERE team_id IN ($1, $2))");
       expect(executedTaskQuery).toContain("t.project_id IN ($3)");
+      expect(executedTaskQuery).toContain("is_completed(t.status_id, t.project_id) AS is_completed");
       expect(executedTaskQuery).toContain("is_todo(t.status_id, t.project_id)");
       expect(executedTaskQuery).toContain("is_doing(t.status_id, t.project_id)");
       expect(executedTaskQuery).toContain("is_completed(t.status_id, t.project_id)");
@@ -177,6 +178,7 @@ describe("ReportingAllTasksController", () => {
       expect(executedTaskQuery).toContain("t.project_id IN (SELECT id FROM projects WHERE client_id IN ($8))");
       expect(executedTaskQuery).toContain("t.end_date::DATE >= $9::DATE");
       expect(executedTaskQuery).toContain("t.end_date::DATE <= $10::DATE");
+      expect(executedTaskQuery).toContain("CURRENT_DATE::DATE AS report_date");
       expect(executedTaskQuery).toContain("t.end_date::DATE < CURRENT_DATE AND NOT is_completed(t.status_id, t.project_id)");
       expect(executedTaskQuery).toContain("t.billable IS TRUE");
       expect(executedTaskQuery).toContain("ORDER BY overdue_days DESC NULLS LAST");

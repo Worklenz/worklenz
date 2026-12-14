@@ -1,6 +1,6 @@
 import { DownloadOutlined } from '@/shared/antd-imports';
 import { Button, Divider, Flex, Skeleton, Typography, Popover } from '@/shared/antd-imports';
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { TFunction } from 'i18next';
 
 import EmptyListPlaceholder from '@/components/EmptyListPlaceholder';
@@ -16,16 +16,25 @@ import { toggleUpgradeModal } from '@/features/admin-center/admin-center.slice';
 import { useAuthService } from '@/hooks/useAuth';
 import { hasBusinessFeatureAccess } from '@/utils/subscription-utils';
 import { useAppSumoTracking } from '@/hooks/useAppSumoTracking';
+import { AppSumoUpsellEvents } from '@/types/mixpanel-events.types';
 import { formatSecondsToTimeString } from '@/utils/time-format.utils';
 import { groupContiguousOvernightLogs } from '@/utils/timeUtils';
+import { useSocket } from '@/socket/socketContext';
+import { SocketEvents } from '@/shared/socket-events';
 
 interface TaskDrawerTimeLogProps {
   t: TFunction;
   refreshTrigger?: number;
   isGuest?: boolean;
+  onLocalChange?: () => void;
 }
 
-const TaskDrawerTimeLog = ({ t, refreshTrigger = 0, isGuest = false }: TaskDrawerTimeLogProps) => {
+const TaskDrawerTimeLog = ({
+  t,
+  refreshTrigger = 0,
+  isGuest = false,
+  onLocalChange,
+}: TaskDrawerTimeLogProps) => {
   const [timeLoggedList, setTimeLoggedList] = useState<ITaskLogViewModel[]>([]);
   const [totalTimeText, setTotalTimeText] = useState<string>('0s');
   const [subtasksTotalSeconds, setSubtasksTotalSeconds] = useState<number>(0);
@@ -34,10 +43,15 @@ const TaskDrawerTimeLog = ({ t, refreshTrigger = 0, isGuest = false }: TaskDrawe
 
   const { selectedTaskId, taskFormViewModel } = useAppSelector(state => state.taskDrawerReducer);
   const dispatch = useAppDispatch();
+  const { socket } = useSocket();
   const currentSession = useAuthService().getCurrentSession();
   const hasBusinessAccess = hasBusinessFeatureAccess(currentSession);
   const { trackAppSumoEvent } = useAppSumoTracking();
   const isAppSumoUser = String(currentSession?.subscription_type || '').toLowerCase().includes('appsumo');
+  const selectedTaskIdRef = useRef(selectedTaskId);
+  selectedTaskIdRef.current = selectedTaskId;
+  // Drop slow responses that resolve after the drawer switches selectedTaskId.
+  const timeLogRequestIdRef = useRef(0);
 
   const { started, timeString, handleStartTimer, handleStopTimer } = useTaskTimerWithConflictCheck(
     selectedTaskId || '',
@@ -63,9 +77,17 @@ const TaskDrawerTimeLog = ({ t, refreshTrigger = 0, isGuest = false }: TaskDrawe
 
   const fetchTimeLoggedList = useCallback(async () => {
     if (!selectedTaskId) return;
+    const requestedTaskId = selectedTaskId;
+    const requestId = ++timeLogRequestIdRef.current;
     try {
       setLoading(true);
-      const res = await taskTimeLogsApiService.getByTask(selectedTaskId);
+      const res = await taskTimeLogsApiService.getByTask(requestedTaskId);
+      if (
+        requestId !== timeLogRequestIdRef.current ||
+        selectedTaskIdRef.current !== requestedTaskId
+      ) {
+        return;
+      }
       if (res.done) {
         const grouped = groupContiguousOvernightLogs(res.body.logs || []);
         buildTotalTimeText(grouped);
@@ -75,13 +97,23 @@ const TaskDrawerTimeLog = ({ t, refreshTrigger = 0, isGuest = false }: TaskDrawe
     } catch (error) {
       logger.error('Failed to fetch time logs', error);
     } finally {
-      setLoading(false);
+      if (
+        requestId === timeLogRequestIdRef.current &&
+        selectedTaskIdRef.current === requestedTaskId
+      ) {
+        setLoading(false);
+      }
     }
   }, [selectedTaskId, buildTotalTimeText]);
 
-  const handleTimerStop = async () => {
-    handleStopTimer();
+  const handleLocalTimeLogChange = useCallback(async () => {
     await fetchTimeLoggedList();
+    onLocalChange?.();
+  }, [fetchTimeLoggedList, onLocalChange]);
+
+  // Emit stop only — refresh after the backend confirms the work log was saved.
+  const handleTimerStop = () => {
+    handleStopTimer();
   };
 
   const handleExportToExcel = () => {
@@ -93,6 +125,23 @@ const TaskDrawerTimeLog = ({ t, refreshTrigger = 0, isGuest = false }: TaskDrawe
   useEffect(() => {
     fetchTimeLoggedList();
   }, [selectedTaskId, fetchTimeLoggedList, refreshTrigger]);
+
+  // Timer stop / remote edits persist asynchronously; refresh after the work-log event.
+  useEffect(() => {
+    if (!socket || !selectedTaskId) return;
+
+    const refreshAfterTimeLogUpdated = (data: { task_id?: string } | null) => {
+      if (data?.task_id === selectedTaskId) {
+        void handleLocalTimeLogChange();
+      }
+    };
+
+    socket.on(SocketEvents.TASK_TIME_LOG_UPDATED.toString(), refreshAfterTimeLogUpdated);
+
+    return () => {
+      socket.off(SocketEvents.TASK_TIME_LOG_UPDATED.toString(), refreshAfterTimeLogUpdated);
+    };
+  }, [socket, selectedTaskId, handleLocalTimeLogChange]);
 
   const renderTimeLogContent = () => {
     const ninetyDaysAgo = Date.now() - 90 * 24 * 60 * 60 * 1000;
@@ -118,7 +167,7 @@ const TaskDrawerTimeLog = ({ t, refreshTrigger = 0, isGuest = false }: TaskDrawe
 
     return (
       <Flex vertical gap={8}>
-        <TimeLogList timeLoggedList={visibleLogs} onRefresh={fetchTimeLoggedList} isGuest={isGuest} />
+        <TimeLogList timeLoggedList={visibleLogs} onRefresh={handleLocalTimeLogChange} isGuest={isGuest} />
         {lockedCount > 0 && (
           <Flex align="center" justify="space-between">
             <Typography.Text type="secondary">
@@ -157,7 +206,7 @@ const TaskDrawerTimeLog = ({ t, refreshTrigger = 0, isGuest = false }: TaskDrawe
                         trackAppSumoEvent(AppSumoUpsellEvents.LOCKED_HISTORY_VIEW_CLICKED, { feature: 'time_log_history' });
                         trackAppSumoEvent(AppSumoUpsellEvents.UPGRADE_NOW_CLICKED, { feature: 'time_log_history' });
                       }
-                      dispatch(toggleUpgradeModal());
+                      dispatch(toggleUpgradeModal('task_drawer_time_log'));
                     }}
                   >
                     {t('upgradeNow', { defaultValue: 'Upgrade Now' })}

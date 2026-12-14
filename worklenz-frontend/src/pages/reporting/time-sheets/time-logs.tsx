@@ -30,6 +30,8 @@ import {
 } from './components/time-logs/time-logs-filters';
 import { useTimeLogGroupsData } from './components/time-logs/useTimeLogGroupsData';
 import { useTimeLogsData } from './components/time-logs/useTimeLogsData';
+import { useTimeLogChanges } from './components/time-logs/useTimeLogChanges';
+import ReportChangeNotice from '@/components/reporting/report-change-notice';
 import {
   useMemberFilterOptions,
   useStaticFilterOptions,
@@ -103,9 +105,11 @@ const TimeLogsPage: React.FC = () => {
     [isGrouped, filterRequest, groupBy, page, pageSize]
   );
 
-  // Only the view on screen loads: the table (flat or by task) or the grouped list.
-  const table = useTimeLogsData(request, !isGrouped);
-  const grouped = useTimeLogGroupsData(groupsRequest);
+  const changes = useTimeLogChanges(filterRequest);
+  // Only the view on screen loads: the table (flat or by task) or the grouped list. Both wait for
+  // the change check, which marks the point the viewer has seen up to.
+  const table = useTimeLogsData(request, !isGrouped && !changes.loading);
+  const grouped = useTimeLogGroupsData(changes.loading ? null : groupsRequest);
   const { projects, practices, clients } = useStaticFilterOptions();
   const members = useMemberFilterOptions(range, filters.userIds);
 
@@ -226,6 +230,7 @@ const TimeLogsPage: React.FC = () => {
           onGroupByChange={handleGroupByChange}
           onExport={handleExport}
         />
+        <ReportChangeNotice changed={changes.changed} removed={changes.removed} />
       </div>
 
       <div style={{ flex: '1 1 auto', minHeight: 0 }}>
@@ -234,7 +239,7 @@ const TimeLogsPage: React.FC = () => {
             groups={grouped.groups}
             groupBy={groupsRequest.group_by}
             filterRequest={filterRequest}
-            loading={grouped.loading}
+            loading={changes.loading || grouped.loading}
             failed={grouped.failed}
             onRetry={grouped.reload}
             totalGroups={grouped.totalGroups}
@@ -249,7 +254,7 @@ const TimeLogsPage: React.FC = () => {
           <TimeLogsTable
             logs={table.logs}
             view={tableView}
-            loading={table.loading}
+            loading={changes.loading || table.loading}
             failed={table.failed}
             onRetry={table.reload}
             total={table.total}

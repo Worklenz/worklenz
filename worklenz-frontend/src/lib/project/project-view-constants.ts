@@ -42,6 +42,9 @@ const ProjectViewWorkload = React.lazy(
 const ProjectViewReleases = React.lazy(
   () => import('@/pages/projects/projectView/releases/ProjectViewReleases')
 );
+const ProjectViewSprints = React.lazy(
+  () => import('@/pages/projects/projectView/sprints/ProjectViewSprints')
+);
 const ProjectViewReports = React.lazy(
   () => import('@/pages/projects/projectView/reports/ProjectViewReports')
 );
@@ -72,6 +75,7 @@ const getTabLabel = (key: string): string => {
         taskList: 'Task List',
         backlog: 'Backlog',
         board: 'Board',
+        sprints: 'Sprints',
         releases: 'Releases',
         reports: 'Reports',
         insights: 'Insights',
@@ -92,6 +96,7 @@ const getTabLabel = (key: string): string => {
       taskList: 'Task List',
       backlog: 'Backlog',
       board: 'Board',
+      sprints: 'Sprints',
       releases: 'Releases',
       reports: 'Reports',
       insights: 'Insights',
@@ -205,6 +210,17 @@ export const tabItems: TabItems[] = [
   },
   {
     index: 11,
+    key: 'sprints',
+    defaultLabel: 'Sprints',
+    label: getTabLabel('sprints'),
+    element: React.createElement(
+      Suspense,
+      { fallback: React.createElement(InlineSuspenseFallback) },
+      React.createElement(ProjectViewSprints)
+    ),
+  },
+  {
+    index: 12,
     key: 'releases',
     defaultLabel: 'Releases',
     label: getTabLabel('releases'),
@@ -215,7 +231,7 @@ export const tabItems: TabItems[] = [
     ),
   },
   {
-    index: 12,
+    index: 13,
     key: 'reports',
     defaultLabel: 'Reports',
     label: getTabLabel('reports'),
@@ -265,6 +281,9 @@ export const updateTabLabels = () => {
         case 'finance':
           item.label = getTabLabel('finance');
           break;
+        case 'sprints':
+          item.label = getTabLabel('sprints');
+          break;
         case 'releases':
           item.label = getTabLabel('releases');
           break;
@@ -297,14 +316,15 @@ const GUEST_RESTRICTED_VIEWS = [
  */
 const SOFTWARE_HIDDEN_VIEWS = ['finance', 'workload'];
 
-const SOFTWARE_ONLY_VIEWS = ['backlog', 'releases', 'reports'];
+const SOFTWARE_ONLY_VIEWS = ['backlog', 'sprints', 'releases', 'reports'];
 
 /** Tabs shown in the software project tab bar; the rest are listed under "More". */
-export const SOFTWARE_PRIMARY_TABS = ['backlog', 'board', 'releases', 'reports'];
+export const SOFTWARE_PRIMARY_TABS = ['backlog', 'board', 'sprints', 'releases', 'reports'];
 
 const SOFTWARE_TAB_ORDER = [
   'backlog',
   'board',
+  'sprints',
   'releases',
   'reports',
   'tasks-list',
@@ -423,6 +443,14 @@ export const getFilteredTabItems = (
           ...item,
           label: softwareLabels.backlog,
           defaultLabel: softwareLabels.backlog,
+        };
+      }
+
+      if (item.key === 'sprints' && isSoftware) {
+        return {
+          ...item,
+          label: softwareLabels.phasePlural,
+          defaultLabel: softwareLabels.phasePlural,
         };
       }
 

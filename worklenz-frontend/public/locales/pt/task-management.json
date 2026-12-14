@@ -62,5 +62,8 @@
       "dependencies": "Tarefa tem dependências",
       "recurring": "Tarefa recorrente"
     }
-  }
+  },
+  "cannotMoveStatus": "Não é possível mover o status",
+  "cannotMoveStatusMessage": "Não é possível mover este status porque deixaria a categoria '{{categoryName}}' vazia. Cada categoria deve ter pelo menos um status.",
+  "ok": "OK"
 }

@@ -14,5 +14,6 @@
   "phaseTaskAssigned": "Przypisano Ci zadanie w <strong>{{phase}}</strong>: <strong>{{task}}</strong>",
   "taskMarkedDone": "Zadanie <strong>{{task}}</strong> zostało oznaczone jako Ukończone",
   "orgSwapped": "Twoja organizacja <strong>{{previousOrganization}}</strong> została zamieniona z <strong>{{organization}}</strong>. Jesteś teraz jej właścicielem.",
-  "teamOwnershipChanged": "Twoja własność zespołu <strong>{{team}}</strong> uległa zmianie."
+  "teamOwnershipChanged": "Twoja własność zespołu <strong>{{team}}</strong> uległa zmianie.",
+  "mentionedInDocument": "<strong>{{user}}</strong> wspomniał(a) o Tobie w dokumencie"
 }

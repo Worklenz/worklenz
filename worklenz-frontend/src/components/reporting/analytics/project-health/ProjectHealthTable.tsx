@@ -8,7 +8,6 @@ import type {
   DeliveryConfidenceStatus,
   ProjectHealthRow,
 } from '@/types/reporting/analytics-project-health.types';
-import { decodeHtmlEntities } from '@/utils/html-entities';
 import { MetricCalcHint } from '../MetricCalcHint';
 import { PROJECT_HEALTH_TONE_COLORS } from './project-health-colors';
 
@@ -108,7 +107,7 @@ export const ProjectHealthTable: React.FC<ProjectHealthTableProps> = ({
                 }}
               />
               <Text strong ellipsis style={{ color: token.colorText }}>
-                {decodeHtmlEntities(name)}
+                {name}
               </Text>
             </Flex>
           );
@@ -146,9 +145,9 @@ export const ProjectHealthTable: React.FC<ProjectHealthTableProps> = ({
                   type="secondary"
                   ellipsis
                   style={{ fontSize: 12, maxWidth: '100%' }}
-                  title={decodeHtmlEntities(note)}
+                  title={note}
                 >
-                  {decodeHtmlEntities(note)}
+                  {note}
                 </Text>
               ) : null}
             </Flex>
@@ -168,7 +167,7 @@ export const ProjectHealthTable: React.FC<ProjectHealthTableProps> = ({
         dataIndex: 'progress_pct',
         key: 'progress_pct',
         width: 110,
-        align: 'left',
+        align: 'right',
         sorter: (a, b) => a.progress_pct - b.progress_pct,
         render: (value: number) => (
           <Text strong={value >= 100}>{`${Math.round(value)}%`}</Text>
@@ -197,7 +196,7 @@ export const ProjectHealthTable: React.FC<ProjectHealthTableProps> = ({
         dataIndex: 'open_tasks',
         key: 'open_tasks',
         width: 120,
-        align: 'left',
+        align: 'right',
         sorter: (a, b) => a.open_tasks - b.open_tasks,
       },
       {
@@ -214,7 +213,7 @@ export const ProjectHealthTable: React.FC<ProjectHealthTableProps> = ({
         dataIndex: 'overdue_tasks',
         key: 'overdue_tasks',
         width: 110,
-        align: 'left',
+        align: 'right',
         sorter: (a, b) => a.overdue_tasks - b.overdue_tasks,
         render: (value: number) =>
           value > 0 ? (
@@ -239,7 +238,7 @@ export const ProjectHealthTable: React.FC<ProjectHealthTableProps> = ({
         dataIndex: 'budget_used_pct',
         key: 'budget_used_pct',
         width: 130,
-        align: 'left',
+        align: 'right',
         sorter: (a, b) => a.budget_used_pct - b.budget_used_pct,
         render: (value: number, row) =>
           row.budget > 0 ? (
@@ -256,7 +255,7 @@ export const ProjectHealthTable: React.FC<ProjectHealthTableProps> = ({
         ellipsis: true,
         render: (value: string | null) =>
           value ? (
-            <Text ellipsis>{decodeHtmlEntities(value)}</Text>
+            <Text ellipsis>{value}</Text>
           ) : (
             <Text type="secondary">-</Text>
           ),
@@ -286,6 +285,7 @@ export const ProjectHealthTable: React.FC<ProjectHealthTableProps> = ({
 
   return (
     <Table<ProjectHealthRow>
+      className="advanced-report-table"
       bordered
       rowKey="project_id"
       columns={borderedColumns}

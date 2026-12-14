@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next';
 import { NavLink } from 'react-router-dom';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { toggleUpgradeModal } from '@/features/admin-center/admin-center.slice';
+import UpgradePlanButton from '../upgrade-plan/UpgradePlanButton';
 import InviteButton from '../invite/InviteButton';
 import SwitchTeamButton from '../switch-team/SwitchTeamButton';
 import { isRouteGatedForFreePlan, NavRoutesType } from '../navRoutes';
@@ -39,9 +40,10 @@ const DEFAULT_ROUTE_ICON = React.createElement(AppstoreOutlined);
 interface MobileMenuButtonProps {
   routes: NavRoutesType[];
   isFreePlan: boolean;
+  showUpgrade?: boolean;
 }
 
-const MobileMenuButton = ({ routes, isFreePlan }: MobileMenuButtonProps) => {
+const MobileMenuButton = ({ routes, isFreePlan, showUpgrade }: MobileMenuButtonProps) => {
   // localization
   const { t } = useTranslation('navbar');
   const dispatch = useAppDispatch();
@@ -58,7 +60,7 @@ const MobileMenuButton = ({ routes, isFreePlan }: MobileMenuButtonProps) => {
               <Typography.Text strong style={{ color: token.colorText }}>
                 <Space>
                   {ROUTE_ICONS[route.name] ?? DEFAULT_ROUTE_ICON}
-                  {t(route.name)}
+                  {t(route.name, { defaultValue: route.defaultLabel ?? route.name })}
                   {gated && (
                     <CrownOutlined style={{ fontSize: '14px', color: '#faad14' }} />
                   )}
@@ -74,11 +76,11 @@ const MobileMenuButton = ({ routes, isFreePlan }: MobileMenuButtonProps) => {
                 key={index}
                 role="button"
                 tabIndex={0}
-                onClick={() => dispatch(toggleUpgradeModal())}
+                onClick={() => dispatch(toggleUpgradeModal('mobile_menu_button'))}
                 onKeyDown={e => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
-                    dispatch(toggleUpgradeModal());
+                    dispatch(toggleUpgradeModal('mobile_menu_button'));
                   }
                 }}
                 style={{ cursor: 'pointer' }}
@@ -101,6 +103,7 @@ const MobileMenuButton = ({ routes, isFreePlan }: MobileMenuButtonProps) => {
               marginBlock: 6,
             }}
           >
+            {showUpgrade && <UpgradePlanButton showModal redirectToBilling={false} />}
             <InviteButton />
             <SwitchTeamButton />
           </Flex>

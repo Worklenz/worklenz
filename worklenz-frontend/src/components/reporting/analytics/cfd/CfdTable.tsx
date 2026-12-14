@@ -66,7 +66,7 @@ export const CfdTable: React.FC<CfdTableProps> = ({ data, visibleStatusIds, stat
         ),
         dataIndex: statusId,
         key: statusId,
-        align: 'left',
+        align: 'right',
         width: 80,
       });
     });
@@ -111,6 +111,7 @@ export const CfdTable: React.FC<CfdTableProps> = ({ data, visibleStatusIds, stat
 
   return (
     <Table
+      className="advanced-report-table"
       bordered
       size="small"
       tableLayout="fixed"

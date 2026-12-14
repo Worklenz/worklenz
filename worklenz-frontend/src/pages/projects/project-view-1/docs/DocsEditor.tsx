@@ -23,7 +23,7 @@ import {
   StrikethroughOutlined,
   UnderlineOutlined,
 } from '@ant-design/icons';
-import { ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
+import { ComponentRef, ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { IProjectDocumentSummary, ISectionDocument } from '@/types/project/project-documents.types';
@@ -40,7 +40,7 @@ import { insertMention, loadMentionItems, MentionHandlers } from './docs-mention
 
 interface DocsEditorProps {
   documentId: string;
-  projectId: string;
+  projectId: string | null;
   title: string;
   content: ISectionDocument;
   saveState: DocsSaveState;
@@ -55,6 +55,9 @@ interface DocsEditorProps {
   isFavorite?: boolean;
   isFavoriteDisabled?: boolean;
   onToggleFavorite?: () => void;
+  headerActions?: ReactNode;
+  readOnly?: boolean;
+  mentionsEnabled?: boolean;
 }
 
 const DocsEditor = ({
@@ -74,6 +77,9 @@ const DocsEditor = ({
   isFavorite = false,
   isFavoriteDisabled = false,
   onToggleFavorite,
+  headerActions,
+  readOnly = false,
+  mentionsEnabled = true,
 }: DocsEditorProps) => {
   const { t } = useTranslation('project-view-docs');
   const { token } = theme.useToken();
@@ -163,14 +169,18 @@ const DocsEditor = ({
         ? t('saveFailed', { defaultValue: "Couldn't save" })
         : saveState === 'conflict'
           ? t('conflictShort', { defaultValue: 'Needs reload' })
-          : t('saved', { defaultValue: 'Saved' });
+          : saveState === 'titleRequired'
+            ? t('titleRequiredToSave', { defaultValue: 'Add a title to save' })
+            : t('saved', { defaultValue: 'Saved' });
 
   const saveTone =
     saveState === 'error' || saveState === 'conflict'
       ? token.colorError
       : saveState === 'saving'
         ? token.colorPrimary
-        : token.colorSuccess;
+        : saveState === 'titleRequired'
+          ? token.colorWarning
+          : token.colorSuccess;
 
   const surfaceVars = {
     color: token.colorText,
@@ -210,35 +220,38 @@ const DocsEditor = ({
           onSelect={onSelectPage}
         />
         <Flex align="center" gap={4} className="docs-page-header-actions">
-          <Tooltip
-            title={
-              updatedByName
-                ? t('updatedBy', { name: updatedByName, defaultValue: 'Edited by {{name}}' })
-                : t('edited', { defaultValue: 'Edited' })
-            }
-          >
-            <span
-              role="status"
-              className="inline-flex items-center gap-1.5 text-xs mr-2"
-              style={{
-                color:
-                  saveState === 'error' || saveState === 'conflict'
-                    ? token.colorError
-                    : token.colorTextSecondary,
-              }}
+          {readOnly ? null : (
+            <Tooltip
+              title={
+                updatedByName
+                  ? t('updatedBy', { name: updatedByName, defaultValue: 'Edited by {{name}}' })
+                  : t('edited', { defaultValue: 'Edited' })
+              }
             >
               <span
-                className={saveState === 'saving' ? 'docs-save-dot is-saving' : 'docs-save-dot'}
-                style={{ background: saveTone }}
-              />
-              {saveLabel}
-            </span>
-          </Tooltip>
+                role="status"
+                className="inline-flex items-center gap-1.5 text-xs mr-2"
+                style={{
+                  color:
+                    saveState === 'error' || saveState === 'conflict'
+                      ? token.colorError
+                      : token.colorTextSecondary,
+                }}
+              >
+                <span
+                  className={saveState === 'saving' ? 'docs-save-dot is-saving' : 'docs-save-dot'}
+                  style={{ background: saveTone }}
+                />
+                {saveLabel}
+              </span>
+            </Tooltip>
+          )}
           {saveState === 'error' ? (
             <Button size="small" onClick={onRetry}>
               {t('retry', { defaultValue: 'Retry' })}
             </Button>
           ) : null}
+          {headerActions}
           {onToggleFavorite ? (
             <Tooltip
               title={
@@ -337,94 +350,97 @@ const DocsEditor = ({
             value={title}
             aria-label={t('pageTitle', { defaultValue: 'Page title' })}
             placeholder={t('untitled', { defaultValue: 'Untitled' })}
+            readOnly={readOnly}
             onChange={event => onTitleChange(event.target.value)}
             style={{ color: token.colorText }}
           />
 
-          <div
-            className="docs-toolbar flex flex-wrap items-center gap-0.5"
-            role="toolbar"
-            aria-label={t('formatting', { defaultValue: 'Formatting' })}
-          >
-            <ToolbarButton
-              label={t('bold', { defaultValue: 'Bold' })}
-              active={!!editor?.isActive('bold')}
-              disabled={!editor}
-              onClick={() => editor?.chain().focus().toggleBold().run()}
-            >
-              <BoldOutlined />
-            </ToolbarButton>
-            <ToolbarButton
-              label={t('italic', { defaultValue: 'Italic' })}
-              active={!!editor?.isActive('italic')}
-              disabled={!editor}
-              onClick={() => editor?.chain().focus().toggleItalic().run()}
-            >
-              <ItalicOutlined />
-            </ToolbarButton>
-            <ToolbarDivider />
-            <ToolbarButton
-              label={t('bulletList', { defaultValue: 'Bullet list' })}
-              active={!!editor?.isActive('bulletList')}
-              disabled={!editor}
-              onClick={() => handleToggleList('bulletList')}
-            >
-              <UnorderedListOutlined />
-            </ToolbarButton>
-            <ToolbarButton
-              label={t('numberedList', { defaultValue: 'Numbered list' })}
-              active={!!editor?.isActive('orderedList')}
-              disabled={!editor}
-              onClick={() => handleToggleList('numberedList')}
-            >
-              <OrderedListOutlined />
-            </ToolbarButton>
-            <ToolbarDivider />
-            <DocsLinkControl editor={readyEditor} />
-            <Dropdown
-              open={isFormattingOpen}
-              onOpenChange={setIsFormattingOpen}
-              trigger={['click']}
-              autoFocus
-              menu={{
-                items: [
-                  {
-                    key: 'underline',
-                    icon: <UnderlineOutlined aria-hidden />,
-                    label: t('underline', { defaultValue: 'Underline' }),
-                  },
-                  {
-                    key: 'strike',
-                    icon: <StrikethroughOutlined aria-hidden />,
-                    label: t('strike', { defaultValue: 'Strikethrough' }),
-                  },
-                  {
-                    key: 'code',
-                    icon: <CodeOutlined aria-hidden />,
-                    label: t('inlineCode', { defaultValue: 'Inline code' }),
-                  },
-                ],
-                selectedKeys: ['underline', 'strike', 'code'].filter(mark =>
-                  editor?.isActive(mark)
-                ),
-                selectable: true,
-                onClick: ({ key }) => {
-                  setIsFormattingOpen(false);
-                  editor?.chain().focus().toggleMark(key).run();
-                },
-              }}
+          {readOnly ? null : (
+            <div
+              className="docs-toolbar flex flex-wrap items-center gap-0.5"
+              role="toolbar"
+              aria-label={t('formatting', { defaultValue: 'Formatting' })}
             >
               <ToolbarButton
-                label={t('moreFormatting', { defaultValue: 'More formatting' })}
-                tooltipOpen={isFormattingOpen ? false : undefined}
-                active={false}
+                label={t('bold', { defaultValue: 'Bold' })}
+                active={!!editor?.isActive('bold')}
                 disabled={!editor}
-                onClick={() => undefined}
+                onClick={() => editor?.chain().focus().toggleBold().run()}
               >
-                <MoreOutlined />
+                <BoldOutlined />
               </ToolbarButton>
-            </Dropdown>
-          </div>
+              <ToolbarButton
+                label={t('italic', { defaultValue: 'Italic' })}
+                active={!!editor?.isActive('italic')}
+                disabled={!editor}
+                onClick={() => editor?.chain().focus().toggleItalic().run()}
+              >
+                <ItalicOutlined />
+              </ToolbarButton>
+              <ToolbarDivider />
+              <ToolbarButton
+                label={t('bulletList', { defaultValue: 'Bullet list' })}
+                active={!!editor?.isActive('bulletList')}
+                disabled={!editor}
+                onClick={() => handleToggleList('bulletList')}
+              >
+                <UnorderedListOutlined />
+              </ToolbarButton>
+              <ToolbarButton
+                label={t('numberedList', { defaultValue: 'Numbered list' })}
+                active={!!editor?.isActive('orderedList')}
+                disabled={!editor}
+                onClick={() => handleToggleList('numberedList')}
+              >
+                <OrderedListOutlined />
+              </ToolbarButton>
+              <ToolbarDivider />
+              <DocsLinkControl editor={readyEditor} />
+              <Dropdown
+                open={isFormattingOpen}
+                onOpenChange={setIsFormattingOpen}
+                trigger={['click']}
+                autoFocus
+                menu={{
+                  items: [
+                    {
+                      key: 'underline',
+                      icon: <UnderlineOutlined aria-hidden />,
+                      label: t('underline', { defaultValue: 'Underline' }),
+                    },
+                    {
+                      key: 'strike',
+                      icon: <StrikethroughOutlined aria-hidden />,
+                      label: t('strike', { defaultValue: 'Strikethrough' }),
+                    },
+                    {
+                      key: 'code',
+                      icon: <CodeOutlined aria-hidden />,
+                      label: t('inlineCode', { defaultValue: 'Inline code' }),
+                    },
+                  ],
+                  selectedKeys: ['underline', 'strike', 'code'].filter(mark =>
+                    editor?.isActive(mark)
+                  ),
+                  selectable: true,
+                  onClick: ({ key }) => {
+                    setIsFormattingOpen(false);
+                    editor?.chain().focus().toggleMark(key).run();
+                  },
+                }}
+              >
+                <ToolbarButton
+                  label={t('moreFormatting', { defaultValue: 'More formatting' })}
+                  tooltipOpen={isFormattingOpen ? false : undefined}
+                  active={false}
+                  disabled={!editor}
+                  onClick={() => undefined}
+                >
+                  <MoreOutlined />
+                </ToolbarButton>
+              </Dropdown>
+            </div>
+          )}
 
           <DocsDocumentEditor
             content={content}
@@ -432,6 +448,8 @@ const DocsEditor = ({
             onChange={onContentChange}
             onActivity={handleActivity}
             onReady={handleReady}
+            readOnly={readOnly}
+            mentionsEnabled={mentionsEnabled}
           />
         </div>
       </div>

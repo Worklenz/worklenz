@@ -102,5 +102,11 @@
     "readFullChangelog": "Przeczytaj pełny dziennik zmian →",
     "releaseUnavailable": "Ta aktualizacja nie jest już dostępna."
   },
-  "guestRole": "Gość"
+  "guestRole": "Gość",
+  "askAdminToUpgradeSuccess": "Prośba o zmianę planu została wysłana do administratora przestrzeni roboczej",
+  "askAdminToUpgradeError": "Nie udało się wysłać prośby o zmianę planu",
+  "askAdminToUpgrade": "Poproś admina o zmianę planu",
+  "askAdminToUpgradeTooltip": "Poproś administratora przestrzeni roboczej o zmianę planu",
+  "appSumoUpgrade": "Zobacz ofertę Business dla Life Time Deal",
+  "appSumoMember": "Członek Life Time Deal"
 }

@@ -63,13 +63,26 @@ export const SocketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     next.on('connect', onConnect);
     next.on('disconnect', onDisconnect);
-    next.on('connect_error', () => setConnected(false));
+    // Socket.IO does not reconnect after a middleware rejection, so retry the 503
+    // (temporary backend failure) ourselves. Credential failures (401) are not retried.
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    const onConnectError = (error: Error) => {
+      setConnected(false);
+      if (error?.message?.startsWith('503') && !retryTimer) {
+        retryTimer = setTimeout(() => {
+          retryTimer = null;
+          if (socketRef.current === next && !next.connected) next.connect();
+        }, 5000);
+      }
+    };
+    next.on('connect_error', onConnectError);
     next.connect();
 
     return () => {
       next.off('connect', onConnect);
       next.off('disconnect', onDisconnect);
-      next.off('connect_error');
+      next.off('connect_error', onConnectError);
+      if (retryTimer) clearTimeout(retryTimer);
       next.removeAllListeners();
       next.close();
       if (socketRef.current === next) {

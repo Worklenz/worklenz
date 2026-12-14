@@ -3,6 +3,7 @@ import { Avatar, Flex, Table, Tag, Typography, theme } from '@/shared/antd-impor
 import type { ColumnsType } from 'antd/es/table';
 import { useTranslation } from 'react-i18next';
 import { getClientTablePagination } from '@/lib/reporting/analytics-table-pagination';
+import { utilizationPctColor } from '@/lib/reporting/analytics-table-value-colors';
 import type {
   UtilizationMemberRow,
   UtilizationStatus,
@@ -15,16 +16,10 @@ interface UtilizationTableProps {
   loading?: boolean;
 }
 
-const statusColor = (status: UtilizationStatus): string => {
+const statusTagColor = (status: UtilizationStatus): string => {
   if (status === 'over') return 'error';
   if (status === 'optimal') return 'success';
   return 'warning';
-};
-
-const utilizationStroke = (pct: number): string => {
-  if (pct > 100) return '#ff4d4f';
-  if (pct > 80) return '#52c41a';
-  return '#faad14';
 };
 
 const fmtHours = (value: number): string => `${Number(value.toFixed(1))}h`;
@@ -32,6 +27,36 @@ const fmtHours = (value: number): string => `${Number(value.toFixed(1))}h`;
 export const UtilizationTable: React.FC<UtilizationTableProps> = ({ members, loading }) => {
   const { t } = useTranslation('reporting-analytics');
   const { token } = theme.useToken();
+  const statusTagStyles = useMemo<Record<UtilizationStatus, React.CSSProperties>>(
+    () => ({
+      over: {
+        backgroundColor: token.colorErrorBg,
+        borderColor: token.colorErrorBorder,
+        color: token.colorErrorText,
+      },
+      optimal: {
+        backgroundColor: token.colorSuccessBg,
+        borderColor: token.colorSuccessBorder,
+        color: token.colorSuccessText,
+      },
+      under: {
+        backgroundColor: token.colorWarningBg,
+        borderColor: token.colorWarningBorder,
+        color: token.colorWarningText,
+      },
+    }),
+    [
+      token.colorErrorBg,
+      token.colorErrorBorder,
+      token.colorErrorText,
+      token.colorSuccessBg,
+      token.colorSuccessBorder,
+      token.colorSuccessText,
+      token.colorWarningBg,
+      token.colorWarningBorder,
+      token.colorWarningText,
+    ]
+  );
 
   const columns: ColumnsType<UtilizationMemberRow> = useMemo(
     () => [
@@ -60,18 +85,15 @@ export const UtilizationTable: React.FC<UtilizationTableProps> = ({ members, loa
         dataIndex: 'role_name',
         key: 'role_name',
         width: 130,
-        render: (value: string | null) => (
-          <Text type="secondary" style={{ fontSize: 12 }}>
-            {value || t('utilEmptyValue', { defaultValue: '—' })}
-          </Text>
-        ),
+        render: (value: string | null) =>
+          value || t('utilEmptyValue', { defaultValue: '—' }),
       },
       {
         title: t('utilColCapacity', { defaultValue: 'Capacity' }),
         dataIndex: 'capacity_hours',
         key: 'capacity_hours',
         width: 110,
-        align: 'left',
+        align: 'right',
         sorter: (a, b) => a.capacity_hours - b.capacity_hours,
         render: (value: number) => fmtHours(value),
       },
@@ -80,7 +102,7 @@ export const UtilizationTable: React.FC<UtilizationTableProps> = ({ members, loa
         dataIndex: 'logged_hours',
         key: 'logged_hours',
         width: 110,
-        align: 'left',
+        align: 'right',
         sorter: (a, b) => a.logged_hours - b.logged_hours,
         render: (value: number) => <Text strong>{fmtHours(value)}</Text>,
       },
@@ -89,10 +111,10 @@ export const UtilizationTable: React.FC<UtilizationTableProps> = ({ members, loa
         dataIndex: 'utilization_pct',
         key: 'utilization_pct',
         width: 110,
-        align: 'left',
+        align: 'right',
         sorter: (a, b) => a.utilization_pct - b.utilization_pct,
         render: (pct: number) => (
-          <Text style={{ color: utilizationStroke(pct) }}>{pct}%</Text>
+          <Text style={{ color: utilizationPctColor(pct) }}>{pct}%</Text>
         ),
       },
       {
@@ -101,36 +123,41 @@ export const UtilizationTable: React.FC<UtilizationTableProps> = ({ members, loa
         key: 'status',
         width: 120,
         render: (status: UtilizationStatus) => (
-          <Tag color={statusColor(status)}>
+          <Tag color={statusTagColor(status)} style={statusTagStyles[status]}>
             {t(`utilStatus.${status}`, {
               defaultValue:
-                status === 'over' ? 'Overutilized' : status === 'optimal' ? 'Optimal' : 'Underutilized',
+                status === 'over'
+                  ? 'Overutilized'
+                  : status === 'optimal'
+                    ? 'Optimal'
+                    : 'Underutilized',
             })}
           </Tag>
         ),
       },
     ],
-    [t]
+    [statusTagStyles, t]
   );
 
   const borderedColumns = columns.map((column) => ({
-  ...column,
-  onCell: () => ({
-    style: {
-      borderInlineEnd: `1px solid ${token.colorBorder}`,
-      borderBottom: `1px solid ${token.colorBorder}`,
-    },
-  }),
-  onHeaderCell: () => ({
-    style: {
-      borderInlineEnd: `1px solid ${token.colorBorder}`,
-      borderBottom: `1px solid ${token.colorBorder}`,
-    },
-  }),
-}));
+    ...column,
+    onCell: () => ({
+      style: {
+        borderInlineEnd: `1px solid ${token.colorBorder}`,
+        borderBottom: `1px solid ${token.colorBorder}`,
+      },
+    }),
+    onHeaderCell: () => ({
+      style: {
+        borderInlineEnd: `1px solid ${token.colorBorder}`,
+        borderBottom: `1px solid ${token.colorBorder}`,
+      },
+    }),
+  }));
 
   return (
     <Table<UtilizationMemberRow>
+      className="advanced-report-table"
       bordered
       rowKey="team_member_id"
       columns={borderedColumns}

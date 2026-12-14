@@ -23,5 +23,10 @@
   "autoSyncHolidays": "Sincronizza automaticamente le festività ufficiali",
   "saveHolidaySettings": "Salva impostazioni delle festività",
   "holidaySettingsSaved": "Impostazioni delle festività salvate",
-  "errorSavingHolidaySettings": "Errore durante il salvataggio delle impostazioni delle festività"
+  "errorSavingHolidaySettings": "Errore durante il salvataggio delle impostazioni delle festività",
+  "utilizationThresholds": "Soglie di utilizzo",
+  "utilizationThresholdsDescription": "I report sul tempo mostrano come sottoutilizzo i valori sotto il minimo e come sovrautilizzo quelli sopra il massimo.",
+  "utilizationMinimum": "Ottimale da (%)",
+  "utilizationMaximum": "Ottimale fino a (%)",
+  "utilizationMaximumTooLow": "Il massimo deve essere superiore al minimo"
 }

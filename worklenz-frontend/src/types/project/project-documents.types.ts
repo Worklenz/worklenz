@@ -20,6 +20,8 @@ export interface IResolvedTask {
   status_name: string | null;
   status_color: string | null;
   unavailable: boolean;
+  /** Sent for mentions on pages that are not in a project. */
+  project_id?: string | null;
 }
 
 export interface IDocumentMentionMap {
@@ -29,7 +31,8 @@ export interface IDocumentMentionMap {
 
 export interface IProjectDocumentSummary {
   id: string;
-  project_id: string;
+  /** Null for a page that is not in a project. */
+  project_id: string | null;
   parent_id: string | null;
   title: string;
   position: number;
@@ -40,7 +43,7 @@ export interface IProjectDocumentSummary {
 }
 
 export interface ITeamDocumentSummary extends IProjectDocumentSummary {
-  project_name: string;
+  project_name: string | null;
   project_color: string | null;
 }
 
@@ -132,6 +135,26 @@ export interface IProjectDocument extends IProjectDocumentSummary {
   created_by: string | null;
   updated_by: string | null;
   mentions: IDocumentMentionMap;
+  is_shared?: boolean;
+  /** The caller may share this page publicly and move it to or from a project. */
+  can_manage?: boolean;
+}
+
+export type DocumentSharePermission = 'view' | 'edit';
+
+export interface IDocumentShare {
+  enabled: boolean;
+  token: string | null;
+  permission: DocumentSharePermission;
+  expires_at: string | null;
+}
+
+export interface IPublicDocument {
+  title: string;
+  content: ISectionDocument;
+  permission: DocumentSharePermission;
+  updated_at: string;
+  mentions: IDocumentMentionMap;
 }
 
 export interface IProjectDocumentSearchResult {
@@ -140,13 +163,13 @@ export interface IProjectDocumentSearchResult {
   title: string;
   snippet: string;
   updated_at: string;
-  project_id?: string;
+  project_id?: string | null;
   project_name?: string | null;
 }
 
 export interface ITeamDocumentSearchResult extends IProjectDocumentSearchResult {
-  project_id: string;
-  project_name: string;
+  project_id: string | null;
+  project_name: string | null;
 }
 
 export interface IProjectDocumentBacklink {

@@ -3,6 +3,7 @@ import {IWorkLenzRequest} from "../interfaces/worklenz-request";
 import {IWorkLenzResponse} from "../interfaces/worklenz-response";
 import {ServerResponse} from "../models/server-response";
 import db from "../config/db";
+import { isMutatingRequest, sendReadOnlyMemberResponse } from "./read-only-member-middleware";
 import {log_error} from "../shared/utils";
 import {NON_GUEST_ACCESS_JOIN, NON_GUEST_ACCESS_PREDICATE} from "../shared/guest-access-sql";
 import { checkProjectRolePermission } from "../shared/project-role-permissions";
@@ -82,6 +83,14 @@ export default function verifyProjectAccess(
 
       const projectTeamId = projectTeamResult.rows[0].team_id;
 
+      // MCP tokens are bound to a single workspace and must never cross teams or auto-switch team.
+      if (req.mcpAuth && projectTeamId !== req.mcpAuth.teamId) {
+        logUnauthorizedAccess(userId, teamId, "project", projectId, req.path, "MCP_WORKSPACE_MISMATCH");
+        return res.status(403).send(
+          new ServerResponse(false, null, "You do not have permission to access this project")
+        );
+      }
+
       if (!(await checkProjectRolePermission(userId, projectId, PROJECT_ROLE_PERMISSIONS.VIEW_PROJECT)).allowed) {
         return res.status(403).send(new ServerResponse(false, null, "You do not have permission to access this project"));
       }
@@ -90,7 +99,7 @@ export default function verifyProjectAccess(
       if (projectTeamId !== teamId) {
         // Check if user has access to the project's team (is a member of that team)
         const userTeamAccessQuery = `
-          SELECT tm.id, r.owner, r.admin_role
+          SELECT tm.id, tm.is_read_only, r.owner, r.admin_role
           FROM team_members tm
           INNER JOIN roles r ON tm.role_id = r.id
           WHERE tm.user_id = $1 AND tm.team_id = $2 AND tm.active = TRUE
@@ -107,6 +116,10 @@ export default function verifyProjectAccess(
           const hasProjectAccessInTeam = await checkProjectAccessInTeam(projectId, userId, projectTeamId, isOwnerOfProjectTeam, isAdminOfProjectTeam);
 
           if (hasProjectAccessInTeam) {
+            // The read-only gate ran against the previous team, so check the target one.
+            if (userTeamRole.is_read_only && !isOwnerOfProjectTeam && !isAdminOfProjectTeam && isMutatingRequest(req)) {
+              return sendReadOnlyMemberResponse(res);
+            }
 
             try {
 
@@ -255,15 +268,20 @@ export function verifyNonGuestProjectAccess(
     }
 
     try {
+      const params: unknown[] = [projectId, userId];
+      const mcpTeamFilter = req.mcpAuth ? "AND p.team_id = $3" : "";
+      if (req.mcpAuth) params.push(req.mcpAuth.teamId);
+
       const q = `
         SELECT 1
         FROM projects p
         ${NON_GUEST_ACCESS_JOIN('$2')}
         WHERE p.id = $1
           AND ${NON_GUEST_ACCESS_PREDICATE}
+          ${mcpTeamFilter}
         LIMIT 1;
       `;
-      const result = await db.query(q, [projectId, userId]);
+      const result = await db.query(q, params);
 
       if (result.rowCount && result.rowCount > 0) {
         if (!(await checkProjectRolePermission(userId, projectId, PROJECT_ROLE_PERMISSIONS.VIEW_PROJECT)).allowed) {

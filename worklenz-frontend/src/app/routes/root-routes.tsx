@@ -24,10 +24,35 @@ const ProjectInvitePage = lazy(
   )
 );
 
+const PublicDocPage = lazy(
+  ChunkErrorHandler.wrapLazyImport(() => import('@/pages/docs-share/public-doc-page'), 'PublicDocPage')
+);
+
+const McpAuthorizePage = lazy(
+  ChunkErrorHandler.wrapLazyImport(() => import('@/pages/mcp/McpAuthorizePage'), 'McpAuthorizePage')
+);
+
 const rootRoutes: RouteObject[] = [
+  {
+    // Documents shared by link, readable without signing in.
+    path: '/docs/share/:token',
+    element: (
+      <Suspense fallback={<SuspenseFallback />}>
+        <PublicDocPage />
+      </Suspense>
+    ),
+  },
   {
     path: '/',
     element: <Navigate to="/auth/login" replace />,
+  },
+  {
+    path: '/worklenz/mcp/authorize',
+    element: (
+      <Suspense fallback={<SuspenseFallback />}>
+        <McpAuthorizePage />
+      </Suspense>
+    ),
   },
   {
     path: '/organization-invite',

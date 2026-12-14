@@ -264,6 +264,8 @@ const UpdateMemberDrawer = ({
     if (!selectedMemberId || !teamMember?.email) return;
     const accessValue = form.getFieldValue('access') ?? values.access;
     const trimmedName = (values.name || '').trim();
+    const departmentId: string | null = form.getFieldValue('departmentId') ?? null;
+    const practiceId: string | null = form.getFieldValue('practiceId') ?? null;
 
     try {
       if (trimmedName && trimmedName !== teamMember.name) {
@@ -284,17 +286,15 @@ const UpdateMemberDrawer = ({
       if (isOwnAccount || (allowProjectMemberManage && !canEditRole)) {
         const currentJobTitle = teamMember?.job_title;
         const newJobTitle = form.getFieldValue('jobTitle');
-        const newDepartmentId = form.getFieldValue('departmentId');
-        const newPracticeId = form.getFieldValue('practiceId');
         const basicInfoChanged =
           newJobTitle !== currentJobTitle ||
-          newDepartmentId !== teamMember?.department_id ||
-          newPracticeId !== teamMember?.practice_id;
+          departmentId !== (teamMember?.department_id ?? null) ||
+          practiceId !== (teamMember?.practice_id ?? null);
         if (basicInfoChanged) {
           const body: ITeamMemberCreateRequest = {
             job_title: newJobTitle,
-            department_id: newDepartmentId,
-            practice_id: newPracticeId,
+            department_id: departmentId,
+            practice_id: practiceId,
             emails: [teamMember.email],
             is_admin: Boolean(teamMember.is_admin || teamMember.role_name === ROLE_NAMES.ADMIN),
             role_name: teamMember.role_name || ROLE_NAMES.MEMBER,
@@ -307,8 +307,8 @@ const UpdateMemberDrawer = ({
       } else {
         const body: ITeamMemberCreateRequest = {
           job_title: form.getFieldValue('jobTitle'),
-          department_id: form.getFieldValue('departmentId'),
-          practice_id: form.getFieldValue('practiceId'),
+          department_id: departmentId,
+          practice_id: practiceId,
           emails: [teamMember.email],
           is_admin: accessValue === 'admin' || accessValue === 'owner',
           role_name:

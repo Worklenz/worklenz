@@ -149,14 +149,59 @@ function load<T>(modulePath: string, exportName: string, fallback: T): T {
   }
 }
 
-export const appSumoService: IAppSumoService =
+let activeAppSumoService: IAppSumoService =
   load("../private/services/appsumo-service", "AppSumoService", noopAppSumoService);
 
-export const appSumoLtdEntitlementService: IAppSumoLtdEntitlementService =
+let activeAppSumoLtdEntitlementService: IAppSumoLtdEntitlementService =
   load("../private/services/appsumo-ltd-entitlement-service", "AppSumoLtdEntitlementService", noopAppSumoLtdEntitlementService);
 
-export const appSumoMigrationService: IAppSumoMigrationService =
+let activeAppSumoMigrationService: IAppSumoMigrationService =
   load("../private/services/appsumo-migration-service", "AppSumoMigrationService", noopAppSumoMigrationService);
 
-export const signupEmailDomainPolicy: ISignupEmailDomainPolicy =
+let activeSignupEmailDomainPolicy: ISignupEmailDomainPolicy =
   load("../private/shared/signup-email-domain-policy", "SignupEmailDomainPolicy", noopSignupEmailDomainPolicy);
+
+export interface IPrivateExtensionsRegistration {
+  appSumoService?: IAppSumoService;
+  appSumoLtdEntitlementService?: IAppSumoLtdEntitlementService;
+  appSumoMigrationService?: IAppSumoMigrationService;
+  signupEmailDomainPolicy?: ISignupEmailDomainPolicy;
+}
+
+/**
+ * Allows an addon (loaded via `loadAddonRouters`) to register private extension
+ * implementations at runtime when `src/private/` is not present.
+ */
+export function registerPrivateExtensions(extensions: IPrivateExtensionsRegistration): void {
+  if (extensions.appSumoService) activeAppSumoService = extensions.appSumoService;
+  if (extensions.appSumoLtdEntitlementService) activeAppSumoLtdEntitlementService = extensions.appSumoLtdEntitlementService;
+  if (extensions.appSumoMigrationService) activeAppSumoMigrationService = extensions.appSumoMigrationService;
+  if (extensions.signupEmailDomainPolicy) activeSignupEmailDomainPolicy = extensions.signupEmailDomainPolicy;
+}
+
+export const appSumoService: IAppSumoService = {
+  isAppSumoUser: (...args) => activeAppSumoService.isAppSumoUser(...args),
+  getAppSumoPaddlePlanId: (...args) => activeAppSumoService.getAppSumoPaddlePlanId(...args),
+  checkCampaignEligibility: (...args) => activeAppSumoService.checkCampaignEligibility(...args),
+  getCountdownWidget: (...args) => activeAppSumoService.getCountdownWidget(...args),
+  getBusinessPlanUserLimit: (...args) => activeAppSumoService.getBusinessPlanUserLimit(...args),
+  applyAppSumoDiscount: (...args) => activeAppSumoService.applyAppSumoDiscount(...args),
+};
+
+export const appSumoLtdEntitlementService: IAppSumoLtdEntitlementService = {
+  getEntitlementForUser: (...args) => activeAppSumoLtdEntitlementService.getEntitlementForUser(...args),
+  getBusinessUnlockCodeCount: () => activeAppSumoLtdEntitlementService.getBusinessUnlockCodeCount(),
+};
+
+export const appSumoMigrationService: IAppSumoMigrationService = {
+  checkAppSumoEligibility: (...args) => activeAppSumoMigrationService.checkAppSumoEligibility(...args),
+  getAppSumoRecommendations: (...args) => activeAppSumoMigrationService.getAppSumoRecommendations(...args),
+  getCountdownWidget: (...args) => activeAppSumoMigrationService.getCountdownWidget(...args),
+  processAppSumoMigration: (...args) => activeAppSumoMigrationService.processAppSumoMigration(...args),
+  sendMigrationNotifications: () => activeAppSumoMigrationService.sendMigrationNotifications(),
+  getAppSumoAnalytics: () => activeAppSumoMigrationService.getAppSumoAnalytics(),
+};
+
+export const signupEmailDomainPolicy: ISignupEmailDomainPolicy = {
+  isBlocked: (...args) => activeSignupEmailDomainPolicy.isBlocked(...args),
+};

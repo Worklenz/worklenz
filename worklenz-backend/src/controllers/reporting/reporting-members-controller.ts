@@ -9,6 +9,8 @@ import { DATE_RANGES, TASK_PRIORITY_COLOR_ALPHA } from "../../shared/constants";
 import { formatDuration, getColor, int } from "../../shared/utils";
 import ReportingControllerBaseWithTimezone from "./reporting-controller-base-with-timezone";
 import ReportingControllerBase from "./reporting-controller-base";
+import { buildTimezoneDateRangeClause, explicitRangeError, groupByViewerDay, parseCalendarDate, pinReportingPeriod, readQueryDateRange, reportingExportDate, reportingPeriodLabel, reportingToday, resolveReportingDateRange } from "./reporting-date-range";
+import { includeArchivedProjects } from "./reporting-rules";
 import Excel from "exceljs";
 
 interface TimelogFlatExportRow {
@@ -105,7 +107,9 @@ export default class ReportingMembersController extends ReportingControllerBaseW
     userId: string,
     req?: any,
     practiceIds: string[] = [],
-    departmentIds: string[] = []
+    departmentIds: string[] = [],
+    // Passed by a caller that has already named the period, so that this query covers those days.
+    pinned?: { timezone: string; period: string[] }
   ) {
 
     const sortDirection = req?.query?.order === "desc" ? "DESC" : "ASC";
@@ -114,35 +118,43 @@ export default class ReportingMembersController extends ReportingControllerBaseW
       req?.query?.field === "name"
         ? `LOWER(BTRIM(tmiv.name)) ${sortDirection} NULLS LAST, tmiv.team_member_id ASC`
         : "last_user_activity DESC NULLS LAST, tmiv.team_member_id ASC";
-    const pagingClause = (size !== null && offset !== null) ? `LIMIT ${size} OFFSET ${offset}` : "";
-    const archivedClause = includeArchived
-    ? ""
-    : `AND t.project_id NOT IN (SELECT project_id FROM archived_projects WHERE project_id = t.project_id AND archived_projects.user_id = '${userId}')`;
+
+    const userTimezone = pinned?.timezone || (req?.user?.id ? await this.getUserTimezone(req.user.id) : "UTC");
 
     // Use parameterized queries
-    // Note: $1 is teamId, searchParams use $2+, so other parameters start after searchParams
-    let paramOffset = 2 + searchParams.length;
-    const assignClauseResult = this.memberAssignDurationFilter(key, dateRange, paramOffset);
+    // Note: $1 is teamId, searchParams use $2+, teamIdsParams follow searchParams
+    let paramOffset = 2 + searchParams.length + teamIdsParams.length;
+
+    const archivedParams: any[] = includeArchived ? [] : [userId];
+    const archivedClause = includeArchived
+      ? ""
+      : `AND t.project_id NOT IN (SELECT project_id FROM archived_projects WHERE project_id = t.project_id AND archived_projects.user_id = $${paramOffset}::uuid)`;
+    if (!includeArchived) {
+      paramOffset += 1;
+    }
+
+    const period = pinned?.period ?? dateRange;
+    const assignClauseResult = this.memberAssignDurationFilter(key, period, paramOffset, userTimezone);
     const assignClause = assignClauseResult.clause;
     const assignParams = assignClauseResult.params;
     paramOffset += assignParams.length;
-    
-    const completedDurationResult = this.completedDurationFilter(key, dateRange, paramOffset);
+
+    const completedDurationResult = this.completedDurationFilter(key, period, paramOffset, userTimezone);
     const completedDurationClasue = completedDurationResult.clause;
     const completedParams = completedDurationResult.params;
     paramOffset += completedParams.length;
-    
-    const overdueActivityLogsResult = this.getActivityLogsOverdue(key, dateRange, paramOffset);
+
+    const overdueActivityLogsResult = this.getActivityLogsOverdue(key, dateRange, paramOffset, userTimezone);
     const overdueActivityLogsClause = overdueActivityLogsResult.clause;
     const overdueParams = overdueActivityLogsResult.params;
     paramOffset += overdueParams.length;
-    
-    const activityLogCreationResult = this.getActivityLogsCreationClause(key, dateRange, paramOffset);
+
+    const activityLogCreationResult = this.getActivityLogsCreationClause(key, dateRange, paramOffset, userTimezone);
     const activityLogCreationFilter = activityLogCreationResult.clause;
     const activityLogParams = activityLogCreationResult.params;
     paramOffset += activityLogParams.length;
     
-    const timeLogDateRangeResult = this.getTimeLogDateRangeClause(key, dateRange, paramOffset);
+    const timeLogDateRangeResult = this.getTimeLogDateRangeClause(key, period, paramOffset, userTimezone);
     const timeLogDateRangeClause = timeLogDateRangeResult.clause;
     const timeLogParams = timeLogDateRangeResult.params;
     paramOffset += timeLogParams.length;
@@ -213,6 +225,11 @@ export default class ReportingMembersController extends ReportingControllerBaseW
       }
       departmentsFilterClause = `AND tmiv.team_member_id IN (SELECT tm.id FROM team_members tm WHERE ${departmentsCondition})`;
     }
+
+    const pagingParams: any[] = (size !== null && offset !== null) ? [size, offset] : [];
+    const pagingClause = (size !== null && offset !== null)
+      ? `LIMIT $${paramOffset} OFFSET $${paramOffset + 1}`
+      : "";
 
     const q = `SELECT COUNT(DISTINCT email) AS total,
               (SELECT COALESCE(ARRAY_TO_JSON(ARRAY_AGG(ROW_TO_JSON(t))), '[]'::JSON)
@@ -291,16 +308,16 @@ export default class ReportingMembersController extends ReportingControllerBaseW
                                       AND t.billable IS TRUE
                                       AND t.project_id IN (SELECT id FROM projects WHERE team_id = $1)
                                       ${timeLogDateRangeClause}
-                                      ${includeArchived ? "" : `AND t.project_id NOT IN (SELECT project_id FROM archived_projects WHERE project_id = t.project_id AND archived_projects.user_id = '${userId}')`}) AS billable_time,
+                                      ${archivedClause}) AS billable_time,
 
                               (SELECT COALESCE(SUM(twl.time_spent), 0)
                                   FROM task_work_log twl
                                   LEFT JOIN tasks t ON twl.task_id = t.id
                                   WHERE twl.user_id = (SELECT user_id FROM team_members WHERE id = tmiv.team_member_id)
-                                      AND t.billable IS FALSE
+                                      AND t.billable IS NOT TRUE
                                       AND t.project_id IN (SELECT id FROM projects WHERE team_id = $1)
                                       ${timeLogDateRangeClause}
-                                      ${includeArchived ? "" : `AND t.project_id NOT IN (SELECT project_id FROM archived_projects WHERE project_id = t.project_id AND archived_projects.user_id = '${userId}')`}) AS non_billable_time
+                                      ${archivedClause}) AS non_billable_time
                       FROM team_member_info_view tmiv
                       WHERE tmiv.team_id = $1 ${teamsClause} ${memberFilterClause} ${practicesFilterClause} ${departmentsFilterClause}
                           ${searchQuery}
@@ -311,8 +328,8 @@ export default class ReportingMembersController extends ReportingControllerBaseW
                   FROM team_member_info_view tmiv
                   WHERE tmiv.team_id = $1 ${teamsClause} ${memberFilterClause} ${practicesFilterClause} ${departmentsFilterClause}
                   ${searchQuery}`;
-    // Pass all parameters - searchParams come after teamId, then teamIdsParams, then other filter params
-    const queryParams = [teamId, ...searchParams, ...teamIdsParams, ...assignParams, ...completedParams, ...overdueParams, ...activityLogParams, ...timeLogParams, ...projectParams, ...practiceFilterParams, ...departmentFilterParams];
+    // Pass all parameters - searchParams come after teamId, then teamIdsParams, archivedParams, and other filter params
+    const queryParams = [teamId, ...searchParams, ...teamIdsParams, ...archivedParams, ...assignParams, ...completedParams, ...overdueParams, ...activityLogParams, ...timeLogParams, ...projectParams, ...practiceFilterParams, ...departmentFilterParams, ...pagingParams];
     const result = await db.query(q, queryParams);
     const [data] = result.rows;
 
@@ -329,128 +346,22 @@ export default class ReportingMembersController extends ReportingControllerBaseW
   }
 
 
-  protected static memberTasksDurationFilter(key: string, dateRange: string[], paramOffset = 1): { clause: string; params: any[] } {
-    if (dateRange.length === 2) {
-      // Use parameterized queries for dates
-      const start = moment(dateRange[0]).format("YYYY-MM-DD");
-      const end = moment(dateRange[1]).format("YYYY-MM-DD");
-
-      if (start === end) {
-        return {
-          clause: `AND t.end_date::DATE = $${paramOffset}::DATE`,
-          params: [start]
-        };
-      }
-
-      return {
-        clause: `AND t.end_date::DATE >= $${paramOffset}::DATE AND t.end_date::DATE <= $${paramOffset + 1}::DATE`,
-        params: [start, end]
-      };
-    }
-
-    if (key === DATE_RANGES.YESTERDAY)
-      return { clause: `AND t.end_date::DATE >= (CURRENT_DATE - INTERVAL '1 day')::DATE AND t.end_date::DATE < CURRENT_DATE::DATE`, params: [] };
-    if (key === DATE_RANGES.LAST_WEEK)
-      return { clause: `AND t.end_date::DATE >= (CURRENT_DATE - INTERVAL '1 week')::DATE AND t.end_date::DATE < CURRENT_DATE::DATE + INTERVAL '1 day'`, params: [] };
-    if (key === DATE_RANGES.LAST_MONTH)
-      return { clause: `AND t.end_date::DATE >= (CURRENT_DATE - INTERVAL '1 month')::DATE AND t.end_date::DATE < CURRENT_DATE::DATE + INTERVAL '1 day'`, params: [] };
-    if (key === DATE_RANGES.LAST_QUARTER)
-      return { clause: `AND t.end_date::DATE >= (CURRENT_DATE - INTERVAL '3 months')::DATE AND t.end_date::DATE < CURRENT_DATE::DATE + INTERVAL '1 day'`, params: [] };
-
-    return { clause: "", params: [] };
+  /** Due dates are calendar dates; only the period's bounds depend on the viewer's timezone. */
+  protected static memberTasksDurationFilter(key: string, dateRange: string[], paramOffset = 1, timezone = "UTC"): { clause: string; params: any[] } {
+    const period = resolveReportingDateRange(key, dateRange, timezone);
+    if (!period) return { clause: "", params: [] };
+    return {
+      clause: `AND t.end_date::DATE >= $${paramOffset}::DATE AND t.end_date::DATE <= $${paramOffset + 1}::DATE`,
+      params: [period.from, period.to]
+    };
   }
 
-  protected static memberAssignDurationFilter(key: string, dateRange: string[], paramOffset = 1): { clause: string; params: any[] } {
-    if (dateRange.length === 2) {
-      // Use parameterized queries for dates
-      const start = moment(dateRange[0]).format("YYYY-MM-DD");
-      const end = moment(dateRange[1]).format("YYYY-MM-DD");
-
-      if (start === end) {
-        return {
-          clause: `AND ta.updated_at::DATE = $${paramOffset}::DATE`,
-          params: [start]
-        };
-      }
-
-      return {
-        clause: `AND ta.updated_at::DATE >= $${paramOffset}::DATE AND ta.updated_at::DATE <= $${paramOffset + 1}::DATE`,
-        params: [start, end]
-      };
-    }
-
-    if (key === DATE_RANGES.YESTERDAY)
-      return { clause: `AND ta.updated_at::DATE >= (CURRENT_DATE - INTERVAL '1 day')::DATE AND ta.updated_at::DATE < CURRENT_DATE::DATE`, params: [] };
-    if (key === DATE_RANGES.LAST_WEEK)
-      return { clause: `AND ta.updated_at::DATE >= (CURRENT_DATE - INTERVAL '1 week')::DATE AND ta.updated_at::DATE < CURRENT_DATE::DATE + INTERVAL '1 day'`, params: [] };
-    if (key === DATE_RANGES.LAST_MONTH)
-      return { clause: `AND ta.updated_at::DATE >= (CURRENT_DATE - INTERVAL '1 month')::DATE AND ta.updated_at::DATE < CURRENT_DATE::DATE + INTERVAL '1 day'`, params: [] };
-    if (key === DATE_RANGES.LAST_QUARTER)
-      return { clause: `AND ta.updated_at::DATE >= (CURRENT_DATE - INTERVAL '3 months')::DATE AND ta.updated_at::DATE < CURRENT_DATE::DATE + INTERVAL '1 day'`, params: [] };
-
-    return { clause: "", params: [] };
+  protected static memberAssignDurationFilter(key: string, dateRange: string[], paramOffset = 1, timezone = "UTC"): { clause: string; params: any[] } {
+    return buildTimezoneDateRangeClause("ta.updated_at", key, dateRange, timezone, paramOffset);
   }
 
-  protected static completedDurationFilter(key: string, dateRange: string[], paramOffset = 1): { clause: string; params: any[] } {
-    if (dateRange.length === 2) {
-      // Use parameterized queries for dates
-      const start = moment(dateRange[0]).format("YYYY-MM-DD");
-      const end = moment(dateRange[1]).format("YYYY-MM-DD");
-
-      if (start === end) {
-        return {
-          clause: `AND t.completed_at::DATE = $${paramOffset}::DATE`,
-          params: [start]
-        };
-      }
-
-      return {
-        clause: `AND t.completed_at::DATE >= $${paramOffset}::DATE AND t.completed_at::DATE <= $${paramOffset + 1}::DATE`,
-        params: [start, end]
-      };
-    }
-
-    if (key === DATE_RANGES.YESTERDAY)
-      return { clause: `AND t.completed_at::DATE >= (CURRENT_DATE - INTERVAL '1 day')::DATE AND t.completed_at::DATE < CURRENT_DATE::DATE`, params: [] };
-    if (key === DATE_RANGES.LAST_WEEK)
-      return { clause: `AND t.completed_at::DATE >= (CURRENT_DATE - INTERVAL '1 week')::DATE AND t.completed_at::DATE < CURRENT_DATE::DATE + INTERVAL '1 day'`, params: [] };
-    if (key === DATE_RANGES.LAST_MONTH)
-      return { clause: `AND t.completed_at::DATE >= (CURRENT_DATE - INTERVAL '1 month')::DATE AND t.completed_at::DATE < CURRENT_DATE::DATE + INTERVAL '1 day'`, params: [] };
-    if (key === DATE_RANGES.LAST_QUARTER)
-      return { clause: `AND t.completed_at::DATE >= (CURRENT_DATE - INTERVAL '3 months')::DATE AND t.completed_at::DATE < CURRENT_DATE::DATE + INTERVAL '1 day'`, params: [] };
-
-    return { clause: "", params: [] };
-  }
-
-  protected static getOverdueClause(key: string, dateRange: string[], paramOffset = 1): { clause: string; params: any[] } {
-    if (dateRange.length === 2) {
-      // Use parameterized queries for dates
-      const start = moment(dateRange[0]).format("YYYY-MM-DD");
-      const end = moment(dateRange[1]).format("YYYY-MM-DD");
-
-      if (start === end) {
-        return {
-          clause: `AND t.end_date::DATE = $${paramOffset}::DATE`,
-          params: [start]
-        };
-      }
-
-      return {
-        clause: `AND t.end_date::DATE >= $${paramOffset}::DATE AND t.end_date::DATE <= $${paramOffset + 1}::DATE`,
-        params: [start, end]
-      };
-    }
-
-    if (key === DATE_RANGES.YESTERDAY)
-      return { clause: `AND t.end_date::DATE >= (CURRENT_DATE - INTERVAL '1 day')::DATE AND t.end_date::DATE < NOW()::DATE`, params: [] };
-    if (key === DATE_RANGES.LAST_WEEK)
-      return { clause: `AND t.end_date::DATE >= (CURRENT_DATE - INTERVAL '1 week')::DATE AND t.end_date::DATE < NOW()::DATE`, params: [] };
-    if (key === DATE_RANGES.LAST_MONTH)
-      return { clause: `AND t.end_date::DATE >= (CURRENT_DATE - INTERVAL '1 month')::DATE AND t.end_date::DATE < NOW()::DATE`, params: [] };
-    if (key === DATE_RANGES.LAST_QUARTER)
-      return { clause: `AND t.end_date::DATE >= (CURRENT_DATE - INTERVAL '3 months')::DATE AND t.end_date::DATE < NOW()::DATE`, params: [] };
-
-    return { clause: ` AND t.end_date::DATE < NOW()::DATE `, params: [] };
+  protected static completedDurationFilter(key: string, dateRange: string[], paramOffset = 1, timezone = "UTC"): { clause: string; params: any[] } {
+    return buildTimezoneDateRangeClause("t.completed_at", key, dateRange, timezone, paramOffset);
   }
 
   protected static getTaskSelectorClause() {
@@ -488,91 +399,32 @@ export default class ReportingMembersController extends ReportingControllerBaseW
                     ((SELECT SUM(time_spent) FROM task_work_log twl WHERE twl.task_id = t.id AND twl.user_id = (SELECT user_id FROM team_members WHERE id = $1)) - (total_minutes * 60)) AS overlogged_time`;
   }
 
-  protected static getActivityLogsOverdue(key: string, dateRange: string[], paramOffset = 1): { clause: string; params: any[] } {
-    if (dateRange.length === 2) {
-      // Use parameterized queries for dates
-      const end = moment(dateRange[1]).format("YYYY-MM-DD");
-      return {
-        clause: `AND is_overdue_for_date(t.id, $${paramOffset}::DATE)`,
-        params: [end]
-      };
-    }
-
-    return { clause: `AND is_overdue_for_date(t.id, NOW()::DATE)`, params: [] };
+  /** The day overdue and status counts are taken on: the end of a custom range, otherwise today. */
+  private static asOfDay(dateRange: string[], timezone: string): string {
+    const end = Array.isArray(dateRange) && dateRange.length === 2 ? parseCalendarDate(dateRange[1]) : null;
+    return end || reportingToday(timezone);
   }
 
-  protected static getActivityLogsCreationClause(key: string, dateRange: string[], paramOffset = 1): { clause: string; params: any[] } {
-    if (dateRange.length === 2) {
-      // Use parameterized queries for dates
-      const end = moment(dateRange[1]).format("YYYY-MM-DD");
-      return {
-        clause: `AND tl.created_at::DATE <= $${paramOffset}::DATE`,
-        params: [end]
-      };
-    }
-    return { clause: `AND tl.created_at::DATE <= NOW()::DATE`, params: [] };
+  protected static getActivityLogsOverdue(key: string, dateRange: string[], paramOffset = 1, timezone = "UTC"): { clause: string; params: any[] } {
+    return {
+      clause: `AND is_overdue_for_date(t.id, $${paramOffset}::DATE)`,
+      params: [this.asOfDay(dateRange, timezone)]
+    };
   }
 
-  protected static getDateRangeClauseMembers(key: string, dateRange: string[], tableAlias: string, paramOffset = 1): { clause: string; params: any[] } {
-    if (dateRange.length === 2) {
-      // Use parameterized queries for dates
-      const start = moment(dateRange[0]).format("YYYY-MM-DD");
-      const end = moment(dateRange[1]).format("YYYY-MM-DD");
-
-      if (start === end) {
-        return {
-          clause: `AND ${tableAlias}.created_at::DATE = $${paramOffset}::DATE`,
-          params: [start]
-        };
-      }
-
-      return {
-        clause: `AND ${tableAlias}.created_at::DATE >= $${paramOffset}::DATE AND ${tableAlias}.created_at < $${paramOffset + 1}::DATE + INTERVAL '1 day'`,
-        params: [start, end]
-      };
-    }
-
-    if (key === DATE_RANGES.YESTERDAY)
-      return { clause: `AND ${tableAlias}.created_at >= (CURRENT_DATE - INTERVAL '1 day')::DATE AND ${tableAlias}.created_at < CURRENT_DATE::DATE`, params: [] };
-    if (key === DATE_RANGES.LAST_WEEK)
-      return { clause: `AND ${tableAlias}.created_at >= (CURRENT_DATE - INTERVAL '1 week')::DATE AND ${tableAlias}.created_at < CURRENT_DATE::DATE + INTERVAL '1 day'`, params: [] };
-    if (key === DATE_RANGES.LAST_MONTH)
-      return { clause: `AND ${tableAlias}.created_at >= (CURRENT_DATE - INTERVAL '1 month')::DATE AND ${tableAlias}.created_at < CURRENT_DATE::DATE + INTERVAL '1 day'`, params: [] };
-    if (key === DATE_RANGES.LAST_QUARTER)
-      return { clause: `AND ${tableAlias}.created_at >= (CURRENT_DATE - INTERVAL '3 months')::DATE AND ${tableAlias}.created_at < CURRENT_DATE::DATE + INTERVAL '1 day'`, params: [] };
-
-    return { clause: "", params: [] };
+  protected static getActivityLogsCreationClause(key: string, dateRange: string[], paramOffset = 1, timezone = "UTC"): { clause: string; params: any[] } {
+    return {
+      clause: `AND tl.created_at < (($${paramOffset}::DATE + 1)::TIMESTAMP AT TIME ZONE $${paramOffset + 1}::TEXT)`,
+      params: [this.asOfDay(dateRange, timezone), this.validateTimezone(timezone)]
+    };
   }
 
-  protected static getTimeLogDateRangeClause(key: string, dateRange: string[], paramOffset = 1): { clause: string; params: any[] } {
-    if (dateRange.length === 2) {
-      // Use parameterized queries for dates
-      const start = moment(dateRange[0]).format("YYYY-MM-DD");
-      const end = moment(dateRange[1]).format("YYYY-MM-DD");
+  protected static getDateRangeClauseMembers(key: string, dateRange: string[], tableAlias: string, paramOffset = 1, timezone = "UTC"): { clause: string; params: any[] } {
+    return buildTimezoneDateRangeClause(`${tableAlias}.created_at`, key, dateRange, timezone, paramOffset);
+  }
 
-      if (start === end) {
-        return {
-          clause: `AND twl.created_at::DATE = $${paramOffset}::DATE`,
-          params: [start]
-        };
-      }
-
-      return {
-        clause: `AND twl.created_at::DATE >= $${paramOffset}::DATE AND twl.created_at < $${paramOffset + 1}::DATE + INTERVAL '1 day'`,
-        params: [start, end]
-      };
-    }
-
-    if (key === DATE_RANGES.YESTERDAY)
-      return { clause: `AND twl.created_at >= (CURRENT_DATE - INTERVAL '1 day')::DATE AND twl.created_at < CURRENT_DATE::DATE`, params: [] };
-    if (key === DATE_RANGES.LAST_WEEK)
-      return { clause: `AND twl.created_at >= (CURRENT_DATE - INTERVAL '1 week')::DATE AND twl.created_at < CURRENT_DATE::DATE + INTERVAL '1 day'`, params: [] };
-    if (key === DATE_RANGES.LAST_MONTH)
-      return { clause: `AND twl.created_at >= (CURRENT_DATE - INTERVAL '1 month')::DATE AND twl.created_at < CURRENT_DATE::DATE + INTERVAL '1 day'`, params: [] };
-    if (key === DATE_RANGES.LAST_QUARTER)
-      return { clause: `AND twl.created_at >= (CURRENT_DATE - INTERVAL '3 months')::DATE AND twl.created_at < CURRENT_DATE::DATE + INTERVAL '1 day'`, params: [] };
-
-    return { clause: "", params: [] };
+  protected static getTimeLogDateRangeClause(key: string, dateRange: string[], paramOffset = 1, timezone = "UTC"): { clause: string; params: any[] } {
+    return buildTimezoneDateRangeClause("twl.created_at", key, dateRange, timezone, paramOffset);
   }
 
   private static formatDuration(duration: moment.Duration) {
@@ -603,11 +455,11 @@ export default class ReportingMembersController extends ReportingControllerBaseW
     // teamId is $1, so search params start at $2
     const { searchQuery, searchParams, size, offset } = this.toPaginationOptions(req.query, ["tmiv.name"], false, 2);
     const { duration, date_range } = req.query;
-    const archived = req.query.archived === "true";
+    const archived = includeArchivedProjects(req.query.archived);
 
-    let dateRange: string[] = [];
-    if (typeof date_range === "string") {
-      dateRange = date_range.split(",");
+    const { dateRange, error: rangeError } = readQueryDateRange(date_range);
+    if (rangeError) {
+      return res.status(400).send(new ServerResponse(false, null, rangeError));
     }
 
     let teamsClause = "";
@@ -640,54 +492,27 @@ export default class ReportingMembersController extends ReportingControllerBaseW
     return res.status(200).send(new ServerResponse(true, body));
   }
 
-  public static formatDurationDate = (date: Date) => {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const day = String(date.getDate()).padStart(2, "0");
-    return `${year}-${month}-${day}`;
-  };
-
   @HandleExceptions()
   public static async export(req: IWorkLenzRequest, res: IWorkLenzResponse) {
     const { search } = req.body;
     const { duration, date_range } = req.query;
-    const archived = req.query.archived === "true";
+    const archived = includeArchivedProjects(req.query.archived);
 
-    let dateRange: string[] = [];
-    if (typeof date_range === "string") {
-      dateRange = date_range.split(",");
+    const { dateRange, error: rangeError } = readQueryDateRange(date_range);
+    if (rangeError) {
+      return res.status(400).send(new ServerResponse(false, null, rangeError));
     }
 
     const teamId = this.getCurrentTeamId(req);
     const teamName = (req.query.team_name as string)?.trim() || null;
-    const result = await this.getMembers(teamId as string, "", [], null, null, "", [], duration as string, dateRange, archived, req.user?.id as string, req);
-
-    let start = "-";
-    let end = "-";
-
-    if (dateRange.length === 2) {
-      start = dateRange[0] ? this.formatDurationDate(new Date(dateRange[0])).toString() : "-";
-      end = dateRange[1] ? this.formatDurationDate(new Date(dateRange[1])).toString() : "-";
-    } else {
-      switch (duration) {
-        case DATE_RANGES.YESTERDAY:
-          start = moment().subtract(1, "day").format("YYYY-MM-DD").toString();
-          break;
-        case DATE_RANGES.LAST_WEEK:
-          start = moment().subtract(1, "week").format("YYYY-MM-DD").toString();
-          break;
-        case DATE_RANGES.LAST_MONTH:
-          start = moment().subtract(1, "month").format("YYYY-MM-DD").toString();
-          break;
-        case DATE_RANGES.LAST_QUARTER:
-          start = moment().subtract(3, "months").format("YYYY-MM-DD").toString();
-          break;
-      }
-      end = moment().format("YYYY-MM-DD").toString();
-    }
+    const userTimezone = await this.getUserTimezone(req.user?.id as string);
+    const periodKey = (duration as string) || DATE_RANGES.LAST_WEEK;
+    const period = pinReportingPeriod(periodKey, dateRange, userTimezone);
+    const { from: start, to: end } = reportingPeriodLabel(periodKey, period, userTimezone);
+    const result = await this.getMembers(teamId as string, "", [], null, null, "", [], duration as string, dateRange, archived, req.user?.id as string, req, [], [], { timezone: userTimezone, period });
 
     // excel file
-    const exportDate = moment().format("MMM-DD-YYYY");
+    const exportDate = reportingExportDate(userTimezone);
     const fileName = `${teamName} members - ${exportDate}`;
     const workbook = new Excel.Workbook();
 
@@ -761,74 +586,38 @@ export default class ReportingMembersController extends ReportingControllerBaseW
 
     const { duration, date_range, team_id, team_member_id } = req.query;
 
-    const includeArchived = req.query.archived === "true";
+    const includeArchived = includeArchivedProjects(req.query.archived);
 
-    let dateRange: string[] = [];
-    if (typeof date_range === "string") {
-      dateRange = date_range.split(",");
+    const { dateRange, error: rangeError } = readQueryDateRange(date_range);
+
+    if (rangeError) {
+      return res.status(400).send(new ServerResponse(false, null, rangeError));
     }
 
     // Get user timezone for proper date filtering
     const userTimezone = await this.getUserTimezone(req.user?.id as string);
+    const periodKey = (duration as string) || DATE_RANGES.LAST_WEEK;
+    const period = pinReportingPeriod(periodKey, dateRange, userTimezone);
     // $1 => team_id, $2 => team_member_id, so date params start at $3
-    const durationClauseResult = this.getDateRangeClauseWithTimezoneParams(
-      (duration as string) || DATE_RANGES.LAST_WEEK,
-      dateRange,
-      userTimezone,
-      3
-    );
+    const durationClauseResult = this.getDateRangeClauseWithTimezoneParams(periodKey, period, userTimezone, 3);
     const durationClause = durationClauseResult.clause;
     const durationParams = durationClauseResult.params;
 
-    const minMaxDateClauseResult = this.getMinMaxDates(
-      (duration as string) || DATE_RANGES.LAST_WEEK,
-      dateRange,
-      "task_work_log",
-      3 + durationParams.length
-    );
-    const minMaxDateClause = minMaxDateClauseResult.clause;
-    const minMaxParams = minMaxDateClauseResult.params;
     const memberName = (req.query.member_name as string)?.trim() || null;
-
-    const queryParams = [...durationParams, ...minMaxParams];
+    const { from: start, to: end } = reportingPeriodLabel(periodKey, period, userTimezone);
 
     const logGroups = await this.memberTimeLogsData(
       durationClause,
-      minMaxDateClause,
       team_id as string,
       team_member_id as string,
       includeArchived,
       req.user?.id as string,
+      userTimezone,
       "",
-      queryParams
+      durationParams
     );
 
-    let start = "-";
-    let end = "-";
-
-    if (dateRange.length === 2) {
-      start = dateRange[0] ? this.formatDurationDate(new Date(dateRange[0])).toString() : "-";
-      end = dateRange[1] ? this.formatDurationDate(new Date(dateRange[1])).toString() : "-";
-    } else {
-      switch (duration) {
-        case DATE_RANGES.YESTERDAY:
-          start = moment().subtract(1, "day").format("YYYY-MM-DD").toString();
-          break;
-        case DATE_RANGES.LAST_WEEK:
-          start = moment().subtract(1, "week").format("YYYY-MM-DD").toString();
-          break;
-        case DATE_RANGES.LAST_MONTH:
-          start = moment().subtract(1, "month").format("YYYY-MM-DD").toString();
-          break;
-        case DATE_RANGES.LAST_QUARTER:
-          start = moment().subtract(3, "months").format("YYYY-MM-DD").toString();
-          break;
-      }
-      end = moment().format("YYYY-MM-DD").toString();
-    }
-
-
-    const exportDate = moment().format("MMM-DD-YYYY");
+    const exportDate = reportingExportDate(userTimezone);
     const fileName = `${memberName} timelogs - ${exportDate}`;
     const workbook = new Excel.Workbook();
 
@@ -884,65 +673,32 @@ export default class ReportingMembersController extends ReportingControllerBaseW
   public static async exportActivityLogs(req: IWorkLenzRequest, res: IWorkLenzResponse) {
 
     const { duration, date_range, team_id, team_member_id } = req.query;
-    const includeArchived = req.query.archived === "true";
+    const includeArchived = includeArchivedProjects(req.query.archived);
 
-    let dateRange: string[] = [];
-    if (typeof date_range === "string") {
-      dateRange = date_range.split(",");
+    const { dateRange, error: rangeError } = readQueryDateRange(date_range);
+
+    if (rangeError) {
+      return res.status(400).send(new ServerResponse(false, null, rangeError));
     }
 
-    // Use parameterized queries
+    const userTimezone = await this.getUserTimezone(req.user?.id as string);
+    const periodKey = (duration as string) || DATE_RANGES.LAST_WEEK;
+    const period = pinReportingPeriod(periodKey, dateRange, userTimezone);
     // $1 => team_id, $2 => team_member_id, so date params start at $3
-    const durationClauseResult = ReportingMembersController.getDateRangeClauseMembers(
-      duration as string || DATE_RANGES.LAST_WEEK,
-      dateRange,
+    const { clause: durationClause, params: durationParams } = ReportingMembersController.getDateRangeClauseMembers(
+      periodKey,
+      period,
       "tal",
-      3
+      3,
+      userTimezone
     );
-    const durationClause = durationClauseResult.clause;
-    const durationParams = durationClauseResult.params;
-    
-    const minMaxDateClauseResult = this.getMinMaxDates(
-      duration as string || DATE_RANGES.LAST_WEEK,
-      dateRange,
-      "task_activity_logs",
-      3 + durationParams.length
-    );
-    const minMaxDateClause = minMaxDateClauseResult.clause;
-    const minMaxParams = minMaxDateClauseResult.params;
-    
+
     const memberName = (req.query.member_name as string)?.trim() || null;
 
-    // Combine all parameters for the query
-    const allParams = [...durationParams, ...minMaxParams];
-    const logGroups = await this.memberActivityLogsData(durationClause, minMaxDateClause, team_id as string, team_member_id as string, includeArchived, req.user?.id as string, allParams);
+    const { from: start, to: end } = reportingPeriodLabel(periodKey, period, userTimezone);
+    const logGroups = await this.memberActivityLogsData(durationClause, team_id as string, team_member_id as string, includeArchived, req.user?.id as string, userTimezone, durationParams);
 
-    let start = "-";
-    let end = "-";
-
-    if (dateRange.length === 2) {
-      start = dateRange[0] ? this.formatDurationDate(new Date(dateRange[0])).toString() : "-";
-      end = dateRange[1] ? this.formatDurationDate(new Date(dateRange[1])).toString() : "-";
-    } else {
-      switch (duration) {
-        case DATE_RANGES.YESTERDAY:
-          start = moment().subtract(1, "day").format("YYYY-MM-DD").toString();
-          break;
-        case DATE_RANGES.LAST_WEEK:
-          start = moment().subtract(1, "week").format("YYYY-MM-DD").toString();
-          break;
-        case DATE_RANGES.LAST_MONTH:
-          start = moment().subtract(1, "month").format("YYYY-MM-DD").toString();
-          break;
-        case DATE_RANGES.LAST_QUARTER:
-          start = moment().subtract(3, "months").format("YYYY-MM-DD").toString();
-          break;
-      }
-      end = moment().format("YYYY-MM-DD").toString();
-    }
-
-
-    const exportDate = moment().format("MMM-DD-YYYY");
+    const exportDate = reportingExportDate(userTimezone);
     const fileName = `${memberName} activitylogs - ${exportDate}`;
     const workbook = new Excel.Workbook();
 
@@ -1046,11 +802,7 @@ export default class ReportingMembersController extends ReportingControllerBaseW
                       AND task_id IN (SELECT id FROM tasks t WHERE t.project_id = pm.project_id))::INT AS task_count,
                   (SELECT COUNT(*)
                       FROM tasks
-                      WHERE archived IS FALSE
-                      AND project_id = pm.project_id
-                      AND CASE
-                              WHEN (TRUE IS TRUE) THEN project_id IS NOT NULL
-                              ELSE archived IS FALSE END)::INT AS project_task_count,
+                      WHERE project_id = pm.project_id)::INT AS project_task_count,
                   (SELECT COUNT(*)
                       FROM tasks t
                               LEFT JOIN tasks_assignees ta ON ta.task_id = t.id
@@ -1092,7 +844,7 @@ export default class ReportingMembersController extends ReportingControllerBaseW
     // No other parameters before search params, so they start at $1
     const { searchQuery, searchParams } = this.toPaginationOptions(req.query, ["p.name"], false, 1);
     const { teamMemberId, teamId } = req.query;
-    const archived = req.query.archived === "true";
+    const archived = includeArchivedProjects(req.query.archived);
 
     const result = await this.getMemberProjectsData(teamId as string, teamMemberId as string, searchQuery, searchParams, archived, req.user?.id as string, req);
 
@@ -1100,65 +852,26 @@ export default class ReportingMembersController extends ReportingControllerBaseW
   }
 
 
-  protected static getMinMaxDates(key: string, dateRange: string[], tableName: string, paramOffset = 1): { clause: string; params: any[] } {
-    if (dateRange.length === 2) {
-      // Use parameterized queries for dates
-      const start = moment(dateRange[0]).format("YYYY-MM-DD");
-      const end = moment(dateRange[1]).format("YYYY-MM-DD");
-      return {
-        clause: `,(SELECT $${paramOffset}::DATE )AS start_date, (SELECT $${paramOffset + 1}::DATE )AS end_date`,
-        params: [start, end]
-      };
-    }
-
-    if (key === DATE_RANGES.YESTERDAY)
-      return { clause: `,(SELECT (CURRENT_DATE - INTERVAL '1 day')::DATE) AS start_date, (SELECT (CURRENT_DATE)::DATE) AS end_date`, params: [] };
-    if (key === DATE_RANGES.LAST_WEEK)
-      return { clause: `,(SELECT (CURRENT_DATE - INTERVAL '1 week')::DATE) AS start_date, (SELECT (CURRENT_DATE)::DATE) AS end_date`, params: [] };
-    if (key === DATE_RANGES.LAST_MONTH)
-      return { clause: `,(SELECT (CURRENT_DATE - INTERVAL '1 month')::DATE) AS start_date, (SELECT (CURRENT_DATE)::DATE) AS end_date`, params: [] };
-    if (key === DATE_RANGES.LAST_QUARTER)
-      return { clause: `,(SELECT (CURRENT_DATE - INTERVAL '3 months')::DATE) AS start_date, (SELECT (CURRENT_DATE)::DATE) AS end_date`, params: [] };
-    if (key === DATE_RANGES.ALL_TIME)
-      return { clause: `,(SELECT (MIN(created_at)::DATE) FROM ${tableName} WHERE task_id IN (SELECT id FROM tasks WHERE project_id IN (SELECT id FROM projects WHERE team_id = $1))) AS start_date, (SELECT (MAX(created_at)::DATE) FROM ${tableName} WHERE task_id IN (SELECT id FROM tasks WHERE project_id IN (SELECT id FROM projects WHERE team_id = $1))) AS end_date`, params: [] };
-
-    return { clause: "", params: [] };
-  }
-
-
-
   @HandleExceptions()
   public static async getMemberActivities(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
     const { team_member_id, team_id, duration, date_range, archived } = req.body;
 
-    // Use parameterized queries
+    const userTimezone = await this.getUserTimezone(req.user?.id as string);
     // $1 => team_id, $2 => team_member_id, so date params start at $3
-    const durationClauseResult = ReportingMembersController.getDateRangeClauseMembers(
+    const { clause: durationClause, params: durationParams } = ReportingMembersController.getDateRangeClauseMembers(
       duration || DATE_RANGES.LAST_WEEK,
       date_range,
       "tal",
-      3
+      3,
+      userTimezone
     );
-    const durationClause = durationClauseResult.clause;
-    const durationParams = durationClauseResult.params;
-    
-    const minMaxDateClauseResult = this.getMinMaxDates(
-      duration || DATE_RANGES.LAST_WEEK,
-      date_range,
-      "task_activity_logs",
-      3 + durationParams.length
-    );
-    const minMaxDateClause = minMaxDateClauseResult.clause;
-    const minMaxParams = minMaxDateClauseResult.params;
 
-    // Combine all parameters for the query
-    const allParams = [...durationParams, ...minMaxParams];
-    const logGroups = await this.memberActivityLogsData(durationClause, minMaxDateClause, team_id, team_member_id, archived, req.user?.id as string, allParams);
+    const logGroups = await this.memberActivityLogsData(durationClause, team_id, team_member_id, includeArchivedProjects(archived), req.user?.id as string, userTimezone, durationParams);
 
     return res.status(200).send(new ServerResponse(true, logGroups));
   }
 
-  private static async formatLog(result: { start_date: string, end_date: string, time_logs: any[] }) {
+  private static async formatLog(result: { time_logs: any[] }) {
 
     result.time_logs.forEach((row) => {
       const duration = moment.duration(row.time_spent, "seconds");
@@ -1168,72 +881,13 @@ export default class ReportingMembersController extends ReportingControllerBaseW
     return result;
   }
 
-  private static async getTimeLogDays(result: { start_date: string, end_date: string, time_logs: any[] }) {
-    if (result) {
-      const startDate = moment(result.start_date).isValid() ? moment(result.start_date, "YYYY-MM-DD").clone() : null;
-      const endDate = moment(result.end_date).isValid() ? moment(result.end_date, "YYYY-MM-DD").clone() : null;
-
-      const days = [];
-      const logDayGroups = [];
-
-      while (startDate && moment(startDate).isSameOrBefore(endDate)) {
-        days.push(startDate.clone().format("YYYY-MM-DD"));
-        startDate ? startDate.add(1, "day") : null;
-      }
-
-      for (const day of days) {
-        const logsForDay = result.time_logs.filter((log) => moment(moment(log.created_at).format("YYYY-MM-DD")).isSame(moment(day).format("YYYY-MM-DD")));
-        if (logsForDay.length) {
-          logDayGroups.push({
-            log_day: day,
-            logs: logsForDay
-          });
-        }
-      }
-
-      return logDayGroups;
-
-    }
-    return [];
-  }
-
-  private static async getActivityLogDays(result: { start_date: string, end_date: string, activity_logs: any[] }) {
-    if (result) {
-      const startDate = moment(result.start_date).isValid() ? moment(result.start_date, "YYYY-MM-DD").clone() : null;
-      const endDate = moment(result.end_date).isValid() ? moment(result.end_date, "YYYY-MM-DD").clone() : null;
-
-      const days = [];
-      const logDayGroups = [];
-
-      while (startDate && moment(startDate).isSameOrBefore(endDate)) {
-        days.push(startDate.clone().format("YYYY-MM-DD"));
-        startDate ? startDate.add(1, "day") : null;
-      }
-
-      for (const day of days) {
-        const logsForDay = result.activity_logs.filter((log) => moment(moment(log.created_at).format("YYYY-MM-DD")).isSame(moment(day).format("YYYY-MM-DD")));
-        if (logsForDay.length) {
-          logDayGroups.push({
-            log_day: day,
-            logs: logsForDay
-          });
-        }
-      }
-
-      return logDayGroups;
-
-    }
-    return [];
-  }
-
-
   private static async memberTimeLogsData(
     durationClause: string,
-    minMaxDateClause: string,
     team_id: string,
     team_member_id: string,
     includeArchived: boolean,
     userId: string,
+    timezone: string,
     billableQuery = "",
     params: any[] = []
   ) {
@@ -1260,7 +914,6 @@ export default class ReportingMembersController extends ReportingControllerBaseW
                               ${durationClause}
                               AND task_id IN (SELECT id FROM tasks WHERE project_id IN (SELECT id FROM projects WHERE team_id = $1) ${archivedClause} ${billableQuery})
                             ORDER BY twl.updated_at DESC) tl) AS time_logs
-                      ${minMaxDateClause}
                 FROM team_member_info_view tmiv
                 WHERE tmiv.team_id = $1
                 AND tmiv.team_member_id = $2
@@ -1276,13 +929,13 @@ export default class ReportingMembersController extends ReportingControllerBaseW
 
       const formattedLogs = await this.formatLog(data);
 
-      logGroups = await this.getTimeLogDays(formattedLogs);
+      logGroups = groupByViewerDay(formattedLogs.time_logs, timezone);
     }
 
     return logGroups;
   }
 
-  private static async memberActivityLogsData(durationClause: string, minMaxDateClause: string, team_id: string, team_member_id: string, includeArchived:boolean, userId: string, params: any[]) {
+  private static async memberActivityLogsData(durationClause: string, team_id: string, team_member_id: string, includeArchived:boolean, userId: string, timezone: string, params: any[]) {
 
     let archivedClause = "";
     let archivedParams: any[] = [];
@@ -1377,7 +1030,6 @@ export default class ReportingMembersController extends ReportingControllerBaseW
                                   AND tal.team_id = $1 AND tal.attribute_type IN ('status', 'priority', 'phase', 'end_date', 'start_date')
                                   ${archivedClause}
                             ORDER BY created_at DESC) al) AS activity_logs
-                      ${minMaxDateClause}
                 FROM team_member_info_view tmiv
                 WHERE tmiv.team_id = $1
                 AND tmiv.team_member_id = $2
@@ -1390,7 +1042,7 @@ export default class ReportingMembersController extends ReportingControllerBaseW
     if (result.rows.length) {
       const [data] = result.rows;
 
-      logGroups = await this.getActivityLogDays(data);
+      logGroups = groupByViewerDay<any>(data.activity_logs, timezone);
     }
 
     return logGroups;
@@ -1408,7 +1060,7 @@ export default class ReportingMembersController extends ReportingControllerBaseW
       return ` AND ${tableAlias}.billable IS TRUE`;
     } else if (nonBillable) {
       // Only non-billable is enabled
-      return ` AND ${tableAlias}.billable IS FALSE`;
+      return ` AND ${tableAlias}.billable IS NOT TRUE`;
     } 
 
     return "";
@@ -1434,27 +1086,17 @@ export default class ReportingMembersController extends ReportingControllerBaseW
     const durationClause = durationClauseResult.clause;
     const durationParams = durationClauseResult.params;
 
-    const minMaxDateClauseResult = this.getMinMaxDates(
-      duration || DATE_RANGES.LAST_WEEK,
-      date_range,
-      "task_work_log",
-      3 + durationParams.length
-    );
-    const minMaxDateClause = minMaxDateClauseResult.clause;
-    const minMaxParams = minMaxDateClauseResult.params;
-
     const billableQuery = this.buildBillableQuery(billable);
-    const queryParams = [...durationParams, ...minMaxParams];
 
     const logGroups = await this.memberTimeLogsData(
       durationClause,
-      minMaxDateClause,
       team_id,
       team_member_id,
-      archived,
+      includeArchivedProjects(archived),
       req.user?.id as string,
+      userTimezone,
       billableQuery,
-      queryParams
+      durationParams
     );
 
     return res.status(200).send(new ServerResponse(true, logGroups));
@@ -1464,11 +1106,11 @@ export default class ReportingMembersController extends ReportingControllerBaseW
   public static async getMemberTaskStats(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
 
     const { duration, date_range, team_member_id } = req.query;
-    const includeArchived = req.query.archived === "true";
+    const includeArchived = includeArchivedProjects(req.query.archived);
 
-    let dateRange: string[] = [];
-    if (typeof date_range === "string") {
-      dateRange = date_range.split(",");
+    const { dateRange, error: rangeError } = readQueryDateRange(date_range);
+    if (rangeError) {
+      return res.status(400).send(new ServerResponse(false, null, rangeError));
     }
 
     const archivedClause = includeArchived
@@ -1478,24 +1120,25 @@ export default class ReportingMembersController extends ReportingControllerBaseW
 
     // Use parameterized queries
     // Note: $1 is used for team_member_id, so parameter offsets start from 2
-    const assignClauseResult = this.memberAssignDurationFilter(duration as string, dateRange, 2);
+    const userTimezone = await this.getUserTimezone(req.user?.id as string);
+    const assignClauseResult = this.memberAssignDurationFilter(duration as string, dateRange, 2, userTimezone);
     const assignClause = assignClauseResult.clause;
     const assignParams = assignClauseResult.params;
     let paramOffset = 2 + assignParams.length;
-    
-    const completedDurationResult = this.completedDurationFilter(duration as string, dateRange, paramOffset);
+
+    const completedDurationResult = this.completedDurationFilter(duration as string, dateRange, paramOffset, userTimezone);
     const completedDurationClasue = completedDurationResult.clause;
     const completedParams = completedDurationResult.params;
     paramOffset += completedParams.length;
-    
-    const overdueClauseResult = this.getActivityLogsOverdue(duration as string, dateRange, paramOffset);
+
+    const overdueClauseResult = this.getActivityLogsOverdue(duration as string, dateRange, paramOffset, userTimezone);
     const overdueClauseByDate = overdueClauseResult.clause;
     const overdueParams = overdueClauseResult.params;
     paramOffset += overdueParams.length;
-    
+
     const taskSelectorClause = this.getTaskSelectorClause();
-    
-    const durationFilterResult = this.memberTasksDurationFilter(duration as string, dateRange, paramOffset);
+
+    const durationFilterResult = this.memberTasksDurationFilter(duration as string, dateRange, paramOffset, userTimezone);
     const durationFilter = durationFilterResult.clause;
     const durationParams = durationFilterResult.params;
     paramOffset += durationParams.length;
@@ -1586,41 +1229,36 @@ export default class ReportingMembersController extends ReportingControllerBaseW
 
   @HandleExceptions()
   public static async getTimelogsFlat(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
+    res.setHeader("Deprecation", "true");
+    res.setHeader("Link", '</api/v1/reporting/time-logs>; rel="successor-version"');
+
     const { team_member_id, duration, date_range, billable, search } = req.body || {};
+
+    // An unreadable explicit range must not silently become "all time"
+    const rangeError = explicitRangeError(date_range);
+    if (rangeError) {
+      return res.status(400).send(new ServerResponse(false, null, rangeError));
+    }
 
     // Get the team_id from request user
     const teamId = req.user?.team_id;
 
     // Get user timezone and date clauses
-    const userTimezone = await this.getUserTimezone(req.user?.id as string);
-    
+    const userTimezone = req.user?.id ? await this.getUserTimezone(req.user.id) : "UTC";
+
     // Build params array with timezone first, then date range values
     const params: any[] = [userTimezone];
     let paramIndex = 2;
-    
-    // Add date range parameters and build duration clause
-    let durationClause = '';
-    if (date_range && date_range.length === 2) {
-      const startDate = moment(date_range[0]).format('YYYY-MM-DD HH:mm:ss');
-      const endDate = moment(date_range[1]).add(1, 'day').format('YYYY-MM-DD HH:mm:ss');
-      durationClause = `AND twl.created_at >= $${paramIndex}::TIMESTAMP AND twl.created_at < $${paramIndex + 1}::TIMESTAMP`;
-      params.push(startDate, endDate);
-      paramIndex += 2;
-    } else {
-      // Use default duration logic if no date_range provided
-      const rawDurationClause = this.getDateRangeClauseWithTimezone(duration || DATE_RANGES.LAST_WEEK, date_range, userTimezone);
-      // This method returns hardcoded $1, $2 - we need to extract the logic or handle it differently
-      // For now, use a simpler approach for common cases
-      if (!duration || duration === DATE_RANGES.LAST_WEEK) {
-        durationClause = `AND twl.created_at >= (CURRENT_DATE - INTERVAL '1 week')::TIMESTAMP`;
-      } else if (duration === DATE_RANGES.YESTERDAY) {
-        durationClause = `AND twl.created_at >= (CURRENT_DATE - INTERVAL '1 day')::TIMESTAMP AND twl.created_at < CURRENT_DATE::TIMESTAMP`;
-      } else if (duration === DATE_RANGES.LAST_MONTH) {
-        durationClause = `AND twl.created_at >= (CURRENT_DATE - INTERVAL '1 month')::TIMESTAMP`;
-      } else if (duration === DATE_RANGES.LAST_QUARTER) {
-        durationClause = `AND twl.created_at >= (CURRENT_DATE - INTERVAL '3 months')::TIMESTAMP`;
-      }
-    }
+
+    const { clause: durationClause, params: durationParams } = buildTimezoneDateRangeClause(
+      "twl.created_at",
+      duration || DATE_RANGES.LAST_WEEK,
+      date_range,
+      userTimezone,
+      paramIndex
+    );
+    params.push(...durationParams);
+    paramIndex += durationParams.length;
 
     const billableQuery = this.buildBillableQuery(billable || { billable: true, nonBillable: true }, "t");
 
@@ -1695,7 +1333,14 @@ export default class ReportingMembersController extends ReportingControllerBaseW
 
   @HandleExceptions()
   public static async exportTimelogsFlatCSV(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<void> {
+    res.setHeader("Deprecation", "true");
+    res.setHeader("Link", '</api/v1/reporting/time-logs/export>; rel="successor-version"');
     const { teamMemberId, duration, dateRange, billable, search } = this.parseTimelogExportQueryParams(req);
+    const rangeError = explicitRangeError(dateRange?.split(","));
+    if (rangeError) {
+      res.status(400).send(new ServerResponse(false, null, rangeError));
+      return;
+    }
 
     // Get data using shared helper method
     const rows = await this.getTimelogsFlatData(req, teamMemberId, duration, dateRange, billable, search);
@@ -1747,7 +1392,8 @@ export default class ReportingMembersController extends ReportingControllerBaseW
     return {
       teamMemberId: this.convertQueryParam(team_member_id),
       duration: this.convertQueryParam(duration),
-      dateRange: this.convertQueryParam(date_range),
+      // Keeps every value of a repeated parameter, so a partial range is refused rather than dropped
+      dateRange: this.convertQueryParam(Array.isArray(date_range) ? date_range.join(",") : date_range),
       billable: this.convertQueryParam(billable),
       search: this.convertQueryParam(search),
     };
@@ -1809,26 +1455,16 @@ export default class ReportingMembersController extends ReportingControllerBaseW
     const params: any[] = [userTimezone];
     let paramIndex = 2;
     
-    // Add date range parameters and build duration clause
-    let durationClause = '';
-    if (dateRange && dateRange.length === 2) {
-      const startDate = moment(dateRange[0]).format('YYYY-MM-DD HH:mm:ss');
-      const endDate = moment(dateRange[1]).add(1, 'day').format('YYYY-MM-DD HH:mm:ss');
-      durationClause = `AND twl.created_at >= $${paramIndex}::TIMESTAMP AND twl.created_at < $${paramIndex + 1}::TIMESTAMP`;
-      params.push(startDate, endDate);
-      paramIndex += 2;
-    } else {
-      // Use default duration logic if no date_range provided
-      if (!duration || duration === DATE_RANGES.LAST_WEEK) {
-        durationClause = `AND twl.created_at >= (CURRENT_DATE - INTERVAL '1 week')::TIMESTAMP`;
-      } else if (duration === DATE_RANGES.YESTERDAY) {
-        durationClause = `AND twl.created_at >= (CURRENT_DATE - INTERVAL '1 day')::TIMESTAMP AND twl.created_at < CURRENT_DATE::TIMESTAMP`;
-      } else if (duration === DATE_RANGES.LAST_MONTH) {
-        durationClause = `AND twl.created_at >= (CURRENT_DATE - INTERVAL '1 month')::TIMESTAMP`;
-      } else if (duration === DATE_RANGES.LAST_QUARTER) {
-        durationClause = `AND twl.created_at >= (CURRENT_DATE - INTERVAL '3 months')::TIMESTAMP`;
-      }
-    }
+    // Resolve the range in the viewer's timezone, exactly as the on-screen list does
+    const { clause: durationClause, params: durationParams } = buildTimezoneDateRangeClause(
+      "twl.created_at",
+      duration || DATE_RANGES.LAST_WEEK,
+      dateRange,
+      userTimezone,
+      paramIndex
+    );
+    params.push(...durationParams);
+    paramIndex += durationParams.length;
 
     // Parse billable filter
     let billableFilter = { billable: true, nonBillable: true };
@@ -1892,7 +1528,14 @@ export default class ReportingMembersController extends ReportingControllerBaseW
 
   @HandleExceptions()
   public static async exportTimelogsFlatExcel(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<void> {
+    res.setHeader("Deprecation", "true");
+    res.setHeader("Link", '</api/v1/reporting/time-logs/export>; rel="successor-version"');
     const { teamMemberId, duration, dateRange, billable, search } = this.parseTimelogExportQueryParams(req);
+    const rangeError = explicitRangeError(dateRange?.split(","));
+    if (rangeError) {
+      res.status(400).send(new ServerResponse(false, null, rangeError));
+      return;
+    }
 
     // Get data using shared helper method
     const rows = await this.getTimelogsFlatData(req, teamMemberId, duration, dateRange, billable, search);
@@ -1956,7 +1599,7 @@ export default class ReportingMembersController extends ReportingControllerBaseW
 @HandleExceptions()
 public static async getSingleMemberProjects(req: IWorkLenzRequest, res: IWorkLenzResponse) {
   const { team_member_id } = req.query;
-  const includeArchived = req.query.archived === "true";
+  const includeArchived = includeArchivedProjects(req.query.archived);
 
   const archivedClause = includeArchived
     ? ""
@@ -2050,7 +1693,7 @@ public static async getSingleMemberProjects(req: IWorkLenzRequest, res: IWorkLen
     const teamId = (req.query.team_id as string)?.trim() || null;
     const memberName = (req.query.team_member_name as string)?.trim() || null;
     const teamName = (req.query.team_name as string)?.trim() || "";
-    const archived = req.query.archived === "true";
+    const archived = includeArchivedProjects(req.query.archived);
 
     const result = await this.getMemberProjectsData(teamId as string, teamMemberId as string, "", [], archived, req.user?.id as string, req);
 

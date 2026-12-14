@@ -20,10 +20,7 @@ import {
   chartToPngDataUrl,
   chartToSvgMarkup,
 } from '@/lib/reporting/chart-export';
-import {
-  analyticsDisplayText,
-  shortAnalyticsLabel,
-} from '@/lib/reporting/analytics-display-text';
+import { shortAnalyticsLabel } from '@/lib/reporting/analytics-display-text';
 import { InChartEmptyState } from '../states/ReportStateViews';
 import type { PlannedVsActualTasksRow } from '@/types/reporting/analytics-planned-vs-actual-tasks.types';
 
@@ -51,13 +48,12 @@ export const PvaTasksChart = forwardRef<PvaTasksChartHandle, PvaTasksChartProps>
     const chartRef = useRef<ChartJS<'bar'>>(null);
 
     useImperativeHandle(ref, () => ({
-          toPngDataUrl: () => chartToPngDataUrl(chartRef.current, token.colorBgContainer),
-    toSvgMarkup: () =>
-      chartToSvgMarkup(
-        chartRef.current,
-        t('plannedVsActualTasks', { defaultValue: 'Planned vs Actual: Tasks' }),
-        token.colorBgContainer
-      ),
+      toPngDataUrl: () => chartToPngDataUrl(chartRef.current),
+      toSvgMarkup: () =>
+        chartToSvgMarkup(
+          chartRef.current,
+          t('plannedVsActualTasks', { defaultValue: 'Planned vs Actual: Tasks' })
+        ),
     }));
 
     const chartData = useMemo((): ChartData<'bar'> => {
@@ -110,7 +106,8 @@ export const PvaTasksChart = forwardRef<PvaTasksChartHandle, PvaTasksChartProps>
             callbacks: {
               title: items => {
                 const index = items[0]?.dataIndex ?? 0;
-                return analyticsDisplayText(projects[index]?.project_name);
+                // Series names are already decoded by the analytics API.
+                return projects[index]?.project_name ?? '';
               },
               label: item => {
                 const label = item.dataset.label ?? '';

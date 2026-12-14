@@ -37,7 +37,7 @@ const AddCustomColumnButton = () => {
 
   const handleCreateColumn = async () => {
     if (isFree || hasReachedCustomFieldLimit) {
-      dispatch(toggleUpgradeModal());
+      dispatch(toggleUpgradeModal('add_custom_column_button'));
       return;
     }
 

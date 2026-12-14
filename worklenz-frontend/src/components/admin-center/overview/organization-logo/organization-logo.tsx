@@ -263,7 +263,7 @@ const OrganizationLogo: React.FC<OrganizationLogoProps> = ({
     if (isAppSumoUser) {
       trackAppSumoEvent(AppSumoUpsellEvents.UPGRADE_NOW_CLICKED, { feature: 'org_logo' });
     }
-    dispatch(openUpgradeModal('customOrganizationLogo'));
+    dispatch(openUpgradeModal('customOrganizationLogo', 'organization_logo'));
   };
 
   const changeLogoUpgradePopoverContent = (

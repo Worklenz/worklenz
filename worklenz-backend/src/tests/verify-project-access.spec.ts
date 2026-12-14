@@ -227,6 +227,29 @@ describe("verify-project-access middleware", () => {
       expect(req.user.team_id).toBe("team-b"); // auto switched
     });
 
+    it("rejects a write by a member who is read-only in the project's team", async () => {
+      const req = createMockRequest({
+        method: "PUT",
+        user: { id: "u-1", team_id: "t-1", owner: true },
+        params: { id: "p-1" },
+      });
+      const res = createMockResponse();
+      const next = jest.fn();
+
+      mockedDb.query
+        .mockResolvedValueOnce(createQueryResult([{ "?column?": 1 }]))
+        .mockResolvedValueOnce(createQueryResult([{ team_id: "t-2" }]))
+        .mockResolvedValueOnce(createQueryResult([{ id: "tm-2", is_read_only: true, owner: false, admin_role: false }]))
+        .mockResolvedValue(createQueryResult([{ "?column?": 1 }]));
+
+      await verifyProjectAccess("params", "id")(req, res, next);
+
+      expect(res.statusCode).toBe(403);
+      expect(res.body.body.error_code).toBe("MEMBER_READ_ONLY");
+      expect(next).not.toHaveBeenCalled();
+      expect(mockedDb.query.mock.calls.some(call => String(call[0]).includes("SET active_team"))).toBe(false);
+    });
+
     it("does not auto-switch teams while a manual switch suppress window is active", async () => {
       const req = createMockRequest({
         user: { id: "u-multi", team_id: "team-a" },
@@ -368,5 +391,50 @@ describe("verify-project-access middleware", () => {
       const access = await userHasProjectAccessInTeam("p-1", "u-member", "t-1", false, false);
       expect(access).toBe(true);
     });
+  });
+});
+
+describe("verify-project-access middleware with MCP tokens", () => {
+  beforeEach(() => {
+    jest.resetAllMocks();
+    const { checkProjectRolePermission } = jest.requireMock("../shared/project-role-permissions");
+    checkProjectRolePermission.mockResolvedValue({ allowed: true });
+  });
+
+  const mcpRequest = () => {
+    const req = createMockRequest({
+      user: { id: "u-1", team_id: "t-1", owner: true },
+      params: { id: "p-1" },
+    });
+    (req as any).mcpAuth = { teamId: "t-1" };
+    return req;
+  };
+
+  it("refuses a project in another workspace without switching the active team", async () => {
+    mockedDb.query
+      .mockResolvedValueOnce(createQueryResult([{ ok: 1 }])) // active membership
+      .mockResolvedValueOnce(createQueryResult([{ team_id: "t-2" }])); // project team
+    const res = createMockResponse();
+    const next = jest.fn();
+
+    await verifyProjectAccess("params", "id")(mcpRequest(), res, next);
+
+    expect(res.statusCode).toBe(403);
+    expect(next).not.toHaveBeenCalled();
+    expect(mockedDb.query).toHaveBeenCalledTimes(2);
+  });
+
+  it("limits the non-guest check to the connection's workspace", async () => {
+    mockedDb.query.mockResolvedValueOnce(createQueryResult([]));
+    const res = createMockResponse();
+    const next = jest.fn();
+
+    await verifyNonGuestProjectAccess("params", "id")(mcpRequest(), res, next);
+
+    expect(res.statusCode).toBe(403);
+    expect(next).not.toHaveBeenCalled();
+    const [sql, params] = mockedDb.query.mock.calls[0] as unknown as [string, unknown[]];
+    expect(sql).toContain("p.team_id = $3");
+    expect(params).toEqual(["p-1", "u-1", "t-1"]);
   });
 });

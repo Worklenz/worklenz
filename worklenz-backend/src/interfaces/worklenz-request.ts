@@ -1,6 +1,7 @@
 import { Request, Express } from "express";
 import { IPassportSession } from "./passport-session";
 import { IProjectAccess } from "../shared/project-access.types";
+import { IMcpAuth } from "../mcp/types";
 
 export interface IMemberScope {
   memberIds: string[];
@@ -12,7 +13,11 @@ export interface IProjectFileMeta {
 
 export interface IWorkLenzRequest extends Request {
   user?: IPassportSession;
+  /** Set only for requests authenticated with an MCP bearer token. */
+  mcpAuth?: IMcpAuth;
   memberScope?: IMemberScope;
+  /** Set by the team documents router for pages that do not belong to a project. */
+  standaloneDocs?: boolean;
   file?: Express.Multer.File;
   projectFileMeta?: IProjectFileMeta;
   /** Per-request cache for getProjectAccessForRequest (keyed by project id). */

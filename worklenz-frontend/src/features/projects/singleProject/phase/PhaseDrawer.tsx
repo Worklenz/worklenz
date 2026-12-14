@@ -83,7 +83,7 @@ const PhaseDrawer = () => {
 
   const handleAddOptions = async () => {
     if (isFree) {
-      dispatch(toggleUpgradeModal());
+      dispatch(toggleUpgradeModal('phase_drawer'));
       return;
     }
 

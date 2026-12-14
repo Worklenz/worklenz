@@ -157,6 +157,7 @@ export const createDocumentTaskItem = (checkboxLabel: string) =>
         const input = document.createElement('input');
         input.type = 'checkbox';
         input.setAttribute('aria-label', checkboxLabel);
+        input.disabled = !editor.isEditable;
         input.checked = node.attrs.checked === true;
         dom.dataset.checked = String(input.checked);
         label.append(input);

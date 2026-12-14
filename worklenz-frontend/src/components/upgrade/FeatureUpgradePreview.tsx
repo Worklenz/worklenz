@@ -111,7 +111,7 @@ export const UpgradeOverlayCard: React.FC<UpgradeOverlayCardProps> = ({
         </Flex>
 
         {showCta && (
-          <Button type="primary" size="large" block onClick={() => dispatch(toggleUpgradeModal())}>
+          <Button type="primary" size="large" block onClick={() => dispatch(toggleUpgradeModal('feature_upgrade_preview'))}>
             {resolvedCtaLabel}
           </Button>
         )}

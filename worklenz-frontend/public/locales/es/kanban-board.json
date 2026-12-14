@@ -69,5 +69,11 @@
   "high": "Alta",
   "critical": "Crítica",
   "unarchive": "Desarchivar",
-  "addSubtask": "Agregar Subtarea"
+  "addSubtask": "Agregar Subtarea",
+  "deleteStatusMoveTasksConfirm": "¿Seguro que desea eliminar este estado? Sus tareas se moverán a '{{statusName}}' en la misma categoría.",
+  "cannotDeleteStatus": "No se puede eliminar el estado",
+  "cannotDeleteStatusMessage": "No se puede eliminar este estado porque dejaría vacía la categoría '{{categoryName}}'. Cada categoría debe tener al menos un estado.",
+  "cannotMoveStatus": "No se puede mover el estado",
+  "cannotMoveStatusMessage": "No se puede mover este estado porque dejaría vacía la categoría '{{categoryName}}'. Cada categoría debe tener al menos un estado.",
+  "ok": "OK"
 }

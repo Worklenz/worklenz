@@ -53,7 +53,8 @@ export const AnalyticsExportMenu: React.FC<AnalyticsExportMenuProps> = ({
       trigger={['click']}
     >
       <Button
-        className="analytics-blue-action"
+        className="analytics-report-action"
+        type="primary"
         icon={<ExportOutlined />}
         loading={loading}
         disabled={disabled}

@@ -960,7 +960,7 @@ const ProjectViewFiles = () => {
                             trackAppSumoEvent(AppSumoUpsellEvents.STORAGE_ADD_MORE_CLICKED, { feature: 'storage' });
                             trackAppSumoEvent(AppSumoUpsellEvents.UPGRADE_NOW_CLICKED, { feature: 'storage' });
                           }
-                          dispatch(toggleUpgradeModal());
+                          dispatch(toggleUpgradeModal('project_view_files'));
                         }}
                       >
                         {t('upgradeNow', { defaultValue: 'Upgrade Now' })}
@@ -1118,7 +1118,7 @@ const ProjectViewFiles = () => {
                 type="primary"
                 onClick={() => {
                   setOversizedFileSizeMb(null);
-                  dispatch(openUpgradeModal('fileSizeLimit'));
+                  dispatch(openUpgradeModal('fileSizeLimit', 'project_view_files'));
                 }}
               >
                 {t('upgradeNow', { defaultValue: 'Upgrade Now' })}

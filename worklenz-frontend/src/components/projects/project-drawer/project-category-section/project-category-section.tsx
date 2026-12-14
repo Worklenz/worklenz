@@ -69,7 +69,7 @@ const ProjectCategorySection = ({ form, t, disabled }: ProjectCategorySectionPro
 
   const handleShowAddCategoryInput = () => {
     if (isFree) {
-      dispatch(toggleUpgradeModal());
+      dispatch(toggleUpgradeModal('project_category_section'));
       return;
     }
     setIsAddCategoryInputShow(true);
@@ -78,7 +78,7 @@ const ProjectCategorySection = ({ form, t, disabled }: ProjectCategorySectionPro
 
   const handleSelectClick = () => {
     if (isFree) {
-      dispatch(toggleUpgradeModal());
+      dispatch(toggleUpgradeModal('project_category_section'));
     }
   };
 

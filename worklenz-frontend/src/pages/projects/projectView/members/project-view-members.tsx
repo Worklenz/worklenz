@@ -841,7 +841,7 @@ const ProjectViewMembers = () => {
                                   feature: 'project_members',
                                 });
                               }
-                              dispatch(toggleUpgradeModal());
+                              dispatch(toggleUpgradeModal('project_view_members'));
                             }}
                           >
                             {t('seatLimitPopoverCta', {

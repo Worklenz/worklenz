@@ -543,19 +543,21 @@ export class SlackService {
     slackChannelId: string,
     notificationTypes: string[],
     createdBy?: string,
-    autoJoin: boolean = true
+    autoJoin: boolean = true,
+    keepActiveState: boolean = false
   ): Promise<
     SlackChannelConfig & { joinResult?: { success: boolean; message: string } }
   > {
     try {
-      // First, create or update the channel config
+      // First, create or update the channel config. Re-adding a channel turns
+      // it back on; editing an existing one keeps its on/off state.
       const q = `
         INSERT INTO slack_channel_configs (project_id, slack_channel_id, notification_types, created_by)
         VALUES ($1, $2, $3, $4)
         ON CONFLICT (project_id, slack_channel_id)
         DO UPDATE SET
           notification_types = EXCLUDED.notification_types,
-          is_active = true,
+          is_active = CASE WHEN $5::BOOLEAN THEN slack_channel_configs.is_active ELSE TRUE END,
           updated_at = CURRENT_TIMESTAMP
         RETURNING *;
       `;
@@ -565,6 +567,7 @@ export class SlackService {
         slackChannelId,
         notificationTypes,
         createdBy,
+        keepActiveState,
       ]);
       const config = result.rows[0];
 

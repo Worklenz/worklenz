@@ -800,7 +800,7 @@ export const ImportSourceModal: React.FC<ImportSourceModalProps> = ({
         <Result
           title={t('proRequired', { defaultValue: 'Pro plan required' })}
           subTitle={t('csvProRequired', { defaultValue: 'CSV import is available on the Pro plan and above.' })}
-          extra={<Button type="primary" onClick={() => dispatch(openUpgradeModal('default'))}>{t('upgradePlan', { defaultValue: 'Upgrade plan' })}</Button>}
+          extra={<Button type="primary" onClick={() => dispatch(openUpgradeModal('default', 'import_source_modal'))}>{t('upgradePlan', { defaultValue: 'Upgrade plan' })}</Button>}
         />
       </Modal>
     );

@@ -252,6 +252,11 @@
     "updatedThe": "përditësoi ",
     "addedA": "shtoi ",
     "removedA": "hoqi ",
+    "movedThe": "zhvendosi ",
+    "movedTo": "Te {{location}}",
+    "movedFrom": "Nga {{location}}",
+    "movedToRestricted": "Te një projekt tjetër",
+    "movedFromRestricted": "Nga një projekt tjetër",
     "periodSuffix": ".",
     "attributes": {
       "status": "statusin",
@@ -267,6 +272,7 @@
       "description": "përshkrimin",
       "attachment": "bashkëngjitjen",
       "comment": "komentin",
+      "timeLog": "regjistrim kohe",
       "assignee": "të caktuarin",
       "archive": "arkivin",
       "project": "projekt"
