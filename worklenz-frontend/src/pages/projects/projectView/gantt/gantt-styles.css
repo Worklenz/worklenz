@@ -297,9 +297,21 @@
 /* Task bar resize and drag styles */
 .gantt-task-bar {
   user-select: none;
+  touch-action: none; /* pointer-event drags must not scroll the page on touch */
   transition:
     opacity 0.2s ease,
     transform 0.1s ease;
+}
+
+/* The drag loop writes translate/left/width every frame: no easing, promote to its own layer */
+.gantt-task-bar-hover-zone:has(.gantt-task-bar.dragging),
+.gantt-task-bar-hover-zone:has(.gantt-task-bar.resizing) {
+  will-change: translate, left, width;
+}
+
+.gantt-task-bar.dragging,
+.gantt-task-bar.resizing {
+  transition: none;
 }
 
 .gantt-task-bar:hover {

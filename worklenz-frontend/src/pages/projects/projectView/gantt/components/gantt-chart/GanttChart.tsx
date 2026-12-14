@@ -489,11 +489,29 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
       x: number;
       originalStart: Date | null;
       originalEnd: Date | null;
+      origLeft: number;
+      origWidth: number;
     }>({
       x: 0,
       originalStart: null,
       originalEnd: null,
+      origLeft: 0,
+      origWidth: 0,
     });
+    // Smooth-drag plumbing: while a drag/resize is in flight the bar is moved by writing
+    // straight to its DOM node once per animation frame (pixel-smooth, no React render per
+    // mouse move). React state only changes when the snapped day changes (date tooltip) and
+    // once on drop (the committed, day-snapped dates).
+    const zoneRef = useRef<HTMLDivElement>(null);
+    const barRef = useRef<HTMLDivElement>(null);
+    const geomRef = useRef({ left: 0, width: 0 }); // geometry React last rendered
+    const dragModeRef = useRef<'drag' | 'left' | 'right' | null>(null);
+    const visualDeltaRef = useRef(0);
+    const rafRef = useRef<number | null>(null);
+    const previewRef = useRef<{ start: Date | null; end: Date | null } | null>(null);
+    const [previewDates, setPreviewDates] = useState<{ start: Date | null; end: Date | null } | null>(
+      null
+    );
     const dependencyDragStartRef = useRef<{
       x: number;
       y: number;
@@ -588,99 +606,120 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
       };
     });
 
-    const handleMouseMove = useCallback((e: MouseEvent) => {
-      if (!isActiveRef.current || !currentStateRef.current.dateRange) return;
+    // Write the in-flight pixel position straight to the DOM (one write per frame).
+    const applyDragFrame = useCallback(() => {
+      rafRef.current = null;
+      const zone = zoneRef.current;
+      const bar = barRef.current;
+      const mode = dragModeRef.current;
+      if (!zone || !bar || !mode) return;
+      const { origLeft, origWidth } = dragStartRef.current;
+      const dx = visualDeltaRef.current;
+      if (mode === 'drag') {
+        zone.style.translate = `${dx}px 0px`;
+      } else if (mode === 'left') {
+        zone.style.left = `${origLeft - HOVER_CONTROL_SLOP + dx}px`;
+        zone.style.width = `${origWidth - dx + HOVER_CONTROL_SLOP * 2}px`;
+        bar.style.width = `${origWidth - dx}px`;
+      } else {
+        zone.style.width = `${origWidth + dx + HOVER_CONTROL_SLOP * 2}px`;
+        bar.style.width = `${origWidth + dx}px`;
+      }
+    }, []);
 
-      const {
-        isResizing: currentResize,
-        isDragging: currentDrag,
-        tempDates: currentTempDates,
-        columnWidth: currentColumnWidth,
-        timelineCalculator: currentCalculator,
-      } = currentStateRef.current;
+    // Put the DOM back to what React last rendered (drops any in-flight drag overrides).
+    const restoreGeometry = useCallback(() => {
+      const zone = zoneRef.current;
+      if (!zone) return;
+      zone.style.translate = '';
+      const { left, width } = geomRef.current;
+      zone.style.left = `${left - HOVER_CONTROL_SLOP}px`;
+      zone.style.width = `${width + HOVER_CONTROL_SLOP * 2}px`;
+      if (barRef.current) barRef.current.style.width = `${width}px`;
+    }, []);
 
-      const deltaX = e.clientX - dragStartRef.current.x;
+    const handleMouseMove = useCallback((e: PointerEvent) => {
+      const mode = dragModeRef.current;
+      if (!isActiveRef.current || !mode || !currentStateRef.current.dateRange) return;
 
-      // Mark that we've actually dragged if movement is significant (more than 5 pixels)
-      if (Math.abs(deltaX) > 5) {
+      const { columnWidth: currentColumnWidth, timelineCalculator: currentCalculator } =
+        currentStateRef.current;
+      const { originalStart, originalEnd, origWidth } = dragStartRef.current;
+      const rawDeltaX = e.clientX - dragStartRef.current.x;
+
+      // Ignore tiny movements so a plain click is never mistaken for a drag.
+      if (!hasDraggedRef.current) {
+        if (Math.abs(rawDeltaX) <= 5) return;
         hasDraggedRef.current = true;
       }
 
-      // Delta is always in whole days, at the timeline's real pixels-per-day rate —
-      // matching Planner > Timeline's drag math exactly (`deltaDays =
-      // Math.round(deltaX / pxPerDay)`), valid uniformly across every zoom level since
-      // pxPerDay is the actual per-day rate regardless of what unit the columns tick by
-      // (a day in Month view is still 1/daysInThatMonth of its column's width).
+      // Real pixels-per-day rate, valid at every zoom level (matches Planner > Timeline).
       const pxPerDay = currentCalculator ? currentCalculator.getPxPerDay() : currentColumnWidth;
-      const deltaUnits = Math.round(deltaX / pxPerDay);
 
-      if (currentResize === 'left' && dragStartRef.current.originalStart) {
-        // Resizing from left - adjust start date
-        const newStart = new Date(dragStartRef.current.originalStart);
+      // The bar follows the pointer pixel-for-pixel; resizes keep at least one day of width.
+      const minShrink = Math.max(0, origWidth - pxPerDay);
+      let dx = rawDeltaX;
+      if (mode === 'left') dx = Math.min(rawDeltaX, minShrink);
+      else if (mode === 'right') dx = Math.max(rawDeltaX, -minShrink);
+      visualDeltaRef.current = dx;
+      if (rafRef.current === null) {
+        rafRef.current = requestAnimationFrame(applyDragFrame);
+      }
+
+      // Snapped dates (what will be saved on drop) — only touch React when they change.
+      const deltaUnits = Math.round(dx / pxPerDay);
+      let next: { start: Date | null; end: Date | null } | null = null;
+      if (mode === 'left' && originalStart && originalEnd) {
+        const newStart = new Date(originalStart);
         newStart.setDate(newStart.getDate() + deltaUnits);
-
-        // Don't allow start to go past end
-        if (currentTempDates.end && newStart < currentTempDates.end) {
-          setTempDates(prev => ({ ...prev, start: newStart }));
-          // Update highlighted range while resizing left edge
-          if (setHighlightedDateRange) {
-            setHighlightedDateRange({ start: newStart, end: currentTempDates.end });
-          }
-        }
-      } else if (currentResize === 'right' && dragStartRef.current.originalEnd) {
-        // Resizing from right - adjust end date
-        const newEnd = new Date(dragStartRef.current.originalEnd);
+        if (newStart < originalEnd) next = { start: newStart, end: originalEnd };
+      } else if (mode === 'right' && originalStart && originalEnd) {
+        const newEnd = new Date(originalEnd);
         newEnd.setDate(newEnd.getDate() + deltaUnits);
+        if (newEnd > originalStart) next = { start: originalStart, end: newEnd };
+      } else if (mode === 'drag' && originalStart && originalEnd) {
+        const newStart = new Date(originalStart);
+        const newEnd = new Date(originalEnd);
+        newStart.setDate(newStart.getDate() + deltaUnits);
+        newEnd.setDate(newEnd.getDate() + deltaUnits);
+        next = { start: newStart, end: newEnd };
+      }
 
-        // Don't allow end to go before start
-        if (currentTempDates.start && newEnd > currentTempDates.start) {
-          setTempDates(prev => ({ ...prev, end: newEnd }));
-          // Update highlighted range while resizing right edge
-          if (setHighlightedDateRange) {
-            setHighlightedDateRange({ start: currentTempDates.start, end: newEnd });
-          }
-        }
-      } else if (
-        currentDrag &&
-        dragStartRef.current.originalStart &&
-        dragStartRef.current.originalEnd
+      const prev = previewRef.current;
+      if (
+        next &&
+        (next.start?.getTime() !== prev?.start?.getTime() ||
+          next.end?.getTime() !== prev?.end?.getTime())
       ) {
-        // Dragging entire bar - adjust both dates
-        const newStart = new Date(dragStartRef.current.originalStart);
-        const newEnd = new Date(dragStartRef.current.originalEnd);
-        newStart.setDate(newStart.getDate() + deltaUnits);
-        newEnd.setDate(newEnd.getDate() + deltaUnits);
-
-        setTempDates({ start: newStart, end: newEnd });
-        // Update highlighted range while dragging
-        if (setHighlightedDateRange) {
-          setHighlightedDateRange({ start: newStart, end: newEnd });
+        previewRef.current = next;
+        setPreviewDates(next);
+        if (setHighlightedDateRange && next.start && next.end) {
+          setHighlightedDateRange({ start: next.start, end: next.end });
         }
       }
-    }, [setHighlightedDateRange]);
+    }, [setHighlightedDateRange, applyDragFrame]);
 
     const handleMouseUp = useCallback(() => {
       if (!isActiveRef.current) return;
 
       isActiveRef.current = false;
+      dragModeRef.current = null;
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
 
       // Remove global event listeners
-      document.removeEventListener('mousemove', handleMouseMove);
-      document.removeEventListener('mouseup', handleMouseUp);
+      document.removeEventListener('pointermove', handleMouseMove);
+      document.removeEventListener('pointerup', handleMouseUp);
+      document.removeEventListener('pointercancel', handleMouseUp);
 
       // Remove body classes
       document.body.classList.remove('gantt-dragging', 'gantt-resizing');
 
-      // The bar's rendered position snaps to whole-day columns while the mouse moves in raw
-      // pixels, so at the exact instant of mouseup the cursor can sit just off the (snapped)
-      // bar - meaning the native click event that follows mouseup lands on the empty row
-      // underneath instead of the bar itself, bypassing the bar's own stopPropagation/
-      // hasDraggedRef guard entirely (that guard only ever runs if the click actually
-      // targets the bar). handleRowClick lives in a different component scope and has no
-      // access to this bar's hasDraggedRef, so mark the drop on document.body instead and
-      // clear it via a real setTimeout - click is dispatched synchronously right after
-      // mouseup (before any queued timeout), so the row's click handler still sees this
-      // flag set, and can bail out instead of opening the "add task" input.
+      // The click that follows pointerup can land on the empty row underneath the (snapped)
+      // bar, bypassing the bar's own hasDraggedRef guard. Mark the drop on document.body
+      // until the next task so the row's click handler can bail out of "add task".
       if (hasDraggedRef.current) {
         document.body.classList.add('gantt-just-dragged');
         setTimeout(() => {
@@ -693,22 +732,27 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
         setHighlightedDateRange(null);
       }
 
-      // Save the changes if dates changed
-      const currentTempDates = currentStateRef.current.tempDates;
+      const final = hasDraggedRef.current ? previewRef.current : null;
+      previewRef.current = null;
       const datesChanged =
-        hasDraggedRef.current &&
-        (currentTempDates.start?.getTime() !== task.start_date?.getTime() ||
-          currentTempDates.end?.getTime() !== task.end_date?.getTime());
+        !!final &&
+        (final.start?.getTime() !== task.start_date?.getTime() ||
+          final.end?.getTime() !== task.end_date?.getTime());
 
-      if (onTaskDateUpdate && datesChanged) {
-        // Keep the temp dates as they are (don't revert) since we're updating the DB
-        onTaskDateUpdate(task.id, currentTempDates.start, currentTempDates.end);
+      if (final && datesChanged) {
+        // Snap on drop: commit the day-snapped dates. The pixel overrides stay until the
+        // layout effect below clears them in the same commit, so the bar never flashes back.
+        setTempDates(final);
+        if (onTaskDateUpdate) onTaskDateUpdate(task.id, final.start, final.end);
+      } else {
+        restoreGeometry();
       }
 
       // Reset dragging state after a small delay to prevent click from firing
       setTimeout(() => {
         setIsResizing(null);
         setIsDragging(false);
+        setPreviewDates(null);
         // Only reset hasDraggedRef after a longer delay if dates were changed
         // This prevents the useEffect from reverting the dates
         if (datesChanged) {
@@ -719,7 +763,20 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
           hasDraggedRef.current = false;
         }
       }, 50);
-    }, [handleMouseMove, onTaskDateUpdate, task.id, task.start_date, task.end_date, setHighlightedDateRange]);
+    }, [
+      handleMouseMove,
+      onTaskDateUpdate,
+      task.id,
+      task.start_date,
+      task.end_date,
+      setHighlightedDateRange,
+      restoreGeometry,
+    ]);
+
+    // Clear in-flight pixel overrides as soon as the committed dates render.
+    useLayoutEffect(() => {
+      if (!isActiveRef.current) restoreGeometry();
+    }, [tempDates, restoreGeometry]);
 
     const handleDependencyMouseMove = useCallback((e: MouseEvent) => {
       // Guard on the ref, not the isCreatingDependency STATE: these listeners are attached
@@ -782,22 +839,29 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
     useEffect(() => {
       return () => {
         isActiveRef.current = false;
+        if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
         document.body.classList.remove('gantt-dragging', 'gantt-resizing', 'gantt-dependency-creating');
-        document.removeEventListener('mousemove', handleMouseMove);
-        document.removeEventListener('mouseup', handleMouseUp);
+        document.removeEventListener('pointermove', handleMouseMove);
+        document.removeEventListener('pointerup', handleMouseUp);
+        document.removeEventListener('pointercancel', handleMouseUp);
         document.removeEventListener('mousemove', handleDependencyMouseMove);
         document.removeEventListener('mouseup', handleDependencyMouseUp);
       };
     }, [handleMouseMove, handleMouseUp, handleDependencyMouseMove, handleDependencyMouseUp]);
 
     const handleMouseDown = useCallback(
-      (e: React.MouseEvent, type: 'left' | 'right' | 'drag') => {
+      (e: React.PointerEvent, type: 'left' | 'right' | 'drag') => {
         if (!canCreateTask) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
         e.stopPropagation();
         e.preventDefault();
 
         isActiveRef.current = true;
         hasDraggedRef.current = false; // Reset drag tracking
+        dragModeRef.current = type;
+        visualDeltaRef.current = 0;
+        previewRef.current = { start: effectiveStart, end: effectiveEnd };
+        setPreviewDates(previewRef.current);
 
         if (type === 'drag') {
           setIsDragging(true);
@@ -811,11 +875,14 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
           x: e.clientX,
           originalStart: effectiveStart,
           originalEnd: effectiveEnd,
+          origLeft: geomRef.current.left,
+          origWidth: geomRef.current.width,
         };
 
-        // Add global mouse event listeners
-        document.addEventListener('mousemove', handleMouseMove);
-        document.addEventListener('mouseup', handleMouseUp);
+        // Add global pointer event listeners
+        document.addEventListener('pointermove', handleMouseMove);
+        document.addEventListener('pointerup', handleMouseUp);
+        document.addEventListener('pointercancel', handleMouseUp);
       },
       [canCreateTask, effectiveStart, effectiveEnd, handleMouseMove, handleMouseUp]
     );
@@ -1145,12 +1212,17 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
         width = Math.max(columnWidth, (endPercent - startPercent) * totalWidth);
       }
 
+      geomRef.current = { left, width };
+      // While dragging, the tooltip reads the day-snapped preview; the bar itself is moved
+      // pixel-smoothly via the DOM (see applyDragFrame), not from these dates.
+      const shownDates = (isDragging || isResizing) && previewDates ? previewDates : tempDates;
       const showHoverControls = isBarHovered || isCreatingDependency || isDragging || !!isResizing;
       const handlePointerEvents = showHoverControls ? 'auto' : 'none';
       const accentColor = token.colorPrimary;
 
       return (
         <div
+          ref={zoneRef}
           className={`gantt-task-bar-hover-zone${showHoverControls ? ' is-hovered' : ''}`}
           onMouseEnter={() => setIsBarHovered(true)}
           onMouseLeave={() => setIsBarHovered(false)}
@@ -1219,6 +1291,7 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
           </button>
 
           <div
+            ref={barRef}
             className={`absolute top-1/2 h-6 flex items-stretch text-xs font-medium shadow-sm group gantt-task-bar ${
               showHoverControls ? 'gantt-task-bar--asana-hover' : 'rounded-sm'
             } ${
@@ -1237,7 +1310,7 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
               color: showHoverControls ? token.colorText : 'var(--gantt-bar-text, #ffffff)',
               border: showHoverControls ? `2px solid ${accentColor}` : undefined,
               opacity: isResizing || isDragging ? 0.8 : 1,
-              transform: `translateY(-50%) ${isDragging ? 'scale(1.05)' : 'scale(1)'}`,
+              transform: 'translateY(-50%)',
               boxShadow: isDragging || isResizing ? '0 4px 12px rgba(0,0,0,0.3)' : undefined,
               ['--gantt-bar-accent' as string]: accentColor,
               ...barFillVars,
@@ -1271,10 +1344,10 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
               }}
             >
               {isResizing === 'left'
-                ? tempDates.start?.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+                ? shownDates.start?.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
                 : isResizing === 'right'
-                  ? tempDates.end?.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
-                  : `${tempDates.start?.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} – ${tempDates.end?.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`}
+                  ? shownDates.end?.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+                  : `${shownDates.start?.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} – ${shownDates.end?.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`}
             </div>
           )}
 
@@ -1282,7 +1355,7 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
           <div
             className={`gantt-bar-resize-cap left ${showHoverControls ? 'is-visible' : ''}`}
             style={{ pointerEvents: handlePointerEvents }}
-            onMouseDown={e => handleMouseDown(e, 'left')}
+            onPointerDown={e => handleMouseDown(e, 'left')}
             onClick={e => {
               e.stopPropagation();
               e.preventDefault();
@@ -1301,7 +1374,7 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
           {!showHoverControls && (
             <div
               className="gantt-bar-resize-handle left"
-              onMouseDown={e => handleMouseDown(e, 'left')}
+              onPointerDown={e => handleMouseDown(e, 'left')}
               onClick={e => {
                 e.stopPropagation();
                 e.preventDefault();
@@ -1319,7 +1392,7 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
                   ? 'cursor-pointer hover:cursor-grab'
                   : 'cursor-pointer'
             }`}
-            onMouseDown={canCreateTask ? e => handleMouseDown(e, 'drag') : undefined}
+            onPointerDown={canCreateTask ? e => handleMouseDown(e, 'drag') : undefined}
             onMouseEnter={() => {
               // Highlight dates when hovering over task
               if (setHighlightedDateRange && effectiveStart && effectiveEnd) {
@@ -1382,7 +1455,7 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
           <div
             className={`gantt-bar-resize-cap right ${showHoverControls ? 'is-visible' : ''}`}
             style={{ pointerEvents: handlePointerEvents }}
-            onMouseDown={e => handleMouseDown(e, 'right')}
+            onPointerDown={e => handleMouseDown(e, 'right')}
             onClick={e => {
               e.stopPropagation();
               e.preventDefault();
@@ -1400,7 +1473,7 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
           {!showHoverControls && (
             <div
               className="gantt-bar-resize-handle right"
-              onMouseDown={e => handleMouseDown(e, 'right')}
+              onPointerDown={e => handleMouseDown(e, 'right')}
               onClick={e => {
                 e.stopPropagation();
                 e.preventDefault();
@@ -2105,7 +2178,12 @@ const GanttChart = forwardRef<HTMLDivElement, GanttChartProps>(
         const hasBarStyleChange = mutations.some(m => {
           if (m.type !== 'attributes' || m.attributeName !== 'style') return false;
           const el = m.target as Element;
-          return el.classList.contains('gantt-task-bar') || el.classList.contains('gantt-phase-bar');
+          return (
+            el.classList.contains('gantt-task-bar') ||
+            el.classList.contains('gantt-phase-bar') ||
+            // The drag loop moves the hover zone (translate/left/width) directly.
+            el.classList.contains('gantt-task-bar-hover-zone')
+          );
         });
         if (!hasBarStyleChange) return;
         scheduleCompute();
