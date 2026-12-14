@@ -594,6 +594,7 @@ export const AiAssistantsSettings: React.FC = () => {
           onCopyName={name => void copyText(name, snippetCopied)}
           onCopySnippet={(client, snippet) => void handleCopySnippet(client, snippet)}
           newConnection={newConnection}
+          existingConnections={data?.my_connections}
           onSelectClient={client =>
             trackMixpanelEvent(evt_mcp_setup_guide_client_select, { client })
           }

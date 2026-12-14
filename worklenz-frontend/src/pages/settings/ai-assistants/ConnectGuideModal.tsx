@@ -31,6 +31,8 @@ interface ConnectGuideModalProps {
   onCopySnippet: (client: McpSnippetClient, snippet: string) => void;
   /** A connection that appeared while the guide was open. */
   newConnection: IMcpConnection | null;
+  /** Connections already active for the user in this workspace. */
+  existingConnections?: IMcpConnection[];
   onSelectClient: (client: string) => void;
   onOpenInstallLink: (client: McpInstallClient) => void;
   onCopyPrompt: (goal: string, prompt: string) => void;
@@ -38,6 +40,16 @@ interface ConnectGuideModalProps {
 }
 
 const SERVER_NAME = 'Worklenz';
+
+const matchesSelectedClient = (connection: IMcpConnection, tabKey: string): boolean => {
+  const name = connection.client_name.trim().toLowerCase();
+  if (tabKey === 'other') return false;
+  if (tabKey === 'vscode') {
+    return name.includes('vs code') || name.includes('visual studio code') || name.includes('vscode');
+  }
+  if (tabKey === 'claude') return name.includes('claude') && !name.includes('claude code');
+  return name.includes(tabKey.replace('-', ' '));
+};
 
 const ConnectGuideModal: React.FC<ConnectGuideModalProps> = ({
   open,
@@ -47,6 +59,7 @@ const ConnectGuideModal: React.FC<ConnectGuideModalProps> = ({
   onCopyName,
   onCopySnippet,
   newConnection,
+  existingConnections,
   onSelectClient,
   onOpenInstallLink,
   onCopyPrompt,
@@ -295,6 +308,10 @@ const ConnectGuideModal: React.FC<ConnectGuideModalProps> = ({
     </Typography.Text>
   );
 
+  const existingMatch = existingConnections?.find(connection =>
+    matchesSelectedClient(connection, selected.key)
+  );
+
   const grantedPrompts = MCP_CAPABILITIES.filter(
     item => item.featured && (item.access === 'read' || newConnection?.scopes.includes('write'))
   );
@@ -401,23 +418,35 @@ const ConnectGuideModal: React.FC<ConnectGuideModalProps> = ({
           </div>
 
           <div>
-            <Flex
-              align="center"
-              gap={12}
-              role="status"
-              style={{
-                padding: '10px 12px',
-                borderRadius: token.borderRadius,
-                background: token.colorFillAlter,
-              }}
-            >
-              <Spin size="small" />
-              <Typography.Text type="secondary">
-                {t('guide.waiting', {
-                  defaultValue: 'Waiting for your assistant to connect. This updates on its own.',
+            {existingMatch ? (
+              <Alert
+                type="success"
+                showIcon
+                message={t('guide.alreadyConnected', {
+                  client: existingMatch.client_name,
+                  defaultValue:
+                    '{{client}} is already connected. Reconnect above to refresh its access, or add another assistant.',
                 })}
-              </Typography.Text>
-            </Flex>
+              />
+            ) : (
+              <Flex
+                align="center"
+                gap={12}
+                role="status"
+                style={{
+                  padding: '10px 12px',
+                  borderRadius: token.borderRadius,
+                  background: token.colorFillAlter,
+                }}
+              >
+                <Spin size="small" />
+                <Typography.Text type="secondary">
+                  {t('guide.waiting', {
+                    defaultValue: 'Waiting for your assistant to connect. This updates on its own.',
+                  })}
+                </Typography.Text>
+              </Flex>
+            )}
 
             <McpTroubleshooting onOpenTopic={onOpenTopic} />
           </div>

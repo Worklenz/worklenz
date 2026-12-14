@@ -83,6 +83,7 @@
       "step2": "Se viene richiesto un tipo di autenticazione, scegli OAuth."
     },
     "waiting": "In attesa che l'assistente si connetta. L'aggiornamento è automatico.",
+    "alreadyConnected": "{{client}} è già connesso. Riconnettilo sopra per aggiornare il suo accesso oppure aggiungi un altro assistente.",
     "connected": {
       "title": "{{client}} è connesso",
       "tryAsking": "Torna al tuo assistente e prova a chiedere:",
