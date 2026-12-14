@@ -28,6 +28,7 @@ import { canUseFeature } from '@/utils/subscription-utils';
 import { formatDateLocal } from '../../utils/date-utils';
 import { addAlphaToHex } from '../../utils/color-utils';
 import { resolveTaskBarColor, TASK_COLOR_RULES } from '../../utils/task-bar-color';
+import { buildPhaseRowTints } from '../../utils/phase-tint';
 import TaskColorRuleSync from './TaskColorRuleSync';
 import { useTranslation } from 'react-i18next';
 import useTaskCreationPermission from '@/hooks/useTaskCreationPermission';
@@ -2369,6 +2370,19 @@ const GanttChart = forwardRef<HTMLDivElement, GanttChartProps>(
     // Use flattenedTasks directly since we're using popover instead of inline rows
     const finalTasks = flattenedTasks;
 
+    // Per-row phase tint (Phase grouping only); recomputed whenever tasks (and so a
+    // phase's colour) or the theme change, so a colour edit applies without a reload.
+    const themeMode = useAppSelector(state => state.themeReducer.mode);
+    const phaseRowTints = useMemo(
+      () =>
+        buildPhaseRowTints(finalTasks, {
+          groupingMode,
+          themeMode: themeMode === 'dark' ? 'dark' : 'light',
+          expandedTasks,
+        }),
+      [finalTasks, groupingMode, themeMode, expandedTasks]
+    );
+
     // Handle timeline click - defined after flattenedTasks. Enabled for Phase, Status,
     // and Priority views alike — clicking empty space anywhere within a section's
     // timeline content (not just the dedicated trailing "Add Task" row) creates a task
@@ -2700,6 +2714,23 @@ const GanttChart = forwardRef<HTMLDivElement, GanttChartProps>(
               minWidth: shouldScroll ? 'auto' : '100%',
             }}
           >
+            {/* Phase tint: bottom layer (first in DOM, no z-index) so gridlines, Today and
+                project markers, dependency arrows and bars all paint over it. One 3rem band
+                per rendered row, matching the row heights below. */}
+            <div
+              className="absolute top-0 left-0 pointer-events-none"
+              style={{ width: `${totalWidth}px` }}
+              aria-hidden
+              data-phase-tint-layer
+            >
+              {phaseRowTints.map((tint, i) => (
+                <div
+                  key={i}
+                  style={{ height: '3rem', backgroundColor: tint ?? undefined }}
+                  {...(tint ? { 'data-phase-tint': '' } : {})}
+                />
+              ))}
+            </div>
             <TaskColorRuleSync projectId={projectId} />
             <div
               className="absolute top-0 left-0 bottom-0 flex pointer-events-none"
