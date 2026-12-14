@@ -491,12 +491,14 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
       originalEnd: Date | null;
       origLeft: number;
       origWidth: number;
+      scrollLeft: number;
     }>({
       x: 0,
       originalStart: null,
       originalEnd: null,
       origLeft: 0,
       origWidth: 0,
+      scrollLeft: 0,
     });
     // Smooth-drag plumbing: while a drag/resize is in flight the bar is moved by writing
     // straight to its DOM node once per animation frame (pixel-smooth, no React render per
@@ -508,6 +510,9 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
     const dragModeRef = useRef<'drag' | 'left' | 'right' | null>(null);
     const visualDeltaRef = useRef(0);
     const rafRef = useRef<number | null>(null);
+    const lastClientXRef = useRef(0);
+    const scrollElRef = useRef<HTMLElement | null>(null);
+    const autoScrollRafRef = useRef<number | null>(null);
     const previewRef = useRef<{ start: Date | null; end: Date | null } | null>(null);
     const [previewDates, setPreviewDates] = useState<{ start: Date | null; end: Date | null } | null>(
       null
@@ -638,14 +643,18 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
       if (barRef.current) barRef.current.style.width = `${width}px`;
     }, []);
 
-    const handleMouseMove = useCallback((e: PointerEvent) => {
+    // Recompute the drag from the last pointer position plus any auto-scroll travelled.
+    const processDrag = useCallback(() => {
       const mode = dragModeRef.current;
       if (!isActiveRef.current || !mode || !currentStateRef.current.dateRange) return;
 
       const { columnWidth: currentColumnWidth, timelineCalculator: currentCalculator } =
         currentStateRef.current;
       const { originalStart, originalEnd, origWidth } = dragStartRef.current;
-      const rawDeltaX = e.clientX - dragStartRef.current.x;
+      const scrollDelta = scrollElRef.current
+        ? scrollElRef.current.scrollLeft - dragStartRef.current.scrollLeft
+        : 0;
+      const rawDeltaX = lastClientXRef.current - dragStartRef.current.x + scrollDelta;
 
       // Ignore tiny movements so a plain click is never mistaken for a drag.
       if (!hasDraggedRef.current) {
@@ -699,6 +708,45 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
       }
     }, [setHighlightedDateRange, applyDragFrame]);
 
+    // Auto-scroll the timeline while the pointer is held near its left/right edge.
+    const autoScrollTick = useCallback(() => {
+      autoScrollRafRef.current = null;
+      const el = scrollElRef.current;
+      if (!isActiveRef.current || !dragModeRef.current || !el) return;
+      if (hasDraggedRef.current) {
+        const rect = el.getBoundingClientRect();
+        const EDGE = 48;
+        const MAX_SPEED = 22;
+        const x = lastClientXRef.current;
+        let speed = 0;
+        if (x < rect.left + EDGE) speed = -MAX_SPEED * Math.min(1, (rect.left + EDGE - x) / EDGE);
+        else if (x > rect.right - EDGE) speed = MAX_SPEED * Math.min(1, (x - (rect.right - EDGE)) / EDGE);
+        if (speed !== 0) {
+          const before = el.scrollLeft;
+          el.scrollLeft = before + speed;
+          if (el.scrollLeft !== before) processDrag();
+        }
+      }
+      autoScrollRafRef.current = requestAnimationFrame(autoScrollTick);
+    }, [processDrag]);
+
+    const handleMouseMove = useCallback(
+      (e: PointerEvent) => {
+        lastClientXRef.current = e.clientX;
+        processDrag();
+      },
+      [processDrag]
+    );
+
+    // Esc cancels the drag: nothing is saved and the bar snaps back.
+    const cancelDragRef = useRef(false);
+    const handleKeyDown = useCallback((e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isActiveRef.current) {
+        cancelDragRef.current = true;
+        document.dispatchEvent(new PointerEvent('pointercancel'));
+      }
+    }, []);
+
     const handleMouseUp = useCallback(() => {
       if (!isActiveRef.current) return;
 
@@ -708,11 +756,19 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
         cancelAnimationFrame(rafRef.current);
         rafRef.current = null;
       }
+      if (autoScrollRafRef.current !== null) {
+        cancelAnimationFrame(autoScrollRafRef.current);
+        autoScrollRafRef.current = null;
+      }
+      scrollElRef.current = null;
+      const cancelled = cancelDragRef.current;
+      cancelDragRef.current = false;
 
       // Remove global event listeners
       document.removeEventListener('pointermove', handleMouseMove);
       document.removeEventListener('pointerup', handleMouseUp);
       document.removeEventListener('pointercancel', handleMouseUp);
+      document.removeEventListener('keydown', handleKeyDown);
 
       // Remove body classes
       document.body.classList.remove('gantt-dragging', 'gantt-resizing');
@@ -732,7 +788,7 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
         setHighlightedDateRange(null);
       }
 
-      const final = hasDraggedRef.current ? previewRef.current : null;
+      const final = hasDraggedRef.current && !cancelled ? previewRef.current : null;
       previewRef.current = null;
       const datesChanged =
         !!final &&
@@ -771,6 +827,7 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
       task.end_date,
       setHighlightedDateRange,
       restoreGeometry,
+      handleKeyDown,
     ]);
 
     // Clear in-flight pixel overrides as soon as the committed dates render.
@@ -840,6 +897,8 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
       return () => {
         isActiveRef.current = false;
         if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+        if (autoScrollRafRef.current !== null) cancelAnimationFrame(autoScrollRafRef.current);
+        document.removeEventListener('keydown', handleKeyDown);
         document.body.classList.remove('gantt-dragging', 'gantt-resizing', 'gantt-dependency-creating');
         document.removeEventListener('pointermove', handleMouseMove);
         document.removeEventListener('pointerup', handleMouseUp);
@@ -877,14 +936,23 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
           originalEnd: effectiveEnd,
           origLeft: geomRef.current.left,
           origWidth: geomRef.current.width,
+          scrollLeft: 0,
         };
+        lastClientXRef.current = e.clientX;
+        cancelDragRef.current = false;
+        scrollElRef.current = zoneRef.current?.closest<HTMLElement>('.gantt-chart-scroll') ?? null;
+        dragStartRef.current.scrollLeft = scrollElRef.current?.scrollLeft ?? 0;
+        if (scrollElRef.current) {
+          autoScrollRafRef.current = requestAnimationFrame(autoScrollTick);
+        }
+        document.addEventListener('keydown', handleKeyDown);
 
         // Add global pointer event listeners
         document.addEventListener('pointermove', handleMouseMove);
         document.addEventListener('pointerup', handleMouseUp);
         document.addEventListener('pointercancel', handleMouseUp);
       },
-      [canCreateTask, effectiveStart, effectiveEnd, handleMouseMove, handleMouseUp]
+      [canCreateTask, effectiveStart, effectiveEnd, handleMouseMove, handleMouseUp, autoScrollTick, handleKeyDown]
     );
 
     // Phase span band: on the phase header row only, from the phase's start to its end date.
