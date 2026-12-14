@@ -185,20 +185,24 @@ describe('buildRoadmapExportRows', () => {
       expect(rows[1].color).toBe('#8c8c8c');
     });
 
-    it('tints phase, task and subtask rows under Phase grouping only', () => {
-      const phased = buildRoadmapExportRows([phase(), colored], { groupBy: 'phase', colorRule: 'status' });
-      // 8% of #52c41a over white
-      expect(phased.map(row => row.tint)).toEqual(['#f1faed', '#f1faed', '#f1faed']);
+    const dated = { start_date: new Date(2026, 2, 2), end_date: new Date(2026, 2, 20) };
+
+    it('gives only the phase row a band, under Phase grouping only', () => {
+      const phased = buildRoadmapExportRows([phase(dated), colored], { groupBy: 'phase', colorRule: 'status' });
+      // 30% of #52c41a over white; tasks and subtasks carry no tint.
+      expect(phased.map(row => row.tint ?? null)).toEqual(['#cbedba', null, null]);
 
       for (const groupBy of ['status', 'priority'] as const) {
-        const rows = buildRoadmapExportRows([phase(), colored], { groupBy, colorRule: 'status' });
+        const rows = buildRoadmapExportRows([phase(dated), colored], { groupBy, colorRule: 'status' });
         expect(rows.map(row => row.tint ?? null)).toEqual([null, null, null]);
       }
     });
 
-    it('leaves a phase without a colour untinted', () => {
-      const rows = buildRoadmapExportRows([phase({ color: undefined }), colored], { groupBy: 'phase', colorRule: 'status' });
-      expect(rows.map(row => row.tint ?? null)).toEqual([null, null, null]);
+    it('leaves a phase without a colour, or without dates, with no band', () => {
+      const noColour = buildRoadmapExportRows([phase({ ...dated, color: undefined }), colored], { groupBy: 'phase', colorRule: 'status' });
+      expect(noColour.map(row => row.tint ?? null)).toEqual([null, null, null]);
+      const noDates = buildRoadmapExportRows([phase(), colored], { groupBy: 'phase', colorRule: 'status' });
+      expect(noDates.map(row => row.tint ?? null)).toEqual([null, null, null]);
     });
   });
 });

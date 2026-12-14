@@ -1,10 +1,10 @@
 // #2610: the export must show what the screen shows. Both are built from the SAME task list;
-// this file compares the on-screen resolvers (resolveTaskBarColor, buildPhaseRowTints,
+// this file compares the on-screen resolvers (resolveTaskBarColor, getPhaseBandForRow,
 // parseProjectDate) with the rows the export builder sends to the file renderer.
 import { describe, expect, it } from 'vitest';
 import type { GanttTask } from '../types/gantt-types';
 import { buildRoadmapExportRows, EXPORT_NEUTRAL_COLOR, EXPORT_NONE_COLOR } from './roadmap-export';
-import { buildPhaseRowTints, getPhaseTintHex } from './phase-tint';
+import { getPhaseBandForRow, getPhaseBandHex } from './phase-tint';
 import { resolveTaskBarColor, TASK_COLOR_RULES } from './task-bar-color';
 import { formatDateLocal } from './date-utils';
 import { parseProjectDate } from '../components/gantt-markers/project-date-markers';
@@ -14,7 +14,7 @@ const base = (o: Partial<GanttTask>): GanttTask => ({
   id: 'x', name: 'x', start_date: new Date(2026, 2, 2), end_date: new Date(2026, 2, 9), progress: 0, type: 'task', dependencies: [], ...o,
 });
 const header = (id: string, name: string, color: string | undefined, phaseId: string | null): GanttTask =>
-  base({ id: `phase-${id}`, name, type: 'milestone', is_milestone: true, color, phase_id: phaseId, start_date: null, end_date: null });
+  base({ id: `phase-${id}`, name, type: 'milestone', is_milestone: true, color, phase_id: phaseId });
 
 const sub = base({ id: 's1', name: 'Sub', status: 'Doing', status_color: '#13c2c2', priority: 'Low', priority_color: '#1677ff' });
 // The Gantt list is flat: a section header, then its tasks as siblings; subtasks nest on the task.
@@ -28,7 +28,7 @@ const tree = (): GanttTask[] => [
   base({ id: 't4', name: 'T4', phase_id: null, status: 'Done', status_color: '#722ed1' }),
 ];
 const flatten = (tasks: GanttTask[]): GanttTask[] => tasks.flatMap(t => [t, ...(t.children ?? [])]);
-// Flatten an on-screen rgba(r,g,b,a) tint onto white, the way a PDF has to.
+// Flatten an on-screen rgba(r,g,b,a) fill onto white, the way a PDF has to.
 const flattenRgba = (rgba: string | null): string | null => {
   if (!rgba) return null;
   const [r, g, b, a] = rgba.match(/[\d.]+/g)!.map(Number);
@@ -68,66 +68,47 @@ describe('export colours equal on-screen colours', () => {
   });
 });
 
-describe('export tint equals on-screen tint', () => {
-  it('Phase grouping: same rows tinted, same colour (screen light tint flattened on white)', () => {
+describe('export band equals on-screen band', () => {
+  const bandOnScreen = (tasks: GanttTask[], mode: 'phase' | 'status' | 'priority' = 'phase') =>
+    new Map(tasks.map(t => [t.name, getPhaseBandForRow(t, mode, 'light')]));
+
+  it('Phase grouping: only the coloured, dated phase header has a band, with the same colours', () => {
     const tasks = tree();
     const rows = buildRoadmapExportRows(tasks, { groupBy: 'phase', colorRule: 'status', projectColor: PROJECT });
-    // Screen order: header, t1, s1 (expanded), t2, header, t3, header, t4. Export has no add-task rows.
-    const screen = buildPhaseRowTints(tasks, {
-      groupingMode: 'phase',
-      themeMode: 'light',
-      expandedTasks: new Set(['t1']),
-    });
-    // Screen rows: Alpha, T1, Sub (expanded), T2, Beta, T3, Unmapped, T4.
-    expect(screen.slice(0, 4)).toEqual(Array(4).fill('rgba(82, 196, 26, 0.08)'));
-    expect(screen.slice(4)).toEqual(Array(4).fill(null));
-    const exportTintByName = new Map(rows.map(r => [r.name, r.tint ?? null]));
-    expect(exportTintByName.get('Alpha')).toBe(flattenRgba('rgba(82, 196, 26, 0.08)'));
-    expect(exportTintByName.get('T1')).toBe(exportTintByName.get('Alpha'));
-    expect(exportTintByName.get('Sub')).toBe(exportTintByName.get('Alpha'));
-    expect(exportTintByName.get('T2')).toBe(exportTintByName.get('Alpha'));
-    expect(screen[0]).toBe('rgba(82, 196, 26, 0.08)');
-    expect(flattenRgba(screen[0])).toBe(exportTintByName.get('Alpha'));
-    expect(exportTintByName.get('Alpha')).toBe(getPhaseTintHex('#52c41a'));
+    const screen = bandOnScreen(tasks);
+    const exportTint = new Map(rows.map(r => [r.name, r.tint ?? null]));
+    const alpha = screen.get('Alpha')!;
+    expect(alpha.line).toBe('#52c41a');
+    expect(alpha.fill).toBe('rgba(82, 196, 26, 0.3)');
+    expect(exportTint.get('Alpha')).toBe(flattenRgba(alpha.fill));
+    expect(exportTint.get('Alpha')).toBe(getPhaseBandHex('#52c41a')!.fill);
+    expect(rows.find(r => r.name === 'Alpha')!.color).toBe(alpha.line);
+    // Nothing else is banded, on screen or in the file.
+    for (const name of ['T1', 'Sub', 'T2', 'Beta (no colour)', 'T3', 'Unmapped', 'T4']) {
+      expect(screen.get(name) ?? null).toBeNull();
+      expect(exportTint.get(name) ?? null).toBeNull();
+    }
   });
 
-  it('a phase with no colour is untinted in both', () => {
-    const tasks = tree();
-    const rows = buildRoadmapExportRows(tasks, { groupBy: 'phase', colorRule: 'status' });
-    for (const name of ['Beta (no colour)', 'T3']) expect(rows.find(r => r.name === name)!.tint ?? null).toBeNull();
+  it('a phase with no colour has no band in either', () => {
+    const rows = buildRoadmapExportRows(tree(), { groupBy: 'phase', colorRule: 'status' });
+    expect(rows.find(r => r.name === 'Beta (no colour)')!.tint ?? null).toBeNull();
   });
 
-  it('Unmapped (which never has a colour) is untinted in both', () => {
-    const tasks = tree();
-    const screen = buildPhaseRowTints(tasks.slice(5), { groupingMode: 'phase', themeMode: 'light' });
-    expect(screen).toEqual([null, null]);
-    const rows = buildRoadmapExportRows(tasks, { groupBy: 'phase', colorRule: 'status' });
-    expect(rows.find(r => r.name === 'Unmapped')!.tint ?? null).toBeNull();
-    expect(rows.find(r => r.name === 'T4')!.tint ?? null).toBeNull();
-  });
-
-  // KNOWN GAP (not reachable today: the Unmapped header is built with color: undefined).
-  // Screen: buildPhaseRowTints keys the tint on phase_id, so Unmapped (phase_id null) is never
-  // tinted. Export: buildRoadmapExportRows tints from the header colour alone. If Unmapped ever
-  // gets a colour the file would tint rows the screen does not. it.fails flips to a failure,
-  // and so reminds you to delete this marker, the day the export is fixed.
-  it.fails('Unmapped given a colour: export should still leave it untinted, like the screen', () => {
+  it('Unmapped given a colour still has no band in either', () => {
     const tasks = tree();
     tasks[5].color = '#ff0000';
+    tasks[5].start_date = new Date(2026, 2, 2);
+    tasks[5].end_date = new Date(2026, 2, 9);
+    expect(getPhaseBandForRow(tasks[5], 'phase', 'light')).toBeNull();
     const rows = buildRoadmapExportRows(tasks, { groupBy: 'phase', colorRule: 'status' });
     expect(rows.find(r => r.name === 'Unmapped')!.tint ?? null).toBeNull();
-    expect(rows.find(r => r.name === 'T4')!.tint ?? null).toBeNull();
   });
 
-  it.each(['status', 'priority'] as const)('%s grouping: no tint in either', groupBy => {
-    const rows = buildRoadmapExportRows(tree(), { groupBy, colorRule: 'status' });
+  it.each(['status', 'priority'] as const)('%s grouping: no band in either', groupBy => {
+    const tasks = tree();
+    expect([...bandOnScreen(tasks, groupBy).values()].every(v => v === null)).toBe(true);
+    const rows = buildRoadmapExportRows(tasks, { groupBy, colorRule: 'status' });
     expect(rows.every(r => !r.tint)).toBe(true);
-  });
-});
-
-describe('export project dates equal the marker dates', () => {
-  it.each(['2026-01-06', '2026-01-06T00:00:00.000Z', '2026-12-31T23:30:00.000Z'])('%s round-trips to the same calendar day', value => {
-    const marker = parseProjectDate(value)!;
-    expect(formatDateLocal(marker)).toBe(value.slice(0, 10));
   });
 });

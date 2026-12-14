@@ -338,7 +338,7 @@ describe("roadmap export", () => {
       expect(timeline.getCell("A4").value).toBeNull();
     });
 
-    it("fills Excel bars with the resolved colour and tints phase rows", async () => {
+    it("fills Excel bars with the resolved colour and draws the phase band on the phase row only", async () => {
       const { workbook } = await load(withExtras);
       const timeline = workbook.getWorksheet("Timeline")!;
       const fills = (rowNumber: number) => {
@@ -352,8 +352,17 @@ describe("roadmap export", () => {
       expect(fills(8)).toContain("FF52C41A"); // Low priority task
       expect(fills(9)).toContain("FFFF4D4F"); // its subtask
       expect(fills(7)).not.toContain("FF1890FF");
-      expect(argb(timeline.getRow(6).getCell(1))).toBe("FFF6FBF3"); // phase row tint
-      expect(argb(timeline.getRow(7).getCell(1))).toBe("FFF6FBF3");
+      // The phase band fills only the phase's span (not the row), with a solid line on top.
+      expect(fills(6)).toContain("FFF6FBF3");
+      expect(fills(6)).not.toContain("FF52C41A");
+      const bandCell = [...Array(60).keys()]
+        .map(i => timeline.getRow(6).getCell(8 + i))
+        .find(cell => argb(cell) === "FFF6FBF3")!;
+      expect((bandCell.border as { top?: { color?: { argb?: string } } }).top?.color?.argb).toBe("FF52C41A");
+      // No full-row tint: the name cells stay neutral, and task rows carry no tint.
+      expect(argb(timeline.getRow(6).getCell(1))).toBe("FFF5F5F5");
+      expect(argb(timeline.getRow(7).getCell(1)) ?? null).toBeNull();
+      expect(fills(7)).not.toContain("FFF6FBF3");
     });
 
     it("writes project dates and the colour legend in the sheet header", async () => {

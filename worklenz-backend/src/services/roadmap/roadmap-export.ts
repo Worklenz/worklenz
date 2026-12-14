@@ -687,7 +687,7 @@ const writeTasksSheet = (
         excelRow.getCell(column + 1).fill = {
           type: "pattern",
           pattern: "solid",
-          fgColor: { argb: rowFillColor(row) ?? "FFF5F5F5" },
+          fgColor: { argb: "FFF5F5F5" },
         };
       });
     }
@@ -784,19 +784,14 @@ const writeTimelineSheet = (
         excelRow.getCell(column + 1).fill = {
           type: "pattern",
           pattern: "solid",
-          fgColor: { argb: tint ?? "FFF5F5F5" },
+          fgColor: { argb: "FFF5F5F5" },
         };
-      });
-    } else if (tint) {
-      values.forEach((_, column) => {
-        excelRow.getCell(column + 1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: tint } };
       });
     }
 
     if (window && periods.length) {
       periods.forEach((_, periodIndex) => {
         const cell = excelRow.getCell(metaHeaders.length + periodIndex + 1);
-        if (tint) cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: tint } };
         const dashed = { style: "dashed" as const, color: { argb: MARKER_ARGB } };
         if (periodIndex === startPeriod) cell.border = { ...cell.border, left: dashed };
         if (periodIndex === endPeriod) cell.border = { ...cell.border, right: dashed };
@@ -810,11 +805,16 @@ const writeTimelineSheet = (
     const to = end ?? start;
     if (from == null || to == null) return;
     const taskEnd = to + DAY_MS;
-    const fill = barFillColor(row);
+    // A phase header with a band: the tint fills only its span, with a solid line in the phase colour on top.
+    const bandFill = row.kind === "group" ? tint : null;
+    const fill = bandFill ?? barFillColor(row);
     periods.forEach((period, periodIndex) => {
       if (from < period.endMs && taskEnd > period.startMs) {
         const cell = excelRow.getCell(metaHeaders.length + periodIndex + 1);
         cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: fill } };
+        if (bandFill) {
+          cell.border = { ...cell.border, top: { style: "medium", color: { argb: argbFromHex(row.color, "#8C8C8C") } } };
+        }
         if (row.kind !== "group" && row.progress != null) {
           cell.note = `${row.progress}% complete`;
         }

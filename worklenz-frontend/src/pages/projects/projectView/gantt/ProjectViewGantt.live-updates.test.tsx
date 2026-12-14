@@ -198,7 +198,7 @@ const emit = (event: SocketEvents, payload?: unknown) =>
   });
 
 const chartScroll = (container: HTMLElement) => container.querySelector<HTMLElement>('.gantt-chart-scroll') as HTMLElement;
-const tintedBands = (container: HTMLElement) => container.querySelectorAll('[data-phase-tint]').length;
+const phaseBands = (container: HTMLElement) => container.querySelectorAll('[data-phase-span]').length;
 
 // ---- tests ------------------------------------------------------------------------------------
 describe('Roadmap page live updates', { timeout: 120000 }, () => {
@@ -274,13 +274,13 @@ describe('Roadmap page live updates', { timeout: 120000 }, () => {
     expect(container.querySelector('[data-testid="project-date-marker-lines"]')).not.toBeNull();
   });
 
-  it('after a phase is deleted elsewhere, its tasks move to Unmapped on the next refetch, with no tint', async () => {
+  it('after a phase is deleted elsewhere, its tasks move to Unmapped on the next refetch, with no band', async () => {
     const { container } = mount();
     const rowPhase = (id: string) => screen.getByTestId('task-list').querySelector(`[data-row="${id}"]`)?.getAttribute('data-phase');
 
-    // Before: T1 sits in phase P1 and is tinted with P1's colour (header + T1 + P2's header + T2).
+    // Before: T1 sits in phase P1 and each phase header has a band (P1's and P2's).
     expect(rowPhase('T1')).toBe('P1');
-    expect(tintedBands(container)).toBe(4);
+    expect(phaseBands(container)).toBe(2);
 
     // P1 is deleted: the server now returns T1 with no phase, and P1 is gone from the phase list.
     world.next = { tasks: [task('T1', null, null), task('T2', 'P2', BLUE)], phases: [phase('P2', BLUE, 1)] };
@@ -288,12 +288,12 @@ describe('Roadmap page live updates', { timeout: 120000 }, () => {
     await vi.waitFor(() => expect(world.refetchTasks).toHaveBeenCalled());
     await vi.waitFor(() => expect(rowPhase('T1')).toBe('none'));
 
-    // T1 is now listed under the Unmapped group, P1 is gone, and nothing tints T1 or Unmapped.
+    // T1 is now listed under the Unmapped group, P1 is gone, and Unmapped has no band.
     const rows = Array.from(screen.getByTestId('task-list').querySelectorAll('[data-row]')).map(el => el.getAttribute('data-row'));
     expect(rows).not.toContain('phase-P1');
     expect(rows).toContain('phase-unmapped');
     expect(rows.indexOf('phase-unmapped')).toBeLessThan(rows.indexOf('T1'));
-    // Only P2 (header + T2) is tinted now; Unmapped and T1 are not.
-    expect(tintedBands(container)).toBe(2);
+    // Only P2 keeps its band; Unmapped has none.
+    expect(phaseBands(container)).toBe(1);
   });
 });

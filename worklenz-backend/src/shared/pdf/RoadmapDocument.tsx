@@ -476,7 +476,6 @@ const ChartPage = ({ model }: RoadmapDocumentProps) => (
           style={[
             styles.row,
             row.kind === "group" ? styles.groupRow : {},
-            row.tint ? { backgroundColor: safeColor(row.tint, "#ffffff") } : {},
           ]}
           wrap={false}
         >
@@ -520,7 +519,15 @@ const ChartPage = ({ model }: RoadmapDocumentProps) => (
                   {
                     left: row.bar.left * TIMELINE_WIDTH,
                     width: Math.max(3, row.bar.width * TIMELINE_WIDTH),
-                    backgroundColor: barColor(row),
+                    // A phase header with a band: tinted span with a solid line in the phase colour on top.
+                    ...(row.kind === "group" && row.tint
+                      ? {
+                          backgroundColor: safeColor(row.tint, "#ffffff"),
+                          borderTopWidth: 2,
+                          borderTopStyle: "solid" as const,
+                          borderTopColor: barColor(row),
+                        }
+                      : { backgroundColor: barColor(row) }),
                   },
                 ]}
               >

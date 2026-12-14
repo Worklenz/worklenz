@@ -1,6 +1,6 @@
 import { DependencyType, GanttGroupingMode, GanttTask } from '../types/gantt-types';
 import { formatDateLocal } from './date-utils';
-import { getPhaseTintHex } from './phase-tint';
+import { getPhaseBandHex, isPhaseBandRow } from './phase-tint';
 import { resolveTaskBarColor, TaskColorRule } from './task-bar-color';
 
 export type RoadmapExportFormat = 'pdf' | 'xlsx';
@@ -20,7 +20,7 @@ export interface RoadmapExportRowPayload {
   parent: string;
   /** Bar colour as the screen resolves it for the active colour rule (tasks); phase colour (groups). */
   color: string | null;
-  /** Opaque row tint for Phase grouping; absent / null under Status and Priority grouping. */
+  /** Opaque fill of the phase span band, on Phase group rows only; null / absent for every other row. */
   tint?: string | null;
 }
 
@@ -122,7 +122,6 @@ export const buildRoadmapExportRows = (
 
   const rows: RoadmapExportRowPayload[] = [];
   let currentGroup = '';
-  let currentTint: string | null = null;
 
   const pushTask = (
     task: GanttTask,
@@ -154,7 +153,7 @@ export const buildRoadmapExportRows = (
       dependencyLinks: links,
       parent,
       color,
-      tint: currentTint,
+      tint: null,
     });
   };
 
@@ -163,7 +162,8 @@ export const buildRoadmapExportRows = (
 
     if (isGroup(task)) {
       currentGroup = task.name || '';
-      currentTint = tintPhases ? getPhaseTintHex(task.color) : null;
+      // Only the phase header row gets a band (its span), and only under Phase grouping.
+      const band = tintPhases && isPhaseBandRow(task, 'phase') ? getPhaseBandHex(task.color) : null;
       rows.push({
         kind: 'group',
         name: currentGroup,
@@ -177,7 +177,7 @@ export const buildRoadmapExportRows = (
         dependencies: '',
         parent: '',
         color: normalizeColor(task.color),
-        tint: currentTint,
+        tint: band ? band.fill : null,
       });
       return;
     }

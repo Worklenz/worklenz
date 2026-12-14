@@ -16,7 +16,7 @@ import { ITaskDependency, IDependencyType } from '@/types/tasks/task-dependency.
 import { tasksApiService } from '@/api/tasks/tasks.api.service';
 import { taskDependenciesApiService } from '@/api/tasks/task-dependencies.api.service';
 import { ITask } from '@/types/tasks/task.types';
-import { GanttTask, GanttViewMode, GanttPhase } from '../../types/gantt-types';
+import { GanttTask, GanttViewMode, GanttPhase, GanttGroupingMode } from '../../types/gantt-types';
 import { useGanttContext } from '../../context/gantt-context';
 import {
   ProjectDateMarkerLines,
@@ -28,7 +28,7 @@ import { canUseFeature } from '@/utils/subscription-utils';
 import { formatDateLocal } from '../../utils/date-utils';
 import { addAlphaToHex } from '../../utils/color-utils';
 import { resolveTaskBarColor, TASK_COLOR_RULES } from '../../utils/task-bar-color';
-import { buildPhaseRowTints } from '../../utils/phase-tint';
+import { getPhaseBandForRow } from '../../utils/phase-tint';
 import TaskColorRuleSync from './TaskColorRuleSync';
 import { useTranslation } from 'react-i18next';
 import useTaskCreationPermission from '@/hooks/useTaskCreationPermission';
@@ -395,6 +395,8 @@ interface TaskBarRowProps {
   projectColor?: string | null;
   neutralColor?: string;
   noneColor?: string;
+  /** Phase grouping draws a tinted span band on each phase header row. */
+  groupingMode?: GanttGroupingMode;
 }
 
 const TaskBarRow: React.FC<TaskBarRowProps> = memo(
@@ -422,8 +424,10 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
     projectColor,
     neutralColor,
     noneColor,
+    groupingMode,
   }) => {
     const { t } = useTranslation('gantt');
+    const rowThemeMode = useAppSelector(state => state.themeReducer.mode);
     const { token } = theme.useToken();
     const isPhase = task.type === 'milestone' || task.is_milestone;
     // Status and priority by name, so colour is never the only signal for either.
@@ -815,6 +819,33 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
       },
       [canCreateTask, effectiveStart, effectiveEnd, handleMouseMove, handleMouseUp]
     );
+
+    // Phase span band: on the phase header row only, from the phase's start to its end date.
+    // Not a task bar: it has its own class so the dependency-line lookup never picks it up,
+    // and it ignores the pointer so row clicks still work.
+    const renderPhaseSpan = () => {
+      if (!timelineCalculator || !groupingMode) return null;
+      const band = getPhaseBandForRow(task, groupingMode, rowThemeMode === 'dark' ? 'dark' : 'light');
+      if (!band || !task.start_date || !task.end_date) return null;
+      const position = timelineCalculator.calculateTaskPosition(task.start_date, task.end_date);
+      if (!position) return null;
+      return (
+        <div
+          className="gantt-phase-span absolute pointer-events-none"
+          data-phase-span=""
+          title={task.name}
+          style={{
+            left: `${position.left}px`,
+            width: `${Math.max(position.width, 2)}px`,
+            top: '0.5rem',
+            bottom: '0.5rem',
+            backgroundColor: band.fill,
+            borderTop: `2px solid ${band.line}`,
+            borderRadius: 3,
+          }}
+        />
+      );
+    };
 
     const renderMilestone = () => {
       // Hide section header bars (status, priority groups) and phase bars - don't render their bars
@@ -1453,7 +1484,7 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
           onClick={handleClick}
           style={(isPhase && !onPhaseClick ? { position: 'relative', zIndex: 1 } : {})}
         >
-          {isPhase ? renderMilestone() : renderTaskBar()}
+          {isPhase ? renderPhaseSpan() ?? renderMilestone() : renderTaskBar()}
         </div>
         
       </>
@@ -2370,19 +2401,6 @@ const GanttChart = forwardRef<HTMLDivElement, GanttChartProps>(
     // Use flattenedTasks directly since we're using popover instead of inline rows
     const finalTasks = flattenedTasks;
 
-    // Per-row phase tint (Phase grouping only); recomputed whenever tasks (and so a
-    // phase's colour) or the theme change, so a colour edit applies without a reload.
-    const themeMode = useAppSelector(state => state.themeReducer.mode);
-    const phaseRowTints = useMemo(
-      () =>
-        buildPhaseRowTints(finalTasks, {
-          groupingMode,
-          themeMode: themeMode === 'dark' ? 'dark' : 'light',
-          expandedTasks,
-        }),
-      [finalTasks, groupingMode, themeMode, expandedTasks]
-    );
-
     // Handle timeline click - defined after flattenedTasks. Enabled for Phase, Status,
     // and Priority views alike — clicking empty space anywhere within a section's
     // timeline content (not just the dedicated trailing "Add Task" row) creates a task
@@ -2714,23 +2732,6 @@ const GanttChart = forwardRef<HTMLDivElement, GanttChartProps>(
               minWidth: shouldScroll ? 'auto' : '100%',
             }}
           >
-            {/* Phase tint: bottom layer (first in DOM, no z-index) so gridlines, Today and
-                project markers, dependency arrows and bars all paint over it. One 3rem band
-                per rendered row, matching the row heights below. */}
-            <div
-              className="absolute top-0 left-0 pointer-events-none"
-              style={{ width: `${totalWidth}px` }}
-              aria-hidden
-              data-phase-tint-layer
-            >
-              {phaseRowTints.map((tint, i) => (
-                <div
-                  key={i}
-                  style={{ height: '3rem', backgroundColor: tint ?? undefined }}
-                  {...(tint ? { 'data-phase-tint': '' } : {})}
-                />
-              ))}
-            </div>
             <TaskColorRuleSync projectId={projectId} />
             <div
               className="absolute top-0 left-0 bottom-0 flex pointer-events-none"
@@ -2992,6 +2993,7 @@ const GanttChart = forwardRef<HTMLDivElement, GanttChartProps>(
                           onTaskDateUpdate={canCreateTask ? handleTaskDateUpdate : undefined}
                           calculateDateFromPosition={calculateDateFromPosition}
                           timelineCalculator={timelineCalculator}
+                          groupingMode={groupingMode}
                           setHighlightedDateRange={setHighlightedDateRange}
                           canCreateTask={canCreateTask}
                           onDependencyDragStart={canCreateTask ? handleDependencyDragStart : undefined}

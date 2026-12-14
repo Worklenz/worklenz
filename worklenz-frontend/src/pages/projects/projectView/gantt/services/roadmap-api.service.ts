@@ -3,6 +3,7 @@ import { API_BASE_URL } from '@/shared/constants';
 import { IServerResponse } from '@/types/common.types';
 import { getCsrfToken, refreshCsrfToken } from '@/api/api-client';
 import config from '@/config/env';
+import { derivePhaseDates } from '../utils/phase-dates';
 import { GanttTask, GanttPhase, GanttGroupingMode, PhaseSortMode } from '../types/gantt-types';
 
 const rootUrl = '/roadmap';
@@ -283,40 +284,9 @@ export const transformToGanttTasks = (
   apiPhases.forEach(phase => {
     const phaseTasks = tasksByPhase.get(phase.id) || [];
 
-    // Use phase dates if provided, they are independent of child task dates
-    let phaseStartDate = phase.start_date ? new Date(phase.start_date) : null;
-    let phaseEndDate = phase.end_date ? new Date(phase.end_date) : null;
-
-    // Only calculate from child tasks if phase has no dates AND we want to show something
-    // This is optional - phases without dates can remain without dates
-    if (!phaseStartDate && !phaseEndDate && phaseTasks.length > 0) {
-      // Optional: Calculate from child tasks as a visual helper
-      const taskDates = phaseTasks
-        .filter(task => task.start_date && task.end_date)
-        .map(task => ({
-          start: new Date(task.start_date!),
-          end: new Date(task.end_date!),
-        }));
-
-      console.log(`Phase ${phase.name} has no dates, optionally calculating from child tasks:`, {
-        taskCount: phaseTasks.length,
-        tasksWithDates: taskDates.length,
-        taskDates,
-      });
-
-      // Only set calculated dates if we have tasks with dates
-      // This is optional behavior - can be disabled if phases should only show their own dates
-      if (taskDates.length > 0) {
-        phaseStartDate = new Date(Math.min(...taskDates.map(d => d.start.getTime())));
-        phaseEndDate = new Date(Math.max(...taskDates.map(d => d.end.getTime())));
-        console.log(`Optional calculated dates - start: ${phaseStartDate}, end: ${phaseEndDate}`);
-      }
-    } else if (phase.start_date || phase.end_date) {
-      console.log(`Phase ${phase.name} using its own dates:`, {
-        start_date: phaseStartDate,
-        end_date: phaseEndDate,
-      });
-    }
+    // The phase span follows its tasks (earliest start to latest end, subtasks included), so it
+    // moves when a task is moved. A phase with no dated task falls back to its own saved dates.
+    const { start: phaseStartDate, end: phaseEndDate } = derivePhaseDates(phaseTasks, phase);
 
     // Create phase milestone
     const phaseMilestone: GanttTask = {
@@ -345,13 +315,6 @@ export const transformToGanttTasks = (
       // their phase — the timeline bar handles the missing-dates case on its own.
       children: phaseTasks.map(task => transformTask(task, 1, projectColor)),
     };
-
-    console.log(`Final phase milestone:`, {
-      name: phaseMilestone.name,
-      start_date: phaseMilestone.start_date,
-      end_date: phaseMilestone.end_date,
-      childrenCount: phaseMilestone.children?.length || 0,
-    });
 
     result.push(phaseMilestone);
   });

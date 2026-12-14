@@ -1,103 +1,76 @@
 import { describe, expect, it } from 'vitest';
 import type { GanttTask } from '../types/gantt-types';
-import { buildPhaseRowTints, getPhaseTint, PHASE_TINT_OPACITY } from './phase-tint';
+import {
+  getPhaseBand,
+  getPhaseBandForRow,
+  getPhaseBandHex,
+  isPhaseBandRow,
+  PHASE_BAND_OPACITY,
+} from './phase-tint';
 
-const header = (id: string, color?: string, phaseId: string | null = id): GanttTask => ({
+const header = (
+  id: string,
+  color?: string,
+  phaseId: string | null = id,
+  dates: [string, string] | null = ['2026-03-02', '2026-03-10']
+): GanttTask => ({
   id: `phase-${id}`,
   name: id,
-  start_date: null,
-  end_date: null,
+  start_date: dates ? new Date(dates[0]) : null,
+  end_date: dates ? new Date(dates[1]) : null,
   progress: 0,
   type: 'milestone',
   is_milestone: true,
   phase_id: phaseId,
   color,
 });
-const task = (id: string, phaseId: string | null, subtasks: GanttTask[] = []): GanttTask => ({
-  id,
-  name: id,
-  start_date: null,
-  end_date: null,
-  progress: 0,
-  phase_id: phaseId,
-  children: subtasks,
-});
 
-describe('getPhaseTint', () => {
-  it('uses 8% in light and 14% in dark', () => {
-    expect(getPhaseTint('#3b7ad4', 'light')).toBe('rgba(59, 122, 212, 0.08)');
-    expect(getPhaseTint('#3b7ad4', 'dark')).toBe('rgba(59, 122, 212, 0.14)');
-    expect(PHASE_TINT_OPACITY).toEqual({ light: 0.08, dark: 0.14 });
+describe('getPhaseBand', () => {
+  it('fills at 30% in light and 40% in dark, with a solid line in the phase colour', () => {
+    expect(PHASE_BAND_OPACITY).toEqual({ light: 0.3, dark: 0.4 });
+    expect(getPhaseBand('#3b7ad4', 'light')).toEqual({ fill: 'rgba(59, 122, 212, 0.3)', line: '#3b7ad4' });
+    expect(getPhaseBand('#3b7ad4', 'dark')).toEqual({ fill: 'rgba(59, 122, 212, 0.4)', line: '#3b7ad4' });
   });
   it('accepts 9-char hex by ignoring the alpha part', () => {
-    expect(getPhaseTint('#3b7ad4ff', 'light')).toBe('rgba(59, 122, 212, 0.08)');
+    expect(getPhaseBand('#3B7AD4ff', 'light')).toEqual({ fill: 'rgba(59, 122, 212, 0.3)', line: '#3b7ad4' });
   });
   it('returns null for missing or invalid colours', () => {
-    expect(getPhaseTint(undefined, 'light')).toBeNull();
-    expect(getPhaseTint(null, 'dark')).toBeNull();
-    expect(getPhaseTint('', 'dark')).toBeNull();
-    expect(getPhaseTint('red', 'light')).toBeNull();
+    for (const bad of [undefined, null, '', 'red', 'url(javascript:1)']) {
+      expect(getPhaseBand(bad, 'light')).toBeNull();
+      expect(getPhaseBandHex(bad)).toBeNull();
+    }
   });
 });
 
-describe('buildPhaseRowTints', () => {
-  const sub = task('s1', 'a');
-  const rows = [
-    header('a', '#3b7ad4'),
-    task('t1', 'a', [sub]),
-    { id: 'add-task-phase-a-timeline', isEmptyRow: true },
-    header('b'), // phase with no colour
-    task('t2', 'b'),
-    header('unmapped', undefined, null),
-    task('t3', null),
-  ];
-  const blue = 'rgba(59, 122, 212, 0.08)';
-
-  it('tints header, tasks and expanded subtasks of a coloured phase', () => {
-    const out = buildPhaseRowTints(rows, {
-      groupingMode: 'phase',
-      themeMode: 'light',
-      expandedTasks: new Set(['t1']),
-    });
-    // header, t1, s1 (expanded subtask), add-task row, then the rest
-    expect(out).toEqual([blue, blue, blue, null, null, null, null, null]);
+describe('getPhaseBandHex', () => {
+  it('flattens the light fill onto white as an opaque hex, and keeps the line colour', () => {
+    // 0.3 * 82/196/26 + 0.7 * 255
+    expect(getPhaseBandHex('#52c41a')).toEqual({ fill: '#cbedba', line: '#52c41a' });
   });
+});
 
-  it('omits subtask rows when the parent is collapsed', () => {
-    const out = buildPhaseRowTints(rows, { groupingMode: 'phase', themeMode: 'light' });
-    expect(out).toHaveLength(7);
-    expect(out.slice(0, 2)).toEqual([blue, blue]);
+describe('isPhaseBandRow / getPhaseBandForRow', () => {
+  it('bands a coloured, dated phase header under Phase grouping', () => {
+    expect(isPhaseBandRow(header('a', '#3b7ad4'), 'phase')).toBe(true);
+    expect(getPhaseBandForRow(header('a', '#3b7ad4'), 'phase', 'light')?.line).toBe('#3b7ad4');
   });
-
-  it('does not tint Unmapped rows even if given a colour', () => {
-    const out = buildPhaseRowTints([header('unmapped', '#ff0000', null), task('t', null)], {
-      groupingMode: 'phase',
-      themeMode: 'light',
-    });
-    expect(out).toEqual([null, null]);
+  it('gives task and subtask rows no band', () => {
+    const t: GanttTask = { id: 't1', name: 't1', start_date: new Date(), end_date: new Date(), progress: 0, phase_id: 'a', color: '#3b7ad4' };
+    expect(isPhaseBandRow(t, 'phase')).toBe(false);
   });
-
-  it('does not tint phases without a colour', () => {
-    const out = buildPhaseRowTints([header('b'), task('t2', 'b')], {
-      groupingMode: 'phase',
-      themeMode: 'dark',
-    });
-    expect(out).toEqual([null, null]);
+  it('gives Unmapped no band, even with a colour', () => {
+    expect(isPhaseBandRow({ ...header('unmapped', '#ff0000', null), id: 'phase-unmapped' }, 'phase')).toBe(false);
   });
-
-  it.each(['status', 'priority'] as const)('does not tint when grouped by %s', mode => {
-    const out = buildPhaseRowTints(rows, {
-      groupingMode: mode,
-      themeMode: 'light',
-      expandedTasks: new Set(['t1']),
-    });
-    expect(out).toHaveLength(8);
-    expect(out.every(t => t === null)).toBe(true);
+  it('gives a phase without a colour, or without dates, no band', () => {
+    expect(isPhaseBandRow(header('b'), 'phase')).toBe(false);
+    expect(isPhaseBandRow(header('c', '#3b7ad4', 'c', null), 'phase')).toBe(false);
   });
-
+  it.each(['status', 'priority'] as const)('gives no band when grouped by %s', mode => {
+    expect(isPhaseBandRow(header('a', '#3b7ad4'), mode)).toBe(false);
+  });
   it('reflects a colour change on recompute', () => {
-    const before = buildPhaseRowTints([header('a', '#3b7ad4')], { groupingMode: 'phase', themeMode: 'light' });
-    const after = buildPhaseRowTints([header('a', '#bf4949')], { groupingMode: 'phase', themeMode: 'light' });
-    expect(before).not.toEqual(after);
+    expect(getPhaseBandForRow(header('a', '#3b7ad4'), 'phase', 'light')).not.toEqual(
+      getPhaseBandForRow(header('a', '#bf4949'), 'phase', 'light')
+    );
   });
 });
