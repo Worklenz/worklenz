@@ -54,3 +54,25 @@ it('writes the earlier title and records it as a new version', async () => {
   expect(update[1]).toEqual(['page', 'Earlier', JSON.stringify(content), '', 'editor']);
   expect(query.mock.calls.some(([sql]) => sql.includes('restored_from') && sql.includes('INSERT'))).toBe(true);
 });
+
+it('resolves a version\u2019s own mentions, keeping the reader\u2019s task access checks', async () => {
+  const member = '22222222-2222-4222-8222-222222222222';
+  const removed = {
+    version: 1,
+    sections: [{ id: versionId, type: 'paragraph', content: [{ type: 'memberMention', attrs: { id: member } }] }],
+  };
+  (db.query as jest.Mock).mockImplementation(async (sql: string) => {
+    if (sql.includes('FROM project_documents d')) return { rows: [{ id: 'page', project_id: 'project', updated_at: updatedAt }] };
+    if (sql.includes('jsonb_to_recordset')) return { rows: [{ mention_type: 'member', user_id: member, member_name: 'Ana' }] };
+    return { rows: [{ title: 'Earlier', content: removed, updated_at: updatedAt }] };
+  });
+  const res = createMockResponse();
+  await ProjectDocumentVersionsController.getById(createMockRequest({
+    user: { id: 'editor' }, params: { id: 'page', versionId }, query: { project_id: 'project' },
+  }), res);
+  const [sql, params] = (db.query as jest.Mock).mock.calls.find(([text]) => text.includes('jsonb_to_recordset'))!;
+  expect(sql).toContain('task_readable');
+  expect(sql).not.toContain('project_document_mentions');
+  expect(JSON.parse(params[0])).toEqual([{ mention_type: 'member', user_id: member }]);
+  expect(res.body.body.mentions.members[member]).toMatchObject({ name: 'Ana', unavailable: false });
+});

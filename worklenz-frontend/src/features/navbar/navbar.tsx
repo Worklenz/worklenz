@@ -21,6 +21,7 @@ import { TrialDaysBadge } from './trial-badge/TrialDaysBadge';
 import { useResponsive } from '@/hooks/useResponsive';
 import { getJSONFromLocalStorage } from '@/utils/localStorageFunctions';
 import { navRoutes, NavRoutesType, isRouteGatedForFreePlan } from './navRoutes';
+import { releaseDocsOnLeave } from './release-docs-on-leave';
 import { useAuthService } from '@/hooks/useAuth';
 import { authApiService } from '@/api/auth/auth.api.service';
 import { ISUBSCRIPTION_TYPE } from '@/shared/constants';
@@ -307,6 +308,7 @@ const Navbar = () => {
 
   return (
     <Col
+      onClickCapture={releaseDocsOnLeave}
       style={{
         width: '100%',
         display: 'flex',

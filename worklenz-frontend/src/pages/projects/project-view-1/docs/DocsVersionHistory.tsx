@@ -50,9 +50,13 @@ export const DocsVersionHistory = ({ document, onClose, onRestored }: DocsVersio
   });
 
   // The mention chips read one shared store, so give the page its own names back on close.
+  // Not after a restore: the store then already holds the restored page's names.
+  const restoredRef = useRef(false);
   useEffect(() => {
     const pageMentions = mentionStore.get();
-    return () => mentionStore.set(pageMentions);
+    return () => {
+      if (!restoredRef.current) mentionStore.set(pageMentions);
+    };
   }, []);
 
   useEffect(() => {
@@ -111,6 +115,7 @@ export const DocsVersionHistory = ({ document, onClose, onRestored }: DocsVersio
       );
       if (!response.done) throw new Error(response.message);
       message.success(t('versionRestored', { defaultValue: 'Version restored' }));
+      restoredRef.current = true;
       onClose();
       onRestored(response.body);
     } catch {
@@ -130,10 +135,14 @@ export const DocsVersionHistory = ({ document, onClose, onRestored }: DocsVersio
       open
       width="min(1100px, 95vw)"
       title={t('versionHistory', { defaultValue: 'Version history' })}
-      onCancel={onClose}
+      // Closing during a restore would hide whether it succeeded.
+      onCancel={restoring ? undefined : onClose}
+      closable={!restoring}
+      maskClosable={!restoring}
+      keyboard={!restoring}
       destroyOnHidden
       footer={[
-        <Button key="close" onClick={onClose}>
+        <Button key="close" disabled={restoring} onClick={onClose}>
           {t('close', { defaultValue: 'Close' })}
         </Button>,
         <Button
@@ -154,7 +163,7 @@ export const DocsVersionHistory = ({ document, onClose, onRestored }: DocsVersio
           message={t('historyFailed', { defaultValue: "Couldn't load the version history" })}
         />
       ) : null}
-      {versions && versions.length === 0 ? (
+      {failed && !versions ? null : versions && versions.length === 0 ? (
         <Empty
           description={t('historyEmpty', {
             defaultValue: 'No history yet. Changes made from now on appear here.',
@@ -185,9 +194,10 @@ export const DocsVersionHistory = ({ document, onClose, onRestored }: DocsVersio
               </Flex>
             )}
           </div>
+          {/* The list sits above the preview on small screens and beside it from `md`. */}
           <ul
-            className="m-0 max-h-48 shrink-0 list-none overflow-auto p-0 md:max-h-full md:w-72"
-            style={{ borderInlineStart: `1px solid ${token.colorBorderSecondary}` }}
+            className="m-0 max-h-48 shrink-0 list-none overflow-auto border-0 border-b border-solid p-0 md:max-h-full md:w-72 md:border-b-0 md:border-s"
+            style={{ borderColor: token.colorBorderSecondary }}
           >
             {(versions || []).map((version, index) => (
               <li key={version.id}>

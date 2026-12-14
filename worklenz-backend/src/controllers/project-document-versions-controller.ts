@@ -75,7 +75,9 @@ export default class ProjectDocumentVersionsController extends WorklenzControlle
     if (!row) return res.status(404).send(new ServerResponse(false, null, "Version not found"));
 
     const content = readDocumentContent(row.content);
-    const mentions = await ProjectDocumentsController.resolveMentions(page.id, rowScope(page, req), req.user, content);
+    const mentions = await ProjectDocumentsController.resolveMentions(
+      page.id, rowScope(page, req), req.user, content, extractMentions(content)
+    );
     return res.status(200).send(new ServerResponse(true, { ...present(row), content, mentions }));
   }
 
