@@ -92,6 +92,18 @@ describe('useMemberActions', () => {
     );
   });
 
+  it('reloads the list even if sending the parked invites throws', async () => {
+    api.toggleMemberActiveStatus.mockResolvedValue({ done: true });
+    api.sendPendingInvites.mockRejectedValueOnce(new Error('storage blocked'));
+    const { result } = renderActions();
+
+    await act(() => result.current.toggleStatus({ id: 'm1', active: true }));
+
+    expect(reload).toHaveBeenCalled();
+    expect(api.dispatch).toHaveBeenCalledWith('fetchBillingInfo');
+    expect(result.current.isBusy).toBe(false);
+  });
+
   it('updates the row after removing a team lead', async () => {
     api.removeManagerAssignment.mockResolvedValue({ done: true });
     const { result } = renderActions();

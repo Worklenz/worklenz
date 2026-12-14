@@ -199,7 +199,9 @@ const InviteProjectMembers = ({ projectId, projectName, prefillEmail }: InvitePr
       const seatLimitError = results.find(r => (r as any).seatLimitError);
       if (seatLimitError) {
         setSeatLimitData((seatLimitError as any).seatLimitError);
-        setPendingInvite({ emails: emailList, access: values.access, projectId, projectName });
+        // Park only what the seat limit blocked. Anyone already added would fail every retry.
+        const blockedEmails = results.filter(r => (r as any).seatLimitError).map(r => r.email);
+        setPendingInvite({ emails: blockedEmails, access: values.access, projectId, projectName });
         setSeatLimitModalOpen(true);
         setLoading(false);
         return;

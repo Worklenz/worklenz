@@ -63,10 +63,14 @@ export const useMemberActions = ({ reload, onTeamLeadRemoved }: Options) => {
         }
 
         // Deactivating frees a seat for any invitation that was waiting for one. Send it
-        // first so the reload below includes the invited members.
-        if (member.active) await sendPendingInvites(t, teamId);
-        await reload();
-        dispatch(fetchBillingInfo());
+        // first so the reload below includes the invited members. The status has already
+        // changed, so reload even if sending throws.
+        try {
+          if (member.active) await sendPendingInvites(t, teamId);
+        } finally {
+          await reload();
+          dispatch(fetchBillingInfo());
+        }
       }),
     [run, reload, dispatch, t, teamId]
   );
