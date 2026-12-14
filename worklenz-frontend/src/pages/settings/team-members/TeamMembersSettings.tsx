@@ -6,7 +6,7 @@ import UpdateMemberDrawer from '@/components/settings/update-member-drawer';
 import TimeOffCalendar from '@/components/schedule/task-timeline/TimeOffCalendar';
 import { SeatLimitModal } from '@/components/common/seat-limit-modal/SeatLimitModal';
 import { fetchBillingInfo } from '@/features/admin-center/admin-center.slice';
-import { toggleUpdateMemberDrawer } from '@features/settings/member/memberSlice';
+import { setUpdateMemberDrawerOpen } from '@features/settings/member/memberSlice';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useAuthService } from '@/hooks/useAuth';
@@ -57,7 +57,7 @@ const TeamMembersSettings = () => {
 
   const openMember = (member: ITeamMemberViewModel) => {
     setEditingMember(member);
-    dispatch(toggleUpdateMemberDrawer());
+    dispatch(setUpdateMemberDrawerOpen(true));
   };
 
   const columns = useTeamMembersColumns({
