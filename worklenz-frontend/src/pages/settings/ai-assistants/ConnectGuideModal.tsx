@@ -15,6 +15,7 @@ import {
   theme,
 } from '@/shared/antd-imports';
 import { IMcpConnection } from '@/types/mcp/mcp-oauth.types';
+import { AssistantClientKey, AssistantToolIcon } from './AssistantToolIcon';
 import { MCP_CAPABILITIES } from './mcp-capabilities';
 import { McpInstallClient, mcpInstallLink } from './mcp-install-links';
 import McpPromptList from './McpPromptList';
@@ -361,9 +362,13 @@ const ConnectGuideModal: React.FC<ConnectGuideModalProps> = ({
                   <Button
                     key={tab.key}
                     aria-pressed={isSelected}
+                    icon={<AssistantToolIcon client={tab.key as AssistantClientKey} />}
                     onClick={() => selectClient(tab.key)}
                     style={{
                       height: 40,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
                       ...(isSelected && {
                         color: token.colorPrimary,
                         borderColor: token.colorPrimary,

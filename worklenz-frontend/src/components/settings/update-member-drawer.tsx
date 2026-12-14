@@ -63,6 +63,8 @@ type UpdateMemberDrawerProps = {
     teamLeadName: string | null
   ) => void;
   onManageTimeOff?: (member: { id: string; name: string; email?: string }) => void;
+  /** Called after a successful save, for fields without an inline update callback. */
+  onSaved?: () => void;
   initialRoleName?: string;
   /** When editing from a project Members tab, scopes Manage members checks. */
   projectId?: string | null;
@@ -78,6 +80,7 @@ const UpdateMemberDrawer = ({
   onJobTitleUpdate,
   onTeamLeadUpdate,
   onManageTimeOff,
+  onSaved,
   initialRoleName,
   projectId,
   allowProjectMemberManage = false,
@@ -366,6 +369,7 @@ const UpdateMemberDrawer = ({
         onRoleUpdate?.(selectedMemberId, newRoleName);
       }
       onJobTitleUpdate?.(selectedMemberId, resolvedJobTitle);
+      onSaved?.();
       setTeamMember(prev => (prev ? { ...prev, name: resolvedName } : prev));
 
       const authorizeResponse = await authApiService.verify();

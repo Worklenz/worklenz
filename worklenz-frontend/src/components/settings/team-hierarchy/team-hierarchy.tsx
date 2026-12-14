@@ -28,6 +28,7 @@ import {
   UsergroupAddOutlined,
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
+import RefreshButton from '@/components/common/refresh-button/RefreshButton';
 import { teamManagementApiService } from '@/api/team-management/team-management.api.service';
 import { getRoleColor, RoleName } from '@/types/roles/role.types';
 
@@ -545,11 +546,10 @@ const TeamHierarchy = () => {
               </Text>
             </Flex>
 
-            <Button icon={<ReloadOutlined />} onClick={fetchHierarchy}>
-              {t('teamHierarchyRefresh', {
-                defaultValue: 'Refresh',
-              })}
-            </Button>
+            <RefreshButton
+              label={t('teamHierarchyRefresh', { defaultValue: 'Refresh' })}
+              onClick={fetchHierarchy}
+            />
           </Flex>
 
           <Row gutter={[12, 12]}>

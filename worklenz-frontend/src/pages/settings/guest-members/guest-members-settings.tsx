@@ -4,7 +4,6 @@ import {
   ExclamationCircleFilled,
   MoreOutlined,
   SearchOutlined,
-  SyncOutlined,
   UserSwitchOutlined,
 } from '@/shared/antd-imports';
 import {
@@ -38,6 +37,7 @@ import PinRouteToNavbarButton from '@components/PinRouteToNavbarButton';
 import { message } from '@/shared/antd-imports';
 import { fetchBillingInfo } from '@/features/admin-center/admin-center.slice';
 import './guest-members-settings.css';
+import RefreshButton from '@/components/common/refresh-button/RefreshButton';
 
 interface IGuestMemberViewModel extends ITeamMemberViewModel {
   project_name?: string;
@@ -392,13 +392,11 @@ const GuestMembersSettings = () => {
               justify="flex-end"
               style={{ width: '100%', maxWidth: 500 }}
             >
-              <Tooltip title={t('refreshTooltip', { defaultValue: 'Refresh' })}>
-                <Button
-                  shape="circle"
-                  icon={<SyncOutlined spin={isLoading} />}
-                  onClick={handleRefresh}
-                />
-              </Tooltip>
+              <RefreshButton
+                label={t('refreshTooltip', { defaultValue: 'Refresh' })}
+                isRefreshing={isLoading}
+                onClick={handleRefresh}
+              />
               <Input
                 value={searchQuery}
                 onChange={e => {
