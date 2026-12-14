@@ -50,7 +50,8 @@ export interface GanttTask {
   is_milestone?: boolean;
   type?: 'task' | 'milestone' | 'phase' | 'add-task-button';
   // Add task row specific properties
-  parent_phase_id?: string;
+  // null = the Unmapped group (the chart groups on `!== undefined`, so null must stay distinct).
+  parent_phase_id?: string | null;
   // Subtasks support
   sub_tasks?: GanttTask[];
   sub_tasks_count?: number;

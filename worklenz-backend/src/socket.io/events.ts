@@ -135,4 +135,8 @@ export enum SocketEvents {
 
   // A Roadmap layout or Roadmap tab was saved, undone, renamed or deleted; open Roadmaps refetch.
   ROADMAP_LAYOUT_CHANGED,
+
+  // A project phase was created, renamed, recoloured, reordered or deleted; open Roadmaps refetch.
+  // Payload is ids and an action only (see shared/project-phase-events.ts).
+  PROJECT_PHASES_UPDATED,
 }

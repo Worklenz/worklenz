@@ -196,6 +196,9 @@ const ProjectViewGantt: React.FC = React.memo(() => {
       SocketEvents.TASK_STATUS_CHANGE.toString(),
       SocketEvents.TASK_PRIORITY_CHANGE.toString(),
       SocketEvents.PROJECT_UPDATES_AVAILABLE.toString(),
+      // A phase was created, renamed, recoloured, reordered or deleted (by anyone): tint, header and
+      // bar colours, row order, and tasks of a deleted phase moving to Unmapped all come from this refetch.
+      SocketEvents.PROJECT_PHASES_UPDATED.toString(),
     ];
 
     events.forEach(event => socket.on(event, handleRoadmapRelevantChange));
@@ -1380,7 +1383,7 @@ const newlyCollapsed = new Set(Array.from(previousExpanded).filter(id => !curren
         projectId: projectId || '',
         dateRange,
         onRefresh: handleRefresh,
-        timelineCalculator,
+        timelineCalculator: timelineCalculator ?? undefined,
         highlightedDateRange,
         setHighlightedDateRange,
         shouldScroll,

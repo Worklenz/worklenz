@@ -37,6 +37,7 @@ import {
   setStatusCategoryOrder,
   clearProjectAccessForId,
 } from '@/features/project/project.slice';
+import { createProjectLiveHandlers } from '@/features/project/project-live-updates';
 import type { IStatusCategoryOrderChangedEvent } from '@/types/project/status-category-order.types';
 import {
   resetStatuses,
@@ -285,11 +286,11 @@ const ProjectView = React.memo(() => {
 
     const handlers: Record<string, (...args: any[]) => void> = {
       [SocketEvents.ROADMAP_LAYOUT_CHANGED.toString()]: handleRoadmapLayoutChanged,
-      [SocketEvents.PROJECT_DATA_CHANGE.toString()]: notify('projectDataUpdatedDesc'),
+      // Start / end date and data changes: the toast, and the open project in the store follows,
+      // so the Roadmap markers and colours update without a reload (project-live-updates.ts).
+      ...createProjectLiveHandlers({ projectId, dispatch, notify }),
       [SocketEvents.PROJECT_HEALTH_CHANGE.toString()]: notify('projectHealthUpdatedDesc'),
       [SocketEvents.PROJECT_STATUS_CHANGE.toString()]: notify('projectStatusUpdatedDesc'),
-      [SocketEvents.PROJECT_START_DATE_CHANGE.toString()]: notify('projectDatesUpdatedDesc'),
-      [SocketEvents.PROJECT_END_DATE_CHANGE.toString()]: notify('projectDatesUpdatedDesc'),
       [SocketEvents.PROJECT_CATEGORY_CHANGE.toString()]: notify('projectCategoryUpdatedDesc'),
       [SocketEvents.PROJECT_PERMISSION_CHANGED.toString()]: handlePermissionChanged,
       [SocketEvents.PROJECT_STATUS_CATEGORY_ORDER_CHANGED.toString()]:
