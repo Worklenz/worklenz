@@ -442,7 +442,7 @@ export const AiAssistantsSettings: React.FC = () => {
           <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
             {t('subtitle', {
               defaultValue:
-                'Connect Claude, Cursor, ChatGPT, and other MCP-compatible AI assistants to your Worklenz workspace.',
+                'Connect Claude, ChatGPT, and other MCP-compatible AI assistants to your Worklenz workspace.',
             })}
           </Typography.Paragraph>
         </div>

@@ -24,7 +24,7 @@ const TeamMembersHeader = ({ total, isLoading, onRefresh, children }: TeamMember
   const billingInfo = useAppSelector(state => state.adminCenterReducer.billingInfo);
 
   const usedSeats = billingInfo?.total_used ?? 0;
-  const totalSeats = billingInfo?.total_seats ?? 0;
+  const totalSeats = billingInfo?.effective_seat_limit ?? billingInfo?.total_seats ?? 0;
   const isOverSeatLimit = totalSeats > 0 && usedSeats > totalSeats;
 
   return (

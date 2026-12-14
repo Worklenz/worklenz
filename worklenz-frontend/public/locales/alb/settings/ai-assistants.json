@@ -1,6 +1,6 @@
 {
   "title": "Asistentët AI (MCP)",
-  "subtitle": "Lidhni Claude, Cursor, ChatGPT dhe asistentë të tjerë AI të pajtueshëm me MCP në hapësirën tuaj të punës Worklenz.",
+  "subtitle": "Lidhni Claude, ChatGPT dhe asistentë të tjerë AI të pajtueshëm me MCP në hapësirën tuaj të punës Worklenz.",
   "endpoint": {
     "title": "URL e serverit MCP",
     "description": "Shtoni këtë URL në cilësimet MCP të asistentit tuaj AI. Do t'ju kërkohet të identifikoheni dhe të zgjidhni aksesin Vetëm lexim ose Lexim dhe shkrim.",
@@ -72,10 +72,6 @@
     "claudeCode": {
       "step1": "Ekzekutoni këtë komandë në terminal:",
       "step2": "Në Claude Code ekzekutoni /mcp, zgjidhni worklenz dhe Authenticate."
-    },
-    "cursor": {
-      "step1": "Shtoni Worklenz në skedarin e konfigurimit MCP të Cursor (~/.cursor/mcp.json):",
-      "step2": "Hapni cilësimet MCP të Cursor dhe filloni identifikimin për worklenz."
     },
     "other": {
       "tab": "Tjetër",

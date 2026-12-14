@@ -1,6 +1,6 @@
 {
   "title": "KI-Assistenten (MCP)",
-  "subtitle": "Verbinden Sie Claude, Cursor, ChatGPT und andere MCP-kompatible KI-Assistenten mit Ihrem Worklenz-Arbeitsbereich.",
+  "subtitle": "Verbinden Sie Claude, ChatGPT und andere MCP-kompatible KI-Assistenten mit Ihrem Worklenz-Arbeitsbereich.",
   "endpoint": {
     "title": "MCP-Server-URL",
     "description": "Fügen Sie diese URL in den MCP-Einstellungen Ihres KI-Assistenten hinzu. Sie werden aufgefordert, sich anzumelden und Nur-Lese- oder Lese-/Schreibzugriff auszuwählen.",
@@ -72,10 +72,6 @@
     "claudeCode": {
       "step1": "Führen Sie diesen Befehl in Ihrem Terminal aus:",
       "step2": "Führen Sie in Claude Code /mcp aus, wählen Sie worklenz und dann Authenticate."
-    },
-    "cursor": {
-      "step1": "Fügen Sie Worklenz zu Ihrer Cursor-MCP-Konfigurationsdatei hinzu (~/.cursor/mcp.json):",
-      "step2": "Öffnen Sie die MCP-Einstellungen von Cursor und starten Sie die Anmeldung für worklenz."
     },
     "other": {
       "tab": "Andere",

@@ -21,7 +21,7 @@ import { McpInstallClient, mcpInstallLink } from './mcp-install-links';
 import McpPromptList from './McpPromptList';
 import McpTroubleshooting from './McpTroubleshooting';
 
-export type McpSnippetClient = 'claude_code' | 'cursor';
+export type McpSnippetClient = 'claude_code';
 
 interface ConnectGuideModalProps {
   open: boolean;
@@ -71,7 +71,6 @@ const ConnectGuideModal: React.FC<ConnectGuideModalProps> = ({
   const [client, setClient] = useState('claude');
 
   const claudeCodeCommand = `claude mcp add --transport http worklenz ${mcpUrl}`;
-  const cursorConfig = JSON.stringify({ mcpServers: { worklenz: { url: mcpUrl } } }, null, 2);
   const signIn = t('guide.signIn', {
     defaultValue: 'Sign in to Worklenz and choose Read only or Read and write access.',
   });
@@ -241,26 +240,6 @@ const ConnectGuideModal: React.FC<ConnectGuideModalProps> = ({
         }),
         signIn,
       ]),
-    },
-    {
-      key: 'cursor',
-      label: 'Cursor',
-      children: installTab(
-        'cursor',
-        'Cursor',
-        t('guide.cursor.step2', {
-          defaultValue: "Open Cursor's MCP settings and start the sign-in for worklenz.",
-        }),
-        [
-          <>
-            {t('guide.cursor.step1', {
-              defaultValue:
-                'Add Worklenz to your Cursor MCP configuration file (~/.cursor/mcp.json):',
-            })}
-            {snippet('cursor', cursorConfig)}
-          </>,
-        ]
-      ),
     },
     {
       key: 'vscode',

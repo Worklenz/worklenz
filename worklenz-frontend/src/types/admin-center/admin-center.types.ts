@@ -95,6 +95,8 @@ export interface IBillingAccountInfo {
   redeemed_codes_count?: number;
   appsumo_business_eligible?: boolean;
   total_seats?: number;
+  /** Effective member seat limit enforced by the backend (includes stacked LTD / DirectPay / pending checkout seats). */
+  effective_seat_limit?: number | null;
   /** 'paddle_billing' for per-user plans, 'paddle_classic' for grandfathered ones. */
   billing_provider?: string | null;
   /** Paddle plan and seat count shown alongside an AppSumo entitlement. */
