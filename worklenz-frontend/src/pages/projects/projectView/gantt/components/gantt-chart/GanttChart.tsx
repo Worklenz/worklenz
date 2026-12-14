@@ -27,6 +27,16 @@ import { useAuthService } from '@/hooks/useAuth';
 import { canUseFeature } from '@/utils/subscription-utils';
 import { formatDateLocal } from '../../utils/date-utils';
 import { addAlphaToHex } from '../../utils/color-utils';
+import {
+  assignLanes,
+  BarGeometry,
+  Point,
+  pointsToPath,
+  polylineMidpoint,
+  resolveVisibleAnchor,
+  routeDependency,
+  routeHiddenStub,
+} from '../../utils/dependency-routing';
 import { resolveTaskBarColor, TASK_COLOR_RULES } from '../../utils/task-bar-color';
 import { getPhaseBandForRow } from '../../utils/phase-tint';
 import TaskColorRuleSync from './TaskColorRuleSync';
@@ -97,182 +107,28 @@ interface DependencyLineSegment {
   dependencyId: string;
   sourceTaskId: string;
   targetTaskId: string;
-  x1: number;
-  y1: number;
-  x2: number;
-  y2: number;
+  /** Visible bars the line is attached to (a collapsed task's ancestor, or the task itself). */
+  sourceAnchorId: string | null;
+  targetAnchorId: string | null;
+  points: Point[];
+  arrowPoints: Point[];
+  mid: Point;
+  /** Set when one end is not on screen: the name of that hidden task, shown as a tooltip. */
+  hiddenTaskName?: string;
   type: 'finish_to_start';
-}
-
-interface PathPoint {
-  x: number;
-  y: number;
 }
 
 interface HoveredDependencyControl {
   line: DependencyLineSegment;
-  mid: { x: number; y: number; angle: number };
+  mid: Point;
 }
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Extra hit area around task bars so corner dependency connectors stay hoverable. */
 const HOVER_CONTROL_SLOP = 22;
 const TASK_BAR_HEIGHT_PX = 24;
-
-interface DependencyPathResult {
-  d: string;
-  points: PathPoint[];
-}
-
-/** Build orthogonal dependency path with optional lane index for de-overlapping shared sources/targets. */
-const buildDependencyPath = (
-  startX: number,
-  y1: number,
-  endX: number,
-  y2: number,
-  laneIndex = 0,
-  laneCount = 1
-): DependencyPathResult => {
-  const gapX = Math.abs(endX - startX);
-  const isBackward = endX < startX;
-  const LANE_X_STEP = 22;
-  const LANE_MIDY_STEP = 14;
-  const baseStepOut = Math.min(Math.max(24, gapX * 0.22), 80);
-  const stepOutStart = baseStepOut + laneIndex * LANE_X_STEP;
-  const reverseLane = laneCount > 1 ? laneCount - 1 - laneIndex : 0;
-  const stepOutEnd = baseStepOut + reverseLane * (LANE_X_STEP * 0.65);
-  const laneOffset = laneCount > 1 ? laneIndex - (laneCount - 1) / 2 : 0;
-
-  const elbowX1 = isBackward ? startX - stepOutStart : startX + stepOutStart;
-  const elbowX2 = isBackward ? endX + stepOutEnd : endX - stepOutEnd;
-
-  if (Math.abs(y2 - y1) < 4) {
-    const spreadY = laneOffset * 12;
-    const points = [
-      { x: startX, y: y1 + spreadY },
-      { x: elbowX1, y: y1 + spreadY },
-      { x: endX, y: y2 + spreadY },
-    ];
-    return {
-      d: `M ${points[0].x} ${points[0].y} H ${elbowX1} H ${endX}`,
-      points,
-    };
-  }
-
-  const midY = (y1 + y2) / 2 + laneOffset * LANE_MIDY_STEP;
-
-  const points = [
-    { x: startX, y: y1 },
-    { x: elbowX1, y: y1 },
-    { x: elbowX1, y: midY },
-    { x: elbowX2, y: midY },
-    { x: elbowX2, y: y2 },
-    { x: endX, y: y2 },
-  ];
-
-  return {
-    d: `M ${startX} ${y1} H ${elbowX1} V ${midY} H ${elbowX2} V ${y2} H ${endX}`,
-    points,
-  };
-};
-
-/** Point at a given arc-length along a polyline, with tangent angle in degrees. */
-const interpolateAlongPath = (
-  points: PathPoint[],
-  distance: number
-): { x: number; y: number; angle: number } => {
-  if (points.length === 0) {
-    return { x: 0, y: 0, angle: 0 };
-  }
-  if (points.length === 1) {
-    return { x: points[0].x, y: points[0].y, angle: 0 };
-  }
-
-  let traveled = 0;
-
-  for (let i = 0; i < points.length - 1; i++) {
-    const from = points[i];
-    const to = points[i + 1];
-    const length = Math.hypot(to.x - from.x, to.y - from.y);
-    if (length === 0) continue;
-
-    if (traveled + length >= distance) {
-      const t = (distance - traveled) / length;
-      return {
-        x: from.x + (to.x - from.x) * t,
-        y: from.y + (to.y - from.y) * t,
-        angle: (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI,
-      };
-    }
-    traveled += length;
-  }
-
-  const last = points[points.length - 1];
-  const prev = points[points.length - 2];
-  return {
-    x: last.x,
-    y: last.y,
-    angle: (Math.atan2(last.y - prev.y, last.x - prev.x) * 180) / Math.PI,
-  };
-};
-
-const getPolylineLength = (points: PathPoint[]): number => {
-  let total = 0;
-  for (let i = 0; i < points.length - 1; i++) {
-    total += Math.hypot(points[i + 1].x - points[i].x, points[i + 1].y - points[i].y);
-  }
-  return total;
-};
-
-/** Half-length along the path and half-height perpendicular — arrow is symmetric around mid. */
-const DEPENDENCY_ARROW_LENGTH = 7;
-const DEPENDENCY_ARROW_HEIGHT = 5;
-
-/** Filled chevron aligned to the path tangent at the midpoint. */
-const buildArrowPathAtMid = (mid: { x: number; y: number; angle: number }): string => {
-  const rad = (mid.angle * Math.PI) / 180;
-  const cos = Math.cos(rad);
-  const sin = Math.sin(rad);
-  const len = DEPENDENCY_ARROW_LENGTH;
-  const h = DEPENDENCY_ARROW_HEIGHT;
-
-  const tipX = mid.x + cos * len;
-  const tipY = mid.y + sin * len;
-  const backX = mid.x - cos * len;
-  const backY = mid.y - sin * len;
-  const perpX = -sin * h;
-  const perpY = cos * h;
-
-  const x1 = backX + perpX;
-  const y1 = backY + perpY;
-  const x2 = backX - perpX;
-  const y2 = backY - perpY;
-
-  return `M ${x1} ${y1} L ${tipX} ${tipY} L ${x2} ${y2} Z`;
-};
-
-/**
- * Invisible hit area around the midpoint arrow. Kept deliberately larger than the
- * visible chevron so the click target stays comfortable on dense roadmaps even
- * though the drawn arrow is small — the padding here restores the ~14x11 half-size
- * the hit path had before the arrow was slimmed down.
- */
-const buildArrowHitPathAtMid = (mid: { x: number; y: number; angle: number }): string => {
-  const rad = (mid.angle * Math.PI) / 180;
-  const cos = Math.cos(rad);
-  const sin = Math.sin(rad);
-  const len = DEPENDENCY_ARROW_LENGTH + 7;
-  const h = DEPENDENCY_ARROW_HEIGHT + 6;
-
-  const tipX = mid.x + cos * len;
-  const tipY = mid.y + sin * len;
-  const backX = mid.x - cos * len;
-  const backY = mid.y - sin * len;
-  const perpX = -sin * h;
-  const perpY = cos * h;
-
-  return `M ${backX + perpX} ${backY + perpY} L ${tipX} ${tipY} L ${backX - perpX} ${backY - perpY} Z`;
-};
+/** Width of the transparent hover/click path along each dependency line. */
+const DEPENDENCY_HIT_WIDTH = 14;
 
 // Shared 3-cell duration used by both the click-to-create handler and the hover-preview
 // ghost bar, so the preview always matches what a click will actually commit.
@@ -2132,10 +1988,9 @@ const GanttChart = forwardRef<HTMLDivElement, GanttChartProps>(
       const rows = Array.from(
         chartEl.querySelectorAll<HTMLElement>('[data-dependency-task-id]')
       );
-      const positions = new Map<
-        string,
-        { left: number; right: number; centerY: number }
-      >();
+      // Rendered bars only. Tasks inside a collapsed phase / under a collapsed parent / filtered
+      // out have no row, so they are resolved to a visible ancestor below instead of dropped.
+      const positions = new Map<string, BarGeometry>();
 
       rows.forEach(row => {
         const taskId = row.dataset.dependencyTaskId;
@@ -2145,15 +2000,64 @@ const GanttChart = forwardRef<HTMLDivElement, GanttChartProps>(
         if (!barElement) return;
 
         const barRect = barElement.getBoundingClientRect();
+        const rowRect = row.getBoundingClientRect();
         positions.set(taskId, {
           left: barRect.left - containerRect.left,
           right: barRect.right - containerRect.left,
           centerY: barRect.top - containerRect.top + barRect.height / 2,
+          rowTop: rowRect.top - containerRect.top,
+          rowBottom: rowRect.bottom - containerRect.top,
+          isMilestone: barElement.dataset.milestone === 'true',
         });
       });
 
-      const segments: DependencyLineSegment[] = [];
+      // Hierarchy + document order for anchoring hidden tasks.
+      const parentOf = new Map<string, string | undefined>();
+      const taskById = new Map<string, GanttTask>();
+      const orderOf = new Map<string, number>();
+      let orderCounter = 0;
+      const indexTask = (task: GanttTask, parentId?: string) => {
+        if (taskById.has(task.id)) return;
+        taskById.set(task.id, task);
+        orderOf.set(task.id, orderCounter++);
+        if (parentId) parentOf.set(task.id, parentId);
+        else {
+          // Status / Priority / Phase groupings keep tasks flat and point at their section row.
+          const anyTask = task as any;
+          const isSection = task.type === 'milestone' || task.is_milestone;
+          if (!isSection) {
+            if (anyTask.parent_priority !== undefined) {
+              const group = tasks.find(
+                g => (g.type === 'milestone' || g.is_milestone) && g.priority === anyTask.parent_priority
+              );
+              if (group) parentOf.set(task.id, group.id);
+            } else if (anyTask.parent_status_id !== undefined) {
+              parentOf.set(task.id, `status-${anyTask.parent_status_id}`);
+            } else if (anyTask.parent_phase_id !== undefined) {
+              const phaseId = anyTask.parent_phase_id;
+              parentOf.set(task.id, phaseId === null || phaseId === 'null' ? 'phase-unmapped' : `phase-${phaseId}`);
+            }
+          }
+        }
+        task.children?.forEach(child => indexTask(child, task.id));
+        task.sub_tasks?.forEach(child => indexTask(child, task.id));
+      };
+      tasks.forEach(task => indexTask(task));
+
+      const isVisible = (id: string) => positions.has(id);
+
+      interface PendingLink {
+        id: string;
+        sourceTaskId: string;
+        targetTaskId: string;
+        fromAnchor: string | null;
+        toAnchor: string | null;
+        hiddenName?: string;
+        hiddenOrder?: number;
+      }
+      const pending: PendingLink[] = [];
       const seenDependencyIds = new Set<string>();
+
       const getDependenciesForTask = (task: GanttTask) => {
         return (
           task.dependencyRecords?.length
@@ -2162,48 +2066,91 @@ const GanttChart = forwardRef<HTMLDivElement, GanttChartProps>(
                 id: `${task.id}-${depId}`,
                 task_id: task.id,
                 related_task_id: depId,
+                related_task_name: undefined as string | undefined,
                 dependency_type: 'blocked_by' as any,
               })) || []
         );
       };
 
-      const traverseTask = (task: GanttTask) => {
-        const dependencies = getDependenciesForTask(task);
+      taskById.forEach(task => {
+        getDependenciesForTask(task).forEach(dep => {
+          const dependencyId = dep.id;
+          if (!dependencyId || !UUID_REGEX.test(dependencyId)) return;
+          if (removedDependencyIds.has(dependencyId) || seenDependencyIds.has(dependencyId)) return;
 
-        if (dependencies.length > 0) {
-          const source = positions.get(task.id);
-          if (source) {
-            dependencies.forEach(dep => {
-              const dependencyId = dep.id;
-              if (!dependencyId || !UUID_REGEX.test(dependencyId)) return;
-              if (removedDependencyIds.has(dependencyId) || seenDependencyIds.has(dependencyId)) return;
-              const target = positions.get(dep.related_task_id);
-              if (!target) return;
-              seenDependencyIds.add(dependencyId);
-              const isBackward = target.left < source.left;
-              segments.push({
-                dependencyId,
-                sourceTaskId: task.id,
-                targetTaskId: dep.related_task_id,
-                x1: isBackward ? source.left : source.right,
-                y1: source.centerY,
-                x2: isBackward ? target.right : target.left,
-                y2: target.centerY,
-                type: 'finish_to_start',
-              });
-            });
+          // Direction is unchanged: the line starts at the task that owns the record and ends
+          // at the task it is blocked by.
+          const fromAnchor = resolveVisibleAnchor(task.id, parentOf, isVisible);
+          const toAnchor = resolveVisibleAnchor(dep.related_task_id, parentOf, isVisible);
+          if (!fromAnchor && !toAnchor) return;
+          if (fromAnchor && fromAnchor === toAnchor) return; // both inside one collapsed bar
+
+          seenDependencyIds.add(dependencyId);
+          const hiddenId = fromAnchor ? dep.related_task_id : task.id;
+          const hiddenTask = taskById.get(hiddenId);
+          const link: PendingLink = {
+            id: dependencyId,
+            sourceTaskId: task.id,
+            targetTaskId: dep.related_task_id,
+            fromAnchor,
+            toAnchor,
+          };
+          if (!fromAnchor || !toAnchor) {
+            link.hiddenName =
+              hiddenTask?.name ??
+              (fromAnchor ? (dep as any).related_task_name : (dep as any).task_name) ??
+              undefined;
+            link.hiddenOrder = orderOf.get(hiddenId);
           }
-        }
+          pending.push(link);
+        });
+      });
 
-        if (task.children) {
-          task.children.forEach(traverseTask);
-        }
-        if (task.sub_tasks) {
-          task.sub_tasks.forEach(traverseTask);
-        }
-      };
+      const lanes = assignLanes(
+        pending.map(link => ({
+          id: link.id,
+          fromId: link.fromAnchor ?? `hidden-from:${link.id}`,
+          toId: link.toAnchor ?? `hidden-to:${link.id}`,
+          fromCenterY: link.fromAnchor ? positions.get(link.fromAnchor)!.centerY : 0,
+          toCenterY: link.toAnchor ? positions.get(link.toAnchor)!.centerY : 0,
+        }))
+      );
 
-      tasks.forEach(traverseTask);
+      const segments: DependencyLineSegment[] = [];
+      pending.forEach(link => {
+        const lane = lanes.get(link.id);
+        const options = lane ?? {};
+        const fromBar = link.fromAnchor ? positions.get(link.fromAnchor)! : null;
+        const toBar = link.toAnchor ? positions.get(link.toAnchor)! : null;
+        let route;
+        if (fromBar && toBar) {
+          route = routeDependency(fromBar, toBar, options);
+        } else {
+          const visibleEnd = fromBar ? 'from' : 'to';
+          const visibleBar = (fromBar ?? toBar)!;
+          const visibleId = (link.fromAnchor ?? link.toAnchor)!;
+          const direction =
+            link.hiddenOrder !== undefined &&
+            orderOf.has(visibleId) &&
+            link.hiddenOrder < orderOf.get(visibleId)!
+              ? 'up'
+              : 'down';
+          route = routeHiddenStub(visibleBar, visibleEnd, direction, options);
+        }
+        segments.push({
+          dependencyId: link.id,
+          sourceTaskId: link.sourceTaskId,
+          targetTaskId: link.targetTaskId,
+          sourceAnchorId: link.fromAnchor,
+          targetAnchorId: link.toAnchor,
+          points: route.points,
+          arrowPoints: route.arrowPoints,
+          mid: polylineMidpoint(route.points),
+          hiddenTaskName: link.hiddenName ?? (!fromBar || !toBar ? '' : undefined),
+          type: 'finish_to_start',
+        });
+      });
+
       setDependencyLines(segments);
     }, [tasks, removedDependencyIds]);
 
@@ -2317,7 +2264,7 @@ const GanttChart = forwardRef<HTMLDivElement, GanttChartProps>(
     }, []);
 
     const handleDependencyLineMouseEnter = useCallback(
-      (line: DependencyLineSegment, mid: { x: number; y: number; angle: number }) => {
+      (line: DependencyLineSegment, mid: Point) => {
         if (dependencyHoverClearTimeoutRef.current) {
           clearTimeout(dependencyHoverClearTimeoutRef.current);
           dependencyHoverClearTimeoutRef.current = null;
@@ -2326,6 +2273,28 @@ const GanttChart = forwardRef<HTMLDivElement, GanttChartProps>(
       },
       []
     );
+
+    // Hovering a line highlights both connected bars (the visible anchors, so a collapsed
+    // phase's summary bar lights up when the link points into it).
+    useEffect(() => {
+      const chartEl = chartContainerRef.current;
+      const line = hoveredDependencyControl?.line;
+      if (!chartEl || !line) return;
+      const bars: HTMLElement[] = [];
+      [line.sourceAnchorId, line.targetAnchorId].forEach(id => {
+        if (!id) return;
+        const row = chartEl.querySelector<HTMLElement>(
+          `[data-dependency-task-id="${CSS.escape(id)}"]`
+        );
+        const bar = row?.querySelector<HTMLElement>('.gantt-task-bar, .gantt-phase-bar');
+        if (bar) {
+          bar.style.setProperty('--gantt-dep-hover-color', token.colorPrimaryActive);
+          bar.classList.add('gantt-dep-hover');
+          bars.push(bar);
+        }
+      });
+      return () => bars.forEach(bar => bar.classList.remove('gantt-dep-hover'));
+    }, [hoveredDependencyControl, token.colorPrimaryActive]);
 
     const resolveDependencyId = useCallback(async (line: DependencyLineSegment): Promise<string | null> => {
       if (UUID_REGEX.test(line.dependencyId)) {
@@ -3322,101 +3291,70 @@ const GanttChart = forwardRef<HTMLDivElement, GanttChartProps>(
                 </div>
               )}
             </div>
-            {/* Dependency lines render above row border-b lines (z-10 task rows) so
-                horizontal grid borders don't cut through the connector and look like
-                two separate segments. pointer-events:none on the shell — only paths
-                capture clicks so task bars underneath stay interactive. */}
-            <div className="gantt-dependency-lines-overlay">
+            {/* Dependency layers. The visible lines (z 9) sit BELOW the z-10 task rows, so a
+                crossing goes behind a bar and never covers its text. Rows swallow pointer
+                events, so a second transparent layer (z 11) carries the >=12px hit paths for
+                hover / click / delete. Both are pointer-events:none except the hit strokes. */}
+            <div className="gantt-dependency-lines-visual" aria-hidden="true">
               <svg width="100%" height="100%" preserveAspectRatio="none" style={{ overflow: 'visible' }}>
-                {(() => {
-                  const sourceCounts = new Map<string, number>();
-                  const targetCounts = new Map<string, number>();
-
-                  dependencyLines.forEach(line => {
-                    sourceCounts.set(line.sourceTaskId, (sourceCounts.get(line.sourceTaskId) || 0) + 1);
-                    targetCounts.set(line.targetTaskId, (targetCounts.get(line.targetTaskId) || 0) + 1);
-                  });
-
-                  const sortedLines = [...dependencyLines].sort((a, b) => {
-                    if (a.sourceTaskId !== b.sourceTaskId) {
-                      return a.sourceTaskId.localeCompare(b.sourceTaskId);
-                    }
-                    if (a.y2 !== b.y2) {
-                      return a.y2 - b.y2;
-                    }
-                    return a.targetTaskId.localeCompare(b.targetTaskId);
-                  });
-
-                  const sourceIndexMap = new Map<string, number>();
-                  const targetIndexMap = new Map<string, number>();
-
-                  return sortedLines.map((line, index) => {
-                    const sourceGroupIndex = sourceIndexMap.get(line.sourceTaskId) || 0;
-                    sourceIndexMap.set(line.sourceTaskId, sourceGroupIndex + 1);
-
-                    const targetGroupIndex = targetIndexMap.get(line.targetTaskId) || 0;
-                    targetIndexMap.set(line.targetTaskId, targetGroupIndex + 1);
-
-                    const sourceCount = sourceCounts.get(line.sourceTaskId) || 1;
-                    const targetCount = targetCounts.get(line.targetTaskId) || 1;
-                    const offsetStep = 14;
-                    const sourceOffset = (sourceGroupIndex - (sourceCount - 1) / 2) * offsetStep;
-                    const targetOffset = (targetGroupIndex - (targetCount - 1) / 2) * offsetStep;
-
-                    const startX = line.x1;
-                    const endX = line.x2;
-                    const y1 = line.y1 + sourceOffset;
-                    const y2 = line.y2 + targetOffset;
-
-                    const { d, points } = buildDependencyPath(
-                      startX,
-                      y1,
-                      endX,
-                      y2,
-                      sourceGroupIndex,
-                      sourceCount
-                    );
-                    const mid = interpolateAlongPath(points, getPolylineLength(points) / 2);
-                    const arrowD = buildArrowPathAtMid(mid);
-                    const arrowHitD = buildArrowHitPathAtMid(mid);
-                    const isHovered = hoveredDependencyControl?.line.dependencyId === line.dependencyId;
-                    const strokeColor = isHovered ? token.colorPrimaryActive : token.colorPrimary;
-
-                    return (
-                      <g
-                        key={`dependency-line-${line.dependencyId}`}
-                        className="gantt-dependency-line-group"
-                        onMouseEnter={() => handleDependencyLineMouseEnter(line, mid)}
-                        onMouseLeave={scheduleClearHoveredDependencyControl}
-                      >
+                {dependencyLines.map(line => {
+                  const isHovered = hoveredDependencyControl?.line.dependencyId === line.dependencyId;
+                  const strokeColor = isHovered ? token.colorPrimaryActive : token.colorPrimary;
+                  return (
+                    <g key={`dependency-visual-${line.dependencyId}`} className="gantt-dependency-line-visual">
+                      <path
+                        d={pointsToPath(line.points)}
+                        stroke={strokeColor}
+                        strokeWidth={isHovered ? 2 : 1.5}
+                        fill="none"
+                        strokeLinecap="butt"
+                        strokeLinejoin="miter"
+                        strokeDasharray={line.hiddenTaskName !== undefined ? '4 3' : undefined}
+                        opacity={isHovered ? 1 : 0.9}
+                        className="gantt-dependency-line-path"
+                      />
+                      {line.arrowPoints.length > 0 && (
                         <path
-                          d={d}
-                          stroke={strokeColor}
-                          strokeWidth={isHovered ? 2 : 1.5}
-                          fill="none"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          opacity={isHovered ? 1 : 0.9}
-                          className="gantt-dependency-line-path"
-                        />
-                        <path
-                          d={arrowHitD}
-                          fill="transparent"
-                          stroke="none"
-                          className="gantt-dependency-line-hit"
-                        />
-                        <path
-                          d={arrowD}
+                          d={`${pointsToPath(line.arrowPoints)} Z`}
                           fill={strokeColor}
                           stroke={strokeColor}
                           strokeWidth={0.5}
-                          strokeLinejoin="round"
-                          style={{ pointerEvents: 'none' }}
+                          strokeLinejoin="miter"
                         />
-                      </g>
-                    );
-                  });
-                })()}
+                      )}
+                    </g>
+                  );
+                })}
+              </svg>
+            </div>
+            <div className="gantt-dependency-lines-overlay">
+              <svg width="100%" height="100%" preserveAspectRatio="none" style={{ overflow: 'visible' }}>
+                {dependencyLines.map(line => (
+                  <g
+                    key={`dependency-line-${line.dependencyId}`}
+                    className="gantt-dependency-line-group"
+                    onMouseEnter={() => handleDependencyLineMouseEnter(line, line.mid)}
+                    onMouseLeave={scheduleClearHoveredDependencyControl}
+                  >
+                    {line.hiddenTaskName !== undefined && (
+                      <title>
+                        {t('task.dependencyHiddenTask', {
+                          defaultValue: 'Linked to a task that is not shown: {{name}}',
+                          name: line.hiddenTaskName || t('task.unknownTask', { defaultValue: 'unknown task' }),
+                        })}
+                      </title>
+                    )}
+                    <path
+                      d={pointsToPath(line.points)}
+                      stroke="transparent"
+                      strokeWidth={DEPENDENCY_HIT_WIDTH}
+                      fill="none"
+                      strokeLinecap="butt"
+                      strokeLinejoin="miter"
+                      className="gantt-dependency-line-hit"
+                    />
+                  </g>
+                ))}
               </svg>
               {canEditDependencies && hoveredDependencyControl && (
                 <div

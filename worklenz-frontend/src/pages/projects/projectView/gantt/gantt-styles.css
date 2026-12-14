@@ -632,19 +632,27 @@ body.gantt-dragging * {
   z-index: 11;
 }
 
-.gantt-dependency-lines-overlay .gantt-dependency-line-path,
+/* Visible lines: below the z-10 task rows so a crossing goes behind a bar, never over text. */
+.gantt-dependency-lines-visual {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9;
+}
+
+.gantt-dependency-lines-visual svg {
+  pointer-events: none;
+}
+
+/* Transparent hit strokes (14px wide) live on the z-11 overlay; only the stroke is hit. */
 .gantt-dependency-lines-overlay .gantt-dependency-line-hit {
   cursor: pointer;
   pointer-events: stroke;
 }
 
-.gantt-dependency-lines-overlay .gantt-dependency-line-hit {
-  pointer-events: all;
-}
-
-.gantt-dependency-lines-overlay .gantt-dependency-line-path:hover {
-  opacity: 1 !important;
-  stroke-width: 2px;
+/* Bars at both ends of a hovered dependency line. */
+.gantt-dep-hover {
+  box-shadow: 0 0 0 2px var(--gantt-dep-hover-color, currentColor) !important;
 }
 
 .gantt-dependency-remove-control {
