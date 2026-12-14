@@ -269,5 +269,6 @@
   "filterClear": "Pastro",
   "filterSearchOptions": "Kërko...",
   "filterNoOptions": "Nuk u gjetën opsione",
-  "filterOptionsError": "Opsionet nuk u ngarkuan"
+  "filterOptionsError": "Opsionet nuk u ngarkuan",
+  "loadMembersError": "Ngarkimi i anëtarëve të ekipit dështoi. Ju lutemi provoni përsëri."
 }

@@ -269,5 +269,6 @@
   "filterClear": "清除",
   "filterSearchOptions": "搜索...",
   "filterNoOptions": "未找到选项",
-  "filterOptionsError": "无法加载选项"
+  "filterOptionsError": "无法加载选项",
+  "loadMembersError": "加载团队成员失败，请重试。"
 }

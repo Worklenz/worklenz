@@ -269,5 +269,6 @@
   "filterClear": "Clear",
   "filterSearchOptions": "Search...",
   "filterNoOptions": "No options found",
-  "filterOptionsError": "Could not load the options"
+  "filterOptionsError": "Could not load the options",
+  "loadMembersError": "Failed to load team members. Please try again."
 }

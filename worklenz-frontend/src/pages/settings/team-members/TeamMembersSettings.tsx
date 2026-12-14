@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { Card, Flex, Table } from '@/shared/antd-imports';
+import { Alert, Button, Card, Flex, Table } from '@/shared/antd-imports';
 import UpdateMemberDrawer from '@/components/settings/update-member-drawer';
 import TimeOffCalendar from '@/components/schedule/task-timeline/TimeOffCalendar';
 import { SeatLimitModal } from '@/components/common/seat-limit-modal/SeatLimitModal';
@@ -108,41 +108,56 @@ const TeamMembersSettings = () => {
           </TeamMembersHeader>
         }
       >
-        <Table<ITeamMemberViewModel>
-          columns={columns}
-          size="small"
-          dataSource={list.members}
-          rowKey={member => member.id || ''}
-          rowClassName={() => 'team-member-row'}
-          onChange={list.handleTableChange}
-          loading={isLoading}
-          rowSelection={{
-            type: 'checkbox',
-            selectedRowKeys: selectedMembers.flatMap(member => (member.id ? [member.id] : [])),
-            onChange: (_, rows) => setSelectedMembers(rows),
-            getCheckboxProps: member => ({
-              disabled: isLeadershipRole(member.role_name),
-              name: member.name,
-            }),
-          }}
-          pagination={{
-            current: list.pagination.current,
-            pageSize: list.pagination.pageSize,
-            showSizeChanger: true,
-            defaultPageSize: DEFAULT_PAGE_SIZE,
-            pageSizeOptions: PAGE_SIZE_OPTIONS,
-            size: 'small',
-            total: list.total,
-            showTotal: (total, range) =>
-              t('paginationTotal', {
-                defaultValue: '{{start}}-{{end}} of {{total}} items',
-                start: range[0],
-                end: range[1],
-                total,
+        {list.hasError ? (
+          <Alert
+            type="error"
+            showIcon
+            message={t('loadMembersError', {
+              defaultValue: 'Failed to load team members. Please try again.',
+            })}
+            action={
+              <Button size="small" onClick={() => void list.reload()}>
+                {t('teamHierarchyRetry', { defaultValue: 'Retry' })}
+              </Button>
+            }
+          />
+        ) : (
+          <Table<ITeamMemberViewModel>
+            columns={columns}
+            size="small"
+            dataSource={list.members}
+            rowKey={member => member.id || ''}
+            rowClassName={() => 'team-member-row'}
+            onChange={list.handleTableChange}
+            loading={isLoading}
+            rowSelection={{
+              type: 'checkbox',
+              selectedRowKeys: selectedMembers.flatMap(member => (member.id ? [member.id] : [])),
+              onChange: (_, rows) => setSelectedMembers(rows),
+              getCheckboxProps: member => ({
+                disabled: isLeadershipRole(member.role_name),
+                name: member.name,
               }),
-          }}
-          scroll={{ x: 1100 }}
-        />
+            }}
+            pagination={{
+              current: list.pagination.current,
+              pageSize: list.pagination.pageSize,
+              showSizeChanger: true,
+              defaultPageSize: DEFAULT_PAGE_SIZE,
+              pageSizeOptions: PAGE_SIZE_OPTIONS,
+              size: 'small',
+              total: list.total,
+              showTotal: (total, range) =>
+                t('paginationTotal', {
+                  defaultValue: '{{start}}-{{end}} of {{total}} items',
+                  start: range[0],
+                  end: range[1],
+                  total,
+                }),
+            }}
+            scroll={{ x: 1100 }}
+          />
+        )}
       </Card>
 
       <BulkActions

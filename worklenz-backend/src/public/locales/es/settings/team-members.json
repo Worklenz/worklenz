@@ -269,5 +269,6 @@
   "filterClear": "Borrar",
   "filterSearchOptions": "Buscar...",
   "filterNoOptions": "No se encontraron opciones",
-  "filterOptionsError": "No se pudieron cargar las opciones"
+  "filterOptionsError": "No se pudieron cargar las opciones",
+  "loadMembersError": "No se pudieron cargar los miembros del equipo. Inténtalo de nuevo."
 }

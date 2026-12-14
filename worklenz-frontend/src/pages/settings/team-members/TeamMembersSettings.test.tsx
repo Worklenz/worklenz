@@ -153,4 +153,22 @@ describe('TeamMembersSettings', () => {
     await waitFor(() => expect(lastCall()[4]).toBe('sara'));
     expect(lastCall()[0]).toBe(1);
   });
+
+  it('shows an error alert instead of stale rows when filtering fails, and retries', async () => {
+    renderPage();
+    expect(await screen.findByText('Engineering')).toBeTruthy();
+
+    getMembers.mockRejectedValueOnce(new Error('ERR_NETWORK'));
+    fireEvent.change(screen.getByPlaceholderText('Search by name or email'), {
+      target: { value: 'sara' },
+    });
+
+    expect(
+      await screen.findByText('Failed to load team members. Please try again.')
+    ).toBeTruthy();
+    expect(screen.queryByText('Engineering')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('Engineering')).toBeTruthy();
+  });
 });

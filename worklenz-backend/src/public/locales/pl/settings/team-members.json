@@ -269,5 +269,6 @@
   "filterClear": "Wyczyść",
   "filterSearchOptions": "Szukaj...",
   "filterNoOptions": "Nie znaleziono opcji",
-  "filterOptionsError": "Nie udało się wczytać opcji"
+  "filterOptionsError": "Nie udało się wczytać opcji",
+  "loadMembersError": "Nie udało się załadować członków zespołu. Spróbuj ponownie."
 }

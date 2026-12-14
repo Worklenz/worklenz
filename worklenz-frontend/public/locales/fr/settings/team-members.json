@@ -269,5 +269,6 @@
   "filterClear": "Effacer",
   "filterSearchOptions": "Rechercher...",
   "filterNoOptions": "Aucune option trouvée",
-  "filterOptionsError": "Impossible de charger les options"
+  "filterOptionsError": "Impossible de charger les options",
+  "loadMembersError": "Échec du chargement des membres de l'équipe. Veuillez réessayer."
 }

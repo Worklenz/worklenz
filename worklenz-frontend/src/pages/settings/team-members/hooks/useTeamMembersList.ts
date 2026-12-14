@@ -40,6 +40,7 @@ export const useTeamMembersList = (refreshSignal?: unknown) => {
 
   const [model, setModel] = useState<ITeamMembersViewModel>({ total: 0, data: [] });
   const [isLoading, setIsLoading] = useState(false);
+  const [hasError, setHasError] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [pagination, setPagination] = useState<ITeamMembersPagination>(() => ({
     current: 1,
@@ -58,6 +59,7 @@ export const useTeamMembersList = (refreshSignal?: unknown) => {
     const requestId = ++latestRequestRef.current;
     try {
       setIsLoading(true);
+      setHasError(false);
       const res = await teamMembersApiService.get(
         pagination.current,
         pagination.pageSize,
@@ -67,11 +69,19 @@ export const useTeamMembersList = (refreshSignal?: unknown) => {
         false,
         filters
       );
-      if (res.done && requestId === latestRequestRef.current) {
+      if (requestId !== latestRequestRef.current) return;
+      if (res.done) {
         setModel(res.body);
+      } else {
+        setModel({ total: 0, data: [] });
+        setHasError(true);
       }
     } catch (error) {
       logger.error('Error fetching team members:', error);
+      if (requestId === latestRequestRef.current) {
+        setModel({ total: 0, data: [] });
+        setHasError(true);
+      }
     } finally {
       if (requestId === latestRequestRef.current) setIsLoading(false);
     }
@@ -205,6 +215,7 @@ export const useTeamMembersList = (refreshSignal?: unknown) => {
     members: model.data ?? [],
     total: model.total ?? 0,
     isLoading,
+    hasError,
     pagination,
     searchQuery,
     filters,

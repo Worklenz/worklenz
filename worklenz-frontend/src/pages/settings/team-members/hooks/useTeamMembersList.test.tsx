@@ -121,4 +121,40 @@ describe('useTeamMembersList', () => {
     });
     expect(getMembers).toHaveBeenCalledTimes(1);
   });
+
+  it('clears stale rows, exposes an error on failure, and recovers on retry', async () => {
+    const { result } = renderList();
+    await waitFor(() => expect(result.current.members).toHaveLength(2));
+    expect(result.current.hasError).toBe(false);
+
+    getMembers.mockRejectedValue(new Error('ERR_NETWORK'));
+    act(() => result.current.setFilters({ department: ['dep-1'] }));
+
+    await waitFor(() => expect(result.current.hasError).toBe(true));
+    expect(result.current.members).toEqual([]);
+    expect(result.current.total).toBe(0);
+
+    getMembers.mockResolvedValueOnce(response('EngMember'));
+    await act(() => result.current.reload());
+
+    expect(result.current.hasError).toBe(false);
+    expect(result.current.members.map(m => m.name)).toEqual(['EngMember']);
+    expect(result.current.total).toBe(1);
+  });
+
+  it('ignores a failed obsolete request after a newer request succeeds', async () => {
+    let rejectFirst: (err: unknown) => void = () => {};
+    getMembers.mockReset();
+    getMembers.mockReturnValueOnce(new Promise((_, reject) => (rejectFirst = reject)));
+    getMembers.mockResolvedValue(response('Newest'));
+    const { result } = renderList();
+
+    act(() => result.current.search('new'));
+    await waitFor(() => expect(result.current.members[0]?.name).toBe('Newest'));
+
+    await act(async () => rejectFirst(new Error('ERR_NETWORK')));
+
+    expect(result.current.hasError).toBe(false);
+    expect(result.current.members[0]?.name).toBe('Newest');
+  });
 });

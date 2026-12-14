@@ -269,5 +269,6 @@
   "filterClear": "Zurücksetzen",
   "filterSearchOptions": "Suchen...",
   "filterNoOptions": "Keine Optionen gefunden",
-  "filterOptionsError": "Optionen konnten nicht geladen werden"
+  "filterOptionsError": "Optionen konnten nicht geladen werden",
+  "loadMembersError": "Teammitglieder konnten nicht geladen werden. Bitte versuchen Sie es erneut."
 }
