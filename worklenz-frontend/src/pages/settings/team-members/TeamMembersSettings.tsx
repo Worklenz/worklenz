@@ -12,12 +12,11 @@ import { useAppSelector } from '@/hooks/useAppSelector';
 import { useAuthService } from '@/hooks/useAuth';
 import { useDocumentTitle } from '@/hooks/useDoumentTItle';
 import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '@/shared/constants';
-import { ITeamMemberListFilters } from '@/types/teamMembers/team-member-list-filters.types';
 import { ITeamMemberViewModel } from '@/types/teamMembers/teamMembersGetResponse.types';
 import { getSessionRoleName } from '@/utils/role-permissions.utils';
 import BulkActions from './components/BulkActions';
-import TeamMembersFilters from './components/TeamMembersFilters';
 import TeamMembersHeader from './components/TeamMembersHeader';
+import TeamMembersToolbar from './components/TeamMembersToolbar';
 import { useTeamMembersColumns } from './hooks/useTeamMembersColumns';
 import { useMemberActions } from './hooks/useMemberActions';
 import { useTeamMembersList } from './hooks/useTeamMembersList';
@@ -75,18 +74,19 @@ const TeamMembersSettings = () => {
     onRemoveTeamLead: actions.removeTeamLead,
   });
 
-  const changeFilters = (filters: ITeamMemberListFilters) => {
-    // Bulk actions must not apply to members the new filters hide.
+  // Bulk actions must not apply to members the new filters hide. Watching the
+  // filters also covers URL changes such as browser Back and Forward.
+  useEffect(() => {
     setSelectedMembers([]);
-    list.setFilters(filters);
-  };
+  }, [list.filters]);
 
   const changeSearch = (value: string) => {
     setSelectedMembers([]);
     list.search(value);
   };
 
-  const completeBulkAction = () => {
+  // A saved change can move a selected member out of the filtered list.
+  const reloadAndClearSelection = () => {
     setSelectedMembers([]);
     void list.reload();
   };
@@ -98,16 +98,16 @@ const TeamMembersSettings = () => {
       <Card
         style={{ width: '100%' }}
         title={
-          <TeamMembersHeader
-            total={list.total}
-            isLoading={isLoading}
-            searchQuery={list.searchQuery}
-            onSearch={changeSearch}
-            onRefresh={list.reload}
-          />
+          <TeamMembersHeader total={list.total} isLoading={isLoading} onRefresh={list.reload}>
+            <TeamMembersToolbar
+              searchQuery={list.searchQuery}
+              onSearch={changeSearch}
+              filters={list.filters}
+              onApplyFilters={list.setFilters}
+            />
+          </TeamMembersHeader>
         }
       >
-        <TeamMembersFilters filters={list.filters} onChange={changeFilters} />
         <Table<ITeamMemberViewModel>
           columns={columns}
           size="small"
@@ -147,7 +147,7 @@ const TeamMembersSettings = () => {
 
       <BulkActions
         selectedMembers={isPrivilegedViewer(viewer) ? selectedMembers : []}
-        onComplete={completeBulkAction}
+        onComplete={reloadAndClearSelection}
       />
 
       {createPortal(
@@ -164,7 +164,7 @@ const TeamMembersSettings = () => {
           onRoleUpdate={list.updateRole}
           onJobTitleUpdate={list.updateJobTitle}
           onTeamLeadUpdate={list.updateTeamLead}
-          onSaved={list.reload}
+          onSaved={reloadAndClearSelection}
           onManageTimeOff={setTimeOffMember}
         />,
         document.body

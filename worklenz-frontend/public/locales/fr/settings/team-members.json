@@ -262,6 +262,12 @@
   "statusActive": "Actif",
   "statusPending": "Invitation en attente",
   "statusDeactivated": "Désactivé",
-  "clearFilters": "Effacer les filtres",
-  "memberActions": "Actions du membre"
+  "memberActions": "Actions du membre",
+  "filtersTitle": "Filtres",
+  "filterButton": "Filtrer",
+  "filterApply": "Appliquer",
+  "filterClear": "Effacer",
+  "filterSearchOptions": "Rechercher...",
+  "filterNoOptions": "Aucune option trouvée",
+  "filterOptionsError": "Impossible de charger les options"
 }

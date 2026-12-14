@@ -31,7 +31,7 @@ vi.mock('@/hooks/useAppDispatch', () => {
 });
 vi.mock('@/hooks/useAppSelector', () => ({
   useAppSelector: (selector: (state: unknown) => unknown) =>
-    selector({ memberReducer: {}, adminCenterReducer: {} }),
+    selector({ memberReducer: {}, adminCenterReducer: {}, themeReducer: {} }),
 }));
 vi.mock('@/hooks/useAuth', () => {
   const session = { role_name: 'Owner', owner: true };
@@ -109,9 +109,37 @@ describe('TeamMembersSettings', () => {
       })
     );
 
-    fireEvent.click(screen.getByText('Clear filters'));
+    fireEvent.click(screen.getByRole('button', { name: /Filter/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Clear' }));
 
     await waitFor(() => expect(lastCall()[6]).toEqual({}));
+  });
+
+  it('drops the selection when the filters change', async () => {
+    renderPage('/?status=active');
+    await screen.findByText('Cloud');
+    const rowCheckbox = () => document.querySelector<HTMLInputElement>('input[name="Sara Silva"]')!;
+    fireEvent.click(rowCheckbox());
+    expect(rowCheckbox().checked).toBe(true);
+
+    fireEvent.click(screen.getByRole('button', { name: /Filter/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Clear' }));
+
+    await waitFor(() => expect(rowCheckbox().checked).toBe(false));
+  });
+
+  it('drops the selection when searching', async () => {
+    renderPage();
+    await screen.findByText('Cloud');
+    const rowCheckbox = () => document.querySelector<HTMLInputElement>('input[name="Sara Silva"]')!;
+    fireEvent.click(rowCheckbox());
+    expect(rowCheckbox().checked).toBe(true);
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search by name or email' }), {
+      target: { value: 'nim' },
+    });
+
+    await waitFor(() => expect(rowCheckbox().checked).toBe(false));
   });
 
   it('searches from the first page', async () => {

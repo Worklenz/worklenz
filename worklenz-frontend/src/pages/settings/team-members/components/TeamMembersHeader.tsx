@@ -1,15 +1,8 @@
+import { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  Button,
-  ExclamationCircleFilled,
-  Flex,
-  Input,
-  SearchOutlined,
-  SyncOutlined,
-  Tooltip,
-  Typography,
-} from '@/shared/antd-imports';
+import { Button, ExclamationCircleFilled, Flex, Tooltip, Typography } from '@/shared/antd-imports';
 import PinRouteToNavbarButton from '@components/PinRouteToNavbarButton';
+import RefreshButton from '@/components/common/refresh-button/RefreshButton';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useAuthService } from '@/hooks/useAuth';
 import { colors } from '@/styles/colors';
@@ -19,18 +12,13 @@ import InviteMembersButton from './InviteMembersButton';
 interface TeamMembersHeaderProps {
   total: number;
   isLoading: boolean;
-  searchQuery: string;
-  onSearch: (value: string) => void;
   onRefresh: () => void;
+  /** Search and filter controls, placed between refresh and the invite button. */
+  children?: ReactNode;
 }
 
-const TeamMembersHeader = ({
-  total,
-  isLoading,
-  searchQuery,
-  onSearch,
-  onRefresh,
-}: TeamMembersHeaderProps) => {
+/** Member count and seat usage on the left, page actions on the right. */
+const TeamMembersHeader = ({ total, isLoading, onRefresh, children }: TeamMembersHeaderProps) => {
   const { t } = useTranslation('settings/team-members');
   const session = useAuthService().getCurrentSession();
   const billingInfo = useAppSelector(state => state.adminCenterReducer.billingInfo);
@@ -40,19 +28,19 @@ const TeamMembersHeader = ({
   const isOverSeatLimit = totalSeats > 0 && usedSeats > totalSeats;
 
   return (
-    <Flex justify="space-between" align="center">
-      <Typography.Title level={4} style={{ margin: 0 }}>
-        {total}{' '}
-        {t('membersCount', {
-          count: total,
-          defaultValue: 'Members',
-          defaultValue_one: 'Member',
-          defaultValue_other: 'Members',
-        })}
-      </Typography.Title>
-      <Flex gap={8} align="center" justify="flex-end" style={{ width: '100%', maxWidth: 620 }}>
+    <Flex justify="space-between" align="center" wrap="wrap" gap={8} style={{ paddingBlock: 12 }}>
+      <div>
+        <Typography.Title level={4} style={{ margin: 0 }}>
+          {total}{' '}
+          {t('membersCount', {
+            count: total,
+            defaultValue: 'Members',
+            defaultValue_one: 'Member',
+            defaultValue_other: 'Members',
+          })}
+        </Typography.Title>
         <Flex align="center" gap={4}>
-          <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+          <Typography.Text type="secondary" style={{ fontSize: 13, fontWeight: 400 }}>
             {totalSeats > 0
               ? t('seatUsageWithLimitText', {
                   defaultValue: '{{used}} of {{total}} seats used',
@@ -72,21 +60,14 @@ const TeamMembersHeader = ({
             </Tooltip>
           )}
         </Flex>
-        <Tooltip title={t('pinTooltip', { defaultValue: 'Refresh member list' })}>
-          <Button
-            shape="circle"
-            icon={<SyncOutlined spin={isLoading} />}
-            aria-label={t('pinTooltip', { defaultValue: 'Refresh member list' })}
-            onClick={onRefresh}
-          />
-        </Tooltip>
-        <Input
-          value={searchQuery}
-          onChange={event => onSearch(event.target.value)}
-          placeholder={t('searchPlaceholder', { defaultValue: 'Search by name or email' })}
-          style={{ maxWidth: 320, width: '100%' }}
-          suffix={<SearchOutlined />}
+      </div>
+      <Flex gap={8} align="center" justify="flex-end" wrap="wrap">
+        <RefreshButton
+          label={t('pinTooltip', { defaultValue: 'Refresh member list' })}
+          isRefreshing={isLoading}
+          onClick={onRefresh}
         />
+        {children}
         <InviteMembersButton
           isRestricted={Boolean(session?.is_expired)}
           hasReachedSeatLimit={hasReachedSeatLimit(session, billingInfo)}

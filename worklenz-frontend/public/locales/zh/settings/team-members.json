@@ -262,6 +262,12 @@
   "statusActive": "活跃",
   "statusPending": "邀请待接受",
   "statusDeactivated": "已停用",
-  "clearFilters": "清除筛选",
-  "memberActions": "成员操作"
+  "memberActions": "成员操作",
+  "filtersTitle": "筛选条件",
+  "filterButton": "筛选",
+  "filterApply": "应用",
+  "filterClear": "清除",
+  "filterSearchOptions": "搜索...",
+  "filterNoOptions": "未找到选项",
+  "filterOptionsError": "无法加载选项"
 }

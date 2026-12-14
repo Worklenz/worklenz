@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { TablePaginationConfig } from 'antd';
 import { SorterResult } from 'antd/es/table/interface';
@@ -47,7 +47,13 @@ export const useTeamMembersList = (refreshSignal?: unknown) => {
     ...(readSortPreference() ?? { field: 'role_level', order: 'asc' }),
   }));
 
-  const fetchMembers = useCallback(async () => {
+  // reload() reads from here, so an action that finishes after the query has
+  // changed still fetches what is on screen now.
+  const queryRef = useRef({ pagination, searchQuery, filters });
+  queryRef.current = { pagination, searchQuery, filters };
+
+  const reload = useCallback(async () => {
+    const { pagination, searchQuery, filters } = queryRef.current;
     // Typing and filtering can overlap requests; only the latest response is applied.
     const requestId = ++latestRequestRef.current;
     try {
@@ -69,20 +75,11 @@ export const useTeamMembersList = (refreshSignal?: unknown) => {
     } finally {
       if (requestId === latestRequestRef.current) setIsLoading(false);
     }
-  }, [pagination, searchQuery, filters]);
-
-  const fetchMembersRef = useRef(fetchMembers);
-  useLayoutEffect(() => {
-    fetchMembersRef.current = fetchMembers;
-  }, [fetchMembers]);
-
-  // Actions hold on to `reload` while their request runs, so it must always fetch with
-  // the query that is current when it is called, not when it was captured.
-  const reload = useCallback(() => fetchMembersRef.current(), []);
+  }, []);
 
   useEffect(() => {
     void reload();
-  }, [reload, fetchMembers, refreshSignal]);
+  }, [reload, refreshSignal, pagination, searchQuery, filters]);
 
   const search = useCallback((value: string) => {
     setSearchQuery(value);

@@ -262,6 +262,12 @@
   "statusActive": "Aktiv",
   "statusPending": "Ftesa në pritje",
   "statusDeactivated": "Çaktivizuar",
-  "clearFilters": "Pastro filtrat",
-  "memberActions": "Veprimet e anëtarit"
+  "memberActions": "Veprimet e anëtarit",
+  "filtersTitle": "Filtrat",
+  "filterButton": "Filtro",
+  "filterApply": "Apliko",
+  "filterClear": "Pastro",
+  "filterSearchOptions": "Kërko...",
+  "filterNoOptions": "Nuk u gjetën opsione",
+  "filterOptionsError": "Opsionet nuk u ngarkuan"
 }
