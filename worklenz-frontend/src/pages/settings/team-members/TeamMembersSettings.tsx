@@ -80,6 +80,10 @@ const TeamMembersSettings = () => {
     setSelectedMembers([]);
   }, [list.filters]);
 
+  useEffect(() => {
+    if (list.hasError) setSelectedMembers([]);
+  }, [list.hasError]);
+
   const changeSearch = (value: string) => {
     setSelectedMembers([]);
     list.search(value);

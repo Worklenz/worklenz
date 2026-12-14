@@ -158,15 +158,18 @@ describe('TeamMembersSettings', () => {
     renderPage();
     expect(await screen.findByText('Engineering')).toBeTruthy();
 
+    const rowCheckbox = document.querySelector<HTMLInputElement>('input[name="Sara Silva"]')!;
+    fireEvent.click(rowCheckbox);
+    expect(screen.getByRole('button', { name: /Assign Practice \(1\)/ })).toBeTruthy();
+
     getMembers.mockRejectedValueOnce(new Error('ERR_NETWORK'));
-    fireEvent.change(screen.getByPlaceholderText('Search by name or email'), {
-      target: { value: 'sara' },
-    });
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh member list' }));
 
     expect(
       await screen.findByText('Failed to load team members. Please try again.')
     ).toBeTruthy();
     expect(screen.queryByText('Engineering')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Assign Practice/ })).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(await screen.findByText('Engineering')).toBeTruthy();
