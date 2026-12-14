@@ -63,6 +63,8 @@ type UpdateMemberDrawerProps = {
     teamLeadName: string | null
   ) => void;
   onManageTimeOff?: (member: { id: string; name: string; email?: string }) => void;
+  /** Called after a successful save, for fields without an inline update callback. */
+  onSaved?: () => void;
   initialRoleName?: string;
   /** When editing from a project Members tab, scopes Manage members checks. */
   projectId?: string | null;
@@ -78,6 +80,7 @@ const UpdateMemberDrawer = ({
   onJobTitleUpdate,
   onTeamLeadUpdate,
   onManageTimeOff,
+  onSaved,
   initialRoleName,
   projectId,
   allowProjectMemberManage = false,
@@ -90,6 +93,7 @@ const UpdateMemberDrawer = ({
   const { token } = theme.useToken();
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const saveRequestIdRef = useRef(0);
   const [resending, setResending] = useState(false);
   const [resentSuccess, setResentSuccess] = useState(false);
   const [jobTitles, setJobTitles] = useState<IJobTitle[]>([]);
@@ -282,6 +286,8 @@ const UpdateMemberDrawer = ({
     manager: values.manager ?? form.getFieldValue('manager') ?? null,
   };
 
+  const requestId = ++saveRequestIdRef.current;
+
   try {
     setSaving(true);
 
@@ -397,6 +403,7 @@ const UpdateMemberDrawer = ({
         onRoleUpdate?.(selectedMemberId, newRoleName);
       }
       onJobTitleUpdate?.(selectedMemberId, resolvedJobTitle);
+      onSaved?.();
       setTeamMember(prev =>
         prev
           ? {
@@ -417,7 +424,7 @@ const UpdateMemberDrawer = ({
 
       const authorizeResponse = await authApiService.verify();
 
-      if (authorizeResponse.authenticated) {
+      if (requestId === saveRequestIdRef.current && authorizeResponse.authenticated) {
         setSession(authorizeResponse.user);
         dispatch(setUser(authorizeResponse.user));
       }
@@ -425,7 +432,9 @@ const UpdateMemberDrawer = ({
       logger.error('Error updating member:', error);
       message.error(t('updateError'));
     } finally {
-      setSaving(false);
+      if (requestId === saveRequestIdRef.current) {
+        setSaving(false);
+      }
     }
   };
 

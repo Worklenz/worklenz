@@ -1,3 +1,4 @@
+import { isSelfHostedSession } from '@/utils/subscription-utils';
 import React, { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -312,33 +313,35 @@ const HomeLeftSidebar: React.FC<HomeLeftSidebarProps> = ({ activeView, onViewCha
           </Tooltip>
         </Popover>
 
-        <Tooltip title="Get Mobile App" placement="right">
-          <button
-            onClick={() => setMobileModalOpen(true)}
-            style={{
-              ...BOTTOM_BTN,
-              color: mobileModalOpen ? '#1677ff' : iconColor,
-              background: mobileModalOpen ? (isDark ? 'rgba(22,119,255,.18)' : 'rgba(22,119,255,.08)') : 'transparent',
-            }}
-            onMouseEnter={e => {
-              if (!mobileModalOpen) {
-                const el = e.currentTarget as HTMLButtonElement;
-                el.style.background = isDark ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.04)';
-                el.style.color = '#1677ff';
-              }
-            }}
-            onMouseLeave={e => {
-              if (!mobileModalOpen) {
-                const el = e.currentTarget as HTMLButtonElement;
-                el.style.background = 'transparent';
-                el.style.color = iconColor;
-              }
-            }}
-          >
-            <MobileOutlined style={{ fontSize: 16 }} />
-            <span style={{ fontSize: 9, fontWeight: 500, lineHeight: 1 }}>Mobile</span>
-          </button>
-        </Tooltip>
+        {!isSelfHostedSession(currentSession) && (
+          <Tooltip title="Get Mobile App" placement="right">
+            <button
+              onClick={() => setMobileModalOpen(true)}
+              style={{
+                ...BOTTOM_BTN,
+                color: mobileModalOpen ? '#1677ff' : iconColor,
+                background: mobileModalOpen ? (isDark ? 'rgba(22,119,255,.18)' : 'rgba(22,119,255,.08)') : 'transparent',
+              }}
+              onMouseEnter={e => {
+                if (!mobileModalOpen) {
+                  const el = e.currentTarget as HTMLButtonElement;
+                  el.style.background = isDark ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.04)';
+                  el.style.color = '#1677ff';
+                }
+              }}
+              onMouseLeave={e => {
+                if (!mobileModalOpen) {
+                  const el = e.currentTarget as HTMLButtonElement;
+                  el.style.background = 'transparent';
+                  el.style.color = iconColor;
+                }
+              }}
+            >
+              <MobileOutlined style={{ fontSize: 16 }} />
+              <span style={{ fontSize: 9, fontWeight: 500, lineHeight: 1 }}>Mobile</span>
+            </button>
+          </Tooltip>
+        )}
 
         <Popover
           trigger="click"

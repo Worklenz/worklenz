@@ -14,6 +14,7 @@ import { useAppSelector } from '@/hooks/useAppSelector';
 import { isSoftwareProjectType } from '@/lib/project/software-project';
 import { AddCustomColumnButton, CustomColumnHeader } from './CustomColumnComponents';
 import type { ColumnConfig } from '../constants/columns';
+import { TASK_LIST_COLUMN_HEADER_HEIGHT } from '../constants/virtualization';
 import { isTaskListProfilingEnabled, recordTaskListRender } from '../task-list-profiling';
 import { useColumnResize } from '../hooks/useColumnResize';
 
@@ -79,7 +80,10 @@ export const TaskListColumnHeaders = React.memo((props: TaskListColumnHeadersPro
         >
           <div
             className="flex items-center px-1 py-3 w-full"
-            style={{ minWidth: 'max-content', height: '40px' }}
+            style={{
+              minWidth: 'max-content',
+              height: `${TASK_LIST_COLUMN_HEADER_HEIGHT}px`,
+            }}
           >
             {visibleColumns.map((column, index) => {
               const isDropTarget = overColumnId === column.id && column.id !== activeColumnId;

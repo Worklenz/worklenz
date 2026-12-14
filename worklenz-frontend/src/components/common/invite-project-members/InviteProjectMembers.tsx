@@ -16,6 +16,7 @@ import { toggleUpgradeModal } from '@/features/admin-center/admin-center.slice';
 import { useNavigate } from 'react-router-dom';
 import { decodeHtmlEntities } from '@/utils/html-entities';
 import { useAuthService } from '@/hooks/useAuth';
+import { parkInvite, PENDING_PROJECT_INVITE_KEY } from '@/utils/pending-invite-storage';
 
 interface FormValues {
   emails: string[];
@@ -198,7 +199,9 @@ const InviteProjectMembers = ({ projectId, projectName, prefillEmail }: InvitePr
       const seatLimitError = results.find(r => (r as any).seatLimitError);
       if (seatLimitError) {
         setSeatLimitData((seatLimitError as any).seatLimitError);
-        setPendingInvite({ emails: emailList, access: values.access, projectId, projectName });
+        // Park only what the seat limit blocked. Anyone already added would fail every retry.
+        const blockedEmails = results.filter(r => (r as any).seatLimitError).map(r => r.email);
+        setPendingInvite({ emails: blockedEmails, access: values.access, projectId, projectName });
         setSeatLimitModalOpen(true);
         setLoading(false);
         return;
@@ -342,7 +345,11 @@ const InviteProjectMembers = ({ projectId, projectName, prefillEmail }: InvitePr
     setSeatLimitModalOpen(false);
     // Store pending invite in localStorage for auto-send after deactivation
     if (pendingInvite) {
-      localStorage.setItem('pendingProjectInvite', JSON.stringify(pendingInvite));
+      parkInvite(
+        PENDING_PROJECT_INVITE_KEY,
+        pendingInvite,
+        authService.getCurrentSession()?.team_id
+      );
     }
     // Navigate to Settings > Members
     navigate('/worklenz/settings/team-members');
