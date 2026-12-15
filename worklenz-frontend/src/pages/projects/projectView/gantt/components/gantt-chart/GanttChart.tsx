@@ -190,6 +190,10 @@ interface GanttChartProps {
    * before resolving, rolls back and rejects on failure. Falls back to a plain mutation.
    */
   onSaveTaskDates?: (taskId: string, start: Date | null, end: Date | null) => Promise<void>;
+  /** A dragged/resized bar is close to the start/end of the range: grow the range that way. */
+  onRangeEdgeApproach?: (direction: 'start' | 'end') => void;
+  /** A drag/resize finished (dropped or cancelled): the range can be recalculated normally. */
+  onTaskDragEnd?: () => void;
   isAllCollapsed?: boolean;
   onExpandedTasksChange?: (expanded: Set<string>) => void;
 }
@@ -263,6 +267,8 @@ interface TaskBarRowProps {
   noneColor?: string;
   /** Phase grouping draws a tinted span band on each phase header row. */
   groupingMode?: GanttGroupingMode;
+  onRangeEdgeApproach?: (direction: 'start' | 'end') => void;
+  onTaskDragEnd?: () => void;
 }
 
 const TaskBarRow: React.FC<TaskBarRowProps> = memo(
@@ -291,6 +297,8 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
     neutralColor,
     noneColor,
     groupingMode,
+    onRangeEdgeApproach,
+    onTaskDragEnd,
   }) => {
     const { t } = useTranslation('gantt');
     const rowThemeMode = useAppSelector(state => state.themeReducer.mode);
@@ -565,6 +573,20 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
         next = { start: newStart, end: newEnd };
       }
 
+      // Near the edge of the range: ask for more room in that direction so the bar can keep
+      // going. Idempotent (the parent extends from its current range), so calling this on
+      // every move before the wider range has rendered is harmless.
+      if (onRangeEdgeApproach && currentCalculator) {
+        const { origLeft: startLeft } = dragStartRef.current;
+        const barLeft = mode === 'right' ? startLeft : startLeft + dx;
+        const barRight = mode === 'left' ? startLeft + origWidth : startLeft + origWidth + dx;
+        const edgePx = Math.max(48, pxPerDay * 3);
+        if (mode !== 'right' && barLeft < edgePx) onRangeEdgeApproach('start');
+        if (mode !== 'left' && barRight > currentCalculator.getTotalWidth() - edgePx) {
+          onRangeEdgeApproach('end');
+        }
+      }
+
       const prev = previewRef.current;
       if (
         next &&
@@ -577,7 +599,7 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
           setHighlightedDateRange({ start: next.start, end: next.end });
         }
       }
-    }, [setHighlightedDateRange, applyDragFrame]);
+    }, [setHighlightedDateRange, applyDragFrame, onRangeEdgeApproach]);
 
     // Auto-scroll the timeline while the pointer is held near its left/right edge.
     const autoScrollTick = useCallback(() => {
@@ -675,6 +697,10 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
         restoreGeometry();
       }
 
+      // Drop the temporary range extension in the same batch as the committed dates, so the
+      // range is recalculated from the new dates with the normal rule (no intermediate shrink).
+      if (onTaskDragEnd) onTaskDragEnd();
+
       // Reset dragging state after a small delay to prevent click from firing
       setTimeout(() => {
         setIsResizing(null);
@@ -693,7 +719,31 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
       setHighlightedDateRange,
       restoreGeometry,
       handleKeyDown,
+      onTaskDragEnd,
     ]);
+
+    // The range start moved while a drag is in flight (it was extended toward the start): every
+    // pixel position, and the scroll offset the parent restores, shifts by the same amount.
+    // Shift the drag's own baselines too so the bar keeps following the pointer.
+    const lastRangeStartRef = useRef<Date | undefined>(dateRange?.start);
+    useLayoutEffect(() => {
+      const prevStart = lastRangeStartRef.current;
+      lastRangeStartRef.current = dateRange?.start;
+      if (!isActiveRef.current || !prevStart || !dateRange || !timelineCalculator) return;
+      const shiftDays = Math.round(
+        (Date.UTC(prevStart.getFullYear(), prevStart.getMonth(), prevStart.getDate()) -
+          Date.UTC(
+            dateRange.start.getFullYear(),
+            dateRange.start.getMonth(),
+            dateRange.start.getDate()
+          )) /
+          86400000
+      );
+      if (shiftDays === 0) return;
+      const shiftPx = shiftDays * timelineCalculator.getPxPerDay();
+      dragStartRef.current.origLeft += shiftPx;
+      dragStartRef.current.scrollLeft += shiftPx;
+    }, [dateRange?.start?.getTime()]);
 
     // Clear in-flight pixel overrides as soon as the committed dates render.
     useLayoutEffect(() => {
@@ -1700,6 +1750,8 @@ const GanttChart = forwardRef<HTMLDivElement, GanttChartProps>(
       projectId,
       onRefresh,
       onSaveTaskDates,
+      onRangeEdgeApproach,
+      onTaskDragEnd,
       isAllCollapsed = false,
       onExpandedTasksChange,
     },
@@ -3120,6 +3172,8 @@ const GanttChart = forwardRef<HTMLDivElement, GanttChartProps>(
                           dependencyTargetTaskId={dependencyTargetTaskId}
                           expandedTasks={expandedTasks}
                           onExpandedTasksChange={onExpandedTasksChange}
+                          onRangeEdgeApproach={canCreateTask ? onRangeEdgeApproach : undefined}
+                          onTaskDragEnd={onTaskDragEnd}
                         />
                       </div>
                     </div>
@@ -3277,6 +3331,8 @@ const GanttChart = forwardRef<HTMLDivElement, GanttChartProps>(
                                   dependencyTargetTaskId={dependencyTargetTaskId}
                                   expandedTasks={expandedTasks}
                                   onExpandedTasksChange={onExpandedTasksChange}
+                                  onRangeEdgeApproach={canCreateTask ? onRangeEdgeApproach : undefined}
+                                  onTaskDragEnd={onTaskDragEnd}
                                 />
                               </div>
                             </div>

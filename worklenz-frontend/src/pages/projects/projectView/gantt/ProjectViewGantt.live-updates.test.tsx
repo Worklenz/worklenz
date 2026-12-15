@@ -253,7 +253,10 @@ describe('Roadmap page live updates', { timeout: 120000 }, () => {
 
     // Same chart element, same scroll, same open sections, same preview.
     expect(chartScroll(container)).toBe(scroller);
-    expect(scroller.scrollLeft).toBe(480);
+    // The project start moved from 1 Jan to 2 Feb, so the fitted range now starts at the
+    // earliest task (5 Jan): 4 days later at 40px/day. The scroll shifts by the same 160px so
+    // the same date stays under the left edge (nothing visibly jumps) — it is not reset.
+    expect(scroller.scrollLeft).toBe(480 - 4 * 40);
     expect(world.chartMounts).toBe(1);
     expect(screen.getByTestId('task-list').getAttribute('data-expanded')).toBe('phase-P1,phase-P2');
     expect(JSON.parse(localStorage.getItem(`roadmap-expanded-${PROJECT}-phase`) as string).sort()).toEqual(['phase-P1', 'phase-P2']);

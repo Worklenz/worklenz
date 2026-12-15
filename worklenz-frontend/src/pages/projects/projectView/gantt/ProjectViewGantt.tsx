@@ -6,7 +6,8 @@ import { useTranslation } from 'react-i18next';
 import { useSocket } from '@/socket/socketContext';
 import { isSoftwareProjectType } from '@/lib/project/software-project';
 import dayjs from 'dayjs';
-import { extendRangeWithProjectDates, parseProjectDate } from './components/gantt-markers/project-date-markers';
+import { parseProjectDate } from './components/gantt-markers/project-date-markers';
+import { useTimelineRange, useRangeScrollAnchor } from './hooks/useTimelineRange';
 import GanttTimeline from './components/gantt-timeline/GanttTimeline';
 import GanttTaskList from './components/gantt-task-list/GanttTaskList';
 import GanttChart from './components/gantt-chart/GanttChart';
@@ -380,43 +381,10 @@ const ProjectViewGantt: React.FC = React.memo(() => {
     return [];
   }, [phasesResponse]);
 
-  const dateRange = useMemo(() => {
-    const today = new Date();
-
-    // Always-scrollable fixed window: 2 years before and 2 years after today, aligned to
-    // whole months, regardless of task dates — guarantees "Today" (button and initial
-    // auto-scroll) always lands inside range, and gives 2 years of scroll room in either
-    // direction even for a brand-new project or one whose tasks sit far in the past/future.
-    const minStart = new Date(today.getFullYear() - 2, today.getMonth(), 1);
-    const maxEnd = new Date(today.getFullYear() + 2, today.getMonth() + 1, 0);
-    maxEnd.setHours(23, 59, 59, 999);
-
-    // The project's own start / end dates must always be scrollable-to (their markers are drawn
-    // there), even when no task is anywhere near them.
-    const projectStart = parseProjectDate(projectStartValue);
-    const projectEnd = parseProjectDate(projectEndValue);
-
-    if (tasks.length > 0) {
-      const taskRange = UnifiedTimelineCalculator.createAlignedDateRange(tasks, viewMode, true);
-      return extendRangeWithProjectDates(
-        {
-          start: taskRange.start < minStart ? taskRange.start : minStart,
-          end: taskRange.end > maxEnd ? taskRange.end : maxEnd,
-        },
-        projectStart,
-        projectEnd
-      );
-    }
-
-    return extendRangeWithProjectDates({ start: minStart, end: maxEnd }, projectStart, projectEnd);
-  }, [tasks, viewMode, projectStartValue, projectEndValue]);
-
   // Measured once here (the container GanttTimeline's header and GanttChart's grid both
   // render into — see containerRef on the wrapping div below) so the "stretch pxPerDay to
-  // fill a wide viewport" decision is made in exactly one place, before the shared
-  // timelineCalculator is built. Computing it independently in each child (as
-  // useGanttDimensions used to) is what let the header and grid drift apart at Week/Month
-  // zoom — each was stretching its own column width against a different column *count*.
+  // fill a wide viewport" decision and the timeline range's minimum width are made in
+  // exactly one place, before the shared timelineCalculator is built.
   const [ganttContainerWidth, setGanttContainerWidth] = useState(0);
   useEffect(() => {
     const node = containerRef.current;
@@ -438,6 +406,21 @@ const ProjectViewGantt: React.FC = React.memo(() => {
     resizeObserver.observe(node);
     return () => resizeObserver.disconnect();
   }, []);
+
+
+  const projectStartDate = useMemo(() => parseProjectDate(projectStartValue), [projectStartValue]);
+  const projectEndDate = useMemo(() => parseProjectDate(projectEndValue), [projectEndValue]);
+
+  // Fitted to the work (tasks, subtasks, phases, project dates) instead of today +/- 2 years;
+  // see utils/timeline-range.ts. Recalculates whenever any of those or the zoom change.
+  const { dateRange, extendToward, extendToInclude, clearExtension } = useTimelineRange({
+    tasks,
+    phases,
+    projectStart: projectStartDate,
+    projectEnd: projectEndDate,
+    viewMode,
+    minWidthPx: ganttContainerWidth,
+  });
 
   const timelineCalculator = useMemo(() => {
     if (!dateRange) return null;
@@ -470,6 +453,16 @@ const ProjectViewGantt: React.FC = React.memo(() => {
     if (!timelineCalculator) return false;
     return timelineCalculator.getTotalWidth() > ganttContainerWidth;
   }, [timelineCalculator, ganttContainerWidth]);
+
+  // Keep what the user is looking at in place when the range start moves (task dates edited,
+  // another user's change over the socket, a drag extending the start, ...).
+  const getChartScrollElement = useCallback(() => chartRef.current, []);
+  useRangeScrollAnchor(
+    dateRange.start,
+    timelineCalculator ? timelineCalculator.getPxPerDay() : 0,
+    viewMode,
+    getChartScrollElement
+  );
 
   const loading = tasksLoading || phasesLoading;
 
@@ -646,8 +639,9 @@ const newlyCollapsed = new Set(Array.from(previousExpanded).filter(id => !curren
   // Shared centering math for both the manual "Today" toolbar button and the
   // automatic zoom-in/out re-center effect below — kept in one place so the two can't
   // drift apart the way the header/grid column math once did.
+  const pendingTodayScrollRef = useRef<ScrollBehavior | null>(null);
   const centerOnToday = useCallback(
-    (behavior: ScrollBehavior, showOutOfRangeMessage: boolean) => {
+    (behavior: ScrollBehavior, extendIfOutsideRange: boolean) => {
       if (!chartRef.current || !dateRange || !timelineCalculator) return;
 
       const today = new Date();
@@ -659,7 +653,13 @@ const newlyCollapsed = new Set(Array.from(previousExpanded).filter(id => !curren
       rangeEnd.setHours(23, 59, 59, 999);
 
       if (today < rangeStart || today > rangeEnd) {
-        if (showOutOfRangeMessage) message.info('Today is outside the current date range');
+        // The Today button extends the range to include today, then scrolls there once the
+        // wider range has rendered (see the pending-scroll layout effect below). The range
+        // stays extended until the next recalculation.
+        if (extendIfOutsideRange) {
+          pendingTodayScrollRef.current = behavior;
+          extendToInclude(today);
+        }
         return;
       }
 
@@ -692,11 +692,20 @@ const newlyCollapsed = new Set(Array.from(previousExpanded).filter(id => !curren
 
       setHighlightedDateRange({ start: today, end: today });
     },
-    [dateRange, timelineCalculator]
+    [dateRange, timelineCalculator, extendToInclude]
   );
 
   const handleScrollToToday = useCallback(() => {
     centerOnToday('smooth', true);
+  }, [centerOnToday]);
+
+  // Finish a Today click that had to extend the range first: centerOnToday is re-created once
+  // the wider range (and its calculator) has committed, so this runs against the new layout.
+  useLayoutEffect(() => {
+    const behavior = pendingTodayScrollRef.current;
+    if (!behavior) return;
+    pendingTodayScrollRef.current = null;
+    centerOnToday(behavior, false);
   }, [centerOnToday]);
 
   // Zooming (the toolbar's Zoom In/Out buttons) changes pxPerDay and therefore the
@@ -1508,6 +1517,8 @@ const newlyCollapsed = new Set(Array.from(previousExpanded).filter(id => !curren
                   projectId={projectId || ''}
                   onRefresh={handleRefresh}
                   onSaveTaskDates={saveTaskDates}
+                  onRangeEdgeApproach={extendToward}
+                  onTaskDragEnd={clearExtension}
                 />
               </div>
             </div>
