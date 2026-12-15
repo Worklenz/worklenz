@@ -1,9 +1,5 @@
-import { Button, Tooltip } from '@/shared/antd-imports';
-import {
-  FolderOutlined,
-  HistoryOutlined,
-  LinkOutlined,
-} from '@ant-design/icons';
+import { Badge, Button, Tooltip } from '@/shared/antd-imports';
+import { FolderOutlined, HistoryOutlined, LinkOutlined } from '@ant-design/icons';
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -51,6 +47,13 @@ export const DocsPageActions = ({
     : t('connectProject', { defaultValue: 'Connect to project' });
 
   const historyLabel = t('versionHistory', { defaultValue: 'Version history' });
+  const shareStatusLabel = document.is_shared
+    ? t('sharedStatus', { defaultValue: 'Shared' })
+    : t('notSharedStatus', { defaultValue: 'Not shared' });
+  const shareStatusTooltip = t('shareStatusTooltip', {
+    status: shareStatusLabel,
+    defaultValue: 'Sharing status: {{status}}',
+  });
   // Save pending typing first, so it is part of the history being shown.
   const openHistory = async () => {
     if (await beforeMove()) setHistoryOpen(true);
@@ -89,7 +92,16 @@ export const DocsPageActions = ({
           </Tooltip>
           <Button
             size="small"
-            icon={<LinkOutlined />}
+            aria-label={t('shareWithStatus', {
+              status: shareStatusLabel,
+              defaultValue: 'Share, currently {{status}}',
+            })}
+            title={shareStatusTooltip}
+            icon={
+              <Badge dot status={document.is_shared ? 'success' : 'default'}>
+                <LinkOutlined />
+              </Badge>
+            }
             onClick={() => setShareOpen(true)}
           >
             {t('share', { defaultValue: 'Share' })}
