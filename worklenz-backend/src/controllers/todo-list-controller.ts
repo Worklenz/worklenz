@@ -34,7 +34,7 @@ export default class TodoListController extends WorklenzControllerBase {
 
   @HandleExceptions()
   public static async updateStatus(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
-    const q = `UPDATE personal_todo_list SET done = $3 WHERE id = $1 AND user_id = $2;`;
+    const q = `UPDATE personal_todo_list SET done = $3, updated_at = CURRENT_TIMESTAMP WHERE id = $1 AND user_id = $2;`;
     const result = await db.query(q, [req.params.id, req.user?.id, !!req.body.done]);
     return res.status(200).send(new ServerResponse(true, result.rows));
   }
@@ -46,7 +46,8 @@ export default class TodoListController extends WorklenzControllerBase {
     SET done        = $3,
         name        = $4,
         description = $5,
-        color_code  = $6
+        color_code  = $6,
+        updated_at  = CURRENT_TIMESTAMP
     WHERE id = $1
       AND user_id = $2;
   `;

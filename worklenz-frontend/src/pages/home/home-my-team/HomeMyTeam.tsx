@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router-dom';
 import {
+  Tabs,
   Button,
   theme,
   Dropdown,
@@ -28,10 +30,13 @@ import { getRoleColor, ROLE_NAMES } from '@/types/roles/role.types';
 import { canManageUserRole, getSessionRoleName } from '@/utils/role-permissions.utils';
 import { fetchBillingInfo } from '@/features/admin-center/admin-center.slice';
 import TablePagination from '@/components/TablePagination';
+import TeamTimeOff from './TeamTimeOff';
 
+const TIME_OFF_TAB = 'time-off';
 
 const HomeMyTeam: React.FC = () => {
   const { token } = theme.useToken();
+  const [searchParams, setSearchParams] = useSearchParams();
   const dispatch = useAppDispatch();
   const auth = useAuthService();
   const { t } = useTranslation('home');
@@ -67,6 +72,8 @@ const HomeMyTeam: React.FC = () => {
   const currentUser = auth.getCurrentSession();
   const effectiveRole = getSessionRoleName(currentUser);
   const isPrivilegedUser = effectiveRole === ROLE_NAMES.OWNER || effectiveRole === ROLE_NAMES.ADMIN;
+  const canViewTimeOff = isPrivilegedUser || effectiveRole === ROLE_NAMES.TEAM_LEAD;
+  const showTimeOff = canViewTimeOff && searchParams.get('tab') === TIME_OFF_TAB;
   const canManageUser = useCallback(
     (targetRole: string | undefined) => {
       if (effectiveRole === ROLE_NAMES.ADMIN) {
@@ -242,6 +249,147 @@ const HomeMyTeam: React.FC = () => {
 
   const columnCount = 7;
 
+  const membersView = (
+    <div style={cardStyle}>
+      <div style={{ overflowX: 'auto' }}>
+        <table style={{ width: '100%', minWidth: 920, borderCollapse: 'collapse', fontSize: 13 }}>
+          <thead>
+            <tr style={{ textAlign: 'left', background: token.colorFillTertiary }}>
+              <th style={{ ...thStyle, minWidth: 220 }}>{t('myTeam.columnMember', { defaultValue: 'Member' })}</th>
+              <th style={{ ...thStyle, minWidth: 200 }}>{t('myTeam.columnEmail', { defaultValue: 'Email' })}</th>
+              <th style={{ ...thStyle, minWidth: 140 }}>{t('myTeam.columnJobTitle', { defaultValue: 'Job Title' })}</th>
+              <th style={{ ...thStyle, minWidth: 120 }}>{t('myTeam.columnTeamAccess', { defaultValue: 'Team Access' })}</th>
+              <th style={{ ...thStyle, minWidth: 140 }}>{t('myTeam.columnTeamLead', { defaultValue: 'Team Lead' })}</th>
+              <th style={{ ...thStyle, minWidth: 110 }}>{t('myTeam.columnActiveProjects', { defaultValue: 'Active Projects' })}</th>
+              <th style={{ ...thStyle, width: 56 }}></th>
+            </tr>
+          </thead>
+          <tbody>
+            {!loading && members.length === 0 && (
+              <tr>
+                <td colSpan={columnCount} style={{ padding: '48px 16px' }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 12,
+                      textAlign: 'center',
+                    }}
+                  >
+                    <div style={{ fontSize: 15, fontWeight: 600 }}>{t('myTeam.emptyTitle', { defaultValue: 'No team members yet' })}</div>
+                    <p style={{ opacity: 0.6, fontSize: 13, margin: 0, maxWidth: 360 }}>
+                      {t('myTeam.emptySubtitle', { defaultValue: 'Get started by inviting your first team member.' })}
+                    </p>
+                    <Button type="primary" onClick={() => dispatch(toggleInviteMemberDrawer())}>
+                      {t('myTeam.inviteMember', { defaultValue: 'Invite Member' })}
+                    </Button>
+                  </div>
+                </td>
+              </tr>
+            )}
+            {members.map(m => {
+              const isTeamLeadRole =
+                m.role_name === 'Team Lead' || m.role_name === 'Admin' || m.role_name === 'Owner';
+              const isCurrentUser =
+                currentUser?.team_member_id === m.id || currentUser?.email === m.email;
+              const isTargetOwner = m.role_name?.toLowerCase() === 'owner';
+              const canManage = canManageUser(m.role_name);
+              const canEdit =
+                isCurrentUser || effectiveRole === ROLE_NAMES.OWNER || (canManage && !isTargetOwner);
+              const hasAnyAction = canEdit || canManage;
+
+              return (
+                <tr key={m.id} style={{ borderTop: `1px solid ${token.colorBorderSecondary}` }}>
+                  <td style={tdStyle}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <CustomAvatar avatarName={m.name || m.email || '?'} avatarUrl={m.avatar_url} size={28} />
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontWeight: 500 }}>{m.name || m.email}</div>
+                         {m.pending_invitation && (
+                           <div style={{ fontSize: 11, opacity: 0.5 }}>{t('myTeam.pendingInvitation', { defaultValue: 'Pending invitation' })}</div>
+                         )}
+                         {!m.active && !m.pending_invitation && (
+                           <div style={{ fontSize: 11, color: token.colorWarning }}>{t('myTeam.deactivated', { defaultValue: 'Deactivated' })}</div>
+                         )}
+                      </div>
+                    </div>
+                  </td>
+                  <td style={{ ...tdStyle, opacity: 0.75 }}>{m.email || '—'}</td>
+                  <td
+                    style={{
+                      ...tdStyle,
+                      opacity: 0.65,
+                      cursor: canEdit ? 'pointer' : 'default',
+                    }}
+                    onClick={() => canEdit && handleEditClick(m)}
+                  >
+                    {m.job_title || '—'}
+                  </td>
+                  <td style={tdStyle}>
+                    <span style={{ color: getRoleColor(m.role_name || ''), fontWeight: 500 }}>
+                       {m.role_name || t('myTeam.defaultRole', { defaultValue: 'Member' })}
+                    </span>
+                  </td>
+                  <td style={{ ...tdStyle, opacity: 0.75 }}>
+                     {isTeamLeadRole ? '—' : m.current_team_lead_name || t('myTeam.noTeamLead', { defaultValue: 'No team lead' })}
+                  </td>
+                  <td style={{ ...tdStyle, fontWeight: 600 }}>{m.projects_count ?? 0}</td>
+                  <td style={{ ...tdStyle, textAlign: 'right' }}>
+                    {isPrivilegedUser && hasAnyAction && (
+                      <Dropdown
+                        menu={{ items: getActionMenuItems(m) }}
+                        trigger={['click']}
+                        placement="bottomRight"
+                      >
+                        <Button size="small" icon={<MoreOutlined />} />
+                      </Dropdown>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 8,
+          padding: '10px 16px',
+          borderTop: `1px solid ${token.colorBorderSecondary}`,
+        }}
+      >
+        <TablePagination
+          navigationLabel={t('common:paginationNavigation')}
+          firstPageLabel={t('common:firstPage')}
+          previousPageLabel={t('common:previousPage')}
+          nextPageLabel={t('common:nextPage')}
+          lastPageLabel={t('common:lastPage')}
+          renderDefaultSummary={(range, total) =>
+            t('common:paginationSummary', { range, total })
+          }
+          page={page}
+          pageSize={pageSize}
+          total={total}
+          rowsPerPageLabel={t('myTeam.rowsPerPage', {
+            defaultValue: 'Rows per page',
+          })}
+          variant="dropdown"
+          onPageChange={(nextPage, nextPageSize) => {
+            setPage(nextPage);
+            setPageSize(nextPageSize);
+          }}
+          renderSummary={(range, count) => `${range} of ${count}`}
+        />
+      </div>
+    </div>
+  );
+
   return (
     <div style={{ padding: 24 }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, marginBottom: 20 }}>
@@ -249,149 +397,36 @@ const HomeMyTeam: React.FC = () => {
           <h1 style={{ fontSize: 22, fontWeight: 700, margin: 0 }}>{t('myTeam.pageTitle', { defaultValue: 'My Team' })}</h1>
           <p style={{ opacity: 0.5, fontSize: 13, margin: '4px 0 0' }}>{t('myTeam.pageSubtitle', { defaultValue: 'Manage your team members and their roles.' })}</p>
         </div>
-        <Button type="primary" onClick={() => dispatch(toggleInviteMemberDrawer())}>
-          {t('myTeam.inviteMember', { defaultValue: 'Invite Member' })}
-        </Button>
+        {!showTimeOff && (
+          <Button type="primary" onClick={() => dispatch(toggleInviteMemberDrawer())}>
+            {t('myTeam.inviteMember', { defaultValue: 'Invite Member' })}
+          </Button>
+        )}
       </div>
 
-      <div style={cardStyle}>
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', minWidth: 920, borderCollapse: 'collapse', fontSize: 13 }}>
-            <thead>
-              <tr style={{ textAlign: 'left', background: token.colorFillTertiary }}>
-                <th style={{ ...thStyle, minWidth: 220 }}>{t('myTeam.columnMember', { defaultValue: 'Member' })}</th>
-                <th style={{ ...thStyle, minWidth: 200 }}>{t('myTeam.columnEmail', { defaultValue: 'Email' })}</th>
-                <th style={{ ...thStyle, minWidth: 140 }}>{t('myTeam.columnJobTitle', { defaultValue: 'Job Title' })}</th>
-                <th style={{ ...thStyle, minWidth: 120 }}>{t('myTeam.columnTeamAccess', { defaultValue: 'Team Access' })}</th>
-                <th style={{ ...thStyle, minWidth: 140 }}>{t('myTeam.columnTeamLead', { defaultValue: 'Team Lead' })}</th>
-                <th style={{ ...thStyle, minWidth: 110 }}>{t('myTeam.columnActiveProjects', { defaultValue: 'Active Projects' })}</th>
-                <th style={{ ...thStyle, width: 56 }}></th>
-              </tr>
-            </thead>
-            <tbody>
-              {!loading && members.length === 0 && (
-                <tr>
-                  <td colSpan={columnCount} style={{ padding: '48px 16px' }}>
-                    <div
-                      style={{
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: 12,
-                        textAlign: 'center',
-                      }}
-                    >
-                      <div style={{ fontSize: 15, fontWeight: 600 }}>{t('myTeam.emptyTitle', { defaultValue: 'No team members yet' })}</div>
-                      <p style={{ opacity: 0.6, fontSize: 13, margin: 0, maxWidth: 360 }}>
-                        {t('myTeam.emptySubtitle', { defaultValue: 'Get started by inviting your first team member.' })}
-                      </p>
-                      <Button type="primary" onClick={() => dispatch(toggleInviteMemberDrawer())}>
-                        {t('myTeam.inviteMember', { defaultValue: 'Invite Member' })}
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-              )}
-              {members.map(m => {
-                const isTeamLeadRole =
-                  m.role_name === 'Team Lead' || m.role_name === 'Admin' || m.role_name === 'Owner';
-                const isCurrentUser =
-                  currentUser?.team_member_id === m.id || currentUser?.email === m.email;
-                const isTargetOwner = m.role_name?.toLowerCase() === 'owner';
-                const canManage = canManageUser(m.role_name);
-                const canEdit =
-                  isCurrentUser || effectiveRole === ROLE_NAMES.OWNER || (canManage && !isTargetOwner);
-                const hasAnyAction = canEdit || canManage;
-
-                return (
-                  <tr key={m.id} style={{ borderTop: `1px solid ${token.colorBorderSecondary}` }}>
-                    <td style={tdStyle}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <CustomAvatar avatarName={m.name || m.email || '?'} avatarUrl={m.avatar_url} size={28} />
-                        <div style={{ minWidth: 0 }}>
-                          <div style={{ fontWeight: 500 }}>{m.name || m.email}</div>
-                           {m.pending_invitation && (
-                             <div style={{ fontSize: 11, opacity: 0.5 }}>{t('myTeam.pendingInvitation', { defaultValue: 'Pending invitation' })}</div>
-                           )}
-                           {!m.active && !m.pending_invitation && (
-                             <div style={{ fontSize: 11, color: token.colorWarning }}>{t('myTeam.deactivated', { defaultValue: 'Deactivated' })}</div>
-                           )}
-                        </div>
-                      </div>
-                    </td>
-                    <td style={{ ...tdStyle, opacity: 0.75 }}>{m.email || '—'}</td>
-                    <td
-                      style={{
-                        ...tdStyle,
-                        opacity: 0.65,
-                        cursor: canEdit ? 'pointer' : 'default',
-                      }}
-                      onClick={() => canEdit && handleEditClick(m)}
-                    >
-                      {m.job_title || '—'}
-                    </td>
-                    <td style={tdStyle}>
-                      <span style={{ color: getRoleColor(m.role_name || ''), fontWeight: 500 }}>
-                         {m.role_name || t('myTeam.defaultRole', { defaultValue: 'Member' })}
-                      </span>
-                    </td>
-                    <td style={{ ...tdStyle, opacity: 0.75 }}>
-                       {isTeamLeadRole ? '—' : m.current_team_lead_name || t('myTeam.noTeamLead', { defaultValue: 'No team lead' })}
-                    </td>
-                    <td style={{ ...tdStyle, fontWeight: 600 }}>{m.projects_count ?? 0}</td>
-                    <td style={{ ...tdStyle, textAlign: 'right' }}>
-                      {isPrivilegedUser && hasAnyAction && (
-                        <Dropdown
-                          menu={{ items: getActionMenuItems(m) }}
-                          trigger={['click']}
-                          placement="bottomRight"
-                        >
-                          <Button size="small" icon={<MoreOutlined />} />
-                        </Dropdown>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 8,
-            padding: '10px 16px',
-            borderTop: `1px solid ${token.colorBorderSecondary}`,
-          }}
-        >
-          <TablePagination
-            navigationLabel={t('common:paginationNavigation')}
-            firstPageLabel={t('common:firstPage')}
-            previousPageLabel={t('common:previousPage')}
-            nextPageLabel={t('common:nextPage')}
-            lastPageLabel={t('common:lastPage')}
-            renderDefaultSummary={(range, total) =>
-              t('common:paginationSummary', { range, total })
-            }
-            page={page}
-            pageSize={pageSize}
-            total={total}
-            rowsPerPageLabel={t('myTeam.rowsPerPage', {
-              defaultValue: 'Rows per page',
-            })}
-            variant="dropdown"
-            onPageChange={(nextPage, nextPageSize) => {
-              setPage(nextPage);
-              setPageSize(nextPageSize);
-            }}
-            renderSummary={(range, count) => `${range} of ${count}`}
-          />
-        </div>
-      </div>
+      {canViewTimeOff ? (
+        <Tabs
+          activeKey={showTimeOff ? TIME_OFF_TAB : 'members'}
+          onChange={key =>
+            setSearchParams(key === TIME_OFF_TAB ? { tab: TIME_OFF_TAB } : {}, { replace: true })
+          }
+          items={[
+            {
+              key: 'members',
+              label: t('myTeam.tabMembers', { defaultValue: 'Members' }),
+              children: membersView,
+            },
+            {
+              key: TIME_OFF_TAB,
+              label: t('myTeam.tabTimeOff', { defaultValue: 'Time Off' }),
+              // Mounted only while selected, so it refetches each time it is opened.
+              children: showTimeOff ? <TeamTimeOff /> : null,
+            },
+          ]}
+        />
+      ) : (
+        membersView
+      )}
 
       {createPortal(
         <UpdateMemberDrawer

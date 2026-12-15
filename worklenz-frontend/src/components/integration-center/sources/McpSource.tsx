@@ -53,11 +53,11 @@ export function McpSource() {
     name: t('aiAssistants.title', { defaultValue: 'AI Assistants (MCP)' }),
     description: t('aiAssistants.description', {
       defaultValue:
-        'Connect Claude, Cursor, and other MCP-compatible AI assistants and manage active workspace access.',
+        'Connect Claude, ChatGPT, and other MCP-compatible AI assistants and manage active workspace access.',
     }),
     icon: <RobotOutlined />,
     category: 'ai-assistants',
-    keywords: ['mcp', 'claude', 'cursor', 'ai'],
+    keywords: ['mcp', 'claude', 'chatgpt', 'ai'],
   };
   const entry: IntegrationCenterEntry =
     status.state === 'loading'
