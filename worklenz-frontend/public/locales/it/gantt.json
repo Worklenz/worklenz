@@ -94,7 +94,11 @@
     "addNewStatus": "Aggiungi nuovo stato",
     "noTasksAvailable": "Nessuna attività disponibile",
     "setDates": "Imposta date",
-    "clickToEditDates": "Fai clic per modificare le date"
+    "clickToEditDates": "Fai clic per modificare le date",
+    "assigneeColumn": "Assegnatario",
+    "startDateColumn": "Data di inizio",
+    "durationColumn": "Durata",
+    "columns": "Colonne"
   },
   "roadmap": {
     "phasesAndTasks": "Fasi e attività",

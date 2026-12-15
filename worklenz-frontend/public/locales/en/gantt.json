@@ -94,7 +94,11 @@
     "addNewStatus": "Add New Status",
     "noTasksAvailable": "No tasks available",
     "setDates": "Set dates",
-    "clickToEditDates": "Click to edit dates"
+    "clickToEditDates": "Click to edit dates",
+    "assigneeColumn": "Assignee",
+    "startDateColumn": "Start date",
+    "durationColumn": "Duration",
+    "columns": "Columns"
   },
   "roadmap": {
     "phasesAndTasks": "Phases & Tasks",

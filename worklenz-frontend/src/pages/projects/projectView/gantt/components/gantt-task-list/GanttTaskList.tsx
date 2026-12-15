@@ -42,6 +42,8 @@ import useTaskCreationPermission from '@/hooks/useTaskCreationPermission';
 import { useAuthService } from '@/hooks/useAuth';
 import { canUseFeature } from '@/utils/subscription-utils';
 import { addAlphaToHex } from '../../utils/color-utils';
+import { TaskDataCells, TaskListHeader } from './TaskListCells';
+import { COLUMN_MIN_WIDTH, useTaskListColumns, type OptionalColumnKey } from './task-list-columns';
 
 interface GanttTaskListProps {
   tasks: GanttTask[];
@@ -95,6 +97,9 @@ interface TaskRowProps {
   dropPosition?: 'before' | 'after';
   animationClass?: string;
   onTaskNameClick?: (task: GanttTask) => void;
+  gridTemplate: string;
+  shownColumns: OptionalColumnKey[];
+  canEditDates?: boolean;
 }
 
 interface SortableTaskRowProps extends TaskRowProps {
@@ -149,6 +154,9 @@ const TaskRow: React.FC<
     animationClass = '',
     onTaskNameClick,
     isAllCollapsed = false,
+    gridTemplate,
+    shownColumns,
+    canEditDates = false,
   }) => {
     const { t } = useTranslation('gantt');
     const [showInlineInput, setShowInlineInput] = useState(false);
@@ -178,6 +186,42 @@ const TaskRow: React.FC<
       sectionId = task.id;
     }
     
+    // Header rows (phase / status / priority) keep their date-range pill. With data columns
+    // showing it sits in the otherwise empty columns area, so it never squeezes the name.
+    const datePillInColumns = isPhase && shownColumns.length > 0;
+    const datePill: React.ReactNode =
+      isPhase && task.id !== 'phase-unmapped' ? (() => {
+        const dateRangeLabel = formatDateRange();
+        return (
+          <div className="flex-shrink-0 ml-2 max-w-full min-w-0">
+            {dateRangeLabel ? (
+              <span
+                className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 cursor-pointer transition-colors"
+                title={t('list.clickToEditDates', { defaultValue: 'Click to edit dates' })}
+                onClick={e => {
+                  e.stopPropagation();
+                  handlePhaseClick();
+                }}
+              >
+                {dateRangeLabel}
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={e => {
+                  e.stopPropagation();
+                  handlePhaseClick();
+                }}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border border-dashed border-gray-300 dark:border-gray-600 text-gray-500 dark:text-gray-400 hover:border-gray-400 dark:hover:border-gray-500 hover:text-gray-700 dark:hover:text-gray-200 transition-colors"
+              >
+                <CalendarOutlined className="text-[10px]" />
+                {t('list.setDates', { defaultValue: 'Set dates' })}
+              </button>
+            )}
+          </div>
+        );
+      })() : null;
+
     const isExpanded = expandedTasks.has(sectionId);
     const indentLevel = (task.level || 0) * 20;
 
@@ -357,11 +401,12 @@ const TaskRow: React.FC<
       <>
       <>
         <div
-          className={`group flex ${isPhase ? 'h-12 gantt-phase-row' : 'h-12 gantt-task-row'} border-b ${isExpanded && isPhase ? 'border-b-0' : ''} border-gray-100 dark:border-gray-700 transition-colors bg-white dark:bg-gray-800 ${!isPhase
+          className={`group grid ${isPhase ? 'h-12 gantt-phase-row' : 'h-12 gantt-task-row'} border-b ${isExpanded && isPhase ? 'border-b-0' : ''} border-gray-100 dark:border-gray-700 transition-colors bg-white dark:bg-gray-800 ${!isPhase
               ? 'hover:bg-gray-50 dark:hover:bg-gray-750 cursor-pointer'
               : ''
             } ${isDraggable && !isPhase ? 'cursor-grab active:cursor-grabbing' : ''} ${animationClass}`}
           style={{
+            gridTemplateColumns: gridTemplate,
             ...(isPhase && task.color ? { color: task.color } : {}),
             // Drop indicator: a line where the dragged row will land.
             ...(overId === task.id && overId !== activeId
@@ -377,7 +422,7 @@ const TaskRow: React.FC<
           {...(!isPhase && isDraggable ? dragListeners : {})}
         >
           <div
-            className={`w-full px-3 py-1 text-xs ${isPhase ? '' : 'text-gray-800 dark:text-gray-200'} flex items-center justify-between`}
+            className={`min-w-0 px-3 py-1 text-xs ${isPhase ? '' : 'text-gray-800 dark:text-gray-200'} flex items-center justify-between`}
             style={{
               paddingLeft: `${12 + indentLevel + (isPhase && task.id === 'phase-unmapped' ? 28 : 0)}px`,
               color: isPhase && task.color ? task.color : undefined,
@@ -430,40 +475,25 @@ const TaskRow: React.FC<
               </div>
             </div>
 
-            {isPhase && task.id !== 'phase-unmapped' && (() => {
-              const dateRangeLabel = formatDateRange();
-              return (
-                <div className="flex-shrink-0 ml-2">
-                  {dateRangeLabel ? (
-                    <span
-                      className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-600 cursor-pointer transition-colors"
-                      title={t('list.clickToEditDates', { defaultValue: 'Click to edit dates' })}
-                      onClick={e => {
-                        e.stopPropagation();
-                        handlePhaseClick();
-                      }}
-                    >
-                      {dateRangeLabel}
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={e => {
-                        e.stopPropagation();
-                        handlePhaseClick();
-                      }}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border border-dashed border-gray-300 dark:border-gray-600 text-gray-500 dark:text-gray-400 hover:border-gray-400 dark:hover:border-gray-500 hover:text-gray-700 dark:hover:text-gray-200 transition-colors"
-                    >
-                      <CalendarOutlined className="text-[10px]" />
-                      {t('list.setDates', { defaultValue: 'Set dates' })}
-                    </button>
-                  )}
-                </div>
-              );
-            })()}
-
-
+            {!datePillInColumns && datePill}
           </div>
+          {datePillInColumns && (
+            <div
+              className="min-w-0 px-2 flex items-center justify-end overflow-hidden"
+              style={{ gridColumn: '2 / -1' }}
+              data-testid="phase-date-pill"
+            >
+              {datePill}
+            </div>
+          )}
+          {!isPhase && (
+          <TaskDataCells
+            task={task}
+            isPhase={false}
+            shownColumns={shownColumns}
+            onCellClick={handleOpenButtonClick}
+          />
+          )}
         </div>
         
 
@@ -647,6 +677,31 @@ const GanttTaskList = forwardRef<HTMLDivElement, GanttTaskListProps>(
 
     const expandedTasks = expandedTasksProp || localExpandedTasks;
     const animatingTasks = animatingTasksProp || new Set();
+
+    const { prefs, shownColumns, gridTemplate, setVisible, setWidth, commitWidths } =
+      useTaskListColumns(projectId);
+
+    // Drag a column's right edge to resize it (Task name stretches to fill the rest).
+    const handleColumnResizeStart = useCallback(
+      (key: OptionalColumnKey, e: React.PointerEvent) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const startX = e.clientX;
+        const startWidth = prefs.widths[key];
+        const onMove = (ev: PointerEvent) => {
+          if (!Number.isFinite(ev.clientX)) return;
+          setWidth(key, Math.max(COLUMN_MIN_WIDTH[key], startWidth + ev.clientX - startX));
+        };
+        const onUp = () => {
+          document.removeEventListener('pointermove', onMove);
+          document.removeEventListener('pointerup', onUp);
+          commitWidths();
+        };
+        document.addEventListener('pointermove', onMove);
+        document.addEventListener('pointerup', onUp);
+      },
+      [prefs.widths, setWidth, commitWidths]
+    );
 
     // Drag and drop state
     const [activeId, setActiveId] = useState<string | null>(null);
@@ -976,7 +1031,14 @@ const GanttTaskList = forwardRef<HTMLDivElement, GanttTaskListProps>(
             borderBottomColor: token.colorBorderSecondary,
           }}
         >
-          <div className="w-full px-4 text-gray-700 dark:text-gray-300">{t('list.taskNameColumn', { defaultValue: 'Task Name' })}</div>
+          <TaskListHeader
+            prefs={prefs}
+            shownColumns={shownColumns}
+            gridTemplate={gridTemplate}
+            height={headerHeightPx}
+            onToggle={setVisible}
+            onResizeStart={handleColumnResizeStart}
+          />
         </div>
         <div className="flex-1 gantt-task-list-scroll relative" ref={ref} onScroll={onScroll}>
           {visibleRealTasks.length === 0 && (
@@ -1069,6 +1131,9 @@ const GanttTaskList = forwardRef<HTMLDivElement, GanttTaskListProps>(
                       dropPosition={overId === task.id ? overDropPosition : undefined}
                       onTaskNameClick={onTaskNameClick}
                       isAllCollapsed={isAllCollapsed}
+                      gridTemplate={gridTemplate}
+                      shownColumns={shownColumns}
+                      canEditDates={Boolean(onPhaseClick)}
                     />
                   );
                 } else if (isPhase && !isUnmappedPhase) {
@@ -1092,6 +1157,9 @@ const GanttTaskList = forwardRef<HTMLDivElement, GanttTaskListProps>(
                       dropPosition={overId === task.id ? overDropPosition : undefined}
                       onTaskNameClick={onTaskNameClick}
                       isAllCollapsed={isAllCollapsed}
+                      gridTemplate={gridTemplate}
+                      shownColumns={shownColumns}
+                      canEditDates={Boolean(onPhaseClick)}
                     />
                   );
                 } else if (isUnmappedPhase) {
@@ -1113,6 +1181,9 @@ const GanttTaskList = forwardRef<HTMLDivElement, GanttTaskListProps>(
                       dropPosition={overId === task.id ? overDropPosition : undefined}
                       onTaskNameClick={onTaskNameClick}
                       isAllCollapsed={isAllCollapsed}
+                      gridTemplate={gridTemplate}
+                      shownColumns={shownColumns}
+                      canEditDates={Boolean(onPhaseClick)}
                     />
                   );
                 } else {
@@ -1141,6 +1212,9 @@ const GanttTaskList = forwardRef<HTMLDivElement, GanttTaskListProps>(
                       animationClass={animationClass}
                       onTaskNameClick={onTaskNameClick}
                       isAllCollapsed={isAllCollapsed}
+                      gridTemplate={gridTemplate}
+                      shownColumns={shownColumns}
+                      canEditDates={Boolean(onPhaseClick)}
                     />
                   );
                 }
@@ -1165,6 +1239,8 @@ const GanttTaskList = forwardRef<HTMLDivElement, GanttTaskListProps>(
                     projectId={projectId}
                     expandedTasks={expandedTasks}
                     isDraggable={false}
+                    gridTemplate={gridTemplate}
+                    shownColumns={shownColumns}
                   />
                 </div>
               ) : null}

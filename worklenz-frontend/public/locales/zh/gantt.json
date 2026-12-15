@@ -94,7 +94,11 @@
     "addNewStatus": "添加新状态",
     "noTasksAvailable": "没有可用的任务",
     "setDates": "设置日期",
-    "clickToEditDates": "单击可编辑日期"
+    "clickToEditDates": "单击可编辑日期",
+    "assigneeColumn": "负责人",
+    "startDateColumn": "开始日期",
+    "durationColumn": "工期",
+    "columns": "列"
   },
   "roadmap": {
     "phasesAndTasks": "阶段与任务",

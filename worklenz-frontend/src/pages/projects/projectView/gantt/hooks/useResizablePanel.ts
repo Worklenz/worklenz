@@ -1,8 +1,8 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 
-const MIN_WIDTH = 180;
-const MAX_WIDTH = 480;
-const DEFAULT_WIDTH = 444;
+const MIN_WIDTH = 430; // Task name 160 + Assignee 90 + Start 100 + Duration 70
+const MAX_WIDTH = 760;
+const DEFAULT_WIDTH = 560;
 const STORAGE_KEY_PREFIX = 'gantt-left-panel-width';
 
 interface UseResizablePanelOptions {

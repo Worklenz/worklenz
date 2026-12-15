@@ -94,7 +94,11 @@
     "addNewStatus": "Shto status të ri",
     "noTasksAvailable": "Nuk ka detyra të disponueshme",
     "setDates": "Vendosni data",
-    "clickToEditDates": "Klikoni për të modifikuar datat"
+    "clickToEditDates": "Klikoni për të modifikuar datat",
+    "assigneeColumn": "Përgjegjësi",
+    "startDateColumn": "Data e fillimit",
+    "durationColumn": "Kohëzgjatja",
+    "columns": "Kolonat"
   },
   "roadmap": {
     "phasesAndTasks": "Fazat dhe detyrat",

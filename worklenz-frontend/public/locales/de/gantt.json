@@ -94,7 +94,11 @@
     "addNewStatus": "Neuen Status hinzufügen",
     "noTasksAvailable": "Keine Aufgaben verfügbar",
     "setDates": "Termine festlegen",
-    "clickToEditDates": "Klicken Sie hier, um Daten zu bearbeiten"
+    "clickToEditDates": "Klicken Sie hier, um Daten zu bearbeiten",
+    "assigneeColumn": "Zugewiesen an",
+    "startDateColumn": "Startdatum",
+    "durationColumn": "Dauer",
+    "columns": "Spalten"
   },
   "roadmap": {
     "phasesAndTasks": "Phasen & Aufgaben",
