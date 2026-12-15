@@ -626,7 +626,7 @@ const BudgetTrackingPage: React.FC<BudgetTrackingPageProps> = ({
         onRetry={() => setCurrencyRatesRetry(retry => retry + 1)}
       />
     );
-  } else if (matchingData && currencyRates && !reportData) {
+  } else if (matchingData && currencyRates && isOrgConfigReady && !reportData) {
     body = (
       <ReportErrorState
         message={t('btCurrencyConversionUnavailable', {
