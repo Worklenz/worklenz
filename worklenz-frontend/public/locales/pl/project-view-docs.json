@@ -42,6 +42,7 @@
   "underline": "Podkreślenie",
   "strike": "Przekreślenie",
   "inlineCode": "Kod w linii",
+  "clearFormatting": "Wyczyść formatowanie",
   "heading1": "Nagłówek 1",
   "heading2": "Nagłówek 2",
   "heading3": "Nagłówek 3",
@@ -150,6 +151,19 @@
   "linkUnavailable": "Ten link jest niedostępny",
   "linkUnavailableHelp": "Mógł wygasnąć lub zostać wyłączony. Poproś właściciela o nowy link.",
   "publicEditing": "Udostępniony dokument. Każdy z tym linkiem może go edytować.",
+  "switchToLightMode": "Przełącz na tryb jasny",
+  "switchToDarkMode": "Przełącz na tryb ciemny",
   "publicViewing": "Udostępniony dokument. Tylko do odczytu.",
-  "editRevoked": "Ten link nie pozwala już na edycję. Ostatnie zmiany nie zostały zapisane; skopiuj to, czego potrzebujesz."
+  "editRevoked": "Ten link nie pozwala już na edycję. Ostatnie zmiany nie zostały zapisane; skopiuj to, czego potrzebujesz.",
+  "versionHistory": "Historia wersji",
+  "close": "Zamknij",
+  "restoreVersion": "Przywróć tę wersję",
+  "versionRestored": "Wersja przywrócona",
+  "restoreFailed": "Nie udało się przywrócić tej wersji. Odśwież stronę i spróbuj ponownie.",
+  "historyFailed": "Nie udało się wczytać historii wersji",
+  "historyEmpty": "Brak historii. Zmiany wprowadzone od teraz pojawią się tutaj.",
+  "publicLinkEditor": "Osoba z publicznym linkiem",
+  "unknownEditor": "Nieznany",
+  "currentVersion": "Bieżąca",
+  "restoredFrom": "Przywrócono z"
 }

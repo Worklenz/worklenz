@@ -42,6 +42,7 @@
   "underline": "Unterstrichen",
   "strike": "Durchgestrichen",
   "inlineCode": "Inline-Code",
+  "clearFormatting": "Formatierung entfernen",
   "heading1": "Überschrift 1",
   "heading2": "Überschrift 2",
   "heading3": "Überschrift 3",
@@ -150,6 +151,19 @@
   "linkUnavailable": "Dieser Link ist nicht verfügbar",
   "linkUnavailableHelp": "Er ist möglicherweise abgelaufen oder wurde deaktiviert. Bitte den Eigentümer um einen neuen Link.",
   "publicEditing": "Geteiltes Dokument. Jeder mit diesem Link kann es bearbeiten.",
+  "switchToLightMode": "Zum hellen Modus wechseln",
+  "switchToDarkMode": "Zum dunklen Modus wechseln",
   "publicViewing": "Geteiltes Dokument. Nur Ansicht.",
-  "editRevoked": "Mit diesem Link kann nicht mehr bearbeitet werden. Deine letzten Änderungen wurden nicht gespeichert; kopiere, was du brauchst."
+  "editRevoked": "Mit diesem Link kann nicht mehr bearbeitet werden. Deine letzten Änderungen wurden nicht gespeichert; kopiere, was du brauchst.",
+  "versionHistory": "Versionsverlauf",
+  "close": "Schließen",
+  "restoreVersion": "Diese Version wiederherstellen",
+  "versionRestored": "Version wiederhergestellt",
+  "restoreFailed": "Diese Version konnte nicht wiederhergestellt werden. Laden Sie die Seite neu und versuchen Sie es erneut.",
+  "historyFailed": "Der Versionsverlauf konnte nicht geladen werden",
+  "historyEmpty": "Noch kein Verlauf. Ab jetzt vorgenommene Änderungen erscheinen hier.",
+  "publicLinkEditor": "Jemand mit dem öffentlichen Link",
+  "unknownEditor": "Unbekannt",
+  "currentVersion": "Aktuell",
+  "restoredFrom": "Wiederhergestellt von"
 }

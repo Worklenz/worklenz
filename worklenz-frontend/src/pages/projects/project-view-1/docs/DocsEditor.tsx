@@ -1,7 +1,6 @@
 import { Editor as TiptapEditor } from '@tiptap/core';
 import {
   Button,
-  Dropdown,
   Flex,
   Input,
   Popover,
@@ -10,20 +9,12 @@ import {
   theme,
 } from '@/shared/antd-imports';
 import {
-  BoldOutlined,
   ColumnWidthOutlined,
-  MoreOutlined,
   ProfileOutlined,
   ReloadOutlined,
   StarFilled,
   StarOutlined,
   SyncOutlined,
-  CodeOutlined,
-  ItalicOutlined,
-  UnorderedListOutlined,
-  OrderedListOutlined,
-  StrikethroughOutlined,
-  UnderlineOutlined,
 } from '@ant-design/icons';
 import { ComponentRef, ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -32,11 +23,12 @@ import { IProjectDocumentSummary, ISectionDocument } from '@/types/project/proje
 
 import './docs-editor.css';
 import { DocsBreadcrumbs, DocsOutline } from './docs-page-navigation';
-import { ToolbarButton, ToolbarDivider } from './docs-toolbar-button';
+import { ToolbarButton } from './docs-toolbar-button';
 import { DocsSaveState } from './use-docs-autosave';
 import { DocsLinkControl } from './DocsLinkControl';
 import { DocsDocumentEditor } from './DocsDocumentEditor';
-import { toggleDocumentList } from './docs-block-commands';
+import { DocsFormatButtons } from './DocsFormatButtons';
+import { docsSurfaceVars } from './docs-surface-vars';
 import { DocsSuggestionMenu, DocsSuggestionMenuHandle } from './DocsSuggestionMenu';
 import { insertMention, loadMentionItems, MentionHandlers } from './docs-mentions';
 
@@ -131,7 +123,6 @@ const DocsEditor = ({
     if (element instanceof HTMLElement)
       element.scrollIntoView?.({ block: 'center', behavior: 'instant' });
   };
-  const [isFormattingOpen, setIsFormattingOpen] = useState(false);
   const handlersRef = useRef<MentionHandlers>({
     mentionItems: async () => [],
     applyMention: () => undefined,
@@ -160,10 +151,6 @@ const DocsEditor = ({
     setFormatTick(tick => tick + 1);
   };
 
-  const handleToggleList = (type: 'bulletList' | 'numberedList') => {
-    if (editor) toggleDocumentList(editor, type);
-  };
-
   const saveLabel =
     saveState === 'saving'
       ? t('saving', { defaultValue: 'Saving…' })
@@ -184,21 +171,7 @@ const DocsEditor = ({
           ? token.colorWarning
           : token.colorSuccess;
 
-  const surfaceVars = {
-    color: token.colorText,
-    background: token.colorBgContainer,
-    ['--docs-link' as string]: token.colorPrimary,
-    ['--docs-text' as string]: token.colorText,
-    ['--docs-muted' as string]: token.colorTextSecondary,
-    ['--docs-hover' as string]: token.colorFillTertiary,
-    ['--docs-active' as string]: token.colorPrimaryBg,
-    ['--docs-border' as string]: token.colorBorderSecondary,
-    ['--docs-surface' as string]: token.colorBgContainer,
-    ['--docs-shadow' as string]: token.boxShadowSecondary,
-    ['--docs-code-bg' as string]: token.colorFillSecondary,
-    ['--docs-chip-bg' as string]: token.colorFillSecondary,
-    ['--docs-chip-border' as string]: token.colorBorderSecondary,
-  };
+  const surfaceVars = docsSurfaceVars(token);
 
   return (
     <Flex
@@ -399,84 +372,10 @@ const DocsEditor = ({
               role="toolbar"
               aria-label={t('formatting', { defaultValue: 'Formatting' })}
             >
-              <ToolbarButton
-                label={t('bold', { defaultValue: 'Bold' })}
-                active={!!editor?.isActive('bold')}
-                disabled={!editor}
-                onClick={() => editor?.chain().focus().toggleBold().run()}
-              >
-                <BoldOutlined />
-              </ToolbarButton>
-              <ToolbarButton
-                label={t('italic', { defaultValue: 'Italic' })}
-                active={!!editor?.isActive('italic')}
-                disabled={!editor}
-                onClick={() => editor?.chain().focus().toggleItalic().run()}
-              >
-                <ItalicOutlined />
-              </ToolbarButton>
-              <ToolbarDivider />
-              <ToolbarButton
-                label={t('bulletList', { defaultValue: 'Bullet list' })}
-                active={!!editor?.isActive('bulletList')}
-                disabled={!editor}
-                onClick={() => handleToggleList('bulletList')}
-              >
-                <UnorderedListOutlined />
-              </ToolbarButton>
-              <ToolbarButton
-                label={t('numberedList', { defaultValue: 'Numbered list' })}
-                active={!!editor?.isActive('orderedList')}
-                disabled={!editor}
-                onClick={() => handleToggleList('numberedList')}
-              >
-                <OrderedListOutlined />
-              </ToolbarButton>
-              <ToolbarDivider />
-              <DocsLinkControl editor={readyEditor} />
-              <Dropdown
-                open={isFormattingOpen}
-                onOpenChange={setIsFormattingOpen}
-                trigger={['click']}
-                autoFocus
-                menu={{
-                  items: [
-                    {
-                      key: 'underline',
-                      icon: <UnderlineOutlined aria-hidden />,
-                      label: t('underline', { defaultValue: 'Underline' }),
-                    },
-                    {
-                      key: 'strike',
-                      icon: <StrikethroughOutlined aria-hidden />,
-                      label: t('strike', { defaultValue: 'Strikethrough' }),
-                    },
-                    {
-                      key: 'code',
-                      icon: <CodeOutlined aria-hidden />,
-                      label: t('inlineCode', { defaultValue: 'Inline code' }),
-                    },
-                  ],
-                  selectedKeys: ['underline', 'strike', 'code'].filter(mark =>
-                    editor?.isActive(mark)
-                  ),
-                  selectable: true,
-                  onClick: ({ key }) => {
-                    setIsFormattingOpen(false);
-                    editor?.chain().focus().toggleMark(key).run();
-                  },
-                }}
-              >
-                <ToolbarButton
-                  label={t('moreFormatting', { defaultValue: 'More formatting' })}
-                  tooltipOpen={isFormattingOpen ? false : undefined}
-                  active={false}
-                  disabled={!editor}
-                  onClick={() => undefined}
-                >
-                  <MoreOutlined />
-                </ToolbarButton>
-              </Dropdown>
+              <DocsFormatButtons
+                editor={editor}
+                linkControl={<DocsLinkControl editor={readyEditor} />}
+              />
             </div>
           )}
 

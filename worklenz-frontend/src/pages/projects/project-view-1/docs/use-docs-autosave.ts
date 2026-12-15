@@ -3,7 +3,7 @@ import { useCallback, useRef, useState } from 'react';
 import { projectDocumentsApiService } from '@/api/projects/docs/project-documents.api.service';
 import { IProjectDocument, ISectionDocument } from '@/types/project/project-documents.types';
 
-type FlushResult = 'idle' | 'saved' | 'conflict' | 'error';
+type FlushResult = 'idle' | 'saved' | 'conflict' | 'error' | 'titleRequired';
 /** `titleRequired`: there are unsaved changes, but a page cannot be saved without a title. */
 export type DocsSaveState = 'saved' | 'saving' | 'error' | 'conflict' | 'titleRequired';
 
@@ -60,7 +60,14 @@ export const useDocsAutosave = (
     if (!payload || !updatedAt || blockedRef.current) return blockedRef.current ? 'conflict' : 'idle';
 
     const nextFingerprint = fingerprint(payload.title, payload.content);
-    if (!payload.title.trim() || nextFingerprint === savedFingerprintRef.current) {
+    if (!payload.title.trim()) {
+      // Typed text cannot be saved without a title, so callers must not treat it as saved.
+      const savedContent = JSON.stringify(JSON.parse(savedFingerprintRef.current).content);
+      const bodyChanged = JSON.stringify(payload.content) !== savedContent;
+      setSaveState(bodyChanged ? 'titleRequired' : 'saved');
+      return bodyChanged ? 'titleRequired' : 'idle';
+    }
+    if (nextFingerprint === savedFingerprintRef.current) {
       setSaveState('saved');
       return 'idle';
     }

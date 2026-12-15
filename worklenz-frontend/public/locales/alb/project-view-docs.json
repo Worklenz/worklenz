@@ -42,6 +42,7 @@
   "underline": "Nënvizuar",
   "strike": "Hequr vijë",
   "inlineCode": "Kod brenda rreshtit",
+  "clearFormatting": "Pastro formatimin",
   "heading1": "Titulli 1",
   "heading2": "Titulli 2",
   "heading3": "Titulli 3",
@@ -150,6 +151,19 @@
   "linkUnavailable": "Kjo lidhje nuk është e disponueshme",
   "linkUnavailableHelp": "Mund të ketë skaduar ose të jetë çaktivizuar. Kërkoji pronarit një lidhje të re.",
   "publicEditing": "Dokument i ndarë. Kushdo me këtë lidhje mund ta ndryshojë.",
+  "switchToLightMode": "Kalo në temën e çelët",
+  "switchToDarkMode": "Kalo në temën e errët",
   "publicViewing": "Dokument i ndarë. Vetëm për lexim.",
-  "editRevoked": "Kjo lidhje nuk lejon më ndryshime. Ndryshimet e fundit nuk u ruajtën; kopjo çka të duhet."
+  "editRevoked": "Kjo lidhje nuk lejon më ndryshime. Ndryshimet e fundit nuk u ruajtën; kopjo çka të duhet.",
+  "versionHistory": "Historiku i versioneve",
+  "close": "Mbyll",
+  "restoreVersion": "Rikthe këtë version",
+  "versionRestored": "Versioni u rikthye",
+  "restoreFailed": "Nuk u arrit të rikthehej ky version. Ringarkoni faqen dhe provoni përsëri.",
+  "historyFailed": "Nuk u arrit të ngarkohej historiku i versioneve",
+  "historyEmpty": "Ende nuk ka historik. Ndryshimet e bëra tani e tutje shfaqen këtu.",
+  "publicLinkEditor": "Dikush me lidhjen publike",
+  "unknownEditor": "I panjohur",
+  "currentVersion": "Aktual",
+  "restoredFrom": "Rikthyer nga"
 }

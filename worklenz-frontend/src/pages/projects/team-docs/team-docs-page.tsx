@@ -420,7 +420,10 @@ const TeamDocsContent = () => {
 
   const beforeMove = async () => {
     const flushed = await flush();
-    return flushed !== 'conflict' && flushed !== 'error';
+    if (flushed === 'titleRequired') {
+      message.warning(t('titleRequiredToSave', { defaultValue: 'Add a title to save' }));
+    }
+    return flushed === 'saved' || flushed === 'idle';
   };
 
   const handleMoved = (document: IProjectDocument) => {
@@ -597,6 +600,10 @@ const TeamDocsContent = () => {
                   beforeMove={beforeMove}
                   onMoved={handleMoved}
                   onSharedChange={handleSharedChange}
+                  onRestored={document => {
+                    applyDocument(document, markClean);
+                    setReloadToken(value => value + 1);
+                  }}
                 />
               }
               title={title}

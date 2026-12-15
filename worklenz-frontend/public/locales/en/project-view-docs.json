@@ -42,6 +42,7 @@
   "underline": "Underline",
   "strike": "Strikethrough",
   "inlineCode": "Inline code",
+  "clearFormatting": "Clear formatting",
   "heading1": "Heading 1",
   "heading2": "Heading 2",
   "heading3": "Heading 3",
@@ -150,6 +151,19 @@
   "linkUnavailable": "This link is not available",
   "linkUnavailableHelp": "It may have expired or been turned off. Ask the owner for a new link.",
   "publicEditing": "Shared document. Anyone with this link can edit it.",
+  "switchToLightMode": "Switch to light mode",
+  "switchToDarkMode": "Switch to dark mode",
   "publicViewing": "Shared document. View only.",
-  "editRevoked": "This link no longer allows editing. Your latest changes were not saved; copy anything you need."
+  "editRevoked": "This link no longer allows editing. Your latest changes were not saved; copy anything you need.",
+  "versionHistory": "Version history",
+  "close": "Close",
+  "restoreVersion": "Restore this version",
+  "versionRestored": "Version restored",
+  "restoreFailed": "Couldn't restore this version. Reload the page and try again.",
+  "historyFailed": "Couldn't load the version history",
+  "historyEmpty": "No history yet. Changes made from now on appear here.",
+  "publicLinkEditor": "Someone with the public link",
+  "unknownEditor": "Unknown",
+  "currentVersion": "Current",
+  "restoredFrom": "Restored from"
 }

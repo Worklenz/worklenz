@@ -36,6 +36,7 @@ import {
   scopeClause,
   seesAllProjects,
 } from "../services/project-documents/document-scope";
+import { keepOriginalVersion, recordVersion } from "../services/project-documents/document-versions";
 import { IPassportSession } from "../interfaces/passport-session";
 import {
   buildMultiProjectAssigneeScopeClause,
@@ -291,12 +292,23 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
     return diff;
   }
 
-  private static async resolveMentions(
+  public static async resolveMentions(
     documentId: string,
     scope: DocumentScope,
     reader: IPassportSession | undefined,
-    content: SectionDocument
+    content: SectionDocument,
+    // Set for an earlier version, whose mentions may no longer be on the live page.
+    refs?: DocumentMentionRef[]
   ) {
+    const source = refs
+      ? `jsonb_to_recordset($1::jsonb) AS m(mention_type text, user_id uuid, task_id uuid)`
+      : `project_document_mentions m`;
+    const sourceParam = refs
+      ? JSON.stringify(refs.map(ref => ({
+        mention_type: ref.type,
+        [ref.type === "member" ? "user_id" : "task_id"]: ref.id,
+      })))
+      : documentId;
     // A task is shown only to readers who can open it: without a project that needs access
     // to the task's project, and in any project the task must not be limited to its assignees.
     const readable = scope.projectId
@@ -315,15 +327,15 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
               CASE WHEN t.id IS NULL THEN NULL ELSE CONCAT(p.key, '-', t.task_no) END AS task_key,
               ts.name AS status_name,
               ts.color_code AS status_color
-       FROM project_document_mentions m
+       FROM ${source}
        LEFT JOIN users u ON u.id = m.user_id
        LEFT JOIN tasks t ON t.id = m.task_id
        LEFT JOIN projects p ON p.id = t.project_id
        LEFT JOIN task_statuses ts ON ts.id = t.status_id
-       WHERE m.document_id = $1`,
+       ${refs ? "" : "WHERE m.document_id = $1"}`,
       scope.projectId
-        ? [documentId, ...visibleTaskParams(reader)]
-        : [documentId, scope.teamId, seesAllProjects(reader), reader?.id ?? null]
+        ? [sourceParam, ...visibleTaskParams(reader)]
+        : [sourceParam, scope.teamId, seesAllProjects(reader), reader?.id ?? null]
     );
 
     const members: Record<string, { id: string; name: string | null; avatar_url: string | null; unavailable: boolean }> = {};
@@ -733,6 +745,10 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
         : null;
 
       const position = hasPosition && Number.isInteger(req.body.position) ? Number(req.body.position) : null;
+      // Moving or reordering a page leaves its text alone, so it adds no history.
+      const editsText = hasTitle || hasContent;
+      if (editsText) await keepOriginalVersion(client, documentId);
+
       await client.query(
         `UPDATE project_documents
          SET title = COALESCE($2, title),
@@ -753,6 +769,8 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
           userId,
         ]
       );
+
+      if (editsText) await recordVersion(client, documentId);
 
       return {
         projectId: current.project_id,
