@@ -2,6 +2,8 @@
   "backlogGroupName": "Backlog",
   "task": {
     "open": "Open",
+    "dependencyHiddenTask": "Linked to a task that is not shown: {{name}}",
+    "unknownTask": "unknown task",
     "clickViewPhaseDetails": "Click to view phase details",
     "clickNavigateTimeline": "Click to navigate to task in timeline",
     "clickTimelineSetDates": "Click on timeline to set dates for this task",
