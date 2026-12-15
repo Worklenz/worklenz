@@ -22,7 +22,10 @@ describe('buildRoadmapExportRows', () => {
       task({ id: 'task-1', dependencies: ['task-2'] }),
       task({ id: 'task-2', name: 'Build; verify, test', dependencies: [] }),
     ]);
-    expect(rows[0].dependencyLinks).toEqual([{ name: 'Build; verify, test', relation: 'depends on' }]);
+    expect(rows[0].dependencyLinks).toEqual([
+      { name: 'Build; verify, test', relation: 'depends on', relatedId: 'task-2' },
+    ]);
+    expect(rows.map(row => row.id)).toEqual(['task-1', 'task-2']);
   });
   it('writes each section, then its tasks and subtasks, in the order on screen', () => {
     const rows = buildRoadmapExportRows([

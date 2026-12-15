@@ -5,7 +5,16 @@ import { resolveTaskBarColor, TaskColorRule } from './task-bar-color';
 
 export type RoadmapExportFormat = 'pdf' | 'xlsx';
 
+export interface RoadmapExportDependencyLink {
+  name: string;
+  relation: string;
+  /** Id of the related task, so the PDF can draw the line between the two bars. */
+  relatedId?: string;
+}
+
 export interface RoadmapExportRowPayload {
+  /** Task id (tasks and subtasks only); lets dependency links point at a row. */
+  id?: string;
   kind: 'group' | 'task' | 'subtask';
   name: string;
   group: string;
@@ -16,7 +25,7 @@ export interface RoadmapExportRowPayload {
   priority: string;
   assignees: string;
   dependencies: string;
-  dependencyLinks?: Array<{ name: string; relation: string }>;
+  dependencyLinks?: RoadmapExportDependencyLink[];
   parent: string;
   /** Bar colour as the screen resolves it for the active colour rule (tasks); phase colour (groups). */
   color: string | null;
@@ -107,16 +116,16 @@ export const buildRoadmapExportRows = (
     (task.children || []).forEach(child => names.set(child.id, child.name));
   });
 
-  const dependencyLinks = (task: GanttTask): Array<{ name: string; relation: string }> => {
+  const dependencyLinks = (task: GanttTask): RoadmapExportDependencyLink[] => {
     if (task.dependencyRecords?.length) {
       return task.dependencyRecords.flatMap(dep => {
         const name = names.get(dep.related_task_id);
-        return name ? [{ name, relation: DEPENDENCY_TYPE_LABEL[dep.dependency_type] || dep.dependency_type || 'depends on' }] : [];
+        return name ? [{ name, relation: DEPENDENCY_TYPE_LABEL[dep.dependency_type] || dep.dependency_type || 'depends on', relatedId: dep.related_task_id }] : [];
       });
     }
     return (task.dependencies || []).flatMap(id => {
       const name = names.get(id);
-      return name ? [{ name, relation: 'depends on' }] : [];
+      return name ? [{ name, relation: 'depends on', relatedId: id }] : [];
     });
   };
 
@@ -140,6 +149,7 @@ export const buildRoadmapExportRows = (
         )
       : null;
     rows.push({
+      id: task.id,
       kind,
       name: task.name || '',
       group: currentGroup,

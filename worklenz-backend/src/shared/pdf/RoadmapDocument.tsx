@@ -1,6 +1,15 @@
-import { Page, StyleSheet, Text, View, Document } from "@react-pdf/renderer";
+import { Document, Page, Path, Polygon, StyleSheet, Svg, Text, View } from "@react-pdf/renderer";
 import { hasCjkFontFace } from "./fonts";
 import { safeColor } from "./format";
+import {
+  CHART_META_WIDTH,
+  CHART_NAME_WIDTH,
+  CHART_ROW_HEIGHT,
+  CHART_TIMELINE_WIDTH,
+  CHART_TRACK_LEFT,
+  ChartLayout,
+  layoutRoadmapChart,
+} from "./roadmap-chart-layout";
 import type {
   ColorLegend,
   ProjectMarker,
@@ -31,9 +40,10 @@ export interface RoadmapPdfModel {
 
 const MARKER_LABEL_WIDTH = 120;
 const MARKER_ROW_HEIGHT = 10;
-const NAME_WIDTH = 168;
-const META_WIDTH = 148;
-const TIMELINE_WIDTH = 454;
+const NAME_WIDTH = CHART_NAME_WIDTH;
+const META_WIDTH = CHART_META_WIDTH;
+const TIMELINE_WIDTH = CHART_TIMELINE_WIDTH;
+const DEPENDENCY_LINE_COLOR = "#595959";
 
 const styles = StyleSheet.create({
   page: {
@@ -96,10 +106,9 @@ const styles = StyleSheet.create({
     borderRightColor: "#b0bec5",
   },
   timeline: {
-    flex: 1,
+    width: TIMELINE_WIDTH,
     height: 14,
     position: "relative",
-    paddingLeft: 4,
   },
   tick: {
     position: "absolute",
@@ -110,7 +119,8 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: "row",
     alignItems: "stretch",
-    minHeight: 22,
+    height: CHART_ROW_HEIGHT,
+    overflow: "hidden",
     borderWidth: 1,
     borderColor: "#b0bec5",
     borderTopWidth: 0,
@@ -153,9 +163,27 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   barTrack: {
-    flex: 1,
-    minHeight: 22,
+    width: TIMELINE_WIDTH,
+    height: CHART_ROW_HEIGHT,
     position: "relative",
+  },
+  rowsArea: {
+    position: "relative",
+  },
+  linesOverlay: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+  },
+  note: {
+    fontSize: 7,
+    color: "#8c8c8c",
+    marginTop: 4,
+  },
+  continued: {
+    fontSize: 10,
+    fontWeight: 700,
+    marginBottom: 6,
   },
   bar: {
     position: "absolute",
@@ -432,124 +460,176 @@ interface RoadmapDocumentProps {
   model: RoadmapPdfModel;
 }
 
-const ChartPage = ({ model }: RoadmapDocumentProps) => (
-  <Page size="A4" orientation="landscape" style={styles.page}>
-    <Text style={styles.title}>Roadmap</Text>
-    <Text style={styles.project}>
-      <PdfTextRuns text={model.projectName} />
-    </Text>
-    <Text style={styles.meta}>
-      <PdfTextRuns text={`Grouped by ${model.groupingLabel}  ·  Exported ${model.exportedOn}`} />
-    </Text>
-    <Text style={styles.sectionTitle}>Timeline</Text>
-    {model.hasTimeline ? <MarkerStrip markers={model.markers ?? []} /> : null}
+const CHART_WIDTH = CHART_TRACK_LEFT + TIMELINE_WIDTH + 1;
 
-    {model.hasTimeline ? (
-      <View style={styles.axisRow}>
-        <Text style={styles.nameHeader}>Name</Text>
-        <Text style={styles.metaHeader}>Schedule / Status</Text>
-        <View style={styles.timeline}>
-          {model.ticks.map(tick => (
-            <Text key={`${tick.label}-${tick.left}`} style={[styles.tick, { left: tick.left * TIMELINE_WIDTH }]}>
-              {tick.label}
-            </Text>
-          ))}
-          {model.todayLeft != null ? (
-            <View style={[styles.today, { left: model.todayLeft * TIMELINE_WIDTH }]} />
-          ) : null}
-          <MarkerLines markers={model.markers ?? []} />
-        </View>
-      </View>
-    ) : (
-      <View style={styles.axisRow}>
-        <Text style={styles.nameHeader}>Name</Text>
-        <Text style={styles.metaHeader}>Schedule / Status</Text>
-      </View>
-    )}
+const DependencyLines = ({ lines, height }: { lines: ChartLayout["pages"][number]["lines"]; height: number }) => {
+  if (lines.length === 0 || height <= 0) return null;
+  return (
+    <Svg style={styles.linesOverlay} width={CHART_WIDTH} height={height}>
+      {lines.map(line => (
+        <Path
+          key={line.key}
+          d={line.points.map((point, i) => `${i === 0 ? "M" : "L"} ${point.x} ${point.y}`).join(" ")}
+          stroke={DEPENDENCY_LINE_COLOR}
+          strokeWidth={0.8}
+          fill="none"
+        />
+      ))}
+      {lines
+        .filter(line => line.arrowPoints.length === 3)
+        .map(line => (
+          <Polygon
+            key={`arrow-${line.key}`}
+            points={line.arrowPoints.map(point => `${point.x},${point.y}`).join(" ")}
+            fill={DEPENDENCY_LINE_COLOR}
+          />
+        ))}
+    </Svg>
+  );
+};
 
-    {model.rows.length === 0 ? (
-      <Text style={styles.empty}>This roadmap has no phases or tasks to export.</Text>
-    ) : (
-      model.rows.map((row, index) => (
+const ChartRow = ({ row, markers, todayLeft }: { row: RoadmapPdfRow; markers: ProjectMarker[]; todayLeft: number | null }) => (
+  <View style={[styles.row, row.kind === "group" ? styles.groupRow : {}]}>
+    <View style={[styles.nameCell, { paddingLeft: indentFor(row.kind) }]}>
+      <Text style={row.kind === "group" ? styles.groupName : styles.name}>
+        <PdfTextRuns text={clip(row.name, row.kind === "group" ? 28 : 24)} />
+      </Text>
+      {row.kind !== "group" && row.dependencies ? (
+        <Text style={styles.depLine}>
+          <PdfTextRuns text={clip(`Depends: ${row.dependencies}`, 34)} />
+        </Text>
+      ) : null}
+    </View>
+    <View style={styles.metaCell}>
+      <Text style={styles.metaLine}>
+        <PdfTextRuns text={dateRange(row)} />
+      </Text>
+      <Text style={styles.metaLine}>
+        <PdfTextRuns
+          text={
+            [row.progress != null ? `${row.progress}%` : null, row.status || null, row.priority || null]
+              .filter(Boolean)
+              .join(" · ") || "-"
+          }
+        />
+      </Text>
+    </View>
+    <View style={styles.barTrack}>
+      <MarkerLines markers={markers} />
+      {todayLeft != null ? <View style={[styles.today, { left: todayLeft * TIMELINE_WIDTH }]} /> : null}
+      {row.bar ? (
         <View
-          key={`chart-${row.kind}-${index}-${row.name}`}
           style={[
-            styles.row,
-            row.kind === "group" ? styles.groupRow : {},
+            styles.bar,
+            {
+              left: row.bar.left * TIMELINE_WIDTH,
+              width: Math.max(3, row.bar.width * TIMELINE_WIDTH),
+              // A phase header with a band: tinted span with a solid line in the phase colour on top.
+              ...(row.kind === "group" && row.tint
+                ? {
+                    backgroundColor: safeColor(row.tint, "#ffffff"),
+                    borderTopWidth: 2,
+                    borderTopStyle: "solid" as const,
+                    borderTopColor: barColor(row),
+                  }
+                : { backgroundColor: barColor(row) }),
+            },
           ]}
-          wrap={false}
         >
-          <View style={[styles.nameCell, { paddingLeft: indentFor(row.kind) }]}>
-            <Text style={row.kind === "group" ? styles.groupName : styles.name}>
-              <PdfTextRuns text={clip(row.name, row.kind === "group" ? 28 : 24)} />
-            </Text>
-            {row.kind !== "group" && row.dependencies ? (
-              <Text style={styles.depLine}>
-                <PdfTextRuns text={clip(`Depends: ${row.dependencies}`, 34)} />
-              </Text>
-            ) : null}
-          </View>
-          <View style={styles.metaCell}>
-            <Text style={styles.metaLine}>
-              <PdfTextRuns text={dateRange(row)} />
-            </Text>
-            <Text style={styles.metaLine}>
-              <PdfTextRuns
-                text={
-                  [
-                    row.progress != null ? `${row.progress}%` : null,
-                    row.status || null,
-                    row.priority || null,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ") || "-"
-                }
-              />
-            </Text>
-          </View>
-          <View style={styles.barTrack}>
-            <MarkerLines markers={model.markers ?? []} />
-            {model.todayLeft != null ? (
-              <View style={[styles.today, { left: model.todayLeft * TIMELINE_WIDTH }]} />
-            ) : null}
-            {row.bar ? (
-              <View
-                style={[
-                  styles.bar,
-                  {
-                    left: row.bar.left * TIMELINE_WIDTH,
-                    width: Math.max(3, row.bar.width * TIMELINE_WIDTH),
-                    // A phase header with a band: tinted span with a solid line in the phase colour on top.
-                    ...(row.kind === "group" && row.tint
-                      ? {
-                          backgroundColor: safeColor(row.tint, "#ffffff"),
-                          borderTopWidth: 2,
-                          borderTopStyle: "solid" as const,
-                          borderTopColor: barColor(row),
-                        }
-                      : { backgroundColor: barColor(row) }),
-                  },
-                ]}
-              >
-                {row.kind !== "group" && row.progress ? (
-                  <View style={[styles.barProgress, { width: `${row.progress}%` }]} />
-                ) : null}
-              </View>
-            ) : null}
-          </View>
+          {row.kind !== "group" && row.progress ? (
+            <View style={[styles.barProgress, { width: `${row.progress}%` }]} />
+          ) : null}
         </View>
-      ))
-    )}
-
-    <Legend legend={model.legend} />
-
-    <Text
-      style={styles.footer}
-      fixed
-      render={({ pageNumber, totalPages }) => `${pageNumber} / ${totalPages}`}
-    />
-  </Page>
+      ) : null}
+    </View>
+  </View>
 );
+
+const ChartPages = ({ model }: RoadmapDocumentProps) => {
+  const layout = layoutRoadmapChart(model.rows);
+  const markers = model.markers ?? [];
+  return (
+    <>
+      {layout.pages.map((page, pageIndex) => {
+        const isFirst = pageIndex === 0;
+        const isLast = pageIndex === layout.pages.length - 1;
+        const rows = model.rows.slice(page.start, page.start + page.count);
+        return (
+          <Page key={`chart-${pageIndex}`} size="A4" orientation="landscape" style={styles.page}>
+            {isFirst ? (
+              <>
+                <Text style={styles.title}>Roadmap</Text>
+                <Text style={styles.project}>
+                  <PdfTextRuns text={model.projectName} />
+                </Text>
+                <Text style={styles.meta}>
+                  <PdfTextRuns text={`Grouped by ${model.groupingLabel}  ·  Exported ${model.exportedOn}`} />
+                </Text>
+                <Text style={styles.sectionTitle}>Timeline</Text>
+              </>
+            ) : (
+              <Text style={styles.continued}>
+                <PdfTextRuns text={`Roadmap · ${model.projectName} (continued)`} />
+              </Text>
+            )}
+            {model.hasTimeline ? <MarkerStrip markers={markers} /> : null}
+
+            <View style={styles.axisRow}>
+              <Text style={styles.nameHeader}>Name</Text>
+              <Text style={styles.metaHeader}>Schedule / Status</Text>
+              {model.hasTimeline ? (
+                <View style={styles.timeline}>
+                  {model.ticks.map(tick => (
+                    <Text key={`${tick.label}-${tick.left}`} style={[styles.tick, { left: tick.left * TIMELINE_WIDTH }]}>
+                      {tick.label}
+                    </Text>
+                  ))}
+                  {model.todayLeft != null ? (
+                    <View style={[styles.today, { left: model.todayLeft * TIMELINE_WIDTH }]} />
+                  ) : null}
+                  <MarkerLines markers={markers} />
+                </View>
+              ) : null}
+            </View>
+
+            {model.rows.length === 0 ? (
+              <Text style={styles.empty}>This roadmap has no phases or tasks to export.</Text>
+            ) : (
+              <View style={styles.rowsArea}>
+                {rows.map((row, index) => (
+                  <ChartRow
+                    key={`chart-${row.kind}-${page.start + index}-${row.name}`}
+                    row={row}
+                    markers={markers}
+                    todayLeft={model.todayLeft}
+                  />
+                ))}
+                <DependencyLines lines={page.lines} height={rows.length * CHART_ROW_HEIGHT} />
+              </View>
+            )}
+
+            {isLast ? (
+              <>
+                {layout.undrawn > 0 ? (
+                  <Text style={styles.note}>
+                    {`${layout.undrawn} dependency link${layout.undrawn === 1 ? "" : "s"} not drawn because a task has no dates. See the Dependencies page.`}
+                  </Text>
+                ) : null}
+                <Legend legend={model.legend} />
+              </>
+            ) : null}
+
+            <Text
+              style={styles.footer}
+              fixed
+              render={({ pageNumber, totalPages }) => `${pageNumber} / ${totalPages}`}
+            />
+          </Page>
+        );
+      })}
+    </>
+  );
+};
 
 const DetailsPage = ({ model }: RoadmapDocumentProps) => (
   <Page size="A4" orientation="landscape" style={styles.page} wrap>
@@ -649,7 +729,7 @@ const DependenciesPage = ({ model }: RoadmapDocumentProps) => (
 
 export const RoadmapDocument = ({ model }: RoadmapDocumentProps) => (
   <Document title={`Roadmap - ${model.projectName}`} author="Worklenz">
-    <ChartPage model={model} />
+    <ChartPages model={model} />
     <DetailsPage model={model} />
     <DependenciesPage model={model} />
   </Document>

@@ -13,7 +13,16 @@ export type RoadmapTaskColorRule = "default" | "phase" | "status" | "priority" |
 
 const TASK_COLOR_RULES: readonly RoadmapTaskColorRule[] = ["default", "phase", "status", "priority", "none"];
 
+export interface RoadmapExportDependencyLink {
+  name: string;
+  relation: string;
+  /** Id of the related task; present when the client can say which row the link points at. */
+  relatedId?: string;
+}
+
 export interface RoadmapExportRow {
+  /** Task id (tasks and subtasks); the target of other rows' `relatedId`. */
+  id?: string;
   kind: RoadmapRowKind;
   name: string;
   group: string;
@@ -24,7 +33,7 @@ export interface RoadmapExportRow {
   priority: string;
   assignees: string;
   dependencies: string;
-  dependencyLinks?: Array<{ name: string; relation: string }>;
+  dependencyLinks?: RoadmapExportDependencyLink[];
   parent: string;
   color: string | null;
   /** Opaque light row fill (Phase grouping only). */
@@ -232,6 +241,7 @@ export const prepareRoadmapExport = (
     }
 
     rows.push({
+      id: cleanText(raw.id, 64) || undefined,
       kind: raw.kind,
       name: cleanText(raw.name) || (raw.kind === "group" ? "Untitled" : "Untitled task"),
       group: cleanText(raw.group),
@@ -246,6 +256,7 @@ export const prepareRoadmapExport = (
         ? raw.dependencyLinks.slice(0, MAX_DEPENDENCY_LINKS_PER_ROW).filter(isRecord).map(link => ({
             name: cleanText(link.name),
             relation: cleanText(link.relation, 80) || "depends on",
+            relatedId: cleanText(link.relatedId, 64) || undefined,
           })).filter(link => link.name.length > 0)
         : undefined,
       parent: cleanText(raw.parent),
