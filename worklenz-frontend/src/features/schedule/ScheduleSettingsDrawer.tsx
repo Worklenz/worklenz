@@ -42,8 +42,8 @@ const ScheduleSettingsDrawer: React.FC = () => {
 
   // Update form values when settings change
   useEffect(() => {
-    if (workingDays.length > 0 || workingHours > 0) {
-      form.setFieldsValue({ workingDays, workingHours });
+    if ((workingDays?.length ?? 0) > 0 || workingHours > 0) {
+      form.setFieldsValue({ workingDays: workingDays ?? [], workingHours });
     }
   }, [workingDays, workingHours, form]);
 
