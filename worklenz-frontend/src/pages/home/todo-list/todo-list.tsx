@@ -16,6 +16,7 @@ import { IMyTask } from '@/types/home/my-tasks.types';
 import { useTranslation } from 'react-i18next';
 import { colors } from '@/styles/colors';
 import dayjs from 'dayjs';
+import isoWeekPlugin from 'dayjs/plugin/isoWeek';
 import {
   useGetPersonalTasksQuery,
   useMarkPersonalTaskAsDoneMutation,
@@ -23,6 +24,8 @@ import {
 } from '@/api/home-page/home-page.api.service';
 import { useResponsive } from '@/hooks/useResponsive';
 import { decodeHtmlEntities } from '@/utils/html-entities';
+
+dayjs.extend(isoWeekPlugin);
 
 // Mirrors the left "Views" filter rail on the My Tasks page (HomeMyTasksView)
 // so Todo List's period switcher lives in the same place visually.
