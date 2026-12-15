@@ -227,6 +227,16 @@
           "Check what each role can do"
         ]
       }
+    },
+    "docs": {
+      "title": "Docs",
+      "description": "Collaborate on project specs, meeting notes, and team wikis right beside your tasks.",
+      "features": [
+        "Rich-text pages & nested sub-pages",
+        "Project & team-wide knowledge base",
+        "Link tasks directly inside documents",
+        "Shareable public & team doc links"
+      ]
     }
   },
   "financeMockups": {
@@ -338,5 +348,35 @@
     }
   },
   "paginationText": "{{from}}-{{to}} of {{total}}",
-  "perPageText": "{{count}} / page"
+  "perPageText": "{{count}} / page",
+  "docsMockup": {
+    "searchPlaceholder": "Search pages...",
+    "favoritesLabel": "Favorites",
+    "teamWikiGroup": "Team Wiki",
+    "nimbusGroup": "Nimbus Retail",
+    "beaconGroup": "Beacon Logistics",
+    "q3Roadmap": "Q3 Product Roadmap & Specs",
+    "sprintRituals": "Sprint Planning & Rituals",
+    "onboardingGuide": "Engineering Onboarding Guide",
+    "architectureSpec": "Checkout API Architecture",
+    "releaseChecklist": "Release Readiness Checklist",
+    "clientMeetingNotes": "Client Kickoff Notes",
+    "designSystem": "Design System Guidelines",
+    "qaPlaybook": "QA Regression Playbook",
+    "savedLabel": "Saved",
+    "shareButton": "Share",
+    "updatedMeta": "Updated by Maya Lin · 2 hours ago",
+    "overviewHeading": "Overview",
+    "overviewBody": "Centralize product specifications, architecture decisions, and sprint notes alongside your active Worklenz projects so every teammate stays aligned.",
+    "milestonesHeading": "Key Milestones",
+    "milestone1": "Finalize API contract & webhook payload schema",
+    "milestone2": "Implement collaborative rich-text editor & mentions",
+    "milestone3": "Roll out public read-only doc sharing links",
+    "statusDone": "Done",
+    "statusInProgress": "In Progress",
+    "statusPlanned": "Planned",
+    "linkedTasksHeading": "Linked Tasks",
+    "linkedTask1": "Add nested sub-page drag & drop ordering",
+    "linkedTask2": "Support task @mentions inside doc blocks"
+  }
 }

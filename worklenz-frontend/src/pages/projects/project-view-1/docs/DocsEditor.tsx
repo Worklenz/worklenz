@@ -1,12 +1,12 @@
 import { Editor as TiptapEditor } from '@tiptap/core';
 import {
-  Alert,
   Button,
   Dropdown,
   Flex,
   Input,
   Popover,
   Tooltip,
+  Typography,
   theme,
 } from '@/shared/antd-imports';
 import {
@@ -14,8 +14,10 @@ import {
   ColumnWidthOutlined,
   MoreOutlined,
   ProfileOutlined,
+  ReloadOutlined,
   StarFilled,
   StarOutlined,
+  SyncOutlined,
   CodeOutlined,
   ItalicOutlined,
   UnorderedListOutlined,
@@ -308,35 +310,71 @@ const DocsEditor = ({
               />
             }
           >
-            <Button
-              ref={outlineButtonRef}
-              type="text"
-              size="small"
-              aria-label={t('documentOutline', { defaultValue: 'Document outline' })}
-              aria-expanded={isOutlineOpen}
-              icon={<ProfileOutlined />}
-            />
+            <Tooltip
+              title={t('onThisPage', { defaultValue: 'On this page' })}
+              open={isOutlineOpen ? false : undefined}
+            >
+              <Button
+                ref={outlineButtonRef}
+                type="text"
+                size="small"
+                aria-label={t('documentOutline', { defaultValue: 'Document outline' })}
+                aria-expanded={isOutlineOpen}
+                icon={<ProfileOutlined />}
+              />
+            </Tooltip>
           </Popover>
         </Flex>
       </Flex>
 
       {saveState === 'conflict' ? (
         <div className="px-6 pt-3">
-          <Alert
-            type="warning"
-            showIcon
-            message={t('conflictTitle', { defaultValue: 'This page was updated' })}
-            description={t('conflictDescription', {
-              name: conflictByName || t('someoneElse', { defaultValue: 'someone else' }),
-              defaultValue:
-                '{{name}} saved a newer version. Reload to see it. Your unsaved changes stay in this tab until you reload.',
-            })}
-            action={
-              <Button size="small" type="primary" onClick={onReload}>
-                {t('reload', { defaultValue: 'Reload' })}
-              </Button>
-            }
-          />
+          <Flex
+            role="alert"
+            align="center"
+            justify="space-between"
+            wrap="wrap"
+            gap={12}
+            style={{
+              padding: '12px 16px',
+              borderRadius: token.borderRadiusLG,
+              background: token.colorBgElevated,
+              border: `1px solid ${token.colorWarningBorder}`,
+              boxShadow: token.boxShadowTertiary,
+            }}
+          >
+            <Flex align="center" gap={12} style={{ minWidth: 0, flex: 1 }}>
+              <Flex
+                align="center"
+                justify="center"
+                style={{
+                  width: 34,
+                  height: 34,
+                  borderRadius: token.borderRadius,
+                  background: token.colorWarningBg,
+                  color: token.colorWarning,
+                  flexShrink: 0,
+                }}
+              >
+                <SyncOutlined style={{ fontSize: 16 }} />
+              </Flex>
+              <Flex vertical gap={2} style={{ minWidth: 0 }}>
+                <Typography.Text strong style={{ fontSize: 13 }}>
+                  {t('conflictTitle', { defaultValue: 'This page was updated' })}
+                </Typography.Text>
+                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                  {t('conflictDescription', {
+                    name: conflictByName || t('someoneElse', { defaultValue: 'someone else' }),
+                    defaultValue:
+                      '{{name}} saved a newer version. Reload to see it. Your unsaved changes stay in this tab until you reload.',
+                  })}
+                </Typography.Text>
+              </Flex>
+            </Flex>
+            <Button size="small" type="primary" icon={<ReloadOutlined />} onClick={onReload}>
+              {t('reload', { defaultValue: 'Reload' })}
+            </Button>
+          </Flex>
         </div>
       ) : null}
 
