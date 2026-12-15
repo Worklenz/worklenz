@@ -23,6 +23,7 @@ import {
   useProjectDateMarkers,
 } from '../gantt-markers/ProjectDateMarkers';
 import { useUpdateTaskDatesMutation } from '../../services/roadmap-api.service';
+import { isDateSaveInFlight } from '../../utils/pending-task-dates';
 import { useAuthService } from '@/hooks/useAuth';
 import { canUseFeature } from '@/utils/subscription-utils';
 import { formatDateLocal } from '../../utils/date-utils';
@@ -184,6 +185,11 @@ interface GanttChartProps {
   ) => void;
   projectId?: string;
   onRefresh?: () => void;
+  /**
+   * Optimistic save for a dropped/resized bar. Writes the new dates into the roadmap data
+   * before resolving, rolls back and rejects on failure. Falls back to a plain mutation.
+   */
+  onSaveTaskDates?: (taskId: string, start: Date | null, end: Date | null) => Promise<void>;
   isAllCollapsed?: boolean;
   onExpandedTasksChange?: (expanded: Set<string>) => void;
 }
@@ -193,6 +199,10 @@ interface GridColumnProps {
   columnWidth: number;
   highlight?: 'today' | 'weekend' | 'alt' | null;
 }
+
+// Calendar-day key (yyyy-mm-dd, local) used to compare dates without Date identity.
+const dayKey = (date: Date | null | undefined): string | null =>
+  date && !Number.isNaN(date.getTime()) ? formatDateLocal(date) : null;
 
 const GridColumn: React.FC<GridColumnProps> = memo(({ columnWidth, highlight }) => {
   const { token } = theme.useToken();
@@ -425,21 +435,26 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
       return null;
     }, [subtasks, tempDates.end]);
 
+    const taskStartDay = dayKey(task.start_date);
+    const taskEndDay = dayKey(task.end_date);
+
     // Update temp dates when task changes (but not for phases - they should use actual dates)
     useEffect(() => {
       // Only update tempDates for regular tasks, not phases
       // AND only when not actively dragging/resizing
-      // AND not when we just finished dragging (hasDraggedRef)
-      if (!isPhase && !isDragging && !isResizing && !hasDraggedRef.current) {
-        // Check if the dates have actually changed to avoid unnecessary updates
-        const startChanged = tempDates.start?.getTime() !== task.start_date?.getTime();
-        const endChanged = tempDates.end?.getTime() !== task.end_date?.getTime();
+      // AND not while a save for this task is in flight (the optimistic dates are
+      // authoritative until the server answers)
+      if (!isPhase && !isDragging && !isResizing && !isDateSaveInFlight(task.id)) {
+        // Compare by calendar day: the Date objects are rebuilt on every transform, so
+        // identity/time-of-day differences must not count as a change.
+        const startChanged = dayKey(tempDates.start) !== taskStartDay;
+        const endChanged = dayKey(tempDates.end) !== taskEndDay;
 
         if (startChanged || endChanged) {
           setTempDates({ start: task.start_date, end: task.end_date });
         }
       }
-    }, [task.start_date, task.end_date, isPhase, isDragging, isResizing]);
+    }, [taskStartDay, taskEndDay, task.id, isPhase, isDragging, isResizing]);
 
     // Update task row position when popup is shown
 
@@ -665,15 +680,9 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
         setIsResizing(null);
         setIsDragging(false);
         setPreviewDates(null);
-        // Only reset hasDraggedRef after a longer delay if dates were changed
-        // This prevents the useEffect from reverting the dates
-        if (datesChanged) {
-          setTimeout(() => {
-            hasDraggedRef.current = false;
-          }, 500);
-        } else {
-          hasDraggedRef.current = false;
-        }
+        // hasDraggedRef only guards the click that follows a drag. The dropped dates are
+        // already in the roadmap data (optimistic save), so nothing needs holding back.
+        hasDraggedRef.current = false;
       }, 50);
     }, [
       handleMouseMove,
@@ -1690,6 +1699,7 @@ const GanttChart = forwardRef<HTMLDivElement, GanttChartProps>(
       onCreateQuickTask,
       projectId,
       onRefresh,
+      onSaveTaskDates,
       isAllCollapsed = false,
       onExpandedTasksChange,
     },
@@ -2792,39 +2802,31 @@ const GanttChart = forwardRef<HTMLDivElement, GanttChartProps>(
         });
 
         try {
-          await updateTaskDates({
-            task_id: taskId,
-            start_date: startDate ? formatDateLocal(startDate) : null,
-            end_date: endDate ? formatDateLocal(endDate) : null,
-          }).unwrap();
+          if (onSaveTaskDates) {
+            await onSaveTaskDates(taskId, startDate, endDate);
+          } else {
+            await updateTaskDates({
+              task_id: taskId,
+              start_date: startDate ? formatDateLocal(startDate) : null,
+              end_date: endDate ? formatDateLocal(endDate) : null,
+            }).unwrap();
+          }
 
           if (startDate && endDate) {
             message.success(t('task.datesUpdatedSuccessfully', 'Task dates updated successfully'));
           }
-
-          // Delay the refresh slightly to allow the UI to settle
-          // This prevents the task bar from jumping back
-          if (onRefresh) {
-            setTimeout(() => {
-              onRefresh();
-            }, 100);
-          }
         } catch (error) {
           console.error('Failed to update task dates:', error);
           message.error(t('task.failedToUpdateDates', 'Failed to update task dates'));
-          // Roll back the optimistic pending dates so the row reverts to dateless.
+          // The saver has already restored the previous dates in the roadmap data.
           setPendingTaskDates(prev => {
             const next = new Map(prev);
             next.delete(taskId);
             return next;
           });
-          // On error, refresh to revert to correct state
-          if (onRefresh) {
-            onRefresh();
-          }
         }
       },
-      [updateTaskDates, finalTasks, onRefresh, t]
+      [updateTaskDates, onSaveTaskDates, finalTasks, t]
     );
 
     return (

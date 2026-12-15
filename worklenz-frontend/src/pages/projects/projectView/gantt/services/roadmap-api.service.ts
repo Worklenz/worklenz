@@ -4,6 +4,7 @@ import { IServerResponse } from '@/types/common.types';
 import { getCsrfToken, refreshCsrfToken } from '@/api/api-client';
 import config from '@/config/env';
 import { derivePhaseDates } from '../utils/phase-dates';
+import { applyPendingDateOverrides } from '../utils/pending-task-dates';
 import { GanttTask, GanttPhase, GanttGroupingMode, PhaseSortMode } from '../types/gantt-types';
 
 const rootUrl = '/roadmap';
@@ -169,6 +170,12 @@ export const roadmapApi = createApi({
         });
         return `${rootUrl}/roadmap-tasks?${params.toString()}`;
       },
+      // Dates the user just edited but the server hasn't confirmed yet win over whatever
+      // this response says, so a late/stale response can't move a bar that was dropped.
+      transformResponse: (response: IServerResponse<RoadmapTasksResponse[]>) =>
+        response?.body
+          ? { ...response, body: applyPendingDateOverrides(response.body) }
+          : response,
       providesTags: (_result, _error, { projectId }) => [
         { type: 'RoadmapTasks', id: projectId },
       ],
