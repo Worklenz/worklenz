@@ -4,6 +4,9 @@ import { ISocketSession } from "../../interfaces/socket-session";
 import { IPassportSession } from "../../interfaces/passport-session";
 import { logUnauthorizedSocketAccess, verifyProjectAccessSocket } from "../authorization";
 import { log_error } from "../util";
+import { canUseFeature } from "../../shared/entitlements/gates";
+import { getProjectAccess } from "../../shared/project-access";
+import { canUseTeamDocs } from "../../services/project-documents/document-scope";
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -44,6 +47,12 @@ export async function on_join_or_leave_document_room(
       return;
     }
 
+    // Same gates as the HTTP routes: plan entitlement first.
+    if (!canUseFeature(user, "project_docs")) {
+      logUnauthorizedSocketAccess(socket, "JOIN_OR_LEAVE_DOCUMENT_ROOM", "document", documentId);
+      return;
+    }
+
     const result = await db.query(
       `SELECT d.id, d.team_id, d.project_id
        FROM project_documents d
@@ -60,10 +69,16 @@ export async function on_join_or_leave_document_room(
 
     if (doc.project_id) {
       const hasProjectAccess = await verifyProjectAccessSocket(socket, doc.project_id);
-      if (!hasProjectAccess) {
+      // Project docs also need the project's `docs` permission, as on the HTTP routes.
+      const access = hasProjectAccess ? await getProjectAccess(user, doc.project_id) : null;
+      if (!access?.permissions.docs) {
         logUnauthorizedSocketAccess(socket, "JOIN_OR_LEAVE_DOCUMENT_ROOM", "document", documentId);
         return;
       }
+    } else if (!canUseTeamDocs(user)) {
+      // Team docs are denied to guests, including guest team leads.
+      logUnauthorizedSocketAccess(socket, "JOIN_OR_LEAVE_DOCUMENT_ROOM", "document", documentId);
+      return;
     }
 
     await socket.join(room);
