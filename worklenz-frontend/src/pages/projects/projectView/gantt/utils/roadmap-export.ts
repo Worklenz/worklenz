@@ -1,4 +1,4 @@
-import { DependencyType, GanttGroupingMode, GanttTask } from '../types/gantt-types';
+import { DependencyType, GanttGroupingMode, GanttTask, GanttViewMode } from '../types/gantt-types';
 import { formatDateLocal } from './date-utils';
 import { getPhaseBandHex, isPhaseBandRow } from './phase-tint';
 import { resolveTaskBarColor, TaskColorRule } from './task-bar-color';
@@ -54,6 +54,8 @@ export interface RoadmapExportPayload {
   project_end?: string | null;
   /** The colour rule the rows were resolved with, so the file can label its legend. */
   task_color_rule?: TaskColorRule;
+  /** Zoom on screen (day / week / month ...); sets the PDF axis scale. */
+  view_mode?: GanttViewMode;
 }
 
 /** Fixed fills for the export: the screen's theme tokens are translucent / theme dependent. */

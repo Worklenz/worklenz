@@ -11,7 +11,7 @@ export const SAVED_VIEW_NAME_MAX_LENGTH = 100;
 export const SAVED_VIEWS_PER_PROJECT_LIMIT = 50;
 export const ROADMAP_SAVED_VIEWS_PER_PROJECT_LIMIT = 3;
 export const SAVED_VIEW_BASE_VIEWS = ["tasks-list", "roadmap"] as const;
-export const ROADMAP_TASK_COLORS = ["default", "status", "priority", "none"] as const;
+export const ROADMAP_TASK_COLORS = ["default", "phase", "status", "priority", "none"] as const;
 
 const MAX_IDS_PER_FILTER = 200;
 const MAX_SEARCH_LENGTH = 200;

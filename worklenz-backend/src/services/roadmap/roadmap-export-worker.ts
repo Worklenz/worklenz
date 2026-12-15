@@ -20,7 +20,7 @@ const generate = async (): Promise<void> => {
     taskColorRule: input.export.taskColorRule,
   };
   const buffer = input.export.format === "pdf"
-    ? await buildRoadmapPdf({ ...common, timelineStart: input.export.timelineStart, timelineEnd: input.export.timelineEnd })
+    ? await buildRoadmapPdf({ ...common, timelineStart: input.export.timelineStart, timelineEnd: input.export.timelineEnd, viewMode: input.export.viewMode })
     : await buildRoadmapExcel({ ...common, groupBy: input.export.groupBy });
   parentPort.postMessage(buffer);
 };

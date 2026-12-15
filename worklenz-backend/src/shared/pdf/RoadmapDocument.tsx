@@ -325,6 +325,28 @@ const isVeryLight = (hex: string): boolean => {
   return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.85;
 };
 
+/** Mix toward black so the progress fill stays visible on any bar colour. */
+const darken = (hex: string, amount: number): string => {
+  const match = /^#([0-9a-f]{6})$/i.exec(hex);
+  if (!match) return "#595959";
+  const channel = (start: number) =>
+    Math.round(parseInt(match[1].slice(start, start + 2), 16) * (1 - amount))
+      .toString(16)
+      .padStart(2, "0");
+  return `#${channel(0)}${channel(2)}${channel(4)}`;
+};
+
+/** Bars as filled bars; a very light one (e.g. "No colour" = white) gets an outline so it shows on paper. */
+const barBorder = (row: RoadmapPdfRow) =>
+  isVeryLight(barColor(row))
+    ? { borderWidth: 0.75, borderStyle: "solid" as const, borderColor: "#8c8c8c" }
+    : {};
+
+const progressColor = (row: RoadmapPdfRow): string => {
+  const base = barColor(row);
+  return isVeryLight(base) ? "#8c8c8c" : darken(base, 0.35);
+};
+
 const barColor = (row: RoadmapPdfRow): string => {
   // Tasks use the colour resolved on screen; older payloads without one keep the blue defaults.
   if (row.kind !== "group") return safeColor(row.color, row.kind === "subtask" ? "#69b1ff" : "#1890ff");
@@ -492,11 +514,11 @@ const ChartRow = ({ row, markers, todayLeft }: { row: RoadmapPdfRow; markers: Pr
   <View style={[styles.row, row.kind === "group" ? styles.groupRow : {}]}>
     <View style={[styles.nameCell, { paddingLeft: indentFor(row.kind) }]}>
       <Text style={row.kind === "group" ? styles.groupName : styles.name}>
-        <PdfTextRuns text={clip(row.name, row.kind === "group" ? 28 : 24)} />
+        <PdfTextRuns text={clip(row.name, row.kind === "group" ? 30 : 32)} />
       </Text>
       {row.kind !== "group" && row.dependencies ? (
         <Text style={styles.depLine}>
-          <PdfTextRuns text={clip(`Depends: ${row.dependencies}`, 34)} />
+          <PdfTextRuns text={clip(`Depends: ${row.dependencies}`, 40)} />
         </Text>
       ) : null}
     </View>
@@ -532,12 +554,12 @@ const ChartRow = ({ row, markers, todayLeft }: { row: RoadmapPdfRow; markers: Pr
                     borderTopStyle: "solid" as const,
                     borderTopColor: barColor(row),
                   }
-                : { backgroundColor: barColor(row) }),
+                : { backgroundColor: barColor(row), ...barBorder(row) }),
             },
           ]}
         >
           {row.kind !== "group" && row.progress ? (
-            <View style={[styles.barProgress, { width: `${row.progress}%` }]} />
+            <View style={[styles.barProgress, { width: `${row.progress}%`, backgroundColor: progressColor(row) }]} />
           ) : null}
         </View>
       ) : null}
@@ -667,7 +689,7 @@ const DetailsPage = ({ model }: RoadmapDocumentProps) => (
                 row.kind === "group" ? { fontWeight: 700 } : {},
               ]}
             >
-              <PdfTextRuns text={clip(detailValue(row, column.key), column.key === "name" ? 28 : 22)} />
+              <PdfTextRuns text={detailValue(row, column.key)} />
             </Text>
           ))}
         </View>
@@ -708,10 +730,7 @@ const DependenciesPage = ({ model }: RoadmapDocumentProps) => (
           {DEP_COLUMNS.map(column => (
             <Text key={column.key} style={[styles.tableCell, { width: column.width }]}>
               <PdfTextRuns
-                text={clip(
-                  column.key === "kind" ? typeLabel(link.kind) : String(link[column.key] || ""),
-                  36
-                )}
+                text={column.key === "kind" ? typeLabel(link.kind) : String(link[column.key] || "")}
               />
             </Text>
           ))}

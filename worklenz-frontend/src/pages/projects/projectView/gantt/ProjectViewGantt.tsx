@@ -1352,6 +1352,7 @@ const newlyCollapsed = new Set(Array.from(previousExpanded).filter(id => !curren
         project_start: projectStart ? formatDateLocal(projectStart) : null,
         project_end: projectEnd ? formatDateLocal(projectEnd) : null,
         task_color_rule: taskColorRule,
+        view_mode: viewMode,
       });
       downloadBlob(blob, fileName);
     } catch (error) {

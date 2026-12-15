@@ -9,8 +9,10 @@ import { safeColor } from "../../shared/pdf/format";
 export type RoadmapExportFormat = "pdf" | "xlsx";
 export type RoadmapGroupBy = "phase" | "status" | "priority";
 export type RoadmapRowKind = "group" | "task" | "subtask";
+export type RoadmapViewMode = "day" | "week" | "month" | "quarter" | "year";
 export type RoadmapTaskColorRule = "default" | "phase" | "status" | "priority" | "none";
 
+const VIEW_MODES: readonly RoadmapViewMode[] = ["day", "week", "month", "quarter", "year"];
 const TASK_COLOR_RULES: readonly RoadmapTaskColorRule[] = ["default", "phase", "status", "priority", "none"];
 
 export interface RoadmapExportDependencyLink {
@@ -50,6 +52,8 @@ export interface PreparedRoadmapExport {
   projectStart: string | null;
   projectEnd: string | null;
   taskColorRule: RoadmapTaskColorRule | null;
+  /** The zoom the user had on screen; sets the tick scale of the PDF axis. */
+  viewMode: RoadmapViewMode | null;
 }
 
 export interface TimelineWindow {
@@ -276,9 +280,10 @@ export const prepareRoadmapExport = (
   const projectStart = cleanDate(body.project_start);
   const projectEnd = cleanDate(body.project_end);
   const taskColorRule = TASK_COLOR_RULES.find(rule => rule === body.task_color_rule) ?? null;
+  const viewMode = VIEW_MODES.find(mode => mode === body.view_mode) ?? null;
   return {
     ok: true,
-    value: { format, groupBy, groupingLabel, rows, timelineStart, timelineEnd, projectStart, projectEnd, taskColorRule },
+    value: { format, groupBy, groupingLabel, rows, timelineStart, timelineEnd, projectStart, projectEnd, taskColorRule, viewMode },
   };
 };
 
@@ -322,11 +327,24 @@ const pushTick = (ticks: TimelineTick[], window: TimelineWindow, ms: number, lab
   ticks.push({ label, left });
 };
 
-export const timelineTicks = (window: TimelineWindow): TimelineTick[] => {
+export const timelineTicks = (window: TimelineWindow, viewMode?: RoadmapViewMode | null): TimelineTick[] => {
   const spanDays = (window.endMs - window.startMs) / DAY_MS;
   const ticks: TimelineTick[] = [];
+  // The screen's zoom picks the tick scale; with no zoom the scale follows the span.
+  const scale: "day" | "week" | "month" =
+    viewMode === "day"
+      ? "day"
+      : viewMode === "week"
+        ? "week"
+        : viewMode === "month" || viewMode === "quarter" || viewMode === "year"
+          ? "month"
+          : spanDays <= 45
+            ? "day"
+            : spanDays <= 200
+              ? "week"
+              : "month";
 
-  if (spanDays <= 45) {
+  if (scale === "day") {
     const step = spanDays <= 16 ? 1 : 7;
     for (let ms = window.startMs; ms <= window.endMs; ms += step * DAY_MS) {
       pushTick(ticks, window, ms, formatDayLabel(ms));
@@ -334,7 +352,7 @@ export const timelineTicks = (window: TimelineWindow): TimelineTick[] => {
     return ticks;
   }
 
-  if (spanDays <= 200) {
+  if (scale === "week") {
     const cursor = new Date(window.startMs);
     const day = cursor.getUTCDay();
     const shift = day === 0 ? 1 : day === 1 ? 0 : 8 - day;
@@ -352,7 +370,7 @@ export const timelineTicks = (window: TimelineWindow): TimelineTick[] => {
   if (ms < window.startMs) {
     ms = Date.UTC(cursor.getUTCFullYear(), cursor.getUTCMonth() + 1, 1);
   }
-  const stepMonths = spanDays > 800 ? 3 : 1;
+  const stepMonths = viewMode === "year" || spanDays > 800 ? 3 : 1;
   while (ms <= window.endMs) {
     pushTick(ticks, window, ms, formatMonthLabel(ms));
     const next = new Date(ms);
@@ -920,6 +938,7 @@ export const buildRoadmapPdf = async (input: {
   projectStart?: string | null;
   projectEnd?: string | null;
   taskColorRule?: RoadmapTaskColorRule | null;
+  viewMode?: RoadmapViewMode | null;
 }): Promise<Buffer> => {
   registerPdfFonts();
   const window = timelineWindowWithProject(
@@ -934,7 +953,7 @@ export const buildRoadmapPdf = async (input: {
     exportedOn: input.exportedOn,
     groupingLabel: input.groupingLabel,
     hasTimeline: window != null,
-    ticks: window ? timelineTicks(window) : [],
+    ticks: window ? timelineTicks(window, input.viewMode) : [],
     todayLeft: window ? todayMarker(window, input.exportedOn) : null,
     markers: window ? projectMarkers(window, input.projectStart, input.projectEnd) : [],
     legend: colorLegend(input.rows, input.taskColorRule),
