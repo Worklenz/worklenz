@@ -37,7 +37,6 @@ import { useTranslation } from 'react-i18next';
 import projectFilesApiService from '@/api/projects/project-files.api.service';
 import taskAttachmentsApiService from '@/api/tasks/task-attachments.api.service';
 import { DEFAULT_PAGE_SIZE, IconsMap } from '@/shared/constants';
-import { SocketEvents } from '@/shared/socket-events';
 import { evt_file_uploaded, evt_project_files_visit } from '@/shared/worklenz-analytics-events';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
@@ -122,7 +121,7 @@ const ProjectViewFiles = () => {
     : STARTER_FILE_SIZE_LIMIT_BYTES;
   const maxFileSizeMb = hasBusinessAccess ? 250 : 25;
   const { socket } = useSocket();
-  const { projectId, refreshTimestamp } = useAppSelector(state => state.projectReducer);
+  const { projectId } = useAppSelector(state => state.projectReducer);
   const storageInfo = useAppSelector(state => state.adminCenterReducer.storageInfo);
   type PendingUploadFile = Omit<UploadFile, 'status'> & {
     status?: UploadFile['status'] | 'ready';
@@ -204,8 +203,11 @@ const ProjectViewFiles = () => {
     return IconsMap[type] || IconsMap['search'];
   };
 
+  const filesRequestIdRef = useRef(0);
+
   const fetchFiles = async () => {
     if (!projectId) return;
+    const requestId = ++filesRequestIdRef.current;
     try {
       setLoading(true);
       const response = await projectFilesApiService.list(projectId, {
@@ -215,6 +217,9 @@ const ProjectViewFiles = () => {
         order: sorter.order,
         search: searchValue.trim() || undefined,
       });
+
+      // Ignore out-of-order responses (e.g. socket refresh started before a newer search).
+      if (requestId !== filesRequestIdRef.current) return;
 
       if (response.done && response.body) {
         setFiles(response.body.files || []);
@@ -226,9 +231,11 @@ const ProjectViewFiles = () => {
       }
     } catch (error) {
       logger.error('Error fetching project files', error);
-      message.error(t('loadError', { defaultValue: 'Unable to load files. Please try again.' }));
+      if (requestId === filesRequestIdRef.current) {
+        message.error(t('loadError', { defaultValue: 'Unable to load files. Please try again.' }));
+      }
     } finally {
-      setLoading(false);
+      if (requestId === filesRequestIdRef.current) setLoading(false);
     }
   };
 
@@ -361,11 +368,9 @@ const ProjectViewFiles = () => {
     sorter.field,
     sorter.order,
     searchValue,
-    refreshTimestamp,
   ]);
 
   // Keep Project Files in sync when another team member uploads or deletes a file.
-  // refreshTimestamp is also bumped from project-view for the same events (covers remounts).
   const fetchFilesRef = useRef(fetchFiles);
   fetchFilesRef.current = fetchFiles;
 
@@ -379,11 +384,8 @@ const ProjectViewFiles = () => {
       void fetchFilesRef.current();
     };
 
-    const numericEvent = SocketEvents.PROJECT_FILES_UPDATED.toString();
-    socket.on(numericEvent, handleProjectFilesUpdated);
     socket.on('PROJECT_FILES_UPDATED', handleProjectFilesUpdated);
     return () => {
-      socket.off(numericEvent, handleProjectFilesUpdated);
       socket.off('PROJECT_FILES_UPDATED', handleProjectFilesUpdated);
     };
   }, [socket, projectId]);

@@ -2,13 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import projectLinksApiService from '@/api/projects/project-links.api.service';
 import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '@/shared/constants';
-import { SocketEvents } from '@/shared/socket-events';
 import { useSocket } from '@/socket/socketContext';
 import logger from '@/utils/errorLogger';
 import type { ICreateLinkBody, IProjectLink, IUpdateLinkBody } from '@/types/projects/project-links.types';
 
 export const useProjectLinks = (active: boolean) => {
-  const { projectId, refreshTimestamp } = useAppSelector(state => state.projectReducer);
+  const { projectId } = useAppSelector(state => state.projectReducer);
   const { socket } = useSocket();
 
   const [links, setLinks] = useState<IProjectLink[]>([]);
@@ -17,11 +16,16 @@ export const useProjectLinks = (active: boolean) => {
   const [pageIndex, setPageIndex] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
 
+  const requestIdRef = useRef(0);
+
   const fetchLinks = useCallback(async () => {
     if (!projectId || !active) return;
+    const requestId = ++requestIdRef.current;
     try {
       setLoading(true);
       const res = await projectLinksApiService.list(projectId, pageIndex, pageSize);
+      // Ignore out-of-order responses (e.g. socket refresh for an older page).
+      if (requestId !== requestIdRef.current) return;
       if (res.done && res.body) {
         const rows = res.body.data || [];
         setLinks(rows);
@@ -35,9 +39,9 @@ export const useProjectLinks = (active: boolean) => {
     } catch (e) {
       logger.error('Error fetching project links', e);
     } finally {
-      setLoading(false);
+      if (requestId === requestIdRef.current) setLoading(false);
     }
-  }, [projectId, active, pageIndex, pageSize, refreshTimestamp]);
+  }, [projectId, active, pageIndex, pageSize]);
 
   const fetchLinksRef = useRef(fetchLinks);
   fetchLinksRef.current = fetchLinks;
@@ -47,7 +51,6 @@ export const useProjectLinks = (active: boolean) => {
   }, [fetchLinks]);
 
   // Keep the Links tab in sync when another team member creates, edits, or deletes a link.
-  // refreshTimestamp is also bumped from project-view for the same events (covers remounts).
   useEffect(() => {
     if (!socket || !projectId || !active) return;
 
@@ -58,11 +61,8 @@ export const useProjectLinks = (active: boolean) => {
       void fetchLinksRef.current();
     };
 
-    const numericEvent = SocketEvents.PROJECT_LINKS_UPDATED.toString();
-    socket.on(numericEvent, handleProjectLinksUpdated);
     socket.on('PROJECT_LINKS_UPDATED', handleProjectLinksUpdated);
     return () => {
-      socket.off(numericEvent, handleProjectLinksUpdated);
       socket.off('PROJECT_LINKS_UPDATED', handleProjectLinksUpdated);
     };
   }, [socket, projectId, active]);

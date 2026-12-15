@@ -5,7 +5,6 @@ import { ServerResponse } from "../models/server-response";
 import HandleExceptions from "../decorators/handle-exceptions";
 import WorklenzControllerBase from "./worklenz-controller-base";
 import { IO } from "../shared/io";
-import { SocketEvents } from "../socket.io/events";
 import { log_error } from "../shared/utils";
 
 const MAX_PAGE_SIZE = 100;
@@ -33,12 +32,9 @@ export default class ProjectLinksController extends WorklenzControllerBase {
       }
       const payload = { project_id: projectId };
       const roomSize = (await io.in(projectId).fetchSockets()).length;
-      // Emit by stable event *name* (not numeric enum index) so FE/BE stay in sync
-      // even if SocketEvents gain members in different orders.
+      // Emit once, by stable event *name* (not numeric enum index), so FE/BE stay in sync
+      // and clients don't receive duplicate invalidations per mutation.
       io.to(projectId).emit("PROJECT_LINKS_UPDATED", payload);
-      // Also emit the numeric form used by the rest of the app, for listeners that
-      // subscribe via SocketEvents.PROJECT_LINKS_UPDATED.toString().
-      io.to(projectId).emit(SocketEvents.PROJECT_LINKS_UPDATED.toString(), payload);
       console.log(`[PROJECT_LINKS_UPDATED] project=${projectId} roomSize=${roomSize}`);
     } catch (e) {
       log_error(e);

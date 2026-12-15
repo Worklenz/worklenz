@@ -30,7 +30,6 @@ import {
   sanitizeDisplayName,
 } from "../shared/project-file-rules";
 import { IO } from "../shared/io";
-import { SocketEvents } from "../socket.io/events";
 
 const ALLOWED_SORT_FIELDS: Record<string, string> = {
   name: "pf.name",
@@ -53,12 +52,9 @@ export default class ProjectFilesController extends WorklenzControllerBase {
       }
       const payload = { project_id: projectId };
       const roomSize = (await io.in(projectId).fetchSockets()).length;
-      // Emit by stable event *name* (not numeric enum index) so FE/BE stay in sync
-      // even if SocketEvents gain members in different orders.
+      // Emit once, by stable event *name* (not numeric enum index), so FE/BE stay in sync
+      // and clients don't receive duplicate invalidations per mutation.
       io.to(projectId).emit("PROJECT_FILES_UPDATED", payload);
-      // Also emit the numeric form used by the rest of the app, for listeners that
-      // subscribe via SocketEvents.PROJECT_FILES_UPDATED.toString().
-      io.to(projectId).emit(SocketEvents.PROJECT_FILES_UPDATED.toString(), payload);
       console.log(`[PROJECT_FILES_UPDATED] project=${projectId} roomSize=${roomSize}`);
     } catch (e) {
       log_error(e);
