@@ -5,7 +5,7 @@ import SettingsLayout from '@/layouts/SettingsLayout';
 import { getAccessibleSettings, settingsItems } from '@/lib/settings/settings-constants';
 import { useAuthService } from '@/hooks/useAuth';
 import { isExpiredTrialSession } from '@/utils/subscription-utils';
-import { SuspenseFallback } from '@/components/suspense-fallback/suspense-fallback';
+import { InlineSuspenseFallback } from '@/components/suspense-fallback/suspense-fallback';
 
 const SettingsGuard = ({
   children,
@@ -37,7 +37,7 @@ const settingsRoutes: RouteObject[] = [
     children: settingsItems.map(item => ({
       path: item.endpoint,
       element: (
-        <Suspense fallback={<SuspenseFallback />}>
+        <Suspense fallback={<InlineSuspenseFallback />}>
           <SettingsGuard item={item}>{item.element}</SettingsGuard>
         </Suspense>
       ),
