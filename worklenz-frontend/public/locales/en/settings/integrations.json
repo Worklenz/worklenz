@@ -72,7 +72,7 @@
   "availableSoon": "Available Soon",
   "aiAssistants": {
     "title": "AI Assistants (MCP)",
-    "description": "Connect Claude, Cursor, and other MCP-compatible AI assistants and manage active workspace access.",
+    "description": "Connect Claude, ChatGPT, and other MCP-compatible AI assistants and manage active workspace access.",
     "checkingStatus": "Checking status",
     "statusUnavailable": "Status unavailable",
     "guestUnavailable": "Not available to guests",

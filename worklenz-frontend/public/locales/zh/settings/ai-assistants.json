@@ -1,6 +1,6 @@
 {
   "title": "AI 助手 (MCP)",
-  "subtitle": "将 Claude、Cursor、ChatGPT 及其他兼容 MCP 的 AI 助手连接到您的 Worklenz 工作区。",
+  "subtitle": "将 Claude、ChatGPT 及其他兼容 MCP 的 AI 助手连接到您的 Worklenz 工作区。",
   "endpoint": {
     "title": "MCP 服务器 URL",
     "description": "在您的 AI 助手的 MCP 设置中添加此 URL。系统将提示您登录并选择“只读”或“读写”权限。",
@@ -72,10 +72,6 @@
     "claudeCode": {
       "step1": "在终端中运行以下命令：",
       "step2": "在 Claude Code 中运行 /mcp，选择 worklenz，然后选择 Authenticate。"
-    },
-    "cursor": {
-      "step1": "将 Worklenz 添加到 Cursor 的 MCP 配置文件（~/.cursor/mcp.json）：",
-      "step2": "打开 Cursor 的 MCP 设置，并为 worklenz 发起登录。"
     },
     "other": {
       "tab": "其他",
