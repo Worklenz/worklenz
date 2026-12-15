@@ -126,6 +126,17 @@ export interface UpdatePhaseRequest {
   end_date?: string;
 }
 
+export interface ProjectRoadmapGroupDate {
+  group_type: 'status' | 'priority';
+  group_id: string;
+  start_date: string | null;
+  end_date: string | null;
+}
+
+export interface UpdateRoadmapGroupDatesRequest extends ProjectRoadmapGroupDate {
+  project_id: string;
+}
+
 export interface ReorderPhasesRequest {
   project_id: string;
   phase_orders: Array<{
@@ -153,7 +164,7 @@ export const roadmapApi = createApi({
     },
     credentials: 'include',
   }),
-  tagTypes: ['RoadmapTasks', 'ProjectPhases'],
+  tagTypes: ['RoadmapTasks', 'ProjectPhases', 'RoadmapGroupDates'],
   endpoints: builder => ({
     getRoadmapTasks: builder.query<
       IServerResponse<RoadmapTasksResponse[]>,
@@ -192,6 +203,19 @@ export const roadmapApi = createApi({
       }
     ),
 
+    getRoadmapGroupDates: builder.query<
+      IServerResponse<ProjectRoadmapGroupDate[]>,
+      { projectId: string; groupType: 'status' | 'priority' }
+    >({
+      query: ({ projectId, groupType }) => {
+        const params = new URLSearchParams({ project_id: projectId, group_type: groupType });
+        return `${rootUrl}/roadmap-group-dates?${params.toString()}`;
+      },
+      providesTags: (_result, _error, { projectId, groupType }) => [
+        { type: 'RoadmapGroupDates', id: `${projectId}:${groupType}` },
+      ],
+    }),
+
     updateTaskDates: builder.mutation<IServerResponse<any>, UpdateTaskDatesRequest>({
       query: body => ({
         url: `${rootUrl}/update-task-dates`,
@@ -228,6 +252,45 @@ export const roadmapApi = createApi({
       // No cache invalidation needed since we're not caching
     }),
 
+    updateRoadmapGroupDates: builder.mutation<
+      IServerResponse<ProjectRoadmapGroupDate>,
+      UpdateRoadmapGroupDatesRequest
+    >({
+      query: body => ({
+        url: `${rootUrl}/update-roadmap-group-dates`,
+        method: 'PUT',
+        body,
+      }),
+      invalidatesTags: (_result, _error, { project_id, group_type }) => [
+        { type: 'RoadmapGroupDates', id: `${project_id}:${group_type}` },
+      ],
+      async onQueryStarted({ project_id, group_type, group_id, start_date, end_date }, { dispatch, queryFulfilled }) {
+        const patchResult = dispatch(
+          roadmapApi.util.updateQueryData(
+            'getRoadmapGroupDates',
+            { projectId: project_id, groupType: group_type },
+            draft => {
+              const currentDate = draft.body.find(
+                date => date.group_type === group_type && date.group_id === group_id
+              );
+              if (currentDate) {
+                currentDate.start_date = start_date;
+                currentDate.end_date = end_date;
+              } else {
+                draft.body.push({ group_type, group_id, start_date, end_date });
+              }
+            }
+          )
+        );
+
+        try {
+          await queryFulfilled;
+        } catch {
+          patchResult.undo();
+        }
+      },
+    }),
+
     reorderPhases: builder.mutation<IServerResponse<any>, ReorderPhasesRequest>({
       query: body => ({
         url: `${rootUrl}/reorder-phases`,
@@ -242,10 +305,12 @@ export const roadmapApi = createApi({
 export const {
   useGetRoadmapTasksQuery,
   useGetProjectPhasesQuery,
+  useGetRoadmapGroupDatesQuery,
   useUpdateTaskDatesMutation,
   useCreatePhaseMutation,
   useCreateTaskMutation,
   useUpdatePhaseMutation,
+  useUpdateRoadmapGroupDatesMutation,
   useReorderPhasesMutation,
 } = roadmapApi;
 
@@ -386,7 +451,8 @@ export const transformToGanttTasksByStatus = (
   statusCategories: Array<{ id: string; name: string; color_code?: string }>,
   statuses?: Array<any>,
   projectColor?: string,
-  themeMode: 'light' | 'dark' = 'light'
+  themeMode: 'light' | 'dark' = 'light',
+  groupDates: ProjectRoadmapGroupDate[] = []
 ): GanttTask[] => {
   const projectStatuses = Array.isArray(statuses) ? statuses.filter(Boolean) : [];
 
@@ -463,11 +529,20 @@ export const transformToGanttTasksByStatus = (
       }
     }
 
+    const savedGroupDate = groupDates.find(
+      date =>
+        date.group_type === 'status' &&
+        (date.group_id === String(status.id) || date.group_id.toLowerCase() === String(status.name).toLowerCase())
+    );
     const statusGroup: GanttTask = {
       id: `status-${status.id}`,
       name: status.name,
-      start_date: startDate,
-      end_date: endDate,
+      start_date: savedGroupDate
+        ? savedGroupDate.start_date ? new Date(savedGroupDate.start_date) : null
+        : startDate,
+      end_date: savedGroupDate
+        ? savedGroupDate.end_date ? new Date(savedGroupDate.end_date) : null
+        : endDate,
       progress: 0,
       level: 0,
       expanded: true,
@@ -493,7 +568,8 @@ export const transformToGanttTasksByPriority = (
   apiTasks: RoadmapTasksResponse[],
   projectColor?: string,
   priorities?: Array<any>,
-  themeMode: 'light' | 'dark' = 'light'
+  themeMode: 'light' | 'dark' = 'light',
+  groupDates: ProjectRoadmapGroupDate[] = []
 ): GanttTask[] => {
   // Fixed priority order: Critical, High, Medium, Low
   const priorityOrder = [
@@ -550,11 +626,18 @@ export const transformToGanttTasksByPriority = (
       undefined;
 
     // Create priority group
+    const savedGroupDate = groupDates.find(
+      date => date.group_type === 'priority' && date.group_id === String(priority.value)
+    );
     const priorityGroup: GanttTask = {
       id: `priority-${priority.value}`,
       name: priority.name,
-      start_date: startDate,
-      end_date: endDate,
+      start_date: savedGroupDate
+        ? savedGroupDate.start_date ? new Date(savedGroupDate.start_date) : null
+        : startDate,
+      end_date: savedGroupDate
+        ? savedGroupDate.end_date ? new Date(savedGroupDate.end_date) : null
+        : endDate,
       progress: 0,
       level: 0,
       expanded: true,

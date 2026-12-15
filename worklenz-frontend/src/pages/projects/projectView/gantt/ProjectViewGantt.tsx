@@ -21,6 +21,7 @@ import {
   roadmapApi,
   useGetRoadmapTasksQuery,
   useGetProjectPhasesQuery,
+  useGetRoadmapGroupDatesQuery,
   useReorderPhasesMutation,
   transformToGanttTasks,
   transformToGanttTasksByStatus,
@@ -160,6 +161,15 @@ const ProjectViewGantt: React.FC = React.memo(() => {
     }
   );
 
+  const groupDateType = groupingMode === 'status' ? 'status' : 'priority';
+  const { data: groupDatesResponse } = useGetRoadmapGroupDatesQuery(
+    { projectId: projectId || '', groupType: groupDateType },
+    {
+      skip: !projectId || groupingMode === 'phase',
+      pollingInterval: 30000,
+    }
+  );
+
   useEffect(() => {
     if (!lastDeletedTaskId) return;
     setLocallyDeletedTaskIds(prev => new Set(prev).add(lastDeletedTaskId));
@@ -282,7 +292,8 @@ const ProjectViewGantt: React.FC = React.memo(() => {
             categories.map(c => ({ id: c.id || '', name: c.name || '', color_code: c.color_code })),
             statuses,
             projectColor,
-            themeMode
+            themeMode,
+            groupDatesResponse?.body || []
           );
           
           // Include both section headers and individual tasks
@@ -308,7 +319,8 @@ const ProjectViewGantt: React.FC = React.memo(() => {
             apiTasks,
             projectColor,
             priorities,
-            themeMode
+            themeMode,
+            groupDatesResponse?.body || []
           );
           
           // Include both section headers and individual tasks
@@ -334,7 +346,7 @@ const ProjectViewGantt: React.FC = React.memo(() => {
       }
     }
     return [];
-  }, [tasksResponse, phasesResponse, statusCategories, statuses, groupingMode, phaseSortMode, currentProject, priorities, themeMode, isSoftwareProject, t, locallyDeletedTaskIds])
+  }, [tasksResponse, phasesResponse, groupDatesResponse, statusCategories, statuses, groupingMode, phaseSortMode, currentProject, priorities, themeMode, isSoftwareProject, t, locallyDeletedTaskIds])
 
   // Ids of top-level sections that actually exist right now (phase/status/priority
   // groups) for the active grouping mode. Used below instead of raw `expandedTasks.size`

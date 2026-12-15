@@ -354,6 +354,83 @@ export default class GanttController extends WorklenzControllerBase {
   }
 
   @HandleExceptions()
+  public static async getRoadmapGroupDates(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
+    const projectId = req.query.project_id as string;
+    const groupType = req.query.group_type as string;
+
+    if (groupType !== "status" && groupType !== "priority") {
+      return res.status(400).send(new ServerResponse(false, null, "A valid roadmap group type is required"));
+    }
+
+    const result = await db.query(
+      `SELECT group_type, group_id, start_date, end_date
+       FROM project_roadmap_group_dates
+       WHERE project_id = $1 AND group_type = $2;`,
+      [projectId, groupType],
+    );
+
+    return res.status(200).send(new ServerResponse(true, result.rows));
+  }
+
+  @HandleExceptions()
+  public static async updateRoadmapGroupDates(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
+    const { project_id, group_type, group_id, start_date, end_date } = req.body;
+
+    if (
+      !project_id ||
+      !group_id ||
+      (group_type !== "status" && group_type !== "priority") ||
+      !Object.prototype.hasOwnProperty.call(req.body, "start_date") ||
+      !Object.prototype.hasOwnProperty.call(req.body, "end_date")
+    ) {
+      return res.status(400).send(new ServerResponse(false, null, "Project and roadmap group information are required"));
+    }
+
+    const startTime = start_date ? Date.parse(start_date) : null;
+    const endTime = end_date ? Date.parse(end_date) : null;
+    if (
+      (startTime !== null && Number.isNaN(startTime)) ||
+      (endTime !== null && Number.isNaN(endTime)) ||
+      (startTime !== null && endTime !== null && startTime > endTime)
+    ) {
+      return res.status(400).send(new ServerResponse(false, null, "Start date must be before or equal to end date"));
+    }
+
+    if (group_type === "status") {
+      const statusResult = await db.query(
+        `SELECT 1
+         WHERE EXISTS (
+           SELECT 1 FROM task_statuses WHERE id::text = $1 AND project_id = $2
+         ) OR EXISTS (
+           SELECT 1 FROM sys_task_status_categories WHERE id::text = $1
+         ) OR LOWER($1) IN ('todo', 'doing', 'done')
+         LIMIT 1;`,
+        [group_id, project_id],
+      );
+      if (statusResult.rows.length === 0) {
+        return res.status(404).send(new ServerResponse(false, null, "Status group not found"));
+      }
+    } else if (!["0", "1", "2", "3"].includes(String(group_id))) {
+      return res.status(404).send(new ServerResponse(false, null, "Priority group not found"));
+    }
+
+    const result = await db.query(
+      `INSERT INTO project_roadmap_group_dates
+         (project_id, group_type, group_id, start_date, end_date)
+       VALUES ($1, $2, $3, $4, $5)
+       ON CONFLICT (project_id, group_type, group_id)
+       DO UPDATE SET
+         start_date = EXCLUDED.start_date,
+         end_date = EXCLUDED.end_date,
+         updated_at = CURRENT_TIMESTAMP
+       RETURNING group_type, group_id, start_date, end_date;`,
+      [project_id, group_type, String(group_id), start_date ?? null, end_date ?? null],
+    );
+
+    return res.status(200).send(new ServerResponse(true, result.rows[0]));
+  }
+
+  @HandleExceptions()
   public static async updateTaskDates(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
     const { task_id, start_date, end_date } = req.body;
     

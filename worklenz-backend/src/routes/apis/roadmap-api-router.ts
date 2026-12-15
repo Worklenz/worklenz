@@ -27,10 +27,12 @@ ganttApiRouter.get("/project-workload", verifyProjectAccess('query', 'project_id
 ganttApiRouter.get("/roadmap-tasks", verifyProjectAccess('query', 'project_id'), verifyGuestViewAccess('query', 'project_id', 'roadmap'), safeControllerFunction(GanttController.getRoadmapTasks));
 ganttApiRouter.post("/export", roadmapExportRateLimiter, verifyProjectAccess('body', 'project_id'), verifyGuestViewAccess('body', 'project_id', 'roadmap'), safeControllerFunction(GanttController.exportRoadmap));
 ganttApiRouter.get("/project-phases", verifyProjectAccess('query', 'project_id'), verifyGuestViewAccess('query', 'project_id', 'roadmap'), safeControllerFunction(GanttController.getProjectPhases));
+ganttApiRouter.get("/roadmap-group-dates", verifyProjectAccess('query', 'project_id'), verifyGuestViewAccess('query', 'project_id', 'roadmap'), safeControllerFunction(GanttController.getRoadmapGroupDates));
 ganttApiRouter.post("/update-task-dates", verifyTaskAccess("body", "task_id"), requireFeature("gantt_edit"), verifyNonGuestTaskAccess('body', 'task_id'), safeControllerFunction(GanttController.updateTaskDates));
 ganttApiRouter.post("/create-task", requireFeature("gantt_edit"), verifyNonGuestProjectAccess('body', 'project_id', PROJECT_ROLE_PERMISSIONS.CREATE_TASKS), safeControllerFunction(GanttController.createTask));
 ganttApiRouter.post("/create-phase", requireFeature("gantt_edit"), requirePhases, safeControllerFunction(GanttController.createPhase));
 ganttApiRouter.put("/update-phase", requireFeature("gantt_edit"), requirePhases, safeControllerFunction(GanttController.updatePhase));
+ganttApiRouter.put("/update-roadmap-group-dates", requireFeature("gantt_edit"), requirePhases, safeControllerFunction(GanttController.updateRoadmapGroupDates));
 ganttApiRouter.post("/reorder-phases", requireFeature("gantt_edit"), requirePhases, safeControllerFunction(GanttController.reorderPhases));
 
 export default ganttApiRouter;

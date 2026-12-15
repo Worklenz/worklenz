@@ -29,8 +29,12 @@ import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 import AvatarGroup from '@/components/AvatarGroup';
 import { GanttTask } from '../../types/gantt-types';
-import { useUpdatePhaseMutation } from '../../services/roadmap-api.service';
+import {
+  useUpdatePhaseMutation,
+  useUpdateRoadmapGroupDatesMutation,
+} from '../../services/roadmap-api.service';
 import { decodeHtmlEntities } from '@/utils/html-entities';
+import { formatDateLocal } from '../../utils/date-utils';
 
 const { Title, Text } = Typography;
 
@@ -53,6 +57,7 @@ const PhaseDetailsModal: React.FC<PhaseDetailsModalProps> = ({
 
   // API mutation hook
   const [updatePhase, { isLoading: isUpdating }] = useUpdatePhaseMutation();
+  const [updateRoadmapGroupDates, { isLoading: isUpdatingGroupDates }] = useUpdateRoadmapGroupDatesMutation();
 
   // Inline editing state
   const [editingField, setEditingField] = useState<string | null>(null);
@@ -265,7 +270,7 @@ const PhaseDetailsModal: React.FC<PhaseDetailsModalProps> = ({
 
   const handleFieldSave = async (field: string, value: any) => {
     if (!localPhase || !projectId) {
-      message.error('Phase or project information is missing');
+      message.error(t('errors.phaseMissing', { defaultValue: 'Phase or project information is missing' }));
       return;
     }
 
@@ -303,28 +308,52 @@ const PhaseDetailsModal: React.FC<PhaseDetailsModalProps> = ({
     setLocalPhase(updatedPhase);
 
     try {
-      // Prepare API request based on field
-      const updateData: any = {
-        phase_id: phaseId,
-        project_id: projectId,
-      };
+      const groupType = localPhase.id.startsWith('status-')
+        ? 'status'
+        : localPhase.id.startsWith('priority-')
+          ? 'priority'
+          : null;
 
-      // Map the field to API format
-      if (field === 'name') {
-        updateData.name = value;
-      } else if (field === 'color') {
-        updateData.color_code = value;
-      } else if (field === 'start_date') {
-        updateData.start_date = value ? new Date(value).toISOString() : null;
-      } else if (field === 'end_date') {
-        updateData.end_date = value ? new Date(value).toISOString() : null;
+      if (groupType) {
+        if (field !== 'start_date' && field !== 'end_date') return;
+
+        const groupId = localPhase.id.slice(`${groupType}-`.length);
+        await updateRoadmapGroupDates({
+          project_id: projectId,
+          group_type: groupType,
+          group_id: groupId,
+          start_date: updatedPhase.start_date ? formatDateLocal(new Date(updatedPhase.start_date)) : null,
+          end_date: updatedPhase.end_date ? formatDateLocal(new Date(updatedPhase.end_date)) : null,
+        }).unwrap();
+      } else {
+        // Prepare API request based on field for persisted project phases.
+        const updateData: any = {
+          phase_id: phaseId,
+          project_id: projectId,
+        };
+
+        if (field === 'name') {
+          updateData.name = value;
+        } else if (field === 'color') {
+          updateData.color_code = value;
+        } else if (field === 'start_date') {
+          updateData.start_date = value ? new Date(value).toISOString() : null;
+        } else if (field === 'end_date') {
+          updateData.end_date = value ? new Date(value).toISOString() : null;
+        }
+
+        await updatePhase(updateData).unwrap();
       }
 
-      // Call the API
-      await updatePhase(updateData).unwrap();
-
       // Show success message
-      message.success(`Phase ${field.replace('_', ' ')} updated successfully`);
+      message.success(
+        groupType
+          ? t('timeline.groupDatesUpdated', { defaultValue: 'Group dates updated successfully' })
+          : t('timeline.phaseFieldUpdated', {
+              defaultValue: 'Phase {{field}} updated successfully',
+              field: field.replace('_', ' '),
+            })
+      );
 
       // Call the parent handler to refresh data in Gantt chart
       if (onPhaseUpdate) {
@@ -338,8 +367,14 @@ const PhaseDetailsModal: React.FC<PhaseDetailsModalProps> = ({
       setEditingField(null);
       setEditedValues({});
     } catch (error: any) {
-      console.error('Failed to update phase:', error);
-      message.error(error?.data?.message || `Failed to update phase ${field.replace('_', ' ')}`);
+      console.error('Failed to update roadmap group or phase:', error);
+      message.error(
+        error?.data?.message ||
+          t('timeline.phaseFieldUpdateFailed', {
+            defaultValue: 'Failed to update phase {{field}}',
+            field: field.replace('_', ' '),
+          })
+      );
 
       // Revert the local state on error
       setLocalPhase(phase);
@@ -359,20 +394,23 @@ const PhaseDetailsModal: React.FC<PhaseDetailsModalProps> = ({
   };
 
   if (!localPhase) return null;
+  const isRoadmapGroup = localPhase.id.startsWith('status-') || localPhase.id.startsWith('priority-');
 
   return (
     <Modal
       title={
         <div className="flex items-center gap-3" style={{ paddingRight: '40px' }}>
-          <ColorPicker
-            value={localPhase.color || token.colorPrimary}
-            onChangeComplete={color => handleFieldSave('color', color.toHexString())}
-            size="small"
-            showText={false}
-            trigger="click"
-            disabledAlpha
-          />
-          {editingField === 'name' ? (
+          {!isRoadmapGroup && (
+            <ColorPicker
+              value={localPhase.color || token.colorPrimary}
+              onChangeComplete={color => handleFieldSave('color', color.toHexString())}
+              size="small"
+              showText={false}
+              trigger="click"
+              disabledAlpha
+            />
+          )}
+          {!isRoadmapGroup && editingField === 'name' ? (
             <Input
               // ✅ FIX: Use ?? to fall back to localPhase.name if editedValues.name is undefined
               value={editedValues.name ?? localPhase.name}
@@ -402,10 +440,10 @@ const PhaseDetailsModal: React.FC<PhaseDetailsModalProps> = ({
           ) : (
             <Title
               level={4}
-              className="!mb-0 cursor-pointer hover:opacity-70"
+              className={`!mb-0 ${isRoadmapGroup ? '' : 'cursor-pointer hover:opacity-70'}`}
               style={{ color: token.colorText }}
-              onClick={() => startEditing('name', localPhase.name)}
-              title="Click to edit"
+              onClick={isRoadmapGroup ? undefined : () => startEditing('name', localPhase.name)}
+              title={isRoadmapGroup ? undefined : t('actions.clickToEdit', { defaultValue: 'Click to edit' })}
             >
               {localPhase.name}
             </Title>
@@ -418,7 +456,7 @@ const PhaseDetailsModal: React.FC<PhaseDetailsModalProps> = ({
       width={1000}
       centered
       className="phase-details-modal"
-      confirmLoading={isUpdating}
+      confirmLoading={isUpdating || isUpdatingGroupDates}
     >
       <div className="flex gap-6">
         {/* Left Side - Phase Overview and Stats */}
