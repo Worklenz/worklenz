@@ -32,4 +32,15 @@ describe("roadmap layout parity", () => {
     expect(result.ok && result.value.rows[0].id).toBe("t1");
     expect(result.ok && result.value.rows[0].dependencyLinks?.[0].relatedId).toBe("t2");
   });
+
+  it("counts dependency links cut off by the per-row limit", () => {
+    const links = Array.from({ length: 30 }, (_, i) => ({ name: `T${i}`, relation: "blocked by", relatedId: `t${i}` }));
+    const result = prepareRoadmapExport({
+      format: "pdf",
+      group_by: "phase",
+      rows: [{ id: "t", kind: "task", name: "A", dependencyLinks: links }],
+    });
+    expect(result.ok && result.value.droppedLinks).toBe(5);
+    expect(result.ok && result.value.rows[0].dependencyLinks).toHaveLength(25);
+  });
 });

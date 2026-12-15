@@ -20,6 +20,8 @@ export const CHART_ROWS_FIRST_PAGE = 17;
 export const CHART_ROWS_NEXT_PAGE = 20;
 const BAR_CENTER = 11;
 const MIN_BAR_WIDTH = 3;
+/** At most this many lines are drawn on the chart; the rest are counted, not drawn. */
+export const CHART_MAX_LINES = 1000;
 
 export interface ChartRowInput {
   id?: string;
@@ -43,7 +45,7 @@ export interface ChartPageLayout {
 
 export interface ChartLayout {
   pages: ChartPageLayout[];
-  /** Links between two exported tasks that cannot be drawn because one has no dates. */
+  /** Links between two exported tasks that were not drawn: a task has no dates, or the line limit was reached. */
   undrawn: number;
 }
 
@@ -100,7 +102,7 @@ export const layoutRoadmapChart = (rows: ChartRowInput[]): ChartLayout => {
       const key = `${from}>${to}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      if (!rows[from].bar || !rows[to].bar) {
+      if (!rows[from].bar || !rows[to].bar || links.length >= CHART_MAX_LINES) {
         undrawn += 1;
         continue;
       }

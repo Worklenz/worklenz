@@ -36,6 +36,8 @@ export interface RoadmapPdfModel {
   legend?: ColorLegend | null;
   rows: RoadmapPdfRow[];
   dependencies: RoadmapDependencyLink[];
+  /** Links cut off by the per-row export limit (not in `dependencies`). */
+  droppedLinks?: number;
 }
 
 const MARKER_LABEL_WIDTH = 120;
@@ -190,6 +192,17 @@ const styles = StyleSheet.create({
     top: 7,
     height: 8,
     borderRadius: 2,
+  },
+  phaseBand: {
+    top: 4,
+    height: 14,
+  },
+  noDates: {
+    position: "absolute",
+    left: 4,
+    top: 7,
+    fontSize: 7,
+    color: "#8c8c8c",
   },
   barProgress: {
     height: 8,
@@ -549,6 +562,7 @@ const ChartRow = ({ row, markers, todayLeft }: { row: RoadmapPdfRow; markers: Pr
               // A phase header with a band: tinted span with a solid line in the phase colour on top.
               ...(row.kind === "group" && row.tint
                 ? {
+                    ...styles.phaseBand,
                     backgroundColor: safeColor(row.tint, "#ffffff"),
                     borderTopWidth: 2,
                     borderTopStyle: "solid" as const,
@@ -562,6 +576,8 @@ const ChartRow = ({ row, markers, todayLeft }: { row: RoadmapPdfRow; markers: Pr
             <View style={[styles.barProgress, { width: `${row.progress}%`, backgroundColor: progressColor(row) }]} />
           ) : null}
         </View>
+      ) : row.kind !== "group" ? (
+        <Text style={styles.noDates}>No dates</Text>
       ) : null}
     </View>
   </View>
@@ -632,9 +648,9 @@ const ChartPages = ({ model }: RoadmapDocumentProps) => {
 
             {isLast ? (
               <>
-                {layout.undrawn > 0 ? (
+                {layout.undrawn + (model.droppedLinks ?? 0) > 0 ? (
                   <Text style={styles.note}>
-                    {`${layout.undrawn} dependency link${layout.undrawn === 1 ? "" : "s"} not drawn because a task has no dates. See the Dependencies page.`}
+                    {`${layout.undrawn + (model.droppedLinks ?? 0)} dependency link${layout.undrawn + (model.droppedLinks ?? 0) === 1 ? " is" : "s are"} not drawn: a task has no dates, or the export limit was reached.`}
                   </Text>
                 ) : null}
                 <Legend legend={model.legend} />

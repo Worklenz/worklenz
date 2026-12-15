@@ -54,6 +54,8 @@ export interface PreparedRoadmapExport {
   taskColorRule: RoadmapTaskColorRule | null;
   /** The zoom the user had on screen; sets the tick scale of the PDF axis. */
   viewMode: RoadmapViewMode | null;
+  /** Dependency links cut off by the per-row limit; the PDF says so instead of hiding it. */
+  droppedLinks: number;
 }
 
 export interface TimelineWindow {
@@ -221,6 +223,7 @@ export const prepareRoadmapExport = (
 
   const groupingLabel = cleanText(body.grouping_label, 40) || GROUPING_FALLBACK[groupBy];
   const rows: RoadmapExportRow[] = [];
+  let droppedLinks = 0;
 
   for (const raw of body.rows) {
     if (!isRecord(raw)) {
@@ -242,6 +245,10 @@ export const prepareRoadmapExport = (
       const swap = start;
       start = end;
       end = swap;
+    }
+
+    if (Array.isArray(raw.dependencyLinks) && raw.dependencyLinks.length > MAX_DEPENDENCY_LINKS_PER_ROW) {
+      droppedLinks += raw.dependencyLinks.length - MAX_DEPENDENCY_LINKS_PER_ROW;
     }
 
     rows.push({
@@ -283,7 +290,7 @@ export const prepareRoadmapExport = (
   const viewMode = VIEW_MODES.find(mode => mode === body.view_mode) ?? null;
   return {
     ok: true,
-    value: { format, groupBy, groupingLabel, rows, timelineStart, timelineEnd, projectStart, projectEnd, taskColorRule, viewMode },
+    value: { format, groupBy, groupingLabel, rows, timelineStart, timelineEnd, projectStart, projectEnd, taskColorRule, viewMode, droppedLinks },
   };
 };
 
@@ -939,6 +946,7 @@ export const buildRoadmapPdf = async (input: {
   projectEnd?: string | null;
   taskColorRule?: RoadmapTaskColorRule | null;
   viewMode?: RoadmapViewMode | null;
+  droppedLinks?: number;
 }): Promise<Buffer> => {
   registerPdfFonts();
   const window = timelineWindowWithProject(
@@ -962,6 +970,7 @@ export const buildRoadmapPdf = async (input: {
       bar: window ? barGeometry(row.startDate, row.endDate, window) : null,
     })),
     dependencies: parseDependencyLinks(input.rows),
+    droppedLinks: input.droppedLinks ?? 0,
   };
 
   return renderToBuffer(

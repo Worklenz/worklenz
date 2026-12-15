@@ -1,4 +1,5 @@
 import {
+  CHART_MAX_LINES,
   CHART_ROWS_FIRST_PAGE,
   CHART_ROWS_NEXT_PAGE,
   layoutRoadmapChart,
@@ -54,5 +55,16 @@ describe("roadmap chart layout", () => {
     expect(layout.pages[1].lines).toHaveLength(1);
     expect(layout.pages[0].lines[0].arrowPoints).toHaveLength(0);
     expect(layout.pages[1].lines[0].arrowPoints).toHaveLength(3);
+  });
+
+  it("stops drawing at the line limit and counts the rest", () => {
+    const total = CHART_MAX_LINES + 5;
+    const rows = [
+      { id: "src", bar: bar(0.1), dependencyLinks: Array.from({ length: total }, (_, i) => ({ relatedId: `t${i}` })) },
+      ...Array.from({ length: total }, (_, i) => ({ id: `t${i}`, bar: bar(0.5) })),
+    ];
+    const layout = layoutRoadmapChart(rows);
+    expect(layout.pages.reduce((sum, page) => sum + page.lines.length, 0)).toBeGreaterThan(0);
+    expect(layout.undrawn).toBe(5);
   });
 });
