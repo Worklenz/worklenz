@@ -194,3 +194,17 @@ export const EMPTY_MENTIONS: IDocumentMentionMap = {
   members: {},
   tasks: {},
 };
+
+export interface IProjectDocumentVersion {
+  id: string;
+  title: string;
+  edited_by_name: string | null;
+  is_public_edit: boolean;
+  restored_from: string | null;
+  updated_at: string;
+}
+
+export interface IProjectDocumentVersionDetail extends IProjectDocumentVersion {
+  content: ISectionDocument;
+  mentions: IDocumentMentionMap;
+}

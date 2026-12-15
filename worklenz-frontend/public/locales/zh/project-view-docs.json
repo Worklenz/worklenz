@@ -42,6 +42,7 @@
   "underline": "下划线",
   "strike": "删除线",
   "inlineCode": "行内代码",
+  "clearFormatting": "清除格式",
   "heading1": "标题 1",
   "heading2": "标题 2",
   "heading3": "标题 3",
@@ -149,6 +150,19 @@
   "linkUnavailable": "此链接不可用",
   "linkUnavailableHelp": "它可能已过期或被关闭。请向所有者索取新链接。",
   "publicEditing": "共享文档。知道此链接的任何人都可以编辑。",
+  "switchToLightMode": "切换到浅色模式",
+  "switchToDarkMode": "切换到深色模式",
   "publicViewing": "共享文档。仅供查看。",
-  "editRevoked": "此链接已不再允许编辑。您的最新更改未保存，请复制所需内容。"
+  "editRevoked": "此链接已不再允许编辑。您的最新更改未保存，请复制所需内容。",
+  "versionHistory": "版本历史",
+  "close": "关闭",
+  "restoreVersion": "恢复此版本",
+  "versionRestored": "版本已恢复",
+  "restoreFailed": "无法恢复此版本。请重新加载页面后重试。",
+  "historyFailed": "无法加载版本历史",
+  "historyEmpty": "暂无历史记录。今后所做的更改将显示在这里。",
+  "publicLinkEditor": "使用公开链接的人",
+  "unknownEditor": "未知",
+  "currentVersion": "当前",
+  "restoredFrom": "恢复自"
 }
