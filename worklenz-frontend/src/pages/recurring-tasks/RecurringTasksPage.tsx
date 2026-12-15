@@ -59,27 +59,29 @@ const RecurringTasksPage: React.FC = () => {
   const [sortOrder, setSortOrder] = React.useState<'asc' | 'desc'>('asc');
   const [selectedPriorityIds, setSelectedPriorityIds] = React.useState<string[]>([]);
   const fetchRequestIdRef = React.useRef(0);
+  // Id of a foreground (loading-skeleton) fetch whose replacement rows haven't landed yet.
   const foregroundFetchRequestIdRef = React.useRef<number | null>(null);
-  const silentRefreshSupersededForegroundRef = React.useRef(false);
+  // Socket patches applied locally, ordered by seq, so a GET that started before a
+  // patch can't revert the patched row when it resolves.
+  const patchSeqRef = React.useRef(0);
+  const patchLogRef = React.useRef<Array<{ seq: number; taskId: string; updates: Partial<IRecurringTaskRow> }>>([]);
+  const inflightFetchCountRef = React.useRef(0);
 
   const fetchTasks = React.useCallback(
     async (currentPage: number, currentPageSize: number, options?: { silent?: boolean }) => {
       const requestId = ++fetchRequestIdRef.current;
       if (!hasBusinessAccess) {
         foregroundFetchRequestIdRef.current = null;
-        silentRefreshSupersededForegroundRef.current = false;
         setLoading(false);
         return;
       }
-      if (options?.silent) {
-        if (foregroundFetchRequestIdRef.current !== null) {
-          silentRefreshSupersededForegroundRef.current = true;
-        }
-      } else {
+      const startSeq = patchSeqRef.current;
+      inflightFetchCountRef.current += 1;
+      if (!options?.silent) {
         foregroundFetchRequestIdRef.current = requestId;
-        silentRefreshSupersededForegroundRef.current = false;
+        setLoading(true);
       }
-      setLoading(!options?.silent);
+      // A silent refresh never touches `loading`, so a pending foreground fetch keeps its skeleton.
       try {
         const res = await recurringTasksListApiService.getRecurringTasks({
           index: currentPage,
@@ -93,23 +95,37 @@ const RecurringTasksPage: React.FC = () => {
           order: sortOrder,
         });
         if (requestId === fetchRequestIdRef.current && res.done) {
-          setTasks(res.body.data || []);
+          // Re-apply socket patches that arrived after this request started.
+          const newer = patchLogRef.current.filter(entry => entry.seq > startSeq);
+          let rows = res.body.data || [];
+          if (newer.length) {
+            rows = rows.map(row =>
+              newer.reduce(
+                (acc, entry) => (entry.taskId === acc.id ? { ...acc, ...entry.updates } : acc),
+                row
+              )
+            );
+          }
+          setTasks(rows);
           setTotal(res.body.total || 0);
+          // Replacement landed: foreground ownership is retired.
+          foregroundFetchRequestIdRef.current = null;
         }
       } catch {
         if (
           requestId === fetchRequestIdRef.current &&
-          (!options?.silent || silentRefreshSupersededForegroundRef.current)
+          (!options?.silent || foregroundFetchRequestIdRef.current !== null)
         ) {
           setTasks([]);
           setTotal(0);
         }
       } finally {
-        if (foregroundFetchRequestIdRef.current === requestId) {
-          foregroundFetchRequestIdRef.current = null;
+        inflightFetchCountRef.current -= 1;
+        if (inflightFetchCountRef.current === 0) {
+          patchLogRef.current = [];
         }
         if (requestId === fetchRequestIdRef.current) {
-          silentRefreshSupersededForegroundRef.current = false;
+          foregroundFetchRequestIdRef.current = null;
           setLoading(false);
         }
       }
@@ -132,6 +148,9 @@ const RecurringTasksPage: React.FC = () => {
 
   const patchTask = React.useCallback(
     (taskId: string, updates: Partial<IRecurringTaskRow>) => {
+      if (inflightFetchCountRef.current > 0) {
+        patchLogRef.current.push({ seq: ++patchSeqRef.current, taskId, updates });
+      }
       setTasks(prev => prev.map(task => (task.id === taskId ? { ...task, ...updates } : task)));
     },
     []
@@ -230,23 +249,25 @@ const RecurringTasksPage: React.FC = () => {
     wasShowingDrawerRef.current = showTaskDrawer;
   }, [showTaskDrawer, selectedDrawerTaskId, fetchTasks]);
 
+  // Fires when a schedule PUT completes — including after the drawer was closed, in
+  // which case the close-triggered refresh may have fetched before the PUT landed.
+  const fetchTasksRef = React.useRef(fetchTasks);
+  React.useEffect(() => {
+    fetchTasksRef.current = fetchTasks;
+  }, [fetchTasks]);
+
   React.useEffect(() => {
     const handleScheduleUpdated = (event: Event) => {
       const { taskId } = (event as CustomEvent<{ taskId?: string }>).detail || {};
-      if (
-        !taskId ||
-        (!tasksRef.current.some(task => task.id === taskId) && taskId !== selectedDrawerTaskId)
-      ) {
-        return;
-      }
-      fetchTasks(pageRef.current, pageSizeRef.current, { silent: true });
+      if (!taskId || !tasksRef.current.some(task => task.id === taskId)) return;
+      fetchTasksRef.current(pageRef.current, pageSizeRef.current, { silent: true });
     };
 
     document.addEventListener(TASK_RECURRING_SCHEDULE_UPDATED_EVENT, handleScheduleUpdated);
     return () => {
       document.removeEventListener(TASK_RECURRING_SCHEDULE_UPDATED_EVENT, handleScheduleUpdated);
     };
-  }, [fetchTasks, selectedDrawerTaskId]);
+  }, []);
 
   const handlePageChange = (newPage: number, newPageSize: number) => {
     setPage(newPage);
