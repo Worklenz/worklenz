@@ -23,7 +23,10 @@ export async function on_join_or_leave_document_room(
 ) {
   let parsed: { id?: string | null; type?: string } = {};
   try {
-    parsed = typeof data === "string" ? JSON.parse(data) : data || {};
+    const value = typeof data === "string" ? JSON.parse(data) : data;
+    // Client input: "null", numbers and arrays parse fine but have no usable fields.
+    if (!value || typeof value !== "object" || Array.isArray(value)) return;
+    parsed = value;
   } catch {
     return;
   }
@@ -34,7 +37,11 @@ export async function on_join_or_leave_document_room(
   const room = documentRoomName(documentId);
 
   if (parsed.type !== "join") {
-    await socket.leave(room);
+    try {
+      await socket.leave(room);
+    } catch (error) {
+      log_error(`Error leaving document room: ${error}`);
+    }
     return;
   }
 
