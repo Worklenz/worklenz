@@ -30,6 +30,32 @@ function getEnabledAddonIds(env?: Record<string, string>): string[] {
   );
 }
 
+/** Branding favicon files shipped inside an addon (manifest.branding.faviconFile). */
+function findBrandingFavicons(env?: Record<string, string>): { url: string; file: string }[] {
+  const out: { url: string; file: string }[] = [];
+  for (const addonId of getEnabledAddonIds(env)) {
+    const dirs = [
+      path.resolve(process.cwd(), '../addons/worklenz-addons', addonId),
+      path.resolve(process.cwd(), 'addons/worklenz-addons', addonId),
+      path.resolve(__dirname, '../addons/worklenz-addons', addonId),
+      path.resolve(process.cwd(), '../addons', addonId),
+      path.resolve(__dirname, '../addons', addonId),
+    ];
+    const dir = dirs.find((d) => fs.existsSync(path.join(d, 'manifest.json')));
+    if (!dir) continue;
+    try {
+      const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf-8'));
+      const rel = manifest.branding?.faviconFile;
+      if (!rel) continue;
+      const file = path.resolve(dir, rel);
+      if (file.startsWith(dir + path.sep) && fs.existsSync(file)) {
+        out.push({ url: `/branding/${path.basename(file)}`, file });
+      }
+    } catch {}
+  }
+  return out;
+}
+
 export function addonsPlugin(env?: Record<string, string>): Plugin {
   const virtualModuleId = 'virtual:addons-registry';
   const resolvedVirtualModuleId = '\0' + virtualModuleId;
@@ -40,9 +66,15 @@ export function addonsPlugin(env?: Record<string, string>): Plugin {
     transformIndexHtml(html) {
       const enabledAddonIds = getEnabledAddonIds(env);
       let appTitle = env?.VITE_APP_TITLE || process.env.VITE_APP_TITLE;
+      // The stock .env.example ships the default title; let addon branding replace it.
+      if (appTitle === 'Worklenz') appTitle = undefined;
       let faviconUrl = env?.VITE_FAVICON_URL || process.env.VITE_FAVICON_URL;
 
-      if (!appTitle || !faviconUrl) {
+      if (!faviconUrl) {
+        faviconUrl = findBrandingFavicons(env)[0]?.url;
+      }
+
+      if (!appTitle) {
         for (const addonId of enabledAddonIds) {
           const manifestCandidates = [
             path.resolve(process.cwd(), '../addons/worklenz-addons', addonId, 'manifest.json'),
@@ -81,6 +113,24 @@ export function addonsPlugin(env?: Record<string, string>): Plugin {
         transformed = transformed.replace(/<link rel="apple-touch-icon" sizes=".*?" href=".*?" \/>/gi, (m) => m.replace(/href=".*?"/, `href="${faviconUrl}"`));
       }
       return transformed;
+    },
+    generateBundle() {
+      for (const { url, file } of findBrandingFavicons(env)) {
+        this.emitFile({
+          type: 'asset',
+          fileName: url.slice(1),
+          source: fs.readFileSync(file),
+        });
+      }
+    },
+    configureServer(server) {
+      const icons = findBrandingFavicons(env);
+      server.middlewares.use((req, res, next) => {
+        const hit = icons.find((i) => req.url?.split('?')[0] === i.url);
+        if (!hit) return next();
+        res.setHeader('Content-Type', 'image/x-icon');
+        res.end(fs.readFileSync(hit.file));
+      });
     },
     async resolveId(id, importer, options) {
       if (id === virtualModuleId) {
