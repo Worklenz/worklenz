@@ -214,7 +214,8 @@ async function writeTimeLogAudit(activityLog: IActivityLog): Promise<void> {
       default: {
         eventType = AUDIT_EVENT_TYPE.TIME_LOG_UPDATED.id;
         if (isMove) {
-          description = `Time log ${activityLog.next_string === "moved_to" ? "moved to" : "moved from"} task "${context.taskName}"`;
+          // "moved_to" is recorded on the task the log LEFT; "moved_from" on the task it ARRIVED at.
+          description = `Time log ${activityLog.next_string === "moved_to" ? "moved from" : "moved to"} task "${context.taskName}"`;
         } else {
           const duration = formatSecondsValue(activityLog.new_value ?? null) ?? "a new duration";
           description = `Updated a time log on task "${context.taskName}" to ${duration}`;

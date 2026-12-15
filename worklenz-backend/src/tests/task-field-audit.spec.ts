@@ -299,8 +299,23 @@ describe("mirrorTimeLogToAuditLog", () => {
     expect(mockedLogAuditEvent).toHaveBeenCalledWith(
       expect.objectContaining({
         eventType: AUDIT_EVENT_TYPE.TIME_LOG_UPDATED.id,
-        description: 'Time log moved to task "Fix login bug"',
+        description: 'Time log moved from task "Fix login bug"',
       })
+    );
+  });
+
+  it("describes the destination side of a move as moved to", async () => {
+    mirrorTimeLogToAuditLog({
+      ...baseLog,
+      log_type: IActivityLogChangeType.UPDATE,
+      old_value: "task-1",
+      new_value: "60",
+      next_string: "moved_from",
+    });
+    await flush();
+
+    expect(mockedLogAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({ description: 'Time log moved to task "Fix login bug"' })
     );
   });
 
