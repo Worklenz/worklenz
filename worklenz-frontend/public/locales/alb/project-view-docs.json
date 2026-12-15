@@ -65,6 +65,7 @@
   "retry": "Provo përsëri",
   "conflictShort": "Duhet ringarkim",
   "conflictTitle": "Kjo faqe u përditësua",
+  "pageDeletedByOther": "Kjo faqe u fshi nga dikush tjetër",
   "conflictDescription": "{{name}} ruajti një version më të ri. Ringarko për ta parë. Ndryshimet e paruajtura mbeten në këtë skedë deri sa të ringarkosh.",
   "someoneElse": "dikush tjetër",
   "reload": "Ringarko",

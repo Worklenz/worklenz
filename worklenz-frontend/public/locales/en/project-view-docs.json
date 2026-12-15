@@ -65,6 +65,7 @@
   "retry": "Retry",
   "conflictShort": "Needs reload",
   "conflictTitle": "This page was updated",
+  "pageDeletedByOther": "This page was deleted by someone else",
   "conflictDescription": "{{name}} saved a newer version. Reload to see it. Your unsaved changes stay in this tab until you reload.",
   "someoneElse": "someone else",
   "reload": "Reload",

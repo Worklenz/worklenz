@@ -260,6 +260,7 @@ const ProjectViewDocsContent = () => {
     isClean: () => !hasUnsaved(),
     onApply: document => applyDocument(document, markCleanRef.current),
     onConflict: setConflictDocument,
+    onDeleted: () => message.warning(t('pageDeletedByOther', { defaultValue: 'This page was deleted by someone else' })),
   });
 
   const handleTitleChange = (value: string) => {

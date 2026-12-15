@@ -895,6 +895,10 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
       return res.status(404).send(new ServerResponse(false, null, "Document not found"));
     }
 
+    for (const row of result.rows as Array<{ id: string }>) {
+      IO.emitToRoom(documentRoomName(row.id), SocketEvents.DOCUMENT_UPDATED, { documentId: row.id, deleted: true });
+    }
+
     return res.status(200).send(new ServerResponse(true, {
       id: documentId,
       deleted_ids: result.rows.map((row: { id: string }) => row.id),

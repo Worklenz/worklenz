@@ -65,6 +65,7 @@
   "retry": "Erneut versuchen",
   "conflictShort": "Neu laden erforderlich",
   "conflictTitle": "Diese Seite wurde aktualisiert",
+  "pageDeletedByOther": "Diese Seite wurde von jemand anderem gelöscht",
   "conflictDescription": "{{name}} hat eine neuere Version gespeichert. Lade neu, um sie zu sehen. Deine ungespeicherten Änderungen bleiben in diesem Tab, bis du neu lädst.",
   "someoneElse": "jemand anderes",
   "reload": "Neu laden",

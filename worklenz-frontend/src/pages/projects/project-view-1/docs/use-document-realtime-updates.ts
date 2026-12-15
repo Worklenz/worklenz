@@ -7,6 +7,7 @@ import { IProjectDocument } from '@/types/project/project-documents.types';
 interface DocumentUpdatedSocketPayload {
   documentId?: string;
   updatedAt?: string;
+  deleted?: boolean;
 }
 
 interface RealtimeHandlers {
@@ -18,6 +19,8 @@ interface RealtimeHandlers {
   onApply: (document: IProjectDocument) => void;
   /** Local copy has unsaved edits: surface the "This page was updated" alert. */
   onConflict: (document: IProjectDocument) => void;
+  /** Another collaborator deleted this page. */
+  onDeleted?: () => void;
 }
 
 /**
@@ -37,6 +40,10 @@ export const useDocumentRealtimeUpdates = (documentId: string | null, handlers: 
 
     const handleDocumentUpdated = async (payload?: DocumentUpdatedSocketPayload) => {
       if (payload?.documentId !== documentId) return;
+      if (payload.deleted) {
+        handlersRef.current.onDeleted?.();
+        return;
+      }
       if (payload.updatedAt && payload.updatedAt === handlersRef.current.getKnownUpdatedAt()) return;
       try {
         const response = await projectDocumentsApiService.getById(documentId);
