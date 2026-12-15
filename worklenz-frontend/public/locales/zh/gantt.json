@@ -2,6 +2,8 @@
   "backlogGroupName": "积压",
   "task": {
     "open": "打开",
+    "dependencyHiddenTask": "关联到未显示的任务：{{name}}",
+    "unknownTask": "未知任务",
     "clickViewPhaseDetails": "点击查看阶段详情",
     "clickNavigateTimeline": "点击导航到时间线中的任务",
     "clickTimelineSetDates": "点击时间线为此任务设置日期",

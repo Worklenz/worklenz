@@ -2,6 +2,8 @@
   "backlogGroupName": "Zaległości",
   "task": {
     "open": "Otwórz",
+    "dependencyHiddenTask": "Powiązane z zadaniem, które nie jest wyświetlane: {{name}}",
+    "unknownTask": "nieznane zadanie",
     "clickViewPhaseDetails": "Kliknij, aby wyświetlić szczegóły fazy",
     "clickNavigateTimeline": "Kliknij, aby przejść do zadania na osi czasu",
     "clickTimelineSetDates": "Kliknij oś czasu, aby ustawić daty tego zadania",

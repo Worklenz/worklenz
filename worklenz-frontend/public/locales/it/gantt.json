@@ -2,6 +2,8 @@
   "backlogGroupName": "Backlog",
   "task": {
     "open": "Apri",
+    "dependencyHiddenTask": "Collegata a un'attività non visualizzata: {{name}}",
+    "unknownTask": "attività sconosciuta",
     "clickViewPhaseDetails": "Fai clic per visualizzare i dettagli della fase",
     "clickNavigateTimeline": "Fai clic per raggiungere l’attività nella cronologia",
     "clickTimelineSetDates": "Fai clic sulla cronologia per impostare le date di questa attività",

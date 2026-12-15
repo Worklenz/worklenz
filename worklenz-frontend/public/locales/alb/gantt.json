@@ -2,6 +2,8 @@
   "backlogGroupName": "Mbështetja",
   "task": {
     "open": "Hap",
+    "dependencyHiddenTask": "I lidhur me një detyrë që nuk shfaqet: {{name}}",
+    "unknownTask": "detyrë e panjohur",
     "clickViewPhaseDetails": "Kliko për të parë detajet e fazës",
     "clickNavigateTimeline": "Kliko për të naviguar te detyra në rrjedhën kohore",
     "clickTimelineSetDates": "Kliko në rrjedhën kohore për të vendosur datat për këtë detyrë",

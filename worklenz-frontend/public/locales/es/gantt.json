@@ -2,6 +2,8 @@
   "backlogGroupName": "Trabajo pendiente",
   "task": {
     "open": "Abrir",
+    "dependencyHiddenTask": "Vinculada a una tarea que no se muestra: {{name}}",
+    "unknownTask": "tarea desconocida",
     "clickViewPhaseDetails": "Haz clic para ver los detalles de la fase",
     "clickNavigateTimeline": "Haz clic para navegar a la tarea en la línea de tiempo",
     "clickTimelineSetDates": "Haz clic en la línea de tiempo para establecer fechas para esta tarea",

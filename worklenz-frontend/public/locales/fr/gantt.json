@@ -2,6 +2,8 @@
   "backlogGroupName": "Carnet de commandes",
   "task": {
     "open": "Ouvert",
+    "dependencyHiddenTask": "Liée à une tâche non affichée : {{name}}",
+    "unknownTask": "tâche inconnue",
     "clickViewPhaseDetails": "Cliquez pour voir les détails de la phase",
     "clickNavigateTimeline": "Cliquez pour accéder à la tâche dans la chronologie",
     "clickTimelineSetDates": "Cliquez sur la chronologie pour définir les dates de cette tâche",

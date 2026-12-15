@@ -2,6 +2,8 @@
   "backlogGroupName": "Rückstand",
   "task": {
     "open": "Öffnen",
+    "dependencyHiddenTask": "Mit einer nicht angezeigten Aufgabe verknüpft: {{name}}",
+    "unknownTask": "unbekannte Aufgabe",
     "clickViewPhaseDetails": "Klicken Sie, um Phasendetails anzuzeigen",
     "clickNavigateTimeline": "Klicken Sie, um zur Aufgabe in der Zeitleiste zu navigieren",
     "clickTimelineSetDates": "Klicken Sie auf die Zeitleiste, um Daten für diese Aufgabe festzulegen",

@@ -2,6 +2,8 @@
   "backlogGroupName": "Pendências",
   "task": {
     "open": "Abrir",
+    "dependencyHiddenTask": "Vinculada a uma tarefa que não é exibida: {{name}}",
+    "unknownTask": "tarefa desconhecida",
     "clickViewPhaseDetails": "Clique para ver detalhes da fase",
     "clickNavigateTimeline": "Clique para navegar para a tarefa na linha do tempo",
     "clickTimelineSetDates": "Clique na linha do tempo para definir datas para esta tarefa",
