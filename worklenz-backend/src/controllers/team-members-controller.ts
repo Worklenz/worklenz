@@ -45,6 +45,7 @@ import {
 import { hasTeamMemberManagementAccess } from "../shared/organization-permissions";
 import { canManageTeamMemberViaProjectPermission } from "../shared/project-access";
 import { isValidUuid } from "../shared/validation-helpers";
+import { buildTeamMemberListFilters } from "../shared/team-member-list-filters";
 import { NotificationsService } from "../services/notifications/notifications.service";
 import {
   clearPmAccessForTeamMember,
@@ -764,10 +765,6 @@ export default class TeamMembersController extends WorklenzControllerBase {
     req: IWorkLenzRequest,
     res: IWorkLenzResponse,
   ): Promise<IWorkLenzResponse> {
-    // team_id is $1, search params start at $2 (isMemberFilter=true puts search before team_id condition)
-    const { searchQuery, searchParams, sortField, sortOrder, size, offset } =
-      this.toPaginationOptions(req.query, ["u.name", "u.email"], true, 2);
-
     // Map frontend field names to actual sortable columns.
     // We sort inside the subquery, so we must use the real column expressions, not the
     // aliases (PostgreSQL doesn't allow aliases in ORDER BY within the same SELECT).
@@ -777,6 +774,12 @@ export default class TeamMembersController extends WorklenzControllerBase {
     const teamMemberEmailExpr =
       "(SELECT email FROM team_member_info_view WHERE team_member_info_view.team_member_id = team_members.id)";
     const teamMemberEmailLowerExpr = `LOWER(${teamMemberEmailExpr})`;
+    // team_id is $1, search params start at $2 (isMemberFilter=true puts search before team_id condition).
+    // Search the same name and email the list displays: they come from the view, which
+    // covers pending invitees that have no users row yet.
+    const { searchQuery, searchParams, sortField, sortOrder, size, offset } =
+      this.toPaginationOptions(req.query, [teamMemberNameExpr, teamMemberEmailExpr], true, 2);
+
     const fieldMapping: Record<string, string> = {
       name: teamMemberNameLowerExpr,
       email: teamMemberEmailLowerExpr,
@@ -790,7 +793,7 @@ export default class TeamMembersController extends WorklenzControllerBase {
       // Lead role is also created with admin_role = TRUE; the name literal is the only
       // way to tell it apart from the Admin role.
       // Keep these levels in sync with ROLE_LEVELS in
-      // worklenz-frontend/src/pages/settings/team-members/team-members-settings.tsx —
+      // worklenz-frontend/src/pages/settings/team-members/utils/team-member-sort.ts —
       // the ELSE branch (4) is the shared fallback for unknown/custom roles.
       role_level:
         "(CASE " +
@@ -800,6 +803,10 @@ export default class TeamMembersController extends WorklenzControllerBase {
         "ELSE 4 END)",
       projects_count:
         "(SELECT COUNT(*) FROM project_members WHERE team_member_id = team_members.id)",
+      department_name:
+        "(SELECT LOWER(name) FROM departments WHERE id = team_members.department_id)",
+      practice_name:
+        "(SELECT LOWER(name) FROM practices WHERE id = team_members.practice_id)",
       active: "active",
       is_owner:
         "(CASE WHEN user_id = (SELECT user_id FROM teams WHERE id = $1) THEN TRUE ELSE FALSE END)",
@@ -816,16 +823,21 @@ export default class TeamMembersController extends WorklenzControllerBase {
     // keeps the JOIN well-formed when a mapped value contains more than one expression.)
     // Only known fields are honoured - an unmapped/blank field is dropped here and the
     // safe default below takes over, so a raw query param can never reach ORDER BY.
+    // Members without a department or practice go last in either direction.
+    const nullsLastFields = ["department_name", "practice_name"];
     const orderByParts = sortFields
-      .map((field) => fieldMapping[field as string])
-      .filter((expr): expr is string => Boolean(expr))
-      .map((expr) => `${expr} ${sortOrder}`);
+      .filter((field) => Boolean(fieldMapping[field as string]))
+      .map((field) => {
+        const nulls = nullsLastFields.includes(field as string) ? " NULLS LAST" : "";
+        return `${fieldMapping[field as string]} ${sortOrder}${nulls}`;
+      });
 
     // A role-level sort groups by level in the requested direction and then keeps names
     // alphabetical inside each group. The tiebreaker is pinned to ASC on purpose: it
     // mirrors the frontend re-sort (sortTeamMembersByRole) applied after inline
     // role/name edits, so those edits never jump rows between groups.
-    if (sortFields.includes("role_level")) {
+    // Department and practice sorts use the same tiebreaker.
+    if (sortFields.some((field) => ["role_level", ...nullsLastFields].includes(field as string))) {
       orderByParts.push(`${teamMemberNameLowerExpr} ASC`);
     }
 
@@ -837,6 +849,12 @@ export default class TeamMembersController extends WorklenzControllerBase {
 
     const paginate =
       req.query.all !== "true" ? `LIMIT ${size} OFFSET ${offset}` : "";
+
+    const filters = buildTeamMemberListFilters(
+      req.query,
+      fieldMapping.role_level,
+      2 + searchParams.length,
+    );
 
     const q = `
       SELECT COUNT(*) AS total,
@@ -879,7 +897,7 @@ export default class TeamMembersController extends WorklenzControllerBase {
                               AS can_create_projects_from_templates
                     FROM team_members
                            LEFT JOIN users u ON team_members.user_id = u.id
-                    WHERE ${searchQuery} team_id = $1
+                    WHERE ${searchQuery} team_id = $1 ${filters.sql}
                       AND NOT EXISTS(
                             SELECT 1
                             FROM project_members pm_guest
@@ -899,7 +917,7 @@ export default class TeamMembersController extends WorklenzControllerBase {
                     ORDER BY ${mappedSortField} ${paginate}) t) AS data
       FROM team_members
              LEFT JOIN users u ON team_members.user_id = u.id
-      WHERE ${searchQuery} team_id = $1
+      WHERE ${searchQuery} team_id = $1 ${filters.sql}
         AND NOT EXISTS(
               SELECT 1
               FROM project_members pm_guest
@@ -920,6 +938,7 @@ export default class TeamMembersController extends WorklenzControllerBase {
     const result = await db.query(q, [
       req.user?.team_id || null,
       ...searchParams,
+      ...filters.params,
     ]);
     const [members] = result.rows;
 

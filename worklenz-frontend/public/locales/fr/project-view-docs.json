@@ -42,6 +42,7 @@
   "underline": "Souligné",
   "strike": "Barré",
   "inlineCode": "Code en ligne",
+  "clearFormatting": "Effacer la mise en forme",
   "heading1": "Titre 1",
   "heading2": "Titre 2",
   "heading3": "Titre 3",
@@ -149,6 +150,19 @@
   "linkUnavailable": "Ce lien n’est pas disponible",
   "linkUnavailableHelp": "Il a peut-être expiré ou été désactivé. Demandez un nouveau lien au propriétaire.",
   "publicEditing": "Document partagé. Toute personne disposant de ce lien peut le modifier.",
+  "switchToLightMode": "Passer en mode clair",
+  "switchToDarkMode": "Passer en mode sombre",
   "publicViewing": "Document partagé. Lecture seule.",
-  "editRevoked": "Ce lien ne permet plus la modification. Vos derniers changements n’ont pas été enregistrés ; copiez ce dont vous avez besoin."
+  "editRevoked": "Ce lien ne permet plus la modification. Vos derniers changements n’ont pas été enregistrés ; copiez ce dont vous avez besoin.",
+  "versionHistory": "Historique des versions",
+  "close": "Fermer",
+  "restoreVersion": "Restaurer cette version",
+  "versionRestored": "Version restaurée",
+  "restoreFailed": "Impossible de restaurer cette version. Rechargez la page et réessayez.",
+  "historyFailed": "Impossible de charger l'historique des versions",
+  "historyEmpty": "Pas encore d'historique. Les modifications apportées à partir de maintenant apparaîtront ici.",
+  "publicLinkEditor": "Une personne disposant du lien public",
+  "unknownEditor": "Inconnu",
+  "currentVersion": "Actuelle",
+  "restoredFrom": "Restaurée depuis"
 }

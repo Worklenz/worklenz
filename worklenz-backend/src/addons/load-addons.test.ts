@@ -24,11 +24,11 @@ describe("resolveAddonDir", () => {
     expect(resolveAddonDir("test-addon")).toBe(addonDir);
   });
 
-  it("prefers a directly installed add-on", () => {
-    const direct = path.join(root, "addons", "test-addon");
-    fs.mkdirSync(direct, { recursive: true });
-    fs.mkdirSync(path.join(root, "addons", "worklenz-addons", "test-addon"), { recursive: true });
-    expect(resolveAddonDir("test-addon")).toBe(direct);
+  it("prefers the separate nested add-ons repository", () => {
+    const nested = path.join(root, "addons", "worklenz-addons", "test-addon");
+    fs.mkdirSync(path.join(root, "addons", "test-addon"), { recursive: true });
+    fs.mkdirSync(nested, { recursive: true });
+    expect(resolveAddonDir("test-addon")).toBe(nested);
   });
 
   it("returns null for a missing add-on", () => {

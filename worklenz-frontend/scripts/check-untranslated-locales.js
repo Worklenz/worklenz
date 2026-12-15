@@ -207,15 +207,17 @@ const LANGUAGE_SOURCE_VALUES = {
     // Same spelling as English; correct French for export format / schedule status.
     'Format',
     'Active',
+    'Options',
     // Color names spelled the same in French.
     'Cyan',
     'Orange',
     'Magenta',
+    'Type',
   ]),
   // Color names that are identical in these languages.
   alb: new Set(['Magenta']),
   de: new Set(['Portal', 'Portfolio', 'Link', 'Cyan', 'Orange', 'Magenta', 'Format']),
-  es: new Set(['Portal', 'Magenta']),
+  es: new Set(['Portal', 'Magenta', 'Personal']),
   pt: new Set(['Portal', 'Link', 'Magenta']),
   pl: new Set(['Link', 'Magenta', 'Portfolio', 'Format']),
   // Product names, technical terms and example names also used in Italian.

@@ -92,7 +92,7 @@
   "manage": "Gestionar",
   "aiAssistants": {
     "title": "Asistentes de IA (MCP)",
-    "description": "Conecta Claude, Cursor y otros asistentes de IA compatibles con MCP y gestiona el acceso activo del espacio de trabajo.",
+    "description": "Conecta Claude, ChatGPT y otros asistentes de IA compatibles con MCP y gestiona el acceso activo del espacio de trabajo.",
     "checkingStatus": "Comprobando estado",
     "statusUnavailable": "Estado no disponible",
     "guestUnavailable": "No disponible para invitados",
