@@ -150,5 +150,10 @@ export const useDocsAutosave = (
     return !!payload && fingerprint(payload.title, payload.content) !== savedFingerprintRef.current;
   }, []);
 
-  return { saveState, schedule, flush, retry, markClean, touchSaved, hasUnsaved };
+  /** Resolves once any save already in flight has finished. Starts no new save. */
+  const settled = useCallback(async () => {
+    while (inFlightRef.current) await inFlightRef.current;
+  }, []);
+
+  return { saveState, schedule, flush, retry, markClean, touchSaved, hasUnsaved, settled };
 };

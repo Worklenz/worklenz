@@ -141,7 +141,7 @@ const TeamDocsContent = () => {
     setConflictDocument(document);
   }, []);
 
-  const { saveState, schedule, flush, retry, markClean, touchSaved, hasUnsaved } = useDocsAutosave(handleSaved, handleConflict);
+  const { saveState, schedule, flush, retry, markClean, touchSaved, hasUnsaved, settled } = useDocsAutosave(handleSaved, handleConflict);
   const markCleanRef = useRef(markClean);
   markCleanRef.current = markClean;
 
@@ -297,8 +297,13 @@ const TeamDocsContent = () => {
 
   useDocumentRealtimeUpdates(active?.id || null, {
     getKnownUpdatedAt: () => activeRef.current?.updated_at,
+    settled,
     isClean: () => !hasUnsaved(),
-    onApply: document => applyDocument(document, markCleanRef.current),
+    onApply: document => {
+      applyDocument(document, markCleanRef.current);
+      // The editor only reads `content` on mount, so remount it to show the remote body.
+      setReloadToken(value => value + 1);
+    },
     onConflict: setConflictDocument,
     onDeleted: () => message.warning(t('pageDeletedByOther', { defaultValue: 'This page was deleted by someone else' })),
   });

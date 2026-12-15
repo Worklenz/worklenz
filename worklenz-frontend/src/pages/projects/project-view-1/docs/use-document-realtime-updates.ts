@@ -13,6 +13,8 @@ interface DocumentUpdatedSocketPayload {
 interface RealtimeHandlers {
   /** `updated_at` of the version this client currently holds. */
   getKnownUpdatedAt: () => string | null | undefined;
+  /** Resolves when a save already in flight has finished (its own echo must not look like a conflict). */
+  settled: () => Promise<void>;
   /** True when there are no unsaved local edits. */
   isClean: () => boolean;
   /** Local copy is clean: adopt the newer remote document. */
@@ -37,6 +39,8 @@ export const useDocumentRealtimeUpdates = (documentId: string | null, handlers: 
   useEffect(() => {
     if (!socket || !connected || !documentId) return;
     let cancelled = false;
+    // Only the newest notification may touch state; older responses can arrive out of order.
+    let generation = 0;
 
     const handleDocumentUpdated = async (payload?: DocumentUpdatedSocketPayload) => {
       if (payload?.documentId !== documentId) return;
@@ -45,11 +49,14 @@ export const useDocumentRealtimeUpdates = (documentId: string | null, handlers: 
         return;
       }
       if (payload.updatedAt && payload.updatedAt === handlersRef.current.getKnownUpdatedAt()) return;
+      const current = ++generation;
       try {
         const response = await projectDocumentsApiService.getById(documentId);
         const latest = response.body;
-        if (cancelled || !latest || latest.id !== documentId) return;
+        if (cancelled || current !== generation || !latest || latest.id !== documentId) return;
         const h = handlersRef.current;
+        await h.settled();
+        if (cancelled || current !== generation) return;
         if (latest.updated_at === h.getKnownUpdatedAt()) return;
         if (h.isClean()) h.onApply(latest);
         else h.onConflict(latest);

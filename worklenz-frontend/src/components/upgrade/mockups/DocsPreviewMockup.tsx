@@ -114,6 +114,10 @@ const DocsPreviewMockup: React.FC = () => {
 
   return (
     <Flex
+      // Decorative preview: keep every control out of the keyboard focus order.
+      ref={node => {
+        node?.setAttribute('inert', '');
+      }}
       style={{
         height: '100%',
         minHeight: 520,
