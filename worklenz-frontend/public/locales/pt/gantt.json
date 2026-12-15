@@ -112,8 +112,8 @@
   "noUnscheduledTasks": "Nenhuma tarefa não agendada disponível.",
   "statusReorderSameCategory": "Os estados só podem ser reordenados dentro da mesma categoria.",
   "projectDateMarkers": {
-    "start": "Project start · {{date}}",
-    "end": "Project end · {{date}}"
+    "start": "Início do projeto – {{date}}",
+    "end": "Fim do projeto – {{date}}"
   },
   "layout": {
     "button": "Layout",
@@ -131,29 +131,29 @@
     "lockedTitle": "Plano Business necessário",
     "lockedDescription": "As opções de layout do roadmap estão disponíveis no plano Business.",
     "upgradeToBusiness": "Fazer upgrade para Business",
-    "saved": "Layout saved",
-    "saveFailed": "Could not save the layout",
-    "undone": "Last save undone",
-    "undoFailed": "Could not undo the last save",
-    "previewOnly": "You can preview changes here, but only the tab owner or a project manager can save them. Your preview is discarded when you leave this tab.",
-    "save": "Save",
-    "undo": "Undo last save",
-    "undoHint": "Restore the previous saved layout for everyone",
+    "saved": "Layout guardado",
+    "saveFailed": "Não foi possível guardar o layout",
+    "undone": "Último guardar anulado",
+    "undoFailed": "Não foi possível anular o último guardar",
+    "previewOnly": "Pode pré-visualizar as alterações aqui, mas apenas o proprietário do separador ou um gestor de projeto as pode guardar. A pré-visualização é descartada ao sair deste separador.",
+    "save": "Guardar",
+    "undo": "Anular último guardar",
+    "undoHint": "Restaurar o layout guardado anterior para todos",
     "builtInTabName": "Roadmap",
     "saveAsNew": {
-      "button": "Save as new tab",
-      "title": "Save as new tab",
-      "ok": "Create tab",
+      "button": "Guardar como novo separador",
+      "title": "Guardar como novo separador",
+      "ok": "Criar separador",
       "cancel": "Cancel",
-      "sharedNote": "This tab will be visible to the whole project.",
-      "personalNote": "Only you will see this tab.",
-      "nameLabel": "Tab name",
-      "namePlaceholder": "e.g. By priority",
-      "nameRequired": "Enter a name for the tab.",
-      "nameTooLong": "The name can be at most {{max}} characters.",
-      "nameTaken": "You already have a Roadmap tab with this name.",
-      "failed": "Could not create the tab.",
-      "created": "Tab created"
+      "sharedNote": "Este separador será visível para todo o projeto.",
+      "personalNote": "Só você verá este separador.",
+      "nameLabel": "Nome do separador",
+      "namePlaceholder": "p. ex. Por prioridade",
+      "nameRequired": "Introduza um nome para o separador.",
+      "nameTooLong": "O nome pode ter no máximo {{max}} caracteres.",
+      "nameTaken": "Já tem um separador Roadmap com este nome.",
+      "failed": "Não foi possível criar o separador.",
+      "created": "Separador criado"
     }
   }
 }

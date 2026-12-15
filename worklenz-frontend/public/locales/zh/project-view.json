@@ -477,7 +477,7 @@
   "deleteSavedView": "删除标签页",
   "deleteSavedViewTitle": "删除“{{name}}”？",
   "deleteSavedViewContent": "此标签页将从项目中所有人处移除。任务不会受到影响。",
-  "deletePersonalTabContent": "This tab will be removed. Only you can see it. Tasks are not affected.",
+  "deletePersonalTabContent": "此标签页将被移除。只有您可以看到它。任务不受影响。",
   "deleteSavedViewOk": "删除",
   "NewTab": "新标签页"
 }

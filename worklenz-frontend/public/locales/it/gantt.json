@@ -112,8 +112,8 @@
   "noUnscheduledTasks": "Nessuna attività non pianificata disponibile.",
   "statusReorderSameCategory": "Gli stati possono essere riordinati solo all’interno della stessa categoria.",
   "projectDateMarkers": {
-    "start": "Project start · {{date}}",
-    "end": "Project end · {{date}}"
+    "start": "Inizio progetto – {{date}}",
+    "end": "Fine progetto – {{date}}"
   },
   "layout": {
     "button": "Layout",
@@ -131,29 +131,29 @@
     "lockedTitle": "Piano Business richiesto",
     "lockedDescription": "Le opzioni di layout della roadmap sono disponibili nel piano Business.",
     "upgradeToBusiness": "Passa a Business",
-    "saved": "Layout saved",
-    "saveFailed": "Could not save the layout",
-    "undone": "Last save undone",
-    "undoFailed": "Could not undo the last save",
-    "previewOnly": "You can preview changes here, but only the tab owner or a project manager can save them. Your preview is discarded when you leave this tab.",
-    "save": "Save",
-    "undo": "Undo last save",
-    "undoHint": "Restore the previous saved layout for everyone",
+    "saved": "Layout salvato",
+    "saveFailed": "Impossibile salvare il layout",
+    "undone": "Ultimo salvataggio annullato",
+    "undoFailed": "Impossibile annullare l'ultimo salvataggio",
+    "previewOnly": "Puoi visualizzare l'anteprima delle modifiche qui, ma solo il proprietario della scheda o un project manager può salvarle. L'anteprima viene scartata quando lasci questa scheda.",
+    "save": "Salva",
+    "undo": "Annulla ultimo salvataggio",
+    "undoHint": "Ripristina il layout salvato precedente per tutti",
     "builtInTabName": "Roadmap",
     "saveAsNew": {
-      "button": "Save as new tab",
-      "title": "Save as new tab",
-      "ok": "Create tab",
+      "button": "Salva come nuova scheda",
+      "title": "Salva come nuova scheda",
+      "ok": "Crea scheda",
       "cancel": "Cancel",
-      "sharedNote": "This tab will be visible to the whole project.",
-      "personalNote": "Only you will see this tab.",
-      "nameLabel": "Tab name",
-      "namePlaceholder": "e.g. By priority",
-      "nameRequired": "Enter a name for the tab.",
-      "nameTooLong": "The name can be at most {{max}} characters.",
-      "nameTaken": "You already have a Roadmap tab with this name.",
-      "failed": "Could not create the tab.",
-      "created": "Tab created"
+      "sharedNote": "Questa scheda sarà visibile a tutto il progetto.",
+      "personalNote": "Solo tu vedrai questa scheda.",
+      "nameLabel": "Nome della scheda",
+      "namePlaceholder": "es. Per priorità",
+      "nameRequired": "Inserisci un nome per la scheda.",
+      "nameTooLong": "Il nome può contenere al massimo {{max}} caratteri.",
+      "nameTaken": "Hai già una scheda Roadmap con questo nome.",
+      "failed": "Impossibile creare la scheda.",
+      "created": "Scheda creata"
     }
   }
 }

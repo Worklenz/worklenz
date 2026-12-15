@@ -477,7 +477,7 @@
   "deleteSavedView": "Elimina scheda",
   "deleteSavedViewTitle": "Eliminare \"{{name}}\"?",
   "deleteSavedViewContent": "Questa scheda verrà rimossa per tutti nel progetto. Le attività non sono interessate.",
-  "deletePersonalTabContent": "This tab will be removed. Only you can see it. Tasks are not affected.",
+  "deletePersonalTabContent": "Questa scheda verrà rimossa. Solo tu puoi vederla. Le attività non sono interessate.",
   "deleteSavedViewOk": "Elimina",
   "NewTab": "Nuova scheda"
 }

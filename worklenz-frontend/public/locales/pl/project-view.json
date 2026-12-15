@@ -477,7 +477,7 @@
   "deleteSavedView": "Usuń kartę",
   "deleteSavedViewTitle": "Usunąć „{{name}}”?",
   "deleteSavedViewContent": "Ta karta zostanie usunięta dla wszystkich w projekcie. Zadania nie zostaną zmienione.",
-  "deletePersonalTabContent": "This tab will be removed. Only you can see it. Tasks are not affected.",
+  "deletePersonalTabContent": "Ta karta zostanie usunięta. Widzisz ją tylko ty. Zadania nie zostaną naruszone.",
   "deleteSavedViewOk": "Usuń",
   "NewTab": "Nowa karta"
 }

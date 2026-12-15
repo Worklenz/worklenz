@@ -112,8 +112,8 @@
   "noUnscheduledTasks": "No hay tareas sin programar disponibles.",
   "statusReorderSameCategory": "Los estados solo se pueden reordenar dentro de la misma categoría.",
   "projectDateMarkers": {
-    "start": "Project start · {{date}}",
-    "end": "Project end · {{date}}"
+    "start": "Inicio del proyecto – {{date}}",
+    "end": "Fin del proyecto – {{date}}"
   },
   "layout": {
     "button": "Diseño",
@@ -131,29 +131,29 @@
     "lockedTitle": "Se requiere el plan Business",
     "lockedDescription": "Las opciones de diseño de la hoja de ruta están disponibles en el plan Business.",
     "upgradeToBusiness": "Mejorar a Business",
-    "saved": "Layout saved",
-    "saveFailed": "Could not save the layout",
-    "undone": "Last save undone",
-    "undoFailed": "Could not undo the last save",
-    "previewOnly": "You can preview changes here, but only the tab owner or a project manager can save them. Your preview is discarded when you leave this tab.",
-    "save": "Save",
-    "undo": "Undo last save",
-    "undoHint": "Restore the previous saved layout for everyone",
+    "saved": "Diseño guardado",
+    "saveFailed": "No se pudo guardar el diseño",
+    "undone": "Último guardado deshecho",
+    "undoFailed": "No se pudo deshacer el último guardado",
+    "previewOnly": "Puede previsualizar los cambios aquí, pero solo el propietario de la pestaña o un gestor del proyecto puede guardarlos. Su vista previa se descarta al salir de esta pestaña.",
+    "save": "Guardar",
+    "undo": "Deshacer último guardado",
+    "undoHint": "Restaurar el diseño guardado anterior para todos",
     "builtInTabName": "Roadmap",
     "saveAsNew": {
-      "button": "Save as new tab",
-      "title": "Save as new tab",
-      "ok": "Create tab",
+      "button": "Guardar como nueva pestaña",
+      "title": "Guardar como nueva pestaña",
+      "ok": "Crear pestaña",
       "cancel": "Cancel",
-      "sharedNote": "This tab will be visible to the whole project.",
-      "personalNote": "Only you will see this tab.",
-      "nameLabel": "Tab name",
-      "namePlaceholder": "e.g. By priority",
-      "nameRequired": "Enter a name for the tab.",
-      "nameTooLong": "The name can be at most {{max}} characters.",
-      "nameTaken": "You already have a Roadmap tab with this name.",
-      "failed": "Could not create the tab.",
-      "created": "Tab created"
+      "sharedNote": "Esta pestaña será visible para todo el proyecto.",
+      "personalNote": "Solo usted verá esta pestaña.",
+      "nameLabel": "Nombre de la pestaña",
+      "namePlaceholder": "p. ej. Por prioridad",
+      "nameRequired": "Introduzca un nombre para la pestaña.",
+      "nameTooLong": "El nombre puede tener como máximo {{max}} caracteres.",
+      "nameTaken": "Ya tiene una pestaña de Roadmap con este nombre.",
+      "failed": "No se pudo crear la pestaña.",
+      "created": "Pestaña creada"
     }
   }
 }

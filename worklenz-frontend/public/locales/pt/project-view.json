@@ -477,7 +477,7 @@
   "deleteSavedView": "Excluir aba",
   "deleteSavedViewTitle": "Excluir \"{{name}}\"?",
   "deleteSavedViewContent": "Esta aba será removida para todos no projeto. As tarefas não são afetadas.",
-  "deletePersonalTabContent": "This tab will be removed. Only you can see it. Tasks are not affected.",
+  "deletePersonalTabContent": "Este separador será removido. Só você o pode ver. As tarefas não são afetadas.",
   "deleteSavedViewOk": "Excluir",
   "NewTab": "Nova aba"
 }

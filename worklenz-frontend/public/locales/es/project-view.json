@@ -477,7 +477,7 @@
   "deleteSavedView": "Eliminar pestaña",
   "deleteSavedViewTitle": "¿Eliminar \"{{name}}\"?",
   "deleteSavedViewContent": "Esta pestaña se eliminará para todos en el proyecto. Las tareas no se verán afectadas.",
-  "deletePersonalTabContent": "This tab will be removed. Only you can see it. Tasks are not affected.",
+  "deletePersonalTabContent": "Esta pestaña se eliminará. Solo usted puede verla. Las tareas no se ven afectadas.",
   "deleteSavedViewOk": "Eliminar",
   "NewTab": "Nueva pestaña"
 }

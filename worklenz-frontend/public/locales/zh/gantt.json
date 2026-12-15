@@ -112,8 +112,8 @@
   "noUnscheduledTasks": "没有可用的未安排任务。",
   "statusReorderSameCategory": "只能在同一类别内重新排列状态。",
   "projectDateMarkers": {
-    "start": "Project start · {{date}}",
-    "end": "Project end · {{date}}"
+    "start": "项目开始 – {{date}}",
+    "end": "项目结束 – {{date}}"
   },
   "layout": {
     "button": "布局",
@@ -131,29 +131,29 @@
     "lockedTitle": "需要 Business 套餐",
     "lockedDescription": "路线图布局选项适用于 Business 套餐。",
     "upgradeToBusiness": "升级到 Business",
-    "saved": "Layout saved",
-    "saveFailed": "Could not save the layout",
-    "undone": "Last save undone",
-    "undoFailed": "Could not undo the last save",
-    "previewOnly": "You can preview changes here, but only the tab owner or a project manager can save them. Your preview is discarded when you leave this tab.",
-    "save": "Save",
-    "undo": "Undo last save",
-    "undoHint": "Restore the previous saved layout for everyone",
+    "saved": "布局已保存",
+    "saveFailed": "无法保存布局",
+    "undone": "已撤销上次保存",
+    "undoFailed": "无法撤销上次保存",
+    "previewOnly": "您可以在此预览更改，但只有标签页所有者或项目经理可以保存。离开此标签页时，预览将被丢弃。",
+    "save": "保存",
+    "undo": "撤销上次保存",
+    "undoHint": "为所有人恢复之前保存的布局",
     "builtInTabName": "Roadmap",
     "saveAsNew": {
-      "button": "Save as new tab",
-      "title": "Save as new tab",
-      "ok": "Create tab",
+      "button": "另存为新标签页",
+      "title": "另存为新标签页",
+      "ok": "创建标签页",
       "cancel": "Cancel",
-      "sharedNote": "This tab will be visible to the whole project.",
-      "personalNote": "Only you will see this tab.",
-      "nameLabel": "Tab name",
-      "namePlaceholder": "e.g. By priority",
-      "nameRequired": "Enter a name for the tab.",
-      "nameTooLong": "The name can be at most {{max}} characters.",
-      "nameTaken": "You already have a Roadmap tab with this name.",
-      "failed": "Could not create the tab.",
-      "created": "Tab created"
+      "sharedNote": "此标签页将对整个项目可见。",
+      "personalNote": "只有您能看到此标签页。",
+      "nameLabel": "标签页名称",
+      "namePlaceholder": "例如：按优先级",
+      "nameRequired": "请输入标签页名称。",
+      "nameTooLong": "名称最多 {{max}} 个字符。",
+      "nameTaken": "您已有同名的路线图标签页。",
+      "failed": "无法创建标签页。",
+      "created": "标签页已创建"
     }
   }
 }

@@ -112,8 +112,8 @@
   "noUnscheduledTasks": "Keine ungeplanten Aufgaben verfügbar.",
   "statusReorderSameCategory": "Status können nur innerhalb derselben Kategorie neu angeordnet werden.",
   "projectDateMarkers": {
-    "start": "Project start · {{date}}",
-    "end": "Project end · {{date}}"
+    "start": "Projektstart – {{date}}",
+    "end": "Projektende – {{date}}"
   },
   "layout": {
     "button": "Layout",
@@ -131,29 +131,29 @@
     "lockedTitle": "Business-Tarif erforderlich",
     "lockedDescription": "Roadmap-Layoutoptionen sind im Business-Tarif verfügbar.",
     "upgradeToBusiness": "Auf Business upgraden",
-    "saved": "Layout saved",
-    "saveFailed": "Could not save the layout",
-    "undone": "Last save undone",
-    "undoFailed": "Could not undo the last save",
-    "previewOnly": "You can preview changes here, but only the tab owner or a project manager can save them. Your preview is discarded when you leave this tab.",
-    "save": "Save",
-    "undo": "Undo last save",
-    "undoHint": "Restore the previous saved layout for everyone",
+    "saved": "Layout gespeichert",
+    "saveFailed": "Layout konnte nicht gespeichert werden",
+    "undone": "Letztes Speichern rückgängig gemacht",
+    "undoFailed": "Letztes Speichern konnte nicht rückgängig gemacht werden",
+    "previewOnly": "Sie können Änderungen hier in der Vorschau ansehen, aber nur der Tab-Eigentümer oder ein Projektmanager kann sie speichern. Ihre Vorschau wird verworfen, wenn Sie diesen Tab verlassen.",
+    "save": "Speichern",
+    "undo": "Letztes Speichern rückgängig machen",
+    "undoHint": "Das zuvor gespeicherte Layout für alle wiederherstellen",
     "builtInTabName": "Roadmap",
     "saveAsNew": {
-      "button": "Save as new tab",
-      "title": "Save as new tab",
-      "ok": "Create tab",
+      "button": "Als neuen Tab speichern",
+      "title": "Als neuen Tab speichern",
+      "ok": "Tab erstellen",
       "cancel": "Cancel",
-      "sharedNote": "This tab will be visible to the whole project.",
-      "personalNote": "Only you will see this tab.",
-      "nameLabel": "Tab name",
-      "namePlaceholder": "e.g. By priority",
-      "nameRequired": "Enter a name for the tab.",
-      "nameTooLong": "The name can be at most {{max}} characters.",
-      "nameTaken": "You already have a Roadmap tab with this name.",
-      "failed": "Could not create the tab.",
-      "created": "Tab created"
+      "sharedNote": "Dieser Tab ist für das gesamte Projekt sichtbar.",
+      "personalNote": "Nur Sie sehen diesen Tab.",
+      "nameLabel": "Tab-Name",
+      "namePlaceholder": "z. B. Nach Priorität",
+      "nameRequired": "Geben Sie einen Namen für den Tab ein.",
+      "nameTooLong": "Der Name darf höchstens {{max}} Zeichen lang sein.",
+      "nameTaken": "Sie haben bereits einen Roadmap-Tab mit diesem Namen.",
+      "failed": "Der Tab konnte nicht erstellt werden.",
+      "created": "Tab erstellt"
     }
   }
 }

@@ -477,7 +477,7 @@
   "deleteSavedView": "Supprimer l’onglet",
   "deleteSavedViewTitle": "Supprimer « {{name}} » ?",
   "deleteSavedViewContent": "Cet onglet sera supprimé pour tous les membres du projet. Les tâches ne sont pas affectées.",
-  "deletePersonalTabContent": "This tab will be removed. Only you can see it. Tasks are not affected.",
+  "deletePersonalTabContent": "Cet onglet sera supprimé. Vous seul pouvez le voir. Les tâches ne sont pas affectées.",
   "deleteSavedViewOk": "Supprimer",
   "NewTab": "Nouvel onglet"
 }

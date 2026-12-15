@@ -477,7 +477,7 @@
   "deleteSavedView": "Tab löschen",
   "deleteSavedViewTitle": "\"{{name}}\" löschen?",
   "deleteSavedViewContent": "Dieser Tab wird für alle im Projekt entfernt. Aufgaben sind nicht betroffen.",
-  "deletePersonalTabContent": "This tab will be removed. Only you can see it. Tasks are not affected.",
+  "deletePersonalTabContent": "Dieser Tab wird entfernt. Nur Sie können ihn sehen. Aufgaben sind nicht betroffen.",
   "deleteSavedViewOk": "Löschen",
   "NewTab": "Neuer Tab"
 }
