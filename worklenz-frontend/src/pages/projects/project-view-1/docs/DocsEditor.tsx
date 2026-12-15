@@ -224,7 +224,6 @@ const DocsEditor = ({
               {t('retry', { defaultValue: 'Retry' })}
             </Button>
           ) : null}
-          {headerActions}
           {onToggleFavorite ? (
             <Tooltip
               title={
@@ -290,6 +289,7 @@ const DocsEditor = ({
               icon={<ProfileOutlined />}
             />
           </Popover>
+          {headerActions}
         </Flex>
       </Flex>
 

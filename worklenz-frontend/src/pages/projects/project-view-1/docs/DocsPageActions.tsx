@@ -1,9 +1,8 @@
 import { Button, Tooltip } from '@/shared/antd-imports';
 import {
   FolderOutlined,
-  GlobalOutlined,
   HistoryOutlined,
-  ShareAltOutlined,
+  LinkOutlined,
 } from '@ant-design/icons';
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -90,7 +89,7 @@ export const DocsPageActions = ({
           </Tooltip>
           <Button
             size="small"
-            icon={document.is_shared ? <GlobalOutlined /> : <ShareAltOutlined />}
+            icon={<LinkOutlined />}
             onClick={() => setShareOpen(true)}
           >
             {t('share', { defaultValue: 'Share' })}
