@@ -26,8 +26,10 @@ import {
   useCreateTimeOffMutation,
   useUpdateTimeOffMutation,
   useDeleteTimeOffMutation,
+  useCancelTimeOffMutation,
   TimeOffEntry,
 } from '@/api/schedule/scheduleApi';
+import { useTimeOffRole } from '@/hooks/useTimeOffRole';
 
 const { RangePicker } = DatePicker;
 const { TextArea } = Input;
@@ -85,6 +87,9 @@ const TimeOffCalendar: React.FC<TimeOffCalendarProps> = ({
   const [form] = Form.useForm();
   const [isFormVisible, setIsFormVisible] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  // Owner and Admin add time off that is approved at once, for anyone. Everyone else sends a
+  // request for themselves that waits for an Owner or Admin.
+  const { isApprover, ownMemberId } = useTimeOffRole();
 
   // RTK Query hooks
   const { data: timeOffData, isLoading, refetch } = useFetchTimeOffQuery(
@@ -92,6 +97,8 @@ const TimeOffCalendar: React.FC<TimeOffCalendarProps> = ({
       teamMemberId: preselectedMemberId || undefined,
       startDate: dateRange?.[0],
       endDate: dateRange?.[1],
+      // Requests that still wait for a decision are listed next to the approved ones.
+      status: 'pending,approved',
     },
     {
       skip: !visible,
@@ -101,6 +108,7 @@ const TimeOffCalendar: React.FC<TimeOffCalendarProps> = ({
   const [createTimeOff, { isLoading: isCreating }] = useCreateTimeOffMutation();
   const [updateTimeOff, { isLoading: isUpdating }] = useUpdateTimeOffMutation();
   const [deleteTimeOff, { isLoading: isDeleting }] = useDeleteTimeOffMutation();
+  const [cancelTimeOff, { isLoading: isCancelling }] = useCancelTimeOffMutation();
 
   const timeOffEntries = timeOffData?.body || [];
 
@@ -150,8 +158,23 @@ const TimeOffCalendar: React.FC<TimeOffCalendarProps> = ({
         await updateTimeOff({ id: editingId, ...payload }).unwrap();
         message.success(t('timeOffUpdated', { defaultValue: 'Time-off updated successfully' }));
       } else {
-        await createTimeOff(payload).unwrap();
-        message.success(t('timeOffCreated', { defaultValue: 'Time-off created successfully' }));
+        const created = await createTimeOff(payload).unwrap();
+        const conflicts = created.body?.conflicting_tasks_count ?? 0;
+        if (created.body?.status === 'pending') {
+          message.success(
+            t('timeOffRequested', { defaultValue: 'Request sent. An Owner or Admin will review it.' })
+          );
+        } else {
+          message.success(t('timeOffCreated', { defaultValue: 'Time-off created successfully' }));
+          if (conflicts > 0) {
+            message.warning(
+              t('timeOffConflicts', {
+                count: conflicts,
+                defaultValue: '{{count}} task(s) overlap this time off.',
+              })
+            );
+          }
+        }
       }
 
       form.resetFields();
@@ -186,6 +209,20 @@ const TimeOffCalendar: React.FC<TimeOffCalendarProps> = ({
       message.error(error?.data?.message || t('timeOffDeleteError', { defaultValue: 'Failed to delete time-off' }));
     }
   };
+
+  const handleWithdraw = async (id: string) => {
+    try {
+      await cancelTimeOff({ id }).unwrap();
+      message.success(t('timeOffWithdrawn', { defaultValue: 'Request cancelled' }));
+      refetch();
+    } catch (error: any) {
+      message.error(error?.data?.message || t('timeOffError', { defaultValue: 'Failed to save time-off' }));
+    }
+  };
+
+  /** A member changes or withdraws only their own pending request; Owner and Admin change any. */
+  const canChange = (record: TimeOffEntry) =>
+    isApprover || ((record.status ?? 'approved') === 'pending' && record.team_member_id === ownMemberId);
 
   const handleCancel = () => {
     form.resetFields();
@@ -261,6 +298,16 @@ const TimeOffCalendar: React.FC<TimeOffCalendarProps> = ({
       },
     },
     {
+      title: t('status', { defaultValue: 'Status' }),
+      key: 'status',
+      render: (_: unknown, record: TimeOffEntry) =>
+        (record.status ?? 'approved') === 'pending' ? (
+          <Tag color="orange">{t('statusPending', { defaultValue: 'Pending' })}</Tag>
+        ) : (
+          <Tag color="green">{t('statusApproved', { defaultValue: 'Approved' })}</Tag>
+        ),
+    },
+    {
       title: t('reason', { defaultValue: 'Reason' }),
       dataIndex: 'reason',
       key: 'reason',
@@ -270,32 +317,51 @@ const TimeOffCalendar: React.FC<TimeOffCalendarProps> = ({
       title: t('actions', { defaultValue: 'Actions' }),
       key: 'actions',
       width: 100,
-      render: (_: unknown, record: TimeOffEntry) => (
-        <Space>
-          <Button
-            type="text"
-            size="small"
-            icon={<EditOutlined />}
-            onClick={() => handleEdit(record)}
-            aria-label={t('edit', { defaultValue: 'Edit' })}
-          />
-          <Popconfirm
-            title={t('deleteTimeOffConfirm', { defaultValue: 'Delete this time-off entry?' })}
-            onConfirm={() => handleDelete(record.id)}
-            okText={t('yes', { defaultValue: 'Yes' })}
-            cancelText={t('no', { defaultValue: 'No' })}
-          >
+      render: (_: unknown, record: TimeOffEntry) =>
+        !canChange(record) ? null : (
+          <Space>
             <Button
               type="text"
               size="small"
-              danger
-              icon={<DeleteOutlined />}
-              loading={isDeleting}
-              aria-label={t('delete', { defaultValue: 'Delete' })}
+              icon={<EditOutlined />}
+              onClick={() => handleEdit(record)}
+              aria-label={t('edit', { defaultValue: 'Edit' })}
             />
-          </Popconfirm>
-        </Space>
-      ),
+            {isApprover ? (
+              <Popconfirm
+                title={t('deleteTimeOffConfirm', { defaultValue: 'Delete this time-off entry?' })}
+                onConfirm={() => handleDelete(record.id)}
+                okText={t('yes', { defaultValue: 'Yes' })}
+                cancelText={t('no', { defaultValue: 'No' })}
+              >
+                <Button
+                  type="text"
+                  size="small"
+                  danger
+                  icon={<DeleteOutlined />}
+                  loading={isDeleting}
+                  aria-label={t('delete', { defaultValue: 'Delete' })}
+                />
+              </Popconfirm>
+            ) : (
+              <Popconfirm
+                title={t('cancelRequestConfirm', { defaultValue: 'Cancel this request?' })}
+                onConfirm={() => handleWithdraw(record.id)}
+                okText={t('yes', { defaultValue: 'Yes' })}
+                cancelText={t('no', { defaultValue: 'No' })}
+              >
+                <Button
+                  type="text"
+                  size="small"
+                  danger
+                  icon={<DeleteOutlined />}
+                  loading={isCancelling}
+                  aria-label={t('cancelRequest', { defaultValue: 'Cancel request' })}
+                />
+              </Popconfirm>
+            )}
+          </Space>
+        ),
     },
   ];
 
@@ -304,7 +370,9 @@ const TimeOffCalendar: React.FC<TimeOffCalendarProps> = ({
       title={
         <Flex align="center" gap={8}>
           <CalendarOutlined />
-          {t('timeOffManagement', { defaultValue: 'Time-Off Management' })}
+          {isApprover
+            ? t('timeOffManagement', { defaultValue: 'Time-Off Management' })
+            : t('timeOffRequests', { defaultValue: 'Time-off requests' })}
         </Flex>
       }
       open={visible}
@@ -322,7 +390,9 @@ const TimeOffCalendar: React.FC<TimeOffCalendarProps> = ({
             icon={<PlusOutlined />}
             onClick={() => setIsFormVisible(true)}
           >
-            {t('addTimeOff', { defaultValue: 'Add Time-Off' })}
+            {isApprover
+              ? t('addTimeOff', { defaultValue: 'Add Time-Off' })
+              : t('requestTimeOff', { defaultValue: 'Request time off' })}
           </Button>
         </Flex>
       )}
@@ -350,6 +420,7 @@ const TimeOffCalendar: React.FC<TimeOffCalendarProps> = ({
                 style={{ flex: 1, minWidth: 200 }}
               >
                 <Select
+                  disabled={!isApprover}
                   placeholder={t('selectMember', { defaultValue: 'Select team member' })}
                   showSearch
                   optionFilterProp="children"
@@ -447,7 +518,9 @@ const TimeOffCalendar: React.FC<TimeOffCalendarProps> = ({
               >
                 {editingId
                   ? t('update', { defaultValue: 'Update' })
-                  : t('create', { defaultValue: 'Create' })}
+                  : isApprover
+                    ? t('create', { defaultValue: 'Create' })
+                    : t('submitRequest', { defaultValue: 'Send request' })}
               </Button>
             </Flex>
           </Form>

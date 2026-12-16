@@ -17,10 +17,27 @@ import {
   Typography,
 } from '@/shared/antd-imports';
 import type { TableProps } from 'antd';
-import { TimeOffEntry, useFetchTimeOffQuery } from '@/api/schedule/scheduleApi';
+import {
+  TimeOffEntry,
+  TimeOffStatus,
+  useFetchTimeOffQuery,
+  useFetchWorkingCalendarQuery,
+} from '@/api/schedule/scheduleApi';
+import { teamMembersApiService } from '@/api/team-members/teamMembers.api.service';
 import CustomAvatar from '@/components/CustomAvatar';
+import TimeOffCalendar, {
+  EditableTimeOffEntry,
+  TimeOffCalendarMember,
+} from '@/components/schedule/task-timeline/TimeOffCalendar';
+import TimeOffStatusTag from './time-off/TimeOffStatusTag';
+import RejectTimeOffModal from './time-off/RejectTimeOffModal';
+import ApproveTimeOffModal from './time-off/ApproveTimeOffModal';
+import CancelTimeOffModal from './time-off/CancelTimeOffModal';
+import { useTimeOffRole } from '@/hooks/useTimeOffRole';
+import { OrgCalendar, timeOffLengthInDays } from './time-off/timeOffLength';
 
 type Period = 'upcoming' | 'past' | 'all';
+type StatusFilter = TimeOffStatus | 'all';
 type TimeOffType = NonNullable<TimeOffEntry['type']>;
 
 const TYPE_COLORS: Record<TimeOffType, string> = {
@@ -35,12 +52,24 @@ const INTL_LOCALES: Record<string, string> = { alb: 'sq', zh: 'zh-CN', zh_cn: 'z
 
 const DATE_KEY = 'YYYY-MM-DD';
 
+/** The list covers 30 days back and 180 days ahead; "Show older" moves the start back by 6 months. */
+const DAYS_BACK = 30;
+const DAYS_AHEAD = 180;
+const OLDER_STEP_DAYS = 180;
+
 // Dates arrive as YYYY-MM-DD strings, which compare correctly as plain text.
 const overlaps = (entry: TimeOffEntry, from: string, to: string) =>
   entry.start_date <= to && entry.end_date >= from;
 
+const statusOf = (entry: TimeOffEntry): TimeOffStatus => entry.status ?? 'approved';
+
+// Capacity and the counts only ever use approved time off.
 const countMembers = (entries: TimeOffEntry[], from: string, to: string) =>
-  new Set(entries.filter(e => overlaps(e, from, to)).map(e => e.team_member_id)).size;
+  new Set(
+    entries
+      .filter(e => statusOf(e) === 'approved' && overlaps(e, from, to))
+      .map(e => e.team_member_id)
+  ).size;
 
 /** Today's date, updated at local midnight so a page left open does not go stale. */
 const useToday = () => {
@@ -61,19 +90,65 @@ const useToday = () => {
 
 const TeamTimeOff: React.FC = () => {
   const { t, i18n } = useTranslation('home');
+  const { isApprover, ownMemberId, ownName, ownEmail } = useTimeOffRole();
+
+  const [status, setStatus] = useState<StatusFilter>(isApprover ? 'pending' : 'all');
   const [period, setPeriod] = useState<Period>('upcoming');
   const [memberId, setMemberId] = useState<string>();
   const [type, setType] = useState<TimeOffType>();
+  const [olderSteps, setOlderSteps] = useState(0);
 
-  // The server limits the list to what the viewer may see: everyone in the team for
-  // owners and admins, and their own reports for team leads.
-  const { data, isLoading, isError, refetch } = useFetchTimeOffQuery(
-    { activeTeamOnly: true },
+  const [requestOpen, setRequestOpen] = useState(false);
+  const [editing, setEditing] = useState<EditableTimeOffEntry | null>(null);
+  const [approving, setApproving] = useState<TimeOffEntry | null>(null);
+  const [rejecting, setRejecting] = useState<TimeOffEntry | null>(null);
+  const [cancelling, setCancelling] = useState<TimeOffEntry | null>(null);
+  const [allMembers, setAllMembers] = useState<TimeOffCalendarMember[]>([]);
+
+  const today = useToday();
+  const windowStart = dayjs(today)
+    .subtract(DAYS_BACK + olderSteps * OLDER_STEP_DAYS, 'day')
+    .format(DATE_KEY);
+  const windowEnd = dayjs(today).add(DAYS_AHEAD, 'day').format(DATE_KEY);
+
+  // The server limits the list to what the viewer may see: everyone for Owner and Admin, only
+  // their own for everyone else (Team Leads included).
+  const windowQuery = useFetchTimeOffQuery(
+    { activeTeamOnly: true, status: 'all', startDate: windowStart, endDate: windowEnd },
     { refetchOnMountOrArgChange: true }
   );
+  // Requests that still wait for a decision are listed whatever their date, so an old one is never lost.
+  const pendingQuery = useFetchTimeOffQuery(
+    { activeTeamOnly: true, status: 'pending' },
+    { refetchOnMountOrArgChange: true }
+  );
+  const { isLoading, isError } = windowQuery;
+  const refetch = () => {
+    void windowQuery.refetch();
+    void pendingQuery.refetch();
+  };
 
-  const entries = useMemo(() => data?.body || [], [data]);
-  const today = useToday();
+  const entries = useMemo(() => {
+    const byId = new Map<string, TimeOffEntry>();
+    for (const entry of [...(windowQuery.data?.body || []), ...(pendingQuery.data?.body || [])]) {
+      byId.set(entry.id, entry);
+    }
+    return Array.from(byId.values());
+  }, [windowQuery.data, pendingQuery.data]);
+
+  const { data: calendarData } = useFetchWorkingCalendarQuery({ startDate: windowStart, endDate: windowEnd });
+  const calendar: OrgCalendar | null = useMemo(
+    () =>
+      calendarData?.body
+        ? {
+            from: windowStart,
+            to: windowEnd,
+            workingDays: calendarData.body.working_days,
+            holidays: calendarData.body.holidays,
+          }
+        : null,
+    [calendarData, windowStart, windowEnd]
+  );
 
   const dateFormatter = useMemo(() => {
     const language = i18n.language || 'en';
@@ -100,8 +175,8 @@ const TeamTimeOff: React.FC = () => {
     );
   }, [entries]);
 
-  // Member and type filters apply to both the counts and the table. The period filter
-  // applies only to the table, because each count has its own date range.
+  // Member and type filters apply to both the counts and the table. Status and period apply only
+  // to the table, because each count has its own date range and uses approved time off only.
   const matchingEntries = useMemo(
     () =>
       entries.filter(
@@ -110,24 +185,47 @@ const TeamTimeOff: React.FC = () => {
     [entries, memberId, type]
   );
 
+  const pendingEntries = useMemo(
+    () => matchingEntries.filter(e => statusOf(e) === 'pending'),
+    [matchingEntries]
+  );
+  const overdueCount = pendingEntries.filter(e => e.is_overdue).length;
+
   const visibleEntries = useMemo(() => {
     const filtered = matchingEntries.filter(e => {
+      if (status !== 'all' && statusOf(e) !== status) return false;
+      // A request that waits for a decision is shown whatever its date.
+      if (status === 'pending') return true;
       if (period === 'upcoming') return e.end_date >= today;
       if (period === 'past') return e.end_date < today;
       return true;
     });
 
     // Upcoming reads soonest first; history reads newest first.
+    const soonestFirst = period === 'upcoming' || status === 'pending';
     return filtered.sort((a, b) =>
-      period === 'upcoming'
-        ? a.start_date.localeCompare(b.start_date)
-        : b.start_date.localeCompare(a.start_date)
+      soonestFirst ? a.start_date.localeCompare(b.start_date) : b.start_date.localeCompare(a.start_date)
     );
-  }, [matchingEntries, period, today]);
+  }, [matchingEntries, status, period, today]);
 
   const daysFromToday = (days: number) => dayjs(today).add(days, 'day').format(DATE_KEY);
 
   const stats = [
+    ...(isApprover
+      ? [
+          {
+            key: 'pending',
+            title: t('myTeam.timeOff.pendingRequests', { defaultValue: 'Pending requests' }),
+            value: pendingEntries.length,
+            note: overdueCount
+              ? t('myTeam.timeOff.overdueCount', {
+                  count: overdueCount,
+                  defaultValue: '{{count}} overdue',
+                })
+              : undefined,
+          },
+        ]
+      : []),
     {
       key: 'today',
       title: t('myTeam.timeOff.offToday', { defaultValue: 'Off today' }),
@@ -144,6 +242,75 @@ const TeamTimeOff: React.FC = () => {
       value: countMembers(matchingEntries, today, daysFromToday(29)),
     },
   ];
+
+  const openRequest = async () => {
+    // Owner and Admin can add time off for anyone, so they need the member list.
+    if (isApprover && !allMembers.length) {
+      try {
+        const res = await teamMembersApiService.getAll();
+        setAllMembers(
+          (res.body || [])
+            .filter(member => member.id && member.name)
+            .map(member => ({ id: member.id as string, name: member.name as string, email: member.email }))
+        );
+      } catch {
+        /* the form still opens; the picker is then limited to the people on the list */
+      }
+    }
+    setEditing(null);
+    setRequestOpen(true);
+  };
+
+  const closeForm = () => {
+    setRequestOpen(false);
+    setEditing(null);
+    refetch();
+  };
+
+  const toEditable = (entry: TimeOffEntry): EditableTimeOffEntry => ({
+    id: entry.id,
+    team_member_id: entry.team_member_id,
+    start_date: entry.start_date,
+    end_date: entry.end_date,
+    reason: entry.reason,
+    is_full_day: entry.is_full_day,
+    hours_off: entry.hours_off,
+    timezone: entry.timezone,
+    type: entry.type,
+  });
+
+  const isOwnPending = (entry: TimeOffEntry) =>
+    statusOf(entry) === 'pending' && !!ownMemberId && entry.team_member_id === ownMemberId;
+
+  const renderActions = (entry: TimeOffEntry) => {
+    const state = statusOf(entry);
+    const canEdit = (isApprover && (state === 'pending' || state === 'approved')) || isOwnPending(entry);
+    const canCancel = canEdit;
+    return (
+      <Flex gap={4} wrap="wrap">
+        {isApprover && state === 'pending' && (
+          <>
+            <Button size="small" type="primary" onClick={() => setApproving(entry)}>
+              {t('myTeam.timeOff.approve', { defaultValue: 'Approve' })}
+            </Button>
+            <Button size="small" danger onClick={() => setRejecting(entry)}>
+              {t('myTeam.timeOff.reject', { defaultValue: 'Reject' })}
+            </Button>
+          </>
+        )}
+        {canEdit && (
+          <Button size="small" onClick={() => setEditing(toEditable(entry))}>
+            {t('myTeam.timeOff.edit', { defaultValue: 'Edit' })}
+          </Button>
+        )}
+        {canCancel && (
+          <Button size="small" onClick={() => setCancelling(entry)}>
+            {t('myTeam.timeOff.cancel', { defaultValue: 'Cancel' })}
+          </Button>
+        )}
+      </Flex>
+    );
+  };
 
   const columns: TableProps<TimeOffEntry>['columns'] = [
     {
@@ -176,7 +343,7 @@ const TeamTimeOff: React.FC = () => {
               ? formatDate(entry.start_date)
               : `${formatDate(entry.start_date)} – ${formatDate(entry.end_date)}`}
           </span>
-          {overlaps(entry, today, today) && (
+          {statusOf(entry) === 'approved' && overlaps(entry, today, today) && (
             <Tag color="green">{t('myTeam.timeOff.today', { defaultValue: 'Today' })}</Tag>
           )}
         </Flex>
@@ -195,14 +362,34 @@ const TeamTimeOff: React.FC = () => {
                 defaultValue: '{{count}} hours per day',
               });
         }
-        const days = dayjs(entry.end_date).diff(dayjs(entry.start_date), 'day') + 1;
+        // Weekends and holidays do not count toward the length.
+        const days = timeOffLengthInDays(entry.start_date, entry.end_date, calendar);
         return t('myTeam.timeOff.days', { count: days, defaultValue: '{{count}} days' });
       },
+    },
+    {
+      title: t('myTeam.timeOff.columnStatus', { defaultValue: 'Status' }),
+      key: 'status',
+      render: (_, entry) => (
+        <Flex vertical gap={4}>
+          <TimeOffStatusTag status={statusOf(entry)} overdue={entry.is_overdue} />
+          {entry.decision_note && (
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              “{entry.decision_note}”
+            </Typography.Text>
+          )}
+        </Flex>
+      ),
     },
     {
       title: t('myTeam.timeOff.columnReason', { defaultValue: 'Reason' }),
       key: 'reason',
       render: (_, entry) => entry.reason || '—',
+    },
+    {
+      title: t('myTeam.timeOff.columnActions', { defaultValue: 'Actions' }),
+      key: 'actions',
+      render: (_, entry) => renderActions(entry),
     },
   ];
 
@@ -213,7 +400,7 @@ const TeamTimeOff: React.FC = () => {
         showIcon
         message={t('myTeam.timeOff.loadError', { defaultValue: 'Could not load time off.' })}
         action={
-          <Button size="small" onClick={() => void refetch()}>
+          <Button size="small" onClick={refetch}>
             {t('myTeam.timeOff.retry', { defaultValue: 'Retry' })}
           </Button>
         }
@@ -221,43 +408,92 @@ const TeamTimeOff: React.FC = () => {
     );
   }
 
+  const formMembers: TimeOffCalendarMember[] = isApprover
+    ? allMembers
+    : ownMemberId
+      ? [{ id: ownMemberId, name: ownName, email: ownEmail }]
+      : [];
+  const editingMember = editing
+    ? [
+        {
+          id: editing.team_member_id,
+          name: entries.find(e => e.id === editing.id)?.member_name || '',
+        },
+      ]
+    : formMembers;
+
   return (
     <Flex vertical gap={16}>
+      <Flex justify="flex-end">
+        <Button type="primary" onClick={() => void openRequest()}>
+          {isApprover
+            ? t('myTeam.timeOff.addTimeOff', { defaultValue: 'Add time off' })
+            : t('myTeam.timeOff.requestTimeOff', { defaultValue: 'Request time off' })}
+        </Button>
+      </Flex>
+
       <Row gutter={[16, 16]}>
         {stats.map(stat => (
-          <Col key={stat.key} xs={24} sm={8}>
+          <Col key={stat.key} xs={24} sm={isApprover ? 6 : 8}>
             <Card size="small">
               <Statistic title={stat.title} value={stat.value} loading={isLoading} />
+              {'note' in stat && stat.note && (
+                <Typography.Text type="danger" style={{ fontSize: 12 }}>
+                  {stat.note}
+                </Typography.Text>
+              )}
             </Card>
           </Col>
         ))}
       </Row>
 
       <Flex gap={8} wrap="wrap" justify="space-between">
-        <Segmented<Period>
-          value={period}
-          onChange={setPeriod}
-          options={[
-            {
-              value: 'upcoming',
-              label: t('myTeam.timeOff.periodUpcoming', { defaultValue: 'Upcoming' }),
-            },
-            { value: 'past', label: t('myTeam.timeOff.periodPast', { defaultValue: 'Past' }) },
-            { value: 'all', label: t('myTeam.timeOff.periodAll', { defaultValue: 'All' }) },
-          ]}
-        />
         <Flex gap={8} wrap="wrap">
-          <Select
-            allowClear
-            showSearch
-            optionFilterProp="label"
-            style={{ width: 200 }}
-            value={memberId}
-            onChange={setMemberId}
-            options={memberOptions}
-            placeholder={t('myTeam.timeOff.allMembers', { defaultValue: 'All members' })}
-            aria-label={t('myTeam.columnMember', { defaultValue: 'Member' })}
+          <Segmented<StatusFilter>
+            value={status}
+            onChange={setStatus}
+            options={[
+              {
+                value: 'pending',
+                label: t('myTeam.timeOff.statusPendingCount', {
+                  count: pendingEntries.length,
+                  defaultValue: 'Pending ({{count}})',
+                }),
+              },
+              { value: 'approved', label: t('myTeam.timeOff.statusApproved', { defaultValue: 'Approved' }) },
+              { value: 'rejected', label: t('myTeam.timeOff.statusRejected', { defaultValue: 'Rejected' }) },
+              { value: 'cancelled', label: t('myTeam.timeOff.statusCancelled', { defaultValue: 'Cancelled' }) },
+              { value: 'all', label: t('myTeam.timeOff.periodAll', { defaultValue: 'All' }) },
+            ]}
           />
+          <Segmented<Period>
+            value={period}
+            onChange={setPeriod}
+            disabled={status === 'pending'}
+            options={[
+              {
+                value: 'upcoming',
+                label: t('myTeam.timeOff.periodUpcoming', { defaultValue: 'Upcoming' }),
+              },
+              { value: 'past', label: t('myTeam.timeOff.periodPast', { defaultValue: 'Past' }) },
+              { value: 'all', label: t('myTeam.timeOff.periodAll', { defaultValue: 'All' }) },
+            ]}
+          />
+        </Flex>
+        <Flex gap={8} wrap="wrap">
+          {isApprover && (
+            <Select
+              allowClear
+              showSearch
+              optionFilterProp="label"
+              style={{ width: 200 }}
+              value={memberId}
+              onChange={setMemberId}
+              options={memberOptions}
+              placeholder={t('myTeam.timeOff.allMembers', { defaultValue: 'All members' })}
+              aria-label={t('myTeam.columnMember', { defaultValue: 'Member' })}
+            />
+          )}
           <Select<TimeOffType>
             allowClear
             style={{ width: 160 }}
@@ -291,6 +527,26 @@ const TeamTimeOff: React.FC = () => {
           }}
         />
       </Card>
+
+      {period !== 'upcoming' && status !== 'pending' && (
+        <Flex justify="center">
+          <Button type="link" onClick={() => setOlderSteps(steps => steps + 1)}>
+            {t('myTeam.timeOff.showOlder', { defaultValue: 'Show older' })}
+          </Button>
+        </Flex>
+      )}
+
+      <TimeOffCalendar
+        members={editingMember}
+        visible={requestOpen || !!editing}
+        onClose={closeForm}
+        preselectedMemberId={!isApprover ? ownMemberId : null}
+        initialEditingEntry={editing}
+        showEntriesTable={false}
+      />
+      <ApproveTimeOffModal entry={approving} onClose={() => setApproving(null)} />
+      <RejectTimeOffModal entry={rejecting} onClose={() => setRejecting(null)} />
+      <CancelTimeOffModal entry={cancelling} isApprover={isApprover} onClose={() => setCancelling(null)} />
     </Flex>
   );
 };
