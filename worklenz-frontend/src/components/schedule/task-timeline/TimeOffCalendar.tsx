@@ -194,6 +194,8 @@ const TimeOffCalendar: React.FC<TimeOffCalendarProps> = ({
       setIsFormVisible(false);
       setEditingId(null);
       refetch();
+      // Without the entries table the modal only holds the form, so close it once saved.
+      if (!showEntriesTable) onClose();
     } catch (error: any) {
       message.error(error?.data?.message || t('timeOffError', { defaultValue: 'Failed to save time-off' }));
     }
@@ -521,7 +523,7 @@ const TimeOffCalendar: React.FC<TimeOffCalendarProps> = ({
             </Form.Item>
 
             <Flex justify="flex-end" gap={8}>
-              <Button onClick={handleCancel}>
+              <Button onClick={showEntriesTable ? handleCancel : handleModalClose}>
                 {t('cancel', { defaultValue: 'Cancel' })}
               </Button>
               <Button
