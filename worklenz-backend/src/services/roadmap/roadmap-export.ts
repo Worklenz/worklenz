@@ -5,6 +5,7 @@ import { DocumentProps, renderToBuffer } from "@react-pdf/renderer";
 import { RoadmapDocument } from "../../shared/pdf/RoadmapDocument";
 import { registerPdfFonts } from "../../shared/pdf/fonts";
 import { safeColor } from "../../shared/pdf/format";
+import { parseRoadmapCalendarDate } from "./roadmap-date";
 
 export type RoadmapExportFormat = "pdf" | "xlsx";
 export type RoadmapGroupBy = "phase" | "status" | "priority";
@@ -100,22 +101,7 @@ const GROUPING_FALLBACK: Record<RoadmapGroupBy, string> = {
   priority: "Priority",
 };
 
-const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
-
-export const parseExportDay = (value: string): number | null => {
-  const match = DATE_RE.exec(value);
-  if (!match) return null;
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
-  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
-  const ms = Date.UTC(year, month - 1, day);
-  const check = new Date(ms);
-  if (check.getUTCFullYear() !== year || check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day) {
-    return null;
-  }
-  return ms;
-};
+export const parseExportDay = (value: string): number | null => parseRoadmapCalendarDate(value);
 
 const cleanText = (value: unknown, max = MAX_TEXT): string => {
   if (typeof value !== "string") return "";

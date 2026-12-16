@@ -8,6 +8,7 @@ import {
   buildRoadmapExcel,
   buildRoadmapPdf,
   excelSafeText,
+  parseExportDay,
   parseDependencyLinks,
   prepareRoadmapExport,
   roadmapExportFileName,
@@ -76,6 +77,22 @@ describe("roadmap export", () => {
       rows: [row({ startDate: "2026-02-31" })],
     });
     expect(dated.ok).toBe(false);
+  });
+
+  it("supports valid four-digit calendar dates before year 100", () => {
+    const yearOne = parseExportDay("0001-01-01");
+    const yearNinetyNine = parseExportDay("0099-12-31");
+
+    expect(yearOne).not.toBeNull();
+    expect(new Date(yearOne!).getUTCFullYear()).toBe(1);
+    expect(yearNinetyNine).not.toBeNull();
+    expect(new Date(yearNinetyNine!).getUTCFullYear()).toBe(99);
+    expect(parseExportDay("0000-01-01")).toBeNull();
+    expect(prepareRoadmapExport({
+      format: "xlsx",
+      group_by: "status",
+      rows: [row({ startDate: "0099-12-31", endDate: "0100-01-01" })],
+    }).ok).toBe(true);
   });
 
   it("limits exports to 500 rows and truncates text by code point", () => {

@@ -18,9 +18,9 @@
       "overdue": "Vonuar",
       "notScheduled": "Nuk është planifikuar"
     },
-    "groupDatesUpdated": "Datat e grupit u p?rdit?suan me sukses",
-    "phaseFieldUpdated": "Fusha {{field}} e faz?s u p?rdit?sua me sukses",
-    "phaseFieldUpdateFailed": "P?rdit?simi i fush?s {{field}} t? faz?s d?shtoi"
+    "groupDatesUpdated": "Datat e grupit u përditësuan me sukses",
+    "phaseFieldUpdated": "Fusha {{field}} e fazës u përditësua me sukses",
+    "phaseFieldUpdateFailed": "Përditësimi i fushës {{field}} të fazës dështoi"
   },
   "taskBreakdown": {
     "title": "Zbërthimi i detyrës",
@@ -43,9 +43,9 @@
     "noDueDate": "Pa afat"
   },
   "errors": {
-    "phaseMissing": "Mungojn? t? dh?nat e faz?s ose projektit"
+    "phaseMissing": "Mungojnë të dhënat e fazës ose projektit"
   },
   "actions": {
-    "clickToEdit": "Klikoni p?r t? redaktuar"
+    "clickToEdit": "Klikoni për të redaktuar"
   }
 }

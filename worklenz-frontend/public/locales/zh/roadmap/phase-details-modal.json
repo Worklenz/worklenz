@@ -18,9 +18,9 @@
       "overdue": "逾期",
       "notScheduled": "未安排"
     },
-    "groupDatesUpdated": "?????????",
-    "phaseFieldUpdated": "??{{field}}?????",
-    "phaseFieldUpdateFailed": "??????{{field}}"
+    "groupDatesUpdated": "分组日期已成功更新",
+    "phaseFieldUpdated": "阶段{{field}}已成功更新",
+    "phaseFieldUpdateFailed": "无法更新阶段{{field}}"
   },
   "taskBreakdown": {
     "title": "任务分解",
@@ -43,9 +43,9 @@
     "noDueDate": "没有截止日期"
   },
   "errors": {
-    "phaseMissing": "?????????"
+    "phaseMissing": "缺少阶段或项目信息"
   },
   "actions": {
-    "clickToEdit": "????"
+    "clickToEdit": "点击编辑"
   }
 }

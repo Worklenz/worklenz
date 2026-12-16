@@ -134,8 +134,12 @@ export interface ProjectRoadmapGroupDate {
   end_date: string | null;
 }
 
-export interface UpdateRoadmapGroupDatesRequest extends ProjectRoadmapGroupDate {
+export interface UpdateRoadmapGroupDatesRequest {
   project_id: string;
+  group_type: 'status' | 'priority';
+  group_id: string;
+  start_date?: string | null;
+  end_date?: string | null;
 }
 
 export interface ReorderPhasesRequest {
@@ -265,7 +269,10 @@ export const roadmapApi = createApi({
       invalidatesTags: (_result, _error, { project_id, group_type }) => [
         { type: 'RoadmapGroupDates', id: `${project_id}:${group_type}` },
       ],
-      async onQueryStarted({ project_id, group_type, group_id, start_date, end_date }, { dispatch, queryFulfilled }) {
+      async onQueryStarted(request, { dispatch, queryFulfilled }) {
+        const { project_id, group_type, group_id, start_date, end_date } = request;
+        const hasStartDate = Object.prototype.hasOwnProperty.call(request, 'start_date');
+        const hasEndDate = Object.prototype.hasOwnProperty.call(request, 'end_date');
         const patchResult = dispatch(
           roadmapApi.util.updateQueryData(
             'getRoadmapGroupDates',
@@ -275,10 +282,15 @@ export const roadmapApi = createApi({
                 date => date.group_type === group_type && date.group_id === group_id
               );
               if (currentDate) {
-                currentDate.start_date = start_date;
-                currentDate.end_date = end_date;
+                if (hasStartDate) currentDate.start_date = start_date ?? null;
+                if (hasEndDate) currentDate.end_date = end_date ?? null;
               } else {
-                draft.body.push({ group_type, group_id, start_date, end_date });
+                draft.body.push({
+                  group_type,
+                  group_id,
+                  start_date: start_date ?? null,
+                  end_date: end_date ?? null,
+                });
               }
             }
           )
@@ -555,6 +567,7 @@ export const transformToGanttTasksByStatus = (
       type: 'milestone',
       is_milestone: true,
       status: String(status.id),
+      roadmap_group_date_id: savedGroupDate?.group_id || String(status.id),
       // No-date tasks are kept here (not filtered out) so they still show up under
       // their status — the timeline bar handles the missing-dates case on its own.
       children: statusTasks.map(task => transformTask(task, 1, projectColor)),
@@ -650,6 +663,7 @@ export const transformToGanttTasksByPriority = (
       type: 'milestone',
       is_milestone: true,
       priority: priority.name,
+      roadmap_group_date_id: savedGroupDate?.group_id || String(priority.value),
       // No-date tasks are kept here (not filtered out) so they still show up under
       // their priority — the timeline bar handles the missing-dates case on its own.
       children: priorityTasks.map(task => transformTask(task, 1, projectColor)),

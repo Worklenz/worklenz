@@ -17,6 +17,7 @@ import {
   roadmapExportFileName,
 } from "../services/roadmap/roadmap-export";
 import { RoadmapExportBusyError, runRoadmapExport } from "../services/roadmap/roadmap-export-runner";
+import { parseRoadmapCalendarDate } from "../services/roadmap/roadmap-date";
 
 export default class GanttController extends WorklenzControllerBase {
   @HandleExceptions()
@@ -375,23 +376,32 @@ export default class GanttController extends WorklenzControllerBase {
   @HandleExceptions()
   public static async updateRoadmapGroupDates(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
     const { project_id, group_type, group_id, start_date, end_date } = req.body;
+    const hasStartDate = Object.prototype.hasOwnProperty.call(req.body, "start_date");
+    const hasEndDate = Object.prototype.hasOwnProperty.call(req.body, "end_date");
 
     if (
       !project_id ||
       !group_id ||
       (group_type !== "status" && group_type !== "priority") ||
-      !Object.prototype.hasOwnProperty.call(req.body, "start_date") ||
-      !Object.prototype.hasOwnProperty.call(req.body, "end_date")
+      (!hasStartDate && !hasEndDate)
     ) {
       return res.status(400).send(new ServerResponse(false, null, "Project and roadmap group information are required"));
     }
 
-    const startTime = start_date ? Date.parse(start_date) : null;
-    const endTime = end_date ? Date.parse(end_date) : null;
+    const isValidProvidedDate = (provided: boolean, value: unknown): boolean =>
+      !provided || value === null || parseRoadmapCalendarDate(value) !== null;
+    if (!isValidProvidedDate(hasStartDate, start_date) || !isValidProvidedDate(hasEndDate, end_date)) {
+      return res.status(400).send(new ServerResponse(false, null, "Roadmap group dates must use YYYY-MM-DD"));
+    }
+
+    const startTime = hasStartDate && start_date !== null ? parseRoadmapCalendarDate(start_date) : null;
+    const endTime = hasEndDate && end_date !== null ? parseRoadmapCalendarDate(end_date) : null;
     if (
-      (startTime !== null && Number.isNaN(startTime)) ||
-      (endTime !== null && Number.isNaN(endTime)) ||
-      (startTime !== null && endTime !== null && startTime > endTime)
+      hasStartDate &&
+      hasEndDate &&
+      startTime !== null &&
+      endTime !== null &&
+      startTime > endTime
     ) {
       return res.status(400).send(new ServerResponse(false, null, "Start date must be before or equal to end date"));
     }
@@ -400,9 +410,10 @@ export default class GanttController extends WorklenzControllerBase {
       const statusResult = await db.query(
         `SELECT 1
          WHERE EXISTS (
-           SELECT 1 FROM task_statuses WHERE id::text = $1 AND project_id = $2
+           SELECT 1 FROM task_statuses
+           WHERE (id::text = $1 OR LOWER(name) = LOWER($1)) AND project_id = $2
          ) OR EXISTS (
-           SELECT 1 FROM sys_task_status_categories WHERE id::text = $1
+           SELECT 1 FROM sys_task_status_categories WHERE id::text = $1 OR LOWER(name) = LOWER($1)
          ) OR LOWER($1) IN ('todo', 'doing', 'done')
          LIMIT 1;`,
         [group_id, project_id],
@@ -420,12 +431,30 @@ export default class GanttController extends WorklenzControllerBase {
        VALUES ($1, $2, $3, $4, $5)
        ON CONFLICT (project_id, group_type, group_id)
        DO UPDATE SET
-         start_date = EXCLUDED.start_date,
-         end_date = EXCLUDED.end_date,
+         start_date = CASE WHEN $6 THEN EXCLUDED.start_date ELSE project_roadmap_group_dates.start_date END,
+         end_date = CASE WHEN $7 THEN EXCLUDED.end_date ELSE project_roadmap_group_dates.end_date END,
          updated_at = CURRENT_TIMESTAMP
+       WHERE (
+         CASE WHEN $6 THEN EXCLUDED.start_date ELSE project_roadmap_group_dates.start_date END IS NULL OR
+         CASE WHEN $7 THEN EXCLUDED.end_date ELSE project_roadmap_group_dates.end_date END IS NULL OR
+         CASE WHEN $6 THEN EXCLUDED.start_date ELSE project_roadmap_group_dates.start_date END <=
+         CASE WHEN $7 THEN EXCLUDED.end_date ELSE project_roadmap_group_dates.end_date END
+       )
        RETURNING group_type, group_id, start_date, end_date;`,
-      [project_id, group_type, String(group_id), start_date ?? null, end_date ?? null],
+      [
+        project_id,
+        group_type,
+        String(group_id),
+        hasStartDate ? start_date : null,
+        hasEndDate ? end_date : null,
+        hasStartDate,
+        hasEndDate,
+      ],
     );
+
+    if (result.rows.length === 0) {
+      return res.status(400).send(new ServerResponse(false, null, "Start date must be before or equal to end date"));
+    }
 
     return res.status(200).send(new ServerResponse(true, result.rows[0]));
   }

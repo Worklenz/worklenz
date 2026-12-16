@@ -43,6 +43,7 @@ export interface GanttTask {
   phase_id?: string | null;
   parent_status_id?: string | null;
   parent_priority?: string | null;
+  roadmap_group_date_id?: string;
   is_milestone?: boolean;
   type?: 'task' | 'milestone' | 'phase' | 'add-task-button';
   // Add task row specific properties

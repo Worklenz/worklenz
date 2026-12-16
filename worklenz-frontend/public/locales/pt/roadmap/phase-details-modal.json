@@ -43,7 +43,7 @@
     "noDueDate": "Sem data de vencimento"
   },
   "errors": {
-    "phaseMissing": "Faltam informa??es da fase ou do projeto"
+    "phaseMissing": "Faltam informações da fase ou do projeto"
   },
   "actions": {
     "clickToEdit": "Clique para editar"

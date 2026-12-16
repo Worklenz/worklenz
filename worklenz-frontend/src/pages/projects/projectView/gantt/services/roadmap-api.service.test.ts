@@ -129,6 +129,7 @@ describe('roadmap group date transforms', () => {
 
     const [group] = transformToGanttTasksByStatus([], statusCategories, statuses, undefined, 'light', groupDates);
 
+    expect(group.roadmap_group_date_id).toBe('in progress');
     expect((group.start_date as Date).getDate()).toBe(10);
     expect((group.end_date as Date).getDate()).toBe(11);
   });

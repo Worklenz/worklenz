@@ -18,9 +18,9 @@
       "overdue": "En retard",
       "notScheduled": "Non programmé"
     },
-    "groupDatesUpdated": "Les dates du groupe ont ?t? mises ? jour",
-    "phaseFieldUpdated": "Le champ {{field}} de la phase a ?t? mis ? jour",
-    "phaseFieldUpdateFailed": "?chec de la mise ? jour du champ {{field}} de la phase"
+    "groupDatesUpdated": "Les dates du groupe ont été mises à jour",
+    "phaseFieldUpdated": "Le champ {{field}} de la phase a été mis à jour",
+    "phaseFieldUpdateFailed": "Échec de la mise à jour du champ {{field}} de la phase"
   },
   "taskBreakdown": {
     "title": "Répartition des tâches",

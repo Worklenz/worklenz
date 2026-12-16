@@ -19,7 +19,7 @@
       "notScheduled": "No programado"
     },
     "groupDatesUpdated": "Fechas del grupo actualizadas correctamente",
-    "phaseFieldUpdated": "{{field}} de la fase se actualiz? correctamente",
+    "phaseFieldUpdated": "{{field}} de la fase se actualizó correctamente",
     "phaseFieldUpdateFailed": "No se pudo actualizar {{field}} de la fase"
   },
   "taskBreakdown": {
@@ -43,7 +43,7 @@
     "noDueDate": "Sin fecha de vencimiento"
   },
   "errors": {
-    "phaseMissing": "Falta la informaci?n de la fase o del proyecto"
+    "phaseMissing": "Falta la información de la fase o del proyecto"
   },
   "actions": {
     "clickToEdit": "Haz clic para editar"

@@ -87,6 +87,8 @@ const ProjectViewGantt: React.FC = React.memo(() => {
   const [showStatusModal, setShowStatusModal] = useState(false);
   const [showPhaseDetailsModal, setShowPhaseDetailsModal] = useState(false);
   const [selectedPhase, setSelectedPhase] = useState<GanttTask | null>(null);
+  const [isRefreshingGroupDates, setIsRefreshingGroupDates] = useState(false);
+  const groupDatesRefreshPendingRef = useRef(false);
   // Expanded/collapsed state is remembered per grouping mode (Phase/Status/Priority
   // each have their own set of section ids), so switching the grouping toggle or
   // navigating away to another project tab and back restores exactly what the user
@@ -161,11 +163,13 @@ const ProjectViewGantt: React.FC = React.memo(() => {
     }
   );
 
-  const groupDateType = groupingMode === 'status' ? 'status' : 'priority';
+  const groupDateType: 'status' | 'priority' = groupingMode === 'status' ? 'status' : 'priority';
   const {
     currentData: groupDatesResponse,
+    isFetching: groupDatesQueryFetching,
     isSuccess: groupDatesQuerySucceeded,
     isError: groupDatesQueryFailed,
+    refetch: refetchGroupDates,
   } = useGetRoadmapGroupDatesQuery(
     { projectId: projectId || '', groupType: groupDateType },
     {
@@ -178,7 +182,9 @@ const ProjectViewGantt: React.FC = React.memo(() => {
       !groupDatesQueryFailed &&
       Array.isArray(groupDatesResponse?.body)
   );
-  const canOpenPhaseDetails = groupingMode === 'phase' || hasGroupDatesResponse;
+  const groupDatesReadyForExport =
+    groupingMode === 'phase' ||
+    (hasGroupDatesResponse && !groupDatesQueryFetching && !isRefreshingGroupDates);
 
   useEffect(() => {
     if (!lastDeletedTaskId) return;
@@ -359,7 +365,13 @@ const ProjectViewGantt: React.FC = React.memo(() => {
   }, [tasksResponse, phasesResponse, groupDatesResponse, statusCategories, statuses, groupingMode, phaseSortMode, currentProject, priorities, themeMode, isSoftwareProject, t, locallyDeletedTaskIds])
 
   useEffect(() => {
-    if (!showPhaseDetailsModal || !selectedPhase || !hasGroupDatesResponse) return;
+    if (
+      !showPhaseDetailsModal ||
+      !selectedPhase ||
+      !hasGroupDatesResponse ||
+      groupDatesQueryFetching ||
+      groupDatesRefreshPendingRef.current
+    ) return;
     if (!selectedPhase.id.startsWith('status-') && !selectedPhase.id.startsWith('priority-')) return;
 
     const currentGroup = tasks.find(task => task.id === selectedPhase.id);
@@ -376,7 +388,7 @@ const ProjectViewGantt: React.FC = React.memo(() => {
         end_date: currentGroup.end_date,
       };
     });
-  }, [hasGroupDatesResponse, selectedPhase, showPhaseDetailsModal, tasks]);
+  }, [groupDatesQueryFetching, hasGroupDatesResponse, isRefreshingGroupDates, selectedPhase, showPhaseDetailsModal, tasks]);
 
   // Ids of top-level sections that actually exist right now (phase/status/priority
   // groups) for the active grouping mode. Used below instead of raw `expandedTasks.size`
@@ -909,7 +921,7 @@ const newlyCollapsed = new Set(Array.from(previousExpanded).filter(id => !curren
     const isGroupForActiveView =
       (groupingMode === 'status' && phase.id.startsWith('status-')) ||
       (groupingMode === 'priority' && phase.id.startsWith('priority-'));
-    if (isRoadmapGroup && (!hasGroupDatesResponse || !isGroupForActiveView)) return;
+    if (isRoadmapGroup && !isGroupForActiveView) return;
 
     // Enrich children with assignees from the raw tasks response
     if (phase.children && tasksResponse?.body) {
@@ -923,7 +935,7 @@ const newlyCollapsed = new Set(Array.from(previousExpanded).filter(id => !curren
       setSelectedPhase(phase);
     }
     setShowPhaseDetailsModal(true);
-  }, [groupingMode, hasGroupDatesResponse, tasksResponse]);
+  }, [groupingMode, tasksResponse]);
 
   const handleClosePhaseDetailsModal = useCallback(() => {
     setShowPhaseDetailsModal(false);
@@ -941,6 +953,38 @@ const newlyCollapsed = new Set(Array.from(previousExpanded).filter(id => !curren
       }
     },
     [dispatch, projectId, refetchPhases, refetchTasks]
+  );
+
+  const handleGroupDatesSaved = useCallback(
+    async (updatedGroup: Partial<GanttTask>) => {
+      groupDatesRefreshPendingRef.current = true;
+      setIsRefreshingGroupDates(true);
+      setSelectedPhase(current =>
+        current && current.id === updatedGroup.id
+          ? {
+              ...current,
+              start_date: updatedGroup.start_date === undefined ? current.start_date : updatedGroup.start_date,
+              end_date: updatedGroup.end_date === undefined ? current.end_date : updatedGroup.end_date,
+            }
+          : current
+      );
+      handlePhaseUpdate(updatedGroup);
+
+      try {
+        const queryArgs = { projectId: projectId || '', groupType: groupDateType };
+        const runningQuery = dispatch(
+          roadmapApi.util.getRunningQueryThunk('getRoadmapGroupDates', queryArgs)
+        );
+        if (runningQuery) await runningQuery;
+        await refetchGroupDates().unwrap();
+      } catch (error) {
+        console.error('Roadmap group dates were saved but could not be refreshed:', error);
+      } finally {
+        groupDatesRefreshPendingRef.current = false;
+        setIsRefreshingGroupDates(false);
+      }
+    },
+    [dispatch, groupDateType, handlePhaseUpdate, projectId, refetchGroupDates]
   );
 
   const handlePhaseReorder = useCallback(
@@ -1341,7 +1385,14 @@ const newlyCollapsed = new Set(Array.from(previousExpanded).filter(id => !curren
   }, [expandedTasks, tasks, expandedSectionPositions]);
 
   const handleExport = async (format: RoadmapExportFormat) => {
-    if (!projectId || exporting || loading || tasksError || (groupingMode === 'phase' && phasesError)) return;
+    if (
+      !projectId ||
+      exporting ||
+      loading ||
+      tasksError ||
+      (groupingMode === 'phase' && phasesError) ||
+      !groupDatesReadyForExport
+    ) return;
     const rows = buildRoadmapExportRows(tasks);
 
     const groupingKey =
@@ -1439,7 +1490,12 @@ const newlyCollapsed = new Set(Array.from(previousExpanded).filter(id => !curren
             onToggleFullscreen={handleToggleFullscreen}
             onExport={handleExport}
             exporting={exporting}
-            exportDisabled={loading || Boolean(tasksError) || (groupingMode === 'phase' && Boolean(phasesError))}
+            exportDisabled={
+              loading ||
+              Boolean(tasksError) ||
+              (groupingMode === 'phase' && Boolean(phasesError)) ||
+              !groupDatesReadyForExport
+            }
           />
           <div
             className="flex flex-1 overflow-hidden rounded-lg border border-gray-200 dark:border-gray-700"
@@ -1460,7 +1516,7 @@ const newlyCollapsed = new Set(Array.from(previousExpanded).filter(id => !curren
                   projectId={projectId || ''}
                   viewMode={viewMode}
                   onTaskClick={canEditRoadmap ? handleTaskClick : undefined}
-                  onPhaseClick={canEditRoadmap && canOpenPhaseDetails ? handlePhaseClick : undefined}
+                  onPhaseClick={canEditRoadmap ? handlePhaseClick : undefined}
                   onCreateTask={canEditRoadmap ? handleCreateTask : undefined}
                   onCreateQuickTask={canEditRoadmap ? handleCreateQuickTask : undefined}
                   onCreatePhase={canEditRoadmap ? handleCreatePhase : undefined}
@@ -1502,7 +1558,7 @@ const newlyCollapsed = new Set(Array.from(previousExpanded).filter(id => !curren
                   viewMode={viewMode}
                   ref={chartRef}
                   onScroll={handleChartScroll}
-                  onPhaseClick={canEditRoadmap && canOpenPhaseDetails ? handlePhaseClick : undefined}
+                  onPhaseClick={canEditRoadmap ? handlePhaseClick : undefined}
                   onTaskClick={canEditRoadmap ? handleTaskClick : undefined}
                   containerRef={containerRef}
                   dateRange={dateRange}
@@ -1539,11 +1595,14 @@ const newlyCollapsed = new Set(Array.from(previousExpanded).filter(id => !curren
         onClose={handleClosePhaseDetailsModal}
         phase={selectedPhase}
         onPhaseUpdate={handlePhaseUpdate}
-        canEditGroupDates={
-          hasGroupDatesResponse &&
-          ((groupingMode === 'status' && Boolean(selectedPhase?.id.startsWith('status-'))) ||
-            (groupingMode === 'priority' && Boolean(selectedPhase?.id.startsWith('priority-'))))
-        }
+          onGroupDatesSaved={handleGroupDatesSaved}
+          canEditGroupDates={
+            hasGroupDatesResponse &&
+            !groupDatesQueryFetching &&
+            !isRefreshingGroupDates &&
+            ((groupingMode === 'status' && Boolean(selectedPhase?.id.startsWith('status-'))) ||
+              (groupingMode === 'priority' && Boolean(selectedPhase?.id.startsWith('priority-'))))
+          }
       />
     </GanttProvider>
   );

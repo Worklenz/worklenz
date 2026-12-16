@@ -33,6 +33,7 @@ import {
   useUpdatePhaseMutation,
   useUpdateRoadmapGroupDatesMutation,
 } from '../../services/roadmap-api.service';
+import type { UpdateRoadmapGroupDatesRequest } from '../../services/roadmap-api.service';
 import { decodeHtmlEntities } from '@/utils/html-entities';
 import { formatDateLocal } from '../../utils/date-utils';
 
@@ -43,6 +44,7 @@ interface PhaseDetailsModalProps {
   onClose: () => void;
   phase: GanttTask | null;
   onPhaseUpdate?: (phase: Partial<GanttTask>) => void;
+  onGroupDatesSaved?: (phase: Partial<GanttTask>) => Promise<void>;
   canEditGroupDates: boolean;
 }
 
@@ -51,6 +53,7 @@ const PhaseDetailsModal: React.FC<PhaseDetailsModalProps> = ({
   onClose,
   phase,
   onPhaseUpdate,
+  onGroupDatesSaved,
   canEditGroupDates,
 }) => {
   const { projectId } = useParams<{ projectId: string }>();
@@ -290,7 +293,7 @@ const PhaseDetailsModal: React.FC<PhaseDetailsModalProps> = ({
       return;
     }
 
-    const groupType = localPhase.id.startsWith('status-')
+    const groupType: 'status' | 'priority' | null = localPhase.id.startsWith('status-')
       ? 'status'
       : localPhase.id.startsWith('priority-')
         ? 'priority'
@@ -322,14 +325,17 @@ const PhaseDetailsModal: React.FC<PhaseDetailsModalProps> = ({
     try {
       if (groupType) {
         isSavingGroupDatesRef.current = true;
-        const groupId = localPhase.id.slice(`${groupType}-`.length);
-        await updateRoadmapGroupDates({
+        const groupId =
+          localPhase.roadmap_group_date_id || localPhase.id.slice(`${groupType}-`.length);
+        const groupDateUpdate: UpdateRoadmapGroupDatesRequest = {
           project_id: projectId,
           group_type: groupType,
           group_id: groupId,
-          start_date: updatedPhase.start_date ? formatDateLocal(new Date(updatedPhase.start_date)) : null,
-          end_date: updatedPhase.end_date ? formatDateLocal(new Date(updatedPhase.end_date)) : null,
-        }).unwrap();
+          ...(field === 'start_date'
+            ? { start_date: updatedPhase.start_date ? formatDateLocal(new Date(updatedPhase.start_date)) : null }
+            : { end_date: updatedPhase.end_date ? formatDateLocal(new Date(updatedPhase.end_date)) : null }),
+        };
+        await updateRoadmapGroupDates(groupDateUpdate).unwrap();
       } else {
         // Prepare API request based on field for persisted project phases.
         const updateData: any = {
@@ -350,6 +356,20 @@ const PhaseDetailsModal: React.FC<PhaseDetailsModalProps> = ({
         await updatePhase(updateData).unwrap();
       }
 
+      const phaseUpdate: Partial<GanttTask> = groupType
+        ? {
+            id: localPhase.id,
+            start_date: updatedPhase.start_date,
+            end_date: updatedPhase.end_date,
+          }
+        : { id: localPhase.id, [field]: value };
+
+      if (groupType && onGroupDatesSaved) {
+        await onGroupDatesSaved(phaseUpdate);
+      } else {
+        onPhaseUpdate?.(phaseUpdate);
+      }
+
       // Show success message
       message.success(
         groupType
@@ -359,14 +379,6 @@ const PhaseDetailsModal: React.FC<PhaseDetailsModalProps> = ({
               field: field.replace('_', ' '),
             })
       );
-
-      // Call the parent handler to refresh data in Gantt chart
-      if (onPhaseUpdate) {
-        onPhaseUpdate({
-          id: localPhase.id,
-          [field]: value,
-        });
-      }
 
       // Clear editing state
       setEditingField(null);
