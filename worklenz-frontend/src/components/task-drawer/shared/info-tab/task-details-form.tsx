@@ -221,6 +221,12 @@ const TaskDetailsForm = ({ taskFormViewModel = null, canCreateTask = true, isGue
           {task && <TaskDrawerReleaseSelector task={task} disabled={isReadOnly} />}
           {priorityField}
           {task && <TaskDrawerLabels task={task} t={t} isGuest={isReadOnly} />}
+          <Form.Item
+            name="billable"
+            label={t('taskInfoTab.details.billable', { defaultValue: 'Billable' })}
+          >
+            {task && <TaskDrawerBillable task={task} disabled={isReadOnly} />}
+          </Form.Item>
           {task && <TaskDrawerStoryPoints task={task} disabled={isReadOnly} />}
           {task && <TaskDrawerBlocked task={task} disabled={isReadOnly} />}
         </Form>

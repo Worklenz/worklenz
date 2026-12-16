@@ -480,9 +480,7 @@ const ProjectViewFinance = ({
                 className={`${activeTab === 'ratecard' && 'border-[#1890ff] text-[#1890ff]'} rounded-l-none`}
                 onClick={() => hasBusinessAccess && dispatch(setActiveTab('ratecard'))}
               >
-                {softwareProject
-                  ? 'Developer Rate Card'
-                  : t('ratecardSingularText', { defaultValue: 'Rate Card' })}
+                {t('ratecardSingularText', { defaultValue: 'Rate Card' })}
               </Button>
             </Flex>
 
@@ -528,9 +526,20 @@ const ProjectViewFinance = ({
             <Flex gap={8} align="center" style={!hasBusinessAccess ? { filter: 'blur(2px)' } : undefined}>
               {hasEditPermission && (
                 <Tooltip
-                  title={t('tooltips.budgetCalculationSettings', {
-                    defaultValue: 'Budget & Calculation Settings',
-                  })}
+                  title={
+                    softwareProject
+                      ? 'Development Budget & Calculation Settings'
+                      : t('tooltips.budgetCalculationSettings', {
+                        defaultValue: 'Budget & Calculation Settings',
+                      })
+                  }
+                  aria-label={
+                    softwareProject
+                      ? 'Development Budget Settings'
+                      : t('budgetSettingsDrawer.title', {
+                        defaultValue: 'Project Budget Settings',
+                      })
+                  }
                 >
                   <Button
                     icon={<SettingOutlined />}
