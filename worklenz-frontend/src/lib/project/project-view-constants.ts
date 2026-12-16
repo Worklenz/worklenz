@@ -16,6 +16,7 @@ import ProjectViewEnhancedBoard from '@/pages/projects/projectView/enhancedBoard
 import TaskListV2 from '@/components/task-list-v2/TaskListV2';
 import ProjectViewFinance from '@/pages/projects/projectView/finance/ProjectViewFinance';
 import ProjectViewBacklog from '@/pages/projects/projectView/backlog/ProjectViewBacklog';
+import SoftwareProjectFinance from '@/pages/projects/projectView/software-finance/SoftwareProjectFinance';
 
 // Lazy load less critical components
 const ProjectViewInsights = React.lazy(
@@ -324,8 +325,6 @@ export const SOFTWARE_PRIMARY_TABS = [
   'sprints',
   'releases',
   'reports',
-  'tasks-list',
-  'finance',
 ];
 
 const SOFTWARE_TAB_ORDER = [
@@ -393,7 +392,9 @@ export const getFilteredTabItems = (
           element: React.createElement(
             Suspense,
             { fallback: React.createElement(InlineSuspenseFallback) },
-            React.createElement(ProjectViewFinance)
+            React.createElement(
+              isSoftware ? SoftwareProjectFinance : ProjectViewFinance
+            )
           ),
         };
       }
