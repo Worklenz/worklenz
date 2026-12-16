@@ -311,15 +311,22 @@ const GUEST_RESTRICTED_VIEWS = [
 ];
 
 /**
- * Tabs hidden for software projects. Links to a hidden tab (e.g. `tab=finance`)
  * fall back to the first available tab, which is the Backlog.
  */
-const SOFTWARE_HIDDEN_VIEWS = ['finance', 'workload'];
+const SOFTWARE_HIDDEN_VIEWS = ['workload'];
 
 const SOFTWARE_ONLY_VIEWS = ['backlog', 'sprints', 'releases', 'reports'];
 
 /** Tabs shown in the software project tab bar; the rest are listed under "More". */
-export const SOFTWARE_PRIMARY_TABS = ['backlog', 'board', 'sprints', 'releases', 'reports'];
+export const SOFTWARE_PRIMARY_TABS = [
+  'backlog',
+  'board',
+  'sprints',
+  'releases',
+  'reports',
+  'tasks-list',
+  'finance',
+];
 
 const SOFTWARE_TAB_ORDER = [
   'backlog',
@@ -328,6 +335,7 @@ const SOFTWARE_TAB_ORDER = [
   'releases',
   'reports',
   'tasks-list',
+  'finance',
   'roadmap',
   'project-insights-member-overview',
   'all-attachments',
