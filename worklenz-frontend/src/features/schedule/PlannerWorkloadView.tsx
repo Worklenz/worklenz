@@ -50,6 +50,7 @@ import { setProjectId } from '@/features/project/project.slice';
 import { ITask } from '@/types/tasks/task.types';
 import { WorklenzLogoLoader } from '@/components/worklenz-loader/worklenz-loader';
 import { getEnglishWeekdayName } from '@/utils/dateUtils';
+import { useTaskHoursCalendar, expandTaskDays, dayDiff } from '@/features/schedule/taskHours';
 
 type Axis = 'member' | 'project';
 type Group = 'members' | 'projects';
@@ -114,19 +115,20 @@ interface WlProject {
   client?: string;
 }
 
-// One grid entry per (task × assignee). Workload deliberately collapses each task onto a
-// single day — the underlying task record still has start/end dates (Schedule's model),
-// but Workload's grid, drag/drop and reschedule semantics all operate on one day at a
-// time, so `day` here is just the task's start date and "reschedule" overwrites both
-// start and end with the same new date rather than preserving a range.
+// One grid entry per (task × assignee × working day) of the task: its hours for that day come from the shared task-hours
+// util (same numbers as Schedule). Drag/drop moves the whole task by the day delta and keeps
+// its duration; `rangeStart`/`rangeEnd` carry the task's full range for that.
 interface WlTask {
   id: string;
   taskId: string;
   memberId: string;
   projectId: string;
-  day: string; // YYYY-MM-DD
+  day: string; // YYYY-MM-DD — the working day this chip sits on
+  rangeStart: string; // the task's whole date range; every chip of a task carries it
+  rangeEnd: string;
   title: string;
-  estHours: number | null;
+  estHours: number; // this chip's share for `day` (the default estimate's share if the task has none)
+  defaulted: boolean; // true when the task has no estimate and the default stands in
   color: string;
   multiAssignee: boolean;
   statusName?: string;
@@ -500,22 +502,29 @@ const PlannerWorkloadView: React.FC = () => {
     }
   }, [taskTimelineResp?.message]);
 
+  const timelineTasks: any[] = useMemo(() => taskTimelineResp?.body || [], [taskTimelineResp]);
+  // Org calendar (working weekdays + holidays) for the shared per-day hours util.
+  const hoursCalendar = useTaskHoursCalendar(timelineTasks, workingDaySet);
+
+  // One chip per (task, assignee, working day), each carrying that day's share of the
+  // estimate from the shared util — the same figures Schedule shows for the same task.
   const wlTasks: WlTask[] = useMemo(() => {
-    const raw = taskTimelineResp?.body || [];
     const out: WlTask[] = [];
-    raw.forEach((task: any) => {
-      const day = (task.start_date || task.end_date || '').slice(0, 10);
-      if (!day) return;
+    timelineTasks.forEach((task: any) => {
       const assignees = task.assignees || [];
       assignees.forEach((a: any) => {
+        expandTaskDays(task, a.id, hoursCalendar, fallbackEst ?? 0).forEach(slice => {
         out.push({
-          id: `${task.id}:${a.id}`,
+          id: `${task.id}:${a.id}:${slice.day}`,
           taskId: task.id,
           memberId: a.id,
           projectId: task.project_id,
-          day,
+          day: slice.day,
+          rangeStart: slice.rangeStart,
+          rangeEnd: slice.rangeEnd,
           title: decodeHtmlEntities(task.name),
-          estHours: task.total_minutes != null ? Math.round((task.total_minutes / 60) * 10) / 10 : null,
+          estHours: slice.hours,
+          defaulted: !slice.estimated,
           color: task.project_color || projectById[task.project_id]?.color || token.colorPrimary,
           multiAssignee: assignees.length > 1,
           statusName: task.status_name,
@@ -526,10 +535,11 @@ const PlannerWorkloadView: React.FC = () => {
           parentTaskName: decodeHtmlEntities(task.parent_task_name),
           parentTaskId: task.parent_task_id ?? null,
         });
+        });
       });
     });
     return out;
-  }, [taskTimelineResp, projectById, token.colorPrimary]);
+  }, [timelineTasks, hoursCalendar, fallbackEst, projectById, token.colorPrimary]);
 
   // Keeps this view's socket room membership in sync with the projects currently
   // loaded, so PROJECT_UPDATES_AVAILABLE broadcasts — e.g. a new subtask created
@@ -554,7 +564,7 @@ const PlannerWorkloadView: React.FC = () => {
   const dayLoad = (axis: Axis, rowKey: string, dateStr: string) => {
     const taskH = wlTasks
       .filter(tk => (axis === 'member' ? tk.memberId : tk.projectId) === rowKey && tk.day === dateStr)
-      .reduce((s, tk) => s + (tk.estHours ?? fallbackEst), 0);
+      .reduce((s, tk) => s + tk.estHours, 0);
     const blockH = blocks
       .filter(b => (axis === 'member' ? b.memberId : b.projectId) === rowKey && dateStr >= b.startDay && dateStr <= b.endDay)
       .reduce((s, b) => {
@@ -571,15 +581,31 @@ const PlannerWorkloadView: React.FC = () => {
   // ── Backend writes — reuses the same socket calls PlannerScheduleView /
   // PlannerAddTaskModal already use for task scheduling, so Workload's grid stays in
   // sync with Schedule instead of maintaining a parallel write path. ──
-  const emitReschedule = (taskId: string, newDay: string, parentTaskId: string | null = null) => {
-    socket?.emit(
-      SocketEvents.TASK_START_DATE_CHANGE.toString(),
-      JSON.stringify({ task_id: taskId, start_date: newDay, parent_task: parentTaskId, time_zone: timeZone })
-    );
-    socket?.emit(
-      SocketEvents.TASK_END_DATE_CHANGE.toString(),
-      JSON.stringify({ task_id: taskId, end_date: newDay, parent_task: parentTaskId, time_zone: timeZone })
-    );
+  const emitReschedule = (
+    taskId: string,
+    newStart: string,
+    newEnd: string,
+    parentTaskId: string | null = null,
+    movingLater = false
+  ) => {
+    const emitStart = () =>
+      socket?.emit(
+        SocketEvents.TASK_START_DATE_CHANGE.toString(),
+        JSON.stringify({ task_id: taskId, start_date: newStart, parent_task: parentTaskId, time_zone: timeZone })
+      );
+    const emitEnd = () =>
+      socket?.emit(
+        SocketEvents.TASK_END_DATE_CHANGE.toString(),
+        JSON.stringify({ task_id: taskId, end_date: newEnd, parent_task: parentTaskId, time_zone: timeZone })
+      );
+    // Keep start <= end after every step: when moving later the end goes first.
+    if (movingLater) {
+      emitEnd();
+      emitStart();
+    } else {
+      emitStart();
+      emitEnd();
+    }
   };
 
   const emitAssigneeChange = (taskId: string, projectId: string, memberId: string, mode: 0 | 1) => {
@@ -605,7 +631,7 @@ const PlannerWorkloadView: React.FC = () => {
     title: string,
     parentTaskId: string | null = null
   ) => {
-    emitReschedule(taskId, day, parentTaskId);
+    emitReschedule(taskId, day, day, parentTaskId);
     emitAssigneeChange(taskId, projectId, memberId, 0);
     const who = wlMembers.find(m => m.id === memberId)?.name || 'member';
     showToast(`Scheduled "${title}" to ${who}`, () => {
@@ -615,10 +641,14 @@ const PlannerWorkloadView: React.FC = () => {
     setTimeout(refreshAfterMutation, 500);
   };
 
+  // Dragging any of a task's day chips moves the whole task by the same number of days,
+  // keeping its duration (and so its per-day split) instead of collapsing it to one day.
   const rescheduleTask = (wl: WlTask, newDay: string) => {
-    emitReschedule(wl.taskId, newDay, wl.parentTaskId ?? null);
+    const delta = dayDiff(wl.day, newDay);
+    const shift = (day: string) => dayjs(day).add(delta, 'day').format('YYYY-MM-DD');
+    emitReschedule(wl.taskId, shift(wl.rangeStart), shift(wl.rangeEnd), wl.parentTaskId ?? null, delta > 0);
     showToast(`Moved "${wl.title}" to ${dayjs(newDay).format('MMM D')}`, () => {
-      emitReschedule(wl.taskId, wl.day, wl.parentTaskId ?? null);
+      emitReschedule(wl.taskId, wl.rangeStart, wl.rangeEnd, wl.parentTaskId ?? null, delta < 0);
       setTimeout(refreshAfterMutation, 400);
     });
     setTimeout(refreshAfterMutation, 500);
@@ -731,7 +761,7 @@ const PlannerWorkloadView: React.FC = () => {
   // ── Tooltip content ──
   const renderTaskChipTooltip = (wl: WlTask) => {
     const p = projectById[wl.projectId];
-    const hours = wl.estHours ?? fallbackEst;
+    const hours = wl.estHours;
     const overCapacity = hours > workingHours;
     return (
       <div style={{ maxWidth: 220 }}>
@@ -874,7 +904,7 @@ const PlannerWorkloadView: React.FC = () => {
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
           <span style={{ fontSize: 12, fontWeight: 700, color: wl.color }}>
-            {wl.estHours ?? fallbackEst}h{wl.estHours == null ? '*' : ''}
+            {wl.estHours}h{wl.defaulted ? '*' : ''}
           </span>
           {axis === 'project' && (
             <CustomAvatar avatarName={wlMembers.find(m => m.id === wl.memberId)?.name || '?'} size={14} />
@@ -2123,7 +2153,7 @@ const PeekBody: React.FC<{
           <div style={{ fontSize: 11, opacity: 0.6, marginBottom: 4 }}>{task ? t('estimate', { defaultValue: 'Estimate' }) : t('totalHours', { defaultValue: 'Total hours' })}</div>
           <div style={{ fontSize: 14, fontWeight: 600 }}>
             {task
-              ? `${task.estHours ?? fallbackEst}h${task.estHours == null ? ' (default)' : ''}`
+              ? `${task.estHours}h${task.defaulted ? ' (default)' : ''}`
               : `${block!.hours}h, spread evenly`}
           </div>
         </div>

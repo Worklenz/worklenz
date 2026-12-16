@@ -36,6 +36,8 @@ import { getUserSession } from '@/utils/session-helper';
 import { WorklenzLogoLoader } from '@/components/worklenz-loader/worklenz-loader';
 import { getEnglishWeekdayName } from '@/utils/dateUtils';
 import RefreshButton from '@/components/common/refresh-button/RefreshButton';
+import { taskHoursForMemberOnDay } from '@/utils/task-hours';
+import { toTaskHoursInput, useTaskHoursCalendar } from '@/features/schedule/taskHours';
 
 type ZoomLevel = 'days' | 'weeks' | 'months';
 
@@ -681,6 +683,9 @@ const PlannerScheduleView: React.FC = () => {
     roleByMemberId,
   ]);
 
+  // Org calendar (working weekdays + holidays) the shared hours util splits estimates over.
+  const hoursCalendar = useTaskHoursCalendar(tasks, workingDaySet);
+
   // A task's effective start/end date — the live drag preview if one is in progress for
   // this task, otherwise its real dates. Threaded through both tasksFor (so day-cells
   // start/stop showing the chip live as the range is dragged) and hoursForTaskOnDay (so the
@@ -713,24 +718,19 @@ const PlannerScheduleView: React.FC = () => {
   // (inclusive) — calendar days that fall on a non-working day (per Schedule Settings,
   // e.g. weekends) don't count toward the divisor and get 0h, so the total across the
   // visible days always adds back up to the task's actual estimate, never more.
-  const workingDaysInRange = (start: dayjs.Dayjs, end: dayjs.Dayjs) => {
-    const spanDays = Math.max(1, end.diff(start, 'day') + 1);
-    let count = 0;
-    for (let i = 0; i < spanDays; i++) {
-      if (isWorkingDay(start.add(i, 'day'))) count++;
-    }
-    return count;
-  };
-
-  const hoursForTaskOnDay = (task: any, date: dayjs.Dayjs) => {
-    if (!isWorkingDay(date)) return 0;
-    const { start: startStr, end: endStr } = taskDateRange(task);
-    const start = dayjs(startStr);
-    const end = dayjs(endStr);
-    const workingSpan = Math.max(1, workingDaysInRange(start, end));
+  // Hours are computed by the shared util (same rules as the Workload view and the backend):
+  // the estimate is split over the task's working days (org holidays excluded), then between
+  // its assignees. The drag preview and a pending estimate edit override the saved values.
+  const hoursForTaskOnDay = (task: any, date: dayjs.Dayjs, memberId: string) => {
+    const { start, end } = taskDateRange(task);
     const totalMinutes =
       pendingEstimate && pendingEstimate.taskId === task.id ? pendingEstimate.totalMinutes : asMinutes(task.total_minutes);
-    return totalMinutes / 60 / workingSpan;
+    return taskHoursForMemberOnDay(
+      toTaskHoursInput(task, { start, end }, totalMinutes),
+      memberId,
+      date.format('YYYY-MM-DD'),
+      hoursCalendar
+    );
   };
 
   // Shared chip label — used by the full-density chip, compact-density chip, and
@@ -746,9 +746,9 @@ const PlannerScheduleView: React.FC = () => {
   // Shared hover-tooltip content (project, est time, status, phase, assignees) —
   // used both by visible grid chips and by the "+N" collapsed task list rows,
   // so hovering a task shows the same details either way.
-  const renderTaskTooltipTitle = (task: any, date: dayjs.Dayjs) => {
-    const hours = hoursForTaskOnDay(task, date);
-    const memberId = task.team_member_id || task.assignee_id || '';
+  const renderTaskTooltipTitle = (task: any, date: dayjs.Dayjs, rowMemberId?: string) => {
+    const memberId = rowMemberId || task.team_member_id || task.assignee_id || '';
+    const hours = hoursForTaskOnDay(task, date, memberId);
     const capInfo = memberCapacityMap.get(`${memberId}_${date.format('YYYY-MM-DD')}`);
     const effectiveDayCap = capInfo ? capInfo.working_hours : workingHours;
     const overCapacity = hours > effectiveDayCap;
@@ -827,7 +827,7 @@ const PlannerScheduleView: React.FC = () => {
   // Subtasks have their own independent estimate (never rolled up into the parent's),
   // so they count toward a member's total the same as any other assigned task.
   const dayEstTotal = (memberId: string, date: dayjs.Dayjs) =>
-    tasksFor(memberId, date).reduce((sum, t) => sum + hoursForTaskOnDay(t, date), 0);
+    tasksFor(memberId, date).reduce((sum, t) => sum + hoursForTaskOnDay(t, date, memberId), 0);
 
   const memberTotalHours = (memberId: string) =>
     days.reduce((sum, d) => sum + dayEstTotal(memberId, d.date), 0);
@@ -1885,7 +1885,7 @@ const PlannerScheduleView: React.FC = () => {
                             )}
                             {visibleTasks.map((task: any) => {
                               const color = task.project_color || token.colorPrimary;
-                              const hours = hoursForTaskOnDay(task, d.date);
+                              const hours = hoursForTaskOnDay(task, d.date, memberId);
                               const dateStr = d.date.format('YYYY-MM-DD');
                               const taskRange = taskDateRange(task);
                               const isFirstDay = dateStr === taskRange.start;
@@ -1906,7 +1906,7 @@ const PlannerScheduleView: React.FC = () => {
                                         ? undefined
                                         : { color: token.colorText, boxShadow: '0 2px 8px rgba(0,0,0,.15)' },
                                   }}
-                                  title={renderTaskTooltipTitle(task, d.date)}
+                                  title={renderTaskTooltipTitle(task, d.date, memberId)}
                                 >
                                 <div
                                   className="planner-chip"
@@ -2061,7 +2061,7 @@ const PlannerScheduleView: React.FC = () => {
                                               ? undefined
                                               : { color: token.colorText, boxShadow: '0 2px 8px rgba(0,0,0,.15)' },
                                         }}
-                                        title={renderTaskTooltipTitle(task, d.date)}
+                                        title={renderTaskTooltipTitle(task, d.date, memberId)}
                                       >
                                         <div
                                           className="planner-chip"
@@ -2087,7 +2087,7 @@ const PlannerScheduleView: React.FC = () => {
                                         >
                                           {isWorkingDay(d.date) && (
                                             <span style={{ fontWeight: 700 }}>
-                                              {hoursForTaskOnDay(task, d.date).toFixed(1)}h{' '}
+                                              {hoursForTaskOnDay(task, d.date, memberId).toFixed(1)}h{' '}
                                             </span>
                                           )}
                                           {taskChipLabel(task)}

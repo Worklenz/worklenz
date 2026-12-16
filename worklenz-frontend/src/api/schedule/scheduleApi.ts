@@ -134,6 +134,13 @@ interface TaskConflict {
   details: any;
 }
 
+export interface WorkingCalendarResponse {
+  /** Lower-case weekday names, e.g. ['monday', 'tuesday'] */
+  working_days: string[];
+  /** YYYY-MM-DD, recurring holidays already expanded for the range */
+  holidays: string[];
+}
+
 // Time-Off Types
 export interface TimeOffEntry {
   id: string;
@@ -243,6 +250,15 @@ export const scheduleApi = createApi({
     // Settings endpoints
     fetchScheduleSettings: builder.query<IServerResponse<Settings>, void>({
       query: () => '/settings',
+      providesTags: ['Settings'],
+    }),
+
+    // Working weekdays + holiday dates of a range, for splitting task hours over working days.
+    fetchWorkingCalendar: builder.query<
+      IServerResponse<WorkingCalendarResponse>,
+      { startDate: string; endDate: string }
+    >({
+      query: ({ startDate, endDate }) => `/calendar?startDate=${startDate}&endDate=${endDate}`,
       providesTags: ['Settings'],
     }),
 
@@ -588,6 +604,7 @@ export const scheduleApi = createApi({
 export const {
   // Settings hooks
   useFetchScheduleSettingsQuery,
+  useFetchWorkingCalendarQuery,
   useUpdateScheduleSettingsMutation,
 
   // Date and timeline hooks

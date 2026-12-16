@@ -1,0 +1,160 @@
+{
+  "_comment": "Shared by the backend and frontend task-hours tests. Keep byte-identical to worklenz-frontend/src/utils/__tests__/task-hours.fixtures.json. Week used: Mon 2026-12-21 .. Fri 25, Sat 26, Sun 27, Mon 28. Hours are compared to 9 decimals.",
+  "calendar": { "workingDays": ["monday", "tuesday", "wednesday", "thursday", "friday"], "holidays": [] },
+  "cases": [
+    {
+      "name": "solo task spreads evenly over its working days",
+      "task": { "taskId": "t", "startDate": "2026-12-21", "endDate": "2026-12-23", "totalMinutes": 1440, "assigneeIds": ["A"] },
+      "member": "A", "from": "2026-12-21", "to": "2026-12-23",
+      "expected": { "2026-12-21": 8, "2026-12-22": 8, "2026-12-23": 8 }
+    },
+    {
+      "name": "two assignees split the hours instead of each getting all of them (audit G5)",
+      "task": { "taskId": "t", "startDate": "2026-12-21", "endDate": "2026-12-23", "totalMinutes": 1440, "assigneeIds": ["A", "B"] },
+      "member": "A", "from": "2026-12-21", "to": "2026-12-23",
+      "expected": { "2026-12-21": 4, "2026-12-22": 4, "2026-12-23": 4 }
+    },
+    {
+      "name": "the other assignee gets the same share",
+      "task": { "taskId": "t", "startDate": "2026-12-21", "endDate": "2026-12-23", "totalMinutes": 1440, "assigneeIds": ["A", "B"] },
+      "member": "B", "from": "2026-12-21", "to": "2026-12-23",
+      "expected": { "2026-12-21": 4, "2026-12-22": 4, "2026-12-23": 4 }
+    },
+    {
+      "name": "a weekend inside the range carries nothing and does not count as a working day",
+      "task": { "taskId": "t", "startDate": "2026-12-25", "endDate": "2026-12-28", "totalMinutes": 960, "assigneeIds": ["A"] },
+      "member": "A", "from": "2026-12-25", "to": "2026-12-28",
+      "expected": { "2026-12-25": 8, "2026-12-26": 0, "2026-12-27": 0, "2026-12-28": 8 }
+    },
+    {
+      "name": "a holiday is skipped like a weekend (Q8)",
+      "calendar": { "workingDays": ["monday", "tuesday", "wednesday", "thursday", "friday"], "holidays": ["2026-12-22"] },
+      "task": { "taskId": "t", "startDate": "2026-12-21", "endDate": "2026-12-23", "totalMinutes": 1440, "assigneeIds": ["A"] },
+      "member": "A", "from": "2026-12-21", "to": "2026-12-23",
+      "expected": { "2026-12-21": 12, "2026-12-22": 0, "2026-12-23": 12 }
+    },
+    {
+      "name": "a task without an estimate carries no hours",
+      "task": { "taskId": "t", "startDate": "2026-12-21", "endDate": "2026-12-22", "totalMinutes": 0, "assigneeIds": ["A"] },
+      "member": "A", "from": "2026-12-21", "to": "2026-12-22",
+      "expected": { "2026-12-21": 0, "2026-12-22": 0 }
+    },
+    {
+      "name": "a one-day task puts everything on that day",
+      "task": { "taskId": "t", "startDate": "2026-12-22", "endDate": "2026-12-22", "totalMinutes": 360, "assigneeIds": ["A"] },
+      "member": "A", "from": "2026-12-21", "to": "2026-12-23",
+      "expected": { "2026-12-21": 0, "2026-12-22": 6, "2026-12-23": 0 }
+    },
+    {
+      "name": "a task with only a start date is a one-day task",
+      "task": { "taskId": "t", "startDate": "2026-12-22", "endDate": null, "totalMinutes": 360, "assigneeIds": ["A"] },
+      "member": "A", "from": "2026-12-21", "to": "2026-12-23",
+      "expected": { "2026-12-21": 0, "2026-12-22": 6, "2026-12-23": 0 }
+    },
+    {
+      "name": "a member who is not assigned gets nothing",
+      "task": { "taskId": "t", "startDate": "2026-12-21", "endDate": "2026-12-22", "totalMinutes": 960, "assigneeIds": ["A"] },
+      "member": "C", "from": "2026-12-21", "to": "2026-12-22",
+      "expected": { "2026-12-21": 0, "2026-12-22": 0 }
+    },
+    {
+      "name": "a task that only covers non-working days carries nothing",
+      "task": { "taskId": "t", "startDate": "2026-12-26", "endDate": "2026-12-27", "totalMinutes": 480, "assigneeIds": ["A"] },
+      "member": "A", "from": "2026-12-25", "to": "2026-12-28",
+      "expected": { "2026-12-25": 0, "2026-12-26": 0, "2026-12-27": 0, "2026-12-28": 0 }
+    },
+    {
+      "name": "days outside the task range carry nothing",
+      "task": { "taskId": "t", "startDate": "2026-12-21", "endDate": "2026-12-23", "totalMinutes": 1440, "assigneeIds": ["A"] },
+      "member": "A", "from": "2026-12-20", "to": "2026-12-24",
+      "expected": { "2026-12-20": 0, "2026-12-21": 8, "2026-12-22": 8, "2026-12-23": 8, "2026-12-24": 0 }
+    },
+    {
+      "name": "a backwards range carries nothing",
+      "task": { "taskId": "t", "startDate": "2026-12-23", "endDate": "2026-12-21", "totalMinutes": 1440, "assigneeIds": ["A"] },
+      "member": "A", "from": "2026-12-21", "to": "2026-12-23",
+      "expected": { "2026-12-21": 0, "2026-12-22": 0, "2026-12-23": 0 }
+    },
+    {
+      "name": "an estimate that does not divide evenly keeps its fraction",
+      "task": { "taskId": "t", "startDate": "2026-12-21", "endDate": "2026-12-23", "totalMinutes": 600, "assigneeIds": ["A"] },
+      "member": "A", "from": "2026-12-21", "to": "2026-12-23",
+      "expected": { "2026-12-21": 3.333333333, "2026-12-22": 3.333333333, "2026-12-23": 3.333333333 }
+    },
+    {
+      "name": "cover: the leave member's hours move to a co-assignee on the leave day (leave member)",
+      "task": {
+        "taskId": "t", "startDate": "2026-12-21", "endDate": "2026-12-22", "totalMinutes": 960, "assigneeIds": ["A", "B"],
+        "adjustments": [{ "memberId": "A", "dayAllocations": [{ "date": "2026-12-21", "fromHours": 4, "to": [{ "memberId": "B", "hours": 4 }] }] }]
+      },
+      "member": "A", "from": "2026-12-21", "to": "2026-12-22",
+      "expected": { "2026-12-21": 0, "2026-12-22": 4 }
+    },
+    {
+      "name": "cover: ... and the co-assignee takes them over",
+      "task": {
+        "taskId": "t", "startDate": "2026-12-21", "endDate": "2026-12-22", "totalMinutes": 960, "assigneeIds": ["A", "B"],
+        "adjustments": [{ "memberId": "A", "dayAllocations": [{ "date": "2026-12-21", "fromHours": 4, "to": [{ "memberId": "B", "hours": 4 }] }] }]
+      },
+      "member": "B", "from": "2026-12-21", "to": "2026-12-22",
+      "expected": { "2026-12-21": 8, "2026-12-22": 4 }
+    },
+    {
+      "name": "redistribute: the leave day's hours move to the member's other days",
+      "task": {
+        "taskId": "t", "startDate": "2026-12-21", "endDate": "2026-12-23", "totalMinutes": 1440, "assigneeIds": ["A"],
+        "adjustments": [{ "memberId": "A", "dayAllocations": [{ "date": "2026-12-21", "fromHours": 8, "spread": [{ "date": "2026-12-22", "hours": 4 }, { "date": "2026-12-23", "hours": 4 }] }] }]
+      },
+      "member": "A", "from": "2026-12-21", "to": "2026-12-23",
+      "expected": { "2026-12-21": 0, "2026-12-22": 12, "2026-12-23": 12 }
+    },
+    {
+      "name": "Q6 worked example: leave member A keeps the other days",
+      "task": {
+        "taskId": "t", "startDate": "2026-12-21", "endDate": "2026-12-24", "totalMinutes": 480, "assigneeIds": ["A", "B", "C"],
+        "leaveDayOnlyAssigneeIds": ["C"],
+        "adjustments": [{ "memberId": "A", "dayAllocations": [{ "date": "2026-12-23", "fromHours": 1, "to": [{ "memberId": "C", "hours": 1 }] }] }]
+      },
+      "member": "A", "from": "2026-12-21", "to": "2026-12-24",
+      "expected": { "2026-12-21": 1, "2026-12-22": 1, "2026-12-23": 0, "2026-12-24": 1 }
+    },
+    {
+      "name": "Q6 worked example: B is unchanged on every day",
+      "task": {
+        "taskId": "t", "startDate": "2026-12-21", "endDate": "2026-12-24", "totalMinutes": 480, "assigneeIds": ["A", "B", "C"],
+        "leaveDayOnlyAssigneeIds": ["C"],
+        "adjustments": [{ "memberId": "A", "dayAllocations": [{ "date": "2026-12-23", "fromHours": 1, "to": [{ "memberId": "C", "hours": 1 }] }] }]
+      },
+      "member": "B", "from": "2026-12-21", "to": "2026-12-24",
+      "expected": { "2026-12-21": 1, "2026-12-22": 1, "2026-12-23": 1, "2026-12-24": 1 }
+    },
+    {
+      "name": "Q6 worked example: C holds hours only on the leave day",
+      "task": {
+        "taskId": "t", "startDate": "2026-12-21", "endDate": "2026-12-24", "totalMinutes": 480, "assigneeIds": ["A", "B", "C"],
+        "leaveDayOnlyAssigneeIds": ["C"],
+        "adjustments": [{ "memberId": "A", "dayAllocations": [{ "date": "2026-12-23", "fromHours": 1, "to": [{ "memberId": "C", "hours": 1 }] }] }]
+      },
+      "member": "C", "from": "2026-12-21", "to": "2026-12-24",
+      "expected": { "2026-12-21": 0, "2026-12-22": 0, "2026-12-23": 1, "2026-12-24": 0 }
+    },
+    {
+      "name": "an adjustment dated outside the task range is ignored",
+      "task": {
+        "taskId": "t", "startDate": "2026-12-21", "endDate": "2026-12-22", "totalMinutes": 960, "assigneeIds": ["A"],
+        "adjustments": [{ "memberId": "A", "dayAllocations": [{ "date": "2026-12-28", "fromHours": 8, "spread": [{ "date": "2026-12-21", "hours": 8 }] }] }]
+      },
+      "member": "A", "from": "2026-12-21", "to": "2026-12-22",
+      "expected": { "2026-12-21": 8, "2026-12-22": 8 }
+    },
+    {
+      "name": "an adjustment never takes a member below zero",
+      "task": {
+        "taskId": "t", "startDate": "2026-12-22", "endDate": "2026-12-22", "totalMinutes": 480, "assigneeIds": ["A"],
+        "adjustments": [{ "memberId": "A", "dayAllocations": [{ "date": "2026-12-22", "fromHours": 20 }] }]
+      },
+      "member": "A", "from": "2026-12-22", "to": "2026-12-22",
+      "expected": { "2026-12-22": 0 }
+    }
+  ]
+}

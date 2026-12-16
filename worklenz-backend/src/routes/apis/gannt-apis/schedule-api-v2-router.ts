@@ -75,6 +75,9 @@ scheduleApiRouter.post(
   safeControllerFunction(ScheduleControllerV2.createSchedule)
 );
 
+// Working weekdays + holiday dates of a range (the Planner splits task hours over working days)
+scheduleApiRouter.get("/calendar", safeControllerFunction(ScheduleControllerV2.getCalendar));
+
 // ============================================
 // Capacity Management Endpoints (NEW)
 // ============================================
