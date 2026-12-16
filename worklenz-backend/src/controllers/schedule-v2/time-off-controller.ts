@@ -4,13 +4,21 @@ import { IWorkLenzRequest } from "../../interfaces/worklenz-request";
 import { IWorkLenzResponse } from "../../interfaces/worklenz-response";
 import { ServerResponse } from "../../models/server-response";
 import WorklenzControllerBase from "../worklenz-controller-base";
-import { getManagedMembers } from "../../shared/team-permissions";
+import { isOrgOwnerOrAdmin } from "../../shared/team-permissions";
+import { log_error } from "../../shared/utils";
+import { notifyApproversOfRequest } from "../../services/time-off/time-off-notifications.service";
+
+type TimeOffStatus = "pending" | "approved" | "rejected" | "cancelled";
+
+const TIME_OFF_STATUSES: readonly TimeOffStatus[] = ["pending", "approved", "rejected", "cancelled"];
 
 interface ITimeOffFilters {
     teamMemberId?: string;
     startDate?: string;
     endDate?: string;
     activeTeamOnly?: string;
+    /** Comma separated statuses, or "all". Defaults to approved only. */
+    status?: string;
 }
 
 interface ITimeOffBody {
@@ -24,10 +32,47 @@ interface ITimeOffBody {
     type?: "vacation" | "sick" | "personal" | "other" | null;
 }
 
+interface ICaller {
+    organizationId: string;
+    actor: {
+        active_team: string;
+        actor_team_member_id: string;
+        role_name: string;
+        is_admin: boolean;
+    };
+    /** Owner or Admin: the only people who see everyone's time off and decide requests. */
+    isApprover: boolean;
+}
+
 // Time off covers calendar days, but the columns are timestamps. Return plain dates so the
 // browser does not move them to the previous day in timezones behind the database.
 const dateColumn = (column: "start_date" | "end_date", prefix = "") =>
     `TO_CHAR(${prefix}${column}, 'YYYY-MM-DD') AS ${column}`;
+
+/** The columns every endpoint returns for a time-off row. */
+const rowColumns = (prefix = "") => `
+    ${prefix}id, ${prefix}team_member_id, ${dateColumn("start_date", prefix)}, ${dateColumn("end_date", prefix)},
+    ${prefix}reason, ${prefix}is_full_day, ${prefix}hours_off, ${prefix}timezone, ${prefix}type,
+    ${prefix}status, ${prefix}requested_by, ${prefix}decided_by, ${prefix}decided_at, ${prefix}decision_note`;
+
+/** `YYYY-MM-DD` of a real calendar day, taken from the start of the string. Anything else is null. */
+const toDateOnly = (value: unknown): string | null => {
+    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}/.test(value)) return null;
+    const day = value.slice(0, 10);
+    const parsed = new Date(`${day}T00:00:00Z`);
+    return Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== day ? null : day;
+};
+
+/** Statuses to list. Only whitelisted names are ever put into SQL. Default: approved only. */
+const parseStatusFilter = (raw?: string): TimeOffStatus[] | null => {
+    if (raw === undefined || raw === "") return ["approved"];
+    if (raw === "all") return [...TIME_OFF_STATUSES];
+    const requested = raw.split(",").map(item => item.trim()).filter(Boolean);
+    if (!requested.length || requested.some(item => !TIME_OFF_STATUSES.includes(item as TimeOffStatus))) {
+        return null;
+    }
+    return Array.from(new Set(requested)) as TimeOffStatus[];
+};
 
 export default class TimeOffController extends WorklenzControllerBase {
     private static async getOrganizationId(userId?: string, ownerId?: string): Promise<string | null> {
@@ -39,12 +84,7 @@ export default class TimeOffController extends WorklenzControllerBase {
         return orgResult.rows[0]?.id || null;
     }
 
-    private static async getActorContext(userId?: string): Promise<{
-        active_team: string;
-        actor_team_member_id: string;
-        role_name: string;
-        is_admin: boolean;
-    } | null> {
+    private static async getActorContext(userId?: string): Promise<ICaller["actor"] | null> {
         if (!userId) return null;
 
         const result = await db.query(
@@ -64,6 +104,19 @@ export default class TimeOffController extends WorklenzControllerBase {
         );
 
         return result.rows[0] || null;
+    }
+
+    /** Organization + acting team member of the caller. Null when either is missing. */
+    private static async getCaller(user: IWorkLenzRequest["user"]): Promise<ICaller | null> {
+        if (!user?.id) return null;
+
+        const organizationId = await TimeOffController.getOrganizationId(user.id, user.owner_id);
+        if (!organizationId) return null;
+
+        const actor = await TimeOffController.getActorContext(user.id);
+        if (!actor?.actor_team_member_id) return null;
+
+        return { organizationId, actor, isApprover: isOrgOwnerOrAdmin(user, actor.is_admin) };
     }
 
     private static validateTimeOffPayload(payload: {
@@ -110,44 +163,70 @@ export default class TimeOffController extends WorklenzControllerBase {
         return result.rows.length > 0;
     }
 
-    private static async canManageTargetMember(
-        user: IWorkLenzRequest["user"],
-        targetTeamMemberId: string
-    ): Promise<boolean> {
-        if (!user?.id || !targetTeamMemberId) return false;
+    /**
+     * Whether the caller may see or request time off for `targetTeamMemberId`.
+     *
+     * Only Owner and Admin reach other members. Everyone else, Team Leads and the Project Manager
+     * access level included, reaches only their own team member. Rights never leave the caller's
+     * own organization.
+     */
+    private static async canAccessTargetMember(caller: ICaller, targetTeamMemberId: string): Promise<boolean> {
+        if (!targetTeamMemberId) return false;
 
-        const actor = await TimeOffController.getActorContext(user.id);
-        if (!actor?.actor_team_member_id) return false;
-
-        // Owner and admin rights never reach outside the user's own organization.
-        const organizationId = await TimeOffController.getOrganizationId(user.id, user.owner_id);
-        if (!organizationId) return false;
-        if (!(await TimeOffController.isMemberInOrganization(targetTeamMemberId, organizationId))) {
+        if (!(await TimeOffController.isMemberInOrganization(targetTeamMemberId, caller.organizationId))) {
             return false;
         }
 
-        if (user.owner) {
-            return true;
-        }
-
-        if (actor.role_name === "Team Lead") {
-            if (actor.actor_team_member_id === targetTeamMemberId) return true;
-            const managedMembers = await getManagedMembers(actor.actor_team_member_id);
-            return managedMembers.includes(targetTeamMemberId);
-        }
-
-        if (user.is_admin || actor.is_admin) return true;
-
-        return actor.actor_team_member_id === targetTeamMemberId;
+        return caller.isApprover || caller.actor.actor_team_member_id === targetTeamMemberId;
     }
 
     /**
-     * Get time-off entries for team members
-     * Supports filtering by member and date range
+     * An existing pending or approved entry of the member that touches the given days.
+     * Rejected and cancelled entries never block a new request.
+     */
+    private static async findOverlap(
+        teamMemberId: string,
+        startDate: string,
+        endDate: string,
+        excludeId?: string
+    ): Promise<boolean> {
+        const params: unknown[] = [teamMemberId, startDate, endDate];
+        let exclude = "";
+        if (excludeId) {
+            params.push(excludeId);
+            exclude = " AND id <> $4";
+        }
+
+        const result = await db.query(
+            `
+            SELECT id FROM member_time_off
+            WHERE team_member_id = $1
+            AND status IN ('pending', 'approved')
+            AND start_date::DATE <= $3::DATE
+            AND end_date::DATE >= $2::DATE${exclude}
+            LIMIT 1
+            `,
+            params
+        );
+
+        return result.rows.length > 0;
+    }
+
+    /**
+     * Get time-off entries.
+     *
+     * Owner and Admin see everyone's; everyone else, Team Leads included, only their own.
+     * Without `status` only approved rows are returned, so existing callers never see requests
+     * that are still waiting for a decision. Pass `status=pending,approved`, or `status=all`.
      */
     @HandleExceptions()
     public static async getTimeOff(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
-        const { teamMemberId, startDate, endDate, activeTeamOnly } = req.query as ITimeOffFilters;
+        const { teamMemberId, startDate, endDate, activeTeamOnly, status } = req.query as ITimeOffFilters;
+
+        const statuses = parseStatusFilter(status);
+        if (!statuses) {
+            return res.status(400).send(new ServerResponse(false, null, "status must be all, or a comma separated list of pending, approved, rejected, cancelled"));
+        }
 
         const params: any[] = [];
         let paramIndex = 1;
@@ -161,27 +240,25 @@ export default class TimeOffController extends WorklenzControllerBase {
         paramIndex++;
 
         let whereClause = `WHERE mto.organization_id = $1`;
+        // Whitelisted above, so it is safe to inline and keeps the parameter list stable.
+        whereClause += ` AND mto.status IN (${statuses.map(item => `'${item}'`).join(", ")})`;
 
         const actor = await TimeOffController.getActorContext(req.user?.id);
         if (!actor?.actor_team_member_id) {
             return res.status(400).send(new ServerResponse(false, null, "Missing team member context"));
         }
+        const caller: ICaller = { organizationId, actor, isApprover: isOrgOwnerOrAdmin(req.user, actor.is_admin) };
 
         if (teamMemberId) {
-            const canManage = await TimeOffController.canManageTargetMember(req.user, teamMemberId);
-            if (!canManage) {
+            const canView = await TimeOffController.canAccessTargetMember(caller, teamMemberId);
+            if (!canView) {
                 return res.status(403).send(new ServerResponse(false, null, "You do not have permission to view this member's time-off"));
             }
             whereClause += ` AND mto.team_member_id = $${paramIndex}`;
             params.push(teamMemberId);
             paramIndex++;
-        } else if (actor.role_name === "Team Lead") {
-            const managedMembers = await getManagedMembers(actor.actor_team_member_id);
-            const memberScope = [actor.actor_team_member_id, ...managedMembers];
-            whereClause += ` AND mto.team_member_id = ANY($${paramIndex}::UUID[])`;
-            params.push(memberScope);
-            paramIndex++;
-        } else if (!req.user?.owner && !req.user?.is_admin && !actor.is_admin) {
+        } else if (!caller.isApprover) {
+            // Everyone but Owner/Admin, Team Leads included, sees only their own time off.
             whereClause += ` AND mto.team_member_id = $${paramIndex}`;
             params.push(actor.actor_team_member_id);
             paramIndex++;
@@ -206,7 +283,7 @@ export default class TimeOffController extends WorklenzControllerBase {
         }
 
         const query = `
-            SELECT 
+            SELECT
                 mto.id,
                 mto.team_member_id,
                 ${dateColumn("start_date", "mto.")},
@@ -217,12 +294,22 @@ export default class TimeOffController extends WorklenzControllerBase {
                 mto.timezone,
                 mto.type,
                 mto.created_at,
+                mto.status,
+                mto.requested_by,
+                mto.decided_by,
+                mto.decided_at,
+                mto.decision_note,
+                (mto.status = 'pending' AND mto.start_date::DATE < CURRENT_DATE) AS is_overdue,
                 u.name AS member_name,
                 u.email AS member_email,
-                u.avatar_url AS member_avatar
+                u.avatar_url AS member_avatar,
+                ru.name AS requested_by_name,
+                du.name AS decided_by_name
             FROM member_time_off mto
             JOIN team_members tm ON mto.team_member_id = tm.id
             JOIN users u ON tm.user_id = u.id
+            LEFT JOIN users ru ON ru.id = mto.requested_by
+            LEFT JOIN users du ON du.id = mto.decided_by
             ${whereClause}
             ORDER BY mto.start_date DESC
         `;
@@ -233,24 +320,33 @@ export default class TimeOffController extends WorklenzControllerBase {
     }
 
     /**
-     * Create a new time-off entry
+     * Create a time-off entry.
+     *
+     * Owner/Admin entries (for anyone, themselves included) are approved at once. Everyone else
+     * can only create for themselves and the entry waits as `pending`.
      */
     @HandleExceptions()
     public static async createTimeOff(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
-        const { team_member_id, start_date, end_date, reason } = req.body as ITimeOffBody;
+        const { team_member_id, reason } = req.body as ITimeOffBody;
         const isFullDay = req.body.is_full_day !== false;
         const hoursOff = req.body.hours_off ?? null;
         const timezone = req.body.timezone ?? null;
         const type = req.body.type ?? null;
 
         // Validate required fields
-        if (!team_member_id || !start_date || !end_date) {
+        if (!team_member_id || !req.body.start_date || !req.body.end_date) {
             return res.status(400).send(new ServerResponse(false, null, "team_member_id, start_date, and end_date are required"));
         }
 
-        // Validate date range
-        if (new Date(end_date) < new Date(start_date)) {
-            return res.status(400).send(new ServerResponse(false, null, "End date must be after start date"));
+        const start_date = toDateOnly(req.body.start_date);
+        const end_date = toDateOnly(req.body.end_date);
+        if (!start_date || !end_date) {
+            return res.status(400).send(new ServerResponse(false, null, "start_date and end_date must be valid YYYY-MM-DD dates"));
+        }
+
+        // Equal dates are a valid one-day entry.
+        if (end_date < start_date) {
+            return res.status(400).send(new ServerResponse(false, null, "End date must be on or after start date"));
         }
 
         const payloadError = TimeOffController.validateTimeOffPayload({
@@ -262,46 +358,38 @@ export default class TimeOffController extends WorklenzControllerBase {
             return res.status(400).send(new ServerResponse(false, null, payloadError));
         }
 
-        const canManage = await TimeOffController.canManageTargetMember(req.user, team_member_id);
-        if (!canManage) {
+        const caller = await TimeOffController.getCaller(req.user);
+        if (!caller) {
             return res.status(403).send(new ServerResponse(false, null, "You do not have permission to create time-off for this member"));
         }
 
-        const organizationId = await TimeOffController.getOrganizationId(req.user?.id, req.user?.owner_id);
-        if (!organizationId) {
-            return res.status(404).send(new ServerResponse(false, null, "Organization not found"));
+        const canCreate = await TimeOffController.canAccessTargetMember(caller, team_member_id);
+        if (!canCreate) {
+            return res.status(403).send(new ServerResponse(false, null, "You do not have permission to create time-off for this member"));
         }
 
-        // Check for overlapping time-off entries
-        const overlapQuery = `
-            SELECT id FROM member_time_off
-            WHERE team_member_id = $1
-            AND (
-                (start_date::DATE <= $2::DATE AND end_date::DATE >= $2::DATE)
-                OR (start_date::DATE <= $3::DATE AND end_date::DATE >= $3::DATE)
-                OR (start_date::DATE >= $2::DATE AND end_date::DATE <= $3::DATE)
-            )
-        `;
-
-        const overlapResult = await db.query(overlapQuery, [team_member_id, start_date, end_date]);
-
-        if (overlapResult.rows.length > 0) {
-            return res.status(400).send(new ServerResponse(false, null, "Time-off period overlaps with existing entry"));
+        if (await TimeOffController.findOverlap(team_member_id, start_date, end_date)) {
+            return res.status(400).send(new ServerResponse(false, null, "Time-off period overlaps with an existing entry"));
         }
 
-        // Insert new time-off entry
+        // Owner/Admin need no approval; everyone else waits for one.
+        const status: TimeOffStatus = caller.isApprover ? "approved" : "pending";
+
         const insertQuery = `
             INSERT INTO member_time_off (
                 team_member_id, organization_id, start_date, end_date, reason, created_by,
-                is_full_day, hours_off, timezone, type
+                is_full_day, hours_off, timezone, type,
+                status, requested_by, decided_by, decided_at
             )
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-            RETURNING id, team_member_id, ${dateColumn("start_date")}, ${dateColumn("end_date")}, reason, is_full_day, hours_off, timezone, type, created_at
+            VALUES ($1, $2, $3, $4, $5, $6::UUID, $7, $8, $9, $10, $11::VARCHAR, $6::UUID,
+                    CASE WHEN $11::VARCHAR = 'approved' THEN $6::UUID END,
+                    CASE WHEN $11::VARCHAR = 'approved' THEN CURRENT_TIMESTAMP END)
+            RETURNING ${rowColumns()}, created_at
         `;
 
         const result = await db.query(insertQuery, [
             team_member_id,
-            organizationId,
+            caller.organizationId,
             start_date,
             end_date,
             reason || null,
@@ -310,46 +398,119 @@ export default class TimeOffController extends WorklenzControllerBase {
             isFullDay ? null : Number(hoursOff),
             timezone,
             type,
+            status,
         ]);
 
-        return res.status(201).send(new ServerResponse(true, result.rows[0], "Time-off entry created successfully"));
+        const created = result.rows[0];
+
+        if (status === "pending") {
+            await TimeOffController.notifyAdminsOfRequest(req, caller, team_member_id, start_date, end_date);
+        }
+
+        return res.status(201).send(new ServerResponse(true, created, status === "pending"
+            ? "Time-off request submitted for approval"
+            : "Time-off entry created successfully"));
+    }
+
+    /** Looks up the member's team, then notifies the Owners/Admins. Never fails the request. */
+    private static async notifyAdminsOfRequest(
+        req: IWorkLenzRequest,
+        caller: ICaller,
+        teamMemberId: string,
+        startDate: string,
+        endDate: string
+    ): Promise<void> {
+        try {
+            const teamResult = await db.query(`SELECT team_id FROM team_members WHERE id = $1`, [teamMemberId]);
+            const teamId = teamResult.rows[0]?.team_id ?? caller.actor.active_team;
+            if (!teamId || !req.user?.id) return;
+
+            await notifyApproversOfRequest({
+                organizationId: caller.organizationId,
+                teamId,
+                requesterUserId: req.user.id,
+                requesterName: req.user.name ?? "",
+                startDate,
+                endDate,
+            });
+        } catch (error) {
+            log_error(error);
+        }
     }
 
     /**
-     * Update an existing time-off entry
+     * Update a time-off entry.
+     *
+     * A member can change only their own pending request. Owner/Admin can change pending and
+     * approved entries; rejected and cancelled ones are final (create a new request instead).
+     * The status never changes here: use cancel, and (later) approve / reject.
      */
     @HandleExceptions()
     public static async updateTimeOff(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
         const { id } = req.params;
-        const { start_date, end_date, reason, is_full_day, hours_off, timezone, type } = req.body;
+        const { reason, is_full_day, hours_off, timezone, type } = req.body;
 
         const existingResult = await db.query(
-            `SELECT id, team_member_id FROM member_time_off WHERE id = $1 LIMIT 1`,
+            `SELECT id, team_member_id, status, TO_CHAR(start_date, 'YYYY-MM-DD') AS start_date,
+                    TO_CHAR(end_date, 'YYYY-MM-DD') AS end_date, is_full_day, hours_off
+             FROM member_time_off WHERE id = $1 LIMIT 1`,
             [id]
         );
 
         if (existingResult.rows.length === 0) {
             return res.status(404).send(new ServerResponse(false, null, "Time-off entry not found"));
         }
+        const existing = existingResult.rows[0];
 
-        const targetTeamMemberId = existingResult.rows[0].team_member_id;
-        const canManage = await TimeOffController.canManageTargetMember(req.user, targetTeamMemberId);
-        if (!canManage) {
+        const caller = await TimeOffController.getCaller(req.user);
+        const canAccess = caller ? await TimeOffController.canAccessTargetMember(caller, existing.team_member_id) : false;
+        if (!caller || !canAccess) {
             return res.status(403).send(new ServerResponse(false, null, "You do not have permission to update this time-off entry"));
         }
 
-        // Validate date range if both dates provided
-        if (start_date && end_date && new Date(end_date) < new Date(start_date)) {
-            return res.status(400).send(new ServerResponse(false, null, "End date must be after start date"));
+        if (!caller.isApprover && existing.status !== "pending") {
+            return res.status(403).send(new ServerResponse(false, null, "Only a pending request can be changed. Ask an Owner or Admin to change a decided one."));
+        }
+        if (existing.status === "rejected" || existing.status === "cancelled") {
+            return res.status(409).send(new ServerResponse(false, null, `A ${existing.status} entry cannot be changed. Create a new request instead.`));
         }
 
+        let startDate: string = existing.start_date;
+        let endDate: string = existing.end_date;
+        if (req.body.start_date !== undefined) {
+            const parsed = toDateOnly(req.body.start_date);
+            if (!parsed) {
+                return res.status(400).send(new ServerResponse(false, null, "start_date must be a valid YYYY-MM-DD date"));
+            }
+            startDate = parsed;
+        }
+        if (req.body.end_date !== undefined) {
+            const parsed = toDateOnly(req.body.end_date);
+            if (!parsed) {
+                return res.status(400).send(new ServerResponse(false, null, "end_date must be a valid YYYY-MM-DD date"));
+            }
+            endDate = parsed;
+        }
+
+        // Validate the resulting range, also when only one of the two dates was sent.
+        if (endDate < startDate) {
+            return res.status(400).send(new ServerResponse(false, null, "End date must be on or after start date"));
+        }
+
+        const nextIsFullDay = is_full_day === undefined ? existing.is_full_day !== false : !!is_full_day;
+        const nextHoursOff = hours_off === undefined ? existing.hours_off : hours_off;
+
         const payloadError = TimeOffController.validateTimeOffPayload({
-            is_full_day,
-            hours_off,
+            is_full_day: nextIsFullDay,
+            hours_off: nextIsFullDay ? null : nextHoursOff,
             type,
         });
         if (payloadError) {
             return res.status(400).send(new ServerResponse(false, null, payloadError));
+        }
+
+        if (await TimeOffController.findOverlap(existing.team_member_id, startDate, endDate, id)) {
+            return res.status(400).send(new ServerResponse(false, null, "Time-off period overlaps with an existing entry"));
         }
 
         // Build dynamic update query
@@ -357,15 +518,15 @@ export default class TimeOffController extends WorklenzControllerBase {
         const params: any[] = [];
         let paramIndex = 1;
 
-        if (start_date !== undefined) {
+        if (req.body.start_date !== undefined) {
             updates.push(`start_date = $${paramIndex}`);
-            params.push(start_date);
+            params.push(startDate);
             paramIndex++;
         }
 
-        if (end_date !== undefined) {
+        if (req.body.end_date !== undefined) {
             updates.push(`end_date = $${paramIndex}`);
-            params.push(end_date);
+            params.push(endDate);
             paramIndex++;
         }
 
@@ -377,13 +538,18 @@ export default class TimeOffController extends WorklenzControllerBase {
 
         if (is_full_day !== undefined) {
             updates.push(`is_full_day = $${paramIndex}`);
-            params.push(!!is_full_day);
+            params.push(nextIsFullDay);
             paramIndex++;
         }
 
-        if (hours_off !== undefined) {
+        // A full day has no hours: switching to full day clears a previous partial-day value.
+        if (nextIsFullDay) {
+            if (existing.hours_off !== null || hours_off !== undefined) {
+                updates.push(`hours_off = NULL`);
+            }
+        } else if (hours_off !== undefined) {
             updates.push(`hours_off = $${paramIndex}`);
-            params.push(hours_off == null ? null : Number(hours_off));
+            params.push(Number(hours_off));
             paramIndex++;
         }
 
@@ -402,25 +568,91 @@ export default class TimeOffController extends WorklenzControllerBase {
         updates.push(`updated_at = CURRENT_TIMESTAMP`);
 
         params.push(id);
+        const idIndex = paramIndex;
+        params.push(existing.status);
+        const statusIndex = paramIndex + 1;
 
+        // The status in the WHERE clause stops a decision that landed meanwhile from being edited over.
         const updateQuery = `
             UPDATE member_time_off
             SET ${updates.join(', ')}
-            WHERE id = $${paramIndex}
-            RETURNING id, team_member_id, ${dateColumn("start_date")}, ${dateColumn("end_date")}, reason, is_full_day, hours_off, timezone, type, updated_at
+            WHERE id = $${idIndex} AND status = $${statusIndex}
+            RETURNING ${rowColumns()}, updated_at
         `;
 
         const result = await db.query(updateQuery, params);
 
         if (result.rows.length === 0) {
-            return res.status(404).send(new ServerResponse(false, null, "Time-off entry not found"));
+            return res.status(409).send(new ServerResponse(false, null, "This entry was decided while you were editing it. Reload and try again."));
         }
 
         return res.status(200).send(new ServerResponse(true, result.rows[0], "Time-off entry updated successfully"));
     }
 
     /**
-     * Delete a time-off entry
+     * Cancel a time-off entry (keeps the row for the audit trail).
+     *
+     * The requester can cancel their own pending request. Owner/Admin can cancel a pending or an
+     * approved one. Rejected and cancelled entries are final.
+     */
+    @HandleExceptions()
+    public static async cancelTimeOff(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
+        const { id } = req.params;
+        const note = typeof req.body?.note === "string" ? req.body.note.trim() : "";
+
+        if (note.length > 500) {
+            return res.status(400).send(new ServerResponse(false, null, "note must be at most 500 characters"));
+        }
+
+        const existingResult = await db.query(
+            `SELECT id, team_member_id, status FROM member_time_off WHERE id = $1 LIMIT 1`,
+            [id]
+        );
+
+        if (existingResult.rows.length === 0) {
+            return res.status(404).send(new ServerResponse(false, null, "Time-off entry not found"));
+        }
+        const existing = existingResult.rows[0];
+
+        const caller = await TimeOffController.getCaller(req.user);
+        const canAccess = caller ? await TimeOffController.canAccessTargetMember(caller, existing.team_member_id) : false;
+        if (!caller || !canAccess) {
+            return res.status(403).send(new ServerResponse(false, null, "You do not have permission to cancel this time-off entry"));
+        }
+
+        if (!caller.isApprover && existing.status !== "pending") {
+            return res.status(403).send(new ServerResponse(false, null, "You can only cancel your own pending request. Ask an Owner or Admin to cancel an approved one."));
+        }
+        if (existing.status !== "pending" && existing.status !== "approved") {
+            return res.status(409).send(new ServerResponse(false, null, `This entry is already ${existing.status}.`));
+        }
+
+        // An Owner/Admin cancelling is a decision and is recorded as one. A member withdrawing
+        // their own request is not.
+        const result = await db.query(
+            `
+            UPDATE member_time_off
+            SET status = 'cancelled',
+                decided_by = CASE WHEN $3::BOOLEAN THEN $4::UUID ELSE decided_by END,
+                decided_at = CASE WHEN $3::BOOLEAN THEN CURRENT_TIMESTAMP ELSE decided_at END,
+                decision_note = CASE WHEN $3::BOOLEAN THEN $5 ELSE decision_note END,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = $1 AND status = $2
+            RETURNING ${rowColumns()}, updated_at
+            `,
+            [id, existing.status, caller.isApprover, req.user?.id, note || null]
+        );
+
+        if (result.rows.length === 0) {
+            return res.status(409).send(new ServerResponse(false, null, "This entry was decided while you were cancelling it. Reload and try again."));
+        }
+
+        return res.status(200).send(new ServerResponse(true, result.rows[0], "Time-off entry cancelled"));
+    }
+
+    /**
+     * Delete a time-off entry. Owner/Admin only; everyone else cancels instead.
+     * An entry whose tasks were resolved on approval is kept for the audit trail: cancel it.
      */
     @HandleExceptions()
     public static async deleteTimeOff(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
@@ -436,9 +668,18 @@ export default class TimeOffController extends WorklenzControllerBase {
         }
 
         const targetTeamMemberId = existingResult.rows[0].team_member_id;
-        const canManage = await TimeOffController.canManageTargetMember(req.user, targetTeamMemberId);
-        if (!canManage) {
+        const caller = await TimeOffController.getCaller(req.user);
+        const canAccess = caller ? await TimeOffController.canAccessTargetMember(caller, targetTeamMemberId) : false;
+        if (!caller || !canAccess || !caller.isApprover) {
             return res.status(403).send(new ServerResponse(false, null, "You do not have permission to delete this time-off entry"));
+        }
+
+        const resolutions = await db.query(
+            `SELECT 1 FROM time_off_task_resolutions WHERE time_off_id = $1 LIMIT 1`,
+            [id]
+        );
+        if (resolutions.rows.length > 0) {
+            return res.status(409).send(new ServerResponse(false, null, "Tasks were resolved for this time off, so it is kept for the record. Cancel it instead."));
         }
 
         const deleteQuery = `DELETE FROM member_time_off WHERE id = $1 RETURNING id`;
@@ -453,7 +694,11 @@ export default class TimeOffController extends WorklenzControllerBase {
     }
 
     /**
-     * Get time-off summary for all team members in date range
+     * Get time-off summary for all team members in date range.
+     *
+     * @deprecated No consumer was found. Approved rows only, with the same visibility as getTimeOff
+     * (Owner/Admin see everyone, everyone else only themselves). Known quirks, such as how
+     * `total_days_off` is computed, are deliberately not fixed.
      */
     @HandleExceptions()
     public static async getTimeOffSummary(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
@@ -475,18 +720,13 @@ export default class TimeOffController extends WorklenzControllerBase {
 
         const scopeParams: any[] = [organizationId, startDate, endDate];
         let scopeFilter = "";
-        if (actor.role_name === "Team Lead") {
-            const managedMembers = await getManagedMembers(actor.actor_team_member_id);
-            const memberScope = [actor.actor_team_member_id, ...managedMembers];
-            scopeParams.push(memberScope);
-            scopeFilter = ` AND tm.id = ANY($4::UUID[])`;
-        } else if (!req.user?.owner && !req.user?.is_admin && !actor.is_admin) {
+        if (!isOrgOwnerOrAdmin(req.user, actor.is_admin)) {
             scopeParams.push(actor.actor_team_member_id);
             scopeFilter = ` AND tm.id = $4::UUID`;
         }
 
         const query = `
-            SELECT 
+            SELECT
                 tm.id AS team_member_id,
                 u.name AS member_name,
                 u.email AS member_email,
@@ -508,7 +748,7 @@ export default class TimeOffController extends WorklenzControllerBase {
                 COALESCE(
                     SUM(
                         EXTRACT(DAY FROM (
-                            LEAST(mto.end_date, $3::timestamp) - 
+                            LEAST(mto.end_date, $3::timestamp) -
                             GREATEST(mto.start_date, $2::timestamp)
                         )) + 1
                     ),
@@ -517,6 +757,7 @@ export default class TimeOffController extends WorklenzControllerBase {
             FROM team_members tm
             JOIN users u ON tm.user_id = u.id
             LEFT JOIN member_time_off mto ON tm.id = mto.team_member_id
+                AND mto.status = 'approved'
                 AND mto.end_date >= $2
                 AND mto.start_date <= $3
             WHERE tm.team_id IN (

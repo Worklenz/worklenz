@@ -172,6 +172,20 @@ export function hasTeamAdminPrivileges(user: IPassportSession | undefined): bool
 }
 
 /**
+ * Owner or Admin of the organization. The only roles that approve time off.
+ *
+ * Team Lead and the Project Manager access level are NOT approvers. `session.is_admin` comes
+ * from is_admin(), which already excludes Team Leads. `actorAdminRole` is `roles.admin_role`
+ * of the caller's team member, for callers that have already loaded it.
+ */
+export function isOrgOwnerOrAdmin(
+  user: IPassportSession | undefined,
+  actorAdminRole = false,
+): boolean {
+  return Boolean(user?.owner || user?.is_admin || actorAdminRole);
+}
+
+/**
  * Check if user can manage team members (Owner or Admin)
  */
 export function canManageTeamMembers(user: IPassportSession | undefined): boolean {

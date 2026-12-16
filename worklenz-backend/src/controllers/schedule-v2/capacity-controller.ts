@@ -7,6 +7,7 @@ import WorklenzControllerBase from "../worklenz-controller-base";
 import { limitPlannerProjects } from "../../shared/planner-project-visibility";
 import { QueryResult } from "pg";
 import { withReadOnlyWithoutJit } from "../../shared/without-jit";
+import { isOrgOwnerOrAdmin } from "../../shared/team-permissions";
 
 interface DailyCapacity {
     date: string;
@@ -132,8 +133,14 @@ export default class CapacityController extends WorklenzControllerBase {
             startDate, endDate, req.plannerVisibleProjectIds ?? null
         );
 
+        // The Planner shows everyone's approved time off so work can be planned around it, but
+        // the kind of leave (e.g. sick) is private: only the member and Owner/Admin may see it.
+        const canSeeAllLeaveTypes = isOrgOwnerOrAdmin(req.user);
+
         for (const [index, member] of membersResult.rows.entries()) {
             const capacityResult = capacityResults[index];
+            const canSeeLeaveType = canSeeAllLeaveTypes
+                || (!!req.user?.team_member_id && req.user.team_member_id === member.team_member_id);
 
             const dailyCapacity: DailyCapacity[] = capacityResult.rows.map((row: any) => ({
                 date: row.date,
@@ -149,7 +156,7 @@ export default class CapacityController extends WorklenzControllerBase {
                 is_holiday: row.is_holiday,
                 is_weekend: row.is_weekend,
                 is_full_day_time_off: row.is_full_day_time_off || false,
-                time_off_type: row.time_off_type || null,
+                time_off_type: canSeeLeaveType ? row.time_off_type || null : null,
                 status: row.status,
                 projects: limitPlannerProjects(req, row.projects || [], project => project.project_id)
             }));

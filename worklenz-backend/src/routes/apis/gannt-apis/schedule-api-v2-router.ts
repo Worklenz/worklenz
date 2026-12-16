@@ -50,7 +50,10 @@ scheduleApiRouter.post("/time-off", safeControllerFunction(TimeOffController.cre
 // Update time-off entry
 scheduleApiRouter.put("/time-off/:id", idParamValidator, safeControllerFunction(TimeOffController.updateTimeOff));
 
-// Delete time-off entry
+// Cancel a time-off entry (requester while pending, or Owner/Admin)
+scheduleApiRouter.post("/time-off/:id/cancel", idParamValidator, safeControllerFunction(TimeOffController.cancelTimeOff));
+
+// Delete time-off entry (Owner/Admin only)
 scheduleApiRouter.delete("/time-off/:id", idParamValidator, safeControllerFunction(TimeOffController.deleteTimeOff));
 
 // Planner-only endpoints: Schedule, Timeline and Workload (any of them grants API access).

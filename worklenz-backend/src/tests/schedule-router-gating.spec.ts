@@ -27,7 +27,7 @@ function routePaths(router: express.Router): string[] {
 describe("schedule API gating", () => {
   it("v2: only working-hours settings and time-off are available without Planner access", () => {
     const open = new Set(routesBeforePlannerGate(scheduleV2));
-    expect([...open].sort()).toEqual(["/settings", "/time-off", "/time-off/:id", "/time-off/summary"].sort());
+    expect([...open].sort()).toEqual(["/settings", "/time-off", "/time-off/:id", "/time-off/:id/cancel", "/time-off/summary"].sort());
   });
 
   it("v2: every other route is registered after the gate", () => {

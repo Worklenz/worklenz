@@ -294,11 +294,9 @@ export default class TaskTimelineController extends WorklenzControllerBase {
             JOIN team_members tm ON mto.team_member_id = tm.id
             JOIN users u ON tm.user_id = u.id
             WHERE mto.team_member_id = ANY($1::uuid[])
-            AND (
-                (mto.start_date <= $2 AND mto.end_date >= $2)
-                OR (mto.start_date <= $3 AND mto.end_date >= $3)
-                OR (mto.start_date >= $2 AND mto.end_date <= $3)
-            )
+            AND mto.status = 'approved'
+            AND mto.start_date::date <= $3::timestamptz::date
+            AND mto.end_date::date >= $2::timestamptz::date
         `;
 
         const timeOffResult = await db.query(timeOffQuery, [
