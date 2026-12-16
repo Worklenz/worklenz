@@ -17,7 +17,10 @@
       "active": "W toku",
       "overdue": "Zaległe",
       "notScheduled": "Niezaplanowane"
-    }
+    },
+    "groupDatesUpdated": "Daty grupy zosta?y zaktualizowane",
+    "phaseFieldUpdated": "Pole {{field}} fazy zosta?o zaktualizowane",
+    "phaseFieldUpdateFailed": "Nie uda?o si? zaktualizowa? pola {{field}} fazy"
   },
   "taskBreakdown": {
     "title": "Podział zadań",
@@ -38,5 +41,11 @@
     "startDate": "Data rozpoczęcia",
     "noAssignees": "Nieprzypisany",
     "noDueDate": "Brak terminu"
+  },
+  "errors": {
+    "phaseMissing": "Brakuje informacji o fazie lub projekcie"
+  },
+  "actions": {
+    "clickToEdit": "Kliknij, aby edytowa?"
   }
 }

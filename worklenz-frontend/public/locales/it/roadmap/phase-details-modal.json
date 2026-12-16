@@ -17,7 +17,10 @@
       "active": "In corso",
       "overdue": "In ritardo",
       "notScheduled": "Non pianificata"
-    }
+    },
+    "groupDatesUpdated": "Date del gruppo aggiornate correttamente",
+    "phaseFieldUpdated": "Campo {{field}} della fase aggiornato correttamente",
+    "phaseFieldUpdateFailed": "Impossibile aggiornare il campo {{field}} della fase"
   },
   "taskBreakdown": {
     "title": "Ripartizione delle attività",
@@ -38,5 +41,11 @@
     "startDate": "Data di inizio",
     "noAssignees": "Non assegnata",
     "noDueDate": "Nessuna scadenza"
+  },
+  "errors": {
+    "phaseMissing": "Mancano le informazioni della fase o del progetto"
+  },
+  "actions": {
+    "clickToEdit": "Fai clic per modificare"
   }
 }

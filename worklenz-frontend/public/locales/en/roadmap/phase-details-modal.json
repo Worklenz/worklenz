@@ -12,6 +12,9 @@
     "endDate": "End Date",
     "status": "Status",
     "notSet": "Not set",
+    "groupDatesUpdated": "Group dates updated successfully",
+    "phaseFieldUpdated": "Phase {{field}} updated successfully",
+    "phaseFieldUpdateFailed": "Failed to update phase {{field}}",
     "statusLabels": {
       "upcoming": "Upcoming",
       "active": "In Progress",
@@ -38,5 +41,11 @@
     "startDate": "Start Date",
     "noAssignees": "Unassigned",
     "noDueDate": "No due date"
+  },
+  "errors": {
+    "phaseMissing": "Phase or project information is missing"
+  },
+  "actions": {
+    "clickToEdit": "Click to edit"
   }
 }

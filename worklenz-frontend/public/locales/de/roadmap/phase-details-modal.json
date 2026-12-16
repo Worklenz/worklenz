@@ -17,7 +17,10 @@
       "active": "In Bearbeitung",
       "overdue": "Überfällig",
       "notScheduled": "Nicht geplant"
-    }
+    },
+    "groupDatesUpdated": "Gruppendaten erfolgreich aktualisiert",
+    "phaseFieldUpdated": "Phase {{field}} erfolgreich aktualisiert",
+    "phaseFieldUpdateFailed": "Phase {{field}} konnte nicht aktualisiert werden"
   },
   "taskBreakdown": {
     "title": "Aufgabenaufschlüsselung",
@@ -38,5 +41,11 @@
     "startDate": "Startdatum",
     "noAssignees": "Nicht zugewiesen",
     "noDueDate": "Kein Fälligkeitsdatum"
+  },
+  "errors": {
+    "phaseMissing": "Phasen- oder Projektinformationen fehlen"
+  },
+  "actions": {
+    "clickToEdit": "Zum Bearbeiten klicken"
   }
 }

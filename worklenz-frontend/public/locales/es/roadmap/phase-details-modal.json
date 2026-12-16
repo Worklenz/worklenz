@@ -17,7 +17,10 @@
       "active": "En progreso",
       "overdue": "Vencido",
       "notScheduled": "No programado"
-    }
+    },
+    "groupDatesUpdated": "Fechas del grupo actualizadas correctamente",
+    "phaseFieldUpdated": "{{field}} de la fase se actualiz? correctamente",
+    "phaseFieldUpdateFailed": "No se pudo actualizar {{field}} de la fase"
   },
   "taskBreakdown": {
     "title": "Desglose de tareas",
@@ -38,5 +41,11 @@
     "startDate": "Fecha de inicio",
     "noAssignees": "Sin asignar",
     "noDueDate": "Sin fecha de vencimiento"
+  },
+  "errors": {
+    "phaseMissing": "Falta la informaci?n de la fase o del proyecto"
+  },
+  "actions": {
+    "clickToEdit": "Haz clic para editar"
   }
 }

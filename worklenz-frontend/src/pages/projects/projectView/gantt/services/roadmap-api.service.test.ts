@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { sortPhasesForDisplay } from './roadmap-api.service';
+import {
+  sortPhasesForDisplay,
+  transformToGanttTasksByPriority,
+  transformToGanttTasksByStatus,
+} from './roadmap-api.service';
+import type { ProjectRoadmapGroupDate } from './roadmap-api.service';
 import { GanttTask } from '../types/gantt-types';
 
 const milestone = (overrides: Partial<GanttTask>): GanttTask => ({
@@ -81,5 +86,87 @@ describe('sortPhasesForDisplay', () => {
     sortPhasesForDisplay(milestones, 'chronological');
 
     expect(milestones).toEqual(original);
+  });
+});
+
+describe('roadmap group date transforms', () => {
+  const statusCategories = [{ id: 'category-id', name: 'In Progress' }];
+  const statuses = [{ id: 'status-id', name: 'In Progress' }];
+
+  it('prefers an exact status ID match over a case-insensitive name alias', () => {
+    const groupDates: ProjectRoadmapGroupDate[] = [
+      {
+        group_type: 'status',
+        group_id: 'in progress',
+        start_date: '2026-01-01',
+        end_date: '2026-01-03',
+      },
+      {
+        group_type: 'status',
+        group_id: 'status-id',
+        start_date: '2026-02-04',
+        end_date: null,
+      },
+    ];
+
+    const [group] = transformToGanttTasksByStatus([], statusCategories, statuses, undefined, 'light', groupDates);
+
+    expect(group.start_date).toBeInstanceOf(Date);
+    expect((group.start_date as Date).getMonth()).toBe(1);
+    expect((group.start_date as Date).getDate()).toBe(4);
+    expect(group.end_date).toBeNull();
+  });
+
+  it('keeps support for alias-only status date rows', () => {
+    const groupDates: ProjectRoadmapGroupDate[] = [
+      {
+        group_type: 'status',
+        group_id: 'in progress',
+        start_date: '2026-02-10',
+        end_date: '2026-02-11',
+      },
+    ];
+
+    const [group] = transformToGanttTasksByStatus([], statusCategories, statuses, undefined, 'light', groupDates);
+
+    expect((group.start_date as Date).getDate()).toBe(10);
+    expect((group.end_date as Date).getDate()).toBe(11);
+  });
+
+  it('parses saved date-only group dates as local calendar dates', () => {
+    const previousTimeZone = process.env.TZ;
+    process.env.TZ = 'America/Los_Angeles';
+
+    try {
+      const groupDates: ProjectRoadmapGroupDate[] = [
+        {
+          group_type: 'status',
+          group_id: 'status-id',
+          start_date: '2026-02-12',
+          end_date: '2026-02-19',
+        },
+        {
+          group_type: 'priority',
+          group_id: '2',
+          start_date: '2026-02-10',
+          end_date: '2026-02-21',
+        },
+      ];
+      const groups = transformToGanttTasksByPriority([], undefined, undefined, 'light', groupDates);
+      const highPriorityGroup = groups.find(group => group.id === 'priority-2');
+      const [statusGroup] = transformToGanttTasksByStatus([], statusCategories, statuses, undefined, 'light', groupDates);
+
+      expect(highPriorityGroup?.start_date).toBeInstanceOf(Date);
+      expect((highPriorityGroup?.start_date as Date).getDate()).toBe(10);
+      expect((highPriorityGroup?.end_date as Date).getDate()).toBe(21);
+      expect((statusGroup.start_date as Date).getDate()).toBe(12);
+      expect((statusGroup.end_date as Date).getDate()).toBe(19);
+    } finally {
+      if (previousTimeZone === undefined) {
+        delete process.env.TZ;
+      } else {
+        process.env.TZ = previousTimeZone;
+      }
+    }
   });
 });

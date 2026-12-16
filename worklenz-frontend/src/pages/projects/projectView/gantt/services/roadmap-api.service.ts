@@ -1,5 +1,6 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 import { API_BASE_URL } from '@/shared/constants';
+import { parseISO } from 'date-fns';
 import { IServerResponse } from '@/types/common.types';
 import { getCsrfToken, refreshCsrfToken } from '@/api/api-client';
 import config from '@/config/env';
@@ -532,16 +533,20 @@ export const transformToGanttTasksByStatus = (
     const savedGroupDate = groupDates.find(
       date =>
         date.group_type === 'status' &&
-        (date.group_id === String(status.id) || date.group_id.toLowerCase() === String(status.name).toLowerCase())
+        date.group_id === String(status.id)
+    ) ?? groupDates.find(
+      date =>
+        date.group_type === 'status' &&
+        date.group_id.toLowerCase() === String(status.name).toLowerCase()
     );
     const statusGroup: GanttTask = {
       id: `status-${status.id}`,
       name: status.name,
       start_date: savedGroupDate
-        ? savedGroupDate.start_date ? new Date(savedGroupDate.start_date) : null
+        ? savedGroupDate.start_date ? parseISO(savedGroupDate.start_date) : null
         : startDate,
       end_date: savedGroupDate
-        ? savedGroupDate.end_date ? new Date(savedGroupDate.end_date) : null
+        ? savedGroupDate.end_date ? parseISO(savedGroupDate.end_date) : null
         : endDate,
       progress: 0,
       level: 0,
@@ -633,10 +638,10 @@ export const transformToGanttTasksByPriority = (
       id: `priority-${priority.value}`,
       name: priority.name,
       start_date: savedGroupDate
-        ? savedGroupDate.start_date ? new Date(savedGroupDate.start_date) : null
+        ? savedGroupDate.start_date ? parseISO(savedGroupDate.start_date) : null
         : startDate,
       end_date: savedGroupDate
-        ? savedGroupDate.end_date ? new Date(savedGroupDate.end_date) : null
+        ? savedGroupDate.end_date ? parseISO(savedGroupDate.end_date) : null
         : endDate,
       progress: 0,
       level: 0,

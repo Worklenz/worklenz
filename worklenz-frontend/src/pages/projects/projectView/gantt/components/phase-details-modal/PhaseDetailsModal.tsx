@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   Modal,
   Typography,
@@ -43,6 +43,7 @@ interface PhaseDetailsModalProps {
   onClose: () => void;
   phase: GanttTask | null;
   onPhaseUpdate?: (phase: Partial<GanttTask>) => void;
+  canEditGroupDates: boolean;
 }
 
 const PhaseDetailsModal: React.FC<PhaseDetailsModalProps> = ({
@@ -50,6 +51,7 @@ const PhaseDetailsModal: React.FC<PhaseDetailsModalProps> = ({
   onClose,
   phase,
   onPhaseUpdate,
+  canEditGroupDates,
 }) => {
   const { projectId } = useParams<{ projectId: string }>();
   const { t } = useTranslation('roadmap/phase-details-modal');
@@ -58,6 +60,7 @@ const PhaseDetailsModal: React.FC<PhaseDetailsModalProps> = ({
   // API mutation hook
   const [updatePhase, { isLoading: isUpdating }] = useUpdatePhaseMutation();
   const [updateRoadmapGroupDates, { isLoading: isUpdatingGroupDates }] = useUpdateRoadmapGroupDatesMutation();
+  const isSavingGroupDatesRef = useRef(false);
 
   // Inline editing state
   const [editingField, setEditingField] = useState<string | null>(null);
@@ -287,6 +290,15 @@ const PhaseDetailsModal: React.FC<PhaseDetailsModalProps> = ({
       return;
     }
 
+    const groupType = localPhase.id.startsWith('status-')
+      ? 'status'
+      : localPhase.id.startsWith('priority-')
+        ? 'priority'
+        : null;
+    if (groupType && (field !== 'start_date' && field !== 'end_date')) return;
+    if (groupType && !canEditGroupDates) return;
+    if (groupType && isSavingGroupDatesRef.current) return;
+
     // ✅ FIX: Guard against empty/whitespace name
     if (field === 'name' && (!value || (typeof value === 'string' && value.trim() === ''))) {
       message.warning('Phase name cannot be empty');
@@ -308,15 +320,8 @@ const PhaseDetailsModal: React.FC<PhaseDetailsModalProps> = ({
     setLocalPhase(updatedPhase);
 
     try {
-      const groupType = localPhase.id.startsWith('status-')
-        ? 'status'
-        : localPhase.id.startsWith('priority-')
-          ? 'priority'
-          : null;
-
       if (groupType) {
-        if (field !== 'start_date' && field !== 'end_date') return;
-
+        isSavingGroupDatesRef.current = true;
         const groupId = localPhase.id.slice(`${groupType}-`.length);
         await updateRoadmapGroupDates({
           project_id: projectId,
@@ -380,6 +385,8 @@ const PhaseDetailsModal: React.FC<PhaseDetailsModalProps> = ({
       setLocalPhase(phase);
 
       // Don't clear editing state on error so user can try again
+    } finally {
+      if (groupType) isSavingGroupDatesRef.current = false;
     }
   };
 
@@ -389,12 +396,17 @@ const PhaseDetailsModal: React.FC<PhaseDetailsModalProps> = ({
   };
 
   const startEditing = (field: string, currentValue: any) => {
+    if (isUpdatingGroupDates || isSavingGroupDatesRef.current) return;
+    const isRoadmapGroup =
+      localPhase?.id.startsWith('status-') || localPhase?.id.startsWith('priority-');
+    if (isRoadmapGroup && !canEditGroupDates) return;
     setEditingField(field);
     setEditedValues({ [field]: currentValue });
   };
 
   if (!localPhase) return null;
   const isRoadmapGroup = localPhase.id.startsWith('status-') || localPhase.id.startsWith('priority-');
+  const isGroupDateEditingDisabled = isRoadmapGroup && (!canEditGroupDates || isUpdatingGroupDates);
 
   return (
     <Modal
@@ -518,6 +530,7 @@ const PhaseDetailsModal: React.FC<PhaseDetailsModalProps> = ({
                 <br />
                 {editingField === 'start_date' ? (
                   <DatePicker
+                    disabled={isGroupDateEditingDisabled}
                     value={
                       editedValues.start_date
                         ? dayjs(editedValues.start_date)
@@ -545,10 +558,18 @@ const PhaseDetailsModal: React.FC<PhaseDetailsModalProps> = ({
                 ) : (
                   <Text
                     strong
-                    className="cursor-pointer hover:opacity-70"
+                    className={isGroupDateEditingDisabled ? '' : 'cursor-pointer hover:opacity-70'}
                     style={{ color: token.colorText }}
-                    onClick={() => startEditing('start_date', localPhase.start_date)}
-                    title="Click to edit"
+                    onClick={
+                      isGroupDateEditingDisabled
+                        ? undefined
+                        : () => startEditing('start_date', localPhase.start_date)
+                    }
+                    title={
+                      isGroupDateEditingDisabled
+                        ? undefined
+                        : t('actions.clickToEdit', { defaultValue: 'Click to edit' })
+                    }
                   >
                     {formatDate(localPhase.start_date)}
                   </Text>
@@ -559,6 +580,7 @@ const PhaseDetailsModal: React.FC<PhaseDetailsModalProps> = ({
                 <br />
                 {editingField === 'end_date' ? (
                   <DatePicker
+                    disabled={isGroupDateEditingDisabled}
                     value={
                       editedValues.end_date
                         ? dayjs(editedValues.end_date)
@@ -586,10 +608,18 @@ const PhaseDetailsModal: React.FC<PhaseDetailsModalProps> = ({
                 ) : (
                   <Text
                     strong
-                    className="cursor-pointer hover:opacity-70"
+                    className={isGroupDateEditingDisabled ? '' : 'cursor-pointer hover:opacity-70'}
                     style={{ color: token.colorText }}
-                    onClick={() => startEditing('end_date', localPhase.end_date)}
-                    title="Click to edit"
+                    onClick={
+                      isGroupDateEditingDisabled
+                        ? undefined
+                        : () => startEditing('end_date', localPhase.end_date)
+                    }
+                    title={
+                      isGroupDateEditingDisabled
+                        ? undefined
+                        : t('actions.clickToEdit', { defaultValue: 'Click to edit' })
+                    }
                   >
                     {formatDate(localPhase.end_date)}
                   </Text>
