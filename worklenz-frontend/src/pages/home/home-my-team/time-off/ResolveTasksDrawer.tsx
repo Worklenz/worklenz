@@ -4,10 +4,10 @@ import {
   Alert,
   Button,
   Card,
-  Drawer,
   Empty,
   Flex,
   Input,
+  Modal,
   Radio,
   Select,
   Spin,
@@ -37,7 +37,7 @@ import {
 } from './resolutionPlan';
 
 interface Props {
-  /** The leave to resolve. Null keeps the drawer closed. */
+  /** The leave to resolve. Null keeps the popup closed. */
   entry: Pick<TimeOffEntry, 'id' | 'member_name'> | null;
   /** approve: decides a pending request. resolve: changes the tasks of leave that is already approved. */
   mode: 'approve' | 'resolve';
@@ -264,10 +264,11 @@ const ResolveTasksDrawer: React.FC<Props> = ({ entry, mode, onClose }) => {
   const complete = isComplete(tasks, choices);
 
   return (
-    <Drawer
+    <Modal
       open={!!entry}
-      onClose={onClose}
-      width={720}
+      onCancel={onClose}
+      width="min(720px, 92vw)"
+      styles={{ body: { maxHeight: '65vh', overflowY: 'auto', paddingInlineEnd: 4 } }}
       destroyOnHidden
       title={t('myTeam.timeOff.resolveTitle', {
         name: leave?.member?.name ?? entry?.member_name ?? '',
@@ -354,7 +355,7 @@ const ResolveTasksDrawer: React.FC<Props> = ({ entry, mode, onClose }) => {
           )}
         </Flex>
       )}
-    </Drawer>
+    </Modal>
   );
 };
 
