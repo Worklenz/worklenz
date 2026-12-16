@@ -13,6 +13,7 @@ import {
   RESOLUTION_ACTIONS,
   ResolutionChoice,
   applyResolutions,
+  countConflictingTasks,
   loadAddedMembers,
   loadLeave,
   loadLeaveContext,
@@ -20,6 +21,8 @@ import {
 import { notifyRequesterOfDecision } from "../../services/time-off/time-off-notifications.service";
 import { publishAssigneeChanges } from "../../services/tasks/apply-task-assignee-change";
 
+/** Most approved leaves checked per request; each check reads that member's tasks. */
+const CONFLICT_SCAN_LIMIT = 100;
 const NOTE_MAX = 500;
 const RESOLUTIONS_MAX = 500;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -119,6 +122,51 @@ export default class TimeOffApprovalController extends WorklenzControllerBase {
       [caller.organizationId]
     );
     return res.status(200).send(new ServerResponse(true, result.rows[0]));
+  }
+
+  /**
+   * Approved time off that still has tasks needing a decision, for the Planner and the Time Off tab.
+   * Owner/Admin only. Looks at leave that has not ended yet, at most CONFLICT_SCAN_LIMIT of them.
+   */
+  @HandleExceptions()
+  public static async getConflicts(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
+    const caller = await TimeOffController.getCaller(req.user);
+    if (!caller || !caller.isApprover) return fail(res, 403, "Only an Owner or Admin can see time-off conflicts");
+
+    const { startDate, endDate } = req.query as { startDate?: string; endDate?: string };
+    const isDay = (value?: string) => !!value && /^\d{4}-\d{2}-\d{2}$/.test(value);
+    if ((startDate && !isDay(startDate)) || (endDate && !isDay(endDate))) {
+      return fail(res, 400, "startDate and endDate must be YYYY-MM-DD dates");
+    }
+
+    const leaves = await db.query(
+      `SELECT id
+       FROM member_time_off
+       WHERE organization_id = $1
+         AND status = 'approved'
+         AND end_date::date >= GREATEST(CURRENT_DATE, COALESCE($2::date, CURRENT_DATE))
+         AND ($3::date IS NULL OR start_date::date <= $3::date)
+       ORDER BY start_date
+       LIMIT ${CONFLICT_SCAN_LIMIT}`,
+      [caller.organizationId, startDate ?? null, endDate ?? null]
+    );
+
+    const conflicts: Array<{ id: string; team_member_id: string; start_date: string; end_date: string; conflicting_tasks_count: number }> = [];
+    for (const row of leaves.rows) {
+      const leave = await loadLeave(db as unknown as PoolClient, row.id);
+      if (!leave) continue;
+      const count = await countConflictingTasks(db as unknown as PoolClient, leave);
+      if (count > 0) {
+        conflicts.push({
+          id: leave.id,
+          team_member_id: leave.teamMemberId,
+          start_date: leave.startDate,
+          end_date: leave.endDate,
+          conflicting_tasks_count: count,
+        });
+      }
+    }
+    return res.status(200).send(new ServerResponse(true, conflicts));
   }
 
   /** The tasks a leave affects and the options for each. Owner/Admin only. */

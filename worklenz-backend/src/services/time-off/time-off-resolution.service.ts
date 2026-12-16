@@ -180,6 +180,59 @@ interface TaskBase {
   totalMinutes: number;
 }
 
+export interface TaskAdjustments {
+  adjustments: TaskHoursAdjustment[];
+  /** Members a partial reassign added: assigned, but holding hours only on the leave days. */
+  leaveDayOnlyAssigneeIds: string[];
+}
+
+/**
+ * The hour changes that approved leave makes to each task: the active cover / redistribute / reassign
+ * choices. `excludeLeaveId` leaves one leave out, the one being resolved (its own choice is recomputed).
+ * Cancelled, rejected and pending leave never counts.
+ */
+export async function loadTaskAdjustments(
+  client: { query: (text: string, params?: unknown[]) => Promise<{ rows: any[] }> },
+  taskIds: string[],
+  excludeLeaveId: string | null = null
+): Promise<Map<string, TaskAdjustments>> {
+  const byTask = new Map<string, TaskAdjustments>();
+  if (!taskIds.length) return byTask;
+
+  const result = await client.query(
+    `SELECT r.task_id, r.action, r.from_member_id, r.to_member_id, r.to_member_scope, r.day_allocations,
+            TO_CHAR(l.start_date, 'YYYY-MM-DD') AS leave_start, TO_CHAR(l.end_date, 'YYYY-MM-DD') AS leave_end
+     FROM time_off_task_resolutions r
+     JOIN member_time_off l ON l.id = r.time_off_id
+     WHERE r.task_id = ANY($1::uuid[])
+       AND r.active = TRUE
+       AND l.status = 'approved'
+       AND ($2::uuid IS NULL OR r.time_off_id <> $2::uuid)
+       AND r.action = ANY($3::text[])`,
+    [taskIds, excludeLeaveId, ADJUSTING_ACTIONS]
+  );
+
+  for (const row of result.rows) {
+    const entry = byTask.get(row.task_id) ?? { adjustments: [], leaveDayOnlyAssigneeIds: [] };
+    byTask.set(row.task_id, entry);
+
+    if (row.action === "reassign" && row.to_member_scope === "leave_days" && row.to_member_id) {
+      entry.leaveDayOnlyAssigneeIds.push(row.to_member_id);
+    }
+    // Only the days still inside the leave count (the leave may have been shortened since).
+    const allocations = (row.day_allocations as StoredDayAllocation[])
+      .filter(allocation => allocation.date >= row.leave_start && allocation.date <= row.leave_end)
+      .map(allocation => ({
+        date: allocation.date,
+        fromHours: Number(allocation.from_hours) || 0,
+        to: allocation.to?.map(target => ({ memberId: target.member_id, hours: Number(target.hours) || 0 })),
+        spread: allocation.spread?.map(spread => ({ date: spread.date, hours: Number(spread.hours) || 0 })),
+      }));
+    if (allocations.length) entry.adjustments.push({ memberId: row.from_member_id, dayAllocations: allocations });
+  }
+  return byTask;
+}
+
 /**
  * The shared util's input for each task: its assignees plus the active adjustments of every
  * APPROVED leave except `excludeLeaveId`, the one being resolved (its own choice is recomputed).
@@ -192,7 +245,7 @@ async function loadHoursInputs(
   const inputs = new Map<string, TaskHoursInput>();
   if (!taskIds.length) return inputs;
 
-  const [tasks, assignees, rows] = await Promise.all([
+  const [tasks, assignees, adjustments] = await Promise.all([
     client.query(
       `SELECT id, TO_CHAR(start_date, 'YYYY-MM-DD') AS start_date, TO_CHAR(end_date, 'YYYY-MM-DD') AS end_date,
               COALESCE(total_minutes, 0)::float AS total_minutes
@@ -200,18 +253,7 @@ async function loadHoursInputs(
       [taskIds]
     ),
     client.query(`SELECT task_id, team_member_id FROM tasks_assignees WHERE task_id = ANY($1::uuid[])`, [taskIds]),
-    client.query(
-      `SELECT r.task_id, r.action, r.from_member_id, r.to_member_id, r.to_member_scope, r.day_allocations,
-              TO_CHAR(l.start_date, 'YYYY-MM-DD') AS leave_start, TO_CHAR(l.end_date, 'YYYY-MM-DD') AS leave_end
-       FROM time_off_task_resolutions r
-       JOIN member_time_off l ON l.id = r.time_off_id
-       WHERE r.task_id = ANY($1::uuid[])
-         AND r.active = TRUE
-         AND l.status = 'approved'
-         AND r.time_off_id <> $2
-         AND r.action = ANY($3::text[])`,
-      [taskIds, excludeLeaveId, ADJUSTING_ACTIONS]
-    ),
+    loadTaskAdjustments(client, taskIds, excludeLeaveId),
   ]);
 
   const assigneesByTask = new Map<string, string[]>();
@@ -222,35 +264,16 @@ async function loadHoursInputs(
   }
 
   for (const task of tasks.rows) {
+    const extra = adjustments.get(task.id);
     inputs.set(task.id, {
       taskId: task.id,
       startDate: task.start_date,
       endDate: task.end_date,
       totalMinutes: task.total_minutes,
       assigneeIds: assigneesByTask.get(task.id) ?? [],
-      leaveDayOnlyAssigneeIds: [],
-      adjustments: [],
+      leaveDayOnlyAssigneeIds: extra?.leaveDayOnlyAssigneeIds ?? [],
+      adjustments: extra?.adjustments ?? [],
     });
-  }
-
-  for (const row of rows.rows) {
-    const input = inputs.get(row.task_id);
-    if (!input) continue;
-    if (row.action === "reassign" && row.to_member_scope === "leave_days" && row.to_member_id) {
-      input.leaveDayOnlyAssigneeIds!.push(row.to_member_id);
-    }
-    // Only the days still inside the leave count (the leave may have been shortened since).
-    const allocations = (row.day_allocations as StoredDayAllocation[])
-      .filter(allocation => allocation.date >= row.leave_start && allocation.date <= row.leave_end)
-      .map(allocation => ({
-        date: allocation.date,
-        fromHours: Number(allocation.from_hours) || 0,
-        to: allocation.to?.map(target => ({ memberId: target.member_id, hours: Number(target.hours) || 0 })),
-        spread: allocation.spread?.map(spread => ({ date: spread.date, hours: Number(spread.hours) || 0 })),
-      }));
-    if (allocations.length) {
-      input.adjustments!.push({ memberId: row.from_member_id, dayAllocations: allocations } as TaskHoursAdjustment);
-    }
   }
 
   return inputs;

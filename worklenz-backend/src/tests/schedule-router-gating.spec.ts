@@ -35,6 +35,7 @@ describe("schedule API gating", () => {
       "/time-off/summary",
       // approval: each handler checks for Owner/Admin itself
       "/time-off/pending-count",
+      "/time-off/conflicts",
       "/time-off/:id/affected-tasks",
       "/time-off/:id/cancel-preview",
       "/time-off/:id/approve",

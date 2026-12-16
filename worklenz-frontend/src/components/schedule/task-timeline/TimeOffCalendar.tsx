@@ -61,6 +61,8 @@ interface TimeOffCalendarProps {
   preselectedMemberId?: string | null;
   showEntriesTable?: boolean;
   initialEditingEntry?: EditableTimeOffEntry | null;
+  /** Called after a create or update was saved, with the row the server returned. */
+  onSaved?: (entry: TimeOffEntry, kind: 'created' | 'updated') => void;
 }
 
 interface TimeOffFormValues {
@@ -81,6 +83,7 @@ const TimeOffCalendar: React.FC<TimeOffCalendarProps> = ({
   preselectedMemberId,
   showEntriesTable = true,
   initialEditingEntry = null,
+  onSaved,
 }) => {
   const { t } = useTranslation('schedule');
   const themeMode = useAppSelector(state => state.themeReducer.mode);
@@ -155,11 +158,21 @@ const TimeOffCalendar: React.FC<TimeOffCalendarProps> = ({
       };
 
       if (editingId) {
-        await updateTimeOff({ id: editingId, ...payload }).unwrap();
+        const updated = await updateTimeOff({ id: editingId, ...payload }).unwrap();
         message.success(t('timeOffUpdated', { defaultValue: 'Time-off updated successfully' }));
+        if ((updated.body?.conflicting_tasks_count ?? 0) > 0) {
+          message.warning(
+            t('timeOffConflicts', {
+              count: updated.body?.conflicting_tasks_count ?? 0,
+              defaultValue: '{{count}} task(s) overlap this time off.',
+            })
+          );
+        }
+        if (updated.body) onSaved?.(updated.body, 'updated');
       } else {
         const created = await createTimeOff(payload).unwrap();
         const conflicts = created.body?.conflicting_tasks_count ?? 0;
+        if (created.body) onSaved?.(created.body, 'created');
         if (created.body?.status === 'pending') {
           message.success(
             t('timeOffRequested', { defaultValue: 'Request sent. An Owner or Admin will review it.' })

@@ -38,6 +38,7 @@ import { getEnglishWeekdayName } from '@/utils/dateUtils';
 import RefreshButton from '@/components/common/refresh-button/RefreshButton';
 import { taskHoursForMemberOnDay } from '@/utils/task-hours';
 import { toTaskHoursInput, useTaskHoursCalendar } from '@/features/schedule/taskHours';
+import { LeaveCellMarkers, PendingLeaveBadge, useLeaveMarkers } from '@/features/schedule/leaveMarkers';
 
 type ZoomLevel = 'days' | 'weeks' | 'months';
 
@@ -356,6 +357,7 @@ const PlannerScheduleView: React.FC = () => {
 
   const startDate = days[0]?.date.format('YYYY-MM-DD');
   const endDate = days[days.length - 1]?.date.format('YYYY-MM-DD');
+  const leaveMarkers = useLeaveMarkers(startDate, endDate);
 
   // Project source: fetch projects filtered by BOTH status and priority together, so the
   // two filters combine as an AND (matching how the rest of the app treats multiple active
@@ -1485,6 +1487,7 @@ const PlannerScheduleView: React.FC = () => {
         </div>
 
         <Space size={4}>
+          {leaveMarkers.isApprover && <PendingLeaveBadge count={leaveMarkers.pendingCount} />}
           <RefreshButton
             label={t('refreshSchedule', { defaultValue: 'Refresh Schedule' })}
             size="small"
@@ -2150,6 +2153,10 @@ const PlannerScheduleView: React.FC = () => {
                               🔵 {t('timeOff', { defaultValue: 'Time Off' })}
                             </div>
                           )}
+                          <LeaveCellMarkers
+                            pending={leaveMarkers.isPending(memberId, dateStr)}
+                            conflict={leaveMarkers.hasConflict(memberId, dateStr)}
+                          />
                           {isHoliday && effectiveDayCap === 0 && !isFullDayTimeOff && (
                             <div style={{ fontSize: 11, color: '#faad14', fontWeight: 600, textAlign: 'center', margin: '2px 0' }}>
                               🎉 {t('holiday', { defaultValue: 'Holiday' })}

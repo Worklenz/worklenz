@@ -58,7 +58,7 @@ const run = async (handler: keyof typeof TimeOffApprovalController, user: typeof
 };
 
 describe("time-off approval endpoints: who may call them", () => {
-  it.each(["getPendingCount", "getAffectedTasks", "getCancelPreview", "approve", "reject", "resolve"] as const)(
+  it.each(["getPendingCount", "getConflicts", "getAffectedTasks", "getCancelPreview", "approve", "reject", "resolve"] as const)(
     "%s is refused for a team lead and a member",
     async handler => {
       for (const user of [lead, member]) {

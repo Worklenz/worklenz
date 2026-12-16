@@ -55,6 +55,7 @@ scheduleApiRouter.put("/time-off/:id", idParamValidator, safeControllerFunction(
 scheduleApiRouter.post("/time-off/:id/cancel", idParamValidator, safeControllerFunction(TimeOffController.cancelTimeOff));
 
 // Approval (Owner/Admin only; each handler checks)
+scheduleApiRouter.get("/time-off/conflicts", safeControllerFunction(TimeOffApprovalController.getConflicts));
 scheduleApiRouter.get("/time-off/pending-count", safeControllerFunction(TimeOffApprovalController.getPendingCount));
 scheduleApiRouter.get("/time-off/:id/affected-tasks", idParamValidator, safeControllerFunction(TimeOffApprovalController.getAffectedTasks));
 scheduleApiRouter.get("/time-off/:id/cancel-preview", idParamValidator, safeControllerFunction(TimeOffApprovalController.getCancelPreview));

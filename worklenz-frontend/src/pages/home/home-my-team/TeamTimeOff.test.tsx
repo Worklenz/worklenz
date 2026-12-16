@@ -20,6 +20,7 @@ const api = vi.hoisted(() => ({
   timeOffQuery: vi.fn(),
   reject: vi.fn(),
   approve: vi.fn(),
+  conflicts: { value: [] as unknown[] },
 }));
 vi.mock('@/api/schedule/scheduleApi', () => ({
   useFetchTimeOffQuery: api.timeOffQuery,
@@ -29,10 +30,11 @@ vi.mock('@/api/schedule/scheduleApi', () => ({
   useCancelTimeOffMutation: () => [vi.fn(), { isLoading: false }],
   useFetchTimeOffCancelPreviewQuery: () => ({ data: undefined, isFetching: false }),
   // a stable trigger, like RTK Query's
-  useLazyFetchTimeOffAffectedTasksQuery: () => [
-    api.loadAffected,
-    { data: { body: { summary: { tasks_count: 2 } } }, isFetching: false, isError: false },
-  ],
+  useFetchTimeOffConflictsQuery: () => ({ data: { body: api.conflicts.value } }),
+}));
+vi.mock('./time-off/ResolveTasksDrawer', () => ({
+  default: (props: { entry: { id: string } | null; mode: string }) =>
+    props.entry ? <div data-testid="drawer">{`${props.mode}:${props.entry.id}`}</div> : null,
 }));
 vi.mock('@/api/team-members/teamMembers.api.service', () => ({
   teamMembersApiService: { getAll: vi.fn().mockResolvedValue({ body: [] }) },
@@ -241,19 +243,24 @@ describe('TeamTimeOff', () => {
       expect(api.reject).toHaveBeenCalledWith({ id: 'p1', note: 'Release week' });
     });
 
-    it('approving says how many tasks overlap and leaves them as they are', async () => {
+    it('approving opens the task drawer instead of deciding straight away', async () => {
       queryReturns([entry('p1', 'Pat', 3, 4, { status: 'pending' })]);
-      api.approve.mockReturnValue({ unwrap: () => Promise.resolve({}) });
       render(<TeamTimeOff />);
 
       await userEvent.click(screen.getByRole('button', { name: 'Approve' }));
-      const dialog = screen.getByRole('dialog');
-      expect(within(dialog).getByText(/2 task\(s\) overlap these days/)).toBeInTheDocument();
+      expect(screen.getByTestId('drawer')).toHaveTextContent('approve:p1');
+      expect(api.approve).not.toHaveBeenCalled();
+    });
 
-      await userEvent.type(within(dialog).getByRole('textbox', { name: 'Note' }), 'Enjoy');
-      await userEvent.click(within(dialog).getByRole('button', { name: 'Approve' }));
+    it('offers "Resolve conflicts" on approved leave that still has open tasks', async () => {
+      api.conflicts.value = [{ id: 'a1', team_member_id: 'm', start_date: '', end_date: '', conflicting_tasks_count: 3 }];
+      queryReturns([entry('a1', 'Ann', 3, 4, { status: 'approved' })]);
+      render(<TeamTimeOff />);
 
-      expect(api.approve).toHaveBeenCalledWith({ id: 'p1', note: 'Enjoy' });
+      await userEvent.click(screen.getByTitle('Approved'));
+      await userEvent.click(screen.getByRole('button', { name: 'Resolve 3 conflicts' }));
+      expect(screen.getByTestId('drawer')).toHaveTextContent('resolve:a1');
+      api.conflicts.value = [];
     });
   });
 });

@@ -51,6 +51,7 @@ import { ITask } from '@/types/tasks/task.types';
 import { WorklenzLogoLoader } from '@/components/worklenz-loader/worklenz-loader';
 import { getEnglishWeekdayName } from '@/utils/dateUtils';
 import { useTaskHoursCalendar, expandTaskDays, dayDiff } from '@/features/schedule/taskHours';
+import { LeaveCellMarkers, PendingLeaveBadge, useLeaveMarkers } from '@/features/schedule/leaveMarkers';
 
 type Axis = 'member' | 'project';
 type Group = 'members' | 'projects';
@@ -354,6 +355,7 @@ const PlannerWorkloadView: React.FC = () => {
   );
   const startDate = visibleDateStrs[0];
   const endDate = visibleDateStrs[visibleDateStrs.length - 1];
+  const leaveMarkers = useLeaveMarkers(startDate, endDate);
 
   // ── Data: members & projects (real, shared with the rest of Planner) ──
   const { data: membersResp, isLoading: membersLoading } = useFetchScheduleMembersQuery(undefined, {
@@ -1133,6 +1135,7 @@ const PlannerWorkloadView: React.FC = () => {
       >
         <Flex align="center" gap={8} wrap="wrap" style={{ padding: '10px 12px' }}>
           {groupToggle}
+          {leaveMarkers.isApprover && <PendingLeaveBadge count={leaveMarkers.pendingCount} />}
           <PlannerMultiFilterDropdown
             label={t('allProjectStatuses', { defaultValue: 'Project Status' })}
             options={projectStatuses.map((s: any) => ({ value: s.id, label: s.name || '' }))}
@@ -1440,6 +1443,12 @@ const PlannerWorkloadView: React.FC = () => {
                             <div style={{ fontSize: 11, color: '#fa8c16', fontWeight: 600, textAlign: 'center' }}>
                               🔵 {t('timeOff', { defaultValue: 'Time Off' })}
                             </div>
+                          )}
+                          {row.axis === 'member' && (
+                            <LeaveCellMarkers
+                              pending={leaveMarkers.isPending(row.key, dateStr)}
+                              conflict={leaveMarkers.hasConflict(row.key, dateStr)}
+                            />
                           )}
                           {isHoliday && effectiveDayCap === 0 && !isFullDayTimeOff && (
                             <div style={{ fontSize: 11, color: '#faad14', fontWeight: 600, textAlign: 'center' }}>

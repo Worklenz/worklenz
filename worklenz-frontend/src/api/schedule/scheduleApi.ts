@@ -197,10 +197,90 @@ export interface TimeOffCancelPreview {
   }>;
 }
 
-export interface TimeOffAffectedSummary {
+export type ResolutionAction = 'keep' | 'unassign' | 'redistribute' | 'cover_by_coassignee' | 'reassign';
+
+export interface AffectedTaskDay {
+  date: string;
+  needed_hours: number;
+  co_assignees: Array<{ member_id: string; name: string; free_hours: number }>;
+  coverable: boolean;
+}
+
+export interface AffectedFreeMember {
+  member_id: string;
+  name: string;
+  avatar_url: string | null;
+  min_free_hours: number;
+  free_by_day: Record<string, number>;
+  enough: boolean;
+}
+
+export interface AffectedTask {
+  task_id: string;
+  name: string;
+  project_id: string;
+  project_name: string | null;
+  project_color: string | null;
+  parent_task_id: string | null;
+  parent_task_name: string | null;
+  start_date: string | null;
+  end_date: string | null;
+  total_minutes: number;
+  is_recurring: boolean;
+  has_logged_time: boolean;
+  assignee_ids: string[];
+  days: AffectedTaskDay[];
+  total_needed_hours: number;
+  redistribute: null | {
+    available: boolean;
+    fits: boolean;
+    per_day: Array<{
+      date: string;
+      current_hours: number;
+      added_hours: number;
+      resulting_hours: number;
+      capacity: number;
+      over: boolean;
+    }>;
+  };
+  free_members: AffectedFreeMember[];
+  suggested: { action: ResolutionAction; to_member_id?: string };
+  disabled_actions: Array<{ action: ResolutionAction; reason: string }>;
+  existing_resolution: { action: ResolutionAction; to_member_id: string | null } | null;
+  /** Already reassigned or unassigned for this leave: it cannot be changed again. */
+  locked: boolean;
+}
+
+export interface TimeOffAffectedResponse {
+  leave: {
+    id: string;
+    member: { id: string; name: string; avatar: string | null };
+    start_date: string;
+    end_date: string;
+    is_full_day: boolean;
+    hours_off: number | null;
+    type: TimeOffEntry['type'];
+    reason: string | null;
+    status: TimeOffStatus;
+  };
   today: string;
+  leave_days: string[];
+  tasks: AffectedTask[];
   summary: { tasks_count: number; total_needed_hours: number };
-  tasks: Array<{ task_id: string; name: string; total_needed_hours: number }>;
+}
+
+export interface TimeOffResolution {
+  task_id: string;
+  action: ResolutionAction;
+  to_member_id?: string;
+}
+
+export interface TimeOffConflict {
+  id: string;
+  team_member_id: string;
+  start_date: string;
+  end_date: string;
+  conflicting_tasks_count: number;
 }
 
 export interface CreateTimeOffRequest {
@@ -438,9 +518,21 @@ export const scheduleApi = createApi({
       keepUnusedDataFor: 0,
     }),
 
-    fetchTimeOffAffectedTasks: builder.query<IServerResponse<TimeOffAffectedSummary>, string>({
+    fetchTimeOffAffectedTasks: builder.query<IServerResponse<TimeOffAffectedResponse>, string>({
       query: id => `/time-off/${id}/affected-tasks`,
       keepUnusedDataFor: 0,
+    }),
+
+    // Owner/Admin: approved leave that still has tasks needing a decision.
+    fetchTimeOffConflicts: builder.query<IServerResponse<TimeOffConflict[]>, { startDate?: string; endDate?: string } | void>({
+      query: range => {
+        const params = new URLSearchParams();
+        if (range?.startDate) params.append('startDate', range.startDate);
+        if (range?.endDate) params.append('endDate', range.endDate);
+        const qs = params.toString();
+        return `/time-off/conflicts${qs ? `?${qs}` : ''}`;
+      },
+      providesTags: ['TimeOffPending'],
     }),
 
     fetchTimeOffSummary: builder.query<
@@ -478,16 +570,25 @@ export const scheduleApi = createApi({
       invalidatesTags: ['TimeOff', 'TimeOffPending', 'TaskTimeline', 'Capacity', 'Workload', 'Members', 'MemberProjects'],
     }),
 
-    // Approve with no task changes. Resolving tasks (Owner/Admin) is a separate step.
+    // Approve and resolve the member's tasks in one step. No resolutions = leave every task as it is.
     approveTimeOff: builder.mutation<
       IServerResponse<{ time_off: TimeOffEntry; warnings: string[] }>,
-      { id: string; note?: string }
+      { id: string; note?: string; resolutions?: TimeOffResolution[] }
     >({
-      query: ({ id, note }) => ({
+      query: ({ id, note, resolutions }) => ({
         url: `/time-off/${id}/approve`,
         method: 'POST',
-        body: { note, resolutions: [] },
+        body: { note, resolutions: resolutions ?? [] },
       }),
+      invalidatesTags: ['TimeOff', 'TimeOffPending', 'TaskTimeline', 'Capacity', 'Workload', 'Members', 'MemberProjects'],
+    }),
+
+    // Resolve (or re-resolve) the tasks of leave that is already approved.
+    resolveTimeOff: builder.mutation<
+      IServerResponse<{ resolutions: TimeOffResolution[]; warnings: string[] }>,
+      { id: string; resolutions: TimeOffResolution[] }
+    >({
+      query: ({ id, resolutions }) => ({ url: `/time-off/${id}/resolve`, method: 'POST', body: { resolutions } }),
       invalidatesTags: ['TimeOff', 'TimeOffPending', 'TaskTimeline', 'Capacity', 'Workload', 'Members', 'MemberProjects'],
     }),
 
@@ -725,7 +826,10 @@ export const {
   useRejectTimeOffMutation,
   useFetchTimeOffPendingCountQuery,
   useFetchTimeOffCancelPreviewQuery,
+  useFetchTimeOffAffectedTasksQuery,
   useLazyFetchTimeOffAffectedTasksQuery,
+  useFetchTimeOffConflictsQuery,
+  useResolveTimeOffMutation,
 
   // Resource Management & Workload hooks
   useFetchMemberWorkloadQuery,

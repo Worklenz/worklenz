@@ -1,3 +1,4 @@
+import { loadTaskAdjustments } from "../../services/time-off/time-off-resolution.service";
 import db from "../../config/db";
 import HandleExceptions from "../../decorators/handle-exceptions";
 import { IWorkLenzRequest } from "../../interfaces/worklenz-request";
@@ -184,6 +185,15 @@ export default class TaskTimelineController extends WorklenzControllerBase {
         // (vs. a guess from result.rows.length === LIMIT) without a separate COUNT(*).
         const truncated = result.rows.length > TASK_TIMELINE_ROW_LIMIT;
         const rows = truncated ? result.rows.slice(0, TASK_TIMELINE_ROW_LIMIT) : result.rows;
+
+        // What approved time off changed on these tasks (cover, redistribute, reassign for leave days),
+        // so the Planner's per-day hours follow the same rules as the approval flow.
+        const adjustments = await loadTaskAdjustments(db, rows.map((row: { id: string }) => row.id));
+        for (const row of rows as Array<Record<string, unknown>>) {
+            const extra = adjustments.get(row.id as string);
+            if (extra?.adjustments.length) row.time_off_adjustments = extra.adjustments;
+            if (extra?.leaveDayOnlyAssigneeIds.length) row.leave_day_only_assignee_ids = extra.leaveDayOnlyAssigneeIds;
+        }
 
         return res.status(200).send(new ServerResponse(
             true,

@@ -20,6 +20,7 @@ import type { TableProps } from 'antd';
 import {
   TimeOffEntry,
   TimeOffStatus,
+  useFetchTimeOffConflictsQuery,
   useFetchTimeOffQuery,
   useFetchWorkingCalendarQuery,
 } from '@/api/schedule/scheduleApi';
@@ -31,7 +32,7 @@ import TimeOffCalendar, {
 } from '@/components/schedule/task-timeline/TimeOffCalendar';
 import TimeOffStatusTag from './time-off/TimeOffStatusTag';
 import RejectTimeOffModal from './time-off/RejectTimeOffModal';
-import ApproveTimeOffModal from './time-off/ApproveTimeOffModal';
+import ResolveTasksDrawer from './time-off/ResolveTasksDrawer';
 import CancelTimeOffModal from './time-off/CancelTimeOffModal';
 import { useTimeOffRole } from '@/hooks/useTimeOffRole';
 import { OrgCalendar, timeOffLengthInDays } from './time-off/timeOffLength';
@@ -100,7 +101,8 @@ const TeamTimeOff: React.FC = () => {
 
   const [requestOpen, setRequestOpen] = useState(false);
   const [editing, setEditing] = useState<EditableTimeOffEntry | null>(null);
-  const [approving, setApproving] = useState<TimeOffEntry | null>(null);
+  // The drawer decides a pending request (approve) or changes the tasks of an approved one (resolve).
+  const [resolving, setResolving] = useState<{ entry: Pick<TimeOffEntry, 'id' | 'member_name'>; mode: 'approve' | 'resolve' } | null>(null);
   const [rejecting, setRejecting] = useState<TimeOffEntry | null>(null);
   const [cancelling, setCancelling] = useState<TimeOffEntry | null>(null);
   const [allMembers, setAllMembers] = useState<TimeOffCalendarMember[]>([]);
@@ -135,6 +137,13 @@ const TeamTimeOff: React.FC = () => {
     }
     return Array.from(byId.values());
   }, [windowQuery.data, pendingQuery.data]);
+
+  // Approved leave with tasks that still need a decision (Owner/Admin).
+  const { data: conflictsData } = useFetchTimeOffConflictsQuery(undefined, { skip: !isApprover });
+  const conflictCounts = useMemo(
+    () => new Map((conflictsData?.body || []).map(conflict => [conflict.id, conflict.conflicting_tasks_count])),
+    [conflictsData]
+  );
 
   const { data: calendarData } = useFetchWorkingCalendarQuery({ startDate: windowStart, endDate: windowEnd });
   const calendar: OrgCalendar | null = useMemo(
@@ -290,13 +299,21 @@ const TeamTimeOff: React.FC = () => {
       <Flex gap={4} wrap="wrap">
         {isApprover && state === 'pending' && (
           <>
-            <Button size="small" type="primary" onClick={() => setApproving(entry)}>
+            <Button size="small" type="primary" onClick={() => setResolving({ entry, mode: 'approve' })}>
               {t('myTeam.timeOff.approve', { defaultValue: 'Approve' })}
             </Button>
             <Button size="small" danger onClick={() => setRejecting(entry)}>
               {t('myTeam.timeOff.reject', { defaultValue: 'Reject' })}
             </Button>
           </>
+        )}
+        {isApprover && state === 'approved' && (conflictCounts.get(entry.id) ?? 0) > 0 && (
+          <Button size="small" type="primary" ghost onClick={() => setResolving({ entry, mode: 'resolve' })}>
+            {t('myTeam.timeOff.resolveConflicts', {
+              count: conflictCounts.get(entry.id),
+              defaultValue: 'Resolve {{count}} conflicts',
+            })}
+          </Button>
         )}
         {canEdit && (
           <Button size="small" onClick={() => setEditing(toEditable(entry))}>
@@ -543,8 +560,22 @@ const TeamTimeOff: React.FC = () => {
         preselectedMemberId={!isApprover ? ownMemberId : null}
         initialEditingEntry={editing}
         showEntriesTable={false}
+        onSaved={(saved, kind) => {
+          // Time off an Owner/Admin adds for themselves is approved at once: if it collides with
+          // tasks, go straight to deciding them (Q14).
+          if (kind === 'created' && saved.status === 'approved' && (saved.conflicting_tasks_count ?? 0) > 0) {
+            setResolving({
+              entry: { id: saved.id, member_name: entries.find(e => e.team_member_id === saved.team_member_id)?.member_name ?? '' },
+              mode: 'resolve',
+            });
+          }
+        }}
       />
-      <ApproveTimeOffModal entry={approving} onClose={() => setApproving(null)} />
+      <ResolveTasksDrawer
+        entry={resolving?.entry ?? null}
+        mode={resolving?.mode ?? 'approve'}
+        onClose={() => setResolving(null)}
+      />
       <RejectTimeOffModal entry={rejecting} onClose={() => setRejecting(null)} />
       <CancelTimeOffModal entry={cancelling} isApprover={isApprover} onClose={() => setCancelling(null)} />
     </Flex>
