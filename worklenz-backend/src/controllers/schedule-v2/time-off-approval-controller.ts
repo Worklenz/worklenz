@@ -18,7 +18,7 @@ import {
   loadLeave,
   loadLeaveContext,
 } from "../../services/time-off/time-off-resolution.service";
-import { notifyRequesterOfDecision } from "../../services/time-off/time-off-notifications.service";
+import { notifyRequesterOfDecision, publishTimeOffChange } from "../../services/time-off/time-off-notifications.service";
 import { publishAssigneeChanges } from "../../services/tasks/apply-task-assignee-change";
 
 /** Most approved leaves checked per request; each check reads that member's tasks. */
@@ -254,6 +254,7 @@ export default class TimeOffApprovalController extends WorklenzControllerBase {
       endDate: leave.endDate,
       note: note.note,
     });
+    await publishTimeOffChange({ kind: "decided", timeOffId: leave.id });
 
     return res.status(200).send(
       new ServerResponse(
@@ -330,6 +331,7 @@ export default class TimeOffApprovalController extends WorklenzControllerBase {
       endDate: leave.endDate,
       note: note.note,
     });
+    await publishTimeOffChange({ kind: "decided", timeOffId: leave.id });
 
     const row = await rowAfterDecision(leave.id, db as unknown as PoolClient);
     return res.status(200).send(new ServerResponse(true, row.rows[0], "Time off rejected"));
@@ -370,6 +372,7 @@ export default class TimeOffApprovalController extends WorklenzControllerBase {
     if ("status" in outcome) return fail(res, outcome.status, outcome.message);
 
     await publishAssigneeChanges(outcome.events, actorId);
+    await publishTimeOffChange({ kind: "decided", timeOffId: req.params.id });
     return res.status(200).send(
       new ServerResponse(true, { resolutions: outcome.resolutions, warnings: outcome.warnings }, "Tasks resolved")
     );

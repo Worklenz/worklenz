@@ -1,4 +1,6 @@
 import db from "../../config/db";
+import { IO } from "../../shared/io";
+import { SocketEvents } from "../../socket.io/events";
 import { NotificationsService } from "../notifications/notifications.service";
 import { log_error, sanitizePlainText } from "../../shared/utils";
 
@@ -6,6 +8,8 @@ export const TIME_OFF_NOTIFICATION_TYPES = {
   REQUESTED: "TIME_OFF_REQUESTED",
   APPROVED: "TIME_OFF_APPROVED",
   REJECTED: "TIME_OFF_REJECTED",
+  CREATED_FOR_YOU: "TIME_OFF_CREATED_FOR_YOU",
+  CANCELLED: "TIME_OFF_CANCELLED",
 } as const;
 
 /** Where an approver lands when they open a time-off notification. */
@@ -79,6 +83,8 @@ export async function notifyApproversOfRequest(params: IRequestedNotification): 
           userId,
           teamId: params.teamId,
           message,
+          messageKey: "timeOffRequested",
+          messageParams: { name, range: formatTimeOffRange(params.startDate, params.endDate) },
           notificationTypeKey: TIME_OFF_NOTIFICATION_TYPES.REQUESTED,
           taskId: null,
           projectId: null,
@@ -118,11 +124,140 @@ export async function notifyRequesterOfDecision(params: IDecisionNotification): 
       userId: params.requesterUserId,
       teamId: params.teamId,
       message: `Your time off (${range}) was ${verb}.${note}`,
+      messageKey: params.decision === "approved" ? "timeOffApproved" : "timeOffRejected",
+      messageParams: { range, note },
       notificationTypeKey:
         params.decision === "approved" ? TIME_OFF_NOTIFICATION_TYPES.APPROVED : TIME_OFF_NOTIFICATION_TYPES.REJECTED,
       taskId: null,
       projectId: null,
       url: TIME_OFF_TAB_URL,
+    });
+  } catch (error) {
+    log_error(error);
+  }
+}
+
+interface IBehalfNotification {
+  /** users.id of the member the time off belongs to. */
+  memberUserId: string | null;
+  actorUserId: string;
+  actorName: string;
+  teamId: string;
+  kind: "created" | "cancelled";
+  startDate: string;
+  endDate: string;
+}
+
+/**
+ * Tells a member that an Owner/Admin added or cancelled time off for them. Nothing is sent when
+ * the actor is the member. Never throws.
+ */
+export async function notifyMemberOnTheirBehalf(params: IBehalfNotification): Promise<void> {
+  try {
+    if (!params.memberUserId || params.memberUserId === params.actorUserId) return;
+
+    const name = sanitizePlainText(params.actorName || "An administrator");
+    const range = formatTimeOffRange(params.startDate, params.endDate);
+    const created = params.kind === "created";
+
+    await NotificationsService.createNotification({
+      userId: params.memberUserId,
+      teamId: params.teamId,
+      message: created ? `<b>${name}</b> added time off for you: ${range}` : `<b>${name}</b> cancelled your time off: ${range}`,
+      messageKey: created ? "timeOffCreatedForYou" : "timeOffCancelled",
+      messageParams: { name, range },
+      notificationTypeKey: created ? TIME_OFF_NOTIFICATION_TYPES.CREATED_FOR_YOU : TIME_OFF_NOTIFICATION_TYPES.CANCELLED,
+      taskId: null,
+      projectId: null,
+      url: TIME_OFF_TAB_URL,
+    });
+  } catch (error) {
+    log_error(error);
+  }
+}
+
+export interface ITimeOffSnapshot {
+  id: string;
+  team_member_id: string;
+  organization_id: string;
+  start_date: string;
+  end_date: string;
+  status: string;
+  requested_by: string | null;
+  member_user_id: string | null;
+}
+
+/** The leave as it is now. Taken before a delete, so the people who saw it can still be told. */
+export async function snapshotTimeOff(timeOffId: string): Promise<ITimeOffSnapshot | null> {
+  const result = await db.query(
+    `SELECT mto.id, mto.team_member_id, mto.organization_id, mto.start_date::TEXT AS start_date,
+            mto.end_date::TEXT AS end_date, mto.status, mto.requested_by, tm.user_id AS member_user_id
+     FROM member_time_off mto
+     JOIN team_members tm ON tm.id = mto.team_member_id
+     WHERE mto.id = $1`,
+    [timeOffId]
+  );
+  return result.rows[0] ?? null;
+}
+
+export interface ITimeOffChange {
+  /** "requested": a new pending request. "decided": anything that changes state, dates or tasks. */
+  kind: "requested" | "decided";
+  timeOffId: string;
+  /** For a leave that no longer exists (deleted). */
+  snapshot?: ITimeOffSnapshot | null;
+}
+
+/**
+ * Tells the people who can see this leave that it changed: the member it belongs to, whoever asked
+ * for it, and every Owner/Admin. They get a small payload and refetch what they show. Sent after
+ * the change is committed. Never throws.
+ */
+export async function publishTimeOffChange(change: ITimeOffChange): Promise<void> {
+  try {
+    const row = change.snapshot ?? (await snapshotTimeOff(change.timeOffId));
+    if (!row) return;
+
+    const approverIds = await getOrganizationApproverUserIds(row.organization_id);
+    const recipients = new Set<string>([...approverIds, row.member_user_id, row.requested_by].filter((id): id is string => !!id));
+    const event = change.kind === "requested" ? SocketEvents.TIME_OFF_REQUESTED : SocketEvents.TIME_OFF_DECIDED;
+    const payload = {
+      time_off_id: row.id,
+      team_member_id: row.team_member_id,
+      start_date: row.start_date,
+      end_date: row.end_date,
+      status: row.status,
+    };
+    for (const userId of recipients) IO.emitToRoom(`user:${userId}`, event, payload);
+  } catch (error) {
+    log_error(error);
+  }
+}
+
+/** Looks the member up from the leave, then tells them (see notifyMemberOnTheirBehalf). Never throws. */
+export async function notifyMemberOnTheirBehalfForLeave(
+  leaveId: string,
+  actor: { userId: string; name: string },
+  kind: "created" | "cancelled"
+): Promise<void> {
+  try {
+    const result = await db.query(
+      `SELECT tm.user_id AS member_user_id, tm.team_id, mto.start_date::TEXT AS start_date, mto.end_date::TEXT AS end_date
+       FROM member_time_off mto
+       JOIN team_members tm ON tm.id = mto.team_member_id
+       WHERE mto.id = $1`,
+      [leaveId]
+    );
+    const row = result.rows[0];
+    if (!row) return;
+    await notifyMemberOnTheirBehalf({
+      memberUserId: row.member_user_id,
+      actorUserId: actor.userId,
+      actorName: actor.name,
+      teamId: row.team_id,
+      kind,
+      startDate: row.start_date,
+      endDate: row.end_date,
     });
   } catch (error) {
     log_error(error);

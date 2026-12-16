@@ -3,6 +3,9 @@ jest.mock("../shared/utils", () => ({ log_error: jest.fn(), sanitizePlainText: (
 jest.mock("../services/time-off/time-off-notifications.service", () => ({
   notifyApproversOfRequest: jest.fn(),
   notifyRequesterOfDecision: jest.fn(),
+  notifyMemberOnTheirBehalfForLeave: jest.fn().mockResolvedValue(undefined),
+  publishTimeOffChange: jest.fn().mockResolvedValue(undefined),
+  snapshotTimeOff: jest.fn().mockResolvedValue(null),
 }));
 jest.mock("../services/tasks/apply-task-assignee-change", () => ({
   applyTaskAssigneeChange: jest.fn(),

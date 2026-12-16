@@ -105,6 +105,28 @@ describe('useScheduleSocketHandlers', () => {
     );
   });
 
+  test('a new time-off request refreshes only the time-off lists', () => {
+    renderHook(() => useScheduleSocketHandlers());
+
+    fakeSocket.emit(SocketEvents.TIME_OFF_REQUESTED.toString(), { time_off_id: 'l1' });
+    vi.advanceTimersByTime(200);
+
+    const tags = dispatchMock.mock.calls[0][0].payload;
+    expect(tags).toEqual(expect.arrayContaining(['TimeOff', 'TimeOffPending']));
+    expect(tags).not.toContain('Capacity');
+  });
+
+  test('a time-off decision also refreshes capacity and the planner', () => {
+    renderHook(() => useScheduleSocketHandlers());
+
+    fakeSocket.emit(SocketEvents.TIME_OFF_DECIDED.toString(), { time_off_id: 'l1', status: 'approved' });
+    vi.advanceTimersByTime(200);
+
+    expect(dispatchMock.mock.calls[0][0].payload).toEqual(
+      expect.arrayContaining(['TimeOff', 'TimeOffPending', 'Capacity', 'TaskTimeline', 'Workload', 'Members'])
+    );
+  });
+
   test('cancels pending debounced invalidation on unmount', () => {
     const { unmount } = renderHook(() => useScheduleSocketHandlers());
 

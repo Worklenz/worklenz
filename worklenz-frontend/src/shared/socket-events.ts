@@ -136,4 +136,8 @@ export enum SocketEvents {
   // Project / team document room & realtime update events (append-only).
   JOIN_OR_LEAVE_DOCUMENT_ROOM,
   DOCUMENT_UPDATED,
+
+  // Time off approval flow (append-only): a request was made / its state or tasks changed.
+  TIME_OFF_REQUESTED,
+  TIME_OFF_DECIDED,
 }

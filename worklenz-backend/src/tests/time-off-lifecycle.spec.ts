@@ -2,6 +2,9 @@ jest.mock("../config/db", () => ({ __esModule: true, default: { query: jest.fn()
 jest.mock("../shared/utils", () => ({ log_error: jest.fn(), sanitizePlainText: (s: string) => s }));
 jest.mock("../services/time-off/time-off-notifications.service", () => ({
   notifyApproversOfRequest: jest.fn().mockResolvedValue(undefined),
+  notifyMemberOnTheirBehalfForLeave: jest.fn().mockResolvedValue(undefined),
+  publishTimeOffChange: jest.fn().mockResolvedValue(undefined),
+  snapshotTimeOff: jest.fn().mockResolvedValue(null),
 }));
 
 import db from "../config/db";

@@ -6,7 +6,12 @@ import { ServerResponse } from "../../models/server-response";
 import WorklenzControllerBase from "../worklenz-controller-base";
 import { isOrgOwnerOrAdmin } from "../../shared/team-permissions";
 import { log_error } from "../../shared/utils";
-import { notifyApproversOfRequest } from "../../services/time-off/time-off-notifications.service";
+import {
+    notifyApproversOfRequest,
+    notifyMemberOnTheirBehalfForLeave,
+    publishTimeOffChange,
+    snapshotTimeOff,
+} from "../../services/time-off/time-off-notifications.service";
 import {
     countConflictingTasks,
     deactivateStaleResolutions,
@@ -415,7 +420,11 @@ export default class TimeOffController extends WorklenzControllerBase {
 
         if (status === "pending") {
             await TimeOffController.notifyAdminsOfRequest(req, caller, team_member_id, start_date, end_date);
+        } else {
+            // An Owner/Admin added it for someone else: that person is told.
+            await notifyMemberOnTheirBehalfForLeave(created.id, { userId: req.user?.id as string, name: req.user?.name ?? "" }, "created");
         }
+        await publishTimeOffChange({ kind: status === "pending" ? "requested" : "decided", timeOffId: created.id });
 
         // An auto-approved leave may collide with tasks: tell the client so it can open the resolve drawer (Q14).
         const body = status === "approved"
@@ -616,6 +625,7 @@ export default class TimeOffController extends WorklenzControllerBase {
         }
 
         const updated = result.rows[0];
+        await publishTimeOffChange({ kind: "decided", timeOffId: id });
         // New dates on an approved leave (Q18): the old choices stop applying and the client is told what is open.
         const datesChanged = startDate !== existing.start_date || endDate !== existing.end_date;
         if (updated.status === "approved" && datesChanged) {
@@ -712,6 +722,7 @@ export default class TimeOffController extends WorklenzControllerBase {
                 return res.status(409).send(new ServerResponse(false, null, "This entry was decided while you were cancelling it. Reload and try again."));
             }
             await publishAssigneeChanges(outcome.events, req.user?.id as string);
+            await TimeOffController.afterCancel(req, id, caller.isApprover);
             return res.status(200).send(new ServerResponse(true, {
                 ...outcome.row,
                 removed_task_ids: outcome.events.map(event => event.taskId),
@@ -725,7 +736,16 @@ export default class TimeOffController extends WorklenzControllerBase {
             return res.status(409).send(new ServerResponse(false, null, "This entry was decided while you were cancelling it. Reload and try again."));
         }
 
+        await TimeOffController.afterCancel(req, id, caller.isApprover);
         return res.status(200).send(new ServerResponse(true, result.rows[0], "Time-off entry cancelled"));
+    }
+
+    /** After a cancel is committed: tell the member (when an approver did it for them) and refresh clients. */
+    private static async afterCancel(req: IWorkLenzRequest, leaveId: string, byApprover: boolean): Promise<void> {
+        if (byApprover) {
+            await notifyMemberOnTheirBehalfForLeave(leaveId, { userId: req.user?.id as string, name: req.user?.name ?? "" }, "cancelled");
+        }
+        await publishTimeOffChange({ kind: "decided", timeOffId: leaveId });
     }
 
     /**
@@ -762,11 +782,13 @@ export default class TimeOffController extends WorklenzControllerBase {
 
         const deleteQuery = `DELETE FROM member_time_off WHERE id = $1 RETURNING id`;
 
+        const snapshot = await snapshotTimeOff(id).catch(() => null);
         const result = await db.query(deleteQuery, [id]);
 
         if (result.rows.length === 0) {
             return res.status(404).send(new ServerResponse(false, null, "Time-off entry not found"));
         }
+        if (snapshot) await publishTimeOffChange({ kind: "decided", timeOffId: id, snapshot: { ...snapshot, status: "cancelled" } });
 
         return res.status(200).send(new ServerResponse(true, null, "Time-off entry deleted successfully"));
     }

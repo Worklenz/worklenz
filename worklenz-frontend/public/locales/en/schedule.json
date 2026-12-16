@@ -308,5 +308,9 @@
   "selectMemberToViewTasks": "Select a member to view tasks",
   "noTasksInGroup": "No tasks in this group",
   "noTasksInDateRange": "No tasks found in this date range",
-  "selectProjectToViewTasks": "Select a project to view tasks"
+  "selectProjectToViewTasks": "Select a project to view tasks",
+  "pendingTimeOff": "{{count}} pending",
+  "pendingLeave": "Pending",
+  "leaveConflict": "Conflict",
+  "timeOffConflicts": "{{count}} task(s) overlap this time off."
 }
