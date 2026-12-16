@@ -4,10 +4,15 @@ import { log_error, sanitizePlainText } from "../../shared/utils";
 
 export const TIME_OFF_NOTIFICATION_TYPES = {
   REQUESTED: "TIME_OFF_REQUESTED",
+  APPROVED: "TIME_OFF_APPROVED",
+  REJECTED: "TIME_OFF_REJECTED",
 } as const;
 
 /** Where an approver lands when they open a time-off notification. */
 export const TIME_OFF_PENDING_URL = "/worklenz/home/my-team?tab=time-off&status=pending";
+
+/** Where the requester lands when they open the decision. */
+export const TIME_OFF_TAB_URL = "/worklenz/home/my-team?tab=time-off";
 
 const formatDay = (day: string): string =>
   new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", {
@@ -81,6 +86,44 @@ export async function notifyApproversOfRequest(params: IRequestedNotification): 
         })
       )
     );
+  } catch (error) {
+    log_error(error);
+  }
+}
+
+interface IDecisionNotification {
+  /** users.id of the person who asked for the time off. */
+  requesterUserId: string | null;
+  deciderUserId: string;
+  teamId: string;
+  decision: "approved" | "rejected";
+  startDate: string;
+  endDate: string;
+  note?: string | null;
+}
+
+/**
+ * Tells the requester how their request was decided, with the approver's note. Never throws.
+ * Nothing is sent when the approver decided their own request (the Owner/Admin's auto-approval).
+ */
+export async function notifyRequesterOfDecision(params: IDecisionNotification): Promise<void> {
+  try {
+    if (!params.requesterUserId || params.requesterUserId === params.deciderUserId) return;
+
+    const range = formatTimeOffRange(params.startDate, params.endDate);
+    const verb = params.decision === "approved" ? "approved" : "rejected";
+    const note = params.note ? ` Note: ${sanitizePlainText(params.note)}` : "";
+
+    await NotificationsService.createNotification({
+      userId: params.requesterUserId,
+      teamId: params.teamId,
+      message: `Your time off (${range}) was ${verb}.${note}`,
+      notificationTypeKey:
+        params.decision === "approved" ? TIME_OFF_NOTIFICATION_TYPES.APPROVED : TIME_OFF_NOTIFICATION_TYPES.REJECTED,
+      taskId: null,
+      projectId: null,
+      url: TIME_OFF_TAB_URL,
+    });
   } catch (error) {
     log_error(error);
   }

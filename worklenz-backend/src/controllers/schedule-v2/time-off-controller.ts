@@ -7,6 +7,16 @@ import WorklenzControllerBase from "../worklenz-controller-base";
 import { isOrgOwnerOrAdmin } from "../../shared/team-permissions";
 import { log_error } from "../../shared/utils";
 import { notifyApproversOfRequest } from "../../services/time-off/time-off-notifications.service";
+import {
+    countConflictingTasks,
+    deactivateStaleResolutions,
+    loadAddedMembers,
+    loadLeave,
+    removeAddedMembers,
+} from "../../services/time-off/time-off-resolution.service";
+import { publishAssigneeChanges } from "../../services/tasks/apply-task-assignee-change";
+import { withTransaction } from "../../shared/with-transaction";
+import type { PoolClient } from "pg";
 
 type TimeOffStatus = "pending" | "approved" | "rejected" | "cancelled";
 
@@ -32,7 +42,7 @@ interface ITimeOffBody {
     type?: "vacation" | "sick" | "personal" | "other" | null;
 }
 
-interface ICaller {
+export interface ICaller {
     organizationId: string;
     actor: {
         active_team: string;
@@ -107,7 +117,7 @@ export default class TimeOffController extends WorklenzControllerBase {
     }
 
     /** Organization + acting team member of the caller. Null when either is missing. */
-    private static async getCaller(user: IWorkLenzRequest["user"]): Promise<ICaller | null> {
+    public static async getCaller(user: IWorkLenzRequest["user"]): Promise<ICaller | null> {
         if (!user?.id) return null;
 
         const organizationId = await TimeOffController.getOrganizationId(user.id, user.owner_id);
@@ -170,7 +180,7 @@ export default class TimeOffController extends WorklenzControllerBase {
      * access level included, reaches only their own team member. Rights never leave the caller's
      * own organization.
      */
-    private static async canAccessTargetMember(caller: ICaller, targetTeamMemberId: string): Promise<boolean> {
+    public static async canAccessTargetMember(caller: ICaller, targetTeamMemberId: string): Promise<boolean> {
         if (!targetTeamMemberId) return false;
 
         if (!(await TimeOffController.isMemberInOrganization(targetTeamMemberId, caller.organizationId))) {
@@ -407,9 +417,28 @@ export default class TimeOffController extends WorklenzControllerBase {
             await TimeOffController.notifyAdminsOfRequest(req, caller, team_member_id, start_date, end_date);
         }
 
-        return res.status(201).send(new ServerResponse(true, created, status === "pending"
+        // An auto-approved leave may collide with tasks: tell the client so it can open the resolve drawer (Q14).
+        const body = status === "approved"
+            ? { ...created, conflicting_tasks_count: await TimeOffController.conflictCount(created.id) }
+            : created;
+
+        return res.status(201).send(new ServerResponse(true, body, status === "pending"
             ? "Time-off request submitted for approval"
             : "Time-off entry created successfully"));
+    }
+
+    /**
+     * Tasks of the member that still need a decision for this leave. A failure here must not fail the
+     * request that was already saved, so it answers null (unknown) instead.
+     */
+    private static async conflictCount(leaveId: string): Promise<number | null> {
+        try {
+            const leave = await loadLeave(db as unknown as PoolClient, leaveId);
+            return leave ? await countConflictingTasks(db as unknown as PoolClient, leave) : null;
+        } catch (error) {
+            log_error(error);
+            return null;
+        }
     }
 
     /** Looks up the member's team, then notifies the Owners/Admins. Never fails the request. */
@@ -586,7 +615,23 @@ export default class TimeOffController extends WorklenzControllerBase {
             return res.status(409).send(new ServerResponse(false, null, "This entry was decided while you were editing it. Reload and try again."));
         }
 
-        return res.status(200).send(new ServerResponse(true, result.rows[0], "Time-off entry updated successfully"));
+        const updated = result.rows[0];
+        // New dates on an approved leave (Q18): the old choices stop applying and the client is told what is open.
+        const datesChanged = startDate !== existing.start_date || endDate !== existing.end_date;
+        if (updated.status === "approved" && datesChanged) {
+            try {
+                await deactivateStaleResolutions(db as unknown as PoolClient, id, startDate, endDate);
+            } catch (error) {
+                log_error(error);
+            }
+            return res.status(200).send(new ServerResponse(
+                true,
+                { ...updated, conflicting_tasks_count: await TimeOffController.conflictCount(id) },
+                "Time-off entry updated successfully"
+            ));
+        }
+
+        return res.status(200).send(new ServerResponse(true, updated, "Time-off entry updated successfully"));
     }
 
     /**
@@ -627,10 +672,18 @@ export default class TimeOffController extends WorklenzControllerBase {
             return res.status(409).send(new ServerResponse(false, null, `This entry is already ${existing.status}.`));
         }
 
+        // Members a partial reassign added to tasks (Q17). Only an approved leave has any.
+        const removeIds = req.body?.remove_added_member_task_ids;
+        if (removeIds !== undefined && (!Array.isArray(removeIds) || removeIds.some((item: unknown) => typeof item !== "string"))) {
+            return res.status(400).send(new ServerResponse(false, null, "remove_added_member_task_ids must be an array of task ids"));
+        }
+        const addedMembers = existing.status === "approved" && caller.isApprover
+            ? await loadAddedMembers(db as unknown as PoolClient, id)
+            : [];
+
         // An Owner/Admin cancelling is a decision and is recorded as one. A member withdrawing
         // their own request is not.
-        const result = await db.query(
-            `
+        const cancelSql = `
             UPDATE member_time_off
             SET status = 'cancelled',
                 decided_by = CASE WHEN $3::BOOLEAN THEN $4::UUID ELSE decided_by END,
@@ -639,9 +692,34 @@ export default class TimeOffController extends WorklenzControllerBase {
                 updated_at = CURRENT_TIMESTAMP
             WHERE id = $1 AND status = $2
             RETURNING ${rowColumns()}, updated_at
-            `,
-            [id, existing.status, caller.isApprover, req.user?.id, note || null]
-        );
+            `;
+        const cancelParams = [id, existing.status, caller.isApprover, req.user?.id, note || null];
+
+        if (addedMembers.length) {
+            // Taking the members off the tasks and cancelling happen together or not at all.
+            const outcome = await withTransaction(async client => {
+                const leave = await loadLeave(client, id, true);
+                if (!leave || leave.status !== "approved") return null;
+                const removal = await removeAddedMembers(client, {
+                    leaveId: id,
+                    taskIds: removeIds,
+                    actorUserId: req.user?.id as string,
+                });
+                const cancelled = await client.query(cancelSql, cancelParams);
+                return cancelled.rows.length ? { row: cancelled.rows[0], ...removal } : null;
+            });
+            if (!outcome) {
+                return res.status(409).send(new ServerResponse(false, null, "This entry was decided while you were cancelling it. Reload and try again."));
+            }
+            await publishAssigneeChanges(outcome.events, req.user?.id as string);
+            return res.status(200).send(new ServerResponse(true, {
+                ...outcome.row,
+                removed_task_ids: outcome.events.map(event => event.taskId),
+                kept_members: outcome.kept.map(row => ({ task_id: row.task_id, member_id: row.member_id, member_name: row.member_name })),
+            }, "Time-off entry cancelled"));
+        }
+
+        const result = await db.query(cancelSql, cancelParams);
 
         if (result.rows.length === 0) {
             return res.status(409).send(new ServerResponse(false, null, "This entry was decided while you were cancelling it. Reload and try again."));

@@ -7,6 +7,7 @@ import ScheduleControllerV2 from "../../../controllers/schedule-v2/schedule-cont
 import TaskTimelineController from "../../../controllers/schedule-v2/task-timeline-controller";
 import ProjectTimelineController from "../../../controllers/schedule-v2/project-timeline-controller";
 import TimeOffController from "../../../controllers/schedule-v2/time-off-controller";
+import TimeOffApprovalController from "../../../controllers/schedule-v2/time-off-approval-controller";
 import CapacityController from "../../../controllers/schedule-v2/capacity-controller";
 import WorkloadController from "../../../controllers/schedule-v2/workload-controller";
 import { verifyNonGuestProjectAccess } from "../../../middlewares/verify-project-access";
@@ -52,6 +53,14 @@ scheduleApiRouter.put("/time-off/:id", idParamValidator, safeControllerFunction(
 
 // Cancel a time-off entry (requester while pending, or Owner/Admin)
 scheduleApiRouter.post("/time-off/:id/cancel", idParamValidator, safeControllerFunction(TimeOffController.cancelTimeOff));
+
+// Approval (Owner/Admin only; each handler checks)
+scheduleApiRouter.get("/time-off/pending-count", safeControllerFunction(TimeOffApprovalController.getPendingCount));
+scheduleApiRouter.get("/time-off/:id/affected-tasks", idParamValidator, safeControllerFunction(TimeOffApprovalController.getAffectedTasks));
+scheduleApiRouter.get("/time-off/:id/cancel-preview", idParamValidator, safeControllerFunction(TimeOffApprovalController.getCancelPreview));
+scheduleApiRouter.post("/time-off/:id/approve", idParamValidator, safeControllerFunction(TimeOffApprovalController.approve));
+scheduleApiRouter.post("/time-off/:id/reject", idParamValidator, safeControllerFunction(TimeOffApprovalController.reject));
+scheduleApiRouter.post("/time-off/:id/resolve", idParamValidator, safeControllerFunction(TimeOffApprovalController.resolve));
 
 // Delete time-off entry (Owner/Admin only)
 scheduleApiRouter.delete("/time-off/:id", idParamValidator, safeControllerFunction(TimeOffController.deleteTimeOff));
