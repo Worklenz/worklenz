@@ -15,7 +15,9 @@ import {
   Table,
   Tag,
   Typography,
+  theme,
 } from '@/shared/antd-imports';
+import TablePagination from '@/components/TablePagination';
 import type { TableProps } from 'antd';
 import {
   TimeOffEntry,
@@ -98,6 +100,9 @@ const TeamTimeOff: React.FC = () => {
   const [memberId, setMemberId] = useState<string>();
   const [type, setType] = useState<TimeOffType>();
   const [olderSteps, setOlderSteps] = useState(0);
+  const { token } = theme.useToken();
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
 
   const [requestOpen, setRequestOpen] = useState(false);
   const [editing, setEditing] = useState<EditableTimeOffEntry | null>(null);
@@ -329,7 +334,13 @@ const TeamTimeOff: React.FC = () => {
     );
   };
 
-  const columns: TableProps<TimeOffEntry>['columns'] = [
+  // Back to the first page whenever the filters change the list.
+  useEffect(() => {
+    setPage(1);
+  }, [status, period, memberId, type, olderSteps]);
+  const pagedEntries = visibleEntries.slice((page - 1) * pageSize, page * pageSize);
+
+  const baseColumns: TableProps<TimeOffEntry>['columns'] = [
     {
       title: t('myTeam.columnMember', { defaultValue: 'Member' }),
       key: 'member',
@@ -409,6 +420,22 @@ const TeamTimeOff: React.FC = () => {
       render: (_, entry) => renderActions(entry),
     },
   ];
+
+  // Same look as the Members table: grey small header, 13px text, 10px 16px cells.
+  const columns: TableProps<TimeOffEntry>['columns'] = (baseColumns ?? []).map(column => ({
+    ...column,
+    onHeaderCell: () => ({
+      style: {
+        padding: '10px 16px',
+        fontWeight: 600,
+        fontSize: 12,
+        whiteSpace: 'nowrap',
+        color: token.colorTextSecondary,
+        background: token.colorFillTertiary,
+      },
+    }),
+    onCell: () => ({ style: { padding: '10px 16px', whiteSpace: 'nowrap', fontSize: 13 } }),
+  }));
 
   if (isError) {
     return (
@@ -526,14 +553,21 @@ const TeamTimeOff: React.FC = () => {
         </Flex>
       </Flex>
 
-      <Card styles={{ body: { padding: 0 } }}>
+      <Card
+        styles={{ body: { padding: 0 } }}
+        style={{
+          borderRadius: token.borderRadiusLG,
+          border: `1px solid ${token.colorBorderSecondary}`,
+          background: token.colorBgContainer,
+        }}
+      >
         <Table<TimeOffEntry>
           rowKey="id"
           columns={columns}
-          dataSource={visibleEntries}
+          dataSource={pagedEntries}
           loading={isLoading}
           scroll={{ x: 'max-content' }}
-          pagination={{ defaultPageSize: 10, hideOnSinglePage: true }}
+          pagination={false}
           locale={{
             emptyText: isLoading ? null : (
               <Empty
@@ -543,6 +577,36 @@ const TeamTimeOff: React.FC = () => {
             ),
           }}
         />
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 8,
+            padding: '10px 16px',
+            borderTop: `1px solid ${token.colorBorderSecondary}`,
+          }}
+        >
+          <TablePagination
+            navigationLabel={t('common:paginationNavigation')}
+            firstPageLabel={t('common:firstPage')}
+            previousPageLabel={t('common:previousPage')}
+            nextPageLabel={t('common:nextPage')}
+            lastPageLabel={t('common:lastPage')}
+            renderDefaultSummary={(range, total) => t('common:paginationSummary', { range, total })}
+            page={page}
+            pageSize={pageSize}
+            total={visibleEntries.length}
+            rowsPerPageLabel={t('myTeam.rowsPerPage', { defaultValue: 'Rows per page' })}
+            variant="dropdown"
+            onPageChange={(nextPage, nextPageSize) => {
+              setPage(nextPage);
+              setPageSize(nextPageSize);
+            }}
+            renderSummary={(range, count) => `${range} of ${count}`}
+          />
+        </div>
       </Card>
 
       {period !== 'upcoming' && status !== 'pending' && (
