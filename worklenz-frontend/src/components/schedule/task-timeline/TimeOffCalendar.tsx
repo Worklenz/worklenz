@@ -141,8 +141,10 @@ const TimeOffCalendar: React.FC<TimeOffCalendarProps> = ({
       setIsFormVisible(true);
     } else {
       form.setFieldsValue({ is_full_day: true });
+      // Without the entries table the modal only holds the form, so show it straight away.
+      if (!showEntriesTable) setIsFormVisible(true);
     }
-  }, [visible, preselectedMemberId, initialEditingEntry, form]);
+  }, [showEntriesTable,visible, preselectedMemberId, initialEditingEntry, form]);
 
   const handleSubmit = async (values: TimeOffFormValues) => {
     try {
