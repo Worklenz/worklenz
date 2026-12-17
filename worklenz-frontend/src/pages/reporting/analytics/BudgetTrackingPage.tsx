@@ -214,7 +214,12 @@ const BudgetTrackingPage: React.FC<BudgetTrackingPageProps> = ({
   // (rates: 1 base = rates[X] of X, so amount in X → base is amount / rates[X]).
   const orgConfig = useAppSelector(state => state.orgConfigReducer);
   const baseCurrency = (orgConfig.base_currency || 'USD').toUpperCase();
-  const [exchangeRates, setExchangeRates] = useState<Record<string, number> | null>(null);
+  // Rates are stored with the base they were loaded for so a stale map is never reused.
+  const [ratesState, setRatesState] = useState<{
+    base: string;
+    rates: Record<string, number>;
+  } | null>(null);
+  const exchangeRates = ratesState?.base === baseCurrency ? ratesState.rates : null;
 
   useEffect(() => {
     void dispatch(fetchOrgConfig());
@@ -222,11 +227,12 @@ const BudgetTrackingPage: React.FC<BudgetTrackingPageProps> = ({
 
   useEffect(() => {
     let cancelled = false;
-    setExchangeRates(null);
     currencyRatesApiService
       .getRates(baseCurrency)
       .then(res => {
-        if (!cancelled && res.done && res.body?.rates) setExchangeRates(res.body.rates);
+        if (!cancelled && res.done && res.body?.rates) {
+          setRatesState({ base: baseCurrency, rates: res.body.rates });
+        }
       })
       .catch(() => {
         // Fall back to unconverted project-currency totals below.
@@ -242,29 +248,39 @@ const BudgetTrackingPage: React.FC<BudgetTrackingPageProps> = ({
   }, [data]);
 
   /** Converted totals in base currency; null until rates load (then server totals are used). */
-  const convertedKpis: BudgetTrackingKpis | null = useMemo(() => {
+  const converted = useMemo(() => {
     if (!data || !exchangeRates) return null;
-    const toBase = (amount: number, currency: string): number => {
-      const from = (currency || 'USD').toUpperCase();
-      if (from === baseCurrency) return amount;
-      const rate = exchangeRates[from];
-      return rate ? amount / rate : amount;
-    };
+    // Projects whose currency has no rate are excluded (never treated as 1:1) and reported.
+    const missing = new Set<string>();
     let budget = 0;
     let spent = 0;
     for (const p of data.projects) {
       if (!p.has_budget) continue;
-      budget += toBase(p.budget, p.currency);
-      spent += toBase(p.spent, p.currency);
+      const from = (p.currency || 'USD').toUpperCase();
+      let factor = 1;
+      if (from !== baseCurrency) {
+        const rate = exchangeRates[from];
+        if (!rate) {
+          missing.add(from);
+          continue;
+        }
+        factor = 1 / rate;
+      }
+      budget += p.budget * factor;
+      spent += p.spent * factor;
     }
-    return {
+    const kpis: BudgetTrackingKpis = {
       total_budget: budget,
       spent,
       remaining: budget - spent,
       over_budget_count: data.kpis.over_budget_count,
       utilization_pct: budget > 0 ? Math.round((spent / budget) * 100) : 0,
     };
+    return { kpis, missingCurrencies: Array.from(missing).sort() };
   }, [data, exchangeRates, baseCurrency]);
+
+  const convertedKpis = converted?.kpis ?? null;
+  const missingCurrencies = converted?.missingCurrencies ?? [];
 
   const displayKpis = convertedKpis ?? data?.kpis ?? null;
   const displayCurrency = convertedKpis ? baseCurrency : fallbackCurrency;
@@ -595,6 +611,15 @@ const BudgetTrackingPage: React.FC<BudgetTrackingPageProps> = ({
   } else if (data) {
     body = (
       <Space direction="vertical" size={16} style={{ width: '100%' }}>
+        {missingCurrencies.length > 0 && (
+          <Text type="warning" style={{ fontSize: 12 }}>
+            {t('btMissingRates', {
+              defaultValue:
+                'No exchange rate for {{currencies}}; projects in these currencies are excluded from the totals below.',
+              currencies: missingCurrencies.join(', '),
+            })}
+          </Text>
+        )}
         <BudgetTrackingKpiTiles
           kpis={displayKpis ?? data.kpis}
           currency={displayCurrency}
