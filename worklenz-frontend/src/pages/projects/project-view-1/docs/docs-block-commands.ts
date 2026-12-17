@@ -294,16 +294,25 @@ export const toggleDocumentList = (
 const chainOutOfLists = (editor: Editor) => {
   const { $from } = editor.state.selection;
   const chain = editor.chain().focus();
-  for (let depth = 1; depth <= $from.depth; depth++) {
+
+  // Lift only the nearest list item containing the selection.
+  for (let depth = $from.depth; depth > 0; depth--) {
     const { name } = $from.node(depth).type;
-    if (name === 'listItem' || name === 'taskItem') chain.liftListItem(name);
+
+    if (name === 'listItem' || name === 'taskItem') {
+      chain.liftListItem(name);
+      break;
+    }
   }
+
   return chain;
 };
 
 /** Removes inline and block formatting from the selected content. */
 export const clearDocumentFormatting = (editor: Editor) => {
-  chainOutOfLists(editor).unsetAllMarks().clearNodes().run();
+  chainOutOfLists(editor).run();
+
+  editor.chain().focus().unsetAllMarks().clearNodes().run();
 };
 
 /** A list item cannot start with a heading, so lift the selected items out of their lists first. */
