@@ -66,6 +66,7 @@
   "retry": "Tentar novamente",
   "conflictShort": "Requer recarregamento",
   "conflictTitle": "Esta página foi atualizada",
+  "pageDeletedByOther": "Esta página foi excluída por outra pessoa",
   "conflictDescription": "{{name}} guardou uma versão mais recente. Recarregue para a ver. As suas alterações não guardadas permanecem neste separador até recarregar.",
   "someoneElse": "outra pessoa",
   "reload": "Recarregar",

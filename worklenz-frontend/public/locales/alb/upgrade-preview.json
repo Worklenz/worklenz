@@ -227,6 +227,16 @@
           "Check what each role can do"
         ]
       }
+    },
+    "docs": {
+      "title": "Dokumentet",
+      "description": "Bashkëpunoni në specifikimet e projektit, shënimet e takimeve dhe wiki-t e ekipit pranë detyrave tuaja.",
+      "features": [
+        "Faqe me tekst të pasur & nënfaqe të ndërthurura",
+        "Bazë njohurish për projektet & ekipin",
+        "Lidhni detyrat drejtpërdrejt brenda dokumenteve",
+        "Lidhje të ndashme publike & të ekipit"
+      ]
     }
   },
   "financeMockups": {
@@ -338,5 +348,35 @@
     }
   },
   "paginationText": "{{from}}-{{to}} nga {{total}}",
-  "perPageText": "{{count}} / faqe"
+  "perPageText": "{{count}} / faqe",
+  "docsMockup": {
+    "searchPlaceholder": "Kërko faqe...",
+    "favoritesLabel": "Të preferuarat",
+    "teamWikiGroup": "Wiki i ekipit",
+    "nimbusGroup": "Nimbus Retail",
+    "beaconGroup": "Beacon Logistics",
+    "q3Roadmap": "Plani & specifikimet e Q3",
+    "sprintRituals": "Planifikimi & ritualet e sprint-it",
+    "onboardingGuide": "Udhëzuesi i integrimit inxhinierik",
+    "architectureSpec": "Arkitektura e API Checkout",
+    "releaseChecklist": "Lista e kontrollit për publikim",
+    "clientMeetingNotes": "Shënimet e takimit me klientin",
+    "designSystem": "Udhëzimet e Sistemit të Dizajnit",
+    "qaPlaybook": "Manuali i testimit QA",
+    "savedLabel": "Ruajtur",
+    "shareButton": "Ndaj",
+    "updatedMeta": "Përditësuar nga Maya Lin · 2 orë më parë",
+    "overviewHeading": "Përmbledhje",
+    "overviewBody": "Qendërzoni specifikimet e produktit, vendimet arkitekturore dhe shënimet e sprint-it pranë projekteve tuaja aktive në Worklenz.",
+    "milestonesHeading": "Pikat kryesore",
+    "milestone1": "Përfundimi i kontratës API & skemës së webhook",
+    "milestone2": "Implementimi i editorit bashkëpunues & përmendjeve",
+    "milestone3": "Publikimi i lidhjeve publike vetëm për lexim",
+    "statusDone": "Përfunduar",
+    "statusInProgress": "Në progres",
+    "statusPlanned": "Planifikuar",
+    "linkedTasksHeading": "Detyrat e lidhura",
+    "linkedTask1": "Shtimi i renditjes me zvarritje për nënfaqet",
+    "linkedTask2": "Mbështetja e @përmendjeve të detyrave në blloqe"
+  }
 }
