@@ -1,4 +1,3 @@
-import RateCardSettings from '@/pages/settings/rate-card-settings/RateCardSettings';
 import {
   AppstoreOutlined,
   BankOutlined,
@@ -47,7 +46,7 @@ const TaskTemplatesSettings = lazy(
   () => import('@/pages/settings/task-templates/task-templates-settings')
 );
 const TeamMembersSettings = lazy(
-  () => import('@/pages/settings/team-members/team-members-settings')
+  () => import('@/pages/settings/team-members/TeamMembersSettings')
 );
 const GuestMembersSettings = lazy(
   () => import('@/pages/settings/guest-members/guest-members-settings')
@@ -77,6 +76,9 @@ const OrganizationCurrencySettings = lazy(
 );
 
 const HelpSettings = lazy(() => import('@/pages/settings/help/help-settings'));
+const RateCardSettings = lazy(
+  () => import('@/pages/settings/rate-card-settings/RateCardSettings')
+);
 
 // type of menu item in settings sidebar
 type SettingMenuItem = {

@@ -68,15 +68,13 @@ describe('ConnectGuideModal', () => {
     );
   });
 
-  it('offers one-click links for Cursor and VS Code', () => {
+  it('offers a one-click link for VS Code', () => {
     renderModal();
 
-    for (const app of ['Cursor', 'VS Code']) {
-      fireEvent.click(screen.getByRole('button', { name: app }));
-      fireEvent.click(screen.getByRole('link', { name: new RegExp(`Add to ${app}`) }));
-    }
+    fireEvent.click(screen.getByRole('button', { name: 'VS Code' }));
+    fireEvent.click(screen.getByRole('link', { name: /Add to VS Code/ }));
 
-    expect(handlers.onOpenInstallLink.mock.calls).toEqual([['cursor'], ['vscode']]);
+    expect(handlers.onOpenInstallLink.mock.calls).toEqual([['vscode']]);
   });
 
   it('offers only the manual Claude steps for a local URL', () => {
@@ -115,5 +113,14 @@ describe('ConnectGuideModal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'ChatGPT' }));
     expect(screen.getByText(/ChatGPT is already connected/)).toBeInTheDocument();
     expect(screen.queryByText(/Waiting for your assistant to connect/)).not.toBeInTheDocument();
+  });
+
+  it('renders an icon for every assistant option', () => {
+    renderModal();
+
+    for (const label of ['Claude', 'Claude Code', 'ChatGPT', 'VS Code', 'Other']) {
+      const button = screen.getByRole('button', { name: label });
+      expect(button.querySelector('svg[aria-hidden="true"]')).toBeInTheDocument();
+    }
   });
 });

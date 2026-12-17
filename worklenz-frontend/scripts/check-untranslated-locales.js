@@ -28,6 +28,9 @@ const ALLOWED_SOURCE_VALUES = new Set([
   'Free',
   'Enterprise',
   'AppSumo Special',
+  // Fictional company names used as sample data in the upgrade preview mockups.
+  'Nimbus Retail',
+  'Beacon Logistics',
   'Slack',
   'Microsoft Teams',
   'Teams',

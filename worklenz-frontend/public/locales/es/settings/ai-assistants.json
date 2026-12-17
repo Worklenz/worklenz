@@ -1,6 +1,6 @@
 {
   "title": "Asistentes de IA (MCP)",
-  "subtitle": "Conecta Claude, Cursor, ChatGPT y otros asistentes de IA compatibles con MCP a tu espacio de trabajo de Worklenz.",
+  "subtitle": "Conecta Claude, ChatGPT y otros asistentes de IA compatibles con MCP a tu espacio de trabajo de Worklenz.",
   "endpoint": {
     "title": "URL del servidor MCP",
     "description": "Añade esta URL en la configuración MCP de tu asistente de IA. Se te pedirá iniciar sesión y elegir acceso de Solo lectura o Lectura y escritura.",
@@ -72,10 +72,6 @@
     "claudeCode": {
       "step1": "Ejecuta este comando en tu terminal:",
       "step2": "En Claude Code, ejecuta /mcp, selecciona worklenz y elige Authenticate."
-    },
-    "cursor": {
-      "step1": "Añade Worklenz a tu archivo de configuración MCP de Cursor (~/.cursor/mcp.json):",
-      "step2": "Abre los ajustes MCP de Cursor e inicia sesión para worklenz."
     },
     "other": {
       "tab": "Otros",
