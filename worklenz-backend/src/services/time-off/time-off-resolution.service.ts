@@ -41,6 +41,8 @@ export interface LeaveRecord {
   hoursOff: number | null;
   status: string;
   requestedBy: string | null;
+  /** Changes on every edit of the leave. An approval is bound to the revision the approver reviewed. */
+  revision: string;
 }
 
 export interface ResolutionChoice {
@@ -62,6 +64,7 @@ export async function loadLeave(client: PoolClient, id: string, forUpdate = fals
   const result = await client.query(
     `SELECT l.id, l.team_member_id, l.organization_id, l.status, l.is_full_day, l.hours_off::float AS hours_off,
             l.requested_by,
+            TO_CHAR(l.updated_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US') AS revision,
             TO_CHAR(l.start_date, 'YYYY-MM-DD') AS start_date, TO_CHAR(l.end_date, 'YYYY-MM-DD') AS end_date
      FROM member_time_off l
      WHERE l.id = $1
@@ -80,6 +83,7 @@ export async function loadLeave(client: PoolClient, id: string, forUpdate = fals
     hoursOff: row.hours_off,
     status: row.status,
     requestedBy: row.requested_by ?? null,
+    revision: row.revision,
   };
 }
 
@@ -163,11 +167,12 @@ interface ExistingRow {
   action: ResolutionAction;
   to_member_id: string | null;
   active: boolean;
+  assignment_created_at: Date | null;
 }
 
 async function loadExistingResolutions(client: PoolClient, leaveId: string): Promise<Map<string, ExistingRow>> {
   const result = await client.query(
-    `SELECT task_id, action, to_member_id, active FROM time_off_task_resolutions WHERE time_off_id = $1`,
+    `SELECT task_id, action, to_member_id, active, assignment_created_at FROM time_off_task_resolutions WHERE time_off_id = $1`,
     [leaveId]
   );
   return new Map(result.rows.map((row: ExistingRow) => [row.task_id, row]));
@@ -216,9 +221,6 @@ export async function loadTaskAdjustments(
     const entry = byTask.get(row.task_id) ?? { adjustments: [], leaveDayOnlyAssigneeIds: [] };
     byTask.set(row.task_id, entry);
 
-    if (row.action === "reassign" && row.to_member_scope === "leave_days" && row.to_member_id) {
-      entry.leaveDayOnlyAssigneeIds.push(row.to_member_id);
-    }
     // Only the days still inside the leave count (the leave may have been shortened since).
     const allocations = (row.day_allocations as StoredDayAllocation[])
       .filter(allocation => allocation.date >= row.leave_start && allocation.date <= row.leave_end)
@@ -228,6 +230,10 @@ export async function loadTaskAdjustments(
         to: allocation.to?.map(target => ({ memberId: target.member_id, hours: Number(target.hours) || 0 })),
         spread: allocation.spread?.map(spread => ({ date: spread.date, hours: Number(spread.hours) || 0 })),
       }));
+    // The leave-days-only marker follows the days: with none of them left it is stale and is not published.
+    if (allocations.length && row.action === "reassign" && row.to_member_scope === "leave_days" && row.to_member_id) {
+      entry.leaveDayOnlyAssigneeIds.push(row.to_member_id);
+    }
     if (allocations.length) entry.adjustments.push({ memberId: row.from_member_id, dayAllocations: allocations });
   }
   return byTask;
@@ -568,6 +574,15 @@ export async function applyResolutions(
   for (const taskId of Array.from(seen).sort()) {
     await client.query(`SELECT pg_advisory_xact_lock(hashtext($1::text))`, [taskId]);
   }
+  // Ordinary task writers (quick assign/remove) do not take that advisory lock. Share-locking the
+  // assignment rows makes a concurrent remove wait for this commit, so every cover/redistribute below
+  // is planned on an assignee set that cannot change until the decision is stored.
+  if (seen.size) {
+    await client.query(
+      `SELECT 1 FROM tasks_assignees WHERE task_id = ANY($1::uuid[]) ORDER BY task_id, team_member_id FOR SHARE`,
+      [Array.from(seen)]
+    );
+  }
 
   const context = await loadLeaveContext(client, leave);
   const byTask = new Map(context.result.tasks.map(task => [task.task_id, task]));
@@ -589,11 +604,16 @@ export async function applyResolutions(
     }
 
     const built = buildResolution(task, { action: choice.action, toMemberId: choice.to_member_id }, context.input);
+    let assignmentCreatedAt: Date | null = null;
 
     if (choice.action === "redistribute" && task.redistribute && !task.redistribute.fits) {
       warnings.push(`"${task.name}": the member goes over capacity on some days after redistributing.`);
     }
     if (choice.action === "reassign") {
+      const before = await client.query(
+        `SELECT created_at FROM tasks_assignees WHERE task_id = $1 AND team_member_id = $2`,
+        [task.task_id, choice.to_member_id]
+      );
       const target = task.free_members.find(member => member.member_id === choice.to_member_id);
       if (target && !target.enough) warnings.push(`"${task.name}": ${target.name} does not have enough free time.`);
       events.push(
@@ -604,6 +624,17 @@ export async function applyResolutions(
           actorUserId: actor.userId,
         })
       );
+      // Remember WHICH assignment row this decision created, so cancelling can tell it from an
+      // assignment a project editor made independently. A member who was already on the task owns nothing.
+      if (before.rows.length === 0) {
+        const created = await client.query(
+          `SELECT created_at FROM tasks_assignees WHERE task_id = $1 AND team_member_id = $2`,
+          [task.task_id, choice.to_member_id]
+        );
+        assignmentCreatedAt = created.rows[0]?.created_at ?? null;
+      } else if (existing.get(task.task_id)?.active && existing.get(task.task_id)?.to_member_id === choice.to_member_id) {
+        assignmentCreatedAt = existing.get(task.task_id)?.assignment_created_at ?? null;
+      }
     }
     if (choice.action === "unassign" || (choice.action === "reassign" && built.removeLeaveMember)) {
       events.push(
@@ -616,7 +647,7 @@ export async function applyResolutions(
       );
     }
 
-    await storeResolution(client, leave, actor.userId, task.task_id, built);
+    await storeResolution(client, leave, actor.userId, task.task_id, built, assignmentCreatedAt);
     written.push({
       task_id: task.task_id,
       action: built.action,
@@ -649,13 +680,14 @@ async function storeResolution(
   leave: LeaveRecord,
   actorUserId: string,
   taskId: string,
-  built: ReturnType<typeof buildResolution>
+  built: ReturnType<typeof buildResolution>,
+  assignmentCreatedAt: Date | null = null
 ): Promise<void> {
   await client.query(`DELETE FROM time_off_task_resolutions WHERE time_off_id = $1 AND task_id = $2`, [leave.id, taskId]);
   await client.query(
     `INSERT INTO time_off_task_resolutions
-       (time_off_id, task_id, action, from_member_id, to_member_id, to_member_scope, hours_moved, day_allocations, decided_by)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9)`,
+       (time_off_id, task_id, action, from_member_id, to_member_id, to_member_scope, hours_moved, day_allocations, decided_by, assignment_created_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10)`,
     [
       leave.id,
       taskId,
@@ -666,6 +698,7 @@ async function storeResolution(
       built.hoursMoved,
       JSON.stringify(built.dayAllocations),
       actorUserId,
+      assignmentCreatedAt,
     ]
   );
 }
@@ -682,7 +715,7 @@ export interface AddedMemberRow {
  * Members a partial-overlap reassign added to tasks (Q17). Cancelling the leave can take them off again,
  * unless they have logged time on the task.
  */
-export async function loadAddedMembers(client: PoolClient, leaveId: string): Promise<AddedMemberRow[]> {
+export async function loadAddedMembers(client: PoolClient, leaveId: string, lockAssignments = false): Promise<AddedMemberRow[]> {
   const result = await client.query(
     `SELECT r.task_id, t.name AS task_name, r.to_member_id AS member_id, i.name AS member_name,
             EXISTS (
@@ -693,10 +726,15 @@ export async function loadAddedMembers(client: PoolClient, leaveId: string): Pro
      JOIN team_member_info_view i ON i.team_member_id = r.to_member_id
      JOIN tasks_assignees ta ON ta.task_id = r.task_id AND ta.team_member_id = r.to_member_id
      WHERE r.time_off_id = $1
+       -- Only the assignment THIS decision created. One that was removed and made again by a project
+       -- editor has a new created_at and is theirs; rows from before this was recorded are left alone.
+       AND r.assignment_created_at IS NOT NULL
+       AND ta.created_at = r.assignment_created_at
        AND r.active = TRUE
        AND r.action = 'reassign'
        AND r.to_member_scope = 'leave_days'
-     ORDER BY t.name`,
+     ORDER BY t.name
+     ${lockAssignments ? "FOR UPDATE OF ta" : ""}`,
     [leaveId]
   );
   return result.rows;
@@ -710,7 +748,7 @@ export async function removeAddedMembers(
   client: PoolClient,
   params: { leaveId: string; taskIds?: string[]; actorUserId: string }
 ): Promise<{ events: AssigneeChangeEvent[]; kept: AddedMemberRow[] }> {
-  const added = await loadAddedMembers(client, params.leaveId);
+  const added = await loadAddedMembers(client, params.leaveId, true);
   const wanted = params.taskIds ? new Set(params.taskIds) : null;
   const events: AssigneeChangeEvent[] = [];
   const kept: AddedMemberRow[] = [];

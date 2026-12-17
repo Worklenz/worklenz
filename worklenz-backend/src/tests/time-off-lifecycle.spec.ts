@@ -1,4 +1,4 @@
-jest.mock("../config/db", () => ({ __esModule: true, default: { query: jest.fn(), pool: { connect: jest.fn() } } }));
+jest.mock("../config/db", () => ({ __esModule: true, default: { query: jest.fn(), connect: jest.fn(), pool: { connect: jest.fn() } } }));
 jest.mock("../shared/utils", () => ({ log_error: jest.fn(), sanitizePlainText: (s: string) => s }));
 jest.mock("../services/time-off/time-off-notifications.service", () => ({
   notifyApproversOfRequest: jest.fn().mockResolvedValue(undefined),
@@ -12,6 +12,7 @@ import TimeOffController from "../controllers/schedule-v2/time-off-controller";
 import { notifyApproversOfRequest } from "../services/time-off/time-off-notifications.service";
 
 const query = db.query as jest.Mock;
+const connect = (db as unknown as { connect: jest.Mock }).connect;
 const notify = notifyApproversOfRequest as jest.Mock;
 
 const owner = { id: "owner-user", owner_id: "owner-user", owner: true, is_admin: false, name: "Olivia Owner" };
@@ -39,6 +40,9 @@ interface World {
 let world: World;
 
 function setup(overrides: Partial<World> = {}) {
+  // withTransaction runs on one connection; here it shares the same scripted query mock.
+  connect.mockReset();
+  connect.mockResolvedValue({ query: (...args: unknown[]) => query(...(args as [string])), release: jest.fn() });
   world = {
     entry: null,
     overlap: false,

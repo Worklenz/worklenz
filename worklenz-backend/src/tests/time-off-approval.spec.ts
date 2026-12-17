@@ -114,7 +114,7 @@ describe("approve is transactional", () => {
           return {
             rows: [{
               id: "leave-1", team_member_id: "tm", organization_id: "org-1", status: "approved",
-              is_full_day: true, hours_off: null, requested_by: "u", start_date: "2026-12-23", end_date: "2026-12-23",
+              is_full_day: true, hours_off: null, requested_by: "u", revision: "r1", start_date: "2026-12-23", end_date: "2026-12-23",
             }],
           };
         }
@@ -124,12 +124,46 @@ describe("approve is transactional", () => {
     };
     connect.mockResolvedValue(client);
 
-    const res = await run("approve", admin, { resolutions: [] });
+    const res = await run("approve", admin, { revision: "r1", resolutions: [] });
 
     expect(res.statusCode).toBe(409);
     expect(clientQueries[0]).toBe("BEGIN");
     expect(clientQueries).toContain("COMMIT");
     expect(client.release).toHaveBeenCalledTimes(1);
+    expect(clientQueries.some(sql => sql.startsWith("UPDATE"))).toBe(false);
+  });
+});
+
+describe("approve is bound to the reviewed revision", () => {
+  const pendingClient = () => ({
+    query: jest.fn(async (sql: string) => {
+      clientQueries.push(sql.trim().split(/\s+/)[0]);
+      if (sql.includes("FROM member_time_off l")) {
+        return {
+          rows: [{
+            id: "leave-1", team_member_id: "tm", organization_id: "org-1", status: "pending",
+            is_full_day: true, hours_off: null, requested_by: "u", revision: "r2",
+            start_date: "2026-12-23", end_date: "2026-12-24",
+          }],
+        };
+      }
+      return { rows: [] };
+    }),
+    release: jest.fn(),
+  });
+
+  it("requires a revision", async () => {
+    const res = await run("approve", admin, { resolutions: [] });
+    expect(res.statusCode).toBe(400);
+    expect(connect).not.toHaveBeenCalled();
+  });
+
+  it("answers 409 and approves nothing when the request was edited after the approver opened it", async () => {
+    connect.mockResolvedValue(pendingClient());
+
+    const res = await run("approve", admin, { revision: "r1", resolutions: [] });
+
+    expect(res.statusCode).toBe(409);
     expect(clientQueries.some(sql => sql.startsWith("UPDATE"))).toBe(false);
   });
 });

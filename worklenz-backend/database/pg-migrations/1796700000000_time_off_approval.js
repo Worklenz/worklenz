@@ -7,7 +7,9 @@
  *   Every existing row already takes effect today, so all of them are backfilled as 'approved'.
  * - `status` keeps DEFAULT 'approved' on purpose: during a rolling deploy, instances still
  *   running the old code insert without a status and must behave exactly as before.
- *   A later migration (1796700002000_time_off_status_drop_default) drops the default.
+ *   It is deliberately never dropped: that would break old inserts the moment this runs, and the
+ *   default alone does not make old readers ignore pending/cancelled leave, so do not serve an old
+ *   backend once the new lifecycle writes those rows.
  * - time_off_task_resolutions records what was done to each affected task on approval. Cover and
  *   Redistribute rows are overrides (see day_allocations); Reassign/Unassign are permanent.
  *

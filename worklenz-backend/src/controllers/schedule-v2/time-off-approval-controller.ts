@@ -19,6 +19,7 @@ import {
   loadLeaveContext,
 } from "../../services/time-off/time-off-resolution.service";
 import { notifyRequesterOfDecision, publishTimeOffChange } from "../../services/time-off/time-off-notifications.service";
+import { log_error } from "../../shared/utils";
 import { publishAssigneeChanges } from "../../services/tasks/apply-task-assignee-change";
 
 /** Most approved leaves checked per request; each check reads that member's tasks. */
@@ -92,11 +93,33 @@ const rowAfterDecision = (leaveId: string, client: PoolClient) =>
     [leaveId]
   );
 
-/** The team the member belongs to: where their notifications are stored. */
+/** The team the member belongs to: where their notifications are stored. Falls back when the lookup fails. */
 const teamOfMember = async (teamMemberId: string, fallback: string): Promise<string> => {
-  const result = await db.query(`SELECT team_id FROM team_members WHERE id = $1`, [teamMemberId]);
-  return result.rows[0]?.team_id ?? fallback;
+  try {
+    const result = await db.query(`SELECT team_id FROM team_members WHERE id = $1`, [teamMemberId]);
+    return result.rows[0]?.team_id ?? fallback;
+  } catch (error) {
+    log_error(error);
+    return fallback;
+  }
 };
+
+/**
+ * Delivery after COMMIT. The decision is already durable, so a failing step is logged and the next one
+ * still runs: the caller must never answer "failed" for something that was saved.
+ */
+async function deliverAfterCommit(steps: Array<() => Promise<unknown>>): Promise<void> {
+  for (const step of steps) {
+    try {
+      await step();
+    } catch (error) {
+      log_error(error);
+    }
+  }
+}
+
+/** The request revision the approver reviewed, as returned by getAffectedTasks. */
+const parseRevision = (raw: unknown): string | null => (typeof raw === "string" && raw.length > 0 && raw.length <= 64 ? raw : null);
 
 type Failure = { status: number; message: string };
 type Approved = { leave: LeaveRecord; timeOff: Record<string, unknown> } & Awaited<ReturnType<typeof applyResolutions>>;
@@ -205,6 +228,7 @@ export default class TimeOffApprovalController extends WorklenzControllerBase {
             type: detail.rows[0]?.type ?? null,
             reason: detail.rows[0]?.reason ?? null,
             status: leave.status,
+            revision: leave.revision,
           },
           today: input.today,
           ...result,
@@ -229,11 +253,13 @@ export default class TimeOffApprovalController extends WorklenzControllerBase {
 
     const caller = await TimeOffController.getCaller(req.user);
     if (!caller || !caller.isApprover) return fail(res, 403, "Only an Owner or Admin can approve time off");
+    const reviewedRevision = parseRevision(req.body?.revision);
+    if (!reviewedRevision) return fail(res, 400, "revision is required: approve the request version you reviewed");
 
     let outcome: Approved | Failure;
     try {
       outcome = await withTransaction(client =>
-        TimeOffApprovalController.approveInTransaction(client, req, caller, parsed.choices, note.note)
+        TimeOffApprovalController.approveInTransaction(client, req, caller, parsed.choices, note.note, reviewedRevision)
       );
     } catch (error) {
       const handled = TimeOffApprovalController.handleKnownError(res, error);
@@ -243,18 +269,21 @@ export default class TimeOffApprovalController extends WorklenzControllerBase {
     if ("status" in outcome) return fail(res, outcome.status, outcome.message);
 
     // After COMMIT: nothing below can undo the approval.
-    await publishAssigneeChanges(outcome.events, actorId);
     const leave = outcome.leave;
-    await notifyRequesterOfDecision({
-      requesterUserId: leave.requestedBy,
-      deciderUserId: actorId,
-      teamId: await teamOfMember(leave.teamMemberId, caller.actor.active_team),
-      decision: "approved",
-      startDate: leave.startDate,
-      endDate: leave.endDate,
-      note: note.note,
-    });
-    await publishTimeOffChange({ kind: "decided", timeOffId: leave.id });
+    await deliverAfterCommit([
+      () => publishAssigneeChanges(outcome.events, actorId),
+      async () =>
+        notifyRequesterOfDecision({
+          requesterUserId: leave.requestedBy,
+          deciderUserId: actorId,
+          teamId: await teamOfMember(leave.teamMemberId, caller.actor.active_team),
+          decision: "approved",
+          startDate: leave.startDate,
+          endDate: leave.endDate,
+          note: note.note,
+        }),
+      () => publishTimeOffChange({ kind: "decided", timeOffId: leave.id }),
+    ]);
 
     return res.status(200).send(
       new ServerResponse(
@@ -270,7 +299,8 @@ export default class TimeOffApprovalController extends WorklenzControllerBase {
     req: IWorkLenzRequest,
     caller: ICaller,
     choices: ResolutionChoice[],
-    note: string | null
+    note: string | null,
+    reviewedRevision: string
   ): Promise<Approved | Failure> {
     const leave = await loadLeave(client, req.params.id, true);
     if (!leave || leave.organizationId !== caller.organizationId) {
@@ -278,6 +308,11 @@ export default class TimeOffApprovalController extends WorklenzControllerBase {
     }
     if (leave.status !== "pending") {
       return { status: 409, message: `This request is already ${leave.status}.` };
+    }
+    // The row is locked: what is compared here is what gets approved. An edit that landed after the
+    // approver opened the request (dates, hours, type) changes the revision and must be reviewed again.
+    if (leave.revision !== reviewedRevision) {
+      return { status: 409, message: "This request was changed after you opened it. Reload it and review the new version." };
     }
 
     const applied = await applyResolutions(client, {
@@ -322,19 +357,27 @@ export default class TimeOffApprovalController extends WorklenzControllerBase {
       return fail(res, 409, "This request was already decided. Reload and check its status.");
     }
 
-    await notifyRequesterOfDecision({
-      requesterUserId: leave.requestedBy,
-      deciderUserId: actorId,
-      teamId: await teamOfMember(leave.teamMemberId, caller.actor.active_team),
-      decision: "rejected",
-      startDate: leave.startDate,
-      endDate: leave.endDate,
-      note: note.note,
-    });
-    await publishTimeOffChange({ kind: "decided", timeOffId: leave.id });
+    await deliverAfterCommit([
+      async () =>
+        notifyRequesterOfDecision({
+          requesterUserId: leave.requestedBy,
+          deciderUserId: actorId,
+          teamId: await teamOfMember(leave.teamMemberId, caller.actor.active_team),
+          decision: "rejected",
+          startDate: leave.startDate,
+          endDate: leave.endDate,
+          note: note.note,
+        }),
+      () => publishTimeOffChange({ kind: "decided", timeOffId: leave.id }),
+    ]);
 
-    const row = await rowAfterDecision(leave.id, db as unknown as PoolClient);
-    return res.status(200).send(new ServerResponse(true, row.rows[0], "Time off rejected"));
+    let decided: unknown = { id: leave.id, status: "rejected" };
+    try {
+      decided = (await rowAfterDecision(leave.id, db as unknown as PoolClient)).rows[0] ?? decided;
+    } catch (error) {
+      log_error(error);
+    }
+    return res.status(200).send(new ServerResponse(true, decided, "Time off rejected"));
   }
 
   /** Resolve (or re-resolve) the tasks of an already approved leave. The status does not change. */
@@ -357,6 +400,10 @@ export default class TimeOffApprovalController extends WorklenzControllerBase {
         if (leave.status !== "approved") {
           return { status: 409, message: "Only an approved time off can have its tasks resolved." };
         }
+        const reviewed = parseRevision(req.body?.revision);
+        if (reviewed && reviewed !== leave.revision) {
+          return { status: 409, message: "This time off was changed after you opened it. Reload it and review the new version." };
+        }
         return applyResolutions(client, {
           leave,
           choices: parsed.choices,
@@ -371,8 +418,10 @@ export default class TimeOffApprovalController extends WorklenzControllerBase {
     }
     if ("status" in outcome) return fail(res, outcome.status, outcome.message);
 
-    await publishAssigneeChanges(outcome.events, actorId);
-    await publishTimeOffChange({ kind: "decided", timeOffId: req.params.id });
+    await deliverAfterCommit([
+      () => publishAssigneeChanges(outcome.events, actorId),
+      () => publishTimeOffChange({ kind: "decided", timeOffId: req.params.id }),
+    ]);
     return res.status(200).send(
       new ServerResponse(true, { resolutions: outcome.resolutions, warnings: outcome.warnings }, "Tasks resolved")
     );

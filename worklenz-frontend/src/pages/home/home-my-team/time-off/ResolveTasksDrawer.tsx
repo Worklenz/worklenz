@@ -73,15 +73,15 @@ const ResolveTasksDrawer: React.FC<Props> = ({ entry, mode, onClose }) => {
   const decidable = tasks.filter(task => !task.locked);
 
   const submit = async (picked: Choices) => {
-    if (!entry) return;
+    if (!entry || !leave) return;
     const resolutions = toResolutions(tasks, picked);
     try {
       if (mode === 'approve') {
-        const result = await approveTimeOff({ id: entry.id, note: note.trim() || undefined, resolutions }).unwrap();
+        const result = await approveTimeOff({ id: entry.id, revision: leave.revision, note: note.trim() || undefined, resolutions }).unwrap();
         message.success(t('myTeam.timeOff.approved', { defaultValue: 'Time off approved' }));
         result.body?.warnings?.forEach(warning => message.warning(warning));
       } else {
-        const result = await resolveTimeOff({ id: entry.id, resolutions }).unwrap();
+        const result = await resolveTimeOff({ id: entry.id, revision: leave.revision, resolutions }).unwrap();
         message.success(t('myTeam.timeOff.resolved', { defaultValue: 'Tasks resolved' }));
         result.body?.warnings?.forEach(warning => message.warning(warning));
       }

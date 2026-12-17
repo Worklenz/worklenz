@@ -262,6 +262,8 @@ export interface TimeOffAffectedResponse {
     type: TimeOffEntry['type'];
     reason: string | null;
     status: TimeOffStatus;
+    /** Version of the request the approver is looking at; sent back so approval binds to it. */
+    revision: string;
   };
   today: string;
   leave_days: string[];
@@ -573,12 +575,12 @@ export const scheduleApi = createApi({
     // Approve and resolve the member's tasks in one step. No resolutions = leave every task as it is.
     approveTimeOff: builder.mutation<
       IServerResponse<{ time_off: TimeOffEntry; warnings: string[] }>,
-      { id: string; note?: string; resolutions?: TimeOffResolution[] }
+      { id: string; revision: string; note?: string; resolutions?: TimeOffResolution[] }
     >({
-      query: ({ id, note, resolutions }) => ({
+      query: ({ id, revision, note, resolutions }) => ({
         url: `/time-off/${id}/approve`,
         method: 'POST',
-        body: { note, resolutions: resolutions ?? [] },
+        body: { revision, note, resolutions: resolutions ?? [] },
       }),
       invalidatesTags: ['TimeOff', 'TimeOffPending', 'TaskTimeline', 'Capacity', 'Workload', 'Members', 'MemberProjects'],
     }),
@@ -586,9 +588,9 @@ export const scheduleApi = createApi({
     // Resolve (or re-resolve) the tasks of leave that is already approved.
     resolveTimeOff: builder.mutation<
       IServerResponse<{ resolutions: TimeOffResolution[]; warnings: string[] }>,
-      { id: string; resolutions: TimeOffResolution[] }
+      { id: string; revision?: string; resolutions: TimeOffResolution[] }
     >({
-      query: ({ id, resolutions }) => ({ url: `/time-off/${id}/resolve`, method: 'POST', body: { resolutions } }),
+      query: ({ id, revision, resolutions }) => ({ url: `/time-off/${id}/resolve`, method: 'POST', body: { revision, resolutions } }),
       invalidatesTags: ['TimeOff', 'TimeOffPending', 'TaskTimeline', 'Capacity', 'Workload', 'Members', 'MemberProjects'],
     }),
 

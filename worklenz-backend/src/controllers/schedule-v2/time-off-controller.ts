@@ -621,22 +621,27 @@ export default class TimeOffController extends WorklenzControllerBase {
             RETURNING ${rowColumns()}, updated_at
         `;
 
-        const result = await db.query(updateQuery, params);
+        // New dates on an approved leave (Q18): the old choices stop applying. The date change and the
+        // retirement of those choices are ONE transaction, and it holds the leave row lock that approve /
+        // resolve also take: a resolve either sees the old dates and is retired with them, or waits and
+        // sees the new dates. A failure rolls the edit back instead of acknowledging an unreconciled change.
+        const datesChanged = startDate !== existing.start_date || endDate !== existing.end_date;
+        const updated = await withTransaction(async client => {
+            await client.query(`SELECT 1 FROM member_time_off WHERE id = $1 FOR UPDATE`, [id]);
+            const result = await client.query(updateQuery, params);
+            if (result.rows.length === 0) return null;
+            if (result.rows[0].status === "approved" && datesChanged) {
+                await deactivateStaleResolutions(client, id, startDate, endDate);
+            }
+            return result.rows[0];
+        });
 
-        if (result.rows.length === 0) {
+        if (!updated) {
             return res.status(409).send(new ServerResponse(false, null, "This entry was decided while you were editing it. Reload and try again."));
         }
 
-        const updated = result.rows[0];
         await publishTimeOffChange({ kind: "decided", timeOffId: id });
-        // New dates on an approved leave (Q18): the old choices stop applying and the client is told what is open.
-        const datesChanged = startDate !== existing.start_date || endDate !== existing.end_date;
         if (updated.status === "approved" && datesChanged) {
-            try {
-                await deactivateStaleResolutions(db as unknown as PoolClient, id, startDate, endDate);
-            } catch (error) {
-                log_error(error);
-            }
             return res.status(200).send(new ServerResponse(
                 true,
                 { ...updated, conflicting_tasks_count: await TimeOffController.conflictCount(id) },
