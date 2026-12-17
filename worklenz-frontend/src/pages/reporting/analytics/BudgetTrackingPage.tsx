@@ -22,6 +22,8 @@ import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useAuthService } from '@/hooks/useAuth';
 import { reportingApiService } from '@/api/reporting/reporting.api.service';
+import { currencyRatesApiService } from '@/api/settings/currency-rates/currency-rates.api.service';
+import { fetchOrgConfig } from '@/features/org-config/org-config.slice';
 import { analyticsBudgetTrackingApiService } from '@/api/reporting/analytics-budget-tracking.api.service';
 import { getTeamMembers } from '@/features/team-members/team-members.slice';
 import {
@@ -62,6 +64,7 @@ import { analyticsDisplayText } from '@/lib/reporting/analytics-display-text';
 import { BOUNDED_ANALYTICS_DATE_PRESETS, resolveAnalyticsDateBounds } from '@/utils/date-presets';
 import type {
   BudgetTrackingFilters,
+  BudgetTrackingKpis,
   BudgetTrackingSeriesResponse,
 } from '@/types/reporting/analytics-budget-tracking.types';
 import type { AnalyticsReportTemplate } from '@/types/reporting/analytics-velocity.types';
@@ -206,10 +209,65 @@ const BudgetTrackingPage: React.FC<BudgetTrackingPageProps> = ({
   const { data, matchingData, setData } = useScopedAnalyticsSeriesData<BudgetTrackingSeriesResponse>(projectOptionsScope, seriesRequestKey);
   const beginSeriesRequest = useLatestAnalyticsSeriesRequest(seriesRequestKey);
 
-  const displayCurrency = useMemo(() => {
+  // KPI totals are shown in the organization base currency. Each project's
+  // budget/spent is converted from its own currency using live exchange rates
+  // (rates: 1 base = rates[X] of X, so amount in X → base is amount / rates[X]).
+  const orgConfig = useAppSelector(state => state.orgConfigReducer);
+  const baseCurrency = (orgConfig.base_currency || 'USD').toUpperCase();
+  const [exchangeRates, setExchangeRates] = useState<Record<string, number> | null>(null);
+
+  useEffect(() => {
+    void dispatch(fetchOrgConfig());
+  }, [dispatch]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setExchangeRates(null);
+    currencyRatesApiService
+      .getRates(baseCurrency)
+      .then(res => {
+        if (!cancelled && res.done && res.body?.rates) setExchangeRates(res.body.rates);
+      })
+      .catch(() => {
+        // Fall back to unconverted project-currency totals below.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [baseCurrency]);
+
+  const fallbackCurrency = useMemo(() => {
     const withBudget = data?.projects.find(p => p.has_budget);
     return withBudget?.currency || data?.projects[0]?.currency || 'USD';
   }, [data]);
+
+  /** Converted totals in base currency; null until rates load (then server totals are used). */
+  const convertedKpis: BudgetTrackingKpis | null = useMemo(() => {
+    if (!data || !exchangeRates) return null;
+    const toBase = (amount: number, currency: string): number => {
+      const from = (currency || 'USD').toUpperCase();
+      if (from === baseCurrency) return amount;
+      const rate = exchangeRates[from];
+      return rate ? amount / rate : amount;
+    };
+    let budget = 0;
+    let spent = 0;
+    for (const p of data.projects) {
+      if (!p.has_budget) continue;
+      budget += toBase(p.budget, p.currency);
+      spent += toBase(p.spent, p.currency);
+    }
+    return {
+      total_budget: budget,
+      spent,
+      remaining: budget - spent,
+      over_budget_count: data.kpis.over_budget_count,
+      utilization_pct: budget > 0 ? Math.round((spent / budget) * 100) : 0,
+    };
+  }, [data, exchangeRates, baseCurrency]);
+
+  const displayKpis = convertedKpis ?? data?.kpis ?? null;
+  const displayCurrency = convertedKpis ? baseCurrency : fallbackCurrency;
 
   const loadTeams = useCallback(async () => {
     setFiltersLoading(true);
@@ -442,7 +500,7 @@ const BudgetTrackingPage: React.FC<BudgetTrackingPageProps> = ({
           kpis: [
             {
               label: t('btStatTotalBudget', { defaultValue: 'Total budget' }),
-              value: fmtMoney(data.kpis.total_budget, displayCurrency),
+              value: fmtMoney((displayKpis ?? data.kpis).total_budget, displayCurrency),
               sub: t('btStatTotalBudgetSub', {
                 defaultValue: 'across projects with a budget',
               }),
@@ -450,18 +508,18 @@ const BudgetTrackingPage: React.FC<BudgetTrackingPageProps> = ({
             },
             {
               label: t('btStatSpent', { defaultValue: 'Spent' }),
-              value: fmtMoney(data.kpis.spent, displayCurrency),
+              value: fmtMoney((displayKpis ?? data.kpis).spent, displayCurrency),
               sub: t('btStatSpentSub', {
                 defaultValue: '{{pct}}% of budget used',
-                pct: data.kpis.utilization_pct,
+                pct: (displayKpis ?? data.kpis).utilization_pct,
               }),
               tone: '#faad14',
             },
             {
               label: t('btStatRemaining', { defaultValue: 'Remaining' }),
-              value: fmtMoney(data.kpis.remaining, displayCurrency),
+              value: fmtMoney((displayKpis ?? data.kpis).remaining, displayCurrency),
               sub: t('statProjects', { defaultValue: 'projects' }),
-              tone: data.kpis.remaining < 0 ? '#ff4d4f' : '#52c41a',
+              tone: (displayKpis ?? data.kpis).remaining < 0 ? '#ff4d4f' : '#52c41a',
             },
             {
               label: t('btStatOverBudget', { defaultValue: 'Over budget' }),
@@ -537,7 +595,10 @@ const BudgetTrackingPage: React.FC<BudgetTrackingPageProps> = ({
   } else if (data) {
     body = (
       <Space direction="vertical" size={16} style={{ width: '100%' }}>
-        <BudgetTrackingKpiTiles kpis={data.kpis} currency={displayCurrency} />
+        <BudgetTrackingKpiTiles
+          kpis={displayKpis ?? data.kpis}
+          currency={displayCurrency}
+        />
         <ChartTableWrapper
           chartTitle={title}
           chart={
