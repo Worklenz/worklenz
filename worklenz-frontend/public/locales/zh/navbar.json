@@ -1,4 +1,6 @@
 {
+  "appSumoUpgrade": "查看终身优惠商业版方案",
+  "appSumoMember": "终身优惠会员",
   "logoAlt": "沃伦茨标志",
   "home": "首页",
   "projects": "项目",
@@ -54,6 +56,7 @@
     "task": "任务",
     "logTime": "记录时间",
     "markTimeOff": "标记请假 / 休假",
+    "requestTimeOff": "请求休假",
     "project": "项目",
     "client": "客户",
     "addExpense": "添加费用",
@@ -107,7 +110,5 @@
   "askAdminToUpgradeSuccess": "升级请求已发送给工作区管理员",
   "askAdminToUpgradeError": "发送升级请求失败",
   "askAdminToUpgrade": "请管理员升级",
-  "askAdminToUpgradeTooltip": "请工作区管理员升级套餐",
-  "appSumoUpgrade": "查看终身优惠商业版方案",
-  "appSumoMember": "终身优惠会员"
+  "askAdminToUpgradeTooltip": "请工作区管理员升级套餐"
 }

@@ -215,6 +215,15 @@
   "timeLogged": "记录时间",
   "timeOff": "请假",
   "timeOffCreated": "休假记录创建成功",
+  "timeOffRequested": "请求已发送。所有者或管理员将对其进行审核。",
+  "timeOffWithdrawn": "请求已取消",
+  "statusPending": "待处理",
+  "statusApproved": "已批准",
+  "cancelRequestConfirm": "取消这个请求吗？",
+  "cancelRequest": "取消请求",
+  "timeOffRequests": "休假请求",
+  "requestTimeOff": "请求休假",
+  "submitRequest": "发送请求",
   "timeOffDeleteError": "删除休假记录失败",
   "timeOffDeleted": "休假记录删除成功",
   "timeOffError": "保存休假记录失败",
@@ -308,5 +317,9 @@
   "selectMemberToViewTasks": "选择成员查看任务",
   "noTasksInGroup": "此组中没有任务",
   "noTasksInDateRange": "在此日期范围内找不到任务",
-  "selectProjectToViewTasks": "选择项目查看任务"
+  "selectProjectToViewTasks": "选择项目查看任务",
+  "pendingTimeOff": "{{count}} 待处理",
+  "pendingLeave": "待处理",
+  "leaveConflict": "冲突",
+  "timeOffConflicts": "这次休息时 {{count}} 任务重叠。"
 }
