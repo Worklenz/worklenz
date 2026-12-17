@@ -13,6 +13,7 @@ import {
 import { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  clearDocumentFormatting,
   toggleDocumentHeading,
   toggleDocumentList,
   toggleDocumentQuote,
@@ -104,7 +105,7 @@ export const DocsFormatButtons = ({ editor, linkControl }: DocsFormatButtonsProp
         t('clearFormatting', { defaultValue: 'Clear formatting' }),
         <ClearOutlined />,
         false,
-        current => current.chain().focus().unsetAllMarks().run()
+        current => clearDocumentFormatting(current)
       )}
     </>
   );

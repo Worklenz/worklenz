@@ -133,14 +133,14 @@ export const turnBlockInto = (
   const desiredType = kind.startsWith('heading')
     ? 'heading'
     : (
-        {
-          quote: 'blockquote',
-          code: 'codeBlock',
-          divider: 'horizontalRule',
-          numberedList: 'orderedList',
-          checklist: 'taskList',
-        } as Partial<Record<SectionKind, string>>
-      )[kind] || kind;
+      {
+        quote: 'blockquote',
+        code: 'codeBlock',
+        divider: 'horizontalRule',
+        numberedList: 'orderedList',
+        checklist: 'taskList',
+      } as Partial<Record<SectionKind, string>>
+    )[kind] || kind;
   if (
     current.type.name === desiredType &&
     (desiredType !== 'heading' || current.attrs.level === Number(kind.slice(-1)))
@@ -299,6 +299,11 @@ const chainOutOfLists = (editor: Editor) => {
     if (name === 'listItem' || name === 'taskItem') chain.liftListItem(name);
   }
   return chain;
+};
+
+/** Removes inline and block formatting from the selected content. */
+export const clearDocumentFormatting = (editor: Editor) => {
+  chainOutOfLists(editor).unsetAllMarks().clearNodes().run();
 };
 
 /** A list item cannot start with a heading, so lift the selected items out of their lists first. */
