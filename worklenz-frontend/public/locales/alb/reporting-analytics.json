@@ -500,6 +500,7 @@
   "btStatRemaining": "E mbetur",
   "btStatOverBudget": "Mbi buxhet",
   "btStatTotalBudgetSub": "nëpër projekte me buxhet",
+  "btMissingRates": "Nuk ka kurs këmbimi për {{currencies}}; projektet në këto monedha përjashtohen nga totalet më poshtë.",
   "btStatSpentSub": "{{pct}}% e përdorur",
   "btStatRemainingSub": "buxheti i mbetur",
   "btStatRemainingOverSub": "mbi buxhetin në përgjithësi",

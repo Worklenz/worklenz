@@ -500,6 +500,7 @@
   "btStatRemaining": "Restante",
   "btStatOverBudget": "Acima do orçamento",
   "btStatTotalBudgetSub": "em projetos com um orçamento",
+  "btMissingRates": "Sem taxa de câmbio para {{currencies}}; os projetos nestas moedas estão excluídos dos totais abaixo.",
   "btStatSpentSub": "{{pct}}% utilizado",
   "btStatRemainingSub": "orçamento restante",
   "btStatRemainingOverSub": "acima do orçamento geral",

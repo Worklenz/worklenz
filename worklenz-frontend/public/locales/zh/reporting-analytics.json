@@ -500,6 +500,7 @@
   "btStatRemaining": "剩余",
   "btStatOverBudget": "超出预算",
   "btStatTotalBudgetSub": "跨有预算的项目",
+  "btMissingRates": "{{currencies}} 没有汇率；以这些货币计价的项目不计入下方总计。",
   "btStatSpentSub": "{{pct}}% 已使用",
   "btStatRemainingSub": "剩余预算",
   "btStatRemainingOverSub": "总体超出预算",
