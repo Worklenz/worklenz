@@ -108,7 +108,8 @@ export default class TimeOffController extends WorklenzControllerBase {
                 u.active_team,
                 tm.id AS actor_team_member_id,
                 COALESCE(r.name, 'Member') AS role_name,
-                COALESCE(r.admin_role, FALSE) AS is_admin
+                -- By role name, never roles.admin_role: Team Lead rows carry admin_role = TRUE too.
+                COALESCE(LOWER(r.name) IN ('owner', 'admin'), FALSE) AS is_admin
             FROM users u
             LEFT JOIN team_members tm ON tm.user_id = u.id AND tm.team_id = u.active_team AND tm.active = TRUE
             LEFT JOIN roles r ON r.id = tm.role_id
