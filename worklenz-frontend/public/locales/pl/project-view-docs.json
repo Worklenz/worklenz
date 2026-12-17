@@ -66,6 +66,7 @@
   "retry": "Spróbuj ponownie",
   "conflictShort": "Wymaga odświeżenia",
   "conflictTitle": "Ta strona została zaktualizowana",
+  "pageDeletedByOther": "Ta strona została usunięta przez kogoś innego",
   "conflictDescription": "{{name}} zapisał(a) nowszą wersję. Odśwież, aby ją zobaczyć. Niezapisane zmiany pozostaną w tej karcie do czasu odświeżenia.",
   "someoneElse": "ktoś inny",
   "reload": "Odśwież",

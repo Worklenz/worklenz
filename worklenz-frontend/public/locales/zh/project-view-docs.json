@@ -66,6 +66,7 @@
   "retry": "重试",
   "conflictShort": "需要重新加载",
   "conflictTitle": "此页面已更新",
+  "pageDeletedByOther": "此页面已被其他人删除",
   "conflictDescription": "{{name}} 保存了较新的版本。请重新加载以查看。重新加载前，您未保存的更改会保留在此标签页中。",
   "someoneElse": "其他人",
   "reload": "重新加载",

@@ -66,6 +66,7 @@
   "retry": "Riprova",
   "conflictShort": "Ricaricamento necessario",
   "conflictTitle": "Questa pagina è stata aggiornata",
+  "pageDeletedByOther": "Questa pagina è stata eliminata da un'altra persona",
   "conflictDescription": "{{name}} ha salvato una versione più recente. Ricarica per visualizzarla. Le modifiche non salvate restano in questa scheda fino al ricaricamento.",
   "someoneElse": "un’altra persona",
   "reload": "Ricarica",

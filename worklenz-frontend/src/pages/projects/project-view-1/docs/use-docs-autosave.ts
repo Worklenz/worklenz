@@ -143,5 +143,17 @@ export const useDocsAutosave = (
     void flush();
   }, [flush]);
 
-  return { saveState, schedule, flush, retry, markClean, touchSaved };
+  /** True when local edits are pending (debounced), saving, failed, or blocked. */
+  const hasUnsaved = useCallback(() => {
+    if (timerRef.current !== null || blockedRef.current || inFlightRef.current) return true;
+    const payload = payloadRef.current;
+    return !!payload && fingerprint(payload.title, payload.content) !== savedFingerprintRef.current;
+  }, []);
+
+  /** Resolves once any save already in flight has finished. Starts no new save. */
+  const settled = useCallback(async () => {
+    while (inFlightRef.current) await inFlightRef.current;
+  }, []);
+
+  return { saveState, schedule, flush, retry, markClean, touchSaved, hasUnsaved, settled };
 };
