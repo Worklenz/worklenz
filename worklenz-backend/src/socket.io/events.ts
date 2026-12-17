@@ -139,4 +139,10 @@ export enum SocketEvents {
   // A project phase was created, renamed, recoloured, reordered or deleted; open Roadmaps refetch.
   // Payload is ids and an action only (see shared/project-phase-events.ts).
   PROJECT_PHASES_UPDATED,
+
+  // Join/leave a project document room (appended last to keep numeric values).
+  JOIN_OR_LEAVE_DOCUMENT_ROOM,
+
+  // A project document was updated or deleted; clients in the document room refetch.
+  DOCUMENT_UPDATED,
 }
