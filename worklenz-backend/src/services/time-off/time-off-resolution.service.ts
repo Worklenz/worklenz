@@ -167,12 +167,11 @@ interface ExistingRow {
   action: ResolutionAction;
   to_member_id: string | null;
   active: boolean;
-  assignment_created_at: Date | null;
 }
 
 async function loadExistingResolutions(client: PoolClient, leaveId: string): Promise<Map<string, ExistingRow>> {
   const result = await client.query(
-    `SELECT task_id, action, to_member_id, active, assignment_created_at FROM time_off_task_resolutions WHERE time_off_id = $1`,
+    `SELECT task_id, action, to_member_id, active FROM time_off_task_resolutions WHERE time_off_id = $1`,
     [leaveId]
   );
   return new Map(result.rows.map((row: ExistingRow) => [row.task_id, row]));
@@ -578,6 +577,9 @@ export async function applyResolutions(
   // assignment rows makes a concurrent remove wait for this commit, so every cover/redistribute below
   // is planned on an assignee set that cannot change until the decision is stored.
   if (seen.size) {
+    // Task rows first, then assignment rows: the order the assignee-replacement handler uses, so the
+    // two serialize instead of deadlocking or losing an edit.
+    await client.query(`SELECT 1 FROM tasks WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE`, [Array.from(seen)]);
     await client.query(
       `SELECT 1 FROM tasks_assignees WHERE task_id = ANY($1::uuid[]) ORDER BY task_id, team_member_id FOR SHARE`,
       [Array.from(seen)]
@@ -602,18 +604,29 @@ export async function applyResolutions(
     if (choice.action !== "keep" && !(await canUserEditTask(actor.userId, task.task_id, actor.session, client))) {
       throw new ResolutionConflictError(`You are not allowed to change "${task.name}".`, 403);
     }
+    // Changing assignees needs active membership of the task's own workspace, as the ordinary
+    // assignment path does; organization scope alone is not enough.
+    if (choice.action !== "keep") {
+      const membership = await client.query(
+        `SELECT 1
+         FROM tasks t
+         JOIN projects p ON p.id = t.project_id
+         JOIN team_members tm ON tm.team_id = p.team_id AND tm.user_id = $2 AND tm.active = TRUE
+         WHERE t.id = $1
+         LIMIT 1`,
+        [task.task_id, actor.userId]
+      );
+      if (!membership.rows.length) {
+        throw new ResolutionConflictError(`You are not allowed to change "${task.name}".`, 403);
+      }
+    }
 
     const built = buildResolution(task, { action: choice.action, toMemberId: choice.to_member_id }, context.input);
-    let assignmentCreatedAt: Date | null = null;
 
     if (choice.action === "redistribute" && task.redistribute && !task.redistribute.fits) {
       warnings.push(`"${task.name}": the member goes over capacity on some days after redistributing.`);
     }
     if (choice.action === "reassign") {
-      const before = await client.query(
-        `SELECT created_at FROM tasks_assignees WHERE task_id = $1 AND team_member_id = $2`,
-        [task.task_id, choice.to_member_id]
-      );
       const target = task.free_members.find(member => member.member_id === choice.to_member_id);
       if (target && !target.enough) warnings.push(`"${task.name}": ${target.name} does not have enough free time.`);
       events.push(
@@ -624,17 +637,6 @@ export async function applyResolutions(
           actorUserId: actor.userId,
         })
       );
-      // Remember WHICH assignment row this decision created, so cancelling can tell it from an
-      // assignment a project editor made independently. A member who was already on the task owns nothing.
-      if (before.rows.length === 0) {
-        const created = await client.query(
-          `SELECT created_at FROM tasks_assignees WHERE task_id = $1 AND team_member_id = $2`,
-          [task.task_id, choice.to_member_id]
-        );
-        assignmentCreatedAt = created.rows[0]?.created_at ?? null;
-      } else if (existing.get(task.task_id)?.active && existing.get(task.task_id)?.to_member_id === choice.to_member_id) {
-        assignmentCreatedAt = existing.get(task.task_id)?.assignment_created_at ?? null;
-      }
     }
     if (choice.action === "unassign" || (choice.action === "reassign" && built.removeLeaveMember)) {
       events.push(
@@ -647,7 +649,7 @@ export async function applyResolutions(
       );
     }
 
-    await storeResolution(client, leave, actor.userId, task.task_id, built, assignmentCreatedAt);
+    await storeResolution(client, leave, actor.userId, task.task_id, built);
     written.push({
       task_id: task.task_id,
       action: built.action,
@@ -680,14 +682,34 @@ async function storeResolution(
   leave: LeaveRecord,
   actorUserId: string,
   taskId: string,
-  built: ReturnType<typeof buildResolution>,
-  assignmentCreatedAt: Date | null = null
+  built: ReturnType<typeof buildResolution>
 ): Promise<void> {
-  await client.query(`DELETE FROM time_off_task_resolutions WHERE time_off_id = $1 AND task_id = $2`, [leave.id, taskId]);
+  // The previous decision's ownership marker is carried as TEXT so no microseconds are lost
+  // through a JavaScript Date.
+  const removed = await client.query(
+    `DELETE FROM time_off_task_resolutions WHERE time_off_id = $1 AND task_id = $2
+     RETURNING active, to_member_id, assignment_created_at::text AS owned_at`,
+    [leave.id, taskId]
+  );
+  const previous = removed.rows[0];
+  const carriedOwnedAt =
+    built.action === "reassign" && previous?.active && previous.to_member_id === built.toMemberId
+      ? previous.owned_at ?? null
+      : null;
+
+  // Ownership: the assignment row this decision created. It was created by this very transaction
+  // exactly when its created_at equals the transaction timestamp (the column default). A row a project
+  // editor created concurrently has another timestamp, so it is never claimed. The value is copied
+  // inside SQL, at full precision.
   await client.query(
     `INSERT INTO time_off_task_resolutions
        (time_off_id, task_id, action, from_member_id, to_member_id, to_member_scope, hours_moved, day_allocations, decided_by, assignment_created_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10)`,
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9,
+       CASE WHEN $3::text = 'reassign' THEN COALESCE(
+         (SELECT ta.created_at FROM tasks_assignees ta
+           WHERE ta.task_id = $2::uuid AND ta.team_member_id = $5::uuid AND ta.created_at = transaction_timestamp()),
+         $10::timestamptz
+       ) END)`,
     [
       leave.id,
       taskId,
@@ -698,7 +720,7 @@ async function storeResolution(
       built.hoursMoved,
       JSON.stringify(built.dayAllocations),
       actorUserId,
-      assignmentCreatedAt,
+      carriedOwnedAt,
     ]
   );
 }

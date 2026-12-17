@@ -108,16 +108,6 @@ export async function publishAssigneeChanges(events: AssigneeChangeEvent[], acto
           event.teamId
         );
       }
-      if (event.type === "ASSIGN") {
-        await ExternalNotificationsService.sendExternalNotifications(
-          event.projectId,
-          event.taskId,
-          "task_assigned",
-          actorName,
-          undefined,
-          actorUserId
-        );
-      }
     } catch (error) {
       log_error(error);
     }
@@ -126,5 +116,23 @@ export async function publishAssigneeChanges(events: AssigneeChangeEvent[], acto
   // One refetch ping per project, so Board and List pick the new assignees up.
   for (const projectId of new Set(events.map(event => event.projectId))) {
     IO.emitToProjectRoom(projectId, SocketEvents.PROJECT_UPDATES_AVAILABLE, {});
+  }
+
+  // Slack/Teams make outbound HTTP calls. Like the quick-assign path, they run after everything else
+  // and are not awaited, so a slow integration cannot delay the refresh or the HTTP response.
+  for (const event of events) {
+    if (event.type !== "ASSIGN") continue;
+    void Promise.resolve()
+      .then(() =>
+        ExternalNotificationsService.sendExternalNotifications(
+          event.projectId,
+          event.taskId,
+          "task_assigned",
+          actorName,
+          undefined,
+          actorUserId
+        )
+      )
+      .catch(log_error);
   }
 }
