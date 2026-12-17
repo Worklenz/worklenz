@@ -1,4 +1,4 @@
-import { Alert, Button, Empty, Flex, Modal, Result, message, theme } from '@/shared/antd-imports';
+import { Alert, Button, Empty, Flex, Modal, message, theme } from '@/shared/antd-imports';
 import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -10,7 +10,8 @@ import TaskDrawer from '@/components/task-drawer/task-drawer';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useAuthService } from '@/hooks/useAuth';
 import { canUseFeature } from '@/utils/subscription-utils';
-import { openUpgradeModal } from '@/features/admin-center/admin-center.slice';
+import FeatureUpgradePreview from '@/components/upgrade/FeatureUpgradePreview';
+import DocsPreviewMockup from '@/components/upgrade/mockups/DocsPreviewMockup';
 import { useSocket } from '@/socket/socketContext';
 import { SocketEvents } from '@/shared/socket-events';
 import { fetchTask, setSelectedTaskId, setShowTaskDrawer } from '@/features/task-drawer/task-drawer.slice';
@@ -31,6 +32,7 @@ import { mentionStore } from '@/pages/projects/project-view-1/docs/mention-store
 import { useDocsFavorites } from '@/pages/projects/project-view-1/docs/use-docs-favorites';
 import { useDocsAutosave } from '@/pages/projects/project-view-1/docs/use-docs-autosave';
 import { useDocsSearchReplace } from '@/pages/projects/project-view-1/docs/docs-search-guard';
+import { useDocumentRealtimeUpdates } from '@/pages/projects/project-view-1/docs/use-document-realtime-updates';
 
 const TeamDocsContent = () => {
   const { t } = useTranslation('project-view-docs');
@@ -139,7 +141,7 @@ const TeamDocsContent = () => {
     setConflictDocument(document);
   }, []);
 
-  const { saveState, schedule, flush, retry, markClean, touchSaved } = useDocsAutosave(handleSaved, handleConflict);
+  const { saveState, schedule, flush, retry, markClean, touchSaved, hasUnsaved, settled } = useDocsAutosave(handleSaved, handleConflict);
   const markCleanRef = useRef(markClean);
   markCleanRef.current = markClean;
 
@@ -293,6 +295,19 @@ const TeamDocsContent = () => {
     };
   }, [socket]);
 
+  useDocumentRealtimeUpdates(active?.id || null, {
+    getKnownUpdatedAt: () => activeRef.current?.updated_at,
+    settled,
+    isClean: () => !hasUnsaved(),
+    onApply: document => {
+      applyDocument(document, markCleanRef.current);
+      // The editor only reads `content` on mount, so remount it to show the remote body.
+      setReloadToken(value => value + 1);
+    },
+    onConflict: setConflictDocument,
+    onDeleted: () => message.warning(t('pageDeletedByOther', { defaultValue: 'This page was deleted by someone else' })),
+  });
+
   const handleTitleChange = (value: string) => {
     setTitle(value);
     if (!active || conflictDocument) return;
@@ -410,7 +425,10 @@ const TeamDocsContent = () => {
 
   const beforeMove = async () => {
     const flushed = await flush();
-    return flushed !== 'conflict' && flushed !== 'error';
+    if (flushed === 'titleRequired') {
+      message.warning(t('titleRequiredToSave', { defaultValue: 'Add a title to save' }));
+    }
+    return flushed === 'saved' || flushed === 'idle';
   };
 
   const handleMoved = (document: IProjectDocument) => {
@@ -587,6 +605,10 @@ const TeamDocsContent = () => {
                   beforeMove={beforeMove}
                   onMoved={handleMoved}
                   onSharedChange={handleSharedChange}
+                  onRestored={document => {
+                    applyDocument(document, markClean);
+                    setReloadToken(value => value + 1);
+                  }}
                 />
               }
               title={title}
@@ -608,16 +630,31 @@ const TeamDocsContent = () => {
 };
 
 const TeamDocsPage = () => {
-  const { t } = useTranslation('project-view-docs');
-  const dispatch = useAppDispatch();
+  const { t } = useTranslation('upgrade-preview');
   const session = useAuthService().getCurrentSession();
   if (session?.entitlements && canUseFeature(session, 'project_docs')) return <TeamDocsContent />;
+  const rawFeatures = t('cards.docs.features', {
+    returnObjects: true,
+    defaultValue: [
+      'Rich-text pages & nested sub-pages',
+      'Project & team-wide knowledge base',
+      'Link tasks directly inside documents',
+      'Shareable public & team doc links',
+    ],
+  });
+  const features = Array.isArray(rawFeatures) ? (rawFeatures as string[]) : [];
+
   return (
-    <Result
-      title={t('proRequired', { defaultValue: 'Pro plan required' })}
-      subTitle={t('docsProRequired', { defaultValue: 'Project Docs are available on the Pro plan and above.' })}
-      extra={<Button type="primary" onClick={() => dispatch(openUpgradeModal('default', 'team_docs_page'))}>{t('upgrade', { defaultValue: 'Upgrade plan' })}</Button>}
-    />
+    <div className="min-h-[480px] md:h-[calc(100vh-100px)] md:overflow-hidden">
+      <FeatureUpgradePreview
+        title={t('cards.docs.title', { defaultValue: 'Docs' })}
+        description={t('cards.docs.description', {
+          defaultValue: 'Collaborate on project specs, meeting notes, and team wikis right beside your tasks.',
+        })}
+        features={features}
+        mockup={<DocsPreviewMockup />}
+      />
+    </div>
   );
 };
 

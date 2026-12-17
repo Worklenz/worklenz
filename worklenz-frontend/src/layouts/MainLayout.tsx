@@ -91,6 +91,7 @@ const MainLayout = memo(() => {
       location.pathname === '/worklenz/projects' ||
       (location.pathname.endsWith('/projects') && !location.pathname.includes('/admin-center/')) ||
       isProjectsSubRoute ||
+      location.pathname === '/worklenz/docs' ||
       location.pathname.includes('/worklenz/team-lead-reports') ||
       location.pathname === '/worklenz/finance' ||
       location.pathname.endsWith('/finance') ||

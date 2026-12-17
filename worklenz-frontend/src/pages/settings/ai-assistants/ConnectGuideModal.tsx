@@ -15,12 +15,13 @@ import {
   theme,
 } from '@/shared/antd-imports';
 import { IMcpConnection } from '@/types/mcp/mcp-oauth.types';
+import { AssistantClientKey, AssistantToolIcon } from './AssistantToolIcon';
 import { MCP_CAPABILITIES } from './mcp-capabilities';
 import { McpInstallClient, mcpInstallLink } from './mcp-install-links';
 import McpPromptList from './McpPromptList';
 import McpTroubleshooting from './McpTroubleshooting';
 
-export type McpSnippetClient = 'claude_code' | 'cursor';
+export type McpSnippetClient = 'claude_code';
 
 interface ConnectGuideModalProps {
   open: boolean;
@@ -70,7 +71,6 @@ const ConnectGuideModal: React.FC<ConnectGuideModalProps> = ({
   const [client, setClient] = useState('claude');
 
   const claudeCodeCommand = `claude mcp add --transport http worklenz ${mcpUrl}`;
-  const cursorConfig = JSON.stringify({ mcpServers: { worklenz: { url: mcpUrl } } }, null, 2);
   const signIn = t('guide.signIn', {
     defaultValue: 'Sign in to Worklenz and choose Read only or Read and write access.',
   });
@@ -242,26 +242,6 @@ const ConnectGuideModal: React.FC<ConnectGuideModalProps> = ({
       ]),
     },
     {
-      key: 'cursor',
-      label: 'Cursor',
-      children: installTab(
-        'cursor',
-        'Cursor',
-        t('guide.cursor.step2', {
-          defaultValue: "Open Cursor's MCP settings and start the sign-in for worklenz.",
-        }),
-        [
-          <>
-            {t('guide.cursor.step1', {
-              defaultValue:
-                'Add Worklenz to your Cursor MCP configuration file (~/.cursor/mcp.json):',
-            })}
-            {snippet('cursor', cursorConfig)}
-          </>,
-        ]
-      ),
-    },
-    {
       key: 'vscode',
       label: 'VS Code',
       children: installTab(
@@ -361,9 +341,13 @@ const ConnectGuideModal: React.FC<ConnectGuideModalProps> = ({
                   <Button
                     key={tab.key}
                     aria-pressed={isSelected}
+                    icon={<AssistantToolIcon client={tab.key as AssistantClientKey} />}
                     onClick={() => selectClient(tab.key)}
                     style={{
                       height: 40,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
                       ...(isSelected && {
                         color: token.colorPrimary,
                         borderColor: token.colorPrimary,

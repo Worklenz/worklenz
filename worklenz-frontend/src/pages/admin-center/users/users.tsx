@@ -1,4 +1,4 @@
-import { SearchOutlined, SyncOutlined } from '@/shared/antd-imports';
+import { SearchOutlined } from '@/shared/antd-imports';
 import WorklenzPageHeader from '@/components/common/WorklenzPageHeader';
 import {
   Button,
@@ -7,7 +7,6 @@ import {
   Input,
   Table,
   TableProps,
-  Tooltip,
   Typography,
 } from '@/shared/antd-imports';
 import React, { useEffect, useRef, useState } from 'react';
@@ -22,6 +21,7 @@ import { formatDateTimeWithLocale } from '@/utils/format-date-time-with-locale';
 import SingleAvatar from '@/components/common/single-avatar/single-avatar';
 import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
 import { evt_admin_center_users_visit } from '@/shared/worklenz-analytics-events';
+import RefreshButton from '@/components/common/refresh-button/RefreshButton';
 
 const Users: React.FC = () => {
   const { t } = useTranslation('admin-center/users');
@@ -136,19 +136,17 @@ const Users: React.FC = () => {
         }
         extra={
           <Flex gap={8} align="center">
-            <Tooltip title={t('refresh')}>
-              <Button
-                shape="circle"
-                icon={<SyncOutlined spin={isLoading} />}
-                onClick={() => {
-                  setRequestParams(prev => {
-                    if (prev.searchTerm === inputSearchTerm) return { ...prev };
-                    return { ...prev, searchTerm: inputSearchTerm, page: 1 };
-                  });
-                  setRefreshCounter(c => c + 1);
-                }}
-              />
-            </Tooltip>
+            <RefreshButton
+              label={t('refresh')}
+              isRefreshing={isLoading}
+              onClick={() => {
+                setRequestParams(prev => {
+                  if (prev.searchTerm === inputSearchTerm) return { ...prev };
+                  return { ...prev, searchTerm: inputSearchTerm, page: 1 };
+                });
+                setRefreshCounter(c => c + 1);
+              }}
+            />
             <Input
               placeholder={t('placeholder')}
               suffix={<SearchOutlined />}

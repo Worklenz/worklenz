@@ -13,7 +13,6 @@ import {
   Space,
   Flex,
   Typography,
-  Tooltip,
   Modal,
   Form,
   Input,
@@ -32,12 +31,12 @@ import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
 import {
   ExclamationCircleOutlined,
-  ReloadOutlined,
   UserOutlined,
   ProjectOutlined,
   ClockCircleOutlined,
   WarningOutlined,
 } from '@/shared/antd-imports';
+import RefreshButton from '@/components/common/refresh-button/RefreshButton';
 
 const { Title, Text } = Typography;
 const { Option } = Select;
@@ -83,6 +82,7 @@ const WorkloadManagement: React.FC<ResourceAllocationProps> = ({ memberId, onClo
   const {
     data: workloadResponse,
     isLoading: workloadLoading,
+    isFetching: workloadFetching,
     refetch: refetchWorkload,
   } = useFetchMemberWorkloadQuery({
     memberId: selectedMember,
@@ -395,9 +395,11 @@ const WorkloadManagement: React.FC<ResourceAllocationProps> = ({ memberId, onClo
           {t('workloadManagement', { defaultValue: 'Workload Management' })}
         </Title>
         <Space>
-          <Button icon={<ReloadOutlined />} onClick={() => refetchWorkload()}>
-            {t('refresh', { defaultValue: 'Refresh' })}
-          </Button>
+          <RefreshButton
+            label={t('refresh', { defaultValue: 'Refresh' })}
+            isRefreshing={workloadFetching}
+            onClick={() => refetchWorkload()}
+          />
         </Space>
       </Flex>
 

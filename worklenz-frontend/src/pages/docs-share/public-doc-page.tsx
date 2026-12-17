@@ -1,10 +1,14 @@
-import { Alert, Button, Flex, Result, Spin, Typography, theme } from '@/shared/antd-imports';
+import { Alert, Button, Flex, Result, Spin, Tooltip, Typography, theme } from '@/shared/antd-imports';
+import { MoonOutlined, SunOutlined } from '@ant-design/icons';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 
 import DocsEditor from '@/pages/projects/project-view-1/docs/DocsEditor';
 import { mentionStore } from '@/pages/projects/project-view-1/docs/mention-store';
+import { toggleThemeWithTransition } from '@/features/theme/themeSlice';
+import { useAppDispatch } from '@/hooks/useAppDispatch';
+import { useAppSelector } from '@/hooks/useAppSelector';
 
 import { usePublicDocument } from './use-public-document';
 
@@ -24,6 +28,26 @@ const useNoIndex = () => {
     mentionStore.openTask = () => undefined;
     return () => tags.forEach(tag => tag.remove());
   }, []);
+};
+
+/** Visitors have no profile menu, so the page carries its own theme switch. */
+const ThemeToggle = () => {
+  const { t } = useTranslation('project-view-docs');
+  const dispatch = useAppDispatch();
+  const isDark = useAppSelector(state => state.themeReducer.mode) === 'dark';
+  const label = isDark
+    ? t('switchToLightMode', { defaultValue: 'Switch to light mode' })
+    : t('switchToDarkMode', { defaultValue: 'Switch to dark mode' });
+  return (
+    <Tooltip title={label}>
+      <Button
+        type="text"
+        aria-label={label}
+        icon={isDark ? <SunOutlined /> : <MoonOutlined />}
+        onClick={() => toggleThemeWithTransition(dispatch)}
+      />
+    </Tooltip>
+  );
 };
 
 const PublicDocPage = () => {
@@ -77,11 +101,14 @@ const PublicDocPage = () => {
         style={{ borderBottom: `1px solid ${token.colorBorderSecondary}` }}
       >
         <Typography.Text strong>Worklenz</Typography.Text>
-        <Typography.Text type="secondary" className="text-xs">
-          {canEdit
-            ? t('publicEditing', { defaultValue: 'Shared document. Anyone with this link can edit it.' })
-            : t('publicViewing', { defaultValue: 'Shared document. View only.' })}
-        </Typography.Text>
+        <Flex align="center" gap={8}>
+          <Typography.Text type="secondary" className="text-xs">
+            {canEdit
+              ? t('publicEditing', { defaultValue: 'Shared document. Anyone with this link can edit it.' })
+              : t('publicViewing', { defaultValue: 'Shared document. View only.' })}
+          </Typography.Text>
+          <ThemeToggle />
+        </Flex>
       </Flex>
       {page.revoked ? (
         <Alert

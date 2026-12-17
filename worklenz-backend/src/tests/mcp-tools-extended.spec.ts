@@ -17,6 +17,7 @@ import { deletePhase } from "../mcp/tools/delete-phase";
 import { manageSprint } from "../mcp/tools/manage-sprint";
 import { listProjectMembers } from "../mcp/tools/list-project-members";
 import { getMyNotifications } from "../mcp/tools/get-my-notifications";
+import { getMyTodos } from "../mcp/tools/get-my-todos";
 import { manageTodo } from "../mcp/tools/manage-todo";
 import { IToolContext, ToolInputError } from "../mcp/tools/types";
 import { IMcpAuth } from "../mcp/types";
@@ -277,6 +278,50 @@ describe("members, notifications, and todos", () => {
     api.post.mockResolvedValue({});
     const res = await manageTodo.run(ctx, { action: "create", name: "Review PR" } as never);
     expect(res.data).toEqual({ created: true, name: "Review PR" });
+  });
+
+  it("matches Worklenz todo list count by defaulting to current week and including completed items", async () => {
+    const { api, ctx } = makeCtx();
+    const now = new Date();
+    const inThisWeek = now.toISOString();
+    const oldDate = new Date(now.getTime() - 21 * 24 * 60 * 60 * 1000).toISOString();
+
+    api.get.mockResolvedValueOnce([
+      { id: "td-1", name: "Created this week", done: false, created_at: inThisWeek, updated_at: inThisWeek },
+      { id: "td-2", name: "Completed this week", done: true, created_at: oldDate, updated_at: inThisWeek },
+      { id: "td-3", name: "Old open item", done: false, created_at: oldDate, updated_at: oldDate },
+    ]);
+
+    const weekly = await getMyTodos.run(ctx, {} as never);
+    expect(api.get).toHaveBeenCalledWith("/api/v1/todo-list", {
+      showCompleted: "true",
+      search: undefined,
+    });
+    expect(weekly.data).toMatchObject({
+      returned: 2,
+      total: 2,
+      open_count: 1,
+      completed_count: 1,
+      period: "week",
+    });
+
+    api.get.mockResolvedValueOnce([
+      { id: "td-1", name: "Created this week", done: false, created_at: inThisWeek, updated_at: inThisWeek },
+      { id: "td-3", name: "Old open item", done: false, created_at: oldDate, updated_at: oldDate },
+    ]);
+
+    const allOpen = await getMyTodos.run(ctx, { period: "all", include_completed: false, limit: 1 } as never);
+    expect(api.get).toHaveBeenLastCalledWith("/api/v1/todo-list", {
+      showCompleted: undefined,
+      search: undefined,
+    });
+    expect(allOpen.data).toMatchObject({
+      returned: 1,
+      total: 2,
+      open_count: 2,
+      completed_count: 0,
+      period: "all",
+    });
   });
 });
 

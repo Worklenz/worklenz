@@ -1,7 +1,13 @@
 import { Editor, Node } from '@tiptap/core';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ISectionDocument, SectionKind } from '@/types/project/project-documents.types';
-import { findDocumentBlock, turnBlockInto, toggleDocumentList } from './docs-block-commands';
+import {
+  findDocumentBlock,
+  turnBlockInto,
+  toggleDocumentList,
+  toggleDocumentHeading,
+  toggleDocumentQuote,
+} from './docs-block-commands';
 import { fromEditorDocument, toEditorDocument } from './docs-document-format';
 import {
   DocumentStarterKit,
@@ -142,5 +148,72 @@ describe('block conversions', () => {
     expect(turnBlockInto(editor, 'divider', findDocumentBlock(editor, id))).toBe(true);
     expect(editor.state.doc.firstChild?.type.name).toBe('horizontalRule');
     expect(editor.getText()).toContain('second');
+  });
+});
+
+describe('selection toolbar headings', () => {
+  it.each(['bulletList', 'numberedList', 'checklist'] as const)(
+    'turns only the selected %s item into a heading and undoes in one step',
+    type => {
+      const items = ['one', 'two', 'three'].map(text => ({
+        id: crypto.randomUUID(),
+        content: [{ type: 'text', text }],
+      }));
+      const editor = createEditor({
+        version: 1,
+        sections: [{ id: crypto.randomUUID(), type, items }],
+      });
+      let position = 0;
+      editor.state.doc.descendants((node, offset) => {
+        if (node.text === 'two') position = offset;
+      });
+      const before = fromEditorDocument(editor.getJSON());
+      editor.commands.setTextSelection(position + 1);
+      toggleDocumentHeading(editor, 2);
+
+      const { sections } = fromEditorDocument(editor.getJSON());
+      expect(sections.map(section => section.type)).toEqual([type, 'heading', type]);
+      expect(sections[1]).toMatchObject({ level: 2, content: [{ text: 'two' }] });
+      editor.commands.undo();
+      expect(fromEditorDocument(editor.getJSON())).toEqual(before);
+    }
+  );
+});
+
+describe('toolbar to-do list and quote', () => {
+  const paragraph = () => ({
+    version: 1 as const,
+    sections: [
+      { id: crypto.randomUUID(), type: 'paragraph' as const, content: [{ type: 'text', text: 'a' }] },
+    ],
+  });
+  const types = (editor: Editor) =>
+    fromEditorDocument(editor.getJSON()).sections.map(section => section.type);
+
+  it('toggles a to-do list and switches it to and from a bullet list', () => {
+    const editor = createEditor(paragraph());
+    toggleDocumentList(editor, 'checklist');
+    expect(types(editor)).toEqual(['checklist']);
+    toggleDocumentList(editor, 'bulletList');
+    expect(types(editor)).toEqual(['bulletList']);
+    toggleDocumentList(editor, 'checklist');
+    expect(types(editor)).toEqual(['checklist']);
+    toggleDocumentList(editor, 'checklist');
+    expect(types(editor)).toEqual(['paragraph']);
+  });
+
+  it('quotes text from a paragraph, heading or list, and unquotes it', () => {
+    const editor = createEditor(paragraph());
+    for (const prepare of [
+      () => undefined,
+      () => toggleDocumentHeading(editor, 1),
+      () => toggleDocumentList(editor, 'bulletList'),
+    ]) {
+      prepare();
+      toggleDocumentQuote(editor);
+      expect(types(editor)).toEqual(['quote']);
+      toggleDocumentQuote(editor);
+      expect(types(editor)).toEqual(['paragraph']);
+    }
   });
 });

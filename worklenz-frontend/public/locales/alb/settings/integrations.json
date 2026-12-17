@@ -92,7 +92,7 @@
   "manage": "Menaxho",
   "aiAssistants": {
     "title": "Asistentët AI (MCP)",
-    "description": "Lidhni Claude, Cursor dhe asistentë të tjerë AI të pajtueshëm me MCP dhe menaxhoni aksesin aktiv të hapësirës së punës.",
+    "description": "Lidhni Claude, ChatGPT dhe asistentë të tjerë AI të pajtueshëm me MCP dhe menaxhoni aksesin aktiv të hapësirës së punës.",
     "checkingStatus": "Po kontrollohet statusi",
     "statusUnavailable": "Statusi nuk është i disponueshëm",
     "guestUnavailable": "Nuk ofrohet për mysafirët",

@@ -27,6 +27,8 @@
 
 .docs-bubble-toolbar {
   display: flex;
+  flex-wrap: wrap;
+  max-width: min(560px, calc(100vw - 32px));
   gap: 4px;
   padding: 4px;
   border: 1px solid var(--docs-border);
