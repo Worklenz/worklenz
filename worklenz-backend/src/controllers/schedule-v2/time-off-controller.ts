@@ -255,8 +255,10 @@ export default class TimeOffController extends WorklenzControllerBase {
         paramIndex++;
 
         let whereClause = `WHERE mto.organization_id = $1`;
-        // Whitelisted above, so it is safe to inline and keeps the parameter list stable.
-        whereClause += ` AND mto.status IN (${statuses.map(item => `'${item}'`).join(", ")})`;
+        // Bound as a parameter (not inlined) so the request's status value never reaches the SQL text.
+        whereClause += ` AND mto.status = ANY($${paramIndex}::text[])`;
+        params.push(statuses);
+        paramIndex++;
 
         const actor = await TimeOffController.getActorContext(req.user?.id);
         if (!actor?.actor_team_member_id) {
