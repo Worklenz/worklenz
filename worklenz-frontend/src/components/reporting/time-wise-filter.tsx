@@ -20,7 +20,11 @@ import { useAppSelector } from '@/hooks/useAppSelector';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { durations } from '@/shared/constants';
 import { setDateRange, setDuration } from '@/features/reporting/reporting.slice';
-import { DatePresetKey, getDatePresetRange } from '@/utils/date-presets';
+import {
+  DatePresetKey,
+  getDatePresetRange,
+  formatResolvedRange,
+} from '@/utils/date-presets';
 
 const DURATION_TO_PRESET: Record<string, DatePresetKey> = {
   TODAY: 'today',
@@ -53,12 +57,36 @@ const TimeWiseFilter = () => {
   const [appliedCustomRange, setAppliedCustomRange] = useState<[string, string] | null>(null);
   const [dateError, setDateError] = useState<string | null>(null);
 
+
   // The label must reflect the applied range, not an unconfirmed selection.
   const getDisplayLabel = () => {
-    const f = 'YY-MM-DD';
+    // Custom range: display formatted dates only.
     if (appliedCustomRange) {
-      return `${dayjs(appliedCustomRange[0]).format(f)} - ${dayjs(appliedCustomRange[1]).format(f)}`;
+      return (
+        formatResolvedRange({
+          from: appliedCustomRange[0],
+          to: appliedCustomRange[1],
+        }) || ''
+      );
     }
+
+    // Today: display Today only.
+    if (duration === 'TODAY') {
+      return t(selectedTimeFrame);
+    }
+
+    // Other presets: display label with formatted date range.
+    if (dateRange.length === 2) {
+      const formattedRange = formatResolvedRange({
+        from: dateRange[0],
+        to: dateRange[1],
+      });
+
+      if (formattedRange) {
+        return `${t(selectedTimeFrame)} (${formattedRange})`;
+      }
+    }
+
     return t(selectedTimeFrame);
   };
 
