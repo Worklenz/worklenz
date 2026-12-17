@@ -45,6 +45,8 @@ export const useProjectLinks = (active: boolean) => {
 
   const fetchLinksRef = useRef(fetchLinks);
   fetchLinksRef.current = fetchLinks;
+  const pageIndexRef = useRef(pageIndex);
+  pageIndexRef.current = pageIndex;
 
   useEffect(() => {
     void fetchLinks();
@@ -87,8 +89,9 @@ export const useProjectLinks = (active: boolean) => {
         // otherwise let the page change drive the refetch to avoid a stale-closure fetch.
         // Set loading here so the table shows a spinner immediately (no stale frame
         // before the effect-driven fetch starts).
-        if (pageIndex === 1) {
-          await fetchLinks();
+        // Read the live page (not the one captured when the call started) after the await.
+        if (pageIndexRef.current === 1) {
+          await fetchLinksRef.current();
         } else {
           setLoading(true);
           setPageIndex(1);
@@ -106,7 +109,8 @@ export const useProjectLinks = (active: boolean) => {
     try {
       const res = await projectLinksApiService.update(projectId, linkId, body);
       if (res.done) {
-        await fetchLinks();
+        // Use the latest fetch so a stale closure can't supersede the current page's request.
+        await fetchLinksRef.current();
         return true;
       }
     } catch (e) {
@@ -120,7 +124,7 @@ export const useProjectLinks = (active: boolean) => {
     try {
       const res = await projectLinksApiService.delete(projectId, linkId);
       if (res.done) {
-        await fetchLinks();
+        await fetchLinksRef.current();
         return true;
       }
     } catch (e) {

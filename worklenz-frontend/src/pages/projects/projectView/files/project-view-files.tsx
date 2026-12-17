@@ -222,8 +222,17 @@ const ProjectViewFiles = () => {
       if (requestId !== filesRequestIdRef.current) return;
 
       if (response.done && response.body) {
-        setFiles(response.body.files || []);
-        setPaginationConfig(prev => ({ ...prev, total: response.body.total || 0 }));
+        const rows = response.body.files || [];
+        const total = response.body.total || 0;
+        setFiles(rows);
+        // If the current page became invalid (e.g. files deleted elsewhere), move to the
+        // last valid page; the pageIndex change re-triggers the fetch effect.
+        const lastPage = Math.max(1, Math.ceil(total / paginationConfig.pageSize));
+        setPaginationConfig(prev => ({
+          ...prev,
+          total,
+          pageIndex: rows.length === 0 && prev.pageIndex > lastPage ? lastPage : prev.pageIndex,
+        }));
         setStorageUsage({
           used: Number(response.body.storage_used) || 0,
           fileCount: Number(response.body.file_count) || 0,
