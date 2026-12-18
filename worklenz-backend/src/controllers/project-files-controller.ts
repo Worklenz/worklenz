@@ -2,6 +2,7 @@ import { randomUUID } from "crypto";
 import path from "path";
 
 import db from "../config/db";
+import { IO } from "../shared/io";
 import { IWorkLenzRequest } from "../interfaces/worklenz-request";
 import { IWorkLenzResponse } from "../interfaces/worklenz-response";
 import { ServerResponse } from "../models/server-response";
