@@ -12,6 +12,7 @@ vi.mock('@/shared/constants', () => ({
     { key: 'TODAY', label: 'todayText', dates: '2026-11-10' },
     { key: 'YESTERDAY', label: 'yesterdayText', dates: '2026-11-09' },
     { key: 'LAST_WEEK', label: 'lastSevenDaysText', dates: '2026-11-01 - 2026-11-30' },
+    { key: 'ALL_TIME', label: 'allTimeText', dates: '' },
   ],
 }));
 vi.mock('@/hooks/useAppDispatch', () => ({ useAppDispatch: () => mocks.dispatch }));
@@ -45,12 +46,13 @@ import { getDatePresetRange } from '@/utils/date-presets';
 
 describe('report date filter', () => {
   it.each([
-    ['TODAY', 'todayText'],
-    ['YESTERDAY', 'yesterdayText'],
-    ['LAST_WEEK', 'lastSevenDaysText'],
-  ])('shows only the %s preset label', (duration, label) => {
+    ['TODAY', ['2026-11-10', '2026-11-10'], 'todayText'],
+    ['ALL_TIME', ['2025-11-10', '2026-11-10'], 'allTimeText'],
+    ['YESTERDAY', ['2026-11-09', '2026-11-09'], 'yesterdayText (Nov 9, 2026)'],
+    ['LAST_WEEK', ['2026-11-04', '2026-11-10'], 'lastSevenDaysText (Nov 4, 2026 – Nov 10, 2026)'],
+  ])('labels the %s preset', (duration, dateRange, label) => {
     mocks.duration = duration;
-    mocks.dateRange = ['2026-11-10', '2026-11-10'];
+    mocks.dateRange = dateRange;
 
     render(<TimeWiseFilter />);
 
@@ -63,11 +65,11 @@ describe('report date filter', () => {
     mocks.dispatch.mockClear();
 
     fireEvent.click(screen.getByRole('button', { name: 'Choose dates' }));
-    expect(screen.queryByText('26-11-01 - 26-11-22')).toBeNull();
+    expect(screen.queryByText('Nov 1, 2026 – Nov 22, 2026')).toBeNull();
     expect(mocks.dispatch).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole('button', { name: 'filterButton' }));
-    expect(screen.getByText('26-11-01 - 26-11-22')).toBeTruthy();
+    expect(screen.getByText('Nov 1, 2026 – Nov 22, 2026')).toBeTruthy();
     expect(mocks.dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'reporting/setDateRange' }));
   });
 });
