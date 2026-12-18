@@ -1,9 +1,11 @@
+import { withRegistrationContext } from "../../shared/registration-context";
 import { verifyRegistrationInvitationToken } from "../../shared/registration-invitation-token";
 import bcrypt from "bcrypt";
 import { Strategy as LocalStrategy } from "passport-local";
 
 import { DEFAULT_ERROR_MESSAGE } from "../../shared/constants";
 import { sendWelcomeEmail } from "../../shared/email-templates";
+import { isEmailVerificationEnabled, sendEmailVerification } from "../../shared/email-verification";
 import { log_error, sanitizePlainText } from "../../shared/utils";
 import { getBlockedSignupEmailMessage, isSignupEmailDomainBlocked } from "../../shared/signup-email-domain-policy";
 
@@ -51,9 +53,19 @@ async function registerUser(password: string, team_id: string, name: string, tea
     invitation_id,
   };
 
-  const result = await db.query(q, [JSON.stringify(body)]);
+  const result = await db.query(q, [JSON.stringify(withRegistrationContext(body))]);
   const [data] = result.rows;
   return data.user;
+}
+
+// Invitation signups are verified by the invitation itself; everyone else gets an email.
+async function sendVerificationIfNeeded(userId: string, email: string, name: string) {
+  try {
+    const result = await db.query("SELECT email_verified_at FROM users WHERE id = $1;", [userId]);
+    if (result.rows[0] && !result.rows[0].email_verified_at) await sendEmailVerification(userId, email, name);
+  } catch (error) {
+    log_error(error);
+  }
 }
 
 async function handleSignUp(req: Request, email: string, password: string, done: any) {
@@ -100,6 +112,7 @@ async function handleSignUp(req: Request, email: string, password: string, done:
   try {
     const user = await registerUser(password, team_id, sanitizedName, team_name, email, timezone, team_member_id, invitationId);
     sendWelcomeEmail(email, sanitizedName);
+    if (isEmailVerificationEnabled()) void sendVerificationIfNeeded(user.id, email, sanitizedName);
     return done(null, user, req.flash(SUCCESS_KEY, "Registration successful. Please check your email for verification."));
   } catch (error: any) {
     const message = (error?.message) || "";

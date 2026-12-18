@@ -2,5 +2,15 @@
   "googleOneTapFailed": "无法完成 Google 登录。请使用其他登录方式。",
   "loggingOut": "正在登出...",
   "authenticating": "正在认证...",
-  "gettingThingsReady": "正在为您准备..."
+  "gettingThingsReady": "正在为您准备...",
+  "verifyEmailBanner": "请确认您的电子邮件地址，验证链接已发送到您的收件箱。",
+  "resendVerificationEmail": "重新发送邮件",
+  "verificationEmailSent": "验证邮件已发送。",
+  "verificationEmailSentShort": "已发送",
+  "verificationEmailFailed": "无法发送验证邮件。",
+  "emailVerifiedTitle": "邮箱已确认",
+  "emailVerifiedSubtitle": "谢谢，您的电子邮件地址已通过验证。",
+  "emailVerifyInvalidTitle": "此链接无效或已过期",
+  "emailVerifyInvalidSubtitle": "请登录并重新申请验证邮件。",
+  "continue": "继续"
 }

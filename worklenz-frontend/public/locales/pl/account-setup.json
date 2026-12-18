@@ -248,5 +248,20 @@
     "clientCommunication": "Pozostań w kontakcie z klientami",
     "timeTracking": "Monitoruj godziny realizacji projektu",
     "other": "Coś innego"
-  }
+  },
+  "joinTeamTitle": "Twoi współpracownicy są już w Worklenz",
+  "joinTeamSubtitle": "Poproś o dołączenie do istniejącego obszaru roboczego dla Twojej domeny e-mail.",
+  "requestToJoin": "Poproś o dołączenie",
+  "joinRequestPending": "Prośba oczekuje",
+  "joinRequestSent": "Prośba wysłana. Administrator ją rozpatrzy.",
+  "joinRequestSentHint": "W międzyczasie możesz kontynuować, tworząc własny obszar roboczy.",
+  "joinRequestFailed": "Nie udało się wysłać prośby. Spróbuj ponownie.",
+  "joinMemberCount_one": "{{count}} członek",
+  "joinMemberCount_other": "{{count}} członka",
+  "createNewWorkspaceInstead": "Utwórz zamiast tego nowy obszar roboczy",
+  "joinMemberCount_few": "{{count}} członków",
+  "joinMemberCount_many": "{{count}} członków",
+  "joinNotAvailable": "Ten obszar roboczy nie jest dostępny dla Twojego adresu e-mail.",
+  "joinRequestDeclined": "Prośba odrzucona",
+  "joinRecentlyDeclined": "Twoja ostatnia prośba została odrzucona. Możesz poprosić ponownie za kilka dni."
 }

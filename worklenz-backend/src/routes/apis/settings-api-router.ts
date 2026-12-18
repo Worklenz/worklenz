@@ -1,6 +1,7 @@
 import express from "express";
 import NotificationController from "../../controllers/notification-controller";
 
+import OnboardingController from "../../controllers/onboarding-controller";
 import ProfileSettingsController from "../../controllers/profile-settings-controller";
 import ClientPortalSettingsController from "../../controllers/client-portal/client-portal-settings-controller";
 import OrgConfigurationController from "../../controllers/org-configuration-controller";
@@ -15,7 +16,7 @@ import safeControllerFunction from "../../shared/safe-controller-function";
 
 const settingsApiRouter = express.Router();
 
-settingsApiRouter.post("/setup", setupValidator, safeControllerFunction(ProfileSettingsController.setup));
+settingsApiRouter.post("/setup", setupValidator, safeControllerFunction(OnboardingController.setup));
 
 settingsApiRouter.get("/notifications", safeControllerFunction(NotificationController.getSettings));
 settingsApiRouter.put("/notifications", safeControllerFunction(NotificationController.updateSettings));

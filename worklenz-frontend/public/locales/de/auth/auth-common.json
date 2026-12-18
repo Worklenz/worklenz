@@ -2,5 +2,15 @@
   "googleOneTapFailed": "Die Google-Anmeldung konnte nicht abgeschlossen werden. Bitte verwenden Sie eine andere Anmeldemethode.",
   "loggingOut": "Abmelden...",
   "authenticating": "Authentifizierung läuft...",
-  "gettingThingsReady": "Bereite alles für Sie vor..."
+  "gettingThingsReady": "Bereite alles für Sie vor...",
+  "verifyEmailBanner": "Bitte bestätigen Sie Ihre E-Mail-Adresse. Den Bestätigungslink finden Sie in Ihrem Posteingang.",
+  "resendVerificationEmail": "E-Mail erneut senden",
+  "verificationEmailSent": "Bestätigungs-E-Mail gesendet.",
+  "verificationEmailSentShort": "Gesendet",
+  "verificationEmailFailed": "Die Bestätigungs-E-Mail konnte nicht gesendet werden.",
+  "emailVerifiedTitle": "E-Mail bestätigt",
+  "emailVerifiedSubtitle": "Danke, Ihre E-Mail-Adresse ist jetzt verifiziert.",
+  "emailVerifyInvalidTitle": "Dieser Link ist ungültig oder abgelaufen",
+  "emailVerifyInvalidSubtitle": "Melden Sie sich an und fordern Sie eine neue Bestätigungs-E-Mail an.",
+  "continue": "Weiter"
 }

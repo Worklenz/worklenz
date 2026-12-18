@@ -2,5 +2,15 @@
   "googleOneTapFailed": "Hyrja me Google nuk u përfundua. Përdorni një mënyrë tjetër hyrjeje.",
   "loggingOut": "Po dilni...",
   "authenticating": "Po autentikoheni...",
-  "gettingThingsReady": "Po përgatiten gjërat për ju..."
+  "gettingThingsReady": "Po përgatiten gjërat për ju...",
+  "verifyEmailBanner": "Ju lutemi konfirmoni adresën tuaj të emailit. Kontrolloni kutinë hyrëse për lidhjen e verifikimit.",
+  "resendVerificationEmail": "Ridërgo emailin",
+  "verificationEmailSent": "Emaili i verifikimit u dërgua.",
+  "verificationEmailSentShort": "Dërguar",
+  "verificationEmailFailed": "Emaili i verifikimit nuk u dërgua dot.",
+  "emailVerifiedTitle": "Emaili u konfirmua",
+  "emailVerifiedSubtitle": "Faleminderit, adresa juaj e emailit tani është verifikuar.",
+  "emailVerifyInvalidTitle": "Kjo lidhje është e pavlefshme ose ka skaduar",
+  "emailVerifyInvalidSubtitle": "Hyni dhe kërkoni një email të ri verifikimi.",
+  "continue": "Vazhdo"
 }
