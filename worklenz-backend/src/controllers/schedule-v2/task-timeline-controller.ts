@@ -1,3 +1,4 @@
+import { loadTaskAdjustments } from "../../services/time-off/time-off-resolution.service";
 import db from "../../config/db";
 import HandleExceptions from "../../decorators/handle-exceptions";
 import { IWorkLenzRequest } from "../../interfaces/worklenz-request";
@@ -185,6 +186,15 @@ export default class TaskTimelineController extends WorklenzControllerBase {
         const truncated = result.rows.length > TASK_TIMELINE_ROW_LIMIT;
         const rows = truncated ? result.rows.slice(0, TASK_TIMELINE_ROW_LIMIT) : result.rows;
 
+        // What approved time off changed on these tasks (cover, redistribute, reassign for leave days),
+        // so the Planner's per-day hours follow the same rules as the approval flow.
+        const adjustments = await loadTaskAdjustments(db, rows.map((row: { id: string }) => row.id));
+        for (const row of rows as Array<Record<string, unknown>>) {
+            const extra = adjustments.get(row.id as string);
+            if (extra?.adjustments.length) row.time_off_adjustments = extra.adjustments;
+            if (extra?.leaveDayOnlyAssigneeIds.length) row.leave_day_only_assignee_ids = extra.leaveDayOnlyAssigneeIds;
+        }
+
         return res.status(200).send(new ServerResponse(
             true,
             rows,
@@ -294,11 +304,9 @@ export default class TaskTimelineController extends WorklenzControllerBase {
             JOIN team_members tm ON mto.team_member_id = tm.id
             JOIN users u ON tm.user_id = u.id
             WHERE mto.team_member_id = ANY($1::uuid[])
-            AND (
-                (mto.start_date <= $2 AND mto.end_date >= $2)
-                OR (mto.start_date <= $3 AND mto.end_date >= $3)
-                OR (mto.start_date >= $2 AND mto.end_date <= $3)
-            )
+            AND mto.status = 'approved'
+            AND mto.start_date::date <= $3::timestamptz::date
+            AND mto.end_date::date >= $2::timestamptz::date
         `;
 
         const timeOffResult = await db.query(timeOffQuery, [

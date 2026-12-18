@@ -215,6 +215,15 @@
   "timeLogged": "Time Logged",
   "timeOff": "Time Off",
   "timeOffCreated": "Time-off created successfully",
+  "timeOffRequested": "Request sent. An Owner or Admin will review it.",
+  "timeOffWithdrawn": "Request cancelled",
+  "statusPending": "Pending",
+  "statusApproved": "Approved",
+  "cancelRequestConfirm": "Cancel this request?",
+  "cancelRequest": "Cancel request",
+  "timeOffRequests": "Time-off requests",
+  "requestTimeOff": "Request time off",
+  "submitRequest": "Send request",
   "timeOffDeleteError": "Failed to delete time-off",
   "timeOffDeleted": "Time-off deleted successfully",
   "timeOffError": "Failed to save time-off",
@@ -308,5 +317,9 @@
   "selectMemberToViewTasks": "Select a member to view tasks",
   "noTasksInGroup": "No tasks in this group",
   "noTasksInDateRange": "No tasks found in this date range",
-  "selectProjectToViewTasks": "Select a project to view tasks"
+  "selectProjectToViewTasks": "Select a project to view tasks",
+  "pendingTimeOff": "{{count}} pending",
+  "pendingLeave": "Pending",
+  "leaveConflict": "Conflict",
+  "timeOffConflicts": "{{count}} task(s) overlap this time off."
 }

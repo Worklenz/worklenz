@@ -7,6 +7,7 @@ import ScheduleControllerV2 from "../../../controllers/schedule-v2/schedule-cont
 import TaskTimelineController from "../../../controllers/schedule-v2/task-timeline-controller";
 import ProjectTimelineController from "../../../controllers/schedule-v2/project-timeline-controller";
 import TimeOffController from "../../../controllers/schedule-v2/time-off-controller";
+import TimeOffApprovalController from "../../../controllers/schedule-v2/time-off-approval-controller";
 import CapacityController from "../../../controllers/schedule-v2/capacity-controller";
 import WorkloadController from "../../../controllers/schedule-v2/workload-controller";
 import { verifyNonGuestProjectAccess } from "../../../middlewares/verify-project-access";
@@ -50,7 +51,19 @@ scheduleApiRouter.post("/time-off", safeControllerFunction(TimeOffController.cre
 // Update time-off entry
 scheduleApiRouter.put("/time-off/:id", idParamValidator, safeControllerFunction(TimeOffController.updateTimeOff));
 
-// Delete time-off entry
+// Cancel a time-off entry (requester while pending, or Owner/Admin)
+scheduleApiRouter.post("/time-off/:id/cancel", idParamValidator, safeControllerFunction(TimeOffController.cancelTimeOff));
+
+// Approval (Owner/Admin only; each handler checks)
+scheduleApiRouter.get("/time-off/conflicts", safeControllerFunction(TimeOffApprovalController.getConflicts));
+scheduleApiRouter.get("/time-off/pending-count", safeControllerFunction(TimeOffApprovalController.getPendingCount));
+scheduleApiRouter.get("/time-off/:id/affected-tasks", idParamValidator, safeControllerFunction(TimeOffApprovalController.getAffectedTasks));
+scheduleApiRouter.get("/time-off/:id/cancel-preview", idParamValidator, safeControllerFunction(TimeOffApprovalController.getCancelPreview));
+scheduleApiRouter.post("/time-off/:id/approve", idParamValidator, safeControllerFunction(TimeOffApprovalController.approve));
+scheduleApiRouter.post("/time-off/:id/reject", idParamValidator, safeControllerFunction(TimeOffApprovalController.reject));
+scheduleApiRouter.post("/time-off/:id/resolve", idParamValidator, safeControllerFunction(TimeOffApprovalController.resolve));
+
+// Delete time-off entry (Owner/Admin only)
 scheduleApiRouter.delete("/time-off/:id", idParamValidator, safeControllerFunction(TimeOffController.deleteTimeOff));
 
 // Planner-only endpoints: Schedule, Timeline and Workload (any of them grants API access).
@@ -71,6 +84,9 @@ scheduleApiRouter.post(
   requireProjectPermission("settings", { sources: ["body.project_id"] }),
   safeControllerFunction(ScheduleControllerV2.createSchedule)
 );
+
+// Working weekdays + holiday dates of a range (the Planner splits task hours over working days)
+scheduleApiRouter.get("/calendar", safeControllerFunction(ScheduleControllerV2.getCalendar));
 
 // ============================================
 // Capacity Management Endpoints (NEW)

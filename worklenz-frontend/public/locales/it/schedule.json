@@ -215,6 +215,15 @@
   "timeLogged": "Tempo registrato",
   "timeOff": "Tempo libero",
   "timeOffCreated": "Permesso creato con successo",
+  "timeOffRequested": "Richiesta inviata. Un proprietario o un amministratore lo esaminerà.",
+  "timeOffWithdrawn": "Richiesta annullata",
+  "statusPending": "In sospeso",
+  "statusApproved": "Approvato",
+  "cancelRequestConfirm": "Annullare questa richiesta?",
+  "cancelRequest": "Annulla richiesta",
+  "timeOffRequests": "Richieste di ferie",
+  "requestTimeOff": "Richiedi tempo libero",
+  "submitRequest": "Invia richiesta",
   "timeOffDeleteError": "Impossibile eliminare il permesso",
   "timeOffDeleted": "Permesso eliminato correttamente",
   "timeOffError": "Impossibile salvare il tempo libero",
@@ -308,5 +317,9 @@
   "selectMemberToViewTasks": "Seleziona un membro per visualizzare le attività",
   "noTasksInGroup": "Nessuna attività in questo gruppo",
   "noTasksInDateRange": "Nessuna attività trovata in questo intervallo di date",
-  "selectProjectToViewTasks": "Seleziona un progetto per visualizzare le attività"
+  "selectProjectToViewTasks": "Seleziona un progetto per visualizzare le attività",
+  "pendingTimeOff": "{{count}} in sospeso",
+  "pendingLeave": "In sospeso",
+  "leaveConflict": "Conflitto",
+  "timeOffConflicts": "Le attività {{count}} si sovrappongono in questo periodo libero."
 }
