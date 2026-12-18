@@ -23,6 +23,9 @@ import type { PoolClient } from "pg";
 
 type TimeOffStatus = "pending" | "approved" | "rejected" | "cancelled";
 
+/** Time-off requests one non-approver may create per hour (each one notifies every approver). */
+const MAX_REQUESTS_PER_HOUR = 5;
+
 const TIME_OFF_STATUSES: readonly TimeOffStatus[] = ["pending", "approved", "rejected", "cancelled"];
 
 interface ITimeOffFilters {
@@ -394,6 +397,19 @@ export default class TimeOffController extends WorklenzControllerBase {
             return res.status(400).send(new ServerResponse(false, null, "Time-off period overlaps with an existing entry"));
         }
 
+        // Each non-approver request notifies every Owner/Admin. Cancelled rows are kept, so the
+        // requests a user made recently can be counted to stop create/cancel loops from spamming them.
+        if (!caller.isApprover) {
+            const recent = await db.query(
+                `SELECT COUNT(*)::INT AS total FROM member_time_off
+                 WHERE requested_by = $1 AND created_at > NOW() - INTERVAL '1 hour'`,
+                [req.user?.id]
+            );
+            if ((recent.rows[0]?.total ?? 0) >= MAX_REQUESTS_PER_HOUR) {
+                return res.status(429).send(new ServerResponse(false, null, "Too many time-off requests. Try again later."));
+            }
+        }
+
         // Owner/Admin need no approval; everyone else waits for one.
         const status: TimeOffStatus = caller.isApprover ? "approved" : "pending";
 
@@ -727,6 +743,7 @@ export default class TimeOffController extends WorklenzControllerBase {
                     leaveId: id,
                     taskIds: removeIds,
                     actorUserId: req.user?.id as string,
+                    session: req.user,
                 });
                 const cancelled = await client.query(cancelSql, cancelParams);
                 return cancelled.rows.length ? { row: cancelled.rows[0], ...removal } : null;

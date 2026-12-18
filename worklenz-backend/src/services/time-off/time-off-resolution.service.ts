@@ -768,7 +768,7 @@ export async function loadAddedMembers(client: PoolClient, leaveId: string, lock
  */
 export async function removeAddedMembers(
   client: PoolClient,
-  params: { leaveId: string; taskIds?: string[]; actorUserId: string }
+  params: { leaveId: string; taskIds?: string[]; actorUserId: string; session: Parameters<typeof canUserEditTask>[2] }
 ): Promise<{ events: AssigneeChangeEvent[]; kept: AddedMemberRow[] }> {
   const added = await loadAddedMembers(client, params.leaveId, true);
   const wanted = params.taskIds ? new Set(params.taskIds) : null;
@@ -778,6 +778,26 @@ export async function removeAddedMembers(
   for (const row of added) {
     if (wanted && !wanted.has(row.task_id)) continue;
     if (row.has_logged_time) {
+      kept.push(row);
+      continue;
+    }
+    // An org-wide approver may cancel a leave whose tasks sit in another team's projects. Like
+    // Resolve, changing a task's assignees needs edit rights on it AND active membership of its
+    // workspace; otherwise the member stays.
+    if (!(await canUserEditTask(params.actorUserId, row.task_id, params.session, client))) {
+      kept.push(row);
+      continue;
+    }
+    const membership = await client.query(
+      `SELECT 1
+       FROM tasks t
+       JOIN projects p ON p.id = t.project_id
+       JOIN team_members tm ON tm.team_id = p.team_id AND tm.user_id = $2 AND tm.active = TRUE
+       WHERE t.id = $1
+       LIMIT 1`,
+      [row.task_id, params.actorUserId]
+    );
+    if (!membership.rows.length) {
       kept.push(row);
       continue;
     }
