@@ -20,11 +20,7 @@ import { useAppSelector } from '@/hooks/useAppSelector';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { durations } from '@/shared/constants';
 import { setDateRange, setDuration } from '@/features/reporting/reporting.slice';
-import {
-  DatePresetKey,
-  getDatePresetRange,
-  formatResolvedRange,
-} from '@/utils/date-presets';
+import { DatePresetKey, formatResolvedRange, getDatePresetRange } from '@/utils/date-presets';
 
 const DURATION_TO_PRESET: Record<string, DatePresetKey> = {
   TODAY: 'today',
@@ -57,37 +53,21 @@ const TimeWiseFilter = () => {
   const [appliedCustomRange, setAppliedCustomRange] = useState<[string, string] | null>(null);
   const [dateError, setDateError] = useState<string | null>(null);
 
-
   // The label must reflect the applied range, not an unconfirmed selection.
   const getDisplayLabel = () => {
-    // Custom range: display formatted dates only.
     if (appliedCustomRange) {
-      return (
-        formatResolvedRange({
-          from: appliedCustomRange[0],
-          to: appliedCustomRange[1],
-        }) || ''
-      );
+      const [from, to] = appliedCustomRange;
+      return formatResolvedRange({ from, to });
     }
 
-    // Today: display Today only.
-    if (duration === 'TODAY') {
-      return t(selectedTimeFrame);
+    const label = t(selectedTimeFrame);
+    // "Today" needs no date, and "All time" has no bounds to show.
+    if (duration === 'TODAY' || duration === 'ALL_TIME' || dateRange.length !== 2) {
+      return label;
     }
 
-    // Other presets: display label with formatted date range.
-    if (dateRange.length === 2) {
-      const formattedRange = formatResolvedRange({
-        from: dateRange[0],
-        to: dateRange[1],
-      });
-
-      if (formattedRange) {
-        return `${t(selectedTimeFrame)} (${formattedRange})`;
-      }
-    }
-
-    return t(selectedTimeFrame);
+    const [from, to] = dateRange;
+    return `${label} (${formatResolvedRange({ from, to })})`;
   };
 
   // Apply changes when date range is selected
