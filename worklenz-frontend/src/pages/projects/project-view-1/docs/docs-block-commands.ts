@@ -133,14 +133,14 @@ export const turnBlockInto = (
   const desiredType = kind.startsWith('heading')
     ? 'heading'
     : (
-      {
-        quote: 'blockquote',
-        code: 'codeBlock',
-        divider: 'horizontalRule',
-        numberedList: 'orderedList',
-        checklist: 'taskList',
-      } as Partial<Record<SectionKind, string>>
-    )[kind] || kind;
+        {
+          quote: 'blockquote',
+          code: 'codeBlock',
+          divider: 'horizontalRule',
+          numberedList: 'orderedList',
+          checklist: 'taskList',
+        } as Partial<Record<SectionKind, string>>
+      )[kind] || kind;
   if (
     current.type.name === desiredType &&
     (desiredType !== 'heading' || current.attrs.level === Number(kind.slice(-1)))
@@ -294,24 +294,19 @@ export const toggleDocumentList = (
 const chainOutOfLists = (editor: Editor) => {
   const { $from } = editor.state.selection;
   const chain = editor.chain().focus();
-
-  // Lift only the nearest list item containing the selection.
-  for (let depth = $from.depth; depth > 0; depth--) {
+  for (let depth = 1; depth <= $from.depth; depth++) {
     const { name } = $from.node(depth).type;
-
-    if (name === 'listItem' || name === 'taskItem') {
-      chain.liftListItem(name);
-      break;
-    }
+    if (name === 'listItem' || name === 'taskItem') chain.liftListItem(name);
   }
-
   return chain;
 };
 
-/** Removes inline and block formatting from the selected content. */
+/**
+ * Removes inline and block formatting from the selected content. The lists are lifted in their own
+ * transaction: clearing in the same one can fail on a list item that contains a hard break.
+ */
 export const clearDocumentFormatting = (editor: Editor) => {
   chainOutOfLists(editor).run();
-
   editor.chain().focus().unsetAllMarks().clearNodes().run();
 };
 
