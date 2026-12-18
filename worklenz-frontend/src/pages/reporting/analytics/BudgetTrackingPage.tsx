@@ -3,7 +3,7 @@ import { useLatestAnalyticsSeriesRequest } from '@/hooks/useLatestAnalyticsSerie
 import { useScopedAnalyticsProjectSeed } from '@/hooks/useScopedAnalyticsProjectSeed';
 import { areAnalyticsProjectResponsesComplete, useAnalyticsProjectOptionsLoader } from '@/hooks/useAnalyticsProjectOptionsLoader';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Flex, Space, Typography, message, theme } from '@/shared/antd-imports';
+import { Button, Flex, Space, Typography, message, theme } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
 import {
@@ -31,6 +31,12 @@ import {
   convertBudgetTrackingSeries,
   needsCurrencyConversion,
 } from '@/lib/reporting/budget-tracking-currency';
+import {
+  computeBudgetTotals,
+  isRemainingNegative,
+  moneyLines,
+  overBudgetCurrencies,
+} from '@/lib/reporting/budget-tracking-totals';
 import {
   AnalyticsFilterBar,
   AnalyticsTemplateActions,
@@ -75,12 +81,6 @@ import type { AnalyticsReportTemplate } from '@/types/reporting/analytics-veloci
 import type { ITeamMemberViewModel } from '@/types/teamMembers/teamMembersGetResponse.types';
 
 const { Text } = Typography;
-
-const fmtMoney = (value: number, currency = 'USD'): string =>
-  `${currency.toUpperCase()} ${new Intl.NumberFormat('en-US', {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(value)}`;
 
 export interface BudgetTrackingPageProps {
   customTemplateId?: string;
@@ -241,13 +241,39 @@ const BudgetTrackingPage: React.FC<BudgetTrackingPageProps> = ({
   const currencyRatesError =
     ratesRequired && hasCurrentCurrencyRatesResult ? currencyRatesResult.error : null;
   const currencyRatesLoading = ratesRequired && !hasCurrentCurrencyRatesResult;
-  const reportData = useMemo(
+  const convertedData = useMemo(
     () =>
       isOrgConfigReady && matchingData && currencyRates
         ? convertBudgetTrackingSeries(matchingData, displayCurrency, currencyRates)
         : null,
     [isOrgConfigReady, matchingData, currencyRates, displayCurrency]
   );
+  // Mixed currencies that cannot be converted (rates request failed, or a currency has no
+  // rate): show the series as-is in each project's own currency with per-currency totals,
+  // never a sum across currencies.
+  const isUnconvertedFallback =
+    isOrgConfigReady &&
+    !!matchingData &&
+    ratesRequired &&
+    !convertedData &&
+    !currencyRatesLoading &&
+    (!!currencyRatesError || !!currencyRates);
+  const reportData = convertedData ?? (isUnconvertedFallback ? matchingData : null);
+  const totals = useMemo(
+    () =>
+      reportData ? computeBudgetTotals(reportData.projects, reportData.kpis, displayCurrency) : null,
+    [reportData, displayCurrency]
+  );
+  const fallbackWarning = isUnconvertedFallback
+    ? (currencyRatesError ??
+      t('btCurrencyConversionUnavailable', {
+        defaultValue: 'Some project currencies could not be converted to the organization currency.',
+      }))
+    : null;
+  const mixedNoRatesText = t('btMixedNoRates', {
+    defaultValue:
+      'Exchange rates are unavailable, so totals are shown separately per currency instead of being added together.',
+  });
 
   const loadTeams = useCallback(async () => {
     setFiltersLoading(true);
@@ -456,7 +482,7 @@ const BudgetTrackingPage: React.FC<BudgetTrackingPageProps> = ({
   }, [matchingData, selectedProjectIds.length, selectedTeamIds, seededProjectsForTeamsRef, setAutomaticProjectIds]);
 
   const handleExport = async (format: AnalyticsExportFormat) => {
-    if (!isOrgConfigReady || !matchingData || !reportData) return;
+    if (!isOrgConfigReady || !matchingData || !reportData || !totals) return;
     setExporting(true);
     try {
       const stamp = dayjs().format('YYYY-MM-DD');
@@ -493,16 +519,21 @@ const BudgetTrackingPage: React.FC<BudgetTrackingPageProps> = ({
           title,
           filename: `budget-tracking-${stamp}.pdf`,
           logoUrl: resolveAnalyticsPdfLogoUrl(teamsList, session?.team_id),
-          filterDetails: buildAnalyticsPdfFilterDetails({
-            datePreset,
-            customRange,
-            dateFrom: dateBounds.date_from,
-            dateTo: dateBounds.date_to,
-            selectedProjectIds,
-            projectOptionsCount: projectOptions.length,
-            selectedTeamIds,
-            selectedMemberIds,
-          }),
+          filterDetails: [
+            buildAnalyticsPdfFilterDetails({
+              datePreset,
+              customRange,
+              dateFrom: dateBounds.date_from,
+              dateTo: dateBounds.date_to,
+              selectedProjectIds,
+              projectOptionsCount: projectOptions.length,
+              selectedTeamIds,
+              selectedMemberIds,
+            }),
+            totals.mode === 'per-currency' ? mixedNoRatesText : null,
+          ]
+            .filter(Boolean)
+            .join(' · '),
           chartPngDataUrl: png,
           chartTitle: baseTitle,
           tableRows: [
@@ -532,7 +563,7 @@ const BudgetTrackingPage: React.FC<BudgetTrackingPageProps> = ({
           kpis: [
             {
               label: t('btStatTotalBudget', { defaultValue: 'Total budget' }),
-              value: fmtMoney(reportData.kpis.total_budget, displayCurrency),
+              value: moneyLines(totals, 'total_budget').join(' + '),
               sub: t('btStatTotalBudgetSub', {
                 defaultValue: 'across projects with a budget',
               }),
@@ -540,18 +571,29 @@ const BudgetTrackingPage: React.FC<BudgetTrackingPageProps> = ({
             },
             {
               label: t('btStatSpent', { defaultValue: 'Spent' }),
-              value: fmtMoney(reportData.kpis.spent, displayCurrency),
-              sub: t('btStatSpentSub', {
-                defaultValue: '{{pct}}% of budget used',
-                pct: reportData.kpis.utilization_pct,
-              }),
+              value: moneyLines(totals, 'spent').join(' + '),
+              sub:
+                totals.mode === 'per-currency'
+                  ? totals.byCurrency
+                      .map(c => `${c.currency} ${c.utilization_pct}%`)
+                      .join(' · ')
+                  : t('btStatSpentSub', {
+                      defaultValue: '{{pct}}% of budget used',
+                      pct: totals.kpis.utilization_pct,
+                    }),
               tone: '#faad14',
             },
             {
               label: t('btStatRemaining', { defaultValue: 'Remaining' }),
-              value: fmtMoney(reportData.kpis.remaining, displayCurrency),
-              sub: t('statProjects', { defaultValue: 'projects' }),
-              tone: reportData.kpis.remaining < 0 ? '#ff4d4f' : '#52c41a',
+              value: moneyLines(totals, 'remaining').join(' + '),
+              sub:
+                totals.mode === 'per-currency' && isRemainingNegative(totals)
+                  ? t('btStatRemainingOverCurrenciesSub', {
+                      defaultValue: 'over budget in {{currencies}}',
+                      currencies: overBudgetCurrencies(totals).join(', '),
+                    })
+                  : t('statProjects', { defaultValue: 'projects' }),
+              tone: isRemainingNegative(totals) ? '#ff4d4f' : '#52c41a',
             },
             {
               label: t('btStatOverBudget', { defaultValue: 'Over budget' }),
@@ -629,22 +671,6 @@ const BudgetTrackingPage: React.FC<BudgetTrackingPageProps> = ({
     );
   } else if (error) {
     body = <ReportErrorState message={error} onRetry={() => void loadSeries()} />;
-  } else if (currencyRatesError) {
-    body = (
-      <ReportErrorState
-        message={currencyRatesError}
-        onRetry={() => setCurrencyRatesRetry(retry => retry + 1)}
-      />
-    );
-  } else if (matchingData && currencyRates && isOrgConfigReady && !reportData) {
-    body = (
-      <ReportErrorState
-        message={t('btCurrencyConversionUnavailable', {
-          defaultValue: 'Some project currencies could not be converted to the organization currency.',
-        })}
-        onRetry={() => setCurrencyRatesRetry(retry => retry + 1)}
-      />
-    );
   } else if (
     loading ||
     currencyRatesLoading ||
@@ -652,10 +678,20 @@ const BudgetTrackingPage: React.FC<BudgetTrackingPageProps> = ({
     (matchingData && !reportData)
   ) {
     body = <ReportLoadingSkeleton />;
-  } else if (matchingData && reportData) {
+  } else if (matchingData && reportData && totals) {
     body = (
       <Space direction="vertical" size={16} style={{ width: '100%' }}>
-        <BudgetTrackingKpiTiles kpis={reportData.kpis} currency={displayCurrency} />
+        {fallbackWarning && (
+          <Flex align="center" gap={8} wrap="wrap">
+            <Text type="warning" style={{ fontSize: 12 }}>
+              {fallbackWarning} {mixedNoRatesText}
+            </Text>
+            <Button size="small" type="link" onClick={() => setCurrencyRatesRetry(retry => retry + 1)}>
+              {t('retry', { defaultValue: 'Retry' })}
+            </Button>
+          </Flex>
+        )}
+        <BudgetTrackingKpiTiles totals={totals} />
         <ChartTableWrapper
           chartTitle={title}
           chart={

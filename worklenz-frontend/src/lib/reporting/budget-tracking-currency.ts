@@ -93,7 +93,7 @@ export const buildBudgetTrackingCurrencyCsv = (
       [
         csvText(project.project_name),
         csvText(project.client_name || ''),
-        csvText(baseCurrency.toUpperCase()),
+        csvText((project.currency || baseCurrency).toUpperCase()),
         String(project.budget),
         String(project.spent),
         String(project.remaining),
