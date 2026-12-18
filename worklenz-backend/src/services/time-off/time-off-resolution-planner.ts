@@ -420,7 +420,12 @@ export function buildResolution(
         input.tasks.find(candidate => candidate.taskId === task.task_id)!.hoursInput,
         input.calendar
       );
-      const allOnLeave = workingDays.length > 0 && workingDays.every(day => input.leaveDays.includes(day));
+      // Only a full-day leave replaces the member outright, and only when every working day of the task
+      // is a leave day that can still change. A partial-day leave leaves the member working part of each
+      // day, and past days keep their hours with the member, so both fall back to the leave-days-only split.
+      const liveLeaveDays = new Set(input.leaveDays.filter(day => day >= input.today));
+      const allOnLeave =
+        input.leave.isFullDay && workingDays.length > 0 && workingDays.every(day => liveLeaveDays.has(day));
       if (allOnLeave) {
         return { ...none, toMemberId: choice.toMemberId, toMemberScope: "full", hoursMoved: task.total_needed_hours, removeLeaveMember: true };
       }

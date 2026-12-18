@@ -97,9 +97,9 @@ describe("time-off permissions", () => {
       await TimeOffController.getTimeOff({ query: {}, user: teamLead } as any, response() as any);
 
       const [sql, params] = lastListQuery();
-      expect(sql).toContain("AND mto.team_member_id = $2");
-      expect(sql).not.toContain("ANY(");
-      expect(params).toEqual(["org-1", "lead-member"]);
+      expect(sql).toContain("AND mto.team_member_id = $3");
+      expect(sql).not.toContain("team_lead_managed_members");
+      expect(params).toEqual(["org-1", ["approved"], "lead-member"]);
       expect(ran("team_lead_managed_members")).toBe(false);
     });
 
@@ -108,20 +108,20 @@ describe("time-off permissions", () => {
 
       await TimeOffController.getTimeOff({ query: {}, user: member } as any, response() as any);
 
-      expect(lastListQuery()[1]).toEqual(["org-1", "member-1"]);
+      expect(lastListQuery()[1]).toEqual(["org-1", ["approved"], "member-1"]);
     });
 
     it("lets an owner and an admin list everyone in the organization", async () => {
       mockActor("Owner", "owner-member");
       await TimeOffController.getTimeOff({ query: {}, user: owner } as any, response() as any);
       expect(lastListQuery()[0]).not.toContain("AND mto.team_member_id");
-      expect(lastListQuery()[1]).toEqual(["org-1"]);
+      expect(lastListQuery()[1]).toEqual(["org-1", ["approved"]]);
 
       query.mockReset();
       mockActor("Admin", "admin-member", true);
       await TimeOffController.getTimeOff({ query: {}, user: admin } as any, response() as any);
       expect(lastListQuery()[0]).not.toContain("AND mto.team_member_id");
-      expect(lastListQuery()[1]).toEqual(["org-1"]);
+      expect(lastListQuery()[1]).toEqual(["org-1", ["approved"]]);
     });
 
     it("treats a role with admin_role as an approver even when the session flag is missing", async () => {
@@ -129,7 +129,7 @@ describe("time-off permissions", () => {
 
       await TimeOffController.getTimeOff({ query: {}, user: member } as any, response() as any);
 
-      expect(lastListQuery()[1]).toEqual(["org-1"]);
+      expect(lastListQuery()[1]).toEqual(["org-1", ["approved"]]);
     });
 
     it("refuses a team lead who asks for a managed member's time off", async () => {
@@ -150,7 +150,7 @@ describe("time-off permissions", () => {
       await TimeOffController.getTimeOff({ query: { teamMemberId: "member-1" }, user: member } as any, res as any);
 
       expect(res.status).toHaveBeenCalledWith(200);
-      expect(lastListQuery()[1]).toEqual(["org-1", "member-1"]);
+      expect(lastListQuery()[1]).toEqual(["org-1", ["approved"], "member-1"]);
     });
 
     it("refuses an admin who asks for a member of another organization", async () => {
@@ -197,7 +197,7 @@ describe("time-off permissions", () => {
     await TimeOffController.getTimeOff({ query: { activeTeamOnly: "true" }, user: admin } as any, response() as any);
 
     const [sql, params] = query.mock.calls[query.mock.calls.length - 1];
-    expect(sql).toContain("tm.team_id = $2");
-    expect(params).toEqual(["org-1", "team-1"]);
+    expect(sql).toContain("tm.team_id = $3");
+    expect(params).toEqual(["org-1", ["approved"], "team-1"]);
   });
 });

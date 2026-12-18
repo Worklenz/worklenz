@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Checkbox, Flex, Input, Modal, Spin, Typography, message } from '@/shared/antd-imports';
+import { Alert, Button, Checkbox, Flex, Input, Modal, Spin, Typography, message } from '@/shared/antd-imports';
 import {
   TimeOffEntry,
   useCancelTimeOffMutation,
@@ -22,10 +22,14 @@ interface Props {
 const CancelTimeOffModal: React.FC<Props> = ({ entry, isApprover, onClose }) => {
   const { t } = useTranslation('home');
   const needsPreview = !!entry && isApprover && (entry.status ?? 'approved') === 'approved';
-  const { data, isFetching } = useFetchTimeOffCancelPreviewQuery(entry?.id ?? '', { skip: !needsPreview });
+  const { data, isFetching, isError, refetch } = useFetchTimeOffCancelPreviewQuery(entry?.id ?? '', { skip: !needsPreview });
   const [cancelTimeOff, { isLoading }] = useCancelTimeOffMutation();
   const [note, setNote] = useState('');
   const [checked, setChecked] = useState<string[]>([]);
+
+  // Without the preview we cannot tell which covering members would be left on their tasks,
+  // so the approver must not be able to confirm.
+  const previewMissing = needsPreview && (isFetching || isError || !data?.body);
 
   const added = (needsPreview && data?.body?.added_members) || [];
 
@@ -40,7 +44,7 @@ const CancelTimeOffModal: React.FC<Props> = ({ entry, isApprover, onClose }) => 
   }, [data]);
 
   const submit = async () => {
-    if (!entry) return;
+    if (!entry || previewMissing) return;
     try {
       const result = await cancelTimeOff({
         id: entry.id,
@@ -71,7 +75,7 @@ const CancelTimeOffModal: React.FC<Props> = ({ entry, isApprover, onClose }) => 
       open={!!entry}
       title={t('myTeam.timeOff.cancelTitle', { defaultValue: 'Cancel this time off?' })}
       okText={t('myTeam.timeOff.cancelConfirm', { defaultValue: 'Cancel time off' })}
-      okButtonProps={{ danger: true, loading: isLoading, disabled: needsPreview && isFetching }}
+      okButtonProps={{ danger: true, loading: isLoading, disabled: previewMissing }}
       cancelText={t('myTeam.timeOff.back', { defaultValue: 'Back' })}
       onOk={submit}
       onCancel={onClose}
@@ -81,6 +85,20 @@ const CancelTimeOffModal: React.FC<Props> = ({ entry, isApprover, onClose }) => 
         <Spin />
       ) : (
         <Flex vertical gap={12}>
+          {needsPreview && isError && (
+            <Alert
+              type="error"
+              showIcon
+              message={t('myTeam.timeOff.previewError', {
+                defaultValue: 'Could not load the members added to cover this leave, so it cannot be cancelled yet.',
+              })}
+              action={
+                <Button size="small" onClick={() => refetch()}>
+                  {t('myTeam.timeOff.retry', { defaultValue: 'Retry' })}
+                </Button>
+              }
+            />
+          )}
           {added.length > 0 && (
             <>
               <Typography.Text>

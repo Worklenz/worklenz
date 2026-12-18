@@ -297,6 +297,35 @@ describe("buildResolution", () => {
     expect(built).toMatchObject({ toMemberScope: "full", removeLeaveMember: true, dayAllocations: [], hoursMoved: 8 });
   });
 
+  it("reassign, partial-day leave on a one-day task: no full replacement", () => {
+    const wednesdayOnly = task({
+      startDate: "2026-12-23",
+      endDate: "2026-12-23",
+      hoursInput: hoursInput({ startDate: "2026-12-23", endDate: "2026-12-23", assigneeIds: ["A"] }),
+    });
+    const input = scenario({ tasks: [wednesdayOnly], leave: { memberId: "A", isFullDay: false, hoursOff: 4 } });
+    const { affected } = plan(input);
+    const built = buildResolution(affected, { action: "reassign", toMemberId: "C" }, input);
+    expect(built).toMatchObject({ toMemberScope: "leave_days", removeLeaveMember: false });
+  });
+
+  it("reassign, leave that includes days already past: no full replacement", () => {
+    const input = scenario({
+      today: "2026-12-23",
+      leaveDays: ["2026-12-22", "2026-12-23"],
+      tasks: [
+        task({
+          startDate: "2026-12-22",
+          endDate: "2026-12-23",
+          hoursInput: hoursInput({ startDate: "2026-12-22", endDate: "2026-12-23", assigneeIds: ["A"] }),
+        }),
+      ],
+    });
+    const { affected } = plan(input);
+    const built = buildResolution(affected, { action: "reassign", toMemberId: "C" }, input);
+    expect(built).toMatchObject({ toMemberScope: "leave_days", removeLeaveMember: false });
+  });
+
   it("reassign: refuses someone who is not in the fresh pool", () => {
     const input = scenario();
     const { affected } = plan(input);

@@ -422,21 +422,24 @@ describe("time-off lifecycle", () => {
       return res;
     };
     const listSql = () => String(query.mock.calls[query.mock.calls.length - 1][0]);
+    const listParams = () => query.mock.calls[query.mock.calls.length - 1][1];
 
     it("returns approved rows only unless asked otherwise", async () => {
       await list({});
 
-      expect(listSql()).toContain("mto.status IN ('approved')");
+      expect(listSql()).toContain("mto.status = ANY($2::text[])");
+      expect(listParams()[1]).toEqual(["approved"]);
     });
 
     it.each([
-      ["all", "'pending', 'approved', 'rejected', 'cancelled'"],
-      ["pending", "'pending'"],
-      ["pending, approved", "'pending', 'approved'"],
+      ["all", ["pending", "approved", "rejected", "cancelled"]],
+      ["pending", ["pending"]],
+      ["pending, approved", ["pending", "approved"]],
     ])("honours status=%s", async (status, expected) => {
       await list({ status });
 
-      expect(listSql()).toContain(`mto.status IN (${expected})`);
+      expect(listSql()).toContain("mto.status = ANY($2::text[])");
+      expect(listParams()[1]).toEqual(expected);
     });
 
     it.each(["bogus", "approved') OR 1=1 --", "pending,,bogus"])("rejects the status %p and never builds SQL from it", async status => {
@@ -460,8 +463,8 @@ describe("time-off lifecycle", () => {
       await list({ status: "all" }, member);
 
       const [sql, params] = query.mock.calls[query.mock.calls.length - 1];
-      expect(sql).toContain("AND mto.team_member_id = $2");
-      expect(params).toEqual(["org-1", "member-member"]);
+      expect(sql).toContain("AND mto.team_member_id = $3");
+      expect(params).toEqual(["org-1", ["pending", "approved", "rejected", "cancelled"], "member-member"]);
     });
   });
 });
