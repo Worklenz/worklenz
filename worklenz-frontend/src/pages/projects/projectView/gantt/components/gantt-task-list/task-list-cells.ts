@@ -2,6 +2,7 @@
 // They read the same GanttTask fields the timeline bars use, so the cells and the bars
 // cannot disagree.
 import type { GanttTask } from '../../types/gantt-types';
+import { toIntlLocale } from '../../utils/intl-locale';
 
 export const EMPTY_CELL = '–';
 export const MAX_VISIBLE_ASSIGNEES = 3;
@@ -26,7 +27,7 @@ export const formatStartDate = (
 ): string => {
   const date = getDisplayDate(task);
   if (!date) return EMPTY_CELL;
-  return new Intl.DateTimeFormat(locale || undefined, {
+  return new Intl.DateTimeFormat(toIntlLocale(locale), {
     day: 'numeric',
     month: 'short',
     year: 'numeric',

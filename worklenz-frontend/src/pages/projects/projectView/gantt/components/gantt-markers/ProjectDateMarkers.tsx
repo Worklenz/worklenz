@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { theme } from '@/shared/antd-imports';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useGanttContext } from '../../context/gantt-context';
+import { toIntlLocale } from '../../utils/intl-locale';
 import {
   MARKER_ROW_HEIGHT,
   ProjectDateMarker,
@@ -23,7 +24,7 @@ export const useProjectDateMarkers = () => {
   const { timelineCalculator } = useGanttContext();
   const startValue = useAppSelector(state => state.projectReducer?.project?.start_date);
   const endValue = useAppSelector(state => state.projectReducer?.project?.end_date);
-  const locale = i18n.language;
+  const locale = toIntlLocale(i18n.language);
 
   return useMemo(() => {
     const startDate = parseProjectDate(startValue);
