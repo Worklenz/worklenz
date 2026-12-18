@@ -58,6 +58,12 @@ import {
   latestUpdatedProjectIds,
   projectsForAnalyticsChart,
 } from '@/lib/reporting/analytics-chart-projects';
+import {
+  computeBudgetTotals,
+  formatMoney as fmtMoney,
+  perCurrencyLines,
+  type RatesStatus,
+} from '@/lib/reporting/budget-tracking-totals';
 import { buildAnalyticsScheduleFilters } from '@/lib/reporting/analytics-schedule-filters';
 import { downloadBlob, downloadText } from '@/lib/reporting/download-file';
 import { analyticsDisplayText } from '@/lib/reporting/analytics-display-text';
@@ -72,11 +78,6 @@ import type { ITeamMemberViewModel } from '@/types/teamMembers/teamMembersGetRes
 
 const { Text } = Typography;
 
-const fmtMoney = (value: number, currency = 'USD'): string =>
-  `${currency.toUpperCase()} ${new Intl.NumberFormat('en-US', {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(value)}`;
 
 export interface BudgetTrackingPageProps {
   customTemplateId?: string;
@@ -220,6 +221,12 @@ const BudgetTrackingPage: React.FC<BudgetTrackingPageProps> = ({
     rates: Record<string, number>;
   } | null>(null);
   const exchangeRates = ratesState?.base === baseCurrency ? ratesState.rates : null;
+  const [ratesFailedFor, setRatesFailedFor] = useState<string | null>(null);
+  const ratesStatus: RatesStatus = exchangeRates
+    ? 'ready'
+    : ratesFailedFor === baseCurrency
+      ? 'failed'
+      : 'loading';
 
   useEffect(() => {
     void dispatch(fetchOrgConfig());
@@ -232,58 +239,36 @@ const BudgetTrackingPage: React.FC<BudgetTrackingPageProps> = ({
       .then(res => {
         if (!cancelled && res.done && res.body?.rates) {
           setRatesState({ base: baseCurrency, rates: res.body.rates });
+        } else if (!cancelled) {
+          setRatesFailedFor(baseCurrency);
         }
       })
       .catch(() => {
-        // Fall back to unconverted project-currency totals below.
+        // Mixed-currency totals are shown per currency (never summed) below.
+        if (!cancelled) setRatesFailedFor(baseCurrency);
       });
     return () => {
       cancelled = true;
     };
   }, [baseCurrency]);
 
-  const fallbackCurrency = useMemo(() => {
-    const withBudget = data?.projects.find(p => p.has_budget);
-    return withBudget?.currency || data?.projects[0]?.currency || 'USD';
-  }, [data]);
-
-  /** Converted totals in base currency; null until rates load (then server totals are used). */
-  const converted = useMemo(() => {
-    if (!data || !exchangeRates) return null;
-    // Projects whose currency has no rate are excluded (never treated as 1:1) and reported.
-    const missing = new Set<string>();
-    let budget = 0;
-    let spent = 0;
-    for (const p of data.projects) {
-      if (!p.has_budget) continue;
-      const from = (p.currency || 'USD').toUpperCase();
-      let factor = 1;
-      if (from !== baseCurrency) {
-        const rate = exchangeRates[from];
-        if (!rate) {
-          missing.add(from);
-          continue;
-        }
-        factor = 1 / rate;
-      }
-      budget += p.budget * factor;
-      spent += p.spent * factor;
-    }
-    const kpis: BudgetTrackingKpis = {
-      total_budget: budget,
-      spent,
-      remaining: budget - spent,
-      over_budget_count: data.kpis.over_budget_count,
-      utilization_pct: budget > 0 ? Math.round((spent / budget) * 100) : 0,
-    };
-    return { kpis, missingCurrencies: Array.from(missing).sort() };
-  }, [data, exchangeRates, baseCurrency]);
-
-  const convertedKpis = converted?.kpis ?? null;
-  const missingCurrencies = converted?.missingCurrencies ?? [];
-
-  const displayKpis = convertedKpis ?? data?.kpis ?? null;
-  const displayCurrency = convertedKpis ? baseCurrency : fallbackCurrency;
+  const totals = useMemo(
+    () =>
+      data
+        ? computeBudgetTotals(data.projects, data.kpis, baseCurrency, exchangeRates, ratesStatus)
+        : null,
+    [data, baseCurrency, exchangeRates, ratesStatus]
+  );
+  const missingCurrencies = totals?.missingCurrencies ?? [];
+  const missingRatesText = t('btMissingRates', {
+    defaultValue:
+      'No exchange rate for {{currencies}}; projects in these currencies are excluded from the totals below.',
+    currencies: missingCurrencies.join(', '),
+  });
+  const mixedNoRatesText = t('btMixedNoRates', {
+    defaultValue:
+      'Exchange rates are unavailable, so totals are shown separately per currency instead of being added together.',
+  });
 
   const loadTeams = useCallback(async () => {
     setFiltersLoading(true);
@@ -472,12 +457,22 @@ const BudgetTrackingPage: React.FC<BudgetTrackingPageProps> = ({
         return;
       }
       if (format === 'pdf') {
+        if (!totals) return;
+        const pdfMoney = (field: 'total_budget' | 'spent' | 'remaining') =>
+          totals.mode === 'single'
+            ? fmtMoney(totals.kpis[field], totals.currency)
+            : perCurrencyLines(totals.byCurrency, field).join(' + ');
+        const pdfNotes = [
+          missingCurrencies.length > 0 ? missingRatesText : null,
+          totals.mode === 'per-currency' ? mixedNoRatesText : null,
+        ].filter((n): n is string => Boolean(n));
         const png = chartRef.current?.toPngDataUrl();
         await downloadAnalyticsBrandedPdf({
           title,
           filename: `budget-tracking-${stamp}.pdf`,
           logoUrl: resolveAnalyticsPdfLogoUrl(teamsList, session?.team_id),
-          filterDetails: buildAnalyticsPdfFilterDetails({
+          filterDetails: [
+            buildAnalyticsPdfFilterDetails({
             datePreset,
             customRange,
             dateFrom: dateBounds.date_from,
@@ -487,6 +482,10 @@ const BudgetTrackingPage: React.FC<BudgetTrackingPageProps> = ({
             selectedTeamIds,
             selectedMemberIds,
           }),
+            ...pdfNotes,
+          ]
+            .filter(Boolean)
+            .join(' · '),
           chartPngDataUrl: png,
           chartTitle: baseTitle,
           tableRows: [
@@ -516,7 +515,7 @@ const BudgetTrackingPage: React.FC<BudgetTrackingPageProps> = ({
           kpis: [
             {
               label: t('btStatTotalBudget', { defaultValue: 'Total budget' }),
-              value: fmtMoney((displayKpis ?? data.kpis).total_budget, displayCurrency),
+              value: pdfMoney('total_budget'),
               sub: t('btStatTotalBudgetSub', {
                 defaultValue: 'across projects with a budget',
               }),
@@ -524,18 +523,18 @@ const BudgetTrackingPage: React.FC<BudgetTrackingPageProps> = ({
             },
             {
               label: t('btStatSpent', { defaultValue: 'Spent' }),
-              value: fmtMoney((displayKpis ?? data.kpis).spent, displayCurrency),
+              value: pdfMoney('spent'),
               sub: t('btStatSpentSub', {
                 defaultValue: '{{pct}}% of budget used',
-                pct: (displayKpis ?? data.kpis).utilization_pct,
+                pct: totals!.kpis.utilization_pct,
               }),
               tone: '#faad14',
             },
             {
               label: t('btStatRemaining', { defaultValue: 'Remaining' }),
-              value: fmtMoney((displayKpis ?? data.kpis).remaining, displayCurrency),
+              value: pdfMoney('remaining'),
               sub: t('statProjects', { defaultValue: 'projects' }),
-              tone: (displayKpis ?? data.kpis).remaining < 0 ? '#ff4d4f' : '#52c41a',
+              tone: totals!.kpis.remaining < 0 ? '#ff4d4f' : '#52c41a',
             },
             {
               label: t('btStatOverBudget', { defaultValue: 'Over budget' }),
@@ -613,17 +612,15 @@ const BudgetTrackingPage: React.FC<BudgetTrackingPageProps> = ({
       <Space direction="vertical" size={16} style={{ width: '100%' }}>
         {missingCurrencies.length > 0 && (
           <Text type="warning" style={{ fontSize: 12 }}>
-            {t('btMissingRates', {
-              defaultValue:
-                'No exchange rate for {{currencies}}; projects in these currencies are excluded from the totals below.',
-              currencies: missingCurrencies.join(', '),
-            })}
+            {missingRatesText}
           </Text>
         )}
-        <BudgetTrackingKpiTiles
-          kpis={displayKpis ?? data.kpis}
-          currency={displayCurrency}
-        />
+        {totals?.mode === 'per-currency' && ratesStatus === 'failed' && (
+          <Text type="warning" style={{ fontSize: 12 }}>
+            {mixedNoRatesText}
+          </Text>
+        )}
+        {totals && <BudgetTrackingKpiTiles totals={totals} />}
         <ChartTableWrapper
           chartTitle={title}
           chart={

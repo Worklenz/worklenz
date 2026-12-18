@@ -501,6 +501,8 @@
   "btStatOverBudget": "Über Budget",
   "btStatTotalBudgetSub": "projektübergreifend mit einem Budget",
   "btMissingRates": "Kein Wechselkurs für {{currencies}}; Projekte in diesen Währungen sind von den untenstehenden Summen ausgeschlossen.",
+  "btMixedNoRates": "Exchange rates are unavailable, so totals are shown separately per currency instead of being added together.",
+  "btStatPerCurrencySub": "per currency, not converted",
   "btStatSpentSub": "{{pct}} % genutzt",
   "btStatRemainingSub": "Budget übrig",
   "btStatRemainingOverSub": "insgesamt über dem Budget",

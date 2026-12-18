@@ -2,13 +2,16 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { theme } from '@/shared/antd-imports';
 import { useAppSelector } from '@/hooks/useAppSelector';
-import type { BudgetTrackingKpis } from '@/types/reporting/analytics-budget-tracking.types';
+import {
+  formatMoney,
+  perCurrencyLines,
+  type BudgetTotals,
+} from '@/lib/reporting/budget-tracking-totals';
 import { MetricCalcHint } from '../MetricCalcHint';
 import './budget-tracking-kpi-tiles.css';
 
 interface BudgetTrackingKpiTilesProps {
-  kpis: BudgetTrackingKpis;
-  currency?: string;
+  totals: BudgetTotals;
 }
 
 const TONES = {
@@ -19,16 +22,15 @@ const TONES = {
   ok: '#52c41a',
 } as const;
 
-const fmtMoney = (value: number, currency = 'USD'): string =>
-  `${currency.toUpperCase()} ${new Intl.NumberFormat('en-US', {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(value)}`;
-
 export const BudgetTrackingKpiTiles: React.FC<BudgetTrackingKpiTilesProps> = ({
-  kpis,
-  currency = 'USD',
+  totals,
 }) => {
+  const kpis = totals.kpis;
+  const money = (field: 'total_budget' | 'spent' | 'remaining'): string[] =>
+    totals.mode === 'single'
+      ? [formatMoney(kpis[field], totals.currency)]
+      : perCurrencyLines(totals.byCurrency, field);
+  const multi = totals.mode === 'per-currency';
   const { t } = useTranslation('reporting-analytics');
   const { token } = theme.useToken();
   const themeMode = useAppSelector(state => state.themeReducer.mode);
@@ -40,7 +42,7 @@ export const BudgetTrackingKpiTiles: React.FC<BudgetTrackingKpiTilesProps> = ({
     {
       key: 'budget',
       label: t('btStatTotalBudget', { defaultValue: 'Total budget' }),
-      value: fmtMoney(kpis.total_budget, currency),
+      value: money('total_budget'),
       sub: t('btStatTotalBudgetSub', { defaultValue: 'across projects with a budget' }),
       tone: TONES.budget,
       tooltip: t('btCalcTotalBudget', {
@@ -50,11 +52,13 @@ export const BudgetTrackingKpiTiles: React.FC<BudgetTrackingKpiTilesProps> = ({
     {
       key: 'spent',
       label: t('btStatSpent', { defaultValue: 'Spent' }),
-      value: fmtMoney(kpis.spent, currency),
-      sub: t('btStatSpentSub', {
-        defaultValue: '{{pct}}% utilized',
-        pct: kpis.utilization_pct,
-      }),
+      value: money('spent'),
+      sub: multi
+        ? t('btStatPerCurrencySub', { defaultValue: 'per currency, not converted' })
+        : t('btStatSpentSub', {
+            defaultValue: '{{pct}}% utilized',
+            pct: kpis.utilization_pct,
+          }),
       tone: TONES.spent,
       tooltip: t('btCalcSpent', {
         defaultValue:
@@ -64,12 +68,15 @@ export const BudgetTrackingKpiTiles: React.FC<BudgetTrackingKpiTilesProps> = ({
     {
       key: 'remaining',
       label: t('btStatRemaining', { defaultValue: 'Remaining' }),
-      value: fmtMoney(kpis.remaining, currency),
+      value: money('remaining'),
       sub:
         kpis.remaining < 0
           ? t('btStatRemainingOverSub', { defaultValue: 'over budget overall' })
           : t('btStatRemainingSub', { defaultValue: 'budget left' }),
-      tone: kpis.remaining < 0 ? TONES.over : TONES.remaining,
+      tone:
+        (multi ? totals.byCurrency.some(c => c.remaining < 0) : kpis.remaining < 0)
+          ? TONES.over
+          : TONES.remaining,
       tooltip: t('btCalcRemaining', {
         defaultValue: 'Total budget − spent. Negative means overall spend exceeds budget.',
       }),
@@ -77,7 +84,7 @@ export const BudgetTrackingKpiTiles: React.FC<BudgetTrackingKpiTilesProps> = ({
     {
       key: 'over',
       label: t('btStatOverBudget', { defaultValue: 'Over budget' }),
-      value: String(kpis.over_budget_count),
+      value: [String(kpis.over_budget_count)],
       sub:
         kpis.over_budget_count > 0
           ? t('btStatOverBudgetSub', { defaultValue: 'projects over budget' })
@@ -107,7 +114,9 @@ export const BudgetTrackingKpiTiles: React.FC<BudgetTrackingKpiTilesProps> = ({
             <MetricCalcHint title={tile.tooltip} color={muted} />
           </div>
           <div className="bt-kpi-tile__value" style={{ color: tile.tone }}>
-            {tile.value}
+            {tile.value.map(line => (
+              <div key={line}>{line}</div>
+            ))}
           </div>
           <div className="bt-kpi-tile__sub" style={{ color: muted }}>
             {tile.sub}
