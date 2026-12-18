@@ -22,6 +22,8 @@ import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useAuthService } from '@/hooks/useAuth';
 import { reportingApiService } from '@/api/reporting/reporting.api.service';
+import { currencyRatesApiService } from '@/api/settings/currency-rates/currency-rates.api.service';
+import { fetchOrgConfig } from '@/features/org-config/org-config.slice';
 import { analyticsBudgetTrackingApiService } from '@/api/reporting/analytics-budget-tracking.api.service';
 import { currencyRatesApiService } from '@/api/settings/currency-rates/currency-rates.api.service';
 import { fetchOrgConfig } from '@/features/org-config/org-config.slice';
@@ -70,12 +72,19 @@ import {
   latestUpdatedProjectIds,
   projectsForAnalyticsChart,
 } from '@/lib/reporting/analytics-chart-projects';
+import {
+  computeBudgetTotals,
+  formatMoney as fmtMoney,
+  perCurrencyLines,
+  type RatesStatus,
+} from '@/lib/reporting/budget-tracking-totals';
 import { buildAnalyticsScheduleFilters } from '@/lib/reporting/analytics-schedule-filters';
 import { downloadBlob, downloadText } from '@/lib/reporting/download-file';
 import { analyticsDisplayText } from '@/lib/reporting/analytics-display-text';
 import { BOUNDED_ANALYTICS_DATE_PRESETS, resolveAnalyticsDateBounds } from '@/utils/date-presets';
 import type {
   BudgetTrackingFilters,
+  BudgetTrackingKpis,
   BudgetTrackingSeriesResponse,
 } from '@/types/reporting/analytics-budget-tracking.types';
 import type { AnalyticsReportTemplate } from '@/types/reporting/analytics-velocity.types';
@@ -244,8 +253,8 @@ const BudgetTrackingPage: React.FC<BudgetTrackingPageProps> = ({
   const currencyRatesLoading = ratesRequired && !hasCurrentCurrencyRatesResult;
   const convertedData = useMemo(
     () =>
-      isOrgConfigReady && matchingData && currencyRates
-        ? convertBudgetTrackingSeries(matchingData, displayCurrency, currencyRates)
+      data
+        ? computeBudgetTotals(data.projects, data.kpis, baseCurrency, exchangeRates, ratesStatus)
         : null,
     [isOrgConfigReady, matchingData, currencyRates, displayCurrency]
   );
@@ -515,6 +524,15 @@ const BudgetTrackingPage: React.FC<BudgetTrackingPageProps> = ({
         return;
       }
       if (format === 'pdf') {
+        if (!totals) return;
+        const pdfMoney = (field: 'total_budget' | 'spent' | 'remaining') =>
+          totals.mode === 'single'
+            ? fmtMoney(totals.kpis[field], totals.currency)
+            : perCurrencyLines(totals.byCurrency, field).join(' + ');
+        const pdfNotes = [
+          missingCurrencies.length > 0 ? missingRatesText : null,
+          totals.mode === 'per-currency' ? mixedNoRatesText : null,
+        ].filter((n): n is string => Boolean(n));
         const png = chartRef.current?.toPngDataUrl();
         await downloadAnalyticsBrandedPdf({
           title,
