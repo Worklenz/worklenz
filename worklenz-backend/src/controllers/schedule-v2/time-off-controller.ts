@@ -4,7 +4,6 @@ import { IWorkLenzRequest } from "../../interfaces/worklenz-request";
 import { IWorkLenzResponse } from "../../interfaces/worklenz-response";
 import { ServerResponse } from "../../models/server-response";
 import WorklenzControllerBase from "../worklenz-controller-base";
-import { isOrgOwnerOrAdmin } from "../../shared/team-permissions";
 import { log_error } from "../../shared/utils";
 import {
     notifyApproversOfRequest,
@@ -88,6 +87,10 @@ const parseStatusFilter = (raw?: string): TimeOffStatus[] | null => {
     return Array.from(new Set(requested)) as TimeOffStatus[];
 };
 
+// Not isOrgOwnerOrAdmin: it trusts session is_admin, which is roles.admin_role and is TRUE for Team Leads.
+const isTimeOffApprover = (user: IWorkLenzRequest["user"], actorIsAdmin: boolean): boolean =>
+    Boolean(user?.owner || actorIsAdmin);
+
 export default class TimeOffController extends WorklenzControllerBase {
     private static async getOrganizationId(userId?: string, ownerId?: string): Promise<string | null> {
         const orgResult = await db.query(
@@ -133,7 +136,7 @@ export default class TimeOffController extends WorklenzControllerBase {
         const actor = await TimeOffController.getActorContext(user.id, user.team_id);
         if (!actor?.actor_team_member_id) return null;
 
-        return { organizationId, actor, isApprover: isOrgOwnerOrAdmin(user, actor.is_admin) };
+        return { organizationId, actor, isApprover: isTimeOffApprover(user, actor.is_admin) };
     }
 
     private static validateTimeOffPayload(payload: {
@@ -266,7 +269,7 @@ export default class TimeOffController extends WorklenzControllerBase {
         if (!actor?.actor_team_member_id) {
             return res.status(400).send(new ServerResponse(false, null, "Missing team member context"));
         }
-        const caller: ICaller = { organizationId, actor, isApprover: isOrgOwnerOrAdmin(req.user, actor.is_admin) };
+        const caller: ICaller = { organizationId, actor, isApprover: isTimeOffApprover(req.user, actor.is_admin) };
 
         if (teamMemberId) {
             const canView = await TimeOffController.canAccessTargetMember(caller, teamMemberId);
@@ -830,7 +833,7 @@ export default class TimeOffController extends WorklenzControllerBase {
 
         const scopeParams: any[] = [organizationId, startDate, endDate];
         let scopeFilter = "";
-        if (!isOrgOwnerOrAdmin(req.user, actor.is_admin)) {
+        if (!isTimeOffApprover(req.user, actor.is_admin)) {
             scopeParams.push(actor.actor_team_member_id);
             scopeFilter = ` AND tm.id = $4::UUID`;
         }

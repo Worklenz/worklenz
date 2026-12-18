@@ -103,6 +103,19 @@ describe("time-off permissions", () => {
       expect(ran("team_lead_managed_members")).toBe(false);
     });
 
+    it("does not let a Team Lead through on the session is_admin flag (roles.admin_role is TRUE for Team Leads)", async () => {
+      mockActor("Team Lead", "lead-member", false);
+
+      await TimeOffController.getTimeOff(
+        { query: {}, user: { ...teamLead, is_admin: true } } as any,
+        response() as any
+      );
+
+      const [sql, params] = lastListQuery();
+      expect(sql).toContain("AND mto.team_member_id = $3");
+      expect(params).toEqual(["org-1", ["approved"], "lead-member"]);
+    });
+
     it("limits a member's list to their own rows", async () => {
       mockActor("Member", "member-1");
 
