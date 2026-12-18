@@ -244,7 +244,7 @@ export default class TaskWorklogController extends WorklenzControllerBase {
 
       if (!check.allowed) {
         await client.query("ROLLBACK");
-      discardPendingAuditMirrors(client);
+        discardPendingAuditMirrors(client);
         const remainingHours = Math.floor((check.remainingSeconds || 0) / 3600);
         const remainingMins = Math.round(((check.remainingSeconds || 0) % 3600) / 60);
         const remainingStr = `${remainingHours}h ${remainingMins}m`;
@@ -451,7 +451,7 @@ export default class TaskWorklogController extends WorklenzControllerBase {
       const lockedLog = logRes.rows[0];
       if (!lockedLog) {
         await client.query("ROLLBACK");
-      discardPendingAuditMirrors(client);
+        discardPendingAuditMirrors(client);
         return res
           .status(404)
           .send(new ServerResponse(false, null, "Time log was not found."));
@@ -477,7 +477,7 @@ export default class TaskWorklogController extends WorklenzControllerBase {
         });
         if (!moveAccess.ok) {
           await client.query("ROLLBACK");
-      discardPendingAuditMirrors(client);
+          discardPendingAuditMirrors(client);
           return res
             .status(moveAccess.status)
             .send(new ServerResponse(false, null, moveAccess.message));
@@ -503,7 +503,7 @@ export default class TaskWorklogController extends WorklenzControllerBase {
 
       if (!check.allowed) {
         await client.query("ROLLBACK");
-      discardPendingAuditMirrors(client);
+        discardPendingAuditMirrors(client);
         const remainingHours = Math.floor((check.remainingSeconds || 0) / 3600);
         const remainingMins = Math.round(((check.remainingSeconds || 0) % 3600) / 60);
         const remainingStr = `${remainingHours}h ${remainingMins}m`;
@@ -684,7 +684,7 @@ export default class TaskWorklogController extends WorklenzControllerBase {
       const originalLog = lockRes.rows[0];
       if (!originalLog) {
         await client.query("ROLLBACK");
-      discardPendingAuditMirrors(client);
+        discardPendingAuditMirrors(client);
         return res.status(403).send(
           new ServerResponse(false, null, "You can only edit your own time entries.")
         );
@@ -707,7 +707,7 @@ export default class TaskWorklogController extends WorklenzControllerBase {
       );
       if (!check.allowed) {
         await client.query("ROLLBACK");
-      discardPendingAuditMirrors(client);
+        discardPendingAuditMirrors(client);
         const remainingHours = Math.floor((check.remainingSeconds || 0) / 3600);
         const remainingMins = Math.round(((check.remainingSeconds || 0) % 3600) / 60);
         const remainingStr = `${remainingHours}h ${remainingMins}m`;
@@ -861,7 +861,7 @@ export default class TaskWorklogController extends WorklenzControllerBase {
       await client.query("BEGIN");
 
       const lockResult = await client.query(
-        `SELECT twl.task_id, twl.user_id
+        `SELECT twl.task_id, twl.user_id, twl.time_spent
          FROM task_work_log AS twl
          WHERE twl.id = $1
            AND ${timeLogModifiableByUser(2, 3, 4)}
@@ -871,7 +871,7 @@ export default class TaskWorklogController extends WorklenzControllerBase {
       const originalLog = lockResult.rows[0];
       if (!originalLog) {
         await client.query("ROLLBACK");
-      discardPendingAuditMirrors(client);
+        discardPendingAuditMirrors(client);
         return res.status(403).send(
           new ServerResponse(false, null, "You can only edit your own time entries.")
         );
@@ -902,7 +902,7 @@ export default class TaskWorklogController extends WorklenzControllerBase {
 
       if (!check.allowed) {
         await client.query("ROLLBACK");
-      discardPendingAuditMirrors(client);
+        discardPendingAuditMirrors(client);
         const remainingHours = Math.floor((check.remainingSeconds || 0) / 3600);
         const remainingMins = Math.round(((check.remainingSeconds || 0) % 3600) / 60);
         const remainingStr = `${remainingHours}h ${remainingMins}m`;
@@ -947,6 +947,26 @@ export default class TaskWorklogController extends WorklenzControllerBase {
           segment2.formatted_start,
         ]
       );
+
+      // Audit: the original row shrinks to segment 1, and segment 2 is a new entry.
+      await logTimeLogActivity({
+        task_id: originalTaskId,
+        user_id: req.user?.id,
+        team_id: req.user?.team_id,
+        log_type: IActivityLogChangeType.UPDATE,
+        old_value: originalLog.time_spent,
+        new_value: segment1.seconds_spent,
+        client,
+      });
+      await logTimeLogActivity({
+        task_id: originalTaskId,
+        user_id: req.user?.id,
+        team_id: req.user?.team_id,
+        log_type: IActivityLogChangeType.CREATE,
+        old_value: null,
+        new_value: segment2.seconds_spent,
+        client,
+      });
 
       await client.query("COMMIT");
       flushPendingAuditMirrors(client);

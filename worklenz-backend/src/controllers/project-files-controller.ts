@@ -330,7 +330,7 @@ export default class ProjectFilesController extends WorklenzControllerBase {
 
     const result = await db.query(
       `DELETE FROM project_files
-       WHERE pf.id = $1
+       WHERE id = $1
          AND project_id = $2
          AND team_id = $3
          AND status = 'active'
