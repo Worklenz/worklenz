@@ -196,7 +196,10 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
             label: t('loggedTime'),
             data: dataValues,
             backgroundColor: colors,
-            barThickness: 40,
+            // Capped, not fixed: a fixed thickness fills the row and leaves no gap between members.
+            maxBarThickness: 40,
+            barPercentage: 0.8,
+            categoryPercentage: 0.9,
           },
         ],
       }),
@@ -666,7 +669,9 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
             label: t('loggedTime'),
             data: fullValues,
             backgroundColor: fullColors,
-            barThickness: 40,
+            maxBarThickness: 40,
+            barPercentage: 0.8,
+            categoryPercentage: 0.9,
           }],
         },
         options: {

@@ -17,6 +17,7 @@ import { sendEmail } from "../shared/email";
 import { buildReceiptPdf } from "../shared/pdf";
 import { withTeamSeatLock } from "../shared/team-seat-lock";
 import { createSeatCheckoutHold, releaseSeatCheckoutHold } from "../shared/seat-checkout-hold";
+import { emitOrgEntitlementsUpdated } from "../shared/entitlements/entitlements-events";
 
 interface IDirectPaySessionOwner {
   userId: string | null;
@@ -1157,6 +1158,8 @@ export default class BillingController extends WorklenzControllerBase {
     } finally {
       if (seatHoldId) {
         await releaseSeatCheckoutHold(seatHoldId, ownerId as string).catch(log_error);
+        // Activation sends no update of its own, so tabs that read the held cap refresh either way.
+        await emitOrgEntitlementsUpdated(ownerId as string, "seat_checkout_hold_released");
       }
     }
   }

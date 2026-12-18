@@ -42,6 +42,26 @@ const ALLOWED_SORT_FIELDS: Record<string, string> = {
 const MAX_PAGE_SIZE = 100;
 
 export default class ProjectFilesController extends WorklenzControllerBase {
+  /** Notify project-room clients that the files list changed so open Files tabs refresh live. */
+  private static async emitProjectFilesUpdated(projectId?: string) {
+    if (!projectId) return;
+    try {
+      const io = IO.getInstance();
+      if (!io) {
+        log_error(new Error(`PROJECT_FILES_UPDATED skipped: IO not initialized (project=${projectId})`));
+        return;
+      }
+      const payload = { project_id: projectId };
+      const roomSize = (await io.in(projectId).fetchSockets()).length;
+      // Emit once, by stable event *name* (not numeric enum index), so FE/BE stay in sync
+      // and clients don't receive duplicate invalidations per mutation.
+      io.to(projectId).emit("PROJECT_FILES_UPDATED", payload);
+      console.log(`[PROJECT_FILES_UPDATED] project=${projectId} roomSize=${roomSize}`);
+    } catch (e) {
+      log_error(e);
+    }
+  }
+
   @HandleExceptions()
   public static async upload(
     req: IWorkLenzRequest,
@@ -301,7 +321,12 @@ export default class ProjectFilesController extends WorklenzControllerBase {
     const replacementKey = await getReplacementObjectKey(file.id);
     const keyToUse = replacementKey ?? ((await objectExists(newKey)) ? newKey : legacyKey);
 
-    const url = await createPresignedUrlWithClient(keyToUse, file.name);
+    const url = await createPresignedUrlWithClient(
+      keyToUse,
+      file.name,
+      3600,
+      req.query.inline === "true",
+    );
 
     return res
       .status(200)
@@ -354,6 +379,8 @@ export default class ProjectFilesController extends WorklenzControllerBase {
 
     void deleteObject(storageKey);
     replacementKeys.forEach((key) => void deleteObject(key));
+
+    void ProjectFilesController.emitProjectFilesUpdated(projectId);
 
     return res
       .status(200)

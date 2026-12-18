@@ -442,7 +442,7 @@ export const AiAssistantsSettings: React.FC = () => {
           <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
             {t('subtitle', {
               defaultValue:
-                'Connect Claude, Cursor, ChatGPT, and other MCP-compatible AI assistants to your Worklenz workspace.',
+                'Connect Claude, ChatGPT, and other MCP-compatible AI assistants to your Worklenz workspace.',
             })}
           </Typography.Paragraph>
         </div>
@@ -594,6 +594,7 @@ export const AiAssistantsSettings: React.FC = () => {
           onCopyName={name => void copyText(name, snippetCopied)}
           onCopySnippet={(client, snippet) => void handleCopySnippet(client, snippet)}
           newConnection={newConnection}
+          existingConnections={data?.my_connections}
           onSelectClient={client =>
             trackMixpanelEvent(evt_mcp_setup_guide_client_select, { client })
           }

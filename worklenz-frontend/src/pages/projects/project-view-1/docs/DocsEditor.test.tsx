@@ -14,9 +14,11 @@ import { ISectionDocument } from '@/types/project/project-documents.types';
 import DocsEditor from './DocsEditor';
 import { releaseDocsEditors } from './docs-editor-release';
 
-vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (_key: string, options: { defaultValue: string }) => options.defaultValue }),
-}));
+// Like i18next, `t` keeps its identity; a new one each render would loop the editor effect.
+vi.mock('react-i18next', () => {
+  const t = (_key: string, options: { defaultValue: string }) => options.defaultValue;
+  return { useTranslation: () => ({ t }) };
+});
 vi.mock('@/api/projects/comments/project-comments.api.service', () => ({ projectCommentsApiService: { getMentionMembers: vi.fn() } }));
 vi.mock('@/api/tasks/tasks.api.service', () => ({ tasksApiService: { searchTask: vi.fn() } }));
 // jsdom has no layout. Keep selection-driven visibility while omitting floating-ui positioning.
@@ -646,7 +648,7 @@ describe.each([false, true])('phase 3 navigation with dark theme = %s', dark => 
     expect(editor.state.selection.$from.parent.type.name).toBe('heading');
   });
 
-  it('shows an outline empty state and keeps additional formatting available in a menu', async () => {
+  it('shows an outline empty state and applies strikethrough from the toolbar', async () => {
     render(<ExampleDocument dark={dark} />);
     fireEvent.click(screen.getByRole('button', { name: 'Document outline' }));
     expect(await screen.findByText('Add headings to navigate this page.')).toBeInTheDocument();
@@ -654,9 +656,9 @@ describe.each([false, true])('phase 3 navigation with dark theme = %s', dark => 
     const body = screen.getByLabelText('Page content');
     const editor = (body as HTMLElement & { editor: TiptapEditor }).editor;
     act(() => { editor.chain().focus().setTextSelection({ from: 1, to: 8 }).run(); });
-    await waitFor(() => expect(screen.getByRole('button', { name: 'More formatting' })).toBeEnabled());
-    fireEvent.click(screen.getByRole('button', { name: 'More formatting' }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Strikethrough' }));
+    const toolbar = within(document.querySelector<HTMLElement>('.docs-toolbar')!);
+    await waitFor(() => expect(toolbar.getByRole('button', { name: 'Strikethrough' })).toBeEnabled());
+    fireEvent.click(toolbar.getByRole('button', { name: 'Strikethrough' }));
     expect(body.querySelector('s')).toHaveTextContent('Project');
   });
 });

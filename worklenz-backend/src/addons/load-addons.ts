@@ -33,7 +33,11 @@ interface AddonLifecycle {
 const addonLifecycles: AddonLifecycle[] = [];
 const pendingStarts = new Map<AddonLifecycle, Promise<void>>();
 
+let addonWorkersStarted = false;
+
 export function startAddonWorkers(): void {
+  if (addonWorkersStarted) return;
+  addonWorkersStarted = true;
   for (const lifecycle of addonLifecycles) {
     pendingStarts.set(lifecycle, Promise.resolve().then(() => lifecycle.start()).catch(error => {
       console.error("[Addon] Worker startup failed:", error);
@@ -49,6 +53,7 @@ export const startAddonJobs = startAddonWorkers;
  * sees every resource `start` created.
  */
 export async function stopAddonWorkers(): Promise<void> {
+  addonWorkersStarted = false;
   await Promise.all(addonLifecycles.map(async lifecycle => {
     await pendingStarts.get(lifecycle);
     try {
@@ -63,15 +68,17 @@ export async function stopAddonWorkers(): Promise<void> {
  * Resolves the absolute directory path of an addon.
  */
 export function resolveAddonDir(addonId: string): string | null {
+  // The separate add-ons repository wins over a directly installed copy, matching
+  // the build, migration and frontend resolution.
   const candidates = [
-    path.resolve(process.cwd(), "addons", addonId),
-    path.resolve(process.cwd(), "../addons", addonId),
     path.resolve(process.cwd(), "../addons/worklenz-addons", addonId),
     path.resolve(process.cwd(), "addons/worklenz-addons", addonId),
-    path.resolve(__dirname, "../../../addons", addonId),
-    path.resolve(__dirname, "../../../../addons", addonId),
     path.resolve(__dirname, "../../../addons/worklenz-addons", addonId),
     path.resolve(__dirname, "../../../../addons/worklenz-addons", addonId),
+    path.resolve(process.cwd(), "addons", addonId),
+    path.resolve(process.cwd(), "../addons", addonId),
+    path.resolve(__dirname, "../../../addons", addonId),
+    path.resolve(__dirname, "../../../../addons", addonId),
   ];
 
   for (const candidate of candidates) {
