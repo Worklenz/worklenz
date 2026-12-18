@@ -645,20 +645,38 @@ export default class TimeOffController extends WorklenzControllerBase {
         // retirement of those choices are ONE transaction, and it holds the leave row lock that approve /
         // resolve also take: a resolve either sees the old dates and is retired with them, or waits and
         // sees the new dates. A failure rolls the edit back instead of acknowledging an unreconciled change.
-        const datesChanged = startDate !== existing.start_date || endDate !== existing.end_date;
-        const updated = await withTransaction(async client => {
-            await client.query(`SELECT 1 FROM member_time_off WHERE id = $1 FOR UPDATE`, [id]);
+        const outcome = await withTransaction(async client => {
+            // Read the stored range under the lock: the copy read earlier may be stale.
+            const locked = await client.query(
+                `SELECT status, TO_CHAR(start_date, 'YYYY-MM-DD') AS start_date, TO_CHAR(end_date, 'YYYY-MM-DD') AS end_date
+                 FROM member_time_off WHERE id = $1 FOR UPDATE`,
+                [id]
+            );
+            const current = locked.rows[0];
+            if (!current || current.status !== existing.status) return { conflict: true as const };
+
+            // Merge the submitted dates with the CURRENT ones and validate the resulting range.
+            const lockedStart: string = req.body.start_date !== undefined ? startDate : current.start_date;
+            const lockedEnd: string = req.body.end_date !== undefined ? endDate : current.end_date;
+            if (lockedEnd < lockedStart) return { invalidRange: true as const };
+
             const result = await client.query(updateQuery, params);
-            if (result.rows.length === 0) return null;
-            if (result.rows[0].status === "approved" && datesChanged) {
-                await deactivateStaleResolutions(client, id, startDate, endDate);
+            if (result.rows.length === 0) return { conflict: true as const };
+            const changed = lockedStart !== current.start_date || lockedEnd !== current.end_date;
+            if (result.rows[0].status === "approved" && changed) {
+                await deactivateStaleResolutions(client, id, lockedStart, lockedEnd);
             }
-            return result.rows[0];
+            return { row: result.rows[0], datesChanged: changed };
         });
 
-        if (!updated) {
+        if ("invalidRange" in outcome) {
+            return res.status(400).send(new ServerResponse(false, null, "End date must be on or after start date"));
+        }
+        if ("conflict" in outcome) {
             return res.status(409).send(new ServerResponse(false, null, "This entry was decided while you were editing it. Reload and try again."));
         }
+        const updated = outcome.row;
+        const datesChanged = outcome.datesChanged;
 
         await publishTimeOffChange({ kind: "decided", timeOffId: id });
         if (updated.status === "approved" && datesChanged) {
