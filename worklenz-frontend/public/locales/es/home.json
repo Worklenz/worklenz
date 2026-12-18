@@ -400,6 +400,7 @@
       "cancelled": "Tiempo libre cancelado",
       "keptMembers": "{{count}} miembros permanecen en su tarea porque registraron tiempo en ella.",
       "cancelError": "No se pudo cancelar este tiempo libre",
+      "previewError": "No se pudieron cargar los miembros añadidos para cubrir esta ausencia, por lo que aún no se puede cancelar.",
       "cancelTitle": "¿Cancelar este tiempo libre?",
       "cancelConfirm": "Cancelar tiempo libre",
       "back": "Volver",

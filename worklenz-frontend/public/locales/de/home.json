@@ -400,6 +400,7 @@
       "cancelled": "Urlaub abgesagt",
       "keptMembers": "{{count}} Mitglieder bleiben bei ihrer Aufgabe, weil sie dafür Zeit protokolliert haben.",
       "cancelError": "Diese freie Zeit konnte nicht storniert werden",
+      "previewError": "Die zur Vertretung hinzugefügten Mitglieder konnten nicht geladen werden, daher kann diese freie Zeit noch nicht storniert werden.",
       "cancelTitle": "Diese freie Zeit absagen?",
       "cancelConfirm": "Urlaub stornieren",
       "back": "Zurück",

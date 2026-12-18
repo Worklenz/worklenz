@@ -400,6 +400,7 @@
       "cancelled": "Time off cancelled",
       "keptMembers": "{{count}} member(s) stay on their task because they logged time on it.",
       "cancelError": "Could not cancel this time off",
+      "previewError": "Could not load the members added to cover this leave, so it cannot be cancelled yet.",
       "cancelTitle": "Cancel this time off?",
       "cancelConfirm": "Cancel time off",
       "back": "Back",

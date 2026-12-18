@@ -400,6 +400,7 @@
       "cancelled": "Folga cancelada",
       "keptMembers": "{{count}} membros permanecem em suas tarefas porque registraram tempo nela.",
       "cancelError": "Não foi possível cancelar este período de folga",
+      "previewError": "Não foi possível carregar os membros adicionados para cobrir esta folga, por isso ela ainda não pode ser cancelada.",
       "cancelTitle": "Cancelar esta folga?",
       "cancelConfirm": "Cancelar folga",
       "back": "Voltar",

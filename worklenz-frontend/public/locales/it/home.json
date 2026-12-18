@@ -400,6 +400,7 @@
       "cancelled": "Tempo libero annullato",
       "keptMembers": "I membri {{count}} rimangono impegnati nella loro attività perché hanno registrato del tempo su di essa.",
       "cancelError": "Impossibile annullare questo periodo di ferie",
+      "previewError": "Impossibile caricare i membri aggiunti per coprire questa assenza, quindi non può ancora essere annullata.",
       "cancelTitle": "Annullare questo periodo libero?",
       "cancelConfirm": "Annulla il tempo libero",
       "back": "Indietro",

@@ -400,6 +400,7 @@
       "cancelled": "Congé annulé",
       "keptMembers": "{{count}} membres restent sur leur tâche car ils y ont consacré du temps.",
       "cancelError": "Impossible d'annuler ce congé",
+      "previewError": "Impossible de charger les membres ajoutés pour couvrir ce congé, il ne peut donc pas encore être annulé.",
       "cancelTitle": "Annuler ce congé ?",
       "cancelConfirm": "Annuler un congé",
       "back": "Retour",

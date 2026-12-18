@@ -400,6 +400,7 @@
       "cancelled": "Urlop odwołany",
       "keptMembers": "{{count}} członkowie kontynuują swoje zadanie, ponieważ zarejestrowali na nim czas.",
       "cancelError": "Nie można anulować tego urlopu",
+      "previewError": "Nie można wczytać członków dodanych do zastępstwa, więc ten urlop nie może jeszcze zostać anulowany.",
       "cancelTitle": "Anulować ten czas wolny?",
       "cancelConfirm": "Anuluj czas wolny",
       "back": "Powrót",

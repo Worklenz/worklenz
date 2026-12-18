@@ -400,6 +400,7 @@
       "cancelled": "Koha e pushimit u anulua",
       "keptMembers": "Anëtar(ët) {{count}} qëndrojnë në detyrën e tire sepse kanë kohë në të.",
       "cancelError": "Kjo kohë pushimi nuk mund të anulohej",
+      "previewError": "Anëtarët e shtuar për të mbuluar këtë pushim nuk u ngarkuan, ndaj ai nuk mund të anulohet ende.",
       "cancelTitle": "Të anulohet kjo kohë pushimi?",
       "cancelConfirm": "Anulo pushimin",
       "back": "Kthehu",

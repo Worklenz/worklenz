@@ -400,6 +400,7 @@
       "cancelled": "休息时间取消",
       "keptMembers": "{{count}} 成员会继续执行自己的任务，因为他们记录了时间。",
       "cancelError": "无法取消本次休息",
+      "previewError": "无法加载为覆盖此次休息而添加的成员，因此暂时无法取消。",
       "cancelTitle": "取消这次休息吗？",
       "cancelConfirm": "取消休息时间",
       "back": "返回",
