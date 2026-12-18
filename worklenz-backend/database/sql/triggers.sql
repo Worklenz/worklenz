@@ -171,12 +171,16 @@ BEGIN
                WHERE id = (SELECT category_id FROM task_statuses WHERE id = NEW.status_id)
                  AND is_done IS TRUE))
     THEN
-        PERFORM pg_notify('db_task_status_changed', NEW.id::TEXT);
+        PERFORM pg_notify('db_task_status_changed', json_build_object(
+                'task_id', NEW.id,
+                'status_change_in_app', COALESCE(current_setting('worklenz.status_change_producer', true), 'off') = 'on'
+            )::text);
     END IF;
 
     RETURN NEW;
 END
 $$ LANGUAGE plpgsql;
+
 
 CREATE OR REPLACE TRIGGER tasks_task_subscriber_notify_done
     BEFORE UPDATE OF status_id

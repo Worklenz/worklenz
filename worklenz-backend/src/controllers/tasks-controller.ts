@@ -430,8 +430,13 @@ export default class TasksController extends TasksControllerBase {
       this.publishStatusChange(userId, req.params.id, guarded.change);
       rows = guarded.rows;
     } else {
-      await this.notifyStatusChange(userId, body.id, body.status_id);
-      rows = (await db.query(q, [JSON.stringify(body)])).rows;
+      const updatedTask = await this.inTransaction(async (client) => {
+        const change = await this.applyStatusChange(client, userId, req.params.id, body.status_id);
+        const updated = await client.query(q, [JSON.stringify(body)]);
+        return { change, rows: updated.rows };
+      });
+      this.publishStatusChange(userId, req.params.id, updatedTask?.change);
+      rows = updatedTask?.rows || [];
     }
 
     const [data] = rows;
@@ -550,7 +555,7 @@ export default class TasksController extends TasksControllerBase {
       );
     }
 
-    const validGroupTypes = ['status', 'priority', 'phase'];
+    const validGroupTypes = ["status", "priority", "phase"];
     if (!validGroupTypes.includes(group_type)) {
       return res.status(400).send(
         new ServerResponse(false, null, `Invalid group_type: ${group_type}`)
@@ -559,9 +564,9 @@ export default class TasksController extends TasksControllerBase {
 
     try {
       // For phase changes, use handle_on_task_phase_change to trigger cascade
-      if (group_type === 'phase') {
+      if (group_type === "phase") {
         // Convert group_value to UUID (or null if unmapping)
-        const newPhaseId = group_value === 'null' || !group_value ? null : group_value;
+        const newPhaseId = group_value === "null" || !group_value ? null : group_value;
 
         // Call handle_on_task_phase_change to update task AND cascade to subtasks
         const phaseChangeQ = `SELECT handle_on_task_phase_change($1, $2) AS result;`;
@@ -641,27 +646,37 @@ export default class TasksController extends TasksControllerBase {
       };
 
       // Set the appropriate field based on group_type
-      if (group_type === 'status') {
+      if (group_type === "status") {
         taskUpdateBody.status_id = group_value;
-      } else if (group_type === 'priority') {
+      } else if (group_type === "priority") {
         taskUpdateBody.priority_id = group_value;
       }
 
-      const result = await db.query(updateTaskQ, [JSON.stringify(taskUpdateBody)]);
-      const [data] = result.rows;
+      const updated = await this.inTransaction(async (client) => {
+        let change: any;
+        if (group_type === "status") {
+          // handle_on_task_status_change must read the pre-update status; update_task
+          // otherwise makes the transition look unchanged and suppresses recipients.
+          change = await this.applyStatusChange(client, userId, taskId, group_value);
+        }
 
-      if (group_type === 'status') {
-        await this.notifyStatusChange(userId, taskId, group_value);
+        const result = await client.query(updateTaskQ, [JSON.stringify(taskUpdateBody)]);
+        return { change, rows: result.rows };
+      });
+      const [data] = updated?.rows || [];
+
+      if (group_type === "status") {
+        this.publishStatusChange(userId, taskId, updated?.change);
         IO.getInstance()?.to(project_id).emit(SocketEvents.TASK_STATUS_CHANGE.toString(), data?.task);
-      } else if (group_type === 'priority') {
+      } else if (group_type === "priority") {
         IO.getInstance()?.to(project_id).emit(SocketEvents.TASK_PRIORITY_CHANGE.toString(), data?.task);
       }
 
       return res.status(200).send(new ServerResponse(true, { done: true }));
     } catch (error) {
-      log_error('Update Task Group Error:', error);
+      log_error("Update Task Group Error:", error);
       return res.status(500).send(
-        new ServerResponse(false, null, 'Failed to update task group')
+        new ServerResponse(false, null, "Failed to update task group")
       );
     }
   }
