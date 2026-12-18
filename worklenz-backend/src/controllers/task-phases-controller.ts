@@ -7,6 +7,7 @@ import WorklenzControllerBase from "./worklenz-controller-base";
 import HandleExceptions from "../decorators/handle-exceptions";
 import {TASK_STATUS_COLOR_ALPHA} from "../shared/constants";
 import {IO} from "../shared/io";
+import { emitProjectPhasesUpdated } from "../shared/project-phase-events";
 import {isValidUuid} from "../shared/validation-helpers";
 import {SocketEvents} from "../socket.io/events";
 import {
@@ -78,6 +79,9 @@ export default class TaskPhasesController extends WorklenzControllerBase {
     // Return the stored color with alpha appended — same as the GET endpoint —
     // so the modal and the task list always show the same color for a new phase.
     data.color_code = data.color_code + TASK_STATUS_COLOR_ALPHA;
+
+    // The INSERT above is autocommit, so it has committed by now.
+    emitProjectPhasesUpdated(req.query.id as string, "created", data.id);
 
     return res.status(200).send(new ServerResponse(true, data));
   }
@@ -279,6 +283,16 @@ export default class TaskPhasesController extends WorklenzControllerBase {
       }
     }
 
+    // Only a row that was really updated is announced (autocommit: already committed).
+    if (data) {
+      const renamed = typeof req.body.name === "string" && req.body.name.trim() !== "";
+      emitProjectPhasesUpdated(
+        req.query.id as string,
+        renamed && !hasStartDate && !hasEndDate && !hasGoal ? "renamed" : "updated",
+        req.params.id
+      );
+    }
+
     return res.status(200).send(new ServerResponse(true, data));
   }
 
@@ -310,6 +324,8 @@ export default class TaskPhasesController extends WorklenzControllerBase {
 
     const result = await db.query(q, [req.params.id, req.query.id, colorCode]);
     const [data] = result.rows;
+
+    if (data) emitProjectPhasesUpdated(req.query.id as string, "recolored", req.params.id);
 
     return res.status(200).send(new ServerResponse(true, data));
   }
@@ -372,6 +388,10 @@ export default class TaskPhasesController extends WorklenzControllerBase {
     const q = `SELECT handle_phase_sort_order($1);`;
     const result = await db.query(q, [JSON.stringify(body)]);
     const [data] = result.rows;
+
+    // handle_phase_sort_order is one statement, so the new order is committed here. Announce it
+    // before the audit-log step: that step is best effort and must not hold the refresh back.
+    emitProjectPhasesUpdated(body.project_id, "reordered");
 
     // ST-5: Log phase reorder to audit trail
     await this.logPhaseReorder(req, body);
@@ -512,6 +532,8 @@ export default class TaskPhasesController extends WorklenzControllerBase {
       RETURNING id
     `;
     const result = await db.query(q, [req.params.id, req.query.id]);
+    // Tasks that were in the phase fall back to "Unmapped" on the next fetch of each viewer.
+    if (result.rows[0]) emitProjectPhasesUpdated(req.query.id as string, "deleted", req.params.id);
     return res.status(200).send(new ServerResponse(true, result.rows[0]));
   }
 }

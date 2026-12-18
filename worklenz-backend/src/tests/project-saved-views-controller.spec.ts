@@ -68,11 +68,12 @@ const mockCreateClient = ({
       if (/SELECT id FROM projects WHERE id = \$1 FOR UPDATE/.test(sql)) {
         return Promise.resolve(createQueryResult(projectExists ? [{ id: PROJECT_ID }] : [], projectExists ? 1 : 0));
       }
-      if (/COUNT\(\*\)::INT AS total/.test(sql)) {
+      if (/COUNT\(\*\) FILTER \(WHERE base_view <> 'roadmap'\)::INT AS total/.test(sql)) {
         return Promise.resolve(
           createQueryResult([
             {
               total: currentCount,
+              roadmap_total: 0,
               max_order: maxOrder !== undefined ? maxOrder : currentCount - 1,
             },
           ])
@@ -114,13 +115,13 @@ describe("ProjectSavedViewsController.create", () => {
     const sql = sqlStatements(client);
     expect(sql).toContain("BEGIN");
     expect(sql.some(s => /SELECT id FROM projects WHERE id = \$1 FOR UPDATE/.test(s))).toBe(true);
-    expect(sql.some(s => /COUNT\(\*\)::INT AS total/.test(s))).toBe(true);
+    expect(sql.some(s => /COUNT\(\*\) FILTER \(WHERE base_view <> 'roadmap'\)::INT AS total/.test(s))).toBe(true);
     expect(sql.some(s => /INSERT INTO project_saved_views/.test(s))).toBe(true);
     expect(sql).toContain("COMMIT");
     expect(client.release).toHaveBeenCalledTimes(1);
 
     const lockIdx = sql.findIndex(s => /FOR UPDATE/.test(s));
-    const countIdx = sql.findIndex(s => /COUNT\(\*\)::INT AS total/.test(s));
+    const countIdx = sql.findIndex(s => /COUNT\(\*\) FILTER \(WHERE base_view <> 'roadmap'\)::INT AS total/.test(s));
     const insertIdx = sql.findIndex(s => /INSERT INTO project_saved_views/.test(s));
     expect(lockIdx).toBeGreaterThan(-1);
     expect(countIdx).toBeGreaterThan(lockIdx);
@@ -167,8 +168,8 @@ describe("ProjectSavedViewsController.create", () => {
             lockHeld = true;
             return createQueryResult([{ id: PROJECT_ID }], 1);
           }
-          if (/COUNT\(\*\)::INT AS total/.test(sql)) {
-            return createQueryResult([{ total: viewCount, max_order: viewCount - 1 }]);
+          if (/COUNT\(\*\) FILTER \(WHERE base_view <> 'roadmap'\)::INT AS total/.test(sql)) {
+            return createQueryResult([{ total: viewCount, roadmap_total: 0, max_order: viewCount - 1 }]);
           }
           if (/INSERT INTO project_saved_views/.test(sql)) {
             viewCount += 1;

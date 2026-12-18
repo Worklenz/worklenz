@@ -40,13 +40,18 @@ export interface GanttTask {
   }>;
   priority?: string;
   status?: string;
+  // Raw colours kept for Roadmap layout options (task bar colour rule).
+  status_color?: string | null;
+  priority_color?: string | null;
+  phase_color?: string | null;
   phase_id?: string | null;
   parent_status_id?: string | null;
   parent_priority?: string | null;
   is_milestone?: boolean;
   type?: 'task' | 'milestone' | 'phase' | 'add-task-button';
   // Add task row specific properties
-  parent_phase_id?: string;
+  // null = the Unmapped group (the chart groups on `!== undefined`, so null must stay distinct).
+  parent_phase_id?: string | null;
   // Subtasks support
   sub_tasks?: GanttTask[];
   sub_tasks_count?: number;

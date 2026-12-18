@@ -466,7 +466,7 @@
   "saveViewOptions": "Mais opções de salvamento",
   "saveAsNewTab": "Salvar como uma nova aba",
   "saveAsNewTabHint": "Manter estes filtros, ordenação e agrupamento como uma nova aba do projeto",
-  "revertToLastSave": "Reverter para o último salvamento",
+  "discardChanges": "Descartar alterações",
   "savedViewSaved": "Visualização salva",
   "savedViewSaveFailed": "Não foi possível salvar a visualização",
   "savedViewRenameFailed": "Não foi possível renomear a visualização",
@@ -478,6 +478,7 @@
   "deleteSavedView": "Excluir aba",
   "deleteSavedViewTitle": "Excluir \"{{name}}\"?",
   "deleteSavedViewContent": "Esta aba será removida para todos no projeto. As tarefas não são afetadas.",
+  "deletePersonalTabContent": "Este separador será removido. Só você o pode ver. As tarefas não são afetadas.",
   "deleteSavedViewOk": "Excluir",
   "NewTab": "Nova aba"
 }

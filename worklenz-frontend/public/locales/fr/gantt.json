@@ -2,6 +2,8 @@
   "backlogGroupName": "Carnet de commandes",
   "task": {
     "open": "Ouvert",
+    "dependencyHiddenTask": "Liée à une tâche non affichée : {{name}}",
+    "unknownTask": "tâche inconnue",
     "clickViewPhaseDetails": "Cliquez pour voir les détails de la phase",
     "clickNavigateTimeline": "Cliquez pour accéder à la tâche dans la chronologie",
     "clickTimelineSetDates": "Cliquez sur la chronologie pour définir les dates de cette tâche",
@@ -38,7 +40,9 @@
     "taskAddedToRoadmap": "Tâche ajoutée à la feuille de route pour les 5 prochains jours.",
     "failedToAddTaskToRoadmap": "Échec de l'ajout de la tâche à la feuille de route.",
     "unscheduledTaskNotFound": "Impossible de trouver la tâche sélectionnée.",
-    "undatedTaskReadOnly": "Tâche sans dates (lecture seule pour les invités)"
+    "undatedTaskReadOnly": "Tâche sans dates (lecture seule pour les invités)",
+    "tooltipStatus": "Statut : {{status}}",
+    "tooltipPriority": "Priorité : {{priority}}"
   },
   "common": {
     "noStart": "Pas de démarrage",
@@ -92,7 +96,11 @@
     "addNewStatus": "Ajouter un nouveau statut",
     "noTasksAvailable": "Aucune tâche disponible",
     "setDates": "Fixer des dates",
-    "clickToEditDates": "Cliquez pour modifier les dates"
+    "clickToEditDates": "Cliquez pour modifier les dates",
+    "assigneeColumn": "Assigné",
+    "startDateColumn": "Date de début",
+    "durationColumn": "Durée",
+    "columns": "Colonnes"
   },
   "roadmap": {
     "phasesAndTasks": "Phases et tâches",
@@ -102,5 +110,50 @@
   },
   "unscheduledTasksTitle": "Tâches non planifiées",
   "noUnscheduledTasks": "Aucune tâche non planifiée disponible.",
-  "statusReorderSameCategory": "Les statuts peuvent uniquement être réorganisés au sein de la même catégorie."
+  "statusReorderSameCategory": "Les statuts peuvent uniquement être réorganisés au sein de la même catégorie.",
+  "projectDateMarkers": {
+    "start": "Début du projet – {{date}}",
+    "end": "Fin du projet – {{date}}"
+  },
+  "layout": {
+    "button": "Disposition",
+    "buttonHint": "Modifier l'apparence de cette feuille de route",
+    "title": "Options de disposition",
+    "taskColor": {
+      "label": "Couleur des tâches",
+      "default": "Par défaut de Worklenz",
+      "phase": "Phase",
+      "status": "Statut",
+      "priority": "Priorité",
+      "none": "Aucune couleur"
+    },
+    "previewNote": "Les modifications sont un aperçu tant que vous ne les enregistrez pas.",
+    "lockedTitle": "Forfait Business requis",
+    "lockedDescription": "Les options de disposition de la feuille de route sont disponibles avec le forfait Business.",
+    "upgradeToBusiness": "Passer à Business",
+    "saved": "Mise en page enregistrée",
+    "saveFailed": "Impossible d'enregistrer la mise en page",
+    "undone": "Dernier enregistrement annulé",
+    "undoFailed": "Impossible d'annuler le dernier enregistrement",
+    "previewOnly": "Vous pouvez prévisualiser les modifications ici, mais seul le propriétaire de l'onglet ou un chef de projet peut les enregistrer. Votre aperçu est supprimé lorsque vous quittez cet onglet.",
+    "save": "Enregistrer",
+    "undo": "Annuler le dernier enregistrement",
+    "undoHint": "Restaurer la dernière mise en page enregistrée pour tout le monde",
+    "builtInTabName": "Roadmap",
+    "saveAsNew": {
+      "button": "Enregistrer comme nouvel onglet",
+      "title": "Enregistrer comme nouvel onglet",
+      "ok": "Créer l'onglet",
+      "cancel": "Cancel",
+      "sharedNote": "Cet onglet sera visible par tout le projet.",
+      "personalNote": "Vous seul verrez cet onglet.",
+      "nameLabel": "Nom de l'onglet",
+      "namePlaceholder": "p. ex. Par priorité",
+      "nameRequired": "Saisissez un nom pour l'onglet.",
+      "nameTooLong": "Le nom ne peut pas dépasser {{max}} caractères.",
+      "nameTaken": "Vous avez déjà un onglet Roadmap portant ce nom.",
+      "failed": "Impossible de créer l'onglet.",
+      "created": "Onglet créé"
+    }
+  }
 }

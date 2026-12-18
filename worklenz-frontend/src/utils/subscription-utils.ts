@@ -100,6 +100,7 @@ const LEGACY_BUSINESS_FEATURES = new Set([
   'planner_timeline',
   'planner_workload',
   'gantt_edit',
+  'roadmap_layout',
   'task_export',
   'advanced_reporting',
 ]);

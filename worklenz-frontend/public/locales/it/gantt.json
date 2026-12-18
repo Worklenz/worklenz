@@ -2,6 +2,8 @@
   "backlogGroupName": "Backlog",
   "task": {
     "open": "Apri",
+    "dependencyHiddenTask": "Collegata a un'attività non visualizzata: {{name}}",
+    "unknownTask": "attività sconosciuta",
     "clickViewPhaseDetails": "Fai clic per visualizzare i dettagli della fase",
     "clickNavigateTimeline": "Fai clic per raggiungere l’attività nella cronologia",
     "clickTimelineSetDates": "Fai clic sulla cronologia per impostare le date di questa attività",
@@ -38,7 +40,9 @@
     "taskAddedToRoadmap": "Attività aggiunta alla roadmap per i prossimi 5 giorni.",
     "failedToAddTaskToRoadmap": "Impossibile aggiungere l’attività alla roadmap.",
     "unscheduledTaskNotFound": "Impossibile trovare l’attività selezionata.",
-    "undatedTaskReadOnly": "Attività senza date (sola lettura per gli ospiti)"
+    "undatedTaskReadOnly": "Attività senza date (sola lettura per gli ospiti)",
+    "tooltipStatus": "Stato: {{status}}",
+    "tooltipPriority": "Priorità: {{priority}}"
   },
   "common": {
     "noStart": "Nessun inizio",
@@ -92,7 +96,11 @@
     "addNewStatus": "Aggiungi nuovo stato",
     "noTasksAvailable": "Nessuna attività disponibile",
     "setDates": "Imposta date",
-    "clickToEditDates": "Fai clic per modificare le date"
+    "clickToEditDates": "Fai clic per modificare le date",
+    "assigneeColumn": "Assegnatario",
+    "startDateColumn": "Data di inizio",
+    "durationColumn": "Durata",
+    "columns": "Colonne"
   },
   "roadmap": {
     "phasesAndTasks": "Fasi e attività",
@@ -102,5 +110,50 @@
   },
   "unscheduledTasksTitle": "Attività non pianificate",
   "noUnscheduledTasks": "Nessuna attività non pianificata disponibile.",
-  "statusReorderSameCategory": "Gli stati possono essere riordinati solo all’interno della stessa categoria."
+  "statusReorderSameCategory": "Gli stati possono essere riordinati solo all’interno della stessa categoria.",
+  "projectDateMarkers": {
+    "start": "Inizio progetto – {{date}}",
+    "end": "Fine progetto – {{date}}"
+  },
+  "layout": {
+    "button": "Layout",
+    "buttonHint": "Cambia l'aspetto di questa roadmap",
+    "title": "Opzioni di layout",
+    "taskColor": {
+      "label": "Colore attività",
+      "default": "Predefinito di Worklenz",
+      "phase": "Fase",
+      "status": "Stato",
+      "priority": "Priorità",
+      "none": "Nessun colore"
+    },
+    "previewNote": "Le modifiche sono un'anteprima finché non le salvi.",
+    "lockedTitle": "Piano Business richiesto",
+    "lockedDescription": "Le opzioni di layout della roadmap sono disponibili nel piano Business.",
+    "upgradeToBusiness": "Passa a Business",
+    "saved": "Layout salvato",
+    "saveFailed": "Impossibile salvare il layout",
+    "undone": "Ultimo salvataggio annullato",
+    "undoFailed": "Impossibile annullare l'ultimo salvataggio",
+    "previewOnly": "Puoi visualizzare l'anteprima delle modifiche qui, ma solo il proprietario della scheda o un project manager può salvarle. L'anteprima viene scartata quando lasci questa scheda.",
+    "save": "Salva",
+    "undo": "Annulla ultimo salvataggio",
+    "undoHint": "Ripristina il layout salvato precedente per tutti",
+    "builtInTabName": "Roadmap",
+    "saveAsNew": {
+      "button": "Salva come nuova scheda",
+      "title": "Salva come nuova scheda",
+      "ok": "Crea scheda",
+      "cancel": "Cancel",
+      "sharedNote": "Questa scheda sarà visibile a tutto il progetto.",
+      "personalNote": "Solo tu vedrai questa scheda.",
+      "nameLabel": "Nome della scheda",
+      "namePlaceholder": "es. Per priorità",
+      "nameRequired": "Inserisci un nome per la scheda.",
+      "nameTooLong": "Il nome può contenere al massimo {{max}} caratteri.",
+      "nameTaken": "Hai già una scheda Roadmap con questo nome.",
+      "failed": "Impossibile creare la scheda.",
+      "created": "Scheda creata"
+    }
+  }
 }

@@ -466,7 +466,7 @@
   "saveViewOptions": "More save options",
   "saveAsNewTab": "Save as a new tab",
   "saveAsNewTabHint": "Keep these filters, sort and grouping as a new project tab",
-  "revertToLastSave": "Revert to last save",
+  "discardChanges": "Discard changes",
   "savedViewSaved": "View saved",
   "savedViewSaveFailed": "Could not save the view",
   "savedViewRenameFailed": "Could not rename the view",
@@ -478,6 +478,7 @@
   "deleteSavedView": "Delete tab",
   "deleteSavedViewTitle": "Delete \"{{name}}\"?",
   "deleteSavedViewContent": "This tab will be removed for everyone in the project. Tasks are not affected.",
+  "deletePersonalTabContent": "This tab will be removed. Only you can see it. Tasks are not affected.",
   "deleteSavedViewOk": "Delete",
   "NewTab": "New tab"
 }
