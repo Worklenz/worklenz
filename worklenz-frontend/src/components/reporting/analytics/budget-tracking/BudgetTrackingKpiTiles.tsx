@@ -13,7 +13,6 @@ import './budget-tracking-kpi-tiles.css';
 
 interface BudgetTrackingKpiTilesProps {
   totals: BudgetTotals;
-  totals: BudgetTotals;
 }
 
 const TONES = {
@@ -25,7 +24,6 @@ const TONES = {
 } as const;
 
 export const BudgetTrackingKpiTiles: React.FC<BudgetTrackingKpiTilesProps> = ({
-  totals,
   totals,
 }) => {
   const kpis = totals.kpis;
@@ -45,7 +43,6 @@ export const BudgetTrackingKpiTiles: React.FC<BudgetTrackingKpiTilesProps> = ({
       key: 'budget',
       label: t('btStatTotalBudget', { defaultValue: 'Total budget' }),
       value: money('total_budget'),
-      value: money('total_budget'),
       sub: t('btStatTotalBudgetSub', { defaultValue: 'across projects with a budget' }),
       tone: TONES.budget,
       tooltip: t('btCalcTotalBudget', {
@@ -55,13 +52,6 @@ export const BudgetTrackingKpiTiles: React.FC<BudgetTrackingKpiTilesProps> = ({
     {
       key: 'spent',
       label: t('btStatSpent', { defaultValue: 'Spent' }),
-      value: money('spent'),
-      sub: multi
-        ? t('btStatPerCurrencySub', { defaultValue: 'per currency, not converted' })
-        : t('btStatSpentSub', {
-            defaultValue: '{{pct}}% utilized',
-            pct: kpis.utilization_pct,
-          }),
       value: money('spent'),
       sub: multi
         ? t('btStatPerCurrencySub', { defaultValue: 'per currency, not converted' })
@@ -96,7 +86,6 @@ export const BudgetTrackingKpiTiles: React.FC<BudgetTrackingKpiTilesProps> = ({
       key: 'over',
       label: t('btStatOverBudget', { defaultValue: 'Over budget' }),
       value: [String(kpis.over_budget_count)],
-      value: [String(kpis.over_budget_count)],
       sub:
         kpis.over_budget_count > 0
           ? t('btStatOverBudgetSub', { defaultValue: 'projects over budget' })
@@ -126,9 +115,6 @@ export const BudgetTrackingKpiTiles: React.FC<BudgetTrackingKpiTilesProps> = ({
             <MetricCalcHint title={tile.tooltip} color={muted} />
           </div>
           <div className="bt-kpi-tile__value" style={{ color: tile.tone }}>
-            {tile.value.map(line => (
-              <div key={line}>{line}</div>
-            ))}
             {tile.value.map(line => (
               <div key={line}>{line}</div>
             ))}
