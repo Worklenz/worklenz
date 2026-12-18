@@ -92,7 +92,7 @@
   "manage": "Verwalten",
   "aiAssistants": {
     "title": "KI-Assistenten (MCP)",
-    "description": "Verbinden Sie Claude, Cursor und andere MCP-kompatible KI-Assistenten und verwalten Sie den aktiven Arbeitsbereich-Zugriff.",
+    "description": "Verbinden Sie Claude, ChatGPT und andere MCP-kompatible KI-Assistenten und verwalten Sie den aktiven Arbeitsbereich-Zugriff.",
     "checkingStatus": "Status wird geprüft",
     "statusUnavailable": "Status nicht verfügbar",
     "guestUnavailable": "Für Gäste nicht verfügbar",
