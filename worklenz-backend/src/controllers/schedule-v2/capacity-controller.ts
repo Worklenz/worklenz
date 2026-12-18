@@ -7,7 +7,7 @@ import WorklenzControllerBase from "../worklenz-controller-base";
 import { limitPlannerProjects } from "../../shared/planner-project-visibility";
 import { QueryResult } from "pg";
 import { withReadOnlyWithoutJit } from "../../shared/without-jit";
-import { isOrgOwnerOrAdmin } from "../../shared/team-permissions";
+import TimeOffController from "./time-off-controller";
 
 interface DailyCapacity {
     date: string;
@@ -135,7 +135,8 @@ export default class CapacityController extends WorklenzControllerBase {
 
         // The Planner shows everyone's approved time off so work can be planned around it, but
         // the kind of leave (e.g. sick) is private: only the member and Owner/Admin may see it.
-        const canSeeAllLeaveTypes = isOrgOwnerOrAdmin(req.user);
+        // Decided by role name (Owner/Admin), not the session is_admin flag, which is also TRUE for Team Leads.
+        const canSeeAllLeaveTypes = Boolean((await TimeOffController.getCaller(req.user))?.isApprover);
 
         for (const [index, member] of membersResult.rows.entries()) {
             const capacityResult = capacityResults[index];

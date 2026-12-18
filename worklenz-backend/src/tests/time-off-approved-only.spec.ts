@@ -97,8 +97,12 @@ describe("approved-only time off readers", () => {
     const memberRow = (id: string) => ({ team_member_id: id, member_name: id, member_email: `${id}@x` });
     const capacityRow = { date: "2026-12-21", time_off_hours: "8", is_time_off: true, time_off_type: "sick", projects: [] };
 
-    function mockFeed() {
+    function mockFeed(roleName = "Member") {
       query.mockImplementation(async (sql: string) => {
+        if (sql.includes("SELECT id FROM organizations")) return { rows: [{ id: "org-1" }] };
+        if (sql.includes("AS actor_team_member_id")) {
+          return { rows: [{ active_team: "team-1", actor_team_member_id: "me", role_name: roleName, is_admin: ["owner", "admin"].includes(roleName.toLowerCase()) }] };
+        }
         if (sql.includes("FROM organizations o")) return { rows: [{ organization_id: "org-1", active_team: "team-1" }] };
         if (sql.includes("FROM team_members tm")) return { rows: [memberRow("ann"), memberRow("bob")] };
         return { rows: [] };
@@ -106,8 +110,8 @@ describe("approved-only time off readers", () => {
       mockCapacityQuery.mockResolvedValue({ rows: [capacityRow] });
     }
 
-    const run = async (user: Record<string, unknown>) => {
-      mockFeed();
+    const run = async (user: Record<string, unknown>, roleName = "Member") => {
+      mockFeed(roleName);
       const res = response();
       await CapacityController.getDailyCapacity(
         { query: { startDate: "2026-12-21", endDate: "2026-12-21" }, user } as any,
@@ -118,20 +122,26 @@ describe("approved-only time off readers", () => {
     };
 
     it("shows only 'time off' (no type) for other people to a regular member", async () => {
-      const types = await run({ id: "bob-user", team_member_id: "bob", owner: false, is_admin: false });
+      const types = await run({ id: "bob-user", team_member_id: "bob", team_id: "team-1", owner: false, is_admin: false });
 
       expect(types).toEqual({ ann: null, bob: "sick" });
     });
 
     it("hides every type from a team lead's view of their reports", async () => {
-      const types = await run({ id: "lead-user", team_member_id: "lead", owner: false, is_admin: false });
+      const types = await run({ id: "lead-user", team_member_id: "lead", team_id: "team-1", owner: false, is_admin: false }, "Team Lead");
+
+      expect(types).toEqual({ ann: null, bob: null });
+    });
+
+    it("hides every type from a Team Lead whose session is_admin is TRUE (admin_role)", async () => {
+      const types = await run({ id: "lead-user", team_member_id: "lead", team_id: "team-1", owner: false, is_admin: true }, "Team Lead");
 
       expect(types).toEqual({ ann: null, bob: null });
     });
 
     it("shows all types to an owner and to an admin", async () => {
-      expect(await run({ id: "o", team_member_id: "o", owner: true })).toEqual({ ann: "sick", bob: "sick" });
-      expect(await run({ id: "a", team_member_id: "a", owner: false, is_admin: true })).toEqual({ ann: "sick", bob: "sick" });
+      expect(await run({ id: "o", team_member_id: "o", team_id: "team-1", owner: true }, "Owner")).toEqual({ ann: "sick", bob: "sick" });
+      expect(await run({ id: "a", team_member_id: "a", team_id: "team-1", owner: false, is_admin: true }, "Admin")).toEqual({ ann: "sick", bob: "sick" });
     });
   });
 });
