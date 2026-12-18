@@ -12,6 +12,8 @@ import { logEndDateChange, logStartDateChange, logStatusChange } from "../../ser
 import { ExternalNotificationsService } from "../../services/external-notifications.service";
 import { log_error } from "../../shared/utils";
 import { isTaskCreationRestricted } from "../../shared/task-creation-restriction";
+import { logAuditEvent } from "../../services/audit-log.service";
+import { AUDIT_EVENT_TYPE } from "../../shared/audit-log-constants";
 
 import { createQuickTaskRecord } from "../../shared/create-quick-task-record";
 import { verifyNonGuestProjectAccessSocket } from "../authorization";
@@ -121,6 +123,31 @@ export async function on_quick_task(_io: Server, socket: Socket, data?: string, 
       const result = await createQuickTaskRecord(JSON.stringify(body), body.project_id, body.issue_type);
       const [d] = result.rows;
       if (d.task) {
+        const userId = getLoggedInUserIdFromSocket(socket);
+        try {
+          const auditScopeResult = await db.query(
+            `SELECT p.team_id, team.organization_id,
+                    COALESCE(NULLIF(BTRIM(u.name), ''), u.email, 'Unknown user') AS actor_name
+             FROM projects p
+             INNER JOIN teams team ON team.id = p.team_id
+             LEFT JOIN users u ON u.id = $2
+             WHERE p.id = $1;`,
+            [d.task.project_id, userId],
+          );
+          const auditScope = auditScopeResult.rows[0];
+
+          if (auditScope?.organization_id) {
+            logAuditEvent({
+              organizationId: auditScope.organization_id,
+              teamId: auditScope.team_id || null,
+              actor: { userId, name: auditScope.actor_name },
+              eventType: AUDIT_EVENT_TYPE.TASK_CREATED.id,
+              description: `Created task "${d.task.name || body.name}"`,
+            });
+          }
+        } catch (auditError) {
+          log_error("Failed to determine quick-task audit scope:", auditError);
+        }
 
         if (body.chart_start) {
           d.task.chart_start = moment(body.chart_start).format("YYYY-MM-DD");
@@ -161,7 +188,6 @@ export async function on_quick_task(_io: Server, socket: Socket, data?: string, 
 
         // Send external notifications (Slack, Teams)
         try {
-          const userId = getLoggedInUserIdFromSocket(socket);
           const userQuery = `SELECT name FROM users WHERE id = $1`;
           const userResult = await db.query(userQuery, [userId]);
           const userName = userResult.rows[0]?.name || "Unknown User";

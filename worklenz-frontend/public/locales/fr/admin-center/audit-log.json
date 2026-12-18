@@ -105,5 +105,14 @@
   "retentionShortenTitle": "Réduire la conservation du journal d'audit ?",
   "retentionShortenContent": "Les entrées de plus de {{months}} seront définitivement supprimées au prochain cycle de conservation. Cette action est irréversible.",
   "retentionShortenConfirm": "Réduire la conservation",
-  "cancel": "Annuler"
+  "cancel": "Annuler",
+  "categoryTask": "Activité des tâches et fichiers",
+  "eventTaskCreated": "Tâche créée",
+  "eventTaskUpdated": "Tâche mise à jour",
+  "eventTaskDeleted": "Tâche supprimée",
+  "eventProjectFileUploaded": "Fichier téléversé dans le projet",
+  "eventTimeLogAdded": "Temps enregistré",
+  "eventTimeLogUpdated": "Enregistrement de temps mis à jour",
+  "eventTimeLogDeleted": "Enregistrement de temps supprimé",
+  "chipTask": "Tâches et fichiers"
 }
