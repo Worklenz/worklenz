@@ -523,6 +523,8 @@
   "btAlertNone": "Żadne",
   "btNoSelectionTitle": "Wybierz projekty lub zespoły",
   "btNoSelectionDescription": "Wybierz jeden lub więcej projektów (lub zespół), aby zobaczyć wykorzystany budżet i pozostały budżet.",
+  "btCurrencyRatesUnavailable": "Kursy wymiany są niedostępne. Spróbuj ponownie.",
+  "btCurrencyConversionUnavailable": "Nie można było przeliczyć niektórych walut projektów na walutę organizacji.",
   "velCalcAvg": "Średnia ukończona praca na sprint/fazę: suma ukończonych punktów (lub zadań) ÷ liczba ukończonych kubełków.",
   "velCalcLast": "Ukończona praca w najnowszym ukończonym sprincie lub fazie.",
   "velCalcCommitment": "Średnia z (ukończone ÷ zobowiązane) × 100 dla ukończonych sprintów/faz ze zobowiązaniem.",

@@ -523,6 +523,8 @@
   "btAlertNone": "Aucun",
   "btNoSelectionTitle": "Sélectionnez des projets ou des équipes",
   "btNoSelectionDescription": "Choisissez un ou plusieurs projets (ou une équipe) pour afficher le budget dépensé par rapport au budget restant.",
+  "btCurrencyRatesUnavailable": "Les taux de change ne sont pas disponibles. Veuillez réessayer.",
+  "btCurrencyConversionUnavailable": "Certaines devises de projet n'ont pas pu être converties dans la devise de l'organisation.",
   "velCalcAvg": "Travail terminé moyen par sprint/phase : somme des points (ou tâches) terminés ÷ nombre de buckets terminés.",
   "velCalcLast": "Travail terminé dans le sprint ou la phase terminé le plus récent.",
   "velCalcCommitment": "Moyenne de (terminé ÷ engagé) × 100 sur les sprints/phases terminés avec un engagement.",
