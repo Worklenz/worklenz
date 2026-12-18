@@ -47,6 +47,7 @@ import { hasBusinessFeatureAccess } from '@/utils/subscription-utils';
 import { fetchStorageInfo } from '@/features/admin-center/admin-center.slice';
 import { toggleUpgradeModal, openUpgradeModal } from '@/features/admin-center/admin-center.slice';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
+import { useSocket } from '@/socket/socketContext';
 import { colors } from '@/styles/colors';
 import {
   ProjectFile,
@@ -119,7 +120,8 @@ const ProjectViewFiles = () => {
     ? BUSINESS_FILE_SIZE_LIMIT_BYTES
     : STARTER_FILE_SIZE_LIMIT_BYTES;
   const maxFileSizeMb = hasBusinessAccess ? 250 : 25;
-  const { projectId, refreshTimestamp } = useAppSelector(state => state.projectReducer);
+  const { socket } = useSocket();
+  const { projectId } = useAppSelector(state => state.projectReducer);
   const storageInfo = useAppSelector(state => state.adminCenterReducer.storageInfo);
   type PendingUploadFile = Omit<UploadFile, 'status'> & {
     status?: UploadFile['status'] | 'ready';
@@ -201,8 +203,11 @@ const ProjectViewFiles = () => {
     return IconsMap[type] || IconsMap['search'];
   };
 
+  const filesRequestIdRef = useRef(0);
+
   const fetchFiles = async () => {
     if (!projectId) return;
+    const requestId = ++filesRequestIdRef.current;
     try {
       setLoading(true);
       const response = await projectFilesApiService.list(projectId, {
@@ -213,9 +218,21 @@ const ProjectViewFiles = () => {
         search: searchValue.trim() || undefined,
       });
 
+      // Ignore out-of-order responses (e.g. socket refresh started before a newer search).
+      if (requestId !== filesRequestIdRef.current) return;
+
       if (response.done && response.body) {
-        setFiles(response.body.files || []);
-        setPaginationConfig(prev => ({ ...prev, total: response.body.total || 0 }));
+        const rows = response.body.files || [];
+        const total = response.body.total || 0;
+        setFiles(rows);
+        // If the current page became invalid (e.g. files deleted elsewhere), move to the
+        // last valid page; the pageIndex change re-triggers the fetch effect.
+        const lastPage = Math.max(1, Math.ceil(total / paginationConfig.pageSize));
+        setPaginationConfig(prev => ({
+          ...prev,
+          total,
+          pageIndex: rows.length === 0 && prev.pageIndex > lastPage ? lastPage : prev.pageIndex,
+        }));
         setStorageUsage({
           used: Number(response.body.storage_used) || 0,
           fileCount: Number(response.body.file_count) || 0,
@@ -223,9 +240,11 @@ const ProjectViewFiles = () => {
       }
     } catch (error) {
       logger.error('Error fetching project files', error);
-      message.error(t('loadError', { defaultValue: 'Unable to load files. Please try again.' }));
+      if (requestId === filesRequestIdRef.current) {
+        message.error(t('loadError', { defaultValue: 'Unable to load files. Please try again.' }));
+      }
     } finally {
-      setLoading(false);
+      if (requestId === filesRequestIdRef.current) setLoading(false);
     }
   };
 
@@ -358,8 +377,27 @@ const ProjectViewFiles = () => {
     sorter.field,
     sorter.order,
     searchValue,
-    refreshTimestamp,
   ]);
+
+  // Keep Project Files in sync when another team member uploads or deletes a file.
+  const fetchFilesRef = useRef(fetchFiles);
+  fetchFilesRef.current = fetchFiles;
+
+  useEffect(() => {
+    if (!socket || !projectId) return;
+
+    const handleProjectFilesUpdated = (data?: string | { project_id?: string }) => {
+      const updatedProjectId = typeof data === 'string' ? data : data?.project_id;
+      // Event is room-scoped; refresh unless it clearly belongs to another project.
+      if (updatedProjectId && updatedProjectId !== projectId) return;
+      void fetchFilesRef.current();
+    };
+
+    socket.on('PROJECT_FILES_UPDATED', handleProjectFilesUpdated);
+    return () => {
+      socket.off('PROJECT_FILES_UPDATED', handleProjectFilesUpdated);
+    };
+  }, [socket, projectId]);
 
   useEffect(() => {
     if (activeTab === 'task') {
