@@ -68,6 +68,7 @@ import {
   updateTabLabels,
   getFilteredTabItems,
   SOFTWARE_PRIMARY_TABS,
+  DEFAULT_PRIMARY_TABS,
 } from '@/lib/project/project-view-constants';
 import {
   setSelectedTaskId,
@@ -786,6 +787,7 @@ const ProjectView = React.memo(() => {
   );
 
   const isSoftwareProject = isSoftwareProjectType(selectedProject?.project_type);
+  const primaryTabKeys = isSoftwareProject ? SOFTWARE_PRIMARY_TABS : DEFAULT_PRIMARY_TABS;
 
   // Overflow ("More") tabs the user chose to show in the header, remembered per project.
   const [headerPinnedTabs, setHeaderPinnedTabs] = useState<string[]>([]);
@@ -816,14 +818,12 @@ const ProjectView = React.memo(() => {
     }
 
     const filteredTabItems = getFilteredTabItems(currentSession, selectedProject, canCreateTask);
-    const visibleTabItems = isSoftwareProject
-      ? filteredTabItems.filter(
-          item =>
-            SOFTWARE_PRIMARY_TABS.includes(item.key) ||
-            headerPinnedTabs.includes(item.key) ||
-            item.key === activeTab
-        )
-      : filteredTabItems;
+    const visibleTabItems = filteredTabItems.filter(
+      item =>
+        primaryTabKeys.includes(item.key) ||
+        headerPinnedTabs.includes(item.key) ||
+        item.key === activeTab
+    );
 
     const menuItems = visibleTabItems.map(item => {
       const premiumTabs = ['finance', 'project-insights-member-overview', 'roadmap', 'workload'];
@@ -936,6 +936,7 @@ const ProjectView = React.memo(() => {
     selectedProject,
     canCreateTask,
     isSoftwareProject,
+    primaryTabKeys,
     activeTab,
     headerPinnedTabs,
   ]);
@@ -950,11 +951,14 @@ const ProjectView = React.memo(() => {
   }, [dispatch, selectedProject]);
 
   const moreTabsMenu = useMemo<MenuProps | null>(() => {
-    if (!isSoftwareProject || !translationsReady) return null;
+    if (!translationsReady) return null;
 
     const overflowTabs = getFilteredTabItems(currentSession, selectedProject, canCreateTask).filter(
-      item => !SOFTWARE_PRIMARY_TABS.includes(item.key)
+      item => !primaryTabKeys.includes(item.key)
     );
+    // Regular projects already expose settings in the header, so no "More" dropdown
+    // is needed when nothing overflows.
+    if (!isSoftwareProject && overflowTabs.length === 0) return null;
     const isGuest = selectedProject?.is_guest === true;
     const items: MenuProps['items'] = overflowTabs.map(item => {
       const isPinnedToHeader = headerPinnedTabs.includes(item.key);
@@ -984,7 +988,7 @@ const ProjectView = React.memo(() => {
         ),
       };
     });
-    if (!isGuest) {
+    if (isSoftwareProject && !isGuest) {
       if (items.length) items.push({ type: 'divider' });
       items.push({
         key: PROJECT_SETTINGS_MENU_KEY,
@@ -1013,6 +1017,7 @@ const ProjectView = React.memo(() => {
     handleTabChange,
     headerPinnedTabs,
     isSoftwareProject,
+    primaryTabKeys,
     selectedProject,
     t,
     toggleHeaderPinnedTab,
