@@ -640,7 +640,7 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
       }
     }, []);
 
-    const handleMouseUp = useCallback(() => {
+    const handleMouseUp = useCallback((e?: Event) => {
       if (!isActiveRef.current) return;
 
       isActiveRef.current = false;
@@ -654,7 +654,8 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
         autoScrollRafRef.current = null;
       }
       scrollElRef.current = null;
-      const cancelled = cancelDragRef.current;
+      // Escape and browser-initiated pointercancel both abort without saving.
+      const cancelled = cancelDragRef.current || e?.type === 'pointercancel';
       cancelDragRef.current = false;
 
       // Remove global event listeners

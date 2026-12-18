@@ -1,7 +1,6 @@
-// Removing a member from a project must also delete that member's personal Roadmap tabs in the
-// project, and nothing else (#2610). The deletion rules themselves are covered in
-// roadmap-layouts-and-views.spec.ts; this pins that the removal endpoint actually calls them, with the
-// removed member's id and the project id, and only after the member row is gone.
+// Removing a member from a project deletes their personal Roadmap tabs in that project (#2610).
+// The cleanup lives inside the remove_project_member SQL function so it commits atomically with the
+// removal; this pins that the endpoint no longer does a separate, non-atomic delete afterwards.
 jest.mock("../config/db", () => ({
   __esModule: true,
   default: { query: jest.fn(), connect: jest.fn(), pool: { connect: jest.fn() } },
@@ -54,39 +53,18 @@ describe("ProjectMembersController.deleteById and personal Roadmap views", () =>
       user: { id: "actor", team_id: "team-1", name: "Actor", owner: true },
     });
 
-  it("deletes the removed member's personal Roadmap views for that project after removing them", async () => {
-    const order: string[] = [];
-    const cleanup = jest.spyOn(roadmapLayouts, "deletePersonalRoadmapViews").mockImplementation(async () => {
-      order.push("cleanup");
-    });
-    mockedQuery.mockImplementation(async (sql: string) => {
-      if (/remove_project_member/.test(sql)) {
-        order.push("remove");
-        return createQueryResult([{ res: { project_id: PROJECT_ID, member_user_id: REMOVED_USER_ID } }]);
-      }
-      return createQueryResult([]);
-    });
-
-    const res = createMockResponse();
-    await ProjectMembersController.deleteById(request(), res);
-
-    expect(res.statusCode).toBe(200);
-    expect(cleanup).toHaveBeenCalledTimes(1);
-    expect(cleanup).toHaveBeenCalledWith(REMOVED_USER_ID, [PROJECT_ID]);
-    expect(order).toEqual(["remove", "cleanup"]);
-    expect(removeSql(mockedQuery.mock.calls)).toBeGreaterThanOrEqual(0);
-  });
-
-  it("does not delete anything when the removal did not report a project", async () => {
-    const cleanup = jest.spyOn(roadmapLayouts, "deletePersonalRoadmapViews").mockResolvedValue(undefined);
+  it("removes the member through remove_project_member only; Roadmap cleanup lives in that SQL function", async () => {
     mockedQuery.mockImplementation(async (sql: string) =>
-      /remove_project_member/.test(sql) ? createQueryResult([{ res: {} }]) : createQueryResult([])
+      /remove_project_member/.test(sql)
+        ? createQueryResult([{ res: { project_id: PROJECT_ID, member_user_id: REMOVED_USER_ID } }])
+        : createQueryResult([])
     );
 
     const res = createMockResponse();
     await ProjectMembersController.deleteById(request(), res);
 
     expect(res.statusCode).toBe(200);
-    expect(cleanup).not.toHaveBeenCalled();
+    expect(removeSql(mockedQuery.mock.calls)).toBeGreaterThanOrEqual(0);
+    expect(mockedQuery.mock.calls.some(([sql]) => /DELETE FROM project_saved_views/.test(sql as string))).toBe(false);
   });
 });
