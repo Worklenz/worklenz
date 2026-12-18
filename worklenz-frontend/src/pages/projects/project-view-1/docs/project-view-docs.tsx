@@ -29,6 +29,7 @@ import { mentionStore } from './mention-store';
 import { useDocsFavorites } from './use-docs-favorites';
 import { useDocsAutosave } from './use-docs-autosave';
 import { useDocsSearchReplace } from './docs-search-guard';
+import { useDocumentRealtimeUpdates } from './use-document-realtime-updates';
 
 const ProjectViewDocsContent = () => {
   const { t } = useTranslation('project-view-docs');
@@ -113,7 +114,7 @@ const ProjectViewDocsContent = () => {
     setConflictDocument(document);
   }, []);
 
-  const { saveState, schedule, flush, retry, markClean, touchSaved } = useDocsAutosave(handleSaved, handleConflict);
+  const { saveState, schedule, flush, retry, markClean, touchSaved, hasUnsaved, settled } = useDocsAutosave(handleSaved, handleConflict);
   const markCleanRef = useRef(markClean);
   markCleanRef.current = markClean;
 
@@ -253,6 +254,19 @@ const ProjectViewDocsContent = () => {
       socket.off(SocketEvents.TASK_STATUS_CHANGE.toString(), handleStatus);
     };
   }, [socket]);
+
+  useDocumentRealtimeUpdates(active?.id || null, {
+    getKnownUpdatedAt: () => activeRef.current?.updated_at,
+    settled,
+    isClean: () => !hasUnsaved(),
+    onApply: document => {
+      applyDocument(document, markCleanRef.current);
+      // The editor only reads `content` on mount, so remount it to show the remote body.
+      setReloadToken(value => value + 1);
+    },
+    onConflict: setConflictDocument,
+    onDeleted: () => message.warning(t('pageDeletedByOther', { defaultValue: 'This page was deleted by someone else' })),
+  });
 
   const handleTitleChange = (value: string) => {
     setTitle(value);
