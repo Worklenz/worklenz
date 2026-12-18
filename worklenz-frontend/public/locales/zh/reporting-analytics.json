@@ -523,6 +523,8 @@
   "btAlertNone": "无",
   "btNoSelectionTitle": "选择项目或团队",
   "btNoSelectionDescription": "选择一个或多个项目（或一个团队）以查看已支出预算与剩余预算。",
+  "btCurrencyRatesUnavailable": "汇率暂不可用。请重试。",
+  "btCurrencyConversionUnavailable": "部分项目货币无法转换为组织货币。",
   "velCalcAvg": "每个冲刺/阶段的平均完成工作量：已完成点数（或任务数）之和 ÷ 已完成分段数。",
   "velCalcLast": "最近一个已完成冲刺或阶段中的完成工作量。",
   "velCalcCommitment": "在有承诺的已完成冲刺/阶段上，（已完成 ÷ 已承诺）× 100 的平均值。",

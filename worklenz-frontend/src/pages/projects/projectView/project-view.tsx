@@ -68,6 +68,7 @@ import {
   updateTabLabels,
   getFilteredTabItems,
   SOFTWARE_PRIMARY_TABS,
+  DEFAULT_PRIMARY_TABS,
 } from '@/lib/project/project-view-constants';
 import {
   setSelectedTaskId,
@@ -786,6 +787,7 @@ const ProjectView = React.memo(() => {
   );
 
   const isSoftwareProject = isSoftwareProjectType(selectedProject?.project_type);
+  const primaryTabKeys = isSoftwareProject ? SOFTWARE_PRIMARY_TABS : DEFAULT_PRIMARY_TABS;
 
   // Overflow ("More") tabs the user chose to show in the header, remembered per project.
   const [headerPinnedTabs, setHeaderPinnedTabs] = useState<string[]>([]);
@@ -816,14 +818,12 @@ const ProjectView = React.memo(() => {
     }
 
     const filteredTabItems = getFilteredTabItems(currentSession, selectedProject, canCreateTask);
-    const visibleTabItems = isSoftwareProject
-      ? filteredTabItems.filter(
-          item =>
-            SOFTWARE_PRIMARY_TABS.includes(item.key) ||
-            headerPinnedTabs.includes(item.key) ||
-            item.key === activeTab
-        )
-      : filteredTabItems;
+    const visibleTabItems = filteredTabItems.filter(
+      item =>
+        primaryTabKeys.includes(item.key) ||
+        headerPinnedTabs.includes(item.key) ||
+        item.key === activeTab
+    );
 
     const menuItems = visibleTabItems.map(item => {
       const premiumTabs = ['finance', 'project-insights-member-overview', 'roadmap', 'workload'];
@@ -905,7 +905,12 @@ const ProjectView = React.memo(() => {
     }
 
     const canEditSavedViews = selectedProject?.is_guest !== true;
-    const savedViewItems = savedViews.map(view => {
+    // Saved views live in the "More" dropdown; they only get a tab while open or pinned to the header.
+    const visibleSavedViews = savedViews.filter(view => {
+      const key = toSavedViewTabKey(view.id);
+      return key === activeTab || headerPinnedTabs.includes(key);
+    });
+    const savedViewItems = visibleSavedViews.map(view => {
       const key = toSavedViewTabKey(view.id);
       return {
         key,
@@ -936,6 +941,7 @@ const ProjectView = React.memo(() => {
     selectedProject,
     canCreateTask,
     isSoftwareProject,
+    primaryTabKeys,
     activeTab,
     headerPinnedTabs,
   ]);
@@ -950,11 +956,22 @@ const ProjectView = React.memo(() => {
   }, [dispatch, selectedProject]);
 
   const moreTabsMenu = useMemo<MenuProps | null>(() => {
-    if (!isSoftwareProject || !translationsReady) return null;
+    if (!translationsReady) return null;
+
+    const listTab = getFilteredTabItems(currentSession, selectedProject, canCreateTask).find(
+      item => item.key === 'tasks-list'
+    );
+    const savedViewTabs =
+      !isSoftwareProject && listTab && !listTab.disabled
+        ? savedViews.map(view => ({ key: toSavedViewTabKey(view.id), name: view.name }))
+        : [];
 
     const overflowTabs = getFilteredTabItems(currentSession, selectedProject, canCreateTask).filter(
-      item => !SOFTWARE_PRIMARY_TABS.includes(item.key)
+      item => !primaryTabKeys.includes(item.key)
     );
+    // Regular projects already expose settings in the header, so no "More" dropdown
+    // is needed when nothing overflows.
+    if (!isSoftwareProject && overflowTabs.length === 0 && savedViewTabs.length === 0) return null;
     const isGuest = selectedProject?.is_guest === true;
     const items: MenuProps['items'] = overflowTabs.map(item => {
       const isPinnedToHeader = headerPinnedTabs.includes(item.key);
@@ -984,7 +1001,41 @@ const ProjectView = React.memo(() => {
         ),
       };
     });
-    if (!isGuest) {
+    if (savedViewTabs.length) {
+      if (items.length) items.push({ type: 'divider' });
+      items.push({
+        type: 'group',
+        key: '__saved_views__',
+        label: t('savedViews', { defaultValue: 'Saved views' }),
+        children: savedViewTabs.map(({ key, name }) => {
+          const isPinnedToHeader = headerPinnedTabs.includes(key);
+          return {
+            key,
+            label: (
+              <Flex align="center" gap={8}>
+                <Tooltip
+                  title={
+                    isPinnedToHeader
+                      ? t('unpinTabFromHeader', { defaultValue: 'Remove from header' })
+                      : t('pinTabToHeader', { defaultValue: 'Show in header' })
+                  }
+                  placement="left"
+                >
+                  <span onClick={e => e.stopPropagation()}>
+                    <Checkbox
+                      checked={isPinnedToHeader}
+                      onChange={e => toggleHeaderPinnedTab(key, e.target.checked)}
+                    />
+                  </span>
+                </Tooltip>
+                {name}
+              </Flex>
+            ),
+          };
+        }),
+      });
+    }
+    if (isSoftwareProject && !isGuest) {
       if (items.length) items.push({ type: 'divider' });
       items.push({
         key: PROJECT_SETTINGS_MENU_KEY,
@@ -996,7 +1047,11 @@ const ProjectView = React.memo(() => {
     return {
       items,
       selectable: true,
-      selectedKeys: overflowTabs.some(item => item.key === activeTab) ? [activeTab] : [],
+      selectedKeys:
+        overflowTabs.some(item => item.key === activeTab) ||
+        savedViewTabs.some(view => view.key === activeTab)
+          ? [activeTab]
+          : [],
       onClick: ({ key }) => {
         if (key === PROJECT_SETTINGS_MENU_KEY) {
           handleOpenProjectSettings();
@@ -1013,6 +1068,8 @@ const ProjectView = React.memo(() => {
     handleTabChange,
     headerPinnedTabs,
     isSoftwareProject,
+    primaryTabKeys,
+    savedViews,
     selectedProject,
     t,
     toggleHeaderPinnedTab,

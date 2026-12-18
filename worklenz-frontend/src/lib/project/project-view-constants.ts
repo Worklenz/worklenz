@@ -321,6 +321,15 @@ const SOFTWARE_ONLY_VIEWS = ['backlog', 'sprints', 'releases', 'reports'];
 /** Tabs shown in the software project tab bar; the rest are listed under "More". */
 export const SOFTWARE_PRIMARY_TABS = ['backlog', 'board', 'sprints', 'releases', 'reports'];
 
+/** Tabs always shown in the tab bar of regular projects; the rest are listed under "More". */
+export const DEFAULT_PRIMARY_TABS = [
+  'tasks-list',
+  'board',
+  'project-insights-member-overview',
+  'members',
+  'docs',
+];
+
 const SOFTWARE_TAB_ORDER = [
   'backlog',
   'board',
