@@ -20,7 +20,7 @@ import { useAppSelector } from '@/hooks/useAppSelector';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { durations } from '@/shared/constants';
 import { setDateRange, setDuration } from '@/features/reporting/reporting.slice';
-import { DatePresetKey, getDatePresetRange } from '@/utils/date-presets';
+import { DatePresetKey, formatResolvedRange, getDatePresetRange } from '@/utils/date-presets';
 
 const DURATION_TO_PRESET: Record<string, DatePresetKey> = {
   TODAY: 'today',
@@ -55,11 +55,19 @@ const TimeWiseFilter = () => {
 
   // The label must reflect the applied range, not an unconfirmed selection.
   const getDisplayLabel = () => {
-    const f = 'YY-MM-DD';
     if (appliedCustomRange) {
-      return `${dayjs(appliedCustomRange[0]).format(f)} - ${dayjs(appliedCustomRange[1]).format(f)}`;
+      const [from, to] = appliedCustomRange;
+      return formatResolvedRange({ from, to });
     }
-    return t(selectedTimeFrame);
+
+    const label = t(selectedTimeFrame);
+    // "Today" needs no date, and "All time" has no bounds to show.
+    if (duration === 'TODAY' || duration === 'ALL_TIME' || dateRange.length !== 2) {
+      return label;
+    }
+
+    const [from, to] = dateRange;
+    return `${label} (${formatResolvedRange({ from, to })})`;
   };
 
   // Apply changes when date range is selected
