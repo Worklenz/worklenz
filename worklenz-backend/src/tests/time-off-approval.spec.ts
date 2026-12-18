@@ -18,9 +18,9 @@ import TimeOffApprovalController from "../controllers/schedule-v2/time-off-appro
 const query = db.query as jest.Mock;
 const connect = (db as unknown as { connect: jest.Mock }).connect;
 
-const admin = { id: "admin-user", owner_id: "owner-user", owner: false, is_admin: true };
-const lead = { id: "lead-user", owner_id: "owner-user", owner: false, is_admin: false };
-const member = { id: "member-user", owner_id: "owner-user", owner: false, is_admin: false };
+const admin = { id: "admin-user", owner_id: "owner-user", team_id: "team-1", owner: false, is_admin: true };
+const lead = { id: "lead-user", owner_id: "owner-user", team_id: "team-1", owner: false, is_admin: false };
+const member = { id: "member-user", owner_id: "owner-user", team_id: "team-1", owner: false, is_admin: false };
 let currentUser = admin;
 
 const TASK = "11111111-1111-4111-8111-111111111111";
@@ -32,7 +32,7 @@ beforeEach(() => {
   clientQueries.length = 0;
   query.mockImplementation(async (sql: string) => {
     if (sql.includes("FROM organizations")) return { rows: [{ id: "org-1" }] };
-    if (sql.includes("u.active_team")) {
+    if (sql.includes("AS actor_team_member_id")) {
       return {
         rows: [{ active_team: "team-1", actor_team_member_id: "actor-tm", role_name: "x", is_admin: currentUser.is_admin }],
       };

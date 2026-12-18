@@ -15,10 +15,10 @@ const query = db.query as jest.Mock;
 const connect = (db as unknown as { connect: jest.Mock }).connect;
 const notify = notifyApproversOfRequest as jest.Mock;
 
-const owner = { id: "owner-user", owner_id: "owner-user", owner: true, is_admin: false, name: "Olivia Owner" };
-const admin = { id: "admin-user", owner_id: "owner-user", owner: false, is_admin: true, name: "Adam Admin" };
-const teamLead = { id: "lead-user", owner_id: "owner-user", owner: false, is_admin: false, name: "Lena Lead" };
-const member = { id: "member-user", owner_id: "owner-user", owner: false, is_admin: false, name: "Mia Member" };
+const owner = { id: "owner-user", owner_id: "owner-user", team_id: "team-1", owner: true, is_admin: false, name: "Olivia Owner" };
+const admin = { id: "admin-user", owner_id: "owner-user", team_id: "team-1", owner: false, is_admin: true, name: "Adam Admin" };
+const teamLead = { id: "lead-user", owner_id: "owner-user", team_id: "team-1", owner: false, is_admin: false, name: "Lena Lead" };
+const member = { id: "member-user", owner_id: "owner-user", team_id: "team-1", owner: false, is_admin: false, name: "Mia Member" };
 
 const ACTORS: Record<string, { member: string; role: string; admin: boolean }> = {
   "owner-user": { member: "owner-member", role: "Owner", admin: true },
@@ -54,13 +54,18 @@ function setup(overrides: Partial<World> = {}) {
   query.mockReset();
   query.mockImplementation(async (sql: string, params: any[] = []) => {
     if (sql.includes("FROM organizations")) return { rows: [{ id: "org-1" }] };
-    if (sql.includes("u.active_team")) {
+    if (sql.includes("AS actor_team_member_id")) {
       const actor = ACTORS[currentUserId];
       return {
         rows: [{ active_team: "team-1", actor_team_member_id: actor.member, role_name: actor.role, is_admin: actor.admin }],
       };
     }
     if (sql.includes("JOIN teams t")) return { rows: world.memberInOrganization ? [{}] : [] };
+    // loadLeave(..., forUpdate): the lock an approver's cancel of an approved leave takes first.
+    if (sql.includes("FROM member_time_off l")) {
+      const e = world.entry as Record<string, any> | null;
+      return { rows: e ? [{ ...e, organization_id: "org-1", revision: "2026-12-01T00:00:00.000000" }] : [] };
+    }
     if (sql.includes("FROM time_off_task_resolutions")) return { rows: world.resolutions ? [{}] : [] };
     if (sql.includes("SELECT id FROM member_time_off")) return { rows: world.overlap ? [{ id: "other" }] : [] };
     if (sql.includes("FROM member_time_off WHERE id = $1")) return { rows: world.entry ? [world.entry] : [] };

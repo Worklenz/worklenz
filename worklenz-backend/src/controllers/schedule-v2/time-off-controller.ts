@@ -15,7 +15,6 @@ import {
 import {
     countConflictingTasks,
     deactivateStaleResolutions,
-    loadAddedMembers,
     loadLeave,
     removeAddedMembers,
 } from "../../services/time-off/time-off-resolution.service";
@@ -99,24 +98,26 @@ export default class TimeOffController extends WorklenzControllerBase {
         return orgResult.rows[0]?.id || null;
     }
 
-    private static async getActorContext(userId?: string): Promise<ICaller["actor"] | null> {
-        if (!userId) return null;
+    private static async getActorContext(userId?: string, teamId?: string | null): Promise<ICaller["actor"] | null> {
+        // Bound to the session team (the one that produced owner_id), never the live
+        // users.active_team, so a team switch between the two reads cannot mix organizations.
+        if (!userId || !teamId) return null;
 
         const result = await db.query(
             `
             SELECT
-                u.active_team,
+                $2::uuid AS active_team,
                 tm.id AS actor_team_member_id,
                 COALESCE(r.name, 'Member') AS role_name,
                 -- By role name, never roles.admin_role: Team Lead rows carry admin_role = TRUE too.
                 COALESCE(LOWER(r.name) IN ('owner', 'admin'), FALSE) AS is_admin
             FROM users u
-            LEFT JOIN team_members tm ON tm.user_id = u.id AND tm.team_id = u.active_team AND tm.active = TRUE
+            LEFT JOIN team_members tm ON tm.user_id = u.id AND tm.team_id = $2 AND tm.active = TRUE
             LEFT JOIN roles r ON r.id = tm.role_id
             WHERE u.id = $1
             LIMIT 1
             `,
-            [userId]
+            [userId, teamId]
         );
 
         return result.rows[0] || null;
@@ -129,7 +130,7 @@ export default class TimeOffController extends WorklenzControllerBase {
         const organizationId = await TimeOffController.getOrganizationId(user.id, user.owner_id);
         if (!organizationId) return null;
 
-        const actor = await TimeOffController.getActorContext(user.id);
+        const actor = await TimeOffController.getActorContext(user.id, user.team_id);
         if (!actor?.actor_team_member_id) return null;
 
         return { organizationId, actor, isApprover: isOrgOwnerOrAdmin(user, actor.is_admin) };
@@ -261,7 +262,7 @@ export default class TimeOffController extends WorklenzControllerBase {
         params.push(statuses);
         paramIndex++;
 
-        const actor = await TimeOffController.getActorContext(req.user?.id);
+        const actor = await TimeOffController.getActorContext(req.user?.id, req.user?.team_id);
         if (!actor?.actor_team_member_id) {
             return res.status(400).send(new ServerResponse(false, null, "Missing team member context"));
         }
@@ -695,9 +696,10 @@ export default class TimeOffController extends WorklenzControllerBase {
         if (removeIds !== undefined && (!Array.isArray(removeIds) || removeIds.some((item: unknown) => typeof item !== "string"))) {
             return res.status(400).send(new ServerResponse(false, null, "remove_added_member_task_ids must be an array of task ids"));
         }
-        const addedMembers = existing.status === "approved" && caller.isApprover
-            ? await loadAddedMembers(db as unknown as PoolClient, id)
-            : [];
+        // An approver cancelling an approved leave locks the leave row first, the same lock Resolve
+        // takes, and looks for added members under it. Otherwise a Resolve committing between the
+        // check and the cancel would leave its new assignee on the task.
+        const lockedCancel = existing.status === "approved" && caller.isApprover;
 
         // An Owner/Admin cancelling is a decision and is recorded as one. A member withdrawing
         // their own request is not.
@@ -713,7 +715,7 @@ export default class TimeOffController extends WorklenzControllerBase {
             `;
         const cancelParams = [id, existing.status, caller.isApprover, req.user?.id, note || null];
 
-        if (addedMembers.length) {
+        if (lockedCancel) {
             // Taking the members off the tasks and cancelling happen together or not at all.
             const outcome = await withTransaction(async client => {
                 const leave = await loadLeave(client, id, true);
@@ -821,7 +823,7 @@ export default class TimeOffController extends WorklenzControllerBase {
             return res.status(404).send(new ServerResponse(false, null, "Organization not found"));
         }
 
-        const actor = await TimeOffController.getActorContext(req.user?.id);
+        const actor = await TimeOffController.getActorContext(req.user?.id, req.user?.team_id);
         if (!actor?.actor_team_member_id) {
             return res.status(400).send(new ServerResponse(false, null, "Missing team member context"));
         }

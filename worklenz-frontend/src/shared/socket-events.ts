@@ -137,6 +137,14 @@ export enum SocketEvents {
   JOIN_OR_LEAVE_DOCUMENT_ROOM,
   DOCUMENT_UPDATED,
 
+  // Project files changed (uploaded/deleted); clients on the Files tab should refresh.
+  // Appended last to keep existing numeric values.
+  PROJECT_FILES_UPDATED,
+
+  // Project links changed (created/updated/deleted); clients on the Links tab should refresh.
+  // Appended last to keep existing numeric values.
+  PROJECT_LINKS_UPDATED,
+
   // Time off approval flow (append-only): a request was made / its state or tasks changed.
   TIME_OFF_REQUESTED,
   TIME_OFF_DECIDED,

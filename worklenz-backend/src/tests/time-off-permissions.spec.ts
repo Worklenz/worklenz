@@ -6,13 +6,13 @@ import TimeOffController from "../controllers/schedule-v2/time-off-controller";
 
 const query = db.query as jest.Mock;
 
-const admin = { id: "admin-user", owner_id: "owner-user", owner: false, is_admin: true };
+const admin = { id: "admin-user", owner_id: "owner-user", team_id: "team-1", owner: false, is_admin: true };
 
 /** Answers each query the controller makes, with the target member inside or outside the org. */
 function mockDb({ memberInOrganization }: { memberInOrganization: boolean }) {
   query.mockImplementation(async (sql: string) => {
     if (sql.includes("FROM organizations")) return { rows: [{ id: "org-1" }] };
-    if (sql.includes("u.active_team")) {
+    if (sql.includes("AS actor_team_member_id")) {
       return {
         rows: [{ active_team: "team-1", actor_team_member_id: "admin-member", role_name: "Admin", is_admin: true }],
       };
@@ -71,15 +71,15 @@ describe("time-off permissions", () => {
   });
 
   describe("visibility: only Owner/Admin see other people's time off", () => {
-    const teamLead = { id: "lead-user", owner_id: "owner-user", owner: false, is_admin: false };
-    const member = { id: "member-user", owner_id: "owner-user", owner: false, is_admin: false };
-    const owner = { id: "owner-user", owner_id: "owner-user", owner: true, is_admin: false };
+    const teamLead = { id: "lead-user", owner_id: "owner-user", team_id: "team-1", owner: false, is_admin: false };
+    const member = { id: "member-user", owner_id: "owner-user", team_id: "team-1", owner: false, is_admin: false };
+    const owner = { id: "owner-user", owner_id: "owner-user", team_id: "team-1", owner: true, is_admin: false };
 
     /** The caller's own team member row, with its role. `memberInOrganization` answers the org check. */
     function mockActor(roleName: string, actorMemberId: string, isAdminRole = false, memberInOrganization = true) {
       query.mockImplementation(async (sql: string) => {
         if (sql.includes("FROM organizations")) return { rows: [{ id: "org-1" }] };
-        if (sql.includes("u.active_team")) {
+        if (sql.includes("AS actor_team_member_id")) {
           return {
             rows: [{ active_team: "team-1", actor_team_member_id: actorMemberId, role_name: roleName, is_admin: isAdminRole }],
           };
