@@ -301,6 +301,15 @@ const chainOutOfLists = (editor: Editor) => {
   return chain;
 };
 
+/**
+ * Removes inline and block formatting from the selected content. The lists are lifted in their own
+ * transaction: clearing in the same one can fail on a list item that contains a hard break.
+ */
+export const clearDocumentFormatting = (editor: Editor) => {
+  chainOutOfLists(editor).run();
+  editor.chain().focus().unsetAllMarks().clearNodes().run();
+};
+
 /** A list item cannot start with a heading, so lift the selected items out of their lists first. */
 export const toggleDocumentHeading = (editor: Editor, level: 1 | 2 | 3) => {
   chainOutOfLists(editor).toggleHeading({ level }).run();
