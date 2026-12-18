@@ -2,6 +2,15 @@ import type { BudgetTrackingSeriesResponse } from '@/types/reporting/analytics-b
 
 const round2 = (value: number): number => Math.round(value * 100) / 100;
 
+/** True when at least one project uses a currency other than the base currency. */
+export const needsCurrencyConversion = (
+  series: BudgetTrackingSeriesResponse,
+  baseCurrency: string
+): boolean => {
+  const currency = baseCurrency.toUpperCase();
+  return series.projects.some(project => (project.currency || 'USD').toUpperCase() !== currency);
+};
+
 export const convertBudgetTrackingSeries = (
   series: BudgetTrackingSeriesResponse,
   baseCurrency: string,

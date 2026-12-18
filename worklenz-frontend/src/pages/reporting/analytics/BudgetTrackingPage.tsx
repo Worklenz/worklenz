@@ -29,6 +29,7 @@ import { getTeamMembers } from '@/features/team-members/team-members.slice';
 import {
   buildBudgetTrackingCurrencyCsv,
   convertBudgetTrackingSeries,
+  needsCurrencyConversion,
 } from '@/lib/reporting/budget-tracking-currency';
 import {
   AnalyticsFilterBar,
@@ -229,9 +230,17 @@ const BudgetTrackingPage: React.FC<BudgetTrackingPageProps> = ({
   const hasCurrentCurrencyRatesResult =
     currencyRatesResult?.currency === displayCurrency &&
     currencyRatesResult.retry === currencyRatesRetry;
-  const currencyRates = hasCurrentCurrencyRatesResult ? currencyRatesResult.rates : null;
-  const currencyRatesError = hasCurrentCurrencyRatesResult ? currencyRatesResult.error : null;
-  const currencyRatesLoading = !hasCurrentCurrencyRatesResult;
+  // Rates are only needed once the org config (base currency) has loaded and
+  // at least one project uses a different currency.
+  const ratesRequired = useMemo(
+    () => isOrgConfigReady && !!matchingData && needsCurrencyConversion(matchingData, displayCurrency),
+    [isOrgConfigReady, matchingData, displayCurrency]
+  );
+  const fetchedRates = hasCurrentCurrencyRatesResult ? currencyRatesResult.rates : null;
+  const currencyRates = ratesRequired ? fetchedRates : isOrgConfigReady ? {} : null;
+  const currencyRatesError =
+    ratesRequired && hasCurrentCurrencyRatesResult ? currencyRatesResult.error : null;
+  const currencyRatesLoading = ratesRequired && !hasCurrentCurrencyRatesResult;
   const reportData = useMemo(
     () =>
       isOrgConfigReady && matchingData && currencyRates
@@ -374,6 +383,7 @@ const BudgetTrackingPage: React.FC<BudgetTrackingPageProps> = ({
   }, [dispatch, orgConfig.isInitialized, orgConfig.isLoading]);
 
   useEffect(() => {
+    if (!ratesRequired) return;
     let isCurrent = true;
     currencyRatesApiService.getRates(displayCurrency)
       .then(res => {
@@ -413,7 +423,7 @@ const BudgetTrackingPage: React.FC<BudgetTrackingPageProps> = ({
     return () => {
       isCurrent = false;
     };
-  }, [displayCurrency, currencyRatesRetry, t]);
+  }, [ratesRequired, displayCurrency, currencyRatesRetry, t]);
 
   useEffect(() => {
     void loadTeams();

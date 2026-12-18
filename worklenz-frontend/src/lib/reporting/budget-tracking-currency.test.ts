@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildBudgetTrackingCurrencyCsv,
   convertBudgetTrackingSeries,
+  needsCurrencyConversion,
 } from './budget-tracking-currency';
 import type { BudgetTrackingSeriesResponse } from '@/types/reporting/analytics-budget-tracking.types';
 
@@ -63,6 +64,20 @@ describe('convertBudgetTrackingSeries', () => {
 
   it('returns null when a project currency has no usable exchange rate', () => {
     expect(convertBudgetTrackingSeries(series, 'EUR', { USD: 0.9 })).toBeNull();
+  });
+
+  it('converts same-currency projects without exchange rates', () => {
+    const sameCurrency: BudgetTrackingSeriesResponse = {
+      ...series,
+      projects: [series.projects[0]],
+    };
+
+    expect(needsCurrencyConversion(sameCurrency, 'usd')).toBe(false);
+    expect(needsCurrencyConversion(series, 'USD')).toBe(true);
+
+    const converted = convertBudgetTrackingSeries(sameCurrency, 'USD', {});
+    expect(converted?.projects[0]).toMatchObject({ currency: 'USD', budget: 75, spent: 30 });
+    expect(converted?.kpis.total_budget).toBe(75);
   });
 
   it('counts small overspends before rounding display amounts', () => {
