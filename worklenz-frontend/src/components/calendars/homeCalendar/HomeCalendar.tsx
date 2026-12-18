@@ -1,4 +1,4 @@
-import { useMemo, useState, useCallback, useEffect } from 'react';
+import { useMemo, useState, useCallback } from 'react';
 import dayjs, { Dayjs } from 'dayjs';
 import isoWeek from 'dayjs/plugin/isoWeek';
 import { useTranslation } from 'react-i18next';
@@ -43,11 +43,9 @@ const STATUS_CATEGORY_COLORS = { todo: '#faad14', doing: '#1677ff', done: '#52c4
 
 interface HomeCalendarProps {
   onTimeOffClick?: (entry: TimeOffEntry) => void;
-  /** Reports the strict period shown (week, month or year) as YYYY-MM-DD strings. */
-  onRangeChange?: (range: [string, string]) => void;
 }
 
-const HomeCalendar: React.FC<HomeCalendarProps> = ({ onTimeOffClick, onRangeChange }) => {
+const HomeCalendar: React.FC<HomeCalendarProps> = ({ onTimeOffClick }) => {
   const { t } = useTranslation('home');
   const dispatch = useAppDispatch();
   const currentSession = useAuthService().getCurrentSession();
@@ -99,16 +97,6 @@ const HomeCalendar: React.FC<HomeCalendarProps> = ({ onTimeOffClick, onRangeChan
     if (calView === 'year') return cursor.endOf('year');
     if (calView === 'week') return cursor.endOf('isoWeek');
     return cursor.endOf('month').endOf('isoWeek');
-  }, [calView, cursor]);
-
-  useEffect(() => {
-    if (!onRangeChange) return;
-    const unit = calView === 'week' ? 'isoWeek' : calView;
-    onRangeChange([
-      cursor.startOf(unit).format('YYYY-MM-DD'),
-      cursor.endOf(unit).format('YYYY-MM-DD'),
-    ]);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [calView, cursor]);
 
   const { data: tasksData } = useGetTasksByDateRangeQuery(

@@ -17,11 +17,7 @@ const CalendarView = () => {
   const { t } = useTranslation('home');
   const currentSession = useAuthService().getCurrentSession();
   const [isTimeOffModalVisible, setIsTimeOffModalVisible] = useState(false);
-  const [visibleRange, setVisibleRange] = useState<[string, string]>(() => [
-    dayjs().startOf('month').format('YYYY-MM-DD'),
-    dayjs().endOf('month').format('YYYY-MM-DD'),
-  ]);
-  const [editingTimeOffEntry,setEditingTimeOffEntry] = useState<EditableTimeOffEntry | null>(null);
+  const [editingTimeOffEntry, setEditingTimeOffEntry] = useState<EditableTimeOffEntry | null>(null);
 
   useEffect(() => {
     if (!homeTasksConfig.selected_date) {
@@ -48,7 +44,6 @@ const CalendarView = () => {
       </Button>
 
       <HomeCalendar
-        onRangeChange={setVisibleRange}
         onTimeOffClick={entry => {
           setEditingTimeOffEntry(entry);
           setIsTimeOffModalVisible(true);
@@ -87,7 +82,6 @@ const CalendarView = () => {
         }}
         preselectedMemberId={currentSession?.team_member_id || null}
         initialEditingEntry={editingTimeOffEntry}
-        dateRange={visibleRange}
         showEntriesTable={true}
       />
     </div>
