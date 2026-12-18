@@ -33,7 +33,6 @@ import {
 } from '@/lib/reporting/budget-tracking-currency';
 import {
   computeBudgetTotals,
-  formatMoney as fmtMoney,
   isRemainingNegative,
   moneyLines,
   overBudgetCurrencies,
