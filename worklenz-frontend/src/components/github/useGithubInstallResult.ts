@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { MessageInstance } from 'antd/es/message/interface';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import { evt_integration_connect_success } from '@/shared/worklenz-analytics-events';
 
 const REASON_MESSAGES: Record<string, { key: string; defaultValue: string }> = {
   invalid_state: {
@@ -31,6 +33,7 @@ export const useGithubInstallResult = (
   onResult?: (status: string) => void
 ) => {
   const { t } = useTranslation('github-integration');
+  const { trackMixpanelEvent } = useMixpanelTracking();
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -39,6 +42,7 @@ export const useGithubInstallResult = (
 
     const reason = params.get('reason') || '';
     if (result === 'success') {
+      trackMixpanelEvent(evt_integration_connect_success, { integration: 'github' });
       messageApi.success(
         t('messages.connected', { defaultValue: 'GitHub connected successfully.' })
       );

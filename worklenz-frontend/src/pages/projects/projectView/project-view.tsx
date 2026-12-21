@@ -96,6 +96,10 @@ import {
 import { useTimerInitialization } from '@/hooks/useTimerInitialization';
 import { useAuthService } from '@/hooks/useAuth';
 import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import {
+  evt_saved_view_apply,
+  evt_saved_view_delete,
+} from '@/shared/worklenz-analytics-events';
 import useTaskCreationPermission from '@/hooks/useTaskCreationPermission';
 import { verifyAuthentication } from '@/features/auth/authSlice';
 import { setUser } from '@/features/user/userSlice';
@@ -736,6 +740,9 @@ const ProjectView = React.memo(() => {
       }
 
       setActiveTab(key);
+      if (targetSavedViewId && targetSavedViewId !== activeSavedViewId) {
+        trackMixpanelEvent(evt_saved_view_apply, { scope: 'project_tasks' });
+      }
       dispatch(setProjectView(key === 'board' ? 'kanban' : 'list'));
 
       // Use replace for better performance and history management
@@ -782,9 +789,10 @@ const ProjectView = React.memo(() => {
 
   const handleSavedViewDeleted = useCallback(
     (viewId: string) => {
+      trackMixpanelEvent(evt_saved_view_delete, { scope: 'project_tasks' });
       if (activeTab === toSavedViewTabKey(viewId)) handleTabChange('tasks-list');
     },
-    [activeTab, handleTabChange]
+    [activeTab, handleTabChange, trackMixpanelEvent]
   );
 
   const isSoftwareProject = isSoftwareProjectType(selectedProject?.project_type);

@@ -16,6 +16,8 @@ import {
   EyeInvisibleOutlined,
 } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import { evt_custom_field_create } from '@/shared/worklenz-analytics-events';
 import SelectionTypeColumn from './selection-type-column/selection-type-column';
 import { DependentSelectionTypeColumn } from './dependent-selection-type-column/dependent-selection-type-column';
 import { NewParentFieldEditor } from './dependent-selection-type-column/new-parent-field-editor';
@@ -86,6 +88,7 @@ interface CustomColumnFormContentProps {
 const CustomColumnFormContent = ({ projectId, onDone }: CustomColumnFormContentProps) => {
   const [mainForm] = Form.useForm();
   const { t } = useTranslation('task-list-table');
+  const { trackMixpanelEvent } = useMixpanelTracking();
   const { socket } = useSocket();
   const { token } = theme.useToken();
 
@@ -718,6 +721,11 @@ const CustomColumnFormContent = ({ projectId, onDone }: CustomColumnFormContentP
       stashedSelectionsRef.current = null;
       pendingChildColumnRef.current = null;
       resetModalData();
+      trackMixpanelEvent(evt_custom_field_create, {
+        project_id: projectId,
+        field_type: 'selection',
+        is_cascading: true,
+      });
       message.success(
         reuseOpenedColumn
           ? t('customColumns.modal.updateSuccessMessage', {
@@ -863,6 +871,11 @@ const CustomColumnFormContent = ({ projectId, onDone }: CustomColumnFormContentP
           });
 
           if (res.done) {
+            trackMixpanelEvent(evt_custom_field_create, {
+              project_id: projectId,
+              field_type: apiFieldType,
+              is_cascading: Boolean(effectiveParentId),
+            });
             if (res.body.id) newColumn.id = res.body.id;
             await consumeUnclaimedChildColumn(effectiveParentId);
             dispatch(addCustomColumn(newColumn));

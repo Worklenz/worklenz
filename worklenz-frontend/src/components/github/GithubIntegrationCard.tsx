@@ -22,6 +22,11 @@ import {
   ReloadOutlined,
 } from '@ant-design/icons';
 import { githubApiService, IGithubStatus } from '@/api/github/github.api.service';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import {
+  evt_integration_connect_click,
+  evt_integration_disconnect,
+} from '@/shared/worklenz-analytics-events';
 import logger from '@/utils/errorLogger';
 import { useGithubInstallResult } from './useGithubInstallResult';
 import { GithubSyncStatusDrawer } from './GithubSyncStatusDrawer';
@@ -43,6 +48,7 @@ interface GithubIntegrationCardProps {
 export const GithubIntegrationCard = ({ onStatusChange }: GithubIntegrationCardProps = {}) => {
   const isInDetail = useIsInIntegrationDetail();
   const { t } = useTranslation('github-integration');
+  const { trackMixpanelEvent } = useMixpanelTracking();
   const [messageApi, contextHolder] = message.useMessage();
   const { token } = theme.useToken();
 
@@ -79,6 +85,7 @@ export const GithubIntegrationCard = ({ onStatusChange }: GithubIntegrationCardP
   }, [loadStatus]);
 
   const handleConnect = async () => {
+    trackMixpanelEvent(evt_integration_connect_click, { integration: 'github' });
     setIsConnecting(true);
     try {
       const response = await githubApiService.getInstallUrl();
@@ -119,6 +126,7 @@ export const GithubIntegrationCard = ({ onStatusChange }: GithubIntegrationCardP
     setIsDisconnecting(true);
     try {
       await githubApiService.disconnect();
+      trackMixpanelEvent(evt_integration_disconnect, { integration: 'github' });
       await loadStatus();
       messageApi.success(t('messages.disconnected', { defaultValue: 'GitHub disconnected.' }));
     } catch (error) {

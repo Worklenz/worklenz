@@ -16,6 +16,7 @@ vi.mock('@/hooks/useAppSelector', () => ({
   useAppSelector: (selector: (input: typeof state) => unknown) => selector(state),
 }));
 vi.mock('@/socket/socketContext', () => ({ useSocket: () => ({ socket: null }) }));
+vi.mock('@/hooks/useMixpanelTracking', () => ({ useMixpanelTracking: () => ({ trackMixpanelEvent: vi.fn() }) }));
 vi.mock('@/hooks/useCustomColumnVisibility', () => ({
   useCustomColumnVisibility: () => ({ isHidden: () => false, toggleVisibility: vi.fn() }),
 }));

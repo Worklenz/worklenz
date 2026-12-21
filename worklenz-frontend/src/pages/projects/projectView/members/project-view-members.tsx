@@ -887,6 +887,7 @@ const ProjectViewMembers = () => {
         }}
         preselectedMemberId={timeOffTargetMember?.id || null}
         showEntriesTable={true}
+        source="project_members"
       />
       {createPortal(
         <UpdateMemberDrawer

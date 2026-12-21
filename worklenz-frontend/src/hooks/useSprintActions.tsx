@@ -16,13 +16,23 @@ import { fetchEnhancedKanbanGroups } from '@/features/enhanced-kanban/enhanced-k
 import { getSoftwareProjectLabels } from '@/lib/project/software-project';
 import { ITaskPhase } from '@/types/tasks/taskPhase.types';
 import { isAnnouncedApiError } from '@/utils/api-errors';
+import {
+  evt_sprint_complete,
+  evt_sprint_create,
+  evt_sprint_start,
+} from '@/shared/worklenz-analytics-events';
+
+type TrackSprintEvent = (event: string, properties?: Record<string, unknown>) => void;
 
 /**
  * Sprint lifecycle actions (create, start, complete) shared by the Backlog sprint
  * headers and the Manage Sprints panel. Callers of `completeSprint` must render
  * `sprintModalContextHolder` so the confirm dialog inherits the app theme.
  */
-export const useSprintActions = (projectId?: string | null) => {
+export const useSprintActions = (
+  projectId?: string | null,
+  trackEvent?: TrackSprintEvent
+) => {
   const { t } = useTranslation('phases-drawer');
   const dispatch = useAppDispatch();
   const [modal, sprintModalContextHolder] = Modal.useModal();
@@ -46,6 +56,7 @@ export const useSprintActions = (projectId?: string | null) => {
       if (!projectId) return false;
       try {
         await dispatch(startSprintThunk({ phaseId, projectId })).unwrap();
+        trackEvent?.(evt_sprint_start, { project_id: projectId, phase_id: phaseId });
         message.success(t('sprintStarted', { defaultValue: 'Sprint started' }));
         await refreshSprintData();
         return true;
@@ -54,7 +65,7 @@ export const useSprintActions = (projectId?: string | null) => {
         return false;
       }
     },
-    [dispatch, projectId, refreshSprintData, t]
+    [dispatch, projectId, refreshSprintData, t, trackEvent]
   );
 
   const completeSprint = useCallback(
@@ -129,6 +140,12 @@ export const useSprintActions = (projectId?: string | null) => {
             ).unwrap();
             const archived = result?.body?.archived_count ?? 0;
             const moved = result?.body?.moved_count ?? 0;
+            trackEvent?.(evt_sprint_complete, {
+              project_id: projectId,
+              phase_id: phaseId,
+              moved_count: moved,
+              archived_count: archived,
+            });
             const destinationName = destination
               ? plannedSprints.find(phase => phase.id === destination)?.name ?? ''
               : softwareLabels.unmapped;
@@ -171,7 +188,7 @@ export const useSprintActions = (projectId?: string | null) => {
         },
       });
     },
-    [autoArchiveDone, autoStartNext, dispatch, modal, phaseList, projectId, refreshSprintData, softwareLabels.unmapped, t]
+    [autoArchiveDone, autoStartNext, dispatch, modal, phaseList, projectId, refreshSprintData, softwareLabels.unmapped, t, trackEvent]
   );
 
   const createSprint = useCallback(async (): Promise<ITaskPhase | null> => {
@@ -182,6 +199,10 @@ export const useSprintActions = (projectId?: string | null) => {
     });
     try {
       const response = await dispatch(addPhaseWithDates({ projectId, name })).unwrap();
+      trackEvent?.(evt_sprint_create, {
+        project_id: projectId,
+        phase_id: response?.body?.id,
+      });
       message.success(t('sprintCreated', { defaultValue: '{{name}} created', name }));
       await refreshSprintData();
       return response?.body ?? null;
@@ -189,7 +210,7 @@ export const useSprintActions = (projectId?: string | null) => {
       notifyError(error, t('sprintCreateError', { defaultValue: 'Could not create sprint' }));
       return null;
     }
-  }, [dispatch, phaseList.length, projectId, refreshSprintData, t]);
+  }, [dispatch, phaseList.length, projectId, refreshSprintData, t, trackEvent]);
 
   return { startSprint, completeSprint, createSprint, refreshSprintData, sprintModalContextHolder };
 };

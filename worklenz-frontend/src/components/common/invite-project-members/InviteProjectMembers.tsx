@@ -16,6 +16,8 @@ import { toggleUpgradeModal } from '@/features/admin-center/admin-center.slice';
 import { useNavigate } from 'react-router-dom';
 import { decodeHtmlEntities } from '@/utils/html-entities';
 import { useAuthService } from '@/hooks/useAuth';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import { evt_guest_invite_sent } from '@/shared/worklenz-analytics-events';
 import { parkInvite, PENDING_PROJECT_INVITE_KEY } from '@/utils/pending-invite-storage';
 
 interface FormValues {
@@ -57,6 +59,7 @@ const InviteProjectMembers = ({ projectId, projectName, prefillEmail }: InvitePr
   const [form] = Form.useForm<FormValues>();
   const navigate = useNavigate();
   const authService = useAuthService();
+  const { trackMixpanelEvent } = useMixpanelTracking();
   const isOwnerOrAdmin = authService.isOwnerOrAdmin();
 
   const { t } = useTranslation('settings/team-members');
@@ -227,6 +230,14 @@ const InviteProjectMembers = ({ projectId, projectName, prefillEmail }: InvitePr
       const successCount = successResults.length;
       const failCount = failedResults.length;
       const isGuestInvite = values.access === 'guest';
+
+      if (isGuestInvite && successCount > 0) {
+        trackMixpanelEvent(evt_guest_invite_sent, {
+          invite_method: 'email',
+          invite_count: successCount,
+          project_id: projectId,
+        });
+      }
 
       if (successCount > 0 && failCount > 0) {
         const failedEmails = failedResults.map(r => r.email).join(', ');

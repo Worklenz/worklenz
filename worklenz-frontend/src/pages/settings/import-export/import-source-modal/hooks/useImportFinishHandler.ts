@@ -17,6 +17,8 @@ import {
 import { enqueuePendingImportJob } from '@/components/imports/ImportProgressNotifier';
 import { CREATE_NEW_STATUS_PREFIX } from '../components/CsvMappingStepsContent';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import { evt_project_import_tasks } from '@/shared/worklenz-analytics-events';
 import { createStatus } from '@/features/taskAttributes/taskStatusSlice';
 import { stepErrorSet } from '@/features/imports/importWizardSlice';
 import logger from '@/utils/errorLogger';
@@ -131,6 +133,7 @@ export const useImportFinishHandler = ({
 }: UseImportFinishHandlerArgs) => {
   const targetProjectRef = React.useRef<{ jobId: string; projectId: string } | null>(null);
   const dispatch = useAppDispatch();
+  const { trackMixpanelEvent } = useMixpanelTracking();
 
   return React.useCallback(async () => {
     if (integrationType === 'direct') {
@@ -188,6 +191,7 @@ export const useImportFinishHandler = ({
           const commitProgress = await commitImportJob(job.id);
           if (commitProgress?.job) setJob(commitProgress.job as ImportJob);
           enqueuePendingImportJob(job.id);
+          trackMixpanelEvent(evt_project_import_tasks, { source: 'asana' });
 
           setShowCompletion(false);
           onClose();
@@ -256,6 +260,7 @@ export const useImportFinishHandler = ({
           const commitProgress = await commitImportJob(job.id);
           if (commitProgress?.job) setJob(commitProgress.job as ImportJob);
           enqueuePendingImportJob(job.id);
+          trackMixpanelEvent(evt_project_import_tasks, { source: lowerKey || 'jira' });
 
           setShowCompletion(false);
           onClose();
@@ -335,6 +340,7 @@ export const useImportFinishHandler = ({
           const commitProgress = await commitImportJob(job.id);
           if (commitProgress?.job) setJob(commitProgress.job as ImportJob);
           enqueuePendingImportJob(job.id);
+          trackMixpanelEvent(evt_project_import_tasks, { source: 'trello' });
 
           setShowCompletion(false);
           onClose();
@@ -414,6 +420,7 @@ export const useImportFinishHandler = ({
           const commitProgress = await commitImportJob(job.id);
           if (commitProgress?.job) setJob(commitProgress.job as ImportJob);
           enqueuePendingImportJob(job.id);
+          trackMixpanelEvent(evt_project_import_tasks, { source: 'monday' });
 
           setShowCompletion(false);
           onClose();
@@ -535,6 +542,7 @@ export const useImportFinishHandler = ({
       });
 
       enqueuePendingImportJob(activeJob.id);
+      trackMixpanelEvent(evt_project_import_tasks, { source: lowerKey || 'csv' });
 
       setShowCompletion(false);
       onImportStarted?.(targetProjectId);
@@ -616,5 +624,6 @@ export const useImportFinishHandler = ({
     statusValueMapping,
     pendingNewStatuses,
     dispatch,
+    trackMixpanelEvent,
   ]);
 };
