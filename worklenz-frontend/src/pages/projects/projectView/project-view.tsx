@@ -1112,11 +1112,18 @@ const ProjectView = React.memo(() => {
             label: (
               <Dropdown menu={moreTabsMenu} trigger={['click']} placement="bottomLeft">
                 <Tooltip title={t('moreTabs', { defaultValue: 'More' })}>
-                  <PlusOutlined
-                    role="button"
+                  {/* A real button so keyboard users can focus it and open the menu with Enter/Space.
+                      rc-tabs preventDefaults Enter/Space on the tab itself, which would swallow the
+                      button's click, so keep those keys from bubbling up to the tab. */}
+                  <Button
+                    type="text"
+                    size="small"
+                    icon={<PlusOutlined style={{ fontSize: 13 }} />}
                     aria-haspopup="menu"
                     aria-label={t('moreTabs', { defaultValue: 'More' })}
-                    style={{ fontSize: 13 }}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();
+                    }}
                   />
                 </Tooltip>
               </Dropdown>
