@@ -7,7 +7,7 @@ import WorklenzControllerBase from "../worklenz-controller-base";
 import HandleExceptions from "../../decorators/handle-exceptions";
 import { calculateMonthDays, megabytesToBytes } from "../../shared/utils";
 import moment from "moment";
-import { calculateStorage } from "../../shared/s3";
+import { calculateStorage } from "../../shared/storage";
 import {
   checkTeamSubscriptionStatus,
   getActiveTeamMemberCount,

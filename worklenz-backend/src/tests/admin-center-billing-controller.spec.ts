@@ -11,7 +11,7 @@ import {
   getUsedStorage,
   getCurrentSubscriptionRef,
 } from "../shared/paddle-utils";
-import { calculateStorage } from "../shared/s3";
+import { calculateStorage } from "../shared/storage";
 import {
   addModifier,
   cancelSubscription,
@@ -37,7 +37,7 @@ jest.mock("../shared/paddle-utils", () => ({
   getCurrentSubscriptionRef: jest.fn(),
 }));
 
-jest.mock("../shared/s3", () => ({
+jest.mock("../shared/storage", () => ({
   calculateStorage: jest.fn(),
 }));
 

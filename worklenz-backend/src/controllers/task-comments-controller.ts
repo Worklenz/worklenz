@@ -7,11 +7,11 @@ import WorklenzControllerBase from "./worklenz-controller-base";
 import HandleExceptions from "../decorators/handle-exceptions";
 import { NotificationsService } from "../services/notifications/notifications.service";
 import { decodeHtmlEntities, escapeRegExp, htmlToPlainText, humanFileSize, log_error, megabytesToBytes, sanitizeCommentContent, sanitizePlainText, toActivityLogPlainText } from "../shared/utils";
-import { HTML_TAG_REGEXP, S3_URL } from "../shared/constants";
+import { HTML_TAG_REGEXP, getStorageUrl } from "../shared/constants";
 import { getBaseUrl } from "../cron_jobs/helpers";
 import { ICommentEmailNotification } from "../interfaces/comment-email-notification";
 import { sendTaskComment } from "../shared/email-notifications";
-import { getRootDir, uploadBase64, deleteObject, getKey, getTaskAttachmentKey, createPresignedUrlWithClient } from "../shared/s3";
+import { getRootDir, uploadBase64, deleteObject, getKey, getTaskAttachmentKey, createPresignedUrlWithClient } from "../shared/storage";
 import { getFreePlanSettings, getUsedStorage } from "../shared/paddle-utils";
 import { ExternalNotificationsService } from "../services/external-notifications.service";
 import { syncCommentLinks, deleteCommentLinks } from "../shared/url-extractor";
@@ -630,7 +630,7 @@ export default class TaskCommentsController extends WorklenzControllerBase {
   }
 
   private static async getTaskComments(taskId: string) {
-    const url = `${S3_URL}/${getRootDir()}`;
+    const url = `${getStorageUrl()}/${getRootDir()}`;
 
     const q = `SELECT task_comments.id,
                     tc.text_content AS content,

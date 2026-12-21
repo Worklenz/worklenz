@@ -72,6 +72,9 @@ if (STORAGE_PROVIDER === "azure") {
 }
 
 export function getRootDir() {
+  // Lets a deployment keep using the folder its existing files are already in.
+  const configured = process.env.STORAGE_ROOT_DIR?.trim();
+  if (configured) return configured;
   if (isTestServer()) return "test-server";
   if (isProduction()) return "secure";
   return "local-server";

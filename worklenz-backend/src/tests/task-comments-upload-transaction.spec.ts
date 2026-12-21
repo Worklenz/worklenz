@@ -1,14 +1,14 @@
 import TaskCommentsController from "../controllers/task-comments-controller";
 import db from "../config/db";
 import { createMockRequest, createMockResponse } from "./utils/express-mock";
-import { deleteObject, getTaskAttachmentKey, uploadBase64 } from "../shared/s3";
+import { deleteObject, getTaskAttachmentKey, uploadBase64 } from "../shared/storage";
 
 jest.mock("../config/db", () => ({
   connect: jest.fn(),
   query: jest.fn(),
 }));
 
-jest.mock("../shared/s3", () => ({
+jest.mock("../shared/storage", () => ({
   deleteObject: jest.fn(),
   getKey: jest.fn(),
   getRootDir: jest.fn(),

@@ -7,7 +7,7 @@ import { IWorkLenzResponse } from "../interfaces/worklenz-response";
 import db from "../config/db";
 
 import { ServerResponse } from "../models/server-response";
-import { S3_URL, TASK_STATUS_COLOR_ALPHA, UNMAPPED } from "../shared/constants";
+import { getStorageUrl, TASK_STATUS_COLOR_ALPHA, UNMAPPED } from "../shared/constants";
 import { advanceBacklogIssuesToTodo } from "../shared/software-sprint-utils";
 import {
   getDates,
@@ -46,7 +46,7 @@ import {
   IActivityLogAttributeTypes,
   IActivityLogChangeType,
 } from "../services/activity-logs/interfaces";
-import { getKey, getRootDir, uploadBase64 } from "../shared/s3";
+import { getKey, getRootDir, uploadBase64 } from "../shared/storage";
 import { isRestrictedFromProPlanFeatures } from "../middlewares/subscription-middleware";
 import { isEnforceMode, teamCanUseFeature } from "../shared/entitlements/gates";
 
@@ -207,7 +207,7 @@ export default class TasksController extends TasksControllerBase {
           userId,
           size,
           type,
-          `${S3_URL}/${getRootDir()}`,
+          `${getStorageUrl()}/${getRootDir()}`,
         ]);
 
         const [data] = result.rows;
