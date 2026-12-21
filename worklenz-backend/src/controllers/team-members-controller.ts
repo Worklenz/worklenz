@@ -3264,33 +3264,50 @@ export default class TeamMembersController extends WorklenzControllerBase {
       const ownerResult = await db.query(ownerQuery, [teamId]);
       const [owner] = ownerResult.rows;
 
-      // An existing target-team membership (including a guest-only project member) is
-      // not a new seat, so return before applying any new-member limit.
-      let alreadyInTargetTeam = false;
+      // An active target-team membership (including a guest-only project member) is
+      // not a new seat, so return before applying any new-member limit. Inactive
+      // memberships must not switch the user's active team without being reactivated.
+      let targetMembership: { active?: boolean } | undefined;
       if (userId) {
         const existingMemberQuery = `
-          SELECT id FROM team_members
+          SELECT active FROM team_members
           WHERE user_id = $1 AND team_id = $2
+          ORDER BY active DESC
+          LIMIT 1
         `;
         const existingResult = await db.query(existingMemberQuery, [
           userId,
           teamId,
         ]);
-        alreadyInTargetTeam = existingResult.rows.length > 0;
+        const [existingMember] = existingResult.rows;
+        targetMembership = existingMember;
       }
 
-      if (!alreadyInTargetTeam) {
-        const emailExistsQuery = `
-          SELECT EXISTS(
-            SELECT 1 FROM team_member_info_view
-            WHERE LOWER(email) = LOWER($1::TEXT) AND team_id = $2
-          )
+      if (!targetMembership) {
+        const emailMembershipQuery = `
+          SELECT active FROM team_member_info_view
+          WHERE LOWER(email) = LOWER($1::TEXT) AND team_id = $2
+          ORDER BY active DESC
+          LIMIT 1
         `;
-        const emailResult = await db.query(emailExistsQuery, [email, teamId]);
-        alreadyInTargetTeam = emailResult.rows[0]?.exists === true;
+        const emailResult = await db.query(emailMembershipQuery, [email, teamId]);
+        const [emailMembership] = emailResult.rows;
+        targetMembership = emailMembership;
       }
 
-      if (alreadyInTargetTeam) {
+      if (targetMembership) {
+        if (targetMembership.active !== true) {
+          return res
+            .status(200)
+            .send(
+              new ServerResponse(
+                false,
+                null,
+                "Your membership in this team is inactive. Please ask the team owner to reactivate it.",
+              ),
+            );
+        }
+
         if (userId) {
           const setActiveTeamQuery = `SELECT set_active_team($1, $2)`;
           await db.query(setActiveTeamQuery, [userId, teamId]);

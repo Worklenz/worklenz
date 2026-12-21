@@ -76,9 +76,29 @@ const ownerUser = {
   team_name: "Team",
 };
 
-const mockControllerDb = ({ targetTeamEmailExists = false } = {}) => {
+type TargetTeamMembership = { active: boolean } | null;
+
+const mockControllerDb = ({
+  targetTeamUserMembership = null,
+  targetTeamEmailMembership = null,
+}: {
+  targetTeamUserMembership?: TargetTeamMembership;
+  targetTeamEmailMembership?: TargetTeamMembership;
+} = {}) => {
   mockQuery.mockImplementation(async (sql: string) => {
     const text = String(sql);
+    if (text.includes("SELECT active FROM team_members") && text.includes("WHERE user_id = $1 AND team_id = $2")) {
+      return {
+        rows: targetTeamUserMembership ? [targetTeamUserMembership] : [],
+        rowCount: targetTeamUserMembership ? 1 : 0,
+      };
+    }
+    if (text.includes("SELECT active FROM team_member_info_view") && text.includes("WHERE LOWER(email) = LOWER($1::TEXT) AND team_id = $2")) {
+      return {
+        rows: targetTeamEmailMembership ? [targetTeamEmailMembership] : [],
+        rowCount: targetTeamEmailMembership ? 1 : 0,
+      };
+    }
     if (text.includes("JOIN roles r ON tm.role_id = r.id")) {
       return { rows: [{ name: "Member" }], rowCount: 1 };
     }
@@ -109,12 +129,6 @@ const mockControllerDb = ({ targetTeamEmailExists = false } = {}) => {
         rows: [{ id: "owner-user", name: "Owner", team_name: "Team", owner_id: "owner-user" }],
         rowCount: 1,
       };
-    }
-    if (text.includes("SELECT id FROM team_members") && text.includes("WHERE user_id = $1 AND team_id = $2")) {
-      return { rows: [], rowCount: 0 };
-    }
-    if (text.includes("WHERE LOWER(email) = LOWER($1::TEXT) AND team_id = $2")) {
-      return { rows: [{ exists: targetTeamEmailExists }], rowCount: 1 };
     }
     if (text.includes("create_team_member")) {
       return { rows: [{ new_members: [{ email: "guest-only@example.com" }] }], rowCount: 1 };
@@ -309,8 +323,8 @@ describe("TeamMembersController.create free-plan seat limit", () => {
     expect(JSON.parse(createCall?.[1][0]).emails).toEqual(["guest-only@example.com"]);
   });
 
-  it("does not apply the FREE new-seat limit to an existing target-team member", async () => {
-    mockControllerDb({ targetTeamEmailExists: true });
+  it("does not apply the FREE new-seat limit to an active existing target-team member", async () => {
+    mockControllerDb({ targetTeamEmailMembership: { active: true } });
     mockCheckTeamSubscriptionStatus.mockResolvedValue(freeSubscription(5));
     const res = createMockResponse();
 
@@ -330,7 +344,50 @@ describe("TeamMembersController.create free-plan seat limit", () => {
     );
     expect(membershipLookup?.[1]).toEqual(["guest-only@example.com", "team-1"]);
     expect(mockGetFreePlanSettings).not.toHaveBeenCalled();
+    expect(mockQuery.mock.calls.some(([sql]) => String(sql).includes("set_active_team"))).toBe(true);
     expect(mockQuery.mock.calls.some(([sql]) => String(sql).includes("create_team_member"))).toBe(false);
+  });
+
+  it("rejects an inactive target-team membership found by user id without switching teams", async () => {
+    mockControllerDb({ targetTeamUserMembership: { active: false } });
+    mockCheckTeamSubscriptionStatus.mockResolvedValue(freeSubscription(5));
+    const res = createMockResponse();
+
+    await TeamMembersController.acceptTeamInvitationByLink(
+      createMockRequest({
+        user: { id: "invitee-user" },
+        params: { token: "token-1" },
+        body: { name: "Guest User", email: "guest-only@example.com" },
+      }),
+      res,
+    );
+
+    expect(res.body.done).toBe(false);
+    expect(res.body.message).toContain("inactive");
+    expect(mockQuery.mock.calls.some(([sql]) => String(sql).includes("set_active_team"))).toBe(false);
+    expect(mockQuery.mock.calls.some(([sql]) => String(sql).includes("create_team_member"))).toBe(false);
+    expect(mockGetFreePlanSettings).not.toHaveBeenCalled();
+  });
+
+  it("rejects an inactive target-team membership found by email without switching teams", async () => {
+    mockControllerDb({ targetTeamEmailMembership: { active: false } });
+    mockCheckTeamSubscriptionStatus.mockResolvedValue(freeSubscription(5));
+    const res = createMockResponse();
+
+    await TeamMembersController.acceptTeamInvitationByLink(
+      createMockRequest({
+        user: { id: "invitee-user" },
+        params: { token: "token-1" },
+        body: { name: "Guest User", email: "guest-only@example.com" },
+      }),
+      res,
+    );
+
+    expect(res.body.done).toBe(false);
+    expect(res.body.message).toContain("inactive");
+    expect(mockQuery.mock.calls.some(([sql]) => String(sql).includes("set_active_team"))).toBe(false);
+    expect(mockQuery.mock.calls.some(([sql]) => String(sql).includes("create_team_member"))).toBe(false);
+    expect(mockGetFreePlanSettings).not.toHaveBeenCalled();
   });
 
   it("rejects a FREE-plan invitation-link join at the member limit", async () => {
