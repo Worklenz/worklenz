@@ -23,7 +23,7 @@ import {
 } from '@/types/project/project-documents.types';
 
 import DocsEditor from './DocsEditor';
-import { DocsPageActions } from './DocsPageActions';
+import { useDocsPageActions } from './DocsPageActions';
 import DocsSidebar from './docs-sidebar';
 import { mentionStore } from './mention-store';
 import { useDocsFavorites } from './use-docs-favorites';
@@ -40,6 +40,7 @@ const ProjectViewDocsContent = () => {
   const dispatch = useAppDispatch();
   const { socket } = useSocket();
   const refreshTimestamp = useAppSelector(state => state.projectReducer.refreshTimestamp);
+  const currentProject = useAppSelector(state => state.projectReducer.project);
 
   const favorites = useDocsFavorites(projectId);
   const handleToggleFavorite = (id: string) => {
@@ -441,6 +442,24 @@ const ProjectViewDocsContent = () => {
     setReloadToken(value => value + 1);
   };
 
+  const pageActions = useDocsPageActions({
+    document: active,
+    pages,
+    // The store can still hold the previous project while a new one loads.
+    projectName:
+      currentProject && currentProject.id === active?.project_id ? currentProject.name : null,
+    reloadToken,
+    beforeMove,
+    onMoved: (document, movedIds) => {
+      void handleMoved(document, movedIds);
+    },
+    onSharedChange: handleSharedChange,
+    onRestored: document => {
+      applyDocument(document, markClean);
+      setReloadToken(value => value + 1);
+    },
+  });
+
   return (
     <Flex
       className="min-h-[calc(100vh-220px)] flex-col md:h-[calc(100vh-220px)] md:flex-row md:overflow-hidden"
@@ -526,21 +545,9 @@ const ProjectViewDocsContent = () => {
             isFavoriteDisabled={favorites.loading || favorites.hasError || favorites.pending.has(active.id)}
             onToggleFavorite={() => handleToggleFavorite(active.id)}
             projectId={projectId}
-            headerActions={
-              <DocsPageActions
-                document={active}
-                pages={pages}
-                beforeMove={beforeMove}
-                onMoved={(document, movedIds) => {
-                  void handleMoved(document, movedIds);
-                }}
-                onSharedChange={handleSharedChange}
-                onRestored={document => {
-                  applyDocument(document, markClean);
-                  setReloadToken(value => value + 1);
-                }}
-              />
-            }
+            headerLeading={pageActions.projectControl}
+            headerActions={pageActions.shareButton}
+            extraMenuItems={pageActions.menuItems}
             title={title}
             content={content}
             saveState={conflictDocument ? 'conflict' : saveState}
@@ -553,6 +560,7 @@ const ProjectViewDocsContent = () => {
           />
         ) : null}
       </Flex>
+      {pageActions.modals}
     </Flex>
   );
 };

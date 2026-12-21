@@ -620,14 +620,19 @@ it('preserves existing text to the right of a slash command at the start of a pa
 
 
 describe.each([false, true])('phase 3 navigation with dark theme = %s', dark => {
-  it('persists full-width mode across editor remounts', () => {
+  it('persists full-width mode across editor remounts', async () => {
     const view = render(<ExampleDocument dark={dark} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Full width' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Page options' }));
+    const offItem = await screen.findByRole('menuitemcheckbox', { name: 'Full width' });
+    expect(offItem).toHaveAttribute('aria-checked', 'false');
+    fireEvent.click(offItem);
     expect(document.querySelector('.docs-page-content')).toHaveClass('is-full-width');
     view.unmount();
     render(<ExampleDocument dark={dark} />);
-    expect(screen.getByRole('button', { name: 'Full width' })).toHaveAttribute('aria-pressed', 'true');
-    fireEvent.click(screen.getByRole('button', { name: 'Full width' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Page options' }));
+    const onItem = await screen.findByRole('menuitemcheckbox', { name: 'Full width' });
+    expect(onItem).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(onItem);
     expect(document.querySelector('.docs-page-content')).not.toHaveClass('is-full-width');
   });
 
@@ -641,18 +646,49 @@ describe.each([false, true])('phase 3 navigation with dark theme = %s', dark => 
     const body = screen.getByLabelText('Page content');
     const editor = (body as HTMLElement & { editor: TiptapEditor }).editor;
     act(() => { editor.chain().setTextSelection(1).insertContent('New ').run(); });
-    fireEvent.click(screen.getByRole('button', { name: 'Document outline' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Page options' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'On this page' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Milestones' }));
     await waitFor(() => expect(body).toHaveFocus());
     expect(editor.state.selection.$from.parent.attrs.id).toBe('heading');
     expect(editor.state.selection.$from.parent.type.name).toBe('heading');
   });
 
+  it('dismisses the outline when clicking outside', async () => {
+    render(<ExampleDocument dark={dark} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Page options' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'On this page' }));
+    expect(await screen.findByRole('navigation', { name: 'Document outline' })).toBeInTheDocument();
+    fireEvent.pointerDown(screen.getByLabelText('Page content'));
+    await waitFor(() =>
+      expect(screen.queryByRole('navigation', { name: 'Document outline' })).not.toBeInTheDocument()
+    );
+  });
+
+  it('closes the outline on a click in another popover, but not in its own', async () => {
+    render(<ExampleDocument dark={dark} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Page options' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'On this page' }));
+    const outline = await screen.findByRole('navigation', { name: 'Document outline' });
+    fireEvent.pointerDown(outline);
+    expect(outline).toBeInTheDocument();
+
+    const otherPopover = document.body.appendChild(document.createElement('div'));
+    otherPopover.className = 'ant-popover';
+    fireEvent.pointerDown(otherPopover);
+    await waitFor(() =>
+      expect(screen.queryByRole('navigation', { name: 'Document outline' })).not.toBeInTheDocument()
+    );
+    otherPopover.remove();
+  });
+
   it('shows an outline empty state and applies strikethrough from the toolbar', async () => {
     render(<ExampleDocument dark={dark} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Document outline' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Page options' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'On this page' }));
     expect(await screen.findByText('Add headings to navigate this page.')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Document outline' }));
+    fireEvent.keyDown(screen.getByRole('navigation', { name: 'Document outline' }), { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByText('Add headings to navigate this page.')).not.toBeInTheDocument());
     const body = screen.getByLabelText('Page content');
     const editor = (body as HTMLElement & { editor: TiptapEditor }).editor;
     act(() => { editor.chain().focus().setTextSelection({ from: 1, to: 8 }).run(); });

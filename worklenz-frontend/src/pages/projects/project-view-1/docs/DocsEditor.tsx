@@ -1,6 +1,7 @@
 import { Editor as TiptapEditor } from '@tiptap/core';
 import {
   Button,
+  Dropdown,
   Flex,
   Input,
   Popover,
@@ -9,13 +10,16 @@ import {
   theme,
 } from '@/shared/antd-imports';
 import {
+  CheckOutlined,
   ColumnWidthOutlined,
+  MoreOutlined,
   ProfileOutlined,
   ReloadOutlined,
   StarFilled,
   StarOutlined,
   SyncOutlined,
 } from '@ant-design/icons';
+import type { MenuProps } from 'antd';
 import { ComponentRef, ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -49,7 +53,9 @@ interface DocsEditorProps {
   isFavorite?: boolean;
   isFavoriteDisabled?: boolean;
   onToggleFavorite?: () => void;
+  headerLeading?: ReactNode;
   headerActions?: ReactNode;
+  extraMenuItems?: MenuProps['items'];
   readOnly?: boolean;
   mentionsEnabled?: boolean;
 }
@@ -71,7 +77,9 @@ const DocsEditor = ({
   isFavorite = false,
   isFavoriteDisabled = false,
   onToggleFavorite,
+  headerLeading,
   headerActions,
+  extraMenuItems,
   readOnly = false,
   mentionsEnabled = true,
 }: DocsEditorProps) => {
@@ -94,8 +102,22 @@ const DocsEditor = ({
       return false;
     }
   });
-  const outlineButtonRef = useRef<ComponentRef<typeof Button>>(null);
+  const moreButtonRef = useRef<ComponentRef<typeof Button>>(null);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isOutlineOpen, setIsOutlineOpen] = useState(false);
+
+  useEffect(() => {
+    if (!isOutlineOpen) return;
+    const handleOutsidePointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (!target) return;
+      if (moreButtonRef.current?.contains(target)) return;
+      if (target instanceof Element && target.closest('.docs-outline-popover')) return;
+      setIsOutlineOpen(false);
+    };
+    document.addEventListener('pointerdown', handleOutsidePointerDown);
+    return () => document.removeEventListener('pointerdown', handleOutsidePointerDown);
+  }, [isOutlineOpen]);
   const toggleFullWidth = () => {
     const next = !isFullWidth;
     setIsFullWidth(next);
@@ -173,6 +195,41 @@ const DocsEditor = ({
 
   const surfaceVars = docsSurfaceVars(token);
 
+  const fullWidthMenuItem = {
+    key: 'fullWidth',
+    // @rc-component/menu forwards role and aria-checked to the DOM item, though Ant Design's MenuItemType omits them.
+    role: 'menuitemcheckbox',
+    'aria-checked': isFullWidth,
+    icon: <ColumnWidthOutlined aria-hidden="true" />,
+    label: (
+      <Flex align="center" justify="space-between" gap={16} className="min-w-[140px]">
+        <span>{t('fullWidth', { defaultValue: 'Full width' })}</span>
+        {isFullWidth ? (
+          <CheckOutlined aria-hidden="true" style={{ color: token.colorPrimary, fontSize: 12 }} />
+        ) : null}
+      </Flex>
+    ),
+    onClick: () => {
+      toggleFullWidth();
+    },
+  } as NonNullable<MenuProps['items']>[number];
+
+  const moreMenuItems: MenuProps['items'] = [
+    {
+      key: 'outline',
+      icon: <ProfileOutlined aria-hidden="true" />,
+      label: t('onThisPage', { defaultValue: 'On this page' }),
+      onClick: () => {
+        setIsMenuOpen(false);
+        setIsOutlineOpen(true);
+      },
+    },
+    fullWidthMenuItem,
+    ...(extraMenuItems && extraMenuItems.length > 0
+      ? [{ type: 'divider' as const }, ...extraMenuItems]
+      : []),
+  ];
+
   return (
     <Flex
       vertical
@@ -188,12 +245,15 @@ const DocsEditor = ({
         className="docs-page-header shrink-0 px-4 py-2"
         style={{ borderBottom: `1px solid ${token.colorBorderSecondary}` }}
       >
-        <DocsBreadcrumbs
-          pages={pages}
-          documentId={documentId}
-          title={title}
-          onSelect={onSelectPage}
-        />
+        <Flex align="center" gap={8} wrap className="min-w-0 flex-1">
+          <DocsBreadcrumbs
+            pages={pages}
+            documentId={documentId}
+            title={title}
+            onSelect={onSelectPage}
+          />
+          {headerLeading}
+        </Flex>
         <Flex align="center" gap={4} className="docs-page-header-actions">
           {readOnly ? null : (
             <Tooltip
@@ -255,48 +315,50 @@ const DocsEditor = ({
               />
             </Tooltip>
           ) : null}
-          <Tooltip title={t('fullWidth', { defaultValue: 'Full width' })}>
-            <Button
-              type="text"
-              size="small"
-              aria-label={t('fullWidth', { defaultValue: 'Full width' })}
-              aria-pressed={isFullWidth}
-              icon={<ColumnWidthOutlined />}
-              onClick={toggleFullWidth}
-            />
-          </Tooltip>
-          <Popover
-            trigger="click"
-            placement="bottomRight"
-            destroyOnHidden
-            open={isOutlineOpen}
-            onOpenChange={setIsOutlineOpen}
-            content={
-              <DocsOutline
-                content={content}
-                onSelect={navigateHeading}
-                onClose={() => {
-                  setIsOutlineOpen(false);
-                  outlineButtonRef.current?.focus();
-                }}
-              />
-            }
-          >
-            <Tooltip
-              title={t('onThisPage', { defaultValue: 'On this page' })}
-              open={isOutlineOpen ? false : undefined}
-            >
-              <Button
-                ref={outlineButtonRef}
-                type="text"
-                size="small"
-                aria-label={t('documentOutline', { defaultValue: 'Document outline' })}
-                aria-expanded={isOutlineOpen}
-                icon={<ProfileOutlined />}
-              />
-            </Tooltip>
-          </Popover>
           {headerActions}
+          <Dropdown
+            trigger={['click']}
+            placement="bottomRight"
+            open={isMenuOpen}
+            onOpenChange={open => {
+              setIsMenuOpen(open);
+              if (open) setIsOutlineOpen(false);
+            }}
+            menu={{ items: moreMenuItems }}
+          >
+            <Popover
+              trigger={[]}
+              placement="bottomRight"
+              destroyOnHidden
+              classNames={{ root: 'docs-outline-popover' }}
+              open={isOutlineOpen}
+              onOpenChange={setIsOutlineOpen}
+              content={
+                <DocsOutline
+                  content={content}
+                  onSelect={navigateHeading}
+                  onClose={() => {
+                    setIsOutlineOpen(false);
+                    moreButtonRef.current?.focus();
+                  }}
+                />
+              }
+            >
+              <Tooltip
+                title={t('pageOptions', { defaultValue: 'Page options' })}
+                open={isMenuOpen || isOutlineOpen ? false : undefined}
+              >
+                <Button
+                  ref={moreButtonRef}
+                  type="text"
+                  size="small"
+                  aria-label={t('pageOptions', { defaultValue: 'Page options' })}
+                  aria-expanded={isMenuOpen || isOutlineOpen}
+                  icon={<MoreOutlined aria-hidden="true" />}
+                />
+              </Tooltip>
+            </Popover>
+          </Dropdown>
         </Flex>
       </Flex>
 

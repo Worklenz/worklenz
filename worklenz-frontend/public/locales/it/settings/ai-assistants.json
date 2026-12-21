@@ -1,5 +1,6 @@
 {
   "title": "Assistenti AI (MCP)",
+  "betaTag": "BETA",
   "subtitle": "Connetti Claude, ChatGPT e altri assistenti AI compatibili con MCP al tuo spazio di lavoro Worklenz.",
   "endpoint": {
     "title": "URL del server MCP",

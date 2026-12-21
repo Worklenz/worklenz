@@ -92,6 +92,7 @@
   "manage": "Verwalten",
   "aiAssistants": {
     "title": "KI-Assistenten (MCP)",
+    "betaTag": "BETA",
     "description": "Verbinden Sie Claude, ChatGPT und andere MCP-kompatible KI-Assistenten und verwalten Sie den aktiven Arbeitsbereich-Zugriff.",
     "checkingStatus": "Status wird geprüft",
     "statusUnavailable": "Status nicht verfügbar",

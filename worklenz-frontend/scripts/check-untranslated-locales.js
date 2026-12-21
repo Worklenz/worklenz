@@ -28,6 +28,8 @@ const ALLOWED_SOURCE_VALUES = new Set([
   'Free',
   'Enterprise',
   'AppSumo Special',
+  // Release-stage badge, shown as-is in every language.
+  'BETA',
   // Fictional company names used as sample data in the upgrade preview mockups.
   'Nimbus Retail',
   'Beacon Logistics',
