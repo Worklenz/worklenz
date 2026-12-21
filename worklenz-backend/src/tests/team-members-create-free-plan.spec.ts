@@ -68,6 +68,55 @@ const makeRequest = () => createMockRequest({
   body: { emails: ["guest-only@example.com"] },
 });
 
+const ownerUser = {
+  id: "owner-user",
+  owner_id: "owner-user",
+  owner: true,
+  team_id: "team-1",
+  team_name: "Team",
+};
+
+const mockControllerDb = () => {
+  mockQuery.mockImplementation(async (sql: string) => {
+    const text = String(sql);
+    if (text.includes("JOIN roles r ON tm.role_id = r.id")) {
+      return { rows: [{ name: "Member" }], rowCount: 1 };
+    }
+    if (text.includes("SELECT active FROM team_members")) {
+      return { rows: [{ active: false }], rowCount: 1 };
+    }
+    if (text.includes("SELECT tmiv.email, t.user_id AS owner_id")) {
+      return {
+        rows: [{ email: "member@example.com", owner_id: "owner-user", is_guest_only: false }],
+        rowCount: 1,
+      };
+    }
+    if (text.includes("validate_invitation_link")) {
+      return {
+        rows: [{
+          is_valid: true,
+          team_id: "team-1",
+          job_title_id: null,
+          role_name: "Member",
+          is_admin: false,
+          link_id: "link-1",
+        }],
+        rowCount: 1,
+      };
+    }
+    if (text.includes("FROM teams t") && text.includes("JOIN users u ON t.user_id = u.id")) {
+      return {
+        rows: [{ id: "owner-user", name: "Owner", team_name: "Team", owner_id: "owner-user" }],
+        rowCount: 1,
+      };
+    }
+    if (text.includes("create_team_member")) {
+      return { rows: [{ new_members: [{ email: "guest-only@example.com" }] }], rowCount: 1 };
+    }
+    return { rows: [{ exists: false }], rowCount: 0 };
+  });
+};
+
 describe("TeamMembersController.create free-plan seat limit", () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -93,6 +142,7 @@ describe("TeamMembersController.create free-plan seat limit", () => {
       error_code: "SEAT_LIMIT_EXCEEDED",
       current_members: 5,
       plan_seat_limit: 5,
+      business_plan_limit: 25,
     }));
     expect(mockQuery.mock.calls.some(([sql]) => String(sql).includes("create_team_member"))).toBe(false);
     expect(mockQuery.mock.calls.some(([sql]) => String(sql).includes("project_access_levels") && String(sql).includes("GUEST"))).toBe(true);
@@ -180,4 +230,107 @@ describe("TeamMembersController.create free-plan seat limit", () => {
     expect(res.body.done).toBe(true);
     expect(mockQuery.mock.calls.some(([sql]) => String(sql).includes("create_team_member"))).toBe(true);
   });
+
+  it("rejects a FREE-plan addTeamMember invitation at the member limit", async () => {
+    mockControllerDb();
+    mockCheckTeamSubscriptionStatus.mockResolvedValue(freeSubscription(5));
+    const res = createMockResponse();
+
+    await TeamMembersController.addTeamMember(
+      createMockRequest({
+        user: ownerUser,
+        params: { id: "team-1" },
+        body: { emails: ["guest-only@example.com"] },
+      }),
+      res,
+    );
+
+    expect(mockWithTeamSeatLock).toHaveBeenCalledWith("team-1", expect.any(Function));
+    expect(res.body.done).toBe(false);
+    expect(res.body.body).toEqual(expect.objectContaining({
+      error_code: "SEAT_LIMIT_EXCEEDED",
+      current_members: 5,
+      plan_seat_limit: 5,
+      business_plan_limit: 25,
+    }));
+    expect(mockQuery.mock.calls.some(([sql]) => String(sql).includes("create_team_member"))).toBe(false);
+    expect(mockQuery.mock.calls.some(([sql]) => String(sql).includes("project_access_levels") && String(sql).includes("GUEST"))).toBe(true);
+  });
+
+  it("rejects a FREE-plan invitation-link join at the member limit", async () => {
+    mockControllerDb();
+    mockCheckTeamSubscriptionStatus.mockResolvedValue(freeSubscription(5));
+    const res = createMockResponse();
+
+    await TeamMembersController.acceptTeamInvitationByLink(
+      createMockRequest({
+        user: { id: "invitee-user" },
+        params: { token: "token-1" },
+        body: { name: "Guest User", email: "guest-only@example.com" },
+      }),
+      res,
+    );
+
+    expect(mockWithTeamSeatLock).toHaveBeenCalledWith("team-1", expect.any(Function));
+    expect(res.body.done).toBe(false);
+    expect(res.body.body).toEqual(expect.objectContaining({
+      error_code: "SEAT_LIMIT_EXCEEDED",
+      current_members: 5,
+      plan_seat_limit: 5,
+      business_plan_limit: 25,
+    }));
+    expect(mockQuery.mock.calls.some(([sql]) => String(sql).includes("create_team_member"))).toBe(false);
+    expect(mockQuery.mock.calls.some(([sql]) => String(sql).includes("project_access_levels") && String(sql).includes("GUEST"))).toBe(true);
+  });
+
+  it("rejects explicit FREE-plan reactivation at the member limit", async () => {
+    mockControllerDb();
+    mockCheckTeamSubscriptionStatus.mockResolvedValue(freeSubscription(5));
+    const res = createMockResponse();
+
+    await TeamMembersController.toggleMemberActiveStatus(
+      createMockRequest({
+        user: ownerUser,
+        params: { id: "member-1" },
+        query: { active: "true" },
+      }),
+      res,
+    );
+
+    expect(mockWithTeamSeatLock).toHaveBeenCalledWith("team-1", expect.any(Function));
+    expect(res.body.done).toBe(false);
+    expect(res.body.body).toEqual(expect.objectContaining({
+      error_code: "SEAT_LIMIT_EXCEEDED",
+      current_members: 5,
+      plan_seat_limit: 5,
+      business_plan_limit: 25,
+    }));
+    expect(mockQuery.mock.calls.some(([sql]) => String(sql).includes("UPDATE team_members SET active"))).toBe(false);
+  });
+
+  it("rejects default-toggle FREE-plan reactivation at the member limit", async () => {
+    mockControllerDb();
+    mockCheckTeamSubscriptionStatus.mockResolvedValue(freeSubscription(5));
+    const res = createMockResponse();
+
+    await TeamMembersController.toggleMemberActiveStatus(
+      createMockRequest({
+        user: ownerUser,
+        params: { id: "member-1" },
+        query: {},
+      }),
+      res,
+    );
+
+    expect(mockWithTeamSeatLock).toHaveBeenCalledWith("team-1", expect.any(Function));
+    expect(res.body.done).toBe(false);
+    expect(res.body.body).toEqual(expect.objectContaining({
+      error_code: "SEAT_LIMIT_EXCEEDED",
+      current_members: 5,
+      plan_seat_limit: 5,
+      business_plan_limit: 25,
+    }));
+    expect(mockQuery.mock.calls.some(([sql]) => String(sql).includes("UPDATE team_members SET active"))).toBe(false);
+  });
+
 });

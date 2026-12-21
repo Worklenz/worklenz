@@ -285,6 +285,43 @@ export default class TeamMembersController extends WorklenzControllerBase {
     return count;
   }
 
+  /** Returns the seat-limit payload when a FREE-plan action would add seats past its limit. */
+  private static async getFreePlanSeatLimitError(
+    subscriptionData: {
+      subscription_type?: string | null;
+      current_count?: string | number | null;
+      team_member_limit_override?: boolean | null;
+    },
+    incrementBy: number,
+  ) {
+    if (
+      subscriptionData.subscription_type !== "FREE" ||
+      subscriptionData.team_member_limit_override === true ||
+      incrementBy <= 0
+    ) {
+      return null;
+    }
+
+    const freePlanSettings = await getFreePlanSettings();
+    const freePlanLimit = parseInt(String(freePlanSettings?.team_member_limit ?? "0"), 10) || 0;
+    const currentFreeMembers = parseInt(String(subscriptionData.current_count ?? "0"), 10) || 0;
+
+    if (freePlanLimit <= 0 || currentFreeMembers + incrementBy <= freePlanLimit) {
+      return null;
+    }
+
+    return {
+      error_code: 'SEAT_LIMIT_EXCEEDED',
+      seats_enough: false,
+      current_members: currentFreeMembers,
+      plan_seat_limit: freePlanLimit,
+      business_plan_limit: BUSINESS_PLAN_LIMIT,
+      is_appsumo_user: false,
+      subscription_type: subscriptionData.subscription_type,
+      current_seat_amount: freePlanLimit,
+    };
+  }
+
   public static async checkIfUserAlreadyExists(
     owner_id: string,
     email: string,
@@ -727,30 +764,16 @@ export default class TeamMembersController extends WorklenzControllerBase {
        * Free orgs are not "active", so they skip the seat check above and
        * previously could invite unlimited members.
        */
-      if (subscriptionData.subscription_type === "FREE" && incrementBy > 0) {
-        const freePlanSettings = await getFreePlanSettings();
-        const freePlanLimit = parseInt(freePlanSettings?.team_member_limit) || 0;
-        const currentFreeMembers = parseInt(subscriptionData.current_count) || 0;
-
-        if (freePlanLimit > 0 && currentFreeMembers + incrementBy > freePlanLimit) {
-          const obj = {
-            error_code: 'SEAT_LIMIT_EXCEEDED',
-            seats_enough: false,
-            current_members: currentFreeMembers,
-            plan_seat_limit: freePlanLimit,
-            is_appsumo_user: false,
-            subscription_type: subscriptionData.subscription_type,
-            current_seat_amount: freePlanLimit,
-          };
-          return res
-            .status(200)
-            .send(
-              new ServerResponse(
-                false,
-                obj,
-              ),
-            );
-        }
+      const freePlanError = await this.getFreePlanSeatLimitError(subscriptionData, incrementBy);
+      if (freePlanError) {
+        return res
+          .status(200)
+          .send(
+            new ServerResponse(
+              false,
+              freePlanError,
+            ),
+          );
       }
     }
 
@@ -2349,13 +2372,13 @@ export default class TeamMembersController extends WorklenzControllerBase {
       if (!status.active && subscriptionData.team_member_limit_override !== true) {
         const currentCount = parseInt(subscriptionData.current_count) || 0;
 
+        const seatIncrement = await getReactivationSeatIncrement(req.params.id);
+
         // Check Business plan limits first - Business plans override AppSumo lifetime limits
         if (
           shouldEnforceSeatLimit(subscriptionData)
         ) {
           const effectiveUserLimit = getTeamMemberSeatLimit(subscriptionData);
-          // No new seat when the email is already counted through another active membership.
-          const seatIncrement = await getReactivationSeatIncrement(req.params.id);
           if (currentCount + seatIncrement > effectiveUserLimit) {
             const requiredSeats = currentCount + seatIncrement - effectiveUserLimit;
             const obj = {
@@ -2373,6 +2396,18 @@ export default class TeamMembersController extends WorklenzControllerBase {
                 ),
               );
           }
+        }
+
+        const freePlanError = await this.getFreePlanSeatLimitError(subscriptionData, seatIncrement);
+        if (freePlanError) {
+          return res
+            .status(200)
+            .send(
+              new ServerResponse(
+                false,
+                freePlanError,
+              ),
+            );
         }
 
         // Check AppSumo lifetime deal limit - only applies if not on Business plan
@@ -2475,13 +2510,13 @@ export default class TeamMembersController extends WorklenzControllerBase {
       if (!status.active && subscriptionData.team_member_limit_override !== true) {
         const currentCount = parseInt(subscriptionData.current_count) || 0;
 
+        const seatIncrement = await getReactivationSeatIncrement(req.params.id);
+
         // Check Business plan limits first - Business plans override AppSumo lifetime limits
         if (
           shouldEnforceSeatLimit(subscriptionData)
         ) {
           const effectiveUserLimit = getTeamMemberSeatLimit(subscriptionData);
-          // No new seat when the email is already counted through another active membership.
-          const seatIncrement = await getReactivationSeatIncrement(req.params.id);
           if (currentCount + seatIncrement > effectiveUserLimit) {
             const requiredSeats = currentCount + seatIncrement - effectiveUserLimit;
             const obj = {
@@ -2499,6 +2534,18 @@ export default class TeamMembersController extends WorklenzControllerBase {
                 ),
               );
           }
+        }
+
+        const freePlanError = await this.getFreePlanSeatLimitError(subscriptionData, seatIncrement);
+        if (freePlanError) {
+          return res
+            .status(200)
+            .send(
+              new ServerResponse(
+                false,
+                freePlanError,
+              ),
+            );
         }
 
         // Check AppSumo lifetime deal limit - only applies if not on Business plan
@@ -2715,6 +2762,21 @@ export default class TeamMembersController extends WorklenzControllerBase {
               false,
               null,
               `Trial users cannot exceed ${TRIAL_MEMBER_LIMIT} team members. Please upgrade to add more members.`,
+            ),
+          );
+      }
+    }
+
+    if (subscriptionData.subscription_type === "FREE" && subscriptionData.team_member_limit_override !== true) {
+      const emailsToAdd = await this.countNewSeatIdentities(req.user?.owner_id, req.body.team_id, req.body.emails);
+      const freePlanError = await this.getFreePlanSeatLimitError(subscriptionData, emailsToAdd);
+      if (freePlanError) {
+        return res
+          .status(200)
+          .send(
+            new ServerResponse(
+              false,
+              freePlanError,
             ),
           );
       }
@@ -3193,21 +3255,10 @@ export default class TeamMembersController extends WorklenzControllerBase {
       const ownerResult = await db.query(ownerQuery, [teamId]);
       const [owner] = ownerResult.rows;
 
-      // Check if user already exists in any team owned by this owner
-      const userExists = await this.checkIfUserAlreadyExists(
-        owner.owner_id,
-        email,
-      );
-      const isUserActive = await this.checkIfUserActiveInOtherTeams(
-        owner.owner_id,
-        email,
-      );
-
-      // Determine if this will increment the user count
-      let incrementBy = 0;
-      if (!userExists || !isUserActive) {
-        incrementBy = 1;
-      }
+      // Determine whether this join adds a counted seat: active non-guest memberships are
+      // already counted, while guest-only memberships take a seat when given regular access.
+      const alreadyCounted = await hasCountedSeat(owner.owner_id, email);
+      const incrementBy = alreadyCounted ? 0 : 1;
 
       // Check subscription status for the target team
       const subscriptionData = await checkTeamSubscriptionStatus(teamId);
@@ -3254,6 +3305,18 @@ export default class TeamMembersController extends WorklenzControllerBase {
                 ),
               );
           }
+        }
+
+        const freePlanError = await this.getFreePlanSeatLimitError(subscriptionData, incrementBy);
+        if (freePlanError) {
+          return res
+            .status(200)
+            .send(
+              new ServerResponse(
+                false,
+                freePlanError,
+              ),
+            );
         }
 
         // Check LTD user limits - only applies if not on Business plan
