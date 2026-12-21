@@ -12,8 +12,6 @@ import {
 import ChartDataLabels from 'chartjs-plugin-datalabels';
 import { Spin, Empty } from '@/shared/antd-imports';
 import { useAppSelector } from '@/hooks/useAppSelector';
-import { useAppDispatch } from '@/hooks/useAppDispatch';
-import { setSelectOrDeselectAllCategories, setCategoriesOptional } from '@/features/reporting/time-reports/time-reports-overview.slice';
 import { useTranslation } from 'react-i18next';
 import { reportingTimesheetApiService } from '@/api/reporting/reporting.timesheet.api.service';
 import { IRPTTimeMember, IRPTTimeTotals } from '@/types/reporting/reporting.types';
@@ -50,7 +48,6 @@ export interface MembersTimeSheetRef {
 const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
   ({ onTotalsUpdate, onLoadingChange }, ref) => {
     const { t } = useTranslation('time-report');
-    const dispatch = useAppDispatch();
     const chartRef = useRef<any>(null);
     const scrollContainerRef = useRef<HTMLDivElement>(null);
     const scrollTimerRef = useRef<ReturnType<typeof requestAnimationFrame> | null>(null);
@@ -106,26 +103,6 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
         if (resizeTimer) cancelAnimationFrame(resizeTimer);
       };
     }, []);
-
-    // The category filter is optional here (an empty selection means "all
-    // categories"), so start with none ticked. The other time reports require a
-    // selection and share this state, so restore the default on the way out.
-    const hasClearedCategoriesRef = useRef(false);
-    useEffect(() => {
-      if (loadingCategories || categories.length === 0 || hasClearedCategoriesRef.current) return;
-      hasClearedCategoriesRef.current = true;
-      dispatch(setSelectOrDeselectAllCategories(false));
-    }, [loadingCategories, categories.length, dispatch]);
-    useEffect(() => {
-      dispatch(setCategoriesOptional(true));
-    }, [dispatch]);
-    useEffect(
-      () => () => {
-        dispatch(setCategoriesOptional(false));
-        dispatch(setSelectOrDeselectAllCategories(true));
-      },
-      [dispatch]
-    );
 
     const totalCount = jsonData.length;
     const shouldVirtualize = totalCount > VIRTUALIZATION_THRESHOLD;

@@ -25,8 +25,6 @@ interface ITimeReportsOverviewState {
 
   categories: ISelectableCategory[];
   noCategory: boolean;
-  // Members report only: no ticked category means "all categories".
-  categoriesOptional: boolean;
   loadingCategories: boolean;
 
   projects: ISelectableProject[];
@@ -60,7 +58,6 @@ const initialState: ITimeReportsOverviewState = {
 
   categories: [],
   noCategory: false,
-  categoriesOptional: false,
   loadingCategories: false,
 
   projects: [],
@@ -233,22 +230,15 @@ export const fetchReportingProjects = createAsyncThunk(
         ? overrides.categories
         : selectedCategories(timeReportsOverviewReducer);
 
-    let noCategoryToUse =
+    const noCategoryToUse =
       overrides?.noCategory !== undefined
         ? overrides.noCategory
         : timeReportsOverviewReducer.noCategory;
 
-    // With the category filter optional, an empty selection lists every project.
-    let categoriesResolved = categoriesToUse;
-    if (timeReportsOverviewReducer.categoriesOptional && categoriesToUse.length === 0 && !noCategoryToUse) {
-      categoriesResolved = timeReportsOverviewReducer.categories.map(category => category.id as string);
-      noCategoryToUse = true;
-    }
-
 
     const res = await reportingApiService.getAllocationProjects(
       selectedTeams(timeReportsOverviewReducer),
-     categoriesResolved,
+     categoriesToUse,
       noCategoryToUse
     );
     return res.body;
@@ -309,9 +299,6 @@ const timeReportsOverviewSlice = createSlice({
       if (category) {
         category.selected = action.payload.selected;
       }
-    },
-    setCategoriesOptional: (state, action: PayloadAction<boolean>) => {
-      state.categoriesOptional = action.payload;
     },
     setSelectOrDeselectAllCategories: (state, action) => {
       state.categories.forEach(category => {
@@ -510,7 +497,6 @@ export const {
   setSelectOrDeselectAllPractices,
   setSelectOrDeselectCategory,
   setSelectOrDeselectAllCategories,
-  setCategoriesOptional,
   setSelectOrDeselectProject,
   setSelectOrDeselectAllProjects,
   setSelectOrDeselectBillable,
