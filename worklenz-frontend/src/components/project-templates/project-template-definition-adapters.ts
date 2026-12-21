@@ -7,6 +7,9 @@ import type { IProjectTemplate } from '@/types/project-templates/project-templat
 
 export type ProjectTemplateDefinitionMode = 'edit' | 'copy-from-builtin';
 
+/** Matches the team_labels_name_check constraint; longer names fail the whole save. */
+export const TEMPLATE_LABEL_NAME_MAX_LENGTH = 40;
+
 export interface EditablePhase {
   key: string;
   name: string;
@@ -24,6 +27,8 @@ export interface EditableLabel {
   key: string;
   name: string;
   color_code: string;
+  /** Name when the template was loaded; lets task labels follow a rename. */
+  source_name?: string;
 }
 
 export interface EditableTask {
@@ -35,6 +40,8 @@ export interface EditableTask {
   parent_key: string | null;
   description: string;
   total_minutes: number;
+  /** Labels on the task. Not edited per task; kept in sync with the template's labels on save. */
+  label_names?: string[];
   /** Pass-through fields preserved on save (assignees, deps, recurrence, offsets, …). */
   extras?: Record<string, unknown>;
 }
@@ -117,6 +124,8 @@ export const createEmptyTask = (defaults?: {
   total_minutes: 0,
 });
 
+const normalizeLabelName = (name: string): string => name.trim().toLowerCase();
+
 interface TemplateTaskLike {
   id?: string;
   original_task_id?: string;
@@ -166,6 +175,7 @@ export const templateDetailToDefinitionState = (
     key: createKey(),
     name: label.name || '',
     color_code: stripColorAlpha(label.color_code),
+    source_name: label.name || '',
   }));
 
   const rawTasks = (detail.tasks || []) as TemplateTaskLike[];
@@ -214,6 +224,11 @@ export const templateDetailToDefinitionState = (
       description: typeof task.description === 'string' ? task.description : '',
       total_minutes:
         typeof task.total_minutes === 'number' ? task.total_minutes : Number(task.total_minutes) || 0,
+      label_names: Array.isArray(task.labels)
+        ? task.labels
+            .map(label => (typeof label?.name === 'string' ? label.name : ''))
+            .filter(name => name.trim())
+        : [],
       extras: Object.keys(extras).length ? extras : undefined,
     };
   });
@@ -243,6 +258,32 @@ export const definitionStateToPayload = (
     keyToId.set(task.key, task.key);
   });
 
+  // Map any known label name (current or as loaded) to its current name, so task
+  // labels follow renames and are dropped when the label is removed from the template.
+  // Loaded names are set last so a rename wins over a new label reusing the old name.
+  const currentLabelNameByName = new Map<string, string>();
+  const namedLabels = state.labels.filter(label => label.name.trim());
+  namedLabels.forEach(label => {
+    currentLabelNameByName.set(normalizeLabelName(label.name), label.name.trim());
+  });
+  namedLabels.forEach(label => {
+    if (label.source_name?.trim()) {
+      currentLabelNameByName.set(normalizeLabelName(label.source_name), label.name.trim());
+    }
+  });
+
+  const toTaskLabels = (labelNames: string[] = []) => {
+    const seen = new Set<string>();
+    return labelNames.reduce<{ name: string }[]>((acc, labelName) => {
+      const current = currentLabelNameByName.get(normalizeLabelName(labelName));
+      if (current && !seen.has(normalizeLabelName(current))) {
+        seen.add(normalizeLabelName(current));
+        acc.push({ name: current });
+      }
+      return acc;
+    }, []);
+  };
+
   return {
     name: state.name.trim(),
     phase_label: state.phase_label.trim() || 'Phase',
@@ -261,12 +302,10 @@ export const definitionStateToPayload = (
         category_id: status.category_id || undefined,
         sort_order: status.sort_order ?? index,
       })),
-    labels: state.labels
-      .filter(label => label.name.trim())
-      .map(label => ({
-        name: label.name.trim(),
-        color_code: label.color_code || '#13c2c2',
-      })),
+    labels: namedLabels.map(label => ({
+      name: label.name.trim(),
+      color_code: label.color_code || '#13c2c2',
+    })),
     tasks: state.tasks
       .filter(task => task.name.trim())
       .map((task, index) => {
@@ -294,6 +333,7 @@ export const definitionStateToPayload = (
           parent_task_id: parentId || null,
           description: task.description || null,
           total_minutes: task.total_minutes || 0,
+          labels: toTaskLabels(task.label_names),
           task_no: index + 1,
           sort_order: index,
           status_sort_order: index,
