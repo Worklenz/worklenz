@@ -2,12 +2,22 @@ import moment from "moment-timezone";
 
 const mockClientQuery = jest.fn();
 const mockClientRelease = jest.fn();
+let mockConnectionCounter = 0;
 
 jest.mock("../config/db", () => ({
   __esModule: true,
   default: {
     query: jest.fn(),
-    pool: { connect: jest.fn(async () => ({ query: mockClientQuery, release: mockClientRelease })) },
+    pool: {
+      connect: jest.fn(async () => {
+        const connectionId = ++mockConnectionCounter;
+        return {
+          connectionId,
+          query: (sql: string, params?: unknown[]) => mockClientQuery(sql, params, connectionId),
+          release: mockClientRelease,
+        };
+      }),
+    },
   },
 }));
 
@@ -41,6 +51,7 @@ const callsMatching = (pattern: RegExp) =>
 beforeEach(() => {
   mockClientQuery.mockReset();
   mockClientRelease.mockReset();
+  mockConnectionCounter = 0;
 
   mockClientQuery.mockImplementation(async (sql: string, params?: unknown[]) => {
     const text = String(sql);
@@ -96,6 +107,23 @@ describe("createSingleRecurringTask - assignee membership", () => {
     expect(beginIndex).toBeLessThan(membershipIndex);
     expect(membershipIndex).toBeLessThan(assignIndex);
     expect(assignIndex).toBeLessThan(commitIndex);
+
+    const queryCalls = mockClientQuery.mock.calls;
+    const beginCall = queryCalls.find(([sql]) => String(sql) === "BEGIN");
+    const membershipCall = queryCalls.find(
+      ([sql]) =>
+        String(sql).includes("FROM project_members") &&
+        String(sql).includes("team_member_id = $2") &&
+        String(sql).includes("FOR SHARE")
+    );
+    const assignCall = queryCalls.find(([sql]) => String(sql).includes("create_bulk_task_assignees"));
+    const commitCall = queryCalls.find(([sql]) => String(sql) === "COMMIT");
+    const [, , beginConnectionId] = beginCall || [];
+
+    expect(beginConnectionId).toBeDefined();
+    expect(membershipCall?.[2]).toBe(beginConnectionId);
+    expect(assignCall?.[2]).toBe(beginConnectionId);
+    expect(commitCall?.[2]).toBe(beginConnectionId);
   });
 
 });
