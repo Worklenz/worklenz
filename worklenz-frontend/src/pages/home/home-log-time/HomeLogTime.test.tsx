@@ -73,6 +73,18 @@ const deferred = () => {
 };
 const openCreation = () => fireEvent.click(screen.getByRole('button', {name: '+ Add New Task'}));
 const chooseProject = () => fireEvent.change(screen.getByRole('combobox', {name: 'Project'}), {target: {value: 'p1'}});
+const freeWithTimeLoggingEntitlement = () => ({
+  subscription_type: 'FREE',
+  business_plan_override: true,
+  entitlements: {
+    tier: 'business',
+    features: ['time_logging'],
+    guest_limit: -1,
+    seat_limit: -1,
+    primary_source: 'override',
+    enforced: true,
+  },
+});
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -160,5 +172,15 @@ describe('HomeLogTime free-plan gate', () => {
     expect(mocks.dispatch).not.toHaveBeenCalledWith(
       expect.objectContaining({type: 'adminCenterReducer/toggleUpgradeModal'})
     );
+  });
+
+  it('allows access when enforced entitlements grant time logging despite a Free license key', async () => {
+    mocks.getCurrentSession.mockReturnValue(freeWithTimeLoggingEntitlement());
+    render(<HomeLogTime />);
+    await act(async () => {});
+
+    expect(screen.getByRole('combobox', {name: 'Project'})).toBeInTheDocument();
+    expect(mocks.navigate).not.toHaveBeenCalled();
+    expect(mocks.dispatch).not.toHaveBeenCalledWith({type: 'adminCenterReducer/openUpgradeModal'});
   });
 });

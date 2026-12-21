@@ -43,6 +43,19 @@ vi.mock('@/shared/antd-imports', async importOriginal => {
 
 import TaskTimer from './task-timer';
 
+const freeWithTimeEntitlements = (features: string[]) => ({
+  subscription_type: 'FREE',
+  business_plan_override: true,
+  entitlements: {
+    tier: 'business',
+    features,
+    guest_limit: -1,
+    seat_limit: -1,
+    primary_source: 'override',
+    enforced: true,
+  },
+});
+
 describe('task timer log activation', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -140,4 +153,59 @@ describe('task timer log activation', () => {
     );
   });
 
+  it('uses the live_timer entitlement for timer starts despite a Free license key', async () => {
+    const user = userEvent.setup();
+    const handleStartTimer = vi.fn();
+    getCurrentSession.mockReturnValue(freeWithTimeEntitlements(['live_timer']));
+    render(
+      <TaskTimer
+        taskId="task-1"
+        started={false}
+        timeString="0m 0s"
+        handleStartTimer={handleStartTimer}
+        deferLogPopover
+      />
+    );
+
+    await user.click(screen.getAllByRole('button')[0]);
+
+    expect(handleStartTimer).toHaveBeenCalledTimes(1);
+    expect(dispatch).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'adminCenterReducer/toggleUpgradeModal' })
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Time: 0m 0s' }));
+    expect(getByTask).not.toHaveBeenCalled();
+    expect(dispatch).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ type: 'adminCenterReducer/toggleUpgradeModal' })
+    );
+  });
+
+  it('uses the time_logging entitlement for log popovers despite a Free license key', async () => {
+    const user = userEvent.setup();
+    const handleStartTimer = vi.fn();
+    getCurrentSession.mockReturnValue(freeWithTimeEntitlements(['time_logging']));
+    render(
+      <TaskTimer
+        taskId="task-1"
+        started={false}
+        timeString="0m 0s"
+        handleStartTimer={handleStartTimer}
+        deferLogPopover
+      />
+    );
+
+    await user.click(screen.getAllByRole('button')[0]);
+    expect(handleStartTimer).not.toHaveBeenCalled();
+    expect(dispatch).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ type: 'adminCenterReducer/toggleUpgradeModal' })
+    );
+
+    dispatch.mockClear();
+    await user.click(screen.getByRole('button', { name: 'Time: 0m 0s' }));
+    await waitFor(() => expect(getByTask).toHaveBeenCalledExactlyOnceWith('task-1'));
+    expect(dispatch).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'adminCenterReducer/toggleUpgradeModal' })
+    );
+  });
 });

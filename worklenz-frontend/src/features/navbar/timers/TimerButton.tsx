@@ -30,7 +30,7 @@ import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { setTargetDrawerTab, setSelectedTaskId, setShowTaskDrawer, fetchTask } from '@/features/task-drawer/task-drawer.slice';
 import { setProjectId } from '@/features/project/project.slice';
 import { decodeHtmlEntities } from '@/utils/html-entities';
-import { isFreeUser } from '@/utils/subscription-utils';
+import { canUseTimeLogging } from '@/utils/subscription-utils';
 import { toggleUpgradeModal } from '@/features/admin-center/admin-center.slice';
 import { useAuthService } from '@/hooks/useAuth';
 import '../navbar-icon-hover.css';
@@ -737,7 +737,7 @@ const TimerButton = () => {
               style={{ fontSize: 12, padding: 0 }}
               onClick={() => {
                 setDropdownOpen(false);
-                if (isFreeUser(authService.getCurrentSession())) {
+                if (!canUseTimeLogging(authService.getCurrentSession())) {
                   dispatch(toggleUpgradeModal());
                   return;
                 }

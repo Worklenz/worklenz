@@ -31,7 +31,7 @@ import { decodeHtmlEntities } from '@/utils/html-entities';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useAuthService } from '@/hooks/useAuth';
-import { isFreeUser } from '@/utils/subscription-utils';
+import { canUseTimeLogging } from '@/utils/subscription-utils';
 import { toggleUpgradeModal } from '@/features/admin-center/admin-center.slice';
 import { useProjectRoomSync, projectIdsFromTasks } from '@/hooks/useProjectRoomSync';
 import './time-entries.css';
@@ -545,7 +545,7 @@ const TimeEntriesPage: React.FC = () => {
   const authService = useAuthService();
 
   const handleLogTimeClick = () => {
-    if (isFreeUser(authService.getCurrentSession())) {
+    if (!canUseTimeLogging(authService.getCurrentSession())) {
       dispatch(toggleUpgradeModal());
       return;
     }

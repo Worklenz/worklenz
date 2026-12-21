@@ -15,7 +15,7 @@ import { TimerEventProps } from '@/types/mixpanel-events.types';
 import { useTranslation } from 'react-i18next';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useAuthService } from '@/hooks/useAuth';
-import { isFreeUser } from '@/utils/subscription-utils';
+import { canUseLiveTimer, canUseTimeLogging } from '@/utils/subscription-utils';
 import { toggleUpgradeModal } from '@/features/admin-center/admin-center.slice';
 
 interface TaskTimerProps {
@@ -133,7 +133,7 @@ const TaskTimer = ({
 
   const handleOpenChange = (visible: boolean) => {
     if (disabled) return;
-    if (visible && isFreeUser(authService.getCurrentSession())) {
+    if (visible && !canUseTimeLogging(authService.getCurrentSession())) {
       dispatch(toggleUpgradeModal());
       return;
     }
@@ -185,7 +185,7 @@ const TaskTimer = ({
           icon={<PlayCircleFilled style={{ color: colors.skyBlue, fontSize: 16 }} />}
           onClick={() => {
             if (disabled || !handleStartTimer) return;
-            if (isFreeUser(authService.getCurrentSession())) {
+            if (!canUseLiveTimer(authService.getCurrentSession())) {
               dispatch(toggleUpgradeModal());
               return;
             }

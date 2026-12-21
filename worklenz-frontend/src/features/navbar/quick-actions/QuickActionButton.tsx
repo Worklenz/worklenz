@@ -32,7 +32,7 @@ import {
 } from '@/features/task-drawer/task-drawer.slice';
 import { setProjectId } from '@/features/project/project.slice';
 import useIsProjectManager from '@/hooks/useIsProjectManager';
-import { isFreeUser } from '@/utils/subscription-utils';
+import { canUseTimeLogging } from '@/utils/subscription-utils';
 import { toggleUpgradeModal } from '@/features/admin-center/admin-center.slice';
 
 interface QuickActionItem {
@@ -130,7 +130,7 @@ const QuickActionButton: React.FC<QuickActionButtonProps> = ({
         dispatch(toggleAddClientDrawer());
         break;
       case 'log-time':
-        if (isFreeUser(authService.getCurrentSession())) {
+        if (!canUseTimeLogging(authService.getCurrentSession())) {
           dispatch(toggleUpgradeModal());
           break;
         }

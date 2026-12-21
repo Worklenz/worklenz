@@ -100,6 +100,19 @@ const renderPage = async () => {
   await screen.findByRole('button', { name: 'Empty table log time' });
 };
 
+const freeWithTimeLoggingEntitlement = () => ({
+  subscription_type: 'FREE',
+  business_plan_override: true,
+  entitlements: {
+    tier: 'business',
+    features: ['time_logging'],
+    guest_limit: -1,
+    seat_limit: -1,
+    primary_source: 'override',
+    enforced: true,
+  },
+});
+
 describe('TimeEntriesPage log-time plan gate', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -136,6 +149,18 @@ describe('TimeEntriesPage log-time plan gate', () => {
   });
 
   it('still opens the log-time modal for paid users', async () => {
+    await renderPage();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Empty table log time' }));
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(mocks.dispatch).not.toHaveBeenCalledWith({
+      type: 'adminCenterReducer/toggleUpgradeModal',
+    });
+  });
+
+  it('opens the log-time modal when enforced entitlements grant time logging despite a Free license key', async () => {
+    mocks.getCurrentSession.mockReturnValue(freeWithTimeLoggingEntitlement());
     await renderPage();
 
     fireEvent.click(screen.getByRole('button', { name: 'Empty table log time' }));

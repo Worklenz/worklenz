@@ -23,7 +23,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useAuthService } from '@/hooks/useAuth';
-import { isFreeUser } from '@/utils/subscription-utils';
+import { canUseTimeLogging } from '@/utils/subscription-utils';
 import { openUpgradeModal } from '@/features/admin-center/admin-center.slice';
 import { useGetProjectsByTeamQuery } from '@/api/home-page/home-page.api.service';
 import {
@@ -138,17 +138,17 @@ const HomeLogTime: React.FC = () => {
   const { socket } = useSocket();
   const { isDesktop } = useResponsive();
   const authService = useAuthService();
-  const isFree = isFreeUser(authService.getCurrentSession());
+  const canAccessTimeLogging = canUseTimeLogging(authService.getCurrentSession());
 
-  // Free-plan users cannot access time logging — show the upgrade modal and
+  // Users without time-logging access cannot use this page — show the upgrade modal and
   // send them directly to the eligible home overview (not the preference-driven index).
   useEffect(() => {
-    if (isFree) {
+    if (!canAccessTimeLogging) {
       dispatch(openUpgradeModal());
       navigate('/worklenz/home/overview', { replace: true });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isFree]);
+  }, [canAccessTimeLogging]);
 
   const formatLogDate = (createdAt: string): string => {
     const date = dayjs(createdAt);
