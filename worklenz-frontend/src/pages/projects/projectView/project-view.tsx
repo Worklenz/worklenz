@@ -17,6 +17,7 @@ import {
   Tabs,
   Tooltip,
   PushpinFilled,
+  PlusOutlined,
   PushpinOutlined,
   message,
 } from '@/shared/antd-imports';
@@ -1125,14 +1126,14 @@ const ProjectView = React.memo(() => {
       )}
 
       <Tabs
-        className="project-view-tabs"
+        className={`project-view-tabs${isSoftwareProject ? '' : ' project-view-tabs--inline-add'}`}
         activeKey={activeTab}
         onChange={handleTabChange}
         items={tabMenuItems}
         tabBarExtraContent={
           moreTabsMenu
             ? {
-                right: (
+                right: isSoftwareProject ? (
                   <Dropdown menu={moreTabsMenu} trigger={['click']} placement="bottomRight">
                     <Button type="text" size="small" aria-haspopup="menu">
                       <Flex align="center" gap={4}>
@@ -1143,6 +1144,27 @@ const ProjectView = React.memo(() => {
                       </Flex>
                     </Button>
                   </Dropdown>
+                ) : (
+                  // Regular projects get a "+" right after the last header tab (see project-view.css).
+                  // The tooltip wraps the dropdown so that Escape can return focus to the button.
+                  <Tooltip title={t('moreTabs', { defaultValue: 'More' })}>
+                    <span style={{ marginInlineStart: 16 }}>
+                      <Dropdown
+                        menu={moreTabsMenu}
+                        trigger={['click']}
+                        placement="bottomLeft"
+                        autoFocus
+                      >
+                        <Button
+                          type="text"
+                          size="small"
+                          icon={<PlusOutlined />}
+                          aria-haspopup="menu"
+                          aria-label={t('moreTabs', { defaultValue: 'More' })}
+                        />
+                      </Dropdown>
+                    </span>
+                  </Tooltip>
                 ),
               }
             : undefined
