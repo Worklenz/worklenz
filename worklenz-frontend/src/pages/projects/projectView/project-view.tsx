@@ -205,8 +205,13 @@ const ProjectView = React.memo(() => {
   useEffect(() => {
     if (!socket || !projectId) return;
 
-    const notify = (descKey: string) => () =>
-      alertService.info(t('projectUpdated'), t(descKey));
+    const notify = (descKey: string) => (payload?: { user_id?: string }) => {
+  if (payload?.user_id && payload.user_id === currentSession?.id) {
+    return;
+  }
+
+  alertService.info(t('projectUpdated'), t(descKey));
+};
 
     const handlePermissionChanged = (payload?: {
       project_id?: string;

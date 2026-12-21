@@ -6,6 +6,7 @@ import {
   ApiOutlined,
   BranchesOutlined,
   Button,
+  DollarOutlined,
   ExportOutlined,
   Flex,
   Form,
@@ -37,7 +38,12 @@ import { fetchProjectCategories } from '@/features/projects/lookups/projectCateg
 import { fetchProjectHealth } from '@/features/projects/lookups/projectHealth/projectHealthSlice';
 import { fetchProjectStatuses } from '@/features/projects/lookups/projectStatuses/projectStatusesSlice';
 import { fetchProjectPriorities } from '@/features/projects/priority/projectPrioritySlice';
-import { mergeProject, setProject, setProjectId } from '@/features/project/project.slice';
+import {
+  mergeProject,
+  setProject,
+  setProjectId,
+  updateProjectCurrency,
+} from '@/features/project/project.slice';
 import { mergeProjectData } from '@/features/project/project-drawer.slice';
 import {
   setProjectData,
@@ -45,7 +51,7 @@ import {
 } from '@/features/project/project-drawer.slice';
 import { closeProjectSettingsModal } from '@/features/project/project-settings-modal.slice';
 import { toggleUpgradeModal } from '@/features/admin-center/admin-center.slice';
-import { hasBusinessFeatureAccess, isFreeUser } from '@/utils/subscription-utils';
+import { canUseFeature, hasBusinessFeatureAccess, isFreeUser } from '@/utils/subscription-utils';
 import { hasTaskExportRoleAccess } from '@/utils/task-export-access';
 import { isTeamLeadRole } from '@/types/roles/role.types';
 import { decodeHtmlEntities } from '@/utils/html-entities';
@@ -53,6 +59,7 @@ import { getSoftwareProjectLabels } from '@/lib/project/software-project';
 import logger from '@/utils/errorLogger';
 import { IProjectViewModel } from '@/types/project/projectViewModel.types';
 import { ITeamMemberViewModel } from '@/types/teamMembers/teamMembersGetResponse.types';
+import { projectFinanceApiService } from '@/api/project-finance-ratecard/project-finance.api.service';
 
 import ManageStatusContent from '@/components/task-management/ManageStatusContent';
 import CustomColumnsSettingsSection from '../project-settings-modal/sections/custom-columns-settings-section';
@@ -64,6 +71,7 @@ import { SoftwareDetailsSection } from './sections/software-details-section';
 import { SoftwareTeamAccessSection } from './sections/software-team-access-section';
 import { SoftwareEstimationSection } from './sections/software-estimation-section';
 import { SoftwareSprintsSection } from './sections/software-sprints-section';
+import BudgetSettingsSection from '../project-settings-modal/sections/BudgetSettingsSection';
 
 export const SoftwareProjectSettingsModal = ({ onClose }: SoftwareProjectSettingsModalProps) => {
   const dispatch = useAppDispatch();
@@ -97,11 +105,14 @@ export const SoftwareProjectSettingsModal = ({ onClose }: SoftwareProjectSetting
   const [updateProject, { isLoading: isUpdatingProject }] = useUpdateProjectMutation();
   const [deleteProject] = useDeleteProjectMutation();
 
-  const { permissions, isProjectManager } = useProjectPermissions(projectId);
+  const { permissions, isProjectManager, financeAccess } = useProjectPermissions(projectId);
   const isOwnerOrAdmin = authService.isOwnerOrAdmin();
   const isTeamLead = isTeamLeadRole(authService.role);
   const isFreePlan = isFreeUser(currentSession);
   const hasBusinessAccess = hasBusinessFeatureAccess(currentSession);
+  const hasFinanceAccess = canUseFeature(currentSession, 'finance_module');
+  const canManageBudgetSettings =
+    hasFinanceAccess && permissions.finance && financeAccess;
   const canEditSettings = permissions.settings;
   const canViewExport = hasTaskExportRoleAccess(isOwnerOrAdmin, isProjectManager, isTeamLead);
   const softwareLabels = getSoftwareProjectLabels('software');
@@ -186,11 +197,54 @@ export const SoftwareProjectSettingsModal = ({ onClose }: SoftwareProjectSetting
         return;
       }
 
-      if (response.data.body) {
-        const mergedProject = { ...response.data.body, ...projectModel };
+
+      const selectedBudget = Number(values.budget ?? 0);
+      const selectedCurrency = (values.currency || 'USD').toUpperCase();
+
+      const currentBudget = Number(project.budget ?? 0);
+      const currentCurrency = (project.currency || 'USD').toUpperCase();
+
+      if (canManageBudgetSettings) {
+        if (selectedBudget !== currentBudget) {
+          const budgetResponse = await projectFinanceApiService.updateProjectBudget(
+            projectId,
+            selectedBudget
+          );
+
+          if (!budgetResponse?.done) {
+            throw new Error(budgetResponse?.message || 'Failed to update project budget');
+          }
+        }
+
+        if (selectedCurrency !== currentCurrency) {
+          const currencyResponse = await projectFinanceApiService.updateProjectCurrency(
+            projectId,
+            selectedCurrency
+          );
+
+          if (!currencyResponse?.done) {
+            throw new Error(currencyResponse?.message || 'Failed to update project currency');
+          }
+
+          dispatch(updateProjectCurrency(selectedCurrency));
+        }
+      }
+
+      const financeChanges = canManageBudgetSettings
+        ? { budget: selectedBudget, currency: selectedCurrency }
+        : {};
+
+      if (response.data.body || canManageBudgetSettings) {
+        const mergedProject = {
+          ...(response.data.body || project),
+          ...projectModel,
+          ...financeChanges,
+        };
+
         dispatch(mergeProject(mergedProject));
         dispatch(mergeProjectData({ projectId, changes: mergedProject }));
       }
+
       notification.success({
         message: t('softwareSettings.saved', { defaultValue: 'Project settings saved' }),
         duration: 2,
@@ -286,6 +340,21 @@ export const SoftwareProjectSettingsModal = ({ onClose }: SoftwareProjectSetting
             hasBusinessAccess={hasBusinessAccess}
             isFreePlan={isFreePlan}
             onUpgrade={handleUpgrade}
+          />
+        ),
+      },
+      {
+        key: 'budget',
+        group: 'project',
+        icon: <DollarOutlined />,
+        label: t('budgetSettingsTab', { defaultValue: 'Budget Settings' }),
+        isFormSection: true,
+        content: (
+          <BudgetSettingsSection
+            editMode={true}
+            canManage={canManageBudgetSettings}
+            hasFinanceAccess={hasFinanceAccess}
+            onUpgradeClick={handleUpgrade}
           />
         ),
       },
@@ -486,11 +555,11 @@ export const SoftwareProjectSettingsModal = ({ onClose }: SoftwareProjectSetting
           <Typography.Text type="secondary" style={{ fontSize: 12 }}>
             {isFormSectionActive
               ? t('softwareSettings.formFooterHint', {
-                  defaultValue: 'Details and Team & access are saved together.',
-                })
+                defaultValue: 'Details and Team & access are saved together.',
+              })
               : t('softwareSettings.autoSaveFooterHint', {
-                  defaultValue: 'Changes in this section save automatically.',
-                })}
+                defaultValue: 'Changes in this section save automatically.',
+              })}
           </Typography.Text>
           <Flex gap={8}>
             <Button onClick={handleClose}>{t('softwareSettings.close', { defaultValue: 'Close' })}</Button>
@@ -579,6 +648,8 @@ export const SoftwareProjectSettingsModal = ({ onClose }: SoftwareProjectSetting
 
 const buildFormValues = (project: IProjectViewModel): SoftwareSettingsFormValues => ({
   name: decodeHtmlEntities(project.name ?? ''),
+  budget: Number(project.budget ?? 0),
+  currency: (project.currency || 'USD').toUpperCase(),
   key: project.key ?? '',
   notes: project.notes ? decodeHtmlEntities(project.notes.slice(0, 500)) : '',
   color_code: project.color_code,
@@ -646,6 +717,7 @@ const SECTION_GROUP_ORDER: SectionGroup[] = ['project', 'delivery', 'configurati
 type SoftwareSettingsSection =
   | 'details'
   | 'team'
+  | 'budget'
   | 'workflow'
   | 'sprints'
   | 'estimation'
@@ -687,6 +759,8 @@ interface SoftwareSettingsFormValues {
   restrict_task_creation?: boolean;
   members_can_view_client_team?: boolean;
   restrict_tasks_to_assignee?: boolean;
+  budget?: number;
+  currency?: string;
 }
 
 interface BuildProjectModelArgs {
