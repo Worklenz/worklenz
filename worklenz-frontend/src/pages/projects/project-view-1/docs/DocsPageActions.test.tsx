@@ -215,4 +215,31 @@ describe('useDocsPageActions', () => {
     rerender(<Harness document={baseDocument} reloadToken={1} />);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
+
+  it('leaves a newer dialog open when a late history request completes', async () => {
+    let finishSave!: (saved: boolean) => void;
+    const beforeMove = () =>
+      new Promise<boolean>(resolve => {
+        finishSave = resolve;
+      });
+    const { rerender } = render(
+      <Harness document={{ ...baseDocument, id: 'doc-a' }} beforeMove={beforeMove} />
+    );
+
+    // Same page: the move dialog opened while waiting stays.
+    fireEvent.click(screen.getByRole('button', { name: 'history' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Connect to project' }));
+    await act(async () => finishSave(true));
+    expect(screen.queryByText('Version history')).not.toBeInTheDocument();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    // Another page: its Share dialog stays too.
+    rerender(<Harness document={{ ...baseDocument, id: 'doc-b' }} beforeMove={beforeMove} />);
+    fireEvent.click(screen.getByRole('button', { name: 'history' }));
+    rerender(<Harness document={{ ...baseDocument, id: 'doc-c' }} beforeMove={beforeMove} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Share, currently Not shared' }));
+    await act(async () => finishSave(true));
+    expect(screen.queryByText('Version history')).not.toBeInTheDocument();
+    expect(await screen.findByRole('combobox', { name: 'General access' })).toBeInTheDocument();
+  });
 });

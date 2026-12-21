@@ -1,7 +1,7 @@
 import { Button, Tooltip, theme } from '@/shared/antd-imports';
 import { FolderOutlined, HistoryOutlined, ShareAltOutlined } from '@ant-design/icons';
 import type { MenuProps } from 'antd';
-import { Fragment, lazy, Suspense, useMemo, useState } from 'react';
+import { Fragment, lazy, Suspense, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { IProjectDocument, IProjectDocumentSummary } from '@/types/project/project-documents.types';
@@ -56,8 +56,9 @@ export const useDocsPageActions = ({
   // page closes it, so it never acts on settings or a revision that went stale.
   const editorInstance = `${documentId}:${reloadToken}`;
   const [dialog, setDialog] = useState<{ kind: DocsDialog; editorInstance: string } | null>(null);
+  const editorInstanceRef = useRef(editorInstance);
+  editorInstanceRef.current = editorInstance;
   const openDialog = dialog?.editorInstance === editorInstance ? dialog.kind : null;
-  // Captures the instance of the render that asked, so a late request is ignored.
   const open = (kind: DocsDialog) => setDialog({ kind, editorInstance });
   const close = () => setDialog(null);
 
@@ -102,7 +103,16 @@ export const useDocsPageActions = ({
 
   // Save pending typing first, so it is part of the history being shown.
   const openHistory = async () => {
-    if (await beforeMove()) open('history');
+    const requestedInstance = editorInstance;
+    if (!(await beforeMove())) return;
+    // The save may finish late: the page may have changed, or another dialog
+    // (such as a move still running) may be open by now. Leave both alone.
+    if (editorInstanceRef.current !== requestedInstance) return;
+    setDialog(current =>
+      current?.editorInstance === requestedInstance
+        ? current
+        : { kind: 'history', editorInstance: requestedInstance }
+    );
   };
 
   const projectControl = document.can_manage ? (
