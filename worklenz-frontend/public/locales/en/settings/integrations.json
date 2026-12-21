@@ -8,6 +8,7 @@
     "manageRepositories": "Manage project repositories",
     "githubSoftwareOnly": "Available for software projects",
     "title": "Integration Center",
+    "betaTag": "BETA",
     "searchPlaceholder": "Search integrations",
     "searchLabel": "Search integrations",
     "categoryLabel": "Integration category",

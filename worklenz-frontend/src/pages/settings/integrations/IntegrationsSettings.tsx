@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Typography } from 'antd';
+import { Flex, Tag, Typography } from 'antd';
 import { getAddonSlotItems } from '@/addons/addon-slots';
 import { IntegrationCenter } from '@/components/integration-center/IntegrationCenter';
 import type { IntegrationSourceDefinition } from '@/components/integration-center/integration-center.types';
@@ -62,9 +62,14 @@ function IntegrationsSettings({
     <div className="space-y-4">
       {!hideTitle && (
         <div>
-          <Typography.Title level={4} style={{ margin: 0 }}>
-            {t('center.title', { defaultValue: 'Integration Center' })}
-          </Typography.Title>
+          <Flex align="center" gap={8} wrap>
+            <Typography.Title level={4} style={{ margin: 0 }}>
+              {t('center.title', { defaultValue: 'Integration Center' })}
+            </Typography.Title>
+            <Tag color="blue" style={{ marginInlineEnd: 0 }}>
+              {t('center.betaTag', { defaultValue: 'BETA' })}
+            </Tag>
+          </Flex>
           <Typography.Text type="secondary">
             {t('center.manageDescription', {
               defaultValue: 'Manage Slack, GitHub, and your connected integrations.',

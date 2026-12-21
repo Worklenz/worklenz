@@ -57,6 +57,7 @@
   "businessPlan": "Geschäft",
   "center": {
     "title": "Integrationszentrum",
+    "betaTag": "BETA",
     "teamScope": "Team-Integrationen. Projektspezifische Optionen finden Sie im Integrationsmenü des Projekts.",
     "projectTitle": "Integrationen · {{project}}",
     "loadError": "Das Integrationscenter konnte nicht geladen werden. Laden Sie die Seite neu, um es erneut zu versuchen.",

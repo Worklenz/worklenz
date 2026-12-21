@@ -31,6 +31,7 @@
     "manageRepositories": "Menaxho depot e projektit",
     "githubSoftwareOnly": "E disponueshme për projektet softuerike",
     "title": "Qendra e integrimeve",
+    "betaTag": "BETA",
     "searchPlaceholder": "Kërko integrime",
     "categoryLabel": "Kategoria e integrimit",
     "allCategories": "Të gjitha",

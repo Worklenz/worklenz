@@ -146,6 +146,15 @@ describe('IntegrationsSettings', () => {
     expect(within(list()).getByRole('button', { name: 'GitHub' })).toBeInTheDocument();
   });
 
+  it('shows the BETA badge on the Integration Center header and hides it when hideTitle is set', () => {
+    const { rerender } = render(<IntegrationsSettings />);
+    const heading = screen.getByRole('heading', { name: 'Integration Center' });
+    expect(within(heading.parentElement as HTMLElement).getByText('BETA')).toBeInTheDocument();
+
+    rerender(<IntegrationsSettings hideTitle />);
+    expect(screen.queryByRole('heading', { name: 'Integration Center' })).not.toBeInTheDocument();
+  });
+
   it('opens AI assistant settings from the detail panel', async () => {
     const user = userEvent.setup();
     render(<IntegrationsSettings />);
@@ -154,7 +163,9 @@ describe('IntegrationsSettings', () => {
     ).toHaveAccessibleDescription(/BETA/);
     await openEntry(user, 'AI Assistants (MCP)');
     expect(await screen.findByText('Not connected')).toBeInTheDocument();
-    expect(screen.getByText('BETA')).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('region', { name: 'AI Assistants (MCP)' })).getByText('BETA')
+    ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Manage connections' }));
     expect(navigate).toHaveBeenCalledWith('/worklenz/settings/ai-assistants');
   });

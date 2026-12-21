@@ -31,6 +31,7 @@
     "manageRepositories": "Projekt-Repositories verwalten",
     "githubSoftwareOnly": "Für Softwareprojekte verfügbar",
     "title": "Integrationszentrum",
+    "betaTag": "BETA",
     "searchPlaceholder": "Integrationen suchen",
     "categoryLabel": "Integrationskategorie",
     "allCategories": "Alle",
