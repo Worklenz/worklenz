@@ -112,7 +112,7 @@ const DocsEditor = ({
       const target = event.target as Node | null;
       if (!target) return;
       if (moreButtonRef.current?.contains(target)) return;
-      if (target instanceof Element && target.closest('.ant-popover')) return;
+      if (target instanceof Element && target.closest('.docs-outline-popover')) return;
       setIsOutlineOpen(false);
     };
     document.addEventListener('pointerdown', handleOutsidePointerDown);
@@ -330,6 +330,7 @@ const DocsEditor = ({
               trigger={[]}
               placement="bottomRight"
               destroyOnHidden
+              classNames={{ root: 'docs-outline-popover' }}
               open={isOutlineOpen}
               onOpenChange={setIsOutlineOpen}
               content={

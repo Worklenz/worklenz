@@ -40,7 +40,7 @@ const ProjectViewDocsContent = () => {
   const dispatch = useAppDispatch();
   const { socket } = useSocket();
   const refreshTimestamp = useAppSelector(state => state.projectReducer.refreshTimestamp);
-  const currentProjectName = useAppSelector(state => state.projectReducer.project?.name ?? null);
+  const currentProject = useAppSelector(state => state.projectReducer.project);
 
   const favorites = useDocsFavorites(projectId);
   const handleToggleFavorite = (id: string) => {
@@ -445,7 +445,9 @@ const ProjectViewDocsContent = () => {
   const pageActions = useDocsPageActions({
     document: active,
     pages,
-    projectName: currentProjectName,
+    // The store can still hold the previous project while a new one loads.
+    projectName:
+      currentProject && currentProject.id === active?.project_id ? currentProject.name : null,
     beforeMove,
     onMoved: (document, movedIds) => {
       void handleMoved(document, movedIds);

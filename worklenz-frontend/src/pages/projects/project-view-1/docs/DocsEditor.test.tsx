@@ -665,6 +665,23 @@ describe.each([false, true])('phase 3 navigation with dark theme = %s', dark => 
     );
   });
 
+  it('closes the outline on a click in another popover, but not in its own', async () => {
+    render(<ExampleDocument dark={dark} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Page options' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'On this page' }));
+    const outline = await screen.findByRole('navigation', { name: 'Document outline' });
+    fireEvent.pointerDown(outline);
+    expect(outline).toBeInTheDocument();
+
+    const otherPopover = document.body.appendChild(document.createElement('div'));
+    otherPopover.className = 'ant-popover';
+    fireEvent.pointerDown(otherPopover);
+    await waitFor(() =>
+      expect(screen.queryByRole('navigation', { name: 'Document outline' })).not.toBeInTheDocument()
+    );
+    otherPopover.remove();
+  });
+
   it('shows an outline empty state and applies strikethrough from the toolbar', async () => {
     render(<ExampleDocument dark={dark} />);
     fireEvent.click(screen.getByRole('button', { name: 'Page options' }));
