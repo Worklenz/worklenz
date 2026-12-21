@@ -1146,18 +1146,25 @@ const ProjectView = React.memo(() => {
                   </Dropdown>
                 ) : (
                   // Regular projects get a "+" right after the last header tab (see project-view.css).
-                  <Dropdown menu={moreTabsMenu} trigger={['click']} placement="bottomLeft">
-                    <Tooltip title={t('moreTabs', { defaultValue: 'More' })}>
-                      <Button
-                        type="text"
-                        size="small"
-                        icon={<PlusOutlined />}
-                        aria-haspopup="menu"
-                        aria-label={t('moreTabs', { defaultValue: 'More' })}
-                        style={{ marginInlineStart: 16 }}
-                      />
-                    </Tooltip>
-                  </Dropdown>
+                  // The tooltip wraps the dropdown so that Escape can return focus to the button.
+                  <Tooltip title={t('moreTabs', { defaultValue: 'More' })}>
+                    <span style={{ marginInlineStart: 16 }}>
+                      <Dropdown
+                        menu={moreTabsMenu}
+                        trigger={['click']}
+                        placement="bottomLeft"
+                        autoFocus
+                      >
+                        <Button
+                          type="text"
+                          size="small"
+                          icon={<PlusOutlined />}
+                          aria-haspopup="menu"
+                          aria-label={t('moreTabs', { defaultValue: 'More' })}
+                        />
+                      </Dropdown>
+                    </span>
+                  </Tooltip>
                 ),
               }
             : undefined
