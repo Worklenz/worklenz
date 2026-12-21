@@ -12,6 +12,11 @@ import {
 import ChartDataLabels from 'chartjs-plugin-datalabels';
 import { Spin, Empty } from '@/shared/antd-imports';
 import { useAppSelector } from '@/hooks/useAppSelector';
+import { useAppDispatch } from '@/hooks/useAppDispatch';
+import {
+  fetchReportingProjects,
+  setNoCategory,
+} from '@/features/reporting/time-reports/time-reports-overview.slice';
 import { useTranslation } from 'react-i18next';
 import { reportingTimesheetApiService } from '@/api/reporting/reporting.timesheet.api.service';
 import { IRPTTimeMember, IRPTTimeTotals } from '@/types/reporting/reporting.types';
@@ -48,6 +53,7 @@ export interface MembersTimeSheetRef {
 const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
   ({ onTotalsUpdate, onLoadingChange }, ref) => {
     const { t } = useTranslation('time-report');
+    const dispatch = useAppDispatch();
     const chartRef = useRef<any>(null);
     const scrollContainerRef = useRef<HTMLDivElement>(null);
     const scrollTimerRef = useRef<ReturnType<typeof requestAnimationFrame> | null>(null);
@@ -103,6 +109,16 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
         if (resizeTimer) cancelAnimationFrame(resizeTimer);
       };
     }, []);
+
+    // Start with "No Category" ticked so uncategorised projects load by default.
+    // It can be unticked; the flag is restored for the other time reports on exit.
+    useEffect(() => {
+      dispatch(setNoCategory(true));
+      dispatch(fetchReportingProjects());
+      return () => {
+        dispatch(setNoCategory(false));
+      };
+    }, [dispatch]);
 
     const totalCount = jsonData.length;
     const shouldVirtualize = totalCount > VIRTUALIZATION_THRESHOLD;
