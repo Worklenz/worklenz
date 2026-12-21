@@ -228,8 +228,10 @@ export function SlackIntegration({ onStatusChange }: SlackIntegrationProps = {})
       okButtonProps: { danger: true },
       onOk: async () => {
         try {
-          await slackApiService.disconnect();
-          trackMixpanelEvent(evt_integration_disconnect, { integration: 'slack' });
+          const response = await slackApiService.disconnect();
+          if (response?.done) {
+            trackMixpanelEvent(evt_integration_disconnect, { integration: 'slack' });
+          }
           // Drop any status check started before the disconnect.
           statusRequestRef.current += 1;
           setHasStatusError(false);
@@ -325,8 +327,10 @@ export function SlackIntegration({ onStatusChange }: SlackIntegrationProps = {})
         okButtonProps: { danger: true },
         onOk: async () => {
           try {
-            await slackApiService.deleteChannelConfig(channelId);
-            trackMixpanelEvent(evt_slack_channel_remove);
+            const response = await slackApiService.deleteChannelConfig(channelId);
+            if (response?.done) {
+              trackMixpanelEvent(evt_slack_channel_remove);
+            }
             await loadChannelConfigurations();
           } catch (error) {
             logger.error('Failed to delete channel configuration', error);

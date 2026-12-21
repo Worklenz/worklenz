@@ -55,8 +55,10 @@ export const useSprintActions = (
     async (phaseId: string): Promise<boolean> => {
       if (!projectId) return false;
       try {
-        await dispatch(startSprintThunk({ phaseId, projectId })).unwrap();
-        trackEvent?.(evt_sprint_start, { project_id: projectId, phase_id: phaseId });
+        const response = await dispatch(startSprintThunk({ phaseId, projectId })).unwrap();
+        if (response?.done) {
+          trackEvent?.(evt_sprint_start, { project_id: projectId, phase_id: phaseId });
+        }
         message.success(t('sprintStarted', { defaultValue: 'Sprint started' }));
         await refreshSprintData();
         return true;
@@ -140,12 +142,14 @@ export const useSprintActions = (
             ).unwrap();
             const archived = result?.body?.archived_count ?? 0;
             const moved = result?.body?.moved_count ?? 0;
-            trackEvent?.(evt_sprint_complete, {
-              project_id: projectId,
-              phase_id: phaseId,
-              moved_count: moved,
-              archived_count: archived,
-            });
+            if (result?.done) {
+              trackEvent?.(evt_sprint_complete, {
+                project_id: projectId,
+                phase_id: phaseId,
+                moved_count: moved,
+                archived_count: archived,
+              });
+            }
             const destinationName = destination
               ? plannedSprints.find(phase => phase.id === destination)?.name ?? ''
               : softwareLabels.unmapped;
@@ -199,10 +203,12 @@ export const useSprintActions = (
     });
     try {
       const response = await dispatch(addPhaseWithDates({ projectId, name })).unwrap();
-      trackEvent?.(evt_sprint_create, {
-        project_id: projectId,
-        phase_id: response?.body?.id,
-      });
+      if (response?.done) {
+        trackEvent?.(evt_sprint_create, {
+          project_id: projectId,
+          phase_id: response.body?.id,
+        });
+      }
       message.success(t('sprintCreated', { defaultValue: '{{name}} created', name }));
       await refreshSprintData();
       return response?.body ?? null;

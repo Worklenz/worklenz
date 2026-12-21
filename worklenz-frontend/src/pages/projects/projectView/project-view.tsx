@@ -740,9 +740,6 @@ const ProjectView = React.memo(() => {
       }
 
       setActiveTab(key);
-      if (targetSavedViewId && targetSavedViewId !== activeSavedViewId) {
-        trackMixpanelEvent(evt_saved_view_apply, { scope: 'project_tasks' });
-      }
       dispatch(setProjectView(key === 'board' ? 'kanban' : 'list'));
 
       // Use replace for better performance and history management
@@ -780,12 +777,25 @@ const ProjectView = React.memo(() => {
     const viewId = parseSavedViewTabKey(activeTab);
     if (viewId) {
       if (viewId !== activeSavedViewId && savedViews.some(view => view.id === viewId)) {
-        dispatch(enterSavedView({ projectId, viewId }));
+        // Tracked here rather than on tab click, so views opened from a URL count too.
+        void dispatch(enterSavedView({ projectId, viewId }))
+          .unwrap()
+          .then(applied => {
+            if (applied) trackMixpanelEvent(evt_saved_view_apply, { scope: 'project_tasks' });
+          });
       }
     } else if (activeSavedViewId) {
       dispatch(exitSavedView({ projectId, refetch: activeTab === 'tasks-list' }));
     }
-  }, [activeTab, activeSavedViewId, savedViews, isInitialized, projectId, dispatch]);
+  }, [
+    activeTab,
+    activeSavedViewId,
+    savedViews,
+    isInitialized,
+    projectId,
+    dispatch,
+    trackMixpanelEvent,
+  ]);
 
   const handleSavedViewDeleted = useCallback(
     (viewId: string) => {

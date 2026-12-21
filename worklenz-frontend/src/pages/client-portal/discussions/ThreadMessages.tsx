@@ -7,7 +7,7 @@ import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
 import { evt_client_portal_message_reaction } from '@/shared/worklenz-analytics-events';
 import type { ThreadMessage } from '@/types/client-portal/v2';
 import { MessageAttachments } from './MessageAttachments';
-import { ThreadMessageReactions } from './ThreadMessageReactions';
+import { POPULAR_REACTION_EMOJIS, ThreadMessageReactions } from './ThreadMessageReactions';
 import { RichMessageContent } from './RichMessageContent';
 import { isRichTextEmpty } from '../shared/rich-text/richText';
 
@@ -50,7 +50,8 @@ export const ThreadMessages = ({ messages, threadId, canReact = true }: ThreadMe
   const handleReactionToggled = useCallback(
     (emoji: string) => {
       trackMixpanelEvent(evt_client_portal_message_reaction, {
-        reaction: emoji,
+        // Stored reactions can be any string, so only picker emojis are sent as they are.
+        reaction: (POPULAR_REACTION_EMOJIS as readonly string[]).includes(emoji) ? emoji : 'other',
         ...(threadId ? { thread_id: threadId } : {}),
       });
     },

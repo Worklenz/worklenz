@@ -189,13 +189,14 @@ const ensureFilterOptionsLoaded = async (
 };
 
 export const enterSavedView = createAsyncThunk<
-  void,
+  /** Whether the view's configuration ended up applied. */
+  boolean,
   { projectId: string; viewId: string },
   { state: RootState; dispatch: AppDispatch }
 >('savedViews/enter', async ({ projectId, viewId }, { getState, dispatch }) => {
   const state = getState();
   const view = state.savedViewsReducer.views.find(item => item.id === viewId);
-  if (!view) return;
+  if (!view) return false;
 
   // Mark the view active before awaiting anything so a re-render cannot enter it twice.
   if (!state.savedViewsReducer.activeViewId) {
@@ -205,11 +206,12 @@ export const enterSavedView = createAsyncThunk<
   dispatch(setSavedViewActive(true));
 
   await ensureFilterOptionsLoaded(dispatch, getState, projectId, view.config);
-  if (getState().savedViewsReducer.activeViewId !== viewId) return;
+  if (getState().savedViewsReducer.activeViewId !== viewId) return false;
 
-  if (areSavedViewConfigsEqual(serializeSavedViewConfig(getState()), view.config)) return;
+  if (areSavedViewConfigsEqual(serializeSavedViewConfig(getState()), view.config)) return true;
   applyConfigToTaskList(dispatch, getState(), view.config);
   await dispatch(fetchTasksV3(projectId));
+  return true;
 });
 
 /** Leaves the open saved view and puts the List tab's own filters back. */

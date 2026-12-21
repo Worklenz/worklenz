@@ -125,8 +125,11 @@ export const GithubIntegrationCard = ({ onStatusChange }: GithubIntegrationCardP
   const handleDisconnect = async () => {
     setIsDisconnecting(true);
     try {
-      await githubApiService.disconnect();
-      trackMixpanelEvent(evt_integration_disconnect, { integration: 'github' });
+      const response = await githubApiService.disconnect();
+      // Handled server errors come back as HTTP 200 with done: false.
+      if (response?.done) {
+        trackMixpanelEvent(evt_integration_disconnect, { integration: 'github' });
+      }
       await loadStatus();
       messageApi.success(t('messages.disconnected', { defaultValue: 'GitHub disconnected.' }));
     } catch (error) {

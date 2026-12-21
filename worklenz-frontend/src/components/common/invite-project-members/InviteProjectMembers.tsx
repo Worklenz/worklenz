@@ -198,6 +198,18 @@ const InviteProjectMembers = ({ projectId, projectName, prefillEmail }: InvitePr
 
       const results = await Promise.all(invitePromises);
       
+      const successResults = results.filter(r => r.success);
+      const isGuestInvite = values.access === 'guest';
+
+      // Before the limit checks, so a partly successful batch is still counted.
+      if (isGuestInvite && successResults.length > 0) {
+        trackMixpanelEvent(evt_guest_invite_sent, {
+          invite_method: 'email',
+          invite_count: successResults.length,
+          project_id: projectId,
+        });
+      }
+
       // Check if any result has a seat limit error
       const seatLimitError = results.find(r => (r as any).seatLimitError);
       if (seatLimitError) {
@@ -224,20 +236,10 @@ const InviteProjectMembers = ({ projectId, projectName, prefillEmail }: InvitePr
         return;
       }
       
-      const successResults = results.filter(r => r.success);
       const failedResults = results.filter(r => !r.success);
 
       const successCount = successResults.length;
       const failCount = failedResults.length;
-      const isGuestInvite = values.access === 'guest';
-
-      if (isGuestInvite && successCount > 0) {
-        trackMixpanelEvent(evt_guest_invite_sent, {
-          invite_method: 'email',
-          invite_count: successCount,
-          project_id: projectId,
-        });
-      }
 
       if (successCount > 0 && failCount > 0) {
         const failedEmails = failedResults.map(r => r.email).join(', ');

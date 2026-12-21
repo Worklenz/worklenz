@@ -122,8 +122,8 @@ export const GithubProjectRepositories = ({
     if (!selectedRepositoryId) return;
     setIsLinking(true);
     try {
-      await githubApiService.linkRepository(projectId, selectedRepositoryId);
-      trackMixpanelEvent(evt_github_repository_link, { project_id: projectId });
+      const response = await githubApiService.linkRepository(projectId, selectedRepositoryId);
+      if (response?.done) trackMixpanelEvent(evt_github_repository_link, { project_id: projectId });
       setSelectedRepositoryId(null);
       await load();
       messageApi.success(t('project.linked', { defaultValue: 'Repository linked.' }));
@@ -137,8 +137,9 @@ export const GithubProjectRepositories = ({
 
   const handleUnlink = async (linkId: string) => {
     try {
-      await githubApiService.unlinkRepository(projectId, linkId);
-      trackMixpanelEvent(evt_github_repository_unlink, { project_id: projectId });
+      const response = await githubApiService.unlinkRepository(projectId, linkId);
+      if (response?.done)
+        trackMixpanelEvent(evt_github_repository_unlink, { project_id: projectId });
       await load();
       messageApi.success(t('project.unlinked', { defaultValue: 'Repository unlinked.' }));
     } catch (error) {
@@ -186,12 +187,16 @@ export const GithubProjectRepositories = ({
         : current
     );
     try {
-      await githubApiService.updateRepositoryLink(projectId, linkId, { status_map: nextMap });
-      trackMixpanelEvent(evt_github_status_automation_save, {
-        project_id: projectId,
-        trigger_event: event,
-        cleared: statusId === null,
+      const response = await githubApiService.updateRepositoryLink(projectId, linkId, {
+        status_map: nextMap,
       });
+      if (response?.done) {
+        trackMixpanelEvent(evt_github_status_automation_save, {
+          project_id: projectId,
+          trigger_event: event,
+          cleared: statusId === null,
+        });
+      }
     } catch (error) {
       logger.error('Failed to update GitHub status automation', error);
       setData(previous);
