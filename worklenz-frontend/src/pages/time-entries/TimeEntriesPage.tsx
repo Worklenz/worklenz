@@ -543,6 +543,15 @@ const TimeEntriesPage: React.FC = () => {
   // without this, the Due Date column only updates after a full page refresh.
   const dispatch = useAppDispatch();
   const authService = useAuthService();
+
+  const handleLogTimeClick = () => {
+    if (isFreeUser(authService.getCurrentSession())) {
+      dispatch(toggleUpgradeModal());
+      return;
+    }
+    setLogTimeOpen(true);
+  };
+
   const selectedTaskId = useAppSelector(state => state.taskDrawerReducer.selectedTaskId);
   const showTaskDrawer = useAppSelector(state => state.taskDrawerReducer.showTaskDrawer);
   const taskFormViewModel = useAppSelector(state => state.taskDrawerReducer.taskFormViewModel);
@@ -705,13 +714,7 @@ const TimeEntriesPage: React.FC = () => {
         <Button
           type="primary"
           icon={<PlusOutlined />}
-          onClick={() => {
-            if (isFreeUser(authService.getCurrentSession())) {
-              dispatch(toggleUpgradeModal());
-              return;
-            }
-            setLogTimeOpen(true);
-          }}
+          onClick={handleLogTimeClick}
           style={{ height: 30, fontSize: 12, borderRadius: 7, paddingInline: 12 }}
         >
           {t('quickLogButton', { defaultValue: 'Log time' })}
@@ -784,7 +787,7 @@ const TimeEntriesPage: React.FC = () => {
                 sortField={logSortField}
                 sortOrder={logSortOrder}
                 onSortChange={handleLogSortChange}
-                onLogTime={() => setLogTimeOpen(true)}
+                onLogTime={handleLogTimeClick}
                 showAuthor={showAuthorColumn}
                 projectOptions={projects}
                 selectedProjectIds={projectIds}
