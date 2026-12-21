@@ -59,7 +59,7 @@
       "labels": "Bezeichnungen",
       "billable": "Abrechenbar",
       "notify": "Benachrichtigen",
-      "notify-tooltip": "Ausgewählte Mitglieder erhalten eine E-Mail-Benachrichtigung, wenn diese Aufgabe als erledigt markiert wird.",
+      "notify-tooltip": "Ausgewählte Mitglieder erhalten eine In-App- und E-Mail-Benachrichtigung, wenn diese Aufgabe als erledigt markiert wird.",
       "when-done-notify": "Bei Fertigstellung benachrichtigen",
       "start-date": "Startdatum",
       "end-date": "Enddatum",
@@ -252,6 +252,11 @@
     "updatedThe": "hat aktualisiert: ",
     "addedA": "hat hinzugefügt: ",
     "removedA": "hat entfernt: ",
+    "movedThe": "hat verschoben: ",
+    "movedTo": "Nach {{location}}",
+    "movedFrom": "Von {{location}}",
+    "movedToRestricted": "Zu einem anderen Projekt",
+    "movedFromRestricted": "Von einem anderen Projekt",
     "periodSuffix": ".",
     "attributes": {
       "status": "Status",
@@ -267,6 +272,7 @@
       "description": "Beschreibung",
       "attachment": "Anhang",
       "comment": "Kommentar",
+      "timeLog": "Zeiteintrag",
       "assignee": "Zugewiesener",
       "archive": "Archiv",
       "project": "Projekt"

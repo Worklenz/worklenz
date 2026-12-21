@@ -59,7 +59,7 @@
       "labels": "标签",
       "billable": "可计费",
       "notify": "通知",
-      "notify-tooltip": "选定的成员会在此任务被标记为已完成时收到电子邮件通知。",
+      "notify-tooltip": "选定的成员会在此任务被标记为已完成时收到应用内和电子邮件通知。",
       "when-done-notify": "完成时通知",
       "start-date": "开始日期",
       "end-date": "结束日期",
@@ -252,6 +252,11 @@
     "updatedThe": "更新了 ",
     "addedA": "添加了 ",
     "removedA": "移除了 ",
+    "movedThe": "移动了 ",
+    "movedTo": "至 {{location}}",
+    "movedFrom": "自 {{location}}",
+    "movedToRestricted": "至其他项目",
+    "movedFromRestricted": "自其他项目",
     "periodSuffix": "。",
     "attributes": {
       "status": "状态",
@@ -267,6 +272,7 @@
       "description": "描述",
       "attachment": "附件",
       "comment": "评论",
+      "timeLog": "工时记录",
       "assignee": "指派人",
       "archive": "归档",
       "project": "项目"

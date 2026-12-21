@@ -81,6 +81,29 @@ describe('project-template-definition-adapters', () => {
       total_minutes: 30,
     });
   });
+
+  it('falls back to the first named status when a task has a blank status_name', () => {
+    const state = createEmptyDefinitionState('My Template');
+    state.statuses = [
+      { key: 's1', name: 'To Do', category_id: 'c1', sort_order: 0 },
+      { key: 's2', name: 'Doing', category_id: 'c1', sort_order: 1 },
+    ];
+    state.tasks = [
+      {
+        key: 'task-1',
+        name: 'Copy - Define the job position',
+        status_name: '',
+        priority_name: 'Medium',
+        phase_name: '',
+        parent_key: null,
+        description: '',
+        total_minutes: 0,
+      },
+    ];
+
+    const payload = definitionStateToPayload(state);
+    expect(payload.tasks?.[0]?.status_name).toBe('To Do');
+  });
 });
 
 describe('template-copy-name (frontend mirror)', () => {

@@ -40,6 +40,17 @@ export interface ITimeLogsFilterRequest {
   search?: string;
 }
 
+export interface ITimeLogChangesRequest extends ITimeLogsFilterRequest {
+  /** The snapshot of the last view of these filters, if any. */
+  changes_since?: string;
+}
+
+export interface ITimeLogChanges {
+  changed_entries: number;
+  removed_entries: number;
+  view_snapshot: string;
+}
+
 export interface ITimeLogsListRequest extends ITimeLogsFilterRequest {
   page: number;
   page_size: number;

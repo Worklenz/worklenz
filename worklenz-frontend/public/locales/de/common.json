@@ -178,5 +178,82 @@
   "sidebarUpgradeLabel": "TARIFWECHSEL",
   "sidebarUpgradeTooltip": "Tarif upgraden",
   "sidebarTrialTooltip_one": "Noch {{count}} Tag in der Testphase",
-  "sidebarTrialTooltip_other": "Noch {{count}} Tage in der Testphase"
+  "sidebarTrialTooltip_other": "Noch {{count}} Tage in der Testphase",
+  "trialRequestFailed": "Ihr Teststatus konnte nicht bestätigt werden.",
+  "retry": "Erneut versuchen",
+  "ltdBusinessTrial": "Business 14 Tage kostenlos testen",
+  "askAdminToUpgradeSuccess": "Upgrade-Anfrage an Ihren Workspace-Administrator gesendet",
+  "askAdminToUpgradeError": "Upgrade-Anfrage konnte nicht gesendet werden",
+  "day13Modal": {
+    "title": "Ihre Business-Testphase endet morgen",
+    "subtitleWithDate": "Ihre Business-Testphase endet am {{date}}. Behalten Sie Business, um Workflows, Kundenportal und Finanzwerkzeuge ohne Unterbrechung weiter zu nutzen.",
+    "subtitle": "Behalten Sie Business, um Workflows, Kundenportal und Finanzwerkzeuge ohne Unterbrechung weiter zu nutzen.",
+    "keepBusiness": "Business behalten",
+    "maybeLater": "Vielleicht später"
+  },
+  "lockedWidgets": {
+    "hideFor30Days": "30 Tage ausblenden",
+    "menuAria": "Widget-Optionen",
+    "unlockCta": "Mit Business freischalten",
+    "team_utilization": {
+      "title": "Teamauslastung"
+    },
+    "project_margin": {
+      "title": "Projektmarge"
+    },
+    "client_portal_activity": {
+      "title": "Aktivität im Kundenportal"
+    }
+  },
+  "memberOverage": {
+    "summary": "Ihr Tarif umfasst {{seats}} Mitglieder, Sie haben {{count}}.",
+    "manageMembers": "Mitglieder verwalten",
+    "upgradeToBusiness": "Auf Business upgraden",
+    "savedSuccess": "Mitgliederzugriff erfolgreich aktualisiert",
+    "savedError": "Mitgliederzugriff konnte nicht aktualisiert werden",
+    "title": "Zugriff der Teammitglieder verwalten",
+    "selectHint": "Wählen Sie bis zu {{seats}} Mitglieder aus, die vollen Zugriff behalten.",
+    "noNonAdminMembers": "Keine Mitglieder ohne Adminrechte zur Auswahl.",
+    "saveSelection": "Auswahl speichern",
+    "ownerTag": "Inhaber",
+    "adminTag": "Admin"
+  },
+  "readOnlyAccessBanner": "Sie haben nur Lesezugriff – wenden Sie sich an Ihren Administrator",
+  "trialCountdown": {
+    "day13MemberNotice": "Die Testphase Ihres Administrators endet am {{date}}",
+    "day13AdminTitle": "Ihre Business-Testphase endet morgen.",
+    "keepBusiness": "Business behalten",
+    "day10AdminTitle": "Noch {{days}} Tage Business. Behalten Sie Ihre Funktionen nach Ende der Testphase."
+  },
+  "trialEnd": {
+    "title": "Ihre Business-Testphase ist beendet",
+    "subtitle": "Upgraden Sie, um die Business-Funktionen wiederherzustellen, oder nutzen Sie Ihren aktuellen Tarif weiter.",
+    "restoreBusiness": "Business wiederherstellen",
+    "continueOnPlan": "Mit {{plan}} fortfahren"
+  },
+  "trialUpgradeModal": {
+    "trialStarted": "Ihre 14-tägige Business-Testphase hat begonnen.",
+    "trialStartFailed": "Die Business-Testphase konnte nicht gestartet werden.",
+    "startFreeTrial": "14 Tage kostenlos testen",
+    "comparePlans": "Tarife vergleichen",
+    "ltdMemberOffer": "Angebot für Life-Time-Deal-Mitglieder",
+    "startLtdTrial": "Business 14 Tage kostenlos testen",
+    "seeLtdUpgrade": "Life-Time-Deal-Upgrade ansehen",
+    "upgradeLtdPrimary": "Life Time Deal auf Business upgraden",
+    "maybeLater": "Vielleicht später",
+    "upgradeToBusiness": "Auf Business upgraden",
+    "businessBadge": "Business",
+    "previewUtilization": "Teamauslastung",
+    "previewMargin": "Projektmarge",
+    "title": "Das komplette Worklenz-Business-Paket freischalten",
+    "subtitle": "Verwalten Sie Kundenportale, verfolgen Sie die Projektrentabilität und verteilen Sie die Teamauslastung an einem Ort.",
+    "features": {
+      "utilization": "Ressourcen- und Teamauslastung",
+      "margins": "Projektbudgets und Margen",
+      "clientPortal": "Kundenportal und Rechnungsstellung",
+      "customFields": "Benutzerdefinierte Felder und Vorlagen",
+      "billableTime": "Abrechenbare Stunden und Tarifkarten",
+      "permissions": "Erweiterte Rollen und Berechtigungen"
+    }
+  }
 }

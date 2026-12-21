@@ -28,6 +28,9 @@ const ALLOWED_SOURCE_VALUES = new Set([
   'Free',
   'Enterprise',
   'AppSumo Special',
+  // Fictional company names used as sample data in the upgrade preview mockups.
+  'Nimbus Retail',
+  'Beacon Logistics',
   'Slack',
   'Microsoft Teams',
   'Teams',
@@ -204,17 +207,22 @@ const LANGUAGE_SOURCE_VALUES = {
     '← Discussions',
     // "Pagination" is also the correct French label for the navigation landmark.
     'Pagination',
+    // Same spelling as English; correct French for export format / schedule status.
+    'Format',
+    'Active',
+    'Options',
     // Color names spelled the same in French.
     'Cyan',
     'Orange',
     'Magenta',
+    'Type',
   ]),
   // Color names that are identical in these languages.
   alb: new Set(['Magenta']),
-  de: new Set(['Portal', 'Portfolio', 'Link', 'Cyan', 'Orange', 'Magenta']),
-  es: new Set(['Portal', 'Magenta']),
+  de: new Set(['Portal', 'Portfolio', 'Link', 'Cyan', 'Orange', 'Magenta', 'Format']),
+  es: new Set(['Portal', 'Magenta', 'Personal']),
   pt: new Set(['Portal', 'Link', 'Magenta']),
-  pl: new Set(['Link', 'Magenta', 'Portfolio']),
+  pl: new Set(['Link', 'Magenta', 'Portfolio', 'Format']),
   // Product names, technical terms and example names also used in Italian.
   it: new Set([
     'Password', 'Jane', 'Jane Doe', 'Dashboard', 'Zoom', 'Rev {{revision}}',

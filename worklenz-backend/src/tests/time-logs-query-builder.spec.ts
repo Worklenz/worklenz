@@ -166,7 +166,7 @@ describe("buildTimeLogsRowsQuery", () => {
       "t.billable IS TRUE"
     );
     expect(buildTimeLogsRowsQuery({ ...base, billable: { billable: false, nonBillable: true } }).text).toContain(
-      "t.billable IS FALSE"
+      "t.billable IS NOT TRUE"
     );
     const both = buildTimeLogsRowsQuery({ ...base, billable: { billable: true, nonBillable: true } });
     expect(both.text).not.toContain("t.billable IS");

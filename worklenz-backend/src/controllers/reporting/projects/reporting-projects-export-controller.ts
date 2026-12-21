@@ -5,6 +5,8 @@ import { IWorkLenzResponse } from "../../../interfaces/worklenz-response";
 import ReportingProjectsBase from "./reporting-projects-base";
 import Excel from "exceljs";
 import ReportingControllerBase from "../reporting-controller-base";
+import { groupByViewerDay, reportingExportDate, reportingPeriodLabel, resolveReportingDateRange, validateReportingRequestShape } from "../reporting-date-range";
+import { ServerResponse } from "../../../models/server-response";
 import { DATE_RANGES } from "../../../shared/constants";
 import db from "../../../config/db";
 
@@ -110,9 +112,25 @@ export default class ReportingProjectsExportController extends ReportingProjects
 
   @HandleExceptions()
   public static async exportProjectTimeLogs(req: IWorkLenzRequest, res: IWorkLenzResponse) {
-    const result = await this.getProjectTimeLogs(req);
+    // A custom range arrives in the query string as "from,to".
+    const requested = typeof req.query.date_range === "string"
+      ? (req.query.date_range ? req.query.date_range.split(",") : [])
+      : req.query.date_range;
+    // An unreadable range would otherwise leave the export without any date filter.
+    const rangeError = validateReportingRequestShape({ date_range: requested });
+    if (rangeError) {
+      return res.status(400).send(new ServerResponse(false, null, rangeError));
+    }
 
-    const exportDate = moment().format("MMM-DD-YYYY");
+    const userTimezone = req.user?.id ? await this.getUserTimezone(req.user.id) : "UTC";
+    const duration = (req.query.duration as string) || DATE_RANGES.LAST_WEEK;
+    // Resolved once, so the heading names the days the rows were read for even across midnight.
+    const period = resolveReportingDateRange(duration, requested, userTimezone);
+    const dateRange = period ? [period.from, period.to] : [];
+    const { from, to } = reportingPeriodLabel(duration, dateRange, userTimezone);
+    const result = await this.getProjectTimeLogs(req.query.id as string, duration, dateRange, userTimezone);
+
+    const exportDate = reportingExportDate(userTimezone);
     const fileName = `${req.query.project_name} Time Logs - ${exportDate}`;
     const workbook = new Excel.Workbook();
 
@@ -134,6 +152,9 @@ export default class ReportingProjectsExportController extends ReportingProjects
     sheet.getCell("A2").alignment = { horizontal: "center" };
     sheet.getCell("A2").style.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "F2F2F2" } };
     sheet.getCell("A2").font = { size: 12 };
+
+    sheet.getCell("A3").value = `From : ${from} To : ${to}`;
+    sheet.mergeCells("A3:D3");
 
     sheet.getRow(4).values = ["Date", "Log"];
     sheet.getRow(4).font = { bold: true };
@@ -157,13 +178,8 @@ export default class ReportingProjectsExportController extends ReportingProjects
 
   }
 
-  private static async getProjectTimeLogs(req: IWorkLenzRequest) {
-    const projectId = req.query.id;
-    const duration = req.query.duration as string;
-    const date_range = req.query.date_range as [];
-
-    const durationClause = this.getDateRangeClause(duration || DATE_RANGES.LAST_WEEK, date_range);
-    const minMaxDateClause = this.getMinMaxDates(duration || DATE_RANGES.LAST_WEEK, date_range);
+  private static async getProjectTimeLogs(projectId: string, duration: string, dateRange: string[], userTimezone: string) {
+    const { clause: durationClause, params: durationParams } = this.getDateRangeClause(duration, dateRange, 2, userTimezone);
 
     const q = `SELECT
                       (SELECT name FROM projects WHERE projects.id = $1) AS project_name,
@@ -175,55 +191,17 @@ export default class ReportingProjectsExportController extends ReportingProjects
                       (SELECT email FROM users WHERE users.id = task_work_log.user_id) AS user_email,
                       (SELECT avatar_url FROM users WHERE users.id = task_work_log.user_id) AS avatar_url,
                       task_work_log.created_at
-                      ${minMaxDateClause}
                   FROM task_work_log
                   WHERE
                       task_id IN (select id from tasks WHERE project_id = $1)
                       ${durationClause}
                   ORDER BY task_work_log.created_at DESC`;
 
-    const result = await db.query(q, [projectId]);
+    const result = await db.query(q, [projectId, ...durationParams]);
 
     const formattedResult = await this.formatLog(result.rows);
 
-    const logGroups = await this.getTimeLogDays(formattedResult);
-
-    return logGroups;
-  }
-
-
-  /**
-   * Coerces a single request-supplied value to a strict YYYY-MM-DD string, or
-   * null if it is not a scalar parseable date. Guards against type confusion
-   * (array/object params) and SQL injection via the interpolated clause below.
-   */
-  private static toStrictIsoDate(value: unknown): string | null {
-    if (typeof value !== "string" && typeof value !== "number") return null;
-    const formatted = moment(String(value)).format("YYYY-MM-DD");
-    return /^\d{4}-\d{2}-\d{2}$/.test(formatted) ? formatted : null;
-  }
-
-  protected static getMinMaxDates(key: string, dateRange: string[]) {
-    if (Array.isArray(dateRange) && dateRange.length === 2) {
-      const start = this.toStrictIsoDate(dateRange[0]);
-      const end = this.toStrictIsoDate(dateRange[1]);
-      if (start && end) {
-        return `,(SELECT '${start}'::DATE )AS start_date, (SELECT '${end}'::DATE )AS end_date`;
-      }
-    }
-
-    if (key === DATE_RANGES.YESTERDAY)
-      return ",(SELECT (CURRENT_DATE - INTERVAL '1 day')::DATE) AS start_date, (SELECT (CURRENT_DATE)::DATE) AS end_date";
-    if (key === DATE_RANGES.LAST_WEEK)
-      return ",(SELECT (CURRENT_DATE - INTERVAL '1 week')::DATE) AS start_date, (SELECT (CURRENT_DATE)::DATE) AS end_date";
-    if (key === DATE_RANGES.LAST_MONTH)
-      return ",(SELECT (CURRENT_DATE - INTERVAL '1 month')::DATE) AS start_date, (SELECT (CURRENT_DATE)::DATE) AS end_date";
-    if (key === DATE_RANGES.LAST_QUARTER)
-      return ",(SELECT (CURRENT_DATE - INTERVAL '3 months')::DATE) AS start_date, (SELECT (CURRENT_DATE)::DATE) AS end_date";
-    if (key === DATE_RANGES.ALL_TIME)
-      return ",(SELECT (MIN(task_work_log.created_at)::DATE) FROM task_work_log WHERE task_id IN (SELECT id FROM tasks WHERE project_id = $1)) AS start_date, (SELECT (MAX(task_work_log.created_at)::DATE) FROM task_work_log WHERE task_id IN (SELECT id FROM tasks WHERE project_id = $1)) AS end_date";
-
-    return "";
+    return groupByViewerDay<any>(formattedResult, userTimezone);
   }
 
   private static async formatLog(result: any[]) {
@@ -235,35 +213,6 @@ export default class ReportingProjectsExportController extends ReportingProjects
     });
 
     return result;
-  }
-
-  private static async getTimeLogDays(result: any[]) {
-    if (result.length) {
-      const startDate = moment(result[0].start_date).isValid() ? moment(result[0].start_date, "YYYY-MM-DD").clone() : null;
-      const endDate = moment(result[0].end_date).isValid() ? moment(result[0].end_date, "YYYY-MM-DD").clone() : null;
-
-      const days = [];
-      const logDayGroups = [];
-
-      while (startDate && moment(startDate).isSameOrBefore(endDate)) {
-        days.push(startDate.clone().format("YYYY-MM-DD"));
-        startDate ? startDate.add(1, "day") : null;
-      }
-
-      for (const day of days) {
-        const logsForDay = result.filter((log) => moment(moment(log.created_at).format("YYYY-MM-DD")).isSame(moment(day).format("YYYY-MM-DD")));
-        if (logsForDay.length) {
-          logDayGroups.push({
-            log_day: day,
-            logs: logsForDay
-          });
-        }
-      }
-
-      return logDayGroups;
-
-    }
-    return [];
   }
 
   private static formatDuration(duration: moment.Duration) {

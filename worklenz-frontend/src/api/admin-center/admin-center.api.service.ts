@@ -282,6 +282,14 @@ export const adminCenterApiService = {
     return response.data;
   },
 
+  async updateUtilizationThresholds(min: number, max: number): Promise<IServerResponse<any>> {
+    const response = await apiClient.put<IServerResponse<any>>(
+      `${rootUrl}/organization/utilization-thresholds`,
+      { min, max }
+    );
+    return response.data;
+  },
+
   async updateOrganizationCalculationMethod(
     calculationMethod: 'hourly' | 'man_days'
   ): Promise<IServerResponse<any>> {

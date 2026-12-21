@@ -61,8 +61,7 @@ export async function uploadBase64(base64Data: string, location: string) {
 
     if (!type) return null;
 
-    await uploadBuffer(buffer, type, location);
-    return `${S3_URL}/${location}`;
+    return await uploadBuffer(buffer, type, location);
   } catch (error) {
     log_error(error);
   }

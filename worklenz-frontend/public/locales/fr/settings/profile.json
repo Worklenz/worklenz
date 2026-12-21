@@ -11,6 +11,7 @@
   "profileJoinedText": "A rejoint {{date}}",
   "profileLastUpdatedText": "Dernière mise à jour {{date}}",
   "avatarTooltip": "Cliquez pour télécharger un avatar",
+  "uploadProfilePicture": "Télécharger une photo de profil",
   "removeAvatar": "Supprimer la photo",
   "removeAvatarConfirmTitle": "Supprimer la photo de profil ?",
   "removeAvatarConfirmDescription": "Votre avatar sera supprimé et vos initiales seront affichées à la place.",

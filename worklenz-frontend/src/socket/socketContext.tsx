@@ -6,6 +6,9 @@ import logger from '@/utils/errorLogger';
 import { Modal } from '@/shared/antd-imports';
 import { SocketEvents } from '@/shared/socket-events';
 import { getUserSession } from '@/utils/session-helper';
+import { useAppDispatch } from '@/hooks/useAppDispatch';
+import { verifyAuthentication } from '@/features/auth/authSlice';
+import { fetchBillingInfo } from '@/features/admin-center/admin-center.slice';
 
 // Global socket instance to prevent multiple connections in StrictMode
 let globalSocketInstance: Socket | null = null;
@@ -19,6 +22,7 @@ interface SocketContextType {
 const SocketContext = createContext<SocketContextType | null>(null);
 
 export const SocketProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const dispatch = useAppDispatch();
   const socketRef = useRef<Socket | null>(null);
   const [socket, setSocket] = useState<Socket | null>(null);
   const [connected, setConnected] = useState(false);
@@ -100,6 +104,13 @@ export const SocketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       window.location.assign('/auth/logging-out');
     });
 
+    const handleEntitlementsUpdated = () => {
+      void dispatch(verifyAuthentication(true));
+      void dispatch(fetchBillingInfo());
+    };
+
+    socket.on('org:entitlements_updated', handleEntitlementsUpdated);
+
     socket.on(
       SocketEvents.TEAM_MEMBER_REMOVED.toString(),
       (data: { teamId: string; message: string; removedUserId?: string }) => {
@@ -138,6 +149,7 @@ export const SocketProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         socketRef.current.off(SocketEvents.INVITATIONS_UPDATE.toString());
         socketRef.current.off(SocketEvents.TEAM_MEMBER_REMOVED.toString());
         socketRef.current.off(SocketEvents.SESSION_REVOKED.toString());
+        socketRef.current.off('org:entitlements_updated', handleEntitlementsUpdated);
         socketRef.current.removeAllListeners();
 
         // Then close the connection

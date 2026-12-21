@@ -136,7 +136,8 @@ beforeEach(() => {
 it('does not load team documents when the entitlement snapshot is missing', () => {
   mocks.hasEntitlements = false;
   render(<TeamDocsPage />);
-  expect(screen.getByText('Pro plan required')).toBeTruthy();
+  expect(screen.getAllByText('Docs').length).toBeGreaterThan(0);
+  expect(screen.getByRole('button', { name: 'Upgrade Now' })).toBeTruthy();
   expect(teamDocumentsApiService.list).not.toHaveBeenCalled();
 });
 

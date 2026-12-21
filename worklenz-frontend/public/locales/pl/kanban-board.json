@@ -69,5 +69,11 @@
   "high": "Wysoka",
   "critical": "Krytyczny",
   "unarchive": "Cofnij archiwizację",
-  "addSubtask": "Dodaj podzadanie"
+  "addSubtask": "Dodaj podzadanie",
+  "deleteStatusMoveTasksConfirm": "Czy na pewno chcesz usunąć ten status? Jego zadania zostaną przeniesione do '{{statusName}}' w tej samej kategorii.",
+  "cannotDeleteStatus": "Nie można usunąć statusu",
+  "cannotDeleteStatusMessage": "Nie można usunąć tego statusu, ponieważ pozostawiłoby to pustą kategorię '{{categoryName}}'. Każda kategoria musi mieć co najmniej jeden status.",
+  "cannotMoveStatus": "Nie można przenieść stanu",
+  "cannotMoveStatusMessage": "Nie można przenieść tego stanu, ponieważ pozostawiłoby to pustą kategorię '{{categoryName}}'. Każda kategoria musi mieć co najmniej jeden status.",
+  "ok": "OK"
 }

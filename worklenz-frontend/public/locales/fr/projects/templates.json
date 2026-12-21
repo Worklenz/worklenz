@@ -92,5 +92,16 @@
   "builtInProjectName": "Nom du projet",
   "builtInProjectNameRequired": "Veuillez saisir un nom de projet.",
   "copyCustomizeSource": "Basé sur le modèle intégré \"{{name}}\". L'enregistrement crée un nouveau modèle de projet.",
-  "definitionStatusCategoryRequired": "Chaque statut nécessite une catégorie avant d'être enregistré."
+  "definitionStatusCategoryRequired": "Chaque statut nécessite une catégorie avant d'être enregistré.",
+  "definitionStatusRequired": "Ajoutez au moins un statut avant d'enregistrer des tâches.",
+  "definitionTaskStatusRequired": "Chaque tâche doit avoir un statut avant l'enregistrement.",
+  "cannotMoveStatus": "Impossible de déplacer le statut",
+  "cannotMoveStatusMessage": "Impossible de déplacer ce statut car cela laisserait la catégorie '{{categoryName}}' vide. Chaque catégorie doit avoir au moins un statut.",
+  "definitionDeleteStatusTitle": "Supprimer le statut",
+  "definitionDeleteStatusConfirm": "Voulez-vous vraiment supprimer ce statut ? Les tâches futures utiliseraient plutôt '{{statusName}}'.",
+  "definitionDeleteStatusMoveTasksConfirm": "Voulez-vous vraiment supprimer ce statut ? {{count}} tâche(s) seront déplacées vers '{{statusName}}' dans la même catégorie.",
+  "definitionDeleteStatusOk": "Supprimer",
+  "ok": "OK",
+  "cannotDeleteStatus": "Impossible de supprimer le statut",
+  "cannotDeleteStatusMessage": "Impossible de supprimer ce statut car cela laisserait la catégorie '{{categoryName}}' vide. Chaque catégorie doit avoir au moins un statut."
 }

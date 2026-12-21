@@ -1,4 +1,6 @@
 {
+  "offerUnavailable": "Your upgrade offer is currently unavailable.",
+  "retryOffer": "Try again",
   "title": "Choose a plan",
   "subtitle": "Pay only for the people on your team. Prices are per user, in USD.",
   "monthly": "Monthly",
@@ -29,7 +31,7 @@
         "Everything in Free",
         "Unlimited projects",
         "Time tracking and reports",
-        "Custom fields and templates",
+        "Custom fields (3 per project)",
         "Unlimited guests and client portal"
       ]
     },
@@ -101,5 +103,10 @@
   },
   "decreaseUsers": "Decrease users",
   "increaseUsers": "Increase users",
-  "freeLimitHint": "The Free plan supports up to {{count}} users. Remove users to switch to Free."
+  "freeLimitHint": "The Free plan supports up to {{count}} users. Remove users to switch to Free.",
+  "lkr": {
+    "perMonth": "/month",
+    "maxUsers": "This plan supports up to {{count}} users. Reduce the number of users to continue.",
+    "usageLoadFailed": "We could not load your active users, so checkout is unavailable."
+  }
 }

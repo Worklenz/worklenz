@@ -1,6 +1,13 @@
 const APPSUMO_POPUP_LAST_SHOWN_KEY = 'appsumo-popup-last-shown';
-const DEFAULT_APPSUMO_POPUP_FREQUENCY_DAYS = 1;
+const APPSUMO_SESSION_INTERRUPTION_KEY = 'appsumo-popup-session-interruption';
+const MIN_APPSUMO_POPUP_FREQUENCY_DAYS = 7;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+export const APPSUMO_INTENT_POPUP_EVENT = 'worklenz:appsumo-intent-popup';
+
+export interface AppSumoIntentEventDetail {
+  source: string;
+}
 
 /** Compact image still used in the notifications drawer footer. */
 export const APPSUMO_DRAWER_IMAGE_URL =
@@ -29,11 +36,11 @@ export const APPSUMO_PROMO_DEFAULT_BILLING: AppSumoBillingPeriod = 'annual';
  * via `claimAppSumoPopup`) is the source of truth for the cadence.
  * `frequencyDays` comes from the backend (`user.appsumo_popup_frequency_days`
  * on /secure/verify, i.e. APPSUMO_POPUP_FREQUENCY_DAYS) so ops can tune the
- * cadence without a frontend deploy; falls back to once-per-day if the backend
+ * cadence without a frontend deploy; falls back to weekly if the backend
  * hasn't provided a value.
  */
 export const hasAppSumoPopupBeenShownRecently = (
-  frequencyDays: number = DEFAULT_APPSUMO_POPUP_FREQUENCY_DAYS
+  frequencyDays: number = MIN_APPSUMO_POPUP_FREQUENCY_DAYS
 ): boolean => {
   try {
     const raw = localStorage.getItem(APPSUMO_POPUP_LAST_SHOWN_KEY);
@@ -47,8 +54,8 @@ export const hasAppSumoPopupBeenShownRecently = (
 
     const effectiveFrequencyDays =
       Number.isFinite(frequencyDays) && frequencyDays > 0
-        ? frequencyDays
-        : DEFAULT_APPSUMO_POPUP_FREQUENCY_DAYS;
+        ? Math.max(frequencyDays, MIN_APPSUMO_POPUP_FREQUENCY_DAYS)
+        : MIN_APPSUMO_POPUP_FREQUENCY_DAYS;
 
     return Date.now() - lastShownAt < effectiveFrequencyDays * MS_PER_DAY;
   } catch {
@@ -66,4 +73,63 @@ export const markAppSumoPopupShown = (): void => {
   } catch {
     // Ignore localStorage errors
   }
+};
+
+/**
+ * Returns true if an interruptive AppSumo popup has already opened in this browser session.
+ */
+export const hasClaimedSessionInterruption = (): boolean => {
+  try {
+    return sessionStorage.getItem(APPSUMO_SESSION_INTERRUPTION_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Marks that an interruptive AppSumo popup has opened in this browser session.
+ */
+export const claimSessionInterruption = (): void => {
+  try {
+    sessionStorage.setItem(APPSUMO_SESSION_INTERRUPTION_KEY, '1');
+  } catch {
+    // Ignore sessionStorage errors
+  }
+};
+
+let pendingLifecycleSelection: { done: Promise<void>; settle: () => void } | null = null;
+
+/**
+ * Holds back the AppSumo popup while a higher-priority lifecycle modal may still claim
+ * the session. Call the returned function once that choice has been made.
+ */
+export const beginLifecycleSelection = (): (() => void) => {
+  let resolve: () => void = () => {};
+  const done = new Promise<void>(r => {
+    resolve = r;
+  });
+  const settle = () => {
+    if (pendingLifecycleSelection?.done === done) pendingLifecycleSelection = null;
+    resolve();
+  };
+  pendingLifecycleSelection = { done, settle };
+  return settle;
+};
+
+export const settleLifecycleSelection = (): void => pendingLifecycleSelection?.settle();
+
+export const getPendingLifecycleSelection = (): Promise<void> | null =>
+  pendingLifecycleSelection?.done ?? null;
+
+/**
+ * Dispatches a business-intent trigger to open the AppSumo upgrade popup even within
+ * the 7-day passive cooldown, while still respecting the 1-interruption-per-session cap.
+ */
+export const triggerAppSumoIntentPopup = (source: string): void => {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(
+    new CustomEvent<AppSumoIntentEventDetail>(APPSUMO_INTENT_POPUP_EVENT, {
+      detail: { source },
+    })
+  );
 };

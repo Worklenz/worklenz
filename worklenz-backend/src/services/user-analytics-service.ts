@@ -439,7 +439,8 @@ export class UserAnalyticsService {
           lus.subscription_status,
           lus.created_at as subscription_created,
           EXISTS(SELECT 1 FROM licensing_custom_subs WHERE user_id = o.user_id) as has_custom,
-          EXISTS(SELECT 1 FROM licensing_coupon_codes WHERE redeemed_by = o.user_id AND code LIKE '%APPSUMO%') as is_appsumo
+          EXISTS(SELECT 1 FROM licensing_coupon_codes WHERE redeemed_by = o.user_id AND is_redeemed IS TRUE AND is_refunded IS FALSE
+               AND (is_app_sumo IS TRUE OR coupon_code LIKE '%APPSUMO%')) as is_appsumo
         FROM organizations o
         LEFT JOIN licensing_user_subscriptions lus ON lus.user_id = o.user_id
         WHERE o.id = $1

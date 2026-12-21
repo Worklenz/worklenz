@@ -15,6 +15,10 @@ import { PlusOutlined, HolderOutlined, EditOutlined, DeleteOutlined } from '@/sh
 import { useTranslation } from 'react-i18next';
 import { decodeHtmlEntities } from '@/utils/html-entities';
 import {
+  findSameCategoryReplacementStatus,
+  isLastStatusInCategory,
+} from '@/utils/status-delete-same-category';
+import {
   DndContext,
   DragEndEvent,
   PointerSensor,
@@ -1036,16 +1040,57 @@ const ManageStatusContent: React.FC<ManageStatusContentProps> = ({ projectId, di
     async (id: string) => {
       if (disabled || !finalProjectId) return;
 
+      const statusToDelete = localStatuses.find(s => s.id === id);
+      const currentCategoryId = (statusToDelete as IKanbanTaskStatus | undefined)?.category_id;
+      const showCannotDelete = () => {
+        const categoryName =
+          statusCategories.find(c => c.id === currentCategoryId)?.name || 'category';
+        Modal.error({
+          title: t('cannotDeleteStatus', {
+            defaultValue: 'Cannot Delete Status',
+          }),
+          content: t('cannotDeleteStatusMessage', {
+            defaultValue:
+              "Cannot delete this status because it would leave the '{{categoryName}}' category empty. Each category must have at least one status.",
+            categoryName,
+          }),
+          okText: t('ok'),
+        });
+      };
+
+      if (isLastStatusInCategory(localStatuses, id, currentCategoryId)) {
+        showCannotDelete();
+        return;
+      }
+
+      // Move tasks to another status under the SAME category (never cross-category)
+      const replacingStatus = findSameCategoryReplacementStatus(
+        localStatuses,
+        id,
+        currentCategoryId
+      );
+      if (!replacingStatus?.id) {
+        showCannotDelete();
+        return;
+      }
+
       Modal.confirm({
         title: t('deleteStatus'),
-        content: t('deleteStatusConfirm'),
+        content: t('deleteStatusMoveTasksConfirm', {
+          defaultValue:
+            "Are you sure you want to delete this status? Its tasks will move to '{{statusName}}' in the same category.",
+          statusName: replacingStatus.name || '',
+        }),
         okText: t('delete'),
         cancelText: t('cancel'),
         okButtonProps: { danger: true },
         onOk: async () => {
           try {
-            const replacingStatusId = localStatuses.find(s => s.id !== id)?.id || '';
-            await statusApiService.deleteStatus(id, finalProjectId, replacingStatusId);
+            await statusApiService.deleteStatus(
+              id,
+              finalProjectId,
+              replacingStatus.id as string
+            );
             dispatch(fetchStatuses(finalProjectId));
             dispatch(fetchTasksV3(finalProjectId));
             dispatch(fetchEnhancedKanbanGroups(finalProjectId));
@@ -1055,7 +1100,7 @@ const ManageStatusContent: React.FC<ManageStatusContentProps> = ({ projectId, di
         },
       });
     },
-    [localStatuses, finalProjectId, dispatch, t, disabled]
+    [localStatuses, finalProjectId, dispatch, t, disabled, statusCategories]
   );
 
   const handleColorChange = useCallback(

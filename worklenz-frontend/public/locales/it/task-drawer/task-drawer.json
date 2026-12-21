@@ -59,7 +59,7 @@
       "labels": "Etichette",
       "billable": "Fatturabile",
       "notify": "Avvisare",
-      "notify-tooltip": "I membri selezionati riceveranno una notifica via email quando questa attività verrà contrassegnata come completata.",
+      "notify-tooltip": "I membri selezionati riceveranno una notifica in-app e via email quando questa attività verrà contrassegnata come completata.",
       "when-done-notify": "Al termine, avvisa",
       "start-date": "Data di inizio",
       "end-date": "Data di fine",
@@ -252,6 +252,11 @@
     "updatedThe": "aggiornato il",
     "addedA": "aggiunto",
     "removedA": "rimosso",
+    "movedThe": "ha spostato il ",
+    "movedTo": "A {{location}}",
+    "movedFrom": "Da {{location}}",
+    "movedToRestricted": "A un altro progetto",
+    "movedFromRestricted": "Da un altro progetto",
     "periodSuffix": ".",
     "attributes": {
       "status": "stato",
@@ -267,6 +272,7 @@
       "description": "descrizione",
       "attachment": "attaccamento",
       "comment": "commento",
+      "timeLog": "registro del tempo",
       "assignee": "assegnatario",
       "archive": "archivio",
       "project": "progetto"

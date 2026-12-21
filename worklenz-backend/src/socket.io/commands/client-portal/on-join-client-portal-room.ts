@@ -12,6 +12,7 @@ import {
   clientPortalTeamRoomName,
 } from "../../client-portal-room";
 import { log_error } from "../../util";
+import { getChatRoomClientId } from "./on-chat-join";
 
 interface ClientSocketUser {
   id: string;
@@ -170,15 +171,27 @@ async function handleClientRoom(socket: Socket, token: string, action: "join" | 
 }
 
 async function rejectClientJoin(socket: Socket, teamId: string, clientId: string) {
-  await leaveClientPortalRooms(socket, teamId, clientId);
+  // Forget the identity first, before any await: a chat join that is mid-check compares socket.user
+  // right before joining, so it cannot add a chat room after the cleanup below has run.
+  const user = (socket as ClientSocket).user;
+  if (user?.teamId === teamId && user.clientId === clientId) {
+    (socket as ClientSocket).user = undefined;
+  }
+  await leaveClientPortalRooms(socket, teamId, clientId, user?.contactId);
+  await leaveClientChatRooms(socket, clientId);
   logUnauthorizedSocketAccess(socket, CLIENT_PORTAL_SOCKET.JOIN_ROOM, "client_portal", clientId);
 }
 
 /** Drops the shared client room and any per-contact room this socket joined for that org. */
-async function leaveClientPortalRooms(socket: Socket, teamId: string, clientId: string) {
+async function leaveClientPortalRooms(
+  socket: Socket,
+  teamId: string,
+  clientId: string,
+  knownContactId?: string,
+) {
   await socket.leave(clientPortalClientRoomName(teamId, clientId));
 
-  const contactId = (socket as ClientSocket).user?.contactId;
+  const contactId = knownContactId ?? (socket as ClientSocket).user?.contactId;
   if (contactId) {
     await socket.leave(clientPortalContactRoomName(teamId, clientId, contactId));
   }
@@ -188,6 +201,18 @@ async function leaveClientPortalRooms(socket: Socket, teamId: string, clientId: 
   const prefix = `client_portal_contact:${teamId}:${clientId}:`;
   for (const name of [...rooms]) {
     if (name.startsWith(prefix)) {
+      await socket.leave(name);
+    }
+  }
+}
+
+/** Every chat room of one client, in each form on_chat_join accepts (with or without `client_`, dated or not). */
+async function leaveClientChatRooms(socket: Socket, clientId: string) {
+  const rooms = socket.rooms;
+  if (!rooms) return;
+  const id = clientId.toLowerCase();
+  for (const name of [...rooms]) {
+    if (getChatRoomClientId(name) === id) {
       await socket.leave(name);
     }
   }

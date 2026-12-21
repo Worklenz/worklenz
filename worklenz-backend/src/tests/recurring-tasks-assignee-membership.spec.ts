@@ -49,7 +49,7 @@ beforeEach(() => {
     }
     if (text.includes("FROM project_members")) {
       // Only ACTIVE_MEMBER still belongs to the project
-      const isMember = params?.[0] === ACTIVE_MEMBER;
+      const isMember = params?.[1] === ACTIVE_MEMBER;
       return { rows: isMember ? [{ "?column?": 1 }] : [], rowCount: isMember ? 1 : 0 };
     }
     return { rows: [], rowCount: 0 };

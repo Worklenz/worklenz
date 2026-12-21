@@ -20,6 +20,10 @@ interface UseVirtuosoGroupsOptions {
   isBacklogMode: boolean;
   isSoftwareProject: boolean;
   phaseList: ITaskPhase[];
+  /** When false, software backlog chrome omits the Unmapped/Backlog section (e.g. Sprints tab). */
+  includeBacklogSection?: boolean;
+  /** When false, omit the inline create-work-item row (Sprints tab). */
+  showAddTaskRow?: boolean;
   statuses?: ITaskStatus[];
   statusCategoryOrder?: StatusCategoryOrder;
   sortField?: string | null;
@@ -39,6 +43,8 @@ export const useVirtuosoGroups = ({
   isBacklogMode,
   isSoftwareProject,
   phaseList,
+  includeBacklogSection = true,
+  showAddTaskRow = true,
   statuses = EMPTY_STATUSES,
   statusCategoryOrder = EMPTY_CATEGORY_ORDER,
   sortField,
@@ -55,32 +61,46 @@ export const useVirtuosoGroups = ({
         ? sortStatusGroupsByCategory(groups, statuses, statusCategoryOrder)
         : groups;
 
-    // Software backlog: always keep Backlog (Unmapped), even when empty; active sprint first.
+    // Software backlog chrome: keep Backlog (Unmapped) only when requested (Backlog tab).
+    // Active-sprint views reuse this layout without the Backlog section.
     const orderedGroups =
       isBacklogMode && isSoftwareProject
         ? (() => {
+            const withoutBacklog = groups.filter(group => group.id !== UNMAPPED_PHASE_ID);
             const hasBacklog = groups.some(group => group.id === UNMAPPED_PHASE_ID);
-            const withBacklog = hasBacklog
-              ? groups
-              : [
-                  ...groups,
-                  {
-                    id: UNMAPPED_PHASE_ID,
-                    title: UNMAPPED_PHASE_ID,
-                    taskIds: [] as string[],
-                    type: 'phase' as const,
-                    color: '#fbc84c69',
-                    groupValue: UNMAPPED_PHASE_ID.toLowerCase(),
-                  },
-                ];
-            return [...withBacklog].sort((a, b) => {
+            const withOptionalBacklog = !includeBacklogSection
+              ? withoutBacklog
+              : hasBacklog
+                ? groups
+                : [
+                    ...groups,
+                    {
+                      id: UNMAPPED_PHASE_ID,
+                      title: UNMAPPED_PHASE_ID,
+                      taskIds: [] as string[],
+                      type: 'phase' as const,
+                      color: '#fbc84c69',
+                      groupValue: UNMAPPED_PHASE_ID.toLowerCase(),
+                    },
+                  ];
+            return [...withOptionalBacklog].sort((a, b) => {
               if (a.id === UNMAPPED_PHASE_ID) return 1;
               if (b.id === UNMAPPED_PHASE_ID) return -1;
-              const aStatus = phaseList.find(phase => phase.id === a.id)?.sprint_status;
-              const bStatus = phaseList.find(phase => phase.id === b.id)?.sprint_status;
+              const aPhase = phaseList.find(phase => phase.id === a.id);
+              const bPhase = phaseList.find(phase => phase.id === b.id);
+              const aStatus = aPhase?.sprint_status;
+              const bStatus = bPhase?.sprint_status;
               const rank = (status?: string | null) =>
                 status === 'active' ? 0 : status === 'planned' ? 1 : 2;
-              return rank(aStatus) - rank(bStatus);
+              const rankDiff = rank(aStatus) - rank(bStatus);
+              if (rankDiff !== 0) return rankDiff;
+              // Completed sprints: newest finished first.
+              if (aStatus === 'completed' && bStatus === 'completed') {
+                const aEnd = aPhase?.end_date ? new Date(aPhase.end_date).valueOf() : 0;
+                const bEnd = bPhase?.end_date ? new Date(bPhase.end_date).valueOf() : 0;
+                return bEnd - aEnd;
+              }
+              return 0;
             });
           })()
         : categoryOrderedGroups;
@@ -119,7 +139,7 @@ export const useVirtuosoGroups = ({
 
       let itemsWithAddTask: Array<(Task & { originalIndex: number }) | AddTaskRowItem> =
         tasksForVirtuoso;
-      if (!isCurrentGroupCollapsed) {
+      if (!isCurrentGroupCollapsed && showAddTaskRow) {
         if (insertAnchor?.groupId === group.id && insertAnchor.afterTaskId) {
           const anchorIndex = tasksForVirtuoso.findIndex(
             task => task.id === insertAnchor.afterTaskId
@@ -158,6 +178,8 @@ export const useVirtuosoGroups = ({
     insertAnchor,
     isBacklogMode,
     isSoftwareProject,
+    includeBacklogSection,
+    showAddTaskRow,
     phaseList,
     statuses,
     statusCategoryOrder,

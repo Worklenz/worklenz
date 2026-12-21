@@ -33,8 +33,13 @@ const SettingSidebar: React.FC = () => {
   const getCurrentActiveKey = () => {
     const pathParts = location.pathname.split('/worklenz/settings/');
     if (pathParts.length < 2) return '';
-    const currentEndpoint = pathParts[1].split('/')[0];
-    return settingsItems.find(item => item.endpoint === currentEndpoint)?.key ?? '';
+    const currentPath = pathParts[1].replace(/\/+$/, '');
+    // Match the full endpoint so add-on pages with nested endpoints are selected too.
+    return (
+      settingsItems.find(
+        item => currentPath === item.endpoint || currentPath.startsWith(`${item.endpoint}/`)
+      )?.key ?? ''
+    );
   };
 
   const activeKey = getCurrentActiveKey();

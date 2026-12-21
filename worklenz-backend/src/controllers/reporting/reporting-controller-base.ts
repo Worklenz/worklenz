@@ -1,4 +1,5 @@
-import WorklenzControllerBase from "../worklenz-controller-base";
+import ReportingControllerBaseWithTimezone from "./reporting-controller-base-with-timezone";
+import { buildTimezoneDateRangeClause } from "./reporting-date-range";
 import { IWorkLenzRequest } from "../../interfaces/worklenz-request";
 import db from "../../config/db";
 import moment from "moment";
@@ -13,7 +14,7 @@ import { isTeamLead } from "../../shared/team-permissions";
  * `restrict_tasks_to_assignee`. Out of scope this pass — see
  * `ASSIGNEE_SCOPE_EXCLUDED_SURFACES` in shared/assignee-task-scope.ts.
  */
-export default abstract class ReportingControllerBase extends WorklenzControllerBase {
+export default abstract class ReportingControllerBase extends ReportingControllerBaseWithTimezone {
   protected static getPercentage(n: number, total: number) {
     return +(n ? (n / total) * 100 : 0).toFixed();
   }
@@ -169,11 +170,15 @@ export default abstract class ReportingControllerBase extends WorklenzController
         item.overdue_days = "0";
       }
 
-      item.total_minutes_spent = Math.ceil(item.total_seconds_spent / 60);
+      const totalSecondsSpent = Number(item.total_seconds_spent || 0);
+      const estimatedMinutes = Number(item.total_minutes || 0);
+      const estimatedSeconds = estimatedMinutes * 60;
 
-      if (~~(item.total_minutes_spent) > ~~(item.total_minutes)) {
-        const overlogged_time = ~~(item.total_minutes_spent) - ~~(item.total_minutes);
-        item.overlogged_time_string = formatDuration(moment.duration(overlogged_time, "minutes"));
+      item.total_minutes_spent = totalSecondsSpent / 60;
+
+      if (totalSecondsSpent > estimatedSeconds) {
+        const overloggedSeconds = totalSecondsSpent - estimatedSeconds;
+        item.overlogged_time_string = formatDuration(moment.duration(overloggedSeconds, "seconds"));
       } else {
         item.overlogged_time_string = `0h 0m`;
       }
@@ -306,13 +311,17 @@ export default abstract class ReportingControllerBase extends WorklenzController
         item.overdue_days = "0";
       }
 
-      item.total_minutes_spent = Math.ceil((item.total_seconds_spent || 0) / 60);
-      item.total_time_string = formatDuration(moment.duration(item.total_minutes || 0, "minutes"));
-      item.time_spent_string = formatDuration(moment.duration(item.total_minutes_spent || 0, "minutes"));
+      const totalSecondsSpent = Number(item.total_seconds_spent || 0);
+      const estimatedMinutes = Number(item.total_minutes || 0);
+      const estimatedSeconds = estimatedMinutes * 60;
 
-      if (~~(item.total_minutes_spent) > ~~(item.total_minutes)) {
-        const overlogged_time = ~~(item.total_minutes_spent) - ~~(item.total_minutes);
-        item.overlogged_time_string = formatDuration(moment.duration(overlogged_time, "minutes"));
+      item.total_minutes_spent = totalSecondsSpent / 60;
+      item.total_time_string = formatDuration(moment.duration(estimatedMinutes, "minutes"));
+      item.time_spent_string = formatDuration(moment.duration(totalSecondsSpent, "seconds"));
+
+      if (totalSecondsSpent > estimatedSeconds) {
+        const overloggedSeconds = totalSecondsSpent - estimatedSeconds;
+        item.overlogged_time_string = formatDuration(moment.duration(overloggedSeconds, "seconds"));
       } else {
         item.overlogged_time_string = `0h 0m`;
       }
@@ -361,72 +370,8 @@ export default abstract class ReportingControllerBase extends WorklenzController
     return result.rows;
   }
 
-  protected static getDateRangeClause(key: string, dateRange: string[], paramOffset = 1): { clause: string; params: any[] } {
-    // Custom date range takes PRIORITY - check this FIRST
-    // This ensures that when a user selects a custom date range, it overrides any predefined range key
-    if (dateRange && dateRange.length === 2) {
-      // Use parameterized queries for custom date ranges
-      // CRITICAL: Parse dates without timezone conversion to preserve the user's intended date
-      // The dates come from the client in their local timezone (e.g., "2024-04-30")
-      // We need to compare against the DATE part of the timestamp, not convert timezones
-      
-      // Parse the date strings - handle both ISO strings and Date.toString() format
-      let start: string;
-      let end: string;
-      
-      try {
-        // Extract just the date part (YYYY-MM-DD) without time or timezone
-        if (dateRange[0].includes("GMT") || dateRange[0].includes("(")) {
-          // JavaScript Date toString() format - parse WITHOUT timezone conversion
-          // Example: "Mon Apr 27 2026 00:00:00 GMT+0530 (India Standard Time)"
-          // Use moment.parseZone() to parse without converting to local timezone
-          start = moment.parseZone(dateRange[0]).format("YYYY-MM-DD");
-          end = moment.parseZone(dateRange[1]).format("YYYY-MM-DD");
-        } else if (dateRange[0].includes("T")) {
-          // ISO format with time - extract just the date part
-          start = dateRange[0].split("T")[0];
-          end = dateRange[1].split("T")[0];
-        } else {
-          // Already in YYYY-MM-DD format
-          start = dateRange[0];
-          end = dateRange[1];
-        }
-      } catch (error) {
-        console.error("Error parsing date range:", error, { dateRange });
-        // Fallback to parseZone
-        start = moment.parseZone(dateRange[0]).format("YYYY-MM-DD");
-        end = moment.parseZone(dateRange[1]).format("YYYY-MM-DD");
-      }
-
-      let query: string;
-      const params: any[] = [];
-
-      if (start === end) {
-        // Single day: compare the DATE part of the timestamp
-        query = `AND task_work_log.created_at::DATE = $${Number(paramOffset)}::DATE`;
-        params.push(start);
-      } else {
-        // Date range: inclusive comparison on DATE part
-        // Using ::DATE cast ensures we compare dates without time/timezone issues
-        query = `AND task_work_log.created_at::DATE >= $${Number(paramOffset)}::DATE AND task_work_log.created_at::DATE <= $${Number(paramOffset) + 1}::DATE`;
-        params.push(start, end);
-      }
-
-      return { clause: query, params };
-    }
-
-    // Predefined ranges - only use if no custom date range is provided
-    // These use server's current date, which is appropriate for predefined ranges
-    if (key === DATE_RANGES.YESTERDAY)
-      return { clause: "AND task_work_log.created_at >= (CURRENT_DATE - INTERVAL '1 day')::DATE AND task_work_log.created_at < CURRENT_DATE::DATE", params: [] };
-    if (key === DATE_RANGES.LAST_WEEK)
-      return { clause: "AND task_work_log.created_at >= (CURRENT_DATE - INTERVAL '1 week')::DATE AND task_work_log.created_at < CURRENT_DATE::DATE + INTERVAL '1 day'", params: [] };
-    if (key === DATE_RANGES.LAST_MONTH)
-      return { clause: "AND task_work_log.created_at >= (CURRENT_DATE - INTERVAL '1 month')::DATE AND task_work_log.created_at < CURRENT_DATE::DATE + INTERVAL '1 day'", params: [] };
-    if (key === DATE_RANGES.LAST_QUARTER)
-      return { clause: "AND task_work_log.created_at >= (CURRENT_DATE - INTERVAL '3 months')::DATE AND task_work_log.created_at < CURRENT_DATE::DATE + INTERVAL '1 day'", params: [] };
-
-    return { clause: "", params: [] };
+  protected static getDateRangeClause(key: string, dateRange: string[], paramOffset = 1, timezone = "UTC"): { clause: string; params: any[] } {
+    return buildTimezoneDateRangeClause("task_work_log.created_at", key, dateRange, timezone, paramOffset);
   }
 
   protected static buildBillableQuery(selectedStatuses: { billable: boolean; nonBillable: boolean }): string {
@@ -440,7 +385,7 @@ export default abstract class ReportingControllerBase extends WorklenzController
       return " AND tasks.billable IS TRUE";
     } else if (nonBillable) {
       // Only non-billable is enabled
-      return " AND tasks.billable IS FALSE";
+      return " AND tasks.billable IS NOT TRUE";
     }
 
     return "";

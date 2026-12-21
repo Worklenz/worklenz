@@ -50,7 +50,7 @@ const TaskDrawerBillable = ({ task = null, disabled = false }: TaskDrawerBillabl
     if (disabled) return;
 
     if (isRestricted) {
-      dispatch(toggleUpgradeModal());
+      dispatch(toggleUpgradeModal('task_drawer_billable'));
       return;
     }
 
@@ -77,7 +77,7 @@ const TaskDrawerBillable = ({ task = null, disabled = false }: TaskDrawerBillabl
         <Tooltip title={t('upgrade-plan')} placement="top">
           <div
             style={{ display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}
-            onClick={() => dispatch(toggleUpgradeModal())}
+            onClick={() => dispatch(toggleUpgradeModal('task_drawer_billable'))}
           >
             <Switch defaultChecked={false} disabled />
             <CrownOutlined style={{ fontSize: '14px', color: '#faad14' }} />
@@ -131,7 +131,7 @@ const TaskDrawerBillable = ({ task = null, disabled = false }: TaskDrawerBillabl
                   if (isAppSumoUser) {
                     trackAppSumoEvent(AppSumoUpsellEvents.UPGRADE_NOW_CLICKED, { feature: 'project_finance' });
                   }
-                  dispatch(toggleUpgradeModal());
+                  dispatch(toggleUpgradeModal('task_drawer_billable'));
                 }}
               >
                 {t('upgrade-now', { defaultValue: "Upgrade Now" })}

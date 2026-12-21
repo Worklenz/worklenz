@@ -323,7 +323,8 @@
     "clickToEdit": "Haz clic para editar el nombre de la columna",
     "columnSettings": "Configuración de columna",
     "textPlaceholder": "Ingresar texto",
-    "apply": "Aplicar"
+    "apply": "Aplicar",
+    "upgradeToUnlock": "Mejore a Business para desbloquear este campo personalizado"
   },
   "indicators": {
     "tooltips": {

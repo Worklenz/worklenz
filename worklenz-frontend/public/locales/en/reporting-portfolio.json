@@ -47,5 +47,6 @@
   "openingTip": "Projects that started before this period and were still open when it began. Uses the project start date, or the created date when no start date is set.",
   "newTip": "Projects whose start date falls in this period. Uses the created date when no start date is set.",
   "closeTip": "Projects now Completed or Cancelled that were last updated in this period. Projects have no closed date, so the last update is used as the close date.",
-  "closingTip": "Projects still open at the end of this period: Opening + New − Close."
+  "closingTip": "Projects still open at the end of this period: Opening + New − Close.",
+  "includeArchivedProjects": "Include archived projects"
 }

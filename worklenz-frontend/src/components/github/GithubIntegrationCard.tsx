@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next';
 import {
   Alert,
   Avatar,
+  Badge,
   Button,
-  Card,
   Flex,
   Popconfirm,
   Skeleton,
@@ -25,12 +25,26 @@ import { githubApiService, IGithubStatus } from '@/api/github/github.api.service
 import logger from '@/utils/errorLogger';
 import { useGithubInstallResult } from './useGithubInstallResult';
 import { GithubSyncStatusDrawer } from './GithubSyncStatusDrawer';
+import { IntegrationTile } from '@/components/settings/integrations/IntegrationTile';
+import { useIsInIntegrationDetail } from '@/components/integration-center/integration-center-context';
+
+export interface GithubConnectionState {
+  loading: boolean;
+  failed: boolean;
+  status: IGithubStatus | null;
+}
+
+interface GithubIntegrationCardProps {
+  /** Reports the team connection state, e.g. to the Integration Center list. */
+  onStatusChange?: (state: GithubConnectionState) => void;
+}
 
 /** Team-level GitHub connection card for Settings > Integrations. */
-export const GithubIntegrationCard = () => {
+export const GithubIntegrationCard = ({ onStatusChange }: GithubIntegrationCardProps = {}) => {
+  const isInDetail = useIsInIntegrationDetail();
   const { t } = useTranslation('github-integration');
-  const { token } = theme.useToken();
   const [messageApi, contextHolder] = message.useMessage();
+  const { token } = theme.useToken();
 
   const [status, setStatus] = useState<IGithubStatus | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -55,6 +69,10 @@ export const GithubIntegrationCard = () => {
   }, []);
 
   useGithubInstallResult(messageApi);
+
+  useEffect(() => {
+    onStatusChange?.({ loading: isLoading, failed: loadFailed, status });
+  }, [onStatusChange, isLoading, loadFailed, status]);
 
   useEffect(() => {
     void loadStatus();
@@ -113,15 +131,6 @@ export const GithubIntegrationCard = () => {
     }
   };
 
-  const title = (
-    <Flex align="center" gap={12}>
-      <GithubOutlined style={{ fontSize: 32 }} aria-hidden />
-      <Typography.Title level={5} style={{ margin: 0 }}>
-        {t('title', { defaultValue: 'GitHub' })}
-      </Typography.Title>
-    </Flex>
-  );
-
   const renderBody = () => {
     if (isLoading) return <Skeleton active paragraph={{ rows: 3 }} />;
 
@@ -143,7 +152,7 @@ export const GithubIntegrationCard = () => {
     if (!status.configured) {
       return (
         <Flex vertical gap={12}>
-          <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
+          <Typography.Paragraph style={{ margin: 0 }}>
             {t('description', {
               defaultValue:
                 'Link GitHub repositories to software projects to see branches, pull requests and commits on your issues.',
@@ -164,13 +173,24 @@ export const GithubIntegrationCard = () => {
 
     if (!status.connected || !status.integration) {
       return (
-        <Flex vertical gap={16}>
-          <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
-            {t('description', {
-              defaultValue:
-                'Link GitHub repositories to software projects to see branches, pull requests and commits on your issues.',
-            })}
-          </Typography.Paragraph>
+        <Flex vertical gap={16} style={{ flex: 1 }}>
+          {!isInDetail && (
+            <>
+              <Badge
+                status="default"
+                text={t('center.notConnected', {
+                  ns: 'settings/integrations',
+                  defaultValue: 'Not connected',
+                })}
+              />
+              <Typography.Paragraph style={{ margin: 0 }}>
+                {t('description', {
+                  defaultValue:
+                    'Link GitHub repositories to software projects to see branches, pull requests and commits on your issues.',
+                })}
+              </Typography.Paragraph>
+            </>
+          )}
           <Tooltip
             title={
               status.can_manage
@@ -180,16 +200,14 @@ export const GithubIntegrationCard = () => {
                   })
             }
           >
-            <span>
+            <span style={{ marginTop: 'auto' }}>
               <Button
                 type="primary"
-                icon={<GithubOutlined />}
                 loading={isConnecting}
                 disabled={!status.can_manage}
                 onClick={handleConnect}
-                block
               >
-                {t('connect.button', { defaultValue: 'Connect GitHub' })}
+                {t('connect', { ns: 'settings/integrations', defaultValue: 'Connect' })}
               </Button>
             </span>
           </Tooltip>
@@ -270,9 +288,9 @@ export const GithubIntegrationCard = () => {
     <>
       {contextHolder}
       <GithubSyncStatusDrawer open={isSyncOpen} onClose={() => setIsSyncOpen(false)} />
-      <Card
-        title={title}
-        style={{ height: '100%', borderColor: token.colorBorderSecondary }}
+      <IntegrationTile
+        icon={<GithubOutlined />}
+        title={t('title', { defaultValue: 'GitHub' })}
         extra={
           !status?.can_manage && status?.configured && !isLoading ? (
             <Space size={4} style={{ color: token.colorTextTertiary, fontSize: 12 }}>
@@ -283,7 +301,7 @@ export const GithubIntegrationCard = () => {
         }
       >
         {renderBody()}
-      </Card>
+      </IntegrationTile>
     </>
   );
 };

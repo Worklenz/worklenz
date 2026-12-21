@@ -10,6 +10,7 @@ interface ITimeOffFilters {
     teamMemberId?: string;
     startDate?: string;
     endDate?: string;
+    activeTeamOnly?: string;
 }
 
 interface ITimeOffBody {
@@ -22,6 +23,11 @@ interface ITimeOffBody {
     timezone?: string | null;
     type?: "vacation" | "sick" | "personal" | "other" | null;
 }
+
+// Time off covers calendar days, but the columns are timestamps. Return plain dates so the
+// browser does not move them to the previous day in timezones behind the database.
+const dateColumn = (column: "start_date" | "end_date", prefix = "") =>
+    `TO_CHAR(${prefix}${column}, 'YYYY-MM-DD') AS ${column}`;
 
 export default class TimeOffController extends WorklenzControllerBase {
     private static async getOrganizationId(userId?: string, ownerId?: string): Promise<string | null> {
@@ -86,6 +92,24 @@ export default class TimeOffController extends WorklenzControllerBase {
         return null;
     }
 
+    private static async isMemberInOrganization(
+        teamMemberId: string,
+        organizationId: string
+    ): Promise<boolean> {
+        const result = await db.query(
+            `
+            SELECT 1
+            FROM team_members tm
+            JOIN teams t ON t.id = tm.team_id
+            WHERE tm.id = $1 AND t.organization_id = $2
+            LIMIT 1
+            `,
+            [teamMemberId, organizationId]
+        );
+
+        return result.rows.length > 0;
+    }
+
     private static async canManageTargetMember(
         user: IWorkLenzRequest["user"],
         targetTeamMemberId: string
@@ -94,6 +118,13 @@ export default class TimeOffController extends WorklenzControllerBase {
 
         const actor = await TimeOffController.getActorContext(user.id);
         if (!actor?.actor_team_member_id) return false;
+
+        // Owner and admin rights never reach outside the user's own organization.
+        const organizationId = await TimeOffController.getOrganizationId(user.id, user.owner_id);
+        if (!organizationId) return false;
+        if (!(await TimeOffController.isMemberInOrganization(targetTeamMemberId, organizationId))) {
+            return false;
+        }
 
         if (user.owner) {
             return true;
@@ -116,7 +147,7 @@ export default class TimeOffController extends WorklenzControllerBase {
      */
     @HandleExceptions()
     public static async getTimeOff(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
-        const { teamMemberId, startDate, endDate } = req.query as ITimeOffFilters;
+        const { teamMemberId, startDate, endDate, activeTeamOnly } = req.query as ITimeOffFilters;
 
         const params: any[] = [];
         let paramIndex = 1;
@@ -156,6 +187,12 @@ export default class TimeOffController extends WorklenzControllerBase {
             paramIndex++;
         }
 
+        if (activeTeamOnly === "true") {
+            whereClause += ` AND tm.team_id = $${paramIndex} AND tm.active = TRUE`;
+            params.push(actor.active_team);
+            paramIndex++;
+        }
+
         if (startDate) {
             whereClause += ` AND mto.end_date >= $${paramIndex}`;
             params.push(startDate);
@@ -172,8 +209,8 @@ export default class TimeOffController extends WorklenzControllerBase {
             SELECT 
                 mto.id,
                 mto.team_member_id,
-                mto.start_date,
-                mto.end_date,
+                ${dateColumn("start_date", "mto.")},
+                ${dateColumn("end_date", "mto.")},
                 mto.reason,
                 mto.is_full_day,
                 mto.hours_off,
@@ -259,7 +296,7 @@ export default class TimeOffController extends WorklenzControllerBase {
                 is_full_day, hours_off, timezone, type
             )
             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-            RETURNING id, team_member_id, start_date, end_date, reason, is_full_day, hours_off, timezone, type, created_at
+            RETURNING id, team_member_id, ${dateColumn("start_date")}, ${dateColumn("end_date")}, reason, is_full_day, hours_off, timezone, type, created_at
         `;
 
         const result = await db.query(insertQuery, [
@@ -370,7 +407,7 @@ export default class TimeOffController extends WorklenzControllerBase {
             UPDATE member_time_off
             SET ${updates.join(', ')}
             WHERE id = $${paramIndex}
-            RETURNING id, team_member_id, start_date, end_date, reason, is_full_day, hours_off, timezone, type, updated_at
+            RETURNING id, team_member_id, ${dateColumn("start_date")}, ${dateColumn("end_date")}, reason, is_full_day, hours_off, timezone, type, updated_at
         `;
 
         const result = await db.query(updateQuery, params);
@@ -457,8 +494,8 @@ export default class TimeOffController extends WorklenzControllerBase {
                     json_agg(
                         json_build_object(
                             'id', mto.id,
-                            'start_date', mto.start_date,
-                            'end_date', mto.end_date,
+                            'start_date', TO_CHAR(mto.start_date, 'YYYY-MM-DD'),
+                            'end_date', TO_CHAR(mto.end_date, 'YYYY-MM-DD'),
                             'reason', mto.reason,
                             'is_full_day', mto.is_full_day,
                             'hours_off', mto.hours_off,

@@ -76,5 +76,6 @@
     "searchEmpty": "Asnjë përdorues klienti nuk përputhet me kërkimin tuaj.",
     "noClientLinked": "Ky projekt nuk është ende i lidhur me një klient. Caktoni një klient në Portalin e Klientit për të menaxhuar këtu qasjen e ekipit të klientit.",
     "goToClientPortal": "Shko te Portali i Klientit"
-  }
+  },
+  "assigneeReadOnly": "Anëtarët vetëm për lexim nuk mund të marrin detyra të reja."
 }

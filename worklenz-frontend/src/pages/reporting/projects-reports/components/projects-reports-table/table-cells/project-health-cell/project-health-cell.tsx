@@ -1,5 +1,4 @@
-import { Badge, Card, Dropdown, Flex, Menu, MenuProps, Typography } from '@/shared/antd-imports';
-import { useEffect, useState } from 'react';
+import { Badge, Dropdown, Flex, MenuProps, Typography } from '@/shared/antd-imports';
 import { DownOutlined } from '@/shared/antd-imports';
 import { colors } from '@/styles/colors';
 import './project-health-cell.css';
@@ -39,28 +38,18 @@ const ProjectHealthCell = ({ value, label, color, projectId }: HealthStatusDataT
   }));
 
   const onClick: MenuProps['onClick'] = e => {
-    if (!e.key || !projectId) return;
+    const selectedHealth = projectHealths.find(status => status.id === e.key);
+    if (!selectedHealth || !projectId) return;
 
     socket?.emit(
       SocketEvents.PROJECT_HEALTH_CHANGE.toString(),
       JSON.stringify({
         project_id: projectId,
-        health_id: e.key,
+        health_id: selectedHealth.id,
       })
     );
   };
 
-  // dropdown items
-  const projectHealthCellItems: MenuProps['items'] = [
-    {
-      key: '1',
-      label: (
-        <Card className="project-health-dropdown-card" bordered={false}>
-          <Menu className="project-health-menu" items={healthOptions} onClick={onClick} />
-        </Card>
-      ),
-    },
-  ];
   if (loading || projectHealths.length === 0) {
     return (
       <Flex
@@ -93,7 +82,7 @@ const ProjectHealthCell = ({ value, label, color, projectId }: HealthStatusDataT
   return (
     <Dropdown
       overlayClassName="project-health-dropdown"
-      menu={{ items: projectHealthCellItems }}
+      menu={{ items: healthOptions, onClick }}
       placement="bottomRight"
       trigger={['click']}
     >

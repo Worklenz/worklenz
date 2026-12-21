@@ -371,10 +371,11 @@ describe("24-Hour Daily Time Limit Integration Suite", () => {
         .mockResolvedValueOnce({ rows: [] }) // existing logs
         .mockResolvedValueOnce({ rows: [] }) // INSERT INTO task_work_log
         .mockResolvedValueOnce({ rows: [] }) // DELETE FROM task_timers
-        .mockResolvedValueOnce({ rows: [] }) // COMMIT
-        .mockResolvedValueOnce({ rows: [] }); // team members query
+        .mockResolvedValueOnce({ rows: [] }); // COMMIT
 
-      mockedDb.query.mockResolvedValueOnce({ rows: [] } as any);
+      mockedDb.query
+        .mockResolvedValueOnce({ rows: [] } as any) // activity log insert
+        .mockResolvedValueOnce({ rows: [] } as any); // team members query
 
       await on_task_timer_stop(
         {} as any,

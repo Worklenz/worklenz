@@ -109,7 +109,7 @@ const TaskDrawerRecurringConfig = ({ task, disabled = false }: { task: ITaskView
     if (disabled) return;
 
     if (isFree) {
-      dispatch(toggleUpgradeModal());
+      dispatch(toggleUpgradeModal('task_drawer_recurring_config'));
       return;
     }
 
@@ -350,7 +350,7 @@ const TaskDrawerRecurringConfig = ({ task, disabled = false }: { task: ITaskView
             <Tooltip title={tCommon('upgrade-plan')} placement="top">
               <div
                 style={{ display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}
-                onClick={() => dispatch(toggleUpgradeModal())}
+                onClick={() => dispatch(toggleUpgradeModal('task_drawer_recurring_config'))}
               >
                 <Switch checked={false} disabled />
                 <CrownOutlined style={{ fontSize: '14px', color: '#faad14' }} />

@@ -16,7 +16,7 @@ reportingExportApiRouter.get("/overview/projects", teamOwnerOrAdminValidator, ve
 reportingExportApiRouter.get("/overview/members", teamOwnerOrAdminValidator, verifyReportingScope({ resource: "team", location: "query", field: "team_id" }), safeControllerFunction(ReportingOverviewExportController.getMembersByTeam));
 reportingExportApiRouter.get("/allocation/export", teamOwnerOrAdminValidator, safeControllerFunction(ReportingAllocationController.export));
 reportingExportApiRouter.get("/projects/export", teamOwnerOrAdminValidator, safeControllerFunction(ReportingProjectsExportController.export));
-reportingExportApiRouter.get("/portfolio", teamOwnerOrAdminValidator, validateEnumParam("period", ["yearly", "quarterly", "monthly"]), validateEnumParam("type", ["summary", "detailed"]), safeControllerFunction(ReportingPortfolioController.export));
+reportingExportApiRouter.get("/portfolio", teamOwnerOrAdminValidator, validateEnumParam("period", ["yearly", "quarterly", "monthly"]), validateEnumParam("archived", ["true", "false"]), validateEnumParam("type", ["summary", "detailed"]), safeControllerFunction(ReportingPortfolioController.export));
 reportingExportApiRouter.get("/projects-time-log-breakdown/export", teamOwnerOrAdminValidator, safeControllerFunction(ReportingProjectsExportController.exportProjectTimeLogs));
 reportingExportApiRouter.get("/members/export", teamOwnerOrAdminValidator, safeControllerFunction(ReportingMembersController.export));
 reportingExportApiRouter.get("/project-members/export", teamOwnerOrAdminValidator, verifyReportingScope({ resource: "project", location: "query", field: "project_id" }), safeControllerFunction(ReportingOverviewExportController.exportProjectMembers));

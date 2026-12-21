@@ -11,6 +11,8 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import logger from '@/utils/errorLogger';
+import ChunkErrorHandler from '@/utils/chunk-error-handler';
+import { recoverChunkError } from '@/utils/chunk-recovery';
 
 interface Props {
   children: React.ReactNode;
@@ -54,6 +56,7 @@ class ErrorBoundary extends React.Component<Props, State> {
       componentStack: errorInfo.componentStack,
     });
     console.error('Error caught by ErrorBoundary:', error);
+    recoverChunkError(error);
   }
 
   componentDidUpdate(prevProps: Props, prevState: State) {
@@ -63,7 +66,7 @@ class ErrorBoundary extends React.Component<Props, State> {
     }
 
     // Auto-recover from resize-related errors after window resize stabilizes
-    if (this.state.hasError && this.state.retryCount < 2) {
+    if (this.state.hasError && this.state.retryCount < 2 && !ChunkErrorHandler.isChunkError(this.state.error)) {
       const isResizeRelatedError =
         this.state.error?.message?.includes('Cannot read') ||
         this.state.error?.message?.includes('undefined') ||
@@ -98,6 +101,10 @@ class ErrorBoundary extends React.Component<Props, State> {
   }
 
   handleReset = () => {
+    if (ChunkErrorHandler.isChunkError(this.state.error)) {
+      window.location.reload();
+      return;
+    }
     // Clear any active timeout
     if (this.resizeTimeoutId) {
       clearTimeout(this.resizeTimeoutId);

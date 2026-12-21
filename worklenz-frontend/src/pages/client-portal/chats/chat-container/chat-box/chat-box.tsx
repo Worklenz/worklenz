@@ -11,7 +11,7 @@ import {
 } from '@/shared/antd-imports';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import dayjs from 'dayjs';
-import { ArrowLeftOutlined, CheckSquareOutlined, PaperClipOutlined, ReloadOutlined, RollbackOutlined } from '@ant-design/icons';
+import { ArrowLeftOutlined, CheckSquareOutlined, PaperClipOutlined, RollbackOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { TempChatsType } from './chat-box-wrapper';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
@@ -38,6 +38,7 @@ import {
 import '@/styles/chat-thread.css';
 import { PortalLoader } from '@/components/client-portal/v2';
 import { decodeHtmlEntities } from '@/utils/html-entities';
+import RefreshButton from '@/components/common/refresh-button/RefreshButton';
 
 type ChatBoxProps = {
   openedChat: TempChatsType;
@@ -328,22 +329,15 @@ const ChatBox = ({ openedChat, onBack, subtitle }: ChatBoxProps) => {
             </Typography.Text>
           )}
         </Flex>
-        <Tooltip title={t('refresh')}>
-          <Button
-            type="text"
-            icon={<ReloadOutlined
-              style={{
-                animation: isRefreshing ? 'spin 1s linear infinite' : 'none',
-              }}
-            />
-            }
-            onClick={async () => {
-              setIsRefreshing(true);
-              await refetch();
-              setTimeout(() => setIsRefreshing(false), 800);
-            }}
-          />
-        </Tooltip>
+        <RefreshButton
+          label={t('refresh')}
+          isRefreshing={isRefreshing}
+          onClick={async () => {
+            setIsRefreshing(true);
+            await refetch();
+            setTimeout(() => setIsRefreshing(false), 800);
+          }}
+        />
       </Flex>
 
       {/* Messages Area - same bubble layout and background as the project Updates chat */}

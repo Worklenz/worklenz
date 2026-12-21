@@ -1,14 +1,23 @@
 import { Layout } from '@/shared/antd-imports';
-import { Outlet, useLocation } from 'react-router-dom';
+import { Outlet, useLocation, useMatches } from 'react-router-dom';
 import { memo, useMemo } from 'react';
 
 import GlobalUpgradeModal from '@/components/upgrade/GlobalUpgradeModal';
+import { ReadOnlyAccessBanner } from '@/components/upgrade/ReadOnlyAccessBanner';
+import { TrialLifecycleHost } from '@/components/upgrade/TrialLifecycleHost';
 import { PROJECTS_RAIL_SUB_ROUTES, FINANCE_RAIL_SUB_ROUTES } from '@/features/navigation/nav-registry';
 import { useHomeDashboardSocketSync } from '@/hooks/useHomeDashboardSocketSync';
 import { useScheduleSocketHandlers } from '@/hooks/useScheduleSocketHandlers';
 
 const MainLayout = memo(() => {
   const location = useLocation();
+  const matches = useMatches();
+
+  // Routes (including add-on routes) can opt out of the centered, width-capped
+  // content container with `handle: { fullWidth: true }`.
+  const isFullWidthRoute = matches.some(
+    match => (match.handle as { fullWidth?: boolean } | undefined)?.fullWidth === true
+  );
 
   // Mounted here (rather than HomeLayout) so Home's RTK Query cache is kept
   // fresh even when the triggering event fires while the user is elsewhere
@@ -25,8 +34,9 @@ const MainLayout = memo(() => {
     () =>
       (location.pathname.includes('/projects/') && !location.pathname.endsWith('/projects')) ||
       location.pathname.includes('/worklenz/planner') ||
-      location.pathname.includes('/worklenz/schedule'),
-    [location.pathname]
+      location.pathname.includes('/worklenz/schedule') ||
+      isFullWidthRoute,
+    [location.pathname, isFullWidthRoute]
   );
 
   const isProjectListView = useMemo(
@@ -41,6 +51,8 @@ const MainLayout = memo(() => {
       location.pathname.startsWith('/worklenz/home/'),
     [location.pathname]
   );
+
+  const isSettingsPage = location.pathname.startsWith('/worklenz/settings');
 
   const isPlannerPage = useMemo(
     () => location.pathname.includes('/worklenz/planner'),
@@ -79,6 +91,7 @@ const MainLayout = memo(() => {
       location.pathname === '/worklenz/projects' ||
       (location.pathname.endsWith('/projects') && !location.pathname.includes('/admin-center/')) ||
       isProjectsSubRoute ||
+      location.pathname === '/worklenz/docs' ||
       location.pathname.includes('/worklenz/team-lead-reports') ||
       location.pathname === '/worklenz/finance' ||
       location.pathname.endsWith('/finance') ||
@@ -88,7 +101,9 @@ const MainLayout = memo(() => {
 
   const contentClassName = [
     hasSideRail ? 'w-full' : 'px-4 sm:px-8 lg:px-12 xl:px-16 mx-auto w-full',
-    !isProjectView && !isHomePage && !hasSideRail ? 'overflow-x-clip max-w-[1400px]' : '',
+    !isProjectView && !isHomePage && !hasSideRail
+      ? `overflow-x-clip ${isSettingsPage ? 'max-w-[1600px]' : 'max-w-[1400px]'}`
+      : '',
     isProjectListView && !hasSideRail ? 'overflow-x-clip max-w-[1600px]' : '',
   ]
     .filter(Boolean)
@@ -96,6 +111,8 @@ const MainLayout = memo(() => {
 
   return (
     <>
+      <ReadOnlyAccessBanner />
+      <TrialLifecycleHost />
       <Layout.Content className={contentClassName}>
         <Outlet />
       </Layout.Content>

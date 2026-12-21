@@ -1,4 +1,5 @@
 import { IO } from "../shared/io";
+import { isCustomColumnReadOnly } from "../services/custom-field-quota";
 import { SocketEvents } from "../socket.io/events";
 import { IActivityLogAttributeTypes, IActivityLogChangeType } from "../services/activity-logs/interfaces";
 import TaskMoveService from "../services/task-move.service";
@@ -576,8 +577,13 @@ export default class TasksControllerV2 extends TasksControllerBase {
           WHERE custom_cols.value IS NOT NULL) AS custom_column_values`
       : "";
 
+    // include_archived=true returns both active and archived tasks (Sprints tab history).
     const archivedFilter =
-      options.archived === "true" ? "archived IS TRUE" : "archived IS FALSE";
+      options.include_archived === "true"
+        ? "TRUE"
+        : options.archived === "true"
+          ? "archived IS TRUE"
+          : "archived IS FALSE";
 
     const quickFiltersClause = TasksControllerV2.getFilterByQuickFiltersWhereClosure(
       typeof options.quick_filters === "string" ? options.quick_filters : undefined
@@ -597,8 +603,8 @@ export default class TasksControllerV2 extends TasksControllerBase {
       } else if (isSubTasks) {
         // Fallback: if parent_task is not provided, this shouldn't happen but handle gracefully
         subTasksFilter = "1 = 0"; // Return no results
-      } else if (options.archived === "true") {
-        // In archived mode we need archived subtasks too, so they can be shown under parent containers.
+      } else if (options.archived === "true" || options.include_archived === "true") {
+        // Archived / history modes need nested subtasks under their parents.
         subTasksFilter = "(parent_task_id IS NULL OR parent_task_id IS NOT NULL)";
       } else {
         // When filters are active, also include sub-tasks that directly match the filter
@@ -1992,6 +1998,18 @@ export default class TasksControllerV2 extends TasksControllerBase {
     const column = columnResult.rows[0];
     const columnId = column.id;
     const fieldType = column.field_type;
+
+    if (await isCustomColumnReadOnly(db, project_id, columnId)) {
+      return res
+        .status(403)
+        .send(
+          new ServerResponse(
+            false,
+            { error_code: "CUSTOM_FIELD_READ_ONLY" },
+            "Upgrade to Business to edit values in this custom field."
+          )
+        );
+    }
 
     const normalizedPeopleValue =
       fieldType === "people" ? normalizePeopleCustomColumnValue(value) : null;

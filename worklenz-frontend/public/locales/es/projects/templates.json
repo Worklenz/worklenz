@@ -92,5 +92,16 @@
   "builtInProjectName": "Nombre del proyecto",
   "builtInProjectNameRequired": "Introduzca un nombre de proyecto.",
   "copyCustomizeSource": "Basada en la plantilla integrada \"{{name}}\". Al guardar se crea una nueva plantilla de proyecto.",
-  "definitionStatusCategoryRequired": "Cada estado necesita una categoría antes de guardar."
+  "definitionStatusCategoryRequired": "Cada estado necesita una categoría antes de guardar.",
+  "definitionStatusRequired": "Añada al menos un estado antes de guardar tareas.",
+  "definitionTaskStatusRequired": "Cada tarea necesita un estado antes de guardar.",
+  "cannotMoveStatus": "No se puede mover el estado",
+  "cannotMoveStatusMessage": "No se puede mover este estado porque dejaría vacía la categoría '{{categoryName}}'. Cada categoría debe tener al menos un estado.",
+  "definitionDeleteStatusTitle": "Eliminar estado",
+  "definitionDeleteStatusConfirm": "¿Seguro que desea eliminar este estado? Las tareas futuras usarían '{{statusName}}' en su lugar.",
+  "definitionDeleteStatusMoveTasksConfirm": "¿Seguro que desea eliminar este estado? {{count}} tarea(s) se moverán a '{{statusName}}' en la misma categoría.",
+  "definitionDeleteStatusOk": "Eliminar",
+  "ok": "OK",
+  "cannotDeleteStatus": "No se puede eliminar el estado",
+  "cannotDeleteStatusMessage": "No se puede eliminar este estado porque dejaría vacía la categoría '{{categoryName}}'. Cada categoría debe tener al menos un estado."
 }

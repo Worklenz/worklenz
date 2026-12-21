@@ -1,4 +1,4 @@
-import { ExpandAltOutlined, SyncOutlined } from '@ant-design/icons';
+import { ExpandAltOutlined } from '@ant-design/icons';
 import {
   Badge,
   Button,
@@ -39,6 +39,7 @@ import { fetchLabels } from '@/features/taskAttributes/taskLabelSlice';
 import { fetchPriorities } from '@/features/taskAttributes/taskPrioritySlice';
 import { setProjectId } from '@/features/project/project.slice';
 import { getTeamMembers } from '@/features/team-members/team-members.slice';
+import RefreshButton from '@/components/common/refresh-button/RefreshButton';
 
 const TasksList: React.FC = React.memo(() => {
   const dispatch = useAppDispatch();
@@ -222,13 +223,11 @@ const TasksList: React.FC = React.memo(() => {
       }
       extra={
         <Flex gap={8} align="center">
-          <Tooltip title={t('tasks.refresh')} trigger={'hover'}>
-            <Button
-              shape="circle"
-              icon={<SyncOutlined spin={homeTasksFetching} />}
-              onClick={refetch}
-            />
-          </Tooltip>
+          <RefreshButton
+            label={t('tasks.refresh')}
+            isRefreshing={homeTasksFetching}
+            onClick={refetch}
+          />
           <Segmented<'List' | 'Calendar'>
             options={[
               { value: 'List', label: t('tasks.list') },

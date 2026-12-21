@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { reportingExportApiService } from './reporting-export.api.service';
 
-vi.mock('@/config/env', () => ({ default: { apiUrl: 'https://api.ncinga.example.com' } }));
+vi.mock('@/config/env', () => ({ default: { apiUrl: 'https://api.example.com' } }));
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -13,7 +13,7 @@ describe('reporting exports', () => {
     reportingExportApiService.exportProjects('Design & Creative');
 
     expect(location.href).toBe(
-      'https://api.ncinga.example.com/api/v1/reporting-export/projects/export?team_name=Design%20%26%20Creative'
+      'https://api.example.com/api/v1/reporting-export/projects/export?team_name=Design%20%26%20Creative'
     );
   });
 });

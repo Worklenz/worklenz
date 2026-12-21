@@ -97,7 +97,7 @@ export const reportingApiService = {
 
   getTeamInfo: async (
     teamId: string,
-    archived = false
+    archived = true
   ): Promise<IServerResponse<IRPTOverviewTeamInfo>> => {
     const q = toQueryString({ archived });
     const url = `${rootUrl}/overview/team/info/${teamId}${q}`;
@@ -211,7 +211,7 @@ export const reportingApiService = {
 
   getAllocationData: async (
     body = {},
-    archived = false
+    archived = true
   ): Promise<IServerResponse<IAllocationViewModel>> => {
     const q = toQueryString({ archived });
     const url = `${rootUrl}/allocation${q}`;
@@ -237,7 +237,7 @@ export const reportingApiService = {
 
   getProjectTimeSheets: async (
     body = {},
-    archived = false
+    archived = true
   ): Promise<IServerResponse<IRPTTimeProject[]>> => {
     const q = toQueryString({ archived });
     const url = `${rootUrl}/time-reports/projects${q}`;
@@ -247,7 +247,7 @@ export const reportingApiService = {
 
   getProjectEstimatedVsActual: async (
     body = {},
-    archived = false
+    archived = true
   ): Promise<IServerResponse<IRPTTimeProject[]>> => {
     const q = toQueryString({ archived });
     const url = `${rootUrl}/time-reports/estimated-vs-actual${q}`;
@@ -257,7 +257,7 @@ export const reportingApiService = {
 
   getMemberTimeSheets: async (
     body = {},
-    archived = false
+    archived = true
   ): Promise<IServerResponse<IRPTTimeMember[]>> => {
     const q = toQueryString({ archived });
     const url = `${rootUrl}/time-reports/members${q}`;

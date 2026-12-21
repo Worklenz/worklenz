@@ -19,7 +19,7 @@ describe("member time logs billable filter", () => {
 
   it.each([
     [{ billable: true, nonBillable: false }, "tasks.billable IS TRUE"],
-    [{ billable: false, nonBillable: true }, "tasks.billable IS FALSE"],
+    [{ billable: false, nonBillable: true }, "tasks.billable IS NOT TRUE"],
     [{ billable: true, nonBillable: true }, null],
   ])("preserves filtering for %j", async (billable, expectedClause) => {
     (db.query as jest.Mock).mockResolvedValueOnce({ rows: [{ timezone: "UTC" }] })
@@ -34,5 +34,21 @@ describe("member time logs billable filter", () => {
     const query = (db.query as jest.Mock).mock.calls[1][0] as string;
     if (expectedClause) expect(query).toContain(expectedClause);
     else expect(query).not.toContain("tasks.billable IS");
+  });
+
+  it.each([
+    [undefined, false],
+    [true, false],
+    [false, true],
+  ])("with archived=%j excludes the viewer's archived projects: %j", async (archived, excluded) => {
+    (db.query as jest.Mock).mockClear();
+    (db.query as jest.Mock).mockResolvedValueOnce({ rows: [{ timezone: "UTC" }] })
+      .mockResolvedValueOnce({ rows: [] });
+    const req = createMockRequest({ body: { team_id: "team", team_member_id: "member", date_range: [], archived, billable: { billable: true, nonBillable: true } } });
+
+    await ReportingMembersController.getMemberTimelogs(req, createMockResponse());
+
+    const query = (db.query as jest.Mock).mock.calls[1][0] as string;
+    expect(query.includes("archived_projects")).toBe(excluded);
   });
 });

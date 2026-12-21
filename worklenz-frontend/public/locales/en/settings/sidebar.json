@@ -49,13 +49,13 @@
   "integrations": "Integrations",
   "integrations-search": "apps connections slack api system integrations connected tools",
   "configuration": "Configuration",
-  "configuration-search": "configuration settings general settings organization config",
+  "configuration-search": "settings workspace organization configuration settings management",
   "account-deletion": "Delete Account",
   "account-deletion-search": "remove account delete profile danger zone close account",
   "help": "Help",
   "help-search": "help support documentation docs release notes what's new changelog updates community youtube discord github facebook linkedin twitter x social privacy policy about version last updated email contact",
   "mobile-app": "Mobile App",
   "mobile-app-search": "ios android phone mobile download qr code app store google play",
-  "configuration": "Configuration",
-  "configuration-search": "settings workspace organization configuration settings management"
+  "ai-assistants": "AI Assistants",
+  "ai-assistants-search": "mcp claude cursor chatgpt ai assistants connected apps oauth tokens"
 }

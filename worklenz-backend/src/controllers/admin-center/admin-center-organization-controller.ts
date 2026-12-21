@@ -41,6 +41,8 @@ export default class AdminCenterOrganizationController extends WorklenzControlle
                       contact_number_secondary,
                       calculation_method,
                       hours_per_day,
+                      utilization_optimal_min_threshold_percent,
+                      utilization_optimal_max_threshold_percent,
                       (SELECT email FROM users WHERE id = organizations.user_id),
                       (SELECT name FROM users WHERE id = organizations.user_id) AS owner_name,
                       logo_url
@@ -430,6 +432,67 @@ export default class AdminCenterOrganizationController extends WorklenzControlle
         message: "Organization calculation method updated successfully",
       })
     );
+  }
+
+  /** The band the time reports label as optimal utilization. */
+  @HandleExceptions()
+  public static async updateUtilizationThresholds(
+    req: IWorkLenzRequest,
+    res: IWorkLenzResponse
+  ): Promise<IWorkLenzResponse> {
+    const { min, max } = req.body || {};
+    const isPercent = (value: unknown): value is number =>
+      typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1000;
+
+    if (!isPercent(min) || !isPercent(max) || min >= max) {
+      return res.status(400).send(new ServerResponse(false, null,
+        "Thresholds must be numbers from 0 to 1000, with the minimum below the maximum"));
+    }
+
+    // One statement: the row is locked while the old band is read, so overlapping saves cannot
+    // record each other's values wrongly.
+    const result = await db.query(
+      `WITH previous AS (
+         SELECT id,
+                utilization_optimal_min_threshold_percent AS min,
+                utilization_optimal_max_threshold_percent AS max
+           FROM organizations
+          WHERE user_id = $3
+            FOR UPDATE
+       )
+       UPDATE organizations o
+          SET utilization_optimal_min_threshold_percent = $1,
+              utilization_optimal_max_threshold_percent = $2,
+              updated_at = NOW()
+         FROM previous
+        WHERE o.id = previous.id
+        RETURNING o.utilization_optimal_min_threshold_percent,
+                  o.utilization_optimal_max_threshold_percent,
+                  previous.min AS previous_min,
+                  previous.max AS previous_max`,
+      [min, max, req.user?.owner_id]
+    );
+
+    if (!result.rows.length) {
+      return res.status(404).send(new ServerResponse(false, null, "Organization not found"));
+    }
+
+    const { previous_min, previous_max, ...saved } = result.rows[0];
+    const previous = { min: Number(previous_min), max: Number(previous_max) };
+
+    if (req.user?.organization_id && (previous.min !== min || previous.max !== max)) {
+      logAuditEvent({
+        organizationId: req.user.organization_id,
+        teamId: req.user.team_id || null,
+        actor: actorFromSessionUser(req.user),
+        eventType: AUDIT_EVENT_TYPE.WORKSPACE_SETTING_CHANGED.id,
+        description: `Utilization thresholds changed to ${min}% - ${max}%`,
+        oldValue: JSON.stringify(previous),
+        newValue: JSON.stringify({ min, max }),
+      });
+    }
+
+    return res.status(200).send(new ServerResponse(true, saved));
   }
 
   @HandleExceptions()

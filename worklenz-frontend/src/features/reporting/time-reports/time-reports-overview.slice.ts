@@ -45,7 +45,7 @@ interface ITimeReportsOverviewState {
 }
 
 const initialState: ITimeReportsOverviewState = {
-  archived: false,
+  archived: true,
   utilizationVisible: true,
   showOnlyMembersWithTimeLogs: false,
 
@@ -57,7 +57,7 @@ const initialState: ITimeReportsOverviewState = {
   loadingPractices: false,
 
   categories: [],
-  noCategory: false,
+  noCategory: true,
   loadingCategories: false,
 
   projects: [],
