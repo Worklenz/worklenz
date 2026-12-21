@@ -49,7 +49,6 @@ type SeatOption = { label: string; value: number | string };
 const SEAT_COUNT_LIMIT = '100+';
 const BILLING_DELAY_MS = 8000;
 const LTD_USER_LIMIT = 50;
-const APPSUMO_BUSINESS_UNLOCK_CODE_COUNT = 5;
 const BUTTON_STYLE = {
   backgroundColor: '#1890ff',
   borderColor: '#1890ff',
@@ -236,16 +235,6 @@ const CurrentPlanDetails = () => {
       return true;
     return billingInfo?.ltd_users ? billingInfo.ltd_users < LTD_USER_LIMIT : false;
   }, [billingInfo?.subscription_type, billingInfo?.ltd_users]);
-
-  const shouldShowAppSumoBusinessUnlock = useMemo(() => {
-    const redeemedCodesCount = billingInfo?.redeemed_codes_count ?? 0;
-    const isBusinessPlanActivated = billingInfo?.plan_name === 'Business Plan';
-    return (
-      billingInfo?.subscription_type === ISUBSCRIPTION_TYPE.LIFE_TIME_DEAL &&
-      redeemedCodesCount < APPSUMO_BUSINESS_UNLOCK_CODE_COUNT &&
-      !isBusinessPlanActivated
-    );
-  }, [billingInfo?.subscription_type, billingInfo?.redeemed_codes_count, billingInfo?.plan_name]);
 
   const showChangeButton = useMemo(() => {
     return checkSubscriptionStatus([SUBSCRIPTION_STATUS.ACTIVE, SUBSCRIPTION_STATUS.PASTDUE]);
@@ -964,11 +953,6 @@ const CurrentPlanDetails = () => {
     ? trialEnd.toLocaleDateString(i18n.language)
     : null;
 
-  const appsumoRedeemedCodesCount = useMemo(
-    () => billingInfo?.redeemed_codes_count ?? 0,
-    [billingInfo?.redeemed_codes_count]
-  );
-
   return (
     <Card
       style={{ height: '100%' }}
@@ -1041,21 +1025,6 @@ const CurrentPlanDetails = () => {
 
         {isLtdUpgradePathEnabled() && billingInfo?.is_ltd_user && !trialEndLabel &&
           (currentSession?.owner || currentSession?.is_admin) && <LtdBusinessTrial />}
-
-        {!isLtdUpgradePathEnabled() && shouldShowAppSumoBusinessUnlock && (
-          <Alert
-            type="info"
-            showIcon
-            banner
-            style={{ marginBottom: 12 }}
-            message={t('appsumoBusinessUnlockProgress', {
-              count: appsumoRedeemedCodesCount,
-              required: APPSUMO_BUSINESS_UNLOCK_CODE_COUNT,
-              defaultValue:
-                '{{count}} of {{required}} Life Time Deal codes redeemed. Redeem {{required}} codes to unlock Business Plan features.',
-            })}
-          />
-        )}
 
         {shouldShowRedeemButton && (
           <>
