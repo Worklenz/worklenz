@@ -1,6 +1,7 @@
-import { Badge, Button, Tooltip } from '@/shared/antd-imports';
-import { FolderOutlined, HistoryOutlined, LinkOutlined } from '@ant-design/icons';
-import { lazy, Suspense, useMemo, useState } from 'react';
+import { Button, Tooltip, theme } from '@/shared/antd-imports';
+import { FolderOutlined, HistoryOutlined, ShareAltOutlined } from '@ant-design/icons';
+import type { MenuProps } from 'antd';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { IProjectDocument, IProjectDocumentSummary } from '@/types/project/project-documents.types';
@@ -13,9 +14,10 @@ const DocsVersionHistory = lazy(() =>
   import('./DocsVersionHistory').then(module => ({ default: module.DocsVersionHistory }))
 );
 
-interface DocsPageActionsProps {
-  document: IProjectDocument;
+interface UseDocsPageActionsOptions {
+  document: IProjectDocument | null;
   pages: IProjectDocumentSummary[];
+  projectName?: string | null;
   beforeMove: () => Promise<boolean>;
   onMoved: (document: IProjectDocument, movedIds: string[]) => void;
   onSharedChange: (documentId: string, shared: boolean) => void;
@@ -27,24 +29,56 @@ export const countSubpages = (pages: IProjectDocumentSummary[], id: string): num
     .filter(page => page.parent_id === id)
     .reduce((total, child) => total + 1 + countSubpages(pages, child.id), 0);
 
-/** Version history for everyone; project connection and sharing for people who manage the page. */
-export const DocsPageActions = ({
+/**
+ * Coordinates page header actions across both layout slots:
+ * project context chip next to breadcrumbs, Share button in the toolbar,
+ * Version history inside the overflow menu, and the backing modals.
+ */
+export const useDocsPageActions = ({
   document,
   pages,
+  projectName,
   beforeMove,
   onMoved,
   onSharedChange,
   onRestored,
-}: DocsPageActionsProps) => {
+}: UseDocsPageActionsOptions) => {
   const { t } = useTranslation('project-view-docs');
+  const { token } = theme.useToken();
   const [moveOpen, setMoveOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
-  const subpageCount = useMemo(() => countSubpages(pages, document.id), [pages, document.id]);
 
-  const projectLabel = document.project_id
+  const documentId = document?.id ?? null;
+
+  useEffect(() => {
+    setMoveOpen(false);
+    setShareOpen(false);
+    setHistoryOpen(false);
+  }, [documentId]);
+
+  const pageSummary = useMemo(
+    () => (documentId ? pages.find(page => page.id === documentId) : undefined),
+    [pages, documentId]
+  );
+  const resolvedProjectName = projectName ?? pageSummary?.project_name ?? document?.project_name ?? null;
+  const resolvedProjectColor = pageSummary?.project_color ?? document?.project_color ?? null;
+  const subpageCount = useMemo(
+    () => (documentId ? countSubpages(pages, documentId) : 0),
+    [pages, documentId]
+  );
+
+  if (!document) {
+    return { projectControl: null, shareButton: null, menuItems: [] as MenuProps['items'], modals: null };
+  }
+
+  const projectActionLabel = document.project_id
     ? t('changeProject', { defaultValue: 'Change project' })
     : t('connectProject', { defaultValue: 'Connect to project' });
+
+  const projectTooltip = document.project_id
+    ? projectActionLabel
+    : t('noProjectHint', { defaultValue: 'Team-wide page. Click to connect to a project.' });
 
   const historyLabel = t('versionHistory', { defaultValue: 'Version history' });
   const shareStatusLabel = document.is_shared
@@ -54,22 +88,80 @@ export const DocsPageActions = ({
     status: shareStatusLabel,
     defaultValue: 'Sharing status: {{status}}',
   });
+
   // Save pending typing first, so it is part of the history being shown.
   const openHistory = async () => {
     if (await beforeMove()) setHistoryOpen(true);
   };
 
-  return (
+  const projectControl = document.can_manage ? (
+    <Tooltip title={projectTooltip}>
+      <Button
+        type="text"
+        size="small"
+        className="docs-project-chip"
+        aria-label={projectActionLabel}
+        onClick={() => setMoveOpen(true)}
+        style={{
+          color: token.colorTextSecondary,
+          border: `1px solid ${token.colorBorderSecondary}`,
+          background: document.project_id ? token.colorFillAlter : 'transparent',
+          borderStyle: document.project_id ? 'solid' : 'dashed',
+        }}
+        icon={
+          document.project_id && resolvedProjectColor ? (
+            <span
+              aria-hidden="true"
+              className="docs-project-dot"
+              style={{ background: resolvedProjectColor }}
+            />
+          ) : (
+            <FolderOutlined aria-hidden="true" />
+          )
+        }
+      >
+        <span className="max-w-[160px] truncate">
+          {document.project_id ? resolvedProjectName || projectActionLabel : projectActionLabel}
+        </span>
+      </Button>
+    </Tooltip>
+  ) : null;
+
+  const shareButton = document.can_manage ? (
+    <Button
+      size="small"
+      aria-label={t('shareWithStatus', {
+        status: shareStatusLabel,
+        defaultValue: 'Share, currently {{status}}',
+      })}
+      title={shareStatusTooltip}
+      icon={<ShareAltOutlined />}
+      onClick={() => setShareOpen(true)}
+    >
+      <span className="inline-flex items-center gap-1.5">
+        {t('share', { defaultValue: 'Share' })}
+        {document.is_shared ? (
+          <span
+            aria-hidden="true"
+            className="docs-share-dot"
+            style={{ background: token.colorSuccess }}
+          />
+        ) : null}
+      </span>
+    </Button>
+  ) : null;
+
+  const menuItems: MenuProps['items'] = [
+    {
+      key: 'history',
+      icon: <HistoryOutlined aria-hidden="true" />,
+      label: historyLabel,
+      onClick: () => void openHistory(),
+    },
+  ];
+
+  const modals = (
     <>
-      <Tooltip title={historyLabel}>
-        <Button
-          type="text"
-          size="small"
-          aria-label={historyLabel}
-          icon={<HistoryOutlined />}
-          onClick={() => void openHistory()}
-        />
-      </Tooltip>
       {historyOpen ? (
         <Suspense fallback={null}>
           <DocsVersionHistory
@@ -81,31 +173,6 @@ export const DocsPageActions = ({
       ) : null}
       {document.can_manage ? (
         <>
-          <Tooltip title={projectLabel}>
-            <Button
-              type="text"
-              size="small"
-              aria-label={projectLabel}
-              icon={<FolderOutlined />}
-              onClick={() => setMoveOpen(true)}
-            />
-          </Tooltip>
-          <Button
-            size="small"
-            aria-label={t('shareWithStatus', {
-              status: shareStatusLabel,
-              defaultValue: 'Share, currently {{status}}',
-            })}
-            title={shareStatusTooltip}
-            icon={
-              <Badge dot status={document.is_shared ? 'success' : 'default'}>
-                <LinkOutlined />
-              </Badge>
-            }
-            onClick={() => setShareOpen(true)}
-          >
-            {t('share', { defaultValue: 'Share' })}
-          </Button>
           <DocsMoveModal
             documentId={document.id}
             projectId={document.project_id}
@@ -117,6 +184,8 @@ export const DocsPageActions = ({
           />
           <DocsShareModal
             documentId={document.id}
+            projectId={document.project_id}
+            projectName={resolvedProjectName}
             open={shareOpen}
             onClose={() => setShareOpen(false)}
             onSharedChange={shared => onSharedChange(document.id, shared)}
@@ -125,4 +194,6 @@ export const DocsPageActions = ({
       ) : null}
     </>
   );
+
+  return { projectControl, shareButton, menuItems, modals };
 };

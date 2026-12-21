@@ -10,8 +10,9 @@ import {
   Spin,
   Typography,
   message,
+  theme,
 } from '@/shared/antd-imports';
-import { CopyOutlined } from '@ant-design/icons';
+import { CopyOutlined, GlobalOutlined, LockOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -22,6 +23,8 @@ import { DocumentSharePermission, IDocumentShare } from '@/types/project/project
 
 interface DocsShareModalProps {
   documentId: string;
+  projectId: string | null;
+  projectName?: string | null;
   open: boolean;
   onClose: () => void;
   onSharedChange: (shared: boolean) => void;
@@ -29,8 +32,16 @@ interface DocsShareModalProps {
 
 export const publicDocumentUrl = (token: string) => `${window.location.origin}/docs/share/${token}`;
 
-export const DocsShareModal = ({ documentId, open, onClose, onSharedChange }: DocsShareModalProps) => {
+export const DocsShareModal = ({
+  documentId,
+  projectId,
+  projectName,
+  open,
+  onClose,
+  onSharedChange,
+}: DocsShareModalProps) => {
   const { t } = useTranslation('project-view-docs');
+  const { token } = theme.useToken();
   const [share, setShare] = useState<IDocumentShare | null>(null);
   const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -130,16 +141,46 @@ export const DocsShareModal = ({ documentId, open, onClose, onSharedChange }: Do
               value={share.enabled ? 'link' : 'restricted'}
               onChange={value => void update({ enabled: value === 'link' })}
               options={[
-                { value: 'restricted', label: t('accessRestricted', { defaultValue: 'Restricted' }) },
-                { value: 'link', label: t('accessAnyone', { defaultValue: 'Anyone with the link' }) },
+                {
+                  value: 'restricted',
+                  label: (
+                    <Flex align="center" gap={8}>
+                      <LockOutlined aria-hidden="true" style={{ color: token.colorTextSecondary }} />
+                      <span>{t('accessRestricted', { defaultValue: 'Restricted' })}</span>
+                    </Flex>
+                  ),
+                },
+                {
+                  value: 'link',
+                  label: (
+                    <Flex align="center" gap={8}>
+                      <GlobalOutlined aria-hidden="true" style={{ color: token.colorTextSecondary }} />
+                      <span>{t('accessAnyone', { defaultValue: 'Anyone with the link' })}</span>
+                    </Flex>
+                  ),
+                },
               ]}
             />
-            <Typography.Text type="secondary" className="text-xs">
+            <Typography.Text type="secondary" className="mt-1.5 block text-xs">
               {share.enabled
                 ? t('accessAnyoneHelp', {
                     defaultValue: 'No sign-in needed. Names of mentioned people and tasks stay hidden. Subpages are not included.',
                   })
-                : t('accessRestrictedHelp', { defaultValue: 'Only people with access in Worklenz can open this page.' })}
+                : projectId === null
+                  ? t('accessRestrictedTeamHelp', {
+                      defaultValue:
+                        'Public link is off. Everyone on your team (except guests) can open and edit this page. Connect it to a project to limit access.',
+                    })
+                  : projectName
+                    ? t('accessRestrictedNamedProjectHelp', {
+                        projectName,
+                        defaultValue:
+                          'Public link is off. Only people with access to {{projectName}} (except guests) can open and edit this page.',
+                      })
+                    : t('accessRestrictedProjectHelp', {
+                        defaultValue:
+                          'Public link is off. Only people with access to this project (except guests) can open and edit this page.',
+                      })}
             </Typography.Text>
           </label>
           {share.enabled ? (
