@@ -106,14 +106,23 @@ function upgradeMessage(feature: FeatureKey): string {
   return `This feature requires a ${label} plan`;
 }
 
-/** Express middleware for session-authenticated routes (replaces requireBusinessPlan). */
-export const requireFeature = (feature: FeatureKey) =>
+/**
+ * Express middleware for session-authenticated routes (replaces requireBusinessPlan).
+ * Pass `legacy` when the pre-entitlement check differed from the registry's
+ * Business-only legacy fallback; it is used only while entitlement enforcement is off.
+ */
+export const requireFeature = (
+  feature: FeatureKey,
+  legacy?: (subscriptionData: any) => boolean,
+) =>
   (req: IWorkLenzRequest, res: IWorkLenzResponse, next: () => void): void => {
     if (!req.user) {
       res.status(401).send(new ServerResponse(false, null, "Unauthorized"));
       return;
     }
-    if (!canUseFeature(req.user, feature)) {
+    const useLegacy = !isEnforceMode() && !FEATURE_REGISTRY[feature].alwaysEnforce && !!legacy;
+    const allowed = useLegacy ? legacy?.(req.user) === true : canUseFeature(req.user, feature);
+    if (!allowed) {
       res.status(403).send(new ServerResponse(false, null, upgradeMessage(feature)));
       return;
     }

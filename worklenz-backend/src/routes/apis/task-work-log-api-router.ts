@@ -10,10 +10,14 @@ import timeEntrySplitValidator from "../../middlewares/validators/time-entry-spl
 import safeControllerFunction from "../../shared/safe-controller-function";
 import verifyTaskAccess, {verifyTaskAccessViaWorkLog} from "../../middlewares/verify-task-access";
 import verifyNonGuestTimeEntriesAccess from "../../middlewares/verify-non-guest-time-entries-access";
+import { requireFeature } from "../../shared/entitlements/gates";
 
 const taskWorkLogApiRouter = express.Router();
 
-taskWorkLogApiRouter.post("/", taskTimeLogValidator, verifyTaskAccess('body', 'id'), safeControllerFunction(TaskWorklogController.create));
+const hasLegacyTimeLoggingAccess = (user: { subscription_type?: string | null }) =>
+  user.subscription_type !== "FREE";
+
+taskWorkLogApiRouter.post("/", requireFeature("time_logging", hasLegacyTimeLoggingAccess), taskTimeLogValidator, verifyTaskAccess('body', 'id'), safeControllerFunction(TaskWorklogController.create));
 taskWorkLogApiRouter.get("/task/:id", idParamValidator, verifyTaskAccess('params', 'id'), safeControllerFunction(TaskWorklogController.getByTask));
 taskWorkLogApiRouter.get("/export/:id", idParamValidator, verifyTaskAccess('params', 'id'), safeControllerFunction(TaskWorklogController.exportLog));
 // Must stay ABOVE the parametric `PUT /:id` below: Express matches in declaration order,
