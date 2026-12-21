@@ -140,12 +140,12 @@ const HomeLogTime: React.FC = () => {
   const authService = useAuthService();
   const isFree = isFreeUser(authService.getCurrentSession());
 
-  // Free-plan users cannot access time logging — show the upgrade modal
-  // and send them back to the home overview.
+  // Free-plan users cannot access time logging — show the upgrade modal and
+  // send them directly to the eligible home overview (not the preference-driven index).
   useEffect(() => {
     if (isFree) {
       dispatch(openUpgradeModal());
-      navigate('/worklenz/home', { replace: true });
+      navigate('/worklenz/home/overview', { replace: true });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isFree]);

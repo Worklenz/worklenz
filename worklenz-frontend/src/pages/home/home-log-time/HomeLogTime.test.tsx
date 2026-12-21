@@ -148,14 +148,15 @@ describe.each(['light', 'dark'])('HomeLogTime task creation in %s theme', mode =
 });
 
 describe('HomeLogTime free-plan gate', () => {
-  it('opens the upgrade modal idempotently and redirects free users', async () => {
+  it('opens the upgrade modal idempotently and redirects free users to an eligible home tab', async () => {
     mocks.getCurrentSession.mockReturnValue({subscription_type: 'FREE'});
     render(<HomeLogTime />);
 
     await waitFor(() =>
       expect(mocks.dispatch).toHaveBeenCalledWith({type: 'adminCenterReducer/openUpgradeModal'})
     );
-    expect(mocks.navigate).toHaveBeenCalledWith('/worklenz/home', {replace: true});
+    expect(mocks.navigate).toHaveBeenCalledWith('/worklenz/home/overview', {replace: true});
+    expect(mocks.navigate).not.toHaveBeenCalledWith('/worklenz/home', {replace: true});
     expect(mocks.dispatch).not.toHaveBeenCalledWith(
       expect.objectContaining({type: 'adminCenterReducer/toggleUpgradeModal'})
     );
