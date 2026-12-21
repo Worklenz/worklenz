@@ -1,7 +1,7 @@
 import { Button, Tooltip, theme } from '@/shared/antd-imports';
 import { FolderOutlined, HistoryOutlined, ShareAltOutlined } from '@ant-design/icons';
 import type { MenuProps } from 'antd';
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { Fragment, lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { IProjectDocument, IProjectDocumentSummary } from '@/types/project/project-documents.types';
@@ -58,11 +58,18 @@ export const useDocsPageActions = ({
   }, [documentId]);
 
   const pageSummary = useMemo(
-    () => (documentId ? pages.find(page => page.id === documentId) : undefined),
-    [pages, documentId]
+    () =>
+      documentId
+        ? pages.find(page => page.id === documentId && page.project_id === document?.project_id)
+        : undefined,
+    [pages, documentId, document?.project_id]
   );
-  const resolvedProjectName = projectName ?? pageSummary?.project_name ?? document?.project_name ?? null;
-  const resolvedProjectColor = pageSummary?.project_color ?? document?.project_color ?? null;
+  const resolvedProjectName = document?.project_id
+    ? projectName ?? pageSummary?.project_name ?? document.project_name ?? null
+    : null;
+  const resolvedProjectColor = document?.project_id
+    ? pageSummary?.project_color ?? document.project_color ?? null
+    : null;
   const subpageCount = useMemo(
     () => (documentId ? countSubpages(pages, documentId) : 0),
     [pages, documentId]
@@ -161,7 +168,7 @@ export const useDocsPageActions = ({
   ];
 
   const modals = (
-    <>
+    <Fragment key={document.id}>
       {historyOpen ? (
         <Suspense fallback={null}>
           <DocsVersionHistory
@@ -192,7 +199,7 @@ export const useDocsPageActions = ({
           />
         </>
       ) : null}
-    </>
+    </Fragment>
   );
 
   return { projectControl, shareButton, menuItems, modals };

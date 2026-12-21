@@ -1,7 +1,9 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { EMPTY_MENTIONS, IProjectDocument } from '@/types/project/project-documents.types';
+import { teamDocumentsApiService } from '@/api/projects/docs/team-documents.api.service';
+import { EMPTY_MENTIONS, IDocumentShare, IProjectDocument } from '@/types/project/project-documents.types';
+import { IServerResponse } from '@/types/common.types';
 
 import { useDocsPageActions } from './DocsPageActions';
 
@@ -43,29 +45,35 @@ const baseDocument: IProjectDocument = {
 const Harness = ({
   document,
   projectName,
+  summaryProjectId,
+  summaryProjectName,
+  onSharedChange = vi.fn(),
 }: {
   document: IProjectDocument;
   projectName?: string | null;
+  summaryProjectId?: string | null;
+  summaryProjectName?: string | null;
+  onSharedChange?: (documentId: string, shared: boolean) => void;
 }) => {
   const { projectControl, shareButton, menuItems, modals } = useDocsPageActions({
     document,
     pages: [
       {
         id: document.id,
-        project_id: document.project_id,
+        project_id: summaryProjectId === undefined ? document.project_id : summaryProjectId,
         parent_id: null,
         title: document.title,
         position: 0,
         updated_at: document.updated_at,
         updated_by_name: null,
-        project_name: projectName ?? null,
+        project_name: summaryProjectName === undefined ? (projectName ?? null) : summaryProjectName,
         project_color: '#1890ff',
       },
     ],
     projectName,
     beforeMove: async () => true,
     onMoved: vi.fn(),
-    onSharedChange: vi.fn(),
+    onSharedChange,
     onRestored: vi.fn(),
   });
 
@@ -111,5 +119,56 @@ describe('useDocsPageActions', () => {
     expect(screen.queryByRole('button', { name: /Share/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Connect to project' })).not.toBeInTheDocument();
     expect(screen.getByTestId('menu-count')).toHaveTextContent('1');
+  });
+
+  it('ignores stale summary project metadata when project_id no longer matches', () => {
+    const { container } = render(
+      <Harness
+        document={{ ...baseDocument, project_id: 'proj-b' }}
+        summaryProjectId="proj-a"
+        summaryProjectName="Old Project A"
+      />
+    );
+    const chip = screen.getByRole('button', { name: 'Change project' });
+    expect(chip).toHaveTextContent('Change project');
+    expect(chip).not.toHaveTextContent('Old Project A');
+    expect(container.querySelector('.docs-project-dot')).not.toBeInTheDocument();
+  });
+
+  it('binds in-flight share updates to the originating document id after switching pages', async () => {
+    let resolveUpdate!: (value: IServerResponse<IDocumentShare>) => void;
+    vi.mocked(teamDocumentsApiService.getShare).mockResolvedValue({
+      done: true,
+      body: { enabled: false, token: null, permission: 'view', expires_at: null },
+    });
+    vi.mocked(teamDocumentsApiService.updateShare).mockReturnValueOnce(
+      new Promise(resolve => {
+        resolveUpdate = resolve;
+      })
+    );
+    const onSharedChange = vi.fn();
+    const { rerender } = render(
+      <Harness document={{ ...baseDocument, id: 'doc-a' }} onSharedChange={onSharedChange} />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Share, currently Not shared' }));
+    const combobox = await screen.findByRole('combobox', { name: 'General access' });
+    fireEvent.mouseDown(combobox);
+    fireEvent.click(await screen.findByText('Anyone with the link'));
+
+    // Switch to doc-b before doc-a's update response returns.
+    rerender(
+      <Harness document={{ ...baseDocument, id: 'doc-b' }} onSharedChange={onSharedChange} />
+    );
+
+    await act(async () => {
+      resolveUpdate({
+        done: true,
+        body: { enabled: true, token: 'tok-a', permission: 'view', expires_at: null },
+      });
+    });
+
+    expect(onSharedChange).toHaveBeenCalledTimes(1);
+    expect(onSharedChange).toHaveBeenCalledWith('doc-a', true);
   });
 });

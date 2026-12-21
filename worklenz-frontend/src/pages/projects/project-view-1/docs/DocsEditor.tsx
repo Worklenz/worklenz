@@ -105,6 +105,19 @@ const DocsEditor = ({
   const moreButtonRef = useRef<ComponentRef<typeof Button>>(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isOutlineOpen, setIsOutlineOpen] = useState(false);
+
+  useEffect(() => {
+    if (!isOutlineOpen) return;
+    const handleOutsidePointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (!target) return;
+      if (moreButtonRef.current?.contains(target)) return;
+      if (target instanceof Element && target.closest('.ant-popover')) return;
+      setIsOutlineOpen(false);
+    };
+    document.addEventListener('pointerdown', handleOutsidePointerDown);
+    return () => document.removeEventListener('pointerdown', handleOutsidePointerDown);
+  }, [isOutlineOpen]);
   const toggleFullWidth = () => {
     const next = !isFullWidth;
     setIsFullWidth(next);
@@ -182,6 +195,25 @@ const DocsEditor = ({
 
   const surfaceVars = docsSurfaceVars(token);
 
+  const fullWidthMenuItem = {
+    key: 'fullWidth',
+    // @rc-component/menu forwards role and aria-checked to the DOM item, though Ant Design's MenuItemType omits them.
+    role: 'menuitemcheckbox',
+    'aria-checked': isFullWidth,
+    icon: <ColumnWidthOutlined aria-hidden="true" />,
+    label: (
+      <Flex align="center" justify="space-between" gap={16} className="min-w-[140px]">
+        <span>{t('fullWidth', { defaultValue: 'Full width' })}</span>
+        {isFullWidth ? (
+          <CheckOutlined aria-hidden="true" style={{ color: token.colorPrimary, fontSize: 12 }} />
+        ) : null}
+      </Flex>
+    ),
+    onClick: () => {
+      toggleFullWidth();
+    },
+  } as NonNullable<MenuProps['items']>[number];
+
   const moreMenuItems: MenuProps['items'] = [
     {
       key: 'outline',
@@ -192,21 +224,7 @@ const DocsEditor = ({
         setIsOutlineOpen(true);
       },
     },
-    {
-      key: 'fullWidth',
-      icon: <ColumnWidthOutlined aria-hidden="true" />,
-      label: (
-        <Flex align="center" justify="space-between" gap={16} className="min-w-[140px]">
-          <span>{t('fullWidth', { defaultValue: 'Full width' })}</span>
-          {isFullWidth ? (
-            <CheckOutlined aria-hidden="true" style={{ color: token.colorPrimary, fontSize: 12 }} />
-          ) : null}
-        </Flex>
-      ),
-      onClick: () => {
-        toggleFullWidth();
-      },
-    },
+    fullWidthMenuItem,
     ...(extraMenuItems && extraMenuItems.length > 0
       ? [{ type: 'divider' as const }, ...extraMenuItems]
       : []),

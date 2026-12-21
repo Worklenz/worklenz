@@ -169,17 +169,17 @@ export const DocsShareModal = ({
                 : projectId === null
                   ? t('accessRestrictedTeamHelp', {
                       defaultValue:
-                        'Public link is off. Everyone on your team (except guests) can open and edit this page. Connect it to a project to limit access.',
+                        'Public link is off. Everyone on your team (except guests) can view this page, and members with edit access can edit it. Connect it to a project to limit access.',
                     })
                   : projectName
                     ? t('accessRestrictedNamedProjectHelp', {
                         projectName,
                         defaultValue:
-                          'Public link is off. Only people with access to {{projectName}} (except guests) can open and edit this page.',
+                          'Public link is off. Only people with access to {{projectName}} (except guests) can view this page, and members with edit access can edit it.',
                       })
                     : t('accessRestrictedProjectHelp', {
                         defaultValue:
-                          'Public link is off. Only people with access to this project (except guests) can open and edit this page.',
+                          'Public link is off. Only people with access to this project (except guests) can view this page, and members with edit access can edit it.',
                       })}
             </Typography.Text>
           </label>

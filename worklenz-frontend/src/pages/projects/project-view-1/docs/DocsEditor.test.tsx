@@ -623,14 +623,16 @@ describe.each([false, true])('phase 3 navigation with dark theme = %s', dark => 
   it('persists full-width mode across editor remounts', async () => {
     const view = render(<ExampleDocument dark={dark} />);
     fireEvent.click(screen.getByRole('button', { name: 'Page options' }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Full width' }));
+    const offItem = await screen.findByRole('menuitemcheckbox', { name: 'Full width' });
+    expect(offItem).toHaveAttribute('aria-checked', 'false');
+    fireEvent.click(offItem);
     expect(document.querySelector('.docs-page-content')).toHaveClass('is-full-width');
     view.unmount();
     render(<ExampleDocument dark={dark} />);
     fireEvent.click(screen.getByRole('button', { name: 'Page options' }));
-    expect(await screen.findByRole('menuitem', { name: 'Full width' })).toBeInTheDocument();
-    expect(document.querySelector('.docs-page-content')).toHaveClass('is-full-width');
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Full width' }));
+    const onItem = await screen.findByRole('menuitemcheckbox', { name: 'Full width' });
+    expect(onItem).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(onItem);
     expect(document.querySelector('.docs-page-content')).not.toHaveClass('is-full-width');
   });
 
@@ -650,6 +652,17 @@ describe.each([false, true])('phase 3 navigation with dark theme = %s', dark => 
     await waitFor(() => expect(body).toHaveFocus());
     expect(editor.state.selection.$from.parent.attrs.id).toBe('heading');
     expect(editor.state.selection.$from.parent.type.name).toBe('heading');
+  });
+
+  it('dismisses the outline when clicking outside', async () => {
+    render(<ExampleDocument dark={dark} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Page options' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'On this page' }));
+    expect(await screen.findByRole('navigation', { name: 'Document outline' })).toBeInTheDocument();
+    fireEvent.pointerDown(screen.getByLabelText('Page content'));
+    await waitFor(() =>
+      expect(screen.queryByRole('navigation', { name: 'Document outline' })).not.toBeInTheDocument()
+    );
   });
 
   it('shows an outline empty state and applies strikethrough from the toolbar', async () => {
