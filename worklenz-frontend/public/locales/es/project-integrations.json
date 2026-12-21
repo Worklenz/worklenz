@@ -17,7 +17,9 @@
     "selectNotificationsPlaceholder": "Seleccionar tipos de notificación...",
     "refresh": "Actualizar",
     "addButton": "Agregar Integración",
-    "inviteBotTip": "Consejo: ¡Asegúrate de invitar al bot @Worklenz a tu canal de Slack primero!"
+    "inviteBotTip": "Consejo: ¡Asegúrate de invitar al bot @Worklenz a tu canal de Slack primero!",
+    "editTitle": "Editar canal de Slack",
+    "saveButton": "Guardar"
   },
   "teams": {
     "title": "Equipos de Microsoft",
@@ -44,12 +46,26 @@
   },
   "messages": {
     "integrationAdded": "¡Integración de Slack agregada exitosamente!",
-    "channelsRefreshed": "Canales actualizados exitosamente"
+    "channelsRefreshed": "Canales actualizados exitosamente",
+    "channelUpdated": "Canal de Slack actualizado"
   },
   "errors": {
     "loadChannelsFailed": "Falló la carga de canales",
     "refreshChannelsFailed": "Falló la actualización de canales",
     "addIntegrationFailed": "Falló agregar la integración"
   },
-  "businessPlan": "Negocio"
+  "businessPlan": "Negocio",
+  "center": {
+    "title": "Centro de integraciones",
+    "teamScope": "Integraciones del equipo. Las opciones del proyecto están en su menú de integraciones.",
+    "projectTitle": "Integraciones · {{project}}",
+    "loadError": "No se pudo cargar el Centro de integraciones. Recarga la página para volver a intentarlo.",
+    "reloadPage": "Recargar página"
+  },
+  "buttonLabel": "Integraciones",
+  "oauth": {
+    "connected": "Integración conectada",
+    "cancelled": "Conexión cancelada",
+    "failed": "No se pudo completar la conexión. Inténtalo de nuevo."
+  }
 }

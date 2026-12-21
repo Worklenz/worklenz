@@ -156,7 +156,7 @@ export const SavedViewControls: React.FC = () => {
         onClick={saveAsNewTab}
         className="!h-8 !min-h-8 !px-3 !text-xs !font-semibold"
       >
-        {t('NewTab', { defaultValue: ' New tab' })}
+       {t('saveView', { defaultValue: 'Save view' })}
       </Button>
     </Tooltip>
   );

@@ -27,7 +27,7 @@ import { departmentsApiService } from '@/api/settings/departments/departments.ap
 import { practicesApiService } from '@/api/settings/practices/practices.api.service';
 import { teamMembersApiService } from '@/api/team-members/teamMembers.api.service';
 import { teamManagementApiService } from '@/api/team-management/team-management.api.service';
-import { toggleUpdateMemberDrawer } from '../../features/settings/member/memberSlice';
+import { setUpdateMemberDrawerOpen } from '../../features/settings/member/memberSlice';
 import { formatDateTimeWithLocale } from '@/utils/format-date-time-with-locale';
 import { calculateTimeDifference } from '@/utils/calculate-time-difference';
 import { IJobTitle } from '@/types/job.types';
@@ -63,6 +63,8 @@ type UpdateMemberDrawerProps = {
     teamLeadName: string | null
   ) => void;
   onManageTimeOff?: (member: { id: string; name: string; email?: string }) => void;
+  /** Called after a successful save, for fields without an inline update callback. */
+  onSaved?: () => void;
   initialRoleName?: string;
   /** When editing from a project Members tab, scopes Manage members checks. */
   projectId?: string | null;
@@ -78,6 +80,7 @@ const UpdateMemberDrawer = ({
   onJobTitleUpdate,
   onTeamLeadUpdate,
   onManageTimeOff,
+  onSaved,
   initialRoleName,
   projectId,
   allowProjectMemberManage = false,
@@ -89,6 +92,8 @@ const UpdateMemberDrawer = ({
 
   const { token } = theme.useToken();
   const [loading, setLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const saveRequestIdRef = useRef(0);
   const [resending, setResending] = useState(false);
   const [resentSuccess, setResentSuccess] = useState(false);
   const [jobTitles, setJobTitles] = useState<IJobTitle[]>([]);
@@ -260,16 +265,36 @@ const UpdateMemberDrawer = ({
     }
   }, [selectedMemberId, projectId]);
 
-  const handleFormSubmit = async (values: any) => {
-    if (!selectedMemberId || !teamMember?.email) return;
-    const accessValue = form.getFieldValue('access') ?? values.access;
-    const trimmedName = (values.name || '').trim();
+ const handleFormSubmit = async (values: any) => {
+  if (!selectedMemberId || !teamMember?.email || saving) return;
 
-    try {
-      if (trimmedName && trimmedName !== teamMember.name) {
+  const accessValue = form.getFieldValue('access') ?? values.access;
+  const trimmedName = (values.name || '').trim();
+
+  const departmentId: string | null =
+    form.getFieldValue('departmentId') ?? null;
+
+  const practiceId: string | null =
+    form.getFieldValue('practiceId') ?? null;
+
+  const submittedValues = {
+    name: trimmedName,
+    jobTitle: values.jobTitle ?? form.getFieldValue('jobTitle') ?? null,
+    departmentId: values.departmentId ?? departmentId,
+    practiceId: values.practiceId ?? practiceId,
+    access: accessValue,
+    manager: values.manager ?? form.getFieldValue('manager') ?? null,
+  };
+
+  const requestId = ++saveRequestIdRef.current;
+
+  try {
+    setSaving(true);
+
+      if (submittedValues.name && submittedValues.name !== teamMember.name) {
         const nameResponse = await teamMembersApiService.updateMemberName(
           selectedMemberId,
-          trimmedName,
+          submittedValues.name,
           projectId
         );
 
@@ -281,20 +306,22 @@ const UpdateMemberDrawer = ({
       // For any user editing their own details, protect role/admin fields
       // and only update basic details (job title, department, practice).
       // Project Manage members also cannot elevate team roles.
-      if (isOwnAccount || (allowProjectMemberManage && !canEditRole)) {
-        const currentJobTitle = teamMember?.job_title;
-        const newJobTitle = form.getFieldValue('jobTitle');
-        const newDepartmentId = form.getFieldValue('departmentId');
-        const newPracticeId = form.getFieldValue('practiceId');
-        const basicInfoChanged =
-          newJobTitle !== currentJobTitle ||
-          newDepartmentId !== teamMember?.department_id ||
-          newPracticeId !== teamMember?.practice_id;
+     if (isOwnAccount || (allowProjectMemberManage && !canEditRole)) {
+  const currentJobTitle = teamMember?.job_title;
+
+  const newJobTitle = submittedValues.jobTitle;
+  const newDepartmentId = submittedValues.departmentId;
+  const newPracticeId = submittedValues.practiceId;
+
+  const basicInfoChanged =
+    newJobTitle !== currentJobTitle ||
+    newDepartmentId !== (teamMember?.department_id ?? null) ||
+    newPracticeId !== (teamMember?.practice_id ?? null);
         if (basicInfoChanged) {
           const body: ITeamMemberCreateRequest = {
             job_title: newJobTitle,
-            department_id: newDepartmentId,
-            practice_id: newPracticeId,
+            department_id: departmentId,
+            practice_id: practiceId,
             emails: [teamMember.email],
             is_admin: Boolean(teamMember.is_admin || teamMember.role_name === ROLE_NAMES.ADMIN),
             role_name: teamMember.role_name || ROLE_NAMES.MEMBER,
@@ -305,21 +332,21 @@ const UpdateMemberDrawer = ({
           }
         }
       } else {
-        const body: ITeamMemberCreateRequest = {
-          job_title: form.getFieldValue('jobTitle'),
-          department_id: form.getFieldValue('departmentId'),
-          practice_id: form.getFieldValue('practiceId'),
-          emails: [teamMember.email],
-          is_admin: accessValue === 'admin' || accessValue === 'owner',
-          role_name:
-            accessValue === 'owner'
-              ? ROLE_NAMES.OWNER
-              : accessValue === 'team-lead'
-                ? ROLE_NAMES.TEAM_LEAD
-                : accessValue === 'admin'
-                  ? ROLE_NAMES.ADMIN
-                  : ROLE_NAMES.MEMBER,
-        };
+       const body: ITeamMemberCreateRequest = {
+  job_title: submittedValues.jobTitle,
+  department_id: submittedValues.departmentId,
+  practice_id: submittedValues.practiceId,
+  emails: [teamMember.email],
+  is_admin: accessValue === 'admin' || accessValue === 'owner',
+  role_name:
+    accessValue === 'owner'
+      ? ROLE_NAMES.OWNER
+      : accessValue === 'team-lead'
+        ? ROLE_NAMES.TEAM_LEAD
+        : accessValue === 'admin'
+          ? ROLE_NAMES.ADMIN
+          : ROLE_NAMES.MEMBER,
+};
 
         const res = await teamMembersApiService.update(selectedMemberId, body, projectId);
         if (!res.done) {
@@ -328,7 +355,7 @@ const UpdateMemberDrawer = ({
       }
 
       const currentManagerId = teamMember?.reports_to_member_id;
-      const newManagerId = values.manager;
+      const newManagerId = submittedValues.manager;
 
       // Handle team lead assignment changes only when managing another member
       if (!isOwnAccount && currentManagerId !== newManagerId) {
@@ -343,14 +370,11 @@ const UpdateMemberDrawer = ({
         }
       }
 
-      const selectedJobTitleId = form.getFieldValue('jobTitle');
+      const selectedJobTitleId = submittedValues.jobTitle;
       const resolvedJobTitle =
         jobTitles.find(j => j.id === selectedJobTitleId)?.name ?? selectedJobTitleId ?? '';
 
-      form.resetFields();
-      setSelectedJobTitle(null);
-      dispatch(toggleUpdateMemberDrawer());
-      const resolvedName = trimmedName || teamMember.name || '';
+      const resolvedName = submittedValues.name || teamMember.name || '';
 
       const newRoleName =
         accessValue === 'owner'
@@ -361,21 +385,56 @@ const UpdateMemberDrawer = ({
               ? 'Admin'
               : 'Member';
 
+      const savedJobTitle = submittedValues.jobTitle;
+      const savedDepartmentId = submittedValues.departmentId;
+      const savedPracticeId = submittedValues.practiceId;
+      const savedManager = submittedValues.manager;
+      form.setFieldsValue({
+        name: resolvedName,
+        jobTitle: savedJobTitle,
+        departmentId: savedDepartmentId,
+        practiceId: savedPracticeId,
+        ...(accessValue != null && { access: accessValue }),
+        manager: savedManager,
+      });
+
       onNameUpdate?.(selectedMemberId, resolvedName);
       if (!isOwnAccount) {
         onRoleUpdate?.(selectedMemberId, newRoleName);
       }
       onJobTitleUpdate?.(selectedMemberId, resolvedJobTitle);
-      setTeamMember(prev => (prev ? { ...prev, name: resolvedName } : prev));
+      onSaved?.();
+      setTeamMember(prev =>
+        prev
+          ? {
+            ...prev,
+            name: resolvedName,
+            job_title: savedJobTitle ?? undefined,
+            department_id: savedDepartmentId ?? undefined,
+            practice_id: savedPracticeId ?? undefined,
+            role_name: isOwnAccount ? prev.role_name : newRoleName,
+            reports_to_member_id: isOwnAccount
+              ? prev.reports_to_member_id
+              : savedManager ?? undefined,
+          }
+          : prev
+      );
+      setSelectedJobTitle(null);
+      dispatch(setUpdateMemberDrawerOpen(false));
 
       const authorizeResponse = await authApiService.verify();
-      if (authorizeResponse.authenticated) {
+
+      if (requestId === saveRequestIdRef.current && authorizeResponse.authenticated) {
         setSession(authorizeResponse.user);
         dispatch(setUser(authorizeResponse.user));
       }
     } catch (error) {
       logger.error('Error updating member:', error);
       message.error(t('updateError'));
+    } finally {
+      if (requestId === saveRequestIdRef.current) {
+        setSaving(false);
+      }
     }
   };
 
@@ -487,7 +546,7 @@ const UpdateMemberDrawer = ({
       }
       open={isDrawerOpen}
       onClose={() => {
-        dispatch(toggleUpdateMemberDrawer());
+        dispatch(setUpdateMemberDrawerOpen(false));
         setTeamMember(null);
         form.resetFields();
         setResentSuccess(false);
@@ -497,7 +556,7 @@ const UpdateMemberDrawer = ({
       loading={loading}
       destroyOnHidden
     >
-      <Form form={form} onFinish={handleFormSubmit} layout="vertical">
+      <Form form={form} onFinish={handleFormSubmit} layout="vertical" disabled={saving}>
         <Form.Item
           label={t('nameColumn', { defaultValue: 'Name' })}
           name="name"
@@ -516,7 +575,7 @@ const UpdateMemberDrawer = ({
             placeholder={t('memberNamePlaceholder', {
               defaultValue: 'Enter member name',
             })}
-            disabled={!canEditMemberDetails}
+            disabled={saving || !canEditMemberDetails}
           />
         </Form.Item>
 
@@ -532,7 +591,7 @@ const UpdateMemberDrawer = ({
               defaultValue: 'Select or search job title (Optional)',
             })}
             showSearch
-            disabled={!canEditMemberDetails}
+            disabled={saving || !canEditMemberDetails}
             filterOption={(input, option) =>
               String(option?.children || option?.label || '')
                 .toLowerCase()
@@ -617,7 +676,7 @@ const UpdateMemberDrawer = ({
             size="middle"
             placeholder={t('departmentPlaceholder', { defaultValue: 'Select department' })}
             showSearch
-            disabled={!canEditMemberDetails}
+            disabled={saving || !canEditMemberDetails}
             filterOption={(input, option) =>
               (option?.label as string)?.toLowerCase().includes(input.toLowerCase())
             }
@@ -639,7 +698,7 @@ const UpdateMemberDrawer = ({
             size="middle"
             placeholder={t('practicePlaceholder', { defaultValue: 'Select practice' })}
             showSearch
-            disabled={!canEditMemberDetails}
+            disabled={saving || !canEditMemberDetails}
             filterOption={(input, option) =>
               (option?.label as string)?.toLowerCase().includes(input.toLowerCase())
             }
@@ -662,7 +721,7 @@ const UpdateMemberDrawer = ({
             rules={[{ required: true }]}
           >
             <Select
-              disabled={!canEditRole}
+              disabled={saving || !canEditRole}
               options={translatedRoleOptions}
               optionRender={option => (
                 <Flex vertical gap={2} style={{ whiteSpace: 'normal', lineHeight: 1.4 }}>
@@ -700,7 +759,7 @@ const UpdateMemberDrawer = ({
               allowClear
               placeholder={t('selectManagerPlaceholder', { defaultValue: 'Select a Team Lead as manager' })}
               loading={loadingTeamLeads}
-              disabled={!canEditManager}
+              disabled={saving || !canEditManager}
               showSearch
               filterOption={(input, option) =>
                 (option?.label as string)?.toLowerCase().includes(input.toLowerCase())
@@ -728,7 +787,8 @@ const UpdateMemberDrawer = ({
               type="primary"
               style={{ width: '100%' }}
               htmlType="submit"
-              disabled={!canEditMemberDetails}
+              loading={saving}
+              disabled={saving || !canEditMemberDetails}
             >
               {t('updateButton', { defaultValue: 'Save Changes' })}
             </Button>

@@ -1,3 +1,4 @@
+import { PoolClient } from "pg";
 import db from "../config/db";
 import { log_error } from "./utils";
 import { normalizeTeamRoleName, TEAM_ROLE_NAMES } from "./team-permissions";
@@ -133,9 +134,11 @@ export async function getVisibleProjectIds(userId: string | undefined, teamId: s
 /** Role and membership for a user on one project. */
 export async function getProjectRoleContext(
   userId: string,
-  projectId: string
+  projectId: string,
+  client?: PoolClient
 ): Promise<IProjectRoleContext | null> {
-  const result = await db.query(`${ROLE_CONTEXT_SELECT} WHERE p.id = $2 LIMIT 1`, [userId, projectId]);
+  const query = client ? client.query.bind(client) : db.query.bind(db);
+  const result = await query(`${ROLE_CONTEXT_SELECT} WHERE p.id = $2 LIMIT 1`, [userId, projectId]);
   return result.rows[0] ? toRoleContext(result.rows[0]) : null;
 }
 
@@ -154,7 +157,8 @@ export async function getProjectRoleContextForTask(
 /** Permissions from the list that the role actually holds on this project. */
 const getGrantedPermissions = async (
   context: IProjectRoleContext,
-  permissions: ProjectRolePermission[]
+  permissions: ProjectRolePermission[],
+  client?: PoolClient
 ): Promise<ProjectRolePermission[]> => {
   if (context.roleName === TEAM_ROLE_NAMES.OWNER || context.roleName === TEAM_ROLE_NAMES.ADMIN) {
     return permissions;
@@ -167,7 +171,7 @@ const getGrantedPermissions = async (
   const roles = context.assignedRoles.length ? context.assignedRoles : [context.roleName];
   const requested = [...new Set([...permissions, PROJECT_ROLE_PERMISSIONS.VIEW_PROJECT])];
   const grants = await Promise.all(roles.map(role =>
-    getProjectSchemeRoleGrants(context.teamId, context.projectId, role, requested)
+    getProjectSchemeRoleGrants(context.teamId, context.projectId, role, requested, client)
   ));
   const granted = new Set(grants.flat());
   if (!granted.has(PROJECT_ROLE_PERMISSIONS.VIEW_PROJECT)) return [];
@@ -179,19 +183,21 @@ const getGrantedPermissions = async (
 export async function getProjectRolePermissions(
   userId: string,
   projectId: string,
-  permissions: ProjectRolePermission[]
+  permissions: ProjectRolePermission[],
+  client?: PoolClient
 ): Promise<ProjectRolePermission[]> {
-  const context = await getProjectRoleContext(userId, projectId);
-  return context ? getGrantedPermissions(context, permissions) : [];
+  const context = await getProjectRoleContext(userId, projectId, client);
+  return context ? getGrantedPermissions(context, permissions, client) : [];
 }
 
 /** Checks one permission against an already loaded project role context. */
 const checkContextPermission = async (
   context: IProjectRoleContext | null,
-  permission: ProjectRolePermission
+  permission: ProjectRolePermission,
+  client?: PoolClient
 ): Promise<IProjectRolePermissionResult> => {
   if (!context) return { allowed: false, roleName: null };
-  const granted = await getGrantedPermissions(context, [permission]);
+  const granted = await getGrantedPermissions(context, [permission], client);
   return { allowed: granted.includes(permission), roleName: context.roleName };
 };
 
@@ -199,10 +205,11 @@ const checkContextPermission = async (
 export async function checkProjectRolePermission(
   userId: string | null | undefined,
   projectId: string | null | undefined,
-  permission: ProjectRolePermission
+  permission: ProjectRolePermission,
+  client?: PoolClient
 ): Promise<IProjectRolePermissionResult> {
   if (!userId || !projectId) return { allowed: false, roleName: null };
-  return checkContextPermission(await getProjectRoleContext(userId, projectId), permission);
+  return checkContextPermission(await getProjectRoleContext(userId, projectId, client), permission, client);
 }
 
 /** Whether the user holds one project-role permission on a task's project. */

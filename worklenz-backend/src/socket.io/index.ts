@@ -1,3 +1,5 @@
+import { guardMemberSocketWrites } from "./member-write-guard";
+import { guardSocketTeamScope } from "./team-scope-guard";
 import { Socket } from "socket.io";
 import { on_login } from "./commands/on-connect";
 import { on_create_label } from "./commands/on-create-label";
@@ -12,7 +14,7 @@ import { on_task_priority_change } from "./commands/on-task-priority-change";
 import { on_task_status_change } from "./commands/on-task-status-change";
 import { on_task_start_date_change } from "./commands/on-task-start-date-change";
 import { SocketEvents } from "./events";
-import { log } from "./util";
+import { getLoggedInUserIdFromSocket, log } from "./util";
 import { on_time_estimation_change } from "./commands/on-time-estimation-change";
 import { on_task_description_change } from "./commands/on-task-description-change";
 import { on_get_task_progress } from "./commands/on-get-task-progress";
@@ -27,6 +29,7 @@ import { on_roadmap_sort_order_change } from "./commands/on-roadmap-sort-order-c
 import { on_phase_start_date_change } from "./commands/on-phase-start-date-change";
 import { on_phase_end_date_change } from "./commands/on-phase-end-date-change";
 import { on_join_or_leave_reporting_room } from "./commands/on-join-or-leave-reporting-room";
+import { on_join_or_leave_document_room } from "./commands/on-join-or-leave-document-room";
 import { on_project_health_change } from "./commands/on-project-health-change";
 import { on_project_start_date_change } from "./commands/on-project-start-date-change";
 import { on_project_end_date_change } from "./commands/on-project-end-date-change";
@@ -74,8 +77,15 @@ import { CLIENT_PORTAL_SOCKET } from "./client-portal-room";
 
 export function register(io: any, socket: Socket) {
   log(socket.id, "client registered");
+  socket.use(guardSocketTeamScope(socket));
+  socket.use(guardMemberSocketWrites(socket));
 
-  socket.on(SocketEvents.LOGIN.toString(), id => on_login(io, socket, id));
+
+  // Bind the socket to the session user; never trust an id sent by the client
+  socket.on(SocketEvents.LOGIN.toString(), () => {
+    const id = getLoggedInUserIdFromSocket(socket);
+    if (id) void on_login(io, socket, id);
+  });
   socket.on(SocketEvents.QUICK_TASK.toString(), (data, acknowledge) => on_quick_task(io, socket, data, acknowledge));
   socket.on(SocketEvents.QUICK_ASSIGNEES_UPDATE.toString(), data => on_quick_assign_or_remove(io, socket, data));
   socket.on(SocketEvents.TASK_STATUS_CHANGE.toString(), data => on_task_status_change(io, socket, data));
@@ -93,6 +103,7 @@ export function register(io: any, socket: Socket) {
   socket.on(SocketEvents.TASK_SORT_ORDER_CHANGE.toString(), data => on_task_sort_order_change(io, socket, data));
   socket.on(SocketEvents.JOIN_OR_LEAVE_PROJECT_ROOM.toString(), data => on_join_or_leave_project_room(io, socket, data));
   socket.on(SocketEvents.JOIN_OR_LEAVE_REPORTING_ROOM.toString(), data => on_join_or_leave_reporting_room(io, socket, data));
+  socket.on(SocketEvents.JOIN_OR_LEAVE_DOCUMENT_ROOM.toString(), data => on_join_or_leave_document_room(io, socket, data));
   socket.on(SocketEvents.TASK_SUBSCRIBERS_CHANGE.toString(), data => on_task_subscriber_change(io, socket, data));
   socket.on(SocketEvents.PROJECT_SUBSCRIBERS_CHANGE.toString(), data => on_project_subscriber_change(io, socket, data));
   socket.on(SocketEvents.TASK_PHASE_CHANGE.toString(), data => on_task_phase_change(io, socket, data));

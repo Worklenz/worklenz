@@ -17,7 +17,9 @@
     "selectNotificationsPlaceholder": "选择通知类型...",
     "refresh": "刷新",
     "addButton": "添加集成",
-    "inviteBotTip": "提示：请确保首先邀请 @Worklenz 机器人到您的 Slack 频道！"
+    "inviteBotTip": "提示：请确保首先邀请 @Worklenz 机器人到您的 Slack 频道！",
+    "editTitle": "编辑 Slack 频道",
+    "saveButton": "保存"
   },
   "teams": {
     "title": "微软团队",
@@ -44,12 +46,26 @@
   },
   "messages": {
     "integrationAdded": "Slack 集成添加成功！",
-    "channelsRefreshed": "频道刷新成功"
+    "channelsRefreshed": "频道刷新成功",
+    "channelUpdated": "Slack 频道已更新"
   },
   "errors": {
     "loadChannelsFailed": "加载频道失败",
     "refreshChannelsFailed": "刷新频道失败",
     "addIntegrationFailed": "添加集成失败"
   },
-  "businessPlan": "商业"
+  "businessPlan": "商业",
+  "center": {
+    "title": "集成中心",
+    "teamScope": "团队集成。项目专用选项位于项目集成菜单中。",
+    "projectTitle": "集成 · {{project}}",
+    "loadError": "无法加载集成中心。请刷新页面重试。",
+    "reloadPage": "刷新页面"
+  },
+  "buttonLabel": "集成",
+  "oauth": {
+    "connected": "集成已连接",
+    "cancelled": "连接已取消",
+    "failed": "无法完成连接，请重试。"
+  }
 }

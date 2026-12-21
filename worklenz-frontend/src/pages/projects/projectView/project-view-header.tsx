@@ -14,7 +14,6 @@ import {
   ImportOutlined,
   SaveOutlined,
   SettingOutlined,
-  SyncOutlined,
   UsergroupAddOutlined,
 } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
@@ -67,7 +66,13 @@ import { addTaskCardToTheTop, fetchBoardTaskGroups } from '@/features/board/boar
 import { fetchPhasesByProjectId } from '@/features/projects/singleProject/phase/phases.slice';
 import { fetchEnhancedKanbanGroups } from '@/features/enhanced-kanban/enhanced-kanban.slice';
 import { fetchProjectReleases } from '@/features/projects/singleProject/releases/releases.slice';
-import { fetchTasksV3, setLoading } from '@/features/task-management/task-management.slice';
+import {
+  fetchTasksV3,
+  setIncludeArchived,
+  setLoading,
+} from '@/features/task-management/task-management.slice';
+import type { RootState } from '@/app/store';
+import { useStore } from 'react-redux';
 import { fetchStatuses } from '@/features/taskAttributes/taskStatusSlice';
 import { isFreeUser } from '@/utils/subscription-utils';
 import { ProjectIntegrationsButton } from '@/components/projects/integrations/ProjectIntegrationsButton';
@@ -75,6 +80,7 @@ import useTaskCreationPermission from '@/hooks/useTaskCreationPermission';
 import { isUserGuest } from '@/lib/project/project-view-guest';
 import { getImportProgress } from '@/api/imports';
 import styles from './project-view-header.module.css';
+import RefreshButton from '@/components/common/refresh-button/RefreshButton';
 
 const CSV_IMPORT_SOURCE = { key: 'csv', label: 'CSV', icon: null };
 const ImportSourceModal = lazy(() => import('@/pages/settings/import-export/ImportSourceModal'));
@@ -93,6 +99,7 @@ const ProjectViewHeader = memo(() => {
 
   const { socket } = useSocket();
 
+  const reduxStore = useStore<RootState>();
   const selectedProject = useAppSelector(state => state.projectReducer.project);
   const projectId = useAppSelector(state => state.projectReducer.projectId);
   const groupBy = useAppSelector(state => state.taskReducer.groupBy);
@@ -146,6 +153,26 @@ const ProjectViewHeader = memo(() => {
             ]);
             dispatch(setRefreshTimestamp());
             break;
+          case 'sprints': {
+            // Load phases first so completed-sprint status is known before
+            // deciding include_archived for the task fetch.
+            await Promise.allSettled([
+              projectPromise,
+              dispatch(fetchPhasesByProjectId(projectId)).unwrap(),
+            ]);
+            const { taskReducer, phaseReducer } = reduxStore.getState();
+            const selectedPhaseIds = taskReducer.phases;
+            const needsArchived = phaseReducer.phaseList.some(
+              phase =>
+                !!phase.id &&
+                selectedPhaseIds.includes(phase.id) &&
+                phase.sprint_status === 'completed'
+            );
+            dispatch(setIncludeArchived(needsArchived));
+            await Promise.allSettled([dispatch(fetchTasksV3(projectId)).unwrap()]);
+            dispatch(setRefreshTimestamp());
+            break;
+          }
           case 'workload':
           case 'roadmap':
           case 'finance':
@@ -170,7 +197,7 @@ const ProjectViewHeader = memo(() => {
     };
 
     run();
-  }, [dispatch, projectId, tab]);
+  }, [dispatch, projectId, reduxStore, tab]);
   const handleSubscribe = useCallback(() => {
     if (!selectedProject?.id || !socket || subscriptionLoading) return;
 
@@ -290,7 +317,7 @@ const ProjectViewHeader = memo(() => {
 
   const handleImportTaskTemplate = useCallback(() => {
     if (isFreeUser(currentSession)) {
-      dispatch(toggleUpgradeModal());
+      dispatch(toggleUpgradeModal('project_view_header'));
     } else {
       dispatch(setImportTaskTemplateDrawerOpen(true));
     }
@@ -352,7 +379,7 @@ const ProjectViewHeader = memo(() => {
 
   const handleSaveAsTemplate = useCallback(() => {
     if (isFreeUser(currentSession)) {
-      dispatch(toggleUpgradeModal());
+      dispatch(toggleUpgradeModal('project_view_header'));
     } else {
       dispatch(openSaveAsTemplateDrawer());
     }
@@ -606,12 +633,13 @@ const ProjectViewHeader = memo(() => {
 
     if ((isOwnerOrAdmin || isProjectManager) && !isGuest) {
       actions.push(
-        <div key="integrations" className={styles.actionButton}>
-          <ProjectIntegrationsButton
-            projectId={selectedProject?.id || ''}
-            projectName={decodeHtmlEntities(selectedProject?.name)}
-          />
-        </div>
+        <ProjectIntegrationsButton
+          key="integrations"
+          className={styles.subscribeButton}
+          labelClassName={styles.buttonLabel}
+          projectId={selectedProject?.id || ''}
+          projectName={decodeHtmlEntities(selectedProject?.name)}
+        />
       );
     }
 
@@ -775,13 +803,11 @@ const ProjectViewHeader = memo(() => {
 
   const actionControls = (
     <Flex gap={4} align="center" className={styles.actionsSection}>
-      <Tooltip title={t('refreshTooltip', { defaultValue: 'Refresh project data' })}>
-        <Button
-          shape="circle"
-          icon={<SyncOutlined spin={projectTasksFetching} />}
-          onClick={handleRefresh}
-        />
-      </Tooltip>
+      <RefreshButton
+        label={t('refreshTooltip', { defaultValue: 'Refresh project data' })}
+        isRefreshing={projectTasksFetching}
+        onClick={handleRefresh}
+      />
       {headerActions}
     </Flex>
   );

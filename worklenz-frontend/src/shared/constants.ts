@@ -305,15 +305,11 @@ export const IconsMap: { [x: string]: string } = {
   zip: 'zip.png',
 };
 
-// Builds the legacy `dates` string the duration consumers parse: a JS Date
-// string, or "<start> - <end>" for ranges. Dates are built from the local
-// calendar day (dayjs parses 'YYYY-MM-DD' as local midnight) — `new Date('YYYY-MM-DD')`
-// would parse as UTC and shift the day for viewers west of Greenwich.
+// Builds calendar-date `dates` strings (`YYYY-MM-DD`, or `<from> - <to>`).
 const toDurationDates = (preset: DatePresetKey, singleDay = false): string => {
   const range = getDatePresetRange(preset);
   if (!range) return '';
-  const start = dayjs(range.from).toDate().toString();
-  return singleDay ? start : `${start} - ${dayjs(range.to).toDate().toString()}`;
+  return singleDay ? range.from : `${range.from} - ${range.to}`;
 };
 
 export const durations: IRPTDuration[] = [

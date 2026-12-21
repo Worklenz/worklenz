@@ -23,11 +23,13 @@ import {
 } from '@/types/project/project-documents.types';
 
 import DocsEditor from './DocsEditor';
+import { DocsPageActions } from './DocsPageActions';
 import DocsSidebar from './docs-sidebar';
 import { mentionStore } from './mention-store';
 import { useDocsFavorites } from './use-docs-favorites';
 import { useDocsAutosave } from './use-docs-autosave';
 import { useDocsSearchReplace } from './docs-search-guard';
+import { useDocumentRealtimeUpdates } from './use-document-realtime-updates';
 
 const ProjectViewDocsContent = () => {
   const { t } = useTranslation('project-view-docs');
@@ -112,7 +114,7 @@ const ProjectViewDocsContent = () => {
     setConflictDocument(document);
   }, []);
 
-  const { saveState, schedule, flush, retry, markClean, touchSaved } = useDocsAutosave(handleSaved, handleConflict);
+  const { saveState, schedule, flush, retry, markClean, touchSaved, hasUnsaved, settled } = useDocsAutosave(handleSaved, handleConflict);
   const markCleanRef = useRef(markClean);
   markCleanRef.current = markClean;
 
@@ -253,6 +255,19 @@ const ProjectViewDocsContent = () => {
     };
   }, [socket]);
 
+  useDocumentRealtimeUpdates(active?.id || null, {
+    getKnownUpdatedAt: () => activeRef.current?.updated_at,
+    settled,
+    isClean: () => !hasUnsaved(),
+    onApply: document => {
+      applyDocument(document, markCleanRef.current);
+      // The editor only reads `content` on mount, so remount it to show the remote body.
+      setReloadToken(value => value + 1);
+    },
+    onConflict: setConflictDocument,
+    onDeleted: () => message.warning(t('pageDeletedByOther', { defaultValue: 'This page was deleted by someone else' })),
+  });
+
   const handleTitleChange = (value: string) => {
     setTitle(value);
     if (!active || conflictDocument) return;
@@ -363,6 +378,32 @@ const ProjectViewDocsContent = () => {
     } catch {
       message.error(t('actionFailed', { defaultValue: "Couldn't duplicate the page" }));
     }
+  };
+
+  const beforeMove = async () => {
+    const flushed = await flush();
+    if (flushed === 'titleRequired') {
+      message.warning(t('titleRequiredToSave', { defaultValue: 'Add a title to save' }));
+    }
+    return flushed === 'saved' || flushed === 'idle';
+  };
+
+  // A moved page leaves this project together with its subpages.
+  const handleMoved = async (document: IProjectDocument, movedIds: string[]) => {
+    const moved = new Set(movedIds);
+    const remaining = pages.filter(page => !moved.has(page.id));
+    markClean(document);
+    setPages(remaining);
+    setActive(null);
+    activeRef.current = null;
+    mentionStore.set(EMPTY_MENTIONS);
+    message.success(t('pageMoved', { defaultValue: 'Page moved' }));
+    if (remaining[0]) await openDocument(remaining[0].id);
+    else writeDocParam(null);
+  };
+
+  const handleSharedChange = (documentId: string, shared: boolean) => {
+    setActive(current => (current?.id === documentId ? { ...current, is_shared: shared } : current));
   };
 
   const handleDelete = (id: string) => {
@@ -485,6 +526,21 @@ const ProjectViewDocsContent = () => {
             isFavoriteDisabled={favorites.loading || favorites.hasError || favorites.pending.has(active.id)}
             onToggleFavorite={() => handleToggleFavorite(active.id)}
             projectId={projectId}
+            headerActions={
+              <DocsPageActions
+                document={active}
+                pages={pages}
+                beforeMove={beforeMove}
+                onMoved={(document, movedIds) => {
+                  void handleMoved(document, movedIds);
+                }}
+                onSharedChange={handleSharedChange}
+                onRestored={document => {
+                  applyDocument(document, markClean);
+                  setReloadToken(value => value + 1);
+                }}
+              />
+            }
             title={title}
             content={content}
             saveState={conflictDocument ? 'conflict' : saveState}
@@ -510,7 +566,7 @@ const ProjectViewDocs = () => {
     <Result
       title={t('proRequired', { defaultValue: 'Pro plan required' })}
       subTitle={t('docsProRequired', { defaultValue: 'Project Docs are available on the Pro plan and above.' })}
-      extra={<Button type="primary" onClick={() => dispatch(openUpgradeModal('default'))}>{t('upgrade', { defaultValue: 'Upgrade plan' })}</Button>}
+      extra={<Button type="primary" onClick={() => dispatch(openUpgradeModal('default', 'project_view_docs'))}>{t('upgrade', { defaultValue: 'Upgrade plan' })}</Button>}
     />
   );
 };

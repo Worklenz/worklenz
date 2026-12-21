@@ -67,3 +67,11 @@ dist-sdk
 keys/*.p8
 
 debug.json
+
+# Development-only helper scripts that bypass OAuth / touch the live database directly.
+# These must never run against staging or production, so they are not committed.
+scripts/mcp-dev-connection.js
+scripts/dev/
+
+# Local developer documentation (setup notes, testing guides, internal references).
+docs/mcp/

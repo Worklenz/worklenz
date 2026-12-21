@@ -323,7 +323,8 @@
     "enterColumnName": "Inserisci il nome della colonna",
     "clickToEdit": "Fare clic per modificare il nome della colonna",
     "columnSettings": "Impostazioni della colonna",
-    "textPlaceholder": "Inserisci il testo"
+    "textPlaceholder": "Inserisci il testo",
+    "upgradeToUnlock": "Passa a Business per sbloccare questo campo personalizzato"
   },
   "indicators": {
     "tooltips": {

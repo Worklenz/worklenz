@@ -2,6 +2,14 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <!-- A shared document's address carries its access token: no URL may leave in a Referer
+         header, including the font and script requests made while this page is still parsing. -->
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <script>
+      if (/^\/docs\/share\//i.test(window.location.pathname)) {
+        document.write('<meta name="referrer" content="no-referrer" />');
+      }
+    </script>
     <link rel="icon" href="./favicon.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#2b2b2b" />

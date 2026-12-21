@@ -1,4 +1,3 @@
-import RateCardSettings from '@/pages/settings/rate-card-settings/RateCardSettings';
 import {
   AppstoreOutlined,
   BankOutlined,
@@ -21,10 +20,11 @@ import {
   UsergroupAddOutlined,
   QuestionCircleOutlined,
 } from '@/shared/antd-imports';
-import { MobileOutlined, SwapOutlined } from '@ant-design/icons';
+import { MobileOutlined, RobotOutlined, SwapOutlined } from '@ant-design/icons';
+import { getAddonSlotItems } from '@/addons/addon-slots';
 import React, { ReactNode, lazy } from 'react';
 import { ILocalSession } from '@/types/auth/local-session.types';
-import { canUseFeature } from '@/utils/subscription-utils';
+import { canUseFeature, isSelfHostedSession } from '@/utils/subscription-utils';
 const ProfileSettings = lazy(() => import('../../pages/settings/profile/profile-settings'));
 const NotificationsSettings = lazy(
   () => import('../../pages/settings/notifications/notifications-settings')
@@ -46,7 +46,7 @@ const TaskTemplatesSettings = lazy(
   () => import('@/pages/settings/task-templates/task-templates-settings')
 );
 const TeamMembersSettings = lazy(
-  () => import('@/pages/settings/team-members/team-members-settings')
+  () => import('@/pages/settings/team-members/TeamMembersSettings')
 );
 const GuestMembersSettings = lazy(
   () => import('@/pages/settings/guest-members/guest-members-settings')
@@ -65,6 +65,9 @@ const IntegrationsSettings = lazy(
 const MobileAppSettings = lazy(
   () => import('@/pages/settings/mobile-app/mobile-app-settings')
 );
+const AiAssistantsSettings = lazy(
+  () => import('@/pages/settings/ai-assistants/AiAssistantsSettings')
+);
 const ConfigurationSettings = lazy(
   () => import('@/pages/settings/configuration/configuration-settings')
 );
@@ -73,6 +76,9 @@ const OrganizationCurrencySettings = lazy(
 );
 
 const HelpSettings = lazy(() => import('@/pages/settings/help/help-settings'));
+const RateCardSettings = lazy(
+  () => import('@/pages/settings/rate-card-settings/RateCardSettings')
+);
 
 // type of menu item in settings sidebar
 type SettingMenuItem = {
@@ -89,8 +95,22 @@ type SettingMenuItem = {
   /** Registry feature the plan must grant for the item to be listed. */
   requiredFeature?: string;
   showInSidebar?: boolean;
+  /** Hidden on self-hosted deployments, where the feature does not exist. */
+  cloudOnly?: boolean;
 };
 // settings all element items use for sidebar and routes
+const addonSettingsItems: SettingMenuItem[] = getAddonSlotItems('settingsPages').map(item => ({
+  key: item.key,
+  name: item.labelKey ?? item.key,
+  defaultValue: item.defaultLabel ?? item.key,
+  endpoint: item.path ?? item.key,
+  groupKey: item.groupKey ?? 'financial-billing',
+  groupDefaultValue: item.groupDefaultLabel ?? 'Financial & Billing',
+  icon: item.icon,
+  element: item.component ? React.createElement(item.component) : null,
+  adminOnly: item.adminOnly ?? true,
+}));
+
 export const settingsItems: SettingMenuItem[] = [
   // Available for everyone
   {
@@ -152,6 +172,18 @@ export const settingsItems: SettingMenuItem[] = [
     groupDefaultValue: 'Account & Personal',
     icon: React.createElement(MobileOutlined),
     element: React.createElement(MobileAppSettings),
+    // Not offered to self-hosted deployments.
+    cloudOnly: true,
+  },
+  {
+    key: 'ai-assistants',
+    name: 'ai-assistants',
+    defaultValue: 'AI Assistants',
+    endpoint: 'ai-assistants',
+    groupKey: 'account-personal',
+    groupDefaultValue: 'Account & Personal',
+    icon: React.createElement(RobotOutlined),
+    element: React.createElement(AiAssistantsSettings),
   },
   // Admin only items
   {
@@ -341,6 +373,7 @@ export const settingsItems: SettingMenuItem[] = [
     icon: React.createElement(QuestionCircleOutlined),
     element: React.createElement(HelpSettings),
   },
+  ...addonSettingsItems,
   // Danger zone - always at the bottom
   {
     key: 'account-deletion',
@@ -356,7 +389,11 @@ export const settingsItems: SettingMenuItem[] = [
 ];
 
 export const getAccessibleSettings = (isAdmin: boolean, session: ILocalSession | null) => {
+  const isSelfHosted = isSelfHostedSession(session);
+
   return settingsItems.filter(item => {
+    if (item.cloudOnly && isSelfHosted) return false;
+
     // Check admin requirement
     if (item.adminOnly && !isAdmin) {
       return false;

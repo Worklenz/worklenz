@@ -11,7 +11,7 @@ interface ReportingState {
 }
 
 const initialState: ReportingState = {
-  includeArchivedProjects: false,
+  includeArchivedProjects: true,
   selectedProjectIds: [],
   selectedTeamIds: [],
   showOverViewTeamDrawer: false,

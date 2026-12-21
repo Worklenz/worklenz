@@ -260,7 +260,7 @@ const TaskDrawerCustomFields = ({
     if (!canAddCustomColumn) return;
 
     if (isFree) {
-      dispatch(toggleUpgradeModal());
+      dispatch(toggleUpgradeModal('task_drawer_custom_fields'));
       return;
     }
 
@@ -289,7 +289,7 @@ const TaskDrawerCustomFields = ({
     if (isAppSumoUser) {
       trackAppSumoEvent(AppSumoUpsellEvents.UPGRADE_NOW_CLICKED, { feature: 'custom_fields' });
     }
-    dispatch(openUpgradeModal('customFields'));
+    dispatch(openUpgradeModal('customFields', 'task_drawer_custom_fields'));
   };
 
   const handleValueChange = async (

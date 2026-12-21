@@ -240,5 +240,14 @@
   "upToUsers": "(hasta {{count}} usuarios)",
   "legacyPlanTitle": "Plan anterior",
   "legacyPlanDescription": "Tu plan ya no se ofrece y se mantiene sin cambios. Cambiar a un plan actual por usuario es opcional y tu suscripción solo se reemplaza cuando lo confirmas.",
-  "everythingInFree": "Todo lo de Free, más:"
+  "everythingInFree": "Todo lo de Free, más:",
+  "lkrChargeMonthly": "{{amount}} / mes",
+  "lkrChargeYearly": "{{amount}} / año",
+  "lkrSeats": "Usuarios: {{used}} de {{count}} pagados",
+  "lkrCancelling": "Su suscripción no se renovará y finaliza el {{date}}",
+  "lkrPaymentFailed": "Su último pago falló. Actualice su tarjeta para conservar su plan.",
+  "lkrNextBilling": "Próximo pago el {{date}}",
+  "lkrCard": "Tarjeta: {{card}}",
+  "lkrLoadFailed": "No pudimos cargar los detalles de tu suscripción.",
+  "lkrRetry": "Reintentar"
 }

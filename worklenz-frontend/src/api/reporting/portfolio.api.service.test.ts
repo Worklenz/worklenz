@@ -10,4 +10,10 @@ describe('portfolio export', () => {
       'https://runtime-api.example.com/api/v1/reporting-export/portfolio?period=quarterly&year=2026&quarter=2&type=detailed'
     );
   });
+
+  it('sends the archived choice only when archived projects are left out', () => {
+    const selection = { period: 'yearly' as const, year: 2026 };
+    expect(buildPortfolioExportUrl({ ...selection, includeArchived: true }, 'summary')).not.toContain('archived');
+    expect(buildPortfolioExportUrl({ ...selection, includeArchived: false }, 'summary')).toContain('archived=false');
+  });
 });

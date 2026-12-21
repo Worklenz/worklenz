@@ -10,5 +10,6 @@
   "profileJoinedText": "Joined {{date}}",
   "profileLastUpdatedText": "Last updated {{date}}",
   "avatarTooltip": "Click to upload an avatar",
+  "uploadProfilePicture": "Upload profile picture",
   "title": "Profile Settings"
 }

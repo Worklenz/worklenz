@@ -1,12 +1,18 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import DescriptionEditor from './description-editor';
 import { projectCommentsApiService } from '@/api/projects/comments/project-comments.api.service';
 
 const quillMock = vi.hoisted(() => ({
   formatText: vi.fn(),
+  format: vi.fn(),
   register: vi.fn(),
+}));
+
+const socketMock = vi.hoisted(() => ({
+  emit: vi.fn(),
+  connected: false,
 }));
 
 vi.mock('react-i18next', () => ({
@@ -24,8 +30,8 @@ vi.mock('@/hooks/useAppSelector', () => ({
 
 vi.mock('@/socket/socketContext', () => ({
   useSocket: () => ({
-    socket: null,
-    connected: false,
+    socket: socketMock,
+    connected: socketMock.connected,
   }),
 }));
 
@@ -50,6 +56,7 @@ vi.mock('react-quill-new', async () => {
     getSelection: () => { index: number; length: number };
     getBounds: () => { left: number; top: number; bottom: number };
     getFormat: () => Record<string, unknown>;
+    format: (...args: unknown[]) => void;
     formatText: (...args: unknown[]) => void;
     deleteText: (index: number, length: number) => void;
     insertText: (index: number, text: string) => void;
@@ -61,11 +68,12 @@ vi.mock('react-quill-new', async () => {
     value?: string;
     defaultValue?: string;
     onChange: (value: string) => void;
+    onChangeSelection?: () => void;
     onKeyDown?: React.KeyboardEventHandler<HTMLTextAreaElement>;
   }
 
   const MockQuill = React.forwardRef<{ getEditor: () => MockEditor }, MockProps>(
-    ({ value, defaultValue, onChange, onKeyDown }, ref) => {
+    ({ value, defaultValue, onChange, onChangeSelection, onKeyDown }, ref) => {
       const initialValue = value ?? defaultValue ?? '';
       const [editorValue, setEditorValue] = React.useState(initialValue);
       const valueRef = React.useRef(initialValue);
@@ -91,6 +99,7 @@ vi.mock('react-quill-new', async () => {
           getSelection: () => ({ index: cursorRef.current, length: 0 }),
           getBounds: () => ({ left: 0, top: 0, bottom: 20 }),
           getFormat: () => ({}),
+          format: (...args) => quillMock.format(...args),
           formatText: (...args) => quillMock.formatText(...args),
           deleteText: (index, length) =>
             commit(
@@ -121,6 +130,7 @@ vi.mock('react-quill-new', async () => {
               const nextValue = event.target.value;
               commit(nextValue, nextValue.length);
             }}
+            onSelect={onChangeSelection}
             onKeyDown={onKeyDown}
           />
         </div>
@@ -144,7 +154,10 @@ describe('DescriptionEditor', () => {
   beforeEach(() => {
     vi.mocked(projectCommentsApiService.getMentionMembers).mockReset();
     quillMock.formatText.mockClear();
+    quillMock.format.mockClear();
     quillMock.register.mockClear();
+    socketMock.emit.mockReset();
+    socketMock.connected = false;
   });
 
   it('renders heading and normal text formatting in preview mode', () => {
@@ -235,9 +248,101 @@ describe('DescriptionEditor', () => {
     fireEvent.mouseDown(suggestion);
 
     expect(textarea).toHaveValue('@Alice Example ');
+    expect(quillMock.format).toHaveBeenCalledWith('mention', false, 'user');
     await waitFor(() =>
       expect(quillMock.formatText).toHaveBeenCalledWith(0, 14, 'mention', true, 'silent')
     );
+  });
+
+  it('keeps the editor active after selecting an attached suggestion', async () => {
+    socketMock.connected = true;
+    socketMock.emit.mockImplementation(
+      (
+        _event: string,
+        _payload: string,
+        acknowledge?: (response: { success: boolean }) => void
+      ) =>
+        acknowledge?.({ success: true })
+    );
+    vi.mocked(projectCommentsApiService.getMentionMembers).mockResolvedValue({
+      done: true,
+      body: [{ id: 'member-1', name: 'Alice Example', role: <span /> }],
+    });
+
+    render(
+      <DescriptionEditor
+        description={null}
+        taskId="task-123"
+        parentTaskId={null}
+        projectId="project-123"
+      />
+    );
+
+    fireEvent.click(screen.getByText('Click to add description'));
+    const textarea = await screen.findByTestId('mock-quill-textarea');
+    await waitFor(() => expect(projectCommentsApiService.getMentionMembers).toHaveBeenCalled());
+    fireEvent.change(textarea, { target: { value: '@Ali' } });
+
+    fireEvent.mouseDown(await screen.findByRole('option', { name: 'Alice Example' }));
+
+    expect(screen.getByTestId('mock-quill-editor')).toBeInTheDocument();
+    expect(socketMock.emit).not.toHaveBeenCalled();
+
+    fireEvent.change(textarea, { target: { value: '@Alice Example  next' } });
+
+    expect(textarea).toHaveValue('@Alice Example  next');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
+    expect(socketMock.emit).not.toHaveBeenCalled();
+  });
+
+  it('does not save or close when the suggestion detaches during mousedown', async () => {
+    socketMock.connected = true;
+    socketMock.emit.mockImplementation(
+      (
+        _event: string,
+        _payload: string,
+        acknowledge?: (response: { success: boolean }) => void
+      ) =>
+        acknowledge?.({ success: true })
+    );
+    vi.mocked(projectCommentsApiService.getMentionMembers).mockResolvedValue({
+      done: true,
+      body: [{ id: 'member-1', name: 'Alice Example', role: <span /> }],
+    });
+
+    render(
+      <DescriptionEditor
+        description={null}
+        taskId="task-123"
+        parentTaskId={null}
+        projectId="project-123"
+      />
+    );
+
+    fireEvent.click(screen.getByText('Click to add description'));
+    const textarea = await screen.findByTestId('mock-quill-textarea');
+    await waitFor(() => expect(projectCommentsApiService.getMentionMembers).toHaveBeenCalled());
+    fireEvent.change(textarea, { target: { value: '@Ali' } });
+
+    const suggestion = await screen.findByRole('option', { name: 'Alice Example' });
+    suggestion.addEventListener('mousedown', () => suggestion.remove(), {
+      capture: true,
+      once: true,
+    });
+    fireEvent.mouseDown(suggestion);
+
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 0));
+    });
+
+    expect(suggestion).not.toBeInTheDocument();
+    expect(socketMock.emit).not.toHaveBeenCalled();
+    expect(screen.getByTestId('mock-quill-editor')).toBeInTheDocument();
+
+    fireEvent.change(textarea, { target: { value: '@Alice Example  next' } });
+
+    expect(textarea).toHaveValue('@Alice Example  next');
+    expect(socketMock.emit).not.toHaveBeenCalled();
   });
 
   it('highlights a matching member mention while the description is still being edited', async () => {
@@ -262,6 +367,54 @@ describe('DescriptionEditor', () => {
 
     await waitFor(() =>
       expect(quillMock.formatText).toHaveBeenCalledWith(0, 14, 'mention', true, 'silent')
+    );
+  });
+
+  it('preserves mention marks while members load and clears stale marks after lookup succeeds', async () => {
+    let resolveMembers!: (
+      response: Awaited<ReturnType<typeof projectCommentsApiService.getMentionMembers>>
+    ) => void;
+    vi.mocked(projectCommentsApiService.getMentionMembers).mockReturnValue(
+      new Promise(resolve => {
+        resolveMembers = resolve;
+      })
+    );
+
+    render(
+      <DescriptionEditor
+        description='<p><span class="mentions">@Former Member</span></p>'
+        taskId="task-123"
+        parentTaskId={null}
+        projectId="project-123"
+      />
+    );
+
+    fireEvent.click(screen.getByText('@Former Member'));
+    const textarea = await screen.findByTestId('mock-quill-textarea');
+    await waitFor(() => expect(projectCommentsApiService.getMentionMembers).toHaveBeenCalled());
+
+    fireEvent.select(textarea);
+    expect(quillMock.formatText).not.toHaveBeenCalledWith(
+      expect.any(Number),
+      expect.any(Number),
+      'mention',
+      false,
+      'silent'
+    );
+
+    resolveMembers({
+      done: true,
+      body: [{ id: 'member-1', name: 'Alice Example', role: <span /> }],
+    });
+
+    await waitFor(() =>
+      expect(quillMock.formatText).toHaveBeenCalledWith(
+        expect.any(Number),
+        expect.any(Number),
+        'mention',
+        false,
+        'silent'
+      )
     );
   });
 

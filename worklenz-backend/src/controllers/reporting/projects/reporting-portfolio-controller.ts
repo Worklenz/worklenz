@@ -5,6 +5,7 @@ import { IWorkLenzRequest } from "../../../interfaces/worklenz-request";
 import { IWorkLenzResponse } from "../../../interfaces/worklenz-response";
 import { ServerResponse } from "../../../models/server-response";
 import WorklenzControllerBase from "../../worklenz-controller-base";
+import { includeArchivedProjects } from "../reporting-rules";
 import {
   getPortfolio,
   PORTFOLIO_PERIODS,
@@ -43,7 +44,8 @@ async function loadPortfolio(req: IWorkLenzRequest): Promise<{ data: PortfolioRe
   });
   if (!range) return { error: "Invalid reporting period" };
 
-  const data = await getPortfolio(req.user?.team_id as string, req.user?.id as string, period as PortfolioPeriod, range);
+  const data = await getPortfolio(req.user?.team_id as string, req.user?.id as string, period as PortfolioPeriod, range,
+    includeArchivedProjects(req.query.archived));
   return { data };
 }
 

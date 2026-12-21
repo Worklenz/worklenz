@@ -10,6 +10,7 @@ import TimeLogsPage from './time-logs';
 const mocks = vi.hoisted(() => ({
   getTimeLogs: vi.fn(),
   getTimeLogGroups: vi.fn(),
+  getTimeLogChanges: vi.fn(),
   getMembers: vi.fn(),
   getProjects: vi.fn(),
   getPractices: vi.fn(),
@@ -33,6 +34,7 @@ vi.mock('@/api/reporting/reporting-time-logs.api.service', () => ({
   reportingTimeLogsApiService: {
     getTimeLogs: (...args: unknown[]) => mocks.getTimeLogs(...args),
     getTimeLogGroups: (...args: unknown[]) => mocks.getTimeLogGroups(...args),
+    getTimeLogChanges: (...args: unknown[]) => mocks.getTimeLogChanges(...args),
     getMembers: (...args: unknown[]) => mocks.getMembers(...args),
     getProjects: (...args: unknown[]) => mocks.getProjects(...args),
     exportTimeLogs: (...args: unknown[]) => mocks.exportTimeLogs(...args),
@@ -235,6 +237,11 @@ const openPill = async (user: ReturnType<typeof userEvent.setup>, label: string)
 
 beforeEach(() => {
   vi.clearAllMocks();
+  localStorage.clear();
+  mocks.getTimeLogChanges.mockResolvedValue({
+    done: true,
+    body: { changed_entries: 0, removed_entries: 0, view_snapshot: '10:10:' },
+  });
   mocks.getTimeLogs.mockImplementation(async (request: { view?: string }) =>
     request.view === 'task' ? taskViewResponse() : pageResponse()
   );
@@ -1189,5 +1196,26 @@ describe('Time Logs page', { timeout: 20000 }, () => {
       );
       expect(screen.getByText('Project Management')).toBeInTheDocument();
     });
+  });
+});
+
+describe('time log change notice', () => {
+  it('asks what changed before loading the entries and compares with the last view', async () => {
+    mocks.getTimeLogChanges.mockResolvedValue({
+      done: true,
+      body: { changed_entries: 2, removed_entries: 1, view_snapshot: '20:20:' },
+    });
+    const first = renderPage();
+    expect(await screen.findByText('Kai Buhler')).toBeInTheDocument();
+    expect(mocks.getTimeLogChanges.mock.calls[0][0].changes_since).toBeUndefined();
+    expect(mocks.getTimeLogChanges.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.getTimeLogs.mock.invocationCallOrder[0]
+    );
+    expect(screen.getByText(/deleted or moved out of this report since you last viewed it: 1/)).toBeInTheDocument();
+    first.unmount();
+
+    renderPage();
+    await waitFor(() => expect(mocks.getTimeLogChanges).toHaveBeenCalledTimes(2));
+    expect(mocks.getTimeLogChanges.mock.calls[1][0].changes_since).toBe('20:20:');
   });
 });

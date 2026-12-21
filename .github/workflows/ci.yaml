@@ -39,8 +39,18 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Test Compose migration safeguards
+        run: node scripts/tests/compose-migrate.test.js
+
       - name: TypeScript Compile Check
         run: npm run compile:prod
+
+      # Includes the static guard against reporting dates built from the server clock.
+      # The database reconciliation suite skips itself without RECONCILIATION_DB.
+      - name: Reporting Tests
+        run: npx jest reporting utilization-thresholds --coverage=false
+        env:
+          TZ: UTC
 
   frontend-check:
     name: Frontend Build Check

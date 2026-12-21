@@ -125,7 +125,8 @@ export const useTaskRowColumns = ({
   const isTaskDrawerOpenForTask = useAppSelector(
     state => state.taskDrawerReducer.showTaskDrawer && state.taskDrawerReducer.selectedTaskId === task.id
   );
-  const cellVariant = useTaskListMode() === 'backlog' ? 'inline' : 'pill';
+  const listMode = useTaskListMode();
+  const cellVariant = listMode === 'backlog' || listMode === 'sprint' ? 'inline' : 'pill';
 
   // Opens the task drawer — used by DescriptionColumn when rich formatting
   // is present and inline plain-text editing would destroy it.

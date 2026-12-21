@@ -5,20 +5,20 @@ import SettingsLayout from '@/layouts/SettingsLayout';
 import { getAccessibleSettings, settingsItems } from '@/lib/settings/settings-constants';
 import { useAuthService } from '@/hooks/useAuth';
 import { isExpiredTrialSession } from '@/utils/subscription-utils';
-import { SuspenseFallback } from '@/components/suspense-fallback/suspense-fallback';
+import { InlineSuspenseFallback } from '@/components/suspense-fallback/suspense-fallback';
 
 const SettingsGuard = ({
   children,
-  itemKey,
+  item,
 }: {
   children: React.ReactNode;
-  itemKey: string;
+  item: (typeof settingsItems)[number];
 }) => {
   const authService = useAuthService();
   const currentSession = authService.getCurrentSession();
   const isOwnerOrAdmin = authService.isOwnerOrAdmin();
   const accessibleSettings = getAccessibleSettings(isOwnerOrAdmin, currentSession);
-  const hasAccess = accessibleSettings.some(item => item.key === itemKey);
+  const hasAccess = accessibleSettings.includes(item);
 
   if (!hasAccess) {
     if (isExpiredTrialSession(currentSession)) {
@@ -37,8 +37,8 @@ const settingsRoutes: RouteObject[] = [
     children: settingsItems.map(item => ({
       path: item.endpoint,
       element: (
-        <Suspense fallback={<SuspenseFallback />}>
-          <SettingsGuard itemKey={item.key}>{item.element}</SettingsGuard>
+        <Suspense fallback={<InlineSuspenseFallback />}>
+          <SettingsGuard item={item}>{item.element}</SettingsGuard>
         </Suspense>
       ),
     })),

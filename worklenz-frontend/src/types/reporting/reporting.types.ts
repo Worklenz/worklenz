@@ -416,11 +416,35 @@ export interface IRPTTimeMember {
   utilization_percent?: string;
   over_under_utilized_hours?: string;
   utilization_state?: string;
+  total_working_hours?: number;
 }
 export interface IRPTTimeTotals {
   total_estimated_hours?: string;
   total_time_logs?: string;
   total_utilization?: string;
+  utilization_thresholds?: { min: number; max: number };
+  utilization_time_logs?: string;
+  full_period_capacity_hours?: string;
+  capacity_through?: string | null;
+  changed_entries?: number | null;
+  generated_at?: string;
+  utilization_state?: 'under' | 'optimal' | 'over';
+  view_snapshot?: string | null;
+  removed_entries?: number | null;
+  resolved_range?: { from: string; to: string; timezone: string };
+  capacity_breakdown?: IRPTCapacityBreakdown[];
+}
+export interface IRPTCapacityBreakdown {
+  team_id: string;
+  team_name: string;
+  member_count: number;
+  working_days: number;
+  scheduled_working_days: number;
+  holiday_working_days: number;
+  hours_per_day: number;
+  capacity_before_time_off: number;
+  time_off_hours: number;
+  total_capacity: number;
 }
 export interface IRPTTimeMemberViewModel {
   filteredRows?: IRPTTimeMember[];

@@ -102,7 +102,7 @@ const HomeInboxView: React.FC = () => {
     if (isAppSumoUser) {
       trackAppSumoEvent(AppSumoUpsellEvents.UPGRADE_NOW_CLICKED, { feature: 'client_chat_inbox' });
     }
-    dispatch(toggleUpgradeModal());
+    dispatch(toggleUpgradeModal('home_inbox_view'));
   };
 
   const handleNewChatSelectProject = (project: { id: string; name?: string; colorCode?: string }) => {

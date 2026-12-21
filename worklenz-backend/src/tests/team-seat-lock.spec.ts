@@ -36,7 +36,7 @@ describe("withTeamSeatLock", () => {
       "SELECT user_id FROM teams WHERE id = $1;",
       ["team-1"],
     );
-    expect(mockQuery.mock.calls[0][1]).toEqual(["team-seats:owner-1"]);
+    expect(mockQuery.mock.calls[0][1]).toEqual(["owner-seats:owner-1"]);
     expect(mockQuery.mock.calls[1][0]).toContain("pg_advisory_unlock");
     expect(mockRelease).toHaveBeenCalledTimes(1);
   });
@@ -102,5 +102,14 @@ describe("team seat lock contention", () => {
       withTeamSeatLock("team-1", async () => "done"),
     ).rejects.toThrow("unlock failed");
     expect(mockRelease).toHaveBeenCalledWith(true);
+  });
+});
+
+describe("owner-scoped key", () => {
+  it("falls back to the team id when the team has no owner row", async () => {
+    mockDbQuery.mockResolvedValueOnce({ rows: [] });
+    mockQuery.mockReset().mockResolvedValue({ rows: [{ acquired: true }] });
+    await withTeamSeatLock("team-9", async () => "ok");
+    expect(mockQuery.mock.calls[0][1]).toEqual(["owner-seats:team-9"]);
   });
 });

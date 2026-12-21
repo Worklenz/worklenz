@@ -19,6 +19,7 @@ declare module 'virtual:addons-registry' {
   export const addonSlots: AddonSlots;
   export const addonReducers: Record<string, Reducer<any, any>>;
   export const addonMiddlewares: Middleware[];
+  export const addonLocales: Record<string, Record<string, Record<string, unknown>>>;
 }
 
 // Injected by the `define` block in vite.config.ts. Not defined under vitest,

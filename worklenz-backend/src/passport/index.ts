@@ -29,5 +29,9 @@ export default (passport: PassportStatic) => {
   }
 
   passport.serializeUser(serialize);
-  passport.deserializeUser(deserialize);
+  // Passport treats arity-3 as (req, id, done). Our deserialize also accepts an
+  // optional teamId for MCP, so register a 2-arg wrapper for session restore.
+  passport.deserializeUser((user, done) => {
+    void deserialize(user as { id: string | null }, done);
+  });
 };

@@ -63,14 +63,14 @@ describe('AnalyticsFilterBar', () => {
     expect(onTeamsChange).not.toHaveBeenCalledWith([]);
   });
 
-  it('does not treat the default team alone as an active filter', () => {
+  it('counts a nonempty default team as an active filter', () => {
     renderBar({
       selectedProjectIds: [],
       selectedTeamIds: ['t-default'],
     });
 
-    expect(screen.getByRole('button', { name: 'Filter' })).toBeInTheDocument();
-    expect(screen.queryByText('1')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Filter (1)' })).toBeInTheDocument();
+    expect(screen.getByText('1')).toBeInTheDocument();
   });
 
   it('enables Clear when every team is removed and the default set is nonempty', async () => {
@@ -153,9 +153,28 @@ describe('AnalyticsFilterBar', () => {
 
     expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled();
   });
+
+  it('shows the selected custom dates on the date pill instead of Custom Range', async () => {
+    renderBar({
+      selectedProjectIds: [],
+      selectedTeamIds: ['t-default'],
+      datePreset: 'custom',
+      customRange: ['2026-12-16', '2026-12-24'],
+      onDateChange: vi.fn(),
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Filter/ }));
+
+    expect(
+      await screen.findByRole('button', { name: /caret-down\s+Dec 16, 2026 – Dec 24, 2026/ })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /caret-down\s+Custom Range/ })).not.toBeInTheDocument();
+  });
   it('hides custom ranges from preset-only callers even when explicitly allowed', async () => {
-    renderBar({ datePreset: 'last_30_days', onDatePresetChange: vi.fn(),
-      availableDatePresets: ['last_30_days', 'custom'] });
+    renderBar({
+      datePreset: 'last_30_days', onDatePresetChange: vi.fn(),
+      availableDatePresets: ['last_30_days', 'custom']
+    });
     fireEvent.click(screen.getByRole('button', { name: /Filter/ }));
     fireEvent.click(await screen.findByRole('button', { name: /caret-down\s+Last 30 Days/ }));
     expect(screen.queryByRole('option', { name: /Custom Range/ })).not.toBeInTheDocument();

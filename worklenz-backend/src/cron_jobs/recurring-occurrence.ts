@@ -40,3 +40,20 @@ export function resolveNextOccurrence(
 
   return { nextEndDate, skippedCount };
 }
+
+/**
+ * Resolve the date a "change status" schedule is due to reset its task, or null when nothing
+ * is due yet.
+ *
+ * `anchor` is the last occurrence already applied (or the day the schedule was created). The
+ * task's own due date must not be used: this mode never moves it, so a future due date would
+ * block every reset and a past one would reset the task on every tick.
+ */
+export function resolveDueStatusReset(
+  schedule: IRecurringSchedule,
+  anchor: moment.Moment,
+  now: moment.Moment
+): INextOccurrence | null {
+  const occurrence = resolveNextOccurrence(schedule, anchor, now);
+  return occurrence.nextEndDate.isAfter(now, "day") ? null : occurrence;
+}

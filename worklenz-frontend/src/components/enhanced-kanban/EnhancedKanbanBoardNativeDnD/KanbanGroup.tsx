@@ -20,6 +20,11 @@ import { ITaskPhase } from '@/types/tasks/taskPhase.types';
 import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
 import { decodeHtmlEntities } from '@/utils/html-entities';
 import {
+  EXISTING_STATUS_PER_CATEGORY_ERROR,
+  findSameCategoryReplacementStatus,
+  isLastStatusInCategory,
+} from '@/utils/status-delete-same-category';
+import {
   deleteStatusToggleDrawer,
   seletedStatusCategory,
 } from '@/features/projects/status/DeleteStatusSlice';
@@ -320,17 +325,72 @@ const KanbanGroup: React.FC<KanbanGroupProps> = memo(
 
       try {
         if (groupBy === IGroupBy.STATUS) {
-          const replacingStatusId = '';
-          const res = await statusApiService.deleteStatus(group.id, projectId, replacingStatusId);
-          if (res.message === 'At least one status should exists under each category.') return;
+          const categoryId = group.category_id ?? '';
+          if (isLastStatusInCategory(status, group.id, categoryId)) {
+            const categoryName =
+              statusCategories.find(c => c.id === categoryId)?.name || 'category';
+            Modal.error({
+              title: t('cannotDeleteStatus', { defaultValue: 'Cannot Delete Status' }),
+              content: t('cannotDeleteStatusMessage', {
+                defaultValue:
+                  "Cannot delete this status because it would leave the '{{categoryName}}' category empty. Each category must have at least one status.",
+                categoryName,
+              }),
+              okText: t('ok', { defaultValue: 'OK' }),
+            });
+            return;
+          }
+
+          const replacingStatus = findSameCategoryReplacementStatus(
+            status,
+            group.id,
+            categoryId
+          );
+          if (!replacingStatus?.id) {
+            Modal.error({
+              title: t('cannotDeleteStatus', { defaultValue: 'Cannot Delete Status' }),
+              content: t('cannotDeleteStatusMessage', {
+                defaultValue:
+                  "Cannot delete this status because it would leave the '{{categoryName}}' category empty. Each category must have at least one status.",
+                categoryName:
+                  statusCategories.find(c => c.id === categoryId)?.name || 'category',
+              }),
+              okText: t('ok', { defaultValue: 'OK' }),
+            });
+            return;
+          }
+
+          const res = await statusApiService.deleteStatus(
+            group.id,
+            projectId,
+            replacingStatus.id
+          );
+          if (
+            res.message === EXISTING_STATUS_PER_CATEGORY_ERROR ||
+            res.message ===
+              'At least one status should exists under each category.'
+          ) {
+            Modal.error({
+              title: t('cannotDeleteStatus', { defaultValue: 'Cannot Delete Status' }),
+              content: t('cannotDeleteStatusMessage', {
+                defaultValue:
+                  "Cannot delete this status because it would leave the '{{categoryName}}' category empty. Each category must have at least one status.",
+                categoryName:
+                  statusCategories.find(c => c.id === categoryId)?.name || 'category',
+              }),
+              okText: t('ok', { defaultValue: 'OK' }),
+            });
+            return;
+          }
           if (res.done) {
             dispatch(fetchEnhancedKanbanGroups(projectId));
+            dispatch(fetchStatuses(projectId));
           } else {
             dispatch(
               seletedStatusCategory({
                 id: group.id,
                 name: name,
-                category_id: group.category_id ?? '',
+                category_id: categoryId,
                 message: res.message ?? '',
               })
             );
@@ -361,6 +421,25 @@ const KanbanGroup: React.FC<KanbanGroupProps> = memo(
     const handleCategoryChange = async (categoryId: string) => {
       if (!projectId || !group.id || isChangingCategory) return;
 
+      const currentCategoryId = group.category_id ?? '';
+      if (
+        currentCategoryId &&
+        categoryId !== currentCategoryId &&
+        isLastStatusInCategory(status, group.id, currentCategoryId)
+      ) {
+        Modal.error({
+          title: t('cannotMoveStatus', { defaultValue: 'Cannot Move Status' }),
+          content: t('cannotMoveStatusMessage', {
+            defaultValue:
+              "Cannot move this status because it would leave the '{{categoryName}}' category empty. Each category must have at least one status.",
+            categoryName:
+              statusCategories.find(c => c.id === currentCategoryId)?.name || 'category',
+          }),
+          okText: t('ok', { defaultValue: 'OK' }),
+        });
+        return;
+      }
+
       setIsChangingCategory(true);
       setDropdownVisible(false);
       try {
@@ -377,9 +456,35 @@ const KanbanGroup: React.FC<KanbanGroupProps> = memo(
 
     const handleDelete = () => {
       if (groupBy === IGroupBy.STATUS) {
+        const categoryId = group.category_id ?? '';
+        if (isLastStatusInCategory(status, group.id, categoryId)) {
+          Modal.error({
+            title: t('cannotDeleteStatus', { defaultValue: 'Cannot Delete Status' }),
+            content: t('cannotDeleteStatusMessage', {
+              defaultValue:
+                "Cannot delete this status because it would leave the '{{categoryName}}' category empty. Each category must have at least one status.",
+              categoryName:
+                statusCategories.find(c => c.id === categoryId)?.name || 'category',
+            }),
+            okText: t('ok', { defaultValue: 'OK' }),
+          });
+          return;
+        }
+
+        const replacingStatus = findSameCategoryReplacementStatus(
+          status,
+          group.id,
+          categoryId
+        );
         Modal.confirm({
           title: t('deleteStatusTitle'),
-          content: t('deleteStatusContent'),
+          content: replacingStatus?.name
+            ? t('deleteStatusMoveTasksConfirm', {
+                defaultValue:
+                  "Are you sure you want to delete this status? Its tasks will move to '{{statusName}}' in the same category.",
+                statusName: replacingStatus.name,
+              })
+            : t('deleteStatusContent'),
           okText: t('deleteTaskConfirm'),
           okType: 'danger',
           cancelText: t('deleteTaskCancel'),

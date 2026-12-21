@@ -98,17 +98,12 @@ describe("TeamMembersController.create free-plan seat limit", () => {
     expect(mockQuery.mock.calls.some(([sql]) => String(sql).includes("project_access_levels") && String(sql).includes("GUEST"))).toBe(true);
   });
 
-  it("re-reads the member count inside the team seat lock", async () => {
+  it("reads the member count while holding the outer team seat lock", async () => {
     const events: string[] = [];
-    mockCheckTeamSubscriptionStatus
-      .mockImplementationOnce(async () => {
-        events.push("initial-count");
-        return freeSubscription(3);
-      })
-      .mockImplementationOnce(async () => {
-        events.push("refresh-count");
-        return freeSubscription(5);
-      });
+    mockCheckTeamSubscriptionStatus.mockImplementation(async () => {
+      events.push("read-count");
+      return freeSubscription(5);
+    });
     mockGetFreePlanSettings.mockImplementation(async () => {
       events.push("read-limit");
       return { team_member_limit: "5" };
@@ -125,8 +120,8 @@ describe("TeamMembersController.create free-plan seat limit", () => {
 
     await TeamMembersController.create(makeRequest(), res);
 
-    expect(mockCheckTeamSubscriptionStatus).toHaveBeenCalledTimes(2);
-    expect(events).toEqual(["initial-count", "lock-acquired", "refresh-count", "read-limit", "lock-released"]);
+    expect(mockCheckTeamSubscriptionStatus).toHaveBeenCalledTimes(1);
+    expect(events).toEqual(["lock-acquired", "read-count", "read-limit", "lock-released"]);
     expect(res.body.done).toBe(false);
     expect(res.body.body).toEqual(expect.objectContaining({ current_members: 5 }));
     expect(mockQuery.mock.calls.some(([sql]) => String(sql).includes("create_team_member"))).toBe(false);
@@ -163,10 +158,10 @@ describe("TeamMembersController.create free-plan seat limit", () => {
     await TeamMembersController.create(makeRequest(), res);
 
     expect(res.body.done).toBe(true);
-    expect(events).toEqual(["read-count", "lock-acquired", "read-count", "read-limit", "insert-invitation", "lock-released"]);
+    expect(events).toEqual(["lock-acquired", "read-count", "read-limit", "insert-invitation", "lock-released"]);
   });
 
-  it("keeps ordinary paid-plan invitation behavior unchanged", async () => {
+  it("still creates ordinary paid-plan invitations", async () => {
     mockCheckTeamSubscriptionStatus.mockResolvedValue({
       subscription_type: "PADDLE",
       subscription_status: "active",
@@ -181,7 +176,7 @@ describe("TeamMembersController.create free-plan seat limit", () => {
 
     await TeamMembersController.create(makeRequest(), res);
 
-    expect(mockWithTeamSeatLock).not.toHaveBeenCalled();
+    expect(mockWithTeamSeatLock).toHaveBeenCalledWith("team-1", expect.any(Function));
     expect(res.body.done).toBe(true);
     expect(mockQuery.mock.calls.some(([sql]) => String(sql).includes("create_team_member"))).toBe(true);
   });

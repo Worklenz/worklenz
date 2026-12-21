@@ -19,6 +19,7 @@ import { useTranslation } from 'react-i18next';
 import type { AnalyticsReportTemplate } from '@/types/reporting/analytics-velocity.types';
 import { analyticsTemplatesApiService } from '@/api/reporting/analytics-templates.api.service';
 import { TEMPLATE_NAME_MAX_LENGTH } from '@/lib/reporting/analytics-constants';
+import logger from '@/utils/errorLogger';
 
 const { Text } = Typography;
 
@@ -155,14 +156,19 @@ export const AnalyticsTemplatesMenu: React.FC<AnalyticsTemplatesMenuProps> = ({
               }),
               okType: 'danger',
               onOk: async () => {
-                const res = await analyticsTemplatesApiService.deleteTemplate(template.id);
-                if (res.done) {
-                  message.success(t('templateDeleted', { defaultValue: 'Template deleted' }));
-                  onRefresh();
-                } else {
-                  message.error(
-                    res.message || t('templateActionFailed', { defaultValue: 'Action failed' })
-                  );
+                try {
+                  const res = await analyticsTemplatesApiService.deleteTemplate(template.id);
+                  if (res.done) {
+                    message.success(t('templateDeleted', { defaultValue: 'Template deleted' }));
+                    onRefresh();
+                  } else {
+                    message.error(
+                      res.message || t('templateActionFailed', { defaultValue: 'Action failed' })
+                    );
+                  }
+                } catch (error) {
+                  logger.error('Failed to delete template', error);
+                  message.error(t('templateActionFailed', { defaultValue: 'Action failed' }));
                 }
               },
             });

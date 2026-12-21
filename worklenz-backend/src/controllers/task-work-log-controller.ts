@@ -17,10 +17,17 @@ import {
   buildTimeEntriesScopePredicate,
 } from "../shared/time-entries-visibility";
 import { isTeamOwner, isTeamAdmin } from "../shared/team-permissions";
-import { resolveTaskWorkLogManageAccess } from "../shared/task-work-log-access";
+import {
+  resolveTaskWorkLogManageAccess,
+  resolveTimeLogMoveDestinationAccess,
+} from "../shared/task-work-log-access";
 import { sanitizeCsvValue } from "../shared/csv-export";
 import { DailyTimeEntry } from "../shared/daily-time-limit";
 import { checkDailyTimeLimit, getDailyTimeAllowance } from "../services/daily-time-limit.service";
+import { logTimeLogActivity } from "../services/activity-logs/activity-logs.service";
+import { IActivityLogChangeType } from "../services/activity-logs/interfaces";
+import { checkProjectRolePermission } from "../shared/project-role-permissions";
+import { PROJECT_ROLE_PERMISSIONS } from "../shared/organization-permissions";
 
 type GroupByDimension = "member" | "client" | "project";
 
@@ -93,6 +100,60 @@ function buildTimeLogOrderBy(sortField: string | undefined, sortOrder: string | 
   // ties on the task id to keep page boundaries stable between requests.
   const tieBreaker = isTaskView ? ", t1.id ASC" : "";
   return `${column} ${direction}${nulls}${tieBreaker}`;
+}
+
+/**
+ * Builds a user-timezone-aware `timestamptz` range predicate on `twl.created_at`
+ * using `users.timezone_id -> timezones.utc_offset` (falling back to UTC when
+ * no timezone is configured). Keeps `twl.created_at` unwrapped so Postgres can
+ * use `idx_task_work_log_user_created_at` as an index range scan.
+ */
+export function buildUserTimezoneDateCondition(
+  activeFilter: string,
+  userIdParamIdx: number,
+  params: unknown[],
+  nextParamIdx: number,
+  dateFrom?: string,
+  dateTo?: string,
+): { condition: string; nextParamIdx: number } {
+  const tzOffsetExpr = `COALESCE((SELECT tz.utc_offset FROM users u_tz LEFT JOIN timezones tz ON tz.id = u_tz.timezone_id WHERE u_tz.id = $${userIdParamIdx}), INTERVAL '0')`;
+  const localTodayStart = `(date_trunc('day', now() AT TIME ZONE 'UTC' + ${tzOffsetExpr}) - ${tzOffsetExpr}) AT TIME ZONE 'UTC'`;
+  const localWeekStart = `(date_trunc('week', now() AT TIME ZONE 'UTC' + ${tzOffsetExpr}) - ${tzOffsetExpr}) AT TIME ZONE 'UTC'`;
+
+  if (activeFilter === "custom" && dateFrom && dateTo) {
+    const startExpr = `($${nextParamIdx}::date::timestamp - ${tzOffsetExpr}) AT TIME ZONE 'UTC'`;
+    const endExpr = `(($${nextParamIdx + 1}::date + INTERVAL '1 day')::timestamp - ${tzOffsetExpr}) AT TIME ZONE 'UTC'`;
+    params.push(dateFrom, dateTo);
+    return {
+      condition: `twl.created_at >= ${startExpr} AND twl.created_at < ${endExpr}`,
+      nextParamIdx: nextParamIdx + 2,
+    };
+  }
+
+  switch (activeFilter) {
+    case "today":
+      return {
+        condition: `twl.created_at >= ${localTodayStart} AND twl.created_at < ${localTodayStart} + INTERVAL '1 day'`,
+        nextParamIdx,
+      };
+    case "yesterday":
+      return {
+        condition: `twl.created_at >= ${localTodayStart} - INTERVAL '1 day' AND twl.created_at < ${localTodayStart}`,
+        nextParamIdx,
+      };
+    case "last_week":
+      return {
+        condition: `twl.created_at >= ${localTodayStart} - INTERVAL '7 days' AND twl.created_at < ${localTodayStart}`,
+        nextParamIdx,
+      };
+    case "this_week":
+      return {
+        condition: `twl.created_at >= ${localWeekStart} AND twl.created_at < ${localTodayStart} + INTERVAL '1 day'`,
+        nextParamIdx,
+      };
+    default:
+      return { condition: "", nextParamIdx };
+  }
 }
 
 /**
@@ -219,6 +280,18 @@ export default class TaskWorklogController extends WorklenzControllerBase {
           inserted.push(result.rows[0]);
           affectedTaskIds.add(entry.id);
         }
+      }
+
+      for (const row of inserted) {
+        await logTimeLogActivity({
+          task_id: row.task_id,
+          user_id: req.user?.id,
+          team_id: req.user?.team_id,
+          log_type: IActivityLogChangeType.CREATE,
+          old_value: null,
+          new_value: row.time_spent,
+          client,
+        });
       }
 
       await client.query("COMMIT");
@@ -354,15 +427,17 @@ export default class TaskWorklogController extends WorklenzControllerBase {
         );
     }
 
-    const oldTaskId = access.task_id;
-    const targetTaskId = new_task_id || oldTaskId;
-
     const client = await db.connect();
     try {
       await client.query("BEGIN");
 
+      // Lock the row first, then take oldTaskId from the locked snapshot so a
+      // concurrent move cannot leave us authorizing/auditing against a stale task_id.
       const logRes = await client.query(
-        `SELECT twl.logged_by_timer, p.team_id
+        `SELECT twl.task_id,
+                twl.logged_by_timer,
+                twl.time_spent,
+                p.team_id
          FROM task_work_log twl
          JOIN tasks t ON t.id = twl.task_id
          JOIN projects p ON p.id = t.project_id
@@ -370,8 +445,40 @@ export default class TaskWorklogController extends WorklenzControllerBase {
          FOR UPDATE;`,
         [req.params.id]
       );
-      const isTimer = Boolean(logRes.rows[0]?.logged_by_timer);
-      const teamId = req.user?.team_id || access.team_id || logRes.rows[0]?.team_id;
+      const lockedLog = logRes.rows[0];
+      if (!lockedLog) {
+        await client.query("ROLLBACK");
+        return res
+          .status(404)
+          .send(new ServerResponse(false, null, "Time log was not found."));
+      }
+
+      const oldTaskId: string = lockedLog.task_id;
+      const wantsMove = Boolean(new_task_id && new_task_id !== oldTaskId);
+      let targetTaskId = oldTaskId;
+      const isTimer = Boolean(lockedLog.logged_by_timer);
+      const previousTimeSpent = lockedLog.time_spent;
+      const teamId = req.user?.team_id || access.team_id || lockedLog.team_id;
+
+      // Destination authorization must run before the UPDATE (team boundary +
+      // VIEW_PROJECT + canUserEditTask). Without this, new_task_id is an IDOR.
+      // Pass the transaction client so auth helpers do not open a second pool
+      // connection while this FOR UPDATE lock is held.
+      if (wantsMove) {
+        const moveAccess = await resolveTimeLogMoveDestinationAccess({
+          destinationTaskId: new_task_id,
+          sourceTeamId: teamId,
+          user: req.user as NonNullable<typeof req.user>,
+          client,
+        });
+        if (!moveAccess.ok) {
+          await client.query("ROLLBACK");
+          return res
+            .status(moveAccess.status)
+            .send(new ServerResponse(false, null, moveAccess.message));
+        }
+        targetTaskId = moveAccess.destination.task_id;
+      }
 
       const additions: DailyTimeEntry[] = [
         {
@@ -427,6 +534,42 @@ export default class TaskWorklogController extends WorklenzControllerBase {
       const result = await client.query(q, params);
       const [data] = result.rows;
 
+      // Audit trail inside the same transaction as the move/update.
+      // Store related task IDs only — never cross-project names. Activity log
+      // readers resolve labels only when they have VIEW_PROJECT on that project.
+      if (oldTaskId && data?.task_id && oldTaskId !== data.task_id) {
+        await logTimeLogActivity({
+          task_id: oldTaskId,
+          user_id: req.user?.id,
+          team_id: teamId,
+          log_type: IActivityLogChangeType.UPDATE,
+          old_value: previousTimeSpent,
+          new_value: data.task_id,
+          next_string: "moved_to",
+          client,
+        });
+        await logTimeLogActivity({
+          task_id: data.task_id,
+          user_id: req.user?.id,
+          team_id: teamId,
+          log_type: IActivityLogChangeType.UPDATE,
+          old_value: oldTaskId,
+          new_value: seconds_spent,
+          next_string: "moved_from",
+          client,
+        });
+      } else if (data?.task_id) {
+        await logTimeLogActivity({
+          task_id: data.task_id,
+          user_id: req.user?.id,
+          team_id: teamId,
+          log_type: IActivityLogChangeType.UPDATE,
+          old_value: previousTimeSpent,
+          new_value: seconds_spent,
+          client,
+        });
+      }
+
       await client.query("COMMIT");
 
       // Notify the new (or same) task
@@ -476,9 +619,20 @@ export default class TaskWorklogController extends WorklenzControllerBase {
     const q = `DELETE
                FROM task_work_log
                WHERE id = $1
-               RETURNING task_id;`;
+               RETURNING task_id, time_spent;`;
     const result = await db.query(q, [req.params.id]);
     const [data] = result.rows;
+
+    if (data?.task_id) {
+      await logTimeLogActivity({
+        task_id: data.task_id,
+        user_id: req.user?.id,
+        team_id: req.user?.team_id,
+        log_type: IActivityLogChangeType.DELETE,
+        old_value: data.time_spent,
+        new_value: null,
+      });
+    }
 
     await this.emitTaskTimeLogUpdated(req.user?.team_id, data?.task_id);
 
@@ -505,7 +659,7 @@ export default class TaskWorklogController extends WorklenzControllerBase {
       await client.query("BEGIN");
 
       const lockQ = `
-        SELECT twl.task_id, twl.user_id, twl.logged_by_timer, p.team_id
+        SELECT twl.task_id, twl.user_id, twl.logged_by_timer, twl.time_spent, p.team_id
         FROM task_work_log AS twl
         INNER JOIN tasks t ON t.id = twl.task_id
         INNER JOIN projects p ON p.id = t.project_id
@@ -577,6 +731,18 @@ export default class TaskWorklogController extends WorklenzControllerBase {
       ]);
       const [data] = result.rows;
 
+      if (data?.task_id) {
+        await logTimeLogActivity({
+          task_id: data.task_id,
+          user_id: req.user?.id,
+          team_id: req.user?.team_id,
+          log_type: IActivityLogChangeType.UPDATE,
+          old_value: originalLog.time_spent,
+          new_value: seconds_spent,
+          client,
+        });
+      }
+
       await client.query("COMMIT");
 
       await this.emitTaskTimeLogUpdated(req.user?.team_id, data?.task_id);
@@ -603,7 +769,7 @@ export default class TaskWorklogController extends WorklenzControllerBase {
                WHERE twl.id = $1
                  AND twl.task_id = $2
                  AND ${timeLogModifiableByUser(3, 4, 5)}
-               RETURNING twl.task_id;`;
+               RETURNING twl.task_id, twl.time_spent;`;
     const result = await db.query(q, [
       req.params.id,
       req.query.task,
@@ -618,6 +784,15 @@ export default class TaskWorklogController extends WorklenzControllerBase {
         new ServerResponse(false, null, "You can only delete your own time entries.")
       );
     }
+
+    await logTimeLogActivity({
+      task_id: data.task_id,
+      user_id: req.user?.id,
+      team_id: req.user?.team_id,
+      log_type: IActivityLogChangeType.DELETE,
+      old_value: data.time_spent,
+      new_value: null,
+    });
 
     await this.emitTaskTimeLogUpdated(req.user?.team_id, data.task_id);
 
@@ -1058,42 +1233,26 @@ export default class TaskWorklogController extends WorklenzControllerBase {
     let logDateCondition = "";
     let logHaving = hasLoggedTimeHaving;
 
-    if (activeFilter === "custom" && date_from && date_to) {
-      // Plain timestamptz range comparisons (no ::date cast) so a query plan
-      // that reaches for idx_task_work_log_user_created_at can use
-      // created_at as a genuine index range condition instead of a
-      // row-by-row Filter — see the same rewrite in getMyTimeLogEntries.
-      logDateCondition = `twl.created_at >= $${paramIdx}::date AND twl.created_at < ($${paramIdx + 1}::date + INTERVAL '1 day')`;
-      extraParams.push(date_from, date_to);
-      paramIdx += 2;
+    if (activeFilter === "no_logged_time") {
+      // Join ALL of the user's logs, keep tasks with zero total time.
+      logDateCondition = "";
+      logHaving = `HAVING COALESCE(SUM(twl.time_spent), 0) = 0`;
     } else {
-      switch (activeFilter) {
-        case "today":
-          logDateCondition = `twl.created_at >= CURRENT_DATE AND twl.created_at < CURRENT_DATE + INTERVAL '1 day'`;
-          break;
-        case "yesterday":
-          logDateCondition = `twl.created_at >= (CURRENT_DATE - INTERVAL '1 day') AND twl.created_at < CURRENT_DATE`;
-          break;
-        case "last_week":
-          logDateCondition = `twl.created_at >= (CURRENT_DATE - INTERVAL '7 days') AND twl.created_at < CURRENT_DATE`;
-          break;
-        case "no_logged_time":
-          // Join ALL of the user's logs, keep tasks with zero total time.
-          logDateCondition = "";
-          logHaving = `HAVING COALESCE(SUM(twl.time_spent), 0) = 0`;
-          break;
-        default:
-          // "this_week" and any unrecognized value fall back to the current
-          // (Monday-start) calendar week, through end of today.
-          logDateCondition = `twl.created_at >= date_trunc('week', CURRENT_DATE) AND twl.created_at < CURRENT_DATE + INTERVAL '1 day'`;
-      }
-    }
-
-    if (activeFilter === "today") {
-      const todayQ = buildQuery(`twl.created_at >= CURRENT_DATE AND twl.created_at < CURRENT_DATE + INTERVAL '1 day'`, hasLoggedTimeHaving, extraParams, extraConditions, page, pageSize);
-      const result = await db.query(todayQ.q, todayQ.params);
-      const total = result.rows[0]?.total_count ? parseInt(result.rows[0].total_count) : 0;
-      return res.status(200).send(new ServerResponse(true, { tasks: result.rows, fallback_date: null, total }));
+      // "this_week" and any unrecognized value fall back to the current
+      // (Monday-start) calendar week, through end of today.
+      const effectiveFilter = ["custom", "today", "yesterday", "last_week"].includes(activeFilter)
+        ? activeFilter
+        : "this_week";
+      const dateResult = buildUserTimezoneDateCondition(
+        effectiveFilter,
+        3,
+        extraParams,
+        paramIdx,
+        date_from,
+        date_to,
+      );
+      logDateCondition = dateResult.condition;
+      paramIdx = dateResult.nextParamIdx;
     }
 
     const { q, params } = buildQuery(logDateCondition, logHaving, extraParams, extraConditions, page, pageSize);
@@ -1320,15 +1479,32 @@ export default class TaskWorklogController extends WorklenzControllerBase {
   ): Promise<IWorkLenzResponse> {
     const { project_id, search } = req.query as Record<string, string>;
     if (!project_id) return res.status(200).send(new ServerResponse(false, [], "project_id is required"));
+    if (!req.user?.id || !req.user?.team_id) {
+      return res.status(401).send(new ServerResponse(false, null, "Authentication required"));
+    }
 
-    const params: any[] = [project_id];
+    // Same gate as creating a time log on a task: caller must be able to view the project.
+    const viewPermission = await checkProjectRolePermission(
+      req.user.id,
+      project_id,
+      PROJECT_ROLE_PERMISSIONS.VIEW_PROJECT
+    );
+    if (!viewPermission.allowed) {
+      return res
+        .status(403)
+        .send(new ServerResponse(false, null, "You do not have permission to access this project."));
+    }
+
+    const params: any[] = [project_id, req.user.team_id, req.user.id];
     const conditions: string[] = [
       `t.project_id = $1::uuid`,
       `t.archived = FALSE`,
+      `p.team_id = $2::uuid`,
+      `NOT EXISTS (SELECT 1 FROM archived_projects ap WHERE ap.project_id = p.id AND ap.user_id = $3)`,
     ];
 
     if (search) {
-      conditions.push(`(t.name ILIKE $2 OR CAST(t.task_no AS TEXT) = $3)`);
+      conditions.push(`(t.name ILIKE $4 OR CAST(t.task_no AS TEXT) = $5)`);
       params.push(`%${search}%`, search);
     }
 
@@ -1339,6 +1515,7 @@ export default class TaskWorklogController extends WorklenzControllerBase {
         t.end_date AS due_date,
         t.task_no
       FROM tasks t
+      INNER JOIN projects p ON p.id = t.project_id
       WHERE ${conditions.join(" AND ")}
       ORDER BY t.name ASC
       LIMIT 500;
@@ -1450,26 +1627,9 @@ export default class TaskWorklogController extends WorklenzControllerBase {
     ];
     let idx = scopePredicate.nextParamIdx;
 
-    if (activeFilter === "custom" && date_from && date_to) {
-      // Plain timestamptz range comparisons (no ::date cast on the column)
-      // so the planner can use idx_task_work_log_user_created_at's
-      // created_at column as a genuine index range condition instead of
-      // falling back to a Bitmap Heap Scan + row-by-row Filter — confirmed
-      // via EXPLAIN ANALYZE against production data (~12x faster even on a
-      // few hundred rows; the gap widens with history size).
-      conditions.push(`twl.created_at >= $${idx}::date AND twl.created_at < ($${idx + 1}::date + INTERVAL '1 day')`);
-      params.push(date_from, date_to);
-      idx += 2;
-    } else if (activeFilter === "yesterday") {
-      conditions.push(`twl.created_at >= (CURRENT_DATE - INTERVAL '1 day') AND twl.created_at < CURRENT_DATE`);
-    } else if (activeFilter === "last_week") {
-      conditions.push(`twl.created_at >= (CURRENT_DATE - INTERVAL '7 days') AND twl.created_at < CURRENT_DATE`);
-    } else if (activeFilter === "today") {
-      conditions.push(`twl.created_at >= CURRENT_DATE AND twl.created_at < CURRENT_DATE + INTERVAL '1 day'`);
-    } else if (activeFilter === "this_week") {
-      // Current (Monday-start) calendar week, through end of today.
-      conditions.push(`twl.created_at >= date_trunc('week', CURRENT_DATE) AND twl.created_at < CURRENT_DATE + INTERVAL '1 day'`);
-    }
+    const dateResult = buildUserTimezoneDateCondition(activeFilter, 1, params, idx, date_from, date_to);
+    if (dateResult.condition) conditions.push(dateResult.condition);
+    idx = dateResult.nextParamIdx;
     // Any other value (e.g. a future "all time" option) is left unfiltered by date.
 
     if (project_id) {
@@ -1698,25 +1858,9 @@ export default class TaskWorklogController extends WorklenzControllerBase {
     ];
     let idx = scopePredicate.nextParamIdx;
 
-    if (activeFilter === "custom" && date_from && date_to) {
-      // Plain timestamptz range comparisons (no ::date cast on the column)
-      // so the planner can use idx_task_work_log_user_created_at's
-      // created_at column as a genuine index range condition instead of
-      // falling back to a Bitmap Heap Scan + row-by-row Filter — confirmed
-      // via EXPLAIN ANALYZE against production data (~12x faster even on a
-      // few hundred rows; the gap widens with history size).
-      conditions.push(`twl.created_at >= $${idx}::date AND twl.created_at < ($${idx + 1}::date + INTERVAL '1 day')`);
-      params.push(date_from, date_to);
-      idx += 2;
-    } else if (activeFilter === "yesterday") {
-      conditions.push(`twl.created_at >= (CURRENT_DATE - INTERVAL '1 day') AND twl.created_at < CURRENT_DATE`);
-    } else if (activeFilter === "last_week") {
-      conditions.push(`twl.created_at >= (CURRENT_DATE - INTERVAL '7 days') AND twl.created_at < CURRENT_DATE`);
-    } else if (activeFilter === "today") {
-      conditions.push(`twl.created_at >= CURRENT_DATE AND twl.created_at < CURRENT_DATE + INTERVAL '1 day'`);
-    } else if (activeFilter === "this_week") {
-      conditions.push(`twl.created_at >= date_trunc('week', CURRENT_DATE) AND twl.created_at < CURRENT_DATE + INTERVAL '1 day'`);
-    }
+    const dateResult = buildUserTimezoneDateCondition(activeFilter, 1, params, idx, date_from, date_to);
+    if (dateResult.condition) conditions.push(dateResult.condition);
+    idx = dateResult.nextParamIdx;
 
     if (project_id) {
       const projectIds = project_id.split(",").filter(Boolean);
@@ -2008,21 +2152,10 @@ export default class TaskWorklogController extends WorklenzControllerBase {
       if (activeFilter === "no_logged_time") {
         // "No logged time" describes tasks, not log entries — never matches an export row.
         conditions.push("FALSE");
-      } else if (activeFilter === "custom" && date_from && date_to) {
-        // Plain timestamptz range comparisons (no ::date cast) so the
-        // planner can use idx_task_work_log_user_created_at as a genuine
-        // index range condition — see the same rewrite in getMyTimeLogEntries.
-        conditions.push(`twl.created_at >= $${idx}::date AND twl.created_at < ($${idx + 1}::date + INTERVAL '1 day')`);
-        params.push(date_from, date_to);
-        idx += 2;
-      } else if (activeFilter === "yesterday") {
-        conditions.push(`twl.created_at >= (CURRENT_DATE - INTERVAL '1 day') AND twl.created_at < CURRENT_DATE`);
-      } else if (activeFilter === "last_week") {
-        conditions.push(`twl.created_at >= (CURRENT_DATE - INTERVAL '7 days') AND twl.created_at < CURRENT_DATE`);
-      } else if (activeFilter === "today") {
-        conditions.push(`twl.created_at >= CURRENT_DATE AND twl.created_at < CURRENT_DATE + INTERVAL '1 day'`);
-      } else if (activeFilter === "this_week") {
-        conditions.push(`twl.created_at >= date_trunc('week', CURRENT_DATE) AND twl.created_at < CURRENT_DATE + INTERVAL '1 day'`);
+      } else {
+        const dateResult = buildUserTimezoneDateCondition(activeFilter, 1, params, idx, date_from, date_to);
+        if (dateResult.condition) conditions.push(dateResult.condition);
+        idx = dateResult.nextParamIdx;
       }
 
       if (project_id) {

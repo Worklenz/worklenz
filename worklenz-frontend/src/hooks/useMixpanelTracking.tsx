@@ -4,6 +4,20 @@ import { useAuthService } from './useAuth';
 import { initMixpanel } from '@/utils/mixpanelInit';
 import logger from '@/utils/errorLogger';
 
+import type { ILocalSession } from '@/types/auth/local-session.types';
+import { isAppSumoUser } from '@/utils/subscription-utils';
+
+function billingProperties(user: ILocalSession) {
+  if (!user.subscription_type) return {};
+  return {
+    subscription_type: user.subscription_type,
+    plan_name: user.plan_name ?? null,
+    is_appsumo_user: Number(user.redeemed_codes_count ?? 0) > 0 || isAppSumoUser(user),
+    redeemed_codes_count: user.redeemed_codes_count ?? null,
+    trial_end_date: user.plan_trial_end_date ?? user.trial_expire_date ?? null,
+  };
+}
+
 export const useMixpanelTracking = () => {
   const auth = useAuthService();
 
@@ -32,6 +46,7 @@ export const useMixpanelTracking = () => {
             $name: currentUser.name,
             $email: currentUser.email,
             $avatar: currentUser.avatar_url,
+            ...billingProperties(currentUser),
           });
           logger.debug('Mixpanel identity set on initialization', currentUser.id);
         }
@@ -44,7 +59,7 @@ export const useMixpanelTracking = () => {
   }, [token, isProductionEnvironment, auth]);
 
   const setIdentity = useCallback(
-    (user: any) => {
+    (user: ILocalSession) => {
       if (!isProductionEnvironment) {
         logger.debug('Mixpanel setIdentity skipped - not in production environment');
         return;
@@ -58,6 +73,7 @@ export const useMixpanelTracking = () => {
             $name: user.name,
             $email: user.email,
             $avatar: user.avatar_url,
+            ...billingProperties(user),
           });
         } catch (error) {
           logger.error('Error setting Mixpanel identity:', error);
@@ -93,6 +109,7 @@ export const useMixpanelTracking = () => {
       try {
         const currentUser = auth.getCurrentSession();
         const props = {
+          ...(currentUser ? billingProperties(currentUser) : {}),
           ...properties,
           ...(currentUser?.user_no ? { id: currentUser.user_no } : {}),
         };

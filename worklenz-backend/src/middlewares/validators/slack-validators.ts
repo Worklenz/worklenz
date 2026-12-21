@@ -104,9 +104,13 @@ export function channelSyncValidator(req: IWorkLenzRequest, res: Response, next:
  * Validates channel configuration creation
  */
 export function channelConfigValidator(req: IWorkLenzRequest, res: Response, next: NextFunction) {
-  const { projectId, slackChannelId, notificationTypes } = req.body;
+  const { projectId, slackChannelId, notificationTypes, keepActiveState } = req.body;
 
   const errors: string[] = [];
+
+  if (keepActiveState !== undefined && typeof keepActiveState !== "boolean") {
+    errors.push("keepActiveState must be a boolean");
+  }
 
   if (!projectId || typeof projectId !== "string") {
     errors.push("projectId is required and must be a string");

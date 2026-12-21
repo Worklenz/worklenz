@@ -3,19 +3,18 @@ import db from "../config/db";
 const LOCK_WAIT_MS = 5000;
 const RETRY_DELAY_MS = 50;
 
-/** Serialize seat checks for a team's owner. Contending requests release their pool connection before retrying. */
+/**
+ * Serialize seat checks for one subscription owner. Seats are counted across every team the owner
+ * has, so the lock is keyed by the owner, not the team: invites into two teams of one account
+ * must not both take the last seat. Contending requests release their pool connection before retrying.
+ */
 export async function withTeamSeatLock<T>(
   teamId: string,
   fn: () => Promise<T>,
 ): Promise<T> {
   const deadline = Date.now() + LOCK_WAIT_MS;
-  const ownerResult = await db.query(
-    "SELECT user_id FROM teams WHERE id = $1;",
-    [teamId],
-  );
-  const ownerId = ownerResult.rows[0]?.user_id;
-  if (!ownerId) throw new Error("Owner not found.");
-  const key = `team-seats:${ownerId}`;
+  const ownerRow = await db.query("SELECT user_id FROM teams WHERE id = $1;", [teamId]);
+  const key = `owner-seats:${ownerRow.rows[0]?.user_id ?? teamId}`;
   while (true) {
     const client = await db.pool.connect();
     let acquired = false;

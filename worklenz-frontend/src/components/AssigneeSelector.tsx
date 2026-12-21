@@ -150,8 +150,9 @@ const AssigneeSelector: React.FC<AssigneeSelectorProps> = ({
     const taskId = task?.id;
     if (!socket || !taskId) return;
     const handleAssigneesUpdate = (data: ITaskAssigneesUpdateResponse | IAssigneesUpdateError | null) => {
-      // Failure acks carry no task id, so only an instance with a change in flight reacts.
+      // Older servers omit the task ID on failure.
       if (!data || 'error' in data) {
+        if (data?.id && data.id !== taskId) return;
         const snapshot = rollbackSnapshotRef.current;
         if (!snapshot) return;
         rollbackSnapshotRef.current = null;
@@ -160,7 +161,9 @@ const AssigneeSelector: React.FC<AssigneeSelectorProps> = ({
         dispatch(updateEnhancedKanbanTaskAssignees({ id: taskId, ...snapshot }));
         alertService.error(
           t('assignFailedTitle', { defaultValue: 'Assignment failed' }),
-          data?.message || t('assignFailedMessage', { defaultValue: 'Could not update the task assignees. Please try again.' })
+          data?.error_code === 'MEMBER_READ_ONLY'
+            ? t('assigneeReadOnly', { defaultValue: 'Read-only members cannot receive new task assignments.' })
+            : data?.message || t('assignFailedMessage', { defaultValue: 'Could not update the task assignees. Please try again.' })
         );
         return;
       }
@@ -647,6 +650,8 @@ interface AssigneesSnapshot {
 }
 
 interface IAssigneesUpdateError {
+  id?: string;
+  error_code?: string;
   error: true;
   message?: string;
 }

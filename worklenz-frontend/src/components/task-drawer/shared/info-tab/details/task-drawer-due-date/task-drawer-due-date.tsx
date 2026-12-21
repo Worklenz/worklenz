@@ -95,10 +95,40 @@ const TaskDrawerDueDate = ({ task, t, form, disabled = false }: TaskDrawerDueDat
   const handleEndDateChange = (date: Dayjs | null) => {
     if (disabled) return;
     try {
+      const taskId = task.id;
+      const eventName = SocketEvents.TASK_END_DATE_CHANGE.toString();
+      // Filter by task id before unsubscribing — socket.once would be consumed by
+      // a peer's broadcast for a different task before this task's confirmation.
+      const onAck = (data: IProjectTask) => {
+        if (!data || data.id !== taskId) return;
+        socket?.off(eventName, onAck);
+
+        dispatch(setTaskEndDate(data));
+
+        // Keep task-management entities in sync so surfaces that read dueDate
+        // from Redux (e.g. Time Entries while the drawer is open) update live.
+        const currentTask = store.getState().taskManagement.entities[data.id];
+        if (currentTask) {
+          dispatch(
+            updateTask({
+              ...currentTask,
+              dueDate: data.end_date ?? undefined,
+              due_date: data.end_date ?? undefined,
+              updatedAt: new Date().toISOString(),
+            })
+          );
+        }
+
+        // Also update enhanced kanban if on board tab
+        if (tab === 'board') {
+          dispatch(updateEnhancedKanbanTaskEndDate({ task: data }));
+        }
+      };
+      socket?.on(eventName, onAck);
       socket?.emit(
-        SocketEvents.TASK_END_DATE_CHANGE.toString(),
+        eventName,
         JSON.stringify({
-          task_id: task.id,
+          task_id: taskId,
           end_date: date ? date.format('YYYY-MM-DD') : null,
           parent_task: task.parent_task_id,
           time_zone: getUserSession()?.timezone_name
@@ -106,14 +136,6 @@ const TaskDrawerDueDate = ({ task, t, form, disabled = false }: TaskDrawerDueDat
             : Intl.DateTimeFormat().resolvedOptions().timeZone,
         })
       );
-      socket?.once(SocketEvents.TASK_END_DATE_CHANGE.toString(), (data: IProjectTask) => {
-        dispatch(setTaskEndDate(data));
-
-        // Also update enhanced kanban if on board tab
-        if (tab === 'board') {
-          dispatch(updateEnhancedKanbanTaskEndDate({ task: data }));
-        }
-      });
     } catch (error) {
       logger.error('Failed to update due date:', error);
     }

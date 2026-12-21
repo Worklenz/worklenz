@@ -13,6 +13,8 @@ export type NavRoutesType = {
   selfHostedExcluded?: boolean;
   teamLeadOnly?: boolean;
   guestExcluded?: boolean; // Hide for guest-only users
+  addonKey?: string; // Set for add-on routes so add-on visibility rules never touch core routes
+  defaultLabel?: string; // Fallback label for routes without a navbar translation (add-ons)
 };
 
 // Shared by desktop (navbar.tsx) and mobile (MobileMenuButton.tsx) so both
@@ -34,6 +36,13 @@ export const navRoutes: NavRoutesType[] = [
     path: '/worklenz/projects',
     adminOnly: false,
     freePlanFeature: true,
+  },
+  {
+    name: 'docs',
+    path: '/worklenz/docs',
+    adminOnly: false,
+    freePlanFeature: true, // The page shows its own plan gate
+    guestExcluded: true, // Guests do not have docs access
   },
   {
     name: 'planner',
@@ -78,5 +87,7 @@ export const navRoutes: NavRoutesType[] = [
     adminOnly: item.adminOnly ?? true,
     freePlanFeature: item.freePlanFeature ?? false,
     guestExcluded: item.guestExcluded ?? true,
+    defaultLabel: item.defaultLabel,
+    addonKey: item.key,
   })),
 ];

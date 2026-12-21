@@ -2,6 +2,7 @@
   "logoAlt": "Logoja e Worklenz",
   "home": "Kryefaqja",
   "projects": "Projektet",
+  "docs": "Dokumentet",
   "planner": "Planifikuesi",
   "reporting": "Raportet e Ekipit Tim",
   "my-team-reports": "Raportet e Ekipit Tim",
@@ -102,5 +103,11 @@
     "readFullChangelog": "Shiko regjistrin e plotë të ndryshimeve →",
     "releaseUnavailable": "Ky përditësim nuk është më i disponueshëm."
   },
-  "guestRole": "Mysafirit"
+  "guestRole": "Mysafirit",
+  "askAdminToUpgradeSuccess": "Kërkesa për përmirësim iu dërgua administratorit të hapësirës së punës",
+  "askAdminToUpgradeError": "Dërgimi i kërkesës për përmirësim dështoi",
+  "askAdminToUpgrade": "Kërko përmirësim nga administratori",
+  "askAdminToUpgradeTooltip": "Kërkojini administratorit të hapësirës së punës të përmirësojë planin",
+  "appSumoUpgrade": "Shiko ofertën Business për Life Time Deal",
+  "appSumoMember": "Anëtar Life Time Deal"
 }

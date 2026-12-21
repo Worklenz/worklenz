@@ -17,7 +17,9 @@
     "selectNotificationsPlaceholder": "Seleziona i tipi di notifica...",
     "refresh": "Aggiorna",
     "addButton": "Aggiungi integrazione",
-    "inviteBotTip": "Suggerimento: invita prima il bot @Worklenz nel canale Slack!"
+    "inviteBotTip": "Suggerimento: invita prima il bot @Worklenz nel canale Slack!",
+    "editTitle": "Modifica canale Slack",
+    "saveButton": "Salva"
   },
   "teams": {
     "title": "Microsoft Teams",
@@ -44,12 +46,26 @@
   },
   "messages": {
     "integrationAdded": "Integrazione Slack aggiunta!",
-    "channelsRefreshed": "Canali aggiornati"
+    "channelsRefreshed": "Canali aggiornati",
+    "channelUpdated": "Canale Slack aggiornato"
   },
   "errors": {
     "loadChannelsFailed": "Impossibile caricare i canali",
     "refreshChannelsFailed": "Impossibile aggiornare i canali",
     "addIntegrationFailed": "Impossibile aggiungere l’integrazione"
   },
-  "businessPlan": "Business"
+  "businessPlan": "Business",
+  "center": {
+    "title": "Centro integrazioni",
+    "teamScope": "Integrazioni del team. Le opzioni del progetto sono nel relativo menu integrazioni.",
+    "projectTitle": "Integrazioni · {{project}}",
+    "loadError": "Impossibile caricare il Centro integrazioni. Ricarica la pagina per riprovare.",
+    "reloadPage": "Ricarica pagina"
+  },
+  "buttonLabel": "Integrazioni",
+  "oauth": {
+    "connected": "Integrazione connessa",
+    "cancelled": "Connessione annullata",
+    "failed": "Impossibile completare la connessione. Riprova."
+  }
 }

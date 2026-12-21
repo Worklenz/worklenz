@@ -9,6 +9,7 @@ import {
   FlagOutlined,
   GroupOutlined,
   MenuOutlined,
+  MoreOutlined,
   SettingOutlined,
   TagOutlined,
   TeamOutlined,
@@ -437,8 +438,8 @@ const ImprovedTaskFiltersContainer: React.FC<ImprovedTaskFiltersProps> = ({
   >(null);
   const filterSectionsData = useFilterData(position);
   const visibleFilterSections = useMemo(() => {
-    if (mode !== 'backlog') return filterSectionsData;
-    // The Backlog is always grouped by sprint, so sprint filtering and grouping are fixed.
+    if (mode !== 'backlog' && mode !== 'sprint') return filterSectionsData;
+    // Backlog/Sprints are always grouped by sprint, so sprint filtering and grouping are fixed.
     return filterSectionsData.filter(section => section.id !== 'phase' && section.id !== 'groupBy');
   }, [filterSectionsData, mode]);
   const isDataLoaded = useMemo(() => visibleFilterSections.length > 0, [visibleFilterSections]);
@@ -460,8 +461,8 @@ const ImprovedTaskFiltersContainer: React.FC<ImprovedTaskFiltersProps> = ({
   const canConfigure = isOwnerOrAdmin || isProjectManager;
   const projectType = useAppSelector(state => state.projectReducer.project?.project_type);
   const isSoftwareProject = isSoftwareProjectType(projectType);
-  const isBacklogMode = mode === 'backlog';
-  /** Software Backlog and Board show only search and quick filters, like the prototype toolbar. */
+  const isBacklogMode = mode === 'backlog' || mode === 'sprint';
+  /** Software Backlog/Sprints and Board show only search and quick filters, like the prototype toolbar. */
   const isCompactToolbar = isSoftwareProject && (isBacklogMode || position === 'board');
   const currentGroupBySection = filterSectionsData.find(s => s.id === 'groupBy');
   const currentGroupByValue = currentGroupBySection?.selectedValues[0] || 'status';
@@ -710,7 +711,7 @@ const ImprovedTaskFiltersContainer: React.FC<ImprovedTaskFiltersProps> = ({
         dispatch(setCurrentGrouping(values[0]));
         dispatch(fetchTasksV3(projectId));
         // Backlog and saved view grouping must not overwrite the List tab preference.
-        if (mode !== 'backlog' && !isSavedViewActive) {
+        if (mode !== 'backlog' && mode !== 'sprint' && !isSavedViewActive) {
           debouncedGroupBySaveRef.current?.(projectId, 'list', values[0]);
         }
         return;
@@ -1116,12 +1117,70 @@ const ImprovedTaskFiltersContainer: React.FC<ImprovedTaskFiltersProps> = ({
             />
           )}
 
-          {position === 'list' && !isCompactToolbar && (
+          {position === 'list' && (
             <FieldsDropdown
               themeClasses={themeClasses}
               isDarkMode={isDarkMode}
               createDebouncedFunction={createDebouncedFunction}
             />
+          )}
+
+          {isCompactToolbar && (
+            <Dropdown
+              menu={{
+                items: [
+                  {
+                    key: 'show-archived',
+                    label: (
+                      <div
+                        role="menuitemcheckbox"
+                        aria-checked={showArchived}
+                        className="inline-flex items-center gap-2 w-full min-w-[160px]"
+                      >
+                        <span
+                          className={`
+                            inline-flex items-center justify-center w-3.5 h-3.5 border rounded
+                            ${
+                              showArchived
+                                ? 'bg-gray-600 border-gray-600 text-white'
+                                : isDarkMode
+                                  ? 'border-gray-600'
+                                  : 'border-gray-300'
+                            }
+                          `}
+                        >
+                          {showArchived && <CheckOutlined className="text-[10px]" />}
+                        </span>
+                        <span>
+                          {t('showArchivedText', { defaultValue: 'Show Archived' })}
+                        </span>
+                      </div>
+                    ),
+                  },
+                ],
+                onClick: ({ key }) => {
+                  if (key === 'show-archived') {
+                    toggleArchived();
+                  }
+                },
+              }}
+              trigger={['click']}
+              placement="bottomRight"
+            >
+              <button
+                type="button"
+                aria-label={t('optionsMenu', { defaultValue: 'Options' })}
+                title={t('optionsMenu', { defaultValue: 'Options' })}
+                className={`
+                  inline-flex h-[30px] box-border items-center justify-center px-2 py-0 text-xs font-medium rounded-md
+                  border transition-all duration-200 ease-in-out flex-shrink-0
+                  ${themeClasses.buttonBg} ${themeClasses.buttonBorder} ${themeClasses.buttonText}
+                  hover:shadow-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-inset
+                `}
+              >
+                <MoreOutlined className="w-3.5 h-3.5" />
+              </button>
+            </Dropdown>
           )}
         </div>
       </div>
