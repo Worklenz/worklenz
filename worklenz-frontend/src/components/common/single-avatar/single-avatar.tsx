@@ -6,6 +6,7 @@ interface SingleAvatarProps {
   name?: string;
   email?: string;
   size?: number;
+  fontSize?: number;
   marginRight?: string | number;
 }
 
@@ -14,6 +15,7 @@ const SingleAvatar: React.FC<SingleAvatarProps> = ({
   name,
   email = null,
   size = 28,
+  fontSize = 18,
   marginRight = '8px',
 }) => {
   const displayName = (name || email || '').trim();
@@ -36,6 +38,7 @@ const SingleAvatar: React.FC<SingleAvatarProps> = ({
       style={{
         backgroundColor: avatarUrl ? 'transparent' : AvatarNamesMap[initial],
         border: avatarUrl ? 'none' : '1px solid #d9d9d9',
+        fontSize,
         marginRight,
         flexShrink: 0,
       }}

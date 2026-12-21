@@ -139,4 +139,13 @@ describe('hasReachedSeatLimit', () => {
       hasReachedSeatLimit(business, { total_used: 5, total_seats: 5, billing_provider: 'paddle_billing' })
     ).toBe(true);
   });
+
+  it('prefers effective_seat_limit over total_seats when present', () => {
+    expect(
+      hasReachedSeatLimit(pro, { total_used: 5, total_seats: 5, effective_seat_limit: 7 })
+    ).toBe(false);
+    expect(
+      hasReachedSeatLimit(pro, { total_used: 7, total_seats: 5, effective_seat_limit: 7 })
+    ).toBe(true);
+  });
 });

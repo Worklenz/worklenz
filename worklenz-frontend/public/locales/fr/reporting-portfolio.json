@@ -47,5 +47,6 @@
   "openingTip": "Projets commencés avant cette période et encore ouverts à son début. Utilise la date de début du projet ou la date de création lorsqu’aucune date de début n’est définie.",
   "newTip": "Projets dont la date de début se situe dans cette période. Utilise la date de création lorsqu’aucune date de début n’est définie.",
   "closeTip": "Projets désormais Terminés ou Annulés mis à jour pour la dernière fois durant cette période. Les projets n’ayant pas de date de clôture, la dernière mise à jour sert de date de clôture.",
-  "closingTip": "Projets encore ouverts à la fin de cette période : Ouverture + Nouveaux − Clôture."
+  "closingTip": "Projets encore ouverts à la fin de cette période : Ouverture + Nouveaux − Clôture.",
+  "includeArchivedProjects": "Inclure les projets archivés"
 }

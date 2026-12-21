@@ -100,11 +100,8 @@ const CategoriesSettings = () => {
       if (deleteProjectCategory.fulfilled.match(result)) {
         getCategories();
         message.success(t('deleteSuccessMessage', { defaultValue: 'Category deleted successfully' }));
-      } else if (deleteProjectCategory.rejected.match(result)) {
-        // Show error message from the API
-        const errorMessage = result.payload as string;
-        message.error(errorMessage || t('deleteErrorMessage', { defaultValue: 'Failed to delete category' }));
       }
+      // Soft failures are already toasted by the API response interceptor.
     } catch (error) {
       // Fallback error handling
       logger.error('Failed to delete category:', error);

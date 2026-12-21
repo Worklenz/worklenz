@@ -1,42 +1,103 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { useSyncExternalStore } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { setField, setIndex, setOrder } from '@/features/reporting/projectReports/project-reports-slice';
+import { fetchProjectHealth } from '@/features/projects/lookups/projectHealth/projectHealthSlice';
 import ProjectsReportsTable from './projects-reports-table';
 
-const { dispatch, reportState } = vi.hoisted(() => ({
-  dispatch: vi.fn(),
-  reportState: {
-    projectList: [], isLoading: false, total: 30, index: 2, pageSize: 10,
-    order: '', field: 'name', searchQuery: '', archived: false,
-    selectedProjectStatuses: [], selectedProjectHealths: [], selectedProjectCategories: [],
-    selectedProjectManagers: [], selectedClients: [], selectedProjectPriorities: [], teams: [],
-  },
-}));
+const { dispatch, reportState, listeners, notify } = vi.hoisted(() => {
+  const listeners = new Set<() => void>();
+  let version = 0;
+  return {
+    dispatch: vi.fn(),
+    listeners,
+    notify: () => {
+      version += 1;
+      listeners.forEach(listener => listener());
+    },
+    getVersion: () => version,
+    reportState: {
+      projectList: [], isLoading: false, total: 30, index: 2, pageSize: 10,
+      order: '', field: 'name', searchQuery: '', archived: false,
+      selectedProjectStatuses: [], selectedProjectHealths: [], selectedProjectCategories: [],
+      selectedProjectManagers: [], selectedClients: [], selectedProjectPriorities: [], teams: [],
+      projectHealths: [] as { id: string }[], projectHealthsLoading: false,
+    },
+  };
+});
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 vi.mock('@/hooks/useAppDispatch', () => ({ useAppDispatch: () => dispatch }));
 vi.mock('@/hooks/useAppSelector', () => ({
-  useAppSelector: (select: (state: unknown) => unknown) => select({
-    projectReportsReducer: reportState,
-    projectStatusesReducer: { projectStatuses: [], loading: false },
-    projectReportsTableColumnsReducer: {
-      name: true, lastActivity: true, status: true, priority: true, daysLeft: true,
-      projectHealth: true, category: true, projectUpdate: true, client: true,
-      team: true, projectManager: true,
-    },
-  }),
+  useAppSelector: (select: (state: unknown) => unknown) => {
+    useSyncExternalStore(
+      listener => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      },
+      () => `${reportState.projectHealths.length}:${reportState.projectHealthsLoading}:${reportState.field}:${reportState.order}:${reportState.index}`
+    );
+    return select({
+      projectReportsReducer: reportState,
+      projectStatusesReducer: { projectStatuses: [], loading: false },
+      projectHealthReducer: {
+        projectHealths: reportState.projectHealths,
+        loading: reportState.projectHealthsLoading,
+      },
+      projectReportsTableColumnsReducer: {
+        name: true, lastActivity: true, status: true, priority: true, daysLeft: true,
+        projectHealth: true, category: true, projectUpdate: true, client: true,
+        team: true, projectManager: true,
+      },
+    });
+  },
 }));
 vi.mock('@/socket/socketContext', () => ({ useSocket: () => ({ socket: null, connected: false }) }));
 vi.mock('@/hooks/useProjectRoomSync', () => ({ useProjectRoomSync: vi.fn() }));
 vi.mock('@/features/reporting/projectReports/projectReportsDrawer/ProjectReportsDrawer', () => ({ default: () => null }));
+vi.mock('@/features/projects/lookups/projectHealth/projectHealthSlice', () => ({
+  fetchProjectHealth: () => ({ type: 'projectHealth/fetchAll' }),
+}));
 
 describe('project report server sorting', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     reportState.field = 'name';
     reportState.order = '';
+    reportState.projectHealths = [];
+    reportState.projectHealthsLoading = false;
+  });
+
+  it('fetches project health options when the reports page loads without them', () => {
+    render(<ProjectsReportsTable />);
+
+    expect(dispatch).toHaveBeenCalledWith(fetchProjectHealth());
+  });
+
+  it('does not refetch project health options when they are already loaded', () => {
+    reportState.projectHealths = [{ id: 'health-good' }];
+    render(<ProjectsReportsTable />);
+
+    expect(dispatch).not.toHaveBeenCalledWith(fetchProjectHealth());
+  });
+
+  it('does not retry project health fetch in a loop after a failed or empty response', () => {
+    render(<ProjectsReportsTable />);
+    expect(dispatch).toHaveBeenCalledWith(fetchProjectHealth());
+    dispatch.mockClear();
+
+    act(() => {
+      reportState.projectHealthsLoading = true;
+      notify();
+    });
+    act(() => {
+      reportState.projectHealthsLoading = false;
+      notify();
+    });
+
+    expect(dispatch).not.toHaveBeenCalledWith(fetchProjectHealth());
   });
 
   it.each([

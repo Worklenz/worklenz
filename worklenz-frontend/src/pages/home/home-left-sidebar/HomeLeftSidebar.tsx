@@ -1,3 +1,4 @@
+import { isSelfHostedSession } from '@/utils/subscription-utils';
 import React, { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -184,7 +185,7 @@ const HomeLeftSidebar: React.FC<HomeLeftSidebarProps> = ({ activeView, onViewCha
         {isTrial && trialDaysLeft !== null && (
           <Tooltip title={tCommon('sidebarTrialTooltip', { count: trialDaysLeft, defaultValue: '{{count}} days left in your trial' })} placement="right">
             <button
-              onClick={() => dispatch(toggleUpgradeModal())}
+              onClick={() => dispatch(toggleUpgradeModal('home_left_sidebar'))}
               aria-label={tCommon('sidebarTrialTooltip', { count: trialDaysLeft, defaultValue: '{{count}} days left in your trial' })}
               style={{
                 display: 'flex', flexDirection: 'column',
@@ -207,7 +208,7 @@ const HomeLeftSidebar: React.FC<HomeLeftSidebarProps> = ({ activeView, onViewCha
         {isTrial && (
           <Tooltip title={tCommon('sidebarUpgradeTooltip', { defaultValue: 'Upgrade your plan' })} placement="right">
             <button
-              onClick={() => dispatch(toggleUpgradeModal())}
+              onClick={() => dispatch(toggleUpgradeModal('home_left_sidebar'))}
               aria-label={tCommon('sidebarUpgradeTooltip', { defaultValue: 'Upgrade your plan' })}
               style={{
                 display: 'flex', flexDirection: 'column',
@@ -312,33 +313,35 @@ const HomeLeftSidebar: React.FC<HomeLeftSidebarProps> = ({ activeView, onViewCha
           </Tooltip>
         </Popover>
 
-        <Tooltip title="Get Mobile App" placement="right">
-          <button
-            onClick={() => setMobileModalOpen(true)}
-            style={{
-              ...BOTTOM_BTN,
-              color: mobileModalOpen ? '#1677ff' : iconColor,
-              background: mobileModalOpen ? (isDark ? 'rgba(22,119,255,.18)' : 'rgba(22,119,255,.08)') : 'transparent',
-            }}
-            onMouseEnter={e => {
-              if (!mobileModalOpen) {
-                const el = e.currentTarget as HTMLButtonElement;
-                el.style.background = isDark ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.04)';
-                el.style.color = '#1677ff';
-              }
-            }}
-            onMouseLeave={e => {
-              if (!mobileModalOpen) {
-                const el = e.currentTarget as HTMLButtonElement;
-                el.style.background = 'transparent';
-                el.style.color = iconColor;
-              }
-            }}
-          >
-            <MobileOutlined style={{ fontSize: 16 }} />
-            <span style={{ fontSize: 9, fontWeight: 500, lineHeight: 1 }}>Mobile</span>
-          </button>
-        </Tooltip>
+        {!isSelfHostedSession(currentSession) && (
+          <Tooltip title="Get Mobile App" placement="right">
+            <button
+              onClick={() => setMobileModalOpen(true)}
+              style={{
+                ...BOTTOM_BTN,
+                color: mobileModalOpen ? '#1677ff' : iconColor,
+                background: mobileModalOpen ? (isDark ? 'rgba(22,119,255,.18)' : 'rgba(22,119,255,.08)') : 'transparent',
+              }}
+              onMouseEnter={e => {
+                if (!mobileModalOpen) {
+                  const el = e.currentTarget as HTMLButtonElement;
+                  el.style.background = isDark ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.04)';
+                  el.style.color = '#1677ff';
+                }
+              }}
+              onMouseLeave={e => {
+                if (!mobileModalOpen) {
+                  const el = e.currentTarget as HTMLButtonElement;
+                  el.style.background = 'transparent';
+                  el.style.color = iconColor;
+                }
+              }}
+            >
+              <MobileOutlined style={{ fontSize: 16 }} />
+              <span style={{ fontSize: 9, fontWeight: 500, lineHeight: 1 }}>Mobile</span>
+            </button>
+          </Tooltip>
+        )}
 
         <Popover
           trigger="click"

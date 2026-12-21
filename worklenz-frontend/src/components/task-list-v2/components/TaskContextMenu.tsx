@@ -229,7 +229,7 @@ const TaskContextMenu: React.FC<TaskContextMenuProps> = ({
   const handleArchive = useCallback(async () => {
     // Only show upgrade modal when archiving (not unarchiving) and user is free
     if (isFree && !archived) {
-      dispatch(toggleUpgradeModal());
+      dispatch(toggleUpgradeModal('task_context_menu'));
       onClose();
       return;
     }

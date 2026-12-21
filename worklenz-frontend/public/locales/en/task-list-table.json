@@ -320,7 +320,8 @@
     "enterColumnName": "Enter column name",
     "clickToEdit": "Click to edit column name",
     "columnSettings": "Column settings",
-    "textPlaceholder": "Enter text"
+    "textPlaceholder": "Enter text",
+    "upgradeToUnlock": "Upgrade to Business to unlock this custom field"
   },
   "indicators": {
     "tooltips": {

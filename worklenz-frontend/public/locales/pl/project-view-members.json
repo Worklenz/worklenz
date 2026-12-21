@@ -76,5 +76,6 @@
     "searchEmpty": "Żaden użytkownik klienta nie pasuje do Twojego wyszukiwania.",
     "noClientLinked": "Ten projekt nie jest jeszcze powiązany z klientem. Przypisz klienta w Portalu klienta, aby zarządzać dostępem zespołu klienta tutaj.",
     "goToClientPortal": "Przejdź do Portalu klienta"
-  }
+  },
+  "assigneeReadOnly": "Członkom z dostępem tylko do odczytu nie można przypisywać nowych zadań."
 }

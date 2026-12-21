@@ -1,4 +1,5 @@
 {
+  "assigneeReadOnly": "Read-only members cannot receive new task assignments.",
   "nameColumn": "Name",
   "jobTitleColumn": "Job Title",
   "emailColumn": "Email",

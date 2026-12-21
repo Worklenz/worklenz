@@ -46,7 +46,7 @@ export const AnalyticsTemplateActions: React.FC<AnalyticsTemplateActionsProps> =
 
   const handleClick = () => {
     if (!canSaveTemplate) {
-      dispatch(openUpgradeModal('default'));
+      dispatch(openUpgradeModal('default', 'analytics_template_actions'));
       return;
     }
     onSaveOpenChange(true);
@@ -55,7 +55,8 @@ export const AnalyticsTemplateActions: React.FC<AnalyticsTemplateActionsProps> =
   return (
     <>
       <Button
-        className="analytics-blue-action"
+        className="analytics-report-action"
+        type="primary"
         icon={<SaveOutlined />}
         onClick={handleClick}
         disabled={canSaveTemplate ? saveDisabled : false}

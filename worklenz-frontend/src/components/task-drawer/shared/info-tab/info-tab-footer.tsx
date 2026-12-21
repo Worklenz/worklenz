@@ -247,7 +247,7 @@ const InfoTabFooter = () => {
           trackAppSumoEvent(AppSumoUpsellEvents.COMMENT_ATTACHMENT_REPLACED, { feature: 'comment_attachments' });
           trackAppSumoEvent(AppSumoUpsellEvents.UPGRADE_PROMPT_SHOWN, { feature: 'comment_attachments' });
         }
-        dispatch(toggleUpgradeModal());
+        dispatch(toggleUpgradeModal('info_tab_footer'));
         return;
       }
 

@@ -10,5 +10,6 @@
   "profileJoinedText": "Entrou em {{date}}",
   "profileLastUpdatedText": "Última atualização em {{date}}",
   "avatarTooltip": "Clique para carregar um avatar",
+  "uploadProfilePicture": "Carregar foto de perfil",
   "title": "Configurações do Perfil"
 }

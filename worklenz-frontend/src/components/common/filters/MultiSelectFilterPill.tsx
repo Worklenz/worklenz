@@ -223,6 +223,9 @@ export const MultiSelectFilterPill: React.FC<MultiSelectFilterPillProps> = ({
       popupRender={() => dropdownContent}
       open={open}
       onOpenChange={handleOpenChange}
+      // Keep the checklist inside the parent Filters popover so clicks/selection
+      // are not lost to an outside-click close, and content stays mounted with props.
+      getPopupContainer={trigger => trigger.parentElement ?? document.body}
     >
       <Button
         icon={<CaretDownFilled />}

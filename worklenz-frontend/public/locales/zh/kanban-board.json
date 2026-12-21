@@ -69,5 +69,11 @@
   "high": "高",
   "critical": "紧急",
   "unarchive": "取消归档",
-  "addSubtask": "添加子任务"
+  "addSubtask": "添加子任务",
+  "deleteStatusMoveTasksConfirm": "确定要删除此状态吗？其任务将移动到同一类别中的'{{statusName}}'。",
+  "cannotDeleteStatus": "无法删除状态",
+  "cannotDeleteStatusMessage": "无法删除此状态，因为这会使'{{categoryName}}'类别为空。每个类别必须至少有一个状态。",
+  "cannotMoveStatus": "无法移动状态",
+  "cannotMoveStatusMessage": "无法移动此状态，因为这会使'{{categoryName}}'类别为空。每个类别必须至少有一个状态。",
+  "ok": "确定"
 }

@@ -6,17 +6,19 @@ import { ServerResponse } from "../models/server-response";
 import WorklenzControllerBase from "./worklenz-controller-base";
 import HandleExceptions from "../decorators/handle-exceptions";
 import { NotificationsService } from "../services/notifications/notifications.service";
-import { escapeRegExp, humanFileSize, log_error, megabytesToBytes, sanitizeCommentContent, sanitizePlainText } from "../shared/utils";
+import { decodeHtmlEntities, escapeRegExp, htmlToPlainText, humanFileSize, log_error, megabytesToBytes, sanitizeCommentContent, sanitizePlainText, toActivityLogPlainText } from "../shared/utils";
 import { HTML_TAG_REGEXP, S3_URL } from "../shared/constants";
 import { getBaseUrl } from "../cron_jobs/helpers";
 import { ICommentEmailNotification } from "../interfaces/comment-email-notification";
 import { sendTaskComment } from "../shared/email-notifications";
-import { getRootDir, uploadBase64, getKey, getTaskAttachmentKey, createPresignedUrlWithClient } from "../shared/s3";
+import { getRootDir, uploadBase64, deleteObject, getKey, getTaskAttachmentKey, createPresignedUrlWithClient } from "../shared/s3";
 import { getFreePlanSettings, getUsedStorage } from "../shared/paddle-utils";
 import { ExternalNotificationsService } from "../services/external-notifications.service";
 import { syncCommentLinks, deleteCommentLinks } from "../shared/url-extractor";
 import { SocketEvents } from "../socket.io/events";
 import { IO } from "../shared/io";
+import { logCommentActivity } from "../services/activity-logs/activity-logs.service";
+import { IActivityLogChangeType } from "../services/activity-logs/interfaces";
 
 interface ITaskAssignee {
   team_member_id: string;
@@ -42,6 +44,19 @@ interface IMailConfig {
   teamName: string;
   projectName: string;
   taskName: string;
+}
+
+async function cleanupUploadedCommentAttachments(storageKeys: string[]): Promise<void> {
+  for (const storageKey of storageKeys) {
+    try {
+      const deleted = await deleteObject(storageKey);
+      if (!deleted) {
+        log_error(`Failed to clean up task comment attachment: ${storageKey}`);
+      }
+    } catch (error) {
+      log_error("Failed to clean up task comment attachment:", error);
+    }
+  }
 }
 
 interface IMention {
@@ -88,15 +103,26 @@ export default class TaskCommentsController extends WorklenzControllerBase {
   private static restoreMentionPlaceholders(content: string, mentions: IMention[]): string {
     if (!mentions || mentions.length === 0) return content;
 
-    // Convert frontend mention format [0], [1], etc. to actual mention names
+    // Convert placeholder formats ({0}, [0]) to @name. TipTap HTML already
+    // embeds @name in mention spans, so those pass through unchanged.
     let restoredContent = content;
     mentions.forEach((mention, index) => {
-      // Replace [index] with @name
-      const regex = new RegExp(`\\[${index}\\]`, "g");
-      restoredContent = restoredContent.replace(regex, `@${mention.name}`);
+      restoredContent = restoredContent
+        .replace(new RegExp(`\\{${index}\\}`, "g"), `@${mention.name}`)
+        .replace(new RegExp(`\\[${index}\\]`, "g"), `@${mention.name}`);
     });
 
     return restoredContent;
+  }
+
+  /** Strip rich-text/mention HTML so email clients show readable plain text. */
+  private static toEmailCommentText(content: string): string {
+    return htmlToPlainText(content || "");
+  }
+
+  /** Plain-text snippet stored on activity logs for comment create/update/delete. */
+  private static toActivityLogCommentText(content: string | null | undefined): string | null {
+    return toActivityLogPlainText(content);
   }
 
   private static async getUserDataByTeamMemberId(senderUserId: string, teamMemberId: string, projectId: string) {
@@ -132,17 +158,19 @@ export default class TaskCommentsController extends WorklenzControllerBase {
   }
 
   private static async sendMail(config: IMailConfig) {
-    const subject = config.message.replace(HTML_TAG_REGEXP, "");
+    // Names are stored HTML-escaped via sanitizePlainText; decode before Pug
+    // re-escapes them so & < > render as characters, not &amp; &lt; &gt;.
+    const subject = decodeHtmlEntities(config.message.replace(HTML_TAG_REGEXP, ""));
     const taskUrl = `${getBaseUrl()}/worklenz/projects/${config.projectId}?tab=tasks-list&task=${config.taskId}&from=notification&focus=comments`;
     const settingsUrl = `${getBaseUrl()}/worklenz/settings/notifications`;
 
     const data: ICommentEmailNotification = {
-      greeting: `Hi ${config.receiverName}`,
+      greeting: `Hi ${decodeHtmlEntities(config.receiverName || "")}`,
       summary: subject,
-      team: config.teamName,
-      project_name: config.projectName,
-      comment: config.content,
-      task: config.taskName,
+      team: decodeHtmlEntities(config.teamName || ""),
+      project_name: decodeHtmlEntities(config.projectName || ""),
+      comment: this.toEmailCommentText(config.content),
+      task: decodeHtmlEntities(config.taskName || ""),
       settings_url: settingsUrl,
       task_url: taskUrl,
     };
@@ -158,7 +186,6 @@ export default class TaskCommentsController extends WorklenzControllerBase {
     req.body.user_id = req.user?.id;
     req.body.team_id = req.user?.team_id;
     const { mentions, attachments, task_id } = req.body;
-    const url = `${S3_URL}/${getRootDir()}`;
 
     let commentContent = req.body.content || '';
     let restoredContentForEmail = commentContent; // Keep original for email restoration
@@ -177,38 +204,96 @@ export default class TaskCommentsController extends WorklenzControllerBase {
     req.body.content = commentContent;
 
     const q = `SELECT create_task_comment($1) AS comment;`;
-    const result = await db.query(q, [JSON.stringify(req.body)]);
-    const [data] = result.rows;
+    const client = await db.connect();
+    let transactionStarted = false;
+    let response: {
+      id: string;
+      content: string;
+      task_name: string;
+      project_id: string;
+      project_name: string;
+      team_name: string;
+    };
+    let commentId: string;
+    const attachmentRows: Array<{ id: string; type: string }> = [];
+    const uploadedStorageKeys: string[] = [];
+    let attachmentUploadFailed = false;
 
-    const response = data.comment;
-    const commentId = response.id;
+    try {
+      await client.query("BEGIN");
+      transactionStarted = true;
 
-    // Bump the parent task's updated_at so the "Updated X ago" timestamp reflects the new comment
-    await db.query(`UPDATE tasks SET updated_at = NOW() WHERE id = $1;`, [task_id]);
+      const result = await client.query(q, [JSON.stringify(req.body)]);
+      response = result.rows[0].comment;
+      commentId = response.id;
 
-    if (attachments.length !== 0) {
       for (const attachment of attachments) {
-        const q = `
-          INSERT INTO task_comment_attachments (name, type, size, task_id, comment_id, team_id, project_id)
-          VALUES ($1, $2, $3, $4, $5, $6, $7)
-          RETURNING id, name, type, task_id, comment_id, created_at,
-          CONCAT($8::TEXT, '/', team_id, '/', project_id, '/', task_id, '/', comment_id, '/', id, '.', type) AS url;
-        `;
-        const result = await db.query(q, [
-          attachment.file_name,
-          attachment.file_name.split(".").pop(),
-          attachment.size,
+        const attachmentResult = await client.query(
+          `INSERT INTO task_comment_attachments (name, type, size, task_id, comment_id, team_id, project_id)
+           VALUES ($1, $2, $3, $4, $5, $6, $7)
+           RETURNING id, type;`,
+          [
+            attachment.file_name,
+            attachment.file_name.split(".").pop(),
+            attachment.size,
+            task_id,
+            commentId,
+            req.user?.team_id,
+            attachment.project_id,
+          ]
+        );
+        const [attachmentRow] = attachmentResult.rows;
+        attachmentRows.push({ id: attachmentRow.id, type: attachmentRow.type });
+      }
+
+      for (let index = 0; index < attachments.length; index++) {
+        const attachment = attachments[index];
+        const attachmentRow = attachmentRows[index];
+        if (!attachmentRow?.id) {
+          attachmentUploadFailed = true;
+          throw new Error("Attachment upload failed");
+        }
+
+        const storageKey = getTaskAttachmentKey(
+          req.user?.team_id as string,
+          attachment.project_id,
           task_id,
           commentId,
-          req.user?.team_id,
-          attachment.project_id,
-          url
-        ]);
-        const [data] = result.rows;
-        const s3Url = await uploadBase64(attachment.file, getTaskAttachmentKey(req.user?.team_id as string, attachment.project_id, task_id, commentId, data.id, data.type));
-        if (!data?.id || !s3Url)
-          return res.status(200).send(new ServerResponse(false, null, "Attachment upload failed"));
+          attachmentRow.id,
+          attachmentRow.type
+        );
+        uploadedStorageKeys.push(storageKey);
+        const s3Url = await uploadBase64(attachment.file, storageKey);
+        if (!s3Url) {
+          attachmentUploadFailed = true;
+          throw new Error("Attachment upload failed");
+        }
       }
+
+      await client.query(
+        `UPDATE tasks
+         SET updated_at = GREATEST(updated_at, statement_timestamp())
+         WHERE id = $1;`,
+        [task_id]
+      );
+
+      await client.query("COMMIT");
+      transactionStarted = false;
+    } catch (error) {
+      try {
+        if (transactionStarted) {
+          await client.query("ROLLBACK");
+          transactionStarted = false;
+        }
+      } finally {
+        await cleanupUploadedCommentAttachments(uploadedStorageKeys);
+      }
+      if (attachmentUploadFailed) {
+        return res.status(200).send(new ServerResponse(false, null, "Attachment upload failed"));
+      }
+      throw error;
+    } finally {
+      client.release();
     }
 
     const safeName = sanitizePlainText(req.user?.name || "Unknown User");
@@ -332,6 +417,15 @@ export default class TaskCommentsController extends WorklenzControllerBase {
 
     void syncCommentLinks(response.project_id, task_id, commentId, req.user?.team_id as string, commentContent, req.user?.id);
 
+    await logCommentActivity({
+      task_id,
+      user_id: req.user?.id,
+      team_id: req.user?.team_id,
+      log_type: IActivityLogChangeType.CREATE,
+      old_value: null,
+      new_value: this.toActivityLogCommentText(commentContent),
+    });
+
     this.emitTaskCommentsUpdated(response.project_id, task_id);
 
     return res.status(200).send(new ServerResponse(true, commentdata));
@@ -354,35 +448,99 @@ export default class TaskCommentsController extends WorklenzControllerBase {
       restoredContentForEmail = sanitizeCommentContent(commentContent);
     }
 
-    // ✅ UPDATE existing row — mark as edited
-    const updateCommentQ = `
-      UPDATE task_comments
-      SET updated_at = NOW(),
-          is_edited  = TRUE
-      WHERE id = $1
-        AND user_id = $2
-      RETURNING id, task_id, user_id, team_member_id, created_at, updated_at;
-    `;
-    const updateResult = await db.query(updateCommentQ, [commentId, req.user?.id]);
+    const client = await db.connect();
+    let transactionStarted = false;
+    let previousCommentContent: string | null = null;
+    let updatedComment: {
+      id: string;
+      task_id: string;
+      user_id: string;
+      team_member_id: string;
+      created_at: string;
+      updated_at: string;
+    };
 
-    if ((updateResult.rowCount ?? 0) === 0) {
-      return res.status(200).send(new ServerResponse(false, null, "Comment not found or you don't have permission to edit it"));
+    try {
+      await client.query("BEGIN");
+      transactionStarted = true;
+
+      const updateCommentQ = `
+        UPDATE task_comments
+        SET updated_at = NOW(),
+            is_edited = TRUE,
+            is_deleted = CASE
+              WHEN is_deleted_by_attachment_cleanup AND ($3 OR $4) THEN FALSE
+              WHEN NOT $3 AND NOT $4 THEN TRUE
+              ELSE is_deleted
+            END,
+            is_deleted_by_attachment_cleanup = CASE
+              WHEN is_deleted_by_attachment_cleanup AND ($3 OR $4) THEN FALSE
+              WHEN NOT $3 AND NOT $4 AND is_deleted IS NOT TRUE THEN TRUE
+              ELSE is_deleted_by_attachment_cleanup
+            END
+        WHERE id = $1
+          AND user_id = $2
+        RETURNING id, task_id, user_id, team_member_id, created_at, updated_at;
+      `;
+
+      const commentLockResult = await client.query(
+        `SELECT id,
+                (SELECT text_content
+                 FROM task_comment_contents
+                 WHERE comment_id = task_comments.id
+                 LIMIT 1) AS text_content
+         FROM task_comments
+         WHERE id = $1 AND user_id = $2
+         FOR UPDATE;`,
+        [commentId, req.user?.id]
+      );
+      if ((commentLockResult.rowCount ?? 0) === 0) {
+        await client.query("ROLLBACK");
+        transactionStarted = false;
+        return res.status(200).send(new ServerResponse(false, null, "Comment not found or you don't have permission to edit it"));
+      }
+      previousCommentContent = commentLockResult.rows[0]?.text_content as string | null;
+
+      const attachmentsResult = await client.query(
+        `SELECT EXISTS (
+           SELECT 1 FROM task_comment_attachments WHERE comment_id = $1
+         ) AS has_attachments;`,
+        [commentId]
+      );
+      const hasText = Boolean(htmlToPlainText(commentContent));
+      const hasAttachments = Boolean(attachmentsResult.rows[0]?.has_attachments);
+      const updateResult = await client.query(updateCommentQ, [
+        commentId,
+        req.user?.id,
+        hasText,
+        hasAttachments,
+      ]);
+
+      updatedComment = updateResult.rows[0];
+
+      await client.query(
+        `UPDATE tasks
+         SET updated_at = GREATEST(updated_at, statement_timestamp())
+         WHERE id = $1;`,
+        [updatedComment.task_id]
+      );
+      await client.query(
+        `INSERT INTO task_comment_contents (index, comment_id, text_content)
+         VALUES (0, $1, $2)
+         ON CONFLICT (comment_id) DO UPDATE SET text_content = EXCLUDED.text_content;`,
+        [commentId, commentContent]
+      );
+
+      await client.query("COMMIT");
+      transactionStarted = false;
+    } catch (error) {
+      if (transactionStarted) {
+        await client.query("ROLLBACK");
+      }
+      throw error;
+    } finally {
+      client.release();
     }
-
-    const updatedComment = updateResult.rows[0];
-
-    // Bump the parent task's updated_at so the "Updated X ago" timestamp reflects the edit
-    await db.query(`UPDATE tasks SET updated_at = NOW() WHERE id = $1;`, [updatedComment.task_id]);
-
-// ✅ Atomic upsert — avoids the race condition where two concurrent
-    // update requests both see "no row exists" and both INSERT, producing
-    // duplicate rows for the same comment_id.
-    await db.query(
-      `INSERT INTO task_comment_contents (index, comment_id, text_content)
-       VALUES (0, $1, $2)
-       ON CONFLICT (comment_id) DO UPDATE SET text_content = EXCLUDED.text_content;`,
-      [commentId, commentContent]
-    );
 
     // ✅ Update mentions — replace existing ones with the new set
     await db.query(`DELETE FROM task_comment_mentions WHERE comment_id = $1;`, [commentId]);
@@ -444,6 +602,15 @@ export default class TaskCommentsController extends WorklenzControllerBase {
     if (projectRow.rows[0]) {
       void syncCommentLinks(projectRow.rows[0].project_id, updatedComment.task_id, commentId, req.user?.team_id as string, commentContent, req.user?.id);
     }
+
+    await logCommentActivity({
+      task_id: updatedComment.task_id,
+      user_id: req.user?.id,
+      team_id: req.user?.team_id,
+      log_type: IActivityLogChangeType.UPDATE,
+      old_value: this.toActivityLogCommentText(previousCommentContent),
+      new_value: this.toActivityLogCommentText(commentContent),
+    });
 
     this.emitTaskCommentsUpdated(projectRow.rows[0]?.project_id, updatedComment.task_id);
 
@@ -558,44 +725,152 @@ export default class TaskCommentsController extends WorklenzControllerBase {
     const q = `
       UPDATE task_comments
       SET is_deleted = TRUE,
+          is_deleted_by_attachment_cleanup = FALSE,
           updated_at = NOW()
       WHERE id = $1
         AND task_id = $2
         AND user_id = $3
-      RETURNING id, (SELECT project_id FROM tasks WHERE id = task_comments.task_id) AS project_id;
+      RETURNING id,
+                (SELECT project_id FROM tasks WHERE id = task_comments.task_id) AS project_id,
+                (SELECT text_content
+                 FROM task_comment_contents
+                 WHERE comment_id = task_comments.id
+                 LIMIT 1) AS text_content;
     `;
     const result = await db.query(q, [req.params.id, req.params.taskId, req.user?.id || null]);
     if (result.rowCount) {
       void deleteCommentLinks(req.params.id);
+      await logCommentActivity({
+        task_id: req.params.taskId,
+        user_id: req.user?.id,
+        team_id: req.user?.team_id,
+        log_type: IActivityLogChangeType.DELETE,
+        old_value: this.toActivityLogCommentText(result.rows[0]?.text_content),
+        new_value: null,
+      });
       this.emitTaskCommentsUpdated(result.rows[0]?.project_id, req.params.taskId);
     }
     const rows = result.rows.map((row: { id: string }) => ({ id: row.id }));
     return res.status(200).send(new ServerResponse(true, rows));
   }
-
   @HandleExceptions()
-  public static async deleteAttachmentById(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
-    const lookupQ = `
-      SELECT tca.task_id,
-             COALESCE(tca.project_id, t.project_id) AS project_id
-      FROM task_comment_attachments tca
-      LEFT JOIN tasks t ON t.id = tca.task_id
-      WHERE tca.id = $1 AND tca.task_id = $2;
-    `;
-    const lookupResult = await db.query(lookupQ, [req.params.id, req.params.taskId]);
-    const taskId = lookupResult.rows[0]?.task_id as string | undefined;
-    const projectId = lookupResult.rows[0]?.project_id as string | undefined;
+  public static async deleteAttachmentById(
+    req: IWorkLenzRequest,
+    res: IWorkLenzResponse
+  ): Promise<IWorkLenzResponse> {
+    const client = await db.connect();
+    let transactionStarted = false;
+    let result;
+    let taskId: string | undefined;
+    let commentId: string | undefined;
+    let projectId: string | undefined;
+    let commentWasSoftDeleted = false;
 
-    const q = `DELETE
-                FROM task_comment_attachments
-                WHERE id = $1 AND task_id = $2;`;
-    const result = await db.query(q, [req.params.id, req.params.taskId]);
-    if (result.rowCount) {
+    try {
+      await client.query("BEGIN");
+      transactionStarted = true;
+
+      const lookupResult = await client.query(
+        `SELECT tca.task_id,
+                tca.comment_id,
+                COALESCE(tca.project_id, t.project_id) AS project_id
+         FROM task_comment_attachments tca
+         LEFT JOIN tasks t ON t.id = tca.task_id
+         WHERE tca.id = $1 AND tca.task_id = $2;`,
+        [req.params.id, req.params.taskId]
+      );
+
+      taskId = lookupResult.rows[0]?.task_id;
+      commentId = lookupResult.rows[0]?.comment_id;
+      projectId = lookupResult.rows[0]?.project_id;
+
+      if (commentId && taskId) {
+        await client.query(
+          `SELECT id
+           FROM task_comments
+           WHERE id = $1 AND task_id = $2 AND user_id = $3
+           FOR UPDATE;`,
+          [commentId, taskId, req.user?.id]
+        );
+      }
+
+      result = await client.query(
+        `DELETE FROM task_comment_attachments tca
+         USING task_comments tc
+         WHERE tca.id = $1
+           AND tca.task_id = $2
+           AND tc.id = tca.comment_id
+           AND tc.task_id = tca.task_id
+           AND tc.user_id = $3;`,
+        [req.params.id, req.params.taskId, req.user?.id]
+      );
+
+      if ((result.rowCount ?? 0) === 0) {
+        await client.query("ROLLBACK");
+        transactionStarted = false;
+        return res.status(200).send(
+          new ServerResponse(false, null, "Attachment not found or you don't have permission to delete it")
+        );
+      }
+
+      if ((result.rowCount ?? 0) > 0 && commentId && taskId) {
+        const contentResult = await client.query(
+          `SELECT text_content
+           FROM task_comment_contents
+           WHERE comment_id = $1;`,
+          [commentId]
+        );
+        const attachmentsResult = await client.query(
+          `SELECT EXISTS (
+             SELECT 1 FROM task_comment_attachments WHERE comment_id = $1
+           ) AS has_attachments;`,
+          [commentId]
+        );
+        const content = contentResult.rows[0]?.text_content ?? null;
+        const hasText = Boolean(htmlToPlainText(content));
+        const hasAttachments = Boolean(attachmentsResult.rows[0]?.has_attachments);
+
+        if (!hasText && !hasAttachments && req.user?.id) {
+          const softDeleteResult = await client.query(
+            `UPDATE task_comments
+             SET is_deleted = TRUE,
+                 is_deleted_by_attachment_cleanup = TRUE,
+                 updated_at = NOW()
+             WHERE id = $1
+               AND task_id = $2
+               AND user_id = $3
+               AND is_deleted IS NOT TRUE
+             RETURNING id;`,
+            [commentId, taskId, req.user.id]
+          );
+          commentWasSoftDeleted = (softDeleteResult.rowCount ?? 0) > 0;
+          if (commentWasSoftDeleted) {
+            await client.query(
+              `DELETE FROM project_links
+               WHERE source_comment_id = $1 OR source_project_comment_id = $1;`,
+              [commentId]
+            );
+          }
+        }
+      }
+
+      await client.query("COMMIT");
+      transactionStarted = false;
+    } catch (error) {
+      if (transactionStarted) {
+        await client.query("ROLLBACK");
+      }
+      throw error;
+    } finally {
+      client.release();
+    }
+
+    if ((result.rowCount ?? 0) > 0) {
       this.emitTaskCommentsUpdated(projectId, taskId);
     }
+
     return res.status(200).send(new ServerResponse(true, result.rows));
   }
-
   private static async checkIfAlreadyExists(commentId: string, teamMemberId: string | undefined, reaction_type: string) {
     if (!teamMemberId) return null;
     try {
@@ -704,17 +979,6 @@ export default class TaskCommentsController extends WorklenzControllerBase {
     req.body.team_id = req.user?.team_id;
     const { attachments, task_id } = req.body;
 
-    const q = `INSERT INTO task_comments (user_id, team_member_id, task_id)
-                  VALUES ($1, (SELECT id
-                              FROM team_members
-                              WHERE user_id = $1
-                                AND team_id = $2::UUID), $3)
-                  RETURNING id;`;
-    const result = await db.query(q, [req.user?.id, req.user?.team_id, task_id]);
-    const [data] = result.rows;
-    const commentId = data.id;
-    const url = `${S3_URL}/${getRootDir()}`;
-
     for (const attachment of attachments) {
       if (req.user?.subscription_status === "free" && req.user?.owner_id) {
         const limits = await getFreePlanSettings();
@@ -723,32 +987,106 @@ export default class TaskCommentsController extends WorklenzControllerBase {
           return res.status(200).send(new ServerResponse(false, [], `Sorry, the free plan cannot exceed ${limits.free_tier_storage}MB of storage.`));
         }
       }
+    }
 
-      const q = `
-        INSERT INTO task_comment_attachments (name, type, size, task_id, comment_id, team_id, project_id)
-        VALUES ($1, $2, $3, $4, $5, $6, $7)
-        RETURNING id, name, type, task_id, comment_id, created_at,
-        CONCAT($8::TEXT, '/', team_id, '/', project_id, '/', task_id, '/', comment_id, '/', id, '.', type) AS url;
-      `;
-      const result = await db.query(q, [
-        attachment.file_name,
-        attachment.size,
-        attachment.file_name.split(".").pop(),
-        task_id,
-        commentId,
-        req.user?.team_id,
-        attachment.project_id,
-        url
-      ]);
-      const [data] = result.rows;
-      const s3Url = await uploadBase64(attachment.file, getTaskAttachmentKey(req.user?.team_id as string, attachment.project_id, task_id, commentId, data.id, data.type));
-      if (!data?.id || !s3Url)
+    const q = `INSERT INTO task_comments (user_id, team_member_id, task_id)
+                  VALUES ($1, (SELECT id
+                              FROM team_members
+                              WHERE user_id = $1
+                                AND team_id = $2::UUID), $3)
+                  RETURNING id;`;
+    const client = await db.connect();
+    let transactionStarted = false;
+    let commentId: string;
+    const attachmentRows: Array<{ id: string; type: string }> = [];
+    const uploadedStorageKeys: string[] = [];
+    let attachmentUploadFailed = false;
+
+    try {
+      await client.query("BEGIN");
+      transactionStarted = true;
+
+      const commentResult = await client.query(q, [req.user?.id, req.user?.team_id, task_id]);
+      const [data] = commentResult.rows;
+      commentId = data.id;
+
+      for (const attachment of attachments) {
+        const attachmentResult = await client.query(
+          `INSERT INTO task_comment_attachments (name, type, size, task_id, comment_id, team_id, project_id)
+           VALUES ($1, $2, $3, $4, $5, $6, $7)
+           RETURNING id, type;`,
+          [
+            attachment.file_name,
+            attachment.file_name.split(".").pop(),
+            attachment.size,
+            task_id,
+            commentId,
+            req.user?.team_id,
+            attachment.project_id,
+          ]
+        );
+        const [attachmentRow] = attachmentResult.rows;
+        attachmentRows.push({ id: attachmentRow.id, type: attachmentRow.type });
+      }
+
+      for (let index = 0; index < attachments.length; index++) {
+        const attachment = attachments[index];
+        const attachmentRow = attachmentRows[index];
+        if (!attachmentRow?.id) {
+          attachmentUploadFailed = true;
+          throw new Error("Attachment upload failed");
+        }
+
+        const storageKey = getTaskAttachmentKey(
+          req.user?.team_id as string,
+          attachment.project_id,
+          task_id,
+          commentId,
+          attachmentRow.id,
+          attachmentRow.type
+        );
+        uploadedStorageKeys.push(storageKey);
+        const s3Url = await uploadBase64(attachment.file, storageKey);
+        if (!s3Url) {
+          attachmentUploadFailed = true;
+          throw new Error("Attachment upload failed");
+        }
+      }
+
+      await client.query("COMMIT");
+      transactionStarted = false;
+    } catch (error) {
+      try {
+        if (transactionStarted) {
+          await client.query("ROLLBACK");
+          transactionStarted = false;
+        }
+      } finally {
+        await cleanupUploadedCommentAttachments(uploadedStorageKeys);
+      }
+      if (attachmentUploadFailed) {
         return res.status(200).send(new ServerResponse(false, null, "Attachment upload failed"));
+      }
+      throw error;
+    } finally {
+      client.release();
     }
 
     const assignees = await getAssignees(task_id);
+    const taskDetailsResult = await db.query(
+      `SELECT t.name AS task_name,
+              t.project_id,
+              p.name AS project_name,
+              te.name AS team_name
+       FROM tasks t
+       LEFT JOIN projects p ON p.id = t.project_id
+       LEFT JOIN teams te ON te.id = p.team_id
+       WHERE t.id = $1;`,
+      [task_id]
+    );
+    const taskDetails = taskDetailsResult.rows[0];
     const safeName = sanitizePlainText(req.user?.name || "Unknown User");
-    const commentMessage = `<b>${safeName}</b> added a new attachment as a comment on <b>${commentId.task_name}</b> (${commentId.team_name})`;
+    const commentMessage = `<b>${safeName}</b> added a new attachment as a comment on <b>${taskDetails?.task_name}</b> (${taskDetails?.team_name})`;
 
     for (const member of assignees || []) {
       if (member.user_id && member.user_id === req.user?.id) continue;
@@ -759,7 +1097,7 @@ export default class TaskCommentsController extends WorklenzControllerBase {
         socketId: member.socket_id,
         message: commentMessage,
         taskId: task_id,
-        projectId: commentId.project_id
+        projectId: taskDetails?.project_id
       });
 
       if (member.email_notifications_enabled)
@@ -768,20 +1106,36 @@ export default class TaskCommentsController extends WorklenzControllerBase {
           receiverEmail: member.email,
           receiverName: member.name,
           content: req.body.content,
-          commentId: commentId.id,
-          projectId: commentId.project_id,
+          commentId,
+          projectId: taskDetails?.project_id,
           taskId: task_id,
-          teamName: commentId.team_name,
-          projectName: commentId.project_name,
-          taskName: commentId.task_name
+          teamName: taskDetails?.team_name,
+          projectName: taskDetails?.project_name,
+          taskName: taskDetails?.task_name
         });
     }
 
     let attachmentProjectId = attachments?.[0]?.project_id as string | undefined;
     if (!attachmentProjectId && task_id) {
-      const projectResult = await db.query(`SELECT project_id FROM tasks WHERE id = $1`, [task_id]);
-      attachmentProjectId = projectResult.rows[0]?.project_id;
+      attachmentProjectId = taskDetails?.project_id;
     }
+
+    const attachmentNames = Array.isArray(attachments)
+      ? attachments
+          .map((a: { file_name?: string }) => (a.file_name ?? "").trim())
+          .filter(Boolean)
+          .join(", ")
+      : "";
+
+    await logCommentActivity({
+      task_id,
+      user_id: req.user?.id,
+      team_id: req.user?.team_id,
+      log_type: IActivityLogChangeType.CREATE,
+      old_value: null,
+      new_value: attachmentNames ? attachmentNames.slice(0, 200) : null,
+    });
+
     this.emitTaskCommentsUpdated(attachmentProjectId, task_id);
 
     return res.status(200).send(new ServerResponse(true, []));

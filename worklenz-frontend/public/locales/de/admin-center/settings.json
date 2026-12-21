@@ -29,5 +29,10 @@
   "workingDay": "Arbeitstag",
   "holiday": "Feiertag",
   "today": "Heute",
-  "cannotEditOfficialHoliday": "Offizielle Feiertage können nicht bearbeitet werden"
+  "cannotEditOfficialHoliday": "Offizielle Feiertage können nicht bearbeitet werden",
+  "utilizationThresholds": "Auslastungsschwellen",
+  "utilizationThresholdsDescription": "Zeitberichte zeigen eine Auslastung unter dem Minimum als unterausgelastet und über dem Maximum als überausgelastet an.",
+  "utilizationMinimum": "Optimal ab (%)",
+  "utilizationMaximum": "Optimal bis (%)",
+  "utilizationMaximumTooLow": "Das Maximum muss höher als das Minimum sein"
 }

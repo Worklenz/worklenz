@@ -66,7 +66,7 @@ interface DocsSidebarProps {
   onDuplicate: (id: string) => void;
   onDelete: (id: string) => void;
   onReorder: (items: IReorderDocumentItem[]) => void;
-  /** Project docs can create pages. The team workspace hides those actions. */
+  /** Offers page creation. When grouped, only for the pages that are not in a project. */
   canCreate?: boolean;
   /** Split the tree into one drag context per project. */
   groupByProject?: boolean;
@@ -197,8 +197,8 @@ const DocsSidebar = ({
   const [draftTitle, setDraftTitle] = useState('');
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
   const projectGroups = useMemo(() => {
-    const order: string[] = [];
-    const byProject = new Map<string, IProjectDocumentSummary[]>();
+    const order: Array<string | null> = [];
+    const byProject = new Map<string | null, IProjectDocumentSummary[]>();
     pages.forEach(page => {
       const list = byProject.get(page.project_id);
       if (list) {
@@ -212,12 +212,14 @@ const DocsSidebar = ({
       const groupPages = byProject.get(projectId) || [];
       return {
         projectId,
-        projectName: groupPages[0]?.project_name || projectId,
+        projectName: projectId
+          ? groupPages[0]?.project_name || projectId
+          : t('standaloneGroup', { defaultValue: 'Not in a project' }),
         projectColor: groupPages[0]?.project_color || null,
         pages: groupPages,
       };
     });
-  }, [pages]);
+  }, [pages, t]);
 
   const commitRename = (page: IProjectDocumentSummary) => {
     const title = draftTitle.trim();
@@ -344,12 +346,16 @@ const DocsSidebar = ({
             />
           ) : groupByProject ? (
             projectGroups.map(group => (
-              <div key={group.projectId} role="group" aria-label={group.projectName} className="mb-2">
+              <div key={group.projectId || 'standalone'} role="group" aria-label={group.projectName} className="mb-2">
                 <Flex align="center" gap={8} className="px-2 pb-1 pt-3">
                   <span
                     aria-hidden
                     className="inline-block h-2 w-2 shrink-0 rounded-full"
-                    style={{ background: group.projectColor || token.colorPrimary }}
+                    style={{
+                      background: group.projectId
+                        ? group.projectColor || token.colorPrimary
+                        : token.colorTextQuaternary,
+                    }}
                   />
                   <Typography.Text type="secondary" className="truncate text-xs" strong>
                     {group.projectName}
@@ -365,7 +371,7 @@ const DocsSidebar = ({
                   favoritePending={favoritePending}
                   editingId={editingId}
                   draftTitle={draftTitle}
-                  canCreate={canCreate}
+                  canCreate={canCreate && !group.projectId}
                   onToggleFavorite={onToggleFavorite}
                   onDraftTitle={setDraftTitle}
                   onSelect={onSelect}

@@ -100,7 +100,7 @@ const TaskDrawer = () => {
     }
 
     if (isFree && (targetDrawerTab === 'timeLog' || targetDrawerTab === 'activityLog')) {
-      dispatch(toggleUpgradeModal());
+      dispatch(toggleUpgradeModal('task_drawer'));
       dispatch(setTargetDrawerTab(null));
       return;
     }
@@ -215,7 +215,7 @@ const TaskDrawer = () => {
 
   const handleTabChange = (key: string) => {
     if (isFree && (key === 'timeLog' || key === 'activityLog')) {
-      dispatch(toggleUpgradeModal());
+      dispatch(toggleUpgradeModal('task_drawer'));
       return;
     }
     setActiveTab(key);
@@ -237,7 +237,7 @@ const TaskDrawer = () => {
     refreshTimeLogs();
   };
 
-  const handlePremiumTabClick = () => dispatch(toggleUpgradeModal());
+  const handlePremiumTabClick = () => dispatch(toggleUpgradeModal('task_drawer'));
 
   const tabItems: TabsProps['items'] = [
     {
@@ -261,7 +261,12 @@ const TaskDrawer = () => {
         t('taskTimeLogTab.title', { defaultValue: 'Time Log' })
       ),
       children: (
-        <TaskDrawerTimeLog t={t} refreshTrigger={refreshTimeLogTrigger} isGuest={isTaskReadOnly} />
+        <TaskDrawerTimeLog
+          t={t}
+          refreshTrigger={refreshTimeLogTrigger}
+          isGuest={isTaskReadOnly}
+          onLocalChange={refreshTimeLogs}
+        />
       ),
       disabled: isFree,
     },
@@ -280,7 +285,12 @@ const TaskDrawer = () => {
       ) : (
         t('taskActivityLogTab.title', { defaultValue: 'Activity Log' })
       ),
-      children: <TaskDrawerActivityLog />,
+      children: (
+        <TaskDrawerActivityLog
+          refreshTrigger={refreshTimeLogTrigger}
+          isActive={activeTab === 'activityLog'}
+        />
+      ),
       disabled: isFree,
     },
   ];

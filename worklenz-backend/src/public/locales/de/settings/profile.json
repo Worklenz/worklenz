@@ -10,5 +10,6 @@
   "profileJoinedText": "Beigetreten am {{date}}",
   "profileLastUpdatedText": "Zuletzt aktualisiert am {{date}}",
   "avatarTooltip": "Klicken Sie zum Hochladen eines Avatars",
+  "uploadProfilePicture": "Profilbild hochladen",
   "title": "Profil-Einstellungen"
 }

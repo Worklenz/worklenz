@@ -39,7 +39,7 @@ const initialState: MembersReportsState = {
   error: null,
 
   // filters
-  archived: false,
+  archived: true,
   searchQuery: '',
   index: 1,
   pageSize: 10,

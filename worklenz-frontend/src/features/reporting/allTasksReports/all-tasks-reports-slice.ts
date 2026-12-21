@@ -44,6 +44,7 @@ interface AllTasksReportsState {
   total: number;
   stats: IAllTasksStats;
   isLoading: boolean;
+  activeFetchRequestId: string | null;
   error: string | null;
 
   // View settings
@@ -112,6 +113,7 @@ const initialState: AllTasksReportsState = {
     dueThisWeek: 0,
   },
   isLoading: false,
+  activeFetchRequestId: null,
   error: null,
 
   viewMode: 'table',
@@ -279,6 +281,17 @@ const allTasksReportsSlice = createSlice({
       if (!task) return;
       task.assignees = action.payload.assignees;
       task.names = action.payload.names;
+    },
+
+    updateTaskName: (state, action: PayloadAction<{ id: string; name: string }>) => {
+      const { id, name } = action.payload;
+      const task = state.tasksList.find(item => item.id === id);
+      if (task) task.name = name;
+
+      for (const group of state.groupedTasks) {
+        const groupedTask = group.tasks.find(item => item.id === id);
+        if (groupedTask) groupedTask.name = name;
+      }
     },
 
     // Applies status changes from TASK_STATUS_CHANGE socket events so the
@@ -585,12 +598,16 @@ const allTasksReportsSlice = createSlice({
         state.teamsLoaded = false;
       })
 
-      .addCase(fetchAllTasks.pending, state => {
+      .addCase(fetchAllTasks.pending, (state, action) => {
         state.isLoading = true;
+        state.activeFetchRequestId = action.meta.requestId;
         state.error = null;
       })
       .addCase(fetchAllTasks.fulfilled, (state, action) => {
+        if (state.activeFetchRequestId !== action.meta.requestId) return;
+
         state.isLoading = false;
+        state.activeFetchRequestId = null;
         state.tasksList = action.payload.data || [];
         state.total = action.payload.total || 0;
         state.stats = action.payload.stats || initialState.stats;
@@ -602,7 +619,10 @@ const allTasksReportsSlice = createSlice({
         }
       })
       .addCase(fetchAllTasks.rejected, (state, action) => {
+        if (state.activeFetchRequestId !== action.meta.requestId) return;
+
         state.isLoading = false;
+        state.activeFetchRequestId = null;
         state.error = action.error.message || 'Failed to fetch tasks';
       });
   },
@@ -618,6 +638,7 @@ export const {
   setSort,
   setSearchQuery,
   updateTaskAssignees,
+  updateTaskName,
   updateTaskStatus,
   updateTaskPriority,
   setSelectOrDeselectAllTeams,

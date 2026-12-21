@@ -1,4 +1,4 @@
-import ProjectsController from "../../controllers/projects-controller";
+import { getProjectManager } from "../../controllers/projects/projects-data";
 import { isTeamLead } from "../../shared/team-permissions";
 import { NextFunction } from "express";
 
@@ -35,7 +35,7 @@ export default async function requireTaskExportAccess(
   let projectManagerTeamMemberId: string | null = null;
   let isTeamLeadMember = false;
 
-  const managers = await ProjectsController.getProjectManager(projectId);
+  const managers = await getProjectManager(projectId);
   if (managers.length) {
     projectManagerTeamMemberId = managers[0].team_member_id || null;
   }

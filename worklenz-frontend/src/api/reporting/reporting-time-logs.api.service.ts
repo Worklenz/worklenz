@@ -4,6 +4,8 @@ import { IServerResponse } from '@/types/common.types';
 import { toQueryString } from '@/utils/toQueryString';
 import config from '@/config/env';
 import {
+  ITimeLogChanges,
+  ITimeLogChangesRequest,
   ITimeLogGroupsPage,
   ITimeLogGroupsRequest,
   ITimeLogMemberOption,
@@ -77,6 +79,17 @@ export const buildTimeLogsExportUrl = ({
 export const reportingTimeLogsApiService = {
   getTimeLogs: async (body: ITimeLogsListRequest): Promise<IServerResponse<ITimeLogsPage>> => {
     const response = await apiClient.post<IServerResponse<ITimeLogsPage>>(rootUrl, body);
+    return response.data;
+  },
+
+  /** What changed in the filtered entries since `changes_since`, and the snapshot to send next. */
+  getTimeLogChanges: async (
+    body: ITimeLogChangesRequest
+  ): Promise<IServerResponse<ITimeLogChanges>> => {
+    const response = await apiClient.post<IServerResponse<ITimeLogChanges>>(
+      `${rootUrl}/changes`,
+      body
+    );
     return response.data;
   },
 

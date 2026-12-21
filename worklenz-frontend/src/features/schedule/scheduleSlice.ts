@@ -254,8 +254,8 @@ const scheduleSlice = createSlice({
       state.isSettingsDrawerOpen = !state.isSettingsDrawerOpen;
     },
     updateSettings(state, action) {
-      state.workingDays = action.payload.workingDays;
-      state.workingHours = action.payload.workingHours;
+      state.workingDays = Array.isArray(action.payload?.workingDays) ? action.payload.workingDays : [];
+      state.workingHours = action.payload?.workingHours ?? state.workingHours;
     },
     toggleScheduleDrawer: state => {
       state.isScheduleDrawerOpen = !state.isScheduleDrawerOpen;
@@ -264,8 +264,8 @@ const scheduleSlice = createSlice({
       state.defaultEstimateHours = action.payload;
     },
     getWorkingSettings(state, action) {
-      state.workingDays = action.payload.workingDays;
-      state.workingHours = action.payload.workingHours;
+      state.workingDays = Array.isArray(action.payload?.workingDays) ? action.payload.workingDays : [];
+      state.workingHours = action.payload?.workingHours ?? state.workingHours;
     },
     setDate(state, action) {
       state.date = action.payload;
@@ -325,7 +325,7 @@ const scheduleSlice = createSlice({
       })
       .addCase(fetchDateList.fulfilled, (state, action) => {
         state.dateList = action.payload;
-        state.dayCount = (action.payload as any)?.date_data[0]?.days?.length;
+        state.dayCount = (action.payload as any)?.date_data?.[0]?.days?.length ?? 0;
         state.loading = false;
       })
       .addCase(fetchDateList.rejected, (state, action) => {
@@ -337,8 +337,8 @@ const scheduleSlice = createSlice({
         state.error = null;
       })
       .addCase(updateWorking.fulfilled, (state, action) => {
-        state.workingDays = action.payload.workingDays;
-        state.workingHours = action.payload.workingHours;
+        state.workingDays = Array.isArray(action.payload?.workingDays) ? action.payload.workingDays : [];
+        state.workingHours = action.payload?.workingHours ?? state.workingHours;
         state.loading = false;
       })
       .addCase(updateWorking.rejected, (state, action) => {
@@ -350,8 +350,10 @@ const scheduleSlice = createSlice({
         state.error = null;
       })
       .addCase(getWorking.fulfilled, (state, action) => {
-        state.workingDays = action.payload.body.workingDays;
-        state.workingHours = action.payload.body.workingHours;
+        state.workingDays = Array.isArray(action.payload?.body?.workingDays)
+          ? action.payload.body.workingDays
+          : [];
+        state.workingHours = action.payload?.body?.workingHours ?? state.workingHours;
         state.loading = false;
       })
       .addCase(getWorking.rejected, (state, action) => {

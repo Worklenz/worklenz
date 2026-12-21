@@ -178,6 +178,7 @@ export enum MixpanelBillingEvents {
   // Upgrade button events
   UPGRADE_BUTTON_CLICKED = 'upgrade_button_clicked',
   UPGRADE_BUTTON_VIEWED = 'upgrade_button_viewed',
+  UPGRADE_REQUEST_SENT = 'upgrade_request_sent',
 
   // Pricing modal events
   PRICING_MODAL_OPENED = 'pricing_modal_opened',
@@ -232,6 +233,15 @@ export enum MixpanelBillingEvents {
   BUSINESS_TRIAL_CONVERTED = 'business_trial_converted',
   BUSINESS_TRIAL_EXPIRED = 'business_trial_expired',
   BUSINESS_TRIAL_DISMISSED = 'business_trial_dismissed',
+
+  // Release 3: Trial end & member overage lifecycle events
+  MEMBER_OVERAGE_SCREEN_VIEWED = 'member_overage_screen_viewed',
+  TRIAL_END_SCREEN_VIEWED = 'trial_end_screen_viewed',
+  TRIAL_END_RESTORE_CLICKED = 'trial_end_restore_clicked',
+
+  // Release 4: Locked Business widgets
+  LOCKED_WIDGET_VIEWED = 'locked_widget_viewed',
+  LOCKED_WIDGET_CTA_CLICKED = 'locked_widget_cta_clicked',
 
   // Error events
   PADDLE_LOAD_ERROR = 'paddle_load_error',

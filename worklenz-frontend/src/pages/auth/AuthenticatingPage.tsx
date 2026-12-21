@@ -10,6 +10,7 @@ import { setUser } from '@/features/user/userSlice';
 import logger from '@/utils/errorLogger';
 import { WORKLENZ_REDIRECT_PROJ_KEY } from '@/shared/constants';
 import { invitationRedirectService } from '@/services/invitation-redirect.service';
+import { postLoginRedirectService } from '@/services/post-login-redirect.service';
 import { WorklenzLogoLoader } from '@/components/worklenz-loader/worklenz-loader';
 import { getDefaultAuthenticatedPath } from '@/utils/guest-session';
 import { ILocalSession } from '@/types/auth/local-session.types';
@@ -32,6 +33,13 @@ const AuthenticatingPage: React.FC = () => {
       // Don't clear here - let the invite page clear it after successful join.
       // Full reload rehydrates auth/session state after login before the invite page runs.
       window.location.href = pendingInvitation.url;
+      return;
+    }
+
+    // Return to a page that sent the user to log in (the MCP consent screen)
+    const returnPath = postLoginRedirectService.consume();
+    if (returnPath) {
+      navigate(returnPath, { replace: true });
       return;
     }
 

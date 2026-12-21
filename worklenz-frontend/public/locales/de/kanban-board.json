@@ -69,5 +69,11 @@
   "high": "Hoch",
   "critical": "Kritisch",
   "unarchive": "Dearchivieren",
-  "addSubtask": "Unteraufgabe hinzufügen"
+  "addSubtask": "Unteraufgabe hinzufügen",
+  "deleteStatusMoveTasksConfirm": "Möchten Sie diesen Status wirklich löschen? Seine Aufgaben werden zu '{{statusName}}' in derselben Kategorie verschoben.",
+  "cannotDeleteStatus": "Status kann nicht gelöscht werden",
+  "cannotDeleteStatusMessage": "Dieser Status kann nicht gelöscht werden, da die Kategorie '{{categoryName}}' leer bleiben würde. Jede Kategorie muss mindestens einen Status haben.",
+  "cannotMoveStatus": "Status kann nicht verschoben werden",
+  "cannotMoveStatusMessage": "Dieser Status kann nicht verschoben werden, da die Kategorie '{{categoryName}}' leer bleiben würde. Jede Kategorie muss mindestens einen Status haben.",
+  "ok": "OK"
 }

@@ -1,3 +1,4 @@
+jest.mock('../shared/team-seat-lock', () => ({ withTeamSeatLock: (_teamId: string, fn: () => unknown) => fn() }));
 jest.mock('../config/db', () => ({
   __esModule: true,
   default: {
@@ -17,6 +18,11 @@ jest.mock('../shared/guest-seat-limits', () => ({
   getGuestSeatLimit: jest.fn(),
 }));
 
+jest.mock('../shared/seat-identity', () => ({
+  hasCountedSeat: jest.fn().mockResolvedValue(false),
+  getReactivationSeatIncrement: jest.fn().mockResolvedValue(1),
+}));
+
 import db from '../config/db';
 import * as projectAccess from '../shared/project-access';
 import * as emailTemplates from '../shared/email-templates';
@@ -25,6 +31,7 @@ import ProjectMembersController from '../controllers/project-members-controller'
 import TeamMembersController from '../controllers/team-members-controller';
 import { checkTeamSubscriptionStatus, getActiveGuestCount } from '../shared/paddle-utils';
 import { getGuestSeatLimit } from '../shared/guest-seat-limits';
+import { hasCountedSeat } from '../shared/seat-identity';
 
 const mockedCheckTeamSubscriptionStatus = checkTeamSubscriptionStatus as jest.MockedFunction<typeof checkTeamSubscriptionStatus>;
 const mockedGetGuestSeatLimit = getGuestSeatLimit as jest.MockedFunction<typeof getGuestSeatLimit>;
@@ -235,14 +242,15 @@ describe('ProjectMembersController.createByEmail review regressions', () => {
     ['subscription seats', false, true], ['subscription seats', false, false],
     ['lifetime seats', true, true], ['lifetime seats', true, false],
   ])('uses owner membership for %s (isLtd=%s, ownerExists=%s)', async (_label, isLtd, ownerExists) => {
-    jest.mocked(ProjectMembersController.checkIfUserAlreadyExists).mockResolvedValue(ownerExists);
+    // A counted (non-guest-only) seat under the owner lets the invite skip the seat check.
+    jest.mocked(hasCountedSeat).mockResolvedValue(ownerExists);
     mockedCheckTeamSubscriptionStatus.mockResolvedValue({
       subscription_status: 'active', subscription_type: 'PADDLE', current_count: '25',
       quantity: 25, is_ltd: isLtd, ltd_users: '25', is_credit: isLtd,
     });
     const res = createMockResponse();
     await ProjectMembersController.createByEmail(request(), res);
-    expect(ProjectMembersController.checkIfUserAlreadyExists).toHaveBeenCalledWith('owner-123', 'invitee@example.com');
+    expect(hasCountedSeat).toHaveBeenCalledWith('owner-123', 'invitee@example.com');
     expect(res.send).toHaveBeenCalledWith(expect.objectContaining({ done: ownerExists }));
     if (ownerExists) {
       expect(TeamMembersController.createOrInviteMembers).toHaveBeenCalled();
@@ -250,5 +258,48 @@ describe('ProjectMembersController.createByEmail review regressions', () => {
       expect(TeamMembersController.createOrInviteMembers).not.toHaveBeenCalled();
       expect(res.send).toHaveBeenCalledWith(expect.objectContaining({ body: expect.objectContaining({ error_code: 'SEAT_LIMIT_EXCEEDED' }) }));
     }
+  });
+});
+
+describe('ProjectMembersController.acceptProjectInvitationByLink for an existing project member', () => {
+  const query = jest.mocked(db.query);
+  beforeEach(() => {
+    jest.restoreAllMocks();
+    jest.clearAllMocks();
+    query.mockReset().mockImplementation(async (sql: string) => {
+      if (sql.includes('validate_invitation_link')) {
+        return { rows: [{ is_valid: true, team_id: 'team-1', project_id: 'project-1', access_level: 'MEMBER' }], rowCount: 1 } as any;
+      }
+      if (sql.includes('t.user_id as owner_id')) {
+        return { rows: [{ id: 'owner-1', name: 'Owner', team_name: 'Team', owner_id: 'owner-1' }], rowCount: 1 } as any;
+      }
+      if (sql.includes('FROM team_members') && sql.includes('user_id = $1 AND team_id = $2')) {
+        return { rows: [{ id: 'tm-guest' }], rowCount: 1 } as any;
+      }
+      return { rows: [], rowCount: 0 } as any;
+    });
+    jest.spyOn(ProjectMembersController, 'checkIfMemberExists').mockResolvedValue(true);
+    // A full per-user plan: any seat charge would reject the link.
+    mockedCheckTeamSubscriptionStatus.mockResolvedValue({
+      subscription_status: 'active', subscription_type: 'CUSTOM', is_custom: true,
+      custom_per_user_seats: 2, current_count: '2',
+    });
+  });
+  afterEach(() => { jest.restoreAllMocks(); });
+
+  it('answers "already a member" without charging a seat, even when seats are full', async () => {
+    const res = createMockResponse();
+    await ProjectMembersController.acceptProjectInvitationByLink(createMockRequest({
+      params: { token: 'link-token' },
+      body: { name: 'Guest', email: 'guest@example.com' },
+      user: { id: 'guest-user' },
+    }), res);
+
+    expect(res.send).toHaveBeenCalledWith(expect.objectContaining({
+      done: true,
+      message: 'You are already a member of this project.',
+    }));
+    expect(hasCountedSeat).not.toHaveBeenCalled();
+    expect(mockedCheckTeamSubscriptionStatus).not.toHaveBeenCalled();
   });
 });

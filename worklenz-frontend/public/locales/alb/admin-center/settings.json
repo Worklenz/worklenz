@@ -29,5 +29,10 @@
   "workingDay": "Ditë Pune",
   "holiday": "Festë",
   "today": "Sot",
-  "cannotEditOfficialHoliday": "Nuk mund të redaktoni festat zyrtare"
+  "cannotEditOfficialHoliday": "Nuk mund të redaktoni festat zyrtare",
+  "utilizationThresholds": "Pragjet e shfrytëzimit",
+  "utilizationThresholdsDescription": "Raportet e kohës e tregojnë shfrytëzimin nën minimum si të pamjaftueshëm dhe mbi maksimum si të tepërt.",
+  "utilizationMinimum": "Optimal nga (%)",
+  "utilizationMaximum": "Optimal deri në (%)",
+  "utilizationMaximumTooLow": "Maksimumi duhet të jetë më i lartë se minimumi"
 }

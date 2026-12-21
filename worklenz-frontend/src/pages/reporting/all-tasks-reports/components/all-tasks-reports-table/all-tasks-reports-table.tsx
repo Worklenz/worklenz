@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, Suspense } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, Suspense } from 'react';
 import {
   Table,
   TableColumnsType,
@@ -9,6 +9,7 @@ import {
   Tooltip,
   Empty,
   Spin,
+  theme,
 } from '@/shared/antd-imports';
 import { DoubleRightOutlined } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
@@ -34,6 +35,7 @@ import {
   setSelectedPriorities,
   setSelectedAssignees,
   updateTaskAssignees,
+  updateTaskName,
   updateTaskStatus,
   updateTaskPriority,
 } from '@/features/reporting/allTasksReports/all-tasks-reports-slice';
@@ -55,12 +57,15 @@ import TablePagination from '@/components/TablePagination';
 const TaskDrawer = React.lazy(() => import('@components/task-drawer/task-drawer'));
 
 const AllTasksReportsTable = () => {
+  const { token } = theme.useToken();
   const { t } = useTranslation('reporting-all-tasks');
   const dispatch = useAppDispatch();
   const { socket } = useSocket();
+  const reportRefreshTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const {
     tasksList,
+    groupedTasks,
     total,
     isLoading,
     index,
@@ -72,18 +77,65 @@ const AllTasksReportsTable = () => {
     selectedAssignees,
   } = useAppSelector(state => state.allTasksReportsReducer);
 
+  const reportTaskIds = useMemo(
+    () =>
+      new Set(
+        [...tasksList, ...groupedTasks.flatMap(group => group.tasks)]
+          .map(task => task.id)
+          .filter((id): id is string => Boolean(id))
+      ),
+    [tasksList, groupedTasks]
+  );
+  const reportTaskIdsRef = useRef(reportTaskIds);
+
   const isDarkMode = useAppSelector(state => state.themeReducer.mode === 'dark');
+
+  const { selectedTaskId, showTaskDrawer } = useAppSelector(
+    state => state.taskDrawerReducer
+  );
 
   // Get filter options for columns
   const filterOptions = useAllTasksReportsFilterOptions();
 
-  // Keep Status / Priority columns in sync when the task drawer (or another
-  // client) changes them over the socket — without refetching the full report.
+  useEffect(() => {
+    reportTaskIdsRef.current = reportTaskIds;
+  }, [reportTaskIds]);
+
+  // Refresh only when the changed task, or its parent, is visible in this report.
+
   useEffect(() => {
     if (!socket) return;
 
+    const handleTaskReportUpdate = (data: {
+      id?: string;
+      task_id?: string;
+      parent_task_id?: string;
+      parent_task?: string | null;
+    } | null) => {
+      if (!data) return;
+
+      const taskId = data.task_id || data.id;
+      const parentTaskId = data.parent_task_id || data.parent_task;
+
+      if (
+        (taskId && reportTaskIdsRef.current.has(taskId)) ||
+        (parentTaskId && reportTaskIdsRef.current.has(parentTaskId)) ||
+        (showTaskDrawer && taskId === selectedTaskId)
+      ) {
+        if (reportRefreshTimeoutRef.current) {
+          clearTimeout(reportRefreshTimeoutRef.current);
+        }
+
+        reportRefreshTimeoutRef.current = setTimeout(() => {
+          reportRefreshTimeoutRef.current = null;
+          dispatch(fetchAllTasks());
+        }, 150);
+      }
+    };
+
     const handleStatusChange = (data: ITaskListStatusChangeResponse) => {
       if (!data?.id) return;
+
       dispatch(
         updateTaskStatus({
           id: data.id,
@@ -100,6 +152,7 @@ const AllTasksReportsTable = () => {
 
     const handlePriorityChange = (data: ITaskListPriorityChangeResponse) => {
       if (!data?.id) return;
+
       dispatch(
         updateTaskPriority({
           id: data.id,
@@ -112,24 +165,81 @@ const AllTasksReportsTable = () => {
       );
     };
 
+    const handleTaskNameChange = (data: {
+      id?: string;
+      name?: string;
+    } | null) => {
+      if (!data?.id || typeof data.name !== 'string') return;
+
+      dispatch(updateTaskName({ id: data.id, name: data.name }));
+    };
+
+    const handleAssigneesChange = (data: {
+      id?: string;
+      assignees?: IProjectTask['assignees'];
+      names?: IProjectTask['names'];
+      assignee_names?: IProjectTask['names'];
+    } | null) => {
+      if (!data?.id) return;
+
+      dispatch(
+        updateTaskAssignees({
+          id: data.id,
+          assignees: data.assignees?.map(assignee => ({
+            ...assignee,
+            selected: true,
+          })),
+          names: data.assignee_names || data.names,
+        })
+      );
+    };
+
+    const taskReportUpdateEvents = [
+      SocketEvents.TASK_LABELS_CHANGE,
+      SocketEvents.TASK_START_DATE_CHANGE,
+      SocketEvents.TASK_END_DATE_CHANGE,
+      SocketEvents.TASK_TIME_ESTIMATION_CHANGE,
+      SocketEvents.TASK_TIME_LOG_UPDATED,
+      SocketEvents.QUICK_TASK,
+    ];
+
     socket.on(SocketEvents.TASK_STATUS_CHANGE.toString(), handleStatusChange);
     socket.on(SocketEvents.TASK_PRIORITY_CHANGE.toString(), handlePriorityChange);
+    socket.on(SocketEvents.TASK_NAME_CHANGE.toString(), handleTaskNameChange);
+    socket.on(SocketEvents.QUICK_ASSIGNEES_UPDATE.toString(), handleAssigneesChange);
+
+    taskReportUpdateEvents.forEach(event => {
+      socket.on(event.toString(), handleTaskReportUpdate);
+    });
 
     return () => {
       socket.off(SocketEvents.TASK_STATUS_CHANGE.toString(), handleStatusChange);
       socket.off(SocketEvents.TASK_PRIORITY_CHANGE.toString(), handlePriorityChange);
+      socket.off(SocketEvents.TASK_NAME_CHANGE.toString(), handleTaskNameChange);
+      socket.off(SocketEvents.QUICK_ASSIGNEES_UPDATE.toString(), handleAssigneesChange);
+
+      taskReportUpdateEvents.forEach(event => {
+        socket.off(event.toString(), handleTaskReportUpdate);
+      });
+
+      if (reportRefreshTimeoutRef.current) {
+        clearTimeout(reportRefreshTimeoutRef.current);
+        reportRefreshTimeoutRef.current = null;
+      }
     };
-  }, [socket, dispatch]);
+  }, [socket, dispatch, selectedTaskId, showTaskDrawer]);
 
-  const handleTaskClick = (task: IProjectTask) => {
-    if (!task.id || !task.project_id) return;
-    dispatch(setSelectedTaskId(task.id));
-    dispatch(setProjectId(task.project_id));
-    dispatch(fetchPhasesByProjectId(task.project_id));
-    dispatch(fetchTask({ taskId: task.id, projectId: task.project_id }));
-    dispatch(setShowTaskDrawer(true));
-  };
-
+  const handleTaskClick = useCallback(
+    (task: IProjectTask) => {
+      if (!task.id || !task.project_id) return;
+      dispatch(setSelectedTaskId(task.id));
+      dispatch(setProjectId(task.project_id));
+      dispatch(fetchPhasesByProjectId(task.project_id));
+      dispatch(fetchTask({ taskId: task.id, projectId: task.project_id }));
+      dispatch(setShowTaskDrawer(true));
+    },
+    [dispatch]
+  );
   /**
    * Helper function to check if two arrays are equal
    */
@@ -588,48 +698,63 @@ const AllTasksReportsTable = () => {
         },
       },
     ],
-    [t, filterOptions, selectedProjects, selectedStatuses, selectedPriorities, selectedAssignees, isDarkMode]
+    [
+      t,
+      filterOptions,
+      selectedProjects,
+      selectedStatuses,
+      selectedPriorities,
+      selectedAssignees,
+      isDarkMode,
+      dispatch,
+      handleTaskClick,
+    ]
   );
 
   const filteredColumns = useMemo(() => {
     return allColumns.filter(col => visibleColumns.includes(col.key as string));
   }, [allColumns, visibleColumns]);
 
-  if (!isLoading && tasksList.length === 0) {
-    return (
-      <Empty
-        description={
-          <Flex vertical align="center" gap={8}>
-            <Typography.Text>
-              {t('noTasksFound', { defaultValue: 'No tasks found' })}
-            </Typography.Text>
-            <Typography.Text type="secondary">
-              {t('noTasksDescription', {
-                defaultValue: 'Try adjusting your filters or search criteria',
-              })}
-            </Typography.Text>
-          </Flex>
-        }
-      />
-    );
-  }
 
   return (
     <Flex vertical gap={16}>
-      <Table
-        columns={filteredColumns}
-        dataSource={tasksList}
-        rowKey={record => record.id || ''}
-        loading={isLoading}
-        pagination={false}
-        scroll={{ x: 'max-content' }}
-        onChange={handleTableChange}
-        size="small"
-        onRow={() => ({
-          className: 'all-tasks-table-row',
-        })}
-        className="all-tasks-table"
-      />
+      {!isLoading && tasksList.length === 0 ? (
+        <Empty
+          description={
+            <Flex vertical align="center" gap={8}>
+              <Typography.Text>
+                {t('noTasksFound', { defaultValue: 'No tasks found' })}
+              </Typography.Text>
+              <Typography.Text type="secondary">
+                {t('noTasksDescription', {
+                  defaultValue: 'Try adjusting your filters or search criteria',
+                })}
+              </Typography.Text>
+            </Flex>
+          }
+        />
+      ) : (
+        <Table
+          columns={filteredColumns}
+          dataSource={tasksList}
+          rowKey={record => record.id || ''}
+          loading={isLoading}
+          pagination={false}
+          scroll={{ x: 'max-content' }}
+          style={
+            {
+              '--all-tasks-fixed-cell-bg': token.colorBgContainer,
+              '--all-tasks-row-hover-bg': `color-mix(in srgb, ${token.colorBgContainer} 94%, ${token.colorTextBase} 6%)`,
+            } as React.CSSProperties
+          }
+          onChange={handleTableChange}
+          size="small"
+          onRow={() => ({
+            className: 'all-tasks-table-row',
+          })}
+          className="all-tasks-table"
+        />
+      )}
 
       <TablePagination
         navigationLabel={t('common:paginationNavigation')}
@@ -637,7 +762,9 @@ const AllTasksReportsTable = () => {
         previousPageLabel={t('common:previousPage')}
         nextPageLabel={t('common:nextPage')}
         lastPageLabel={t('common:lastPage')}
-        renderDefaultSummary={(range, total) => t('common:paginationSummary', { range, total })}
+        renderDefaultSummary={(range, total) =>
+          t('common:paginationSummary', { range, total })
+        }
         page={index}
         pageSize={pageSize}
         total={total}

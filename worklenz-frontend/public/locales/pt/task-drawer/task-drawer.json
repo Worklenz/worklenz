@@ -59,7 +59,7 @@
       "labels": "Etiquetas",
       "billable": "Faturável",
       "notify": "Notificar",
-      "notify-tooltip": "Os membros selecionados receberão uma notificação por e-mail quando questa tarefa for marcada como concluída.",
+      "notify-tooltip": "Os membros selecionados receberão uma notificação in-app e por e-mail quando esta tarefa for marcada como concluída.",
       "when-done-notify": "Ao concluir, notificar",
       "start-date": "Data de início",
       "end-date": "Data de término",
@@ -252,6 +252,11 @@
     "updatedThe": "atualizou o ",
     "addedA": "adicionou ",
     "removedA": "removeu ",
+    "movedThe": "moveu o ",
+    "movedTo": "Para {{location}}",
+    "movedFrom": "De {{location}}",
+    "movedToRestricted": "Para outro projeto",
+    "movedFromRestricted": "De outro projeto",
     "periodSuffix": ".",
     "attributes": {
       "status": "estado",
@@ -267,6 +272,7 @@
       "description": "descrição",
       "attachment": "anexo",
       "comment": "comentário",
+      "timeLog": "registro de tempo",
       "assignee": "responsável",
       "archive": "arquivo",
       "project": "projeto"

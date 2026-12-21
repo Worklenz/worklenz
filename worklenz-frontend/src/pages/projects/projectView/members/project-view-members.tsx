@@ -8,7 +8,6 @@ import {
   Input,
   message,
   Modal,
-  Popover,
   Popconfirm,
   Progress,
   Skeleton,
@@ -52,21 +51,18 @@ import { useAppSelector } from '@/hooks/useAppSelector';
 import { evt_project_members_visit } from '@/shared/worklenz-analytics-events';
 import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
 import { getRoleColor, isTeamLeadRole, ROLE_NAMES } from '@/types/roles/role.types';
-import { fetchBillingInfo, toggleUpgradeModal } from '@/features/admin-center/admin-center.slice';
+import { fetchBillingInfo } from '@/features/admin-center/admin-center.slice';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { toggleProjectMemberDrawer } from '@/features/projects/singleProject/members/projectMembersSlice';
 import { toggleUpdateMemberDrawer } from '@/features/settings/member/memberSlice';
 import { fetchTasksV3 } from '@/features/task-management/task-management.slice';
 import { fetchEnhancedKanbanGroups } from '@/features/enhanced-kanban/enhanced-kanban.slice';
 import { fetchBoardTaskGroups } from '@/features/board/board-slice';
-import { hasReachedSeatLimit as hasReachedSeatLimitForPlan } from '@/utils/subscription-utils';
 import {
   canManageUserRole,
   getSessionRoleName,
 } from '@/utils/role-permissions.utils';
 import { isManageUsersAssignableRole } from '@/utils/update-member-permissions';
-import { useAppSumoTracking } from '@/hooks/useAppSumoTracking';
-import { AppSumoUpsellEvents } from '@/types/mixpanel-events.types';
 import useProjectPermissions from '@/hooks/useProjectPermissions';
 import { useOrganizationPermission } from '@/hooks/useOrganizationPermission';
 import { ORGANIZATION_PERMISSIONS } from '@/types/admin-center/permission-schemes.types';
@@ -186,18 +182,9 @@ const ProjectViewMembers = () => {
     name: string;
     email?: string;
   } | null>(null);
-  const [isSeatLimitPopoverOpen, setIsSeatLimitPopoverOpen] = useState(false);
-  const { trackAppSumoEvent } = useAppSumoTracking();
-  const isAppSumoUser = billingInfo?.subscription_type?.toLowerCase().includes('appsumo') ?? false;
 
   const totalUsedSeats = billingInfo?.total_used ?? members?.total ?? 0;
-  const totalAvailableSeats = billingInfo?.total_seats ?? 0;
-  const remainingSeats = Math.max(0, totalAvailableSeats - totalUsedSeats);
-  const hasReachedSeatLimit = hasReachedSeatLimitForPlan(user, {
-    total_used: totalUsedSeats,
-    total_seats: totalAvailableSeats,
-    billing_provider: billingInfo?.billing_provider,
-  });
+  const totalAvailableSeats = billingInfo?.effective_seat_limit ?? billingInfo?.total_seats ?? 0;
   const seatUsageText = useMemo(() => {
     if (!totalAvailableSeats) {
       return t('seatUsageText', {
@@ -770,99 +757,9 @@ const ProjectViewMembers = () => {
                     </Typography.Text>
                   )}
                   {permissions.members.add && (
-                    <Popover
-                      trigger="click"
-                      placement="bottomRight"
-                      open={isSeatLimitPopoverOpen}
-                      onOpenChange={open => {
-                        // Only allow opening via the button when seat limit is reached;
-                        // always allow closing (open === false) so outside-click works.
-                        if (!open || hasReachedSeatLimit) {
-                          setIsSeatLimitPopoverOpen(open);
-                          if (isAppSumoUser) {
-                            trackAppSumoEvent(
-                              open
-                                ? AppSumoUpsellEvents.UPGRADE_PROMPT_SHOWN
-                                : AppSumoUpsellEvents.UPGRADE_PROMPT_DISMISSED,
-                              { feature: 'seat_limit_project_members' }
-                            );
-                            if (!open) {
-                              trackAppSumoEvent(AppSumoUpsellEvents.SEAT_LIMIT_INVITE_CANCELLED, {
-                                feature: 'project_members',
-                              });
-                            }
-                          }
-                        }
-                      }}
-                      title={
-                        <Flex align="center" justify="space-between" style={{ width: '100%' }}>
-                          <Typography.Text strong>
-                            {t('seatLimitPopoverTitle', {
-                              defaultValue: t('seatLimitPopoverTitle'),
-                            })}
-                          </Typography.Text>
-                          <Button
-                            type="text"
-                            size="small"
-                            aria-label={t('closePopover', { defaultValue: t('closePopover') })}
-                            onClick={event => {
-                              event.stopPropagation();
-                              setIsSeatLimitPopoverOpen(false);
-                            }}
-                          >
-                            ×
-                          </Button>
-                        </Flex>
-                      }
-                      content={
-                        <Flex vertical gap={12} style={{ maxWidth: 280 }}>
-                          <Typography.Text>
-                            {t('seatLimitPopoverBody', {
-                              defaultValue: t('seatLimitPopoverBody'),
-                              used: totalUsedSeats,
-                              total: totalAvailableSeats,
-                            })}
-                          </Typography.Text>
-                          <Typography.Text type="secondary">
-                            {t('seatRemainingText', {
-                              defaultValue: t('seatRemainingText'),
-                              remaining: remainingSeats,
-                            })}
-                          </Typography.Text>
-                          <Button
-                            type="primary"
-                            onClick={() => {
-                              setIsSeatLimitPopoverOpen(false);
-                              if (isAppSumoUser) {
-                                trackAppSumoEvent(AppSumoUpsellEvents.UPGRADE_NOW_CLICKED, {
-                                  feature: 'seat_limit_project_members',
-                                });
-                                trackAppSumoEvent(AppSumoUpsellEvents.SEAT_LIMIT_ADD_MORE_CLICKED, {
-                                  feature: 'project_members',
-                                });
-                              }
-                              dispatch(toggleUpgradeModal());
-                            }}
-                          >
-                            {t('seatLimitPopoverCta', {
-                              defaultValue: t('seatLimitPopoverCta'),
-                            })}
-                          </Button>
-                        </Flex>
-                      }
-                    >
-                      <Button
-                        onClick={() => {
-                          if (hasReachedSeatLimit) {
-                            setIsSeatLimitPopoverOpen(true);
-                          } else {
-                            dispatch(toggleProjectMemberDrawer());
-                          }
-                        }}
-                      >
-                        {t('Invite', { defaultValue: t('Invite') })}
-                      </Button>
-                    </Popover>
+                    <Button onClick={() => dispatch(toggleProjectMemberDrawer())}>
+                      {t('Invite', { defaultValue: t('Invite') })}
+                    </Button>
                   )}
                   <Input.Search
                     allowClear

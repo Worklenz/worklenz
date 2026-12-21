@@ -1,3 +1,4 @@
+import { isSelfHostedSession } from '@/utils/subscription-utils';
 import React, { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -191,7 +192,7 @@ const PlannerLeftSidebar: React.FC<PlannerLeftSidebarProps> = ({ activeView, onV
             {...tooltipProps}
           >
             <button
-              onClick={() => dispatch(toggleUpgradeModal())}
+              onClick={() => dispatch(toggleUpgradeModal('planner_left_sidebar'))}
               aria-label={tCommon('sidebarTrialTooltip', { count: trialDaysLeft, defaultValue: '{{count}} days left in your trial' })}
               style={{
                 display: 'flex',
@@ -220,7 +221,7 @@ const PlannerLeftSidebar: React.FC<PlannerLeftSidebarProps> = ({ activeView, onV
         {isTrial && (
           <Tooltip title={tCommon('sidebarUpgradeTooltip', { defaultValue: 'Upgrade your plan' })} placement="right" {...tooltipProps}>
             <button
-              onClick={() => dispatch(toggleUpgradeModal())}
+              onClick={() => dispatch(toggleUpgradeModal('planner_left_sidebar'))}
               aria-label={tCommon('sidebarUpgradeTooltip', { defaultValue: 'Upgrade your plan' })}
               style={{
                 display: 'flex',
@@ -360,33 +361,35 @@ const PlannerLeftSidebar: React.FC<PlannerLeftSidebarProps> = ({ activeView, onV
           </Tooltip>
         </Popover>
 
-        <Tooltip title={t('getMobileApp', { defaultValue: 'Get Mobile App' })} placement="right" {...tooltipProps}>
-          <button
-            onClick={() => setMobileModalOpen(true)}
-            style={{
-              ...BOTTOM_BTN,
-              color: mobileModalOpen ? token.colorPrimary : iconColor,
-              background: mobileModalOpen ? token.colorPrimaryBg : 'transparent',
-            }}
-            onMouseEnter={e => {
-              if (!mobileModalOpen) {
-                const el = e.currentTarget as HTMLButtonElement;
-                el.style.background = isDark ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.04)';
-                el.style.color = token.colorPrimary;
-              }
-            }}
-            onMouseLeave={e => {
-              if (!mobileModalOpen) {
-                const el = e.currentTarget as HTMLButtonElement;
-                el.style.background = 'transparent';
-                el.style.color = iconColor;
-              }
-            }}
-          >
-            <MobileOutlined style={{ fontSize: 16 }} />
-            <span style={{ fontSize: 9, fontWeight: 500, lineHeight: 1 }}>Mobile</span>
-          </button>
-        </Tooltip>
+        {!isSelfHostedSession(currentSession) && (
+          <Tooltip title={t('getMobileApp', { defaultValue: 'Get Mobile App' })} placement="right" {...tooltipProps}>
+            <button
+              onClick={() => setMobileModalOpen(true)}
+              style={{
+                ...BOTTOM_BTN,
+                color: mobileModalOpen ? token.colorPrimary : iconColor,
+                background: mobileModalOpen ? token.colorPrimaryBg : 'transparent',
+              }}
+              onMouseEnter={e => {
+                if (!mobileModalOpen) {
+                  const el = e.currentTarget as HTMLButtonElement;
+                  el.style.background = isDark ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.04)';
+                  el.style.color = token.colorPrimary;
+                }
+              }}
+              onMouseLeave={e => {
+                if (!mobileModalOpen) {
+                  const el = e.currentTarget as HTMLButtonElement;
+                  el.style.background = 'transparent';
+                  el.style.color = iconColor;
+                }
+              }}
+            >
+              <MobileOutlined style={{ fontSize: 16 }} />
+              <span style={{ fontSize: 9, fontWeight: 500, lineHeight: 1 }}>Mobile</span>
+            </button>
+          </Tooltip>
+        )}
 
         <Popover
           trigger="click"

@@ -619,6 +619,8 @@ export default class AttachmentController extends WorklenzControllerBase {
       const url = await createPresignedUrlWithClient(
         key,
         req.query.file as string,
+        3600,
+        req.query.inline === "true",
       );
       return res
         .status(200)

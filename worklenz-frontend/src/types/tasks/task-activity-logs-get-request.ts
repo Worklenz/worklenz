@@ -31,6 +31,7 @@ export enum IActivityLogAttributeTypes {
   DESCRIPTION = 'description',
   ATTACHMENT = 'attachment',
   COMMENT = 'comment',
+  TIME_LOG = 'time_log',
   ARCHIVE = 'archive',
   PROGRESS = 'progress',
   WEIGHT = 'weight',

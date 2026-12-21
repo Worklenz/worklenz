@@ -18,9 +18,7 @@ export function isAppSumoBusiness(user: any): boolean {
   if (isTruthy(user.business_plan_override)) return true;
   if (isTruthy(user.appsumo_business_eligible)) return true;
   const redeemed = Number(user.redeemed_codes_count ?? 0);
-  if (Number.isFinite(redeemed) && redeemed >= APPSUMO_BUSINESS_UNLOCK_CODE_COUNT) return true;
-  const planName = (user.plan_name || "").toLowerCase();
-  return planName === "business plan" || planName.includes("business");
+  return Number.isFinite(redeemed) && redeemed >= APPSUMO_BUSINESS_UNLOCK_CODE_COUNT;
 }
 
 /**

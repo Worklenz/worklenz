@@ -69,5 +69,11 @@
   "high": "Alta",
   "critical": "Critica",
   "unarchive": "Ripristina dall’archivio",
-  "addSubtask": "Aggiungi sottoattività"
+  "addSubtask": "Aggiungi sottoattività",
+  "deleteStatusMoveTasksConfirm": "Vuoi eliminare questo stato? Le relative attività verranno spostate in '{{statusName}}' nella stessa categoria.",
+  "cannotDeleteStatus": "Impossibile eliminare lo stato",
+  "cannotDeleteStatusMessage": "Impossibile eliminare questo stato perché lascerebbe vuota la categoria '{{categoryName}}'. Ogni categoria deve avere almeno uno stato.",
+  "cannotMoveStatus": "Impossibile spostare lo stato",
+  "cannotMoveStatusMessage": "Impossibile spostare questo stato perché lascerebbe vuota la categoria '{{categoryName}}'. Ogni categoria deve avere almeno uno stato.",
+  "ok": "OK"
 }

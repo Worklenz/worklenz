@@ -49,7 +49,7 @@ const ProjectTimelineModal = ({
 
       let totalWorkingDays = 0;
       for (let current = new Date(start); current <= end; current.setDate(current.getDate() + 1)) {
-        if (workingDays.includes(getDayName(current))) {
+        if (workingDays?.includes(getDayName(current))) {
           totalWorkingDays++;
         }
       }
