@@ -77,6 +77,25 @@ describe("createSingleRecurringTask - assignee membership", () => {
     const membershipCalls = callsMatching(/FROM project_members/);
     expect(membershipCalls.length).toBeGreaterThan(0);
     expect(membershipCalls.every(([sql]) => String(sql).includes("FOR SHARE"))).toBe(true);
+
+    const sqlCalls = mockClientQuery.mock.calls.map(([sql]) => String(sql));
+    const beginIndex = sqlCalls.findIndex((sql) => sql === "BEGIN");
+    const membershipIndex = sqlCalls.findIndex(
+      (sql) =>
+        sql.includes("FROM project_members") &&
+        sql.includes("team_member_id = $2") &&
+        sql.includes("FOR SHARE")
+    );
+    const assignIndex = sqlCalls.findIndex((sql) => sql.includes("create_bulk_task_assignees"));
+    const commitIndex = sqlCalls.findIndex((sql) => sql === "COMMIT");
+
+    expect(beginIndex).toBeGreaterThan(-1);
+    expect(membershipIndex).toBeGreaterThan(-1);
+    expect(assignIndex).toBeGreaterThan(-1);
+    expect(commitIndex).toBeGreaterThan(-1);
+    expect(beginIndex).toBeLessThan(membershipIndex);
+    expect(membershipIndex).toBeLessThan(assignIndex);
+    expect(assignIndex).toBeLessThan(commitIndex);
   });
 
 });
