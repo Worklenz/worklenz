@@ -1,5 +1,5 @@
 import { Badge, Button, Tooltip } from '@/shared/antd-imports';
-import { FolderOutlined, HistoryOutlined, LinkOutlined } from '@ant-design/icons';
+import { FolderOutlined, HistoryOutlined, ShareAltOutlined } from '@ant-design/icons';
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -99,7 +99,7 @@ export const DocsPageActions = ({
             title={shareStatusTooltip}
             icon={
               <Badge dot status={document.is_shared ? 'success' : 'default'}>
-                <LinkOutlined />
+                <ShareAltOutlined />
               </Badge>
             }
             onClick={() => setShareOpen(true)}
