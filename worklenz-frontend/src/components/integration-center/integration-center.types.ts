@@ -28,6 +28,8 @@ export interface IntegrationCenterEntry {
   statusText?: string;
   /** Short context shown under the name in the list, e.g. a workspace or channel. */
   summary?: string;
+  /** Optional status badge shown next to the name, e.g. "BETA". */
+  badgeLabel?: string;
   /** Plan tag such as "Pro" or "Business". */
   planLabel?: string;
   /** Extra search terms. */

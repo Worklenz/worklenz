@@ -136,4 +136,12 @@ export enum SocketEvents {
   // Project / team document room & realtime update events (append-only).
   JOIN_OR_LEAVE_DOCUMENT_ROOM,
   DOCUMENT_UPDATED,
+
+  // Project files changed (uploaded/deleted); clients on the Files tab should refresh.
+  // Appended last to keep existing numeric values.
+  PROJECT_FILES_UPDATED,
+
+  // Project links changed (created/updated/deleted); clients on the Links tab should refresh.
+  // Appended last to keep existing numeric values.
+  PROJECT_LINKS_UPDATED,
 }

@@ -92,6 +92,7 @@
   "manage": "Gestisci",
   "aiAssistants": {
     "title": "Assistenti AI (MCP)",
+    "betaTag": "BETA",
     "description": "Connetti Claude, ChatGPT e altri assistenti AI compatibili con MCP e gestisci gli accessi attivi dello spazio di lavoro.",
     "checkingStatus": "Verifica dello stato",
     "statusUnavailable": "Stato non disponibile",

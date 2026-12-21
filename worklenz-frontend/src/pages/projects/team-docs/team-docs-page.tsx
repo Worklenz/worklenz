@@ -26,7 +26,7 @@ import {
 } from '@/types/project/project-documents.types';
 
 import DocsEditor from '@/pages/projects/project-view-1/docs/DocsEditor';
-import { DocsPageActions } from '@/pages/projects/project-view-1/docs/DocsPageActions';
+import { useDocsPageActions } from '@/pages/projects/project-view-1/docs/DocsPageActions';
 import DocsSidebar from '@/pages/projects/project-view-1/docs/docs-sidebar';
 import { mentionStore } from '@/pages/projects/project-view-1/docs/mention-store';
 import { useDocsFavorites } from '@/pages/projects/project-view-1/docs/use-docs-favorites';
@@ -482,6 +482,19 @@ const TeamDocsContent = () => {
     setReloadToken(value => value + 1);
   };
 
+  const pageActions = useDocsPageActions({
+    document: active,
+    pages,
+    reloadToken,
+    beforeMove,
+    onMoved: handleMoved,
+    onSharedChange: handleSharedChange,
+    onRestored: document => {
+      applyDocument(document, markClean);
+      setReloadToken(value => value + 1);
+    },
+  });
+
   return (
     <>
       <Flex
@@ -598,19 +611,9 @@ const TeamDocsContent = () => {
               isFavoriteDisabled={favorites.loading || favorites.hasError || favorites.pending.has(active.id)}
               onToggleFavorite={() => handleToggleFavorite(active.id)}
               projectId={active.project_id}
-              headerActions={
-                <DocsPageActions
-                  document={active}
-                  pages={pages}
-                  beforeMove={beforeMove}
-                  onMoved={handleMoved}
-                  onSharedChange={handleSharedChange}
-                  onRestored={document => {
-                    applyDocument(document, markClean);
-                    setReloadToken(value => value + 1);
-                  }}
-                />
-              }
+              headerLeading={pageActions.projectControl}
+              headerActions={pageActions.shareButton}
+              extraMenuItems={pageActions.menuItems}
               title={title}
               content={content}
               saveState={conflictDocument ? 'conflict' : saveState}
@@ -624,6 +627,7 @@ const TeamDocsContent = () => {
           ) : null}
         </Flex>
       </Flex>
+      {pageActions.modals}
       {createPortal(<TaskDrawer />, document.body, 'team-docs-task-drawer')}
     </>
   );

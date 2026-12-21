@@ -92,6 +92,7 @@
   "manage": "管理",
   "aiAssistants": {
     "title": "AI 助手 (MCP)",
+    "betaTag": "BETA",
     "description": "连接 Claude、ChatGPT 及其他兼容 MCP 的 AI 助手，并管理工作区的当前访问权限。",
     "checkingStatus": "正在检查状态",
     "statusUnavailable": "状态不可用",

@@ -72,6 +72,7 @@
   "availableSoon": "Available Soon",
   "aiAssistants": {
     "title": "AI Assistants (MCP)",
+    "betaTag": "BETA",
     "description": "Connect Claude, ChatGPT, and other MCP-compatible AI assistants and manage active workspace access.",
     "checkingStatus": "Checking status",
     "statusUnavailable": "Status unavailable",
