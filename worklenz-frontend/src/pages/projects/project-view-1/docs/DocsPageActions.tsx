@@ -60,7 +60,9 @@ export const useDocsPageActions = ({
   editorInstanceRef.current = editorInstance;
   const openDialog = dialog?.editorInstance === editorInstance ? dialog.kind : null;
   const open = (kind: DocsDialog) => setDialog({ kind, editorInstance });
-  const close = () => setDialog(null);
+  // A dialog finishing work after a reload must not close one opened since.
+  const close = () =>
+    setDialog(current => (current?.editorInstance === editorInstance ? null : current));
 
   const pageSummary = useMemo(
     () =>

@@ -23,8 +23,12 @@ vi.mock('@/api/projects/docs/team-documents.api.service', () => ({
   },
 }));
 
+let closeHistory: () => void;
 vi.mock('./DocsVersionHistory', () => ({
-  DocsVersionHistory: () => <div role="dialog">Version history</div>,
+  DocsVersionHistory: ({ onClose }: { onClose: () => void }) => {
+    closeHistory = onClose;
+    return <div role="dialog">Version history</div>;
+  },
 }));
 
 afterEach(cleanup);
@@ -217,6 +221,10 @@ describe('useDocsPageActions', () => {
   });
 
   it('leaves a newer dialog open when a late history request completes', async () => {
+    vi.mocked(teamDocumentsApiService.getShare).mockResolvedValue({
+      done: true,
+      body: { enabled: false, token: null, permission: 'view', expires_at: null },
+    });
     let finishSave!: (saved: boolean) => void;
     const beforeMove = () =>
       new Promise<boolean>(resolve => {
@@ -241,5 +249,17 @@ describe('useDocsPageActions', () => {
     await act(async () => finishSave(true));
     expect(screen.queryByText('Version history')).not.toBeInTheDocument();
     expect(await screen.findByRole('combobox', { name: 'General access' })).toBeInTheDocument();
+  });
+
+  it('keeps a newer dialog when history from before a reload asks to close', async () => {
+    const { rerender } = render(<Harness document={baseDocument} />);
+    fireEvent.click(screen.getByRole('button', { name: 'history' }));
+    await screen.findByText('Version history');
+    const staleClose = closeHistory;
+
+    rerender(<Harness document={baseDocument} reloadToken={1} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Connect to project' }));
+    act(() => staleClose());
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 });
