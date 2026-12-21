@@ -1,7 +1,7 @@
 import { Button, Tooltip, theme } from '@/shared/antd-imports';
 import { FolderOutlined, HistoryOutlined, ShareAltOutlined } from '@ant-design/icons';
 import type { MenuProps } from 'antd';
-import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, lazy, Suspense, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { IProjectDocument, IProjectDocumentSummary } from '@/types/project/project-documents.types';
@@ -22,7 +22,11 @@ interface UseDocsPageActionsOptions {
   onMoved: (document: IProjectDocument, movedIds: string[]) => void;
   onSharedChange: (documentId: string, shared: boolean) => void;
   onRestored: (document: IProjectDocument) => void;
+  /** Changes whenever the route reloads the editor. */
+  reloadToken: number;
 }
+
+type DocsDialog = 'move' | 'share' | 'history';
 
 export const countSubpages = (pages: IProjectDocumentSummary[], id: string): number =>
   pages
@@ -42,22 +46,20 @@ export const useDocsPageActions = ({
   onMoved,
   onSharedChange,
   onRestored,
+  reloadToken,
 }: UseDocsPageActionsOptions) => {
   const { t } = useTranslation('project-view-docs');
   const { token } = theme.useToken();
-  const [moveOpen, setMoveOpen] = useState(false);
-  const [shareOpen, setShareOpen] = useState(false);
-  const [historyOpen, setHistoryOpen] = useState(false);
-
   const documentId = document?.id ?? null;
-  const documentIdRef = useRef(documentId);
-  documentIdRef.current = documentId;
 
-  useEffect(() => {
-    setMoveOpen(false);
-    setShareOpen(false);
-    setHistoryOpen(false);
-  }, [documentId]);
+  // A dialog belongs to the editor it was opened from. Switching or reloading the
+  // page closes it, so it never acts on settings or a revision that went stale.
+  const editorInstance = `${documentId}:${reloadToken}`;
+  const [dialog, setDialog] = useState<{ kind: DocsDialog; editorInstance: string } | null>(null);
+  const openDialog = dialog?.editorInstance === editorInstance ? dialog.kind : null;
+  // Captures the instance of the render that asked, so a late request is ignored.
+  const open = (kind: DocsDialog) => setDialog({ kind, editorInstance });
+  const close = () => setDialog(null);
 
   const pageSummary = useMemo(
     () =>
@@ -100,9 +102,7 @@ export const useDocsPageActions = ({
 
   // Save pending typing first, so it is part of the history being shown.
   const openHistory = async () => {
-    const requestedId = documentIdRef.current;
-    // The user may have opened another page while the save was still pending.
-    if ((await beforeMove()) && documentIdRef.current === requestedId) setHistoryOpen(true);
+    if (await beforeMove()) open('history');
   };
 
   const projectControl = document.can_manage ? (
@@ -112,7 +112,7 @@ export const useDocsPageActions = ({
         size="small"
         className="docs-project-chip"
         aria-label={projectActionLabel}
-        onClick={() => setMoveOpen(true)}
+        onClick={() => open('move')}
         style={{
           color: token.colorTextSecondary,
           border: `1px solid ${token.colorBorderSecondary}`,
@@ -147,7 +147,7 @@ export const useDocsPageActions = ({
       })}
       title={shareStatusTooltip}
       icon={<ShareAltOutlined />}
-      onClick={() => setShareOpen(true)}
+      onClick={() => open('share')}
     >
       <span className="inline-flex items-center gap-1.5">
         {t('share', { defaultValue: 'Share' })}
@@ -172,12 +172,12 @@ export const useDocsPageActions = ({
   ];
 
   const modals = (
-    <Fragment key={document.id}>
-      {historyOpen ? (
+    <Fragment key={editorInstance}>
+      {openDialog === 'history' ? (
         <Suspense fallback={null}>
           <DocsVersionHistory
             document={document}
-            onClose={() => setHistoryOpen(false)}
+            onClose={close}
             onRestored={onRestored}
           />
         </Suspense>
@@ -188,8 +188,8 @@ export const useDocsPageActions = ({
             documentId={document.id}
             projectId={document.project_id}
             subpageCount={subpageCount}
-            open={moveOpen}
-            onClose={() => setMoveOpen(false)}
+            open={openDialog === 'move'}
+            onClose={close}
             beforeMove={beforeMove}
             onMoved={onMoved}
           />
@@ -197,8 +197,8 @@ export const useDocsPageActions = ({
             documentId={document.id}
             projectId={document.project_id}
             projectName={resolvedProjectName}
-            open={shareOpen}
-            onClose={() => setShareOpen(false)}
+            open={openDialog === 'share'}
+            onClose={close}
             onSharedChange={shared => onSharedChange(document.id, shared)}
           />
         </>

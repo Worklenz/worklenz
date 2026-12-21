@@ -53,7 +53,9 @@ const Harness = ({
   summaryProjectName,
   onSharedChange = vi.fn(),
   beforeMove = async () => true,
+  reloadToken = 0,
 }: {
+  reloadToken?: number;
   beforeMove?: () => Promise<boolean>;
   document: IProjectDocument;
   projectName?: string | null;
@@ -78,6 +80,7 @@ const Harness = ({
     ],
     projectName,
     beforeMove,
+    reloadToken,
     onMoved: vi.fn(),
     onSharedChange,
     onRestored: vi.fn(),
@@ -203,5 +206,13 @@ describe('useDocsPageActions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'history' }));
     await act(async () => finishSave(true));
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('closes an open dialog when the editor reloads the page', async () => {
+    const { rerender } = render(<Harness document={baseDocument} />);
+    fireEvent.click(screen.getByRole('button', { name: 'history' }));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    rerender(<Harness document={baseDocument} reloadToken={1} />);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

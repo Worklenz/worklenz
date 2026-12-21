@@ -448,6 +448,7 @@ const ProjectViewDocsContent = () => {
     // The store can still hold the previous project while a new one loads.
     projectName:
       currentProject && currentProject.id === active?.project_id ? currentProject.name : null,
+    reloadToken,
     beforeMove,
     onMoved: (document, movedIds) => {
       void handleMoved(document, movedIds);

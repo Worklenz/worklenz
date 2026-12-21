@@ -485,6 +485,7 @@ const TeamDocsContent = () => {
   const pageActions = useDocsPageActions({
     document: active,
     pages,
+    reloadToken,
     beforeMove,
     onMoved: handleMoved,
     onSharedChange: handleSharedChange,

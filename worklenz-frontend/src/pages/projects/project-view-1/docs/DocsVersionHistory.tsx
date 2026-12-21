@@ -64,10 +64,6 @@ export const DocsVersionHistory = ({ document, onClose, onRestored }: DocsVersio
     };
   }, []);
 
-  // Restore is checked against the page as it was when history opened, so a later
-  // save by someone else is rejected instead of being overwritten unseen.
-  const [openedAt] = useState(document.updated_at);
-
   useEffect(() => {
     let cancelled = false;
     void projectDocumentsApiService
@@ -123,7 +119,7 @@ export const DocsVersionHistory = ({ document, onClose, onRestored }: DocsVersio
       const response = await projectDocumentsApiService.restoreVersion(
         document.id,
         preview.id,
-        openedAt
+        document.updated_at
       );
       if (!response.done) throw new Error(response.message);
       message.success(t('versionRestored', { defaultValue: 'Version restored' }));

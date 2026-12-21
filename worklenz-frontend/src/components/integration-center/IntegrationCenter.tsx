@@ -280,14 +280,16 @@ export function IntegrationCenter({
 
   const renderItem = (entry: IntegrationCenterEntry) => {
     const selected = entry.id === activeId;
-    const descriptionId = `${listLabelId}-${entry.id}`;
+    // Separate prefixes, so no entry ID can collide with another entry's badge.
+    const descriptionId = `${listLabelId}-status-${entry.id}`;
+    const badgeId = `${listLabelId}-badge-${entry.id}`;
     return (
       <li key={entry.id}>
         <button
           type="button"
           aria-label={entry.name}
           aria-describedby={
-            entry.badgeLabel ? `${descriptionId}-badge ${descriptionId}` : descriptionId
+            entry.badgeLabel ? `${badgeId} ${descriptionId}` : descriptionId
           }
           aria-current={selected ? 'true' : undefined}
           onClick={() => setSelectedId(entry.id)}
@@ -309,7 +311,7 @@ export function IntegrationCenter({
               >
                 {entry.name}
               </Typography.Text>
-              {badgeTag(entry, `${descriptionId}-badge`)}
+              {badgeTag(entry, badgeId)}
               {planTag(entry)}
             </span>
             <span
