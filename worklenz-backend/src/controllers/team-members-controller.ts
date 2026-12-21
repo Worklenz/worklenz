@@ -311,7 +311,7 @@ export default class TeamMembersController extends WorklenzControllerBase {
     }
 
     return {
-      error_code: 'SEAT_LIMIT_EXCEEDED',
+      error_code: "SEAT_LIMIT_EXCEEDED",
       seats_enough: false,
       current_members: currentFreeMembers,
       plan_seat_limit: freePlanLimit,
@@ -2720,6 +2720,14 @@ export default class TeamMembersController extends WorklenzControllerBase {
         .status(200)
         .send(new ServerResponse(false, "Required fields are missing."));
 
+    // Keep the addresses used for seat checks and insertion identical; create_team_member
+    // does not trim whitespace inside JSON array values.
+    if (Array.isArray(req.body.emails)) {
+      req.body.emails = req.body.emails.map((email: unknown) =>
+        String(email ?? "").trim().toLowerCase(),
+      );
+    }
+
     // The plan is read, the seats checked and the members inserted under the owner's seat lock, so
     // neither a concurrent invite nor a DirectPay checkout hold can change the count in between.
     return withTeamSeatLock(req.body.team_id, () => this.addTeamMemberUnderSeatLock(req, res));
@@ -3219,8 +3227,9 @@ export default class TeamMembersController extends WorklenzControllerBase {
     res: IWorkLenzResponse,
   ): Promise<IWorkLenzResponse> {
     const { token } = req.params;
-    const { name, email } = req.body;
+    const { name, email: rawEmail } = req.body;
     const userId = req.user?.id;
+    const email = String(rawEmail ?? "").trim().toLowerCase();
 
     if (!token || !name || !email) {
       return res
@@ -3254,6 +3263,48 @@ export default class TeamMembersController extends WorklenzControllerBase {
       `;
       const ownerResult = await db.query(ownerQuery, [teamId]);
       const [owner] = ownerResult.rows;
+
+      // An existing target-team membership (including a guest-only project member) is
+      // not a new seat, so return before applying any new-member limit.
+      let alreadyInTargetTeam = false;
+      if (userId) {
+        const existingMemberQuery = `
+          SELECT id FROM team_members
+          WHERE user_id = $1 AND team_id = $2
+        `;
+        const existingResult = await db.query(existingMemberQuery, [
+          userId,
+          teamId,
+        ]);
+        alreadyInTargetTeam = existingResult.rows.length > 0;
+      }
+
+      if (!alreadyInTargetTeam) {
+        const emailExistsQuery = `
+          SELECT EXISTS(
+            SELECT 1 FROM team_member_info_view
+            WHERE LOWER(email) = LOWER($1::TEXT) AND team_id = $2
+          )
+        `;
+        const emailResult = await db.query(emailExistsQuery, [email, teamId]);
+        alreadyInTargetTeam = emailResult.rows[0]?.exists === true;
+      }
+
+      if (alreadyInTargetTeam) {
+        if (userId) {
+          const setActiveTeamQuery = `SELECT set_active_team($1, $2)`;
+          await db.query(setActiveTeamQuery, [userId, teamId]);
+        }
+        return res
+          .status(200)
+          .send(
+            new ServerResponse(
+              true,
+              { team_id: teamId },
+              "You are already a member of this team.",
+            ),
+          );
+      }
 
       // Determine whether this join adds a counted seat: active non-guest memberships are
       // already counted, while guest-only memberships take a seat when given regular access.
@@ -3378,61 +3429,6 @@ export default class TeamMembersController extends WorklenzControllerBase {
               );
           }
         }
-      }
-
-      // Check if user already exists in the team
-      if (userId) {
-        const existingMemberQuery = `
-          SELECT id FROM team_members
-          WHERE user_id = $1 AND team_id = $2
-        `;
-        const existingResult = await db.query(existingMemberQuery, [
-          userId,
-          teamId,
-        ]);
-        if (existingResult.rows.length > 0) {
-          // Set the joined team as active for the user
-          if (userId) {
-            const setActiveTeamQuery = `SELECT set_active_team($1, $2)`;
-            await db.query(setActiveTeamQuery, [userId, teamId]);
-          }
-          return res
-            .status(200)
-            .send(
-              new ServerResponse(
-                true,
-                { team_id: teamId },
-                "You are already a member of this team.",
-              ),
-            );
-        }
-      }
-
-      // Check if email already exists in the team
-      const emailExistsQuery = `
-        SELECT EXISTS(
-          SELECT 1 FROM team_member_info_view
-          WHERE email = $1 AND team_id = $2
-        )
-      `;
-      const emailResult = await db.query(emailExistsQuery, [email, teamId]);
-      const [emailExists] = emailResult.rows;
-
-      if (emailExists.exists) {
-        // Set the joined team as active for the user
-        if (userId) {
-          const setActiveTeamQuery = `SELECT set_active_team($1, $2)`;
-          await db.query(setActiveTeamQuery, [userId, teamId]);
-        }
-        return res
-          .status(200)
-          .send(
-            new ServerResponse(
-              true,
-              { team_id: teamId },
-              "You are already a member of this team.",
-            ),
-          );
       }
 
       // Create team member using the existing function

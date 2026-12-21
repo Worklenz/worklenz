@@ -76,7 +76,7 @@ const ownerUser = {
   team_name: "Team",
 };
 
-const mockControllerDb = () => {
+const mockControllerDb = ({ targetTeamEmailExists = false } = {}) => {
   mockQuery.mockImplementation(async (sql: string) => {
     const text = String(sql);
     if (text.includes("JOIN roles r ON tm.role_id = r.id")) {
@@ -109,6 +109,12 @@ const mockControllerDb = () => {
         rows: [{ id: "owner-user", name: "Owner", team_name: "Team", owner_id: "owner-user" }],
         rowCount: 1,
       };
+    }
+    if (text.includes("SELECT id FROM team_members") && text.includes("WHERE user_id = $1 AND team_id = $2")) {
+      return { rows: [], rowCount: 0 };
+    }
+    if (text.includes("WHERE LOWER(email) = LOWER($1::TEXT) AND team_id = $2")) {
+      return { rows: [{ exists: targetTeamEmailExists }], rowCount: 1 };
     }
     if (text.includes("create_team_member")) {
       return { rows: [{ new_members: [{ email: "guest-only@example.com" }] }], rowCount: 1 };
@@ -255,6 +261,76 @@ describe("TeamMembersController.create free-plan seat limit", () => {
     }));
     expect(mockQuery.mock.calls.some(([sql]) => String(sql).includes("create_team_member"))).toBe(false);
     expect(mockQuery.mock.calls.some(([sql]) => String(sql).includes("project_access_levels") && String(sql).includes("GUEST"))).toBe(true);
+  });
+
+  it("normalizes padded addTeamMember emails before counting and insertion", async () => {
+    mockControllerDb();
+    mockCheckTeamSubscriptionStatus.mockResolvedValue(freeSubscription(3));
+    const res = createMockResponse();
+
+    await TeamMembersController.addTeamMember(
+      createMockRequest({
+        user: ownerUser,
+        params: { id: "team-1" },
+        body: { emails: [" Guest-Only@Example.com "] },
+      }),
+      res,
+    );
+
+    expect(res.body.done).toBe(true);
+    const targetTeamLookup = mockQuery.mock.calls.find(([sql]) =>
+      String(sql).includes("SELECT 1 FROM team_member_info_view") && String(sql).includes("LOWER(email) = $2"),
+    );
+    expect(targetTeamLookup?.[1]).toEqual(["team-1", "guest-only@example.com"]);
+    const createCall = mockQuery.mock.calls.find(([sql]) => String(sql).includes("create_team_member"));
+    expect(JSON.parse(createCall?.[1][0]).emails).toEqual(["guest-only@example.com"]);
+  });
+
+  it("normalizes a padded invitation-link email before counting and insertion", async () => {
+    mockControllerDb();
+    mockCheckTeamSubscriptionStatus.mockResolvedValue(freeSubscription(3));
+    const res = createMockResponse();
+
+    const req = createMockRequest({
+      user: { id: "invitee-user" },
+      params: { token: "token-1" },
+      body: { name: "Guest User", email: " Guest-Only@Example.com " },
+    });
+    req.get = jest.fn().mockReturnValue("test-agent");
+
+    await TeamMembersController.acceptTeamInvitationByLink(req, res);
+
+    expect(res.body.done).toBe(true);
+    const countedSeatLookup = mockQuery.mock.calls.find(([sql]) =>
+      String(sql).includes("FROM team_member_info_view tmiv") && String(sql).includes("LOWER(TRIM($2::TEXT))"),
+    );
+    expect(countedSeatLookup?.[1][1]).toBe("guest-only@example.com");
+    const createCall = mockQuery.mock.calls.find(([sql]) => String(sql).includes("create_team_member"));
+    expect(JSON.parse(createCall?.[1][0]).emails).toEqual(["guest-only@example.com"]);
+  });
+
+  it("does not apply the FREE new-seat limit to an existing target-team member", async () => {
+    mockControllerDb({ targetTeamEmailExists: true });
+    mockCheckTeamSubscriptionStatus.mockResolvedValue(freeSubscription(5));
+    const res = createMockResponse();
+
+    await TeamMembersController.acceptTeamInvitationByLink(
+      createMockRequest({
+        user: { id: "invitee-user" },
+        params: { token: "token-1" },
+        body: { name: "Guest User", email: " Guest-Only@Example.com " },
+      }),
+      res,
+    );
+
+    expect(res.body.done).toBe(true);
+    expect(res.body.message).toBe("You are already a member of this team.");
+    const membershipLookup = mockQuery.mock.calls.find(([sql]) =>
+      String(sql).includes("WHERE LOWER(email) = LOWER($1::TEXT) AND team_id = $2"),
+    );
+    expect(membershipLookup?.[1]).toEqual(["guest-only@example.com", "team-1"]);
+    expect(mockGetFreePlanSettings).not.toHaveBeenCalled();
+    expect(mockQuery.mock.calls.some(([sql]) => String(sql).includes("create_team_member"))).toBe(false);
   });
 
   it("rejects a FREE-plan invitation-link join at the member limit", async () => {
