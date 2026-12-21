@@ -1101,38 +1101,6 @@ const ProjectView = React.memo(() => {
     setSearchParams(nextParams, { replace: true });
   }, [projectId, searchParams, selectedProject, dispatch, setSearchParams]);
 
-  // Regular projects get a "+" next to the last header tab that opens the same list of extra tabs.
-  const tabItemsWithPlus =
-    moreTabsMenu && !isSoftwareProject && tabMenuItems.length > 0
-      ? [
-          ...tabMenuItems,
-          {
-            key: ADD_TAB_KEY,
-            disabled: false,
-            label: (
-              <Dropdown menu={moreTabsMenu} trigger={['click']} placement="bottomLeft">
-                <Tooltip title={t('moreTabs', { defaultValue: 'More' })}>
-                  {/* A real button so keyboard users can focus it and open the menu with Enter/Space.
-                      rc-tabs preventDefaults Enter/Space on the tab itself, which would swallow the
-                      button's click, so keep those keys from bubbling up to the tab. */}
-                  <Button
-                    type="text"
-                    size="small"
-                    icon={<PlusOutlined style={{ fontSize: 13 }} />}
-                    aria-haspopup="menu"
-                    aria-label={t('moreTabs', { defaultValue: 'More' })}
-                    onKeyDown={e => {
-                      if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();
-                    }}
-                  />
-                </Tooltip>
-              </Dropdown>
-            ),
-            children: null,
-          },
-        ]
-      : tabMenuItems;
-
   // Show skeleton while project is being fetched or translations are loading
   if (projectLoading || !isInitialized || !translationsReady) {
     return <ProjectViewSkeleton />;
@@ -1158,16 +1126,14 @@ const ProjectView = React.memo(() => {
       )}
 
       <Tabs
-        className="project-view-tabs"
+        className={`project-view-tabs${isSoftwareProject ? '' : ' project-view-tabs--inline-add'}`}
         activeKey={activeTab}
-        onChange={key => {
-          if (key !== ADD_TAB_KEY) handleTabChange(key);
-        }}
-        items={tabItemsWithPlus}
+        onChange={handleTabChange}
+        items={tabMenuItems}
         tabBarExtraContent={
-          moreTabsMenu && isSoftwareProject
+          moreTabsMenu
             ? {
-                right: (
+                right: isSoftwareProject ? (
                   <Dropdown menu={moreTabsMenu} trigger={['click']} placement="bottomRight">
                     <Button type="text" size="small" aria-haspopup="menu">
                       <Flex align="center" gap={4}>
@@ -1177,6 +1143,20 @@ const ProjectView = React.memo(() => {
                         <DownOutlined style={{ fontSize: 10 }} />
                       </Flex>
                     </Button>
+                  </Dropdown>
+                ) : (
+                  // Regular projects get a "+" right after the last header tab (see project-view.css).
+                  <Dropdown menu={moreTabsMenu} trigger={['click']} placement="bottomLeft">
+                    <Tooltip title={t('moreTabs', { defaultValue: 'More' })}>
+                      <Button
+                        type="text"
+                        size="small"
+                        icon={<PlusOutlined />}
+                        aria-haspopup="menu"
+                        aria-label={t('moreTabs', { defaultValue: 'More' })}
+                        style={{ marginInlineStart: 16 }}
+                      />
+                    </Tooltip>
                   </Dropdown>
                 ),
               }
@@ -1200,8 +1180,6 @@ const ProjectView = React.memo(() => {
 ProjectView.displayName = 'ProjectView';
 
 const PROJECT_SETTINGS_MENU_KEY = '__project_settings__';
-
-const ADD_TAB_KEY = '__add_tab__';
 
 const headerPinnedTabsStorageKey = (projectId: string) => `worklenz.headerPinnedTabs.${projectId}`;
 
