@@ -17,6 +17,7 @@ import {
   Tabs,
   Tooltip,
   PushpinFilled,
+  PlusOutlined,
   PushpinOutlined,
   message,
 } from '@/shared/antd-imports';
@@ -1100,6 +1101,31 @@ const ProjectView = React.memo(() => {
     setSearchParams(nextParams, { replace: true });
   }, [projectId, searchParams, selectedProject, dispatch, setSearchParams]);
 
+  // Regular projects get a "+" next to the last header tab that opens the same list of extra tabs.
+  const tabItemsWithPlus =
+    moreTabsMenu && !isSoftwareProject && tabMenuItems.length > 0
+      ? [
+          ...tabMenuItems,
+          {
+            key: ADD_TAB_KEY,
+            disabled: false,
+            label: (
+              <Dropdown menu={moreTabsMenu} trigger={['click']} placement="bottomLeft">
+                <Tooltip title={t('moreTabs', { defaultValue: 'More' })}>
+                  <PlusOutlined
+                    role="button"
+                    aria-haspopup="menu"
+                    aria-label={t('moreTabs', { defaultValue: 'More' })}
+                    style={{ fontSize: 13 }}
+                  />
+                </Tooltip>
+              </Dropdown>
+            ),
+            children: null,
+          },
+        ]
+      : tabMenuItems;
+
   // Show skeleton while project is being fetched or translations are loading
   if (projectLoading || !isInitialized || !translationsReady) {
     return <ProjectViewSkeleton />;
@@ -1127,10 +1153,12 @@ const ProjectView = React.memo(() => {
       <Tabs
         className="project-view-tabs"
         activeKey={activeTab}
-        onChange={handleTabChange}
-        items={tabMenuItems}
+        onChange={key => {
+          if (key !== ADD_TAB_KEY) handleTabChange(key);
+        }}
+        items={tabItemsWithPlus}
         tabBarExtraContent={
-          moreTabsMenu
+          moreTabsMenu && isSoftwareProject
             ? {
                 right: (
                   <Dropdown menu={moreTabsMenu} trigger={['click']} placement="bottomRight">
@@ -1165,6 +1193,8 @@ const ProjectView = React.memo(() => {
 ProjectView.displayName = 'ProjectView';
 
 const PROJECT_SETTINGS_MENU_KEY = '__project_settings__';
+
+const ADD_TAB_KEY = '__add_tab__';
 
 const headerPinnedTabsStorageKey = (projectId: string) => `worklenz.headerPinnedTabs.${projectId}`;
 
