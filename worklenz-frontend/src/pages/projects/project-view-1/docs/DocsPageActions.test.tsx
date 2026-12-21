@@ -23,6 +23,10 @@ vi.mock('@/api/projects/docs/team-documents.api.service', () => ({
   },
 }));
 
+vi.mock('./DocsVersionHistory', () => ({
+  DocsVersionHistory: () => <div role="dialog">Version history</div>,
+}));
+
 afterEach(cleanup);
 
 const baseDocument: IProjectDocument = {
@@ -48,7 +52,9 @@ const Harness = ({
   summaryProjectId,
   summaryProjectName,
   onSharedChange = vi.fn(),
+  beforeMove = async () => true,
 }: {
+  beforeMove?: () => Promise<boolean>;
   document: IProjectDocument;
   projectName?: string | null;
   summaryProjectId?: string | null;
@@ -71,7 +77,7 @@ const Harness = ({
       },
     ],
     projectName,
-    beforeMove: async () => true,
+    beforeMove,
     onMoved: vi.fn(),
     onSharedChange,
     onRestored: vi.fn(),
@@ -81,6 +87,13 @@ const Harness = ({
     <div>
       {projectControl}
       {shareButton}
+      {menuItems?.map(item =>
+        item && 'onClick' in item ? (
+          <button key={item.key} onClick={() => item.onClick?.({} as never)}>
+            history
+          </button>
+        ) : null
+      )}
       <span data-testid="menu-count">{menuItems?.length ?? 0}</span>
       {modals}
     </div>
@@ -170,5 +183,25 @@ describe('useDocsPageActions', () => {
 
     expect(onSharedChange).toHaveBeenCalledTimes(1);
     expect(onSharedChange).toHaveBeenCalledWith('doc-a', true);
+  });
+
+  it('does not open history for another page selected while the save was pending', async () => {
+    let finishSave!: (saved: boolean) => void;
+    const beforeMove = () =>
+      new Promise<boolean>(resolve => {
+        finishSave = resolve;
+      });
+    const { rerender } = render(
+      <Harness document={{ ...baseDocument, id: 'doc-a' }} beforeMove={beforeMove} />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'history' }));
+    rerender(<Harness document={{ ...baseDocument, id: 'doc-b' }} beforeMove={beforeMove} />);
+    await act(async () => finishSave(true));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    // Asking again on the page now open does show it.
+    fireEvent.click(screen.getByRole('button', { name: 'history' }));
+    await act(async () => finishSave(true));
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
   });
 });

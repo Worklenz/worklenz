@@ -149,6 +149,9 @@ describe('IntegrationsSettings', () => {
   it('opens AI assistant settings from the detail panel', async () => {
     const user = userEvent.setup();
     render(<IntegrationsSettings />);
+    expect(
+      within(list()).getByRole('button', { name: 'AI Assistants (MCP)' })
+    ).toHaveAccessibleDescription(/BETA/);
     await openEntry(user, 'AI Assistants (MCP)');
     expect(await screen.findByText('Not connected')).toBeInTheDocument();
     expect(screen.getByText('BETA')).toBeInTheDocument();

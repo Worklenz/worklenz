@@ -113,3 +113,29 @@ it('cannot be dismissed while a restore is pending, and can again if it fails', 
   fireEvent.click(close);
   expect(onClose).toHaveBeenCalled();
 });
+
+it('restores against the page as first opened and keeps names refreshed meanwhile', async () => {
+  const api = vi.mocked(projectDocumentsApiService);
+  api.versions.mockResolvedValue({ done: true, body: [entry('new', 'Ana'), entry('old', 'Ben')] } as never);
+  api.version.mockResolvedValue({
+    done: true,
+    body: { ...entry('old', 'Ben'), content: { version: 1, sections: [] }, mentions: EMPTY_MENTIONS },
+  } as never);
+  api.restoreVersion.mockResolvedValue({ done: false } as never);
+  const props = { onClose: vi.fn(), onRestored: vi.fn() };
+  const { rerender, unmount } = render(
+    <DocsVersionHistory {...props} document={{ id: 'page', updated_at: 'opened' } as IProjectDocument} />
+  );
+  fireEvent.click(await screen.findByText('Ben'));
+  await screen.findByText('Title old');
+
+  const refreshed = { members: {}, tasks: {} };
+  mentionStore.set(refreshed);
+  rerender(
+    <DocsVersionHistory {...props} document={{ id: 'page', updated_at: 'newer' } as IProjectDocument} />
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Restore this version' }));
+  await waitFor(() => expect(api.restoreVersion).toHaveBeenLastCalledWith('page', 'old', 'opened'));
+  unmount();
+  expect(mentionStore.get()).toBe(refreshed);
+});

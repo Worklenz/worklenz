@@ -1,7 +1,7 @@
 import { Button, Tooltip, theme } from '@/shared/antd-imports';
 import { FolderOutlined, HistoryOutlined, ShareAltOutlined } from '@ant-design/icons';
 import type { MenuProps } from 'antd';
-import { Fragment, lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { IProjectDocument, IProjectDocumentSummary } from '@/types/project/project-documents.types';
@@ -50,6 +50,8 @@ export const useDocsPageActions = ({
   const [historyOpen, setHistoryOpen] = useState(false);
 
   const documentId = document?.id ?? null;
+  const documentIdRef = useRef(documentId);
+  documentIdRef.current = documentId;
 
   useEffect(() => {
     setMoveOpen(false);
@@ -98,7 +100,9 @@ export const useDocsPageActions = ({
 
   // Save pending typing first, so it is part of the history being shown.
   const openHistory = async () => {
-    if (await beforeMove()) setHistoryOpen(true);
+    const requestedId = documentIdRef.current;
+    // The user may have opened another page while the save was still pending.
+    if ((await beforeMove()) && documentIdRef.current === requestedId) setHistoryOpen(true);
   };
 
   const projectControl = document.can_manage ? (

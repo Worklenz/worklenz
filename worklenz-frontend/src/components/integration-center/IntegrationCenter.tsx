@@ -230,9 +230,10 @@ export function IntegrationCenter({
           ? 'processing'
           : 'default';
 
-  const badgeTag = (entry: IntegrationCenterEntry) =>
+  const badgeTag = (entry: IntegrationCenterEntry, id?: string) =>
     entry.badgeLabel ? (
       <Tag
+        id={id}
         color="blue"
         style={{
           marginInlineEnd: 0,
@@ -285,7 +286,9 @@ export function IntegrationCenter({
         <button
           type="button"
           aria-label={entry.name}
-          aria-describedby={descriptionId}
+          aria-describedby={
+            entry.badgeLabel ? `${descriptionId}-badge ${descriptionId}` : descriptionId
+          }
           aria-current={selected ? 'true' : undefined}
           onClick={() => setSelectedId(entry.id)}
           className="integration-center-item flex w-full items-center gap-3 rounded-md px-3 py-2 text-left transition-colors"
@@ -306,7 +309,7 @@ export function IntegrationCenter({
               >
                 {entry.name}
               </Typography.Text>
-              {badgeTag(entry)}
+              {badgeTag(entry, `${descriptionId}-badge`)}
               {planTag(entry)}
             </span>
             <span
