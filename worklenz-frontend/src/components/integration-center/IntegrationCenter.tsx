@@ -230,6 +230,22 @@ export function IntegrationCenter({
           ? 'processing'
           : 'default';
 
+  const badgeTag = (entry: IntegrationCenterEntry) =>
+    entry.badgeLabel ? (
+      <Tag
+        color="blue"
+        style={{
+          marginInlineEnd: 0,
+          fontSize: 10,
+          lineHeight: '16px',
+          paddingInline: 5,
+          flexShrink: 0,
+        }}
+      >
+        {entry.badgeLabel}
+      </Tag>
+    ) : null;
+
   const planTag = (entry: IntegrationCenterEntry) =>
     entry.planLabel ? (
       <Tag
@@ -282,7 +298,7 @@ export function IntegrationCenter({
         >
           {iconBox(entry, 32)}
           <span className="min-w-0 flex-1">
-            <span className="flex items-center gap-2">
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
               <Typography.Text
                 strong
                 ellipsis
@@ -290,6 +306,7 @@ export function IntegrationCenter({
               >
                 {entry.name}
               </Typography.Text>
+              {badgeTag(entry)}
               {planTag(entry)}
             </span>
             <span
@@ -481,6 +498,7 @@ export function IntegrationCenter({
                         <Typography.Title level={4} style={{ margin: 0 }}>
                           {activeEntry.name}
                         </Typography.Title>
+                        {badgeTag(activeEntry)}
                         {planTag(activeEntry)}
                       </Flex>
                       <div className="mt-1">

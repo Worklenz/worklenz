@@ -151,6 +151,7 @@ describe('IntegrationsSettings', () => {
     render(<IntegrationsSettings />);
     await openEntry(user, 'AI Assistants (MCP)');
     expect(await screen.findByText('Not connected')).toBeInTheDocument();
+    expect(screen.getByText('BETA')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Manage connections' }));
     expect(navigate).toHaveBeenCalledWith('/worklenz/settings/ai-assistants');
   });

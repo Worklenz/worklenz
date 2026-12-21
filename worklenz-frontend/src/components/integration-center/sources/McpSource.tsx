@@ -51,6 +51,7 @@ export function McpSource() {
   const base = {
     id: MCP_ID,
     name: t('aiAssistants.title', { defaultValue: 'AI Assistants (MCP)' }),
+    badgeLabel: t('aiAssistants.betaTag', { defaultValue: 'BETA' }),
     description: t('aiAssistants.description', {
       defaultValue:
         'Connect Claude, ChatGPT, and other MCP-compatible AI assistants and manage active workspace access.',
