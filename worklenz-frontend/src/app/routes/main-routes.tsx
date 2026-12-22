@@ -110,7 +110,7 @@ const TeamLeadReports = lazy(
 
 const ProjectView = lazy(
   ChunkErrorHandler.wrapLazyImport(
-    () => import('@/pages/projects/projectView/project-view'),
+    () => import('@/pages/projects/projectView/ProjectView'),
     'ProjectView'
   )
 );

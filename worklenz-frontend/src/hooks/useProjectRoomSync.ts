@@ -25,7 +25,7 @@ export const hasParentSubtaskOverlap = <T>(
 
 /**
  * Joins/leaves the socket room for every project id in `projectIds` (same
- * JOIN_OR_LEAVE_PROJECT_ROOM pattern used by project-view.tsx for the single-project
+ * JOIN_OR_LEAVE_PROJECT_ROOM pattern used by ProjectView.tsx for the single-project
  * view and PlannerTimelineView.tsx for its expanded-project rows), so
  * PROJECT_UPDATES_AVAILABLE broadcasts for those projects reach this client instead
  * of only refreshing on a hard refresh. Diffed against a ref rather than re-emitted

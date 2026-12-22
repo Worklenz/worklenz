@@ -46,18 +46,18 @@ vi.mock('@/features/tasks/tasks.slice', () => ({
 vi.mock('@/api/tasks/tasks-custom-columns.service', () => ({
   tasksCustomColumnsService: { updateCustomColumn: mocks.updateColumn },
 }));
-vi.mock('../custom-column-header/custom-column-header', () => ({ default: () => null }));
-vi.mock('./number-type-column/number-type-column', () => ({ default: () => null }));
-vi.mock('./formula-type-column/formula-type-column', () => ({ default: () => null }));
-vi.mock('./key-type-column/key-type-column', () => ({ default: () => null }));
-vi.mock('./label-type-column/label-type-column', () => ({ default: () => null }));
-vi.mock('./selection-type-column/selection-type-column', () => ({ default: () => null }));
-vi.mock('./dependent-selection-type-column/dependent-selection-type-column', () => ({
+vi.mock('../custom-column-header/CustomColumnHeader', () => ({ default: () => null }));
+vi.mock('./number-type-column/NumberTypeColumn', () => ({ default: () => null }));
+vi.mock('./formula-type-column/FormulaTypeColumn', () => ({ default: () => null }));
+vi.mock('./key-type-column/KeyTypeColumn', () => ({ default: () => null }));
+vi.mock('./label-type-column/LabelTypeColumn', () => ({ default: () => null }));
+vi.mock('./selection-type-column/SelectionTypeColumn', () => ({ default: () => null }));
+vi.mock('./dependent-selection-type-column/DependentSelectionTypeColumn', () => ({
   DependentSelectionTypeColumn: () => (
     <div data-testid="dependent-selection-editor">dependent-editor</div>
   ),
 }));
-vi.mock('./dependent-selection-type-column/new-parent-field-editor', () => ({
+vi.mock('./dependent-selection-type-column/NewParentFieldEditor', () => ({
   NewParentFieldEditor: () => <div data-testid="new-parent-editor">new-parent-editor</div>,
 }));
 

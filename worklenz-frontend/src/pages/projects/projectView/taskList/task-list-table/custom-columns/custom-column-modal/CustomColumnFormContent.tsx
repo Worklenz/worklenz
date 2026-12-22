@@ -18,12 +18,12 @@ import {
 import { useTranslation } from 'react-i18next';
 import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
 import { evt_custom_field_create } from '@/shared/worklenz-analytics-events';
-import SelectionTypeColumn from './selection-type-column/selection-type-column';
-import { DependentSelectionTypeColumn } from './dependent-selection-type-column/dependent-selection-type-column';
-import { NewParentFieldEditor } from './dependent-selection-type-column/new-parent-field-editor';
-import NumberTypeColumn from './number-type-column/number-type-column';
-import LabelTypeColumn from './label-type-column/label-type-column';
-import FormulaTypeColumn from './formula-type-column/formula-type-column';
+import SelectionTypeColumn from './selection-type-column/SelectionTypeColumn';
+import { DependentSelectionTypeColumn } from './dependent-selection-type-column/DependentSelectionTypeColumn';
+import { NewParentFieldEditor } from './dependent-selection-type-column/NewParentFieldEditor';
+import NumberTypeColumn from './number-type-column/NumberTypeColumn';
+import LabelTypeColumn from './label-type-column/LabelTypeColumn';
+import FormulaTypeColumn from './formula-type-column/FormulaTypeColumn';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import {
@@ -52,13 +52,13 @@ import { ITaskCustomColumn } from '@/types/tasks/task.types';
 import { getEligibleParentColumns } from '@/utils/cascading-selection';
 import { getCustomColumnTypeDependentNames } from '@/utils/custom-column-type-dependencies';
 import { getTaskCustomFieldDisplayName } from '@/utils/task-custom-columns';
-import CustomColumnHeader from '../custom-column-header/custom-column-header';
+import CustomColumnHeader from '../custom-column-header/CustomColumnHeader';
 import { nanoid } from '@reduxjs/toolkit';
 import {
   CustomTableColumnsType,
   deleteCustomColumn as deleteCustomColumnFromColumns,
 } from '@features/projects/singleProject/taskListColumns/taskColumnsSlice';
-import KeyTypeColumn from './key-type-column/key-type-column';
+import KeyTypeColumn from './key-type-column/KeyTypeColumn';
 import logger from '@/utils/errorLogger';
 import {
   fetchTasksV3,
