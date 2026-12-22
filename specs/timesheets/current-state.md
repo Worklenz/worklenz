@@ -584,6 +584,178 @@ Effect on the text above: the Settings tab references (the Settings tab in "Role
 
 ## Notifications and jobs
 
+Paths are under `worklenz-backend/` unless stated. Graphify found `NotificationsService`, `EmailNotificationsService` and the cron package, but no edges between them, so each finding was confirmed in the files.
+
+### 1. In-app notifications
+- **Table:** `user_notifications(id, message, user_id, team_id, read, created_at, updated_at, task_id, project_id)` (`database/sql/1_tables.sql:2033`). The insert in `createNotification` also writes `comment_id`, `message_key`, `message_params`, `notification_type_key` and `url`.
+- **Service:** `src/services/notifications/notifications.service.ts`.
+  - `createNotification(request)` (~:170) inserts the row, then calls `sendNotification`.
+  - `sendNotification(receiver)` (:120) builds a `WorklenzNotification` (`notification.ts`) and emits `SocketEvents.NOTIFICATIONS_UPDATE` to the room `user:<userId>` with `IO.emitToRoom` (`src/shared/io`, `src/socket.io/events.ts:6`). The per-user room is used because `users.socket_id` can be stale.
+  - The `url` the bell opens is stored on the row, and `message_key` plus `message_params` let the frontend translate it (`worklenz-frontend/public/locales/en/notifications.json`, for example `timeOffRequested`).
+  - Types: `services/notifications/notification-types.ts`. Time off keeps its own constants.
+- **Example, time off (the closest pattern):** `src/services/time-off/time-off-notifications.service.ts`.
+  - `notifyApproversOfRequest` finds the Owners and Admins (`getOrganizationApproverUserIds`, by role name, Team Leads excluded), drops the requester, and calls `NotificationsService.createNotification` for each with `messageKey: "timeOffRequested"`, `notificationTypeKey: "TIME_OFF_REQUESTED"`, `url: /worklenz/home/my-team?tab=time-off&status=pending`.
+  - `notifyRequesterOfDecision` (approve or reject, includes the note, sends nothing when the decider is the requester) and `notifyMemberOnTheirBehalf` (an admin added or cancelled leave) follow the same shape.
+  - `publishTimeOffChange` emits `SocketEvents.TIME_OFF_REQUESTED` or `TIME_OFF_DECIDED` (`socket.io/events.ts:149-150`) to `user:<id>` for the member, the requester and every approver, with a small payload, so open screens refetch.
+  - Callers: `controllers/schedule-v2/time-off-controller.ts` (:445-448, :794) and `time-off-approval-controller.ts` (:276, :362). All of them catch errors and never fail the request.
+- **Time off sends no email.** There is no email call in either time-off controller or service. Only the bell and the socket event.
+- **Mute:** `notification_settings(user_id, team_id, email_notifications_enabled, popup_notifications_enabled, show_unread_items_count, daily_digest_enabled)`, edited in `controllers/notification-controller.ts:137-195`. Nothing on the server checks `popup_notifications_enabled` before `createNotification` (grep: only the controller reads it). Time-off notifications therefore always insert and emit.
+
+### 2. Emails
+- **Sender:** `src/shared/email.ts`. `sendEmail(email)` and `sendEmailEnhanced(email)` (:395, :400) send through SES or SMTP (`EMAIL_PROVIDER`, `EMAIL_FROM`) and validate with a JSON schema.
+- **Templates:** `worklenz-backend/worklenz-email-templates/`. HTML for transactional mail (`team-invitation.html`, `welcome.html`) and Pug for notifications in `email-notifications/` (`daily-digest.pug`, `task-assignee-change.pug`, `task-comment.pug`, `daily-task-reminder.pug`, `weekly-start-summary.pug`, `weekly-end-summary.pug`, `client-portal-new-request.pug`). They are loaded and cached by `shared/file-constants.ts` (`getEmailTemplate(IEmailTemplateType.X)`; add the type in `interfaces/email-template-type.ts` and in `initEmailTemplates`).
+- **Wrappers:** `src/shared/email-notifications.ts`, one function per email. Example, daily task reminder (`sendDailyTaskReminder`): get the compiled Pug template, call `sendEmail({ subject, to: [email], html: template(data) })`, catch with `log_error`. `sendTaskComment` is the same with a return value.
+- **Locale:** the email functions and templates read no locale or i18n value (no `i18n`, `locale` or `language` in `email-notifications.ts` or the digest services). Emails are English. In-app messages are translated on the client from `message_key`.
+- **Mute and opt-out:**
+  - Task assignment emails go through `task_updates` rows. `notification_settings.email_notifications_enabled` is read in SQL (`database/sql/4_functions.sql:1732` session data, `:2601` project subscribers, `:3897`); I did not trace which of these gates the `task_updates` queue, so confirm before copying. The cron job `cron_jobs/notifications-job.ts` sends them every 10 minutes and retries up to 3 times (`failed_task_notifications`).
+  - Digests use `user_digest_preferences` (daily, weekly start, weekly end, send time) and an unsubscribe token (`controllers/digest-preferences-controller.ts`, `services/digest-unsubscribe.ts`). Each digest email carries `unsubscribeUrl` and `managePreferencesUrl`.
+- **For timesheets:** no existing notification setting covers approval emails. Reminders and the Monday approver digest need either a new preference or a reuse of `user_digest_preferences`. See the gaps.
+
+### 3. Cron jobs
+- **Runner:** the `cron` package (`CronJob`). `src/cron_jobs/index.ts` `startCronJobs()` registers the email jobs (`startNotificationsJob`, `startDailyDigestJob`, `startProjectDigestJob`, `startDigestScheduler`, `startAnalyticsReportScheduleJob`, plan trial and client purge). `src/bin/www.ts:142-155` calls it **only when `ENABLE_EMAIL_CRONJOBS=true`**. Other jobs start unconditionally from `www.ts`: `startAuditLogRetentionJob`, `startSeatReconciliationJob`, `startCfdDailySnapshotJob`, `startProjectFilesCleanupJob`, `startSprintAutoScheduleJob`, `startTaskExportCleanupJob`, and recurring tasks behind `ENABLE_RECURRING_JOBS`. A job is a file in `cron_jobs/` exporting `startXJob()` that does `new CronJob(schedule, handler, onComplete, true)`.
+- **Example, `cron_jobs/notifications-job.ts`:** schedule `*/10 * * * *`.
+  - Handler `onNotificationJobTick` returns if `isRunning` is set (guards overlap in one process).
+  - It takes a Postgres advisory lock, `pg_try_advisory_lock(hashtext('worklenz-email-notifications'))`, on a dedicated pooled client and returns if another instance holds it (guards several servers).
+  - It reads pending `task_updates`, sends, then deletes the rows. A failure increments `attempts`, and after 3 the row moves to `failed_task_notifications`.
+- **No double sending:** three layers, used together.
+  1. In-process `isRunning` flag.
+  2. Session advisory lock released in `finally` on the same client.
+  3. A durable record of the send: the queue row is deleted after a successful send (`notifications-job`), or a row is written to `digest_send_log` and `hasSentToday(userId, emailType, tz)` checks it before sending (`cron_jobs/digest-scheduler.ts:57`). The log also records skipped sends (`skip_reason`) and `timezone_missing`.
+- **Per-user timezone:** yes, `cron_jobs/digest-scheduler.ts` is the pattern.
+  - It runs **every minute** (`* * * * *`, lock key `worklenz-digest-scheduler`).
+  - It loads users with `COALESCE(tz.name, 'UTC')` from `users.timezone_id` and flags `timezone_missing`.
+  - For each user it compares `moment.tz(user.tz_name).format("HH:mm")` with the user's stored send time and runs the daily, weekly start or weekly end send on an exact match.
+  - Once per local day is enforced by `hasSentToday`, which compares dates in the user's timezone.
+  - Weekly sends and the Monday conflict rule are in `processWeeklyStart`, `processWeeklyEnd` and `services/digest-send-policy.ts` (`skipDailyForMondayConflict`, `shouldSkipEmptyDigest`, `isSuccessfulDigestSend`).
+  - Weekdays there are moment's (Sunday = 0 or locale), not Saturday-based.
+- **Closest patterns for timesheets:** the digest scheduler for "Friday deadline in the member's timezone" and "Monday digest in the approver's timezone". The exact-minute match misses a send if the server was down at that minute, so a timesheet job should compare "due and not yet logged" instead of an exact match.
+
+### Gaps
+1. No timesheet notification types. Add constants like the time-off ones (submitted, approved, rejected, reopened, reminder, deadline, lock).
+2. Approvers must be resolved with the rules in Roles and approvers (Team Leads, optional approvers, fallback), not with `getOrganizationApproverUserIds`, which returns Owners and Admins of the org only.
+3. No server check of `popup_notifications_enabled`. Decide whether timesheet bells respect it.
+4. No email preference for approvals or reminders. Reuse `user_digest_preferences` or add columns. Emails are English only, so a locale decision is needed if the spec wants translated mail.
+5. The email crons only run when `ENABLE_EMAIL_CRONJOBS=true`. Decide whether timesheet jobs follow that flag (self-hosted default) or run always like the audit and seat jobs.
+6. The digest scheduler matches an exact `HH:mm`. A timesheet reminder needs a "due and not sent" check using a log table, like `digest_send_log` (a new `timesheet_notification_log` keyed by user, type and week).
+7. Guests are excluded from timesheet reminders and compliance (decision after Prompt 3).
+8. Notifications are stored under a `team_id`. For an org-wide timesheet choose the team: the member's active team or the first shared team, as `time-off-controller.ts` does with the member's own team.
+
 ## Reports
+
+Paths are under `worklenz-backend/src/` unless stated. A setting "Reports count approved time only" must filter `task_work_log` rows to those in an approved timesheet. Graphify had no usable edges for `task_work_log`, so the list was built with `grep` for `task_work_log` and `SUM(...time_spent)` across `src/` and `database/`, then each hit was matched to its function.
+
+### 4. The query builder
+`controllers/reporting/time-logs-query-builder.ts` (586 lines). Pure functions, no database access, unit-tested in `tests/time-logs-query-builder.spec.ts`.
+- **Used by only three files:** `controllers/reporting/reporting-time-logs-controller.ts` (the Reports > Time Logs page), `time-logs-export.ts` and `time-logs-groups-export.ts`. (`services/audit-log-export/types.ts` imports its types.)
+- **Builders:** `buildTimeLogsRowsQuery` (flat or "By task" view, paged, or capped at `TIME_LOGS_EXPORT_ROW_CAP` = 50,000 for exports), `buildTimeLogsChangesQuery` (changes since a timestamp, with removals), `buildTimeLogsTotalsQuery`, `buildTimeLogsGroupsQuery` (group by member, project or client), `buildTimeLogMembersQuery` (member options). Parsers: `parseTimeLogsFilters`, `parseIdList`, `parseTimeLogsView`, `parseTimeLogsGroupBy`, `parsePagination`.
+- **Filters** (`ITimeLogsFilters`): `teamId`, `timezone`, `dateFrom` and `dateTo` (inclusive local days in the viewer's timezone, both required for the date filter), `userIds`, `projectIds`, `practiceIds` (with "no practice"), `clientIds` (with "no client"), `billable` and `nonBillable` flags, and `search` (task, project, member, task key, description). Sorting by date, task key, task, member, project, client, duration.
+- **Shape:** one `FROM_CLAUSE` (`task_work_log twl` joined to `tasks`, `projects`, `users`, `clients`, `team_members`) and one `buildWhere(bag, filters)`; a `ParamBag` hands out `$n` placeholders. The same `buildWhere` runs over `task_work_log_removals` (`REMOVED_FROM_CLAUSE`), so removed entries match the same filters.
+- **Date handling:** `twl.created_at >= (from::date)::timestamp AT TIME ZONE tz` and `< (to::date + 1)...`, index-friendly. It uses the **viewer's** timezone, not the author's, which differs from the author-timezone week in decision 1 after Prompt 1.
+- **Adding approved-only here is one change:** a new optional filter `approvedOnly` in `ITimeLogsFilters`, one more condition in `buildWhere`, and the same condition for the removals clause. Rows, totals, groups, members and exports follow automatically because they all call `buildWhere`.
+
+### 5. Everything that sums `task_work_log`
+"Builder" means `time-logs-query-builder.ts`. Only the Time Logs page and its two exports use it. Function names were matched to `task_work_log` line numbers from `grep`, so treat the line numbers as approximate and re-check them when implementing. Effort is my estimate from the number of queries and how much shared code each report has.
+
+| Report | File (function, lines) | Uses builder | Effort to add approved-only |
+|---|---|---|---|
+| Reports > Time Logs (rows, totals, groups, members) | `controllers/reporting/reporting-time-logs-controller.ts` and `time-logs-query-builder.ts` | yes | small (one filter in `buildWhere` and the removals clause) |
+| Time Logs export (flat and grouped) | `controllers/reporting/time-logs-export.ts`, `time-logs-groups-export.ts` | yes | small (follows the builder) |
+| Time Logs flat list and CSV (older, members report) | `controllers/reporting/reporting-members-controller.ts` (`getTimelogsFlat` :1231, `exportTimelogsFlatCSV` :1335, `getTimelogsFlatData` ~:1514, `exportTimeLogs` :585) | no | medium (own SQL and date clauses; or point it at the builder) |
+| Members report: time per member, stats | `reporting-members-controller.ts` (`getMembers` :97 uses `task_work_log` at :246, :305, :314, `getTaskSelectorClause` :367, `memberTimeLogsData` :884, `getMemberProjectsData` :774, `getSingleMemberProjects` ~:1649) | no | medium |
+| Members time sheets (allocation) | `controllers/reporting/reporting-allocation-controller.ts` (`getMemberTimeSheets` :457, `getProjectTimeSheets` :353, `getTotalTimeLogsByProject` :100, `getTotalTimeLogsByUser` :149, `getTimeLoggedByProjects` :33) and `reporting-allocation-controller-updated.ts` (`getMemberTimeSheets` :11) | no | medium to large (several queries, a duplicate "updated" version) |
+| Projects time | `reporting-allocation-controller.ts` `getProjectTimeSheets`, `controllers/reporting/projects/reporting-projects-controller.ts` (`getProjectTimeLogs` :214) and `reporting-projects-export-controller.ts` (:187) | no | medium |
+| Estimated vs actual | `reporting-allocation-controller.ts` `getEstimatedVsActual` (:903), `controllers/reporting-controller.ts` `getEstimatedVsActualTime` (:37) with `getDateRangeClause` (:92), `getEstimatedVsLogged` (:332), `getHoursLoggedForProject` (:1871) | no | medium (4 places, two date-clause helpers) |
+| Time logged by projects (overview) | `reporting-controller.ts` `getTimeLoggesByProjects` (:125) | no | small |
+| Reporting overview, project and member stats | `controllers/reporting/overview/reporting-overview-base.ts` (`getProjectStats` :131, `getTeamMemberStats` :392, `getMemberStats` :441) | no | small to medium |
+| Reporting member insight and member projects | `reporting-controller.ts` (`getTeamMemberInsightData` :1555, `getProjectsOfMember` :1718, `getMembersWithOverDueTasks` :1188, `getTasksByProject` :1398, `getReportingMembersTasks` :1441, `getProjectsByTeam` :287, `getById` :380) | no | large (about 39 references in one 1,900-line file) |
+| Overview, project and member exports | `reporting-controller.ts` (`getReportingTeamsExport` :508, `exportOverviewExcel`, `exportProjects` :1071, `exportMembers` :1774), `reporting-controller-base.ts` (`getProjectsByTeam` :439, `exportProjects` :729, `exportProjectsAll` :869), `models/reporting-export.ts` (`getProjectMembers` :56, `getMemberTasks` :101) | no | medium (these reuse the same sums, so fix the sources first) |
+| All tasks report | `controllers/reporting/reporting-all-tasks-controller.ts` (`getTasksData` :425), `reporting-controller-base.ts` (`getAllTasks`, `getTasksPaginated`) | no | small |
+| Team Lead reports | `controllers/team-lead-reports-controller.ts` (`getTeamTimeLogsSummary` :74, join at :110; `getTeamPerformanceStats` :331; `getMemberDetailedTimeLogs`); the `time_spent` is seconds but the column is called `total_time_minutes` | no | small to medium (two joins on `task_work_log`; the members come from the `team_lead_managed_members` view) |
+| Team Lead views | `database/pg-migrations/1758412801000_create_team_lead_member_views.js`, `..803000_fix_team_lead_view_admin_condition.js` (`team_lead_member_stats` sums `time_spent`) | no | medium (view change needs a migration) |
+| Project finance (tasks, breakdown, subtasks, export) | `controllers/project-finance-controller.ts` (`getTasks` :49, `getTaskBreakdown` :577, `getSubTasks` :750, `exportFinanceData` :1098; 14 references to `task_work_log` and 38 sums) | no | large |
+| Finance reports (billable time, utilization, profitability, budgets, forecasts) | `controllers/finance-reports-controller.ts` (`getBillableTime` :438, `getUtilization` :555, `getProfitability` :709, `getBudgets` :161, `getForecasts` :880); comment at :46 says it aggregates `task_work_log` unrestricted | no | large |
+| Portfolio finance overview | `controllers/finance-overview-controller.ts` (`buildPortfolioFinanceSql` :69) | no | medium |
+| Rates used in cost | `shared/finance-rate.ts` | no | small (follows the sources) |
+| Analytics dashboards: time report, utilization, budget tracking, project health | `services/reporting-analytics/time-report.service.ts` (`getTimeReportSeries` :214), `utilization.service.ts` (`getUtilizationSeries` :305), `budget-tracking.service.ts` (`getBudgetTrackingSeries` :250), `project-health.service.ts` (`getProjectHealthSeries` :303) | no | medium (4 services, series by date) |
+| Workload and schedule | `controllers/project-workload/workload-gannt-controller.ts` (`getLogsFirstLastDates` :76, `getMembers` :286), `controllers/schedule/schedule-controller.ts` (:72, :177, :875), `schedule-v2/schedule-controller.ts` (`getMemberScheduleSummary` :792) | no | decide: these show logged vs planned and may stay "all time" |
+| Project insights, overlogged tasks | `controllers/project-insights-controller.ts` (`getOverloggedTasksByProject` :321) and SQL `get_tasks_by_project_member` (`4_functions.sql:4303`, overlogged at :4356) | no | medium |
+| SQL functions | `database/sql/4_functions.sql`: `get_project_overview_data` (:2810), `get_project_deadline_tasks` (:2612), `get_reporting_members_stats` (:3216), `get_reporting_member_recently_logged_tasks` (:3160), `get_reporting_projects_stats` (:3518), `get_single_task` (:3802), `get_tasks_by_project_member` (:4303) | no | large (each needs a new migration that re-creates the function) |
+| Task and subtask totals | `controllers/task-work-log-controller.ts` (`getSubtasksTotalTimeSpent` :333, `getTimeLogs` :357, `getMyWeeklyBreakdown`), `controllers/sub-tasks-controller.ts` :41, `tasks-controller-v2.ts` :934, `socket.io/commands/on-get-task-subtasks-count.ts`, `on-time-estimation-change.ts` | no | decide: these are the live task totals, not reports. Keep as all time |
+| Member insight and treemap | `controllers/team-members-controller.ts` (`getTeamMemberInsightData` :1892, `getProjectsByTeamMember` :1786, `getTeamMembersTreeMap` :1596, `exportAllMembers` :2135) | no | medium |
+| My time and activity | `controllers/user-activity-logs-controller.ts` (`getTimeLoggedTasks` :113, `getTimeLoggedSummary` :163), `src/mcp/tools/get-my-time.ts`, `list-time-logs.ts`, `get-project-budget.ts` | no | decide: personal views, probably keep all time (member sees their own) |
+| Custom reports | `controllers/custom-reports-controller.ts` (`runTaskReport` :258) | no | small |
+| Task export | `services/task-export/task-export-data.ts` (`fetchTasksForExport` :112) | no | small |
+| Client portal task list | `services/client-portal-v2/tasks.service.ts` (`TASK_SELECT` :50) | no | decide: clients see logged time on tasks |
+| Not reports (checks and admin) | `services/daily-time-limit.service.ts`, `shared/timelog-backdate-restriction.ts`, `shared/timelog-project-date-restriction.ts`, `shared/task-work-log-access.ts`, `services/plan-recommendation-service.ts`, `controllers/admin-active-team-owners-controller.ts`, `admin-center-organization-controller.ts`, `user-analytics-service.ts`, `services/time-off/time-off-resolution.service.ts` | no | not needed (limits, access and internal stats must keep counting all time) |
+
+
+
+### 6. Existing indexes on `task_work_log`
+| Index | Columns | Source |
+|---|---|---|
+| `task_work_log_pk` | `id` | `database/sql/1_tables.sql:1506` |
+| `idx_task_work_log_task` | `task_id` | `database/sql/indexes.sql:174`, `pg-migrations/1736899200000_performance_indexes.js` |
+| `idx_task_work_log_task_id` | `task_id` (duplicate of the above) | `1737331200000_optimize_reporting_members_indexes.js` |
+| `idx_task_work_log_user_created` | `user_id, created_at DESC` | `1737331200000_optimize_reporting_members_indexes.js` |
+| `idx_task_work_log_user_created_at` | `user_id, created_at DESC` (duplicate of the above) | `1758499206000_team_lead_reports_perf_indexes.js` |
+| `idx_task_work_log_user_task` | `user_id, task_id, created_at` | `1758412801000_create_team_lead_member_views.js` |
+Removals table: `task_work_log_removals_user_idx (user_id, created_at)`, `_project_idx`, `_log_idx` (`1796400000000_track_time_log_changes.js`). There is no index on `created_at` alone, and none that carries a timesheet id. The foreign keys are `task_id` and `user_id`, both with cascade delete.
+
+An approved-only filter should join through a **period range per user** so the existing `(user_id, created_at)` index is used. Proposal: the timesheet row stores `user_id`, `period_start` and `period_end` as instants, in the member's timezone at submit time, plus `status`. The condition is `EXISTS (SELECT 1 FROM timesheets ts WHERE ts.user_id = twl.user_id AND ts.status = 'approved' AND twl.created_at >= ts.period_start AND twl.created_at < ts.period_end)` with an index on `timesheets (user_id, period_start, period_end) WHERE status = 'approved'`. Keep the condition in one shared SQL fragment, for example `shared/approved-time-filter.ts`, so every report uses the same text. Needs a decision: a log in a week with no timesheet yet counts as not approved.
+
+Counts of references to `task_work_log` per file, from `grep -c`: `reporting-controller.ts` 39, `task-work-log-controller.ts` 32, `team-members-controller.ts` 15, `project-finance-controller.ts` 14, `finance-reports-controller.ts` 11, `reporting-members-controller.ts` 10, `reporting-allocation-controller.ts` 10, the two projects controllers 9 each, `reporting-controller-base.ts` 6.
+
+### Findings
+- **Only 3 files use the builder.** All other reports build their own SQL, mostly with inline `SUM(twl.time_spent)` joins and their own date clauses.
+- **No SQL view or function is shared.** Every report carries its own join, so the filter has to be added in each.
+- **Two duplicate indexes** exist (`task_id`, and `user_id, created_at DESC`). They are harmless but worth a cleanup ticket.
+- **Time units:** `time_spent` is seconds, but several aliases say minutes (`total_time_minutes`, `total_minutes_spent`). Do not copy the names.
+- **Dates:** reports use the viewer's timezone (builder) or server date casts, and the Monday-based week elsewhere. Approved-only needs the timesheet's stored period, not a recomputed week.
+
+### Proposed approach
+1. Add `shared/approved-time-filter.ts`: one SQL fragment for "this log belongs to an approved timesheet", plus a setting reader (`timesheet_settings.reports_count_approved_only`, org level, default off).
+2. Do the builder first (small), and the Time Logs page and exports follow.
+3. Next, the analytics services and reporting allocation (members time, projects time, estimated vs actual), since those are the ones named in the spec.
+4. Finance, SQL functions and the views are the large items. Treat them as a second phase, behind the same setting, and list which ones the first release covers.
+5. When the setting is off the SQL must be byte-identical to today's (backward compatibility, Project rules 12).
+6. Reports should show a banner "Approved time only" when the setting is on, because totals will no longer match the task totals.
+
+### Gaps
+1. Which reports the setting covers in the first release is not decided. The table marks "decide" for live task totals, workload and the client portal.
+2. A log in a week with no timesheet counts as unapproved. Confirm, because a new org turning the setting on would see empty reports until weeks are approved.
+3. Timers and edits: an approved week is locked, so approved totals only change on reopen. A reopen must remove the approved status at once.
+4. The builder uses the viewer's timezone, the timesheet uses the member's. They disagree on the boundary days.
+5. FR 3.2.21 (compliance report with per-person required hours) needs the required-hours calculation from Hours and leave, not only logged time.
+
+### Decisions after Prompt 5
+1. **Approved-only rules (setting on):**
+   - Logs from before the org enabled approvals count as approved.
+   - Exempt members and guests count as approved.
+   - Any later week without an approved timesheet is unapproved. Inside the back window it shows as pending. After the back window it is excluded (FR 3.2.21).
+2. **Release 1 scope:** approved-only applies to reports, report exports and report dashboards only. Task live totals, workload and allocation, the client portal, the task drawer, Time Entries and timers always show all time.
+3. **Phasing:**
+   - Phase 1: the query builder (Time Logs and its exports), members time, projects time, estimated vs actual, the overview export and Team Lead reports.
+   - Phase 2: project finance, finance reports and the SQL functions.
+   - Every filtered report shows the "Approved time only" label.
+4. **Emails:** English only in v1. Copy lives in the Pug templates and the wrappers in `shared/email-notifications.ts`. Email i18n is a separate ticket.
+5. **Email preferences:**
+   - New timesheet email flags go in `notification_settings`.
+   - Members can mute approval and reminder emails. Rejection emails always send.
+   - The org email switch overrides everything.
+6. **`timesheet-deadlines` job:**
+   - Runs every 15 minutes, only when `ENABLE_EMAIL_CRONJOBS` is on, under an advisory lock.
+   - It sends when a reminder is due and not yet sent, recorded as a durable `reminded` event in `timesheet_events`.
+   - The member's timezone sets the submission deadline. The approver's timezone sets the digest.
+7. **Storage and filter:**
+   - `timesheets` stores `week_start` plus `period_start` and `period_end` as instants, worked out in the member's timezone when the row is created.
+   - A partial index on `(user_id, period_start, period_end) WHERE status = 'approved'`.
+   - One shared filter in `shared/approved-time-filter.ts`.
+8. **Duplicate `task_work_log` indexes** (`task_id`, and `user_id, created_at DESC`): a separate cleanup ticket.
+
+Points to settle when building (not decided above):
+- `notification_settings` has one row per user **and team**. The new flags need a rule for a person in several teams (for example, any team row set to off mutes, or the flags are read from the active team).
+- "The org email switch" is not an existing setting that I found. It needs a name and a place (likely `timesheet_settings`).
+- "Logs before the org enabled approvals" needs an `approvals_enabled_at` timestamp in `timesheet_settings`, set when the plan or setting turns on. Backfill is not needed, because the filter compares `created_at` to that timestamp.
+- The `reminded` event needs a unique key (timesheet or user and week, plus reminder type), so a restart cannot send twice.
 
 ## Gaps
