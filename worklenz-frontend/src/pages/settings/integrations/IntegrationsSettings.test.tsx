@@ -147,12 +147,15 @@ describe('IntegrationsSettings', () => {
   });
 
   it('shows the BETA badge on the Integration Center header and hides it when hideTitle is set', () => {
+    // Use self-hosted mode so the separate MCP entry badge cannot match this assertion.
+    getCurrentSession.mockReturnValue({ deployment_mode: 'self_hosted' });
     const { rerender } = render(<IntegrationsSettings />);
     const heading = screen.getByRole('heading', { name: 'Integration Center' });
     expect(within(heading.parentElement as HTMLElement).getByText('BETA')).toBeInTheDocument();
 
     rerender(<IntegrationsSettings hideTitle />);
     expect(screen.queryByRole('heading', { name: 'Integration Center' })).not.toBeInTheDocument();
+    expect(screen.queryByText('BETA')).not.toBeInTheDocument();
   });
 
   it('opens AI assistant settings from the detail panel', async () => {
