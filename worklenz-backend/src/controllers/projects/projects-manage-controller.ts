@@ -3,7 +3,7 @@ import {IWorkLenzResponse} from "../../interfaces/worklenz-response";
 import {ServerResponse} from "../../models/server-response";
 import HandleExceptions from "../../decorators/handle-exceptions";
 import db from "../../config/db";
-import { createWeekGuard, recordLogsDeleted, timesheetsOnColumn } from "../../services/timesheets/write-guard.service";
+import { createWeekGuard, findLogsToDelete, recordLogsDeleted, timesheetsOnColumn } from "../../services/timesheets/write-guard.service";
 import WorklenzControllerBase from "../worklenz-controller-base";
 import {LOG_DESCRIPTIONS, LOG_I18N_KEYS} from "../../shared/constants";
 import {generateProjectKey} from "../../utils/generate-project-key";
@@ -521,7 +521,7 @@ export default class ProjectsManageController extends WorklenzControllerBase {
     // Deleting a project deletes its tasks' time logs. Allowed even in a Submitted or Approved week,
     // but the loss is recorded on the timesheet first. Does nothing when approvals are off.
     const weekGuard = await createWeekGuard(db, req.user?.team_id, { known: project.timesheets_on === true });
-    if (weekGuard.active) await recordLogsDeleted(db, "p.id = $1", [req.params.id], req.user?.id || null);
+    const logsPlan = weekGuard.active ? await findLogsToDelete(db, "p.id = $1", [req.params.id]) : [];
 
     // Explicitly delete all tasks first to avoid FK constraint errors on
     // databases where ON DELETE CASCADE may not have been applied yet.
@@ -531,6 +531,8 @@ export default class ProjectsManageController extends WorklenzControllerBase {
     // Delete the project — remaining related data (members, statuses, phases,
     // labels, files, etc.) is handled by DB-level cascade constraints.
     await db.query(`DELETE FROM projects WHERE id = $1 AND team_id = $2`, [req.params.id, req.user?.team_id || null]);
+    // Only now that the delete has succeeded.
+    await recordLogsDeleted(db, logsPlan, req.user?.id || null);
     
     return res.status(200).send(new ServerResponse(true, { 
       message: `Project "${project.name}" has been successfully deleted`,

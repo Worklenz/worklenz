@@ -1,12 +1,12 @@
 import db from "../../config/db";
-import { computeWeekBounds } from "../../shared/timesheet-week";
+import { computeWeekBounds, localDay, snapToWeekStart } from "../../shared/timesheet-week";
 import { TimesheetSettings } from "../../shared/timesheet-week.types";
 import {
   getTimesheetMemberSettings,
   getTimesheetSettings,
   Queryable,
 } from "./timesheet-settings.service";
-import { isGuestEverywhere, resolveMemberTimezone } from "./week.service";
+import { getOrCreateTimesheet, isGuestEverywhere, resolveMemberTimezone } from "./week.service";
 
 /**
  * Timesheet write guard (S3). A week that is Submitted (or Approved while lock_approved is on)
@@ -15,12 +15,17 @@ import { isGuestEverywhere, resolveMemberTimezone } from "./week.service";
  * Rules that keep "feature off" identical to today:
  *  - No settings row, or enabled = false: nothing else runs (no timesheet query at all).
  *  - Errors are never swallowed. If the guard cannot read, the handler fails like any DB error.
- *  - Nothing here creates a timesheets row. A week with no row is open.
+ *  - No timesheets row is created for exempt members, guests, or weeks that ended before approvals
+ *    were enabled.
  *
- * The locked-row read uses FOR SHARE. Call it inside the write transaction, after the log row is
- * locked, so a submit (which must take SELECT ... FOR UPDATE on the timesheet row, see S4) waits
- * for the write and cannot slip in between the check and the write. A week with no row yet has
- * nothing to lock; a submit creates the row first, so a write already in flight is not seen by it.
+ * The guard share-locks the week's timesheet row (FOR SHARE) whatever its status. Call it inside the
+ * write transaction, after the log row is locked, so a submit (which takes SELECT ... FOR UPDATE on
+ * the row, see S4) waits for the write and cannot slip in between the check and the write.
+ *
+ * A week with no row yet would have nothing to lock, so for a person who has a timesheet the guard
+ * first gets-or-creates the 'open' row (the same ON CONFLICT path as the week service: the row is
+ * created the first time anyone logs into that week), then locks it. A concurrent submit either
+ * waits for this transaction (and counts the log) or has already committed (and this write is 409).
  */
 
 export type LockedTimesheetStatus = "submitted" | "approved";
@@ -46,10 +51,16 @@ export class TimesheetLockedError extends Error {
 const isLocked = (status: string, lockApproved: boolean): status is LockedTimesheetStatus =>
   status === "submitted" || (status === "approved" && lockApproved);
 
+const SHARE_LOCK_WEEK_SQL = `SELECT week_start::text AS week_start, status
+       FROM timesheets
+      WHERE user_id = $1 AND organization_id = $2
+        AND period_start <= $3::timestamptz AND period_end > $3::timestamptz
+      FOR SHARE`;
+
 /**
  * Throws TimesheetLockedError when `instant` falls in a locked week of this person, using the
- * timezone and period saved on the timesheet row. Read only. The row is share-locked whatever its
- * status, so a submit of an open week also waits for a write that is already in flight.
+ * timezone and period saved on the timesheet row. Share-locks that row (creating the open row first
+ * when the week has none and the person has a timesheet), so call it inside the write transaction.
  */
 export async function assertWeekEditable(
   userId: string,
@@ -61,20 +72,33 @@ export async function assertWeekEditable(
   const loaded = settings ?? (await getTimesheetSettings(orgId, client));
   if (!loaded.enabled) return;
 
-  const result = await client.query(
-    `SELECT week_start::text AS week_start, status
-       FROM timesheets
-      WHERE user_id = $1 AND organization_id = $2
-        AND period_start <= $3::timestamptz AND period_end > $3::timestamptz
-      FOR SHARE`,
-    [userId, orgId, instant]
-  );
-  const locked = result.rows.find(row => isLocked(row.status as string, loaded.lockApproved));
-  if (!locked) return;
+  // Exempt members and guests have no timesheet, so they are never locked and never get a row.
+  let hasNoTimesheet: boolean | undefined;
+  const exemptOrGuest = async (): Promise<boolean> => {
+    if (hasNoTimesheet === undefined) {
+      const member = await getTimesheetMemberSettings(orgId, userId, client);
+      hasNoTimesheet = member.exempt || (await isGuestEverywhere(client, userId, orgId));
+    }
+    return hasNoTimesheet;
+  };
 
-  // Exempt members and guests have no timesheet, so they are never locked.
-  const member = await getTimesheetMemberSettings(orgId, userId, client);
-  if (member.exempt || (await isGuestEverywhere(client, userId, orgId))) return;
+  let rows = (await client.query(SHARE_LOCK_WEEK_SQL, [userId, orgId, instant])).rows;
+  if (rows.length === 0) {
+    if (await exemptOrGuest()) return;
+
+    // The week the instant belongs to, in the member's timezone.
+    const { timezone } = await resolveMemberTimezone(client, userId, process.env);
+    const bounds = computeWeekBounds(snapToWeekStart(localDay(instant, timezone), loaded.weekStartDay), timezone);
+    // A week that ended before approvals were enabled has no timesheet (it counts as approved).
+    if (loaded.approvalsEnabledAt && bounds.periodEnd.getTime() <= loaded.approvalsEnabledAt.getTime()) return;
+
+    await getOrCreateTimesheet(client, userId, orgId, bounds.weekStart, timezone, bounds.periodStart, bounds.periodEnd);
+    rows = (await client.query(SHARE_LOCK_WEEK_SQL, [userId, orgId, instant])).rows;
+  }
+
+  const locked = rows.find(row => isLocked(row.status as string, loaded.lockApproved));
+  if (!locked) return;
+  if (await exemptOrGuest()) return;
 
   throw new TimesheetLockedError(locked.week_start as string, locked.status as LockedTimesheetStatus);
 }
@@ -174,41 +198,59 @@ export async function hasRunningTimerInWeek(
   return result.rows[0]?.running === true;
 }
 
+/** One Submitted or Approved timesheet that is about to lose time logs. */
+export interface LogsDeletedPlanItem {
+  timesheetId: string;
+  logs: number;
+  seconds: number;
+}
+
 /**
- * Before a cascade delete (task, project, user): record a logs_deleted event on every Submitted or
- * Approved timesheet that is about to lose logs. Never blocks the delete. `logsWhere` is a fixed
+ * Step 1 of a cascade delete (task, project, user): count the logs that are about to be deleted,
+ * per Submitted or Approved timesheet. Read only; call it BEFORE the delete. `logsWhere` is a fixed
  * SQL fragment over `twl` (task_work_log), `t` (tasks) and `p` (projects), never user input; its
  * values come in `params`.
  */
-export async function recordLogsDeleted(
+export async function findLogsToDelete(
   client: Queryable,
   logsWhere: string,
-  params: unknown[],
+  params: unknown[]
+): Promise<LogsDeletedPlanItem[]> {
+  const result = await client.query(
+    `SELECT ts.id AS timesheet_id, COUNT(*)::int AS logs, COALESCE(SUM(twl.time_spent), 0)::bigint AS seconds
+       FROM task_work_log twl
+       JOIN tasks t ON t.id = twl.task_id
+       JOIN projects p ON p.id = t.project_id
+       JOIN teams tm ON tm.id = p.team_id
+       JOIN timesheets ts ON ts.user_id = twl.user_id AND ts.organization_id = tm.organization_id
+                         AND ts.period_start <= twl.created_at AND ts.period_end > twl.created_at
+                         AND ts.status IN ('submitted', 'approved')
+      WHERE ${logsWhere}
+      GROUP BY ts.id`,
+    params
+  );
+  return result.rows.map(row => ({
+    timesheetId: row.timesheet_id as string,
+    logs: Number(row.logs),
+    seconds: Number(row.seconds),
+  }));
+}
+
+/**
+ * Step 2: write one logs_deleted event per affected timesheet. Call it only AFTER the delete has
+ * succeeded, so a failed delete leaves no event. Never blocks anything.
+ */
+export async function recordLogsDeleted(
+  client: Queryable,
+  plan: LogsDeletedPlanItem[],
   actorId: string | null
 ): Promise<number> {
-  const actorPlaceholder = `$${params.length + 1}`;
-  const result = await client.query(
-    `WITH doomed AS (
-        SELECT twl.user_id, tm.organization_id, twl.created_at, twl.time_spent
-          FROM task_work_log twl
-          JOIN tasks t ON t.id = twl.task_id
-          JOIN projects p ON p.id = t.project_id
-          JOIN teams tm ON tm.id = p.team_id
-         WHERE ${logsWhere}
-     ), hit AS (
-        SELECT ts.id, COUNT(*)::int AS logs, COALESCE(SUM(d.time_spent), 0)::bigint AS seconds
-          FROM doomed d
-          JOIN timesheets ts ON ts.user_id = d.user_id AND ts.organization_id = d.organization_id
-                            AND ts.period_start <= d.created_at AND ts.period_end > d.created_at
-                            AND ts.status IN ('submitted', 'approved')
-         GROUP BY ts.id
-     )
-     INSERT INTO timesheet_events (timesheet_id, action, actor_id, comment)
-     SELECT id, 'logs_deleted', ${actorPlaceholder}::uuid,
-            logs || ' time log(s), ' || seconds || ' seconds, deleted with their task or project'
-       FROM hit
-     RETURNING id`,
-    [...params, actorId]
-  );
-  return result.rows.length;
+  for (const item of plan) {
+    await client.query(
+      `INSERT INTO timesheet_events (timesheet_id, action, actor_id, comment)
+       VALUES ($1, 'logs_deleted', $2, $3)`,
+      [item.timesheetId, actorId, `${item.logs} time log(s), ${item.seconds} seconds, deleted with their task or project`]
+    );
+  }
+  return plan.length;
 }

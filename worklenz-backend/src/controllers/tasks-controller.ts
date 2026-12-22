@@ -5,7 +5,7 @@ import { IWorkLenzRequest } from "../interfaces/worklenz-request";
 import { IWorkLenzResponse } from "../interfaces/worklenz-response";
 
 import db from "../config/db";
-import { createWeekGuard, recordLogsDeleted, timesheetsOnColumn } from "../services/timesheets/write-guard.service";
+import { createWeekGuard, findLogsToDelete, recordLogsDeleted, timesheetsOnColumn } from "../services/timesheets/write-guard.service";
 
 // Time logs of these tasks and all their subtasks (a task delete cascades to subtasks and their logs).
 const LOGS_OF_TASK_TREE = `twl.task_id IN (
@@ -989,15 +989,17 @@ export default class TasksController extends TasksControllerBase {
     };
 
     // Deleting a task also deletes its time logs. That is allowed even in a Submitted or Approved
-    // week, but the loss is recorded on the timesheet first. Does nothing when approvals are off.
+    // week, but the loss is recorded on the timesheet: counted now, written after the delete succeeds.
+    // Does nothing when approvals are off.
     const weekGuard = await createWeekGuard(db, taskDetails.team_id, { known: taskDetails.timesheets_on === true });
-    if (weekGuard.active) await recordLogsDeleted(db, LOGS_OF_TASK_TREE, [[taskId]], userId);
+    const logsPlan = weekGuard.active ? await findLogsToDelete(db, LOGS_OF_TASK_TREE, [[taskId]]) : [];
 
     // Now delete the task
     const q = `DELETE
                FROM tasks
                WHERE id = $1;`;
     const result = await db.query(q, [taskId]);
+    await recordLogsDeleted(db, logsPlan, userId);
 
     await insertToActivityLogs(activityLog);
 
@@ -1275,7 +1277,7 @@ export default class TasksController extends TasksControllerBase {
 
     // Step 1b: logs that are about to be deleted with these tasks (allowed, but recorded on the timesheet)
     const weekGuard = await createWeekGuard(db, req.user?.team_id, { known: taskDetailsList.some((t: { timesheets_on?: boolean }) => t.timesheets_on === true) });
-    if (weekGuard.active) await recordLogsDeleted(db, LOGS_OF_TASK_TREE, [taskIds], userId);
+    const logsPlan = weekGuard.active ? await findLogsToDelete(db, LOGS_OF_TASK_TREE, [taskIds]) : [];
 
     // Step 2: delete the tasks via Postgres function
     const bodyWithUser = {
@@ -1284,6 +1286,7 @@ export default class TasksController extends TasksControllerBase {
     };
     const q = `SELECT bulk_delete_tasks($1) AS task;`;
     await db.query(q, [JSON.stringify(bodyWithUser)]);
+    await recordLogsDeleted(db, logsPlan, userId);
 
     // Step 3: write one activity log per task AFTER delete
     // task_id: undefined (NULL) so FK cascade cannot wipe these rows

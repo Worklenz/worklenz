@@ -6,10 +6,14 @@ import { Pool } from "pg";
 import {
   assertWeekEditable,
   createWeekGuard,
+  findLogsToDelete,
   hasRunningTimerInWeek,
   recordLogsDeleted,
   TimesheetLockedError,
 } from "../services/timesheets/write-guard.service";
+import { getOrCreateTimesheet } from "../services/timesheets/week.service";
+import { computeWeekBounds } from "../shared/timesheet-week";
+import { addDays } from "../shared/task-hours";
 
 interface Migration {
   up(pgm: { sql(statement: string): void }): void;
@@ -89,14 +93,17 @@ integration("timesheet S3 write guard (database)", () => {
     await pool.query("INSERT INTO timesheet_settings (organization_id, enabled, week_start_day) VALUES ($1, TRUE, 6)", [orgId]);
   });
 
-  it("a submitted week is locked, an open week is not, and checking never creates a row", async () => {
+  it("a submitted week is locked and not changed by the check; a row-less week gets its open row", async () => {
     await insertWeek("2026-03-21", "submitted");
     await expect(assertWeekEditable(userId, orgId, "2026-03-24T10:00:00Z", pool)).rejects.toMatchObject({
       code: "TIMESHEET_LOCKED", weekStart: "2026-03-21", timesheetStatus: "submitted",
     });
     await expect(assertWeekEditable(userId, orgId, "2026-04-02T10:00:00Z", pool)).resolves.toBeUndefined();
-    const { rows } = await pool.query("SELECT COUNT(*)::int AS n FROM timesheets");
-    expect(rows[0].n).toBe(1);
+    const { rows } = await pool.query("SELECT week_start::text AS week_start, status FROM timesheets ORDER BY week_start");
+    expect(rows).toEqual([
+      { week_start: "2026-03-21", status: "submitted" },
+      { week_start: "2026-03-28", status: "open" }, // created by the check, in the week of 2 April
+    ]);
   });
 
   it("approved is locked only while lock_approved is on; rejected and open are editable", async () => {
@@ -166,47 +173,199 @@ integration("timesheet S3 write guard (database)", () => {
     expect(await hasRunningTimerInWeek(userId, randomUUID(), "2026-03-21", pool)).toBe(false);
   });
 
+  describe("a week with no timesheet row yet (the row-less race)", () => {
+    const rowCount = async () => (await pool.query("SELECT COUNT(*)::int AS n FROM timesheets")).rows[0].n as number;
+    const logCount = async (from: string, to: string) =>
+      (await pool.query("SELECT COUNT(*)::int AS n FROM task_work_log WHERE created_at >= $1 AND created_at < $2", [from, to])).rows[0].n as number;
+
+    it("the guard creates the open row (UTC, Saturday start), twice in a row without a duplicate", async () => {
+      await assertWeekEditable(userId, orgId, "2026-03-24T10:00:00Z", pool);
+      await assertWeekEditable(userId, orgId, "2026-03-25T10:00:00Z", pool);
+      const { rows } = await pool.query("SELECT week_start::text AS week_start, status, timezone, period_start FROM timesheets");
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({ week_start: "2026-03-21", status: "open", timezone: "UTC" });
+      expect(new Date(rows[0].period_start).toISOString()).toBe("2026-03-21T00:00:00.000Z");
+    });
+
+    it("creates nothing for an exempt member, a guest, a week before approvals were enabled, or when approvals are off", async () => {
+      await pool.query("INSERT INTO timesheet_member_settings (organization_id, user_id, exempt) VALUES ($1, $2, TRUE)", [orgId, userId]);
+      await assertWeekEditable(userId, orgId, "2026-03-24T10:00:00Z", pool);
+      await pool.query("DELETE FROM timesheet_member_settings");
+
+      await pool.query("UPDATE team_members SET is_guest = TRUE");
+      await assertWeekEditable(userId, orgId, "2026-03-24T10:00:00Z", pool);
+      await pool.query("UPDATE team_members SET is_guest = FALSE");
+
+      await pool.query("UPDATE timesheet_settings SET approvals_enabled_at = '2026-04-01T00:00:00Z'");
+      await assertWeekEditable(userId, orgId, "2026-03-24T10:00:00Z", pool); // week ended 28 March: before
+      expect(await rowCount()).toBe(0);
+      await assertWeekEditable(userId, orgId, "2026-03-30T10:00:00Z", pool); // the week containing the enable date
+      expect(await rowCount()).toBe(1);
+
+      await pool.query("TRUNCATE timesheets CASCADE");
+      await pool.query("UPDATE timesheet_settings SET enabled = FALSE");
+      await assertWeekEditable(userId, orgId, "2026-03-30T10:00:00Z", pool);
+      expect(await rowCount()).toBe(0);
+    });
+
+    /** A write: the guard, then the log, in one transaction. Resolves to "written" or "locked". */
+    const write = async (at: string, hold?: { until: Promise<void>; reached: () => void }) => {
+      const c = await pool.connect();
+      try {
+        await c.query("BEGIN");
+        await assertWeekEditable(userId, orgId, at, c);
+        await c.query("INSERT INTO task_work_log (task_id, user_id, time_spent, created_at) VALUES ($1, $2, $3, $4)", [taskId, userId, 2 * H, at]);
+        if (hold) {
+          hold.reached();
+          await hold.until;
+        }
+        await c.query("COMMIT");
+        return "written" as const;
+      } catch (error) {
+        await c.query("ROLLBACK");
+        if (error instanceof TimesheetLockedError) return "locked" as const;
+        throw error;
+      } finally {
+        c.release();
+      }
+    };
+
+    /** What S4's submit must do: get-or-create the row, lock it FOR UPDATE, THEN recompute the totals. */
+    const beginSubmit = async (weekStart: string) => {
+      const c = await pool.connect();
+      await c.query("BEGIN");
+      const bounds = computeWeekBounds(weekStart, "UTC");
+      await getOrCreateTimesheet(c, userId, orgId, weekStart, "UTC", bounds.periodStart, bounds.periodEnd);
+      const locked = await c.query(
+        "SELECT id FROM timesheets WHERE user_id = $1 AND organization_id = $2 AND week_start = $3::date FOR UPDATE",
+        [userId, orgId, weekStart]
+      );
+      return {
+        async finish() {
+          const total = await c.query(
+            "SELECT COALESCE(SUM(time_spent), 0)::int AS s FROM task_work_log WHERE user_id = $1 AND created_at >= $2 AND created_at < $3",
+            [userId, bounds.periodStart, bounds.periodEnd]
+          );
+          await c.query("UPDATE timesheets SET status = 'submitted', reported_seconds = $2 WHERE id = $1", [locked.rows[0].id, total.rows[0].s]);
+          await c.query("COMMIT");
+          c.release();
+          return total.rows[0].s as number;
+        },
+      };
+    };
+    const reportedOf = async (weekStart: string) =>
+      (await pool.query("SELECT status, reported_seconds FROM timesheets WHERE week_start = $1::date", [weekStart])).rows[0];
+
+    it("a write in flight first: the submit waits for it and its totals include the log", async () => {
+      let release!: () => void;
+      let reached!: () => void;
+      const until = new Promise<void>(resolve => { release = resolve; });
+      const inFlight = new Promise<void>(resolve => { reached = resolve; });
+
+      const writing = write("2026-03-24T10:00:00Z", { until, reached });
+      await inFlight; // the log is inserted, uncommitted; the row was created in this transaction
+
+      let submitted = false;
+      const submitting = beginSubmit("2026-03-21").then(async submit => { const total = await submit.finish(); submitted = true; return total; });
+      await sleep(500);
+      expect(submitted).toBe(false); // waiting for the write
+
+      release();
+      expect(await writing).toBe("written");
+      expect(await submitting).toBe(2 * H);
+      expect(await reportedOf("2026-03-21")).toMatchObject({ status: "submitted", reported_seconds: 2 * H });
+    });
+
+    it("the submit first: the write waits and is refused with 409, and no log is stored", async () => {
+      const submit = await beginSubmit("2026-03-21"); // row created and locked FOR UPDATE, not committed
+      let settled = false;
+      const writing = write("2026-03-24T10:00:00Z").then(outcome => { settled = true; return outcome; });
+      await sleep(500);
+      expect(settled).toBe(false); // the write is waiting on the submit's row
+
+      expect(await submit.finish()).toBe(0);
+      expect(await writing).toBe("locked");
+      expect(await logCount("2026-03-21", "2026-03-28")).toBe(0);
+      expect(await reportedOf("2026-03-21")).toMatchObject({ status: "submitted", reported_seconds: 0 });
+    });
+
+    it("never ends with a log in a submitted week that the snapshot does not count (25 races)", async () => {
+      const outcomes: string[] = [];
+      for (let i = 0; i < 25; i++) {
+        const weekStart = addDays("2026-05-02", 7 * i); // Saturdays, one week per race
+        const at = `${addDays(weekStart, 2)}T10:00:00Z`;
+        const jitter = () => sleep(Math.floor(Math.random() * 6));
+        const [outcome] = await Promise.all([
+          jitter().then(() => write(at)),
+          jitter().then(async () => (await beginSubmit(weekStart)).finish()),
+        ]);
+        outcomes.push(outcome);
+
+        const bounds = computeWeekBounds(weekStart, "UTC");
+        const stored = await logCount(bounds.periodStart.toISOString(), bounds.periodEnd.toISOString());
+        const row = await reportedOf(weekStart);
+        expect(row.status).toBe("submitted");
+        // The snapshot counts exactly what is stored: either the log was committed first and counted, or it got 409.
+        expect(row.reported_seconds).toBe(stored * 2 * H);
+        expect(stored).toBe(outcome === "written" ? 1 : 0);
+      }
+      // Both orders are expected to occur; at minimum the invariant above held for every race.
+      expect(outcomes).toHaveLength(25);
+    });
+  });
+
   describe("cascade deletes write a logs_deleted event instead of blocking", () => {
-    it("a task with logs (and a subtask's logs) in an approved week: event with counts, open week ignored", async () => {
+    const TASK_TREE = `twl.task_id IN (WITH RECURSIVE doomed_tasks AS (
+           SELECT id FROM tasks WHERE id = ANY($1::uuid[])
+           UNION ALL SELECT c.id FROM tasks c JOIN doomed_tasks d ON c.parent_task_id = d.id
+         ) SELECT id FROM doomed_tasks)`;
+
+    it("a task with logs (and a subtask's logs) in an approved week: counted before, event written after, open week ignored", async () => {
       const approved = await insertWeek("2026-03-21", "approved");
       const open = await insertWeek("2026-03-28", "open");
       await log(taskId, "2026-03-23T10:00:00Z", 2);
       await log(subtaskId, "2026-03-24T10:00:00Z", 1);
       await log(taskId, "2026-03-30T10:00:00Z", 5); // open week: no event
 
-      const written = await recordLogsDeleted(
-        pool,
-        `twl.task_id IN (WITH RECURSIVE doomed_tasks AS (
-           SELECT id FROM tasks WHERE id = ANY($1::uuid[])
-           UNION ALL SELECT c.id FROM tasks c JOIN doomed_tasks d ON c.parent_task_id = d.id
-         ) SELECT id FROM doomed_tasks)`,
-        [[taskId]],
-        userId
-      );
-      expect(written).toBe(1);
+      const plan = await findLogsToDelete(pool, TASK_TREE, [[taskId]]);
+      expect(plan).toEqual([{ timesheetId: approved, logs: 2, seconds: 3 * H }]);
+      expect((await pool.query("SELECT 1 FROM timesheet_events")).rowCount).toBe(0); // counting writes nothing
+
+      // the delete itself is not blocked
+      await pool.query("DELETE FROM task_work_log WHERE task_id IN ($1, $2)", [taskId, subtaskId]);
+      expect(await recordLogsDeleted(pool, plan, userId)).toBe(1);
+
       const { rows } = await pool.query("SELECT timesheet_id, action, actor_id, comment FROM timesheet_events");
       expect(rows).toHaveLength(1);
       expect(rows[0]).toMatchObject({ timesheet_id: approved, action: "logs_deleted", actor_id: userId });
       expect(rows[0].comment).toContain("2 time log(s)");
       expect(rows[0].comment).toContain(`${3 * H} seconds`);
       expect((await pool.query("SELECT 1 FROM timesheet_events WHERE timesheet_id = $1", [open])).rowCount).toBe(0);
-
-      // the delete itself is not blocked
-      await pool.query("DELETE FROM task_work_log WHERE task_id IN ($1, $2)", [taskId, subtaskId]);
     });
 
-    it("a project delete records the same event", async () => {
+    it("a failed delete: the plan is never recorded, so no event exists", async () => {
       await insertWeek("2026-03-21", "submitted");
       await log(taskId, "2026-03-23T10:00:00Z", 4);
-      expect(await recordLogsDeleted(pool, "p.id = $1", [projectId], userId)).toBe(1);
+      const plan = await findLogsToDelete(pool, "p.id = $1", [projectId]);
+      expect(plan).toHaveLength(1);
+      // the controller only calls recordLogsDeleted after the delete resolves; here the delete fails
+      await expect(pool.query("DELETE FROM no_such_table")).rejects.toThrow();
+      expect((await pool.query("SELECT 1 FROM timesheet_events")).rowCount).toBe(0);
+    });
+
+    it("a project delete plan records the same event", async () => {
+      await insertWeek("2026-03-21", "submitted");
+      await log(taskId, "2026-03-23T10:00:00Z", 4);
+      const plan = await findLogsToDelete(pool, "p.id = $1", [projectId]);
+      expect(await recordLogsDeleted(pool, plan, userId)).toBe(1);
       const { rows } = await pool.query("SELECT comment FROM timesheet_events WHERE action = 'logs_deleted'");
       expect(rows[0].comment).toContain("1 time log(s)");
     });
 
-    it("no event when nothing is in a submitted or approved week", async () => {
+    it("no plan when nothing is in a submitted or approved week", async () => {
       await insertWeek("2026-03-21", "open");
       await log(taskId, "2026-03-23T10:00:00Z", 4);
-      expect(await recordLogsDeleted(pool, "p.id = $1", [projectId], userId)).toBe(0);
+      expect(await findLogsToDelete(pool, "p.id = $1", [projectId])).toEqual([]);
     });
   });
 });

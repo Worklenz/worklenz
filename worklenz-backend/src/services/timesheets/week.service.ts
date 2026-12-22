@@ -75,7 +75,7 @@ async function findTimesheet(client: Queryable, userId: string, orgId: string, w
  * Get-or-create the row. Two concurrent callers end with one row: the loser's INSERT does nothing
  * (ON CONFLICT) and it reads the winner's row.
  */
-async function getOrCreateTimesheet(
+export async function getOrCreateTimesheet(
   client: Queryable,
   userId: string,
   orgId: string,
