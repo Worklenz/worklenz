@@ -27,7 +27,23 @@ describe("TeamsController.activate", () => {
     await TeamsController.activate(req, createMockResponse());
 
     const sql: string = mockDbQuery.mock.calls[0][0];
-    expect(sql).toMatch(/SELECT 1 FROM team_members WHERE team_id = \$1 AND user_id = \$2 AND active = TRUE/);
+    // The predicate must sit in the UPDATE users gate, not in some other part of the query.
+    expect(sql).toMatch(
+      /UPDATE users SET active_team = \$1[\s\S]*?WHERE id = \$2 AND EXISTS \(\s*SELECT 1 FROM team_members WHERE team_id = \$1 AND user_id = \$2 AND active = TRUE\s*\)/
+    );
+  });
+
+  it("fails with 403 and does not touch the session when no team was switched", async () => {
+    mockDbQuery.mockResolvedValue({ rows: [] });
+    const req = createMockRequest({ user: { id: "user-1" }, body: { id: "team-1" } });
+    const res = createMockResponse();
+
+    await TeamsController.activate(req, res);
+
+    expect(res.statusCode).toBe(403);
+    expect(res.body.done).toBe(false);
+    expect(mockDbQuery).toHaveBeenCalledTimes(1); // no session refresh
+    expect(mockReevaluate).not.toHaveBeenCalled();
   });
 
   it("does not re-evaluate the plan when no invitation was consumed", async () => {

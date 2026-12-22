@@ -138,7 +138,11 @@ export default class TeamsController extends WorklenzControllerBase {
        ) SELECT id, (SELECT COUNT(*) FROM removed_invitations)::INT AS removed FROM switched`,
       [req.body.id, req.user?.id ?? null]
     );
-    if (activated.rows[0]?.removed > 0) await reevaluateDowngradeAfterInvitationAccepted(req.body.id);
+    // No row means the caller has no active membership in that team (for example after being deactivated).
+    if (!activated.rows.length) {
+      return res.status(403).send(new ServerResponse(false, null, "Your access to this team has been deactivated."));
+    }
+    if (activated.rows[0].removed > 0) await reevaluateDowngradeAfterInvitationAccepted(req.body.id);
 
     // Refresh the user session with updated team data to ensure the new active_team
     // is immediately reflected in req.user. Without this, the session remains stale
