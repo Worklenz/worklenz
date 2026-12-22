@@ -10,6 +10,7 @@ import { getBlockedSignupEmailMessage, isSignupEmailDomainBlocked } from "../../
 import db from "../../config/db";
 import { Request } from "express";
 import { ERROR_KEY, SUCCESS_KEY } from "./passport-constants";
+import { reevaluateDowngradeAfterInvitationAccepted } from "../../services/plan-downgrade-service";
 
 async function isGoogleAccountFound(email: string) {
   const q = `
@@ -99,6 +100,8 @@ async function handleSignUp(req: Request, email: string, password: string, done:
 
   try {
     const user = await registerUser(password, team_id, sanitizedName, team_name, email, timezone, team_member_id, invitationId);
+    // An invited signup consumes the invitation inside registerUser, so the seat count changes here.
+    if (invitationId) void reevaluateDowngradeAfterInvitationAccepted(team_id);
     sendWelcomeEmail(email, sanitizedName);
     return done(null, user, req.flash(SUCCESS_KEY, "Registration successful. Please check your email for verification."));
   } catch (error: any) {
