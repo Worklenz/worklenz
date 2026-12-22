@@ -19,6 +19,7 @@ import {
   updateProjectCategory,
 } from '@/features/projects/lookups/projectCategories/projectCategoriesSlice';
 import { IProjectCategoryViewModel } from '@/types/project/projectCategory.types';
+import portfolioApi from '@/api/reporting/portfolio.api.service';
 
 // Worklenz color palette - same as Labels
 const WorklenzColorShades = {
@@ -378,6 +379,8 @@ const CategoriesDrawer = ({
         );
 
         if (updateProjectCategory.fulfilled.match(result)) {
+          dispatch(portfolioApi.util.invalidateTags(['Portfolio']));
+
           message.success(t('updateCategorySuccessMessage', 'Category updated successfully'));
           drawerClosed();
         }

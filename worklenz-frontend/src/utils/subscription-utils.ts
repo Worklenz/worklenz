@@ -48,11 +48,14 @@ export const hasBusinessFeatureAccess = (session: ILocalSession | null): boolean
     return true;
   }
 
-  // Check for active Business plan trial
-  if (session.active_plan_trial === 'BUSINESS_LARGE' && session.plan_trial_end_date) {
+  // Active Business and Enterprise plan trials include Business features
+  if (
+    (session.active_plan_trial === 'BUSINESS_LARGE' || session.active_plan_trial === 'ENTERPRISE') &&
+    session.plan_trial_end_date
+  ) {
     const trialEndDate = new Date(session.plan_trial_end_date);
     if (trialEndDate > new Date()) {
-      return true; // Active Business trial grants access
+      return true;
     }
   }
 
@@ -348,6 +351,15 @@ export const shouldRestrictProjectHealth = (session: ILocalSession | null): bool
   return false;
 };
 
+export const isLtdUpgradePathEnabled = () => import.meta.env.VITE_LTD_UPGRADE_PATH_V2 === 'true';
+
+export const shouldShowNavbarUpgrade = (session: ILocalSession | null): boolean => {
+  if (!session || session.deployment_mode === 'self_hosted') return false;
+  if (session.subscription_type === ISUBSCRIPTION_TYPE.TRIAL) return true;
+  if (!isLtdUpgradePathEnabled() || hasBusinessFeatureAccess(session)) return false;
+  return session.subscription_type === ISUBSCRIPTION_TYPE.FREE || isAppSumoUser(session);
+};
+
 const LIFETIME_KEYWORDS = ['appsumo', 'life_time_deal', 'lifetime', 'life time'];
 
 /**
@@ -408,11 +420,24 @@ export const shouldRestrictBillableFeature = (session: ILocalSession | null): bo
  */
 export const hasReachedSeatLimit = (
   session: ILocalSession | null,
-  billing: { total_used?: number | null; total_seats?: number | null; billing_provider?: string | null } | null | undefined
+  billing:
+    | {
+        total_used?: number | null;
+        total_seats?: number | null;
+        effective_seat_limit?: number | null;
+        billing_provider?: string | null;
+      }
+    | null
+    | undefined
 ): boolean => {
-  const seats = billing?.total_seats ?? 0;
+  const seats = billing?.effective_seat_limit ?? billing?.total_seats ?? 0;
   if (!(seats > 0)) return false;
   if ((billing?.total_used ?? 0) < seats) return false;
   if (billing?.billing_provider === 'paddle_billing') return true;
   return !hasBusinessFeatureAccess(session);
 };
+
+/** True on a self-hosted deployment, where cloud-only features do not exist. */
+export const isSelfHostedSession = (session: ILocalSession | null | undefined): boolean =>
+  session?.deployment_mode === 'self_hosted' ||
+  session?.subscription_type === ISUBSCRIPTION_TYPE.SELF_HOSTED;

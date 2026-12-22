@@ -10,6 +10,11 @@ import { RecurringTasksFilters, RecurringTasksFiltersValue } from '@/components/
 import { RecurringTasksTable, RecurringTasksSortField } from '@/components/recurring-tasks/RecurringTasksTable';
 import TaskDrawer from '@components/task-drawer/task-drawer';
 import { useAuthService } from '@/hooks/useAuth';
+import { useAppSelector } from '@/hooks/useAppSelector';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import { evt_recurring_tasks_page_visit } from '@/shared/worklenz-analytics-events';
+import { useSocket } from '@/socket/socketContext';
+import { SocketEvents } from '@/shared/socket-events';
 import { canUseFeature, hasBusinessFeatureAccess } from '@/utils/subscription-utils';
 import { UpgradeOverlayCard, useUpgradeMaskBackground } from '@/components/upgrade/FeatureUpgradePreview';
 import { IRecurringMode } from '@/types/tasks/task-recurring-schedule';
@@ -23,8 +28,16 @@ const RecurringTasksPage: React.FC = () => {
   const { token } = theme.useToken();
 
   const auth = useAuthService();
+  const { trackMixpanelEvent } = useMixpanelTracking();
   const hasBusinessAccess = canUseFeature(auth.getCurrentSession(), 'recurring_tasks', hasBusinessFeatureAccess);
   const maskBackground = useUpgradeMaskBackground();
+
+  React.useEffect(() => {
+    trackMixpanelEvent(evt_recurring_tasks_page_visit, {
+      has_access: hasBusinessAccess,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const [tasks, setTasks] = React.useState<IRecurringTaskRow[]>([]);
   const [total, setTotal] = React.useState(0);
@@ -37,9 +50,9 @@ const RecurringTasksPage: React.FC = () => {
   const [selectedPriorityIds, setSelectedPriorityIds] = React.useState<string[]>([]);
 
   const fetchTasks = React.useCallback(
-    async (currentPage: number, currentPageSize: number) => {
+    async (currentPage: number, currentPageSize: number, silent = false) => {
       if (!hasBusinessAccess) return;
-      setLoading(true);
+      if (!silent) setLoading(true);
       try {
         const res = await recurringTasksListApiService.getRecurringTasks({
           index: currentPage,
@@ -57,14 +70,57 @@ const RecurringTasksPage: React.FC = () => {
           setTotal(res.body.total || 0);
         }
       } catch {
-        setTasks([]);
-        setTotal(0);
+        if (!silent) {
+          setTasks([]);
+          setTotal(0);
+        }
       } finally {
-        setLoading(false);
+        if (!silent) setLoading(false);
       }
     },
     [filters, selectedPriorityIds, sortField, sortOrder, hasBusinessAccess]
   );
+
+  // Keep the latest page/fetch in refs so socket handlers never go stale.
+  const latestRef = React.useRef({ page, pageSize, fetchTasks });
+  latestRef.current = { page, pageSize, fetchTasks };
+
+  const refreshTimer = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const scheduleRefresh = React.useCallback(() => {
+    clearTimeout(refreshTimer.current);
+    refreshTimer.current = setTimeout(() => {
+      const { page: p, pageSize: ps, fetchTasks: f } = latestRef.current;
+      f(p, ps, true);
+    }, 300);
+  }, []);
+
+  React.useEffect(() => () => clearTimeout(refreshTimer.current), []);
+
+  // Refresh the table when a task is edited in the drawer.
+  const { socket } = useSocket();
+  React.useEffect(() => {
+    if (!socket) return;
+    const events = [
+      SocketEvents.TASK_NAME_CHANGE,
+      SocketEvents.TASK_PRIORITY_CHANGE,
+      SocketEvents.TASK_TIME_ESTIMATION_CHANGE,
+      SocketEvents.TASK_ASSIGNEES_CHANGE,
+      SocketEvents.QUICK_ASSIGNEES_UPDATE,
+      SocketEvents.TASK_RECURRING_CHANGE,
+    ].map(e => e.toString());
+    events.forEach(e => socket.on(e, scheduleRefresh));
+    return () => {
+      events.forEach(e => socket.off(e, scheduleRefresh));
+    };
+  }, [socket, scheduleRefresh]);
+
+  // Fallback: also refresh when the drawer closes (covers schedule saves via HTTP).
+  const showTaskDrawer = useAppSelector(state => state.taskDrawerReducer.showTaskDrawer);
+  const prevDrawerOpen = React.useRef(showTaskDrawer);
+  React.useEffect(() => {
+    if (prevDrawerOpen.current && !showTaskDrawer) scheduleRefresh();
+    prevDrawerOpen.current = showTaskDrawer;
+  }, [showTaskDrawer, scheduleRefresh]);
 
   React.useEffect(() => {
     setPage(1);

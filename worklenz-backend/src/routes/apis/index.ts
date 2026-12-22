@@ -20,7 +20,6 @@ import projectsApiRouter from "./projects-api-router";
 import settingsApiRouter from "./settings-api-router";
 import mcpOAuthApiRouter from "./mcp-oauth-api-router";
 import mcpConnectionsApiRouter from "./mcp-connections-api-router";
-import { isMcpEnabled } from "../../mcp/config";
 import statusesApiRouter from "./statuses-api-router";
 import subTasksApiRouter from "./sub-tasks-api-router";
 import taskCommentsApiRouter from "./task-comments-api-router";
@@ -116,10 +115,8 @@ api.use("/clients", clientsApiRouter);
 api.use("/teams", teamsApiRouter);
 api.use("/tasks", tasksApiRouter);
 api.use("/settings", settingsApiRouter);
-if (isMcpEnabled()) {
-  api.use("/mcp/oauth", mcpOAuthApiRouter);
-  api.use("/mcp/connections", mcpConnectionsApiRouter);
-}
+api.use("/mcp/oauth", mcpOAuthApiRouter);
+api.use("/mcp/connections", mcpConnectionsApiRouter);
 api.use("/personal-overview", personalOverviewApiRouter);
 api.use("/statuses", statusesApiRouter);
 api.use("/todo-list", todoListApiRouter);
@@ -203,6 +200,7 @@ api.get(
 
 api.use("/billing", billingApiRouter);
 api.use("/plan-trials", planTrialApiRouter);
+api.use("/plan-trial", planTrialApiRouter);
 api.use("/task-dependencies", taskDependenciesApiRouter);
 
 api.use("/task-recurring", taskRecurringApiRouter);

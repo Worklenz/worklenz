@@ -26,7 +26,7 @@ After it runs, from the output directory:
 
 1. `cd worklenz-backend && npm ci && npm run build`
 2. `cd worklenz-frontend && npm ci && npm run build`
-3. `grep -ri 'appsumo\|directpay\|ncinga' --include='*.md' .` — sanity check
+3. `grep -ri 'appsumo\|directpay' --include='*.md' .` — sanity check; also review for customer-specific identifiers.
 4. `git init && git add -A && git commit -m "..."`
 5. push to the public remote
 

@@ -16,6 +16,8 @@ export interface IWorkLenzRequest extends Request {
   /** Set only for requests authenticated with an MCP bearer token. */
   mcpAuth?: IMcpAuth;
   memberScope?: IMemberScope;
+  /** Set by the team documents router for pages that do not belong to a project. */
+  standaloneDocs?: boolean;
   file?: Express.Multer.File;
   projectFileMeta?: IProjectFileMeta;
   /** Per-request cache for getProjectAccessForRequest (keyed by project id). */

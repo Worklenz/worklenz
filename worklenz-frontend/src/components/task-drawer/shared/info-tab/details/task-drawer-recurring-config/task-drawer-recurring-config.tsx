@@ -32,6 +32,12 @@ import { taskRecurringApiService } from '@/api/tasks/task-recurring.api.service'
 import logger from '@/utils/errorLogger';
 import { setTaskRecurringSchedule } from '@/features/task-drawer/task-drawer.slice';
 import { useAuthService } from '@/hooks/useAuth';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import {
+  evt_recurring_task_disable,
+  evt_recurring_task_enable,
+  evt_recurring_task_schedule_save,
+} from '@/shared/worklenz-analytics-events';
 import { isFreeUser } from '@/utils/subscription-utils';
 import { toggleUpgradeModal } from '@/features/admin-center/admin-center.slice';
 import { statusApiService } from '@/api/taskAttributes/status/status.api.service';
@@ -48,6 +54,7 @@ const TaskDrawerRecurringConfig = ({ task, disabled = false }: { task: ITaskView
   const { t } = useTranslation('task-drawer/task-drawer-recurring-config');
   const { t: tCommon } = useTranslation('common');
   const authService = useAuthService();
+  const { trackMixpanelEvent } = useMixpanelTracking();
   const currentSession = authService.getCurrentSession();
   const isFree = isFreeUser(currentSession);
 
@@ -109,7 +116,7 @@ const TaskDrawerRecurringConfig = ({ task, disabled = false }: { task: ITaskView
     if (disabled) return;
 
     if (isFree) {
-      dispatch(toggleUpgradeModal());
+      dispatch(toggleUpgradeModal('task_drawer_recurring_config'));
       return;
     }
 
@@ -159,6 +166,19 @@ const TaskDrawerRecurringConfig = ({ task, disabled = false }: { task: ITaskView
       setRecurring(checked);
       if (!checked) setShowConfig(false);
       setIsTogglingRecurring(false);
+
+      if (!schedule.task_id || schedule.task_id === task.id) {
+        if (schedule.id) {
+          trackMixpanelEvent(evt_recurring_task_enable, {
+            task_id: task.id,
+            ...(schedule.schedule_type ? { schedule_type: schedule.schedule_type } : {}),
+          });
+        } else {
+          trackMixpanelEvent(evt_recurring_task_disable, {
+            task_id: task.id,
+          });
+        }
+      }
     };
 
     toggleResponseHandlerRef.current = onToggleResponse;
@@ -240,6 +260,13 @@ const TaskDrawerRecurringConfig = ({ task, disabled = false }: { task: ITaskView
         setRecurring(true);
         setShowConfig(false);
         configVisibleChange(false);
+        if (body?.schedule_type) {
+          trackMixpanelEvent(evt_recurring_task_schedule_save, {
+            task_id: task.id,
+            schedule_type: body.schedule_type,
+            recurring_mode: recurringMode,
+          });
+        }
       }
     } catch (e) {
       logger.error('handleSave', e);
@@ -350,7 +377,7 @@ const TaskDrawerRecurringConfig = ({ task, disabled = false }: { task: ITaskView
             <Tooltip title={tCommon('upgrade-plan')} placement="top">
               <div
                 style={{ display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}
-                onClick={() => dispatch(toggleUpgradeModal())}
+                onClick={() => dispatch(toggleUpgradeModal('task_drawer_recurring_config'))}
               >
                 <Switch checked={false} disabled />
                 <CrownOutlined style={{ fontSize: '14px', color: '#faad14' }} />

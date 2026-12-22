@@ -3,8 +3,19 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useAuthService } from '@/hooks/useAuth';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
 import { canUseFeature } from '@/utils/subscription-utils';
 import { openUpgradeModal } from '@/features/admin-center/admin-center.slice';
+import {
+  evt_docs_page_create,
+  evt_docs_page_delete,
+  evt_docs_page_favorite,
+  evt_docs_page_move,
+  evt_docs_page_share_update,
+  evt_docs_share_link_copy,
+  evt_docs_version_restore,
+  evt_docs_visit,
+} from '@/shared/worklenz-analytics-events';
 
 import { projectDocumentsApiService } from '@/api/projects/docs/project-documents.api.service';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
@@ -16,6 +27,7 @@ import { ITaskListStatusChangeResponse } from '@/types/tasks/task-list-status.ty
 import {
   EMPTY_DOCUMENT,
   EMPTY_MENTIONS,
+  IDocumentShare,
   ISectionDocument,
   IProjectDocument,
   IProjectDocumentSearchResult,
@@ -23,11 +35,13 @@ import {
 } from '@/types/project/project-documents.types';
 
 import DocsEditor from './DocsEditor';
+import { useDocsPageActions } from './DocsPageActions';
 import DocsSidebar from './docs-sidebar';
 import { mentionStore } from './mention-store';
 import { useDocsFavorites } from './use-docs-favorites';
 import { useDocsAutosave } from './use-docs-autosave';
 import { useDocsSearchReplace } from './docs-search-guard';
+import { useDocumentRealtimeUpdates } from './use-document-realtime-updates';
 
 const ProjectViewDocsContent = () => {
   const { t } = useTranslation('project-view-docs');
@@ -36,13 +50,32 @@ const ProjectViewDocsContent = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const replaceDocsSearch = useDocsSearchReplace(setSearchParams);
   const dispatch = useAppDispatch();
+  const { trackMixpanelEvent } = useMixpanelTracking();
   const { socket } = useSocket();
   const refreshTimestamp = useAppSelector(state => state.projectReducer.refreshTimestamp);
+  const currentProject = useAppSelector(state => state.projectReducer.project);
+
+  useEffect(() => {
+    trackMixpanelEvent(evt_docs_visit, {
+      scope: 'project',
+      ...(projectId ? { project_id: projectId } : {}),
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const favorites = useDocsFavorites(projectId);
   const handleToggleFavorite = (id: string) => {
+    const nextFavorite = !favorites.ids.has(id);
     void favorites.toggle(id).then(success => {
-      if (success === false) message.error(t('favoriteFailed', { defaultValue: "Couldn't update your favorites. Try again." }));
+      if (success === true) {
+        trackMixpanelEvent(evt_docs_page_favorite, {
+          scope: 'project',
+          is_favorite: nextFavorite,
+          ...(projectId ? { project_id: projectId } : {}),
+        });
+      } else if (success === false) {
+        message.error(t('favoriteFailed', { defaultValue: "Couldn't update your favorites. Try again." }));
+      }
     });
   };
 
@@ -112,7 +145,7 @@ const ProjectViewDocsContent = () => {
     setConflictDocument(document);
   }, []);
 
-  const { saveState, schedule, flush, retry, markClean, touchSaved } = useDocsAutosave(handleSaved, handleConflict);
+  const { saveState, schedule, flush, retry, markClean, touchSaved, hasUnsaved, settled } = useDocsAutosave(handleSaved, handleConflict);
   const markCleanRef = useRef(markClean);
   markCleanRef.current = markClean;
 
@@ -253,6 +286,19 @@ const ProjectViewDocsContent = () => {
     };
   }, [socket]);
 
+  useDocumentRealtimeUpdates(active?.id || null, {
+    getKnownUpdatedAt: () => activeRef.current?.updated_at,
+    settled,
+    isClean: () => !hasUnsaved(),
+    onApply: document => {
+      applyDocument(document, markCleanRef.current);
+      // The editor only reads `content` on mount, so remount it to show the remote body.
+      setReloadToken(value => value + 1);
+    },
+    onConflict: setConflictDocument,
+    onDeleted: () => message.warning(t('pageDeletedByOther', { defaultValue: 'This page was deleted by someone else' })),
+  });
+
   const handleTitleChange = (value: string) => {
     setTitle(value);
     if (!active || conflictDocument) return;
@@ -279,6 +325,11 @@ const ProjectViewDocsContent = () => {
         message.error(response.message || t('actionFailed', { defaultValue: "Couldn't create the page" }));
         return;
       }
+      trackMixpanelEvent(evt_docs_page_create, {
+        scope: 'project',
+        project_id: projectId,
+        is_subpage: Boolean(parentId),
+      });
       setPages(current => [
         ...current,
         {
@@ -365,6 +416,61 @@ const ProjectViewDocsContent = () => {
     }
   };
 
+  const beforeMove = async () => {
+    const flushed = await flush();
+    if (flushed === 'titleRequired') {
+      message.warning(t('titleRequiredToSave', { defaultValue: 'Add a title to save' }));
+    }
+    return flushed === 'saved' || flushed === 'idle';
+  };
+
+  // A moved page leaves this project together with its subpages.
+  const handleMoved = async (document: IProjectDocument, movedIds: string[]) => {
+    trackMixpanelEvent(evt_docs_page_move, {
+      scope: 'project',
+      ...(document.project_id ? { project_id: document.project_id } : {}),
+      moved_count: movedIds.length,
+      moved_to_project: Boolean(document.project_id),
+    });
+    const moved = new Set(movedIds);
+    const remaining = pages.filter(page => !moved.has(page.id));
+    markClean(document);
+    setPages(remaining);
+    setActive(null);
+    activeRef.current = null;
+    mentionStore.set(EMPTY_MENTIONS);
+    message.success(t('pageMoved', { defaultValue: 'Page moved' }));
+    if (remaining[0]) await openDocument(remaining[0].id);
+    else writeDocParam(null);
+  };
+
+  const handleSharedChange = (documentId: string, shared: boolean) => {
+    setActive(current => (current?.id === documentId ? { ...current, is_shared: shared } : current));
+  };
+
+  const handleShareUpdated = useCallback(
+    (_documentId: string, docProjectId: string | null, share: IDocumentShare) => {
+      trackMixpanelEvent(evt_docs_page_share_update, {
+        scope: 'project',
+        access: share.enabled ? 'link' : 'restricted',
+        permission: share.permission,
+        has_expiry: Boolean(share.expires_at),
+        ...(docProjectId ? { project_id: docProjectId } : {}),
+      });
+    },
+    [trackMixpanelEvent]
+  );
+
+  const handleShareLinkCopied = useCallback(
+    (_documentId: string, docProjectId: string | null) => {
+      trackMixpanelEvent(evt_docs_share_link_copy, {
+        scope: 'project',
+        ...(docProjectId ? { project_id: docProjectId } : {}),
+      });
+    },
+    [trackMixpanelEvent]
+  );
+
   const handleDelete = (id: string) => {
     Modal.confirm({
       title: t('deleteConfirm', { defaultValue: 'Delete this page?' }),
@@ -376,6 +482,11 @@ const ProjectViewDocsContent = () => {
         const response = await projectDocumentsApiService.remove(id);
         if (!response.done || !response.body) return;
         const deleted = new Set(response.body.deleted_ids || [id]);
+        trackMixpanelEvent(evt_docs_page_delete, {
+          scope: 'project',
+          ...(projectId ? { project_id: projectId } : {}),
+          deleted_count: deleted.size,
+        });
         const remaining = pages.filter(page => !deleted.has(page.id));
         setPages(remaining);
         if (active && deleted.has(active.id)) {
@@ -399,6 +510,30 @@ const ProjectViewDocsContent = () => {
     applyDocument(conflictDocument, markClean);
     setReloadToken(value => value + 1);
   };
+
+  const pageActions = useDocsPageActions({
+    document: active,
+    pages,
+    // The store can still hold the previous project while a new one loads.
+    projectName:
+      currentProject && currentProject.id === active?.project_id ? currentProject.name : null,
+    reloadToken,
+    beforeMove,
+    onMoved: (document, movedIds) => {
+      void handleMoved(document, movedIds);
+    },
+    onSharedChange: handleSharedChange,
+    onShareUpdated: handleShareUpdated,
+    onShareLinkCopied: handleShareLinkCopied,
+    onRestored: document => {
+      trackMixpanelEvent(evt_docs_version_restore, {
+        scope: 'project',
+        ...(document.project_id ? { project_id: document.project_id } : {}),
+      });
+      applyDocument(document, markClean);
+      setReloadToken(value => value + 1);
+    },
+  });
 
   return (
     <Flex
@@ -485,6 +620,9 @@ const ProjectViewDocsContent = () => {
             isFavoriteDisabled={favorites.loading || favorites.hasError || favorites.pending.has(active.id)}
             onToggleFavorite={() => handleToggleFavorite(active.id)}
             projectId={projectId}
+            headerLeading={pageActions.projectControl}
+            headerActions={pageActions.shareButton}
+            extraMenuItems={pageActions.menuItems}
             title={title}
             content={content}
             saveState={conflictDocument ? 'conflict' : saveState}
@@ -497,6 +635,7 @@ const ProjectViewDocsContent = () => {
           />
         ) : null}
       </Flex>
+      {pageActions.modals}
     </Flex>
   );
 };
@@ -510,7 +649,7 @@ const ProjectViewDocs = () => {
     <Result
       title={t('proRequired', { defaultValue: 'Pro plan required' })}
       subTitle={t('docsProRequired', { defaultValue: 'Project Docs are available on the Pro plan and above.' })}
-      extra={<Button type="primary" onClick={() => dispatch(openUpgradeModal('default'))}>{t('upgrade', { defaultValue: 'Upgrade plan' })}</Button>}
+      extra={<Button type="primary" onClick={() => dispatch(openUpgradeModal('default', 'project_view_docs'))}>{t('upgrade', { defaultValue: 'Upgrade plan' })}</Button>}
     />
   );
 };

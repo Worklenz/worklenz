@@ -5,7 +5,11 @@ import { getUserSession } from '@/utils/session-helper';
 import { getLanguageFromLocalStorage } from '@/utils/language-utils';
 import { formatDate } from '@/utils/dateUtils';
 import { useAppSelector } from '@/hooks/useAppSelector';
+import { useGetTaskStatsQuery } from '@/api/home-page/home-page.api.service';
+import { useGetUserTimeLoggedSummaryQuery } from '@/api/home-page/user-activity.api.service';
 import { theme } from '@/shared/antd-imports';
+
+const TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 
 const getTimeOfDay = (): 'morning' | 'afternoon' | 'evening' => {
   const h = dayjs().hour();
@@ -63,6 +67,18 @@ const GreetingWithTime: React.FC = () => {
   const isDark      = themeMode === 'dark';
   const { token }   = theme.useToken();
   const { t }       = useTranslation('home');
+  const groupBy     = useAppSelector(state => state.homePageReducer.homeTasksConfig.tasks_group_by);
+  const { data: statsData } = useGetTaskStatsQuery({ group_by: groupBy, time_zone: TIME_ZONE });
+  const { data: timeSummaryData } = useGetUserTimeLoggedSummaryQuery({
+    period: 'week',
+    time_zone: TIME_ZONE,
+  });
+
+  const completedThisWeek = statsData?.body?.completed_week ?? 0;
+  const totalWeekSeconds =
+    (timeSummaryData?.body?.billable_seconds ?? 0) +
+    (timeSummaryData?.body?.non_billable_seconds ?? 0);
+  const hoursLoggedThisWeek = Math.round((totalWeekSeconds / 3600) * 10) / 10;
 
   const dateStr = formatDate(dayjs(), 'dddd, MMMM D, YYYY');
 
@@ -100,7 +116,11 @@ const GreetingWithTime: React.FC = () => {
             fontSize: 12,
             color: token.colorTextSecondary,
           }}>
-             {t('greeting.attentionToday', { defaultValue: 'Here is what needs your attention today.' })}
+            {t('greeting.weeklyStatsSubtitle', {
+              n: completedThisWeek,
+              m: hoursLoggedThisWeek,
+              defaultValue: '{{n}} tasks completed this week · {{m}} hours logged',
+            })}
           </div>
         </div>
       </div>

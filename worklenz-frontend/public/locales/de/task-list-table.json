@@ -323,7 +323,8 @@
     "clickToEdit": "Klicken zum Bearbeiten des Spaltennamens",
     "columnSettings": "Spalteneinstellungen",
     "textPlaceholder": "Text eingeben",
-    "apply": "Anwenden"
+    "apply": "Anwenden",
+    "upgradeToUnlock": "Upgraden Sie auf Business, um dieses benutzerdefinierte Feld freizuschalten"
   },
   "indicators": {
     "tooltips": {

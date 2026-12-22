@@ -22,6 +22,7 @@ billingApiRouter.get("/directpay/list-cards", billingOwnerOrAdminValidator, Bill
 billingApiRouter.post("/directpay/delete-card", teamOwnerOrAdminValidator, BillingController.deleteCard);
 billingApiRouter.post("/directpay/pay-with-card", billingOwnerOrAdminValidator, BillingController.payWithCard);
 billingApiRouter.post("/directpay/save-card-response", BillingController.saveDirectPayCardResponse);
+billingApiRouter.get("/lkr-subscription", billingOwnerOrAdminValidator, BillingController.getLkrSubscription);
 billingApiRouter.get("/lkr-payment-history", BillingController.getLkrPaymentHistory);
 billingApiRouter.get("/lkr-receipt/:id", BillingController.downloadLkrReceipt);
 // Note: DirectPay card-response webhook is mounted at app level (/webhook/directpay/card-response)

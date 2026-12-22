@@ -2,6 +2,7 @@
   "logoAlt": "沃伦茨标志",
   "home": "首页",
   "projects": "项目",
+  "docs": "文档",
   "planner": "计划",
   "reporting": "报告",
   "my-team-reports": "我的团队报告",
@@ -102,5 +103,11 @@
     "readFullChangelog": "查看完整更新日志 →",
     "releaseUnavailable": "此更新已不可用。"
   },
-  "guestRole": "访客"
+  "guestRole": "访客",
+  "askAdminToUpgradeSuccess": "升级请求已发送给工作区管理员",
+  "askAdminToUpgradeError": "发送升级请求失败",
+  "askAdminToUpgrade": "请管理员升级",
+  "askAdminToUpgradeTooltip": "请工作区管理员升级套餐",
+  "appSumoUpgrade": "查看终身优惠商业版方案",
+  "appSumoMember": "终身优惠会员"
 }

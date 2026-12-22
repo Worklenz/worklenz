@@ -17,10 +17,10 @@ describe("database add-on session configuration", () => {
     expect(config.options).toBe("-c statement_timeout=1000 -c worklenz.enabled_addons=integration-factory,another-addon");
   });
 
-  it("passes an empty setting when no add-ons are enabled", () => {
+  it("sends no startup options when no add-ons are enabled", () => {
     delete process.env.ENABLED_ADDONS;
     delete process.env.PGOPTIONS;
     const config = require("./db-config").default;
-    expect(config.options).toBe("-c worklenz.enabled_addons=");
+    expect(config).not.toHaveProperty("options");
   });
 });

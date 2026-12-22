@@ -3,6 +3,10 @@ jest.mock("../config/db", () => ({
   default: { query: jest.fn(), pool: { connect: jest.fn() } },
 }));
 
+jest.mock("../shared/team-seat-lock", () => ({
+  withTeamSeatLock: (_teamId: string, fn: () => unknown) => fn(),
+}));
+
 jest.mock("../shared/paddle-utils", () => ({
   ...jest.requireActual("../shared/paddle-utils"),
   checkTeamSubscriptionStatus: jest.fn(),

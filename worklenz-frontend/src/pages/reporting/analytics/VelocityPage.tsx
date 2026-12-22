@@ -10,6 +10,11 @@ import {
   message,
 } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import {
+  evt_analytics_report_export,
+  evt_custom_report_template_save,
+} from '@/shared/worklenz-analytics-events';
 import { useSearchParams } from 'react-router-dom';
 import dayjs from 'dayjs';
 import {
@@ -78,6 +83,7 @@ const VelocityPage: React.FC<VelocityPageProps> = ({
   customTemplateName,
 }) => {
   const { t } = useTranslation('reporting-analytics');
+  const { trackMixpanelEvent } = useMixpanelTracking();
   const dispatch = useAppDispatch();
   const [searchParams, setSearchParams] = useSearchParams();
   const isCustomTemplateView = Boolean(customTemplateId);
@@ -388,6 +394,7 @@ const VelocityPage: React.FC<VelocityPageProps> = ({
         const png = chartRef.current?.toPngDataUrl() ?? null;
         const blob = await analyticsVelocityApiService.exportExcel(filters, png);
         downloadBlob(blob, `velocity-${stamp}.xlsx`);
+        trackMixpanelEvent(evt_analytics_report_export, { report: 'velocity', format });
         return;
       }
       if (format === 'png') {
@@ -398,6 +405,7 @@ const VelocityPage: React.FC<VelocityPageProps> = ({
         }
         const res = await fetch(png);
         downloadBlob(await res.blob(), `velocity-${stamp}.png`);
+        trackMixpanelEvent(evt_analytics_report_export, { report: 'velocity', format });
         return;
       }
       if (format === 'svg') {
@@ -407,6 +415,7 @@ const VelocityPage: React.FC<VelocityPageProps> = ({
           return;
         }
         downloadText(svg, `velocity-${stamp}.svg`, 'image/svg+xml');
+        trackMixpanelEvent(evt_analytics_report_export, { report: 'velocity', format });
         return;
       }
       if (format === 'pdf') {
@@ -465,6 +474,7 @@ const VelocityPage: React.FC<VelocityPageProps> = ({
             },
           ],
         });
+        trackMixpanelEvent(evt_analytics_report_export, { report: 'velocity', format });
         return;
       }
       if (format === 'csv') {
@@ -478,6 +488,7 @@ const VelocityPage: React.FC<VelocityPageProps> = ({
           )
           .join('\n');
         downloadText(header + rows, `velocity-${stamp}.csv`, 'text/csv');
+        trackMixpanelEvent(evt_analytics_report_export, { report: 'velocity', format });
       }
     } catch {
       message.error(t('exportFailed', { defaultValue: 'Export failed' }));
@@ -500,6 +511,11 @@ const VelocityPage: React.FC<VelocityPageProps> = ({
         filters: { ...filters, date_preset: datePreset, custom_range: customRange },
       });
       if (res.done) {
+        trackMixpanelEvent(evt_custom_report_template_save, {
+          report: 'velocity',
+          is_workspace_shared: values.is_workspace_shared,
+          is_default: values.is_default,
+        });
         message.success(
           t('templateSavedToCustom', {
             defaultValue: 'Template saved. Find it under Custom reports.',

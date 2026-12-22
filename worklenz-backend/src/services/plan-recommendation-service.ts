@@ -99,7 +99,8 @@ export class PlanRecommendationService {
         o.user_type,
         o.trial_expire_date,
         EXISTS(SELECT 1 FROM licensing_custom_subs lcs WHERE lcs.user_id = o.user_id) as has_custom,
-        EXISTS(SELECT 1 FROM licensing_coupon_codes lcc WHERE lcc.redeemed_by = o.user_id AND lcc.code LIKE '%APPSUMO%') as is_appsumo,
+        EXISTS(SELECT 1 FROM licensing_coupon_codes lcc WHERE lcc.redeemed_by = o.user_id AND lcc.is_redeemed IS TRUE AND lcc.is_refunded IS FALSE
+               AND (lcc.is_app_sumo IS TRUE OR lcc.coupon_code LIKE '%APPSUMO%')) as is_appsumo,
         lus.subscription_status,
         lus.subscription_id
       FROM organizations o

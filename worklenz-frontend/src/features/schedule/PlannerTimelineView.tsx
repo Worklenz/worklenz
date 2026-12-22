@@ -1054,7 +1054,7 @@ const PlannerTimelineView: React.FC = () => {
   };
 
   // Joins/leaves each expanded project's socket room (same JOIN_OR_LEAVE_PROJECT_ROOM
-  // pattern used by the single-project view — see project-view.tsx) so the date/status
+  // pattern used by the single-project view — see ProjectView.tsx) so the date/status
   // change broadcasts useScheduleSocketHandlers listens for actually reach this client.
   // Shared with PlannerScheduleView/PlannerWorkloadView via useProjectRoomSync, which
   // handles the join/leave diffing and reconnect re-join/unmount cleanup.

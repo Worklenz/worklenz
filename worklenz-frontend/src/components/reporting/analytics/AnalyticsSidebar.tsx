@@ -211,7 +211,7 @@ export const AnalyticsSidebar: React.FC = () => {
   }, []);
 
   const openUpgrade = useCallback(() => {
-    dispatch(openUpgradeModal('default'));
+    dispatch(openUpgradeModal('default', 'analytics_sidebar'));
   }, [dispatch]);
 
   const groups = useMemo(

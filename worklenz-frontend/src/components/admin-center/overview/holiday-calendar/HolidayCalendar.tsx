@@ -27,6 +27,12 @@ import {
 } from '@/types/holiday/holiday.types';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useAppSelector } from '@/hooks/useAppSelector';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import {
+  evt_holiday_create,
+  evt_holiday_update,
+  evt_holiday_delete,
+} from '@/shared/worklenz-analytics-events';
 import { RootState } from '@/app/store';
 import { fetchHolidays, clearHolidaysCache } from '@/features/admin-center/admin-center.slice';
 import logger from '@/utils/errorLogger';
@@ -120,6 +126,7 @@ interface HolidayCalendarProps {
 
 const HolidayCalendar: React.FC<HolidayCalendarProps> = ({ themeMode, workingDays = [] }) => {
   const { t } = useTranslation('admin-center/overview');
+  const { trackMixpanelEvent } = useMixpanelTracking();
   const dispatch = useAppDispatch();
   const { holidays, holidaySettings } = useAppSelector(
     (state: RootState) => state.adminCenterReducer
@@ -297,6 +304,7 @@ const HolidayCalendar: React.FC<HolidayCalendarProps> = ({ themeMode, workingDay
 
       const res = await holidayApiService.createOrganizationHoliday(holidayData);
       if (res.done) {
+        trackMixpanelEvent(evt_holiday_create, { is_recurring: Boolean(holidayData.is_recurring) });
         message.success(t('holidayCreated'));
         setModalVisible(false);
         form.resetFields();
@@ -343,6 +351,7 @@ const HolidayCalendar: React.FC<HolidayCalendarProps> = ({ themeMode, workingDay
         holidayData
       );
       if (res.done) {
+        trackMixpanelEvent(evt_holiday_update, { is_recurring: Boolean(holidayData.is_recurring) });
         message.success(t('holidayUpdated'));
         setEditModalVisible(false);
         editForm.resetFields();
@@ -359,6 +368,7 @@ const HolidayCalendar: React.FC<HolidayCalendarProps> = ({ themeMode, workingDay
     try {
       const res = await holidayApiService.deleteOrganizationHoliday(holidayId);
       if (res.done) {
+        trackMixpanelEvent(evt_holiday_delete);
         message.success(t('holidayDeleted'));
         setEditModalVisible(false);
         editForm.resetFields();

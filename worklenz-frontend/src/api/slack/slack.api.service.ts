@@ -73,8 +73,9 @@ export const slackApiService = {
     return response.data;
   },
 
-  disconnect: async (): Promise<void> => {
-    await apiClient.delete(`${rootUrl}/disconnect`);
+  disconnect: async (): Promise<IServerResponse<void>> => {
+    const response = await apiClient.delete<IServerResponse<void>>(`${rootUrl}/disconnect`);
+    return response.data;
   },
 
   // Workspace operations (legacy - kept for backward compatibility)
@@ -143,6 +144,8 @@ export const slackApiService = {
     slackChannelId: string;
     notificationTypes: string[];
     autoJoin?: boolean;
+    /** Keeps an existing channel's on/off state instead of turning it on. */
+    keepActiveState?: boolean;
   }): Promise<ISlackChannelConfig> => {
     const response = await apiClient.post<IServerResponse<ISlackChannelConfig>>(
       `${rootUrl}/channel-configs`,
@@ -157,11 +160,21 @@ export const slackApiService = {
   },
 
   updateChannelConfig: async (configId: string, data: { isActive: boolean }): Promise<void> => {
-    await apiClient.patch(`${rootUrl}/channel-configs/${configId}`, data);
+    const response = await apiClient.patch<IServerResponse<void>>(
+      `${rootUrl}/channel-configs/${configId}`,
+      data
+    );
+    // Handled server errors come back as HTTP 200 with done: false.
+    if (!response.data?.done) {
+      throw new Error(response.data?.message || 'Failed to update channel configuration');
+    }
   },
 
-  deleteChannelConfig: async (configId: string): Promise<void> => {
-    await apiClient.delete(`${rootUrl}/channel-configs/${configId}`);
+  deleteChannelConfig: async (configId: string): Promise<IServerResponse<void>> => {
+    const response = await apiClient.delete<IServerResponse<void>>(
+      `${rootUrl}/channel-configs/${configId}`
+    );
+    return response.data;
   },
 
   reactivateChannelConfig: async (configId: string): Promise<void> => {

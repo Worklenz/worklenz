@@ -85,7 +85,7 @@ export const AppSumoUpgradeBanner = ({
     });
     onBeforeUpgrade?.();
     onClose?.();
-    dispatch(openUpgradeModal());
+    dispatch(openUpgradeModal(undefined, 'app_sumo_upgrade_banner'));
   };
 
   const handleBillingChange = (period: AppSumoBillingPeriod) => {
@@ -117,7 +117,7 @@ export const AppSumoUpgradeBanner = ({
 
       <div className="wl-left">
         <span className="wl-tag">
-          {t('popup.tag', { defaultValue: 'AppSumo member offer' })}
+          {t('popup.tag', { defaultValue: 'Life Time Deal member offer' })}
         </span>
         <h2 className="wl-title">
           {t('popup.titleLine1', { defaultValue: 'Stop hitting limits.' })}

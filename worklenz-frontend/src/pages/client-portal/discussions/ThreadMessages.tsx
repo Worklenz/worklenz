@@ -1,11 +1,13 @@
-import { Fragment, useEffect, useRef, type CSSProperties } from 'react';
+import { Fragment, useCallback, useEffect, useRef, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LockOutlined } from '@ant-design/icons';
 import { Flex, theme } from '@/shared/antd-imports';
 import { PortalAvatar, StatusTag, formatPortalDateTime } from '@/components/client-portal/v2';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import { evt_client_portal_message_reaction } from '@/shared/worklenz-analytics-events';
 import type { ThreadMessage } from '@/types/client-portal/v2';
 import { MessageAttachments } from './MessageAttachments';
-import { ThreadMessageReactions } from './ThreadMessageReactions';
+import { POPULAR_REACTION_EMOJIS, ThreadMessageReactions } from './ThreadMessageReactions';
 import { RichMessageContent } from './RichMessageContent';
 import { isRichTextEmpty } from '../shared/rich-text/richText';
 
@@ -42,7 +44,19 @@ export const renderMentions = (text: string, mentions: string[], highlight: { ba
 export const ThreadMessages = ({ messages, threadId, canReact = true }: ThreadMessagesProps) => {
   const { t, i18n } = useTranslation('client-portal-v2-discussions');
   const { token } = theme.useToken();
+  const { trackMixpanelEvent } = useMixpanelTracking();
   const endRef = useRef<HTMLDivElement>(null);
+
+  const handleReactionToggled = useCallback(
+    (emoji: string) => {
+      trackMixpanelEvent(evt_client_portal_message_reaction, {
+        // Stored reactions can be any string, so only picker emojis are sent as they are.
+        reaction: (POPULAR_REACTION_EMOJIS as readonly string[]).includes(emoji) ? emoji : 'other',
+        ...(threadId ? { thread_id: threadId } : {}),
+      });
+    },
+    [threadId, trackMixpanelEvent]
+  );
 
   // Keep the newest message in view when the thread changes or a message is added.
   useEffect(() => {
@@ -132,6 +146,7 @@ export const ThreadMessages = ({ messages, threadId, canReact = true }: ThreadMe
                 reactions={message.reactions}
                 canReact={canReact && !message.deleted}
                 align={isTeam ? 'flex-end' : 'flex-start'}
+                onReactionToggled={handleReactionToggled}
               />
               <div
                 style={{

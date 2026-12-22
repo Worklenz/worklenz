@@ -2306,7 +2306,7 @@ export default class ClientsController extends WorklenzControllerBase {
             message: newMessage.message,
             messageType: newMessage.message_type,
             createdAt: newMessage.created_at,
-          });
+          }, [`chat_${chatId}`]);
           
           // Emit chat message event
           emitToClientPortalRooms(io, organizationId, clientId, "chat:message_received", {
@@ -2320,7 +2320,7 @@ export default class ClientsController extends WorklenzControllerBase {
             message: newMessage.message,
             messageType: newMessage.message_type,
             createdAt: newMessage.created_at,
-          });
+          }, [`chat_${chatId}`]);
         }
       } catch (socketError) {
         console.error("Error emitting socket events:", socketError);

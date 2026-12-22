@@ -217,7 +217,7 @@ const FilesPage: React.FC = () => {
     setPreviewLoading(true);
     setPreviewOpen(true);
     try {
-      const res = await projectFilesApiService.download(row.project_id, row.id, row.name);
+      const res = await projectFilesApiService.download(row.project_id, row.id, row.name, true);
       if (res.done && res.body?.url) {
         setPreviewUrl(res.body.url);
         setPreviewDownloadFn(() => () => void downloadProjectFile(row));
@@ -273,7 +273,7 @@ const FilesPage: React.FC = () => {
     setPreviewLoading(true);
     setPreviewOpen(true);
     try {
-      const res = await taskAttachmentsApiService.downloadTaskAttachment(row.id, row.name);
+      const res = await taskAttachmentsApiService.downloadTaskAttachment(row.id, row.name, true);
       if (res.done && res.body?.url) {
         setPreviewUrl(res.body.url);
         setPreviewDownloadFn(() => () => void downloadTaskAttachment(row));

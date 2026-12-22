@@ -13,6 +13,7 @@ export interface ThreadMessageReactionsProps {
   reactions?: ThreadReaction[];
   canReact?: boolean;
   align?: 'flex-start' | 'flex-end';
+  onReactionToggled?: (emoji: string) => void;
 }
 
 export const ThreadMessageReactions: React.FC<ThreadMessageReactionsProps> = ({
@@ -21,6 +22,7 @@ export const ThreadMessageReactions: React.FC<ThreadMessageReactionsProps> = ({
   reactions = [],
   canReact = true,
   align = 'flex-start',
+  onReactionToggled,
 }) => {
   const { t } = useTranslation('client-portal-v2-discussions');
   const { token } = theme.useToken();
@@ -33,6 +35,7 @@ export const ThreadMessageReactions: React.FC<ThreadMessageReactionsProps> = ({
     setIsPending(true);
     try {
       await toggleReaction({ messageId, emoji, threadId }).unwrap();
+      onReactionToggled?.(emoji);
     } catch {
       message.error(t('thread.reactFailed', { defaultValue: 'Could not update reaction.' }));
     } finally {

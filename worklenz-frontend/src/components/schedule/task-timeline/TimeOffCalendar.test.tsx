@@ -28,6 +28,10 @@ vi.mock('@/hooks/useAppSelector', () => ({
     }),
 }));
 
+vi.mock('@/hooks/useMixpanelTracking', () => ({
+  useMixpanelTracking: () => ({ trackMixpanelEvent: vi.fn() }),
+}));
+
 vi.mock('@/api/schedule/scheduleApi', () => ({
   useFetchTimeOffQuery: () => ({
     data: {

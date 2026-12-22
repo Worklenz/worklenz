@@ -24,8 +24,20 @@ const handlers = {
   onOpenTopic: vi.fn(),
 };
 
-const renderModal = (url = mcpUrl, newConnection: IMcpConnection | null = null) =>
-  render(<ConnectGuideModal open mcpUrl={url} newConnection={newConnection} {...handlers} />);
+const renderModal = (
+  url = mcpUrl,
+  newConnection: IMcpConnection | null = null,
+  existingConnections?: IMcpConnection[]
+) =>
+  render(
+    <ConnectGuideModal
+      open
+      mcpUrl={url}
+      newConnection={newConnection}
+      existingConnections={existingConnections}
+      {...handlers}
+    />
+  );
 
 describe('ConnectGuideModal', () => {
   beforeEach(() => vi.clearAllMocks());
@@ -56,15 +68,13 @@ describe('ConnectGuideModal', () => {
     );
   });
 
-  it('offers one-click links for Cursor and VS Code', () => {
+  it('offers a one-click link for VS Code', () => {
     renderModal();
 
-    for (const app of ['Cursor', 'VS Code']) {
-      fireEvent.click(screen.getByRole('button', { name: app }));
-      fireEvent.click(screen.getByRole('link', { name: new RegExp(`Add to ${app}`) }));
-    }
+    fireEvent.click(screen.getByRole('button', { name: 'VS Code' }));
+    fireEvent.click(screen.getByRole('link', { name: /Add to VS Code/ }));
 
-    expect(handlers.onOpenInstallLink.mock.calls).toEqual([['cursor'], ['vscode']]);
+    expect(handlers.onOpenInstallLink.mock.calls).toEqual([['vscode']]);
   });
 
   it('offers only the manual Claude steps for a local URL', () => {
@@ -90,5 +100,27 @@ describe('ConnectGuideModal', () => {
     } as IMcpConnection);
 
     expect(screen.getByText(/Log 2 hours/)).toBeInTheDocument();
+  });
+
+  it('shows an already-connected notice instead of the waiting banner when the selected assistant is connected', () => {
+    renderModal(mcpUrl, null, [
+      { id: '1', client_name: 'ChatGPT', scopes: ['read'] } as IMcpConnection,
+    ]);
+
+    expect(screen.queryByText(/ChatGPT is already connected/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Waiting for your assistant to connect/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'ChatGPT' }));
+    expect(screen.getByText(/ChatGPT is already connected/)).toBeInTheDocument();
+    expect(screen.queryByText(/Waiting for your assistant to connect/)).not.toBeInTheDocument();
+  });
+
+  it('renders an icon for every assistant option', () => {
+    renderModal();
+
+    for (const label of ['Claude', 'Claude Code', 'ChatGPT', 'VS Code', 'Other']) {
+      const button = screen.getByRole('button', { name: label });
+      expect(button.querySelector('svg[aria-hidden="true"]')).toBeInTheDocument();
+    }
   });
 });

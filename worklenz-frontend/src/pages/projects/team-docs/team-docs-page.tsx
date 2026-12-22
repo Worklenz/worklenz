@@ -1,4 +1,4 @@
-import { Alert, Button, Empty, Flex, Modal, Result, message, theme } from '@/shared/antd-imports';
+import { Alert, Button, Empty, Flex, Modal, message, theme } from '@/shared/antd-imports';
 import { createPortal } from 'react-dom';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -9,8 +9,20 @@ import { teamDocumentsApiService } from '@/api/projects/docs/team-documents.api.
 import TaskDrawer from '@/components/task-drawer/task-drawer';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useAuthService } from '@/hooks/useAuth';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
 import { canUseFeature } from '@/utils/subscription-utils';
-import { openUpgradeModal } from '@/features/admin-center/admin-center.slice';
+import {
+  evt_docs_page_create,
+  evt_docs_page_delete,
+  evt_docs_page_favorite,
+  evt_docs_page_move,
+  evt_docs_page_share_update,
+  evt_docs_share_link_copy,
+  evt_docs_version_restore,
+  evt_docs_visit,
+} from '@/shared/worklenz-analytics-events';
+import FeatureUpgradePreview from '@/components/upgrade/FeatureUpgradePreview';
+import DocsPreviewMockup from '@/components/upgrade/mockups/DocsPreviewMockup';
 import { useSocket } from '@/socket/socketContext';
 import { SocketEvents } from '@/shared/socket-events';
 import { fetchTask, setSelectedTaskId, setShowTaskDrawer } from '@/features/task-drawer/task-drawer.slice';
@@ -18,6 +30,7 @@ import { ITaskListStatusChangeResponse } from '@/types/tasks/task-list-status.ty
 import {
   EMPTY_DOCUMENT,
   EMPTY_MENTIONS,
+  IDocumentShare,
   ISectionDocument,
   IProjectDocument,
   ITeamDocumentSearchResult,
@@ -25,11 +38,13 @@ import {
 } from '@/types/project/project-documents.types';
 
 import DocsEditor from '@/pages/projects/project-view-1/docs/DocsEditor';
+import { useDocsPageActions } from '@/pages/projects/project-view-1/docs/DocsPageActions';
 import DocsSidebar from '@/pages/projects/project-view-1/docs/docs-sidebar';
 import { mentionStore } from '@/pages/projects/project-view-1/docs/mention-store';
 import { useDocsFavorites } from '@/pages/projects/project-view-1/docs/use-docs-favorites';
 import { useDocsAutosave } from '@/pages/projects/project-view-1/docs/use-docs-autosave';
 import { useDocsSearchReplace } from '@/pages/projects/project-view-1/docs/docs-search-guard';
+import { useDocumentRealtimeUpdates } from '@/pages/projects/project-view-1/docs/use-document-realtime-updates';
 
 const TeamDocsContent = () => {
   const { t } = useTranslation('project-view-docs');
@@ -37,12 +52,33 @@ const TeamDocsContent = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const replaceDocsSearch = useDocsSearchReplace(setSearchParams);
   const dispatch = useAppDispatch();
+  const { trackMixpanelEvent } = useMixpanelTracking();
   const { socket } = useSocket();
+
+  const session = useAuthService().getCurrentSession();
+  // Guests cannot hold pages outside a project; the server enforces the same rule.
+  const canCreate = !session?.is_guest || !!session?.owner || !!session?.is_admin;
+
+  useEffect(() => {
+    trackMixpanelEvent(evt_docs_visit, { scope: 'team' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const favorites = useDocsFavorites('', 'team');
   const handleToggleFavorite = (id: string) => {
+    const nextFavorite = !favorites.ids.has(id);
+    const pageProjectId =
+      activeRef.current?.id === id
+        ? activeRef.current.project_id
+        : pagesRef.current.find(page => page.id === id)?.project_id;
     void favorites.toggle(id).then(success => {
-      if (success === false) {
+      if (success === true) {
+        trackMixpanelEvent(evt_docs_page_favorite, {
+          scope: 'team',
+          is_favorite: nextFavorite,
+          ...(pageProjectId ? { project_id: pageProjectId } : {}),
+        });
+      } else if (success === false) {
         message.error(t('favoriteFailed', { defaultValue: "Couldn't update your favorites. Try again." }));
       }
     });
@@ -67,9 +103,11 @@ const TeamDocsContent = () => {
   const searchParamsRef = useRef(searchParams);
   const selectionRequestRef = useRef(0);
   const listRequestRef = useRef(0);
+  const listLoadingRef = useRef(listLoading);
   const isMountedRef = useRef(true);
   activeRef.current = active;
   pagesRef.current = pages;
+  listLoadingRef.current = listLoading;
   contentRef.current = content;
   titleRef.current = title;
   searchParamsRef.current = searchParams;
@@ -132,7 +170,7 @@ const TeamDocsContent = () => {
     setConflictDocument(document);
   }, []);
 
-  const { saveState, schedule, flush, retry, markClean, touchSaved } = useDocsAutosave(handleSaved, handleConflict);
+  const { saveState, schedule, flush, retry, markClean, touchSaved, hasUnsaved, settled } = useDocsAutosave(handleSaved, handleConflict);
   const markCleanRef = useRef(markClean);
   markCleanRef.current = markClean;
 
@@ -231,7 +269,8 @@ const TeamDocsContent = () => {
 
   useEffect(() => {
     mentionStore.openTask = taskId => {
-      const projectId = activeRef.current?.project_id;
+      // A page without a project can mention tasks from several projects.
+      const projectId = activeRef.current?.project_id || mentionStore.get().tasks[taskId]?.project_id;
       if (!projectId) return;
       dispatch(setSelectedTaskId(taskId));
       dispatch(setShowTaskDrawer(true));
@@ -285,6 +324,19 @@ const TeamDocsContent = () => {
     };
   }, [socket]);
 
+  useDocumentRealtimeUpdates(active?.id || null, {
+    getKnownUpdatedAt: () => activeRef.current?.updated_at,
+    settled,
+    isClean: () => !hasUnsaved(),
+    onApply: document => {
+      applyDocument(document, markCleanRef.current);
+      // The editor only reads `content` on mount, so remount it to show the remote body.
+      setReloadToken(value => value + 1);
+    },
+    onConflict: setConflictDocument,
+    onDeleted: () => message.warning(t('pageDeletedByOther', { defaultValue: 'This page was deleted by someone else' })),
+  });
+
   const handleTitleChange = (value: string) => {
     setTitle(value);
     if (!active || conflictDocument) return;
@@ -333,6 +385,124 @@ const TeamDocsContent = () => {
     }
   };
 
+  const handleCreate = async (parentId: string | null) => {
+    const generation = ++selectionRequestRef.current;
+    const flushed = await flush();
+    if (flushed === 'conflict' || flushed === 'error') return;
+    try {
+      const response = await teamDocumentsApiService.create(
+        t('untitled', { defaultValue: 'Untitled' }),
+        parentId
+      );
+      if (!response.done || !response.body) throw new Error('Create failed');
+      trackMixpanelEvent(evt_docs_page_create, {
+        scope: 'team',
+        is_subpage: Boolean(parentId),
+      });
+      await showNewPage(response.body, generation);
+    } catch {
+      message.error(t('actionFailed', { defaultValue: "Couldn't create the page" }));
+    }
+  };
+
+  const handleDuplicate = async (id: string) => {
+    const generation = ++selectionRequestRef.current;
+    const flushed = await flush();
+    if (flushed === 'conflict' || flushed === 'error') return;
+    const page = pagesRef.current.find(item => item.id === id);
+    if (!page) return;
+    const copyTitle = `${page.title} ${t('copySuffix', { defaultValue: 'copy' })}`.slice(0, 500);
+    try {
+      const response = await projectDocumentsApiService.duplicate(id, copyTitle);
+      if (!response.done || !response.body) throw new Error('Duplicate failed');
+      await showNewPage(response.body, generation);
+    } catch {
+      message.error(t('actionFailed', { defaultValue: "Couldn't duplicate the page" }));
+    }
+  };
+
+  /**
+   * Adds a created or duplicated page to the sidebar, then opens it. Edits typed while the
+   * request was pending are saved to the page they were made on first; if that save fails,
+   * or another page was opened meanwhile, the current page stays open.
+   */
+  const showNewPage = async (document: IProjectDocument, generation: number) => {
+    addPageToList(document);
+    // A list request still in flight was sent before this page existed and would drop it.
+    if (listLoadingRef.current) void loadPages();
+    if (!isCurrentSelection(generation)) return;
+    const flushed = await flush();
+    if (!isCurrentSelection(generation)) return;
+    if (flushed === 'conflict' || flushed === 'error') return;
+    applyDocument(document, markClean);
+    setReloadToken(value => value + 1);
+    writeDocParam(document.id);
+  };
+
+  const addPageToList = (document: IProjectDocument) => {
+    setPages(current => [
+      ...current.filter(page => page.id !== document.id),
+      {
+        id: document.id,
+        project_id: document.project_id,
+        parent_id: document.parent_id,
+        title: document.title,
+        position: document.position,
+        updated_at: document.updated_at,
+        updated_by_name: document.updated_by_name,
+        project_name: null,
+        project_color: null,
+      },
+    ]);
+  };
+
+  const beforeMove = async () => {
+    const flushed = await flush();
+    if (flushed === 'titleRequired') {
+      message.warning(t('titleRequiredToSave', { defaultValue: 'Add a title to save' }));
+    }
+    return flushed === 'saved' || flushed === 'idle';
+  };
+
+  const handleMoved = (document: IProjectDocument, movedIds: string[]) => {
+    trackMixpanelEvent(evt_docs_page_move, {
+      scope: 'team',
+      ...(document.project_id ? { project_id: document.project_id } : {}),
+      moved_count: movedIds.length,
+      moved_to_project: Boolean(document.project_id),
+    });
+    applyDocument(document, markClean);
+    setReloadToken(value => value + 1);
+    void loadPages();
+  };
+
+  const handleSharedChange = (documentId: string, shared: boolean) => {
+    setActive(current => (current?.id === documentId ? { ...current, is_shared: shared } : current));
+  };
+
+  const handleShareUpdated = useCallback(
+    (_documentId: string, docProjectId: string | null, share: IDocumentShare) => {
+      trackMixpanelEvent(evt_docs_page_share_update, {
+        scope: 'team',
+        access: share.enabled ? 'link' : 'restricted',
+        permission: share.permission,
+        has_expiry: Boolean(share.expires_at),
+        ...(docProjectId ? { project_id: docProjectId } : {}),
+      });
+    },
+    [trackMixpanelEvent]
+  );
+
+  const handleShareLinkCopied = useCallback(
+    (_documentId: string, docProjectId: string | null) => {
+      trackMixpanelEvent(evt_docs_share_link_copy, {
+        scope: 'team',
+        ...(docProjectId ? { project_id: docProjectId } : {}),
+      });
+    },
+    [trackMixpanelEvent]
+  );
+
   const handleDelete = (id: string) => {
     Modal.confirm({
       title: t('deleteConfirm', { defaultValue: 'Delete this page?' }),
@@ -348,6 +518,15 @@ const TeamDocsContent = () => {
             return;
           }
           const deleted = new Set(response.body.deleted_ids || [id]);
+          const deletedProjectId =
+            activeRef.current?.id === id
+              ? activeRef.current.project_id
+              : pagesRef.current.find(page => page.id === id)?.project_id;
+          trackMixpanelEvent(evt_docs_page_delete, {
+            scope: 'team',
+            ...(deletedProjectId ? { project_id: deletedProjectId } : {}),
+            deleted_count: deleted.size,
+          });
           const remaining = pagesRef.current.filter(page => !deleted.has(page.id));
           setPages(remaining);
           if (activeRef.current && deleted.has(activeRef.current.id)) {
@@ -374,6 +553,25 @@ const TeamDocsContent = () => {
     setReloadToken(value => value + 1);
   };
 
+  const pageActions = useDocsPageActions({
+    document: active,
+    pages,
+    reloadToken,
+    beforeMove,
+    onMoved: handleMoved,
+    onSharedChange: handleSharedChange,
+    onShareUpdated: handleShareUpdated,
+    onShareLinkCopied: handleShareLinkCopied,
+    onRestored: document => {
+      trackMixpanelEvent(evt_docs_version_restore, {
+        scope: 'team',
+        ...(document.project_id ? { project_id: document.project_id } : {}),
+      });
+      applyDocument(document, markClean);
+      setReloadToken(value => value + 1);
+    },
+  });
+
   return (
     <>
       <Flex
@@ -398,17 +596,22 @@ const TeamDocsContent = () => {
             setSearchQuery('');
             void openDocument(id);
           }}
-          canCreate={false}
           groupByProject
-          onCreate={() => undefined}
+          canCreate={canCreate}
+          onCreate={parentId => {
+            void handleCreate(parentId);
+          }}
           onRename={(id, nextTitle) => {
             void handleRename(id, nextTitle);
           }}
-          onDuplicate={() => undefined}
+          onDuplicate={id => {
+            void handleDuplicate(id);
+          }}
           onDelete={handleDelete}
           onReorder={items => {
-            const projectId = pagesRef.current.find(page => page.id === items[0]?.id)?.project_id;
-            if (!projectId) return;
+            const moved = pagesRef.current.find(page => page.id === items[0]?.id);
+            if (!moved) return;
+            const projectId = moved.project_id;
             const previous = pagesRef.current;
             const moves = new Map(items.map(item => [item.id, item]));
             setPages(current =>
@@ -417,8 +620,9 @@ const TeamDocsContent = () => {
                 return move ? { ...page, parent_id: move.parent_id, position: move.position } : page;
               })
             );
-            void projectDocumentsApiService
-              .reorder(projectId, items)
+            void (projectId
+              ? projectDocumentsApiService.reorder(projectId, items)
+              : teamDocumentsApiService.reorder(items))
               .then(response => {
                 if (response.done && response.body) {
                   const byId = new Map(response.body.map(page => [page.id, page]));
@@ -462,9 +666,15 @@ const TeamDocsContent = () => {
             <Flex align="center" justify="center" className="flex-1 p-8">
               <Empty
                 description={t('teamEmptyDescription', {
-                  defaultValue: 'Documents from your projects will show up here.',
+                  defaultValue: 'Create a page, or add pages inside your projects.',
                 })}
-              />
+              >
+                {canCreate ? (
+                  <Button type="primary" onClick={() => void handleCreate(null)}>
+                    {t('createPage', { defaultValue: 'Create page' })}
+                  </Button>
+                ) : null}
+              </Empty>
             </Flex>
           ) : active ? (
             <DocsEditor
@@ -478,6 +688,9 @@ const TeamDocsContent = () => {
               isFavoriteDisabled={favorites.loading || favorites.hasError || favorites.pending.has(active.id)}
               onToggleFavorite={() => handleToggleFavorite(active.id)}
               projectId={active.project_id}
+              headerLeading={pageActions.projectControl}
+              headerActions={pageActions.shareButton}
+              extraMenuItems={pageActions.menuItems}
               title={title}
               content={content}
               saveState={conflictDocument ? 'conflict' : saveState}
@@ -491,22 +704,38 @@ const TeamDocsContent = () => {
           ) : null}
         </Flex>
       </Flex>
+      {pageActions.modals}
       {createPortal(<TaskDrawer />, document.body, 'team-docs-task-drawer')}
     </>
   );
 };
 
 const TeamDocsPage = () => {
-  const { t } = useTranslation('project-view-docs');
-  const dispatch = useAppDispatch();
+  const { t } = useTranslation('upgrade-preview');
   const session = useAuthService().getCurrentSession();
   if (session?.entitlements && canUseFeature(session, 'project_docs')) return <TeamDocsContent />;
+  const rawFeatures = t('cards.docs.features', {
+    returnObjects: true,
+    defaultValue: [
+      'Rich-text pages & nested sub-pages',
+      'Project & team-wide knowledge base',
+      'Link tasks directly inside documents',
+      'Shareable public & team doc links',
+    ],
+  });
+  const features = Array.isArray(rawFeatures) ? (rawFeatures as string[]) : [];
+
   return (
-    <Result
-      title={t('proRequired', { defaultValue: 'Pro plan required' })}
-      subTitle={t('docsProRequired', { defaultValue: 'Project Docs are available on the Pro plan and above.' })}
-      extra={<Button type="primary" onClick={() => dispatch(openUpgradeModal('default'))}>{t('upgrade', { defaultValue: 'Upgrade plan' })}</Button>}
-    />
+    <div className="min-h-[480px] md:h-[calc(100vh-100px)] md:overflow-hidden">
+      <FeatureUpgradePreview
+        title={t('cards.docs.title', { defaultValue: 'Docs' })}
+        description={t('cards.docs.description', {
+          defaultValue: 'Collaborate on project specs, meeting notes, and team wikis right beside your tasks.',
+        })}
+        features={features}
+        mockup={<DocsPreviewMockup />}
+      />
+    </div>
   );
 };
 

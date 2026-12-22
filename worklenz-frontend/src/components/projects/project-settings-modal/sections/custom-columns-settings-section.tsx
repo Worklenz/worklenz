@@ -21,8 +21,8 @@ import {
   setCustomColumnModalAttributes,
   toggleCustomColumnModalOpen,
 } from '@/features/projects/singleProject/task-list-custom-columns/task-list-custom-columns-slice';
-import CustomColumnFormContent from '@/pages/projects/projectView/taskList/task-list-table/custom-columns/custom-column-modal/custom-column-form-content';
-import CustomColumnModal from '@/pages/projects/projectView/taskList/task-list-table/custom-columns/custom-column-modal/custom-column-modal';
+import CustomColumnFormContent from '@/pages/projects/projectView/taskList/task-list-table/custom-columns/custom-column-modal/CustomColumnFormContent';
+import CustomColumnModal from '@/pages/projects/projectView/taskList/task-list-table/custom-columns/custom-column-modal/CustomColumnModal';
 import { useAuthService } from '@/hooks/useAuth';
 import { hasBusinessFeatureAccess, isFreeUser } from '@/utils/subscription-utils';
 import { toggleUpgradeModal } from '@/features/admin-center/admin-center.slice';
@@ -70,7 +70,7 @@ const CustomColumnsSettingsSection = ({
   const handleAddColumn = () => {
     if (disabled) return;
     if (isFree || hasReachedCustomFieldLimit) {
-      dispatch(toggleUpgradeModal());
+      dispatch(toggleUpgradeModal('custom_columns_settings_section'));
       return;
     }
     dispatch(setCustomColumnModalAttributes({ modalType: 'create', columnId: null }));

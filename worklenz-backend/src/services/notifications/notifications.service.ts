@@ -120,15 +120,22 @@ export class NotificationsService {
 
   public static sendNotification(receiver: IReceiver): void {
     const documentId = receiver.message_params?.documentId;
+    const mentionedDocumentId =
+      receiver.notification_type_key === "PROJECT_DOCUMENT_MENTION" &&
+      typeof documentId === "string" &&
+      documentId
+        ? encodeURIComponent(documentId)
+        : null;
+    // A document that is not in a project opens on the team Docs page.
     const url =
       receiver.url ??
       (receiver.project_id
-        ? receiver.notification_type_key === "PROJECT_DOCUMENT_MENTION" &&
-          typeof documentId === "string" &&
-          documentId
-          ? `/worklenz/projects/${receiver.project_id}?tab=docs&doc=${encodeURIComponent(documentId)}`
+        ? mentionedDocumentId
+          ? `/worklenz/projects/${receiver.project_id}?tab=docs&doc=${mentionedDocumentId}`
           : `/worklenz/projects/${receiver.project_id}`
-        : null);
+        : mentionedDocumentId
+          ? `/worklenz/projects/docs?doc=${mentionedDocumentId}`
+          : null);
     const notification = new WorklenzNotification(
       receiver.team,
       receiver.team_id,

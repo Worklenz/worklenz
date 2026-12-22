@@ -523,6 +523,8 @@
   "btAlertNone": "Asnjë",
   "btNoSelectionTitle": "Zgjidhni projekte ose ekipe",
   "btNoSelectionDescription": "Zgjidhni një ose më shumë projekte (ose një ekip) për të parë buxhetin e shpenzuar kundrejt mbeturinave.",
+  "btCurrencyRatesUnavailable": "Kurset e këmbimit nuk janë të disponueshme. Ju lutemi provoni përsëri.",
+  "btCurrencyConversionUnavailable": "Monedhat e disa projekteve nuk mund të konvertohen në monedhën e organizatës.",
   "velCalcAvg": "Mesatarja e punës së përfunduar për sprint/fazë: shuma e pikëve (ose detyrave) të përfunduara ÷ numri i periodave të përfunduara.",
   "velCalcLast": "Puna e përfunduar në sprintin ose fazën e fundit të përfunduar.",
   "velCalcCommitment": "Mesatarja e (përfunduar ÷ i angazhuar) × 100 në sprinte/faza të përfunduara me angazhim.",

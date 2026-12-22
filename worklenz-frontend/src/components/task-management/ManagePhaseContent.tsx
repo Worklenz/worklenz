@@ -29,6 +29,7 @@ import {
   updatePhaseDates,
 } from '@/features/projects/singleProject/phase/phases.slice';
 import { useSprintActions } from '@/hooks/useSprintActions';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
 import { mergeProject, updatePhaseLabel } from '@/features/project/project.slice';
 import { phasesApiService } from '@/api/taskAttributes/phases/phases.api.service';
 import { ITaskPhase, SprintStatus } from '@/types/tasks/taskPhase.types';
@@ -646,7 +647,8 @@ const ManagePhaseContent: React.FC<ManagePhaseContentProps> = ({
   const [createRoadmapPhase, { isLoading: isCreatingRoadmapPhase }] = useCreatePhaseMutation();
 
   const finalProjectId = projectId || currentProjectId;
-  const sprintActions = useSprintActions(finalProjectId);
+  const { trackMixpanelEvent } = useMixpanelTracking();
+  const sprintActions = useSprintActions(finalProjectId, trackMixpanelEvent);
   const [modal, modalContextHolder] = Modal.useModal();
   const isSoftware = isSoftwareProjectType(project?.project_type);
   const softwareLabels = getSoftwareProjectLabels(project?.project_type);

@@ -78,3 +78,65 @@ describe("add-on opt-in entry points", () => {
     }
   });
 });
+
+describe("add-on worker shutdown", () => {
+  it("waits for a pending start before calling stop", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "worklenz-addon-slow-"));
+    const addon = path.join(root, "addons", "test-slow");
+    fs.mkdirSync(path.join(addon, "backend"), { recursive: true });
+    fs.writeFileSync(path.join(addon, "manifest.json"), JSON.stringify({ id: "test-slow", backend: { lifecycle: true } }));
+    fs.writeFileSync(path.join(addon, "backend", "routes.js"), `
+      const events = [];
+      module.exports = { default: () => {}, events,
+        start: () => new Promise(resolve => setTimeout(() => { events.push("started"); resolve(); }, 20)),
+        stop: () => { events.push("stopped"); } };
+    `);
+    const previous = process.env.ENABLED_ADDONS;
+    const cwd = jest.spyOn(process, "cwd").mockReturnValue(root);
+    try {
+      process.env.ENABLED_ADDONS = "test-slow";
+      loadAddonRouters({ use: jest.fn() } as unknown as Express);
+      startAddonWorkers();
+      await stopAddonWorkers();
+      const { events } = require(path.join(addon, "backend", "routes.js"));
+      expect(events.slice(-2)).toEqual(["started", "stopped"]);
+    } finally {
+      if (previous === undefined) delete process.env.ENABLED_ADDONS;
+      else process.env.ENABLED_ADDONS = previous;
+      cwd.mockRestore();
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("waits for the other workers when one fails to stop", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "worklenz-addon-stop-"));
+    const writeAddon = (id: string, source: string) => {
+      const addon = path.join(root, "addons", id);
+      fs.mkdirSync(path.join(addon, "backend"), { recursive: true });
+      fs.writeFileSync(path.join(addon, "manifest.json"), JSON.stringify({ id, backend: { lifecycle: true } }));
+      fs.writeFileSync(path.join(addon, "backend", "routes.js"), source);
+      return path.join(addon, "backend", "routes.js");
+    };
+    writeAddon("test-failing", `module.exports = { default: () => {}, start: () => {},
+      stop: () => { throw new Error("stop failed"); } };`);
+    const slow = writeAddon("test-draining", `const events = [];
+      module.exports = { default: () => {}, events, start: () => {},
+        stop: () => new Promise(resolve => setTimeout(() => { events.push("stopped"); resolve(); }, 20)) };`);
+    const previous = process.env.ENABLED_ADDONS;
+    const cwd = jest.spyOn(process, "cwd").mockReturnValue(root);
+    const error = jest.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      process.env.ENABLED_ADDONS = "test-failing,test-draining";
+      loadAddonRouters({ use: jest.fn() } as unknown as Express);
+      startAddonWorkers();
+      await stopAddonWorkers();
+      expect(require(slow).events).toEqual(["stopped"]);
+    } finally {
+      if (previous === undefined) delete process.env.ENABLED_ADDONS;
+      else process.env.ENABLED_ADDONS = previous;
+      error.mockRestore();
+      cwd.mockRestore();
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
