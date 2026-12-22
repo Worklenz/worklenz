@@ -2,6 +2,8 @@
   "backlogGroupName": "Mbështetja",
   "task": {
     "open": "Hap",
+    "dependencyHiddenTask": "I lidhur me një detyrë që nuk shfaqet: {{name}}",
+    "unknownTask": "detyrë e panjohur",
     "clickViewPhaseDetails": "Kliko për të parë detajet e fazës",
     "clickNavigateTimeline": "Kliko për të naviguar te detyra në rrjedhën kohore",
     "clickTimelineSetDates": "Kliko në rrjedhën kohore për të vendosur datat për këtë detyrë",
@@ -38,7 +40,9 @@
     "taskAddedToRoadmap": "Detyra u shtua në rrugën e projektit për 5 ditët e ardhshme.",
     "failedToAddTaskToRoadmap": "Dështoi shtimi i detyrës në rrugën e projektit.",
     "unscheduledTaskNotFound": "Nuk mund të gjendet detyra e zgjedhur.",
-    "undatedTaskReadOnly": "Detyrë pa data (vetëm për lexim për mysafirët)"
+    "undatedTaskReadOnly": "Detyrë pa data (vetëm për lexim për mysafirët)",
+    "tooltipStatus": "Statusi: {{status}}",
+    "tooltipPriority": "Prioriteti: {{priority}}"
   },
   "common": {
     "noStart": "Pa fillim",
@@ -92,7 +96,11 @@
     "addNewStatus": "Shto status të ri",
     "noTasksAvailable": "Nuk ka detyra të disponueshme",
     "setDates": "Vendosni data",
-    "clickToEditDates": "Klikoni për të modifikuar datat"
+    "clickToEditDates": "Klikoni për të modifikuar datat",
+    "assigneeColumn": "Përgjegjësi",
+    "startDateColumn": "Data e fillimit",
+    "durationColumn": "Kohëzgjatja",
+    "columns": "Kolonat"
   },
   "roadmap": {
     "phasesAndTasks": "Fazat dhe detyrat",
@@ -102,5 +110,50 @@
   },
   "unscheduledTasksTitle": "Detyra të paplanifikuara",
   "noUnscheduledTasks": "Nuk ka detyra të paplanifikuara të disponueshme.",
-  "statusReorderSameCategory": "Statuset mund të rirenditen vetëm brenda së njëjtës kategori."
+  "statusReorderSameCategory": "Statuset mund të rirenditen vetëm brenda së njëjtës kategori.",
+  "projectDateMarkers": {
+    "start": "Fillimi i projektit – {{date}}",
+    "end": "Mbarimi i projektit – {{date}}"
+  },
+  "layout": {
+    "button": "Paraqitja",
+    "buttonHint": "Ndrysho pamjen e kësaj harte rruge",
+    "title": "Opsionet e paraqitjes",
+    "taskColor": {
+      "label": "Ngjyra e detyrës",
+      "default": "Parazgjedhja e Worklenz",
+      "phase": "Faza",
+      "status": "Statusi",
+      "priority": "Prioriteti",
+      "none": "Pa ngjyrë"
+    },
+    "previewNote": "Ndryshimet janë një pamje paraprake derisa t'i ruani.",
+    "lockedTitle": "Kërkohet plani Business",
+    "lockedDescription": "Opsionet e paraqitjes së hartës së rrugës ofrohen në planin Business.",
+    "upgradeToBusiness": "Kalo në Business",
+    "saved": "Struktura u ruajt",
+    "saveFailed": "Struktura nuk mund të ruhej",
+    "undone": "Ruajtja e fundit u zhvlerësua",
+    "undoFailed": "Ruajtja e fundit nuk mund të zhvlerësohej",
+    "previewOnly": "Mund t'i shikoni ndryshimet këtu në paraparje, por vetëm pronari i skedës ose një menaxher projekti mund t'i ruajë. Paraqitja juaj hidhet poshtë kur largoheni nga kjo skedë.",
+    "save": "Ruaj",
+    "undo": "Zhvlerëso ruajtjen e fundit",
+    "undoHint": "Rikthe strukturën e mëparshme të ruajtur për të gjithë",
+    "builtInTabName": "Roadmap",
+    "saveAsNew": {
+      "button": "Ruaje si skedë të re",
+      "title": "Ruaje si skedë të re",
+      "ok": "Krijo skedën",
+      "cancel": "Cancel",
+      "sharedNote": "Kjo skedë do të jetë e dukshme për të gjithë projektin.",
+      "personalNote": "Këtë skedë do ta shihni vetëm ju.",
+      "nameLabel": "Emri i skedës",
+      "namePlaceholder": "p.sh. Sipas përparësisë",
+      "nameRequired": "Shkruani një emër për skedën.",
+      "nameTooLong": "Emri mund të ketë maksimumi {{max}} karaktere.",
+      "nameTaken": "Tashmë keni një skedë Roadmap me këtë emër.",
+      "failed": "Skeda nuk mund të krijohej.",
+      "created": "Skeda u krijua"
+    }
+  }
 }

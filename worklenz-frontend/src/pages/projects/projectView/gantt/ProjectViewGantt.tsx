@@ -6,6 +6,8 @@ import { useTranslation } from 'react-i18next';
 import { useSocket } from '@/socket/socketContext';
 import { isSoftwareProjectType } from '@/lib/project/software-project';
 import dayjs from 'dayjs';
+import { parseProjectDate } from './components/gantt-markers/project-date-markers';
+import { useTimelineRange, useRangeScrollAnchor } from './hooks/useTimelineRange';
 import GanttTimeline from './components/gantt-timeline/GanttTimeline';
 import GanttTaskList from './components/gantt-task-list/GanttTaskList';
 import GanttChart from './components/gantt-chart/GanttChart';
@@ -30,9 +32,13 @@ import {
 } from './services/roadmap-api.service';
 import { UnifiedTimelineCalculator } from './utils/unified-timeline-calculator';
 import { formatDateLocal } from './utils/date-utils';
+import { isDateWritePending } from './utils/pending-task-dates';
+import { useTaskDateSaver } from './hooks/useTaskDateSaver';
 import { createHorizontalScrollSync } from './utils/horizontal-scroll-sync';
 import { getColumnWidth } from './constants/gantt-constants';
 import { buildRoadmapExportRows, RoadmapExportFormat } from './utils/roadmap-export';
+import { selectEffectiveTaskColor } from '@/features/roadmap/roadmap-layout-preview-slice';
+import { useRoadmapTabId } from '@/features/roadmap/roadmap-tab-context';
 import { exportRoadmapFile } from './services/roadmap-export.api';
 import { downloadBlob } from '@/lib/reporting/download-file';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
@@ -123,6 +129,10 @@ const ProjectViewGantt: React.FC = React.memo(() => {
   const priorities = useAppSelector(state => state.priorityReducer?.priorities || []);
   const currentProject = useAppSelector(state => state.projectReducer?.project);
   const isSoftwareProject = isSoftwareProjectType(currentProject?.project_type);
+  const projectStartValue = currentProject?.start_date;
+  const projectEndValue = currentProject?.end_date;
+  const roadmapTabId = useRoadmapTabId();
+  const taskColorRule = useAppSelector(state => selectEffectiveTaskColor(state, projectId || '', roadmapTabId));
   const lastDeletedTaskId = useAppSelector(state => state.taskDrawerReducer?.lastDeletedTaskId);
   const [locallyDeletedTaskIds, setLocallyDeletedTaskIds] = useState<Set<string>>(new Set());
 
@@ -174,7 +184,10 @@ const ProjectViewGantt: React.FC = React.memo(() => {
 
     let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 
-    const handleRoadmapRelevantChange = () => {
+    const handleRoadmapRelevantChange = (data?: { id?: string }) => {
+      // Our own save's socket echo: the cache already holds those dates and the saver
+      // does its one follow-up refetch, so a second refetch here would be redundant.
+      if (data?.id && isDateWritePending(data.id)) return;
       if (debounceTimer) clearTimeout(debounceTimer);
       debounceTimer = setTimeout(() => {
         refetchTasks();
@@ -189,6 +202,9 @@ const ProjectViewGantt: React.FC = React.memo(() => {
       SocketEvents.TASK_STATUS_CHANGE.toString(),
       SocketEvents.TASK_PRIORITY_CHANGE.toString(),
       SocketEvents.PROJECT_UPDATES_AVAILABLE.toString(),
+      // A phase was created, renamed, recoloured, reordered or deleted (by anyone): tint, header and
+      // bar colours, row order, and tasks of a deleted phase moving to Unmapped all come from this refetch.
+      SocketEvents.PROJECT_PHASES_UPDATED.toString(),
     ];
 
     events.forEach(event => socket.on(event, handleRoadmapRelevantChange));
@@ -200,6 +216,10 @@ const ProjectViewGantt: React.FC = React.memo(() => {
   }, [socket, projectId, refetchTasks, refetchPhases]);
 
   const [reorderPhases, { isLoading: isReordering }] = useReorderPhasesMutation();
+
+  // Optimistic bar drag/resize saves: writes the cache first, rolls back on failure, and
+  // refetches once after the last outstanding save succeeds.
+  const saveTaskDates = useTaskDateSaver(projectId, refetchTasks);
 
   // Transform API data to component format based on grouping mode
   const tasks = useMemo(() => {
@@ -361,34 +381,10 @@ const ProjectViewGantt: React.FC = React.memo(() => {
     return [];
   }, [phasesResponse]);
 
-  const dateRange = useMemo(() => {
-    const today = new Date();
-
-    // Always-scrollable fixed window: 2 years before and 2 years after today, aligned to
-    // whole months, regardless of task dates — guarantees "Today" (button and initial
-    // auto-scroll) always lands inside range, and gives 2 years of scroll room in either
-    // direction even for a brand-new project or one whose tasks sit far in the past/future.
-    const minStart = new Date(today.getFullYear() - 2, today.getMonth(), 1);
-    const maxEnd = new Date(today.getFullYear() + 2, today.getMonth() + 1, 0);
-    maxEnd.setHours(23, 59, 59, 999);
-
-    if (tasks.length > 0) {
-      const taskRange = UnifiedTimelineCalculator.createAlignedDateRange(tasks, viewMode, true);
-      return {
-        start: taskRange.start < minStart ? taskRange.start : minStart,
-        end: taskRange.end > maxEnd ? taskRange.end : maxEnd,
-      };
-    }
-
-    return { start: minStart, end: maxEnd };
-  }, [tasks, viewMode]);
-
   // Measured once here (the container GanttTimeline's header and GanttChart's grid both
   // render into — see containerRef on the wrapping div below) so the "stretch pxPerDay to
-  // fill a wide viewport" decision is made in exactly one place, before the shared
-  // timelineCalculator is built. Computing it independently in each child (as
-  // useGanttDimensions used to) is what let the header and grid drift apart at Week/Month
-  // zoom — each was stretching its own column width against a different column *count*.
+  // fill a wide viewport" decision and the timeline range's minimum width are made in
+  // exactly one place, before the shared timelineCalculator is built.
   const [ganttContainerWidth, setGanttContainerWidth] = useState(0);
   useEffect(() => {
     const node = containerRef.current;
@@ -410,6 +406,21 @@ const ProjectViewGantt: React.FC = React.memo(() => {
     resizeObserver.observe(node);
     return () => resizeObserver.disconnect();
   }, []);
+
+
+  const projectStartDate = useMemo(() => parseProjectDate(projectStartValue), [projectStartValue]);
+  const projectEndDate = useMemo(() => parseProjectDate(projectEndValue), [projectEndValue]);
+
+  // Fitted to the work (tasks, subtasks, phases, project dates) instead of today +/- 2 years;
+  // see utils/timeline-range.ts. Recalculates whenever any of those or the zoom change.
+  const { dateRange, extendToward, extendToInclude, clearExtension } = useTimelineRange({
+    tasks,
+    phases,
+    projectStart: projectStartDate,
+    projectEnd: projectEndDate,
+    viewMode,
+    minWidthPx: ganttContainerWidth,
+  });
 
   const timelineCalculator = useMemo(() => {
     if (!dateRange) return null;
@@ -442,6 +453,16 @@ const ProjectViewGantt: React.FC = React.memo(() => {
     if (!timelineCalculator) return false;
     return timelineCalculator.getTotalWidth() > ganttContainerWidth;
   }, [timelineCalculator, ganttContainerWidth]);
+
+  // Keep what the user is looking at in place when the range start moves (task dates edited,
+  // another user's change over the socket, a drag extending the start, ...).
+  const getChartScrollElement = useCallback(() => chartRef.current, []);
+  useRangeScrollAnchor(
+    dateRange.start,
+    timelineCalculator ? timelineCalculator.getPxPerDay() : 0,
+    viewMode,
+    getChartScrollElement
+  );
 
   const loading = tasksLoading || phasesLoading;
 
@@ -618,8 +639,9 @@ const newlyCollapsed = new Set(Array.from(previousExpanded).filter(id => !curren
   // Shared centering math for both the manual "Today" toolbar button and the
   // automatic zoom-in/out re-center effect below — kept in one place so the two can't
   // drift apart the way the header/grid column math once did.
+  const pendingTodayScrollRef = useRef<ScrollBehavior | null>(null);
   const centerOnToday = useCallback(
-    (behavior: ScrollBehavior, showOutOfRangeMessage: boolean) => {
+    (behavior: ScrollBehavior, extendIfOutsideRange: boolean) => {
       if (!chartRef.current || !dateRange || !timelineCalculator) return;
 
       const today = new Date();
@@ -631,7 +653,13 @@ const newlyCollapsed = new Set(Array.from(previousExpanded).filter(id => !curren
       rangeEnd.setHours(23, 59, 59, 999);
 
       if (today < rangeStart || today > rangeEnd) {
-        if (showOutOfRangeMessage) message.info('Today is outside the current date range');
+        // The Today button extends the range to include today, then scrolls there once the
+        // wider range has rendered (see the pending-scroll layout effect below). The range
+        // stays extended until the next recalculation.
+        if (extendIfOutsideRange) {
+          pendingTodayScrollRef.current = behavior;
+          extendToInclude(today);
+        }
         return;
       }
 
@@ -664,11 +692,20 @@ const newlyCollapsed = new Set(Array.from(previousExpanded).filter(id => !curren
 
       setHighlightedDateRange({ start: today, end: today });
     },
-    [dateRange, timelineCalculator]
+    [dateRange, timelineCalculator, extendToInclude]
   );
 
   const handleScrollToToday = useCallback(() => {
     centerOnToday('smooth', true);
+  }, [centerOnToday]);
+
+  // Finish a Today click that had to extend the range first: centerOnToday is re-created once
+  // the wider range (and its calculator) has committed, so this runs against the new layout.
+  useLayoutEffect(() => {
+    const behavior = pendingTodayScrollRef.current;
+    if (!behavior) return;
+    pendingTodayScrollRef.current = null;
+    centerOnToday(behavior, false);
   }, [centerOnToday]);
 
   // Zooming (the toolbar's Zoom In/Out buttons) changes pxPerDay and therefore the
@@ -775,6 +812,8 @@ const newlyCollapsed = new Set(Array.from(previousExpanded).filter(id => !curren
 
     const handleDateChange = (data: { id: string; start_date?: string | null; end_date?: string | null }) => {
       if (!data?.id) return;
+      // Ignore the echo of our own save (and anything older than it) for this task.
+      if (isDateWritePending(data.id)) return;
 
       // Patch the RTK Query cache for all active groupBy variants so whichever
       // grouping mode is selected sees the update immediately.
@@ -1294,7 +1333,13 @@ const newlyCollapsed = new Set(Array.from(previousExpanded).filter(id => !curren
 
   const handleExport = async (format: RoadmapExportFormat) => {
     if (!projectId || exporting || loading || tasksError || (groupingMode === 'phase' && phasesError)) return;
-    const rows = buildRoadmapExportRows(tasks);
+    const rows = buildRoadmapExportRows(tasks, {
+      groupBy: groupingMode,
+      colorRule: taskColorRule,
+      projectColor: currentProject?.color_code,
+    });
+    const projectStart = parseProjectDate(projectStartValue);
+    const projectEnd = parseProjectDate(projectEndValue);
 
     const groupingKey =
       groupingMode === 'status'
@@ -1313,6 +1358,10 @@ const newlyCollapsed = new Set(Array.from(previousExpanded).filter(id => !curren
         group_by: groupingMode,
         grouping_label: t(groupingKey, { defaultValue: groupingFallback }),
         rows,
+        project_start: projectStart ? formatDateLocal(projectStart) : null,
+        project_end: projectEnd ? formatDateLocal(projectEnd) : null,
+        task_color_rule: taskColorRule,
+        view_mode: viewMode,
       });
       downloadBlob(blob, fileName);
     } catch (error) {
@@ -1355,7 +1404,7 @@ const newlyCollapsed = new Set(Array.from(previousExpanded).filter(id => !curren
         projectId: projectId || '',
         dateRange,
         onRefresh: handleRefresh,
-        timelineCalculator,
+        timelineCalculator: timelineCalculator ?? undefined,
         highlightedDateRange,
         setHighlightedDateRange,
         shouldScroll,
@@ -1380,6 +1429,7 @@ const newlyCollapsed = new Set(Array.from(previousExpanded).filter(id => !curren
           }}
         >
           <GanttToolbar
+            projectId={projectId}
             viewMode={viewMode}
             groupingMode={groupingMode}
             onViewModeChange={handleViewModeChange}
@@ -1466,6 +1516,9 @@ const newlyCollapsed = new Set(Array.from(previousExpanded).filter(id => !curren
                   onCreateQuickTask={canEditRoadmap ? handleCreateQuickTask : undefined}
                   projectId={projectId || ''}
                   onRefresh={handleRefresh}
+                  onSaveTaskDates={saveTaskDates}
+                  onRangeEdgeApproach={extendToward}
+                  onTaskDragEnd={clearExtension}
                 />
               </div>
             </div>

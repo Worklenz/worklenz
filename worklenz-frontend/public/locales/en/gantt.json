@@ -2,6 +2,8 @@
   "backlogGroupName": "Backlog",
   "task": {
     "open": "Open",
+    "dependencyHiddenTask": "Linked to a task that is not shown: {{name}}",
+    "unknownTask": "unknown task",
     "clickViewPhaseDetails": "Click to view phase details",
     "clickNavigateTimeline": "Click to navigate to task in timeline",
     "clickTimelineSetDates": "Click on timeline to set dates for this task",
@@ -38,7 +40,9 @@
     "taskAddedToRoadmap": "Task added to the roadmap for the next 5 days.",
     "failedToAddTaskToRoadmap": "Failed to add the task to the roadmap.",
     "unscheduledTaskNotFound": "Unable to find the selected task.",
-    "undatedTaskReadOnly": "Task without dates (read-only for guests)"
+    "undatedTaskReadOnly": "Task without dates (read-only for guests)",
+    "tooltipStatus": "Status: {{status}}",
+    "tooltipPriority": "Priority: {{priority}}"
   },
   "common": {
     "noStart": "No start",
@@ -92,7 +96,11 @@
     "addNewStatus": "Add New Status",
     "noTasksAvailable": "No tasks available",
     "setDates": "Set dates",
-    "clickToEditDates": "Click to edit dates"
+    "clickToEditDates": "Click to edit dates",
+    "assigneeColumn": "Assignee",
+    "startDateColumn": "Start date",
+    "durationColumn": "Duration",
+    "columns": "Columns"
   },
   "roadmap": {
     "phasesAndTasks": "Phases & Tasks",
@@ -102,5 +110,50 @@
   },
   "statusReorderSameCategory": "Statuses can only be reordered within the same category.",
   "unscheduledTasksTitle": "Unscheduled tasks",
-  "noUnscheduledTasks": "No unscheduled tasks available."
+  "noUnscheduledTasks": "No unscheduled tasks available.",
+  "projectDateMarkers": {
+    "start": "Project start · {{date}}",
+    "end": "Project end · {{date}}"
+  },
+  "layout": {
+    "button": "Layout",
+    "buttonHint": "Change how this roadmap looks",
+    "title": "Layout options",
+    "taskColor": {
+      "label": "Task colour",
+      "default": "Worklenz default",
+      "phase": "Phase",
+      "status": "Status",
+      "priority": "Priority",
+      "none": "No colour"
+    },
+    "previewNote": "Changes are a preview until you save them.",
+    "lockedTitle": "Business plan required",
+    "lockedDescription": "Roadmap layout options are available on the Business plan.",
+    "upgradeToBusiness": "Upgrade to Business",
+    "saved": "Layout saved",
+    "saveFailed": "Could not save the layout",
+    "undone": "Last save undone",
+    "undoFailed": "Could not undo the last save",
+    "previewOnly": "You can preview changes here, but only the tab owner or a project manager can save them. Your preview is discarded when you leave this tab.",
+    "save": "Save",
+    "undo": "Undo last save",
+    "undoHint": "Restore the previous saved layout for everyone",
+    "builtInTabName": "Roadmap",
+    "saveAsNew": {
+      "button": "Save as new tab",
+      "title": "Save as new tab",
+      "ok": "Create tab",
+      "cancel": "Cancel",
+      "sharedNote": "This tab will be visible to the whole project.",
+      "personalNote": "Only you will see this tab.",
+      "nameLabel": "Tab name",
+      "namePlaceholder": "e.g. By priority",
+      "nameRequired": "Enter a name for the tab.",
+      "nameTooLong": "The name can be at most {{max}} characters.",
+      "nameTaken": "You already have a Roadmap tab with this name.",
+      "failed": "Could not create the tab.",
+      "created": "Tab created"
+    }
+  }
 }

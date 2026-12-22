@@ -736,6 +736,7 @@ export default class ProjectMembersController extends WorklenzControllerBase {
     }
 
     if (response?.project_id) {
+      // Their personal Roadmap tabs were deleted by remove_project_member in the same transaction.
       if (response.member_user_id) {
         emitProjectPermissionChanged({
           project_id: response.project_id,
@@ -1570,13 +1571,24 @@ export default class ProjectMembersController extends WorklenzControllerBase {
       const resolvedTeamMemberId = resolution.teamMemberId;
       const guestBefore = await captureTeamMember(req.user, resolvedTeamMemberId);
 
+      // One statement, so the guest rows and their personal Roadmap tabs go together or not at all.
       const query = `
-        DELETE FROM project_members
-        WHERE team_member_id = $1
-          AND project_access_level_id = (
-            SELECT id FROM project_access_levels WHERE key = 'GUEST'
-          )
-        RETURNING id
+        WITH deleted AS (
+          DELETE FROM project_members
+          WHERE team_member_id = $1
+            AND project_access_level_id = (
+              SELECT id FROM project_access_levels WHERE key = 'GUEST'
+            )
+          RETURNING id, project_id
+        ),
+        cleanup AS (
+          DELETE FROM project_saved_views
+          WHERE created_by = (SELECT user_id FROM team_members WHERE id = $1)
+            AND project_id IN (SELECT project_id FROM deleted)
+            AND base_view = 'roadmap'
+            AND visibility = 'personal'
+        )
+        SELECT id, project_id FROM deleted
       `;
 
       // Removing guest rows changes whether the member counts as a seat, so it takes the owner's

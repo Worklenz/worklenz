@@ -135,6 +135,8 @@ export enum SocketEvents {
 
   // Project / team document room & realtime update events (append-only).
   JOIN_OR_LEAVE_DOCUMENT_ROOM,
+
+  // A project document was updated or deleted; clients in the document room refetch.
   DOCUMENT_UPDATED,
 
   // Project files changed (uploaded/deleted); clients on the Files tab should refresh.
@@ -144,4 +146,12 @@ export enum SocketEvents {
   // Project links changed (created/updated/deleted); clients on the Links tab should refresh.
   // Appended last to keep existing numeric values.
   PROJECT_LINKS_UPDATED,
+
+  // Appended last to keep existing numeric values.
+  // A Roadmap layout or Roadmap tab was saved, undone, renamed or deleted; open Roadmaps refetch.
+  ROADMAP_LAYOUT_CHANGED,
+
+  // A project phase was created, renamed, recoloured, reordered or deleted; open Roadmaps refetch.
+  // Payload is ids and an action only (see shared/project-phase-events.ts).
+  PROJECT_PHASES_UPDATED,
 }

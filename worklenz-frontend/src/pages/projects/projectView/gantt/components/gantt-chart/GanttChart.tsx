@@ -16,12 +16,31 @@ import { ITaskDependency, IDependencyType } from '@/types/tasks/task-dependency.
 import { tasksApiService } from '@/api/tasks/tasks.api.service';
 import { taskDependenciesApiService } from '@/api/tasks/task-dependencies.api.service';
 import { ITask } from '@/types/tasks/task.types';
-import { GanttTask, GanttViewMode, GanttPhase } from '../../types/gantt-types';
+import { GanttTask, GanttViewMode, GanttPhase, GanttGroupingMode } from '../../types/gantt-types';
 import { useGanttContext } from '../../context/gantt-context';
+import {
+  ProjectDateMarkerLines,
+  useProjectDateMarkers,
+} from '../gantt-markers/ProjectDateMarkers';
 import { useUpdateTaskDatesMutation } from '../../services/roadmap-api.service';
+import { isDateSaveInFlight } from '../../utils/pending-task-dates';
 import { useAuthService } from '@/hooks/useAuth';
 import { canUseFeature } from '@/utils/subscription-utils';
 import { formatDateLocal } from '../../utils/date-utils';
+import { addAlphaToHex } from '../../utils/color-utils';
+import {
+  assignLanes,
+  BarGeometry,
+  Point,
+  pointsToPath,
+  polylineMidpoint,
+  resolveVisibleAnchor,
+  routeDependency,
+  routeHiddenStub,
+} from '../../utils/dependency-routing';
+import { resolveTaskBarColor, TASK_COLOR_RULES } from '../../utils/task-bar-color';
+import { getPhaseBandForRow } from '../../utils/phase-tint';
+import TaskColorRuleSync from './TaskColorRuleSync';
 import { useTranslation } from 'react-i18next';
 import useTaskCreationPermission from '@/hooks/useTaskCreationPermission';
 import { useAppSelector } from '@/hooks/useAppSelector';
@@ -89,196 +108,28 @@ interface DependencyLineSegment {
   dependencyId: string;
   sourceTaskId: string;
   targetTaskId: string;
-  x1: number;
-  y1: number;
-  x2: number;
-  y2: number;
+  /** Visible bars the line is attached to (a collapsed task's ancestor, or the task itself). */
+  sourceAnchorId: string | null;
+  targetAnchorId: string | null;
+  points: Point[];
+  arrowPoints: Point[];
+  mid: Point;
+  /** Set when one end is not on screen: the name of that hidden task, shown as a tooltip. */
+  hiddenTaskName?: string;
   type: 'finish_to_start';
-}
-
-interface PathPoint {
-  x: number;
-  y: number;
 }
 
 interface HoveredDependencyControl {
   line: DependencyLineSegment;
-  mid: { x: number; y: number; angle: number };
+  mid: Point;
 }
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Extra hit area around task bars so corner dependency connectors stay hoverable. */
 const HOVER_CONTROL_SLOP = 22;
 const TASK_BAR_HEIGHT_PX = 24;
-
-interface DependencyPathResult {
-  d: string;
-  points: PathPoint[];
-}
-
-/** Build orthogonal dependency path with optional lane index for de-overlapping shared sources/targets. */
-const buildDependencyPath = (
-  startX: number,
-  y1: number,
-  endX: number,
-  y2: number,
-  laneIndex = 0,
-  laneCount = 1
-): DependencyPathResult => {
-  const gapX = Math.abs(endX - startX);
-  const isBackward = endX < startX;
-  const LANE_X_STEP = 22;
-  const LANE_MIDY_STEP = 14;
-  const baseStepOut = Math.min(Math.max(24, gapX * 0.22), 80);
-  const stepOutStart = baseStepOut + laneIndex * LANE_X_STEP;
-  const reverseLane = laneCount > 1 ? laneCount - 1 - laneIndex : 0;
-  const stepOutEnd = baseStepOut + reverseLane * (LANE_X_STEP * 0.65);
-  const laneOffset = laneCount > 1 ? laneIndex - (laneCount - 1) / 2 : 0;
-
-  const elbowX1 = isBackward ? startX - stepOutStart : startX + stepOutStart;
-  const elbowX2 = isBackward ? endX + stepOutEnd : endX - stepOutEnd;
-
-  if (Math.abs(y2 - y1) < 4) {
-    const spreadY = laneOffset * 12;
-    const points = [
-      { x: startX, y: y1 + spreadY },
-      { x: elbowX1, y: y1 + spreadY },
-      { x: endX, y: y2 + spreadY },
-    ];
-    return {
-      d: `M ${points[0].x} ${points[0].y} H ${elbowX1} H ${endX}`,
-      points,
-    };
-  }
-
-  const midY = (y1 + y2) / 2 + laneOffset * LANE_MIDY_STEP;
-
-  const points = [
-    { x: startX, y: y1 },
-    { x: elbowX1, y: y1 },
-    { x: elbowX1, y: midY },
-    { x: elbowX2, y: midY },
-    { x: elbowX2, y: y2 },
-    { x: endX, y: y2 },
-  ];
-
-  return {
-    d: `M ${startX} ${y1} H ${elbowX1} V ${midY} H ${elbowX2} V ${y2} H ${endX}`,
-    points,
-  };
-};
-
-/** Point at a given arc-length along a polyline, with tangent angle in degrees. */
-const interpolateAlongPath = (
-  points: PathPoint[],
-  distance: number
-): { x: number; y: number; angle: number } => {
-  if (points.length === 0) {
-    return { x: 0, y: 0, angle: 0 };
-  }
-  if (points.length === 1) {
-    return { x: points[0].x, y: points[0].y, angle: 0 };
-  }
-
-  let traveled = 0;
-
-  for (let i = 0; i < points.length - 1; i++) {
-    const from = points[i];
-    const to = points[i + 1];
-    const length = Math.hypot(to.x - from.x, to.y - from.y);
-    if (length === 0) continue;
-
-    if (traveled + length >= distance) {
-      const t = (distance - traveled) / length;
-      return {
-        x: from.x + (to.x - from.x) * t,
-        y: from.y + (to.y - from.y) * t,
-        angle: (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI,
-      };
-    }
-    traveled += length;
-  }
-
-  const last = points[points.length - 1];
-  const prev = points[points.length - 2];
-  return {
-    x: last.x,
-    y: last.y,
-    angle: (Math.atan2(last.y - prev.y, last.x - prev.x) * 180) / Math.PI,
-  };
-};
-
-const getPolylineLength = (points: PathPoint[]): number => {
-  let total = 0;
-  for (let i = 0; i < points.length - 1; i++) {
-    total += Math.hypot(points[i + 1].x - points[i].x, points[i + 1].y - points[i].y);
-  }
-  return total;
-};
-
-/** Half-length along the path and half-height perpendicular — arrow is symmetric around mid. */
-const DEPENDENCY_ARROW_LENGTH = 7;
-const DEPENDENCY_ARROW_HEIGHT = 5;
-
-/** Filled chevron aligned to the path tangent at the midpoint. */
-const buildArrowPathAtMid = (mid: { x: number; y: number; angle: number }): string => {
-  const rad = (mid.angle * Math.PI) / 180;
-  const cos = Math.cos(rad);
-  const sin = Math.sin(rad);
-  const len = DEPENDENCY_ARROW_LENGTH;
-  const h = DEPENDENCY_ARROW_HEIGHT;
-
-  const tipX = mid.x + cos * len;
-  const tipY = mid.y + sin * len;
-  const backX = mid.x - cos * len;
-  const backY = mid.y - sin * len;
-  const perpX = -sin * h;
-  const perpY = cos * h;
-
-  const x1 = backX + perpX;
-  const y1 = backY + perpY;
-  const x2 = backX - perpX;
-  const y2 = backY - perpY;
-
-  return `M ${x1} ${y1} L ${tipX} ${tipY} L ${x2} ${y2} Z`;
-};
-
-/**
- * Invisible hit area around the midpoint arrow. Kept deliberately larger than the
- * visible chevron so the click target stays comfortable on dense roadmaps even
- * though the drawn arrow is small — the padding here restores the ~14x11 half-size
- * the hit path had before the arrow was slimmed down.
- */
-const buildArrowHitPathAtMid = (mid: { x: number; y: number; angle: number }): string => {
-  const rad = (mid.angle * Math.PI) / 180;
-  const cos = Math.cos(rad);
-  const sin = Math.sin(rad);
-  const len = DEPENDENCY_ARROW_LENGTH + 7;
-  const h = DEPENDENCY_ARROW_HEIGHT + 6;
-
-  const tipX = mid.x + cos * len;
-  const tipY = mid.y + sin * len;
-  const backX = mid.x - cos * len;
-  const backY = mid.y - sin * len;
-  const perpX = -sin * h;
-  const perpY = cos * h;
-
-  return `M ${backX + perpX} ${backY + perpY} L ${tipX} ${tipY} L ${backX - perpX} ${backY - perpY} Z`;
-};
-
-// Utility function to add alpha channel to hex color
-const addAlphaToHex = (hex: string, alpha: number): string => {
-  // Remove # if present
-  const cleanHex = hex.replace('#', '');
-
-  // Convert hex to RGB
-  const r = parseInt(cleanHex.substring(0, 2), 16);
-  const g = parseInt(cleanHex.substring(2, 4), 16);
-  const b = parseInt(cleanHex.substring(4, 6), 16);
-
-  // Return rgba string
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-};
+/** Width of the transparent hover/click path along each dependency line. */
+const DEPENDENCY_HIT_WIDTH = 14;
 
 // Shared 3-cell duration used by both the click-to-create handler and the hover-preview
 // ghost bar, so the preview always matches what a click will actually commit.
@@ -334,6 +185,15 @@ interface GanttChartProps {
   ) => void;
   projectId?: string;
   onRefresh?: () => void;
+  /**
+   * Optimistic save for a dropped/resized bar. Writes the new dates into the roadmap data
+   * before resolving, rolls back and rejects on failure. Falls back to a plain mutation.
+   */
+  onSaveTaskDates?: (taskId: string, start: Date | null, end: Date | null) => Promise<void>;
+  /** A dragged/resized bar is close to the start/end of the range: grow the range that way. */
+  onRangeEdgeApproach?: (direction: 'start' | 'end') => void;
+  /** A drag/resize finished (dropped or cancelled): the range can be recalculated normally. */
+  onTaskDragEnd?: () => void;
   isAllCollapsed?: boolean;
   onExpandedTasksChange?: (expanded: Set<string>) => void;
 }
@@ -343,6 +203,10 @@ interface GridColumnProps {
   columnWidth: number;
   highlight?: 'today' | 'weekend' | 'alt' | null;
 }
+
+// Calendar-day key (yyyy-mm-dd, local) used to compare dates without Date identity.
+const dayKey = (date: Date | null | undefined): string | null =>
+  date && !Number.isNaN(date.getTime()) ? formatDateLocal(date) : null;
 
 const GridColumn: React.FC<GridColumnProps> = memo(({ columnWidth, highlight }) => {
   const { token } = theme.useToken();
@@ -397,6 +261,14 @@ interface TaskBarRowProps {
   dependencyTargetTaskId?: string | null;
   expandedTasks?: Set<string>;
   onExpandedTasksChange?: (expanded: Set<string>) => void;
+  /** Inputs for the task colour rule. Every rule's fill is set on the bar as a CSS variable. */
+  projectColor?: string | null;
+  neutralColor?: string;
+  noneColor?: string;
+  /** Phase grouping draws a tinted span band on each phase header row. */
+  groupingMode?: GanttGroupingMode;
+  onRangeEdgeApproach?: (direction: 'start' | 'end') => void;
+  onTaskDragEnd?: () => void;
 }
 
 const TaskBarRow: React.FC<TaskBarRowProps> = memo(
@@ -421,10 +293,39 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
     dependencyTargetTaskId,
     expandedTasks,
     onExpandedTasksChange,
+    projectColor,
+    neutralColor,
+    noneColor,
+    groupingMode,
+    onRangeEdgeApproach,
+    onTaskDragEnd,
   }) => {
     const { t } = useTranslation('gantt');
+    const rowThemeMode = useAppSelector(state => state.themeReducer.mode);
     const { token } = theme.useToken();
     const isPhase = task.type === 'milestone' || task.is_milestone;
+    // Status and priority by name, so colour is never the only signal for either.
+    const taskSignalsSuffix = [
+      task.status ? t('task.tooltipStatus', { defaultValue: 'Status: {{status}}', status: task.status }) : null,
+      task.priority ? t('task.tooltipPriority', { defaultValue: 'Priority: {{priority}}', priority: task.priority }) : null,
+    ]
+      .filter(Boolean)
+      .map(line => `\n${line}`)
+      .join('');
+    // One fill per colour rule, picked in CSS from the chart's data-task-color-rule (see
+    // TaskColorRuleSync), so switching rules never re-renders the bars.
+    const barFillVars = useMemo(() => {
+      const context = { projectColor, neutralColor: neutralColor ?? '#8c8c8c', noneColor };
+      // Ink and outline for the "No colour" rule, whose fill is the chart background.
+      const vars: Record<string, string> = {
+        '--gantt-bar-ink': token.colorText,
+        '--gantt-bar-outline': token.colorBorder,
+      };
+      TASK_COLOR_RULES.forEach(rule => {
+        vars[`--gantt-bar-fill-${rule}`] = resolveTaskBarColor(task, rule, context);
+      });
+      return vars;
+    }, [task, projectColor, neutralColor, noneColor, token.colorText, token.colorBorder]);
     const subtasks = task.children ?? task.sub_tasks ?? [];
     const hasSubtasks = subtasks.length > 0;
     // Collapsed by default: a task's own id (and a phase's) must be explicitly present
@@ -462,11 +363,34 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
       x: number;
       originalStart: Date | null;
       originalEnd: Date | null;
+      origLeft: number;
+      origWidth: number;
+      scrollLeft: number;
     }>({
       x: 0,
       originalStart: null,
       originalEnd: null,
+      origLeft: 0,
+      origWidth: 0,
+      scrollLeft: 0,
     });
+    // Smooth-drag plumbing: while a drag/resize is in flight the bar is moved by writing
+    // straight to its DOM node once per animation frame (pixel-smooth, no React render per
+    // mouse move). React state only changes when the snapped day changes (date tooltip) and
+    // once on drop (the committed, day-snapped dates).
+    const zoneRef = useRef<HTMLDivElement>(null);
+    const barRef = useRef<HTMLDivElement>(null);
+    const geomRef = useRef({ left: 0, width: 0 }); // geometry React last rendered
+    const dragModeRef = useRef<'drag' | 'left' | 'right' | null>(null);
+    const visualDeltaRef = useRef(0);
+    const rafRef = useRef<number | null>(null);
+    const lastClientXRef = useRef(0);
+    const scrollElRef = useRef<HTMLElement | null>(null);
+    const autoScrollRafRef = useRef<number | null>(null);
+    const previewRef = useRef<{ start: Date | null; end: Date | null } | null>(null);
+    const [previewDates, setPreviewDates] = useState<{ start: Date | null; end: Date | null } | null>(
+      null
+    );
     const dependencyDragStartRef = useRef<{
       x: number;
       y: number;
@@ -519,21 +443,26 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
       return null;
     }, [subtasks, tempDates.end]);
 
+    const taskStartDay = dayKey(task.start_date);
+    const taskEndDay = dayKey(task.end_date);
+
     // Update temp dates when task changes (but not for phases - they should use actual dates)
     useEffect(() => {
       // Only update tempDates for regular tasks, not phases
       // AND only when not actively dragging/resizing
-      // AND not when we just finished dragging (hasDraggedRef)
-      if (!isPhase && !isDragging && !isResizing && !hasDraggedRef.current) {
-        // Check if the dates have actually changed to avoid unnecessary updates
-        const startChanged = tempDates.start?.getTime() !== task.start_date?.getTime();
-        const endChanged = tempDates.end?.getTime() !== task.end_date?.getTime();
+      // AND not while a save for this task is in flight (the optimistic dates are
+      // authoritative until the server answers)
+      if (!isPhase && !isDragging && !isResizing && !isDateSaveInFlight(task.id)) {
+        // Compare by calendar day: the Date objects are rebuilt on every transform, so
+        // identity/time-of-day differences must not count as a change.
+        const startChanged = dayKey(tempDates.start) !== taskStartDay;
+        const endChanged = dayKey(tempDates.end) !== taskEndDay;
 
         if (startChanged || endChanged) {
           setTempDates({ start: task.start_date, end: task.end_date });
         }
       }
-    }, [task.start_date, task.end_date, isPhase, isDragging, isResizing]);
+    }, [taskStartDay, taskEndDay, task.id, isPhase, isDragging, isResizing]);
 
     // Update task row position when popup is shown
 
@@ -561,99 +490,186 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
       };
     });
 
-    const handleMouseMove = useCallback((e: MouseEvent) => {
-      if (!isActiveRef.current || !currentStateRef.current.dateRange) return;
+    // Write the in-flight pixel position straight to the DOM (one write per frame).
+    const applyDragFrame = useCallback(() => {
+      rafRef.current = null;
+      const zone = zoneRef.current;
+      const bar = barRef.current;
+      const mode = dragModeRef.current;
+      if (!zone || !bar || !mode) return;
+      const { origLeft, origWidth } = dragStartRef.current;
+      const dx = visualDeltaRef.current;
+      if (mode === 'drag') {
+        zone.style.translate = `${dx}px 0px`;
+      } else if (mode === 'left') {
+        zone.style.left = `${origLeft - HOVER_CONTROL_SLOP + dx}px`;
+        zone.style.width = `${origWidth - dx + HOVER_CONTROL_SLOP * 2}px`;
+        bar.style.width = `${origWidth - dx}px`;
+      } else {
+        zone.style.width = `${origWidth + dx + HOVER_CONTROL_SLOP * 2}px`;
+        bar.style.width = `${origWidth + dx}px`;
+      }
+    }, []);
 
-      const {
-        isResizing: currentResize,
-        isDragging: currentDrag,
-        tempDates: currentTempDates,
-        columnWidth: currentColumnWidth,
-        timelineCalculator: currentCalculator,
-      } = currentStateRef.current;
+    // Put the DOM back to what React last rendered (drops any in-flight drag overrides).
+    const restoreGeometry = useCallback(() => {
+      const zone = zoneRef.current;
+      if (!zone) return;
+      zone.style.translate = '';
+      const { left, width } = geomRef.current;
+      zone.style.left = `${left - HOVER_CONTROL_SLOP}px`;
+      zone.style.width = `${width + HOVER_CONTROL_SLOP * 2}px`;
+      if (barRef.current) barRef.current.style.width = `${width}px`;
+    }, []);
 
-      const deltaX = e.clientX - dragStartRef.current.x;
+    // Recompute the drag from the last pointer position plus any auto-scroll travelled.
+    const processDrag = useCallback(() => {
+      const mode = dragModeRef.current;
+      if (!isActiveRef.current || !mode || !currentStateRef.current.dateRange) return;
 
-      // Mark that we've actually dragged if movement is significant (more than 5 pixels)
-      if (Math.abs(deltaX) > 5) {
+      const { columnWidth: currentColumnWidth, timelineCalculator: currentCalculator } =
+        currentStateRef.current;
+      const { originalStart, originalEnd, origWidth } = dragStartRef.current;
+      const scrollDelta = scrollElRef.current
+        ? scrollElRef.current.scrollLeft - dragStartRef.current.scrollLeft
+        : 0;
+      const rawDeltaX = lastClientXRef.current - dragStartRef.current.x + scrollDelta;
+
+      // Ignore tiny movements so a plain click is never mistaken for a drag.
+      if (!hasDraggedRef.current) {
+        if (Math.abs(rawDeltaX) <= 5) return;
         hasDraggedRef.current = true;
       }
 
-      // Delta is always in whole days, at the timeline's real pixels-per-day rate —
-      // matching Planner > Timeline's drag math exactly (`deltaDays =
-      // Math.round(deltaX / pxPerDay)`), valid uniformly across every zoom level since
-      // pxPerDay is the actual per-day rate regardless of what unit the columns tick by
-      // (a day in Month view is still 1/daysInThatMonth of its column's width).
+      // Real pixels-per-day rate, valid at every zoom level (matches Planner > Timeline).
       const pxPerDay = currentCalculator ? currentCalculator.getPxPerDay() : currentColumnWidth;
-      const deltaUnits = Math.round(deltaX / pxPerDay);
 
-      if (currentResize === 'left' && dragStartRef.current.originalStart) {
-        // Resizing from left - adjust start date
-        const newStart = new Date(dragStartRef.current.originalStart);
+      // The bar follows the pointer pixel-for-pixel; resizes keep at least one day of width.
+      const minShrink = Math.max(0, origWidth - pxPerDay);
+      let dx = rawDeltaX;
+      if (mode === 'left') dx = Math.min(rawDeltaX, minShrink);
+      else if (mode === 'right') dx = Math.max(rawDeltaX, -minShrink);
+      visualDeltaRef.current = dx;
+      if (rafRef.current === null) {
+        rafRef.current = requestAnimationFrame(applyDragFrame);
+      }
+
+      // Snapped dates (what will be saved on drop) — only touch React when they change.
+      const deltaUnits = Math.round(dx / pxPerDay);
+      let next: { start: Date | null; end: Date | null } | null = null;
+      if (mode === 'left' && originalStart && originalEnd) {
+        const newStart = new Date(originalStart);
         newStart.setDate(newStart.getDate() + deltaUnits);
-
-        // Don't allow start to go past end
-        if (currentTempDates.end && newStart < currentTempDates.end) {
-          setTempDates(prev => ({ ...prev, start: newStart }));
-          // Update highlighted range while resizing left edge
-          if (setHighlightedDateRange) {
-            setHighlightedDateRange({ start: newStart, end: currentTempDates.end });
-          }
-        }
-      } else if (currentResize === 'right' && dragStartRef.current.originalEnd) {
-        // Resizing from right - adjust end date
-        const newEnd = new Date(dragStartRef.current.originalEnd);
+        if (newStart < originalEnd) next = { start: newStart, end: originalEnd };
+      } else if (mode === 'right' && originalStart && originalEnd) {
+        const newEnd = new Date(originalEnd);
         newEnd.setDate(newEnd.getDate() + deltaUnits);
-
-        // Don't allow end to go before start
-        if (currentTempDates.start && newEnd > currentTempDates.start) {
-          setTempDates(prev => ({ ...prev, end: newEnd }));
-          // Update highlighted range while resizing right edge
-          if (setHighlightedDateRange) {
-            setHighlightedDateRange({ start: currentTempDates.start, end: newEnd });
-          }
-        }
-      } else if (
-        currentDrag &&
-        dragStartRef.current.originalStart &&
-        dragStartRef.current.originalEnd
-      ) {
-        // Dragging entire bar - adjust both dates
-        const newStart = new Date(dragStartRef.current.originalStart);
-        const newEnd = new Date(dragStartRef.current.originalEnd);
+        if (newEnd > originalStart) next = { start: originalStart, end: newEnd };
+      } else if (mode === 'drag' && originalStart && originalEnd) {
+        const newStart = new Date(originalStart);
+        const newEnd = new Date(originalEnd);
         newStart.setDate(newStart.getDate() + deltaUnits);
         newEnd.setDate(newEnd.getDate() + deltaUnits);
+        next = { start: newStart, end: newEnd };
+      }
 
-        setTempDates({ start: newStart, end: newEnd });
-        // Update highlighted range while dragging
-        if (setHighlightedDateRange) {
-          setHighlightedDateRange({ start: newStart, end: newEnd });
+      // Near the edge of the range: ask for more room in that direction so the bar can keep
+      // going. Idempotent (the parent extends from its current range), so calling this on
+      // every move before the wider range has rendered is harmless.
+      if (onRangeEdgeApproach && currentCalculator) {
+        const { origLeft: startLeft } = dragStartRef.current;
+        const barLeft = mode === 'right' ? startLeft : startLeft + dx;
+        const barRight = mode === 'left' ? startLeft + origWidth : startLeft + origWidth + dx;
+        const edgePx = Math.max(48, pxPerDay * 3);
+        if (mode !== 'right' && barLeft < edgePx) onRangeEdgeApproach('start');
+        if (mode !== 'left' && barRight > currentCalculator.getTotalWidth() - edgePx) {
+          onRangeEdgeApproach('end');
         }
       }
-    }, [setHighlightedDateRange]);
 
-    const handleMouseUp = useCallback(() => {
+      const prev = previewRef.current;
+      if (
+        next &&
+        (next.start?.getTime() !== prev?.start?.getTime() ||
+          next.end?.getTime() !== prev?.end?.getTime())
+      ) {
+        previewRef.current = next;
+        setPreviewDates(next);
+        if (setHighlightedDateRange && next.start && next.end) {
+          setHighlightedDateRange({ start: next.start, end: next.end });
+        }
+      }
+    }, [setHighlightedDateRange, applyDragFrame, onRangeEdgeApproach]);
+
+    // Auto-scroll the timeline while the pointer is held near its left/right edge.
+    const autoScrollTick = useCallback(() => {
+      autoScrollRafRef.current = null;
+      const el = scrollElRef.current;
+      if (!isActiveRef.current || !dragModeRef.current || !el) return;
+      if (hasDraggedRef.current) {
+        const rect = el.getBoundingClientRect();
+        const EDGE = 48;
+        const MAX_SPEED = 22;
+        const x = lastClientXRef.current;
+        let speed = 0;
+        if (x < rect.left + EDGE) speed = -MAX_SPEED * Math.min(1, (rect.left + EDGE - x) / EDGE);
+        else if (x > rect.right - EDGE) speed = MAX_SPEED * Math.min(1, (x - (rect.right - EDGE)) / EDGE);
+        if (speed !== 0) {
+          const before = el.scrollLeft;
+          el.scrollLeft = before + speed;
+          if (el.scrollLeft !== before) processDrag();
+        }
+      }
+      autoScrollRafRef.current = requestAnimationFrame(autoScrollTick);
+    }, [processDrag]);
+
+    const handleMouseMove = useCallback(
+      (e: PointerEvent) => {
+        lastClientXRef.current = e.clientX;
+        processDrag();
+      },
+      [processDrag]
+    );
+
+    // Esc cancels the drag: nothing is saved and the bar snaps back.
+    const cancelDragRef = useRef(false);
+    const handleKeyDown = useCallback((e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isActiveRef.current) {
+        cancelDragRef.current = true;
+        document.dispatchEvent(new PointerEvent('pointercancel'));
+      }
+    }, []);
+
+    const handleMouseUp = useCallback((e?: Event) => {
       if (!isActiveRef.current) return;
 
       isActiveRef.current = false;
+      dragModeRef.current = null;
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+      if (autoScrollRafRef.current !== null) {
+        cancelAnimationFrame(autoScrollRafRef.current);
+        autoScrollRafRef.current = null;
+      }
+      scrollElRef.current = null;
+      // Escape and browser-initiated pointercancel both abort without saving.
+      const cancelled = cancelDragRef.current || e?.type === 'pointercancel';
+      cancelDragRef.current = false;
 
       // Remove global event listeners
-      document.removeEventListener('mousemove', handleMouseMove);
-      document.removeEventListener('mouseup', handleMouseUp);
+      document.removeEventListener('pointermove', handleMouseMove);
+      document.removeEventListener('pointerup', handleMouseUp);
+      document.removeEventListener('pointercancel', handleMouseUp);
+      document.removeEventListener('keydown', handleKeyDown);
 
       // Remove body classes
       document.body.classList.remove('gantt-dragging', 'gantt-resizing');
 
-      // The bar's rendered position snaps to whole-day columns while the mouse moves in raw
-      // pixels, so at the exact instant of mouseup the cursor can sit just off the (snapped)
-      // bar - meaning the native click event that follows mouseup lands on the empty row
-      // underneath instead of the bar itself, bypassing the bar's own stopPropagation/
-      // hasDraggedRef guard entirely (that guard only ever runs if the click actually
-      // targets the bar). handleRowClick lives in a different component scope and has no
-      // access to this bar's hasDraggedRef, so mark the drop on document.body instead and
-      // clear it via a real setTimeout - click is dispatched synchronously right after
-      // mouseup (before any queued timeout), so the row's click handler still sees this
-      // flag set, and can bail out instead of opening the "add task" input.
+      // The click that follows pointerup can land on the empty row underneath the (snapped)
+      // bar, bypassing the bar's own hasDraggedRef guard. Mark the drop on document.body
+      // until the next task so the row's click handler can bail out of "add task".
       if (hasDraggedRef.current) {
         document.body.classList.add('gantt-just-dragged');
         setTimeout(() => {
@@ -666,33 +682,74 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
         setHighlightedDateRange(null);
       }
 
-      // Save the changes if dates changed
-      const currentTempDates = currentStateRef.current.tempDates;
+      const final = hasDraggedRef.current && !cancelled ? previewRef.current : null;
+      previewRef.current = null;
       const datesChanged =
-        hasDraggedRef.current &&
-        (currentTempDates.start?.getTime() !== task.start_date?.getTime() ||
-          currentTempDates.end?.getTime() !== task.end_date?.getTime());
+        !!final &&
+        (final.start?.getTime() !== task.start_date?.getTime() ||
+          final.end?.getTime() !== task.end_date?.getTime());
 
-      if (onTaskDateUpdate && datesChanged) {
-        // Keep the temp dates as they are (don't revert) since we're updating the DB
-        onTaskDateUpdate(task.id, currentTempDates.start, currentTempDates.end);
+      if (final && datesChanged) {
+        // Snap on drop: commit the day-snapped dates. The pixel overrides stay until the
+        // layout effect below clears them in the same commit, so the bar never flashes back.
+        setTempDates(final);
+        if (onTaskDateUpdate) onTaskDateUpdate(task.id, final.start, final.end);
+      } else {
+        restoreGeometry();
       }
+
+      // Drop the temporary range extension in the same batch as the committed dates, so the
+      // range is recalculated from the new dates with the normal rule (no intermediate shrink).
+      if (onTaskDragEnd) onTaskDragEnd();
 
       // Reset dragging state after a small delay to prevent click from firing
       setTimeout(() => {
         setIsResizing(null);
         setIsDragging(false);
-        // Only reset hasDraggedRef after a longer delay if dates were changed
-        // This prevents the useEffect from reverting the dates
-        if (datesChanged) {
-          setTimeout(() => {
-            hasDraggedRef.current = false;
-          }, 500);
-        } else {
-          hasDraggedRef.current = false;
-        }
+        setPreviewDates(null);
+        // hasDraggedRef only guards the click that follows a drag. The dropped dates are
+        // already in the roadmap data (optimistic save), so nothing needs holding back.
+        hasDraggedRef.current = false;
       }, 50);
-    }, [handleMouseMove, onTaskDateUpdate, task.id, task.start_date, task.end_date, setHighlightedDateRange]);
+    }, [
+      handleMouseMove,
+      onTaskDateUpdate,
+      task.id,
+      task.start_date,
+      task.end_date,
+      setHighlightedDateRange,
+      restoreGeometry,
+      handleKeyDown,
+      onTaskDragEnd,
+    ]);
+
+    // The range start moved while a drag is in flight (it was extended toward the start): every
+    // pixel position, and the scroll offset the parent restores, shifts by the same amount.
+    // Shift the drag's own baselines too so the bar keeps following the pointer.
+    const lastRangeStartRef = useRef<Date | undefined>(dateRange?.start);
+    useLayoutEffect(() => {
+      const prevStart = lastRangeStartRef.current;
+      lastRangeStartRef.current = dateRange?.start;
+      if (!isActiveRef.current || !prevStart || !dateRange || !timelineCalculator) return;
+      const shiftDays = Math.round(
+        (Date.UTC(prevStart.getFullYear(), prevStart.getMonth(), prevStart.getDate()) -
+          Date.UTC(
+            dateRange.start.getFullYear(),
+            dateRange.start.getMonth(),
+            dateRange.start.getDate()
+          )) /
+          86400000
+      );
+      if (shiftDays === 0) return;
+      const shiftPx = shiftDays * timelineCalculator.getPxPerDay();
+      dragStartRef.current.origLeft += shiftPx;
+      dragStartRef.current.scrollLeft += shiftPx;
+    }, [dateRange?.start?.getTime()]);
+
+    // Clear in-flight pixel overrides as soon as the committed dates render.
+    useLayoutEffect(() => {
+      if (!isActiveRef.current) restoreGeometry();
+    }, [tempDates, restoreGeometry]);
 
     const handleDependencyMouseMove = useCallback((e: MouseEvent) => {
       // Guard on the ref, not the isCreatingDependency STATE: these listeners are attached
@@ -755,22 +812,31 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
     useEffect(() => {
       return () => {
         isActiveRef.current = false;
+        if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+        if (autoScrollRafRef.current !== null) cancelAnimationFrame(autoScrollRafRef.current);
+        document.removeEventListener('keydown', handleKeyDown);
         document.body.classList.remove('gantt-dragging', 'gantt-resizing', 'gantt-dependency-creating');
-        document.removeEventListener('mousemove', handleMouseMove);
-        document.removeEventListener('mouseup', handleMouseUp);
+        document.removeEventListener('pointermove', handleMouseMove);
+        document.removeEventListener('pointerup', handleMouseUp);
+        document.removeEventListener('pointercancel', handleMouseUp);
         document.removeEventListener('mousemove', handleDependencyMouseMove);
         document.removeEventListener('mouseup', handleDependencyMouseUp);
       };
     }, [handleMouseMove, handleMouseUp, handleDependencyMouseMove, handleDependencyMouseUp]);
 
     const handleMouseDown = useCallback(
-      (e: React.MouseEvent, type: 'left' | 'right' | 'drag') => {
+      (e: React.PointerEvent, type: 'left' | 'right' | 'drag') => {
         if (!canCreateTask) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
         e.stopPropagation();
         e.preventDefault();
 
         isActiveRef.current = true;
         hasDraggedRef.current = false; // Reset drag tracking
+        dragModeRef.current = type;
+        visualDeltaRef.current = 0;
+        previewRef.current = { start: effectiveStart, end: effectiveEnd };
+        setPreviewDates(previewRef.current);
 
         if (type === 'drag') {
           setIsDragging(true);
@@ -784,14 +850,53 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
           x: e.clientX,
           originalStart: effectiveStart,
           originalEnd: effectiveEnd,
+          origLeft: geomRef.current.left,
+          origWidth: geomRef.current.width,
+          scrollLeft: 0,
         };
+        lastClientXRef.current = e.clientX;
+        cancelDragRef.current = false;
+        scrollElRef.current = zoneRef.current?.closest<HTMLElement>('.gantt-chart-scroll') ?? null;
+        dragStartRef.current.scrollLeft = scrollElRef.current?.scrollLeft ?? 0;
+        if (scrollElRef.current) {
+          autoScrollRafRef.current = requestAnimationFrame(autoScrollTick);
+        }
+        document.addEventListener('keydown', handleKeyDown);
 
-        // Add global mouse event listeners
-        document.addEventListener('mousemove', handleMouseMove);
-        document.addEventListener('mouseup', handleMouseUp);
+        // Add global pointer event listeners
+        document.addEventListener('pointermove', handleMouseMove);
+        document.addEventListener('pointerup', handleMouseUp);
+        document.addEventListener('pointercancel', handleMouseUp);
       },
-      [canCreateTask, effectiveStart, effectiveEnd, handleMouseMove, handleMouseUp]
+      [canCreateTask, effectiveStart, effectiveEnd, handleMouseMove, handleMouseUp, autoScrollTick, handleKeyDown]
     );
+
+    // Phase span band: on the phase header row only, from the phase's start to its end date.
+    // Not a task bar: it has its own class so the dependency-line lookup never picks it up,
+    // and it ignores the pointer so row clicks still work.
+    const renderPhaseSpan = () => {
+      if (!timelineCalculator || !groupingMode) return null;
+      const band = getPhaseBandForRow(task, groupingMode, rowThemeMode === 'dark' ? 'dark' : 'light');
+      if (!band || !task.start_date || !task.end_date) return null;
+      const position = timelineCalculator.calculateTaskPosition(task.start_date, task.end_date);
+      if (!position) return null;
+      return (
+        <div
+          className="gantt-phase-span absolute pointer-events-none"
+          data-phase-span=""
+          title={task.name}
+          style={{
+            left: `${position.left}px`,
+            width: `${Math.max(position.width, 2)}px`,
+            top: '0.5rem',
+            bottom: '0.5rem',
+            backgroundColor: band.fill,
+            borderTop: `2px solid ${band.line}`,
+            borderRadius: 3,
+          }}
+        />
+      );
+    };
 
     const renderMilestone = () => {
       // Hide section header bars (status, priority groups) and phase bars - don't render their bars
@@ -1091,12 +1196,17 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
         width = Math.max(columnWidth, (endPercent - startPercent) * totalWidth);
       }
 
+      geomRef.current = { left, width };
+      // While dragging, the tooltip reads the day-snapped preview; the bar itself is moved
+      // pixel-smoothly via the DOM (see applyDragFrame), not from these dates.
+      const shownDates = (isDragging || isResizing) && previewDates ? previewDates : tempDates;
       const showHoverControls = isBarHovered || isCreatingDependency || isDragging || !!isResizing;
       const handlePointerEvents = showHoverControls ? 'auto' : 'none';
       const accentColor = token.colorPrimary;
 
       return (
         <div
+          ref={zoneRef}
           className={`gantt-task-bar-hover-zone${showHoverControls ? ' is-hovered' : ''}`}
           onMouseEnter={() => setIsBarHovered(true)}
           onMouseLeave={() => setIsBarHovered(false)}
@@ -1165,6 +1275,7 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
           </button>
 
           <div
+            ref={barRef}
             className={`absolute top-1/2 h-6 flex items-stretch text-xs font-medium shadow-sm group gantt-task-bar ${
               showHoverControls ? 'gantt-task-bar--asana-hover' : 'rounded-sm'
             } ${
@@ -1179,19 +1290,20 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
             style={{
               left: `${HOVER_CONTROL_SLOP}px`,
               width: `${width}px`,
-              backgroundColor: showHoverControls ? token.colorBgContainer : task.color || '#6b7280',
-              color: showHoverControls ? token.colorText : '#ffffff',
+              backgroundColor: showHoverControls ? token.colorBgContainer : `var(--gantt-bar-fill, ${task.color || '#6b7280'})`,
+              color: showHoverControls ? token.colorText : 'var(--gantt-bar-text, #ffffff)',
               border: showHoverControls ? `2px solid ${accentColor}` : undefined,
               opacity: isResizing || isDragging ? 0.8 : 1,
-              transform: `translateY(-50%) ${isDragging ? 'scale(1.05)' : 'scale(1)'}`,
+              transform: 'translateY(-50%)',
               boxShadow: isDragging || isResizing ? '0 4px 12px rgba(0,0,0,0.3)' : undefined,
               ['--gantt-bar-accent' as string]: accentColor,
+              ...barFillVars,
             }}
             title={t('task.taskTitle', '{{name}} - {{startDate}} to {{endDate}}', {
               name: decodeHtmlEntities(task.name),
               startDate: tempDates.start?.toLocaleDateString() || t('common.noStart', 'No start'),
               endDate: tempDates.end?.toLocaleDateString() || t('common.noEnd', 'No end'),
-            })}
+            }) + taskSignalsSuffix}
           >
           {/* Live date readout shown while dragging/resizing, matching Planner Timeline's drag tooltip */}
           {(isDragging || isResizing) && (
@@ -1216,10 +1328,10 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
               }}
             >
               {isResizing === 'left'
-                ? tempDates.start?.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+                ? shownDates.start?.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
                 : isResizing === 'right'
-                  ? tempDates.end?.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
-                  : `${tempDates.start?.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} – ${tempDates.end?.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`}
+                  ? shownDates.end?.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+                  : `${shownDates.start?.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} – ${shownDates.end?.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`}
             </div>
           )}
 
@@ -1227,7 +1339,7 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
           <div
             className={`gantt-bar-resize-cap left ${showHoverControls ? 'is-visible' : ''}`}
             style={{ pointerEvents: handlePointerEvents }}
-            onMouseDown={e => handleMouseDown(e, 'left')}
+            onPointerDown={e => handleMouseDown(e, 'left')}
             onClick={e => {
               e.stopPropagation();
               e.preventDefault();
@@ -1246,7 +1358,7 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
           {!showHoverControls && (
             <div
               className="gantt-bar-resize-handle left"
-              onMouseDown={e => handleMouseDown(e, 'left')}
+              onPointerDown={e => handleMouseDown(e, 'left')}
               onClick={e => {
                 e.stopPropagation();
                 e.preventDefault();
@@ -1264,7 +1376,7 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
                   ? 'cursor-pointer hover:cursor-grab'
                   : 'cursor-pointer'
             }`}
-            onMouseDown={canCreateTask ? e => handleMouseDown(e, 'drag') : undefined}
+            onPointerDown={canCreateTask ? e => handleMouseDown(e, 'drag') : undefined}
             onMouseEnter={() => {
               // Highlight dates when hovering over task
               if (setHighlightedDateRange && effectiveStart && effectiveEnd) {
@@ -1327,7 +1439,7 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
           <div
             className={`gantt-bar-resize-cap right ${showHoverControls ? 'is-visible' : ''}`}
             style={{ pointerEvents: handlePointerEvents }}
-            onMouseDown={e => handleMouseDown(e, 'right')}
+            onPointerDown={e => handleMouseDown(e, 'right')}
             onClick={e => {
               e.stopPropagation();
               e.preventDefault();
@@ -1345,7 +1457,7 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
           {!showHoverControls && (
             <div
               className="gantt-bar-resize-handle right"
-              onMouseDown={e => handleMouseDown(e, 'right')}
+              onPointerDown={e => handleMouseDown(e, 'right')}
               onClick={e => {
                 e.stopPropagation();
                 e.preventDefault();
@@ -1429,7 +1541,7 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
           onClick={handleClick}
           style={(isPhase && !onPhaseClick ? { position: 'relative', zIndex: 1 } : {})}
         >
-          {isPhase ? renderMilestone() : renderTaskBar()}
+          {isPhase ? renderPhaseSpan() ?? renderMilestone() : renderTaskBar()}
         </div>
         
       </>
@@ -1638,6 +1750,9 @@ const GanttChart = forwardRef<HTMLDivElement, GanttChartProps>(
       onCreateQuickTask,
       projectId,
       onRefresh,
+      onSaveTaskDates,
+      onRangeEdgeApproach,
+      onTaskDragEnd,
       isAllCollapsed = false,
       onExpandedTasksChange,
     },
@@ -1654,7 +1769,13 @@ const GanttChart = forwardRef<HTMLDivElement, GanttChartProps>(
     // Get timeline calculator, grouping mode, highlighted date range, and shouldScroll from context
     const contextValue = useGanttContext();
     const { timelineCalculator, groupingMode, setHighlightedDateRange, shouldScroll } = contextValue;
+    // Neutral grey for the "No colour" rule and empty fields, from the theme tokens.
+    const neutralBarColor = token.colorTextTertiary;
+    const projectBarColor = project?.color_code;
+    // "No colour" bars take the chart's own background.
+    const noneBarColor = token.colorBgContainer;
     const totalWidth = timelineCalculator ? timelineCalculator.getTotalWidth() : 0;
+    const { markers: projectDateMarkers } = useProjectDateMarkers();
     // State for popover task creation
     const [taskPopover, setTaskPopover] = useState<{
       taskName: string;
@@ -1930,10 +2051,9 @@ const GanttChart = forwardRef<HTMLDivElement, GanttChartProps>(
       const rows = Array.from(
         chartEl.querySelectorAll<HTMLElement>('[data-dependency-task-id]')
       );
-      const positions = new Map<
-        string,
-        { left: number; right: number; centerY: number }
-      >();
+      // Rendered bars only. Tasks inside a collapsed phase / under a collapsed parent / filtered
+      // out have no row, so they are resolved to a visible ancestor below instead of dropped.
+      const positions = new Map<string, BarGeometry>();
 
       rows.forEach(row => {
         const taskId = row.dataset.dependencyTaskId;
@@ -1943,15 +2063,64 @@ const GanttChart = forwardRef<HTMLDivElement, GanttChartProps>(
         if (!barElement) return;
 
         const barRect = barElement.getBoundingClientRect();
+        const rowRect = row.getBoundingClientRect();
         positions.set(taskId, {
           left: barRect.left - containerRect.left,
           right: barRect.right - containerRect.left,
           centerY: barRect.top - containerRect.top + barRect.height / 2,
+          rowTop: rowRect.top - containerRect.top,
+          rowBottom: rowRect.bottom - containerRect.top,
+          isMilestone: barElement.dataset.milestone === 'true',
         });
       });
 
-      const segments: DependencyLineSegment[] = [];
+      // Hierarchy + document order for anchoring hidden tasks.
+      const parentOf = new Map<string, string | undefined>();
+      const taskById = new Map<string, GanttTask>();
+      const orderOf = new Map<string, number>();
+      let orderCounter = 0;
+      const indexTask = (task: GanttTask, parentId?: string) => {
+        if (taskById.has(task.id)) return;
+        taskById.set(task.id, task);
+        orderOf.set(task.id, orderCounter++);
+        if (parentId) parentOf.set(task.id, parentId);
+        else {
+          // Status / Priority / Phase groupings keep tasks flat and point at their section row.
+          const anyTask = task as any;
+          const isSection = task.type === 'milestone' || task.is_milestone;
+          if (!isSection) {
+            if (anyTask.parent_priority !== undefined) {
+              const group = tasks.find(
+                g => (g.type === 'milestone' || g.is_milestone) && g.priority === anyTask.parent_priority
+              );
+              if (group) parentOf.set(task.id, group.id);
+            } else if (anyTask.parent_status_id !== undefined) {
+              parentOf.set(task.id, `status-${anyTask.parent_status_id}`);
+            } else if (anyTask.parent_phase_id !== undefined) {
+              const phaseId = anyTask.parent_phase_id;
+              parentOf.set(task.id, phaseId === null || phaseId === 'null' ? 'phase-unmapped' : `phase-${phaseId}`);
+            }
+          }
+        }
+        task.children?.forEach(child => indexTask(child, task.id));
+        task.sub_tasks?.forEach(child => indexTask(child, task.id));
+      };
+      tasks.forEach(task => indexTask(task));
+
+      const isVisible = (id: string) => positions.has(id);
+
+      interface PendingLink {
+        id: string;
+        sourceTaskId: string;
+        targetTaskId: string;
+        fromAnchor: string | null;
+        toAnchor: string | null;
+        hiddenName?: string;
+        hiddenOrder?: number;
+      }
+      const pending: PendingLink[] = [];
       const seenDependencyIds = new Set<string>();
+
       const getDependenciesForTask = (task: GanttTask) => {
         return (
           task.dependencyRecords?.length
@@ -1960,48 +2129,91 @@ const GanttChart = forwardRef<HTMLDivElement, GanttChartProps>(
                 id: `${task.id}-${depId}`,
                 task_id: task.id,
                 related_task_id: depId,
+                related_task_name: undefined as string | undefined,
                 dependency_type: 'blocked_by' as any,
               })) || []
         );
       };
 
-      const traverseTask = (task: GanttTask) => {
-        const dependencies = getDependenciesForTask(task);
+      taskById.forEach(task => {
+        getDependenciesForTask(task).forEach(dep => {
+          const dependencyId = dep.id;
+          if (!dependencyId || !UUID_REGEX.test(dependencyId)) return;
+          if (removedDependencyIds.has(dependencyId) || seenDependencyIds.has(dependencyId)) return;
 
-        if (dependencies.length > 0) {
-          const source = positions.get(task.id);
-          if (source) {
-            dependencies.forEach(dep => {
-              const dependencyId = dep.id;
-              if (!dependencyId || !UUID_REGEX.test(dependencyId)) return;
-              if (removedDependencyIds.has(dependencyId) || seenDependencyIds.has(dependencyId)) return;
-              const target = positions.get(dep.related_task_id);
-              if (!target) return;
-              seenDependencyIds.add(dependencyId);
-              const isBackward = target.left < source.left;
-              segments.push({
-                dependencyId,
-                sourceTaskId: task.id,
-                targetTaskId: dep.related_task_id,
-                x1: isBackward ? source.left : source.right,
-                y1: source.centerY,
-                x2: isBackward ? target.right : target.left,
-                y2: target.centerY,
-                type: 'finish_to_start',
-              });
-            });
+          // Direction is unchanged: the line starts at the task that owns the record and ends
+          // at the task it is blocked by.
+          const fromAnchor = resolveVisibleAnchor(task.id, parentOf, isVisible);
+          const toAnchor = resolveVisibleAnchor(dep.related_task_id, parentOf, isVisible);
+          if (!fromAnchor && !toAnchor) return;
+          if (fromAnchor && fromAnchor === toAnchor) return; // both inside one collapsed bar
+
+          seenDependencyIds.add(dependencyId);
+          const hiddenId = fromAnchor ? dep.related_task_id : task.id;
+          const hiddenTask = taskById.get(hiddenId);
+          const link: PendingLink = {
+            id: dependencyId,
+            sourceTaskId: task.id,
+            targetTaskId: dep.related_task_id,
+            fromAnchor,
+            toAnchor,
+          };
+          if (!fromAnchor || !toAnchor) {
+            link.hiddenName =
+              hiddenTask?.name ??
+              (fromAnchor ? (dep as any).related_task_name : (dep as any).task_name) ??
+              undefined;
+            link.hiddenOrder = orderOf.get(hiddenId);
           }
-        }
+          pending.push(link);
+        });
+      });
 
-        if (task.children) {
-          task.children.forEach(traverseTask);
-        }
-        if (task.sub_tasks) {
-          task.sub_tasks.forEach(traverseTask);
-        }
-      };
+      const lanes = assignLanes(
+        pending.map(link => ({
+          id: link.id,
+          fromId: link.fromAnchor ?? `hidden-from:${link.id}`,
+          toId: link.toAnchor ?? `hidden-to:${link.id}`,
+          fromCenterY: link.fromAnchor ? positions.get(link.fromAnchor)!.centerY : 0,
+          toCenterY: link.toAnchor ? positions.get(link.toAnchor)!.centerY : 0,
+        }))
+      );
 
-      tasks.forEach(traverseTask);
+      const segments: DependencyLineSegment[] = [];
+      pending.forEach(link => {
+        const lane = lanes.get(link.id);
+        const options = lane ?? {};
+        const fromBar = link.fromAnchor ? positions.get(link.fromAnchor)! : null;
+        const toBar = link.toAnchor ? positions.get(link.toAnchor)! : null;
+        let route;
+        if (fromBar && toBar) {
+          route = routeDependency(fromBar, toBar, options);
+        } else {
+          const visibleEnd = fromBar ? 'from' : 'to';
+          const visibleBar = (fromBar ?? toBar)!;
+          const visibleId = (link.fromAnchor ?? link.toAnchor)!;
+          const direction =
+            link.hiddenOrder !== undefined &&
+            orderOf.has(visibleId) &&
+            link.hiddenOrder < orderOf.get(visibleId)!
+              ? 'up'
+              : 'down';
+          route = routeHiddenStub(visibleBar, visibleEnd, direction, options);
+        }
+        segments.push({
+          dependencyId: link.id,
+          sourceTaskId: link.sourceTaskId,
+          targetTaskId: link.targetTaskId,
+          sourceAnchorId: link.fromAnchor,
+          targetAnchorId: link.toAnchor,
+          points: route.points,
+          arrowPoints: route.arrowPoints,
+          mid: polylineMidpoint(route.points),
+          hiddenTaskName: link.hiddenName ?? (!fromBar || !toBar ? '' : undefined),
+          type: 'finish_to_start',
+        });
+      });
+
       setDependencyLines(segments);
     }, [tasks, removedDependencyIds]);
 
@@ -2044,7 +2256,12 @@ const GanttChart = forwardRef<HTMLDivElement, GanttChartProps>(
         const hasBarStyleChange = mutations.some(m => {
           if (m.type !== 'attributes' || m.attributeName !== 'style') return false;
           const el = m.target as Element;
-          return el.classList.contains('gantt-task-bar') || el.classList.contains('gantt-phase-bar');
+          return (
+            el.classList.contains('gantt-task-bar') ||
+            el.classList.contains('gantt-phase-bar') ||
+            // The drag loop moves the hover zone (translate/left/width) directly.
+            el.classList.contains('gantt-task-bar-hover-zone')
+          );
         });
         if (!hasBarStyleChange) return;
         scheduleCompute();
@@ -2110,7 +2327,7 @@ const GanttChart = forwardRef<HTMLDivElement, GanttChartProps>(
     }, []);
 
     const handleDependencyLineMouseEnter = useCallback(
-      (line: DependencyLineSegment, mid: { x: number; y: number; angle: number }) => {
+      (line: DependencyLineSegment, mid: Point) => {
         if (dependencyHoverClearTimeoutRef.current) {
           clearTimeout(dependencyHoverClearTimeoutRef.current);
           dependencyHoverClearTimeoutRef.current = null;
@@ -2119,6 +2336,28 @@ const GanttChart = forwardRef<HTMLDivElement, GanttChartProps>(
       },
       []
     );
+
+    // Hovering a line highlights both connected bars (the visible anchors, so a collapsed
+    // phase's summary bar lights up when the link points into it).
+    useEffect(() => {
+      const chartEl = chartContainerRef.current;
+      const line = hoveredDependencyControl?.line;
+      if (!chartEl || !line) return;
+      const bars: HTMLElement[] = [];
+      [line.sourceAnchorId, line.targetAnchorId].forEach(id => {
+        if (!id) return;
+        const row = chartEl.querySelector<HTMLElement>(
+          `[data-dependency-task-id="${CSS.escape(id)}"]`
+        );
+        const bar = row?.querySelector<HTMLElement>('.gantt-task-bar, .gantt-phase-bar');
+        if (bar) {
+          bar.style.setProperty('--gantt-dep-hover-color', token.colorPrimaryActive);
+          bar.classList.add('gantt-dep-hover');
+          bars.push(bar);
+        }
+      });
+      return () => bars.forEach(bar => bar.classList.remove('gantt-dep-hover'));
+    }, [hoveredDependencyControl, token.colorPrimaryActive]);
 
     const resolveDependencyId = useCallback(async (line: DependencyLineSegment): Promise<string | null> => {
       if (UUID_REGEX.test(line.dependencyId)) {
@@ -2616,39 +2855,31 @@ const GanttChart = forwardRef<HTMLDivElement, GanttChartProps>(
         });
 
         try {
-          await updateTaskDates({
-            task_id: taskId,
-            start_date: startDate ? formatDateLocal(startDate) : null,
-            end_date: endDate ? formatDateLocal(endDate) : null,
-          }).unwrap();
+          if (onSaveTaskDates) {
+            await onSaveTaskDates(taskId, startDate, endDate);
+          } else {
+            await updateTaskDates({
+              task_id: taskId,
+              start_date: startDate ? formatDateLocal(startDate) : null,
+              end_date: endDate ? formatDateLocal(endDate) : null,
+            }).unwrap();
+          }
 
           if (startDate && endDate) {
             message.success(t('task.datesUpdatedSuccessfully', 'Task dates updated successfully'));
           }
-
-          // Delay the refresh slightly to allow the UI to settle
-          // This prevents the task bar from jumping back
-          if (onRefresh) {
-            setTimeout(() => {
-              onRefresh();
-            }, 100);
-          }
         } catch (error) {
           console.error('Failed to update task dates:', error);
           message.error(t('task.failedToUpdateDates', 'Failed to update task dates'));
-          // Roll back the optimistic pending dates so the row reverts to dateless.
+          // The saver has already restored the previous dates in the roadmap data.
           setPendingTaskDates(prev => {
             const next = new Map(prev);
             next.delete(taskId);
             return next;
           });
-          // On error, refresh to revert to correct state
-          if (onRefresh) {
-            onRefresh();
-          }
         }
       },
-      [updateTaskDates, finalTasks, onRefresh, t]
+      [updateTaskDates, onSaveTaskDates, finalTasks, t]
     );
 
     return (
@@ -2671,6 +2902,7 @@ const GanttChart = forwardRef<HTMLDivElement, GanttChartProps>(
               minWidth: shouldScroll ? 'auto' : '100%',
             }}
           >
+            <TaskColorRuleSync projectId={projectId} />
             <div
               className="absolute top-0 left-0 bottom-0 flex pointer-events-none"
               style={{ width: `${totalWidth}px` }}
@@ -2717,6 +2949,9 @@ const GanttChart = forwardRef<HTMLDivElement, GanttChartProps>(
                 );
               })}
             </div>
+            {/* Project start / end lines: after the grid so they paint over it, before the
+                z-10 rows and z-11 dependency overlay so bars and arrows paint over them. */}
+            <ProjectDateMarkerLines markers={projectDateMarkers} />
             <div className="relative z-10">
               {finalTasks.map((item, index) => {
                 if ('isEmptyRow' in item && item.isEmptyRow) {
@@ -2915,6 +3150,9 @@ const GanttChart = forwardRef<HTMLDivElement, GanttChartProps>(
                       <div style={{ position: 'absolute', inset: 0, zIndex: 1 }}>
                         <TaskBarRow
                           task={task}
+                          projectColor={projectBarColor}
+                          neutralColor={neutralBarColor}
+                          noneColor={noneBarColor}
                           viewMode={viewMode}
                           columnWidth={actualColumnWidth}
                           columnsCount={effectiveColumnsCount}
@@ -2925,6 +3163,7 @@ const GanttChart = forwardRef<HTMLDivElement, GanttChartProps>(
                           onTaskDateUpdate={canCreateTask ? handleTaskDateUpdate : undefined}
                           calculateDateFromPosition={calculateDateFromPosition}
                           timelineCalculator={timelineCalculator}
+                          groupingMode={groupingMode}
                           setHighlightedDateRange={setHighlightedDateRange}
                           canCreateTask={canCreateTask}
                           onDependencyDragStart={canCreateTask ? handleDependencyDragStart : undefined}
@@ -2934,6 +3173,8 @@ const GanttChart = forwardRef<HTMLDivElement, GanttChartProps>(
                           dependencyTargetTaskId={dependencyTargetTaskId}
                           expandedTasks={expandedTasks}
                           onExpandedTasksChange={onExpandedTasksChange}
+                          onRangeEdgeApproach={canCreateTask ? onRangeEdgeApproach : undefined}
+                          onTaskDragEnd={onTaskDragEnd}
                         />
                       </div>
                     </div>
@@ -3069,6 +3310,9 @@ const GanttChart = forwardRef<HTMLDivElement, GanttChartProps>(
                               <div style={{ position: 'absolute', inset: 0, zIndex: 1 }}>
                                 <TaskBarRow
                                   task={subtask}
+                                  projectColor={projectBarColor}
+                                  neutralColor={neutralBarColor}
+                                  noneColor={noneBarColor}
                                   viewMode={viewMode}
                                   columnWidth={actualColumnWidth}
                                   columnsCount={effectiveColumnsCount}
@@ -3088,6 +3332,8 @@ const GanttChart = forwardRef<HTMLDivElement, GanttChartProps>(
                                   dependencyTargetTaskId={dependencyTargetTaskId}
                                   expandedTasks={expandedTasks}
                                   onExpandedTasksChange={onExpandedTasksChange}
+                                  onRangeEdgeApproach={canCreateTask ? onRangeEdgeApproach : undefined}
+                                  onTaskDragEnd={onTaskDragEnd}
                                 />
                               </div>
                             </div>
@@ -3104,101 +3350,70 @@ const GanttChart = forwardRef<HTMLDivElement, GanttChartProps>(
                 </div>
               )}
             </div>
-            {/* Dependency lines render above row border-b lines (z-10 task rows) so
-                horizontal grid borders don't cut through the connector and look like
-                two separate segments. pointer-events:none on the shell — only paths
-                capture clicks so task bars underneath stay interactive. */}
-            <div className="gantt-dependency-lines-overlay">
+            {/* Dependency layers. The visible lines (z 9) sit BELOW the z-10 task rows, so a
+                crossing goes behind a bar and never covers its text. Rows swallow pointer
+                events, so a second transparent layer (z 11) carries the >=12px hit paths for
+                hover / click / delete. Both are pointer-events:none except the hit strokes. */}
+            <div className="gantt-dependency-lines-visual" aria-hidden="true">
               <svg width="100%" height="100%" preserveAspectRatio="none" style={{ overflow: 'visible' }}>
-                {(() => {
-                  const sourceCounts = new Map<string, number>();
-                  const targetCounts = new Map<string, number>();
-
-                  dependencyLines.forEach(line => {
-                    sourceCounts.set(line.sourceTaskId, (sourceCounts.get(line.sourceTaskId) || 0) + 1);
-                    targetCounts.set(line.targetTaskId, (targetCounts.get(line.targetTaskId) || 0) + 1);
-                  });
-
-                  const sortedLines = [...dependencyLines].sort((a, b) => {
-                    if (a.sourceTaskId !== b.sourceTaskId) {
-                      return a.sourceTaskId.localeCompare(b.sourceTaskId);
-                    }
-                    if (a.y2 !== b.y2) {
-                      return a.y2 - b.y2;
-                    }
-                    return a.targetTaskId.localeCompare(b.targetTaskId);
-                  });
-
-                  const sourceIndexMap = new Map<string, number>();
-                  const targetIndexMap = new Map<string, number>();
-
-                  return sortedLines.map((line, index) => {
-                    const sourceGroupIndex = sourceIndexMap.get(line.sourceTaskId) || 0;
-                    sourceIndexMap.set(line.sourceTaskId, sourceGroupIndex + 1);
-
-                    const targetGroupIndex = targetIndexMap.get(line.targetTaskId) || 0;
-                    targetIndexMap.set(line.targetTaskId, targetGroupIndex + 1);
-
-                    const sourceCount = sourceCounts.get(line.sourceTaskId) || 1;
-                    const targetCount = targetCounts.get(line.targetTaskId) || 1;
-                    const offsetStep = 14;
-                    const sourceOffset = (sourceGroupIndex - (sourceCount - 1) / 2) * offsetStep;
-                    const targetOffset = (targetGroupIndex - (targetCount - 1) / 2) * offsetStep;
-
-                    const startX = line.x1;
-                    const endX = line.x2;
-                    const y1 = line.y1 + sourceOffset;
-                    const y2 = line.y2 + targetOffset;
-
-                    const { d, points } = buildDependencyPath(
-                      startX,
-                      y1,
-                      endX,
-                      y2,
-                      sourceGroupIndex,
-                      sourceCount
-                    );
-                    const mid = interpolateAlongPath(points, getPolylineLength(points) / 2);
-                    const arrowD = buildArrowPathAtMid(mid);
-                    const arrowHitD = buildArrowHitPathAtMid(mid);
-                    const isHovered = hoveredDependencyControl?.line.dependencyId === line.dependencyId;
-                    const strokeColor = isHovered ? token.colorPrimaryActive : token.colorPrimary;
-
-                    return (
-                      <g
-                        key={`dependency-line-${line.dependencyId}`}
-                        className="gantt-dependency-line-group"
-                        onMouseEnter={() => handleDependencyLineMouseEnter(line, mid)}
-                        onMouseLeave={scheduleClearHoveredDependencyControl}
-                      >
+                {dependencyLines.map(line => {
+                  const isHovered = hoveredDependencyControl?.line.dependencyId === line.dependencyId;
+                  const strokeColor = isHovered ? token.colorPrimaryActive : token.colorPrimary;
+                  return (
+                    <g key={`dependency-visual-${line.dependencyId}`} className="gantt-dependency-line-visual">
+                      <path
+                        d={pointsToPath(line.points)}
+                        stroke={strokeColor}
+                        strokeWidth={isHovered ? 2 : 1.5}
+                        fill="none"
+                        strokeLinecap="butt"
+                        strokeLinejoin="miter"
+                        strokeDasharray={line.hiddenTaskName !== undefined ? '4 3' : undefined}
+                        opacity={isHovered ? 1 : 0.9}
+                        className="gantt-dependency-line-path"
+                      />
+                      {line.arrowPoints.length > 0 && (
                         <path
-                          d={d}
-                          stroke={strokeColor}
-                          strokeWidth={isHovered ? 2 : 1.5}
-                          fill="none"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          opacity={isHovered ? 1 : 0.9}
-                          className="gantt-dependency-line-path"
-                        />
-                        <path
-                          d={arrowHitD}
-                          fill="transparent"
-                          stroke="none"
-                          className="gantt-dependency-line-hit"
-                        />
-                        <path
-                          d={arrowD}
+                          d={`${pointsToPath(line.arrowPoints)} Z`}
                           fill={strokeColor}
                           stroke={strokeColor}
                           strokeWidth={0.5}
-                          strokeLinejoin="round"
-                          style={{ pointerEvents: 'none' }}
+                          strokeLinejoin="miter"
                         />
-                      </g>
-                    );
-                  });
-                })()}
+                      )}
+                    </g>
+                  );
+                })}
+              </svg>
+            </div>
+            <div className="gantt-dependency-lines-overlay">
+              <svg width="100%" height="100%" preserveAspectRatio="none" style={{ overflow: 'visible' }}>
+                {dependencyLines.map(line => (
+                  <g
+                    key={`dependency-line-${line.dependencyId}`}
+                    className="gantt-dependency-line-group"
+                    onMouseEnter={() => handleDependencyLineMouseEnter(line, line.mid)}
+                    onMouseLeave={scheduleClearHoveredDependencyControl}
+                  >
+                    {line.hiddenTaskName !== undefined && (
+                      <title>
+                        {t('task.dependencyHiddenTask', {
+                          defaultValue: 'Linked to a task that is not shown: {{name}}',
+                          name: line.hiddenTaskName || t('task.unknownTask', { defaultValue: 'unknown task' }),
+                        })}
+                      </title>
+                    )}
+                    <path
+                      d={pointsToPath(line.points)}
+                      stroke="transparent"
+                      strokeWidth={DEPENDENCY_HIT_WIDTH}
+                      fill="none"
+                      strokeLinecap="butt"
+                      strokeLinejoin="miter"
+                      className="gantt-dependency-line-hit"
+                    />
+                  </g>
+                ))}
               </svg>
               {canEditDependencies && hoveredDependencyControl && (
                 <div

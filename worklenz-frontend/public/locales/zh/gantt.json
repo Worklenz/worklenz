@@ -2,6 +2,8 @@
   "backlogGroupName": "积压",
   "task": {
     "open": "打开",
+    "dependencyHiddenTask": "关联到未显示的任务：{{name}}",
+    "unknownTask": "未知任务",
     "clickViewPhaseDetails": "点击查看阶段详情",
     "clickNavigateTimeline": "点击导航到时间线中的任务",
     "clickTimelineSetDates": "点击时间线为此任务设置日期",
@@ -38,7 +40,9 @@
     "taskAddedToRoadmap": "任务已添加到路线图，持续5天。",
     "failedToAddTaskToRoadmap": "任务添加至路线图失败。",
     "unscheduledTaskNotFound": "无法找到所选任务。",
-    "undatedTaskReadOnly": "没有日期的任务（访客只读）"
+    "undatedTaskReadOnly": "没有日期的任务（访客只读）",
+    "tooltipStatus": "状态：{{status}}",
+    "tooltipPriority": "优先级：{{priority}}"
   },
   "common": {
     "noStart": "无开始",
@@ -92,7 +96,11 @@
     "addNewStatus": "添加新状态",
     "noTasksAvailable": "没有可用的任务",
     "setDates": "设置日期",
-    "clickToEditDates": "单击可编辑日期"
+    "clickToEditDates": "单击可编辑日期",
+    "assigneeColumn": "负责人",
+    "startDateColumn": "开始日期",
+    "durationColumn": "工期",
+    "columns": "列"
   },
   "roadmap": {
     "phasesAndTasks": "阶段与任务",
@@ -102,5 +110,50 @@
   },
   "unscheduledTasksTitle": "未安排的任务",
   "noUnscheduledTasks": "没有可用的未安排任务。",
-  "statusReorderSameCategory": "只能在同一类别内重新排列状态。"
+  "statusReorderSameCategory": "只能在同一类别内重新排列状态。",
+  "projectDateMarkers": {
+    "start": "项目开始 – {{date}}",
+    "end": "项目结束 – {{date}}"
+  },
+  "layout": {
+    "button": "布局",
+    "buttonHint": "更改此路线图的外观",
+    "title": "布局选项",
+    "taskColor": {
+      "label": "任务颜色",
+      "default": "Worklenz 默认",
+      "phase": "阶段",
+      "status": "状态",
+      "priority": "优先级",
+      "none": "无颜色"
+    },
+    "previewNote": "在保存之前，更改仅为预览。",
+    "lockedTitle": "需要 Business 套餐",
+    "lockedDescription": "路线图布局选项适用于 Business 套餐。",
+    "upgradeToBusiness": "升级到 Business",
+    "saved": "布局已保存",
+    "saveFailed": "无法保存布局",
+    "undone": "已撤销上次保存",
+    "undoFailed": "无法撤销上次保存",
+    "previewOnly": "您可以在此预览更改，但只有标签页所有者或项目经理可以保存。离开此标签页时，预览将被丢弃。",
+    "save": "保存",
+    "undo": "撤销上次保存",
+    "undoHint": "为所有人恢复之前保存的布局",
+    "builtInTabName": "Roadmap",
+    "saveAsNew": {
+      "button": "另存为新标签页",
+      "title": "另存为新标签页",
+      "ok": "创建标签页",
+      "cancel": "Cancel",
+      "sharedNote": "此标签页将对整个项目可见。",
+      "personalNote": "只有您能看到此标签页。",
+      "nameLabel": "标签页名称",
+      "namePlaceholder": "例如：按优先级",
+      "nameRequired": "请输入标签页名称。",
+      "nameTooLong": "名称最多 {{max}} 个字符。",
+      "nameTaken": "您已有同名的路线图标签页。",
+      "failed": "无法创建标签页。",
+      "created": "标签页已创建"
+    }
+  }
 }
