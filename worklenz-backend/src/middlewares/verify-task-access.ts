@@ -59,7 +59,7 @@ const isReadOnlyHttpMethod = (method: string | undefined): boolean => {
  * Role fields for the task's team, used to evaluate assignee-scope before
  * `activate_team` persists a workspace switch.
  */
-interface TaskProjectTeamContext {
+export interface TaskProjectTeamContext {
   projectTeamId: string;
   teamMemberId: string;
   owner: boolean;
@@ -74,7 +74,7 @@ interface TaskProjectTeamContext {
  * the user's active team. Assignee-scope exemptions must use this context,
  * not the currently active workspace role.
  */
-const resolveTaskProjectTeamContext = async (
+export const resolveTaskProjectTeamContext = async (
   userId: string,
   projectId: string,
   projectTeamId: string
@@ -123,7 +123,7 @@ const resolveTaskProjectTeamContext = async (
   };
 };
 
-const sessionForTaskProjectTeam = (
+export const sessionForTaskProjectTeam = (
   user: IPassportSession,
   context: TaskProjectTeamContext
 ): IPassportSession => ({

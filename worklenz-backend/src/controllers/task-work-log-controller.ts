@@ -28,13 +28,15 @@ import { logTimeLogActivity } from "../services/activity-logs/activity-logs.serv
 import { IActivityLogChangeType } from "../services/activity-logs/interfaces";
 import { checkProjectRolePermission } from "../shared/project-role-permissions";
 import { PROJECT_ROLE_PERMISSIONS } from "../shared/organization-permissions";
-import { createWeekGuard, TimesheetLockedError } from "../services/timesheets/write-guard.service";
-
-/** The 409 for a write into a Submitted (or locked Approved) week. Null for any other error. */
-const timesheetLockedResponse = (res: IWorkLenzResponse, err: unknown): IWorkLenzResponse | null =>
-  err instanceof TimesheetLockedError
-    ? res.status(409).send(new ServerResponse(false, err.toBody(), err.message))
-    : null;
+import {
+  createTimeLogs,
+  deleteTimeEntry,
+  deleteTimeLog,
+  splitTimeEntry,
+  TimeLogResult,
+  updateTimeEntry,
+  updateTimeLog,
+} from "../services/task-work-log.service";
 
 type GroupByDimension = "member" | "client" | "project";
 
@@ -206,6 +208,18 @@ export default class TaskWorklogController extends WorklenzControllerBase {
     }
   }
 
+  /** Sends a service outcome: notifies the affected tasks, then replies with the service's status and body. */
+  private static async respond(
+    res: IWorkLenzResponse,
+    teamId: string | undefined,
+    outcome: TimeLogResult
+  ): Promise<IWorkLenzResponse> {
+    for (const taskId of outcome.emitTaskIds) {
+      await TaskWorklogController.emitTaskTimeLogUpdated(teamId, taskId);
+    }
+    return res.status(outcome.status).send(outcome.body);
+  }
+
   @HandleExceptions()
   public static async create(
     req: IWorkLenzRequest,
@@ -231,95 +245,9 @@ export default class TaskWorklogController extends WorklenzControllerBase {
             },
           ];
 
-    const additions: DailyTimeEntry[] = rawEntries.map(e => ({
-      start: e.formatted_start,
-      seconds: e.seconds_spent,
-      isTimedSession: false,
-    }));
-
-    const client = await db.connect();
-    try {
-      await client.query("BEGIN");
-
-      // Timesheet week lock: runs before the daily-limit check, and does nothing when approvals are off.
-      const weekGuard = await createWeekGuard(client, req.user?.team_id);
-      await weekGuard.assertEditable(req.user?.id as string, rawEntries.map(e => e.formatted_start));
-
-      const check = await checkDailyTimeLimit(
-        client,
-        req.user?.team_id as string,
-        req.user?.id as string,
-        additions,
-        []
-      );
-
-      if (!check.allowed) {
-        await client.query("ROLLBACK");
-        const remainingHours = Math.floor((check.remainingSeconds || 0) / 3600);
-        const remainingMins = Math.round(((check.remainingSeconds || 0) % 3600) / 60);
-        const remainingStr = `${remainingHours}h ${remainingMins}m`;
-        return res.status(400).send(
-          new ServerResponse(
-            false,
-            {
-              code: "DAILY_TIME_LIMIT_EXCEEDED",
-              day: check.exceededDay,
-              remaining_seconds: check.remainingSeconds,
-              remaining_formatted: remainingStr,
-            },
-            `Daily time limit of 24 hours exceeded for ${check.exceededDay}. You have ${remainingStr} remaining.`
-          )
-        );
-      }
-
-      const inserted = [];
-      const affectedTaskIds = new Set<string>();
-
-      for (const entry of rawEntries) {
-        const q = `INSERT INTO task_work_log (time_spent, description, task_id, user_id, created_at)
-                   VALUES ($1, $2, $3, $4, $5)
-                   RETURNING *;`;
-        const params = [
-          entry.seconds_spent,
-          entry.description || null,
-          entry.id,
-          req.user?.id,
-          entry.formatted_start,
-        ];
-        const result = await client.query(q, params);
-        if (result.rows[0]) {
-          inserted.push(result.rows[0]);
-          affectedTaskIds.add(entry.id);
-        }
-      }
-
-      for (const row of inserted) {
-        await logTimeLogActivity({
-          task_id: row.task_id,
-          user_id: req.user?.id,
-          team_id: req.user?.team_id,
-          log_type: IActivityLogChangeType.CREATE,
-          old_value: null,
-          new_value: row.time_spent,
-          client,
-        });
-      }
-
-      await client.query("COMMIT");
-
-      for (const taskId of affectedTaskIds) {
-        await this.emitTaskTimeLogUpdated(req.user?.team_id, taskId);
-      }
-
-      return res.status(200).send(new ServerResponse(true, inserted.length === 1 ? inserted[0] : inserted));
-    } catch (err) {
-      await client.query("ROLLBACK");
-      const locked = timesheetLockedResponse(res, err);
-      if (locked) return locked;
-      throw err;
-    } finally {
-      client.release();
-    }
+    const client_ctx = { user: req.user, teamId: req.user?.team_id };
+    const outcome = await createTimeLogs(client_ctx, rawEntries);
+    return TaskWorklogController.respond(res, req.user?.team_id, outcome);
   }
 
   // Sums task_work_log time across every descendant subtask (recursive, not just
@@ -440,172 +368,19 @@ export default class TaskWorklogController extends WorklenzControllerBase {
         );
     }
 
-    const client = await db.connect();
-    try {
-      await client.query("BEGIN");
-
-      // Lock the row first, then take oldTaskId from the locked snapshot so a
-      // concurrent move cannot leave us authorizing/auditing against a stale task_id.
-      const logRes = await client.query(
-        `SELECT twl.task_id,
-                twl.logged_by_timer,
-                twl.time_spent,
-                twl.created_at,
-                p.team_id
-         FROM task_work_log twl
-         JOIN tasks t ON t.id = twl.task_id
-         JOIN projects p ON p.id = t.project_id
-         WHERE twl.id = $1::uuid
-         FOR UPDATE;`,
-        [req.params.id]
-      );
-      const lockedLog = logRes.rows[0];
-      if (!lockedLog) {
-        await client.query("ROLLBACK");
-        return res
-          .status(404)
-          .send(new ServerResponse(false, null, "Time log was not found."));
-      }
-
-      const oldTaskId: string = lockedLog.task_id;
-      const wantsMove = Boolean(new_task_id && new_task_id !== oldTaskId);
-      let targetTaskId = oldTaskId;
-      const isTimer = Boolean(lockedLog.logged_by_timer);
-      const previousTimeSpent = lockedLog.time_spent;
-      const teamId = req.user?.team_id || access.team_id || lockedLog.team_id;
-
-      // Destination authorization must run before the UPDATE (team boundary +
-      // VIEW_PROJECT + canUserEditTask). Without this, new_task_id is an IDOR.
-      // Pass the transaction client so auth helpers do not open a second pool
-      // connection while this FOR UPDATE lock is held.
-      if (wantsMove) {
-        const moveAccess = await resolveTimeLogMoveDestinationAccess({
-          destinationTaskId: new_task_id,
-          sourceTeamId: teamId,
-          user: req.user as NonNullable<typeof req.user>,
-          client,
-        });
-        if (!moveAccess.ok) {
-          await client.query("ROLLBACK");
-          return res
-            .status(moveAccess.status)
-            .send(new ServerResponse(false, null, moveAccess.message));
-        }
-        targetTaskId = moveAccess.destination.task_id;
-      }
-
-      // Timesheet week lock on the old and the new date (a log moved between weeks touches both).
-      const weekGuard = await createWeekGuard(client, teamId);
-      await weekGuard.assertEditable(access.user_id, [lockedLog.created_at, formatted_start]);
-
-      const additions: DailyTimeEntry[] = [
-        {
-          start: formatted_start,
-          seconds: Number(seconds_spent),
-          isTimedSession: isTimer,
-        },
-      ];
-
-      const check = await checkDailyTimeLimit(
-        client,
-        teamId,
-        access.user_id, // Member whose limit applies!
-        additions,
-        [req.params.id]
-      );
-
-      if (!check.allowed) {
-        await client.query("ROLLBACK");
-        const remainingHours = Math.floor((check.remainingSeconds || 0) / 3600);
-        const remainingMins = Math.round(((check.remainingSeconds || 0) % 3600) / 60);
-        const remainingStr = `${remainingHours}h ${remainingMins}m`;
-        return res.status(400).send(
-          new ServerResponse(
-            false,
-            {
-              code: "DAILY_TIME_LIMIT_EXCEEDED",
-              day: check.exceededDay,
-              remaining_seconds: check.remainingSeconds,
-              remaining_formatted: remainingStr,
-            },
-            `Daily time limit of 24 hours exceeded for ${check.exceededDay}. You have ${remainingStr} remaining.`
-          )
-        );
-      }
-
-      const q = `
-        UPDATE task_work_log
-        SET time_spent  = $2,
-            description = $3,
-            created_at  = $4,
-            task_id = $5
-        WHERE id = $1
-        RETURNING task_id;
-      `;
-      const params = [
-        req.params.id,
+    const outcome = await updateTimeLog(
+      { user: req.user, teamId: req.user?.team_id },
+      {
+        logId: req.params.id,
         seconds_spent,
-        description || null,
+        description,
         formatted_start,
-        targetTaskId,
-      ];
-      const result = await client.query(q, params);
-      const [data] = result.rows;
-
-      // Audit trail inside the same transaction as the move/update.
-      // Store related task IDs only — never cross-project names. Activity log
-      // readers resolve labels only when they have VIEW_PROJECT on that project.
-      if (oldTaskId && data?.task_id && oldTaskId !== data.task_id) {
-        await logTimeLogActivity({
-          task_id: oldTaskId,
-          user_id: req.user?.id,
-          team_id: teamId,
-          log_type: IActivityLogChangeType.UPDATE,
-          old_value: previousTimeSpent,
-          new_value: data.task_id,
-          next_string: "moved_to",
-          client,
-        });
-        await logTimeLogActivity({
-          task_id: data.task_id,
-          user_id: req.user?.id,
-          team_id: teamId,
-          log_type: IActivityLogChangeType.UPDATE,
-          old_value: oldTaskId,
-          new_value: seconds_spent,
-          next_string: "moved_from",
-          client,
-        });
-      } else if (data?.task_id) {
-        await logTimeLogActivity({
-          task_id: data.task_id,
-          user_id: req.user?.id,
-          team_id: teamId,
-          log_type: IActivityLogChangeType.UPDATE,
-          old_value: previousTimeSpent,
-          new_value: seconds_spent,
-          client,
-        });
+        new_task_id,
+        authorId: access.user_id,
+        accessTeamId: access.team_id,
       }
-
-      await client.query("COMMIT");
-
-      // Notify the new (or same) task
-      await this.emitTaskTimeLogUpdated(req.user?.team_id, data?.task_id);
-      // If the log was moved, also notify the old task so its totals refresh
-      if (oldTaskId && oldTaskId !== data?.task_id) {
-        await this.emitTaskTimeLogUpdated(req.user?.team_id, oldTaskId);
-      }
-
-      return res.status(200).send(new ServerResponse(true, data));
-    } catch (err) {
-      await client.query("ROLLBACK");
-      const locked = timesheetLockedResponse(res, err);
-      if (locked) return locked;
-      throw err;
-    } finally {
-      client.release();
-    }
+    );
+    return TaskWorklogController.respond(res, req.user?.team_id, outcome);
   }
 
   @HandleExceptions()
@@ -636,53 +411,11 @@ export default class TaskWorklogController extends WorklenzControllerBase {
         .send(new ServerResponse(false, null, "Time log does not belong to this task."));
     }
 
-    const q = `DELETE
-               FROM task_work_log
-               WHERE id = $1
-               RETURNING task_id, time_spent;`;
-    let result;
-    const weekGuard = await createWeekGuard(db, req.user?.team_id);
-    if (weekGuard.active) {
-      // Approvals are on: read the log's date and author, check the week, then delete, in one transaction.
-      const client = await db.connect();
-      try {
-        await client.query("BEGIN");
-        const logRes = await client.query(
-          `SELECT created_at, user_id FROM task_work_log WHERE id = $1 FOR UPDATE;`,
-          [req.params.id]
-        );
-        if (logRes.rows[0]) {
-          await weekGuard.assertEditable(logRes.rows[0].user_id, [logRes.rows[0].created_at], client);
-        }
-        result = await client.query(q, [req.params.id]);
-        await client.query("COMMIT");
-      } catch (err) {
-        await client.query("ROLLBACK");
-        const locked = timesheetLockedResponse(res, err);
-        if (locked) return locked;
-        throw err;
-      } finally {
-        client.release();
-      }
-    } else {
-      result = await db.query(q, [req.params.id]);
-    }
-    const [data] = result.rows;
-
-    if (data?.task_id) {
-      await logTimeLogActivity({
-        task_id: data.task_id,
-        user_id: req.user?.id,
-        team_id: req.user?.team_id,
-        log_type: IActivityLogChangeType.DELETE,
-        old_value: data.time_spent,
-        new_value: null,
-      });
-    }
-
-    await this.emitTaskTimeLogUpdated(req.user?.team_id, data?.task_id);
-
-    return res.status(200).send(new ServerResponse(true, data));
+    const outcome = await deleteTimeLog(
+      { user: req.user, teamId: req.user?.team_id },
+      { logId: req.params.id }
+    );
+    return TaskWorklogController.respond(res, req.user?.team_id, outcome);
   }
 
   /**
@@ -700,112 +433,11 @@ export default class TaskWorklogController extends WorklenzControllerBase {
     const { seconds_spent, description, formatted_start } = req.body;
     const canEditOthers = isTeamOwner(req.user) || isTeamAdmin(req.user);
 
-    const client = await db.connect();
-    try {
-      await client.query("BEGIN");
-
-      const lockQ = `
-        SELECT twl.task_id, twl.user_id, twl.logged_by_timer, twl.time_spent, twl.created_at, p.team_id
-        FROM task_work_log AS twl
-        INNER JOIN tasks t ON t.id = twl.task_id
-        INNER JOIN projects p ON p.id = t.project_id
-        WHERE twl.id = $1
-          AND ${timeLogModifiableByUser(2, 3, 4)}
-        FOR UPDATE;
-      `;
-      const lockRes = await client.query(lockQ, [
-        req.params.id,
-        req.user?.id,
-        canEditOthers,
-        req.user?.team_id,
-      ]);
-      const originalLog = lockRes.rows[0];
-      if (!originalLog) {
-        await client.query("ROLLBACK");
-        return res.status(403).send(
-          new ServerResponse(false, null, "You can only edit your own time entries.")
-        );
-      }
-
-      // Timesheet week lock on the old and the new date, for the log's author.
-      const weekGuard = await createWeekGuard(client, req.user?.team_id || originalLog.team_id);
-      await weekGuard.assertEditable(originalLog.user_id, [originalLog.created_at, formatted_start]);
-
-      const additions: DailyTimeEntry[] = [
-        {
-          start: formatted_start,
-          seconds: Number(seconds_spent),
-          isTimedSession: Boolean(originalLog.logged_by_timer),
-        },
-      ];
-
-      const check = await checkDailyTimeLimit(
-        client,
-        req.user?.team_id || originalLog.team_id,
-        originalLog.user_id, // Member whose limit applies!
-        additions,
-        [req.params.id]
-      );
-      if (!check.allowed) {
-        await client.query("ROLLBACK");
-        const remainingHours = Math.floor((check.remainingSeconds || 0) / 3600);
-        const remainingMins = Math.round(((check.remainingSeconds || 0) % 3600) / 60);
-        const remainingStr = `${remainingHours}h ${remainingMins}m`;
-        return res.status(400).send(
-          new ServerResponse(
-            false,
-            {
-              code: "DAILY_TIME_LIMIT_EXCEEDED",
-              day: check.exceededDay,
-              remaining_seconds: check.remainingSeconds,
-              remaining_formatted: remainingStr,
-            },
-            `Daily time limit of 24 hours exceeded for ${check.exceededDay}. You have ${remainingStr} remaining.`
-          )
-        );
-      }
-
-      const q = `
-        UPDATE task_work_log AS twl
-        SET time_spent  = $2,
-            description = $3,
-            created_at  = $4
-        WHERE twl.id = $1
-        RETURNING twl.task_id;
-      `;
-      const result = await client.query(q, [
-        req.params.id,
-        seconds_spent,
-        description || null,
-        formatted_start,
-      ]);
-      const [data] = result.rows;
-
-      if (data?.task_id) {
-        await logTimeLogActivity({
-          task_id: data.task_id,
-          user_id: req.user?.id,
-          team_id: req.user?.team_id,
-          log_type: IActivityLogChangeType.UPDATE,
-          old_value: originalLog.time_spent,
-          new_value: seconds_spent,
-          client,
-        });
-      }
-
-      await client.query("COMMIT");
-
-      await this.emitTaskTimeLogUpdated(req.user?.team_id, data?.task_id);
-
-      return res.status(200).send(new ServerResponse(true, data));
-    } catch (err) {
-      await client.query("ROLLBACK");
-      const locked = timesheetLockedResponse(res, err);
-      if (locked) return locked;
-      throw err;
-    } finally {
-      client.release();
-    }
+    const outcome = await updateTimeEntry(
+      { user: req.user, teamId: req.user?.team_id },
+      { logId: req.params.id, seconds_spent, description, formatted_start, canEditOthers }
+    );
+    return TaskWorklogController.respond(res, req.user?.team_id, outcome);
   }
 
   /** Time Entries page ONLY (DELETE /task-time-log/entries/:id) — same rule as updateTimeEntry(). */
@@ -816,65 +448,11 @@ export default class TaskWorklogController extends WorklenzControllerBase {
   ): Promise<IWorkLenzResponse> {
     const canEditOthers = isTeamOwner(req.user) || isTeamAdmin(req.user);
 
-    const q = `DELETE
-               FROM task_work_log AS twl
-               WHERE twl.id = $1
-                 AND twl.task_id = $2
-                 AND ${timeLogModifiableByUser(3, 4, 5)}
-               RETURNING twl.task_id, twl.time_spent;`;
-    const params = [req.params.id, req.query.task, req.user?.id, canEditOthers, req.user?.team_id];
-    let result;
-    const weekGuard = await createWeekGuard(db, req.user?.team_id);
-    if (weekGuard.active) {
-      // Approvals are on: lock the log the caller may delete, check its week, then delete it.
-      const client = await db.connect();
-      try {
-        await client.query("BEGIN");
-        const logRes = await client.query(
-          `SELECT twl.created_at, twl.user_id
-             FROM task_work_log AS twl
-            WHERE twl.id = $1
-              AND twl.task_id = $2
-              AND ${timeLogModifiableByUser(3, 4, 5)}
-            FOR UPDATE;`,
-          params
-        );
-        if (logRes.rows[0]) {
-          await weekGuard.assertEditable(logRes.rows[0].user_id, [logRes.rows[0].created_at], client);
-        }
-        result = await client.query(q, params);
-        await client.query("COMMIT");
-      } catch (err) {
-        await client.query("ROLLBACK");
-        const locked = timesheetLockedResponse(res, err);
-        if (locked) return locked;
-        throw err;
-      } finally {
-        client.release();
-      }
-    } else {
-      result = await db.query(q, params);
-    }
-    const [data] = result.rows;
-
-    if (!data) {
-      return res.status(403).send(
-        new ServerResponse(false, null, "You can only delete your own time entries.")
-      );
-    }
-
-    await logTimeLogActivity({
-      task_id: data.task_id,
-      user_id: req.user?.id,
-      team_id: req.user?.team_id,
-      log_type: IActivityLogChangeType.DELETE,
-      old_value: data.time_spent,
-      new_value: null,
-    });
-
-    await this.emitTaskTimeLogUpdated(req.user?.team_id, data.task_id);
-
-    return res.status(200).send(new ServerResponse(true, data));
+    const outcome = await deleteTimeEntry(
+      { user: req.user, teamId: req.user?.team_id },
+      { logId: req.params.id, taskId: req.query.task as string | undefined, canEditOthers }
+    );
+    return TaskWorklogController.respond(res, req.user?.team_id, outcome);
   }
 
   /**
@@ -919,120 +497,12 @@ export default class TaskWorklogController extends WorklenzControllerBase {
     }
 
     const canEditOthers = isTeamOwner(req.user) || isTeamAdmin(req.user);
-    let taskId: string | undefined;
 
-    // Execute both writes atomically.
-    const client = await db.connect();
-    try {
-      await client.query("BEGIN");
-
-      const lockResult = await client.query(
-        `SELECT twl.task_id, twl.user_id, twl.created_at
-         FROM task_work_log AS twl
-         WHERE twl.id = $1
-           AND ${timeLogModifiableByUser(2, 3, 4)}
-         FOR UPDATE`,
-        [req.params.id, req.user?.id, canEditOthers, req.user?.team_id]
-      );
-      const originalLog = lockResult.rows[0];
-      if (!originalLog) {
-        await client.query("ROLLBACK");
-        return res.status(403).send(
-          new ServerResponse(false, null, "You can only edit your own time entries.")
-        );
-      }
-      const { task_id: originalTaskId, user_id: originalUserId } = originalLog;
-      taskId = originalTaskId;
-
-      // Timesheet week lock on the original date and both new segment dates.
-      const weekGuard = await createWeekGuard(client, req.user?.team_id);
-      await weekGuard.assertEditable(originalUserId, [
-        originalLog.created_at,
-        segment1.formatted_start,
-        segment2.formatted_start,
-      ]);
-
-      const additions: DailyTimeEntry[] = [
-        {
-          start: segment1.formatted_start,
-          seconds: Number(segment1.seconds_spent),
-          isTimedSession: false,
-        },
-        {
-          start: segment2.formatted_start,
-          seconds: Number(segment2.seconds_spent),
-          isTimedSession: false,
-        },
-      ];
-
-      const check = await checkDailyTimeLimit(
-        client,
-        req.user?.team_id as string,
-        originalUserId,
-        additions,
-        [req.params.id]
-      );
-
-      if (!check.allowed) {
-        await client.query("ROLLBACK");
-        const remainingHours = Math.floor((check.remainingSeconds || 0) / 3600);
-        const remainingMins = Math.round(((check.remainingSeconds || 0) % 3600) / 60);
-        const remainingStr = `${remainingHours}h ${remainingMins}m`;
-        return res.status(400).send(
-          new ServerResponse(
-            false,
-            {
-              code: "DAILY_TIME_LIMIT_EXCEEDED",
-              day: check.exceededDay,
-              remaining_seconds: check.remainingSeconds,
-              remaining_formatted: remainingStr,
-            },
-            `Daily time limit of 24 hours exceeded for ${check.exceededDay}. You have ${remainingStr} remaining.`
-          )
-        );
-      }
-
-      // Update segment 1 (the existing row).
-      await client.query(
-        `UPDATE task_work_log
-         SET time_spent  = $2,
-             description = $3,
-             created_at  = $4
-         WHERE id = $1;`,
-        [
-          req.params.id,
-          segment1.seconds_spent,
-          segment1.description ?? null,
-          segment1.formatted_start,
-        ]
-      );
-
-      // Insert segment 2 with the ORIGINAL user_id so ownership is preserved.
-      await client.query(
-        `INSERT INTO task_work_log (time_spent, description, task_id, user_id, created_at)
-         VALUES ($1, $2, $3, $4, $5);`,
-        [
-          segment2.seconds_spent,
-          segment1.description ?? null,  // carry the same description as segment 1
-          originalTaskId,
-          originalUserId,               // ← preserve original member's id
-          segment2.formatted_start,
-        ]
-      );
-
-      await client.query("COMMIT");
-    } catch (err) {
-      await client.query("ROLLBACK");
-      const locked = timesheetLockedResponse(res, err);
-      if (locked) return locked;
-      throw err;
-    } finally {
-      client.release();
-    }
-
-    await this.emitTaskTimeLogUpdated(req.user?.team_id, taskId);
-
-    return res.status(200).send(new ServerResponse(true, null));
+    const outcome = await splitTimeEntry(
+      { user: req.user, teamId: req.user?.team_id },
+      { logId: req.params.id, segment1, segment2, canEditOthers }
+    );
+    return TaskWorklogController.respond(res, req.user?.team_id, outcome);
   }
 
   @HandleExceptions()
