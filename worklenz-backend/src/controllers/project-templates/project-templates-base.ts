@@ -287,13 +287,13 @@ export default abstract class ProjectTemplatesControllerBase extends WorklenzCon
                                 FROM cpt_task_statuses cpts
                                 WHERE template_id = pt.id ORDER BY sort_order) rec) AS status,
                         (SELECT COALESCE(ARRAY_TO_JSON(ARRAY_AGG(ROW_TO_JSON(rec))), '[]'::JSON)
-                            FROM (SELECT name, tl.color_code
-                                FROM team_labels tl
-                                WHERE id IN (SELECT label_id
-                                            FROM cpt_task_labels ctl
-                                            WHERE task_id IN (SELECT id
-                                                                FROM cpt_tasks
-                                                                WHERE cpt_tasks.template_id = pt.id))) rec) AS labels,
+    FROM (
+        SELECT tl.name, tl.color_code
+        FROM cpt_template_labels ctl
+        JOIN team_labels tl ON tl.id = ctl.label_id
+        WHERE ctl.template_id = pt.id
+        ORDER BY LOWER(tl.name)
+    ) rec) AS labels,
                         (SELECT COALESCE(ARRAY_TO_JSON(ARRAY_AGG(ROW_TO_JSON(rec))), '[]'::JSON)
                             FROM (SELECT name,
                                         color_code
@@ -1220,7 +1220,7 @@ export default abstract class ProjectTemplatesControllerBase extends WorklenzCon
     });
   }
 
- protected static async importTemplate(body: any) {
+  protected static async importTemplate(body: any) {
     const q = `SELECT create_project($1) AS project`;
 
     const originalName = body.name;
@@ -1272,6 +1272,29 @@ export default abstract class ProjectTemplatesControllerBase extends WorklenzCon
       await db.query(q, [label.name, label.color_code, team_id]);
     }
   }
+  @HandleExceptions()
+  protected static async insertCustomTemplateLabels(
+    labels: IProjectTemplateLabel[],
+    templateId: string,
+    teamId = ""
+  ): Promise<void> {
+    if (!templateId || !teamId || !labels.length) return;
+
+    for (const label of labels) {
+      const q = `
+        INSERT INTO cpt_template_labels (template_id, label_id)
+        SELECT $1, tl.id
+        FROM team_labels tl
+        WHERE tl.team_id = $2
+          AND LOWER(TRIM(tl.name)) = LOWER(TRIM($3))
+        ORDER BY tl.id
+        LIMIT 1
+        ON CONFLICT (template_id, label_id) DO NOTHING;
+      `;
+
+      await db.query(q, [templateId, teamId, label.name]);
+    }
+  }
 
   @HandleExceptions()
   protected static async insertProjectPhases(
@@ -1304,7 +1327,7 @@ export default abstract class ProjectTemplatesControllerBase extends WorklenzCon
       for await (const status of statuses) {
         // Use status.sort_order if available, otherwise use index to maintain order
         const sortOrder = status.sort_order !== undefined ? status.sort_order : index;
-        
+
         const q = `INSERT INTO task_statuses(name, project_id, team_id, category_id, sort_order) VALUES($1, $2, $3, $4, $5);`;
         await db.query(q, [
           status.name,
@@ -1313,7 +1336,7 @@ export default abstract class ProjectTemplatesControllerBase extends WorklenzCon
           status.category_id,
           sortOrder,
         ]);
-        
+
         index++;
       }
     } catch (error) {
@@ -1899,9 +1922,9 @@ export default abstract class ProjectTemplatesControllerBase extends WorklenzCon
         task_no !== undefined && task_no !== null && Number.isFinite(Number(task_no))
           ? Number(task_no)
           : (((await db.query(
-              `SELECT COUNT(*)::int AS c FROM cpt_tasks WHERE template_id = $1;`,
-              [template_id]
-            )).rows[0]?.c as number | undefined) ?? 0) + 1;
+            `SELECT COUNT(*)::int AS c FROM cpt_tasks WHERE template_id = $1;`,
+            [template_id]
+          )).rows[0]?.c as number | undefined) ?? 0) + 1;
 
       const result = await db.query(q, [
         name,
@@ -2628,9 +2651,9 @@ export default abstract class ProjectTemplatesControllerBase extends WorklenzCon
           column.configuration.label_position,
           column.configuration.expression,
           column.configuration.first_numeric_column_key ||
-            column.configuration.first_numeric_column_id,
+          column.configuration.first_numeric_column_id,
           column.configuration.second_numeric_column_key ||
-            column.configuration.second_numeric_column_id,
+          column.configuration.second_numeric_column_id,
         ]);
       }
 
@@ -2693,8 +2716,8 @@ export default abstract class ProjectTemplatesControllerBase extends WorklenzCon
 
       const resolvedTaskNo =
         task.task_no !== undefined &&
-        task.task_no !== null &&
-        Number.isFinite(Number(task.task_no))
+          task.task_no !== null &&
+          Number.isFinite(Number(task.task_no))
           ? Number(task.task_no)
           : index + 1;
 
@@ -2816,6 +2839,10 @@ export default abstract class ProjectTemplatesControllerBase extends WorklenzCon
     templateId: string
   ): Promise<void> {
     await db.query(
+      `DELETE FROM cpt_template_labels WHERE template_id = $1;`,
+      [templateId]
+    );
+    await db.query(
       `UPDATE cpt_tasks SET schedule_id = NULL WHERE template_id = $1;`,
       [templateId]
     );
@@ -2895,6 +2922,7 @@ export default abstract class ProjectTemplatesControllerBase extends WorklenzCon
 
     if (labels.length) {
       await this.insertTeamLabels(labels, teamId);
+      await this.insertCustomTemplateLabels(labels, templateId, teamId);
     }
     if (phases.length) {
       await this.insertCustomTemplatePhases(
