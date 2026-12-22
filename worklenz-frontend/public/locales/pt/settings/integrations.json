@@ -31,6 +31,7 @@
     "manageRepositories": "Gerenciar repositórios do projeto",
     "githubSoftwareOnly": "Disponível para projetos de software",
     "title": "Central de integrações",
+    "betaTag": "BETA",
     "searchPlaceholder": "Pesquisar integrações",
     "categoryLabel": "Categoria de integração",
     "allCategories": "Todas",
