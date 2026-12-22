@@ -22,7 +22,7 @@ export function getDefaultTimezone(env: Record<string, string | undefined> = pro
   return isValidTimezone(configured) ? configured : "UTC";
 }
 
-async function resolveMemberTimezone(
+export async function resolveMemberTimezone(
   client: Queryable,
   userId: string,
   env: Record<string, string | undefined>
@@ -39,7 +39,7 @@ async function resolveMemberTimezone(
 }
 
 /** A guest in every one of the person's active teams in the org. No active team means not a guest. */
-async function isGuestEverywhere(client: Queryable, userId: string, orgId: string): Promise<boolean> {
+export async function isGuestEverywhere(client: Queryable, userId: string, orgId: string): Promise<boolean> {
   const result = await client.query(
     `SELECT COUNT(*)::int AS active_teams, COUNT(*) FILTER (WHERE tm.is_guest)::int AS guest_teams
        FROM team_members tm

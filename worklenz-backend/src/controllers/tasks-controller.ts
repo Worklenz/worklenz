@@ -5,6 +5,15 @@ import { IWorkLenzRequest } from "../interfaces/worklenz-request";
 import { IWorkLenzResponse } from "../interfaces/worklenz-response";
 
 import db from "../config/db";
+import { createWeekGuard, recordLogsDeleted, timesheetsOnColumn } from "../services/timesheets/write-guard.service";
+
+// Time logs of these tasks and all their subtasks (a task delete cascades to subtasks and their logs).
+const LOGS_OF_TASK_TREE = `twl.task_id IN (
+        WITH RECURSIVE doomed_tasks AS (
+          SELECT id FROM tasks WHERE id = ANY($1::uuid[])
+          UNION ALL
+          SELECT c.id FROM tasks c JOIN doomed_tasks d ON c.parent_task_id = d.id
+        ) SELECT id FROM doomed_tasks)`;
 
 import { ServerResponse } from "../models/server-response";
 import { S3_URL, TASK_STATUS_COLOR_ALPHA, UNMAPPED } from "../shared/constants";
@@ -952,7 +961,7 @@ export default class TasksController extends TasksControllerBase {
 
     // First, get task details before deletion to log the activity
     const taskDetailsQuery = `
-      SELECT t.id, t.project_id, p.team_id, t.name
+      SELECT t.id, t.project_id, p.team_id, t.name, ${timesheetsOnColumn("p.team_id")}
       FROM tasks t
       INNER JOIN projects p ON t.project_id = p.id
       WHERE t.id = $1;
@@ -978,6 +987,11 @@ export default class TasksController extends TasksControllerBase {
       old_value: taskDetails.name,
       new_value: null,
     };
+
+    // Deleting a task also deletes its time logs. That is allowed even in a Submitted or Approved
+    // week, but the loss is recorded on the timesheet first. Does nothing when approvals are off.
+    const weekGuard = await createWeekGuard(db, taskDetails.team_id, { known: taskDetails.timesheets_on === true });
+    if (weekGuard.active) await recordLogsDeleted(db, LOGS_OF_TASK_TREE, [[taskId]], userId);
 
     // Now delete the task
     const q = `DELETE
@@ -1251,13 +1265,17 @@ export default class TasksController extends TasksControllerBase {
 
     // Step 1: fetch task details BEFORE deleting (task row won't exist after delete)
     const detailsQ = `
-      SELECT t.id, t.name, t.project_id, p.team_id
+      SELECT t.id, t.name, t.project_id, p.team_id, ${timesheetsOnColumn("p.team_id")}
       FROM tasks t
       INNER JOIN projects p ON t.project_id = p.id
       WHERE t.id = ANY($1::uuid[]);
     `;
     const detailsResult = await db.query(detailsQ, [taskIds]);
     const taskDetailsList = detailsResult.rows;
+
+    // Step 1b: logs that are about to be deleted with these tasks (allowed, but recorded on the timesheet)
+    const weekGuard = await createWeekGuard(db, req.user?.team_id, { known: taskDetailsList.some((t: { timesheets_on?: boolean }) => t.timesheets_on === true) });
+    if (weekGuard.active) await recordLogsDeleted(db, LOGS_OF_TASK_TREE, [taskIds], userId);
 
     // Step 2: delete the tasks via Postgres function
     const bodyWithUser = {

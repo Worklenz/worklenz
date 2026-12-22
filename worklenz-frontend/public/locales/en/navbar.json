@@ -90,7 +90,8 @@
     "dailyLimitExceededDesc": "Total logged time cannot exceed 24 hours per day. This timer ran for {{elapsed}}, but you only have {{remaining}} remaining for {{day}}.",
     "logRemainingAllowance": "Log Remaining ({{remaining}})",
     "discardTimer": "Discard Timer",
-    "keepRunning": "Keep Running"
+    "keepRunning": "Keep Running",
+    "timesheetLocked": "This week is submitted or approved, so this timer cannot be saved into it. The timer is still running."
   },
   "ownerRole": "Owner",
   "adminRole": "Admin",

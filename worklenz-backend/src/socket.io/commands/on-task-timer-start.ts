@@ -5,6 +5,7 @@ import db from "../../config/db";
 import {SocketEvents} from "../events";
 
 import {getLoggedInUserIdFromSocket, log_error, notifyProjectUpdates} from "../util";
+import {createWeekGuard, timesheetsOnColumn, TimesheetLockedError} from "../../services/timesheets/write-guard.service";
 
 export async function on_task_timer_start(_io: Server, socket: Socket, data?: string) {
   try {
@@ -23,7 +24,7 @@ export async function on_task_timer_start(_io: Server, socket: Socket, data?: st
 
     // Check if task's project has a start date in the future
     const projectCheck = await db.query(
-      `SELECT p.start_date,
+      `SELECT p.start_date, p.team_id, ${timesheetsOnColumn("p.team_id")},
               COALESCE((SELECT tz.name FROM timezones tz WHERE tz.id = u.timezone_id), 'UTC') AS timezone
        FROM tasks t
        INNER JOIN projects p ON p.id = t.project_id
@@ -53,6 +54,31 @@ export async function on_task_timer_start(_io: Server, socket: Socket, data?: st
         });
         return;
       }
+    }
+
+    // Timesheet week lock: a timer cannot start while the current week is Submitted or locked.
+    // Does nothing (and runs one lookup) when approvals are off for the org.
+    try {
+      const weekGuard = await createWeekGuard(db, projectRow?.team_id, {known: projectRow?.timesheets_on === true});
+      await weekGuard.assertEditable(userId, [new Date()]);
+    } catch (lockError) {
+      if (!(lockError instanceof TimesheetLockedError)) throw lockError;
+      // Same reply shape as the project start-date refusal: the client rolls the timer back and shows the message.
+      socket.emit(SocketEvents.TASK_TIMER_STOP.toString(), {
+        id: body.task_id,
+        task_id: body.task_id,
+        parent_task: body.parent_task,
+      });
+      socket.emit("timer-error", {
+        id: body.task_id,
+        task_id: body.task_id,
+        code: lockError.code,
+        status: lockError.statusCode,
+        weekStart: lockError.weekStart,
+        error: lockError.message,
+        message: lockError.message,
+      });
+      return;
     }
 
     const q = `

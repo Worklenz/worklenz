@@ -48,6 +48,7 @@ import {
   importTaskAttachments as importTaskAttachmentsHelper,
   importTaskComments as importTaskCommentsHelper,
   importTaskWorklogs as importTaskWorklogsHelper,
+  SkippedLockedWorklog,
 } from "./imports/commit-helpers";
 
 // Re-exported for backward compatibility — other modules (controllers, the
@@ -1233,8 +1234,10 @@ class ImportsService {
           },
         );
 
+      // Worklogs in a locked timesheet week are skipped and listed (only reported when there are any).
+      const skippedLockedWorklogs: SkippedLockedWorklog[] = [];
       const importTaskWorklogs = (taskId: string, raw: unknown) =>
-        importTaskWorklogsHelper(client, taskId, raw, job.created_by).then(
+        importTaskWorklogsHelper(client, taskId, raw, job.created_by, skippedLockedWorklogs).then(
           (count) => {
             importStats.worklogs += count;
           },
@@ -1458,7 +1461,9 @@ class ImportsService {
       await this.appendLog(jobId, "info", "Commit pipeline executed", {
         stats,
         created: createdTasks.length,
-        imported: importStats,
+        imported: skippedLockedWorklogs.length
+          ? { ...importStats, skippedLocked: skippedLockedWorklogs }
+          : importStats,
         options: {
           importMembers: shouldImportMembers,
           importAttachments: shouldImportAttachments,

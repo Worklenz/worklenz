@@ -14,6 +14,7 @@ export const DEFAULT_TIMESHEET_SETTINGS: TimesheetSettings = {
   weeklyHours: null,
   countTimeOff: true,
   strictSubmit: false,
+  lockApproved: true,
 };
 
 const toNumberOrNull = (value: unknown): number | null => (value == null ? null : Number(value));
@@ -21,7 +22,7 @@ const toNumberOrNull = (value: unknown): number | null => (value == null ? null 
 /** The one way timesheet code reads org settings. */
 export async function getTimesheetSettings(orgId: string, client: Queryable = db): Promise<TimesheetSettings> {
   const result = await client.query(
-    `SELECT enabled, approvals_enabled_at, week_start_day, weekly_hours, count_time_off, strict_submit
+    `SELECT enabled, approvals_enabled_at, week_start_day, weekly_hours, count_time_off, strict_submit, lock_approved
        FROM timesheet_settings
       WHERE organization_id = $1`,
     [orgId]
@@ -35,6 +36,7 @@ export async function getTimesheetSettings(orgId: string, client: Queryable = db
     weeklyHours: toNumberOrNull(row.weekly_hours),
     countTimeOff: row.count_time_off !== false,
     strictSubmit: row.strict_submit === true,
+    lockApproved: row.lock_approved !== false,
   };
 }
 

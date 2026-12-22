@@ -9,6 +9,7 @@ import {DailyTimeEntry} from "../../shared/daily-time-limit";
 import {logTimeLogActivity} from "../../services/activity-logs/activity-logs.service";
 import {IActivityLogChangeType} from "../../services/activity-logs/interfaces";
 import {IO} from "../../shared/io";
+import {createWeekGuard, timesheetsOnColumn, TimesheetLockedError} from "../../services/timesheets/write-guard.service";
 
 export async function on_task_timer_stop(_io: Server, socket: Socket, data?: string) {
   let client: PoolClient | null = null;
@@ -57,7 +58,8 @@ export async function on_task_timer_stop(_io: Server, socket: Socket, data?: str
                  )::INTERVAL),
                  0
                )::int AS time_spent,
-               p.team_id
+               p.team_id,
+               ${timesheetsOnColumn("p.team_id")}
         FROM task_timers tt
         JOIN tasks t ON t.id = tt.task_id
         JOIN projects p ON p.id = t.project_id
@@ -95,10 +97,36 @@ export async function on_task_timer_stop(_io: Server, socket: Socket, data?: str
         return;
       }
 
+      // "Save to today": the member chose to log the duration dated now instead of the timer's start.
+      const saveToday = body.save_today === true;
+      const logStart: Date | string = saveToday ? new Date() : timerRow.start_time;
+
+      // Timesheet week lock, against the timer's start date (or now for save-to-today). The timer is
+      // kept, so the member can save it to today. Does nothing when approvals are off for the org.
+      try {
+        const weekGuard = await createWeekGuard(transactionClient, timerRow.team_id, {known: timerRow.timesheets_on === true});
+        await weekGuard.assertEditable(userId, [logStart]);
+      } catch (lockError) {
+        if (!(lockError instanceof TimesheetLockedError)) throw lockError;
+        await transactionClient.query("ROLLBACK");
+        socket.emit(SocketEvents.TASK_TIMER_STOP.toString(), {
+          id: body.task_id,
+          task_id: body.task_id,
+          parent_task: body.parent_task,
+          code: lockError.code,
+          status: lockError.statusCode,
+          timesheetStatus: lockError.timesheetStatus,
+          weekStart: lockError.weekStart,
+          canSaveToday: !saveToday,
+          message: lockError.message,
+        });
+        return;
+      }
+
       // Check daily time limit for the timed session
       const additions: DailyTimeEntry[] = [
         {
-          start: timerRow.start_time,
+          start: logStart,
           seconds: secondsToLog,
           isTimedSession: true,
         },
@@ -138,7 +166,7 @@ export async function on_task_timer_stop(_io: Server, socket: Socket, data?: str
         INSERT INTO task_work_log (time_spent, task_id, user_id, logged_by_timer, created_at)
         VALUES ($1, $2, $3, TRUE, $4);
       `;
-      await transactionClient.query(insertQuery, [secondsToLog, body.task_id, userId, timerRow.start_time]);
+      await transactionClient.query(insertQuery, [secondsToLog, body.task_id, userId, logStart]);
 
       // Delete the timer
       const deleteQuery = `DELETE FROM task_timers WHERE user_id = $1 AND task_id = $2;`;

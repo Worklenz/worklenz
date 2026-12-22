@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Button, Typography } from '@/shared/antd-imports';
+import { Button, Typography, message } from '@/shared/antd-imports';
 import { PlayCircleFilled } from '@/shared/antd-imports';
 import { colors } from '@/styles/colors';
 import { useSocket } from '@/socket/socketContext';
@@ -134,6 +134,17 @@ const NavbarTimer: React.FC<NavbarTimerProps> = ({
         const parsed = typeof data === 'string' ? JSON.parse(data) : data;
         const targetId = parsed?.task_id || parsed?.id;
         if (targetId === taskId) {
+          // The week is submitted or approved: the server kept the timer running, so keep it running here too.
+          if (parsed?.code === 'TIMESHEET_LOCKED') {
+            message.error({
+              content: t('timerButton.timesheetLocked', {
+                defaultValue:
+                  'This week is submitted or approved, so this timer cannot be saved into it. The timer is still running.',
+              }),
+              key: `timer-locked-${taskId}`,
+            });
+            return;
+          }
           if (parsed?.over_limit) {
             setLocalRunning(true);
             if (parsed.start_time) {

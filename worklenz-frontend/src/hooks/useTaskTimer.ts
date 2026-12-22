@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { message, Modal } from '@/shared/antd-imports';
+import i18next from 'i18next';
 import { buildTimeString } from '@/utils/timeUtils';
 import { useSocket } from '@/socket/socketContext';
 import { SocketEvents } from '@/shared/socket-events';
@@ -127,6 +128,17 @@ export const useTaskTimer = (taskId: string, initialStartTime: number | null) =>
         const parsed = typeof data === 'string' ? JSON.parse(data) : data;
         const targetId = parsed?.task_id || parsed?.id;
         if (targetId === taskId) {
+          // The week is submitted or approved: the server kept the timer running, so keep it running here too.
+          if (parsed?.code === 'TIMESHEET_LOCKED') {
+            message.error({
+              content: i18next.t('navbar:timerButton.timesheetLocked', {
+                defaultValue:
+                  'This week is submitted or approved, so this timer cannot be saved into it. The timer is still running.',
+              }),
+              key: `timer-locked-${taskId}`,
+            });
+            return;
+          }
           if (parsed?.over_limit) {
             setLocalStarted(true);
             if (parsed.start_time) {

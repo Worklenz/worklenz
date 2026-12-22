@@ -28,6 +28,13 @@ import { logTimeLogActivity } from "../services/activity-logs/activity-logs.serv
 import { IActivityLogChangeType } from "../services/activity-logs/interfaces";
 import { checkProjectRolePermission } from "../shared/project-role-permissions";
 import { PROJECT_ROLE_PERMISSIONS } from "../shared/organization-permissions";
+import { createWeekGuard, TimesheetLockedError } from "../services/timesheets/write-guard.service";
+
+/** The 409 for a write into a Submitted (or locked Approved) week. Null for any other error. */
+const timesheetLockedResponse = (res: IWorkLenzResponse, err: unknown): IWorkLenzResponse | null =>
+  err instanceof TimesheetLockedError
+    ? res.status(409).send(new ServerResponse(false, err.toBody(), err.message))
+    : null;
 
 type GroupByDimension = "member" | "client" | "project";
 
@@ -234,6 +241,10 @@ export default class TaskWorklogController extends WorklenzControllerBase {
     try {
       await client.query("BEGIN");
 
+      // Timesheet week lock: runs before the daily-limit check, and does nothing when approvals are off.
+      const weekGuard = await createWeekGuard(client, req.user?.team_id);
+      await weekGuard.assertEditable(req.user?.id as string, rawEntries.map(e => e.formatted_start));
+
       const check = await checkDailyTimeLimit(
         client,
         req.user?.team_id as string,
@@ -303,6 +314,8 @@ export default class TaskWorklogController extends WorklenzControllerBase {
       return res.status(200).send(new ServerResponse(true, inserted.length === 1 ? inserted[0] : inserted));
     } catch (err) {
       await client.query("ROLLBACK");
+      const locked = timesheetLockedResponse(res, err);
+      if (locked) return locked;
       throw err;
     } finally {
       client.release();
@@ -437,6 +450,7 @@ export default class TaskWorklogController extends WorklenzControllerBase {
         `SELECT twl.task_id,
                 twl.logged_by_timer,
                 twl.time_spent,
+                twl.created_at,
                 p.team_id
          FROM task_work_log twl
          JOIN tasks t ON t.id = twl.task_id
@@ -479,6 +493,10 @@ export default class TaskWorklogController extends WorklenzControllerBase {
         }
         targetTaskId = moveAccess.destination.task_id;
       }
+
+      // Timesheet week lock on the old and the new date (a log moved between weeks touches both).
+      const weekGuard = await createWeekGuard(client, teamId);
+      await weekGuard.assertEditable(access.user_id, [lockedLog.created_at, formatted_start]);
 
       const additions: DailyTimeEntry[] = [
         {
@@ -582,6 +600,8 @@ export default class TaskWorklogController extends WorklenzControllerBase {
       return res.status(200).send(new ServerResponse(true, data));
     } catch (err) {
       await client.query("ROLLBACK");
+      const locked = timesheetLockedResponse(res, err);
+      if (locked) return locked;
       throw err;
     } finally {
       client.release();
@@ -620,7 +640,33 @@ export default class TaskWorklogController extends WorklenzControllerBase {
                FROM task_work_log
                WHERE id = $1
                RETURNING task_id, time_spent;`;
-    const result = await db.query(q, [req.params.id]);
+    let result;
+    const weekGuard = await createWeekGuard(db, req.user?.team_id);
+    if (weekGuard.active) {
+      // Approvals are on: read the log's date and author, check the week, then delete, in one transaction.
+      const client = await db.connect();
+      try {
+        await client.query("BEGIN");
+        const logRes = await client.query(
+          `SELECT created_at, user_id FROM task_work_log WHERE id = $1 FOR UPDATE;`,
+          [req.params.id]
+        );
+        if (logRes.rows[0]) {
+          await weekGuard.assertEditable(logRes.rows[0].user_id, [logRes.rows[0].created_at], client);
+        }
+        result = await client.query(q, [req.params.id]);
+        await client.query("COMMIT");
+      } catch (err) {
+        await client.query("ROLLBACK");
+        const locked = timesheetLockedResponse(res, err);
+        if (locked) return locked;
+        throw err;
+      } finally {
+        client.release();
+      }
+    } else {
+      result = await db.query(q, [req.params.id]);
+    }
     const [data] = result.rows;
 
     if (data?.task_id) {
@@ -659,7 +705,7 @@ export default class TaskWorklogController extends WorklenzControllerBase {
       await client.query("BEGIN");
 
       const lockQ = `
-        SELECT twl.task_id, twl.user_id, twl.logged_by_timer, twl.time_spent, p.team_id
+        SELECT twl.task_id, twl.user_id, twl.logged_by_timer, twl.time_spent, twl.created_at, p.team_id
         FROM task_work_log AS twl
         INNER JOIN tasks t ON t.id = twl.task_id
         INNER JOIN projects p ON p.id = t.project_id
@@ -680,6 +726,10 @@ export default class TaskWorklogController extends WorklenzControllerBase {
           new ServerResponse(false, null, "You can only edit your own time entries.")
         );
       }
+
+      // Timesheet week lock on the old and the new date, for the log's author.
+      const weekGuard = await createWeekGuard(client, req.user?.team_id || originalLog.team_id);
+      await weekGuard.assertEditable(originalLog.user_id, [originalLog.created_at, formatted_start]);
 
       const additions: DailyTimeEntry[] = [
         {
@@ -750,6 +800,8 @@ export default class TaskWorklogController extends WorklenzControllerBase {
       return res.status(200).send(new ServerResponse(true, data));
     } catch (err) {
       await client.query("ROLLBACK");
+      const locked = timesheetLockedResponse(res, err);
+      if (locked) return locked;
       throw err;
     } finally {
       client.release();
@@ -770,13 +822,39 @@ export default class TaskWorklogController extends WorklenzControllerBase {
                  AND twl.task_id = $2
                  AND ${timeLogModifiableByUser(3, 4, 5)}
                RETURNING twl.task_id, twl.time_spent;`;
-    const result = await db.query(q, [
-      req.params.id,
-      req.query.task,
-      req.user?.id,
-      canEditOthers,
-      req.user?.team_id,
-    ]);
+    const params = [req.params.id, req.query.task, req.user?.id, canEditOthers, req.user?.team_id];
+    let result;
+    const weekGuard = await createWeekGuard(db, req.user?.team_id);
+    if (weekGuard.active) {
+      // Approvals are on: lock the log the caller may delete, check its week, then delete it.
+      const client = await db.connect();
+      try {
+        await client.query("BEGIN");
+        const logRes = await client.query(
+          `SELECT twl.created_at, twl.user_id
+             FROM task_work_log AS twl
+            WHERE twl.id = $1
+              AND twl.task_id = $2
+              AND ${timeLogModifiableByUser(3, 4, 5)}
+            FOR UPDATE;`,
+          params
+        );
+        if (logRes.rows[0]) {
+          await weekGuard.assertEditable(logRes.rows[0].user_id, [logRes.rows[0].created_at], client);
+        }
+        result = await client.query(q, params);
+        await client.query("COMMIT");
+      } catch (err) {
+        await client.query("ROLLBACK");
+        const locked = timesheetLockedResponse(res, err);
+        if (locked) return locked;
+        throw err;
+      } finally {
+        client.release();
+      }
+    } else {
+      result = await db.query(q, params);
+    }
     const [data] = result.rows;
 
     if (!data) {
@@ -849,7 +927,7 @@ export default class TaskWorklogController extends WorklenzControllerBase {
       await client.query("BEGIN");
 
       const lockResult = await client.query(
-        `SELECT twl.task_id, twl.user_id
+        `SELECT twl.task_id, twl.user_id, twl.created_at
          FROM task_work_log AS twl
          WHERE twl.id = $1
            AND ${timeLogModifiableByUser(2, 3, 4)}
@@ -865,6 +943,14 @@ export default class TaskWorklogController extends WorklenzControllerBase {
       }
       const { task_id: originalTaskId, user_id: originalUserId } = originalLog;
       taskId = originalTaskId;
+
+      // Timesheet week lock on the original date and both new segment dates.
+      const weekGuard = await createWeekGuard(client, req.user?.team_id);
+      await weekGuard.assertEditable(originalUserId, [
+        originalLog.created_at,
+        segment1.formatted_start,
+        segment2.formatted_start,
+      ]);
 
       const additions: DailyTimeEntry[] = [
         {
@@ -937,6 +1023,8 @@ export default class TaskWorklogController extends WorklenzControllerBase {
       await client.query("COMMIT");
     } catch (err) {
       await client.query("ROLLBACK");
+      const locked = timesheetLockedResponse(res, err);
+      if (locked) return locked;
       throw err;
     } finally {
       client.release();

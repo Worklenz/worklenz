@@ -3,6 +3,7 @@ import {IWorkLenzResponse} from "../../interfaces/worklenz-response";
 import {ServerResponse} from "../../models/server-response";
 import HandleExceptions from "../../decorators/handle-exceptions";
 import db from "../../config/db";
+import { createWeekGuard, recordLogsDeleted, timesheetsOnColumn } from "../../services/timesheets/write-guard.service";
 import WorklenzControllerBase from "../worklenz-controller-base";
 import {LOG_DESCRIPTIONS, LOG_I18N_KEYS} from "../../shared/constants";
 import {generateProjectKey} from "../../utils/generate-project-key";
@@ -488,7 +489,7 @@ export default class ProjectsManageController extends WorklenzControllerBase {
   @HandleExceptions()
   public static async deleteById(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
     // Get project details before deletion for logging
-    const getProjectQ = `SELECT name, color_code FROM projects WHERE id = $1 AND team_id = $2`;
+    const getProjectQ = `SELECT name, color_code, ${timesheetsOnColumn("projects.team_id")} FROM projects WHERE id = $1 AND team_id = $2`;
     const projectResult = await db.query(getProjectQ, [req.params.id, req.user?.team_id || null]);
     
     if (projectResult.rows.length === 0) {
@@ -516,6 +517,11 @@ export default class ProjectsManageController extends WorklenzControllerBase {
         description: `Deleted project "${project.name}"`,
       });
     }
+
+    // Deleting a project deletes its tasks' time logs. Allowed even in a Submitted or Approved week,
+    // but the loss is recorded on the timesheet first. Does nothing when approvals are off.
+    const weekGuard = await createWeekGuard(db, req.user?.team_id, { known: project.timesheets_on === true });
+    if (weekGuard.active) await recordLogsDeleted(db, "p.id = $1", [req.params.id], req.user?.id || null);
 
     // Explicitly delete all tasks first to avoid FK constraint errors on
     // databases where ON DELETE CASCADE may not have been applied yet.

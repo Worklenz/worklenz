@@ -12,6 +12,8 @@ export interface TimesheetSettings {
   weeklyHours: number | null;
   countTimeOff: boolean;
   strictSubmit: boolean;
+  /** When false, approved weeks stay editable. Submitted weeks are always locked. */
+  lockApproved: boolean;
 }
 
 export interface TimesheetMemberSettings {

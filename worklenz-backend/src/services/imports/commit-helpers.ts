@@ -16,6 +16,7 @@ import {
   safeDate,
 } from "./value-utils";
 import { canWriteDailyTime } from "../daily-time-limit.service";
+import { createWeekGuard, timesheetsOnColumn, TimesheetLockedError } from "../timesheets/write-guard.service";
 
 /** Imports Jira comments attached to a staged task's raw payload. Returns the number of comments inserted. */
 export const importTaskComments = async (
@@ -89,12 +90,25 @@ export const importTaskComments = async (
   return imported;
 };
 
-/** Imports Jira worklogs attached to a staged task's raw payload. Returns the number of worklogs inserted. */
+/** A worklog that was not imported because its week is Submitted (or locked Approved) on a timesheet. */
+export interface SkippedLockedWorklog {
+  taskId: string;
+  loggedAt: string;
+  seconds: number;
+  weekStart: string;
+  status: string;
+}
+
+/**
+ * Imports Jira worklogs attached to a staged task's raw payload. Returns the number of worklogs inserted.
+ * Worklogs dated in a locked timesheet week are skipped; pass `skippedLocked` to collect them.
+ */
 export const importTaskWorklogs = async (
   client: PoolClient,
   taskId: string,
   raw: unknown,
   createdByUserId: string,
+  skippedLocked?: SkippedLockedWorklog[],
 ): Promise<number> => {
   const worklogs = parseImportedArray<ImportedJiraWorklog>(
     raw,
@@ -103,19 +117,39 @@ export const importTaskWorklogs = async (
   let imported = 0;
 
   let teamId: string | undefined;
+  let timesheetsOn = false;
   if (worklogs.length > 0 && createdByUserId) {
     const taskLookup = await client.query(
-      `SELECT p.team_id FROM tasks t JOIN projects p ON p.id = t.project_id WHERE t.id = $1 LIMIT 1;`,
+      `SELECT p.team_id, ${timesheetsOnColumn("p.team_id")} FROM tasks t JOIN projects p ON p.id = t.project_id WHERE t.id = $1 LIMIT 1;`,
       [taskId]
     );
     teamId = taskLookup.rows[0]?.team_id;
+    timesheetsOn = taskLookup.rows[0]?.timesheets_on === true;
   }
+  // Does nothing (no further queries) when approvals are off for the org.
+  const weekGuard = teamId && createdByUserId ? await createWeekGuard(client, teamId, { known: timesheetsOn }) : null;
 
   for (const worklog of worklogs) {
     const seconds = Math.max(0, Number(worklog?.timeSpentSeconds || 0));
     if (!seconds) continue;
 
     const loggedAt = safeDate(worklog?.started || worklog?.created || null);
+
+    if (weekGuard?.active) {
+      try {
+        await weekGuard.assertEditable(createdByUserId, [loggedAt || new Date()]);
+      } catch (lockError) {
+        if (!(lockError instanceof TimesheetLockedError)) throw lockError;
+        skippedLocked?.push({
+          taskId,
+          loggedAt: (loggedAt || new Date()).toISOString(),
+          seconds,
+          weekStart: lockError.weekStart,
+          status: lockError.timesheetStatus,
+        });
+        continue;
+      }
+    }
 
     if (teamId && createdByUserId) {
       const allowed = await canWriteDailyTime(
