@@ -666,6 +666,10 @@ const PlannerAddTaskModal = ({ open, defaultDate, defaultMemberId, onClose }: Pl
     </Tooltip>
   );
 })}
+            </div>
+          </Form.Item>
+        </Form>
+      </Modal>
 
       {selectedProjectId && (
         <InviteProjectMembers
