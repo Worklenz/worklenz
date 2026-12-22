@@ -571,7 +571,7 @@ const HomeAddTaskModal = ({ open, defaultDate, defaultProjectId, onClose, onTask
       </Form>
     </Modal>
     {/* Opens via the same global state.projectMemberReducer.isDrawerOpen flag as the
-        instance rendered in project-view.tsx — safe as long as Home and a project's own
+        instance rendered in ProjectView.tsx — safe as long as Home and a project's own
         view page stay on mutually exclusive routes. */}
     {selectedProjectId && (
       <InviteProjectMembers

@@ -56,7 +56,7 @@ import { ITaskStatusCreateRequest } from '@/types/tasks/task-status-create-reque
 import { DEFAULT_TASK_NAME } from '@/shared/constants';
 import { SocketEvents } from '@/shared/socket-events';
 import { useResizablePanel } from './hooks/useResizablePanel';
-import { GanttProvider } from './context/gantt-context';
+import { GanttProvider } from './context/GanttContext';
 import './gantt-styles.css';
 import './components/gantt-task-list/gantt-task-list-resize.css';
 

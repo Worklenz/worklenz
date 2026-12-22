@@ -518,7 +518,7 @@ const ProjectList: React.FC = () => {
     (projectId?: string) => {
       if (!hasPrefetchedProjectView.current) {
         hasPrefetchedProjectView.current = true;
-        import('@/pages/projects/projectView/project-view').catch(() => {});
+        import('@/pages/projects/projectView/ProjectView').catch(() => {});
       }
 
       if (projectMetadataPrefetchTimer.current) {

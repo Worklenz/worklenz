@@ -661,7 +661,7 @@ export const CreateProjectModal = ({
       // openProjectSettingsModal() directly: this component is reachable from
       // routes that don't mount <ProjectSettingsModal/> (e.g. the navbar's
       // global QuickActionButton, present on every authenticated route via
-      // AppShellLayout). project-view-header.tsx always mounts the modal, so
+      // AppShellLayout). ProjectViewHeader.tsx always mounts the modal, so
       // routing there first guarantees `open_settings=1` has somewhere to
       // open into instead of silently no-oping and leaving Redux state
       // pointed at a modal nothing is rendering.
