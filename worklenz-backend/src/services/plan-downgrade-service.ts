@@ -176,6 +176,12 @@ async function getOrgActiveNonGuestMembers(
      LEFT JOIN roles r ON r.id = tm.role_id
      WHERE t.user_id = $1
        AND tm.active IS TRUE
+       AND tm.user_id IS NOT NULL
+       AND NOT EXISTS (
+         SELECT 1
+         FROM email_invitations ei_pending
+         WHERE ei_pending.team_member_id = tm.id
+       )
        AND NOT EXISTS (
          SELECT 1
          FROM project_members pm_guest
