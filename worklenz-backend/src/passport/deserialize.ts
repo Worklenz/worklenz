@@ -1,6 +1,8 @@
 import moment from "moment";
 import db from "../config/db";
 import {reevaluateDowngradeAfterInvitationAccepted} from "../services/plan-downgrade-service";
+import {isRestrictedInTeam} from "../middlewares/read-only-member-middleware";
+import {log_error} from "../shared/utils";
 import {IDeserializeCallback} from "../interfaces/deserialize-callback";
 import {IPassportSession} from "../interfaces/passport-session";
 import {resolveEntitlements, runShadowComparison} from "../shared/entitlements";
@@ -16,12 +18,18 @@ async function setLastActive(id: string) {
   }
 }
 
-async function clearEmailInvitations(email: string, teamId: string) {
+/**
+ * Consumes the user's pending invitation to the workspace they are in and re-evaluates the
+ * organization's seats. Resolves to true when an invitation was consumed. Never rejects.
+ */
+async function clearEmailInvitations(email: string, teamId: string): Promise<boolean> {
   try {
     const removed = await db.query("DELETE FROM email_invitations WHERE email = $1 AND team_id = $2;", [email, teamId]);
-    if (removed.rowCount) void reevaluateDowngradeAfterInvitationAccepted(teamId);
+    if (!removed.rowCount) return false;
+    await reevaluateDowngradeAfterInvitationAccepted(teamId);
+    return true;
   } catch (error) {
-    // ignored
+    return false;
   }
 }
 
@@ -73,6 +81,9 @@ async function loadSession(user: { id: string | null }, done: IDeserializeCallba
         // short in every downstream check that reads req.user.
 
         data.user.is_member = !!data.user.team_member_id;
+        // Only the workspace the user is really in; a session built for another one changes nothing.
+        // Started now so it overlaps the queries below, and awaited before the session is returned.
+        const consumingInvitation = !teamId ? clearEmailInvitations(data.user.email, data.user.team_id) : null;
         const passwordResult = await db.query(
           "SELECT (password IS NOT NULL AND btrim(password) <> '') AS has_password FROM users WHERE id = $1;",
           [data.user.id]
@@ -110,8 +121,18 @@ async function loadSession(user: { id: string | null }, done: IDeserializeCallba
         data.user.deployment_mode = getDeploymentMode();
 
         void setLastActive(data.user.id);
-        // Only the workspace the user is really in; a session built for another one changes nothing.
-        if (!teamId) void clearEmailInvitations(data.user.email, data.user.team_id);
+        // Consuming the invitation makes this member countable, and the re-evaluation can restrict
+        // them. The session above was read before that, so refresh its read-only state, or the
+        // read-only guard would authorize this request with the old value.
+        if (consumingInvitation && await consumingInvitation) {
+          try {
+            data.user.is_read_only = await isRestrictedInTeam(
+              data.user.id, data.user.team_id, !!data.user.owner, !!data.user.is_admin
+            );
+          } catch (error) {
+            log_error(error);
+          }
+        }
 
         return done(null, data.user as IPassportSession);
       }
