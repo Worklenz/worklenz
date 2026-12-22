@@ -193,7 +193,7 @@ export default class TaskWorklogController extends WorklenzControllerBase {
   // reactions (project-comment-reactions-controller.ts), scoped to
   // team_members instead of project_members since this data isn't
   // project-specific (e.g. Home's Focus Time stat spans all of a user's projects).
-  private static async emitTaskTimeLogUpdated(teamId: string | undefined, taskId: string | undefined) {
+  public static async emitTaskTimeLogUpdated(teamId: string | undefined, taskId: string | undefined) {
     if (!teamId || !taskId) return;
     const membersQuery = `
       SELECT DISTINCT u.socket_id

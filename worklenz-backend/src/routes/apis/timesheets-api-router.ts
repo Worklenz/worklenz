@@ -12,5 +12,7 @@ timesheetsApiRouter.get("/me/capabilities", safeControllerFunction(TimesheetsCon
 timesheetsApiRouter.get("/my", safeControllerFunction(TimesheetsController.getMyWeek));
 timesheetsApiRouter.post("/my/:week/submit", requireFeature("timesheet_approvals"), safeControllerFunction(TimesheetsController.submit));
 timesheetsApiRouter.post("/my/:week/recall", requireFeature("timesheet_approvals"), safeControllerFunction(TimesheetsController.recall));
+// Cell saves are time logging, not an approval action: no Business gate. The week lock and the checks run per cell.
+timesheetsApiRouter.put("/my/:week/cells", safeControllerFunction(TimesheetsController.saveCells));
 
 export default timesheetsApiRouter;

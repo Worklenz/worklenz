@@ -1,3 +1,4 @@
+import { PoolClient } from "pg";
 import db from "../config/db";
 import { IPassportSession } from "../interfaces/passport-session";
 import { ServerResponse } from "../models/server-response";
@@ -45,6 +46,37 @@ const result = (status: number, body: ServerResponse<unknown>, emitTaskIds: stri
   body,
   emitTaskIds,
 });
+
+/** A connection the caller owns (the timesheet grid runs many cells in one transaction), or null for "open your own". */
+export type ExternalClient = PoolClient;
+
+interface Tx {
+  client: PoolClient;
+  begin(): Promise<void>;
+  commit(): Promise<void>;
+  rollback(): Promise<void>;
+  release(): void;
+}
+
+/**
+ * Without `external` this is the original behaviour: own connection, BEGIN, COMMIT or ROLLBACK, release.
+ * With `external` the caller owns the transaction: nothing here begins, commits, rolls back or releases,
+ * so a failure is undone by the caller (a savepoint per cell).
+ */
+async function openTx(external?: ExternalClient): Promise<Tx> {
+  if (external) {
+    const noop = async () => undefined;
+    return { client: external, begin: noop, commit: noop, rollback: noop, release: () => undefined };
+  }
+  const client = await db.connect();
+  return {
+    client,
+    begin: async () => { await client.query("BEGIN"); },
+    commit: async () => { await client.query("COMMIT"); },
+    rollback: async () => { await client.query("ROLLBACK"); },
+    release: () => client.release(),
+  };
+}
 
 /** The 409 for a write into a Submitted (or locked Approved) week. Null for any other error. */
 const lockedResult = (err: unknown): TimeLogResult | null =>
@@ -99,7 +131,8 @@ export function timeLogModifiableByUser(userParam: number, canEditOthersParam: n
 /** Creates one log per entry for the caller. */
 export async function createTimeLogs(
   ctx: TimeLogContext,
-  entries: TimeLogEntryInput[]
+  entries: TimeLogEntryInput[],
+  external?: ExternalClient
 ): Promise<TimeLogResult> {
   const additions: DailyTimeEntry[] = entries.map(e => ({
     start: e.formatted_start,
@@ -107,9 +140,10 @@ export async function createTimeLogs(
     isTimedSession: false,
   }));
 
-  const client = await db.connect();
+  const tx = await openTx(external);
+  const client = tx.client;
   try {
-    await client.query("BEGIN");
+    await tx.begin();
 
     // Timesheet week lock: runs before the daily-limit check, and does nothing when approvals are off.
     const weekGuard = await createWeekGuard(client, ctx.teamId);
@@ -123,7 +157,7 @@ export async function createTimeLogs(
       []
     );
     if (!check.allowed) {
-      await client.query("ROLLBACK");
+      await tx.rollback();
       return dailyLimitResult(check);
     }
 
@@ -160,7 +194,7 @@ export async function createTimeLogs(
       });
     }
 
-    await client.query("COMMIT");
+    await tx.commit();
 
     return result(
       200,
@@ -168,12 +202,12 @@ export async function createTimeLogs(
       [...affectedTaskIds]
     );
   } catch (err) {
-    await client.query("ROLLBACK");
+    await tx.rollback();
     const locked = lockedResult(err);
     if (locked) return locked;
     throw err;
   } finally {
-    client.release();
+    tx.release();
   }
 }
 
@@ -191,13 +225,15 @@ export interface UpdateTimeLogInput {
 /** Task drawer edit (PUT /task-time-log/:id), including moving the log to another task. */
 export async function updateTimeLog(
   ctx: TimeLogContext,
-  input: UpdateTimeLogInput
+  input: UpdateTimeLogInput,
+  external?: ExternalClient
 ): Promise<TimeLogResult> {
   const { logId, seconds_spent, description, formatted_start, new_task_id } = input;
 
-  const client = await db.connect();
+  const tx = await openTx(external);
+  const client = tx.client;
   try {
-    await client.query("BEGIN");
+    await tx.begin();
 
     // Lock the row first, then take oldTaskId from the locked snapshot so a
     // concurrent move cannot leave us authorizing/auditing against a stale task_id.
@@ -216,7 +252,7 @@ export async function updateTimeLog(
     );
     const lockedLog = logRes.rows[0];
     if (!lockedLog) {
-      await client.query("ROLLBACK");
+      await tx.rollback();
       return result(404, new ServerResponse(false, null, "Time log was not found."));
     }
 
@@ -239,7 +275,7 @@ export async function updateTimeLog(
         client,
       });
       if (!moveAccess.ok) {
-        await client.query("ROLLBACK");
+        await tx.rollback();
         return result(moveAccess.status, new ServerResponse(false, null, moveAccess.message));
       }
       targetTaskId = moveAccess.destination.task_id;
@@ -265,7 +301,7 @@ export async function updateTimeLog(
       [logId]
     );
     if (!check.allowed) {
-      await client.query("ROLLBACK");
+      await tx.rollback();
       return dailyLimitResult(check);
     }
 
@@ -323,7 +359,7 @@ export async function updateTimeLog(
       });
     }
 
-    await client.query("COMMIT");
+    await tx.commit();
 
     // Notify the new (or same) task, and the old one too when the log moved so its totals refresh.
     const emitTaskIds: string[] = [data?.task_id];
@@ -331,12 +367,12 @@ export async function updateTimeLog(
 
     return result(200, new ServerResponse(true, data), emitTaskIds);
   } catch (err) {
-    await client.query("ROLLBACK");
+    await tx.rollback();
     const locked = lockedResult(err);
     if (locked) return locked;
     throw err;
   } finally {
-    client.release();
+    tx.release();
   }
 }
 
@@ -344,11 +380,48 @@ export interface DeleteTimeLogInput {
   logId: string;
 }
 
+/** deleteTimeLog on a connection the caller owns: lock the log, check its week, delete, audit, all in the caller's transaction. */
+async function deleteTimeLogIn(client: PoolClient, ctx: TimeLogContext, input: DeleteTimeLogInput): Promise<TimeLogResult> {
+  try {
+    const weekGuard = await createWeekGuard(client, ctx.teamId);
+    const logRes = await client.query(
+      `SELECT created_at, user_id FROM task_work_log WHERE id = $1 FOR UPDATE;`,
+      [input.logId]
+    );
+    if (weekGuard.active && logRes.rows[0]) {
+      await weekGuard.assertEditable(logRes.rows[0].user_id, [logRes.rows[0].created_at], client);
+    }
+    const res = await client.query(
+      `DELETE FROM task_work_log WHERE id = $1 RETURNING task_id, time_spent;`,
+      [input.logId]
+    );
+    const [data] = res.rows;
+    if (data?.task_id) {
+      await logTimeLogActivity({
+        task_id: data.task_id,
+        user_id: ctx.user?.id,
+        team_id: ctx.teamId,
+        log_type: IActivityLogChangeType.DELETE,
+        old_value: data.time_spent,
+        new_value: null,
+        client,
+      });
+    }
+    return result(200, new ServerResponse(true, data), [data?.task_id]);
+  } catch (err) {
+    const locked = lockedResult(err);
+    if (locked) return locked;
+    throw err;
+  }
+}
+
 /** Task drawer delete (DELETE /task-time-log/:id). The caller has already checked manage access. */
 export async function deleteTimeLog(
   ctx: TimeLogContext,
-  input: DeleteTimeLogInput
+  input: DeleteTimeLogInput,
+  external?: ExternalClient
 ): Promise<TimeLogResult> {
+  if (external) return deleteTimeLogIn(external, ctx, input);
   const q = `DELETE
                FROM task_work_log
                WHERE id = $1

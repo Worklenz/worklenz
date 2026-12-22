@@ -2,6 +2,8 @@ import { IWorkLenzRequest } from "../interfaces/worklenz-request";
 import { IWorkLenzResponse } from "../interfaces/worklenz-response";
 import { IPassportSession } from "../interfaces/passport-session";
 import { ServerResponse } from "../models/server-response";
+import TaskWorklogController from "./task-work-log-controller";
+import { saveCells } from "../services/timesheets/cells.service";
 import { getCapabilities } from "../services/timesheets/capabilities.service";
 import { getMyWeek } from "../services/timesheets/my-week.service";
 import { recallWeek, submitWeek } from "../services/timesheets/submit.service";
@@ -41,6 +43,17 @@ export default class TimesheetsController {
     }
     const note = typeof req.body?.note === "string" ? req.body.note : null;
     return respond(res, () => submitWeek(req.user as IPassportSession, req.params.week, { note, version }));
+  }
+
+  public static async saveCells(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
+    return respond(res, async () => {
+      const outcome = await saveCells(req.user as IPassportSession, req.params.week, req.body?.cells);
+      // Notify each task's own team after the commit, as the task-drawer routes do.
+      for (const { teamId, taskId } of outcome.changed) {
+        await TaskWorklogController.emitTaskTimeLogUpdated(teamId, taskId);
+      }
+      return { weekStart: outcome.weekStart, results: outcome.results, allSaved: outcome.results.every(r => r.ok) };
+    });
   }
 
   public static async recall(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
