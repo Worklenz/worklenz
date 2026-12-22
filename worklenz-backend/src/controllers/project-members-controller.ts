@@ -12,6 +12,7 @@ import { withTeamSeatLock } from "../shared/team-seat-lock";
 import { hasCountedSeat } from "../shared/seat-identity";
 import { getColor, log_error } from "../shared/utils";
 import TeamMembersController from "./team-members-controller";
+import { isSelfHostedLicense } from "../shared/deployment-mode";
 import { checkTeamSubscriptionStatus } from "../shared/paddle-utils";
 import { updateUsers } from "../shared/paddle-requests";
 import { statusExclude, TRIAL_MEMBER_LIMIT, APPSUMO_PLAN_LIMIT, BUSINESS_PLAN_LIMIT } from "../shared/constants";
@@ -312,11 +313,14 @@ export default class ProjectMembersController extends WorklenzControllerBase {
     // check the subscription status
     const subscriptionData = await checkTeamSubscriptionStatus(teamId);
 
-    if (statusExclude.includes(subscriptionData.subscription_status)) {
+    const isSelfHosted = isSelfHostedLicense(subscriptionData);
+
+    if (!isSelfHosted && statusExclude.includes(subscriptionData.subscription_status)) {
       return res.status(200).send(new ServerResponse(false, null, "Unable to add user! Please check your subscription status."));
     }
 
     if (
+      !isSelfHosted &&
       subscriptionData.subscription_status === "trialing" &&
       subscriptionData.team_member_limit_override !== true
     ) {
@@ -330,6 +334,7 @@ export default class ProjectMembersController extends WorklenzControllerBase {
               error_code: "SEAT_LIMIT_EXCEEDED",
               current_members: currentTrialMembers,
               plan_seat_limit: TRIAL_MEMBER_LIMIT,
+              business_plan_limit: BUSINESS_PLAN_LIMIT,
             },
             `Trial users cannot exceed ${TRIAL_MEMBER_LIMIT} team members. Please upgrade to add more members.`,
           ),
@@ -427,7 +432,7 @@ export default class ProjectMembersController extends WorklenzControllerBase {
     }
 
     // Handle self-hosted subscriptions differently
-    if (subscriptionData.subscription_type === 'SELF_HOSTED') {
+    if (isSelfHosted) {
       // Adding as a team member
       const teamMemberReq: { team_id?: string; emails: string[], project_id?: string; role_name?: string; is_admin?: boolean; job_title_id?: string; } = {
         team_id: teamId,
@@ -802,7 +807,7 @@ export default class ProjectMembersController extends WorklenzControllerBase {
     const subscriptionData = await checkTeamSubscriptionStatus(teamId);
 
     // Handle self-hosted subscriptions - allow link generation
-    if (subscriptionData.subscription_type === 'SELF_HOSTED') {
+    if (isSelfHostedLicense(subscriptionData)) {
       // Self-hosted can generate links without restrictions
     } else {
       // Check if subscription status is valid
@@ -1178,7 +1183,7 @@ export default class ProjectMembersController extends WorklenzControllerBase {
       const subscriptionData = await checkTeamSubscriptionStatus(teamId);
 
       // Handle self-hosted subscriptions
-      if (subscriptionData.subscription_type === 'SELF_HOSTED') {
+      if (isSelfHostedLicense(subscriptionData)) {
         // Self-hosted can accept invitations without restrictions
       } else {
         // Check if subscription status is valid

@@ -6,6 +6,9 @@
  * The owner seat lock is a real in-process mutex and seat state lives in memory: each invite runs
  * while the DirectPay call is in flight, exactly when the race used to happen.
  */
+// These cases cover cloud plan limits; self-hosted deployments have none.
+process.env.WORKLENZ_DEPLOYMENT_MODE = 'cloud';
+
 const mockState = {
   count: 0,
   hold: null as number | null,
