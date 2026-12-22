@@ -101,6 +101,7 @@ import importsApiRouter from "./imports-api-router";
 import digestApiRouter from "./digest-api-router";
 import DigestPreferencesController from "../../controllers/digest-preferences-controller";
 import financeOverviewApiRouter from "./finance-overview-api-router";
+import timesheetsApiRouter from "./timesheets-api-router";
 
 const api = express.Router();
 
@@ -126,6 +127,7 @@ api.use("/attachments", attachmentsApiRouter);
 api.use("/sub-tasks", subTasksApiRouter);
 api.use("/project-members", projectMembersApiRouter);
 api.use("/task-time-log", taskWorkLogApiRouter);
+api.use("/timesheets", timesheetsApiRouter);
 api.use("/task-comments", taskCommentsApiRouter);
 api.use("/task-duplicate", taskDuplicateApiRouter);
 api.use("/timezones", timezonesApiRouter);

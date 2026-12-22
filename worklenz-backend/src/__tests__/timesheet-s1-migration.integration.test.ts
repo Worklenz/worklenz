@@ -27,11 +27,12 @@ const TABLES = [
 ];
 
 describe("timesheet S1 migration file", () => {
-  it("sorts after 1796700003000 and is the newest migration", () => {
+  it("sorts after 1796700003000, and only timesheet migrations come after it", () => {
     const files = fs.readdirSync(MIGRATIONS_DIR).filter(f => f.endsWith(".js")).sort();
     const index = files.indexOf(`${MIGRATION_NAME}.js`);
     expect(index).toBeGreaterThan(files.findIndex(f => f.startsWith("1796700003000_")));
-    expect(files.slice(index + 1).filter(f => /^17967/.test(f))).toEqual([]);
+    // S4 adds 1796700005000_timesheet_events_resubmitted; nothing else may sort after S1.
+    expect(files.slice(index + 1).filter(f => /^17967/.test(f) && !/_timesheet_/.test(f))).toEqual([]);
   });
 
   it("is reversible and uses only IF [NOT] EXISTS guards for objects", () => {

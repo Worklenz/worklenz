@@ -1,0 +1,16 @@
+import express from "express";
+
+import TimesheetsController from "../../controllers/timesheets-controller";
+import safeControllerFunction from "../../shared/safe-controller-function";
+import { requireFeature } from "../../shared/entitlements/gates";
+
+const timesheetsApiRouter = express.Router();
+
+// Reads work whenever the org has timesheets turned on. Only the approval actions (submit, recall)
+// are Business-gated (timesheet_approvals); logging time stays on its own routes and tiers.
+timesheetsApiRouter.get("/me/capabilities", safeControllerFunction(TimesheetsController.getCapabilities));
+timesheetsApiRouter.get("/my", safeControllerFunction(TimesheetsController.getMyWeek));
+timesheetsApiRouter.post("/my/:week/submit", requireFeature("timesheet_approvals"), safeControllerFunction(TimesheetsController.submit));
+timesheetsApiRouter.post("/my/:week/recall", requireFeature("timesheet_approvals"), safeControllerFunction(TimesheetsController.recall));
+
+export default timesheetsApiRouter;

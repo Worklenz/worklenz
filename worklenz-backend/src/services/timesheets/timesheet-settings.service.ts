@@ -40,6 +40,24 @@ export async function getTimesheetSettings(orgId: string, client: Queryable = db
   };
 }
 
+/** How many weeks back and forward a member may open. Its own query, so the shared settings read (used on every write path) is unchanged. */
+export interface TimesheetWindowSettings {
+  backWeeks: number;
+  forwardWeeks: number;
+}
+
+export async function getTimesheetWindowSettings(orgId: string, client: Queryable = db): Promise<TimesheetWindowSettings> {
+  const result = await client.query(
+    `SELECT back_weeks, forward_weeks FROM timesheet_settings WHERE organization_id = $1`,
+    [orgId]
+  );
+  const row = result.rows[0];
+  return {
+    backWeeks: row?.back_weeks == null ? 3 : Number(row.back_weeks),
+    forwardWeeks: row?.forward_weeks == null ? 3 : Number(row.forward_weeks),
+  };
+}
+
 export async function getTimesheetMemberSettings(
   orgId: string,
   userId: string,
