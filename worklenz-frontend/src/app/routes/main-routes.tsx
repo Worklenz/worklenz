@@ -19,6 +19,7 @@ import { useNavPreferences } from '@/features/navigation/useNavPreferences';
 import ChunkErrorHandler from '@/utils/chunk-error-handler';
 import { isTeamLeadRole } from '@/types/roles/role.types';
 import { ControlOutlined, CalendarOutlined, InboxOutlined, FileOutlined } from '@ant-design/icons';
+import { TimesheetGuard } from '@/guards/TimesheetGuard';
 import GuestRedirect from '@/guards/GuestRedirect';
 import { isSessionGuest } from '@/utils/guest-session';
 
@@ -46,6 +47,12 @@ const HomeTodoList = lazy(
 );
 const HomeMyTeam = lazy(
   ChunkErrorHandler.wrapLazyImport(() => import('@/pages/home/home-my-team/HomeMyTeam'), 'HomeMyTeam')
+);
+const TimesheetsPage = lazy(
+  ChunkErrorHandler.wrapLazyImport(
+    () => import('@/pages/timesheets/TimesheetsPage').then(module => ({ default: module.TimesheetsPage })),
+    'TimesheetsPage'
+  )
 );
 const HomeAddClient = lazy(
   ChunkErrorHandler.wrapLazyImport(() => import('@/pages/home/home-add-client/HomeAddClient'), 'HomeAddClient')
@@ -413,6 +420,16 @@ const mainRoutes: RouteObject[] = [
               <Suspense fallback={<InlineSuspenseFallback />}>
                 <HomeMyTeam />
               </Suspense>
+            ),
+          },
+          {
+            path: 'my-timesheet',
+            element: (
+              <TimesheetGuard>
+                <Suspense fallback={<InlineSuspenseFallback />}>
+                  <TimesheetsPage />
+                </Suspense>
+              </TimesheetGuard>
             ),
           },
           {

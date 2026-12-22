@@ -120,6 +120,7 @@ import { clientPortalApi } from '@/api/client-portal/client-portal-api';
 
 // Schedule API
 import { scheduleApi } from '@/api/schedule/scheduleApi';
+import { timesheetsApi } from '@/api/timesheets/timesheets.api';
 
 import projectFinanceRateCardReducer from '@/features/finance/project-finance-slice';
 import projectFinancesReducer from '@/features/projects/finance/project-finance.slice';
@@ -153,6 +154,7 @@ const coreReducers = {
   [roadmapApi.reducerPath]: roadmapApi.reducer,
   [projectWorkloadApi.reducerPath]: projectWorkloadApi.reducer,
   [scheduleApi.reducerPath]: scheduleApi.reducer,
+  [timesheetsApi.reducerPath]: timesheetsApi.reducer,
   userActivityReducer: userActivityReducer,
   [userActivityApiService.reducerPath]: userActivityApiService.reducer,
 
@@ -292,6 +294,7 @@ export const store = configureStore({
       roadmapApi.middleware,
       projectWorkloadApi.middleware,
       scheduleApi.middleware,
+      timesheetsApi.middleware,
       auditLogApi.middleware,
       permissionSchemesApi.middleware,
       ...addonMiddlewares

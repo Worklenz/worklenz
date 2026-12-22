@@ -1,0 +1,103 @@
+import type { ReactElement } from 'react';
+import { configureStore } from '@reduxjs/toolkit';
+import { render } from '@testing-library/react';
+import { createInstance } from 'i18next';
+import { I18nextProvider, initReactI18next } from 'react-i18next';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { vi } from 'vitest';
+import { Provider } from 'react-redux';
+import { timesheetsApi } from '@/api/timesheets/timesheets.api';
+import type { IMyTimesheetWeek, ITimesheetCapabilities } from '@/types/timesheets/timesheets.types';
+import en from '../../../public/locales/en/timesheets.json';
+
+/** Test helpers for the timesheet screens: a real store, real en strings and a stubbed network. */
+
+export const CAPABILITIES: ITimesheetCapabilities = {
+  hasTimesheet: true,
+  isApprover: false,
+  canManageApprovers: false,
+  isOrgAdmin: false,
+  approvalsLocked: false,
+};
+
+/** A Saturday-to-Friday week with 40 required hours and 30 reported. Window allows one week each way. */
+export const makeWeek = (overrides: Partial<IMyTimesheetWeek> = {}): IMyTimesheetWeek => ({
+  weekStart: '2026-12-12',
+  weekEnd: '2026-12-18',
+  timezone: 'UTC',
+  timezoneIsDefault: false,
+  status: 'open',
+  version: 1,
+  editable: true,
+  requiredSeconds: 40 * 3600,
+  loggedSeconds: 30 * 3600,
+  leaveSeconds: 0,
+  reportedSeconds: 30 * 3600,
+  availableSeconds: 10 * 3600,
+  strictSubmit: false,
+  days: [],
+  holidays: [],
+  grid: [],
+  window: {
+    earliest: '2026-12-05',
+    latest: '2026-12-19',
+    currentWeekStart: '2026-12-12',
+    previous: '2026-12-05',
+    next: '2026-12-19',
+  },
+  ...overrides,
+});
+
+const json = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+
+type Reply = (request: Request) => Response | Promise<Response>;
+
+/** Replaces fetch. Returns the mock so a test can read the requested URLs. */
+export function stubTimesheetApi(replies: { capabilities?: Reply; week?: Reply }) {
+  const fetchMock = vi.fn(async (request: Request) => {
+    const url = request.url;
+    if (url.includes('/timesheets/me/capabilities') && replies.capabilities) return replies.capabilities(request);
+    if (url.includes('/timesheets/my') && replies.week) return replies.week(request);
+    return json(404, { done: false, body: null });
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+}
+
+export const okCapabilities = (overrides: Partial<ITimesheetCapabilities> = {}): Reply => () =>
+  json(200, { done: true, body: { ...CAPABILITIES, ...overrides } });
+export const okWeek = (overrides: Partial<IMyTimesheetWeek> = {}): Reply => () => json(200, { done: true, body: makeWeek(overrides) });
+export const failing: Reply = () => json(500, { done: false, body: null, message: 'boom' });
+
+const LocationProbe = () => {
+  const location = useLocation();
+  return <div data-testid="location">{location.pathname + location.search}</div>;
+};
+
+export async function renderTimesheets(ui: ReactElement, options: { route?: string; path?: string } = {}) {
+  const i18n = createInstance();
+  await i18n.use(initReactI18next).init({
+    lng: 'en',
+    fallbackLng: 'en',
+    resources: { en: { timesheets: en } },
+    interpolation: { escapeValue: false },
+  });
+  const store = configureStore({
+    reducer: { [timesheetsApi.reducerPath]: timesheetsApi.reducer },
+    middleware: getDefault => getDefault().concat(timesheetsApi.middleware),
+  });
+  return render(
+    <Provider store={store}>
+      <I18nextProvider i18n={i18n}>
+        <MemoryRouter initialEntries={[options.route ?? '/worklenz/home/my-timesheet']}>
+          <Routes>
+            <Route path={options.path ?? '/worklenz/home/my-timesheet'} element={ui} />
+            <Route path="*" element={<div>elsewhere</div>} />
+          </Routes>
+          <LocationProbe />
+        </MemoryRouter>
+      </I18nextProvider>
+    </Provider>
+  );
+}

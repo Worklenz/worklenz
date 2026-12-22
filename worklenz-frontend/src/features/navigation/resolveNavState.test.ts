@@ -129,3 +129,49 @@ describe('hidden navigation items', () => {
     expect(keys(home({ hidden: { home: all } })).length).toBeGreaterThan(0);
   });
 });
+
+describe('home my timesheet item', () => {
+  const keys = (prefs: NavPreferencesState, isGuest: boolean, hasTimesheet: boolean) =>
+    resolveNavState(HOME_NAV_SURFACE, prefs, isGuest, false, false, hasTimesheet).groups.flatMap(group =>
+      group.items.map(item => item.key)
+    );
+
+  it('shows after My Team for a member who has a timesheet', () => {
+    const list = keys(preferences, false, true);
+    expect(list.at(-1)).toBe('my-timesheet');
+    expect(list.at(-2)).toBe('my-team');
+  });
+
+  it('shows for a user with a customised rail order, appended after their saved items', () => {
+    const custom: NavPreferencesState = {
+      ...preferences,
+      order: { home: { '': ['inbox', 'overview', 'my-tasks', 'calendar', 'log-time', 'todo', 'my-team'] } },
+    };
+    const list = keys(custom, false, true);
+    expect(list).toEqual(['inbox', 'overview', 'my-tasks', 'calendar', 'log-time', 'todo', 'my-team', 'my-timesheet']);
+  });
+
+  it('shows for a user who saved a position for it, wherever they put it', () => {
+    const custom: NavPreferencesState = {
+      ...preferences,
+      order: { home: { '': ['my-timesheet', 'overview'] } },
+    };
+    expect(keys(custom, false, true)[0]).toBe('my-timesheet');
+  });
+
+  it('is hidden when the person has no timesheet (off, exempt) and while that is unknown', () => {
+    expect(keys(preferences, false, false)).not.toContain('my-timesheet');
+    expect(resolveNavState(HOME_NAV_SURFACE, preferences, false, false).groups.flatMap(g => g.items.map(i => i.key))).not.toContain(
+      'my-timesheet'
+    );
+  });
+
+  it('is hidden from guests even when hasTimesheet is true', () => {
+    expect(keys(preferences, true, true)).not.toContain('my-timesheet');
+  });
+
+  it('a pinned default that is hidden falls back to the first item shown', () => {
+    const pinned: NavPreferencesState = { ...preferences, pinnedDefaults: { home: 'my-timesheet' } };
+    expect(resolveNavState(HOME_NAV_SURFACE, pinned, false, false, false, false).activeDefaultKey).toBe('overview');
+  });
+});

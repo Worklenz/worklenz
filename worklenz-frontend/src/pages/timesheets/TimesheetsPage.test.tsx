@@ -1,0 +1,115 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { axe } from 'vitest-axe';
+
+vi.mock('@/api/api-client', () => ({ getCsrfToken: () => 'token', ensureCsrfToken: async () => 'token' }));
+vi.mock('@/config/env', () => ({ default: { apiUrl: 'http://localhost' } }));
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+import { TimesheetsPage } from './TimesheetsPage';
+import { failing, okCapabilities, okWeek, makeWeek, renderTimesheets, stubTimesheetApi } from '@/features/timesheets/test-support';
+
+const open = (route = '/worklenz/home/my-timesheet') => renderTimesheets(<TimesheetsPage />, { route });
+
+describe('TimesheetsPage', () => {
+  it('shows the week label and the three cards in hours', async () => {
+    stubTimesheetApi({
+      capabilities: okCapabilities(),
+      week: okWeek({ loggedSeconds: 28 * 3600, leaveSeconds: 2.5 * 3600, reportedSeconds: 30.5 * 3600, availableSeconds: 9.5 * 3600 }),
+    });
+    await open();
+    expect(await screen.findByText('Sat 12 Dec – Fri 18 Dec 2026')).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Required time' })).toHaveTextContent('40 hrs');
+    expect(screen.getByRole('group', { name: 'Reported time' })).toHaveTextContent('30.5 hrs');
+    expect(screen.getByRole('group', { name: 'Reported time' })).toHaveTextContent('28 worked + 2.5 leave');
+    expect(screen.getByRole('group', { name: 'Available time' })).toHaveTextContent('9.5 hrs');
+    expect(screen.getByRole('group', { name: 'Available time' })).toHaveTextContent('Remaining to reach 40 hrs');
+  });
+
+  it('says so when the week is over the target', async () => {
+    stubTimesheetApi({ capabilities: okCapabilities(), week: okWeek({ reportedSeconds: 44 * 3600, availableSeconds: -4 * 3600 }) });
+    await open();
+    expect(await screen.findByRole('group', { name: 'Available time' })).toHaveTextContent('4 hrs over the target');
+  });
+
+  it('shows only My week with no tab bar in this step, and ignores an unknown ?tab=', async () => {
+    stubTimesheetApi({ capabilities: okCapabilities({ isApprover: true, canManageApprovers: true }), week: okWeek() });
+    await open('/worklenz/home/my-timesheet?tab=approvals');
+    expect(await screen.findByText('Sat 12 Dec – Fri 18 Dec 2026')).toBeInTheDocument();
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+  });
+
+  it('shows no tabs and no content without a timesheet', async () => {
+    stubTimesheetApi({ capabilities: okCapabilities({ hasTimesheet: false }), week: okWeek() });
+    await open();
+    await waitFor(() => expect(screen.queryByRole('status')).not.toBeInTheDocument());
+    expect(screen.queryByText('Sat 12 Dec – Fri 18 Dec 2026')).not.toBeInTheDocument();
+  });
+
+  it('shows a loading state, then an empty state for a week with no time', async () => {
+    stubTimesheetApi({ capabilities: okCapabilities(), week: okWeek({ grid: [] }) });
+    await open();
+    expect(await screen.findByRole('status', { name: 'Loading your timesheet' })).toBeInTheDocument();
+    expect(await screen.findByText('No time logged for this week yet.')).toBeInTheDocument();
+  });
+
+  it('shows an error with a retry that loads the week', async () => {
+    let healthy = false;
+    const fetchMock = stubTimesheetApi({
+      capabilities: okCapabilities(),
+      week: request => (healthy ? (okWeek()(request) as Response) : (failing(request) as Response)),
+    });
+    await open();
+    expect(await screen.findByText('Could not load this week')).toBeInTheDocument();
+    healthy = true;
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Sat 12 Dec – Fri 18 Dec 2026')).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalled();
+  });
+
+  it('navigates weeks with ?week= and returns to the current week', async () => {
+    const requested: string[] = [];
+    stubTimesheetApi({
+      capabilities: okCapabilities(),
+      week: request => {
+        const asked = new URL(request.url).searchParams.get('week');
+        requested.push(asked ?? 'current');
+        const weekStart = asked ?? '2026-12-12';
+        const end = weekStart === '2026-12-05' ? '2026-12-11' : '2026-12-18';
+        return okWeek({
+          weekStart,
+          weekEnd: end,
+          window: { ...makeWeek().window, previous: weekStart === '2026-12-05' ? null : '2026-12-05', next: weekStart === '2026-12-05' ? '2026-12-12' : '2026-12-19' },
+        })(request) as Response;
+      },
+    });
+    await open();
+    await screen.findByText('Sat 12 Dec – Fri 18 Dec 2026');
+    await userEvent.click(screen.getByRole('button', { name: 'Previous week' }));
+    expect(await screen.findByText('Sat 5 Dec – Fri 11 Dec 2026')).toBeInTheDocument();
+    expect(screen.getByTestId('location')).toHaveTextContent('?week=2026-12-05');
+    expect(screen.getByRole('button', { name: 'Previous week' })).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: 'This week' }));
+    expect(await screen.findByText('Sat 12 Dec – Fri 18 Dec 2026')).toBeInTheDocument();
+    expect(screen.getByTestId('location')).not.toHaveTextContent('week=');
+    expect(requested).toEqual(['current', '2026-12-05']); // the current week comes back from the cache
+  });
+
+  it('has no accessibility violations once loaded', async () => {
+    stubTimesheetApi({ capabilities: okCapabilities(), week: okWeek() });
+    const { container } = await open();
+    await screen.findByText('Sat 12 Dec – Fri 18 Dec 2026');
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('has no accessibility violations in the error state', async () => {
+    stubTimesheetApi({ capabilities: okCapabilities(), week: failing });
+    const { container } = await open();
+    await screen.findByText('Could not load this week');
+    expect(await axe(container)).toHaveNoViolations();
+  });
+});

@@ -1,0 +1,74 @@
+/** GET /api/v1/timesheets/me/capabilities. The only source of timesheet visibility in the UI. */
+export interface ITimesheetCapabilities {
+  hasTimesheet: boolean;
+  isApprover: boolean;
+  canManageApprovers: boolean;
+  isOrgAdmin: boolean;
+  /** True when the plan does not include approvals. */
+  approvalsLocked: boolean;
+}
+
+export type TimesheetStatus = 'open' | 'submitted' | 'approved' | 'rejected';
+
+/** The back and forward limits for the current person. `previous` and `next` are null at the edges. */
+export interface ITimesheetWindow {
+  earliest: string;
+  latest: string;
+  currentWeekStart: string;
+  previous: string | null;
+  next: string | null;
+}
+
+export interface ITimesheetDay {
+  date: string;
+  isWorkingDay: boolean;
+  isHoliday: boolean;
+  holidayName: string | null;
+  loggedSeconds: number;
+  leaveSeconds: number;
+}
+
+export interface ITimesheetHoliday {
+  date: string;
+  name: string;
+}
+
+export interface ITimesheetGridRow {
+  taskId: string;
+  taskName: string;
+  billable: boolean;
+  projectId: string;
+  projectName: string;
+  projectColor: string | null;
+  teamId: string;
+  teamName: string | null;
+  seconds: Record<string, number>;
+  entries: Record<string, number>;
+  totalSeconds: number;
+}
+
+/** GET /api/v1/timesheets/my?week=. Every number is in seconds. */
+export interface IMyTimesheetWeek {
+  weekStart: string;
+  weekEnd: string;
+  timezone: string;
+  timezoneIsDefault: boolean;
+  status: TimesheetStatus;
+  version: number | null;
+  editable: boolean;
+  requiredSeconds: number;
+  loggedSeconds: number;
+  leaveSeconds: number;
+  reportedSeconds: number;
+  availableSeconds: number;
+  strictSubmit: boolean;
+  days: ITimesheetDay[];
+  holidays: ITimesheetHoliday[];
+  grid: ITimesheetGridRow[];
+  window: ITimesheetWindow;
+}
+
+/** The error body the timesheet routes return (`body.code`). */
+export interface ITimesheetErrorBody {
+  code?: string;
+}

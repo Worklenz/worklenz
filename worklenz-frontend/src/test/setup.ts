@@ -1,7 +1,11 @@
 import '@testing-library/jest-dom';
-import { vi } from 'vitest';
+import { expect, vi } from 'vitest';
+import * as axeMatchers from 'vitest-axe/matchers';
 import { unstableSetRender } from 'antd/es';
 import { createRoot } from 'react-dom/client';
+
+// Adds toHaveNoViolations() for the per-screen accessibility checks.
+expect.extend(axeMatchers);
 
 // Temporary: antd 5 static methods (Modal.confirm, message.*) need a React 19 render hook.
 // Mirrors @ant-design/v5-patch-for-react-19, but on the 'antd/es' instance the app imports

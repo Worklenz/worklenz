@@ -42,7 +42,8 @@ export type HomeView =
   | 'inbox'
   | 'log-time'
   | 'todo'
-  | 'my-team';
+  | 'my-team'
+  | 'my-timesheet';
 
 interface HomeLeftSidebarProps {
   activeView: HomeView;

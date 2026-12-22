@@ -11,7 +11,9 @@ export function resolveNavState(
   isGuestUser?: boolean,
   isOwnerOrAdmin?: boolean,
   // The customize dialog lists hidden items too, so it can show them again.
-  includeHidden = false
+  includeHidden = false,
+  // From GET /timesheets/me/capabilities. Items flagged requiresTimesheet show only when true.
+  hasTimesheet = false
 ): ResolvedNavState {
   const savedOrderForSurface = prefs.order[surface.key] || {};
 
@@ -20,6 +22,7 @@ export function resolveNavState(
     const filteredItems = group.items.filter(item => {
       if (isGuestUser && item.guestExcluded) return false;
       if (item.adminOnly && !isOwnerOrAdmin) return false;
+      if (item.requiresTimesheet && !hasTimesheet) return false;
       return true;
     });
 

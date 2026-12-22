@@ -32,6 +32,7 @@ import {
   SwapOutlined,
   MessageOutlined,
   HistoryOutlined,
+  FieldTimeOutlined,
 } from '@ant-design/icons';
 import type { NavSurface, SurfaceKey } from './nav-registry.types';
 import type { RootState } from '@/app/store';
@@ -83,6 +84,13 @@ export const HOME_NAV_SURFACE: NavSurface = {
           key: 'my-team',
           label: { i18nNs: 'home-sidebar', i18nKey: 'myTeam', defaultValue: 'My Team' },
           icon: <TeamOutlined />,
+        },
+        {
+          key: 'my-timesheet',
+          label: { i18nNs: 'home-sidebar', i18nKey: 'myTimesheet', defaultValue: 'My Timesheet' },
+          icon: <FieldTimeOutlined />,
+          guestExcluded: true,
+          requiresTimesheet: true,
         },
       ],
     },

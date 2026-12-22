@@ -1,0 +1,34 @@
+{
+  "page": { "title": "My Timesheet" },
+  "tabs": { "myWeek": "My week" },
+  "common": { "retry": "Try again" },
+  "guard": {
+    "loading": "Loading",
+    "errorTitle": "Could not check your timesheet access"
+  },
+  "weekNavigator": {
+    "ariaLabel": "Week navigation",
+    "previous": "Previous week",
+    "thisWeek": "This week",
+    "next": "Next week"
+  },
+  "summary": {
+    "hrs": "hrs",
+    "available": "Available time",
+    "reported": "Reported time",
+    "required": "Required time",
+    "availableRemaining": "Remaining to reach {{hours}} hrs",
+    "availableReached": "{{hours}} hrs reached",
+    "availableOver": "{{hours}} hrs over the target",
+    "worked": "{{worked}} worked",
+    "workedPlusLeave": "{{worked}} worked + {{leave}} leave",
+    "requiredDefault": "Working hours in the week",
+    "requiredHolidays": "Reduced for {{names}}"
+  },
+  "myWeek": {
+    "loading": "Loading your timesheet",
+    "errorTitle": "Could not load this week",
+    "errorBody": "Check your connection and try again.",
+    "empty": "No time logged for this week yet."
+  }
+}

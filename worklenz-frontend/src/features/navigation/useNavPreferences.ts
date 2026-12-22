@@ -5,6 +5,7 @@ import { useResponsive } from '@/hooks/useResponsive';
 import { useAuthService } from '@/hooks/useAuth';
 import { selectCurrentProject } from '@/app/selectors';
 import { isSessionGuest } from '@/utils/guest-session';
+import { useTimesheetRole } from '@/features/timesheets/useTimesheetRole';
 import { NAV_REGISTRY } from './nav-registry';
 import { resolveNavState } from './resolveNavState';
 import {
@@ -35,15 +36,19 @@ export function useNavPreferences(surfaceKey: SurfaceKey) {
     isSessionGuest(session) || Boolean(currentProject?.project?.is_guest);
   const isOwnerOrAdmin = authService.isOwnerOrAdmin();
 
+  // Only ask the capabilities endpoint on surfaces that have an item gated by it.
+  const hasTimesheetItem = surface.groups.some(group => group.items.some(item => item.requiresTimesheet));
+  const { hasTimesheet } = useTimesheetRole({ skip: !hasTimesheetItem || isGuestUser });
+
   // `prefs` may carry a live preview from a customize dialog; the rail renders it as if saved.
   // Every item this user may see, hidden ones included, in the previewed order: the customize
   // dialog needs them to offer "show" again.
   const allItems = useMemo(
     () =>
-      resolveNavState(surface, applyNavPreview(prefs, surfaceKey), isGuestUser, isOwnerOrAdmin, true).groups.flatMap(
+      resolveNavState(surface, applyNavPreview(prefs, surfaceKey), isGuestUser, isOwnerOrAdmin, true, hasTimesheet).groups.flatMap(
         group => group.items
       ),
-    [surface, surfaceKey, prefs, isGuestUser, isOwnerOrAdmin]
+    [surface, surfaceKey, prefs, isGuestUser, isOwnerOrAdmin, hasTimesheet]
   );
   const hiddenKeys = useMemo(
     () => applyNavPreview(prefs, surfaceKey).hidden?.[surfaceKey] ?? [],
@@ -51,13 +56,20 @@ export function useNavPreferences(surfaceKey: SurfaceKey) {
   );
 
   const resolved = useMemo(() => {
-    const effective = resolveNavState(surface, applyNavPreview(prefs, surfaceKey), isGuestUser, isOwnerOrAdmin);
+    const effective = resolveNavState(
+      surface,
+      applyNavPreview(prefs, surfaceKey),
+      isGuestUser,
+      isOwnerOrAdmin,
+      false,
+      hasTimesheet
+    );
     if (!prefs.preview) return effective;
     // A preview must not change where the surface opens by default: that would navigate away from
     // the page the dialog is open on. Only the saved pin decides that.
-    const saved = resolveNavState(surface, prefs, isGuestUser, isOwnerOrAdmin);
+    const saved = resolveNavState(surface, prefs, isGuestUser, isOwnerOrAdmin, false, hasTimesheet);
     return { ...effective, activeDefaultKey: saved.activeDefaultKey };
-  }, [surface, surfaceKey, prefs, isGuestUser, isOwnerOrAdmin]);
+  }, [surface, surfaceKey, prefs, isGuestUser, isOwnerOrAdmin, hasTimesheet]);
 
   const toggleCollapsedHandler = useCallback(() => dispatch(toggleCollapsed()), [dispatch]);
 
