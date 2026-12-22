@@ -102,6 +102,7 @@ const LEGACY_BUSINESS_FEATURES = new Set([
   'gantt_edit',
   'task_export',
   'advanced_reporting',
+  'timesheet_approvals',
 ]);
 
 /**
@@ -119,6 +120,7 @@ const ALWAYS_ENFORCED_FEATURES = new Set([
   'project_docs',
   'phase_assignee',
   'csv_import',
+  'timesheet_approvals',
 ]);
 
 /**

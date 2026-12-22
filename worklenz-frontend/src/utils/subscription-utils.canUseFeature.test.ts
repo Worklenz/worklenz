@@ -84,6 +84,31 @@ describe('canUseFeature', () => {
     expect(canUseFeature(free, 'client_portal')).toBe(false);
   });
 
+  describe('timesheet_approvals', () => {
+    const withFeatures = (plan: string, features: string[], enforced = false) => session({
+      subscription_type: 'PADDLE',
+      plan_name: plan,
+      entitlements: {
+        tier: features.length ? 'business' : 'pro',
+        features,
+        guest_limit: -1,
+        seat_limit: -1,
+        primary_source: 'paddle_billing',
+        enforced,
+      },
+    });
+
+    it('is locked on Pro and open on Business without an entitlement snapshot', () => {
+      expect(canUseFeature(session({ subscription_type: 'PADDLE', plan_name: 'Pro' }), 'timesheet_approvals')).toBe(false);
+      expect(canUseFeature(session({ subscription_type: 'PADDLE', plan_name: 'Business Plan' }), 'timesheet_approvals')).toBe(true);
+    });
+
+    it('follows the resolved features even when the backend is not enforcing', () => {
+      expect(canUseFeature(withFeatures('Pro', []), 'timesheet_approvals')).toBe(false);
+      expect(canUseFeature(withFeatures('Business Plan', ['timesheet_approvals']), 'timesheet_approvals')).toBe(true);
+    });
+  });
+
   it('ignores the feature list when the backend is not enforcing', () => {
     const pro = session({
       subscription_type: 'PADDLE',

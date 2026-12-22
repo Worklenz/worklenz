@@ -74,6 +74,10 @@ export const FEATURE_REGISTRY = {
   time_logging: pro(),
   time_estimation: free(),
 
+  // Timesheet approvals. Business only. New feature with no legacy check, so alwaysEnforce keeps it
+  // off for Free and Pro even while ENTITLEMENTS_ENFORCE is off.
+  timesheet_approvals: business({ alwaysEnforce: true }),
+
   // Reporting
   reports_export: pro(),
   reports_projects: pro(),
