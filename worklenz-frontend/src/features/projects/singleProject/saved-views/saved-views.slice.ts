@@ -189,7 +189,7 @@ const ensureFilterOptionsLoaded = async (
 };
 
 export const enterSavedView = createAsyncThunk<
-  /** Whether the view's configuration ended up applied. */
+  /** Whether the view's configuration ended up fully applied. */
   boolean,
   { projectId: string; viewId: string },
   { state: RootState; dispatch: AppDispatch }
@@ -208,10 +208,19 @@ export const enterSavedView = createAsyncThunk<
   await ensureFilterOptionsLoaded(dispatch, getState, projectId, view.config);
   if (getState().savedViewsReducer.activeViewId !== viewId) return false;
 
-  if (areSavedViewConfigsEqual(serializeSavedViewConfig(getState()), view.config)) return true;
+  // A list the view filters on is still empty when it failed to load, so that filter is dropped.
+  const { taskAssignees, labels } = getState().taskReducer;
+  const isFullyApplied = !(
+    (view.config.members.length && !taskAssignees.length) ||
+    (view.config.labels.length && !labels.length)
+  );
+
+  if (areSavedViewConfigsEqual(serializeSavedViewConfig(getState()), view.config)) {
+    return isFullyApplied;
+  }
   applyConfigToTaskList(dispatch, getState(), view.config);
   await dispatch(fetchTasksV3(projectId));
-  return true;
+  return isFullyApplied;
 });
 
 /** Leaves the open saved view and puts the List tab's own filters back. */
