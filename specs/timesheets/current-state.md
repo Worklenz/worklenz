@@ -302,6 +302,7 @@ Key everything by `(user_id, organization_id)` and do not use `team_member_id` a
 9. No function takes a user and an org. `calculate_member_capacity` is per team member and subtracts leave. A new SQL function or TypeScript service (for example `getUserWeekHours(userId, orgId, weekStart)`) is needed. It should reuse the same holiday and working-day rules as `shared/task-hours.ts:83`.
 10. The Holidays UI is under Admin Center only, so non-admin members cannot see it in settings. Members need a read-only list of the holidays in their week (`GET /holidays/organization` is already open to members).
 11. A member who is in the org only through a team that was later removed or deactivated (`team_members.active = FALSE`) still has logged time. The reported query should not depend on `active`.
+12. **Leave days are dated in the member's timezone (decided in S2).** Leave day expansion uses the member's `users.timezone_id` (or `TIMESHEET_DEFAULT_TZ`), the same as logs, not `start_date::DATE` in the session timezone as the capacity function does. The difference is on purpose: a week must put a log and a leave on the same local day. Leave stored near midnight can therefore land on a different day than in the capacity view.
 
 ### Decisions after Prompt 2
 | Question | Decision |
@@ -1114,6 +1115,7 @@ Answers to the eight open questions above.
 6. **Auto-approval:** only when nobody else can approve (`getApprovers` returns no one besides the person). Event `auto_approved`. That person may reopen their own auto-approved week. Nobody else can reopen their own week.
 7. **Missing timezone:** use the environment variable `TIMESHEET_DEFAULT_TZ` (default `UTC`; the client sets `Asia/Colombo`). A timezone change applies from the next week; stored `period_start` and `period_end` are not rewritten.
 8. **First week:** the week containing the enable date is the first timesheet week. Earlier weeks count as approved.
+9. **Changing `week_start_day` (rule for S9):** it can be changed only while the org has no `timesheets` rows. Otherwise Settings shows it locked, with an explanation. Stored rows keep the boundaries they were created with, so the week service never has to reconcile two week definitions.
 
 **Plan changes confirmed:**
 - Bulk entry is deferred (BE-16, FE-12). It is not in the BRD.
