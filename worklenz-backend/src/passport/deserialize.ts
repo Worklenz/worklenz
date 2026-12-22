@@ -1,5 +1,6 @@
 import moment from "moment";
 import db from "../config/db";
+import {reevaluateDowngradeAfterInvitationAccepted} from "../services/plan-downgrade-service";
 import {IDeserializeCallback} from "../interfaces/deserialize-callback";
 import {IPassportSession} from "../interfaces/passport-session";
 import {resolveEntitlements, runShadowComparison} from "../shared/entitlements";
@@ -17,7 +18,8 @@ async function setLastActive(id: string) {
 
 async function clearEmailInvitations(email: string, teamId: string) {
   try {
-    await db.query("DELETE FROM email_invitations WHERE email = $1 AND team_id = $2;", [email, teamId]);
+    const removed = await db.query("DELETE FROM email_invitations WHERE email = $1 AND team_id = $2;", [email, teamId]);
+    if (removed.rowCount) void reevaluateDowngradeAfterInvitationAccepted(teamId);
   } catch (error) {
     // ignored
   }

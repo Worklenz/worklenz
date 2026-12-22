@@ -4,6 +4,7 @@ import {IWorkLenzResponse} from "../interfaces/worklenz-response";
 import {IPassportSession} from "../interfaces/passport-session";
 import {ServerResponse} from "../models/server-response";
 import db from "../config/db";
+import { reevaluateDowngradeAfterInvitationAccepted } from "../services/plan-downgrade-service";
 import {log_error} from "../shared/utils";
 import {NON_GUEST_ACCESS_JOIN, NON_GUEST_ACCESS_PREDICATE} from "../shared/guest-access-sql";
 import {
@@ -166,13 +167,15 @@ const activateTaskProjectTeam = async (
        DELETE FROM email_invitations WHERE team_id = $1 AND team_member_id IN (
          SELECT id FROM team_members WHERE team_id = $1 AND user_id = $2
        ) AND EXISTS (SELECT 1 FROM switched)
-     ) SELECT id FROM switched`,
+     RETURNING id
+     ) SELECT id, (SELECT COUNT(*) FROM removed_invitations)::INT AS removed FROM switched`,
     [context.projectTeamId, userId, fromTeamId]
   );
 
   if (!activateResult.rowCount) {
     return false;
   }
+  if (activateResult.rows[0]?.removed > 0) void reevaluateDowngradeAfterInvitationAccepted(context.projectTeamId);
 
   if (req.user) {
     req.user.team_id = context.projectTeamId;

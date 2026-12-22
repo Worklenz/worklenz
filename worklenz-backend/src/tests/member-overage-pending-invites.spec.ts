@@ -1,5 +1,5 @@
 import db from "../config/db";
-import { getMemberOverage } from "../services/plan-downgrade-service";
+import { getMemberOverage, reevaluateDowngradeAfterInvitationAccepted } from "../services/plan-downgrade-service";
 
 jest.mock("../config/db", () => ({
   query: jest.fn(),
@@ -60,5 +60,24 @@ describe("member overage seat count", () => {
     expect(membersSql).toMatch(/NOT EXISTS\s*\(\s*SELECT 1\s*FROM email_invitations ei_pending\s*WHERE ei_pending\.team_member_id = tm\.id\s*\)/);
     expect(result.activeCount).toBe(2);
     expect(result.isOverLimit).toBe(false);
+  });
+
+  describe("reevaluateDowngradeAfterInvitationAccepted", () => {
+    it("does nothing without a team id", async () => {
+      await reevaluateDowngradeAfterInvitationAccepted(undefined);
+      expect(mockDbQuery).not.toHaveBeenCalled();
+    });
+
+    it("stops when the team has no owner", async () => {
+      mockDbQuery.mockResolvedValueOnce({ rows: [] });
+      await reevaluateDowngradeAfterInvitationAccepted("team-1");
+      expect(mockDbQuery).toHaveBeenCalledTimes(1);
+      expect(mockDbQuery.mock.calls[0][1]).toEqual(["team-1"]);
+    });
+
+    it("never throws when the lookup fails", async () => {
+      mockDbQuery.mockRejectedValueOnce(new Error("db down"));
+      await expect(reevaluateDowngradeAfterInvitationAccepted("team-1")).resolves.toBeUndefined();
+    });
   });
 });

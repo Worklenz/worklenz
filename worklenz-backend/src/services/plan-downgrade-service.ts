@@ -5,6 +5,7 @@ import { emitOrgEntitlementsUpdated } from "../shared/entitlements/entitlements-
 import { UNLIMITED } from "../shared/entitlements/feature-registry";
 import { ILegacyPlanSnapshot } from "../shared/entitlements/legacy-plan-sources";
 import { resolveEntitlements } from "../shared/entitlements/resolve-entitlements";
+import { log_error } from "../shared/utils";
 
 export const RESTRICTED_BY_RELEASE_TAG = "ltd_upgrade_v2";
 
@@ -158,7 +159,7 @@ async function getOrgPlanSnapshot(
   };
 }
 
-async function getOrgActiveNonGuestMembers(
+export async function getOrgActiveNonGuestMembers(
   client: Pick<typeof db, "query">,
   ownerId: string
 ): Promise<IOrgMemberSeatInfo[]> {
@@ -317,6 +318,26 @@ export async function applyPlanDowngrade(
       membersChanged: Boolean(restrictedRows?.rowCount || releasedRows?.rowCount),
     };
   });
+}
+
+/**
+ * Re-evaluates the owning organization's seat usage after a pending invitation was accepted.
+ * Pending invitations do not use a seat, so acceptance is the moment the count can pass the limit.
+ * Never throws: it runs after the acceptance has already succeeded.
+ */
+export async function reevaluateDowngradeAfterInvitationAccepted(teamId: string | null | undefined): Promise<void> {
+  if (!teamId) return;
+  try {
+    const owner = await db.query("SELECT user_id FROM teams WHERE id = $1", [teamId]);
+    const ownerId: string | undefined = owner.rows[0]?.user_id;
+    if (!ownerId) return;
+    const result = await applyPlanDowngrade(ownerId, "invitation_accepted");
+    if (result.overLimit || result.membersChanged) {
+      await emitOrgEntitlementsUpdated(ownerId, "invitation_accepted");
+    }
+  } catch (error) {
+    log_error(error);
+  }
 }
 
 /**

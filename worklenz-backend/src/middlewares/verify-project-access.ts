@@ -3,6 +3,7 @@ import {IWorkLenzRequest} from "../interfaces/worklenz-request";
 import {IWorkLenzResponse} from "../interfaces/worklenz-response";
 import {ServerResponse} from "../models/server-response";
 import db from "../config/db";
+import { reevaluateDowngradeAfterInvitationAccepted } from "../services/plan-downgrade-service";
 import { isMutatingRequest, sendReadOnlyMemberResponse } from "./read-only-member-middleware";
 import {log_error} from "../shared/utils";
 import {NON_GUEST_ACCESS_JOIN, NON_GUEST_ACCESS_PREDICATE} from "../shared/guest-access-sql";
@@ -141,9 +142,11 @@ export default function verifyProjectAccess(
                    DELETE FROM email_invitations WHERE team_id = $1 AND team_member_id IN (
                      SELECT id FROM team_members WHERE team_id = $1 AND user_id = $2
                    ) AND EXISTS (SELECT 1 FROM switched)
-                 ) SELECT id FROM switched`,
+                   RETURNING id
+                 ) SELECT id, (SELECT COUNT(*) FROM removed_invitations)::INT AS removed FROM switched`,
                 [projectTeamId, userId, teamId]
               );
+              if (activateResult.rows[0]?.removed > 0) void reevaluateDowngradeAfterInvitationAccepted(projectTeamId);
 
               if (!activateResult.rowCount) {
                 logUnauthorizedAccess(userId, teamId, "project", projectId, req.path, "SUPPRESSED_AUTO_TEAM_SWITCH");
