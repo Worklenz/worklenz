@@ -1132,3 +1132,4 @@ Answers to the eight open questions above.
 One line per step, added when the step is committed.
 
 - S1 (0a01527c5): schema migration `1796700004000_timesheet_approvals_schema` and the `timesheet_approvals` feature key (Business only, always enforced).
+- S2 (ba739ae07): week service `getUserWeekHours` (shared/timesheet-week.ts, services/timesheets/), unit and integration tests.
