@@ -1,0 +1,1490 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`create 200 open week (approvals on) 1`] = `
+Object {
+  "body": Object {
+    "body": Object {
+      "created_at": "2026-04-02T10:00:00.000Z",
+      "id": "log-new-task-1",
+      "task_id": "task-1",
+      "time_spent": 3600,
+    },
+    "done": true,
+    "message": null,
+    "title": null,
+  },
+  "statements": Array [
+    Object {
+      "sql": "BEGIN",
+    },
+    Object {
+      "sql": "SELECT t.organization_id FROM teams t JOIN timesheet_settings ts ON ts.organization_id = t.organization_id AND ts.enabled WHERE t.id = $1",
+    },
+    Object {
+      "sql": "SELECT enabled, approvals_enabled_at, week_start_day, weekly_hours, count_time_off, strict_submit, lock_approved FROM timesheet_settings WHERE organization_id = $1",
+    },
+    Object {
+      "sql": "SELECT week_start::text AS week_start, status FROM timesheets WHERE user_id = $1 AND organization_id = $2 AND period_start <= $3::timestamptz AND period_end > $3::timestamptz FOR SHARE",
+    },
+    Object {
+      "sql": "SELECT weekly_hours_override, exempt FROM timesheet_member_settings WHERE organization_id = $1 AND user_id = $2",
+    },
+    Object {
+      "sql": "SELECT COUNT(*)::int AS active_teams, COUNT(*) FILTER (WHERE tm.is_guest)::int AS guest_teams FROM team_members tm JOIN teams t ON t.id = tm.team_id WHERE tm.user_id = $1 AND t.organization_id = $2 AND tm.active IS NOT FALSE",
+    },
+    Object {
+      "sql": "SELECT tz.name AS timezone FROM users u LEFT JOIN timezones tz ON tz.id = u.timezone_id WHERE u.id = $1",
+    },
+    Object {
+      "params": Array [
+        "author-1",
+        "org-1",
+        "2026-03-28",
+        "UTC",
+        2026-03-28T00:00:00.000Z,
+        2026-04-04T00:00:00.000Z,
+      ],
+      "sql": "INSERT INTO timesheets (user_id, organization_id, week_start, timezone, period_start, period_end) VALUES ($1, $2, $3::date, $4, $5, $6) ON CONFLICT (user_id, organization_id, week_start) DO NOTHING RETURNING id, status, version, submitted_at, decided_at, timezone, period_start, period_end",
+    },
+    Object {
+      "sql": "SELECT id, status, version, submitted_at, decided_at, timezone, period_start, period_end FROM timesheets WHERE user_id = $1 AND organization_id = $2 AND week_start = $3::date",
+    },
+    Object {
+      "sql": "SELECT week_start::text AS week_start, status FROM timesheets WHERE user_id = $1 AND organization_id = $2 AND period_start <= $3::timestamptz AND period_end > $3::timestamptz FOR SHARE",
+    },
+    Object {
+      "params": Array [
+        3600,
+        "work",
+        "task-1",
+        "author-1",
+        "2026-04-02T10:00:00.000Z",
+      ],
+      "sql": "INSERT INTO task_work_log (time_spent, description, task_id, user_id, created_at) VALUES ($1, $2, $3, $4, $5) RETURNING *;",
+    },
+    Object {
+      "sql": "COMMIT",
+    },
+    Object {
+      "sql": "SELECT DISTINCT u.socket_id FROM team_members tm INNER JOIN users u ON tm.user_id = u.id WHERE tm.team_id = $1 AND u.socket_id IS NOT NULL",
+    },
+  ],
+  "status": 200,
+}
+`;
+
+exports[`create 200 several entries 1`] = `
+Object {
+  "body": Object {
+    "body": Array [
+      Object {
+        "created_at": "2026-04-02T10:00:00.000Z",
+        "id": "log-new-task-1",
+        "task_id": "task-1",
+        "time_spent": 1800,
+      },
+      Object {
+        "created_at": "2026-04-02T10:00:00.000Z",
+        "id": "log-new-task-2",
+        "task_id": "task-2",
+        "time_spent": 900,
+      },
+    ],
+    "done": true,
+    "message": null,
+    "title": null,
+  },
+  "statements": Array [
+    Object {
+      "sql": "BEGIN",
+    },
+    Object {
+      "sql": "SELECT t.organization_id FROM teams t JOIN timesheet_settings ts ON ts.organization_id = t.organization_id AND ts.enabled WHERE t.id = $1",
+    },
+    Object {
+      "params": Array [
+        1800,
+        null,
+        "task-1",
+        "author-1",
+        "2026-04-02T10:00:00.000Z",
+      ],
+      "sql": "INSERT INTO task_work_log (time_spent, description, task_id, user_id, created_at) VALUES ($1, $2, $3, $4, $5) RETURNING *;",
+    },
+    Object {
+      "params": Array [
+        900,
+        "b",
+        "task-2",
+        "author-1",
+        "2026-04-02T10:00:00.000Z",
+      ],
+      "sql": "INSERT INTO task_work_log (time_spent, description, task_id, user_id, created_at) VALUES ($1, $2, $3, $4, $5) RETURNING *;",
+    },
+    Object {
+      "sql": "COMMIT",
+    },
+    Object {
+      "sql": "SELECT DISTINCT u.socket_id FROM team_members tm INNER JOIN users u ON tm.user_id = u.id WHERE tm.team_id = $1 AND u.socket_id IS NOT NULL",
+    },
+    Object {
+      "sql": "SELECT DISTINCT u.socket_id FROM team_members tm INNER JOIN users u ON tm.user_id = u.id WHERE tm.team_id = $1 AND u.socket_id IS NOT NULL",
+    },
+  ],
+  "status": 200,
+}
+`;
+
+exports[`create 200 single entry 1`] = `
+Object {
+  "body": Object {
+    "body": Object {
+      "created_at": "2026-04-02T10:00:00.000Z",
+      "id": "log-new-task-1",
+      "task_id": "task-1",
+      "time_spent": 3600,
+    },
+    "done": true,
+    "message": null,
+    "title": null,
+  },
+  "statements": Array [
+    Object {
+      "sql": "BEGIN",
+    },
+    Object {
+      "sql": "SELECT t.organization_id FROM teams t JOIN timesheet_settings ts ON ts.organization_id = t.organization_id AND ts.enabled WHERE t.id = $1",
+    },
+    Object {
+      "params": Array [
+        3600,
+        "work",
+        "task-1",
+        "author-1",
+        "2026-04-02T10:00:00.000Z",
+      ],
+      "sql": "INSERT INTO task_work_log (time_spent, description, task_id, user_id, created_at) VALUES ($1, $2, $3, $4, $5) RETURNING *;",
+    },
+    Object {
+      "sql": "COMMIT",
+    },
+    Object {
+      "sql": "SELECT DISTINCT u.socket_id FROM team_members tm INNER JOIN users u ON tm.user_id = u.id WHERE tm.team_id = $1 AND u.socket_id IS NOT NULL",
+    },
+  ],
+  "status": 200,
+}
+`;
+
+exports[`create 400 daily limit exceeded 1`] = `
+Object {
+  "body": Object {
+    "body": Object {
+      "code": "DAILY_TIME_LIMIT_EXCEEDED",
+      "day": "2026-03-24",
+      "remaining_formatted": "1h 30m",
+      "remaining_seconds": 5400,
+    },
+    "done": false,
+    "message": "Daily time limit of 24 hours exceeded for 2026-03-24. You have 1h 30m remaining.",
+    "title": null,
+  },
+  "statements": Array [
+    Object {
+      "sql": "BEGIN",
+    },
+    Object {
+      "sql": "SELECT t.organization_id FROM teams t JOIN timesheet_settings ts ON ts.organization_id = t.organization_id AND ts.enabled WHERE t.id = $1",
+    },
+    Object {
+      "sql": "ROLLBACK",
+    },
+  ],
+  "status": 400,
+}
+`;
+
+exports[`create 409 locked week (approvals on) 1`] = `
+Object {
+  "body": Object {
+    "body": Object {
+      "code": "TIMESHEET_LOCKED",
+      "status": "submitted",
+      "weekStart": "2026-03-21",
+    },
+    "done": false,
+    "message": "This week (starting 2026-03-21) is submitted and cannot be changed.",
+    "title": null,
+  },
+  "statements": Array [
+    Object {
+      "sql": "BEGIN",
+    },
+    Object {
+      "sql": "SELECT t.organization_id FROM teams t JOIN timesheet_settings ts ON ts.organization_id = t.organization_id AND ts.enabled WHERE t.id = $1",
+    },
+    Object {
+      "sql": "SELECT enabled, approvals_enabled_at, week_start_day, weekly_hours, count_time_off, strict_submit, lock_approved FROM timesheet_settings WHERE organization_id = $1",
+    },
+    Object {
+      "sql": "SELECT week_start::text AS week_start, status FROM timesheets WHERE user_id = $1 AND organization_id = $2 AND period_start <= $3::timestamptz AND period_end > $3::timestamptz FOR SHARE",
+    },
+    Object {
+      "sql": "SELECT weekly_hours_override, exempt FROM timesheet_member_settings WHERE organization_id = $1 AND user_id = $2",
+    },
+    Object {
+      "sql": "SELECT COUNT(*)::int AS active_teams, COUNT(*) FILTER (WHERE tm.is_guest)::int AS guest_teams FROM team_members tm JOIN teams t ON t.id = tm.team_id WHERE tm.user_id = $1 AND t.organization_id = $2 AND tm.active IS NOT FALSE",
+    },
+    Object {
+      "sql": "ROLLBACK",
+    },
+  ],
+  "status": 409,
+}
+`;
+
+exports[`deleteById (task drawer) 200 approvals off 1`] = `
+Object {
+  "body": Object {
+    "body": Object {
+      "task_id": "task-1",
+      "time_spent": 3600,
+    },
+    "done": true,
+    "message": null,
+    "title": null,
+  },
+  "statements": Array [
+    Object {
+      "sql": "SELECT t.organization_id FROM teams t JOIN timesheet_settings ts ON ts.organization_id = t.organization_id AND ts.enabled WHERE t.id = $1",
+    },
+    Object {
+      "params": Array [
+        "log-1",
+      ],
+      "sql": "DELETE FROM task_work_log WHERE id = $1 RETURNING task_id, time_spent;",
+    },
+    Object {
+      "sql": "SELECT DISTINCT u.socket_id FROM team_members tm INNER JOIN users u ON tm.user_id = u.id WHERE tm.team_id = $1 AND u.socket_id IS NOT NULL",
+    },
+  ],
+  "status": 200,
+}
+`;
+
+exports[`deleteById (task drawer) 200 approvals on, open week 1`] = `
+Object {
+  "body": Object {
+    "body": Object {
+      "task_id": "task-1",
+      "time_spent": 3600,
+    },
+    "done": true,
+    "message": null,
+    "title": null,
+  },
+  "statements": Array [
+    Object {
+      "sql": "SELECT t.organization_id FROM teams t JOIN timesheet_settings ts ON ts.organization_id = t.organization_id AND ts.enabled WHERE t.id = $1",
+    },
+    Object {
+      "sql": "SELECT enabled, approvals_enabled_at, week_start_day, weekly_hours, count_time_off, strict_submit, lock_approved FROM timesheet_settings WHERE organization_id = $1",
+    },
+    Object {
+      "sql": "BEGIN",
+    },
+    Object {
+      "sql": "SELECT created_at, user_id FROM task_work_log WHERE id = $1 FOR UPDATE;",
+    },
+    Object {
+      "sql": "SELECT week_start::text AS week_start, status FROM timesheets WHERE user_id = $1 AND organization_id = $2 AND period_start <= $3::timestamptz AND period_end > $3::timestamptz FOR SHARE",
+    },
+    Object {
+      "sql": "SELECT weekly_hours_override, exempt FROM timesheet_member_settings WHERE organization_id = $1 AND user_id = $2",
+    },
+    Object {
+      "sql": "SELECT COUNT(*)::int AS active_teams, COUNT(*) FILTER (WHERE tm.is_guest)::int AS guest_teams FROM team_members tm JOIN teams t ON t.id = tm.team_id WHERE tm.user_id = $1 AND t.organization_id = $2 AND tm.active IS NOT FALSE",
+    },
+    Object {
+      "sql": "SELECT tz.name AS timezone FROM users u LEFT JOIN timezones tz ON tz.id = u.timezone_id WHERE u.id = $1",
+    },
+    Object {
+      "params": Array [
+        "author-1",
+        "org-1",
+        "2026-03-28",
+        "UTC",
+        2026-03-28T00:00:00.000Z,
+        2026-04-04T00:00:00.000Z,
+      ],
+      "sql": "INSERT INTO timesheets (user_id, organization_id, week_start, timezone, period_start, period_end) VALUES ($1, $2, $3::date, $4, $5, $6) ON CONFLICT (user_id, organization_id, week_start) DO NOTHING RETURNING id, status, version, submitted_at, decided_at, timezone, period_start, period_end",
+    },
+    Object {
+      "sql": "SELECT id, status, version, submitted_at, decided_at, timezone, period_start, period_end FROM timesheets WHERE user_id = $1 AND organization_id = $2 AND week_start = $3::date",
+    },
+    Object {
+      "sql": "SELECT week_start::text AS week_start, status FROM timesheets WHERE user_id = $1 AND organization_id = $2 AND period_start <= $3::timestamptz AND period_end > $3::timestamptz FOR SHARE",
+    },
+    Object {
+      "params": Array [
+        "log-1",
+      ],
+      "sql": "DELETE FROM task_work_log WHERE id = $1 RETURNING task_id, time_spent;",
+    },
+    Object {
+      "sql": "COMMIT",
+    },
+    Object {
+      "sql": "SELECT DISTINCT u.socket_id FROM team_members tm INNER JOIN users u ON tm.user_id = u.id WHERE tm.team_id = $1 AND u.socket_id IS NOT NULL",
+    },
+  ],
+  "status": 200,
+}
+`;
+
+exports[`deleteById (task drawer) 400 task does not match the log 1`] = `
+Object {
+  "body": Object {
+    "body": null,
+    "done": false,
+    "message": "Time log does not belong to this task.",
+    "title": null,
+  },
+  "statements": Array [],
+  "status": 400,
+}
+`;
+
+exports[`deleteById (task drawer) 403 no manage access 1`] = `
+Object {
+  "body": Object {
+    "body": null,
+    "done": false,
+    "message": "You do not have permission to delete this time log.",
+    "title": null,
+  },
+  "statements": Array [],
+  "status": 403,
+}
+`;
+
+exports[`deleteById (task drawer) 409 approvals on, locked week 1`] = `
+Object {
+  "body": Object {
+    "body": Object {
+      "code": "TIMESHEET_LOCKED",
+      "status": "submitted",
+      "weekStart": "2026-03-21",
+    },
+    "done": false,
+    "message": "This week (starting 2026-03-21) is submitted and cannot be changed.",
+    "title": null,
+  },
+  "statements": Array [
+    Object {
+      "sql": "SELECT t.organization_id FROM teams t JOIN timesheet_settings ts ON ts.organization_id = t.organization_id AND ts.enabled WHERE t.id = $1",
+    },
+    Object {
+      "sql": "SELECT enabled, approvals_enabled_at, week_start_day, weekly_hours, count_time_off, strict_submit, lock_approved FROM timesheet_settings WHERE organization_id = $1",
+    },
+    Object {
+      "sql": "BEGIN",
+    },
+    Object {
+      "sql": "SELECT created_at, user_id FROM task_work_log WHERE id = $1 FOR UPDATE;",
+    },
+    Object {
+      "sql": "SELECT week_start::text AS week_start, status FROM timesheets WHERE user_id = $1 AND organization_id = $2 AND period_start <= $3::timestamptz AND period_end > $3::timestamptz FOR SHARE",
+    },
+    Object {
+      "sql": "SELECT weekly_hours_override, exempt FROM timesheet_member_settings WHERE organization_id = $1 AND user_id = $2",
+    },
+    Object {
+      "sql": "SELECT COUNT(*)::int AS active_teams, COUNT(*) FILTER (WHERE tm.is_guest)::int AS guest_teams FROM team_members tm JOIN teams t ON t.id = tm.team_id WHERE tm.user_id = $1 AND t.organization_id = $2 AND tm.active IS NOT FALSE",
+    },
+    Object {
+      "sql": "ROLLBACK",
+    },
+  ],
+  "status": 409,
+}
+`;
+
+exports[`deleteTimeEntry (Time Entries page) 200 approvals off 1`] = `
+Object {
+  "body": Object {
+    "body": Object {
+      "task_id": "task-1",
+      "time_spent": 3600,
+    },
+    "done": true,
+    "message": null,
+    "title": null,
+  },
+  "statements": Array [
+    Object {
+      "sql": "SELECT t.organization_id FROM teams t JOIN timesheet_settings ts ON ts.organization_id = t.organization_id AND ts.enabled WHERE t.id = $1",
+    },
+    Object {
+      "params": Array [
+        "log-1",
+        "task-1",
+        "author-1",
+        false,
+        "team-1",
+      ],
+      "sql": "DELETE FROM task_work_log AS twl WHERE twl.id = $1 AND twl.task_id = $2 AND ( twl.user_id = $3 OR ($4::boolean AND EXISTS ( SELECT 1 FROM tasks t INNER JOIN projects p ON p.id = t.project_id WHERE t.id = twl.task_id AND p.team_id = $5::uuid )) ) RETURNING twl.task_id, twl.time_spent;",
+    },
+    Object {
+      "sql": "SELECT DISTINCT u.socket_id FROM team_members tm INNER JOIN users u ON tm.user_id = u.id WHERE tm.team_id = $1 AND u.socket_id IS NOT NULL",
+    },
+  ],
+  "status": 200,
+}
+`;
+
+exports[`deleteTimeEntry (Time Entries page) 200 approvals on, open week 1`] = `
+Object {
+  "body": Object {
+    "body": Object {
+      "task_id": "task-1",
+      "time_spent": 3600,
+    },
+    "done": true,
+    "message": null,
+    "title": null,
+  },
+  "statements": Array [
+    Object {
+      "sql": "SELECT t.organization_id FROM teams t JOIN timesheet_settings ts ON ts.organization_id = t.organization_id AND ts.enabled WHERE t.id = $1",
+    },
+    Object {
+      "sql": "SELECT enabled, approvals_enabled_at, week_start_day, weekly_hours, count_time_off, strict_submit, lock_approved FROM timesheet_settings WHERE organization_id = $1",
+    },
+    Object {
+      "sql": "BEGIN",
+    },
+    Object {
+      "sql": "SELECT twl.created_at, twl.user_id FROM task_work_log AS twl WHERE twl.id = $1 AND twl.task_id = $2 AND ( twl.user_id = $3 OR ($4::boolean AND EXISTS ( SELECT 1 FROM tasks t INNER JOIN projects p ON p.id = t.project_id WHERE t.id = twl.task_id AND p.team_id = $5::uuid )) ) FOR UPDATE;",
+    },
+    Object {
+      "sql": "SELECT week_start::text AS week_start, status FROM timesheets WHERE user_id = $1 AND organization_id = $2 AND period_start <= $3::timestamptz AND period_end > $3::timestamptz FOR SHARE",
+    },
+    Object {
+      "sql": "SELECT weekly_hours_override, exempt FROM timesheet_member_settings WHERE organization_id = $1 AND user_id = $2",
+    },
+    Object {
+      "sql": "SELECT COUNT(*)::int AS active_teams, COUNT(*) FILTER (WHERE tm.is_guest)::int AS guest_teams FROM team_members tm JOIN teams t ON t.id = tm.team_id WHERE tm.user_id = $1 AND t.organization_id = $2 AND tm.active IS NOT FALSE",
+    },
+    Object {
+      "sql": "SELECT tz.name AS timezone FROM users u LEFT JOIN timezones tz ON tz.id = u.timezone_id WHERE u.id = $1",
+    },
+    Object {
+      "params": Array [
+        "author-1",
+        "org-1",
+        "2026-03-28",
+        "UTC",
+        2026-03-28T00:00:00.000Z,
+        2026-04-04T00:00:00.000Z,
+      ],
+      "sql": "INSERT INTO timesheets (user_id, organization_id, week_start, timezone, period_start, period_end) VALUES ($1, $2, $3::date, $4, $5, $6) ON CONFLICT (user_id, organization_id, week_start) DO NOTHING RETURNING id, status, version, submitted_at, decided_at, timezone, period_start, period_end",
+    },
+    Object {
+      "sql": "SELECT id, status, version, submitted_at, decided_at, timezone, period_start, period_end FROM timesheets WHERE user_id = $1 AND organization_id = $2 AND week_start = $3::date",
+    },
+    Object {
+      "sql": "SELECT week_start::text AS week_start, status FROM timesheets WHERE user_id = $1 AND organization_id = $2 AND period_start <= $3::timestamptz AND period_end > $3::timestamptz FOR SHARE",
+    },
+    Object {
+      "params": Array [
+        "log-1",
+        "task-1",
+        "author-1",
+        false,
+        "team-1",
+      ],
+      "sql": "DELETE FROM task_work_log AS twl WHERE twl.id = $1 AND twl.task_id = $2 AND ( twl.user_id = $3 OR ($4::boolean AND EXISTS ( SELECT 1 FROM tasks t INNER JOIN projects p ON p.id = t.project_id WHERE t.id = twl.task_id AND p.team_id = $5::uuid )) ) RETURNING twl.task_id, twl.time_spent;",
+    },
+    Object {
+      "sql": "COMMIT",
+    },
+    Object {
+      "sql": "SELECT DISTINCT u.socket_id FROM team_members tm INNER JOIN users u ON tm.user_id = u.id WHERE tm.team_id = $1 AND u.socket_id IS NOT NULL",
+    },
+  ],
+  "status": 200,
+}
+`;
+
+exports[`deleteTimeEntry (Time Entries page) 403 not the author (approvals off, nothing deleted) 1`] = `
+Object {
+  "body": Object {
+    "body": Object {
+      "task_id": "task-1",
+      "time_spent": 3600,
+    },
+    "done": true,
+    "message": null,
+    "title": null,
+  },
+  "statements": Array [
+    Object {
+      "params": Array [
+        "team-1",
+      ],
+      "sql": "SELECT t.organization_id FROM teams t JOIN timesheet_settings ts ON ts.organization_id = t.organization_id AND ts.enabled WHERE t.id = $1",
+    },
+    Object {
+      "params": Array [
+        "log-1",
+        "task-1",
+        "author-1",
+        false,
+        "team-1",
+      ],
+      "sql": "DELETE FROM task_work_log AS twl WHERE twl.id = $1 AND twl.task_id = $2 AND ( twl.user_id = $3 OR ($4::boolean AND EXISTS ( SELECT 1 FROM tasks t INNER JOIN projects p ON p.id = t.project_id WHERE t.id = twl.task_id AND p.team_id = $5::uuid )) ) RETURNING twl.task_id, twl.time_spent;",
+    },
+    Object {
+      "sql": "SELECT DISTINCT u.socket_id FROM team_members tm INNER JOIN users u ON tm.user_id = u.id WHERE tm.team_id = $1 AND u.socket_id IS NOT NULL",
+    },
+  ],
+  "status": 200,
+}
+`;
+
+exports[`deleteTimeEntry (Time Entries page) 409 approvals on, locked week 1`] = `
+Object {
+  "body": Object {
+    "body": Object {
+      "code": "TIMESHEET_LOCKED",
+      "status": "submitted",
+      "weekStart": "2026-03-21",
+    },
+    "done": false,
+    "message": "This week (starting 2026-03-21) is submitted and cannot be changed.",
+    "title": null,
+  },
+  "statements": Array [
+    Object {
+      "sql": "SELECT t.organization_id FROM teams t JOIN timesheet_settings ts ON ts.organization_id = t.organization_id AND ts.enabled WHERE t.id = $1",
+    },
+    Object {
+      "sql": "SELECT enabled, approvals_enabled_at, week_start_day, weekly_hours, count_time_off, strict_submit, lock_approved FROM timesheet_settings WHERE organization_id = $1",
+    },
+    Object {
+      "sql": "BEGIN",
+    },
+    Object {
+      "sql": "SELECT twl.created_at, twl.user_id FROM task_work_log AS twl WHERE twl.id = $1 AND twl.task_id = $2 AND ( twl.user_id = $3 OR ($4::boolean AND EXISTS ( SELECT 1 FROM tasks t INNER JOIN projects p ON p.id = t.project_id WHERE t.id = twl.task_id AND p.team_id = $5::uuid )) ) FOR UPDATE;",
+    },
+    Object {
+      "sql": "SELECT week_start::text AS week_start, status FROM timesheets WHERE user_id = $1 AND organization_id = $2 AND period_start <= $3::timestamptz AND period_end > $3::timestamptz FOR SHARE",
+    },
+    Object {
+      "sql": "SELECT weekly_hours_override, exempt FROM timesheet_member_settings WHERE organization_id = $1 AND user_id = $2",
+    },
+    Object {
+      "sql": "SELECT COUNT(*)::int AS active_teams, COUNT(*) FILTER (WHERE tm.is_guest)::int AS guest_teams FROM team_members tm JOIN teams t ON t.id = tm.team_id WHERE tm.user_id = $1 AND t.organization_id = $2 AND tm.active IS NOT FALSE",
+    },
+    Object {
+      "sql": "ROLLBACK",
+    },
+  ],
+  "status": 409,
+}
+`;
+
+exports[`splitTimeEntry (Time Entries page) 200 split 1`] = `
+Object {
+  "body": Object {
+    "body": null,
+    "done": true,
+    "message": null,
+    "title": null,
+  },
+  "statements": Array [
+    Object {
+      "sql": "BEGIN",
+    },
+    Object {
+      "sql": "SELECT twl.task_id, twl.user_id, twl.created_at FROM task_work_log AS twl WHERE twl.id = $1 AND ( twl.user_id = $2 OR ($3::boolean AND EXISTS ( SELECT 1 FROM tasks t INNER JOIN projects p ON p.id = t.project_id WHERE t.id = twl.task_id AND p.team_id = $4::uuid )) ) FOR UPDATE",
+    },
+    Object {
+      "sql": "SELECT t.organization_id FROM teams t JOIN timesheet_settings ts ON ts.organization_id = t.organization_id AND ts.enabled WHERE t.id = $1",
+    },
+    Object {
+      "params": Array [
+        "log-1",
+        1800,
+        "night",
+        "2026-04-02T10:00:00.000Z",
+      ],
+      "sql": "UPDATE task_work_log SET time_spent = $2, description = $3, created_at = $4 WHERE id = $1;",
+    },
+    Object {
+      "params": Array [
+        1800,
+        "night",
+        "task-1",
+        "author-1",
+        "2026-04-03T00:00:00.000Z",
+      ],
+      "sql": "INSERT INTO task_work_log (time_spent, description, task_id, user_id, created_at) VALUES ($1, $2, $3, $4, $5);",
+    },
+    Object {
+      "sql": "COMMIT",
+    },
+    Object {
+      "sql": "SELECT DISTINCT u.socket_id FROM team_members tm INNER JOIN users u ON tm.user_id = u.id WHERE tm.team_id = $1 AND u.socket_id IS NOT NULL",
+    },
+  ],
+  "status": 200,
+}
+`;
+
+exports[`splitTimeEntry (Time Entries page) 400 daily limit exceeded 1`] = `
+Object {
+  "body": Object {
+    "body": Object {
+      "code": "DAILY_TIME_LIMIT_EXCEEDED",
+      "day": "2026-03-24",
+      "remaining_formatted": "1h 30m",
+      "remaining_seconds": 5400,
+    },
+    "done": false,
+    "message": "Daily time limit of 24 hours exceeded for 2026-03-24. You have 1h 30m remaining.",
+    "title": null,
+  },
+  "statements": Array [
+    Object {
+      "sql": "BEGIN",
+    },
+    Object {
+      "sql": "SELECT twl.task_id, twl.user_id, twl.created_at FROM task_work_log AS twl WHERE twl.id = $1 AND ( twl.user_id = $2 OR ($3::boolean AND EXISTS ( SELECT 1 FROM tasks t INNER JOIN projects p ON p.id = t.project_id WHERE t.id = twl.task_id AND p.team_id = $4::uuid )) ) FOR UPDATE",
+    },
+    Object {
+      "sql": "SELECT t.organization_id FROM teams t JOIN timesheet_settings ts ON ts.organization_id = t.organization_id AND ts.enabled WHERE t.id = $1",
+    },
+    Object {
+      "sql": "ROLLBACK",
+    },
+  ],
+  "status": 400,
+}
+`;
+
+exports[`splitTimeEntry (Time Entries page) 400 invalid segments 1`] = `
+Object {
+  "body": Object {
+    "body": null,
+    "done": false,
+    "message": "Both segment1 and segment2 must include seconds_spent and formatted_start.",
+    "title": null,
+  },
+  "statements": Array [],
+  "status": 400,
+}
+`;
+
+exports[`splitTimeEntry (Time Entries page) 403 not the author 1`] = `
+Object {
+  "body": Object {
+    "body": null,
+    "done": false,
+    "message": "You can only edit your own time entries.",
+    "title": null,
+  },
+  "statements": Array [
+    Object {
+      "sql": "BEGIN",
+    },
+    Object {
+      "sql": "SELECT twl.task_id, twl.user_id, twl.created_at FROM task_work_log AS twl WHERE twl.id = $1 AND ( twl.user_id = $2 OR ($3::boolean AND EXISTS ( SELECT 1 FROM tasks t INNER JOIN projects p ON p.id = t.project_id WHERE t.id = twl.task_id AND p.team_id = $4::uuid )) ) FOR UPDATE",
+    },
+    Object {
+      "sql": "ROLLBACK",
+    },
+  ],
+  "status": 403,
+}
+`;
+
+exports[`splitTimeEntry (Time Entries page) 409 a new segment in a locked week 1`] = `
+Object {
+  "body": Object {
+    "body": Object {
+      "code": "TIMESHEET_LOCKED",
+      "status": "submitted",
+      "weekStart": "2026-03-21",
+    },
+    "done": false,
+    "message": "This week (starting 2026-03-21) is submitted and cannot be changed.",
+    "title": null,
+  },
+  "statements": Array [
+    Object {
+      "sql": "BEGIN",
+    },
+    Object {
+      "sql": "SELECT twl.task_id, twl.user_id, twl.created_at FROM task_work_log AS twl WHERE twl.id = $1 AND ( twl.user_id = $2 OR ($3::boolean AND EXISTS ( SELECT 1 FROM tasks t INNER JOIN projects p ON p.id = t.project_id WHERE t.id = twl.task_id AND p.team_id = $4::uuid )) ) FOR UPDATE",
+    },
+    Object {
+      "sql": "SELECT t.organization_id FROM teams t JOIN timesheet_settings ts ON ts.organization_id = t.organization_id AND ts.enabled WHERE t.id = $1",
+    },
+    Object {
+      "sql": "SELECT enabled, approvals_enabled_at, week_start_day, weekly_hours, count_time_off, strict_submit, lock_approved FROM timesheet_settings WHERE organization_id = $1",
+    },
+    Object {
+      "sql": "SELECT week_start::text AS week_start, status FROM timesheets WHERE user_id = $1 AND organization_id = $2 AND period_start <= $3::timestamptz AND period_end > $3::timestamptz FOR SHARE",
+    },
+    Object {
+      "sql": "SELECT weekly_hours_override, exempt FROM timesheet_member_settings WHERE organization_id = $1 AND user_id = $2",
+    },
+    Object {
+      "sql": "SELECT COUNT(*)::int AS active_teams, COUNT(*) FILTER (WHERE tm.is_guest)::int AS guest_teams FROM team_members tm JOIN teams t ON t.id = tm.team_id WHERE tm.user_id = $1 AND t.organization_id = $2 AND tm.active IS NOT FALSE",
+    },
+    Object {
+      "sql": "SELECT tz.name AS timezone FROM users u LEFT JOIN timezones tz ON tz.id = u.timezone_id WHERE u.id = $1",
+    },
+    Object {
+      "params": Array [
+        "author-1",
+        "org-1",
+        "2026-03-28",
+        "UTC",
+        2026-03-28T00:00:00.000Z,
+        2026-04-04T00:00:00.000Z,
+      ],
+      "sql": "INSERT INTO timesheets (user_id, organization_id, week_start, timezone, period_start, period_end) VALUES ($1, $2, $3::date, $4, $5, $6) ON CONFLICT (user_id, organization_id, week_start) DO NOTHING RETURNING id, status, version, submitted_at, decided_at, timezone, period_start, period_end",
+    },
+    Object {
+      "sql": "SELECT id, status, version, submitted_at, decided_at, timezone, period_start, period_end FROM timesheets WHERE user_id = $1 AND organization_id = $2 AND week_start = $3::date",
+    },
+    Object {
+      "sql": "SELECT week_start::text AS week_start, status FROM timesheets WHERE user_id = $1 AND organization_id = $2 AND period_start <= $3::timestamptz AND period_end > $3::timestamptz FOR SHARE",
+    },
+    Object {
+      "sql": "SELECT week_start::text AS week_start, status FROM timesheets WHERE user_id = $1 AND organization_id = $2 AND period_start <= $3::timestamptz AND period_end > $3::timestamptz FOR SHARE",
+    },
+    Object {
+      "sql": "SELECT weekly_hours_override, exempt FROM timesheet_member_settings WHERE organization_id = $1 AND user_id = $2",
+    },
+    Object {
+      "sql": "SELECT COUNT(*)::int AS active_teams, COUNT(*) FILTER (WHERE tm.is_guest)::int AS guest_teams FROM team_members tm JOIN teams t ON t.id = tm.team_id WHERE tm.user_id = $1 AND t.organization_id = $2 AND tm.active IS NOT FALSE",
+    },
+    Object {
+      "sql": "SELECT tz.name AS timezone FROM users u LEFT JOIN timezones tz ON tz.id = u.timezone_id WHERE u.id = $1",
+    },
+    Object {
+      "params": Array [
+        "author-1",
+        "org-1",
+        "2026-03-28",
+        "UTC",
+        2026-03-28T00:00:00.000Z,
+        2026-04-04T00:00:00.000Z,
+      ],
+      "sql": "INSERT INTO timesheets (user_id, organization_id, week_start, timezone, period_start, period_end) VALUES ($1, $2, $3::date, $4, $5, $6) ON CONFLICT (user_id, organization_id, week_start) DO NOTHING RETURNING id, status, version, submitted_at, decided_at, timezone, period_start, period_end",
+    },
+    Object {
+      "sql": "SELECT id, status, version, submitted_at, decided_at, timezone, period_start, period_end FROM timesheets WHERE user_id = $1 AND organization_id = $2 AND week_start = $3::date",
+    },
+    Object {
+      "sql": "SELECT week_start::text AS week_start, status FROM timesheets WHERE user_id = $1 AND organization_id = $2 AND period_start <= $3::timestamptz AND period_end > $3::timestamptz FOR SHARE",
+    },
+    Object {
+      "sql": "SELECT week_start::text AS week_start, status FROM timesheets WHERE user_id = $1 AND organization_id = $2 AND period_start <= $3::timestamptz AND period_end > $3::timestamptz FOR SHARE",
+    },
+    Object {
+      "sql": "SELECT weekly_hours_override, exempt FROM timesheet_member_settings WHERE organization_id = $1 AND user_id = $2",
+    },
+    Object {
+      "sql": "SELECT COUNT(*)::int AS active_teams, COUNT(*) FILTER (WHERE tm.is_guest)::int AS guest_teams FROM team_members tm JOIN teams t ON t.id = tm.team_id WHERE tm.user_id = $1 AND t.organization_id = $2 AND tm.active IS NOT FALSE",
+    },
+    Object {
+      "sql": "ROLLBACK",
+    },
+  ],
+  "status": 409,
+}
+`;
+
+exports[`splitTimeEntry (Time Entries page) 409 original date in a locked week 1`] = `
+Object {
+  "body": Object {
+    "body": Object {
+      "code": "TIMESHEET_LOCKED",
+      "status": "submitted",
+      "weekStart": "2026-03-21",
+    },
+    "done": false,
+    "message": "This week (starting 2026-03-21) is submitted and cannot be changed.",
+    "title": null,
+  },
+  "statements": Array [
+    Object {
+      "sql": "BEGIN",
+    },
+    Object {
+      "sql": "SELECT twl.task_id, twl.user_id, twl.created_at FROM task_work_log AS twl WHERE twl.id = $1 AND ( twl.user_id = $2 OR ($3::boolean AND EXISTS ( SELECT 1 FROM tasks t INNER JOIN projects p ON p.id = t.project_id WHERE t.id = twl.task_id AND p.team_id = $4::uuid )) ) FOR UPDATE",
+    },
+    Object {
+      "sql": "SELECT t.organization_id FROM teams t JOIN timesheet_settings ts ON ts.organization_id = t.organization_id AND ts.enabled WHERE t.id = $1",
+    },
+    Object {
+      "sql": "SELECT enabled, approvals_enabled_at, week_start_day, weekly_hours, count_time_off, strict_submit, lock_approved FROM timesheet_settings WHERE organization_id = $1",
+    },
+    Object {
+      "sql": "SELECT week_start::text AS week_start, status FROM timesheets WHERE user_id = $1 AND organization_id = $2 AND period_start <= $3::timestamptz AND period_end > $3::timestamptz FOR SHARE",
+    },
+    Object {
+      "sql": "SELECT weekly_hours_override, exempt FROM timesheet_member_settings WHERE organization_id = $1 AND user_id = $2",
+    },
+    Object {
+      "sql": "SELECT COUNT(*)::int AS active_teams, COUNT(*) FILTER (WHERE tm.is_guest)::int AS guest_teams FROM team_members tm JOIN teams t ON t.id = tm.team_id WHERE tm.user_id = $1 AND t.organization_id = $2 AND tm.active IS NOT FALSE",
+    },
+    Object {
+      "sql": "ROLLBACK",
+    },
+  ],
+  "status": 409,
+}
+`;
+
+exports[`update (task drawer) 200 moved to another task 1`] = `
+Object {
+  "body": Object {
+    "body": Object {
+      "task_id": "task-2",
+    },
+    "done": true,
+    "message": null,
+    "title": null,
+  },
+  "statements": Array [
+    Object {
+      "sql": "BEGIN",
+    },
+    Object {
+      "sql": "SELECT twl.task_id, twl.logged_by_timer, twl.time_spent, twl.created_at, p.team_id FROM task_work_log twl JOIN tasks t ON t.id = twl.task_id JOIN projects p ON p.id = t.project_id WHERE twl.id = $1::uuid FOR UPDATE;",
+    },
+    Object {
+      "sql": "SELECT t.organization_id FROM teams t JOIN timesheet_settings ts ON ts.organization_id = t.organization_id AND ts.enabled WHERE t.id = $1",
+    },
+    Object {
+      "params": Array [
+        "log-1",
+        3600,
+        "x",
+        "2026-04-02T10:00:00.000Z",
+        "task-2",
+      ],
+      "sql": "UPDATE task_work_log SET time_spent = $2, description = $3, created_at = $4, task_id = $5 WHERE id = $1 RETURNING task_id;",
+    },
+    Object {
+      "sql": "COMMIT",
+    },
+    Object {
+      "sql": "SELECT DISTINCT u.socket_id FROM team_members tm INNER JOIN users u ON tm.user_id = u.id WHERE tm.team_id = $1 AND u.socket_id IS NOT NULL",
+    },
+    Object {
+      "sql": "SELECT DISTINCT u.socket_id FROM team_members tm INNER JOIN users u ON tm.user_id = u.id WHERE tm.team_id = $1 AND u.socket_id IS NOT NULL",
+    },
+  ],
+  "status": 200,
+}
+`;
+
+exports[`update (task drawer) 200 open to open (approvals on) 1`] = `
+Object {
+  "body": Object {
+    "body": Object {
+      "task_id": "task-1",
+    },
+    "done": true,
+    "message": null,
+    "title": null,
+  },
+  "statements": Array [
+    Object {
+      "sql": "BEGIN",
+    },
+    Object {
+      "sql": "SELECT twl.task_id, twl.logged_by_timer, twl.time_spent, twl.created_at, p.team_id FROM task_work_log twl JOIN tasks t ON t.id = twl.task_id JOIN projects p ON p.id = t.project_id WHERE twl.id = $1::uuid FOR UPDATE;",
+    },
+    Object {
+      "sql": "SELECT t.organization_id FROM teams t JOIN timesheet_settings ts ON ts.organization_id = t.organization_id AND ts.enabled WHERE t.id = $1",
+    },
+    Object {
+      "sql": "SELECT enabled, approvals_enabled_at, week_start_day, weekly_hours, count_time_off, strict_submit, lock_approved FROM timesheet_settings WHERE organization_id = $1",
+    },
+    Object {
+      "sql": "SELECT week_start::text AS week_start, status FROM timesheets WHERE user_id = $1 AND organization_id = $2 AND period_start <= $3::timestamptz AND period_end > $3::timestamptz FOR SHARE",
+    },
+    Object {
+      "sql": "SELECT weekly_hours_override, exempt FROM timesheet_member_settings WHERE organization_id = $1 AND user_id = $2",
+    },
+    Object {
+      "sql": "SELECT COUNT(*)::int AS active_teams, COUNT(*) FILTER (WHERE tm.is_guest)::int AS guest_teams FROM team_members tm JOIN teams t ON t.id = tm.team_id WHERE tm.user_id = $1 AND t.organization_id = $2 AND tm.active IS NOT FALSE",
+    },
+    Object {
+      "sql": "SELECT tz.name AS timezone FROM users u LEFT JOIN timezones tz ON tz.id = u.timezone_id WHERE u.id = $1",
+    },
+    Object {
+      "params": Array [
+        "author-1",
+        "org-1",
+        "2026-03-28",
+        "UTC",
+        2026-03-28T00:00:00.000Z,
+        2026-04-04T00:00:00.000Z,
+      ],
+      "sql": "INSERT INTO timesheets (user_id, organization_id, week_start, timezone, period_start, period_end) VALUES ($1, $2, $3::date, $4, $5, $6) ON CONFLICT (user_id, organization_id, week_start) DO NOTHING RETURNING id, status, version, submitted_at, decided_at, timezone, period_start, period_end",
+    },
+    Object {
+      "sql": "SELECT id, status, version, submitted_at, decided_at, timezone, period_start, period_end FROM timesheets WHERE user_id = $1 AND organization_id = $2 AND week_start = $3::date",
+    },
+    Object {
+      "sql": "SELECT week_start::text AS week_start, status FROM timesheets WHERE user_id = $1 AND organization_id = $2 AND period_start <= $3::timestamptz AND period_end > $3::timestamptz FOR SHARE",
+    },
+    Object {
+      "sql": "SELECT week_start::text AS week_start, status FROM timesheets WHERE user_id = $1 AND organization_id = $2 AND period_start <= $3::timestamptz AND period_end > $3::timestamptz FOR SHARE",
+    },
+    Object {
+      "sql": "SELECT weekly_hours_override, exempt FROM timesheet_member_settings WHERE organization_id = $1 AND user_id = $2",
+    },
+    Object {
+      "sql": "SELECT COUNT(*)::int AS active_teams, COUNT(*) FILTER (WHERE tm.is_guest)::int AS guest_teams FROM team_members tm JOIN teams t ON t.id = tm.team_id WHERE tm.user_id = $1 AND t.organization_id = $2 AND tm.active IS NOT FALSE",
+    },
+    Object {
+      "sql": "SELECT tz.name AS timezone FROM users u LEFT JOIN timezones tz ON tz.id = u.timezone_id WHERE u.id = $1",
+    },
+    Object {
+      "params": Array [
+        "author-1",
+        "org-1",
+        "2026-03-28",
+        "UTC",
+        2026-03-28T00:00:00.000Z,
+        2026-04-04T00:00:00.000Z,
+      ],
+      "sql": "INSERT INTO timesheets (user_id, organization_id, week_start, timezone, period_start, period_end) VALUES ($1, $2, $3::date, $4, $5, $6) ON CONFLICT (user_id, organization_id, week_start) DO NOTHING RETURNING id, status, version, submitted_at, decided_at, timezone, period_start, period_end",
+    },
+    Object {
+      "sql": "SELECT id, status, version, submitted_at, decided_at, timezone, period_start, period_end FROM timesheets WHERE user_id = $1 AND organization_id = $2 AND week_start = $3::date",
+    },
+    Object {
+      "sql": "SELECT week_start::text AS week_start, status FROM timesheets WHERE user_id = $1 AND organization_id = $2 AND period_start <= $3::timestamptz AND period_end > $3::timestamptz FOR SHARE",
+    },
+    Object {
+      "params": Array [
+        "log-1",
+        3600,
+        "x",
+        "2026-04-02T10:00:00.000Z",
+        "task-1",
+      ],
+      "sql": "UPDATE task_work_log SET time_spent = $2, description = $3, created_at = $4, task_id = $5 WHERE id = $1 RETURNING task_id;",
+    },
+    Object {
+      "sql": "COMMIT",
+    },
+    Object {
+      "sql": "SELECT DISTINCT u.socket_id FROM team_members tm INNER JOIN users u ON tm.user_id = u.id WHERE tm.team_id = $1 AND u.socket_id IS NOT NULL",
+    },
+  ],
+  "status": 200,
+}
+`;
+
+exports[`update (task drawer) 200 plain update 1`] = `
+Object {
+  "body": Object {
+    "body": Object {
+      "task_id": "task-1",
+    },
+    "done": true,
+    "message": null,
+    "title": null,
+  },
+  "statements": Array [
+    Object {
+      "sql": "BEGIN",
+    },
+    Object {
+      "sql": "SELECT twl.task_id, twl.logged_by_timer, twl.time_spent, twl.created_at, p.team_id FROM task_work_log twl JOIN tasks t ON t.id = twl.task_id JOIN projects p ON p.id = t.project_id WHERE twl.id = $1::uuid FOR UPDATE;",
+    },
+    Object {
+      "sql": "SELECT t.organization_id FROM teams t JOIN timesheet_settings ts ON ts.organization_id = t.organization_id AND ts.enabled WHERE t.id = $1",
+    },
+    Object {
+      "params": Array [
+        "log-1",
+        3600,
+        "x",
+        "2026-04-02T10:00:00.000Z",
+        "task-1",
+      ],
+      "sql": "UPDATE task_work_log SET time_spent = $2, description = $3, created_at = $4, task_id = $5 WHERE id = $1 RETURNING task_id;",
+    },
+    Object {
+      "sql": "COMMIT",
+    },
+    Object {
+      "sql": "SELECT DISTINCT u.socket_id FROM team_members tm INNER JOIN users u ON tm.user_id = u.id WHERE tm.team_id = $1 AND u.socket_id IS NOT NULL",
+    },
+  ],
+  "status": 200,
+}
+`;
+
+exports[`update (task drawer) 400 daily limit exceeded 1`] = `
+Object {
+  "body": Object {
+    "body": Object {
+      "code": "DAILY_TIME_LIMIT_EXCEEDED",
+      "day": "2026-03-24",
+      "remaining_formatted": "1h 30m",
+      "remaining_seconds": 5400,
+    },
+    "done": false,
+    "message": "Daily time limit of 24 hours exceeded for 2026-03-24. You have 1h 30m remaining.",
+    "title": null,
+  },
+  "statements": Array [
+    Object {
+      "sql": "BEGIN",
+    },
+    Object {
+      "sql": "SELECT twl.task_id, twl.logged_by_timer, twl.time_spent, twl.created_at, p.team_id FROM task_work_log twl JOIN tasks t ON t.id = twl.task_id JOIN projects p ON p.id = t.project_id WHERE twl.id = $1::uuid FOR UPDATE;",
+    },
+    Object {
+      "sql": "SELECT t.organization_id FROM teams t JOIN timesheet_settings ts ON ts.organization_id = t.organization_id AND ts.enabled WHERE t.id = $1",
+    },
+    Object {
+      "sql": "ROLLBACK",
+    },
+  ],
+  "status": 400,
+}
+`;
+
+exports[`update (task drawer) 403 move destination denied 1`] = `
+Object {
+  "body": Object {
+    "body": null,
+    "done": false,
+    "message": "You do not have access to the destination task.",
+    "title": null,
+  },
+  "statements": Array [
+    Object {
+      "sql": "BEGIN",
+    },
+    Object {
+      "sql": "SELECT twl.task_id, twl.logged_by_timer, twl.time_spent, twl.created_at, p.team_id FROM task_work_log twl JOIN tasks t ON t.id = twl.task_id JOIN projects p ON p.id = t.project_id WHERE twl.id = $1::uuid FOR UPDATE;",
+    },
+    Object {
+      "sql": "ROLLBACK",
+    },
+  ],
+  "status": 403,
+}
+`;
+
+exports[`update (task drawer) 403 no manage access 1`] = `
+Object {
+  "body": Object {
+    "body": null,
+    "done": false,
+    "message": "You do not have permission to edit this time log.",
+    "title": null,
+  },
+  "statements": Array [],
+  "status": 403,
+}
+`;
+
+exports[`update (task drawer) 404 log not found 1`] = `
+Object {
+  "body": Object {
+    "body": null,
+    "done": false,
+    "message": "Time log was not found.",
+    "title": null,
+  },
+  "statements": Array [
+    Object {
+      "sql": "BEGIN",
+    },
+    Object {
+      "sql": "SELECT twl.task_id, twl.logged_by_timer, twl.time_spent, twl.created_at, p.team_id FROM task_work_log twl JOIN tasks t ON t.id = twl.task_id JOIN projects p ON p.id = t.project_id WHERE twl.id = $1::uuid FOR UPDATE;",
+    },
+    Object {
+      "sql": "ROLLBACK",
+    },
+  ],
+  "status": 404,
+}
+`;
+
+exports[`update (task drawer) 409 moving into a locked week 1`] = `
+Object {
+  "body": Object {
+    "body": Object {
+      "code": "TIMESHEET_LOCKED",
+      "status": "submitted",
+      "weekStart": "2026-03-21",
+    },
+    "done": false,
+    "message": "This week (starting 2026-03-21) is submitted and cannot be changed.",
+    "title": null,
+  },
+  "statements": Array [
+    Object {
+      "sql": "BEGIN",
+    },
+    Object {
+      "sql": "SELECT twl.task_id, twl.logged_by_timer, twl.time_spent, twl.created_at, p.team_id FROM task_work_log twl JOIN tasks t ON t.id = twl.task_id JOIN projects p ON p.id = t.project_id WHERE twl.id = $1::uuid FOR UPDATE;",
+    },
+    Object {
+      "sql": "SELECT t.organization_id FROM teams t JOIN timesheet_settings ts ON ts.organization_id = t.organization_id AND ts.enabled WHERE t.id = $1",
+    },
+    Object {
+      "sql": "SELECT enabled, approvals_enabled_at, week_start_day, weekly_hours, count_time_off, strict_submit, lock_approved FROM timesheet_settings WHERE organization_id = $1",
+    },
+    Object {
+      "sql": "SELECT week_start::text AS week_start, status FROM timesheets WHERE user_id = $1 AND organization_id = $2 AND period_start <= $3::timestamptz AND period_end > $3::timestamptz FOR SHARE",
+    },
+    Object {
+      "sql": "SELECT weekly_hours_override, exempt FROM timesheet_member_settings WHERE organization_id = $1 AND user_id = $2",
+    },
+    Object {
+      "sql": "SELECT COUNT(*)::int AS active_teams, COUNT(*) FILTER (WHERE tm.is_guest)::int AS guest_teams FROM team_members tm JOIN teams t ON t.id = tm.team_id WHERE tm.user_id = $1 AND t.organization_id = $2 AND tm.active IS NOT FALSE",
+    },
+    Object {
+      "sql": "SELECT tz.name AS timezone FROM users u LEFT JOIN timezones tz ON tz.id = u.timezone_id WHERE u.id = $1",
+    },
+    Object {
+      "params": Array [
+        "author-1",
+        "org-1",
+        "2026-03-28",
+        "UTC",
+        2026-03-28T00:00:00.000Z,
+        2026-04-04T00:00:00.000Z,
+      ],
+      "sql": "INSERT INTO timesheets (user_id, organization_id, week_start, timezone, period_start, period_end) VALUES ($1, $2, $3::date, $4, $5, $6) ON CONFLICT (user_id, organization_id, week_start) DO NOTHING RETURNING id, status, version, submitted_at, decided_at, timezone, period_start, period_end",
+    },
+    Object {
+      "sql": "SELECT id, status, version, submitted_at, decided_at, timezone, period_start, period_end FROM timesheets WHERE user_id = $1 AND organization_id = $2 AND week_start = $3::date",
+    },
+    Object {
+      "sql": "SELECT week_start::text AS week_start, status FROM timesheets WHERE user_id = $1 AND organization_id = $2 AND period_start <= $3::timestamptz AND period_end > $3::timestamptz FOR SHARE",
+    },
+    Object {
+      "sql": "SELECT week_start::text AS week_start, status FROM timesheets WHERE user_id = $1 AND organization_id = $2 AND period_start <= $3::timestamptz AND period_end > $3::timestamptz FOR SHARE",
+    },
+    Object {
+      "sql": "SELECT weekly_hours_override, exempt FROM timesheet_member_settings WHERE organization_id = $1 AND user_id = $2",
+    },
+    Object {
+      "sql": "SELECT COUNT(*)::int AS active_teams, COUNT(*) FILTER (WHERE tm.is_guest)::int AS guest_teams FROM team_members tm JOIN teams t ON t.id = tm.team_id WHERE tm.user_id = $1 AND t.organization_id = $2 AND tm.active IS NOT FALSE",
+    },
+    Object {
+      "sql": "ROLLBACK",
+    },
+  ],
+  "status": 409,
+}
+`;
+
+exports[`update (task drawer) 409 moving out of a locked week 1`] = `
+Object {
+  "body": Object {
+    "body": Object {
+      "code": "TIMESHEET_LOCKED",
+      "status": "submitted",
+      "weekStart": "2026-03-21",
+    },
+    "done": false,
+    "message": "This week (starting 2026-03-21) is submitted and cannot be changed.",
+    "title": null,
+  },
+  "statements": Array [
+    Object {
+      "sql": "BEGIN",
+    },
+    Object {
+      "sql": "SELECT twl.task_id, twl.logged_by_timer, twl.time_spent, twl.created_at, p.team_id FROM task_work_log twl JOIN tasks t ON t.id = twl.task_id JOIN projects p ON p.id = t.project_id WHERE twl.id = $1::uuid FOR UPDATE;",
+    },
+    Object {
+      "sql": "SELECT t.organization_id FROM teams t JOIN timesheet_settings ts ON ts.organization_id = t.organization_id AND ts.enabled WHERE t.id = $1",
+    },
+    Object {
+      "sql": "SELECT enabled, approvals_enabled_at, week_start_day, weekly_hours, count_time_off, strict_submit, lock_approved FROM timesheet_settings WHERE organization_id = $1",
+    },
+    Object {
+      "sql": "SELECT week_start::text AS week_start, status FROM timesheets WHERE user_id = $1 AND organization_id = $2 AND period_start <= $3::timestamptz AND period_end > $3::timestamptz FOR SHARE",
+    },
+    Object {
+      "sql": "SELECT weekly_hours_override, exempt FROM timesheet_member_settings WHERE organization_id = $1 AND user_id = $2",
+    },
+    Object {
+      "sql": "SELECT COUNT(*)::int AS active_teams, COUNT(*) FILTER (WHERE tm.is_guest)::int AS guest_teams FROM team_members tm JOIN teams t ON t.id = tm.team_id WHERE tm.user_id = $1 AND t.organization_id = $2 AND tm.active IS NOT FALSE",
+    },
+    Object {
+      "sql": "ROLLBACK",
+    },
+  ],
+  "status": 409,
+}
+`;
+
+exports[`updateTimeEntry (Time Entries page) 200 admin edits another member's entry 1`] = `
+Object {
+  "body": Object {
+    "body": Object {
+      "task_id": "task-1",
+    },
+    "done": true,
+    "message": null,
+    "title": null,
+  },
+  "statements": Array [
+    Object {
+      "sql": "BEGIN",
+    },
+    Object {
+      "sql": "SELECT twl.task_id, twl.user_id, twl.logged_by_timer, twl.time_spent, twl.created_at, p.team_id FROM task_work_log AS twl INNER JOIN tasks t ON t.id = twl.task_id INNER JOIN projects p ON p.id = t.project_id WHERE twl.id = $1 AND ( twl.user_id = $2 OR ($3::boolean AND EXISTS ( SELECT 1 FROM tasks t INNER JOIN projects p ON p.id = t.project_id WHERE t.id = twl.task_id AND p.team_id = $4::uuid )) ) FOR UPDATE;",
+    },
+    Object {
+      "sql": "SELECT t.organization_id FROM teams t JOIN timesheet_settings ts ON ts.organization_id = t.organization_id AND ts.enabled WHERE t.id = $1",
+    },
+    Object {
+      "params": Array [
+        "log-1",
+        3600,
+        "x",
+        "2026-04-02T10:00:00.000Z",
+      ],
+      "sql": "UPDATE task_work_log AS twl SET time_spent = $2, description = $3, created_at = $4 WHERE twl.id = $1 RETURNING twl.task_id;",
+    },
+    Object {
+      "sql": "COMMIT",
+    },
+    Object {
+      "sql": "SELECT DISTINCT u.socket_id FROM team_members tm INNER JOIN users u ON tm.user_id = u.id WHERE tm.team_id = $1 AND u.socket_id IS NOT NULL",
+    },
+  ],
+  "status": 200,
+}
+`;
+
+exports[`updateTimeEntry (Time Entries page) 200 own entry 1`] = `
+Object {
+  "body": Object {
+    "body": Object {
+      "task_id": "task-1",
+    },
+    "done": true,
+    "message": null,
+    "title": null,
+  },
+  "statements": Array [
+    Object {
+      "sql": "BEGIN",
+    },
+    Object {
+      "sql": "SELECT twl.task_id, twl.user_id, twl.logged_by_timer, twl.time_spent, twl.created_at, p.team_id FROM task_work_log AS twl INNER JOIN tasks t ON t.id = twl.task_id INNER JOIN projects p ON p.id = t.project_id WHERE twl.id = $1 AND ( twl.user_id = $2 OR ($3::boolean AND EXISTS ( SELECT 1 FROM tasks t INNER JOIN projects p ON p.id = t.project_id WHERE t.id = twl.task_id AND p.team_id = $4::uuid )) ) FOR UPDATE;",
+    },
+    Object {
+      "sql": "SELECT t.organization_id FROM teams t JOIN timesheet_settings ts ON ts.organization_id = t.organization_id AND ts.enabled WHERE t.id = $1",
+    },
+    Object {
+      "params": Array [
+        "log-1",
+        3600,
+        "x",
+        "2026-04-02T10:00:00.000Z",
+      ],
+      "sql": "UPDATE task_work_log AS twl SET time_spent = $2, description = $3, created_at = $4 WHERE twl.id = $1 RETURNING twl.task_id;",
+    },
+    Object {
+      "sql": "COMMIT",
+    },
+    Object {
+      "sql": "SELECT DISTINCT u.socket_id FROM team_members tm INNER JOIN users u ON tm.user_id = u.id WHERE tm.team_id = $1 AND u.socket_id IS NOT NULL",
+    },
+  ],
+  "status": 200,
+}
+`;
+
+exports[`updateTimeEntry (Time Entries page) 400 daily limit exceeded 1`] = `
+Object {
+  "body": Object {
+    "body": Object {
+      "code": "DAILY_TIME_LIMIT_EXCEEDED",
+      "day": "2026-03-24",
+      "remaining_formatted": "1h 30m",
+      "remaining_seconds": 5400,
+    },
+    "done": false,
+    "message": "Daily time limit of 24 hours exceeded for 2026-03-24. You have 1h 30m remaining.",
+    "title": null,
+  },
+  "statements": Array [
+    Object {
+      "sql": "BEGIN",
+    },
+    Object {
+      "sql": "SELECT twl.task_id, twl.user_id, twl.logged_by_timer, twl.time_spent, twl.created_at, p.team_id FROM task_work_log AS twl INNER JOIN tasks t ON t.id = twl.task_id INNER JOIN projects p ON p.id = t.project_id WHERE twl.id = $1 AND ( twl.user_id = $2 OR ($3::boolean AND EXISTS ( SELECT 1 FROM tasks t INNER JOIN projects p ON p.id = t.project_id WHERE t.id = twl.task_id AND p.team_id = $4::uuid )) ) FOR UPDATE;",
+    },
+    Object {
+      "sql": "SELECT t.organization_id FROM teams t JOIN timesheet_settings ts ON ts.organization_id = t.organization_id AND ts.enabled WHERE t.id = $1",
+    },
+    Object {
+      "sql": "ROLLBACK",
+    },
+  ],
+  "status": 400,
+}
+`;
+
+exports[`updateTimeEntry (Time Entries page) 403 not the author 1`] = `
+Object {
+  "body": Object {
+    "body": null,
+    "done": false,
+    "message": "You can only edit your own time entries.",
+    "title": null,
+  },
+  "statements": Array [
+    Object {
+      "sql": "BEGIN",
+    },
+    Object {
+      "sql": "SELECT twl.task_id, twl.user_id, twl.logged_by_timer, twl.time_spent, twl.created_at, p.team_id FROM task_work_log AS twl INNER JOIN tasks t ON t.id = twl.task_id INNER JOIN projects p ON p.id = t.project_id WHERE twl.id = $1 AND ( twl.user_id = $2 OR ($3::boolean AND EXISTS ( SELECT 1 FROM tasks t INNER JOIN projects p ON p.id = t.project_id WHERE t.id = twl.task_id AND p.team_id = $4::uuid )) ) FOR UPDATE;",
+    },
+    Object {
+      "sql": "ROLLBACK",
+    },
+  ],
+  "status": 403,
+}
+`;
+
+exports[`updateTimeEntry (Time Entries page) 409 moving into a locked week 1`] = `
+Object {
+  "body": Object {
+    "body": Object {
+      "code": "TIMESHEET_LOCKED",
+      "status": "submitted",
+      "weekStart": "2026-03-21",
+    },
+    "done": false,
+    "message": "This week (starting 2026-03-21) is submitted and cannot be changed.",
+    "title": null,
+  },
+  "statements": Array [
+    Object {
+      "sql": "BEGIN",
+    },
+    Object {
+      "sql": "SELECT twl.task_id, twl.user_id, twl.logged_by_timer, twl.time_spent, twl.created_at, p.team_id FROM task_work_log AS twl INNER JOIN tasks t ON t.id = twl.task_id INNER JOIN projects p ON p.id = t.project_id WHERE twl.id = $1 AND ( twl.user_id = $2 OR ($3::boolean AND EXISTS ( SELECT 1 FROM tasks t INNER JOIN projects p ON p.id = t.project_id WHERE t.id = twl.task_id AND p.team_id = $4::uuid )) ) FOR UPDATE;",
+    },
+    Object {
+      "sql": "SELECT t.organization_id FROM teams t JOIN timesheet_settings ts ON ts.organization_id = t.organization_id AND ts.enabled WHERE t.id = $1",
+    },
+    Object {
+      "sql": "SELECT enabled, approvals_enabled_at, week_start_day, weekly_hours, count_time_off, strict_submit, lock_approved FROM timesheet_settings WHERE organization_id = $1",
+    },
+    Object {
+      "sql": "SELECT week_start::text AS week_start, status FROM timesheets WHERE user_id = $1 AND organization_id = $2 AND period_start <= $3::timestamptz AND period_end > $3::timestamptz FOR SHARE",
+    },
+    Object {
+      "sql": "SELECT weekly_hours_override, exempt FROM timesheet_member_settings WHERE organization_id = $1 AND user_id = $2",
+    },
+    Object {
+      "sql": "SELECT COUNT(*)::int AS active_teams, COUNT(*) FILTER (WHERE tm.is_guest)::int AS guest_teams FROM team_members tm JOIN teams t ON t.id = tm.team_id WHERE tm.user_id = $1 AND t.organization_id = $2 AND tm.active IS NOT FALSE",
+    },
+    Object {
+      "sql": "SELECT tz.name AS timezone FROM users u LEFT JOIN timezones tz ON tz.id = u.timezone_id WHERE u.id = $1",
+    },
+    Object {
+      "params": Array [
+        "author-1",
+        "org-1",
+        "2026-03-28",
+        "UTC",
+        2026-03-28T00:00:00.000Z,
+        2026-04-04T00:00:00.000Z,
+      ],
+      "sql": "INSERT INTO timesheets (user_id, organization_id, week_start, timezone, period_start, period_end) VALUES ($1, $2, $3::date, $4, $5, $6) ON CONFLICT (user_id, organization_id, week_start) DO NOTHING RETURNING id, status, version, submitted_at, decided_at, timezone, period_start, period_end",
+    },
+    Object {
+      "sql": "SELECT id, status, version, submitted_at, decided_at, timezone, period_start, period_end FROM timesheets WHERE user_id = $1 AND organization_id = $2 AND week_start = $3::date",
+    },
+    Object {
+      "sql": "SELECT week_start::text AS week_start, status FROM timesheets WHERE user_id = $1 AND organization_id = $2 AND period_start <= $3::timestamptz AND period_end > $3::timestamptz FOR SHARE",
+    },
+    Object {
+      "sql": "SELECT week_start::text AS week_start, status FROM timesheets WHERE user_id = $1 AND organization_id = $2 AND period_start <= $3::timestamptz AND period_end > $3::timestamptz FOR SHARE",
+    },
+    Object {
+      "sql": "SELECT weekly_hours_override, exempt FROM timesheet_member_settings WHERE organization_id = $1 AND user_id = $2",
+    },
+    Object {
+      "sql": "SELECT COUNT(*)::int AS active_teams, COUNT(*) FILTER (WHERE tm.is_guest)::int AS guest_teams FROM team_members tm JOIN teams t ON t.id = tm.team_id WHERE tm.user_id = $1 AND t.organization_id = $2 AND tm.active IS NOT FALSE",
+    },
+    Object {
+      "sql": "ROLLBACK",
+    },
+  ],
+  "status": 409,
+}
+`;
+
+exports[`updateTimeEntry (Time Entries page) 409 moving out of a locked week 1`] = `
+Object {
+  "body": Object {
+    "body": Object {
+      "code": "TIMESHEET_LOCKED",
+      "status": "submitted",
+      "weekStart": "2026-03-21",
+    },
+    "done": false,
+    "message": "This week (starting 2026-03-21) is submitted and cannot be changed.",
+    "title": null,
+  },
+  "statements": Array [
+    Object {
+      "sql": "BEGIN",
+    },
+    Object {
+      "sql": "SELECT twl.task_id, twl.user_id, twl.logged_by_timer, twl.time_spent, twl.created_at, p.team_id FROM task_work_log AS twl INNER JOIN tasks t ON t.id = twl.task_id INNER JOIN projects p ON p.id = t.project_id WHERE twl.id = $1 AND ( twl.user_id = $2 OR ($3::boolean AND EXISTS ( SELECT 1 FROM tasks t INNER JOIN projects p ON p.id = t.project_id WHERE t.id = twl.task_id AND p.team_id = $4::uuid )) ) FOR UPDATE;",
+    },
+    Object {
+      "sql": "SELECT t.organization_id FROM teams t JOIN timesheet_settings ts ON ts.organization_id = t.organization_id AND ts.enabled WHERE t.id = $1",
+    },
+    Object {
+      "sql": "SELECT enabled, approvals_enabled_at, week_start_day, weekly_hours, count_time_off, strict_submit, lock_approved FROM timesheet_settings WHERE organization_id = $1",
+    },
+    Object {
+      "sql": "SELECT week_start::text AS week_start, status FROM timesheets WHERE user_id = $1 AND organization_id = $2 AND period_start <= $3::timestamptz AND period_end > $3::timestamptz FOR SHARE",
+    },
+    Object {
+      "sql": "SELECT weekly_hours_override, exempt FROM timesheet_member_settings WHERE organization_id = $1 AND user_id = $2",
+    },
+    Object {
+      "sql": "SELECT COUNT(*)::int AS active_teams, COUNT(*) FILTER (WHERE tm.is_guest)::int AS guest_teams FROM team_members tm JOIN teams t ON t.id = tm.team_id WHERE tm.user_id = $1 AND t.organization_id = $2 AND tm.active IS NOT FALSE",
+    },
+    Object {
+      "sql": "ROLLBACK",
+    },
+  ],
+  "status": 409,
+}
+`;
