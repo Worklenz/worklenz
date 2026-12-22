@@ -215,6 +215,15 @@
   "timeLogged": "Zeiterfassung",
   "timeOff": "Abwesenheit",
   "timeOffCreated": "Abwesenheit erfolgreich erstellt",
+  "timeOffRequested": "Anfrage gesendet. Ein Eigentümer oder Administrator wird es überprüfen.",
+  "timeOffWithdrawn": "Anfrage abgebrochen",
+  "statusPending": "Ausstehend",
+  "statusApproved": "Genehmigt",
+  "cancelRequestConfirm": "Diese Anfrage stornieren?",
+  "cancelRequest": "Anfrage abbrechen",
+  "timeOffRequests": "Urlaubsanträge",
+  "requestTimeOff": "Beantragen Sie eine Auszeit",
+  "submitRequest": "Anfrage senden",
   "timeOffDeleteError": "Fehler beim Löschen der Abwesenheit",
   "timeOffDeleted": "Abwesenheit erfolgreich gelöscht",
   "timeOffError": "Fehler beim Speichern der Abwesenheit",
@@ -308,5 +317,9 @@
   "selectMemberToViewTasks": "Wählen Sie ein Mitglied aus, um Aufgaben anzuzeigen",
   "noTasksInGroup": "Keine Aufgaben in dieser Gruppe",
   "noTasksInDateRange": "In diesem Datumsbereich wurden keine Aufgaben gefunden",
-  "selectProjectToViewTasks": "Wählen Sie ein Projekt aus, um Aufgaben anzuzeigen"
+  "selectProjectToViewTasks": "Wählen Sie ein Projekt aus, um Aufgaben anzuzeigen",
+  "pendingTimeOff": "{{count}} ausstehend",
+  "pendingLeave": "Ausstehend",
+  "leaveConflict": "Konflikt",
+  "timeOffConflicts": "{{count}} Aufgabe(n) überschneiden sich in dieser Freizeit."
 }

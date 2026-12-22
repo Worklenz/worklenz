@@ -17,6 +17,7 @@ type ScheduleTag =
   | 'Conflicts'
   | 'TaskTimeline'
   | 'TimeOff'
+  | 'TimeOffPending'
   | 'Capacity'
   | 'ProjectsTimeline';
 
@@ -158,7 +159,22 @@ export const useScheduleSocketHandlers = () => {
       queueInvalidate(['Members', 'MemberProjects', 'TaskTimeline', 'Workload']);
     };
 
+    // A time-off request was made: Owner/Admin see the new pending request and the badge.
+    const handleTimeOffRequested = () => {
+      logger.info('Time off requested, refreshing time off');
+      queueInvalidate(['TimeOff', 'TimeOffPending']);
+    };
+
+    // A time-off request was decided, changed or cancelled, or its tasks were resolved. Capacity
+    // and the planner follow it. RTK Query only refetches the queries that are on screen.
+    const handleTimeOffDecided = () => {
+      logger.info('Time off decided, refreshing time off and capacity');
+      queueInvalidate(['TimeOff', 'TimeOffPending', 'Capacity', 'TaskTimeline', 'Workload', 'Members']);
+    };
+
     // Register socket event listeners
+    socket.on(SocketEvents.TIME_OFF_REQUESTED.toString(), handleTimeOffRequested);
+    socket.on(SocketEvents.TIME_OFF_DECIDED.toString(), handleTimeOffDecided);
     socket.on(SocketEvents.TASK_BILLABLE_CHANGE.toString(), handleBillableChange);
     socket.on(SocketEvents.TASK_TIME_ESTIMATION_CHANGE.toString(), handleTimeEstimationChange);
     socket.on(SocketEvents.TASK_ASSIGNEES_CHANGE.toString(), handleAssigneesChange);
@@ -178,6 +194,8 @@ export const useScheduleSocketHandlers = () => {
 
     // Cleanup: remove all listeners when component unmounts or socket changes
     return () => {
+      socket.off(SocketEvents.TIME_OFF_REQUESTED.toString(), handleTimeOffRequested);
+      socket.off(SocketEvents.TIME_OFF_DECIDED.toString(), handleTimeOffDecided);
       socket.off(SocketEvents.TASK_BILLABLE_CHANGE.toString(), handleBillableChange);
       socket.off(SocketEvents.TASK_TIME_ESTIMATION_CHANGE.toString(), handleTimeEstimationChange);
       socket.off(SocketEvents.TASK_ASSIGNEES_CHANGE.toString(), handleAssigneesChange);

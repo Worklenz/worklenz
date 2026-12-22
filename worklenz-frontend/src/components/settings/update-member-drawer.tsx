@@ -43,6 +43,7 @@ import { getRoleOptions, ROLE_NAMES } from '@/types/roles/role.types';
 import { getAvailableRoleOptions, getSessionRoleName } from '@/utils/role-permissions.utils';
 import { RolePermissionsPopover } from './role-permissions-popover';
 import { useOrganizationPermission } from '@/hooks/useOrganizationPermission';
+import { useTimeOffRole } from '@/hooks/useTimeOffRole';
 import { ORGANIZATION_PERMISSIONS } from '@/types/admin-center/permission-schemes.types';
 import {
   evaluateUpdateMemberPermissions,
@@ -88,6 +89,7 @@ const UpdateMemberDrawer = ({
   const { t } = useTranslation('settings/team-members');
   const dispatch = useAppDispatch();
   const auth = useAuthService();
+  const { isApprover: canManageTimeOff } = useTimeOffRole();
   const [form] = Form.useForm();
 
   const { token } = theme.useToken();
@@ -801,21 +803,23 @@ const UpdateMemberDrawer = ({
             >
               {t('resendInvitationButton', { defaultValue: 'Resend Invitation Email' })}
             </Button>
-            <Button
-              icon={<CalendarOutlined />}
-              style={{ width: '100%' }}
-              onClick={() => {
-                if (teamMember?.id) {
-                  onManageTimeOff?.({
-                    id: teamMember.id,
-                    name: teamMember.name || '',
-                    email: teamMember.email,
-                  });
-                }
-              }}
-            >
-              {t('manageTimeOff', { defaultValue: 'Manage Time Off' })}
-            </Button>
+            {canManageTimeOff && (
+              <Button
+                icon={<CalendarOutlined />}
+                style={{ width: '100%' }}
+                onClick={() => {
+                  if (teamMember?.id) {
+                    onManageTimeOff?.({
+                      id: teamMember.id,
+                      name: teamMember.name || '',
+                      email: teamMember.email,
+                    });
+                  }
+                }}
+              >
+                {t('manageTimeOff', { defaultValue: 'Manage Time Off' })}
+              </Button>
+            )}
             <Flex vertical style={{ marginBlockStart: 8 }}>
               <Typography.Text style={{ fontSize: 12, color: colors.lightGray }}>
                 {t('addedText', { defaultValue: 'Added ' })}
