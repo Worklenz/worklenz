@@ -4,7 +4,7 @@ import {IWorkLenzResponse} from "../interfaces/worklenz-response";
 import {ServerResponse} from "../models/server-response";
 import db from "../config/db";
 import { reevaluateDowngradeAfterInvitationAccepted } from "../services/plan-downgrade-service";
-import { isMutatingRequest, sendReadOnlyMemberResponse } from "./read-only-member-middleware";
+import { isMutatingRequest, isRestrictedInTeam, sendReadOnlyMemberResponse } from "./read-only-member-middleware";
 import {log_error} from "../shared/utils";
 import {NON_GUEST_ACCESS_JOIN, NON_GUEST_ACCESS_PREDICATE} from "../shared/guest-access-sql";
 import { checkProjectRolePermission } from "../shared/project-role-permissions";
@@ -146,13 +146,21 @@ export default function verifyProjectAccess(
                  ) SELECT id, (SELECT COUNT(*) FROM removed_invitations)::INT AS removed FROM switched`,
                 [projectTeamId, userId, teamId]
               );
-              if (activateResult.rows[0]?.removed > 0) void reevaluateDowngradeAfterInvitationAccepted(projectTeamId);
 
               if (!activateResult.rowCount) {
                 logUnauthorizedAccess(userId, teamId, "project", projectId, req.path, "SUPPRESSED_AUTO_TEAM_SWITCH");
                 return res.status(403).send(
                   new ServerResponse(false, null, "You do not have permission to access this project")
                 );
+              }
+
+              // Consuming the invitation makes this member countable. Re-evaluate before the write
+              // is authorized, and re-check the flag, which was read before that evaluation.
+              if (activateResult.rows[0]?.removed > 0) {
+                await reevaluateDowngradeAfterInvitationAccepted(projectTeamId);
+                if (isMutatingRequest(req) && await isRestrictedInTeam(userId, projectTeamId, !!isOwnerOfProjectTeam, !!isAdminOfProjectTeam)) {
+                  return sendReadOnlyMemberResponse(res);
+                }
               }
 
               // Update the request user's team_id to reflect the new active team

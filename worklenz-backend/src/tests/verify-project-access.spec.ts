@@ -17,11 +17,15 @@ jest.mock("../redis/client", () => ({
 jest.mock("../shared/utils", () => ({
   log_error: jest.fn(),
 }));
+jest.mock("../services/plan-downgrade-service", () => ({
+  reevaluateDowngradeAfterInvitationAccepted: jest.fn().mockResolvedValue(undefined),
+}));
 jest.mock("../shared/project-role-permissions", () => ({
   checkProjectRolePermission: jest.fn().mockResolvedValue({ allowed: true }),
 }));
 
 import db from "../config/db";
+import { reevaluateDowngradeAfterInvitationAccepted } from "../services/plan-downgrade-service";
 import verifyProjectAccess, {
   verifyNonGuestProjectAccess,
   hasProjectAccess,
@@ -248,6 +252,54 @@ describe("verify-project-access middleware", () => {
       expect(res.body.body.error_code).toBe("MEMBER_READ_ONLY");
       expect(next).not.toHaveBeenCalled();
       expect(mockedDb.query.mock.calls.some(call => String(call[0]).includes("SET active_team"))).toBe(false);
+    });
+
+    describe("consuming an invitation during the auto team switch", () => {
+      const runSwitch = async (isReadOnlyAfterReevaluation: boolean) => {
+        const req = createMockRequest({
+          method: "PUT",
+          user: { id: "u-1", team_id: "t-1" },
+          params: { id: "p-1" },
+        });
+        const res = createMockResponse();
+        const next = jest.fn();
+        const order: string[] = [];
+
+        (reevaluateDowngradeAfterInvitationAccepted as jest.Mock).mockImplementationOnce(async () => {
+          order.push("reevaluated");
+        });
+        mockedDb.query.mockImplementation(async (sql: any) => {
+          const text = String(sql);
+          if (text.startsWith("SELECT is_read_only FROM team_members")) {
+            return createQueryResult([{ is_read_only: isReadOnlyAfterReevaluation }]);
+          }
+          if (text.includes("FROM projects")) return createQueryResult([{ team_id: "t-2" }]);
+          if (text.includes("INNER JOIN roles")) {
+            return createQueryResult([{ id: "tm-2", is_read_only: false, owner: false, admin_role: false }]);
+          }
+          if (text.includes("removed_invitations")) return createQueryResult([{ id: "u-1", removed: 1 }]);
+          return createQueryResult([{ "?column?": 1 }]);
+        });
+
+        await verifyProjectAccess("params", "id")(req, res, next);
+        return { res, next, order };
+      };
+
+      it("re-evaluates before authorizing the write and rejects a member who became read-only", async () => {
+        const { res, next, order } = await runSwitch(true);
+
+        expect(order).toEqual(["reevaluated"]);
+        expect(res.statusCode).toBe(403);
+        expect(res.body.body.error_code).toBe("MEMBER_READ_ONLY");
+        expect(next).not.toHaveBeenCalled();
+      });
+
+      it("lets the write through when the member is still writable after re-evaluation", async () => {
+        const { next, order } = await runSwitch(false);
+
+        expect(order).toEqual(["reevaluated"]);
+        expect(next).toHaveBeenCalled();
+      });
     });
 
     it("does not auto-switch teams while a manual switch suppress window is active", async () => {

@@ -111,7 +111,7 @@ export default class TeamsController extends WorklenzControllerBase {
       return res.status(403).send(new ServerResponse(false, null, "Invalid or expired invitation"));
     }
 
-    void reevaluateDowngradeAfterInvitationAccepted(data.invitation.id);
+    await reevaluateDowngradeAfterInvitationAccepted(data.invitation.id);
 
     if (req.body.show_alert) {
       return res.status(200).send(new ServerResponse(true, data.invitation, "Team invitation accepted"));
@@ -138,7 +138,7 @@ export default class TeamsController extends WorklenzControllerBase {
        ) SELECT id, (SELECT COUNT(*) FROM removed_invitations)::INT AS removed FROM switched`,
       [req.body.id, req.user?.id ?? null]
     );
-    if (activated.rows[0]?.removed > 0) void reevaluateDowngradeAfterInvitationAccepted(req.body.id);
+    if (activated.rows[0]?.removed > 0) await reevaluateDowngradeAfterInvitationAccepted(req.body.id);
 
     // Refresh the user session with updated team data to ensure the new active_team
     // is immediately reflected in req.user. Without this, the session remains stale

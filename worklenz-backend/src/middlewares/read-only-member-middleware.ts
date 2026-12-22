@@ -1,5 +1,6 @@
 import { NextFunction, Response } from "express";
 import { IWorkLenzRequest } from "../interfaces/worklenz-request";
+import db from "../config/db";
 import { ServerResponse } from "../models/server-response";
 
 const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
@@ -45,6 +46,25 @@ export function sendReadOnlyMemberResponse(res: Response): void {
         "Your access is read-only — ask your admin."
       )
     );
+}
+
+/**
+ * Reads the member's current read-only state in a team from the database. Used after an
+ * invitation was consumed and the seat evaluation re-ran, because the session and any state
+ * read earlier in the request predate that evaluation. Owners and admins are never restricted.
+ */
+export async function isRestrictedInTeam(
+  userId: string,
+  teamId: string,
+  isOwner: boolean,
+  isAdmin: boolean
+): Promise<boolean> {
+  if (isOwner || isAdmin) return false;
+  const result = await db.query(
+    "SELECT is_read_only FROM team_members WHERE user_id = $1 AND team_id = $2 AND active = TRUE LIMIT 1",
+    [userId, teamId]
+  );
+  return result.rows[0]?.is_read_only === true;
 }
 
 function isRestrictedMember(req: IWorkLenzRequest): boolean {
