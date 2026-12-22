@@ -1,0 +1,589 @@
+# Timesheet approvals: current state of the code
+
+Read-only investigation. Sections below are filled in as each area is traced.
+
+## Sources read
+
+Spec files were copied into `specs/timesheets/` on 2026-12-22. The first copy of `demo.html` was the old version (734 lines, no `subState()`); it was replaced with the current one and re-checked (761 lines, `subState()` and `rejectedWeeks()` both present).
+
+| File (repo path) | Length | Read in full |
+| --- | --- | --- |
+| `specs/timesheets/Timesheet approvals PRD.md` | 316 lines, 30,697 chars | yes |
+| `specs/timesheets/Timesheet approvals build tasks.md` | 67 lines, 7,273 chars | yes |
+| `specs/timesheets/BRD - Worklenz.pdf` | 19 pages, 2,236,887 bytes | yes |
+| `specs/timesheets/demo.html` (CSS skipped, whole `<script>` read) | 761 lines, 70,965 chars | yes |
+| `AGENTS.md` | 693 lines, 25,713 chars | yes |
+| `DESIGN.md` | 132 lines, 5,423 chars | yes |
+
+Old mockups file ignored as instructed. No CLAUDE.md exists in the repo.
+
+## Spec summary
+
+1. One timesheet per person per organization per week, however many teams they belong to; weeks run Saturday to Friday in the org timezone.
+2. "My Timesheet" in the Home sidebar (non-guests) shows a weekly grid (tasks by project x days), a Leave row, daily and week totals, and Required / Reported / Available cards.
+3. Required = weekly target (default 40, member override) minus 8h per public holiday on a working day; holidays are not a grid row.
+4. Reported = task time logs across all teams plus leave from the time-off calendar (shown in the Leave row, counted once per day).
+5. Submit is allowed when reported <= required and blocked only when reported > required; "Strict submit" stays as an org setting, off by default, and when on allows only exactly the required hours; approvers see short weeks clearly.
+6. Status lifecycle: Open, Submitted, Approved, Rejected; member can recall until decided; Submitted and Approved weeks are locked (write guard, 409 `TIMESHEET_LOCKED`).
+7. Rejected weeks show approver, time and reason at the top, unlock, the button reads "Resubmit", and the My week tab shows a count of rejected weeks.
+8. Team Leads (`reports_to_member_id`) are mandatory approvers, plus up to N optional approvers; first decision wins; fallback to owners and admins; reject needs a reason.
+9. Deadlines (submit Fri 23:59, approve Mon 23:59), reminder emails (members, approver digest), 3-week back/forward windows, event log, and an org toggle "reports count approved time only".
+10. Business plan only (no Pro add-on), gated by `timesheet_approvals` in the entitlement registry; all client rules are org settings, not a fork.
+
+## Demo behaviour
+
+What `specs/timesheets/demo.html` implements (sample data, nothing saved):
+
+1. `nums()`: required = weekly target minus one day's hours (target/5) per holiday on a Mon-Fri day (40 - 8 = 32); reported = logged + leave; available = required - reported. Holidays are a column-header tag, not a row.
+2. `subState()`: blocked when reported > required ("N hrs over R · remove them to submit"); blocked when reported is 0 and required > 0 ("Log some time first"); allowed when 0 < reported <= required, with hint "X of Y hrs · you can submit" while short. Matches decision 3.
+3. Strict submit setting: off by default; when on it also blocks any short week ("N hrs missing"), so only exactly the required hours submit. Over-required is blocked either way.
+4. Submit/Resubmit modal: shows "N hrs short of R required" warning and "Note for your approver" when short; on a rejected week shows the title "Resubmit timesheet" and the approver's earlier reason. The note stays optional.
+5. Queue: amber Available plus "Submitted short" under it for any non-open week with available > 0. Drawer: "Submitted N hrs short of R" banner with the member's note (or "No note was added") on Submitted weeks, and "Resubmitted after a rejection" with the earlier reason.
+6. Rejected week (member): card with approver avatar, name, time, reason in a quote, two steps, and a "Fix entries" button that focuses the first cell; the week unlocks and the button reads "Resubmit".
+7. Other rejected weeks inside the back window show a "N rejected weeks need your attention" strip with Open buttons; My week tab has a red count; switching user toasts the count.
+8. Submitted = read-only with Recall; Approved = locked; future weeks allow planned leave only. Leave is its own row and counts as reported.
+9. First decision wins on Approve ("Already decided by X"); approved weeks can still be rejected; reopen needs a reason (admin any age, others within the back window).
+10. Approvers: Team Lead mandatory, admin fallback, optional approvers capped by `maxOpt` (3), no self-approval; Approvals tab only for people with assigned members. Bulk approve and bulk remind, no bulk reject; reject needs a reason.
+11. Reminders: once per member per week (`S.reminded`, never resets in the demo); Fri 23:59 and Mon 23:59 simulators; emails off = in-app only.
+12. Reports tab: with approved-only on, only Approved weeks count and pending hours show separately.
+13. Settings page lists every rule; week start is fixed to Saturday.
+
+**Still not matching the decisions or the PRD:**
+- Decision 7 (Business only): no plan gating or upgrade preview in the demo (FE-8).
+- Admins are exempt in the demo (no My week tab); the PRD lets owners and admins submit their own week unless exempt.
+- `lock` and `weekStart` settings are displayed but have no effect.
+- Stale-decision guard exists only on Approve; Reject can overwrite a week another approver already decided.
+- Bulk approve has no warning for short weeks.
+- Reports ignore the 3-week exclusion (FR 3.2.21); the bar uses a fixed 40 hrs.
+- Daily limit is 24 hrs only; no backdate or project date rules.
+
+## Demo vs build
+
+The demo is a reference for screens and behaviour only. Where it differs from the rules below, the build follows these rules:
+
+1. **Plan gating:** `timesheet_approvals` is Business only. On Pro, Approvals, Approvers and Settings show a locked preview with an upgrade prompt (FE-8).
+2. **Owners and admins** fill in and submit their own week unless marked exempt. Their week goes to the fallback approver. If they are the only owner/admin, it is auto-approved and marked so.
+3. **Settings:** `weekStart` and `lock` are real settings and must work. Week start is Saturday for the client, Monday by default.
+4. **Stale decisions:** approve, reject and reopen all check the timesheet `version`. A decision against an old version returns 409 and shows who decided first.
+5. **Bulk approve:** if any selected week is short, a confirmation lists those weeks before approving.
+6. **Reports:** FR 3.2.21 applies. Weeks not approved within the back window drop out, and the bars use each person's required hours, not a fixed 40.
+7. **Time entry:** grid cells save through the existing time-log APIs, so daily limit, backdate, project date and the new week-lock rules all apply.
+
+## Project rules
+
+From AGENTS.md and DESIGN.md (both apply to the frontend work; DB rules to BE-1):
+
+1. i18next for every user-facing string, and every `t()` call includes `defaultValue`; group keys by feature namespace in `public/locales/en/`.
+2. Light and dark theme must both work; use Ant Design tokens (`theme.useToken()`), no one-off hex colors; radii 6 (controls) / 8 (cards, tables).
+3. Ant Design components first (`Form`, `Table`, `Flex`, `Space`); Tailwind utilities for spacing; reuse existing patterns before adding new ones.
+4. TypeScript strict, no `any`, interfaces over types, named exports (no default), functional components, Redux Toolkit / RTK Query for server state.
+5. Every async screen needs loading, empty and error states (error states with a recovery action).
+6. Responsive on desktop, tablet and mobile; icon-only buttons need accessible labels; keyboard navigation and visible focus.
+7. One primary action per section/modal; destructive actions (reject, reopen) need confirmation.
+8. Migrations: PKs are UUID with `uuid_generate_v4()`, reversible, indexed for the query (e.g. `timesheets (organization_id, week_start, status)`), transactions for multi-table writes.
+9. Backend: controllers in MVC, validate all input, check authorization on every route, prepared statements; `/api/v1` routes get CSRF + session automatically.
+10. Time-range forms must show explicit start date, end date, start time and end time (DESIGN.md section 5, overnight sessions).
+11. Tests required ("Never skip testing"): React Testing Library with a11y checks for components, integration tests for API endpoints and protected routes.
+12. Never break existing API contracts: the write guard and approved-only filter must stay backward compatible when the feature is off.
+13. Run `graphify update .` after code changes (repo CLAUDE.md rule, not AGENTS.md).
+14. Roles in timesheet code are always checked by role name (Owner, Admin, Team Lead, Member). Never use `is_admin`, `session.is_admin` or `roles.admin_role`: they are TRUE for Team Leads too.
+
+## Time logging
+
+Traced on branch `2623-spec-timesheet-approvals`. Paths are from the repo root. Backend root is `worklenz-backend/src/`, frontend root is `worklenz-frontend/src/`. Line numbers are as of this trace.
+
+### 1. Backend write paths into `task_work_log`
+
+All HTTP routes are in `routes/apis/task-work-log-api-router.ts`, mounted at `/api/v1/task-time-log` (`routes/apis/index.ts:128`). Controller: `controllers/task-work-log-controller.ts`, class `TaskWorklogController`. There is no entitlement gate on the router (see section 6).
+
+| Action | Route | Controller function | Checks that run |
+| --- | --- | --- | --- |
+| Create (one or many entries) | `POST /` | `create` (:203) | Route: `taskTimeLogValidator` (`middlewares/validators/task-time-log-validator.ts`: `getProjectStartDateViolation`, then `getBackdateViolation`, per entry when `entries[]` is sent), `verifyTaskAccess('body','id')`. Controller: `checkDailyTimeLimit` inside a transaction, then `INSERT` (:268), then `logTimeLogActivity`. Author is always `req.user.id`. |
+| Update (task drawer) | `PUT /:id` | `update` (:407) | Route: `taskTimeLogValidator`, `idParamValidator`, `verifyTaskAccessViaWorkLog`. Controller: `resolveTaskWorkLogManageAccess` (`shared/task-work-log-access.ts`: log owner, team Owner/Admin, or Project Manager of the project), row lock `SELECT ... FOR UPDATE` (:436), move check `resolveTimeLogMoveDestinationAccess` when `new_task_id` is sent, `checkDailyTimeLimit` for the log owner (`access.user_id`), then `UPDATE` (:519). |
+| Delete (task drawer) | `DELETE /:id?task=` | `deleteById` (:592) | `verifyTaskAccessViaWorkLog`, `resolveTaskWorkLogManageAccess`, task query param must match the log's task, then `DELETE` (:619). No transaction, no date read. |
+| Update (Time Entries page) | `PUT /entries/:id` | `updateTimeEntry` (:650) | `verifyNonGuestTimeEntriesAccess`, `timeEntryUpdateValidator` (project start date, then backdate), `verifyTaskAccessViaWorkLog`. Controller: `timeLogModifiableByUser` (own log, or owner/admin for any log in their team), `FOR UPDATE`, `checkDailyTimeLimit` for the log owner, then `UPDATE` (:719). No task move here. |
+| Delete (Time Entries page) | `DELETE /entries/:id?task=` | `deleteTimeEntry` (:761) | `verifyNonGuestTimeEntriesAccess`, `verifyTaskAccessViaWorkLog`, `timeLogModifiableByUser`, then `DELETE` (:767). |
+| Split overnight | `POST /entries/:id/split` | `splitTimeEntry` (:817) | `verifyNonGuestTimeEntriesAccess`, `verifyTaskAccessViaWorkLog`, `timeEntrySplitValidator` (project start date and backdate on both segments), `timeLogModifiableByUser`, `FOR UPDATE`, `checkDailyTimeLimit` with both segments, then `UPDATE` segment 1 (:911) and `INSERT` segment 2 (:926) with the original `user_id`. |
+
+Other writers outside the controller:
+- **Timer stop:** `socket.io/commands/on_task_timer_stop` (`on-task-timer-stop.ts:138`), `INSERT`. See section 3.
+- **Jira import:** `services/imports/commit-helpers.ts`, `importTaskWorklogs` (:142), `INSERT` with `logged_by_timer = FALSE`. It runs `canWriteDailyTime` and silently skips entries over the limit. It does not run the backdate or project-start rules.
+- **Cascade deletes:** `task_work_log.task_id` and `.user_id` are `ON DELETE CASCADE` (`database/sql/1_tables.sql:1588` and `:1875`). Deleting a task, project or user removes its logs with no checks.
+
+What each check does:
+- `getBackdateViolation` (`shared/timelog-backdate-restriction.ts:78`): org setting `organizations.timelog_backdate_limit_days`, default 0 (unlimited). Compares calendar days in the user's timezone. An edit that keeps the same day is exempt. It fails open on any error.
+- `getProjectStartDateViolation` (`shared/timelog-project-date-restriction.ts:27`): rejects dates before `projects.start_date`. There is no project end-date rule. It fails open on error.
+- `checkDailyTimeLimit` (`services/daily-time-limit.service.ts:23`): 24 h per local day per user, summed across the whole organization (it joins `teams.organization_id`). It returns early as allowed when `organizations.enforce_daily_time_limit` is false. Takes `pg_advisory_xact_lock` per org and user.
+
+### 2. How a log is dated
+
+There is no separate date column. The table (`database/sql/1_tables.sql:1494`) has `time_spent NUMERIC` (seconds), `description`, `logged_by_timer`, `task_id`, `user_id`, `created_at TIMESTAMPTZ`, `updated_at`. `created_at` is the start instant of the entry. The client sends it as `formatted_start` (an ISO string) and the server stores it as-is:
+
+```ts
+// create, task-work-log-controller.ts:268
+INSERT INTO task_work_log (time_spent, description, task_id, user_id, created_at)
+VALUES ($1, $2, $3, $4, $5)   // $5 = entry.formatted_start
+```
+
+The calendar day is derived at read time in the user's timezone (`users.timezone_id` to `timezones.name` or `utc_offset`):
+
+```ts
+// services/daily-time-limit.service.ts:23 and shared/daily-time-limit.ts:allocateDailyTime
+const start = moment.tz(entry.start, timezone);
+totals.set(start.format("YYYY-MM-DD"), entry.seconds);          // manual entry: one day
+// timer sessions are spread over local midnights in a while loop
+```
+```sql
+-- controllers/task-work-log-controller.ts:119 (buildUserTimezoneDateCondition)
+COALESCE((SELECT tz.utc_offset FROM users u_tz LEFT JOIN timezones tz ON tz.id = u_tz.timezone_id
+          WHERE u_tz.id = $n), INTERVAL '0')
+-- "this_week": twl.created_at >= date_trunc('week', now() AT TIME ZONE 'UTC' + tz_offset) - tz_offset
+```
+
+Consequences for a week-lock:
+- The "week" of a log is `created_at` converted to the author's timezone, then bucketed. Two different people in one org can have different timezones, so lock checks must use the author's timezone, not the actor's.
+- Existing week math uses `date_trunc('week', ...)`, which starts on Monday. Weeks that start on Saturday need a new helper.
+- Overnight manual ranges are split by the browser, not the server: `utils/timeUtils.ts:computeTimeRangeSplits` (:95) cuts at the first local midnight of the browser and sends two entries. The server dates them by the user's saved timezone. If the browser and the saved timezone differ, the day boundary can disagree.
+- There is no per-entry billable flag. `billable` is a task column (`t.billable`, used in `getMyWeeklyBreakdown` and the Time Entries list). The PRD's "billable" in the cell panel and bulk entry has nothing to save to unless a column is added.
+
+### 3. Live timers
+
+- **Start:** socket event `TASK_TIMER_START` handled by `socket.io/commands/on-task-timer-start.ts:on_task_timer_start`. It rejects only when the project's `start_date` is in the future (emits `timer-error`). It then upserts `task_timers (task_id, user_id, start_time = CURRENT_TIMESTAMP)`. One timer row per user and task. No week, backdate or daily-limit check.
+- **Stop:** `TASK_TIMER_STOP` handled by `on_task_timer_stop` (`on-task-timer-stop.ts`). In one transaction it locks the timer row, computes `time_spent` as whole seconds between now and `start_time`, runs `checkDailyTimeLimit` with `isTimedSession: true`, inserts one row and deletes the timer:
+  ```ts
+  INSERT INTO task_work_log (time_spent, task_id, user_id, logged_by_timer, created_at)
+  VALUES ($1, $2, $3, TRUE, $4);   // $4 = timerRow.start_time
+  ```
+  The stop does not run `getBackdateViolation` or `getProjectStartDateViolation`.
+- **Over the daily limit:** the transaction rolls back, the timer is kept, and the client gets `over_limit`, `elapsed_seconds`, `remaining_seconds`. The UI then offers "log the remaining time" (re-emits stop with `override_seconds`) or "discard" (`discard: true`). Handlers: `hooks/useTaskTimer.ts:130`, `features/navbar/timers/NavbarTimer.tsx:137`. The server accepts any positive `override_seconds` from the client without capping it to the elapsed time.
+- **Across midnight or Friday to Saturday:** the timer becomes one row dated at its start. Example: started Fri 22:00, stopped Sat 02:00 gives one row of 4 h with `created_at` on Friday. Only the daily-limit check spreads the hours over both days. Any report or week bucket using `created_at` puts all 4 h in the Friday week. A timer left running over a week boundary, or while that week is submitted or approved, will write into the earlier week on stop.
+- `GET /running-timers` (`getAllRunningTimers` :1117) lists a user's active timers.
+
+### 4. Frontend screens where time is entered
+
+All HTTP calls go through `api/tasks/task-time-logs.api.service.ts` (`taskTimeLogsApiService`: `create`, `update`, `delete`, `updateEntry`, `deleteEntry`, `splitEntry`). Timers use the socket (`useSocket` from `socket/socketContext`). No Redux slice stores time logs for these forms. Components hold local state, and the task drawer uses `features/task-drawer/task-drawer.slice.ts` (`timeLogEditing`, tab `timeLog`) and the task slices for `timeTracking.activeTimer`.
+
+| Screen | Component file | API / slice | Fields |
+| --- | --- | --- | --- |
+| Task drawer, Time log tab (add and edit) | `components/task-drawer/shared/time-log/time-log-form.tsx` (`TimeLogForm`), hosted by `TaskDrawerTimeLog.tsx` and `task-drawer.tsx:305`; list in `time-log-list.tsx` and `time-log-item.tsx` | `create`, `update`, `delete`, `splitEntry`; `task-drawer.slice.ts` | Segmented mode: Duration (date, hours, minutes) or Time range (date, start time, end time); description. No billable field. Edit can reassign to another task. In `onFinish` an overnight range becomes two requests. |
+| Home "Log time" page (route `home/log-time`, `app/routes/main-routes.tsx:393`) | `pages/home/home-log-time/HomeLogTime.tsx` (`handleSubmit` :526) | `create`, `getRecentTimeLogs`, `getMySummary`, `getMyWeeklyBreakdown`; `taskPrioritySlice` | Project, task, input mode (Duration or Time Range), date, hours and minutes or start and end time, notes (sent as `description`). Duration entries use the current clock time on the chosen date as `formatted_start`. Shows project-start-date warning client side. |
+| Log time modal (quick action, navbar timer, Time Entries page) | `components/time-entries/LogTimeModal.tsx`, opened from `features/navbar/quick-actions/QuickActionButton.tsx:277`, `features/navbar/timers/TimerButton.tsx:789`, `pages/time-entries/TimeEntriesPage.tsx:795` | `create` | Project, task, input mode, date, hours/minutes or start/end time, description. No billable field. |
+| Time Entries page (route `projects/time-entries`, `main-routes.tsx:454`) | `pages/time-entries/TimeEntriesPage.tsx`, `components/time-entries/EditTimeEntryModal.tsx` (reuses `TimeLogForm` with `asTimeEntry`), `TimeEntriesLogTable.tsx` and `TimeEntriesGroupedList.tsx` (both call `deleteEntry`) | `updateEntry`, `deleteEntry`, `splitEntry`, `getMyTimeLogEntries`, `getMyGroupedEntries` | Same form as the drawer. Owners and admins can edit other members' logs. |
+| Timers | `components/taskListCommon/task-timer/task-timer.tsx` with `hooks/useTaskTimer.ts` and `useTaskTimerWithConflictCheck.ts`; navbar `features/navbar/timers/NavbarTimer.tsx` and `TimerButton.tsx`; init in `hooks/useTimerInitialization.ts` | Socket `TASK_TIMER_START` and `TASK_TIMER_STOP`; `tasks.slice` (`updateTaskTimeTracking`) and `task-management.slice` (`updateTask`) | No fields: start, stop, discard, "log remaining". |
+| Jira import | Backend only: `services/imports/commit-helpers.ts` | n/a | Description is prefixed "Imported from Jira by ...". |
+
+The Time Entries page and reports read time logs but do not write, except through the forms above. Guests are blocked from the Time Entries routes by `verifyNonGuestTimeEntriesAccess`.
+
+### 5. Existing weekly views
+
+There is no grid of one person's time by task and day anywhere today.
+- `GET /task-time-log/my-weekly-breakdown` (`getMyWeeklyBreakdown`, `task-work-log-controller.ts:1368`): Monday to Sunday of the current week in the user's timezone, billable and non-billable seconds per day, zero-filled to 7 rows. Used by the weekly chart in `pages/home/home-log-time/HomeLogTime.tsx` (:268). Only `created_at >= CURRENT_DATE - 8 days` is read, so it cannot show earlier weeks.
+- `getMySummary` (:1265): today and this-week totals.
+- Time Entries page lists (`getMyTimeLogEntries` :1584, `getMyGroupedEntries` :1819) with date filters (`today`, `yesterday`, `this_week`, `last_week`, `custom`) built by `buildUserTimezoneDateCondition`. These are lists, not a day-by-task grid.
+- Report screens (members time-logs tab `features/reporting/membersReports/.../members-reports-time-logs-tab.tsx`, `controllers/reporting/time-logs-query-builder.ts`) were not traced here.
+
+### 6. Plan gating
+
+- `worklenz-backend/src/shared/entitlements/feature-registry.ts:73-74`: `live_timer: pro()` and `time_logging: pro()`, neither with `alwaysEnforce`.
+- Nothing references either key. A search of `worklenz-backend/src`, `worklenz-frontend/src` and `shared` finds only the two registry lines. `/task-time-log` has no `requireFeature`, the socket timer handlers have no check, and the forms have no plan check. Time logging and timers are open to every plan today, even though the registry says Pro.
+- How other features are gated, to copy for `timesheet_approvals`: `requireFeature(key)` and `requireAnyFeature([...])` middleware in `shared/entitlements/gates.ts`, used as `scheduleApiRouter.use(requireAnyFeature(PLANNER_FEATURES))` in `routes/apis/gannt-apis/schedule-api-router.ts:17`. `canUseFeature(subscriptionData, feature)` decides from the registry when `ENTITLEMENTS_ENFORCE=on` or the feature has `alwaysEnforce: true`; otherwise `legacyAllows` returns true for anything below Business.
+- Frontend gating examples: `pages/schedule/PlannerLayout.tsx` (locked preview for non-Business), `pages/projects/project-view-1/docs/project-view-docs.tsx`, `pages/reporting/analytics/AllReportsPage.tsx`.
+- For the build: `timesheet_approvals: business({ alwaysEnforce: true })` so it is enforced without turning on `ENTITLEMENTS_ENFORCE`. Gating time entry itself on `time_logging` would be a behaviour change for Free users.
+
+### Places a week-lock check must go
+
+Check the week of the log's author (their timezone). For updates, check both the old and the new `created_at`. Run it inside the existing transaction, after the row lock, so a submit cannot slip in between check and write.
+
+- `worklenz-backend/src/controllers/task-work-log-controller.ts` `create` (:203): every entry's `formatted_start`, author `req.user.id`, before the `INSERT` at :268.
+- same file, `update` (:407): old `created_at` (add to the `FOR UPDATE` select at :437) and new `formatted_start`, author `access.user_id`, before the `UPDATE` at :519.
+- same file, `deleteById` (:592): read `created_at` and `user_id` first, then check before the `DELETE` at :619. It currently has no transaction.
+- same file, `updateTimeEntry` (:650): old and new date, author `originalLog.user_id`, before :719.
+- same file, `deleteTimeEntry` (:761): read `created_at` and `user_id` first, then check before :767.
+- same file, `splitTimeEntry` (:817): original date and both segment dates, author `originalUserId`, before :911.
+- `worklenz-backend/src/socket.io/commands/on-task-timer-stop.ts` `on_task_timer_stop`: date `timerRow.start_time` (and the stop time if the PRD's "next open day" rule is kept), before the `INSERT` at :138. Needs a new socket response like the existing `over_limit` branch.
+- `worklenz-backend/src/socket.io/commands/on-task-timer-start.ts` `on_task_timer_start`: optional, refuse starting a timer while the current week is locked.
+- `worklenz-backend/src/services/imports/commit-helpers.ts` `importTaskWorklogs` (:142): skip or refuse entries dated in a locked week, as it already does for the daily limit.
+- Task, project and user deletes that cascade (`database/sql/1_tables.sql:1588`, `:1875`): deleting a task or removing a member erases logged time in a Submitted or Approved week. The delete controllers (`controllers/tasks-controller-v2.ts`, `controllers/projects/projects-manage-controller.ts`, team member removal) were not traced; each needs a decision to block or allow.
+- `worklenz-backend/src/middlewares/validators/task-time-log-validator.ts`, `time-entry-update-validator.ts`, `time-entry-split-validator.ts`: a lock check can also go beside the backdate check for a fast 409, but it cannot replace the in-transaction check because these run before the row is locked.
+- New: the lock helper (`assertWeekEditable`) must not depend on `checkDailyTimeLimit`, which returns early when the org has not enabled the daily limit.
+- Frontend (show the 409 instead of a generic error): `components/task-drawer/shared/time-log/time-log-form.tsx` `onFinish` (catch at the end), `components/time-entries/LogTimeModal.tsx` `handleSubmit`, `pages/home/home-log-time/HomeLogTime.tsx` `handleSubmit`, delete handlers in `components/task-drawer/shared/time-log/time-log-item.tsx` (:77), `components/time-entries/TimeEntriesGroupedList.tsx` (:309) and `components/time-entries/TimeEntriesLogTable.tsx` (:219), and the stop handlers in `hooks/useTaskTimer.ts` (:130 area) and `features/navbar/timers/NavbarTimer.tsx` (:137 area).
+
+### Decisions after Prompt 1
+1. **Timezone and week helper:** a time entry's day and week come from the **author's timezone** (`users.timezone_id`). One shared Saturday-to-Friday week helper (driven by `week_start_day`) is used by every check. No per-query `date_trunc('week')`.
+2. **No per-entry billable.** Billable stays a task column. The timesheet does not add a billable split per log.
+3. **Timers:** a timer is locked by its **start date**. A timer cannot start in a locked week. Submit is blocked while a timer is running in that week. When a timer stops into a locked week the server returns 409 with a "save to today" option.
+4. **Timer-stop bugs** (the stop path skips the backdate and project-date checks, accepts any positive `override_seconds`, and keeps the entry when over the daily limit) are a **separate ticket**, not part of this feature.
+5. **Jira import** (`importTaskWorklogs`) skips entries that fall in a locked week.
+6. **Cascade deletes are allowed** (task or user deleted). Each one writes a `logs_deleted` event so the loss is visible in the timesheet history.
+7. **Only `timesheet_approvals` is gated** (Business). `time_logging` and `live_timer` stay as they are.
+
+## Hours and leave
+
+Findings are from the repo as it is today. Paths are under `worklenz-backend/` unless stated. Graphify only returned migration files for these queries, so each finding was confirmed by opening the file.
+
+### 1. `working_hours` and `organization_working_days`
+- Two hour columns exist on `organizations`:
+  - `working_hours DOUBLE PRECISION NOT NULL DEFAULT 8` (`database/sql/1_tables.sql` ~643). The only reader is `controllers/team-lead-reports-controller.ts:121,135`. Nothing in the UI writes it.
+  - `hours_per_day NUMERIC(4,2) DEFAULT 8.0` (migration `1735689500000_baseline_gap_licensing_and_custom_columns.js:733`). This is the live one. `controllers/schedule-v2/schedule-controller.ts` `updateSettings` writes it (1 to 24) and `getSettings` returns it as `workingHours`. Both capacity functions read it.
+- `organization_working_days` (`1_tables.sql:2475`): `organization_id` (unique, upserted with `ON CONFLICT`), `monday..sunday BOOLEAN`. Defaults are Mon to Fri true, Sat and Sun false.
+- Readers: `schedule-controller.ts` (:51, :80, :147 upsert, :221, :297, :548), `workload-controller.ts`, `workload-gannt-controller.ts:259`, `finance-reports-controller.ts:585`, `team-lead-reports-controller.ts:126`, `reporting-capacity.ts:95`, `utilization.service.ts:219`, `time-off-resolution.service.ts:99`.
+- UI: Admin Center utilization settings (`worklenz-frontend/src/components/admin-center/overview/utilization-thresholds/`), over the schedule v2 settings routes.
+- The weekly target per person is `hours_per_day × working days`. There is **no per-member target** and no stored "40". With Saturday to Friday and a Mon to Fri working week, 5 × 8 = 40.
+- The org is found with `SELECT id FROM organizations WHERE user_id = req.user.owner_id`. An org is keyed by its owner user.
+
+### 2. Holiday calendar
+- Tables (migration `1738195200000_add_holiday_calendar.js`, plus `1789992000000_add_organization_holidays_is_auto_synced.js`):
+  - `holiday_types`: Public, Company, Personal and Religious Holiday.
+  - `organization_holidays(id, organization_id, holiday_type_id, name, description, date DATE, is_recurring, is_auto_synced, …)` with **UNIQUE `(organization_id, date)`**.
+  - `country_holidays(country_code, name, description, date, is_recurring)`.
+  - `organization_holiday_settings(organization_id, country_code, state_code, auto_sync_holidays)`.
+- One holiday is one row for one date, whole day, with no hours. A recurring holiday matches on month and day. `holiday_type_id` is not used to decide whether it counts, so a "Company Holiday" reduces hours the same as a "Public Holiday". The spec says public holidays only. See the gaps.
+- API: `routes/apis/holiday-api-router.ts` at `/holidays`. `GET /organization` and `GET /calendar` are open to members. Create, update and delete are owner or admin only. `POST /import` (`importCountryHolidays`) copies `country_holidays` rows into the org with `is_auto_synced = TRUE` and `ON CONFLICT DO NOTHING`. Auto-sync settings are in `controllers/admin-center/admin-center-holidays-controller.ts`.
+- UI: Admin Center settings page (`worklenz-frontend/src/pages/admin-center/settings/settings.tsx`) renders `components/admin-center/overview/holiday-calendar/HolidayCalendar.tsx`. API client is `api/holiday/holiday.api.service.ts`. Note the page is in **Admin Center settings**, not the general Settings area.
+
+### 3. `member_time_off`
+- Columns: `team_member_id` (FK to `team_members`, cascade), `organization_id`, `start_date` and `end_date` (TIMESTAMPTZ, range, end >= start), `reason`, `created_by`, `is_full_day` (default true), `hours_off NUMERIC(4,2)`, `timezone`, `type` (vacation/sick/personal/other). Migrations `1735689600000`, `1789560000000_add_partial_time_off_and_capacity_v2.js` and `1796700000000_time_off_approval.js`.
+- Leave has its own approval: `status` is pending, approved, rejected or cancelled (default approved), plus `requested_by`, `decided_by`, `decided_at`, `decision_note`. **Only approved leave reduces capacity** (`1796700001000_capacity_approved_only.js`).
+- **Per team, not per org.** The row hangs off one `team_member_id`, and `organization_id` is a copy. A person in two teams who books the same days in both has **two rows**. Nothing de-duplicates them, and the overlap check (`findOverlap`, `time-off-controller.ts`) is per `team_member_id` only.
+- Full days or hours: both. Full day counts as `hours_per_day`. Partial counts as `LEAST(hours_off, hours_per_day)`. Multi-day ranges count per day.
+- Who can create it (`createTimeOff`, `controllers/schedule-v2/time-off-controller.ts:354`): the target member themself, or an owner or admin for anyone in the org (`canAccessTargetMember`). **A member can add future leave for themself.** Status becomes `approved` if the caller is an owner or admin, otherwise `pending` and admins are notified. There is an hourly rate limit and an overlap check against pending and approved rows. The acting team member comes from the session team (`req.user.team_id`).
+- Routes: `routes/apis/gannt-apis/schedule-api-v2-router.ts` under `/time-off` (list, summary, create, update, cancel, approve, reject, resolve, conflicts, pending-count, affected-tasks, cancel-preview, delete for owner or admin).
+- UI: `worklenz-frontend/src/components/schedule/task-timeline/TimeOffCalendar.tsx` (create, delete). Pills show in `components/calendars/homeCalendar/HomeCalendar.tsx`. API: `api/schedule/schedule.api.service.ts` and `scheduleApi.ts`.
+
+### 4. Capacity function
+- Latest definitions: `database/pg-migrations/1796700001000_capacity_approved_only.js`.
+  - `calculate_member_capacity(p_team_member_id UUID, p_start_date DATE, p_end_date DATE)`
+  - `calculate_member_capacity_scoped(..., p_project_ids UUID[])`
+- Returns one row per date: `date, base_hours, holiday_hours, time_off_hours, effective_working_hours, working_hours, allocated_hours, available_hours, utilization_percent, is_time_off, is_holiday, is_weekend, is_full_day_time_off, time_off_type, status, projects`.
+- Per day: `base_hours = hours_per_day` on a working day. `holiday_hours = hours_per_day` on a working-day holiday. `time_off_hours` counts only on working days that are not holidays, summed over that team member's approved rows. `effective = GREATEST(base − holiday − time_off, 0)`.
+- It takes a `team_member_id`, so it is per team. It can be called for any date range, so one member and one week works. The org comes from the member's team.
+- Callers: `controllers/schedule-v2/capacity-controller.ts` (:59, :237, :316), `workload-controller.ts:394`, `services/time-off-resolution.service.ts:303`. `shared/task-hours.ts:83` has a TypeScript copy of the holiday rule.
+- It subtracts leave from capacity. The timesheet needs the opposite: leave counts as reported time and does not reduce required time.
+
+### 5. Timezones
+- User: `users.timezone_id` to `timezones(id, name, abbrev, utc_offset)` (`1_tables.sql:1741`, `:2018`). It is set at account setup (`pages/account-setup/account-setup.tsx`) and read in `task-work-log-controller.ts` and `task-recurring-controller.ts:203`.
+- **No organization timezone exists.** There is no timezone column on `organizations` or `teams`. `users.timezone_missing` (`1_tables.sql:592`) only flags users who have none.
+- `member_time_off.timezone` is a text label per leave row. `client portal contact` also has its own `timezone`.
+- The owner's timezone is the closest thing to an org timezone, but it is not defined as one.
+
+### 6. "Week starts on"
+- **No setting.** Nothing is stored for org or user.
+- Hard-coded Monday: `task-work-log-controller.ts:121` and `:1415` use `date_trunc('week')`. Frontend uses `isoWeek` (`pages/home/todo-list/todo-list.tsx:368`). `home-page-controller.ts:470,564` use moment `startOf("week")`, which depends on the locale.
+- Saturday to Friday has no precedent anywhere. It must be computed from a new `weekStart` setting.
+
+### 7. People in several teams, current team and org
+- One `users` row, many `team_members` rows (`user_id`, `team_id`, `role_id`, `active`, `is_guest`). `teams.organization_id` links each team to the org, and `teams.user_id` is the team owner.
+- The current team is `users.active_team` (`1_tables.sql:1736`), changed by `teams-controller.ts activate` (:120, which also refreshes the session through `deserialize_user`). `req.user.team_id` is that team in the session and `req.user.owner_id` is the team owner (`teams.user_id`), which is how the org is found.
+- A person has a different `team_member_id` and role in each team. One person may be a member in one team and an admin in another. The "one timesheet per person per org" rule therefore needs a key of (user_id, organization_id, week), never `team_member_id`.
+
+### Simplest way to get required and reported hours
+Key everything by `(user_id, organization_id)` and do not use `team_member_id` as the owner.
+
+**Required** (one user, one week of 7 dates):
+1. Resolve the org from the active team (`teams.organization_id`).
+2. `hours_per_day` and the `organization_working_days` flags from the org.
+3. For each of the 7 dates (Saturday to Friday), required = `hours_per_day` if the weekday is a working day and the date is not in `organization_holidays` (exact date or recurring month and day), else 0. Sum over the week.
+4. Reuse `calculate_member_capacity` only as a cross-check. Use `base_hours − holiday_hours` from it for any one team member of that person in that org. These two columns do not depend on the member, so any one active `team_member_id` in the org gives the same answer.
+
+**Reported:**
+1. Logged = `SUM(task_work_log.time_spent)` for the user across all teams in the org, grouped by the user's local date (`users.timezone_id`), for the 7 dates. Joined through task, project and team to the org.
+2. Leave = approved `member_time_off` rows for **all** of the user's `team_member_id` values in the org, expanded per day. For each day take `MAX` across rows, not `SUM`. One day is then counted once, even if the same leave was booked in two teams. Count only working days that are not holidays. Full day is `hours_per_day`. Partial is `LEAST(hours_off, hours_per_day)`.
+3. Reported = logged + leave.
+
+### Gaps
+1. No `weekStart` setting. Saturday to Friday must be added (org setting) and every weekly query must use it.
+2. No org timezone. Needs a decision: the week boundary and "which day" for every person. Proposed: a new `organizations.timezone`, falling back to the owner's `users.timezone_id`.
+3. `working_hours` and `hours_per_day` are duplicates. Only `hours_per_day` is live. The timesheet should read `hours_per_day` and the old column should be removed or marked unused.
+4. No per-person weekly target (part-time). The spec uses a fixed org target, so this is out of scope unless asked.
+5. Holiday type is ignored. Spec says public holidays reduce required time. Today every row in `organization_holidays` does, including Company or Personal types. Decide whether to filter by type.
+6. Leave is stored per team, so duplicates are possible (Section 3). The query above de-duplicates with `MAX` per day. No migration is needed for the first version. Longer term a (user, org) leave key would be cleaner.
+7. Leave status: only `approved` counts today. A member's own leave is `pending` until an admin decides it. Decision needed: whether pending leave counts as reported. Recommended: no, to match the capacity function.
+8. Leave rows are timestamps in a stored timezone and may cross the week boundary. The day expansion must be clamped to the Saturday to Friday week.
+9. No function takes a user and an org. `calculate_member_capacity` is per team member and subtracts leave. A new SQL function or TypeScript service (for example `getUserWeekHours(userId, orgId, weekStart)`) is needed. It should reuse the same holiday and working-day rules as `shared/task-hours.ts:83`.
+10. The Holidays UI is under Admin Center only, so non-admin members cannot see it in settings. Members need a read-only list of the holidays in their week (`GET /holidays/organization` is already open to members).
+11. A member who is in the org only through a team that was later removed or deactivated (`team_members.active = FALSE`) still has logged time. The reported query should not depend on `active`.
+
+### Decisions after Prompt 2
+| Question | Decision |
+|---|---|
+| Does pending leave count as reported time? | No. Only approved leave counts, as in the capacity function. Pending leave still shows in the Leave row, greyed out and labelled "pending". A short week can still be submitted. If the leave is approved later, the reported total updates. |
+| Does holiday type matter? | Not in v1. Every `organization_holidays` row lowers required hours. If optional holidays are added later, add a "reduces required hours" flag per holiday type. |
+| Organization timezone | None is added. Weeks and the Friday deadline use each member's `users.timezone_id`. The Monday approver digest uses the approver's timezone. |
+| Week start | `week_start_day` goes in `timesheet_settings`. Default Monday, Saturday for the client. Existing Monday-based queries stay as they are. |
+| `working_hours` vs `hours_per_day` | Use `hours_per_day`. Default weekly target = `hours_per_day` × number of working days. A per-member override goes in `timesheet_member_settings`. Removing the duplicate column is a separate cleanup ticket. |
+| Leave stored per team | Key on user and org. Expand approved rows into days and take the larger value per day across teams, not the sum. |
+
+Effect on the Gaps list above: gaps 2, 5 and 7 are decided as in the table. Gap 1 is resolved by `week_start_day`. Gap 3 is deferred to a cleanup ticket. Gap 4 is handled by the per-member override in `timesheet_member_settings`, so it is now in scope. Gaps 6 and 8 to 11 still stand. Pending leave needs a status field in the Leave row data, so the grid can grey it out.
+
+## Roles and approvers
+
+Paths are under `worklenz-backend/` or `worklenz-frontend/`. Graphify returned only unrelated frontend nodes for these queries, so every finding was confirmed in the files.
+
+### 1. Where roles are defined
+- **DB:** `roles(id, name, team_id, default_role, admin_role, owner)` (`database/sql/1_tables.sql:1110`). **Roles are per team.** Each new team gets its own rows (`database/sql/4_functions.sql:529-532`, `:574-577`): Member (`default_role`), Admin (`admin_role`), Team Lead (`admin_role = TRUE`), Owner (`owner = TRUE`). A user's role is `team_members.role_id`.
+- **Guest** is not a roles row. It is `team_members.is_guest` (`shared/guest-access-sql.ts` `teamMemberIsGuestPredicate`), set by a project invitation. `GUEST_ROLE_NAME = "Guest"` and `DEFAULT_ROLES` in `shared/organization-permissions.ts:10-18` are only labels for permission schemes.
+- **Trap:** `roles.admin_role` is TRUE for Team Lead as well as Admin. `is_admin(user, team)` (`4_functions.sql:5424`) reads that flag, so **session `is_admin` is TRUE for Team Leads**. The time-off code already works around this (`controllers/schedule-v2/time-off-controller.ts:93-95`, `isTimeOffApprover = user.owner || actor.is_admin`, with `actor.is_admin` decided by role name).
+- **Backend:** `shared/team-permissions.ts`: `TEAM_ROLE_NAMES` (Owner, Admin, Team Lead, Member), `normalizeTeamRoleName`, `getEffectiveTeamRole(user)` (owner flag, then `role_name`, then `is_admin`), `canManageTargetRole`, `canAssignManagerRelationship`, `getTeamMemberRoleName`.
+- **Frontend:** `types/roles/role.types.ts` (`ROLE_NAMES`, `getRoleColor`), `utils/role-permissions.utils.ts` (`getSessionRoleName`, `canManageUserRole`), session type `types/auth/local-session.types.ts` (`is_admin`, `role_name`, `is_guest`).
+
+### 2. `team_members.reports_to_member_id`
+- Migration `database/pg-migrations/1758412800000_add_reports_to_team_members.js`: nullable UUID, self-FK `fk_reports_to_member`, `ON DELETE SET NULL`, indexed. The Team Lead role was added by `1758326401000_add_team_lead_role_migration.js`.
+- **One value per `team_members` row.** A member has at most one Team Lead. There is no table for several.
+- Set in the UI: Settings > team members (`components/settings/update-member-drawer.tsx:359,418,491`, `assign-manager-drawer.tsx`), the team hierarchy view (`components/settings/team-hierarchy/team-hierarchy.tsx`), and Home > My team (`pages/home/home-my-team/HomeMyTeam.tsx:148`, `pages/settings/team-members/hooks/useTeamMembersList.ts:183`). The list shows it in `TeamLeadCell.tsx`.
+- Every reader:
+  - `controllers/team-management-controller.ts`: `assignManager` (reads :27, writes :70), `bulkAssignMembers` (reads :118, :160-169 circular check, writes :186), remove-assignment (:232-259), hierarchy query (:293-320).
+  - `controllers/team-members-controller.ts:892,894` (list with `current_team_lead_name`) and `:1019`.
+  - SQL views `team_lead_managed_members` and `team_lead_member_stats` (`1758412801000_create_team_lead_member_views.js`, fixed in `1758412803000`). The view walks **indirect reports too** (recursive, `level` up to 10) and only counts managers whose role is Team Lead.
+  - Consumers of the view: `controllers/team-lead-reports-controller.ts` (`getMyTeamMembers`, time log summary, member logs, performance), `controllers/reporting/team-lead-members-controller.ts`, `shared/assignee-task-scope.ts`, `shared/team-permissions.ts getManagedMembers`.
+- **Per team.** The column points at a `team_members.id` in the same team, so a person in two teams has two rows and can report to a different Team Lead in each. The assign code checks the manager is in the **active team**, so a person cannot report across teams.
+- Rules in code: only a plain Member can be assigned to a Team Lead (`canAssignManagerRelationship`). Only Owner or Admin can assign. Bulk assign refuses a member already under another Team Lead, but the single assign (`assignManager`) allows reassigning. The bulk path blocks a Team Lead reporting to themself and circular chains. The single path does not check for circles, but only Members can be assigned, so it cannot form one.
+- **Note:** an Admin or Owner, or a Team Lead, has `reports_to_member_id = NULL` today. The assign code cannot give them a manager.
+
+### 3. Helpers that check roles
+Backend:
+- `isTeamOwner(user)` (`user.owner`), `isTeamAdmin`, `hasTeamAdminPrivileges` (Owner or Admin by role name), `canManageTeamMembers`, `isTeamLeadFromSession`, `isTeamLead(userId, teamId)` (DB), `getManagedMembers(teamMemberId)` (in `shared/team-permissions.ts`).
+- `isOrgOwnerOrAdmin(user, actorIsAdminRole)`: its comment says it is the only pair that approves time off. It trusts `session.is_admin`, which is wrong for Team Leads, so use the role-name version in `time-off-controller.ts`.
+- `hasTeamMemberManagementAccess` (`shared/organization-permissions.ts:224`).
+- Middleware `middlewares/validators/team-owner-or-admin-validator.ts`, used on the holiday and team-lead-reporting routes. `middlewares/verify-reporting-scope.ts` checks a target `member` is in the caller's org.
+- Time-off already has an actor context: `getActorContext(userId, teamId)` returning `actor_team_member_id`, `role_name`, `is_admin` for the **session team**. Reuse this pattern.
+- Tests that pin the behaviour: `tests/time-off-permissions.spec.ts` (Team Lead is not an approver), `tests/team-lead-verification-migration.spec.ts`, `__tests__/assignee-task-scope.test.ts`.
+
+Frontend:
+- `useAuthService().isOwnerOrAdmin()` (`services/auth/auth.service.ts:39`, by role name). `hooks/useAuditLogPermissions.ts`, `hooks/useCanEditReports.ts`, `hooks/useAuthStatus.ts` use it.
+- `TeamLeadGuard` wraps the team-lead report routes in `app/routes/main-routes.tsx:521-540`.
+- There is **no `isTeamLead()` method** on the auth service. A hook would be needed to hide or show approver screens.
+
+### 4. What exists from the Team Lead PRD
+- **Built:** Team Lead role, `reports_to_member_id`, assign and hierarchy APIs (`/team-management`), the hierarchy and manager screens in Settings, Home > My team (`/worklenz/home/my-team`, tabs include Time off via `TeamTimeOff.tsx`), and Team Lead reports (`/worklenz/team-lead-reports/*`: overview, export). APIs under `team-lead-reports-api-router.ts` (`/my-team-members`, `/team-time-logs-summary`, `/member-time-logs/:memberId`, `/team-performance`) and `team-lead-reporting-api-router.ts` (`/team-leads-with-members`, Owner or Admin only).
+- **Not built:** any approval step by a Team Lead (time off is Owner or Admin only), a "needs my approval" queue, a way for a Team Lead to be a person's manager if that person is not a plain Member, and org-wide hierarchy.
+
+### 5. Existing person-to-person mappings we could copy
+- `client_portal_approval_approvers` (`pg-migrations/1791372078302_client-portal-approval-approvers.js`): several approvers per request, ordered by `position`, unique `(approval_id, contact_id)`, "first to decide settles it". It is the closest pattern for **optional approvers** (shape only, since it points at client contacts, not team members).
+- `time_off_task_resolutions` and the time-off approval fields (`status`, `decided_by`, `decided_at`, `decision_note` in `1796700000000_time_off_approval.js`): the pattern for a decision record.
+- `project_members` and `tasks_assignees` map a person to a project or task. They are not approver tables.
+- No watcher, reviewer or follower table was found.
+
+### Decisions after Prompt 3
+| Question | Decision |
+|---|---|
+| Two Team Leads | Both are mandatory approvers. The first to decide settles it. The other sees who decided and when. |
+| Admin approving across teams | Not org-wide. The Owner can approve anyone in the org. An Admin can approve people who share at least one team where that Admin holds the Admin role. For someone with no Team Lead, the fallback is the Owner plus the Admins of that person's teams. |
+| Guests | Excluded. No My week tab, and not counted in compliance or reminders (PRD FR-6). |
+| Role checks | Always check roles by name. Never use `is_admin` or `roles.admin_role` (also added to Project rules, rule 14). |
+
+### Proposed function: who can approve user X's week
+Key by `(user_id, organization_id)`. Roles are read per team, by role name.
+
+```
+getApprovers(subjectUserId, orgId) -> {
+  mandatory: User[]   // direct Team Lead of the subject in each team (one or more)
+  optional:  User[]   // up to 3, from timesheet_optional_approvers
+  fallback:  User[]   // Owner + Admins of the subject's teams, used only when mandatory is empty
+}
+canApprove(actorUserId, subjectUserId, orgId) -> boolean
+```
+1. If the subject is a guest (`team_members.is_guest` in every active team of the org), there is no timesheet. Return false.
+2. If `actorUserId === subjectUserId`, return false.
+3. Subject teams = the subject's active `team_members` rows whose team is in the org (`teams.organization_id`).
+4. **Mandatory:** for each of those rows with `reports_to_member_id` set, take that member's user, but only if that member is active and holds the Team Lead role by name. Direct manager only (not the recursive view). Several teams can give several mandatory approvers.
+5. **Optional:** up to 3 user ids from `timesheet_optional_approvers`, active in the org, excluding the subject.
+6. **Owner:** the actor is `organizations.user_id` for the org. Can approve anyone.
+7. **Admin:** the actor holds the Admin role (by name) in a team that the subject also belongs to. Only those subjects.
+8. `canApprove` is true if the actor is in mandatory, optional, the Owner, or an Admin with a shared team. Owner and Admin can approve even when a Team Lead exists.
+9. **Fallback** (shown when mandatory is empty): the Owner plus the Admins of the subject's teams. Every non-guest week then has at least the Owner.
+10. De-duplicate by user id. The first decision wins. The timesheet `version` check returns 409 with who decided and when, and the UI shows that to the other approvers.
+
+Suggested new table, copying the client-portal shape: `timesheet_optional_approvers(id, organization_id, user_id, approver_user_id, position, created_at, UNIQUE(user_id, approver_user_id), CHECK(user_id <> approver_user_id))`, max 3 per `user_id` enforced in the service. Keyed by user ids, not `team_member_id`, to match "one timesheet per person per org".
+
+### Edge cases
+| Case | Behaviour |
+|---|---|
+| No Team Lead in any of the subject's teams | Mandatory is empty. Fallback is the Owner plus the Admins of the subject's teams. |
+| Team Lead approves themself | `canApprove` returns false. A Team Lead has no manager, so their week goes to the fallback (Owner plus Admins of their teams). Being someone's optional approver does not change this. |
+| The only Admin or Owner | Nobody else can approve their week. Per Demo vs build: auto-approved if they are the only Owner or Admin, otherwise a fallback approver. Record the auto-approval with a note in the decision record. |
+| Owner's own week | Admins of the Owner's teams can approve it, unless the Owner is the only Owner or Admin. |
+| Admin's own week | The Owner approves it, or another Admin who shares a team. Never themself. |
+| Two teams, two Team Leads | Both are mandatory. The first decision settles it. The other sees who decided and when. |
+| Admin in team A, subject only in team B | Cannot approve. They share no team where they are Admin. |
+| Team Lead in team A, Member in team B | Role read per team. They approve only people who report to them in team A. |
+| Team Lead removed (`ON DELETE SET NULL`) or deactivated | Clears or is filtered out. The subject falls to the fallback. |
+| Team Lead is also an optional approver | One entry after de-duplication. |
+| Guest | No timesheet, no My week tab, not in compliance or reminders. |
+| Actor's active team differs from the subject's | The check does not depend on the session team. Use all of the actor's active team memberships. |
+| Subject leaves a shared team after submitting | Approval rights are checked at decision time. Admins who no longer share a team lose them. The Owner and the mandatory Team Lead still stand. |
+
+### Gaps
+1. No `isTeamLead` on the frontend, and no "can approve X" API.
+2. `reports_to_member_id` is per team and single. Several approvers need the new table.
+3. The Owner is `organizations.user_id`. Owner and Admin roles also exist per team. The Admin rule above needs a "shares a team where I am Admin" query that does not exist today.
+4. `is_admin` and `roles.admin_role` are TRUE for Team Leads. Every new check uses role names.
+5. The recursive view includes indirect reports. Approval uses the direct manager only.
+6. Admins, Owners and Team Leads cannot be assigned a manager in the current UI, so their own week depends on the fallback rules.
+7. Guest exclusion needs a guest filter in the compliance and reminder queries (`teamMemberIsGuestPredicate` in `shared/guest-access-sql.ts` already exists). A person who is a guest in one team and a Member in another is not a guest. Decide per user: guest only if guest in every active team of the org.
+
+## UI and routing
+
+Paths are under `worklenz-frontend/src/` unless stated. Graphify returned a generic frontend subgraph (store, auth, constants) and no sidebar-specific nodes, so each finding was confirmed in the files. The spec folder `specs/timesheets/` does not exist. The specs are still in `specs/timesheets/`.
+
+### 1. Home sidebar: items, routes, hiding
+- **Items are declared in one registry:** `features/navigation/nav-registry.tsx`, `HOME_NAV_SURFACE` (lines ~48-95). Each item is `{ key, label: { i18nNs: 'home-sidebar', i18nKey, defaultValue }, icon }`. Current keys: overview, my-tasks, calendar, inbox, log-time, todo, my-team. The surface type is in `features/navigation/nav-registry.types.ts` (`SurfaceKey`, `NavItem`).
+- **Sidebar component:** `pages/home/home-left-sidebar/HomeLeftSidebar.tsx`. It renders `components/nav-rail/NavRail` from `useNavPreferences('home')` (pin, unpin, reorder, collapse). Its `HomeView` union (lines 41-48) lists the keys and must get `'my-timesheet'`. Labels come from `public/locales/en/home-sidebar.json`.
+- **Hiding by role:** `NavItem` has `guestExcluded` and `adminOnly` (`nav-registry.types.ts:37-40`). `features/navigation/resolveNavState.ts:21-22` applies them: `guestExcluded` hides it from guest-only users, `adminOnly` hides it from anyone who is not Owner or Admin. There is no flag for "Team Lead" or "approver".
+- **Hiding by plan:** there is none in the registry. Plan is handled in the page (see 3). The Planner rail stays visible and the content shows a locked preview.
+- **Routes:** each item is a child route of `/worklenz/home` in `app/routes/main-routes.tsx` (~340-420): `{ path: 'my-team', element: <Suspense fallback={<InlineSuspenseFallback />}><HomeMyTeam /></Suspense> }`. `pages/home/HomeLayout.tsx` derives `activeView` from the URL and calls `navigate('/worklenz/home/<key>')` on select. Lazy imports use `ChunkErrorHandler.wrapLazyImport`. The whole Home branch sits behind `GuestRedirect`.
+
+### 2. Adding `home/my-timesheet`
+1. `nav-registry.tsx`: add `{ key: 'my-timesheet', label: { i18nNs: 'home-sidebar', i18nKey: 'myTimesheet', defaultValue: 'My Timesheet' }, icon: <FieldTimeOutlined /> (or similar), guestExcluded: true }` to `HOME_NAV_SURFACE`. Do **not** set `adminOnly`: members need My week.
+2. `HomeLeftSidebar.tsx`: add `'my-timesheet'` to `HomeView`.
+3. `main-routes.tsx`: add a lazy `HomeMyTimesheet` and a `my-timesheet` child next to `my-team`.
+4. `public/locales/en/home-sidebar.json` plus the other languages: `myTimesheet`.
+5. Check `useNavPreferences` / `resolveNavState` tests (`resolveNavState.test.ts`) and the `CustomizeHomeModal` list so a new item shows for users with saved nav order. Existing users with a saved order may need the item appended. Not verified here.
+6. Tabs inside the page: follow `HomeMyTeam.tsx`, which uses AntD `Tabs` with `?tab=` in `useSearchParams` (`TIME_OFF_TAB`, lines 78 and 410-420). Use `?tab=my-week|approvals|approvers|reports`, default `my-week`. Child routes are the alternative, but the existing Home pages use search params.
+
+### 3. Locked preview on Pro
+- **Pattern:** `pages/schedule/PlannerLayout.tsx`.
+  - `canUseFeature(currentSession, 'planner_<view>')` (`utils/subscription-utils.ts:128`) decides access.
+  - When locked, the rail stays clickable and the content pane renders `<FeatureUpgradePreview title description features mockup />` (`components/upgrade/FeatureUpgradePreview.tsx`) with a blurred mockup (`components/upgrade/mockups/Planner*PreviewMockup.tsx`).
+  - `UpgradeOverlayCard` (same file) is the crown icon, title, checklist and "Upgrade Now" card, which dispatches `toggleUpgradeModal` (`features/admin-center/admin-center.slice`). Use it directly to overlay real blurred content.
+  - Copy lives in `public/locales/en/upgrade-preview.json` under `cards.<feature>.*`.
+- **Plan check:** `canUseFeature` looks in `session.entitlements` when enforced. Otherwise it falls back to `LEGACY_BUSINESS_FEATURES` (`subscription-utils.ts:92-105`, Business only). A new key (for example `timesheet_approvals`) must be added to **that set** and to the backend feature registry as `business()` (`worklenz-backend/src/shared/entitlements/feature-registry.ts`, see the Time logging section). Do not use `time_logging`, which is `pro()`.
+- Same pattern for Finance and Client Portal: `components/upgrade/financeFeaturePreviews.tsx`, `clientPortalFeaturePreviews.tsx`.
+- New files needed: `components/upgrade/mockups/TimesheetPreviewMockup.tsx` and `cards.timesheets` in `upgrade-preview.json`.
+
+### 4. Org settings page to copy
+- **Page:** `pages/admin-center/settings/settings.tsx` (Admin Center > Settings). It composes `OrganizationCalculationMethod`, `UtilizationThresholds` and `HolidayCalendar` (`components/admin-center/overview/holiday-calendar/HolidayCalendar.tsx`, 780 lines). Page header is `components/common/WorklenzPageHeader`.
+- **State:** `features/admin-center/admin-center.slice.ts` (`fetchHolidaySettings`, `updateHolidaySettings`, `fetchHolidays`), read with `useAppSelector(state => state.adminCenterReducer)`. Forms use AntD `Form`. Working days and hours go through `scheduleAPIService` (`api/schedule/schedule.api.service.ts`).
+- **API client:** `api/holiday/holiday.api.service.ts` (axios `apiClient`, `IServerResponse<T>`, types in `types/holiday/holiday.types.ts`).
+- **Permission check:** route level. `app/routes/admin-center-routes.tsx` wraps all of Admin Center in `AdminCenterGuard` (`useAuthService().isOwnerOrAdmin()`, redirect to `/worklenz/unauthorized`). Per-page extra guard via `ownerOrAdminOnly` in `lib/admin-center-constants.ts` and `OwnerOrAdminRouteGuard`. Server side: `teamOwnerOrAdminValidator` on the holiday routes.
+- The timesheet Settings tab sits inside Home, not Admin Center, so it needs its own check: hide the tab unless Owner or Admin, and enforce it on the server (see Roles and approvers).
+
+### 5. Components to reuse
+| Need | Reuse |
+|---|---|
+| Table | AntD `Table` through `shared/antd-imports`, `components/TablePagination.tsx`, `CustomTableTitle.tsx` (see `TeamTimeOff.tsx`) |
+| Status tag | Copy `pages/home/home-my-team/time-off/TimeOffStatusTag.tsx` (pending orange, approved green, rejected red, cancelled default) into a `TimesheetStatusTag` |
+| Avatars | `components/CustomAvatar.tsx`, `Avatar.tsx`, `AvatarGroup.tsx`, `components/common/single-avatar` |
+| Modals for reject or cancel with a reason | `time-off/RejectTimeOffModal.tsx`, `CancelTimeOffModal.tsx` |
+| Drawer for a decision | `time-off/ResolveTasksDrawer.tsx` pattern |
+| Pending leave in the grid | Time-off entries and `useFetchTimeOffQuery` in `api/schedule/scheduleApi.ts`; `features/schedule/leaveMarkers.tsx` |
+| Page header | `components/common/WorklenzPageHeader.tsx` |
+| Empty or loading | `components/suspense-fallback` (`InlineSuspenseFallback`), AntD `Empty`, `Skeleton` |
+| Date or time input | `components/time-entries/LogTimeModal.tsx` (explicit start, end, time) and `utils/timeUtils.ts` (`computeTimeRangeSplits`) |
+| Time-log create or edit from a grid cell | `api/tasks/task-time-logs.api.service.ts` (see Time logging) |
+| Upgrade overlay | `FeatureUpgradePreview`, `UpgradeOverlayCard` |
+
+Not found: no editable-cell table component (`EditableCell`) and no AntD week picker (`picker="week"`) in the repo. The weekly grid and the Saturday-to-Friday week navigator must be built. AntD's week picker follows the locale week start, so it cannot be used for Saturday. Use a custom prev, next and "this week" control.
+
+### 6. Conventions (AGENTS.md, DESIGN.md, package.json)
+- **Stack:** React 19, AntD `^5.26.2`, `@ant-design/icons ^4.7`, Redux Toolkit `^2.2.7` (RTK Query available), react-router-dom 7, i18next 26, dayjs, Vitest 4.
+- **Imports:** AntD components come from `@/shared/antd-imports`.
+- **Server state:** two styles exist. Axios services plus slices (`api/holiday`, `features/admin-center`) and RTK Query (`api/schedule/scheduleApi.ts`, registered in `app/store.ts` at the reducer and middleware lines, ~122, 155, 294). The time-off screens and the new approvals use RTK Query. Recommended for timesheets: tag invalidation, optimistic cell updates and the `version` 409 handling fit it.
+- **Theme:** `theme.useToken()` tokens, no hard-coded colours, dark and light both. Some older sidebar code hard-codes `rgba` colours. Do not copy that. Radii 6 and 8.
+- **i18n:** `useTranslation('<ns>')`, every `t()` has `defaultValue`. Namespaces are JSON files in `public/locales/<lng>/` (`home.json`, `home-sidebar.json`, `upgrade-preview.json`, `time-entries.json`, `admin-center/*.json`). New namespace `timesheets.json` (add the other languages as the project does). `src/i18n.ts` preloads only `common`, `home` and a few more, the rest load on demand.
+- **Structure:** pages in `pages/<area>/`, feature slices in `features/<name>/`, API clients in `api/<name>/`, types in `types/<name>/`, hooks in `hooks/`, shared UI in `components/`. Named exports, strict TypeScript, no `any`, loading, empty and error states, tests next to the file (`*.test.tsx`).
+- **Role check on the frontend:** reuse `getSessionRoleName(session)` and `ROLE_NAMES` (`utils/role-permissions.utils.ts`, `types/roles/role.types.ts`). They read `role_name` and the `owner` flag, not `is_admin`. `hooks/useTimeOffRole.ts` is the template: it returns `isApprover = Owner or Admin` and the member id, name and email. `useAuthService().isOwnerOrAdmin()` is by role name too. `TeamLeadGuard` in `main-routes.tsx` (~239) checks `isTeamLeadRole(session.role_name)`.
+
+### Closest screen to Approvals: My team > Time off
+`pages/home/home-my-team/TeamTimeOff.tsx` (649 lines), mounted as a tab of `HomeMyTeam.tsx` (`?tab=time-off`).
+- Header with `Statistic` cards, filters (`Segmented` for period, `Select` for status, member and type), AntD `Table` with `TablePagination`, an AntD `Alert` for conflicts, a calendar view.
+- Uses RTK Query hooks (`useFetchTimeOffQuery`, `useFetchTimeOffConflictsQuery`, `useFetchWorkingCalendarQuery`) and `useTimeOffRole()`.
+- Default status filter depends on role: `isApprover ? 'pending' : 'all'`. A good model for the Approvals tab, which should open on "pending".
+- Row actions: Approve opens a drawer, Reject opens a modal with a reason, Cancel opens a confirm modal. The same pattern fits approve, reject and reopen.
+- Tests exist (`TeamTimeOff.test.tsx`). Copy the structure for Approvals tests.
+
+### Role hook decision
+Reuse `getSessionRoleName` and `ROLE_NAMES`, but a new `useTimesheetRole()` is needed. The existing hooks only answer "Owner or Admin". The tabs need more:
+- **My week:** any non-guest. Guests are excluded (`isSessionGuest` in `utils/guest-session`).
+- **Approvals:** Owner, Admin, or anyone who is a mandatory or optional approver. A Team Lead is an approver only when someone reports to them, and an optional approver can be a plain Member. The session cannot say that, so it must come from the server.
+- **Approvers (assign):** Team Lead and Owner/Admin (by role name).
+- **Reports:** Owner, Admin, Team Lead (scope narrower for a Team Lead).
+- **Settings:** not a tab. Org settings live in Admin Center > Settings > Timesheets (decision 4 after Prompt 4). My Timesheet shows Owner and Admin a link to it.
+`useTimesheetRole()` returns `{ role, isGuest, isOwnerOrAdmin, isTeamLead, isApprover, canSeeReports, canEditSettings }` from the session plus one cheap RTK Query call (for example `GET /timesheets/me/capabilities`) for `isApprover` and the pending count. Never use `is_admin`. Keep it in `hooks/useTimesheetRole.ts` with a test.
+
+### Proposed frontend files
+```
+worklenz-frontend/src/
+  api/timesheets/
+    timesheetsApi.ts                  # RTK Query createApi; register in app/store.ts (reducer + middleware)
+    timesheets.api.types.ts           # or types/timesheets/
+  types/timesheets/
+    timesheet.types.ts                # Timesheet, TimesheetStatus, GridRow, LeaveRow, Approver, Settings
+  hooks/
+    useTimesheetRole.ts               # reads only GET /timesheets/me/capabilities
+    useTimesheetRole.test.ts
+    useTimesheetWeek.ts               # week start from settings, Saturday-to-Friday math, member timezone
+  pages/home/home-my-timesheet/
+    HomeMyTimesheet.tsx               # page shell, Tabs with ?tab=, plan gate, role gate
+    HomeMyTimesheet.test.tsx
+    my-week/
+      MyWeekTab.tsx
+      WeekNavigator.tsx               # prev / next / this week (not AntD week picker)
+      TimesheetGrid.tsx               # task x day grid, saves via task-time-logs API
+      GridCell.tsx                    # editable cell (new; none exists)
+      LeaveRow.tsx                    # approved and greyed "pending" leave
+      WeekSummary.tsx                 # required vs reported, short-week hint
+      SubmitModal.tsx                 # submit / resubmit, short-week confirmation
+      RejectedBanner.tsx              # approver, time, reason at the top
+    approvals/
+      ApprovalsTab.tsx                # modelled on TeamTimeOff.tsx, default filter pending
+      ApprovalsTable.tsx
+      TimesheetReviewDrawer.tsx
+      RejectTimesheetModal.tsx        # copy of RejectTimeOffModal pattern
+      BulkApproveModal.tsx            # confirms short weeks
+    approvers/
+      ApproversTab.tsx
+      OptionalApproversSelect.tsx     # max 3
+    reports/
+      TimesheetReportsTab.tsx         # FR 3.2.21, per-person required hours
+    settings-link/
+      TimesheetSettingsLink.tsx       # Owner/Admin only: link to Admin Center > Settings > Timesheets (no tab)
+    components/
+      TimesheetStatusTag.tsx          # copy of TimeOffStatusTag
+      TimesheetLockedPreview.tsx      # wraps FeatureUpgradePreview for Pro
+      ConflictBanner.tsx              # 409: who decided first
+  components/upgrade/mockups/TimesheetPreviewMockup.tsx
+  components/admin-center/overview/timesheet-settings/
+    TimesheetSettings.tsx             # week_start_day, lock, strict submit, back/forward windows; copy HolidayCalendar structure
+    TimesheetSettings.test.tsx
+  api/timesheets/timesheetSettingsApi.ts # or endpoints inside timesheetsApi.ts
+  features/timesheets/
+    timesheetUiSlice.ts               # only UI state (selected week, filters); server data stays in RTK Query
+  # edits to existing files
+  features/navigation/nav-registry.tsx            # my-timesheet item
+  pages/admin-center/settings/settings.tsx         # mount <TimesheetSettings /> (Business plan only, locked preview on Pro)
+  utils/role-permissions.utils.ts                  # add isTeamLead() by role name
+  pages/home/home-left-sidebar/HomeLeftSidebar.tsx # HomeView union
+  app/routes/main-routes.tsx                      # my-timesheet route
+  app/store.ts                                    # timesheetsApi + timesheetUiSlice
+  utils/subscription-utils.ts                     # add 'timesheet_approvals' to LEGACY_BUSINESS_FEATURES
+public/locales/en/timesheets.json                 # new namespace, other languages as the repo does
+public/locales/en/home-sidebar.json               # myTimesheet
+public/locales/en/upgrade-preview.json            # cards.timesheets
+```
+Every component above needs a test next to it (RTL with accessibility checks, per AGENTS.md), and loading, empty and error states.
+
+### Gaps
+1. No editable-cell table and no Saturday-capable week picker. Both must be built.
+2. Nav items can only be hidden for guests or non-admins. The tabs hide by role inside the page.
+3. No frontend `isTeamLead` helper. `isTeamLeadRole` exists in `main-routes.tsx` only.
+4. Approver status cannot be derived from the session. One capabilities endpoint is needed.
+5. `timesheet_approvals` must exist in both the frontend `LEGACY_BUSINESS_FEATURES` and the backend registry, or the Pro preview will not lock.
+6. Saved nav preferences: confirm a new Home item appears for users who customised the rail.
+7. Resolved: Settings is not a Home tab. It goes in Admin Center > Settings > Timesheets, behind the existing `AdminCenterGuard` plus a server validator.
+8. The repo has two data-fetching styles. Pick RTK Query for this feature and say so in the PR.
+
+### Decisions after Prompt 4
+1. **Weekly grid:** AntD `Table` with `InputNumber` cells. Saves go through the existing time-log APIs (`api/tasks/task-time-logs.api.service.ts`). No new library.
+2. **Week navigator:** custom (previous, this week, next, with a Saturday-to-Friday label). It is limited by the back and forward window settings.
+3. **Capabilities endpoint:** `GET /api/v1/timesheets/me/capabilities` returns `{ hasTimesheet, isApprover, canManageApprovers, isOrgAdmin, approvalsLocked }`. `useTimesheetRole()` reads **only** from this endpoint.
+4. **Org timesheet settings** live in **Admin Center > Settings > Timesheets** (`AdminCenterGuard` plus a server validator). My Timesheet shows admins a **link** to it, not a tab. The page therefore has four tabs: My week, Approvals, Approvers, Reports.
+5. **`isTeamLead()`** is added next to `getSessionRoleName` in `utils/role-permissions.utils.ts`, checking by role name.
+6. **The new Home item must appear for users with a customised rail order.** Verify this in the first frontend build step (see `useNavPreferences` and `resolveNavState`), before any tab work.
+
+Effect on the text above: the Settings tab references (the Settings tab in "Role hook decision", the Settings row in the proposed file list, and gap 7) are replaced by decision 4. Role hook inputs come from decision 3 and decision 5.
+
+## Notifications and jobs
+
+## Reports
+
+## Gaps

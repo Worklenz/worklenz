@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Worklenz timesheet approvals demo</title>
+<meta name="claude:search" content="Clickable front-end demo of weekly timesheet submission and approval inside a project management app. Switch between a member, an optional approver, a team lead and an admin to log hours in a weekly project and task grid, submit, approve or reject with a reason, send reminders, manage approvers and change settings. Looks like a SaaS dashboard with a sidebar, stat cards, an editable timesheet table and a review drawer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f5f6f8,#0c0e12);--panel:light-dark(#fff,#151821);--panel2:light-dark(#fafbfc,#1b1f2a);--line:light-dark(#e6e8ec,#262b38);
+--ink:light-dark(#1f2329,#e8eaf0);--mute:light-dark(#69707d,#9097a6);--faint:light-dark(#a3a9b5,#5d6474);
+--pri:#1677ff;--pri-soft:light-dark(#e8f1ff,#16264a);--ok:#16a34a;--ok-soft:light-dark(#e7f7ec,#11291b);--warn:#d97706;--warn-soft:light-dark(#fff4e0,#2f2410);
+--bad:#dc2626;--bad-soft:light-dark(#fdecec,#341517);--leave:light-dark(#b45309,#f0a646);--grp:light-dark(#f0f4ff,#1a2340)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;align-items:center;gap:20px;height:56px;padding:0 18px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:30}
+.logo{font-weight:700;font-size:18px;color:var(--pri);letter-spacing:-.3px}
+.nav{display:flex;gap:4px}.nav span{padding:6px 10px;border-radius:6px;color:var(--mute);font-weight:500}.nav span.on{color:var(--ink);background:var(--panel2)}
+.sp{flex:1}
+.as{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:13px}
+.as select{height:36px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);padding:0 10px;font-size:14px;color:var(--ink);font-weight:500}
+.bell{position:relative;width:38px;height:38px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);cursor:pointer;display:grid;place-items:center}
+.bell b{position:absolute;top:-6px;right:-6px;background:var(--bad);color:#fff;font-size:11px;border-radius:10px;padding:0 6px;line-height:18px}
+@media(max-width:820px){.nav{display:none}.as>span{display:none}}
+</style>
+<header class="top">
+  <div class="logo">Worklenz</div>
+  <nav class="nav"><span class="on">Home</span><span>Projects</span><span>Schedule</span><span>Reports</span></nav>
+  <div class="sp"></div>
+  <label class="as"><span>Viewing as</span><select id="who"></select></label>
+  <button class="bell" id="bellBtn" title="Notifications and emails sent" aria-label="Notifications"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><b id="bellN" hidden>0</b></button>
+</header>
+
+<style>
+.shell{display:grid;grid-template-columns:210px minmax(0,1fr);min-height:calc(100vh - 56px)}
+.side{background:var(--panel);border-right:1px solid var(--line);padding:14px 10px}
+.side a{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;color:var(--mute);text-decoration:none;font-weight:500;margin-bottom:2px}
+.side a.on{background:var(--pri-soft);color:var(--pri)}
+.side a i{width:16px;height:16px;border:1.6px solid currentColor;border-radius:4px;opacity:.8}
+.side .new{margin-left:auto;font-size:10px;background:var(--pri);color:#fff;border-radius:4px;padding:0 5px;font-style:normal}
+main{padding:22px clamp(12px,2.4vw,30px) 120px;max-width:1360px;width:100%}
+@media(max-width:820px){.shell{grid-template-columns:1fr}.side{display:none}}
+.ph{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.ph h1{font-size:24px;margin:0;letter-spacing:-.4px}
+.ph .sub{color:var(--mute);font-size:13px}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:18px;overflow-x:auto}
+.tabs button{border:0;background:none;padding:10px 14px;cursor:pointer;color:var(--mute);font-weight:500;border-bottom:2px solid transparent;white-space:nowrap}
+.tabs button.on{color:var(--pri);border-color:var(--pri)}
+.tabs .cnt{background:var(--warn);color:#fff;border-radius:10px;font-size:11px;padding:0 7px;margin-left:6px}
+.demo-note{font-size:12px;color:var(--faint)}
+</style>
+<div class="shell">
+  <aside class="side">
+    <a href="#"><i></i>Overview</a>
+    <a href="#"><i></i>My tasks</a>
+    <a href="#"><i></i>Calendar</a>
+    <a href="#"><i></i>Log time</a>
+    <a href="#" class="on"><i></i>My Timesheet<em class="new">New</em></a>
+    <a href="#"><i></i>My team</a>
+  </aside>
+  <main>
+    <div class="ph"><h1>My Timesheet</h1><span class="sub" id="phSub"></span><div class="sp"></div><span class="demo-note">Demo with sample people and projects. Nothing is saved.</span></div>
+    <div class="tabs" id="tabs"></div>
+    <div id="view"></div>
+  </main>
+</div>
+
+<style>
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.btn{height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:500;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover:not(:disabled){border-color:var(--pri);color:var(--pri)}
+.btn.p{background:var(--pri);border-color:var(--pri);color:#fff}.btn.p:hover:not(:disabled){filter:brightness(1.08);color:#fff}
+.btn.ok{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,transparent)}.btn.ok:hover:not(:disabled){background:var(--ok-soft);color:var(--ok);border-color:var(--ok)}
+.btn.bad{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,transparent)}.btn.bad:hover:not(:disabled){background:var(--bad-soft);color:var(--bad);border-color:var(--bad)}
+.btn.sm{height:30px;padding:0 10px;font-size:13px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--pri);outline-offset:1px}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:2px 10px;border-radius:20px;white-space:nowrap}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.s-open{color:var(--pri);background:var(--pri-soft)}.s-submitted{color:var(--warn);background:var(--warn-soft)}
+.s-approved{color:var(--ok);background:var(--ok-soft)}.s-rejected{color:var(--bad);background:var(--bad-soft)}.s-overdue{color:var(--bad);background:var(--bad-soft)}
+.av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:600;font-size:12px;flex:none}
+.av.s{width:26px;height:26px;font-size:11px}
+.wk{display:flex;align-items:center;gap:8px}
+.wk button{width:34px;height:34px;border:1px solid var(--line);border-radius:8px;background:var(--panel);cursor:pointer}
+.wk button:disabled{opacity:.35;cursor:not-allowed}
+.wk .lbl{text-align:center;min-width:190px}.wk .lbl b{display:block;font-size:14px}.wk .lbl small{color:var(--mute);font-size:12px}
+.hint{color:var(--mute);font-size:13px}
+.alert{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:10px;margin-bottom:14px;border:1px solid}
+.alert.bad{background:var(--bad-soft);border-color:color-mix(in srgb,var(--bad) 30%,transparent)}
+.alert.ok{background:var(--ok-soft);border-color:color-mix(in srgb,var(--ok) 30%,transparent)}
+.alert.warn{background:var(--warn-soft);border-color:color-mix(in srgb,var(--warn) 30%,transparent)}
+.alert.info{background:var(--pri-soft);border-color:color-mix(in srgb,var(--pri) 30%,transparent)}
+.alert .t{flex:1}.alert b{display:block}
+.alert{flex-wrap:wrap}
+.rej{border:1px solid color-mix(in srgb,var(--bad) 40%,transparent);border-left:4px solid var(--bad);background:var(--panel);border-radius:10px;margin-bottom:14px;overflow:hidden}
+.rj-h{display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--bad-soft);flex-wrap:wrap}
+.rj-b{display:flex;gap:12px;padding:14px 16px 4px}.rj-q{flex:1}
+.rj-q blockquote{margin:6px 0 0;padding:10px 14px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;font-size:15px}
+.rj-f{display:flex;align-items:center;gap:12px;padding:8px 16px 14px;flex-wrap:wrap}
+.steps{margin:0;padding-left:20px;color:var(--mute);font-size:13px}
+</style>
+
+<style>
+.mhead{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:16px 18px;border-bottom:1px solid var(--line)}
+.mhead h2{margin:0;font-size:16px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:16px 18px}
+.stat{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--panel2)}
+.stat small{color:var(--mute);font-size:12px}.stat .n{font-size:30px;font-weight:700;letter-spacing:-.5px;line-height:1.2}.stat .n span{font-size:13px;font-weight:500;color:var(--mute);margin-left:3px}
+.stat .d{font-size:12px;color:var(--mute)}
+.stat.hot .n{color:var(--warn)}.stat.done .n{color:var(--ok)}.stat.over .n{color:var(--pri)}
+@media(max-width:600px){.stats{grid-template-columns:1fr}}
+.gridwrap{overflow-x:auto;border-top:1px solid var(--line)}
+table.g{border-collapse:collapse;width:100%;min-width:860px}
+.g th,.g td{border-bottom:1px solid var(--line);padding:0;text-align:center;font-variant-numeric:tabular-nums}
+.g thead th{padding:9px 6px;font-weight:600;font-size:13px;background:var(--panel2)}
+.g thead th small{display:block;color:var(--mute);font-weight:400;font-size:11px}
+.g th.first,.g td.first{text-align:left;padding:8px 14px;width:30%}
+.g td.first .tm{font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:4px;padding:0 5px;margin-left:6px}
+.g tr.grp td{background:var(--grp);font-weight:600;color:var(--pri);padding:7px 6px}
+.g tr.grp td.first{padding:7px 14px}
+.g .we{background:color-mix(in srgb,var(--panel2) 70%,transparent)}
+.g th.hol{background:var(--warn-soft)}.g th.hol .h{display:block;font-size:10px;color:var(--warn);font-weight:600}
+.g td.cell{padding:4px}
+.g input.h{width:100%;max-width:70px;height:34px;text-align:center;border:1px solid transparent;border-radius:6px;background:transparent;font-size:14px;font-variant-numeric:tabular-nums}
+.g input.h:hover{border-color:var(--line)}
+.g input.h:focus{border-color:var(--pri);background:var(--panel);outline:none}
+.g input.h.v{font-weight:600}
+.g input.h:disabled{color:var(--ink);cursor:default}
+.g tr.leave td{color:var(--leave);background:color-mix(in srgb,var(--warn-soft) 60%,transparent);font-weight:600}
+.g tr.leave td.first{font-weight:600}
+.g button.lv{width:100%;max-width:70px;height:32px;border:1px dashed color-mix(in srgb,var(--leave) 50%,transparent);border-radius:6px;background:transparent;cursor:pointer;color:var(--leave);font-weight:600}
+.g tr.avl td{color:var(--ok);background:var(--ok-soft);font-weight:600;padding:7px 6px}
+.g tr.tot td{font-weight:700;padding:10px 6px;background:var(--panel2)}
+.g .rt{font-weight:600;color:var(--mute)}
+.g .x{border:0;background:none;color:var(--faint);cursor:pointer;margin-left:6px;font-size:16px;line-height:1}
+.g .x:hover{color:var(--bad)}
+.g .dash{color:var(--faint)}
+.gfoot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:14px 18px}
+.gfoot select{height:36px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:0 8px;max-width:280px}
+.tip{position:relative}
+.tip button:disabled{pointer-events:none}
+.tip[data-tip]:hover::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 8px);right:0;background:#1f2329;color:#fff;font-size:12px;padding:6px 10px;border-radius:6px;white-space:nowrap;z-index:5}
+</style>
+
+<style>
+.qhead{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 18px;border-bottom:1px solid var(--line)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;padding:12px 18px 0}
+.chips button{height:32px;border:1px solid var(--line);background:var(--panel);border-radius:16px;padding:0 12px;cursor:pointer;font-size:13px}
+.chips button.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.bulk{display:flex;gap:8px;align-items:center;padding:10px 18px;min-height:52px;flex-wrap:wrap}
+table.q{border-collapse:collapse;width:100%}
+.q th{font-size:12px;color:var(--mute);font-weight:600;text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--panel2)}
+.q td{padding:10px 12px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.q tbody tr{cursor:pointer}.q tbody tr:hover td{background:var(--panel2)}
+.q .who{display:flex;align-items:center;gap:10px;font-weight:500}
+.q .acts{display:flex;gap:6px;justify-content:flex-end}
+.q input[type=checkbox]{width:18px;height:18px}
+.q .num{font-weight:600}.q .num span{color:var(--mute);font-weight:400;font-size:12px}
+.empty{padding:40px;text-align:center;color:var(--mute)}
+@media(max-width:700px){.q .hide-s{display:none}}
+</style>
+
+<style>
+.ovl{position:fixed;inset:0;background:rgba(10,12,18,.45);z-index:50;display:none}
+.ovl.on{display:block}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(980px,100%);background:var(--panel);z-index:51;transform:translateX(100%);transition:transform .22s ease;display:flex;flex-direction:column;box-shadow:-10px 0 40px rgba(0,0,0,.2)}
+.drawer.on{transform:none}
+.dh{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.dh h3{margin:0;font-size:18px}.dh .sub{color:var(--mute);font-size:13px}
+.db{flex:1;overflow:auto;padding:16px 20px}
+.df{display:flex;gap:10px;justify-content:flex-end;padding:14px 20px;border-top:1px solid var(--line);flex-wrap:wrap;align-items:center}
+.close{width:36px;height:36px;border:1px solid var(--line);border-radius:8px;background:var(--panel);cursor:pointer;font-size:18px}
+.minis{display:flex;gap:8px}
+.mini{border:1px solid var(--line);border-radius:8px;padding:4px 12px;text-align:left}.mini small{display:block;font-size:11px;color:var(--mute)}.mini b{font-size:18px}
+.tl{list-style:none;padding:0;margin:8px 0 0}
+.tl li{display:flex;gap:10px;padding:6px 0;font-size:13px}
+.tl li::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--pri);margin-top:6px;flex:none}
+.tl li span{color:var(--mute)}
+.sec{font-weight:600;margin:18px 0 6px;font-size:14px}
+.note{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:13px}
+.modal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(480px,94vw);background:var(--panel);border-radius:12px;z-index:61;display:none;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.modal.on{display:block}
+.mo{position:fixed;inset:0;background:rgba(10,12,18,.5);z-index:60;display:none}.mo.on{display:block}
+.modal h4{margin:0;padding:16px 18px 4px;font-size:16px}.modal .mb{padding:8px 18px}
+.modal textarea{width:100%;min-height:100px;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--panel2);font-size:16px;resize:vertical}
+.modal .mf{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px 16px}
+.toasts{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:80;display:flex;flex-direction:column;gap:8px;align-items:center}
+.toast{background:#1f2329;color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.25);animation:tin .2s ease}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}}
+</style>
+
+<style>
+.mail{border:1px solid var(--line);border-radius:10px;margin-bottom:12px;overflow:hidden}
+.mail .mh{padding:10px 14px;background:var(--panel2);border-bottom:1px solid var(--line);font-size:12px;color:var(--mute)}
+.mail .mh b{display:block;font-size:14px;color:var(--ink)}
+.mail .mbody{padding:14px;font-size:14px}
+.mail .mbody p{margin:0 0 8px}.mail ul{margin:6px 0;padding-left:20px}
+.mail .tag{float:right;font-size:11px;border-radius:4px;padding:1px 6px;background:var(--pri-soft);color:var(--pri);font-weight:600}
+.mail .tag.app{background:var(--ok-soft);color:var(--ok)}
+.mail blockquote{margin:8px 0 0;padding:8px 12px;border-left:3px solid var(--bad);background:var(--bad-soft);border-radius:0 6px 6px 0}
+</style>
+
+<style>
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:900px){.form{grid-template-columns:1fr}}
+.fs{padding:16px 18px}.fs h3{margin:0 0 4px;font-size:15px}.fs p{margin:0 0 12px;color:var(--mute);font-size:13px}
+.row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.row label{flex:1;font-size:14px}.row label small{display:block;color:var(--mute);font-size:12px}
+.row input[type=number],.row select{height:36px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);padding:0 8px;width:150px;font-size:14px}
+.sw{position:relative;width:42px;height:24px;flex:none}
+.sw input{opacity:0;width:100%;height:100%;margin:0;position:absolute;cursor:pointer;z-index:1}
+.sw span{position:absolute;inset:0;background:var(--line);border-radius:12px;transition:.15s}
+.sw span::after{content:"";position:absolute;width:18px;height:18px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.15s}
+.sw input:checked+span{background:var(--pri)}.sw input:checked+span::after{left:21px}
+.sw input:focus-visible+span{outline:2px solid var(--pri);outline-offset:2px}
+.apr{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:16px;padding:2px 4px 2px 2px;font-size:12px;background:var(--panel2)}
+.chip .av{width:22px;height:22px;font-size:10px}
+.chip em{font-style:normal;font-size:10px;color:var(--mute);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.chip button{border:0;background:none;cursor:pointer;color:var(--faint);font-size:14px;padding:0 4px}.chip button:hover{color:var(--bad)}
+.apr select{height:30px;border:1px dashed var(--line);border-radius:16px;background:var(--panel);font-size:12px;padding:0 8px}
+.rpbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;display:flex;min-width:80px}
+.rpbar i{display:block;height:100%}
+</style>
+
+<style>
+.demo{position:fixed;left:14px;bottom:14px;z-index:40;width:300px;max-width:calc(100vw - 28px)}
+.demo details{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.15)}
+.demo summary{padding:10px 14px;cursor:pointer;font-weight:600;font-size:13px;list-style:none;display:flex;align-items:center;gap:8px}
+.demo summary::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--pri)}
+.demo .dbody{padding:0 14px 14px;font-size:13px}
+.demo ol{margin:4px 0 10px;padding-left:18px;color:var(--mute)}.demo ol li{margin-bottom:4px}.demo ol b{color:var(--ink);font-weight:600}
+.demo .btn{width:100%;justify-content:center;margin-top:6px}
+</style>
+<div class="demo"><details id="demoBox">
+  <summary>Demo guide</summary>
+  <div class="dbody">
+    <ol>
+      <li>As <b>Dominic</b>, submit this week with 40 hrs or less. Over 40 hrs blocks Submit.</li>
+      <li>Switch to <b>Nimal (Team Lead)</b>, open Approvals and approve or reject with a reason.</li>
+      <li>Switch back to Dominic: a rejected week shows the reason, a red count on My week, and a Resubmit button. The bell shows every email sent.</li>
+      <li>Last week was rejected: fix it and resubmit. Next week shows a holiday (32 hrs required).</li>
+    </ol>
+    <button class="btn sm" data-a="simSubmit">Simulate Fri 23:59 submission deadline</button>
+    <button class="btn sm" data-a="simApprove">Simulate Mon 23:59 approval deadline</button>
+    <button class="btn sm" data-a="reset">Reset demo</button>
+  </div>
+</details></div>
+
+<div class="ovl" id="ovl" data-a="closeDrawer"></div>
+<aside class="drawer" id="drawer" aria-label="Timesheet detail"></aside>
+<div class="mo" id="mo"></div>
+<div class="modal" id="modal" role="dialog" aria-modal="true"></div>
+<div class="toasts" id="toasts"></div>
+
+<script>
+{
+/* ---------- helpers ---------- */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const D=s=>new Date(s+'T00:00:00Z');
+const iso=d=>d.toISOString().slice(0,10);
+const add=(s,n)=>{const d=D(s);d.setUTCDate(d.getUTCDate()+n);return iso(d)};
+const days=ws=>[0,1,2,3,4,5,6].map(i=>add(ws,i));
+const DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const dname=s=>DN[D(s).getUTCDay()];
+const dshort=s=>{const d=D(s);return d.getUTCDate()+' '+MN[d.getUTCMonth()]};
+const range=ws=>{const e=add(ws,6);return `${dname(ws)} ${dshort(ws)} – ${dname(e)} ${dshort(e)} ${D(e).getUTCFullYear()}`};
+const fmtH=h=>{h=Math.round(h*100)/100;return Number.isInteger(h)?String(h):h.toFixed(2).replace(/0$/,'')};
+const CUR='2026-12-12'; // Sat 12 Dec – Fri 18 Dec 2026 (today is Fri 18 Dec)
+const HOL={'2026-12-25':'Christmas Day','2027-01-01':"New Year's Day"};
+let clock=new Date('2026-12-18T16:24:00');
+const now=()=>{clock=new Date(clock.getTime()+60000);return clock};
+const stamp=d=>`${DN[d.getDay()]} ${d.getDate()} ${MN[d.getMonth()]}, ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+
+/* ---------- sample org ---------- */
+const PEOPLE={
+ dominic:{n:'Dominic Smith',c:'#2f6fe4',role:'member'},
+ sarah:{n:'Sarah Black',c:'#8b5cf6',role:'member'},
+ jessica:{n:'Jessica Barkley',c:'#e0567a',role:'member'},
+ john:{n:'John Lock',c:'#0e9f9a',role:'member'},
+ miray:{n:'Miray Wood',c:'#16a34a',role:'member'},
+ amal:{n:'Amal Fernando',c:'#d97706',role:'member'},
+ kavindi:{n:'Kavindi Silva',c:'#0891b2',role:'member'},
+ tharushi:{n:'Tharushi Jayawardena',c:'#c026d3',role:'member'},
+ nimal:{n:'Nimal Perera',c:'#2563eb',role:'lead'},
+ ravindu:{n:'Ravindu Senanayake',c:'#475569',role:'admin'}
+};
+const ini=u=>PEOPLE[u].n.split(' ').map(w=>w[0]).join('').slice(0,2);
+const first=u=>PEOPLE[u].n.split(' ')[0];
+const LOGINS=[['dominic','Dominic Smith · Member'],['tharushi','Tharushi Jayawardena · Member, optional approver'],['nimal','Nimal Perera · Team Lead'],['ravindu','Ravindu Senanayake · Admin']];
+const REPORTS={nimal:['dominic','sarah','jessica','john','miray','amal','kavindi','tharushi']}; // reports_to
+const leadOf=u=>Object.keys(REPORTS).find(l=>REPORTS[l].includes(u));
+const PROJ=[
+ {id:'p1',n:'Client Portal Revamp',team:'Engineering',t:[['t1','API development'],['t2','Code review'],['t3','Client workshop']]},
+ {id:'p2',n:'Mobile App v2',team:'Engineering',t:[['t4','UI design'],['t5','Testing']]},
+ {id:'p3',n:'Data Platform',team:'Analytics',t:[['t6','ETL pipeline'],['t7','Dashboard QA']]},
+ {id:'p4',n:'Internal',team:'Engineering',t:[['t8','Team meetings'],['t9','Training']]}
+];
+const TASK={};PROJ.forEach(p=>p.t.forEach(([id,n])=>TASK[id]={id,n,p}));
+const multiTeam=u=>u==='dominic'||u==='sarah';
+
+/* ---------- state ---------- */
+let S,ui;
+function seed(){
+ S={settings:{enabled:true,weekStart:'Saturday',weekly:40,countLeave:true,strict:false,back:3,fwd:3,maxOpt:3,lock:true,approvedOnly:true,email:true,autoMember:true,autoApprover:true,emailOnApprove:false},
+  logs:{},rows:{},leave:{},sheets:{},opt:{dominic:['tharushi'],sarah:['tharushi']},mail:[],reminded:{}};
+ const put=(u,t,d,h)=>{if(!h)return;S.logs[`${u}|${t}|${d}`]=(S.logs[`${u}|${t}|${d}`]||0)+h};
+ const row=(u,ws,ts)=>S.rows[`${u}|${ws}`]=ts;
+ const lv=(u,d,h=8)=>S.leave[`${u}|${d}`]=h;
+ const sheet=(u,ws,st,extra={})=>{S.sheets[`${u}|${ws}`]={status:st,events:[],...extra};return S.sheets[`${u}|${ws}`]};
+ // generic filler: distribute daily hours over given tasks
+ const fill=(u,ws,ts,daily,leaveIdx=[])=>{row(u,ws,ts);const ds=days(ws);ds.forEach((d,i)=>{if(leaveIdx.includes(i)){lv(u,d);return}let h=daily[i];let k=0;while(h>0){const take=Math.min(h,i%2?3:4);put(u,ts[(i+k)%ts.length],d,take);h-=take;k++}})};
+ // Dominic, this week: 31 of 40, Wed on leave
+ const W0=CUR,W1=add(CUR,-7),W2=add(CUR,-14),W3=add(CUR,-21);
+ row('dominic',W0,['t1','t2','t4','t5','t6','t8']);
+ const d0=days(W0);
+ [['t1',2,5],['t2',2,2],['t1',3,4],['t4',3,3],['t4',5,4],['t5',5,2],['t8',5,1],['t6',6,2]].forEach(([t,i,h])=>put('dominic',t,d0[i],h));
+ lv('dominic',d0[4]);
+ sheet('dominic',W0,'open');
+ // last week: rejected
+ const d1=days(W1);
+ row('dominic',W1,['t1','t2','t3','t4','t6','t8']);
+ [['t1',2,5],['t2',2,3],['t1',3,4],['t4',3,4],['t1',4,6],['t8',4,2],['t2',5,3],['t4',5,5],['t6',6,6],['t8',6,2]].forEach(([t,i,h])=>put('dominic',t,d1[i],h));
+ const r=sheet('dominic',W1,'rejected',{submittedAt:'Fri 11 Dec, 17:40',decidedBy:'nimal',decidedAt:'Mon 14 Dec, 10:05',reason:'Thursday has 3 hrs on Code review that was really the client workshop. Please move them to "Client workshop" so they bill to the client.'});
+ r.events=[['Submitted','dominic','Fri 11 Dec, 17:40'],['Rejected','nimal','Mon 14 Dec, 10:05',r.reason]];
+ // older weeks: approved
+ fill('dominic',W2,['t1','t4','t8'],[0,0,8,8,8,8,8]);
+ Object.assign(sheet('dominic',W2,'approved',{submittedAt:'Fri 4 Dec, 18:02',decidedBy:'tharushi',decidedAt:'Sat 5 Dec, 09:15'}),{events:[['Submitted','dominic','Fri 4 Dec, 18:02'],['Approved','tharushi','Sat 5 Dec, 09:15']]});
+ fill('dominic',W3,['t1','t2','t6'],[0,0,8,8,8,8,8],[6]);
+ Object.assign(sheet('dominic',W3,'approved',{submittedAt:'Fri 27 Nov, 16:30',decidedBy:'nimal',decidedAt:'Mon 30 Nov, 11:00'}),{events:[['Submitted','dominic','Fri 27 Nov, 16:30'],['Approved','nimal','Mon 30 Nov, 11:00']]});
+ // planned leave next week
+ lv('dominic',add(CUR,9)); // Mon 21 Dec
+ // team, this week
+ const team=[
+  ['sarah',['t4','t5','t6'],[0,0,8,8,8,8,8],[],'submitted','Fri 18 Dec, 14:12','Wrapped up the mobile sprint.'],
+  ['jessica',['t1','t2'],[0,0,8,8,6,6,0],[],'open'],
+  ['john',['t1','t3','t8'],[2,0,8,8,8,8,6],[],'submitted','Fri 18 Dec, 15:47',''],
+  ['miray',['t5','t9'],[0,0,8,8,8,8,8],[],'approved','Thu 17 Dec, 18:20',''],
+  ['amal',['t6','t7'],[0,0,8,8,8,8,8],[3],'submitted','Fri 18 Dec, 11:03','Wednesday was annual leave.'],
+  ['kavindi',['t4','t8'],[0,0,8,8,4,0,0],[],'open'],
+  ['tharushi',['t1','t2','t8'],[0,0,8,8,8,8,8],[],'submitted','Fri 18 Dec, 13:30','']];
+ team.forEach(([u,ts,daily,lvs,st,at,note])=>{fill(u,W0,ts,daily,lvs);const s=sheet(u,W0,st,{submittedAt:at,submitNote:note});if(at)s.events.push(['Submitted',u,at]);if(st==='approved'){s.decidedBy='nimal';s.decidedAt='Fri 18 Dec, 09:10';s.events.push(['Approved','nimal','Fri 18 Dec, 09:10'])}});
+ // team, last week
+ [['sarah','approved'],['jessica','open'],['john','approved'],['miray','approved'],['amal','submitted'],['kavindi','rejected'],['tharushi','approved']].forEach(([u,st],i)=>{
+  fill(u,W1,['t1','t4','t8'],[0,0,8,8,8,8,st==='open'?2:8]);
+  const s=sheet(u,W1,st,st==='open'?{}:{submittedAt:'Fri 11 Dec, 17:'+(10+i*5)});
+  if(st!=='open')s.events.push(['Submitted',u,s.submittedAt]);
+  if(st==='approved'){s.decidedBy='nimal';s.decidedAt='Mon 14 Dec, 10:'+(10+i);s.events.push(['Approved','nimal',s.decidedAt])}
+  if(st==='rejected'){s.decidedBy='nimal';s.decidedAt='Mon 14 Dec, 10:20';s.reason='Please split Friday between the two projects you worked on.';s.events.push(['Rejected','nimal',s.decidedAt,s.reason])}
+ });
+ // team, older weeks: approved
+ ['sarah','jessica','john','miray','amal','kavindi','tharushi'].forEach((u,i)=>[W2,W3].forEach(w=>{fill(u,w,['t1','t4','t8'],[0,0,8,8,8,8,8]);const s=sheet(u,w,'approved',{submittedAt:`${dname(add(w,6))} ${dshort(add(w,6))}, 17:0${i}`,decidedBy:'nimal',decidedAt:`${dname(add(w,9))} ${dshort(add(w,9))}, 10:1${i}`});s.events.push(['Submitted',u,s.submittedAt],['Approved','nimal',s.decidedAt])}));
+ // Nimal's own week goes to the admin
+ fill('nimal',W0,['t1','t2','t8'],[0,0,8,8,8,8,8]);
+ Object.assign(sheet('nimal',W0,'submitted',{submittedAt:'Fri 18 Dec, 12:00'}),{events:[['Submitted','nimal','Fri 18 Dec, 12:00']]});
+ ui={who:'dominic',tab:'week',wk:{},qwk:CUR,filter:'all',sel:new Set(),detail:null,rpwk:CUR};
+}
+
+/* ---------- maths ---------- */
+const isWork=d=>{const x=D(d).getUTCDay();return x>=1&&x<=5};
+const dayH=()=>S.settings.weekly/5;
+const hours=(u,t,d)=>S.logs[`${u}|${t}|${d}`]||0;
+const leaveH=(u,d)=>S.leave[`${u}|${d}`]||0;
+const holidays=ws=>days(ws).filter(d=>HOL[d]&&isWork(d));
+function nums(u,ws){
+ const ds=days(ws);const rows=S.rows[`${u}|${ws}`]||[];
+ const work=ds.reduce((a,d)=>a+rows.reduce((b,t)=>b+hours(u,t,d),0),0);
+ const lv=ds.reduce((a,d)=>a+leaveH(u,d),0);
+ let req=Math.max(0,S.settings.weekly-holidays(ws).length*dayH());
+ let rep=work;
+ if(S.settings.countLeave)rep+=lv;else req=Math.max(0,req-lv);
+ return {req,rep,avail:req-rep,work,lv,hol:holidays(ws)};
+}
+const rejectedWeeks=u=>[0,1,2,3,4,5,6,7,8,9,10,11,12].slice(0,S.settings.back+1).map(i=>add(CUR,-7*i)).filter(w=>S.sheets[`${u}|${w}`]?.status==='rejected');
+const sheetOf=(u,ws)=>S.sheets[`${u}|${ws}`]||(S.sheets[`${u}|${ws}`]={status:'open',events:[]});
+const overdue=(ws)=>ws<CUR; // submission deadline Fri 23:59 of that week has passed
+function approversOf(u){
+ const l=leadOf(u);const m=l&&l!==u?[l]:['ravindu'];
+ return {mandatory:m,optional:(S.opt[u]||[])};
+}
+function canApprove(me,u){
+ if(me===u)return false;
+ if(PEOPLE[me].role==='admin')return true;
+ const a=approversOf(u);return a.mandatory.includes(me)||a.optional.includes(me);
+}
+const myMembers=me=>Object.keys(PEOPLE).filter(u=>u!=='ravindu'&&canApprove(me,u));
+const exempt=u=>PEOPLE[u].role==='admin';
+const editable=(u,ws)=>{const st=sheetOf(u,ws).status;return ws<=CUR&&(st==='open'||st==='rejected')};
+
+/* ---------- notifications ---------- */
+function mail(to,subject,html,kind='email'){
+ const isEmail=kind==='email'&&S.settings.email;
+ S.mail.unshift({to,subject,html,kind:isEmail?'email':'app',at:stamp(now())});
+ badge();
+}
+function badge(){const n=S.mail.filter(m=>!m.seen).length;$('bellN').hidden=!n;$('bellN').textContent=n}
+const hey=u=>`<p>Hey ${esc(PEOPLE[u].n)},</p>`;
+function toast(t){const el=document.createElement('div');el.className='toast';el.textContent=t;const T=$('toasts');T.appendChild(el);while(T.children.length>2)T.firstChild.remove();setTimeout(()=>el.remove(),3200)}
+function ev(s,action,actor,comment){s.events.push([action,actor,stamp(clock),comment||''])}
+
+/* ---------- top / tabs ---------- */
+function renderWho(){$('who').innerHTML=LOGINS.map(([u,l])=>`<option value="${u}" ${u===ui.who?'selected':''}>${esc(l)}</option>`).join('')}
+function pendingFor(me){return myMembers(me).filter(u=>[CUR,add(CUR,-7),add(CUR,-14),add(CUR,-21)].some(w=>sheetOf(u,w).status==='submitted')).length}
+function tabsFor(me){
+ const t=[];const r=PEOPLE[me].role;
+ if(!exempt(me))t.push(['week','My week']);
+ if(myMembers(me).length)t.push(['approvals','Approvals']);
+ if(r==='lead'||r==='admin')t.push(['approvers','Approvers']);
+ if(r==='lead'||r==='admin')t.push(['reports','Reports']);
+ if(r==='admin')t.push(['settings','Settings']);
+ return t;
+}
+function renderTabs(){
+ const t=tabsFor(ui.who);if(!t.find(x=>x[0]===ui.tab))ui.tab=t[0][0];
+ const pend=pendingFor(ui.who);
+ const rej=rejectedWeeks(ui.who).length;
+ $('tabs').innerHTML=t.map(([k,l])=>`<button data-a="tab" data-k="${k}" class="${ui.tab===k?'on':''}">${l}${k==='approvals'&&pend?`<span class="cnt">${pend}</span>`:''}${k==='week'&&rej?`<span class="cnt" style="background:var(--bad)" title="Rejected weeks">${rej}</span>`:''}</button>`).join('');
+ const r=PEOPLE[ui.who].role;
+ $('phSub').textContent=`Signed in as ${PEOPLE[ui.who].n}${r==='lead'?' · Team Lead':r==='admin'?' · Admin':''} · weeks run Saturday to Friday`;
+}
+function render(){renderWho();renderTabs();
+ if(!S.settings.enabled&&PEOPLE[ui.who].role!=='admin'){$('tabs').innerHTML='';$('view').innerHTML=`<div class="card empty">Timesheets are turned off for this workspace. An admin can turn them on in Settings > Timesheets.</div>`;return}
+ if(!S.settings.enabled&&ui.tab!=='settings'){ui.tab='settings';renderTabs()}({week:viewWeek,approvals:viewApprovals,approvers:viewApprovers,reports:viewReports,settings:viewSettings})[ui.tab]();if(ui.detail)renderDrawer()}
+
+/* ---------- member: my week ---------- */
+const wkOf=u=>ui.wk[u]??CUR;
+function statusBadge(st,ws){if(st==='open'&&ws&&overdue(ws))return `<span class="badge s-overdue">Not submitted</span>`;return `<span class="badge s-${st}">${st[0].toUpperCase()+st.slice(1)}</span>`}
+function weekPicker(ws,act,{back,fwd}){
+ const lo=add(CUR,-7*back),hi=add(CUR,7*fwd);
+ const tag=ws===CUR?'This week':ws<CUR?`${(D(CUR)-D(ws))/6048e5} week${(D(CUR)-D(ws))/6048e5>1?'s':''} ago`:`${(D(ws)-D(CUR))/6048e5} week${(D(ws)-D(CUR))/6048e5>1?'s':''} ahead`;
+ return `<div class="wk"><button data-a="${act}" data-d="-7" ${ws<=lo?'disabled':''} aria-label="Previous week">‹</button><div class="lbl"><b>${range(ws)}</b><small>${tag}</small></div><button data-a="${act}" data-d="7" ${ws>=hi?'disabled':''} aria-label="Next week">›</button></div>`;
+}
+function viewWeek(){
+ const u=ui.who,ws=wkOf(u),n=nums(u,ws),sh=sheetOf(u,ws),st=sh.status,fut=ws>CUR,ed=editable(u,ws);
+ const ap=approversOf(u),apNames=[...ap.mandatory,...ap.optional].map(first).join(', ');
+ let banner='';
+ if(st==='rejected')banner=`<div class="rej"><div class="rj-h"><span class="badge s-rejected">Rejected</span><b>Your timesheet for ${range(ws)} was sent back</b></div>
+  <div class="rj-b"><div class="av" style="background:${PEOPLE[sh.decidedBy].c}">${ini(sh.decidedBy)}</div><div class="rj-q"><div class="hint"><b style="color:var(--ink)">${esc(PEOPLE[sh.decidedBy].n)}</b> · ${esc(sh.decidedAt)}</div><blockquote>${esc(sh.reason)}</blockquote></div></div>
+  <div class="rj-f"><ol class="steps"><li>Change the entries below. The week is unlocked.</li><li>Press Resubmit. ${esc(first(sh.decidedBy))} gets a new request.</li></ol><div class="sp"></div><button class="btn bad" data-a="fixRej">Fix entries</button></div></div>`;
+ else if(st==='submitted')banner=`<div class="alert warn"><div class="t"><b>Submitted ${esc(sh.submittedAt)} · waiting for ${esc(apNames)}</b>Entries are read-only while it is reviewed. Recall it if you need to change something.</div><button class="btn sm" data-a="recall">Recall</button></div>`;
+ else if(st==='approved')banner=`<div class="alert ok"><div class="t"><b>Approved by ${esc(PEOPLE[sh.decidedBy].n)} · ${esc(sh.decidedAt)}</b>This week is locked and counts in reports.</div></div>`;
+ else if(fut)banner=`<div class="alert info"><div class="t"><b>Upcoming week</b>You can plan leave here. Click a Leave cell to mark a full day off.</div></div>`;
+ else if(overdue(ws))banner=`<div class="alert bad"><div class="t"><b>Not submitted · the deadline was ${dname(add(ws,6))} ${dshort(add(ws,6))}, 23:59</b>You can still submit this week while it is within the last ${S.settings.back} weeks.</div></div>`;
+ const strictBlock=S.settings.strict&&n.avail>0;const short=!S.settings.strict&&n.avail>0;
+ const ss=subState(n);const canSubmit=!fut&&(st==='open'||st==='rejected')&&!ss.block;
+ const why=fut?'Future weeks can’t be submitted yet':ss.tip;
+ const subLbl=st==='rejected'?'Resubmit':'Submit';
+ const avCls=n.avail>0?'hot':n.avail===0?'done':'over';
+ const others=rejectedWeeks(u).filter(w=>w!==ws);
+ const strip=others.length?`<div class="alert bad"><div class="t"><b>${others.length} rejected week${others.length>1?'s':''} need${others.length>1?'':'s'} your attention</b>${others.map(w=>`${range(w)} · rejected by ${esc(PEOPLE[sheetOf(u,w).decidedBy].n)}`).join('<br>')}</div>${others.map(w=>`<button class="btn sm bad" data-a="goWeek" data-k="${w}">Open ${dshort(w)}</button>`).join('')}</div>`:'';
+ $('view').innerHTML=`${strip}${banner}
+ <section class="card">
+  <div class="mhead"><div class="av" style="background:${PEOPLE[u].c}">${ini(u)}</div><div><h2>Timesheet submission</h2><div class="hint">Due ${dname(add(ws,6))} ${dshort(add(ws,6))}, 23:59 · Approver${ap.mandatory.length+ap.optional.length>1?'s':''}: ${esc(apNames)}</div></div><div class="sp"></div>${statusBadge(st,ws)}${weekPicker(ws,'wk',{back:S.settings.back,fwd:S.settings.fwd})}</div>
+  <div class="stats">
+   <div class="stat ${avCls}"><small>Available time</small><div class="n" id="nAv">${fmtH(n.avail)}<span>hrs</span></div><div class="d" id="dAv">${n.avail>0?`Remaining to reach ${fmtH(n.req)} hrs`:n.avail===0?`${fmtH(n.req)} hrs reached`:`${fmtH(-n.avail)} hrs over the target`}</div></div>
+   <div class="stat"><small>Reported time</small><div class="n" id="nRep">${fmtH(n.rep)}<span>hrs</span></div><div class="d" id="dRep">${fmtH(n.work)} worked${n.lv?` + ${fmtH(n.lv)} leave`:''}</div></div>
+   <div class="stat"><small>Required time</small><div class="n">${fmtH(n.req)}<span>hrs</span></div><div class="d">${n.hol.length?`${S.settings.weekly} − ${n.hol.length*dayH()} for ${n.hol.map(d=>HOL[d]).join(', ')}`:'Working hours in the week'}</div></div>
+  </div>
+  ${gridHTML(u,ws,{edit:ed,leaveEdit:fut})}
+  <div class="gfoot">
+   ${ed?`<select id="addTask" aria-label="Add a task row"><option value="">+ Add task row…</option>${PROJ.map(p=>`<optgroup label="${esc(p.n)} · ${esc(p.team)}">${p.t.filter(([id])=>!(S.rows[`${u}|${ws}`]||[]).includes(id)).map(([id,nm])=>`<option value="${id}">${esc(nm)}</option>`).join('')}</optgroup>`).join('')}</select>
+   <button class="btn" data-a="copyLast">Copy rows from last week</button>`:''}
+   <div class="sp"></div>
+   ${(st==='open'||st==='rejected')&&!fut?`<span class="hint" id="subHint" style="color:${ss.block?'var(--bad)':'var(--warn)'}">${ss.hint}</span><span class="tip" ${why?`data-tip="${esc(why)}"`:''}><button class="btn p" data-a="submit" id="subBtn" ${canSubmit?'':'disabled'}>${subLbl}</button></span>`:''}
+   ${st==='submitted'||st==='approved'?`<button class="btn p" disabled>Submit</button>`:''}
+  </div>
+ </section>
+ ${sh.events.length?`<section class="card" style="margin-top:14px;padding:14px 18px"><div class="sec" style="margin-top:0">History</div>${timeline(sh)}</section>`:''}`;
+}
+function gridHTML(u,ws,{edit,leaveEdit,showAvail}){
+ const ds=days(ws),rows=S.rows[`${u}|${ws}`]||[];
+ const byP=PROJ.map(p=>({p,ts:rows.filter(t=>TASK[t].p===p)})).filter(x=>x.ts.length);
+ const head=`<tr><th class="first">Project / task</th>${ds.map(d=>`<th class="${HOL[d]?'hol':isWork(d)?'':'we'}">${dname(d)}<small>${dshort(d)}</small>${HOL[d]?`<span class="h">${esc(HOL[d])}</span>`:''}</th>`).join('')}<th>Total</th></tr>`;
+ let body='';
+ byP.forEach(({p,ts})=>{
+  const sums=ds.map(d=>ts.reduce((a,t)=>a+hours(u,t,d),0));
+  body+=`<tr class="grp"><td class="first">${esc(p.n)}${multiTeam(u)?`<span class="tm">${esc(p.team)}</span>`:''}</td>${sums.map((s,i)=>`<td class="${isWork(ds[i])?'':'we'}" data-psum="${p.id}|${i}">${s?fmtH(s):'–'}</td>`).join('')}<td data-ptot="${p.id}">${fmtH(sums.reduce((a,b)=>a+b,0))}</td></tr>`;
+  ts.forEach(t=>{
+   const tot=ds.reduce((a,d)=>a+hours(u,t,d),0);
+   body+=`<tr><td class="first">${esc(TASK[t].n)}${edit&&!tot?`<button class="x" data-a="delRow" data-t="${t}" title="Remove row" aria-label="Remove row">×</button>`:''}</td>${ds.map((d,i)=>{const h=hours(u,t,d);return `<td class="cell ${isWork(d)?'':'we'}">${edit?`<input class="h ${h?'v':''}" inputmode="decimal" data-t="${t}" data-d="${d}" value="${h?fmtH(h):''}" placeholder="–" aria-label="${esc(TASK[t].n)} ${dname(d)} ${dshort(d)}">`:`<span class="${h?'':'dash'}">${h?fmtH(h):'–'}</span>`}</td>`}).join('')}<td class="rt" data-rt="${t}">${fmtH(tot)}</td></tr>`;
+  });
+ });
+ if(!byP.length)body+=`<tr><td class="first" colspan="9" style="color:var(--mute);padding:18px 14px">${edit?'No tasks yet. Add a task row below.':'No time logged.'}</td></tr>`;
+ const lvs=ds.map(d=>leaveH(u,d));
+ body+=`<tr class="leave"><td class="first">Leave <span class="hint" style="font-weight:400">· from the time-off calendar</span></td>${ds.map((d,i)=>`<td class="${isWork(d)?'':'we'}">${leaveEdit&&isWork(d)&&!HOL[d]?`<button class="lv" data-a="toggleLeave" data-d="${d}">${lvs[i]?fmtH(lvs[i]):'+'}</button>`:lvs[i]?fmtH(lvs[i]):'–'}</td>`).join('')}<td>${fmtH(lvs.reduce((a,b)=>a+b,0))}</td></tr>`;
+ if(showAvail){const tot=ds.map((d,i)=>rows.reduce((a,t)=>a+hours(u,t,d),0)+lvs[i]);body+=`<tr class="avl"><td class="first">Available</td>${ds.map((d,i)=>{const gap=isWork(d)&&!HOL[d]?Math.max(0,dayH()-tot[i]):0;return `<td>${gap?fmtH(gap):'–'}</td>`}).join('')}<td>${fmtH(Math.max(0,nums(u,ws).avail))}</td></tr>`}
+ const dt=ds.map((d,i)=>rows.reduce((a,t)=>a+hours(u,t,d),0)+lvs[i]);
+ body+=`<tr class="tot"><td class="first">Total (incl. leave)</td>${dt.map((x,i)=>`<td data-dt="${i}">${fmtH(x)}</td>`).join('')}<td data-wt>${fmtH(dt.reduce((a,b)=>a+b,0))}</td></tr>`;
+ return `<div class="gridwrap"><table class="g"><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
+}
+function timeline(sh){return `<ul class="tl">${sh.events.slice().reverse().map(([a,who,at,c])=>`<li><div><b>${esc(a)}</b> by ${esc(PEOPLE[who].n)} <span>· ${esc(at)}</span>${c?`<div class="hint">“${esc(c)}”</div>`:''}</div></li>`).join('')}</ul>`}
+function liveTotals(){
+ const u=ui.who,ws=wkOf(u),n=nums(u,ws),ds=days(ws),rows=S.rows[`${u}|${ws}`]||[];
+ const q=s=>$('view').querySelector(s);
+ q('#nAv').innerHTML=`${fmtH(n.avail)}<span>hrs</span>`;
+ q('#dAv').textContent=n.avail>0?`Remaining to reach ${fmtH(n.req)} hrs`:n.avail===0?`${fmtH(n.req)} hrs reached`:`${fmtH(-n.avail)} hrs over the target`;
+ q('#nAv').parentElement.className='stat '+(n.avail>0?'hot':n.avail===0?'done':'over');
+ q('#nRep').innerHTML=`${fmtH(n.rep)}<span>hrs</span>`;q('#dRep').textContent=`${fmtH(n.work)} worked${n.lv?` + ${fmtH(n.lv)} leave`:''}`;
+ rows.forEach(t=>{const c=q(`[data-rt="${t}"]`);if(c)c.textContent=fmtH(ds.reduce((a,d)=>a+hours(u,t,d),0))});
+ PROJ.forEach(p=>{const ts=rows.filter(t=>TASK[t].p===p);ds.forEach((d,i)=>{const c=q(`[data-psum="${p.id}|${i}"]`);if(c){const s=ts.reduce((a,t)=>a+hours(u,t,d),0);c.textContent=s?fmtH(s):'–'}});const pt=q(`[data-ptot="${p.id}"]`);if(pt)pt.textContent=fmtH(ts.reduce((a,t)=>a+ds.reduce((b,d)=>b+hours(u,t,d),0),0))});
+ const dt=ds.map(d=>rows.reduce((a,t)=>a+hours(u,t,d),0)+leaveH(u,d));
+ dt.forEach((x,i)=>q(`[data-dt="${i}"]`).textContent=fmtH(x));q('[data-wt]').textContent=fmtH(dt.reduce((a,b)=>a+b,0));
+ const b=q('#subBtn');if(b){const ss=subState(n);b.disabled=ss.block;if(ss.tip)b.parentElement.dataset.tip=ss.tip;else delete b.parentElement.dataset.tip;const sh=q('#subHint');if(sh){sh.textContent=ss.hint;sh.style.color=ss.block?'var(--bad)':'var(--warn)'}}
+}
+function subState(n){
+ if(n.avail<0)return {block:true,hint:`${fmtH(-n.avail)} hrs over ${fmtH(n.req)} · remove them to submit`,tip:`The week can’t be more than ${fmtH(n.req)} hrs. Remove ${fmtH(-n.avail)} hrs to submit.`};
+ if(S.settings.strict&&n.avail>0)return {block:true,hint:`${fmtH(n.avail)} hrs missing`,tip:`Log ${fmtH(n.avail)} more hrs to submit (available time must be 0)`};
+ if(n.rep<=0&&n.req>0)return {block:true,hint:'Log some time first',tip:'Log some time before you submit'};
+ if(n.avail>0)return {block:false,hint:`${fmtH(n.rep)} of ${fmtH(n.req)} hrs · you can submit`,tip:''};
+ return {block:false,hint:'',tip:''};
+}
+function parseH(v){v=String(v).trim();if(!v)return 0;let h;if(v.includes(':')){const[a,b]=v.split(':');h=(+a||0)+(+b||0)/60}else h=parseFloat(v);if(!isFinite(h)||h<0)return null;return Math.round(h*4)/4}
+
+/* ---------- approver: queue ---------- */
+function rowsFor(me,ws){return myMembers(me).map(u=>({u,ws,s:sheetOf(u,ws),n:nums(u,ws)}))}
+function viewApprovals(){
+ const me=ui.who,ws=ui.qwk,all=rowsFor(me,ws);
+ const cat=r=>r.s.status==='open'?'not':r.s.status;
+ const cnt=k=>k==='all'?all.length:all.filter(r=>cat(r)===k).length;
+ const list=all.filter(r=>ui.filter==='all'||cat(r)===ui.filter);
+ const subN=all.filter(r=>r.s.status!=='open').length,pend=cnt('submitted');
+ const sel=[...ui.sel].filter(k=>list.some(r=>r.u+'|'+r.ws===k));
+ const selSub=sel.filter(k=>S.sheets[k].status==='submitted'),selOpen=sel.filter(k=>['open','rejected'].includes(S.sheets[k].status));
+ const dl=ws<CUR?'Submission deadline passed':`Submissions due ${dname(add(ws,6))} ${dshort(add(ws,6))}, 23:59`;
+ $('view').innerHTML=`<section class="card">
+ <div class="qhead">${weekPicker(ws,'qwk',{back:S.settings.back,fwd:0})}<div class="sp"></div><div style="text-align:right"><b>${subN} of ${all.length} timesheets submitted</b><div class="hint">${pend} waiting for review · ${dl}</div></div></div>
+ <div class="chips">${[['all','All'],['submitted','Submitted'],['not','Not submitted'],['approved','Approved'],['rejected','Rejected']].map(([k,l])=>`<button data-a="filter" data-k="${k}" class="${ui.filter===k?'on':''}">${l} ${cnt(k)}</button>`).join('')}</div>
+ <div class="bulk">${sel.length?`<span class="hint">${sel.length} selected</span><button class="btn sm ok" data-a="bulkApprove" ${selSub.length?'':'disabled'}>Approve ${selSub.length||''}</button><button class="btn sm" data-a="bulkRemind" ${selOpen.length?'':'disabled'}>Send reminder ${selOpen.length||''}</button><button class="btn sm" data-a="clearSel">Clear</button>`:`<span class="hint">Click a row to review the week day by day. Select rows to approve or remind in bulk.</span>`}</div>
+ ${list.length?`<div style="overflow-x:auto"><table class="q"><thead><tr><th style="width:36px"><input type="checkbox" data-a="selAll" aria-label="Select all" ${sel.length&&sel.length===list.length?'checked':''}></th><th>Person</th><th>Reported</th><th class="hide-s">Required</th><th>Available</th><th>Status</th><th class="hide-s">Submitted</th><th style="text-align:right">Action</th></tr></thead><tbody>
+ ${list.map(r=>{const k=r.u+'|'+r.ws,st=r.s.status,decided=st==='approved'||st==='rejected';
+  const by=decided?`<div class="hint" style="font-size:11px">by ${esc(first(r.s.decidedBy))}</div>`:'';
+  const remindedToday=S.reminded[k];
+  let act='';
+  if(st==='submitted')act=`<button class="btn sm ok" data-a="approve" data-k="${k}">Approve</button><button class="btn sm bad" data-a="reject" data-k="${k}">Reject</button>`;
+  else if(st==='approved')act=`<button class="btn sm ok" disabled>Approve</button><button class="btn sm bad" data-a="reject" data-k="${k}" title="Approved weeks can still be rejected within ${S.settings.back} weeks">Reject</button>`;
+  else act=`<button class="btn sm" data-a="remind" data-k="${k}" ${remindedToday?'disabled':''}>${remindedToday?'Reminded today':'Remind'}</button>`;
+  return `<tr data-a="open" data-k="${k}"><td><input type="checkbox" data-a="sel" data-k="${k}" ${ui.sel.has(k)?'checked':''} aria-label="Select ${esc(PEOPLE[r.u].n)}"></td>
+  <td><div class="who"><div class="av s" style="background:${PEOPLE[r.u].c}">${ini(r.u)}</div><div>${esc(PEOPLE[r.u].n)}${approversOf(r.u).optional.includes(me)?`<div class="hint" style="font-size:11px">You are an optional approver</div>`:r.u==='nimal'?`<div class="hint" style="font-size:11px">Team Lead · reports to admin</div>`:''}</div></div></td>
+  <td class="num">${fmtH(r.n.rep)} <span>hrs</span></td><td class="num hide-s">${fmtH(r.n.req)} <span>hrs</span></td><td class="num" style="color:${r.n.avail>0?'var(--warn)':'inherit'}">${fmtH(r.n.avail)} <span>hrs</span>${r.n.avail>0&&st!=='open'?`<div style="font-size:11px;font-weight:500">Submitted short</div>`:''}</td>
+  <td>${statusBadge(st,ws)}${by}</td><td class="hide-s hint">${esc(r.s.submittedAt||'—')}</td><td><div class="acts">${act}</div></td></tr>`}).join('')}
+ </tbody></table></div>`:`<div class="empty">Nothing here for this filter.</div>`}
+ </section>`;
+}
+
+/* ---------- drawer ---------- */
+function renderDrawer(){
+ const [u,ws]=ui.detail.split('|'),s=sheetOf(u,ws),n=nums(u,ws),me=ui.who,st=s.status;
+ const ap=approversOf(u);
+ const canReopen=st==='approved'&&(PEOPLE[me].role==='admin'||ws>=add(CUR,-7*S.settings.back));
+ $('drawer').innerHTML=`<div class="dh"><div class="av" style="background:${PEOPLE[u].c}">${ini(u)}</div><div><h3>${esc(PEOPLE[u].n)}</h3><div class="sub">Weekly timesheet · ${range(ws)} ${statusBadge(st,ws)}</div></div><div class="sp"></div>
+  <div class="minis"><div class="mini"><small>Available</small><b>${fmtH(n.avail)}</b> hrs</div><div class="mini"><small>Reported</small><b>${fmtH(n.rep)}</b> hrs</div><div class="mini"><small>Required</small><b>${fmtH(n.req)}</b> hrs</div></div>
+  <button class="close" data-a="closeDrawer" aria-label="Close">×</button></div>
+ <div class="db">
+  ${st==='rejected'?`<div class="alert bad"><div class="t"><b>Rejected by ${esc(PEOPLE[s.decidedBy].n)} · ${esc(s.decidedAt)}</b>${esc(s.reason)}</div></div>`:''}
+  ${st==='approved'?`<div class="alert ok"><div class="t"><b>Approved by ${esc(PEOPLE[s.decidedBy].n)} · ${esc(s.decidedAt)}</b>Other approvers see this decision too.</div></div>`:''}
+  ${st==='submitted'&&n.avail>0?`<div class="alert warn"><div class="t"><b>Submitted ${fmtH(n.avail)} hrs short of ${fmtH(n.req)}</b>${s.submitNote?`${esc(first(u))} says: “${esc(s.submitNote)}”`:'No note was added. Check before approving.'}</div></div>`:''}
+  ${st==='submitted'&&s.prevReason?`<div class="alert info"><div class="t"><b>Resubmitted after a rejection</b>${esc(first(s.prevBy))} had asked: “${esc(s.prevReason)}”</div></div>`:''}
+  ${st==='open'?`<div class="alert warn"><div class="t"><b>Not submitted yet</b>${fmtH(Math.max(0,n.avail))} hrs still to log. You can send a reminder.</div></div>`:''}
+  <div class="card" style="overflow:hidden">${gridHTML(u,ws,{edit:false,leaveEdit:false,showAvail:true})}</div>
+  ${s.submitNote?`<div class="sec">Note from ${esc(first(u))}</div><div class="note">${esc(s.submitNote)}</div>`:''}
+  <div class="sec">Approvers</div>
+  <div class="apr">${ap.mandatory.map(a=>`<span class="chip"><span class="av" style="background:${PEOPLE[a].c}">${ini(a)}</span>${esc(PEOPLE[a].n)} <em>Team Lead</em></span>`).join('')}${ap.optional.map(a=>`<span class="chip"><span class="av" style="background:${PEOPLE[a].c}">${ini(a)}</span>${esc(PEOPLE[a].n)} <em>Optional</em></span>`).join('')}</div>
+  ${s.events.length?`<div class="sec">History</div>${timeline(s)}`:''}
+ </div>
+ <div class="df">
+  ${st==='submitted'?`<button class="btn bad" data-a="reject" data-k="${u}|${ws}">Reject</button><button class="btn p" data-a="approve" data-k="${u}|${ws}">Approve timesheet</button>`:''}
+  ${st==='approved'?`${canReopen?`<button class="btn" data-a="reopen" data-k="${u}|${ws}">Reopen</button>`:''}<button class="btn bad" data-a="reject" data-k="${u}|${ws}">Reject</button>`:''}
+  ${st==='open'||st==='rejected'?`<button class="btn" data-a="remind" data-k="${u}|${ws}" ${S.reminded[u+'|'+ws]?'disabled':''}>${S.reminded[u+'|'+ws]?'Reminded today':'Send reminder'}</button>`:''}
+ </div>`;
+}
+function openDrawer(k){ui.detail=k;renderDrawer();$('drawer').classList.add('on');$('ovl').classList.add('on')}
+function closeDrawer(){ui.detail=null;$('drawer').classList.remove('on');$('ovl').classList.remove('on')}
+
+/* ---------- modal ---------- */
+let modalCb=null;
+function openModal(title,body,okLbl,cb,{required=false,danger=false,value=''}={}){
+ $('modal').innerHTML=`<h4>${title}</h4><div class="mb">${body}<textarea id="mText" placeholder="Type your remark here">${esc(value)}</textarea></div><div class="mf"><button class="btn" data-a="mCancel">Cancel</button><button class="btn ${danger?'bad':'p'}" data-a="mOk" id="mOk" ${required?'disabled':''}>${okLbl}</button></div>`;
+ $('modal').dataset.req=required?'1':'';
+ modalCb=cb;$('modal').classList.add('on');$('mo').classList.add('on');setTimeout(()=>$('mText').focus(),30);
+}
+function closeModal(){$('modal').classList.remove('on');$('mo').classList.remove('on');modalCb=null}
+
+/* ---------- actions ---------- */
+function submit(note){
+ const u=ui.who,ws=wkOf(u),s=sheetOf(u,ws),n=nums(u,ws);
+ const wasRej=s.status==='rejected';s.status='submitted';s.submittedAt=stamp(now());s.submitNote=note;s.short=Math.max(0,n.avail);if(wasRej){s.prevReason=s.reason;s.prevBy=s.decidedBy}delete s.reason;ev(s,wasRej?'Resubmitted':'Submitted',u,note);
+ const ap=approversOf(u);[...ap.mandatory,...ap.optional].forEach(a=>mail(a,`${PEOPLE[u].n} submitted a timesheet`,`${hey(a)}<p><b>A timesheet is pending your approval…</b></p><ul><li>${esc(PEOPLE[u].n)} ${wasRej?'resubmitted':'submitted'} a weekly timesheet for ${range(ws)} – Pending your approval</li></ul><p class="hint">${fmtH(n.rep)} of ${fmtH(n.req)} hrs reported${n.avail>0?` · ${fmtH(n.avail)} hrs short`:''}.</p>${note?`<p>Note: “${esc(note)}”</p>`:''}`));
+ toast(`Submitted. ${[...ap.mandatory,...ap.optional].map(first).join(' and ')} ${S.settings.email?'have been emailed':'have been notified in the app'}.`);
+ render();
+}
+function decide(k,ok,reason){
+ const s=S.sheets[k],[u,ws]=k.split('|'),me=ui.who;
+ if(ok&&s.status!=='submitted'){toast(`Already decided by ${first(s.decidedBy)}.`);return}
+ s.status=ok?'approved':'rejected';s.decidedBy=me;s.decidedAt=stamp(now());
+ if(ok){delete s.reason;ev(s,'Approved',me);mail(u,'Your timesheet was approved',`${hey(u)}<p>Your weekly timesheet for ${range(ws)} was approved by ${esc(PEOPLE[me].n)}.</p>`,S.settings.emailOnApprove?'email':'app')}
+ else{s.reason=reason;ev(s,'Rejected',me,reason);mail(u,'Your timesheet was rejected',`${hey(u)}<p><b>your timesheet has been rejected…</b></p><ul><li>Your weekly timesheet for ${range(ws)} was rejected by ${esc(PEOPLE[me].n)}.</li></ul><blockquote>${esc(reason)}</blockquote>`)}
+ ui.sel.delete(k);
+}
+function remind(k,auto){
+ const [u,ws]=k.split('|');if(S.reminded[k]&&!auto)return false;
+ S.reminded[k]=true;ev(sheetOf(u,ws),auto?'Automatic reminder sent to':'Reminder sent',auto?u:ui.who,auto?'After the submission deadline':'');
+ mail(u,'Reminder: submit your timesheet',`${hey(u)}<p><b>A reminder to submit your timesheet...</b></p><ul><li>Just a quick reminder that your weekly timesheet for ${range(ws)} is still pending submission. Please submit it immediately.</li></ul>${auto?'':`<p class="hint">Sent by ${esc(PEOPLE[ui.who].n)}</p>`}`);
+ return true;
+}
+
+document.addEventListener('click',e=>{
+ const el=e.target.closest('[data-a]');if(!el)return;
+ const a=el.dataset.a,k=el.dataset.k;
+ if(a==='open'&&e.target.closest('button,input'))return;
+ if(el.tagName==='A')e.preventDefault();
+ switch(a){
+  case 'tab':ui.tab=k;ui.sel.clear();render();break;
+  case 'wk':ui.wk[ui.who]=add(wkOf(ui.who),+el.dataset.d);render();break;
+  case 'qwk':ui.qwk=add(ui.qwk,+el.dataset.d);ui.sel.clear();render();break;
+  case 'rpwk':ui.rpwk=add(ui.rpwk,+el.dataset.d);render();break;
+  case 'filter':ui.filter=k;ui.sel.clear();render();break;
+  case 'open':openDrawer(k);break;
+  case 'closeDrawer':closeDrawer();break;
+  case 'sel':el.checked?ui.sel.add(k):ui.sel.delete(k);render();break;
+  case 'selAll':{const rows=[...$('view').querySelectorAll('input[data-a=sel]')].map(i=>i.dataset.k);el.checked?rows.forEach(r=>ui.sel.add(r)):ui.sel.clear();render();break}
+  case 'clearSel':ui.sel.clear();render();break;
+  case 'submit':{const ws=wkOf(ui.who),n=nums(ui.who,ws),sh=sheetOf(ui.who,ws),re=sh.status==='rejected';
+   const shortBox=n.avail>0?`<div class="alert warn" style="margin-bottom:10px"><div class="t"><b>${fmtH(n.avail)} hrs short of ${fmtH(n.req)} required</b>Your approver will see the shortfall. Say why in the note.</div></div>`:'';
+   const rejBox=re?`<div class="note" style="margin-bottom:10px"><b>${esc(first(sh.decidedBy))} asked:</b> “${esc(sh.reason)}”</div>`:'';
+   openModal(re?'Resubmit timesheet':'Submit timesheet',`<p class="hint" style="margin-top:0">${range(ws)} · ${fmtH(n.rep)} of ${fmtH(n.req)} hrs reported.</p>${rejBox}${shortBox}<p class="hint">${re?'Tell your approver what you changed (optional).':n.avail>0?'Note for your approver:':'Add a note for your approver (optional).'}</p>`,re?'Resubmit':'Submit',v=>submit(v));break}
+  case 'fixRej':{const i=$('view').querySelector('input.h');if(i){i.scrollIntoView({block:'center',behavior:'smooth'});i.focus()}break}
+  case 'goWeek':ui.wk[ui.who]=k;render();scrollTo({top:0});break;
+  case 'recall':{const s=sheetOf(ui.who,wkOf(ui.who));s.status='open';ev(s,'Recalled',ui.who);toast('Recalled. The week is editable again.');render();break}
+  case 'approve':decide(k,true);toast(`Approved ${PEOPLE[k.split('|')[0]].n}'s timesheet.`);render();break;
+  case 'reject':{const u=k.split('|')[0];openModal(`Add a remark for ${esc(PEOPLE[u].n)}`,'<p class="hint" style="margin-top:0">The reason is emailed to the member and shown on their timesheet.</p>','OK',v=>{decide(k,false,v);toast(`Rejected. ${first(u)} has been notified with your remark.`);render()},{required:true,danger:true});break}
+  case 'reopen':{const u=k.split('|')[0];openModal(`Reopen ${esc(PEOPLE[u].n)}'s week`,'<p class="hint" style="margin-top:0">The week goes back to Open so the member can edit it. Give a reason.</p>','Reopen',v=>{const s=S.sheets[k];s.status='open';ev(s,'Reopened',ui.who,v);[u,...approversOf(u).mandatory].forEach(x=>mail(x,'Timesheet reopened',`${hey(x)}<p>${esc(PEOPLE[ui.who].n)} reopened ${esc(PEOPLE[u].n)}'s weekly timesheet for ${range(k.split('|')[1])}.</p><blockquote>${esc(v)}</blockquote>`));toast('Week reopened.');render()},{required:true});break}
+  case 'remind':if(remind(k))toast(`Reminder sent to ${PEOPLE[k.split('|')[0]].n}.`);render();break;
+  case 'bulkApprove':{const ks=[...ui.sel].filter(x=>S.sheets[x].status==='submitted');ks.forEach(x=>decide(x,true));toast(`Approved ${ks.length} timesheet${ks.length>1?'s':''}.`);render();break}
+  case 'bulkRemind':{let c=0;[...ui.sel].filter(x=>['open','rejected'].includes(S.sheets[x].status)).forEach(x=>{if(remind(x))c++});ui.sel.clear();toast(c?`Reminders sent to ${c} member${c>1?'s':''}.`:'Already reminded today.');render();break}
+  case 'copyLast':{const u=ui.who,ws=wkOf(u),prev=S.rows[`${u}|${add(ws,-7)}`]||[];const cur=S.rows[`${u}|${ws}`]||(S.rows[`${u}|${ws}`]=[]);const addN=prev.filter(t=>!cur.includes(t));cur.push(...addN);toast(addN.length?`Added ${addN.length} task row${addN.length>1?'s':''} from last week.`:'All of last week’s tasks are already here.');render();break}
+  case 'delRow':{const u=ui.who,ws=wkOf(u);S.rows[`${u}|${ws}`]=S.rows[`${u}|${ws}`].filter(t=>t!==el.dataset.t);render();break}
+  case 'toggleLeave':{const key=`${ui.who}|${el.dataset.d}`;S.leave[key]?delete S.leave[key]:S.leave[key]=dayH();toast(S.leave[key]?`Planned leave added for ${dname(el.dataset.d)} ${dshort(el.dataset.d)}.`:'Planned leave removed.');render();break}
+  case 'mCancel':closeModal();break;
+  case 'mOk':{const v=$('mText').value.trim();const cb=modalCb;closeModal();cb&&cb(v);break}
+  case 'rmOpt':{const [u,x]=k.split('|');S.opt[u]=S.opt[u].filter(y=>y!==x);ev(sheetOf(u,CUR),'Optional approver removed',ui.who,PEOPLE[x].n);toast(`${PEOPLE[x].n} removed as an approver for ${first(u)}.`);render();break}
+  case 'mailClose':closeDrawer();break;
+  case 'simSubmit':{let c=0;Object.keys(PEOPLE).forEach(u=>{if(exempt(u))return;const k=u+'|'+CUR,s=sheetOf(u,CUR);if((s.status==='open'||s.status==='rejected')&&S.settings.autoMember){remind(k,true);c++}});toast(c?`Deadline passed: ${c} automatic reminder${c>1?'s':''} sent. Late weeks now show as Not submitted.`:'Everyone has submitted.');render();break}
+  case 'simApprove':{if(!S.settings.autoApprover){toast('Automatic approver reminders are off in Settings.');break}const by={};Object.keys(PEOPLE).forEach(u=>[CUR,add(CUR,-7)].forEach(w=>{if(sheetOf(u,w).status==='submitted'){const ap=approversOf(u);[...ap.mandatory,...ap.optional].forEach(a=>(by[a]=by[a]||[]).push([u,w]))}}));Object.entries(by).forEach(([a,l])=>mail(a,`${l.length} timesheets waiting for your review`,`${hey(a)}<p><b>A friendly reminder to review pending timesheets…</b></p><p>You have ${l.length} timesheet${l.length>1?'s':''} waiting for your review. Please take a moment to approve or reject them at your earliest convenience.</p><ul>${l.map(([u,w])=>`<li>${esc(PEOPLE[u].n)}'s weekly timesheet for ${range(w)}</li>`).join('')}</ul>`));toast(Object.keys(by).length?`Digest emails sent to ${Object.keys(by).map(first).join(', ')}.`:'No timesheets are waiting.');break}
+  case 'reset':seed();closeDrawer();badge();render();toast('Demo reset.');break;
+ }
+});
+document.addEventListener('input',e=>{
+ if(e.target.id==='mText'&&$('modal').dataset.req)$('mOk').disabled=!e.target.value.trim();
+});
+document.addEventListener('change',e=>{
+ const t=e.target;
+ if(t.id==='who'){ui.who=t.value;ui.tab=tabsFor(ui.who)[0][0];ui.sel.clear();ui.filter='all';closeDrawer();render();const rj=rejectedWeeks(ui.who).length;toast(`Now viewing as ${PEOPLE[ui.who].n}.${rj?` ${rj} timesheet${rj>1?'s were':' was'} rejected.`:''}`);return}
+ if(t.classList.contains('h')){
+  const v=parseH(t.value);const u=ui.who,key=`${u}|${t.dataset.t}|${t.dataset.d}`;
+  if(v===null){t.value=S.logs[key]?fmtH(S.logs[key]):'';toast('Enter hours like 2, 1.5 or 1:30.');return}
+  const others=(S.rows[`${u}|${wkOf(u)}`]||[]).reduce((a,x)=>x===t.dataset.t?a:a+hours(u,x,t.dataset.d),0)+leaveH(u,t.dataset.d);
+  if(v+others>24){t.value=S.logs[key]?fmtH(S.logs[key]):'';toast('A day can’t have more than 24 hrs.');return}
+  v?S.logs[key]=v:delete S.logs[key];t.value=v?fmtH(v):'';t.classList.toggle('v',!!v);liveTotals();return}
+ if(t.id==='addTask'&&t.value){const u=ui.who,ws=wkOf(u);(S.rows[`${u}|${ws}`]||(S.rows[`${u}|${ws}`]=[])).push(t.value);render();const inp=$('view').querySelector(`input.h[data-t="${t.value}"]`);inp&&inp.focus();return}
+ if(t.dataset.addopt!==undefined&&t.value){const u=t.dataset.addopt;(S.opt[u]=S.opt[u]||[]).push(t.value);ev(sheetOf(u,CUR),'Optional approver added',ui.who,PEOPLE[t.value].n);toast(`${PEOPLE[t.value].n} can now approve ${first(u)}'s timesheets.`);render();return}
+ if(t.dataset.set){const k=t.dataset.set;S.settings[k]=t.type==='checkbox'?t.checked:+t.value;toast('Setting saved.');render()}
+});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){if($('modal').classList.contains('on'))closeModal();else if($('drawer').classList.contains('on'))closeDrawer()}
+ if(e.key==='Enter'&&e.target.classList?.contains('h')){e.preventDefault();const all=[...$('view').querySelectorAll('input.h')];const i=all.indexOf(e.target);e.target.dispatchEvent(new Event('change',{bubbles:true}));(all[i+7]||all[i+1])?.focus()}
+});
+$('bellBtn').addEventListener('click',()=>{
+ S.mail.forEach(m=>m.seen=true);badge();ui.detail=null;
+ $('drawer').innerHTML=`<div class="dh"><div><h3>Notifications and emails</h3><div class="sub">Everything the system sent in this demo, newest first. Email notifications are ${S.settings.email?'on':'off'} in Settings.</div></div><div class="sp"></div><button class="close" data-a="mailClose" aria-label="Close">×</button></div>
+ <div class="db">${S.mail.length?S.mail.map(m=>`<div class="mail"><div class="mh"><span class="tag ${m.kind==='app'?'app':''}">${m.kind==='app'?'In-app only':'Email + in-app'}</span><b>${esc(m.subject)}</b>To ${esc(PEOPLE[m.to].n)} · ${esc(m.at)}</div><div class="mbody">${m.html}</div></div>`).join(''):`<div class="empty">Nothing sent yet. Submit, approve, reject or remind to see the emails here.</div>`}</div>`;
+ $('drawer').classList.add('on');$('ovl').classList.add('on');
+});
+
+/* ---------- approvers ---------- */
+function viewApprovers(){
+ const me=ui.who,isAdmin=PEOPLE[me].role==='admin';
+ const members=isAdmin?Object.keys(PEOPLE).filter(u=>!exempt(u)):REPORTS[me]||[];
+ const pool=Object.keys(PEOPLE).filter(u=>!exempt(u));
+ $('view').innerHTML=`<section class="card"><div class="qhead"><div><b>Who approves whose timesheet</b><div class="hint">Team Leads are mandatory approvers for the people who report to them. Add up to ${S.settings.maxOpt} optional approvers per member to cover leave or large teams. The first approver to decide wins.</div></div></div>
+ <div style="overflow-x:auto"><table class="q"><thead><tr><th>Member</th><th>Approvers</th></tr></thead><tbody>
+ ${members.map(u=>{const ap=approversOf(u);const free=pool.filter(x=>x!==u&&!ap.mandatory.includes(x)&&!ap.optional.includes(x));const full=ap.optional.length>=S.settings.maxOpt;
+ return `<tr style="cursor:default"><td><div class="who"><div class="av s" style="background:${PEOPLE[u].c}">${ini(u)}</div>${esc(PEOPLE[u].n)}</div></td><td><div class="apr">
+ ${ap.mandatory.map(a=>`<span class="chip"><span class="av" style="background:${PEOPLE[a].c}">${ini(a)}</span>${esc(PEOPLE[a].n)} <em>${a==='ravindu'?'Fallback':'Team Lead'}</em></span>`).join('')}
+ ${ap.optional.map(a=>`<span class="chip"><span class="av" style="background:${PEOPLE[a].c}">${ini(a)}</span>${esc(PEOPLE[a].n)} <em>Optional</em><button data-a="rmOpt" data-k="${u}|${a}" aria-label="Remove ${esc(PEOPLE[a].n)}">×</button></span>`).join('')}
+ ${full?`<span class="hint" style="font-size:12px">Max ${S.settings.maxOpt} optional</span>`:`<select data-addopt="${u}" aria-label="Add approver for ${esc(PEOPLE[u].n)}"><option value="">+ Add approver</option>${free.map(x=>`<option value="${x}">${esc(PEOPLE[x].n)}</option>`).join('')}</select>`}
+ </div></td></tr>`}).join('')}
+ </tbody></table></div></section>`;
+}
+
+/* ---------- reports ---------- */
+function viewReports(){
+ const me=ui.who,ws=ui.rpwk,isAdmin=PEOPLE[me].role==='admin';
+ const members=isAdmin?Object.keys(PEOPLE).filter(u=>!exempt(u)):REPORTS[me];
+ const on=S.settings.approvedOnly;
+ const data=members.map(u=>{const n=nums(u,ws),st=sheetOf(u,ws).status;return {u,st,logged:n.work,appr:st==='approved'?n.work:0}});
+ const tot=data.reduce((a,r)=>a+(on?r.appr:r.logged),0),pend=data.reduce((a,r)=>a+r.logged-r.appr,0);
+ const c=k=>data.filter(r=>r.st===k).length;
+ $('view').innerHTML=`<div class="alert ${on?'ok':'info'}"><div class="t"><b>${on?'Approved time only':'All logged time'}</b>${on?`Reports and dashboards count only approved weeks. ${fmtH(pend)} hrs are pending approval and not counted yet.`:'Reports count every logged hour. An admin can switch to approved time only in Settings.'}</div></div>
+ <section class="card"><div class="qhead">${weekPicker(ws,'rpwk',{back:S.settings.back,fwd:0})}<div class="sp"></div><div style="text-align:right"><b style="font-size:22px">${fmtH(tot)} hrs</b><div class="hint">${on?'approved':'logged'} project time this week</div></div></div>
+ <div class="stats" style="grid-template-columns:repeat(4,minmax(0,1fr))">${[['Approved',c('approved'),'done'],['Waiting for review',c('submitted'),'hot'],['Rejected',c('rejected'),''],['Not submitted',c('open'),'']].map(([l,v,cl])=>`<div class="stat ${cl}"><small>${l}</small><div class="n">${v}<span>of ${data.length}</span></div></div>`).join('')}</div>
+ <div style="overflow-x:auto"><table class="q"><thead><tr><th>Member</th><th>Status</th><th>Logged</th><th>Counted in reports</th><th style="width:30%">Share</th></tr></thead><tbody>
+ ${data.map(r=>{const cnt=on?r.appr:r.logged;return `<tr style="cursor:default"><td><div class="who"><div class="av s" style="background:${PEOPLE[r.u].c}">${ini(r.u)}</div>${esc(PEOPLE[r.u].n)}</div></td><td>${statusBadge(r.st,ws)}</td><td class="num">${fmtH(r.logged)} <span>hrs</span></td><td class="num" style="color:${cnt<r.logged?'var(--warn)':'inherit'}">${fmtH(cnt)} <span>hrs</span></td><td><div class="rpbar"><i style="width:${r.logged?cnt/40*100:0}%;background:var(--ok)"></i><i style="width:${(r.logged-cnt)/40*100}%;background:color-mix(in srgb,var(--warn) 45%,transparent)"></i></div></td></tr>`}).join('')}
+ </tbody></table></div></section>`;
+}
+
+/* ---------- settings ---------- */
+function viewSettings(){
+ const s=S.settings;
+ const sw=(k,l,d)=>`<div class="row"><label for="set-${k}">${l}${d?`<small>${d}</small>`:''}</label><span class="sw"><input type="checkbox" id="set-${k}" data-set="${k}" ${s[k]?'checked':''}><span></span></span></div>`;
+ const num=(k,l,d,min,max)=>`<div class="row"><label for="set-${k}">${l}${d?`<small>${d}</small>`:''}</label><input type="number" id="set-${k}" data-set="${k}" min="${min}" max="${max}" value="${s[k]}"></div>`;
+ const fixed=(l,v,d)=>`<div class="row"><label>${l}${d?`<small>${d}</small>`:''}</label><select disabled style="width:150px"><option>${v}</option></select></div>`;
+ $('view').innerHTML=`<div class="alert info"><div class="t"><b>Settings > Timesheets</b>Every client rule is a setting, so other workspaces can run the same feature with their own rules. Changes here apply to the demo straight away.</div></div>
+ <div class="form">
+  <section class="card fs"><h3>Week and hours</h3><p>How required time is worked out.</p>
+   ${sw('enabled','Timesheet approvals','Turns on My Timesheet for all non-guest members')}
+   ${fixed('Week starts on','Saturday','Saturday to Friday')}
+   ${num('weekly','Weekly hours target','Holidays on working days remove one day’s hours',0,80)}
+   ${sw('countLeave','Count time off as reported time','Leave from the time-off calendar fills required hours')}
+   ${sw('strict','Strict submit','Off: members can submit up to the required hours (40 or less). On: only exactly the required hours. More than the required hours can never be submitted')}
+  </section>
+  <section class="card fs"><h3>Deadlines and windows</h3><p>When weeks are due and how far people can move.</p>
+   ${fixed('Submission deadline','Friday 23:59')}
+   ${fixed('Approval deadline','Monday 23:59')}
+   ${num('back','Weeks members can go back','They can still submit missed weeks',0,12)}
+   ${num('fwd','Weeks members can go forward','To plan leave',0,12)}
+   ${num('maxOpt','Max optional approvers per member','',0,10)}
+  </section>
+  <section class="card fs"><h3>Notifications</h3><p>In-app notices always appear.</p>
+   ${sw('email','Email notifications','Global switch for all timesheet emails')}
+   ${sw('autoMember','Remind members after the submission deadline','')}
+   ${sw('autoApprover','Remind approvers after the approval deadline','One digest per approver')}
+   ${sw('emailOnApprove','Email members when a week is approved','Off: approval is in-app only')}
+  </section>
+  <section class="card fs"><h3>Reporting</h3><p>Make reports trustworthy for finance and utilization.</p>
+   ${sw('approvedOnly','Reports count approved time only','Unapproved weeks older than the back window drop out')}
+   ${sw('lock','Lock entries once approved','Only a reopen makes them editable again')}
+   ${fixed('Fallback approver','Owners and admins','For people with no Team Lead')}
+  </section>
+ </div>`;
+}
+
+/* ---------- boot ---------- */
+const hot=window.claude?.hot;
+function start(d){if(d&&d.S){S=d.S;ui={...d.ui,sel:new Set(d.ui.sel||[]),detail:null}}else seed();badge();render();if(innerWidth>1500)$('demoBox').open=true}
+hot?.snapshot?.(()=>({S,ui:{...ui,sel:[...ui.sel],detail:null}}));
+hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script>
+</body>
+</html>
