@@ -131,7 +131,7 @@ const PlannerLayout: React.FC = () => {
       // TaskDrawer is portaled outside the <Outlet/> below, so it survives the
       // Schedule/Timeline/Workload swap on its own — close it explicitly so it
       // doesn't stay open over a sub-view the user has already navigated away
-      // from (same fix as project-view.tsx's tab switching).
+      // from (same fix as ProjectView.tsx's tab switching).
       if (showTaskDrawer) {
         dispatch(setShowTaskDrawer(false));
       }

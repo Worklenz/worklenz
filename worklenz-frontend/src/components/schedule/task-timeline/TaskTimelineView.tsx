@@ -301,6 +301,7 @@ const TaskTimelineView: React.FC<TaskTimelineViewProps> = ({ type, date }) => {
         visible={isTimeOffModalVisible}
         onClose={() => setIsTimeOffModalVisible(false)}
         dateRange={[calculatedDateRange.startDate, calculatedDateRange.endDate]}
+        source="schedule_timeline"
       />
 
       {/* Loading overlay for updates */}

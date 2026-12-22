@@ -619,47 +619,54 @@ const PlannerAddTaskModal = ({ open, defaultDate, defaultMemberId, onClose }: Pl
                   )}
                 </div>
               )}
-              {visibleMembers.map((member: ITeamMemberViewModel) => {
-                const active = selectedAssignees.includes(member.id || '');
-                const color = member.color_code || token.colorPrimary;
-                return (
-                  <Tooltip key={member.id} title={member.email ? `${member.name} (${member.email})` : member.name}>
-                    <div
-                      onClick={() => toggleAssignee(member.id || '')}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 6,
-                        padding: '3px 10px 3px 3px',
-                        borderRadius: 20,
-                        border: `1.5px solid ${active ? color : token.colorBorderSecondary}`,
-                        background: active ? `${color}26` : 'transparent',
-                        boxShadow: active ? `0 0 0 1px ${color}` : 'none',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      <Avatar
-                        size={22}
-                        src={member.avatar_url || undefined}
-                        style={{ backgroundColor: color, fontSize: 10 }}
-                      >
-                        {member.name?.charAt(0)?.toUpperCase()}
-                      </Avatar>
-                      <span style={{ fontSize: 12, fontWeight: active ? 700 : 400, color: active ? color : undefined }}>
-                        {member.name}
-                      </span>
-                      {active && <CheckOutlined style={{ fontSize: 11, color }} />}
-                    </div>
-                  </Tooltip>
-                );
-              })}
-            </div>
-          </Form.Item>
-        </Form>
-      </Modal>
-      {/* Opens via the same global state.projectMemberReducer.isDrawerOpen flag as the
-        instance rendered in project-view.tsx — safe as long as Planner and a project's
-        own view page stay on mutually exclusive routes. */}
+             
+{visibleMembers.map((member: ITeamMemberViewModel) => {
+  const active = selectedAssignees.includes(member.id || '');
+  const color = member.color_code || token.colorPrimary;
+
+  return (
+    <Tooltip
+      key={member.id}
+      title={member.email ? `${member.name} (${member.email})` : member.name}
+    >
+      <div
+        onClick={() => toggleAssignee(member.id || '')}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 6,
+          padding: '3px 10px 3px 3px',
+          borderRadius: 20,
+          border: `1.5px solid ${active ? color : token.colorBorderSecondary}`,
+          background: active ? `${color}26` : 'transparent',
+          boxShadow: active ? `0 0 0 1px ${color}` : 'none',
+          cursor: 'pointer',
+        }}
+      >
+        <Avatar
+          size={22}
+          src={member.avatar_url || undefined}
+          style={{ backgroundColor: color, fontSize: 10 }}
+        >
+          {member.name?.charAt(0)?.toUpperCase()}
+        </Avatar>
+
+        <span
+          style={{
+            fontSize: 12,
+            fontWeight: active ? 700 : 400,
+            color: active ? color : undefined,
+          }}
+        >
+          {member.name}
+        </span>
+
+        {active && <CheckOutlined style={{ fontSize: 11, color }} />}
+      </div>
+    </Tooltip>
+  );
+})}
+
       {selectedProjectId && (
         <InviteProjectMembers
           projectId={selectedProjectId}

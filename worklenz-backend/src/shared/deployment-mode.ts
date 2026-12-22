@@ -26,3 +26,18 @@ export function getDeploymentMode(): DeploymentMode {
 export function isSelfHostedDeployment(): boolean {
   return getDeploymentMode() === SELF_HOSTED_MODE;
 }
+
+/**
+ * Returns whether member and guest limits must be skipped. A self-hosted deployment
+ * is licensed at the deployment level, so the organization's license row (which may
+ * be a stale trial) must not apply them.
+ */
+export function isSelfHostedLicense(
+  subscriptionData: { subscription_type?: string; license_type_key?: string } | null | undefined,
+): boolean {
+  return (
+    isSelfHostedDeployment() ||
+    subscriptionData?.subscription_type === "SELF_HOSTED" ||
+    subscriptionData?.license_type_key === "SELF_HOSTED"
+  );
+}

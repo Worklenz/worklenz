@@ -301,6 +301,7 @@ const QuickActionButton: React.FC<QuickActionButtonProps> = ({
       <AddGuestModal
         open={guestModalOpen}
         onClose={() => setGuestModalOpen(false)}
+        source="quick_actions"
       />
 
       <TimeOffCalendar
@@ -314,6 +315,7 @@ const QuickActionButton: React.FC<QuickActionButtonProps> = ({
         visible={timeOffOpen}
         onClose={() => setTimeOffOpen(false)}
         preselectedMemberId={currentSession?.team_member_id || null}
+        source="quick_actions"
       />
     </div>
   );

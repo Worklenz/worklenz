@@ -25,6 +25,13 @@ import {
 import { GithubStatusAutomation } from './GithubStatusAutomation';
 import { GithubImportSettings } from './GithubImportSettings';
 import { useGithubInstallResult } from './useGithubInstallResult';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import {
+  evt_integration_connect_click,
+  evt_github_repository_link,
+  evt_github_repository_unlink,
+  evt_github_status_automation_save,
+} from '@/shared/worklenz-analytics-events';
 import logger from '@/utils/errorLogger';
 
 interface GithubProjectRepositoriesProps {
@@ -42,6 +49,7 @@ export const GithubProjectRepositories = ({
   canManage,
 }: GithubProjectRepositoriesProps) => {
   const { t } = useTranslation('github-integration');
+  const { trackMixpanelEvent } = useMixpanelTracking();
   const { token } = theme.useToken();
   const [messageApi, contextHolder] = message.useMessage();
 
@@ -74,6 +82,7 @@ export const GithubProjectRepositories = ({
   useGithubInstallResult(messageApi);
 
   const handleConnect = async () => {
+    trackMixpanelEvent(evt_integration_connect_click, { integration: 'github' });
     setIsConnecting(true);
     try {
       const response = await githubApiService.getInstallUrl(projectId);
@@ -113,7 +122,8 @@ export const GithubProjectRepositories = ({
     if (!selectedRepositoryId) return;
     setIsLinking(true);
     try {
-      await githubApiService.linkRepository(projectId, selectedRepositoryId);
+      const response = await githubApiService.linkRepository(projectId, selectedRepositoryId);
+      if (response?.done) trackMixpanelEvent(evt_github_repository_link, { project_id: projectId });
       setSelectedRepositoryId(null);
       await load();
       messageApi.success(t('project.linked', { defaultValue: 'Repository linked.' }));
@@ -127,7 +137,9 @@ export const GithubProjectRepositories = ({
 
   const handleUnlink = async (linkId: string) => {
     try {
-      await githubApiService.unlinkRepository(projectId, linkId);
+      const response = await githubApiService.unlinkRepository(projectId, linkId);
+      if (response?.done)
+        trackMixpanelEvent(evt_github_repository_unlink, { project_id: projectId });
       await load();
       messageApi.success(t('project.unlinked', { defaultValue: 'Repository unlinked.' }));
     } catch (error) {
@@ -175,7 +187,16 @@ export const GithubProjectRepositories = ({
         : current
     );
     try {
-      await githubApiService.updateRepositoryLink(projectId, linkId, { status_map: nextMap });
+      const response = await githubApiService.updateRepositoryLink(projectId, linkId, {
+        status_map: nextMap,
+      });
+      if (response?.done) {
+        trackMixpanelEvent(evt_github_status_automation_save, {
+          project_id: projectId,
+          trigger_event: event,
+          cleared: statusId === null,
+        });
+      }
     } catch (error) {
       logger.error('Failed to update GitHub status automation', error);
       setData(previous);

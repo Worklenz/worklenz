@@ -266,7 +266,7 @@ const TaskListV2Section: React.FC<TaskListV2SectionProps> = ({ isGuest = false }
     handleDragStart: originalHandleDragStart,
     handleDragOver: originalHandleDragOver,
     handleDragEnd,
-  } = useDragAndDrop(allTasks, groups, t);
+  } = useDragAndDrop(allTasks, groups, t, trackMixpanelEvent);
 
   // Wrap drag handlers to prevent dragging when work items are locked
   const handleDragStart = useCallback(

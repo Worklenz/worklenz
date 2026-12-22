@@ -5,6 +5,8 @@ import { areAnalyticsProjectResponsesComplete, useAnalyticsProjectOptionsLoader 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Flex, Space, Typography, message, theme } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import { evt_analytics_report_export } from '@/shared/worklenz-analytics-events';
 import dayjs from 'dayjs';
 import {
   downloadAnalyticsBrandedPdf,
@@ -75,6 +77,7 @@ const TimeReportPage: React.FC<TimeReportPageProps> = ({
   customTemplateName,
 }) => {
   const { t } = useTranslation('reporting-analytics');
+  const { trackMixpanelEvent } = useMixpanelTracking();
   const { token } = theme.useToken();
   const dispatch = useAppDispatch();
   const baseTitle = t('timeReport', { defaultValue: 'Time Report' });
@@ -357,6 +360,7 @@ const TimeReportPage: React.FC<TimeReportPageProps> = ({
       if (format === 'csv') {
         const blob = await analyticsTimeReportApiService.exportCsv(filters);
         downloadBlob(blob, `time-report-${stamp}.csv`);
+        trackMixpanelEvent(evt_analytics_report_export, { report: 'time-report', format });
         return;
       }
       if (format === 'png') {
@@ -367,6 +371,7 @@ const TimeReportPage: React.FC<TimeReportPageProps> = ({
         }
         const res = await fetch(png);
         downloadBlob(await res.blob(), `time-report-${stamp}.png`);
+        trackMixpanelEvent(evt_analytics_report_export, { report: 'time-report', format });
         return;
       }
       if (format === 'svg') {
@@ -376,6 +381,7 @@ const TimeReportPage: React.FC<TimeReportPageProps> = ({
           return;
         }
         downloadText(svg, `time-report-${stamp}.svg`, 'image/svg+xml');
+        trackMixpanelEvent(evt_analytics_report_export, { report: 'time-report', format });
         return;
       }
       if (format === 'pdf') {
@@ -430,6 +436,7 @@ const TimeReportPage: React.FC<TimeReportPageProps> = ({
             },
           ],
         });
+        trackMixpanelEvent(evt_analytics_report_export, { report: 'time-report', format });
       }
     } catch {
       message.error(t('exportFailed', { defaultValue: 'Export failed' }));

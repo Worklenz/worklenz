@@ -218,7 +218,7 @@ const ProjectGroupList: React.FC<ProjectGroupListProps> = ({
   const handleProjectHover = React.useCallback((projectId: string) => {
     if (!hasPrefetchedProjectView.current) {
       hasPrefetchedProjectView.current = true;
-      import('@/pages/projects/projectView/project-view').catch(() => {});
+      import('@/pages/projects/projectView/ProjectView').catch(() => {});
     }
 
     if (projectMetadataPrefetchTimer.current) {
