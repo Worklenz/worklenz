@@ -320,6 +320,33 @@ export async function applyPlanDowngrade(
   });
 }
 
+const INVITATION_REEVALUATION_LOCK_TIMEOUT_MS = 3000;
+const INVITATION_REEVALUATION_STATEMENT_TIMEOUT_MS = 5000;
+
+/**
+ * Runs the downgrade evaluation in its own transaction with database-side deadlines, so a held
+ * organization row lock cannot delay a request (signup awaits this). On timeout the database
+ * cancels the work and the transaction rolls back.
+ */
+async function evaluateWithinDeadline(ownerId: string, reason: string): Promise<IDowngradeResult> {
+  const client = await db.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("SELECT set_config('lock_timeout', $1, true), set_config('statement_timeout', $2, true)", [
+      `${INVITATION_REEVALUATION_LOCK_TIMEOUT_MS}ms`,
+      `${INVITATION_REEVALUATION_STATEMENT_TIMEOUT_MS}ms`,
+    ]);
+    const result = await applyPlanDowngrade(ownerId, reason, client);
+    await client.query("COMMIT");
+    return result;
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 /**
  * Re-evaluates the owning organization's seat usage after a pending invitation was accepted.
  * Pending invitations do not use a seat, so acceptance is the moment the count can pass the limit.
@@ -331,7 +358,7 @@ export async function reevaluateDowngradeAfterInvitationAccepted(teamId: string 
     const owner = await db.query("SELECT user_id FROM teams WHERE id = $1", [teamId]);
     const ownerId: string | undefined = owner.rows[0]?.user_id;
     if (!ownerId) return;
-    const result = await applyPlanDowngrade(ownerId, "invitation_accepted");
+    const result = await evaluateWithinDeadline(ownerId, "invitation_accepted");
     if (result.overLimit || result.membersChanged) {
       await emitOrgEntitlementsUpdated(ownerId, "invitation_accepted");
     }

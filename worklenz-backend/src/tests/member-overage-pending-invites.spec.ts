@@ -79,5 +79,25 @@ describe("member overage seat count", () => {
       mockDbQuery.mockRejectedValueOnce(new Error("db down"));
       await expect(reevaluateDowngradeAfterInvitationAccepted("team-1")).resolves.toBeUndefined();
     });
+
+    it("runs the evaluation in a transaction with lock and statement timeouts, and rolls back on failure", async () => {
+      const clientQuery = jest.fn().mockImplementation((sql: string) => {
+        if (sql.includes("FROM organizations")) return Promise.reject(new Error("canceling statement due to lock timeout"));
+        return Promise.resolve({ rows: [] });
+      });
+      const release = jest.fn();
+      (db.connect as jest.Mock).mockResolvedValueOnce({ query: clientQuery, release });
+      mockDbQuery.mockResolvedValueOnce({ rows: [{ user_id: "owner-1" }] });
+
+      await expect(reevaluateDowngradeAfterInvitationAccepted("team-1")).resolves.toBeUndefined();
+
+      const sqls = clientQuery.mock.calls.map(c => String(c[0]));
+      expect(sqls[0]).toBe("BEGIN");
+      expect(sqls[1]).toContain("set_config('lock_timeout'");
+      expect(sqls[1]).toContain("set_config('statement_timeout'");
+      expect(sqls).toContain("ROLLBACK");
+      expect(sqls).not.toContain("COMMIT");
+      expect(release).toHaveBeenCalledTimes(1);
+    });
   });
 });
