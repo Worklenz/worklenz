@@ -1126,3 +1126,9 @@ Answers to the eight open questions above.
 - S3 now puts the week guard in the service (one place instead of six controller bodies), so it stays at 3 days.
 - S5b depends on S4b instead of S3. Backend total goes from 37.5 to **41 days**, frontend stays at 22, so **63 days** in all (not counting the deferred bulk entry and the optional side panel).
 - The steps, tests and risk R2 below were updated to match. Questions 1 to 8 are closed.
+
+## Build log
+
+One line per step, added when the step is committed.
+
+- S1 (0a01527c5): schema migration `1796700004000_timesheet_approvals_schema` and the `timesheet_approvals` feature key (Business only, always enforced).
