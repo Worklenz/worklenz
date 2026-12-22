@@ -53,6 +53,11 @@ vi.mock('@/api/schedule/scheduleApi', () => ({
   useCreateTimeOffMutation: () => [vi.fn(), { isLoading: false }],
   useUpdateTimeOffMutation: () => [vi.fn(), { isLoading: false }],
   useDeleteTimeOffMutation: () => [vi.fn(), { isLoading: false }],
+  useCancelTimeOffMutation: () => [vi.fn(), { isLoading: false }],
+}));
+
+vi.mock('@/hooks/useTimeOffRole', () => ({
+  useTimeOffRole: () => ({ isApprover: true, ownMemberId: 'member-1', ownName: 'chamika', ownEmail: undefined }),
 }));
 
 describe('TimeOffCalendar Localization', () => {

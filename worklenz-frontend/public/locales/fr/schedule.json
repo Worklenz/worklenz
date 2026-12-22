@@ -215,6 +215,15 @@
   "timeLogged": "Temps enregistré",
   "timeOff": "Congé",
   "timeOffCreated": "Congé créé avec succès",
+  "timeOffRequested": "Demande envoyée. Un propriétaire ou un administrateur l'examinera.",
+  "timeOffWithdrawn": "Demande annulée",
+  "statusPending": "En attente",
+  "statusApproved": "Approuvée",
+  "cancelRequestConfirm": "Annuler cette demande ?",
+  "cancelRequest": "Annuler la demande",
+  "timeOffRequests": "Demandes de congés",
+  "requestTimeOff": "Demander un congé",
+  "submitRequest": "Envoyer la demande",
   "timeOffDeleteError": "Échec de la suppression du congé",
   "timeOffDeleted": "Congé supprimé avec succès",
   "timeOffError": "Échec de l'enregistrement du congé",
@@ -308,5 +317,9 @@
   "selectMemberToViewTasks": "Sélectionnez un membre pour afficher les tâches",
   "noTasksInGroup": "Aucune tâche dans ce groupe",
   "noTasksInDateRange": "Aucune tâche trouvée dans cette plage de dates",
-  "selectProjectToViewTasks": "Sélectionnez un projet pour afficher les tâches"
+  "selectProjectToViewTasks": "Sélectionnez un projet pour afficher les tâches",
+  "pendingTimeOff": "{{count}} en attente",
+  "pendingLeave": "En attente",
+  "leaveConflict": "Conflit",
+  "timeOffConflicts": "{{count}} tâches chevauchent ce temps libre."
 }

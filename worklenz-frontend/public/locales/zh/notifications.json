@@ -15,5 +15,10 @@
   "taskMarkedDone": "任务 <strong>{{task}}</strong> 已标记为已完成",
   "orgSwapped": "您的组织 <strong>{{previousOrganization}}</strong> 已与 <strong>{{organization}}</strong> 互换。您现在是其所有者。",
   "teamOwnershipChanged": "您对 <strong>{{team}}</strong> 的所有权已变更。",
-  "mentionedInDocument": "<strong>{{user}}</strong> 在文档中提及了您"
+  "mentionedInDocument": "<strong>{{user}}</strong> 在文档中提及了您",
+  "timeOffRequested": "<b>{{name}}</b>请求的休假：{{range}}",
+  "timeOffApproved": "您的休假 ({{range}}) 已获得批准。{{note}}",
+  "timeOffRejected": "您的休假 ({{range}}) 被拒绝。{{note}}",
+  "timeOffCreatedForYou": "<b>{{name}}</b>为您增加了休息时间：{{range}}",
+  "timeOffCancelled": "<b>{{name}}</b>取消了您的休假时间：{{range}}"
 }
