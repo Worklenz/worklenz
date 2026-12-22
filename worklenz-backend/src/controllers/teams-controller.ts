@@ -128,7 +128,7 @@ export default class TeamsController extends WorklenzControllerBase {
          UPDATE users SET active_team = $1,
            manual_team_switch_until = clock_timestamp() + interval '15 seconds'
          WHERE id = $2 AND EXISTS (
-           SELECT 1 FROM team_members WHERE team_id = $1 AND user_id = $2
+           SELECT 1 FROM team_members WHERE team_id = $1 AND user_id = $2 AND active = TRUE
          ) RETURNING id
        ), removed_invitations AS (
          DELETE FROM email_invitations WHERE team_id = $1 AND team_member_id IN (
