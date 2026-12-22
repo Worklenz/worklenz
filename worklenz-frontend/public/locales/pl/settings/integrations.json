@@ -2,6 +2,7 @@
   "connect": "Połącz",
   "comingSoon": "Już wkrótce",
   "availableSoon": "Dostępne wkrótce",
+  "loading": "Ładowanie",
   "slack": {
     "title": "Luz",
     "description": "Zintegruj Slack, aby otrzymywać powiadomienia w czasie rzeczywistym, tworzyć zadania i synchronizować swój zespół."
