@@ -1,4 +1,5 @@
 import { IServerResponse } from '@/types/common.types';
+import { applyStorageUploadHeaders } from '@/utils/storage-upload';
 import {
   IProjectAttachmentsViewModel,
   ITaskAttachment,
@@ -59,7 +60,7 @@ const taskAttachmentsApiService = {
       const xhr = new XMLHttpRequest();
 
       xhr.open('PUT', uploadUrl);
-      xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
+      applyStorageUploadHeaders(xhr, uploadUrl, file);
 
       if (onProgress) {
         xhr.upload.addEventListener('progress', event => {

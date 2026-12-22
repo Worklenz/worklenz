@@ -1,4 +1,5 @@
 import apiClient from '@api/api-client';
+import { applyStorageUploadHeaders } from '@/utils/storage-upload';
 import { API_BASE_URL } from '@/shared/constants';
 import { IServerResponse } from '@/types/common.types';
 import {
@@ -102,7 +103,7 @@ const projectFilesApiService = {
       const xhr = new XMLHttpRequest();
 
       xhr.open('PUT', uploadUrl);
-      xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
+      applyStorageUploadHeaders(xhr, uploadUrl, file);
 
       if (onProgress) {
         xhr.upload.addEventListener('progress', event => {
