@@ -33,6 +33,7 @@ const trigger =
   };
 
 vi.mock('@/hooks/useAppDispatch', () => ({ useAppDispatch: () => state.dispatch }));
+vi.mock('@/hooks/useMixpanelTracking', () => ({ useMixpanelTracking: () => ({ trackMixpanelEvent: vi.fn() }) }));
 vi.mock('@/hooks/useAppSelector', () => ({
   useAppSelector: (selector: (state: unknown) => unknown) =>
     selector({

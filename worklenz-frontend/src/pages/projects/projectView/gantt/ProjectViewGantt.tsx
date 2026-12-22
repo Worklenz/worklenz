@@ -3,6 +3,8 @@ import { message, theme } from '@/shared/antd-imports';
 import { WorklenzLogoLoader } from '@/components/worklenz-loader/worklenz-loader';
 import { useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import { evt_roadmap_export } from '@/shared/worklenz-analytics-events';
 import { useSocket } from '@/socket/socketContext';
 import { isSoftwareProjectType } from '@/lib/project/software-project';
 import dayjs from 'dayjs';
@@ -63,6 +65,7 @@ const ProjectViewGantt: React.FC = React.memo(() => {
   const dispatch = useAppDispatch();
   const { socket } = useSocket();
   const { t } = useTranslation('gantt');
+  const { trackMixpanelEvent } = useMixpanelTracking();
   const { token } = theme.useToken();
   const canEditRoadmap = canUseFeature(useAuthService().getCurrentSession(), 'gantt_edit');
   const themeMode = useAppSelector(state => state.themeReducer.mode);
@@ -1315,6 +1318,7 @@ const newlyCollapsed = new Set(Array.from(previousExpanded).filter(id => !curren
         rows,
       });
       downloadBlob(blob, fileName);
+      trackMixpanelEvent(evt_roadmap_export, { format });
     } catch (error) {
       console.error('Roadmap export failed', error);
       message.error(t('toolbar.exportFailed', { defaultValue: 'Could not export the roadmap. Try again.' }));

@@ -32,6 +32,7 @@ const trigger =
     return Object.assign(promise, { unwrap: () => promise });
   };
 
+vi.mock('@/hooks/useMixpanelTracking', () => ({ useMixpanelTracking: () => ({ trackMixpanelEvent: vi.fn() }) }));
 vi.mock('@/api/client-portal/portal-workflow-api', () => ({
   usePostThreadMessageMutation: () => [trigger(state.post), { isLoading: false }],
   useToggleThreadMessageReactionMutation: () => [trigger(state.toggleReaction), { isLoading: false }],

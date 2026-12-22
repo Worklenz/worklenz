@@ -17,6 +17,11 @@ import type { TableColumnsType } from '@/shared/antd-imports';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useAuthService } from '@/hooks/useAuth';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import {
+  evt_project_releases_visit,
+  evt_release_create,
+} from '@/shared/worklenz-analytics-events';
 import useIsProjectManager from '@/hooks/useIsProjectManager';
 import { fetchProjectReleases } from '@/features/projects/singleProject/releases/releases.slice';
 import { IProjectRelease } from '@/types/project/projectRelease.types';
@@ -43,6 +48,7 @@ export const ProjectViewReleases = () => {
   const isGuest = useAppSelector(state => state.projectReducer.project?.is_guest === true);
   const isOwnerOrAdmin = useAuthService().isOwnerOrAdmin();
   const isProjectManager = useIsProjectManager();
+  const { trackMixpanelEvent } = useMixpanelTracking();
   const canManageReleases = (isOwnerOrAdmin || isProjectManager) && !isGuest;
   const canEditReleaseItems = !isGuest;
 
@@ -52,7 +58,11 @@ export const ProjectViewReleases = () => {
   const [detailRefreshKey, setDetailRefreshKey] = useState(0);
 
   useEffect(() => {
-    if (projectId) void dispatch(fetchProjectReleases(projectId));
+    if (projectId) {
+      trackMixpanelEvent(evt_project_releases_visit, { project_id: projectId });
+      void dispatch(fetchProjectReleases(projectId));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dispatch, projectId]);
 
   const handleRetry = () => {
@@ -64,7 +74,13 @@ export const ProjectViewReleases = () => {
   const handleCloseForm = () => setFormState({ isOpen: false, release: null });
 
   const handleReleaseSaved = (release: IProjectRelease, isNew: boolean) => {
-    if (isNew) setDetailReleaseId(release.id);
+    if (isNew) {
+      trackMixpanelEvent(evt_release_create, {
+        project_id: projectId,
+        release_id: release.id,
+      });
+      setDetailReleaseId(release.id);
+    }
   };
 
   const handleWorkAdded = () => {

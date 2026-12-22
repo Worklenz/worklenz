@@ -28,6 +28,8 @@ interface DocsShareModalProps {
   open: boolean;
   onClose: () => void;
   onSharedChange: (shared: boolean) => void;
+  onShareUpdated?: (share: IDocumentShare) => void;
+  onShareLinkCopied?: () => void;
 }
 
 export const publicDocumentUrl = (token: string) => `${window.location.origin}/docs/share/${token}`;
@@ -39,6 +41,8 @@ export const DocsShareModal = ({
   open,
   onClose,
   onSharedChange,
+  onShareUpdated,
+  onShareLinkCopied,
 }: DocsShareModalProps) => {
   const { t } = useTranslation('project-view-docs');
   const { token } = theme.useToken();
@@ -47,6 +51,10 @@ export const DocsShareModal = ({
   const [saving, setSaving] = useState(false);
   const onSharedChangeRef = useRef(onSharedChange);
   onSharedChangeRef.current = onSharedChange;
+  const onShareUpdatedRef = useRef(onShareUpdated);
+  onShareUpdatedRef.current = onShareUpdated;
+  const onShareLinkCopiedRef = useRef(onShareLinkCopied);
+  onShareLinkCopiedRef.current = onShareLinkCopied;
   /** Only the newest load or update may change what the modal shows. */
   const requestRef = useRef(0);
 
@@ -79,6 +87,7 @@ export const DocsShareModal = ({
       if (!response.done) throw new Error('Share update failed');
       // The page's shared flag follows the server even if the modal has moved on.
       onSharedChangeRef.current(response.body.enabled);
+      onShareUpdatedRef.current?.(response.body);
       if (request === requestRef.current) setShare(response.body);
     } catch {
       if (request === requestRef.current) {
@@ -97,6 +106,7 @@ export const DocsShareModal = ({
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(link);
+      onShareLinkCopiedRef.current?.();
       message.success(t('linkCopied', { defaultValue: 'Link copied' }));
     } catch {
       message.error(t('linkCopyFailed', { defaultValue: 'Could not copy. Select the address to copy it.' }));

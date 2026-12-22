@@ -14,6 +14,8 @@ import {
 } from '@/shared/antd-imports';
 import { slackApiService } from '@/api/slack/slack.api.service';
 import type { ISlackChannel, ISlackChannelConfig } from '@/api/slack/slack.api.service';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import { evt_slack_channel_add } from '@/shared/worklenz-analytics-events';
 import logger from '@/utils/errorLogger';
 import { decodeHtmlEntities } from '@/utils/html-entities';
 
@@ -70,6 +72,7 @@ export const SlackProjectQuickAddModal: React.FC<SlackProjectQuickAddModalProps>
 }) => {
   const isEditing = Boolean(editingChannel);
   const { t } = useTranslation('project-integrations');
+  const { trackMixpanelEvent } = useMixpanelTracking();
   const { token } = theme.useToken();
   const [form] = Form.useForm();
   const [messageApi, contextHolder] = message.useMessage();
@@ -144,6 +147,12 @@ export const SlackProjectQuickAddModal: React.FC<SlackProjectQuickAddModalProps>
         // Editing must not turn a paused channel back on.
         keepActiveState: isEditing,
       });
+      if (!isEditing) {
+        trackMixpanelEvent(evt_slack_channel_add, {
+          project_id: projectId,
+          notification_count: values.notificationTypes?.length ?? 0,
+        });
+      }
       messageApi.success(
         isEditing
           ? t('messages.channelUpdated', { defaultValue: 'Slack channel updated' })

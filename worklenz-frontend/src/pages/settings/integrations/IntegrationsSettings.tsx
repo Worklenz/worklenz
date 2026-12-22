@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Flex, Tag, Typography } from 'antd';
 import { getAddonSlotItems } from '@/addons/addon-slots';
@@ -8,6 +8,8 @@ import { SlackSource } from '@/components/integration-center/sources/SlackSource
 import { GithubSource } from '@/components/integration-center/sources/GithubSource';
 import { McpSource } from '@/components/integration-center/sources/McpSource';
 import { useAuthService } from '@/hooks/useAuth';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import { evt_integrations_settings_visit } from '@/shared/worklenz-analytics-events';
 import { ISUBSCRIPTION_TYPE } from '@/shared/constants';
 
 interface IntegrationsSettingsProps {
@@ -35,7 +37,15 @@ function IntegrationsSettings({
   initialSelectedId: requestedSelectedId,
 }: IntegrationsSettingsProps) {
   const { t } = useTranslation('settings/integrations');
+  const { trackMixpanelEvent } = useMixpanelTracking();
   const session = useAuthService().getCurrentSession();
+
+  useEffect(() => {
+    if (!projectId) {
+      trackMixpanelEvent(evt_integrations_settings_visit);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const isSelfHosted =
     session?.deployment_mode === 'self_hosted' ||
     session?.subscription_type === ISUBSCRIPTION_TYPE.SELF_HOSTED;

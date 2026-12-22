@@ -87,6 +87,7 @@ const CalendarView = () => {
           (homeTasksConfig.selected_date || dayjs()).endOf('month').format('YYYY-MM-DD'),
         ]}
         showEntriesTable={true}
+        source="home_calendar"
       />
     </div>
   );

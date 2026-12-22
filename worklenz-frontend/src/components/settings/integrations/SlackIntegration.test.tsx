@@ -11,6 +11,9 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 vi.mock('@/hooks/useAuth', () => ({ useAuthService: () => ({ getCurrentSession: () => ({}) }) }));
+vi.mock('@/hooks/useMixpanelTracking', () => ({
+  useMixpanelTracking: () => ({ trackMixpanelEvent: vi.fn() }),
+}));
 vi.mock('@/utils/subscription-utils', () => ({ canUseFeature: () => true }));
 vi.mock('@/api/slack/slack.api.service', () => ({
   slackApiService: {

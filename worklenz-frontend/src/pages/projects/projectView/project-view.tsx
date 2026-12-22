@@ -96,6 +96,10 @@ import {
 import { useTimerInitialization } from '@/hooks/useTimerInitialization';
 import { useAuthService } from '@/hooks/useAuth';
 import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import {
+  evt_saved_view_apply,
+  evt_saved_view_delete,
+} from '@/shared/worklenz-analytics-events';
 import useTaskCreationPermission from '@/hooks/useTaskCreationPermission';
 import { verifyAuthentication } from '@/features/auth/authSlice';
 import { setUser } from '@/features/user/userSlice';
@@ -773,18 +777,32 @@ const ProjectView = React.memo(() => {
     const viewId = parseSavedViewTabKey(activeTab);
     if (viewId) {
       if (viewId !== activeSavedViewId && savedViews.some(view => view.id === viewId)) {
-        dispatch(enterSavedView({ projectId, viewId }));
+        // Tracked here rather than on tab click, so views opened from a URL count too.
+        void dispatch(enterSavedView({ projectId, viewId }))
+          .unwrap()
+          .then(applied => {
+            if (applied) trackMixpanelEvent(evt_saved_view_apply, { scope: 'project_tasks' });
+          });
       }
     } else if (activeSavedViewId) {
       dispatch(exitSavedView({ projectId, refetch: activeTab === 'tasks-list' }));
     }
-  }, [activeTab, activeSavedViewId, savedViews, isInitialized, projectId, dispatch]);
+  }, [
+    activeTab,
+    activeSavedViewId,
+    savedViews,
+    isInitialized,
+    projectId,
+    dispatch,
+    trackMixpanelEvent,
+  ]);
 
   const handleSavedViewDeleted = useCallback(
     (viewId: string) => {
+      trackMixpanelEvent(evt_saved_view_delete, { scope: 'project_tasks' });
       if (activeTab === toSavedViewTabKey(viewId)) handleTabChange('tasks-list');
     },
-    [activeTab, handleTabChange]
+    [activeTab, handleTabChange, trackMixpanelEvent]
   );
 
   const isSoftwareProject = isSoftwareProjectType(selectedProject?.project_type);

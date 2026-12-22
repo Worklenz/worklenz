@@ -5,6 +5,8 @@ import { areAnalyticsProjectResponsesComplete, useAnalyticsProjectOptionsLoader 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Flex, Space, Typography, message, theme } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import { evt_analytics_report_export } from '@/shared/worklenz-analytics-events';
 import dayjs from 'dayjs';
 import {
   downloadAnalyticsBrandedPdf,
@@ -79,6 +81,7 @@ const PlannedVsActualTasksPage: React.FC<PlannedVsActualTasksPageProps> = ({
   customTemplateName,
 }) => {
   const { t } = useTranslation('reporting-analytics');
+  const { trackMixpanelEvent } = useMixpanelTracking();
   const { token } = theme.useToken();
   const dispatch = useAppDispatch();
   const baseTitle = t('plannedVsActualTasks', { defaultValue: 'Planned vs Actual: Tasks' });
@@ -382,6 +385,7 @@ const PlannedVsActualTasksPage: React.FC<PlannedVsActualTasksPageProps> = ({
       if (format === 'csv') {
         const blob = await analyticsPlannedVsActualTasksApiService.exportCsv(filters);
         downloadBlob(blob, `planned-vs-actual-tasks-${stamp}.csv`);
+        trackMixpanelEvent(evt_analytics_report_export, { report: 'planned-vs-actual-tasks', format });
         return;
       }
       if (format === 'png') {
@@ -392,6 +396,7 @@ const PlannedVsActualTasksPage: React.FC<PlannedVsActualTasksPageProps> = ({
         }
         const res = await fetch(png);
         downloadBlob(await res.blob(), `planned-vs-actual-tasks-${stamp}.png`);
+        trackMixpanelEvent(evt_analytics_report_export, { report: 'planned-vs-actual-tasks', format });
         return;
       }
       if (format === 'svg') {
@@ -401,6 +406,7 @@ const PlannedVsActualTasksPage: React.FC<PlannedVsActualTasksPageProps> = ({
           return;
         }
         downloadText(svg, `planned-vs-actual-tasks-${stamp}.svg`, 'image/svg+xml');
+        trackMixpanelEvent(evt_analytics_report_export, { report: 'planned-vs-actual-tasks', format });
         return;
       }
       if (format === 'pdf') {
@@ -464,6 +470,7 @@ const PlannedVsActualTasksPage: React.FC<PlannedVsActualTasksPageProps> = ({
             },
           ],
         });
+        trackMixpanelEvent(evt_analytics_report_export, { report: 'planned-vs-actual-tasks', format });
       }
     } catch {
       message.error(t('exportFailed', { defaultValue: 'Export failed' }));
