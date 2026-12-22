@@ -1134,6 +1134,9 @@ Answers to the eight open questions above.
 - S5b depends on S4b instead of S3. Backend total goes from 37.5 to **41 days**, frontend stays at 22, so **63 days** in all (not counting the deferred bulk entry and the optional side panel).
 - The steps, tests and risk R2 below were updated to match. Questions 1 to 8 are closed.
 
+### Test infrastructure gap: database suites do not run in CI
+The timesheet integration suites (`*.integration.test.ts`) skip themselves unless `TEST_SECURITY_DATABASE_URL` points at a disposable Postgres database. `.github/workflows/ci.yaml` does not set it (the backend job runs only the reporting tests), so these suites never run in CI. Run them locally with `npm run test:timesheets:db` in `worklenz-backend` with the variable set. CI config was not changed. Decide whether to add a Postgres service container to the backend job.
+
 ## Build log
 
 One line per step, added when the step is committed.

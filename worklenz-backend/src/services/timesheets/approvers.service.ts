@@ -101,7 +101,20 @@ export async function isApproverOfAnyone(userId: string, orgId: string, client: 
   return result.rows[0]?.is_approver === true;
 }
 
-/** Owner or Admin by role name in any team of the org. Drives isOrgAdmin and canManageApprovers. */
+/** True when the user is a Team Lead (by role name) with at least one active direct report in the org. */
+export async function isTeamLeadWithReports(userId: string, orgId: string, client: Queryable = db): Promise<boolean> {
+  const result = await client.query(
+    `SELECT EXISTS (SELECT 1 FROM team_members lead
+                      JOIN teams t ON t.id = lead.team_id AND t.organization_id = $2
+                      JOIN roles r ON r.id = lead.role_id AND LOWER(r.name) = 'team lead'
+                      JOIN team_members report ON report.reports_to_member_id = lead.id AND report.active IS NOT FALSE
+                     WHERE lead.user_id = $1 AND lead.active IS NOT FALSE) AS is_lead`,
+    [userId, orgId]
+  );
+  return result.rows[0]?.is_lead === true;
+}
+
+/** Owner or Admin by role name in any team of the org. Drives isOrgAdmin (canManageApprovers adds Team Leads with reports). */
 export async function isOwnerOrAdminInOrg(userId: string, orgId: string, client: Queryable = db): Promise<boolean> {
   const result = await client.query(
     `SELECT (

@@ -1,7 +1,7 @@
 import db from "../../config/db";
 import { IPassportSession } from "../../interfaces/passport-session";
 import { canUseFeature } from "../../shared/entitlements/gates";
-import { isApproverOfAnyone, isOwnerOrAdminInOrg } from "./approvers.service";
+import { isApproverOfAnyone, isOwnerOrAdminInOrg, isTeamLeadWithReports } from "./approvers.service";
 import { isGuestEverywhere } from "./week.service";
 import { getTimesheetMemberSettings, getTimesheetSettings, Queryable } from "./timesheet-settings.service";
 
@@ -46,14 +46,16 @@ export async function getCapabilities(
     return { hasTimesheet: false, isApprover: false, canManageApprovers: false, isOrgAdmin: false, approvalsLocked };
   }
 
-  const [isOrgAdmin, isApprover] = await Promise.all([
+  const [isOrgAdmin, isApprover, isLeadWithReports] = await Promise.all([
     isOwnerOrAdminInOrg(userId, orgId, client),
     isApproverOfAnyone(userId, orgId, client),
+    isTeamLeadWithReports(userId, orgId, client),
   ]);
   return {
     hasTimesheet: reason === null,
     isApprover,
-    canManageApprovers: isOrgAdmin,
+    // PRD FR-14: the mandatory approver (a Team Lead with reports) or an admin manages optional approvers.
+    canManageApprovers: isOrgAdmin || isLeadWithReports,
     isOrgAdmin,
     approvalsLocked,
   };

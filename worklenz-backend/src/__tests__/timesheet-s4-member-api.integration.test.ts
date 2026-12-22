@@ -178,10 +178,19 @@ integration("timesheet S4 member APIs (database)", () => {
       };
       expect(await caps(ownerId)).toEqual([true, true, true, true]);
       expect(await caps(adminId)).toEqual([true, true, true, true]);
-      expect(await caps(leadId)).toEqual([true, true, false, false]); // memberId reports to this lead
+      expect(await caps(leadId)).toEqual([true, true, true, false]); // memberId reports to this lead (FR-14)
       expect(await caps(memberId)).toEqual([true, false, false, false]);
       await pool.query("INSERT INTO timesheet_optional_approvers (organization_id, user_id, approver_user_id) VALUES ($1, $2, $3)", [orgId, ownerId, memberId]);
       expect(await caps(memberId)).toEqual([true, true, false, false]);
+    });
+
+    it("a Team Lead with no direct report cannot manage approvers; with one it can (FR-14)", async () => {
+      await pool.query("UPDATE team_members SET reports_to_member_id = NULL WHERE id = $1", [memberRowId]);
+      const lonely = await getCapabilities(sessionFor(leadId));
+      expect([lonely.isApprover, lonely.canManageApprovers, lonely.isOrgAdmin]).toEqual([false, false, false]);
+      await pool.query("UPDATE team_members SET reports_to_member_id = $1 WHERE id = $2", [leadRowId, memberRowId]);
+      const withReport = await getCapabilities(sessionFor(leadId));
+      expect([withReport.isApprover, withReport.canManageApprovers, withReport.isOrgAdmin]).toEqual([true, true, false]);
     });
   });
 

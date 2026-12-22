@@ -40,6 +40,7 @@
     "sonar": "sonar-scanner -Dproject.settings=sonar-project-dev.properties",
     "tsc": "tsc",
     "test:watch": "jest --watch --setupFiles dotenv/config",
+    "test:timesheets:db": "jest timesheet --coverage=false --runInBand",
     "validate-docs": "echo 'Note: Install swagger-cli globally (npm install -g @apidevtools/swagger-cli) to validate OpenAPI spec' && echo 'For now, validation happens automatically when Swagger UI loads'",
     "migrate:up": "node scripts/migrate.js up",
     "migrate:down": "node scripts/migrate.js down 1",
