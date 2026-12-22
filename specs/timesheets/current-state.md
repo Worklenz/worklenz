@@ -759,3 +759,324 @@ Points to settle when building (not decided above):
 - The `reminded` event needs a unique key (timesheet or user and week, plus reminder type), so a restart cannot send twice.
 
 ## Gaps
+
+How to read this section: every "Decisions after Prompt N" section above is final and overrides the PRD. Paths are under `worklenz-backend/` or `worklenz-frontend/` unless stated. Estimates are my own, in developer days, for one person doing the step with tests. They are rough.
+
+### 1. PRD assumptions that are wrong or out of date
+| # | PRD says | What exists | Reference | What to do |
+|---|---|---|---|---|
+| 1 | Required time reuses `organizations.working_hours` (Data model) | The live column is `organizations.hours_per_day`. `working_hours` is only read by one report. | `database/sql/1_tables.sql` ~643; `controllers/schedule-v2/schedule-controller.ts` `updateSettings`; `controllers/team-lead-reports-controller.ts:121,135` | Read `hours_per_day`. Decided (Prompt 2). |
+| 2 | The capacity function in `20260114000000-capacity-calculation-function.sql` can be shared | That file is the old definition (`database/sql/migrations/`). The live one is in `database/pg-migrations/1796700001000_capacity_approved_only.js`. It takes a `team_member_id`, so it is per team, and it **subtracts** leave. A TypeScript copy of the holiday rule is in `shared/task-hours.ts:83`. | Hours and leave section | Write a new user-and-org service. Do not call the function. |
+| 3 | FR-2 subtracts approved time off from required. FR-3 counts it as reported and says it is not also subtracted. | The two lines contradict each other. | PRD FR-2, FR-3 | Decision (Prompts 0 and 2): leave counts as reported only. Drop the setting "Count time off as reported" unless you want it kept. |
+| 4 | Non-goal: "Leave requests and leave approval" | Both exist: `member_time_off.status` (pending, approved, rejected, cancelled), approve and reject routes, notifications, `TeamTimeOff.tsx`. A member's own leave starts as `pending`. | `database/pg-migrations/1796700000000_time_off_approval.js`; `controllers/schedule-v2/time-off-controller.ts:354`; `time-off-approval-controller.ts` | Use it. Only approved leave counts (Prompt 2). Pending shows greyed. |
+| 5 | The week and the deadline job run in "the org's timezone" | No organization timezone exists. Timezone is `users.timezone_id` only. | `database/sql/1_tables.sql:1741`; Hours and leave section | Decided: member timezone for weeks and deadlines, approver timezone for the digest. |
+| 6 | Admin and Owner approve "all"; fallback = all owners and admins | Roles are per team. | Roles and approvers section | Decided (Prompt 3): the Owner approves anyone; an Admin approves people who share a team where they are Admin; the fallback is the Owner plus the Admins of the person's teams. |
+| 7 | API `GET/PUT /members/:teamMemberId/settings` and `.../approvers` | `team_member_id` is per team. Timesheets are per person per org, and `timesheet_member_settings` is keyed by `user_id`. | `database/sql/1_tables.sql:1667` (`team_members`) | Key these routes by user id (and org). |
+| 8 | `timesheet_events` "feeds the existing activity log export" | The export is the **audit log**, not the activity log. Event types must be listed in `shared/audit-log-constants.ts` and in the frontend copy `worklenz-frontend/src/shared/audit-log-constants.ts`. Writes go through `logAuditEvent` in `services/audit-log.service.ts`. | `services/audit-log-export/` | Keep `timesheet_events` as its own history, and also call `logAuditEvent` for the main events. |
+| 9 | Templates in `worklenz-email-templates/`, strings "in the backend locale files" | The folder is `worklenz-backend/worklenz-email-templates/` (Pug under `email-notifications/`). There are no backend locale files for email. | `shared/email-notifications.ts`; `shared/file-constants.ts` | Decided (Prompt 5): English only in v1. |
+| 10 | Socket event `timesheet:updated` | Events are enum entries, mirrored in two files, and sent to the room `user:<id>`. | `socket.io/events.ts:149-150`; `worklenz-frontend/src/shared/socket-events.ts:149-150`; `services/time-off/time-off-notifications.service.ts` `publishTimeOffChange` | Add `TIMESHEET_UPDATED` to both enums. Copy `publishTimeOffChange`. |
+| 11 | "`time_logging` and `live_timer` sit at Pro", so the ladder is Free, Pro, Business | They are in the registry, but nothing reads them, so time logging is not gated today. | `shared/entitlements/feature-registry.ts:73-74` | Decided: gate only `timesheet_approvals` (`business({ alwaysEnforce: true })`, helper at :23). Also add the key to the frontend `LEGACY_BUSINESS_FEATURES` (`worklenz-frontend/src/utils/subscription-utils.ts:92`). |
+| 12 | Home sidebar item shown "when the feature is on" | The nav registry cannot read an org setting. It only hides by guest or by Owner/Admin. | `worklenz-frontend/src/features/navigation/nav-registry.tsx`, `resolveNavState.ts:21-22` | Decided (Prompt 4): `GET /api/v1/timesheets/me/capabilities` and `useTimesheetRole()`. |
+| 13 | Write guard in "create, update, delete and split handlers" | Six controller functions write logs (create, update, deleteById, updateTimeEntry, deleteTimeEntry, splitTimeEntry). Also timer start and stop, the Jira import, and cascade deletes. | Time logging section, "Places a week-lock check must go" | Use that list, not the PRD's four. |
+| 14 | `assertWeekEditable(userId, teamId, date)` | A log has no date column, only `created_at`. The check is per user and org, so `teamId` is not needed. | `database/sql/1_tables.sql` (`task_work_log`) | Signature `(userId, orgId, instant)`, using the week helper. |
+| 15 | `approvedOnly` in the query builder, wired into all reports including finance, "joins `timesheets` on member and week" | Only three files use the builder. Every other report has its own SQL. A per-row week join is expensive. | Reports section | Decided (Prompt 5): period range join, partial index, two phases. |
+| 16 | FR-7: cells edit "through the existing time-log APIs" | These APIs work across teams only by switching `users.active_team`, and can be refused during a manual team switch. See risk R2. | `middlewares/verify-task-access.ts:126-182`; `controllers/teams-controller.ts:120` | Decide (question 3). |
+| 17 | FR-12: forward weeks allow planned leave | The leave UI exists (`worklenz-frontend/src/components/schedule/task-timeline/TimeOffCalendar.tsx`) but a member's request is `pending` until an Owner or Admin approves it. Team Leads cannot approve leave. | `shared/team-permissions.ts`; `time-off-controller.ts:93-95` | Decide (question 4). |
+| 18 | FE-1 "Redux slice" | RTK Query is the better fit. | `worklenz-frontend/src/api/schedule/scheduleApi.ts` | Decided (Prompt 4 and the UI section). |
+| 19 | The migration is "one file" | node-pg-migrate JS files named by timestamp. The latest is `1796700003000_time_off_resolution_assignment_owner.js`, so the new one must sort after it. | `database/pg-migrations/` | Use a larger timestamp. |
+| 20 | `organization_id` is always available | `teams.organization_id` is nullable (no `NOT NULL`). A team without an org has no timesheet owner. | `database/sql/1_tables.sql:1906` | The week service returns "no timesheet" for such a team, and the migration should check for orphans. |
+| 21 | Pricing row "Business or Pro add-on" | Business only. | Prompt 0 decision 7 | Ignore the add-on text. |
+| 22 | Permissions table: Admin "Yes, all"; Team Lead reopens "within the back window" | Overridden by the roles decisions. | Decisions after Prompt 3 | Use the decisions. |
+| 23 | Reject or reopen of an approved week "inside the back window" is an open question (PRD line 314) | Not answered in any decision. | PRD Open questions | Question 2. |
+
+### 2. BRD requirements (FR 3.1.1 to 3.2.21)
+Status: **covered** (PRD has it and no decision changes it), **changed** (a decision changes it), **decide** (a question is open).
+
+| FR | BRD requirement | PRD | Status |
+|---|---|---|---|
+| 3.1.1 | "My Timesheet" in the Home sidebar for all members | FR-6 | covered. Needs the capabilities endpoint (row 12). Guests excluded (Prompt 3). |
+| 3.1.2 (a) | A "Timesheet Submission" view generated every Saturday morning | FR-1 (lazy row) | covered. The approver queue must list members **without** a row, so it is built from members, not from rows (BE-7). |
+| 3.1.2 (b) | Required, Reported, Available definitions; 40 hrs less 8 per public holiday | FR-2 to FR-4 | **changed**: target = `hours_per_day` × working days, holidays reduce required, leave counts as reported (Prompts 0 and 2). |
+| 3.1.2 (c) | Submit only when Available is exactly 0 | FR-5 | **changed, and a deviation from the BRD**: Prompt 0 lets a member submit when reported is at or below required, and blocks only above required. Strict submit (exactly the required hours) stays an org setting, default off. The client must sign off, or QA-4 against the BRD will fail. See R6 and question 1. |
+| 3.1.3 | Open status | FR-8 | covered |
+| 3.1.4 | Submitted status, Submit disabled | FR-8 to FR-10 | covered (recall is an addition) |
+| 3.1.5 | Approved status, Submit disabled | FR-11 | covered |
+| 3.1.6 | Rejected status, resubmit enabled | FR-8 | changed: banner with approver, time, reason; button says Resubmit (Prompt 0). |
+| 3.1.7 | Visible to assigned approvers | FR-15 | covered |
+| 3.1.8 | Email to the approver on submit | Notifications | covered |
+| 3.1.9 | Global admin switch for emails | `email_enabled` | changed: the org switch overrides everything (Prompt 5). |
+| 3.1.10 | Submit email text | Notifications | covered (English, Pug) |
+| 3.1.11 | Submission deadline Friday midnight | settings | changed: member timezone (Prompt 2). The PRD stores "Friday 23:59". Confirm. |
+| 3.1.12 | Member reminder after the deadline; unsubmitted shown in the approver list | FR-16, job | covered. Job per Prompt 5. |
+| 3.1.13 | Reminder email text | Notifications | covered |
+| 3.1.14 | Back 3 weeks, submit unsubmitted weeks | FR-12 | covered (setting) |
+| 3.1.15 | Forward 3 weeks, record planned leave | FR-12 | **decide**: leave starts pending (question 4). |
+| 3.2.1 | Team Lead is the mandatory approver | FR-13 | changed: two Team Leads are both mandatory, first decision wins (Prompt 3). |
+| 3.2.2 | Team Lead adds optional approvers | FR-14 | covered. `timesheet_approvers` is new. |
+| 3.2.3 | Max 3, configurable | FR-14 | covered |
+| 3.2.4 | Mandatory approver removes optional approvers | FR-14 | covered |
+| 3.2.5 | All assigned approvers see it; first decision wins; others see the update | FR-15 | covered. Needs the `version` check (409 with who decided first). |
+| 3.2.6 | Visible under "My Timesheet" | FR-16 | covered (Approvals tab) |
+| 3.2.7 | Awaiting status shown as "Submitted" | FR-8 | covered |
+| 3.2.8 | Reject stays enabled after approve | FR-18 | **decide**: window or any age (question 2). |
+| 3.2.9 | Comment box on reject | FR-17 | covered |
+| 3.2.10 and 3.2.11 | Rejection email with the reason | Notifications | changed: rejection emails always send (Prompt 5). |
+| 3.2.12 and 3.2.13 | Approver can send reminders | FR-20 | covered (once per member per day) |
+| 3.2.14 | Select a member row "from the Overview Dashboard" | FR-19 | **decide**: the PRD has no "Overview Dashboard". Question 5. |
+| 3.2.15 | Day by day, Saturday to Friday, with daily totals | FR-19 | covered. Reading other teams' entries needs a new read path (R2, R11). |
+| 3.2.16 | Reports and timesheet dashboards use only approved timesheets | Reporting impact | changed: setting, phases and scope (Prompt 5). The BRD is unconditional; the client sets it on. |
+| 3.2.17 | Approvers act before Monday midnight | settings | changed: approver timezone (Prompt 2). |
+| 3.2.18 and 3.2.19 | Reminder and digest to approvers after the deadline | job | covered (job per Prompt 5) |
+| 3.2.20 | Approvers go back 3 weeks | FR-21 | covered |
+| 3.2.21 | Exclude weeks unsubmitted, unapproved or rejected beyond the 3-week period | Reporting impact | changed (Prompt 5 decision 1). Rolling rule: a week is excluded once `week_start < current week start − back_weeks × 7 days`. State it in code and tests. |
+
+Added by the PRD but not in the BRD: recall, strict submit as a setting, individual entry panel, bulk entry, compliance report, exemptions, part-time overrides. The BRD sections beyond 3.2 (access levels, non-billable projects, master data, adoption) are out of scope (PRD line 316).
+
+### 3. Risks
+| # | Risk | Where it comes from | Mitigation and tests |
+|---|---|---|---|
+| R1 | **Dating logs by timezone.** A log has no date, only `created_at`, so the day depends on a timezone. | `controllers/task-work-log-controller.ts:111` (`buildUserTimezoneDateCondition`); Monday-based `date_trunc('week')` at :121 and :1415; `time-logs-query-builder.ts` uses the **viewer's** timezone; the browser splits overnight entries at its own midnight (`worklenz-frontend/src/utils/timeUtils.ts:95`); a user with no timezone (`timezone_missing`) falls back to UTC in the digests. | One week helper using the author's timezone and `week_start_day` (Prompt 1). Store `period_start` and `period_end` on the timesheet when the row is created (Prompt 5). Tests: log at 23:30 and 00:30 local; UTC+5:30 and UTC−8; a DST week of 167 and 169 hours; member changes timezone mid-week; no timezone set. |
+| R2 | **People in several teams.** Writes and reads are team-scoped. | The task-access middleware switches `users.active_team` to the task's team (`middlewares/verify-task-access.ts:126-182`) and refuses while a manual team switch is active (15 seconds, `controllers/teams-controller.ts:120`). `shared/task-work-log-access.ts:71` denies manage rights for a log in another team. The builder filters `p.team_id = $team` (`time-logs-query-builder.ts` `buildWhere`). Notifications are stored per `team_id`. | A grid that saves cells in two teams flips the active team on every save and can return 403. Decide question 3. Write an org-wide read path for the grid and for approvers. Tests: a user in two teams saves cells in both, the active team afterwards, and a refusal during a manual switch. |
+| R3 | **Leave stored per team.** | `member_time_off.team_member_id`; overlap check per member (`time-off-controller.ts` `findOverlap`). | Larger value per day across the person's team members (Prompt 2). Tests: same day in two teams counts once; partial 4h and a full day counts the larger; pending is not counted. Also: leave approved or cancelled **after** a week is submitted changes reported time, so snapshot required and reported on submit and on decision (PRD table) and show the difference. |
+| R4 | **Timers crossing a week boundary.** | A timer row is dated at its start (`socket.io/commands/on-task-timer-stop.ts:138`, `created_at = start_time`). It is not split at midnight or at the week end. Stop skips the backdate and project-date checks. | Lock by start date, no timer start in a locked week, submit blocked while a timer runs in that week, 409 with "save to today" on stop (Prompt 1). Tests: start Friday 23:00 and stop Saturday 02:00; a timer running when an approver decides; two devices with one timer. |
+| R5 | **Self-approval and the only admin.** | PRD Permissions: nobody approves their own week, except the only owner and admin, who is auto-approved. | Rule in `getApprovers` and `canApprove` (Roles and approvers). Event `auto_approved` with the reason. Tests: sole owner; owner plus one admin in another team; Team Lead who is also an optional approver; owner reopens their own week (question 6). |
+| R6 | **The "40 hrs or less" submit rule.** | Prompt 0 decision 3, `subState()` in the demo. | (a) A week above the required hours can never be submitted, so overtime is stuck (question 1). (b) Required can drop after submit (a holiday is added) or reported can rise (leave approved later), so a submitted week can end up over the limit. Snapshot at submit and do not recheck. (c) Compare whole seconds, not hours with decimals (7.5-hour day, 37.5 hours). (d) Zero reported with required above zero stays blocked ("Log some time first", demo). Tests: exactly equal, one second over, one second under, 7.5-hour day, holiday added after submit, strict submit on. |
+| R7 | **Write-path coverage.** A missed write path silently changes an approved week. | 13 places in the Time logging list. | One shared helper, and a test that lists every route in `routes/apis/task-work-log-api-router.ts` and expects a 409 on a locked week. |
+| R8 | **Cost on the write path.** Every log write adds a timesheet lookup. | New. | Skip the lookup when approvals are off (no extra query, tested). The unique key `(user_id, organization_id, week_start)` is the index. |
+| R9 | **Role checks.** `session.is_admin` is true for Team Leads. | `database/sql/4_functions.sql:5424` | Project rules, rule 14. Test that a Team Lead is not an admin approver. |
+| R10 | **Reports no longer match task totals** when approved-only is on. | Reports section | Label on every filtered report (Prompt 5). Reconciliation test (QA-3). |
+| R11 | **Approvers read other teams' entries.** | PRD Open questions (decided 16 Dec): approvers see all entries including other teams' projects. | A read path that skips project access checks, limited to the week detail and to approvers. Test that a non-approver cannot call it. |
+| R12 | **Notification flags per team.** `notification_settings` has one row per user and team. | `database/sql/1_tables.sql:554` | Decide the rule when building S10 (see Reports, "Points to settle"). |
+
+### 4. Corrected build plan
+Each step can be merged and tested alone. Steps run in order unless a dependency says otherwise. **Definition of done for every step:** unit and integration tests pass, feature off means no change in behaviour, loading, empty and error states, light and dark theme, i18n with `defaultValue`, `graphify update .`. Settings are read through one `getTimesheetSettings(orgId)` helper with defaults from S1, so S2 to S8 need no settings screen. Until S9, tests and developers set values in the database.
+
+| Step | Scope | PRD tasks | Depends on | Days (BE / FE) |
+|---|---|---|---|---|
+| S1 | Migration and feature key | BE-1, BE-2 | none | 2 / 0 |
+| S2 | Week service | BE-3, QA-1 | S1 | 4 / 0 |
+| S3 | Write guard | BE-5, part of QA-2 | S2 | 3 / 0 |
+| S4 | Member APIs and capabilities | BE-6 | S2, S3 | 3 / 0 |
+| S5a | My week UI: route, nav, capabilities hook, week navigator, summary cards | FE-1, FE-2 | S4 | 0 / 3 |
+| S5b | My week UI: grid and cell saves | FE-3 | S5a, S3 | 0 / 4.5 |
+| S5c | My week UI: submit, recall, rejected banner, locked states | FE-4 | S5b | 0 / 2.5 |
+| S5d | Individual entry side panel (optional) | FE-11 | S5b | 0 / 1.5 |
+| S6 | Approver resolution and approver APIs | BE-4, BE-7, BE-9 (writes), QA-2 | S4 | 5 / 0 |
+| S7 | Approvals UI | FE-5, FE-6 (queue and detail) | S6 | 0 / 4 |
+| S8 | Optional approvers | BE-8 (approvers), FE-6 (manage approvers) | S6, S7 | 1 / 2 |
+| S9 | Settings | BE-8 (settings), FE-7, FE-8 | S1 (any time after), S8 for the member table | 1.5 / 3 |
+| S10 | Notifications and events | BE-9 (audit), BE-10, BE-12, BE-15 | S6 | 4.5 / 0 |
+| S11 | `timesheet-deadlines` job | BE-11 | S10 | 2 / 0 |
+| S12 | Reports phase 1 and compliance | BE-13 (phase 1), BE-14, FE-9, QA-3 | S6 | 5.5 / 2.5 |
+| S13 | Reports phase 2 | BE-13 (phase 2) | S12 | 6 / 0.5 |
+| Deferred | Bulk entry | BE-16, FE-12 | S5b | 2 / 2.5 |
+| After | Client pass and rollout | QA-4, REL-1 to REL-3 | all above | as in the PRD |
+
+**Totals:** backend 37.5 days, frontend 22 days (59.5 days, not counting the deferred bulk entry or the optional side panel). The PRD says about 26 plus 25 (51 days), including bulk entry (BE-16 2, FE-12 2.5) and individual entry (FE-11 2.5). Without those three, the PRD is 24 plus 20 = 44 days, so the plan is about 15 days longer. The extra time is in the week service (S2, cross-team and timezone), the write guard (S3, 13 sites), approver rules (S6), the audit and notification work (S10), and reports phase 2 (S13).
+
+#### Steps and acceptance tests
+
+**S1. Migration and feature key**
+- Create `timesheet_settings` (with `week_start_day`, `approvals_enabled_at`, `email_enabled` and the other PRD columns), `timesheet_member_settings` (user and org), `timesheet_approvers` (user ids, max enforced in the service), `timesheets` (`week_start`, `period_start`, `period_end`, status, snapshots, `version`), `timesheet_events` (unique key for the reminded event), the status enum, the new `notification_settings` flags, and the partial index on `(user_id, period_start, period_end) WHERE status = 'approved'`.
+- Register `timesheet_approvals: business({ alwaysEnforce: true })` and add it to the frontend `LEGACY_BUSINESS_FEATURES`.
+- Acceptance tests:
+  1. The migration runs up and down twice with no error, and the file sorts after `1796700003000`.
+  2. Inserting two timesheets for the same user, org and week fails (unique).
+  3. `EXPLAIN` of the approved-time query uses the partial index.
+  4. A Pro session gets 403 on a gated route and a Business session gets 200. A self-hosted Business install is allowed.
+  5. A team without `organization_id` creates no row.
+  6. No existing test changes result.
+
+**S2. Week service**
+- `getUserWeekHours(userId, orgId, weekStart)` returns the week's days, `periodStart`, `periodEnd`, required, logged, leave, pending leave, reported, holidays and the exempt flag. It creates the `timesheets` row lazily and uses `week_start_day` and the member's timezone. Share the holiday rule with `shared/task-hours.ts`.
+- Acceptance tests:
+  1. Saturday to Friday week in UTC+5:30, UTC−8 and UTC; a log at 23:30 local belongs to Friday.
+  2. A DST week has 167 and 169 hours with correct boundaries.
+  3. Target = `hours_per_day` × working days (8 × 5 = 40); with one holiday 32; a holiday on a non-working day changes nothing; recurring holidays match.
+  4. A per-member override replaces the target; holidays still reduce it.
+  5. Leave in two teams on the same day counts once (larger value); partial leave counts as its hours; pending leave is not counted and is listed.
+  6. Logs from all of the person's teams in the org are counted; another org's logs are not.
+  7. A user without a timezone gets a documented fallback (UTC) and the flag is returned.
+  8. An exempt member, and a guest in every active team, return no timesheet.
+  9. A second call returns the same row (no duplicate).
+
+**S3. Write guard**
+- `assertWeekEditable(userId, orgId, instant)` called in the six controller functions, timer start and stop, and the Jira import (skips locked weeks). Cascade deletes are allowed and write a `logs_deleted` event. The 409 body has code `TIMESHEET_LOCKED`.
+- Acceptance tests:
+  1. For every write route in `task-work-log-api-router.ts` and the two timer socket commands, a Submitted week returns 409, and an Approved week returns 409 when locking is on.
+  2. Open and Rejected weeks accept writes.
+  3. Exempt members are never locked.
+  4. With approvals off, no timesheet query runs (count queries in a spy) and behaviour is unchanged.
+  5. A timer started in a locked week is refused. A timer stopped into a locked week returns 409 with a "save to today" option; choosing it saves on today's open week.
+  6. The Jira import skips entries in a locked week and reports the count.
+  7. Deleting a task writes `logs_deleted`.
+  8. The check runs before the daily-limit check.
+
+**S4. Member APIs and capabilities**
+- `GET /api/v1/timesheets/me?week=`, `POST /me/:week/submit`, `POST /me/:week/recall`, `GET /me/capabilities` returning `{ hasTimesheet, isApprover, canManageApprovers, isOrgAdmin, approvalsLocked }`. Submit enforces the rule: reported above required is blocked, zero reported with required above zero is blocked, strict submit requires exactly the required hours. Events are written in the same transaction.
+- Acceptance tests:
+  1. Submit at exactly required and below required succeed with strict off; one second above required returns 422; zero reported returns 422.
+  2. With strict on, only exactly required succeeds.
+  3. Back and forward windows: a week outside the window returns 403; forward weeks cannot be submitted.
+  4. A stale `version` returns 409.
+  5. Recall works only while Submitted; Approved cannot be recalled.
+  6. A timer running in the week blocks submit.
+  7. Guests and exempt members get `hasTimesheet: false`.
+  8. A Pro org gets `approvalsLocked: true` and the approvals routes return 403.
+  9. Capabilities are correct for a Team Lead with reports, an optional approver, an admin of one team, and the Owner.
+
+**S5a. My week UI: shell**
+- Nav item, `?tab=` tabs (My week, Approvals, Approvers, Reports), `useTimesheetRole()` (reads only the capabilities endpoint), `isTeamLead()` next to `getSessionRoleName`, week navigator limited by the window settings, Required, Reported and Available cards.
+- Acceptance tests:
+  1. The item shows for a member and for a user with a customised rail order, and not for a guest or an exempt member (the first build check from Prompt 4, decision 6).
+  2. Tabs show or hide by capability only.
+  3. The navigator shows a Saturday to Friday label and disables at the window limits.
+  4. Loading, empty and error states.
+  5. Keyboard use and an accessibility check (RTL).
+
+**S5b. My week UI: grid**
+- AntD `Table` with `InputNumber` cells, a Leave row (approved, pending greyed), holiday marks on the day header, day and week totals. Cells save through the existing time-log APIs (Prompt 4).
+- Acceptance tests:
+  1. Typing a number in an empty cell creates one log; changing it adjusts; clearing deletes.
+  2. A cell with several entries is read-only with a link to the entries.
+  3. A locked week disables the cells.
+  4. A failed save (409, daily limit, backdate) shows the error on that cell and keeps the typed value.
+  5. A task from another team saves and does not break the active team (the question 3 decision).
+  6. Totals match the S2 numbers for the same week.
+
+**S5c. My week UI: submit and states**
+- Submit with a note, the disabled state with the reason ("X of Y hrs"), Resubmit, recall, the rejected banner (approver, time, reason), read-only states, and `TIMESHEET_LOCKED` handling in the task drawer and timers.
+- Acceptance tests:
+  1. Each status shows the right button and text.
+  2. Over the limit shows why Submit is disabled.
+  3. A rejected week unlocks and shows the banner and a count on the My week tab.
+  4. A 409 from a write in the task drawer shows the locked message.
+  5. A timer started in a locked week shows the refusal.
+
+**S6. Approver resolution and approver APIs**
+- `getApprovers` and `canApprove` (Roles and approvers), `GET /approvals`, `GET /:id`, approve, reject (reason required), bulk approve (short weeks confirmed), reopen (admin, with reason), remind (once per member per day), the version check with a 409 naming who decided first, auto-approval for the only owner or admin.
+- Acceptance tests:
+  1. Nobody approves their own week.
+  2. Two Team Leads: either can decide; the second gets 409 with who and when.
+  3. No Team Lead: the Owner and the Admins of the person's teams can approve; an Admin of an unrelated team cannot.
+  4. The Owner approves anyone in the org; a Team Lead is not treated as an admin.
+  5. The queue lists members without a row after the deadline.
+  6. Reject needs a reason; bulk reject does not exist.
+  7. Bulk approve of a short week needs the confirmation flag.
+  8. Reject of an approved week follows the rule chosen in question 2.
+  9. A reminder twice on the same day returns "sent already".
+  10. A non-approver cannot read another person's week detail.
+
+**S7. Approvals UI**
+- Approvals tab modelled on `TeamTimeOff.tsx`: filter chips with counts, queue table including not-submitted rows, bulk approve, remind, week detail by day and by task (other teams included), approve, reject with reason, reopen, timeline, and a conflict banner when someone decided first.
+- Acceptance tests:
+  1. The tab shows only for approvers and opens on "pending".
+  2. Short weeks are marked clearly and bulk approve asks for confirmation.
+  3. Reject cannot be sent without a reason.
+  4. A 409 shows who decided and when, and refreshes the row.
+  5. Detail shows Saturday to Friday with daily totals and other teams' tasks.
+  6. States, theme and accessibility.
+
+**S8. Optional approvers**
+- `GET/POST/DELETE /members/:userId/approvers` (limit from settings), and the Approvers tab (Team Leads and admins; an admin only for people in shared teams).
+- Acceptance tests:
+  1. Add up to the limit; the next add returns 422.
+  2. A Team Lead manages only their reports; a member cannot manage anyone.
+  3. The subject cannot be their own optional approver (database check).
+  4. A removed approver loses access to the person's weeks at once.
+  5. Duplicates are ignored.
+
+**S9. Settings**
+- `GET/PUT /settings`, member overrides and exemptions, Admin Center > Settings > Timesheets (`AdminCenterGuard` plus a server validator), a link from My Timesheet for admins, and the locked preview on Pro.
+- Acceptance tests:
+  1. Only Owner and Admin can read or write; a Team Lead gets 403.
+  2. Validation: week start 0 to 6, windows 0 to 12, optional approvers 0 to 10, hours above 0.
+  3. Turning approvals on stores `approvals_enabled_at`.
+  4. A Pro org sees the locked preview and the PUT returns 403.
+  5. Changing the week start affects only weeks that have no row yet.
+  6. Exempt and override are applied by S2.
+
+**S10. Notifications and events**
+- In-app and email for submit, reject, approve, reopen, member reminder and approver digest (Pug, English); flags in `notification_settings`; the org email switch; the `TIMESHEET_UPDATED` socket event; audit-log events in both catalogues; analytics events.
+- Acceptance tests:
+  1. Each action creates the expected in-app row and room event.
+  2. With the org email switch off, no email is sent and in-app still is.
+  3. A muted member gets no approval or reminder email, but always gets the rejection email.
+  4. The decider is never notified of their own decision.
+  5. A failed notification never fails the request.
+  6. The audit log export contains the events.
+
+**S11. `timesheet-deadlines` job**
+- Every 15 minutes, only when `ENABLE_EMAIL_CRONJOBS` is on, under an advisory lock; sends when due and not yet sent, recorded as a `reminded` event with a unique key; member timezone for the submission deadline, approver timezone for the digest.
+- Acceptance tests:
+  1. Two overlapping runs send once (lock held).
+  2. A restart after a send does not send again (unique event).
+  3. A tick missed for an hour still sends the reminder on the next tick.
+  4. A deadline in UTC+5:30 and in UTC−8 fires at the right local time.
+  5. Exempt members, guests and approved weeks get nothing.
+  6. The digest lists only that approver's pending weeks.
+
+**S12. Reports phase 1 and compliance**
+- `shared/approved-time-filter.ts`, the setting `reports_approved_only`, the Time Logs builder and exports, members time, projects time, estimated vs actual, the overview export, Team Lead reports, the "Approved time only" label with a pending-hours count and a view-all switch, and the Timesheet compliance report.
+- Acceptance tests:
+  1. Setting off: the generated SQL for every touched report is identical to today's (snapshot test).
+  2. Setting on: totals equal the sum of approved weeks (QA-3).
+  3. Logs before `approvals_enabled_at`, exempt members and guests count as approved.
+  4. A later week without an approved timesheet is excluded after the back window and shown as pending inside it.
+  5. Live task totals, workload, Time Entries and timers are unchanged.
+  6. The label shows on every filtered report and export.
+  7. Compliance counts (on time, late, missing, approved, rejected) match fixtures and use each person's required hours, not 40.
+
+**S13. Reports phase 2**
+- Project finance, finance reports and the SQL functions listed in the Reports section, behind the same setting.
+- Acceptance tests:
+  1. Setting off: results are identical to today's for every touched query.
+  2. Setting on: finance totals use approved time only and match the S12 totals for the same range.
+  3. Each SQL function change is a reversible migration.
+  4. The label shows on the finance pages and exports.
+
+#### PRD tasks: keep, change, reuse or drop
+| Task | PRD days | Verdict | Corrected | Reuse or note |
+|---|---|---|---|---|
+| BE-1 | 1.5 | keep, bigger (adds approvals date, flags, period columns) | in S1 (2) | pattern: `1796700000000_time_off_approval.js` |
+| BE-2 | 0.5 | keep, plus the frontend key | in S1 | `feature-registry.ts:23` |
+| BE-3 | 3 | keep, bigger | S2 (4) | `shared/task-hours.ts:83`; do not call the capacity function |
+| BE-4 | 1.5 | keep, bigger (shared-team Admin rule) | S6 | `getActorContext` pattern in `time-off-controller.ts:107` |
+| BE-5 | 1.5 | keep, bigger (13 sites, timers, import) | S3 (3) | list in the Time logging section |
+| BE-6 | 2 | keep, plus capabilities | S4 (3) | |
+| BE-7 | 3 | keep, bigger (cross-team read, auto-approval) | S6 (5 with BE-4) | `publishTimeOffChange` |
+| BE-8 | 1.5 | keep | S8 (1) and S9 (1.5) | admin center settings page |
+| BE-9 | 1 | keep, split | S6 (writes) and S10 (audit log) | `logAuditEvent` |
+| BE-10 | 2 | keep, bigger (flags, org switch) | S10 (4.5 with BE-9, 12, 15) | `time-off-notifications.service.ts` |
+| BE-11 | 1.5 | keep, bigger | S11 (2) | `digest-scheduler.ts` |
+| BE-12 | 0.5 | keep | S10 | `IO.emitToRoom` |
+| BE-13 | 3 | keep, split in two phases | S12 and S13 | builder first |
+| BE-14 | 1.5 | keep | S12 | |
+| BE-15 | 0.5 | keep | S10 | |
+| BE-16 | 2 | **defer** (not in the BRD) | after S5c | |
+| FE-1 | 1 | keep, reuse | S5a | `nav-registry.tsx` |
+| FE-2 | 2 | keep, bigger (custom week navigator) | S5a (3 with FE-1) | no Saturday week picker exists |
+| FE-3 | 4 | keep, bigger | S5b (4.5) | AntD Table and InputNumber |
+| FE-4 | 1.5 | keep, bigger | S5c (2.5) | |
+| FE-5 | 2.5 | keep, reuse | S7 (4 with FE-6) | `TeamTimeOff.tsx` |
+| FE-6 | 2.5 | keep, split | S7 and S8 | reject and cancel modals |
+| FE-7 | 2.5 | keep, reuse | S9 (3) | `pages/admin-center/settings/settings.tsx`; the page is in Admin Center, not a tab (Prompt 4) |
+| FE-8 | 0.5 | keep, reuse | S9 | `FeatureUpgradePreview` |
+| FE-9 | 2 | keep, split | S12 and S13 | |
+| FE-10 | 1.5 | **drop as a step**: each step carries its own states, theme and i18n | 0 | |
+| FE-11 | 2.5 | **reuse**: most of it exists in `LogTimeModal.tsx` | S5d (1.5), optional | `components/time-entries/LogTimeModal.tsx` |
+| FE-12 | 2.5 | **defer** with BE-16 | | |
+| QA-1 | 1.5 | **fold into** S2 | 0 | |
+| QA-2 | 2 | **fold into** S3, S6, S11 | 0 | |
+| QA-3 | 1 | **fold into** S12 | 0 | |
+| QA-4, REL-1 to REL-3 | | keep, unchanged | | |
+
+### 5. Open questions (answer before coding)
+1. **Overtime.** A week with reported above required can never be submitted (Prompt 0 decision 3), and the BRD (3.1.2) is stricter still. How does a member submit a 44-hour week: allow it with a note, ask an approver to unlock it, or raise their target? Also confirm with the client that short weeks may be submitted, since the BRD says Submit is disabled unless Available is exactly 0.
+2. **Reject after approve (BRD 3.2.8, PRD open question).** Only inside the back window, or at any age? Who may do it after the window: only the Owner and Admins, by reopening?
+3. **Writing logs in another team (R2).** Keep the current behaviour (the log API switches the active team and can be refused for 15 seconds after a manual team switch), or add an org-wide time-log write path for the grid that does not change the active team?
+4. **Planned leave in forward weeks (BRD 3.1.15).** A member's leave is `pending` until an Owner or Admin approves it, and Team Leads cannot approve leave. Is that acceptable for the client, or should leave recorded from My Timesheet be approved automatically?
+5. **"Overview Dashboard" (BRD 3.2.14).** Is the Approvals tab that dashboard, or is there another screen with one row per member that the client expects?
+6. **Auto-approval.** Is a week auto-approved only when the person is the only Owner or Admin in the whole org, or also when no other Owner or Admin shares a team with them? And may an Owner or Admin reopen their own week?
+7. **Timezone gaps.** For a member with no timezone, use UTC, or ask them to set one before they can submit? If a member changes timezone mid-week, keep the stored `period_start` and `period_end` for that week?
+8. **First week.** Approvals are turned on in the middle of a week. Is that week required (partly), with logs before the switch counted as approved (Prompt 5 says yes)? Or is the first required week the next full week?
