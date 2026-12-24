@@ -180,4 +180,17 @@ describe("deserialize consuming a pending invitation", () => {
     expect(reevaluateDowngradeAfterInvitationAccepted).not.toHaveBeenCalled();
     expect(user.is_read_only).toBe(false);
   });
+
+  it("treats the member as read-only when the flag cannot be refreshed", async () => {
+    setup(1, false);
+    const query = (db.query as jest.Mock).getMockImplementation()!;
+    (db.query as jest.Mock).mockImplementation(async (sql: string) => {
+      if (sql.startsWith("SELECT is_read_only FROM team_members")) throw new Error("connection lost");
+      return query(sql);
+    });
+
+    const user = await load();
+
+    expect(user.is_read_only).toBe(true);
+  });
 });

@@ -131,6 +131,9 @@ async function loadSession(user: { id: string | null }, done: IDeserializeCallba
             );
           } catch (error) {
             log_error(error);
+            // Fail closed: the flag read earlier may be stale. Owners and admins never get here,
+            // because isRestrictedInTeam() returns for them without querying.
+            data.user.is_read_only = true;
           }
         }
 
