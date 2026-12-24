@@ -1,6 +1,10 @@
 import { NextFunction, Response } from "express";
 import { IWorkLenzRequest } from "../interfaces/worklenz-request";
+import db from "../config/db";
 import { ServerResponse } from "../models/server-response";
+import { settlePendingSeatReevaluation } from "../services/plan-downgrade-service";
+import { isSelfHostedDeployment } from "../shared/deployment-mode";
+import { log_error } from "../shared/utils";
 
 const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
@@ -47,8 +51,51 @@ export function sendReadOnlyMemberResponse(res: Response): void {
     );
 }
 
+/**
+ * Reads the member's current read-only state in a team from the database, finishing any pending
+ * seat re-evaluation first. The session and any state read earlier in the request can predate an
+ * evaluation run by this or a concurrent request. Owners and admins are never restricted.
+ */
+export async function isRestrictedInTeam(
+  userId: string,
+  teamId: string,
+  isOwner: boolean,
+  isAdmin: boolean
+): Promise<boolean> {
+  if (isOwner || isAdmin) return false;
+  await settlePendingSeatReevaluation(teamId);
+  const result = await db.query(
+    "SELECT is_read_only FROM team_members WHERE user_id = $1 AND team_id = $2 AND active = TRUE LIMIT 1",
+    [userId, teamId]
+  );
+  return result.rows[0]?.is_read_only === true;
+}
+
 function isRestrictedMember(req: IWorkLenzRequest): boolean {
   return req.user?.is_read_only === true && !req.user.owner && !req.user.is_admin;
+}
+
+/**
+ * Replaces the session's read-only flag with the current one before a write is authorized: a
+ * concurrent request may have consumed this member's invitation after the session was loaded.
+ */
+export async function refreshReadOnlyState(
+  req: IWorkLenzRequest,
+  _res: Response,
+  next: NextFunction
+): Promise<void> {
+  const user = req.user;
+  if (
+    !isSelfHostedDeployment() && isMutatingRequest(req) && !isAllowlistedPath(req) &&
+    user?.id && user.team_id && !user.owner && !user.is_admin
+  ) {
+    try {
+      user.is_read_only = await isRestrictedInTeam(user.id, user.team_id, false, false);
+    } catch (error) {
+      log_error(error);
+    }
+  }
+  next();
 }
 
 /** For routes that write although they use GET. */

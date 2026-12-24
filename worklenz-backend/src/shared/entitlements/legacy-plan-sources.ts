@@ -21,6 +21,8 @@ export interface ILegacyPlanSnapshot {
   plan_trial_end_date?: string | Date | null;
   is_ltd?: boolean | null;
   redeemed_codes_count?: number | string | null;
+  /** Sum of team_members_limit over the redeemed, non-refunded codes. */
+  ltd_users?: number | string | null;
   appsumo_business_eligible?: unknown;
   quantity?: number | string | null;
   team_member_limit_override?: unknown;
@@ -119,7 +121,9 @@ export function legacySnapshotToPlanSources(
         kind: snapshot.billing_provider === "paddle_billing" ? "paddle_billing" : "paddle_classic",
         tier: namedTier ?? "pro",
         grandfathered: snapshot.billing_provider !== "paddle_billing",
-        seats: toInt(snapshot.quantity) || undefined,
+        // Classic plans were sold at a flat price, so their rows carry quantity 1 whatever the
+        // team size. Only Paddle Billing sells seats by quantity.
+        seats: snapshot.billing_provider === "paddle_billing" ? toInt(snapshot.quantity) || undefined : undefined,
       });
       break;
     }
@@ -143,7 +147,10 @@ export function legacySnapshotToPlanSources(
     sources.push({
       kind: "appsumo_ltd",
       tier: isAppSumoBusiness ? "business" : "pro",
-      seats: redeemedCodes ? Math.min(redeemedCodes * APPSUMO_SEATS_PER_CODE, APPSUMO_MAX_SEATS) : undefined,
+      // Codes issued outside AppSumo carry their own seat count, which the invite gate honours.
+      seats: redeemedCodes
+        ? Math.max(Math.min(redeemedCodes * APPSUMO_SEATS_PER_CODE, APPSUMO_MAX_SEATS), toInt(snapshot.ltd_users))
+        : undefined,
       guests: redeemedCodes >= APPSUMO_UNLIMITED_GUEST_CODE_COUNT ? UNLIMITED : APPSUMO_LTD_GUEST_LIMIT,
       redeemedCodes,
     });

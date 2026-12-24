@@ -185,3 +185,23 @@ CREATE OR REPLACE TRIGGER tasks_task_subscriber_notify_done
     WHEN (OLD.status_id IS DISTINCT FROM NEW.status_id)
 EXECUTE FUNCTION tasks_task_subscriber_notify_done_trigger();
 -- Task status change trigger
+
+-- Record that a consumed invitation changed the organization's seat usage.
+CREATE OR REPLACE FUNCTION request_seat_reevaluation() RETURNS TRIGGER
+    LANGUAGE plpgsql SECURITY DEFINER SET search_path FROM CURRENT AS
+$$
+BEGIN
+  INSERT INTO seat_reevaluation_requests (owner_id)
+  SELECT t.user_id
+  FROM team_members tm
+  JOIN teams t ON t.id = tm.team_id
+  WHERE tm.id = OLD.team_member_id AND tm.user_id IS NOT NULL
+  ON CONFLICT (owner_id) DO UPDATE SET requested_at = CLOCK_TIMESTAMP();
+  RETURN OLD;
+END
+$$;
+
+DROP TRIGGER IF EXISTS email_invitations_request_seat_reevaluation ON email_invitations;
+CREATE TRIGGER email_invitations_request_seat_reevaluation
+    AFTER DELETE ON email_invitations
+    FOR EACH ROW EXECUTE FUNCTION request_seat_reevaluation();

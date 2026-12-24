@@ -115,4 +115,35 @@ describe('MemberOverageModal', () => {
     expect(mockOpenUpgradeForCurrentUser).toHaveBeenCalledWith('member_overage');
     expect(onClose).toHaveBeenCalled();
   });
+
+  it('keeps an edited selection when the overage is refreshed while open', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <MemberOverageModal open overage={sampleOverage} onClose={vi.fn()} />
+    );
+    await user.click(screen.getByLabelText('Alice'));
+    await user.click(screen.getByLabelText('Bob'));
+
+    const refreshed = { ...sampleOverage, members: [...sampleOverage.members] };
+    rerender(<MemberOverageModal open overage={refreshed} onClose={vi.fn()} />);
+
+    expect(screen.getByLabelText('Bob')).toBeChecked();
+    expect(screen.getByLabelText('Alice')).not.toBeChecked();
+  });
+
+  it('keeps every pick and blocks saving when the available seats drop', async () => {
+    const user = userEvent.setup();
+    const roomy = { ...sampleOverage, seatLimit: 3, retainedEmails: [] };
+    const { rerender } = render(<MemberOverageModal open overage={roomy} onClose={vi.fn()} />);
+    await user.click(screen.getByLabelText('Alice'));
+    await user.click(screen.getByLabelText('Bob'));
+
+    rerender(<MemberOverageModal open overage={{ ...roomy, seatLimit: 2 }} onClose={vi.fn()} />);
+
+    expect(screen.getByLabelText('Alice')).toBeChecked();
+    expect(screen.getByLabelText('Bob')).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Save selection' })).toBeDisabled();
+    await user.click(screen.getByLabelText('Alice'));
+    expect(screen.getByRole('button', { name: 'Save selection' })).toBeEnabled();
+  });
 });
