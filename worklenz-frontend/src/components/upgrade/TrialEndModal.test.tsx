@@ -303,4 +303,35 @@ describe('TrialLifecycleHost & 1-interruption-per-session precedence', () => {
     expect(screen.queryByText('Your plan covers 3 members, you have 4.')).not.toBeInTheDocument();
     if (banner) expect(screen.getAllByText(banner).length).toBeGreaterThan(0);
   });
+
+  it.each([
+    { name: 'keeps', teamId: 'team-1', failure: 'rejected', shown: true },
+    { name: 'drops', teamId: 'team-2', failure: 'rejected', shown: false },
+    { name: 'drops', teamId: 'team-2', failure: 'not done', shown: false },
+  ])(
+    '$name the overage when a refresh for $teamId is $failure',
+    async ({ teamId, failure, shown }) => {
+      mockIsOwnerOrAdmin.mockReturnValue(true);
+      mockGetCurrentSession.mockReturnValue({ team_id: 'team-1' });
+      mockGetMemberOverage.mockResolvedValue({
+        done: true,
+        body: {
+          isOverLimit: true,
+          seatLimit: 3,
+          activeCount: 4,
+          members: [{ name: 'Owner', email: 'owner@example.com', is_owner: true }],
+        },
+      });
+
+      render(<TrialLifecycleHost />);
+      await screen.findByLabelText('Owner');
+
+      mockGetCurrentSession.mockReturnValue({ team_id: teamId });
+      if (failure === 'rejected') mockGetMemberOverage.mockRejectedValue(new Error('offline'));
+      else mockGetMemberOverage.mockResolvedValue({ done: false });
+      await act(async () => socketHandlers['org:entitlements_updated']());
+
+      await waitFor(() => expect(Boolean(screen.queryByLabelText('Owner'))).toBe(shown));
+    }
+  );
 });

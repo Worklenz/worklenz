@@ -86,6 +86,7 @@ export const TrialLifecycleHost: React.FC<TrialLifecycleHostProps> = ({
   const [overageLoaded, setOverageLoaded] = useState(false);
   const [overageRevision, setOverageRevision] = useState(0);
   const initialFetchDoneRef = useRef(false);
+  const overageTeamIdRef = useRef<string | null>(null);
   const { socket } = useSocket();
   const [trialEndDismissed, setTrialEndDismissed] = useState(false);
   const [overageDismissed, setOverageDismissed] = useState(false);
@@ -113,15 +114,23 @@ export const TrialLifecycleHost: React.FC<TrialLifecycleHostProps> = ({
     // Only the first answer decides which popup goes first. A later refresh may change nothing,
     // which would leave a new selection pending forever.
     const settleSelection = initialFetchDoneRef.current ? () => {} : beginLifecycleSelection();
+    const teamId = currentSession.team_id;
+    // A failed refresh keeps what is on screen, including an open selection, unless it
+    // belongs to another workspace.
+    const dropForeignOverage = () => {
+      if (overageTeamIdRef.current !== teamId) setOverage(null);
+    };
     billingApiService
       .getMemberOverage()
       .then(res => {
         if (cancelled) return;
-        // A failed refresh keeps what is on screen, including an open selection.
-        if (!res.done) return;
+        if (!res.done) return dropForeignOverage();
+        overageTeamIdRef.current = teamId;
         setOverage(res.body?.isOverLimit ? res.body : null);
       })
-      .catch(() => {})
+      .catch(() => {
+        if (!cancelled) dropForeignOverage();
+      })
       .finally(() => {
         if (cancelled) return;
         initialFetchDoneRef.current = true;
