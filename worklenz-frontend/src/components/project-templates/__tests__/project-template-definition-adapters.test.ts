@@ -104,6 +104,59 @@ describe('project-template-definition-adapters', () => {
     const payload = definitionStateToPayload(state);
     expect(payload.tasks?.[0]?.status_name).toBe('To Do');
   });
+
+  it('sends a newly added template label in the save payload', () => {
+    const state = createEmptyDefinitionState('Copy of Sprint 4');
+    state.labels = [
+      { key: 'l1', name: '  Release  ', color_code: '#13c2c2' },
+      { key: 'l2', name: '   ', color_code: '#000000' },
+    ];
+
+    const payload = definitionStateToPayload(state);
+    expect(payload.labels).toEqual([{ name: 'Release', color_code: '#13c2c2' }]);
+  });
+
+  it('keeps task labels through edit and save instead of dropping them', () => {
+    const state = templateDetailToDefinitionState({
+      name: 'Bug Tracking',
+      labels: [{ name: 'Bug', color_code: '#ff0000' }],
+      tasks: [{ id: 't1', name: 'Report bug', status_name: 'To Do', labels: [{ name: 'Bug' }] }],
+    });
+
+    expect(state.tasks[0].label_names).toEqual(['Bug']);
+    expect(state.tasks[0].extras?.labels).toBeUndefined();
+
+    const payload = definitionStateToPayload(state);
+    expect(payload.labels).toEqual([{ name: 'Bug', color_code: '#ff0000' }]);
+    expect(payload.tasks?.[0]?.labels).toEqual([{ name: 'Bug' }]);
+  });
+
+  it('moves task labels to a renamed label and drops removed labels', () => {
+    const state = templateDetailToDefinitionState({
+      name: 'Bug Tracking',
+      labels: [
+        { name: 'Bug', color_code: '#ff0000' },
+        { name: 'UI', color_code: '#00ff00' },
+      ],
+      tasks: [
+        {
+          id: 't1',
+          name: 'Report bug',
+          status_name: 'To Do',
+          labels: [{ name: 'Bug' }, { name: 'UI' }],
+        },
+      ],
+    });
+
+    state.labels = [
+      { ...state.labels[0], name: 'Defect' },
+      { key: 'new', name: 'Bug', color_code: '#0000ff' },
+    ];
+
+    const payload = definitionStateToPayload(state);
+    expect(payload.labels?.map(label => label.name)).toEqual(['Defect', 'Bug']);
+    expect(payload.tasks?.[0]?.labels).toEqual([{ name: 'Defect' }]);
+  });
 });
 
 describe('template-copy-name (frontend mirror)', () => {

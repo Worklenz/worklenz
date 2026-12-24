@@ -49,6 +49,7 @@ import {
   createEmptyTask,
   templateDetailToDefinitionState,
   definitionStateToPayload,
+  TEMPLATE_LABEL_NAME_MAX_LENGTH,
 } from './project-template-definition-adapters';
 
 const { Text } = Typography;
@@ -851,6 +852,7 @@ export const ProjectTemplateDefinitionModal: React.FC<ProjectTemplateDefinitionM
                         <Flex gap={8} wrap style={{ minWidth: 0 }}>
                           <Input
                             value={label.name}
+                            maxLength={TEMPLATE_LABEL_NAME_MAX_LENGTH}
                             placeholder={t('definitionLabelName', {
                               defaultValue: 'Label name',
                             })}
