@@ -15,5 +15,6 @@
   "taskMarkedDone": "Detyra <strong>{{task}}</strong> është shënuar si e Përfunduar",
   "orgSwapped": "Organizata juaj <strong>{{previousOrganization}}</strong> u shkëmbye me <strong>{{organization}}</strong>. Tani jeni pronari i saj.",
   "teamOwnershipChanged": "Pronësia juaj për <strong>{{team}}</strong> ka ndryshuar.",
-  "mentionedInDocument": "<strong>{{user}}</strong> ju përmendi në një dokument"
+  "mentionedInDocument": "<strong>{{user}}</strong> ju përmendi në një dokument",
+  "joinRequestReceived": "<strong>{{name}}</strong> ({{email}}) kërkoi t'i bashkohet hapësirës suaj të punës"
 }

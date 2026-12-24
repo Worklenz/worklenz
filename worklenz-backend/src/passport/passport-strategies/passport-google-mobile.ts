@@ -1,3 +1,4 @@
+import { withRegistrationContext } from "../../shared/registration-context";
 import { Strategy as CustomStrategy } from "passport-custom";
 import axios from "axios";
 import { Request } from "express";
@@ -130,7 +131,7 @@ async function handleMobileGoogleAuth(req: Request, done: any) {
       try {
         const registerResult = await db.query(
           "SELECT register_google_user($1) AS user;",
-          [JSON.stringify(googleUserData)]
+          [JSON.stringify(withRegistrationContext(googleUserData))]
         );
         const { user } = registerResult.rows[0];
 

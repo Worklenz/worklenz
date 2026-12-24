@@ -82,10 +82,11 @@ export default class CapacityController extends WorklenzControllerBase {
 
         // Get organization ID and active team
         const orgQuery = `
-            SELECT o.id as organization_id, u.active_team 
-            FROM organizations o
-            JOIN users u ON o.user_id = u.id 
-            WHERE u.id = $1 
+            SELECT o.id as organization_id, u.active_team
+            FROM users u
+            JOIN teams t ON t.id = u.active_team
+            JOIN organizations o ON o.user_id = t.user_id
+            WHERE u.id = $1
             LIMIT 1`;
         const orgResult = await db.query(orgQuery, [req.user?.id]);
         
@@ -196,10 +197,11 @@ export default class CapacityController extends WorklenzControllerBase {
 
         // Get organization ID and active team
         const orgQuery = `
-            SELECT o.id as organization_id, u.active_team 
-            FROM organizations o
-            JOIN users u ON o.user_id = u.id 
-            WHERE u.id = $1 
+            SELECT o.id as organization_id, u.active_team
+            FROM users u
+            JOIN teams t ON t.id = u.active_team
+            JOIN organizations o ON o.user_id = t.user_id
+            WHERE u.id = $1
             LIMIT 1`;
         const orgResult = await db.query(orgQuery, [req.user?.id]);
         
@@ -269,10 +271,11 @@ export default class CapacityController extends WorklenzControllerBase {
 
         // Get organization ID and active team
         const orgQuery = `
-            SELECT o.id as organization_id, u.active_team 
-            FROM organizations o
-            JOIN users u ON o.user_id = u.id 
-            WHERE u.id = $1 
+            SELECT o.id as organization_id, u.active_team
+            FROM users u
+            JOIN teams t ON t.id = u.active_team
+            JOIN organizations o ON o.user_id = t.user_id
+            WHERE u.id = $1
             LIMIT 1`;
         const orgResult = await db.query(orgQuery, [req.user?.id]);
         

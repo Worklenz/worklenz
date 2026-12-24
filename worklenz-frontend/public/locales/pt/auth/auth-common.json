@@ -2,5 +2,15 @@
   "googleOneTapFailed": "Não foi possível concluir o login com o Google. Use outro método de acesso.",
   "loggingOut": "Deslogando...",
   "authenticating": "Autenticando...",
-  "gettingThingsReady": "Preparando coisas para você..."
+  "gettingThingsReady": "Preparando coisas para você...",
+  "verifyEmailBanner": "Confirme seu endereço de e-mail. Verifique sua caixa de entrada para encontrar o link de verificação.",
+  "resendVerificationEmail": "Reenviar e-mail",
+  "verificationEmailSent": "E-mail de verificação enviado.",
+  "verificationEmailSentShort": "Enviado",
+  "verificationEmailFailed": "Não foi possível enviar o e-mail de verificação.",
+  "emailVerifiedTitle": "E-mail confirmado",
+  "emailVerifiedSubtitle": "Obrigado, seu endereço de e-mail agora está verificado.",
+  "emailVerifyInvalidTitle": "Este link é inválido ou expirou",
+  "emailVerifyInvalidSubtitle": "Entre e solicite um novo e-mail de verificação.",
+  "continue": "Continuar"
 }

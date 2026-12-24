@@ -395,6 +395,14 @@ apiClient.interceptors.response.use(
       const errorData = error.response.data as any;
       const errorMessage = errorData?.message || 'Access denied';
 
+      // A user who has not created or joined a workspace yet belongs in account setup.
+      if (errorData?.body?.code === 'NEEDS_WORKSPACE') {
+        if (!window.location.pathname.startsWith('/worklenz/setup')) {
+          window.location.assign('/worklenz/setup');
+        }
+        return Promise.reject(error);
+      }
+
       // Check if this is a project or task drawer access error - don't show alert, let component handle it
       if (
         errorMessage.toLowerCase().includes('project') ||

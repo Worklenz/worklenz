@@ -8,6 +8,7 @@ import {IPassportSession} from "../interfaces/passport-session";
 import {resolveEntitlements, runShadowComparison} from "../shared/entitlements";
 import {isEnforceMode} from "../shared/entitlements/gates";
 import { getDeploymentMode, isSelfHostedDeployment } from "../shared/deployment-mode";
+import { isEmailVerificationEnabled } from "../shared/email-verification";
 import {enrichSessionWithTemplateCreateAccess} from "../shared/template-create-access";
 
 async function setLastActive(id: string) {
@@ -85,10 +86,12 @@ async function loadSession(user: { id: string | null }, done: IDeserializeCallba
         // Started now so it overlaps the queries below, and awaited before the session is returned.
         const consumingInvitation = !teamId ? clearEmailInvitations(data.user.email, data.user.team_id) : null;
         const passwordResult = await db.query(
-          "SELECT (password IS NOT NULL AND btrim(password) <> '') AS has_password FROM users WHERE id = $1;",
+          "SELECT (password IS NOT NULL AND btrim(password) <> '') AS has_password, (email_verified_at IS NOT NULL) AS email_verified FROM users WHERE id = $1;",
           [data.user.id]
         );
         data.user.has_password = passwordResult.rows[0]?.has_password === true;
+        data.user.email_verified = passwordResult.rows[0]?.email_verified === true;
+        data.user.email_verification_enabled = isEmailVerificationEnabled();
         const isFreePlan =
           data.user.subscription_type === "FREE" ||
           String(data.user.subscription_status || "").toLowerCase() === "free";

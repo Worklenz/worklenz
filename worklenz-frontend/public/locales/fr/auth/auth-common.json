@@ -2,5 +2,15 @@
   "googleOneTapFailed": "La connexion avec Google a échoué. Veuillez utiliser une autre méthode de connexion.",
   "loggingOut": "Déconnexion...",
   "authenticating": "Authentification...",
-  "gettingThingsReady": "Je prépare les choses pour vous..."
+  "gettingThingsReady": "Je prépare les choses pour vous...",
+  "verifyEmailBanner": "Veuillez confirmer votre adresse e-mail. Consultez votre boîte de réception pour le lien de vérification.",
+  "resendVerificationEmail": "Renvoyer l’e-mail",
+  "verificationEmailSent": "E-mail de vérification envoyé.",
+  "verificationEmailSentShort": "Envoyé",
+  "verificationEmailFailed": "Impossible d’envoyer l’e-mail de vérification.",
+  "emailVerifiedTitle": "E-mail confirmé",
+  "emailVerifiedSubtitle": "Merci, votre adresse e-mail est maintenant vérifiée.",
+  "emailVerifyInvalidTitle": "Ce lien est invalide ou a expiré",
+  "emailVerifyInvalidSubtitle": "Connectez-vous et demandez un nouvel e-mail de vérification.",
+  "continue": "Continuer"
 }

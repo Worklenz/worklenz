@@ -248,5 +248,18 @@
     "clientCommunication": "Qëndroj i lidhur me klientët",
     "timeTracking": "Monitoroj orët e projektit",
     "other": "Diçka tjetër"
-  }
+  },
+  "joinTeamTitle": "Kolegët tuaj janë tashmë në Worklenz",
+  "joinTeamSubtitle": "Kërkoni të bashkoheni me një hapësirë pune ekzistuese për domenin e emailit tuaj.",
+  "requestToJoin": "Kërko të bashkohesh",
+  "joinRequestPending": "Kërkesa në pritje",
+  "joinRequestSent": "Kërkesa u dërgua. Një administrator do ta shqyrtojë.",
+  "joinRequestSentHint": "Ndërkohë mund të vazhdoni duke krijuar hapësirën tuaj të punës.",
+  "joinRequestFailed": "Kërkesa nuk u dërgua dot. Ju lutemi provoni përsëri.",
+  "joinMemberCount_one": "{{count}} anëtar",
+  "joinMemberCount_other": "{{count}} anëtarë",
+  "createNewWorkspaceInstead": "Krijo një hapësirë të re pune në vend të kësaj",
+  "joinNotAvailable": "Kjo hapësirë pune nuk është e disponueshme për adresën tuaj të email-it.",
+  "joinRequestDeclined": "Kërkesa u refuzua",
+  "joinRecentlyDeclined": "Kërkesa juaj e fundit u refuzua. Mund të kërkoni përsëri pas disa ditësh."
 }
