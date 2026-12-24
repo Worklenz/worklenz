@@ -206,7 +206,8 @@ export const TrialLifecycleHost: React.FC<TrialLifecycleHostProps> = ({
             setManualOverageOpen(false);
           }}
           onSaved={retainedEmails => {
-            setOverage({ ...overage, retainedEmails });
+            // A refresh may have replaced or cleared the overage while the save was in flight.
+            setOverage(current => current && { ...current, retainedEmails });
             setOverageDismissed(true);
             setManualOverageOpen(false);
           }}

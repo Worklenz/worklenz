@@ -14,6 +14,7 @@ import { getPendingLifecycleSelection } from '@/config/appsumo-promo.config';
 const {
   mockMarkTrialEndScreenSeen,
   mockGetMemberOverage,
+  mockSelectRetainedMembers,
   mockTrackMixpanelEvent,
   mockOpenUpgradeForCurrentUser,
   mockGetCurrentSession,
@@ -21,6 +22,7 @@ const {
 } = vi.hoisted(() => ({
   mockMarkTrialEndScreenSeen: vi.fn(),
   mockGetMemberOverage: vi.fn(),
+  mockSelectRetainedMembers: vi.fn(),
   mockTrackMixpanelEvent: vi.fn(),
   mockOpenUpgradeForCurrentUser: vi.fn(),
   mockGetCurrentSession: vi.fn<() => ILocalSession | null>(),
@@ -36,7 +38,7 @@ vi.mock('@/api/admin-center/plan-trial.api.service', () => ({
 vi.mock('@/api/admin-center/billing.api.service', () => ({
   billingApiService: {
     getMemberOverage: mockGetMemberOverage,
-    selectRetainedMembers: vi.fn(),
+    selectRetainedMembers: mockSelectRetainedMembers,
   },
 }));
 
@@ -263,5 +265,42 @@ describe('TrialLifecycleHost & 1-interruption-per-session precedence', () => {
 
     await waitFor(() => expect(screen.getByLabelText('Alice')).not.toBeChecked());
   });
-});
 
+  it.each([
+    {
+      name: 'keeps newer numbers',
+      refreshed: { isOverLimit: true, seatLimit: 2, activeCount: 4 },
+      banner: 'Your plan covers 2 members, you have 4.',
+    },
+    {
+      name: 'does not restore a cleared overage',
+      refreshed: { isOverLimit: false },
+      banner: null,
+    },
+  ])('$name when a save finishes after a refresh', async ({ refreshed, banner }) => {
+    const user = userEvent.setup();
+    const members = [{ name: 'Owner', email: 'owner@example.com', is_owner: true }];
+    let finishSave: (response: { done: boolean }) => void = () => {};
+    mockSelectRetainedMembers.mockReturnValue(
+      new Promise(resolve => {
+        finishSave = resolve;
+      })
+    );
+    mockIsOwnerOrAdmin.mockReturnValue(true);
+    mockGetCurrentSession.mockReturnValue({ team_id: 'team-1' });
+    mockGetMemberOverage.mockResolvedValue({
+      done: true,
+      body: { isOverLimit: true, seatLimit: 3, activeCount: 4, members },
+    });
+
+    render(<TrialLifecycleHost />);
+    await user.click(await screen.findByRole('button', { name: 'Save selection' }));
+
+    mockGetMemberOverage.mockResolvedValue({ done: true, body: { ...refreshed, members } });
+    await act(async () => socketHandlers['org:entitlements_updated']());
+    await act(async () => finishSave({ done: true }));
+
+    expect(screen.queryByText('Your plan covers 3 members, you have 4.')).not.toBeInTheDocument();
+    if (banner) expect(screen.getAllByText(banner).length).toBeGreaterThan(0);
+  });
+});
