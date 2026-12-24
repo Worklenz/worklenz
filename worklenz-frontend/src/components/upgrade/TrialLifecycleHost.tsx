@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useAuthService } from '@/hooks/useAuth';
+import { useSocket } from '@/socket/socketContext';
 import {
   billingApiService,
   type IMemberOverageResponse,
@@ -22,12 +23,7 @@ import { MemberOverageBanner } from './MemberOverageBanner';
 import { TrialCountdownBanner } from './TrialCountdownBanner';
 import { Day13TrialModal } from './Day13TrialModal';
 
-export type LifecycleInterruption =
-  | 'trial_end'
-  | 'member_overage'
-  | 'day_13'
-  | 'appsumo'
-  | null;
+export type LifecycleInterruption = 'trial_end' | 'member_overage' | 'day_13' | 'appsumo' | null;
 
 export interface LifecycleResolutionInput {
   shouldShowTrialEnd: boolean;
@@ -88,6 +84,8 @@ export const TrialLifecycleHost: React.FC<TrialLifecycleHostProps> = ({
 
   const [overage, setOverage] = useState<IMemberOverageResponse | null>(null);
   const [overageLoaded, setOverageLoaded] = useState(false);
+  const [overageRevision, setOverageRevision] = useState(0);
+  const { socket } = useSocket();
   const [trialEndDismissed, setTrialEndDismissed] = useState(false);
   const [overageDismissed, setOverageDismissed] = useState(false);
   const [day13Dismissed, setDay13Dismissed] = useState(false);
@@ -133,7 +131,17 @@ export const TrialLifecycleHost: React.FC<TrialLifecycleHostProps> = ({
       cancelled = true;
       settleSelection();
     };
-  }, [currentSession?.team_id, isOwnerOrAdmin]);
+  }, [currentSession?.team_id, isOwnerOrAdmin, overageRevision]);
+
+  // Seat usage and limits change without a reload, e.g. when an invitee joins.
+  useEffect(() => {
+    if (!socket) return;
+    const refresh = () => setOverageRevision(revision => revision + 1);
+    socket.on('org:entitlements_updated', refresh);
+    return () => {
+      socket.off('org:entitlements_updated', refresh);
+    };
+  }, [socket]);
 
   useEffect(() => {
     if (!overageLoaded || activeInterruption !== null) return;
@@ -164,18 +172,14 @@ export const TrialLifecycleHost: React.FC<TrialLifecycleHostProps> = ({
   const showOverageModal =
     (activeInterruption === 'member_overage' && !overageDismissed) || manualOverageOpen;
   const showDay13Modal = activeInterruption === 'day_13' && !day13Dismissed;
-  const showNonBlockingOverageBanner =
-    Boolean(overage) && !showOverageModal;
+  const showNonBlockingOverageBanner = Boolean(overage) && !showOverageModal;
 
   return (
     <>
       <TrialCountdownBanner />
 
       {showNonBlockingOverageBanner && overage && (
-        <MemberOverageBanner
-          overage={overage}
-          onManageMembers={() => setManualOverageOpen(true)}
-        />
+        <MemberOverageBanner overage={overage} onManageMembers={() => setManualOverageOpen(true)} />
       )}
 
       <TrialEndModal

@@ -2,6 +2,7 @@ import { IWorkLenzRequest } from "../interfaces/worklenz-request";
 import { IWorkLenzResponse } from "../interfaces/worklenz-response";
 
 import db from "../config/db";
+import { reevaluateDowngradeAfterInvitationAccepted } from "../services/plan-downgrade-service";
 import { ServerResponse } from "../models/server-response";
 import WorklenzControllerBase from "./worklenz-controller-base";
 import HandleExceptions from "../decorators/handle-exceptions";
@@ -110,6 +111,8 @@ export default class TeamsController extends WorklenzControllerBase {
       return res.status(403).send(new ServerResponse(false, null, "Invalid or expired invitation"));
     }
 
+    await reevaluateDowngradeAfterInvitationAccepted(data.invitation.id);
+
     if (req.body.show_alert) {
       return res.status(200).send(new ServerResponse(true, data.invitation, "Team invitation accepted"));
     }
@@ -120,7 +123,7 @@ export default class TeamsController extends WorklenzControllerBase {
   public static async activate(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
     // Update the active team and its suppression deadline under the same row
     // lock, so other replicas cannot auto-switch between the two writes.
-    await db.query(
+    const activated = await db.query(
       `WITH switched AS (
          UPDATE users SET active_team = $1,
            manual_team_switch_until = clock_timestamp() + interval '15 seconds'
@@ -131,9 +134,11 @@ export default class TeamsController extends WorklenzControllerBase {
          DELETE FROM email_invitations WHERE team_id = $1 AND team_member_id IN (
            SELECT id FROM team_members WHERE team_id = $1 AND user_id = $2
          ) AND EXISTS (SELECT 1 FROM switched)
-       ) SELECT id FROM switched`,
+         RETURNING id
+       ) SELECT id, (SELECT COUNT(*) FROM removed_invitations)::INT AS removed FROM switched`,
       [req.body.id, req.user?.id ?? null]
     );
+    if (activated.rows[0]?.removed > 0) await reevaluateDowngradeAfterInvitationAccepted(req.body.id);
 
     // Refresh the user session with updated team data to ensure the new active_team
     // is immediately reflected in req.user. Without this, the session remains stale
