@@ -233,4 +233,35 @@ describe('TrialLifecycleHost & 1-interruption-per-session precedence', () => {
 
     expect(getPendingLifecycleSelection()).toBeNull();
   });
+
+  it('does not carry a member selection over to another organization', async () => {
+    const user = userEvent.setup();
+    const overageFor = (owner: string) => ({
+      done: true,
+      body: {
+        isOverLimit: true,
+        seatLimit: 2,
+        activeCount: 3,
+        retainedEmails: [],
+        members: [
+          { name: 'Owner', email: owner, is_owner: true },
+          { name: 'Alice', email: 'alice@example.com' },
+          { name: 'Bob', email: 'bob@example.com' },
+        ],
+      },
+    });
+    mockIsOwnerOrAdmin.mockReturnValue(true);
+    mockGetCurrentSession.mockReturnValue({ team_id: 'team-1' });
+    mockGetMemberOverage.mockResolvedValue(overageFor('first@example.com'));
+
+    render(<TrialLifecycleHost />);
+    await user.click(await screen.findByLabelText('Alice'));
+    expect(screen.getByLabelText('Alice')).toBeChecked();
+
+    mockGetMemberOverage.mockResolvedValue(overageFor('second@example.com'));
+    act(() => socketHandlers['org:entitlements_updated']());
+
+    await waitFor(() => expect(screen.getByLabelText('Alice')).not.toBeChecked());
+  });
 });
+

@@ -197,6 +197,8 @@ export const TrialLifecycleHost: React.FC<TrialLifecycleHostProps> = ({
 
       {overage && (
         <MemberOverageModal
+          // One draft per organization: a workspace switched in another tab must not inherit it.
+          key={overage.members.find(member => member.is_owner)?.email}
           open={showOverageModal}
           overage={overage}
           onClose={() => {

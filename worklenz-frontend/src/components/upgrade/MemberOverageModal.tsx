@@ -54,11 +54,11 @@ export const MemberOverageModal: React.FC<MemberOverageModalProps> = ({
       setSelectedEmails(savedSelection);
       return;
     }
+    // Too many picks for a smaller allowance are left for the admin to resolve: trimming them
+    // here would decide who keeps access by the order they were clicked.
     const available = new Set(nonAdminMembers.map(member => member.email));
-    setSelectedEmails(prev =>
-      prev.filter(email => available.has(email)).slice(0, selectableSeats)
-    );
-  }, [open, savedSelection, nonAdminMembers, selectableSeats]);
+    setSelectedEmails(prev => prev.filter(email => available.has(email)));
+  }, [open, savedSelection, nonAdminMembers]);
 
   useEffect(() => {
     if (open && !hasTrackedViewRef.current) {
@@ -74,6 +74,7 @@ export const MemberOverageModal: React.FC<MemberOverageModalProps> = ({
   }, [open, overage.activeCount, overage.seatLimit, trackMixpanelEvent]);
 
   const isLimitReached = selectedEmails.length >= selectableSeats;
+  const isOverSelected = selectedEmails.length > selectableSeats;
 
   const handleToggle = (email: string) => {
     hasEditedRef.current = true;
@@ -151,7 +152,10 @@ export const MemberOverageModal: React.FC<MemberOverageModalProps> = ({
               seats: selectableSeats,
             })}
           </Typography.Text>
-          <Typography.Text strong style={{ fontSize: 13, color: token.colorPrimary }}>
+          <Typography.Text
+            strong
+            style={{ fontSize: 13, color: isOverSelected ? token.colorError : token.colorPrimary }}
+          >
             {selectedEmails.length} / {selectableSeats}
           </Typography.Text>
         </Flex>
@@ -184,7 +188,7 @@ export const MemberOverageModal: React.FC<MemberOverageModalProps> = ({
         </Flex>
 
         <Flex justify="flex-end" gap={8} wrap>
-          <Button onClick={handleSave} loading={isSaving}>
+          <Button onClick={handleSave} loading={isSaving} disabled={isOverSelected}>
             {t('memberOverage.saveSelection', { defaultValue: 'Save selection' })}
           </Button>
           <Button type="primary" onClick={handleUpgrade}>
