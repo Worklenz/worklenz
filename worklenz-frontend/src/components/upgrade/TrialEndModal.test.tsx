@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ILocalSession } from '@/types/auth/local-session.types';
@@ -9,6 +9,7 @@ import {
   isTrialEndedUnseen,
   resolveLifecycleInterruption,
 } from './TrialLifecycleHost';
+import { getPendingLifecycleSelection } from '@/config/appsumo-promo.config';
 
 const {
   mockMarkTrialEndScreenSeen,
@@ -51,8 +52,21 @@ vi.mock('@/hooks/useUpgradeForCurrentUser', () => ({
   }),
 }));
 
+const { socketHandlers, mockSocket } = vi.hoisted(() => {
+  const handlers: Record<string, () => void> = {};
+  return {
+    socketHandlers: handlers,
+    mockSocket: {
+      on: (event: string, handler: () => void) => {
+        handlers[event] = handler;
+      },
+      off: () => {},
+    },
+  };
+});
+
 vi.mock('@/socket/socketContext', () => ({
-  useSocket: () => ({ socket: null }),
+  useSocket: () => ({ socket: mockSocket }),
 }));
 
 vi.mock('@/hooks/useAuth', () => ({
@@ -204,5 +218,19 @@ describe('TrialLifecycleHost & 1-interruption-per-session precedence', () => {
       expect(screen.getByText('Your plan covers 5 members, you have 7.')).toBeInTheDocument();
     });
     expect(screen.queryByText('Manage team member access')).not.toBeInTheDocument();
+  });
+
+  it('leaves no lifecycle selection pending after a refresh that changes nothing', async () => {
+    mockIsOwnerOrAdmin.mockReturnValue(true);
+    mockGetCurrentSession.mockReturnValue({ team_id: 'team-1' });
+    mockGetMemberOverage.mockResolvedValue({ done: true, body: { isOverLimit: false } });
+
+    render(<TrialLifecycleHost />);
+    await waitFor(() => expect(getPendingLifecycleSelection()).toBeNull());
+
+    act(() => socketHandlers['org:entitlements_updated']());
+    await waitFor(() => expect(mockGetMemberOverage).toHaveBeenCalledTimes(2));
+
+    expect(getPendingLifecycleSelection()).toBeNull();
   });
 });

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuthService } from '@/hooks/useAuth';
 import { useSocket } from '@/socket/socketContext';
 import {
@@ -85,6 +85,7 @@ export const TrialLifecycleHost: React.FC<TrialLifecycleHostProps> = ({
   const [overage, setOverage] = useState<IMemberOverageResponse | null>(null);
   const [overageLoaded, setOverageLoaded] = useState(false);
   const [overageRevision, setOverageRevision] = useState(0);
+  const initialFetchDoneRef = useRef(false);
   const { socket } = useSocket();
   const [trialEndDismissed, setTrialEndDismissed] = useState(false);
   const [overageDismissed, setOverageDismissed] = useState(false);
@@ -109,22 +110,22 @@ export const TrialLifecycleHost: React.FC<TrialLifecycleHostProps> = ({
     }
 
     let cancelled = false;
-    const settleSelection = beginLifecycleSelection();
+    // Only the first answer decides which popup goes first. A later refresh may change nothing,
+    // which would leave a new selection pending forever.
+    const settleSelection = initialFetchDoneRef.current ? () => {} : beginLifecycleSelection();
     billingApiService
       .getMemberOverage()
       .then(res => {
         if (cancelled) return;
-        if (res.done && res.body && res.body.isOverLimit) {
-          setOverage(res.body);
-        } else {
-          setOverage(null);
-        }
+        // A failed refresh keeps what is on screen, including an open selection.
+        if (!res.done) return;
+        setOverage(res.body?.isOverLimit ? res.body : null);
       })
-      .catch(() => {
-        if (!cancelled) setOverage(null);
-      })
+      .catch(() => {})
       .finally(() => {
-        if (!cancelled) setOverageLoaded(true);
+        if (cancelled) return;
+        initialFetchDoneRef.current = true;
+        setOverageLoaded(true);
       });
 
     return () => {
