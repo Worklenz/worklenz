@@ -99,5 +99,26 @@ describe("member overage seat count", () => {
       expect(sqls).not.toContain("COMMIT");
       expect(release).toHaveBeenCalledTimes(1);
     });
+
+    it("ignores a signup whose user did not join the requested team", async () => {
+      mockDbQuery.mockResolvedValueOnce({ rows: [] });
+      await reevaluateDowngradeAfterInvitationAccepted("team-1", "user-1");
+      expect(mockDbQuery).toHaveBeenCalledTimes(1);
+      expect(mockDbQuery.mock.calls[0][1]).toEqual(["team-1", "user-1"]);
+      expect(db.connect).not.toHaveBeenCalled();
+    });
+
+    it("keeps the pending request when the evaluation fails", async () => {
+      const clientQuery = jest.fn().mockImplementation((sql: string) =>
+        sql.includes("FROM organizations") ? Promise.reject(new Error("lock timeout")) : Promise.resolve({ rows: [] }));
+      (db.connect as jest.Mock).mockResolvedValueOnce({ query: clientQuery, release: jest.fn() });
+      mockDbQuery
+        .mockResolvedValueOnce({ rows: [{ user_id: "owner-1" }] })
+        .mockResolvedValueOnce({ rows: [{ requested_at: "2026-12-24 10:00:00+00" }] });
+
+      await reevaluateDowngradeAfterInvitationAccepted("team-1");
+
+      expect(mockDbQuery.mock.calls.some(c => String(c[0]).startsWith("DELETE"))).toBe(false);
+    });
   });
 });

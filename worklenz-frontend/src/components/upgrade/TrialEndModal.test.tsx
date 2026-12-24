@@ -51,6 +51,10 @@ vi.mock('@/hooks/useUpgradeForCurrentUser', () => ({
   }),
 }));
 
+vi.mock('@/socket/socketContext', () => ({
+  useSocket: () => ({ socket: null }),
+}));
+
 vi.mock('@/hooks/useAuth', () => ({
   useAuthService: () => ({
     getCurrentSession: mockGetCurrentSession,

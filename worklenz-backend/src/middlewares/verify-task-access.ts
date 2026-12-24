@@ -178,12 +178,12 @@ const activateTaskProjectTeam = async (
     return "suppressed";
   }
   // Consuming the invitation makes this member countable. Re-evaluate before the write is
-  // authorized, and re-check the flag, which no earlier step in this request has read.
+  // authorized. A concurrent request may have consumed it, so the flag is re-checked either way.
   if (activateResult.rows[0]?.removed > 0) {
     await reevaluateDowngradeAfterInvitationAccepted(context.projectTeamId);
-    if (isMutatingRequest(req) && await isRestrictedInTeam(userId, context.projectTeamId, context.owner, context.isAdmin)) {
-      return "read_only";
-    }
+  }
+  if (isMutatingRequest(req) && await isRestrictedInTeam(userId, context.projectTeamId, context.owner, context.isAdmin)) {
+    return "read_only";
   }
 
   if (req.user) {

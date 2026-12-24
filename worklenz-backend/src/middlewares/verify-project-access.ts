@@ -156,11 +156,13 @@ export default function verifyProjectAccess(
 
               // Consuming the invitation makes this member countable. Re-evaluate before the write
               // is authorized, and re-check the flag, which was read before that evaluation.
+              // The invitation may also have been consumed by a concurrent request, so the
+              // flag is re-checked either way.
               if (activateResult.rows[0]?.removed > 0) {
                 await reevaluateDowngradeAfterInvitationAccepted(projectTeamId);
-                if (isMutatingRequest(req) && await isRestrictedInTeam(userId, projectTeamId, !!isOwnerOfProjectTeam, !!isAdminOfProjectTeam)) {
-                  return sendReadOnlyMemberResponse(res);
-                }
+              }
+              if (isMutatingRequest(req) && await isRestrictedInTeam(userId, projectTeamId, !!isOwnerOfProjectTeam, !!isAdminOfProjectTeam)) {
+                return sendReadOnlyMemberResponse(res);
               }
 
               // Update the request user's team_id to reflect the new active team

@@ -58,6 +58,27 @@ integration('seat count against database rows', () => {
     await admin?.end();
   });
 
+  it('records a re-evaluation request only when an accepted invitation is consumed', async () => {
+    await pool.query('CREATE TABLE IF NOT EXISTS seat_reevaluation_requests(owner_id UUID PRIMARY KEY, requested_at TIMESTAMPTZ NOT NULL DEFAULT CLOCK_TIMESTAMP())');
+    let sql = '';
+    await require('../../database/pg-migrations/1796700000000_seat_reevaluation_requests').up({ sql: (s: string) => { sql = s; } });
+    await pool.query(sql);
+    const invite = async (userId: string | null) => {
+      const member = await addMember(userId);
+      await pool.query('INSERT INTO email_invitations(team_id, team_member_id) VALUES ($1, $2)', [teamId, member]);
+      await pool.query('DELETE FROM email_invitations WHERE team_member_id = $1', [member]);
+      return member;
+    };
+    const requests = async () => (await pool.query('SELECT owner_id FROM seat_reevaluation_requests')).rows;
+    const members = [await invite(null)];
+    expect(await requests()).toEqual([]);
+
+    members.push(await invite(await addUser('joined@example.com')));
+    expect(await requests()).toEqual([{ owner_id: ownerId }]);
+
+    await pool.query('DELETE FROM team_members WHERE id = ANY($1::uuid[])', [members]);
+  });
+
   it('counts accepted members and excludes pending invitees, members without an account and inactive members', async () => {
     const accepted = await addUser('accepted@example.com');
     await addMember(accepted);

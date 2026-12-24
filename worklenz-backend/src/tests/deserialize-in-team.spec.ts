@@ -17,7 +17,10 @@ jest.mock("../passport/passport-strategies/passport-google", () => ({ __esModule
 jest.mock("../passport/passport-strategies/passport-google-mobile", () => ({ __esModule: true, default: { name: "passport-google-mobile", authenticate: jest.fn() } }));
 jest.mock("../passport/passport-strategies/passport-apple-mobile", () => ({ __esModule: true, default: { name: "passport-apple-mobile", authenticate: jest.fn() } }));
 jest.mock("../passport/passport-strategies/passport-apple-web", () => ({ __esModule: true, default: { name: "passport-apple-web", authenticate: jest.fn() } }));
-jest.mock("../services/plan-downgrade-service", () => ({ reevaluateDowngradeAfterInvitationAccepted: jest.fn() }));
+jest.mock("../services/plan-downgrade-service", () => ({
+  reevaluateDowngradeAfterInvitationAccepted: jest.fn(),
+  settlePendingSeatReevaluation: jest.fn(),
+}));
 jest.mock("../shared/template-create-access", () => ({ enrichSessionWithTemplateCreateAccess: jest.fn() }));
 
 const load = (teamId?: string) =>

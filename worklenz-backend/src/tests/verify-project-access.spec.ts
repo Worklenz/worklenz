@@ -19,6 +19,7 @@ jest.mock("../shared/utils", () => ({
 }));
 jest.mock("../services/plan-downgrade-service", () => ({
   reevaluateDowngradeAfterInvitationAccepted: jest.fn().mockResolvedValue(undefined),
+  settlePendingSeatReevaluation: jest.fn().mockResolvedValue(undefined),
 }));
 jest.mock("../shared/project-role-permissions", () => ({
   checkProjectRolePermission: jest.fn().mockResolvedValue({ allowed: true }),
@@ -255,7 +256,7 @@ describe("verify-project-access middleware", () => {
     });
 
     describe("consuming an invitation during the auto team switch", () => {
-      const runSwitch = async (isReadOnlyAfterReevaluation: boolean) => {
+      const runSwitch = async (isReadOnlyAfterReevaluation: boolean, removed = 1) => {
         const req = createMockRequest({
           method: "PUT",
           user: { id: "u-1", team_id: "t-1" },
@@ -277,7 +278,7 @@ describe("verify-project-access middleware", () => {
           if (text.includes("INNER JOIN roles")) {
             return createQueryResult([{ id: "tm-2", is_read_only: false, owner: false, admin_role: false }]);
           }
-          if (text.includes("removed_invitations")) return createQueryResult([{ id: "u-1", removed: 1 }]);
+          if (text.includes("removed_invitations")) return createQueryResult([{ id: "u-1", removed }]);
           return createQueryResult([{ "?column?": 1 }]);
         });
 
@@ -299,6 +300,14 @@ describe("verify-project-access middleware", () => {
 
         expect(order).toEqual(["reevaluated"]);
         expect(next).toHaveBeenCalled();
+      });
+
+      it("re-checks the flag when a concurrent request consumed the invitation", async () => {
+        const { res, next, order } = await runSwitch(true, 0);
+
+        expect(order).toEqual([]);
+        expect(res.statusCode).toBe(403);
+        expect(next).not.toHaveBeenCalled();
       });
     });
 

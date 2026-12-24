@@ -74,7 +74,7 @@ async function handleGoogleLogin(req: Request, _accessToken: string, _refreshTok
     const [data] = result2.rows;
 
     // An invited signup consumes the invitation inside register_google_user.
-    if (body.team) await reevaluateDowngradeAfterInvitationAccepted(body.team);
+    if (body.team) await reevaluateDowngradeAfterInvitationAccepted(body.team, data.user.id);
     sendWelcomeEmail(data.user.email, body.displayName);
     return done(null, data.user, { message: "User successfully logged in" });
   } catch (error: any) {

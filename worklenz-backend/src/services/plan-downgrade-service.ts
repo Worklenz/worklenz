@@ -351,20 +351,84 @@ async function evaluateWithinDeadline(ownerId: string, reason: string): Promise<
 }
 
 /**
+ * When the owner's re-evaluation was requested, or null when none is pending. A database trigger
+ * records the request in the transaction that consumes an invitation.
+ */
+async function getPendingReevaluation(ownerId: string): Promise<string | null> {
+  try {
+    const result = await db.query(
+      "SELECT requested_at::TEXT AS requested_at FROM seat_reevaluation_requests WHERE owner_id = $1",
+      [ownerId]
+    );
+    return result.rows[0]?.requested_at ?? null;
+  } catch (error) {
+    log_error(error);
+    return null;
+  }
+}
+
+/**
+ * Evaluates the owner's seats and clears the pending request. A failed evaluation leaves the
+ * request in place to be retried. Never throws.
+ */
+export async function settleSeatReevaluation(ownerId: string, reason: string): Promise<void> {
+  try {
+    const requestedAt = await getPendingReevaluation(ownerId);
+    const result = await evaluateWithinDeadline(ownerId, reason);
+    if (requestedAt) {
+      // A request recorded while this ran has a newer time and is kept.
+      await db.query(
+        "DELETE FROM seat_reevaluation_requests WHERE owner_id = $1 AND requested_at = $2::TIMESTAMPTZ",
+        [ownerId, requestedAt]
+      );
+    }
+    if (result.overLimit || result.membersChanged) {
+      await emitOrgEntitlementsUpdated(ownerId, reason);
+    }
+  } catch (error) {
+    log_error(error);
+  }
+}
+
+/** Finishes a re-evaluation that is still pending for the organization owning this team. */
+export async function settlePendingSeatReevaluation(teamId: string): Promise<void> {
+  try {
+    const pending = await db.query(
+      `SELECT q.owner_id FROM seat_reevaluation_requests q
+       JOIN teams t ON t.user_id = q.owner_id
+       WHERE t.id = $1`,
+      [teamId]
+    );
+    const ownerId: string | undefined = pending.rows[0]?.owner_id;
+    if (ownerId) await settleSeatReevaluation(ownerId, "invitation_accepted");
+  } catch (error) {
+    log_error(error);
+  }
+}
+
+/**
  * Re-evaluates the owning organization's seat usage after a pending invitation was accepted.
  * Pending invitations do not use a seat, so acceptance is the moment the count can pass the limit.
+ * Signup passes the new user, because its team id comes from the request: nothing happens unless
+ * that user became a member of the team.
  * Never throws: it runs after the acceptance has already succeeded.
  */
-export async function reevaluateDowngradeAfterInvitationAccepted(teamId: string | null | undefined): Promise<void> {
+export async function reevaluateDowngradeAfterInvitationAccepted(
+  teamId: string | null | undefined,
+  joinedUserId?: string
+): Promise<void> {
   if (!teamId) return;
   try {
-    const owner = await db.query("SELECT user_id FROM teams WHERE id = $1", [teamId]);
+    const owner = joinedUserId === undefined
+      ? await db.query("SELECT user_id FROM teams WHERE id = $1", [teamId])
+      : await db.query(
+          `SELECT t.user_id FROM teams t
+           JOIN team_members tm ON tm.team_id = t.id
+           WHERE t.id = $1 AND tm.user_id = $2`,
+          [teamId, joinedUserId]
+        );
     const ownerId: string | undefined = owner.rows[0]?.user_id;
-    if (!ownerId) return;
-    const result = await evaluateWithinDeadline(ownerId, "invitation_accepted");
-    if (result.overLimit || result.membersChanged) {
-      await emitOrgEntitlementsUpdated(ownerId, "invitation_accepted");
-    }
+    if (ownerId) await settleSeatReevaluation(ownerId, "invitation_accepted");
   } catch (error) {
     log_error(error);
   }
