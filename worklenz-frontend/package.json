@@ -75,7 +75,7 @@
     "lucide-react": "^1.14.0",
     "mixpanel-browser": "^2.56.0",
     "nanoid": "^5.1.5",
-    "papaparse": "^5.5.3",
+    "papaparse": "^5.7.1",
     "re-resizable": "^6.10.3",
     "react": "^19.2.0",
     "react-chartjs-2": "^5.2.0",
