@@ -63,10 +63,56 @@ function needsFallback(text: unknown): boolean {
   return typeof text === 'string' && NEEDS_FALLBACK.test(text);
 }
 
+/** Splits text into stretches that can each be drawn with a single face. */
+function toFontRuns(text: string): { text: string; fallback: boolean }[] {
+  const runs: { text: string; fallback: boolean }[] = [];
+  for (const char of text) {
+    const fallback = NEEDS_FALLBACK.test(char);
+    const last = runs[runs.length - 1];
+    if (last && last.fallback === fallback) last.text += char;
+    else runs.push({ text: char, fallback });
+  }
+  return runs;
+}
+
+/**
+ * Greedy wrapping for mixed-script text: breaks at spaces and around any fallback (CJK)
+ * character, and splits a word only when it is wider than the line.
+ */
+function wrapText(text: string, maxWidth: number, measure: (value: string) => number): string[] {
+  const lines: string[] = [];
+  for (const paragraph of text.split(/\r?\n/)) {
+    const tokens: string[] = [];
+    for (const run of toFontRuns(paragraph)) {
+      tokens.push(...(run.fallback ? Array.from(run.text) : run.text.split(/( +)/).filter(Boolean)));
+    }
+    let line = '';
+    const breakLine = () => {
+      lines.push(line.trimEnd());
+      line = '';
+    };
+    for (const token of tokens) {
+      if (measure((line + token).trimEnd()) <= maxWidth) {
+        line += token;
+        continue;
+      }
+      if (line.trim()) breakLine();
+      if (!token.trim()) continue;
+      for (const char of token) {
+        if (line && measure(line + char) > maxWidth) breakLine();
+        line += char;
+      }
+    }
+    breakLine();
+  }
+  return lines;
+}
+
 /**
  * Register fonts on the jsPDF instance and make text calls pick the right face
- * per string: Liberation Sans normally, DroidSansFallback when the string
- * contains glyphs Liberation lacks (CJK etc.).
+ * per run of characters: Liberation Sans normally, DroidSansFallback for glyphs
+ * Liberation lacks (CJK etc.). A whole mixed string must never be drawn with the
+ * fallback, which cannot render its Latin letters or digits.
  */
 export async function registerAnalyticsPdfFont(doc: jsPDF): Promise<string> {
   const [regular, bold, fallback] = await Promise.all([
@@ -84,9 +130,13 @@ export async function registerAnalyticsPdfFont(doc: jsPDF): Promise<string> {
   doc.addFont(FONT_SOURCES.fallback.file, FALLBACK_FONT_FAMILY, 'bold');
   doc.setFont(ANALYTICS_PDF_FONT_FAMILY, 'normal');
 
-  // Run `fn` with the fallback face active when `text` needs it, then restore.
-  const withFace = <T>(text: unknown, fn: () => T): T => {
-    if (!needsFallback(text)) return fn();
+  const originalText = doc.text.bind(doc);
+  const originalWidth = doc.getTextWidth.bind(doc);
+  const originalSplit = doc.splitTextToSize.bind(doc);
+
+  // Run `fn` with the face a run needs active, then restore.
+  const withFace = <T>(fallbackFace: boolean, fn: () => T): T => {
+    if (!fallbackFace) return fn();
     const current = doc.getFont();
     doc.setFont(FALLBACK_FONT_FAMILY, current.fontStyle === 'bold' ? 'bold' : 'normal');
     try {
@@ -96,19 +146,41 @@ export async function registerAnalyticsPdfFont(doc: jsPDF): Promise<string> {
     }
   };
 
-  const originalText = doc.text.bind(doc);
-  const originalWidth = doc.getTextWidth.bind(doc);
-  const originalSplit = doc.splitTextToSize.bind(doc);
+  const measure = (text: string): number =>
+    toFontRuns(text).reduce(
+      (width, run) => width + withFace(run.fallback, () => originalWidth(run.text)),
+      0
+    );
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  (doc as any).text = (text: unknown, ...rest: unknown[]) =>
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    withFace(text, () => (originalText as any)(text, ...rest));
+  (doc as any).text = (text: unknown, x: number, y: number, options?: any, ...rest: unknown[]) => {
+    if (!needsFallback(text)) {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      return (originalText as any)(text, x, y, options, ...rest);
+    }
+    const { align, maxWidth, ...runOptions } = options ?? {};
+    const lines = (Array.isArray(text) ? text : [text]).flatMap(line =>
+      maxWidth ? wrapText(String(line), maxWidth, measure) : [String(line)]
+    );
+    const lineHeight = (doc.getFontSize() * doc.getLineHeightFactor()) / doc.internal.scaleFactor;
+    lines.forEach((line, index) => {
+      const shift = align === 'right' ? 1 : align === 'center' ? 0.5 : 0;
+      let cursorX = x - measure(line) * shift;
+      for (const run of toFontRuns(line)) {
+        withFace(run.fallback, () => {
+          originalText(run.text, cursorX, y + index * lineHeight, runOptions);
+          cursorX += originalWidth(run.text);
+        });
+      }
+    });
+    return doc;
+  };
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  (doc as any).getTextWidth = (text: string) => withFace(text, () => originalWidth(text));
+  (doc as any).getTextWidth = (text: string) =>
+    needsFallback(text) ? measure(text) : originalWidth(text);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   (doc as any).splitTextToSize = (text: string, maxlen: number, options?: any) =>
-    withFace(text, () => originalSplit(text, maxlen, options));
+    needsFallback(text) ? wrapText(text, maxlen, measure) : originalSplit(text, maxlen, options);
 
   return ANALYTICS_PDF_FONT_FAMILY;
 }
