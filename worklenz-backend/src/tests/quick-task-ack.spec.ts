@@ -5,6 +5,8 @@ import { verifyNonGuestProjectAccessSocket } from '../socket.io/authorization';
 import { createQuickTaskRecord } from '../shared/create-quick-task-record';
 import TasksControllerV2 from '../controllers/tasks-controller-v2';
 import { getLoggedInUserIdFromSocket } from '../socket.io/util';
+import db from '../config/db';
+import * as auditLogService from '../services/audit-log.service';
 
 jest.mock('../socket.io/authorization', () => ({
   verifyNonGuestProjectAccessSocket: jest.fn(),
@@ -102,6 +104,29 @@ describe('quick task responses', () => {
       SocketEvents.QUICK_TASK.toString(),
       expect.objectContaining({ id: 'task-1' })
     );
+  });
+
+  it('records task_created against the quick task project scope', async () => {
+    const audit = jest.spyOn(auditLogService, 'logAuditEvent').mockImplementation(() => undefined);
+    (db.query as jest.Mock).mockResolvedValueOnce({
+      rows: [{ organization_id: 'target-org', team_id: 'target-team', actor_name: 'User One' }],
+    });
+    mockCreateQuickTask.mockResolvedValue({
+      rows: [{ task: { id: 'task-1', name: 'New task', project_id: 'project-1' } }],
+    } as never);
+
+    await on_quick_task(
+      {} as Server,
+      { emit: jest.fn() } as unknown as Socket,
+      JSON.stringify({ name: 'New task', project_id: 'project-1' })
+    );
+
+    expect(audit).toHaveBeenCalledWith(expect.objectContaining({
+      organizationId: 'target-org',
+      teamId: 'target-team',
+      eventType: 'task_created',
+    }));
+    audit.mockRestore();
   });
 
   it('acks permission failures without emitting when acknowledgement is provided', async () => {

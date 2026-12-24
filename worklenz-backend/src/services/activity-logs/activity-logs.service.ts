@@ -7,6 +7,29 @@ import {
 import { log_error } from "../../shared/utils";
 import moment from "moment";
 import { getLoggedInUserIdFromSocket } from "../../socket.io/util";
+import { mirrorTaskFieldChangeToAuditLog, mirrorTimeLogToAuditLog } from "./task-field-audit.service";
+
+const pendingAuditMirrors = new WeakMap<object, IActivityLog[]>();
+
+function dispatchAuditMirror(activityLog: IActivityLog) {
+  if (activityLog.attribute_type === IActivityLogAttributeTypes.TIME_LOG) {
+    mirrorTimeLogToAuditLog(activityLog);
+  } else {
+    mirrorTaskFieldChangeToAuditLog(activityLog);
+  }
+}
+
+/** Call right after the caller's transaction COMMITs to dispatch the deferred audit events. */
+export function flushPendingAuditMirrors(client: object) {
+  const pending = pendingAuditMirrors.get(client);
+  pendingAuditMirrors.delete(client);
+  pending?.forEach(dispatchAuditMirror);
+}
+
+/** Call when the caller's transaction ROLLBACKs to drop the deferred audit events. */
+export function discardPendingAuditMirrors(client: object) {
+  pendingAuditMirrors.delete(client);
+}
 
 export async function insertToActivityLogs(activityLog: IActivityLog) {
   try {
@@ -48,6 +71,18 @@ export async function insertToActivityLogs(activityLog: IActivityLog) {
       next_string,
       project_id,
     ]);
+
+    // Additive: mirrors Task Drawer field edits and time log entries into the workspace Audit
+    // Log (ticket 1121). Fire-and-forget and error-isolated — never affects this write or its
+    // caller. Inside a caller transaction the mirror is deferred until the caller commits
+    // (flushPendingAuditMirrors) so rolled-back work never reaches the Audit Log.
+    if (client) {
+      const pending = pendingAuditMirrors.get(client) ?? [];
+      pending.push(activityLog);
+      pendingAuditMirrors.set(client, pending);
+    } else {
+      dispatchAuditMirror(activityLog);
+    }
   } catch (e) {
     log_error(e);
     // When participating in a caller transaction, fail the whole unit of work.
