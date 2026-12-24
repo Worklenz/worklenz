@@ -90,10 +90,12 @@ async function getOrgPlanSnapshot(
        lus.billing_provider,
        lus.quantity::INT AS quantity,
        ltd.redeemed_codes_count,
+       ltd.ltd_users,
        (ltd.redeemed_codes_count > 0) AS is_ltd
      FROM organizations o
      CROSS JOIN LATERAL (
-       SELECT COUNT(*)::INT AS redeemed_codes_count
+       SELECT COUNT(*)::INT AS redeemed_codes_count,
+              SUM(team_members_limit)::INT AS ltd_users
        FROM licensing_coupon_codes
        WHERE redeemed_by = o.user_id
          AND is_redeemed IS TRUE
@@ -150,6 +152,7 @@ async function getOrgPlanSnapshot(
       plan_trial_end_date: row.plan_trial_end_date,
       is_ltd: row.is_ltd,
       redeemed_codes_count: row.redeemed_codes_count,
+      ltd_users: row.ltd_users,
       appsumo_business_eligible: row.is_ltd && row.redeemed_codes_count >= 5,
       quantity: row.quantity,
       billing_provider: row.billing_provider,
