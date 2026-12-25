@@ -226,6 +226,14 @@
           "See what is hidden from that user",
           "Check what each role can do"
         ]
+      },
+      "inbox": {
+        "description": "Vea cada aprobación, solicitud de cambio, mensaje y presupuesto pendiente de usted o de su cliente.",
+        "features": [
+          "Todo lo que le espera en una lista",
+          "Vea lo que está pendiente del cliente",
+          "Actúe sin salir de la página"
+        ]
       }
     },
     "docs": {

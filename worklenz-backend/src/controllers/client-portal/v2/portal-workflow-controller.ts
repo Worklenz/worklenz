@@ -32,9 +32,8 @@ import {
   getContextOptions,
   getMentionOptions,
   getMemberMentionOptions,
-  getThread,
   listThreads,
-  markThreadRead,
+  openThread,
   postStaffMessage,
   startThread,
   toggleStaffMessageReaction,
@@ -231,8 +230,7 @@ export default class PortalWorkflowController {
   static thread = portalHandler("Failed to load the discussion", async (req, res) => {
     const { teamId, userId } = staffContext(req);
     const threadId = uuidParam(req, "threadId");
-    await markThreadRead(db, teamId, userId, threadId);
-    ok(res, await getThread(db, teamId, userId, threadId));
+    ok(res, await openThread(db, teamId, userId, threadId));
   });
 
   static startThread = portalHandler("Failed to start the discussion", async (req, res) => {

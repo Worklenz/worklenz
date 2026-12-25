@@ -40,5 +40,7 @@
   "offline": "Desconectado",
   "away": "Ausente",
   "busy": "Ocupado",
-  "status": "Estado"
+  "status": "Estado",
+  "inbox": "Bandeja de entrada",
+  "portalSettingsNav": "Portal del\ncliente"
 }

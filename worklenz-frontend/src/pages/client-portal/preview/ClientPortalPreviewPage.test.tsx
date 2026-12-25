@@ -20,6 +20,7 @@ const activeUser: PreviewUser = {
 const state = vi.hoisted(() => ({
   getBranding: vi.fn(),
   dispatch: vi.fn(),
+  search: '',
   usersBody: {
     users: [] as PreviewUser[],
     has_client_users: true,
@@ -32,7 +33,7 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 
-vi.mock('react-router-dom', () => ({ useSearchParams: () => [new URLSearchParams()] }));
+vi.mock('react-router-dom', () => ({ useSearchParams: () => [new URLSearchParams(state.search)] }));
 
 vi.mock('@/api/settings/profile/profile-settings.api.service', () => ({
   profileSettingsApiService: { getClientPortalSettings: () => state.getBranding() },
@@ -179,6 +180,62 @@ describe('ClientPortalPreviewPage users', () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Add client' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Add client user' })).not.toBeInTheDocument();
+  });
+});
+
+describe('ClientPortalPreviewPage scoped to a client', () => {
+  const otherUser: PreviewUser = {
+    ...activeUser,
+    id: 'user-2',
+    name: 'Other Person',
+    organization_id: 'client-2',
+    organization_name: 'Other organization',
+    status: 'invited',
+  };
+
+  afterEach(() => {
+    state.search = '';
+  });
+
+  it("picks that client's person rather than the first in the list", () => {
+    state.search = 'client=client-2';
+    state.usersBody = { users: [activeUser, otherUser], has_client_users: true };
+    state.getBranding.mockResolvedValue({ done: true, body: { portal_theme: 'light' } });
+    renderPreview('light');
+
+    expect(screen.getByText('Pending invite')).toBeInTheDocument();
+    expect(screen.getByText('Other organization')).toBeInTheDocument();
+  });
+
+  it('forgets a hand-picked client when the link moves to another one', async () => {
+    const user = userEvent.setup();
+    const thirdUser = { ...activeUser, id: 'user-3', organization_id: 'client-3', organization_name: 'Third organization' };
+    state.search = 'client=client-1';
+    state.usersBody = { users: [activeUser, otherUser, thirdUser], has_client_users: true };
+    state.getBranding.mockResolvedValue({ done: true, body: { portal_theme: 'light' } });
+    const page = render(<ClientPortalPreviewPage />);
+    await user.click(screen.getAllByRole('combobox')[0]);
+    await user.click(await screen.findByTitle('Other organization'));
+    expect(screen.getByText('Pending invite')).toBeInTheDocument();
+
+    state.search = 'client=client-3';
+    page.rerender(<ClientPortalPreviewPage />);
+    expect(screen.getByText('Third organization')).toBeInTheDocument();
+    expect(screen.queryByText('Pending invite')).not.toBeInTheDocument();
+  });
+
+  it('shows no other client when that one has nobody to preview', () => {
+    state.search = 'client=client-3';
+    state.usersBody = { users: [activeUser], has_client_users: true };
+    state.getBranding.mockResolvedValue({ done: true, body: { portal_theme: 'light' } });
+    renderPreview('light');
+
+    expect(
+      screen.getByText('No client users with a project yet. Invite a user and assign a project to preview the portal.')
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId('portal-card')).not.toBeInTheDocument();
+    expect(screen.queryByText('Client organization')).not.toBeInTheDocument();
+    expect(screen.queryByText('Hidden from this view')).not.toBeInTheDocument();
   });
 });
 

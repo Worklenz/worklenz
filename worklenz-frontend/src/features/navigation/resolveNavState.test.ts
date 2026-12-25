@@ -36,19 +36,7 @@ describe('client portal navigation', () => {
     );
 
   // Client Portal v2 order. Services, Requests, Chats and Ticketing are retired and no longer listed.
-  const V2_ORDER = [
-    'overview',
-    'clients',
-    'projects',
-    'approvals',
-    'change-requests',
-    'discussions',
-    'quotes',
-    'invoices',
-    'audit-log',
-    'settings',
-    'preview',
-  ];
+  const V2_ORDER = ['clients', 'inbox', 'quotes', 'invoices', 'settings', 'audit-log'];
   const RETIRED_V1_KEYS = ['requests', 'services', 'chats', 'ticketing'];
   const DEFAULT_ORDER = V2_ORDER;
 
@@ -88,7 +76,7 @@ describe('client portal navigation', () => {
       order: { 'client-portal': { '': ['invoices', 'clients'] } },
       // Include every surface with an ORDER_VERSIONS entry so a new surface bump
       // elsewhere does not fail this regression.
-      orderVersions: { 'client-portal': 3, reporting: 1 },
+      orderVersions: { 'client-portal': 4, reporting: 1 },
     };
 
     const { state, changed } = applyOrderResets(saved);

@@ -40,5 +40,7 @@
   "offline": "Offline",
   "away": "Assente",
   "busy": "Occupato",
-  "status": "Stato"
+  "status": "Stato",
+  "inbox": "Posta in arrivo",
+  "portalSettingsNav": "Portale\nclienti"
 }

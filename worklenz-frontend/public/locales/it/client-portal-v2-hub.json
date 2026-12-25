@@ -1,0 +1,192 @@
+{
+  "retry": "Riprova",
+  "breadcrumb": {
+    "clients": "Clienti"
+  },
+  "errors": {
+    "notFoundTitle": "Cliente non trovato",
+    "loadTitle": "Impossibile caricare questo cliente",
+    "notFoundDescription": "Potrebbe essere stato rimosso oppure il link è errato.",
+    "loadDescription": "Riprova.",
+    "backToClients": "Torna ai clienti"
+  },
+  "tabs": {
+    "overview": "Panoramica",
+    "projects": "Progetti",
+    "approvals": "Approvazioni",
+    "changeRequests": "Richieste di modifica",
+    "quotes": "Preventivi e fatture",
+    "people": "Persone",
+    "activity": "Attività"
+  },
+  "newProject": {
+    "linked": "Progetto creato per {{name}}. Impostalo su «Visualizza» per condividerlo.",
+    "linkFailed": "Il progetto è stato creato ma non è stato possibile aggiungerlo a questo cliente. Usa «Assegna progetto» nella scheda Progetti."
+  },
+  "header": {
+    "primaryContact": "Contatto principale: {{name}}",
+    "noContact": "Nessun contatto principale",
+    "message": "Messaggio",
+    "messageDisabled": "Nessuno di questo cliente può ancora accedere.",
+    "preview": "Anteprima come cliente",
+    "previewDisabled": "Invita qualcuno e condividi un progetto per vedere l’anteprima del suo portale.",
+    "edit": "Modifica cliente",
+    "reactivate": "Riattiva cliente",
+    "deactivate": "Disattiva cliente",
+    "delete": "Elimina cliente",
+    "actionsLabel": "Azioni cliente"
+  },
+  "owner": {
+    "label": "Responsabile account",
+    "saved": "Responsabile account aggiornato.",
+    "failed": "Impossibile cambiare il responsabile account.",
+    "loadFailed": "Impossibile caricare.",
+    "none": "Non assegnato",
+    "inactiveName": "{{name}} (inattivo)"
+  },
+  "newMenu": {
+    "button": "Nuovo",
+    "heading": "Nuovo per {{name}}",
+    "project": "Progetto",
+    "projectHint": "Avvia un progetto per questo cliente",
+    "quote": "Preventivo",
+    "quoteHint": "Quota un nuovo lavoro",
+    "invoice": "Fattura",
+    "invoiceHint": "Fattura a questo cliente",
+    "approval": "Richiesta di approvazione",
+    "approvalHint": "Chiedi al cliente di approvare un file o una milestone",
+    "person": "Persona",
+    "personHint": "Aggiungi qualcuno e dagli accesso al portale"
+  },
+  "figures": {
+    "error": "Impossibile caricare i dati principali.",
+    "activeProjects": "Progetti attivi",
+    "hoursThisMonth": "Ore questo mese",
+    "hours": "{{value}} h",
+    "openQuotes": "Preventivi aperti",
+    "outstanding": "Da incassare",
+    "overdueSince": "Scaduto dal {{date}}"
+  },
+  "waiting": {
+    "you": "In attesa di te",
+    "client": "In attesa del cliente",
+    "youEmpty": "Non c’è nulla in attesa di te per {{name}}.",
+    "clientEmpty": "Non c’è nulla in attesa di {{name}}.",
+    "openInbox": "Apri la posta in arrivo",
+    "error": "Impossibile caricare gli elementi in attesa.",
+    "more": "Altri {{count}} nella posta in arrivo",
+    "type": {
+      "approval": "Approvazione",
+      "change_request": "Richiesta di modifica",
+      "message": "Messaggio",
+      "quote": "Preventivo"
+    },
+    "reason": {
+      "needs_estimate": "Serve la tua stima",
+      "needs_review": "Da esaminare",
+      "changes_requested": "Modifiche richieste",
+      "ready_to_convert": "Pronto da trasformare in attività",
+      "unread_message": "Messaggio non letto",
+      "awaiting_decision": "In attesa di una decisione",
+      "awaiting_estimate_approval": "In attesa di approvazione della stima",
+      "awaiting_information": "In attesa di informazioni",
+      "awaiting_reply": "In attesa di risposta",
+      "quote_sent": "Preventivo inviato"
+    }
+  },
+  "projectsSummary": {
+    "title": "Progetti",
+    "all": "Tutti i progetti",
+    "error": "Impossibile caricare i progetti.",
+    "next": "Prossimo: {{name}}, {{date}}",
+    "visible": "Visibile nel portale",
+    "hidden": "Nascosto nel portale"
+  },
+  "recent": {
+    "title": "Attività recente",
+    "all": "Tutte le attività",
+    "error": "Impossibile caricare l’attività recente.",
+    "empty": "Ancora nessuna attività."
+  },
+  "portal": {
+    "title": "Portale clienti",
+    "counts": "Attivi: {{active}} · Invitati: {{invited}} · Disattivati: {{deactivated}}",
+    "sharedProjects": "Progetti condivisi nel portale: {{count}}",
+    "inviteExpired": "L’invito di {{name}} è scaduto",
+    "inviteExpiredAsked": "L’invito di {{name}} è scaduto ed è stato richiesto un nuovo link",
+    "review": "Controlla",
+    "peopleError": "Impossibile caricare le persone.",
+    "noPeople": "Nessuno ha ancora accesso. Invita qualcuno per iniziare.",
+    "managePeople": "Gestisci persone",
+    "invite": "Invita qualcuno",
+    "preview": "Anteprima portale",
+    "settings": "Impostazioni portale"
+  },
+  "access": {
+    "label": "Accesso del cliente a {{name}}",
+    "hidden": "Nascosto",
+    "view": "Visualizza",
+    "shown": "{{name}} è ora visibile nel portale clienti.",
+    "hiddenDone": "{{name}} è ora nascosto nel portale clienti.",
+    "failed": "Impossibile modificare l’accesso del cliente.",
+    "confirmTitle": "Nascondere {{name}} al cliente?",
+    "confirm": "Nascondi progetto",
+    "confirmBody": "Scompare subito dal portale. Utenti cliente attivi che perdono l’accesso: {{count}}. Nulla viene eliminato e puoi mostrarlo di nuovo in qualsiasi momento."
+  },
+  "projects": {
+    "title": "Progetti",
+    "tableLabel": "Progetti di questo cliente",
+    "empty": "Ancora nessun progetto per {{name}}.",
+    "columns": {
+      "project": "Progetto",
+      "status": "Stato",
+      "phase": "Fase",
+      "progress": "Avanzamento",
+      "milestone": "Prossima milestone",
+      "users": "Utenti cliente",
+      "access": "Accesso cliente"
+    },
+    "openProject": "Apri progetto",
+    "manage": "Impostazioni portale",
+    "progressLabel": "Avanzamento di {{name}}",
+    "assign": "Assegna progetto",
+    "new": "Nuovo progetto",
+    "accessHelp": "«Nascosto» tiene il progetto fuori dal portale clienti. «Visualizza» lo mostra, solo con gli elementi che segni come visibili al cliente."
+  },
+  "assign": {
+    "description": "Scegli progetti dell’area di lavoro non ancora assegnati a un cliente. Restano nascosti al cliente finché non li imposti su «Visualizza».",
+    "done_one": "{{count}} progetto assegnato a {{name}}. Impostalo su «Visualizza» per condividerlo.",
+    "done_other": "{{count}} progetti assegnati a {{name}}. Impostali su «Visualizza» per condividerli."
+  },
+  "people": {
+    "description": "Persone di {{name}} che possono accedere. Ognuna vede solo i progetti assegnati.",
+    "invite": "Invita persona"
+  },
+  "money": {
+    "warningTitle": "{{name}} non può ancora usare il portale",
+    "warningDescription": "Nessuno ha ancora accettato un invito, quindi non possono vedere preventivi né pagare fatture nel portale. Puoi comunque crearli. Invita prima qualcuno se devono vederli.",
+    "managePeople": "Gestisci persone",
+    "quotes": "Preventivi",
+    "newQuote": "Nuovo preventivo",
+    "invoices": "Fatture",
+    "newInvoice": "Nuova fattura"
+  },
+  "quotes": {
+    "tableLabel": "Preventivi di questo cliente",
+    "empty": "Ancora nessun preventivo per {{name}}.",
+    "columns": {
+      "number": "Preventivo",
+      "project": "Progetto",
+      "amount": "Importo",
+      "status": "Stato",
+      "validUntil": "Valido fino al"
+    },
+    "status": {
+      "draft": "Bozza",
+      "sent": "Inviato",
+      "accepted": "Accettato",
+      "declined": "Rifiutato",
+      "expired": "Scaduto"
+    }
+  }
+}

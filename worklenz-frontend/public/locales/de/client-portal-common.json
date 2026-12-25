@@ -40,5 +40,7 @@
   "offline": "Offline",
   "away": "Abwesend",
   "busy": "Beschäftigt",
-  "status": "Alle Status"
+  "status": "Alle Status",
+  "inbox": "Posteingang",
+  "portalSettingsNav": "Kunden-\nportal"
 }

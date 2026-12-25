@@ -72,7 +72,8 @@ const ORDER_VERSIONS: Partial<Record<SurfaceKey, number>> = {
   // v1: Clients, Requests, Services, Quotes, Invoices, Chats, Ticketing, ... Portal Settings
   // v2: Clients, Projects, Approvals, Change Req., Discussions, Quotes, Invoices, Audit Log, Portal Settings, Client Portal
   // v3: Overview, Clients, Projects, ... (Overview added as the landing page)
-  'client-portal': 3,
+  // v4: Clients, Inbox, Quotes, Invoices, Client portal, Audit Log
+  'client-portal': 4,
   // v1: Adds Reporting & Analytics group under Time Reports
   reporting: 1,
 };

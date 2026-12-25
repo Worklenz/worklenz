@@ -226,6 +226,14 @@
           "See what is hidden from that user",
           "Check what each role can do"
         ]
+      },
+      "inbox": {
+        "description": "See every approval, change request, message and quote that is waiting on you or your client.",
+        "features": [
+          "Everything waiting on you in one list",
+          "See what is waiting on the client",
+          "Act without leaving the page"
+        ]
       }
     },
     "docs": {

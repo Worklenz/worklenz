@@ -236,6 +236,14 @@
           "Notatki wewnętrzne i zadanie",
           "Tagowanie priorytetów i SLA"
         ]
+      },
+      "inbox": {
+        "description": "Zobacz każdą akceptację, prośbę o zmianę, wiadomość i ofertę czekającą na Ciebie lub klienta.",
+        "features": [
+          "Wszystko, co czeka na Ciebie, na jednej liście",
+          "Zobacz, co czeka na klienta",
+          "Działaj bez opuszczania strony"
+        ]
       }
     },
     "docs": {

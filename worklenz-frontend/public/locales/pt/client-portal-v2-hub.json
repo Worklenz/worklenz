@@ -1,0 +1,192 @@
+{
+  "retry": "Tentar novamente",
+  "breadcrumb": {
+    "clients": "Clientes"
+  },
+  "errors": {
+    "notFoundTitle": "Cliente não encontrado",
+    "loadTitle": "Não foi possível carregar este cliente",
+    "notFoundDescription": "Ele pode ter sido removido ou o link está errado.",
+    "loadDescription": "Tente novamente.",
+    "backToClients": "Voltar aos clientes"
+  },
+  "tabs": {
+    "overview": "Visão geral",
+    "projects": "Projetos",
+    "approvals": "Aprovações",
+    "changeRequests": "Solicitações de alteração",
+    "quotes": "Orçamentos e faturas",
+    "people": "Pessoas",
+    "activity": "Atividade"
+  },
+  "newProject": {
+    "linked": "Projeto criado para {{name}}. Mude para “Visualizar” para compartilhá-lo.",
+    "linkFailed": "O projeto foi criado, mas não pôde ser adicionado a este cliente. Use “Atribuir projeto” na aba Projetos."
+  },
+  "header": {
+    "primaryContact": "Contato principal: {{name}}",
+    "noContact": "Sem contato principal",
+    "message": "Mensagem",
+    "messageDisabled": "Ninguém deste cliente pode entrar ainda.",
+    "preview": "Ver como cliente",
+    "previewDisabled": "Convide alguém e compartilhe um projeto para pré-visualizar o portal.",
+    "edit": "Editar cliente",
+    "reactivate": "Reativar cliente",
+    "deactivate": "Desativar cliente",
+    "delete": "Excluir cliente",
+    "actionsLabel": "Ações do cliente"
+  },
+  "owner": {
+    "label": "Responsável pela conta",
+    "saved": "Responsável pela conta atualizado.",
+    "failed": "Não foi possível alterar o responsável pela conta.",
+    "loadFailed": "Não foi possível carregar.",
+    "none": "Não atribuído",
+    "inactiveName": "{{name}} (inativo)"
+  },
+  "newMenu": {
+    "button": "Novo",
+    "heading": "Novo para {{name}}",
+    "project": "Projeto",
+    "projectHint": "Inicie um projeto para este cliente",
+    "quote": "Orçamento",
+    "quoteHint": "Precifique um novo trabalho",
+    "invoice": "Fatura",
+    "invoiceHint": "Cobre este cliente",
+    "approval": "Solicitação de aprovação",
+    "approvalHint": "Peça ao cliente para aprovar um arquivo ou marco",
+    "person": "Pessoa",
+    "personHint": "Adicione alguém e dê acesso ao portal"
+  },
+  "figures": {
+    "error": "Não foi possível carregar os principais números.",
+    "activeProjects": "Projetos ativos",
+    "hoursThisMonth": "Horas neste mês",
+    "hours": "{{value}} h",
+    "openQuotes": "Orçamentos em aberto",
+    "outstanding": "Em aberto",
+    "overdueSince": "Vencido desde {{date}}"
+  },
+  "waiting": {
+    "you": "Aguardando você",
+    "client": "Aguardando o cliente",
+    "youEmpty": "Nada aguarda você em {{name}}.",
+    "clientEmpty": "Nada aguarda {{name}}.",
+    "openInbox": "Abrir caixa de entrada",
+    "error": "Não foi possível carregar os itens pendentes.",
+    "more": "Mais {{count}} na caixa de entrada",
+    "type": {
+      "approval": "Aprovação",
+      "change_request": "Solicitação de alteração",
+      "message": "Mensagem",
+      "quote": "Orçamento"
+    },
+    "reason": {
+      "needs_estimate": "Precisa da sua estimativa",
+      "needs_review": "Precisa da sua revisão",
+      "changes_requested": "Alterações solicitadas",
+      "ready_to_convert": "Pronto para virar tarefas",
+      "unread_message": "Mensagem não lida",
+      "awaiting_decision": "Aguardando uma decisão",
+      "awaiting_estimate_approval": "Aguardando aprovação da estimativa",
+      "awaiting_information": "Aguardando informações",
+      "awaiting_reply": "Aguardando resposta",
+      "quote_sent": "Orçamento enviado"
+    }
+  },
+  "projectsSummary": {
+    "title": "Projetos",
+    "all": "Todos os projetos",
+    "error": "Não foi possível carregar os projetos.",
+    "next": "Próximo: {{name}}, {{date}}",
+    "visible": "Visível no portal",
+    "hidden": "Oculto no portal"
+  },
+  "recent": {
+    "title": "Atividade recente",
+    "all": "Toda a atividade",
+    "error": "Não foi possível carregar a atividade recente.",
+    "empty": "Ainda não há atividade."
+  },
+  "portal": {
+    "title": "Portal do cliente",
+    "counts": "Ativos: {{active}} · Convidados: {{invited}} · Desativados: {{deactivated}}",
+    "sharedProjects": "Projetos compartilhados no portal: {{count}}",
+    "inviteExpired": "O convite de {{name}} expirou",
+    "inviteExpiredAsked": "O convite de {{name}} expirou e um novo link foi solicitado",
+    "review": "Revisar",
+    "peopleError": "Não foi possível carregar as pessoas.",
+    "noPeople": "Ninguém tem acesso ainda. Convide alguém para começar.",
+    "managePeople": "Gerenciar pessoas",
+    "invite": "Convidar alguém",
+    "preview": "Pré-visualizar portal",
+    "settings": "Configurações do portal"
+  },
+  "access": {
+    "label": "Acesso do cliente a {{name}}",
+    "hidden": "Oculto",
+    "view": "Visualizar",
+    "shown": "{{name}} agora está visível no portal do cliente.",
+    "hiddenDone": "{{name}} agora está oculto no portal do cliente.",
+    "failed": "Não foi possível alterar o acesso do cliente.",
+    "confirmTitle": "Ocultar {{name}} do cliente?",
+    "confirm": "Ocultar projeto",
+    "confirmBody": "Ele sai do portal imediatamente. Usuários ativos do cliente que perdem o acesso: {{count}}. Nada é excluído e você pode mostrá-lo novamente quando quiser."
+  },
+  "projects": {
+    "title": "Projetos",
+    "tableLabel": "Projetos deste cliente",
+    "empty": "Ainda não há projetos para {{name}}.",
+    "columns": {
+      "project": "Projeto",
+      "status": "Status",
+      "phase": "Fase",
+      "progress": "Progresso",
+      "milestone": "Próximo marco",
+      "users": "Usuários do cliente",
+      "access": "Acesso do cliente"
+    },
+    "openProject": "Abrir projeto",
+    "manage": "Configurações do portal",
+    "progressLabel": "Progresso de {{name}}",
+    "assign": "Atribuir projeto",
+    "new": "Novo projeto",
+    "accessHelp": "“Oculto” mantém o projeto fora do portal do cliente. “Visualizar” o exibe lá, apenas com os itens que você marcar como visíveis ao cliente."
+  },
+  "assign": {
+    "description": "Escolha projetos que ainda não pertencem a um cliente. Eles ficam ocultos para o cliente até você mudar para “Visualizar”.",
+    "done_one": "{{count}} projeto atribuído a {{name}}. Mude para “Visualizar” para compartilhá-lo.",
+    "done_other": "{{count}} projetos atribuídos a {{name}}. Mude para “Visualizar” para compartilhá-los."
+  },
+  "people": {
+    "description": "Pessoas de {{name}} que podem entrar. Cada uma vê apenas os projetos atribuídos a ela.",
+    "invite": "Convidar pessoa"
+  },
+  "money": {
+    "warningTitle": "{{name}} ainda não pode usar o portal",
+    "warningDescription": "Ninguém lá aceitou um convite, então não é possível ver orçamentos nem pagar faturas no portal. Você ainda pode criá-los. Convide alguém primeiro se eles precisarem vê-los.",
+    "managePeople": "Gerenciar pessoas",
+    "quotes": "Orçamentos",
+    "newQuote": "Novo orçamento",
+    "invoices": "Faturas",
+    "newInvoice": "Nova fatura"
+  },
+  "quotes": {
+    "tableLabel": "Orçamentos deste cliente",
+    "empty": "Ainda não há orçamentos para {{name}}.",
+    "columns": {
+      "number": "Orçamento",
+      "project": "Projeto",
+      "amount": "Valor",
+      "status": "Status",
+      "validUntil": "Válido até"
+    },
+    "status": {
+      "draft": "Rascunho",
+      "sent": "Enviado",
+      "accepted": "Aceito",
+      "declined": "Recusado",
+      "expired": "Expirado"
+    }
+  }
+}

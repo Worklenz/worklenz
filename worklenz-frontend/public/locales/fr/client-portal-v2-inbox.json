@@ -1,0 +1,63 @@
+{
+  "retry": "Réessayer",
+  "page": {
+    "title": "Boîte de réception",
+    "description": "Approbations, demandes de modification, messages clients et devis au même endroit.",
+    "newDiscussion": "Nouvelle discussion",
+    "requestApproval": "Demander une approbation",
+    "allPages": "Listes complètes",
+    "allApprovals": "Toutes les approbations",
+    "allChangeRequests": "Toutes les demandes de modification",
+    "allMessages": "Tous les messages"
+  },
+  "filter": {
+    "all": "Tout",
+    "approval": "Approbations",
+    "change_request": "Demandes de modification",
+    "message": "Messages",
+    "quote": "Devis",
+    "type": "Type",
+    "client": "Client",
+    "allClients": "Tous les clients"
+  },
+  "type": {
+    "approval": "Approbation",
+    "change_request": "Demande de modification",
+    "message": "Message",
+    "quote": "Devis"
+  },
+  "side": {
+    "you": "En attente de votre action",
+    "client": "En attente du client"
+  },
+  "reason": {
+    "needs_estimate": "Votre estimation est attendue",
+    "needs_review": "À examiner par vous",
+    "changes_requested": "Le client a demandé des modifications",
+    "ready_to_convert": "Approuvée, prête à être convertie en tâches",
+    "unread_message": "Message non lu",
+    "awaiting_decision": "En attente d’une décision",
+    "awaiting_estimate_approval": "En attente d’approbation de l’estimation",
+    "awaiting_information": "En attente d’informations complémentaires",
+    "awaiting_reply": "En attente d’une réponse",
+    "quote_sent": "Devis envoyé"
+  },
+  "list": {
+    "loadFailed": "Impossible de charger la boîte de réception.",
+    "emptyFiltered": "Aucun élément ouvert ne correspond à ces filtres.",
+    "empty": "Rien en attente. Demandez une approbation ou lancez une discussion pour contacter un client.",
+    "clearFilters": "Effacer les filtres"
+  },
+  "detail": {
+    "label": "Élément sélectionné",
+    "back": "Retour à la boîte de réception",
+    "pick": "Sélectionnez un élément pour l’afficher ici."
+  },
+  "quote": {
+    "fallbackTitle": "Détails du devis",
+    "client": "Client",
+    "project": "Projet",
+    "status": "Statut",
+    "open": "Ouvrir le devis"
+  }
+}

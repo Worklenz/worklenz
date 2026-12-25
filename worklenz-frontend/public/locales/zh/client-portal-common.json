@@ -40,5 +40,7 @@
   "offline": "离线",
   "away": "离开",
   "busy": "忙碌",
-  "status": "状态"
+  "status": "状态",
+  "inbox": "收件箱",
+  "portalSettingsNav": "客户门户"
 }
