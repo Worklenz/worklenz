@@ -77,6 +77,7 @@ const UnpaidTile = ({ data }: { data: ClientDashboardV2 }) => {
     <StatTile
       label={t('dashboard.unpaidTile', { defaultValue: 'Unpaid amount' })}
       value={formatMoneyByCurrency(data.unpaid_by_currency, i18n.language)}
+      compact={data.unpaid_by_currency.length > 1}
       onClick={() => navigate('/invoices')}
     />
   );
