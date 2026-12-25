@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { AuditOutlined, FlagOutlined, SwapOutlined } from '@ant-design/icons';
 import { ArcElement, BarElement, CategoryScale, Chart as ChartJS, Legend, LinearScale, Tooltip as ChartTooltip } from 'chart.js';
 import { Bar, Doughnut } from 'react-chartjs-2';
-import { Card, Empty, Flex, Progress, Tag, Typography, theme } from '@/shared/antd-imports';
+import { Button, Card, Empty, Flex, Progress, Tag, Typography, theme } from '@/shared/antd-imports';
 import {
   ClientProjectStatusTag,
   MilestoneStatusTag,
@@ -12,6 +12,7 @@ import {
   formatPortalDateTime,
 } from '@/components/client-portal/v2';
 import type {
+  ClientApprovalView,
   ClientDashboardView,
   ClientProjectView,
   DashboardLayoutView,
@@ -20,6 +21,7 @@ import type {
 } from '@/types/client-portal/v2';
 import { ActionRow, DueTag, PageHeader, StatTile, useContainerWidth } from './PreviewShared';
 import { decodeHtmlEntities } from '@/utils/html-entities';
+import { formatMoneyTotals } from '../invoices/invoices-list-helpers';
 
 ChartJS.register(ArcElement, BarElement, CategoryScale, LinearScale, ChartTooltip, Legend);
 
@@ -61,39 +63,70 @@ const defaultLayout = (hasUnpaid: boolean): DashboardWidgetInstance[] => {
 interface DashboardViewProps {
   dashboard: ClientDashboardView;
   layout: DashboardLayoutView | null;
+  approvals?: ClientApprovalView[];
   canApprove: boolean;
+  seesBilling?: boolean;
   firstName: string;
+  organizationName?: string;
+  portalTitle?: string;
+  onPreviewAction?: () => void;
 }
 
-/** The overview page: the user's own widget arrangement (or the default one), rendered read-only. */
-export const PreviewDashboard = ({ dashboard, layout, canApprove, firstName }: DashboardViewProps) => {
+/** The home page: Needs your decision block plus the user's own widget arrangement, rendered read-only. */
+export const PreviewDashboard = ({
+  dashboard,
+  layout,
+  approvals = [],
+  canApprove,
+  seesBilling = false,
+  firstName,
+  organizationName,
+  portalTitle,
+  onPreviewAction,
+}: DashboardViewProps) => {
   const { t } = useTranslation('client-portal-v2-preview');
   const { ref, width } = useContainerWidth<HTMLDivElement>();
 
-  const hasUnpaid = dashboard.unpaid_amount !== undefined;
+  const hasUnpaid = seesBilling && dashboard.unpaid_by_currency !== undefined;
   const widgets = (layout?.widgets ?? defaultLayout(hasUnpaid))
     .filter(widget => widget.type !== 'tile-unpaid' || hasUnpaid)
     .filter(widget => !widget.hidden);
   const isStacked = width > 0 && width < STACK_BELOW_WIDTH;
   const ordered = [...widgets].sort((a, b) => a.y - b.y || a.x - b.x);
+  const awaitingApprovals = approvals.filter(item => item.status === 'awaiting');
 
   const body = (widget: DashboardWidgetInstance) => (
     <WidgetBody widget={widget} dashboard={dashboard} canApprove={canApprove} />
   );
 
+  const subtitle =
+    organizationName && portalTitle
+      ? t('dashboard.greetingMeta', {
+          org: organizationName,
+          workspace: portalTitle,
+          count: awaitingApprovals.length,
+          defaultValue: '{{org}} with {{workspace}} · {{count}} awaiting decision.',
+        })
+      : t('dashboard.welcomeBack', {
+          name: firstName,
+          defaultValue: 'Welcome back, {{name}}. Here is where your projects stand.',
+        });
+
   return (
     <div ref={ref}>
       <PageHeader
-        title={t('dashboard.title', { defaultValue: 'Overview' })}
-        subtitle={t('dashboard.welcomeBack', {
-          name: firstName,
-          defaultValue: 'Welcome back, {{name}}. Here is where your projects stand.',
-        })}
+        title={t('dashboard.hello', { name: firstName, defaultValue: 'Hello {{name}}' })}
+        subtitle={subtitle}
+      />
+      <NeedsYourDecisionBlock
+        approvals={awaitingApprovals}
+        canApprove={canApprove}
+        onPreviewAction={onPreviewAction}
       />
       {ordered.length === 0 ? (
         <Empty
           image={Empty.PRESENTED_IMAGE_SIMPLE}
-          description={t('dashboard.noWidgets', { defaultValue: 'This user’s overview has no widgets.' })}
+          description={t('dashboard.noWidgets', { defaultValue: 'This user’s home page has no widgets.' })}
         />
       ) : isStacked ? (
         <Flex vertical gap={GRID_GAP}>
@@ -123,6 +156,90 @@ export const PreviewDashboard = ({ dashboard, layout, canApprove, firstName }: D
         </div>
       )}
     </div>
+  );
+};
+
+interface NeedsYourDecisionBlockProps {
+  approvals: ClientApprovalView[];
+  canApprove: boolean;
+  onPreviewAction?: () => void;
+}
+
+const NeedsYourDecisionBlock = ({
+  approvals,
+  canApprove,
+  onPreviewAction,
+}: NeedsYourDecisionBlockProps) => {
+  const { t, i18n } = useTranslation('client-portal-v2-preview');
+  const { token } = theme.useToken();
+
+  return (
+    <section
+      aria-label={t('dashboard.needsDecision', { defaultValue: 'Needs your decision' })}
+      style={{ marginBottom: GRID_GAP }}
+    >
+      <Flex align="center" gap={8} style={{ marginBottom: 10 }}>
+        <Typography.Text strong style={{ fontSize: 15 }}>
+          {t('dashboard.needsDecision', { defaultValue: 'Needs your decision' })}
+        </Typography.Text>
+        {approvals.length > 0 && <Tag color="orange">{approvals.length}</Tag>}
+      </Flex>
+      {approvals.length === 0 ? (
+        <Card size="small">
+          <Typography.Text type="secondary">
+            {t('dashboard.noDecisions', { defaultValue: 'Nothing needs your decision right now.' })}
+          </Typography.Text>
+        </Card>
+      ) : (
+        <Flex vertical gap={10}>
+          {approvals.map(approval => (
+            <Card key={approval.id} size="small">
+              <Flex vertical gap={8}>
+                <Flex justify="space-between" align="flex-start" wrap="wrap" gap={8}>
+                  <div style={{ minWidth: 0 }}>
+                    <Typography.Text
+                      type="secondary"
+                      style={{ fontSize: 11, fontWeight: 600, letterSpacing: 0.4, textTransform: 'uppercase' }}
+                    >
+                      {t('dashboard.approvalEyebrow', {
+                        project: decodeHtmlEntities(approval.project_name),
+                        defaultValue: 'APPROVAL · {{project}}',
+                      })}
+                    </Typography.Text>
+                    <Typography.Title level={5} style={{ margin: '2px 0 0', fontSize: 15 }}>
+                      {decodeHtmlEntities(approval.title)}
+                    </Typography.Title>
+                    <Typography.Text type="secondary" style={{ fontSize: token.fontSizeSM }}>
+                      {t('dashboard.approvalSentBy', {
+                        sender: approval.requested_by,
+                        date: formatPortalDate(approval.requested_at, i18n.language) ?? '',
+                        defaultValue: 'Sent by {{sender}} on {{date}}',
+                      })}
+                    </Typography.Text>
+                  </div>
+                  {approval.due_date && <DueTag date={approval.due_date} />}
+                </Flex>
+                <Flex gap={8} wrap="wrap">
+                  {canApprove && (
+                    <>
+                      <Button type="primary" size="small" onClick={onPreviewAction}>
+                        {t('dashboard.approveAction', { defaultValue: 'Approve' })}
+                      </Button>
+                      <Button size="small" onClick={onPreviewAction}>
+                        {t('dashboard.requestChangesAction', { defaultValue: 'Request changes' })}
+                      </Button>
+                    </>
+                  )}
+                  <Button size="small" onClick={onPreviewAction}>
+                    {t('dashboard.viewDetailsAction', { defaultValue: 'View details' })}
+                  </Button>
+                </Flex>
+              </Flex>
+            </Card>
+          ))}
+        </Flex>
+      )}
+    </section>
   );
 };
 
@@ -207,7 +324,7 @@ const UnpaidTile = ({ dashboard }: { dashboard: ClientDashboardView }) => {
   return (
     <StatTile
       label={t('dashboard.unpaid', { defaultValue: 'Unpaid amount' })}
-      value={`$${(dashboard.unpaid_amount ?? 0).toLocaleString()}`}
+      value={formatMoneyTotals(dashboard.unpaid_by_currency ?? []).join(' · ')}
     />
   );
 };
@@ -235,11 +352,15 @@ const NeedsActionCard = ({ dashboard, canApprove }: { dashboard: ClientDashboard
           right={
             <>
               {item.due_date && <DueTag date={item.due_date} />}
-              <Tag color={item.kind === 'approval' ? 'orange' : 'red'}>
-                {item.kind === 'approval'
-                  ? t('dashboard.approve', { defaultValue: 'Approve' })
-                  : t('dashboard.reply', { defaultValue: 'Reply' })}
-              </Tag>
+              {item.kind === 'approval' ? (
+                canApprove ? (
+                  <Tag color="orange">{t('dashboard.approve', { defaultValue: 'Approve' })}</Tag>
+                ) : (
+                  <Tag>{t('dashboard.viewOnly', { defaultValue: 'View only' })}</Tag>
+                )
+              ) : (
+                <Tag color="red">{t('dashboard.reply', { defaultValue: 'Reply' })}</Tag>
+              )}
             </>
           }
         />
@@ -248,7 +369,7 @@ const NeedsActionCard = ({ dashboard, canApprove }: { dashboard: ClientDashboard
         <Typography.Text type="secondary">
           {canApprove
             ? t('dashboard.allCaughtUp', { defaultValue: 'You are all caught up.' })
-            : t('dashboard.nothingForYou', { defaultValue: 'Nothing needs your action. Only a Client Admin can approve items.' })}
+            : t('dashboard.nothingForYou', { defaultValue: 'Nothing needs your action right now.' })}
         </Typography.Text>
       )}
       {(dashboard.waiting_on_others?.length ?? 0) > 0 && (

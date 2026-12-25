@@ -2,6 +2,20 @@
 // Shapes of the /api/client-portal/v2 responses (camelCase client API).
 
 export type ClientRole = 'admin' | 'member' | 'viewer';
+export type ClientAuthMethod = 'otp' | 'link';
+
+export interface ClientSession {
+  id: string;
+  device: string;
+  authMethod: ClientAuthMethod;
+  createdAt: string;
+  lastUsedAt: string;
+  current: boolean;
+}
+
+export interface ClientSessionsResponse {
+  sessions: ClientSession[];
+}
 
 export type ProjectStatus = 'on_track' | 'at_risk' | 'on_hold' | 'completed';
 export type MilestoneStatus = 'upcoming' | 'in_progress' | 'completed' | 'delayed';
@@ -34,15 +48,17 @@ export interface ClientCapabilities {
   submitChangeRequest: boolean;
   approve: boolean;
   manageUsers: boolean;
+  viewBilling?: boolean;
 }
 
-/** planned: GET /v2/me */
+/** GET /v2/me */
 export interface ClientMe {
   id: string;
   name: string;
   email: string;
   jobTitle: string;
   role: ClientRole;
+  authMethod?: ClientAuthMethod;
   organizationName: string;
   operatorName: string;
   language: string;
@@ -314,8 +330,8 @@ export interface ClientDashboardV2 {
   waiting_on_others?: Array<{ id: string; ref_no: string; title: string; waiting_for: string }>;
   /** planned */
   recent_activity?: ClientActivityV2[];
-  /** planned: only present when the operator turned Invoices on. */
-  unpaid_amount?: number;
+  /** What is owed, one entry per currency. Only present when the operator turned Invoices on. */
+  unpaid_by_currency?: Array<{ currency: string; amount: number }>;
 }
 
 /** planned */

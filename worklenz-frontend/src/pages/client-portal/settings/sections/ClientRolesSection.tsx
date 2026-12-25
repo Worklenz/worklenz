@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { CheckOutlined, CheckCircleOutlined, MailOutlined, MinusOutlined } from '@ant-design/icons';
+import { CheckOutlined, CheckCircleOutlined, MinusOutlined } from '@ant-design/icons';
 import { Alert, Button, theme } from '@/shared/antd-imports';
 import { useGetClientRolesQuery } from '@/api/client-portal/portal-counts-api';
 import type { ClientCapability, PortalSettingsV2 } from '@/types/client-portal/v2';
@@ -37,7 +37,7 @@ const CAPABILITY_ROWS: { capability: ClientCapability; key: string; defaultValue
   {
     capability: 'approve',
     key: 'roles.capability.approve',
-    defaultValue: 'Approve items or request changes',
+    defaultValue: 'Approve items or request changes (with Can approve)',
   },
   {
     capability: 'manage_users',
@@ -46,26 +46,18 @@ const CAPABILITY_ROWS: { capability: ClientCapability; key: string; defaultValue
   },
 ];
 
-const SIGN_IN_FACTS: { key: string; defaultValue: string }[] = [
+const EXTRA_FLAGS: { key: string; titleDefault: string; descriptionDefault: string }[] = [
   {
-    key: 'roles.signIn.code',
-    defaultValue:
-      'There are no passwords. A client signs in with a 6-digit code sent to their email address. It works once and expires after 10 minutes.',
+    key: 'roles.extras.canApprove',
+    titleDefault: 'Can approve',
+    descriptionDefault:
+      'Lets a person approve items and request changes. Available for Client Members when turned on. Client Admins always have it. Client Viewers never can.',
   },
   {
-    key: 'roles.signIn.addedOnly',
-    defaultValue:
-      'Only an address that you, or a Client Admin you allow, has added can receive a code. Anyone else gets nothing.',
-  },
-  {
-    key: 'roles.signIn.link',
-    defaultValue:
-      'An invitation email carries a sign-in link with the address built in. Opening it sends the code straight away. Links expire after 7 days and can be resent from Users.',
-  },
-  {
-    key: 'roles.signIn.direct',
-    defaultValue:
-      'Clients can also open the portal, type their address and receive a code, without the link.',
+    key: 'roles.extras.seesBilling',
+    titleDefault: 'Sees billing',
+    descriptionDefault:
+      'Lets a person see invoices, quotes, and money amounts. Available for Client Members and Client Viewers when turned on. Client Admins always have it.',
   },
 ];
 
@@ -199,10 +191,43 @@ export const ClientRolesSection: React.FC<ClientRolesSectionProps> = ({ settings
         title={t('roles.matrixTitle', { defaultValue: 'What each role can do' })}
         description={t('roles.matrixDescription', {
           defaultValue:
-            'Three roles, no permission builder. A role applies to every project the user is assigned to.',
+            'Three roles, plus two per-person extras below. Client Admins always have both extras; Client Viewers can never approve.',
         })}
       >
         {renderMatrix()}
+      </SectionCard>
+
+      <SectionCard
+        title={t('roles.extras.title', { defaultValue: 'Per-person extras' })}
+        description={t('roles.extras.description', {
+          defaultValue:
+            'New people start without either extra unless you turn them on. Client Admins always have both.',
+        })}
+      >
+        <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+          {EXTRA_FLAGS.map((flag, index) => (
+            <li
+              key={flag.key}
+              style={{
+                display: 'flex',
+                gap: 8,
+                padding: '10px 0',
+                borderBottom:
+                  index === EXTRA_FLAGS.length - 1 ? 'none' : `1px solid ${token.colorBorderSecondary}`,
+              }}
+            >
+              <CheckCircleOutlined style={{ color: token.colorPrimary, marginTop: 3 }} aria-hidden />
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: 13, fontWeight: 600, color: token.colorText }}>
+                  {t(`${flag.key}.title`, { defaultValue: flag.titleDefault })}
+                </div>
+                <div style={{ fontSize: 12.5, color: token.colorTextSecondary, marginTop: 2 }}>
+                  {t(`${flag.key}.description`, { defaultValue: flag.descriptionDefault })}
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
       </SectionCard>
 
       <SectionCard
@@ -229,34 +254,6 @@ export const ClientRolesSection: React.FC<ClientRolesSectionProps> = ({ settings
           onChange={checked => onChange({ admins_can_remove_users: checked })}
           isLast
         />
-      </SectionCard>
-
-      <SectionCard
-        title={t('roles.signIn.title', { defaultValue: 'How clients sign in' })}
-        description={t('roles.signIn.description', {
-          defaultValue: 'Nothing to configure. Every client signs in the same way.',
-        })}
-      >
-        <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
-          {SIGN_IN_FACTS.map((fact, index) => (
-            <li
-              key={fact.key}
-              style={{
-                display: 'flex',
-                gap: 8,
-                padding: '8px 0',
-                fontSize: 12.5,
-                borderBottom:
-                  index === SIGN_IN_FACTS.length - 1 ? 'none' : `1px solid ${token.colorBorderSecondary}`,
-              }}
-            >
-              <MailOutlined style={{ color: token.colorTextTertiary, marginTop: 3 }} aria-hidden />
-              <span style={{ color: token.colorTextSecondary }}>
-                {t(fact.key, { defaultValue: fact.defaultValue })}
-              </span>
-            </li>
-          ))}
-        </ul>
       </SectionCard>
 
       <SectionCard title={t('roles.alwaysTrue.title', { defaultValue: 'Always true' })}>

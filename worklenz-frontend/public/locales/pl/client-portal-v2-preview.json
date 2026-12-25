@@ -23,7 +23,7 @@
     "project": "Projekt",
     "refNo": "ID",
     "requestedOn": "Data żądania",
-    "roleBanner": "Jako {{role}} możesz zobaczyć zatwierdzenia, ale nie możesz o nich decydować. Zatwierdzić może tylko administrator klienta.",
+    "roleBanner": "Możesz tutaj przeglądać zatwierdzenia, ale nie masz uprawnień do podejmowania decyzji.",
     "searchPlaceholder": "Szukaj według zatwierdzenia, projektu lub powiązanego elementu…",
     "status": "Status",
     "statusApproved": "Zatwierdzone",
@@ -33,7 +33,9 @@
     "subtitle": "Elementy, które Twój zespół musi zatwierdzić, oraz decyzje już podjęte.",
     "title": "Zatwierdzenia",
     "viewFilter": "Pokaż zatwierdzenia",
-    "viewOnly": "Zobacz tylko dla Ciebie"
+    "viewOnly": "Zobacz tylko dla Ciebie",
+    "viewOnlyBanner": "Możesz tutaj przeglądać zatwierdzenia, ale nie masz uprawnień do podejmowania decyzji.",
+    "actions": "Akcje"
   },
   "can": {
     "allowed": "Dozwolone",
@@ -48,7 +50,8 @@
     "manageUsersOff": "Zarządzaj użytkownikami w organizacji (obecnie wyłączone w Ustawieniach)",
     "submitChangeRequest": "Przesyłaj i śledź prośby o zmiany",
     "upload": "Prześlij pliki (jeśli projekt na to pozwala)",
-    "view": "Przeglądaj przydzielone projekty, kamienie milowe, zadania widoczne dla klienta i pliki"
+    "view": "Przeglądaj przydzielone projekty, kamienie milowe, zadania widoczne dla klienta i pliki",
+    "viewBilling": "Podgląd wycen, faktur i kwot"
   },
   "changeRequests": {
     "crNo": "ID",
@@ -84,7 +87,8 @@
     "statusSubmitted": "Przesłane",
     "statusUnderReview": "W trakcie przeglądu",
     "subtitle": "Poproś o zmianę zakresu, funkcji lub rezultatów i postępuj zgodnie z odpowiedzią.",
-    "title": "Zmień żądania"
+    "title": "Zmień żądania",
+    "requestsTitle": "Zgłoszenia"
   },
   "client": "Client",
   "clientUser": "Użytkownik kliencki",
@@ -105,10 +109,10 @@
     "noChartData": "Nie ma jeszcze nic do narysowania.",
     "noProjects": "Do tego użytkownika nie są przypisane żadne projekty. Widzą przyjazny, pusty stan, a nie przestrzeń roboczą.",
     "noUpcoming": "Nie udostępniamy Ci żadnych nadchodzących kamieni milowych.",
-    "noWidgets": "Przegląd tego użytkownika nie zawiera widżetów.",
-    "nothingForYou": "Nic nie potrzebuje Twojego działania. Tylko administrator klienta może zatwierdzać elementy.",
+    "noWidgets": "Strona główna tego użytkownika nie ma widżetów.",
+    "nothingForYou": "Nic obecnie nie wymaga Twojej reakcji.",
     "nothingToDo": "Nic nie wymaga działania tego użytkownika.",
-    "nothingToDoViewer": "Nic nie wymaga działania tego użytkownika. Tylko Administratorzy Klienta mogą zatwierdzić.",
+    "nothingToDoViewer": "Nic nie wymaga reakcji tego użytkownika.",
     "nothingWaiting": "Nic nie czeka",
     "openItems": "Otwórz elementy według projektu",
     "openItemsLabel": "Otwórz zatwierdzenia/żądania zmian",
@@ -126,7 +130,17 @@
     "waitingOnOthers": "CZEKAM NA KOGOŚ INNEGO",
     "waitingOnYou": "Czekam na ciebie",
     "welcomeBack": "Witamy ponownie, {{name}}. Tutaj znajdują się Twoje projekty.",
-    "yourProjects": "Twoje projekty"
+    "yourProjects": "Twoje projekty",
+    "hello": "Cześć {{name}}",
+    "greetingMeta": "{{org}} i {{workspace}} · {{count}} oczekuje na decyzję.",
+    "needsDecision": "Wymaga Twojej decyzji",
+    "noDecisions": "Nic obecnie nie wymaga Twojej decyzji.",
+    "approvalEyebrow": "ZATWIERDZENIE · {{project}}",
+    "approvalSentBy": "Wysłane przez {{sender}} dnia {{date}}",
+    "approveAction": "Zatwierdź",
+    "requestChangesAction": "Poproś o zmiany",
+    "viewDetailsAction": "Zobacz szczegóły",
+    "viewOnly": "Tylko podgląd"
   },
   "description": "Podgląd tylko do odczytu tego, co widzi jeden użytkownik klienta, zbudowany na podstawie tych samych reguł widoczności, które wymusza portal.",
   "discussions": {
@@ -156,7 +170,9 @@
       "task": "Zadanie"
     },
     "typeFilter": "Filtruj według typu",
-    "unread": "Nieprzeczytane"
+    "unread": "Nieprzeczytane",
+    "messagesTitle": "Wiadomości",
+    "backMessages": "← Wiadomości"
   },
   "due": {
     "inDays": "Termin za {{count}} dni",
@@ -182,9 +198,9 @@
   },
   "nav": {
     "approvals": "Zatwierdzenia",
-    "changeRequests": "Zmień wymaganie",
-    "dashboard": "Overview",
-    "discussions": "Dyskusje",
+    "changeRequests": "Zgłoszenia",
+    "dashboard": "Start",
+    "discussions": "Wiadomości",
     "label": "Nawigacja portalu",
     "poweredBy": "Obsługiwane przez Worklenz",
     "projects": "Projekty"
@@ -274,5 +290,16 @@
   "userOption": "{{name}} · {{role}}",
   "userOptionPending": "{{name}} · {{role}} · Oczekujące zaproszenie",
   "usersFailed": "Nie można załadować użytkowników klienta.",
-  "openPortal": "Open the client portal"
+  "openPortal": "Open the client portal",
+  "editBranding": "Edytuj branding",
+  "previewOnlyAction": "Tylko podgląd. Nic nie jest wysyłane.",
+  "flag": {
+    "canApprove": "Może zatwierdzać",
+    "seesBilling": "Widzi rozliczenia"
+  },
+  "viewport": {
+    "label": "Szerokość podglądu",
+    "desktop": "Komputer",
+    "phone": "Telefon"
+  }
 }

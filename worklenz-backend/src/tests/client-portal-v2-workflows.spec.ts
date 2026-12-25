@@ -74,6 +74,8 @@ describe("approval decisions", () => {
     name: "Alex Chen",
     email: "alex@brandbase.com",
     clientUserId: "login-1",
+    canApprove: true,
+    seesBilling: true,
     ...overrides,
   });
 
@@ -165,12 +167,19 @@ describe("approval decisions", () => {
     await expect(decide([lock(), revisionUpdated], { comment: undefined })).resolves.toEqual({ recorded: true });
   });
 
-  it("lets only a Client Admin decide, even when a Member or Viewer is the named approver", async () => {
-    for (const role of ["member", "viewer"] as const) {
-      await expect(decide([lock()], { subject: subject({ role }) })).rejects.toMatchObject({ status: 403, code: "ROLE_FORBIDDEN" });
+  it("refuses a named approver who may not approve: a Member without the flag, and a Viewer always", async () => {
+    for (const person of [{ role: "member", canApprove: false }, { role: "viewer", canApprove: true }] as const) {
+      await expect(decide([lock()], { subject: subject(person) })).rejects.toMatchObject({ status: 403, code: "ROLE_FORBIDDEN" });
     }
     expect(ran(/UPDATE client_portal_approval_revisions/)).toBe(false);
     expect(auditEvents()).toEqual([]);
+  });
+
+  it("lets a Member with \"Can approve\" decide, and records how they signed in", async () => {
+    const result = await decide([lock(), revisionUpdated], { subject: subject({ role: "member", canApprove: true }), authMethod: "link" });
+    expect(result).toEqual({ recorded: true });
+    const audit = mockTxQuery.mock.calls.find(([sql]) => /INSERT INTO client_portal_audit_events/.test(String(sql)))!;
+    expect(JSON.stringify(audit[1])).toContain("link");
   });
 
   it("records changes requested without a comment once the client confirmed it", async () => {

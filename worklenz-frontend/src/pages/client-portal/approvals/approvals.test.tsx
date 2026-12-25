@@ -69,6 +69,10 @@ vi.mock('@/api/client-portal/portal-projects-api', () => ({
   }),
 }));
 
+vi.mock('../share/NudgeBar', () => ({
+  NudgeBar: () => null,
+}));
+
 vi.mock('@/shared/antd-imports', async importOriginal => {
   const actual = await importOriginal<typeof import('@/shared/antd-imports')>();
   return {

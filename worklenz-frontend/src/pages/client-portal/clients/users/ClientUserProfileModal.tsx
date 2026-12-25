@@ -4,6 +4,7 @@ import { Descriptions, Flex, Modal, Typography, theme } from '@/shared/antd-impo
 import { PortalAvatar, RoleTag, UserStatusTag, formatPortalDateTime } from '@/components/client-portal/v2';
 import type { ClientRole, ClientUser } from '@/types/client-portal/v2';
 import { decodeHtmlEntities } from '@/utils/html-entities';
+import { ClientAccessFlagTags } from '../../share/ClientAccessControl';
 
 interface ClientUserProfileModalProps {
   user: ClientUser | null;
@@ -19,7 +20,7 @@ const ROLE_DESCRIPTIONS: Record<ClientRole, { key: string; defaultValue: string 
   member: {
     key: 'roleMemberDescription',
     defaultValue:
-      'Views assigned projects, comments, uploads permitted files and submits change requests. Cannot approve or manage users.',
+      'Views assigned projects, comments, uploads permitted files and submits change requests. Can approve if enabled.',
   },
   viewer: {
     key: 'roleViewerDescription',
@@ -57,6 +58,11 @@ export const ClientUserProfileModal = ({ user, onClose }: ClientUserProfileModal
           </div>
           <Flex gap={6} wrap style={{ marginTop: 6 }}>
             <RoleTag role={user.role} />
+            <ClientAccessFlagTags
+              role={user.role}
+              canApprove={user.can_approve}
+              seesBilling={user.sees_billing}
+            />
             <UserStatusTag user={user} />
           </Flex>
         </div>

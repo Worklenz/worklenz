@@ -2,16 +2,17 @@
 // Visibility, role and access rules mirror the backend's gating chain so the UI is built against
 // the real contract: hidden items are 404 (never 403), a removed user is 403 ACCESS_REVOKED.
 import {
-  ACTIVITY, APPROVALS, ASSIGNMENTS, CHANGE_REQUESTS, FILES, INVOICES, MILESTONES, NOTIFICATIONS, MOCK_TEAMS, OPERATOR, ORG_NAME, PROJECTS,
+  ACTIVITY, APPROVALS, ASSIGNMENTS, CHANGE_REQUESTS, FILES, INITIAL_SESSIONS, INVOICES, MILESTONES, NOTIFICATIONS, MOCK_TEAMS, OPERATOR, ORG_NAME, PROJECTS,
   TASKS, THREADS, TIMEZONES, UPDATES, USERS, TODAY_ISO, nowIso,
   type MockApproval, type MockChangeRequest, type MockFile, type MockMessage, type MockNotification, type MockThread, type MockUser,
 } from './fixtures';
 import { getScenario, setScenario } from './scenario';
 import type {
   ClientActivityV2, ClientApprovalDetailV2, ClientApprovalV2, ClientChangeRequestDetailV2, ClientChangeRequestV2, ClientDashboardV2,
-  ClientFileV2, ClientMe, ClientMilestoneV2, ClientNotificationV2, ClientOrgUserV2, ClientProjectMembersV2, ClientProjectMemberV2, ClientProjectV2, ClientTaskV2,
-  ClientThreadV2, ClientTarget, NotificationPrefs, NotificationType, ClientRole, DashboardLayoutV2,
+  ClientFileV2, ClientMe, ClientMilestoneV2, ClientNotificationV2, ClientOrgUserV2, ClientProjectMembersV2, ClientProjectMemberV2, ClientProjectV2,
+  ClientSession, ClientTaskV2, ClientThreadV2, ClientTarget, NotificationPrefs, NotificationType, ClientRole, DashboardLayoutV2,
 } from '@/types/v2';
+import type { LinkTargetType } from '@/types';
 
 export interface MockResult {
   status: number;
@@ -31,6 +32,56 @@ const notFound = (what = 'Item'): MockResult => fail(404, 'NOT_FOUND', `${what} 
 
 // ─── Mutable state (a deep copy so a page reload starts from the fixtures) ────────────────────
 const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+interface MockShareLink {
+  status: 'ready' | 'sign_in_required' | 'expired';
+  userId: string;
+  firstName: string;
+  workspaceName: string;
+  targetType: LinkTargetType | null;
+  targetId: string | null;
+  targetProjectId: string | null;
+  consumed?: boolean;
+}
+
+const initialShareLinks = (): Record<string, MockShareLink> => ({
+  'link-ready-approval': {
+    status: 'ready',
+    userId: 'u-alex',
+    firstName: 'Alex',
+    workspaceName: OPERATOR,
+    targetType: 'approval',
+    targetId: 'ap123',
+    targetProjectId: 'p1',
+  },
+  'link-ready-thread': {
+    status: 'ready',
+    userId: 'u-jamie',
+    firstName: 'Jamie',
+    workspaceName: OPERATOR,
+    targetType: 'thread',
+    targetId: 'th1',
+    targetProjectId: 'p1',
+  },
+  'link-first-signin': {
+    status: 'sign_in_required',
+    userId: 'u-taylor',
+    firstName: 'Taylor',
+    workspaceName: OPERATOR,
+    targetType: 'change_request',
+    targetId: 'cr7',
+    targetProjectId: 'p1',
+  },
+  'link-expired': {
+    status: 'expired',
+    userId: 'u-alex',
+    firstName: 'Alex',
+    workspaceName: OPERATOR,
+    targetType: null,
+    targetId: null,
+    targetProjectId: null,
+  },
+});
+
 const freshState = () => ({
   users: clone(USERS) as MockUser[],
   assignments: clone(ASSIGNMENTS) as Record<string, string[]>,
@@ -39,6 +90,8 @@ const freshState = () => ({
   approvals: clone(APPROVALS) as MockApproval[],
   crs: clone(CHANGE_REQUESTS) as MockChangeRequest[],
   notifications: clone(NOTIFICATIONS) as MockNotification[],
+  sessions: clone(INITIAL_SESSIONS) as ClientSession[],
+  shareLinks: initialShareLinks(),
   pendingUploads: {} as Record<string, MockFile>,
   prefs: {} as Record<string, NotificationPrefs>,
   dashboardLayouts: {} as Record<string, DashboardLayoutV2>,
@@ -71,13 +124,26 @@ const visibleTask = (id: string): boolean => TASKS.some(t => t.id === id) && !is
 const visibleFile = (id: string): boolean => state.files.some(f => f.id === id) && !isHidden(id);
 const visibleMilestone = (id: string): boolean => MILESTONES.some(m => m.id === id) && !isHidden(id);
 
-const can = (role: ClientRole) => ({
-  comment: role !== 'viewer',
-  upload: role !== 'viewer',
-  submitChangeRequest: role !== 'viewer',
-  approve: role === 'admin',
-  manageUsers: role === 'admin',
-});
+const can = (role: ClientRole, user?: MockUser) => {
+  const sc = getScenario();
+  const isViewer = role === 'viewer';
+  const isAdmin = role === 'admin';
+  const approve = isAdmin ? true : isViewer ? false : (sc.canApprove ?? user?.canApprove ?? false);
+  const viewBilling = sc.seesBilling ?? (isAdmin ? true : (user?.seesBilling ?? false));
+  return {
+    comment: role !== 'viewer',
+    upload: role !== 'viewer',
+    submitChangeRequest: role !== 'viewer',
+    approve,
+    manageUsers: role === 'admin',
+    viewBilling,
+  };
+};
+
+const stepUpRequired = (): MockResult =>
+  fail(403, 'STEP_UP_REQUIRED', 'This action requires email-code sign-in.');
+
+const isLinkSession = (): boolean => getScenario().authMethod === 'link';
 
 const forbid = (): MockResult => fail(403, 'ROLE_FORBIDDEN', 'Your role cannot do this');
 const projectName = (id: string): string => PROJECTS.find(p => p.id === id)?.name ?? '';
@@ -149,7 +215,7 @@ const approvalDto = (s: Subject, a: MockApproval): ClientApprovalV2 => {
     },
     instructions: a.instructions, due_date: a.due,
     is_overdue: a.status === 'awaiting' && !!a.due && a.due < TODAY_ISO(),
-    can_decide: a.status === 'awaiting' && a.approverId === s.user.id && s.user.role === 'admin',
+    can_decide: a.status === 'awaiting' && a.approverId === s.user.id && can(s.user.role, s.user).approve,
     decision: a.decision ? { outcome: a.decision.outcome, decided_by: a.decision.by, decided_at: a.decision.at, comment: a.decision.comment } : null,
     approver_name: approver?.name ?? '', requested_by: a.requestedBy,
     requested_at: a.history[0]?.at, updated_at: a.history[a.history.length - 1]?.at,
@@ -224,11 +290,15 @@ const prefsFor = (s: Subject): NotificationPrefs =>
 
 const meDto = (s: Subject): ClientMe => {
   const sc = getScenario();
+  const capabilities = can(s.user.role, s.user);
   return {
     id: s.user.id, name: s.user.name, email: s.user.email, jobTitle: s.user.jobTitle, role: s.user.role,
+    authMethod: sc.authMethod ?? 'otp',
     organizationName: MOCK_TEAMS.find(team => team.id === sc.teamId)?.clientName ?? ORG_NAME,
-    operatorName: MOCK_TEAMS.find(team => team.id === sc.teamId)?.name ?? OPERATOR, language: s.user.language, timezone: s.user.timezone, capabilities: can(s.user.role),
-    invoicesVisible: sc.invoicesVisible, adminsCanInvite: sc.adminsCanInvite, adminsCanRemove: sc.adminsCanRemove,
+    operatorName: MOCK_TEAMS.find(team => team.id === sc.teamId)?.name ?? OPERATOR, language: s.user.language, timezone: s.user.timezone,
+    capabilities,
+    invoicesVisible: sc.invoicesVisible && capabilities.viewBilling,
+    adminsCanInvite: sc.adminsCanInvite, adminsCanRemove: sc.adminsCanRemove,
     emailedEventTypes: sc.emailedEventTypes as NotificationType[],
   };
 };
@@ -260,7 +330,9 @@ const dashboardDto = (s: Subject): ClientDashboardV2 => {
     projects,
     waiting_on_others: approvals.filter(a => a.status === 'awaiting' && !a.can_decide).map(a => ({ id: a.id, ref_no: a.ref_no, title: a.title, waiting_for: a.approver_name ?? '' })),
     recent_activity: recent,
-    unpaid_amount: getScenario().invoicesVisible ? INVOICES.filter(i => i.status !== 'Paid').reduce((sum, i) => sum + i.amount, 0) : undefined,
+    unpaid_by_currency: getScenario().invoicesVisible && can(s.user.role, s.user).viewBilling
+      ? INVOICES.filter(i => i.status !== 'Paid').map(i => ({ currency: 'USD', amount: i.amount }))
+      : undefined,
   };
 };
 
@@ -282,10 +354,13 @@ route('GET', '/organization-settings', () => ok({
 }));
 route('GET', '/profile', ({ s }) => ok({ id: s.user.id, email: s.user.email, name: s.user.name, role: s.user.role, permissions: [], organizationId: getScenario().teamId }));
 
-// Team switching: a multi-team login sees every team, a single-team login only the default one.
+// Team switching: a multi-team login sees every team; a link session sees only its own organization.
 const teamsFor = () => {
   const sc = getScenario();
-  return (sc.multiTeam ? MOCK_TEAMS : MOCK_TEAMS.slice(0, 1)).map((team, index) => ({
+  const list = isLinkSession()
+    ? MOCK_TEAMS.filter(team => team.id === sc.teamId)
+    : (sc.multiTeam ? MOCK_TEAMS : MOCK_TEAMS.slice(0, 1));
+  return list.map((team, index) => ({
     id: `cuo-${team.id}`, name: team.name, portalTitle: team.portalTitle, clientName: team.clientName, teamId: team.id, clientId: team.clientId,
     isDefault: index === 0, isCurrent: team.id === sc.teamId,
   }));
@@ -293,21 +368,95 @@ const teamsFor = () => {
 route('GET', '/organizations', () => ok({ organizations: teamsFor() }));
 // An invitation link opened while signed in: 'mock-invite' joins the next portal, 'mock-other-address' is for another email.
 route('POST', '/organizations/accept-invite', ({ body }) => {
+  if (isLinkSession()) return stepUpRequired();
   if (body.inviteToken === 'mock-other-address') return fail(403, 'EMAIL_MISMATCH', 'This invitation was sent to a different email address than the one you are signed in with.');
   if (body.inviteToken !== 'mock-invite') return fail(404, 'LINK_INVALID', 'This link is no longer valid. Ask your project team for a new one.');
   const joined = MOCK_TEAMS[1];
   setScenario({ teamId: joined.id, multiTeam: true });
-  return ok({ token: 'mock-client-token', organizationId: joined.id, clientId: joined.clientId, organizationName: joined.portalTitle, expiresAt: new Date(Date.now() + 365 * 86_400_000).toISOString() });
+  return ok({ token: 'mock-client-token', organizationId: joined.id, clientId: joined.clientId, organizationName: joined.portalTitle, expiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString() });
 });
 route('POST', '/organizations/switch', ({ body }) => {
+  if (isLinkSession()) return stepUpRequired();
   const target = teamsFor().find(team => team.teamId === body.organizationId);
   if (!target) return fail(403, 'FORBIDDEN', 'Access denied to this organization');
   setScenario({ teamId: target.teamId });
-  return ok({ token: 'mock-client-token', organizationId: target.teamId, clientId: target.clientId, expiresAt: new Date(Date.now() + 365 * 86_400_000).toISOString() });
+  return ok({ token: 'mock-client-token', organizationId: target.teamId, clientId: target.clientId, expiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString() });
+});
+
+route('POST', '/auth/logout', () => ok(null, 'Signed out'));
+route('POST', '/auth/refresh', () =>
+  ok({ token: 'mock-refreshed-token', expiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString() })
+);
+
+route('GET', '/sessions', () => {
+  const list = isLinkSession()
+    ? state.sessions.filter(session => session.current).map(session => ({ ...session, authMethod: 'link' as const }))
+    : state.sessions;
+  return ok({ sessions: list });
+});
+route('DELETE', `/sessions/${ID}`, ({ params }) => {
+  const target = state.sessions.find(session => session.id === params[0]);
+  if (!target) return notFound('Session');
+  if (isLinkSession() && !target.current) return stepUpRequired();
+  state.sessions = state.sessions.filter(session => session.id !== params[0]);
+  return ok(null, 'Session ended');
+});
+route('DELETE', '/sessions', () => {
+  state.sessions = [];
+  return ok(null, 'All sessions ended');
+});
+
+route('GET', '/invoices', ({ s }) => {
+  const sc = getScenario();
+  if (!sc.invoicesVisible || !can(s.user.role, s.user).viewBilling) return fail(403, 'BILLING_FORBIDDEN', 'Billing access required');
+  return ok({
+    invoices: INVOICES.map(i => ({
+      id: i.id,
+      invoiceNumber: i.number,
+      amount: i.amount,
+      currency: 'USD',
+      status: i.status,
+      dueDate: i.due,
+      createdAt: i.issued,
+      updatedAt: i.issued,
+      isOverdue: false,
+    })),
+    total: INVOICES.length,
+    page: 1,
+    limit: 20,
+  });
+});
+route('GET', `/invoices/${ID}`, ({ s, params }) => {
+  const sc = getScenario();
+  if (!sc.invoicesVisible || !can(s.user.role, s.user).viewBilling) return fail(403, 'BILLING_FORBIDDEN', 'Billing access required');
+  const inv = INVOICES.find(i => i.id === params[0]);
+  if (!inv) return notFound('Invoice');
+  return ok({
+    id: inv.id,
+    invoiceNumber: inv.number,
+    amount: inv.amount,
+    currency: 'USD',
+    status: inv.status,
+    dueDate: inv.due,
+    createdAt: inv.issued,
+    updatedAt: inv.issued,
+    isOverdue: false,
+    client: { name: s.user.name, companyName: ORG_NAME, email: s.user.email },
+  });
+});
+route('POST', `/invoices/${ID}/pay`, ({ s, params }) => {
+  if (isLinkSession()) return stepUpRequired();
+  const sc = getScenario();
+  if (!sc.invoicesVisible || !can(s.user.role, s.user).viewBilling) return fail(403, 'BILLING_FORBIDDEN', 'Billing access required');
+  if (!can(s.user.role, s.user).approve) return forbid();
+  const inv = INVOICES.find(i => i.id === params[0]);
+  if (!inv) return notFound('Invoice');
+  return ok(null, 'Payment submitted');
 });
 
 route('GET', '/v2/me', ({ s }) => ok(meDto(s)));
 route('PUT', '/v2/me', ({ s, body }) => {
+  if (isLinkSession() && (body.name !== undefined || body.job_title !== undefined)) return stepUpRequired();
   if (typeof body.name === 'string' && !body.name.trim()) return fail(400, 'MISSING_FIELDS', 'Name is required');
   if (typeof body.name === 'string') s.user.name = body.name.trim();
   if (typeof body.job_title === 'string') s.user.jobTitle = body.job_title.trim();
@@ -316,10 +465,12 @@ route('PUT', '/v2/me', ({ s, body }) => {
   return ok(meDto(s), 'Saved');
 });
 route('POST', '/v2/me/account-deletion-request', ({ s }) => {
+  if (isLinkSession()) return stepUpRequired();
   if (s.user.role === 'admin') return fail(409, 'USE_DELETE', 'As a Client Admin you can delete your account yourself.');
   return ok({ sent: true }, 'Your request was sent');
 });
 route('POST', '/v2/me/account-deletion', ({ s, body }) => {
+  if (isLinkSession()) return stepUpRequired();
   if (s.user.role !== 'admin') return fail(403, 'ADMIN_ONLY', 'Only a Client Admin can delete an account here.');
   if (body.confirmation !== 'DELETE') return fail(400, 'INVALID_CONFIRMATION', 'Type DELETE to confirm');
   if (s.user.role === 'admin' && state.users.filter(u => u.role === 'admin').length <= 1) {
@@ -381,6 +532,7 @@ const membersDto = (s: Subject, projectId: string): ClientProjectMembersV2 => {
 };
 route('GET', `/v2/projects/${ID}/members`, ({ s, params }) => (s.projectIds.includes(params[0]) ? ok(membersDto(s, params[0])) : notFound('Project')));
 route('PUT', `/v2/projects/${ID}/members`, ({ s, params, body }) => {
+  if (isLinkSession()) return stepUpRequired();
   if (!can(s.user.role).manageUsers) return forbid();
   if (!s.projectIds.includes(params[0])) return notFound('Project');
   const [add, remove]: string[][] = [body.add, body.remove].map(v => (Array.isArray(v) ? v : []));
@@ -449,7 +601,7 @@ route('GET', `/v2/approvals/${ID}`, ({ s, params }) => {
 route('POST', `/v2/approvals/${ID}/decision`, ({ s, params, body }) => {
   const a = state.approvals.find(x => x.id === params[0] && s.projectIds.includes(x.projectId));
   if (!a) return notFound('Approval');
-  if (a.approverId !== s.user.id || s.user.role !== 'admin') return fail(403, 'NOT_THE_APPROVER', 'Only the named approver can decide');
+  if (a.approverId !== s.user.id || !can(s.user.role, s.user).approve) return fail(403, 'NOT_THE_APPROVER', 'Only the named approver can decide');
   if (a.status !== 'awaiting') return ok({ recorded: false }, 'A decision was already recorded');
   const outcome = body.outcome;
   if (outcome !== 'approved' && outcome !== 'changes_requested') return fail(400, 'MISSING_FIELDS', 'outcome is required');
@@ -632,6 +784,7 @@ route('GET', '/v2/organization/users', ({ s }) => {
   return ok(list);
 });
 route('POST', '/v2/organization/users/invite-link', ({ s, body }) => {
+  if (isLinkSession()) return stepUpRequired();
   const sc = getScenario();
   if (!can(s.user.role).manageUsers || !sc.adminsCanInvite) return forbid();
   const email = String(body.email ?? '').trim().toLowerCase();
@@ -641,6 +794,7 @@ route('POST', '/v2/organization/users/invite-link', ({ s, body }) => {
   return ok({ link: `${window.location.origin}/invite?token=mock-${Date.now()}`, expires_in_days: 7, email, emailed: body.send_email === true }, 'Invite link created', 201);
 });
 route('PATCH', `/v2/organization/users/${ID}`, ({ s, params, body }) => {
+  if (isLinkSession()) return stepUpRequired();
   if (!can(s.user.role).manageUsers) return forbid();
   const target = state.users.find(u => u.id === params[0]);
   if (!target) return notFound('User');
@@ -667,6 +821,7 @@ route('GET', `/v2/organization/users/${ID}/projects`, ({ s, params }) => {
   return ok({ role: target.role, projects: PROJECTS.map(p => ({ id: p.id, name: p.name, assigned: assigned.includes(p.id) })) });
 });
 route('PUT', `/v2/organization/users/${ID}/projects`, ({ s, params, body }) => {
+  if (isLinkSession()) return stepUpRequired();
   if (!can(s.user.role).manageUsers) return forbid();
   const target = state.users.find(u => u.id === params[0]);
   if (!target) return notFound('User');
@@ -677,6 +832,7 @@ route('PUT', `/v2/organization/users/${ID}/projects`, ({ s, params, body }) => {
   return ok({ role: target.role, projects: PROJECTS.map(p => ({ id: p.id, name: p.name, assigned: ids.includes(p.id) })) }, 'Saved');
 });
 route('POST', `/v2/organization/users/${ID}/invite-link`, ({ s, params, body }) => {
+  if (isLinkSession()) return stepUpRequired();
   if (!can(s.user.role).manageUsers || !getScenario().adminsCanInvite) return forbid();
   const target = state.users.find(u => u.id === params[0]);
   if (!target) return notFound('User');
@@ -684,6 +840,7 @@ route('POST', `/v2/organization/users/${ID}/invite-link`, ({ s, params, body }) 
   return ok({ link: `${window.location.origin}/invite?token=mock-${Date.now()}`, expires_in_days: 7, email: target.email, emailed: body.send_email === true }, 'Invite link created', 201);
 });
 route('DELETE', `/v2/organization/users/${ID}`, ({ s, params }) => {
+  if (isLinkSession()) return stepUpRequired();
   const sc = getScenario();
   if (!can(s.user.role).manageUsers || !sc.adminsCanRemove) return forbid();
   const target = state.users.find(u => u.id === params[0]);
@@ -694,10 +851,77 @@ route('DELETE', `/v2/organization/users/${ID}`, ({ s, params }) => {
   return ok(null, 'Removed');
 });
 
+const handlePublicRoute = (method: string, path: string, body: Record<string, any>): MockResult | null => {
+  if (method === 'POST' && path === '/auth/link/inspect') {
+    const token = String(body.token ?? '');
+    if (token === 'link-rate-limited') return fail(429, 'RATE_LIMITED', 'Too many attempts');
+    const link = state.shareLinks[token];
+    if (!link || link.consumed || link.status === 'expired') {
+      return ok({ status: 'expired' });
+    }
+    if (link.status === 'sign_in_required') {
+      return ok({
+        status: 'sign_in_required',
+        firstName: link.firstName,
+        workspaceName: link.workspaceName,
+        targetType: link.targetType,
+        targetId: link.targetId,
+        targetProjectId: link.targetProjectId,
+      });
+    }
+    return ok({
+      status: 'ready',
+      firstName: link.firstName,
+      workspaceName: link.workspaceName,
+      targetType: link.targetType,
+      targetId: link.targetId,
+      targetProjectId: link.targetProjectId,
+    });
+  }
+
+  if (method === 'POST' && path === '/auth/link/consume') {
+    const token = String(body.token ?? '');
+    const link = state.shareLinks[token];
+    if (!link || link.consumed || link.status === 'expired') {
+      return fail(410, 'LINK_EXPIRED', 'This link has expired');
+    }
+    if (link.status === 'sign_in_required') {
+      return fail(403, 'SIGN_IN_REQUIRED', 'Sign in with an email code first');
+    }
+    link.consumed = true;
+    const person = state.users.find(u => u.id === link.userId) ?? state.users[0];
+    setScenario({ userId: person.id, authMethod: 'link' });
+    return ok({
+      token: `mock-link-token-${person.id}`,
+      expiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString(),
+      user: {
+        id: person.id,
+        email: person.email,
+        name: person.name,
+        organizationId: getScenario().teamId,
+        permissions: [],
+        role: person.role,
+        authMethod: 'link',
+      },
+      targetType: link.targetType,
+      targetId: link.targetId,
+      targetProjectId: link.targetProjectId,
+    });
+  }
+
+  return null;
+};
+
 /** Resolve one request. `path` is relative to /api/client-portal (leading slash, no query). */
 export const handleMockRequest = (method: string, path: string, query: URLSearchParams, body: Record<string, any>): MockResult | null => {
+  const pub = handlePublicRoute(method, path, body);
+  if (pub) return pub;
+
   const matched = routes.find(r => r.method === method && r.pattern.test(path));
   if (!matched) return null;
+  if (getScenario().sessionEnded) {
+    return fail(401, 'SESSION_ENDED', 'Your session has ended.');
+  }
   const s = subjectOrNull();
   if (!s) return fail(403, 'ACCESS_REVOKED', 'Your access has been removed. Please contact your administrator.');
   const params = (path.match(matched.pattern) ?? []).slice(1);

@@ -5,7 +5,9 @@
   "nav": {
     "notifications": "Notifications",
     "roles": "Rolet e klientit",
-    "sharing": "Ndarja dhe dukshmëria"
+    "sharing": "Ndarja dhe dukshmëria",
+    "signIn": "Hyrja",
+    "templates": "Shabllonet e mesazheve"
   },
   "notifications": {
     "banner": "Njoftimet e dërguara klientëve nuk përmbajnë kurrë përmbajtje vetëm të brendshme në titull ose në trup. Alarmet brenda aplikacionit janë gjithmonë aktive. Email-i është opsional për ngjarje.",
@@ -40,8 +42,16 @@
       "clientCommentDescription": "Një klient komenton në një diskutim.",
       "clientFileUpload": "Ngarkimi i skedarit të klientit",
       "clientFileUploadDescription": "Një klient ngarkon një skedar në një projekt.",
-      "title": "Njoftimet për ekipin tuaj"
-    }
+      "title": "Njoftimet për ekipin tuaj",
+      "paymentSubmitted": "Një klient dërgon të dhënat e pagesës",
+      "paymentSubmittedDescription": "Një klient paraqet të dhënat e pagesës për një faturë."
+    },
+    "inAppHint": "gjithmonë aktiv",
+    "emailHint": "dërgohet automatikisht",
+    "whatsappColumn": "WhatsApp",
+    "whatsappHint": "përgatitur për ta dërguar",
+    "whatsappLabel": "WhatsApp: {{event}}",
+    "whatsappHelper": "Mesazhet në WhatsApp nuk dërgohen kurrë vetë. Një kuti e shënuar do të thotë se ofrojmë \"Dërgo në WhatsApp\" me mesazhin e plotësuar."
   },
   "retry": "Provo përsëri",
   "roles": {
@@ -54,7 +64,7 @@
       "title": "Gjithmonë e vërtetë"
     },
     "capability": {
-      "approve": "Mirato artikuj ose kërko ndryshime",
+      "approve": "Mirato elemente ose kërko ndryshime (me Mund të miratojë)",
       "comment": "Komentoni dhe përgjigjuni në diskutime të dukshme nga klienti",
       "manageUsers": "Menaxho përdoruesit në organizatën e tyre (nëse aktivizohet më poshtë)",
       "submitChangeRequest": "Paraqisni dhe ndiqni kërkesat për ndryshim",
@@ -62,7 +72,7 @@
       "view": "Shikoni projektet e caktuara, piketa, detyrat dhe skedarët e dukshëm nga klienti"
     },
     "capabilityColumn": "Aftësia",
-    "matrixDescription": "Tre role, pa ndërtues leje. Një rol vlen për çdo projekt të cilit i është caktuar përdoruesi.",
+    "matrixDescription": "Tre role, plus dy opsione shtesë për person më poshtë. Administratorët e klientit i kanë gjithmonë të dyja; Shikuesit e klientit nuk mund të miratojnë kurrë.",
     "matrixError": "Lejet e roleve nuk mund të ngarkoheshin.",
     "matrixTitle": "Çfarë mund të bëjë secili rol",
     "notAllowed": "Nuk lejohet",
@@ -85,6 +95,18 @@
       "direct": "Klientët gjithashtu mund të hapin portalin, të shkruajnë adresën e tyre dhe të marrin një kod, pa lidhje.",
       "link": "Një email ftese përmban një lidhje identifikimi me adresën e integruar. Hapja e tij dërgon kodin menjëherë. Lidhjet skadojnë pas 7 ditësh dhe mund të ridërgohen nga Përdoruesit.",
       "title": "Si identifikohen klientët"
+    },
+    "extras": {
+      "title": "Opsione shtesë për person",
+      "description": "Personat e rinj fillojnë pa asnjërin opsion nëse nuk i aktivizoni. Administratorët e klientit i kanë gjithmonë të dyja.",
+      "canApprove": {
+        "title": "Mund të miratojë",
+        "description": "I lejon një personi të miratojë elemente dhe të kërkojë ndryshime. E disponueshme për Anëtarët e klientit kur aktivizohet. Administratorët e klientit e kanë gjithmonë. Shikuesit nuk e kanë kurrë."
+      },
+      "seesBilling": {
+        "title": "Sheh faturimin",
+        "description": "I lejon një personi të shohë faturat, ofertat dhe shumat. E disponueshme për Anëtarët dhe Shikuesit kur aktivizohet. Administratorët e klientit e kanë gjithmonë."
+      }
     }
   },
   "saveFailed": "Cilësimet e portalit nuk mund të ruheshin.",
@@ -118,5 +140,74 @@
       "title": "Aktualisht shpërndahet nëpër projektet e portalit"
     }
   },
-  "subtitle": "Markimi, ajo që ndahet si parazgjedhje, rolet dhe njoftimet për portalin tuaj të klientit."
+  "subtitle": "Markimi, ajo që ndahet si parazgjedhje, rolet dhe njoftimet për portalin tuaj të klientit.",
+  "signIn": {
+    "title": "Si hyjnë klientët",
+    "description": "Vetëm për informacion. Çdo klient hyn në të njëjtën mënyrë.",
+    "facts": {
+      "noPasswords": {
+        "title": "Pa fjalëkalime",
+        "description": "Nuk ka fjalëkalime për të vendosur, ruajtur ose rivendosur."
+      },
+      "emailCode": {
+        "title": "Hyrje me kod në email",
+        "description": "Klientët hyjnë me një kod 6-shifror të dërguar në emailin e tyre. Punon një herë dhe skadon pas 10 minutash. Vetëm personat që keni shtuar ju ose një Administrator i klientit i lejuar marrin kod."
+      },
+      "sharedLinks": {
+        "title": "Lidhje të ndara",
+        "description": "Lidhjet e ndara zgjasin 24 orë, punojnë një herë dhe i përkasin një personi. Kontaktet e reja hyjnë një herë me kod në email para se të hapet një lidhje e ndarë."
+      },
+      "deviceSessions": {
+        "title": "Sesionet e pajisjes",
+        "description": "Pajisjet qëndrojnë të kyçura për 30 ditë nga përdorimi i fundit dhe mund të dalin në çdo kohë."
+      },
+      "stepUp": {
+        "title": "Kontroll shtesë për veprime të ndjeshme",
+        "description": "Pagesat dhe ndryshimet e llogarisë nga një lidhje e ndarë kërkojnë një kod në email. Miratimi i një elementi nga një lidhje e ndarë mbetet i lejuar."
+      }
+    }
+  },
+  "templates": {
+    "helper": "Vendmbajtësit plotësohen automatikisht: {first_name}, {item}, {link}, {workspace}, {your_name}. Nëse {link} mungon, lidhja shtohet në fund.",
+    "customBadge": "I personalizuar",
+    "defaultBadge": "Parazgjedhje",
+    "edit": "Ndrysho",
+    "editFor": "Ndrysho {{template}}",
+    "useDefault": "Përdor parazgjedhjen",
+    "useDefaultFor": "Përdor parazgjedhjen për {{template}}",
+    "editorTitle": "Ndrysho {{template}}",
+    "apply": "Ruaj shabllonin",
+    "cancel": "Anulo",
+    "messageLabel": "Mesazhi",
+    "tooLong": "Mesazhi duhet të ketë {{max}} karaktere ose më pak.",
+    "linkAppendedNote": "Lidhja shtohet në fund nëse {link} mungon.",
+    "emptyClearsNote": "Lëreni bosh për të përdorur mesazhin e parazgjedhur.",
+    "charCounter": "{{count}} / {{max}}",
+    "insertPlaceholder": "Fut vendmbajtës te kursori",
+    "previewLabel": "Parapamje",
+    "channels": {
+      "whatsappOnly": "WhatsApp"
+    },
+    "samples": {
+      "firstName": "Ana",
+      "item": "Ridizajnimi i faqes kryesore",
+      "workspace": "Acme Studio",
+      "yourName": "Arben"
+    },
+    "invite": {
+      "title": "Ftesë në portal",
+      "description": "Përdoret kur ftoni një person ose ndani lidhjen e portalit.",
+      "defaultBody": "Përshëndetje {first_name}, ja lidhja juaj për portalin e klientit të {workspace}: {link}"
+    },
+    "approval": {
+      "title": "Kujtues miratimi",
+      "description": "Përdoret kur i kujtoni dikujt të rishikojë një miratim.",
+      "defaultBody": "Përshëndetje {first_name}, {item} është gati për miratimin tuaj. Rishikojeni këtu: {link}"
+    },
+    "general": {
+      "title": "Mesazh i përgjithshëm",
+      "description": "Përdoret për përditësime të përgjithshme të dërguara nga portali.",
+      "defaultBody": "Përshëndetje {first_name}, keni një përditësim në portalin e klientit të {workspace}: {link}"
+    }
+  }
 }

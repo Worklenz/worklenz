@@ -1,3 +1,4 @@
+import { revokeLinkAccess } from "../../services/client-portal-v2/sessions.service";
 import { IWorkLenzRequest } from "../../interfaces/worklenz-request";
 import { IWorkLenzResponse } from "../../interfaces/worklenz-response";
 import { ServerResponse } from "../../models/server-response";
@@ -330,6 +331,7 @@ export default class ClientPortalCompanyUsersController {
         [disabled, req.params.userId, teamId]
       );
       if (result.rows.length === 0) return notFound(res);
+      if (disabled) await revokeLinkAccess(db, { contactId: req.params.userId });
 
       const user = await loadContactView(teamId, req.params.userId);
       return res.json(new ServerResponse(true, user, null));

@@ -2,6 +2,7 @@ import React, { useEffect, useCallback } from 'react';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { refreshToken, logoutUser, initializeAuth, clearAuth } from '@/store/slices/authSlice';
+import { clientPortalApi } from '@/store/api';
 import { TokenManager } from '@/utils/tokenManager';
 import {
   ACCESS_REMOVED_EVENT,
@@ -9,6 +10,8 @@ import {
   accessRemovedPath,
   type AccessRemovedEventDetail,
 } from '@/utils/accessRemoved';
+import { SESSION_ENDED_EVENT, setSessionEndedNotice } from '@/utils/sessionEnded';
+import { saveReturnTo } from '@/utils/returnTo';
 import { clientPortalAPI } from '@/services/api';
 
 interface AuthProviderProps {
@@ -24,7 +27,7 @@ const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   }, [dispatch]);
 
   const handleTokenRefresh = useCallback(() => {
-    if (isAuthenticated && token) {
+    if (isAuthenticated && token && TokenManager.isTokenValid()) {
       dispatch(refreshToken());
     }
   }, [dispatch, isAuthenticated, token]);
@@ -39,8 +42,8 @@ const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     if (!isLoading && isAuthenticated) {
       // Set up periodic token expiry checks
       const stopExpiryCheck = TokenManager.startTokenExpiryCheck(handleTokenExpiry, 300000); // Check every 5 minutes
-      
-      // Set up periodic token refresh checks
+
+      // Set up periodic token refresh checks (TokenManager enforces >1 day old & max once per hour)
       const stopRefreshCheck = TokenManager.startTokenRefreshCheck(handleTokenRefresh, 300000); // Check every 5 minutes
 
       return () => {
@@ -54,9 +57,10 @@ const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   useEffect(() => {
     const handleVisibilityChange = () => {
       if (!document.hidden && isAuthenticated) {
-        // Only check if token is actually expired, not just close to expiry
         if (TokenManager.isTokenExpired()) {
           dispatch(logoutUser());
+        } else if (TokenManager.shouldRefreshToken()) {
+          dispatch(refreshToken());
         }
       }
     };
@@ -73,6 +77,7 @@ const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       const reason = (event as CustomEvent<AccessRemovedEventDetail>).detail?.reason ?? null;
       clientPortalAPI.clearToken();
       dispatch(clearAuth());
+      dispatch(clientPortalApi.util.resetApiState());
       if (window.location.pathname !== ACCESS_REMOVED_PATH) {
         window.location.assign(accessRemovedPath(reason));
       }
@@ -80,6 +85,21 @@ const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
     window.addEventListener(ACCESS_REMOVED_EVENT, handleAccessRemoved);
     return () => window.removeEventListener(ACCESS_REMOVED_EVENT, handleAccessRemoved);
+  }, [dispatch]);
+
+  // The server ended this session (401 SESSION_ENDED): drop it locally and let ProtectedRoute send the
+  // person to sign-in with a neutral notice and return path (never the access-removed screen).
+  useEffect(() => {
+    const handleSessionEnded = () => {
+      saveReturnTo(`${window.location.pathname}${window.location.search}`);
+      setSessionEndedNotice();
+      clientPortalAPI.clearToken();
+      dispatch(clearAuth());
+      dispatch(clientPortalApi.util.resetApiState());
+    };
+
+    window.addEventListener(SESSION_ENDED_EVENT, handleSessionEnded);
+    return () => window.removeEventListener(SESSION_ENDED_EVENT, handleSessionEnded);
   }, [dispatch]);
 
   return <>{children}</>;

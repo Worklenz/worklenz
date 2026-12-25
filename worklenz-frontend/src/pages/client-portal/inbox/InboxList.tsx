@@ -3,6 +3,7 @@ import { Flex, theme } from '@/shared/antd-imports';
 import { formatRelativeTime } from '@/components/client-portal/v2/format';
 import type { InboxItem, InboxSide } from '@/types/client-portal/v2/inbox';
 import { decodeHtmlEntities } from '@/utils/html-entities';
+import { SHARE_NS, isNudgedToday } from '../share/share-helpers';
 import { REASON_COPY, SIDE_COPY, TYPE_COPY } from './inbox-copy';
 import { toInboxItemParam, type InboxSelection } from './inbox-params';
 
@@ -17,6 +18,7 @@ interface InboxListProps {
 /** Open items in two groups: what the team has to act on, then what is with the client. */
 export const InboxList = ({ items, selected, onSelect }: InboxListProps) => {
   const { t, i18n } = useTranslation('client-portal-v2-inbox');
+  const { t: tShare } = useTranslation(SHARE_NS);
   const { token } = theme.useToken();
   const selectedParam = selected ? toInboxItemParam(selected) : null;
 
@@ -64,6 +66,21 @@ export const InboxList = ({ items, selected, onSelect }: InboxListProps) => {
               defaultValue: REASON_COPY[item.reason].defaultValue,
             })}
           </span>
+          {isNudgedToday(item.last_nudge) && item.last_nudge && (
+            <span
+              style={{
+                display: 'block',
+                fontSize: 12,
+                color: token.colorTextSecondary,
+                marginTop: 2,
+              }}
+            >
+              {tShare('nudge.nudgedTodayBy', {
+                name: item.last_nudge.by_name,
+                defaultValue: 'Nudged today by {{name}}',
+              })}
+            </span>
+          )}
           {item.excerpt && (
             <span
               style={{

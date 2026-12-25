@@ -9,8 +9,9 @@ import ProjectWorkspacePage from '../ProjectWorkspacePage';
 describe('Overview', () => {
   it('shows a Client Admin what needs their action', async () => {
     renderPortal(<DashboardPage />);
-    expect(await screen.findByText('Needs your action')).toBeInTheDocument();
-    expect(screen.getByText('Approve')).toBeInTheDocument();
+    expect(await screen.findByText('Needs your decision')).toBeInTheDocument();
+    expect(screen.getByText('Needs your action')).toBeInTheDocument();
+    expect(screen.getAllByText('Approve').length).toBeGreaterThan(0);
     expect(screen.getByText('Your projects')).toBeInTheDocument();
     // Invoices are off by default: no unpaid tile
     expect(screen.queryByText('Unpaid amount')).not.toBeInTheDocument();
@@ -21,9 +22,9 @@ describe('Overview', () => {
     expect(await screen.findByText('Unpaid amount')).toBeInTheDocument();
   });
 
-  it('tells a Client Viewer that only an admin can approve', async () => {
+  it('tells someone who cannot approve that nothing needs their action', async () => {
     renderPortal(<DashboardPage />, { scenario: { userId: 'u-sam' } });
-    expect(await screen.findByText('Nothing needs your action. Only a Client Admin can approve items.')).toBeInTheDocument();
+    expect(await screen.findByText('Nothing needs your action right now.')).toBeInTheDocument();
   });
 
   it('shows an empty state when every project was removed', async () => {

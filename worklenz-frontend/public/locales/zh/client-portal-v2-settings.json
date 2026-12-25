@@ -5,7 +5,9 @@
   "nav": {
     "notifications": "Notifications",
     "roles": "客户角色",
-    "sharing": "共享和可见性"
+    "sharing": "共享和可见性",
+    "signIn": "登录",
+    "templates": "消息模板"
   },
   "notifications": {
     "banner": "发送给客户端的通知的标题或正文中绝不会包含仅供内部使用的内容。应用内警报始终开启。每个活动的电子邮件都是可选的。",
@@ -40,8 +42,16 @@
       "clientCommentDescription": "客户在讨论中发表评论。",
       "clientFileUpload": "客户端文件上传",
       "clientFileUploadDescription": "客户端将文件上传到项目。",
-      "title": "给您的团队的通知"
-    }
+      "title": "给您的团队的通知",
+      "paymentSubmitted": "客户提交付款详情",
+      "paymentSubmittedDescription": "客户提交某张发票的付款详情。"
+    },
+    "inAppHint": "始终开启",
+    "emailHint": "自动发送",
+    "whatsappColumn": "WhatsApp",
+    "whatsappHint": "准备好供您发送",
+    "whatsappLabel": "WhatsApp：{{event}}",
+    "whatsappHelper": "WhatsApp 消息绝不会自动发送。勾选表示我们会提供预填好内容的“通过 WhatsApp 发送”选项。"
   },
   "retry": "重试",
   "roles": {
@@ -54,7 +64,7 @@
       "title": "永远真实"
     },
     "capability": {
-      "approve": "批准项目或请求更改",
+      "approve": "审批项目或要求更改（需开启“可审批”）",
       "comment": "在客户可见的讨论中发表评论和回复",
       "manageUsers": "管理自己组织中的用户（如果在下面启用）",
       "submitChangeRequest": "提交并遵循变更请求",
@@ -62,7 +72,7 @@
       "view": "查看分配的项目、里程碑、客户可见的任务和文件"
     },
     "capabilityColumn": "能力",
-    "matrixDescription": "三个角色，没有权限生成器。角色适用于用户分配到的每个项目。",
+    "matrixDescription": "三种角色，加上下方两项个人额外权限。客户管理员始终拥有这两项；客户查看者永远不能审批。",
     "matrixError": "无法加载角色权限。",
     "matrixTitle": "每个角色可以做什么",
     "notAllowed": "不允许",
@@ -85,6 +95,18 @@
       "direct": "客户还可以打开门户，输入地址并接收代码（无需链接）。",
       "link": "邀请电子邮件带有内置地址的登录链接。打开它会立即发送代码。链接将在 7 天后过期，用户可以重新发送。",
       "title": "客户如何登录"
+    },
+    "extras": {
+      "title": "个人额外权限",
+      "description": "新成员默认不拥有这两项权限，除非您手动开启。客户管理员始终拥有这两项。",
+      "canApprove": {
+        "title": "可审批",
+        "description": "允许审批项目和要求更改。开启后客户成员可使用。客户管理员始终拥有，客户查看者永远没有。"
+      },
+      "seesBilling": {
+        "title": "可查看账单",
+        "description": "允许查看发票、报价和金额。开启后客户成员和查看者可使用。客户管理员始终拥有。"
+      }
     }
   },
   "saveFailed": "无法保存门户设置。",
@@ -118,5 +140,74 @@
       "title": "目前在门户项目中共享"
     }
   },
-  "subtitle": "品牌、默认共享的内容、客户门户的角色和通知。"
+  "subtitle": "品牌、默认共享的内容、客户门户的角色和通知。",
+  "signIn": {
+    "title": "客户如何登录",
+    "description": "仅供参考。所有客户使用相同的登录方式。",
+    "facts": {
+      "noPasswords": {
+        "title": "无密码",
+        "description": "无需设置、存储或重置密码。"
+      },
+      "emailCode": {
+        "title": "邮箱验证码登录",
+        "description": "客户使用发送到邮箱的 6 位验证码登录。验证码一次有效，10 分钟后过期。仅已添加的联系人可收到验证码。"
+      },
+      "sharedLinks": {
+        "title": "分享链接",
+        "description": "分享链接有效期 24 小时，仅可使用一次，且仅限本人使用。首次使用的联系人必须先通过邮箱验证码登录。"
+      },
+      "deviceSessions": {
+        "title": "设备会话",
+        "description": "设备自上次使用起保持登录 30 天，可随时退出。"
+      },
+      "stepUp": {
+        "title": "敏感操作需额外验证",
+        "description": "通过分享链接进行的付款和账户更改需要邮箱验证码。通过分享链接审批项目仍然允许。"
+      }
+    }
+  },
+  "templates": {
+    "helper": "占位符会自动填充：{first_name}、{item}、{link}、{workspace}、{your_name}。如果缺少 {link}，链接会自动附加在末尾。",
+    "customBadge": "自定义",
+    "defaultBadge": "默认",
+    "edit": "编辑",
+    "editFor": "编辑{{template}}",
+    "useDefault": "恢复默认",
+    "useDefaultFor": "将{{template}}恢复默认",
+    "editorTitle": "编辑{{template}}",
+    "apply": "保存模板",
+    "cancel": "取消",
+    "messageLabel": "消息内容",
+    "tooLong": "消息不能超过 {{max}} 个字符。",
+    "linkAppendedNote": "如果缺少 {link}，链接会自动附加在末尾。",
+    "emptyClearsNote": "留空将使用默认消息。",
+    "charCounter": "{{count}} / {{max}}",
+    "insertPlaceholder": "在光标处插入占位符",
+    "previewLabel": "预览",
+    "channels": {
+      "whatsappOnly": "WhatsApp"
+    },
+    "samples": {
+      "firstName": "小李",
+      "item": "首页改版",
+      "workspace": "Acme Studio",
+      "yourName": "小王"
+    },
+    "invite": {
+      "title": "门户邀请",
+      "description": "用于邀请联系人或分享其门户链接。",
+      "defaultBody": "你好 {first_name}，这是你的 {workspace} 客户门户链接：{link}"
+    },
+    "approval": {
+      "title": "审批提醒",
+      "description": "用于提醒联系人查看审批项。",
+      "defaultBody": "你好 {first_name}，{item} 已准备好等待你的审批。请在这里查看：{link}"
+    },
+    "general": {
+      "title": "常规消息",
+      "description": "用于从门户发送常规更新。",
+      "defaultBody": "你好 {first_name}，你在 {workspace} 客户门户有新的更新：{link}"
+    }
+  }
 }

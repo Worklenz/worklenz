@@ -1,7 +1,7 @@
 import db from "../../config/db";
 import { withTransaction } from "../client-contacts-service";
 import { recordAuditEvent } from "./audit.service";
-import { listClientApprovals, listClientChangeRequests, requireCapability } from "./client-read.service";
+import { listClientApprovals, listClientChangeRequests, requestEventText, requireCapability } from "./client-read.service";
 import type { ClientApprovalDto, ClientChangeRequestDto } from "./client-read.service";
 import { listClientThreads } from "./client-write.service";
 import type { ClientThreadDto } from "./client-write.service";
@@ -106,7 +106,7 @@ export async function getClientChangeRequest(
     ...request,
     attachment_files: files.rows.map(row => ({ id: row.file_id, name: row.file_name })),
     thread: messages.rows.map(row => ({ from: row.from_side, author: row.author_name, text: row.body, at: row.created_at })),
-    timeline: events.rows.filter(isClientRequestEvent).map(row => ({ at: row.created_at, text: row.text })),
+    timeline: events.rows.filter(isClientRequestEvent).map(row => ({ at: row.created_at, text: requestEventText(subject, row.text) })),
     can_cancel: mayCancel(subject, { status: request.status, requester_contact_id: owner.rows[0]?.requester_contact_id }),
   };
 }

@@ -155,7 +155,7 @@ export const PreviewDiscussions = ({ threads, canComment }: PreviewDiscussionsPr
   return (
     <div ref={ref}>
       <PageHeader
-        title={t('discussions.title', { defaultValue: 'Discussions' })}
+        title={t('discussions.messagesTitle', { defaultValue: 'Messages' })}
         subtitle={t('discussions.subtitle', { defaultValue: 'Conversations with your team about your projects.' })}
       />
       <div
@@ -278,7 +278,7 @@ const ThreadPane = ({ thread, language, canComment, onBack }: ThreadPaneProps) =
       <Flex align="center" gap={10} wrap="wrap" style={{ padding: '12px 16px', borderBottom: `1px solid ${token.colorBorderSecondary}` }}>
         {onBack && (
           <Button size="small" type="text" onClick={onBack}>
-            {t('discussions.back', { defaultValue: '← Discussions' })}
+            {t('discussions.backMessages', { defaultValue: '← Messages' })}
           </Button>
         )}
         <div style={{ minWidth: 0 }}>

@@ -15,7 +15,7 @@
     "contactForPrice": "Kontaktoni për çmimin"
   },
   "dashboard": {
-    "title": "Përmbledhje",
+    "title": "Kreu",
     "welcome": "Mirë se vini në panelin e portalit të klientit",
     "totalProjects": "Projekte Totale",
     "activeProjects": "Projekte Aktive",
@@ -36,16 +36,24 @@
     "invoicesOverview": "Faturat",
     "viewAll": "Shiko të Gjitha",
     "total": "Total",
-    "active": "Aktiv"
+    "active": "Aktiv",
+    "nothingForYou": "Asgjë nuk kërkon veprimin tuaj tani."
   },
   "navigation": {
-    "dashboard": "Përmbledhje",
+    "dashboard": "Kreu",
     "services": "Shërbimet",
     "requests": "Kërkesat",
     "projects": "Projektet",
     "invoices": "Faturat",
     "chats": "Bisedat",
-    "settings": "Cilësimet"
+    "settings": "Cilësimet",
+    "changeRequests": "Kërkesat",
+    "discussions": "Mesazhet",
+    "approvals": "Miratimet",
+    "account": "Llogaria",
+    "more": "Më shumë",
+    "moreMenuLabel": "Navigim tjetër",
+    "installApp": "Instalo aplikacionin"
   },
   "requests": {
     "title": "Kërkesat",
@@ -161,7 +169,8 @@
     "save": "Ruaj",
     "cancel": "Anulo",
     "view": "Shiko",
-    "delete": "Fshi"
+    "delete": "Fshi",
+    "retry": "Provo përsëri"
   },
   "fileUploader": {
     "uploadFiles": "Ngarko skedarë",
@@ -203,7 +212,7 @@
     "worklenz_account_found_message": "Ky email është tashmë i regjistruar me një llogari Worklenz. Ju lutem përdorni fjalëkalimin tuaj ekzistues të Worklenz për t'u regjistruar në portalin e klientit."
   },
   "discussions": {
-    "title": "Diskutimet",
+    "title": "Mesazhet",
     "pageSubtitle": "Bisedat nga të gjitha projektet tuaja.",
     "new": "+ I ri",
     "newTitle": "Diskutim i ri",
@@ -289,5 +298,108 @@
     "reply": "Shikuesit e klientit mund t'i lexojnë diskutimet, por nuk mund të përgjigjen.",
     "upload": "Shikuesit e klientit nuk mund të ngarkojnë skedarë.",
     "uploadsOff": "Ngarkimet janë çaktivizuar për këtë projekt."
+  },
+  "approvals": {
+    "cannotRole": "Si {{role}} mund ta shikoni këtë miratim, por nuk keni leje ta vendosni.",
+    "roleBanner": "Si {{role}} mund t'i shikoni miratimet, por nuk keni leje t'i vendosni."
+  },
+  "signIn": {
+    "sessionEndedBanner": "Sesioni juaj përfundoi. Hyni përsëri për të vazhduar."
+  },
+  "account": {
+    "title": "Llogaria",
+    "subtitle": "Menaxhoni pajisjet ku jeni futur dhe kaloni te preferencat e llogarisë.",
+    "preferencesTitle": "Preferencat"
+  },
+  "invoices": {
+    "submitPaymentProof": "Dërgo dëshminë e pagesës",
+    "downloadInvoice": "Shkarko faturën",
+    "errorLoadingDetails": "Ngarkimi i detajeve të faturës dështoi",
+    "errorLoadingDetailsDescription": "Ngarkimi i detajeve të faturës dështoi. Ju lutemi provoni përsëri më vonë."
+  },
+  "goLink": {
+    "loading": "Duke kontrolluar lidhjen tuaj...",
+    "readyTitle": "Shpërndarë nga {{workspace}}",
+    "deviceNote": "Kjo pajisje qëndron e futur për 30 ditë. Mund ta çkyçni kurdoherë te Llogaria.",
+    "continueAs": "Vazhdo si {{name}}",
+    "fallbackName": "ju",
+    "fallbackWorkspace": "ekipi juaj i projektit",
+    "signInRequiredTitle": "Nevojitet kod njëpërdorimësh",
+    "signInRequiredDescription": "Hyrja juaj e parë në {{workspace}} kërkon një kod njëpërdorimësh me email. Pas hyrjes, do të shkoni direkt te ky artikull.",
+    "signInButton": "Hyni me kod emaili",
+    "expiredTitle": "Kjo lidhje ka skaduar",
+    "expiredDescription": "Mund të jetë përdorur, zëvendësuar ose revokuar. Hyni me adresën tuaj të emailit ose kërkojini ekipit një lidhje të re.",
+    "goToSignIn": "Shko te hyrja",
+    "rateLimitedTitle": "Shumë tentativa",
+    "rateLimitedDescription": "Shumë tentativa. Ju lutemi prisni pak dhe provoni përsëri.",
+    "errorTitle": "Nuk u arrit të hapej kjo lidhje",
+    "errorDescription": "Ndodhi një problem rrjeti gjatë kontrollit të lidhjes suaj. Ju lutemi provoni përsëri.",
+    "consumeError": "Nuk arritëm t'ju fusim. Ju lutemi provoni përsëri."
+  },
+  "stepUp": {
+    "title": "Verifikoni identitetin tuaj",
+    "description": "Ky veprim kërkon një kod njëpërdorimësh me email sepse jeni futur nga një lidhje e ndarë. Vazhdoni për t'u futur me kod emaili dhe për t'u kthyer në këtë faqe.",
+    "continue": "Vazhdo",
+    "cancel": "Anulo"
+  },
+  "devices": {
+    "title": "Pajisjet e kyçura",
+    "subtitle": "Pajisjet qëndrojnë të kyçura për 30 ditë nga përdorimi i fundit. Çkyçni çdo pajisje që nuk e njihni.",
+    "signOutAll": "Dil nga të gjitha pajisjet",
+    "signOut": "Dil",
+    "signOutAria": "Dil nga {{device}}",
+    "thisDevice": "Kjo pajisje",
+    "lastUsed": "Përdorur së fundmi {{date}}",
+    "loadError": "Nuk u arrit të ngarkohen pajisjet e kyçura.",
+    "empty": "Nuk u gjetën pajisje aktive.",
+    "signedOutOne": "Pajisja u çkyç.",
+    "signedOutAll": "U dolët nga të gjitha pajisjet.",
+    "signOutFailed": "Nuk u arrit të çkyçej kjo pajisje. Ju lutemi provoni përsëri.",
+    "signOutAllFailed": "Nuk u arrit të dilej nga të gjitha pajisjet. Ju lutemi provoni përsëri.",
+    "confirmAllTitle": "Të dilet nga të gjitha pajisjet?",
+    "confirmAllDescription": "Kjo ju çkyç kudo, përfshirë këtë pajisje.",
+    "confirmOneTitle": "Të çkyçet kjo pajisje?",
+    "confirmOneDescription": "Kjo pajisje do të duhet të hyjë përsëri për të pasur qasje në portal.",
+    "confirmCurrentDescription": "Do të çkyçeni nga kjo pajisje dhe do të ktheheni te hyrja.",
+    "method": {
+      "otp": "Kod emaili",
+      "link": "Lidhje e ndarë"
+    }
+  },
+  "home": {
+    "greeting": "Përshëndetje {{name}}",
+    "needsDecisionTitle": "Kërkon vendimin tuaj",
+    "waitingOnOthersTitle": "Në pritje të ekipit tuaj",
+    "partialLoadError": "Disa artikuj nuk mund të ngarkoheshin.",
+    "caughtUpTitle": "Jeni në rregull me gjithçka",
+    "caughtUpBody": "Asgjë nuk kërkon vendimin tuaj tani.",
+    "caughtUpBodyReadOnly": "Asgjë nuk po pret për ju tani.",
+    "invoiceBalanceSubtitle": "Bilanci i faturave të papaguara",
+    "waitingForApprover": "Në pritje të {{name}}",
+    "percentDone": "{{percent}}% e përfunduar",
+    "openItemsCount": "{{count}} të hapura",
+    "badge": {
+      "approval": "Mirato",
+      "awaitingApproval": "Në pritje të miratimit",
+      "reply": "Përgjigju",
+      "unread": "E palexuar",
+      "invoiceDue": "Për pagesë"
+    },
+    "install": {
+      "title": "Shto në ekranin kryesor",
+      "bannerBody": "Hape si aplikacion, direkt nga ekrani kryesor.",
+      "addButton": "Shto",
+      "dismiss": "Mbyll njoftimin e instalimit",
+      "sheetTitle": "Shto {{workspace}} në ekranin kryesor",
+      "installButton": "Instalo aplikacionin",
+      "iosIntro": "Në iPhone Safari:",
+      "iosStep1": "Prek butonin Ndaj.",
+      "iosStep2": "Zgjidh Shto në ekranin kryesor.",
+      "iosStep3": "Prek Shto.",
+      "otherIntro": "Nga menyja e shfletuesit:",
+      "otherStep1": "Hap menynë e shfletuesit.",
+      "otherStep2": "Zgjidh Instalo aplikacionin ose Shto në ekranin kryesor.",
+      "otherStep3": "Konfirmo për të shtuar shkurtoren."
+    }
   }
 }

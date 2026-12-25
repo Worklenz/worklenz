@@ -23,7 +23,7 @@
     "project": "Projekti",
     "refNo": "ID",
     "requestedOn": "Data e kërkesës",
-    "roleBanner": "Si {{role}} ju mund të shihni miratimet, por jo t'i vendosni ato. Vetëm një administrator i klientit mund ta miratojë.",
+    "roleBanner": "Mund t'i shihni miratimet këtu, por nuk keni leje të vendosni për to.",
     "searchPlaceholder": "Kërko sipas miratimit, projektit ose artikullit të lidhur…",
     "status": "Status",
     "statusApproved": "Miratuar",
@@ -33,7 +33,9 @@
     "subtitle": "Gjërat që ekipi juaj ka nevojë që ju të miratoni dhe vendimet e marra tashmë.",
     "title": "Miratimet",
     "viewFilter": "Shfaq miratimet",
-    "viewOnly": "Shikoni vetëm për ju"
+    "viewOnly": "Shikoni vetëm për ju",
+    "viewOnlyBanner": "Mund t'i shihni miratimet këtu, por nuk keni leje të vendosni për to.",
+    "actions": "Veprime"
   },
   "can": {
     "allowed": "E lejuar",
@@ -48,7 +50,8 @@
     "manageUsersOff": "Menaxho përdoruesit e organizatës (aktualisht joaktiv te \"Cilësimet\")",
     "submitChangeRequest": "Paraqisni dhe ndiqni kërkesat për ndryshim",
     "upload": "Ngarko skedarë (aty ku e lejon projekti)",
-    "view": "Shikoni projektet e caktuara, piketa, detyrat dhe skedarët e dukshëm nga klienti"
+    "view": "Shikoni projektet e caktuara, piketa, detyrat dhe skedarët e dukshëm nga klienti",
+    "viewBilling": "Sheh ofertat, faturat dhe shumat"
   },
   "changeRequests": {
     "crNo": "ID",
@@ -84,7 +87,8 @@
     "statusSubmitted": "dorëzuar",
     "statusUnderReview": "Në shqyrtim",
     "subtitle": "Kërkoni një ndryshim në shtrirjen, veçoritë ose produktet dhe ndiqni përgjigjen.",
-    "title": "Kërkesat për ndryshim"
+    "title": "Kërkesat për ndryshim",
+    "requestsTitle": "Kërkesa"
   },
   "client": "Client",
   "clientUser": "Përdorues klienti",
@@ -105,10 +109,10 @@
     "noChartData": "Asgjë për të grafikuar ende.",
     "noProjects": "Asnjë projekt nuk i është caktuar këtij përdoruesi. Ata shohin një gjendje boshe miqësore, kurrë hapësirën tuaj të punës.",
     "noUpcoming": "Asnjë moment historik i ardhshëm nuk ndahet me ju.",
-    "noWidgets": "Përmbledhja e këtij përdoruesi nuk ka miniaplikacione.",
-    "nothingForYou": "Asgjë nuk ka nevojë për veprimin tuaj. Vetëm një administrator klienti mund të miratojë artikuj.",
+    "noWidgets": "Faqja kryesore e këtij përdoruesi nuk ka vegla.",
+    "nothingForYou": "Asgjë nuk kërkon veprimin tuaj tani.",
     "nothingToDo": "Asgjë nuk ka nevojë për veprimin e këtij përdoruesi.",
-    "nothingToDoViewer": "Asgjë nuk ka nevojë për veprimin e këtij përdoruesi. Vetëm administratorët e klientëve mund ta miratojnë.",
+    "nothingToDoViewer": "Asgjë nuk kërkon veprimin e këtij përdoruesi.",
     "nothingWaiting": "Asgjë nuk pret",
     "openItems": "Hapni artikujt sipas projektit",
     "openItemsLabel": "Hapni miratimet / kërkesat për ndryshim",
@@ -126,7 +130,17 @@
     "waitingOnOthers": "DUKE PRITUR NJE TJETER",
     "waitingOnYou": "Duke pritur për ju",
     "welcomeBack": "Mirë se erdhe, {{name}}. Ja ku qëndrojnë projektet tuaja.",
-    "yourProjects": "Projektet tuaja"
+    "yourProjects": "Projektet tuaja",
+    "hello": "Përshëndetje {{name}}",
+    "greetingMeta": "{{org}} me {{workspace}} · {{count}} në pritje të vendimit.",
+    "needsDecision": "Kërkon vendimin tuaj",
+    "noDecisions": "Asgjë nuk kërkon vendimin tuaj tani.",
+    "approvalEyebrow": "MIRATIM · {{project}}",
+    "approvalSentBy": "Dërguar nga {{sender}} më {{date}}",
+    "approveAction": "Mirato",
+    "requestChangesAction": "Kërko ndryshime",
+    "viewDetailsAction": "Shiko detajet",
+    "viewOnly": "Vetëm shikim"
   },
   "description": "Një pamje paraprake vetëm për lexim të asaj që sheh një përdorues i klientit, e ndërtuar nga të njëjtat rregulla të dukshmërisë që zbaton portali.",
   "discussions": {
@@ -156,7 +170,9 @@
       "task": "Detyrë"
     },
     "typeFilter": "Filtro sipas llojit",
-    "unread": "Të palexuara"
+    "unread": "Të palexuara",
+    "messagesTitle": "Mesazhe",
+    "backMessages": "← Mesazhe"
   },
   "due": {
     "inDays": "Afati për {{count}} ditë",
@@ -182,9 +198,9 @@
   },
   "nav": {
     "approvals": "Miratimet",
-    "changeRequests": "Kërkesa për ndryshim.",
-    "dashboard": "Overview",
-    "discussions": "Diskutimet",
+    "changeRequests": "Kërkesa",
+    "dashboard": "Kreu",
+    "discussions": "Mesazhe",
     "label": "Navigimi i portalit",
     "poweredBy": "Mundësuar nga Worklenz",
     "projects": "Projektet"
@@ -274,5 +290,16 @@
   "userOption": "{{name}} · {{role}}",
   "userOptionPending": "{{name}} · {{role}} · Ftesë në pritje",
   "usersFailed": "Përdoruesit e klientit nuk mund të ngarkoheshin.",
-  "openPortal": "Open the client portal"
+  "openPortal": "Open the client portal",
+  "editBranding": "Ndrysho brendimin",
+  "previewOnlyAction": "Vetëm parapamje. Asgjë nuk dërgohet.",
+  "flag": {
+    "canApprove": "Mund të miratojë",
+    "seesBilling": "Sheh faturimin"
+  },
+  "viewport": {
+    "label": "Gjerësia e parapamjes",
+    "desktop": "Kompjuter",
+    "phone": "Telefon"
+  }
 }

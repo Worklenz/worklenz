@@ -45,6 +45,7 @@ import { ConvertToWorkModal } from './ConvertToWorkModal';
 import { isBillable, isTerminal } from './cr-helpers';
 import { PortalLoader } from '@/components/client-portal/v2';
 import { decodeHtmlEntities } from '@/utils/html-entities';
+import { NudgeBar } from '../share/NudgeBar';
 import { RichTextField } from '../shared/rich-text/RichTextField';
 import { RichTextView } from '../shared/rich-text/RichTextView';
 
@@ -52,6 +53,8 @@ import { RichTextView } from '../shared/rich-text/RichTextView';
 interface ChangeRequestDetailModalProps {
   /** Shows this request in place (the inbox) instead of as a modal opened by its route. */
   embeddedId?: string;
+  /** Suppresses the built-in nudge bar when the host (InboxDetail) renders one above it. */
+  hideNudge?: boolean;
 }
 
 /**
@@ -59,7 +62,7 @@ interface ChangeRequestDetailModalProps {
  * Decision tab, never an inline dropdown. Submitting a request never creates a task by itself: approve
  * it, then convert it to work.
  */
-export const ChangeRequestDetailModal = ({ embeddedId }: ChangeRequestDetailModalProps) => {
+export const ChangeRequestDetailModal = ({ embeddedId, hideNudge = false }: ChangeRequestDetailModalProps) => {
   const { t, i18n } = useTranslation('client-portal-v2-change-requests');
   const { token } = theme.useToken();
   const navigate = useNavigate();
@@ -159,12 +162,24 @@ export const ChangeRequestDetailModal = ({ embeddedId }: ChangeRequestDetailModa
   const renderActions = (item: ChangeRequest) => (
     <Flex vertical gap={10}>
       {item.status === 'more_info' && (
-        <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
-          {t('actions.waitingOn', {
-            name: item.requester_name,
-            defaultValue: 'Waiting on {{name}}. The request returns to Under Review when they reply.',
-          })}
-        </Typography.Text>
+        <Flex vertical gap={8}>
+          <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
+            {t('actions.waitingOn', {
+              name: item.requester_name,
+              defaultValue: 'Waiting on {{name}}. The request returns to Under Review when they reply.',
+            })}
+          </Typography.Text>
+          {!hideNudge && (
+            <NudgeBar
+              clientId={item.organization_id}
+              targetType="change_request"
+              targetId={item.id}
+              itemLabel={decodeHtmlEntities(item.title)}
+              clientName={decodeHtmlEntities(item.organization_name)}
+              lastNudge={item.last_nudge}
+            />
+          )}
+        </Flex>
       )}
 
       <Flex gap={8} wrap="wrap" align="center">

@@ -20,6 +20,7 @@ const activeUser: PreviewUser = {
 const state = vi.hoisted(() => ({
   getBranding: vi.fn(),
   dispatch: vi.fn(),
+  navigate: vi.fn(),
   search: '',
   usersBody: {
     users: [] as PreviewUser[],
@@ -33,7 +34,10 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 
-vi.mock('react-router-dom', () => ({ useSearchParams: () => [new URLSearchParams(state.search)] }));
+vi.mock('react-router-dom', () => ({
+  useSearchParams: () => [new URLSearchParams(state.search)],
+  useNavigate: () => state.navigate,
+}));
 
 vi.mock('@/api/settings/profile/profile-settings.api.service', () => ({
   profileSettingsApiService: { getClientPortalSettings: () => state.getBranding() },
@@ -56,8 +60,12 @@ vi.mock('@/api/client-portal/portal-workflow-api', () => ({
   useGetPreviewQuery: () => ({
     data: {
       body: {
-        user: { name: 'Client Person', role: 'admin' },
+        user: { name: 'Client Person', role: 'admin', can_approve: true, sees_billing: false },
         role: { can: {} },
+        approvals: [],
+        change_requests: [],
+        projects: [],
+        threads: [],
         hidden: { milestones: 0, tasks: 0, files: 0, draft_approvals: 0 },
       },
     },
@@ -245,5 +253,26 @@ describe('ClientPortalPreviewPage theme isolation', () => {
 
     await waitFor(() => expectPortalTheme('light'));
     expect(getComputedStyle(screen.getByTestId('admin-card')).backgroundColor).toBe('rgb(31, 31, 31)');
+  });
+});
+
+describe('ClientPortalPreviewPage Phase 2 controls', () => {
+  it('uses updated portal nav labels, supports Edit branding link and Desktop/Phone toggle', async () => {
+    const user = userEvent.setup();
+    state.getBranding.mockResolvedValue({ done: true, body: { portal_theme: 'light' } });
+    renderPreview('light');
+
+    const nav = screen.getByRole('navigation', { name: 'Portal navigation' });
+    const navLabels = Array.from(nav.querySelectorAll('button')).map(btn => btn.textContent?.trim());
+    expect(navLabels).toEqual(['Home', 'Projects', 'Approvals', 'Requests', 'Messages']);
+
+    await user.click(screen.getByRole('button', { name: 'Edit branding' }));
+    expect(state.navigate).toHaveBeenCalledWith('/worklenz/client-portal/settings?section=branding');
+
+    const frameContainer = screen.getByTestId('preview-frame-container');
+    expect(frameContainer).toHaveAttribute('data-viewport', 'desktop');
+
+    await user.click(screen.getByText('Phone'));
+    expect(frameContainer).toHaveAttribute('data-viewport', 'phone');
   });
 });

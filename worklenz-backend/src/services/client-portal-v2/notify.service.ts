@@ -42,7 +42,8 @@ export type StaffNotificationKind =
   | "Change Request"
   | "File"
   | "Access"
-  | "Project";
+  | "Project"
+  | "Invoice";
 
 const STAFF_KIND_TO_TYPE: Record<StaffNotificationKind, string> = {
   Comment: "discussion",
@@ -51,6 +52,7 @@ const STAFF_KIND_TO_TYPE: Record<StaffNotificationKind, string> = {
   File: "file",
   Access: "access",
   Project: "project_update",
+  Invoice: "invoice",
 };
 
 export interface PortalDataUpdatedOptions {
@@ -230,6 +232,7 @@ const NOTIFICATION_TYPE_KEY: Record<StaffNotificationKind, string> = {
   File: "CLIENT_PORTAL_FILE",
   Access: "CLIENT_PORTAL_ACCESS",
   Project: "CLIENT_PORTAL_PROJECT",
+  Invoice: "CLIENT_PORTAL_INVOICE",
 };
 
 /** Owners and Admins of the workspace: the people the client activity bell is for. */

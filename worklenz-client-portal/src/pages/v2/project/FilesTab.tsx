@@ -12,6 +12,7 @@ import {
   EyeOutlined,
   FileTextOutlined,
   UploadOutlined,
+  theme,
 } from '@/shared/antd-imports';
 import type { TableColumnsType } from 'antd';
 import { useSearchParams } from 'react-router-dom';
@@ -20,6 +21,7 @@ import { useMessage } from '@/hooks/useMessage';
 import { useGetFilesQuery } from '@/store/api-v2';
 import { useClientAccess } from '@/hooks/useClientAccess';
 import { useFormatters } from '@/hooks/useFormatters';
+import { useResponsive } from '@/hooks/useResponsive';
 import { FILE_CATEGORIES, useFileAccess, useUploadFile } from '@/hooks/useFileActions';
 import { EmptyState, FieldsButton, KeyValueList, LockedNote, QueryState, UnavailableBanner, errorMessage, useColumnVisibility } from '@/components/v2';
 import type { ColumnField } from '@/components/v2';
@@ -31,6 +33,8 @@ const HIGHLIGHT_MS = 3500;
 /** Files the team shared, plus the ones this client uploaded. Download and preview re-check access each time. */
 export const FilesTab: React.FC<{ project: ClientProjectV2; autoOpenUpload?: boolean }> = ({ project, autoOpenUpload = false }) => {
   const { t } = useTranslation();
+  const { token } = theme.useToken();
+  const { isMobile } = useResponsive();
   const [searchParams] = useSearchParams();
   const wanted = searchParams.get('file');
   const query = useGetFilesQuery(project.id);
@@ -167,6 +171,44 @@ export const FilesTab: React.FC<{ project: ClientProjectV2; autoOpenUpload?: boo
 
       {files.length === 0 ? (
         <EmptyState title={t('files.none', { defaultValue: 'No files are shared with you yet.' })} />
+      ) : isMobile ? (
+        <Flex vertical gap={10}>
+          {shown.map(file => (
+            <Card
+              key={file.id}
+              size="small"
+              style={{
+                borderRadius: token.borderRadiusLG,
+                background: highlight === file.id ? 'var(--portal-brand-tint)' : token.colorBgContainer,
+              }}
+            >
+              <Flex gap={10} align="flex-start">
+                <FileTextOutlined aria-hidden style={{ fontSize: 18, marginTop: 2, flexShrink: 0, color: token.colorTextSecondary }} />
+                <Flex vertical gap={4} style={{ flex: 1, minWidth: 0 }}>
+                  <Typography.Text strong style={{ overflowWrap: 'anywhere' }}>
+                    {decodeHtmlEntities(file.name)}
+                  </Typography.Text>
+                  <Typography.Text type="secondary" style={{ fontSize: 12, overflowWrap: 'anywhere' }}>
+                    {[decodeHtmlEntities(file.category), `v${file.version}`, file.size_label, date(file.uploaded_at)].filter(Boolean).join(' · ')}
+                  </Typography.Text>
+                  <Flex gap={8} wrap="wrap" style={{ marginTop: 4 }}>
+                    <Button size="small" icon={<EyeOutlined />} onClick={() => setPreview(file)}>
+                      {t('files.preview', { defaultValue: 'Preview' })}
+                    </Button>
+                    <Button
+                      size="small"
+                      icon={<DownloadOutlined />}
+                      aria-label={`${t('files.download', { defaultValue: 'Download' })} ${decodeHtmlEntities(file.name)}`}
+                      onClick={() => void openFile(file, 'download', file.version)}
+                    >
+                      {t('files.download', { defaultValue: 'Download' })}
+                    </Button>
+                  </Flex>
+                </Flex>
+              </Flex>
+            </Card>
+          ))}
+        </Flex>
       ) : (
         <Card styles={{ body: { padding: 0 } }}>
           <Table<ClientFileV2>
@@ -185,7 +227,7 @@ export const FilesTab: React.FC<{ project: ClientProjectV2; autoOpenUpload?: boo
         open={Boolean(preview)}
         onCancel={() => setPreview(null)}
         title={decodeHtmlEntities(preview?.name)}
-        width={560}
+        width={isMobile ? 'calc(100vw - 24px)' : 560}
         footer={[
           <Button key="close" onClick={() => setPreview(null)}>
             {t('common.close', { defaultValue: 'Close' })}

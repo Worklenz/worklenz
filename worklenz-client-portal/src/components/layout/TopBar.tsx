@@ -9,7 +9,6 @@ import {
   BankOutlined,
   CheckOutlined,
   LogoutOutlined,
-  MenuOutlined,
   MoonOutlined,
   SettingOutlined,
   SunOutlined,
@@ -43,11 +42,7 @@ export const TOP_BAR_HEIGHT = 56;
 
 const initialOf = (value: string | null | undefined): string => (value?.trim()[0] ?? 'C').toUpperCase();
 
-interface TopBarProps {
-  onOpenMenu: () => void;
-}
-
-export const TopBar = ({ onOpenMenu }: TopBarProps) => {
+export const TopBar = () => {
   const { t } = useTranslation();
   const { token } = theme.useToken();
   const dispatch = useAppDispatch();
@@ -200,27 +195,19 @@ export const TopBar = ({ onOpenMenu }: TopBarProps) => {
         background: railBackground(isDark, token.colorPrimary),
       }}
     >
-      <Flex align="center" gap={12} style={{ height: '100%' }}>
-        {isMobile && (
-          <Button
-            type="text"
-            icon={<MenuOutlined />}
-            onClick={onOpenMenu}
-            aria-label={t('navigation.open', { defaultValue: 'Open menu' })}
-          />
-        )}
+      <Flex align="center" gap={isMobile ? 8 : 12} style={{ height: '100%' }}>
         <Link to="/dashboard" style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, textDecoration: 'none' }}>
           {isBrandingLoading ? (
             // Hold the space while the branding loads, so Worklenz's logo does not flash before the operator's.
-            <span aria-hidden style={{ width: 120, height: 24, borderRadius: token.borderRadius, background: token.colorFillSecondary }} />
+            <span aria-hidden style={{ width: isMobile ? 96 : 120, height: 24, borderRadius: token.borderRadius, background: token.colorFillSecondary }} />
           ) : logoUrl ? (
-            <img src={logoUrl} alt="" style={{ height: 28, maxWidth: 120, objectFit: 'contain' }} />
+            <img src={logoUrl} alt="" style={{ height: 28, maxWidth: isMobile ? 112 : 120, objectFit: 'contain' }} />
           ) : (
             // No logo uploaded yet: Worklenz's own, beside the Portal Title.
             <img
               src={isDark ? worklenzLogoDark : worklenzLogoLight}
               alt={t('app.worklenz', { defaultValue: 'Worklenz' })}
-              style={{ height: 24, width: 'auto', flexShrink: 0 }}
+              style={{ height: isMobile ? 20 : 24, maxWidth: isMobile ? 112 : undefined, width: 'auto', flexShrink: 0, objectFit: 'contain' }}
             />
           )}
           {!isMobile && !isBrandingLoading && (
@@ -244,7 +231,7 @@ export const TopBar = ({ onOpenMenu }: TopBarProps) => {
           />
         )}
 
-        <Flex align="center" gap={8} style={{ marginInlineStart: 'auto' }}>
+        <Flex align="center" gap={isMobile ? 4 : 8} style={{ marginInlineStart: 'auto', flexShrink: 0 }}>
           <GlobalSearch isMobile={isMobile} />
           <CreateMenu />
           <NotificationBell />

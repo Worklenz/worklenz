@@ -1,3 +1,5 @@
+import type { LastNudge } from './share';
+
 /**
  * Unified inbox (Clients redesign, phase 1). Served by GET /clients/portal/v2/inbox.
  * It lists open items only; finished ones live on their own pages.
@@ -37,6 +39,7 @@ export interface InboxItem {
   project_id: string | null;
   project_name: string | null;
   updated_at: string;
+  last_nudge?: LastNudge | null;
 }
 
 export interface InboxList {

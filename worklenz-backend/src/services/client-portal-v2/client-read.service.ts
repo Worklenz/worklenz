@@ -3,7 +3,7 @@ import { EFFECTIVE_MILESTONES_SQL, getMilestoneSource, listPhaseMilestones } fro
 import { WORKLENZ_PROGRESS_SQL } from "./projects.service";
 import { assertSubjectProject, changeRequestVisibleSql, fileClientVisibleSql, getSubjectProjectIds, milestoneClientVisibleSql, taskClientVisibleSql } from "./scope";
 import { ClientSubject } from "./subject";
-import { clientRoleCan } from "../../shared/client-portal-permissions";
+import { ClientCapability, clientCan } from "../../shared/client-portal-permissions";
 import { getPortalSettingsV2 } from "./settings.service";
 import { Queryable } from "./types";
 
@@ -98,7 +98,7 @@ export async function listClientProjects(q: Queryable, subject: ClientSubject): 
     summary: row.client_summary ?? "",
     latest_update: row.update_body ? { body: row.update_body, published_at: row.update_at } : null,
     shared_counts: { milestones: row.milestones_shared, tasks: row.tasks_shared, files: row.files_shared },
-    allow_uploads: row.allow_client_uploads === true && clientRoleCan(subject.role, "upload"),
+    allow_uploads: row.allow_client_uploads === true && clientCan(subject, "upload"),
     open_approvals: row.open_approvals ?? 0,
     open_change_requests: row.open_change_requests ?? 0,
     contact_email: row.contact_email ?? null,
@@ -363,7 +363,7 @@ export interface ClientApprovalDto {
   due_date: string | null;
   is_overdue: boolean;
   /**
-   * Only the named approver who is also a Client Admin, while the approval is Awaiting. Everyone else
+   * Only a named approver who may approve, while the approval is Awaiting. Everyone else
    * sees it read-only. Enforced again by recordApprovalDecision: this flag only chooses what to render.
    */
   can_decide: boolean;
@@ -431,8 +431,8 @@ export async function listClientApprovals(q: Queryable, subject: ClientSubject):
     instructions: row.instructions,
     due_date: row.due_date ?? null,
     is_overdue: row.is_overdue === true,
-    // Being named is not enough: deciding is a Client Admin capability (spec #2522).
-    can_decide: row.status === "awaiting" && row.is_approver === true && clientRoleCan(subject.role, "approve"),
+    // Being named is not enough: the person must also be allowed to approve.
+    can_decide: row.status === "awaiting" && row.is_approver === true && clientCan(subject, "approve"),
     approver_name: row.approver_names ?? "",
     requested_by: row.created_by_name ?? "",
     requested_at: row.requested_at,
@@ -466,6 +466,17 @@ export interface ClientChangeRequestDto {
   needs_your_reply: boolean;
 }
 
+/**
+ * A change request event as this person may read it. Approving with an estimate records the cost in the
+ * event text ("Approved with an estimate of 6 hours / $900"), so it is cut for people without billing.
+ */
+export function requestEventText(subject: ClientSubject, text: string): string {
+  if (clientCan(subject, "view_billing")) return text;
+  return text
+    .replace(/^(Approved with an estimate of .+? hours) \/ \$.*$/s, "$1")
+    .replace(/^Approved with an estimate of \$.*$/s, "Approved");
+}
+
 export async function listClientChangeRequests(q: Queryable, subject: ClientSubject): Promise<ClientChangeRequestDto[]> {
   const projectIds = await idsOrEmpty(q, subject);
   if (projectIds.length === 0) return [];
@@ -484,6 +495,7 @@ export async function listClientChangeRequests(q: Queryable, subject: ClientSubj
     [projectIds, subject.clientId, subject.contactId, subject.role]
   );
 
+  const seesBilling = clientCan(subject, "view_billing");
   return result.rows.map(row => ({
     id: row.id,
     cr_no: row.cr_no,
@@ -500,8 +512,8 @@ export async function listClientChangeRequests(q: Queryable, subject: ClientSubj
     updated_at: row.updated_at,
     closed_at: row.closed_at ?? null,
     estimate:
-      row.estimate_hours != null || row.estimate_cost != null
-        ? { hours: row.estimate_hours ?? null, cost: row.estimate_cost ?? null }
+      row.estimate_hours != null || (seesBilling && row.estimate_cost != null)
+        ? { hours: row.estimate_hours ?? null, cost: seesBilling ? row.estimate_cost ?? null : null }
         : null,
     response: row.response,
     needs_your_reply: row.status === "more_info" && row.requester_contact_id === subject.contactId,
@@ -519,6 +531,9 @@ export interface ClientDashboardDto {
   /** The latest things that happened on their projects, newest first. Each is filtered by the same visibility rules. */
   recent_activity: ClientActivityDto[];
   /** Only present when the operator turned Invoices on for the portal. */
+  /** What is owed, one entry per currency. Absent when the operator has invoices turned off. */
+  unpaid_by_currency?: Array<{ currency: string; amount: number }>;
+  /** Kept for already-open portals; mixes currencies. Use unpaid_by_currency. */
   unpaid_amount?: number;
 }
 
@@ -633,7 +648,7 @@ export async function listRecentActivity(
     ...requests.rows.map(row => ({
       id: `change-request-${row.id}`,
       kind: "change_request" as const,
-      text: `${row.cr_no}: ${row.text}`,
+      text: `${row.cr_no}: ${requestEventText(subject, row.text)}`,
       at: row.at,
       target: { page: "change_request" as const, id: row.request_id },
     })),
@@ -645,15 +660,22 @@ export async function listRecentActivity(
 }
 
 /** What this person's organization still owes on invoices. Only read when the operator turned invoices on. */
-async function getUnpaidAmount(q: Queryable, subject: ClientSubject): Promise<number> {
+async function getUnpaidByCurrency(
+  q: Queryable,
+  subject: ClientSubject
+): Promise<Array<{ currency: string; amount: number }>> {
   const result = await q.query(
-    `SELECT COALESCE(SUM(GREATEST(i.amount - COALESCE(i.paid_amount, 0), 0)), 0)::float AS unpaid
+    `SELECT COALESCE(NULLIF(i.currency, ''), 'USD') AS currency,
+            SUM(GREATEST(i.amount - COALESCE(i.paid_amount, 0), 0))::float AS amount
        FROM client_portal_invoices i
       WHERE i.client_id = $1 AND i.organization_team_id = $2 AND i.deleted_at IS NULL
-        AND i.status NOT IN ('draft', 'cancelled') AND COALESCE(i.payment_status, '') <> 'paid'`,
+        AND i.status NOT IN ('draft', 'cancelled') AND COALESCE(i.payment_status, '') <> 'paid'
+      GROUP BY 1
+     HAVING SUM(GREATEST(i.amount - COALESCE(i.paid_amount, 0), 0)) > 0
+      ORDER BY 2 DESC, 1`,
     [subject.clientId, subject.teamId]
   );
-  return result.rows[0]?.unpaid ?? 0;
+  return result.rows.map(row => ({ currency: row.currency, amount: row.amount }));
 }
 
 /**
@@ -671,7 +693,7 @@ export async function getClientDashboard(q: Queryable, subject: ClientSubject): 
   const projectIds = projects.map(project => project.id);
   const [recentActivity, unpaid] = await Promise.all([
     listRecentActivity(q, subject, projectIds),
-    settings.show_invoices ? getUnpaidAmount(q, subject) : Promise.resolve(undefined),
+    settings.show_invoices && clientCan(subject, "view_billing") ? getUnpaidByCurrency(q, subject) : Promise.resolve(undefined),
   ]);
   const milestones =
     projectIds.length === 0
@@ -723,7 +745,9 @@ export async function getClientDashboard(q: Queryable, subject: ClientSubject): 
       .filter(approval => approval.status === "awaiting" && !approval.can_decide)
       .map(approval => ({ id: approval.id, ref_no: approval.ref_no, title: approval.title, waiting_for: approval.approver_name })),
     recent_activity: recentActivity,
-    ...(unpaid !== undefined ? { unpaid_amount: unpaid } : {}),
+    ...(unpaid !== undefined
+      ? { unpaid_by_currency: unpaid, unpaid_amount: unpaid.reduce((sum, entry) => sum + entry.amount, 0) }
+      : {}),
   };
 }
 
@@ -765,8 +789,8 @@ export async function getHiddenSummary(q: Queryable, subject: ClientSubject): Pr
   };
 }
 
-export const requireCapability = (subject: ClientSubject, capability: Parameters<typeof clientRoleCan>[1]) => {
-  if (!clientRoleCan(subject.role, capability)) {
+export const requireCapability = (subject: ClientSubject, capability: ClientCapability) => {
+  if (!clientCan(subject, capability)) {
     throw forbidden("Your role cannot do this", "ROLE_FORBIDDEN");
   }
 };

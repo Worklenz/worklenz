@@ -3,8 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { Alert, Form, Input, Modal, Typography, message } from '@/shared/antd-imports';
 import { useUpdatePortalClientUserMutation } from '@/api/client-portal/portal-access-api';
 import { getPortalErrorCode, getPortalErrorMessage } from '@/api/client-portal/portal-api-utils';
-import { ConfirmEffectModal, ROLE_LABEL_COPY, RoleCards } from '@/components/client-portal/v2';
-import type { ClientRole, ClientUser } from '@/types/client-portal/v2';
+import { ConfirmEffectModal, ROLE_LABEL_COPY } from '@/components/client-portal/v2';
+import type { ClientUser } from '@/types/client-portal/v2';
+import { ClientAccessControl } from '../../share/ClientAccessControl';
+import { effectiveAccessFlags, type AccessFlagsValue } from '../../share/share-helpers';
 
 interface EditClientUserModalProps {
   user: ClientUser | null;
@@ -27,20 +29,27 @@ export const EditClientUserModal = ({ user, onClose }: EditClientUserModalProps)
   const { t } = useTranslation('client-portal-v2-clients');
   const { t: tShared } = useTranslation('client-portal-v2');
   const [form] = Form.useForm<EditFormValues>();
-  const [role, setRole] = useState<ClientRole>(user?.role ?? 'member');
+  const [access, setAccess] = useState<AccessFlagsValue>(() =>
+    effectiveAccessFlags(
+      user?.role ?? 'member',
+      Boolean(user?.can_approve),
+      Boolean(user?.sees_billing)
+    )
+  );
   const [warning, setWarning] = useState<{ code: WarningCode; message: string } | null>(null);
   const [confirmedCodes, setConfirmedCodes] = useState<WarningCode[]>([]);
   const [updateUser, { isLoading }] = useUpdatePortalClientUserMutation();
 
   if (!user) return null;
 
-  const roleChanged = role !== user.role;
+  const roleChanged = access.role !== user.role;
 
   /** Saves the user. Each server warning is overridden only after the user confirmed that very warning. */
   const save = async (confirmCode?: WarningCode) => {
     const confirmed = confirmCode ? [...new Set([...confirmedCodes, confirmCode])] : confirmedCodes;
     setConfirmedCodes(confirmed);
     const values = await form.validateFields();
+    const effective = effectiveAccessFlags(access.role, access.can_approve, access.sees_billing);
     try {
       await updateUser({
         userId: user.id,
@@ -49,7 +58,9 @@ export const EditClientUserModal = ({ user, onClose }: EditClientUserModalProps)
           email: values.email.trim(),
           phone: values.phone.trim() || null,
           job_title: values.job_title.trim() || null,
-          role,
+          role: effective.role,
+          can_approve: effective.can_approve,
+          sees_billing: effective.sees_billing,
           confirm_last_admin: confirmed.includes('LAST_CLIENT_ADMIN') || undefined,
           confirm_pending_approvals: confirmed.includes('PENDING_APPROVALS') || undefined,
         },
@@ -59,7 +70,9 @@ export const EditClientUserModal = ({ user, onClose }: EditClientUserModalProps)
         message.success(
           t('edit.roleChanged', {
             name: values.name.trim(),
-            role: tShared(ROLE_LABEL_COPY[role].key, { defaultValue: ROLE_LABEL_COPY[role].defaultValue }),
+            role: tShared(ROLE_LABEL_COPY[effective.role].key, {
+              defaultValue: ROLE_LABEL_COPY[effective.role].defaultValue,
+            }),
             defaultValue:
               '{{name}} is now a {{role}}. It applies on their next request, not only after a new sign-in.',
           })
@@ -154,7 +167,7 @@ export const EditClientUserModal = ({ user, onClose }: EditClientUserModalProps)
         <Typography.Text strong style={{ display: 'block', marginBottom: 8 }}>
           {t('fields.role', { defaultValue: 'Role' })}
         </Typography.Text>
-        <RoleCards value={role} onChange={setRole} />
+        <ClientAccessControl variant="cards" value={access} onChange={setAccess} />
         {roleChanged && (
           <Alert
             type="info"

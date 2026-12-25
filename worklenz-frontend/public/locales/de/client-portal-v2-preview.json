@@ -23,7 +23,7 @@
     "project": "Projekt",
     "refNo": "ID",
     "requestedOn": "Datum anfordern",
-    "roleBanner": "Als {{role}} können Sie Genehmigungen sehen, aber nicht darüber entscheiden. Nur ein Kundenadministrator kann genehmigen.",
+    "roleBanner": "Sie können Genehmigungen hier ansehen, haben aber keine Berechtigung, sie zu entscheiden.",
     "searchPlaceholder": "Suchen Sie nach Genehmigung, Projekt oder verknüpftem Element ...",
     "status": "Status",
     "statusApproved": "Genehmigt",
@@ -33,7 +33,9 @@
     "subtitle": "Elemente, die Ihr Team genehmigen muss, und die bereits getroffenen Entscheidungen.",
     "title": "Zulassungen",
     "viewFilter": "Genehmigungen anzeigen",
-    "viewOnly": "Nur für Sie ansehen"
+    "viewOnly": "Nur für Sie ansehen",
+    "viewOnlyBanner": "Sie können Genehmigungen hier ansehen, haben aber keine Berechtigung, sie zu entscheiden.",
+    "actions": "Aktionen"
   },
   "can": {
     "allowed": "Erlaubt",
@@ -48,7 +50,8 @@
     "manageUsersOff": "Organisationsbenutzer verwalten (derzeit in den Einstellungen deaktiviert)",
     "submitChangeRequest": "Änderungswünsche einreichen und befolgen",
     "upload": "Dateien hochladen (sofern das Projekt dies zulässt)",
-    "view": "Zeigen Sie zugewiesene Projekte, Meilensteine, für den Kunden sichtbare Aufgaben und Dateien an"
+    "view": "Zeigen Sie zugewiesene Projekte, Meilensteine, für den Kunden sichtbare Aufgaben und Dateien an",
+    "viewBilling": "Angebote, Rechnungen und Beträge ansehen"
   },
   "changeRequests": {
     "crNo": "ID",
@@ -84,7 +87,8 @@
     "statusSubmitted": "Eingereicht",
     "statusUnderReview": "Wird überprüft",
     "subtitle": "Bitten Sie um eine Änderung des Umfangs, der Funktionen oder der Ergebnisse und folgen Sie der Antwort.",
-    "title": "Änderungswünsche"
+    "title": "Änderungswünsche",
+    "requestsTitle": "Anfragen"
   },
   "client": "Client",
   "clientUser": "Client-Benutzer",
@@ -105,10 +109,10 @@
     "noChartData": "Noch gibt es nichts zu kartieren.",
     "noProjects": "Diesem Benutzer sind keine Projekte zugewiesen. Sie sehen einen freundlichen leeren Zustand, niemals Ihren Arbeitsplatz.",
     "noUpcoming": "Es werden keine bevorstehenden Meilensteine mit Ihnen geteilt.",
-    "noWidgets": "Die Übersicht dieses Benutzers enthält keine Widgets.",
-    "nothingForYou": "Nichts erfordert Ihre Aktion. Nur ein Kundenadministrator kann Artikel genehmigen.",
+    "noWidgets": "Die Startseite dieses Benutzers hat keine Widgets.",
+    "nothingForYou": "Derzeit ist keine Aktion von Ihnen erforderlich.",
     "nothingToDo": "Nichts erfordert die Aktion dieses Benutzers.",
-    "nothingToDoViewer": "Nichts erfordert die Aktion dieses Benutzers. Nur Kundenadministratoren können genehmigen.",
+    "nothingToDoViewer": "Für diesen Benutzer ist keine Aktion erforderlich.",
     "nothingWaiting": "Nichts wartet",
     "openItems": "Öffnen Sie Elemente nach Projekt",
     "openItemsLabel": "Offene Genehmigungen/Änderungswünsche",
@@ -126,7 +130,17 @@
     "waitingOnOthers": "Auf jemand anderen warten",
     "waitingOnYou": "Ich warte auf dich",
     "welcomeBack": "Willkommen zurück, {{name}}. Hier stehen Ihre Projekte.",
-    "yourProjects": "Ihre Projekte"
+    "yourProjects": "Ihre Projekte",
+    "hello": "Hallo {{name}}",
+    "greetingMeta": "{{org}} mit {{workspace}} · {{count}} warten auf Entscheidung.",
+    "needsDecision": "Ihre Entscheidung erforderlich",
+    "noDecisions": "Derzeit erfordert nichts Ihre Entscheidung.",
+    "approvalEyebrow": "GENEHMIGUNG · {{project}}",
+    "approvalSentBy": "Gesendet von {{sender}} am {{date}}",
+    "approveAction": "Genehmigen",
+    "requestChangesAction": "Änderungen anfordern",
+    "viewDetailsAction": "Details ansehen",
+    "viewOnly": "Nur Ansicht"
   },
   "description": "Eine schreibgeschützte Vorschau dessen, was ein Client-Benutzer sieht, basierend auf denselben Sichtbarkeitsregeln, die das Portal durchsetzt.",
   "discussions": {
@@ -156,7 +170,9 @@
       "task": "Aufgabe"
     },
     "typeFilter": "Nach Typ filtern",
-    "unread": "Ungelesene"
+    "unread": "Ungelesene",
+    "messagesTitle": "Nachrichten",
+    "backMessages": "← Nachrichten"
   },
   "due": {
     "inDays": "Fällig in {{count}} Tagen",
@@ -182,9 +198,9 @@
   },
   "nav": {
     "approvals": "Zulassungen",
-    "changeRequests": "Anforderung ändern",
-    "dashboard": "Overview",
-    "discussions": "Diskussionen",
+    "changeRequests": "Anfragen",
+    "dashboard": "Start",
+    "discussions": "Nachrichten",
     "label": "Portalnavigation",
     "poweredBy": "Unterstützt von Worklenz",
     "projects": "Projekte"
@@ -274,5 +290,16 @@
   "userOption": "{{name}} · {{role}}",
   "userOptionPending": "{{name}} · {{role}} · Einladung ausstehend",
   "usersFailed": "Die Clientbenutzer konnten nicht geladen werden.",
-  "openPortal": "Open the client portal"
+  "openPortal": "Open the client portal",
+  "editBranding": "Branding bearbeiten",
+  "previewOnlyAction": "Nur Vorschau. Es wird nichts gesendet.",
+  "flag": {
+    "canApprove": "Darf genehmigen",
+    "seesBilling": "Sieht Abrechnung"
+  },
+  "viewport": {
+    "label": "Vorschaubreite",
+    "desktop": "Desktop",
+    "phone": "Telefon"
+  }
 }

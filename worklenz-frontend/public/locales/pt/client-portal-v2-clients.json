@@ -172,7 +172,7 @@
   },
   "retry": "Tentar novamente",
   "roleAdminDescription": "Visualiza projetos atribuídos, comenta, carrega arquivos permitidos, envia solicitações de alteração, aprova itens e pode gerenciar usuários do cliente, se habilitado.",
-  "roleMemberDescription": "Visualiza projetos atribuídos, comenta, carrega arquivos permitidos e envia solicitações de alteração. Não é possível aprovar ou gerenciar usuários.",
+  "roleMemberDescription": "Visualiza projetos atribuídos, comenta, carrega arquivos permitidos e envia solicitações de alteração. Pode aprovar se ativado.",
   "roleViewerDescription": "Somente leitura: informações do projeto, marcos, tarefas e arquivos visíveis ao cliente. Não é possível comentar, fazer upload, aprovar ou enviar solicitações de alteração.",
   "rowsPerPage": "Linhas por página:",
   "stats": {

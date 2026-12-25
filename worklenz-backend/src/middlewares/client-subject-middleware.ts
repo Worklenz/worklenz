@@ -1,7 +1,7 @@
 import { NextFunction, Response } from "express";
 import db from "../config/db";
 import { ServerResponse } from "../models/server-response";
-import { ClientCapability, clientRoleCan } from "../shared/client-portal-permissions";
+import { ClientCapability, clientCan } from "../shared/client-portal-permissions";
 import {
   ACCESS_LOSS_MESSAGES,
   ClientSubject,
@@ -59,7 +59,7 @@ export const requireClientSubject = async (req: ClientSubjectRequest, res: Respo
 /** Requires the subject's role to hold a capability. Must run after `requireClientSubject`. */
 export const requireClientCapability =
   (capability: ClientCapability) => (req: ClientSubjectRequest, res: Response, next: NextFunction) => {
-    if (!req.clientSubject || !clientRoleCan(req.clientSubject.role, capability)) {
+    if (!req.clientSubject || !clientCan(req.clientSubject, capability)) {
       return res
         .status(403)
         .json(new ServerResponse(false, { code: "ROLE_FORBIDDEN" }, "Your role cannot do this"));

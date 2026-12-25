@@ -5,7 +5,9 @@
   "nav": {
     "notifications": "Notifications",
     "roles": "Rôles des clients",
-    "sharing": "Partage & Visibilité"
+    "sharing": "Partage & Visibilité",
+    "signIn": "Connexion",
+    "templates": "Modèles de messages"
   },
   "notifications": {
     "banner": "Les notifications envoyées aux clients ne contiennent jamais de contenu uniquement interne dans le titre ou le corps. Les alertes dans l'application sont toujours activées. L'e-mail est facultatif par événement.",
@@ -40,8 +42,16 @@
       "clientCommentDescription": "Un client commente dans une discussion.",
       "clientFileUpload": "Téléchargement du fichier client",
       "clientFileUploadDescription": "Un client télécharge un fichier dans un projet.",
-      "title": "Notifications à votre équipe"
-    }
+      "title": "Notifications à votre équipe",
+      "paymentSubmitted": "Un client envoie des détails de paiement",
+      "paymentSubmittedDescription": "Un client soumet les détails de paiement d'une facture."
+    },
+    "inAppHint": "toujours actif",
+    "emailHint": "envoyé automatiquement",
+    "whatsappColumn": "WhatsApp",
+    "whatsappHint": "préparé pour envoi manuel",
+    "whatsappLabel": "WhatsApp : {{event}}",
+    "whatsappHelper": "Les messages WhatsApp ne sont jamais envoyés seuls. Une case cochée signifie que nous proposons \"Envoyer sur WhatsApp\" avec le message prérempli."
   },
   "retry": "Réessayer",
   "roles": {
@@ -54,7 +64,7 @@
       "title": "Toujours vrai"
     },
     "capability": {
-      "approve": "Approuver des éléments ou demander des modifications",
+      "approve": "Approuver des éléments ou demander des modifications (avec Peut approuver)",
       "comment": "Commentez et répondez dans les discussions visibles par le client",
       "manageUsers": "Gérer les utilisateurs dans leur propre organisation (si activé ci-dessous)",
       "submitChangeRequest": "Soumettre et suivre les demandes de changement",
@@ -62,7 +72,7 @@
       "view": "Afficher les projets assignés, les jalons, les tâches et les fichiers visibles par le client"
     },
     "capabilityColumn": "Capacité",
-    "matrixDescription": "Trois rôles, pas de générateur d'autorisations. Un rôle s'applique à chaque projet auquel l'utilisateur est affecté.",
+    "matrixDescription": "Trois rôles, plus deux options par personne ci-dessous. Les administrateurs client ont toujours les deux; les lecteurs ne peuvent jamais approuver.",
     "matrixError": "Les autorisations du rôle n'ont pas pu être chargées.",
     "matrixTitle": "Ce que chaque rôle peut faire",
     "notAllowed": "Non autorisé",
@@ -85,6 +95,18 @@
       "direct": "Les clients peuvent également ouvrir le portail, saisir leur adresse et recevoir un code, sans le lien.",
       "link": "Un e-mail d'invitation contient un lien de connexion avec l'adresse intégrée. Son ouverture envoie le code immédiatement. Les liens expirent après 7 jours et peuvent être renvoyés par les utilisateurs.",
       "title": "Comment les clients se connectent"
+    },
+    "extras": {
+      "title": "Options par personne",
+      "description": "Les nouvelles personnes commencent sans ces options sauf si vous les activez. Les administrateurs client ont toujours les deux.",
+      "canApprove": {
+        "title": "Peut approuver",
+        "description": "Permet d'approuver des éléments et de demander des modifications. Disponible pour les membres client une fois activé. Les administrateurs client l'ont toujours. Les lecteurs jamais."
+      },
+      "seesBilling": {
+        "title": "Voit la facturation",
+        "description": "Permet de voir les factures, devis et montants. Disponible pour les membres et lecteurs client une fois activé. Les administrateurs client l'ont toujours."
+      }
     }
   },
   "saveFailed": "Les paramètres du portail n'ont pas pu être enregistrés.",
@@ -118,5 +140,74 @@
       "title": "Actuellement partagé entre les projets de portail"
     }
   },
-  "subtitle": "Branding, ce qui est partagé par défaut, rôles et notifications pour votre portail client."
+  "subtitle": "Branding, ce qui est partagé par défaut, rôles et notifications pour votre portail client.",
+  "signIn": {
+    "title": "Comment les clients se connectent",
+    "description": "Information uniquement. Chaque client se connecte de la même façon.",
+    "facts": {
+      "noPasswords": {
+        "title": "Aucun mot de passe",
+        "description": "Il n'y a aucun mot de passe à définir, stocker ou réinitialiser."
+      },
+      "emailCode": {
+        "title": "Connexion par code e-mail",
+        "description": "Les clients se connectent avec un code à 6 chiffres envoyé par e-mail. Il est à usage unique et expire après 10 minutes. Seules les personnes ajoutées reçoivent un code."
+      },
+      "sharedLinks": {
+        "title": "Liens partagés",
+        "description": "Les liens partagés durent 24 heures, sont à usage unique et appartiennent à une seule personne. Les nouveaux contacts se connectent une fois par code e-mail avant qu'un lien partagé ne s'ouvre."
+      },
+      "deviceSessions": {
+        "title": "Sessions d'appareil",
+        "description": "Les appareils restent connectés pendant 30 jours après la dernière utilisation et peuvent être déconnectés à tout moment."
+      },
+      "stepUp": {
+        "title": "Vérification supplémentaire pour les actions sensibles",
+        "description": "Les paiements et modifications de compte depuis un lien partagé exigent un code e-mail. Approuver un élément depuis un lien partagé reste autorisé."
+      }
+    }
+  },
+  "templates": {
+    "helper": "Les variables sont remplies automatiquement : {first_name}, {item}, {link}, {workspace}, {your_name}. Si {link} est absent, le lien est ajouté à la fin.",
+    "customBadge": "Personnalisé",
+    "defaultBadge": "Par défaut",
+    "edit": "Modifier",
+    "editFor": "Modifier {{template}}",
+    "useDefault": "Utiliser par défaut",
+    "useDefaultFor": "Utiliser le modèle par défaut pour {{template}}",
+    "editorTitle": "Modifier {{template}}",
+    "apply": "Enregistrer le modèle",
+    "cancel": "Annuler",
+    "messageLabel": "Message",
+    "tooLong": "Le message doit contenir {{max}} caractères maximum.",
+    "linkAppendedNote": "Le lien est ajouté à la fin si {link} est absent.",
+    "emptyClearsNote": "Laissez vide pour utiliser le message par défaut.",
+    "charCounter": "{{count}} / {{max}}",
+    "insertPlaceholder": "Insérer une variable au curseur",
+    "previewLabel": "Aperçu",
+    "channels": {
+      "whatsappOnly": "WhatsApp"
+    },
+    "samples": {
+      "firstName": "Camille",
+      "item": "Refonte de l'accueil",
+      "workspace": "Acme Studio",
+      "yourName": "Alex"
+    },
+    "invite": {
+      "title": "Invitation au portail",
+      "description": "Utilisé lors de l'invitation d'une personne ou du partage de son lien.",
+      "defaultBody": "Bonjour {first_name}, voici votre lien vers le portail client {workspace} : {link}"
+    },
+    "approval": {
+      "title": "Rappel d'approbation",
+      "description": "Utilisé pour rappeler à quelqu'un d'examiner une approbation.",
+      "defaultBody": "Bonjour {first_name}, {item} est prêt pour votre approbation. Consultez-le ici : {link}"
+    },
+    "general": {
+      "title": "Message général",
+      "description": "Utilisé pour les mises à jour générales envoyées depuis le portail.",
+      "defaultBody": "Bonjour {first_name}, vous avez une mise à jour dans le portail client {workspace} : {link}"
+    }
+  }
 }

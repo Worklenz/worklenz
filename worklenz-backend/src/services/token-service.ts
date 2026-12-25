@@ -23,6 +23,9 @@ interface ClientTokenPayload {
   permissions: string[];
   availableOrganizations?: ClientOrganization[];
   type: "client" | "invite";
+  /** The client_user_sessions row that decides whether this token still works. */
+  sessionId?: string;
+  authMethod?: "otp" | "link";
 }
 
 interface InviteTokenPayload {
@@ -47,10 +50,10 @@ class TokenService {
   private readonly SECRET_KEY = getJwtSecret();
   private readonly INVITE_SECRET = process.env.INVITE_SECRET || "invite-secret-key";
 
-  // Generate client access token
+  // Generate client access token. It lives as long as its session row allows; see sessions.service.ts
   generateClientToken(payload: ClientTokenPayload): string {
     return jwt.sign(payload, this.SECRET_KEY, {
-      expiresIn: "24h",
+      expiresIn: "30d",
       issuer: "worklenz-client-portal",
       audience: "client"
     });

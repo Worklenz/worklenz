@@ -20,13 +20,20 @@
     "contactForPrice": "Contactar por precio"
   },
   "navigation": {
-    "dashboard": "Resumen",
+    "dashboard": "Inicio",
     "services": "Servicios",
     "requests": "Solicitudes",
     "projects": "Proyectos",
     "invoices": "Facturas",
     "chats": "Chats",
-    "settings": "Configuración"
+    "settings": "Configuración",
+    "changeRequests": "Solicitudes",
+    "discussions": "Mensajes",
+    "approvals": "Aprobaciones",
+    "account": "Cuenta",
+    "more": "Más",
+    "moreMenuLabel": "Más navegación",
+    "installApp": "Instalar aplicación"
   },
   "user": {
     "profile": "Perfil",
@@ -72,7 +79,7 @@
     "worklenz_account_found_message": "Este correo electrónico ya está registrado con una cuenta de Worklenz. Por favor usa tu contraseña existente de Worklenz para registrarte en el portal del cliente."
   },
   "dashboard": {
-    "title": "Resumen",
+    "title": "Inicio",
     "welcome": "Bienvenido al panel del portal del cliente",
     "loading": "Cargando panel...",
     "error": "Error",
@@ -97,7 +104,8 @@
     "invoicesOverview": "Facturas",
     "viewAll": "Ver Todo",
     "total": "Total",
-    "active": "Activo"
+    "active": "Activo",
+    "nothingForYou": "No hay nada que requiera tu acción ahora mismo."
   },
   "projects": {
     "title": "Proyectos",
@@ -221,7 +229,11 @@
     "noInvoicesDescription": "Tus facturas aparecerán aquí cuando estén disponibles",
     "errorLoading": "Error al cargar facturas",
     "errorLoadingDescription": "Error al cargar facturas. Por favor intenta de nuevo.",
-    "showingRange": "{{start}}-{{end}} de {{total}} facturas"
+    "showingRange": "{{start}}-{{end}} de {{total}} facturas",
+    "submitPaymentProof": "Enviar comprobante de pago",
+    "downloadInvoice": "Descargar factura",
+    "errorLoadingDetails": "No se pudieron cargar los detalles de la factura",
+    "errorLoadingDetailsDescription": "No se pudieron cargar los detalles de la factura. Inténtalo de nuevo más tarde."
   },
   "chats": {
     "title": "Chats",
@@ -294,7 +306,8 @@
     "close": "Cerrar",
     "confirm": "Confirmar",
     "yes": "Sí",
-    "no": "No"
+    "no": "No",
+    "retry": "Reintentar"
   },
   "fileUploader": {
     "uploadFiles": "Subir archivos",
@@ -317,7 +330,7 @@
     "uploadedOn": "Subido el {{date}}"
   },
   "discussions": {
-    "title": "Debates",
+    "title": "Mensajes",
     "pageSubtitle": "Conversaciones de todos tus proyectos.",
     "new": "+ Nuevo",
     "newTitle": "Nuevo debate",
@@ -403,5 +416,102 @@
     "reply": "Los Visores del cliente pueden leer los debates, pero no responder.",
     "upload": "Los Visores del cliente no pueden subir archivos.",
     "uploadsOff": "Las subidas están desactivadas para este proyecto."
+  },
+  "approvals": {
+    "cannotRole": "Como {{role}}, puedes ver esta aprobación, pero no tienes permiso para decidirla.",
+    "roleBanner": "Como {{role}}, puedes ver las aprobaciones, pero no tienes permiso para decidirlas."
+  },
+  "signIn": {
+    "sessionEndedBanner": "Tu sesión ha finalizado. Inicia sesión de nuevo para continuar."
+  },
+  "account": {
+    "title": "Cuenta",
+    "subtitle": "Gestiona los dispositivos conectados y accede a tus preferencias de cuenta.",
+    "preferencesTitle": "Preferencias"
+  },
+  "goLink": {
+    "loading": "Comprobando tu enlace...",
+    "readyTitle": "Compartido desde {{workspace}}",
+    "deviceNote": "Este dispositivo permanecerá con la sesión iniciada durante 30 días. Puedes cerrarla en cualquier momento desde Cuenta.",
+    "continueAs": "Continuar como {{name}}",
+    "fallbackName": "ti",
+    "fallbackWorkspace": "tu equipo de proyecto",
+    "signInRequiredTitle": "Se necesita un código único",
+    "signInRequiredDescription": "Tu primer inicio de sesión en {{workspace}} requiere un código único por correo electrónico. Después irás directamente a este elemento.",
+    "signInButton": "Iniciar sesión con código por correo",
+    "expiredTitle": "Este enlace ha caducado",
+    "expiredDescription": "Es posible que se haya usado, reemplazado o revocado. Inicia sesión con tu correo electrónico o pide un nuevo enlace a tu equipo.",
+    "goToSignIn": "Ir a iniciar sesión",
+    "rateLimitedTitle": "Demasiados intentos",
+    "rateLimitedDescription": "Demasiados intentos. Espera un momento y vuelve a intentarlo.",
+    "errorTitle": "No se pudo abrir este enlace",
+    "errorDescription": "Hubo un problema de red al comprobar tu enlace. Vuelve a intentarlo.",
+    "consumeError": "No pudimos iniciar tu sesión. Vuelve a intentarlo."
+  },
+  "stepUp": {
+    "title": "Verifica tu identidad",
+    "description": "Esta acción requiere un código único por correo electrónico porque iniciaste sesión desde un enlace compartido. Continúa para iniciar sesión con un código y volver a esta página.",
+    "continue": "Continuar",
+    "cancel": "Cancelar"
+  },
+  "devices": {
+    "title": "Dispositivos conectados",
+    "subtitle": "Los dispositivos permanecen conectados durante 30 días desde su último uso. Cierra sesión en cualquier dispositivo que no reconozcas.",
+    "signOutAll": "Cerrar sesión en todos los dispositivos",
+    "signOut": "Cerrar sesión",
+    "signOutAria": "Cerrar sesión en {{device}}",
+    "thisDevice": "Este dispositivo",
+    "lastUsed": "Último uso {{date}}",
+    "loadError": "No se pudieron cargar los dispositivos conectados.",
+    "empty": "No se encontraron dispositivos activos.",
+    "signedOutOne": "Sesión cerrada en el dispositivo.",
+    "signedOutAll": "Sesión cerrada en todos los dispositivos.",
+    "signOutFailed": "No se pudo cerrar sesión en este dispositivo. Inténtalo de nuevo.",
+    "signOutAllFailed": "No se pudo cerrar sesión en todos los dispositivos. Inténtalo de nuevo.",
+    "confirmAllTitle": "¿Cerrar sesión en todos los dispositivos?",
+    "confirmAllDescription": "Esto cerrará tu sesión en todas partes, incluido este dispositivo.",
+    "confirmOneTitle": "¿Cerrar sesión en este dispositivo?",
+    "confirmOneDescription": "Este dispositivo deberá volver a iniciar sesión para acceder al portal.",
+    "confirmCurrentDescription": "Se cerrará tu sesión en este dispositivo y volverás a la pantalla de inicio de sesión.",
+    "method": {
+      "otp": "Código por correo",
+      "link": "Enlace compartido"
+    }
+  },
+  "home": {
+    "greeting": "Hola {{name}}",
+    "needsDecisionTitle": "Necesita tu decisión",
+    "waitingOnOthersTitle": "Esperando a tu equipo",
+    "partialLoadError": "No se pudieron cargar algunos elementos.",
+    "caughtUpTitle": "Todo al día",
+    "caughtUpBody": "No hay nada que necesite tu decisión ahora.",
+    "caughtUpBodyReadOnly": "No hay nada pendiente para ti ahora.",
+    "invoiceBalanceSubtitle": "Saldo de facturas pendientes",
+    "waitingForApprover": "Esperando a {{name}}",
+    "percentDone": "{{percent}}% completado",
+    "openItemsCount": "{{count}} abiertos",
+    "badge": {
+      "approval": "Aprobar",
+      "awaitingApproval": "Esperando aprobación",
+      "reply": "Responder",
+      "unread": "No leído",
+      "invoiceDue": "Pendiente"
+    },
+    "install": {
+      "title": "Añadir a la pantalla de inicio",
+      "bannerBody": "Ábrelo como una aplicación, directo desde tu pantalla de inicio.",
+      "addButton": "Añadir",
+      "dismiss": "Descartar aviso de instalación",
+      "sheetTitle": "Añadir {{workspace}} a tu pantalla de inicio",
+      "installButton": "Instalar aplicación",
+      "iosIntro": "En Safari para iPhone:",
+      "iosStep1": "Toca el botón Compartir.",
+      "iosStep2": "Elige Añadir a pantalla de inicio.",
+      "iosStep3": "Toca Añadir.",
+      "otherIntro": "Desde el menú de tu navegador:",
+      "otherStep1": "Abre el menú del navegador.",
+      "otherStep2": "Elige Instalar aplicación o Añadir a la pantalla de inicio.",
+      "otherStep3": "Confirma para añadir el acceso directo."
+    }
   }
 }

@@ -1,11 +1,12 @@
 import React, { useMemo, useState } from 'react';
-import { Alert, AuditOutlined, Badge, Card, EyeOutlined, FolderOutlined, Table, Typography, theme } from '@/shared/antd-imports';
+import { Alert, AuditOutlined, Badge, Card, EyeOutlined, Flex, FolderOutlined, Table, Typography, theme } from '@/shared/antd-imports';
 import type { TableColumnsType } from 'antd';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useGetApprovalsQuery, useGetProjectsV2Query } from '@/store/api-v2';
 import { useClientAccess } from '@/hooks/useClientAccess';
 import { useFormatters } from '@/hooks/useFormatters';
+import { useResponsive } from '@/hooks/useResponsive';
 import {
   DueTag,
   EmptyState,
@@ -55,6 +56,7 @@ const ApprovalsList: React.FC<{ openId?: string }> = ({ openId }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { can, me } = useClientAccess();
+  const { isMobile } = useResponsive();
   const roleLabel = useRoleLabel();
   const { dateTime } = useFormatters();
   const query = useGetApprovalsQuery();
@@ -342,24 +344,26 @@ const ApprovalsList: React.FC<{ openId?: string }> = ({ openId }) => {
           style={{ marginBottom: 16 }}
           message={t('approvals.roleBanner', {
             role: roleLabel(me.role),
-            defaultValue: 'As a {{role}} you can see approvals but not decide them. Only a Client Admin can approve.',
+            defaultValue: 'As a {{role}} you can see approvals, but you do not have permission to decide them.',
           })}
         />
       )}
       <QueryState {...query} refetch={query.refetch}>
         <ListToolbar
           leading={
-            <PillToggle<ApprovalView>
-              value={tab}
-              onChange={changeTab}
-              ariaLabel={t('approvals.viewFilter', { defaultValue: 'Show approvals' })}
-              style={{ height: PORTAL_CONTROL_HEIGHT }}
-              options={[
-                { value: 'awaiting', label: countLabel(t('approvals.awaitingTab', { defaultValue: 'Awaiting approval' }), awaiting.length, true) },
-                { value: 'completed', label: countLabel(t('approvals.completedTab', { defaultValue: 'Completed' }), completed.length) },
-                { value: 'all', label: countLabel(t('approvals.allTab', { defaultValue: 'All' }), approvals.length) },
-              ]}
-            />
+            <div style={isMobile ? { maxWidth: '100%', overflowX: 'auto' } : undefined}>
+              <PillToggle<ApprovalView>
+                value={tab}
+                onChange={changeTab}
+                ariaLabel={t('approvals.viewFilter', { defaultValue: 'Show approvals' })}
+                style={{ height: PORTAL_CONTROL_HEIGHT }}
+                options={[
+                  { value: 'awaiting', label: countLabel(t('approvals.awaitingTab', { defaultValue: 'Awaiting approval' }), awaiting.length, true) },
+                  { value: 'completed', label: countLabel(t('approvals.completedTab', { defaultValue: 'Completed' }), completed.length) },
+                  { value: 'all', label: countLabel(t('approvals.allTab', { defaultValue: 'All' }), approvals.length) },
+                ]}
+              />
+            </div>
           }
           searchText={searchText}
           onSearch={value => {
@@ -383,6 +387,59 @@ const ApprovalsList: React.FC<{ openId?: string }> = ({ openId }) => {
                   : t('approvals.none', { defaultValue: 'No approvals yet' })
             }
           />
+        ) : isMobile ? (
+          <Flex vertical gap={10}>
+            {paging.pageRows.length === 0 ? (
+              <EmptyState
+                title={
+                  isFiltered
+                    ? t('approvals.noMatches', { defaultValue: 'No approvals match your search or filters.' })
+                    : t('approvals.none', { defaultValue: 'No approvals yet' })
+                }
+              />
+            ) : (
+              <>
+                {paging.pageRows.map(approval => (
+                  <Card
+                    key={approval.id}
+                    size="small"
+                    styles={{ body: { padding: 0 } }}
+                    style={{ borderRadius: token.borderRadiusLG, overflow: 'hidden' }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/approvals/${approval.id}`)}
+                      className="portal-brand-hover"
+                      style={{
+                        width: '100%',
+                        padding: '12px 14px',
+                        border: 'none',
+                        background: 'transparent',
+                        color: token.colorText,
+                        textAlign: 'start',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 6,
+                      }}
+                    >
+                      <Typography.Text strong style={{ fontSize: 14, overflowWrap: 'anywhere' }}>
+                        {decodeHtmlEntities(approval.title)}
+                      </Typography.Text>
+                      <Typography.Text type="secondary" style={{ fontSize: 12, overflowWrap: 'anywhere' }}>
+                        {approval.ref_no} · {decodeHtmlEntities(approval.project_name)}
+                      </Typography.Text>
+                      <Flex align="center" gap={6} wrap="wrap">
+                        <StatusTag kind="approval" status={approval.status} />
+                        {approval.status === 'awaiting' && approval.due_date && <DueTag date={approval.due_date} />}
+                      </Flex>
+                    </button>
+                  </Card>
+                ))}
+                <TablePagination page={paging.page} pageSize={paging.size} total={paging.total} onPageChange={paging.onPageChange} />
+              </>
+            )}
+          </Flex>
         ) : (
           <Card styles={{ body: { padding: 0 } }}>
             <Table<ClientApprovalV2>

@@ -41,6 +41,8 @@ const subject: ClientSubject = {
   name: "Alex Chen",
   email: "alex@brandbase.com",
   clientUserId: "login-1",
+  canApprove: true,
+  seesBilling: true,
 };
 
 const LOGIN: Handler = [/FROM client_users WHERE id = \$1 AND deleted_at IS NULL FOR UPDATE/, createQueryResult([{ id: "login-1", name: "Alex Chen", email: "alex@brandbase.com" }])];

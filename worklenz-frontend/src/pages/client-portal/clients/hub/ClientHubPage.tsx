@@ -17,6 +17,7 @@ import { CreateProjectModal } from '@/components/projects/create-project-modal/c
 import { decodeHtmlEntities } from '@/utils/html-entities';
 import { portalPaths } from '../../portal-paths';
 import { MessageClientModal } from '../../discussions/MessageClientModal';
+import { ShareClientDialog } from '../../share/ShareClientDialog';
 import {
   CLIENTS_PATH,
   DEFAULT_WORKSPACE_TAB,
@@ -46,6 +47,7 @@ const ClientHubPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const { trackMixpanelEvent } = useMixpanelTracking();
   const [isMessaging, setIsMessaging] = useState(false);
+  const [isSharing, setIsSharing] = useState(false);
   const [isCreatingProject, setIsCreatingProject] = useState(false);
   const [linkProject] = useLinkProjectToClientMutation();
 
@@ -208,6 +210,7 @@ const ClientHubPage = () => {
           overview={overview}
           boardQuery={boardQuery}
           preview={preview}
+          onShare={() => setIsSharing(true)}
           onInvite={invitePerson}
           onOpenTab={goToTab}
         />
@@ -249,7 +252,14 @@ const ClientHubPage = () => {
     {
       key: 'people',
       label: t('tabs.people', { defaultValue: 'People' }),
-      children: <PeopleTab organizationId={id} organizationName={name} onInvite={invitePerson} />,
+      children: (
+        <PeopleTab
+          organizationId={id}
+          organizationName={name}
+          onShare={() => setIsSharing(true)}
+          onInvite={invitePerson}
+        />
+      ),
     },
     {
       key: 'activity',
@@ -266,6 +276,7 @@ const ClientHubPage = () => {
         boardQuery={boardQuery}
         preview={preview}
         organizationActions={organizationActions}
+        onShare={() => setIsSharing(true)}
         onMessage={() => setIsMessaging(true)}
         onNew={kind => {
           switch (kind) {
@@ -294,6 +305,14 @@ const ClientHubPage = () => {
         destroyOnHidden
       />
 
+      {isSharing && (
+        <ShareClientDialog
+          open
+          onClose={() => setIsSharing(false)}
+          organizationId={id}
+          organizationName={organization.name}
+        />
+      )}
       {isMessaging && (
         <MessageClientModal target={{ organizationId: id }} onClose={() => setIsMessaging(false)} />
       )}

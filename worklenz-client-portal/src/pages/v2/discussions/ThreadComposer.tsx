@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Button, CloseOutlined, EyeOutlined, Flex, LockOutlined, Tag, theme } from '@/shared/antd-imports';
 import PillToggle from '@/components/PillToggle';
 import { useMessage } from '@/hooks/useMessage';
+import { useResponsive } from '@/hooks/useResponsive';
 import { useEditMessageMutation, useGetMentionOptionsQuery, usePostCommentMutation } from '@/store/api-v2';
 import type { ClientThreadMessageV2, MessageVisibilityV2 } from '@/types/v2';
 import { LockedNote, errorMessage } from '@/components/v2';
@@ -60,6 +61,7 @@ export const ThreadComposer = ({
   const { t } = useTranslation();
   const message = useMessage();
   const { token } = theme.useToken();
+  const { isMobile } = useResponsive();
   const [draft, setDraft] = useState<RichTextChange>(EMPTY_DRAFT);
   const [visibility, setVisibility] = useState<MessageVisibilityV2>('client');
   const [postComment, { isLoading: isPosting }] = usePostCommentMutation();
@@ -201,30 +203,34 @@ export const ThreadComposer = ({
         </span>
       </Flex>
 
-      <Flex gap={8} align="flex-end">
-        <RichTextEditor
-          value={draft.html}
-          onChange={setDraft}
-          mentionOptions={people}
-          onSubmit={() => void send()}
-          placeholder={placeholder}
-          ariaLabel={placeholder}
-          disabled={isLoading}
-          tone={isClientOnly ? 'internal' : 'default'}
-          controlled
-        />
-        <AttachButton
-          controller={attachments}
-          disabled={isLoading || isClientOnly || isEditing || attachBlockedReason !== null}
-          disabledReason={
-            isClientOnly
-              ? t('discussions.attachClientOnly', { defaultValue: "Files can't be attached to a message your team can't see." })
-              : (attachBlockedReason ?? undefined)
-          }
-        />
-        <Button type="primary" disabled={!canSend || isTooLong} loading={isLoading} onClick={() => void send()}>
-          {isEditing ? t('discussions.save', { defaultValue: 'Save' }) : t('discussions.send', { defaultValue: 'Send' })}
-        </Button>
+      <Flex gap={8} align="flex-end" wrap={isMobile ? 'wrap' : 'nowrap'}>
+        <div style={{ flex: isMobile ? '1 1 100%' : 1, minWidth: 0 }}>
+          <RichTextEditor
+            value={draft.html}
+            onChange={setDraft}
+            mentionOptions={people}
+            onSubmit={() => void send()}
+            placeholder={placeholder}
+            ariaLabel={placeholder}
+            disabled={isLoading}
+            tone={isClientOnly ? 'internal' : 'default'}
+            controlled
+          />
+        </div>
+        <Flex gap={8} justify={isMobile ? 'flex-end' : 'flex-start'} style={isMobile ? { width: '100%' } : undefined}>
+          <AttachButton
+            controller={attachments}
+            disabled={isLoading || isClientOnly || isEditing || attachBlockedReason !== null}
+            disabledReason={
+              isClientOnly
+                ? t('discussions.attachClientOnly', { defaultValue: "Files can't be attached to a message your team can't see." })
+                : (attachBlockedReason ?? undefined)
+            }
+          />
+          <Button type="primary" disabled={!canSend || isTooLong} loading={isLoading} onClick={() => void send()}>
+            {isEditing ? t('discussions.save', { defaultValue: 'Save' }) : t('discussions.send', { defaultValue: 'Send' })}
+          </Button>
+        </Flex>
       </Flex>
       <AttachmentChips controller={attachments} />
       <div style={{ fontSize: 11.5, marginTop: 4, color: isTooLong ? token.colorError : token.colorTextTertiary }}>

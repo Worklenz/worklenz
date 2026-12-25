@@ -1,0 +1,251 @@
+import React from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { configureStore } from '@reduxjs/toolkit';
+import { Provider } from 'react-redux';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { ConfigProvider } from 'antd';
+import { I18nextProvider } from 'react-i18next';
+import i18next from 'i18next';
+import { clientPortalApi } from '@/store/api';
+import authReducer from '@/store/slices/authSlice';
+import uiReducer from '@/store/slices/uiSlice';
+import { peekReturnTo } from '@/utils/returnTo';
+import { LocationProbe } from '@/test/LocationProbe';
+
+const api = vi.hoisted(() => ({
+  inspectLink: vi.fn(),
+  consumeLink: vi.fn(),
+  setToken: vi.fn(),
+  clearToken: vi.fn(),
+  logout: vi.fn().mockResolvedValue(undefined),
+}));
+
+vi.mock('@/services/api', () => ({ default: api, clientPortalAPI: api }));
+
+import GoLinkPage from '../GoLinkPage';
+
+const i18n = i18next.createInstance();
+void i18n.init({ lng: 'en', fallbackLng: false, resources: {}, interpolation: { escapeValue: false }, returnEmptyString: false });
+
+const renderGo = ({ authenticated = false, strict = false } = {}) => {
+  const initialAuth = authReducer(undefined, { type: '@@init' });
+  const store = configureStore({
+    preloadedState: {
+      auth: authenticated
+        ? {
+            ...initialAuth,
+            isAuthenticated: true,
+            isLoading: false,
+            token: 'old-token',
+            user: {
+              id: 'u-old',
+              email: 'old@example.com',
+              name: 'Old User',
+              organizationId: 'org-1',
+              permissions: [],
+              role: 'member' as const,
+            },
+          }
+        : { ...initialAuth, isAuthenticated: false, isLoading: false },
+    },
+    reducer: {
+      [clientPortalApi.reducerPath]: clientPortalApi.reducer,
+      auth: authReducer,
+      ui: uiReducer,
+    },
+    middleware: getDefault => getDefault().concat(clientPortalApi.middleware),
+  });
+
+  const tree = (
+    <Provider store={store}>
+      <I18nextProvider i18n={i18n}>
+        <ConfigProvider>
+          <MemoryRouter initialEntries={['/go']}>
+            <Routes>
+              <Route path="/go" element={<GoLinkPage />} />
+              <Route path="/auth/login" element={<div>sign-in</div>} />
+              <Route path="/approvals/:id" element={<div>approval destination</div>} />
+              <Route path="/projects/:projectId/discussions" element={<div>thread destination</div>} />
+              <Route path="/dashboard" element={<div>dashboard destination</div>} />
+            </Routes>
+            <LocationProbe />
+          </MemoryRouter>
+        </ConfigProvider>
+      </I18nextProvider>
+    </Provider>
+  );
+
+  const view = render(strict ? <React.StrictMode>{tree}</React.StrictMode> : tree);
+  return { ...view, store };
+};
+
+describe('GoLinkPage', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    sessionStorage.clear();
+    window.history.replaceState(null, '', '/go#secret-share-token');
+  });
+
+  it('clears the fragment immediately, never stores the token, survives StrictMode, and only consumes on tap', async () => {
+    api.inspectLink.mockResolvedValue({
+      done: true,
+      body: {
+        status: 'ready',
+        firstName: 'Alex',
+        workspaceName: 'Ceydigital',
+        targetType: 'approval',
+        targetId: 'ap123',
+        targetProjectId: 'p1',
+      },
+    });
+    api.consumeLink.mockResolvedValue({
+      done: true,
+      body: {
+        token: 'new-link-token',
+        expiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString(),
+        user: {
+          id: 'u-alex',
+          email: 'alex@brandbase.com',
+          name: 'Alex Chen',
+          organizationId: 'org-1',
+          permissions: [],
+          role: 'admin',
+          authMethod: 'link',
+        },
+        targetType: 'approval',
+        targetId: 'ap123',
+        targetProjectId: 'p1',
+      },
+    });
+
+    const { store } = renderGo({ strict: true, authenticated: true });
+
+    expect(window.location.hash).toBe('');
+    expect(await screen.findByText('Shared from Ceydigital')).toBeInTheDocument();
+    expect(screen.getByText(/30 days/)).toBeInTheDocument();
+    expect(api.inspectLink).toHaveBeenCalledTimes(1);
+    expect(api.inspectLink).toHaveBeenCalledWith('secret-share-token');
+    expect(api.consumeLink).not.toHaveBeenCalled();
+
+    // Never persisted to browser storage.
+    expect(JSON.stringify(localStorage)).not.toContain('secret-share-token');
+    expect(JSON.stringify(sessionStorage)).not.toContain('secret-share-token');
+
+    const continueBtn = screen.getByRole('button', { name: 'Continue as Alex' });
+    await userEvent.dblClick(continueBtn);
+
+    await waitFor(() => expect(api.consumeLink).toHaveBeenCalledTimes(1));
+    expect(api.consumeLink).toHaveBeenCalledWith('secret-share-token');
+    expect(api.setToken).toHaveBeenCalledWith('new-link-token');
+    expect(store.getState().auth.user?.id).toBe('u-alex');
+    expect(await screen.findByText('approval destination')).toBeInTheDocument();
+    expect(screen.getByTestId('location').textContent).toBe('/approvals/ap123');
+  });
+
+  it('routes thread targets to /projects/:projectId/discussions?thread=:id', async () => {
+    api.inspectLink.mockResolvedValue({
+      done: true,
+      body: {
+        status: 'ready',
+        firstName: 'Jamie',
+        workspaceName: 'Ceydigital',
+        targetType: 'thread',
+        targetId: 'th9',
+        targetProjectId: 'p1',
+      },
+    });
+    api.consumeLink.mockResolvedValue({
+      done: true,
+      body: {
+        token: 'link-token-jamie',
+        expiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString(),
+        user: {
+          id: 'u-jamie',
+          email: 'jamie@brandbase.com',
+          name: 'Jamie Wu',
+          organizationId: 'org-1',
+          permissions: [],
+          role: 'member',
+        },
+        targetType: 'thread',
+        targetId: 'th9',
+        targetProjectId: 'p1',
+      },
+    });
+
+    renderGo();
+    await userEvent.click(await screen.findByRole('button', { name: 'Continue as Jamie' }));
+    expect(await screen.findByText('thread destination')).toBeInTheDocument();
+    expect(screen.getByTestId('location').textContent).toBe('/projects/p1/discussions?thread=th9');
+  });
+
+  it('handles sign_in_required by saving the target and going to sign-in', async () => {
+    api.inspectLink.mockResolvedValue({
+      done: true,
+      body: {
+        status: 'sign_in_required',
+        firstName: 'Taylor',
+        workspaceName: 'Ceydigital',
+        targetType: 'change_request',
+        targetId: 'cr7',
+        targetProjectId: 'p1',
+      },
+    });
+
+    renderGo();
+    expect(await screen.findByText('One-time code needed')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in with email code' }));
+    expect(await screen.findByText('sign-in')).toBeInTheDocument();
+    expect(peekReturnTo()).toBe('/change-requests/cr7');
+  });
+
+  it('handles expired links and clears returnTo', async () => {
+    sessionStorage.setItem('clientPortalReturnTo', '/approvals/old');
+    api.inspectLink.mockResolvedValue({
+      done: true,
+      body: { status: 'expired' },
+    });
+
+    renderGo();
+    expect(await screen.findByText('This link has expired')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Go to sign in' }));
+    expect(await screen.findByText('sign-in')).toBeInTheDocument();
+    expect(peekReturnTo()).toBeNull();
+  });
+
+  it('shows retry for 429 and network errors', async () => {
+    api.inspectLink
+      .mockRejectedValueOnce({ response: { status: 429 } })
+      .mockRejectedValueOnce(new Error('Network down'))
+      .mockResolvedValueOnce({
+        done: true,
+        body: { status: 'ready', firstName: 'Alex', workspaceName: 'Ceydigital', targetType: null },
+      });
+
+    renderGo();
+    expect(await screen.findByText('Too many attempts')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('Could not open this link')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByRole('button', { name: 'Continue as Alex' })).toBeInTheDocument();
+  });
+
+  it('opens a second link in the same tab, where only the fragment changes', async () => {
+    api.inspectLink.mockResolvedValueOnce({ done: true, body: { status: 'expired' } });
+    renderGo();
+    expect(await screen.findByText('This link has expired')).toBeInTheDocument();
+
+    api.inspectLink.mockResolvedValueOnce({
+      done: true,
+      body: { status: 'ready', firstName: 'Alex', workspaceName: 'Studio', targetType: null, targetId: null, targetProjectId: null },
+    });
+    window.location.hash = '#second-token';
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    expect(await screen.findByRole('button', { name: 'Continue as Alex' })).toBeInTheDocument();
+    expect(api.inspectLink).toHaveBeenLastCalledWith('second-token');
+    expect(window.location.hash).toBe('');
+  });
+});

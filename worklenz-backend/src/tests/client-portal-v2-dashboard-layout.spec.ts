@@ -19,6 +19,8 @@ const subject = (role: ClientSubject["role"] = "admin", contactId = "alex"): Cli
   name: "Alex Chen",
   email: "alex@brandbase.com",
   clientUserId: "login-1",
+  canApprove: role === "admin",
+  seesBilling: role === "admin",
 });
 
 const PROJECT_ID = "11111111-1111-4111-8111-111111111111";

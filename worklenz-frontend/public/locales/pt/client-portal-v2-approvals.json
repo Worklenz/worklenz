@@ -1,7 +1,7 @@
 {
   "create": {
     "approver": "Approver",
-    "approverHint": "Only Client Admins can make an approval decision.",
+    "approverHint": "Escolha uma ou mais pessoas autorizadas a aprovar. A primeira decisão encerra a solicitação.",
     "approverOption": "{{name}} · {{email}} · {{role}}",
     "approverPlaceholder": "Select an approver…",
     "drafted": "{{ref}} salvo como rascunho. O cliente ainda não pode ver.",

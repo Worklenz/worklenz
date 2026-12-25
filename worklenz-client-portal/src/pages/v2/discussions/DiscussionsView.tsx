@@ -240,8 +240,8 @@ export const DiscussionsView: React.FC<DiscussionsViewProps> = ({ project, autoO
       <div
         style={{
           display: 'flex',
-          height: project ? 560 : 'calc(100vh - 230px)',
-          minHeight: 360,
+          height: isMobile ? (project ? 'calc(100dvh - 280px)' : 'calc(100dvh - 220px)') : project ? 560 : 'calc(100vh - 230px)',
+          minHeight: isMobile ? 320 : 360,
           border: `1px solid ${token.colorBorderSecondary}`,
           borderRadius: 8,
           background: token.colorBgContainer,

@@ -2,6 +2,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import {
   Card,
   EyeOutlined,
+  Flex,
   MessageOutlined,
   PaperClipOutlined,
   Progress,
@@ -9,6 +10,7 @@ import {
   Tag,
   TeamOutlined,
   Typography,
+  theme,
 } from '@/shared/antd-imports';
 import type { TableColumnsType } from 'antd';
 import { useSearchParams } from 'react-router-dom';
@@ -16,6 +18,7 @@ import { useTranslation } from 'react-i18next';
 import { useGetProjectsPageQuery } from '@/store/api-v2';
 import { useClientAccess } from '@/hooks/useClientAccess';
 import { useFormatters } from '@/hooks/useFormatters';
+import { useResponsive } from '@/hooks/useResponsive';
 import {
   EmptyState,
   ListToolbar,
@@ -51,8 +54,10 @@ const STATUS_LABELS: Record<ProjectStatus, string> = {
 /** The projects the team has shared with this client (spec #2532). A row opens the project in a dialog. */
 export const ProjectsPage: React.FC = () => {
   const { t } = useTranslation();
+  const { token } = theme.useToken();
   const { date } = useFormatters();
   const { can } = useClientAccess();
+  const { isMobile } = useResponsive();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [page, setPage] = useState(1);
@@ -281,6 +286,66 @@ export const ProjectsPage: React.FC = () => {
               hiddenFields={columnVisibility.hidden}
               onToggleField={columnVisibility.toggle}
             />
+            {isMobile ? (
+              <Flex vertical gap={10}>
+                {projects.length === 0 ? (
+                  <EmptyState title={t('projects.noMatches', { defaultValue: 'No projects match your search or filters.' })} />
+                ) : (
+                  projects.map(project => {
+                    const open = (project.open_approvals ?? 0) + (project.open_change_requests ?? 0);
+                    return (
+                      <Card
+                        key={project.id}
+                        size="small"
+                        styles={{ body: { padding: 0 } }}
+                        style={{ borderRadius: token.borderRadiusLG, overflow: 'hidden' }}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => openProject(project.id)}
+                          className="portal-brand-hover"
+                          style={{
+                            width: '100%',
+                            padding: '12px 14px',
+                            border: 'none',
+                            background: 'transparent',
+                            color: token.colorText,
+                            textAlign: 'start',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: 8,
+                          }}
+                        >
+                          <Flex justify="space-between" align="flex-start" gap={8}>
+                            <Typography.Text strong style={{ fontSize: 14, overflowWrap: 'anywhere', minWidth: 0 }}>
+                              {decodeHtmlEntities(project.name)}
+                            </Typography.Text>
+                            <StatusTag kind="project" status={project.status} />
+                          </Flex>
+                          <Progress percent={project.progress} size="small" strokeColor={project.color ?? undefined} style={{ margin: 0 }} />
+                          <Flex justify="space-between" align="center" gap={8} wrap="wrap">
+                            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                              {decodeHtmlEntities(project.phase ?? undefined) || date(project.expected_completion)}
+                            </Typography.Text>
+                            {open > 0 && <Tag color="orange" style={{ marginInlineEnd: 0 }}>{t('home.openItemsCount', { count: open, defaultValue: '{{count}} open' })}</Tag>}
+                          </Flex>
+                        </button>
+                      </Card>
+                    );
+                  })
+                )}
+                <TablePagination
+                  page={page}
+                  pageSize={size}
+                  total={total}
+                  onPageChange={(nextPage, nextSize) => {
+                    setPage(nextPage);
+                    setSize(nextSize);
+                  }}
+                />
+              </Flex>
+            ) : (
             <Card styles={{ body: { padding: 0 } }}>
               <Table<ClientProjectV2>
                 rowKey="id"
@@ -310,6 +375,7 @@ export const ProjectsPage: React.FC = () => {
                 }}
               />
             </Card>
+            )}
           </>
         )}
       </QueryState>

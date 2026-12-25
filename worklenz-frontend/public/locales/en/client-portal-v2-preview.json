@@ -23,7 +23,7 @@
     "project": "Project",
     "refNo": "ID",
     "requestedOn": "Request date",
-    "roleBanner": "As a {{role}} you can see approvals but not decide them. Only a Client Admin can approve.",
+    "roleBanner": "You can view approvals here, but you do not have permission to decide them.",
     "searchPlaceholder": "Search by approval, project or linked item…",
     "status": "Status",
     "statusApproved": "Approved",
@@ -33,7 +33,9 @@
     "subtitle": "Items your team needs you to approve, and the decisions already made.",
     "title": "Approvals",
     "viewFilter": "Show approvals",
-    "viewOnly": "View only for you"
+    "viewOnly": "View only for you",
+    "viewOnlyBanner": "You can view approvals here, but you do not have permission to decide them.",
+    "actions": "Actions"
   },
   "can": {
     "allowed": "Allowed",
@@ -48,7 +50,8 @@
     "manageUsersOff": "Manage organization users (currently off in Settings)",
     "submitChangeRequest": "Submit and follow change requests",
     "upload": "Upload files (where the project allows it)",
-    "view": "View assigned projects, milestones, client-visible tasks and files"
+    "view": "View assigned projects, milestones, client-visible tasks and files",
+    "viewBilling": "See quotes, invoices and amounts"
   },
   "changeRequests": {
     "crNo": "ID",
@@ -84,7 +87,8 @@
     "statusSubmitted": "Submitted",
     "statusUnderReview": "Under review",
     "subtitle": "Ask for a change to scope, features or deliverables, and follow the answer.",
-    "title": "Change Requests"
+    "title": "Change Requests",
+    "requestsTitle": "Requests"
   },
   "client": "Client",
   "clientUser": "Client user",
@@ -105,10 +109,10 @@
     "noChartData": "Nothing to chart yet.",
     "noProjects": "No projects are assigned to this user. They see a friendly empty state, never your workspace.",
     "noUpcoming": "No upcoming milestones are shared with you.",
-    "noWidgets": "This user’s overview has no widgets.",
-    "nothingForYou": "Nothing needs your action. Only a Client Admin can approve items.",
+    "noWidgets": "This user's home page has no widgets.",
+    "nothingForYou": "Nothing needs your action right now.",
     "nothingToDo": "Nothing needs this user’s action.",
-    "nothingToDoViewer": "Nothing needs this user’s action. Only Client Admins can approve.",
+    "nothingToDoViewer": "Nothing needs this user's action.",
     "nothingWaiting": "Nothing waiting",
     "openItems": "Open items by project",
     "openItemsLabel": "Open approvals / change requests",
@@ -126,7 +130,17 @@
     "waitingOnOthers": "WAITING ON SOMEONE ELSE",
     "waitingOnYou": "Waiting on you",
     "welcomeBack": "Welcome back, {{name}}. Here is where your projects stand.",
-    "yourProjects": "Your projects"
+    "yourProjects": "Your projects",
+    "hello": "Hello {{name}}",
+    "greetingMeta": "{{org}} with {{workspace}} · {{count}} awaiting decision.",
+    "needsDecision": "Needs your decision",
+    "noDecisions": "Nothing needs your decision right now.",
+    "approvalEyebrow": "APPROVAL · {{project}}",
+    "approvalSentBy": "Sent by {{sender}} on {{date}}",
+    "approveAction": "Approve",
+    "requestChangesAction": "Request changes",
+    "viewDetailsAction": "View details",
+    "viewOnly": "View only"
   },
   "description": "A read-only preview of what one client user sees, built from the same visibility rules the portal enforces.",
   "discussions": {
@@ -156,7 +170,9 @@
       "task": "Task"
     },
     "typeFilter": "Filter by type",
-    "unread": "Unread"
+    "unread": "Unread",
+    "messagesTitle": "Messages",
+    "backMessages": "← Messages"
   },
   "due": {
     "inDays": "Due in {{count}} days",
@@ -182,9 +198,9 @@
   },
   "nav": {
     "approvals": "Approvals",
-    "changeRequests": "Change Req.",
-    "dashboard": "Overview",
-    "discussions": "Discussions",
+    "changeRequests": "Requests",
+    "dashboard": "Home",
+    "discussions": "Messages",
     "label": "Portal navigation",
     "poweredBy": "Powered by Worklenz",
     "projects": "Projects"
@@ -273,5 +289,16 @@
   },
   "userOption": "{{name}} · {{role}}",
   "userOptionPending": "{{name}} · {{role}} · Pending invite",
-  "usersFailed": "The client users could not be loaded."
+  "usersFailed": "The client users could not be loaded.",
+  "editBranding": "Edit branding",
+  "previewOnlyAction": "Preview only. Nothing is sent.",
+  "flag": {
+    "canApprove": "Can approve",
+    "seesBilling": "Sees billing"
+  },
+  "viewport": {
+    "label": "Preview width",
+    "desktop": "Desktop",
+    "phone": "Phone"
+  }
 }

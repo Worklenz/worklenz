@@ -1,4 +1,5 @@
 import type { PagedList, PagedParams, PortalSide, StaffRef } from './common';
+import type { LastNudge } from './share';
 
 export type ChangeRequestStatus =
   | 'submitted'
@@ -93,6 +94,7 @@ export interface ChangeRequest {
   history: ChangeRequestHistoryEntry[];
   /** Quotes and invoices already created from this request. */
   billing: { quotes: string[]; invoices: string[] };
+  last_nudge?: LastNudge | null;
 }
 
 export interface ChangeRequestStats {

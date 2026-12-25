@@ -22,6 +22,7 @@ import {
   getSharedCounts,
   savePortalSettingsV2,
 } from "../../../services/client-portal-v2/settings.service";
+import { listShareRecipients, shareLink } from "../../../services/client-portal-v2/share-links.service";
 import { listStaff } from "../../../services/client-portal-v2/staff";
 import {
   assignClientUserProjects,
@@ -35,6 +36,14 @@ import {
   updateClientUser,
 } from "../../../services/client-portal-v2/users.service";
 import { asNumber, asString, bodyOf, ok, portalHandler, staffContext, uuidParam } from "./portal-http";
+
+/** An optional switch in a body: absent stays undefined, anything but a boolean is a 400. */
+const optionalBoolean = (body: Record<string, any>, key: string): boolean | undefined => {
+  const value = body[key];
+  if (value === undefined) return undefined;
+  if (typeof value !== "boolean") throw badRequest(`${key} must be true or false`);
+  return value;
+};
 
 /**
  * Client Portal v2 admin: roles, settings, organizations, client users and the Add Client wizard.
@@ -179,7 +188,7 @@ export default class PortalAccessController {
     ok(res, await getClientUser(db, teamId, uuidParam(req, "userId")));
   });
 
-  /** PUT /portal/v2/client-users/:userId - name, email, phone, job title and role. */
+  /** PUT /portal/v2/client-users/:userId - name, email, phone, job title, role and the two access extras. */
   static updateUser = portalHandler("Failed to update the client user", async (req, res) => {
     const { teamId, actor } = staffContext(req);
     const body = bodyOf(req);
@@ -195,6 +204,8 @@ export default class PortalAccessController {
           phone: body.phone === null ? null : asString(body.phone),
           job_title: body.job_title === null ? null : asString(body.job_title),
           role: asString(body.role),
+          can_approve: optionalBoolean(body, "can_approve"),
+          sees_billing: optionalBoolean(body, "sees_billing"),
           confirm_last_admin: body.confirm_last_admin === true,
           confirm_pending_approvals: body.confirm_pending_approvals === true,
         },
@@ -271,6 +282,18 @@ export default class PortalAccessController {
     ok(res, null, "Removed");
   });
 
+  /** POST /portal/v2/share-links - a sign-in link for one person, or a record that a message was prepared. */
+  static shareLink = portalHandler("Failed to create the link", async (req, res) => {
+    const { teamId, actor } = staffContext(req);
+    ok(res, await shareLink({ teamId, actor, body: bodyOf(req) }), null, 201);
+  });
+
+  /** GET /portal/v2/share-links/recipients?client_id&target_type&target_id */
+  static shareRecipients = portalHandler("Failed to load the people", async (req, res) => {
+    const { teamId, actor } = staffContext(req);
+    ok(res, await listShareRecipients({ teamId, senderName: actor.name, query: req.query }));
+  });
+
   /** POST /portal/v2/add-client - the two-method Add Client wizard, finished in one transaction. */
   static addClient = portalHandler("Failed to add the client", async (req, res) => {
     const { teamId, userId, actor } = staffContext(req);
@@ -289,6 +312,8 @@ export default class PortalAccessController {
         phone: asString(body.phone),
         job_title: asString(body.job_title),
         role: asString(body.role),
+        can_approve: body.can_approve,
+        sees_billing: body.sees_billing,
         project_ids: Array.isArray(body.project_ids) ? body.project_ids.filter((id: unknown) => typeof id === "string") : [],
         send_invitation: body.send_invitation !== false,
         account_owner_id: body.account_owner_id,

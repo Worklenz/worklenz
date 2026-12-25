@@ -1,10 +1,11 @@
 import axios from "axios";
 import { withTransaction } from "../client-contacts-service";
-import { clientRoleCan } from "../../shared/client-portal-permissions";
+import { clientCan, contactCanApproveSql } from "../../shared/client-portal-permissions";
 import { log_error } from "../../shared/utils";
 import { recordAuditEvent } from "./audit.service";
 import { PortalError, badRequest, conflict } from "./errors";
 import { notifyStaff } from "./notify.service";
+import { endAllSessions, revokeLinkAccess } from "./sessions.service";
 import { ClientSubject } from "./subject";
 import { Queryable } from "./types";
 
@@ -81,6 +82,7 @@ async function findSoleApproverApprovals(q: Queryable, clientUserId: string): Pr
              AND c2.activated_at IS NOT NULL
              AND u2.status = 'active'
              AND u2.deleted_at IS NULL
+             AND ${contactCanApproveSql("c2")}
         )
       ORDER BY a.title`,
     [clientUserId]
@@ -94,7 +96,7 @@ export async function requestAccountDeletion(
   subject: ClientSubject,
   input: { confirmation?: unknown }
 ): Promise<AccountDeletionResult> {
-  if (!clientRoleCan(subject.role, "manage_users")) {
+  if (!clientCan(subject, "manage_users")) {
     throw new PortalError(
       403,
       "Only a Client Admin can delete an account here. Ask a Client Admin to remove you, or send a deletion request.",
@@ -140,6 +142,7 @@ export async function requestAccountDeletion(
     }
 
     await tx.query(`UPDATE client_users SET deleted_at = $2, updated_at = NOW() WHERE id = $1`, [clientUserId, requestedAt]);
+    await endAllSessions(tx, clientUserId);
     await tx.query(
       `INSERT INTO client_user_deletion_logs (client_user_id, email, name, requested_at, scheduled_deletion_date)
        VALUES ($1, $2, $3, $4, $5)`,
@@ -156,6 +159,7 @@ export async function requestAccountDeletion(
       [clientUserId]
     );
     for (const row of memberships.rows) {
+      await revokeLinkAccess(tx, { contactId: row.id });
       await recordAuditEvent(tx, {
         teamId: row.team_id,
         event: "Client account deleted",
@@ -274,7 +278,7 @@ export interface AccountDeletionRequestResult {
  * straight away or arrange the erasure with them. Asking again within 24 hours is a no-op.
  */
 export async function submitAccountDeletionRequest(subject: ClientSubject): Promise<AccountDeletionRequestResult> {
-  if (clientRoleCan(subject.role, "manage_users")) {
+  if (clientCan(subject, "manage_users")) {
     throw conflict("As a Client Admin you can delete your account yourself.", "USE_DELETE");
   }
 

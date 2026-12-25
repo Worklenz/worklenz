@@ -175,6 +175,9 @@ describe("ClientPortalCompanyUsersController.setStatus", () => {
   it("only stamps or clears disabled_at, so the prior status is restored on enable", async () => {
     mockedQuery
       .mockResolvedValueOnce(createQueryResult([{ id: CONTACT_ID }]))
+      // Links shared with the person, and the sessions they started, end with the access.
+      .mockResolvedValueOnce(createQueryResult([]))
+      .mockResolvedValueOnce(createQueryResult([]))
       .mockResolvedValueOnce(createQueryResult([viewRow({ portal_status_key: "disabled" })]));
     const res = createMockResponse();
 
@@ -187,6 +190,8 @@ describe("ClientPortalCompanyUsersController.setStatus", () => {
     expect(params).toEqual([true, CONTACT_ID, "team-123"]);
     expect(String(sql)).toContain("disabled_at");
     expect(String(sql)).not.toContain("client_users");
+    expect(String(mockedQuery.mock.calls[1][0])).toContain("UPDATE client_portal_magic_links SET revoked_at");
+    expect(String(mockedQuery.mock.calls[2][0])).toContain("UPDATE client_user_sessions SET revoked_at");
     expect(res.body.body.portal_status.status).toBe("disabled");
   });
 

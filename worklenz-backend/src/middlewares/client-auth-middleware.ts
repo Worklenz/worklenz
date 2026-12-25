@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from "express";
 import { ServerResponse } from "../models/server-response";
 import TokenService from "../services/token-service";
 import { getLoginAccessState } from "../services/client-contacts-service";
+import { ActiveSession, findActiveSession, stepUpRequired } from "../services/client-portal-v2/sessions.service";
 import db from "../config/db";
 import {
   ACCESS_LOSS_MESSAGES,
@@ -18,6 +19,8 @@ export interface AuthenticatedClientRequest extends Request {
   clientAccess?: any;
   clientEmail?: string;
   availableOrganizations?: any[];
+  /** The device session behind the token. Null for a token issued before sessions existed. */
+  clientSession?: ActiveSession | null;
 }
 
 /** ACCESS_REVOKED with a coarse `reason`; the body never names a company, a team or another person. */
@@ -191,7 +194,16 @@ export const authenticateClient = async (
       }
     }
 
+    // Last, so a person whose access ended is told that rather than only "signed out".
+    const session = await findActiveSession(db, tokenPayload);
+    if (!session && (tokenPayload.sessionId || tokenPayload.authMethod === "link")) {
+      return res
+        .status(401)
+        .json(new ServerResponse(false, { code: "SESSION_ENDED" }, "You have been signed out. Please sign in again."));
+    }
+
     // Attach client data to request
+    req.clientSession = session;
     req.clientId = tokenPayload.clientId;
     req.organizationId = tokenPayload.organizationId;
     req.clientUserId = tokenPayload.clientUserId;
@@ -206,6 +218,15 @@ export const authenticateClient = async (
       new ServerResponse(false, null, "Authentication failed")
     );
   }
+};
+
+/** Refuses a session that came from a shared link: this action needs an email-code sign-in. */
+export const requireEmailCodeSession = (req: AuthenticatedClientRequest, res: Response, next: NextFunction) => {
+  if (req.clientSession?.authMethod === "link") {
+    const error = stepUpRequired();
+    return res.status(error.status).json(new ServerResponse(false, { code: error.code }, error.message));
+  }
+  next();
 };
 
 // Optional middleware to check specific permissions

@@ -172,7 +172,7 @@
   },
   "retry": "Spróbuj ponownie",
   "roleAdminDescription": "Wyświetla przydzielone projekty, komentarze, przesyła dozwolone pliki, przesyła prośby o zmiany, zatwierdza elementy i może zarządzać użytkownikami klienckimi, jeśli jest włączona.",
-  "roleMemberDescription": "Wyświetla przydzielone projekty, komentarze, przesyła dozwolone pliki i przesyła prośby o zmiany. Nie można zatwierdzać użytkowników ani zarządzać nimi.",
+  "roleMemberDescription": "Przegląda przypisane projekty, komentuje, przesyła dozwolone pliki i zgłasza prośby o zmiany. Może zatwierdzać, jeśli włączono.",
   "roleViewerDescription": "Tylko do odczytu: informacje o projekcie, kamienie milowe, zadania i pliki widoczne dla klienta. Nie można komentować, przesyłać, zatwierdzać ani przesyłać próśb o zmiany.",
   "rowsPerPage": "Wierszy na stronę:",
   "stats": {

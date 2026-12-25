@@ -20,13 +20,20 @@
     "contactForPrice": "Contacter pour le prix"
   },
   "navigation": {
-    "dashboard": "Aperçu",
+    "dashboard": "Accueil",
     "services": "Prestations",
     "requests": "Demandes",
     "projects": "Projets",
     "invoices": "Factures",
     "chats": "Discussions",
-    "settings": "Paramètres"
+    "settings": "Paramètres",
+    "changeRequests": "Demandes",
+    "discussions": "Messages",
+    "approvals": "Approbations",
+    "account": "Compte",
+    "more": "Plus",
+    "moreMenuLabel": "Navigation supplémentaire",
+    "installApp": "Installer l'application"
   },
   "user": {
     "profile": "Profil",
@@ -72,7 +79,7 @@
     "worklenz_account_found_message": "Cet email est déjà enregistré avec un compte Worklenz. Veuillez utiliser le mot de passe de votre compte Worklenz existant pour vous inscrire au portail client."
   },
   "dashboard": {
-    "title": "Aperçu",
+    "title": "Accueil",
     "welcome": "Bienvenue sur le tableau de bord de votre portail client",
     "loading": "Chargement du tableau de bord...",
     "error": "Erreur",
@@ -97,7 +104,8 @@
     "invoicesOverview": "Factures",
     "viewAll": "Tout afficher",
     "total": "Total",
-    "active": "Actif"
+    "active": "Actif",
+    "nothingForYou": "Aucune action n'est requise de votre part pour le moment."
   },
   "projects": {
     "title": "Projets",
@@ -221,7 +229,11 @@
     "noInvoicesDescription": "Vos factures apparaîtront ici lorsqu'elles seront disponibles",
     "errorLoading": "Erreur lors du chargement des factures",
     "errorLoadingDescription": "Échec du chargement des factures. Veuillez réessayer.",
-    "showingRange": "{{start}}-{{end}} sur {{total}} factures"
+    "showingRange": "{{start}}-{{end}} sur {{total}} factures",
+    "submitPaymentProof": "Envoyer un justificatif de paiement",
+    "downloadInvoice": "Télécharger la facture",
+    "errorLoadingDetails": "Impossible de charger les détails de la facture",
+    "errorLoadingDetailsDescription": "Impossible de charger les détails de la facture. Veuillez réessayer plus tard."
   },
   "chats": {
     "title": "Discussions",
@@ -294,7 +306,8 @@
     "close": "Fermer",
     "confirm": "Confirmer",
     "yes": "Oui",
-    "no": "Non"
+    "no": "Non",
+    "retry": "Réessayer"
   },
   "fileUploader": {
     "uploadFiles": "Télécharger des fichiers",
@@ -344,7 +357,7 @@
     "download": "Télécharger"
   },
   "discussions": {
-    "title": "Discussions",
+    "title": "Messages",
     "pageSubtitle": "Conversations de tous vos projets.",
     "new": "+ Nouveau",
     "newTitle": "Nouvelle discussion",
@@ -430,5 +443,102 @@
     "reply": "Les Lecteurs client peuvent lire les discussions mais pas y répondre.",
     "upload": "Les Lecteurs client ne peuvent pas téléverser de fichiers.",
     "uploadsOff": "Les téléversements sont désactivés pour ce projet."
+  },
+  "approvals": {
+    "cannotRole": "En tant que {{role}}, vous pouvez consulter cette approbation, mais vous n'avez pas l'autorisation de la décider.",
+    "roleBanner": "En tant que {{role}}, vous pouvez voir les approbations, mais vous n'avez pas l'autorisation de les décider."
+  },
+  "signIn": {
+    "sessionEndedBanner": "Votre session a pris fin. Reconnectez-vous pour continuer."
+  },
+  "account": {
+    "title": "Compte",
+    "subtitle": "Gérez les appareils connectés et accédez aux préférences de votre compte.",
+    "preferencesTitle": "Préférences"
+  },
+  "goLink": {
+    "loading": "Vérification de votre lien...",
+    "readyTitle": "Partagé depuis {{workspace}}",
+    "deviceNote": "Cet appareil reste connecté pendant 30 jours. Vous pouvez le déconnecter à tout moment dans Compte.",
+    "continueAs": "Continuer en tant que {{name}}",
+    "fallbackName": "vous",
+    "fallbackWorkspace": "votre équipe projet",
+    "signInRequiredTitle": "Code à usage unique requis",
+    "signInRequiredDescription": "Votre première connexion à {{workspace}} nécessite un code à usage unique envoyé par e-mail. Une fois connecté, vous accéderez directement à cet élément.",
+    "signInButton": "Se connecter avec un code par e-mail",
+    "expiredTitle": "Ce lien a expiré",
+    "expiredDescription": "Il a peut-être déjà été utilisé, remplacé ou révoqué. Connectez-vous avec votre adresse e-mail ou demandez un nouveau lien à votre équipe.",
+    "goToSignIn": "Aller à la connexion",
+    "rateLimitedTitle": "Trop de tentatives",
+    "rateLimitedDescription": "Trop de tentatives. Veuillez patienter un instant et réessayer.",
+    "errorTitle": "Impossible d'ouvrir ce lien",
+    "errorDescription": "Un problème réseau est survenu lors de la vérification de votre lien. Veuillez réessayer.",
+    "consumeError": "Nous n'avons pas pu vous connecter. Veuillez réessayer."
+  },
+  "stepUp": {
+    "title": "Vérifiez votre identité",
+    "description": "Cette action nécessite un code à usage unique par e-mail car vous êtes connecté via un lien partagé. Continuez pour vous connecter avec un code et revenir sur cette page.",
+    "continue": "Continuer",
+    "cancel": "Annuler"
+  },
+  "devices": {
+    "title": "Appareils connectés",
+    "subtitle": "Les appareils restent connectés pendant 30 jours à compter de la dernière utilisation. Déconnectez tout appareil que vous ne reconnaissez pas.",
+    "signOutAll": "Déconnecter tous les appareils",
+    "signOut": "Déconnecter",
+    "signOutAria": "Déconnecter {{device}}",
+    "thisDevice": "Cet appareil",
+    "lastUsed": "Dernière utilisation {{date}}",
+    "loadError": "Impossible de charger les appareils connectés.",
+    "empty": "Aucun appareil actif trouvé.",
+    "signedOutOne": "Appareil déconnecté.",
+    "signedOutAll": "Tous les appareils ont été déconnectés.",
+    "signOutFailed": "Impossible de déconnecter cet appareil. Veuillez réessayer.",
+    "signOutAllFailed": "Impossible de déconnecter tous les appareils. Veuillez réessayer.",
+    "confirmAllTitle": "Déconnecter tous les appareils ?",
+    "confirmAllDescription": "Cela vous déconnectera partout, y compris sur cet appareil.",
+    "confirmOneTitle": "Déconnecter cet appareil ?",
+    "confirmOneDescription": "Cet appareil devra se reconnecter pour accéder au portail.",
+    "confirmCurrentDescription": "Vous serez déconnecté sur cet appareil et redirigé vers la connexion.",
+    "method": {
+      "otp": "Code par e-mail",
+      "link": "Lien partagé"
+    }
+  },
+  "home": {
+    "greeting": "Bonjour {{name}}",
+    "needsDecisionTitle": "Attend votre décision",
+    "waitingOnOthersTitle": "En attente de votre équipe",
+    "partialLoadError": "Certains éléments n'ont pas pu être chargés.",
+    "caughtUpTitle": "Tout est à jour",
+    "caughtUpBody": "Rien n'attend votre décision pour le moment.",
+    "caughtUpBodyReadOnly": "Rien n'est en attente pour vous pour le moment.",
+    "invoiceBalanceSubtitle": "Solde des factures impayées",
+    "waitingForApprover": "En attente de {{name}}",
+    "percentDone": "{{percent}}% terminé",
+    "openItemsCount": "{{count}} ouverts",
+    "badge": {
+      "approval": "Approuver",
+      "awaitingApproval": "En attente d’approbation",
+      "reply": "Répondre",
+      "unread": "Non lu",
+      "invoiceDue": "À payer"
+    },
+    "install": {
+      "title": "Ajouter à l'écran d'accueil",
+      "bannerBody": "Ouvrez-le comme une application, depuis votre écran d'accueil.",
+      "addButton": "Ajouter",
+      "dismiss": "Fermer la bannière d'installation",
+      "sheetTitle": "Ajouter {{workspace}} à votre écran d'accueil",
+      "installButton": "Installer l'application",
+      "iosIntro": "Sur Safari iPhone :",
+      "iosStep1": "Touchez le bouton Partager.",
+      "iosStep2": "Choisissez Sur l'écran d'accueil.",
+      "iosStep3": "Touchez Ajouter.",
+      "otherIntro": "Depuis le menu du navigateur :",
+      "otherStep1": "Ouvrez le menu de votre navigateur.",
+      "otherStep2": "Choisissez Installer l'application ou Ajouter à l'écran d'accueil.",
+      "otherStep3": "Confirmez pour ajouter le raccourci."
+    }
   }
 }
