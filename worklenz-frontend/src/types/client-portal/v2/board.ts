@@ -19,6 +19,8 @@ export interface ClientAccountOwner {
   team_member_id: string;
   name: string;
   avatar_url: string | null;
+  /** False once the member is deactivated; they stay the owner until someone changes it. */
+  is_active: boolean;
 }
 
 export interface MoneyByCurrency {

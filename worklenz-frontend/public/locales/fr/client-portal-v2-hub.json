@@ -41,7 +41,8 @@
     "saved": "Responsable du compte mis à jour.",
     "failed": "Impossible de changer le responsable du compte.",
     "loadFailed": "Chargement impossible.",
-    "none": "Non attribué"
+    "none": "Non attribué",
+    "inactiveName": "{{name}} (inactif)"
   },
   "newMenu": {
     "button": "Nouveau",

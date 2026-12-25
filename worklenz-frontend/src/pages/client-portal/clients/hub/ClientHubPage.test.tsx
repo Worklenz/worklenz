@@ -291,6 +291,20 @@ describe('client hub header', () => {
     );
   });
 
+  it('keeps a deactivated account owner and marks them inactive', () => {
+    state.board = {
+      ...state.board,
+      currentData: {
+        body: {
+          account_owner: { team_member_id: 'tm-9', name: 'Kai Doe', avatar_url: null, is_active: false },
+          primary_contact: null,
+        },
+      },
+    };
+    renderPage();
+    expect(screen.getByText('Kai Doe (inactive)')).toBeInTheDocument();
+  });
+
   it('opens a message to the client', async () => {
     renderPage();
     await userEvent.click(screen.getByRole('button', { name: /Message/ }));

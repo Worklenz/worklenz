@@ -41,7 +41,8 @@
     "saved": "Kundenbetreuer aktualisiert.",
     "failed": "Der Kundenbetreuer konnte nicht geändert werden.",
     "loadFailed": "Konnte nicht geladen werden.",
-    "none": "Nicht zugewiesen"
+    "none": "Nicht zugewiesen",
+    "inactiveName": "{{name}} (inaktiv)"
   },
   "newMenu": {
     "button": "Neu",

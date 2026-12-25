@@ -41,7 +41,8 @@
     "saved": "Zaktualizowano opiekuna klienta.",
     "failed": "Nie udało się zmienić opiekuna klienta.",
     "loadFailed": "Nie udało się wczytać.",
-    "none": "Nie przypisano"
+    "none": "Nie przypisano",
+    "inactiveName": "{{name}} (konto nieaktywne)"
   },
   "newMenu": {
     "button": "Nowy",

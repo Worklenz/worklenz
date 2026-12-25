@@ -41,7 +41,8 @@
     "saved": "Përgjegjësi i llogarisë u përditësua.",
     "failed": "Përgjegjësi i llogarisë nuk mund të ndryshohej.",
     "loadFailed": "Nuk mund të ngarkohej.",
-    "none": "I pacaktuar"
+    "none": "I pacaktuar",
+    "inactiveName": "{{name}} (joaktiv)"
   },
   "newMenu": {
     "button": "E re",

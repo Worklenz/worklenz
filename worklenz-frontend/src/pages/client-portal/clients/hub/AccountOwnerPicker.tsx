@@ -28,7 +28,14 @@ export const AccountOwnerPicker = ({ organizationId, boardQuery }: AccountOwnerP
   }));
   // An owner who is no longer in the staff list must still show by name, not by id.
   if (owner && !options.some(option => option.value === owner.team_member_id)) {
-    options.push({ value: owner.team_member_id, label: decodeHtmlEntities(owner.name) });
+    const name = decodeHtmlEntities(owner.name);
+    options.push({
+      value: owner.team_member_id,
+      label:
+        owner.is_active === false
+          ? t('owner.inactiveName', { name, defaultValue: '{{name}} (inactive)' })
+          : name,
+    });
   }
 
   const save = async (teamMemberId: string | null) => {
