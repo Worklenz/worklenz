@@ -20,6 +20,7 @@ import type {
 } from '@/types/client-portal/v2';
 import { ActionRow, DueTag, PageHeader, StatTile, useContainerWidth } from './PreviewShared';
 import { decodeHtmlEntities } from '@/utils/html-entities';
+import { formatMoneyTotals } from '../invoices/invoices-list-helpers';
 
 ChartJS.register(ArcElement, BarElement, CategoryScale, LinearScale, ChartTooltip, Legend);
 
@@ -70,7 +71,7 @@ export const PreviewDashboard = ({ dashboard, layout, canApprove, firstName }: D
   const { t } = useTranslation('client-portal-v2-preview');
   const { ref, width } = useContainerWidth<HTMLDivElement>();
 
-  const hasUnpaid = dashboard.unpaid_amount !== undefined;
+  const hasUnpaid = dashboard.unpaid_by_currency !== undefined;
   const widgets = (layout?.widgets ?? defaultLayout(hasUnpaid))
     .filter(widget => widget.type !== 'tile-unpaid' || hasUnpaid)
     .filter(widget => !widget.hidden);
@@ -207,7 +208,7 @@ const UnpaidTile = ({ dashboard }: { dashboard: ClientDashboardView }) => {
   return (
     <StatTile
       label={t('dashboard.unpaid', { defaultValue: 'Unpaid amount' })}
-      value={`$${(dashboard.unpaid_amount ?? 0).toLocaleString()}`}
+      value={formatMoneyTotals(dashboard.unpaid_by_currency ?? []).join(' · ')}
     />
   );
 };

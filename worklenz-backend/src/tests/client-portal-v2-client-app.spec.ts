@@ -430,7 +430,7 @@ describe("dashboard", () => {
     PROJECT_ROW,
     [/FROM client_portal_approvals a\s+JOIN projects p/, createQueryResult([approval])],
     [/FROM client_portal_settings/, createQueryResult([settings])],
-    [/SUM\(GREATEST/, createQueryResult([{ unpaid: 1250 }])],
+    [/SUM\(GREATEST/, createQueryResult([{ currency: "USD", amount: 1250 }, { currency: "LKR", amount: 400 }])],
   ];
 
   it("carries the open item counts and project colour for the project list", async () => {
@@ -441,11 +441,14 @@ describe("dashboard", () => {
 
   it("reports the unpaid amount only when the operator turned invoices on", async () => {
     stubDb(base({ visible_invoices: false }));
-    expect("unpaid_amount" in (await getClientDashboard(db as any, subject()))).toBe(false);
+    expect("unpaid_by_currency" in (await getClientDashboard(db as any, subject()))).toBe(false);
     expect(dbSql().some(sql => /SUM\(GREATEST/.test(sql))).toBe(false);
 
     stubDb(base({ visible_invoices: true }));
-    expect((await getClientDashboard(db as any, subject())).unpaid_amount).toBe(1250);
+    expect((await getClientDashboard(db as any, subject())).unpaid_by_currency).toEqual([
+      { currency: "USD", amount: 1250 },
+      { currency: "LKR", amount: 400 },
+    ]);
   });
 
   it("lists approvals the person is waiting on someone else for, and shows the decidable ones as actions", async () => {

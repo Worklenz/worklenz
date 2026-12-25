@@ -405,6 +405,16 @@ const InvoiceDetailModal = () => {
                     {t('noPaymentProof', { defaultValue: 'No payment proof uploaded.' })}
                   </Typography.Text>
                 )}
+                {invoice.clientPaymentNote && (
+                  <div style={{ marginTop: 12 }}>
+                    <Typography.Text type="secondary">
+                      {t('clientPaymentNote', { defaultValue: 'Client note' })}
+                    </Typography.Text>
+                    <Typography.Paragraph style={{ margin: 0, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+                      {decodeHtmlEntities(invoice.clientPaymentNote)}
+                    </Typography.Paragraph>
+                  </div>
+                )}
               </Card>
 
               <Card size="small" title={t('createdBy', { defaultValue: 'Created By' })}>
