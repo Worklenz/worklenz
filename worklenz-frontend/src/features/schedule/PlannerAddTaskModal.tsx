@@ -196,8 +196,11 @@ const PlannerAddTaskModal = ({ open, defaultDate, defaultMemberId, onClose }: Pl
     );
   }, [unassignedTasks, taskSearch]);
 
+
   const pickUnassignedTask = (task: ITask) => {
     setSelectedUnassignedTask(task);
+    setTaskSearch(task.name || task.task_key || '');
+
     const estHours = (task.total_hours || 0) + (task.total_minutes || 0) / 60;
     form.setFieldsValue({
       name: task.name,
@@ -205,11 +208,23 @@ const PlannerAddTaskModal = ({ open, defaultDate, defaultMemberId, onClose }: Pl
     });
   };
 
+
+
   const toggleAssignee = (memberId: string) => {
+    const isSelected = selectedAssignees.includes(memberId);
+
     setSelectedAssignees(prev =>
-      prev.includes(memberId) ? prev.filter(id => id !== memberId) : [...prev, memberId]
+      isSelected ? prev.filter(id => id !== memberId) : [...prev, memberId]
     );
+
+    if (isSelected) {
+      setAssigneeSearch('');
+    } else {
+      const selectedMember = memberList.find(member => member.id === memberId);
+      setAssigneeSearch(selectedMember?.name || '');
+    }
   };
+
 
   const timeZone = getUserSession()?.timezone_name || Intl.DateTimeFormat().resolvedOptions().timeZone;
 
@@ -378,285 +393,296 @@ const PlannerAddTaskModal = ({ open, defaultDate, defaultMemberId, onClose }: Pl
 
   return (
     <>
-    <Modal
-      title={t('newTask', { defaultValue: 'New Task' })}
-      open={open}
-      onCancel={onClose}
-      okText={createMode === 'unassigned' ? t('assignTask', { defaultValue: 'Assign Task' }) : t('createTask', { defaultValue: 'Create Task' })}
-      onOk={() => form.submit()}
-      okButtonProps={{ loading: submitting, disabled: createMode === 'unassigned' && !selectedUnassignedTask }}
-      destroyOnHidden
-    >
-      {/* Same tab-pill format/color as the Days/Weeks/Months zoom toggle in
+      <Modal
+        title={t('newTask', { defaultValue: 'New Task' })}
+        open={open}
+        onCancel={onClose}
+        okText={createMode === 'unassigned' ? t('assignTask', { defaultValue: 'Assign Task' }) : t('createTask', { defaultValue: 'Create Task' })}
+        onOk={() => form.submit()}
+        okButtonProps={{ loading: submitting, disabled: createMode === 'unassigned' && !selectedUnassignedTask }}
+        destroyOnHidden
+      >
+        {/* Same tab-pill format/color as the Days/Weeks/Months zoom toggle in
           PlannerScheduleView.tsx (active = token.colorPrimary fill), so the modal's
           mode switch reads as the same control family as the grid above it. */}
-      <div
-        style={{
-          display: 'flex',
-          border: `1px solid ${token.colorBorderSecondary}`,
-          borderRadius: 7,
-          overflow: 'hidden',
-          marginBottom: 16,
-        }}
-      >
-        {(
-          [
-            { label: t('newTask', { defaultValue: 'New Task' }), value: 'new' as const },
-            { label: t('assignUnassignedTask', { defaultValue: 'From Unassigned' }), value: 'unassigned' as const },
-          ]
-        ).map((opt, idx, arr) => {
-          const active = createMode === opt.value;
-          return (
-            <button
-              key={opt.value}
-              type="button"
-              onClick={() => setCreateMode(opt.value)}
-              style={{
-                flex: 1,
-                padding: '6px 12px',
-                border: 'none',
-                cursor: 'pointer',
-                fontSize: 12,
-                fontWeight: 500,
-                borderRight: idx === arr.length - 1 ? 'none' : `1px solid ${token.colorBorderSecondary}`,
-                background: active ? token.colorPrimary : 'transparent',
-                color: active ? (token.colorWhite ?? '#fff') : token.colorText,
-                transition: 'all .15s',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {opt.label}
-            </button>
-          );
-        })}
-      </div>
-
-      <Form form={form} layout="vertical" onFinish={handleSubmit}>
-        <Form.Item
-          name="project_id"
-          label={t('project', { defaultValue: 'Project' })}
-          rules={[{ required: true, message: t('projectRequired', { defaultValue: 'Project is required' }) }]}
+        <div
+          style={{
+            display: 'flex',
+            border: `1px solid ${token.colorBorderSecondary}`,
+            borderRadius: 7,
+            overflow: 'hidden',
+            marginBottom: 16,
+          }}
         >
-          <Select
-            showSearch
-            placeholder={t('selectProject', { defaultValue: 'Select project…' })}
-            options={projectOptions}
-            optionFilterProp="label"
-            notFoundContent={
-              projectOptions.length === 0 ? (
-                <div style={{ textAlign: 'center', padding: '8px 0' }}>
-                  <div style={{ fontSize: 12, opacity: 0.65, marginBottom: 8 }}>
-                    {t('noProjectsFound', { defaultValue: 'No projects yet' })}
-                  </div>
-                  <Button size="small" icon={<PlusOutlined />} onClick={() => setCreateProjectOpen(true)}>
-                    {t('createProject', { defaultValue: 'Create Project' })}
-                  </Button>
-                </div>
-              ) : undefined
-            }
-          />
-        </Form.Item>
+          {(
+            [
+              { label: t('newTask', { defaultValue: 'New Task' }), value: 'new' as const },
+              { label: t('assignUnassignedTask', { defaultValue: 'From Unassigned' }), value: 'unassigned' as const },
+            ]
+          ).map((opt, idx, arr) => {
+            const active = createMode === opt.value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => setCreateMode(opt.value)}
+                style={{
+                  flex: 1,
+                  padding: '6px 12px',
+                  border: 'none',
+                  cursor: 'pointer',
+                  fontSize: 12,
+                  fontWeight: 500,
+                  borderRight: idx === arr.length - 1 ? 'none' : `1px solid ${token.colorBorderSecondary}`,
+                  background: active ? token.colorPrimary : 'transparent',
+                  color: active ? (token.colorWhite ?? '#fff') : token.colorText,
+                  transition: 'all .15s',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
 
-        {createMode === 'new' && (
+        <Form form={form} layout="vertical" onFinish={handleSubmit}>
           <Form.Item
-            name="name"
-            label={t('taskName', { defaultValue: 'Task Name' })}
-            rules={[{ required: true, message: t('taskNameRequired', { defaultValue: 'Task name is required' }) }]}
+            name="project_id"
+            label={t('project', { defaultValue: 'Project' })}
+            rules={[{ required: true, message: t('projectRequired', { defaultValue: 'Project is required' }) }]}
           >
-            <Input
-              autoFocus
-              placeholder={t('enterTaskName', { defaultValue: 'Enter task name…' })}
-              onKeyDown={e => {
-                if (e.key === 'Enter') form.submit();
-              }}
+            <Select
+              showSearch
+              placeholder={t('selectProject', { defaultValue: 'Select project…' })}
+              options={projectOptions}
+              optionFilterProp="label"
+              notFoundContent={
+                projectOptions.length === 0 ? (
+                  <div style={{ textAlign: 'center', padding: '8px 0' }}>
+                    <div style={{ fontSize: 12, opacity: 0.65, marginBottom: 8 }}>
+                      {t('noProjectsFound', { defaultValue: 'No projects yet' })}
+                    </div>
+                    <Button size="small" icon={<PlusOutlined />} onClick={() => setCreateProjectOpen(true)}>
+                      {t('createProject', { defaultValue: 'Create Project' })}
+                    </Button>
+                  </div>
+                ) : undefined
+              }
             />
           </Form.Item>
-        )}
 
-        {createMode === 'unassigned' && (
-          <Form.Item label={t('unassignedTask', { defaultValue: 'Unassigned Task' })} required>
-            {!selectedProjectId ? (
-              <div style={{ fontSize: 12, opacity: 0.45, padding: '8px 0' }}>
-                {t('pickProjectFirst', { defaultValue: 'Select a project to see its unassigned tasks.' })}
-              </div>
-            ) : (
-              <>
-                <Input
-                  allowClear
-                  prefix={<SearchOutlined style={{ opacity: 0.45 }} />}
-                  placeholder={t('searchUnassignedTasks', { defaultValue: 'Search by task name or key…' })}
-                  value={taskSearch}
-                  onChange={e => setTaskSearch(e.target.value)}
-                  style={{ marginBottom: 8 }}
-                />
-                <div
-                  style={{
-                    maxHeight: 180,
-                    overflowY: 'auto',
-                    border: `1px solid ${token.colorBorderSecondary}`,
-                    borderRadius: 6,
-                  }}
-                >
-                  {unassignedTasksLoading ? (
-                    <div style={{ textAlign: 'center', padding: 16 }}>
-                      <Spin size="small" />
-                    </div>
-                  ) : visibleUnassignedTasks.length === 0 ? (
-                    <Empty
-                      description={t('noUnassignedTasks', { defaultValue: 'No unassigned tasks found' })}
-                      image={Empty.PRESENTED_IMAGE_SIMPLE}
-                      style={{ padding: 12 }}
-                    />
-                  ) : (
-                    visibleUnassignedTasks.map(task => {
-                      const active = selectedUnassignedTask?.id === task.id;
-                      return (
-                        <div
-                          key={task.id}
-                          onClick={() => pickUnassignedTask(task)}
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 6,
-                            padding: '7px 10px',
-                            fontSize: 12,
-                            cursor: 'pointer',
-                            fontWeight: active ? 700 : 400,
-                            background: active ? token.colorPrimaryBg : 'transparent',
-                            borderLeft: active ? `3px solid ${token.colorPrimary}` : '3px solid transparent',
-                          }}
-                        >
-                          {task.task_key && (
-                            <span style={{ opacity: 0.5, fontWeight: 400, flexShrink: 0 }}>{task.task_key}</span>
-                          )}
-                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                            <SubtaskBreadcrumbLabel
-                              isSubTask={task.is_sub_task}
-                              parentTaskName={task.parent_task_name}
-                              name={task.name}
-                            />
-                          </span>
-                        </div>
-                      );
-                    })
-                  )}
+          {createMode === 'new' && (
+            <Form.Item
+              name="name"
+              label={t('taskName', { defaultValue: 'Task Name' })}
+              rules={[{ required: true, message: t('taskNameRequired', { defaultValue: 'Task name is required' }) }]}
+            >
+              <Input
+                autoFocus
+                placeholder={t('enterTaskName', { defaultValue: 'Enter task name…' })}
+                onKeyDown={e => {
+                  if (e.key === 'Enter') form.submit();
+                }}
+              />
+            </Form.Item>
+          )}
+
+          {createMode === 'unassigned' && (
+            <Form.Item label={t('unassignedTask', { defaultValue: 'Unassigned Task' })} required>
+              {!selectedProjectId ? (
+                <div style={{ fontSize: 12, opacity: 0.45, padding: '8px 0' }}>
+                  {t('pickProjectFirst', { defaultValue: 'Select a project to see its unassigned tasks.' })}
                 </div>
-              </>
-            )}
-          </Form.Item>
-        )}
-
-        <Form.Item name="date" label={t('date', { defaultValue: 'Date' })}>
-          <DatePicker style={{ width: '100%' }} format="MMM DD, YYYY" />
-        </Form.Item>
-
-        <Form.Item
-          name="est_hours"
-          label={t('estHoursPerDay', { defaultValue: 'Estimated Hours' })}
-          rules={[
-            {
-              required: true,
-              message: t('estHoursRequired', { defaultValue: 'Estimated hours is required' }),
-            },
-          ]}
-        >
-          <InputNumber style={{ width: '100%' }} min={0.5} max={24} step={0.5} />
-        </Form.Item>
-
-        <Form.Item label={t('assignees', { defaultValue: 'Assignees' })}>
-          <Input
-            allowClear
-            prefix={<SearchOutlined style={{ opacity: 0.45 }} />}
-            placeholder={t('searchMembers', { defaultValue: 'Search by name or email…' })}
-            value={assigneeSearch}
-            onChange={e => setAssigneeSearch(e.target.value)}
-            style={{ marginBottom: 8 }}
-          />
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', maxHeight: 180, overflowY: 'auto' }}>
-            {visibleMembers.length === 0 && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'center', width: '100%' }}>
-                <span style={{ fontSize: 12, opacity: 0.45 }}>
-                  {t('noMembersFound', { defaultValue: 'No members found' })}
-                </span>
-                {isValidEmail(assigneeSearch.trim()) && (
-                  <Button
-                    icon={<UserAddOutlined />}
-                    onClick={() => {
-                      if (selectedProjectId) {
-                        dispatch(toggleProjectMemberDrawer());
-                      } else {
-                        dispatch(setInviteMemberPrefillEmail(assigneeSearch.trim()));
-                        dispatch(toggleInviteMemberDrawer());
-                      }
+              ) : (
+                <>
+                  <Input
+                    allowClear
+                    prefix={<SearchOutlined style={{ opacity: 0.45 }} />}
+                    placeholder={t('searchUnassignedTasks', { defaultValue: 'Search by task name or key…' })}
+                    value={taskSearch}
+                    onChange={e => setTaskSearch(e.target.value)}
+                    style={{ marginBottom: 8 }}
+                  />
+                  <div
+                    style={{
+                      maxHeight: 180,
+                      overflowY: 'auto',
+                      border: `1px solid ${token.colorBorderSecondary}`,
+                      borderRadius: 6,
                     }}
                   >
-                    {selectedProjectId
-                      ? t('inviteNewMember', {
+                    {unassignedTasksLoading ? (
+                      <div style={{ textAlign: 'center', padding: 16 }}>
+                        <Spin size="small" />
+                      </div>
+                    ) : visibleUnassignedTasks.length === 0 ? (
+                      <Empty
+                        description={t('noUnassignedTasks', { defaultValue: 'No unassigned tasks found' })}
+                        image={Empty.PRESENTED_IMAGE_SIMPLE}
+                        style={{ padding: 12 }}
+                      />
+                    ) : (
+                      visibleUnassignedTasks.map(task => {
+                        const active = selectedUnassignedTask?.id === task.id;
+                        return (
+                          <div
+                            key={task.id}
+                            onClick={() => pickUnassignedTask(task)}
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: 6,
+                              padding: '7px 10px',
+                              fontSize: 12,
+                              cursor: 'pointer',
+                              fontWeight: active ? 700 : 400,
+                              background: active ? token.colorPrimaryBg : 'transparent',
+                              borderLeft: active ? `3px solid ${token.colorPrimary}` : '3px solid transparent',
+                            }}
+                          >
+                            {task.task_key && (
+                              <span style={{ opacity: 0.5, fontWeight: 400, flexShrink: 0 }}>{task.task_key}</span>
+                            )}
+                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                              <SubtaskBreadcrumbLabel
+                                isSubTask={task.is_sub_task}
+                                parentTaskName={task.parent_task_name}
+                                name={task.name}
+                              />
+                            </span>
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+                </>
+              )}
+            </Form.Item>
+          )}
+
+          <Form.Item name="date" label={t('date', { defaultValue: 'Date' })}>
+            <DatePicker style={{ width: '100%' }} format="MMM DD, YYYY" />
+          </Form.Item>
+
+          <Form.Item
+            name="est_hours"
+            label={t('estHoursPerDay', { defaultValue: 'Estimated Hours' })}
+            rules={[
+              {
+                required: true,
+                message: t('estHoursRequired', { defaultValue: 'Estimated hours is required' }),
+              },
+            ]}
+          >
+            <InputNumber style={{ width: '100%' }} min={0.5} max={24} step={0.5} />
+          </Form.Item>
+
+          <Form.Item label={t('assignees', { defaultValue: 'Assignees' })}>
+            <Input
+              allowClear
+              prefix={<SearchOutlined style={{ opacity: 0.45 }} />}
+              placeholder={t('searchMembers', { defaultValue: 'Search by name or email…' })}
+              value={assigneeSearch}
+              onChange={e => setAssigneeSearch(e.target.value)}
+              style={{ marginBottom: 8 }}
+            />
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', maxHeight: 180, overflowY: 'auto' }}>
+              {visibleMembers.length === 0 && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'center', width: '100%' }}>
+                  <span style={{ fontSize: 12, opacity: 0.45 }}>
+                    {t('noMembersFound', { defaultValue: 'No members found' })}
+                  </span>
+                  {isValidEmail(assigneeSearch.trim()) && (
+                    <Button
+                      icon={<UserAddOutlined />}
+                      onClick={() => {
+                        if (selectedProjectId) {
+                          dispatch(toggleProjectMemberDrawer());
+                        } else {
+                          dispatch(setInviteMemberPrefillEmail(assigneeSearch.trim()));
+                          dispatch(toggleInviteMemberDrawer());
+                        }
+                      }}
+                    >
+                      {selectedProjectId
+                        ? t('inviteNewMember', {
                           email: assigneeSearch.trim(),
                           projectName: selectedProjectName,
                           defaultValue: `Invite "${assigneeSearch.trim()}" to ${selectedProjectName}`,
                         })
-                      : t('inviteNewMemberToTeam', {
+                        : t('inviteNewMemberToTeam', {
                           email: assigneeSearch.trim(),
                           defaultValue: `Invite "${assigneeSearch.trim()}" to the team`,
                         })}
-                  </Button>
-                )}
-              </div>
-            )}
-            {visibleMembers.map((member: ITeamMemberViewModel) => {
-              const active = selectedAssignees.includes(member.id || '');
-              const color = member.color_code || token.colorPrimary;
-              return (
-                <Tooltip key={member.id} title={member.email ? `${member.name} (${member.email})` : member.name}>
-                  <div
-                    onClick={() => toggleAssignee(member.id || '')}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 6,
-                      padding: '3px 10px 3px 3px',
-                      borderRadius: 20,
-                      border: `1.5px solid ${active ? color : token.colorBorderSecondary}`,
-                      background: active ? `${color}26` : 'transparent',
-                      boxShadow: active ? `0 0 0 1px ${color}` : 'none',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <Avatar
-                      size={22}
-                      src={member.avatar_url || undefined}
-                      style={{ backgroundColor: color, fontSize: 10 }}
-                    >
-                      {member.name?.charAt(0)?.toUpperCase()}
-                    </Avatar>
-                    <span style={{ fontSize: 12, fontWeight: active ? 700 : 400, color: active ? color : undefined }}>
-                      {member.name}
-                    </span>
-                    {active && <CheckOutlined style={{ fontSize: 11, color }} />}
-                  </div>
-                </Tooltip>
-              );
-            })}
-          </div>
-        </Form.Item>
-      </Form>
-    </Modal>
-    {/* Opens via the same global state.projectMemberReducer.isDrawerOpen flag as the
-        instance rendered in ProjectView.tsx — safe as long as Planner and a project's
-        own view page stay on mutually exclusive routes. */}
-    {selectedProjectId && (
-      <InviteProjectMembers
-        projectId={selectedProjectId}
-        projectName={selectedProjectName}
-        prefillEmail={assigneeSearch}
+                    </Button>
+                  )}
+                </div>
+              )}
+             
+{visibleMembers.map((member: ITeamMemberViewModel) => {
+  const active = selectedAssignees.includes(member.id || '');
+  const color = member.color_code || token.colorPrimary;
+
+  return (
+    <Tooltip
+      key={member.id}
+      title={member.email ? `${member.name} (${member.email})` : member.name}
+    >
+      <div
+        onClick={() => toggleAssignee(member.id || '')}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 6,
+          padding: '3px 10px 3px 3px',
+          borderRadius: 20,
+          border: `1.5px solid ${active ? color : token.colorBorderSecondary}`,
+          background: active ? `${color}26` : 'transparent',
+          boxShadow: active ? `0 0 0 1px ${color}` : 'none',
+          cursor: 'pointer',
+        }}
+      >
+        <Avatar
+          size={22}
+          src={member.avatar_url || undefined}
+          style={{ backgroundColor: color, fontSize: 10 }}
+        >
+          {member.name?.charAt(0)?.toUpperCase()}
+        </Avatar>
+
+        <span
+          style={{
+            fontSize: 12,
+            fontWeight: active ? 700 : 400,
+            color: active ? color : undefined,
+          }}
+        >
+          {member.name}
+        </span>
+
+        {active && <CheckOutlined style={{ fontSize: 11, color }} />}
+      </div>
+    </Tooltip>
+  );
+})}
+            </div>
+          </Form.Item>
+        </Form>
+      </Modal>
+
+      {selectedProjectId && (
+        <InviteProjectMembers
+          projectId={selectedProjectId}
+          projectName={selectedProjectName}
+          prefillEmail={assigneeSearch}
+        />
+      )}
+      <CreateProjectModal
+        open={createProjectOpen}
+        onClose={() => setCreateProjectOpen(false)}
+        onProjectCreated={projectId => form.setFieldsValue({ project_id: projectId })}
       />
-    )}
-    <CreateProjectModal
-      open={createProjectOpen}
-      onClose={() => setCreateProjectOpen(false)}
-      onProjectCreated={projectId => form.setFieldsValue({ project_id: projectId })}
-    />
     </>
   );
 };
