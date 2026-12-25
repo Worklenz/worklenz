@@ -137,13 +137,6 @@ export const NEXT_DATE_COPY: Record<NonNullable<ClientBoardRow['next_date']>['ki
   project_end: { key: 'next.projectEnd', defaultValue: 'Project ends' },
 };
 
-/**
- * A YYYY-MM-DD value is a calendar day, but `new Date()` reads it as UTC midnight, which shows the
- * day before west of Greenwich. Adding a time makes it local.
- */
-export const asLocalDay = (value: string): string =>
-  /^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00:00` : value;
-
 /** "Ana Maria Perera" -> first name "Ana", last name "Maria Perera". */
 export const splitContactName = (name: string): { first_name: string; last_name?: string } => {
   const [first = '', ...rest] = name.trim().split(/\s+/);

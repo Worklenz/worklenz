@@ -2,15 +2,14 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeftOutlined, InboxOutlined, PlusOutlined } from '@ant-design/icons';
-import { Alert, Button, Empty, Flex, Select, Typography, theme } from '@/shared/antd-imports';
-import { useGetPortalOrganizationsQuery } from '@/api/client-portal/portal-access-api';
+import { Alert, Button, Empty, Flex, Typography, theme } from '@/shared/antd-imports';
 import { useGetPortalInboxQuery } from '@/api/client-portal/portal-board-api';
 import { PortalLoader } from '@/components/client-portal/v2/PortalLoader';
 import { useDebouncedMediaQuery } from '@/hooks/useDebouncedMediaQuery';
 import type { InboxItemType } from '@/types/client-portal/v2/inbox';
-import { decodeHtmlEntities } from '@/utils/html-entities';
 import { NewDiscussionModal } from '../discussions/NewDiscussionModal';
 import { portalPaths } from '../portal-paths';
+import { InboxClientFilter } from './InboxClientFilter';
 import { InboxDetail } from './InboxDetail';
 import { InboxList } from './InboxList';
 import { FILTER_COPY } from './inbox-copy';
@@ -39,7 +38,6 @@ const InboxPage = () => {
   const selection = parseInboxSelection(searchParams.get('item'));
 
   const query = useGetPortalInboxQuery({ type, client_id: clientId });
-  const organizations = useGetPortalOrganizationsQuery({ limit: 100 });
   // `currentData` is empty while a new filter loads, so the previous filter's rows are never shown.
   const inbox = query.currentData?.body;
   const items = inbox?.items ?? [];
@@ -138,8 +136,6 @@ const InboxPage = () => {
     return <InboxList items={items} selected={selection} onSelect={select} />;
   };
 
-  const clientLabel = t('filter.client', { defaultValue: 'Client' });
-
   return (
     <Flex vertical gap={16}>
       <Flex justify="space-between" align="flex-end" gap={16} wrap="wrap">
@@ -206,20 +202,9 @@ const InboxPage = () => {
             );
           })}
         </Flex>
-        <Select<string>
-          allowClear
-          showSearch
-          optionFilterProp="label"
-          style={{ minWidth: 200 }}
+        <InboxClientFilter
           value={clientId}
-          loading={organizations.isLoading}
-          aria-label={clientLabel}
-          placeholder={t('filter.allClients', { defaultValue: 'All clients' })}
           onChange={value => updateParams({ client_id: value, item: undefined })}
-          options={(organizations.data?.body?.items ?? []).map(organization => ({
-            value: organization.id,
-            label: decodeHtmlEntities(organization.name),
-          }))}
         />
       </Flex>
 

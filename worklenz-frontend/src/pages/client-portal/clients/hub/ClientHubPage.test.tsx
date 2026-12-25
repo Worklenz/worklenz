@@ -258,6 +258,13 @@ describe('client hub states', () => {
     expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
   });
 
+  it('drops the last result once the client is deleted from the edit drawer', () => {
+    state.overview = { ...overviewOf(), ...failed(404) };
+    renderPage();
+    expect(screen.getByText('Client not found')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Client actions' })).not.toBeInTheDocument();
+  });
+
   it('offers a retry when loading fails', async () => {
     const query = failed(500);
     state.overview = query;
@@ -285,6 +292,20 @@ describe('client hub header', () => {
         team_member_id: 'tm-2',
       })
     );
+  });
+
+  it('keeps a deactivated account owner and marks them inactive', () => {
+    state.board = {
+      ...state.board,
+      currentData: {
+        body: {
+          account_owner: { team_member_id: 'tm-9', name: 'Kai Doe', avatar_url: null, is_active: false },
+          primary_contact: null,
+        },
+      },
+    };
+    renderPage();
+    expect(screen.getByText('Kai Doe (inactive)')).toBeInTheDocument();
   });
 
   it('opens a message to the client', async () => {

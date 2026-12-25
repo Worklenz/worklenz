@@ -157,13 +157,28 @@ export interface ThreadsParams {
 
 const THREAD_CONTEXT_TYPES = ["project", "task", "file", "approval", "change_request"];
 
-/** Counts the threads that have unread client messages for this staff user (the sidebar badge). */
-export async function countUnreadThreads(q: Queryable, teamId: string, userId: string): Promise<number> {
+/**
+ * Counts the threads that have unread client messages for this staff user. `live` leaves out deleted
+ * clients, whose threads the Discussions page still lists but the Inbox does not.
+ */
+export async function countUnreadThreadTotals(
+  q: Queryable,
+  teamId: string,
+  userId: string
+): Promise<{ all: number; live: number }> {
   const result = await q.query(
-    `SELECT COUNT(*)::int AS n FROM (${THREAD_SELECT}) u WHERE u.unread`,
+    `SELECT COUNT(*)::int AS n, COUNT(lc.id)::int AS live
+       FROM (${THREAD_SELECT}) u
+       LEFT JOIN clients lc ON lc.id = u.client_id AND lc.team_id = $1 AND lc.deleted_at IS NULL
+      WHERE u.unread`,
     [teamId, userId]
   );
-  return result.rows[0]?.n ?? 0;
+  return { all: result.rows[0]?.n ?? 0, live: result.rows[0]?.live ?? 0 };
+}
+
+/** Every thread with unread client messages for this staff user (the Discussions badge). */
+export async function countUnreadThreads(q: Queryable, teamId: string, userId: string): Promise<number> {
+  return (await countUnreadThreadTotals(q, teamId, userId)).all;
 }
 
 /** Threads of one client organization that have unread client messages for this staff user. */

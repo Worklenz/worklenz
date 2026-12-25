@@ -61,7 +61,8 @@ export interface ClientBoardRow {
   id: string;
   name: string;
   portal_status: "none" | "invited" | "active" | "inactive";
-  account_owner: { team_member_id: string; name: string; avatar_url: string | null } | null;
+  /** `is_active` is false once the member is deactivated: they stay the owner until someone changes it. */
+  account_owner: { team_member_id: string; name: string; avatar_url: string | null; is_active: boolean } | null;
   primary_contact: { name: string; email: string | null; phone: string | null } | null;
   last_activity: { at: string; kind: string; title: string } | null;
   active_projects: number;
@@ -299,6 +300,7 @@ const boardCtes = (scopeSql: string): string => `
            COALESCE(pu.has_active, FALSE) AS has_active_user,
            COALESCE(pu.has_invited, FALSE) AS has_invited_user,
            om.id AS owner_id, ou.name AS owner_name, ou.avatar_url AS owner_avatar_url,
+           (om.active IS TRUE) AS owner_is_active,
            COALESCE(pc.name, NULLIF(TRIM(s.contact_person), '')) AS contact_name,
            COALESCE(pc.email, s.email::text) AS contact_email,
            COALESCE(NULLIF(TRIM(pc.phone), ''), s.phone) AS contact_phone,
@@ -356,7 +358,12 @@ export const mapBoardRow = (row: any): ClientBoardRow => ({
   name: row.name,
   portal_status: portalStatusOf(row),
   account_owner: row.owner_id
-    ? { team_member_id: row.owner_id, name: row.owner_name ?? "", avatar_url: row.owner_avatar_url ?? null }
+    ? {
+        team_member_id: row.owner_id,
+        name: row.owner_name ?? "",
+        avatar_url: row.owner_avatar_url ?? null,
+        is_active: row.owner_is_active === true,
+      }
     : null,
   primary_contact:
     row.contact_name || row.contact_email

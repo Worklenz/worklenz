@@ -41,7 +41,8 @@
     "saved": "Responsable de la cuenta actualizado.",
     "failed": "No se pudo cambiar el responsable de la cuenta.",
     "loadFailed": "No se pudo cargar.",
-    "none": "Sin asignar"
+    "none": "Sin asignar",
+    "inactiveName": "{{name}} (inactivo)"
   },
   "newMenu": {
     "button": "Nuevo",

@@ -77,11 +77,7 @@ export const InboxDetail = ({ selection, item }: InboxDetailProps) => {
       break;
     case 'message':
       detailView = (
-        <MessageDetail
-          key={selection.id}
-          threadId={selection.id}
-          isUnread={item?.reason === 'unread_message'}
-        />
+        <MessageDetail key={selection.id} threadId={selection.id} />
       );
       break;
     case 'quote':
@@ -97,16 +93,25 @@ export const InboxDetail = ({ selection, item }: InboxDetailProps) => {
   );
 };
 
-const MessageDetail = ({ threadId, isUnread }: { threadId: string; isUnread: boolean }) => {
+const MessageDetail = ({ threadId }: { threadId: string }) => {
   const dispatch = useAppDispatch();
-  const isLoaded = Boolean(useGetThreadQuery(threadId).data?.body);
+  // Always asks the server: reading a cached thread would not mark new messages as read.
+  const { isFetching, fulfilledTimeStamp } = useGetThreadQuery(threadId, {
+    refetchOnMountOrArgChange: true,
+  });
 
-  // Loading the thread marks it read on the server; refresh the inbox and the sidebar badge to match.
+  // Loading the thread marks it read on the server; once that is done, refresh the inbox, the badge and
+  // the discussion lists. Only the lists: invalidating every thread would reload this one for ever.
   useEffect(() => {
-    if (isLoaded && isUnread) {
-      dispatch(clientPortalApi.util.invalidateTags(['PortalCounts', 'PortalInbox', 'Threads']));
-    }
-  }, [dispatch, threadId, isLoaded, isUnread]);
+    if (isFetching || !fulfilledTimeStamp) return;
+    dispatch(
+      clientPortalApi.util.invalidateTags([
+        'PortalCounts',
+        'PortalInbox',
+        { type: 'Threads', id: 'LIST' },
+      ])
+    );
+  }, [dispatch, isFetching, fulfilledTimeStamp]);
 
   return (
     <div style={{ height: 'calc(100vh - 260px)', minHeight: 420 }}>

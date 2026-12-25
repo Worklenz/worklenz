@@ -122,6 +122,9 @@ const ClientHubPage = () => {
     }
   };
 
+  // A failed refetch keeps the last result, so a client deleted meanwhile still has an overview.
+  const isNotFound = (overviewQuery.error as { status?: number } | undefined)?.status === 404;
+
   const breadcrumb = (
     <Breadcrumb
       style={{ marginBottom: 12 }}
@@ -136,7 +139,7 @@ const ClientHubPage = () => {
     />
   );
 
-  if (!overview || !organization) {
+  if (isNotFound || !overview || !organization) {
     if (overviewQuery.isLoading || overviewQuery.isFetching) {
       return (
         <div aria-busy="true">
@@ -145,8 +148,6 @@ const ClientHubPage = () => {
         </div>
       );
     }
-
-    const isNotFound = (overviewQuery.error as { status?: number } | undefined)?.status === 404;
 
     return (
       <div>

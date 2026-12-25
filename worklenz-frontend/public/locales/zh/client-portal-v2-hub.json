@@ -41,7 +41,8 @@
     "saved": "客户负责人已更新。",
     "failed": "无法更改客户负责人。",
     "loadFailed": "无法加载。",
-    "none": "未分配"
+    "none": "未分配",
+    "inactiveName": "{{name}}（已停用）"
   },
   "newMenu": {
     "button": "新建",

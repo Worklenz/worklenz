@@ -128,6 +128,11 @@ describe("board results", () => {
     expect(mapBoardRow(row(over)).portal_status).toBe(expected);
   });
 
+  it.each([true, false])("keeps the account owner and says whether they are active (%s)", isActive => {
+    const view = mapBoardRow(row({ owner_id: "tm-1", owner_name: "Sam", owner_is_active: isActive }));
+    expect(view.account_owner).toEqual({ team_member_id: "tm-1", name: "Sam", avatar_url: null, is_active: isActive });
+  });
+
   it("keeps currencies apart and shows a message as plain text", () => {
     const view = mapBoardRow(
       row({

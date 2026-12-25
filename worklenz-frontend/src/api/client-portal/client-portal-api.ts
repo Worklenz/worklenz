@@ -545,6 +545,12 @@ const baseQueryWithCsrfRetry: BaseQueryFn<
 };
 
 // RTK Query API
+/**
+ * The clients board, the client page and the inbox show what each client owes and which quotes are
+ * open, so every invoice or quote change refetches them.
+ */
+export const BALANCE_TAGS = ['PortalBoard', 'PortalCounts'] as const;
+
 export const clientPortalApi = createApi({
   reducerPath: 'clientPortalApi',
   baseQuery: baseQueryWithCsrfRetry,
@@ -728,7 +734,7 @@ export const clientPortalApi = createApi({
       }),
       invalidatesTags: (result, error, invoiceData) => [
         'Invoices',
-        'Dashboard',
+        'Dashboard', ...BALANCE_TAGS,
         // A change request lists the invoices created from it, so it must refetch.
         ...(invoiceData.changeRequestId ? (['ChangeRequests'] as const) : []),
       ],
@@ -753,7 +759,7 @@ export const clientPortalApi = createApi({
       invalidatesTags: (result, error, { id }) => [
         { type: 'Invoices', id },
         'Invoices',
-        'Dashboard',
+        'Dashboard', ...BALANCE_TAGS,
       ],
     }),
 
@@ -766,7 +772,7 @@ export const clientPortalApi = createApi({
         url: `/clients/portal/invoices/${id}/duplicate`,
         method: 'POST',
       }),
-      invalidatesTags: ['Invoices', 'Dashboard'],
+      invalidatesTags: ['Invoices', 'Dashboard', ...BALANCE_TAGS],
     }),
 
     updateInvoice: builder.mutation<
@@ -781,7 +787,7 @@ export const clientPortalApi = createApi({
       invalidatesTags: (result, error, { id }) => [
         { type: 'Invoices', id },
         'Invoices',
-        'Dashboard',
+        'Dashboard', ...BALANCE_TAGS,
       ],
     }),
 
@@ -790,7 +796,7 @@ export const clientPortalApi = createApi({
         url: `/clients/portal/invoices/${id}/send`,
         method: 'POST',
       }),
-      invalidatesTags: (result, error, id) => [{ type: 'Invoices', id }, 'Invoices', 'Dashboard'],
+      invalidatesTags: (result, error, id) => [{ type: 'Invoices', id }, 'Invoices', 'Dashboard', ...BALANCE_TAGS],
     }),
 
 
@@ -799,7 +805,7 @@ export const clientPortalApi = createApi({
         url: `/clients/portal/invoices/${id}`,
         method: 'DELETE',
       }),
-      invalidatesTags: ['Invoices', 'Dashboard'],
+      invalidatesTags: ['Invoices', 'Dashboard', ...BALANCE_TAGS],
     }),
 
     // Chat (Client Portal Side - uses client token auth)

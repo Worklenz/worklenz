@@ -41,7 +41,8 @@
     "saved": "Account owner updated.",
     "failed": "The account owner could not be changed.",
     "loadFailed": "Could not be loaded.",
-    "none": "Not assigned"
+    "none": "Not assigned",
+    "inactiveName": "{{name}} (inactive)"
   },
   "newMenu": {
     "button": "New",
