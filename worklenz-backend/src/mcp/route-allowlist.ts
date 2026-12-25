@@ -57,6 +57,7 @@ const MCP_ROUTES: IMcpRoute[] = [
 
   // get_my_notifications
   { method: "GET", pattern: /^\/api\/v1\/notifications$/,              scope: "read" },
+  { method: "GET", pattern: /^\/api\/v1\/notifications\/unread-count$/, scope: "read" },
 
   // get_my_todos / manage_todo
   { method: "GET",  pattern: /^\/api\/v1\/todo-list$/,                 scope: "read" },

@@ -5,6 +5,8 @@ import { analyticsSchedulesApiService } from '@/api/reporting/analytics-schedule
 import { useAuthService } from '@/hooks/useAuth';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useOrganizationPermission } from '@/hooks/useOrganizationPermission';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import { evt_report_schedule_create } from '@/shared/worklenz-analytics-events';
 import { openUpgradeModal } from '@/features/admin-center/admin-center.slice';
 import { isFinanceAnalyticsReport } from '@/lib/reporting/analytics-nav';
 import { ORGANIZATION_PERMISSIONS } from '@/types/admin-center/permission-schemes.types';
@@ -31,6 +33,7 @@ export const AnalyticsScheduleAction: React.FC<AnalyticsScheduleActionProps> = (
   disabled,
 }) => {
   const { t } = useTranslation('reporting-analytics');
+  const { trackMixpanelEvent } = useMixpanelTracking();
   const dispatch = useAppDispatch();
   const authService = useAuthService();
   const session = authService.getCurrentSession();
@@ -53,6 +56,11 @@ export const AnalyticsScheduleAction: React.FC<AnalyticsScheduleActionProps> = (
       setSaving(true);
       const res = await analyticsSchedulesApiService.upsertSchedule(payload);
       if (res.done && res.body) {
+        trackMixpanelEvent(evt_report_schedule_create, {
+          report: payload.report_kind,
+          format: [...payload.formats].map(f => f.toLowerCase()).sort().join(','),
+          frequency: payload.schedule_type,
+        });
         message.success(
           t('scheduleSaved', { defaultValue: 'Schedule saved' })
         );

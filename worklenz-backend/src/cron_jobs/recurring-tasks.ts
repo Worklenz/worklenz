@@ -1,7 +1,7 @@
 import { CronJob } from "cron";
 import { PoolClient } from "pg";
 import { log_error } from "../shared/utils";
-import { resolveNextOccurrence } from "./recurring-occurrence";
+import { resolveDueStatusReset, resolveNextOccurrence } from "./recurring-occurrence";
 import {
   buildRecurringInheritedFields,
   canAssignRecurringAssignee,
@@ -657,6 +657,7 @@ async function onRecurringTaskJobTick() {
         s.is_active,
         s.last_checked_at,
         s.last_created_task_end_date,
+        TO_CHAR(s.last_created_task_end_date, 'YYYY-MM-DD') AS last_applied_date,
         s.created_at AS schedule_created_at,
         s.recurring_mode,
         s.target_status_id,
@@ -680,6 +681,7 @@ async function onRecurringTaskJobTick() {
       occurrence_count: number | null;
       is_active: boolean;
       schedule_created_at: Date;
+      last_applied_date: string | null;
       timezone_name: string;
       recurring_mode: 'create_task' | 'change_status';
       target_status_id: string | null;
@@ -704,8 +706,21 @@ async function onRecurringTaskJobTick() {
           ? moment(template.last_task_end_date).tz(tz)
           : moment(template.schedule_created_at).tz(tz);
 
-        // Calculate the next occurrence date, passing over missed ones unless backfill is enabled
-        const { nextEndDate, skippedCount } = resolveNextOccurrence(template, lastTaskEndDate, now, !BACKFILL_MISSED);
+        const recurringMode = template.recurring_mode || 'create_task';
+        const isStatusReset = recurringMode === 'change_status';
+
+        let occurrence;
+        if (isStatusReset) {
+          const anchor = template.last_applied_date
+            ? moment.tz(template.last_applied_date, TIME_FORMAT, tz)
+            : moment(template.schedule_created_at).tz(tz);
+          occurrence = resolveDueStatusReset(template, anchor, now);
+          if (!occurrence) continue;
+        } else {
+          // Calculate the next occurrence date, passing over missed ones unless backfill is enabled
+          occurrence = resolveNextOccurrence(template, lastTaskEndDate, now, !BACKFILL_MISSED);
+        }
+        const { nextEndDate, skippedCount } = occurrence;
 
         // Safeguard 4: End condition — don't create past the schedule's end_date
         if (template.schedule_end_date && nextEndDate.isAfter(moment(template.schedule_end_date).tz(tz))) {
@@ -726,15 +741,14 @@ async function onRecurringTaskJobTick() {
           ? moment(template.last_task_end_date).tz(tz).isSameOrAfter(now, 'day')
           : false;
 
-        if (hasFutureTask) {
+        if (!isStatusReset && hasFutureTask) {
           continue;
         }
 
         // Handle based on recurring mode
-        const recurringMode = template.recurring_mode || 'create_task';
         let created = false;
 
-        if (recurringMode === 'change_status') {
+        if (isStatusReset) {
           created = await changeTaskStatus(template, nextEndDate);
         } else {
           created = await createSingleRecurringTask(template, nextEndDate);

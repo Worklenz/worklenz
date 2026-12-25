@@ -12,6 +12,7 @@ import {
   readDocumentContent,
   validateDocumentContent,
 } from "../services/project-documents/project-document-content";
+import { keepOriginalVersion, recordVersion } from "../services/project-documents/document-versions";
 import { teamCanUseFeature } from "../shared/entitlements/gates";
 import ProjectDocumentsController, { isActionError } from "./project-documents-controller";
 import WorklenzControllerBase from "./worklenz-controller-base";
@@ -130,6 +131,7 @@ export default class PublicDocumentsController extends WorklenzControllerBase {
           previous.filter(mention => stored.has(`${mention.type}:${mention.id}`))
         );
       }
+      await keepOriginalVersion(client, current.id);
       // An anonymous edit has no author; it is never credited to the last signed-in editor.
       const result = await client.query(
         `UPDATE project_documents
@@ -148,6 +150,7 @@ export default class PublicDocumentsController extends WorklenzControllerBase {
           content ? extractPlainText(content) : null,
         ]
       );
+      await recordVersion(client, current.id, { isPublicEdit: true });
       return { row: result.rows[0] as PublicRow };
     });
 

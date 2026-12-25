@@ -235,6 +235,16 @@
           "Agisci senza lasciare la pagina"
         ]
       }
+    },
+    "docs": {
+      "title": "Documenti",
+      "description": "Collabora su specifiche di progetto, note di riunione e wiki del team direttamente accanto alle tue attività.",
+      "features": [
+        "Pagine rich-text e sottopagine annidate",
+        "Base di conoscenza di progetto e di team",
+        "Collega le attività direttamente nei documenti",
+        "Link condivisibili pubblici e per il team"
+      ]
     }
   },
   "financeMockups": {
@@ -346,5 +356,35 @@
     }
   },
   "paginationText": "{{from}}-{{to}} di {{total}}",
-  "perPageText": "{{count}} / pagina"
+  "perPageText": "{{count}} / pagina",
+  "docsMockup": {
+    "searchPlaceholder": "Cerca pagine...",
+    "favoritesLabel": "Preferiti",
+    "teamWikiGroup": "Wiki del team",
+    "nimbusGroup": "Nimbus Retail",
+    "beaconGroup": "Beacon Logistics",
+    "q3Roadmap": "Roadmap e specifiche Q3",
+    "sprintRituals": "Pianificazione e rituali sprint",
+    "onboardingGuide": "Guida onboarding ingegneria",
+    "architectureSpec": "Architettura API Checkout",
+    "releaseChecklist": "Checklist di rilascio",
+    "clientMeetingNotes": "Note di kickoff con il cliente",
+    "designSystem": "Linee guida Design System",
+    "qaPlaybook": "Manuale di regressione QA",
+    "savedLabel": "Salvato",
+    "shareButton": "Condividi",
+    "updatedMeta": "Aggiornato da Maya Lin · 2 ore fa",
+    "overviewHeading": "Panoramica",
+    "overviewBody": "Centralizza specifiche di prodotto, decisioni architetturali e note di sprint accanto ai tuoi progetti Worklenz attivi.",
+    "milestonesHeading": "Traguardi chiave",
+    "milestone1": "Finalizzare contratto API e schema webhook",
+    "milestone2": "Implementare editor collaborativo e menzioni",
+    "milestone3": "Rilasciare link pubblici in sola lettura",
+    "statusDone": "Completato",
+    "statusInProgress": "In corso",
+    "statusPlanned": "Pianificato",
+    "linkedTasksHeading": "Attività collegate",
+    "linkedTask1": "Aggiungere ordinamento drag & drop delle sottopagine",
+    "linkedTask2": "Supportare @menzioni di attività nei blocchi"
+  }
 }

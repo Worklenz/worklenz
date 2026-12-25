@@ -1,6 +1,6 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Typography } from 'antd';
+import { Flex, Tag, Typography } from 'antd';
 import { getAddonSlotItems } from '@/addons/addon-slots';
 import { IntegrationCenter } from '@/components/integration-center/IntegrationCenter';
 import type { IntegrationSourceDefinition } from '@/components/integration-center/integration-center.types';
@@ -8,6 +8,8 @@ import { SlackSource } from '@/components/integration-center/sources/SlackSource
 import { GithubSource } from '@/components/integration-center/sources/GithubSource';
 import { McpSource } from '@/components/integration-center/sources/McpSource';
 import { useAuthService } from '@/hooks/useAuth';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import { evt_integrations_settings_visit } from '@/shared/worklenz-analytics-events';
 import { ISUBSCRIPTION_TYPE } from '@/shared/constants';
 
 interface IntegrationsSettingsProps {
@@ -35,7 +37,15 @@ function IntegrationsSettings({
   initialSelectedId: requestedSelectedId,
 }: IntegrationsSettingsProps) {
   const { t } = useTranslation('settings/integrations');
+  const { trackMixpanelEvent } = useMixpanelTracking();
   const session = useAuthService().getCurrentSession();
+
+  useEffect(() => {
+    if (!projectId) {
+      trackMixpanelEvent(evt_integrations_settings_visit);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const isSelfHosted =
     session?.deployment_mode === 'self_hosted' ||
     session?.subscription_type === ISUBSCRIPTION_TYPE.SELF_HOSTED;
@@ -62,9 +72,14 @@ function IntegrationsSettings({
     <div className="space-y-4">
       {!hideTitle && (
         <div>
-          <Typography.Title level={4} style={{ margin: 0 }}>
-            {t('center.title', { defaultValue: 'Integration Center' })}
-          </Typography.Title>
+          <Flex align="center" gap={8} wrap>
+            <Typography.Title level={4} style={{ margin: 0 }}>
+              {t('center.title', { defaultValue: 'Integration Center' })}
+            </Typography.Title>
+            <Tag color="blue" style={{ marginInlineEnd: 0 }}>
+              {t('center.betaTag', { defaultValue: 'BETA' })}
+            </Tag>
+          </Flex>
           <Typography.Text type="secondary">
             {t('center.manageDescription', {
               defaultValue: 'Manage Slack, GitHub, and your connected integrations.',

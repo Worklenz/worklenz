@@ -64,11 +64,8 @@ const CalendarView = () => {
         }}
         preselectedMemberId={currentSession?.team_member_id || null}
         initialEditingEntry={editingTimeOffEntry}
-        dateRange={[
-          (homeTasksConfig.selected_date || dayjs()).startOf('month').format('YYYY-MM-DD'),
-          (homeTasksConfig.selected_date || dayjs()).endOf('month').format('YYYY-MM-DD'),
-        ]}
         showEntriesTable={true}
+        source="home_calendar"
       />
     </div>
   );

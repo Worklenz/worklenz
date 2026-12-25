@@ -14,6 +14,8 @@ import {
 } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import { evt_custom_report_template_delete } from '@/shared/worklenz-analytics-events';
 import { analyticsTemplatesApiService } from '@/api/reporting/analytics-templates.api.service';
 import { useAnalyticsCustomReports } from '@/features/reporting/analytics-custom-reports';
 import { analyticsPath } from '@/lib/reporting/analytics-nav';
@@ -33,6 +35,7 @@ export const CustomReportOptionsMenu: React.FC<CustomReportOptionsMenuProps> = (
   templateName,
 }) => {
   const { t } = useTranslation('reporting-analytics');
+  const { trackMixpanelEvent } = useMixpanelTracking();
   const navigate = useNavigate();
   const { upsertCustomReport, removeCustomReport, customReports } = useAnalyticsCustomReports();
 
@@ -98,6 +101,9 @@ export const CustomReportOptionsMenu: React.FC<CustomReportOptionsMenuProps> = (
         try {
           const res = await analyticsTemplatesApiService.deleteTemplate(templateId);
           if (res.done) {
+            trackMixpanelEvent(evt_custom_report_template_delete, {
+              template_id: templateId,
+            });
             removeCustomReport(templateId);
             message.success(
               t('customReportDeleted', { defaultValue: 'Custom report deleted' })

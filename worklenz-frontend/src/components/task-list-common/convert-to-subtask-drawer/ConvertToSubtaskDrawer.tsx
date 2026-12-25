@@ -10,6 +10,8 @@ import {
   message,
 } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import { evt_subtask_move } from '@/shared/worklenz-analytics-events';
 import { useMemo, useState } from 'react';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useAppSelector } from '@/hooks/useAppSelector';
@@ -27,6 +29,7 @@ import { deselectAll } from '@/features/projects/bulkActions/bulkActionSlice';
 
 const ConvertToSubtaskDrawer = () => {
   const { t } = useTranslation('task-list-table');
+  const { trackMixpanelEvent } = useMixpanelTracking();
 
   const dispatch = useAppDispatch();
   const { convertToSubtaskDrawerOpen, convertToSubtaskDrawerMode, groupBy } = useAppSelector(
@@ -103,6 +106,10 @@ const ConvertToSubtaskDrawer = () => {
           );
 
       if (res.done) {
+        trackMixpanelEvent(evt_subtask_move, {
+          project_id: projectId,
+          action: isMoveMode ? 'reparent' : 'convert',
+        });
         dispatch(deselectAll());
         // Refresh the legacy tasks slice (still used by some views/reports)
         dispatch(fetchTaskGroups(projectId));

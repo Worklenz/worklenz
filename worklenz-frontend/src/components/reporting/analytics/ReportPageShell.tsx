@@ -1,5 +1,7 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Flex, Space, Typography, theme } from '@/shared/antd-imports';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import { evt_analytics_report_visit } from '@/shared/worklenz-analytics-events';
 import { AnalyticsExportMenu, type AnalyticsExportFormat } from './AnalyticsExportMenu';
 import { AnalyticsScheduleAction } from './schedule/AnalyticsScheduleAction';
 import { CustomReportOptionsMenu } from './templates/CustomReportOptionsMenu';
@@ -47,6 +49,19 @@ export const ReportPageShell: React.FC<ReportPageShellProps> = ({
   children,
 }) => {
   const { token } = theme.useToken();
+  const { trackMixpanelEvent } = useMixpanelTracking();
+  const reportKind = schedule?.reportKind;
+  const customTemplateId = customReport?.templateId;
+
+  useEffect(() => {
+    if (!reportKind) return;
+    trackMixpanelEvent(evt_analytics_report_visit, {
+      report: reportKind,
+      ...(customTemplateId ? { template_id: customTemplateId } : {}),
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reportKind, customTemplateId]);
+
   const hasToolbar = !!(filters || onExport || actions || schedule || customReport);
 
   return (

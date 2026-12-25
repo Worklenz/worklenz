@@ -235,6 +235,16 @@
           "Handeln, ohne die Seite zu verlassen"
         ]
       }
+    },
+    "docs": {
+      "title": "Dokumente",
+      "description": "Arbeiten Sie gemeinsam an Projektspezifikationen, Besprechungsnotizen und Team-Wikis direkt neben Ihren Aufgaben.",
+      "features": [
+        "Rich-Text-Seiten & verschachtelte Unterseiten",
+        "Projekt- & teamweite Wissensdatenbank",
+        "Aufgaben direkt in Dokumenten verknüpfen",
+        "Teilbare öffentliche & Team-Dokumentlinks"
+      ]
     }
   },
   "financeMockups": {
@@ -346,5 +356,35 @@
     }
   },
   "paginationText": "{{from}}-{{to}} von {{total}}",
-  "perPageText": "{{count}} / Seite"
+  "perPageText": "{{count}} / Seite",
+  "docsMockup": {
+    "searchPlaceholder": "Seiten suchen...",
+    "favoritesLabel": "Favoriten",
+    "teamWikiGroup": "Team-Wiki",
+    "nimbusGroup": "Nimbus Retail",
+    "beaconGroup": "Beacon Logistics",
+    "q3Roadmap": "Q3 Produkt-Roadmap & Spezifikationen",
+    "sprintRituals": "Sprint-Planung & Rituale",
+    "onboardingGuide": "Engineering-Onboarding-Leitfaden",
+    "architectureSpec": "Checkout-API-Architektur",
+    "releaseChecklist": "Release-Checkliste",
+    "clientMeetingNotes": "Kickoff-Notizen mit Kunden",
+    "designSystem": "Design-System-Richtlinien",
+    "qaPlaybook": "QA-Regressions-Leitfaden",
+    "savedLabel": "Gespeichert",
+    "shareButton": "Teilen",
+    "updatedMeta": "Aktualisiert von Maya Lin · vor 2 Stunden",
+    "overviewHeading": "Übersicht",
+    "overviewBody": "Zentralisieren Sie Produktspezifikationen, Architekturentscheidungen und Sprint-Notizen direkt neben Ihren aktiven Worklenz-Projekten.",
+    "milestonesHeading": "Wichtige Meilensteine",
+    "milestone1": "API-Vertrag & Webhook-Schema finalisieren",
+    "milestone2": "Kollaborativen Rich-Text-Editor & Erwähnungen umsetzen",
+    "milestone3": "Öffentliche schreibgeschützte Dokumentlinks ausrollen",
+    "statusDone": "Erledigt",
+    "statusInProgress": "In Bearbeitung",
+    "statusPlanned": "Geplant",
+    "linkedTasksHeading": "Verknüpfte Aufgaben",
+    "linkedTask1": "Drag-&-Drop-Sortierung für Unterseiten hinzufügen",
+    "linkedTask2": "Aufgaben-@Erwähnungen in Dokumentblöcken unterstützen"
+  }
 }

@@ -2,6 +2,7 @@
   "connect": "Połącz",
   "comingSoon": "Już wkrótce",
   "availableSoon": "Dostępne wkrótce",
+  "loading": "Ładowanie",
   "slack": {
     "title": "Luz",
     "description": "Zintegruj Slack, aby otrzymywać powiadomienia w czasie rzeczywistym, tworzyć zadania i synchronizować swój zespół."
@@ -31,6 +32,7 @@
     "manageRepositories": "Zarządzaj repozytoriami projektu",
     "githubSoftwareOnly": "Dostępne dla projektów programistycznych",
     "title": "Centrum integracji",
+    "betaTag": "BETA",
     "searchPlaceholder": "Szukaj integracji",
     "categoryLabel": "Kategoria integracji",
     "allCategories": "Wszystkie",
@@ -96,7 +98,8 @@
   "manage": "Zarządzaj",
   "aiAssistants": {
     "title": "Asystenci AI (MCP)",
-    "description": "Połącz Claude, Cursor i innych asystentów AI zgodnych z MCP oraz zarządzaj aktywnym dostępem w obszarze roboczym.",
+    "betaTag": "BETA",
+    "description": "Połącz Claude, ChatGPT i innych asystentów AI zgodnych z MCP oraz zarządzaj aktywnym dostępem w obszarze roboczym.",
     "checkingStatus": "Sprawdzanie statusu",
     "statusUnavailable": "Status niedostępny",
     "guestUnavailable": "Niedostępne dla gości",

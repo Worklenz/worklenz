@@ -245,6 +245,16 @@
           "Działaj bez opuszczania strony"
         ]
       }
+    },
+    "docs": {
+      "title": "Dokumenty",
+      "description": "Współpracuj nad specyfikacjami projektów, notatkami ze spotkań i wiki zespołu tuż obok swoich zadań.",
+      "features": [
+        "Strony z formatowaniem tekstu i zagnieżdżone podstrony",
+        "Baza wiedzy projektu i całego zespołu",
+        "Łącz zadania bezpośrednio wewnątrz dokumentów",
+        "Udostępniane linki publiczne i zespołowe"
+      ]
     }
   },
   "financeMockups": {
@@ -356,5 +366,35 @@
     }
   },
   "paginationText": "{{from}}-{{to}} z {{total}}",
-  "perPageText": "{{count}} / stronę"
+  "perPageText": "{{count}} / stronę",
+  "docsMockup": {
+    "searchPlaceholder": "Szukaj stron...",
+    "favoritesLabel": "Ulubione",
+    "teamWikiGroup": "Wiki zespołu",
+    "nimbusGroup": "Nimbus Retail",
+    "beaconGroup": "Beacon Logistics",
+    "q3Roadmap": "Mapa drogowa i specyfikacja Q3",
+    "sprintRituals": "Planowanie i rytuały sprintu",
+    "onboardingGuide": "Przewodnik wdrożenia inżynierii",
+    "architectureSpec": "Architektura API płatności",
+    "releaseChecklist": "Lista kontrolna wydania",
+    "clientMeetingNotes": "Notatki ze spotkania z klientem",
+    "designSystem": "Wytyczne systemu projektowego",
+    "qaPlaybook": "Podręcznik testów regresji QA",
+    "savedLabel": "Zapisano",
+    "shareButton": "Udostępnij",
+    "updatedMeta": "Zaktualizowano przez Maya Lin · 2 godziny temu",
+    "overviewHeading": "Przegląd",
+    "overviewBody": "Scentralizuj specyfikacje produktów, decyzje architektoniczne i notatki ze sprintów obok aktywnych projektów Worklenz.",
+    "milestonesHeading": "Kluczowe kamienie milowe",
+    "milestone1": "Sfinalizować kontrakt API i schemat webhooków",
+    "milestone2": "Wdrożyć wspólny edytor tekstu i wzmianki",
+    "milestone3": "Udostępnić publiczne linki tylko do odczytu",
+    "statusDone": "Gotowe",
+    "statusInProgress": "W toku",
+    "statusPlanned": "Zaplanowane",
+    "linkedTasksHeading": "Powiązane zadania",
+    "linkedTask1": "Dodać sortowanie podstron metodą przeciągnij i upuść",
+    "linkedTask2": "Obsługa @wzmianek zadań w blokach dokumentu"
+  }
 }

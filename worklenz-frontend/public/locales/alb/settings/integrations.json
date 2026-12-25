@@ -2,6 +2,7 @@
   "connect": "Lidhu",
   "comingSoon": "Së shpejti",
   "availableSoon": "Në dispozicion së shpejti",
+  "loading": "Duke u ngarkuar",
   "slack": {
     "title": "I plogët",
     "description": "Integroni Slack për të marrë njoftime në kohë reale, për të krijuar detyra dhe për të sinkronizuar ekipin tuaj."
@@ -31,6 +32,7 @@
     "manageRepositories": "Menaxho depot e projektit",
     "githubSoftwareOnly": "E disponueshme për projektet softuerike",
     "title": "Qendra e integrimeve",
+    "betaTag": "BETA",
     "searchPlaceholder": "Kërko integrime",
     "categoryLabel": "Kategoria e integrimit",
     "allCategories": "Të gjitha",
@@ -92,7 +94,8 @@
   "manage": "Menaxho",
   "aiAssistants": {
     "title": "Asistentët AI (MCP)",
-    "description": "Lidhni Claude, Cursor dhe asistentë të tjerë AI të pajtueshëm me MCP dhe menaxhoni aksesin aktiv të hapësirës së punës.",
+    "betaTag": "BETA",
+    "description": "Lidhni Claude, ChatGPT dhe asistentë të tjerë AI të pajtueshëm me MCP dhe menaxhoni aksesin aktiv të hapësirës së punës.",
     "checkingStatus": "Po kontrollohet statusi",
     "statusUnavailable": "Statusi nuk është i disponueshëm",
     "guestUnavailable": "Nuk ofrohet për mysafirët",

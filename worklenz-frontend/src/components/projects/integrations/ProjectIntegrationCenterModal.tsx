@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, Spin } from '@/shared/antd-imports';
+import { Flex, Modal, Spin, Tag } from '@/shared/antd-imports';
 import { IntegrationCenterErrorBoundary } from './IntegrationCenterErrorBoundary';
 
 const IntegrationCenter = lazy(() => import('@/pages/settings/integrations/IntegrationsSettings'));
@@ -31,12 +31,19 @@ export function ProjectIntegrationCenterModal({
       style={{ maxWidth: 'calc(100vw - 32px)', top: 16 }}
       styles={{ body: { maxHeight: 'calc(100dvh - 120px)', overflowY: 'auto' } }}
       title={
-        projectName
-          ? t('center.projectTitle', {
-              defaultValue: 'Integrations · {{project}}',
-              project: projectName,
-            })
-          : t('center.title', { defaultValue: 'Integration Center' })
+        <Flex align="center" gap={8} wrap>
+          <span>
+            {projectName
+              ? t('center.projectTitle', {
+                  defaultValue: 'Integrations · {{project}}',
+                  project: projectName,
+                })
+              : t('center.title', { defaultValue: 'Integration Center' })}
+          </span>
+          <Tag color="blue" style={{ marginInlineEnd: 0 }}>
+            {t('center.betaTag', { defaultValue: 'BETA' })}
+          </Tag>
+        </Flex>
       }
       destroyOnHidden
     >

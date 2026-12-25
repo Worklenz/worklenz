@@ -1,6 +1,7 @@
 {
   "title": "AI Assistants (MCP)",
-  "subtitle": "Connect Claude, Cursor, ChatGPT, and other MCP-compatible AI assistants to your Worklenz workspace.",
+  "betaTag": "BETA",
+  "subtitle": "Connect Claude, ChatGPT, and other MCP-compatible AI assistants to your Worklenz workspace.",
   "endpoint": {
     "title": "MCP Server URL",
     "description": "Add this URL in your AI assistant's MCP settings. You will be asked to sign in and choose Read only or Read & write access.",
@@ -73,16 +74,13 @@
       "step1": "Run this command in your terminal:",
       "step2": "In Claude Code, run /mcp, select worklenz and choose Authenticate."
     },
-    "cursor": {
-      "step1": "Add Worklenz to your Cursor MCP configuration file (~/.cursor/mcp.json):",
-      "step2": "Open Cursor's MCP settings and start the sign-in for worklenz."
-    },
     "other": {
       "tab": "Other",
       "step1": "In your assistant, add a remote (Streamable HTTP) MCP server and paste the MCP Server URL.",
       "step2": "If asked for an authentication type, choose OAuth."
     },
     "waiting": "Waiting for your assistant to connect. This updates on its own.",
+    "alreadyConnected": "{{client}} is already connected. Reconnect above to refresh its access, or add another assistant.",
     "connected": {
       "title": "{{client}} is connected",
       "tryAsking": "Go back to your assistant and try asking:",

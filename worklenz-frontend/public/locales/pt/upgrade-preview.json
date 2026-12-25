@@ -235,6 +235,16 @@
           "Atue sem sair da página"
         ]
       }
+    },
+    "docs": {
+      "title": "Documentos",
+      "description": "Colabore em especificações de projetos, notas de reunião e wikis da equipe ao lado das suas tarefas.",
+      "features": [
+        "Páginas em rich-text e subpáginas aninhadas",
+        "Base de conhecimento de projetos e da equipe",
+        "Vincule tarefas diretamente nos documentos",
+        "Links compartilháveis públicos e da equipe"
+      ]
     }
   },
   "financeMockups": {
@@ -346,5 +356,35 @@
     }
   },
   "paginationText": "{{from}}-{{to}} de {{total}}",
-  "perPageText": "{{count}} / página"
+  "perPageText": "{{count}} / página",
+  "docsMockup": {
+    "searchPlaceholder": "Pesquisar páginas...",
+    "favoritesLabel": "Favoritos",
+    "teamWikiGroup": "Wiki da equipe",
+    "nimbusGroup": "Nimbus Retail",
+    "beaconGroup": "Beacon Logistics",
+    "q3Roadmap": "Roadmap e especificações do Q3",
+    "sprintRituals": "Planejamento e rituais de sprint",
+    "onboardingGuide": "Guia de integração de engenharia",
+    "architectureSpec": "Arquitetura da API de Checkout",
+    "releaseChecklist": "Checklist de lançamento",
+    "clientMeetingNotes": "Notas de kickoff com o cliente",
+    "designSystem": "Diretrizes do Design System",
+    "qaPlaybook": "Manual de regressão de QA",
+    "savedLabel": "Salvo",
+    "shareButton": "Compartilhar",
+    "updatedMeta": "Atualizado por Maya Lin · há 2 horas",
+    "overviewHeading": "Visão geral",
+    "overviewBody": "Centralize especificações de produto, decisões de arquitetura e notas de sprint junto aos seus projetos ativos no Worklenz.",
+    "milestonesHeading": "Marcos principais",
+    "milestone1": "Finalizar contrato de API e esquema de webhooks",
+    "milestone2": "Implementar editor colaborativo e menções",
+    "milestone3": "Lançar links públicos somente leitura",
+    "statusDone": "Concluído",
+    "statusInProgress": "Em andamento",
+    "statusPlanned": "Planejado",
+    "linkedTasksHeading": "Tarefas vinculadas",
+    "linkedTask1": "Adicionar ordenação de subpáginas por arrastar e soltar",
+    "linkedTask2": "Suportar @menções de tarefas em blocos de documento"
+  }
 }

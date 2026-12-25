@@ -4,7 +4,6 @@ import {
   ExclamationCircleFilled,
   MoreOutlined,
   SearchOutlined,
-  SyncOutlined,
   UserSwitchOutlined,
 } from '@/shared/antd-imports';
 import {
@@ -28,6 +27,11 @@ import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useDocumentTitle } from '@/hooks/useDoumentTItle';
 import { useAuthService } from '@/hooks/useAuth';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import {
+  evt_guest_members_page_visit,
+  evt_guest_member_remove,
+} from '@/shared/worklenz-analytics-events';
 import { ITeamMembersViewModel } from '@/types/teamMembers/teamMembersViewModel.types';
 import { ITeamMemberViewModel } from '@/types/teamMembers/teamMembersGetResponse.types';
 import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '@/shared/constants';
@@ -38,6 +42,7 @@ import PinRouteToNavbarButton from '@components/PinRouteToNavbarButton';
 import { message } from '@/shared/antd-imports';
 import { fetchBillingInfo } from '@/features/admin-center/admin-center.slice';
 import './guest-members-settings.css';
+import RefreshButton from '@/components/common/refresh-button/RefreshButton';
 
 interface IGuestMemberViewModel extends ITeamMemberViewModel {
   project_name?: string;
@@ -49,6 +54,7 @@ interface IGuestMemberViewModel extends ITeamMemberViewModel {
 const GuestMembersSettings = () => {
   const { t } = useTranslation('settings/guest-members');
   const dispatch = useAppDispatch();
+  const { trackMixpanelEvent } = useMixpanelTracking();
   const auth = useAuthService();
   const currentSession = auth.getCurrentSession();
 
@@ -103,6 +109,11 @@ const GuestMembersSettings = () => {
   }, [pagination, searchQuery, t]);
 
   useEffect(() => {
+    trackMixpanelEvent(evt_guest_members_page_visit);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
     dispatch(fetchBillingInfo());
   }, [dispatch]);
 
@@ -140,6 +151,7 @@ const GuestMembersSettings = () => {
       // interceptor (see issue 2176 — avoid duplicate messages).
       const res = await projectMembersApiService.deleteGuestMember(record.id);
       if (res.done) {
+        trackMixpanelEvent(evt_guest_member_remove, { guest_member_id: record.id });
         await getGuestMembers();
         dispatch(fetchBillingInfo());
       }
@@ -392,13 +404,11 @@ const GuestMembersSettings = () => {
               justify="flex-end"
               style={{ width: '100%', maxWidth: 500 }}
             >
-              <Tooltip title={t('refreshTooltip', { defaultValue: 'Refresh' })}>
-                <Button
-                  shape="circle"
-                  icon={<SyncOutlined spin={isLoading} />}
-                  onClick={handleRefresh}
-                />
-              </Tooltip>
+              <RefreshButton
+                label={t('refreshTooltip', { defaultValue: 'Refresh' })}
+                isRefreshing={isLoading}
+                onClick={handleRefresh}
+              />
               <Input
                 value={searchQuery}
                 onChange={e => {

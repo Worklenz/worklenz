@@ -16,6 +16,7 @@ vi.mock('@/hooks/useAppDispatch', () => ({ useAppDispatch: () => env.dispatch })
 vi.mock('@/hooks/useAppSelector', () => ({ useAppSelector: (select: (state: typeof env.state) => unknown) => select(env.state) }));
 vi.mock('@/app/store', () => ({ store: { getState: () => env.state } }));
 vi.mock('@/hooks/useSprintActions', () => ({ useSprintActions: () => ({ refreshSprintData: vi.fn() }) }));
+vi.mock('@/hooks/useMixpanelTracking', () => ({ useMixpanelTracking: () => ({ trackMixpanelEvent: vi.fn() }) }));
 vi.mock('@/api/taskAttributes/phases/phases.api.service', () => ({ phasesApiService: { updateSprintSettings: env.save } }));
 vi.mock('@/api/projects/projects.api.service', () => ({ projectsApiService: {} }));
 vi.mock('@/features/project/project.slice', () => ({ mergeProject: (changes: unknown) => ({ type: 'merge-page', payload: changes }), cacheProjectAccess: vi.fn() }));

@@ -1,3 +1,4 @@
+import { FileTextOutlined } from '@ant-design/icons';
 import {
   AppstoreOutlined,
   BarChartOutlined,
@@ -29,6 +30,7 @@ import { Button } from 'antd';
 const ROUTE_ICONS: Record<string, ReactNode> = {
   home: React.createElement(HomeOutlined),
   projects: React.createElement(ProjectOutlined),
+  docs: React.createElement(FileTextOutlined),
   planner: React.createElement(ClockCircleOutlined),
   'client-portal': React.createElement(GroupOutlined),
   finance: React.createElement(DollarOutlined),

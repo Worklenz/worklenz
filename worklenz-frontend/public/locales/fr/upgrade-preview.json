@@ -245,6 +245,16 @@
           "Agissez sans quitter la page"
         ]
       }
+    },
+    "docs": {
+      "title": "Documents",
+      "description": "Collaborez sur les spécifications de projet, notes de réunion et wikis d'équipe juste à côté de vos tâches.",
+      "features": [
+        "Pages en texte enrichi et sous-pages imbriquées",
+        "Base de connaissances projet et équipe",
+        "Liez des tâches directement dans vos documents",
+        "Liens de partage publics et d'équipe"
+      ]
     }
   },
   "financeMockups": {
@@ -356,5 +366,35 @@
     }
   },
   "paginationText": "{{from}}-{{to}} sur {{total}}",
-  "perPageText": "{{count}} / page"
+  "perPageText": "{{count}} / page",
+  "docsMockup": {
+    "searchPlaceholder": "Rechercher des pages...",
+    "favoritesLabel": "Favoris",
+    "teamWikiGroup": "Wiki d'équipe",
+    "nimbusGroup": "Nimbus Retail",
+    "beaconGroup": "Beacon Logistics",
+    "q3Roadmap": "Feuille de route et specs T3",
+    "sprintRituals": "Planification et rituels de sprint",
+    "onboardingGuide": "Guide d'intégration technique",
+    "architectureSpec": "Architecture API Checkout",
+    "releaseChecklist": "Liste de contrôle de mise en production",
+    "clientMeetingNotes": "Notes de lancement client",
+    "designSystem": "Directives du Design System",
+    "qaPlaybook": "Guide de régression QA",
+    "savedLabel": "Enregistré",
+    "shareButton": "Partager",
+    "updatedMeta": "Mis à jour par Maya Lin · il y a 2 heures",
+    "overviewHeading": "Aperçu",
+    "overviewBody": "Centralisez les spécifications produit, décisions d'architecture et notes de sprint aux côtés de vos projets Worklenz actifs.",
+    "milestonesHeading": "Jalons clés",
+    "milestone1": "Finaliser le contrat API et le schéma des webhooks",
+    "milestone2": "Déployer l'éditeur collaboratif et les mentions",
+    "milestone3": "Activer les liens de partage publics en lecture seule",
+    "statusDone": "Terminé",
+    "statusInProgress": "En cours",
+    "statusPlanned": "Planifié",
+    "linkedTasksHeading": "Tâches liées",
+    "linkedTask1": "Ajouter le tri par glisser-déposer des sous-pages",
+    "linkedTask2": "Prendre en charge les @mentions de tâches dans les blocs"
+  }
 }
