@@ -205,11 +205,14 @@ export default class ClientPortalQuotesController {
       const [totalsResult, listResult] = await Promise.all([
         db.query(
           `SELECT
+             COALESCE(NULLIF(q.currency, ''), 'USD') AS currency,
              COUNT(*)::int AS total,
              COALESCE(SUM(q.amount), 0) AS total_quoted,
              COALESCE(SUM(q.amount) FILTER (WHERE q.status = 'accepted'), 0) AS total_accepted,
              COALESCE(SUM(q.amount) FILTER (WHERE q.status IN (${pendingList})), 0) AS total_pending
-           ${fromClause}`,
+           ${fromClause}
+           GROUP BY 1
+           ORDER BY 3 DESC, 1`,
           params
         ),
         db.query(
@@ -226,7 +229,16 @@ export default class ClientPortalQuotesController {
         ),
       ]);
 
-      const totalsRow = totalsResult.rows[0] || {};
+      // One entry per currency: amounts in different currencies are never added together.
+      const totalsByCurrency = totalsResult.rows.map((row: any) => ({
+        currency: row.currency,
+        totalQuoted: roundMoney(parseFloat(row.total_quoted || "0")),
+        totalAccepted: roundMoney(parseFloat(row.total_accepted || "0")),
+        totalPending: roundMoney(parseFloat(row.total_pending || "0")),
+      }));
+      const total = totalsResult.rows.reduce((sum: number, row: any) => sum + (row.total || 0), 0);
+      const sumOf = (key: "totalQuoted" | "totalAccepted" | "totalPending") =>
+        roundMoney(totalsByCurrency.reduce((sum, row) => sum + row[key], 0));
 
       const changeRequestNumbers = await getChangeRequestNumbers(
         db,
@@ -257,13 +269,15 @@ export default class ClientPortalQuotesController {
           true,
           {
             quotes,
-            total: totalsRow.total || 0,
+            total,
             page,
             limit,
+            totalsByCurrency,
+            // Kept for already-open browser tabs; mixes currencies. Use totalsByCurrency.
             totals: {
-              totalQuoted: roundMoney(parseFloat(totalsRow.total_quoted || "0")),
-              totalAccepted: roundMoney(parseFloat(totalsRow.total_accepted || "0")),
-              totalPending: roundMoney(parseFloat(totalsRow.total_pending || "0")),
+              totalQuoted: sumOf("totalQuoted"),
+              totalAccepted: sumOf("totalAccepted"),
+              totalPending: sumOf("totalPending"),
             },
           },
           "Quotes retrieved successfully"

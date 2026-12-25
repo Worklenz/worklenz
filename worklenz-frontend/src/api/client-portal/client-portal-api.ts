@@ -111,8 +111,9 @@ export interface ClientPortalInvoiceLineItem {
   amount: number;
 }
 
-/** Organization-wide sums for the Invoices stat cards (not just the visible page). */
+/** Organization-wide sums in one currency for the Invoices stat cards (not just the visible page). */
 export interface ClientPortalInvoiceTotals {
+  currency: string;
   totalInvoiced: number;
   totalPaid: number;
   totalOutstanding: number;
@@ -122,6 +123,8 @@ export interface ClientPortalInvoiceDetails extends ClientPortalInvoice {
   notes?: string;
   lineItems?: ClientPortalInvoiceLineItem[];
   paymentProofUrl?: string | null;
+  /** What the client wrote when they sent payment details. */
+  clientPaymentNote?: string | null;
   taxRate?: number;
   taxAmount?: number;
   discountType?: string;
@@ -633,7 +636,7 @@ export const clientPortalApi = createApi({
           total: number;
           page: number;
           limit: number;
-          totals?: ClientPortalInvoiceTotals;
+          totalsByCurrency?: ClientPortalInvoiceTotals[];
         };
         message: string;
       },
