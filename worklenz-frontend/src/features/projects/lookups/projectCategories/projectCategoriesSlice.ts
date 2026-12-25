@@ -125,6 +125,7 @@ const projectCategoriesSlice = createSlice({
       })
       .addCase(fetchProjectCategories.rejected, state => {
         state.loading = false;
+        state.initialized = true;
       });
 
     // Create category
