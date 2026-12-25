@@ -25,7 +25,7 @@ import {
   APPSUMO_PLAN_LIMIT,
   LOG_I18N_KEYS,
 } from "../shared/constants";
-import { checkTeamSubscriptionStatus } from "../shared/paddle-utils";
+import { checkTeamSubscriptionStatus, getFreePlanSettings } from "../shared/paddle-utils";
 import { updateUsers } from "../shared/paddle-requests";
 import { getPerUserCustomSeats, getTeamMemberSeatLimit, hasPendingCheckoutSeats, shouldEnforceSeatLimit } from "../shared/subscription-limits";
 import { withTeamSeatLock } from "../shared/team-seat-lock";
@@ -285,6 +285,43 @@ export default class TeamMembersController extends WorklenzControllerBase {
     return count;
   }
 
+  /** Returns the seat-limit payload when a FREE-plan action would add seats past its limit. */
+  private static async getFreePlanSeatLimitError(
+    subscriptionData: {
+      subscription_type?: string | null;
+      current_count?: string | number | null;
+      team_member_limit_override?: boolean | null;
+    },
+    incrementBy: number,
+  ) {
+    if (
+      subscriptionData.subscription_type !== "FREE" ||
+      subscriptionData.team_member_limit_override === true ||
+      incrementBy <= 0
+    ) {
+      return null;
+    }
+
+    const freePlanSettings = await getFreePlanSettings();
+    const freePlanLimit = parseInt(String(freePlanSettings?.team_member_limit ?? "0"), 10) || 0;
+    const currentFreeMembers = parseInt(String(subscriptionData.current_count ?? "0"), 10) || 0;
+
+    if (freePlanLimit <= 0 || currentFreeMembers + incrementBy <= freePlanLimit) {
+      return null;
+    }
+
+    return {
+      error_code: "SEAT_LIMIT_EXCEEDED",
+      seats_enough: false,
+      current_members: currentFreeMembers,
+      plan_seat_limit: freePlanLimit,
+      business_plan_limit: BUSINESS_PLAN_LIMIT,
+      is_appsumo_user: false,
+      subscription_type: subscriptionData.subscription_type,
+      current_seat_amount: freePlanLimit,
+    };
+  }
+
   public static async checkIfUserAlreadyExists(
     owner_id: string,
     email: string,
@@ -530,16 +567,12 @@ export default class TeamMembersController extends WorklenzControllerBase {
       req.body.emails.map(async (email: string) => {
         const trimmedEmail = email.trim();
 
-        const userExists = await this.checkIfUserAlreadyExists(
-          req.user?.owner_id as string,
-          trimmedEmail,
-        );
-        const isUserActive = await this.checkIfUserActiveInOtherTeams(
+        const alreadyCounted = await hasCountedSeat(
           req.user?.owner_id as string,
           trimmedEmail,
         );
 
-        if (!userExists || !isUserActive) {
+        if (!alreadyCounted) {
           incrementBy = incrementBy + 1;
         }
       }),
@@ -711,6 +744,23 @@ export default class TeamMembersController extends WorklenzControllerBase {
               ),
             );
         }
+      }
+
+      /**
+       * Checks the free plan team member limit from licensing_settings.
+       * Free orgs are not "active", so they skip the seat check above and
+       * previously could invite unlimited members.
+       */
+      const freePlanError = await this.getFreePlanSeatLimitError(subscriptionData, incrementBy);
+      if (freePlanError) {
+        return res
+          .status(200)
+          .send(
+            new ServerResponse(
+              false,
+              freePlanError,
+            ),
+          );
       }
     }
 
@@ -2248,7 +2298,7 @@ export default class TeamMembersController extends WorklenzControllerBase {
     res: IWorkLenzResponse,
   ) {
     const teamId = req.user?.team_id;
-    // Reactivation checks the free seats and then flips the member; hold the team's lock across
+    // Reactivation checks the free seats and then flips the member; hold the owner's lock across
     // both so it cannot race with an invite taking the last seat.
     if (!teamId) return this.toggleMemberActive(req, res);
     return withTeamSeatLock(teamId, () => this.toggleMemberActive(req, res));
@@ -2311,13 +2361,13 @@ export default class TeamMembersController extends WorklenzControllerBase {
       if (!status.active && !isSelfHosted && subscriptionData.team_member_limit_override !== true) {
         const currentCount = parseInt(subscriptionData.current_count) || 0;
 
+        const seatIncrement = await getReactivationSeatIncrement(req.params.id);
+
         // Check Business plan limits first - Business plans override AppSumo lifetime limits
         if (
           shouldEnforceSeatLimit(subscriptionData)
         ) {
           const effectiveUserLimit = getTeamMemberSeatLimit(subscriptionData);
-          // No new seat when the email is already counted through another active membership.
-          const seatIncrement = await getReactivationSeatIncrement(req.params.id);
           if (currentCount + seatIncrement > effectiveUserLimit) {
             const requiredSeats = currentCount + seatIncrement - effectiveUserLimit;
             const obj = {
@@ -2335,6 +2385,18 @@ export default class TeamMembersController extends WorklenzControllerBase {
                 ),
               );
           }
+        }
+
+        const freePlanError = await this.getFreePlanSeatLimitError(subscriptionData, seatIncrement);
+        if (freePlanError) {
+          return res
+            .status(200)
+            .send(
+              new ServerResponse(
+                false,
+                freePlanError,
+              ),
+            );
         }
 
         // Check AppSumo lifetime deal limit - only applies if not on Business plan
@@ -2437,13 +2499,13 @@ export default class TeamMembersController extends WorklenzControllerBase {
       if (!status.active && !isSelfHosted && subscriptionData.team_member_limit_override !== true) {
         const currentCount = parseInt(subscriptionData.current_count) || 0;
 
+        const seatIncrement = await getReactivationSeatIncrement(req.params.id);
+
         // Check Business plan limits first - Business plans override AppSumo lifetime limits
         if (
           shouldEnforceSeatLimit(subscriptionData)
         ) {
           const effectiveUserLimit = getTeamMemberSeatLimit(subscriptionData);
-          // No new seat when the email is already counted through another active membership.
-          const seatIncrement = await getReactivationSeatIncrement(req.params.id);
           if (currentCount + seatIncrement > effectiveUserLimit) {
             const requiredSeats = currentCount + seatIncrement - effectiveUserLimit;
             const obj = {
@@ -2461,6 +2523,18 @@ export default class TeamMembersController extends WorklenzControllerBase {
                 ),
               );
           }
+        }
+
+        const freePlanError = await this.getFreePlanSeatLimitError(subscriptionData, seatIncrement);
+        if (freePlanError) {
+          return res
+            .status(200)
+            .send(
+              new ServerResponse(
+                false,
+                freePlanError,
+              ),
+            );
         }
 
         // Check AppSumo lifetime deal limit - only applies if not on Business plan
@@ -2635,6 +2709,14 @@ export default class TeamMembersController extends WorklenzControllerBase {
         .status(200)
         .send(new ServerResponse(false, "Required fields are missing."));
 
+    // Keep the addresses used for seat checks and insertion identical; create_team_member
+    // does not trim whitespace inside JSON array values.
+    if (Array.isArray(req.body.emails)) {
+      req.body.emails = req.body.emails.map((email: unknown) =>
+        String(email ?? "").trim().toLowerCase(),
+      );
+    }
+
     // The plan is read, the seats checked and the members inserted under the owner's seat lock, so
     // neither a concurrent invite nor a DirectPay checkout hold can change the count in between.
     return withTeamSeatLock(req.body.team_id, () => this.addTeamMemberUnderSeatLock(req, res));
@@ -2690,6 +2772,21 @@ export default class TeamMembersController extends WorklenzControllerBase {
               false,
               null,
               `Trial users cannot exceed ${TRIAL_MEMBER_LIMIT} team members. Please upgrade to add more members.`,
+            ),
+          );
+      }
+    }
+
+    if (subscriptionData.subscription_type === "FREE" && subscriptionData.team_member_limit_override !== true) {
+      const emailsToAdd = await this.countNewSeatIdentities(req.user?.owner_id, req.body.team_id, req.body.emails);
+      const freePlanError = await this.getFreePlanSeatLimitError(subscriptionData, emailsToAdd);
+      if (freePlanError) {
+        return res
+          .status(200)
+          .send(
+            new ServerResponse(
+              false,
+              freePlanError,
             ),
           );
       }
@@ -3132,8 +3229,9 @@ export default class TeamMembersController extends WorklenzControllerBase {
     res: IWorkLenzResponse,
   ): Promise<IWorkLenzResponse> {
     const { token } = req.params;
-    const { name, email } = req.body;
+    const { name, email: rawEmail } = req.body;
     const userId = req.user?.id;
+    const email = String(rawEmail ?? "").trim().toLowerCase();
 
     if (!token || !name || !email) {
       return res
@@ -3155,7 +3253,7 @@ export default class TeamMembersController extends WorklenzControllerBase {
 
       const teamId = validation.team_id;
 
-      // Seat check and insert run under the team's lock so concurrent joins cannot both take the last seat.
+      // Seat check and insert run under the owner's lock so concurrent joins cannot both take the last seat.
       return await withTeamSeatLock(teamId, async () => {
 
       // Get team owner ID for checking user existence
@@ -3168,21 +3266,69 @@ export default class TeamMembersController extends WorklenzControllerBase {
       const ownerResult = await db.query(ownerQuery, [teamId]);
       const [owner] = ownerResult.rows;
 
-      // Check if user already exists in any team owned by this owner
-      const userExists = await this.checkIfUserAlreadyExists(
-        owner.owner_id,
-        email,
-      );
-      const isUserActive = await this.checkIfUserActiveInOtherTeams(
-        owner.owner_id,
-        email,
-      );
-
-      // Determine if this will increment the user count
-      let incrementBy = 0;
-      if (!userExists || !isUserActive) {
-        incrementBy = 1;
+      // An active target-team membership (including a guest-only project member) is
+      // not a new seat, so return before applying any new-member limit. Inactive
+      // memberships must not switch the user's active team without being reactivated.
+      let targetMembership: { active?: boolean } | undefined;
+      if (userId) {
+        const existingMemberQuery = `
+          SELECT active FROM team_members
+          WHERE user_id = $1 AND team_id = $2
+          ORDER BY active DESC
+          LIMIT 1
+        `;
+        const existingResult = await db.query(existingMemberQuery, [
+          userId,
+          teamId,
+        ]);
+        const [existingMember] = existingResult.rows;
+        targetMembership = existingMember;
       }
+
+      if (!targetMembership) {
+        const emailMembershipQuery = `
+          SELECT active FROM team_member_info_view
+          WHERE LOWER(email) = LOWER($1::TEXT) AND team_id = $2
+          ORDER BY active DESC
+          LIMIT 1
+        `;
+        const emailResult = await db.query(emailMembershipQuery, [email, teamId]);
+        const [emailMembership] = emailResult.rows;
+        targetMembership = emailMembership;
+      }
+
+      if (targetMembership) {
+        if (targetMembership.active !== true) {
+          return res
+            .status(200)
+            .send(
+              new ServerResponse(
+                false,
+                null,
+                "Your membership in this team is inactive. Please ask the team owner to reactivate it.",
+              ),
+            );
+        }
+
+        if (userId) {
+          const setActiveTeamQuery = `SELECT set_active_team($1, $2)`;
+          await db.query(setActiveTeamQuery, [userId, teamId]);
+        }
+        return res
+          .status(200)
+          .send(
+            new ServerResponse(
+              true,
+              { team_id: teamId },
+              "You are already a member of this team.",
+            ),
+          );
+      }
+
+      // Determine whether this join adds a counted seat: active non-guest memberships are
+      // already counted, while guest-only memberships take a seat when given regular access.
+      const alreadyCounted = await hasCountedSeat(owner.owner_id, email);
+      const incrementBy = alreadyCounted ? 0 : 1;
 
       // Check subscription status for the target team
       const subscriptionData = await checkTeamSubscriptionStatus(teamId);
@@ -3229,6 +3375,18 @@ export default class TeamMembersController extends WorklenzControllerBase {
                 ),
               );
           }
+        }
+
+        const freePlanError = await this.getFreePlanSeatLimitError(subscriptionData, incrementBy);
+        if (freePlanError) {
+          return res
+            .status(200)
+            .send(
+              new ServerResponse(
+                false,
+                freePlanError,
+              ),
+            );
         }
 
         // Check LTD user limits - only applies if not on Business plan
@@ -3290,61 +3448,6 @@ export default class TeamMembersController extends WorklenzControllerBase {
               );
           }
         }
-      }
-
-      // Check if user already exists in the team
-      if (userId) {
-        const existingMemberQuery = `
-          SELECT id FROM team_members
-          WHERE user_id = $1 AND team_id = $2
-        `;
-        const existingResult = await db.query(existingMemberQuery, [
-          userId,
-          teamId,
-        ]);
-        if (existingResult.rows.length > 0) {
-          // Set the joined team as active for the user
-          if (userId) {
-            const setActiveTeamQuery = `SELECT set_active_team($1, $2)`;
-            await db.query(setActiveTeamQuery, [userId, teamId]);
-          }
-          return res
-            .status(200)
-            .send(
-              new ServerResponse(
-                true,
-                { team_id: teamId },
-                "You are already a member of this team.",
-              ),
-            );
-        }
-      }
-
-      // Check if email already exists in the team
-      const emailExistsQuery = `
-        SELECT EXISTS(
-          SELECT 1 FROM team_member_info_view
-          WHERE email = $1 AND team_id = $2
-        )
-      `;
-      const emailResult = await db.query(emailExistsQuery, [email, teamId]);
-      const [emailExists] = emailResult.rows;
-
-      if (emailExists.exists) {
-        // Set the joined team as active for the user
-        if (userId) {
-          const setActiveTeamQuery = `SELECT set_active_team($1, $2)`;
-          await db.query(setActiveTeamQuery, [userId, teamId]);
-        }
-        return res
-          .status(200)
-          .send(
-            new ServerResponse(
-              true,
-              { team_id: teamId },
-              "You are already a member of this team.",
-            ),
-          );
       }
 
       // Create team member using the existing function
