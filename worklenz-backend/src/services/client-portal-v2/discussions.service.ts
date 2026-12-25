@@ -314,18 +314,21 @@ export async function getThread(q: Queryable, teamId: string, userId: string, th
   return view;
 }
 
-/** Opening a thread clears its unread flag for this staff user only. */
-export async function markThreadRead(q: Queryable, teamId: string, userId: string, threadId: string): Promise<void> {
-  const exists = await q.query(`SELECT 1 FROM client_portal_threads WHERE id = $1 AND organization_team_id = $2`, [
-    threadId,
-    teamId,
-  ]);
-  if (exists.rows.length === 0) throw notFound("Discussion");
+/**
+ * Loads a thread for a staff user and clears its unread flag for them only. The flag is cleared after
+ * the thread has loaded, so a failed load leaves it unread, and only up to the moment loading started,
+ * so a message that arrives meanwhile stays unread.
+ */
+export async function openThread(q: Queryable, teamId: string, userId: string, threadId: string): Promise<ThreadView> {
+  // As text: a JavaScript date would drop the microseconds.
+  const started = await q.query(`SELECT clock_timestamp()::text AS at`);
+  const thread = await getThread(q, teamId, userId, threadId);
   await q.query(
-    `INSERT INTO client_portal_thread_reads (thread_id, user_id, last_read_at) VALUES ($1, $2, NOW())
-     ON CONFLICT (thread_id, user_id) DO UPDATE SET last_read_at = NOW()`,
-    [threadId, userId]
+    `INSERT INTO client_portal_thread_reads AS r (thread_id, user_id, last_read_at) VALUES ($1, $2, $3::timestamptz)
+     ON CONFLICT (thread_id, user_id) DO UPDATE SET last_read_at = GREATEST(r.last_read_at, EXCLUDED.last_read_at)`,
+    [threadId, userId, started.rows[0].at]
   );
+  return { ...thread, unread: false };
 }
 
 export interface ContextOptions {
