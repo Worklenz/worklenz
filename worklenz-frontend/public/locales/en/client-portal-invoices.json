@@ -129,6 +129,7 @@
   "createAndSend": "Create & Send",
   "addAtLeastOneItem": "Please add at least one item with description and amount",
   "invoiceNotesPlaceholder": "Add payment terms, thank you message, or any additional notes...",
+  "clientPaymentNote": "Client note",
   "paymentProof": "Payment Proof",
   "viewFullSize": "View Full Size",
   "viewPdf": "View PDF",

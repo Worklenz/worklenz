@@ -314,8 +314,8 @@ export interface ClientDashboardV2 {
   waiting_on_others?: Array<{ id: string; ref_no: string; title: string; waiting_for: string }>;
   /** planned */
   recent_activity?: ClientActivityV2[];
-  /** planned: only present when the operator turned Invoices on. */
-  unpaid_amount?: number;
+  /** What is owed, one entry per currency. Only present when the operator turned Invoices on. */
+  unpaid_by_currency?: Array<{ currency: string; amount: number }>;
 }
 
 /** planned */

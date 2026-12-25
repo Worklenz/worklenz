@@ -7,6 +7,7 @@ import { useClientAccess } from '@/hooks/useClientAccess';
 import { useFormatters } from '@/hooks/useFormatters';
 import { ActionRow, DueTag, StatTile, StatusTag } from '@/components/v2';
 import { decodeHtmlEntities } from '@/utils/html-entities';
+import { formatMoneyByCurrency } from '@/utils/money';
 import { targetPath } from '@/utils/targets';
 import type { ClientActivityV2, ClientDashboardV2, ClientProjectV2, DashboardWidgetType, ProjectCardField, ProjectsWidgetSettings } from '@/types/v2';
 
@@ -66,12 +67,14 @@ const UpcomingMilestonesTile = ({ data }: { data: ClientDashboardV2 }) => {
 };
 
 const UnpaidTile = ({ data }: { data: ClientDashboardV2 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  const unpaid = data.unpaid_by_currency ?? [];
   return (
     <StatTile
       label={t('dashboard.unpaidTile', { defaultValue: 'Unpaid amount' })}
-      value={`$${(data.unpaid_amount ?? 0).toLocaleString()}`}
+      value={formatMoneyByCurrency(unpaid, i18n.language)}
+      compact={unpaid.length > 1}
       onClick={() => navigate('/invoices')}
     />
   );

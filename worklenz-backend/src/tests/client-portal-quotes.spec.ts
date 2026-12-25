@@ -413,7 +413,8 @@ describe("ClientPortalQuotesController.getQuotes", () => {
     mockedQuery
       .mockResolvedValueOnce(
         createQueryResult([
-          { total: 3, total_quoted: "20000", total_accepted: "600", total_pending: "12600" },
+          { currency: "USD", total: 2, total_quoted: "19000", total_accepted: "600", total_pending: "12000" },
+          { currency: "LKR", total: 1, total_quoted: "1000", total_accepted: "0", total_pending: "600" },
         ])
       )
       .mockResolvedValueOnce(
@@ -440,7 +441,12 @@ describe("ClientPortalQuotesController.getQuotes", () => {
 
   it("returns the quotes with org-wide Total quoted / Accepted / Pending", async () => {
     const res = await list();
-    expect(res.body.body.totals).toEqual({ totalQuoted: 20000, totalAccepted: 600, totalPending: 12600 });
+    expect(res.body.body.total).toBe(3);
+    // Each currency on its own; they are never added together.
+    expect(res.body.body.totalsByCurrency).toEqual([
+      { currency: "USD", totalQuoted: 19000, totalAccepted: 600, totalPending: 12000 },
+      { currency: "LKR", totalQuoted: 1000, totalAccepted: 0, totalPending: 600 },
+    ]);
     expect(res.body.body.quotes[0]).toEqual(
       expect.objectContaining({
         quoteNumber: "QUO-1",

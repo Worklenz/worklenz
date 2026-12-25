@@ -106,7 +106,7 @@ describe('QuotesTable', () => {
 
   it('shows Total quoted, Accepted and Pending from the organization totals', () => {
     setQuotes([quote()], {
-      totals: { totalQuoted: 20000, totalAccepted: 600, totalPending: 12600 },
+      totalsByCurrency: [{ currency: 'USD', totalQuoted: 20000, totalAccepted: 600, totalPending: 12600 }],
     });
     renderTable();
 

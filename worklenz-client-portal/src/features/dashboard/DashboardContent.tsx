@@ -11,7 +11,7 @@ import type { ClientDashboardV2 } from '@/types/v2';
 export const DashboardContent = ({ data, firstName }: { data: ClientDashboardV2; firstName: string }) => {
   const { t } = useTranslation();
   const { me, invoicesVisible } = useClientAccess();
-  const layout = useDashboardLayout(me?.id ?? 'anonymous', { invoicesVisible: invoicesVisible && data.unpaid_amount !== undefined });
+  const layout = useDashboardLayout(me?.id ?? 'anonymous', { invoicesVisible: invoicesVisible && data.unpaid_by_currency !== undefined });
   useUnsavedChangesGuard(layout.isDirty, layout.cancel);
   const hasVisibleWidgets = layout.widgets.some(widget => !widget.hidden);
 
