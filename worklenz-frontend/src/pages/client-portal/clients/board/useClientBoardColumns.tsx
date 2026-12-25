@@ -11,12 +11,11 @@ import {
 } from '@/components/client-portal/v2';
 import { decodeHtmlEntities } from '@/utils/html-entities';
 import type { ClientBoardRow } from '@/types/client-portal/v2/board';
-import { formatMoney } from '../../invoices/invoices-list-helpers';
+import { formatCurrencyAmount } from '../hub/hub-helpers';
 import {
   ACTIVITY_COPY,
   NEXT_DATE_COPY,
   PORTAL_STATUS_COPY,
-  asLocalDay,
   clientHubPath,
 } from './board-helpers';
 
@@ -147,7 +146,7 @@ export const useClientBoardColumns = (): ColumnsType<ClientBoardRow> => {
           return (
             <div style={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
               {row.outstanding.map(money => (
-                <div key={money.currency}>{formatMoney(money.amount, money.currency)}</div>
+                <div key={money.currency}>{formatCurrencyAmount(money.currency, money.amount, language)}</div>
               ))}
               {row.overdue_since && (
                 <Typography.Text
@@ -155,7 +154,7 @@ export const useClientBoardColumns = (): ColumnsType<ClientBoardRow> => {
                   strong
                   style={SECONDARY_LINE}
                   title={t('overdueSince', {
-                    date: formatPortalDate(asLocalDay(row.overdue_since), language),
+                    date: formatPortalDate(row.overdue_since, language),
                     defaultValue: 'Overdue since {{date}}',
                   })}
                 >
@@ -189,7 +188,7 @@ export const useClientBoardColumns = (): ColumnsType<ClientBoardRow> => {
                   {label}
                 </Typography.Text>
                 <Typography.Text type="secondary" style={SECONDARY_LINE}>
-                  {formatPortalDate(asLocalDay(next.date), language)}
+                  {formatPortalDate(next.date, language)}
                 </Typography.Text>
               </div>
             );
@@ -200,7 +199,7 @@ export const useClientBoardColumns = (): ColumnsType<ClientBoardRow> => {
                 <div>{t('next.quoteOpen', { defaultValue: 'Quote awaiting client' })}</div>
                 <Typography.Text type="secondary" style={SECONDARY_LINE}>
                   {row.open_quotes
-                    .map(money => formatMoney(money.amount, money.currency))
+                    .map(money => formatCurrencyAmount(money.currency, money.amount, language))
                     .join(' · ')}
                 </Typography.Text>
               </div>

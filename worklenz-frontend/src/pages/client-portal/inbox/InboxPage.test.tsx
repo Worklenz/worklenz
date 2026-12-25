@@ -1,6 +1,6 @@
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 
@@ -20,6 +20,8 @@ const state = vi.hoisted(() => ({
   isLoading: false,
   isNarrow: false,
   params: vi.fn(),
+  organizationParams: vi.fn(),
+  thread: { isFetching: false, fulfilledTimeStamp: 1 as number | undefined },
   refetch: vi.fn(),
   dispatch: vi.fn(),
 }));
@@ -41,17 +43,20 @@ vi.mock('@/api/client-portal/portal-board-api', () => ({
       refetch: state.refetch,
     };
   },
-}));
-
-vi.mock('@/api/client-portal/portal-access-api', () => ({
-  useGetPortalOrganizationsQuery: () => ({
-    data: { body: { items: [{ id: 'org-1', name: 'Acme' }] } },
-    isLoading: false,
+  useGetClientBoardRowQuery: (id: string, options?: { skip?: boolean }) => ({
+    currentData: options?.skip ? undefined : { body: { id, name: 'Zenith' } },
   }),
 }));
 
+vi.mock('@/api/client-portal/portal-access-api', () => ({
+  useGetPortalOrganizationsQuery: (params: unknown) => {
+    state.organizationParams(params);
+    return { data: { body: { items: [{ id: 'org-1', name: 'Acme' }] } }, isLoading: false };
+  },
+}));
+
 vi.mock('@/api/client-portal/portal-workflow-api', () => ({
-  useGetThreadQuery: () => ({ data: { body: { id: 'th-1' } } }),
+  useGetThreadQuery: () => state.thread,
 }));
 
 vi.mock('@/api/client-portal/client-portal-api', () => ({
@@ -155,6 +160,7 @@ beforeEach(() => {
   state.isError = false;
   state.isLoading = false;
   state.isNarrow = false;
+  state.thread = { isFetching: false, fulfilledTimeStamp: 1 };
 });
 
 describe('parseInboxSelection', () => {
@@ -201,14 +207,38 @@ describe('InboxPage', () => {
     );
   });
 
-  it('refreshes the counts after an unread message is opened', async () => {
-    renderPage('?item=message:th-1');
+  const REFRESH_READ_STATE = {
+    type: 'invalidate',
+    tags: ['PortalCounts', 'PortalInbox', { type: 'Threads', id: 'LIST' }],
+  };
 
+  it('refreshes the counts only once the server has marked the message as read', () => {
+    state.thread = { isFetching: true, fulfilledTimeStamp: 1 };
+    const page = renderPage('?item=message:th-1');
+    expect(state.dispatch).not.toHaveBeenCalled();
+    page.unmount();
+
+    state.thread = { isFetching: false, fulfilledTimeStamp: 2 };
+    renderPage('?item=message:th-1');
     expect(screen.getByText('thread th-1')).toBeInTheDocument();
-    expect(state.dispatch).toHaveBeenCalledWith({
-      type: 'invalidate',
-      tags: ['PortalCounts', 'PortalInbox', 'Threads'],
-    });
+    expect(state.dispatch).toHaveBeenCalledTimes(1);
+    expect(state.dispatch).toHaveBeenCalledWith(REFRESH_READ_STATE);
+  });
+
+  it('refreshes the counts for a linked message that has no row in the list', () => {
+    state.items = [];
+    renderPage('?type=approval&item=message:th-1');
+    expect(state.dispatch).toHaveBeenCalledWith(REFRESH_READ_STATE);
+  });
+
+  it('searches clients on the server and names a chosen client outside the loaded page', async () => {
+    renderPage('?client_id=org-101');
+    expect(screen.getByText('Zenith')).toBeInTheDocument();
+
+    await userEvent.type(screen.getByRole('combobox', { name: 'Client' }), 'zen');
+    await waitFor(() =>
+      expect(state.organizationParams).toHaveBeenLastCalledWith({ limit: 100, search: 'zen' })
+    );
   });
 
   it('summarizes a quote and opens it on its own route', async () => {

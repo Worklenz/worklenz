@@ -155,6 +155,8 @@
   "assign": {
     "description": "Wybierz projekty, które nie należą jeszcze do żadnego klienta. Pozostają ukryte przed klientem, dopóki nie ustawisz „Podgląd”.",
     "done_one": "Przypisano {{count}} projekt do {{name}}. Ustaw „Podgląd”, aby go udostępnić.",
+    "done_few": "Przypisano projekty ({{count}}) do {{name}}. Ustaw „Podgląd”, aby je udostępnić.",
+    "done_many": "Przypisano projekty ({{count}}) do {{name}}. Ustaw „Podgląd”, aby je udostępnić.",
     "done_other": "Przypisano projekty ({{count}}) do {{name}}. Ustaw „Podgląd”, aby je udostępnić."
   },
   "people": {

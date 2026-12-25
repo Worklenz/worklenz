@@ -141,7 +141,8 @@ export const portalWorkflowApi = clientPortalApi.injectEndpoints({
 
     getThreads: builder.query<ServerEnvelope<ThreadsList>, ThreadsParams | void>({
       query: params => `${PORTAL_V2}/threads${buildQuery(params ?? undefined)}`,
-      providesTags: ['Threads'],
+      // 'LIST' lets a reader refresh the lists without refetching the open thread.
+      providesTags: ['Threads', { type: 'Threads', id: 'LIST' }],
     }),
 
     // Opening a thread clears its unread flag for the signed-in staff member.

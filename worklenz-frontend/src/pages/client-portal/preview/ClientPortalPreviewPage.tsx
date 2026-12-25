@@ -204,8 +204,11 @@ const ClientPortalPreviewPage = () => {
   const role = preview?.user.role ?? selectedUser?.role;
   const can = preview?.role?.can;
 
+  // The client in the link has nobody to preview as, so there is nothing for the side panel to show.
+  const hasNoUserToPreview = Boolean(clientParam) && !selectedId && !accessQuery.isLoading;
+
   const frameBody = () => {
-    if (clientParam && !selectedId && !accessQuery.isLoading) {
+    if (hasNoUserToPreview) {
       return (
         <Empty
           image={Empty.PRESENTED_IMAGE_SIMPLE}
@@ -366,60 +369,62 @@ const ClientPortalPreviewPage = () => {
           </ConfigProvider>
         </div>
 
-        <div style={{ flex: '1 1 260px', minWidth: 240 }}>
-          <Card
-            size="small"
-            style={{ marginBottom: 16 }}
-            title={t('hidden.title', { defaultValue: 'Hidden from this view' })}
-            extra={
-              <StatusTag tone="gray" icon={<LockOutlined />}>
-                {t('hidden.staffOnly', { defaultValue: 'Staff only' })}
-              </StatusTag>
-            }
-          >
-            <Typography.Paragraph type="secondary" style={{ fontSize: 12 }}>
-              {t('hidden.description', {
-                defaultValue: 'This panel is never shown to the client. They cannot infer these counts from anything in the portal.',
-              })}
-            </Typography.Paragraph>
-            {preview ? (
-              <>
-                <HiddenRow label={t('hidden.milestones', { defaultValue: 'Internal-only milestones' })} value={preview.hidden.milestones} />
-                <HiddenRow label={t('hidden.tasks', { defaultValue: 'Internal-only tasks' })} value={preview.hidden.tasks} />
-                <HiddenRow label={t('hidden.files', { defaultValue: 'Internal-only files' })} value={preview.hidden.files} />
-                <HiddenRow label={t('hidden.drafts', { defaultValue: 'Draft approvals' })} value={preview.hidden.draft_approvals} />
-              </>
-            ) : (
-              <PortalLoader />
-            )}
-          </Card>
+        {!hasNoUserToPreview && (
+          <div style={{ flex: '1 1 260px', minWidth: 240 }}>
+            <Card
+              size="small"
+              style={{ marginBottom: 16 }}
+              title={t('hidden.title', { defaultValue: 'Hidden from this view' })}
+              extra={
+                <StatusTag tone="gray" icon={<LockOutlined />}>
+                  {t('hidden.staffOnly', { defaultValue: 'Staff only' })}
+                </StatusTag>
+              }
+            >
+              <Typography.Paragraph type="secondary" style={{ fontSize: 12 }}>
+                {t('hidden.description', {
+                  defaultValue: 'This panel is never shown to the client. They cannot infer these counts from anything in the portal.',
+                })}
+              </Typography.Paragraph>
+              {preview ? (
+                <>
+                  <HiddenRow label={t('hidden.milestones', { defaultValue: 'Internal-only milestones' })} value={preview.hidden.milestones} />
+                  <HiddenRow label={t('hidden.tasks', { defaultValue: 'Internal-only tasks' })} value={preview.hidden.tasks} />
+                  <HiddenRow label={t('hidden.files', { defaultValue: 'Internal-only files' })} value={preview.hidden.files} />
+                  <HiddenRow label={t('hidden.drafts', { defaultValue: 'Draft approvals' })} value={preview.hidden.draft_approvals} />
+                </>
+              ) : (
+                <PortalLoader />
+              )}
+            </Card>
 
-          <Card
-            size="small"
-            title={
-              role
-                ? t('can.title', { role: roleLabel(role), defaultValue: '{{role}} can' })
-                : t('can.titleNoRole', { defaultValue: 'This role can' })
-            }
-          >
-            {CAPABILITY_ROWS.map(row => {
-              const allowed = can?.[row.capability] === true;
-              const manageUsersOff = row.capability === 'manage_users' && allowed && preview?.manage_users_enabled === false;
-              return (
-                <Flex key={row.capability} gap={8} style={{ fontSize: 12, padding: '4px 0', opacity: allowed ? 1 : 0.5 }}>
-                  <span style={{ color: allowed ? token.colorSuccess : undefined }}>
-                    {allowed ? <CheckOutlined aria-label={t('can.allowed', { defaultValue: 'Allowed' })} /> : <MinusOutlined aria-label={t('can.notAllowed', { defaultValue: 'Not allowed' })} />}
-                  </span>
-                  <span>
-                    {manageUsersOff
-                      ? t('capability.manageUsersOff', { defaultValue: 'Manage organization users (currently off in Settings)' })
-                      : t(row.key, { defaultValue: row.defaultValue })}
-                  </span>
-                </Flex>
-              );
-            })}
-          </Card>
-        </div>
+            <Card
+              size="small"
+              title={
+                role
+                  ? t('can.title', { role: roleLabel(role), defaultValue: '{{role}} can' })
+                  : t('can.titleNoRole', { defaultValue: 'This role can' })
+              }
+            >
+              {CAPABILITY_ROWS.map(row => {
+                const allowed = can?.[row.capability] === true;
+                const manageUsersOff = row.capability === 'manage_users' && allowed && preview?.manage_users_enabled === false;
+                return (
+                  <Flex key={row.capability} gap={8} style={{ fontSize: 12, padding: '4px 0', opacity: allowed ? 1 : 0.5 }}>
+                    <span style={{ color: allowed ? token.colorSuccess : undefined }}>
+                      {allowed ? <CheckOutlined aria-label={t('can.allowed', { defaultValue: 'Allowed' })} /> : <MinusOutlined aria-label={t('can.notAllowed', { defaultValue: 'Not allowed' })} />}
+                    </span>
+                    <span>
+                      {manageUsersOff
+                        ? t('capability.manageUsersOff', { defaultValue: 'Manage organization users (currently off in Settings)' })
+                        : t(row.key, { defaultValue: row.defaultValue })}
+                    </span>
+                  </Flex>
+                );
+              })}
+            </Card>
+          </div>
+        )}
       </Flex>
     </div>
   );

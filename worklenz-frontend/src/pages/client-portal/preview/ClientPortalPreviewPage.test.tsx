@@ -218,6 +218,7 @@ describe('ClientPortalPreviewPage scoped to a client', () => {
     ).toBeInTheDocument();
     expect(screen.queryByTestId('portal-card')).not.toBeInTheDocument();
     expect(screen.queryByText('Client organization')).not.toBeInTheDocument();
+    expect(screen.queryByText('Hidden from this view')).not.toBeInTheDocument();
   });
 });
 

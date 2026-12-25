@@ -255,6 +255,13 @@ describe('client hub states', () => {
     expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
   });
 
+  it('drops the last result once the client is deleted from the edit drawer', () => {
+    state.overview = { ...overviewOf(), ...failed(404) };
+    renderPage();
+    expect(screen.getByText('Client not found')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Client actions' })).not.toBeInTheDocument();
+  });
+
   it('offers a retry when loading fails', async () => {
     const query = failed(500);
     state.overview = query;
