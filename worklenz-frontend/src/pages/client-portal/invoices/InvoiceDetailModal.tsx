@@ -411,7 +411,7 @@ const InvoiceDetailModal = () => {
                       {t('clientPaymentNote', { defaultValue: 'Client note' })}
                     </Typography.Text>
                     <Typography.Paragraph style={{ margin: 0, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
-                      {decodeHtmlEntities(invoice.clientPaymentNote)}
+                      {invoice.clientPaymentNote}
                     </Typography.Paragraph>
                   </div>
                 )}

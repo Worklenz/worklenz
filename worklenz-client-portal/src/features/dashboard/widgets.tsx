@@ -69,10 +69,12 @@ const UpcomingMilestonesTile = ({ data }: { data: ClientDashboardV2 }) => {
 const UnpaidTile = ({ data }: { data: ClientDashboardV2 }) => {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  const unpaid = data.unpaid_by_currency ?? [];
   return (
     <StatTile
       label={t('dashboard.unpaidTile', { defaultValue: 'Unpaid amount' })}
-      value={formatMoneyByCurrency(data.unpaid_by_currency ?? [], i18n.language)}
+      value={formatMoneyByCurrency(unpaid, i18n.language)}
+      compact={unpaid.length > 1}
       onClick={() => navigate('/invoices')}
     />
   );
