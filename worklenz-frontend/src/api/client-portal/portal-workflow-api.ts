@@ -149,6 +149,22 @@ export const portalWorkflowApi = clientPortalApi.injectEndpoints({
     getThread: builder.query<ServerEnvelope<Thread>, string>({
       query: threadId => `${PORTAL_V2}/threads/${threadId}`,
       providesTags: (_result, _error, id) => [{ type: 'Threads', id }],
+      // Done here rather than in a component, so it also happens when the reader has already moved on.
+      // Only the lists: refreshing every thread would reload this one for ever.
+      async onQueryStarted(_threadId, { dispatch, queryFulfilled }) {
+        try {
+          await queryFulfilled;
+        } catch {
+          return; // Not read, so nothing to refresh. The page shows the error.
+        }
+        dispatch(
+          clientPortalApi.util.invalidateTags([
+            'PortalCounts',
+            'PortalInbox',
+            { type: 'Threads', id: 'LIST' },
+          ])
+        );
+      },
     }),
 
     getThreadOptions: builder.query<ServerEnvelope<ThreadOptions>, string>({

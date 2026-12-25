@@ -207,6 +207,23 @@ describe('ClientPortalPreviewPage scoped to a client', () => {
     expect(screen.getByText('Other organization')).toBeInTheDocument();
   });
 
+  it('forgets a hand-picked client when the link moves to another one', async () => {
+    const user = userEvent.setup();
+    const thirdUser = { ...activeUser, id: 'user-3', organization_id: 'client-3', organization_name: 'Third organization' };
+    state.search = 'client=client-1';
+    state.usersBody = { users: [activeUser, otherUser, thirdUser], has_client_users: true };
+    state.getBranding.mockResolvedValue({ done: true, body: { portal_theme: 'light' } });
+    const page = render(<ClientPortalPreviewPage />);
+    await user.click(screen.getAllByRole('combobox')[0]);
+    await user.click(await screen.findByTitle('Other organization'));
+    expect(screen.getByText('Pending invite')).toBeInTheDocument();
+
+    state.search = 'client=client-3';
+    page.rerender(<ClientPortalPreviewPage />);
+    expect(screen.getByText('Third organization')).toBeInTheDocument();
+    expect(screen.queryByText('Pending invite')).not.toBeInTheDocument();
+  });
+
   it('shows no other client when that one has nobody to preview', () => {
     state.search = 'client=client-3';
     state.usersBody = { users: [activeUser], has_client_users: true };

@@ -66,7 +66,7 @@ const usePortalBranding = () => {
  * A read-only preview of what one client user sees, built by the same functions the client API uses,
  * so it cannot drift from what the portal enforces. It never impersonates a session and writes nothing.
  */
-const ClientPortalPreviewPage = () => {
+const ClientPortalPreview = () => {
   const { t } = useTranslation('client-portal-v2-preview');
   const { t: tShared } = useTranslation('client-portal-v2');
   const dispatch = useAppDispatch();
@@ -437,6 +437,16 @@ const HiddenRow = ({ label, value }: { label: string; value: number }) => {
       <span style={{ color: token.colorTextSecondary }}>{label}</span>
       <strong>{value}</strong>
     </Flex>
+  );
+};
+
+/** Starts over when the link changes, so a person picked for one client is never shown for another. */
+const ClientPortalPreviewPage = () => {
+  const [searchParams] = useSearchParams();
+  return (
+    <ClientPortalPreview
+      key={`${searchParams.get('client') ?? ''}|${searchParams.get('project') ?? ''}`}
+    />
   );
 };
 

@@ -22,14 +22,13 @@ export const AccountOwnerPicker = ({ organizationId, boardQuery }: AccountOwnerP
   const owner = row?.account_owner;
   const label = t('owner.label', { defaultValue: 'Account owner' });
 
-  const options = (staffQuery.data?.body ?? []).map(member => ({
-    value: member.id,
-    label: decodeHtmlEntities(member.name),
-  }));
-  // An owner who is no longer in the staff list must still show by name, not by id.
-  if (owner && !options.some(option => option.value === owner.team_member_id)) {
+  const options = (staffQuery.data?.body ?? [])
+    // The board row knows best whether the owner is still active, so it supplies the owner's option.
+    .filter(member => member.id !== owner?.team_member_id)
+    .map(member => ({ value: member.id, label: decodeHtmlEntities(member.name) }));
+  if (owner) {
     const name = decodeHtmlEntities(owner.name);
-    options.push({
+    options.unshift({
       value: owner.team_member_id,
       label:
         owner.is_active === false

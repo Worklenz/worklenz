@@ -21,9 +21,8 @@ const state = vi.hoisted(() => ({
   isNarrow: false,
   params: vi.fn(),
   organizationParams: vi.fn(),
-  thread: { isFetching: false, fulfilledTimeStamp: 1 as number | undefined },
+  getThread: vi.fn(() => ({})),
   refetch: vi.fn(),
-  dispatch: vi.fn(),
 }));
 
 vi.mock('@/api/client-portal/portal-board-api', () => ({
@@ -56,14 +55,9 @@ vi.mock('@/api/client-portal/portal-access-api', () => ({
 }));
 
 vi.mock('@/api/client-portal/portal-workflow-api', () => ({
-  useGetThreadQuery: () => state.thread,
+  useGetThreadQuery: (...args: unknown[]) => state.getThread(...(args as [])),
 }));
 
-vi.mock('@/api/client-portal/client-portal-api', () => ({
-  clientPortalApi: { util: { invalidateTags: (tags: string[]) => ({ type: 'invalidate', tags }) } },
-}));
-
-vi.mock('@/hooks/useAppDispatch', () => ({ useAppDispatch: () => state.dispatch }));
 vi.mock('@/hooks/useDebouncedMediaQuery', () => ({ useDebouncedMediaQuery: () => state.isNarrow }));
 vi.mock('@/components/client-portal/v2/PortalLoader', () => ({
   PortalLoader: () => <div>Loading</div>,
@@ -160,7 +154,6 @@ beforeEach(() => {
   state.isError = false;
   state.isLoading = false;
   state.isNarrow = false;
-  state.thread = { isFetching: false, fulfilledTimeStamp: 1 };
 });
 
 describe('parseInboxSelection', () => {
@@ -207,28 +200,10 @@ describe('InboxPage', () => {
     );
   });
 
-  const REFRESH_READ_STATE = {
-    type: 'invalidate',
-    tags: ['PortalCounts', 'PortalInbox', { type: 'Threads', id: 'LIST' }],
-  };
-
-  it('refreshes the counts only once the server has marked the message as read', () => {
-    state.thread = { isFetching: true, fulfilledTimeStamp: 1 };
-    const page = renderPage('?item=message:th-1');
-    expect(state.dispatch).not.toHaveBeenCalled();
-    page.unmount();
-
-    state.thread = { isFetching: false, fulfilledTimeStamp: 2 };
-    renderPage('?item=message:th-1');
-    expect(screen.getByText('thread th-1')).toBeInTheDocument();
-    expect(state.dispatch).toHaveBeenCalledTimes(1);
-    expect(state.dispatch).toHaveBeenCalledWith(REFRESH_READ_STATE);
-  });
-
-  it('refreshes the counts for a linked message that has no row in the list', () => {
-    state.items = [];
+  it('asks the server for an opened message, so it is marked read even when cached', () => {
     renderPage('?type=approval&item=message:th-1');
-    expect(state.dispatch).toHaveBeenCalledWith(REFRESH_READ_STATE);
+    expect(screen.getByText('thread th-1')).toBeInTheDocument();
+    expect(state.getThread).toHaveBeenCalledWith('th-1', { refetchOnMountOrArgChange: true });
   });
 
   it('searches clients on the server and names a chosen client outside the loaded page', async () => {

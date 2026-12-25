@@ -1,10 +1,7 @@
-import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { Button, Descriptions, Typography } from '@/shared/antd-imports';
-import { clientPortalApi } from '@/api/client-portal/client-portal-api';
 import { useGetThreadQuery } from '@/api/client-portal/portal-workflow-api';
-import { useAppDispatch } from '@/hooks/useAppDispatch';
 import type { InboxItem } from '@/types/client-portal/v2/inbox';
 import { decodeHtmlEntities } from '@/utils/html-entities';
 import { ApprovalDetailModal } from '../approvals/ApprovalDetailModal';
@@ -38,24 +35,9 @@ export const InboxDetail = ({ selection, item }: InboxDetailProps) => {
 };
 
 const MessageDetail = ({ threadId }: { threadId: string }) => {
-  const dispatch = useAppDispatch();
-  // Always asks the server: reading a cached thread would not mark new messages as read.
-  const { isFetching, fulfilledTimeStamp } = useGetThreadQuery(threadId, {
-    refetchOnMountOrArgChange: true,
-  });
-
-  // Loading the thread marks it read on the server; once that is done, refresh the inbox, the badge and
-  // the discussion lists. Only the lists: invalidating every thread would reload this one for ever.
-  useEffect(() => {
-    if (isFetching || !fulfilledTimeStamp) return;
-    dispatch(
-      clientPortalApi.util.invalidateTags([
-        'PortalCounts',
-        'PortalInbox',
-        { type: 'Threads', id: 'LIST' },
-      ])
-    );
-  }, [dispatch, isFetching, fulfilledTimeStamp]);
+  // Always asks the server: showing a cached thread would not mark new messages as read. The request
+  // itself refreshes the inbox and the badge.
+  useGetThreadQuery(threadId, { refetchOnMountOrArgChange: true });
 
   return (
     <div style={{ height: 'calc(100vh - 260px)', minHeight: 420 }}>
