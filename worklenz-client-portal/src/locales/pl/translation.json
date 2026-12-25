@@ -20,13 +20,20 @@
     "contactForPrice": "Skontaktuj się w sprawie ceny"
   },
   "navigation": {
-    "dashboard": "Przegląd",
+    "dashboard": "Start",
     "services": "Usługi",
     "requests": "Żądania",
     "projects": "Projekty",
     "invoices": "Faktury",
     "chats": "Czaty",
-    "settings": "Ustawienia"
+    "settings": "Ustawienia",
+    "changeRequests": "Zgłoszenia",
+    "discussions": "Wiadomości",
+    "approvals": "Akceptacje",
+    "account": "Konto",
+    "more": "Więcej",
+    "moreMenuLabel": "Dodatkowa nawigacja",
+    "installApp": "Zainstaluj aplikację"
   },
   "user": {
     "profile": "Profil",
@@ -72,7 +79,7 @@
     "worklenz_account_found_message": "Ten adres e-mail jest już zarejestrowany na koncie Worklenz. Aby zarejestrować się w portalu klienta, użyj istniejącego hasła do konta Worklenz."
   },
   "dashboard": {
-    "title": "Przegląd",
+    "title": "Start",
     "welcome": "Witamy w panelu kontrolnym portalu klienta",
     "loading": "Ładowanie panelu...",
     "error": "Błąd",
@@ -97,7 +104,8 @@
     "invoicesOverview": "Faktury",
     "viewAll": "Zobacz wszystko",
     "total": "Razem",
-    "active": "Aktywny"
+    "active": "Aktywny",
+    "nothingForYou": "Obecnie nic nie wymaga Twojego działania."
   },
   "projects": {
     "title": "Projekty",
@@ -221,7 +229,11 @@
     "noInvoicesDescription": "Twoje faktury pojawią się tutaj, jeśli będą dostępne",
     "errorLoading": "Błąd podczas ładowania faktur",
     "errorLoadingDescription": "Nie udało się załadować faktur. Spróbuj ponownie.",
-    "showingRange": "{{start}}-{{end}} z {{total}} faktur"
+    "showingRange": "{{start}}-{{end}} z {{total}} faktur",
+    "submitPaymentProof": "Prześlij potwierdzenie płatności",
+    "downloadInvoice": "Pobierz fakturę",
+    "errorLoadingDetails": "Nie udało się załadować szczegółów faktury",
+    "errorLoadingDetailsDescription": "Nie udało się załadować szczegółów faktury. Spróbuj ponownie później."
   },
   "chats": {
     "title": "Czaty",
@@ -294,7 +306,8 @@
     "close": "Zamknij",
     "confirm": "Potwierdź",
     "yes": "Tak",
-    "no": "Nie"
+    "no": "Nie",
+    "retry": "Spróbuj ponownie"
   },
   "fileUploader": {
     "uploadFiles": "Prześlij pliki",
@@ -344,7 +357,7 @@
     "download": "Pobierz"
   },
   "discussions": {
-    "title": "Dyskusje",
+    "title": "Wiadomości",
     "pageSubtitle": "Rozmowy ze wszystkich Twoich projektów.",
     "new": "+ Nowa",
     "newTitle": "Nowa dyskusja",
@@ -430,5 +443,102 @@
     "reply": "Obserwatorzy klienta mogą czytać dyskusje, ale nie mogą odpowiadać.",
     "upload": "Obserwatorzy klienta nie mogą przesyłać plików.",
     "uploadsOff": "Przesyłanie plików jest wyłączone dla tego projektu."
+  },
+  "approvals": {
+    "cannotRole": "Jako {{role}} możesz przeglądać tę akceptację, ale nie masz uprawnień do jej podjęcia.",
+    "roleBanner": "Jako {{role}} możesz przeglądać akceptacje, ale nie masz uprawnień do ich podejmowania."
+  },
+  "signIn": {
+    "sessionEndedBanner": "Twoja sesja została zakończona. Zaloguj się ponownie, aby kontynuować."
+  },
+  "account": {
+    "title": "Konto",
+    "subtitle": "Zarządzaj zalogowanymi urządzeniami i przejdź do preferencji konta.",
+    "preferencesTitle": "Preferencje"
+  },
+  "goLink": {
+    "loading": "Sprawdzanie linku...",
+    "readyTitle": "Udostępniono z {{workspace}}",
+    "deviceNote": "To urządzenie pozostaje zalogowane przez 30 dni. Możesz je wylogować w dowolnym momencie w sekcji Konto.",
+    "continueAs": "Kontynuuj jako {{name}}",
+    "fallbackName": "Ty",
+    "fallbackWorkspace": "Twój zespół projektowy",
+    "signInRequiredTitle": "Wymagany kod jednorazowy",
+    "signInRequiredDescription": "Pierwsze logowanie do {{workspace}} wymaga jednorazowego kodu e-mail. Po zalogowaniu przejdziesz od razu do tego elementu.",
+    "signInButton": "Zaloguj się kodem e-mail",
+    "expiredTitle": "Ten link wygasł",
+    "expiredDescription": "Mógł zostać użyty, zastąpiony lub unieważniony. Zaloguj się adresem e-mail lub poproś zespół o nowy link.",
+    "goToSignIn": "Przejdź do logowania",
+    "rateLimitedTitle": "Zbyt wiele prób",
+    "rateLimitedDescription": "Zbyt wiele prób. Poczekaj chwilę i spróbuj ponownie.",
+    "errorTitle": "Nie udało się otworzyć tego linku",
+    "errorDescription": "Wystąpił problem z siecią podczas sprawdzania linku. Spróbuj ponownie.",
+    "consumeError": "Nie udało się zalogować. Spróbuj ponownie."
+  },
+  "stepUp": {
+    "title": "Potwierdź tożsamość",
+    "description": "Ta akcja wymaga jednorazowego kodu e-mail, ponieważ zalogowano się z udostępnionego linku. Kontynuuj, aby zalogować się kodem e-mail i wrócić na tę stronę.",
+    "continue": "Kontynuuj",
+    "cancel": "Anuluj"
+  },
+  "devices": {
+    "title": "Zalogowane urządzenia",
+    "subtitle": "Urządzenia pozostają zalogowane przez 30 dni od ostatniego użycia. Wyloguj każde urządzenie, którego nie rozpoznajesz.",
+    "signOutAll": "Wyloguj wszystkie urządzenia",
+    "signOut": "Wyloguj",
+    "signOutAria": "Wyloguj {{device}}",
+    "thisDevice": "To urządzenie",
+    "lastUsed": "Ostatnio użyte {{date}}",
+    "loadError": "Nie udało się załadować zalogowanych urządzeń.",
+    "empty": "Nie znaleziono aktywnych urządzeń.",
+    "signedOutOne": "Urządzenie zostało wylogowane.",
+    "signedOutAll": "Wylogowano ze wszystkich urządzeń.",
+    "signOutFailed": "Nie udało się wylogować tego urządzenia. Spróbuj ponownie.",
+    "signOutAllFailed": "Nie udało się wylogować ze wszystkich urządzeń. Spróbuj ponownie.",
+    "confirmAllTitle": "Wylogować wszystkie urządzenia?",
+    "confirmAllDescription": "Spowoduje to wylogowanie wszędzie, również na tym urządzeniu.",
+    "confirmOneTitle": "Wylogować to urządzenie?",
+    "confirmOneDescription": "To urządzenie będzie musiało zalogować się ponownie, aby uzyskać dostęp do portalu.",
+    "confirmCurrentDescription": "Zostaniesz wylogowany z tego urządzenia i przeniesiony do ekranu logowania.",
+    "method": {
+      "otp": "Kod e-mail",
+      "link": "Udostępniony link"
+    }
+  },
+  "home": {
+    "greeting": "Cześć {{name}}",
+    "needsDecisionTitle": "Wymaga Twojej decyzji",
+    "waitingOnOthersTitle": "Oczekuje na Twój zespół",
+    "partialLoadError": "Nie udało się wczytać części elementów.",
+    "caughtUpTitle": "Wszystko na bieżąco",
+    "caughtUpBody": "Nic nie wymaga teraz Twojej decyzji.",
+    "caughtUpBodyReadOnly": "Nic teraz na Ciebie nie czeka.",
+    "invoiceBalanceSubtitle": "Saldo niezapłaconych faktur",
+    "waitingForApprover": "Oczekuje na {{name}}",
+    "percentDone": "{{percent}}% ukończono",
+    "openItemsCount": "{{count}} otwartych",
+    "badge": {
+      "approval": "Akceptuj",
+      "awaitingApproval": "Oczekuje na akceptację",
+      "reply": "Odpowiedz",
+      "unread": "Nieprzeczytane",
+      "invoiceDue": "Do zapłaty"
+    },
+    "install": {
+      "title": "Dodaj do ekranu głównego",
+      "bannerBody": "Otwieraj jak aplikację prosto z ekranu głównego.",
+      "addButton": "Dodaj",
+      "dismiss": "Zamknij baner instalacji",
+      "sheetTitle": "Dodaj {{workspace}} do ekranu głównego",
+      "installButton": "Zainstaluj aplikację",
+      "iosIntro": "W Safari na iPhonie:",
+      "iosStep1": "Dotknij przycisku Udostępnij.",
+      "iosStep2": "Wybierz Do ekranu początkowego.",
+      "iosStep3": "Dotknij Dodaj.",
+      "otherIntro": "Z menu przeglądarki:",
+      "otherStep1": "Otwórz menu przeglądarki.",
+      "otherStep2": "Wybierz Zainstaluj aplikację lub Dodaj do ekranu głównego.",
+      "otherStep3": "Potwierdź, aby dodać skrót."
+    }
   }
 }

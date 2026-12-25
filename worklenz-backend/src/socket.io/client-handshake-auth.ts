@@ -1,5 +1,6 @@
 import db from "../config/db";
 import { loadClientSubject } from "../services/client-portal-v2/subject";
+import { isTokenSessionLive } from "../services/client-portal-v2/sessions.service";
 import TokenService from "../services/token-service";
 
 /**
@@ -31,5 +32,6 @@ export async function isValidClientHandshakeToken(token: unknown): Promise<boole
     teamId: payload.organizationId,
     requirePortalAccess: true,
   });
-  return !!subject?.contactId;
+  if (!subject?.contactId) return false;
+  return isTokenSessionLive(db, payload);
 }

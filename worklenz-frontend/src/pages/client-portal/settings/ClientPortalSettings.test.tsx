@@ -1,6 +1,6 @@
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 vi.mock('react-i18next', () => ({
@@ -115,7 +115,27 @@ const v2Defaults = {
     change_request_update: true,
     access_changes: true,
   },
-  team_email_events: { client_comment: true, approval_decision: true, change_request: true, client_file_upload: false },
+  client_whatsapp_events: {
+    approval_request: true,
+    comment_or_reply: false,
+    file_shared: false,
+    milestone_change: false,
+    project_update: false,
+    change_request_update: false,
+    access_changes: true,
+  },
+  team_email_events: {
+    client_comment: true,
+    approval_decision: true,
+    change_request: true,
+    client_file_upload: false,
+    payment_submitted: false,
+  },
+  message_templates: {
+    invite: null,
+    approval: null,
+    general: null,
+  },
 };
 
 const legacyBody = {
@@ -125,6 +145,10 @@ const legacyBody = {
   poc_can_remove_users: true,
   visible_project_plan: true,
   invoice_template_style: 'classic',
+  message_templates: { invite: 'stale', approval: null, general: null },
+  client_whatsapp_events: { approval_request: true },
+  client_email_events: { approval_request: true },
+  team_email_events: { client_comment: true },
 };
 
 beforeEach(() => {
@@ -144,7 +168,7 @@ const openSection = async (name: string) => {
 };
 
 describe('ClientPortalSettings', () => {
-  it('lists the six v2 sections plus the invoice template, in order', async () => {
+  it('lists the eight sections in order', async () => {
     render(<ClientPortalSettings />);
     await screen.findByRole('button', { name: /Company Details/ });
 
@@ -157,7 +181,9 @@ describe('ClientPortalSettings', () => {
       'Invoice Template',
       'Sharing & Visibility',
       'Client Roles',
+      'Sign-in',
       'Notifications',
+      'Message templates',
     ]);
   });
 
@@ -174,6 +200,64 @@ describe('ClientPortalSettings', () => {
     await waitFor(() => expect(state.messageInfo).toHaveBeenCalledWith('Permission change recorded in the audit log.'));
   });
 
+  it('saves both Email and WhatsApp switches and tracks dirty state', async () => {
+    render(<ClientPortalSettings />);
+    await openSection('Notifications');
+
+    expect(screen.queryByRole('button', { name: /Save Changes/ })).not.toBeInTheDocument();
+
+    await userEvent.click(await screen.findByRole('switch', { name: 'Email: File shared' }));
+    await userEvent.click(screen.getByRole('switch', { name: 'WhatsApp: File shared' }));
+    await userEvent.click(screen.getByRole('switch', { name: 'Email: A client sends payment details' }));
+
+    expect(screen.getByRole('button', { name: /Save Changes/ })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Save Changes/ }));
+
+    await waitFor(() =>
+      expect(state.saveV2).toHaveBeenCalledWith({
+        ...v2Defaults,
+        client_email_events: { ...v2Defaults.client_email_events, file_shared: true },
+        client_whatsapp_events: { ...v2Defaults.client_whatsapp_events, file_shared: true },
+        team_email_events: { ...v2Defaults.team_email_events, payment_submitted: true },
+      })
+    );
+    expect(state.updateLegacy).not.toHaveBeenCalled();
+  }, 15000);
+
+  it('tracks dirty state, discards, and saves message template changes', async () => {
+    render(<ClientPortalSettings />);
+    await openSection('Message templates');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit Portal invite' }));
+    const editor = screen.getByRole('textbox', { name: 'Message' });
+    fireEvent.change(editor, { target: { value: 'Custom invite message' } });
+    await userEvent.click(screen.getByRole('button', { name: 'Save template' }));
+
+    expect(screen.getByRole('button', { name: /Save Changes/ })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Cancel/ }));
+    expect(screen.queryByRole('button', { name: /Save Changes/ })).not.toBeInTheDocument();
+    expect(
+      screen.getByText('Hi {first_name}, here is your link to the {workspace} client portal: {link}')
+    ).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Edit General message' }));
+    const generalEditor = screen.getByRole('textbox', { name: 'Message' });
+    fireEvent.change(generalEditor, { target: { value: 'Updated general note' } });
+    await userEvent.click(screen.getByRole('button', { name: 'Save template' }));
+    await userEvent.click(screen.getByRole('button', { name: /Save Changes/ }));
+
+    await waitFor(() =>
+      expect(state.saveV2).toHaveBeenCalledWith({
+        ...v2Defaults,
+        message_templates: {
+          ...v2Defaults.message_templates,
+          general: 'Updated general note',
+        },
+      })
+    );
+    expect(state.updateLegacy).not.toHaveBeenCalled();
+  }, 15000);
+
   it('never sends the v2-owned fields through the older company and branding save', async () => {
     render(<ClientPortalSettings />);
     await screen.findByRole('button', { name: /Company Details/ });
@@ -187,19 +271,27 @@ describe('ClientPortalSettings', () => {
     expect(payload).not.toHaveProperty('visible_invoices');
     expect(payload).not.toHaveProperty('poc_can_add_users');
     expect(payload).not.toHaveProperty('poc_can_remove_users');
+    expect(payload).not.toHaveProperty('message_templates');
+    expect(payload).not.toHaveProperty('client_whatsapp_events');
+    expect(payload).not.toHaveProperty('client_email_events');
+    expect(payload).not.toHaveProperty('team_email_events');
     expect(state.saveV2).not.toHaveBeenCalled();
     await waitFor(() => expect(state.messageSuccess).toHaveBeenCalledTimes(1));
     expect(state.messageSuccess).toHaveBeenCalledWith('Settings saved successfully');
   });
 
-  it('has no sign-in configuration: clients always sign in with an emailed code', async () => {
+  it('has an information-only Sign-in section with no controls', async () => {
     render(<ClientPortalSettings />);
-    await openSection('Client Roles');
+    await openSection('Sign-in');
 
     expect(await screen.findByText('How clients sign in')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Authentication/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole('switch', { name: /sign-in/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     expect(screen.getByText(/There are no passwords/)).toBeInTheDocument();
+    expect(screen.getByText(/24 hours/)).toBeInTheDocument();
+    expect(screen.getByText(/30 days from last use/)).toBeInTheDocument();
+    expect(screen.getByText(/Payments and account changes from a shared link need an email code/)).toBeInTheDocument();
   });
 
   it('discards unsaved changes on Cancel', async () => {

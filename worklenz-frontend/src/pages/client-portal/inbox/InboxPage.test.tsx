@@ -84,6 +84,13 @@ vi.mock('../discussions/NewDiscussionModal', () => ({
     </button>
   ),
 }));
+vi.mock('../share/NudgeBar', () => ({
+  NudgeBar: ({ targetType, targetId }: { targetType: string; targetId: string }) => (
+    <div>
+      nudge bar {targetType} {targetId}
+    </div>
+  ),
+}));
 
 import type { InboxItem } from '@/types/client-portal/v2/inbox';
 import InboxPage from './InboxPage';
@@ -277,5 +284,26 @@ describe('InboxPage', () => {
     renderPage();
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(state.refetch).toHaveBeenCalled();
+  });
+
+  it('shows the nudge marker on list rows and the nudge bar for client-waiting items', () => {
+    state.items = [
+      makeItem({
+        id: 'a-1',
+        type: 'approval',
+        side: 'client',
+        reason: 'awaiting_decision',
+        title: 'Homepage design',
+        last_nudge: {
+          at: new Date().toISOString(),
+          by_name: 'Sam',
+          channel: 'whatsapp',
+          contact_name: 'Ada',
+        },
+      }),
+    ];
+    renderPage('?item=approval:a-1');
+    expect(screen.getByText('Nudged today by Sam')).toBeInTheDocument();
+    expect(screen.getByText('nudge bar approval a-1')).toBeInTheDocument();
   });
 });

@@ -17,7 +17,7 @@ type LinkMode = 'existing' | 'freeform';
 
 /**
  * Request approval. A project that has the portal on, an item the client can see (an exact file
- * version is recorded) or a free-form item, and an Active Client Admin on the project to decide.
+ * version is recorded) or a free-form item, and an eligible approver to decide.
  * "Save draft" keeps it invisible to the client; "Send for approval" notifies the approver.
  */
 export const CreateApprovalModal = () => {

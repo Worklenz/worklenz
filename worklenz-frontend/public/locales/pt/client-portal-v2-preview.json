@@ -23,7 +23,7 @@
     "project": "Projeto",
     "refNo": "ID",
     "requestedOn": "Data da solicitação",
-    "roleBanner": "Como {{role}} você pode ver as aprovações, mas não decidí-las. Somente um administrador do cliente pode aprovar.",
+    "roleBanner": "Pode ver as aprovações aqui, mas não tem permissão para decidir sobre elas.",
     "searchPlaceholder": "Pesquise por aprovação, projeto ou item vinculado…",
     "status": "Status",
     "statusApproved": "Aprovado",
@@ -33,7 +33,9 @@
     "subtitle": "Itens que sua equipe precisa que você aprove e as decisões já tomadas.",
     "title": "Aprovações",
     "viewFilter": "Mostrar aprovações",
-    "viewOnly": "Veja só para você"
+    "viewOnly": "Veja só para você",
+    "viewOnlyBanner": "Pode ver as aprovações aqui, mas não tem permissão para decidir sobre elas.",
+    "actions": "Ações"
   },
   "can": {
     "allowed": "Permitido",
@@ -48,7 +50,8 @@
     "manageUsersOff": "Gerenciar usuários da organização (atualmente desativado em Configurações)",
     "submitChangeRequest": "Envie e siga solicitações de mudança",
     "upload": "Fazer upload de arquivos (onde o projeto permitir)",
-    "view": "Visualize projetos atribuídos, marcos, tarefas e arquivos visíveis ao cliente"
+    "view": "Visualize projetos atribuídos, marcos, tarefas e arquivos visíveis ao cliente",
+    "viewBilling": "Ver orçamentos, faturas e valores"
   },
   "changeRequests": {
     "crNo": "ID",
@@ -84,7 +87,8 @@
     "statusSubmitted": "Enviado",
     "statusUnderReview": "Em revisão",
     "subtitle": "Peça uma mudança no escopo, recursos ou resultados e siga a resposta.",
-    "title": "Solicitações de mudança"
+    "title": "Solicitações de mudança",
+    "requestsTitle": "Pedidos"
   },
   "client": "Client",
   "clientUser": "Usuário cliente",
@@ -105,10 +109,10 @@
     "noChartData": "Nada para mapear ainda.",
     "noProjects": "Nenhum projeto foi atribuído a este usuário. Eles veem um estado vazio amigável, nunca seu espaço de trabalho.",
     "noUpcoming": "Nenhum marco futuro é compartilhado com você.",
-    "noWidgets": "A visão geral deste usuário não possui widgets.",
-    "nothingForYou": "Nada precisa de sua ação. Somente um administrador de cliente pode aprovar itens.",
+    "noWidgets": "A página inicial deste utilizador não tem widgets.",
+    "nothingForYou": "Nada precisa da sua ação neste momento.",
     "nothingToDo": "Nada precisa da ação deste usuário.",
-    "nothingToDoViewer": "Nada precisa da ação deste usuário. Somente administradores de clientes podem aprovar.",
+    "nothingToDoViewer": "Nada precisa da ação deste utilizador.",
     "nothingWaiting": "Nada esperando",
     "openItems": "Itens abertos por projeto",
     "openItemsLabel": "Aprovações abertas/solicitações de mudança",
@@ -126,7 +130,17 @@
     "waitingOnOthers": "ESPERANDO OUTRA PESSOA",
     "waitingOnYou": "Esperando por você",
     "welcomeBack": "Bem-vindo de volta, {{name}}. Aqui é onde estão seus projetos.",
-    "yourProjects": "Seus projetos"
+    "yourProjects": "Seus projetos",
+    "hello": "Olá {{name}}",
+    "greetingMeta": "{{org}} com {{workspace}} · {{count}} a aguardar decisão.",
+    "needsDecision": "Precisa da sua decisão",
+    "noDecisions": "Nada precisa da sua decisão neste momento.",
+    "approvalEyebrow": "APROVAÇÃO · {{project}}",
+    "approvalSentBy": "Enviado por {{sender}} em {{date}}",
+    "approveAction": "Aprovar",
+    "requestChangesAction": "Pedir alterações",
+    "viewDetailsAction": "Ver detalhes",
+    "viewOnly": "Apenas leitura"
   },
   "description": "Uma visualização somente leitura do que um usuário cliente vê, criada a partir das mesmas regras de visibilidade que o portal impõe.",
   "discussions": {
@@ -156,7 +170,9 @@
       "task": "Tarefa"
     },
     "typeFilter": "Filtrar por tipo",
-    "unread": "Não lidas"
+    "unread": "Não lidas",
+    "messagesTitle": "Mensagens",
+    "backMessages": "← Mensagens"
   },
   "due": {
     "inDays": "Vencimento em {{count}} dias",
@@ -182,9 +198,9 @@
   },
   "nav": {
     "approvals": "Aprovações",
-    "changeRequests": "Alteração necessária.",
-    "dashboard": "Overview",
-    "discussions": "Discussões",
+    "changeRequests": "Pedidos",
+    "dashboard": "Início",
+    "discussions": "Mensagens",
     "label": "Navegação do portal",
     "poweredBy": "Desenvolvido por Worklenz",
     "projects": "Projetos"
@@ -274,5 +290,16 @@
   "userOption": "{{name}} · {{role}}",
   "userOptionPending": "{{name}} · {{role}} · Convite pendente",
   "usersFailed": "Os usuários do cliente não puderam ser carregados.",
-  "openPortal": "Open the client portal"
+  "openPortal": "Open the client portal",
+  "editBranding": "Editar marca",
+  "previewOnlyAction": "Apenas pré-visualização. Nada é enviado.",
+  "flag": {
+    "canApprove": "Pode aprovar",
+    "seesBilling": "Vê faturação"
+  },
+  "viewport": {
+    "label": "Largura da pré-visualização",
+    "desktop": "Computador",
+    "phone": "Telemóvel"
+  }
 }

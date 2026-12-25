@@ -51,6 +51,8 @@ router.post("/client-users/:userId/reactivate", safeControllerFunction(PortalAcc
 router.post("/client-users/:userId/restore-account", safeControllerFunction(PortalAccessController.restoreAccount));
 router.delete("/client-users/:userId", safeControllerFunction(PortalAccessController.remove));
 router.post("/add-client", safeControllerFunction(PortalAccessController.addClient));
+router.get("/share-links/recipients", safeControllerFunction(PortalAccessController.shareRecipients));
+router.post("/share-links", safeControllerFunction(PortalAccessController.shareLink));
 
 // ── Portal Projects ──
 router.get("/projects", safeControllerFunction(PortalProjectsController.list));

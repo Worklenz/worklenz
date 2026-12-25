@@ -1,7 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSearchParams } from 'react-router-dom';
-import { CheckOutlined, LockOutlined, MinusOutlined, PlusOutlined, UserAddOutlined } from '@ant-design/icons';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  BgColorsOutlined,
+  CheckOutlined,
+  DesktopOutlined,
+  LockOutlined,
+  MinusOutlined,
+  MobileOutlined,
+  PlusOutlined,
+  UserAddOutlined,
+} from '@ant-design/icons';
 import {
   Alert,
   Button,
@@ -9,8 +18,10 @@ import {
   ConfigProvider,
   Empty,
   Flex,
+  Segmented,
   Select,
   Typography,
+  message,
   theme,
 } from '@/shared/antd-imports';
 import { profileSettingsApiService } from '@/api/settings/profile/profile-settings.api.service';
@@ -33,12 +44,16 @@ import { PortalLoader } from '@/components/client-portal/v2';
 import { PortalPreviewShell, type PreviewTab } from './PortalPreviewShell';
 import { decodeHtmlEntities } from '@/utils/html-entities';
 
-const CAPABILITY_ROWS: { capability: ClientCapability; key: string; defaultValue: string }[] = [
+type PreviewCapabilityKey = ClientCapability | 'view_billing';
+type PreviewViewport = 'desktop' | 'phone';
+
+const CAPABILITY_ROWS: { capability: PreviewCapabilityKey; key: string; defaultValue: string }[] = [
   { capability: 'view', key: 'capability.view', defaultValue: 'View assigned projects, milestones, client-visible tasks and files' },
   { capability: 'comment', key: 'capability.comment', defaultValue: 'Comment and reply in client-visible discussions' },
   { capability: 'upload', key: 'capability.upload', defaultValue: 'Upload files (where the project allows it)' },
   { capability: 'submit_change_request', key: 'capability.submitChangeRequest', defaultValue: 'Submit and follow change requests' },
   { capability: 'approve', key: 'capability.approve', defaultValue: 'Approve items or request changes' },
+  { capability: 'view_billing', key: 'capability.viewBilling', defaultValue: 'See quotes, invoices and amounts' },
   { capability: 'manage_users', key: 'capability.manageUsers', defaultValue: 'Manage users in their own organization' },
 ];
 
@@ -71,6 +86,7 @@ const ClientPortalPreviewPage = () => {
   const { t: tShared } = useTranslation('client-portal-v2');
   const dispatch = useAppDispatch();
   const { token } = theme.useToken();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const projectParam = searchParams.get('project');
   // Coming from a client: only that client's people may be picked by default.
@@ -81,6 +97,7 @@ const ClientPortalPreviewPage = () => {
   const [clientId, setClientId] = useState<string | null>(null);
   const [tab, setTab] = useState<PreviewTab>(projectParam ? 'projects' : 'dashboard');
   const [openProjectId, setOpenProjectId] = useState<string | null>(projectParam);
+  const [viewport, setViewport] = useState<PreviewViewport>('desktop');
 
   const usersQuery = useGetPreviewUsersQuery();
   const previewUsers = usersQuery.data?.body;
@@ -136,6 +153,12 @@ const ClientPortalPreviewPage = () => {
           })}
         </Typography.Text>
       </div>
+      <Button
+        icon={<BgColorsOutlined aria-hidden />}
+        onClick={() => navigate('/worklenz/client-portal/settings?section=branding')}
+      >
+        {t('editBranding', { defaultValue: 'Edit branding' })}
+      </Button>
     </Flex>
   );
 
@@ -203,6 +226,13 @@ const ClientPortalPreviewPage = () => {
   const roleLabel = (role: ClientRole) => tShared(ROLE_LABEL_COPY[role].key, { defaultValue: ROLE_LABEL_COPY[role].defaultValue });
   const role = preview?.user.role ?? selectedUser?.role;
   const can = preview?.role?.can;
+  // Always follow the effective flags from the user payload, never the role alone.
+  const canApprove = preview ? preview.user.can_approve === true : selectedUser?.can_approve === true;
+  const seesBilling = preview ? preview.user.sees_billing === true : selectedUser?.sees_billing === true;
+
+  const notifyPreviewOnly = () => {
+    message.info(t('previewOnlyAction', { defaultValue: 'Preview only. Nothing is sent.' }));
+  };
 
   const frameBody = () => {
     if (clientParam && !selectedId && !accessQuery.isLoading) {
@@ -236,18 +266,30 @@ const ClientPortalPreviewPage = () => {
             approvals={preview.approvals}
             projects={preview.projects}
             role={role}
-            canApprove={can?.approve === true}
+            canApprove={canApprove}
+            onPreviewAction={notifyPreviewOnly}
           />
         );
       case 'change-requests':
-        return <PreviewChangeRequests requests={preview.change_requests} projects={preview.projects} />;
+        return (
+          <PreviewChangeRequests
+            requests={preview.change_requests}
+            projects={preview.projects}
+            seesBilling={seesBilling}
+          />
+        );
       default:
         return (
           <PreviewDashboard
             dashboard={preview.dashboard}
             layout={preview.dashboard_layout}
-            canApprove={can?.approve === true}
+            approvals={preview.approvals}
+            canApprove={canApprove}
+            seesBilling={seesBilling}
             firstName={preview.user.name.trim().split(/\s+/)[0] ?? ''}
+            organizationName={selectedUser?.organization_name ? decodeHtmlEntities(selectedUser.organization_name) : ''}
+            portalTitle={portalTitle}
+            onPreviewAction={notifyPreviewOnly}
           />
         );
     }
@@ -308,15 +350,40 @@ const ClientPortalPreviewPage = () => {
           }))}
         />
         {role && <RoleTag role={role} />}
+        {canApprove && <StatusTag tone="green">{t('flag.canApprove', { defaultValue: 'Can approve' })}</StatusTag>}
+        {seesBilling && <StatusTag tone="blue">{t('flag.seesBilling', { defaultValue: 'Sees billing' })}</StatusTag>}
         {selectedUser?.status === 'invited' && (
           <StatusTag tone="orange">{t('pendingInvite', { defaultValue: 'Pending invite' })}</StatusTag>
         )}
+        <Segmented<PreviewViewport>
+          value={viewport}
+          onChange={setViewport}
+          style={{ marginInlineStart: 'auto' }}
+          aria-label={t('viewport.label', { defaultValue: 'Preview width' })}
+          options={[
+            {
+              value: 'desktop',
+              icon: <DesktopOutlined aria-hidden />,
+              label: t('viewport.desktop', { defaultValue: 'Desktop' }),
+            },
+            {
+              value: 'phone',
+              icon: <MobileOutlined aria-hidden />,
+              label: t('viewport.phone', { defaultValue: 'Phone' }),
+            },
+          ]}
+        />
       </Flex>
 
       <Flex gap={20} align="flex-start" wrap="wrap">
         <div
+          data-testid="preview-frame-container"
+          data-viewport={viewport}
           style={{
-            flex: '3 1 520px',
+            flex: viewport === 'phone' ? '0 0 auto' : '3 1 520px',
+            width: viewport === 'phone' ? 375 : undefined,
+            maxWidth: '100%',
+            margin: viewport === 'phone' ? '0 auto' : undefined,
             minWidth: 0,
             border: `2px solid ${token.colorBorderSecondary}`,
             borderRadius: 12,
@@ -360,6 +427,7 @@ const ClientPortalPreviewPage = () => {
               showPoweredBy={branding?.show_powered_by !== false}
               activeTab={tab}
               onTabChange={onTabChange}
+              isPhone={viewport === 'phone'}
             >
               {frameBody()}
             </PortalPreviewShell>
@@ -403,7 +471,12 @@ const ClientPortalPreviewPage = () => {
             }
           >
             {CAPABILITY_ROWS.map(row => {
-              const allowed = can?.[row.capability] === true;
+              const allowed =
+                row.capability === 'approve'
+                  ? canApprove
+                  : row.capability === 'view_billing'
+                    ? seesBilling
+                    : can?.[row.capability] === true;
               const manageUsersOff = row.capability === 'manage_users' && allowed && preview?.manage_users_enabled === false;
               return (
                 <Flex key={row.capability} gap={8} style={{ fontSize: 12, padding: '4px 0', opacity: allowed ? 1 : 0.5 }}>

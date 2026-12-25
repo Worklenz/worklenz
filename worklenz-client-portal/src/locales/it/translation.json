@@ -28,7 +28,8 @@
     "linkUnavailable": "Il tuo accesso non è disponibile al momento. Contatta il tuo team di progetto.",
     "requestFailed": "Non è stato possibile inviare un codice. Per favore riprova tra poco.",
     "tooManyRequests": "Troppi tentativi. Attendi qualche minuto e riprova.",
-    "returnToBanner": "Accedi per aprire l'elemento dalla tua email."
+    "returnToBanner": "Accedi per aprire l'elemento dalla tua email.",
+    "sessionEndedBanner": "La sessione è terminata. Accedi di nuovo per continuare."
   },
   "services": {
     "title": "Servizi",
@@ -51,23 +52,26 @@
     "contactForPrice": "Contattare per il prezzo"
   },
   "navigation": {
-    "dashboard": "Panoramica",
+    "dashboard": "Home",
     "services": "Servizi",
     "requests": "Richieste",
     "projects": "Progetti",
     "invoices": "Fatture",
     "chats": "Chat",
     "settings": "Impostazioni",
-    "account": "Conto",
+    "account": "Account",
     "approvals": "Approvazioni",
-    "changeRequests": "Modifica richiesta",
-    "discussions": "Discussioni",
+    "changeRequests": "Richieste",
+    "discussions": "Messaggi",
     "label": "Navigazione principale",
     "notifications": "Notifiche",
     "open": "Apri il menu",
     "title": "Menù",
     "expand": "Espandi la barra laterale",
-    "collapse": "Comprimi la barra laterale"
+    "collapse": "Comprimi la barra laterale",
+    "more": "Altro",
+    "moreMenuLabel": "Altra navigazione",
+    "installApp": "Installa app"
   },
   "user": {
     "profile": "Profilo",
@@ -151,7 +155,7 @@
     "worklenz_account_found_message": "Questa email è già registrata con un account Worklenz. Utilizza la password del tuo account Worklenz esistente per iscriverti al portale clienti."
   },
   "dashboard": {
-    "title": "Panoramica",
+    "title": "Home",
     "welcome": "Benvenuto nella panoramica del tuo portale clienti",
     "loading": "Caricamento panoramica...",
     "error": "Errore",
@@ -189,7 +193,7 @@
     "noProjects": "Nessun progetto è ancora condiviso con te",
     "noProjectsHelp": "Quando il tuo contatto di progetto ti assegna a un progetto, appare qui. Fino ad allora non viene mostrato nulla del loro spazio di lavoro.",
     "noUpcoming": "Nessun traguardo imminente è condiviso con te.",
-    "nothingForYou": "Niente ha bisogno della tua azione. Solo un amministratore cliente può approvare gli elementi.",
+    "nothingForYou": "Al momento non è richiesta alcuna azione da parte tua.",
     "nothingWaiting": "Niente in attesa",
     "pendingActions": "Azioni in sospeso",
     "recentActivity": "Attività recente",
@@ -431,7 +435,11 @@
     "noInvoicesDescription": "Le tue fatture verranno visualizzate qui quando disponibili",
     "errorLoading": "Errore durante il caricamento delle fatture",
     "errorLoadingDescription": "Impossibile caricare le fatture. Per favore riprova.",
-    "showingRange": "{{start}}-{{end}} di {{total}} fatture"
+    "showingRange": "{{start}}-{{end}} di {{total}} fatture",
+    "submitPaymentProof": "Invia prova di pagamento",
+    "downloadInvoice": "Scarica fattura",
+    "errorLoadingDetails": "Impossibile caricare i dettagli della fattura",
+    "errorLoadingDetailsDescription": "Impossibile caricare i dettagli della fattura. Riprova più tardi."
   },
   "chats": {
     "title": "Chat",
@@ -598,7 +606,8 @@
     "yes": "Sì",
     "no": "No",
     "done": "Fatto",
-    "noDate": "—"
+    "noDate": "—",
+    "retry": "Riprova"
   },
   "fileUploader": {
     "uploadFiles": "Carica file",
@@ -729,12 +738,13 @@
       "you": "Tu",
       "yourRole": "Il tuo ruolo: {{role}}"
     },
-    "subtitle": "La tua organizzazione e il modo in cui ricevi le notifiche.",
+    "subtitle": "Gestisci i dispositivi connessi e apri le preferenze del tuo account.",
     "tabs": {
       "notifications": "Notifiche",
       "organization": "Organizzazione"
     },
-    "title": "Conto"
+    "title": "Account",
+    "preferencesTitle": "Preferenze"
   },
   "approvals": {
     "alreadyRecorded": "Una decisione era già stata registrata per questa approvazione.",
@@ -746,7 +756,7 @@
     "awaitingTab": "In attesa di approvazione",
     "backToApprovals": "Torniamo alle approvazioni",
     "cannotNotApprover": "Solo a {{name}} è stato chiesto di decidere questa approvazione. Puoi seguire qui.",
-    "cannotRole": "Come {{role}} puoi visualizzare questa approvazione ma non deciderla. Solo un amministratore cliente può approvare.",
+    "cannotRole": "Come {{role}} puoi visualizzare questa approvazione, ma non hai il permesso di deciderla.",
     "changesBy": "Modifiche richieste da {{name}}",
     "changesNoComment": "Richiedi modifiche senza commento",
     "changesToast": "Modifiche richieste. Il tuo team viene avvisato e invierà una nuova revisione.",
@@ -788,7 +798,7 @@
     "requestedBy": "Richiesto da {{name}}",
     "review": "Recensione",
     "revision": "Revisione {{count}}",
-    "roleBanner": "Come {{role}} puoi vedere le approvazioni ma non deciderle. Solo un amministratore cliente può approvare.",
+    "roleBanner": "Come {{role}} puoi vedere le approvazioni, ma non hai il permesso di deciderle.",
     "status": "Stato",
     "subtitle": "Elementi che il tuo team deve approvare e le decisioni già prese.",
     "title": "Approvazioni",
@@ -933,7 +943,7 @@
     "notReactedTooltip": "Fai clic per reagire con {{emoji}}",
     "reactFailed": "Impossibile aggiornare la reazione",
     "team": "Squadra",
-    "title": "Discussioni",
+    "title": "Messaggi",
     "unread": "Non letto",
     "messagePlaceholder": "Scrivi il tuo messaggio...",
     "all": "Tutto",
@@ -1185,5 +1195,90 @@
     "linkApply": "Applicare",
     "mentionList": "Persone che puoi menzionare",
     "mentionNoMatch": "Nessuna persona corrispondente"
+  },
+  "goLink": {
+    "loading": "Verifica del link in corso...",
+    "readyTitle": "Condiviso da {{workspace}}",
+    "deviceNote": "Questo dispositivo resta connesso per 30 giorni. Puoi disconnetterlo in qualsiasi momento da Account.",
+    "continueAs": "Continua come {{name}}",
+    "fallbackName": "te",
+    "fallbackWorkspace": "il tuo team di progetto",
+    "signInRequiredTitle": "Codice monouso richiesto",
+    "signInRequiredDescription": "Il tuo primo accesso a {{workspace}} richiede un codice monouso via email. Dopo l'accesso andrai direttamente a questo elemento.",
+    "signInButton": "Accedi con codice email",
+    "expiredTitle": "Questo link è scaduto",
+    "expiredDescription": "Potrebbe essere stato usato, sostituito o revocato. Accedi con la tua email o chiedi un nuovo link al tuo team.",
+    "goToSignIn": "Vai all'accesso",
+    "rateLimitedTitle": "Troppi tentativi",
+    "rateLimitedDescription": "Troppi tentativi. Attendi un momento e riprova.",
+    "errorTitle": "Impossibile aprire questo link",
+    "errorDescription": "Si è verificato un problema di rete durante la verifica del link. Riprova.",
+    "consumeError": "Non siamo riusciti ad accedere. Riprova."
+  },
+  "stepUp": {
+    "title": "Verifica la tua identità",
+    "description": "Questa azione richiede un codice monouso via email perché hai effettuato l'accesso da un link condiviso. Continua per accedere con un codice email e tornare a questa pagina.",
+    "continue": "Continua",
+    "cancel": "Annulla"
+  },
+  "devices": {
+    "title": "Dispositivi connessi",
+    "subtitle": "I dispositivi restano connessi per 30 giorni dall'ultimo utilizzo. Disconnetti i dispositivi che non riconosci.",
+    "signOutAll": "Disconnetti tutti i dispositivi",
+    "signOut": "Disconnetti",
+    "signOutAria": "Disconnetti {{device}}",
+    "thisDevice": "Questo dispositivo",
+    "lastUsed": "Ultimo utilizzo {{date}}",
+    "loadError": "Impossibile caricare i dispositivi connessi.",
+    "empty": "Nessun dispositivo attivo trovato.",
+    "signedOutOne": "Dispositivo disconnesso.",
+    "signedOutAll": "Disconnesso da tutti i dispositivi.",
+    "signOutFailed": "Impossibile disconnettere questo dispositivo. Riprova.",
+    "signOutAllFailed": "Impossibile disconnettere tutti i dispositivi. Riprova.",
+    "confirmAllTitle": "Disconnettere tutti i dispositivi?",
+    "confirmAllDescription": "Questo ti disconnetterà ovunque, incluso questo dispositivo.",
+    "confirmOneTitle": "Disconnettere questo dispositivo?",
+    "confirmOneDescription": "Questo dispositivo dovrà accedere di nuovo per usare il portale.",
+    "confirmCurrentDescription": "Verrai disconnesso da questo dispositivo e riportato alla pagina di accesso.",
+    "method": {
+      "otp": "Codice email",
+      "link": "Link condiviso"
+    }
+  },
+  "home": {
+    "greeting": "Ciao {{name}}",
+    "needsDecisionTitle": "Richiede la tua decisione",
+    "waitingOnOthersTitle": "In attesa del tuo team",
+    "partialLoadError": "Impossibile caricare alcuni elementi.",
+    "caughtUpTitle": "Sei in pari con tutto",
+    "caughtUpBody": "Al momento nulla richiede la tua decisione.",
+    "caughtUpBodyReadOnly": "Al momento non ci sono elementi in attesa per te.",
+    "invoiceBalanceSubtitle": "Saldo fatture non pagate",
+    "waitingForApprover": "In attesa di {{name}}",
+    "percentDone": "{{percent}}% completato",
+    "openItemsCount": "{{count}} aperti",
+    "badge": {
+      "approval": "Approva",
+      "awaitingApproval": "In attesa di approvazione",
+      "reply": "Rispondi",
+      "unread": "Non letto",
+      "invoiceDue": "Scaduta"
+    },
+    "install": {
+      "title": "Aggiungi alla schermata Home",
+      "bannerBody": "Aprilo come un’app, direttamente dalla schermata Home.",
+      "addButton": "Aggiungi",
+      "dismiss": "Chiudi avviso di installazione",
+      "sheetTitle": "Aggiungi {{workspace}} alla schermata Home",
+      "installButton": "Installa app",
+      "iosIntro": "Su Safari per iPhone:",
+      "iosStep1": "Tocca il pulsante Condividi.",
+      "iosStep2": "Scegli Aggiungi alla schermata Home.",
+      "iosStep3": "Tocca Aggiungi.",
+      "otherIntro": "Dal menu del browser:",
+      "otherStep1": "Apri il menu del browser.",
+      "otherStep2": "Scegli Installa app o Aggiungi alla schermata Home.",
+      "otherStep3": "Conferma per aggiungere il collegamento."
+    }
   }
 }

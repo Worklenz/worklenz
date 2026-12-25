@@ -11,7 +11,7 @@ import ClientPortalSettingsController from "../../controllers/client-portal/clie
 import ClientPortalProfileController from "../../controllers/client-portal/client-portal-profile-controller";
 import ClientPortalAttachmentController from "../../controllers/client-portal-attachment-controller";
 import safeControllerFunction from "../../shared/safe-controller-function";
-import { authenticateClient, requireClientPermission } from "../../middlewares/client-auth-middleware";
+import { authenticateClient, requireClientPermission, requireEmailCodeSession } from "../../middlewares/client-auth-middleware";
 import { requireFeatureForOrganization } from "../../shared/entitlements/gates";
 import { requireClientCapability, requireClientSubject } from "../../middlewares/client-subject-middleware";
 import { requireInvoicesVisible } from "../../middlewares/client-invoices-visible-middleware";
@@ -21,6 +21,8 @@ import clientPortalV2ClientRouter from "./client-portal-v2-client-router";
 import phoneNumberValidator from "../../middlewares/validators/phone-number-validator";
 import {
   clientSignInRequestLimiter,
+  clientLinkConsumeLimiter,
+  clientLinkInspectLimiter,
   clientSignInVerifyLimiter,
   clientTokenLimiter,
 } from "../../middlewares/client-sign-in-rate-limiter";
@@ -67,6 +69,8 @@ router.get("/invitation/validate", safeControllerFunction(ClientPortalAuthContro
 router.get("/invitation/validate/:slug", safeControllerFunction(ClientPortalAuthController.validateInvitationBySlug));
 router.post("/auth/otp/request", clientSignInRequestLimiter, ClientSignInController.requestCode);
 router.post("/auth/otp/verify", clientSignInVerifyLimiter, ClientSignInController.verifyCode);
+router.post("/auth/link/inspect", clientLinkInspectLimiter, ClientSignInController.inspectLink);
+router.post("/auth/link/consume", clientLinkConsumeLimiter, ClientSignInController.consumeLink);
 router.post("/auth/refresh", clientTokenLimiter, safeControllerFunction(ClientPortalAuthController.refreshClientToken));
 router.post("/invitation/accept", signInChanged);
 router.post("/auth/login", signInChanged);
@@ -83,10 +87,15 @@ router.use(authenticateClient);
 // one that does have a plan, and couldn't even log out cleanly.
 router.post("/auth/logout", safeControllerFunction(ClientPortalAuthController.clientLogout));
 router.get("/organizations", safeControllerFunction(ClientPortalAuthController.getClientOrganizations));
-router.post("/organizations/switch", safeControllerFunction(ClientPortalAuthController.switchOrganization));
+router.post("/organizations/switch", requireEmailCodeSession, safeControllerFunction(ClientPortalAuthController.switchOrganization));
+
+// Signed-in devices. Reachable without a plan, like logout.
+router.get("/sessions", ClientSignInController.sessions);
+router.delete("/sessions", ClientSignInController.endAllSessions);
+router.delete("/sessions/:sessionId", ClientSignInController.endSession);
 
 // An invitation link opened while already signed in: joins the portal with no code (same address required).
-router.post("/organizations/accept-invite", ClientSignInController.acceptInvite);
+router.post("/organizations/accept-invite", requireEmailCodeSession, ClientSignInController.acceptInvite);
 
 // Client Portal authorization
 router.use(requireFeatureForOrganization("client_portal"));
@@ -152,14 +161,14 @@ router.get("/tasks/:id", safeControllerFunction(ClientPortalProjectsController.g
 
 // Invoices: only when the operator turned them on for this portal. Creating, editing, deleting, sending and
 // marking invoices paid are the team's actions (they have their own routes); a client can read, download
-// and, as a Client Admin, send payment details for the team to confirm (it does not mark the invoice paid).
+// and, with "Can approve", send payment details for the team to confirm (it does not mark the invoice paid).
 router.use("/invoices", requireInvoicesVisible);
 router.get("/invoices", safeControllerFunction(ClientPortalInvoicesController.getInvoices));
 router.post("/invoices", staffOnly);
 router.get("/invoices/:id", safeControllerFunction(ClientPortalInvoicesController.getInvoiceDetails));
 router.put("/invoices/:id", staffOnly);
 router.delete("/invoices/:id", staffOnly);
-router.post("/invoices/:id/pay", requireClientCapability("approve"), safeControllerFunction(ClientPortalInvoicesController.payInvoice));
+router.post("/invoices/:id/pay", requireEmailCodeSession, requireClientCapability("approve"), safeControllerFunction(ClientPortalInvoicesController.payInvoice));
 router.post("/invoices/:id/send", staffOnly);
 router.post("/invoices/:id/mark-paid", staffOnly);
 router.get("/invoices/:id/download", safeControllerFunction(ClientPortalInvoicesController.downloadInvoice));
@@ -176,7 +185,7 @@ router.get("/organization-settings", safeControllerFunction(ClientPortalSettings
 
 // Profile
 router.get("/profile", safeControllerFunction(ClientPortalProfileController.getClientProfile));
-router.put("/profile", safeControllerFunction(ClientPortalProfileController.updateClientProfile));
+router.put("/profile", requireEmailCodeSession, safeControllerFunction(ClientPortalProfileController.updateClientProfile));
 
 
 // Notifications

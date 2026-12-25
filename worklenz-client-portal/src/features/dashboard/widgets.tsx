@@ -69,10 +69,14 @@ const UpcomingMilestonesTile = ({ data }: { data: ClientDashboardV2 }) => {
 const UnpaidTile = ({ data }: { data: ClientDashboardV2 }) => {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  const { invoicesVisible, can } = useClientAccess();
+  if (!invoicesVisible || !can.viewBilling || data.unpaid_by_currency === undefined) {
+    return null;
+  }
   return (
     <StatTile
       label={t('dashboard.unpaidTile', { defaultValue: 'Unpaid amount' })}
-      value={formatMoneyByCurrency(data.unpaid_by_currency ?? [], i18n.language)}
+      value={formatMoneyByCurrency(data.unpaid_by_currency, i18n.language)}
       onClick={() => navigate('/invoices')}
     />
   );
@@ -115,7 +119,7 @@ const NeedsActionCard = ({ data }: { data: ClientDashboardV2 }) => {
         <Typography.Text type="secondary">
           {can.approve
             ? t('dashboard.allCaughtUp', { defaultValue: 'You are all caught up.' })
-            : t('dashboard.nothingForYou', { defaultValue: 'Nothing needs your action. Only a Client Admin can approve items.' })}
+            : t('dashboard.nothingForYou', { defaultValue: 'Nothing needs your action right now.' })}
         </Typography.Text>
       )}
       {(data.waiting_on_others?.length ?? 0) > 0 && (

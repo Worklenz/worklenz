@@ -1,7 +1,7 @@
 import db from "../../config/db";
 import { ContactServiceError, createContact, findContactByEmail, inviteContact, isValidContactEmail, normalizeContactEmail, withTransaction } from "../client-contacts-service";
 import { recordAuditEvent } from "./audit.service";
-import { clientRoleCan } from "../../shared/client-portal-permissions";
+import { clientCan } from "../../shared/client-portal-permissions";
 import { requireCapability } from "./client-read.service";
 import { assertSubjectProject, projectOpenForPortalSql } from "./scope";
 import { PortalError, badRequest, conflict, forbidden, notFound } from "./errors";
@@ -386,7 +386,7 @@ export async function listProjectMembers(subject: ClientSubject, projectId: stri
     if (row.role === "admin" || assignedIds.has(row.id)) members.push(toDto(row));
     else candidates.push(toDto(row));
   }
-  return { members, candidates: clientRoleCan(subject.role, "manage_users") ? candidates : [] };
+  return { members, candidates: clientCan(subject, "manage_users") ? candidates : [] };
 }
 
 /**

@@ -270,6 +270,9 @@ export interface NewContactInput {
   phone?: string | null;
   jobTitle?: string | null;
   role?: ClientContactRole;
+  /** The two extras. A new person has neither unless they are asked for; a Client Admin always has both. */
+  canApprove?: boolean;
+  seesBilling?: boolean;
 }
 
 /** Inserts a contact. Throws EMAIL_TAKEN if the email already belongs to a contact in the team. */
@@ -289,8 +292,8 @@ export async function createContact(q: Queryable, input: NewContactInput): Promi
   }
 
   const result = await q.query(
-    `INSERT INTO client_contacts (team_id, client_id, name, email, phone, job_title, role)
-     VALUES ($1, $2, $3, $4, $5, $6, $7)
+    `INSERT INTO client_contacts (team_id, client_id, name, email, phone, job_title, role, can_approve, sees_billing)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
      RETURNING id, team_id, client_id, client_user_id, name, email, phone, job_title, role, disabled_at`,
     [
       input.teamId,
@@ -300,6 +303,9 @@ export async function createContact(q: Queryable, input: NewContactInput): Promi
       input.phone?.trim() ? input.phone.trim().slice(0, 50) : null,
       input.jobTitle?.trim() ? input.jobTitle.trim().slice(0, 100) : null,
       input.role ?? "member",
+      input.canApprove === true && input.role !== "viewer",
+      // Written out because the column default describes people who existed before the extras.
+      input.role === "admin" || input.seesBilling === true,
     ]
   );
   return result.rows[0];

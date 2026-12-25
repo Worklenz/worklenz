@@ -28,7 +28,8 @@
     "linkUnavailable": "Your access is not available right now. Please contact your project team.",
     "requestFailed": "We could not send a code. Please try again in a moment.",
     "tooManyRequests": "Too many attempts. Please wait a few minutes and try again.",
-    "returnToBanner": "Sign in to open the item from your email."
+    "returnToBanner": "Sign in to open the item from your email.",
+    "sessionEndedBanner": "Your session ended. Sign in again to continue."
   },
   "services": {
     "title": "Services",
@@ -51,7 +52,7 @@
     "contactForPrice": "Contact for price"
   },
   "navigation": {
-    "dashboard": "Overview",
+    "dashboard": "Home",
     "services": "Services",
     "requests": "Requests",
     "projects": "Projects",
@@ -60,14 +61,17 @@
     "settings": "Settings",
     "account": "Account",
     "approvals": "Approvals",
-    "changeRequests": "Change Req.",
-    "discussions": "Discussions",
+    "changeRequests": "Requests",
+    "discussions": "Messages",
     "label": "Main navigation",
     "notifications": "Notifications",
     "open": "Open menu",
     "title": "Menu",
     "expand": "Expand sidebar",
-    "collapse": "Collapse sidebar"
+    "collapse": "Collapse sidebar",
+    "more": "More",
+    "moreMenuLabel": "More navigation",
+    "installApp": "Install app"
   },
   "user": {
     "profile": "Profile",
@@ -151,7 +155,7 @@
     "worklenz_account_found_message": "This email is already registered with a Worklenz account. Please use your existing Worklenz account password to sign up for the client portal."
   },
   "dashboard": {
-    "title": "Overview",
+    "title": "Home",
     "welcome": "Welcome to your client portal overview",
     "loading": "Loading overview...",
     "error": "Error",
@@ -189,7 +193,7 @@
     "noProjects": "No projects are shared with you yet",
     "noProjectsHelp": "When your project contact assigns you to a project, it appears here. Nothing from their workspace is shown until then.",
     "noUpcoming": "No upcoming milestones are shared with you.",
-    "nothingForYou": "Nothing needs your action. Only a Client Admin can approve items.",
+    "nothingForYou": "Nothing needs your action right now.",
     "nothingWaiting": "Nothing waiting",
     "pendingActions": "Pending actions",
     "recentActivity": "Recent activity",
@@ -431,7 +435,11 @@
     "noInvoicesDescription": "Your invoices will appear here when available",
     "errorLoading": "Error loading invoices",
     "errorLoadingDescription": "Failed to load invoices. Please try again.",
-    "showingRange": "{{start}}-{{end}} of {{total}} invoices"
+    "showingRange": "{{start}}-{{end}} of {{total}} invoices",
+    "submitPaymentProof": "Submit Payment Proof",
+    "downloadInvoice": "Download Invoice",
+    "errorLoadingDetails": "Failed to load invoice details",
+    "errorLoadingDetailsDescription": "Failed to load invoice details. Please try again later."
   },
   "chats": {
     "title": "Chats",
@@ -598,7 +606,8 @@
     "yes": "Yes",
     "no": "No",
     "done": "Done",
-    "noDate": "—"
+    "noDate": "—",
+    "retry": "Retry"
   },
   "fileUploader": {
     "uploadFiles": "Upload Files",
@@ -729,12 +738,13 @@
       "you": "You",
       "yourRole": "Your role: {{role}}"
     },
-    "subtitle": "Your organization and how you are notified.",
+    "subtitle": "Manage signed-in devices and jump to your account preferences.",
     "tabs": {
       "notifications": "Notifications",
       "organization": "Organization"
     },
-    "title": "Account"
+    "title": "Account",
+    "preferencesTitle": "Preferences"
   },
   "approvals": {
     "alreadyRecorded": "A decision was already recorded for this approval.",
@@ -746,7 +756,7 @@
     "awaitingTab": "Awaiting approval",
     "backToApprovals": "Back to approvals",
     "cannotNotApprover": "Only {{name}} was asked to decide this approval. You can follow along here.",
-    "cannotRole": "As a {{role}} you can view this approval but not decide it. Only a Client Admin can approve.",
+    "cannotRole": "As a {{role}} you can view this approval but not decide it.",
     "changesBy": "Changes requested by {{name}}",
     "changesNoComment": "Request changes without a comment",
     "changesToast": "Changes requested. Your team is notified and will send a new revision.",
@@ -788,7 +798,7 @@
     "requestedBy": "Requested by {{name}}",
     "review": "Review",
     "revision": "Revision {{count}}",
-    "roleBanner": "As a {{role}} you can see approvals but not decide them. Only a Client Admin can approve.",
+    "roleBanner": "As a {{role}} you can see approvals, but you do not have permission to decide them.",
     "status": "Status",
     "subtitle": "Items your team needs you to approve, and the decisions already made.",
     "title": "Approvals",
@@ -933,7 +943,7 @@
     "notReactedTooltip": "Click to react with {{emoji}}",
     "reactFailed": "Failed to update reaction",
     "team": "Team",
-    "title": "Discussions",
+    "title": "Messages",
     "unread": "Unread",
     "messagePlaceholder": "Write your message…",
     "all": "All",
@@ -1185,5 +1195,90 @@
     "linkApply": "Apply",
     "mentionList": "People you can mention",
     "mentionNoMatch": "No matching people"
+  },
+  "goLink": {
+    "loading": "Checking your link...",
+    "readyTitle": "Shared from {{workspace}}",
+    "deviceNote": "This device stays signed in for 30 days. You can sign it out anytime in Account.",
+    "continueAs": "Continue as {{name}}",
+    "fallbackName": "you",
+    "fallbackWorkspace": "your project team",
+    "signInRequiredTitle": "One-time code needed",
+    "signInRequiredDescription": "Your first sign-in to {{workspace}} needs a one-time email code. After signing in, you will go straight to this item.",
+    "signInButton": "Sign in with email code",
+    "expiredTitle": "This link has expired",
+    "expiredDescription": "It may have been used, replaced or revoked. Sign in with your email address or ask your team for a new link.",
+    "goToSignIn": "Go to sign in",
+    "rateLimitedTitle": "Too many attempts",
+    "rateLimitedDescription": "Too many attempts. Please wait a moment and try again.",
+    "errorTitle": "Could not open this link",
+    "errorDescription": "There was a network problem while checking your link. Please try again.",
+    "consumeError": "We could not sign you in. Please try again."
+  },
+  "stepUp": {
+    "title": "Verify your identity",
+    "description": "This action needs a one-time email code because you signed in from a shared link. Continue to sign in with an email code and return to this page.",
+    "continue": "Continue",
+    "cancel": "Cancel"
+  },
+  "devices": {
+    "title": "Signed-in devices",
+    "subtitle": "Devices stay signed in for 30 days from last use. Sign out any device you do not recognize.",
+    "signOutAll": "Sign out all devices",
+    "signOut": "Sign out",
+    "signOutAria": "Sign out {{device}}",
+    "thisDevice": "This device",
+    "lastUsed": "Last used {{date}}",
+    "loadError": "Could not load signed-in devices.",
+    "empty": "No active devices found.",
+    "signedOutOne": "Device signed out.",
+    "signedOutAll": "Signed out of all devices.",
+    "signOutFailed": "Could not sign out this device. Please try again.",
+    "signOutAllFailed": "Could not sign out of all devices. Please try again.",
+    "confirmAllTitle": "Sign out all devices?",
+    "confirmAllDescription": "This signs you out everywhere, including this device.",
+    "confirmOneTitle": "Sign out this device?",
+    "confirmOneDescription": "This device will need to sign in again to access the portal.",
+    "confirmCurrentDescription": "You will be signed out on this device and returned to sign in.",
+    "method": {
+      "otp": "Email code",
+      "link": "Shared link"
+    }
+  },
+  "home": {
+    "greeting": "Hi {{name}}",
+    "needsDecisionTitle": "Needs your decision",
+    "waitingOnOthersTitle": "Waiting on your team",
+    "partialLoadError": "Some items could not be loaded.",
+    "caughtUpTitle": "You're all caught up",
+    "caughtUpBody": "Nothing needs your decision right now.",
+    "caughtUpBodyReadOnly": "Nothing is waiting for you right now.",
+    "invoiceBalanceSubtitle": "Unpaid invoices balance",
+    "waitingForApprover": "Waiting for {{name}}",
+    "percentDone": "{{percent}}% done",
+    "openItemsCount": "{{count}} open",
+    "badge": {
+      "approval": "Approve",
+      "awaitingApproval": "Awaiting approval",
+      "reply": "Reply",
+      "unread": "Unread",
+      "invoiceDue": "Due"
+    },
+    "install": {
+      "title": "Add to your home screen",
+      "bannerBody": "Open it like an app, straight from your home screen.",
+      "addButton": "Add",
+      "dismiss": "Dismiss install banner",
+      "sheetTitle": "Add {{workspace}} to your home screen",
+      "installButton": "Install app",
+      "iosIntro": "On iPhone Safari:",
+      "iosStep1": "Tap the Share button.",
+      "iosStep2": "Choose Add to Home Screen.",
+      "iosStep3": "Tap Add.",
+      "otherIntro": "From your browser menu:",
+      "otherStep1": "Open your browser menu.",
+      "otherStep2": "Choose Install app or Add to Home screen.",
+      "otherStep3": "Confirm to add the shortcut."
+    }
   }
 }

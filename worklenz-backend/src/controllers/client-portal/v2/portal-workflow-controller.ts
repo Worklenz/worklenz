@@ -1,4 +1,5 @@
 import db from "../../../config/db";
+import { getLastNudges } from "../../../services/client-portal-v2/share-links.service";
 import {
   cancelApproval,
   createApproval,
@@ -67,7 +68,12 @@ export default class PortalWorkflowController {
 
   static approval =portalHandler("Failed to load the approval", async (req, res) => {
     const { teamId } = staffContext(req);
-    ok(res, await getApproval(db, teamId, uuidParam(req, "approvalId")));
+    const approvalId = uuidParam(req, "approvalId");
+    const [approval, nudges] = await Promise.all([
+      getApproval(db, teamId, approvalId),
+      getLastNudges(db, teamId, [approvalId]),
+    ]);
+    ok(res, { ...approval, last_nudge: nudges.get(approvalId) ?? null });
   });
 
   /** GET /portal/v2/projects/:projectId/approval-options - Client Visible items and eligible approvers. */
@@ -154,7 +160,12 @@ export default class PortalWorkflowController {
 
   static changeRequest = portalHandler("Failed to load the change request", async (req, res) => {
     const { teamId } = staffContext(req);
-    ok(res, await getChangeRequest(db, teamId, uuidParam(req, "changeRequestId")));
+    const changeRequestId = uuidParam(req, "changeRequestId");
+    const [changeRequest, nudges] = await Promise.all([
+      getChangeRequest(db, teamId, changeRequestId),
+      getLastNudges(db, teamId, [changeRequestId]),
+    ]);
+    ok(res, { ...changeRequest, last_nudge: nudges.get(changeRequestId) ?? null });
   });
 
   /** POST /portal/v2/change-requests/:changeRequestId/actions - one explicit status action. */

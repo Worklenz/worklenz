@@ -23,7 +23,7 @@
     "project": "Progetto",
     "refNo": "ID",
     "requestedOn": "Data della richiesta",
-    "roleBanner": "Come {{role}} puoi vedere le approvazioni ma non deciderle. Solo un amministratore cliente può approvare.",
+    "roleBanner": "Puoi visualizzare le approvazioni qui, ma non hai il permesso di deciderle.",
     "searchPlaceholder": "Cerca per approvazione, progetto o elemento collegato...",
     "status": "Stato",
     "statusApproved": "Approvato",
@@ -33,7 +33,9 @@
     "subtitle": "Elementi che il tuo team deve approvare e le decisioni già prese.",
     "title": "Approvazioni",
     "viewFilter": "Mostra approvazioni",
-    "viewOnly": "Visualizza solo per te"
+    "viewOnly": "Visualizza solo per te",
+    "viewOnlyBanner": "Puoi visualizzare le approvazioni qui, ma non hai il permesso di deciderle.",
+    "actions": "Azioni"
   },
   "can": {
     "allowed": "Consentito",
@@ -48,7 +50,8 @@
     "manageUsersOff": "Gestisci gli utenti dell'organizzazione (attualmente disattivato in Impostazioni)",
     "submitChangeRequest": "Invia e segui le richieste di modifica",
     "upload": "Carica file (dove il progetto lo consente)",
-    "view": "Visualizza progetti assegnati, traguardi, attività e file visibili al cliente"
+    "view": "Visualizza progetti assegnati, traguardi, attività e file visibili al cliente",
+    "viewBilling": "Vedere preventivi, fatture e importi"
   },
   "changeRequests": {
     "crNo": "ID",
@@ -84,7 +87,8 @@
     "statusSubmitted": "Inviato",
     "statusUnderReview": "In corso di revisione",
     "subtitle": "Richiedi una modifica all'ambito, alle funzionalità o ai risultati finali e segui la risposta.",
-    "title": "Richieste di modifica"
+    "title": "Richieste di modifica",
+    "requestsTitle": "Richieste"
   },
   "client": "Cliente",
   "clientUser": "Utente cliente",
@@ -105,10 +109,10 @@
     "noChartData": "Niente da tracciare ancora.",
     "noProjects": "Nessun progetto è assegnato a questo utente. Vedono uno stato amichevole e vuoto, mai il tuo spazio di lavoro.",
     "noUpcoming": "Nessun traguardo imminente è condiviso con te.",
-    "noWidgets": "La panoramica di questo utente non ha widget.",
-    "nothingForYou": "Niente ha bisogno della tua azione. Solo un amministratore cliente può approvare gli elementi.",
+    "noWidgets": "La pagina iniziale di questo utente non ha widget.",
+    "nothingForYou": "Nulla richiede la tua azione al momento.",
     "nothingToDo": "Niente richiede l'azione di questo utente.",
-    "nothingToDoViewer": "Niente richiede l'azione di questo utente. Solo gli amministratori cliente possono approvare.",
+    "nothingToDoViewer": "Nulla richiede l'azione di questo utente.",
     "nothingWaiting": "Niente in attesa",
     "openItems": "Elementi aperti per progetto",
     "openItemsLabel": "Aperte approvazioni/richieste di modifica",
@@ -126,7 +130,17 @@
     "waitingOnOthers": "ASPETTANDO QUALCUNO ALTRO",
     "waitingOnYou": "Ti aspetto",
     "welcomeBack": "Bentornato, {{name}}. Ecco dove stanno i tuoi progetti.",
-    "yourProjects": "I tuoi progetti"
+    "yourProjects": "I tuoi progetti",
+    "hello": "Ciao {{name}}",
+    "greetingMeta": "{{org}} con {{workspace}} · {{count}} in attesa di decisione.",
+    "needsDecision": "Richiede la tua decisione",
+    "noDecisions": "Nulla richiede la tua decisione al momento.",
+    "approvalEyebrow": "APPROVAZIONE · {{project}}",
+    "approvalSentBy": "Inviato da {{sender}} il {{date}}",
+    "approveAction": "Approva",
+    "requestChangesAction": "Richiedi modifiche",
+    "viewDetailsAction": "Vedi dettagli",
+    "viewOnly": "Solo lettura"
   },
   "description": "Un'anteprima di sola lettura di ciò che vede un utente cliente, costruita in base alle stesse regole di visibilità applicate dal portale.",
   "discussions": {
@@ -156,7 +170,9 @@
       "task": "Compito"
     },
     "typeFilter": "Filtra per tipo",
-    "unread": "Non letto"
+    "unread": "Non letto",
+    "messagesTitle": "Messaggi",
+    "backMessages": "← Messaggi"
   },
   "due": {
     "inDays": "Scadenza tra {{count}} giorni",
@@ -182,9 +198,9 @@
   },
   "nav": {
     "approvals": "Approvazioni",
-    "changeRequests": "Modifica richiesta",
-    "dashboard": "Panoramica",
-    "discussions": "Discussioni",
+    "changeRequests": "Richieste",
+    "dashboard": "Home",
+    "discussions": "Messaggi",
     "label": "Navigazione del portale",
     "poweredBy": "Realizzato da Worklenz",
     "projects": "Progetti"
@@ -273,5 +289,16 @@
   },
   "userOption": "{{name}} · {{role}}",
   "userOptionPending": "{{name}} · {{role}} · Invito in attesa",
-  "usersFailed": "Impossibile caricare gli utenti client."
+  "usersFailed": "Impossibile caricare gli utenti client.",
+  "editBranding": "Modifica brand",
+  "previewOnlyAction": "Solo anteprima. Non viene inviato nulla.",
+  "flag": {
+    "canApprove": "Può approvare",
+    "seesBilling": "Vede fatturazione"
+  },
+  "viewport": {
+    "label": "Larghezza anteprima",
+    "desktop": "Desktop",
+    "phone": "Telefono"
+  }
 }

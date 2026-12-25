@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { clearReturnTo, isSafeReturnPath, peekReturnTo, saveReturnTo } from '../returnTo';
-import { targetPath, toProjectTab } from '../targets';
+import { clearPrefillEmail, clearReturnTo, isSafeReturnPath, peekPrefillEmail, peekReturnTo, savePrefillEmail, saveReturnTo } from '../returnTo';
+import { linkTargetPath, targetPath, toProjectTab } from '../targets';
 
 describe('return path', () => {
   beforeEach(() => sessionStorage.clear());
@@ -13,11 +13,18 @@ describe('return path', () => {
   });
 
   it('refuses anything that could leave the app or loop through sign-in', () => {
-    ['//evil.example', 'https://evil.example', '/\\evil', '/auth/login', '/invite?token=x', '/access-removed', 'javascript:alert(1)'].forEach(path => {
+    ['//evil.example', 'https://evil.example', '/\\evil', '/auth/login', '/invite?token=x', '/go', '/go?x=1', '/access-removed', 'javascript:alert(1)'].forEach(path => {
       expect(isSafeReturnPath(path)).toBe(false);
       saveReturnTo(path);
       expect(peekReturnTo()).toBeNull();
     });
+  });
+
+  it('stores and clears prefill email safely', () => {
+    savePrefillEmail('alex@brandbase.com');
+    expect(peekPrefillEmail()).toBe('alex@brandbase.com');
+    clearPrefillEmail();
+    expect(peekPrefillEmail()).toBeNull();
   });
 });
 
@@ -36,5 +43,15 @@ describe('link targets', () => {
     expect(toProjectTab('files')).toBe('files');
     expect(toProjectTab('nonsense')).toBe('overview');
     expect(toProjectTab(undefined)).toBe('overview');
+  });
+
+  it('maps shared-link targets to portal routes', () => {
+    expect(linkTargetPath('approval', 'ap1')).toBe('/approvals/ap1');
+    expect(linkTargetPath('change_request', 'cr1')).toBe('/change-requests/cr1');
+    expect(linkTargetPath('invoice', 'inv1')).toBe('/invoices/inv1');
+    expect(linkTargetPath('project', 'p1')).toBe('/projects/p1');
+    expect(linkTargetPath('thread', 'th1', 'p1')).toBe('/projects/p1/discussions?thread=th1');
+    expect(linkTargetPath('thread', 'th1', null)).toBe('/dashboard');
+    expect(linkTargetPath(null, null, null)).toBe('/dashboard');
   });
 });

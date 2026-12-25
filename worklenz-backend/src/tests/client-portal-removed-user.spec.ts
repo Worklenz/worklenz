@@ -40,6 +40,7 @@ const arrange = (contactStillActive: boolean) =>
           : []
       );
     }
+    if (/INSERT INTO client_user_sessions/.test(text)) return createQueryResult([{ id: "session-1" }]);
     // getLoginAccessState: the login row is active and no disabled contact is found.
     return createQueryResult([{ exists: true, login_status: "active", is_disabled: false, id: "login-1", status: "active" }]);
   });
@@ -82,7 +83,7 @@ describe("a removed client user with a still-valid token", () => {
 
   it("cannot mint a new token with /auth/refresh", async () => {
     arrange(false);
-    const req: any = { body: { token: "t" } };
+    const req: any = { body: { token: "t" }, headers: {} };
     const res = response();
     await ClientPortalAuthController.refreshClientToken(req, res);
     expect(res.statusCode).toBe(401);
@@ -91,7 +92,7 @@ describe("a removed client user with a still-valid token", () => {
 
   it("can refresh while Active", async () => {
     arrange(true);
-    const req: any = { body: { token: "t" } };
+    const req: any = { body: { token: "t" }, headers: {} };
     const res = response();
     await ClientPortalAuthController.refreshClientToken(req, res);
     expect(res.body?.body?.token ?? res.body?.data?.token).toBe("new.jwt");

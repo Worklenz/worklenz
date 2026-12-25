@@ -1,3 +1,5 @@
+import { ClientSubjectRequest } from "../../middlewares/client-subject-middleware";
+import { notifyStaff } from "../../services/client-portal-v2/notify.service";
 import ClientPortalControllerBase from "./client-portal-base";
 import { cleanRichNotes } from "../../services/client-portal-v2/rich-text";
 import { AuthenticatedClientRequest } from "../../middlewares/client-auth-middleware";
@@ -1160,6 +1162,20 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
         return res.status(404).json(new ServerResponse(false, null, "Invoice not found"));
       }
       const updatedInvoice = result.rows[0];
+
+      // The client is told the team will confirm the payment, so the team has to hear about it. Never
+      // throws, and is not waited for: the details are already saved.
+      const sender = (req as ClientSubjectRequest).clientSubject;
+      void notifyStaff({
+        teamId: organizationId as string,
+        kind: "Invoice",
+        title: `Payment details for ${updatedInvoice.invoice_no}`,
+        body: `${sender?.name ?? "A client"} sent payment details. Check them and mark the invoice as paid.`,
+        url: `/worklenz/client-portal/invoices/${updatedInvoice.id}`,
+        clientId,
+        referenceId: updatedInvoice.id,
+        emailEvent: "payment_submitted",
+      });
 
       return res.json(
         new ServerResponse(

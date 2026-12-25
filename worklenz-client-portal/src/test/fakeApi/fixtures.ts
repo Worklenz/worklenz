@@ -48,6 +48,8 @@ export interface MockUser {
   status: 'Active' | 'Invited' | 'Deactivated';
   language: string;
   timezone: string | null;
+  canApprove?: boolean;
+  seesBilling?: boolean;
 }
 
 export const OPERATOR = 'Ceydigital';
@@ -286,6 +288,26 @@ export const ACTIVITY: Array<{ id: string; projectId: string; kind: 'approval' |
 
 export const INVOICES = [
   { id: 'inv-042', number: 'INV-042', amount: 12600, status: 'Paid', issued: rt('2026-05-01T09:00'), due: rt('2026-05-15T09:00') },
+  { id: 'inv-043', number: 'INV-043', amount: 4200, status: 'sent', issued: rt('2026-05-25T09:00'), due: rt('2026-06-15T09:00') },
+];
+
+export const INITIAL_SESSIONS = [
+  {
+    id: 'sess-current',
+    device: 'Chrome on Linux',
+    authMethod: 'otp' as const,
+    createdAt: rt('2026-06-01T08:00'),
+    lastUsedAt: rt('2026-06-02T10:00'),
+    current: true,
+  },
+  {
+    id: 'sess-mobile',
+    device: 'Safari on iPhone',
+    authMethod: 'link' as const,
+    createdAt: rt('2026-05-28T14:20'),
+    lastUsedAt: rt('2026-06-01T19:45'),
+    current: false,
+  },
 ];
 
 export const TIMEZONES = [

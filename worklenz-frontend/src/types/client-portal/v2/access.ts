@@ -42,6 +42,10 @@ export interface ClientUser {
   phone: string | null;
   job_title: string | null;
   role: ClientRole;
+  /** Effective capability: always true for admin, always false for viewer. */
+  can_approve: boolean;
+  /** Effective capability: always true for admin. */
+  sees_billing: boolean;
   status: ClientUserStatus;
   /** When the person deleted their own account; set only when `status` is `deleted`. */
   account_deleted_at: string | null;
@@ -163,6 +167,8 @@ export interface UpdateClientUserRequest {
   phone?: string | null;
   job_title?: string | null;
   role?: ClientRole;
+  can_approve?: boolean;
+  sees_billing?: boolean;
   /** Send true after the "last Client Admin" warning was confirmed. */
   confirm_last_admin?: boolean;
   /** Send true after the "only approver" warning was confirmed (demoting the only approver of an approval). */
@@ -180,6 +186,10 @@ export interface AddClientRequest {
   job_title?: string;
   /** Ignored for a new organization: its first user is always a Client Admin. */
   role?: ClientRole;
+  /** Optional for an existing organization; omitted means false. Ignored for admins. */
+  can_approve?: boolean;
+  /** Optional for an existing organization; omitted means false. Ignored for admins. */
+  sees_billing?: boolean;
   project_ids: string[];
   send_invitation: boolean;
 }

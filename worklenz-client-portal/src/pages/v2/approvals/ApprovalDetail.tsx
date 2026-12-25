@@ -27,6 +27,7 @@ import {
 } from '@/store/api-v2';
 import { useClientAccess } from '@/hooks/useClientAccess';
 import { useFormatters } from '@/hooks/useFormatters';
+import { useResponsive } from '@/hooks/useResponsive';
 import {
   CommentComposer,
   DetailModal,
@@ -76,6 +77,7 @@ const ApprovalBody: React.FC<{ approval: ClientApprovalDetailV2 }> = ({ approval
   const { token } = theme.useToken();
   const navigate = useNavigate();
   const { can, me } = useClientAccess();
+  const { isMobile } = useResponsive();
   const roleLabelOf = useRoleLabel();
   const { date, dateTime } = useFormatters();
   const [decide] = useDecideApprovalMutation();
@@ -157,6 +159,26 @@ const ApprovalBody: React.FC<{ approval: ClientApprovalDetailV2 }> = ({ approval
   };
 
   const roleLabel = roleLabelOf(me?.role);
+
+  const decisionButtonStyle = isMobile ? { flex: 1, minHeight: 44 } : undefined;
+  const decisionButtons = (
+    <Flex gap={10}>
+      <Button
+        type="primary"
+        icon={<CheckOutlined />}
+        disabled={pending}
+        onClick={() => void submit('approved')}
+        style={decisionButtonStyle}
+      >
+        {t('approvals.approve', { defaultValue: 'Approve' })}
+      </Button>
+      <Button disabled={pending} onClick={() => void submit('changes_requested')} style={decisionButtonStyle}>
+        {nudge
+          ? t('approvals.changesNoComment', { defaultValue: 'Request changes without a comment' })
+          : t('approvals.requestChanges', { defaultValue: 'Request changes' })}
+      </Button>
+    </Flex>
+  );
 
   return (
     <div>
@@ -321,16 +343,7 @@ const ApprovalBody: React.FC<{ approval: ClientApprovalDetailV2 }> = ({ approval
                       })}
                     />
                   )}
-                  <Flex gap={10} style={{ marginTop: 12 }}>
-                    <Button type="primary" icon={<CheckOutlined />} disabled={pending} onClick={() => void submit('approved')}>
-                      {t('approvals.approve', { defaultValue: 'Approve' })}
-                    </Button>
-                    <Button disabled={pending} onClick={() => void submit('changes_requested')}>
-                      {nudge
-                        ? t('approvals.changesNoComment', { defaultValue: 'Request changes without a comment' })
-                        : t('approvals.requestChanges', { defaultValue: 'Request changes' })}
-                    </Button>
-                  </Flex>
+                  {!isMobile && <div style={{ marginTop: 12 }}>{decisionButtons}</div>}
                 </>
               ) : (
                 <>
@@ -343,7 +356,7 @@ const ApprovalBody: React.FC<{ approval: ClientApprovalDetailV2 }> = ({ approval
                       !can.approve
                         ? t('approvals.cannotRole', {
                             role: roleLabel,
-                            defaultValue: 'As a {{role}} you can view this approval but not decide it. Only a Client Admin can approve.',
+                            defaultValue: 'As a {{role}} you can view this approval but not decide it.',
                           })
                         : t('approvals.cannotNotApprover', {
                             name: approval.approver_name ?? '',
@@ -394,6 +407,23 @@ const ApprovalBody: React.FC<{ approval: ClientApprovalDetailV2 }> = ({ approval
           </Card>
         </Col>
       </Row>
+
+      {/* Last in the scrolling dialog, so on a phone it stays in reach from the first line to the last. */}
+      {isMobile && awaiting && approval.can_decide && (
+        <div
+          style={{
+            position: 'sticky',
+            bottom: 0,
+            zIndex: 20,
+            marginTop: 12,
+            padding: '12px 0 calc(4px + env(safe-area-inset-bottom, 0px))',
+            background: token.colorBgElevated,
+            borderTop: `1px solid ${token.colorBorderSecondary}`,
+          }}
+        >
+          {decisionButtons}
+        </div>
+      )}
     </div>
   );
 };

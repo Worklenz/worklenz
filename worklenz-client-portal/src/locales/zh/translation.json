@@ -15,7 +15,7 @@
     "contactForPrice": "联系获取价格"
   },
   "dashboard": {
-    "title": "概览",
+    "title": "首页",
     "welcome": "欢迎来到客户门户仪表板",
     "totalProjects": "项目总数",
     "activeProjects": "活跃项目",
@@ -36,16 +36,24 @@
     "invoicesOverview": "发票",
     "viewAll": "查看全部",
     "total": "总计",
-    "active": "活跃"
+    "active": "活跃",
+    "nothingForYou": "目前没有需要您处理的事项。"
   },
   "navigation": {
-    "dashboard": "概览",
+    "dashboard": "首页",
     "services": "服务",
     "requests": "请求",
     "projects": "项目",
     "invoices": "发票",
     "chats": "聊天",
-    "settings": "设置"
+    "settings": "设置",
+    "changeRequests": "请求",
+    "discussions": "消息",
+    "approvals": "审批",
+    "account": "账户",
+    "more": "更多",
+    "moreMenuLabel": "更多导航",
+    "installApp": "安装应用"
   },
   "requests": {
     "title": "请求",
@@ -161,7 +169,8 @@
     "save": "保存",
     "cancel": "取消",
     "view": "查看",
-    "delete": "删除"
+    "delete": "删除",
+    "retry": "重试"
   },
   "fileUploader": {
     "uploadFiles": "上传文件",
@@ -203,7 +212,7 @@
     "worklenz_account_found_message": "该邮箱已注册 Worklenz 账户。请使用您现有的 Worklenz 账户密码注册客户门户。"
   },
   "discussions": {
-    "title": "讨论",
+    "title": "消息",
     "pageSubtitle": "来自您所有项目的对话。",
     "new": "+ 新建",
     "newTitle": "新建讨论",
@@ -289,5 +298,108 @@
     "reply": "客户查看者可以阅读讨论，但不能回复。",
     "upload": "客户查看者不能上传文件。",
     "uploadsOff": "此项目已关闭上传。"
+  },
+  "approvals": {
+    "cannotRole": "作为{{role}}，您可以查看此审批，但没有权限进行决定。",
+    "roleBanner": "作为{{role}}，您可以查看审批，但没有权限进行决定。"
+  },
+  "signIn": {
+    "sessionEndedBanner": "您的会话已结束，请重新登录以继续。"
+  },
+  "account": {
+    "title": "账户",
+    "subtitle": "管理已登录的设备并前往账户偏好设置。",
+    "preferencesTitle": "偏好设置"
+  },
+  "invoices": {
+    "submitPaymentProof": "提交付款凭证",
+    "downloadInvoice": "下载发票",
+    "errorLoadingDetails": "无法加载发票详情",
+    "errorLoadingDetailsDescription": "无法加载发票详情，请稍后再试。"
+  },
+  "goLink": {
+    "loading": "正在检查链接...",
+    "readyTitle": "来自 {{workspace}} 的分享",
+    "deviceNote": "此设备将保持登录 30 天，您可以随时在账户中退出登录。",
+    "continueAs": "以 {{name}} 的身份继续",
+    "fallbackName": "您",
+    "fallbackWorkspace": "您的项目团队",
+    "signInRequiredTitle": "需要一次性验证码",
+    "signInRequiredDescription": "您首次登录 {{workspace}} 需要输入一次性邮箱验证码。登录后将直接打开此项目。",
+    "signInButton": "使用邮箱验证码登录",
+    "expiredTitle": "此链接已过期",
+    "expiredDescription": "该链接可能已被使用、替换或撤销。请使用您的邮箱登录，或向团队申请新链接。",
+    "goToSignIn": "前往登录",
+    "rateLimitedTitle": "尝试次数过多",
+    "rateLimitedDescription": "尝试次数过多，请稍后再试。",
+    "errorTitle": "无法打开此链接",
+    "errorDescription": "检查链接时发生网络错误，请重试。",
+    "consumeError": "无法完成登录，请重试。"
+  },
+  "stepUp": {
+    "title": "验证您的身份",
+    "description": "由于您是通过分享链接登录的，此操作需要一次性邮箱验证码。继续以使用邮箱验证码登录并返回此页面。",
+    "continue": "继续",
+    "cancel": "取消"
+  },
+  "devices": {
+    "title": "已登录设备",
+    "subtitle": "设备自上次使用起保持登录 30 天。请退出您不认识的任何设备。",
+    "signOutAll": "退出所有设备",
+    "signOut": "退出登录",
+    "signOutAria": "退出 {{device}}",
+    "thisDevice": "当前设备",
+    "lastUsed": "上次使用 {{date}}",
+    "loadError": "无法加载已登录设备。",
+    "empty": "未找到活跃设备。",
+    "signedOutOne": "已退出该设备。",
+    "signedOutAll": "已退出所有设备。",
+    "signOutFailed": "无法退出该设备，请重试。",
+    "signOutAllFailed": "无法退出所有设备，请重试。",
+    "confirmAllTitle": "退出所有设备？",
+    "confirmAllDescription": "这将在包括当前设备在内的所有设备上退出登录。",
+    "confirmOneTitle": "退出此设备？",
+    "confirmOneDescription": "此设备需要重新登录才能访问门户。",
+    "confirmCurrentDescription": "您将在当前设备上退出登录并返回登录页面。",
+    "method": {
+      "otp": "邮箱验证码",
+      "link": "分享链接"
+    }
+  },
+  "home": {
+    "greeting": "你好，{{name}}",
+    "needsDecisionTitle": "需要您的决定",
+    "waitingOnOthersTitle": "等待团队处理",
+    "partialLoadError": "部分内容无法加载。",
+    "caughtUpTitle": "已全部处理",
+    "caughtUpBody": "目前没有需要您决定的事项。",
+    "caughtUpBodyReadOnly": "目前没有需要您处理的事项。",
+    "invoiceBalanceSubtitle": "未付账单余额",
+    "waitingForApprover": "等待 {{name}} 处理",
+    "percentDone": "已完成 {{percent}}%",
+    "openItemsCount": "{{count}} 项未完成",
+    "badge": {
+      "approval": "审批",
+      "awaitingApproval": "等待审批",
+      "reply": "回复",
+      "unread": "未读",
+      "invoiceDue": "待付"
+    },
+    "install": {
+      "title": "添加到主屏幕",
+      "bannerBody": "像应用一样直接从主屏幕打开。",
+      "addButton": "添加",
+      "dismiss": "关闭安装提示",
+      "sheetTitle": "将 {{workspace}} 添加到主屏幕",
+      "installButton": "安装应用",
+      "iosIntro": "在 iPhone Safari 中：",
+      "iosStep1": "点击分享按钮。",
+      "iosStep2": "选择添加到主屏幕。",
+      "iosStep3": "点击添加。",
+      "otherIntro": "从浏览器菜单：",
+      "otherStep1": "打开浏览器菜单。",
+      "otherStep2": "选择安装应用或添加到主屏幕。",
+      "otherStep3": "确认以添加快捷方式。"
+    }
   }
 }

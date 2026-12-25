@@ -1,7 +1,8 @@
 import { NextFunction, Response } from "express";
 import db from "../config/db";
 import { ServerResponse } from "../models/server-response";
-import { AuthenticatedClientRequest } from "./client-auth-middleware";
+import { clientCan } from "../shared/client-portal-permissions";
+import { ClientSubjectRequest } from "./client-subject-middleware";
 
 /** Whether the operator turned invoices on for this portal. Off unless set. */
 export const areInvoicesVisible = async (organizationId: string | undefined): Promise<boolean> => {
@@ -15,12 +16,18 @@ export const areInvoicesVisible = async (organizationId: string | undefined): Pr
 /**
  * Invoices exist for a client only when the operator turned them on in Portal Settings. This is the
  * server-side half of the client app's hidden Invoices page: a typed URL or a direct API call gets the
- * same "not found" as an invoice that doesn't exist, and never says whether invoices are enabled.
+ * same "not found" as an invoice that doesn't exist, and never says whether invoices are enabled. With
+ * them on, a person also needs billing access. Runs after `requireClientSubject`.
  */
-export const requireInvoicesVisible = async (req: AuthenticatedClientRequest, res: Response, next: NextFunction) => {
+export const requireInvoicesVisible = async (req: ClientSubjectRequest, res: Response, next: NextFunction) => {
   try {
     if (!(await areInvoicesVisible(req.organizationId))) {
       return res.status(404).json(new ServerResponse(false, { code: "NOT_FOUND" }, "Not found"));
+    }
+    if (!req.clientSubject || !clientCan(req.clientSubject, "view_billing")) {
+      return res
+        .status(403)
+        .json(new ServerResponse(false, { code: "BILLING_FORBIDDEN" }, "You don't have access to billing."));
     }
     next();
   } catch (error) {

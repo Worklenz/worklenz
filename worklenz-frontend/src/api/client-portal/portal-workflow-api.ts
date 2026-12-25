@@ -46,7 +46,7 @@ export const portalWorkflowApi = clientPortalApi.injectEndpoints({
       providesTags: (_result, _error, id) => [{ type: 'Approvals', id }],
     }),
 
-    // Client Visible items and eligible approvers for a project (only Active Client Admins on it).
+    // Client Visible items and everyone who may approve for a project.
     getApprovalOptions: builder.query<ServerEnvelope<ApprovalOptions>, string>({
       query: projectId => `${PORTAL_V2}/projects/${projectId}/approval-options`,
       providesTags: ['Approvals', 'PortalTasks', 'PortalFiles', 'Milestones'],

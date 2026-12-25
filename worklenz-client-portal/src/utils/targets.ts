@@ -1,4 +1,32 @@
 import type { ClientTarget } from '@/types/v2';
+import type { LinkTargetType } from '@/types';
+
+/**
+ * The route a shared link (`/go`) opens after inspection or consumption.
+ * Falls back to `/dashboard` when no target or an incomplete target is provided.
+ */
+export const linkTargetPath = (
+  targetType: LinkTargetType | null | undefined,
+  targetId: string | null | undefined,
+  targetProjectId?: string | null | undefined
+): string => {
+  switch (targetType) {
+    case 'approval':
+      return targetId ? `/approvals/${encodeURIComponent(targetId)}` : '/dashboard';
+    case 'change_request':
+      return targetId ? `/change-requests/${encodeURIComponent(targetId)}` : '/dashboard';
+    case 'invoice':
+      return targetId ? `/invoices/${encodeURIComponent(targetId)}` : '/dashboard';
+    case 'project':
+      return targetId ? `/projects/${encodeURIComponent(targetId)}` : '/dashboard';
+    case 'thread':
+      return targetProjectId && targetId
+        ? `/projects/${encodeURIComponent(targetProjectId)}/discussions?thread=${encodeURIComponent(targetId)}`
+        : '/dashboard';
+    default:
+      return '/dashboard';
+  }
+};
 
 /**
  * The route a notification, activity row or approval link opens. Item-level deep links use query

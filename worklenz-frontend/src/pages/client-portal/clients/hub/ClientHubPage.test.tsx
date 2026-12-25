@@ -54,6 +54,9 @@ vi.mock('@/components/projects/create-project-modal/create-project-modal', () =>
 vi.mock('../../discussions/MessageClientModal', () => ({
   MessageClientModal: () => <div>message dialog</div>,
 }));
+vi.mock('../../share/ShareClientDialog', () => ({
+  ShareClientDialog: () => <div>share dialog</div>,
+}));
 
 // Each tab has its own data; the page is about the frame around them.
 vi.mock('./OverviewTab', () => ({ OverviewTab: () => <div>overview content</div> }));
@@ -288,6 +291,12 @@ describe('client hub header', () => {
     renderPage();
     await userEvent.click(screen.getByRole('button', { name: /Message/ }));
     expect(screen.getByText('message dialog')).toBeInTheDocument();
+  });
+
+  it('opens the share dialog from the header', async () => {
+    renderPage();
+    await userEvent.click(screen.getByRole('button', { name: /Share/ }));
+    expect(screen.getByText('share dialog')).toBeInTheDocument();
   });
 
   it('cannot message a client where nobody can sign in', () => {

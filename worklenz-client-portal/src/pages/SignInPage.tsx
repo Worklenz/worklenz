@@ -18,9 +18,11 @@ import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import AuthPageHeader from '@/components/AuthPageHeader';
 import clientPortalAPI from '@/services/api';
+import { clientPortalApi } from '@/store/api';
 import { setError, verifySignInCode } from '@/store/slices/authSlice';
 import type { RootState } from '@/store';
-import { clearReturnTo, peekReturnTo } from '@/utils/returnTo';
+import { clearPrefillEmail, clearReturnTo, peekPrefillEmail, peekReturnTo } from '@/utils/returnTo';
+import { clearSessionEndedNotice, peekSessionEndedNotice } from '@/utils/sessionEnded';
 import { isAccessRemovedReason, type AccessRemovedReason } from '@/utils/accessRemoved';
 import { decodeHtmlEntities } from '@/utils/html-entities';
 
@@ -86,8 +88,12 @@ const SignInPage: React.FC = () => {
   const inviteToken = searchParams.get('token');
   // Where to land after signing in (an emailed deep link). Read once: the value is cleared on success.
   const returnTo = useRef(peekReturnTo());
+  const sessionEndedNotice = useRef(peekSessionEndedNotice());
+  const prefillEmail = useRef(peekPrefillEmail());
   const landingPath = (): string => {
     clearReturnTo();
+    clearSessionEndedNotice();
+    clearPrefillEmail();
     return returnTo.current ?? '/dashboard';
   };
 
@@ -113,11 +119,15 @@ const SignInPage: React.FC = () => {
   useEffect(() => {
     if (isAuthenticated) {
       clearReturnTo();
+      clearSessionEndedNotice();
+      clearPrefillEmail();
       navigate(returnTo.current ?? '/dashboard', { replace: true });
     }
   }, [isAuthenticated, navigate]);
 
   useEffect(() => {
+    clearSessionEndedNotice();
+    clearPrefillEmail();
     return () => {
       dispatch(setError(null));
     };
@@ -191,6 +201,7 @@ const SignInPage: React.FC = () => {
       try {
         const result = await dispatch(verifySignInCode({ email, code }));
         if (verifySignInCode.fulfilled.match(result)) {
+          dispatch(clientPortalApi.util.resetApiState());
           message.success(t('signIn.success', { defaultValue: 'Signed in. Redirecting...' }));
           navigate(landingPath(), { replace: true });
         } else {
@@ -254,6 +265,7 @@ const SignInPage: React.FC = () => {
         layout="vertical"
         autoComplete="on"
         requiredMark={false}
+        initialValues={prefillEmail.current ? { email: prefillEmail.current } : undefined}
         onFinish={handleEmailSubmit}
       >
         <Form.Item
@@ -375,7 +387,18 @@ const SignInPage: React.FC = () => {
           }
         />
 
-        {returnTo.current && (
+        {sessionEndedNotice.current && (
+          <Alert
+            type="info"
+            showIcon
+            style={{ marginBottom: 24 }}
+            message={t('signIn.sessionEndedBanner', {
+              defaultValue: 'Your session ended. Sign in again to continue.',
+            })}
+          />
+        )}
+
+        {returnTo.current && !sessionEndedNotice.current && (
           <Alert
             type="info"
             showIcon

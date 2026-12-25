@@ -10,6 +10,7 @@ import {
 import { getSignInCodeKey } from "../../shared/jwt-secret";
 import TokenService from "../token-service";
 import { PortalError, badRequest } from "./errors";
+import { ActiveSession, sessionExpiresAt, startSession } from "./sessions.service";
 import { ACCESS_LOSS_MESSAGES, AccessLossReason } from "./subject";
 import { Queryable } from "./types";
 
@@ -39,8 +40,6 @@ export const MAX_CODES_PER_ADDRESS_PER_HOUR = 30;
 
 /** Stored for an address with no access: it never equals a hex digest, so the code can never verify. */
 const UNUSABLE_HASH = "-";
-
-const SESSION_HOURS = 24;
 
 export interface SignInTarget {
   contact_id: string;
@@ -345,7 +344,11 @@ export async function requestSignInCode(input: {
 }
 
 /** Checks a code and, when it is right, signs the person in. */
-export async function verifySignInCode(input: { email: string; code: string }): Promise<ClientSession> {
+export async function verifySignInCode(input: {
+  email: string;
+  code: string;
+  userAgent?: string | null;
+}): Promise<ClientSession> {
   const email = normalise(typeof input.email === "string" ? input.email : "");
   const code = typeof input.code === "string" ? input.code.trim() : "";
   if (!isValidContactEmail(email) || !new RegExp(`^\\d{${CODE_LENGTH}}$`).test(code)) throw invalidCode();
@@ -392,7 +395,7 @@ export async function verifySignInCode(input: { email: string; code: string }): 
   );
   if (!consumed.rows.length) throw invalidCode();
 
-  return completeSignIn(email);
+  return completeSignIn(email, input.userAgent ?? null);
 }
 
 /**
@@ -442,7 +445,7 @@ async function linkLoginToTargets(
  * login is created, every company user at this address is linked to it, the invitation is marked
  * accepted, and the activation is audited (an Invited user becomes Active).
  */
-async function completeSignIn(email: string): Promise<ClientSession> {
+async function completeSignIn(email: string, userAgent: string | null): Promise<ClientSession> {
   const { login, targets } = await withTransaction(async tx => {
     const targets = await findSignInTargets(tx, email);
     // Access was removed between asking for the code and typing it.
@@ -482,16 +485,32 @@ async function completeSignIn(email: string): Promise<ClientSession> {
   const current = organizations.find(org => org.isDefault) ?? organizations[0];
   if (!current) throw invalidCode();
 
+  const session = await startSession(db, { clientUserId: login.id, userAgent });
+  return buildClientSession({ login: { ...login, email }, organizations, current, session });
+}
+
+type SessionOrganization = Awaited<ReturnType<typeof TokenService.getClientUserOrganizations>>[number];
+
+/** The token and the body every kind of sign-in answers with. */
+export async function buildClientSession(input: {
+  login: { id: string; name: string; role: string; email: string };
+  organizations: SessionOrganization[];
+  current: SessionOrganization;
+  session: ActiveSession;
+}): Promise<ClientSession> {
+  const { login, organizations, current, session } = input;
   const company = await db.query(`SELECT name, company_name FROM clients WHERE id = $1`, [current.clientId]);
 
   const token = TokenService.generateClientToken({
     clientId: current.clientId,
     organizationId: current.teamId,
     clientUserId: login.id,
-    email,
+    email: login.email,
     permissions: await TokenService.getClientPermissions(current.clientId),
     availableOrganizations: TokenService.toTokenOrganizations(organizations),
     type: "client",
+    sessionId: session.id,
+    authMethod: session.authMethod,
   });
 
   await db.query(`UPDATE client_users SET last_login = NOW() WHERE id = $1`, [login.id]);
@@ -501,7 +520,7 @@ async function completeSignIn(email: string): Promise<ClientSession> {
     token,
     user: {
       id: login.id,
-      email,
+      email: login.email,
       name: login.name,
       role: login.role,
       clientId: current.clientId,
@@ -510,7 +529,7 @@ async function completeSignIn(email: string): Promise<ClientSession> {
       companyName: company.rows[0]?.company_name ?? null,
       organizations,
     },
-    expiresAt: new Date(Date.now() + SESSION_HOURS * 60 * 60 * 1000).toISOString(),
+    expiresAt: sessionExpiresAt(),
   };
 }
 
@@ -532,6 +551,8 @@ export async function acceptInviteWhileSignedIn(input: {
   clientUserId: string;
   sessionEmail: string;
   inviteToken: string;
+  session: ActiveSession | null;
+  userAgent?: string | null;
 }): Promise<AcceptedInvite> {
   const invitation = await TokenService.getInvitationByToken(input.inviteToken);
   if (!invitation) {
@@ -581,6 +602,8 @@ export async function acceptInviteWhileSignedIn(input: {
     );
   }
 
+  const session =
+    input.session ?? (await startSession(db, { clientUserId: input.clientUserId, userAgent: input.userAgent }));
   const token = TokenService.generateClientToken({
     clientId: joined.clientId,
     organizationId: joined.teamId,
@@ -589,6 +612,8 @@ export async function acceptInviteWhileSignedIn(input: {
     permissions: await TokenService.getClientPermissions(joined.clientId),
     availableOrganizations: TokenService.toTokenOrganizations(organizations),
     type: "client",
+    sessionId: session.id,
+    authMethod: session.authMethod,
   });
   await TokenService.updateOrganizationAccess(input.clientUserId, joined.teamId);
 
@@ -597,6 +622,6 @@ export async function acceptInviteWhileSignedIn(input: {
     organizationId: joined.teamId,
     clientId: joined.clientId,
     organizationName: joined.portalTitle || joined.clientName || null,
-    expiresAt: new Date(Date.now() + SESSION_HOURS * 60 * 60 * 1000).toISOString(),
+    expiresAt: sessionExpiresAt(),
   };
 }

@@ -1,9 +1,31 @@
 import { acceptInviteWhileSignedIn, requestSignInCode, verifySignInCode } from "../../../services/client-portal-v2/sign-in.service";
 import { PortalError } from "../../../services/client-portal-v2/errors";
-import { asString, bodyOf, ok, portalHandler } from "./portal-http";
+import { consumeMagicLink, inspectMagicLink } from "../../../services/client-portal-v2/magic-links.service";
+import {
+  assertEmailCodeSession,
+  endAllSessions,
+  endSession,
+  listSessions,
+} from "../../../services/client-portal-v2/sessions.service";
+import db from "../../../config/db";
+import { IWorkLenzRequest } from "../../../interfaces/worklenz-request";
+import { AuthenticatedClientRequest } from "../../../middlewares/client-auth-middleware";
+import { asString, bodyOf, ok, portalHandler, uuidParam } from "./portal-http";
+
+type ClientRequest = Pick<AuthenticatedClientRequest, "clientUserId" | "clientEmail" | "clientSession">;
+
+/** What `authenticateClient` attached; the shared handler type only knows staff requests. */
+const clientOf = (req: IWorkLenzRequest): ClientRequest => req as unknown as ClientRequest;
+
+const signedIn = (req: IWorkLenzRequest) => {
+  const { clientUserId, clientSession } = clientOf(req);
+  if (!clientUserId) throw new PortalError(401, "Please sign in again.", "SESSION_INVALID");
+  return { clientUserId, clientSession };
+};
 
 /**
- * Client sign-in with a one-time emailed code. Both routes are public: the caller has no token yet.
+ * Client sign-in with a one-time emailed code or a link a team member shared, and the devices signed in.
+ * The code and link routes are public: the caller has no token yet.
  * Bodies and responses are camelCase like the rest of the client API.
  */
 export default class ClientSignInController {
@@ -35,6 +57,7 @@ export default class ClientSignInController {
     const session = await verifySignInCode({
       email: asString(body.email) ?? "",
       code: asString(body.code) ?? "",
+      userAgent: req.headers["user-agent"],
     });
 
     ok(res, session, "Login successful");
@@ -46,13 +69,52 @@ export default class ClientSignInController {
    */
   static acceptInvite = portalHandler("Failed to accept the invitation", async (req, res) => {
     const body = bodyOf(req);
-    const { clientUserId, clientEmail } = req as unknown as { clientUserId?: string; clientEmail?: string };
+    const { clientUserId, clientEmail, clientSession } = clientOf(req);
     const inviteToken = asString(body.inviteToken);
     if (!clientUserId || !clientEmail || !inviteToken) {
       throw new PortalError(400, "An invitation link is required.", "LINK_INVALID");
     }
 
-    const joined = await acceptInviteWhileSignedIn({ clientUserId, sessionEmail: clientEmail, inviteToken });
+    const joined = await acceptInviteWhileSignedIn({
+      clientUserId,
+      sessionEmail: clientEmail,
+      inviteToken,
+      session: clientSession ?? null,
+      userAgent: req.headers["user-agent"],
+    });
     ok(res, joined, "Invitation accepted");
+  });
+
+  /** Says what a shared link opens and for whom, without using it up. Every dead link looks the same. */
+  static inspectLink = portalHandler("Failed to open the link", async (req, res) => {
+    ok(res, await inspectMagicLink(asString(bodyOf(req).token) ?? ""));
+  });
+
+  /** Uses a shared link up and signs its contact in. Same session body as `verifyCode`, plus the target. */
+  static consumeLink = portalHandler("Failed to sign in", async (req, res) => {
+    const token = asString(bodyOf(req).token) ?? "";
+    ok(res, await consumeMagicLink({ token, userAgent: req.headers["user-agent"] }), "Login successful");
+  });
+
+  /** The person's signed-in devices. */
+  static sessions = portalHandler("Failed to load your devices", async (req, res) => {
+    const { clientUserId, clientSession } = signedIn(req);
+    ok(res, { sessions: await listSessions(db, { clientUserId, current: clientSession ?? null }) });
+  });
+
+  /** Signs one device out. Ending another device needs an email-code session. */
+  static endSession = portalHandler("Failed to sign the device out", async (req, res) => {
+    const { clientUserId, clientSession } = signedIn(req);
+    const sessionId = uuidParam(req, "sessionId");
+    if (sessionId !== clientSession?.id) assertEmailCodeSession(clientSession?.authMethod);
+    await endSession(db, clientUserId, sessionId);
+    ok(res, null, "Signed out");
+  });
+
+  static endAllSessions = portalHandler("Failed to sign your devices out", async (req, res) => {
+    const { clientUserId, clientSession } = signedIn(req);
+    assertEmailCodeSession(clientSession?.authMethod);
+    await endAllSessions(db, clientUserId);
+    ok(res, null, "Signed out everywhere");
   });
 }

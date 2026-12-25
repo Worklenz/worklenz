@@ -40,6 +40,8 @@ const USER = {
   phone: null,
   job_title: null,
   role: 'admin',
+  can_approve: true,
+  sees_billing: true,
   organization_name: 'Brandbase',
 } as unknown as ClientUser;
 
@@ -60,10 +62,12 @@ describe('EditClientUserModal warnings', () => {
     render(<EditClientUserModal user={USER} onClose={onClose} />);
 
     // The backend only raises these warnings when an admin is demoted.
-    await user.click(screen.getByRole('radio', { name: /Client Member/ }));
+    await user.click(screen.getByRole('radio', { name: /Standard/ }));
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('This is the last Client Admin')).toBeTruthy();
     expect(lastBody().role).toBe('member');
+    expect(lastBody().can_approve).toBe(true);
+    expect(lastBody().sees_billing).toBe(true);
     expect(lastBody().confirm_last_admin).toBeUndefined();
     expect(lastBody().confirm_pending_approvals).toBeUndefined();
 

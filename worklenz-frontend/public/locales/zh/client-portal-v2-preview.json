@@ -23,7 +23,7 @@
     "project": "项目",
     "refNo": "ID",
     "requestedOn": "请求日期",
-    "roleBanner": "作为 {{role}}，您可以看到批准，但不能决定批准。只有客户管理员才能批准。",
+    "roleBanner": "你可以在此查看审批项，但没有权限作出决定。",
     "searchPlaceholder": "按批准、项目或链接项目搜索...",
     "status": "Status",
     "statusApproved": "已批准",
@@ -33,7 +33,9 @@
     "subtitle": "您的团队需要您批准的项目以及已经做出的决定。",
     "title": "批准",
     "viewFilter": "显示批准",
-    "viewOnly": "只为您查看"
+    "viewOnly": "只为您查看",
+    "viewOnlyBanner": "你可以在此查看审批项，但没有权限作出决定。",
+    "actions": "操作"
   },
   "can": {
     "allowed": "允许",
@@ -48,7 +50,8 @@
     "manageUsersOff": "管理组织用户（当前在“设置”中处于关闭状态）",
     "submitChangeRequest": "提交并遵循变更请求",
     "upload": "上传文件（项目允许的情况下）",
-    "view": "查看分配的项目、里程碑、客户可见的任务和文件"
+    "view": "查看分配的项目、里程碑、客户可见的任务和文件",
+    "viewBilling": "查看报价、发票和金额"
   },
   "changeRequests": {
     "crNo": "ID",
@@ -84,7 +87,8 @@
     "statusSubmitted": "已提交",
     "statusUnderReview": "审核中",
     "subtitle": "要求更改范围、功能或可交付成果，并遵循答案。",
-    "title": "变更请求"
+    "title": "变更请求",
+    "requestsTitle": "请求"
   },
   "client": "Client",
   "clientUser": "客户端用户",
@@ -105,10 +109,10 @@
     "noChartData": "还没有什么可绘制的。",
     "noProjects": "没有项目分配给该用户。他们看到的是一种友好的空虚状态，而不是你的工作空间。",
     "noUpcoming": "没有与您分享即将到来的里程碑。",
-    "noWidgets": "该用户的概述没有小部件。",
-    "nothingForYou": "没有什么需要你的行动。只有客户管理员才能批准项目。",
+    "noWidgets": "该用户的首页没有任何小组件。",
+    "nothingForYou": "目前没有需要你处理的事项。",
     "nothingToDo": "没有什么需要该用户的操作。",
-    "nothingToDoViewer": "没有什么需要该用户的操作。只有客户管理员可以批准。",
+    "nothingToDoViewer": "目前没有需要该用户处理的事项。",
     "nothingWaiting": "没什么等待",
     "openItems": "按项目打开项目",
     "openItemsLabel": "开放批准/变更请求",
@@ -126,7 +130,17 @@
     "waitingOnOthers": "等待别人",
     "waitingOnYou": "等着你",
     "welcomeBack": "欢迎回来，{{name}}。这就是您的项目所在的位置。",
-    "yourProjects": "您的项目"
+    "yourProjects": "您的项目",
+    "hello": "你好，{{name}}",
+    "greetingMeta": "{{org}} 与 {{workspace}} · {{count}} 项等待决定。",
+    "needsDecision": "需要你的决定",
+    "noDecisions": "目前没有需要你决定的事项。",
+    "approvalEyebrow": "审批 · {{project}}",
+    "approvalSentBy": "由 {{sender}} 于 {{date}} 发送",
+    "approveAction": "审批通过",
+    "requestChangesAction": "要求更改",
+    "viewDetailsAction": "查看详情",
+    "viewOnly": "仅查看"
   },
   "description": "一个客户端用户所看到内容的只读预览，根据门户强制执行的相同可见性规则构建。",
   "discussions": {
@@ -156,7 +170,9 @@
       "task": "任务"
     },
     "typeFilter": "按类型过滤",
-    "unread": "未读"
+    "unread": "未读",
+    "messagesTitle": "消息",
+    "backMessages": "← 消息"
   },
   "due": {
     "inDays": "{{count}} 天后到期",
@@ -182,9 +198,9 @@
   },
   "nav": {
     "approvals": "批准",
-    "changeRequests": "变更要求",
-    "dashboard": "Overview",
-    "discussions": "讨论",
+    "changeRequests": "请求",
+    "dashboard": "首页",
+    "discussions": "消息",
     "label": "门户导航",
     "poweredBy": "由 Worklenz 提供支持",
     "projects": "项目"
@@ -274,5 +290,16 @@
   "userOption": "{{name}} · {{role}}",
   "userOptionPending": "{{name}} · {{role}} · 邀请待接受",
   "usersFailed": "无法加载客户端用户。",
-  "openPortal": "Open the client portal"
+  "openPortal": "Open the client portal",
+  "editBranding": "编辑品牌",
+  "previewOnlyAction": "仅预览，不会发送任何内容。",
+  "flag": {
+    "canApprove": "可审批",
+    "seesBilling": "可查看账单"
+  },
+  "viewport": {
+    "label": "预览宽度",
+    "desktop": "桌面",
+    "phone": "手机"
+  }
 }

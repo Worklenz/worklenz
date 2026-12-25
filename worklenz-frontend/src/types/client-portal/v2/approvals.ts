@@ -1,4 +1,5 @@
 import type { PagedList, PagedParams, PortalSide } from './common';
+import type { LastNudge } from './share';
 
 export type ApprovalStatus = 'draft' | 'awaiting' | 'approved' | 'changes_requested' | 'cancelled';
 
@@ -76,6 +77,7 @@ export interface Approval {
   history: ApprovalHistoryEntry[];
   earlier_revisions: ApprovalEarlierRevision[];
   discussion: { thread_id: string; message_count: number } | null;
+  last_nudge?: LastNudge | null;
 }
 
 export interface ApprovalStats {
@@ -108,7 +110,7 @@ export interface ApproverOption {
   id: string;
   name: string;
   email: string;
-  /** admin, member or viewer. Any active client user can be named; naming them is the grant. */
+  /** admin, member or viewer. Lists everyone who may approve. */
   role: string;
 }
 

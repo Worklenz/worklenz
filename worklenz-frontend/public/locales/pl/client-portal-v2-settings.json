@@ -5,7 +5,9 @@
   "nav": {
     "notifications": "Notifications",
     "roles": "Role Klienta",
-    "sharing": "Udostępnianie i widoczność"
+    "sharing": "Udostępnianie i widoczność",
+    "signIn": "Logowanie",
+    "templates": "Szablony wiadomości"
   },
   "notifications": {
     "banner": "Powiadomienia wysyłane do klientów nigdy nie zawierają w tytule ani treści treści przeznaczonych wyłącznie do użytku wewnętrznego. Alerty w aplikacji są zawsze włączone. Adres e-mail jest opcjonalny w przypadku każdego wydarzenia.",
@@ -40,8 +42,16 @@
       "clientCommentDescription": "Klient komentuje w dyskusji.",
       "clientFileUpload": "Przesyłanie pliku klienta",
       "clientFileUploadDescription": "Klient przesyła plik do projektu.",
-      "title": "Powiadomienia dla Twojego zespołu"
-    }
+      "title": "Powiadomienia dla Twojego zespołu",
+      "paymentSubmitted": "Klient przesyła dane płatności",
+      "paymentSubmittedDescription": "Klient wysyła dane płatności dla faktury."
+    },
+    "inAppHint": "zawsze włączone",
+    "emailHint": "wysyłane automatycznie",
+    "whatsappColumn": "WhatsApp",
+    "whatsappHint": "przygotowane do wysłania",
+    "whatsappLabel": "WhatsApp: {{event}}",
+    "whatsappHelper": "Wiadomości WhatsApp nigdy nie są wysyłane same. Zaznaczone pole oznacza, że oferujemy \"Wyślij przez WhatsApp\" z gotową treścią."
   },
   "retry": "Spróbuj ponownie",
   "roles": {
@@ -54,7 +64,7 @@
       "title": "Zawsze prawda"
     },
     "capability": {
-      "approve": "Zatwierdź elementy lub poproś o zmiany",
+      "approve": "Zatwierdzanie elementów lub zgłaszanie zmian (z Może zatwierdzać)",
       "comment": "Komentuj i odpowiadaj w dyskusjach widocznych dla klienta",
       "manageUsers": "Zarządzaj użytkownikami w ich własnej organizacji (jeśli włączono tę opcję poniżej)",
       "submitChangeRequest": "Przesyłaj i śledź prośby o zmiany",
@@ -62,7 +72,7 @@
       "view": "Przeglądaj przydzielone projekty, kamienie milowe, zadania widoczne dla klienta i pliki"
     },
     "capabilityColumn": "Możliwości",
-    "matrixDescription": "Trzy role, brak konstruktora uprawnień. Rola dotyczy każdego projektu, do którego przypisany jest użytkownik.",
+    "matrixDescription": "Trzy role oraz dwie opcje dodatkowe na osobę poniżej. Administratorzy klienta mają zawsze obie; przeglądający nigdy nie mogą zatwierdzać.",
     "matrixError": "Nie można wczytać uprawnień roli.",
     "matrixTitle": "Co może zrobić każda rola",
     "notAllowed": "Niedozwolone",
@@ -85,6 +95,18 @@
       "direct": "Klienci mogą również otworzyć portal, wpisać swój adres i otrzymać kod, bez linku.",
       "link": "E-mail z zaproszeniem zawiera link do logowania z wbudowanym adresem. Otwarcie go powoduje natychmiastowe wysłanie kodu. Linki wygasają po 7 dniach i mogą zostać ponownie przesłane przez Użytkowników.",
       "title": "Jak klienci się logują"
+    },
+    "extras": {
+      "title": "Opcje dodatkowe na osobę",
+      "description": "Nowe osoby zaczynają bez tych opcji, chyba że je włączysz. Administratorzy klienta mają zawsze obie.",
+      "canApprove": {
+        "title": "Może zatwierdzać",
+        "description": "Pozwala zatwierdzać elementy i zgłaszać zmiany. Dostępne dla członków klienta po włączeniu. Administratorzy klienta mają to zawsze. Przeglądający nigdy."
+      },
+      "seesBilling": {
+        "title": "Widzi rozliczenia",
+        "description": "Pozwala widzieć faktury, wyceny i kwoty. Dostępne dla członków i przeglądających po włączeniu. Administratorzy klienta mają to zawsze."
+      }
     }
   },
   "saveFailed": "Nie można zapisać ustawień portalu.",
@@ -118,5 +140,74 @@
       "title": "Obecnie udostępniane w projektach portalu"
     }
   },
-  "subtitle": "Branding, co jest domyślnie udostępniane, role i powiadomienia dla Twojego portalu klienta."
+  "subtitle": "Branding, co jest domyślnie udostępniane, role i powiadomienia dla Twojego portalu klienta.",
+  "signIn": {
+    "title": "Jak logują się klienci",
+    "description": "Wyłącznie informacyjnie. Każdy klient loguje się tak samo.",
+    "facts": {
+      "noPasswords": {
+        "title": "Brak haseł",
+        "description": "Nie ma haseł do ustawiania, przechowywania ani resetowania."
+      },
+      "emailCode": {
+        "title": "Logowanie kodem e-mail",
+        "description": "Klienci logują się 6-cyfrowym kodem wysłanym na e-mail. Kod działa raz i wygasa po 10 minutach. Tylko dodane osoby mogą otrzymać kod."
+      },
+      "sharedLinks": {
+        "title": "Udostępnione linki",
+        "description": "Udostępnione linki działają 24 godziny, są jednorazowe i należą do jednej osoby. Nowe kontakty muszą najpierw zalogować się kodem e-mail."
+      },
+      "deviceSessions": {
+        "title": "Sesje urządzeń",
+        "description": "Urządzenia pozostają zalogowane przez 30 dni od ostatniego użycia i można je wylogować w dowolnej chwili."
+      },
+      "stepUp": {
+        "title": "Dodatkowa weryfikacja dla wrażliwych akcji",
+        "description": "Płatności i zmiany konta z udostępnionego linku wymagają kodu e-mail. Zatwierdzanie elementu z linku pozostaje dozwolone."
+      }
+    }
+  },
+  "templates": {
+    "helper": "Zmienne uzupełniają się automatycznie: {first_name}, {item}, {link}, {workspace}, {your_name}. Jeśli brakuje {link}, link zostanie dodany na końcu.",
+    "customBadge": "Własny",
+    "defaultBadge": "Domyślny",
+    "edit": "Edytuj",
+    "editFor": "Edytuj {{template}}",
+    "useDefault": "Użyj domyślnego",
+    "useDefaultFor": "Użyj domyślnego dla {{template}}",
+    "editorTitle": "Edytuj {{template}}",
+    "apply": "Zapisz szablon",
+    "cancel": "Anuluj",
+    "messageLabel": "Wiadomość",
+    "tooLong": "Wiadomość może mieć maksymalnie {{max}} znaków.",
+    "linkAppendedNote": "Link zostanie dodany na końcu, jeśli brakuje {link}.",
+    "emptyClearsNote": "Zostaw puste, aby użyć wiadomości domyślnej.",
+    "charCounter": "{{count}} / {{max}}",
+    "insertPlaceholder": "Wstaw zmienną w miejscu kursora",
+    "previewLabel": "Podgląd",
+    "channels": {
+      "whatsappOnly": "WhatsApp"
+    },
+    "samples": {
+      "firstName": "Anna",
+      "item": "Nowy projekt strony głównej",
+      "workspace": "Acme Studio",
+      "yourName": "Alex"
+    },
+    "invite": {
+      "title": "Zaproszenie do portalu",
+      "description": "Używane przy zapraszaniu osoby lub udostępnianiu linku do portalu.",
+      "defaultBody": "Cześć {first_name}, oto Twój link do portalu klienta {workspace}: {link}"
+    },
+    "approval": {
+      "title": "Przypomnienie o zatwierdzeniu",
+      "description": "Używane, gdy przypominasz komuś o przeglądzie zatwierdzenia.",
+      "defaultBody": "Cześć {first_name}, {item} czeka na Twoje zatwierdzenie. Sprawdź tutaj: {link}"
+    },
+    "general": {
+      "title": "Wiadomość ogólna",
+      "description": "Używana do ogólnych aktualizacji wysyłanych z portalu.",
+      "defaultBody": "Cześć {first_name}, masz aktualizację w portalu klienta {workspace}: {link}"
+    }
+  }
 }

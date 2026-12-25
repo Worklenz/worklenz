@@ -23,7 +23,7 @@ describe('Approvals list', () => {
 
   it('explains the role limit to a Client Member', async () => {
     renderPortal(<ApprovalsPage />, { path: '/approvals', route: '/approvals', scenario: { userId: 'u-jamie' } });
-    expect(await screen.findByText(/As a Client Member you can see approvals but not decide them/)).toBeInTheDocument();
+    expect(await screen.findByText(/As a Client Member you can see approvals, but you do not have permission to decide them/)).toBeInTheDocument();
   });
 });
 

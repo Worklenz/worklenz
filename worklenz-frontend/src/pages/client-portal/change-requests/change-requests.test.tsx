@@ -60,6 +60,10 @@ vi.mock('@/api/client-portal/portal-access-api', () => ({
   useGetPortalStaffQuery: () => ({ data: { body: [{ id: 's-1', name: 'Kim Fernando' }] }, isLoading: false }),
 }));
 
+vi.mock('../share/NudgeBar', () => ({
+  NudgeBar: () => null,
+}));
+
 vi.mock('@/shared/antd-imports', async importOriginal => {
   const actual = await importOriginal<typeof import('@/shared/antd-imports')>();
   return {

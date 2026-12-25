@@ -410,9 +410,16 @@ interface PreviewApprovalsProps {
   projects: ClientProjectView[];
   role: ClientRole | undefined;
   canApprove: boolean;
+  onPreviewAction?: () => void;
 }
 
-export const PreviewApprovals = ({ approvals, projects, role, canApprove }: PreviewApprovalsProps) => {
+export const PreviewApprovals = ({
+  approvals,
+  projects,
+  role,
+  canApprove,
+  onPreviewAction,
+}: PreviewApprovalsProps) => {
   const { t, i18n } = useTranslation('client-portal-v2-preview');
   const { t: tShared } = useTranslation('client-portal-v2');
   const { token } = theme.useToken();
@@ -552,6 +559,27 @@ export const PreviewApprovals = ({ approvals, projects, role, canApprove }: Prev
       key: 'status',
       render: (_: unknown, approval) => <ApprovalStatusTag status={approval.status} />,
     },
+    ...(canApprove
+      ? [
+          {
+            title: t('approvals.actions', { defaultValue: 'Actions' }),
+            key: 'actions',
+            render: (_: unknown, approval: ClientApprovalView) =>
+              approval.status === 'awaiting' ? (
+                <Flex gap={6} wrap="wrap">
+                  <Button type="primary" size="small" onClick={onPreviewAction}>
+                    {t('dashboard.approveAction', { defaultValue: 'Approve' })}
+                  </Button>
+                  <Button size="small" onClick={onPreviewAction}>
+                    {t('dashboard.requestChangesAction', { defaultValue: 'Request changes' })}
+                  </Button>
+                </Flex>
+              ) : (
+                <Typography.Text type="secondary">{DASH}</Typography.Text>
+              ),
+          },
+        ]
+      : []),
   ];
 
   const roleLabel = role ? tShared(ROLE_LABEL_COPY[role].key, { defaultValue: ROLE_LABEL_COPY[role].defaultValue }) : '';
@@ -562,14 +590,14 @@ export const PreviewApprovals = ({ approvals, projects, role, canApprove }: Prev
         title={t('approvals.title', { defaultValue: 'Approvals' })}
         subtitle={t('approvals.subtitle', { defaultValue: 'Items your team needs you to approve, and the decisions already made.' })}
       />
-      {role && !canApprove && (
+      {!canApprove && (
         <Alert
           type="info"
           showIcon
           style={{ marginBottom: 16 }}
-          message={t('approvals.roleBanner', {
+          message={t('approvals.viewOnlyBanner', {
             role: roleLabel,
-            defaultValue: 'As a {{role}} you can see approvals but not decide them. Only a Client Admin can approve.',
+            defaultValue: 'You can view approvals here, but you do not have permission to decide them.',
           })}
         />
       )}
@@ -630,9 +658,14 @@ const PRIORITY_RANK: Record<string, number> = { low: 1, medium: 2, high: 3 };
 interface PreviewChangeRequestsProps {
   requests: ClientChangeRequestView[];
   projects: ClientProjectView[];
+  seesBilling?: boolean;
 }
 
-export const PreviewChangeRequests = ({ requests, projects }: PreviewChangeRequestsProps) => {
+export const PreviewChangeRequests = ({
+  requests,
+  projects,
+  seesBilling = false,
+}: PreviewChangeRequestsProps) => {
   const { t, i18n } = useTranslation('client-portal-v2-preview');
   const projectColors = useProjectColors(projects);
   const [searchText, setSearchText] = useState('');
@@ -706,7 +739,7 @@ export const PreviewChangeRequests = ({ requests, projects }: PreviewChangeReque
     { key: 'priority', label: t('changeRequests.priority', { defaultValue: 'Priority' }) },
     { key: 'submitted', label: t('changeRequests.requestDate', { defaultValue: 'Request date' }) },
     { key: 'hours', label: t('changeRequests.estimateHours', { defaultValue: 'Est. hours' }) },
-    { key: 'cost', label: t('changeRequests.estimateCost', { defaultValue: 'Est. cost' }) },
+    ...(seesBilling ? [{ key: 'cost', label: t('changeRequests.estimateCost', { defaultValue: 'Est. cost' }) }] : []),
     { key: 'status', label: t('changeRequests.status', { defaultValue: 'Status' }) },
   ];
 
@@ -744,11 +777,16 @@ export const PreviewChangeRequests = ({ requests, projects }: PreviewChangeReque
       render: (_: unknown, request) =>
         request.estimate?.hours ? t('changeRequests.hours', { value: request.estimate.hours, defaultValue: '{{value}} h' }) : DASH,
     },
-    {
-      title: t('changeRequests.estimateCost', { defaultValue: 'Est. cost' }),
-      key: 'cost',
-      render: (_: unknown, request) => (request.estimate?.cost ? `$${request.estimate.cost.toLocaleString(i18n.language)}` : DASH),
-    },
+    ...(seesBilling
+      ? [
+          {
+            title: t('changeRequests.estimateCost', { defaultValue: 'Est. cost' }),
+            key: 'cost',
+            render: (_: unknown, request: ClientChangeRequestView) =>
+              request.estimate?.cost ? `$${request.estimate.cost.toLocaleString(i18n.language)}` : DASH,
+          },
+        ]
+      : []),
     {
       title: t('changeRequests.status', { defaultValue: 'Status' }),
       key: 'status',
@@ -759,7 +797,7 @@ export const PreviewChangeRequests = ({ requests, projects }: PreviewChangeReque
   return (
     <div>
       <PageHeader
-        title={t('changeRequests.title', { defaultValue: 'Change Requests' })}
+        title={t('changeRequests.requestsTitle', { defaultValue: 'Requests' })}
         subtitle={t('changeRequests.subtitle', { defaultValue: 'Ask for a change to scope, features or deliverables, and follow the answer.' })}
       />
       <Row gutter={[16, 16]} style={{ marginBottom: 16 }}>

@@ -4,11 +4,13 @@ import {
   Card,
   Col,
   EyeOutlined,
+  Flex,
   FolderOutlined,
   Row,
   Table,
   Typography,
   PlusOutlined,
+  theme,
 } from '@/shared/antd-imports';
 import type { TableColumnsType } from 'antd';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -16,6 +18,7 @@ import { useTranslation } from 'react-i18next';
 import { useGetChangeRequestsQuery, useGetProjectsV2Query } from '@/store/api-v2';
 import { useClientAccess } from '@/hooks/useClientAccess';
 import { useFormatters } from '@/hooks/useFormatters';
+import { useResponsive } from '@/hooks/useResponsive';
 import {
   EmptyState,
   ListToolbar,
@@ -56,8 +59,10 @@ export const ChangeRequestsPage: React.FC = () => {
 
 const ChangeRequestList: React.FC<{ openId?: string }> = ({ openId }) => {
   const { t } = useTranslation();
+  const { token } = theme.useToken();
   const navigate = useNavigate();
   const { can } = useClientAccess();
+  const { isMobile } = useResponsive();
   const { date } = useFormatters();
   const query = useGetChangeRequestsQuery();
   const { data: projects } = useGetProjectsV2Query();
@@ -324,6 +329,52 @@ const ChangeRequestList: React.FC<{ openId?: string }> = ({ openId }) => {
               hiddenFields={columnVisibility.hidden}
               onToggleField={columnVisibility.toggle}
             />
+            {isMobile ? (
+              <Flex vertical gap={10}>
+                {paging.pageRows.length === 0 ? (
+                  <EmptyState title={t('changeRequests.noMatches', { defaultValue: 'No change requests match your search or filters.' })} />
+                ) : (
+                  paging.pageRows.map(request => (
+                    <Card
+                      key={request.id}
+                      size="small"
+                      styles={{ body: { padding: 0 } }}
+                      style={{ borderRadius: token.borderRadiusLG, overflow: 'hidden' }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/change-requests/${request.id}`)}
+                        className="portal-brand-hover"
+                        style={{
+                          width: '100%',
+                          padding: '12px 14px',
+                          border: 'none',
+                          background: 'transparent',
+                          color: token.colorText,
+                          textAlign: 'start',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 6,
+                        }}
+                      >
+                        <Typography.Text strong style={{ fontSize: 14, overflowWrap: 'anywhere' }}>
+                          {decodeHtmlEntities(request.title)}
+                        </Typography.Text>
+                        <Typography.Text type="secondary" style={{ fontSize: 12, overflowWrap: 'anywhere' }}>
+                          {request.cr_no} · {decodeHtmlEntities(request.project_name)}
+                        </Typography.Text>
+                        <Flex align="center" gap={6} wrap="wrap">
+                          <StatusTag kind="changeRequest" status={request.status} />
+                          <StatusTag kind="priority" status={request.priority} />
+                        </Flex>
+                      </button>
+                    </Card>
+                  ))
+                )}
+                <TablePagination page={paging.page} pageSize={paging.size} total={paging.total} onPageChange={paging.onPageChange} />
+              </Flex>
+            ) : (
             <Card styles={{ body: { padding: 0 } }}>
               <Table<ClientChangeRequestV2>
                 rowKey="id"
@@ -346,6 +397,7 @@ const ChangeRequestList: React.FC<{ openId?: string }> = ({ openId }) => {
               />
               <TablePagination page={paging.page} pageSize={paging.size} total={paging.total} onPageChange={paging.onPageChange} />
             </Card>
+            )}
           </>
         )}
       </QueryState>

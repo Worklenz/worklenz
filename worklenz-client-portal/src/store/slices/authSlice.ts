@@ -1,6 +1,12 @@
 import { createSlice, PayloadAction, createAsyncThunk } from '@reduxjs/toolkit';
 import { ClientUser, ClientToken, ClientOrganization } from '@/types';
 import { clientPortalAPI } from '@/services/api';
+import { TokenManager } from '@/utils/tokenManager';
+
+interface RefreshErrorPayload {
+  message: string;
+  shouldSignOut: boolean;
+}
 
 interface AuthState {
   user: ClientUser | null;
@@ -37,27 +43,42 @@ export const verifySignInCode = createAsyncThunk(
   }
 );
 
-export const refreshToken = createAsyncThunk(
+export const refreshToken = createAsyncThunk<
+  ClientToken,
+  void,
+  { rejectValue: RefreshErrorPayload }
+>(
   'auth/refreshToken',
   async (_, { getState, rejectWithValue }) => {
     try {
       const state = getState() as { auth: AuthState };
       const currentToken = state.auth.token;
-      
+
       if (!currentToken) {
-        throw new Error('No token available');
+        return rejectWithValue({ message: 'No token available', shouldSignOut: true });
       }
-      
+
+      // Enforce at-most-once-per-hour refresh across timers, visibility changes and middleware.
+      TokenManager.recordRefreshAttempt();
       const response = await clientPortalAPI.refreshToken();
       if (response.done) {
-        // Set token in API service
         clientPortalAPI.setToken(response.body.token);
+        if (response.body.expiresAt) {
+          TokenManager.setToken(response.body.token, response.body.expiresAt);
+        }
         return response.body;
-      } else {
-        throw new Error(response.message || 'Token refresh failed');
       }
+      return rejectWithValue({
+        message: response.message || 'Token refresh failed',
+        shouldSignOut: true,
+      });
     } catch (error) {
-      return rejectWithValue(error instanceof Error ? error.message : 'Token refresh failed');
+      const status = (error as { response?: { status?: number } })?.response?.status;
+      const isTransient = status === undefined || status >= 500 || status === 429;
+      return rejectWithValue({
+        message: error instanceof Error ? error.message : 'Token refresh failed',
+        shouldSignOut: !isTransient,
+      });
     }
   }
 );
@@ -212,6 +233,23 @@ const authSlice = createSlice({
       localStorage.setItem('clientToken', action.payload.token);
       localStorage.setItem('clientTokenExpiry', action.payload.expiresAt);
     },
+    /** Applies a newly issued session (e.g. from email-code sign-in or shared link consumption). */
+    setAuthSession: (
+      state,
+      action: PayloadAction<{ user: ClientUser; token: string; expiresAt: string }>
+    ) => {
+      state.isLoading = false;
+      state.user = action.payload.user;
+      state.token = action.payload.token;
+      state.tokenExpiry = action.payload.expiresAt;
+      state.isAuthenticated = true;
+      state.error = null;
+      state.organizations = action.payload.user.organizations || [];
+      state.currentOrganizationId = action.payload.user.organizationId || null;
+      state.teamEpoch += 1;
+      TokenManager.clearToken();
+      TokenManager.setToken(action.payload.token, action.payload.expiresAt);
+    },
     logout: (state) => {
       state.organizations = [];
       state.currentOrganizationId = null;
@@ -220,8 +258,7 @@ const authSlice = createSlice({
       state.tokenExpiry = null;
       state.isAuthenticated = false;
       state.error = null;
-      localStorage.removeItem('clientToken');
-      localStorage.removeItem('clientTokenExpiry');
+      TokenManager.clearToken();
     },
     /** The session now acts in another team (its token is already stored). */
     teamSwitched: (state, action: PayloadAction<string>) => {
@@ -243,8 +280,7 @@ const authSlice = createSlice({
       state.isAuthenticated = false;
       state.isLoading = false;
       state.error = null;
-      localStorage.removeItem('clientToken');
-      localStorage.removeItem('clientTokenExpiry');
+      TokenManager.clearToken();
     },
     // Check if token is expired
     checkTokenExpiry: (state) => {
@@ -256,8 +292,7 @@ const authSlice = createSlice({
           state.token = null;
           state.tokenExpiry = null;
           state.isAuthenticated = false;
-          localStorage.removeItem('clientToken');
-          localStorage.removeItem('clientTokenExpiry');
+          TokenManager.clearToken();
         }
       }
     },
@@ -278,10 +313,9 @@ const authSlice = createSlice({
         state.error = null;
         state.organizations = action.payload.user.organizations || [];
         state.currentOrganizationId = action.payload.user.organizationId || null;
-        localStorage.setItem('clientToken', action.payload.token);
-        if (action.payload.expiresAt) {
-          localStorage.setItem('clientTokenExpiry', action.payload.expiresAt);
-        }
+        state.teamEpoch += 1;
+        TokenManager.clearToken();
+        TokenManager.setToken(action.payload.token, action.payload.expiresAt);
       })
       .addCase(verifySignInCode.rejected, (state, action) => {
         state.isLoading = false;
@@ -289,31 +323,26 @@ const authSlice = createSlice({
         state.isAuthenticated = false;
       });
 
-    // Refresh token
+    // Refresh token (background operation: do not toggle isLoading or unmount routes)
     builder
-      .addCase(refreshToken.pending, (state) => {
-        state.isLoading = true;
-      })
       .addCase(refreshToken.fulfilled, (state, action) => {
-        state.isLoading = false;
         state.token = action.payload.token;
         state.tokenExpiry = action.payload.expiresAt;
         state.error = null;
-        localStorage.setItem('clientToken', action.payload.token);
-        if (action.payload.expiresAt) {
-          localStorage.setItem('clientTokenExpiry', action.payload.expiresAt);
-        }
+        TokenManager.setToken(action.payload.token, action.payload.expiresAt);
       })
       .addCase(refreshToken.rejected, (state, action) => {
-        state.isLoading = false;
-        state.error = action.payload as string;
-        // If refresh fails, logout
-        state.user = null;
-        state.token = null;
-        state.tokenExpiry = null;
-        state.isAuthenticated = false;
-        localStorage.removeItem('clientToken');
-        localStorage.removeItem('clientTokenExpiry');
+        const payload = action.payload;
+        state.error = payload?.message ?? 'Token refresh failed';
+        // Never sign out on a transient network error or 5xx while the token is still valid.
+        const expired = TokenManager.isTokenExpired();
+        if (payload?.shouldSignOut || expired) {
+          state.user = null;
+          state.token = null;
+          state.tokenExpiry = null;
+          state.isAuthenticated = false;
+          TokenManager.clearToken();
+        }
       });
 
     // Fetch current user
@@ -335,8 +364,7 @@ const authSlice = createSlice({
         state.token = null;
         state.tokenExpiry = null;
         state.isAuthenticated = false;
-        localStorage.removeItem('clientToken');
-        localStorage.removeItem('clientTokenExpiry');
+        TokenManager.clearToken();
       });
 
     // Logout
@@ -353,8 +381,7 @@ const authSlice = createSlice({
         state.tokenExpiry = null;
         state.isAuthenticated = false;
         state.error = null;
-        localStorage.removeItem('clientToken');
-        localStorage.removeItem('clientTokenExpiry');
+        TokenManager.clearToken();
       })
       .addCase(logoutUser.rejected, (state, action) => {
         state.isLoading = false;
@@ -366,8 +393,7 @@ const authSlice = createSlice({
         state.error = action.payload as string;
         state.organizations = [];
         state.currentOrganizationId = null;
-        localStorage.removeItem('clientToken');
-        localStorage.removeItem('clientTokenExpiry');
+        TokenManager.clearToken();
       });
 
     // Initialize Auth
@@ -437,6 +463,7 @@ export const {
   setUser,
   setToken,
   setTokenWithExpiry,
+  setAuthSession,
   teamSwitched,
   logout,
   setLoading,

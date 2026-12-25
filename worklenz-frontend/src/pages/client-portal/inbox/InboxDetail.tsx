@@ -1,16 +1,18 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { Button, Descriptions, Typography } from '@/shared/antd-imports';
+import { Button, Descriptions, Typography, theme } from '@/shared/antd-imports';
 import { clientPortalApi } from '@/api/client-portal/client-portal-api';
 import { useGetThreadQuery } from '@/api/client-portal/portal-workflow-api';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import type { InboxItem } from '@/types/client-portal/v2/inbox';
+import type { ShareLinkTargetType } from '@/types/client-portal/v2/share';
 import { decodeHtmlEntities } from '@/utils/html-entities';
 import { ApprovalDetailModal } from '../approvals/ApprovalDetailModal';
 import { ChangeRequestDetailModal } from '../change-requests/ChangeRequestDetailModal';
 import { ThreadView } from '../discussions/ThreadView';
 import { PORTAL_ROOT } from '../portal-paths';
+import { NudgeBar } from '../share/NudgeBar';
 import { REASON_COPY } from './inbox-copy';
 import type { InboxSelection } from './inbox-params';
 
@@ -20,25 +22,79 @@ interface InboxDetailProps {
   item?: InboxItem;
 }
 
+const toNudgeTargetType = (type: InboxItem['type']): ShareLinkTargetType | null => {
+  if (type === 'approval') return 'approval';
+  if (type === 'change_request') return 'change_request';
+  if (type === 'message') return 'thread';
+  return null;
+};
+
 /** The selected item, using the same detail view as its own page. */
 export const InboxDetail = ({ selection, item }: InboxDetailProps) => {
+  const { token } = theme.useToken();
+  const nudgeTargetType = item?.side === 'client' ? toNudgeTargetType(item.type) : null;
+
+  const nudgeHeader =
+    nudgeTargetType && item ? (
+      <div
+        style={{
+          padding: '10px 20px',
+          borderBottom: `1px solid ${token.colorBorderSecondary}`,
+          background: token.colorFillQuaternary,
+        }}
+      >
+        <NudgeBar
+          clientId={item.client_id}
+          targetType={nudgeTargetType}
+          targetId={item.id}
+          itemLabel={decodeHtmlEntities(item.title)}
+          clientName={decodeHtmlEntities(item.client_name)}
+          lastNudge={item.last_nudge}
+        />
+      </div>
+    ) : null;
+
   // Keyed by id so drafts typed for one item never carry over to the next.
+  let detailView: React.ReactNode;
   switch (selection.type) {
     case 'approval':
-      return <ApprovalDetailModal key={selection.id} embeddedId={selection.id} />;
+      detailView = (
+        <ApprovalDetailModal
+          key={selection.id}
+          embeddedId={selection.id}
+          hideNudge={Boolean(nudgeHeader)}
+        />
+      );
+      break;
     case 'change_request':
-      return <ChangeRequestDetailModal key={selection.id} embeddedId={selection.id} />;
+      detailView = (
+        <ChangeRequestDetailModal
+          key={selection.id}
+          embeddedId={selection.id}
+          hideNudge={Boolean(nudgeHeader)}
+        />
+      );
+      break;
     case 'message':
-      return (
+      detailView = (
         <MessageDetail
           key={selection.id}
           threadId={selection.id}
           isUnread={item?.reason === 'unread_message'}
         />
       );
+      break;
     case 'quote':
-      return <QuoteSummary quoteId={selection.id} item={item} />;
+      detailView = <QuoteSummary quoteId={selection.id} item={item} />;
+      break;
   }
+
+  return (
+    <>
+      {nudgeHeader}
+      {detailView}
+    </>
+  );
 };
 
 const MessageDetail = ({ threadId, isUnread }: { threadId: string; isUnread: boolean }) => {

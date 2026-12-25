@@ -18,7 +18,11 @@ import {
   DownloadOutlined,
 } from "@/shared/antd-imports";
 import { useNavigate, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import clientPortalAPI from "@/services/api";
+import { useClientAccess } from "@/hooks/useClientAccess";
+import { UnavailableState } from "@/components/v2/UnavailableState";
+import { isBillingForbiddenResponse, isStepUpRequiredResponse } from "@/utils/stepUp";
 import { stripHtml } from "@/utils/escapeHtml";
 import { decodeHtmlEntities } from "@/utils/html-entities";
 import { InvoiceDetails } from "@/types";
@@ -30,9 +34,13 @@ const { TextArea } = Input;
 const InvoiceDetailsPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { t } = useTranslation();
+  const { can } = useClientAccess();
+  const canPay = Boolean(can.approve && can.viewBilling);
   const [invoice, setInvoice] = useState<InvoiceDetails | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [billingForbidden, setBillingForbidden] = useState(false);
   const [isPaymentModalVisible, setIsPaymentModalVisible] = useState(false);
   const [paymentNotes, setPaymentNotes] = useState("");
   const [paymentProofFile, setPaymentProofFile] = useState<UploadFile[]>([]);
@@ -49,16 +57,22 @@ const InvoiceDetailsPage: React.FC = () => {
     try {
       setIsLoading(true);
       setError(null);
+      setBillingForbidden(false);
       const response = await clientPortalAPI.getInvoiceDetails(id!);
 
       if (response.done) {
         const data = response.body as InvoiceDetails;
         setInvoice(data);
       } else {
-        setError("Failed to load invoice details");
+        setError(t("invoices.errorLoadingDetails", { defaultValue: "Failed to load invoice details" }));
       }
     } catch (err) {
-      setError("Failed to load invoice details. Please try again later.");
+      const axiosErr = err as { response?: { status?: number; data?: unknown } };
+      if (isBillingForbiddenResponse(axiosErr.response?.status, axiosErr.response?.data)) {
+        setBillingForbidden(true);
+        return;
+      }
+      setError(t("invoices.errorLoadingDetailsDescription", { defaultValue: "Failed to load invoice details. Please try again later." }));
       console.error("Invoice details API error:", err);
     } finally {
       setIsLoading(false);
@@ -159,6 +173,9 @@ const InvoiceDetailsPage: React.FC = () => {
       setPaymentProofFile([]);
       fetchInvoiceDetails();
     } catch (err: any) {
+      if (isStepUpRequiredResponse(err?.response?.status, err?.response?.data)) {
+        return;
+      }
       // Show error message for unexpected errors (network errors, etc.)
       // Note: Expected errors (upload/payment failures) already show messages above
       if (err?.response && !err?.message?.includes("Failed to")) {
@@ -218,6 +235,10 @@ const InvoiceDetailsPage: React.FC = () => {
         </div>
       </div>
     );
+  }
+
+  if (billingForbidden) {
+    return <UnavailableState onBack={() => navigate('/dashboard')} />;
   }
 
   if (error || !invoice) {
@@ -331,13 +352,13 @@ const InvoiceDetailsPage: React.FC = () => {
 
           {/* Action Buttons */}
           <Flex gap={12} wrap="wrap">
-            {invoice.status.toLowerCase() === "sent" && (
+            {canPay && invoice.status.toLowerCase() === "sent" && (
               <Button
                 type="primary"
                 icon={<UploadOutlined />}
                 onClick={() => setIsPaymentModalVisible(true)}
               >
-                Submit Payment Proof
+                {t("invoices.submitPaymentProof", { defaultValue: "Submit Payment Proof" })}
               </Button>
             )}
             <Button
@@ -345,15 +366,16 @@ const InvoiceDetailsPage: React.FC = () => {
               onClick={handleDownloadInvoice}
               loading={isDownloading}
             >
-              Download Invoice
+              {t("invoices.downloadInvoice", { defaultValue: "Download Invoice" })}
             </Button>
           </Flex>
         </Card>
       </div>
 
       {/* Payment Proof Modal */}
+      {canPay && (
       <Modal
-        title="Submit Payment Proof"
+        title={t("invoices.submitPaymentProof", { defaultValue: "Submit Payment Proof" })}
         open={isPaymentModalVisible}
         onCancel={() => setIsPaymentModalVisible(false)}
         onOk={handleSubmitPaymentProof}
@@ -403,6 +425,7 @@ const InvoiceDetailsPage: React.FC = () => {
           </Flex>
         </Flex>
       </Modal>
+      )}
     </div>
   );
 };

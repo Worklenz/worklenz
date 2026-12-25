@@ -44,7 +44,7 @@ describe('TokenManager', () => {
       expect(TokenManager.isTokenExpired()).toBe(true);
     });
 
-    it('should return shouldRefreshToken = true when token expires within 5 minutes threshold', () => {
+    it('should return shouldRefreshToken = true when token expires within 29 days threshold (older than 1 day)', () => {
       // 3 minutes remaining
       const nearExpiryDate = new Date(Date.now() + 3 * 60 * 1000).toISOString();
       TokenManager.setToken('near-expiry-token', nearExpiryDate);
@@ -52,10 +52,35 @@ describe('TokenManager', () => {
       expect(TokenManager.shouldRefreshToken()).toBe(true);
     });
 
-    it('should return shouldRefreshToken = false when token has plenty of time remaining', () => {
-      // 1 hour remaining
-      const farExpiryDate = new Date(Date.now() + 60 * 60 * 1000).toISOString();
-      TokenManager.setToken('fresh-token', farExpiryDate);
+    it('should return shouldRefreshToken = true when token has 28.5 days remaining', () => {
+      const date = new Date(Date.now() + 28.5 * 24 * 60 * 60 * 1000).toISOString();
+      TokenManager.setToken('aging-token', date);
+
+      expect(TokenManager.shouldRefreshToken()).toBe(true);
+    });
+
+    it('should return shouldRefreshToken = false when token has 29.5 days remaining (under 1 day old)', () => {
+      const freshExpiryDate = new Date(Date.now() + 29.5 * 24 * 60 * 60 * 1000).toISOString();
+      TokenManager.setToken('fresh-token', freshExpiryDate);
+
+      expect(TokenManager.shouldRefreshToken()).toBe(false);
+    });
+
+    it('should enforce at most one refresh per hour', () => {
+      const now = Date.now();
+      const expiry = new Date(now + 20 * 24 * 60 * 60 * 1000).toISOString();
+      TokenManager.setToken('aging-token', expiry);
+
+      TokenManager.recordRefreshAttempt(now - 30 * 60 * 1000);
+      expect(TokenManager.shouldRefreshToken(now)).toBe(false);
+
+      TokenManager.recordRefreshAttempt(now - 61 * 60 * 1000);
+      expect(TokenManager.shouldRefreshToken(now)).toBe(true);
+    });
+
+    it('should return shouldRefreshToken = false when token is already expired', () => {
+      const pastDate = new Date(Date.now() - 60 * 1000).toISOString();
+      TokenManager.setToken('expired-token', pastDate);
 
       expect(TokenManager.shouldRefreshToken()).toBe(false);
     });
@@ -125,9 +150,9 @@ describe('TokenManager', () => {
       stop();
     });
 
-    it('startTokenRefreshCheck should trigger onRefresh when refresh is needed', () => {
-      const nearExpiry = new Date(Date.now() + 60 * 1000).toISOString();
-      TokenManager.setToken('token', nearExpiry);
+    it('startTokenRefreshCheck should trigger onRefresh when refresh is needed and enforce cooldown', () => {
+      const agingExpiry = new Date(Date.now() + 20 * 24 * 60 * 60 * 1000).toISOString();
+      TokenManager.setToken('token', agingExpiry);
 
       const onRefresh = vi.fn();
       const stop = TokenManager.startTokenRefreshCheck(onRefresh, 1000);
@@ -135,7 +160,20 @@ describe('TokenManager', () => {
       vi.advanceTimersByTime(1000);
       expect(onRefresh).toHaveBeenCalledTimes(1);
 
+      // Next tick is inside the 1-hour cooldown, so it must not fire again.
+      vi.advanceTimersByTime(1000);
+      expect(onRefresh).toHaveBeenCalledTimes(1);
+
       stop();
+    });
+
+    it('clamps timer delays above 2^31-1 ms so 30-day delays do not overflow', () => {
+      const setIntervalSpy = vi.spyOn(globalThis, 'setInterval');
+      const thirtyDays = 30 * 24 * 60 * 60 * 1000;
+      const stop = TokenManager.startTokenRefreshCheck(vi.fn(), thirtyDays);
+      expect(setIntervalSpy).toHaveBeenCalledWith(expect.any(Function), 2_147_483_647);
+      stop();
+      setIntervalSpy.mockRestore();
     });
   });
 });

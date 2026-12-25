@@ -29,6 +29,7 @@ import type { Approval, ApprovalLinkType } from '@/types/client-portal/v2';
 import { ProjectTab, portalPaths } from '../portal-paths';
 import { useModalRouteClose } from '../useModalRouteClose';
 import { PortalLoader } from '@/components/client-portal/v2';
+import { NudgeBar } from '../share/NudgeBar';
 import { RichTextField } from '../shared/rich-text/RichTextField';
 import { RichTextView } from '../shared/rich-text/RichTextView';
 
@@ -48,10 +49,12 @@ const LINK_PROJECT_TAB: Record<Exclude<ApprovalLinkType, 'freeform'>, ProjectTab
 interface ApprovalDetailModalProps {
   /** Shows this approval in place (the inbox) instead of as a modal opened by its route. */
   embeddedId?: string;
+  /** Suppresses the built-in nudge bar when the host (InboxDetail) renders one above it. */
+  hideNudge?: boolean;
 }
 
 /** One approval: the item and version it covers, the client's decision, the history, and the next action. */
-export const ApprovalDetailModal = ({ embeddedId }: ApprovalDetailModalProps) => {
+export const ApprovalDetailModal = ({ embeddedId, hideNudge = false }: ApprovalDetailModalProps) => {
   const { t, i18n } = useTranslation('client-portal-v2-approvals');
   const { token } = theme.useToken();
   const navigate = useNavigate();
@@ -144,6 +147,19 @@ export const ApprovalDetailModal = ({ embeddedId }: ApprovalDetailModalProps) =>
           <Typography.Text type="secondary" style={{ display: 'block', fontSize: 12, marginBottom: 14 }}>
             {decodeHtmlEntities(item.organization_name)} · {decodeHtmlEntities(item.project_name)}
           </Typography.Text>
+
+          {!hideNudge && item.status === 'awaiting' && (
+            <div style={{ marginBottom: 12 }}>
+              <NudgeBar
+                clientId={item.organization_id}
+                targetType="approval"
+                targetId={item.id}
+                itemLabel={decodeHtmlEntities(item.title)}
+                clientName={decodeHtmlEntities(item.organization_name)}
+                lastNudge={item.last_nudge}
+              />
+            </div>
+          )}
 
           <Card size="small" style={{ marginBottom: 12 }} title={t('detail.linkedItem', { defaultValue: 'Linked item' })}>
             <Flex justify="space-between" align="center" gap={10} wrap="wrap">

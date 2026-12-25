@@ -5,7 +5,9 @@
   "nav": {
     "notifications": "Notifiche",
     "roles": "Ruoli del cliente",
-    "sharing": "Condivisione e visibilità"
+    "sharing": "Condivisione e visibilità",
+    "signIn": "Accesso",
+    "templates": "Modelli di messaggio"
   },
   "notifications": {
     "banner": "Le notifiche inviate ai client non contengono mai contenuto esclusivamente interno nel titolo o nel corpo. Gli avvisi in-app sono sempre attivi. L'e-mail è facoltativa per evento.",
@@ -40,8 +42,16 @@
       "clientCommentDescription": "Un cliente commenta in una discussione.",
       "clientFileUpload": "Caricamento file cliente",
       "clientFileUploadDescription": "Un cliente carica un file in un progetto.",
-      "title": "Notifiche alla tua squadra"
-    }
+      "title": "Notifiche alla tua squadra",
+      "paymentSubmitted": "Un cliente invia i dettagli di pagamento",
+      "paymentSubmittedDescription": "Un cliente invia i dettagli di pagamento per una fattura."
+    },
+    "inAppHint": "sempre attivo",
+    "emailHint": "inviata automaticamente",
+    "whatsappColumn": "WhatsApp",
+    "whatsappHint": "preparato per l'invio",
+    "whatsappLabel": "WhatsApp: {{event}}",
+    "whatsappHelper": "I messaggi WhatsApp non partono mai da soli. Una casella attiva indica che offriamo \"Invia su WhatsApp\" con il messaggio già compilato."
   },
   "retry": "Riprova",
   "roles": {
@@ -54,7 +64,7 @@
       "title": "Sempre vero"
     },
     "capability": {
-      "approve": "Approva articoli o richiedi modifiche",
+      "approve": "Approvare elementi o richiedere modifiche (con Può approvare)",
       "comment": "Commenta e rispondi nelle discussioni visibili ai clienti",
       "manageUsers": "Gestisci gli utenti nella propria organizzazione (se abilitato di seguito)",
       "submitChangeRequest": "Invia e segui le richieste di modifica",
@@ -62,7 +72,7 @@
       "view": "Visualizza progetti assegnati, traguardi, attività e file visibili al cliente"
     },
     "capabilityColumn": "Capacità",
-    "matrixDescription": "Tre ruoli, nessun generatore di autorizzazioni. Un ruolo si applica a ogni progetto a cui è assegnato l'utente.",
+    "matrixDescription": "Tre ruoli, più due extra per persona qui sotto. Gli amministratori cliente li hanno sempre entrambi; i visualizzatori non possono mai approvare.",
     "matrixError": "Impossibile caricare le autorizzazioni del ruolo.",
     "matrixTitle": "Cosa può fare ciascun ruolo",
     "notAllowed": "Non consentito",
@@ -85,6 +95,18 @@
       "direct": "I clienti possono anche aprire il portale, digitare il proprio indirizzo e ricevere un codice, senza il collegamento.",
       "link": "Un'e-mail di invito contiene un collegamento di accesso con l'indirizzo integrato. Aprendolo viene inviato immediatamente il codice. I collegamenti scadono dopo 7 giorni e possono essere reinviati dagli Utenti.",
       "title": "Come i clienti accedono"
+    },
+    "extras": {
+      "title": "Extra per persona",
+      "description": "Le nuove persone iniziano senza alcun extra salvo attivazione. Gli amministratori cliente li hanno sempre entrambi.",
+      "canApprove": {
+        "title": "Può approvare",
+        "description": "Consente di approvare elementi e richiedere modifiche. Disponibile per i membri cliente se attivato. Gli amministratori cliente lo hanno sempre. I visualizzatori mai."
+      },
+      "seesBilling": {
+        "title": "Vede fatturazione",
+        "description": "Consente di vedere fatture, preventivi e importi. Disponibile per membri e visualizzatori cliente se attivato. Gli amministratori cliente lo hanno sempre."
+      }
     }
   },
   "saveFailed": "Impossibile salvare le impostazioni del portale.",
@@ -118,5 +140,74 @@
       "title": "Attualmente condiviso tra progetti del portale"
     }
   },
-  "subtitle": "Branding, cosa è condiviso per impostazione predefinita, ruoli e notifiche per il tuo portale clienti."
+  "subtitle": "Branding, cosa è condiviso per impostazione predefinita, ruoli e notifiche per il tuo portale clienti.",
+  "signIn": {
+    "title": "Come accedono i clienti",
+    "description": "Solo a scopo informativo. Ogni cliente accede allo stesso modo.",
+    "facts": {
+      "noPasswords": {
+        "title": "Nessuna password",
+        "description": "Non ci sono password da impostare, conservare o reimpostare."
+      },
+      "emailCode": {
+        "title": "Accesso con codice email",
+        "description": "I clienti accedono con un codice a 6 cifre inviato via email. Vale una volta e scade dopo 10 minuti. Solo le persone aggiunte ricevono un codice."
+      },
+      "sharedLinks": {
+        "title": "Link condivisi",
+        "description": "I link condivisi durano 24 ore, funzionano una sola volta e appartengono a una persona. I nuovi contatti accedono una volta con codice email prima che il link condiviso si apra."
+      },
+      "deviceSessions": {
+        "title": "Sessioni dispositivo",
+        "description": "I dispositivi restano connessi per 30 giorni dall'ultimo utilizzo e possono essere disconnessi in qualsiasi momento."
+      },
+      "stepUp": {
+        "title": "Controllo extra per azioni sensibili",
+        "description": "Pagamenti e modifiche dell'account da un link condiviso richiedono un codice email. Approvare un elemento da un link condiviso resta consentito."
+      }
+    }
+  },
+  "templates": {
+    "helper": "I segnaposto si compilano automaticamente: {first_name}, {item}, {link}, {workspace}, {your_name}. Se {link} manca, il link viene aggiunto alla fine.",
+    "customBadge": "Personalizzato",
+    "defaultBadge": "Predefinito",
+    "edit": "Modifica",
+    "editFor": "Modifica {{template}}",
+    "useDefault": "Usa predefinito",
+    "useDefaultFor": "Usa predefinito per {{template}}",
+    "editorTitle": "Modifica {{template}}",
+    "apply": "Salva modello",
+    "cancel": "Annulla",
+    "messageLabel": "Messaggio",
+    "tooLong": "Il messaggio deve avere massimo {{max}} caratteri.",
+    "linkAppendedNote": "Il link viene aggiunto alla fine se {link} manca.",
+    "emptyClearsNote": "Lascia vuoto per usare il messaggio predefinito.",
+    "charCounter": "{{count}} / {{max}}",
+    "insertPlaceholder": "Inserisci segnaposto al cursore",
+    "previewLabel": "Anteprima",
+    "channels": {
+      "whatsappOnly": "WhatsApp"
+    },
+    "samples": {
+      "firstName": "Giulia",
+      "item": "Restyling homepage",
+      "workspace": "Acme Studio",
+      "yourName": "Alex"
+    },
+    "invite": {
+      "title": "Invito al portale",
+      "description": "Usato quando inviti una persona o condividi il suo link del portale.",
+      "defaultBody": "Ciao {first_name}, ecco il tuo link per il portale clienti di {workspace}: {link}"
+    },
+    "approval": {
+      "title": "Promemoria approvazione",
+      "description": "Usato per ricordare a qualcuno di esaminare un'approvazione.",
+      "defaultBody": "Ciao {first_name}, {item} è pronto per la tua approvazione. Esaminalo qui: {link}"
+    },
+    "general": {
+      "title": "Messaggio generale",
+      "description": "Usato per aggiornamenti generali inviati dal portale.",
+      "defaultBody": "Ciao {first_name}, hai un aggiornamento nel portale clienti di {workspace}: {link}"
+    }
+  }
 }

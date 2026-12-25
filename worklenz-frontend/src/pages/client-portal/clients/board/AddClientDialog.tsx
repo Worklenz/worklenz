@@ -31,6 +31,7 @@ import { useAuthService } from '@/hooks/useAuth';
 import { canUseFeature } from '@/utils/subscription-utils';
 import type { AddClientRequest } from '@/types/client-portal/v2';
 import { portalPaths } from '../../portal-paths';
+import { SHARE_NS } from '../../share/ClientAccessControl';
 import { clientHubPath, splitContactName } from './board-helpers';
 
 /** The server's limit on a client's name. */
@@ -68,6 +69,7 @@ const needsContact = (values: Partial<AddClientFormValues>) =>
  */
 export const AddClientDialog = ({ open, onClose }: AddClientDialogProps) => {
   const { t } = useTranslation('client-portal-v2-board');
+  const { t: tShare } = useTranslation(SHARE_NS);
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const authService = useAuthService();
@@ -339,6 +341,10 @@ export const AddClientDialog = ({ open, onClose }: AddClientDialogProps) => {
             {t('add.contactHint', {
               defaultValue:
                 'To save a contact or send an invitation, enter both their name and email.',
+            })}{' '}
+            {tShare('access.firstPersonAdminNote', {
+              defaultValue:
+                'The first person of a new organization is always a Client admin who can approve and see billing.',
             })}
           </Typography.Paragraph>
 

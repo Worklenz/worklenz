@@ -48,16 +48,16 @@ export const ProjectWorkspacePage: React.FC = () => {
           </Button>
           <Flex justify="space-between" align="flex-start" wrap="wrap" gap={12} style={{ marginBottom: 12 }}>
             <div style={{ minWidth: 0 }}>
-              <Typography.Title level={3} style={{ margin: 0 }}>
+              <Typography.Title level={3} style={{ margin: 0, overflowWrap: 'anywhere' }}>
                 {decodeHtmlEntities(project.name)}
               </Typography.Title>
-              <Typography.Text type="secondary">
+              <Typography.Text type="secondary" style={{ overflowWrap: 'anywhere' }}>
                 {[decodeHtmlEntities(project.phase ?? undefined) || null, t('projects.expectedOn', { date: date(project.expected_completion), defaultValue: 'Expected completion {{date}}' })]
                   .filter(Boolean)
                   .join(' · ')}
               </Typography.Text>
             </div>
-            <Flex gap={8} align="center">
+            <Flex gap={8} align="center" wrap="wrap">
               <StatusTag kind="project" status={project.status} />
               {role && (
                 <Tag color="blue">

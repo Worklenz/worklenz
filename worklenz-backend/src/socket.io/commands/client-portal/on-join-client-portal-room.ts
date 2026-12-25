@@ -1,3 +1,4 @@
+import { isTokenSessionLive } from "../../../services/client-portal-v2/sessions.service";
 import { Server, Socket } from "socket.io";
 import db from "../../../config/db";
 import { ISocketSession } from "../../../interfaces/socket-session";
@@ -151,7 +152,7 @@ async function handleClientRoom(socket: Socket, token: string, action: "join" | 
   }
 
   const subject = await loadClientSubject(db, { clientUserId, clientId, teamId, requirePortalAccess: true });
-  if (!subject?.contactId) {
+  if (!subject?.contactId || !(await isTokenSessionLive(db, payload))) {
     await rejectClientJoin(socket, teamId, clientId);
     return;
   }

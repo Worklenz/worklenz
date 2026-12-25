@@ -1,7 +1,7 @@
 import db from "../../config/db";
 import { withTransaction } from "../client-contacts-service";
 import { AuditActor, recordAuditEvent } from "./audit.service";
-import { clientRoleCan } from "../../shared/client-portal-permissions";
+import { clientCan } from "../../shared/client-portal-permissions";
 import { htmlToPlainText } from "../../shared/utils";
 import { badRequest, conflict, forbidden, notFound } from "./errors";
 import { cleanPortalRichText } from "./rich-text";
@@ -9,6 +9,7 @@ import { notifyClientUsers, notifyStaff } from "./notify.service";
 import { getProjectRef } from "./project-core";
 import { CONTACT_CAN_OPEN_PROJECT_SQL, assertSubjectProject } from "./scope";
 import { nextApprovalRef } from "./sequences";
+import { ClientAuthMethod } from "./sessions.service";
 import { ClientSubject } from "./subject";
 import { PortalSide, Queryable } from "./types";
 import { USER_VIEW_SQL } from "./users.service";
@@ -315,14 +316,15 @@ export interface ApprovalOptions {
     tasks: Array<{ id: string; key: string; client_title: string }>;
     internal_counts: { files: number; milestones: number; tasks: number };
   };
-  /** Every active user of the client. Naming one as approver also gives them access to the project. */
+  /** Every active user of the client who may approve. Naming one as approver also gives them access to the project. */
   approvers: Array<{ id: string; name: string; email: string; role: string }>;
 }
 
 /**
  * What an approval for a project can link to and who can approve it. Only Client Visible files,
  * milestones and tasks are offered (the hint counts how many are still Internal Only), and any
- * active user of the project's client can be an approver (they are given project access when named).
+ * active user of the project's client who may approve can be an approver (they are given project
+ * access when named).
  */
 export async function getApprovalOptions(q: Queryable, teamId: string, projectId: string): Promise<ApprovalOptions> {
   const project = await getProjectRef(q, teamId, projectId);
@@ -350,7 +352,7 @@ export async function getApprovalOptions(q: Queryable, teamId: string, projectId
       ? q.query(
           `SELECT u.id, u.name, u.email, u.role
              FROM (${USER_VIEW_SQL}) u
-            WHERE u.client_id = $2 AND u.status_key = 'active'
+            WHERE u.client_id = $2 AND u.status_key = 'active' AND u.can_approve
             ORDER BY (u.role = 'admin') DESC, u.name`,
           [teamId, project.clientId]
         )
@@ -505,8 +507,8 @@ const uniqueIds = (ids: unknown): string[] =>
   Array.from(new Set((Array.isArray(ids) ? ids : []).filter((id): id is string => typeof id === "string" && id !== "")));
 
 /**
- * Resolves the named approvers. Any Active user of the project's client can be named, whatever their
- * role: naming someone is what lets them decide this request. They are also given access to the
+ * Resolves the named approvers. Any Active user of the project's client who may approve can be named
+ * (a Client Admin, or a Member with "Can approve"), so no request is sent to someone unable to decide it. They are also given access to the
  * project (view level, never lowering an existing level) so the request is visible to them.
  */
 async function loadApprovers(
@@ -523,14 +525,14 @@ async function loadApprovers(
   const result = await q.query(
     `SELECT u.id, u.name
        FROM (${USER_VIEW_SQL}) u
-      WHERE u.id = ANY($2::uuid[]) AND u.client_id = $3 AND u.status_key = 'active'`,
+      WHERE u.id = ANY($2::uuid[]) AND u.client_id = $3 AND u.status_key = 'active' AND u.can_approve`,
     [teamId, ids, clientId]
   );
   const byId = new Map<string, { id: string; name: string }>(
     result.rows.map((row: any) => [row.id as string, { id: row.id as string, name: row.name as string }])
   );
   if (ids.some(id => !byId.has(id))) {
-    throw badRequest("Approvers must be active users of this project's client", "INVALID_APPROVER");
+    throw badRequest("Approvers must be active users of this project's client who can approve", "INVALID_APPROVER");
   }
 
   // Naming an approver can open the project to them. Anyone who can already open it (a Client Admin, or an
@@ -1096,8 +1098,8 @@ export async function resubmitApproval(input: {
 
 /**
  * Records the client's decision. Mutually exclusive and idempotent: the first decision on the current
- * revision wins and a repeated request changes nothing. Only a named approver who is also a Client
- * Admin can decide (spec #2522), and only while the approval is Awaiting. Asking for changes wants a
+ * revision wins and a repeated request changes nothing. Only a named approver who may approve (a Client
+ * Admin, or a Member with "Can approve") can decide, and only while the approval is Awaiting. Asking for changes wants a
  * comment: without one the client must confirm explicitly (`confirmEmpty`), which the app asks once.
  *
  * Writes the audit event (`Approval: approved` / `Approval: changes requested`) and notifies staff,
@@ -1111,6 +1113,8 @@ export async function recordApprovalDecision(input: {
   comment?: string;
   /** The client chose "Request changes without a comment" after being asked once. */
   confirmEmpty?: boolean;
+  /** Recorded in the audit log, so a decision made from a shared link can be told apart. */
+  authMethod?: ClientAuthMethod;
 }): Promise<{ recorded: boolean }> {
   const { teamId, approvalId, subject, outcome } = input;
   if (outcome !== "approved" && outcome !== "changes_requested") throw badRequest("Invalid decision");
@@ -1119,9 +1123,8 @@ export async function recordApprovalDecision(input: {
   if (outcome === "changes_requested" && !comment && input.confirmEmpty !== true) {
     throw badRequest("Say what needs to change, or confirm you want to send it without a comment", "COMMENT_REQUIRED");
   }
-  // Naming someone as approver is not enough: deciding is a Client Admin capability.
-  if (!clientRoleCan(subject.role, "approve")) {
-    throw forbidden("Only a Client Admin can decide an approval", "ROLE_FORBIDDEN");
+  if (!clientCan(subject, "approve")) {
+    throw forbidden("You can't decide approvals. Ask your project team for approval access.", "ROLE_FORBIDDEN");
   }
 
   let notification: { title: string; body: string; id: string; projectId: string } | null = null;
@@ -1180,7 +1183,7 @@ export async function recordApprovalDecision(input: {
       targetType: "approval",
       targetId: approvalId,
       targetLabel: `${approval.ref_no} · ${approval.title}`,
-      metadata: { revision: approval.revision, reference },
+      metadata: { revision: approval.revision, reference, auth_method: input.authMethod ?? "otp" },
     });
 
     notification = {

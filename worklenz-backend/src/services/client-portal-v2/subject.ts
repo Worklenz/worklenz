@@ -15,10 +15,14 @@ export interface ClientSubject {
   name: string;
   email: string;
   clientUserId: string | null;
+  /** The stored extras. Decide with `clientCan(subject, ...)`, which also applies the role. */
+  canApprove: boolean;
+  seesBilling: boolean;
 }
 
 const SUBJECT_COLUMNS = `
-  cc.id AS contact_id, cc.client_id, cc.team_id, cc.role, cc.name, cc.email, cc.client_user_id
+  cc.id AS contact_id, cc.client_id, cc.team_id, cc.role, cc.name, cc.email, cc.client_user_id,
+  cc.can_approve, cc.sees_billing
 `;
 
 /**
@@ -48,6 +52,8 @@ const toSubject = (row: any): ClientSubject => ({
   name: row.name,
   email: row.email,
   clientUserId: row.client_user_id ?? null,
+  canApprove: row.can_approve === true,
+  seesBilling: row.sees_billing === true,
 });
 
 /** The subject behind an authenticated client token, or null when they may no longer act. */

@@ -5,7 +5,9 @@
   "nav": {
     "notifications": "Notifications",
     "roles": "Funções do cliente",
-    "sharing": "Compartilhamento e visibilidade"
+    "sharing": "Compartilhamento e visibilidade",
+    "signIn": "Acesso",
+    "templates": "Modelos de mensagem"
   },
   "notifications": {
     "banner": "As notificações enviadas aos clientes nunca contêm conteúdo apenas interno no título ou no corpo. Os alertas no aplicativo estão sempre ativados. O e-mail é opcional por evento.",
@@ -40,8 +42,16 @@
       "clientCommentDescription": "Um cliente comenta em uma discussão.",
       "clientFileUpload": "Upload de arquivo do cliente",
       "clientFileUploadDescription": "Um cliente carrega um arquivo para um projeto.",
-      "title": "Notificações para sua equipe"
-    }
+      "title": "Notificações para sua equipe",
+      "paymentSubmitted": "Um cliente envia detalhes de pagamento",
+      "paymentSubmittedDescription": "Um cliente envia os detalhes de pagamento de uma fatura."
+    },
+    "inAppHint": "sempre ativo",
+    "emailHint": "enviado automaticamente",
+    "whatsappColumn": "WhatsApp",
+    "whatsappHint": "preparado para enviar",
+    "whatsappLabel": "WhatsApp: {{event}}",
+    "whatsappHelper": "Mensagens do WhatsApp nunca são enviadas sozinhas. Uma caixa marcada indica que oferecemos \"Enviar no WhatsApp\" com a mensagem preenchida."
   },
   "retry": "Tentar novamente",
   "roles": {
@@ -54,7 +64,7 @@
       "title": "Sempre verdadeiro"
     },
     "capability": {
-      "approve": "Aprovar itens ou solicitar alterações",
+      "approve": "Aprovar itens ou pedir alterações (com Pode aprovar)",
       "comment": "Comente e responda em discussões visíveis ao cliente",
       "manageUsers": "Gerenciar usuários em sua própria organização (se habilitado abaixo)",
       "submitChangeRequest": "Envie e siga solicitações de mudança",
@@ -62,7 +72,7 @@
       "view": "Visualize projetos atribuídos, marcos, tarefas e arquivos visíveis ao cliente"
     },
     "capabilityColumn": "Capacidade",
-    "matrixDescription": "Três funções, sem construtor de permissão. Uma função se aplica a cada projeto ao qual o usuário está atribuído.",
+    "matrixDescription": "Três funções, mais dois extras por pessoa abaixo. Administradores do cliente têm sempre ambos; visualizadores nunca podem aprovar.",
     "matrixError": "As permissões de função não puderam ser carregadas.",
     "matrixTitle": "O que cada função pode fazer",
     "notAllowed": "Não permitido",
@@ -85,6 +95,18 @@
       "direct": "O cliente também pode abrir o portal, digitar seu endereço e receber um código, sem o link.",
       "link": "Um e-mail de convite traz um link de login com o endereço integrado. Abri-lo envia o código imediatamente. Os links expiram após 7 dias e podem ser reenviados pelos Usuários.",
       "title": "Como os clientes fazem login"
+    },
+    "extras": {
+      "title": "Extras por pessoa",
+      "description": "Pessoas novas começam sem nenhum extra, a menos que você ative. Administradores do cliente têm sempre ambos.",
+      "canApprove": {
+        "title": "Pode aprovar",
+        "description": "Permite aprovar itens e pedir alterações. Disponível para membros do cliente quando ativado. Administradores do cliente têm sempre. Visualizadores nunca."
+      },
+      "seesBilling": {
+        "title": "Vê faturação",
+        "description": "Permite ver faturas, orçamentos e valores. Disponível para membros e visualizadores quando ativado. Administradores do cliente têm sempre."
+      }
     }
   },
   "saveFailed": "As configurações do portal não puderam ser salvas.",
@@ -118,5 +140,74 @@
       "title": "Atualmente compartilhado entre projetos de portal"
     }
   },
-  "subtitle": "Branding, o que é compartilhado por padrão, funções e notificações para o portal do seu cliente."
+  "subtitle": "Branding, o que é compartilhado por padrão, funções e notificações para o portal do seu cliente.",
+  "signIn": {
+    "title": "Como os clientes entram",
+    "description": "Apenas informação. Todos os clientes entram da mesma forma.",
+    "facts": {
+      "noPasswords": {
+        "title": "Sem palavras-passe",
+        "description": "Não existem palavras-passe para definir, guardar ou repor."
+      },
+      "emailCode": {
+        "title": "Acesso por código de e-mail",
+        "description": "Os clientes entram com um código de 6 dígitos enviado para o e-mail. Funciona uma vez e expira após 10 minutos. Só pessoas adicionadas recebem código."
+      },
+      "sharedLinks": {
+        "title": "Links partilhados",
+        "description": "Os links partilhados duram 24 horas, funcionam uma vez e pertencem a uma pessoa. Novos contactos entram primeiro com código de e-mail antes de abrir um link partilhado."
+      },
+      "deviceSessions": {
+        "title": "Sessões de dispositivo",
+        "description": "Os dispositivos ficam ligados por 30 dias desde a última utilização e podem terminar sessão a qualquer momento."
+      },
+      "stepUp": {
+        "title": "Verificação extra para ações sensíveis",
+        "description": "Pagamentos e alterações de conta através de um link partilhado exigem um código de e-mail. Aprovar um item por link partilhado continua permitido."
+      }
+    }
+  },
+  "templates": {
+    "helper": "Os marcadores preenchem-se sozinhos: {first_name}, {item}, {link}, {workspace}, {your_name}. Se faltar {link}, o link é adicionado no fim.",
+    "customBadge": "Personalizado",
+    "defaultBadge": "Predefinido",
+    "edit": "Editar",
+    "editFor": "Editar {{template}}",
+    "useDefault": "Usar predefinido",
+    "useDefaultFor": "Usar predefinido para {{template}}",
+    "editorTitle": "Editar {{template}}",
+    "apply": "Guardar modelo",
+    "cancel": "Cancelar",
+    "messageLabel": "Mensagem",
+    "tooLong": "A mensagem deve ter no máximo {{max}} caracteres.",
+    "linkAppendedNote": "O link é adicionado no fim se faltar {link}.",
+    "emptyClearsNote": "Deixe em branco para usar a mensagem predefinida.",
+    "charCounter": "{{count}} / {{max}}",
+    "insertPlaceholder": "Inserir marcador no cursor",
+    "previewLabel": "Pré-visualização",
+    "channels": {
+      "whatsappOnly": "WhatsApp"
+    },
+    "samples": {
+      "firstName": "Sofia",
+      "item": "Novo design da página inicial",
+      "workspace": "Acme Studio",
+      "yourName": "Alex"
+    },
+    "invite": {
+      "title": "Convite para o portal",
+      "description": "Usado ao convidar uma pessoa ou partilhar o seu link do portal.",
+      "defaultBody": "Olá {first_name}, aqui está o seu link para o portal de clientes da {workspace}: {link}"
+    },
+    "approval": {
+      "title": "Lembrete de aprovação",
+      "description": "Usado ao lembrar alguém de rever uma aprovação.",
+      "defaultBody": "Olá {first_name}, {item} está pronto para a sua aprovação. Reveja aqui: {link}"
+    },
+    "general": {
+      "title": "Mensagem geral",
+      "description": "Usada para atualizações gerais enviadas a partir do portal.",
+      "defaultBody": "Olá {first_name}, tem uma atualização no portal de clientes da {workspace}: {link}"
+    }
+  }
 }

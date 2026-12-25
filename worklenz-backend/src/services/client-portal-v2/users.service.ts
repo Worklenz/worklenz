@@ -3,6 +3,8 @@ import { containsPattern, splitList } from "./list-params";
 import {
   CLIENT_ROLE_DEFINITIONS,
   ClientContactRole,
+  contactCanApproveSql,
+  contactSeesBillingSql,
   isClientContactRole,
 } from "../../shared/client-portal-permissions";
 import {
@@ -18,6 +20,7 @@ import { PortalError, badRequest, conflict, notFound } from "./errors";
 import { lockOrganization } from "./organization-lock";
 import { assignContactToProject, removeContactFromProject } from "./project-core";
 import { projectOpenForPortalSql } from "./scope";
+import { revokeLinkAccess } from "./sessions.service";
 import { Queryable } from "./types";
 
 /**
@@ -44,6 +47,9 @@ export interface ClientUserView {
   phone: string | null;
   job_title: string | null;
   role: ClientContactRole;
+  /** What the person can do, with the role applied: a Client Admin has both, a Viewer never approves. */
+  can_approve: boolean;
+  sees_billing: boolean;
   status: ClientUserStatus;
   /** When the person deleted their own account; set only for status `deleted`. */
   account_deleted_at: string | null;
@@ -79,6 +85,7 @@ const STATUS_SQL = `
  */
 export const USER_VIEW_SQL = `
   SELECT cc.id, cc.client_id, cc.name, cc.email, cc.phone, cc.job_title, cc.role,
+         ${contactCanApproveSql("cc")} AS can_approve, ${contactSeesBillingSql("cc")} AS sees_billing,
          cc.email_verified_at, cc.new_link_requested_at, cc.created_at,
          COALESCE(NULLIF(TRIM(c.company_name), ''), c.name) AS organization_name,
          cu.last_login AS last_access_at,
@@ -133,6 +140,8 @@ export function mapUserRow(row: any): ClientUserView {
     phone: row.phone ?? null,
     job_title: row.job_title ?? null,
     role: row.role,
+    can_approve: row.can_approve === true,
+    sees_billing: row.sees_billing === true,
     status,
     account_deleted_at: status === "deleted" ? toIsoOrNull(row.account_deleted_at) : null,
     restorable_until: status === "deleted" ? toIsoOrNull(row.restorable_until) : null,
@@ -239,6 +248,11 @@ export async function getClientUser(q: Queryable, teamId: string, userId: string
   return mapUserRow(result.rows[0]);
 }
 
+const ACCESS_EXTRAS = [
+  { key: "can_approve", label: "Can approve" },
+  { key: "sees_billing", label: "Sees billing" },
+] as const;
+
 const roleLabel = (role: string) =>
   CLIENT_ROLE_DEFINITIONS.find(definition => definition.role === role)?.label ?? role;
 
@@ -249,6 +263,9 @@ interface UserRef {
   clientId: string;
   organizationName: string;
   role: ClientContactRole;
+  /** Effective values, as in ClientUserView. */
+  canApprove: boolean;
+  seesBilling: boolean;
   status: ClientUserStatus;
   hasLogin: boolean;
   /** The sign-in (client_users row) behind this company user, when there is one. */
@@ -257,7 +274,7 @@ interface UserRef {
 
 async function getUserRef(q: Queryable, teamId: string, userId: string): Promise<UserRef> {
   const result = await q.query(
-    `SELECT u.id, u.name, u.email, u.client_id, u.organization_name, u.role, u.status_key,
+    `SELECT u.id, u.name, u.email, u.client_id, u.organization_name, u.role, u.can_approve, u.sees_billing, u.status_key,
             (cc.client_user_id IS NOT NULL) AS has_login, cc.client_user_id AS login_id
        FROM (${USER_VIEW_SQL}) u
        JOIN client_contacts cc ON cc.id = u.id
@@ -273,6 +290,8 @@ async function getUserRef(q: Queryable, teamId: string, userId: string): Promise
     clientId: row.client_id,
     organizationName: row.organization_name,
     role: row.role,
+    canApprove: row.can_approve === true,
+    seesBilling: row.sees_billing === true,
     status: row.status_key,
     hasLogin: row.has_login === true,
     loginId: row.login_id ?? null,
@@ -323,15 +342,15 @@ async function assertNotLastClientAdmin(
   if (confirmed) return;
   if (await wouldRemoveLastClientAdmin(q, teamId, user)) {
     throw conflict(
-      `${user.name} is the last active Client Admin of ${user.organizationName}. Without one, no approval can be sent to this organization.`,
+      `${user.name} is the last active Client Admin of ${user.organizationName}. Without one, nobody on their side can manage people.`,
       "LAST_CLIENT_ADMIN"
     );
   }
 }
 
 /**
- * Awaiting approvals that this user is the ONLY remaining able approver of. Taking them out (removing or
- * deactivating) would leave a request nobody can decide, so staff must confirm, and each affected
+ * Awaiting approvals that this user is the ONLY remaining able approver of. Taking them out (removing,
+ * deactivating or no longer letting them approve) would leave a request nobody can decide, so staff must confirm, and each affected
  * approval gets a history line telling the team to name someone else.
  */
 async function assertNoOrphanedApprovals(
@@ -353,6 +372,7 @@ async function assertNoOrphanedApprovals(
             JOIN client_users ou ON ou.id = oc.client_user_id
            WHERE other.approval_id = a.id AND other.contact_id <> $2
              AND oc.disabled_at IS NULL AND oc.activated_at IS NOT NULL
+             AND ${contactCanApproveSql("oc")}
              AND ou.status = 'active' AND ou.deleted_at IS NULL)`,
     [teamId, user.id]
   );
@@ -369,7 +389,7 @@ async function assertNoOrphanedApprovals(
     await q.query(
       `INSERT INTO client_portal_approval_events (approval_id, revision, actor_side, actor_name, text)
        VALUES ($1, $2, $3, $4, $5)`,
-      [row.id, row.revision, actor.side, actor.name, `${user.name} was removed as an approver. Name a new approver so this request can be decided.`]
+      [row.id, row.revision, actor.side, actor.name, `${user.name} can no longer decide this. Name a new approver so this request can be decided.`]
     );
   }
 }
@@ -380,16 +400,34 @@ export interface UpdateUserInput {
   phone?: string | null;
   job_title?: string | null;
   role?: string;
+  can_approve?: boolean;
+  sees_billing?: boolean;
   confirm_last_admin?: boolean;
   confirm_pending_approvals?: boolean;
 }
 
+export const viewerCannotApprove = () =>
+  badRequest("A read-only person can't approve. Choose another role first.", "VIEWER_CANNOT_APPROVE");
+
+/** The two extras from a request body. Anything but a boolean is refused; absent means off. */
+export function parseAccessExtras(body: { can_approve?: unknown; sees_billing?: unknown }) {
+  const read = (key: "can_approve" | "sees_billing"): boolean => {
+    const value = body[key];
+    if (value === undefined || value === null) return false;
+    if (typeof value !== "boolean") throw badRequest(`${key} must be true or false`);
+    return value;
+  };
+  return { canApprove: read("can_approve"), seesBilling: read("sees_billing") };
+}
+
 /**
- * Edits name, email, phone, job title and role. A role change writes `Role changed` with the from
+ * Edits name, email, phone, job title, role and the two extras ("Can approve", "Sees billing"). A role change writes `Role changed` with the from
  * and to roles and applies on the user's next authorization check, not only at next sign-in. The
  * email cannot change once the person has a login (it is their login and invitation address).
  * Demoting a Client Admin is held to the same rules as removing one: the last Client Admin and the
- * sole approver of an awaiting approval both need an explicit confirmation.
+ * sole approver of an awaiting approval both need an explicit confirmation. Turning off "Can approve"
+ * is held to the second rule. A Client Admin has both extras, so theirs are not stored; someone who
+ * stops being one no longer approves unless "Can approve" is sent with the new role.
  */
 export async function updateClientUser(input: {
   teamId: string;
@@ -438,10 +476,26 @@ export async function updateClientUser(input: {
       if (!isClientContactRole(patch.role)) throw badRequest("Role must be admin, member or viewer");
       if (user.role === "admin") {
         await assertNotLastClientAdmin(tx, teamId, user, patch.confirm_last_admin);
-        await assertNoOrphanedApprovals(tx, teamId, user, patch.confirm_pending_approvals, actor);
       }
       set("role", patch.role);
       roleChanged = { from: user.role, to: patch.role };
+    }
+
+    const role = roleChanged?.to ?? user.role;
+    const before = { can_approve: user.canApprove, sees_billing: user.seesBilling };
+    const after = { ...before };
+    if (role === "viewer" && patch.can_approve === true) throw viewerCannotApprove();
+    if (role === "admin") {
+      after.can_approve = true;
+      after.sees_billing = true;
+    } else {
+      after.can_approve = role === "member" && (patch.can_approve ?? (user.role !== "admin" && user.canApprove));
+      after.sees_billing = patch.sees_billing ?? user.seesBilling;
+      if (roleChanged || after.can_approve !== before.can_approve) set("can_approve", after.can_approve);
+      if (roleChanged || after.sees_billing !== before.sees_billing) set("sees_billing", after.sees_billing);
+    }
+    if (before.can_approve && !after.can_approve) {
+      await assertNoOrphanedApprovals(tx, teamId, user, patch.confirm_pending_approvals, actor);
     }
 
     if (sets.length > 0) {
@@ -461,7 +515,22 @@ export async function updateClientUser(input: {
         targetType: "client_user",
         targetId: user.id,
         targetLabel: `${user.name} · ${roleLabel(roleChanged.from)} → ${roleLabel(roleChanged.to)}`,
-        metadata: roleChanged,
+        metadata: { ...roleChanged, before, after },
+      });
+    }
+    // Admins always have both, so a role change to or from one already tells this story.
+    const extras = ACCESS_EXTRAS.filter(extra => before[extra.key] !== after[extra.key]);
+    if (!roleChanged && extras.length > 0) {
+      await recordAuditEvent(tx, {
+        teamId,
+        event: "Client access changed",
+        actor,
+        clientId: user.clientId,
+        clientName: user.organizationName,
+        targetType: "client_user",
+        targetId: user.id,
+        targetLabel: `${user.name} · ${extras.map(extra => `${extra.label}: ${after[extra.key] ? "On" : "Off"}`).join(", ")}`,
+        metadata: { before, after },
       });
     }
   });
@@ -581,6 +650,7 @@ export async function deactivateClientUser(input: {
     );
     // Someone else removed the user between the read and the write: nothing to record.
     if (updated.rowCount === 0) throw notFound("Client user");
+    await revokeLinkAccess(tx, { contactId: input.userId });
     await recordAuditEvent(tx, {
       teamId: input.teamId,
       event: "Client deactivated",

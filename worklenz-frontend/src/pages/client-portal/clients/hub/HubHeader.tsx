@@ -6,6 +6,7 @@ import {
   EyeOutlined,
   MessageOutlined,
   MoreOutlined,
+  ShareAltOutlined,
   StopOutlined,
 } from '@ant-design/icons';
 import { Button, Card, Dropdown, Flex, Tooltip, Typography, theme } from '@/shared/antd-imports';
@@ -21,6 +22,7 @@ import { decodeHtmlEntities } from '@/utils/html-entities';
 import { AccountOwnerPicker } from './AccountOwnerPicker';
 import { NewMenu, type NewItemKind } from './NewMenu';
 import { HUB_NS } from './hub-helpers';
+import { SHARE_NS } from '../../share/ClientAccessControl';
 import type { ClientPreview } from './useClientPreview';
 import type { BoardRowQuery } from './types';
 
@@ -29,6 +31,7 @@ interface HubHeaderProps {
   boardQuery: BoardRowQuery;
   preview: ClientPreview;
   organizationActions: ClientOrganizationActions;
+  onShare: () => void;
   onMessage: () => void;
   onNew: (kind: NewItemKind) => void;
 }
@@ -39,10 +42,12 @@ export const HubHeader = ({
   boardQuery,
   preview,
   organizationActions,
+  onShare,
   onMessage,
   onNew,
 }: HubHeaderProps) => {
   const { t } = useTranslation(HUB_NS);
+  const { t: tShare } = useTranslation(SHARE_NS);
   const { token } = theme.useToken();
   const dispatch = useAppDispatch();
   const name = decodeHtmlEntities(organization.name);
@@ -92,6 +97,9 @@ export const HubHeader = ({
         </Flex>
 
         <Flex align="center" gap={8} wrap="wrap">
+          <Button icon={<ShareAltOutlined />} onClick={onShare}>
+            {tShare('share.button', { defaultValue: 'Share' })}
+          </Button>
           <Tooltip
             title={
               canMessage

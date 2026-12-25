@@ -84,6 +84,8 @@ const makeUser = (overrides: Partial<ClientUser> = {}): ClientUser => ({
   phone: null,
   job_title: null,
   role: 'admin',
+  can_approve: true,
+  sees_billing: true,
   status: 'active',
   account_deleted_at: null,
   restorable_until: null,

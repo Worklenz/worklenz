@@ -25,6 +25,10 @@ describe('access removed helpers', () => {
     expect(isAccessRemovedResponse(401, null)).toBe(true);
   });
 
+  it('does not treat 401 SESSION_ENDED as removed access', () => {
+    expect(isAccessRemovedResponse(401, { body: { code: 'SESSION_ENDED' } })).toBe(false);
+  });
+
   it('builds the screen address from a reason', () => {
     expect(accessRemovedPath('organization_unavailable')).toBe('/access-removed?reason=organization_unavailable');
     expect(accessRemovedPath(null)).toBe('/access-removed');

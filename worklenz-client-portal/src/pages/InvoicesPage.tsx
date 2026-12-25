@@ -7,11 +7,17 @@ import {
   Spin,
   Alert,
   Empty,
+  Flex,
+  Pagination,
+  theme,
 } from "@/shared/antd-imports";
 import { FileDoneOutlined } from "@/shared/antd-imports";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import clientPortalAPI from "@/services/api";
+import { UnavailableState } from "@/components/v2/UnavailableState";
+import { isBillingForbiddenResponse } from "@/utils/stepUp";
+import { useResponsive } from "@/hooks/useResponsive";
 import { ClientInvoice } from "@/types";
 import type { TableProps } from "antd/lib";
 
@@ -20,16 +26,21 @@ const { Title, Text } = Typography;
 const InvoicesPage: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const { isMobile } = useResponsive();
+  const { token } = theme.useToken();
   const [invoices, setInvoices] = useState<ClientInvoice[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [billingForbidden, setBillingForbidden] = useState(false);
   const [totalInvoices, setTotalInvoices] = useState(0);
+  const [paging, setPaging] = useState({ page: 1, limit: 10 });
 
   const fetchInvoices = useCallback(async () => {
     try {
       setIsLoading(true);
       setError(null);
-      const response = await clientPortalAPI.getInvoices({});
+      setBillingForbidden(false);
+      const response = await clientPortalAPI.getInvoices(paging);
 
       if (response.done) {
         const data = response.body as any;
@@ -39,16 +50,24 @@ const InvoicesPage: React.FC = () => {
         setError(t('invoices.errorLoading'));
       }
     } catch (err) {
+      const axiosErr = err as { response?: { status?: number; data?: unknown } };
+      if (isBillingForbiddenResponse(axiosErr.response?.status, axiosErr.response?.data)) {
+        setBillingForbidden(true);
+        return;
+      }
       setError(t('invoices.errorLoadingDescription'));
       console.error("Invoices API error:", err);
     } finally {
       setIsLoading(false);
     }
-  }, [t]);
+  }, [t, paging]);
 
   useEffect(() => {
     fetchInvoices();
   }, [fetchInvoices]);
+
+  const formatAmount = (invoice: ClientInvoice) =>
+    new Intl.NumberFormat("en-US", { style: "currency", currency: invoice.currency || "USD" }).format(invoice.amount);
 
   const getStatusColor = (status: string) => {
     switch (status?.toLowerCase()) {
@@ -89,6 +108,10 @@ const InvoicesPage: React.FC = () => {
     );
   }
 
+  if (billingForbidden) {
+    return <UnavailableState onBack={() => navigate('/dashboard')} />;
+  }
+
   // Handle error state
   if (error) {
     return (
@@ -126,6 +149,15 @@ const InvoicesPage: React.FC = () => {
     );
   }
 
+  const pagination = {
+    size: "small" as const,
+    current: paging.page,
+    pageSize: paging.limit,
+    total: totalInvoices,
+    showSizeChanger: true,
+    onChange: (page: number, limit: number) => setPaging({ page, limit }),
+  };
+
   const columns: TableProps["columns"] = [
     {
       key: "invoiceNumber",
@@ -148,10 +180,7 @@ const InvoicesPage: React.FC = () => {
       title: t('invoices.amount'),
       render: (record) => (
         <Text strong>
-          {new Intl.NumberFormat("en-US", {
-            style: "currency",
-            currency: record.currency || "USD",
-          }).format(record.amount)}
+          {formatAmount(record)}
         </Text>
       ),
       onCell: () => ({
@@ -189,25 +218,58 @@ const InvoicesPage: React.FC = () => {
         <Text type="secondary">{t('invoices.description')}</Text>
       </div>
 
-      {/* Invoices Table */}
-      <Card size="small" styles={{ body: { padding: 0 } }}>
-        <Table
-          columns={columns}
-          dataSource={invoices}
-          rowKey="id"
-          size="small"
-          pagination={{
-            size: "small",
-            total: totalInvoices,
-            showSizeChanger: true,
-          }}
-          scroll={{ x: "max-content" }}
-          onRow={(record) => ({
-            onClick: () => navigate(`/invoices/${record.id}`),
-            style: { cursor: "pointer" },
-          })}
-        />
-      </Card>
+      {isMobile ? (
+        <Flex vertical gap={10}>
+          {invoices.map(invoice => (
+            <Card key={invoice.id} size="small" styles={{ body: { padding: 0 } }} style={{ overflow: "hidden" }}>
+              <button
+                type="button"
+                onClick={() => navigate(`/invoices/${invoice.id}`)}
+                className="portal-brand-hover"
+                style={{
+                  width: "100%",
+                  padding: "12px 14px",
+                  border: "none",
+                  background: "transparent",
+                  color: token.colorText,
+                  textAlign: "start",
+                  cursor: "pointer",
+                }}
+              >
+                <Flex justify="space-between" gap={12}>
+                  <Text strong style={{ overflowWrap: "anywhere" }}>{invoice.invoiceNumber}</Text>
+                  <Text strong>{formatAmount(invoice)}</Text>
+                </Flex>
+                <Flex justify="space-between" align="center" gap={12} style={{ marginTop: 6 }}>
+                  <Text type="secondary" style={{ fontSize: 12 }}>
+                    {t("invoices.dueDate", { defaultValue: "Due Date" })}:{" "}
+                    {invoice.dueDate ? new Date(invoice.dueDate).toLocaleDateString() : "-"}
+                  </Text>
+                  <Tag color={getStatusColor(invoice.status)} style={{ marginInlineEnd: 0 }}>
+                    {getStatusText(invoice.status)}
+                  </Tag>
+                </Flex>
+              </button>
+            </Card>
+          ))}
+          {totalInvoices > paging.limit && <Pagination {...pagination} simple align="center" />}
+        </Flex>
+      ) : (
+        <Card size="small" styles={{ body: { padding: 0 } }}>
+          <Table
+            columns={columns}
+            dataSource={invoices}
+            rowKey="id"
+            size="small"
+            pagination={pagination}
+            scroll={{ x: "max-content" }}
+            onRow={(record) => ({
+              onClick: () => navigate(`/invoices/${record.id}`),
+              style: { cursor: "pointer" },
+            })}
+          />
+        </Card>
+      )}
     </div>
   );
 };
