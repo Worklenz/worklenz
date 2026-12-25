@@ -6,6 +6,8 @@ const mocks = vi.hoisted(() => ({
   getMyProjectsToTasks: vi.fn(),
   getMyTasksInProject: vi.fn(),
   create: vi.fn(),
+  getUserSession: vi.fn(),
+  authUser: null as unknown,
 }));
 
 vi.mock('react-i18next', () => ({
@@ -20,8 +22,13 @@ vi.mock('react-i18next', () => ({
 vi.mock('@/hooks/useAppSelector', () => ({
   useAppSelector: (selector: (state: unknown) => unknown) =>
     selector({
+      auth: { user: mocks.authUser },
       orgConfigReducer: { timelog_backdate_limit_days: 0 },
     }),
+}));
+
+vi.mock('@/utils/session-helper', () => ({
+  getUserSession: () => mocks.getUserSession(),
 }));
 
 vi.mock('@/api/projects/projects.api.service', () => ({
@@ -37,12 +44,27 @@ vi.mock('@/api/tasks/task-time-logs.api.service', () => ({
   },
 }));
 
+const freeWithTimeLoggingEntitlement = () => ({
+  subscription_type: 'FREE',
+  business_plan_override: true,
+  entitlements: {
+    tier: 'business',
+    features: ['time_logging'],
+    guest_limit: -1,
+    seat_limit: -1,
+    primary_source: 'override',
+    enforced: true,
+  },
+});
+
 describe('LogTimeModal', () => {
   const onClose = vi.fn();
   const onSuccess = vi.fn();
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.authUser = { subscription_type: 'PADDLE' };
+    mocks.getUserSession.mockReturnValue({ subscription_type: 'PADDLE' });
   });
 
   it('loads and displays all accessible projects on open', async () => {
@@ -100,6 +122,39 @@ describe('LogTimeModal', () => {
     });
   });
 
+  it('stays open when enforced entitlements grant time logging despite a Free license key', async () => {
+    const session = freeWithTimeLoggingEntitlement();
+    mocks.authUser = session;
+    mocks.getUserSession.mockReturnValue(session);
+    mocks.getMyProjectsToTasks.mockResolvedValue({
+      done: true,
+      body: [{ id: 'proj-1', name: 'Alpha Project', color_code: '#ff0000' }],
+    });
+
+    render(<LogTimeModal open={true} onClose={onClose} onSuccess={onSuccess} />);
+
+    await waitFor(() => expect(mocks.getMyProjectsToTasks).toHaveBeenCalled());
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('closes when a refreshed session becomes ineligible for time logging', async () => {
+    mocks.getMyProjectsToTasks.mockResolvedValue({
+      done: true,
+      body: [{ id: 'proj-1', name: 'Alpha Project', color_code: '#ff0000' }],
+    });
+
+    const { rerender } = render(<LogTimeModal open={true} onClose={onClose} onSuccess={onSuccess} />);
+    await waitFor(() => expect(mocks.getMyProjectsToTasks).toHaveBeenCalled());
+    expect(onClose).not.toHaveBeenCalled();
+
+    const freeSession = { subscription_type: 'FREE' };
+    mocks.authUser = freeSession;
+    mocks.getUserSession.mockReturnValue(freeSession);
+    rerender(<LogTimeModal open={true} onClose={onClose} onSuccess={onSuccess} />);
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+  });
+
   it('automatically treats end time earlier than start time as overnight rollover (+1 day)', async () => {
     mocks.getMyProjectsToTasks.mockResolvedValue({
       done: true,
@@ -143,21 +198,20 @@ describe('LogTimeModal', () => {
     expect(submitBtn).toBeEnabled();
     fireEvent.click(submitBtn);
 
-    await waitFor(() => expect(mocks.create).toHaveBeenCalledTimes(2));
-    expect(mocks.create).toHaveBeenNthCalledWith(
-      1,
+    await waitFor(() => expect(mocks.create).toHaveBeenCalledTimes(1));
+    expect(mocks.create).toHaveBeenCalledWith(
       expect.objectContaining({
         id: 'task-1',
-        project_id: 'proj-1',
-        seconds_spent: 7200, // 2 hours on Day 1 (22:00 to 00:00)
-      })
-    );
-    expect(mocks.create).toHaveBeenNthCalledWith(
-      2,
-      expect.objectContaining({
-        id: 'task-1',
-        project_id: 'proj-1',
-        seconds_spent: 7200, // 2 hours on Day 2 (00:00 to 02:00)
+        entries: [
+          expect.objectContaining({
+            project_id: 'proj-1',
+            seconds_spent: 7200, // 2 hours on Day 1 (22:00 to 00:00)
+          }),
+          expect.objectContaining({
+            project_id: 'proj-1',
+            seconds_spent: 7200, // 2 hours on Day 2 (00:00 to 02:00)
+          }),
+        ],
       })
     );
   });

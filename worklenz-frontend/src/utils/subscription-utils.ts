@@ -220,6 +220,21 @@ export const isFreeUser = (session: ILocalSession | null): boolean => {
   return session.subscription_type === ISUBSCRIPTION_TYPE.FREE;
 };
 
+type TimeTrackingFeature = 'time_logging' | 'live_timer';
+
+const canUseProTimeFeature = (
+  session: ILocalSession | null,
+  feature: TimeTrackingFeature
+): boolean => canUseFeature(session, feature, currentSession => !isFreeUser(currentSession));
+
+/** Effective time-logging access, falling back to the legacy non-Free-plan gate when needed. */
+export const canUseTimeLogging = (session: ILocalSession | null): boolean =>
+  canUseProTimeFeature(session, 'time_logging');
+
+/** Effective live-timer access, falling back to the legacy non-Free-plan gate when needed. */
+export const canUseLiveTimer = (session: ILocalSession | null): boolean =>
+  canUseProTimeFeature(session, 'live_timer');
+
 /**
  * True when a trial license is past the grace period. Free plans are not expired trials.
  */

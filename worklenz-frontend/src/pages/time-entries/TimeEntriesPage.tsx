@@ -29,6 +29,10 @@ import { useSocket } from '@/socket/socketContext';
 import { SocketEvents } from '@/shared/socket-events';
 import { decodeHtmlEntities } from '@/utils/html-entities';
 import { useAppSelector } from '@/hooks/useAppSelector';
+import { useAppDispatch } from '@/hooks/useAppDispatch';
+import { useAuthService } from '@/hooks/useAuth';
+import { canUseTimeLogging } from '@/utils/subscription-utils';
+import { toggleUpgradeModal } from '@/features/admin-center/admin-center.slice';
 import { useProjectRoomSync, projectIdsFromTasks } from '@/hooks/useProjectRoomSync';
 import './time-entries.css';
 
@@ -537,6 +541,17 @@ const TimeEntriesPage: React.FC = () => {
   // Real-time task name / due date: Sync with Redux while the drawer is open.
   // TaskDrawerDueDate writes end_date into taskFormViewModel via setTaskEndDate;
   // without this, the Due Date column only updates after a full page refresh.
+  const dispatch = useAppDispatch();
+  const authService = useAuthService();
+
+  const handleLogTimeClick = () => {
+    if (!canUseTimeLogging(authService.getCurrentSession())) {
+      dispatch(toggleUpgradeModal());
+      return;
+    }
+    setLogTimeOpen(true);
+  };
+
   const selectedTaskId = useAppSelector(state => state.taskDrawerReducer.selectedTaskId);
   const showTaskDrawer = useAppSelector(state => state.taskDrawerReducer.showTaskDrawer);
   const taskFormViewModel = useAppSelector(state => state.taskDrawerReducer.taskFormViewModel);
@@ -699,7 +714,7 @@ const TimeEntriesPage: React.FC = () => {
         <Button
           type="primary"
           icon={<PlusOutlined />}
-          onClick={() => setLogTimeOpen(true)}
+          onClick={handleLogTimeClick}
           style={{ height: 30, fontSize: 12, borderRadius: 7, paddingInline: 12 }}
         >
           {t('quickLogButton', { defaultValue: 'Log time' })}
@@ -772,7 +787,7 @@ const TimeEntriesPage: React.FC = () => {
                 sortField={logSortField}
                 sortOrder={logSortOrder}
                 onSortChange={handleLogSortChange}
-                onLogTime={() => setLogTimeOpen(true)}
+                onLogTime={handleLogTimeClick}
                 showAuthor={showAuthorColumn}
                 projectOptions={projects}
                 selectedProjectIds={projectIds}

@@ -176,6 +176,38 @@ describe("requireFeature", () => {
     requireFeature("finance_module")({ user: business } as any, res, next);
     expect(next).toHaveBeenCalled();
   });
+
+  it("uses an explicit legacy callback while entitlement enforcement is off", () => {
+    const nonFreeLegacy = (user: any) => user.subscription_type !== "FREE";
+
+    const deniedRes = makeRes();
+    const deniedNext = jest.fn();
+    requireFeature("time_logging", nonFreeLegacy)({ user: free } as any, deniedRes, deniedNext);
+    expect(deniedRes.status).toHaveBeenCalledWith(403);
+    expect(deniedNext).not.toHaveBeenCalled();
+
+    for (const user of [proClassic, { subscription_type: "TRIAL" }]) {
+      const next = jest.fn();
+      requireFeature("time_logging", nonFreeLegacy)({ user } as any, makeRes(), next);
+      expect(next).toHaveBeenCalled();
+    }
+  });
+
+  it("uses resolved entitlements instead of the legacy callback while enforcing", () => {
+    process.env.ENTITLEMENTS_ENFORCE = "on";
+    const nonFreeLegacy = (user: any) => user.subscription_type !== "FREE";
+    const overriddenFree = { subscription_type: "FREE", business_plan_override: true };
+
+    const next = jest.fn();
+    requireFeature("time_logging", nonFreeLegacy)({ user: overriddenFree } as any, makeRes(), next);
+    expect(next).toHaveBeenCalled();
+
+    const res = makeRes();
+    const deniedNext = jest.fn();
+    requireFeature("time_logging", nonFreeLegacy)({ user: free } as any, res, deniedNext);
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(deniedNext).not.toHaveBeenCalled();
+  });
 });
 
 describe("team-scoped checks", () => {
