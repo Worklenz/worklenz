@@ -197,7 +197,9 @@ class ClientPortalAPI {
       .then(response => {
         const body = response.data.body as ClientToken;
         // Storage is checked on its own: signing out in another tab empties it without telling this one.
-        if (!this.ownsSession(startedToken) || localStorage.getItem('clientToken') !== startedToken) {
+        const storedToken = localStorage.getItem('clientToken');
+        if (!this.ownsSession(startedToken) || storedToken !== startedToken) {
+          if (storedToken === null && this.clientToken === startedToken) this.clientToken = null;
           throw new SessionReplacedError();
         }
         this.setToken(body.token);

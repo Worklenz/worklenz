@@ -200,6 +200,7 @@ describe('axios auth interceptor & session policy', () => {
 
       await expect(request).resolves.toMatchObject({ response: { status: 401 } });
       expect(TokenManager.getToken()).toBeNull();
+      expect(clientPortalAPI.getToken()).toBeNull();
     });
 
     it('signs out when the refresh of the current session is refused', async () => {

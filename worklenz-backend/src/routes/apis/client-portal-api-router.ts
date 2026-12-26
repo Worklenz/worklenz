@@ -26,6 +26,7 @@ import {
   clientSignInVerifyLimiter,
   clientTokenLimiter,
 } from "../../middlewares/client-sign-in-rate-limiter";
+import { clientPaymentDetailsLimiter } from "../../middlewares/client-payment-rate-limiter";
 
 const router = express.Router();
 
@@ -168,7 +169,7 @@ router.post("/invoices", staffOnly);
 router.get("/invoices/:id", safeControllerFunction(ClientPortalInvoicesController.getInvoiceDetails));
 router.put("/invoices/:id", staffOnly);
 router.delete("/invoices/:id", staffOnly);
-router.post("/invoices/:id/pay", requireEmailCodeSession, requireClientCapability("approve"), safeControllerFunction(ClientPortalInvoicesController.payInvoice));
+router.post("/invoices/:id/pay", requireEmailCodeSession, requireClientCapability("approve"), clientPaymentDetailsLimiter, safeControllerFunction(ClientPortalInvoicesController.payInvoice));
 router.post("/invoices/:id/send", staffOnly);
 router.post("/invoices/:id/mark-paid", staffOnly);
 router.get("/invoices/:id/download", safeControllerFunction(ClientPortalInvoicesController.downloadInvoice));
