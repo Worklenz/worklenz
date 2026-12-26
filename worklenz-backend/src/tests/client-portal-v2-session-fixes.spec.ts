@@ -398,4 +398,14 @@ describe("payment proofs in the attachment routes", () => {
     expect(res.body.body).toEqual({ code: "PAYMENT_PROOF_LOCKED" });
     expect(mockedQuery).toHaveBeenCalledTimes(1);
   });
+
+  it("keeps the file when it is sent as a proof while it is being deleted", async () => {
+    mockedQuery.mockImplementation(async (sql: string) =>
+      createQueryResult(/^\s*SELECT/.test(sql) ? [{ id: ATTACHMENT_ID, storage_key: "k", request_id: null, is_payment_proof: false }] : [])
+    );
+    const res = createMockResponse();
+    await ClientPortalAttachmentController.deleteAttachment(request(true), res as any);
+    expect(res.statusCode).toBe(409);
+    expect(String(mockedQuery.mock.calls[1][0])).toMatch(/purpose <> 'payment_proof'\s+RETURNING id/);
+  });
 });
