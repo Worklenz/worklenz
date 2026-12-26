@@ -172,6 +172,10 @@ const InvoiceDetailModal = () => {
   );
 
   const renderProof = (url: string, number: string) => {
+    // A client can also type a reference; only web links are ever opened.
+    if (!/^https?:\/\//i.test(url)) {
+      return <Typography.Text style={{ wordBreak: 'break-word' }}>{url}</Typography.Text>;
+    }
     const extension = url.split('?')[0].split('.').pop()?.toLowerCase() ?? '';
     if (IMAGE_EXTENSIONS.includes(extension)) {
       return (

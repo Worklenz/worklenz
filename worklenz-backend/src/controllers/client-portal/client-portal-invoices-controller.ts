@@ -53,6 +53,9 @@ import {
 import { PortalError } from "../../services/client-portal-v2/errors";
 import { buildInvoicePdf } from "../../shared/pdf";
 
+/** Anything a browser would open as a link, rather than a typed payment reference. */
+const LINK_PATTERN = /:\/\/|^\/\/|^(javascript|data|vbscript|blob|file):/i;
+
 export default class ClientPortalInvoicesController extends ClientPortalControllerBase {
 
   private static async getClientPortalInvoiceFinanceSelectClause() {
@@ -1142,6 +1145,11 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
         if (sentFile?.request_id && proof !== current.rows[0].payment_proof_url) {
           throw new PortalError(400, "This file belongs to a request. Please upload the payment proof.", "PROOF_IN_USE");
         }
+        // Staff are told to open what was sent, so a link has to be a file this client uploaded here. A typed
+        // reference, such as a bank transaction number, is fine.
+        if (!sentFile && LINK_PATTERN.test(proof) && proof !== current.rows[0].payment_proof_url) {
+          throw new PortalError(400, "Please upload the payment proof instead of sending a link.", "PROOF_NOT_UPLOADED");
+        }
       }
 
       const result = await client.query(
@@ -1207,7 +1215,7 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
       // payment details for the team, who confirm the payment with their own "mark paid" action. The
       // payment status, the document status and the invoice's own notes are left alone. Sending again
       // without a proof or a note keeps the earlier one.
-      const proof = typeof transactionId === "string" ? transactionId.trim().slice(0, 255) || null : null;
+      const proof = typeof transactionId === "string" ? transactionId.trim().slice(0, 2000) || null : null;
       const note = typeof notes === "string" ? notes.trim().slice(0, 2000) || null : null;
       const updatedInvoice = await ClientPortalInvoicesController.savePaymentDetails({
         invoiceId: id,
@@ -2013,6 +2021,16 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
       // Paid At is the time of the latest recorded payment; going back to Unpaid clears it.
       const updateResult = await db.query(
         `
+        WITH replaced_proof AS (
+          -- Older proofs were saved without the mark that keeps them private once nothing points at them.
+          UPDATE client_portal_attachments a
+             SET purpose = 'payment_proof', updated_at = NOW()
+            FROM client_portal_invoices i
+           WHERE $4::text IS NOT NULL AND i.id = $1
+             AND a.file_url = i.payment_proof_url AND a.client_id = i.client_id
+             AND a.organization_team_id = i.organization_team_id
+             AND a.purpose <> 'payment_proof'
+        )
         UPDATE client_portal_invoices
         SET payment_status = $2,
             paid_amount = $3,

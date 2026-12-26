@@ -809,8 +809,30 @@ describe("what a client can reach", () => {
       expect(notifyStaff).not.toHaveBeenCalled();
     });
 
+    it.each(["https://evil.example/pay", "//evil.example/pay", "javascript:alert(1)", "DATA:text/html,x"])(
+      "refuses %s, a link that is not an uploaded file",
+      async transactionId => {
+        const res = await pay(OPEN, { transactionId });
+        expect(res.statusCode).toBe(400);
+        expect(res.body.body).toEqual({ code: "PROOF_NOT_UPLOADED" });
+        expect(invoiceUpdate()).toBeUndefined();
+      }
+    );
+
+    it.each([
+      ["a typed reference", "TX-1: May", {}],
+      ["the proof already on the invoice", "https://x/old", { current: [{ payment_proof_url: "https://x/old" }] }],
+    ])("accepts %s", async (_label, transactionId, tx) => {
+      const res = await pay(OPEN, { transactionId }, tx);
+      expect(res.body.done).toBe(true);
+      expect(invoiceUpdate()?.params?.[1]).toBe(transactionId);
+    });
+
     it("marks the new proof and the one it replaces", async () => {
-      await pay(OPEN, { transactionId: "https://x/new" }, { current: [{ payment_proof_url: "https://x/old" }] });
+      await pay(OPEN, { transactionId: "https://x/new" }, {
+        current: [{ payment_proof_url: "https://x/old" }],
+        files: [{ file_url: "https://x/new" }, { file_url: "https://x/old" }],
+      });
       const mark = saved.calls.find(call => /UPDATE client_portal_attachments/.test(call.sql))!;
       expect(mark.params?.[0]).toEqual(["https://x/new", "https://x/old"]);
       expect(sqlOf(saved.calls).at(-1)).toBe("COMMIT");
