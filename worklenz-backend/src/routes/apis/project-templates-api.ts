@@ -2,6 +2,7 @@ import express from "express";
 import ProjectTemplatesController from "../../controllers/project-templates/pt-templates-controller";
 import OnboardingController from "../../controllers/onboarding-controller";
 import idParamValidator from "../../middlewares/validators/id-param-validator";
+import noLinksInNameValidator from "../../middlewares/validators/no-links-in-name-validator";
 import teamOwnerOrAdminValidator from "../../middlewares/validators/team-owner-or-admin-validator";
 import requireCreateFromTemplates from "../../middlewares/validators/require-create-from-templates";
 import { requireProjectPermission } from "../../middlewares/validators/require-project-permission";
@@ -15,6 +16,7 @@ projectTemplatesApiRouter.get(
 );
 projectTemplatesApiRouter.post(
   "/setup",
+  noLinksInNameValidator("team_name"),
   safeControllerFunction(OnboardingController.setupAccountFromTemplate)
 );
 
