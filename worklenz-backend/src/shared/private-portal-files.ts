@@ -2,6 +2,7 @@ import path from "path";
 import type { NextFunction, Request, Response } from "express";
 import { isSafeInlineFile } from "./local-file-headers";
 import { createPresignedUrlWithClient, getPublicUrl } from "./storage";
+import { log_error } from "./utils";
 import type { ClientPortalStoragePurpose } from "./storage";
 
 /**
@@ -33,16 +34,27 @@ const SIGNED_ONLY_KEYS = [
 /** How long a link works. Short for clients, so a copied link stops working soon after access is removed. */
 export const PORTAL_LINK_SECONDS = { client: 60, staff: 3600 } as const;
 
+/** Whether a stored file is private. A payment proof must be: its plain address must not open it. */
+export const isPrivatePortalKey = (key: string): boolean => PRIVATE_KEY.test(key);
+
 const needsSignedLink = (key: string): boolean =>
   [PRIVATE_KEY, ...SIGNED_ONLY_KEYS].some(pattern => pattern.test(key));
 
-/** A signed link to a stored file. Shows it when that is safe, otherwise downloads it. */
+/**
+ * A signed link to a stored file. Shows it when that is safe, otherwise downloads it. Null when no link can be
+ * made: callers often answer after saving something, and that must not look like the save failed.
+ */
 export async function signPortalFile(
   key: string,
   name: string,
   expiresInSeconds: number
 ): Promise<string | null> {
-  return (await createPresignedUrlWithClient(key, name, expiresInSeconds, isSafeInlineFile(key))) || null;
+  try {
+    return (await createPresignedUrlWithClient(key, name, expiresInSeconds, isSafeInlineFile(key))) || null;
+  } catch (error) {
+    log_error(error);
+    return null;
+  }
 }
 
 /** The storage key behind a plain address made by `getPublicUrl`, or null for any other text. */

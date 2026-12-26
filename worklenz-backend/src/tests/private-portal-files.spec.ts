@@ -61,6 +61,12 @@ describe("openablePortalUrl", () => {
     }
   );
 
+  it("gives no link instead of failing when signing fails", async () => {
+    const failing = jest.spyOn(storage, "createPresignedUrlWithClient").mockRejectedValueOnce(new Error("no region"));
+    await expect(open(url(PROOF))).resolves.toBeNull();
+    failing.mockRestore();
+  });
+
   it("handles an invoice without a proof", async () => {
     await expect(open(null)).resolves.toBeNull();
   });

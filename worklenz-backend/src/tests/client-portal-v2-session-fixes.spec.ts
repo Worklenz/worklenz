@@ -5,6 +5,11 @@ jest.mock("../config/db", () => ({
   __esModule: true,
   default: { query: jest.fn(), pool: { connect: jest.fn() } },
 }));
+jest.mock("../shared/private-portal-files", () => ({
+  __esModule: true,
+  PORTAL_LINK_SECONDS: { client: 60, staff: 3600 },
+  signPortalFile: jest.fn(async (key: string, name: string, seconds: number) => `https://signed.test/${key}?name=${name}&s=${seconds}`),
+}));
 jest.mock("../shared/email", () => ({
   __esModule: true,
   sendEmail: jest.fn(),
@@ -423,8 +428,7 @@ describe("payment proofs in the attachment routes", () => {
       const res = createMockResponse();
       await ClientPortalAttachmentController[method](request(true), res as any);
       const [attachment] = [res.body.body].flat();
-      expect(attachment.url).toMatch(/[?&](X-Amz-Signature|sig)=/);
-      expect(attachment.url).toContain("Brief.pdf");
+      expect(attachment.url).toBe(`https://signed.test/${key}?name=Brief.pdf&s=60`);
       expect(JSON.stringify(res.body)).not.toContain("files.test");
       expect(attachment).not.toHaveProperty("storage_key");
     }

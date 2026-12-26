@@ -52,7 +52,7 @@ import {
 } from "../../services/client-portal-v2/change-request-billing";
 import { PortalError } from "../../services/client-portal-v2/errors";
 import { buildInvoicePdf } from "../../shared/pdf";
-import { PORTAL_LINK_SECONDS, openablePortalUrl } from "../../shared/private-portal-files";
+import { PORTAL_LINK_SECONDS, isPrivatePortalKey, openablePortalUrl } from "../../shared/private-portal-files";
 
 /** Anything a browser would open as a link, rather than a typed payment reference. */
 const LINK_PATTERN = /:\/\/|^\/\/|^\/storage\/|^(javascript|data|vbscript|blob|file):/i;
@@ -1142,7 +1142,7 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
           `UPDATE client_portal_attachments a
               SET purpose = 'payment_proof', updated_at = NOW()
             WHERE a.file_url = ANY($1::text[]) AND a.client_id = $2 AND a.organization_team_id = $3
-        RETURNING a.file_url, a.deleted_at, a.request_id`,
+        RETURNING a.file_url, a.storage_key, a.deleted_at, a.request_id`,
           [[proof, current.rows[0].payment_proof_url].filter(Boolean), clientId, teamId]
         );
         const sentFile = files.rows.find(file => file.file_url === proof);
@@ -1153,6 +1153,10 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
         // request can't be turned into a proof.
         if (sentFile?.request_id && proof !== current.rows[0].payment_proof_url) {
           throw new PortalError(400, "This file belongs to a request. Please upload the payment proof.", "PROOF_IN_USE");
+        }
+        // A file uploaded for another purpose, such as an avatar, can sit in a folder anyone may read.
+        if (sentFile && !isPrivatePortalKey(sentFile.storage_key) && proof !== current.rows[0].payment_proof_url) {
+          throw new PortalError(400, "Please upload this file as a payment proof.", "PROOF_NOT_PRIVATE");
         }
         // Staff are told to open what was sent, so a link has to be a file this client uploaded here. A typed
         // reference, such as a bank transaction number, is fine.

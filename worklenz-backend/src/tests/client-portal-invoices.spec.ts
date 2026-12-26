@@ -812,6 +812,7 @@ describe("what a client can reach", () => {
       ["the invoice was paid meanwhile", { current: [] }, 409, "INVOICE_CHANGED"],
       ["the file was deleted", { files: [{ file_url: "https://x/a", deleted_at: new Date() }] }, 409, "PROOF_DELETED"],
       ["the file belongs to a request", { files: [{ file_url: "https://x/a", request_id: REQUEST_ID }] }, 400, "PROOF_IN_USE"],
+      ["the file is in a public folder", { files: [{ file_url: "https://x/a", storage_key: "prod/organizations/team-123/client-portal/avatars/c/a.png" }] }, 400, "PROOF_NOT_PRIVATE"],
     ])("saves and marks nothing when %s", async (_label, tx, status, code) => {
       (notifyStaff as jest.Mock).mockClear();
       const res = await pay(OPEN, { transactionId: "https://x/a" }, tx);
@@ -844,7 +845,7 @@ describe("what a client can reach", () => {
     it("marks the new proof and the one it replaces", async () => {
       await pay(OPEN, { transactionId: "https://x/new" }, {
         current: [{ payment_proof_url: "https://x/old" }],
-        files: [{ file_url: "https://x/new" }, { file_url: "https://x/old" }],
+        files: [{ file_url: "https://x/new", storage_key: "prod/organizations/team-123/client-portal/payment-proofs/c/a.png" }, { file_url: "https://x/old" }],
       });
       const mark = saved.calls.find(call => /UPDATE client_portal_attachments/.test(call.sql))!;
       expect(mark.params?.[0]).toEqual(["https://x/new", "https://x/old"]);

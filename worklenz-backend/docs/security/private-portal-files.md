@@ -8,37 +8,44 @@ The plain address of a private file must not open it. Who enforces that depends 
 |---|---|
 | `local` | Nothing. The backend refuses the plain address, also for project files and exports. nginx passes on only the folders with public pictures. |
 | `s3`, bucket not public | Nothing. |
-| `s3`, bucket publicly readable | Add the rule below. |
+| `s3`, bucket publicly readable | Change the bucket policy as below. |
 | `s3` behind a CDN | Block the paths below at the CDN too. The bucket sees the CDN, not the visitor. |
 | `azure` | Azure sets public access for a whole container, not per folder. Private files stay readable by address while the container is public. |
 
-## Rule for a publicly readable bucket
+## Policy for a publicly readable bucket
 
-**Deploy the backend first, then add the rule.** Older versions give out plain addresses, which stop opening once the rule is active. When rolling back, remove the rule first.
+**Deploy the backend first, then change the policy.** Older versions give out plain addresses, which stop opening once it is active. When rolling back, restore the old policy first.
 
-Add this statement to the existing bucket policy and replace `YOUR_BUCKET`:
+In the bucket policy, find the statement that lets everyone read (`"Principal": "*"`, `s3:GetObject`). Replace its `Resource` with this `NotResource`, using your bucket's name:
 
 ```json
 {
-  "Sid": "PrivatePortalFiles",
-  "Effect": "Deny",
+  "Sid": "PublicReadExceptPrivatePortalFiles",
+  "Effect": "Allow",
   "Principal": { "AWS": ["*"] },
   "Action": ["s3:GetObject"],
-  "Resource": [
+  "NotResource": [
     "arn:aws:s3:::YOUR_BUCKET/*/client-portal/request-attachments/*",
     "arn:aws:s3:::YOUR_BUCKET/*/client-portal/ticket-attachments/*",
     "arn:aws:s3:::YOUR_BUCKET/*/client-portal/chat-files/*",
     "arn:aws:s3:::YOUR_BUCKET/*/client-portal/documents/*",
     "arn:aws:s3:::YOUR_BUCKET/*/client-portal/payment-proofs/*",
     "arn:aws:s3:::YOUR_BUCKET/*/client-portal/general/*"
-  ],
-  "Condition": { "StringEquals": { "aws:principaltype": ["Anonymous"] } }
+  ]
 }
 ```
 
-It refuses visitors without a signature and leaves signed links working. It was tested on MinIO, not on AWS.
+Private files are then readable only by identities that have their own permission, such as the one the app signs links with. Make sure of three things:
+
+- No other statement in the policy lets everyone read the whole bucket.
+- Files are not made public through ACLs.
+- The app's own AWS user or role has `s3:GetObject` on the bucket.
+
+Do not use a rule that only denies anonymous visitors: anyone with an AWS account could still read the files. The rule was tested on MinIO, not on AWS.
 
 To check it, open the plain address of a payment proof in a private browser window. It must be refused, and the proof must still open from the invoice in the app.
+
+**Proofs sent before this version.** A client could then send a file from a public folder, such as an avatar, through the API as a payment proof. The portal itself never did. Such a proof stays readable by its plain address until it is uploaded again.
 
 **Task and comment attachments are not covered.** The app still opens them by their plain address. With `local` storage they therefore do not open through the nginx configuration in this repository.
 
