@@ -23,6 +23,7 @@ import clientPortalApiRouter from "./routes/apis/client-portal-api-router";
 import { loadAddonRouters, startAddonWorkers } from "./addons/load-addons";
 import { isInternalServer, isProduction, log_error } from "./shared/utils";
 import { STORAGE_PROVIDER } from "./shared/constants";
+import { isSafeInlineFile, setLocalFileHeaders } from "./shared/local-file-headers";
 import { verifyLocalSignedUrl } from "./shared/storage";
 import sessionMiddleware from "./middlewares/session-middleware";
 import { mcpBearerAuth, skipForMcp } from "./middlewares/mcp-bearer-auth";
@@ -649,9 +650,7 @@ if (STORAGE_PROVIDER === "local") {
     const fileName = (verified.name || path.basename(key)).replace(/[\r\n"\\]/g, "_");
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Cache-Control", "private, no-store");
-    // Same-origin inline rendering is limited to types that cannot run script (no HTML/SVG).
-    const ext = path.extname(verified.filePath).toLowerCase();
-    const safeInline = [".pdf", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".mp4", ".webm", ".mp3", ".wav"].includes(ext);
+    const safeInline = isSafeInlineFile(verified.filePath);
     res.setHeader(
       "Content-Disposition",
       `${verified.inline && safeInline ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(fileName)}`
@@ -665,11 +664,7 @@ if (STORAGE_PROVIDER === "local") {
     "/storage",
     express.static(path.join(process.cwd(), "storage"), {
       index: false,
-      setHeaders: (res) => {
-        // Files are keyed by a real extension, so express.static sets a correct
-        // Content-Type; stop browsers from sniffing a different one.
-        res.setHeader("X-Content-Type-Options", "nosniff");
-      },
+      setHeaders: setLocalFileHeaders,
     }),
   );
 }
