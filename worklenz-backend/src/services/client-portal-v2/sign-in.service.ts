@@ -492,29 +492,41 @@ async function completeSignIn(email: string, userAgent: string | null): Promise<
 type SessionOrganization = Awaited<ReturnType<typeof TokenService.getClientUserOrganizations>>[number];
 
 /** The token and the body every kind of sign-in answers with. */
-export async function buildClientSession(input: {
-  login: { id: string; name: string; role: string; email: string };
-  organizations: SessionOrganization[];
-  current: SessionOrganization;
-  session: ActiveSession;
-}): Promise<ClientSession> {
+export async function buildClientSession(
+  input: {
+    login: { id: string; name: string; role: string; email: string };
+    organizations: SessionOrganization[];
+    current: SessionOrganization;
+    session: ActiveSession;
+  },
+  q: Queryable = db
+): Promise<ClientSession> {
   const { login, organizations, current, session } = input;
-  const company = await db.query(`SELECT name, company_name FROM clients WHERE id = $1`, [current.clientId]);
+  // Inside a transaction, use throwing loaders so a DB error rolls back instead of aborting the tx silently.
+  const inTransaction = q !== db;
+  const company = await q.query(`SELECT name, company_name FROM clients WHERE id = $1`, [current.clientId]);
+  const permissions = inTransaction
+    ? await TokenService.loadClientPermissions(current.clientId, q)
+    : await TokenService.getClientPermissions(current.clientId);
 
   const token = TokenService.generateClientToken({
     clientId: current.clientId,
     organizationId: current.teamId,
     clientUserId: login.id,
     email: login.email,
-    permissions: await TokenService.getClientPermissions(current.clientId),
+    permissions,
     availableOrganizations: TokenService.toTokenOrganizations(organizations),
     type: "client",
     sessionId: session.id,
     authMethod: session.authMethod,
   });
 
-  await db.query(`UPDATE client_users SET last_login = NOW() WHERE id = $1`, [login.id]);
-  await TokenService.updateOrganizationAccess(login.id, current.teamId);
+  await q.query(`UPDATE client_users SET last_login = NOW() WHERE id = $1`, [login.id]);
+  if (inTransaction) {
+    await TokenService.recordOrganizationAccess(login.id, current.teamId, q);
+  } else {
+    await TokenService.updateOrganizationAccess(login.id, current.teamId);
+  }
 
   return {
     token,

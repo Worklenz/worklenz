@@ -19,8 +19,10 @@ import { AuditActor, recordAuditEvent } from "./audit.service";
 import { PortalError, badRequest, conflict, notFound } from "./errors";
 import { lockOrganization } from "./organization-lock";
 import { assignContactToProject, removeContactFromProject } from "./project-core";
-import { projectOpenForPortalSql } from "./scope";
+import { CONTACT_CAN_OPEN_PROJECT_SQL, projectOpenForPortalSql } from "./scope";
 import { revokeLinkAccess } from "./sessions.service";
+import { IO } from "../../shared/io";
+import { disconnectClientSessionSockets } from "../../socket.io/client-portal-room";
 import { Queryable } from "./types";
 
 /**
@@ -358,13 +360,20 @@ async function assertNoOrphanedApprovals(
   teamId: string,
   user: UserRef,
   confirmed: boolean | undefined,
-  actor: AuditActor
+  actor: AuditActor,
+  options?: { onlyWithoutProjectAccess?: boolean }
 ): Promise<void> {
+  const projectLossFilter = options?.onlyWithoutProjectAccess
+    ? `AND NOT EXISTS (
+         SELECT 1 FROM client_contact_project_access acc
+          WHERE acc.client_contact_id = $2 AND acc.project_id = a.project_id)`
+    : "";
   const orphaned = await q.query(
     `SELECT a.id, a.ref_no, a.revision
        FROM client_portal_approvals a
        JOIN client_portal_approval_approvers ap ON ap.approval_id = a.id AND ap.contact_id = $2
       WHERE a.organization_team_id = $1 AND a.status = 'awaiting'
+        ${projectLossFilter}
         AND NOT EXISTS (
           SELECT 1
             FROM client_portal_approval_approvers other
@@ -373,6 +382,7 @@ async function assertNoOrphanedApprovals(
            WHERE other.approval_id = a.id AND other.contact_id <> $2
              AND oc.disabled_at IS NULL AND oc.activated_at IS NOT NULL
              AND ${contactCanApproveSql("oc")}
+             AND ${CONTACT_CAN_OPEN_PROJECT_SQL("oc.id", "a.project_id")}
              AND ou.status = 'active' AND ou.deleted_at IS NULL)`,
     [teamId, user.id]
   );
@@ -494,8 +504,14 @@ export async function updateClientUser(input: {
       if (roleChanged || after.can_approve !== before.can_approve) set("can_approve", after.can_approve);
       if (roleChanged || after.sees_billing !== before.sees_billing) set("sees_billing", after.sees_billing);
     }
+    const demotedFromAdmin = user.role === "admin" && role !== "admin";
     if (before.can_approve && !after.can_approve) {
       await assertNoOrphanedApprovals(tx, teamId, user, patch.confirm_pending_approvals, actor);
+    } else if (demotedFromAdmin && after.can_approve) {
+      // Demoting an admin drops automatic project access; warn for awaiting approvals without an explicit grant.
+      await assertNoOrphanedApprovals(tx, teamId, user, patch.confirm_pending_approvals, actor, {
+        onlyWithoutProjectAccess: true,
+      });
     }
 
     if (sets.length > 0) {
@@ -637,9 +653,9 @@ export async function deactivateClientUser(input: {
   confirmLastAdmin?: boolean;
   confirmPendingApprovals?: boolean;
 }): Promise<ClientUserView> {
-  await withTransaction(async tx => {
+  const revokedSessionIds = await withTransaction(async tx => {
     const user = await loadLockedUser(tx, input.teamId, input.userId);
-    if (user.status === "deactivated") return;
+    if (user.status === "deactivated") return [];
     if (user.status === "deleted") throw accountDeletedConflict(user);
     await assertNotLastClientAdmin(tx, input.teamId, user, input.confirmLastAdmin);
     await assertNoOrphanedApprovals(tx, input.teamId, user, input.confirmPendingApprovals, input.actor);
@@ -650,7 +666,7 @@ export async function deactivateClientUser(input: {
     );
     // Someone else removed the user between the read and the write: nothing to record.
     if (updated.rowCount === 0) throw notFound("Client user");
-    await revokeLinkAccess(tx, { contactId: input.userId });
+    const ids = await revokeLinkAccess(tx, { contactId: input.userId });
     await recordAuditEvent(tx, {
       teamId: input.teamId,
       event: "Client deactivated",
@@ -661,7 +677,9 @@ export async function deactivateClientUser(input: {
       targetId: user.id,
       targetLabel: `${user.name} · ${user.organizationName}`,
     });
+    return ids;
   });
+  disconnectClientSessionSockets(IO.getInstance(), revokedSessionIds);
   return getClientUser(db, input.teamId, input.userId);
 }
 

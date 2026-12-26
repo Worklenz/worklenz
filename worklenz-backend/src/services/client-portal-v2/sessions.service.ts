@@ -29,6 +29,7 @@ export interface SessionTokenClaims {
   clientUserId?: string;
   clientId: string;
   organizationId: string;
+  iat?: number;
 }
 
 export async function startSession(
@@ -88,11 +89,29 @@ export async function findActiveSession(q: Queryable, claims: SessionTokenClaims
 }
 
 /**
+ * Refuses legacy tokens (no sessionId) issued at or before the user's last "sign out all devices".
+ * JWT `iat` has whole-second precision, so compare against the floored second of `signed_out_all_at`.
+ */
+export async function isLegacyTokenLive(q: Queryable, claims: SessionTokenClaims): Promise<boolean> {
+  if (!claims.clientUserId) return true;
+  const result = await q.query(`SELECT signed_out_all_at FROM client_users WHERE id = $1`, [claims.clientUserId]);
+  const signedOutAllAt = result.rows[0]?.signed_out_all_at;
+  if (!signedOutAllAt) return true;
+  if (typeof claims.iat !== "number" || !Number.isFinite(claims.iat)) return false;
+  const parsed = signedOutAllAt instanceof Date ? signedOutAllAt : new Date(signedOutAllAt as string);
+  if (Number.isNaN(parsed.getTime())) return false;
+  return claims.iat > Math.floor(parsed.getTime() / 1000);
+}
+
+/**
  * Whether a token may still be used. Tokens issued before sessions existed carry no session id; they
- * expire within 24 hours on their own and become a session when refreshed.
+ * expire within 24 hours on their own, become a session when refreshed, and honor `signed_out_all_at`.
  */
 export async function isTokenSessionLive(q: Queryable, claims: SessionTokenClaims): Promise<boolean> {
-  if (!claims.sessionId) return claims.authMethod !== "link";
+  if (!claims.sessionId) {
+    if (claims.authMethod === "link") return false;
+    return isLegacyTokenLive(q, claims);
+  }
   return (await findActiveSession(q, claims)) !== null;
 }
 
@@ -169,29 +188,31 @@ export async function endAllSessions(q: Queryable, clientUserId: string): Promis
   await q.query(`UPDATE client_user_sessions SET revoked_at = NOW() WHERE client_user_id = $1 AND revoked_at IS NULL`, [
     clientUserId,
   ]);
+  await q.query(`UPDATE client_users SET signed_out_all_at = NOW() WHERE id = $1`, [clientUserId]);
 }
 
 /**
  * Ends what shared links gave out, for one contact or a whole client: unused links stop working and
  * link sessions end. Call it in the transaction that takes access away, so restoring access later does
- * not bring an old link back. Email-code sessions are refused by the per-request checks instead,
- * because they can belong to other workspaces too.
+ * not bring an old link back. Returns ended session ids so callers can disconnect sockets after commit.
  */
 export async function revokeLinkAccess(
   q: Queryable,
   scope: { contactId: string } | { clientId: string }
-): Promise<void> {
+): Promise<string[]> {
   const [column, id] = "contactId" in scope ? ["contact_id", scope.contactId] : ["client_id", scope.clientId];
   await q.query(
     `UPDATE client_portal_magic_links SET revoked_at = NOW()
       WHERE ${column} = $1 AND consumed_at IS NULL AND revoked_at IS NULL`,
     [id]
   );
-  await q.query(
+  const result = await q.query(
     `UPDATE client_user_sessions SET revoked_at = NOW()
-      WHERE ${column} = $1 AND auth_method = 'link' AND revoked_at IS NULL`,
+      WHERE ${column} = $1 AND auth_method = 'link' AND revoked_at IS NULL
+      RETURNING id`,
     [id]
   );
+  return result.rows.map(row => row.id as string);
 }
 
 export const stepUpRequired = (): PortalError =>

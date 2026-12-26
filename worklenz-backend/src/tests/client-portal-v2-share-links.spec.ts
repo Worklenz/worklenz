@@ -20,9 +20,12 @@ jest.mock("../services/token-service", () => ({
   __esModule: true,
   default: {
     getClientUserOrganizations: jest.fn(),
+    loadClientUserOrganizations: jest.fn(),
     getClientPermissions: jest.fn(async () => []),
+    loadClientPermissions: jest.fn(async () => []),
     generateClientToken: jest.fn(() => "signed.jwt"),
     updateOrganizationAccess: jest.fn(),
+    recordOrganizationAccess: jest.fn(),
     toTokenOrganizations: jest.fn((organizations: unknown[]) => organizations),
   },
 }));
@@ -35,13 +38,21 @@ import { consumeMagicLink, createMagicLink, inspectMagicLink } from "../services
 import { loadContactSubject } from "../services/client-portal-v2/preview.service";
 import {
   deviceLabel,
+  endAllSessions,
   findActiveSession,
+  isLegacyTokenLive,
   isTokenSessionLive,
   listSessions,
   revokeLinkAccess,
 } from "../services/client-portal-v2/sessions.service";
 import { savePortalSettingsV2 } from "../services/client-portal-v2/settings.service";
-import { getLastNudges, listShareRecipients, shareLink } from "../services/client-portal-v2/share-links.service";
+import { getLastNudges, listShareRecipients, parseLinkTarget, shareLink } from "../services/client-portal-v2/share-links.service";
+import {
+  clientPortalLoginRoomName,
+  clientPortalSessionRoomName,
+  disconnectClientLoginSockets,
+  disconnectClientSessionSockets,
+} from "../socket.io/client-portal-room";
 import TokenService from "../services/token-service";
 import { clientCan } from "../shared/client-portal-permissions";
 import { createQueryResult } from "./utils/db-mock";
@@ -76,6 +87,13 @@ const linkRow = (overrides: Record<string, unknown> = {}) => ({
 
 beforeEach(() => {
   [mockedQuery, mockTxQuery, mockRelease, mockedConnect, mockedSubject, mockedApprovals].forEach(mock => mock.mockReset());
+  Object.values(tokens).forEach(mock => mock.mockReset());
+  tokens.loadClientPermissions.mockResolvedValue([]);
+  tokens.getClientPermissions.mockResolvedValue([]);
+  tokens.recordOrganizationAccess.mockResolvedValue(undefined);
+  tokens.updateOrganizationAccess.mockResolvedValue(undefined);
+  tokens.generateClientToken.mockReturnValue("signed.jwt");
+  tokens.toTokenOrganizations.mockImplementation((organizations: unknown[]) => organizations);
   mockedConnect.mockResolvedValue({ query: mockTxQuery, release: mockRelease });
   mockedApprovals.mockResolvedValue([]);
   route(mockedQuery, []);
@@ -140,18 +158,71 @@ describe("sign-in links", () => {
     expect(ran(mockTxQuery, /SET consumed_at/)).toBe(false);
   });
 
-  it("signs in for that one client only, once", async () => {
-    route(mockTxQuery, [[USABLE, [linkRow()]], [/INSERT INTO client_user_sessions/, [{ id: "session-1" }]]]);
+  it("signs in for that one client only, once, inside the transaction", async () => {
+    route(mockTxQuery, [
+      [USABLE, [linkRow()]],
+      [/INSERT INTO client_user_sessions/, [{ id: "session-1" }]],
+      [/SELECT name, company_name FROM clients/, [{ name: "Brandbase", company_name: "Brandbase Ltd" }]],
+    ]);
     const here = { id: "o-1", name: "Studio", teamId: "team-1", clientId: "client-1", isDefault: false };
-    tokens.getClientUserOrganizations.mockResolvedValue([{ ...here, id: "o-2", teamId: "team-2", clientId: "client-2", isDefault: true }, here]);
+    tokens.loadClientUserOrganizations.mockResolvedValue([{ ...here, id: "o-2", teamId: "team-2", clientId: "client-2", isDefault: true }, here]);
     const session = await consumeMagicLink({ token: TOKEN, userAgent: "x" });
-    expect(session).toMatchObject({ token: "signed.jwt", targetType: "approval", targetId: APPROVAL });
+    expect(session).toMatchObject({
+      token: "signed.jwt",
+      targetType: "approval",
+      targetId: APPROVAL,
+      user: { clientName: "Brandbase", companyName: "Brandbase Ltd" },
+    });
+    expect(tokens.loadClientUserOrganizations).toHaveBeenCalledWith("login-1", { query: mockTxQuery, release: mockRelease });
+    expect(tokens.loadClientPermissions).toHaveBeenCalledWith("client-1", { query: mockTxQuery, release: mockRelease });
+    expect(tokens.recordOrganizationAccess).toHaveBeenCalledWith("login-1", "team-1", { query: mockTxQuery, release: mockRelease });
     expect(tokens.generateClientToken).toHaveBeenCalledWith(
       expect.objectContaining({ clientId: "client-1", organizationId: "team-1", sessionId: "session-1", authMethod: "link" })
     );
     expect(session.user.organizations.map((org: { clientId: string }) => org.clientId)).toEqual(["client-1"]);
     expect(String(callOf(mockTxQuery, USABLE)![0])).toContain("FOR UPDATE OF l");
     expect(ran(mockTxQuery, /SET consumed_at/)).toBe(true);
+    expect(ran(mockTxQuery, /UPDATE client_users SET last_login/)).toBe(true);
+    // All session-build queries ran on tx, not the shared pool.
+    expect(mockedQuery).not.toHaveBeenCalled();
+  });
+
+  it("propagates DB errors from organization loading instead of reporting the link expired", async () => {
+    route(mockTxQuery, [[USABLE, [linkRow()]]]);
+    const dbError = new Error("connection timeout");
+    tokens.loadClientUserOrganizations.mockRejectedValue(dbError);
+    await expect(consumeMagicLink({ token: TOKEN })).rejects.toBe(dbError);
+    expect(ran(mockTxQuery, /SET consumed_at/)).toBe(false);
+    expect(ran(mockTxQuery, /^ROLLBACK$/)).toBe(true);
+  });
+
+  it("rolls back link consumption if building the session fails inside the transaction", async () => {
+    route(mockTxQuery, [
+      [USABLE, [linkRow()]],
+      [/INSERT INTO client_user_sessions/, [{ id: "session-1" }]],
+    ]);
+    const here = { id: "o-1", name: "Studio", teamId: "team-1", clientId: "client-1", isDefault: true };
+    tokens.loadClientUserOrganizations.mockResolvedValue([here]);
+    const dbError = new Error("permissions lookup failed");
+    tokens.loadClientPermissions.mockRejectedValue(dbError);
+    await expect(consumeMagicLink({ token: TOKEN })).rejects.toBe(dbError);
+    expect(ran(mockTxQuery, /^ROLLBACK$/)).toBe(true);
+    expect(ran(mockTxQuery, /^COMMIT$/)).toBe(false);
+  });
+
+  it("rolls back link consumption if recording organization access fails inside the transaction", async () => {
+    route(mockTxQuery, [
+      [USABLE, [linkRow()]],
+      [/INSERT INTO client_user_sessions/, [{ id: "session-1" }]],
+      [/SELECT name, company_name FROM clients/, [{ name: "Brandbase", company_name: "Brandbase Ltd" }]],
+    ]);
+    const here = { id: "o-1", name: "Studio", teamId: "team-1", clientId: "client-1", isDefault: true };
+    tokens.loadClientUserOrganizations.mockResolvedValue([here]);
+    const dbError = new Error("org access update failed");
+    tokens.recordOrganizationAccess.mockRejectedValue(dbError);
+    await expect(consumeMagicLink({ token: TOKEN })).rejects.toBe(dbError);
+    expect(ran(mockTxQuery, /^ROLLBACK$/)).toBe(true);
+    expect(ran(mockTxQuery, /^COMMIT$/)).toBe(false);
   });
 
   it("refuses a used link with 410", async () => {
@@ -182,10 +253,42 @@ describe("sessions", () => {
     await listSessions(db as any, { clientUserId: "login-1", current: { id: "s-1", authMethod: "link" } });
     expect(mockedQuery.mock.calls[0][1]).toEqual(["login-1", "s-1", "s-1"]);
   });
-  it("ends unused links and link sessions together", async () => {
-    await revokeLinkAccess(db as any, { contactId: "cc-1" });
+  it("ends unused links and link sessions together and returns ended session ids", async () => {
+    route(mockedQuery, [[/UPDATE client_user_sessions SET revoked_at/, [{ id: "s-1" }, { id: "s-2" }]]]);
+    const ended = await revokeLinkAccess(db as any, { contactId: "cc-1" });
+    expect(ended).toEqual(["s-1", "s-2"]);
     expect(ran(mockedQuery, /UPDATE client_portal_magic_links SET revoked_at/)).toBe(true);
-    expect(ran(mockedQuery, /UPDATE client_user_sessions SET revoked_at[\s\S]*auth_method = 'link'/)).toBe(true);
+    expect(ran(mockedQuery, /UPDATE client_user_sessions SET revoked_at[\s\S]*auth_method = 'link'[\s\S]*RETURNING id/)).toBe(true);
+  });
+  it("records signed_out_all_at when ending all sessions", async () => {
+    await endAllSessions(db as any, "login-1");
+    expect(ran(mockedQuery, /UPDATE client_user_sessions SET revoked_at = NOW\(\) WHERE client_user_id = \$1/)).toBe(true);
+    expect(ran(mockedQuery, /UPDATE client_users SET signed_out_all_at = NOW\(\) WHERE id = \$1/)).toBe(true);
+  });
+  it("refuses legacy tokens issued at or before signed_out_all_at (whole-second iat) and allows newer ones", async () => {
+    const cutoff = new Date("2026-12-25T10:00:00.750Z");
+    const cutoffSec = Math.floor(cutoff.getTime() / 1000);
+    route(mockedQuery, [[/SELECT signed_out_all_at FROM client_users/, [{ signed_out_all_at: cutoff }]]]);
+    const base = { clientUserId: "login-1", clientId: "c", organizationId: "t" };
+    await expect(isLegacyTokenLive(db as any, { ...base, iat: cutoffSec - 1 })).resolves.toBe(false);
+    await expect(isLegacyTokenLive(db as any, { ...base, iat: cutoffSec })).resolves.toBe(false);
+    await expect(isLegacyTokenLive(db as any, { ...base, iat: cutoffSec + 1 })).resolves.toBe(true);
+    await expect(isLegacyTokenLive(db as any, { ...base })).resolves.toBe(false);
+    await expect(isTokenSessionLive(db as any, { ...base, iat: cutoffSec })).resolves.toBe(false);
+    await expect(isTokenSessionLive(db as any, { ...base, iat: cutoffSec + 1 })).resolves.toBe(true);
+  });
+  it("disconnects only targeted session or login rooms and safely skips missing io", () => {
+    const disconnectSockets = jest.fn();
+    const io = { in: jest.fn(() => ({ disconnectSockets })) } as any;
+    disconnectClientSessionSockets(null, "s-1");
+    disconnectClientLoginSockets(undefined, "login-1");
+    disconnectClientSessionSockets(io, ["s-1", "s-2"]);
+    expect(io.in).toHaveBeenCalledWith(clientPortalSessionRoomName("s-1"));
+    expect(io.in).toHaveBeenCalledWith(clientPortalSessionRoomName("s-2"));
+    expect(disconnectSockets).toHaveBeenCalledTimes(2);
+    expect(disconnectSockets).toHaveBeenCalledWith(true);
+    disconnectClientLoginSockets(io, "login-1");
+    expect(io.in).toHaveBeenCalledWith(clientPortalLoginRoomName("login-1"));
   });
   it("names a device", () => {
     expect(deviceLabel("Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/130.0 Mobile Safari/537.36")).toBe("Chrome on Android");
@@ -234,6 +337,16 @@ describe("sharing with a person", () => {
     expect(audit).toContain("Portal link shared");
     expect(audit).toContain(APPROVAL);
     expect(audit).not.toContain("/go#");
+  });
+
+  it("lowercases uppercase target UUIDs before matching items", async () => {
+    const upperApproval = "33333333-3333-4333-8333-ABCDEFABCDEF";
+    const lowerApproval = upperApproval.toLowerCase();
+    expect(parseLinkTarget("approval", upperApproval)).toEqual({ type: "approval", id: lowerApproval });
+    mockedApprovals.mockResolvedValue([{ id: lowerApproval, title: "Homepage", can_decide: true }]);
+    await expect(share({ ...approvalBody, target_id: upperApproval })).resolves.toMatchObject({
+      url: expect.stringContaining("/go#"),
+    });
   });
 
   it("refuses an item this person cannot open, and makes nothing", async () => {

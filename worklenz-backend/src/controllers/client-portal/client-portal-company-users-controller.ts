@@ -1,4 +1,6 @@
 import { revokeLinkAccess } from "../../services/client-portal-v2/sessions.service";
+import { IO } from "../../shared/io";
+import { disconnectClientSessionSockets } from "../../socket.io/client-portal-room";
 import { IWorkLenzRequest } from "../../interfaces/worklenz-request";
 import { IWorkLenzResponse } from "../../interfaces/worklenz-response";
 import { ServerResponse } from "../../models/server-response";
@@ -331,7 +333,10 @@ export default class ClientPortalCompanyUsersController {
         [disabled, req.params.userId, teamId]
       );
       if (result.rows.length === 0) return notFound(res);
-      if (disabled) await revokeLinkAccess(db, { contactId: req.params.userId });
+      if (disabled) {
+        const revokedSessionIds = await revokeLinkAccess(db, { contactId: req.params.userId });
+        disconnectClientSessionSockets(IO.getInstance(), revokedSessionIds);
+      }
 
       const user = await loadContactView(teamId, req.params.userId);
       return res.json(new ServerResponse(true, user, null));

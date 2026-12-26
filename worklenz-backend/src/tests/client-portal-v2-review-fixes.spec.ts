@@ -19,9 +19,11 @@ jest.mock("../services/client-portal-v2/project-core", () => ({
 }));
 
 import db from "../config/db";
-import { sendApproval } from "../services/client-portal-v2/approvals.service";
+import { resubmitApproval, sendApproval } from "../services/client-portal-v2/approvals.service";
 import { notifyClientUsers } from "../services/client-portal-v2/notify.service";
-import { removeClientUser, deactivateClientUser } from "../services/client-portal-v2/users.service";
+import { removeClientUser, deactivateClientUser, updateClientUser } from "../services/client-portal-v2/users.service";
+import { IO } from "../shared/io";
+import { clientPortalSessionRoomName } from "../socket.io/client-portal-room";
 import { createQueryResult } from "./utils/db-mock";
 
 const mockedConnect = (db.pool as any).connect as jest.Mock;
@@ -139,6 +141,105 @@ describe("removing or deactivating the only approver of a waiting approval", () 
     const link = mockTxQuery.mock.calls.find(([sql]) => /DELETE FROM client_user_organizations/.test(String(sql)))!;
     expect(String(link[0])).toMatch(/NOT EXISTS/);
     expect(link[1]).toEqual(["login-1", TEAM, "client-1"]);
+  });
+
+  it("disconnects only revoked link session sockets after COMMIT on deactivation", async () => {
+    const disconnectSockets = jest.fn();
+    const fakeIo = { in: jest.fn(() => ({ disconnectSockets })) } as any;
+    jest.spyOn(IO, "getInstance").mockReturnValue(fakeIo);
+    try {
+      stub([
+        ...base([]),
+        [/UPDATE client_user_sessions SET revoked_at[\s\S]*RETURNING id/, createQueryResult([{ id: "link-s1" }])],
+      ]);
+      mockedQuery.mockResolvedValue(createQueryResult([user]));
+      await deactivateClientUser({ teamId: TEAM, userId: "alex", actor: staff });
+      const commitIdx = mockTxQuery.mock.calls.findIndex(([sql]) => /^COMMIT$/.test(String(sql)));
+      expect(commitIdx).toBeGreaterThan(-1);
+      expect(mockTxQuery.mock.invocationCallOrder[commitIdx]).toBeLessThan(fakeIo.in.mock.invocationCallOrder[0]);
+      expect(fakeIo.in).toHaveBeenCalledWith(clientPortalSessionRoomName("link-s1"));
+      expect(disconnectSockets).toHaveBeenCalledWith(true);
+    } finally {
+      jest.restoreAllMocks();
+    }
+  });
+});
+
+describe("demoting an admin approver to a member without project access", () => {
+  const adminUser = {
+    id: "alex", name: "Alex", email: "a@b.co", client_id: "client-1", organization_name: "Brandbase",
+    role: "admin", can_approve: true, sees_billing: true, status_key: "active", has_login: true, login_id: "login-1",
+  };
+  const waiting = { id: "ap1", ref_no: "AP-000009", revision: 1 };
+  const handlers = (orphans: unknown[]): Handler[] => [
+    [
+      /FROM clients\s+WHERE id = \$1 AND team_id = \$2\s+FOR UPDATE/,
+      createQueryResult([{ id: "client-1", name: "Brandbase", display_name: "Brandbase", status: "active", deleted_at: null }]),
+    ],
+    [/JOIN client_contacts cc ON cc\.id = u\.id/, createQueryResult([adminUser])],
+    [/COUNT\(\*\)::int AS n/, createQueryResult([{ n: 1 }])],
+    [/FROM client_portal_approvals a\s+JOIN client_portal_approval_approvers ap/, createQueryResult(orphans as any[])],
+  ];
+
+  it("asks for PENDING_APPROVALS confirmation when keeping can_approve but losing automatic project access", async () => {
+    stub(handlers([waiting]));
+    await expect(
+      updateClientUser({
+        teamId: TEAM,
+        userId: "alex",
+        actor: staff,
+        patch: { role: "member", can_approve: true },
+      })
+    ).rejects.toMatchObject({ status: 409, code: "PENDING_APPROVALS" });
+
+    const orphanQuery = mockTxQuery.mock.calls.find(([sql]) => /FROM client_portal_approvals a/.test(String(sql)))!;
+    expect(String(orphanQuery[0])).toContain("client_contact_project_access");
+    expect(ran(/UPDATE client_contacts SET/)).toBe(false);
+  });
+
+  it("allows demotion when confirmed and records the approval history note", async () => {
+    stub(handlers([waiting]));
+    mockedQuery.mockResolvedValue(createQueryResult([adminUser]));
+    await updateClientUser({
+      teamId: TEAM,
+      userId: "alex",
+      actor: staff,
+      patch: { role: "member", can_approve: true, confirm_pending_approvals: true },
+    });
+    const event = mockTxQuery.mock.calls.find(([sql]) => /INSERT INTO client_portal_approval_events/.test(String(sql)))!;
+    expect(String((event[1] as unknown[])[4])).toContain("Name a new approver");
+    expect(ran(/UPDATE client_contacts SET/)).toBe(true);
+  });
+});
+
+describe("resubmitApproval checks approver eligibility read-only", () => {
+  const decided = {
+    id: "ap1", ref_no: "AP-000010", client_id: "client-1", project_id: "project-1", title: "Approve",
+    status: "changes_requested", revision: 1, linked_type: "freeform", item_name: "Thing",
+    freeform_description: "v1", approver_name: "Alex", approver_ids: ["alex"], due_date: null, client_name: "Brandbase",
+  };
+
+  it("refuses with 409 APPROVER_NOT_ELIGIBLE when no named approver can decide and writes nothing", async () => {
+    stub([
+      [/FOR UPDATE OF a/, createQueryResult([decided])],
+      [/SELECT 1\s+FROM \(/, createQueryResult([])],
+    ]);
+    await expect(
+      resubmitApproval({ teamId: TEAM, approvalId: "ap1", actor: staff, description: "v2" })
+    ).rejects.toMatchObject({ status: 409, code: "APPROVER_NOT_ELIGIBLE" });
+    expect(ran(/INSERT INTO client_contact_project_access/)).toBe(false);
+    expect(ran(/UPDATE client_portal_approvals/)).toBe(false);
+    expect(mockedNotify).not.toHaveBeenCalled();
+  });
+
+  it("resubmits without granting project access when an eligible approver exists", async () => {
+    stub([
+      [/FOR UPDATE OF a/, createQueryResult([decided])],
+      [/SELECT 1\s+FROM \(/, createQueryResult([{ "?column?": 1 }])],
+    ]);
+    await resubmitApproval({ teamId: TEAM, approvalId: "ap1", actor: staff, description: "v2" }).catch(() => undefined);
+    expect(ran(/INSERT INTO client_contact_project_access/)).toBe(false);
+    expect(ran(/UPDATE client_portal_approvals/)).toBe(true);
   });
 });
 

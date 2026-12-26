@@ -7,6 +7,11 @@ import {
   endSession,
   listSessions,
 } from "../../../services/client-portal-v2/sessions.service";
+import { IO } from "../../../shared/io";
+import {
+  disconnectClientLoginSockets,
+  disconnectClientSessionSockets,
+} from "../../../socket.io/client-portal-room";
 import db from "../../../config/db";
 import { IWorkLenzRequest } from "../../../interfaces/worklenz-request";
 import { AuthenticatedClientRequest } from "../../../middlewares/client-auth-middleware";
@@ -108,6 +113,7 @@ export default class ClientSignInController {
     const sessionId = uuidParam(req, "sessionId");
     if (sessionId !== clientSession?.id) assertEmailCodeSession(clientSession?.authMethod);
     await endSession(db, clientUserId, sessionId);
+    disconnectClientSessionSockets(IO.getInstance(), sessionId);
     ok(res, null, "Signed out");
   });
 
@@ -115,6 +121,7 @@ export default class ClientSignInController {
     const { clientUserId, clientSession } = signedIn(req);
     assertEmailCodeSession(clientSession?.authMethod);
     await endAllSessions(db, clientUserId);
+    disconnectClientLoginSockets(IO.getInstance(), clientUserId);
     ok(res, null, "Signed out everywhere");
   });
 }

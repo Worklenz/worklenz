@@ -29,7 +29,7 @@ export function parseLinkTarget(type: unknown, id: unknown): LinkTarget | null {
   if (absent(type) && absent(id)) return null;
   if (!(LINK_TARGET_TYPES as readonly unknown[]).includes(type)) throw badRequest("Invalid target_type");
   if (!isUuid(id)) throw badRequest("Invalid target_id", "INVALID_ID");
-  return { type: type as LinkTargetType, id };
+  return { type: type as LinkTargetType, id: id.toLowerCase() };
 }
 
 export interface VisibleItem {

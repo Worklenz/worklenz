@@ -2,7 +2,12 @@ import { Request, Response, NextFunction } from "express";
 import { ServerResponse } from "../models/server-response";
 import TokenService from "../services/token-service";
 import { getLoginAccessState } from "../services/client-contacts-service";
-import { ActiveSession, findActiveSession, stepUpRequired } from "../services/client-portal-v2/sessions.service";
+import {
+  ActiveSession,
+  findActiveSession,
+  isLegacyTokenLive,
+  stepUpRequired,
+} from "../services/client-portal-v2/sessions.service";
 import db from "../config/db";
 import {
   ACCESS_LOSS_MESSAGES,
@@ -196,7 +201,12 @@ export const authenticateClient = async (
 
     // Last, so a person whose access ended is told that rather than only "signed out".
     const session = await findActiveSession(db, tokenPayload);
-    if (!session && (tokenPayload.sessionId || tokenPayload.authMethod === "link")) {
+    if (
+      !session &&
+      (tokenPayload.sessionId ||
+        tokenPayload.authMethod === "link" ||
+        !(await isLegacyTokenLive(db, tokenPayload)))
+    ) {
       return res
         .status(401)
         .json(new ServerResponse(false, { code: "SESSION_ENDED" }, "You have been signed out. Please sign in again."));

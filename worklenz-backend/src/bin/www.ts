@@ -31,7 +31,11 @@ import { getDeploymentMode } from "../shared/deployment-mode";
 import { isPaddleServiceConfigured } from "../shared/paddle-requests";
 import { initializeI18n } from "../config/i18n";
 import { startTelemetryHeartbeat } from "../services/telemetry-heartbeat";
-import { isValidClientHandshakeToken } from "../socket.io/client-handshake-auth";
+import {
+  ClientHandshakeIdentity,
+  bindClientSocketRooms,
+  verifyClientHandshakeToken,
+} from "../socket.io/client-handshake-auth";
 
 function normalizePort(val?: string) {
   const p = parseInt(val || "0", 10);
@@ -74,7 +78,11 @@ io.use(async (socket, next) => {
   const auth = socket.handshake.auth;
   if (auth && auth.type === 'client') {
     try {
-      if (await isValidClientHandshakeToken(auth.token)) return next();
+      const clientAuth = await verifyClientHandshakeToken(auth.token);
+      if (clientAuth) {
+        (socket.data as { clientAuth?: ClientHandshakeIdentity }).clientAuth = clientAuth;
+        return next();
+      }
     } catch (error) {
       console.error("[SOCKET.IO] client handshake check failed", error);
       return next(new Error("503 service unavailable"));
@@ -99,6 +107,13 @@ io.on("connection", (socket: Socket) => {
   if (userId) {
     void socket.join(`user:${userId}`);
     void on_login(io, socket, userId);
+  }
+  const clientAuth = (socket.data as { clientAuth?: ClientHandshakeIdentity }).clientAuth;
+  if (clientAuth) {
+    void bindClientSocketRooms(socket, clientAuth).catch(error => {
+      console.error("[SOCKET.IO] client session room bind failed", error);
+      socket.disconnect(true);
+    });
   }
   register(io, socket);
 });

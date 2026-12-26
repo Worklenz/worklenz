@@ -6,6 +6,11 @@ import { recordAuditEvent } from "./audit.service";
 import { PortalError, badRequest, conflict } from "./errors";
 import { notifyStaff } from "./notify.service";
 import { endAllSessions, revokeLinkAccess } from "./sessions.service";
+import { IO } from "../../shared/io";
+import {
+  disconnectClientLoginSockets,
+  disconnectClientSessionSockets,
+} from "../../socket.io/client-portal-room";
 import { ClientSubject } from "./subject";
 import { Queryable } from "./types";
 
@@ -158,8 +163,9 @@ export async function requestAccountDeletion(
         WHERE cc.client_user_id = $1`,
       [clientUserId]
     );
+    const revokedSessionIds: string[] = [];
     for (const row of memberships.rows) {
-      await revokeLinkAccess(tx, { contactId: row.id });
+      revokedSessionIds.push(...(await revokeLinkAccess(tx, { contactId: row.id })));
       await recordAuditEvent(tx, {
         teamId: row.team_id,
         event: "Client account deleted",
@@ -177,6 +183,7 @@ export async function requestAccountDeletion(
       name: login.rows[0].name as string,
       email: login.rows[0].email as string,
       portals: memberships.rowCount ?? 0,
+      revokedSessionIds,
       memberships: memberships.rows as Array<{
         id: string;
         team_id: string;
@@ -186,6 +193,9 @@ export async function requestAccountDeletion(
       }>,
     };
   });
+
+  disconnectClientLoginSockets(IO.getInstance(), clientUserId);
+  disconnectClientSessionSockets(IO.getInstance(), deleted.revokedSessionIds);
 
   // Every workspace the person belonged to hears about it in its activity bell. Their profile stays in
   // that workspace's admin console as "Account deleted" until the window ends.

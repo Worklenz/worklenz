@@ -10,6 +10,8 @@ import {
   CLIENT_PORTAL_SOCKET,
   clientPortalClientRoomName,
   clientPortalContactRoomName,
+  clientPortalLoginRoomName,
+  clientPortalSessionRoomName,
   clientPortalTeamRoomName,
 } from "../../client-portal-room";
 import { log_error } from "../../util";
@@ -152,8 +154,22 @@ async function handleClientRoom(socket: Socket, token: string, action: "join" | 
   }
 
   const subject = await loadClientSubject(db, { clientUserId, clientId, teamId, requirePortalAccess: true });
-  if (!subject?.contactId || !(await isTokenSessionLive(db, payload))) {
+  if (!subject?.contactId) {
     await rejectClientJoin(socket, teamId, clientId);
+    return;
+  }
+
+  const loginRoom = clientPortalLoginRoomName(clientUserId);
+  const sessionRoom = payload.sessionId ? clientPortalSessionRoomName(payload.sessionId) : null;
+  await socket.join(loginRoom);
+  if (sessionRoom) await socket.join(sessionRoom);
+
+  // Check after joining session/login rooms so a session ended mid-join cannot keep this socket alive.
+  if (!(await isTokenSessionLive(db, payload))) {
+    if (sessionRoom) await socket.leave(sessionRoom);
+    await socket.leave(loginRoom);
+    await rejectClientJoin(socket, teamId, clientId);
+    socket.disconnect(true);
     return;
   }
 

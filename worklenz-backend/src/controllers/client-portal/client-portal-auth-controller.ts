@@ -12,9 +12,12 @@ import {
   ActiveSession,
   endSession,
   findActiveSession,
+  isLegacyTokenLive,
   sessionExpiresAt,
   startSession,
 } from "../../services/client-portal-v2/sessions.service";
+import { IO } from "../../shared/io";
+import { disconnectClientSessionSockets } from "../../socket.io/client-portal-room";
 import FileConstants from "../../shared/file-constants";
 import { IEmailTemplateType } from "../../interfaces/email-template-type";
 import { getClientPortalBaseUrl } from "../../cron_jobs/helpers";
@@ -245,7 +248,11 @@ export default class ClientPortalAuthController extends ClientPortalControllerBa
       // before sessions existed gets one now.
       let session = await findActiveSession(db, { ...decoded, clientUserId });
       if (!session) {
-        if (decoded.sessionId || decoded.authMethod === "link") {
+        if (
+          decoded.sessionId ||
+          decoded.authMethod === "link" ||
+          !(await isLegacyTokenLive(db, { ...decoded, clientUserId }))
+        ) {
           return res
             .status(401)
             .json(new ServerResponse(false, { code: "SESSION_ENDED" }, "You have been signed out. Please sign in again."));
@@ -300,6 +307,7 @@ export default class ClientPortalAuthController extends ClientPortalControllerBa
     try {
       if (req.clientSession && req.clientUserId) {
         await endSession(db, req.clientUserId, req.clientSession.id);
+        disconnectClientSessionSockets(IO.getInstance(), req.clientSession.id);
       }
       return res.json(new ServerResponse(true, null, "Logout successful"));
     } catch (error) {

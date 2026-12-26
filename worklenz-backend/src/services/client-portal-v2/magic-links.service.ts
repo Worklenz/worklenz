@@ -187,7 +187,7 @@ export async function consumeMagicLink(input: {
   const expired = () =>
     new PortalError(410, "This link has expired or was already used. Ask your project team for a new one.", "LINK_EXPIRED");
 
-  const { link, login, session, current } = await withTransaction(async tx => {
+  return withTransaction(async tx => {
     // The row lock makes a double tap, or two devices, take turns: the second finds the link used.
     const link = await findUsableLink(tx, input.token, true);
     if (!link) throw expired();
@@ -195,7 +195,7 @@ export async function consumeMagicLink(input: {
       throw new PortalError(403, "Sign in with an email code first. The link keeps working after that.", "SIGN_IN_REQUIRED");
     }
 
-    const organizations = await TokenService.getClientUserOrganizations(link.login.id);
+    const organizations = await TokenService.loadClientUserOrganizations(link.login.id, tx);
     const current = organizations.find(org => org.teamId === link.teamId && org.clientId === link.clientId);
     if (!current) throw expired();
 
@@ -216,9 +216,10 @@ export async function consumeMagicLink(input: {
       targetLabel: `${link.contactName} · link shared by ${link.createdByName}`,
       metadata: { link_id: link.id, shared_by: link.createdByName, target_type: link.target?.type ?? null, target_id: link.target?.id ?? null },
     });
-    return { link, login: link.login, session, current };
+    const signedIn = await buildClientSession(
+      { login: link.login, organizations: [current], current, session },
+      tx
+    );
+    return { ...signedIn, ...targetDto(link) };
   });
-
-  const signedIn = await buildClientSession({ login, organizations: [current], current, session });
-  return { ...signedIn, ...targetDto(link) };
 }

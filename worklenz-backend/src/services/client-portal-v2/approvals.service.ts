@@ -7,7 +7,7 @@ import { badRequest, conflict, forbidden, notFound } from "./errors";
 import { cleanPortalRichText } from "./rich-text";
 import { notifyClientUsers, notifyStaff } from "./notify.service";
 import { getProjectRef } from "./project-core";
-import { CONTACT_CAN_OPEN_PROJECT_SQL, assertSubjectProject } from "./scope";
+import { CONTACT_CAN_OPEN_PROJECT_SQL, assertSubjectProject, projectOpenForPortalSql } from "./scope";
 import { nextApprovalRef } from "./sequences";
 import { ClientAuthMethod } from "./sessions.service";
 import { ClientSubject } from "./subject";
@@ -999,6 +999,42 @@ export async function cancelApproval(input: {
 }
 
 /**
+ * Read-only check matching the decide guard: at least one stored approver is active, can approve,
+ * and can open the approval's project (never writes project-access grants).
+ */
+async function hasEligibleApprover(
+  q: Queryable,
+  teamId: string,
+  clientId: string,
+  projectId: string,
+  approverIds: string[]
+): Promise<boolean> {
+  const ids = uniqueIds(approverIds);
+  if (ids.length === 0) return false;
+  const result = await q.query(
+    `SELECT 1
+       FROM (${USER_VIEW_SQL}) u
+      WHERE u.id = ANY($2::uuid[])
+        AND u.client_id = $3
+        AND u.status_key = 'active'
+        AND u.can_approve
+        AND ${CONTACT_CAN_OPEN_PROJECT_SQL("u.id", "$4::uuid")}
+        AND EXISTS (
+          SELECT 1
+            FROM projects p
+            JOIN project_client_settings pcs ON pcs.project_id = p.id AND pcs.portal_enabled IS TRUE
+           WHERE p.id = $4::uuid
+             AND p.client_id = $3
+             AND p.team_id = $1
+             AND ${projectOpenForPortalSql("p")}
+        )
+      LIMIT 1`,
+    [teamId, ids, clientId, projectId]
+  );
+  return result.rows.length > 0;
+}
+
+/**
  * Resubmits as a NEW revision (from Changes Requested, or to request re-approval of an Approved one).
  * The revision number increments, the status returns to Awaiting, the current decision is cleared
  * from the approval (the earlier one stays on its revision and in history), a linked file is
@@ -1019,6 +1055,19 @@ export async function resubmitApproval(input: {
     const approval = await lockApproval(tx, teamId, approvalId);
     if (approval.status !== "changes_requested" && approval.status !== "approved") {
       throw conflict("Only an approval with changes requested, or an approved one, can be resubmitted", "NOT_RESUBMITTABLE");
+    }
+    const eligible = await hasEligibleApprover(
+      tx,
+      teamId,
+      approval.client_id,
+      approval.project_id,
+      approval.approver_ids ?? []
+    );
+    if (!eligible) {
+      throw conflict(
+        'None of the named approvers can decide this approval right now. Turn on "Can approve" or project access for a named approver before resubmitting.',
+        "APPROVER_NOT_ELIGIBLE"
+      );
     }
     const revision = approval.revision + 1;
 

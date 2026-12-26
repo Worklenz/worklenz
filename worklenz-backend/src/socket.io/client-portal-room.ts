@@ -14,6 +14,33 @@ export const clientPortalClientRoomName = (teamId: string, clientId: string) =>
 export const clientPortalContactRoomName = (teamId: string, clientId: string, contactId: string) =>
   `client_portal_contact:${teamId}:${clientId}:${contactId}`;
 
+/** One signed-in device session. Lets revocation disconnect only that device's sockets. */
+export const clientPortalSessionRoomName = (sessionId: string) => `client_portal_session:${sessionId}`;
+
+/** All sockets for one client login across its devices. Used by "sign out all devices". */
+export const clientPortalLoginRoomName = (clientUserId: string) => `client_portal_login:${clientUserId}`;
+
+/** Disconnects live sockets bound to the given ended session ids. No-op when Socket.IO is unavailable. */
+export function disconnectClientSessionSockets(
+  io: Server | null | undefined,
+  sessionIds: string | string[]
+): void {
+  if (!io) return;
+  const ids = Array.isArray(sessionIds) ? sessionIds : [sessionIds];
+  for (const sessionId of ids) {
+    if (sessionId) io.in(clientPortalSessionRoomName(sessionId)).disconnectSockets(true);
+  }
+}
+
+/** Disconnects all live sockets for a client login (including legacy sockets without a session id). */
+export function disconnectClientLoginSockets(
+  io: Server | null | undefined,
+  clientUserId: string | undefined
+): void {
+  if (!io || !clientUserId) return;
+  io.in(clientPortalLoginRoomName(clientUserId)).disconnectSockets(true);
+}
+
 /** String socket events (not numeric enum) so admin + client apps stay in sync without enum drift. */
 export const CLIENT_PORTAL_SOCKET = {
   JOIN_ROOM: "client_portal:join_room",
