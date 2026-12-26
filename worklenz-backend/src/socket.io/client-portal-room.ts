@@ -17,7 +17,10 @@ export const clientPortalContactRoomName = (teamId: string, clientId: string, co
 /** One signed-in device session. Lets revocation disconnect only that device's sockets. */
 export const clientPortalSessionRoomName = (sessionId: string) => `client_portal_session:${sessionId}`;
 
-/** All sockets for one client login across its devices. Used by "sign out all devices". */
+/**
+ * One client login's sockets whose token carries no session id (issued before sessions existed). Sockets with
+ * a session are ended through its room, so "sign out all devices" cannot hit one that signed in afterwards.
+ */
 export const clientPortalLoginRoomName = (clientUserId: string) => `client_portal_login:${clientUserId}`;
 
 /** Disconnects live sockets bound to the given ended session ids. No-op when Socket.IO is unavailable. */
@@ -32,7 +35,7 @@ export function disconnectClientSessionSockets(
   }
 }
 
-/** Disconnects all live sockets for a client login (including legacy sockets without a session id). */
+/** Disconnects a client login's sockets that have no session. End the others by session id. */
 export function disconnectClientLoginSockets(
   io: Server | null | undefined,
   clientUserId: string | undefined

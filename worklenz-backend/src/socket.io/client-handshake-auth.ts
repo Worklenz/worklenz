@@ -58,21 +58,20 @@ export async function isValidClientHandshakeToken(token: unknown): Promise<boole
 }
 
 /**
- * Joins login and session rooms for an authenticated client socket, then re-checks the session so
+ * Joins the session room (or, without a session, the login room) for a client socket, then re-checks it so
  * a revocation landing during connect/join disconnects the socket immediately.
  */
 export async function bindClientSocketRooms(
   socket: Socket,
   identity: ClientHandshakeIdentity
 ): Promise<boolean> {
-  const loginRoom = clientPortalLoginRoomName(identity.clientUserId);
-  const sessionRoom = identity.sessionId ? clientPortalSessionRoomName(identity.sessionId) : null;
-  await socket.join(loginRoom);
-  if (sessionRoom) await socket.join(sessionRoom);
+  const endRoom = identity.sessionId
+    ? clientPortalSessionRoomName(identity.sessionId)
+    : clientPortalLoginRoomName(identity.clientUserId);
+  await socket.join(endRoom);
 
   if (!(await isTokenSessionLive(db, identity))) {
-    if (sessionRoom) await socket.leave(sessionRoom);
-    await socket.leave(loginRoom);
+    await socket.leave(endRoom);
     socket.disconnect(true);
     return false;
   }

@@ -1109,7 +1109,7 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
 
       // Verify invoice exists and belongs to client
       const invoiceCheck = await db.query(
-        `SELECT i.id, i.status, i.payment_status, i.amount, i.payment_proof_url, i.client_payment_note
+        `SELECT i.id, i.status, i.payment_status, i.amount
            FROM client_portal_invoices i
           WHERE i.id = $1 AND i.client_id = $2 AND i.organization_team_id = $3 AND ${CLIENT_VISIBLE_INVOICE_SQL}`,
         [id, clientId, organizationId]
@@ -1166,7 +1166,8 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
       const updatedInvoice = result.rows[0];
 
       // The client is told the team will confirm the payment, so the team has to hear about it. Never
-      // throws, and is not waited for: the details are already saved.
+      // throws, and is not waited for: the details are already saved. Repeats alert too, since an earlier alert
+      // may not have arrived; the route's hourly limit bounds them.
       const sender = (req as ClientSubjectRequest).clientSubject;
       // Says what this person sent: the invoice keeps only the latest proof and note, which can come from
       // two people.
@@ -1174,24 +1175,16 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
         proof ? "a payment proof" : null,
         note ? `the note "${note.length > 200 ? `${note.slice(0, 197)}...` : note}"` : null,
       ].filter(Boolean);
-      // The same details sent again are not news. A submission with neither a proof nor a note still says
-      // "I have paid", so it does alert; the route's hourly limit bounds those.
-      const isRepeat =
-        sent.length > 0 &&
-        (!proof || proof === invoice.payment_proof_url) &&
-        (!note || note === invoice.client_payment_note);
-      if (!isRepeat) {
-        void notifyStaff({
-          teamId: organizationId as string,
-          kind: "Invoice",
-          title: `Payment details for ${updatedInvoice.invoice_no}`,
-          body: `${sender?.name ?? "A client"} sent ${sent.join(" and ") || "payment details"}. Check the payment and mark the invoice as paid.`,
-          url: `/worklenz/client-portal/invoices/${updatedInvoice.id}`,
-          clientId,
-          referenceId: updatedInvoice.id,
-          emailEvent: "payment_submitted",
-        });
-      }
+      void notifyStaff({
+        teamId: organizationId as string,
+        kind: "Invoice",
+        title: `Payment details for ${updatedInvoice.invoice_no}`,
+        body: `${sender?.name ?? "A client"} sent ${sent.join(" and ") || "payment details"}. Check the payment and mark the invoice as paid.`,
+        url: `/worklenz/client-portal/invoices/${updatedInvoice.id}`,
+        clientId,
+        referenceId: updatedInvoice.id,
+        emailEvent: "payment_submitted",
+      });
 
       return res.json(
         new ServerResponse(

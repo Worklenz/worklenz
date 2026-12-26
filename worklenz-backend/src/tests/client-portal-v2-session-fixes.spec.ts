@@ -70,7 +70,7 @@ describe("TokenService Queryable loaders", () => {
 });
 
 describe("bindClientSocketRooms", () => {
-  it("joins login and session rooms and disconnects when session is revoked mid-join", async () => {
+  it("joins only the session room and disconnects when session is revoked mid-join", async () => {
     const events: string[] = [];
     const socket = {
       join: jest.fn(async (room: string) => {
@@ -97,13 +97,12 @@ describe("bindClientSocketRooms", () => {
     });
 
     expect(ok).toBe(false);
-    expect(events.slice(0, 3)).toEqual([
-      `join:${clientPortalLoginRoomName("login-1")}`,
+    expect(events.slice(0, 2)).toEqual([
       `join:${clientPortalSessionRoomName(SESSION_ID)}`,
       "check:session",
     ]);
     expect(socket.leave).toHaveBeenCalledWith(clientPortalSessionRoomName(SESSION_ID));
-    expect(socket.leave).toHaveBeenCalledWith(clientPortalLoginRoomName("login-1"));
+    expect(socket.join).not.toHaveBeenCalledWith(clientPortalLoginRoomName("login-1"));
     expect(socket.disconnect).toHaveBeenCalledWith(true);
   });
 });
@@ -137,8 +136,11 @@ describe("session-ending endpoints disconnect live sockets", () => {
     expect(disconnectSockets).toHaveBeenCalledWith(true);
   });
 
-  it("ClientSignInController.endAllSessions disconnects the login room", async () => {
+  it("ClientSignInController.endAllSessions disconnects the ended sessions and sockets without one", async () => {
     const { io, disconnectSockets } = makeFakeIo();
+    mockTxQuery.mockImplementation(async (sql: string) =>
+      createQueryResult(/UPDATE client_user_sessions[\s\S]*RETURNING id/.test(sql) ? [{ id: SESSION_ID }, { id: "s-2" }] : [])
+    );
     const req = Object.assign(createMockRequest(), {
       clientUserId: "login-1",
       clientSession: { id: SESSION_ID, authMethod: "otp" },
@@ -148,8 +150,11 @@ describe("session-ending endpoints disconnect live sockets", () => {
     await ClientSignInController.endAllSessions(req as any, res as any, jest.fn());
 
     expect(res.statusCode).toBe(200);
-    expect(io.in).toHaveBeenCalledTimes(1);
-    expect(io.in).toHaveBeenCalledWith(clientPortalLoginRoomName("login-1"));
+    expect(io.in.mock.calls.map(([room]: [string]) => room)).toEqual([
+      clientPortalSessionRoomName(SESSION_ID),
+      clientPortalSessionRoomName("s-2"),
+      clientPortalLoginRoomName("login-1"),
+    ]);
     expect(disconnectSockets).toHaveBeenCalledWith(true);
   });
 
@@ -344,5 +349,43 @@ describe("uploading payment proof", () => {
     expect(res.statusCode).toBe(403);
     expect(res.body.body).toEqual({ code: "STEP_UP_REQUIRED" });
     expect(mockedQuery).not.toHaveBeenCalled();
+  });
+});
+
+describe("payment proofs in the attachment routes", () => {
+  const ATTACHMENT_ID = "a-1";
+  const request = (seesBilling: boolean) =>
+    Object.assign(createMockRequest({ params: { attachmentId: ATTACHMENT_ID, requestId: "r-1" }, query: {} }), {
+      clientId: "client-1",
+      organizationId: "team-1",
+      clientSubject: { role: "member", canApprove: true, seesBilling },
+    }) as any;
+  const HIDES_PROOFS = /AND NOT \(COALESCE\(a\.purpose, ''\) = 'payment_proof' OR EXISTS/;
+  const attachmentSql = () =>
+    mockedQuery.mock.calls.map(([sql]) => String(sql)).filter(sql => /FROM client_portal_attachments/.test(sql));
+
+  it.each(["getAttachment", "getUnlinkedAttachments", "getRequestAttachments", "deleteAttachment"] as const)(
+    "%s leaves them out only for people without billing access",
+    async method => {
+      mockedQuery.mockImplementation(async (sql: string) =>
+        createQueryResult(/FROM client_portal_requests/.test(sql) ? [{ id: "r-1" }] : [])
+      );
+      await ClientPortalAttachmentController[method](request(false), createMockResponse() as any);
+      await ClientPortalAttachmentController[method](request(true), createMockResponse() as any);
+      const [withoutBilling, withBilling] = attachmentSql();
+      expect(withoutBilling).toMatch(HIDES_PROOFS);
+      expect(withBilling).not.toMatch(HIDES_PROOFS);
+    }
+  );
+
+  it("refuses to delete one, even for people with billing access", async () => {
+    mockedQuery.mockResolvedValue(
+      createQueryResult([{ id: ATTACHMENT_ID, storage_key: "k", request_id: null, is_payment_proof: true }])
+    );
+    const res = createMockResponse();
+    await ClientPortalAttachmentController.deleteAttachment(request(true), res as any);
+    expect(res.statusCode).toBe(409);
+    expect(res.body.body).toEqual({ code: "PAYMENT_PROOF_LOCKED" });
+    expect(mockedQuery).toHaveBeenCalledTimes(1);
   });
 });

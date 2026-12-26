@@ -122,7 +122,9 @@ export default class ClientSignInController {
   static endAllSessions = portalHandler("Failed to sign your devices out", async (req, res) => {
     const { clientUserId, clientSession } = signedIn(req);
     assertEmailCodeSession(clientSession?.authMethod);
-    await withTransaction(tx => endAllSessions(tx, clientUserId));
+    const endedSessionIds = await withTransaction(tx => endAllSessions(tx, clientUserId));
+    // Only what was ended: a device that signed in again just now keeps its connection.
+    disconnectClientSessionSockets(IO.getInstance(), endedSessionIds);
     disconnectClientLoginSockets(IO.getInstance(), clientUserId);
     ok(res, null, "Signed out everywhere");
   });
