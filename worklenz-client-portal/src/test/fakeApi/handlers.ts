@@ -900,6 +900,18 @@ const handlePublicRoute = (method: string, path: string, body: Record<string, an
     link.consumed = true;
     const person = state.users.find(u => u.id === link.userId) ?? state.users[0];
     setScenario({ userId: person.id, authMethod: 'link', sessionEnded: false });
+    // Signing in starts a new session, as on the server.
+    state.sessions = [
+      {
+        id: `sess-${token}`,
+        device: 'Chrome on Linux',
+        authMethod: 'link',
+        createdAt: nowIso(),
+        lastUsedAt: nowIso(),
+        current: true,
+      },
+      ...state.sessions.map(session => ({ ...session, current: false })),
+    ];
     return ok({
       token: `mock-link-token-${person.id}`,
       expiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString(),

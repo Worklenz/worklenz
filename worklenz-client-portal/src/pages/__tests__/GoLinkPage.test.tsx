@@ -275,6 +275,39 @@ describe('GoLinkPage', () => {
     expect(window.location.hash).toBe('');
   });
 
+  it.each(['fails', 'succeeds'])('shows a link opened while another is being used once that attempt %s', async outcome => {
+    const ready = (firstName: string) => ({
+      done: true,
+      body: { status: 'ready', firstName, workspaceName: 'Studio', targetType: null, targetId: null, targetProjectId: null },
+    });
+    api.inspectLink.mockResolvedValueOnce(ready('Alex')).mockResolvedValueOnce(ready('Sam'));
+    let settle!: { resolve: (value: unknown) => void; reject: (reason: unknown) => void };
+    api.consumeLink.mockReturnValueOnce(new Promise((resolve, reject) => { settle = { resolve, reject }; }));
+    renderGo();
+    await userEvent.click(await screen.findByRole('button', { name: 'Continue as Alex' }));
+
+    window.location.hash = '#second-token';
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    expect(window.location.hash).toBe('');
+    expect(api.inspectLink).toHaveBeenCalledTimes(1);
+
+    if (outcome === 'fails') settle.reject({ response: { status: 500 } });
+    else {
+      settle.resolve({
+        done: true,
+        body: {
+          token: 'first-session',
+          expiresAt: '2030-01-01T00:00:00Z',
+          user: { id: 'u-alex', email: 'a@b.co', name: 'Alex', organizationId: 'org-1', permissions: [], role: 'member' },
+          targetType: null, targetId: null, targetProjectId: null,
+        },
+      });
+    }
+    expect(await screen.findByRole('button', { name: /Continue as Sam$/ })).toBeInTheDocument();
+    expect(api.inspectLink).toHaveBeenLastCalledWith('second-token');
+    expect(api.consumeLink).toHaveBeenCalledTimes(1);
+  });
+
   it('ignores stale inspection success and error results from a replaced token', async () => {
     let resolveA!: (value: unknown) => void;
     let rejectA!: (reason?: unknown) => void;

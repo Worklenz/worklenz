@@ -1151,10 +1151,12 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
                   payment_proof_url, client_payment_note, notes
       `;
 
+      const proof = typeof transactionId === "string" ? transactionId.trim().slice(0, 255) || null : null;
+      const note = typeof notes === "string" ? notes.trim().slice(0, 2000) || null : null;
       const result = await db.query(updateQuery, [
         id,
-        typeof transactionId === "string" ? transactionId.trim().slice(0, 255) || null : null,
-        typeof notes === "string" ? notes.trim().slice(0, 2000) || null : null,
+        proof,
+        note,
         clientId,
         organizationId,
       ]);
@@ -1166,11 +1168,17 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
       // The client is told the team will confirm the payment, so the team has to hear about it. Never
       // throws, and is not waited for: the details are already saved.
       const sender = (req as ClientSubjectRequest).clientSubject;
+      // Says what this person sent: the invoice keeps only the latest proof and note, which can come from
+      // two people.
+      const sent = [
+        proof ? "a payment proof" : null,
+        note ? `the note "${note.length > 200 ? `${note.slice(0, 197)}...` : note}"` : null,
+      ].filter(Boolean);
       void notifyStaff({
         teamId: organizationId as string,
         kind: "Invoice",
         title: `Payment details for ${updatedInvoice.invoice_no}`,
-        body: `${sender?.name ?? "A client"} sent payment details. Check them and mark the invoice as paid.`,
+        body: `${sender?.name ?? "A client"} sent ${sent.join(" and ") || "payment details"}. Check the payment and mark the invoice as paid.`,
         url: `/worklenz/client-portal/invoices/${updatedInvoice.id}`,
         clientId,
         referenceId: updatedInvoice.id,

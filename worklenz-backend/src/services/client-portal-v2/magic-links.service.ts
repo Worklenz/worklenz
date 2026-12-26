@@ -49,8 +49,9 @@ export async function createMagicLink(
   }
 ): Promise<{ url: string; expiresAt: string }> {
   const { target } = input;
-  // Two people sharing at the same moment must not leave two working links.
-  await tx.query(`SELECT id FROM client_contacts WHERE id = $1 FOR UPDATE`, [input.contactId]);
+  // Two people sharing at the same moment must not leave two working links. NO KEY: a sign-in with the old
+  // link holds that link while its new session refers to the contact, so a full lock could deadlock with it.
+  await tx.query(`SELECT id FROM client_contacts WHERE id = $1 FOR NO KEY UPDATE`, [input.contactId]);
   await tx.query(
     `UPDATE client_portal_magic_links SET revoked_at = NOW()
       WHERE contact_id = $1 AND consumed_at IS NULL AND revoked_at IS NULL

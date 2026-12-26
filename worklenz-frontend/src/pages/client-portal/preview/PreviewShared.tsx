@@ -3,6 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { Badge, Button, Card, Checkbox, Flex, Input, Popover, Statistic, Tag, Typography, theme } from '@/shared/antd-imports';
 import { EyeOutlined, FilterOutlined, SearchOutlined } from '@ant-design/icons';
 
+/** Width of the simulated phone. */
+export const PREVIEW_PHONE_WIDTH = 375;
+
 /** Width of an element, kept current as the preview frame is resized. */
 export const useContainerWidth = <T extends HTMLElement>() => {
   const ref = useRef<T>(null);

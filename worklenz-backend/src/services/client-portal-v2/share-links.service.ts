@@ -9,6 +9,7 @@ import { PortalError, badRequest, conflict, notFound } from "./errors";
 import { LINK_TARGET_TYPES, LinkTarget, LinkTargetType, createMagicLink } from "./magic-links.service";
 import { loadContactSubject } from "./preview.service";
 import { getPortalSettingsV2 } from "./settings.service";
+import { holdOrganizationAccess } from "./organization-lock";
 import { ClientSubject } from "./subject";
 import { Queryable } from "./types";
 
@@ -139,9 +140,11 @@ export async function shareLink(input: {
     conflict(`${contact.name} can't use the portal right now. Reactivate their access first.`, "CONTACT_UNAVAILABLE");
   if (!contact.portalActive) throw unavailable();
   // Finds active and invited people only, so a deactivated person or client lands in the catch.
-  const subject = await loadContactSubject(db, teamId, contactId).catch(error => {
-    throw error instanceof PortalError && error.status === 404 ? unavailable() : error;
-  });
+  const loadSubject = (q: Queryable) =>
+    loadContactSubject(q, teamId, contactId).catch(error => {
+      throw error instanceof PortalError && error.status === 404 ? unavailable() : error;
+    });
+  const subject = await loadSubject(db);
 
   const item = target ? await findVisibleItem(db, subject, target) : null;
   if (target && !item) {
@@ -149,6 +152,7 @@ export async function shareLink(input: {
   }
 
   const link = await withTransaction(async tx => {
+    if (includeLink) await holdOrganizationAccess(tx, teamId, contact.clientId);
     const created = includeLink
       ? await createMagicLink(tx, {
           teamId,
@@ -158,6 +162,9 @@ export async function shareLink(input: {
           createdBy: { userId: actor.userId ?? null, name: actor.name },
         })
       : null;
+    // Again, now that the client and the contact are locked: a deactivation that finished since the first
+    // check has already revoked the links it found, and would miss this one.
+    if (created) await loadSubject(tx);
     await recordAuditEvent(tx, {
       teamId,
       event: created ? "Portal link shared" : "WhatsApp message prepared",

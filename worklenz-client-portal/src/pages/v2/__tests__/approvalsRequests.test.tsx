@@ -249,6 +249,30 @@ describe('Mobile card field visibility', () => {
       await userEvent.click(sortSelect);
       expect(await screen.findByTitle('Approved / rejected by (A–Z)')).toBeInTheDocument();
       expect(screen.queryByTitle('Due (oldest first)')).not.toBeInTheDocument();
+      // A sort both tabs have is kept.
+      expect(document.querySelector('.ant-select-selection-item')).toHaveTextContent('Approval (A–Z)');
+      await userEvent.keyboard('{Escape}');
+    } finally {
+      setWidth(originalWidth);
+      localStorage.clear();
+    }
+  });
+
+  it('stops ordering by a column the next tab does not have', async () => {
+    setWidth(390);
+    try {
+      renderPortal(<ApprovalsPage />, { path: '/approvals', route: '/approvals' });
+      await screen.findByText('Approve homepage wireframe v3');
+      await userEvent.click(screen.getByRole('combobox', { name: 'Sort by' }));
+      await userEvent.click(await screen.findByTitle('Due (oldest first)'));
+      const selected = () => document.querySelector('.ant-select-selection-item');
+      expect(selected()).toHaveTextContent('Due (oldest first)');
+
+      await userEvent.click(screen.getByRole('radio', { name: /Completed/ }));
+      expect(selected()).toHaveTextContent('Default order');
+      // Really cleared, not just hidden: coming back does not bring it up again.
+      await userEvent.click(screen.getByRole('radio', { name: /All/ }));
+      expect(selected()).toHaveTextContent('Default order');
     } finally {
       setWidth(originalWidth);
       localStorage.clear();

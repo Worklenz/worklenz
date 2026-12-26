@@ -42,6 +42,7 @@ import {
 } from './PreviewViews';
 import { PortalLoader } from '@/components/client-portal/v2';
 import { PortalPreviewShell, type PreviewTab } from './PortalPreviewShell';
+import { PREVIEW_PHONE_WIDTH } from './PreviewShared';
 import { decodeHtmlEntities } from '@/utils/html-entities';
 
 type PreviewCapabilityKey = ClientCapability | 'view_billing';
@@ -396,7 +397,7 @@ const ClientPortalPreview = () => {
           data-viewport={viewport}
           style={{
             flex: viewport === 'phone' ? '0 0 auto' : '3 1 520px',
-            width: viewport === 'phone' ? 375 : undefined,
+            width: viewport === 'phone' ? PREVIEW_PHONE_WIDTH : undefined,
             maxWidth: '100%',
             margin: viewport === 'phone' ? '0 auto' : undefined,
             minWidth: 0,

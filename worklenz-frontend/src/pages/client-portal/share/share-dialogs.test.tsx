@@ -5,8 +5,8 @@ import userEvent from '@testing-library/user-event';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
-    t: (_key: string, options?: Record<string, unknown>) =>
-      String(options?.defaultValue ?? '').replace(/{{(\w+)}}/g, (_match, name: string) =>
+    t: (key: string, options?: Record<string, unknown>) =>
+      String(state.translations[key] ?? options?.defaultValue ?? '').replace(/{{(\w+)}}/g, (_match, name: string) =>
         String(options?.[name] ?? '')
       ),
     i18n: { language: 'en' },
@@ -14,6 +14,7 @@ vi.mock('react-i18next', () => ({
 }));
 
 const state = vi.hoisted(() => ({
+  translations: {} as Record<string, string>,
   users: [] as unknown[],
   projects: [] as unknown[],
   recipients: [] as unknown[],
@@ -319,6 +320,25 @@ describe('ShareClientDialog', () => {
     expect(await screen.findByText('Some changes could not be saved')).toBeInTheDocument();
     expect(screen.getByText(/Alan Turing:/)).toBeInTheDocument();
     expect(state.updateUser).toHaveBeenCalledTimes(2);
+  });
+
+  it('drops the save error of a person who is then removed', async () => {
+    state.users = [makeUser({ id: 'u-1', name: 'Ada Lovelace' })];
+    state.updateUser.mockRejectedValueOnce({ message: 'Server busy' });
+    state.removeUser.mockResolvedValueOnce({ body: {} });
+    render(<ShareClientDialog open onClose={vi.fn()} organizationId="org-1" organizationName="Northwind" />);
+
+    await userEvent.click(screen.getAllByRole('checkbox', { name: 'Can approve' })[0]);
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes (1)' }));
+    expect(await screen.findByText('Some changes could not be saved')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: /Remove Ada Lovelace/ }));
+    const confirm = (await screen.findAllByRole('button', { name: /^Remove/ })).find(
+      button => !/Ada Lovelace/.test(button.getAttribute('aria-label') ?? '')
+    );
+    await userEvent.click(confirm!);
+    await waitFor(() => expect(state.messageSuccess).toHaveBeenCalled());
+    expect(screen.queryByText('Some changes could not be saved')).not.toBeInTheDocument();
   });
 
   it('hides the WhatsApp button when access_changes is off while keeping Copy link', () => {
@@ -814,6 +834,26 @@ describe('NudgeBar', () => {
     expect(screen.getByText('Nudged today by Sam')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Send on WhatsApp/ })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Copy link/ })).toBeInTheDocument();
+  });
+
+  it('uses the translated link marker when the translations load after the message was drafted', async () => {
+    state.recipients = [
+      { contact_id: 'u-1', name: 'Marie Curie', email: 'm@x.example', phone: '+33612345678', language: 'en', sign_in_required: false },
+    ];
+    const dialog = () => (
+      <SendWhatsAppDialog open onClose={vi.fn()} clientId="org-1" targetType="approval" targetId="ap-1" />
+    );
+    const { rerender } = render(dialog());
+    const draft = () => (screen.getAllByRole('textbox').find(box => box.tagName === 'TEXTAREA') as HTMLTextAreaElement).value;
+    await waitFor(() => expect(draft()).toContain('[sign-in link]'));
+    try {
+      state.translations = { 'whatsapp.linkMarker': '[lien]' };
+      rerender(dialog());
+      await waitFor(() => expect(draft()).toContain('[lien]'));
+      expect(draft()).not.toContain('[sign-in link]');
+    } finally {
+      state.translations = {};
+    }
   });
 
   it('ignores a stale recipient lookup after the target item changes', async () => {

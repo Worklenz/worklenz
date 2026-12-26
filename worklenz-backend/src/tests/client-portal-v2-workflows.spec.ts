@@ -87,9 +87,10 @@ describe("approval decisions", () => {
 
   // The project gate (assigned, Client Portal switch on) passes unless a test says otherwise.
   const projectOpen: Handler = [/FROM projects p\s+JOIN project_client_settings/, createQueryResult([{ id: "project-1" }])];
+  const mayDecide: Handler = [/AS may_decide/, createQueryResult([{ may_decide: true }])];
 
   const decide = (handlers: Handler[], input: Partial<Parameters<typeof recordApprovalDecision>[0]> = {}) => {
-    stubTransaction([...handlers, projectOpen]);
+    stubTransaction([...handlers, projectOpen, mayDecide]);
     return recordApprovalDecision({ teamId: TEAM, approvalId: "ap1", subject: subject(), outcome: "approved", comment: "Looks great", ...input });
   };
 
@@ -129,6 +130,19 @@ describe("approval decisions", () => {
     expect(result).toEqual({ recorded: false });
     expect(ran(/UPDATE client_portal_approval_revisions/)).toBe(false);
     expect(auditEvents()).toEqual([]);
+  });
+
+  it.each([
+    ["their approval access was taken away", [{ may_decide: false }]],
+    ["they were deactivated", []],
+  ])("refuses a decision that waited while %s", async (_name, rows) => {
+    await expect(decide([lock(), revisionUpdated, [/AS may_decide/, createQueryResult(rows)]])).rejects.toMatchObject({
+      status: 403,
+      code: "ROLE_FORBIDDEN",
+    });
+    const at = (pattern: RegExp) => mockTxQuery.mock.calls.findIndex(([sql]) => pattern.test(String(sql)));
+    expect(at(/AS may_decide/)).toBeGreaterThan(at(/FOR UPDATE OF a/));
+    expect(ran(/UPDATE client_portal_approval_revisions/)).toBe(false);
   });
 
   it("only lets a named approver decide", async () => {

@@ -315,6 +315,7 @@ export const ShareClientDialog = ({
         delete next[user.id];
         return next;
       });
+      applySaveErrors(saveErrorsRef.current.filter(item => item.userId !== user.id));
       setConfirmRemoveUser(null);
       setPendingWarning(null);
       message.success(

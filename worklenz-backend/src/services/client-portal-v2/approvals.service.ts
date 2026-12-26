@@ -1,7 +1,7 @@
 import db from "../../config/db";
 import { withTransaction } from "../client-contacts-service";
 import { AuditActor, recordAuditEvent } from "./audit.service";
-import { clientCan } from "../../shared/client-portal-permissions";
+import { clientCan, contactCanApproveSql } from "../../shared/client-portal-permissions";
 import { htmlToPlainText } from "../../shared/utils";
 import { badRequest, conflict, forbidden, notFound } from "./errors";
 import { cleanPortalRichText } from "./rich-text";
@@ -1180,9 +1180,9 @@ export async function recordApprovalDecision(input: {
   if (outcome === "changes_requested" && !comment && input.confirmEmpty !== true) {
     throw badRequest("Say what needs to change, or confirm you want to send it without a comment", "COMMENT_REQUIRED");
   }
-  if (!clientCan(subject, "approve")) {
-    throw forbidden("You can't decide approvals. Ask your project team for approval access.", "ROLE_FORBIDDEN");
-  }
+  const notAllowed = () =>
+    forbidden("You can't decide approvals. Ask your project team for approval access.", "ROLE_FORBIDDEN");
+  if (!clientCan(subject, "approve")) throw notAllowed();
 
   let notification: { title: string; body: string; id: string; projectId: string } | null = null;
 
@@ -1194,6 +1194,14 @@ export async function recordApprovalDecision(input: {
     // Access is re-checked on every decision: a contact whose project assignment was removed, or whose
     // project had its Client Portal switch turned off, can no longer approve (404, like every other path).
     await assertSubjectProject(tx, subject, approval.project_id);
+    // The subject was read before waiting for the lock: "Can approve" may have been taken away meanwhile.
+    const permission = await tx.query(
+      `SELECT ${contactCanApproveSql("cc")} AS may_decide
+         FROM client_contacts cc
+        WHERE cc.id = $1 AND cc.client_id = $2 AND cc.disabled_at IS NULL`,
+      [subject.contactId, subject.clientId]
+    );
+    if (permission.rows[0]?.may_decide !== true) throw notAllowed();
     if (!(approval.approver_ids ?? []).includes(subject.contactId)) {
       throw forbidden("Only a named approver can decide this approval", "NOT_THE_APPROVER");
     }

@@ -43,6 +43,7 @@ import type {
 } from '@/types/client-portal/v2';
 import {
   DueTag,
+  PREVIEW_PHONE_WIDTH,
   PageHeader,
   PreviewEmpty,
   PreviewListCard,
@@ -296,8 +297,8 @@ const ProjectModal = ({ contactId, project, isPhone = false, onClose }: { contac
       open={Boolean(project)}
       onCancel={onClose}
       footer={null}
-      width={isPhone ? '100%' : 760}
-      style={isPhone ? { top: 0, maxWidth: '100vw', margin: 0, paddingBottom: 0 } : undefined}
+      // As wide as the phone frame: the modal opens over the admin page, not inside the frame.
+      width={isPhone ? PREVIEW_PHONE_WIDTH : 760}
       destroyOnClose
       title={
         project && (

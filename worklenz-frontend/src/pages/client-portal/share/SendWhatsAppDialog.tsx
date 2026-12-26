@@ -193,7 +193,7 @@ export const SendWhatsAppDialog = ({
     if (!open || !recipient || hasEditedMessage) return;
     setDraftMessage(buildRenderedDraft(templateChoice, recipient, includeLink));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, recipient?.contact_id, recipient?.language, templateChoice, includeLink, messageTemplates, itemLabel, workspaceName, senderName, hasEditedMessage]);
+  }, [open, recipient?.contact_id, recipient?.language, templateChoice, includeLink, messageTemplates, itemLabel, workspaceName, senderName, linkMarker, hasEditedMessage]);
 
   const handleRecipientChange = (contactId: string) => {
     requestSeqRef.current += 1;
