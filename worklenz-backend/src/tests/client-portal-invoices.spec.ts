@@ -773,14 +773,48 @@ describe("what a client can reach", () => {
   });
 
   describe("payInvoice", () => {
-    const pay = async (invoice: Record<string, unknown> | null, body: Record<string, unknown>) => {
-      mockedQuery
-        .mockResolvedValueOnce(createQueryResult(invoice ? [invoice] : []))
-        .mockResolvedValueOnce(createQueryResult([{ id: INVOICE_ID, amount: "100", notes: "Net 30", client_payment_note: "Paid by transfer" }]));
+    let saved: ReturnType<typeof mockTransaction>;
+    const pay = async (
+      invoice: Record<string, unknown> | null,
+      body: Record<string, unknown>,
+      tx: { current?: unknown[]; files?: unknown[] } = {}
+    ) => {
+      mockedQuery.mockResolvedValueOnce(createQueryResult(invoice ? [invoice] : []));
+      saved = mockTransaction(sql => {
+        if (/FOR UPDATE/.test(sql)) return tx.current ?? [{ payment_proof_url: null }];
+        if (/UPDATE client_portal_attachments/.test(sql)) return tx.files ?? [];
+        if (/UPDATE client_portal_invoices/.test(sql)) {
+          return [{ id: INVOICE_ID, amount: "100", notes: "Net 30", client_payment_note: "Paid by transfer" }];
+        }
+        return [];
+      });
       const res = createMockResponse();
       await ClientPortalInvoicesController.payInvoice(clientRequest({ params: { id: INVOICE_ID }, body }), res);
       return res;
     };
+    const OPEN = { id: INVOICE_ID, status: "sent", payment_status: "unpaid" };
+    const invoiceUpdate = () => saved.calls.find(call => /UPDATE client_portal_invoices/.test(call.sql));
+
+    it.each([
+      ["the invoice was paid meanwhile", { current: [] }, 409, "INVOICE_CHANGED"],
+      ["the file was deleted", { files: [{ file_url: "https://x/a", deleted_at: new Date() }] }, 409, "PROOF_DELETED"],
+      ["the file belongs to a request", { files: [{ file_url: "https://x/a", request_id: REQUEST_ID }] }, 400, "PROOF_IN_USE"],
+    ])("saves and marks nothing when %s", async (_label, tx, status, code) => {
+      (notifyStaff as jest.Mock).mockClear();
+      const res = await pay(OPEN, { transactionId: "https://x/a" }, tx);
+      expect(res.statusCode).toBe(status);
+      expect(res.body.body).toEqual({ code });
+      expect(sqlOf(saved.calls).at(-1)).toBe("ROLLBACK");
+      expect(invoiceUpdate()).toBeUndefined();
+      expect(notifyStaff).not.toHaveBeenCalled();
+    });
+
+    it("marks the new proof and the one it replaces", async () => {
+      await pay(OPEN, { transactionId: "https://x/new" }, { current: [{ payment_proof_url: "https://x/old" }] });
+      const mark = saved.calls.find(call => /UPDATE client_portal_attachments/.test(call.sql))!;
+      expect(mark.params?.[0]).toEqual(["https://x/new", "https://x/old"]);
+      expect(sqlOf(saved.calls).at(-1)).toBe("COMMIT");
+    });
 
     it("refuses a cancelled invoice without changing it", async () => {
       const res = await pay({ id: INVOICE_ID, status: "cancelled", payment_status: "unpaid" }, { transactionId: "TX-1" });
@@ -796,12 +830,12 @@ describe("what a client can reach", () => {
 
     it("keeps the client's note apart from the invoice's own notes", async () => {
       const res = await pay({ id: INVOICE_ID, status: "sent", payment_status: "unpaid" }, { notes: " Paid by transfer " });
-      const [sql, params] = mockedQuery.mock.calls[1];
-      const text = String(sql).replace(/\s+/g, " ");
+      const { sql, params } = invoiceUpdate()!;
+      const text = sql.replace(/\s+/g, " ");
       expect(text).toContain("client_payment_note = COALESCE($3, i.client_payment_note)");
       expect(text).toContain("payment_proof_url = COALESCE($2, i.payment_proof_url)");
       expect(text).not.toMatch(/[ ,]notes = /);
-      expect(params.slice(0, 3)).toEqual([INVOICE_ID, null, "Paid by transfer"]);
+      expect(params).toEqual([INVOICE_ID, null, "Paid by transfer"]);
       expect(res.body.body).toMatchObject({ notes: "Net 30", clientPaymentNote: "Paid by transfer" });
     });
 
