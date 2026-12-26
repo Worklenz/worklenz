@@ -38,6 +38,7 @@ import { RecordPaymentModal } from './RecordPaymentModal';
 import {
   formatMoney,
   getInvoiceDownloadUrl,
+  isOpenableProofUrl,
   isInvoiceOverdue,
   normalizePaymentStatus,
 } from './invoices-list-helpers';
@@ -172,8 +173,7 @@ const InvoiceDetailModal = () => {
   );
 
   const renderProof = (url: string, number: string) => {
-    // A client can also type a reference; only web links are ever opened.
-    if (!/^https?:\/\//i.test(url)) {
+    if (!isOpenableProofUrl(url)) {
       return <Typography.Text style={{ wordBreak: 'break-word' }}>{url}</Typography.Text>;
     }
     const extension = url.split('?')[0].split('.').pop()?.toLowerCase() ?? '';
