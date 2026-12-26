@@ -135,7 +135,7 @@ describe("on_join_client_portal_room", () => {
     expect(logUnauthorizedSocketAccess).not.toHaveBeenCalled();
   });
 
-  it("joins session and login rooms and disconnects when the session is ended mid-join", async () => {
+  it("joins only the session room and disconnects when the session is ended mid-join", async () => {
     mockSocket.request = { session: {} };
     (TokenService.verifyClientToken as jest.Mock).mockReturnValue({
       clientId: "client-1",
@@ -164,12 +164,10 @@ describe("on_join_client_portal_room", () => {
     });
 
     expect(events).toEqual([
-      `join:${clientPortalLoginRoomName("cu-1")}`,
       `join:${clientPortalSessionRoomName("sess-1")}`,
       "check:session",
     ]);
     expect(mockSocket.leave).toHaveBeenCalledWith(clientPortalSessionRoomName("sess-1"));
-    expect(mockSocket.leave).toHaveBeenCalledWith(clientPortalLoginRoomName("cu-1"));
     expect(mockSocket.disconnect).toHaveBeenCalledWith(true);
     expect(mockSocket.join).not.toHaveBeenCalledWith(clientPortalClientRoomName("team-1", "client-1"));
   });

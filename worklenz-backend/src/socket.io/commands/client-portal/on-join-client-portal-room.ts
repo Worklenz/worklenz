@@ -159,15 +159,14 @@ async function handleClientRoom(socket: Socket, token: string, action: "join" | 
     return;
   }
 
-  const loginRoom = clientPortalLoginRoomName(clientUserId);
-  const sessionRoom = payload.sessionId ? clientPortalSessionRoomName(payload.sessionId) : null;
-  await socket.join(loginRoom);
-  if (sessionRoom) await socket.join(sessionRoom);
+  const endRoom = payload.sessionId
+    ? clientPortalSessionRoomName(payload.sessionId)
+    : clientPortalLoginRoomName(clientUserId);
+  await socket.join(endRoom);
 
-  // Check after joining session/login rooms so a session ended mid-join cannot keep this socket alive.
+  // Check after joining the session (or login) room so a session ended mid-join cannot keep this socket alive.
   if (!(await isTokenSessionLive(db, payload))) {
-    if (sessionRoom) await socket.leave(sessionRoom);
-    await socket.leave(loginRoom);
+    await socket.leave(endRoom);
     await rejectClientJoin(socket, teamId, clientId);
     socket.disconnect(true);
     return;

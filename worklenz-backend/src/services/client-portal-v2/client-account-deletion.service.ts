@@ -147,7 +147,7 @@ export async function requestAccountDeletion(
     }
 
     await tx.query(`UPDATE client_users SET deleted_at = $2, updated_at = NOW() WHERE id = $1`, [clientUserId, requestedAt]);
-    await endAllSessions(tx, clientUserId);
+    const revokedSessionIds = await endAllSessions(tx, clientUserId);
     await tx.query(
       `INSERT INTO client_user_deletion_logs (client_user_id, email, name, requested_at, scheduled_deletion_date)
        VALUES ($1, $2, $3, $4, $5)`,
@@ -163,7 +163,6 @@ export async function requestAccountDeletion(
         WHERE cc.client_user_id = $1`,
       [clientUserId]
     );
-    const revokedSessionIds: string[] = [];
     for (const row of memberships.rows) {
       revokedSessionIds.push(...(await revokeLinkAccess(tx, { contactId: row.id })));
       await recordAuditEvent(tx, {

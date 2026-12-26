@@ -210,12 +210,17 @@ export async function endSession(q: Queryable, clientUserId: string, sessionId: 
   if (result.rows.length === 0) throw notFound("Device");
 }
 
-/** Call inside a transaction: the login row is written first, which makes `upgradeLegacySession` take turns. */
-export async function endAllSessions(tx: Queryable, clientUserId: string): Promise<void> {
+/**
+ * Call inside a transaction: the login row is written first, which makes `upgradeLegacySession` take turns.
+ * Returns the ended session ids, so callers can disconnect their sockets after commit.
+ */
+export async function endAllSessions(tx: Queryable, clientUserId: string): Promise<string[]> {
   await tx.query(`UPDATE client_users SET signed_out_all_at = clock_timestamp() WHERE id = $1`, [clientUserId]);
-  await tx.query(`UPDATE client_user_sessions SET revoked_at = NOW() WHERE client_user_id = $1 AND revoked_at IS NULL`, [
-    clientUserId,
-  ]);
+  const result = await tx.query(
+    `UPDATE client_user_sessions SET revoked_at = NOW() WHERE client_user_id = $1 AND revoked_at IS NULL RETURNING id`,
+    [clientUserId]
+  );
+  return result.rows.map(row => row.id as string);
 }
 
 /**
