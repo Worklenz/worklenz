@@ -70,7 +70,8 @@
     "removeBody": "{{name}} humbet qasjen në portal menjëherë dhe çdo lidhje e papërdorur revokohet.",
     "lastAdminTitle": "Ky është Admini i fundit i klientit",
     "pendingApprovalsTitle": "Kjo lë një miratim pa miratues",
-    "continueAnyway": "Vazhdo gjithsesi"
+    "continueAnyway": "Vazhdo gjithsesi",
+    "inviteNotSentNoLink": "U shtua {{email}}, por ftesa nuk u dërgua. Mund ta ridërgoni nga lista më sipër."
   },
   "whatsapp": {
     "title": "Dërgo në WhatsApp",

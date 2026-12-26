@@ -70,7 +70,8 @@
     "removeBody": "{{name}} pierde acceso al portal de inmediato y se revocan los enlaces sin usar.",
     "lastAdminTitle": "Es el último Admin de cliente",
     "pendingApprovalsTitle": "Esto deja una aprobación sin aprobador",
-    "continueAnyway": "Continuar de todos modos"
+    "continueAnyway": "Continuar de todos modos",
+    "inviteNotSentNoLink": "Se añadió a {{email}}, pero no se pudo enviar la invitación. Puedes reenviarla desde la lista de arriba."
   },
   "whatsapp": {
     "title": "Enviar por WhatsApp",

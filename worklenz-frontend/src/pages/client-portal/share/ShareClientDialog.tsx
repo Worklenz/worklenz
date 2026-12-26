@@ -169,8 +169,27 @@ export const ShareClientDialog = ({
   const [inviteFallback, setInviteFallback] = useState<{ link: string; email: string } | null>(null);
   const [busyUserId, setBusyUserId] = useState<string | null>(null);
 
+  const linkSeqRef = useRef(0);
+  const sessionSeqRef = useRef(0);
+  const mountedRef = useRef(true);
+
   useEffect(() => {
-    if (!open) return;
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      linkSeqRef.current += 1;
+      sessionSeqRef.current += 1;
+    };
+  }, []);
+
+  useEffect(() => {
+    sessionSeqRef.current += 1;
+    linkSeqRef.current += 1;
+    setBusyUserId(null);
+    if (!open) {
+      setInviteFallback(null);
+      return;
+    }
     setDrafts({});
     applySaveErrors([]);
     setNewAccess(DEFAULT_NEW_PERSON_ACCESS);
@@ -344,6 +363,8 @@ export const ShareClientDialog = ({
 
   const handleAddPerson = async (sendInvite: boolean) => {
     const values = await form.validateFields();
+    const sessionId = sessionSeqRef.current;
+    const isSessionStale = () => !mountedRef.current || sessionSeqRef.current !== sessionId;
     const { first_name, last_name } = splitName(values.name);
     const effective = effectiveAccessFlags(
       newAccess.role,
@@ -367,17 +388,29 @@ export const ShareClientDialog = ({
         }).unwrap()
       ).body;
 
+      if (isSessionStale()) return;
+
       form.resetFields();
       setNewAccess(DEFAULT_NEW_PERSON_ACCESS);
 
-      if (result?.invite?.requested && !result.invite.email_sent && result.invite.link) {
-        message.warning(
-          t('share.inviteEmailFailed', {
-            email: result.user.email,
-            defaultValue: 'Added {{email}}, but the email could not be sent. Share this link instead.',
-          })
-        );
-        setInviteFallback({ link: result.invite.link, email: result.user.email });
+      if (result?.invite?.requested && !result.invite.email_sent) {
+        if (result.invite.link) {
+          message.warning(
+            t('share.inviteEmailFailed', {
+              email: result.user.email,
+              defaultValue: 'Added {{email}}, but the email could not be sent. Share this link instead.',
+            })
+          );
+          setInviteFallback({ link: result.invite.link, email: result.user.email });
+        } else {
+          message.warning(
+            t('share.inviteNotSentNoLink', {
+              email: result.user.email,
+              defaultValue:
+                'Added {{email}}, but the invitation could not be sent. You can resend it from the list above.',
+            })
+          );
+        }
         return;
       }
 
@@ -393,6 +426,7 @@ export const ShareClientDialog = ({
             })
       );
     } catch (error) {
+      if (isSessionStale()) return;
       message.error(
         getPortalErrorMessage(
           error,
@@ -403,11 +437,19 @@ export const ShareClientDialog = ({
   };
 
   const handleResendInvite = async (user: ClientUser) => {
+    // Unlike a copy, this result still matters after another row's action: only closing the dialog drops it.
+    const sessionId = sessionSeqRef.current;
+    const isStale = () => !mountedRef.current || sessionSeqRef.current !== sessionId;
     setBusyUserId(user.id);
     try {
       const result = (await resendInvitation({ userId: user.id }).unwrap()).body;
+      if (isStale()) return;
       if (result && !result.emailSent && result.link) {
         setInviteFallback({ link: result.link, email: user.email });
+        return;
+      }
+      if (result && !result.emailSent) {
+        message.error(t('share.resendFailed', { defaultValue: 'Could not resend the invitation.' }));
         return;
       }
       message.success(
@@ -417,6 +459,7 @@ export const ShareClientDialog = ({
         })
       );
     } catch (error) {
+      if (isStale()) return;
       message.error(
         getPortalErrorMessage(
           error,
@@ -424,11 +467,13 @@ export const ShareClientDialog = ({
         )
       );
     } finally {
-      setBusyUserId(null);
+      if (!isStale()) setBusyUserId(prev => (prev === user.id ? null : prev));
     }
   };
 
   const handleCopyUserLink = async (user: ClientUser) => {
+    const requestId = ++linkSeqRef.current;
+    const isStale = () => !mountedRef.current || linkSeqRef.current !== requestId;
     setBusyUserId(user.id);
     try {
       const response = (
@@ -438,11 +483,13 @@ export const ShareClientDialog = ({
           include_link: true,
         }).unwrap()
       ).body;
+      if (isStale()) return;
       if (!response?.url) {
         message.error(t('share.linkFailed', { defaultValue: 'Could not create a sign-in link.' }));
         return;
       }
       const copied = await copyText(response.url);
+      if (isStale()) return;
       if (copied) {
         message.success(
           response.sign_in_required
@@ -456,6 +503,7 @@ export const ShareClientDialog = ({
         setInviteFallback({ link: response.url, email: user.email });
       }
     } catch (error) {
+      if (isStale()) return;
       message.error(
         getPortalErrorMessage(
           error,
@@ -463,7 +511,7 @@ export const ShareClientDialog = ({
         )
       );
     } finally {
-      setBusyUserId(null);
+      if (!isStale()) setBusyUserId(null);
     }
   };
 

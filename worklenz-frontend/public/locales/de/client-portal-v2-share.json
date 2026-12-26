@@ -70,7 +70,8 @@
     "removeBody": "{{name}} verliert sofort den Zugriff auf das Portal und alle ungenutzten Links werden widerrufen.",
     "lastAdminTitle": "Dies ist der letzte Kunden-Admin",
     "pendingApprovalsTitle": "Dies lässt eine Freigabe ohne Freigebenden zurück",
-    "continueAnyway": "Trotzdem fortfahren"
+    "continueAnyway": "Trotzdem fortfahren",
+    "inviteNotSentNoLink": "{{email}} wurde hinzugefügt, aber die Einladung konnte nicht gesendet werden. Sie können sie in der Liste oben erneut senden."
   },
   "whatsapp": {
     "title": "Über WhatsApp senden",

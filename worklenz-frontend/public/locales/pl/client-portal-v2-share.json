@@ -70,7 +70,8 @@
     "removeBody": "{{name}} natychmiast traci dostęp do portalu, a wszystkie niewykorzystane linki zostają unieważnione.",
     "lastAdminTitle": "To ostatni Admin klienta",
     "pendingApprovalsTitle": "Spowoduje to pozostawienie zatwierdzenia bez osoby zatwierdzającej",
-    "continueAnyway": "Kontynuuj mimo to"
+    "continueAnyway": "Kontynuuj mimo to",
+    "inviteNotSentNoLink": "Dodano {{email}}, ale nie udało się wysłać zaproszenia. Możesz wysłać je ponownie z powyższej listy."
   },
   "whatsapp": {
     "title": "Wyślij na WhatsApp",

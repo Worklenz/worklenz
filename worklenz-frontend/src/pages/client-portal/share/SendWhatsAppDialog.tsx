@@ -256,7 +256,7 @@ export const SendWhatsAppDialog = ({
   };
 
   const handleCopyLink = async () => {
-    if (!recipient || isCreatingLink || isSubmittingLink) return;
+    if (!recipient || isCreatingLink || isSubmittingLink || isSavingPhone) return;
     const requestId = ++requestSeqRef.current;
     const isStale = () => !mountedRef.current || requestSeqRef.current !== requestId;
     setErrorMessage(null);
@@ -306,7 +306,7 @@ export const SendWhatsAppDialog = ({
   };
 
   const handleOpenWhatsApp = async () => {
-    if (!recipient || isCreatingLink || isSubmittingLink) return;
+    if (!recipient || isCreatingLink || isSubmittingLink || isSavingPhone) return;
     const requestId = ++requestSeqRef.current;
     const isStale = () => !mountedRef.current || requestSeqRef.current !== requestId;
     const requestDraftMessage = draftMessage;
@@ -413,7 +413,7 @@ export const SendWhatsAppDialog = ({
           <Flex gap={8} justify="space-between" wrap="wrap">
             <Button
               icon={<LinkOutlined />}
-              disabled={!recipient || isBusy}
+              disabled={!recipient || isBusy || isSavingPhone}
               onClick={() => void handleCopyLink()}
             >
               {t('share.copyLink', { defaultValue: 'Copy link' })}
@@ -426,7 +426,7 @@ export const SendWhatsAppDialog = ({
                 type="primary"
                 icon={<WhatsAppOutlined />}
                 loading={isBusy}
-                disabled={!recipient}
+                disabled={!recipient || isSavingPhone}
                 onClick={() => void handleOpenWhatsApp()}
               >
                 {t('whatsapp.openButton', { defaultValue: 'Open WhatsApp' })}

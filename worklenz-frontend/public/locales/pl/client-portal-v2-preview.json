@@ -150,7 +150,10 @@
     "invoiceBalanceSubtitle": "Saldo nieopłaconych faktur",
     "requestEyebrow": "ZGŁOSZENIE · {{project}}",
     "messageEyebrow": "WIADOMOŚĆ · {{project}}",
-    "invoiceEyebrow": "FAKTURY"
+    "invoiceEyebrow": "FAKTURY",
+    "hiGreeting": "Cześć {{name}}",
+    "percentDone": "{{percent}}% ukończono",
+    "openItemsCount": "{{count}} otwarte"
   },
   "description": "Podgląd tylko do odczytu tego, co widzi jeden użytkownik klienta, zbudowany na podstawie tych samych reguł widoczności, które wymusza portal.",
   "discussions": {

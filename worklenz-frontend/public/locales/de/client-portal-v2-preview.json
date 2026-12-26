@@ -150,7 +150,10 @@
     "invoiceBalanceSubtitle": "Offener Rechnungsbetrag",
     "requestEyebrow": "ANFRAGE · {{project}}",
     "messageEyebrow": "NACHRICHT · {{project}}",
-    "invoiceEyebrow": "RECHNUNGEN"
+    "invoiceEyebrow": "RECHNUNGEN",
+    "hiGreeting": "Hallo {{name}}",
+    "percentDone": "{{percent}} % erledigt",
+    "openItemsCount": "{{count}} offen"
   },
   "description": "Eine schreibgeschützte Vorschau dessen, was ein Client-Benutzer sieht, basierend auf denselben Sichtbarkeitsregeln, die das Portal durchsetzt.",
   "discussions": {

@@ -150,7 +150,10 @@
     "invoiceBalanceSubtitle": "Solde des factures impayées",
     "requestEyebrow": "DEMANDE · {{project}}",
     "messageEyebrow": "MESSAGE REÇU · {{project}}",
-    "invoiceEyebrow": "FACTURES"
+    "invoiceEyebrow": "FACTURES",
+    "hiGreeting": "Bonjour {{name}}",
+    "percentDone": "{{percent}} % terminé",
+    "openItemsCount": "{{count}} ouvert(s)"
   },
   "description": "Un aperçu en lecture seule de ce que voit un utilisateur client, construit à partir des mêmes règles de visibilité appliquées par le portail.",
   "discussions": {

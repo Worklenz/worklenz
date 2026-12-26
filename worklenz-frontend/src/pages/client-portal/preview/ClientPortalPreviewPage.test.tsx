@@ -85,10 +85,10 @@ vi.mock('@/components/client-portal/v2', () => ({
 vi.mock('./PreviewViews', async () => {
   const { Button, Card, Tag, theme } = await import('@/shared/antd-imports');
   return {
-    PreviewDashboard: () => {
+    PreviewDashboard: ({ isPhone }: { isPhone?: boolean }) => {
       const { token } = theme.useToken();
       return (
-        <Card data-testid="portal-card" title="Preview content">
+        <Card data-testid="portal-card" data-is-phone={String(Boolean(isPhone))} title="Preview content">
           <Button>Preview action</Button>
           <Tag>Preview status</Tag>
           <span data-testid="portal-text" style={{ color: token.colorText }}>Portal text</span>
@@ -289,8 +289,10 @@ describe('ClientPortalPreviewPage Phase 2 controls', () => {
 
     const frameContainer = screen.getByTestId('preview-frame-container');
     expect(frameContainer).toHaveAttribute('data-viewport', 'desktop');
+    expect(screen.getByTestId('portal-card')).toHaveAttribute('data-is-phone', 'false');
 
     await user.click(screen.getByText('Phone'));
     expect(frameContainer).toHaveAttribute('data-viewport', 'phone');
+    expect(screen.getByTestId('portal-card')).toHaveAttribute('data-is-phone', 'true');
   });
 });

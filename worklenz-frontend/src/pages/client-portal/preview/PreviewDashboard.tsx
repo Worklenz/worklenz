@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AuditOutlined, CheckCircleOutlined, FileDoneOutlined, FlagOutlined, MessageOutlined, SwapOutlined } from '@ant-design/icons';
+import { AuditOutlined, CheckCircleOutlined, FileDoneOutlined, FlagOutlined, MessageOutlined, RightOutlined, SwapOutlined } from '@ant-design/icons';
 import { ArcElement, BarElement, CategoryScale, Chart as ChartJS, Legend, LinearScale, Tooltip as ChartTooltip } from 'chart.js';
 import { Bar, Doughnut } from 'react-chartjs-2';
 import { Button, Card, Empty, Flex, Progress, Tag, Typography, theme } from '@/shared/antd-imports';
@@ -21,7 +21,7 @@ import type {
   DashboardWidgetInstance,
   DashboardWidgetType,
 } from '@/types/client-portal/v2';
-import { ActionRow, DueTag, PageHeader, StatTile, useContainerWidth } from './PreviewShared';
+import { ActionRow, DueTag, PageHeader, PreviewListCard, StatTile, useContainerWidth } from './PreviewShared';
 import { decodeHtmlEntities } from '@/utils/html-entities';
 import { formatMoneyTotals } from '../invoices/invoices-list-helpers';
 
@@ -73,6 +73,8 @@ interface DashboardViewProps {
   firstName: string;
   organizationName?: string;
   portalTitle?: string;
+  isPhone?: boolean;
+  onOpenProject?: (projectId: string) => void;
   onPreviewAction?: () => void;
 }
 
@@ -88,6 +90,8 @@ export const PreviewDashboard = ({
   firstName,
   organizationName,
   portalTitle,
+  isPhone = false,
+  onOpenProject,
   onPreviewAction,
 }: DashboardViewProps) => {
   const { t } = useTranslation('client-portal-v2-preview');
@@ -109,6 +113,26 @@ export const PreviewDashboard = ({
     canApprove,
     invoicesVisible: hasUnpaid,
   });
+
+  if (isPhone) {
+    return (
+      <div ref={ref} data-testid="preview-dashboard-phone">
+        <PageHeader
+          title={
+            firstName
+              ? t('dashboard.hiGreeting', { name: firstName, defaultValue: 'Hi {{name}}' })
+              : t('nav.dashboard', { defaultValue: 'Home' })
+          }
+        />
+        <NeedsYourDecisionBlock
+          items={decisionItems}
+          canApprove={canApprove}
+          onPreviewAction={onPreviewAction}
+        />
+        <MobileProjectsSection projects={dashboard.projects} onOpenProject={onOpenProject} />
+      </div>
+    );
+  }
 
   const body = (widget: DashboardWidgetInstance) => (
     <WidgetBody
@@ -742,6 +766,78 @@ const RecentActivityCard = ({ dashboard }: { dashboard: ClientDashboardView }) =
         <Typography.Text type="secondary">{t('dashboard.noActivity', { defaultValue: 'No recent activity.' })}</Typography.Text>
       )}
     </Card>
+  );
+};
+
+// ─── Phone projects list (mirrors worklenz-client-portal MobileProjectsList) ───────────────────
+
+const MobileProjectsSection = ({
+  projects,
+  onOpenProject,
+}: {
+  projects: ClientProjectView[];
+  onOpenProject?: (projectId: string) => void;
+}) => {
+  const { t } = useTranslation('client-portal-v2-preview');
+  const { token } = theme.useToken();
+
+  return (
+    <section aria-label={t('dashboard.yourProjects', { defaultValue: 'Your projects' })}>
+      <Flex justify="space-between" align="center" style={{ marginBottom: 10 }}>
+        <Typography.Title level={5} style={{ margin: 0 }}>
+          {t('dashboard.yourProjects', { defaultValue: 'Your projects' })}
+        </Typography.Title>
+      </Flex>
+      {projects.length === 0 ? (
+        <Empty
+          image={Empty.PRESENTED_IMAGE_SIMPLE}
+          description={t('dashboard.noProjects', { defaultValue: 'No projects are assigned to this user.' })}
+        />
+      ) : (
+        <Flex vertical gap={10}>
+          {projects.map(project => {
+            const openItems = (project.open_approvals ?? 0) + (project.open_change_requests ?? 0);
+            return (
+              <PreviewListCard
+                key={project.id}
+                title={decodeHtmlEntities(project.name)}
+                extra={
+                  <>
+                    <ClientProjectStatusTag status={project.status} />
+                    <RightOutlined aria-hidden style={{ fontSize: 11, color: token.colorTextTertiary }} />
+                  </>
+                }
+                onClick={onOpenProject ? () => onOpenProject(project.id) : undefined}
+              >
+                <Progress
+                  percent={project.progress}
+                  size="small"
+                  strokeColor={project.color ?? undefined}
+                  showInfo={false}
+                  style={{ margin: 0 }}
+                />
+                <Flex justify="space-between" align="center" gap={8} wrap="wrap">
+                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                    {t('dashboard.percentDone', {
+                      percent: project.progress,
+                      defaultValue: '{{percent}}% done',
+                    })}
+                  </Typography.Text>
+                  {openItems > 0 && (
+                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                      {t('dashboard.openItemsCount', {
+                        count: openItems,
+                        defaultValue: '{{count}} open',
+                      })}
+                    </Typography.Text>
+                  )}
+                </Flex>
+              </PreviewListCard>
+            );
+          })}
+        </Flex>
+      )}
+    </section>
   );
 };
 

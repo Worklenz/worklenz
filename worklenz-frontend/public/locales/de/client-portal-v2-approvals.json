@@ -25,7 +25,7 @@
     "itemPlaceholder": "Wählen Sie eine Datei, einen Meilenstein oder eine Aufgabe aus …",
     "linkMode": "Art verlinkter Artikel",
     "linkedItem": "Verlinkter Artikel",
-    "noApprovers": "Für diesen Kunden kann noch niemand freigeben. Aktivieren Sie „Kann freigeben“ für eine Person oder machen Sie sie zum Kunden-Admin.",
+    "noApprovers": "Für diesen Kunden kann noch niemand freigeben. Prüfen Sie, ob eine Person ihr Konto aktiviert hat und „Kann freigeben“ aktiviert ist oder ob sie Kunden-Admin ist.",
     "noLinkable": "Dem Kunden wurde noch nichts von diesem Projekt mitgeteilt.",
     "noPortalProjects": "Bei keinem Projekt ist das Kundenportal aktiviert. Aktivieren Sie es zunächst in Portalprojekten.",
     "optionsFailed": "Die Elemente und Genehmiger für dieses Projekt konnten nicht geladen werden.",

@@ -18,8 +18,22 @@ vi.mock('react-chartjs-2', () => ({
   Doughnut: () => null,
 }));
 
+const mockProjectDetail = vi.hoisted(() => ({
+  data: {
+    body: {
+      milestones: [],
+      tasks: [
+        { id: 'task-1', key: 'T-1', title: 'Draft wireframes', due_date: '2027-01-10', status: 'in_progress' },
+      ],
+      files: [
+        { id: 'file-1', name: 'brand-guide.pdf', category: 'Design', version: 2, size_label: '1.2 MB', uploaded_at: '2026-12-20T10:00:00Z' },
+      ],
+    },
+  },
+}));
+
 vi.mock('@/api/client-portal/portal-workflow-api', () => ({
-  useGetPreviewProjectQuery: () => ({ isLoading: false, isError: false, refetch: vi.fn() }),
+  useGetPreviewProjectQuery: () => ({ ...mockProjectDetail, isLoading: false, isError: false, refetch: vi.fn() }),
 }));
 
 beforeAll(() => {
@@ -40,7 +54,7 @@ import type {
   ClientThreadView,
 } from '@/types/client-portal/v2';
 import { PreviewDashboard } from './PreviewDashboard';
-import { PreviewApprovals, PreviewChangeRequests } from './PreviewLists';
+import { PreviewApprovals, PreviewChangeRequests, PreviewProjects } from './PreviewLists';
 
 const project: ClientProjectView = {
   id: 'proj-1',
@@ -352,5 +366,94 @@ describe('PreviewChangeRequests billing flag', () => {
 
     expect(screen.getByRole('columnheader', { name: 'Est. cost' })).toBeInTheDocument();
     expect(screen.getByText('$2,400')).toBeInTheDocument();
+  });
+});
+
+describe('Preview phone mode', () => {
+  it('renders phone home with Needs your decision and MobileProjectsList without desktop widget tiles', () => {
+    const onOpenProject = vi.fn();
+    const { rerender } = render(
+      <PreviewDashboard
+        dashboard={dashboard}
+        layout={null}
+        approvals={[awaitingApproval]}
+        canApprove={false}
+        seesBilling={false}
+        firstName="Sam"
+        isPhone
+        onOpenProject={onOpenProject}
+      />
+    );
+
+    expect(screen.getByTestId('preview-dashboard-phone')).toBeInTheDocument();
+    expect(screen.getByText('Hi Sam')).toBeInTheDocument();
+    expect(screen.getByText('Waiting on your team')).toBeInTheDocument();
+    expect(screen.getByText('Your projects')).toBeInTheDocument();
+    expect(screen.getByText('40% done')).toBeInTheDocument();
+    expect(screen.getByText('2 open')).toBeInTheDocument();
+    expect(screen.queryByText('Active projects')).not.toBeInTheDocument();
+    expect(screen.queryByText('Pending actions')).not.toBeInTheDocument();
+    expect(screen.queryByText('Unpaid amount')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument();
+
+    // Respects canApprove and seesBilling on phone home too.
+    rerender(
+      <PreviewDashboard
+        dashboard={dashboard}
+        layout={null}
+        approvals={[awaitingApproval]}
+        canApprove
+        seesBilling
+        firstName="Sam"
+        isPhone
+        onOpenProject={onOpenProject}
+      />
+    );
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeInTheDocument();
+    expect(screen.getByText('Unpaid invoices balance')).toBeInTheDocument();
+  });
+
+  it('renders approval cards like the client portal does on a phone: no table and no decision buttons', () => {
+    render(
+      <PreviewApprovals approvals={[awaitingApproval]} projects={[project]} role="admin" canApprove isPhone />
+    );
+
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.getByText('Homepage Mockup v2')).toBeInTheDocument();
+    // The portal's cards open the approval; it is decided there, never from the list.
+    expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Request changes' })).not.toBeInTheDocument();
+  });
+
+  it('renders change request cards on phone without the estimate, which the portal shows only inside the request', () => {
+    render(<PreviewChangeRequests requests={[changeRequest]} projects={[project]} seesBilling isPhone />);
+
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.getByText('Add dark mode')).toBeInTheDocument();
+    expect(screen.queryByText(/2,400/)).not.toBeInTheDocument();
+  });
+
+  it('renders project, task and file cards on phone instead of tables', async () => {
+    const user = userEvent.setup();
+    render(
+      <PreviewProjects
+        projects={[project]}
+        contactId="user-1"
+        openProjectId="proj-1"
+        onOpenProject={vi.fn()}
+        isPhone
+      />
+    );
+
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.getAllByText('Website Redesign').length).toBeGreaterThanOrEqual(1);
+
+    await user.click(screen.getByRole('tab', { name: 'Tasks' }));
+    expect(await screen.findByText('Draft wireframes')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: 'Files' }));
+    expect(await screen.findByText('brand-guide.pdf')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 });

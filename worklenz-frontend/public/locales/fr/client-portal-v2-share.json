@@ -70,7 +70,8 @@
     "removeBody": "{{name}} perd immédiatement l'accès au portail et tous les liens non utilisés sont révoqués.",
     "lastAdminTitle": "C'est le dernier admin client",
     "pendingApprovalsTitle": "Cela laisse une approbation sans approbateur",
-    "continueAnyway": "Continuer quand même"
+    "continueAnyway": "Continuer quand même",
+    "inviteNotSentNoLink": "{{email}} a été ajouté, mais l’invitation n’a pas pu être envoyée. Vous pouvez la renvoyer depuis la liste ci-dessus."
   },
   "whatsapp": {
     "title": "Envoyer sur WhatsApp",

@@ -33,6 +33,7 @@ const state = vi.hoisted(() => ({
   resendInvite: vi.fn(),
   createShareLink: vi.fn(),
   fetchRecipients: vi.fn(),
+  isSavingPhone: false,
   messageSuccess: vi.fn(),
   messageError: vi.fn(),
   messageWarning: vi.fn(),
@@ -64,7 +65,7 @@ vi.mock('@/api/client-portal/portal-access-api', () => ({
     },
     isLoading: false,
   }),
-  useUpdatePortalClientUserMutation: () => [trigger(state.updateUser), { isLoading: false }],
+  useUpdatePortalClientUserMutation: () => [trigger(state.updateUser), { isLoading: state.isSavingPhone }],
   useRemovePortalUserMutation: () => [trigger(state.removeUser), { isLoading: false }],
   useAddPortalClientMutation: () => [trigger(state.addClient), { isLoading: false }],
   useResendPortalInvitationMutation: () => [trigger(state.resendInvite), { isLoading: false }],
@@ -151,6 +152,7 @@ const makeUser = (overrides: Partial<ClientUser> = {}): ClientUser => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
+  state.isSavingPhone = false;
   state.users = [makeUser()];
   state.projects = [{ id: 'p-1', name: 'Website' }];
   state.recipients = [
@@ -374,6 +376,213 @@ describe('ShareClientDialog', () => {
     expect(state.messageSuccess).not.toHaveBeenCalledWith('Access changes saved.');
     expect(screen.getByRole('button', { name: 'Save changes (2)' })).toBeInTheDocument();
   });
+
+  it('keeps only the latest copy-link result when two people resolve out of order', async () => {
+    state.users = [
+      makeUser({ id: 'u-a', name: 'Ada Lovelace', email: 'ada@northwind.example' }),
+      makeUser({ id: 'u-b', name: 'Ben Carter', email: 'ben@northwind.example' }),
+    ];
+    let resolveA!: (value: unknown) => void;
+    let resolveB!: (value: unknown) => void;
+    state.createShareLink
+      .mockImplementationOnce(() => new Promise(resolve => { resolveA = resolve; }))
+      .mockImplementationOnce(() => new Promise(resolve => { resolveB = resolve; }));
+
+    render(
+      <ShareClientDialog
+        open
+        onClose={vi.fn()}
+        organizationId="org-1"
+        organizationName="Northwind"
+      />
+    );
+
+    const copyButtons = screen.getAllByRole('button', { name: /Copy link for/ });
+    await userEvent.click(copyButtons[0]); // A starts
+    await userEvent.click(copyButtons[1]); // B starts
+
+    await waitFor(() => expect(state.createShareLink).toHaveBeenCalledTimes(2));
+
+    // B finishes first.
+    resolveB({
+      body: { url: 'https://portal.test/go#ben-link', sign_in_required: false },
+    });
+    await waitFor(() =>
+      expect(navigator.clipboard.writeText).toHaveBeenCalledWith('https://portal.test/go#ben-link')
+    );
+
+    // A finishes later — must NOT overwrite clipboard or show another toast.
+    resolveA({
+      body: { url: 'https://portal.test/go#ada-link', sign_in_required: false },
+    });
+    await new Promise(resolve => setTimeout(resolve, 20));
+    expect(navigator.clipboard.writeText).toHaveBeenCalledTimes(1);
+    expect(navigator.clipboard.writeText).toHaveBeenLastCalledWith('https://portal.test/go#ben-link');
+    expect(state.messageSuccess).toHaveBeenCalledTimes(1);
+  });
+
+  it('says so when an invitation could not be resent and there is no link to share', async () => {
+    state.users = [makeUser({ status: 'invited' })];
+    state.resendInvite.mockResolvedValueOnce({ body: { emailSent: false, link: null } });
+    render(<ShareClientDialog open onClose={vi.fn()} organizationId="org-1" organizationName="Northwind" />);
+
+    await userEvent.click(screen.getByRole('button', { name: /Resend email invite to/ }));
+    await waitFor(() => expect(state.messageError).toHaveBeenCalledWith('Could not resend the invitation.'));
+    expect(state.messageSuccess).not.toHaveBeenCalled();
+  });
+
+  it('still reports a resend after a link was copied for someone else meanwhile', async () => {
+    state.users = [
+      makeUser({ status: 'invited' }),
+      makeUser({ id: 'u-2', name: 'Ben Carter', email: 'ben@northwind.example' }),
+    ];
+    let finishResend!: (value: unknown) => void;
+    state.resendInvite.mockImplementationOnce(() => new Promise(resolve => { finishResend = resolve; }));
+    render(<ShareClientDialog open onClose={vi.fn()} organizationId="org-1" organizationName="Northwind" />);
+
+    await userEvent.click(screen.getByRole('button', { name: /Resend email invite to/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Copy link for Ben Carter/ }));
+    finishResend({ body: { emailSent: true, link: null } });
+    await waitFor(() =>
+      expect(state.messageSuccess).toHaveBeenCalledWith('Invitation resent to ada@northwind.example.')
+    );
+  });
+
+  it('writes nothing when the dialog closes before a copy-link result arrives', async () => {
+    let resolveLink!: (value: unknown) => void;
+    state.createShareLink.mockImplementationOnce(
+      () => new Promise(resolve => { resolveLink = resolve; })
+    );
+
+    const { rerender } = render(
+      <ShareClientDialog
+        open
+        onClose={vi.fn()}
+        organizationId="org-1"
+        organizationName="Northwind"
+      />
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: /Copy link for/ }));
+    await waitFor(() => expect(state.createShareLink).toHaveBeenCalledTimes(1));
+
+    rerender(
+      <ShareClientDialog
+        open={false}
+        onClose={vi.fn()}
+        organizationId="org-1"
+        organizationName="Northwind"
+      />
+    );
+
+    resolveLink({
+      body: { url: 'https://portal.test/go#late-link', sign_in_required: false },
+    });
+    await new Promise(resolve => setTimeout(resolve, 20));
+    expect(navigator.clipboard.writeText).not.toHaveBeenCalled();
+    expect(state.messageSuccess).not.toHaveBeenCalled();
+    expect(state.messageError).not.toHaveBeenCalled();
+  });
+
+  it('ignores a late add-person fallback link after closing the dialog', async () => {
+    let resolveAdd!: (value: unknown) => void;
+    state.addClient.mockImplementationOnce(
+      () => new Promise(resolve => { resolveAdd = resolve; })
+    );
+
+    const { rerender } = render(
+      <ShareClientDialog
+        open
+        onClose={vi.fn()}
+        organizationId="org-1"
+        organizationName="Northwind"
+      />
+    );
+
+    await userEvent.type(screen.getByLabelText('Full name'), 'Grace Hopper');
+    await userEvent.type(screen.getByLabelText('Email'), 'grace@northwind.example');
+    await userEvent.click(screen.getByRole('button', { name: /Add and send email invite/ }));
+    await waitFor(() => expect(state.addClient).toHaveBeenCalledTimes(1));
+
+    rerender(
+      <ShareClientDialog
+        open={false}
+        onClose={vi.fn()}
+        organizationId="org-1"
+        organizationName="Northwind"
+      />
+    );
+
+    resolveAdd({
+      body: {
+        user: { email: 'grace@northwind.example' },
+        invite: { requested: true, email_sent: false, link: 'https://portal.test/invite-late' },
+      },
+    });
+    await new Promise(resolve => setTimeout(resolve, 20));
+    expect(state.messageWarning).not.toHaveBeenCalled();
+    expect(screen.queryByText('https://portal.test/invite-late')).not.toBeInTheDocument();
+  });
+
+  it('warns when an invite was requested but not sent and no link was returned', async () => {
+    state.addClient.mockResolvedValueOnce({
+      body: {
+        user: { email: 'grace@northwind.example' },
+        invite: { requested: true, email_sent: false, link: null },
+      },
+    });
+
+    render(
+      <ShareClientDialog
+        open
+        onClose={vi.fn()}
+        organizationId="org-1"
+        organizationName="Northwind"
+      />
+    );
+
+    await userEvent.type(screen.getByLabelText('Full name'), 'Grace Hopper');
+    await userEvent.type(screen.getByLabelText('Email'), 'grace@northwind.example');
+    await userEvent.click(screen.getByRole('button', { name: /Add and send email invite/ }));
+
+    await waitFor(() =>
+      expect(state.messageWarning).toHaveBeenCalledWith(
+        'Added grace@northwind.example, but the invitation could not be sent. You can resend it from the list above.'
+      )
+    );
+    expect(state.messageSuccess).not.toHaveBeenCalled();
+    expect(screen.queryByText('Share invitation link')).not.toBeInTheDocument();
+  });
+
+  it('warns and shows the fallback link when an invite email fails with a link', async () => {
+    state.addClient.mockResolvedValueOnce({
+      body: {
+        user: { email: 'grace@northwind.example' },
+        invite: { requested: true, email_sent: false, link: 'https://portal.test/fallback-invite' },
+      },
+    });
+
+    render(
+      <ShareClientDialog
+        open
+        onClose={vi.fn()}
+        organizationId="org-1"
+        organizationName="Northwind"
+      />
+    );
+
+    await userEvent.type(screen.getByLabelText('Full name'), 'Grace Hopper');
+    await userEvent.type(screen.getByLabelText('Email'), 'grace@northwind.example');
+    await userEvent.click(screen.getByRole('button', { name: /Add and send email invite/ }));
+
+    await waitFor(() =>
+      expect(state.messageWarning).toHaveBeenCalledWith(
+        'Added grace@northwind.example, but the email could not be sent. Share this link instead.'
+      )
+    );
+    expect(state.messageSuccess).not.toHaveBeenCalled();
+    expect(await screen.findByText('https://portal.test/fallback-invite')).toBeInTheDocument();
+  });
 });
 
 describe('SendWhatsAppDialog', () => {
@@ -564,6 +773,24 @@ describe('SendWhatsAppDialog', () => {
     await userEvent.click(screen.getByRole('button', { name: /Copy link/ }));
     await waitFor(() => expect(screen.queryByText('WhatsApp link ready')).not.toBeInTheDocument());
     openSpy.mockRestore();
+  });
+
+  it('disables Open WhatsApp and Copy link while saving a phone number', async () => {
+    state.isSavingPhone = true;
+
+    render(
+      <SendWhatsAppDialog
+        open
+        onClose={vi.fn()}
+        clientId="org-1"
+        targetType="approval"
+        targetId="ap-1"
+      />
+    );
+
+    expect(screen.getByRole('button', { name: /Open WhatsApp/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Copy link/ })).toBeDisabled();
+    expect(state.createShareLink).not.toHaveBeenCalled();
   });
 });
 

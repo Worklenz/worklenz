@@ -150,7 +150,10 @@
     "invoiceBalanceSubtitle": "未付账单余额",
     "requestEyebrow": "请求 · {{project}}",
     "messageEyebrow": "消息 · {{project}}",
-    "invoiceEyebrow": "账单"
+    "invoiceEyebrow": "账单",
+    "hiGreeting": "你好 {{name}}",
+    "percentDone": "已完成 {{percent}}%",
+    "openItemsCount": "{{count}} 项待处理"
   },
   "description": "一个客户端用户所看到内容的只读预览，根据门户强制执行的相同可见性规则构建。",
   "discussions": {

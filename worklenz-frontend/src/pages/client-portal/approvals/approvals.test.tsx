@@ -272,7 +272,7 @@ describe('CreateApprovalModal', () => {
 
     expect(
       await screen.findByText(
-        'No one for this client can approve yet. Turn on "Can approve" for a person or make them a Client Admin.'
+        'No one for this client can approve yet. Check that a person has activated their account and has "Can approve" turned on, or is a Client Admin.'
       )
     ).toBeInTheDocument();
   });

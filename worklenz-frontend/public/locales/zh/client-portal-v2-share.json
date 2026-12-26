@@ -70,7 +70,8 @@
     "removeBody": "{{name}} 将立即失去门户访问权限，所有未使用的链接也会失效。",
     "lastAdminTitle": "这是最后一位客户管理员",
     "pendingApprovalsTitle": "此操作会使审批没有审批人",
-    "continueAnyway": "仍然继续"
+    "continueAnyway": "仍然继续",
+    "inviteNotSentNoLink": "已添加 {{email}}，但邀请发送失败。您可以从上方列表重新发送。"
   },
   "whatsapp": {
     "title": "通过 WhatsApp 发送",

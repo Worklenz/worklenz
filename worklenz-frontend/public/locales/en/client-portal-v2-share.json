@@ -70,7 +70,8 @@
     "removeBody": "{{name}} loses access to the portal right away, and any unused links are revoked.",
     "lastAdminTitle": "This is the last Client Admin",
     "pendingApprovalsTitle": "This leaves an approval without an approver",
-    "continueAnyway": "Continue anyway"
+    "continueAnyway": "Continue anyway",
+    "inviteNotSentNoLink": "Added {{email}}, but the invitation could not be sent. You can resend it from the list above."
   },
   "whatsapp": {
     "title": "Send on WhatsApp",

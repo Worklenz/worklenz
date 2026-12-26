@@ -25,7 +25,7 @@
     "itemPlaceholder": "Selecione um arquivo, marco ou tarefa…",
     "linkMode": "Tipo de item vinculado",
     "linkedItem": "Item vinculado",
-    "noApprovers": "Ninguém deste cliente pode aprovar ainda. Ative «Pode aprovar» para uma pessoa ou torne-a Admin do cliente.",
+    "noApprovers": "Ninguém deste cliente pode aprovar ainda. Verifique se uma pessoa ativou a sua conta e tem «Pode aprovar» ativado, ou se é Admin do cliente.",
     "noLinkable": "Nada neste projeto é compartilhado com o cliente ainda.",
     "noPortalProjects": "Nenhum projeto está com o Portal do Cliente ativado. Ative-o primeiro nos Projetos do Portal.",
     "optionsFailed": "Não foi possível carregar os itens e aprovadores deste projeto.",

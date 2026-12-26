@@ -150,7 +150,10 @@
     "invoiceBalanceSubtitle": "Saldo delle fatture non pagate",
     "requestEyebrow": "RICHIESTA · {{project}}",
     "messageEyebrow": "MESSAGGIO · {{project}}",
-    "invoiceEyebrow": "FATTURE"
+    "invoiceEyebrow": "FATTURE",
+    "hiGreeting": "Ciao {{name}}",
+    "percentDone": "{{percent}}% completato",
+    "openItemsCount": "{{count}} aperti"
   },
   "description": "Un'anteprima di sola lettura di ciò che vede un utente cliente, costruita in base alle stesse regole di visibilità applicate dal portale.",
   "discussions": {

@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { FileTextOutlined } from '@ant-design/icons';
 import {
   Alert,
   Badge,
@@ -44,6 +45,7 @@ import {
   DueTag,
   PageHeader,
   PreviewEmpty,
+  PreviewListCard,
   PreviewToolbar,
   StatTile,
   useHiddenColumns,
@@ -71,9 +73,10 @@ interface PreviewProjectsProps {
   contactId: string;
   openProjectId: string | null;
   onOpenProject: (projectId: string | null) => void;
+  isPhone?: boolean;
 }
 
-export const PreviewProjects = ({ projects, contactId, openProjectId, onOpenProject }: PreviewProjectsProps) => {
+export const PreviewProjects = ({ projects, contactId, openProjectId, onOpenProject, isPhone = false }: PreviewProjectsProps) => {
   const { t, i18n } = useTranslation('client-portal-v2-preview');
   const [searchText, setSearchText] = useState('');
   const [statusFilter, setStatusFilter] = useState<string[]>([]);
@@ -191,27 +194,69 @@ export const PreviewProjects = ({ projects, contactId, openProjectId, onOpenProj
             hiddenFields={columnVisibility.hidden}
             onToggleField={columnVisibility.toggle}
           />
-          <Card styles={{ body: { padding: 0 } }}>
-            <Table<ClientProjectView>
-              rowKey="id"
-              size="middle"
-              showSorterTooltip={false}
-              columns={columnVisibility.visible(columns)}
-              dataSource={rows}
-              pagination={rows.length > PAGE_SIZE ? { pageSize: PAGE_SIZE, size: 'small', showSizeChanger: false } : false}
-              scroll={{ x: 'max-content' }}
-              locale={{ emptyText: t('projects.noMatches', { defaultValue: 'No projects match your search.' }) }}
-              onRow={project => ({ onClick: () => onOpenProject(project.id), style: { cursor: 'pointer' } })}
-            />
-          </Card>
+          {isPhone ? (
+            <Flex vertical gap={10}>
+              {rows.length === 0 ? (
+                <PreviewEmpty title={t('projects.noMatches', { defaultValue: 'No projects match your search.' })} />
+              ) : (
+                rows.map(project => {
+                  const openCount = (project.open_approvals ?? 0) + (project.open_change_requests ?? 0);
+                  const showStatus = !columnVisibility.hidden.includes('status');
+                  const showProgress = !columnVisibility.hidden.includes('progress');
+                  const phaseText = !columnVisibility.hidden.includes('phase') ? (project.phase ?? '') : '';
+                  const expectedText = !columnVisibility.hidden.includes('expected')
+                    ? (formatPortalDate(project.expected_completion, i18n.language) ?? '')
+                    : '';
+                  const footerMeta = phaseText || expectedText;
+                  const showOpen = !columnVisibility.hidden.includes('open') && openCount > 0;
+                  return (
+                    <PreviewListCard
+                      key={project.id}
+                      title={decodeHtmlEntities(project.name)}
+                      extra={showStatus ? <ClientProjectStatusTag status={project.status} /> : undefined}
+                      onClick={() => onOpenProject(project.id)}
+                    >
+                      {showProgress && (
+                        <Progress percent={project.progress} size="small" strokeColor={project.color ?? undefined} style={{ margin: 0 }} />
+                      )}
+                      {(footerMeta || showOpen) && (
+                        <Flex justify="space-between" align="center" gap={8} wrap="wrap">
+                          {footerMeta && (
+                            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                              {footerMeta}
+                            </Typography.Text>
+                          )}
+                          {showOpen && <Tag color="orange" style={{ marginInlineEnd: 0 }}>{openCount}</Tag>}
+                        </Flex>
+                      )}
+                    </PreviewListCard>
+                  );
+                })
+              )}
+            </Flex>
+          ) : (
+            <Card styles={{ body: { padding: 0 } }}>
+              <Table<ClientProjectView>
+                rowKey="id"
+                size="middle"
+                showSorterTooltip={false}
+                columns={columnVisibility.visible(columns)}
+                dataSource={rows}
+                pagination={rows.length > PAGE_SIZE ? { pageSize: PAGE_SIZE, size: 'small', showSizeChanger: false } : false}
+                scroll={{ x: 'max-content' }}
+                locale={{ emptyText: t('projects.noMatches', { defaultValue: 'No projects match your search.' }) }}
+                onRow={project => ({ onClick: () => onOpenProject(project.id), style: { cursor: 'pointer' } })}
+              />
+            </Card>
+          )}
         </>
       )}
-      <ProjectModal contactId={contactId} project={open ?? null} onClose={() => onOpenProject(null)} />
+      <ProjectModal contactId={contactId} project={open ?? null} isPhone={isPhone} onClose={() => onOpenProject(null)} />
     </div>
   );
 };
 
-const ProjectModal = ({ contactId, project, onClose }: { contactId: string; project: ClientProjectView | null; onClose: () => void }) => {
+const ProjectModal = ({ contactId, project, isPhone = false, onClose }: { contactId: string; project: ClientProjectView | null; isPhone?: boolean; onClose: () => void }) => {
   const { t, i18n } = useTranslation('client-portal-v2-preview');
   const { token } = theme.useToken();
   const query = useGetPreviewProjectQuery({ contactId, projectId: project?.id ?? '' }, { skip: !project });
@@ -251,7 +296,8 @@ const ProjectModal = ({ contactId, project, onClose }: { contactId: string; proj
       open={Boolean(project)}
       onCancel={onClose}
       footer={null}
-      width={760}
+      width={isPhone ? '100%' : 760}
+      style={isPhone ? { top: 0, maxWidth: '100vw', margin: 0, paddingBottom: 0 } : undefined}
       destroyOnClose
       title={
         project && (
@@ -330,34 +376,57 @@ const ProjectModal = ({ contactId, project, onClose }: { contactId: string; proj
               label: t('project.tasks', { defaultValue: 'Tasks' }),
               children: loadable(() =>
                 detail && detail.tasks.length > 0 ? (
-                  <Table
-                    rowKey="id"
-                    size="small"
-                    pagination={false}
-                    dataSource={detail.tasks}
-                    columns={[
-                      { title: t('project.key', { defaultValue: 'ID' }), key: 'key', dataIndex: 'key' },
-                      { title: t('project.task', { defaultValue: 'Task' }), key: 'title', render: (_: unknown, row) => <Typography.Text strong>{row.title}</Typography.Text> },
-                      {
-                        title: t('project.due', { defaultValue: 'Due' }),
-                        key: 'due',
-                        render: (_: unknown, row) => formatPortalDate(row.due_date, i18n.language) ?? DASH,
-                      },
-                      {
-                        title: t('projects.status', { defaultValue: 'Status' }),
-                        key: 'status',
-                        render: (_: unknown, row) => (
-                          <Tag color={row.status === 'done' ? 'green' : row.status === 'in_progress' ? 'processing' : 'default'}>
-                            {{
-                              not_started: t('status.notStarted', { defaultValue: 'Not started' }),
-                              in_progress: t('status.inProgress', { defaultValue: 'In progress' }),
-                              done: t('status.done', { defaultValue: 'Done' }),
-                            }[row.status]}
-                          </Tag>
-                        ),
-                      },
-                    ]}
-                  />
+                  isPhone ? (
+                    <Flex vertical gap={10}>
+                      {detail.tasks.map(row => (
+                        <PreviewListCard key={row.id} title={row.title}>
+                          <Flex align="center" gap={8} wrap="wrap">
+                            <Tag color={row.status === 'done' ? 'green' : row.status === 'in_progress' ? 'processing' : 'default'} style={{ marginInlineEnd: 0 }}>
+                              {{
+                                not_started: t('status.notStarted', { defaultValue: 'Not started' }),
+                                in_progress: t('status.inProgress', { defaultValue: 'In progress' }),
+                                done: t('status.done', { defaultValue: 'Done' }),
+                              }[row.status]}
+                            </Tag>
+                            {row.due_date && (
+                              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                                {formatPortalDate(row.due_date, i18n.language)}
+                              </Typography.Text>
+                            )}
+                          </Flex>
+                        </PreviewListCard>
+                      ))}
+                    </Flex>
+                  ) : (
+                    <Table
+                      rowKey="id"
+                      size="small"
+                      pagination={false}
+                      dataSource={detail.tasks}
+                      columns={[
+                        { title: t('project.key', { defaultValue: 'ID' }), key: 'key', dataIndex: 'key' },
+                        { title: t('project.task', { defaultValue: 'Task' }), key: 'title', render: (_: unknown, row) => <Typography.Text strong>{row.title}</Typography.Text> },
+                        {
+                          title: t('project.due', { defaultValue: 'Due' }),
+                          key: 'due',
+                          render: (_: unknown, row) => formatPortalDate(row.due_date, i18n.language) ?? DASH,
+                        },
+                        {
+                          title: t('projects.status', { defaultValue: 'Status' }),
+                          key: 'status',
+                          render: (_: unknown, row) => (
+                            <Tag color={row.status === 'done' ? 'green' : row.status === 'in_progress' ? 'processing' : 'default'}>
+                              {{
+                                not_started: t('status.notStarted', { defaultValue: 'Not started' }),
+                                in_progress: t('status.inProgress', { defaultValue: 'In progress' }),
+                                done: t('status.done', { defaultValue: 'Done' }),
+                              }[row.status]}
+                            </Tag>
+                          ),
+                        },
+                      ]}
+                    />
+                  )
                 ) : (
                   emptyNote(t('project.noTasks', { defaultValue: 'No tasks are shared yet.' }))
                 )
@@ -368,27 +437,52 @@ const ProjectModal = ({ contactId, project, onClose }: { contactId: string; proj
               label: t('project.files', { defaultValue: 'Files' }),
               children: loadable(() =>
                 detail && detail.files.length > 0 ? (
-                  <Table
-                    rowKey="id"
-                    size="small"
-                    pagination={false}
-                    dataSource={detail.files}
-                    columns={[
-                      { title: t('project.name', { defaultValue: 'Name' }), key: 'name', render: (_: unknown, row) => <Typography.Text strong>{decodeHtmlEntities(row.name)}</Typography.Text> },
-                      { title: t('project.category', { defaultValue: 'Category' }), key: 'category', dataIndex: 'category' },
-                      {
-                        title: t('project.version', { defaultValue: 'Version' }),
-                        key: 'version',
-                        render: (_: unknown, row) => t('project.fileVersion', { version: row.version, defaultValue: 'v{{version}}' }),
-                      },
-                      { title: t('project.size', { defaultValue: 'Size' }), key: 'size', dataIndex: 'size_label' },
-                      {
-                        title: t('project.uploaded', { defaultValue: 'Uploaded' }),
-                        key: 'uploaded',
-                        render: (_: unknown, row) => formatPortalDate(row.uploaded_at, i18n.language) ?? DASH,
-                      },
-                    ]}
-                  />
+                  isPhone ? (
+                    <Flex vertical gap={10}>
+                      {detail.files.map(row => {
+                        const metaParts = [
+                          row.category,
+                          t('project.fileVersion', { version: row.version, defaultValue: 'v{{version}}' }),
+                          row.size_label,
+                          formatPortalDate(row.uploaded_at, i18n.language) ?? '',
+                        ].filter(Boolean);
+                        return (
+                          <PreviewListCard
+                            key={row.id}
+                            title={
+                              <Flex align="center" gap={8}>
+                                <FileTextOutlined aria-hidden style={{ color: token.colorTextSecondary, flexShrink: 0 }} />
+                                <span style={{ overflowWrap: 'anywhere' }}>{decodeHtmlEntities(row.name)}</span>
+                              </Flex>
+                            }
+                            meta={metaParts.join(' · ')}
+                          />
+                        );
+                      })}
+                    </Flex>
+                  ) : (
+                    <Table
+                      rowKey="id"
+                      size="small"
+                      pagination={false}
+                      dataSource={detail.files}
+                      columns={[
+                        { title: t('project.name', { defaultValue: 'Name' }), key: 'name', render: (_: unknown, row) => <Typography.Text strong>{decodeHtmlEntities(row.name)}</Typography.Text> },
+                        { title: t('project.category', { defaultValue: 'Category' }), key: 'category', dataIndex: 'category' },
+                        {
+                          title: t('project.version', { defaultValue: 'Version' }),
+                          key: 'version',
+                          render: (_: unknown, row) => t('project.fileVersion', { version: row.version, defaultValue: 'v{{version}}' }),
+                        },
+                        { title: t('project.size', { defaultValue: 'Size' }), key: 'size', dataIndex: 'size_label' },
+                        {
+                          title: t('project.uploaded', { defaultValue: 'Uploaded' }),
+                          key: 'uploaded',
+                          render: (_: unknown, row) => formatPortalDate(row.uploaded_at, i18n.language) ?? DASH,
+                        },
+                      ]}
+                    />
+                  )
                 ) : (
                   emptyNote(t('project.noFiles', { defaultValue: 'No files are shared yet.' }))
                 )
@@ -410,6 +504,7 @@ interface PreviewApprovalsProps {
   projects: ClientProjectView[];
   role: ClientRole | undefined;
   canApprove: boolean;
+  isPhone?: boolean;
   onPreviewAction?: () => void;
 }
 
@@ -418,6 +513,7 @@ export const PreviewApprovals = ({
   projects,
   role,
   canApprove,
+  isPhone = false,
   onPreviewAction,
 }: PreviewApprovalsProps) => {
   const { t, i18n } = useTranslation('client-portal-v2-preview');
@@ -614,16 +710,18 @@ export const PreviewApprovals = ({
         hiddenFields={columnVisibility.hidden}
         onToggleField={columnVisibility.toggle}
         leading={
-          <Segmented<ApprovalFilter>
-            value={view}
-            onChange={changeView}
-            aria-label={t('approvals.viewFilter', { defaultValue: 'Show approvals' })}
-            options={[
-              { value: 'awaiting', label: countLabel(t('approvals.awaitingTab', { defaultValue: 'Awaiting approval' }), awaiting.length, true) },
-              { value: 'completed', label: countLabel(t('approvals.completedTab', { defaultValue: 'Completed' }), completed.length) },
-              { value: 'all', label: countLabel(t('approvals.allTab', { defaultValue: 'All' }), approvals.length) },
-            ]}
-          />
+          <div style={isPhone ? { maxWidth: '100%', overflowX: 'auto' } : undefined}>
+            <Segmented<ApprovalFilter>
+              value={view}
+              onChange={changeView}
+              aria-label={t('approvals.viewFilter', { defaultValue: 'Show approvals' })}
+              options={[
+                { value: 'awaiting', label: countLabel(t('approvals.awaitingTab', { defaultValue: 'Awaiting approval' }), awaiting.length, true) },
+                { value: 'completed', label: countLabel(t('approvals.completedTab', { defaultValue: 'Completed' }), completed.length) },
+                { value: 'all', label: countLabel(t('approvals.allTab', { defaultValue: 'All' }), approvals.length) },
+              ]}
+            />
+          </div>
         }
       />
       {viewRows.length === 0 ? (
@@ -636,6 +734,39 @@ export const PreviewApprovals = ({
                 : t('approvals.none', { defaultValue: 'No approvals yet' })
           }
         />
+      ) : isPhone ? (
+        <Flex vertical gap={10}>
+          {rows.length === 0 ? (
+            <PreviewEmpty title={t('approvals.noMatches', { defaultValue: 'No approvals match your search.' })} />
+          ) : (
+            rows.map(approval => {
+              const metaParts = [
+                !columnVisibility.hidden.includes('ref_no') ? approval.ref_no : '',
+                !columnVisibility.hidden.includes('project') ? decodeHtmlEntities(approval.project_name) : '',
+              ].filter(Boolean);
+              const showStatus = !columnVisibility.hidden.includes('status');
+              const showDue =
+                !columnVisibility.hidden.includes('due') &&
+                approval.status === 'awaiting' &&
+                Boolean(approval.due_date);
+
+              return (
+                <PreviewListCard
+                  key={approval.id}
+                  title={decodeHtmlEntities(approval.title)}
+                  meta={metaParts.length > 0 ? metaParts.join(' · ') : undefined}
+                >
+                  {(showStatus || showDue) && (
+                    <Flex align="center" gap={6} wrap="wrap">
+                      {showStatus && <ApprovalStatusTag status={approval.status} />}
+                      {showDue && approval.due_date && <DueTag date={approval.due_date} />}
+                    </Flex>
+                  )}
+                </PreviewListCard>
+              );
+            })
+          )}
+        </Flex>
       ) : (
         <Card styles={{ body: { padding: 0 } }}>
           <Table<ClientApprovalView>
@@ -663,12 +794,14 @@ interface PreviewChangeRequestsProps {
   requests: ClientChangeRequestView[];
   projects: ClientProjectView[];
   seesBilling?: boolean;
+  isPhone?: boolean;
 }
 
 export const PreviewChangeRequests = ({
   requests,
   projects,
   seesBilling = false,
+  isPhone = false,
 }: PreviewChangeRequestsProps) => {
   const { t, i18n } = useTranslation('client-portal-v2-preview');
   const projectColors = useProjectColors(projects);
@@ -840,18 +973,50 @@ export const PreviewChangeRequests = ({
             hiddenFields={columnVisibility.hidden}
             onToggleField={columnVisibility.toggle}
           />
-          <Card styles={{ body: { padding: 0 } }}>
-            <Table<ClientChangeRequestView>
-              rowKey="id"
-              size="middle"
-              showSorterTooltip={false}
-              columns={columnVisibility.visible(columns)}
-              dataSource={rows}
-              pagination={rows.length > PAGE_SIZE ? { pageSize: PAGE_SIZE, size: 'small', showSizeChanger: false } : false}
-              scroll={{ x: 'max-content' }}
-              locale={{ emptyText: t('changeRequests.noMatches', { defaultValue: 'No change requests match your search.' }) }}
-            />
-          </Card>
+          {isPhone ? (
+            <Flex vertical gap={10}>
+              {rows.length === 0 ? (
+                <PreviewEmpty title={t('changeRequests.noMatches', { defaultValue: 'No change requests match your search.' })} />
+              ) : (
+                rows.map(request => {
+                  const metaParts = [
+                    !columnVisibility.hidden.includes('cr_no') ? request.cr_no : '',
+                    !columnVisibility.hidden.includes('project') ? decodeHtmlEntities(request.project_name) : '',
+                  ].filter(Boolean);
+                  const showStatus = !columnVisibility.hidden.includes('status');
+                  const showPriority = !columnVisibility.hidden.includes('priority');
+
+                  return (
+                    <PreviewListCard
+                      key={request.id}
+                      title={decodeHtmlEntities(request.title)}
+                      meta={metaParts.length > 0 ? metaParts.join(' · ') : undefined}
+                    >
+                      {(showStatus || showPriority) && (
+                        <Flex align="center" gap={6} wrap="wrap">
+                          {showStatus && <ChangeRequestStatusTag status={request.status as ChangeRequestStatus} />}
+                          {showPriority && <PriorityTag priority={request.priority} />}
+                        </Flex>
+                      )}
+                    </PreviewListCard>
+                  );
+                })
+              )}
+            </Flex>
+          ) : (
+            <Card styles={{ body: { padding: 0 } }}>
+              <Table<ClientChangeRequestView>
+                rowKey="id"
+                size="middle"
+                showSorterTooltip={false}
+                columns={columnVisibility.visible(columns)}
+                dataSource={rows}
+                pagination={rows.length > PAGE_SIZE ? { pageSize: PAGE_SIZE, size: 'small', showSizeChanger: false } : false}
+                scroll={{ x: 'max-content' }}
+                locale={{ emptyText: t('changeRequests.noMatches', { defaultValue: 'No change requests match your search.' }) }}
+              />
+            </Card>
+          )}
         </>
       )}
     </div>

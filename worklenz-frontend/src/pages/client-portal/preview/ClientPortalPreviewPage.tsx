@@ -237,6 +237,8 @@ const ClientPortalPreview = () => {
   // The client in the link has nobody to preview as, so there is nothing for the side panel to show.
   const hasNoUserToPreview = Boolean(clientParam) && !selectedId && !accessQuery.isLoading;
 
+  const isPhone = viewport === 'phone';
+
   const frameBody = () => {
     if (hasNoUserToPreview) {
       return (
@@ -259,6 +261,7 @@ const ClientPortalPreview = () => {
             contactId={selectedId}
             openProjectId={openProjectId}
             onOpenProject={setOpenProjectId}
+            isPhone={isPhone}
           />
         );
       case 'discussions':
@@ -270,6 +273,7 @@ const ClientPortalPreview = () => {
             projects={preview.projects}
             role={role}
             canApprove={canApprove}
+            isPhone={isPhone}
             onPreviewAction={notifyPreviewOnly}
           />
         );
@@ -279,6 +283,7 @@ const ClientPortalPreview = () => {
             requests={preview.change_requests}
             projects={preview.projects}
             seesBilling={seesBilling}
+            isPhone={isPhone}
           />
         );
       default:
@@ -294,6 +299,11 @@ const ClientPortalPreview = () => {
             firstName={preview.user.name.trim().split(/\s+/)[0] ?? ''}
             organizationName={selectedUser?.organization_name ? decodeHtmlEntities(selectedUser.organization_name) : ''}
             portalTitle={portalTitle}
+            isPhone={isPhone}
+            onOpenProject={projectId => {
+              setTab('projects');
+              setOpenProjectId(projectId);
+            }}
             onPreviewAction={notifyPreviewOnly}
           />
         );

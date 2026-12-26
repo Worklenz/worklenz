@@ -150,7 +150,10 @@
     "invoiceBalanceSubtitle": "Bilanci i faturave të papaguara",
     "requestEyebrow": "KËRKESË · {{project}}",
     "messageEyebrow": "MESAZH · {{project}}",
-    "invoiceEyebrow": "FATURA"
+    "invoiceEyebrow": "FATURA",
+    "hiGreeting": "Përshëndetje {{name}}",
+    "percentDone": "{{percent}}% e përfunduar",
+    "openItemsCount": "{{count}} të hapura"
   },
   "description": "Një pamje paraprake vetëm për lexim të asaj që sheh një përdorues i klientit, e ndërtuar nga të njëjtat rregulla të dukshmërisë që zbaton portali.",
   "discussions": {
