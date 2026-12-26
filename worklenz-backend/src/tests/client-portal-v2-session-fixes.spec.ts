@@ -289,6 +289,16 @@ describe("giving a token from before sessions existed its session", () => {
     expect(statements()[3]).toBe("COMMIT");
   });
 
+  it("derives the session from the token, so replaying it adds no rows and cannot restart an ended one", async () => {
+    mockTxQuery.mockImplementation(async (sql: string) =>
+      createQueryResult(/INSERT INTO client_user_sessions/.test(sql) ? [] : [{ signed_out_all_at: null }])
+    );
+    await expect(upgradeLegacySession(claims)).rejects.toMatchObject({ status: 401, code: "SESSION_ENDED" });
+    const [sql, params] = mockTxQuery.mock.calls.find(([text]) => /INSERT INTO client_user_sessions/.test(String(text)))!;
+    expect(String(sql)).toMatch(/uuid_generate_v5[\s\S]*ON CONFLICT \(id\) DO UPDATE[\s\S]*revoked_at IS NULL/);
+    expect(params[0]).toBe("client-portal-legacy-token:login-1:1000");
+  });
+
   it("creates no session once the person has signed out everywhere", async () => {
     mockTxQuery.mockResolvedValue(createQueryResult([{ signed_out_all_at: new Date(2_000_000) }]));
     await expect(upgradeLegacySession(claims)).rejects.toMatchObject({ status: 401, code: "SESSION_ENDED" });

@@ -130,6 +130,9 @@ export const sessionEnded = (): PortalError =>
  * Gives a token from before sessions existed its session row, or refuses it when the person has signed
  * out everywhere. The login row stays locked from the check to the insert, and `endAllSessions` takes the
  * same lock first, so a sign-out cannot slip in between and leave a new session behind.
+ *
+ * The session id is derived from the token, so using the same token again finds the same session instead of
+ * adding a row each time, and a token whose session was ended does not get a new one.
  */
 export async function upgradeLegacySession(
   claims: SessionTokenClaims & { clientUserId: string },
@@ -137,7 +140,20 @@ export async function upgradeLegacySession(
 ): Promise<ActiveSession> {
   return withTransaction(async tx => {
     if (!(await isLegacyTokenLive(tx, claims, { lock: true }))) throw sessionEnded();
-    return startSession(tx, { clientUserId: claims.clientUserId, userAgent });
+    const result = await tx.query(
+      `INSERT INTO client_user_sessions AS s (id, client_user_id, auth_method, user_agent, expires_at)
+       VALUES (uuid_generate_v5(uuid_ns_url(), $1), $2, 'otp', $3, NOW() + INTERVAL '${SESSION_DAYS} days')
+       ON CONFLICT (id) DO UPDATE SET last_used_at = NOW()
+         WHERE s.revoked_at IS NULL AND s.expires_at > NOW()
+       RETURNING s.id`,
+      [
+        `client-portal-legacy-token:${claims.clientUserId}:${claims.iat ?? ""}`,
+        claims.clientUserId,
+        userAgent?.slice(0, 500) ?? null,
+      ]
+    );
+    if (result.rows.length === 0) throw sessionEnded();
+    return { id: result.rows[0].id, authMethod: "otp" };
   });
 }
 
