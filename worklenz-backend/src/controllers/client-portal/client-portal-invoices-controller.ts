@@ -55,7 +55,7 @@ import { buildInvoicePdf } from "../../shared/pdf";
 import { PORTAL_LINK_SECONDS, isPrivatePortalKey, openablePortalUrl } from "../../shared/private-portal-files";
 
 /** Anything a browser would open as a link, rather than a typed payment reference. */
-const LINK_PATTERN = /:\/\/|^\/\/|^\/storage\/|^(javascript|data|vbscript|blob|file):/i;
+const LINK_PATTERN = /:\/\/|^\/\/|^\/storage(-dl)?\/|^(javascript|data|vbscript|blob|file):/i;
 
 export default class ClientPortalInvoicesController extends ClientPortalControllerBase {
 

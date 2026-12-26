@@ -823,7 +823,7 @@ describe("what a client can reach", () => {
       expect(notifyStaff).not.toHaveBeenCalled();
     });
 
-    it.each(["https://evil.example/pay", "/storage/other/file.png", "//evil.example/pay", "javascript:alert(1)", "DATA:text/html,x"])(
+    it.each(["https://evil.example/pay", "/storage/other/file.png", "/storage-dl/other/file.png?sig=x", "//evil.example/pay", "javascript:alert(1)", "DATA:text/html,x"])(
       "refuses %s, a link that is not an uploaded file",
       async transactionId => {
         const res = await pay(OPEN, { transactionId });
