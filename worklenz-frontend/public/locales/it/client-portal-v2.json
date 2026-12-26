@@ -84,6 +84,8 @@
     "sharedTask": "\"{{name}}\" è ora visibile al client.",
     "withdrawn": "\"{{name}}\" ora è solo interno. L'accesso client viene rimosso immediatamente."
   },
+  "sharedLinkDescription": "Non è stato possibile copiare il link automaticamente. Copialo e invialo solo a {{email}}. Funziona una sola volta, entro 24 ore, ed effettua l'accesso della persona.",
+  "sharedLinkFirstSignInDescription": "Non è stato possibile copiare il link automaticamente. Copialo e invialo solo a {{email}}. Funziona una sola volta, entro 24 ore. Questa persona non ha ancora effettuato l'accesso, quindi le servirà prima un codice via email.",
   "signInLinkDescription": "L'apertura di questo collegamento invia un codice di 6 cifre a {{email}} e inserendolo si accede. Non è presente alcuna password. Il collegamento funziona per 7 giorni e sostituisce qualsiasi collegamento precedente.",
   "signInLinkTitle": "Collegamento di accesso",
   "toolbarFilter": "Filtra",

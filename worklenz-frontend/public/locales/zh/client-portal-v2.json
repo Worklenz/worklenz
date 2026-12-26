@@ -84,6 +84,8 @@
     "sharedTask": "“{{name}}”现在对客户端可见。",
     "withdrawn": "“{{name}}”现在仅供内部使用。客户端访问权限将立即被删除。"
   },
+  "sharedLinkDescription": "无法自动复制链接。请手动复制，并仅发送给 {{email}}。链接仅可使用一次，24 小时内有效，打开后即可登录。",
+  "sharedLinkFirstSignInDescription": "无法自动复制链接。请手动复制，并仅发送给 {{email}}。链接仅可使用一次，24 小时内有效。该成员尚未登录，首次登录需要邮箱验证码。",
   "signInLinkDescription": "打开此链接会通过电子邮件将 6 位代码发送到 {{email}}，然后输入该代码即可登录。没有密码。该链接的有效期为 7 天，并会替换任何之前的链接。",
   "signInLinkTitle": "登录链接",
   "toolbarFilter": "Filter",

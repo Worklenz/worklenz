@@ -5,10 +5,14 @@ import { isSessionEndedResponse, signalSessionEnded } from '@/utils/sessionEnded
 import { isBillingForbiddenResponse, isStepUpRequiredResponse, signalStepUpRequired } from '@/utils/stepUp';
 import { TokenManager } from '@/utils/tokenManager';
 
+/** The session that asked for a token refresh was signed out or replaced before the answer arrived. */
+class SessionReplacedError extends Error {}
+
 class ClientPortalAPI {
   private api: AxiosInstance;
   private clientToken: string | null = null;
-  private refreshTokenPromise: Promise<string> | null = null;
+  private pendingRefresh: { startedToken: string; promise: Promise<string> } | null = null;
+  private lastRotation: { from: string; to: string } | null = null;
 
   constructor() {
     this.api = axios.create({
@@ -112,21 +116,24 @@ class ClientPortalAPI {
           !originalRequest._retry &&
           !isAuthEndpoint;
 
-        if (shouldAttemptRefresh) {
+        // Never refresh, or resend the request, on behalf of a session that has since been replaced.
+        const rotatedToken = this.getRotatedToken(sentToken);
+        if (shouldAttemptRefresh && sentToken && (isCurrentSession || rotatedToken)) {
           originalRequest._retry = true;
 
           try {
-            // Try to refresh token
-            const newToken = await this.refreshTokenSilently();
-            this.setToken(newToken);
+            // Another request of this session may already have refreshed it while this one was on its way.
+            const newToken = rotatedToken ?? (await this.refreshTokenSilently(sentToken));
+            if (!this.ownsSession(newToken)) return Promise.reject(error);
             originalRequest.headers['x-client-token'] = newToken;
             return this.api(originalRequest);
           } catch (refreshError) {
+            if (refreshError instanceof SessionReplacedError) return Promise.reject(error);
             const refreshStatus = (refreshError as { response?: { status?: number } })?.response?.status;
             const isTransient = refreshStatus === undefined || refreshStatus >= 500 || refreshStatus === 429;
             // Only clear the stored token when the server actually rejected it while expired/invalid,
             // never on transient network errors or 5xx while the token is still valid.
-            if (!isTransient || TokenManager.isTokenExpired()) {
+            if (this.ownsSession(sentToken) && (!isTransient || TokenManager.isTokenExpired())) {
               this.clearToken();
             }
             return Promise.reject(refreshError);
@@ -160,6 +167,12 @@ class ClientPortalAPI {
     return this.getToken() === sent && (stored === null || stored === sent);
   }
 
+  /** The token that replaced this one in a silent refresh, if that session is still the signed-in one. */
+  private getRotatedToken(sentToken: string | null | undefined): string | null {
+    const rotation = this.lastRotation;
+    return rotation && rotation.from === sentToken && this.ownsSession(rotation.to) ? rotation.to : null;
+  }
+
   clearToken() {
     this.clientToken = null;
     TokenManager.clearToken();
@@ -169,29 +182,37 @@ class ClientPortalAPI {
     return !!this.getToken();
   }
 
-  // Silent token refresh
-  private async refreshTokenSilently(): Promise<string> {
-    // Prevent multiple simultaneous refresh requests
-    if (this.refreshTokenPromise) {
-      return this.refreshTokenPromise;
+  /**
+   * Silent token refresh. Requests of the same session share one refresh. The result is stored only while
+   * the session that started it is still signed in, so it can't overwrite a newer sign-in.
+   */
+  private refreshTokenSilently(startedToken: string): Promise<string> {
+    if (this.pendingRefresh?.startedToken === startedToken) {
+      return this.pendingRefresh.promise;
     }
 
     TokenManager.recordRefreshAttempt();
-    this.refreshTokenPromise = this.api.post('/auth/refresh', {
-      token: this.clientToken,
-    }).then(response => {
-      this.refreshTokenPromise = null;
-      const body = response.data.body as ClientToken;
-      if (body.expiresAt) {
-        TokenManager.setToken(body.token, body.expiresAt);
-      }
-      return body.token;
-    }).catch(error => {
-      this.refreshTokenPromise = null;
-      throw error;
-    });
+    const promise = this.api
+      .post('/auth/refresh', { token: startedToken })
+      .then(response => {
+        const body = response.data.body as ClientToken;
+        // Storage is checked on its own: signing out in another tab empties it without telling this one.
+        if (!this.ownsSession(startedToken) || localStorage.getItem('clientToken') !== startedToken) {
+          throw new SessionReplacedError();
+        }
+        this.setToken(body.token);
+        if (body.expiresAt) {
+          TokenManager.setToken(body.token, body.expiresAt);
+        }
+        this.lastRotation = { from: startedToken, to: body.token };
+        return body.token;
+      })
+      .finally(() => {
+        if (this.pendingRefresh?.promise === promise) this.pendingRefresh = null;
+      });
 
-    return this.refreshTokenPromise;
+    this.pendingRefresh = { startedToken, promise };
+    return promise;
   }
 
   // Generic request method

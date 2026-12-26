@@ -84,6 +84,8 @@
     "sharedTask": "„{{name}}” jest teraz widoczny dla klienta.",
     "withdrawn": "„{{name}}” jest teraz dostępny tylko do użytku wewnętrznego. Dostęp klienta zostanie natychmiast usunięty."
   },
+  "sharedLinkDescription": "Nie udało się automatycznie skopiować linku. Skopiuj go i wyślij tylko na adres {{email}}. Działa raz, w ciągu 24 godzin, i loguje tę osobę.",
+  "sharedLinkFirstSignInDescription": "Nie udało się automatycznie skopiować linku. Skopiuj go i wyślij tylko na adres {{email}}. Działa raz, w ciągu 24 godzin. Ta osoba jeszcze się nie logowała, więc przy pierwszym logowaniu będzie potrzebować kodu e-mail.",
   "signInLinkDescription": "Otwarcie tego linku powoduje wysłanie 6-cyfrowego kodu na adres {{email}} i wprowadzenie go powoduje zalogowanie. Nie ma hasła. Link działa przez 7 dni i zastępuje każdy wcześniejszy link.",
   "signInLinkTitle": "Link do logowania",
   "toolbarFilter": "Filter",
