@@ -64,7 +64,7 @@
   "roleAdminDescription": "查看分配的项目、评论、上传允许的文件、提交更改请求、批准项目并可以管理客户端用户（如果启用）。",
   "roleGroupLabel": "客户角色",
   "roleMember": "客户会员",
-  "roleMemberDescription": "查看分配的项目、评论、上传允许的文件并提交变更请求。无法批准或管理用户。",
+  "roleMemberDescription": "查看分配的项目、评论、上传允许的文件并提交变更请求。启用后可以批准。",
   "roleViewer": "客户浏览器",
   "roleViewerDescription": "只读：项目信息、里程碑、客户可见的任务和文件。无法评论、上传、批准或提交更改请求。",
   "rowsPerPage": "每页行数：",

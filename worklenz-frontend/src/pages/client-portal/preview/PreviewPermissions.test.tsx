@@ -37,6 +37,7 @@ import type {
   ClientChangeRequestView,
   ClientDashboardView,
   ClientProjectView,
+  ClientThreadView,
 } from '@/types/client-portal/v2';
 import { PreviewDashboard } from './PreviewDashboard';
 import { PreviewApprovals, PreviewChangeRequests } from './PreviewLists';
@@ -142,7 +143,7 @@ describe('PreviewDashboard capability flags', () => {
       />
     );
 
-    expect(screen.getByText('Needs your decision')).toBeInTheDocument();
+    expect(screen.getByText('Waiting on your team')).toBeInTheDocument();
     expect(screen.getAllByText('Homepage Mockup v2').length).toBeGreaterThanOrEqual(1);
     expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Request changes' })).not.toBeInTheDocument();
@@ -172,10 +173,104 @@ describe('PreviewDashboard capability flags', () => {
     expect(approveBtn).toBeInTheDocument();
     expect(requestBtn).toBeInTheDocument();
     expect(screen.getByText('Unpaid amount')).toBeInTheDocument();
-    expect(screen.getByText(/8,400/)).toBeInTheDocument();
+    expect(screen.getAllByText(/8,400/)).toHaveLength(2);
 
     await userEvent.click(approveBtn);
     expect(onPreviewAction).toHaveBeenCalledTimes(1);
+  });
+
+  it('hides decision buttons and shows view-only state when approval can_decide is false', () => {
+    const readOnlyApproval: ClientApprovalView = {
+      ...awaitingApproval,
+      id: 'app-2',
+      can_decide: false,
+      approver_name: 'Maya',
+    };
+    render(
+      <PreviewDashboard
+        dashboard={dashboard}
+        layout={null}
+        approvals={[readOnlyApproval]}
+        canApprove
+        seesBilling={false}
+        firstName="Sam"
+        organizationName="Acme Ltd"
+        portalTitle="Studio Portal"
+      />
+    );
+
+    expect(screen.getByText('Waiting on your team')).toBeInTheDocument();
+    expect(screen.getByText('View only for you')).toBeInTheDocument();
+    expect(screen.getAllByText('Waiting for Maya').length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Request changes' })).not.toBeInTheDocument();
+  });
+
+  it('shows approvals, change requests needing reply, unread messages, and unpaid invoices in Needs your decision', () => {
+    const replyRequest: ClientChangeRequestView = {
+      ...changeRequest,
+      id: 'cr-reply',
+      title: 'Clarify footer links',
+      needs_your_reply: true,
+    };
+    const unreadThread: ClientThreadView = {
+      id: 'th-1',
+      ref_no: 'MSG-1',
+      project_id: 'proj-1',
+      project_name: 'Website Redesign',
+      context: { type: 'project', label: 'Hero animation feedback', ref_id: 'proj-1' },
+      unread: true,
+      messages: [
+        {
+          id: 'm-1',
+          author: 'Alex',
+          side: 'internal',
+          mine: false,
+          visibility: 'client',
+          text: 'What do you think?',
+          at: '2026-12-22T09:00:00Z',
+          attachments: [],
+          edited: false,
+          deleted: false,
+          reply_to: null,
+        },
+      ],
+    };
+
+    const { rerender } = render(
+      <PreviewDashboard
+        dashboard={dashboard}
+        layout={null}
+        approvals={[awaitingApproval]}
+        changeRequests={[replyRequest]}
+        threads={[unreadThread]}
+        canApprove
+        seesBilling
+        firstName="Sam"
+      />
+    );
+
+    expect(screen.getByText('Needs your decision')).toBeInTheDocument();
+    expect(screen.getByText('Clarify footer links')).toBeInTheDocument();
+    expect(screen.getByText('Hero animation feedback')).toBeInTheDocument();
+    expect(screen.getByText('Unpaid invoices balance')).toBeInTheDocument();
+    expect(screen.getByText('Unread')).toBeInTheDocument();
+
+    // Caught-up state when no items match.
+    rerender(
+      <PreviewDashboard
+        dashboard={{ ...dashboard, unpaid_by_currency: [] }}
+        layout={null}
+        approvals={[]}
+        changeRequests={[changeRequest]}
+        threads={[{ ...unreadThread, unread: false }]}
+        canApprove
+        seesBilling={false}
+        firstName="Sam"
+      />
+    );
+    expect(screen.getByText("You're all caught up")).toBeInTheDocument();
+    expect(screen.getByText('Nothing needs your decision right now.')).toBeInTheDocument();
   });
 });
 
@@ -210,6 +305,24 @@ describe('PreviewApprovals capability flags', () => {
 
     expect(screen.getByRole('button', { name: 'Approve' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Request changes' })).toBeInTheDocument();
+  });
+
+  it('shows view-only state per row when can_decide is false even if canApprove is true', () => {
+    render(
+      <PreviewApprovals
+        approvals={[
+          awaitingApproval,
+          { ...awaitingApproval, id: 'app-2', ref_no: 'APR-2', title: 'Footer Mockup', can_decide: false },
+        ]}
+        projects={[project]}
+        role="admin"
+        canApprove
+      />
+    );
+
+    expect(screen.getAllByRole('button', { name: 'Approve' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'Request changes' })).toHaveLength(1);
+    expect(screen.getByText('View only for you')).toBeInTheDocument();
   });
 });
 

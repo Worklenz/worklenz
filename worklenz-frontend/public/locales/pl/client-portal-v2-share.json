@@ -9,7 +9,7 @@
     "roleStandard": "Standardowy",
     "roleStandardDesc": "Przegląda przypisane projekty, komentuje, przesyła pliki i zgłasza prośby o zmiany.",
     "roleReadOnly": "Tylko odczyt",
-    "roleReadOnlyDesc": "Przegląda tylko przypisane projekty, kamienie milowe, zadania i pliki. Nie może zatwierdzać.",
+    "roleReadOnlyDesc": "Przegląda tylko przypisane projekty, kamienie milowe, zadania i pliki. Nie może zatwierdzać; rozliczenia można włączyć.",
     "roleAdmin": "Admin klienta",
     "roleAdminDesc": "Pełny dostęp, w tym zatwierdzanie, rozliczenia i zarządzanie użytkownikami, jeśli jest włączone.",
     "extrasLabel": "Uprawnienia",
@@ -17,7 +17,7 @@
     "seesBilling": "Widzi rozliczenia",
     "adminLockedNote": "Administratorzy klienta zawsze mogą zatwierdzać i widzieć rozliczenia.",
     "viewerLockedNote": "Użytkownicy tylko do odczytu nie mogą zatwierdzać.",
-    "firstPersonAdminNote": "Pierwsza osoba w nowej organizacji jest zawsze administratorem klienta z uprawnieniami do zatwierdzania i rozliczeń."
+    "firstPersonAdminNote": "Kontakt dodany podczas tworzenia nowego klienta jest zawsze Adminem klienta, który może zatwierdzać i widzi rozliczenia."
   },
   "share": {
     "button": "Udostępnij",

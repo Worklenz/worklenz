@@ -197,12 +197,12 @@
     "invite": {
       "title": "Invito al portale",
       "description": "Usato quando inviti una persona o condividi il suo link del portale.",
-      "defaultBody": "Ciao {first_name}, ecco il tuo link per il portale clienti di {workspace}: {link}"
+      "defaultBody": "Ciao {first_name}, ecco il tuo link al portale clienti di {workspace}: {link}"
     },
     "approval": {
       "title": "Promemoria approvazione",
       "description": "Usato per ricordare a qualcuno di esaminare un'approvazione.",
-      "defaultBody": "Ciao {first_name}, {item} è pronto per la tua approvazione. Esaminalo qui: {link}"
+      "defaultBody": "Ciao {first_name}, {item} è pronto per la tua approvazione. Controllalo qui: {link}"
     },
     "general": {
       "title": "Messaggio generale",

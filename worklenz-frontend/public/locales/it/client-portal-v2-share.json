@@ -9,7 +9,7 @@
     "roleStandard": "Standard",
     "roleStandardDesc": "Visualizza i progetti assegnati, commenta, carica file e invia richieste di modifica.",
     "roleReadOnly": "Sola lettura",
-    "roleReadOnlyDesc": "Visualizza solo progetti assegnati, traguardi, attività e file. Non può approvare.",
+    "roleReadOnlyDesc": "Visualizza solo progetti assegnati, traguardi, attività e file. Non può approvare; la fatturazione può essere attivata.",
     "roleAdmin": "Admin cliente",
     "roleAdminDesc": "Accesso completo incluse approvazioni, fatturazione e gestione utenti se abilitata.",
     "extrasLabel": "Permessi",
@@ -17,7 +17,7 @@
     "seesBilling": "Vede la fatturazione",
     "adminLockedNote": "Gli admin cliente possono sempre approvare e vedere la fatturazione.",
     "viewerLockedNote": "Gli utenti in sola lettura non possono approvare.",
-    "firstPersonAdminNote": "La prima persona di una nuova organizzazione è sempre un admin cliente che può approvare e vedere la fatturazione."
+    "firstPersonAdminNote": "Il contatto aggiunto durante la creazione di un nuovo cliente è sempre un Admin cliente che può approvare e vedere la fatturazione."
   },
   "share": {
     "button": "Condividi",

@@ -344,7 +344,7 @@ export const AddClientDialog = ({ open, onClose }: AddClientDialogProps) => {
             })}{' '}
             {tShare('access.firstPersonAdminNote', {
               defaultValue:
-                'The first person of a new organization is always a Client admin who can approve and see billing.',
+                'The contact added while creating a new client is always a Client admin who can approve and see billing.',
             })}
           </Typography.Paragraph>
 

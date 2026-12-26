@@ -140,7 +140,17 @@
     "approveAction": "Aprovar",
     "requestChangesAction": "Pedir alterações",
     "viewDetailsAction": "Ver detalhes",
-    "viewOnly": "Apenas leitura"
+    "viewOnly": "Apenas leitura",
+    "waitingOnOthersTitle": "A aguardar a sua equipa",
+    "caughtUpTitle": "Está tudo em dia",
+    "caughtUpBodyReadOnly": "Nada está à sua espera neste momento.",
+    "badgeAwaitingApproval": "A aguardar aprovação",
+    "badgeUnread": "Não lida",
+    "badgeInvoiceDue": "Em aberto",
+    "invoiceBalanceSubtitle": "Saldo de faturas não pagas",
+    "requestEyebrow": "PEDIDO · {{project}}",
+    "messageEyebrow": "MENSAGEM · {{project}}",
+    "invoiceEyebrow": "FATURAS"
   },
   "description": "Uma visualização somente leitura do que um usuário cliente vê, criada a partir das mesmas regras de visibilidade que o portal impõe.",
   "discussions": {

@@ -39,7 +39,7 @@ const ROLE_OPTIONS: Array<{
     labelKey: 'access.roleReadOnly',
     defaultLabel: 'Read only',
     descKey: 'access.roleReadOnlyDesc',
-    defaultDesc: 'Views assigned projects, milestones, tasks and files only. Cannot approve.',
+    defaultDesc: 'Views assigned projects, milestones, tasks and files only. Cannot approve; billing can be turned on.',
   },
   {
     role: 'admin',

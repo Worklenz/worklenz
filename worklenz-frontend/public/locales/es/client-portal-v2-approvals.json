@@ -25,7 +25,7 @@
     "itemPlaceholder": "Seleccione un archivo, hito o tarea...",
     "linkMode": "Tipo de elemento vinculado",
     "linkedItem": "Artículo vinculado",
-    "noApprovers": "Este cliente aún no tiene usuarios activos. Invite a uno en Clientes → Usuarios.",
+    "noApprovers": "Nadie de este cliente puede aprobar todavía. Activa «Puede aprobar» para una persona o conviértela en Admin de cliente.",
     "noLinkable": "Nada en este proyecto se comparte con el cliente todavía.",
     "noPortalProjects": "Ningún proyecto tiene el Portal del Cliente activado. Actívelo primero en Proyectos del Portal.",
     "optionsFailed": "No se pudieron cargar los elementos y aprobadores de este proyecto.",

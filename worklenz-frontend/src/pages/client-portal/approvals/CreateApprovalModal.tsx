@@ -272,7 +272,7 @@ export const CreateApprovalModal = () => {
           extra={
             projectId && !optionsQuery.isLoading && approvers.length === 0
               ? t('create.noApprovers', {
-                  defaultValue: 'This client has no active users yet. Invite one under Clients \u2192 Users.',
+                  defaultValue: 'No one for this client can approve yet. Turn on "Can approve" for a person or make them a Client Admin.',
                 })
               : t('create.approverHint', {
                   defaultValue:

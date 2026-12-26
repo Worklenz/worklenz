@@ -32,6 +32,7 @@ const state = vi.hoisted(() => ({
   addClient: vi.fn(),
   resendInvite: vi.fn(),
   createShareLink: vi.fn(),
+  fetchRecipients: vi.fn(),
   messageSuccess: vi.fn(),
   messageError: vi.fn(),
   messageWarning: vi.fn(),
@@ -92,17 +93,7 @@ vi.mock('@/api/client-portal/portal-share-api', () => ({
     refetch: vi.fn(),
   }),
   useLazyGetShareLinkRecipientsQuery: () => [
-    trigger(() =>
-      Promise.resolve({
-        body: {
-          recipients: state.recipients,
-          client_name: 'Northwind',
-          item_label: 'Homepage wireframe',
-          workspace_name: 'Studio',
-          sender_name: 'Sam',
-        },
-      })
-    ),
+    trigger((...args: unknown[]) => state.fetchRecipients(...args)),
     { isFetching: false },
   ],
   useCreateShareLinkMutation: () => [trigger(state.createShareLink), { isLoading: false }],
@@ -199,6 +190,17 @@ beforeEach(() => {
       contact_language: 'en',
     },
   });
+  state.fetchRecipients.mockImplementation(() =>
+    Promise.resolve({
+      body: {
+        recipients: state.recipients,
+        client_name: 'Northwind',
+        item_label: 'Homepage wireframe',
+        workspace_name: 'Studio',
+        sender_name: 'Sam',
+      },
+    })
+  );
   Object.defineProperty(navigator, 'clipboard', {
     configurable: true,
     value: { writeText: vi.fn().mockResolvedValue(undefined) },
@@ -316,6 +318,62 @@ describe('ShareClientDialog', () => {
     expect(screen.getByText(/Alan Turing:/)).toBeInTheDocument();
     expect(state.updateUser).toHaveBeenCalledTimes(2);
   });
+
+  it('hides the WhatsApp button when access_changes is off while keeping Copy link', () => {
+    state.whatsappEvents.access_changes = false;
+    render(
+      <ShareClientDialog
+        open
+        onClose={vi.fn()}
+        organizationId="org-1"
+        organizationName="Northwind"
+      />
+    );
+
+    expect(screen.queryByRole('button', { name: /Send on WhatsApp/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Copy link/ })).toBeInTheDocument();
+  });
+
+  it('preserves earlier failure and later unsaved drafts across confirmation', async () => {
+    state.users = [
+      makeUser({ id: 'u-1', name: 'Ada Lovelace', email: 'ada@northwind.example' }),
+      makeUser({ id: 'u-2', name: 'Ben Carter', email: 'ben@northwind.example', role: 'member', can_approve: true }),
+      makeUser({ id: 'u-3', name: 'Carol Diaz', email: 'carol@northwind.example' }),
+    ];
+    state.updateUser
+      .mockRejectedValueOnce({ message: 'Ada save failed' })
+      .mockRejectedValueOnce({ code: 'PENDING_APPROVALS', message: 'Pending approval warning' })
+      .mockResolvedValueOnce({ body: {} });
+
+    render(
+      <ShareClientDialog
+        open
+        onClose={vi.fn()}
+        organizationId="org-1"
+        organizationName="Northwind"
+      />
+    );
+
+    const approveBoxes = screen.getAllByRole('checkbox', { name: 'Can approve' });
+    await userEvent.click(approveBoxes[0]); // Ada (fails)
+    await userEvent.click(approveBoxes[1]); // Ben (needs confirmation)
+    await userEvent.click(approveBoxes[2]); // Carol (not attempted yet)
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes (3)' }));
+
+    // Warning opens for Ben and Ada's failure remains visible.
+    expect(await screen.findByText('This leaves an approval without an approver')).toBeInTheDocument();
+    expect(screen.getByText(/Ada Lovelace:/)).toBeInTheDocument();
+    expect(screen.getByText(/Ada save failed/)).toBeInTheDocument();
+
+    // Confirming Ben succeeds for Ben only: Ada's error stays visible, Carol stays dirty, no "saved" toast.
+    await userEvent.click(screen.getByRole('button', { name: 'Continue anyway' }));
+
+    await waitFor(() => expect(state.updateUser).toHaveBeenCalledTimes(3));
+    expect(screen.getByText(/Ada Lovelace:/)).toBeInTheDocument();
+    expect(screen.getByText(/Ada save failed/)).toBeInTheDocument();
+    expect(state.messageSuccess).not.toHaveBeenCalledWith('Access changes saved.');
+    expect(screen.getByRole('button', { name: 'Save changes (2)' })).toBeInTheDocument();
+  });
 });
 
 describe('SendWhatsAppDialog', () => {
@@ -398,6 +456,115 @@ describe('SendWhatsAppDialog', () => {
     expect(textarea.value).toBe('My custom message');
     openSpy.mockRestore();
   });
+
+  it('disables controls while creating a link and ignores stale results on item change', async () => {
+    state.recipients = [
+      {
+        contact_id: 'u-1',
+        name: 'Ada Lovelace',
+        email: 'ada@northwind.example',
+        phone: '+44 7700 900000',
+        language: 'en',
+        sign_in_required: false,
+      },
+      {
+        contact_id: 'u-2',
+        name: 'Ben Carter',
+        email: 'ben@northwind.example',
+        phone: '+44 7700 900001',
+        language: 'en',
+        sign_in_required: false,
+      },
+    ];
+    let resolveLink!: (value: unknown) => void;
+    state.createShareLink.mockImplementationOnce(
+      () => new Promise(resolve => { resolveLink = resolve; })
+    );
+    const mockTab = { opener: {} as unknown, closed: false, location: { href: '' }, close: vi.fn() };
+    const openSpy = vi.spyOn(window, 'open').mockReturnValue(mockTab as unknown as Window);
+
+    const { rerender } = render(
+      <SendWhatsAppDialog
+        open
+        onClose={vi.fn()}
+        clientId="org-1"
+        targetType="approval"
+        targetId="ap-1"
+      />
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: /Open WhatsApp/ }));
+
+    await waitFor(() => expect(screen.getByLabelText('Message')).toBeDisabled());
+    expect(screen.getByRole('combobox', { name: 'To' })).toBeDisabled();
+    expect(screen.getByRole('combobox', { name: 'Template' })).toBeDisabled();
+    expect(screen.getByRole('switch', { name: 'Include a sign-in link' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Edit number' })).toBeDisabled();
+
+    // Switch item before the link creation finishes.
+    rerender(
+      <SendWhatsAppDialog
+        open
+        onClose={vi.fn()}
+        clientId="org-1"
+        targetType="approval"
+        targetId="ap-2"
+      />
+    );
+
+    resolveLink({
+      body: {
+        url: 'https://portal.test/go#stale-ada',
+        expires_at: '2026-12-26T10:00:00Z',
+        sign_in_required: false,
+      },
+    });
+
+    await waitFor(() => expect(mockTab.close).toHaveBeenCalled());
+    expect(mockTab.location.href).toBe('');
+    expect(screen.queryByText('WhatsApp link ready')).not.toBeInTheDocument();
+    openSpy.mockRestore();
+  });
+
+  it('clears lastResult when editing the message, saving a phone number, or clicking Copy link', async () => {
+    const mockTab = { opener: {} as unknown, closed: false, location: { href: '' }, close: vi.fn() };
+    const openSpy = vi.spyOn(window, 'open').mockReturnValue(mockTab as unknown as Window);
+
+    render(
+      <SendWhatsAppDialog
+        open
+        onClose={vi.fn()}
+        clientId="org-1"
+        targetType="approval"
+        targetId="ap-1"
+      />
+    );
+
+    const generateReady = async () => {
+      await userEvent.click(screen.getByRole('button', { name: /Open WhatsApp/ }));
+      expect(await screen.findByText('WhatsApp link ready')).toBeInTheDocument();
+    };
+
+    // Edit message clears lastResult.
+    await generateReady();
+    await userEvent.type(screen.getByLabelText('Message'), ' extra');
+    expect(screen.queryByText('WhatsApp link ready')).not.toBeInTheDocument();
+
+    // Save phone clears lastResult.
+    await generateReady();
+    await userEvent.click(screen.getByRole('button', { name: 'Edit number' }));
+    const phoneInput = screen.getByLabelText('Phone number');
+    await userEvent.clear(phoneInput);
+    await userEvent.type(phoneInput, '+1 555 0199');
+    await userEvent.click(screen.getByRole('button', { name: 'Save number' }));
+    await waitFor(() => expect(screen.queryByText('WhatsApp link ready')).not.toBeInTheDocument());
+
+    // Copy link clears lastResult.
+    await generateReady();
+    await userEvent.click(screen.getByRole('button', { name: /Copy link/ }));
+    await waitFor(() => expect(screen.queryByText('WhatsApp link ready')).not.toBeInTheDocument());
+    openSpy.mockRestore();
+  });
 });
 
 describe('NudgeBar', () => {
@@ -420,5 +587,46 @@ describe('NudgeBar', () => {
     expect(screen.getByText('Nudged today by Sam')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Send on WhatsApp/ })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Copy link/ })).toBeInTheDocument();
+  });
+
+  it('ignores a stale recipient lookup after the target item changes', async () => {
+    let resolveFirst!: (value: unknown) => void;
+    state.fetchRecipients.mockImplementationOnce(
+      () => new Promise(resolve => { resolveFirst = resolve; })
+    );
+
+    const { rerender } = render(
+      <NudgeBar clientId="org-1" targetType="approval" targetId="ap-1" />
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: /Copy link/ }));
+    rerender(<NudgeBar clientId="org-1" targetType="approval" targetId="ap-2" />);
+
+    resolveFirst({
+      body: {
+        recipients: [
+          {
+            contact_id: 'u-old-1',
+            name: 'Old Ada',
+            email: 'old-ada@northwind.example',
+            phone: null,
+            language: 'en',
+            sign_in_required: false,
+          },
+          {
+            contact_id: 'u-old-2',
+            name: 'Old Ben',
+            email: 'old-ben@northwind.example',
+            phone: null,
+            language: 'en',
+            sign_in_required: false,
+          },
+        ],
+      },
+    });
+
+    await waitFor(() => expect(state.fetchRecipients).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText('Copy link for')).not.toBeInTheDocument();
+    expect(state.createShareLink).not.toHaveBeenCalled();
   });
 });

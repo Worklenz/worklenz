@@ -202,7 +202,7 @@
     "approval": {
       "title": "Przypomnienie o zatwierdzeniu",
       "description": "Używane, gdy przypominasz komuś o przeglądzie zatwierdzenia.",
-      "defaultBody": "Cześć {first_name}, {item} czeka na Twoje zatwierdzenie. Sprawdź tutaj: {link}"
+      "defaultBody": "Cześć {first_name}, element {item} czeka na Twoje zatwierdzenie. Sprawdź go tutaj: {link}"
     },
     "general": {
       "title": "Wiadomość ogólna",

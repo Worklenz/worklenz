@@ -9,7 +9,7 @@
     "roleStandard": "标准",
     "roleStandardDesc": "查看分配的项目、评论、上传文件并提交变更请求。",
     "roleReadOnly": "只读",
-    "roleReadOnlyDesc": "仅查看分配的项目、里程碑、任务和文件。无法批准。",
+    "roleReadOnlyDesc": "仅查看分配的项目、里程碑、任务和文件。无法批准；可开启账单查看。",
     "roleAdmin": "客户管理员",
     "roleAdminDesc": "完整权限，包括批准、账单以及在启用时管理用户。",
     "extrasLabel": "权限",
@@ -17,7 +17,7 @@
     "seesBilling": "查看账单",
     "adminLockedNote": "客户管理员始终可以批准并查看账单。",
     "viewerLockedNote": "只读用户无法批准。",
-    "firstPersonAdminNote": "新组织的第一位成员始终是客户管理员，可以批准并查看账单。"
+    "firstPersonAdminNote": "创建新客户时添加的联系人始终是客户管理员，可以批准并查看账单。"
   },
   "share": {
     "button": "分享",

@@ -171,6 +171,7 @@ export const ChangeRequestDetailModal = ({ embeddedId, hideNudge = false }: Chan
           </Typography.Text>
           {!hideNudge && (
             <NudgeBar
+              key={`${item.organization_id}:change_request:${item.id}`}
               clientId={item.organization_id}
               targetType="change_request"
               targetId={item.id}

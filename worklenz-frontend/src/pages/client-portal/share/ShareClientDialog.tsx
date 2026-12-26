@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   DeleteOutlined,
@@ -92,6 +92,21 @@ const copyText = async (value: string): Promise<boolean> => {
   }
 };
 
+type SaveErrorEntry = { userId: string; name: string; error: string };
+
+const mergeSaveErrors = (
+  prev: SaveErrorEntry[],
+  succeededIds: string[],
+  failures: SaveErrorEntry[]
+): SaveErrorEntry[] => {
+  const succeededSet = new Set(succeededIds);
+  const failureIds = new Set(failures.map(item => item.userId));
+  return [
+    ...prev.filter(item => !succeededSet.has(item.userId) && !failureIds.has(item.userId)),
+    ...failures,
+  ];
+};
+
 const accessEquals = (a: AccessFlagsValue, b: AccessFlagsValue) =>
   a.role === b.role && a.can_approve === b.can_approve && a.sees_billing === b.sees_billing;
 
@@ -132,13 +147,20 @@ export const ShareClientDialog = ({
   const projects = projectsQuery.data?.body?.items ?? [];
   const isWhatsAppEnabled = isWhatsAppEventEnabled(
     settingsQuery.data?.body?.settings?.client_whatsapp_events,
-    null
+    null,
+    'access_changes'
   );
 
   // Local drafts keyed by user id so partial save failures preserve unsaved changes.
   const [drafts, setDrafts] = useState<Record<string, AccessFlagsValue>>({});
   const [isSavingChanges, setIsSavingChanges] = useState(false);
-  const [saveErrors, setSaveErrors] = useState<Array<{ userId: string; name: string; error: string }>>([]);
+  const [saveErrors, setSaveErrors] = useState<SaveErrorEntry[]>([]);
+  const saveErrorsRef = useRef<SaveErrorEntry[]>([]);
+
+  const applySaveErrors = (next: SaveErrorEntry[]) => {
+    saveErrorsRef.current = next;
+    setSaveErrors(next);
+  };
 
   const [newAccess, setNewAccess] = useState<AccessFlagsValue>(DEFAULT_NEW_PERSON_ACCESS);
   const [pendingWarning, setPendingWarning] = useState<PendingWarning | null>(null);
@@ -150,7 +172,7 @@ export const ShareClientDialog = ({
   useEffect(() => {
     if (!open) return;
     setDrafts({});
-    setSaveErrors([]);
+    applySaveErrors([]);
     setNewAccess(DEFAULT_NEW_PERSON_ACCESS);
     setPendingWarning(null);
     setConfirmRemoveUser(null);
@@ -168,7 +190,7 @@ export const ShareClientDialog = ({
 
   const handleDraftChange = (userId: string, next: AccessFlagsValue) => {
     setDrafts(prev => ({ ...prev, [userId]: next }));
-    setSaveErrors(prev => prev.filter(item => item.userId !== userId));
+    applySaveErrors(saveErrorsRef.current.filter(item => item.userId !== userId));
   };
 
   /** Saves all dirty existing users independently so one failure does not lose the others. */
@@ -178,7 +200,7 @@ export const ShareClientDialog = ({
   ) => {
     if (targets.length === 0) return;
     setIsSavingChanges(true);
-    const failures: Array<{ userId: string; name: string; error: string }> = [];
+    const failures: SaveErrorEntry[] = [];
     const succeededIds: string[] = [];
 
     for (const user of targets) {
@@ -207,7 +229,8 @@ export const ShareClientDialog = ({
             message: getPortalErrorMessage(error, ''),
             confirmedCodes: Array.from(new Set<WarningCode>([...confirmed, code])),
           });
-          // Clear drafts for already-saved rows and stop to ask confirmation for this user.
+          // Clear drafts for already-saved rows, keep failed/pending/later rows as drafts,
+          // and keep earlier save failures visible while asking confirmation for this user.
           if (succeededIds.length > 0) {
             setDrafts(prev => {
               const next = { ...prev };
@@ -215,6 +238,8 @@ export const ShareClientDialog = ({
               return next;
             });
           }
+          const nextErrors = mergeSaveErrors(saveErrorsRef.current, succeededIds, failures);
+          applySaveErrors(nextErrors);
           setIsSavingChanges(false);
           return;
         }
@@ -232,17 +257,21 @@ export const ShareClientDialog = ({
       }
     }
 
+    const nextErrors = mergeSaveErrors(saveErrorsRef.current, succeededIds, failures);
+    const succeededSet = new Set(succeededIds);
+    const remainingDirtyCount = dirtyUsers.filter(item => !succeededSet.has(item.id)).length;
+
     if (succeededIds.length > 0) {
       setDrafts(prev => {
         const next = { ...prev };
         succeededIds.forEach(id => delete next[id]);
         return next;
       });
-      if (failures.length === 0) {
+      if (nextErrors.length === 0 && remainingDirtyCount === 0) {
         message.success(t('share.changesSaved', { defaultValue: 'Access changes saved.' }));
       }
     }
-    setSaveErrors(failures);
+    applySaveErrors(nextErrors);
     if (failures.length > 0) {
       message.warning(
         t('share.partialFailure', {

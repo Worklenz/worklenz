@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LinkOutlined, WhatsAppOutlined } from '@ant-design/icons';
 import { Button, Flex, Modal, Select, Typography, message } from '@/shared/antd-imports';
@@ -57,13 +57,33 @@ export const NudgeBar = ({
   const [pickerRecipients, setPickerRecipients] = useState<ShareLinkRecipient[] | null>(null);
   const [selectedContactId, setSelectedContactId] = useState<string | undefined>();
 
+  const requestSeqRef = useRef(0);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      requestSeqRef.current += 1;
+    };
+  }, []);
+
+  useEffect(() => {
+    requestSeqRef.current += 1;
+    setWhatsAppOpen(false);
+    setPickerRecipients(null);
+    setSelectedContactId(undefined);
+  }, [clientId, targetType, targetId]);
+
   const showWhatsApp = isWhatsAppEventEnabled(
     settingsQuery.data?.body?.settings?.client_whatsapp_events,
     targetType
   );
   const nudgedToday = isNudgedToday(lastNudge);
 
-  const issueCopyLink = async (contactId: string) => {
+  const issueCopyLink = async (contactId: string, existingRequestId?: number) => {
+    const requestId = existingRequestId ?? ++requestSeqRef.current;
+    const isStale = () => !mountedRef.current || requestSeqRef.current !== requestId;
     try {
       const response = (
         await createShareLink({
@@ -75,12 +95,15 @@ export const NudgeBar = ({
         }).unwrap()
       ).body;
 
+      if (isStale()) return;
+
       if (!response?.url) {
         message.error(t('share.linkFailed', { defaultValue: 'Could not create a sign-in link.' }));
         return;
       }
 
       const ok = await copyText(response.url);
+      if (isStale()) return;
       if (ok) {
         message.success(
           response.sign_in_required
@@ -95,6 +118,7 @@ export const NudgeBar = ({
       }
       setPickerRecipients(null);
     } catch (error) {
+      if (isStale()) return;
       message.error(
         getPortalErrorMessage(
           error,
@@ -105,6 +129,8 @@ export const NudgeBar = ({
   };
 
   const handleCopyClick = async () => {
+    const requestId = ++requestSeqRef.current;
+    const isStale = () => !mountedRef.current || requestSeqRef.current !== requestId;
     try {
       const result = (
         await fetchRecipients({
@@ -113,6 +139,7 @@ export const NudgeBar = ({
           target_id: targetId,
         }).unwrap()
       ).body;
+      if (isStale()) return;
       const list = result?.recipients ?? [];
       if (list.length === 0) {
         message.info(
@@ -121,12 +148,13 @@ export const NudgeBar = ({
         return;
       }
       if (list.length === 1) {
-        await issueCopyLink(list[0].contact_id);
+        await issueCopyLink(list[0].contact_id, requestId);
         return;
       }
       setSelectedContactId(list[0].contact_id);
       setPickerRecipients(list);
     } catch (error) {
+      if (isStale()) return;
       message.error(
         getPortalErrorMessage(
           error,
@@ -186,7 +214,10 @@ export const NudgeBar = ({
         okText={t('share.copyLink', { defaultValue: 'Copy link' })}
         cancelText={t('common.cancel', { defaultValue: 'Cancel' })}
         confirmLoading={isCopying}
-        onCancel={() => setPickerRecipients(null)}
+        onCancel={() => {
+          requestSeqRef.current += 1;
+          setPickerRecipients(null);
+        }}
         onOk={() => selectedContactId && void issueCopyLink(selectedContactId)}
         destroyOnHidden
       >

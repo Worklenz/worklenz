@@ -25,7 +25,7 @@
     "itemPlaceholder": "Wybierz plik, kamień milowy lub zadanie…",
     "linkMode": "Coś w rodzaju powiązanego elementu",
     "linkedItem": "Powiązany element",
-    "noApprovers": "Ten klient nie ma jeszcze aktywnych użytkowników. Zaproś jednego w sekcji Klienci → Użytkownicy.",
+    "noApprovers": "Nikt po stronie tego klienta nie może jeszcze zatwierdzać. Włącz opcję „Może zatwierdzać” dla wybranej osoby lub ustaw ją jako Admina klienta.",
     "noLinkable": "Nic w tym projekcie nie zostało jeszcze udostępnione klientowi.",
     "noPortalProjects": "Żaden projekt nie ma włączonego Portalu Klienta. Najpierw włącz go w Projektach Portalu.",
     "optionsFailed": "Nie można załadować elementów i osób zatwierdzających dla tego projektu.",

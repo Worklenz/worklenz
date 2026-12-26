@@ -140,7 +140,17 @@
     "approveAction": "Mirato",
     "requestChangesAction": "Kërko ndryshime",
     "viewDetailsAction": "Shiko detajet",
-    "viewOnly": "Vetëm shikim"
+    "viewOnly": "Vetëm shikim",
+    "waitingOnOthersTitle": "Duke pritur ekipin tuaj",
+    "caughtUpTitle": "Gjithçka është në rregull",
+    "caughtUpBodyReadOnly": "Asgjë nuk po pret për ju tani.",
+    "badgeAwaitingApproval": "Në pritje të miratimit",
+    "badgeUnread": "E palexuar",
+    "badgeInvoiceDue": "E papaguar",
+    "invoiceBalanceSubtitle": "Bilanci i faturave të papaguara",
+    "requestEyebrow": "KËRKESË · {{project}}",
+    "messageEyebrow": "MESAZH · {{project}}",
+    "invoiceEyebrow": "FATURA"
   },
   "description": "Një pamje paraprake vetëm për lexim të asaj që sheh një përdorues i klientit, e ndërtuar nga të njëjtat rregulla të dukshmërisë që zbaton portali.",
   "discussions": {

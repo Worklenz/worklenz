@@ -566,14 +566,18 @@ export const PreviewApprovals = ({
             key: 'actions',
             render: (_: unknown, approval: ClientApprovalView) =>
               approval.status === 'awaiting' ? (
-                <Flex gap={6} wrap="wrap">
-                  <Button type="primary" size="small" onClick={onPreviewAction}>
-                    {t('dashboard.approveAction', { defaultValue: 'Approve' })}
-                  </Button>
-                  <Button size="small" onClick={onPreviewAction}>
-                    {t('dashboard.requestChangesAction', { defaultValue: 'Request changes' })}
-                  </Button>
-                </Flex>
+                approval.can_decide ? (
+                  <Flex gap={6} wrap="wrap">
+                    <Button type="primary" size="small" onClick={onPreviewAction}>
+                      {t('dashboard.approveAction', { defaultValue: 'Approve' })}
+                    </Button>
+                    <Button size="small" onClick={onPreviewAction}>
+                      {t('dashboard.requestChangesAction', { defaultValue: 'Request changes' })}
+                    </Button>
+                  </Flex>
+                ) : (
+                  <Tag>{t('approvals.viewOnly', { defaultValue: 'View only for you' })}</Tag>
+                )
               ) : (
                 <Typography.Text type="secondary">{DASH}</Typography.Text>
               ),

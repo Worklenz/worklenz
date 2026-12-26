@@ -140,7 +140,17 @@
     "approveAction": "Genehmigen",
     "requestChangesAction": "Änderungen anfordern",
     "viewDetailsAction": "Details ansehen",
-    "viewOnly": "Nur Ansicht"
+    "viewOnly": "Nur Ansicht",
+    "waitingOnOthersTitle": "Wartet auf Ihr Team",
+    "caughtUpTitle": "Alles erledigt",
+    "caughtUpBodyReadOnly": "Derzeit wartet nichts auf Sie.",
+    "badgeAwaitingApproval": "Wartet auf Freigabe",
+    "badgeUnread": "Ungelesen",
+    "badgeInvoiceDue": "Offen",
+    "invoiceBalanceSubtitle": "Offener Rechnungsbetrag",
+    "requestEyebrow": "ANFRAGE · {{project}}",
+    "messageEyebrow": "NACHRICHT · {{project}}",
+    "invoiceEyebrow": "RECHNUNGEN"
   },
   "description": "Eine schreibgeschützte Vorschau dessen, was ein Client-Benutzer sieht, basierend auf denselben Sichtbarkeitsregeln, die das Portal durchsetzt.",
   "discussions": {

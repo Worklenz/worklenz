@@ -25,7 +25,7 @@
     "itemPlaceholder": "Zgjidh një skedar, moment historik ose detyrë…",
     "linkMode": "Lloj artikulli i lidhur",
     "linkedItem": "Artikulli i lidhur",
-    "noApprovers": "Ky klient nuk ka ende përdorues aktivë. Ftojeni një nën Klientët → Përdoruesit.",
+    "noApprovers": "Askush për këtë klient nuk mund të miratojë ende. Aktivizoni “Mund të miratojë” për një person ose bëjeni Admin i klientit.",
     "noLinkable": "Asgjë në këtë projekt nuk është ndarë ende me klientin.",
     "noPortalProjects": "Asnjë projekt nuk e ka aktivizuar Portalin e Klientit. Aktivizoje fillimisht në Projektet e Portalit.",
     "optionsFailed": "Artikujt dhe miratuesit për këtë projekt nuk mund të ngarkoheshin.",

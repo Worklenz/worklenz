@@ -197,7 +197,7 @@
     "invite": {
       "title": "Ftesë në portal",
       "description": "Përdoret kur ftoni një person ose ndani lidhjen e portalit.",
-      "defaultBody": "Përshëndetje {first_name}, ja lidhja juaj për portalin e klientit të {workspace}: {link}"
+      "defaultBody": "Përshëndetje {first_name}, ja lidhja juaj për portalin e klientit {workspace}: {link}"
     },
     "approval": {
       "title": "Kujtues miratimi",
@@ -207,7 +207,7 @@
     "general": {
       "title": "Mesazh i përgjithshëm",
       "description": "Përdoret për përditësime të përgjithshme të dërguara nga portali.",
-      "defaultBody": "Përshëndetje {first_name}, keni një përditësim në portalin e klientit të {workspace}: {link}"
+      "defaultBody": "Përshëndetje {first_name}, keni një përditësim në portalin e klientit {workspace}: {link}"
     }
   }
 }

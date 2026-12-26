@@ -9,7 +9,7 @@
     "roleStandard": "Standard",
     "roleStandardDesc": "Sieht zugewiesene Projekte, kommentiert, lädt Dateien hoch und reicht Änderungswünsche ein.",
     "roleReadOnly": "Nur lesen",
-    "roleReadOnlyDesc": "Sieht nur zugewiesene Projekte, Meilensteine, Aufgaben und Dateien. Kann nicht freigeben.",
+    "roleReadOnlyDesc": "Sieht nur zugewiesene Projekte, Meilensteine, Aufgaben und Dateien. Kann nicht freigeben; Abrechnung kann aktiviert werden.",
     "roleAdmin": "Kunden-Admin",
     "roleAdminDesc": "Voller Zugriff einschließlich Freigaben, Abrechnung und Benutzerverwaltung, falls aktiviert.",
     "extrasLabel": "Berechtigungen",
@@ -17,7 +17,7 @@
     "seesBilling": "Sieht Abrechnung",
     "adminLockedNote": "Kunden-Admins können immer freigeben und Abrechnungen sehen.",
     "viewerLockedNote": "Benutzer mit Lesezugriff können nicht freigeben.",
-    "firstPersonAdminNote": "Die erste Person einer neuen Organisation ist immer ein Kunden-Admin mit Freigabe- und Abrechnungszugriff."
+    "firstPersonAdminNote": "Der beim Anlegen eines neuen Kunden hinzugefügte Kontakt ist immer ein Kunden-Admin, der freigeben und die Abrechnung sehen kann."
   },
   "share": {
     "button": "Teilen",

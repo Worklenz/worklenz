@@ -9,7 +9,7 @@
     "roleStandard": "Standard",
     "roleStandardDesc": "Shikon projektet e caktuara, komenton, ngarkon skedarë dhe dërgon kërkesa ndryshimi.",
     "roleReadOnly": "Vetëm lexim",
-    "roleReadOnlyDesc": "Shikon vetëm projektet e caktuara, etapat, detyrat dhe skedarët. Nuk mund të miratojë.",
+    "roleReadOnlyDesc": "Shikon vetëm projektet e caktuara, etapat, detyrat dhe skedarët. Nuk mund të miratojë; faturimi mund të aktivizohet.",
     "roleAdmin": "Admin i klientit",
     "roleAdminDesc": "Qasje e plotë përfshirë miratimet, faturimin dhe menaxhimin e përdoruesve nëse është aktivizuar.",
     "extrasLabel": "Lejet",
@@ -17,7 +17,7 @@
     "seesBilling": "Sheh faturimin",
     "adminLockedNote": "Administratorët e klientit mund të miratojnë dhe të shohin faturimin gjithmonë.",
     "viewerLockedNote": "Përdoruesit vetëm për lexim nuk mund të miratojnë.",
-    "firstPersonAdminNote": "Personi i parë i një organizate të re është gjithmonë admin i klientit që mund të miratojë dhe të shohë faturimin."
+    "firstPersonAdminNote": "Kontakti i shtuar gjatë krijimit të një klienti të ri është gjithmonë një Admin i klientit që mund të miratojë dhe të shohë faturimin."
   },
   "share": {
     "button": "Ndaj",

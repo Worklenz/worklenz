@@ -197,17 +197,17 @@
     "invite": {
       "title": "门户邀请",
       "description": "用于邀请联系人或分享其门户链接。",
-      "defaultBody": "你好 {first_name}，这是你的 {workspace} 客户门户链接：{link}"
+      "defaultBody": "你好 {first_name}，这是 {workspace} 客户门户的链接：{link}"
     },
     "approval": {
       "title": "审批提醒",
       "description": "用于提醒联系人查看审批项。",
-      "defaultBody": "你好 {first_name}，{item} 已准备好等待你的审批。请在这里查看：{link}"
+      "defaultBody": "你好 {first_name}，{item} 已准备好等待你的批准。请在此查看：{link}"
     },
     "general": {
       "title": "常规消息",
       "description": "用于从门户发送常规更新。",
-      "defaultBody": "你好 {first_name}，你在 {workspace} 客户门户有新的更新：{link}"
+      "defaultBody": "你好 {first_name}，你在 {workspace} 客户门户有一条更新：{link}"
     }
   }
 }

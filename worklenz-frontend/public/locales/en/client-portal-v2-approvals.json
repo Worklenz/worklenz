@@ -25,7 +25,7 @@
     "itemPlaceholder": "Select a file, milestone or task…",
     "linkMode": "Kind of linked item",
     "linkedItem": "Linked item",
-    "noApprovers": "This client has no active users yet. Invite one under Clients → Users.",
+    "noApprovers": "No one for this client can approve yet. Turn on \"Can approve\" for a person or make them a Client Admin.",
     "noLinkable": "Nothing in this project is shared with the client yet.",
     "noPortalProjects": "No projects have the Client Portal turned on. Turn it on in Portal Projects first.",
     "optionsFailed": "The items and approvers for this project could not be loaded.",

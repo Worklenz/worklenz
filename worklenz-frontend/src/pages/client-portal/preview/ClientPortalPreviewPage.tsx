@@ -287,6 +287,8 @@ const ClientPortalPreview = () => {
             dashboard={preview.dashboard}
             layout={preview.dashboard_layout}
             approvals={preview.approvals}
+            changeRequests={preview.change_requests}
+            threads={preview.threads}
             canApprove={canApprove}
             seesBilling={seesBilling}
             firstName={preview.user.name.trim().split(/\s+/)[0] ?? ''}

@@ -140,7 +140,17 @@
     "approveAction": "Zatwierdź",
     "requestChangesAction": "Poproś o zmiany",
     "viewDetailsAction": "Zobacz szczegóły",
-    "viewOnly": "Tylko podgląd"
+    "viewOnly": "Tylko podgląd",
+    "waitingOnOthersTitle": "Oczekuje na Twój zespół",
+    "caughtUpTitle": "Wszystko na bieżąco",
+    "caughtUpBodyReadOnly": "Nic teraz na Ciebie nie czeka.",
+    "badgeAwaitingApproval": "Oczekuje na zatwierdzenie",
+    "badgeUnread": "Nieprzeczytane",
+    "badgeInvoiceDue": "Nieopłacona",
+    "invoiceBalanceSubtitle": "Saldo nieopłaconych faktur",
+    "requestEyebrow": "ZGŁOSZENIE · {{project}}",
+    "messageEyebrow": "WIADOMOŚĆ · {{project}}",
+    "invoiceEyebrow": "FAKTURY"
   },
   "description": "Podgląd tylko do odczytu tego, co widzi jeden użytkownik klienta, zbudowany na podstawie tych samych reguł widoczności, które wymusza portal.",
   "discussions": {

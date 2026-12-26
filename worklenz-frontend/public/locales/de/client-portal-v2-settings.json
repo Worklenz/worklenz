@@ -202,7 +202,7 @@
     "approval": {
       "title": "Genehmigungserinnerung",
       "description": "Wird verwendet, um jemanden an eine Genehmigung zu erinnern.",
-      "defaultBody": "Hallo {first_name}, {item} wartet auf Ihre Genehmigung. Hier prüfen: {link}"
+      "defaultBody": "Hallo {first_name}, {item} ist bereit zur Freigabe. Hier prüfen: {link}"
     },
     "general": {
       "title": "Allgemeine Nachricht",

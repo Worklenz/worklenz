@@ -9,7 +9,7 @@
     "roleStandard": "Standard",
     "roleStandardDesc": "Consulte les projets attribués, commente, dépose des fichiers et soumet des demandes de modification.",
     "roleReadOnly": "Lecture seule",
-    "roleReadOnlyDesc": "Consulte uniquement les projets, jalons, tâches et fichiers attribués. Ne peut pas approuver.",
+    "roleReadOnlyDesc": "Consulte uniquement les projets, jalons, tâches et fichiers attribués. Ne peut pas approuver ; la facturation peut être activée.",
     "roleAdmin": "Admin client",
     "roleAdminDesc": "Accès complet incluant les approbations, la facturation et la gestion des utilisateurs si activée.",
     "extrasLabel": "Autorisations",
@@ -17,7 +17,7 @@
     "seesBilling": "Voit la facturation",
     "adminLockedNote": "Les admins client peuvent toujours approuver et voir la facturation.",
     "viewerLockedNote": "Les utilisateurs en lecture seule ne peuvent pas approuver.",
-    "firstPersonAdminNote": "La première personne d'une nouvelle organisation est toujours un admin client pouvant approuver et voir la facturation."
+    "firstPersonAdminNote": "Le contact ajouté lors de la création d’un nouveau client est toujours un Admin client pouvant approuver et voir la facturation."
   },
   "share": {
     "button": "Partager",

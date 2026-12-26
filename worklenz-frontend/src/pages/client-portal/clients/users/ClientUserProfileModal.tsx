@@ -31,7 +31,6 @@ const ROLE_DESCRIPTIONS: Record<ClientRole, { key: string; defaultValue: string 
 
 export const ClientUserProfileModal = ({ user, onClose }: ClientUserProfileModalProps) => {
   const { t, i18n } = useTranslation('client-portal-v2-clients');
-  const { t: tShared } = useTranslation('client-portal-v2');
   const { token } = theme.useToken();
 
   if (!user) return null;
@@ -82,7 +81,7 @@ export const ClientUserProfileModal = ({ user, onClose }: ClientUserProfileModal
       </Descriptions>
 
       <Typography.Paragraph type="secondary" style={{ fontSize: 12 }}>
-        {tShared(roleCopy.key, { defaultValue: roleCopy.defaultValue })}
+        {t(roleCopy.key, { defaultValue: roleCopy.defaultValue })}
       </Typography.Paragraph>
 
       <Typography.Text strong style={{ display: 'block', marginBottom: 8 }}>

@@ -197,17 +197,17 @@
     "invite": {
       "title": "Convite para o portal",
       "description": "Usado ao convidar uma pessoa ou partilhar o seu link do portal.",
-      "defaultBody": "Olá {first_name}, aqui está o seu link para o portal de clientes da {workspace}: {link}"
+      "defaultBody": "Olá {first_name}, aqui está o seu link para o portal do cliente {workspace}: {link}"
     },
     "approval": {
       "title": "Lembrete de aprovação",
       "description": "Usado ao lembrar alguém de rever uma aprovação.",
-      "defaultBody": "Olá {first_name}, {item} está pronto para a sua aprovação. Reveja aqui: {link}"
+      "defaultBody": "Olá {first_name}, {item} está pronto para sua aprovação. Revise aqui: {link}"
     },
     "general": {
       "title": "Mensagem geral",
       "description": "Usada para atualizações gerais enviadas a partir do portal.",
-      "defaultBody": "Olá {first_name}, tem uma atualização no portal de clientes da {workspace}: {link}"
+      "defaultBody": "Olá {first_name}, você tem uma atualização no portal do cliente {workspace}: {link}"
     }
   }
 }

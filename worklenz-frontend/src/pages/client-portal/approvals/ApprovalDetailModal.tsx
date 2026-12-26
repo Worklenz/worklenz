@@ -151,6 +151,7 @@ export const ApprovalDetailModal = ({ embeddedId, hideNudge = false }: ApprovalD
           {!hideNudge && item.status === 'awaiting' && (
             <div style={{ marginBottom: 12 }}>
               <NudgeBar
+                key={`${item.organization_id}:approval:${item.id}`}
                 clientId={item.organization_id}
                 targetType="approval"
                 targetId={item.id}

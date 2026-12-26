@@ -64,7 +64,7 @@
   "roleAdminDescription": "Visualizza i progetti assegnati, i commenti, carica i file consentiti, invia richieste di modifica, approva gli elementi e può gestire gli utenti client se abilitato.",
   "roleGroupLabel": "Ruolo del cliente",
   "roleMember": "Membro cliente",
-  "roleMemberDescription": "Visualizza i progetti assegnati, i commenti, carica i file consentiti e invia richieste di modifica. Impossibile approvare o gestire gli utenti.",
+  "roleMemberDescription": "Visualizza i progetti assegnati, commenta, carica i file consentiti e invia richieste di modifica. Può approvare se abilitato.",
   "roleViewer": "Visualizzatore cliente",
   "roleViewerDescription": "Sola lettura: informazioni sul progetto, tappe fondamentali, attività e file visibili al cliente. Non è possibile commentare, caricare, approvare o inviare richieste di modifica.",
   "rowsPerPage": "Righe per pagina:",

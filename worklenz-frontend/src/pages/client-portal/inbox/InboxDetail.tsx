@@ -41,6 +41,7 @@ export const InboxDetail = ({ selection, item }: InboxDetailProps) => {
         }}
       >
         <NudgeBar
+          key={`${item.client_id}:${nudgeTargetType}:${item.id}`}
           clientId={item.client_id}
           targetType={nudgeTargetType}
           targetId={item.id}

@@ -117,15 +117,19 @@ describe('nudges and WhatsApp event gating', () => {
     expect(isNudgedToday({ at: 'not-a-date', by_name: 'Sam', channel: 'copy', contact_name: 'Ada' }, now)).toBe(false);
   });
 
-  it('maps target types to client_whatsapp_events keys', () => {
+  it('maps target types and explicit events to client_whatsapp_events keys', () => {
     const events = {
       approval_request: false,
       change_request_update: true,
       comment_or_reply: false,
+      access_changes: false,
     };
     expect(isWhatsAppEventEnabled(events, 'approval')).toBe(false);
     expect(isWhatsAppEventEnabled(events, 'change_request')).toBe(true);
     expect(isWhatsAppEventEnabled(events, 'thread')).toBe(false);
+    expect(isWhatsAppEventEnabled(events, null)).toBe(true);
+    expect(isWhatsAppEventEnabled(events, null, 'access_changes')).toBe(false);
+    expect(isWhatsAppEventEnabled({ access_changes: true }, null, 'access_changes')).toBe(true);
     expect(isWhatsAppEventEnabled(undefined, 'approval')).toBe(true);
   });
 });

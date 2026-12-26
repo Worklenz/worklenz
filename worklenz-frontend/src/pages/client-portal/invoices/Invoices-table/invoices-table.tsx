@@ -157,6 +157,7 @@ export const InvoicesTable = ({ clientId, embedded = false }: InvoicesTableProps
   // this applies when embedded: the host page owns scrolling then, so the table just renders
   // at its full natural height (see the `embedded` guard below and in `scroll={...}`).
   const containerRef = useRef<HTMLDivElement>(null);
+  const statsRef = useRef<HTMLDivElement>(null);
   const filtersRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const paginationRef = useRef<HTMLDivElement>(null);
@@ -170,7 +171,8 @@ export const InvoicesTable = ({ clientId, embedded = false }: InvoicesTableProps
     const paginationHeight = paginationRef.current?.getBoundingClientRect().height ?? 0;
     const maxAvailable = container.getBoundingClientRect().bottom - card.getBoundingClientRect().top;
     const available = maxAvailable - theadHeight - paginationHeight;
-    setTableScrollY(Math.max(160, Math.round(available)));
+    const next = Math.max(160, Math.round(available));
+    setTableScrollY(prev => (prev === next ? prev : next));
   }, []);
 
   useLayoutEffect(() => {
@@ -179,6 +181,7 @@ export const InvoicesTable = ({ clientId, embedded = false }: InvoicesTableProps
     measureTableHeight();
     const observer = new ResizeObserver(measureTableHeight);
     observer.observe(containerRef.current);
+    if (statsRef.current) observer.observe(statsRef.current);
     if (filtersRef.current) observer.observe(filtersRef.current);
     if (paginationRef.current) observer.observe(paginationRef.current);
     return () => observer.disconnect();
@@ -727,6 +730,7 @@ export const InvoicesTable = ({ clientId, embedded = false }: InvoicesTableProps
     >
       {!embedded && (
         <div
+          ref={statsRef}
           style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',

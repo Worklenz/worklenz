@@ -9,7 +9,7 @@
     "roleStandard": "Standard",
     "roleStandardDesc": "Views assigned projects, comments, uploads files and submits change requests.",
     "roleReadOnly": "Read only",
-    "roleReadOnlyDesc": "Views assigned projects, milestones, tasks and files only. Cannot approve.",
+    "roleReadOnlyDesc": "Views assigned projects, milestones, tasks and files only. Cannot approve; billing can be turned on.",
     "roleAdmin": "Client admin",
     "roleAdminDesc": "Full access including approvals, billing and managing users if enabled.",
     "extrasLabel": "Permissions",
@@ -17,7 +17,7 @@
     "seesBilling": "Sees billing",
     "adminLockedNote": "Client admins always can approve and see billing.",
     "viewerLockedNote": "Read-only users cannot approve.",
-    "firstPersonAdminNote": "The first person of a new organization is always a Client admin who can approve and see billing."
+    "firstPersonAdminNote": "The contact added while creating a new client is always a Client admin who can approve and see billing."
   },
   "share": {
     "button": "Share",

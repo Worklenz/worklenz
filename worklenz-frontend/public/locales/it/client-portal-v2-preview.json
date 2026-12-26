@@ -140,7 +140,17 @@
     "approveAction": "Approva",
     "requestChangesAction": "Richiedi modifiche",
     "viewDetailsAction": "Vedi dettagli",
-    "viewOnly": "Solo lettura"
+    "viewOnly": "Solo lettura",
+    "waitingOnOthersTitle": "In attesa del tuo team",
+    "caughtUpTitle": "Sei in pari",
+    "caughtUpBodyReadOnly": "Non c'è nulla in attesa per te al momento.",
+    "badgeAwaitingApproval": "In attesa di approvazione",
+    "badgeUnread": "Non letto",
+    "badgeInvoiceDue": "Da pagare",
+    "invoiceBalanceSubtitle": "Saldo delle fatture non pagate",
+    "requestEyebrow": "RICHIESTA · {{project}}",
+    "messageEyebrow": "MESSAGGIO · {{project}}",
+    "invoiceEyebrow": "FATTURE"
   },
   "description": "Un'anteprima di sola lettura di ciò che vede un utente cliente, costruita in base alle stesse regole di visibilità applicate dal portale.",
   "discussions": {

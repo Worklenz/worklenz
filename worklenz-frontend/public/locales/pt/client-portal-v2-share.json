@@ -9,7 +9,7 @@
     "roleStandard": "Padrão",
     "roleStandardDesc": "Visualiza projetos atribuídos, comenta, envia arquivos e abre solicitações de alteração.",
     "roleReadOnly": "Somente leitura",
-    "roleReadOnlyDesc": "Visualiza apenas projetos atribuídos, marcos, tarefas e arquivos. Não pode aprovar.",
+    "roleReadOnlyDesc": "Visualiza apenas projetos atribuídos, marcos, tarefas e arquivos. Não pode aprovar; a cobrança pode ser ativada.",
     "roleAdmin": "Admin do cliente",
     "roleAdminDesc": "Acesso completo, incluindo aprovações, cobrança e gestão de usuários se ativada.",
     "extrasLabel": "Permissões",
@@ -17,7 +17,7 @@
     "seesBilling": "Vê cobrança",
     "adminLockedNote": "Admins do cliente sempre podem aprovar e ver cobrança.",
     "viewerLockedNote": "Usuários somente leitura não podem aprovar.",
-    "firstPersonAdminNote": "A primeira pessoa de uma nova organização é sempre um admin do cliente que pode aprovar e ver cobrança."
+    "firstPersonAdminNote": "O contacto adicionado ao criar um novo cliente é sempre um Admin do cliente que pode aprovar e ver cobrança."
   },
   "share": {
     "button": "Compartilhar",

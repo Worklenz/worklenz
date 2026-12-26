@@ -191,14 +191,15 @@ const TARGET_WHATSAPP_EVENT: Partial<Record<ShareLinkTargetType, ClientNotificat
 
 /**
  * Returns false only when `client_whatsapp_events` explicitly disables the event matching
- * `targetType`. Copy link stays available regardless.
+ * `event` (or `targetType`). Copy link stays available regardless.
  */
 export const isWhatsAppEventEnabled = (
   events: Partial<Record<ClientNotificationEvent, boolean>> | null | undefined,
-  targetType?: ShareLinkTargetType | null
+  targetType?: ShareLinkTargetType | null,
+  event?: ClientNotificationEvent | null
 ): boolean => {
-  if (!events || !targetType) return true;
-  const eventKey = TARGET_WHATSAPP_EVENT[targetType];
+  if (!events) return true;
+  const eventKey = event ?? (targetType ? TARGET_WHATSAPP_EVENT[targetType] : undefined);
   if (!eventKey) return true;
   return events[eventKey] !== false;
 };

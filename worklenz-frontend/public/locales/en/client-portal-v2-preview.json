@@ -140,7 +140,17 @@
     "approveAction": "Approve",
     "requestChangesAction": "Request changes",
     "viewDetailsAction": "View details",
-    "viewOnly": "View only"
+    "viewOnly": "View only",
+    "waitingOnOthersTitle": "Waiting on your team",
+    "caughtUpTitle": "You're all caught up",
+    "caughtUpBodyReadOnly": "Nothing is waiting for you right now.",
+    "badgeAwaitingApproval": "Awaiting approval",
+    "badgeUnread": "Unread",
+    "badgeInvoiceDue": "Unpaid",
+    "invoiceBalanceSubtitle": "Unpaid invoices balance",
+    "requestEyebrow": "REQUEST · {{project}}",
+    "messageEyebrow": "MESSAGE · {{project}}",
+    "invoiceEyebrow": "INVOICES"
   },
   "description": "A read-only preview of what one client user sees, built from the same visibility rules the portal enforces.",
   "discussions": {
