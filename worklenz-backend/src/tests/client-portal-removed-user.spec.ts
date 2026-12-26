@@ -2,7 +2,7 @@ const mockQuery = jest.fn();
 
 jest.mock("../config/db", () => ({
   __esModule: true,
-  default: { query: (...args: unknown[]) => mockQuery(...args), pool: { connect: jest.fn() } },
+  default: { query: (...args: unknown[]) => mockQuery(...args), pool: { connect: async () => ({ query: (...args: unknown[]) => mockQuery(...args), release: () => undefined }) } },
 }));
 jest.mock("../services/token-service", () => ({
   __esModule: true,
@@ -11,7 +11,7 @@ jest.mock("../services/token-service", () => ({
     getClientPermissions: jest.fn(async () => []),
     hasOrganizationAccess: jest.fn(async () => true),
     generateClientToken: jest.fn(() => "new.jwt"),
-    getClientUserOrganizations: jest.fn(async () => []),
+    loadClientUserOrganizations: jest.fn(async () => []),
     toTokenOrganizations: jest.fn((organizations: unknown[]) => organizations),
   },
 }));

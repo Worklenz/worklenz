@@ -10,12 +10,14 @@ import { sendEmail, sendEmailEnhanced, EmailRequest } from "../../shared/email";
 import { explainAccessLoss, loadClientSubject } from "../../services/client-portal-v2/subject";
 import {
   ActiveSession,
+  SessionTokenClaims,
   endSession,
   findActiveSession,
-  isLegacyTokenLive,
+  sessionEnded,
   sessionExpiresAt,
-  startSession,
+  upgradeLegacySession,
 } from "../../services/client-portal-v2/sessions.service";
+import { PortalError } from "../../services/client-portal-v2/errors";
 import { IO } from "../../shared/io";
 import { disconnectClientSessionSockets } from "../../socket.io/client-portal-room";
 import FileConstants from "../../shared/file-constants";
@@ -33,6 +35,9 @@ const organizationsForSession = <T extends { teamId: string }>(
   session: ActiveSession | null | undefined,
   teamId: string,
 ): T[] => (session?.authMethod === "link" ? organizations.filter(org => org.teamId === teamId) : organizations);
+
+const portalErrorResponse = (res: IWorkLenzResponse, error: PortalError) =>
+  res.status(error.status).json(new ServerResponse(false, { code: error.code }, error.message));
 
 export default class ClientPortalAuthController extends ClientPortalControllerBase {
   static async validateInvitationBySlug(
@@ -248,19 +253,11 @@ export default class ClientPortalAuthController extends ClientPortalControllerBa
       // before sessions existed gets one now.
       let session = await findActiveSession(db, { ...decoded, clientUserId });
       if (!session) {
-        if (
-          decoded.sessionId ||
-          decoded.authMethod === "link" ||
-          !(await isLegacyTokenLive(db, { ...decoded, clientUserId }))
-        ) {
-          return res
-            .status(401)
-            .json(new ServerResponse(false, { code: "SESSION_ENDED" }, "You have been signed out. Please sign in again."));
-        }
-        session = await startSession(db, {
-          clientUserId: clientUserId as string,
-          userAgent: req.headers["user-agent"],
-        });
+        if (decoded.sessionId || decoded.authMethod === "link") throw sessionEnded();
+        session = await upgradeLegacySession(
+          { ...decoded, clientUserId: clientUserId as string },
+          req.headers["user-agent"],
+        );
       }
 
       // Generate new token with updated expiry
@@ -272,7 +269,7 @@ export default class ClientPortalAuthController extends ClientPortalControllerBa
         permissions: decoded.permissions || [],
         availableOrganizations: TokenService.toTokenOrganizations(
           organizationsForSession(
-            await TokenService.getClientUserOrganizations(clientUserId as string),
+            await TokenService.loadClientUserOrganizations(clientUserId as string),
             session,
             decoded.organizationId,
           ),
@@ -293,9 +290,11 @@ export default class ClientPortalAuthController extends ClientPortalControllerBa
         ),
       );
     } catch (error) {
+      if (error instanceof PortalError) return portalErrorResponse(res, error);
       console.error("Error refreshing client token:", error);
+      // Not a 401: the token may be fine, and the app drops the sign-in when a refresh is refused.
       return res
-        .status(401)
+        .status(503)
         .json(new ServerResponse(false, null, "Token refresh failed"));
     }
   }
@@ -379,7 +378,7 @@ export default class ClientPortalAuthController extends ClientPortalControllerBa
       // Get all organizations the user can currently sign in to (live, so a revoked or deactivated
       // team cannot be switched to even though the membership row still exists)
       const organizations =
-        await TokenService.getClientUserOrganizations(clientUserId);
+        await TokenService.loadClientUserOrganizations(clientUserId);
       const target = organizations.find(org => org.teamId === organizationId);
 
       if (!target) {
@@ -397,7 +396,7 @@ export default class ClientPortalAuthController extends ClientPortalControllerBa
       const clientId = target.clientId;
       const session =
         req.clientSession ??
-        (await startSession(db, { clientUserId, userAgent: req.headers["user-agent"] }));
+        (await upgradeLegacySession({ ...(req.clientTokenClaims as SessionTokenClaims), clientUserId }, req.headers["user-agent"]));
 
       // Generate new token with updated organization
       const tokenPayload = {
@@ -430,6 +429,7 @@ export default class ClientPortalAuthController extends ClientPortalControllerBa
         ),
       );
     } catch (error) {
+      if (error instanceof PortalError) return portalErrorResponse(res, error);
       console.error("Error switching organization:", error);
       return res
         .status(500)

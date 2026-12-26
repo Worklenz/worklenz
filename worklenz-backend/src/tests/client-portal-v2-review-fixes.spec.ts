@@ -237,9 +237,30 @@ describe("resubmitApproval checks approver eligibility read-only", () => {
       [/FOR UPDATE OF a/, createQueryResult([decided])],
       [/SELECT 1\s+FROM \(/, createQueryResult([{ "?column?": 1 }])],
     ]);
-    await resubmitApproval({ teamId: TEAM, approvalId: "ap1", actor: staff, description: "v2" }).catch(() => undefined);
+    const resubmitted = { ...decided, status: "awaiting", revision: 2 };
+    mockedQuery.mockResolvedValue(createQueryResult([resubmitted]));
+    await expect(
+      resubmitApproval({ teamId: TEAM, approvalId: "ap1", actor: staff, description: "v2" })
+    ).resolves.toMatchObject({ id: "ap1", status: "awaiting" });
+    expect(ran(/^COMMIT$/)).toBe(true);
+    expect(ran(/^ROLLBACK$/)).toBe(false);
     expect(ran(/INSERT INTO client_contact_project_access/)).toBe(false);
     expect(ran(/UPDATE client_portal_approvals/)).toBe(true);
+  });
+});
+
+describe("changes to an approval and to who may approve take turns", () => {
+  it("holds the client's access before locking the approval and checking its approvers", async () => {
+    stub([
+      [/SELECT client_id FROM client_portal_approvals/, createQueryResult([{ client_id: "client-1" }])],
+      [/FOR UPDATE OF a/, createQueryResult([{ id: "ap1", client_id: "client-1", status: "changes_requested", approver_ids: ["alex"] }])],
+    ]);
+    await resubmitApproval({ teamId: TEAM, approvalId: "ap1", actor: staff }).catch(() => undefined);
+    const at = (pattern: RegExp) => mockTxQuery.mock.calls.findIndex(([sql]) => pattern.test(String(sql)));
+    const held = at(/FROM clients WHERE id = \$1 AND team_id = \$2 FOR KEY SHARE/);
+    expect(held).toBeGreaterThan(-1);
+    expect(at(/FOR UPDATE OF a/)).toBeGreaterThan(held);
+    expect(at(/SELECT 1\s+FROM \(/)).toBeGreaterThan(at(/FOR UPDATE OF a/));
   });
 });
 

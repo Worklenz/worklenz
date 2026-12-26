@@ -112,7 +112,9 @@ io.on("connection", (socket: Socket) => {
   if (clientAuth) {
     void bindClientSocketRooms(socket, clientAuth).catch(error => {
       console.error("[SOCKET.IO] client session room bind failed", error);
-      socket.disconnect(true);
+      // Close the connection itself: the app reconnects by itself after a lost connection and is checked
+      // again, but never after `socket.disconnect()`, which would leave live updates off.
+      socket.conn.close();
     });
   }
   register(io, socket);

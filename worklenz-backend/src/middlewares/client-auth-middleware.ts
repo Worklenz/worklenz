@@ -5,6 +5,7 @@ import { getLoginAccessState } from "../services/client-contacts-service";
 import {
   ActiveSession,
   findActiveSession,
+  SessionTokenClaims,
   isLegacyTokenLive,
   stepUpRequired,
 } from "../services/client-portal-v2/sessions.service";
@@ -26,6 +27,8 @@ export interface AuthenticatedClientRequest extends Request {
   availableOrganizations?: any[];
   /** The device session behind the token. Null for a token issued before sessions existed. */
   clientSession?: ActiveSession | null;
+  /** The verified token, needed to give a token from before sessions existed its own session. */
+  clientTokenClaims?: SessionTokenClaims;
 }
 
 /** ACCESS_REVOKED with a coarse `reason`; the body never names a company, a team or another person. */
@@ -214,6 +217,7 @@ export const authenticateClient = async (
 
     // Attach client data to request
     req.clientSession = session;
+    req.clientTokenClaims = tokenPayload;
     req.clientId = tokenPayload.clientId;
     req.organizationId = tokenPayload.organizationId;
     req.clientUserId = tokenPayload.clientUserId;
@@ -224,8 +228,10 @@ export const authenticateClient = async (
     next();
   } catch (error) {
     console.error("[Client Auth] Authentication error:", error);
-    return res.status(401).json(
-      new ServerResponse(false, null, "Authentication failed")
+    // Bad credentials were answered above, so this is a failed lookup. It must be retryable: a 401 would
+    // make the app drop a sign-in that still works.
+    return res.status(503).json(
+      new ServerResponse(false, null, "We could not check your sign-in right now. Please try again.")
     );
   }
 };

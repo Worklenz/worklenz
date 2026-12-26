@@ -10,7 +10,7 @@ import {
 import { getSignInCodeKey } from "../../shared/jwt-secret";
 import TokenService from "../token-service";
 import { PortalError, badRequest } from "./errors";
-import { ActiveSession, sessionExpiresAt, startSession } from "./sessions.service";
+import { ActiveSession, SessionTokenClaims, sessionExpiresAt, startSession, upgradeLegacySession } from "./sessions.service";
 import { ACCESS_LOSS_MESSAGES, AccessLossReason } from "./subject";
 import { Queryable } from "./types";
 
@@ -564,6 +564,8 @@ export async function acceptInviteWhileSignedIn(input: {
   sessionEmail: string;
   inviteToken: string;
   session: ActiveSession | null;
+  /** The verified token; needed when it has no session yet. */
+  claims?: SessionTokenClaims;
   userAgent?: string | null;
 }): Promise<AcceptedInvite> {
   const invitation = await TokenService.getInvitationByToken(input.inviteToken);
@@ -614,8 +616,13 @@ export async function acceptInviteWhileSignedIn(input: {
     );
   }
 
+  if (!input.session && !input.claims) throw new PortalError(401, "Please sign in again.", "SESSION_INVALID");
   const session =
-    input.session ?? (await startSession(db, { clientUserId: input.clientUserId, userAgent: input.userAgent }));
+    input.session ??
+    (await upgradeLegacySession(
+      { ...(input.claims as SessionTokenClaims), clientUserId: input.clientUserId },
+      input.userAgent
+    ));
   const token = TokenService.generateClientToken({
     clientId: joined.clientId,
     organizationId: joined.teamId,

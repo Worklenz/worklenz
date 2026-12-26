@@ -1,3 +1,4 @@
+import { withTransaction } from "../client-contacts-service";
 import { PortalError, notFound } from "./errors";
 import { Queryable } from "./types";
 
@@ -92,9 +93,16 @@ export async function findActiveSession(q: Queryable, claims: SessionTokenClaims
  * Refuses legacy tokens (no sessionId) issued at or before the user's last "sign out all devices".
  * JWT `iat` has whole-second precision, so compare against the floored second of `signed_out_all_at`.
  */
-export async function isLegacyTokenLive(q: Queryable, claims: SessionTokenClaims): Promise<boolean> {
+export async function isLegacyTokenLive(
+  q: Queryable,
+  claims: SessionTokenClaims,
+  options: { lock?: boolean } = {}
+): Promise<boolean> {
   if (!claims.clientUserId) return true;
-  const result = await q.query(`SELECT signed_out_all_at FROM client_users WHERE id = $1`, [claims.clientUserId]);
+  const result = await q.query(
+    `SELECT signed_out_all_at FROM client_users WHERE id = $1${options.lock ? " FOR UPDATE" : ""}`,
+    [claims.clientUserId]
+  );
   const signedOutAllAt = result.rows[0]?.signed_out_all_at;
   if (!signedOutAllAt) return true;
   if (typeof claims.iat !== "number" || !Number.isFinite(claims.iat)) return false;
@@ -113,6 +121,24 @@ export async function isTokenSessionLive(q: Queryable, claims: SessionTokenClaim
     return isLegacyTokenLive(q, claims);
   }
   return (await findActiveSession(q, claims)) !== null;
+}
+
+export const sessionEnded = (): PortalError =>
+  new PortalError(401, "You have been signed out. Please sign in again.", "SESSION_ENDED");
+
+/**
+ * Gives a token from before sessions existed its session row, or refuses it when the person has signed
+ * out everywhere. The login row stays locked from the check to the insert, and `endAllSessions` takes the
+ * same lock first, so a sign-out cannot slip in between and leave a new session behind.
+ */
+export async function upgradeLegacySession(
+  claims: SessionTokenClaims & { clientUserId: string },
+  userAgent?: string | null
+): Promise<ActiveSession> {
+  return withTransaction(async tx => {
+    if (!(await isLegacyTokenLive(tx, claims, { lock: true }))) throw sessionEnded();
+    return startSession(tx, { clientUserId: claims.clientUserId, userAgent });
+  });
 }
 
 export interface ClientSessionDto {
@@ -184,11 +210,12 @@ export async function endSession(q: Queryable, clientUserId: string, sessionId: 
   if (result.rows.length === 0) throw notFound("Device");
 }
 
-export async function endAllSessions(q: Queryable, clientUserId: string): Promise<void> {
-  await q.query(`UPDATE client_user_sessions SET revoked_at = NOW() WHERE client_user_id = $1 AND revoked_at IS NULL`, [
+/** Call inside a transaction: the login row is written first, which makes `upgradeLegacySession` take turns. */
+export async function endAllSessions(tx: Queryable, clientUserId: string): Promise<void> {
+  await tx.query(`UPDATE client_users SET signed_out_all_at = clock_timestamp() WHERE id = $1`, [clientUserId]);
+  await tx.query(`UPDATE client_user_sessions SET revoked_at = NOW() WHERE client_user_id = $1 AND revoked_at IS NULL`, [
     clientUserId,
   ]);
-  await q.query(`UPDATE client_users SET signed_out_all_at = NOW() WHERE id = $1`, [clientUserId]);
 }
 
 /**

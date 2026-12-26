@@ -8,6 +8,7 @@ import { cleanPortalRichText } from "./rich-text";
 import { notifyClientUsers, notifyStaff } from "./notify.service";
 import { getProjectRef } from "./project-core";
 import { CONTACT_CAN_OPEN_PROJECT_SQL, assertSubjectProject, projectOpenForPortalSql } from "./scope";
+import { holdOrganizationAccess } from "./organization-lock";
 import { nextApprovalRef } from "./sequences";
 import { ClientAuthMethod } from "./sessions.service";
 import { ClientSubject } from "./subject";
@@ -638,6 +639,7 @@ export async function createApproval(input: {
   const approvalId = await withTransaction(async tx => {
     const project = await getProjectRef(tx, teamId, body.project_id);
     if (!project.clientId) throw badRequest("This project is not linked to a client", "PROJECT_HAS_NO_CLIENT");
+    await holdOrganizationAccess(tx, teamId, project.clientId);
 
     const portal = await tx.query(`SELECT portal_enabled FROM project_client_settings WHERE project_id = $1`, [
       body.project_id,
@@ -748,7 +750,13 @@ export async function createApproval(input: {
   return getApproval(db, teamId, approvalId);
 }
 
+/** Locks the approval. Its organization's access is held first, so nobody loses "Can approve" half-way. */
 async function lockApproval(tx: Queryable, teamId: string, approvalId: string): Promise<any> {
+  const owner = await tx.query(
+    `SELECT client_id FROM client_portal_approvals WHERE id = $1 AND organization_team_id = $2`,
+    [approvalId, teamId]
+  );
+  if (owner.rows[0]) await holdOrganizationAccess(tx, teamId, owner.rows[0].client_id);
   const result = await tx.query(
     `SELECT a.*, COALESCE(NULLIF(TRIM(c.company_name), ''), c.name) AS client_name,
             (SELECT COALESCE(array_agg(ap.contact_id ORDER BY ap.position), '{}'::uuid[])

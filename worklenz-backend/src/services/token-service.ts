@@ -360,22 +360,17 @@ class TokenService {
     }
   }
 
-  // Check if a client user has access to a specific organization
+  // Check if a client user has access to a specific organization. Errors propagate: a failed lookup is not "no access".
   async hasOrganizationAccess(clientUserId: string, teamId: string): Promise<boolean> {
-    try {
-      const query = `
-        SELECT 1
-        FROM client_user_organizations
-        WHERE client_user_id = $1 AND team_id = $2
-        LIMIT 1
-      `;
+    const query = `
+      SELECT 1
+      FROM client_user_organizations
+      WHERE client_user_id = $1 AND team_id = $2
+      LIMIT 1
+    `;
 
-      const result = await db.query(query, [clientUserId, teamId]);
-      return result.rows.length > 0;
-    } catch (error) {
-      console.error("Error checking organization access:", error);
-      return false;
-    }
+    const result = await db.query(query, [clientUserId, teamId]);
+    return result.rows.length > 0;
   }
 
   // Update last accessed timestamp for an organization; errors propagate to the caller.

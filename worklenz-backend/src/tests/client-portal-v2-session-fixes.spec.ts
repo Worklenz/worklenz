@@ -14,11 +14,14 @@ jest.mock("../shared/email", () => ({
 
 import db from "../config/db";
 import ClientPortalAuthController from "../controllers/client-portal/client-portal-auth-controller";
+import ClientPortalAttachmentController from "../controllers/client-portal-attachment-controller";
 import ClientSignInController from "../controllers/client-portal/v2/client-sign-in-controller";
 import {
   deactivateOrganization,
   deleteOrganization,
 } from "../services/client-portal-v2/organization-lifecycle.service";
+import { upgradeLegacySession } from "../services/client-portal-v2/sessions.service";
+import { authenticateClient } from "../middlewares/client-auth-middleware";
 import TokenService from "../services/token-service";
 import { IO } from "../shared/io";
 import { bindClientSocketRooms } from "../socket.io/client-handshake-auth";
@@ -192,8 +195,10 @@ describe("session-ending endpoints disconnect live sockets", () => {
             client_user_id: "login-1",
           },
         ])
-      )
-      .mockResolvedValueOnce(createQueryResult([{ signed_out_all_at: cutoff }]));
+      );
+    mockTxQuery.mockImplementation(async (sql: string) =>
+      createQueryResult(/signed_out_all_at/.test(sql) ? [{ signed_out_all_at: cutoff }] : [])
+    );
 
     const req = createMockRequest({ body: { token: "legacy.jwt" } });
     const res = createMockResponse();
@@ -261,5 +266,83 @@ describe("session-ending endpoints disconnect live sockets", () => {
     expect(mockTxQuery.mock.invocationCallOrder[commitIdx]).toBeLessThan(io.in.mock.invocationCallOrder[0]);
     expect(io.in).toHaveBeenCalledWith(clientPortalSessionRoomName("link-s2"));
     expect(disconnectSockets).toHaveBeenCalledWith(true);
+  });
+});
+
+describe("giving a token from before sessions existed its session", () => {
+  const claims = { clientUserId: "login-1", clientId: "client-1", organizationId: "team-1", iat: 1000 };
+  const statements = () => mockTxQuery.mock.calls.map(([sql]) => String(sql));
+
+  it("locks the login from the sign-out check to the insert", async () => {
+    mockTxQuery.mockImplementation(async (sql: string) =>
+      createQueryResult(/INSERT INTO client_user_sessions/.test(sql) ? [{ id: SESSION_ID }] : [{ signed_out_all_at: null }])
+    );
+    await expect(upgradeLegacySession(claims)).resolves.toEqual({ id: SESSION_ID, authMethod: "otp" });
+    expect(statements()[0]).toBe("BEGIN");
+    expect(statements()[1]).toMatch(/signed_out_all_at FROM client_users WHERE id = \$1 FOR UPDATE/);
+    expect(statements()[2]).toMatch(/INSERT INTO client_user_sessions/);
+    expect(statements()[3]).toBe("COMMIT");
+  });
+
+  it("creates no session once the person has signed out everywhere", async () => {
+    mockTxQuery.mockResolvedValue(createQueryResult([{ signed_out_all_at: new Date(2_000_000) }]));
+    await expect(upgradeLegacySession(claims)).rejects.toMatchObject({ status: 401, code: "SESSION_ENDED" });
+    expect(statements().some(sql => /INSERT INTO client_user_sessions/.test(sql))).toBe(false);
+  });
+
+  it("switching organization goes through the same check", async () => {
+    jest.spyOn(TokenService, "loadClientUserOrganizations").mockResolvedValue([
+      { id: "o", name: "T", teamId: "team-2", clientId: "client-2", isDefault: true },
+    ]);
+    mockTxQuery.mockResolvedValue(createQueryResult([{ signed_out_all_at: new Date(2_000_000) }]));
+    const req = Object.assign(createMockRequest({ body: { organizationId: "team-2" } }), {
+      clientUserId: "login-1",
+      clientSession: null,
+      clientTokenClaims: claims,
+    });
+    const res = createMockResponse();
+    await ClientPortalAuthController.switchOrganization(req as any, res as any);
+    expect(res.statusCode).toBe(401);
+    expect(res.body.body).toEqual({ code: "SESSION_ENDED" });
+    jest.restoreAllMocks();
+  });
+});
+
+describe("a database failure is not a bad sign-in", () => {
+  beforeEach(() => {
+    jest.spyOn(console, "error").mockImplementation(() => undefined);
+    jest.spyOn(TokenService, "verifyClientToken").mockReturnValue({
+      clientId: "client-1", organizationId: "team-1", clientUserId: "login-1", email: "a@b.co", permissions: [], type: "client",
+    });
+    mockedQuery.mockRejectedValue(new Error("connection lost"));
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it("answers 503 to a refresh", async () => {
+    const res = createMockResponse();
+    await ClientPortalAuthController.refreshClientToken(createMockRequest({ body: { token: "t" } }) as any, res as any);
+    expect(res.statusCode).toBe(503);
+  });
+
+  it("answers 503 to any signed-in request", async () => {
+    const res = createMockResponse();
+    const next = jest.fn();
+    await authenticateClient(createMockRequest({ headers: { "x-client-token": "t" } }) as any, res as any, next);
+    expect(res.statusCode).toBe(503);
+    expect(next).not.toHaveBeenCalled();
+  });
+});
+
+describe("uploading payment proof", () => {
+  it("asks a shared-link session for an email code before anything is stored", async () => {
+    const req = Object.assign(
+      createMockRequest({ body: { purpose: "payment_proof", fileName: "a.png", fileType: "image/png", fileData: "data:image/png;base64,AA==" } }),
+      { clientId: "client-1", organizationId: "team-1", clientSession: { id: SESSION_ID, authMethod: "link" } }
+    );
+    const res = createMockResponse();
+    await ClientPortalAttachmentController.uploadFile(req as any, res as any);
+    expect(res.statusCode).toBe(403);
+    expect(res.body.body).toEqual({ code: "STEP_UP_REQUIRED" });
+    expect(mockedQuery).not.toHaveBeenCalled();
   });
 });

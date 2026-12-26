@@ -1,5 +1,6 @@
 import { IWorkLenzResponse } from "../interfaces/worklenz-response";
 import db from "../config/db";
+import { ActiveSession, stepUpRequired } from "../services/client-portal-v2/sessions.service";
 import { ServerResponse } from "../models/server-response";
 import {
   uploadBase64,
@@ -15,6 +16,7 @@ interface AuthenticatedClientRequest {
   clientId?: string;
   organizationId?: string;
   clientEmail?: string;
+  clientSession?: ActiveSession | null;
   body: any;
   params: any;
   query: any;
@@ -28,6 +30,12 @@ export default class ClientPortalAttachmentController {
     try {
       const { clientId, organizationId } = req;
       const { fileData, fileName, fileType, purpose = "general" } = req.body;
+
+      // Paying needs an email-code sign-in, so its proof is refused here too, before anything is stored.
+      if (purpose === "payment_proof" && req.clientSession?.authMethod === "link") {
+        const error = stepUpRequired();
+        return res.status(error.status).json(new ServerResponse(false, { code: error.code }, error.message));
+      }
 
       // Validate required fields
       if (!fileData || !fileName) {

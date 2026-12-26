@@ -55,3 +55,13 @@ export async function lockOrganization(
     deletedAt: row.deleted_at ?? null,
   };
 }
+
+/**
+ * Keeps who can use one organization unchanged until the caller's transaction ends, for work that depends
+ * on it (naming approvers, sending an approval). It waits for `lockOrganization` and makes it wait, but
+ * lets the other operations of this kind, and plain inserts that refer to the client, carry on.
+ * Take it before locking anything else.
+ */
+export async function holdOrganizationAccess(tx: Queryable, teamId: string, organizationId: string): Promise<void> {
+  await tx.query(`SELECT 1 FROM clients WHERE id = $1 AND team_id = $2 FOR KEY SHARE`, [organizationId, teamId]);
+}

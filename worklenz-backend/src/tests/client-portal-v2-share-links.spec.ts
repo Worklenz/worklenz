@@ -137,7 +137,8 @@ describe("sign-in links", () => {
   it("inspecting never uses the link up", async () => {
     route(mockedQuery, [[USABLE, [linkRow()]]]);
     await expect(inspectMagicLink(TOKEN)).resolves.toEqual({
-      status: "ready", firstName: "Alex", workspaceName: "Studio", targetType: "approval", targetId: APPROVAL, targetProjectId: null,
+      status: "ready", firstName: "Alex", workspaceName: "Studio", organizationId: linkRow().team_id,
+      targetType: "approval", targetId: APPROVAL, targetProjectId: null,
     });
     expect(mockedQuery.mock.calls.every(([sql]) => /^\s*SELECT/.test(String(sql)))).toBe(true);
   });
@@ -262,8 +263,9 @@ describe("sessions", () => {
   });
   it("records signed_out_all_at when ending all sessions", async () => {
     await endAllSessions(db as any, "login-1");
-    expect(ran(mockedQuery, /UPDATE client_user_sessions SET revoked_at = NOW\(\) WHERE client_user_id = \$1/)).toBe(true);
-    expect(ran(mockedQuery, /UPDATE client_users SET signed_out_all_at = NOW\(\) WHERE id = \$1/)).toBe(true);
+    // The login row first: it is what a legacy token's upgrade waits for.
+    expect(String(mockedQuery.mock.calls[0][0])).toMatch(/UPDATE client_users SET signed_out_all_at = clock_timestamp\(\) WHERE id = \$1/);
+    expect(String(mockedQuery.mock.calls[1][0])).toMatch(/UPDATE client_user_sessions SET revoked_at = NOW\(\) WHERE client_user_id = \$1/);
   });
   it("refuses legacy tokens issued at or before signed_out_all_at (whole-second iat) and allows newer ones", async () => {
     const cutoff = new Date("2026-12-25T10:00:00.750Z");

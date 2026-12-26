@@ -165,7 +165,13 @@ const targetDto = (link: UsableLink): LinkTargetDto => ({
 
 export type LinkInspection =
   | { status: "expired" }
-  | ({ status: "ready" | "sign_in_required"; firstName: string; workspaceName: string } & LinkTargetDto);
+  | ({
+      status: "ready" | "sign_in_required";
+      firstName: string;
+      workspaceName: string;
+      /** The portal the item belongs to, so signing in with a code opens it there. */
+      organizationId: string;
+    } & LinkTargetDto);
 
 /** What the "Continue as ..." page shows. Never uses the link up. */
 export async function inspectMagicLink(token: string): Promise<LinkInspection> {
@@ -175,6 +181,7 @@ export async function inspectMagicLink(token: string): Promise<LinkInspection> {
     status: link.login ? "ready" : "sign_in_required",
     firstName: firstWord(link.contactName),
     workspaceName: link.workspaceName,
+    organizationId: link.teamId,
     ...targetDto(link),
   };
 }

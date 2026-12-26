@@ -7,6 +7,7 @@ import {
   endSession,
   listSessions,
 } from "../../../services/client-portal-v2/sessions.service";
+import { withTransaction } from "../../../services/client-contacts-service";
 import { IO } from "../../../shared/io";
 import {
   disconnectClientLoginSockets,
@@ -17,7 +18,7 @@ import { IWorkLenzRequest } from "../../../interfaces/worklenz-request";
 import { AuthenticatedClientRequest } from "../../../middlewares/client-auth-middleware";
 import { asString, bodyOf, ok, portalHandler, uuidParam } from "./portal-http";
 
-type ClientRequest = Pick<AuthenticatedClientRequest, "clientUserId" | "clientEmail" | "clientSession">;
+type ClientRequest = Pick<AuthenticatedClientRequest, "clientUserId" | "clientEmail" | "clientSession" | "clientTokenClaims">;
 
 /** What `authenticateClient` attached; the shared handler type only knows staff requests. */
 const clientOf = (req: IWorkLenzRequest): ClientRequest => req as unknown as ClientRequest;
@@ -74,7 +75,7 @@ export default class ClientSignInController {
    */
   static acceptInvite = portalHandler("Failed to accept the invitation", async (req, res) => {
     const body = bodyOf(req);
-    const { clientUserId, clientEmail, clientSession } = clientOf(req);
+    const { clientUserId, clientEmail, clientSession, clientTokenClaims } = clientOf(req);
     const inviteToken = asString(body.inviteToken);
     if (!clientUserId || !clientEmail || !inviteToken) {
       throw new PortalError(400, "An invitation link is required.", "LINK_INVALID");
@@ -85,6 +86,7 @@ export default class ClientSignInController {
       sessionEmail: clientEmail,
       inviteToken,
       session: clientSession ?? null,
+      claims: clientTokenClaims,
       userAgent: req.headers["user-agent"],
     });
     ok(res, joined, "Invitation accepted");
@@ -120,7 +122,7 @@ export default class ClientSignInController {
   static endAllSessions = portalHandler("Failed to sign your devices out", async (req, res) => {
     const { clientUserId, clientSession } = signedIn(req);
     assertEmailCodeSession(clientSession?.authMethod);
-    await endAllSessions(db, clientUserId);
+    await withTransaction(tx => endAllSessions(tx, clientUserId));
     disconnectClientLoginSockets(IO.getInstance(), clientUserId);
     ok(res, null, "Signed out everywhere");
   });

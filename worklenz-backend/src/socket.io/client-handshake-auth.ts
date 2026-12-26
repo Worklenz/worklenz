@@ -25,7 +25,6 @@ export async function verifyClientHandshakeToken(token: unknown): Promise<Client
   if (!payload?.clientId || !payload.organizationId || !payload.clientUserId) return null;
 
   // Database failures are not credential failures: they propagate so the caller can log them.
-  // (TokenService.hasOrganizationAccess swallows them and returns false, so query directly.)
   const access = await db.query(
     "SELECT 1 FROM client_user_organizations WHERE client_user_id = $1 AND team_id = $2 LIMIT 1",
     [payload.clientUserId, payload.organizationId]
