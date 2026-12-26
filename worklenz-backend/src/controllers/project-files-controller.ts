@@ -17,7 +17,7 @@ import {
   objectExists,
   uploadBuffer,
 } from "../shared/storage";
-import { getStorageUrl } from "../shared/constants";
+import { PORTAL_LINK_SECONDS, signPortalFile } from "../shared/private-portal-files";
 import {
   getAllReplacementObjectKeys,
   getReplacementObjectKey,
@@ -157,7 +157,8 @@ export default class ProjectFilesController extends WorklenzControllerBase {
         new ServerResponse(true, {
           ...data,
           uploaded_by: uploadedBy,
-          url: uploadUrl || `${getStorageUrl()}/${storageKey}`,
+          // Expires. Later links come from the download route. Null, never an error, when none can be made.
+          url: await signPortalFile(storageKey, data.name, PORTAL_LINK_SECONDS.staff),
         }),
       );
     } catch (error) {
