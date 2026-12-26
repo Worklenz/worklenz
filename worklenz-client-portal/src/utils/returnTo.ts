@@ -13,6 +13,9 @@ export const isSafeReturnPath = (path: string | null | undefined): path is strin
 export const saveReturnTo = (path: string): void => {
   if (!isSafeReturnPath(path)) return;
   try {
+    if (sessionStorage.getItem(KEY) !== path) {
+      sessionStorage.removeItem(RETURN_ORG_KEY);
+    }
     sessionStorage.setItem(KEY, path);
   } catch {
     // sessionStorage unavailable: sign-in falls back to the dashboard

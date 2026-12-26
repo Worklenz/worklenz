@@ -34,6 +34,7 @@ export interface LinkInspectResponse {
   status: 'ready' | 'sign_in_required' | 'expired';
   firstName?: string;
   workspaceName?: string;
+  organizationId?: string;
   targetType?: LinkTargetType | null;
   targetId?: string | null;
   targetProjectId?: string | null;

@@ -23,6 +23,7 @@ import {
   EmptyState,
   ListToolbar,
   LockedNote,
+  MobileSortSelect,
   PageHeader,
   ProjectName,
   QueryState,
@@ -33,10 +34,11 @@ import {
   clickableRow,
   tableBodyHeight,
   withHeaderMinWidth,
+  sortPair,
   useColumnVisibility,
   useLocalPaging,
 } from '@/components/v2';
-import type { ColumnField, FilterGroup, RowAction } from '@/components/v2';
+import type { ColumnField, FilterGroup, MobileSortOption, RowAction } from '@/components/v2';
 import type { ClientChangeRequestV2 } from '@/types/v2';
 import { NewChangeRequestModal } from '@/components/v2/NewChangeRequestModal';
 import { decodeHtmlEntities } from '@/utils/html-entities';
@@ -260,6 +262,20 @@ const ChangeRequestList: React.FC<{ openId?: string }> = ({ openId }) => {
     filterGroup('project', t('changeRequests.project', { defaultValue: 'Project' }), projectOptions, projectFilter, setProjectFilter),
   ];
 
+  const mobileSortOptions: MobileSortOption[] = [
+    ...sortPair(t, 'cr_no', t('changeRequests.crNo', { defaultValue: 'ID' })),
+    ...sortPair(t, 'request', t('changeRequests.request', { defaultValue: 'Request' })),
+    ...sortPair(t, 'requester', t('changeRequests.requester', { defaultValue: 'Requested by' })),
+    ...sortPair(t, 'project', t('changeRequests.project', { defaultValue: 'Project' })),
+    ...sortPair(t, 'priority', t('changeRequests.priority', { defaultValue: 'Priority' }), 'num'),
+    ...sortPair(t, 'submitted', t('changeRequests.requestDate', { defaultValue: 'Request date' }), 'date'),
+    ...sortPair(t, 'estimate_hours', t('changeRequests.estimateHours', { defaultValue: 'Est. hours' }), 'num'),
+    ...sortPair(t, 'estimate_cost', t('changeRequests.estimateCost', { defaultValue: 'Est. cost' }), 'num'),
+    ...sortPair(t, 'updated_on', t('changeRequests.updatedOn', { defaultValue: 'Last updated' }), 'date'),
+    ...sortPair(t, 'closed_on', t('changeRequests.closedOn', { defaultValue: 'Closed on' }), 'date'),
+    ...sortPair(t, 'status', t('changeRequests.status', { defaultValue: 'Status' })),
+  ];
+
   const clearFilters = () => {
     setStatusFilter([]);
     setPriorityFilter([]);
@@ -331,6 +347,7 @@ const ChangeRequestList: React.FC<{ openId?: string }> = ({ openId }) => {
             />
             {isMobile ? (
               <Flex vertical gap={10}>
+                <MobileSortSelect sorting={sorting} options={mobileSortOptions} onResetPage={paging.resetPage} />
                 {paging.pageRows.length === 0 ? (
                   <EmptyState title={t('changeRequests.noMatches', { defaultValue: 'No change requests match your search or filters.' })} />
                 ) : (

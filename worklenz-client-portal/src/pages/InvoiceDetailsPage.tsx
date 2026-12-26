@@ -153,6 +153,7 @@ const InvoiceDetailsPage: React.FC = () => {
   };
 
   const handleSubmitPaymentProof = async () => {
+    if (paymentFileNeedsReattach) return;
     try {
       setIsSubmittingPayment(true);
 
@@ -407,6 +408,7 @@ const InvoiceDetailsPage: React.FC = () => {
           setIsPaymentModalVisible(false);
         }}
         onOk={handleSubmitPaymentProof}
+        okButtonProps={{ disabled: paymentFileNeedsReattach }}
         confirmLoading={isSubmittingPayment}
         width={600}
       >
@@ -437,6 +439,13 @@ const InvoiceDetailsPage: React.FC = () => {
                 message={t("invoices.reattachPaymentProof", {
                   defaultValue: "Please attach your payment proof file again before submitting.",
                 })}
+                action={
+                  <Button size="small" onClick={() => setPaymentFileNeedsReattach(false)}>
+                    {t("invoices.continueWithoutFile", {
+                      defaultValue: "Continue without a file",
+                    })}
+                  </Button>
+                }
               />
             )}
             <Upload

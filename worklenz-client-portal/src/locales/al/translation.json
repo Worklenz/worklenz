@@ -170,7 +170,15 @@
     "cancel": "Anulo",
     "view": "Shiko",
     "delete": "Fshi",
-    "retry": "Provo përsëri"
+    "retry": "Provo përsëri",
+    "sort": {
+      "asc": "{{field}} (A–Z)",
+      "desc": "{{field}} (Z–A)",
+      "dateAsc": "{{field}} (më e vjetra e para)",
+      "dateDesc": "{{field}} (më e reja e para)",
+      "numAsc": "{{field}} (nga e ulëta te e larta)",
+      "numDesc": "{{field}} (nga e larta te e ulëta)"
+    }
   },
   "fileUploader": {
     "uploadFiles": "Ngarko skedarë",
@@ -304,6 +312,9 @@
     "roleBanner": "Si {{role}} mund t'i shikoni miratimet, por nuk keni leje t'i vendosni."
   },
   "signIn": {
+    "checkFailedTitle": "Portali juaj nuk u ngarkua dot",
+    "checkFailedDescription": "Duket se ka një problem me lidhjen ose serverin. Ju lutemi provoni përsëri.",
+    "signInAgain": "Hyni përsëri",
     "sessionEndedBanner": "Sesioni juaj përfundoi. Hyni përsëri për të vazhduar."
   },
   "account": {
@@ -316,7 +327,8 @@
     "downloadInvoice": "Shkarko faturën",
     "errorLoadingDetails": "Ngarkimi i detajeve të faturës dështoi",
     "errorLoadingDetailsDescription": "Ngarkimi i detajeve të faturës dështoi. Ju lutemi provoni përsëri më vonë.",
-    "reattachPaymentProof": "Ju lutemi bashkëngjisni përsëri skedarin e provës së pagesës përpara se ta dërgoni."
+    "reattachPaymentProof": "Ju lutemi bashkëngjisni përsëri skedarin e provës së pagesës përpara se ta dërgoni.",
+    "continueWithoutFile": "Vazhdo pa skedar"
   },
   "goLink": {
     "loading": "Duke kontrolluar lidhjen tuaj...",

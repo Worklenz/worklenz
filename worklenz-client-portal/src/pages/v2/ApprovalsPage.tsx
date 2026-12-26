@@ -11,6 +11,7 @@ import {
   DueTag,
   EmptyState,
   ListToolbar,
+  MobileSortSelect,
   PageHeader,
   ProjectName,
   QueryState,
@@ -20,11 +21,12 @@ import {
   clickableRow,
   tableBodyHeight,
   withHeaderMinWidth,
+  sortPair,
   useColumnVisibility,
   useLocalPaging,
   useRoleLabel,
 } from '@/components/v2';
-import type { ColumnField, FilterGroup, RowAction } from '@/components/v2';
+import type { ColumnField, FilterGroup, MobileSortOption, RowAction } from '@/components/v2';
 import type { ClientApprovalV2 } from '@/types/v2';
 import PillToggle from '@/components/PillToggle';
 import { PORTAL_CONTROL_HEIGHT } from '@/config/theme.config';
@@ -325,6 +327,28 @@ const ApprovalsList: React.FC<{ openId?: string }> = ({ openId }) => {
     paging.resetPage();
   };
 
+  const mobileSortOptions: MobileSortOption[] = [
+    ...sortPair(t, 'ref_no', t('approvals.refNo', { defaultValue: 'ID' })),
+    ...sortPair(t, 'approval', t('approvals.approval', { defaultValue: 'Approval' })),
+    ...sortPair(t, 'revision', t('approvals.revisionColumn', { defaultValue: 'Revision' }), 'num'),
+    ...sortPair(t, 'project', t('approvals.project', { defaultValue: 'Project' })),
+    ...sortPair(t, 'linked', t('approvals.linkedItem', { defaultValue: 'Linked item' })),
+    ...sortPair(t, 'linked_type', t('approvals.linkedType', { defaultValue: 'Item type' })),
+    ...sortPair(t, 'linked_version', t('approvals.linkedVersion', { defaultValue: 'Version' }), 'num'),
+    ...(showDue ? sortPair(t, 'due', t('approvals.due', { defaultValue: 'Due' }), 'date') : []),
+    ...(showDecision
+      ? [
+          ...sortPair(t, 'decided_by', t('approvals.decidedBy', { defaultValue: 'Approved / rejected by' })),
+          ...sortPair(t, 'decided_on', t('approvals.decidedOn', { defaultValue: 'Approved / rejected on' }), 'date'),
+        ]
+      : []),
+    ...sortPair(t, 'requested_on', t('approvals.requestedOn', { defaultValue: 'Request date' }), 'date'),
+    ...sortPair(t, 'requested_by', t('approvals.requestedByColumn', { defaultValue: 'Requested by' })),
+    ...sortPair(t, 'approver', t('approvals.requestedFrom', { defaultValue: 'Requested from' })),
+    ...sortPair(t, 'updated_on', t('approvals.updatedOn', { defaultValue: 'Last updated' }), 'date'),
+    ...sortPair(t, 'status', t('approvals.status', { defaultValue: 'Status' })),
+  ];
+
   const changeTab = (key: ApprovalView) => {
     setTab(key);
     setStatusFilter([]);
@@ -389,6 +413,7 @@ const ApprovalsList: React.FC<{ openId?: string }> = ({ openId }) => {
           />
         ) : isMobile ? (
           <Flex vertical gap={10}>
+            <MobileSortSelect sorting={sorting} options={mobileSortOptions} onResetPage={paging.resetPage} />
             {paging.pageRows.length === 0 ? (
               <EmptyState
                 title={

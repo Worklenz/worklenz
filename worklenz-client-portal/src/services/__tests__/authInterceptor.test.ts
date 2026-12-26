@@ -142,4 +142,60 @@ describe('axios auth interceptor & session policy', () => {
     expect(store.getState().auth.isAuthenticated).toBe(false);
     expect(TokenManager.getToken()).toBeNull();
   });
+
+  it('does not clear a newer token when a stale logout request finishes or returns SESSION_ENDED', async () => {
+    const newExpiry = new Date(Date.now() + 30 * 86_400_000).toISOString();
+    let rejectLogout!: (err: unknown) => void;
+    let markStarted!: () => void;
+    const started = new Promise<void>(res => { markStarted = res; });
+    getAxiosInstance().defaults.adapter = (config) => {
+      if (config.url === '/auth/logout') {
+        markStarted();
+        return new Promise((_, reject) => {
+          rejectLogout = reject;
+        });
+      }
+      throw new Error('Unexpected call');
+    };
+
+    const logoutPromise = clientPortalAPI.logout();
+    await started;
+    // Simulate a new session starting before the old logout completes.
+    clientPortalAPI.setToken('new-session-token');
+    TokenManager.setToken('new-session-token', newExpiry);
+
+    rejectLogout({
+      response: { status: 401, data: { done: false, body: { code: 'SESSION_ENDED' }, message: 'Session ended' } },
+      config: { url: '/auth/logout', headers: { 'x-client-token': 'valid-token' } },
+    });
+    await logoutPromise;
+
+    expect(clientPortalAPI.getToken()).toBe('new-session-token');
+    expect(TokenManager.getToken()).toBe('new-session-token');
+    expect(TokenManager.getTokenExpiry()).toBe(newExpiry);
+  });
+
+  it('raises STEP_UP_REQUIRED and does not refresh when uploadFile gets 403 STEP_UP_REQUIRED', async () => {
+    const stepUpListener = vi.fn();
+    window.addEventListener(STEP_UP_REQUIRED_EVENT, stepUpListener);
+    const urls: string[] = [];
+
+    getAxiosInstance().defaults.adapter = async (config) => {
+      urls.push(config.url ?? '');
+      const response: AxiosResponse = {
+        data: { done: false, body: { code: 'STEP_UP_REQUIRED' }, message: 'Step up' },
+        status: 403,
+        statusText: 'Forbidden',
+        headers: {},
+        config,
+      };
+      throw Object.assign(new Error('403'), { response, config });
+    };
+
+    const file = new File(['proof'], 'receipt.pdf', { type: 'application/pdf' });
+    await expect(clientPortalAPI.uploadFile(file, 'payment_proof')).rejects.toBeTruthy();
+    expect(urls).toEqual(['/upload']);
+    expect(stepUpListener).toHaveBeenCalledTimes(1);
+    window.removeEventListener(STEP_UP_REQUIRED_EVENT, stepUpListener);
+  });
 });

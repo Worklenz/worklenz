@@ -35,6 +35,7 @@ export const DEFAULT_SCENARIO: MockScenario = {
   teamId: 'org-brandbase',
   multiTeam: true,
   authMethod: 'otp',
+  sessionEnded: false,
   invoicesVisible: false,
   brandingSet: true,
   adminsCanInvite: false,

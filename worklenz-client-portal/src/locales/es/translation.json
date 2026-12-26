@@ -242,7 +242,8 @@
     "downloadInvoice": "Descargar factura",
     "errorLoadingDetails": "No se pudieron cargar los detalles de la factura",
     "errorLoadingDetailsDescription": "No se pudieron cargar los detalles de la factura. Inténtalo de nuevo más tarde.",
-    "reattachPaymentProof": "Vuelve a adjuntar el comprobante de pago antes de enviarlo."
+    "reattachPaymentProof": "Vuelve a adjuntar el comprobante de pago antes de enviarlo.",
+    "continueWithoutFile": "Continuar sin archivo"
   },
   "chats": {
     "title": "Chats",
@@ -316,7 +317,15 @@
     "confirm": "Confirmar",
     "yes": "Sí",
     "no": "No",
-    "retry": "Reintentar"
+    "retry": "Reintentar",
+    "sort": {
+      "asc": "{{field}} (A–Z)",
+      "desc": "{{field}} (Z–A)",
+      "dateAsc": "{{field}} (más antiguos primero)",
+      "dateDesc": "{{field}} (más recientes primero)",
+      "numAsc": "{{field}} (de menor a mayor)",
+      "numDesc": "{{field}} (de mayor a menor)"
+    }
   },
   "fileUploader": {
     "uploadFiles": "Subir archivos",
@@ -431,6 +440,9 @@
     "roleBanner": "Como {{role}}, puedes ver las aprobaciones, pero no tienes permiso para decidirlas."
   },
   "signIn": {
+    "checkFailedTitle": "No pudimos cargar su portal",
+    "checkFailedDescription": "Parece un problema de conexión o del servidor. Inténtelo de nuevo.",
+    "signInAgain": "Iniciar sesión de nuevo",
     "sessionEndedBanner": "Tu sesión ha finalizado. Inicia sesión de nuevo para continuar."
   },
   "account": {

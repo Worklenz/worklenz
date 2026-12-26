@@ -242,7 +242,8 @@
     "downloadInvoice": "Pobierz fakturę",
     "errorLoadingDetails": "Nie udało się załadować szczegółów faktury",
     "errorLoadingDetailsDescription": "Nie udało się załadować szczegółów faktury. Spróbuj ponownie później.",
-    "reattachPaymentProof": "Załącz ponownie plik z potwierdzeniem płatności przed wysłaniem."
+    "reattachPaymentProof": "Załącz ponownie plik z potwierdzeniem płatności przed wysłaniem.",
+    "continueWithoutFile": "Kontynuuj bez pliku"
   },
   "chats": {
     "title": "Czaty",
@@ -316,7 +317,15 @@
     "confirm": "Potwierdź",
     "yes": "Tak",
     "no": "Nie",
-    "retry": "Spróbuj ponownie"
+    "retry": "Spróbuj ponownie",
+    "sort": {
+      "asc": "{{field}} (A–Z)",
+      "desc": "{{field}} (Z–A)",
+      "dateAsc": "{{field}} (od najstarszych)",
+      "dateDesc": "{{field}} (od najnowszych)",
+      "numAsc": "{{field}} (rosnąco)",
+      "numDesc": "{{field}} (malejąco)"
+    }
   },
   "fileUploader": {
     "uploadFiles": "Prześlij pliki",
@@ -458,6 +467,9 @@
     "roleBanner": "Jako {{role}} możesz przeglądać akceptacje, ale nie masz uprawnień do ich podejmowania."
   },
   "signIn": {
+    "checkFailedTitle": "Nie udało się wczytać portalu",
+    "checkFailedDescription": "Wygląda na problem z połączeniem lub serwerem. Spróbuj ponownie.",
+    "signInAgain": "Zaloguj się ponownie",
     "sessionEndedBanner": "Twoja sesja została zakończona. Zaloguj się ponownie, aby kontynuować."
   },
   "account": {

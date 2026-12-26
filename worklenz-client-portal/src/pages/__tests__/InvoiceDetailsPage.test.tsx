@@ -185,4 +185,50 @@ describe('InvoiceDetailsPage payment draft across step-up', () => {
     await store.dispatch(logoutUser());
     expect(sessionStorage.getItem('clientPortalPaymentDraft')).toBeNull();
   });
+
+  it('disables submitting while paymentFileNeedsReattach is true and lets the user continue without a file', async () => {
+    api.payInvoice.mockResolvedValueOnce({ done: true, body: null });
+    savePaymentDraft({ invoiceId: 'inv-1', userId: 'u-alex', notes: 'Paid via wire', hadFile: true });
+    renderInvoice('u-alex', 'inv-1');
+
+    expect(await screen.findByDisplayValue('Paid via wire')).toBeInTheDocument();
+    const okButton = screen.getByRole('button', { name: 'OK' });
+    expect(okButton).toBeDisabled();
+    expect(api.payInvoice).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Continue without a file' }));
+    expect(screen.queryByText('Please attach your payment proof file again before submitting.')).not.toBeInTheDocument();
+    expect(okButton).toBeEnabled();
+
+    await userEvent.click(okButton);
+    await waitFor(() => expect(api.payInvoice).toHaveBeenCalledWith('inv-1', { notes: 'Paid via wire', transactionId: '' }));
+  });
+
+  it('saves the draft without calling payInvoice or showing an error toast when uploadFile gets 403 STEP_UP_REQUIRED', async () => {
+    api.uploadFile.mockRejectedValueOnce({
+      response: { status: 403, data: { body: { code: 'STEP_UP_REQUIRED' } } },
+    });
+    const errorToastSpy = vi.spyOn((await import('@/shared/antd-imports')).message, 'error');
+
+    renderInvoice('u-alex', 'inv-1');
+
+    await userEvent.click(await screen.findByRole('button', { name: /Submit Payment Proof/i }));
+    const notesBox = await screen.findByPlaceholderText(/Add transaction reference/i);
+    await userEvent.type(notesBox, 'Wire ref #4455');
+
+    const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
+    await userEvent.upload(fileInput, new File(['pdf'], 'receipt.pdf', { type: 'application/pdf' }));
+    await userEvent.click(screen.getByRole('button', { name: 'OK' }));
+
+    await waitFor(() => expect(api.uploadFile).toHaveBeenCalledTimes(1));
+    expect(api.payInvoice).not.toHaveBeenCalled();
+    expect(errorToastSpy).not.toHaveBeenCalled();
+    expect(JSON.parse(sessionStorage.getItem('clientPortalPaymentDraft') || '{}')).toEqual({
+      invoiceId: 'inv-1',
+      userId: 'u-alex',
+      notes: 'Wire ref #4455',
+      hadFile: true,
+    });
+    errorToastSpy.mockRestore();
+  });
 });

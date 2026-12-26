@@ -6,7 +6,6 @@ import {
   MessageOutlined,
   PaperClipOutlined,
   Progress,
-  Select,
   Table,
   Tag,
   TeamOutlined,
@@ -23,6 +22,7 @@ import { useResponsive } from '@/hooks/useResponsive';
 import {
   EmptyState,
   ListToolbar,
+  MobileSortSelect,
   PageHeader,
   ProjectName,
   QueryState,
@@ -32,11 +32,12 @@ import {
   clickableRow,
   tableBodyHeight,
   withHeaderMinWidth,
+  sortPair,
   useColumnVisibility,
   useDebouncedValue,
   usePortalSort,
 } from '@/components/v2';
-import type { ColumnField, FilterGroup, RowAction } from '@/components/v2';
+import type { ColumnField, FilterGroup, MobileSortOption, RowAction } from '@/components/v2';
 import type { ClientProjectV2, ProjectStatus } from '@/types/v2';
 import { toModalTab, type ProjectModalIntent, type ProjectModalTab } from '@/utils/targets';
 import { decodeHtmlEntities } from '@/utils/html-entities';
@@ -257,14 +258,14 @@ export const ProjectsPage: React.FC = () => {
   };
 
   const isEmpty = query.isSuccess && total === 0 && !isFiltered;
-  const sortValue = sorting.sort && sorting.order ? `${sorting.sort}:${sorting.order}` : 'default';
-  const sortLabel = t('projects.sort.label', { defaultValue: 'Sort by' });
-  const mobileSortOptions = [
-    { value: 'default', label: t('projects.sort.default', { defaultValue: 'Default order' }) },
+  const mobileSortOptions: MobileSortOption[] = [
     { value: 'name:asc', label: t('projects.sort.nameAsc', { defaultValue: 'Name (A–Z)' }) },
     { value: 'name:desc', label: t('projects.sort.nameDesc', { defaultValue: 'Name (Z–A)' }) },
     { value: 'status:asc', label: t('projects.sort.statusAsc', { defaultValue: 'Status (A–Z)' }) },
     { value: 'status:desc', label: t('projects.sort.statusDesc', { defaultValue: 'Status (Z–A)' }) },
+    ...sortPair(t, 'phase', t('projects.phase', { defaultValue: 'Phase' })),
+    ...sortPair(t, 'progress', t('projects.progress', { defaultValue: 'Progress' }), 'num'),
+    ...sortPair(t, 'expected_completion', t('projects.expectedCompletion', { defaultValue: 'Expected completion' }), 'date'),
   ];
 
   return (
@@ -298,26 +299,7 @@ export const ProjectsPage: React.FC = () => {
             />
             {isMobile ? (
               <Flex vertical gap={10}>
-                <Flex align="center" gap={8}>
-                  <Typography.Text type="secondary" style={{ fontSize: 13, flexShrink: 0 }}>
-                    {sortLabel}
-                  </Typography.Text>
-                  <Select
-                    value={sortValue}
-                    aria-label={sortLabel}
-                    style={{ flex: 1, minWidth: 160 }}
-                    options={mobileSortOptions}
-                    onChange={value => {
-                      if (value === 'default') {
-                        sorting.applySorter({});
-                      } else {
-                        const [columnKey, dir] = value.split(':');
-                        sorting.applySorter({ columnKey, order: dir === 'desc' ? 'descend' : 'ascend' });
-                      }
-                      resetPage();
-                    }}
-                  />
-                </Flex>
+                <MobileSortSelect sorting={sorting} options={mobileSortOptions} onResetPage={resetPage} />
                 {projects.length === 0 ? (
                   <EmptyState title={t('projects.noMatches', { defaultValue: 'No projects match your search or filters.' })} />
                 ) : (

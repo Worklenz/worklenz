@@ -9,9 +9,9 @@ import { ConfigProvider } from 'antd';
 import { I18nextProvider } from 'react-i18next';
 import i18next from 'i18next';
 import { clientPortalApi } from '@/store/api';
-import authReducer from '@/store/slices/authSlice';
+import authReducer, { initializeAuth, logoutUser } from '@/store/slices/authSlice';
 import uiReducer from '@/store/slices/uiSlice';
-import { peekReturnTo } from '@/utils/returnTo';
+import { peekReturnOrganization, peekReturnTo } from '@/utils/returnTo';
 import { LocationProbe } from '@/test/LocationProbe';
 
 const api = vi.hoisted(() => ({
@@ -25,7 +25,6 @@ const api = vi.hoisted(() => ({
 
 vi.mock('@/services/api', () => ({ default: api, clientPortalAPI: api }));
 
-import { initializeAuth } from '@/store/slices/authSlice';
 import GoLinkPage from '../GoLinkPage';
 
 const i18n = i18next.createInstance();
@@ -184,7 +183,31 @@ describe('GoLinkPage', () => {
     expect(screen.getByTestId('location').textContent).toBe('/projects/p1/discussions?thread=th9');
   });
 
-  it('handles sign_in_required by saving the target and going to sign-in', async () => {
+  it('handles sign_in_required by saving the target and organization and going to sign-in', async () => {
+    api.inspectLink.mockResolvedValue({
+      done: true,
+      body: {
+        status: 'sign_in_required',
+        firstName: 'Taylor',
+        workspaceName: 'Ceydigital',
+        organizationId: 'org-northwind',
+        targetType: 'change_request',
+        targetId: 'cr7',
+        targetProjectId: 'p1',
+      },
+    });
+
+    renderGo();
+    expect(await screen.findByText('One-time code needed')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in with email code' }));
+    expect(await screen.findByText('sign-in')).toBeInTheDocument();
+    expect(peekReturnTo()).toBe('/change-requests/cr7');
+    expect(peekReturnOrganization()).toBe('org-northwind');
+  });
+
+  it('clears a stale saved organization when inspectLink omits organizationId', async () => {
+    sessionStorage.setItem('clientPortalReturnTo', '/invoices/old');
+    sessionStorage.setItem('clientPortalReturnOrganizationId', 'org-stale');
     api.inspectLink.mockResolvedValue({
       done: true,
       body: {
@@ -202,6 +225,7 @@ describe('GoLinkPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Sign in with email code' }));
     expect(await screen.findByText('sign-in')).toBeInTheDocument();
     expect(peekReturnTo()).toBe('/change-requests/cr7');
+    expect(peekReturnOrganization()).toBeNull();
   });
 
   it('handles expired links and clears returnTo', async () => {
@@ -383,5 +407,58 @@ describe('GoLinkPage', () => {
     expect(store.getState().auth.token).toBe('new-b-token');
     expect(store.getState().auth.user?.id).toBe('u-ben');
     expect(store.getState().auth.isLoading).toBe(false);
+  });
+
+  it('keeps the new session when Continue consumes a link while an older logoutUser is pending', async () => {
+    let resolveLogout!: () => void;
+    api.logout.mockImplementationOnce(
+      () => new Promise<void>(res => { resolveLogout = res; })
+    );
+    api.inspectLink.mockResolvedValueOnce({
+      done: true,
+      body: {
+        status: 'ready',
+        firstName: 'Ben',
+        workspaceName: 'Studio B',
+        organizationId: 'org-b',
+        targetType: 'approval',
+        targetId: 'ap-b',
+        targetProjectId: 'p1',
+      },
+    });
+    api.consumeLink.mockResolvedValueOnce({
+      done: true,
+      body: {
+        token: 'new-b-token',
+        expiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString(),
+        user: {
+          id: 'u-ben',
+          email: 'ben@example.com',
+          name: 'Ben',
+          organizationId: 'org-b',
+          permissions: [],
+          role: 'member',
+          authMethod: 'link',
+        },
+        targetType: 'approval',
+        targetId: 'ap-b',
+        targetProjectId: 'p1',
+      },
+    });
+
+    const { store } = renderGo({ authenticated: true });
+    const logoutPromise = store.dispatch(logoutUser());
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Continue as Ben' }));
+    expect(await screen.findByText('approval destination')).toBeInTheDocument();
+
+    resolveLogout();
+    await logoutPromise;
+
+    expect(store.getState().auth.isAuthenticated).toBe(true);
+    expect(store.getState().auth.token).toBe('new-b-token');
+    expect(store.getState().auth.user?.id).toBe('u-ben');
+    expect(store.getState().auth.isLoading).toBe(false);
+    expect(localStorage.getItem('clientToken')).toBe('new-b-token');
   });
 });

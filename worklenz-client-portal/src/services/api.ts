@@ -53,12 +53,17 @@ class ClientPortalAPI {
         const isAuthEndpoint = url.includes('/auth/otp/') || url.includes('/auth/link/');
         const isRefreshEndpoint = url.includes('/auth/refresh');
         const isLogoutEndpoint = url.includes('/auth/logout');
+        const sentToken =
+          typeof originalRequest.headers?.get === 'function'
+            ? (originalRequest.headers.get('x-client-token') as string | undefined)
+            : (originalRequest.headers?.['x-client-token'] as string | undefined);
+        const isStaleLogout = isLogoutEndpoint && (sentToken ?? null) !== this.getToken();
         const status: number | undefined = error.response?.status;
         const data = error.response?.data;
 
         // Ended server session: return to sign-in with a neutral notice (not access-removed, no refresh).
         if (!isAuthEndpoint && isSessionEndedResponse(status, data)) {
-          this.clearToken();
+          if (!isStaleLogout) this.clearToken();
           if (!isLogoutEndpoint) signalSessionEnded();
           return Promise.reject(error);
         }
@@ -85,7 +90,7 @@ class ClientPortalAPI {
         // Refreshing the token cannot help, so end the session now and say why. A logout that is itself
         // refused is the same answer to the same session: there is nothing left to tell anyone.
         if (!isAuthEndpoint && (isAccessRevokedBody(data) || isDeactivated)) {
-          this.clearToken();
+          if (!isStaleLogout) this.clearToken();
           if (!isLogoutEndpoint) signalAccessRemoved(getAccessRemovedReason(data));
           return Promise.reject(error);
         }
@@ -212,13 +217,19 @@ class ClientPortalAPI {
   }
 
   async logout(): Promise<void> {
+    const startedToken = this.getToken();
     try {
       await this.api.post('/auth/logout');
     } catch (error) {
       // Ignore errors during logout
       console.warn('Logout request failed:', error);
     } finally {
-      this.clearToken();
+      const storedToken = localStorage.getItem('clientToken');
+      if (this.clientToken === startedToken && storedToken === startedToken) {
+        this.clearToken();
+      } else if (this.clientToken === startedToken && storedToken === null) {
+        this.clientToken = null;
+      }
     }
   }
 

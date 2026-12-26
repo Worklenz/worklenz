@@ -216,4 +216,68 @@ describe('Mobile card field visibility', () => {
       localStorage.clear();
     }
   });
+
+  it('sorts ApprovalsPage mobile cards via the shared mobile sort selector and switches tab-specific options', async () => {
+    setWidth(390);
+    try {
+      renderPortal(<ApprovalsPage />, { path: '/approvals', route: '/approvals' });
+      await screen.findByText('Approve homepage wireframe v3');
+
+      const cardTitles = () =>
+        Array.from(document.querySelectorAll('button.portal-brand-hover .ant-typography strong, button.portal-brand-hover strong')).map(
+          el => el.textContent
+        );
+
+      const sortSelect = screen.getByRole('combobox', { name: 'Sort by' });
+      await userEvent.click(sortSelect);
+      expect(await screen.findByTitle('Due (oldest first)')).toBeInTheDocument();
+      await userEvent.keyboard('{Escape}');
+
+      await userEvent.click(screen.getByRole('radio', { name: /All/ }));
+      await userEvent.click(sortSelect);
+      await userEvent.click(await screen.findByTitle('Approval (Z–A)'));
+      const desc = cardTitles();
+      expect(desc.length).toBeGreaterThan(1);
+      expect(desc).toEqual([...desc].sort((a, b) => (b ?? '').localeCompare(a ?? '')));
+
+      await userEvent.click(sortSelect);
+      await userEvent.click(await screen.findByTitle('Approval (A–Z)'));
+      const asc = cardTitles();
+      expect(asc).toEqual([...asc].sort((a, b) => (a ?? '').localeCompare(b ?? '')));
+
+      await userEvent.click(screen.getByRole('radio', { name: /Completed/ }));
+      await userEvent.click(sortSelect);
+      expect(await screen.findByTitle('Approved / rejected by (A–Z)')).toBeInTheDocument();
+      expect(screen.queryByTitle('Due (oldest first)')).not.toBeInTheDocument();
+    } finally {
+      setWidth(originalWidth);
+      localStorage.clear();
+    }
+  });
+
+  it('sorts ChangeRequestsPage mobile cards via the shared mobile sort selector', async () => {
+    setWidth(390);
+    try {
+      renderPortal(<ChangeRequestsPage />, { path: '/change-requests', route: '/change-requests' });
+      await screen.findByText('Add a cookie consent banner');
+
+      const cardTitles = () =>
+        Array.from(document.querySelectorAll('button.portal-brand-hover strong')).map(el => el.textContent);
+
+      const sortSelect = screen.getByRole('combobox', { name: 'Sort by' });
+      await userEvent.click(sortSelect);
+      await userEvent.click(await screen.findByTitle('Request (Z–A)'));
+      const desc = cardTitles();
+      expect(desc.length).toBeGreaterThan(1);
+      expect(desc).toEqual([...desc].sort((a, b) => (b ?? '').localeCompare(a ?? '')));
+
+      await userEvent.click(sortSelect);
+      await userEvent.click(await screen.findByTitle('Request (A–Z)'));
+      const asc = cardTitles();
+      expect(asc).toEqual([...asc].sort((a, b) => (a ?? '').localeCompare(b ?? '')));
+    } finally {
+      setWidth(originalWidth);
+      localStorage.clear();
+    }
+  });
 });

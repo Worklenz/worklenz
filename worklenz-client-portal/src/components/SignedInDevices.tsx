@@ -88,7 +88,7 @@ export const SignedInDevices: React.FC = () => {
       // Let the button drop below the title on a phone instead of cutting the title off.
       styles={{ header: { paddingBlock: 8 }, title: { whiteSpace: 'normal' } }}
       extra={
-        sessions.length > 0 && (
+        !isLoading && !isError && (
           <Popconfirm
             title={t('devices.confirmAllTitle', { defaultValue: 'Sign out all devices?' })}
             description={t('devices.confirmAllDescription', {

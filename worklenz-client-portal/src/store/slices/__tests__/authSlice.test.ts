@@ -4,6 +4,7 @@ import { clientPortalAPI } from '@/services/api';
 import authReducer, {
   fetchCurrentUser,
   initializeAuth,
+  logoutUser,
   refreshToken,
   setAuthSession,
   switchOrganization,
@@ -113,6 +114,39 @@ describe('authSlice session ownership guards', () => {
     expect(store.getState().auth.isLoading).toBe(false);
     expect(store.getState().auth.user).toBeNull();
     expect(localStorage.getItem('clientToken')).toBe('token-external');
+  });
+
+  it.each([
+    ['a server error', { response: { status: 503 } }],
+    ['a rate limit', { response: { status: 429 } }],
+    ['a network failure', new Error('Network Error')],
+  ])('keeps the stored sign-in when the page-load check hits %s', async (_name, failure) => {
+    const store = configureStore({ reducer: { auth: authReducer } });
+    store.dispatch(setAuthSession({ user: userA, token: 'token-a', expiresAt: futureExpiry() }));
+    const check = vi.spyOn(clientPortalAPI, 'validateTokenForInit').mockRejectedValueOnce(failure);
+
+    await store.dispatch(initializeAuth());
+    expect(store.getState().auth.sessionCheckFailed).toBe(true);
+    expect(store.getState().auth.isLoading).toBe(false);
+    expect(store.getState().auth.token).toBe('token-a');
+    expect(TokenManager.getToken()).toBe('token-a');
+
+    check.mockResolvedValueOnce({ done: true, body: userA, message: null } as never);
+    await store.dispatch(initializeAuth());
+    expect(store.getState().auth.sessionCheckFailed).toBe(false);
+    expect(store.getState().auth.isAuthenticated).toBe(true);
+  });
+
+  it('clears the stored sign-in when the server refuses it on page load', async () => {
+    localStorage.setItem('clientToken', 'token-a');
+    localStorage.setItem('clientTokenExpiry', futureExpiry());
+    vi.spyOn(clientPortalAPI, 'validateTokenForInit').mockResolvedValue({ done: false, body: null, message: 'no' } as never);
+    const store = configureStore({ reducer: { auth: authReducer } });
+
+    await store.dispatch(initializeAuth());
+    expect(store.getState().auth.sessionCheckFailed).toBe(false);
+    expect(store.getState().auth.token).toBeNull();
+    expect(TokenManager.getToken()).toBeNull();
   });
 
   it('prevents a stale refreshToken success from mutating clientPortalAPI, TokenManager, or Redux state', async () => {
@@ -244,5 +278,53 @@ describe('authSlice session ownership guards', () => {
     expect(store.getState().auth.token).toBe('token-b');
     expect(store.getState().auth.currentOrganizationId).toBe('org-b');
     expect(localStorage.getItem('clientToken')).toBe('token-b');
+  });
+
+  it('ignores a stale logoutUser resolution and rejection after a new session starts', async () => {
+    const store = configureStore({ reducer: { auth: authReducer } });
+    store.dispatch(setAuthSession({ user: userA, token: 'token-a', expiresAt: futureExpiry() }));
+
+    const pendingResolve = createDeferred<void>();
+    vi.spyOn(clientPortalAPI, 'logout').mockReturnValueOnce(pendingResolve.promise);
+
+    const firstLogout = store.dispatch(logoutUser());
+    store.dispatch(setAuthSession({ user: userB, token: 'token-b', expiresAt: futureExpiry() }));
+    pendingResolve.resolve();
+    await firstLogout;
+
+    expect(store.getState().auth.isLoading).toBe(false);
+    expect(store.getState().auth.isAuthenticated).toBe(true);
+    expect(store.getState().auth.token).toBe('token-b');
+    expect(store.getState().auth.user?.id).toBe('u-b');
+    expect(TokenManager.getToken()).toBe('token-b');
+
+    const pendingReject = createDeferred<void>();
+    vi.spyOn(clientPortalAPI, 'logout').mockReturnValueOnce(pendingReject.promise);
+
+    const secondLogout = store.dispatch(logoutUser());
+    store.dispatch(setAuthSession({ user: userA, token: 'token-a-new', expiresAt: futureExpiry() }));
+    pendingReject.reject(new Error('Network down'));
+    await secondLogout;
+
+    expect(store.getState().auth.isLoading).toBe(false);
+    expect(store.getState().auth.isAuthenticated).toBe(true);
+    expect(store.getState().auth.token).toBe('token-a-new');
+    expect(store.getState().auth.user?.id).toBe('u-a');
+    expect(store.getState().auth.error).toBeNull();
+    expect(TokenManager.getToken()).toBe('token-a-new');
+  });
+
+  it('still clears state and TokenManager on a normal logoutUser failure', async () => {
+    const store = configureStore({ reducer: { auth: authReducer } });
+    store.dispatch(setAuthSession({ user: userA, token: 'token-a', expiresAt: futureExpiry() }));
+    vi.spyOn(clientPortalAPI, 'logout').mockRejectedValueOnce(new Error('Server down'));
+
+    await store.dispatch(logoutUser());
+
+    expect(store.getState().auth.isLoading).toBe(false);
+    expect(store.getState().auth.isAuthenticated).toBe(false);
+    expect(store.getState().auth.token).toBeNull();
+    expect(store.getState().auth.user).toBeNull();
+    expect(TokenManager.getToken()).toBeNull();
   });
 });

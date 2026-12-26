@@ -37,6 +37,7 @@ interface MockShareLink {
   userId: string;
   firstName: string;
   workspaceName: string;
+  organizationId?: string;
   targetType: LinkTargetType | null;
   targetId: string | null;
   targetProjectId: string | null;
@@ -383,7 +384,10 @@ route('POST', '/organizations/switch', ({ body }) => {
   return ok({ token: 'mock-client-token', organizationId: target.teamId, clientId: target.clientId, expiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString() });
 });
 
-route('POST', '/auth/logout', () => ok(null, 'Signed out'));
+route('POST', '/auth/logout', () => {
+  setScenario({ sessionEnded: true });
+  return ok(null, 'Signed out');
+});
 route('POST', '/auth/refresh', () =>
   ok({ token: 'mock-refreshed-token', expiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString() })
 );
@@ -399,11 +403,13 @@ route('DELETE', `/sessions/${ID}`, ({ params }) => {
   if (!target) return notFound('Session');
   if (isLinkSession() && !target.current) return stepUpRequired();
   state.sessions = state.sessions.filter(session => session.id !== params[0]);
+  if (target.current) setScenario({ sessionEnded: true });
   return ok(null, 'Session ended');
 });
 route('DELETE', '/sessions', () => {
   if (isLinkSession()) return stepUpRequired();
   state.sessions = [];
+  setScenario({ sessionEnded: true });
   return ok(null, 'All sessions ended');
 });
 
@@ -865,6 +871,7 @@ const handlePublicRoute = (method: string, path: string, body: Record<string, an
         status: 'sign_in_required',
         firstName: link.firstName,
         workspaceName: link.workspaceName,
+        organizationId: link.organizationId ?? getScenario().teamId,
         targetType: link.targetType,
         targetId: link.targetId,
         targetProjectId: link.targetProjectId,
@@ -874,6 +881,7 @@ const handlePublicRoute = (method: string, path: string, body: Record<string, an
       status: 'ready',
       firstName: link.firstName,
       workspaceName: link.workspaceName,
+      organizationId: link.organizationId ?? getScenario().teamId,
       targetType: link.targetType,
       targetId: link.targetId,
       targetProjectId: link.targetProjectId,
@@ -891,7 +899,7 @@ const handlePublicRoute = (method: string, path: string, body: Record<string, an
     }
     link.consumed = true;
     const person = state.users.find(u => u.id === link.userId) ?? state.users[0];
-    setScenario({ userId: person.id, authMethod: 'link' });
+    setScenario({ userId: person.id, authMethod: 'link', sessionEnded: false });
     return ok({
       token: `mock-link-token-${person.id}`,
       expiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString(),

@@ -242,7 +242,8 @@
     "downloadInvoice": "Télécharger la facture",
     "errorLoadingDetails": "Impossible de charger les détails de la facture",
     "errorLoadingDetailsDescription": "Impossible de charger les détails de la facture. Veuillez réessayer plus tard.",
-    "reattachPaymentProof": "Veuillez joindre à nouveau votre justificatif de paiement avant d’envoyer."
+    "reattachPaymentProof": "Veuillez joindre à nouveau votre justificatif de paiement avant d’envoyer.",
+    "continueWithoutFile": "Continuer sans fichier"
   },
   "chats": {
     "title": "Discussions",
@@ -316,7 +317,15 @@
     "confirm": "Confirmer",
     "yes": "Oui",
     "no": "Non",
-    "retry": "Réessayer"
+    "retry": "Réessayer",
+    "sort": {
+      "asc": "{{field}} (A–Z)",
+      "desc": "{{field}} (Z–A)",
+      "dateAsc": "{{field}} (du plus ancien au plus récent)",
+      "dateDesc": "{{field}} (du plus récent au plus ancien)",
+      "numAsc": "{{field}} (croissant)",
+      "numDesc": "{{field}} (décroissant)"
+    }
   },
   "fileUploader": {
     "uploadFiles": "Télécharger des fichiers",
@@ -458,6 +467,9 @@
     "roleBanner": "En tant que {{role}}, vous pouvez voir les approbations, mais vous n'avez pas l'autorisation de les décider."
   },
   "signIn": {
+    "checkFailedTitle": "Impossible de charger votre portail",
+    "checkFailedDescription": "Il semble y avoir un problème de connexion ou de serveur. Veuillez réessayer.",
+    "signInAgain": "Se reconnecter",
     "sessionEndedBanner": "Votre session a pris fin. Reconnectez-vous pour continuer."
   },
   "account": {

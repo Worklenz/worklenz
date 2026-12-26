@@ -9,9 +9,11 @@ const api = vi.hoisted(() => ({
   requestSignInCode: vi.fn(),
   verifySignInCode: vi.fn(),
   switchOrganization: vi.fn(),
+  logout: vi.fn().mockResolvedValue(undefined),
   setToken: vi.fn(),
   getToken: vi.fn(() => null),
   clearToken: vi.fn(),
+  validateTokenForInit: vi.fn(),
 }));
 const visited = vi.hoisted(() => [] as string[]);
 
@@ -27,9 +29,11 @@ vi.mock('@/components/layout/ClientLayout', () => ({
 
 import { AppRoutes } from '@/config/routes.config';
 import { clientPortalApi } from '@/store/api';
-import authReducer from '@/store/slices/authSlice';
+import AuthProvider from '@/components/AuthProvider';
+import authReducer, { setAuthSession } from '@/store/slices/authSlice';
 import uiReducer from '@/store/slices/uiSlice';
-import { saveReturnOrganization, saveReturnTo } from '@/utils/returnTo';
+import { peekReturnOrganization, peekReturnTo, saveReturnOrganization, saveReturnTo } from '@/utils/returnTo';
+import { signalStepUpRequired } from '@/utils/stepUp';
 
 const expiresAt = '2030-01-01T00:00:00.000Z';
 const user = {
@@ -57,6 +61,30 @@ const renderApp = () => {
     </Provider>
   );
   return store;
+};
+
+/** A page load with a stored sign-in, whose check fails once with a server error. */
+const loadWithFailedCheck = async () => {
+  const store = configureStore({
+    reducer: { auth: authReducer, ui: uiReducer, [clientPortalApi.reducerPath]: clientPortalApi.reducer },
+    middleware: getDefault => getDefault().concat(clientPortalApi.middleware),
+    preloadedState: {
+      auth: { ...authReducer(undefined, { type: 'init' }), token: 'stored-token', tokenExpiry: expiresAt },
+    },
+  });
+  localStorage.setItem('clientToken', 'stored-token');
+  localStorage.setItem('clientTokenExpiry', expiresAt);
+  api.validateTokenForInit.mockRejectedValueOnce({ response: { status: 503 } });
+  render(
+    <Provider store={store}>
+      <MemoryRouter initialEntries={['/invoices/inv-1']}>
+        <AuthProvider>
+          <AppRoutes />
+        </AuthProvider>
+      </MemoryRouter>
+    </Provider>
+  );
+  await screen.findByText("We couldn't load your portal");
 };
 
 beforeEach(() => {
@@ -92,5 +120,57 @@ describe('the sign-in route', () => {
     expect(await screen.findByTestId('signed-in-page')).toHaveTextContent('/approvals/ap-team2');
     expect(new Set(visited)).toEqual(new Set(['/approvals/ap-team2']));
     expect(store.getState().auth.currentOrganizationId).toBe('team-2');
+  });
+
+  it('preserves the return organization when StepUpDialog logs out and ProtectedRoute re-runs saveReturnTo for the same path', async () => {
+    window.history.replaceState(null, '', '/invoices/inv-1');
+    const store = configureStore({
+      reducer: { auth: authReducer, ui: uiReducer, [clientPortalApi.reducerPath]: clientPortalApi.reducer },
+      middleware: getDefault => getDefault().concat(clientPortalApi.middleware),
+    });
+    store.dispatch(
+      setAuthSession({
+        token: 'team-2-link-token',
+        expiresAt,
+        user: { ...user, role: 'admin' as const, permissions: [], organizationId: 'team-2', authMethod: 'link' },
+      })
+    );
+
+    render(
+      <Provider store={store}>
+        <MemoryRouter initialEntries={['/invoices/inv-1']}>
+          <AppRoutes />
+        </MemoryRouter>
+      </Provider>
+    );
+
+    expect(await screen.findByTestId('signed-in-page')).toHaveTextContent('/invoices/inv-1');
+
+    act(() => {
+      signalStepUpRequired();
+    });
+    await screen.findByRole('dialog');
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+
+    expect(await screen.findByLabelText('Email address')).toBeInTheDocument();
+    expect(peekReturnTo()).toBe('/invoices/inv-1');
+    expect(peekReturnOrganization()).toBe('team-2');
+  });
+
+  it('keeps the person signed in through a server error on page load and opens the page on Retry', async () => {
+    await loadWithFailedCheck();
+    expect(localStorage.getItem('clientToken')).toBe('stored-token');
+
+    api.validateTokenForInit.mockResolvedValueOnce({ done: true, body: user });
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByTestId('signed-in-page')).toHaveTextContent('/invoices/inv-1');
+  });
+
+  it('lets them sign in again instead, and remembers the page', async () => {
+    await loadWithFailedCheck();
+    await userEvent.click(screen.getByRole('button', { name: 'Sign in again' }));
+    expect(await screen.findByLabelText('Email address')).toBeInTheDocument();
+    expect(localStorage.getItem('clientToken')).toBeNull();
+    expect(peekReturnTo()).toBe('/invoices/inv-1');
   });
 });

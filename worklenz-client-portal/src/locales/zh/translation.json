@@ -170,7 +170,15 @@
     "cancel": "取消",
     "view": "查看",
     "delete": "删除",
-    "retry": "重试"
+    "retry": "重试",
+    "sort": {
+      "asc": "{{field}}（A–Z）",
+      "desc": "{{field}}（Z–A）",
+      "dateAsc": "{{field}}（从旧到新）",
+      "dateDesc": "{{field}}（从新到旧）",
+      "numAsc": "{{field}}（从低到高）",
+      "numDesc": "{{field}}（从高到低）"
+    }
   },
   "fileUploader": {
     "uploadFiles": "上传文件",
@@ -304,6 +312,9 @@
     "roleBanner": "作为{{role}}，您可以查看审批，但没有权限进行决定。"
   },
   "signIn": {
+    "checkFailedTitle": "无法加载您的门户",
+    "checkFailedDescription": "可能是网络连接或服务器出现问题。请重试。",
+    "signInAgain": "重新登录",
     "sessionEndedBanner": "您的会话已结束，请重新登录以继续。"
   },
   "account": {
@@ -316,7 +327,8 @@
     "downloadInvoice": "下载发票",
     "errorLoadingDetails": "无法加载发票详情",
     "errorLoadingDetailsDescription": "无法加载发票详情，请稍后再试。",
-    "reattachPaymentProof": "请在提交前重新上传付款凭证文件。"
+    "reattachPaymentProof": "请在提交前重新上传付款凭证文件。",
+    "continueWithoutFile": "不附加文件继续"
   },
   "goLink": {
     "loading": "正在检查链接...",

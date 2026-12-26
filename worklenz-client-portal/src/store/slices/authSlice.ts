@@ -27,7 +27,15 @@ interface AuthState {
   teamEpoch: number;
   /** Bumped whenever the session is replaced, switched, or cleared so stale async results are ignored. */
   sessionGeneration: number;
+  /** The stored sign-in could not be checked on page load (server or network trouble); it is kept for a retry. */
+  sessionCheckFailed: boolean;
 }
+
+/** Server or network trouble says nothing about whether the session itself is still good. */
+const isTemporaryFailure = (error: unknown): boolean => {
+  const status = (error as { response?: { status?: number } })?.response?.status;
+  return status === undefined || status >= 500 || status === 429;
+};
 
 const isSameSession = (
   auth: AuthState,
@@ -93,11 +101,9 @@ export const refreshToken = createAsyncThunk<
       if (!isSameSession((getState() as { auth: AuthState }).auth, startedGeneration, startedToken)) {
         return rejectWithValue({ message: 'Session changed', shouldSignOut: false, stale: true });
       }
-      const status = (error as { response?: { status?: number } })?.response?.status;
-      const isTransient = status === undefined || status >= 500 || status === 429;
       return rejectWithValue({
         message: error instanceof Error ? error.message : 'Token refresh failed',
-        shouldSignOut: !isTransient,
+        shouldSignOut: !isTemporaryFailure(error),
       });
     }
   }
@@ -134,14 +140,26 @@ export const logoutUser = createAsyncThunk<
   { preservePaymentDraft?: boolean } | void
 >(
   'auth/logout',
-  async (options, { rejectWithValue }) => {
+  async (options, { getState, rejectWithValue }) => {
+    // logoutUser.pending runs synchronously before this creator and bumps sessionGeneration,
+    // so startedGeneration is that bumped value. Any later session change replaces it.
+    const initialAuth = (getState() as { auth: AuthState }).auth;
+    const startedToken = initialAuth.token;
+    const startedGeneration = initialAuth.sessionGeneration;
+
     if (!options?.preservePaymentDraft) {
       clearPaymentDraft();
     }
     try {
       await clientPortalAPI.logout();
+      if (!isSameSession((getState() as { auth: AuthState }).auth, startedGeneration, startedToken)) {
+        return rejectWithValue(STALE_SESSION_ERROR);
+      }
       return true;
     } catch (error) {
+      if (!isSameSession((getState() as { auth: AuthState }).auth, startedGeneration, startedToken)) {
+        return rejectWithValue(STALE_SESSION_ERROR);
+      }
       // Even if logout fails, we still want to clear local state
       return rejectWithValue(error instanceof Error ? error.message : 'Logout failed');
     }
@@ -249,8 +267,12 @@ export const initializeAuth = createAsyncThunk(
       if (!isInitCurrent()) {
         return { isAuthenticated: false, stale: true };
       }
-      // If we get a 401 or any error, clear auth state and return unauthenticated
       console.error('Error during auth initialization:', error);
+      // Keep the stored sign-in when the check itself failed, so a retry can pick it up again.
+      if (isTemporaryFailure(error)) {
+        return { isAuthenticated: false, checkFailed: true };
+      }
+      // The server refused the session: clear it
       dispatch(clearAuth());
       return { isAuthenticated: false };
     }
@@ -269,6 +291,7 @@ const initialState: AuthState = {
   switchingOrganization: false,
   teamEpoch: 0,
   sessionGeneration: 0,
+  sessionCheckFailed: false,
 };
 
 const authSlice = createSlice({
@@ -460,6 +483,7 @@ const authSlice = createSlice({
       })
       .addCase(logoutUser.rejected, (state, action) => {
         state.isLoading = false;
+        if (action.payload === STALE_SESSION_ERROR) return;
         // Even if logout fails, clear local state
         state.user = null;
         state.token = null;
@@ -476,11 +500,16 @@ const authSlice = createSlice({
     builder
       .addCase(initializeAuth.pending, (state) => {
         state.isLoading = true;
+        state.sessionCheckFailed = false;
         state.error = null;
       })
       .addCase(initializeAuth.fulfilled, (state, action) => {
         state.isLoading = false;
         if (action.payload.stale) return;
+        if (action.payload.checkFailed) {
+          state.sessionCheckFailed = true;
+          return;
+        }
         if (action.payload.isAuthenticated) {
           state.user = action.payload.user || null;
           state.token = action.payload.token || null;

@@ -50,6 +50,19 @@ describe('return path', () => {
     clearReturnOrganization();
     expect(peekReturnOrganization()).toBeNull();
   });
+
+  it('clears the saved organization when saving a different path, but preserves it for the same path', () => {
+    saveReturnTo('/invoices/inv-1');
+    saveReturnOrganization('org-b');
+
+    saveReturnTo('/invoices/inv-1');
+    expect(peekReturnTo()).toBe('/invoices/inv-1');
+    expect(peekReturnOrganization()).toBe('org-b');
+
+    saveReturnTo('/approvals/ap-2');
+    expect(peekReturnTo()).toBe('/approvals/ap-2');
+    expect(peekReturnOrganization()).toBeNull();
+  });
 });
 
 describe('link targets', () => {

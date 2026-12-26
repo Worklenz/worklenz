@@ -242,7 +242,8 @@
     "downloadInvoice": "Rechnung herunterladen",
     "errorLoadingDetails": "Rechnungsdetails konnten nicht geladen werden",
     "errorLoadingDetailsDescription": "Rechnungsdetails konnten nicht geladen werden. Bitte versuchen Sie es später erneut.",
-    "reattachPaymentProof": "Bitte fügen Sie Ihren Zahlungsnachweis vor dem Absenden erneut bei."
+    "reattachPaymentProof": "Bitte fügen Sie Ihren Zahlungsnachweis vor dem Absenden erneut bei.",
+    "continueWithoutFile": "Ohne Datei fortfahren"
   },
   "chats": {
     "title": "Chats",
@@ -316,7 +317,15 @@
     "confirm": "Bestätigen",
     "yes": "Ja",
     "no": "Nein",
-    "retry": "Erneut versuchen"
+    "retry": "Erneut versuchen",
+    "sort": {
+      "asc": "{{field}} (A–Z)",
+      "desc": "{{field}} (Z–A)",
+      "dateAsc": "{{field}} (älteste zuerst)",
+      "dateDesc": "{{field}} (neueste zuerst)",
+      "numAsc": "{{field}} (aufsteigend)",
+      "numDesc": "{{field}} (absteigend)"
+    }
   },
   "fileUploader": {
     "uploadFiles": "Dateien hochladen",
@@ -431,6 +440,9 @@
     "roleBanner": "Als {{role}} können Sie Genehmigungen ansehen, aber nicht entscheiden."
   },
   "signIn": {
+    "checkFailedTitle": "Ihr Portal konnte nicht geladen werden",
+    "checkFailedDescription": "Es scheint ein Verbindungs- oder Serverproblem zu geben. Bitte versuchen Sie es erneut.",
+    "signInAgain": "Erneut anmelden",
     "sessionEndedBanner": "Ihre Sitzung wurde beendet. Melden Sie sich erneut an, um fortzufahren."
   },
   "account": {

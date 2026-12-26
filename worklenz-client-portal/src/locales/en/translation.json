@@ -1,5 +1,8 @@
 {
   "signIn": {
+    "checkFailedTitle": "We couldn't load your portal",
+    "checkFailedDescription": "This looks like a connection or server problem. Please try again.",
+    "signInAgain": "Sign in again",
     "title": "Sign in",
     "description": "Enter your email address and we will send you a one-time code. There is no password.",
     "emailLabel": "Email address",
@@ -448,7 +451,8 @@
     "downloadInvoice": "Download Invoice",
     "errorLoadingDetails": "Failed to load invoice details",
     "errorLoadingDetailsDescription": "Failed to load invoice details. Please try again later.",
-    "reattachPaymentProof": "Please attach your payment proof file again before submitting."
+    "reattachPaymentProof": "Please attach your payment proof file again before submitting.",
+    "continueWithoutFile": "Continue without a file"
   },
   "chats": {
     "title": "Chats",
@@ -616,7 +620,15 @@
     "no": "No",
     "done": "Done",
     "noDate": "—",
-    "retry": "Retry"
+    "retry": "Retry",
+    "sort": {
+      "asc": "{{field}} (A–Z)",
+      "desc": "{{field}} (Z–A)",
+      "dateAsc": "{{field}} (oldest first)",
+      "dateDesc": "{{field}} (newest first)",
+      "numAsc": "{{field}} (low to high)",
+      "numDesc": "{{field}} (high to low)"
+    }
   },
   "fileUploader": {
     "uploadFiles": "Upload Files",

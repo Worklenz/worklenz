@@ -9,7 +9,7 @@ import { clientPortalAPI } from '@/services/api';
 import { clientPortalApi } from '@/store/api';
 import { logoutUser, setAuthSession } from '@/store/slices/authSlice';
 import { setOrgBranding } from '@/store/slices/uiSlice';
-import { clearReturnTo, saveReturnTo } from '@/utils/returnTo';
+import { clearReturnTo, saveReturnOrganization, saveReturnTo } from '@/utils/returnTo';
 import { linkTargetPath } from '@/utils/targets';
 import { readErrorBodyCode } from '@/utils/stepUp';
 import type { LinkInspectResponse, LinkTargetType } from '@/types';
@@ -25,6 +25,7 @@ type GoLinkState =
 interface LinkMeta {
   firstName: string;
   workspaceName: string;
+  organizationId: string | null;
   targetType: LinkTargetType | null;
   targetId: string | null;
   targetProjectId: string | null;
@@ -33,6 +34,7 @@ interface LinkMeta {
 const EMPTY_META: LinkMeta = {
   firstName: '',
   workspaceName: '',
+  organizationId: null,
   targetType: null,
   targetId: null,
   targetProjectId: null,
@@ -102,6 +104,7 @@ export const GoLinkPage: React.FC = () => {
     const nextMeta: LinkMeta = {
       firstName: body.firstName ?? '',
       workspaceName: body.workspaceName ?? '',
+      organizationId: body.organizationId ?? null,
       targetType: body.targetType ?? null,
       targetId: body.targetId ?? null,
       targetProjectId: body.targetProjectId ?? null,
@@ -243,6 +246,7 @@ export const GoLinkPage: React.FC = () => {
   const handleSignInWithReturn = async () => {
     const target = linkTargetPath(meta.targetType, meta.targetId, meta.targetProjectId);
     saveReturnTo(target);
+    saveReturnOrganization(meta.organizationId);
     if (isAuthenticated) {
       await dispatch(logoutUser());
       dispatch(clientPortalApi.util.resetApiState());

@@ -1,5 +1,8 @@
 {
   "signIn": {
+    "checkFailedTitle": "Impossibile caricare il portale",
+    "checkFailedDescription": "Sembra esserci un problema di connessione o del server. Riprova.",
+    "signInAgain": "Accedi di nuovo",
     "title": "Accedi",
     "description": "Inserisci il tuo indirizzo email e ti invieremo un codice monouso. Non esiste una password.",
     "emailLabel": "Indirizzo e-mail",
@@ -448,7 +451,8 @@
     "downloadInvoice": "Scarica fattura",
     "errorLoadingDetails": "Impossibile caricare i dettagli della fattura",
     "errorLoadingDetailsDescription": "Impossibile caricare i dettagli della fattura. Riprova più tardi.",
-    "reattachPaymentProof": "Allega nuovamente la prova di pagamento prima di inviare."
+    "reattachPaymentProof": "Allega nuovamente la prova di pagamento prima di inviare.",
+    "continueWithoutFile": "Continua senza file"
   },
   "chats": {
     "title": "Chat",
@@ -616,7 +620,15 @@
     "no": "No",
     "done": "Fatto",
     "noDate": "—",
-    "retry": "Riprova"
+    "retry": "Riprova",
+    "sort": {
+      "asc": "{{field}} (A–Z)",
+      "desc": "{{field}} (Z–A)",
+      "dateAsc": "{{field}} (meno recenti prima)",
+      "dateDesc": "{{field}} (più recenti prima)",
+      "numAsc": "{{field}} (crescente)",
+      "numDesc": "{{field}} (decrescente)"
+    }
   },
   "fileUploader": {
     "uploadFiles": "Carica file",
