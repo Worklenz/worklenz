@@ -283,3 +283,18 @@ describe("attaching files to a message", () => {
     await expect(post({ text: "" })).rejects.toMatchObject({ code: "MISSING_FIELDS" });
   });
 });
+
+describe("a client-visible message on a change request's thread", () => {
+  it("locks the request before the thread, like a reply on the request, so they cannot deadlock", async () => {
+    stubQueries((sql, params) =>
+      /AND th\.id = \$3/.test(sql) ? [{ ...threadRow, context_type: "change_request", context_ref: "cr-1" }] : baseStub(sql, params)
+    );
+    await post({});
+
+    const statements = mockTxQuery.mock.calls.map(([sql]) => String(sql));
+    const requestLock = statements.findIndex(sql => /client_portal_change_requests WHERE id = \$1 FOR UPDATE/.test(sql));
+    const threadLock = statements.findIndex(sql => /UPDATE client_portal_threads/.test(sql));
+    expect(requestLock).toBeGreaterThan(-1);
+    expect(threadLock).toBeGreaterThan(requestLock);
+  });
+});

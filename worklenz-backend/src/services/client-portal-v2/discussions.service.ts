@@ -719,6 +719,11 @@ export async function postStaffMessage(input: {
       }
     }
 
+    // The request is updated below. Lock it before the thread, in the same order as a reply posted on the
+    // request itself, so the two cannot deadlock.
+    if (visibility === "client" && thread.context.type === "change_request" && thread.context.ref_id) {
+      await tx.query(`SELECT 1 FROM client_portal_change_requests WHERE id = $1 FOR UPDATE`, [thread.context.ref_id]);
+    }
     await lockThreadForPosting(tx, threadId);
     const inserted = await tx.query(
       `INSERT INTO client_portal_thread_messages
