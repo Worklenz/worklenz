@@ -37,7 +37,7 @@ describe("uploads served from local storage", () => {
     }
   );
 
-  it.each(["proof.pdf", "photo.PNG"])("shows %s", async name => {
+  it.each(["proof.pdf", "photo.PNG", "reference.txt"])("shows %s", async name => {
     const res = await open(name);
     expect(res.status).toBe(200);
     expect(res.headers.get("content-disposition")).toBeNull();

@@ -863,6 +863,15 @@ describe("what a client can reach", () => {
       expect(res.body.body).toMatchObject({ notes: "Net 30", clientPaymentNote: "Paid by transfer" });
     });
 
+    it.each([{}, { transactionId: " ", notes: "" }])("refuses %j, which tells the team nothing", async body => {
+      (notifyStaff as jest.Mock).mockClear();
+      const res = await pay(OPEN, body);
+      expect(res.statusCode).toBe(400);
+      expect(res.body.body).toEqual({ code: "PAYMENT_DETAILS_REQUIRED" });
+      expect(invoiceUpdate()).toBeUndefined();
+      expect(notifyStaff).not.toHaveBeenCalled();
+    });
+
     it("tells the team what this person sent, since the invoice may also keep an earlier proof", async () => {
       await pay({ id: INVOICE_ID, status: "sent", payment_status: "unpaid" }, { notes: "Paid by transfer" });
       const alert = (notifyStaff as jest.Mock).mock.calls.at(-1)[0];

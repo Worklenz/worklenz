@@ -1217,6 +1217,9 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
       // without a proof or a note keeps the earlier one.
       const proof = typeof transactionId === "string" ? transactionId.trim().slice(0, 2000) || null : null;
       const note = typeof notes === "string" ? notes.trim().slice(0, 2000) || null : null;
+      if (!proof && !note) {
+        throw new PortalError(400, "Add a payment proof or a note.", "PAYMENT_DETAILS_REQUIRED");
+      }
       const updatedInvoice = await ClientPortalInvoicesController.savePaymentDetails({
         invoiceId: id,
         clientId: clientId as string,
@@ -1239,7 +1242,7 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
         teamId: organizationId as string,
         kind: "Invoice",
         title: `Payment details for ${updatedInvoice.invoice_no}`,
-        body: `${sender?.name ?? "A client"} sent ${sent.join(" and ") || "payment details"}. Check the payment and mark the invoice as paid.`,
+        body: `${sender?.name ?? "A client"} sent ${sent.join(" and ")}. Check the payment and mark the invoice as paid.`,
         url: `/worklenz/client-portal/invoices/${updatedInvoice.id}`,
         clientId,
         referenceId: updatedInvoice.id,
