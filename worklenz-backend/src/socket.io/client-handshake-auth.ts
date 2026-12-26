@@ -3,7 +3,7 @@ import db from "../config/db";
 import { loadClientSubject } from "../services/client-portal-v2/subject";
 import { SessionTokenClaims, isTokenSessionLive } from "../services/client-portal-v2/sessions.service";
 import TokenService from "../services/token-service";
-import { clientPortalLoginRoomName, clientPortalSessionRoomName } from "./client-portal-room";
+import { clientPortalEndRoomNames } from "./client-portal-room";
 
 export interface ClientHandshakeIdentity extends SessionTokenClaims {
   clientUserId: string;
@@ -58,20 +58,18 @@ export async function isValidClientHandshakeToken(token: unknown): Promise<boole
 }
 
 /**
- * Joins the session room (or, without a session, the login room) for a client socket, then re-checks it so
+ * Joins the rooms through which a client socket is disconnected when its session ends, then re-checks it so
  * a revocation landing during connect/join disconnects the socket immediately.
  */
 export async function bindClientSocketRooms(
   socket: Socket,
   identity: ClientHandshakeIdentity
 ): Promise<boolean> {
-  const endRoom = identity.sessionId
-    ? clientPortalSessionRoomName(identity.sessionId)
-    : clientPortalLoginRoomName(identity.clientUserId);
-  await socket.join(endRoom);
+  const endRooms = clientPortalEndRoomNames(identity);
+  for (const room of endRooms) await socket.join(room);
 
   if (!(await isTokenSessionLive(db, identity))) {
-    await socket.leave(endRoom);
+    for (const room of endRooms) await socket.leave(room);
     socket.disconnect(true);
     return false;
   }
