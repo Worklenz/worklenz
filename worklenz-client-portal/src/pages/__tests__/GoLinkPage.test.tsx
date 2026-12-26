@@ -17,6 +17,7 @@ import { LocationProbe } from '@/test/LocationProbe';
 const api = vi.hoisted(() => ({
   inspectLink: vi.fn(),
   consumeLink: vi.fn(),
+  validateTokenForInit: vi.fn(),
   setToken: vi.fn(),
   clearToken: vi.fn(),
   logout: vi.fn().mockResolvedValue(undefined),
@@ -24,6 +25,7 @@ const api = vi.hoisted(() => ({
 
 vi.mock('@/services/api', () => ({ default: api, clientPortalAPI: api }));
 
+import { initializeAuth } from '@/store/slices/authSlice';
 import GoLinkPage from '../GoLinkPage';
 
 const i18n = i18next.createInstance();
@@ -247,5 +249,139 @@ describe('GoLinkPage', () => {
     expect(await screen.findByRole('button', { name: 'Continue as Alex' })).toBeInTheDocument();
     expect(api.inspectLink).toHaveBeenLastCalledWith('second-token');
     expect(window.location.hash).toBe('');
+  });
+
+  it('ignores stale inspection success and error results from a replaced token', async () => {
+    let resolveA!: (value: unknown) => void;
+    let rejectA!: (reason?: unknown) => void;
+
+    api.inspectLink.mockImplementationOnce(() => new Promise((res, rej) => {
+      resolveA = res;
+      rejectA = rej;
+    }));
+    api.inspectLink.mockResolvedValueOnce({
+      done: true,
+      body: {
+        status: 'ready',
+        firstName: 'Ben',
+        workspaceName: 'Studio B',
+        targetType: 'approval',
+        targetId: 'ap-b',
+        targetProjectId: 'p1',
+      },
+    });
+
+    renderGo();
+    expect(api.inspectLink).toHaveBeenCalledWith('secret-share-token');
+
+    window.location.hash = '#token-b';
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    expect(await screen.findByRole('button', { name: 'Continue as Ben' })).toBeInTheDocument();
+
+    resolveA({
+      done: true,
+      body: {
+        status: 'ready',
+        firstName: 'Ada',
+        workspaceName: 'Studio A',
+        targetType: 'approval',
+        targetId: 'ap-a',
+        targetProjectId: 'p1',
+      },
+    });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Continue as Ben' })).toBeInTheDocument());
+    expect(screen.queryByRole('button', { name: 'Continue as Ada' })).not.toBeInTheDocument();
+
+    // Also verify a stale error cannot hide token B.
+    let rejectC!: (reason?: unknown) => void;
+    api.inspectLink.mockImplementationOnce(() => new Promise((_, rej) => { rejectC = rej; }));
+    api.inspectLink.mockResolvedValueOnce({
+      done: true,
+      body: {
+        status: 'ready',
+        firstName: 'Cara',
+        workspaceName: 'Studio C',
+        targetType: null,
+        targetId: null,
+        targetProjectId: null,
+      },
+    });
+
+    window.location.hash = '#token-c';
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    window.location.hash = '#token-d';
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    expect(await screen.findByRole('button', { name: 'Continue as Cara' })).toBeInTheDocument();
+
+    rejectC({ response: { status: 410 } });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Continue as Cara' })).toBeInTheDocument());
+    expect(screen.queryByText('This link has expired')).not.toBeInTheDocument();
+    void rejectA;
+  });
+
+  it('keeps the new session authoritative when Continue is clicked while initializeAuth is pending', async () => {
+    localStorage.setItem('clientToken', 'old-a-token');
+    localStorage.setItem('clientTokenExpiry', new Date(Date.now() + 86_400_000).toISOString());
+
+    let resolveInit!: (value: unknown) => void;
+    api.validateTokenForInit.mockImplementationOnce(
+      () => new Promise(res => { resolveInit = res; })
+    );
+    api.inspectLink.mockResolvedValueOnce({
+      done: true,
+      body: {
+        status: 'ready',
+        firstName: 'Ben',
+        workspaceName: 'Studio B',
+        targetType: 'approval',
+        targetId: 'ap-b',
+        targetProjectId: 'p1',
+      },
+    });
+    api.consumeLink.mockResolvedValueOnce({
+      done: true,
+      body: {
+        token: 'new-b-token',
+        expiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString(),
+        user: {
+          id: 'u-ben',
+          email: 'ben@example.com',
+          name: 'Ben',
+          organizationId: 'org-b',
+          permissions: [],
+          role: 'member',
+          authMethod: 'link',
+        },
+        targetType: 'approval',
+        targetId: 'ap-b',
+        targetProjectId: 'p1',
+      },
+    });
+
+    const { store } = renderGo();
+    const initPromise = store.dispatch(initializeAuth());
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Continue as Ben' }));
+    expect(await screen.findByText('approval destination')).toBeInTheDocument();
+    expect(store.getState().auth.token).toBe('new-b-token');
+    expect(store.getState().auth.user?.id).toBe('u-ben');
+
+    resolveInit({
+      done: true,
+      body: {
+        id: 'u-old-a',
+        email: 'a@example.com',
+        name: 'Alice',
+        organizationId: 'org-a',
+        permissions: [],
+        role: 'admin',
+      },
+    });
+    await initPromise;
+
+    expect(store.getState().auth.isAuthenticated).toBe(true);
+    expect(store.getState().auth.token).toBe('new-b-token');
+    expect(store.getState().auth.user?.id).toBe('u-ben');
+    expect(store.getState().auth.isLoading).toBe(false);
   });
 });

@@ -126,7 +126,15 @@
     "planning": "Planification",
     "tasks": "tâches",
     "tryAgain": "Réessayez",
-    "showingRange": "{{start}}-{{end}} sur {{total}} projets"
+    "showingRange": "{{start}}-{{end}} sur {{total}} projets",
+    "sort": {
+      "label": "Trier par",
+      "default": "Ordre par défaut",
+      "nameAsc": "Nom (A–Z)",
+      "nameDesc": "Nom (Z–A)",
+      "statusAsc": "Statut (A–Z)",
+      "statusDesc": "Statut (Z–A)"
+    }
   },
   "requests": {
     "title": "Demandes",
@@ -233,7 +241,8 @@
     "submitPaymentProof": "Envoyer un justificatif de paiement",
     "downloadInvoice": "Télécharger la facture",
     "errorLoadingDetails": "Impossible de charger les détails de la facture",
-    "errorLoadingDetailsDescription": "Impossible de charger les détails de la facture. Veuillez réessayer plus tard."
+    "errorLoadingDetailsDescription": "Impossible de charger les détails de la facture. Veuillez réessayer plus tard.",
+    "reattachPaymentProof": "Veuillez joindre à nouveau votre justificatif de paiement avant d’envoyer."
   },
   "chats": {
     "title": "Discussions",

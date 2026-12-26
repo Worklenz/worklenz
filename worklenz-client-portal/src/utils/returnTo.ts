@@ -1,4 +1,5 @@
 const KEY = 'clientPortalReturnTo';
+const RETURN_ORG_KEY = 'clientPortalReturnOrganizationId';
 const PREFILL_EMAIL_KEY = 'clientPortalPrefillEmail';
 
 // Paths that must never be a post-sign-in destination.
@@ -30,6 +31,35 @@ export const peekReturnTo = (): string | null => {
 export const clearReturnTo = (): void => {
   try {
     sessionStorage.removeItem(KEY);
+    sessionStorage.removeItem(RETURN_ORG_KEY);
+  } catch {
+    // ignore
+  }
+};
+
+/** Remember the team the saved return path belongs to, so verification restores it before navigating. */
+export const saveReturnOrganization = (organizationId: string | null | undefined): void => {
+  const trimmed = typeof organizationId === 'string' ? organizationId.trim() : '';
+  if (!trimmed) return;
+  try {
+    sessionStorage.setItem(RETURN_ORG_KEY, trimmed);
+  } catch {
+    // ignore
+  }
+};
+
+export const peekReturnOrganization = (): string | null => {
+  try {
+    const value = sessionStorage.getItem(RETURN_ORG_KEY);
+    return value && value.trim() ? value.trim() : null;
+  } catch {
+    return null;
+  }
+};
+
+export const clearReturnOrganization = (): void => {
+  try {
+    sessionStorage.removeItem(RETURN_ORG_KEY);
   } catch {
     // ignore
   }

@@ -126,21 +126,32 @@ export const InstallSheet = ({ installPrompt, workspaceName, logoUrl }: InstallS
         </Flex>
       )}
 
-      <Button block onClick={installPrompt.closeSheet} style={{ minHeight: 44 }}>
-        {t('common.close', { defaultValue: 'Close' })}
-      </Button>
+      {!isMobile && (
+        <Button block onClick={installPrompt.closeSheet} style={{ minHeight: 44 }}>
+          {t('common.close', { defaultValue: 'Close' })}
+        </Button>
+      )}
     </Flex>
   );
 
   if (isMobile) {
     return (
       <Drawer
+        rootClassName="portal-bottom-sheet"
         placement="bottom"
         height="auto"
         open={installPrompt.isSheetOpen}
         onClose={installPrompt.closeSheet}
         title={title}
-        styles={{ body: { padding: 16 } }}
+        styles={{
+          body: { padding: 16 },
+          footer: { padding: '12px 16px', paddingBottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' },
+        }}
+        footer={
+          <Button block onClick={installPrompt.closeSheet} style={{ minHeight: 44 }}>
+            {t('common.close', { defaultValue: 'Close' })}
+          </Button>
+        }
       >
         {body}
       </Drawer>

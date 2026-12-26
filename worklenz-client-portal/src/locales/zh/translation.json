@@ -315,7 +315,8 @@
     "submitPaymentProof": "提交付款凭证",
     "downloadInvoice": "下载发票",
     "errorLoadingDetails": "无法加载发票详情",
-    "errorLoadingDetailsDescription": "无法加载发票详情，请稍后再试。"
+    "errorLoadingDetailsDescription": "无法加载发票详情，请稍后再试。",
+    "reattachPaymentProof": "请在提交前重新上传付款凭证文件。"
   },
   "goLink": {
     "loading": "正在检查链接...",
@@ -400,6 +401,16 @@
       "otherStep1": "打开浏览器菜单。",
       "otherStep2": "选择安装应用或添加到主屏幕。",
       "otherStep3": "确认以添加快捷方式。"
+    }
+  },
+  "projects": {
+    "sort": {
+      "label": "排序方式",
+      "default": "默认顺序",
+      "nameAsc": "名称 (A–Z)",
+      "nameDesc": "名称 (Z–A)",
+      "statusAsc": "状态 (A–Z)",
+      "statusDesc": "状态 (Z–A)"
     }
   }
 }

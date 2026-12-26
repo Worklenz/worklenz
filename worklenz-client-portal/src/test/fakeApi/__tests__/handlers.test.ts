@@ -135,3 +135,27 @@ describe('mock team switching', () => {
     expect(call('POST', '/organizations/switch', { organizationId: 'org-unknown' }).status).toBe(403);
   });
 });
+
+describe('mock session sign-out guards', () => {
+  beforeEach(() => resetScenario());
+
+  it('returns 403 STEP_UP_REQUIRED for DELETE /sessions on a link session without clearing sessions', () => {
+    setScenario({ authMethod: 'link' });
+    const before = bodyOf(call('GET', '/sessions')).sessions;
+    expect(before.length).toBeGreaterThan(0);
+
+    const res = call('DELETE', '/sessions');
+    expect(res.status).toBe(403);
+    expect(bodyOf(res).code).toBe('STEP_UP_REQUIRED');
+
+    const after = bodyOf(call('GET', '/sessions')).sessions;
+    expect(after).toHaveLength(before.length);
+  });
+
+  it('still allows single-device sign-out of the current session for a link session', () => {
+    setScenario({ authMethod: 'link' });
+    const current = bodyOf(call('GET', '/sessions')).sessions[0];
+    const res = call('DELETE', `/sessions/${current.id}`);
+    expect(res.status).toBe(200);
+  });
+});

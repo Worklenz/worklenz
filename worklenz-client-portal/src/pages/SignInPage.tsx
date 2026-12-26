@@ -21,7 +21,8 @@ import clientPortalAPI from '@/services/api';
 import { clientPortalApi } from '@/store/api';
 import { setError, verifySignInCode } from '@/store/slices/authSlice';
 import type { RootState } from '@/store';
-import { clearPrefillEmail, clearReturnTo, peekPrefillEmail, peekReturnTo } from '@/utils/returnTo';
+import { clearPrefillEmail, clearReturnTo, peekPrefillEmail, peekReturnOrganization, peekReturnTo } from '@/utils/returnTo';
+import { applyTeamSession } from '@/utils/teamSession';
 import { clearSessionEndedNotice, peekSessionEndedNotice } from '@/utils/sessionEnded';
 import { isAccessRemovedReason, type AccessRemovedReason } from '@/utils/accessRemoved';
 import { decodeHtmlEntities } from '@/utils/html-entities';
@@ -88,13 +89,15 @@ const SignInPage: React.FC = () => {
   const inviteToken = searchParams.get('token');
   // Where to land after signing in (an emailed deep link). Read once: the value is cleared on success.
   const returnTo = useRef(peekReturnTo());
+  const returnOrganizationId = useRef(peekReturnOrganization());
   const sessionEndedNotice = useRef(peekSessionEndedNotice());
   const prefillEmail = useRef(peekPrefillEmail());
-  const landingPath = (): string => {
+  const handlingVerifyRef = useRef(false);
+  const landingPath = (destination?: string): string => {
     clearReturnTo();
     clearSessionEndedNotice();
     clearPrefillEmail();
-    return returnTo.current ?? '/dashboard';
+    return destination ?? returnTo.current ?? '/dashboard';
   };
 
   const [step, setStep] = useState<Step>('email');
@@ -117,7 +120,7 @@ const SignInPage: React.FC = () => {
   const addressIsFixed = Boolean(inviteToken) && linkProblem === null;
 
   useEffect(() => {
-    if (isAuthenticated) {
+    if (isAuthenticated && !handlingVerifyRef.current) {
       clearReturnTo();
       clearSessionEndedNotice();
       clearPrefillEmail();
@@ -197,17 +200,48 @@ const SignInPage: React.FC = () => {
   const handleVerify = useCallback(
     async (code: string) => {
       if (code.length !== CODE_LENGTH || verifying) return;
+      handlingVerifyRef.current = true;
       setVerifying(true);
+      let succeeded = false;
       try {
         const result = await dispatch(verifySignInCode({ email, code }));
         if (verifySignInCode.fulfilled.match(result)) {
+          succeeded = true;
           dispatch(clientPortalApi.util.resetApiState());
+
+          let destination = returnTo.current ?? '/dashboard';
+          const savedOrgId = returnOrganizationId.current;
+          const signedInUser = result.payload.user;
+
+          if (savedOrgId) {
+            const hasAccess = Boolean(
+              signedInUser.organizations?.some(org => org.teamId === savedOrgId)
+            );
+            if (!hasAccess) {
+              destination = '/dashboard';
+            } else if (signedInUser.organizationId !== savedOrgId) {
+              try {
+                const switchResponse = await clientPortalAPI.switchOrganization(savedOrgId);
+                if (switchResponse.done && switchResponse.body) {
+                  await applyTeamSession(dispatch, switchResponse.body);
+                } else {
+                  destination = '/dashboard';
+                }
+              } catch {
+                destination = '/dashboard';
+              }
+            }
+          }
+
           message.success(t('signIn.success', { defaultValue: 'Signed in. Redirecting...' }));
-          navigate(landingPath(), { replace: true });
+          navigate(landingPath(destination), { replace: true });
         } else {
           setCodeBoxKey(key => key + 1);
         }
       } finally {
+        if (!succeeded) {
+          handlingVerifyRef.current = false;
+        }
         setVerifying(false);
       }
     },
@@ -363,6 +397,9 @@ const SignInPage: React.FC = () => {
       </Typography.Paragraph>
     </Flex>
   );
+
+  // Already signed in: the effect above is leaving this page.
+  if (isAuthenticated && !handlingVerifyRef.current) return null;
 
   return (
     <div

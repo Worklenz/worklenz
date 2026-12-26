@@ -5,7 +5,6 @@ import { Spin } from '@/shared/antd-imports';
 // Layout Components
 import ClientLayout from '@/components/layout/ClientLayout';
 import ProtectedRoute from '@/components/ProtectedRoute';
-import PublicRoute from '@/components/PublicRoute';
 import InviteRoute from '@/components/InviteRoute';
 import StepUpDialog from '@/components/StepUpDialog';
 import { InvoicesGate } from '@/components/v2/InvoicesGate';
@@ -32,14 +31,8 @@ export const AppRoutes: React.FC = () => (
     <StepUpDialog />
     <Routes>
     {/* Public Routes: sign-in is a one-time code sent to the address, from the page or from an emailed link */}
-    <Route
-      path="/auth/login"
-      element={
-        <PublicRoute restricted>
-          <SignInPage />
-        </PublicRoute>
-      }
-    />
+    {/* The page itself sends signed-in people on: a guard here would leave before the saved team is active. */}
+    <Route path="/auth/login" element={<SignInPage />} />
     <Route path="/login" element={<Navigate to="/auth/login" replace />} />
     {/* Shared link: works both signed in and signed out; token stays in the URL fragment. */}
     <Route path="/go" element={<GoLinkPage />} />

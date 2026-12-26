@@ -126,7 +126,15 @@
     "planning": "Planejamento",
     "tasks": "tarefas",
     "tryAgain": "Tentar Novamente",
-    "showingRange": "{{start}}-{{end}} de {{total}} projetos"
+    "showingRange": "{{start}}-{{end}} de {{total}} projetos",
+    "sort": {
+      "label": "Ordenar por",
+      "default": "Ordem padrão",
+      "nameAsc": "Nome (A–Z)",
+      "nameDesc": "Nome (Z–A)",
+      "statusAsc": "Status (A–Z)",
+      "statusDesc": "Status (Z–A)"
+    }
   },
   "requests": {
     "title": "Solicitações",
@@ -233,7 +241,8 @@
     "submitPaymentProof": "Enviar comprovante de pagamento",
     "downloadInvoice": "Baixar fatura",
     "errorLoadingDetails": "Não foi possível carregar os detalhes da fatura",
-    "errorLoadingDetailsDescription": "Não foi possível carregar os detalhes da fatura. Tente novamente mais tarde."
+    "errorLoadingDetailsDescription": "Não foi possível carregar os detalhes da fatura. Tente novamente mais tarde.",
+    "reattachPaymentProof": "Anexe novamente o comprovante de pagamento antes de enviar."
   },
   "chats": {
     "title": "Conversas",

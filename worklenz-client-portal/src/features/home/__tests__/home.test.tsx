@@ -55,6 +55,19 @@ describe('Home page and install prompt', () => {
     expect(await screen.findByText("You're all caught up")).toBeInTheDocument();
   });
 
+  it('never shows all caught up when any decision source failed to load', async () => {
+    const emptyResult = { data: [], isLoading: false, isError: false, refetch: vi.fn() };
+    const failedResult = { data: undefined, isLoading: false, isError: true, refetch: vi.fn() };
+    vi.spyOn(apiV2, 'useGetApprovalsQuery').mockReturnValue(failedResult as unknown as ReturnType<typeof apiV2.useGetApprovalsQuery>);
+    vi.spyOn(apiV2, 'useGetChangeRequestsQuery').mockReturnValue(emptyResult as unknown as ReturnType<typeof apiV2.useGetChangeRequestsQuery>);
+    vi.spyOn(apiV2, 'useGetThreadsQuery').mockReturnValue(emptyResult as unknown as ReturnType<typeof apiV2.useGetThreadsQuery>);
+
+    renderPortal(<DashboardPage />);
+    expect(await screen.findByText('Some items could not be loaded.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect(screen.queryByText("You're all caught up")).not.toBeInTheDocument();
+  });
+
   it('shows awaiting approvals neutrally for someone who cannot approve', async () => {
     renderPortal(<DashboardPage />, { scenario: { userId: 'u-sam' } });
     const title = await screen.findByText('Approve homepage wireframe v3');

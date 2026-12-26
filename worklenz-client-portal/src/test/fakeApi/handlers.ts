@@ -402,6 +402,7 @@ route('DELETE', `/sessions/${ID}`, ({ params }) => {
   return ok(null, 'Session ended');
 });
 route('DELETE', '/sessions', () => {
+  if (isLinkSession()) return stepUpRequired();
   state.sessions = [];
   return ok(null, 'All sessions ended');
 });

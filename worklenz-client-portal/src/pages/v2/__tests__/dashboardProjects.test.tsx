@@ -123,3 +123,57 @@ describe('Project workspace', () => {
     expect(await screen.findByText('LINKED WORK')).toBeInTheDocument();
   });
 });
+
+describe('Mobile cards field visibility and sort', () => {
+  const originalWidth = window.innerWidth;
+
+  const setWidth = (width: number) => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: width });
+    window.dispatchEvent(new Event('resize'));
+  };
+
+  it('hides optional fields on ProjectsPage mobile cards and sorts via the mobile selector', async () => {
+    setWidth(390);
+    try {
+      renderPortal(<ProjectsPage />, { path: '/projects', route: '/projects' });
+      const title = await screen.findByText('Brandbase Website Relaunch');
+      const card = title.closest('button')!;
+      expect(within(card).getByText('At risk')).toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Fields' }));
+      await userEvent.click(await screen.findByRole('checkbox', { name: 'Status' }));
+      expect(within(card).getByText('Brandbase Website Relaunch')).toBeInTheDocument();
+      expect(within(card).queryByText('At risk')).not.toBeInTheDocument();
+      await userEvent.keyboard('{Escape}');
+
+      const sortSelect = screen.getByRole('combobox', { name: 'Sort by' });
+      await userEvent.click(sortSelect);
+      await userEvent.click(await screen.findByTitle('Name (Z–A)'));
+      expect(document.querySelector('.ant-select-selection-item')?.textContent).toBe('Name (Z–A)');
+      await userEvent.click(sortSelect);
+      await userEvent.click(await screen.findByTitle('Default order'));
+      expect(document.querySelector('.ant-select-selection-item')?.textContent).toBe('Default order');
+    } finally {
+      setWidth(originalWidth);
+      localStorage.clear();
+    }
+  });
+
+  it('hides optional fields on FilesTab mobile cards while keeping the filename visible', async () => {
+    setWidth(390);
+    try {
+      renderPortal(<ProjectWorkspacePage />, { path: '/projects/:projectId/:tab?', route: '/projects/p1/files' });
+      const fileTitle = await screen.findByText('Homepage Wireframe.fig');
+      expect(screen.getAllByText(/v3/).length).toBeGreaterThan(0);
+
+      await userEvent.click(screen.getByRole('button', { name: 'Fields' }));
+      await userEvent.click(await screen.findByRole('checkbox', { name: 'Version' }));
+      expect(fileTitle).toBeInTheDocument();
+      expect(screen.queryByText(/· v3 ·/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/^v3$/)).not.toBeInTheDocument();
+    } finally {
+      setWidth(originalWidth);
+      localStorage.clear();
+    }
+  });
+});

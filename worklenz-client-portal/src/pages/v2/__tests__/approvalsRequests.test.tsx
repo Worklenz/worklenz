@@ -166,3 +166,54 @@ describe('Change request detail', () => {
     expect(await screen.findByText("This item isn't available")).toBeInTheDocument();
   });
 });
+
+describe('Mobile card field visibility', () => {
+  const originalWidth = window.innerWidth;
+
+  const setWidth = (width: number) => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: width });
+    window.dispatchEvent(new Event('resize'));
+  };
+
+  it('hides optional fields on ApprovalsPage mobile cards while keeping titles visible', async () => {
+    setWidth(390);
+    try {
+      renderPortal(<ApprovalsPage />, { path: '/approvals', route: '/approvals' });
+      const title = await screen.findByText('Approve homepage wireframe v3');
+      const card = title.closest('button')!;
+      expect(within(card).getByText(/AP-/)).toBeInTheDocument();
+      expect(within(card).getByText('Awaiting Approval')).toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Fields' }));
+      await userEvent.click(await screen.findByRole('checkbox', { name: 'Status' }));
+      await userEvent.click(screen.getByRole('checkbox', { name: 'ID' }));
+
+      expect(within(card).getByText('Approve homepage wireframe v3')).toBeInTheDocument();
+      expect(within(card).queryByText('Awaiting Approval')).not.toBeInTheDocument();
+      expect(within(card).queryByText(/AP-/)).not.toBeInTheDocument();
+    } finally {
+      setWidth(originalWidth);
+      localStorage.clear();
+    }
+  });
+
+  it('hides optional fields on ChangeRequestsPage mobile cards while keeping titles visible', async () => {
+    setWidth(390);
+    try {
+      renderPortal(<ChangeRequestsPage />, { path: '/change-requests', route: '/change-requests' });
+      const title = await screen.findByText('Add a cookie consent banner');
+      const card = title.closest('button')!;
+      expect(within(card).getByText(/CR-/)).toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Fields' }));
+      await userEvent.click(await screen.findByRole('checkbox', { name: 'Status' }));
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Priority' }));
+
+      expect(within(card).getByText('Add a cookie consent banner')).toBeInTheDocument();
+      expect(within(card).queryByText('More info')).not.toBeInTheDocument();
+    } finally {
+      setWidth(originalWidth);
+      localStorage.clear();
+    }
+  });
+});

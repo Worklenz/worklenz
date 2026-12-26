@@ -126,7 +126,15 @@
     "planning": "Planowanie",
     "tasks": "zadania",
     "tryAgain": "Spróbuj ponownie",
-    "showingRange": "{{start}}-{{end}} z {{total}} projektów"
+    "showingRange": "{{start}}-{{end}} z {{total}} projektów",
+    "sort": {
+      "label": "Sortuj według",
+      "default": "Kolejność domyślna",
+      "nameAsc": "Nazwa (A–Z)",
+      "nameDesc": "Nazwa (Z–A)",
+      "statusAsc": "Status (A–Z)",
+      "statusDesc": "Status (Z–A)"
+    }
   },
   "requests": {
     "title": "Żądania",
@@ -233,7 +241,8 @@
     "submitPaymentProof": "Prześlij potwierdzenie płatności",
     "downloadInvoice": "Pobierz fakturę",
     "errorLoadingDetails": "Nie udało się załadować szczegółów faktury",
-    "errorLoadingDetailsDescription": "Nie udało się załadować szczegółów faktury. Spróbuj ponownie później."
+    "errorLoadingDetailsDescription": "Nie udało się załadować szczegółów faktury. Spróbuj ponownie później.",
+    "reattachPaymentProof": "Załącz ponownie plik z potwierdzeniem płatności przed wysłaniem."
   },
   "chats": {
     "title": "Czaty",

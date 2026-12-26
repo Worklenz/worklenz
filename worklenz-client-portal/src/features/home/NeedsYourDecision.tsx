@@ -142,7 +142,7 @@ export const NeedsYourDecision = ({ dashboard }: NeedsYourDecisionProps) => {
         <Card size="small">
           <Skeleton active paragraph={{ rows: 2 }} title={false} />
         </Card>
-      ) : items.length === 0 ? (
+      ) : items.length === 0 && !hasError ? (
         <Card
           size="small"
           style={{
@@ -167,7 +167,7 @@ export const NeedsYourDecision = ({ dashboard }: NeedsYourDecisionProps) => {
             </Flex>
           </Flex>
         </Card>
-      ) : (
+      ) : items.length === 0 ? null : (
         <Card
           size="small"
           styles={{ body: { padding: 0 } }}

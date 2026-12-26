@@ -88,6 +88,7 @@ export const GoLinkPage: React.FC = () => {
   const tokenRef = useRef<string | null>(null);
   const hasReadRef = useRef(false);
   const consumingRef = useRef(false);
+  const inspectSeqRef = useRef(0);
   const mountedRef = useRef(true);
 
   useEffect(() => {
@@ -117,6 +118,7 @@ export const GoLinkPage: React.FC = () => {
 
   const inspectCurrentToken = useCallback(async () => {
     const linkToken = tokenRef.current;
+    const seq = ++inspectSeqRef.current;
     if (!linkToken) {
       setState('expired');
       return;
@@ -127,14 +129,14 @@ export const GoLinkPage: React.FC = () => {
 
     try {
       const response = await clientPortalAPI.inspectLink(linkToken);
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || seq !== inspectSeqRef.current || tokenRef.current !== linkToken) return;
       if (response.done && response.body) {
         applyInspect(response.body);
       } else {
         setState('error');
       }
     } catch (error) {
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || seq !== inspectSeqRef.current || tokenRef.current !== linkToken) return;
       const status = readAxiosStatus(error);
       if (status === 429) {
         setState('rate_limited');
@@ -187,6 +189,7 @@ export const GoLinkPage: React.FC = () => {
       }
 
       const body = response.body;
+      inspectSeqRef.current += 1;
       tokenRef.current = null;
       clearReturnTo();
 

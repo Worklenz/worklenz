@@ -334,43 +334,56 @@ const ChangeRequestList: React.FC<{ openId?: string }> = ({ openId }) => {
                 {paging.pageRows.length === 0 ? (
                   <EmptyState title={t('changeRequests.noMatches', { defaultValue: 'No change requests match your search or filters.' })} />
                 ) : (
-                  paging.pageRows.map(request => (
-                    <Card
-                      key={request.id}
-                      size="small"
-                      styles={{ body: { padding: 0 } }}
-                      style={{ borderRadius: token.borderRadiusLG, overflow: 'hidden' }}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => navigate(`/change-requests/${request.id}`)}
-                        className="portal-brand-hover"
-                        style={{
-                          width: '100%',
-                          padding: '12px 14px',
-                          border: 'none',
-                          background: 'transparent',
-                          color: token.colorText,
-                          textAlign: 'start',
-                          cursor: 'pointer',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: 6,
-                        }}
+                  paging.pageRows.map(request => {
+                    const metaParts = [
+                      columnVisibility.isVisible('cr_no') ? request.cr_no : '',
+                      columnVisibility.isVisible('project') ? decodeHtmlEntities(request.project_name) : '',
+                    ].filter(Boolean);
+                    const showStatus = columnVisibility.isVisible('status');
+                    const showPriority = columnVisibility.isVisible('priority');
+
+                    return (
+                      <Card
+                        key={request.id}
+                        size="small"
+                        styles={{ body: { padding: 0 } }}
+                        style={{ borderRadius: token.borderRadiusLG, overflow: 'hidden' }}
                       >
-                        <Typography.Text strong style={{ fontSize: 14, overflowWrap: 'anywhere' }}>
-                          {decodeHtmlEntities(request.title)}
-                        </Typography.Text>
-                        <Typography.Text type="secondary" style={{ fontSize: 12, overflowWrap: 'anywhere' }}>
-                          {request.cr_no} · {decodeHtmlEntities(request.project_name)}
-                        </Typography.Text>
-                        <Flex align="center" gap={6} wrap="wrap">
-                          <StatusTag kind="changeRequest" status={request.status} />
-                          <StatusTag kind="priority" status={request.priority} />
-                        </Flex>
-                      </button>
-                    </Card>
-                  ))
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/change-requests/${request.id}`)}
+                          className="portal-brand-hover"
+                          style={{
+                            width: '100%',
+                            padding: '12px 14px',
+                            border: 'none',
+                            background: 'transparent',
+                            color: token.colorText,
+                            textAlign: 'start',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: 6,
+                          }}
+                        >
+                          <Typography.Text strong style={{ fontSize: 14, overflowWrap: 'anywhere' }}>
+                            {decodeHtmlEntities(request.title)}
+                          </Typography.Text>
+                          {metaParts.length > 0 && (
+                            <Typography.Text type="secondary" style={{ fontSize: 12, overflowWrap: 'anywhere' }}>
+                              {metaParts.join(' · ')}
+                            </Typography.Text>
+                          )}
+                          {(showStatus || showPriority) && (
+                            <Flex align="center" gap={6} wrap="wrap">
+                              {showStatus && <StatusTag kind="changeRequest" status={request.status} />}
+                              {showPriority && <StatusTag kind="priority" status={request.priority} />}
+                            </Flex>
+                          )}
+                        </button>
+                      </Card>
+                    );
+                  })
                 )}
                 <TablePagination page={paging.page} pageSize={paging.size} total={paging.total} onPageChange={paging.onPageChange} />
               </Flex>

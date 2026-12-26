@@ -19,6 +19,10 @@ export class TokenManager {
   private static readonly REFRESH_THRESHOLD =
     TokenManager.SESSION_DURATION_MS - TokenManager.REFRESH_AGE_MS; // 29 days
   private static readonly MIN_REFRESH_INTERVAL_MS = HOUR_MS; // at most once per hour
+  /** When the token expires within the hour, retry sooner while still spacing attempts a few minutes apart. */
+  private static readonly MIN_EXPIRING_REFRESH_INTERVAL_MS = 5 * 60 * 1000;
+  private static inMemoryLastRefreshAt: number | null = null;
+  private static lastRefreshWriteFailed = false;
 
   static setToken(token: string, expiresAt?: string): void {
     localStorage.setItem(this.TOKEN_KEY, token);
@@ -36,17 +40,33 @@ export class TokenManager {
   }
 
   static getLastRefreshAt(): number | null {
-    const raw = localStorage.getItem(this.LAST_REFRESH_AT_KEY);
-    if (!raw) return null;
-    const parsed = Number(raw);
-    return Number.isFinite(parsed) ? parsed : null;
+    if (this.lastRefreshWriteFailed) {
+      return this.inMemoryLastRefreshAt;
+    }
+    try {
+      const raw = localStorage.getItem(this.LAST_REFRESH_AT_KEY);
+      if (!raw) return null;
+      const parsed = Number(raw);
+      return Number.isFinite(parsed) ? parsed : null;
+    } catch {
+      return this.inMemoryLastRefreshAt;
+    }
   }
 
   static recordRefreshAttempt(nowMs: number = Date.now()): void {
-    localStorage.setItem(this.LAST_REFRESH_AT_KEY, String(nowMs));
+    this.inMemoryLastRefreshAt = nowMs;
+    try {
+      localStorage.setItem(this.LAST_REFRESH_AT_KEY, String(nowMs));
+      this.lastRefreshWriteFailed = false;
+    } catch {
+      // Best-effort persistence; fall back to the in-memory timestamp when storage throws.
+      this.lastRefreshWriteFailed = true;
+    }
   }
 
   static clearToken(): void {
+    this.inMemoryLastRefreshAt = null;
+    this.lastRefreshWriteFailed = false;
     localStorage.removeItem(this.TOKEN_KEY);
     localStorage.removeItem(this.TOKEN_EXPIRY_KEY);
     localStorage.removeItem(this.LAST_REFRESH_AT_KEY);
@@ -83,7 +103,12 @@ export class TokenManager {
     if (nowMs >= expiryTime) return false;
 
     const lastRefreshAt = this.getLastRefreshAt();
-    if (lastRefreshAt !== null && nowMs - lastRefreshAt < this.MIN_REFRESH_INTERVAL_MS) {
+    const remainingMs = expiryTime - nowMs;
+    const cooldownMs =
+      remainingMs < this.MIN_REFRESH_INTERVAL_MS
+        ? this.MIN_EXPIRING_REFRESH_INTERVAL_MS
+        : this.MIN_REFRESH_INTERVAL_MS;
+    if (lastRefreshAt !== null && nowMs - lastRefreshAt < cooldownMs) {
       return false;
     }
 

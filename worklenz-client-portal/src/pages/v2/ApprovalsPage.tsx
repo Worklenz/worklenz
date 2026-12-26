@@ -399,43 +399,56 @@ const ApprovalsList: React.FC<{ openId?: string }> = ({ openId }) => {
               />
             ) : (
               <>
-                {paging.pageRows.map(approval => (
-                  <Card
-                    key={approval.id}
-                    size="small"
-                    styles={{ body: { padding: 0 } }}
-                    style={{ borderRadius: token.borderRadiusLG, overflow: 'hidden' }}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => navigate(`/approvals/${approval.id}`)}
-                      className="portal-brand-hover"
-                      style={{
-                        width: '100%',
-                        padding: '12px 14px',
-                        border: 'none',
-                        background: 'transparent',
-                        color: token.colorText,
-                        textAlign: 'start',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: 6,
-                      }}
+                {paging.pageRows.map(approval => {
+                  const metaParts = [
+                    columnVisibility.isVisible('ref_no') ? approval.ref_no : '',
+                    columnVisibility.isVisible('project') ? decodeHtmlEntities(approval.project_name) : '',
+                  ].filter(Boolean);
+                  const showStatus = columnVisibility.isVisible('status');
+                  const showDueTag = columnVisibility.isVisible('due') && approval.status === 'awaiting' && Boolean(approval.due_date);
+
+                  return (
+                    <Card
+                      key={approval.id}
+                      size="small"
+                      styles={{ body: { padding: 0 } }}
+                      style={{ borderRadius: token.borderRadiusLG, overflow: 'hidden' }}
                     >
-                      <Typography.Text strong style={{ fontSize: 14, overflowWrap: 'anywhere' }}>
-                        {decodeHtmlEntities(approval.title)}
-                      </Typography.Text>
-                      <Typography.Text type="secondary" style={{ fontSize: 12, overflowWrap: 'anywhere' }}>
-                        {approval.ref_no} · {decodeHtmlEntities(approval.project_name)}
-                      </Typography.Text>
-                      <Flex align="center" gap={6} wrap="wrap">
-                        <StatusTag kind="approval" status={approval.status} />
-                        {approval.status === 'awaiting' && approval.due_date && <DueTag date={approval.due_date} />}
-                      </Flex>
-                    </button>
-                  </Card>
-                ))}
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/approvals/${approval.id}`)}
+                        className="portal-brand-hover"
+                        style={{
+                          width: '100%',
+                          padding: '12px 14px',
+                          border: 'none',
+                          background: 'transparent',
+                          color: token.colorText,
+                          textAlign: 'start',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 6,
+                        }}
+                      >
+                        <Typography.Text strong style={{ fontSize: 14, overflowWrap: 'anywhere' }}>
+                          {decodeHtmlEntities(approval.title)}
+                        </Typography.Text>
+                        {metaParts.length > 0 && (
+                          <Typography.Text type="secondary" style={{ fontSize: 12, overflowWrap: 'anywhere' }}>
+                            {metaParts.join(' · ')}
+                          </Typography.Text>
+                        )}
+                        {(showStatus || showDueTag) && (
+                          <Flex align="center" gap={6} wrap="wrap">
+                            {showStatus && <StatusTag kind="approval" status={approval.status} />}
+                            {showDueTag && approval.due_date && <DueTag date={approval.due_date} />}
+                          </Flex>
+                        )}
+                      </button>
+                    </Card>
+                  );
+                })}
                 <TablePagination page={paging.page} pageSize={paging.size} total={paging.total} onPageChange={paging.onPageChange} />
               </>
             )}

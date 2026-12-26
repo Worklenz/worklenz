@@ -36,6 +36,7 @@ const InvoicesPage: React.FC = () => {
   const [paging, setPaging] = useState({ page: 1, limit: 10 });
 
   const fetchInvoices = useCallback(async () => {
+    let redirecting = false;
     try {
       setIsLoading(true);
       setError(null);
@@ -43,9 +44,19 @@ const InvoicesPage: React.FC = () => {
       const response = await clientPortalAPI.getInvoices(paging);
 
       if (response.done) {
-        const data = response.body as any;
-        setInvoices(data.invoices || []);
-        setTotalInvoices(data.total || 0);
+        const data = response.body as { invoices?: ClientInvoice[]; total?: number };
+        const rows = data.invoices || [];
+        const total = data.total || 0;
+        if (rows.length === 0 && total > 0) {
+          const lastValidPage = Math.max(1, Math.ceil(total / paging.limit));
+          if (lastValidPage !== paging.page) {
+            redirecting = true;
+            setPaging(prev => ({ ...prev, page: lastValidPage }));
+            return;
+          }
+        }
+        setInvoices(rows);
+        setTotalInvoices(total);
       } else {
         setError(t('invoices.errorLoading'));
       }
@@ -58,7 +69,9 @@ const InvoicesPage: React.FC = () => {
       setError(t('invoices.errorLoadingDescription'));
       console.error("Invoices API error:", err);
     } finally {
-      setIsLoading(false);
+      if (!redirecting) {
+        setIsLoading(false);
+      }
     }
   }, [t, paging]);
 

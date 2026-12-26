@@ -3,10 +3,15 @@ import { ClientUser, ClientToken, ClientOrganization } from '@/types';
 import { clientPortalAPI } from '@/services/api';
 import { TokenManager } from '@/utils/tokenManager';
 
+import { clearPaymentDraft } from '@/utils/paymentDraft';
+
 interface RefreshErrorPayload {
   message: string;
   shouldSignOut: boolean;
+  stale?: boolean;
 }
+
+const STALE_SESSION_ERROR = '__STALE_SESSION__';
 
 interface AuthState {
   user: ClientUser | null;
@@ -20,7 +25,15 @@ interface AuthState {
   switchingOrganization: boolean;
   /** Bumped on every team switch; keys the routed content so page-local state starts fresh. */
   teamEpoch: number;
+  /** Bumped whenever the session is replaced, switched, or cleared so stale async results are ignored. */
+  sessionGeneration: number;
 }
+
+const isSameSession = (
+  auth: AuthState,
+  startedGeneration: number,
+  startedToken: string | null
+): boolean => auth.sessionGeneration === startedGeneration && auth.token === startedToken;
 
 // Async thunks for authentication
 // Sign-in is a one-time code emailed to an address the project team has added; there are no passwords.
@@ -50,17 +63,21 @@ export const refreshToken = createAsyncThunk<
 >(
   'auth/refreshToken',
   async (_, { getState, rejectWithValue }) => {
+    const initialAuth = (getState() as { auth: AuthState }).auth;
+    const startedToken = initialAuth.token;
+    const startedGeneration = initialAuth.sessionGeneration;
+
+    if (!startedToken) {
+      return rejectWithValue({ message: 'No token available', shouldSignOut: true });
+    }
+
     try {
-      const state = getState() as { auth: AuthState };
-      const currentToken = state.auth.token;
-
-      if (!currentToken) {
-        return rejectWithValue({ message: 'No token available', shouldSignOut: true });
-      }
-
       // Enforce at-most-once-per-hour refresh across timers, visibility changes and middleware.
       TokenManager.recordRefreshAttempt();
       const response = await clientPortalAPI.refreshToken();
+      if (!isSameSession((getState() as { auth: AuthState }).auth, startedGeneration, startedToken)) {
+        return rejectWithValue({ message: 'Session changed', shouldSignOut: false, stale: true });
+      }
       if (response.done) {
         clientPortalAPI.setToken(response.body.token);
         if (response.body.expiresAt) {
@@ -73,6 +90,9 @@ export const refreshToken = createAsyncThunk<
         shouldSignOut: true,
       });
     } catch (error) {
+      if (!isSameSession((getState() as { auth: AuthState }).auth, startedGeneration, startedToken)) {
+        return rejectWithValue({ message: 'Session changed', shouldSignOut: false, stale: true });
+      }
       const status = (error as { response?: { status?: number } })?.response?.status;
       const isTransient = status === undefined || status >= 500 || status === 429;
       return rejectWithValue({
@@ -85,23 +105,39 @@ export const refreshToken = createAsyncThunk<
 
 export const fetchCurrentUser = createAsyncThunk(
   'auth/fetchCurrentUser',
-  async (_, { rejectWithValue }) => {
+  async (_, { getState, rejectWithValue }) => {
+    const initialAuth = (getState() as { auth: AuthState }).auth;
+    const startedToken = initialAuth.token;
+    const startedGeneration = initialAuth.sessionGeneration;
+
     try {
       const response = await clientPortalAPI.getCurrentUser();
+      if (!isSameSession((getState() as { auth: AuthState }).auth, startedGeneration, startedToken)) {
+        return rejectWithValue(STALE_SESSION_ERROR);
+      }
       if (response.done) {
         return response.body;
       } else {
         throw new Error(response.message || 'Failed to fetch user information');
       }
     } catch (error) {
+      if (!isSameSession((getState() as { auth: AuthState }).auth, startedGeneration, startedToken)) {
+        return rejectWithValue(STALE_SESSION_ERROR);
+      }
       return rejectWithValue(error instanceof Error ? error.message : 'Failed to fetch user information');
     }
   }
 );
 
-export const logoutUser = createAsyncThunk(
+export const logoutUser = createAsyncThunk<
+  boolean,
+  { preservePaymentDraft?: boolean } | void
+>(
   'auth/logout',
-  async (_, { rejectWithValue }) => {
+  async (options, { rejectWithValue }) => {
+    if (!options?.preservePaymentDraft) {
+      clearPaymentDraft();
+    }
     try {
       await clientPortalAPI.logout();
       return true;
@@ -114,9 +150,16 @@ export const logoutUser = createAsyncThunk(
 
 export const switchOrganization = createAsyncThunk(
   'auth/switchOrganization',
-  async (organizationId: string, { rejectWithValue }) => {
+  async (organizationId: string, { getState, rejectWithValue }) => {
+    const initialAuth = (getState() as { auth: AuthState }).auth;
+    const startedToken = initialAuth.token;
+    const startedGeneration = initialAuth.sessionGeneration;
+
     try {
       const response = await clientPortalAPI.switchOrganization(organizationId);
+      if (!isSameSession((getState() as { auth: AuthState }).auth, startedGeneration, startedToken)) {
+        return rejectWithValue(STALE_SESSION_ERROR);
+      }
       if (response.done) {
         // Set new token in API service
         clientPortalAPI.setToken(response.body.token);
@@ -125,6 +168,9 @@ export const switchOrganization = createAsyncThunk(
         throw new Error(response.message || 'Failed to switch organization');
       }
     } catch (error) {
+      if (!isSameSession((getState() as { auth: AuthState }).auth, startedGeneration, startedToken)) {
+        return rejectWithValue(STALE_SESSION_ERROR);
+      }
       return rejectWithValue(error instanceof Error ? error.message : 'Failed to switch organization');
     }
   }
@@ -148,13 +194,19 @@ export const fetchOrganizations = createAsyncThunk(
 
 export const initializeAuth = createAsyncThunk(
   'auth/initialize',
-  async (_, { dispatch }) => {
+  async (_, { dispatch, getState }) => {
+    const startedGeneration = (getState() as { auth: AuthState }).auth.sessionGeneration;
+    const token = localStorage.getItem('clientToken');
+    const tokenExpiry = localStorage.getItem('clientTokenExpiry');
+    const isInitCurrent = () => {
+      const auth = (getState() as { auth: AuthState }).auth;
+      return auth.sessionGeneration === startedGeneration && localStorage.getItem('clientToken') === token;
+    };
+
     try {
-      const token = localStorage.getItem('clientToken');
-      const tokenExpiry = localStorage.getItem('clientTokenExpiry');
-      
       // If no token exists, user is not authenticated
       if (!token) {
+        if (!isInitCurrent()) return { isAuthenticated: false, stale: true };
         dispatch(clearAuth());
         return { isAuthenticated: false };
       }
@@ -164,6 +216,7 @@ export const initializeAuth = createAsyncThunk(
         const now = new Date().getTime();
         const expiry = new Date(tokenExpiry).getTime();
         if (now >= expiry) {
+          if (!isInitCurrent()) return { isAuthenticated: false, stale: true };
           dispatch(clearAuth());
           return { isAuthenticated: false };
         }
@@ -174,7 +227,11 @@ export const initializeAuth = createAsyncThunk(
 
       // Validate token by fetching current user (bypasses interceptor retry)
       const response = await clientPortalAPI.validateTokenForInit();
-      
+
+      if (!isInitCurrent()) {
+        return { isAuthenticated: false, stale: true };
+      }
+
       if (response.done) {
         return {
           isAuthenticated: true,
@@ -189,6 +246,9 @@ export const initializeAuth = createAsyncThunk(
         return { isAuthenticated: false };
       }
     } catch (error) {
+      if (!isInitCurrent()) {
+        return { isAuthenticated: false, stale: true };
+      }
       // If we get a 401 or any error, clear auth state and return unauthenticated
       console.error('Error during auth initialization:', error);
       dispatch(clearAuth());
@@ -208,6 +268,7 @@ const initialState: AuthState = {
   currentOrganizationId: null,
   switchingOrganization: false,
   teamEpoch: 0,
+  sessionGeneration: 0,
 };
 
 const authSlice = createSlice({
@@ -223,6 +284,7 @@ const authSlice = createSlice({
       state.token = action.payload;
       state.isAuthenticated = true;
       state.error = null;
+      state.sessionGeneration += 1;
       localStorage.setItem('clientToken', action.payload);
     },
     setTokenWithExpiry: (state, action: PayloadAction<ClientToken>) => {
@@ -230,6 +292,7 @@ const authSlice = createSlice({
       state.tokenExpiry = action.payload.expiresAt;
       state.isAuthenticated = true;
       state.error = null;
+      state.sessionGeneration += 1;
       localStorage.setItem('clientToken', action.payload.token);
       localStorage.setItem('clientTokenExpiry', action.payload.expiresAt);
     },
@@ -247,6 +310,7 @@ const authSlice = createSlice({
       state.organizations = action.payload.user.organizations || [];
       state.currentOrganizationId = action.payload.user.organizationId || null;
       state.teamEpoch += 1;
+      state.sessionGeneration += 1;
       TokenManager.clearToken();
       TokenManager.setToken(action.payload.token, action.payload.expiresAt);
     },
@@ -258,6 +322,8 @@ const authSlice = createSlice({
       state.tokenExpiry = null;
       state.isAuthenticated = false;
       state.error = null;
+      state.sessionGeneration += 1;
+      clearPaymentDraft();
       TokenManager.clearToken();
     },
     /** The session now acts in another team (its token is already stored). */
@@ -280,6 +346,7 @@ const authSlice = createSlice({
       state.isAuthenticated = false;
       state.isLoading = false;
       state.error = null;
+      state.sessionGeneration += 1;
       TokenManager.clearToken();
     },
     // Check if token is expired
@@ -292,6 +359,7 @@ const authSlice = createSlice({
           state.token = null;
           state.tokenExpiry = null;
           state.isAuthenticated = false;
+          state.sessionGeneration += 1;
           TokenManager.clearToken();
         }
       }
@@ -314,6 +382,7 @@ const authSlice = createSlice({
         state.organizations = action.payload.user.organizations || [];
         state.currentOrganizationId = action.payload.user.organizationId || null;
         state.teamEpoch += 1;
+        state.sessionGeneration += 1;
         TokenManager.clearToken();
         TokenManager.setToken(action.payload.token, action.payload.expiresAt);
       })
@@ -333,6 +402,7 @@ const authSlice = createSlice({
       })
       .addCase(refreshToken.rejected, (state, action) => {
         const payload = action.payload;
+        if (payload?.stale) return;
         state.error = payload?.message ?? 'Token refresh failed';
         // Never sign out on a transient network error or 5xx while the token is still valid.
         const expired = TokenManager.isTokenExpired();
@@ -341,6 +411,7 @@ const authSlice = createSlice({
           state.token = null;
           state.tokenExpiry = null;
           state.isAuthenticated = false;
+          state.sessionGeneration += 1;
           TokenManager.clearToken();
         }
       });
@@ -358,12 +429,14 @@ const authSlice = createSlice({
       })
       .addCase(fetchCurrentUser.rejected, (state, action) => {
         state.isLoading = false;
+        if (action.payload === STALE_SESSION_ERROR) return;
         state.error = action.payload as string;
         // If fetching user fails, we might want to logout since token might be invalid
         state.user = null;
         state.token = null;
         state.tokenExpiry = null;
         state.isAuthenticated = false;
+        state.sessionGeneration += 1;
         TokenManager.clearToken();
       });
 
@@ -371,6 +444,7 @@ const authSlice = createSlice({
     builder
       .addCase(logoutUser.pending, (state) => {
         state.isLoading = true;
+        state.sessionGeneration += 1;
       })
       .addCase(logoutUser.fulfilled, (state) => {
         state.isLoading = false;
@@ -381,6 +455,7 @@ const authSlice = createSlice({
         state.tokenExpiry = null;
         state.isAuthenticated = false;
         state.error = null;
+        state.sessionGeneration += 1;
         TokenManager.clearToken();
       })
       .addCase(logoutUser.rejected, (state, action) => {
@@ -393,6 +468,7 @@ const authSlice = createSlice({
         state.error = action.payload as string;
         state.organizations = [];
         state.currentOrganizationId = null;
+        state.sessionGeneration += 1;
         TokenManager.clearToken();
       });
 
@@ -404,6 +480,7 @@ const authSlice = createSlice({
       })
       .addCase(initializeAuth.fulfilled, (state, action) => {
         state.isLoading = false;
+        if (action.payload.stale) return;
         if (action.payload.isAuthenticated) {
           state.user = action.payload.user || null;
           state.token = action.payload.token || null;
@@ -429,6 +506,7 @@ const authSlice = createSlice({
         state.token = action.payload.token;
         state.tokenExpiry = action.payload.expiresAt;
         state.currentOrganizationId = action.payload.organizationId;
+        state.sessionGeneration += 1;
         if (state.user) {
           state.user.organizationId = action.payload.organizationId;
         }
@@ -439,6 +517,7 @@ const authSlice = createSlice({
       })
       .addCase(switchOrganization.rejected, (state, action) => {
         state.switchingOrganization = false;
+        if (action.payload === STALE_SESSION_ERROR) return;
         state.error = action.payload as string;
       });
 

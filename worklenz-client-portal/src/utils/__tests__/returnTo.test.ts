@@ -1,5 +1,16 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { clearPrefillEmail, clearReturnTo, isSafeReturnPath, peekPrefillEmail, peekReturnTo, savePrefillEmail, saveReturnTo } from '../returnTo';
+import {
+  clearPrefillEmail,
+  clearReturnOrganization,
+  clearReturnTo,
+  isSafeReturnPath,
+  peekPrefillEmail,
+  peekReturnOrganization,
+  peekReturnTo,
+  savePrefillEmail,
+  saveReturnOrganization,
+  saveReturnTo,
+} from '../returnTo';
 import { linkTargetPath, targetPath, toProjectTab } from '../targets';
 
 describe('return path', () => {
@@ -25,6 +36,19 @@ describe('return path', () => {
     expect(peekPrefillEmail()).toBe('alex@brandbase.com');
     clearPrefillEmail();
     expect(peekPrefillEmail()).toBeNull();
+  });
+
+  it('stores return organization and clears it with the return path', () => {
+    saveReturnTo('/invoices/inv-1');
+    saveReturnOrganization('org-b');
+    expect(peekReturnOrganization()).toBe('org-b');
+    clearReturnTo();
+    expect(peekReturnTo()).toBeNull();
+    expect(peekReturnOrganization()).toBeNull();
+
+    saveReturnOrganization('org-c');
+    clearReturnOrganization();
+    expect(peekReturnOrganization()).toBeNull();
   });
 });
 

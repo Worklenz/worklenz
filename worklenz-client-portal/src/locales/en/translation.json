@@ -332,7 +332,15 @@
     },
     "actionsColumn": "Actions",
     "actionsFor": "Actions for",
-    "noMatches": "No projects match your search or filters."
+    "noMatches": "No projects match your search or filters.",
+    "sort": {
+      "label": "Sort by",
+      "default": "Default order",
+      "nameAsc": "Name (A–Z)",
+      "nameDesc": "Name (Z–A)",
+      "statusAsc": "Status (A–Z)",
+      "statusDesc": "Status (Z–A)"
+    }
   },
   "requests": {
     "title": "Requests",
@@ -439,7 +447,8 @@
     "submitPaymentProof": "Submit Payment Proof",
     "downloadInvoice": "Download Invoice",
     "errorLoadingDetails": "Failed to load invoice details",
-    "errorLoadingDetailsDescription": "Failed to load invoice details. Please try again later."
+    "errorLoadingDetailsDescription": "Failed to load invoice details. Please try again later.",
+    "reattachPaymentProof": "Please attach your payment proof file again before submitting."
   },
   "chats": {
     "title": "Chats",

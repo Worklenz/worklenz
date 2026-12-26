@@ -126,7 +126,15 @@
     "planning": "Planung",
     "tasks": "Aufgaben",
     "tryAgain": "Erneut versuchen",
-    "showingRange": "{{start}}-{{end}} von {{total}} Projekten"
+    "showingRange": "{{start}}-{{end}} von {{total}} Projekten",
+    "sort": {
+      "label": "Sortieren nach",
+      "default": "Standardreihenfolge",
+      "nameAsc": "Name (A–Z)",
+      "nameDesc": "Name (Z–A)",
+      "statusAsc": "Status (A–Z)",
+      "statusDesc": "Status (Z–A)"
+    }
   },
   "requests": {
     "title": "Anfragen",
@@ -233,7 +241,8 @@
     "submitPaymentProof": "Zahlungsnachweis einreichen",
     "downloadInvoice": "Rechnung herunterladen",
     "errorLoadingDetails": "Rechnungsdetails konnten nicht geladen werden",
-    "errorLoadingDetailsDescription": "Rechnungsdetails konnten nicht geladen werden. Bitte versuchen Sie es später erneut."
+    "errorLoadingDetailsDescription": "Rechnungsdetails konnten nicht geladen werden. Bitte versuchen Sie es später erneut.",
+    "reattachPaymentProof": "Bitte fügen Sie Ihren Zahlungsnachweis vor dem Absenden erneut bei."
   },
   "chats": {
     "title": "Chats",

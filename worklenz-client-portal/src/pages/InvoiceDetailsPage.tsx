@@ -20,9 +20,11 @@ import {
 import { useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import clientPortalAPI from "@/services/api";
+import { useAppSelector } from "@/hooks/useAppSelector";
 import { useClientAccess } from "@/hooks/useClientAccess";
 import { UnavailableState } from "@/components/v2/UnavailableState";
 import { isBillingForbiddenResponse, isStepUpRequiredResponse } from "@/utils/stepUp";
+import { clearPaymentDraft, consumePaymentDraft, savePaymentDraft } from "@/utils/paymentDraft";
 import { stripHtml } from "@/utils/escapeHtml";
 import { decodeHtmlEntities } from "@/utils/html-entities";
 import { InvoiceDetails } from "@/types";
@@ -36,6 +38,7 @@ const InvoiceDetailsPage: React.FC = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const { can } = useClientAccess();
+  const userId = useAppSelector((state) => state.auth.user?.id);
   const canPay = Boolean(can.approve && can.viewBilling);
   const [invoice, setInvoice] = useState<InvoiceDetails | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -44,6 +47,7 @@ const InvoiceDetailsPage: React.FC = () => {
   const [isPaymentModalVisible, setIsPaymentModalVisible] = useState(false);
   const [paymentNotes, setPaymentNotes] = useState("");
   const [paymentProofFile, setPaymentProofFile] = useState<UploadFile[]>([]);
+  const [paymentFileNeedsReattach, setPaymentFileNeedsReattach] = useState(false);
   const [isSubmittingPayment, setIsSubmittingPayment] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
 
@@ -52,6 +56,16 @@ const InvoiceDetailsPage: React.FC = () => {
       fetchInvoiceDetails();
     }
   }, [id]);
+
+  // Restore a payment draft saved right before email-code verification for this same invoice and user.
+  useEffect(() => {
+    if (!id || !userId || !invoice || !canPay || invoice.status.toLowerCase() !== "sent") return;
+    const draft = consumePaymentDraft(id, userId);
+    if (!draft) return;
+    setPaymentNotes(draft.notes);
+    setPaymentFileNeedsReattach(draft.hadFile);
+    setIsPaymentModalVisible(true);
+  }, [id, userId, invoice, canPay]);
 
   const fetchInvoiceDetails = async () => {
     try {
@@ -167,13 +181,23 @@ const InvoiceDetailsPage: React.FC = () => {
         throw new Error(errorMessage);
       }
 
+      clearPaymentDraft();
       message.success("Payment proof submitted successfully");
       setIsPaymentModalVisible(false);
       setPaymentNotes("");
       setPaymentProofFile([]);
+      setPaymentFileNeedsReattach(false);
       fetchInvoiceDetails();
     } catch (err: any) {
       if (isStepUpRequiredResponse(err?.response?.status, err?.response?.data)) {
+        if (id && userId && (paymentNotes || paymentProofFile.length > 0)) {
+          savePaymentDraft({
+            invoiceId: id,
+            userId,
+            notes: paymentNotes,
+            hadFile: paymentProofFile.length > 0,
+          });
+        }
         return;
       }
       // Show error message for unexpected errors (network errors, etc.)
@@ -377,7 +401,11 @@ const InvoiceDetailsPage: React.FC = () => {
       <Modal
         title={t("invoices.submitPaymentProof", { defaultValue: "Submit Payment Proof" })}
         open={isPaymentModalVisible}
-        onCancel={() => setIsPaymentModalVisible(false)}
+        onCancel={() => {
+          clearPaymentDraft();
+          setPaymentFileNeedsReattach(false);
+          setIsPaymentModalVisible(false);
+        }}
         onOk={handleSubmitPaymentProof}
         confirmLoading={isSubmittingPayment}
         width={600}
@@ -402,10 +430,22 @@ const InvoiceDetailsPage: React.FC = () => {
 
           <Flex vertical gap={8}>
             <Text strong>Upload Payment Proof</Text>
+            {paymentFileNeedsReattach && (
+              <Alert
+                type="warning"
+                showIcon
+                message={t("invoices.reattachPaymentProof", {
+                  defaultValue: "Please attach your payment proof file again before submitting.",
+                })}
+              />
+            )}
             <Upload
               maxCount={1}
               fileList={paymentProofFile}
-              onChange={({ fileList }) => setPaymentProofFile(fileList)}
+              onChange={({ fileList }) => {
+                setPaymentProofFile(fileList);
+                if (fileList.length > 0) setPaymentFileNeedsReattach(false);
+              }}
               beforeUpload={() => false}
               accept="image/*,.pdf"
             >

@@ -6,6 +6,7 @@ import {
   MessageOutlined,
   PaperClipOutlined,
   Progress,
+  Select,
   Table,
   Tag,
   TeamOutlined,
@@ -256,6 +257,15 @@ export const ProjectsPage: React.FC = () => {
   };
 
   const isEmpty = query.isSuccess && total === 0 && !isFiltered;
+  const sortValue = sorting.sort && sorting.order ? `${sorting.sort}:${sorting.order}` : 'default';
+  const sortLabel = t('projects.sort.label', { defaultValue: 'Sort by' });
+  const mobileSortOptions = [
+    { value: 'default', label: t('projects.sort.default', { defaultValue: 'Default order' }) },
+    { value: 'name:asc', label: t('projects.sort.nameAsc', { defaultValue: 'Name (A–Z)' }) },
+    { value: 'name:desc', label: t('projects.sort.nameDesc', { defaultValue: 'Name (Z–A)' }) },
+    { value: 'status:asc', label: t('projects.sort.statusAsc', { defaultValue: 'Status (A–Z)' }) },
+    { value: 'status:desc', label: t('projects.sort.statusDesc', { defaultValue: 'Status (Z–A)' }) },
+  ];
 
   return (
     <div>
@@ -288,11 +298,38 @@ export const ProjectsPage: React.FC = () => {
             />
             {isMobile ? (
               <Flex vertical gap={10}>
+                <Flex align="center" gap={8}>
+                  <Typography.Text type="secondary" style={{ fontSize: 13, flexShrink: 0 }}>
+                    {sortLabel}
+                  </Typography.Text>
+                  <Select
+                    value={sortValue}
+                    aria-label={sortLabel}
+                    style={{ flex: 1, minWidth: 160 }}
+                    options={mobileSortOptions}
+                    onChange={value => {
+                      if (value === 'default') {
+                        sorting.applySorter({});
+                      } else {
+                        const [columnKey, dir] = value.split(':');
+                        sorting.applySorter({ columnKey, order: dir === 'desc' ? 'descend' : 'ascend' });
+                      }
+                      resetPage();
+                    }}
+                  />
+                </Flex>
                 {projects.length === 0 ? (
                   <EmptyState title={t('projects.noMatches', { defaultValue: 'No projects match your search or filters.' })} />
                 ) : (
                   projects.map(project => {
                     const open = (project.open_approvals ?? 0) + (project.open_change_requests ?? 0);
+                    const showStatus = columnVisibility.isVisible('status');
+                    const showProgress = columnVisibility.isVisible('progress');
+                    const phaseText = columnVisibility.isVisible('phase') ? decodeHtmlEntities(project.phase ?? undefined) : '';
+                    const footerMeta =
+                      phaseText || (columnVisibility.isVisible('expected_completion') ? date(project.expected_completion) : '');
+                    const showOpen = columnVisibility.isVisible('open_items') && open > 0;
+
                     return (
                       <Card
                         key={project.id}
@@ -321,15 +358,25 @@ export const ProjectsPage: React.FC = () => {
                             <Typography.Text strong style={{ fontSize: 14, overflowWrap: 'anywhere', minWidth: 0 }}>
                               {decodeHtmlEntities(project.name)}
                             </Typography.Text>
-                            <StatusTag kind="project" status={project.status} />
+                            {showStatus && <StatusTag kind="project" status={project.status} />}
                           </Flex>
-                          <Progress percent={project.progress} size="small" strokeColor={project.color ?? undefined} style={{ margin: 0 }} />
-                          <Flex justify="space-between" align="center" gap={8} wrap="wrap">
-                            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                              {decodeHtmlEntities(project.phase ?? undefined) || date(project.expected_completion)}
-                            </Typography.Text>
-                            {open > 0 && <Tag color="orange" style={{ marginInlineEnd: 0 }}>{t('home.openItemsCount', { count: open, defaultValue: '{{count}} open' })}</Tag>}
-                          </Flex>
+                          {showProgress && (
+                            <Progress percent={project.progress} size="small" strokeColor={project.color ?? undefined} style={{ margin: 0 }} />
+                          )}
+                          {(footerMeta || showOpen) && (
+                            <Flex justify="space-between" align="center" gap={8} wrap="wrap">
+                              {footerMeta && (
+                                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                                  {footerMeta}
+                                </Typography.Text>
+                              )}
+                              {showOpen && (
+                                <Tag color="orange" style={{ marginInlineEnd: 0 }}>
+                                  {t('home.openItemsCount', { count: open, defaultValue: '{{count}} open' })}
+                                </Tag>
+                              )}
+                            </Flex>
+                          )}
                         </button>
                       </Card>
                     );

@@ -78,6 +78,42 @@ describe('TokenManager', () => {
       expect(TokenManager.shouldRefreshToken(now)).toBe(true);
     });
 
+    it('should skip the one-hour cooldown when expiring within the hour, keeping a few-minute spacing', () => {
+      const now = Date.now();
+      const expiry = new Date(now + 30 * 60 * 1000).toISOString();
+      TokenManager.setToken('expiring-token', expiry);
+
+      TokenManager.recordRefreshAttempt(now - 2 * 60 * 1000);
+      expect(TokenManager.shouldRefreshToken(now)).toBe(false);
+
+      TokenManager.recordRefreshAttempt(now - 6 * 60 * 1000);
+      expect(TokenManager.shouldRefreshToken(now)).toBe(true);
+    });
+
+    it('should fall back to an in-memory timestamp when localStorage.setItem throws', () => {
+      const now = Date.now();
+      const expiry = new Date(now + 20 * 24 * 60 * 60 * 1000).toISOString();
+      TokenManager.setToken('aging-token', expiry);
+
+      const setItemSpy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new Error('QuotaExceededError');
+      });
+
+      try {
+        expect(() => TokenManager.recordRefreshAttempt(now - 10 * 60 * 1000)).not.toThrow();
+        expect(TokenManager.getLastRefreshAt()).toBe(now - 10 * 60 * 1000);
+        expect(TokenManager.shouldRefreshToken(now)).toBe(false);
+
+        TokenManager.recordRefreshAttempt(now - 61 * 60 * 1000);
+        expect(TokenManager.shouldRefreshToken(now)).toBe(true);
+
+        TokenManager.clearToken();
+        expect(TokenManager.getLastRefreshAt()).toBeNull();
+      } finally {
+        setItemSpy.mockRestore();
+      }
+    });
+
     it('should return shouldRefreshToken = false when token is already expired', () => {
       const pastDate = new Date(Date.now() - 60 * 1000).toISOString();
       TokenManager.setToken('expired-token', pastDate);

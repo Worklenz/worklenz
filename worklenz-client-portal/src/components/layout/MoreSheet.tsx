@@ -65,6 +65,7 @@ export const MoreSheet = ({ open, onClose, showInstall, onOpenInstall }: MoreShe
 
   return (
     <Drawer
+      rootClassName="portal-bottom-sheet"
       placement="bottom"
       height="auto"
       open={open}

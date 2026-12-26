@@ -10,7 +10,8 @@ import i18next from 'i18next';
 import { clientPortalApi } from '@/store/api';
 import authReducer from '@/store/slices/authSlice';
 import { signalStepUpRequired } from '@/utils/stepUp';
-import { peekPrefillEmail, peekReturnTo } from '@/utils/returnTo';
+import { peekPrefillEmail, peekReturnOrganization, peekReturnTo } from '@/utils/returnTo';
+import { savePaymentDraft } from '@/utils/paymentDraft';
 
 const logoutMock = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 vi.mock('@/services/api', () => ({
@@ -74,6 +75,7 @@ describe('StepUpDialog', () => {
   });
 
   it('opens only one dialog for concurrent step-up events and Cancel keeps the session', async () => {
+    savePaymentDraft({ invoiceId: 'inv-1', userId: 'u-alex', notes: 'ref 123', hadFile: false });
     const { store } = mount();
     act(() => {
       signalStepUpRequired();
@@ -88,9 +90,11 @@ describe('StepUpDialog', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(store.getState().auth.isAuthenticated).toBe(true);
     expect(logoutMock).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem('clientPortalPaymentDraft')).toBeNull();
   });
 
-  it('Continue signs out, remembers return path and email, and navigates to sign-in', async () => {
+  it('Continue signs out, remembers return path, organization and email, and navigates to sign-in', async () => {
+    savePaymentDraft({ invoiceId: 'inv-1', userId: 'u-alex', notes: 'ref 123', hadFile: true });
     const { store } = mount();
     act(() => {
       signalStepUpRequired();
@@ -103,6 +107,8 @@ describe('StepUpDialog', () => {
     expect(await screen.findByText('sign-in')).toBeInTheDocument();
     expect(store.getState().auth.isAuthenticated).toBe(false);
     expect(peekReturnTo()).toBe('/account');
+    expect(peekReturnOrganization()).toBe('org-1');
     expect(peekPrefillEmail()).toBe('alex@brandbase.com');
+    expect(sessionStorage.getItem('clientPortalPaymentDraft')).not.toBeNull();
   });
 });

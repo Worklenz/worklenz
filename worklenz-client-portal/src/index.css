@@ -110,3 +110,30 @@ select:-webkit-autofill {
 .ant-table-thead > tr > th {
   white-space: nowrap;
 }
+
+/* Bottom sheets stay inside short viewports (with 100vh fallback for older browsers) and scroll their body. */
+.portal-bottom-sheet .ant-drawer-content-wrapper {
+  max-height: 100vh;
+  max-height: 100dvh;
+}
+
+.portal-bottom-sheet .ant-drawer-content {
+  max-height: 100vh;
+  max-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.portal-bottom-sheet .ant-drawer-header {
+  flex-shrink: 0;
+}
+
+.portal-bottom-sheet .ant-drawer-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.portal-bottom-sheet .ant-drawer-footer {
+  flex-shrink: 0;
+}

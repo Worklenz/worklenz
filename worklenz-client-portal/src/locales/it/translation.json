@@ -332,7 +332,15 @@
     },
     "actionsColumn": "Azioni",
     "actionsFor": "Azioni per",
-    "noMatches": "Nessun progetto corrisponde alla tua ricerca o ai tuoi filtri."
+    "noMatches": "Nessun progetto corrisponde alla tua ricerca o ai tuoi filtri.",
+    "sort": {
+      "label": "Ordina per",
+      "default": "Ordine predefinito",
+      "nameAsc": "Nome (A–Z)",
+      "nameDesc": "Nome (Z–A)",
+      "statusAsc": "Stato (A–Z)",
+      "statusDesc": "Stato (Z–A)"
+    }
   },
   "requests": {
     "title": "Richieste",
@@ -439,7 +447,8 @@
     "submitPaymentProof": "Invia prova di pagamento",
     "downloadInvoice": "Scarica fattura",
     "errorLoadingDetails": "Impossibile caricare i dettagli della fattura",
-    "errorLoadingDetailsDescription": "Impossibile caricare i dettagli della fattura. Riprova più tardi."
+    "errorLoadingDetailsDescription": "Impossibile caricare i dettagli della fattura. Riprova più tardi.",
+    "reattachPaymentProof": "Allega nuovamente la prova di pagamento prima di inviare."
   },
   "chats": {
     "title": "Chat",
@@ -1262,7 +1271,7 @@
       "awaitingApproval": "In attesa di approvazione",
       "reply": "Rispondi",
       "unread": "Non letto",
-      "invoiceDue": "Scaduta"
+      "invoiceDue": "Da pagare"
     },
     "install": {
       "title": "Aggiungi alla schermata Home",

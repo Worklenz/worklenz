@@ -7,7 +7,8 @@ import { useAppSelector } from '@/hooks/useAppSelector';
 import { logoutUser } from '@/store/slices/authSlice';
 import { clientPortalApi } from '@/store/api';
 import { STEP_UP_REQUIRED_EVENT } from '@/utils/stepUp';
-import { savePrefillEmail, saveReturnTo } from '@/utils/returnTo';
+import { savePrefillEmail, saveReturnOrganization, saveReturnTo } from '@/utils/returnTo';
+import { clearPaymentDraft } from '@/utils/paymentDraft';
 
 /**
  * Single global dialog raised when a shared-link session gets `403 { body: { code: 'STEP_UP_REQUIRED' } }`
@@ -18,6 +19,9 @@ export const StepUpDialog: React.FC = () => {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const userEmail = useAppSelector(state => state.auth.user?.email);
+  const currentOrganizationId = useAppSelector(
+    state => state.auth.currentOrganizationId ?? state.auth.user?.organizationId
+  );
 
   const [open, setOpen] = useState(false);
   const [continuing, setContinuing] = useState(false);
@@ -34,6 +38,7 @@ export const StepUpDialog: React.FC = () => {
 
   const handleCancel = useCallback(() => {
     if (continuingRef.current) return;
+    clearPaymentDraft();
     setOpen(false);
   }, []);
 
@@ -44,10 +49,11 @@ export const StepUpDialog: React.FC = () => {
 
     const currentPath = `${window.location.pathname}${window.location.search}`;
     saveReturnTo(currentPath);
+    saveReturnOrganization(currentOrganizationId);
     savePrefillEmail(userEmail);
 
     try {
-      await dispatch(logoutUser());
+      await dispatch(logoutUser({ preservePaymentDraft: true }));
       dispatch(clientPortalApi.util.resetApiState());
     } finally {
       setOpen(false);
@@ -55,7 +61,7 @@ export const StepUpDialog: React.FC = () => {
       continuingRef.current = false;
       navigate('/auth/login', { replace: true });
     }
-  }, [dispatch, navigate, userEmail]);
+  }, [currentOrganizationId, dispatch, navigate, userEmail]);
 
   return (
     <Modal

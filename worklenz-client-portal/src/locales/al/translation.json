@@ -315,7 +315,8 @@
     "submitPaymentProof": "Dërgo dëshminë e pagesës",
     "downloadInvoice": "Shkarko faturën",
     "errorLoadingDetails": "Ngarkimi i detajeve të faturës dështoi",
-    "errorLoadingDetailsDescription": "Ngarkimi i detajeve të faturës dështoi. Ju lutemi provoni përsëri më vonë."
+    "errorLoadingDetailsDescription": "Ngarkimi i detajeve të faturës dështoi. Ju lutemi provoni përsëri më vonë.",
+    "reattachPaymentProof": "Ju lutemi bashkëngjisni përsëri skedarin e provës së pagesës përpara se ta dërgoni."
   },
   "goLink": {
     "loading": "Duke kontrolluar lidhjen tuaj...",
@@ -400,6 +401,16 @@
       "otherStep1": "Hap menynë e shfletuesit.",
       "otherStep2": "Zgjidh Instalo aplikacionin ose Shto në ekranin kryesor.",
       "otherStep3": "Konfirmo për të shtuar shkurtoren."
+    }
+  },
+  "projects": {
+    "sort": {
+      "label": "Rendit sipas",
+      "default": "Renditja e parazgjedhur",
+      "nameAsc": "Emri (A–Z)",
+      "nameDesc": "Emri (Z–A)",
+      "statusAsc": "Statusi (A–Z)",
+      "statusDesc": "Statusi (Z–A)"
     }
   }
 }

@@ -361,9 +361,9 @@ export const DiscussionsView: React.FC<DiscussionsViewProps> = ({ project, autoO
         )}
 
         {showThread && (
-          <div style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
+          <div style={{ flex: 1, minWidth: 0, minHeight: 0, overflowY: isMobile ? 'auto' : undefined }}>
             {selected ? (
-              <Flex vertical style={{ height: '100%', minHeight: 0 }}>
+              <Flex vertical style={{ height: isMobile ? 'auto' : '100%', minHeight: isMobile ? '100%' : 0 }}>
                 <Flex
                   align="center"
                   gap={10}

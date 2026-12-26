@@ -173,41 +173,52 @@ export const FilesTab: React.FC<{ project: ClientProjectV2; autoOpenUpload?: boo
         <EmptyState title={t('files.none', { defaultValue: 'No files are shared with you yet.' })} />
       ) : isMobile ? (
         <Flex vertical gap={10}>
-          {shown.map(file => (
-            <Card
-              key={file.id}
-              size="small"
-              style={{
-                borderRadius: token.borderRadiusLG,
-                background: highlight === file.id ? 'var(--portal-brand-tint)' : token.colorBgContainer,
-              }}
-            >
-              <Flex gap={10} align="flex-start">
-                <FileTextOutlined aria-hidden style={{ fontSize: 18, marginTop: 2, flexShrink: 0, color: token.colorTextSecondary }} />
-                <Flex vertical gap={4} style={{ flex: 1, minWidth: 0 }}>
-                  <Typography.Text strong style={{ overflowWrap: 'anywhere' }}>
-                    {decodeHtmlEntities(file.name)}
-                  </Typography.Text>
-                  <Typography.Text type="secondary" style={{ fontSize: 12, overflowWrap: 'anywhere' }}>
-                    {[decodeHtmlEntities(file.category), `v${file.version}`, file.size_label, date(file.uploaded_at)].filter(Boolean).join(' · ')}
-                  </Typography.Text>
-                  <Flex gap={8} wrap="wrap" style={{ marginTop: 4 }}>
-                    <Button size="small" icon={<EyeOutlined />} onClick={() => setPreview(file)}>
-                      {t('files.preview', { defaultValue: 'Preview' })}
-                    </Button>
-                    <Button
-                      size="small"
-                      icon={<DownloadOutlined />}
-                      aria-label={`${t('files.download', { defaultValue: 'Download' })} ${decodeHtmlEntities(file.name)}`}
-                      onClick={() => void openFile(file, 'download', file.version)}
-                    >
-                      {t('files.download', { defaultValue: 'Download' })}
-                    </Button>
+          {shown.map(file => {
+            const metaParts = [
+              columnVisibility.isVisible('category') ? decodeHtmlEntities(file.category) : '',
+              columnVisibility.isVisible('version') ? `v${file.version}` : '',
+              columnVisibility.isVisible('size') ? file.size_label : '',
+              columnVisibility.isVisible('date') ? date(file.uploaded_at) : '',
+            ].filter(Boolean);
+
+            return (
+              <Card
+                key={file.id}
+                size="small"
+                style={{
+                  borderRadius: token.borderRadiusLG,
+                  background: highlight === file.id ? 'var(--portal-brand-tint)' : token.colorBgContainer,
+                }}
+              >
+                <Flex gap={10} align="flex-start">
+                  <FileTextOutlined aria-hidden style={{ fontSize: 18, marginTop: 2, flexShrink: 0, color: token.colorTextSecondary }} />
+                  <Flex vertical gap={4} style={{ flex: 1, minWidth: 0 }}>
+                    <Typography.Text strong style={{ overflowWrap: 'anywhere' }}>
+                      {decodeHtmlEntities(file.name)}
+                    </Typography.Text>
+                    {metaParts.length > 0 && (
+                      <Typography.Text type="secondary" style={{ fontSize: 12, overflowWrap: 'anywhere' }}>
+                        {metaParts.join(' · ')}
+                      </Typography.Text>
+                    )}
+                    <Flex gap={8} wrap="wrap" style={{ marginTop: 4 }}>
+                      <Button size="small" icon={<EyeOutlined />} onClick={() => setPreview(file)}>
+                        {t('files.preview', { defaultValue: 'Preview' })}
+                      </Button>
+                      <Button
+                        size="small"
+                        icon={<DownloadOutlined />}
+                        aria-label={`${t('files.download', { defaultValue: 'Download' })} ${decodeHtmlEntities(file.name)}`}
+                        onClick={() => void openFile(file, 'download', file.version)}
+                      >
+                        {t('files.download', { defaultValue: 'Download' })}
+                      </Button>
+                    </Flex>
                   </Flex>
                 </Flex>
-              </Flex>
-            </Card>
-          ))}
+              </Card>
+            );
+          })}
         </Flex>
       ) : (
         <Card styles={{ body: { padding: 0 } }}>
