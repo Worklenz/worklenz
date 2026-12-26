@@ -1,5 +1,6 @@
 import { withTransaction } from "../client-contacts-service";
 import { PortalError, notFound } from "./errors";
+import { legacySessionId } from "./legacy-session-id";
 import { Queryable } from "./types";
 
 /**
@@ -90,7 +91,8 @@ export async function findActiveSession(q: Queryable, claims: SessionTokenClaims
 }
 
 /**
- * Refuses legacy tokens (no sessionId) issued at or before the user's last "sign out all devices".
+ * Refuses legacy tokens (no sessionId) issued at or before the user's last "sign out all devices", and those
+ * whose own session (see `legacySessionId`) was ended.
  * JWT `iat` has whole-second precision, so compare against the floored second of `signed_out_all_at`.
  */
 export async function isLegacyTokenLive(
@@ -100,9 +102,11 @@ export async function isLegacyTokenLive(
 ): Promise<boolean> {
   if (!claims.clientUserId) return true;
   const result = await q.query(
-    `SELECT signed_out_all_at FROM client_users WHERE id = $1${options.lock ? " FOR UPDATE" : ""}`,
-    [claims.clientUserId]
+    `SELECT EXISTS (SELECT 1 FROM client_user_sessions s WHERE s.id = $2 AND s.revoked_at IS NOT NULL) AS session_ended,
+            signed_out_all_at FROM client_users WHERE id = $1${options.lock ? " FOR UPDATE" : ""}`,
+    [claims.clientUserId, legacySessionId(claims)]
   );
+  if (result.rows[0]?.session_ended) return false;
   const signedOutAllAt = result.rows[0]?.signed_out_all_at;
   if (!signedOutAllAt) return true;
   if (typeof claims.iat !== "number" || !Number.isFinite(claims.iat)) return false;
@@ -113,7 +117,8 @@ export async function isLegacyTokenLive(
 
 /**
  * Whether a token may still be used. Tokens issued before sessions existed carry no session id; they
- * expire within 24 hours on their own, become a session when refreshed, and honor `signed_out_all_at`.
+ * expire within 24 hours on their own, become a session when refreshed, and end with it or on
+ * "sign out all devices".
  */
 export async function isTokenSessionLive(q: Queryable, claims: SessionTokenClaims): Promise<boolean> {
   if (!claims.sessionId) {
@@ -131,8 +136,7 @@ export const sessionEnded = (): PortalError =>
  * out everywhere. The login row stays locked from the check to the insert, and `endAllSessions` takes the
  * same lock first, so a sign-out cannot slip in between and leave a new session behind.
  *
- * The session id is derived from the token, so using the same token again finds the same session instead of
- * adding a row each time, and a token whose session was ended does not get a new one.
+ * A token whose session was ended does not get a new one.
  */
 export async function upgradeLegacySession(
   claims: SessionTokenClaims & { clientUserId: string },
@@ -142,12 +146,12 @@ export async function upgradeLegacySession(
     if (!(await isLegacyTokenLive(tx, claims, { lock: true }))) throw sessionEnded();
     const result = await tx.query(
       `INSERT INTO client_user_sessions AS s (id, client_user_id, auth_method, user_agent, expires_at)
-       VALUES (uuid_generate_v5(uuid_ns_url(), $1), $2, 'otp', $3, NOW() + INTERVAL '${SESSION_DAYS} days')
+       VALUES ($1, $2, 'otp', $3, NOW() + INTERVAL '${SESSION_DAYS} days')
        ON CONFLICT (id) DO UPDATE SET last_used_at = NOW()
          WHERE s.revoked_at IS NULL AND s.expires_at > NOW()
        RETURNING s.id`,
       [
-        `client-portal-legacy-token:${claims.clientUserId}:${claims.iat ?? ""}`,
+        legacySessionId(claims),
         claims.clientUserId,
         userAgent?.slice(0, 500) ?? null,
       ]

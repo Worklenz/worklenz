@@ -20,7 +20,8 @@ import {
   deactivateOrganization,
   deleteOrganization,
 } from "../services/client-portal-v2/organization-lifecycle.service";
-import { upgradeLegacySession } from "../services/client-portal-v2/sessions.service";
+import { legacySessionId } from "../services/client-portal-v2/legacy-session-id";
+import { isLegacyTokenLive, upgradeLegacySession } from "../services/client-portal-v2/sessions.service";
 import { authenticateClient } from "../middlewares/client-auth-middleware";
 import TokenService from "../services/token-service";
 import { IO } from "../shared/io";
@@ -295,8 +296,32 @@ describe("giving a token from before sessions existed its session", () => {
     );
     await expect(upgradeLegacySession(claims)).rejects.toMatchObject({ status: 401, code: "SESSION_ENDED" });
     const [sql, params] = mockTxQuery.mock.calls.find(([text]) => /INSERT INTO client_user_sessions/.test(String(text)))!;
-    expect(String(sql)).toMatch(/uuid_generate_v5[\s\S]*ON CONFLICT \(id\) DO UPDATE[\s\S]*revoked_at IS NULL/);
-    expect(params[0]).toBe("client-portal-legacy-token:login-1:1000");
+    expect(String(sql)).toMatch(/ON CONFLICT \(id\) DO UPDATE[\s\S]*revoked_at IS NULL/);
+    expect(params[0]).toBe(legacySessionId(claims));
+  });
+
+  it("gives every token its own valid session id", () => {
+    const id = legacySessionId(claims);
+    expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(legacySessionId({ ...claims })).toBe(id);
+    expect(legacySessionId({ ...claims, iat: 1001 })).not.toBe(id);
+    expect(legacySessionId({ ...claims, clientUserId: "login-2" })).not.toBe(id);
+  });
+
+  it("stops accepting the token itself once its session was ended", async () => {
+    mockedQuery.mockResolvedValueOnce(createQueryResult([{ session_ended: true, signed_out_all_at: null }]));
+    await expect(isLegacyTokenLive(db as any, claims)).resolves.toBe(false);
+    expect(mockedQuery.mock.calls.at(-1)![1]).toEqual(["login-1", legacySessionId(claims)]);
+  });
+
+  it("puts its socket in the rooms of the login and of that session", async () => {
+    mockedQuery.mockResolvedValueOnce(createQueryResult([{ session_ended: false, signed_out_all_at: null }]));
+    const socket = { join: jest.fn(), leave: jest.fn(), disconnect: jest.fn() } as any;
+    await expect(bindClientSocketRooms(socket, claims)).resolves.toBe(true);
+    expect(socket.join.mock.calls.map(([room]: [string]) => room)).toEqual([
+      clientPortalLoginRoomName("login-1"),
+      clientPortalSessionRoomName(legacySessionId(claims)),
+    ]);
   });
 
   it("creates no session once the person has signed out everywhere", async () => {

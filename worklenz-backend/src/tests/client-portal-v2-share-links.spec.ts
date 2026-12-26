@@ -270,7 +270,7 @@ describe("sessions", () => {
   it("refuses legacy tokens issued at or before signed_out_all_at (whole-second iat) and allows newer ones", async () => {
     const cutoff = new Date("2026-12-25T10:00:00.750Z");
     const cutoffSec = Math.floor(cutoff.getTime() / 1000);
-    route(mockedQuery, [[/SELECT signed_out_all_at FROM client_users/, [{ signed_out_all_at: cutoff }]]]);
+    route(mockedQuery, [[/signed_out_all_at FROM client_users/, [{ signed_out_all_at: cutoff }]]]);
     const base = { clientUserId: "login-1", clientId: "c", organizationId: "t" };
     await expect(isLegacyTokenLive(db as any, { ...base, iat: cutoffSec - 1 })).resolves.toBe(false);
     await expect(isLegacyTokenLive(db as any, { ...base, iat: cutoffSec })).resolves.toBe(false);
