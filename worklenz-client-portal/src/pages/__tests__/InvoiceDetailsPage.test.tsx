@@ -130,6 +130,8 @@ describe('InvoiceDetailsPage payment draft across step-up', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: /Submit Payment Proof/i }));
     const notesBox = await screen.findByPlaceholderText(/Add transaction reference/i);
+    // Nothing to send yet.
+    expect(screen.getByRole('button', { name: 'OK' })).toBeDisabled();
     await userEvent.type(notesBox, 'Wire ref #9988');
 
     const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;

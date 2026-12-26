@@ -408,7 +408,9 @@ const InvoiceDetailsPage: React.FC = () => {
           setIsPaymentModalVisible(false);
         }}
         onOk={handleSubmitPaymentProof}
-        okButtonProps={{ disabled: paymentFileNeedsReattach }}
+        okButtonProps={{
+          disabled: paymentFileNeedsReattach || (paymentProofFile.length === 0 && !paymentNotes.trim()),
+        }}
         confirmLoading={isSubmittingPayment}
         width={600}
       >

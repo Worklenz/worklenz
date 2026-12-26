@@ -3,7 +3,7 @@ import type { ServerResponse } from "http";
 
 /** Types a browser may show on this site's own address, because they cannot run script (no HTML or SVG). */
 const SAFE_INLINE_EXTENSIONS = [
-  ".pdf", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".mp4", ".webm", ".mp3", ".wav",
+  ".pdf", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".mp4", ".webm", ".mp3", ".wav", ".txt",
 ];
 
 export const isSafeInlineFile = (filePath: string): boolean =>
