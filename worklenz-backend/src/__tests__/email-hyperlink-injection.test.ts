@@ -114,6 +114,13 @@ describe("link validation on names", () => {
     expect(containsLink(value)).toBe(false);
   });
 
+  it("checks very long names quickly", () => {
+    const startedAt = Date.now();
+    expect(containsLink("a".repeat(200000))).toBe(false);
+    expect(containsLink("a: ".repeat(60000))).toBe(false);
+    expect(Date.now() - startedAt).toBeLessThan(500);
+  });
+
   it("stops the request when a listed field contains a link", () => {
     const res = createMockResponse();
     const next = jest.fn();
