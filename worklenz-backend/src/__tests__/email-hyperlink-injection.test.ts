@@ -106,7 +106,8 @@ describe("invitation emails", () => {
 });
 
 describe("link validation on names", () => {
-  it.each(["https://evil.com", "HTTP://evil.com", "Join www.evil.com", "ftp://x"])("rejects %s", value => {
+  it.each(["https://evil.com", "HTTP://evil.com", "Join www.evil.com", "ftp://x",
+    "h<b>ttps</b>://evil.com", "w<i>ww.evil.com"])("rejects %s", value => {
     expect(containsLink(value)).toBe(true);
   });
 
