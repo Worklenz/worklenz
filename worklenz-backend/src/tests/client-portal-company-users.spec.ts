@@ -459,7 +459,8 @@ describe("inviteContact", () => {
     expect(String(updateSql)).toContain("UPDATE client_invitations");
     expect(String(updateSql)).toContain("created_at = NOW()");
     expect(updateParams[4]).toBe(CONTACT_ID);
-    expect(mockedQuery).toHaveBeenCalledTimes(2);
+    expect(mockedQuery).toHaveBeenCalledTimes(3);
+    expect(String(mockedQuery.mock.calls[2][0])).toContain("reserve_security_invitation");
     expect(result).toMatchObject({ emailSent: true, link: null, delivery: "email" });
     expect(mockedSendEmail).toHaveBeenCalledTimes(1);
   });

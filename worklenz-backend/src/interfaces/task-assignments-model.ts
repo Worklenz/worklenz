@@ -1,5 +1,6 @@
 export interface ITaskAssignmentModelTask {
   id?: string;
+  name?: string;
   task_name?: string;
   update_id?: string;
   attempts?: number;

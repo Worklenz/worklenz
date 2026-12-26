@@ -6,6 +6,7 @@ import { ServerResponse } from "../../models/server-response";
 import db from "../../config/db";
 import { sendEmail, EmailRequest } from "../../shared/email";
 import { generateInvitationEmailHTML } from "./helpers";
+import { describeSecurityRejection, reserveInvitationEmail } from "../../services/security-policy.service";
 import TokenService from "../../services/token-service";
 
 export default class ClientPortalTeamController extends ClientPortalControllerBase {
@@ -125,6 +126,8 @@ export default class ClientPortalTeamController extends ClientPortalControllerBa
           );
       }
 
+      await reserveInvitationEmail(teamId);
+
       // Generate invitation token
       const inviteToken = TokenService.generateSecureToken();
       const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days
@@ -186,6 +189,13 @@ export default class ClientPortalTeamController extends ClientPortalControllerBa
       );
     } catch (error) {
       console.error("Error inviting team member:", error);
+      const rejection = await describeSecurityRejection(error, (req.user as any)?.id);
+      if (rejection) {
+        return res
+          .status(rejection.status)
+          .json(new ServerResponse(false, { error_code: rejection.code }, rejection.message));
+      }
+
       return res
         .status(500)
         .json(new ServerResponse(false, null, "Failed to invite team member"));
@@ -503,6 +513,8 @@ export default class ClientPortalTeamController extends ClientPortalControllerBa
 
       const invitation = invitationCheck.rows[0];
 
+      await reserveInvitationEmail(teamId);
+
       // Generate new token and extend expiry
       const newToken = TokenService.generateSecureToken();
       const newExpiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days
@@ -564,6 +576,13 @@ export default class ClientPortalTeamController extends ClientPortalControllerBa
       );
     } catch (error) {
       console.error("Error resending team invitation:", error);
+      const rejection = await describeSecurityRejection(error, (req.user as any)?.id);
+      if (rejection) {
+        return res
+          .status(rejection.status)
+          .json(new ServerResponse(false, { error_code: rejection.code }, rejection.message));
+      }
+
       return res
         .status(500)
         .json(

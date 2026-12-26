@@ -14,6 +14,7 @@ import {
   deactivateOrganization,
   reactivateOrganization,
 } from "../../services/client-portal-v2/organization-lifecycle.service";
+import { describeSecurityRejection, reserveInvitationEmail } from "../../services/security-policy.service";
 import FileConstants from "../../shared/file-constants";
 import { IEmailTemplateType } from "../../interfaces/email-template-type";
 import crypto from "crypto";
@@ -624,6 +625,7 @@ export default class ClientPortalClientsController extends ClientPortalControlle
       const newClient = result.rows[0];
 
       // Send invitation email if email is provided
+      let invitationSent = false;
       if (newClient.email) {
         try {
           const userId = (req.user as any)?.id;
@@ -632,6 +634,7 @@ export default class ClientPortalClientsController extends ClientPortalControlle
             teamId,
             userId
           );
+          invitationSent = true;
         } catch (emailError) {
           console.error("Error sending client invitation email:", emailError);
           // Continue with client creation even if email fails
@@ -661,7 +664,7 @@ export default class ClientPortalClientsController extends ClientPortalControlle
             assigned_projects_count: 0,
             team_members: [],
             existing: false,
-            invitationSent: !!newClient.email
+            invitationSent
           },
           "Client created successfully"
         )
@@ -680,6 +683,8 @@ export default class ClientPortalClientsController extends ClientPortalControlle
     invitedBy: string
   ) {
     try {
+      await reserveInvitationEmail(teamId);
+
       // Get team information
       const teamQuery = `SELECT name FROM teams WHERE id = $1`;
       const teamResult = await db.query(teamQuery, [teamId]);
@@ -834,6 +839,13 @@ export default class ClientPortalClientsController extends ClientPortalControlle
       );
     } catch (error) {
       console.error("Error sending invitation to existing client:", error);
+      const rejection = await describeSecurityRejection(error, (req.user as any)?.id);
+      if (rejection) {
+        return res
+          .status(rejection.status)
+          .json(new ServerResponse(false, { error_code: rejection.code }, rejection.message));
+      }
+
       return res
         .status(500)
         .json(new ServerResponse(false, null, "Failed to send invitation"));

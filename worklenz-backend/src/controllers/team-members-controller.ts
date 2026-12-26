@@ -988,6 +988,7 @@ export default class TeamMembersController extends WorklenzControllerBase {
                     FROM email_invitations
                     WHERE team_member_id = team_members.id
                       AND email_invitations.team_id = team_members.team_id) AS pending_invitation,
+            (team_members.user_id IS NOT NULL) AS has_account,
             (SELECT name FROM job_titles WHERE id = team_members.job_title_id) AS job_title,
             team_members.department_id,
             (SELECT name FROM departments WHERE id = team_members.department_id) AS department_name,
@@ -1239,8 +1240,16 @@ export default class TeamMembersController extends WorklenzControllerBase {
     // eslint-disable-next-line prefer-destructuring
     const { user_id } = resolveResult.rows[0];
 
+    if (user_id && user_id !== req.user.id) {
+      // users.name is shared by every workspace the person belongs to, and an invitation links an
+      // existing account before it is accepted, so only the account holder may change it.
+      return res
+        .status(200)
+        .send(new ServerResponse(false, null, "Only the account holder can change this name."));
+    }
+
     if (user_id) {
-      // Active member — update users.name (what the view reads via COALESCE first branch)
+      // Own account — update users.name (what the view reads via COALESCE first branch)
       const updateUserQ = `
         UPDATE users
         SET name = $1
