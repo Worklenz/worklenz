@@ -315,20 +315,40 @@ export async function getThread(q: Queryable, teamId: string, userId: string, th
 }
 
 /**
- * Loads a thread for a staff user and clears its unread flag for them only. The flag is cleared after
- * the thread has loaded, so a failed load leaves it unread, and only up to the moment loading started,
- * so a message that arrives meanwhile stays unread.
+ * Loads a thread for a staff user and marks it read for them, up to the newest message that was loaded.
+ * A failed load leaves it unread, and so does a client message that arrives after the messages were read.
+ * This relies on messages of a thread being timestamped in commit order (see `lockThreadForPosting`).
  */
 export async function openThread(q: Queryable, teamId: string, userId: string, threadId: string): Promise<ThreadView> {
-  // As text: a JavaScript date would drop the microseconds.
-  const started = await q.query(`SELECT clock_timestamp()::text AS at`);
   const thread = await getThread(q, teamId, userId, threadId);
-  await q.query(
-    `INSERT INTO client_portal_thread_reads AS r (thread_id, user_id, last_read_at) VALUES ($1, $2, $3::timestamptz)
-     ON CONFLICT (thread_id, user_id) DO UPDATE SET last_read_at = GREATEST(r.last_read_at, EXCLUDED.last_read_at)`,
-    [threadId, userId, started.rows[0].at]
+  // The newest time is looked up by id: a JavaScript date would drop the microseconds.
+  const saved = await q.query(
+    `WITH saved AS (
+       INSERT INTO client_portal_thread_reads AS r (thread_id, user_id, last_read_at)
+       SELECT $1::uuid, $2::uuid, MAX(m.created_at)
+         FROM client_portal_thread_messages m
+        WHERE m.thread_id = $1::uuid AND m.id = ANY($3::uuid[])
+       HAVING COUNT(*) > 0
+       ON CONFLICT (thread_id, user_id) DO UPDATE SET last_read_at = GREATEST(r.last_read_at, EXCLUDED.last_read_at)
+       RETURNING last_read_at
+     )
+     SELECT EXISTS (
+       SELECT 1 FROM client_portal_thread_messages m
+        WHERE m.thread_id = $1::uuid AND m.author_side = 'client' AND m.visibility <> 'client_only' AND m.deleted_at IS NULL
+          AND m.created_at > COALESCE((SELECT last_read_at FROM saved), '-infinity'::timestamptz)
+     ) AS unread`,
+    [threadId, userId, thread.messages.map(message => message.id)]
   );
-  return { ...thread, unread: false };
+  return { ...thread, unread: saved.rows[0]?.unread === true };
+}
+
+/**
+ * Bumps the thread's last activity and holds its row until commit. Call it before inserting a message
+ * and give the message `created_at = clock_timestamp()`: posts to one thread then run one at a time, so
+ * a message that becomes visible later always has a later time and read markers cannot skip it.
+ */
+export async function lockThreadForPosting(tx: Queryable, threadId: string): Promise<void> {
+  await tx.query(`UPDATE client_portal_threads SET last_message_at = clock_timestamp() WHERE id = $1`, [threadId]);
 }
 
 export interface ContextOptions {
@@ -533,9 +553,10 @@ export async function mirrorChangeRequestMessage(
     userId: input.side === "team" ? input.userId : null,
     contactId: input.side === "client" ? input.contactId : null,
   });
+  await lockThreadForPosting(tx, threadId);
   await tx.query(
-    `INSERT INTO client_portal_thread_messages (thread_id, visibility, author_side, author_user_id, author_contact_id, author_name, body)
-     VALUES ($1, 'client', $2, $3, $4, $5, $6)`,
+    `INSERT INTO client_portal_thread_messages (thread_id, visibility, author_side, author_user_id, author_contact_id, author_name, body, created_at)
+     VALUES ($1, 'client', $2, $3, $4, $5, $6, clock_timestamp())`,
     [
       threadId,
       input.side === "team" ? "internal" : "client",
@@ -545,7 +566,6 @@ export async function mirrorChangeRequestMessage(
       input.body,
     ]
   );
-  await tx.query(`UPDATE client_portal_threads SET last_message_at = NOW() WHERE id = $1`, [threadId]);
   return threadId;
 }
 
@@ -699,10 +719,11 @@ export async function postStaffMessage(input: {
       }
     }
 
+    await lockThreadForPosting(tx, threadId);
     const inserted = await tx.query(
       `INSERT INTO client_portal_thread_messages
-         (thread_id, visibility, author_side, author_user_id, author_name, body, mentioned_contact_ids, mentioned_user_ids)
-       VALUES ($1, $2, 'internal', $3, $4, $5, $6::uuid[], $7::uuid[])
+         (thread_id, visibility, author_side, author_user_id, author_name, body, mentioned_contact_ids, mentioned_user_ids, created_at)
+       VALUES ($1, $2, 'internal', $3, $4, $5, $6::uuid[], $7::uuid[], clock_timestamp())
        RETURNING id, created_at`,
       [
         threadId,
@@ -714,7 +735,6 @@ export async function postStaffMessage(input: {
         mentionedMembers.map(person => person.id),
       ]
     );
-    await tx.query(`UPDATE client_portal_threads SET last_message_at = NOW() WHERE id = $1`, [threadId]);
 
     // A client-visible message on a change request's thread is also the team's response on the request.
     if (visibility === "client" && thread.context.type === "change_request" && thread.context.ref_id) {

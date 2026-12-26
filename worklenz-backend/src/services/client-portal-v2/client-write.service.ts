@@ -3,7 +3,7 @@ import { createPresignedUrlWithClient, getProjectFileStorageKey } from "../../sh
 import { htmlToPlainText } from "../../shared/utils";
 import { withTransaction } from "../client-contacts-service";
 import { recordAuditEvent, recordAuditEventSafely } from "./audit.service";
-import { activeProjectContacts, ensureThread, mirrorChangeRequestMessage, THREAD_MAX_ATTACHMENTS, THREAD_MAX_ATTACHMENT_BYTES, ThreadContextRef, ThreadContextType } from "./discussions.service";
+import { activeProjectContacts, ensureThread, lockThreadForPosting, mirrorChangeRequestMessage, THREAD_MAX_ATTACHMENTS, THREAD_MAX_ATTACHMENT_BYTES, ThreadContextRef, ThreadContextType } from "./discussions.service";
 import { PortalError, badRequest, conflict, forbidden, notFound } from "./errors";
 import { PresignInput, confirmPortalFile, presignPortalFile, resolveVersionObject } from "./files.service";
 import { notifyClientUsers, notifyStaff } from "./notify.service";
@@ -655,10 +655,11 @@ export async function postClientComment(
       throw badRequest("You can only mention active users on this project", "INVALID_MENTION");
     }
 
+    await lockThreadForPosting(tx, threadId);
     const inserted = await tx.query(
       `INSERT INTO client_portal_thread_messages
-         (thread_id, visibility, author_side, author_contact_id, author_name, body, mentioned_contact_ids, parent_message_id)
-       VALUES ($1, $6, 'client', $2, $3, $4, $5::uuid[], $7)
+         (thread_id, visibility, author_side, author_contact_id, author_name, body, mentioned_contact_ids, parent_message_id, created_at)
+       VALUES ($1, $6, 'client', $2, $3, $4, $5::uuid[], $7, clock_timestamp())
        RETURNING id`,
       [threadId, subject.contactId, subject.name, text || "<p></p>", mentioned.map(person => person.id), visibility, parentMessageId]
     );
@@ -669,7 +670,6 @@ export async function postClientComment(
         [inserted.rows[0].id, file.id, file.name, file.type, file.size]
       );
     }
-    await tx.query(`UPDATE client_portal_threads SET last_message_at = NOW() WHERE id = $1`, [threadId]);
 
     const project = await getProjectRef(tx, subject.teamId, projectId);
     // The audit log is the team's: a message the team may not read leaves no entry there.
