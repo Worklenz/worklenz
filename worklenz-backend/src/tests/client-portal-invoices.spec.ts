@@ -811,5 +811,19 @@ describe("what a client can reach", () => {
       expect(alert.body).toContain('sent the note "Paid by transfer".');
       expect(alert.body).not.toContain("proof");
     });
+
+    it.each([
+      ["does not alert the team again for the same note", { notes: "Paid by transfer" }, 0],
+      ["alerts the team when the note is the same but the proof is new", { notes: "Paid by transfer", transactionId: "TX-2" }, 1],
+      ["alerts the team when neither a proof nor a note is sent", {}, 1],
+    ])("%s", async (_label, body, alerts) => {
+      (notifyStaff as jest.Mock).mockClear();
+      const res = await pay(
+        { id: INVOICE_ID, status: "sent", payment_status: "unpaid", payment_proof_url: "TX-1", client_payment_note: "Paid by transfer" },
+        body
+      );
+      expect(res.body.done).toBe(true);
+      expect(notifyStaff).toHaveBeenCalledTimes(alerts);
+    });
   });
 });
