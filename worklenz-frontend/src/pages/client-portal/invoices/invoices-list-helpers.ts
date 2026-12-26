@@ -7,6 +7,17 @@ export const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
 export const getInvoiceDownloadUrl = (invoiceId: string) =>
   `${config.apiUrl.replace(/\/$/, '')}${API_BASE_URL}/clients/portal/invoices/${invoiceId}/download`;
 
+/**
+ * Whether a payment proof is a file to open. A client can also type a reference, which is only shown.
+ * Files in local storage have an address on this site, `/storage/...`, instead of a full web address.
+ */
+export const isOpenableProofUrl = (url: string): boolean => {
+  if (/^https?:\/\//i.test(url)) return true;
+  if (!url.startsWith('/storage/')) return false;
+  // Resolved first, so `/storage/../` can't lead to another page of the app.
+  return new URL(url, 'https://proof.invalid').pathname.startsWith('/storage/');
+};
+
 /** Document status: where the invoice is in its lifecycle. Independent of payment. */
 export type InvoiceStatus = 'draft' | 'sent' | 'pending' | 'overdue' | 'cancelled';
 

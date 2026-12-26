@@ -54,7 +54,7 @@ import { PortalError } from "../../services/client-portal-v2/errors";
 import { buildInvoicePdf } from "../../shared/pdf";
 
 /** Anything a browser would open as a link, rather than a typed payment reference. */
-const LINK_PATTERN = /:\/\/|^\/\/|^(javascript|data|vbscript|blob|file):/i;
+const LINK_PATTERN = /:\/\/|^\/\/|^\/storage\/|^(javascript|data|vbscript|blob|file):/i;
 
 export default class ClientPortalInvoicesController extends ClientPortalControllerBase {
 
@@ -1774,14 +1774,20 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
           .json(new ServerResponse(false, null, "Cannot delete an invoice that has payments recorded"));
       }
 
-      const deleteQuery = isClientRequest
-        ? `
-        DELETE FROM client_portal_invoices
-        WHERE id = $1 AND client_id = $2 AND organization_team_id = $3
-      `
-        : `
-        DELETE FROM client_portal_invoices
-        WHERE id = $1 AND organization_team_id = $2
+      // The file sent as proof outlives the invoice. Older ones carry no mark, and the mark is what keeps them
+      // private once no invoice points at them.
+      const deleteQuery = `
+        WITH deleted AS (
+          DELETE FROM client_portal_invoices
+           WHERE id = $1 AND ${isClientRequest ? "client_id = $2 AND organization_team_id = $3" : "organization_team_id = $2"}
+       RETURNING payment_proof_url, client_id, organization_team_id
+        )
+        UPDATE client_portal_attachments a
+           SET purpose = 'payment_proof', updated_at = NOW()
+          FROM deleted d
+         WHERE a.file_url = d.payment_proof_url AND a.client_id = d.client_id
+           AND a.organization_team_id = d.organization_team_id
+           AND a.purpose IS DISTINCT FROM 'payment_proof'
       `;
       const deleteParams = isClientRequest ? [id, clientId, organizationId] : [id, organizationId];
       await db.query(deleteQuery, deleteParams);
@@ -2029,7 +2035,7 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
            WHERE $4::text IS NOT NULL AND i.id = $1
              AND a.file_url = i.payment_proof_url AND a.client_id = i.client_id
              AND a.organization_team_id = i.organization_team_id
-             AND a.purpose <> 'payment_proof'
+             AND a.purpose IS DISTINCT FROM 'payment_proof'
         )
         UPDATE client_portal_invoices
         SET payment_status = $2,

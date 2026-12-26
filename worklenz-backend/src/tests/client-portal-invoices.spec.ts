@@ -663,6 +663,8 @@ describe("ClientPortalInvoicesController.deleteInvoice", () => {
 
     expect(res.body.done).toBe(true);
     expect(mockedQuery).toHaveBeenCalledTimes(2);
+    // Its proof stays private once no invoice points at it.
+    expect(String(mockedQuery.mock.calls[1][0])).toMatch(/DELETE FROM client_portal_invoices[\s\S]+SET purpose = 'payment_proof'/);
   });
 
   it.each(["partially_paid", "paid"])("refuses to delete a %s invoice", async status => {
@@ -809,7 +811,7 @@ describe("what a client can reach", () => {
       expect(notifyStaff).not.toHaveBeenCalled();
     });
 
-    it.each(["https://evil.example/pay", "//evil.example/pay", "javascript:alert(1)", "DATA:text/html,x"])(
+    it.each(["https://evil.example/pay", "/storage/other/file.png", "//evil.example/pay", "javascript:alert(1)", "DATA:text/html,x"])(
       "refuses %s, a link that is not an uploaded file",
       async transactionId => {
         const res = await pay(OPEN, { transactionId });

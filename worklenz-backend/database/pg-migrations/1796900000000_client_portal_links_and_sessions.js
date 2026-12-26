@@ -4,8 +4,8 @@
  * Clients redesign, phase 2.
  *
  * - client_contacts: two extras per person. Existing people keep what they have today (everyone sees
- *   invoices, only a Client Admin approves), so the defaults describe them. New people are inserted
- *   with explicit values by the application.
+ *   invoices, only a Client Admin approves). Everyone added later starts without either: the
+ *   application sets both, and the default covers an older backend, which doesn't know the columns.
  * - client_portal_magic_links: single-use sign-in links a team member shares with one contact. Only a
  *   hash of the token is stored.
  * - client_user_sessions: one row per signed-in device, so a session can be ended on the server. Not
@@ -18,6 +18,7 @@ exports.up = (pgm) => pgm.sql(`
   ALTER TABLE client_contacts
     ADD COLUMN IF NOT EXISTS can_approve  BOOLEAN NOT NULL DEFAULT FALSE,
     ADD COLUMN IF NOT EXISTS sees_billing BOOLEAN NOT NULL DEFAULT TRUE;
+  ALTER TABLE client_contacts ALTER COLUMN sees_billing SET DEFAULT FALSE;
 
   CREATE TABLE client_portal_magic_links (
     id                 UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
