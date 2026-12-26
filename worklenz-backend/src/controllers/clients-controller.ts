@@ -17,6 +17,7 @@ import ClientPortalChatController from "../controllers/client-portal/client-port
 import ClientPortalDashboardController from "../controllers/client-portal/client-portal-dashboard-controller";
 import ClientPortalAuthController from "../controllers/client-portal/client-portal-auth-controller";
 import {uploadBase64, deleteObject, getClientPortalStorageKey} from "../shared/storage";
+import {PORTAL_LINK_SECONDS, signPortalFile} from "../shared/private-portal-files";
 import {sendClientPortalRequestCommentNotification} from "../shared/email-notifications";
 import {getClientPortalBaseUrl} from "../cron_jobs/helpers";
 import { emitToClientPortalRooms } from "../socket.io/client-portal-room";
@@ -1068,14 +1069,20 @@ export default class ClientsController extends WorklenzControllerBase {
     }
 
     const result = await db.query(
-      `SELECT id, file_name, file_url, file_size, file_type, uploaded_by_type, uploaded_by_name, created_at
+      `SELECT id, file_name, storage_key, file_size, file_type, uploaded_by_type, uploaded_by_name, created_at
        FROM client_portal_ticket_attachments
        WHERE ticket_id = $1
        ORDER BY created_at ASC`,
       [ticketId]
     );
 
-    return res.status(200).send(new ServerResponse(true, result.rows));
+    const attachments = await Promise.all(result.rows.map(row => ClientsController.withTicketFileLink(row)));
+    return res.status(200).send(new ServerResponse(true, attachments));
+  }
+
+  /** Swaps the storage key for a link that expires. */
+  private static async withTicketFileLink({storage_key, ...row}: {storage_key: string; file_name: string}) {
+    return {...row, file_url: await signPortalFile(storage_key, row.file_name, PORTAL_LINK_SECONDS.staff)};
   }
 
   @HandleExceptions()
@@ -1133,11 +1140,12 @@ export default class ClientsController extends WorklenzControllerBase {
       `INSERT INTO client_portal_ticket_attachments
         (ticket_id, organization_team_id, file_name, file_url, storage_key, file_size, file_type, uploaded_by_type, uploaded_by_id, uploaded_by_name)
        VALUES ($1, $2, $3, $4, $5, $6, $7, 'team_member', $8, $9)
-       RETURNING id, file_name, file_url, file_size, file_type, uploaded_by_type, uploaded_by_name, created_at`,
+       RETURNING id, file_name, storage_key, file_size, file_type, uploaded_by_type, uploaded_by_name, created_at`,
       [ticketId, teamId, fileName, fileUrl, storageKey, fileSizeBytes, fileType || null, userId, userName]
     );
 
-    return res.status(200).send(new ServerResponse(true, result.rows[0], "File uploaded successfully"));
+    const attachment = await ClientsController.withTicketFileLink(result.rows[0]);
+    return res.status(200).send(new ServerResponse(true, attachment, "File uploaded successfully"));
   }
 
   @HandleExceptions()
@@ -2841,7 +2849,8 @@ export default class ClientsController extends WorklenzControllerBase {
         return res.status(500).json(new ServerResponse(false, null, "Failed to upload file"));
       }
 
-      return res.json(new ServerResponse(true, { url: fileUrl, fileName }, "File uploaded successfully"));
+      const url = await signPortalFile(storageKey, fileName, PORTAL_LINK_SECONDS.staff);
+      return res.json(new ServerResponse(true, { url, fileName }, "File uploaded successfully"));
     } catch (error) {
       console.error("Error uploading chat file:", error);
       return res.status(500).json(new ServerResponse(false, null, "Failed to upload file"));

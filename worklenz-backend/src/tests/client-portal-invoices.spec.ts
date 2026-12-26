@@ -23,6 +23,8 @@ jest.mock("../shared/storage", () => ({
   uploadBase64: jest.fn(async () => "https://files.example.com/proof.png"),
   getClientPortalStorageKey: jest.fn(() => "test/proof.png"),
   generateUniqueFilename: jest.fn(() => "proof_1.png"),
+  getPublicUrl: jest.fn((key: string) => `https://files.example.com/${key}`),
+  createPresignedUrlWithClient: jest.fn(async (key: string) => `https://signed.example.com/${key}`),
 }));
 
 jest.mock("../services/client-portal-v2/notify.service", () => ({
@@ -242,6 +244,15 @@ describe("ClientPortalInvoicesController.recordPayment", () => {
     );
     return res;
   };
+
+  it("returns the client's proof as a signed link, and never another client's", async () => {
+    const key = (client: string) => `prod/organizations/team-123/client-portal/payment-proofs/${client}/a.pdf`;
+    const own = await record({ paymentStatus: "paid" }, invoiceRow, updatedRow({ payment_proof_url: `https://files.example.com/${key(CLIENT_ID)}` }));
+    expect(own.body.body.paymentProofUrl).toBe(`https://signed.example.com/${key(CLIENT_ID)}`);
+
+    const foreign = await record({ paymentStatus: "paid" }, invoiceRow, updatedRow({ payment_proof_url: `https://files.example.com/${key("someone-else")}` }));
+    expect(foreign.body.body.paymentProofUrl).toBeNull();
+  });
 
   it("rejects an unknown payment status without touching the database", async () => {
     const res = createMockResponse();

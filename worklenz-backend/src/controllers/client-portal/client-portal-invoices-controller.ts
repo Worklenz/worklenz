@@ -52,6 +52,7 @@ import {
 } from "../../services/client-portal-v2/change-request-billing";
 import { PortalError } from "../../services/client-portal-v2/errors";
 import { buildInvoicePdf } from "../../shared/pdf";
+import { PORTAL_LINK_SECONDS, openablePortalUrl } from "../../shared/private-portal-files";
 
 /** Anything a browser would open as a link, rather than a typed payment reference. */
 const LINK_PATTERN = /:\/\/|^\/\/|^\/storage\/|^(javascript|data|vbscript|blob|file):/i;
@@ -856,7 +857,11 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
         paidAt: invoice.paid_at,
         createdAt: invoice.created_at,
         updatedAt: invoice.updated_at,
-        paymentProofUrl: invoice.payment_proof_url || null,
+        paymentProofUrl: await openablePortalUrl(invoice.payment_proof_url, {
+          teamId: req.organizationId as string,
+          owners: [req.clientId, invoice.id],
+          expiresInSeconds: PORTAL_LINK_SECONDS.client,
+        }),
         taxRate: parseFloat(invoice.tax_rate || "0"),
         taxAmount: parseFloat(invoice.tax_amount || "0"),
         discountType: invoice.discount_type,
@@ -1024,7 +1029,11 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
         createdAt: invoice.created_at,
         updatedAt: invoice.updated_at,
         notes: invoice.notes,
-        paymentProofUrl: invoice.payment_proof_url || null,
+        paymentProofUrl: await openablePortalUrl(invoice.payment_proof_url, {
+          teamId: organizationId,
+          owners: [invoice.client_id, invoice.id],
+          expiresInSeconds: PORTAL_LINK_SECONDS.staff,
+        }),
         clientPaymentNote: invoice.client_payment_note || null,
         taxRate: parseFloat(invoice.tax_rate || "0"),
         taxAmount: parseFloat(invoice.tax_amount || "0"),
@@ -1262,7 +1271,11 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
             paidAmount: parseFloat(updatedInvoice.paid_amount || "0"),
             paidAt: updatedInvoice.paid_at,
             updatedAt: updatedInvoice.updated_at,
-            paymentProofUrl: updatedInvoice.payment_proof_url,
+            paymentProofUrl: await openablePortalUrl(updatedInvoice.payment_proof_url, {
+              teamId: organizationId as string,
+              owners: [clientId, updatedInvoice.id],
+              expiresInSeconds: PORTAL_LINK_SECONDS.client,
+            }),
             clientPaymentNote: updatedInvoice.client_payment_note,
             notes: updatedInvoice.notes,
           },
@@ -2089,7 +2102,11 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
             paidAmount: parseFloat(updated.paid_amount || "0"),
             paidAt: updated.paid_at,
             updatedAt: updated.updated_at,
-            paymentProofUrl: updated.payment_proof_url,
+            paymentProofUrl: await openablePortalUrl(updated.payment_proof_url, {
+              teamId: organizationId,
+              owners: [invoice.client_id, updated.id],
+              expiresInSeconds: PORTAL_LINK_SECONDS.staff,
+            }),
           },
           "Payment recorded successfully"
         )

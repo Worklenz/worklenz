@@ -413,6 +413,23 @@ describe("payment proofs in the attachment routes", () => {
     }
   );
 
+  it.each(["getAttachment", "getUnlinkedAttachments", "getRequestAttachments"] as const)(
+    "%s returns a signed link instead of the file's address",
+    async method => {
+      const key = "prod/organizations/team-1/client-portal/general/client-1/a.pdf";
+      mockedQuery.mockResolvedValue(
+        createQueryResult([{ id: ATTACHMENT_ID, original_name: "Brief.pdf", storage_key: key, file_url: `https://files.test/${key}` }])
+      );
+      const res = createMockResponse();
+      await ClientPortalAttachmentController[method](request(true), res as any);
+      const [attachment] = [res.body.body].flat();
+      expect(attachment.url).toMatch(/[?&](X-Amz-Signature|sig)=/);
+      expect(attachment.url).toContain("Brief.pdf");
+      expect(JSON.stringify(res.body)).not.toContain("files.test");
+      expect(attachment).not.toHaveProperty("storage_key");
+    }
+  );
+
   it("refuses to delete one, even for people with billing access", async () => {
     mockedQuery.mockResolvedValue(
       createQueryResult([{ id: ATTACHMENT_ID, storage_key: "k", request_id: null, is_payment_proof: true }])
