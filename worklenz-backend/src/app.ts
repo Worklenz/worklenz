@@ -24,7 +24,7 @@ import { loadAddonRouters, startAddonWorkers } from "./addons/load-addons";
 import { isInternalServer, isProduction, log_error } from "./shared/utils";
 import { STORAGE_PROVIDER } from "./shared/constants";
 import { isSafeInlineFile, setLocalFileHeaders } from "./shared/local-file-headers";
-import { blockPrivatePortalFiles } from "./shared/private-portal-files";
+import { blockPrivateFiles } from "./shared/private-portal-files";
 import { verifyLocalSignedUrl } from "./shared/storage";
 import sessionMiddleware from "./middlewares/session-middleware";
 import { mcpBearerAuth, skipForMcp } from "./middlewares/mcp-bearer-auth";
@@ -663,7 +663,7 @@ if (STORAGE_PROVIDER === "local") {
 
   app.use(
     "/storage",
-    blockPrivatePortalFiles,
+    blockPrivateFiles,
     express.static(path.join(process.cwd(), "storage"), {
       index: false,
       setHeaders: setLocalFileHeaders,

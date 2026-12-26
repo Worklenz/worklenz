@@ -6,7 +6,7 @@ The plain address of a private file must not open it. Who enforces that depends 
 
 | Storage | What to do |
 |---|---|
-| `local` | Nothing. The backend refuses the plain address. |
+| `local` | Nothing. The backend refuses the plain address, also for project files and exports. nginx passes on only the folders with public pictures. |
 | `s3`, bucket not public | Nothing. |
 | `s3`, bucket publicly readable | Add the rule below. |
 | `s3` behind a CDN | Block the paths below at the CDN too. The bucket sees the CDN, not the visitor. |
@@ -39,5 +39,7 @@ Add this statement to the existing bucket policy and replace `YOUR_BUCKET`:
 It refuses visitors without a signature and leaves signed links working. It was tested on MinIO, not on AWS.
 
 To check it, open the plain address of a payment proof in a private browser window. It must be refused, and the proof must still open from the invoice in the app.
+
+**Task and comment attachments are not covered.** The app still opens them by their plain address. With `local` storage they therefore do not open through the nginx configuration in this repository.
 
 The list of private folders is in `worklenz-backend/src/shared/private-portal-files.ts`. Keep the two in step.

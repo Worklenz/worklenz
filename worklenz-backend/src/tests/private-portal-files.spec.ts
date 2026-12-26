@@ -66,12 +66,12 @@ describe("openablePortalUrl", () => {
   });
 });
 
-describe("blockPrivatePortalFiles", () => {
+describe("blockPrivateFiles", () => {
   let server: Server;
 
   beforeAll(async () => {
     const app = express();
-    app.use("/storage", files.blockPrivatePortalFiles, (_req, res) => res.send("file"));
+    app.use("/storage", files.blockPrivateFiles, (_req, res) => res.send("file"));
     server = app.listen(0, "127.0.0.1");
     await once(server, "listening");
   });
@@ -101,6 +101,9 @@ describe("blockPrivatePortalFiles", () => {
     ...["request-attachments", "ticket-attachments", "chat-files", "documents", "general"].map(purpose =>
       url(PROOF).replace("payment-proofs", purpose)
     ),
+    "/storage/secure/team-1/projects/project-1/files/file-1.pdf",
+    "/storage/secure/team-1/projects/project-1/task-exports/job-1.zip",
+    "/storage/secure/organizations/team-1/audit-log-exports/job-1.csv",
   ])("refuses %s", async path => {
     await expect(status(path)).resolves.toBe(404);
   });

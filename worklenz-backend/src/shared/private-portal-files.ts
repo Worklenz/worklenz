@@ -24,10 +24,17 @@ const PRIVATE_KEY = new RegExp(
   "i"
 );
 
+/** Project files and exports. The app only ever opens these through signed links. */
+const SIGNED_ONLY_KEYS = [
+  /^[^/]+\/[^/]+\/projects\/[^/]+\/(?:files|task-exports)(?:\/|$)/i,
+  /^[^/]+\/organizations\/[^/]+\/audit-log-exports(?:\/|$)/i,
+];
+
 /** How long a link works. Short for clients, so a copied link stops working soon after access is removed. */
 export const PORTAL_LINK_SECONDS = { client: 60, staff: 3600 } as const;
 
-export const isPrivatePortalKey = (key: string): boolean => PRIVATE_KEY.test(key);
+const needsSignedLink = (key: string): boolean =>
+  [PRIVATE_KEY, ...SIGNED_ONLY_KEYS].some(pattern => pattern.test(key));
 
 /** A signed link to a stored file. Shows it when that is safe, otherwise downloads it. */
 export async function signPortalFile(
@@ -67,8 +74,11 @@ export async function openablePortalUrl(
   return signPortalFile(key, path.posix.basename(key), input.expiresInSeconds);
 }
 
-/** Refuses the plain address of a private file. Mount before the static handler of local storage. */
-export function blockPrivatePortalFiles(req: Request, res: Response, next: NextFunction) {
+/**
+ * Refuses the plain address of a private file. Mount before the static handler of local storage. Task and
+ * comment attachments are not covered: the app still opens them by their plain address.
+ */
+export function blockPrivateFiles(req: Request, res: Response, next: NextFunction) {
   let key: string;
   try {
     // Resolved the way the static handler does, so another spelling of the address can't get past.
@@ -76,6 +86,6 @@ export function blockPrivatePortalFiles(req: Request, res: Response, next: NextF
   } catch {
     return res.status(400).end();
   }
-  if (isPrivatePortalKey(key)) return res.status(404).end();
+  if (needsSignedLink(key)) return res.status(404).end();
   return next();
 }
