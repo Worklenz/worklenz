@@ -1,4 +1,5 @@
 {
+  "nameLockedHint": "Solo questa persona può modificare il proprio nome",
   "title": "Team",
   "subtitle": "team",
   "tooltip": "Aggiorna team",
