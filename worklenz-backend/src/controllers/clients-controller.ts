@@ -2850,6 +2850,11 @@ export default class ClientsController extends WorklenzControllerBase {
       }
 
       const url = await signPortalFile(storageKey, fileName, PORTAL_LINK_SECONDS.staff);
+      if (!url) {
+        // Nothing else refers to the file yet, so without a link it would be lost.
+        void deleteObject(storageKey);
+        return res.status(500).json(new ServerResponse(false, null, "Failed to upload file"));
+      }
       return res.json(new ServerResponse(true, { url, fileName }, "File uploaded successfully"));
     } catch (error) {
       console.error("Error uploading chat file:", error);
