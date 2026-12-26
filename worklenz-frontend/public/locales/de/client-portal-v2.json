@@ -84,6 +84,8 @@
     "sharedTask": "„{{name}}“ ist jetzt für den Client sichtbar.",
     "withdrawn": "„{{name}}“ ist jetzt nur intern. Der Clientzugriff wird sofort entfernt."
   },
+  "sharedLinkDescription": "Der Link konnte nicht automatisch kopiert werden. Kopieren Sie ihn und senden Sie ihn nur an {{email}}. Er funktioniert einmal, innerhalb von 24 Stunden, und meldet die Person an.",
+  "sharedLinkFirstSignInDescription": "Der Link konnte nicht automatisch kopiert werden. Kopieren Sie ihn und senden Sie ihn nur an {{email}}. Er funktioniert einmal, innerhalb von 24 Stunden. Diese Person hat sich noch nicht angemeldet, daher ist zuerst ein E-Mail-Code nötig.",
   "signInLinkDescription": "Wenn Sie diesen Link öffnen, wird ein 6-stelliger Code per E-Mail an {{email}} gesendet, und wenn Sie ihn eingeben, werden sie angemeldet. Es gibt kein Passwort. Der Link funktioniert 7 Tage lang und ersetzt alle früheren Links.",
   "signInLinkTitle": "Anmeldelink",
   "toolbarFilter": "Filter",

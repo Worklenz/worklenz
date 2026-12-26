@@ -92,6 +92,13 @@ const copyText = async (value: string): Promise<boolean> => {
   }
 };
 
+interface InviteFallback {
+  link: string;
+  email: string;
+  reason: 'emailFailed' | 'shared';
+  isFirstSignIn?: boolean;
+}
+
 type SaveErrorEntry = { userId: string; name: string; error: string };
 
 const mergeSaveErrors = (
@@ -166,7 +173,7 @@ export const ShareClientDialog = ({
   const [pendingWarning, setPendingWarning] = useState<PendingWarning | null>(null);
   const [confirmRemoveUser, setConfirmRemoveUser] = useState<ClientUser | null>(null);
   const [whatsAppContactId, setWhatsAppContactId] = useState<string | null>(null);
-  const [inviteFallback, setInviteFallback] = useState<{ link: string; email: string } | null>(null);
+  const [inviteFallback, setInviteFallback] = useState<InviteFallback | null>(null);
   const [busyUserId, setBusyUserId] = useState<string | null>(null);
 
   const linkSeqRef = useRef(0);
@@ -402,7 +409,11 @@ export const ShareClientDialog = ({
               defaultValue: 'Added {{email}}, but the email could not be sent. Share this link instead.',
             })
           );
-          setInviteFallback({ link: result.invite.link, email: result.user.email });
+          setInviteFallback({
+            link: result.invite.link,
+            email: result.user.email,
+            reason: 'emailFailed',
+          });
         } else {
           message.warning(
             t('share.inviteNotSentNoLink', {
@@ -446,7 +457,7 @@ export const ShareClientDialog = ({
       const result = (await resendInvitation({ userId: user.id }).unwrap()).body;
       if (isStale()) return;
       if (result && !result.emailSent && result.link) {
-        setInviteFallback({ link: result.link, email: user.email });
+        setInviteFallback({ link: result.link, email: user.email, reason: 'emailFailed' });
         return;
       }
       if (result && !result.emailSent) {
@@ -501,7 +512,12 @@ export const ShareClientDialog = ({
             : t('share.linkCopied', { defaultValue: 'Sign-in link copied.' })
         );
       } else {
-        setInviteFallback({ link: response.url, email: user.email });
+        setInviteFallback({
+          link: response.url,
+          email: user.email,
+          reason: 'shared',
+          isFirstSignIn: response.sign_in_required,
+        });
       }
     } catch (error) {
       if (isStale()) return;
@@ -901,6 +917,8 @@ export const ShareClientDialog = ({
           open
           link={inviteFallback.link}
           email={inviteFallback.email}
+          reason={inviteFallback.reason}
+          isFirstSignIn={inviteFallback.isFirstSignIn}
           onClose={() => setInviteFallback(null)}
         />
       )}

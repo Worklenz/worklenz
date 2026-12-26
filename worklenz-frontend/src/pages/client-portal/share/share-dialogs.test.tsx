@@ -441,6 +441,30 @@ describe('ShareClientDialog', () => {
     expect(state.messageSuccess).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ['signs them in', false, /works once, within 24 hours, and signs them in/],
+    ['needs an email code first', true, /within 24 hours\. .*first sign-in needs an email code/],
+  ])('shows a link that could not be copied and says it %s', async (_name, signInRequired, text) => {
+    state.users = [makeUser({ name: 'Ada Lovelace', email: 'ada@northwind.example' })];
+    vi.mocked(navigator.clipboard.writeText).mockRejectedValueOnce(new Error('Denied'));
+    state.createShareLink.mockResolvedValueOnce({
+      body: { url: 'https://portal.test/go#ada-link', sign_in_required: signInRequired },
+    });
+    render(
+      <ShareClientDialog
+        open
+        onClose={vi.fn()}
+        organizationId="org-1"
+        organizationName="Northwind"
+      />
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: /Copy link for/ }));
+    expect(await screen.findByText('https://portal.test/go#ada-link')).toBeInTheDocument();
+    expect(screen.getByText(text)).toBeInTheDocument();
+    expect(screen.queryByText(/could not be sent/)).not.toBeInTheDocument();
+  });
+
   it('says so when an invitation could not be resent and there is no link to share', async () => {
     state.users = [makeUser({ status: 'invited' })];
     state.resendInvite.mockResolvedValueOnce({ body: { emailSent: false, link: null } });
@@ -602,6 +626,7 @@ describe('ShareClientDialog', () => {
     );
     expect(state.messageSuccess).not.toHaveBeenCalled();
     expect(await screen.findByText('https://portal.test/fallback-invite')).toBeInTheDocument();
+    expect(screen.getByText(/could not be sent\. Share this link with them instead/)).toBeInTheDocument();
   });
 });
 

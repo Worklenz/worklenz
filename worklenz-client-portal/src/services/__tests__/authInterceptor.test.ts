@@ -133,6 +133,84 @@ describe('axios auth interceptor & session policy', () => {
     window.removeEventListener(ACCESS_REMOVED_EVENT, signedOut);
   });
 
+  describe('silent refresh', () => {
+    const expiresAt = new Date(Date.now() + 20 * 86_400_000).toISOString();
+    const flush = () => new Promise(resolve => setTimeout(resolve, 0));
+    let refreshes: { succeed: (token: string) => void; refuse: (status: number) => void }[];
+    let retriedWith: string[];
+
+    beforeEach(() => {
+      refreshes = [];
+      retriedWith = [];
+      getAxiosInstance().defaults.adapter = config => {
+        const reply = (status: number, body: unknown) =>
+          ({ data: { done: status === 200, body }, status, statusText: '', headers: {}, config }) as AxiosResponse;
+        const refusal = (status: number) =>
+          Object.assign(new Error(String(status)), { response: reply(status, null), config });
+        if (config.url === '/auth/refresh') {
+          return new Promise((resolve, reject) => {
+            refreshes.push({
+              succeed: token => resolve(reply(200, { token, expiresAt })),
+              refuse: status => reject(refusal(status)),
+            });
+          });
+        }
+        const sent = String(config.headers?.['x-client-token'] ?? '');
+        if (sent === 'valid-token') return Promise.reject(refusal(401));
+        retriedWith.push(sent);
+        return Promise.resolve(reply(200, { id: 'u1' }));
+      };
+    });
+
+    it('refreshes once for requests refused together and resends them with the new token', async () => {
+      const both = Promise.all([clientPortalAPI.getCurrentUser(), clientPortalAPI.getOrganizations()]);
+      await flush();
+      expect(refreshes).toHaveLength(1);
+      refreshes[0].succeed('refreshed-token');
+      await both;
+      expect(retriedWith).toEqual(['refreshed-token', 'refreshed-token']);
+      expect(clientPortalAPI.getToken()).toBe('refreshed-token');
+      expect(TokenManager.getToken()).toBe('refreshed-token');
+      expect(TokenManager.getTokenExpiry()).toBe(expiresAt);
+    });
+
+    it.each([
+      ['succeeds', () => refreshes[0].succeed('refreshed-token')],
+      ['is refused', () => refreshes[0].refuse(401)],
+    ])('leaves a newer session alone when the refresh of the old one %s', async (_name, finish) => {
+      const newerExpiry = new Date(Date.now() + 30 * 86_400_000).toISOString();
+      const request = clientPortalAPI.getCurrentUser().catch(error => error);
+      await flush();
+      clientPortalAPI.setToken('newer-token');
+      TokenManager.setToken('newer-token', newerExpiry);
+      finish();
+
+      await expect(request).resolves.toMatchObject({ response: { status: 401 } });
+      expect(retriedWith).toEqual([]);
+      expect(clientPortalAPI.getToken()).toBe('newer-token');
+      expect(TokenManager.getToken()).toBe('newer-token');
+      expect(TokenManager.getTokenExpiry()).toBe(newerExpiry);
+    });
+
+    it('does not sign back in when another tab signed out during the refresh', async () => {
+      const request = clientPortalAPI.getCurrentUser().catch(error => error);
+      await flush();
+      TokenManager.clearToken();
+      refreshes[0].succeed('refreshed-token');
+
+      await expect(request).resolves.toMatchObject({ response: { status: 401 } });
+      expect(TokenManager.getToken()).toBeNull();
+    });
+
+    it('signs out when the refresh of the current session is refused', async () => {
+      const request = clientPortalAPI.getCurrentUser().catch(error => error);
+      await flush();
+      refreshes[0].refuse(401);
+      await request;
+      expect(TokenManager.getToken()).toBeNull();
+    });
+  });
+
   it('does not refresh on 403 BILLING_FORBIDDEN', async () => {
     const urls: string[] = [];
     getAxiosInstance().defaults.adapter = async (config) => {

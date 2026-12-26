@@ -84,6 +84,8 @@
     "sharedTask": "\"{{name}}\" tani është i dukshëm për klientin.",
     "withdrawn": "\"{{name}}\" tani është \"Vetëm i brendshëm\". Qasja e klientit hiqet menjëherë."
   },
+  "sharedLinkDescription": "Lidhja nuk mund të kopjohej automatikisht. Kopjojeni dhe dërgojani vetëm {{email}}. Funksionon vetëm një herë, brenda 24 orëve, dhe e kyç personin.",
+  "sharedLinkFirstSignInDescription": "Lidhja nuk mund të kopjohej automatikisht. Kopjojeni dhe dërgojani vetëm {{email}}. Funksionon vetëm një herë, brenda 24 orëve. Ky person nuk është kyçur ende, ndaj kyçja e parë kërkon kod me email.",
   "signInLinkDescription": "Hapja e kësaj lidhjeje dërgon me email një kod 6-shifror në {{email}} dhe futja e tij i identifikon ata. Nuk ka fjalëkalim. Lidhja funksionon për 7 ditë dhe zëvendëson çdo lidhje të mëparshme.",
   "signInLinkTitle": "Lidhja e hyrjes",
   "toolbarFilter": "Filter",
