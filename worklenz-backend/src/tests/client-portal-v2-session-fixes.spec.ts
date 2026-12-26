@@ -289,6 +289,16 @@ describe("giving a token from before sessions existed its session", () => {
     expect(statements()[3]).toBe("COMMIT");
   });
 
+  it("derives the session from the token, so replaying it adds no rows and cannot restart an ended one", async () => {
+    mockTxQuery.mockImplementation(async (sql: string) =>
+      createQueryResult(/INSERT INTO client_user_sessions/.test(sql) ? [] : [{ signed_out_all_at: null }])
+    );
+    await expect(upgradeLegacySession(claims)).rejects.toMatchObject({ status: 401, code: "SESSION_ENDED" });
+    const [sql, params] = mockTxQuery.mock.calls.find(([text]) => /INSERT INTO client_user_sessions/.test(String(text)))!;
+    expect(String(sql)).toMatch(/uuid_generate_v5[\s\S]*ON CONFLICT \(id\) DO UPDATE[\s\S]*revoked_at IS NULL/);
+    expect(params[0]).toBe("client-portal-legacy-token:login-1:1000");
+  });
+
   it("creates no session once the person has signed out everywhere", async () => {
     mockTxQuery.mockResolvedValue(createQueryResult([{ signed_out_all_at: new Date(2_000_000) }]));
     await expect(upgradeLegacySession(claims)).rejects.toMatchObject({ status: 401, code: "SESSION_ENDED" });
@@ -387,5 +397,15 @@ describe("payment proofs in the attachment routes", () => {
     expect(res.statusCode).toBe(409);
     expect(res.body.body).toEqual({ code: "PAYMENT_PROOF_LOCKED" });
     expect(mockedQuery).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the file when it is sent as a proof while it is being deleted", async () => {
+    mockedQuery.mockImplementation(async (sql: string) =>
+      createQueryResult(/^\s*SELECT/.test(sql) ? [{ id: ATTACHMENT_ID, storage_key: "k", request_id: null, is_payment_proof: false }] : [])
+    );
+    const res = createMockResponse();
+    await ClientPortalAttachmentController.deleteAttachment(request(true), res as any);
+    expect(res.statusCode).toBe(409);
+    expect(String(mockedQuery.mock.calls[1][0])).toMatch(/purpose <> 'payment_proof'\s+RETURNING id/);
   });
 });

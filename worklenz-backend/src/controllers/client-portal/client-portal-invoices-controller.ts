@@ -1140,13 +1140,22 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
       // payment details for the team, who confirm the payment with their own "mark paid" action. The
       // payment status, the document status and the invoice's own notes are left alone. Sending again
       // without a proof or a note keeps the earlier one.
+      // An uploaded file sent as proof is marked as one for good, in the same statement: it stays hidden from
+      // people without billing access and cannot be deleted, also after a newer proof replaces it here.
       const updateQuery = `
+        WITH proof_file AS (
+          UPDATE client_portal_attachments
+             SET purpose = 'payment_proof', updated_at = NOW()
+           WHERE file_url = $2 AND client_id = $4 AND organization_team_id = $5
+          RETURNING deleted_at
+        )
         UPDATE client_portal_invoices i
         SET updated_at = NOW(),
             payment_proof_url = COALESCE($2, i.payment_proof_url),
             client_payment_note = COALESCE($3, i.client_payment_note)
         WHERE i.id = $1 AND i.client_id = $4 AND i.organization_team_id = $5
           AND i.payment_status <> 'paid' AND i.status <> 'cancelled' AND ${CLIENT_VISIBLE_INVOICE_SQL}
+          AND NOT EXISTS (SELECT 1 FROM proof_file WHERE deleted_at IS NOT NULL)
         RETURNING id, invoice_no, amount, currency, status, payment_status, paid_amount, paid_at, updated_at,
                   payment_proof_url, client_payment_note, notes
       `;
@@ -1161,7 +1170,10 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
         organizationId,
       ]);
       if (result.rows.length === 0) {
-        return res.status(404).json(new ServerResponse(false, null, "Invoice not found"));
+        // It was there a moment ago: it was paid, cancelled or removed, or the attached file was deleted.
+        return res
+          .status(409)
+          .json(new ServerResponse(false, null, "The invoice or the attached file has changed. Please reload and try again."));
       }
       const updatedInvoice = result.rows[0];
 

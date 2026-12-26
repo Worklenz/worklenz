@@ -39,6 +39,11 @@ const IS_PAYMENT_PROOF_SQL = `(COALESCE(a.purpose, '') = 'payment_proof' OR EXIS
 const visibleAttachmentsSql = (req: AuthenticatedClientRequest): string =>
   req.clientSubject && clientCan(req.clientSubject, "view_billing") ? "" : `AND NOT ${IS_PAYMENT_PROOF_SQL}`;
 
+const proofLocked = (res: IWorkLenzResponse) =>
+  res
+    .status(409)
+    .json(new ServerResponse(false, { code: "PAYMENT_PROOF_LOCKED" }, "A payment proof cannot be deleted"));
+
 export default class ClientPortalAttachmentController {
 
   // File upload with environment-based S3 storage and database tracking
@@ -298,9 +303,7 @@ export default class ClientPortalAttachmentController {
 
       // The team needs a proof to match the payment, also after a newer one replaced it on the invoice.
       if (attachment.is_payment_proof) {
-        return res
-          .status(409)
-          .json(new ServerResponse(false, { code: "PAYMENT_PROOF_LOCKED" }, "A payment proof cannot be deleted"));
+        return proofLocked(res);
       }
 
       // If attachment is linked to a request, check if request is still in pending status
@@ -315,11 +318,14 @@ export default class ClientPortalAttachmentController {
         }
       }
 
-      // Soft delete the attachment
-      await db.query(
-        "UPDATE client_portal_attachments SET deleted_at = CURRENT_TIMESTAMP WHERE id = $1",
+      // Soft delete the attachment, unless it was sent as a payment proof since it was read above
+      const deleted = await db.query(
+        `UPDATE client_portal_attachments SET deleted_at = CURRENT_TIMESTAMP
+          WHERE id = $1 AND deleted_at IS NULL AND purpose <> 'payment_proof'
+          RETURNING id`,
         [attachmentId]
       );
+      if (deleted.rows.length === 0) return proofLocked(res);
 
       // Delete from S3
       try {
