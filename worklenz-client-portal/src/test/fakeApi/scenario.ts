@@ -35,6 +35,9 @@ export const DEFAULT_SCENARIO: MockScenario = {
   teamId: 'org-brandbase',
   multiTeam: true,
   authMethod: 'otp',
+  // Listed so that a reset also removes an override left by an earlier test.
+  canApprove: undefined,
+  seesBilling: undefined,
   sessionEnded: false,
   invoicesVisible: false,
   brandingSet: true,

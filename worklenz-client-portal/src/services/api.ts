@@ -57,14 +57,16 @@ class ClientPortalAPI {
           typeof originalRequest.headers?.get === 'function'
             ? (originalRequest.headers.get('x-client-token') as string | undefined)
             : (originalRequest.headers?.['x-client-token'] as string | undefined);
-        const isStaleLogout = isLogoutEndpoint && (sentToken ?? null) !== this.getToken();
+        const isCurrentSession = this.ownsSession(sentToken);
         const status: number | undefined = error.response?.status;
         const data = error.response?.data;
 
         // Ended server session: return to sign-in with a neutral notice (not access-removed, no refresh).
         if (!isAuthEndpoint && isSessionEndedResponse(status, data)) {
-          if (!isStaleLogout) this.clearToken();
-          if (!isLogoutEndpoint) signalSessionEnded();
+          if (isCurrentSession) {
+            this.clearToken();
+            if (!isLogoutEndpoint) signalSessionEnded();
+          }
           return Promise.reject(error);
         }
 
@@ -90,8 +92,10 @@ class ClientPortalAPI {
         // Refreshing the token cannot help, so end the session now and say why. A logout that is itself
         // refused is the same answer to the same session: there is nothing left to tell anyone.
         if (!isAuthEndpoint && (isAccessRevokedBody(data) || isDeactivated)) {
-          if (!isStaleLogout) this.clearToken();
-          if (!isLogoutEndpoint) signalAccessRemoved(getAccessRemovedReason(data));
+          if (isCurrentSession) {
+            this.clearToken();
+            if (!isLogoutEndpoint) signalAccessRemoved(getAccessRemovedReason(data));
+          }
           return Promise.reject(error);
         }
 
@@ -144,6 +148,16 @@ class ClientPortalAPI {
       this.clientToken = localStorage.getItem('clientToken');
     }
     return this.clientToken;
+  }
+
+  /**
+   * Whether a request sent with this token still speaks for the signed-in session. A late refusal of an
+   * earlier session must not sign out the one that replaced it, here or in another tab.
+   */
+  private ownsSession(sentToken: string | null | undefined): boolean {
+    const sent = sentToken ?? null;
+    const stored = localStorage.getItem('clientToken');
+    return this.getToken() === sent && (stored === null || stored === sent);
   }
 
   clearToken() {
@@ -247,6 +261,7 @@ class ClientPortalAPI {
 
   // Special method for initialization that bypasses interceptors
   async validateTokenForInit(): Promise<ApiResponse<ClientUser>> {
+    const sentToken = this.getToken();
     try {
       const response = await this.api.get('/profile', {
         // Add a flag to bypass the retry logic in interceptor
@@ -256,9 +271,10 @@ class ClientPortalAPI {
     } catch (error: any) {
       const status = error.response?.status;
       const data = error.response?.data;
-      if (isSessionEndedResponse(status, data)) {
+      const isCurrentSession = this.ownsSession(sentToken);
+      if (isCurrentSession && isSessionEndedResponse(status, data)) {
         signalSessionEnded();
-      } else if (isAccessRevokedBody(data)) {
+      } else if (isCurrentSession && isAccessRevokedBody(data)) {
         // A person whose access was ended while they were away should be told why, not dropped on the
         // sign-in page where a code that never arrives looks like a fault.
         signalAccessRemoved(getAccessRemovedReason(data));

@@ -352,6 +352,9 @@ const ApprovalsList: React.FC<{ openId?: string }> = ({ openId }) => {
   const changeTab = (key: ApprovalView) => {
     setTab(key);
     setStatusFilter([]);
+    // Do not keep ordering by a column the new tab does not have.
+    const missing = [...(key === 'completed' ? ['due'] : []), ...(key === 'awaiting' ? ['decided_by', 'decided_on'] : [])];
+    if (sorting.sort && missing.includes(sorting.sort)) sorting.applySorter({});
     paging.resetPage();
   };
 

@@ -186,6 +186,14 @@ describe('mock sessionEnded and link inspect organizationId', () => {
     expect(call('GET', '/v2/dashboard').status).toBe(200);
   });
 
+  it('starts a new current session when a share link is consumed after every session ended', () => {
+    call('DELETE', '/sessions');
+    call('POST', '/auth/link/consume', { token: 'link-ready-approval' });
+    const sessions = bodyOf(call('GET', '/sessions')).sessions;
+    expect(sessions).toHaveLength(1);
+    expect(sessions[0]).toMatchObject({ current: true, authMethod: 'link' });
+  });
+
   it('answers 401 SESSION_ENDED after deleting the current session, but not another device', () => {
     const sessions = bodyOf(call('GET', '/sessions')).sessions as Array<{ id: string; current: boolean }>;
     const other = sessions.find(s => !s.current)!;

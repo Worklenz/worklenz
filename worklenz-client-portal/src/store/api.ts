@@ -32,13 +32,17 @@ const baseQuery: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQueryError> =
   api,
   extraOptions
 ) => {
+  const sentToken = localStorage.getItem('clientToken');
   const result = await rawBaseQuery(args, api, extraOptions);
   if (result.error) {
-    if (isSessionEndedResponse(result.error.status, result.error.data)) {
+    // A late refusal of an earlier session must not sign out the one that replaced it.
+    const storedToken = localStorage.getItem('clientToken');
+    const isCurrentSession = storedToken === null || storedToken === sentToken;
+    if (isCurrentSession && isSessionEndedResponse(result.error.status, result.error.data)) {
       signalSessionEnded();
     } else if (isStepUpRequiredResponse(result.error.status, result.error.data)) {
       signalStepUpRequired();
-    } else if (isAccessRemovedResponse(result.error.status, result.error.data)) {
+    } else if (isCurrentSession && isAccessRemovedResponse(result.error.status, result.error.data)) {
       signalAccessRemoved(getAccessRemovedReason(result.error.data));
     }
   }

@@ -90,6 +90,8 @@ export const GoLinkPage: React.FC = () => {
   const tokenRef = useRef<string | null>(null);
   const hasReadRef = useRef(false);
   const consumingRef = useRef(false);
+  /** A link opened while another one was being used; it is shown once that attempt ends. */
+  const queuedTokenRef = useRef<string | null>(null);
   const inspectSeqRef = useRef(0);
   const mountedRef = useRef(true);
 
@@ -163,9 +165,13 @@ export const GoLinkPage: React.FC = () => {
   useEffect(() => {
     const openNewLink = () => {
       const next = readFragmentToken();
-      if (!next || consumingRef.current) return;
-      tokenRef.current = next;
+      if (!next) return;
       clearFragmentFromAddressBar();
+      if (consumingRef.current) {
+        queuedTokenRef.current = next;
+        return;
+      }
+      tokenRef.current = next;
       void inspectCurrentToken();
     };
     window.addEventListener('hashchange', openNewLink);
@@ -208,6 +214,8 @@ export const GoLinkPage: React.FC = () => {
         })
       );
 
+      // They have since opened another link: stay here and show that one.
+      if (queuedTokenRef.current) return;
       const destination = linkTargetPath(
         body.targetType ?? meta.targetType,
         body.targetId ?? meta.targetId,
@@ -239,6 +247,11 @@ export const GoLinkPage: React.FC = () => {
       consumingRef.current = false;
       if (mountedRef.current) {
         setConsuming(false);
+        if (queuedTokenRef.current) {
+          tokenRef.current = queuedTokenRef.current;
+          queuedTokenRef.current = null;
+          void inspectCurrentToken();
+        }
       }
     }
   };

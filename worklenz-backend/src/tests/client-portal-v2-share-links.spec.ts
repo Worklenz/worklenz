@@ -367,6 +367,22 @@ describe("sharing with a person", () => {
     await expect(share({ contact_id: CONTACT, channel: "copy" })).rejects.toMatchObject({ code: "CONTACT_UNAVAILABLE" });
   });
 
+  it("undoes the link when the person was deactivated while it was being made", async () => {
+    mockedSubject.mockResolvedValueOnce(subject).mockRejectedValueOnce(notFound("Client user"));
+    await expect(share({ contact_id: CONTACT, channel: "copy" })).rejects.toMatchObject({ code: "CONTACT_UNAVAILABLE" });
+    expect(ran(mockTxQuery, /^ROLLBACK$/)).toBe(true);
+    expect(ran(mockTxQuery, /^COMMIT$/)).toBe(false);
+  });
+
+  it("holds the client, then the contact, before looking at access again", async () => {
+    await share({ contact_id: CONTACT, channel: "copy" });
+    const at = (pattern: RegExp) => mockTxQuery.mock.calls.findIndex(([sql]) => pattern.test(String(sql)));
+    const held = at(/FROM clients .* FOR KEY SHARE/);
+    expect(held).toBeGreaterThan(-1);
+    expect(at(/FROM client_contacts WHERE id = \$1 FOR NO KEY UPDATE/)).toBeGreaterThan(held);
+    expect(mockedSubject.mock.calls[1][0].query).toBe(mockTxQuery);
+  });
+
   it("answers 404 for a person of another workspace", async () => {
     route(mockedQuery, []);
     await expect(share({ contact_id: CONTACT, channel: "copy" })).rejects.toMatchObject({ status: 404 });

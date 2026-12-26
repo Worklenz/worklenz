@@ -25,6 +25,12 @@ jest.mock("../shared/storage", () => ({
   generateUniqueFilename: jest.fn(() => "proof_1.png"),
 }));
 
+jest.mock("../services/client-portal-v2/notify.service", () => ({
+  __esModule: true,
+  notifyStaff: jest.fn(),
+  notifyClientUsers: jest.fn(),
+}));
+
 import db from "../config/db";
 import ClientPortalInvoicesController from "../controllers/client-portal/client-portal-invoices-controller";
 import {
@@ -37,6 +43,7 @@ import {
   resolvePayment,
   validatePaymentProof,
 } from "../controllers/client-portal/client-portal-invoice-helpers";
+import { notifyStaff } from "../services/client-portal-v2/notify.service";
 import { createMockRequest, createMockResponse } from "./utils/express-mock";
 import { createQueryResult } from "./utils/db-mock";
 
@@ -796,6 +803,13 @@ describe("what a client can reach", () => {
       expect(text).not.toMatch(/[ ,]notes = /);
       expect(params.slice(0, 3)).toEqual([INVOICE_ID, null, "Paid by transfer"]);
       expect(res.body.body).toMatchObject({ notes: "Net 30", clientPaymentNote: "Paid by transfer" });
+    });
+
+    it("tells the team what this person sent, since the invoice may also keep an earlier proof", async () => {
+      await pay({ id: INVOICE_ID, status: "sent", payment_status: "unpaid" }, { notes: "Paid by transfer" });
+      const alert = (notifyStaff as jest.Mock).mock.calls.at(-1)[0];
+      expect(alert.body).toContain('sent the note "Paid by transfer".');
+      expect(alert.body).not.toContain("proof");
     });
   });
 });

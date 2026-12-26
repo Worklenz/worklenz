@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AxiosAdapter, AxiosResponse } from 'axios';
 import { configureStore } from '@reduxjs/toolkit';
 import { clientPortalAPI } from '@/services/api';
+import { clientPortalApi } from '@/store/api';
 import authReducer, { refreshToken, setAuthSession } from '@/store/slices/authSlice';
 import { TokenManager } from '@/utils/tokenManager';
 import { STEP_UP_REQUIRED_EVENT } from '@/utils/stepUp';
@@ -75,6 +76,61 @@ describe('axios auth interceptor & session policy', () => {
     expect(TokenManager.getToken()).toBeNull();
     window.removeEventListener(SESSION_ENDED_EVENT, sessionEnded);
     window.removeEventListener(ACCESS_REMOVED_EVENT, accessRemoved);
+  });
+
+  it.each([
+    ['a normal request', () => clientPortalAPI.getCurrentUser(), 401, 'SESSION_ENDED'],
+    ['a normal request', () => clientPortalAPI.getCurrentUser(), 403, 'ACCESS_REVOKED'],
+    ['the page-load check', () => clientPortalAPI.validateTokenForInit(), 401, 'SESSION_ENDED'],
+    ['the page-load check', () => clientPortalAPI.validateTokenForInit(), 403, 'ACCESS_REVOKED'],
+  ])('leaves a newer session alone when %s of the old one is refused', async (_name, send, status, code) => {
+    const signedOut = vi.fn();
+    window.addEventListener(SESSION_ENDED_EVENT, signedOut);
+    window.addEventListener(ACCESS_REMOVED_EVENT, signedOut);
+    getAxiosInstance().defaults.adapter = async config => {
+      clientPortalAPI.setToken('newer-token'); // signed in again while this was on its way
+      const response = { data: { done: false, body: { code } }, status, statusText: '', headers: {}, config } as AxiosResponse;
+      throw Object.assign(new Error(String(status)), { response, config });
+    };
+
+    await send().catch(() => undefined);
+    expect(signedOut).not.toHaveBeenCalled();
+    expect(TokenManager.getToken()).toBe('newer-token');
+    window.removeEventListener(SESSION_ENDED_EVENT, signedOut);
+    window.removeEventListener(ACCESS_REMOVED_EVENT, signedOut);
+  });
+
+  it.each([
+    [401, 'SESSION_ENDED'],
+    [403, 'ACCESS_REVOKED'],
+  ])('leaves a newer session alone when a page query of the old one is refused with %s %s', async (status, code) => {
+    const signedOut = vi.fn();
+    window.addEventListener(SESSION_ENDED_EVENT, signedOut);
+    window.addEventListener(ACCESS_REMOVED_EVENT, signedOut);
+    const store = configureStore({
+      reducer: { [clientPortalApi.reducerPath]: clientPortalApi.reducer },
+      middleware: getDefault => getDefault().concat(clientPortalApi.middleware),
+    });
+    let replaceSession = true;
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () => {
+      if (replaceSession) clientPortalAPI.setToken('newer-token');
+      return new Response(JSON.stringify({ done: false, body: { code } }), {
+        status,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+
+    await store.dispatch(clientPortalApi.endpoints.getInvoices.initiate({ page: 1 }));
+    expect(signedOut).not.toHaveBeenCalled();
+    expect(TokenManager.getToken()).toBe('newer-token');
+
+    // The same refusal of the current session still signs out.
+    replaceSession = false;
+    await store.dispatch(clientPortalApi.endpoints.getInvoices.initiate({ page: 2 }));
+    expect(signedOut).toHaveBeenCalledTimes(1);
+    expect(TokenManager.getToken()).toBeNull();
+    window.removeEventListener(SESSION_ENDED_EVENT, signedOut);
+    window.removeEventListener(ACCESS_REMOVED_EVENT, signedOut);
   });
 
   it('does not refresh on 403 BILLING_FORBIDDEN', async () => {
