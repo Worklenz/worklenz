@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { Button, Descriptions, Typography, theme } from '@/shared/antd-imports';
+import { CheckOutlined } from '@ant-design/icons';
+import { Button, Descriptions, Flex, Typography, message, theme } from '@/shared/antd-imports';
+import { useMarkThreadDoneMutation } from '@/api/client-portal/portal-board-api';
 import { useGetThreadQuery } from '@/api/client-portal/portal-workflow-api';
 import type { InboxItem } from '@/types/client-portal/v2/inbox';
 import type { ShareLinkTargetType } from '@/types/client-portal/v2/share';
@@ -17,6 +19,8 @@ interface InboxDetailProps {
   selection: InboxSelection;
   /** The list row for the selection; missing once the item leaves the open list. */
   item?: InboxItem;
+  /** Called once a conversation was marked as done and is leaving the list. */
+  onDone: (selection: InboxSelection) => void;
 }
 
 const toNudgeTargetType = (type: InboxItem['type']): ShareLinkTargetType | null => {
@@ -27,7 +31,7 @@ const toNudgeTargetType = (type: InboxItem['type']): ShareLinkTargetType | null 
 };
 
 /** The selected item, using the same detail view as its own page. */
-export const InboxDetail = ({ selection, item }: InboxDetailProps) => {
+export const InboxDetail = ({ selection, item, onDone }: InboxDetailProps) => {
   const { token } = theme.useToken();
   const nudgeTargetType = item?.side === 'client' ? toNudgeTargetType(item.type) : null;
 
@@ -86,8 +90,62 @@ export const InboxDetail = ({ selection, item }: InboxDetailProps) => {
   return (
     <>
       {nudgeHeader}
+      {item?.type === 'message' && item.side === 'you' && item.last_message_id && (
+        <DoneBar
+          key={item.id}
+          threadId={item.id}
+          messageId={item.last_message_id}
+          onDone={() => onDone(selection)}
+        />
+      )}
       {detailView}
     </>
+  );
+};
+
+interface DoneBarProps {
+  threadId: string;
+  /** The newest message listed: one that arrived since stays in the inbox. */
+  messageId: string;
+  onDone: () => void;
+}
+
+/** A client message waits here until someone replies; this is the way out when none is needed. */
+const DoneBar = ({ threadId, messageId, onDone }: DoneBarProps) => {
+  const { t } = useTranslation('client-portal-v2-inbox');
+  const { token } = theme.useToken();
+  const [markDone, { isLoading }] = useMarkThreadDoneMutation();
+
+  const handleDone = async () => {
+    try {
+      await markDone({ threadId, messageId }).unwrap();
+      onDone();
+    } catch {
+      message.error(t('done.failed', { defaultValue: 'Could not mark this as done. Please try again.' }));
+    }
+  };
+
+  return (
+    <Flex
+      align="center"
+      justify="space-between"
+      gap={12}
+      wrap="wrap"
+      style={{
+        padding: '10px 20px',
+        borderBottom: `1px solid ${token.colorBorderSecondary}`,
+        background: token.colorFillQuaternary,
+      }}
+    >
+      <Typography.Text type="secondary">
+        {t('done.hint', {
+          defaultValue: 'This stays in the team inbox until someone replies. No reply needed?',
+        })}
+      </Typography.Text>
+      <Button icon={<CheckOutlined />} loading={isLoading} onClick={handleDone}>
+        {t('done.action', { defaultValue: 'Done' })}
+      </Button>
+    </Flex>
   );
 };
 

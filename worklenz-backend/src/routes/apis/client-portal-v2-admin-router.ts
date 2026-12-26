@@ -31,6 +31,7 @@ router.delete("/overview/layout", safeControllerFunction(PortalOverviewControlle
 router.get("/board", safeControllerFunction(PortalBoardController.board));
 router.get("/board/:organizationId", safeControllerFunction(PortalBoardController.boardRow));
 router.get("/inbox", safeControllerFunction(PortalBoardController.inbox));
+router.post("/threads/:threadId/done", safeControllerFunction(PortalBoardController.markThreadDone));
 router.put("/organizations/:organizationId/account-owner", safeControllerFunction(PortalBoardController.setAccountOwner));
 
 // ── Organizations and client users ──

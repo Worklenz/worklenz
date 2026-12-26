@@ -87,6 +87,8 @@ export interface ThreadView {
 }
 
 // $1 = team id, $2 = staff user id (for per-user unread).
+// `needs_reply` is shared by the team: the client wrote last and nobody marked it as done. An internal
+// comment is not a reply.
 export const THREAD_SELECT = `
   SELECT th.id, th.ref_no, th.ref_seq, th.client_id, th.project_id, th.context_type, th.created_at,
          COALESCE(th.context_task_id, th.context_file_id, th.context_approval_id, th.context_change_request_id) AS context_ref,
@@ -112,6 +114,12 @@ export const THREAD_SELECT = `
                     (SELECT r.last_read_at FROM client_portal_thread_reads r
                       WHERE r.thread_id = th.id AND r.user_id = $2), '-infinity'::timestamptz)
          ) AS unread,
+         COALESCE((
+           SELECT m.author_side = 'client' AND (th.inbox_done_at IS NULL OR m.created_at > th.inbox_done_at)
+             FROM client_portal_thread_messages m
+            WHERE m.thread_id = th.id AND m.visibility = 'client' AND m.deleted_at IS NULL
+            ORDER BY m.created_at DESC, m.id DESC LIMIT 1
+         ), FALSE) AS needs_reply,
          lm.body AS last_text, lm.visibility AS last_visibility, lm.created_at AS last_at,
          lm.attachment_count AS last_attachment_count
     FROM client_portal_threads th
@@ -158,27 +166,28 @@ export interface ThreadsParams {
 const THREAD_CONTEXT_TYPES = ["project", "task", "file", "approval", "change_request"];
 
 /**
- * Counts the threads that have unread client messages for this staff user. `live` leaves out deleted
- * clients, whose threads the Discussions page still lists but the Inbox does not.
+ * `unread` counts the threads with unread client messages for this staff user (the Discussions badge).
+ * `needsReply` counts the threads the Inbox lists as waiting on the team, which leaves out deleted clients.
  */
-export async function countUnreadThreadTotals(
+export async function countThreadTotals(
   q: Queryable,
   teamId: string,
   userId: string
-): Promise<{ all: number; live: number }> {
+): Promise<{ unread: number; needsReply: number }> {
   const result = await q.query(
-    `SELECT COUNT(*)::int AS n, COUNT(lc.id)::int AS live
+    `SELECT COUNT(*) FILTER (WHERE u.unread)::int AS unread,
+            COUNT(lc.id) FILTER (WHERE u.needs_reply)::int AS needs_reply
        FROM (${THREAD_SELECT}) u
        LEFT JOIN clients lc ON lc.id = u.client_id AND lc.team_id = $1 AND lc.deleted_at IS NULL
-      WHERE u.unread`,
+      WHERE u.unread OR u.needs_reply`,
     [teamId, userId]
   );
-  return { all: result.rows[0]?.n ?? 0, live: result.rows[0]?.live ?? 0 };
+  return { unread: result.rows[0]?.unread ?? 0, needsReply: result.rows[0]?.needs_reply ?? 0 };
 }
 
 /** Every thread with unread client messages for this staff user (the Discussions badge). */
 export async function countUnreadThreads(q: Queryable, teamId: string, userId: string): Promise<number> {
-  return (await countUnreadThreadTotals(q, teamId, userId)).all;
+  return (await countThreadTotals(q, teamId, userId)).unread;
 }
 
 /** Threads of one client organization that have unread client messages for this staff user. */
@@ -340,6 +349,26 @@ export async function openThread(q: Queryable, teamId: string, userId: string, t
     [threadId, userId, thread.messages.map(message => message.id)]
   );
   return { ...thread, unread: saved.rows[0]?.unread === true };
+}
+
+/**
+ * Takes a conversation out of the team's Inbox without a reply. Only messages up to `messageId`, the
+ * newest one the person was shown, are covered: a client message that arrived since keeps it there.
+ */
+export async function markThreadDone(
+  q: Queryable,
+  input: { teamId: string; userId: string; threadId: string; messageId: string }
+): Promise<void> {
+  const result = await q.query(
+    `UPDATE client_portal_threads th
+        SET inbox_done_at = GREATEST(th.inbox_done_at, m.created_at), inbox_done_by = $4
+       FROM client_portal_thread_messages m
+      WHERE th.id = $1 AND th.organization_team_id = $2
+        AND m.id = $3 AND m.thread_id = th.id AND m.author_side = 'client' AND m.visibility = 'client'
+      RETURNING th.id`,
+    [input.threadId, input.teamId, input.messageId, input.userId]
+  );
+  if (result.rows.length === 0) throw notFound("Message");
 }
 
 /**

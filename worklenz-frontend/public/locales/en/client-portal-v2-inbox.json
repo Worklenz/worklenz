@@ -36,6 +36,7 @@
     "changes_requested": "Client requested changes",
     "ready_to_convert": "Approved, ready to turn into tasks",
     "unread_message": "Unread message",
+    "needs_reply": "Needs your reply",
     "awaiting_decision": "Waiting for a decision",
     "awaiting_estimate_approval": "Waiting for estimate approval",
     "awaiting_information": "Waiting for more information",
@@ -52,6 +53,11 @@
     "label": "Selected item",
     "back": "Back to the inbox",
     "pick": "Select an item to see it here."
+  },
+  "done": {
+    "hint": "This stays in the team inbox until someone replies. No reply needed?",
+    "action": "Done",
+    "failed": "Could not mark this as done. Please try again."
   },
   "quote": {
     "fallbackTitle": "Quote details",

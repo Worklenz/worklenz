@@ -11,10 +11,10 @@ describe("containsPattern", () => {
 });
 
 describe("portal counts", () => {
-  it("leaves deleted clients' unread threads out of the Inbox badge only", async () => {
+  it("counts unread threads for Discussions and unanswered ones of live clients for the Inbox", async () => {
     const query = jest.fn(async (sql: string) => ({
       rows: /u\.unread/.test(sql)
-        ? [{ n: 5, live: 3 }]
+        ? [{ unread: 5, needs_reply: 3 }]
         : [{ awaiting_approvals: 9, review_change_requests: 1, changes_requested_approvals: 1, approved_change_requests: 1 }],
     }));
 
@@ -23,6 +23,7 @@ describe("portal counts", () => {
     expect(counts.unread_threads).toBe(5);
     expect(counts.inbox_waiting).toBe(6);
     const [threadsSql] = query.mock.calls.find(([sql]) => /u\.unread/.test(sql))!;
+    expect(threadsSql).toMatch(/COUNT\(lc\.id\) FILTER \(WHERE u\.needs_reply\)/);
     expect(threadsSql).toMatch(/lc\.team_id = \$1 AND lc\.deleted_at IS NULL/);
   });
 });

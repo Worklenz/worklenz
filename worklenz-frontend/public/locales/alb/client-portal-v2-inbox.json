@@ -36,6 +36,7 @@
     "changes_requested": "Klienti kërkoi ndryshime",
     "ready_to_convert": "Miratuar, gati për t’u kthyer në detyra",
     "unread_message": "Mesazh i palexuar",
+    "needs_reply": "Kërkon përgjigjen tuaj",
     "awaiting_decision": "Në pritje të vendimit",
     "awaiting_estimate_approval": "Në pritje të miratimit të vlerësimit",
     "awaiting_information": "Në pritje të më shumë informacionit",
@@ -52,6 +53,11 @@
     "label": "Elementi i zgjedhur",
     "back": "Kthehu te kutia hyrëse",
     "pick": "Zgjidhni një element për ta parë këtu."
+  },
+  "done": {
+    "hint": "Qëndron në kutinë e ekipit derisa dikush të përgjigjet. Nuk nevojitet përgjigje?",
+    "action": "U krye",
+    "failed": "Nuk mund të shënohej si e kryer. Ju lutemi provoni përsëri."
   },
   "quote": {
     "fallbackTitle": "Detajet e ofertës",

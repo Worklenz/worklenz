@@ -36,6 +36,7 @@
     "changes_requested": "Le client a demandé des modifications",
     "ready_to_convert": "Approuvée, prête à être convertie en tâches",
     "unread_message": "Message non lu",
+    "needs_reply": "Attend votre réponse",
     "awaiting_decision": "En attente d’une décision",
     "awaiting_estimate_approval": "En attente d’approbation de l’estimation",
     "awaiting_information": "En attente d’informations complémentaires",
@@ -52,6 +53,11 @@
     "label": "Élément sélectionné",
     "back": "Retour à la boîte de réception",
     "pick": "Sélectionnez un élément pour l’afficher ici."
+  },
+  "done": {
+    "hint": "Reste dans la boîte de réception de l'équipe jusqu'à ce que quelqu'un réponde. Aucune réponse nécessaire ?",
+    "action": "Terminé",
+    "failed": "Impossible de marquer comme terminé. Veuillez réessayer."
   },
   "quote": {
     "fallbackTitle": "Détails du devis",

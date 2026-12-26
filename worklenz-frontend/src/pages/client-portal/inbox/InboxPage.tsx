@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeftOutlined, InboxOutlined, PlusOutlined } from '@ant-design/icons';
@@ -67,6 +67,16 @@ const InboxPage = () => {
   }, [defaultParam]);
 
   const select = (next: InboxSelection) => updateParams({ item: toInboxItemParam(next) });
+  // The person may have moved on while it was saving, so this reads the URL as it is now: the updater
+  // form of setSearchParams would start from the one at the time of the click.
+  const currentParams = useRef(searchParams);
+  currentParams.current = searchParams;
+  const closeDone = (done: InboxSelection) => {
+    const next = new URLSearchParams(currentParams.current);
+    if (next.get('item') !== toInboxItemParam(done)) return;
+    next.delete('item');
+    setSearchParams(next, { replace: true });
+  };
   const setType = (next?: InboxItemType) => updateParams({ type: next, item: undefined });
 
   const selectedItem = selection
@@ -230,7 +240,7 @@ const InboxPage = () => {
               </Button>
             )}
             {selection ? (
-              <InboxDetail selection={selection} item={selectedItem} />
+              <InboxDetail selection={selection} item={selectedItem} onDone={closeDone} />
             ) : (
               <Empty
                 style={{ padding: '48px 12px' }}

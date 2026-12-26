@@ -21,6 +21,7 @@ export type InboxReason =
   | "changes_requested"
   | "ready_to_convert"
   | "unread_message"
+  | "needs_reply"
   | "awaiting_decision"
   | "awaiting_estimate_approval"
   | "awaiting_information"
@@ -64,6 +65,9 @@ export function changeRequestState(status: string, hasEstimate: boolean): InboxS
 }
 
 export interface ThreadFacts {
+  /** The client wrote last and nobody on the team replied or marked it as done. */
+  needsReply: boolean;
+  /** This staff user has not opened it since. */
   unread: boolean;
   contextType: string;
   hiddenFromClient: boolean;
@@ -74,12 +78,13 @@ export interface ThreadFacts {
 }
 
 /**
- * Unread client messages wait on the team. Otherwise the client owes a reply when the team spoke
+ * A client message waits on the whole team until someone replies or marks it as done; reading it is
+ * not enough. Otherwise the client owes a reply when the team spoke
  * last, on a thread the client can see. Approval and change request threads are skipped there: the
  * approval or request is already listed with its own state.
  */
 export function threadState(thread: ThreadFacts): InboxState | null {
-  if (thread.unread) return you("unread_message");
+  if (thread.needsReply) return you(thread.unread ? "unread_message" : "needs_reply");
   if (thread.contextType === "approval" || thread.contextType === "change_request") return null;
   if (thread.lastSide === "internal" && thread.isRecent && !thread.hiddenFromClient) return client("awaiting_reply");
   return null;
@@ -103,6 +108,8 @@ export interface InboxItem {
   project_id: string | null;
   project_name: string | null;
   updated_at: string;
+  /** The newest client-visible message of a conversation, for marking it as done. Null for other types. */
+  last_message_id: string | null;
   /** The latest link or message someone on the team shared about this item. */
   last_nudge: LastNudge | null;
 }
@@ -182,25 +189,25 @@ const CHANGE_REQUESTS_SQL = `
 // $1 = team id, $2 = staff user id (as THREAD_SELECT expects), $3 = client id or null, $4 = row limit.
 const THREADS_SQL = `
   SELECT u.id, u.context_label AS title, u.ref_no AS ref, u.client_id, ${CLIENT_NAME_SQL} AS client_name,
-         u.project_id, u.project_name, u.context_type, u.unread, u.hidden_from_client,
-         lm.body AS excerpt, lm.author_side AS last_side,
+         u.project_id, u.project_name, u.context_type, u.unread, u.needs_reply, u.hidden_from_client,
+         lm.id AS last_message_id, lm.body AS excerpt, lm.author_side AS last_side,
          COALESCE(lm.created_at, u.created_at) AS updated_at,
          COALESCE(lm.created_at > NOW() - INTERVAL '${AWAITING_REPLY_DAYS} days', FALSE) AS is_recent,
          COUNT(*) OVER()::int AS total_count
     FROM (${THREAD_SELECT}) u
     ${liveClientJoin("u.client_id")}
     LEFT JOIN LATERAL (
-      SELECT m.body, m.author_side, m.created_at FROM client_portal_thread_messages m
+      SELECT m.id, m.body, m.author_side, m.created_at FROM client_portal_thread_messages m
        WHERE m.thread_id = u.id AND m.visibility = 'client' AND m.deleted_at IS NULL
-       ORDER BY m.created_at DESC LIMIT 1
+       ORDER BY m.created_at DESC, m.id DESC LIMIT 1
     ) lm ON TRUE
    WHERE ($3::uuid IS NULL OR u.client_id = $3::uuid)
-     AND (u.unread
+     AND (u.needs_reply
           OR (u.context_type NOT IN ('approval', 'change_request')
               AND u.hidden_from_client IS NOT TRUE
               AND lm.author_side = 'internal'
               AND lm.created_at > NOW() - INTERVAL '${AWAITING_REPLY_DAYS} days'))
-   ORDER BY u.unread DESC, lm.created_at DESC NULLS LAST, u.id
+   ORDER BY u.needs_reply DESC, lm.created_at DESC NULLS LAST, u.id
    LIMIT $4
 `;
 
@@ -240,6 +247,7 @@ const toItem = (type: InboxItemType, row: any, state: InboxState): InboxItem => 
   project_id: row.project_id ?? null,
   project_name: row.project_name ?? null,
   updated_at: new Date(row.updated_at).toISOString(),
+  last_message_id: row.last_message_id ?? null,
   last_nudge: null,
 });
 
@@ -265,6 +273,7 @@ export async function getInbox(q: Queryable, teamId: string, userId: string, que
       rows: threads.rows,
       state: row =>
         threadState({
+          needsReply: row.needs_reply === true,
           unread: row.unread === true,
           contextType: row.context_type,
           hiddenFromClient: row.hidden_from_client === true,

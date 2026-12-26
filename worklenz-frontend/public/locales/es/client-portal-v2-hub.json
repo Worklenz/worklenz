@@ -87,6 +87,7 @@
       "changes_requested": "Cambios solicitados",
       "ready_to_convert": "Listo para convertir en tareas",
       "unread_message": "Mensaje sin leer",
+      "needs_reply": "Necesita su respuesta",
       "awaiting_decision": "Esperando una decisión",
       "awaiting_estimate_approval": "Esperando la aprobación de la estimación",
       "awaiting_information": "Esperando información",

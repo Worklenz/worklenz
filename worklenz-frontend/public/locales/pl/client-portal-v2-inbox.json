@@ -36,6 +36,7 @@
     "changes_requested": "Klient poprosił o zmiany",
     "ready_to_convert": "Zaakceptowane, gotowe do zamiany na zadania",
     "unread_message": "Nieprzeczytana wiadomość",
+    "needs_reply": "Wymaga odpowiedzi",
     "awaiting_decision": "Oczekuje na decyzję",
     "awaiting_estimate_approval": "Oczekuje na akceptację wyceny",
     "awaiting_information": "Oczekuje na więcej informacji",
@@ -52,6 +53,11 @@
     "label": "Wybrana pozycja",
     "back": "Wróć do skrzynki odbiorczej",
     "pick": "Wybierz pozycję, aby zobaczyć ją tutaj."
+  },
+  "done": {
+    "hint": "Pozostaje w skrzynce zespołu, dopóki ktoś nie odpowie. Odpowiedź nie jest potrzebna?",
+    "action": "Gotowe",
+    "failed": "Nie udało się oznaczyć jako gotowe. Spróbuj ponownie."
   },
   "quote": {
     "fallbackTitle": "Szczegóły oferty",
