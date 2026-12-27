@@ -12,11 +12,13 @@ The plain address of a private file must not open it. Who enforces that depends 
 | `s3` behind a CDN | Protect the paths below at the CDN too, see "Behind a CDN". The bucket sees the CDN, not the visitor. |
 | `azure` | Azure sets public access for a whole container, not per folder. Private files stay readable by address while the container is public. |
 
+Whatever the storage, deploy the backend and the staff app together. An older staff app can't open payment proofs on `local` storage.
+
 ## Policy for a publicly readable bucket
 
-**Deploy the backend first, then change the policy.** Older versions give out plain addresses, which stop opening once it is active. When rolling back, first restore the old policy and undo any change made at a CDN, then check that a plain address opens. That makes the private files readable by address again.
+**Deploy the backend and the staff app together, then change the policy.** Older versions give out plain addresses, which stop opening once it is active. When rolling back, first restore the old policy and undo any change made at a CDN, then check that a plain address opens. That makes the private files readable by address again.
 
-In the bucket policy, find the statement that lets everyone read (`"Principal": "*"`, `s3:GetObject`). Replace its `Resource` with this `NotResource`, using your bucket's name:
+In the bucket policy, find the statement that lets everyone read (`"Principal": "*"`, `s3:GetObject`). If its `Resource` is the whole bucket, replace it with this `NotResource`, using your bucket's name:
 
 ```json
 {
@@ -30,10 +32,17 @@ In the bucket policy, find the statement that lets everyone read (`"Principal": 
     "arn:aws:s3:::YOUR_BUCKET/*/client-portal/chat-files/*",
     "arn:aws:s3:::YOUR_BUCKET/*/client-portal/documents/*",
     "arn:aws:s3:::YOUR_BUCKET/*/client-portal/payment-proofs/*",
-    "arn:aws:s3:::YOUR_BUCKET/*/client-portal/general/*"
+    "arn:aws:s3:::YOUR_BUCKET/*/client-portal/general/*",
+    "arn:aws:s3:::YOUR_BUCKET/*/projects/*/files/*",
+    "arn:aws:s3:::YOUR_BUCKET/*/projects/*/task-exports/*",
+    "arn:aws:s3:::YOUR_BUCKET/*/organizations/*/audit-log-exports/*"
   ]
 }
 ```
+
+The last three are project files and exports, which the app also opens only through signed links.
+
+If the statement lists only certain folders, such as avatars, keep it as it is: `NotResource` would open up everything else. Just remove any private folder from its list.
 
 Private files are then readable only by identities that have their own permission, such as the one the app signs links with. Make sure of three things:
 
@@ -41,7 +50,7 @@ Private files are then readable only by identities that have their own permissio
 - Files are not made public through ACLs.
 - The app's own AWS user or role has `s3:GetObject` on the bucket.
 
-Do not use a rule that only denies anonymous visitors: anyone with an AWS account could still read the files. The rule was tested on MinIO, not on AWS.
+Do not use a rule that only denies anonymous visitors: anyone with an AWS account could still read the files. The rule was tested on MinIO with the Client Portal folders only, and not on AWS.
 
 To check it, open the plain address of one file from each private folder above in a private browser window. Each must be refused. The same files must still open in the app.
 

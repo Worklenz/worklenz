@@ -80,7 +80,7 @@ const InvoiceDetailModal = () => {
     skip: !invoiceId,
     // The link to the payment proof works for an hour, so get a new one before that.
     refetchOnMountOrArgChange: true,
-    pollingInterval: 50 * 60 * 1000,
+    pollingInterval: paymentOpen ? 0 : 50 * 60 * 1000,
   });
   const invoice = data?.body;
 
@@ -214,7 +214,8 @@ const InvoiceDetailModal = () => {
   let body: React.ReactNode;
   if (isLoading) {
     body = <PortalLoader />;
-  } else if (isError || !invoice) {
+  } else if ((isError && !paymentOpen) || !invoice) {
+    // A failed refresh must not close the payment form over what was typed in it.
     body = (
       <Result
         status="error"
