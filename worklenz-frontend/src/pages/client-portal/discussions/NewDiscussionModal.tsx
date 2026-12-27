@@ -86,6 +86,7 @@ export const NewDiscussionModal = ({
     try {
       const result = await startThread({
         project_id: selectedProjectId,
+        ...(organizationId ? { organization_id: organizationId } : {}),
         context: { type, ref_id: type === 'project' ? null : refId },
         message: draft.html,
         ...(attachments.fileIds.length > 0 ? { attachment_file_ids: attachments.fileIds } : {}),

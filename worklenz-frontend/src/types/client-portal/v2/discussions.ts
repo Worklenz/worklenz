@@ -82,6 +82,8 @@ export interface MentionOption {
 
 export interface StartThreadRequest {
   project_id: string;
+  /** The client this is meant for. Refused if the project belongs to another client by now. */
+  organization_id?: string;
   context: { type: ThreadContextType; ref_id: string | null };
   /** A new thread always starts with a client-visible message. */
   message: string;

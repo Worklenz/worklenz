@@ -156,7 +156,7 @@ describe('NewDiscussionModal: who is notified', () => {
 });
 
 describe('NewDiscussionModal: opened from a client or client user', () => {
-  it('lists only that client’s portal projects, and only the ones the person can open', () => {
+  it('lists only that client’s portal projects, and only the ones the person can open', async () => {
     state.projects = [
       { id: 'p-1', name: 'Website redesign' },
       { id: 'p-2', name: 'Brand refresh' },
@@ -173,6 +173,15 @@ describe('NewDiscussionModal: opened from a client or client user', () => {
     // One eligible project needs no choice: it is selected already.
     expect(screen.getByText('Brand refresh')).toBeInTheDocument();
     expect(screen.queryByText('Website redesign')).not.toBeInTheDocument();
+
+    // The client goes along, so the server can refuse if the project has moved to another one.
+    await writeFirstMessage();
+    await start();
+    await waitFor(() =>
+      expect(state.startThread).toHaveBeenCalledWith(
+        expect.objectContaining({ project_id: 'p-2', organization_id: 'org-1' })
+      )
+    );
   });
 });
 
