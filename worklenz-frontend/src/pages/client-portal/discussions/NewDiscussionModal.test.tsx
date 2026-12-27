@@ -16,7 +16,7 @@ vi.mock('react-i18next', () => ({
 const state = vi.hoisted(() => ({
   startThread: vi.fn(),
   projectsQuery: vi.fn(),
-  projects: [] as Array<{ id: string; name: string }>,
+  projects: [] as Array<{ id: string; name: string; organization_id?: string }>,
   messageSuccess: vi.fn(),
   messageError: vi.fn(),
   presign: vi.fn(),
@@ -181,6 +181,23 @@ describe('NewDiscussionModal: opened from a client or client user', () => {
       expect(state.startThread).toHaveBeenCalledWith(
         expect.objectContaining({ project_id: 'p-2', organization_id: 'org-1' })
       )
+    );
+  });
+});
+
+describe('NewDiscussionModal: a project that moves to another client while writing', () => {
+  it('sends the client the project had when it was chosen', async () => {
+    state.projects = [{ id: 'p-1', name: 'Website redesign', organization_id: 'org-1' }];
+    const props = { onClose: vi.fn(), onCreated: vi.fn() };
+    const { rerender } = render(<NewDiscussionModal {...props} />);
+    await writeFirstMessage();
+
+    state.projects = [{ id: 'p-1', name: 'Website redesign', organization_id: 'org-2' }];
+    rerender(<NewDiscussionModal {...props} />);
+    await start();
+
+    await waitFor(() =>
+      expect(state.startThread).toHaveBeenCalledWith(expect.objectContaining({ organization_id: 'org-1' }))
     );
   });
 });
