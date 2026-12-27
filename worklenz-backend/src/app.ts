@@ -90,7 +90,9 @@ app.use(compression());
 // Public document links carry their access token in the path, so they are never logged.
 // Express routes match case-insensitively, so the check does too.
 const PUBLIC_DOCS_PATH = /^\/api\/public\/docs\//i;
-app.use(logger("dev", { skip: req => PUBLIC_DOCS_PATH.test(req.originalUrl || req.url || "") }));
+// Signed file downloads carry their access in the address too.
+const ADDRESS_GRANTS_ACCESS = /^\/(?:api\/public\/docs|storage-dl)\//i;
+app.use(logger("dev", { skip: req => ADDRESS_GRANTS_ACCESS.test(req.originalUrl || req.url || "") }));
 app.use(express.json({
   limit: "50mb",
   verify: (req: Request & { rawBody?: string }, _res, buf) => {
