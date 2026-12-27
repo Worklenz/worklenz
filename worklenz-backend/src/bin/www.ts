@@ -17,6 +17,7 @@ import {startCronJobs} from "../cron_jobs";
 import { startAddonJobs } from "../addons/load-addons";
 import {startRecurringTasksJob} from "../cron_jobs/recurring-tasks";
 import {startProjectFilesCleanupJob} from "../cron_jobs/project-files-cleanup-job";
+import {startTaskAttachmentsCleanupJob} from "../cron_jobs/task-attachments-cleanup-job";
 import {startSprintAutoScheduleJob} from "../cron_jobs/sprint-auto-schedule-job";
 import {startTaskExportCleanupJob} from "../cron_jobs/task-export-cleanup-job";
 import {startAuditLogExportCleanupJob} from "../cron_jobs/audit-log-export-cleanup-job";
@@ -147,6 +148,7 @@ function onListening() {
   startTelemetryHeartbeat();
   process.env.ENABLE_RECURRING_JOBS === "true" && startRecurringTasksJob();
   startProjectFilesCleanupJob();
+  startTaskAttachmentsCleanupJob();
   startSprintAutoScheduleJob();
   startTaskExportCleanupJob();
   startAuditLogExportCleanupJob();

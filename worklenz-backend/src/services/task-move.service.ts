@@ -414,7 +414,7 @@ export class TaskMoveService {
 
       // Copy first: old keys remain valid if the transaction rolls back or clients retain URLs.
       const attachments = await client.query(
-        "SELECT id, team_id, project_id, type FROM task_attachments WHERE task_id = ANY($1::UUID[]) FOR UPDATE",
+        "SELECT id, team_id, project_id, type FROM task_attachments WHERE task_id = ANY($1::UUID[]) AND status = 'active' FOR UPDATE",
         [taskIds]
       );
       for (const attachment of attachments.rows as Array<{ id: string; team_id: string; project_id: string; type: string }>) {
@@ -435,7 +435,7 @@ export class TaskMoveService {
           throw new Error(`Failed to copy comment attachment ${attachment.id}`);
         }
       }
-      await client.query("UPDATE task_attachments SET project_id = $2 WHERE task_id = ANY($1::UUID[])", [taskIds, destinationProjectId]);
+      await client.query("UPDATE task_attachments SET project_id = $2 WHERE task_id = ANY($1::UUID[]) AND status = 'active'", [taskIds, destinationProjectId]);
       await client.query("UPDATE task_comment_attachments SET project_id = $2 WHERE task_id = ANY($1::UUID[])", [taskIds, destinationProjectId]);
 
       // Update tasks in deterministic batches with done and completed_at properly synchronized

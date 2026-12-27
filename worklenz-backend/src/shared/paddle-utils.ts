@@ -263,7 +263,8 @@ export async function getCurrentProjectsCount(owner_id: string) {
 export async function getUsedStorage(owner_id: string) {
   const storage_q = `SELECT (COALESCE(SUM(size), 0)) AS used_storage
     FROM task_attachments
-    WHERE team_id IN (SELECT id FROM teams WHERE user_id = $1);`;
+    WHERE team_id IN (SELECT id FROM teams WHERE user_id = $1)
+      AND status = 'active';`;
   const result = await db.query(storage_q, [owner_id]);
   const [data] = result.rows;
 

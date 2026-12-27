@@ -90,15 +90,33 @@ export default class AttachmentController extends WorklenzControllerBase {
     ]);
     const [data] = result.rows;
 
-    const s3Url = await uploadBase64(
-      file,
-      getKey(req.user?.team_id as string, project_id, data.id, data.type),
-    );
-
-    if (!data?.id || !s3Url)
+    if (!data?.id) {
       return res
         .status(200)
         .send(new ServerResponse(false, null, "Attachment upload failed"));
+    }
+
+    let s3Url: string | null = null;
+    try {
+      s3Url = await uploadBase64(
+        file,
+        getKey(req.user?.team_id as string, project_id, data.id, data.type),
+      );
+    } catch (error) {
+      await db
+        .query("DELETE FROM task_attachments WHERE id = $1;", [data.id])
+        .catch(log_error);
+      throw error;
+    }
+
+    if (!s3Url) {
+      await db
+        .query("DELETE FROM task_attachments WHERE id = $1;", [data.id])
+        .catch(log_error);
+      return res
+        .status(200)
+        .send(new ServerResponse(false, null, "Attachment upload failed"));
+    }
 
     // Bump task updated_at so "Updated X ago" reflects the new attachment
     await db.query(`UPDATE tasks SET updated_at = NOW() WHERE id = $1;`, [
@@ -258,8 +276,8 @@ export default class AttachmentController extends WorklenzControllerBase {
 
     // --- Insert a pending record ---
     await db.query(
-      `INSERT INTO task_attachments (id, name, size, type, task_id, project_id, team_id, uploaded_by)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8);`,
+      `INSERT INTO task_attachments (id, name, size, type, task_id, project_id, team_id, uploaded_by, status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'pending');`,
       [
         fileId,
         cleanFileName,
@@ -317,12 +335,16 @@ export default class AttachmentController extends WorklenzControllerBase {
         .send(new ServerResponse(false, null, "Authentication required"));
     }
 
-    // Get attachment details
+    // Get pending attachment details — scoped to the request's task_id and team_id
+    // because the route middleware only verifies access to body.task_id.
     const attachmentResult = await db.query(
       `SELECT id, name, size, type, task_id, project_id, team_id
        FROM task_attachments
-       WHERE id = $1 AND team_id = $2`,
-      [file_id, teamId],
+       WHERE id = $1
+         AND team_id = $2
+         AND task_id = $3
+         AND status = 'pending';`,
+      [file_id, teamId, task_id],
     );
 
     if (!attachmentResult.rowCount) {
@@ -347,8 +369,12 @@ export default class AttachmentController extends WorklenzControllerBase {
     const actualSize = await getObjectSize(storageKey);
 
     if (actualSize === null) {
-      // Clean up the pending record if file doesn't exist in storage
-      await db.query("DELETE FROM task_attachments WHERE id = $1", [file_id]);
+      // Clean up the pending record if file doesn't exist in storage (never delete an active row)
+      await db.query(
+        `DELETE FROM task_attachments
+         WHERE id = $1 AND team_id = $2 AND task_id = $3 AND status = 'pending';`,
+        [file_id, teamId, task_id],
+      );
       return res
         .status(400)
         .send(
@@ -363,8 +389,15 @@ export default class AttachmentController extends WorklenzControllerBase {
     if (actualSize > MAX_PRESIGN_FILE_SIZE_BYTES) {
       // Uploaded object exceeds the size ceiling regardless of what was
       // declared at presign time — remove it from storage and reject.
-      await deleteObject(storageKey);
-      await db.query("DELETE FROM task_attachments WHERE id = $1", [file_id]);
+      const deleted = await db.query(
+        `DELETE FROM task_attachments
+         WHERE id = $1 AND team_id = $2 AND task_id = $3 AND status = 'pending'
+         RETURNING id;`,
+        [file_id, teamId, task_id],
+      );
+      if (deleted.rowCount) {
+        await deleteObject(storageKey);
+      }
       return res
         .status(400)
         .send(
@@ -376,11 +409,23 @@ export default class AttachmentController extends WorklenzControllerBase {
         );
     }
 
-    // Persist the real, storage-verified size rather than the client-declared one.
-    await db.query("UPDATE task_attachments SET size = $1 WHERE id = $2", [
-      actualSize,
-      file_id,
-    ]);
+    // Flip to active and persist the real, storage-verified size.
+    const confirmResult = await db.query(
+      `UPDATE task_attachments
+       SET status = 'active', size = $1
+       WHERE id = $2
+         AND team_id = $3
+         AND task_id = $4
+         AND status = 'pending'
+       RETURNING id;`,
+      [actualSize, file_id, teamId, task_id],
+    );
+
+    if (!confirmResult.rowCount) {
+      return res
+        .status(404)
+        .send(new ServerResponse(false, null, "Attachment not found"));
+    }
 
     // Bump task updated_at
     await db.query(`UPDATE tasks SET updated_at = NOW() WHERE id = $1;`, [
@@ -505,7 +550,8 @@ export default class AttachmentController extends WorklenzControllerBase {
              type,
              created_at
       FROM task_attachments
-      WHERE task_id = $1;
+      WHERE task_id = $1
+        AND status = 'active';
     `;
     const result = await db.query(q, [
       req.params.id,
@@ -545,12 +591,12 @@ export default class AttachmentController extends WorklenzControllerBase {
                                         (SELECT name FROM users WHERE id = task_attachments.uploaded_by)        AS uploader_name
                                   FROM task_attachments
                                           LEFT JOIN tasks t ON task_attachments.task_id = t.id
-                                  WHERE task_attachments.project_id = $1 ${scopeClause}
+                                  WHERE task_attachments.project_id = $1 AND task_attachments.status = 'active' ${scopeClause}
                                   ORDER BY created_at DESC
                           LIMIT $3 OFFSET $4)t) AS data
                     FROM task_attachments
                             LEFT JOIN tasks t ON task_attachments.task_id = t.id
-                    WHERE task_attachments.project_id = $1 ${scopeClause}) rec;
+                    WHERE task_attachments.project_id = $1 AND task_attachments.status = 'active' ${scopeClause}) rec;
     `;
     const result = await db.query(q, [
       req.params.id,
@@ -610,7 +656,8 @@ export default class AttachmentController extends WorklenzControllerBase {
   ): Promise<IWorkLenzResponse> {
     const q = `SELECT team_id, project_id, id, type
                FROM task_attachments
-               WHERE id = $1;`;
+               WHERE id = $1
+                 AND status = 'active';`;
     const result = await db.query(q, [req.query.id]);
     const [data] = result.rows;
 
