@@ -198,6 +198,7 @@
   "sendInvoiceError": "发票发送失败",
   "paidOfTotal": "已付 {{paid}}，共 {{total}}",
   "noPaymentProof": "尚未上传付款凭证。",
+  "paymentProofUnavailable": "已发送付款凭证，但目前无法打开。",
   "closeButton": "关闭",
   "linkedChangeRequest": "链接的变更请求",
   "openChangeRequest": "打开变更请求",

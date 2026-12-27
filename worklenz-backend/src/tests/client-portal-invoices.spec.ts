@@ -254,6 +254,19 @@ describe("ClientPortalInvoicesController.recordPayment", () => {
     expect(foreign.body.body.paymentProofUrl).toBeNull();
   });
 
+  it.each([
+    ["a proof whose link can't be made", "https://files.example.com/prod/organizations/team-123/client-portal/payment-proofs/someone-else/a.pdf", true],
+    ["no proof", null, false],
+  ])("tells staff apart %s", async (_label, payment_proof_url, hasPaymentProof) => {
+    mockedQuery.mockImplementation(async (sql: string) =>
+      createQueryResult(sql.includes("i.payment_proof_url") ? [updatedRow({ payment_proof_url, client_id: CLIENT_ID })] : [])
+    );
+    const res = createMockResponse();
+    await ClientPortalInvoicesController.getOrganizationInvoiceDetails(createMockRequest({ params: { id: INVOICE_ID } }), res);
+    mockedQuery.mockReset();
+    expect(res.body.body).toMatchObject({ paymentProofUrl: null, hasPaymentProof });
+  });
+
   it("rejects an unknown payment status without touching the database", async () => {
     const res = createMockResponse();
     await ClientPortalInvoicesController.recordPayment(

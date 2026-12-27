@@ -198,6 +198,7 @@
   "sendInvoiceError": "Nie udało się wysłać faktury",
   "paidOfTotal": "Zapłacono {{paid}} z {{total}}",
   "noPaymentProof": "Nie przesłano potwierdzenia płatności.",
+  "paymentProofUnavailable": "Przesłano potwierdzenie płatności, ale nie można go teraz otworzyć.",
   "closeButton": "Zamknij",
   "linkedChangeRequest": "Połączone żądanie zmiany",
   "openChangeRequest": "Otwórz żądanie zmiany",

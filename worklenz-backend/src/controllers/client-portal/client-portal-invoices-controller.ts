@@ -1034,6 +1034,8 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
           owners: [invoice.client_id, invoice.id],
           expiresInSeconds: PORTAL_LINK_SECONDS.staff,
         }),
+        // True without a link above when none could be made, so staff are not told that no proof was sent.
+        hasPaymentProof: Boolean(invoice.payment_proof_url),
         clientPaymentNote: invoice.client_payment_note || null,
         taxRate: parseFloat(invoice.tax_rate || "0"),
         taxAmount: parseFloat(invoice.tax_amount || "0"),

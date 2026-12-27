@@ -9,7 +9,7 @@ The plain address of a private file must not open it. Who enforces that depends 
 | `local` | Nothing. The backend refuses the plain address, also for project files and exports. nginx passes on only the folders with public pictures. |
 | `s3`, bucket not public | Nothing. |
 | `s3`, bucket publicly readable | Change the bucket policy as below. |
-| `s3` behind a CDN | Block the paths below at the CDN too. The bucket sees the CDN, not the visitor. |
+| `s3` behind a CDN | Protect the paths below at the CDN too, see "Behind a CDN". The bucket sees the CDN, not the visitor. |
 | `azure` | Azure sets public access for a whole container, not per folder. Private files stay readable by address while the container is public. |
 
 ## Policy for a publicly readable bucket
@@ -44,6 +44,16 @@ Private files are then readable only by identities that have their own permissio
 Do not use a rule that only denies anonymous visitors: anyone with an AWS account could still read the files. The rule was tested on MinIO, not on AWS.
 
 To check it, open the plain address of a payment proof in a private browser window. It must be refused, and the proof must still open from the invoice in the app.
+
+## Behind a CDN
+
+With `S3_ENDPOINT` set, signed links use the same host as `S3_PUBLIC_URL` (or `S3_URL`). If that host is the CDN, blocking the private paths there would also block the signed links. Instead, make the CDN pass requests for these paths to the storage with the full query string and the original host, without adding credentials of its own and without caching. The storage then checks each signature, and refuses plain addresses once its policy is changed.
+
+Do not change `S3_PUBLIC_URL` or `S3_URL` to get around this: stored addresses start with it, and older files would no longer get a signed link.
+
+Without `S3_ENDPOINT`, signed links go straight to AWS, so the paths can be blocked at the CDN. In every case, also clear private files the CDN has already cached. This was not tested with a CDN.
+
+## Known limits
 
 **Proofs sent before this version.** A client could then send a file from a public folder, such as an avatar, through the API as a payment proof. The portal itself never did. Such a proof stays readable by its plain address until it is uploaded again.
 

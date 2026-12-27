@@ -76,7 +76,7 @@ const InvoiceDetailModal = () => {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [paymentOpen, setPaymentOpen] = useState(false);
 
-  const { data, isLoading, isError, refetch } = useGetInvoiceDetailsQuery(invoiceId ?? '', {
+  const { data, isLoading, isFetching, isError, refetch } = useGetInvoiceDetailsQuery(invoiceId ?? '', {
     skip: !invoiceId,
   });
   const invoice = data?.body;
@@ -404,6 +404,17 @@ const InvoiceDetailModal = () => {
               <Card size="small" title={t('paymentProof', { defaultValue: 'Payment Proof' })}>
                 {invoice.paymentProofUrl ? (
                   renderProof(invoice.paymentProofUrl, invoice.invoiceNumber)
+                ) : invoice.hasPaymentProof ? (
+                  <Flex vertical align="flex-start" gap={8} role="alert">
+                    <Typography.Text type="warning">
+                      {t('paymentProofUnavailable', {
+                        defaultValue: "A payment proof was sent, but it can't be opened right now.",
+                      })}
+                    </Typography.Text>
+                    <Button size="small" loading={isFetching} onClick={() => refetch()}>
+                      {t('retryButton', { defaultValue: 'Retry' })}
+                    </Button>
+                  </Flex>
                 ) : (
                   <Typography.Text type="secondary">
                     {t('noPaymentProof', { defaultValue: 'No payment proof uploaded.' })}

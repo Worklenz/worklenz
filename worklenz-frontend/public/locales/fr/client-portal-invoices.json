@@ -198,6 +198,7 @@
   "sendInvoiceError": "Échec de l'envoi de la facture",
   "paidOfTotal": "{{paid}} payé sur {{total}}",
   "noPaymentProof": "Aucun justificatif de paiement téléversé.",
+  "paymentProofUnavailable": "Un justificatif de paiement a été envoyé, mais il ne peut pas être ouvert pour le moment.",
   "closeButton": "Fermer",
   "linkedChangeRequest": "Demande de modification liée",
   "openChangeRequest": "Demande de modification ouverte",
