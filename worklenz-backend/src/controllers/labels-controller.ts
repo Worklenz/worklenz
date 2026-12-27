@@ -167,7 +167,16 @@ public static async create(req: IWorkLenzRequest, res: IWorkLenzResponse): Promi
     const ptUsageResult = await db.query(ptUsageQuery, [labelId]);
     const ptUsageCount = parseInt(ptUsageResult.rows[0]?.count || "0", 10);
 
-    const totalUsage = usageCount + ptUsageCount;
+    // Check if label is saved directly on a project template (not on a template task)
+    const templateUsageQuery = `
+      SELECT COUNT(*) as count
+      FROM cpt_labels
+      WHERE label_id = $1;
+    `;
+    const templateUsageResult = await db.query(templateUsageQuery, [labelId]);
+    const templateUsageCount = parseInt(templateUsageResult.rows[0]?.count || "0", 10);
+
+    const totalUsage = usageCount + ptUsageCount + templateUsageCount;
 
     // If label is in use and not force deleting, return usage information
     if (totalUsage > 0 && !forceDelete) {
@@ -178,6 +187,7 @@ public static async create(req: IWorkLenzRequest, res: IWorkLenzResponse): Promi
             inUse: true,
             usageCount,
             ptUsageCount,
+            templateUsageCount,
             totalUsage,
             labelName,
           },
@@ -201,6 +211,11 @@ public static async create(req: IWorkLenzRequest, res: IWorkLenzResponse): Promi
         await client.query('DELETE FROM cpt_task_labels WHERE label_id = $1', [labelId]);
       }
       
+      // Manually delete references from cpt_labels
+      if (templateUsageCount > 0) {
+        await client.query('DELETE FROM cpt_labels WHERE label_id = $1', [labelId]);
+      }
+
       // Now delete the label itself
       const deleteQuery = `DELETE FROM team_labels WHERE id = $1 AND team_id = $2;`;
       const result = await client.query(deleteQuery, [labelId, teamId]);

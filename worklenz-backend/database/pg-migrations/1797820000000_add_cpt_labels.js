@@ -36,6 +36,17 @@ exports.up = async (pgm) => {
 
     CREATE INDEX IF NOT EXISTS idx_cpt_labels_label_id
       ON cpt_labels (label_id);
+
+    -- The API connects as worklenz_client, whose table grants
+    -- (database/sql/5_database_user.sql) only cover tables that existed when
+    -- they ran. Grant on the new table when that role exists.
+    DO $$
+    BEGIN
+      IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'worklenz_client') THEN
+        GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE cpt_labels TO worklenz_client;
+      END IF;
+    END
+    $$;
   `);
 };
 

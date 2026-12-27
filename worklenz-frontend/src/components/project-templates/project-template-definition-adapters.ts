@@ -124,8 +124,6 @@ export const createEmptyTask = (defaults?: {
   total_minutes: 0,
 });
 
-const normalizeLabelName = (name: string): string => name.trim().toLowerCase();
-
 interface TemplateTaskLike {
   id?: string;
   original_task_id?: string;
@@ -258,26 +256,25 @@ export const definitionStateToPayload = (
     keyToId.set(task.key, task.key);
   });
 
-  // Map any known label name (current or as loaded) to its current name, so task
-  // labels follow renames and are dropped when the label is removed from the template.
-  // Loaded names are set last so a rename wins over a new label reusing the old name.
-  const currentLabelNameByName = new Map<string, string>();
+  // Task labels refer to labels by the name they had when the template loaded.
+  // Match only those loaded names (exactly), so task labels follow a rename and are
+  // dropped when their label is removed, even if another label now uses that name
+  // or a name that differs only by case.
   const namedLabels = state.labels.filter(label => label.name.trim());
+  const currentLabelNameBySourceName = new Map<string, string>();
   namedLabels.forEach(label => {
-    currentLabelNameByName.set(normalizeLabelName(label.name), label.name.trim());
-  });
-  namedLabels.forEach(label => {
-    if (label.source_name?.trim()) {
-      currentLabelNameByName.set(normalizeLabelName(label.source_name), label.name.trim());
+    const sourceName = label.source_name?.trim();
+    if (sourceName && !currentLabelNameBySourceName.has(sourceName)) {
+      currentLabelNameBySourceName.set(sourceName, label.name.trim());
     }
   });
 
   const toTaskLabels = (labelNames: string[] = []) => {
     const seen = new Set<string>();
     return labelNames.reduce<{ name: string }[]>((acc, labelName) => {
-      const current = currentLabelNameByName.get(normalizeLabelName(labelName));
-      if (current && !seen.has(normalizeLabelName(current))) {
-        seen.add(normalizeLabelName(current));
+      const current = currentLabelNameBySourceName.get(labelName.trim());
+      if (current && !seen.has(current)) {
+        seen.add(current);
         acc.push({ name: current });
       }
       return acc;

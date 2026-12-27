@@ -157,6 +157,42 @@ describe('project-template-definition-adapters', () => {
     expect(payload.labels?.map(label => label.name)).toEqual(['Defect', 'Bug']);
     expect(payload.tasks?.[0]?.labels).toEqual([{ name: 'Defect' }]);
   });
+
+  it('does not reattach a removed label through another label renamed to its name', () => {
+    const state = templateDetailToDefinitionState({
+      name: 'Bug Tracking',
+      labels: [
+        { name: 'Bug', color_code: '#ff0000' },
+        { name: 'UI', color_code: '#00ff00' },
+      ],
+      tasks: [{ id: 't1', name: 'Report bug', status_name: 'To Do', labels: [{ name: 'Bug' }] }],
+    });
+
+    // Remove "Bug", then rename "UI" to "Bug".
+    state.labels = [{ ...state.labels[1], name: 'Bug' }];
+
+    const payload = definitionStateToPayload(state);
+    expect(payload.labels?.map(label => label.name)).toEqual(['Bug']);
+    expect(payload.tasks?.[0]?.labels).toEqual([]);
+  });
+
+  it('keeps labels that differ only by case apart', () => {
+    const state = templateDetailToDefinitionState({
+      name: 'Bug Tracking',
+      labels: [
+        { name: 'Bug', color_code: '#ff0000' },
+        { name: 'bug', color_code: '#00ff00' },
+      ],
+      tasks: [
+        { id: 't1', name: 'First', status_name: 'To Do', labels: [{ name: 'Bug' }] },
+        { id: 't2', name: 'Second', status_name: 'To Do', labels: [{ name: 'bug' }] },
+      ],
+    });
+
+    const payload = definitionStateToPayload(state);
+    expect(payload.tasks?.[0]?.labels).toEqual([{ name: 'Bug' }]);
+    expect(payload.tasks?.[1]?.labels).toEqual([{ name: 'bug' }]);
+  });
 });
 
 describe('template-copy-name (frontend mirror)', () => {
