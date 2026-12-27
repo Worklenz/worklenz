@@ -858,7 +858,7 @@ export async function startThread(input: {
 
   const project = await getProjectRef(db, teamId, body.project_id);
   if (!project.clientId) throw badRequest("This project is not linked to a client", "PROJECT_HAS_NO_CLIENT");
-  if (body.organization_id && body.organization_id !== project.clientId) {
+  if (body.organization_id && String(body.organization_id).toLowerCase() !== project.clientId) {
     throw conflict("This project now belongs to another client. Choose the project again.", "PROJECT_CLIENT_CHANGED");
   }
   const portal = await db.query(`SELECT portal_enabled FROM project_client_settings WHERE project_id = $1`, [project.id]);

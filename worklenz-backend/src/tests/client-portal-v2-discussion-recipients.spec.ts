@@ -221,7 +221,7 @@ describe("starting a discussion with chosen recipients", () => {
 
   it("sends to the client staff chose when the project still belongs to them", async () => {
     stubQueries(startStub);
-    await start(undefined, "client-1");
+    await start(undefined, "CLIENT-1"); // An id from the address bar can be in capitals.
     expect(savedMessage()).toBe(true);
   });
 
