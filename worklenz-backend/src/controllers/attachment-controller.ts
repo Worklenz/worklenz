@@ -11,6 +11,7 @@ import { ServerResponse } from "../models/server-response";
 import {
   createPresignedUrlWithClient,
   createPresignedUploadUrl,
+  copyObject,
   deleteObject,
   getAvatarKey,
   getKey,
@@ -335,119 +336,164 @@ export default class AttachmentController extends WorklenzControllerBase {
         .send(new ServerResponse(false, null, "Authentication required"));
     }
 
-    // Get pending attachment details — scoped to the request's task_id and team_id
-    // because the route middleware only verifies access to body.task_id.
-    const attachmentResult = await db.query(
-      `SELECT id, name, size, type, task_id, project_id, team_id
-       FROM task_attachments
-       WHERE id = $1
-         AND team_id = $2
-         AND task_id = $3
-         AND status = 'pending';`,
-      [file_id, teamId, task_id],
-    );
-
-    if (!attachmentResult.rowCount) {
-      return res
-        .status(404)
-        .send(new ServerResponse(false, null, "Attachment not found"));
-    }
-
-    const attachment = attachmentResult.rows[0];
-
-    // Verify the object actually exists in storage and read its real size —
-    // the size on the attachment record at this point is still the
-    // client-declared value from presign, which cannot be trusted since the
-    // browser PUTs directly to storage and could have sent more (or less)
-    // data than it claimed.
-    const storageKey = getKey(
-      attachment.team_id,
-      attachment.project_id,
-      attachment.id,
-      attachment.type,
-    );
-    const actualSize = await getObjectSize(storageKey);
-
-    if (actualSize === null) {
-      // Clean up the pending record if file doesn't exist in storage (never delete an active row)
-      await db.query(
-        `DELETE FROM task_attachments
-         WHERE id = $1 AND team_id = $2 AND task_id = $3 AND status = 'pending';`,
+    // Scoped to the request's task_id and team_id because the route middleware
+    // only verifies access to body.task_id. Two attempts: the task can move, or a
+    // parallel confirm can win, between the read and the update below.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const attachmentResult = await db.query(
+        `SELECT ta.id, ta.name, ta.size, ta.type, ta.project_id, ta.team_id,
+                ta.status, ta.created_at, t.project_id AS current_project_id
+         FROM task_attachments ta
+         JOIN tasks t ON t.id = ta.task_id
+         WHERE ta.id = $1
+           AND ta.team_id = $2
+           AND ta.task_id = $3;`,
         [file_id, teamId, task_id],
       );
-      return res
-        .status(400)
-        .send(
-          new ServerResponse(
-            false,
-            null,
-            "Upload verification failed. File not found in storage.",
-          ),
-        );
-    }
 
-    if (actualSize > MAX_PRESIGN_FILE_SIZE_BYTES) {
-      // Uploaded object exceeds the size ceiling regardless of what was
-      // declared at presign time — remove it from storage and reject.
-      const deleted = await db.query(
-        `DELETE FROM task_attachments
-         WHERE id = $1 AND team_id = $2 AND task_id = $3 AND status = 'pending'
-         RETURNING id;`,
-        [file_id, teamId, task_id],
-      );
-      if (deleted.rowCount) {
-        await deleteObject(storageKey);
+      if (!attachmentResult.rowCount) break;
+
+      const attachment = attachmentResult.rows[0];
+
+      // A retried confirm (lost response, double submit) must still succeed.
+      if (attachment.status === "active") {
+        return AttachmentController.sendConfirmedAttachment(res, attachment);
       }
-      return res
-        .status(400)
-        .send(
-          new ServerResponse(
-            false,
-            null,
-            "Max file size is 250 MB per file.",
-          ).withTitle("Upload failed!"),
+
+      // Verify the object actually exists in storage and read its real size —
+      // the size on the attachment record at this point is still the
+      // client-declared value from presign, which cannot be trusted since the
+      // browser PUTs directly to storage and could have sent more (or less)
+      // data than it claimed.
+      const storageKey = getKey(
+        attachment.team_id,
+        attachment.project_id,
+        attachment.id,
+        attachment.type,
+      );
+      const actualSize = await getObjectSize(storageKey);
+
+      if (actualSize === null) {
+        // Clean up the pending record if file doesn't exist in storage (never delete an active row)
+        await db.query(
+          `DELETE FROM task_attachments
+           WHERE id = $1 AND team_id = $2 AND task_id = $3 AND status = 'pending';`,
+          [file_id, teamId, task_id],
         );
+        return res
+          .status(400)
+          .send(
+            new ServerResponse(
+              false,
+              null,
+              "Upload verification failed. File not found in storage.",
+            ),
+          );
+      }
+
+      if (actualSize > MAX_PRESIGN_FILE_SIZE_BYTES) {
+        // Uploaded object exceeds the size ceiling regardless of what was
+        // declared at presign time — remove it from storage and reject.
+        const deleted = await db.query(
+          `DELETE FROM task_attachments
+           WHERE id = $1 AND team_id = $2 AND task_id = $3 AND status = 'pending'
+           RETURNING id;`,
+          [file_id, teamId, task_id],
+        );
+        if (deleted.rowCount) {
+          await deleteObject(storageKey);
+        }
+        return res
+          .status(400)
+          .send(
+            new ServerResponse(
+              false,
+              null,
+              "Max file size is 250 MB per file.",
+            ).withTitle("Upload failed!"),
+          );
+      }
+
+      // The task may have moved to another project while the file was
+      // uploading. The storage key contains the project id, so copy first.
+      const projectId = attachment.current_project_id;
+      if (projectId !== attachment.project_id) {
+        const destinationKey = getKey(
+          attachment.team_id,
+          projectId,
+          attachment.id,
+          attachment.type,
+        );
+        if (!(await copyObject(storageKey, destinationKey))) {
+          return res
+            .status(500)
+            .send(
+              new ServerResponse(
+                false,
+                null,
+                "Failed to finish the upload. Please try again.",
+              ),
+            );
+        }
+      }
+
+      // Flip to active with the storage-verified size. FOR SHARE waits for an
+      // in-flight task move, so a task that moved again matches no row.
+      const confirmResult = await db.query(
+        `UPDATE task_attachments
+         SET status = 'active', size = $1, project_id = $5
+         WHERE id = $2
+           AND team_id = $3
+           AND task_id = $4
+           AND status = 'pending'
+           AND EXISTS (SELECT 1 FROM tasks WHERE id = $4 AND project_id = $5 FOR SHARE)
+         RETURNING id;`,
+        [actualSize, file_id, teamId, task_id, projectId],
+      );
+
+      if (!confirmResult.rowCount) continue;
+
+      // Bump task updated_at
+      await db.query(`UPDATE tasks SET updated_at = NOW() WHERE id = $1;`, [
+        task_id,
+      ]);
+
+      AttachmentController.emitTaskAttachmentsUpdated(projectId, task_id);
+
+      return AttachmentController.sendConfirmedAttachment(res, {
+        ...attachment,
+        project_id: projectId,
+        size: actualSize,
+      });
     }
 
-    // Flip to active and persist the real, storage-verified size.
-    const confirmResult = await db.query(
-      `UPDATE task_attachments
-       SET status = 'active', size = $1
-       WHERE id = $2
-         AND team_id = $3
-         AND task_id = $4
-         AND status = 'pending'
-       RETURNING id;`,
-      [actualSize, file_id, teamId, task_id],
-    );
+    return res
+      .status(404)
+      .send(new ServerResponse(false, null, "Attachment not found"));
+  }
 
-    if (!confirmResult.rowCount) {
-      return res
-        .status(404)
-        .send(new ServerResponse(false, null, "Attachment not found"));
-    }
-
-    // Bump task updated_at
-    await db.query(`UPDATE tasks SET updated_at = NOW() WHERE id = $1;`, [
-      task_id,
-    ]);
-
-    AttachmentController.emitTaskAttachmentsUpdated(
-      attachment.project_id,
-      task_id,
-    );
-
-    // Return attachment details
+  private static sendConfirmedAttachment(
+    res: IWorkLenzResponse,
+    attachment: {
+      id: string;
+      name: string;
+      size: number | string;
+      type: string;
+      team_id: string;
+      project_id: string;
+      created_at: string | Date;
+    },
+  ): IWorkLenzResponse {
     const url = `${getStorageUrl()}/${getRootDir()}/${attachment.team_id}/${attachment.project_id}/${attachment.id}.${attachment.type}`;
 
     return res.status(200).send(
       new ServerResponse(true, {
         id: attachment.id,
         name: attachment.name,
-        size: humanFileSize(actualSize),
+        size: humanFileSize(Number(attachment.size)),
         type: attachment.type,
         url,
-        created_at: new Date().toISOString(),
+        created_at: attachment.created_at,
       }),
     );
   }

@@ -24,6 +24,7 @@ jest.mock("../config/db", () => ({
 jest.mock("../shared/storage", () => ({
   createPresignedUploadUrl: jest.fn(),
   createPresignedUrlWithClient: jest.fn(),
+  copyObject: jest.fn(),
   deleteObject: jest.fn(),
   getAvatarKey: jest.fn(),
   getKey: jest.fn((teamId: string, projectId: string, id: string, type: string) =>
@@ -164,6 +165,9 @@ describe("task attachment pending/active lifecycle", () => {
       task_id: "task-1",
       project_id: "proj-1",
       team_id: "team-1",
+      status: "pending",
+      created_at: "2026-01-01T00:00:00.000Z",
+      current_project_id: "proj-1",
     };
 
     it("flips a pending row to active with verified size, scoped to task_id and team_id", async () => {
@@ -181,15 +185,14 @@ describe("task attachment pending/active lifecycle", () => {
       const [selectSql, selectParams] = (db.query as jest.Mock).mock.calls[0];
       expect(selectSql).toMatch(/team_id = \$2/);
       expect(selectSql).toMatch(/task_id = \$3/);
-      expect(selectSql).toMatch(/status = 'pending'/);
       expect(selectParams).toEqual(["att-1", "team-1", "task-1"]);
 
       const [updateSql, updateParams] = (db.query as jest.Mock).mock.calls[1];
-      expect(updateSql).toMatch(/SET status = 'active', size = \$1/);
+      expect(updateSql).toMatch(/SET status = 'active', size = \$1, project_id = \$5/);
       expect(updateSql).toMatch(/team_id = \$3/);
       expect(updateSql).toMatch(/task_id = \$4/);
       expect(updateSql).toMatch(/status = 'pending'/);
-      expect(updateParams).toEqual([2048, "att-1", "team-1", "task-1"]);
+      expect(updateParams).toEqual([2048, "att-1", "team-1", "task-1", "proj-1"]);
 
       expect(toMock).toHaveBeenCalledWith("proj-1");
       expect(emitMock).toHaveBeenCalled();
@@ -202,7 +205,7 @@ describe("task attachment pending/active lifecycle", () => {
       );
     });
 
-    it("returns 404 and does not delete when row is already active or task_id mismatches", async () => {
+    it("returns 404 and does not delete when the attachment is not on the given task", async () => {
       (db.query as jest.Mock).mockResolvedValueOnce({ rowCount: 0, rows: [] });
 
       const req = createMockReq({ body: { file_id: "att-active", task_id: "task-2" } });
@@ -266,10 +269,67 @@ describe("task attachment pending/active lifecycle", () => {
       expect(storage.deleteObject).toHaveBeenCalledWith("local-server/team-1/proj-1/att-1.pdf");
     });
 
-    it("returns 404 without bumping task updated_at when confirm update loses a race", async () => {
+    it("returns success without side effects when the row is already active", async () => {
+      (db.query as jest.Mock).mockResolvedValueOnce({
+        rowCount: 1,
+        rows: [{ ...pendingRow, status: "active" }],
+      });
+
+      const req = createMockReq({ body: { file_id: "att-1", task_id: "task-1" } });
+      const res = createMockRes();
+
+      await AttachmentController.confirmTaskAttachment(req as never, res as never);
+
+      expect(res.status).toHaveBeenCalledWith(200);
+      expect(db.query).toHaveBeenCalledTimes(1);
+      expect(storage.deleteObject).not.toHaveBeenCalled();
+      expect(emitMock).not.toHaveBeenCalled();
+    });
+
+    it("copies the object to the new project when the task moved during the upload", async () => {
+      (db.query as jest.Mock)
+        .mockResolvedValueOnce({ rowCount: 1, rows: [{ ...pendingRow, current_project_id: "proj-2" }] })
+        .mockResolvedValueOnce({ rowCount: 1, rows: [{ id: "att-1" }] })
+        .mockResolvedValueOnce({ rowCount: 1, rows: [] });
+      (storage.getObjectSize as jest.Mock).mockResolvedValue(512);
+      (storage.copyObject as jest.Mock).mockResolvedValue(true);
+
+      const req = createMockReq({ body: { file_id: "att-1", task_id: "task-1" } });
+      const res = createMockRes();
+
+      await AttachmentController.confirmTaskAttachment(req as never, res as never);
+
+      expect(storage.copyObject).toHaveBeenCalledWith(
+        "local-server/team-1/proj-1/att-1.pdf",
+        "local-server/team-1/proj-2/att-1.pdf",
+      );
+      expect((db.query as jest.Mock).mock.calls[1][1]).toEqual([512, "att-1", "team-1", "task-1", "proj-2"]);
+      expect(toMock).toHaveBeenCalledWith("proj-2");
+      expect(res.status).toHaveBeenCalledWith(200);
+    });
+
+    it("keeps the row pending when that copy fails", async () => {
+      (db.query as jest.Mock).mockResolvedValueOnce({
+        rowCount: 1,
+        rows: [{ ...pendingRow, current_project_id: "proj-2" }],
+      });
+      (storage.getObjectSize as jest.Mock).mockResolvedValue(512);
+      (storage.copyObject as jest.Mock).mockResolvedValue(false);
+
+      const req = createMockReq({ body: { file_id: "att-1", task_id: "task-1" } });
+      const res = createMockRes();
+
+      await AttachmentController.confirmTaskAttachment(req as never, res as never);
+
+      expect(res.status).toHaveBeenCalledWith(500);
+      expect(db.query).toHaveBeenCalledTimes(1);
+    });
+
+    it("re-reads after a lost update and succeeds if a parallel confirm won", async () => {
       (db.query as jest.Mock)
         .mockResolvedValueOnce({ rowCount: 1, rows: [pendingRow] })
-        .mockResolvedValueOnce({ rowCount: 0, rows: [] });
+        .mockResolvedValueOnce({ rowCount: 0, rows: [] })
+        .mockResolvedValueOnce({ rowCount: 1, rows: [{ ...pendingRow, status: "active" }] });
       (storage.getObjectSize as jest.Mock).mockResolvedValue(512);
 
       const req = createMockReq({ body: { file_id: "att-1", task_id: "task-1" } });
@@ -277,8 +337,7 @@ describe("task attachment pending/active lifecycle", () => {
 
       await AttachmentController.confirmTaskAttachment(req as never, res as never);
 
-      expect(res.status).toHaveBeenCalledWith(404);
-      expect(db.query).toHaveBeenCalledTimes(2);
+      expect(res.status).toHaveBeenCalledWith(200);
       expect(emitMock).not.toHaveBeenCalled();
     });
   });
