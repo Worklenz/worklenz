@@ -12,7 +12,7 @@ The plain address of a private file must not open it. Who enforces that depends 
 | `s3` behind a CDN | Protect the paths below at the CDN too, see "Behind a CDN". The bucket sees the CDN, not the visitor. |
 | `azure` | Azure sets public access for a whole container, not per folder. Private files stay readable by address while the container is public. |
 
-Whatever the storage, deploy the backend and the staff app together. An older staff app can't open payment proofs on `local` storage.
+Whatever the storage, deploy the backend and the staff app together. An older staff app can't open payment proofs on `local` storage. With `local` storage behind the nginx of this repository, also deploy `nginx/conf.d/worklenz.conf` and reload nginx (`docker compose exec nginx nginx -s reload`), or the links under `/storage-dl/` don't reach the backend.
 
 ## Policy for a publicly readable bucket
 
@@ -60,7 +60,7 @@ Use HTTPS for the public address: a signed link opens the file for anyone who se
 
 With `S3_ENDPOINT` set, signed links use the same host as `S3_PUBLIC_URL` (or `S3_URL`). If that host is the CDN, blocking the private paths there would also block the signed links. Instead, make the CDN pass requests for these paths to the storage with the full query string and the original host, over HTTPS, without adding credentials of its own and without caching. The storage then checks each signature, and refuses plain addresses once its policy is changed.
 
-Do not change `S3_PUBLIC_URL` or `S3_URL` to get around this: stored addresses start with it, and older files would no longer get a signed link.
+Do not change the host or path of `S3_PUBLIC_URL` or `S3_URL` to get around this: stored addresses start with it, and older files would no longer get a signed link. Changing only `http` to `https` is safe.
 
 Without `S3_ENDPOINT`, signed links go straight to AWS, so the paths can be blocked at the CDN. In every case, also clear private files the CDN has already cached. This was not tested with a CDN.
 

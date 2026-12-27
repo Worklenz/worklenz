@@ -67,6 +67,13 @@ describe("openablePortalUrl", () => {
     failing.mockRestore();
   });
 
+  it("still opens files stored before the server moved to https, but not another host's", async () => {
+    const base = jest.spyOn(storage, "getPublicUrl").mockReturnValue("https://files.test/");
+    await expect(open(`http://files.test/${PROOF}`)).resolves.toMatch(/^\/storage-dl\//);
+    await expect(open(`http://other.test/${PROOF}`)).resolves.toBe(`http://other.test/${PROOF}`);
+    base.mockRestore();
+  });
+
   it("handles an invoice without a proof", async () => {
     await expect(open(null)).resolves.toBeNull();
   });

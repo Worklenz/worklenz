@@ -57,11 +57,17 @@ export async function signPortalFile(
   }
 }
 
-/** The storage key behind a plain address made by `getPublicUrl`, or null for any other text. */
+const withoutScheme = (url: string) => url.replace(/^https?:/i, "");
+
+/**
+ * The storage key behind a plain address made by `getPublicUrl`, or null for any other text. http and https
+ * count as the same, so files stored before a server moved to https still open.
+ */
 function keyFromPublicUrl(url: string): string | null {
-  const base = getPublicUrl("");
-  if (!url.startsWith(base)) return null;
-  const key = url.slice(base.length).split(/[?#]/)[0];
+  const base = withoutScheme(getPublicUrl(""));
+  const address = withoutScheme(url);
+  if (!address.startsWith(base)) return null;
+  const key = address.slice(base.length).split(/[?#]/)[0];
   // A stored key is always in its simplest form. Anything else was typed by hand.
   return key && path.posix.normalize(key) === key && !key.startsWith("..") ? key : null;
 }

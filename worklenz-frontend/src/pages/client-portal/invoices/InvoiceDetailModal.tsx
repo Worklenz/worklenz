@@ -450,7 +450,10 @@ const InvoiceDetailModal = () => {
           open={paymentOpen}
           invoice={invoice}
           initialStatus={paymentStatus === 'partially_paid' ? 'partially_paid' : 'paid'}
-          onClose={() => setPaymentOpen(false)}
+          onClose={() => {
+            setPaymentOpen(false);
+            refetch(); // The proof link was not refreshed while the form was open.
+          }}
         />
         <InvoicePreviewModal open={previewOpen} onClose={() => setPreviewOpen(false)} invoice={invoice} />
       </Flex>
