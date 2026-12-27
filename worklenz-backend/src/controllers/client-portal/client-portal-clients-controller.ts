@@ -1669,8 +1669,11 @@ export default class ClientPortalClientsController extends ClientPortalControlle
 
       // Remove project assignment (set client_id to null)
       const updateResult = await db.query(
-        "UPDATE projects SET client_id = NULL, updated_at = NOW() WHERE id = $1 RETURNING id, name, updated_at",
-        [projectId]
+        // A trigger on projects turns the portal off and makes shared items internal; it logs this user as the actor.
+        `WITH actor AS (SELECT set_config('worklenz.actor_user_id', $2, TRUE))
+         UPDATE projects SET client_id = NULL, updated_at = NOW() FROM actor
+          WHERE id = $1 RETURNING id, name, updated_at`,
+        [projectId, (req.user as any)?.id ?? ""]
       );
 
       if (updateResult.rowCount === 0) {
@@ -1686,12 +1689,6 @@ export default class ClientPortalClientsController extends ClientPortalControlle
       }
 
       const updatedProject = updateResult.rows[0];
-
-      // The project is no longer the company's, so drop every company user's access to it
-      await db.query(
-        "DELETE FROM client_contact_project_access WHERE project_id = $1",
-        [projectId]
-      );
 
       return res.json(
         new ServerResponse(

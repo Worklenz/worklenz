@@ -308,5 +308,11 @@
   "loadSettingsFailedDescription": "Das Projekt wurde erstellt, seine aktuellen Einstellungen konnten jedoch nicht geladen werden. Bis dies gelingt, ist das Speichern deaktiviert, um ein Überschreiben des Projekts mit leeren Feldern zu vermeiden.",
   "retry": "Erneut versuchen",
   "upgrade-plan": "Upgrade-Plan",
-  "taskExportPollFailedMessage": "Der Exportstatus konnte nicht überprüft werden. Öffnen Sie Projekteinstellungen → Aufgabenexport oder versuchen Sie es erneut."
+  "taskExportPollFailedMessage": "Der Exportstatus konnte nicht überprüft werden. Öffnen Sie Projekteinstellungen → Aufgabenexport oder versuchen Sie es erneut.",
+  "clientChange": {
+    "title": "Client dieses Projekts ändern?",
+    "reset": "Das Client-Portal wird für dieses Projekt ausgeschaltet, und die geteilten Aufgaben, Dateien und Meilensteine sind dann nur noch intern sichtbar. Der bisherige Client verliert sofort den Zugriff.",
+    "next": "Um das Projekt mit einem neuen Client zu teilen, schalten Sie das Portal wieder ein und wählen Sie aus, was sichtbar sein soll. Wenn Sie den Client zurückändern, wird die frühere Freigabe nicht wiederhergestellt.",
+    "confirm": "Client ändern"
+  }
 }

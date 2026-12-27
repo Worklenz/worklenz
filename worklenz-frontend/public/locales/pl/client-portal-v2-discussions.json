@@ -102,6 +102,7 @@
     "copyRef": "Kopiuj identyfikator dyskusji",
     "downloadAttachment": "Pobierz {{name}}",
     "downloadFailed": "Nie udało się utworzyć linku do pobrania.",
+    "clientChangedTag": "Ukryty przed klientem: projekt nie należy już do niego",
     "hiddenTag": "Ukryty przed klientem: połączony element jest przeznaczony wyłącznie do użytku wewnętrznego",
     "internalTag": "Wewnętrzne",
     "loadFailed": "Nie można wczytać tej dyskusji",

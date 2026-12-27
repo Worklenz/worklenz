@@ -308,5 +308,11 @@
   "loadSettingsFailedDescription": "Projekt został uruchomiony, ale nie udało się uzyskać dostępu do oprogramowania. Zapisywanie jest wykluczone, jeśli się nie powiedzie, aby móc nadpisać projekt pustymi polami.",
   "retry": "najpierw ponownie",
   "upgrade-plan": "Plan aktualizacji",
-  "taskExportPollFailedMessage": "Nie można sprawdzić statusu eksportu. Otwórz ustawienia projektu → Eksport zadań lub zmień ponownie."
+  "taskExportPollFailedMessage": "Nie można sprawdzić statusu eksportu. Otwórz ustawienia projektu → Eksport zadań lub zmień ponownie.",
+  "clientChange": {
+    "title": "Zmienić klienta tego projektu?",
+    "reset": "Portal klienta zostanie wyłączony dla tego projektu, a udostępnione zadania, pliki i kamienie milowe będą dostępne tylko wewnętrznie. Obecny klient natychmiast utraci dostęp.",
+    "next": "Aby udostępnić projekt nowemu klientowi, włącz portal ponownie i wybierz, co ma widzieć. Powrót do poprzedniego klienta nie przywróci wcześniejszego udostępniania.",
+    "confirm": "Zmień klienta"
+  }
 }

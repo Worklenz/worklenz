@@ -54,6 +54,7 @@ export default class ProjectsDetailsController extends WorklenzControllerBase {
              sps.icon AS status_icon,
              projects.client_id,
              (SELECT name FROM clients WHERE id = projects.client_id) AS client_name,
+             COALESCE((SELECT portal_enabled FROM project_client_settings WHERE project_id = projects.id), FALSE) AS client_portal_enabled,
              projects.use_manual_progress,
              projects.use_weighted_progress,
              projects.use_time_progress,

@@ -1,0 +1,218 @@
+import { randomUUID } from "crypto";
+import { Client } from "pg";
+
+jest.mock("../config/db", () => ({ __esModule: true, default: { query: jest.fn(), pool: { connect: jest.fn() } } }));
+
+import { listClientProjects, listRecentActivity } from "../services/client-portal-v2/client-read.service";
+import { activeProjectContacts, ensureThread } from "../services/client-portal-v2/discussions.service";
+import { CONTACT_CAN_OPEN_PROJECT_SQL } from "../services/client-portal-v2/scope";
+import type { ClientSubject } from "../services/client-portal-v2/subject";
+
+// Needs a disposable database with the base schema and every migration applied, named client_move_test_*.
+// Each test runs in a transaction that is rolled back.
+const url = process.env.CLIENT_MOVE_TEST_DATABASE_URL;
+const describeDatabase = url ? describe : describe.skip;
+
+describeDatabase("changing a project's client (PostgreSQL)", () => {
+  const db = new Client({ connectionString: url });
+  const one = async (sql: string, params: unknown[] = []) => (await db.query(sql, params)).rows[0];
+  const id = async (sql: string, params: unknown[] = []): Promise<string> => (await one(`${sql} RETURNING id`, params)).id;
+
+  let user: string;
+  let team: string;
+  let clientA: string;
+  let clientB: string;
+  let adminA: string;
+  let adminB: string;
+  let project: string;
+  let task: string;
+  let file: string;
+
+  const contact = async (clientId: string, name: string): Promise<string> => {
+    const login = await id("INSERT INTO client_users (client_id, email, name, status) VALUES ($1, $2, $3, 'active')", [
+      clientId, `${randomUUID()}@example.com`, name,
+    ]);
+    return id(
+      `INSERT INTO client_contacts (team_id, client_id, name, email, role, client_user_id, activated_at)
+       VALUES ($1, $2, $3, $4, 'admin', $5, NOW())`,
+      [team, clientId, name, `${randomUUID()}@example.com`, login]
+    );
+  };
+  const subject = (clientId: string, contactId: string): ClientSubject => ({
+    contactId, clientId, teamId: team, role: "admin", name: "Someone", email: "someone@example.com", clientUserId: null,
+  });
+  const moveTo = (clientId: string | null) => db.query("UPDATE projects SET client_id = $1 WHERE id = $2", [clientId, project]);
+  const turnPortalOn = () => db.query("UPDATE project_client_settings SET portal_enabled = TRUE WHERE project_id = $1", [project]);
+  const sharing = () => one(
+    `SELECT s.portal_enabled, s.client_summary, s.internal_notes,
+            (SELECT visibility FROM client_portal_task_settings WHERE task_id = $2) AS task,
+            (SELECT portal_visibility FROM project_files WHERE id = $3) AS file,
+            (SELECT first_shared_version FROM project_files WHERE id = $3) AS first_shared_version,
+            (SELECT visibility FROM client_portal_milestones WHERE project_id = $1) AS milestone,
+            (SELECT COUNT(*)::int FROM client_contact_project_access WHERE project_id = $1) AS people
+       FROM project_client_settings s WHERE s.project_id = $1`,
+    [project, task, file]
+  );
+  const RESET = { portal_enabled: false, client_summary: "", task: "internal", file: "internal", first_shared_version: null, milestone: "internal", people: 0 };
+  const audit = async () =>
+    (await db.query("SELECT * FROM client_portal_audit_events WHERE project_id = $1 AND event_key = 'Project portal disabled'", [project])).rows;
+  const save = async (body: Record<string, unknown>) => {
+    const current = await one("SELECT name, key, color_code, status_id, health_id, priority_id FROM projects WHERE id = $1", [project]);
+    await db.query("SELECT update_project($1::json)", [JSON.stringify({ ...current, id: project, team_id: team, user_id: user, ...body })]);
+    return (await one("SELECT client_id FROM projects WHERE id = $1", [project])).client_id;
+  };
+
+  beforeAll(async () => {
+    await db.connect();
+    const { name } = await one("SELECT current_database() AS name");
+    if (!name.startsWith("client_move_test_")) throw new Error("Tests require a disposable client_move_test database");
+  });
+  afterAll(() => db.end());
+  afterEach(() => db.query("ROLLBACK"));
+
+  beforeEach(async () => {
+    await db.query("BEGIN");
+    user = await id("INSERT INTO users (name, email, timezone_id) SELECT 'Sam Staff', $1, id FROM timezones LIMIT 1", [`${randomUUID()}@example.com`]);
+    const organization = await id("INSERT INTO organizations (organization_name, user_id) VALUES ('Org', $1)", [user]);
+    team = await id("INSERT INTO teams (name, user_id, organization_id) VALUES ('Team', $1, $2)", [user, organization]);
+    clientA = await id("INSERT INTO clients (name, company_name, team_id) VALUES ('Alpha', 'Alpha Ltd', $1)", [team]);
+    clientB = await id("INSERT INTO clients (name, company_name, team_id) VALUES ('Beta', 'Beta Ltd', $1)", [team]);
+    adminA = await contact(clientA, "Ann");
+    adminB = await contact(clientB, "Ben");
+    project = await id(
+      `INSERT INTO projects (name, key, color_code, team_id, owner_id, client_id, status_id, health_id, priority_id)
+       SELECT 'Website', 'WEB', '#70a6f3', $1, $2, $3, (SELECT id FROM sys_project_statuses LIMIT 1),
+              (SELECT id FROM sys_project_healths LIMIT 1), (SELECT id FROM sys_project_priorities LIMIT 1)`,
+      [team, user, clientA]
+    );
+    const status = await id(
+      "INSERT INTO task_statuses (name, project_id, team_id, category_id) SELECT 'To do', $1, $2, id FROM sys_task_status_categories LIMIT 1",
+      [project, team]
+    );
+    task = await id(
+      `INSERT INTO tasks (name, task_no, project_id, reporter_id, status_id, priority_id)
+       SELECT 'Secret task', 1, $1, $2, $3, id FROM task_priorities LIMIT 1`,
+      [project, user, status]
+    );
+    file = await id(
+      `INSERT INTO project_files (name, type, project_id, team_id, portal_visibility, first_shared_version)
+       VALUES ('contract.pdf', 'pdf', $1, $2, 'client', 1)`,
+      [project, team]
+    );
+    await db.query(
+      `INSERT INTO project_client_settings (project_id, team_id, portal_enabled, client_summary, internal_notes)
+       VALUES ($1, $2, TRUE, '<p>Made for Alpha</p>', '<p>Note</p>')`,
+      [project, team]
+    );
+    await db.query("INSERT INTO client_portal_task_settings (task_id, project_id, visibility) VALUES ($1, $2, 'client')", [task, project]);
+    await db.query(
+      "INSERT INTO client_portal_milestones (team_id, project_id, name, target_date, visibility) VALUES ($1, $2, 'Launch', CURRENT_DATE, 'client')",
+      [team, project]
+    );
+    await db.query("INSERT INTO client_contact_project_access (client_contact_id, project_id) VALUES ($1, $2)", [adminA, project]);
+    await db.query(
+      "INSERT INTO project_client_updates (project_id, team_id, author_name, body, client_id) VALUES ($1, $2, 'Sam', 'For Alpha only', $3)",
+      [project, team, clientA]
+    );
+  });
+
+  it.each([["another client", () => clientB], ["no client", () => null]])("stops sharing everything when the project moves to %s", async (_label, target) => {
+    await moveTo(target());
+
+    expect(await sharing()).toMatchObject(RESET);
+    expect((await sharing()).internal_notes).toBe("<p>Note</p><p>Summary shown to the previous client:</p><p>Made for Alpha</p>");
+    const [event, ...more] = await audit();
+    expect(more).toHaveLength(0);
+    expect(event).toMatchObject({ client_id: clientA, client_name: "Alpha Ltd", actor_name: "System", actor_side: "internal" });
+    expect(event.metadata).toEqual({ portal_was_on: true, tasks: 1, files: 1, milestones: 1, users: 1, reason: "client_changed" });
+  });
+
+  it("changes nothing when the client stays the same or a first client is set", async () => {
+    await moveTo(clientA);
+    expect(await sharing()).toMatchObject({ portal_enabled: true, task: "client", file: "client", people: 1 });
+    expect(await audit()).toHaveLength(0);
+
+    await moveTo(null);
+    await db.query("UPDATE client_portal_task_settings SET visibility = 'client' WHERE task_id = $1", [task]);
+    await moveTo(clientB);
+    expect(await sharing()).toMatchObject({ task: "client" });
+  });
+
+  it("shows the new client none of the previous client's updates once the portal is on again", async () => {
+    const before = await listClientProjects(db, subject(clientA, adminA));
+    expect(before[0].latest_update?.body).toBe("For Alpha only");
+
+    await moveTo(clientB);
+    expect(await listClientProjects(db, subject(clientB, adminB))).toHaveLength(0);
+    await turnPortalOn();
+
+    const [seen] = await listClientProjects(db, subject(clientB, adminB));
+    expect(seen).toMatchObject({ id: project, summary: "", latest_update: null, shared_counts: { tasks: 0, files: 0 } });
+    expect(await listRecentActivity(db, subject(clientB, adminB), [project])).toEqual([]);
+    expect(await listClientProjects(db, subject(clientA, adminA))).toHaveLength(0);
+  });
+
+  it("gives each client their own discussion on the same item, and reuses it", async () => {
+    const start = (clientId: string) => ensureThread(db, { teamId: team, projectId: project, clientId, context: { type: "task", ref_id: task }, userId: user });
+    const first = await start(clientA);
+    await moveTo(clientB);
+    await db.query("UPDATE client_portal_task_settings SET visibility = 'client' WHERE task_id = $1", [task]);
+
+    const second = await start(clientB);
+    expect(second).not.toBe(first);
+    expect(await start(clientB)).toBe(second);
+  });
+
+  it("no longer treats the previous client's admin as someone on the project", async () => {
+    const canOpen = async (contactId: string) =>
+      (await one(`SELECT ${CONTACT_CAN_OPEN_PROJECT_SQL("$1::uuid", "$2::uuid")} AS ok`, [contactId, project])).ok;
+    expect(await canOpen(adminA)).toBe(true);
+    await moveTo(clientB);
+    expect(await canOpen(adminA)).toBe(false);
+    expect(await canOpen(adminB)).toBe(true);
+    expect(await activeProjectContacts(db, team, clientA, project)).toEqual([]);
+  });
+
+  it("survives deleting the client, and deleting the whole team", async () => {
+    await db.query("SAVEPOINT s");
+    await db.query("DELETE FROM clients WHERE id = $1", [clientA]);
+    expect(await sharing()).toMatchObject(RESET);
+    expect((await audit())[0].client_id).toBeNull();
+    await db.query("ROLLBACK TO s");
+
+    await db.query("DELETE FROM teams WHERE id = $1", [team]);
+    expect(await one("SELECT 1 FROM projects WHERE id = $1", [project])).toBeUndefined();
+  });
+
+  describe("saving project settings", () => {
+    it("keeps the client, whether its own name or its company name is sent", async () => {
+      expect(await save({ client_name: "Alpha", client_id: clientA })).toBe(clientA);
+      expect(await save({ client_name: "alpha" })).toBe(clientA);
+      expect(await save({ client_name: "Alpha Ltd", client_id: clientA })).toBe(clientA);
+      expect(await sharing()).toMatchObject({ portal_enabled: true, task: "client" });
+    });
+
+    it("moves to the picked client, records who did it, and creates no duplicate client", async () => {
+      expect(await save({ client_name: "Beta Ltd", client_id: clientB })).toBe(clientB);
+      expect(await sharing()).toMatchObject(RESET);
+      expect((await audit())[0]).toMatchObject({ actor_user_id: user, actor_name: "Sam Staff" });
+      expect((await one("SELECT COUNT(*)::int AS n FROM clients WHERE team_id = $1", [team])).n).toBe(2);
+    });
+
+    it("goes by the typed name when the id is left over from an earlier pick", async () => {
+      expect(await save({ client_name: "Beta", client_id: clientA })).toBe(clientB);
+      const created = await save({ client_name: "Gamma", client_id: clientA });
+      expect([clientA, clientB]).not.toContain(created);
+      expect(await save({ client_name: null, client_id: "" })).toBeNull();
+    });
+
+    it("never moves the project to a deleted client with the same name", async () => {
+      for (let i = 0; i < 3; i++) {
+        await db.query("INSERT INTO clients (name, team_id, deleted_at, created_at) VALUES ('Beta', $1, NOW(), NOW() - INTERVAL '1 year')", [team]);
+      }
+      expect(await save({ client_name: "Beta" })).toBe(clientB);
+      await db.query("UPDATE clients SET deleted_at = NOW() WHERE id = $1", [clientB]);
+      expect(await save({ client_name: "Beta" })).toBe(clientB); // already on it, so saving does not move it
+    });
+  });
+});

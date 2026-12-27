@@ -308,5 +308,11 @@
   "loadSettingsFailedDescription": "Il progetto è stato creato, ma non è stato possibile caricare le sue impostazioni correnti. Il salvataggio è disabilitato finché non va a buon fine, per evitare di sovrascrivere il progetto con campi vuoti.",
   "retry": "Riprova",
   "upgrade-plan": "Piano di aggiornamento",
-  "taskExportPollFailedMessage": "Impossibile verificare lo stato dell'esportazione. Apri Impostazioni progetto → Esportazione attività o riprova."
+  "taskExportPollFailedMessage": "Impossibile verificare lo stato dell'esportazione. Apri Impostazioni progetto → Esportazione attività o riprova.",
+  "clientChange": {
+    "title": "Cambiare il cliente di questo progetto?",
+    "reset": "Il portale clienti verrà disattivato per questo progetto e le attività, i file e le milestone condivisi diventeranno solo interni. Il cliente attuale perderà subito l'accesso.",
+    "next": "Per condividere il progetto con un nuovo cliente, riattiva il portale e scegli cosa può vedere. Tornare al cliente precedente non ripristina ciò che era condiviso.",
+    "confirm": "Cambia cliente"
+  }
 }

@@ -82,6 +82,8 @@ export interface ThreadView {
   context: { type: ThreadContextType; ref_id: string | null; label: string };
   unread: boolean;
   hidden_from_client: boolean;
+  /** The project has since moved to another client, or has none. The discussion is kept for staff. */
+  client_changed: boolean;
   last_message: { text: string; visibility: MessageVisibility; at: string; attachment_count: number };
   messages: ThreadMessageView[];
 }
@@ -99,12 +101,13 @@ const THREAD_SELECT = `
            WHEN 'approval' THEN 'Approval: ' || ap.ref_no
            WHEN 'change_request' THEN 'Change request: ' || cr.cr_no
          END AS context_label,
-         CASE th.context_type
+         (p.client_id IS DISTINCT FROM th.client_id OR CASE th.context_type
            WHEN 'task'     THEN COALESCE(cts.visibility, 'internal') <> 'client'
            WHEN 'file'     THEN pf.portal_visibility <> 'client'
            WHEN 'approval' THEN ap.status = 'draft'
            ELSE FALSE
-         END AS hidden_from_client,
+         END) AS hidden_from_client,
+         p.client_id IS DISTINCT FROM th.client_id AS client_changed,
          EXISTS (
            SELECT 1 FROM client_portal_thread_messages m
             WHERE m.thread_id = th.id AND m.author_side = 'client' AND m.visibility <> 'client_only' AND m.deleted_at IS NULL
@@ -141,6 +144,7 @@ function toView(row: any): ThreadView {
     context: { type: row.context_type, ref_id: row.context_ref ?? null, label: row.context_label },
     unread: row.unread === true,
     hidden_from_client: row.hidden_from_client === true,
+    client_changed: row.client_changed === true,
     last_message: { text: htmlToPlainText(row.last_text ?? ""), visibility: row.last_visibility ?? "client", at: row.last_at ?? row.created_at, attachment_count: row.last_attachment_count ?? 0 },
     messages: [],
   };
@@ -445,8 +449,8 @@ export async function ensureThread(
   } else if (context.type === "approval") {
     if (!context.ref_id) throw badRequest("Choose an approval", "MISSING_FIELDS");
     const approval = await tx.query(
-      `SELECT status FROM client_portal_approvals WHERE id = $1 AND project_id = $2 AND organization_team_id = $3`,
-      [context.ref_id, projectId, teamId]
+      `SELECT status FROM client_portal_approvals WHERE id = $1 AND project_id = $2 AND organization_team_id = $3 AND client_id = $4`,
+      [context.ref_id, projectId, teamId, clientId]
     );
     if (approval.rows.length === 0) throw badRequest("That approval is not in this project", "INVALID_CONTEXT");
     if (approval.rows[0].status === "draft") {
@@ -472,8 +476,9 @@ export async function ensureThread(
         AND context_file_id IS NOT DISTINCT FROM $4
         AND context_approval_id IS NOT DISTINCT FROM $5
         AND context_change_request_id IS NOT DISTINCT FROM $6
+        AND client_id = $7 -- a previous client's discussion stays theirs
       LIMIT 1`,
-    [projectId, context.type, taskId, fileId, approvalId, changeRequestId]
+    [projectId, context.type, taskId, fileId, approvalId, changeRequestId, clientId]
   );
   if (existing.rows.length > 0) return existing.rows[0].id as string;
 
@@ -651,6 +656,12 @@ export async function postStaffMessage(input: {
 
   const result = await withTransaction(async tx => {
     const thread = await getThread(tx, teamId, input.userId, threadId);
+    if (visibility === "client" && thread.client_changed) {
+      throw conflict(
+        "This project no longer belongs to this client, so they cannot see this thread. Post an internal comment instead.",
+        "THREAD_OF_OTHER_CLIENT"
+      );
+    }
     if (visibility === "client" && thread.hidden_from_client) {
       throw conflict(
         "The linked item is Internal Only, so the client cannot see this thread. Post an internal comment or share the item first.",

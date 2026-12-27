@@ -311,6 +311,7 @@ async function loadUpdates(q: Queryable, projectId: string): Promise<ProjectUpda
             (SELECT tm.id FROM team_members tm
               WHERE tm.user_id = u.author_user_id AND tm.team_id = u.team_id LIMIT 1) AS author_member_id
        FROM project_client_updates u
+       JOIN projects p ON p.id = u.project_id AND p.client_id = u.client_id
       WHERE u.project_id = $1
       ORDER BY u.published_at DESC
       LIMIT ${UPDATES_SHOWN}`,
@@ -516,10 +517,10 @@ export async function publishProjectUpdate(input: {
   }
 
   const inserted = await db.query(
-    `INSERT INTO project_client_updates (project_id, team_id, author_user_id, author_name, body)
-     VALUES ($1, $2, $3, $4, $5)
+    `INSERT INTO project_client_updates (project_id, team_id, author_user_id, author_name, body, client_id)
+     VALUES ($1, $2, $3, $4, $5, $6)
      RETURNING id, project_id, author_name, published_at`,
-    [input.projectId, input.teamId, input.authorUserId, input.authorName, body]
+    [input.projectId, input.teamId, input.authorUserId, input.authorName, body, project.clientId]
   );
   const row = inserted.rows[0];
 

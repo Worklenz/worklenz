@@ -108,7 +108,7 @@ const APPROVAL_SELECT = `
     JOIN clients c ON c.id = a.client_id
     LEFT JOIN project_files pf ON pf.id = a.linked_file_id
     LEFT JOIN client_portal_approval_revisions rev ON rev.approval_id = a.id AND rev.revision = a.revision
-    LEFT JOIN client_portal_threads th ON th.context_approval_id = a.id
+    LEFT JOIN client_portal_threads th ON th.context_approval_id = a.id AND th.client_id = a.client_id
    WHERE a.organization_team_id = $1
 `;
 
@@ -539,10 +539,11 @@ async function loadApprovers(
     `INSERT INTO client_contact_project_access (client_contact_id, project_id, permission_level)
      SELECT c.id, $2, 'view'
        FROM unnest($1::uuid[]) AS c(id)
-      WHERE NOT ${CONTACT_CAN_OPEN_PROJECT_SQL("c.id", "$2::uuid")}
+      WHERE EXISTS (SELECT 1 FROM projects p WHERE p.id = $2::uuid AND p.client_id = $3::uuid)
+        AND NOT ${CONTACT_CAN_OPEN_PROJECT_SQL("c.id", "$2::uuid")}
      ON CONFLICT (client_contact_id, project_id) DO NOTHING
      RETURNING client_contact_id`,
-    [ids, projectId]
+    [ids, projectId, clientId]
   );
   if (granted.rows.length > 0) {
     const project = await getProjectRef(q, teamId, projectId);
