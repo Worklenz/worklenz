@@ -80,5 +80,9 @@
   "comingSoon": "Reakcje są dostępne na czacie projektu",
   "actions": {
     "reply": "Odpowiedz"
-  }
+  },
+  "readOnlyTitle": "Ten czat jest tylko do odczytu",
+  "readOnlyStartDiscussion": "Klienci nie mogą już otworzyć tego czatu i mogli nie zobaczyć wysłanych tu wiadomości. Rozpocznij dyskusję, aby do nich napisać.",
+  "readOnlyAskAdmin": "Klienci nie mogą już otworzyć tego czatu i mogli nie zobaczyć wysłanych tu wiadomości. Poproś właściciela lub administratora, aby do nich napisał.",
+  "startDiscussion": "Rozpocznij dyskusję"
 }

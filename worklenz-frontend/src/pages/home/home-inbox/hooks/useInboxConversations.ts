@@ -6,7 +6,7 @@ import {
   INewProjectCommentSocketPayload,
   IProjectCommentDeletedSocketPayload,
 } from '@/types/home/inbox.types';
-import { TempChatsType } from '@/pages/client-portal/chats/chat-container/chat-box/chat-box-wrapper';
+import type { TempChatsType } from '@/pages/client-portal/chats/chat-types';
 import { useSocket } from '@/socket/socketContext';
 import { SocketEvents } from '@/shared/socket-events';
 import { useAuthService } from '@/hooks/useAuth';
@@ -78,7 +78,6 @@ export const useInboxConversations = () => {
   const {
     data: apiChatsData,
     isLoading: isLoadingChats,
-    refetch: refetchClients,
   } = useGetOrganizationChatsQuery({}, { refetchOnMountOrArgChange: true });
 
   const fetchProjectConversations = useCallback(async () => {
@@ -333,9 +332,6 @@ export const useInboxConversations = () => {
   return {
     projectConversations,
     clientConversations: filteredClientConversations,
-    // Unfiltered by the sidebar search box - for "already has a conversation"
-    // lookups (e.g. in New Chat) that must not depend on what's typed there.
-    allClientConversations: clientConversations,
     allConversations,
     projectBadge,
     clientBadge,
@@ -345,11 +341,9 @@ export const useInboxConversations = () => {
     pinnedIds,
     togglePin,
     selectedId,
-    setSelectedId,
     selectConversation,
     openProjectConversation,
     markRead,
     refetchProjects: fetchProjectConversations,
-    refetchClients,
   };
 };
