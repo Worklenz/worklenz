@@ -14,7 +14,7 @@ The plain address of a private file must not open it. Who enforces that depends 
 
 ## Policy for a publicly readable bucket
 
-**Deploy the backend first, then change the policy.** Older versions give out plain addresses, which stop opening once it is active. When rolling back, restore the old policy first.
+**Deploy the backend first, then change the policy.** Older versions give out plain addresses, which stop opening once it is active. When rolling back, first restore the old policy and undo any change made at a CDN, then check that a plain address opens. That makes the private files readable by address again.
 
 In the bucket policy, find the statement that lets everyone read (`"Principal": "*"`, `s3:GetObject`). Replace its `Resource` with this `NotResource`, using your bucket's name:
 
@@ -47,7 +47,7 @@ To check it, open the plain address of a payment proof in a private browser wind
 
 ## Behind a CDN
 
-With `S3_ENDPOINT` set, signed links use the same host as `S3_PUBLIC_URL` (or `S3_URL`). If that host is the CDN, blocking the private paths there would also block the signed links. Instead, make the CDN pass requests for these paths to the storage with the full query string and the original host, without adding credentials of its own and without caching. The storage then checks each signature, and refuses plain addresses once its policy is changed.
+With `S3_ENDPOINT` set, signed links use the same host as `S3_PUBLIC_URL` (or `S3_URL`). If that host is the CDN, blocking the private paths there would also block the signed links. Instead, make the CDN pass requests for these paths to the storage with the full query string and the original host, over HTTPS, without adding credentials of its own and without caching. The storage then checks each signature, and refuses plain addresses once its policy is changed.
 
 Do not change `S3_PUBLIC_URL` or `S3_URL` to get around this: stored addresses start with it, and older files would no longer get a signed link.
 
