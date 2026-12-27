@@ -15,6 +15,7 @@ import { ArrowLeftOutlined, CheckSquareOutlined, PaperClipOutlined, RollbackOutl
 import { useTranslation } from 'react-i18next';
 import { TempChatsType } from './chat-box-wrapper';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
+import { sendMessage } from '@/features/clients-portal/chats/chats-slice';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { themeWiseColor } from '@utils/themeWiseColor';
 import CustomAvatar from '@components/CustomAvatar';
@@ -190,7 +191,6 @@ const ChatBox = ({ openedChat, onBack, subtitle }: ChatBoxProps) => {
 
   const handleSendMessage = async () => {
     if ((!message.trim() && !pendingFile) || !clientId) return;
-    if (isUploading || isSending) return;
     try {
       let fileUrl: string | undefined;
       let fileName: string | undefined;
@@ -204,6 +204,7 @@ const ChatBox = ({ openedChat, onBack, subtitle }: ChatBoxProps) => {
         }).unwrap();
         fileUrl = uploadResult.url;
         fileName = uploadResult.fileName;
+        setPendingFile(null);
       }
 
       await sendMessageMutation({
@@ -216,11 +217,11 @@ const ChatBox = ({ openedChat, onBack, subtitle }: ChatBoxProps) => {
       }).unwrap();
 
       setMessage('');
-      setPendingFile(null);
     } catch (err) {
-      // The text and the file stay in the composer, so staff can try again or remove the file and send the text.
       console.error('Error sending message:', err);
       antMessage.error(t('errorSendingMessage') || 'Failed to send message');
+      dispatch(sendMessage({ chatId: openedChat.id, message }));
+      setMessage('');
     }
   };
 

@@ -78,7 +78,9 @@ const InvoiceDetailModal = () => {
 
   const { data, isLoading, isFetching, isError, refetch } = useGetInvoiceDetailsQuery(invoiceId ?? '', {
     skip: !invoiceId,
-    refetchOnMountOrArgChange: true, // The link to the payment proof expires
+    // The link to the payment proof works for an hour, so get a new one before that.
+    refetchOnMountOrArgChange: true,
+    pollingInterval: 50 * 60 * 1000,
   });
   const invoice = data?.body;
 

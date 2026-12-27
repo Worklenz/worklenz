@@ -37,15 +37,17 @@ In the bucket policy, find the statement that lets everyone read (`"Principal": 
 
 Private files are then readable only by identities that have their own permission, such as the one the app signs links with. Make sure of three things:
 
-- No other statement in the policy lets everyone read the whole bucket.
+- No other statement in the policy lets everyone read the whole bucket or any of the private folders above.
 - Files are not made public through ACLs.
 - The app's own AWS user or role has `s3:GetObject` on the bucket.
 
 Do not use a rule that only denies anonymous visitors: anyone with an AWS account could still read the files. The rule was tested on MinIO, not on AWS.
 
-To check it, open the plain address of a payment proof in a private browser window. It must be refused, and the proof must still open from the invoice in the app.
+To check it, open the plain address of one file from each private folder above in a private browser window. Each must be refused. The same files must still open in the app.
 
 ## Behind a CDN
+
+Use HTTPS for the public address: a signed link opens the file for anyone who sees it.
 
 With `S3_ENDPOINT` set, signed links use the same host as `S3_PUBLIC_URL` (or `S3_URL`). If that host is the CDN, blocking the private paths there would also block the signed links. Instead, make the CDN pass requests for these paths to the storage with the full query string and the original host, over HTTPS, without adding credentials of its own and without caching. The storage then checks each signature, and refuses plain addresses once its policy is changed.
 
