@@ -161,7 +161,7 @@ const AttachmentsPreview = ({
                 <div
                   className="ant-upload-span"
                   style={{
-                    backgroundImage: isImageFile() ? `url(${attachment.url})` : '',
+                    backgroundImage: isImageFile() ? `url("${attachment.url}")` : '',
                   }}
                 >
                   <a

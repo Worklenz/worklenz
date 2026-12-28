@@ -25,10 +25,12 @@ const PRIVATE_KEY = new RegExp(
   "i"
 );
 
-/** Project files and exports. The app only ever opens these through signed links. */
+/** Project files, exports and attachments. The app only ever opens these through signed links. */
 const SIGNED_ONLY_KEYS = [
   /^[^/]+\/[^/]+\/projects\/[^/]+\/(?:files|task-exports)(?:\/|$)/i,
   /^[^/]+\/organizations\/[^/]+\/audit-log-exports(?:\/|$)/i,
+  // {root}/{team}/{project}/...: attachments of tasks, task comments and project updates.
+  /^[^/]+\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\//i,
 ];
 
 /** How long a link works. Short for clients, so a copied link stops working soon after access is removed. */
@@ -93,8 +95,7 @@ export async function openablePortalUrl(
 }
 
 /**
- * Refuses the plain address of a private file. Mount before the static handler of local storage. Task and
- * comment attachments are not covered: the app still opens them by their plain address.
+ * Refuses the plain address of a private file. Mount before the static handler of local storage.
  */
 export function blockPrivateFiles(req: Request, res: Response, next: NextFunction) {
   let key: string;

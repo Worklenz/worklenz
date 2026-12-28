@@ -7,7 +7,7 @@ import { IWorkLenzResponse } from "../interfaces/worklenz-response";
 import db from "../config/db";
 
 import { ServerResponse } from "../models/server-response";
-import { S3_URL, TASK_STATUS_COLOR_ALPHA, UNMAPPED } from "../shared/constants";
+import { TASK_STATUS_COLOR_ALPHA, UNMAPPED } from "../shared/constants";
 import { advanceBacklogIssuesToTodo } from "../shared/software-sprint-utils";
 import {
   getDates,
@@ -46,7 +46,7 @@ import {
   IActivityLogAttributeTypes,
   IActivityLogChangeType,
 } from "../services/activity-logs/interfaces";
-import { getKey, getRootDir, uploadBase64 } from "../shared/s3";
+import { getKey, uploadBase64 } from "../shared/storage";
 import { isRestrictedFromProPlanFeatures } from "../middlewares/subscription-middleware";
 import { isEnforceMode, teamCanUseFeature } from "../shared/entitlements/gates";
 
@@ -196,7 +196,7 @@ export default class TasksController extends TasksControllerBase {
         const q = `
         INSERT INTO task_attachments (name, task_id, team_id, project_id, uploaded_by, size, type)
         VALUES ($1, $2, $3, $4, $5, $6, $7)
-        RETURNING id, name, size, type, created_at, CONCAT($8::TEXT, '/', team_id, '/', project_id, '/', id, '.', type) AS url;
+        RETURNING id, name, size, type, created_at;
       `;
 
         const result = await db.query(q, [
@@ -207,7 +207,6 @@ export default class TasksController extends TasksControllerBase {
           userId,
           size,
           type,
-          `${S3_URL}/${getRootDir()}`,
         ]);
 
         const [data] = result.rows;

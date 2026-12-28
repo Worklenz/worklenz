@@ -2,11 +2,13 @@
 
 Payment proofs, request and ticket attachments, chat files and documents sent through the Client Portal are private. The app checks who is asking and then returns a signed link that expires: after 1 minute for clients, after 1 hour for staff. Logos, avatars and service images stay public.
 
+Attachments of tasks, task comments and project updates work the same way. Their links last 12 hours, so a page that stays open keeps working.
+
 The plain address of a private file must not open it. Who enforces that depends on `STORAGE_PROVIDER`:
 
 | Storage | What to do |
 |---|---|
-| `local` | Nothing. The backend refuses the plain address, also for project files and exports. nginx passes on only the folders with public pictures. |
+| `local` | Nothing. The backend refuses the plain address, also for project files, attachments and exports. nginx passes on only the folders with public pictures. |
 | `s3`, bucket not public | Nothing. |
 | `s3`, bucket publicly readable | Change the bucket policy as below. |
 | `s3` behind a CDN | Protect the paths below at the CDN too, see "Behind a CDN". The bucket sees the CDN, not the visitor. |
@@ -35,12 +37,13 @@ In the bucket policy, find the statement that lets everyone read (`"Principal": 
     "arn:aws:s3:::YOUR_BUCKET/*/client-portal/general/*",
     "arn:aws:s3:::YOUR_BUCKET/*/projects/*/files/*",
     "arn:aws:s3:::YOUR_BUCKET/*/projects/*/task-exports/*",
-    "arn:aws:s3:::YOUR_BUCKET/*/organizations/*/audit-log-exports/*"
+    "arn:aws:s3:::YOUR_BUCKET/*/organizations/*/audit-log-exports/*",
+    "arn:aws:s3:::YOUR_BUCKET/secure/*"
   ]
 }
 ```
 
-The last three are project files and exports, which the app also opens only through signed links.
+The last four are project files, exports and attachments, which the app also opens only through signed links. Production keeps attachments under `secure/`; use `test-server/` on a test server and `local-server/` in development. Public pictures are in other folders, such as `avatars/secure/`.
 
 If the statement lists only certain folders, such as avatars, keep it as it is: `NotResource` would open up everything else. Just remove any private folder from its list.
 
@@ -50,7 +53,7 @@ Private files are then readable only by identities that have their own permissio
 - Files are not made public through ACLs.
 - The app's own AWS user or role has `s3:GetObject` on the bucket.
 
-Do not use a rule that only denies anonymous visitors: anyone with an AWS account could still read the files. The rule was tested on MinIO with the Client Portal folders only, and not on AWS.
+Do not use a rule that only denies anonymous visitors: anyone with an AWS account could still read the files. The rule was tested on MinIO with the Client Portal folders only, not with `secure/`, and not on AWS.
 
 To check it, open the plain address of one file from each private folder above in a private browser window. Each must be refused. The same files must still open in the app.
 
@@ -68,6 +71,8 @@ Without `S3_ENDPOINT`, signed links go straight to AWS, so the paths can be bloc
 
 **Proofs sent before this version.** A client could then send a file from a public folder, such as an avatar, through the API as a payment proof. The portal itself never did. Such a proof stays readable by its plain address until it is uploaded again.
 
-**Task and comment attachments are not covered.** The app still opens them by their plain address. With `local` storage they therefore do not open through the nginx configuration in this repository.
+**Project update attachments with an unexpected address.** The browser used to be able to save any file's address with a message. Such an attachment is still listed, but does not open.
+
+**An attachment link works for anyone who has it** until it expires, also after that person lost access to the project.
 
 The list of private folders is in `worklenz-backend/src/shared/private-portal-files.ts`. Keep the two in step.
