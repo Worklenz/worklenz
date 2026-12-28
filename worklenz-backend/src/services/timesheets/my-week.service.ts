@@ -5,6 +5,7 @@ import { addDays } from "../../shared/task-hours";
 import { getSubmitBlock, getWeekWindow, isWeekInWindow, SUBMIT_BLOCK_MESSAGES, SubmitBlockCode, WeekWindow } from "../../shared/timesheet-submit-rules";
 import { assertDay, localDay, snapToWeekStart } from "../../shared/timesheet-week";
 import { TimesheetStatus } from "../../shared/timesheet-week.types";
+import { getApprovers } from "./approvers.service";
 import { getNoTimesheetReason } from "./capabilities.service";
 import { TimesheetApiError, timesheetsNotEnabled } from "./timesheet-errors";
 import { getTimesheetSettings, getTimesheetWindowSettings, Queryable } from "./timesheet-settings.service";
@@ -21,6 +22,7 @@ export interface ResolvedWeek {
   window: WeekWindow;
   today: string;
   timezone: string;
+  submitDeadlineOffsetMin: number;
 }
 
 /**
@@ -53,7 +55,7 @@ export async function resolveRequestedWeek(
       latest: window.latest,
     });
   }
-  return { weekStart, window, today, timezone };
+  return { weekStart, window, today, timezone, submitDeadlineOffsetMin: limits.submitDeadlineOffsetMin };
 }
 
 const EVENTS_SQL = `
@@ -66,10 +68,66 @@ const EVENTS_SQL = `
 const ROW_SQL = `
   SELECT ts.status, ts.version, ts.submitted_at, ts.submit_note, ts.decided_at, ts.rejection_reason,
          ts.required_seconds, ts.reported_seconds,
-         ub.name AS decided_by_name, ts.decided_by
+         ub.name AS decided_by_name, ts.decided_by, ub.avatar_url AS decided_by_avatar
     FROM timesheets ts
     LEFT JOIN users ub ON ub.id = ts.decided_by
    WHERE ts.id = $1`;
+
+const APPROVER_NAMES_SQL = `
+  SELECT id, name, avatar_url FROM users WHERE id = ANY($1::uuid[]) ORDER BY name, id`;
+
+const REJECTED_WEEKS_SQL = `
+  SELECT ts.week_start::text AS week_start, ub.name AS decided_by_name
+    FROM timesheets ts
+    LEFT JOIN users ub ON ub.id = ts.decided_by
+   WHERE ts.user_id = $1 AND ts.organization_id = $2 AND ts.status = 'rejected'
+     AND ts.week_start BETWEEN $3::date AND $4::date
+   ORDER BY ts.week_start DESC`;
+
+const DECISION_ACTIONS = ["approved", "rejected", "auto_approved"];
+
+/**
+ * Who the week is waiting for: the Team Leads and optional approvers, with the Owner and Admins standing in
+ * when there is no Team Lead (`fallback` is empty otherwise).
+ */
+async function loadApprovers(client: Queryable, ctx: WeekRequestContext) {
+  const { mandatory, optional, fallback } = await getApprovers(ctx.userId, ctx.orgId, client);
+  const ids = Array.from(new Set([...mandatory, ...optional, ...fallback]));
+  if (ids.length === 0) return [];
+  const result = await client.query(APPROVER_NAMES_SQL, [ids]);
+  return result.rows.map(row => ({
+    id: row.id as string,
+    name: (row.name as string | null) ?? null,
+    avatarUrl: (row.avatar_url as string | null) ?? null,
+  }));
+}
+
+/** Rejected weeks the person can still open, newest first. */
+async function loadRejectedWeeks(client: Queryable, ctx: WeekRequestContext, window: WeekWindow) {
+  const result = await client.query(REJECTED_WEEKS_SQL, [ctx.userId, ctx.orgId, window.earliest, window.latest]);
+  return result.rows.map(row => ({
+    weekStart: row.week_start as string,
+    weekEnd: addDays(row.week_start as string, 6),
+    by: (row.decided_by_name as string | null) ?? null,
+  }));
+}
+
+/**
+ * Who approved or rejected the week and when. An auto-approval has no decider: the row's `decided_by` may
+ * still hold an earlier rejecter, so the newest decision event says which kind this was.
+ */
+function toDecision(status: TimesheetStatus, detail: Record<string, unknown> | undefined, events: Record<string, unknown>[]) {
+  if ((status !== "approved" && status !== "rejected") || !detail?.decided_at) return null;
+  const last = [...events].reverse().find(e => DECISION_ACTIONS.includes(e.action as string));
+  const auto = status === "approved" && last?.action === "auto_approved";
+  return {
+    auto,
+    by: auto ? null : ((detail.decided_by_name as string | null) ?? null),
+    byId: auto ? null : ((detail.decided_by as string | null) ?? null),
+    avatarUrl: auto ? null : ((detail.decided_by_avatar as string | null) ?? null),
+    at: detail.decided_at,
+  };
+}
 
 const GRID_SQL = `
   SELECT twl.id, twl.task_id, t.name AS task_name, t.billable, p.id AS project_id, p.name AS project_name,
@@ -173,11 +231,13 @@ export async function getMyWeek(user: IPassportSession, requestedWeek: string | 
   const row = week.timesheet;
   const status: TimesheetStatus = row ? row.status : "approved"; // a week before approvals started counts as approved
 
-  const [saved, events, grid, timerRunning] = await Promise.all([
+  const [saved, events, grid, timerRunning, approvers, rejectedWeeks] = await Promise.all([
     row ? client.query(ROW_SQL, [row.id]) : Promise.resolve({ rows: [] as Record<string, unknown>[] }),
     row ? client.query(EVENTS_SQL, [row.id]) : Promise.resolve({ rows: [] as Record<string, unknown>[] }),
     loadGrid(client, ctx, week.periodStart, week.periodEnd, week.timezone),
     hasRunningTimerInWeek(ctx.userId, ctx.orgId, week.weekStart, client),
+    loadApprovers(client, ctx),
+    loadRejectedWeeks(client, ctx, resolved.window),
   ]);
   const detail = saved.rows[0];
 
@@ -192,6 +252,9 @@ export async function getMyWeek(user: IPassportSession, requestedWeek: string | 
   });
 
   const editable = status === "open" || status === "rejected" || (status === "approved" && !settings.lockApproved);
+  // periodEnd is the first instant after the week in the member's timezone.
+  const submitDue = moment(week.periodEnd).tz(week.timezone).add(resolved.submitDeadlineOffsetMin, "minutes");
+  const overdue = status === "open" && !week.preApprovals && submitDue.isBefore(now);
   const previous = addDays(week.weekStart, -7);
   const next = addDays(week.weekStart, 7);
 
@@ -216,6 +279,12 @@ export async function getMyWeek(user: IPassportSession, requestedWeek: string | 
       status === "rejected" && detail
         ? { reason: detail.rejection_reason ?? null, by: detail.decided_by_name ?? null, byId: detail.decided_by ?? null, at: detail.decided_at ?? null }
         : null,
+    decision: toDecision(status, detail, events.rows),
+    approvers,
+    /** ISO 8601 with the member's UTC offset. */
+    submitDueAt: submitDue.format(),
+    overdue,
+    rejectedWeeks,
     events: events.rows.map(e => ({
       id: e.id,
       action: e.action,

@@ -40,21 +40,27 @@ export async function getTimesheetSettings(orgId: string, client: Queryable = db
   };
 }
 
-/** How many weeks back and forward a member may open. Its own query, so the shared settings read (used on every write path) is unchanged. */
+/**
+ * The week window and the submission deadline. Their own query, so the shared settings read (used on every
+ * write path) is unchanged.
+ */
 export interface TimesheetWindowSettings {
   backWeeks: number;
   forwardWeeks: number;
+  /** Minutes after the week's end. The default, -1, is 23:59 on its last day. */
+  submitDeadlineOffsetMin: number;
 }
 
 export async function getTimesheetWindowSettings(orgId: string, client: Queryable = db): Promise<TimesheetWindowSettings> {
   const result = await client.query(
-    `SELECT back_weeks, forward_weeks FROM timesheet_settings WHERE organization_id = $1`,
+    `SELECT back_weeks, forward_weeks, submit_deadline_offset_min FROM timesheet_settings WHERE organization_id = $1`,
     [orgId]
   );
   const row = result.rows[0];
   return {
     backWeeks: row?.back_weeks == null ? 3 : Number(row.back_weeks),
     forwardWeeks: row?.forward_weeks == null ? 3 : Number(row.forward_weeks),
+    submitDeadlineOffsetMin: row?.submit_deadline_offset_min == null ? -1 : Number(row.submit_deadline_offset_min),
   };
 }
 

@@ -91,7 +91,7 @@ integration("timesheet S4 member APIs (database)", () => {
     await pool.query(`
       CREATE TABLE organizations (id UUID PRIMARY KEY DEFAULT uuid_generate_v4(), user_id UUID, hours_per_day NUMERIC(4,2) DEFAULT 8.0);
       CREATE TABLE timezones (id UUID PRIMARY KEY DEFAULT uuid_generate_v4(), name TEXT NOT NULL);
-      CREATE TABLE users (id UUID PRIMARY KEY DEFAULT uuid_generate_v4(), name TEXT, timezone_id UUID REFERENCES timezones(id));
+      CREATE TABLE users (id UUID PRIMARY KEY DEFAULT uuid_generate_v4(), name TEXT, avatar_url TEXT, timezone_id UUID REFERENCES timezones(id));
       CREATE TABLE teams (id UUID PRIMARY KEY DEFAULT uuid_generate_v4(), name TEXT, organization_id UUID REFERENCES organizations(id));
       CREATE TABLE roles (id UUID PRIMARY KEY DEFAULT uuid_generate_v4(), name TEXT NOT NULL);
       CREATE TABLE team_members (id UUID PRIMARY KEY DEFAULT uuid_generate_v4(), user_id UUID, team_id UUID, role_id UUID,
@@ -286,6 +286,56 @@ integration("timesheet S4 member APIs (database)", () => {
       expect(result.status).toBe("rejected");
       expect(result.rejection).toMatchObject({ reason: "Fix Tuesday", by: "Lee Lead", byId: leadId });
       expect(result.editable).toBe(true);
+    });
+
+    it("approvers: the Team Lead and optional approvers; Owner and Admins only without a Team Lead", async () => {
+      const namesFor = async (user: string) => (await getMyWeek(sessionFor(user), weekAt(-1))).approvers.map(a => a.name);
+      expect(await namesFor(memberId)).toEqual(["Lee Lead"]);
+      await pool.query("INSERT INTO timesheet_optional_approvers (organization_id, user_id, approver_user_id) VALUES ($1, $2, $3)", [orgId, memberId, adminId]);
+      expect(await namesFor(memberId)).toEqual(["Adam Admin", "Lee Lead"]);
+      expect(await namesFor(leadId)).toEqual(["Adam Admin", "Olive Owner"]);
+    });
+
+    it("decision: who approved and when; an auto-approval names nobody, even after an earlier rejection", async () => {
+      const week = weekAt(-1);
+      await log(memberId, taskId, week, 0, 8);
+      expect((await getMyWeek(sessionFor(memberId), week)).decision).toBeNull();
+      await pool.query("UPDATE users SET avatar_url = 'lee.png' WHERE id = $1", [leadId]);
+      await pool.query("UPDATE timesheets SET status = 'approved', decided_by = $1, decided_at = now()", [leadId]);
+      expect((await getMyWeek(sessionFor(memberId), week)).decision).toMatchObject({ auto: false, by: "Lee Lead", byId: leadId, avatarUrl: "lee.png" });
+
+      await pool.query("INSERT INTO timesheet_events (timesheet_id, action, actor_id) SELECT id, 'auto_approved', $1 FROM timesheets", [memberId]);
+      expect((await getMyWeek(sessionFor(memberId), week)).decision).toMatchObject({ auto: true, by: null, byId: null, avatarUrl: null });
+    });
+
+    it("submitDueAt and overdue follow the deadline offset; only an open week is overdue", async () => {
+      const week = weekAt(-1);
+      await log(memberId, taskId, week, 0, 8);
+      const late = await getMyWeek(sessionFor(memberId), week);
+      expect(late.submitDueAt).toBe(`${addDays(week, 6)}T23:59:00Z`);
+      expect(late.overdue).toBe(true);
+      expect((await getMyWeek(sessionFor(memberId), weekAt(0))).overdue).toBe(false);
+
+      await pool.query("UPDATE timesheet_settings SET submit_deadline_offset_min = 20160"); // two weeks after
+      const inTime = await getMyWeek(sessionFor(memberId), week);
+      expect(inTime.submitDueAt).toBe(`${addDays(week, 21)}T00:00:00Z`);
+      expect(inTime.overdue).toBe(false);
+
+      await pool.query("UPDATE timesheet_settings SET submit_deadline_offset_min = -1");
+      await submitWeek(sessionFor(memberId), week);
+      expect((await getMyWeek(sessionFor(memberId), week)).overdue).toBe(false);
+    });
+
+    it("rejectedWeeks lists the person's rejected weeks inside the window, newest first", async () => {
+      for (const offset of [-4, -2, -1, 0]) await getMyWeek(sessionFor(memberId), weekAt(Math.max(offset, -3)));
+      await pool.query("UPDATE timesheets SET status = 'rejected', decided_by = $1, decided_at = now() WHERE week_start IN ($2::date, $3::date)", [leadId, weekAt(-1), weekAt(-3)]);
+      await pool.query("INSERT INTO timesheets (user_id, organization_id, week_start, period_start, period_end, timezone, status) SELECT user_id, organization_id, $1::date, period_start, period_end, timezone, 'rejected' FROM timesheets LIMIT 1", [weekAt(-5)]);
+      const result = await getMyWeek(sessionFor(memberId), weekAt(0));
+      expect(result.rejectedWeeks).toEqual([
+        { weekStart: weekAt(-1), weekEnd: addDays(weekAt(-1), 6), by: "Lee Lead" },
+        { weekStart: weekAt(-3), weekEnd: addDays(weekAt(-3), 6), by: "Lee Lead" },
+      ]);
+      expect((await getMyWeek(sessionFor(leadId), weekAt(0))).rejectedWeeks).toEqual([]);
     });
 
     it("feature off, guest and exempt: 404 TIMESHEETS_NOT_ENABLED and no rows created", async () => {
