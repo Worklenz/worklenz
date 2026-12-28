@@ -122,6 +122,7 @@ export const portalProjectsApi = clientPortalApi.injectEndpoints({
       }),
       invalidatesTags: (_result, _error, { projectId }) => [
         { type: 'PortalProjectAccess', id: projectId },
+        { type: 'PortalProjectOverview', id: projectId },
         'PortalProjects',
         'PortalOrganizations',
         'AuditLog',

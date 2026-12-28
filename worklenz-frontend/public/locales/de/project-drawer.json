@@ -312,6 +312,7 @@
   "clientChange": {
     "title": "Client dieses Projekts ändern?",
     "reset": "Das Client-Portal wird für dieses Projekt ausgeschaltet, und die geteilten Aufgaben, Dateien und Meilensteine sind dann nur noch intern sichtbar. Der bisherige Client verliert sofort den Zugriff.",
+    "resetPortalOff": "Das Client-Portal ist für dieses Projekt ausgeschaltet, aber die Freigaben sind noch gespeichert. Geteilte Aufgaben, Dateien und Meilensteine sind dann nur noch intern sichtbar, und die Benutzer des bisherigen Clients werden aus dem Projekt entfernt.",
     "next": "Um das Projekt mit einem neuen Client zu teilen, schalten Sie das Portal wieder ein und wählen Sie aus, was sichtbar sein soll. Wenn Sie den Client zurückändern, wird die frühere Freigabe nicht wiederhergestellt.",
     "confirm": "Client ändern"
   }

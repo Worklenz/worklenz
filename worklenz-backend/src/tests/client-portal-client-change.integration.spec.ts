@@ -11,13 +11,16 @@ jest.mock("../services/client-portal-v2/notify.service", () => ({
   notifyStaff: jest.fn(),
 }));
 
+jest.mock("../shared/storage", () => ({ ...jest.requireActual("../shared/storage"), getObjectSize: jest.fn(async () => 10) }));
+
 import pool from "../config/db";
 
 import { listClientProjects, listRecentActivity } from "../services/client-portal-v2/client-read.service";
 import { activeProjectContacts, ensureThread } from "../services/client-portal-v2/discussions.service";
-import { linkProjectToClient } from "../services/client-portal-v2/project-core";
+import { confirmPortalFile } from "../services/client-portal-v2/files.service";
+import { linkProjectToClient, PROJECT_HAS_SAVED_SHARING_SQL } from "../services/client-portal-v2/project-core";
 import { withTransaction } from "../services/client-contacts-service";
-import { publishProjectUpdate, updateProjectOverview } from "../services/client-portal-v2/projects.service";
+import { getProjectOverview, publishProjectUpdate, updateProjectOverview } from "../services/client-portal-v2/projects.service";
 import { updatePortalTask } from "../services/client-portal-v2/tasks.service";
 import { CONTACT_CAN_OPEN_PROJECT_SQL } from "../services/client-portal-v2/scope";
 import type { ClientSubject } from "../services/client-portal-v2/subject";
@@ -68,6 +71,16 @@ describeDatabase("changing a project's client (PostgreSQL)", () => {
     [project, task, file]
   );
   const RESET = { portal_enabled: false, client_summary: "", task: "internal", file: "internal", first_shared_version: null, milestone: "internal", people: 0 };
+  const anotherProject = async (clientId: string | null, key: string) => id(
+    `INSERT INTO projects (name, key, color_code, team_id, owner_id, client_id, status_id, health_id, priority_id)
+     SELECT $3::text, $3::text, color_code, team_id, owner_id, $2, status_id, health_id, priority_id FROM projects WHERE id = $1`,
+    [project, clientId, key]
+  );
+  const statusIn = (target: string) => id(
+    "INSERT INTO task_statuses (name, project_id, team_id, category_id) SELECT 'To do', $1, $2, id FROM sys_task_status_categories LIMIT 1",
+    [target, team]
+  );
+  const MOVE_TASK = "UPDATE tasks SET project_id = $1, status_id = $2 WHERE id = $3";
   const audit = async () =>
     (await db.query("SELECT * FROM client_portal_audit_events WHERE project_id = $1 AND event_key = 'Project portal disabled'", [project])).rows;
   const save = async (body: Record<string, unknown>) => {
@@ -141,7 +154,7 @@ describeDatabase("changing a project's client (PostgreSQL)", () => {
     const [event, ...more] = await audit();
     expect(more).toHaveLength(0);
     expect(event).toMatchObject({ client_id: clientA, client_name: "Alpha Ltd", actor_name: "System", actor_side: "internal" });
-    expect(event.metadata).toEqual({ portal_was_on: true, summary_moved: true, tasks: 1, files: 1, milestones: 1, users: 1, reason: "client_changed" });
+    expect(event.metadata).toEqual({ portal_was_on: true, summary_moved: true, milestone_source_reset: true, tasks: 1, files: 1, milestones: 1, users: 1, reason: "client_changed" });
   });
 
   it("hides phases from the next client when the portal was already off", async () => {
@@ -152,17 +165,11 @@ describeDatabase("changing a project's client (PostgreSQL)", () => {
   });
 
   it("stops sharing a task that moves to another client's project, and follows one that stays with its client", async () => {
-    const other = async (clientId: string | null, key: string) => id(
-      `INSERT INTO projects (name, key, color_code, team_id, owner_id, client_id, status_id, health_id, priority_id)
-       SELECT $4::text, $4::text, color_code, team_id, owner_id, $2, status_id, health_id, priority_id FROM projects WHERE id = $1 AND $3::text IS NOT NULL`,
-      [project, clientId, key, key]
-    );
     const move = async (target: string) => {
-      const status = await id("INSERT INTO task_statuses (name, project_id, team_id, category_id) SELECT 'To do', $1, $2, id FROM sys_task_status_categories LIMIT 1", [target, team]);
-      await db.query("UPDATE tasks SET project_id = $1, status_id = $2 WHERE id = $3", [target, status, task]);
+      await db.query(MOVE_TASK, [target, await statusIn(target), task]);
       return one("SELECT project_id, visibility FROM client_portal_task_settings WHERE task_id = $1", [task]);
     };
-    const same = await other(clientA, "SAM");
+    const same = await anotherProject(clientA, "SAM");
     expect(await move(same)).toEqual({ project_id: same, visibility: "client" });
     await moveTo(clientB); // the task is no longer in this project
     expect((await sharing()).task).toBe("client");
@@ -170,7 +177,7 @@ describeDatabase("changing a project's client (PostgreSQL)", () => {
     expect((await sharing()).task).toBe("internal");
 
     await db.query("UPDATE client_portal_task_settings SET visibility = 'client' WHERE task_id = $1", [task]);
-    const unlinked = await other(null, "NON");
+    const unlinked = await anotherProject(null, "NON");
     expect(await move(unlinked)).toEqual({ project_id: unlinked, visibility: "internal" });
   });
 
@@ -204,6 +211,66 @@ describeDatabase("changing a project's client (PostgreSQL)", () => {
       await new Promise(resolve => setTimeout(resolve, 300)); // it is now waiting for the change of client
       await db.query("COMMIT");
       expect(await edit).toMatchObject({ visibility: "internal", client_title: "New wording" });
+    });
+
+    const share = () =>
+      updatePortalTask({ teamId: team, taskId: task, actor: { ...actor, userId: user }, userId: user, patch: { visibility: "client" } });
+    const pause = () => new Promise(resolve => setTimeout(resolve, 300));
+
+    it("stops sharing a task that was being shared while it moved to another client's project", async () => {
+      await db.query("UPDATE client_portal_task_settings SET visibility = 'internal' WHERE task_id = $1", [task]);
+      const target = await anotherProject(clientB, "BET");
+      const status = await statusIn(target);
+      await db.query("BEGIN");
+      await db.query("SELECT 1 FROM client_portal_task_settings WHERE task_id = $1 FOR UPDATE", [task]);
+      const sharing = share();
+      await pause(); // about to write the visibility
+      const move = pool.query(MOVE_TASK, [target, status, task]);
+      await pause();
+      await db.query("COMMIT");
+      await Promise.all([sharing, move]);
+      expect(await one("SELECT project_id, visibility FROM client_portal_task_settings WHERE task_id = $1", [task]))
+        .toEqual({ project_id: target, visibility: "internal" });
+    });
+
+    it("refuses to share a task that moved to another project in the meantime", async () => {
+      const target = await anotherProject(clientB, "BET");
+      const status = await statusIn(target);
+      await db.query("BEGIN");
+      await db.query(MOVE_TASK, [target, status, task]);
+      const refused = expect(share()).rejects.toMatchObject({ code: "TASK_MOVED", status: 409 });
+      await pause();
+      await db.query("COMMIT");
+      await refused;
+      expect((await sharing()).task).toBe("internal");
+    });
+
+    it("does not save notes over ones that changed, also when the same client came back", async () => {
+      const store = (patch: Record<string, unknown>) => updateProjectOverview({ teamId: team, projectId: project, patch });
+      const before = (await sharing()).internal_notes;
+      await moveTo(clientB);
+      await moveTo(clientA);
+      await expect(store({ internal_notes: "Old", expected_client_id: clientA, expected_internal_notes: before }))
+        .rejects.toMatchObject({ code: "NOTES_CHANGED", status: 409 });
+      const now = (await sharing()).internal_notes;
+      expect(now).toContain("Made for Alpha");
+      expect((await store({ internal_notes: "New", expected_internal_notes: now })).internal_notes).toContain("New");
+    });
+
+    it("lists a client's upload under that client when the project moved before it finished", async () => {
+      const pending = await id(
+        `INSERT INTO project_files (name, type, project_id, team_id, status, portal_visibility, uploaded_by_side, uploaded_by_contact_id)
+         VALUES ('brief.pdf', 'pdf', $1, $2, 'pending', 'client', 'client', $3)`,
+        [project, team, adminA]
+      );
+      await moveTo(clientB);
+      const uploaded = await confirmPortalFile({
+        teamId: team, projectId: project, fileId: pending, actor: { side: "client", name: "Ann" },
+        uploader: { side: "client", contactId: adminA, clientId: clientA, name: "Ann" },
+      } as never);
+      expect(uploaded.visibility).toBe("internal");
+      expect(await one("SELECT client_id, client_name FROM client_portal_audit_events WHERE target_id = $1", [pending]))
+        .toEqual({ client_id: clientA, client_name: "Alpha Ltd" });
     });
 
     it("publishes an update to the current client only", async () => {
@@ -263,11 +330,78 @@ describeDatabase("changing a project's client (PostgreSQL)", () => {
     await moveTo(clientB);
     expect(await listClientProjects(db, subject(clientB, adminB))).toHaveLength(0);
     await turnPortalOn();
+    expect((await getProjectOverview(db, team, project)).updates).toMatchObject([{ body: "For Alpha only" }]); // staff
 
     const [seen] = await listClientProjects(db, subject(clientB, adminB));
     expect(seen).toMatchObject({ id: project, summary: "", latest_update: null, shared_counts: { tasks: 0, files: 0 } });
     expect(await listRecentActivity(db, subject(clientB, adminB), [project])).toEqual([]);
     expect(await listClientProjects(db, subject(clientA, adminA))).toHaveLength(0);
+  });
+
+  it("fills in the client of an update that an older backend publishes", async () => {
+    const row = await one(
+      "INSERT INTO project_client_updates (project_id, team_id, author_name, body) VALUES ($1, $2, 'Sam', 'Hi') RETURNING client_id",
+      [project, team]
+    );
+    expect(row.client_id).toBe(clientA);
+  });
+
+  it("gives an existing update to the client it was sent to, and to no one when that is unknown", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const migration = require("../../database/pg-migrations/1796980000000_reset_portal_sharing_on_client_change.js");
+    const migrate = async (direction: "up" | "down") => {
+      const statements: string[] = [];
+      await migration[direction]({ sql: (statement: string) => statements.push(statement) });
+      for (const statement of statements) await db.query(statement);
+    };
+    await db.query("SET CONSTRAINTS ALL IMMEDIATE");
+    await migrate("down");
+
+    const publish = async (body: string, notified: string | null) => {
+      const update = await id("INSERT INTO project_client_updates (project_id, team_id, author_name, body) VALUES ($1, $2, 'Sam', $3)", [project, team, body]);
+      if (notified) {
+        await db.query(
+          "INSERT INTO client_portal_notifications (client_id, organization_team_id, type, reference_id, title) VALUES ($1, $2, 'project_update', $3, 'New update')",
+          [notified, team, update]
+        );
+      }
+    };
+    await publish("written for Alpha", clientA);
+    await publish("unknown", null);
+    await moveTo(clientB); // leaves nothing else behind: the old code had no trigger
+    await publish("written for Beta", clientB);
+    await migrate("up");
+
+    const rows = (await db.query("SELECT body, client_id FROM project_client_updates WHERE project_id = $1", [project])).rows;
+    expect(Object.fromEntries(rows.map(row => [row.body, row.client_id]))).toEqual({
+      "For Alpha only": null, // inserted without a notification
+      "written for Alpha": clientA,
+      unknown: null,
+      "written for Beta": clientB,
+    });
+  });
+
+  it("knows whether changing the client would reset something, also while the portal is off", async () => {
+    const hasSharing = async () => (await one(`SELECT ${PROJECT_HAS_SAVED_SHARING_SQL("$1::uuid")} AS ok`, [project])).ok;
+    await db.query("UPDATE project_client_settings SET portal_enabled = FALSE WHERE project_id = $1", [project]);
+    expect(await hasSharing()).toBe(true);
+
+    await moveTo(clientB);
+    expect(await hasSharing()).toBe(false);
+
+    const shares: Array<[string, unknown[]]> = [
+      ["UPDATE project_client_settings SET client_summary = '<p>Hi</p>' WHERE project_id = $1", [project]],
+      ["UPDATE client_portal_task_settings SET visibility = 'client' WHERE task_id = $1", [task]],
+      ["UPDATE client_portal_milestones SET visibility = 'client' WHERE project_id = $1", [project]],
+      ["UPDATE project_files SET portal_visibility = 'client', first_shared_version = 1 WHERE id = $1", [file]],
+      ["INSERT INTO client_contact_project_access (client_contact_id, project_id) VALUES ($1, $2)", [adminB, project]],
+    ];
+    for (const [sql, params] of shares) {
+      await db.query("SAVEPOINT s");
+      await db.query(sql, params);
+      expect(await hasSharing()).toBe(true);
+      await db.query("ROLLBACK TO s");
+    }
   });
 
   it("gives each client their own discussion on the same item, and reuses it", async () => {

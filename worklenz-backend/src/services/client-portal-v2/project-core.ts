@@ -93,6 +93,19 @@ export async function enableProjectPortal(
   return { changed, project };
 }
 
+/**
+ * True when changing the project's client would reset something, even with the portal off: turning the portal off keeps
+ * what was shared and who has access. Keep in step with client_portal_reset_project_sharing() in the database.
+ */
+export const PROJECT_HAS_SAVED_SHARING_SQL = (projectId: string) => `(
+  EXISTS (SELECT 1 FROM project_client_settings WHERE project_id = ${projectId} AND (portal_enabled OR client_summary <> ''))
+  OR EXISTS (SELECT 1 FROM client_portal_task_settings cts JOIN tasks ct ON ct.id = cts.task_id
+              WHERE ct.project_id = ${projectId} AND cts.visibility <> 'internal')
+  OR EXISTS (SELECT 1 FROM client_portal_milestones WHERE project_id = ${projectId} AND visibility <> 'internal')
+  OR EXISTS (SELECT 1 FROM project_files WHERE project_id = ${projectId} AND portal_visibility <> 'internal')
+  OR EXISTS (SELECT 1 FROM client_contact_project_access WHERE project_id = ${projectId})
+)`;
+
 /** Counts the Active client users assigned to a project, i.e. who loses access if it is switched off. */
 export async function countActiveAssignedUsers(q: Queryable, projectId: string): Promise<number> {
   const result = await q.query(

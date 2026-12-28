@@ -312,6 +312,7 @@
   "clientChange": {
     "title": "Alterar o cliente deste projeto?",
     "reset": "O portal do cliente será desativado neste projeto, e as tarefas, os arquivos e os marcos compartilhados passarão a ser somente internos. O cliente atual perderá o acesso imediatamente.",
+    "resetPortalOff": "O portal do cliente está desativado neste projeto, mas as configurações de compartilhamento continuam salvas. As tarefas, os arquivos e os marcos compartilhados passarão a ser somente internos, e os usuários do cliente atual serão removidos do projeto.",
     "next": "Para compartilhar o projeto com um novo cliente, ative o portal novamente e escolha o que ele pode ver. Voltar ao cliente anterior não restaura o que estava compartilhado.",
     "confirm": "Alterar cliente"
   }

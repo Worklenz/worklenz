@@ -37,6 +37,8 @@ export interface IProjectViewModel extends IProject {
   client_company_name?: string | null;
   /** The project is shared with its client in the Client Portal. Missing when only the list was loaded. */
   client_portal_enabled?: boolean;
+  /** Something is still shared with the client, or their people still have access, also while the portal is off. */
+  client_portal_has_sharing?: boolean;
   project_owner?: string;
   updated_at?: string;
   updated_at_string?: string;

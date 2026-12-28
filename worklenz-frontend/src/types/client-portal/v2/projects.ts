@@ -104,7 +104,7 @@ export type UpdateProjectOverviewRequest = Partial<
     | 'allow_client_uploads'
     | 'internal_notes'
   >
-> & { expected_client_id?: string | null };
+> & { expected_client_id?: string | null; expected_internal_notes?: string };
 
 export interface SetPortalResult {
   portal_enabled: boolean;

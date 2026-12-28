@@ -312,6 +312,7 @@
   "clientChange": {
     "title": "Zmienić klienta tego projektu?",
     "reset": "Portal klienta zostanie wyłączony dla tego projektu, a udostępnione zadania, pliki i kamienie milowe będą dostępne tylko wewnętrznie. Obecny klient natychmiast utraci dostęp.",
+    "resetPortalOff": "Portal klienta jest wyłączony dla tego projektu, ale ustawienia udostępniania są nadal zapisane. Udostępnione zadania, pliki i kamienie milowe będą dostępne tylko wewnętrznie, a użytkownicy obecnego klienta zostaną usunięci z projektu.",
     "next": "Aby udostępnić projekt nowemu klientowi, włącz portal ponownie i wybierz, co ma widzieć. Powrót do poprzedniego klienta nie przywróci wcześniejszego udostępniania.",
     "confirm": "Zmień klienta"
   }

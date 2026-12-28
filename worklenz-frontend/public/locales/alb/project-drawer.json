@@ -312,6 +312,7 @@
   "clientChange": {
     "title": "Të ndryshohet klienti i këtij projekti?",
     "reset": "Portali i klientit do të çaktivizohet për këtë projekt dhe detyrat, skedarët dhe pikat kyçe të ndara do të bëhen vetëm të brendshme. Klienti aktual e humb qasjen menjëherë.",
+    "resetPortalOff": "Portali i klientit është i çaktivizuar për këtë projekt, por cilësimet e ndarjes janë ende të ruajtura. Detyrat, skedarët dhe pikat kyçe të ndara do të bëhen vetëm të brendshme dhe përdoruesit e klientit aktual do të hiqen nga projekti.",
     "next": "Për ta ndarë projektin me një klient të ri, aktivizoni përsëri portalin dhe zgjidhni çfarë mund të shohë. Kthimi te klienti i mëparshëm nuk rikthen atë që ishte ndarë.",
     "confirm": "Ndrysho klientin"
   }
