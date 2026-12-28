@@ -7,15 +7,19 @@ import {
   EyeInvisibleOutlined,
   FileTextOutlined,
   FolderOutlined,
+  MessageOutlined,
   SwapOutlined,
 } from '@ant-design/icons';
 import { Alert, Button, Flex, Result, Typography, theme } from '@/shared/antd-imports';
-import { useGetThreadOptionsQuery, useGetThreadQuery } from '@/api/client-portal/portal-workflow-api';
-import { StatusTag } from '@/components/client-portal/v2';
+import {
+  useGetClientThreadOptionsQuery,
+  useGetThreadOptionsQuery,
+  useGetThreadQuery,
+} from '@/api/client-portal/portal-workflow-api';
+import { PortalLoader, StatusTag } from '@/components/client-portal/v2';
 import type { ThreadContextType } from '@/types/client-portal/v2';
 import { ThreadComposer } from './ThreadComposer';
 import { ThreadMessages } from './ThreadMessages';
-import { PortalLoader } from '@/components/client-portal/v2';
 import { decodeHtmlEntities } from '@/utils/html-entities';
 
 interface ThreadViewProps {
@@ -25,6 +29,7 @@ interface ThreadViewProps {
 }
 
 const CONTEXT_ICONS: Record<ThreadContextType, ReactNode> = {
+  client: <MessageOutlined />,
   project: <FolderOutlined />,
   task: <CheckSquareOutlined />,
   file: <FileTextOutlined />,
@@ -39,7 +44,15 @@ export const ThreadView = ({ threadId, onBack }: ThreadViewProps) => {
 
   const threadQuery = useGetThreadQuery(threadId);
   const thread = threadQuery.data?.body;
-  const optionsQuery = useGetThreadOptionsQuery(thread?.project_id ?? '', { skip: !thread });
+  const isGeneral = thread ? thread.context.type === 'client' || !thread.project_id : false;
+
+  const projectOptionsQuery = useGetThreadOptionsQuery(thread?.project_id ?? '', {
+    skip: !thread || isGeneral || !thread.project_id,
+  });
+  const clientOptionsQuery = useGetClientThreadOptionsQuery(thread?.organization_id ?? '', {
+    skip: !thread || !isGeneral || !thread.organization_id,
+  });
+  const optionsQuery = isGeneral ? clientOptionsQuery : projectOptionsQuery;
 
   if (threadQuery.isLoading) {
     return (
@@ -52,23 +65,53 @@ export const ThreadView = ({ threadId, onBack }: ThreadViewProps) => {
   if (threadQuery.isError || !thread) {
     const isNotFound = (threadQuery.error as { status?: number } | undefined)?.status === 404;
     return (
-      <Result
-        status={isNotFound ? '404' : 'error'}
-        title={
-          isNotFound
-            ? t('thread.notFound', { defaultValue: 'Discussion not found' })
-            : t('thread.loadFailed', { defaultValue: 'Could not load this discussion' })
-        }
-        extra={
-          !isNotFound && (
-            <Button type="primary" onClick={() => threadQuery.refetch()}>
-              {t('retry', { defaultValue: 'Retry' })}
-            </Button>
-          )
-        }
-      />
+      <Flex vertical style={{ height: '100%' }}>
+        {onBack && (
+          <Flex style={{ padding: '12px 16px', borderBottom: `1px solid ${token.colorBorderSecondary}` }}>
+            <Button
+              size="small"
+              type="text"
+              icon={<ArrowLeftOutlined />}
+              onClick={onBack}
+              aria-label={t('thread.back', { defaultValue: 'Back to discussions' })}
+            />
+          </Flex>
+        )}
+        <Flex align="center" justify="center" style={{ flex: 1 }}>
+          <Result
+            status={isNotFound ? '404' : 'error'}
+            title={
+              isNotFound
+                ? t('thread.notFound', { defaultValue: 'Discussion not available' })
+                : t('thread.loadFailed', { defaultValue: 'Could not load this discussion' })
+            }
+            subTitle={
+              isNotFound
+                ? t('thread.notFoundDescription', {
+                    defaultValue: 'This discussion does not exist or you no longer have access to it.',
+                  })
+                : undefined
+            }
+            extra={
+              !isNotFound && (
+                <Button type="primary" onClick={() => threadQuery.refetch()}>
+                  {t('retry', { defaultValue: 'Retry' })}
+                </Button>
+              )
+            }
+          />
+        </Flex>
+      </Flex>
     );
   }
+
+  const topicLabel = isGeneral
+    ? t('thread.generalLabel', { defaultValue: 'General conversation' })
+    : decodeHtmlEntities(thread.context.label);
+  const metaParts = [
+    decodeHtmlEntities(thread.organization_name),
+    thread.project_name ? decodeHtmlEntities(thread.project_name) : null,
+  ].filter(Boolean);
 
   return (
     <Flex vertical style={{ height: '100%', minHeight: 0 }}>
@@ -92,7 +135,7 @@ export const ThreadView = ({ threadId, onBack }: ThreadViewProps) => {
           <div style={{ minWidth: 0 }}>
             <div style={{ fontWeight: 600, fontSize: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
               <span aria-hidden>{CONTEXT_ICONS[thread.context.type]}</span>
-              <span style={{ overflowWrap: 'anywhere' }}>{decodeHtmlEntities(thread.context.label)}</span>
+              <span style={{ overflowWrap: 'anywhere' }}>{topicLabel}</span>
             </div>
             <Flex align="center" gap={4} wrap="wrap" style={{ fontSize: 11, color: token.colorTextTertiary, marginTop: 2 }}>
               <Typography.Text
@@ -109,9 +152,7 @@ export const ThreadView = ({ threadId, onBack }: ThreadViewProps) => {
                 {thread.ref_no}
               </Typography.Text>
               <span aria-hidden>·</span>
-              <span>
-                {decodeHtmlEntities(thread.organization_name)} · {decodeHtmlEntities(thread.project_name)}
-              </span>
+              <span>{metaParts.join(' · ')}</span>
             </Flex>
           </div>
         </Flex>
@@ -141,6 +182,7 @@ export const ThreadView = ({ threadId, onBack }: ThreadViewProps) => {
       <ThreadComposer
         threadId={thread.id}
         projectId={thread.project_id}
+        isGeneral={isGeneral}
         internalOnly={thread.client_changed}
         audience={optionsQuery.data?.body?.mentions ?? []}
         members={optionsQuery.data?.body?.members ?? []}

@@ -349,7 +349,7 @@
   },
   "discussions": {
     "title": "Mensajes",
-    "pageSubtitle": "Conversaciones de todos tus proyectos.",
+    "pageSubtitle": "Conversaciones generales y de proyectos.",
     "new": "+ Nuevo",
     "newTitle": "Nuevo debate",
     "about": "Sobre",
@@ -418,6 +418,7 @@
     "attachmentRemoved": "Este archivo ya no se comparte contigo.",
     "uploadsOff": "Las subidas están desactivadas para este proyecto.",
     "type": {
+      "client": "General",
       "project": "Proyecto",
       "task": "Tarea",
       "file": "Archivo",
@@ -428,7 +429,13 @@
     "reactionsLabel": "Reacciones",
     "reactedTooltip": "Haz clic para eliminar tu reacción",
     "notReactedTooltip": "Haz clic para reaccionar con {{emoji}}",
-    "reactFailed": "Error al actualizar la reacción"
+    "reactFailed": "Error al actualizar la reacción",
+    "generalTitle": "Conversación general",
+    "generalDescription": "Para cualquier asunto que no sea de un solo proyecto. Todas las personas de su empresa con acceso al portal pueden leerla.",
+    "audienceGeneral": "Visible para tu equipo y para todas las personas de tu empresa con acceso al portal",
+    "audienceGeneralMentioned": "Visible para tu equipo y para todas las personas de tu empresa con acceso al portal. {{names}} también recibirá una notificación.",
+    "audienceGeneralClientOnly": "Solo los compañeros de tu empresa (Miembros y Administradores) pueden ver esto. Tu equipo no.",
+    "sentGeneralClientOnly": "Mensaje enviado. Solo los compañeros de tu empresa pueden verlo."
   },
   "locked": {
     "reply": "Los Visores del cliente pueden leer los debates, pero no responder.",

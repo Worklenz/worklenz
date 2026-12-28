@@ -113,6 +113,8 @@ router.get("/threads/:threadId", safeControllerFunction(PortalWorkflowController
 router.post("/threads/:threadId/messages", safeControllerFunction(PortalWorkflowController.postMessage));
 router.post("/threads/messages/:messageId/reactions", safeControllerFunction(PortalWorkflowController.toggleReaction));
 router.get("/projects/:projectId/thread-options", safeControllerFunction(PortalWorkflowController.threadOptions));
+router.get("/discussion-clients/:clientId/thread-options", safeControllerFunction(PortalWorkflowController.generalThreadOptions));
+router.get("/discussion-targets", safeControllerFunction(PortalWorkflowController.discussionTargets));
 
 // ── Audit log ── (export before any :param)
 router.get("/audit/export", safeControllerFunction(PortalWorkflowController.auditExport));

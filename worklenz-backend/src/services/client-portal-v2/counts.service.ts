@@ -1,3 +1,4 @@
+import { systemDiscussionScope } from "./discussion-access";
 import { countThreadTotals } from "./discussions.service";
 import { Queryable } from "./types";
 
@@ -31,7 +32,7 @@ export async function getPortalCounts(q: Queryable, teamId: string, userId: stri
     [teamId]
   );
   const row = result.rows[0] ?? {};
-  const threads = await countThreadTotals(q, teamId, userId);
+  const threads = await countThreadTotals(q, systemDiscussionScope(teamId, userId));
   return {
     awaiting_approvals: row.awaiting_approvals ?? 0,
     review_change_requests: row.review_change_requests ?? 0,

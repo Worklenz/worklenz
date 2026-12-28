@@ -1,5 +1,6 @@
 import { decodeHtmlEntities } from '@/utils/html-entities';
 import { formatMoneyByCurrency } from '@/utils/money';
+import { targetPath } from '@/utils/targets';
 import type { ClientApprovalV2, ClientChangeRequestV2, ClientDashboardV2, ClientThreadV2 } from '@/types/v2';
 
 export type DecisionItemKind = 'approval' | 'change_request' | 'message' | 'invoice';
@@ -90,8 +91,8 @@ export const buildDecisionItems = ({
       key: `thread-${thread.id}`,
       kind: 'message',
       title: decodeHtmlEntities(thread.context.label),
-      subtitle: decodeHtmlEntities(thread.project_name),
-      to: `/projects/${thread.project_id}/discussions?thread=${thread.id}`,
+      subtitle: thread.project_name ? decodeHtmlEntities(thread.project_name) : '',
+      to: targetPath({ page: 'thread', projectId: thread.project_id, id: thread.id }),
       dueDate: null,
       sortTimestamp: toTimestamp(lastMessage?.at),
       isTheirDecision: true,

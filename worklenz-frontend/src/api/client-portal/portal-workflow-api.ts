@@ -14,8 +14,10 @@ import type {
   ChangeRequestAction,
   ChangeRequestsList,
   ChangeRequestsParams,
+  ClientThreadOptions,
   ConvertToWorkRequest,
   CreateApprovalRequest,
+  DiscussionTargetsResponse,
   LinkableTask,
   PostMessageRequest,
   PostMessageResult,
@@ -172,9 +174,19 @@ export const portalWorkflowApi = clientPortalApi.injectEndpoints({
       providesTags: ['PortalTasks', 'PortalFiles', 'Approvals', 'PortalClientUsers'],
     }),
 
+    getClientThreadOptions: builder.query<ServerEnvelope<ClientThreadOptions>, string>({
+      query: clientId => `${PORTAL_V2}/discussion-clients/${clientId}/thread-options`,
+      providesTags: ['PortalClientUsers', 'PortalOrganizations'],
+    }),
+
+    getDiscussionTargets: builder.query<ServerEnvelope<DiscussionTargetsResponse>, { search?: string; client_id?: string } | void>({
+      query: params => `${PORTAL_V2}/discussion-targets${buildQuery(params ?? undefined)}`,
+      providesTags: ['PortalProjects', 'PortalOrganizations', 'PortalClientUsers'],
+    }),
+
     startThread: builder.mutation<ServerEnvelope<Thread>, StartThreadRequest>({
       query: body => ({ url: `${PORTAL_V2}/threads`, method: 'POST', body }),
-      invalidatesTags: ['Threads', 'PortalCounts'],
+      invalidatesTags: ['Threads', 'PortalCounts', 'PortalInbox'],
     }),
 
     postThreadMessage: builder.mutation<
@@ -182,7 +194,12 @@ export const portalWorkflowApi = clientPortalApi.injectEndpoints({
       { threadId: string; body: PostMessageRequest }
     >({
       query: ({ threadId, body }) => ({ url: `${PORTAL_V2}/threads/${threadId}/messages`, method: 'POST', body }),
-      invalidatesTags: (_result, _error, { threadId }) => [{ type: 'Threads', id: threadId }, 'Threads', 'PortalCounts'],
+      invalidatesTags: (_result, _error, { threadId }) => [
+        { type: 'Threads', id: threadId },
+        'Threads',
+        'PortalCounts',
+        'PortalInbox',
+      ],
     }),
 
     toggleThreadMessageReaction: builder.mutation<
@@ -244,6 +261,8 @@ export const {
   useGetThreadsQuery,
   useGetThreadQuery,
   useGetThreadOptionsQuery,
+  useGetClientThreadOptionsQuery,
+  useGetDiscussionTargetsQuery,
   useStartThreadMutation,
   usePostThreadMessageMutation,
   useToggleThreadMessageReactionMutation,

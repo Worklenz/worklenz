@@ -119,4 +119,26 @@ describe('buildDecisionItems', () => {
     expect(items[0].isTheirDecision).toBe(false);
     expect(items[0].approverName).toBe('Alex Chen');
   });
+
+  it('links unread General threads without a project directly to /discussions?thread=:id', () => {
+    const items = buildDecisionItems({
+      dashboard: emptyDashboard,
+      approvals: [],
+      changeRequests: [],
+      threads: [
+        thread({
+          id: 'th-general',
+          project_id: null,
+          project_name: null,
+          context: { type: 'client', label: 'General', ref_id: null },
+        }),
+      ],
+      invoicesVisible: false,
+      locale: 'en',
+    });
+
+    expect(items).toHaveLength(1);
+    expect(items[0].to).toBe('/discussions?thread=th-general');
+    expect(items[0].subtitle).toBe('');
+  });
 });

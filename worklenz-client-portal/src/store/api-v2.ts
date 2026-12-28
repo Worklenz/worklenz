@@ -56,7 +56,7 @@ export interface SubmitChangeRequestInput {
 export interface PostCommentInput {
   thread_id?: string;
   project_id?: string;
-  context?: { type: 'project' | 'task' | 'file' | 'approval' | 'change_request'; ref_id?: string | null };
+  context?: { type: 'client' | 'project' | 'task' | 'file' | 'approval' | 'change_request'; ref_id?: string | null };
   text: string;
   /** `client_only` hides the message from the team. Only on an existing discussion. */
   visibility?: 'client' | 'client_only';
@@ -283,6 +283,11 @@ export const clientPortalV2Api = clientPortalApi
         transformResponse: unwrap<MentionOptionV2[]>,
         providesTags: ['V2ProjectMembers'],
       }),
+      getGeneralMentionOptions: builder.query<MentionOptionV2[], void>({
+        query: () => '/v2/threads/mention-options',
+        transformResponse: unwrap<MentionOptionV2[]>,
+        providesTags: ['V2OrgUsers'],
+      }),
 
       getNotificationsV2: builder.query<ClientNotificationsResponse, void>({
         query: () => '/v2/notifications',
@@ -408,6 +413,7 @@ export const {
   useCancelChangeRequestMutation,
   useGetThreadsQuery,
   useGetMentionOptionsQuery,
+  useGetGeneralMentionOptionsQuery,
   useMarkThreadReadMutation,
   usePostCommentMutation,
   useEditMessageMutation,

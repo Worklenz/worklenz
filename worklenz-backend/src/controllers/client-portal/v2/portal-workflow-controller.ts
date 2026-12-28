@@ -29,8 +29,11 @@ import {
   listLinkableTasks,
   updateChangeRequest,
 } from "../../../services/client-portal-v2/change-requests.service";
+import { assertDiscussionMember, resolveDiscussionScope } from "../../../services/client-portal-v2/discussion-access";
 import {
   getContextOptions,
+  getDiscussionTargets,
+  getGeneralThreadOptions,
   getMentionOptions,
   getMemberMentionOptions,
   listThreads,
@@ -224,10 +227,13 @@ export default class PortalWorkflowController {
 
   static threads = portalHandler("Failed to load the discussions", async (req, res) => {
     const { teamId, userId } = staffContext(req);
+    const scope = await resolveDiscussionScope(db, teamId, userId);
+    assertDiscussionMember(scope);
     ok(
       res,
-      await listThreads(teamId, userId, {
+      await listThreads(scope, {
         project_id: asString(req.query.project_id),
+        client_id: asString(req.query.client_id),
         unread: asString(req.query.unread),
         context_type: asString(req.query.context_type),
         search: asString(req.query.search),
@@ -240,41 +246,68 @@ export default class PortalWorkflowController {
   /** GET /portal/v2/threads/:threadId - the full thread; opening it clears this user's unread flag. */
   static thread = portalHandler("Failed to load the discussion", async (req, res) => {
     const { teamId, userId } = staffContext(req);
+    const scope = await resolveDiscussionScope(db, teamId, userId);
+    assertDiscussionMember(scope);
     const threadId = uuidParam(req, "threadId");
-    ok(res, await openThread(db, teamId, userId, threadId));
+    ok(res, await openThread(db, scope, threadId));
   });
 
   static startThread = portalHandler("Failed to start the discussion", async (req, res) => {
     const { teamId, userId, actor } = staffContext(req);
-    ok(res, await startThread({ teamId, userId, actor, body: bodyOf(req) as any }), "Discussion started", 201);
+    const scope = await resolveDiscussionScope(db, teamId, userId);
+    assertDiscussionMember(scope);
+    ok(res, await startThread({ scope, actor, body: bodyOf(req) as any }), "Discussion started", 201);
   });
 
   static postMessage = portalHandler("Failed to send the message", async (req, res) => {
     const { teamId, userId, actor } = staffContext(req);
+    const scope = await resolveDiscussionScope(db, teamId, userId);
+    assertDiscussionMember(scope);
     ok(
       res,
-      await postStaffMessage({ teamId, userId, actor, threadId: uuidParam(req, "threadId"), body: bodyOf(req) as any }),
+      await postStaffMessage({ scope, actor, threadId: uuidParam(req, "threadId"), body: bodyOf(req) as any }),
       null,
       201
     );
   });
 
-  /** GET /portal/v2/projects/:projectId/thread-options - what a thread can be about, and who can be mentioned. */
   static toggleReaction = portalHandler("Failed to update reaction", async (req, res) => {
     const { teamId, userId, actor } = staffContext(req);
+    const scope = await resolveDiscussionScope(db, teamId, userId);
+    assertDiscussionMember(scope);
     const body = bodyOf(req);
-    ok(res, await toggleStaffMessageReaction(teamId, userId, actor.name, uuidParam(req, "messageId"), body.emoji));
+    ok(res, await toggleStaffMessageReaction(scope, actor.name, uuidParam(req, "messageId"), body.emoji));
   });
 
+  /** GET /portal/v2/projects/:projectId/thread-options - what a thread can be about, and who can be mentioned. */
   static threadOptions = portalHandler("Failed to load the discussion options", async (req, res) => {
-    const { teamId } = staffContext(req);
+    const { teamId, userId } = staffContext(req);
+    const scope = await resolveDiscussionScope(db, teamId, userId);
+    assertDiscussionMember(scope);
     const projectId = uuidParam(req, "projectId");
     const [context, mentions, members] = await Promise.all([
-      getContextOptions(db, teamId, projectId),
-      getMentionOptions(db, teamId, projectId),
-      getMemberMentionOptions(db, teamId, projectId),
+      getContextOptions(db, scope, projectId),
+      getMentionOptions(db, scope, projectId),
+      getMemberMentionOptions(db, scope, projectId),
     ]);
     ok(res, { context, mentions, members });
+  });
+
+  /** GET /portal/v2/discussion-clients/:clientId/thread-options - mentions and staff for General. */
+  static generalThreadOptions = portalHandler("Failed to load the discussion options", async (req, res) => {
+    const { teamId, userId } = staffContext(req);
+    const scope = await resolveDiscussionScope(db, teamId, userId);
+    assertDiscussionMember(scope);
+    const clientId = uuidParam(req, "clientId");
+    ok(res, await getGeneralThreadOptions(db, scope, clientId));
+  });
+
+  /** GET /portal/v2/discussion-targets?search=&client_id= - clients and projects the caller may start a discussion with. */
+  static discussionTargets = portalHandler("Failed to load the discussion targets", async (req, res) => {
+    const { teamId, userId } = staffContext(req);
+    const scope = await resolveDiscussionScope(db, teamId, userId);
+    assertDiscussionMember(scope);
+    ok(res, await getDiscussionTargets(db, scope, { search: asString(req.query.search), clientId: asString(req.query.client_id) }));
   });
 
   // ─── Audit log ────────────────────────────────────────────────────────────

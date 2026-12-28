@@ -948,7 +948,7 @@
     "noMessages": "Nessun messaggio ancora",
     "none": "Nessuna discussione ancora",
     "noneInProject": "Nessuna discussione ancora in questo progetto",
-    "pageSubtitle": "Conversazioni da tutti i tuoi progetti.",
+    "pageSubtitle": "Conversazioni generali e di progetto.",
     "postFailed": "Non è stato possibile pubblicare il tuo commento. Per favore riprova.",
     "posted": "Commento pubblicato. La tua squadra viene informata.",
     "project": "Progetto",
@@ -970,6 +970,7 @@
     "all": "Tutto",
     "allTypes": "Tutti i tipi",
     "type": {
+      "client": "Generale",
       "project": "Progetto",
       "task": "Compito",
       "file": "Archivio",
@@ -1017,7 +1018,13 @@
     "uploadsOff": "I caricamenti sono disattivati per questo progetto.",
     "aboutFile": "File: {{name}}",
     "aboutApproval": "Omologazione: {{name}}",
-    "projectPlaceholder": "Scegli un progetto..."
+    "projectPlaceholder": "Scegli un progetto...",
+    "generalTitle": "Conversazione generale",
+    "generalDescription": "Per tutto ciò che non riguarda un singolo progetto. Chiunque nella tua azienda con accesso al portale può leggerla.",
+    "audienceGeneral": "Visibile al tuo team e a chiunque nella tua azienda abbia accesso al portale",
+    "audienceGeneralMentioned": "Visibile al tuo team e a chiunque nella tua azienda abbia accesso al portale. Anche {{names}} riceverà una notifica.",
+    "audienceGeneralClientOnly": "Solo i colleghi della tua azienda (Membri e Amministratori) possono vedere questo. Il tuo team non può.",
+    "sentGeneralClientOnly": "Messaggio inviato. Solo i colleghi della tua azienda possono vederlo."
   },
   "due": {
     "inDays": "Scadenza tra {{count}} giorni",

@@ -97,6 +97,9 @@ export const NeedsYourDecision = ({ dashboard }: NeedsYourDecisionProps) => {
     if (item.kind === 'invoice') {
       return t('home.invoiceBalanceSubtitle', { defaultValue: 'Unpaid invoices balance' });
     }
+    if (item.kind === 'message' && !item.subtitle) {
+      return t('discussions.generalTitle', { defaultValue: 'General conversation' });
+    }
     if (item.kind === 'approval' && !item.isTheirDecision) {
       return item.approverName
         ? t('home.waitingForApprover', {

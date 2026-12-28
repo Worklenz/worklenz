@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useGetOrganizationChatsQuery } from '@/api/client-portal/client-portal-api';
+import { useGetThreadsQuery } from '@/api/client-portal/portal-workflow-api';
 import { projectCommentsApiService } from '@/api/projects/comments/project-comments.api.service';
 import {
   IInboxProjectConversation,
   INewProjectCommentSocketPayload,
   IProjectCommentDeletedSocketPayload,
 } from '@/types/home/inbox.types';
+import type { Thread } from '@/types/client-portal/v2';
 import type { TempChatsType } from '@/pages/client-portal/chats/chat-types';
 import { useSocket } from '@/socket/socketContext';
 import { SocketEvents } from '@/shared/socket-events';
@@ -14,9 +16,20 @@ import { useAppSelector } from '@/hooks/useAppSelector';
 import { decodeHtmlEntities } from '@/utils/html-entities';
 
 export type InboxCategory = 'project' | 'client';
+export type InboxClientKind = 'discussion' | 'legacy_chat';
 
 export type InboxConversation = TempChatsType & {
   category: InboxCategory;
+  /** Distinguishes v2 client discussions from read-only legacy client chats. */
+  clientKind?: InboxClientKind;
+  threadId?: string;
+  refNo?: string;
+  clientName?: string;
+  projectName?: string | null;
+  topicLabel?: string;
+  isGeneralThread?: boolean;
+  lastIsInternal?: boolean;
+  lastAttachmentCount?: number;
   colorCode?: string;
   lastCommentId?: string;
   authorName?: string;
@@ -34,11 +47,16 @@ const loadPinnedIds = (userId?: string): string[] => {
   }
 };
 
-const stripHtml = (html: string) => {
-  const div = document.createElement('div');
-  div.innerHTML = html;
-  return (div.textContent || div.innerText || '').replace(/\s+/g, ' ').trim();
+const toPlainText = (html: string) => {
+  if (!html) return '';
+  if (typeof DOMParser !== 'undefined') {
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    return (doc.body.textContent || '').replace(/\s+/g, ' ').trim();
+  }
+  return html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 };
+
+export const toThreadConversationId = (threadId: string) => `thread:${threadId}`;
 
 const toProjectConversation = (row: IInboxProjectConversation): InboxConversation => ({
   id: row.id,
@@ -55,7 +73,43 @@ const toProjectConversation = (row: IInboxProjectConversation): InboxConversatio
   authorName: row.author_name,
 });
 
-export const useInboxConversations = () => {
+const toDiscussionConversation = (thread: Thread): InboxConversation => {
+  const isGeneral = thread.context.type === 'client';
+  const clientName = decodeHtmlEntities(thread.organization_name);
+  const projectName = thread.project_name ? decodeHtmlEntities(thread.project_name) : null;
+  const topicLabel = isGeneral ? '' : decodeHtmlEntities(thread.context.label);
+
+  return {
+    id: toThreadConversationId(thread.id),
+    category: 'client',
+    clientKind: 'discussion',
+    threadId: thread.id,
+    refNo: thread.ref_no,
+    clientId: thread.organization_id,
+    clientName,
+    projectName,
+    topicLabel,
+    isGeneralThread: isGeneral,
+    name: clientName,
+    chats_data: [],
+    status: thread.unread ? 'unread' : 'read',
+    lastMessage: toPlainText(thread.last_message?.text || ''),
+    lastMessageTime: thread.last_message?.at || '',
+    lastIsInternal: thread.last_message?.visibility === 'internal',
+    lastAttachmentCount: thread.last_message?.attachment_count || 0,
+    unreadCount: thread.unread ? 1 : 0,
+    participants: [],
+  };
+};
+
+interface UseInboxConversationsOptions {
+  /** Skip client portal queries when the team does not have the Business plan feature. */
+  hasClientAccess?: boolean;
+}
+
+export const useInboxConversations = ({
+  hasClientAccess = true,
+}: UseInboxConversationsOptions = {}) => {
   const currentSession = useAuthService().getCurrentSession();
   const userId = currentSession?.id;
   const { socket } = useSocket();
@@ -76,9 +130,19 @@ export const useInboxConversations = () => {
   const draftIdsRef = useRef<Set<string>>(new Set());
 
   const {
+    data: threadsData,
+    isLoading: isLoadingThreads,
+    isError: threadsError,
+    refetch: refetchThreads,
+  } = useGetThreadsQuery({ page: 1, limit: 100 }, { skip: !hasClientAccess });
+
+  const {
     data: apiChatsData,
     isLoading: isLoadingChats,
-  } = useGetOrganizationChatsQuery({}, { refetchOnMountOrArgChange: true });
+  } = useGetOrganizationChatsQuery(
+    {},
+    { refetchOnMountOrArgChange: true, skip: !hasClientAccess }
+  );
 
   const fetchProjectConversations = useCallback(async () => {
     try {
@@ -199,7 +263,7 @@ export const useInboxConversations = () => {
         c.id === openId
           ? {
               ...c,
-              lastMessage: stripHtml(last.content || '') || c.lastMessage,
+              lastMessage: toPlainText(last.content || '') || c.lastMessage,
               lastMessageTime: last.created_at || c.lastMessageTime,
               lastCommentId: last.id || c.lastCommentId,
               authorName: last.created_by || c.authorName,
@@ -209,7 +273,13 @@ export const useInboxConversations = () => {
     );
   }, [updatesList]);
 
-  const clientConversations = useMemo<InboxConversation[]>(() => {
+  const clientDiscussionRows = useMemo<InboxConversation[]>(() => {
+    if (!hasClientAccess) return [];
+    return (threadsData?.body?.items ?? []).map(toDiscussionConversation);
+  }, [hasClientAccess, threadsData]);
+
+  const legacyClientRows = useMemo<InboxConversation[]>(() => {
+    if (!hasClientAccess) return [];
     let chatsArray: any[] = [];
     if (Array.isArray(apiChatsData)) {
       chatsArray = apiChatsData;
@@ -232,19 +302,21 @@ export const useInboxConversations = () => {
       return {
         id: chat.id || '',
         category: 'client' as const,
+        clientKind: 'legacy_chat' as const,
         name:
           decodeHtmlEntities(chat.clientName || chat.title || chat.participants?.join(', ')) ||
           'Unknown',
         chats_data: [],
-        status: (chat.unreadCount > 0 ? 'unread' : 'read') as 'read' | 'unread',
+        // Legacy chats are read-only history; their old unread count no longer adds to Inbox badges.
+        status: 'read' as const,
         lastMessage: chat.lastMessage || '',
         lastMessageTime: chat.lastMessageTime || chat.lastMessageAt || '',
-        unreadCount: chat.unreadCount || 0,
+        unreadCount: 0,
         participants: chat.participants || [],
         clientId: clientId || chat.clientId,
       };
     });
-  }, [apiChatsData]);
+  }, [hasClientAccess, apiChatsData]);
 
   const sortAndFilter = useCallback(
     (list: InboxConversation[]) => {
@@ -253,7 +325,12 @@ export const useInboxConversations = () => {
         ? list.filter(
             c =>
               (c.name || '').toLowerCase().includes(q) ||
-              (c.lastMessage || '').toLowerCase().includes(q)
+              (c.clientName || '').toLowerCase().includes(q) ||
+              (c.projectName || '').toLowerCase().includes(q) ||
+              (c.topicLabel || '').toLowerCase().includes(q) ||
+              (c.refNo || '').toLowerCase().includes(q) ||
+              (c.lastMessage || '').toLowerCase().includes(q) ||
+              (c.isGeneralThread && 'general conversation'.includes(q))
           )
         : list;
       return [...filtered].sort((a, b) => {
@@ -272,22 +349,27 @@ export const useInboxConversations = () => {
     () => sortAndFilter(projectRows),
     [projectRows, sortAndFilter]
   );
-  const filteredClientConversations = useMemo(
-    () => sortAndFilter(clientConversations),
-    [clientConversations, sortAndFilter]
+  const clientConversations = useMemo(
+    () => sortAndFilter(clientDiscussionRows),
+    [clientDiscussionRows, sortAndFilter]
+  );
+  const legacyClientConversations = useMemo(
+    () => sortAndFilter(legacyClientRows),
+    [legacyClientRows, sortAndFilter]
   );
   const allConversations = useMemo(
-    () => sortAndFilter([...projectRows, ...clientConversations]),
-    [projectRows, clientConversations, sortAndFilter]
+    () => sortAndFilter([...projectRows, ...clientDiscussionRows]),
+    [projectRows, clientDiscussionRows, sortAndFilter]
   );
 
   const projectBadge = useMemo(
     () => projectRows.reduce((sum, c) => sum + (c.unreadCount || 0), 0),
     [projectRows]
   );
+  // Badge = unread discussions only. Legacy client chats do not contribute.
   const clientBadge = useMemo(
-    () => clientConversations.reduce((sum, c) => sum + (c.unreadCount || 0), 0),
-    [clientConversations]
+    () => clientDiscussionRows.filter(c => (c.unreadCount || 0) > 0).length,
+    [clientDiscussionRows]
   );
 
   const selectConversation = useCallback(
@@ -331,16 +413,22 @@ export const useInboxConversations = () => {
 
   return {
     projectConversations,
-    clientConversations: filteredClientConversations,
+    clientConversations,
+    legacyClientConversations,
     allConversations,
     projectBadge,
     clientBadge,
-    loading: loadingProjects || isLoadingChats,
+    loading: loadingProjects || (hasClientAccess && (isLoadingThreads || isLoadingChats)),
+    projectsLoading: loadingProjects,
+    clientsLoading: hasClientAccess && (isLoadingThreads || isLoadingChats),
+    threadsError: hasClientAccess && threadsError,
+    refetchThreads,
     search,
     setSearch,
     pinnedIds,
     togglePin,
     selectedId,
+    setSelectedId,
     selectConversation,
     openProjectConversation,
     markRead,

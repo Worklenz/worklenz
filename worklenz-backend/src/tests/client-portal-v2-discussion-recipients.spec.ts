@@ -15,6 +15,7 @@ jest.mock("../services/client-portal-v2/notify.service", () => ({
 }));
 
 import db from "../config/db";
+import { systemDiscussionScope } from "../services/client-portal-v2/discussion-access";
 import { postStaffMessage, startThread } from "../services/client-portal-v2/discussions.service";
 import { notifyClientUsers, notifyMentionedMembers } from "../services/client-portal-v2/notify.service";
 import { createQueryResult } from "./utils/db-mock";
@@ -25,6 +26,7 @@ const mockedNotify = notifyClientUsers as jest.Mock;
 const mockedNotifyMembers = notifyMentionedMembers as jest.Mock;
 
 const TEAM = "team-1";
+const ADMIN_SCOPE = systemDiscussionScope(TEAM, "user-1");
 const actor = { side: "internal" as const, name: "Kasun F.", userId: "user-1" };
 
 // Client users on the project. "gone" is deactivated or has no access, so the contact lookup never returns it.
@@ -70,7 +72,7 @@ const baseStub = (sql: string, params: unknown[]) => {
 };
 
 const post = (body: Record<string, unknown>) =>
-  postStaffMessage({ teamId: TEAM, userId: "user-1", actor, threadId: "thread-1", body: { visibility: "client", text: "Hello", ...body } });
+  postStaffMessage({ scope: ADMIN_SCOPE, actor, threadId: "thread-1", body: { visibility: "client", text: "Hello", ...body } });
 
 beforeEach(() => {
   mockedQuery.mockReset();
@@ -149,8 +151,7 @@ describe("mentioning project members in an internal comment", () => {
     MEMBERS.push({ id: AUTHOR, name: "Kasun F." });
     try {
       await postStaffMessage({
-        teamId: TEAM,
-        userId: AUTHOR,
+        scope: systemDiscussionScope(TEAM, AUTHOR),
         actor,
         threadId: "thread-1",
         body: { visibility: "internal", text: "Note to self", mention_user_ids: [AUTHOR] },
@@ -186,13 +187,13 @@ describe("starting a discussion with chosen recipients", () => {
   const projectRow = { id: "project-1", client_id: "client-1", name: "Website" };
   const start = (notify?: string[], organizationId?: string) =>
     startThread({
-      teamId: TEAM,
-      userId: "user-1",
+      scope: ADMIN_SCOPE,
       actor,
       body: { project_id: "project-1", context: { type: "project", ref_id: null }, message: "Kick-off", notify_contact_ids: notify, organization_id: organizationId },
     });
 
   const startStub = (sql: string, params: unknown[]) => {
+    if (/client_contact_project_access/.test(sql)) return baseStub(sql, params);
     if (/portal_enabled/.test(sql)) return [{ portal_enabled: true }];
     if (/INSERT INTO client_portal_threads/.test(sql)) return [{ id: "thread-1" }];
     if (/FROM projects/.test(sql) && !/client_portal_threads/.test(sql)) return [projectRow];

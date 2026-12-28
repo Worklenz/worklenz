@@ -1,4 +1,7 @@
+import { systemDiscussionScope } from "../services/client-portal-v2/discussion-access";
 import { lockThreadForPosting, openThread } from "../services/client-portal-v2/discussions.service";
+
+const ADMIN_SCOPE = systemDiscussionScope("team-1", "user-1");
 
 const READ = /INSERT INTO client_portal_thread_reads/;
 const row = { id: "th-1", context_type: "project", unread: true, created_at: "2026-01-01T00:00:00Z" };
@@ -15,7 +18,7 @@ const stub = (threadRows: unknown[], options: { failMessages?: boolean; stillUnr
 describe("opening a discussion", () => {
   it("marks it read after loading, up to the messages that were loaded", async () => {
     const query = stub([row]);
-    const thread = await openThread({ query } as never, "team-1", "user-1", "th-1");
+    const thread = await openThread({ query } as never, ADMIN_SCOPE, "th-1");
     expect(thread.unread).toBe(false);
     const [sql, values] = query.mock.calls[query.mock.calls.length - 1];
     expect(sql).toMatch(READ);
@@ -25,15 +28,15 @@ describe("opening a discussion", () => {
 
   it("reports it unread when a client message arrived after loading", async () => {
     const query = stub([row], { stillUnread: true });
-    const thread = await openThread({ query } as never, "team-1", "user-1", "th-1");
+    const thread = await openThread({ query } as never, ADMIN_SCOPE, "th-1");
     expect(thread.unread).toBe(true);
   });
 
   it("stays unread when it cannot be loaded or does not exist", async () => {
     const failing = stub([row], { failMessages: true });
-    await expect(openThread({ query: failing } as never, "team-1", "user-1", "th-1")).rejects.toThrow("database unavailable");
+    await expect(openThread({ query: failing } as never, ADMIN_SCOPE, "th-1")).rejects.toThrow("database unavailable");
     const missing = stub([]);
-    await expect(openThread({ query: missing } as never, "team-1", "user-1", "th-1")).rejects.toMatchObject({ status: 404 });
+    await expect(openThread({ query: missing } as never, ADMIN_SCOPE, "th-1")).rejects.toMatchObject({ status: 404 });
     for (const query of [failing, missing]) {
       expect(query.mock.calls.some(([sql]) => READ.test(sql))).toBe(false);
     }

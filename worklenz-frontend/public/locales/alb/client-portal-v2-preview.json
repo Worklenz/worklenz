@@ -153,7 +153,8 @@
     "invoiceEyebrow": "FATURA",
     "hiGreeting": "Përshëndetje {{name}}",
     "percentDone": "{{percent}}% e përfunduar",
-    "openItemsCount": "{{count}} të hapura"
+    "openItemsCount": "{{count}} të hapura",
+    "messageEyebrowGeneral": "MESAZH"
   },
   "description": "Një pamje paraprake vetëm për lexim të asaj që sheh një përdorues i klientit, e ndërtuar nga të njëjtat rregulla të dukshmërisë që zbaton portali.",
   "discussions": {
@@ -180,12 +181,14 @@
       "changeRequest": "Kërkesa për ndryshim",
       "file": "Skedari",
       "project": "Projekti",
-      "task": "Detyrë"
+      "task": "Detyrë",
+      "client": "Bisedë e përgjithshme"
     },
     "typeFilter": "Filtro sipas llojit",
     "unread": "Të palexuara",
     "messagesTitle": "Mesazhe",
-    "backMessages": "← Mesazhe"
+    "backMessages": "← Mesazhe",
+    "generalConversation": "Bisedë e përgjithshme"
   },
   "due": {
     "inDays": "Afati për {{count}} ditë",

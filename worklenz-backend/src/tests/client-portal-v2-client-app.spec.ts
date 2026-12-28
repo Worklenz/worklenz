@@ -187,10 +187,10 @@ describe("email notification preferences", () => {
 describe("client notifications", () => {
   const row = { id: "n1", type: "approval", reference_id: "ap1", title: "Approval requested", message: "AP-1", created_at: "2026-06-01T10:00:00Z", project_id: "project-1", is_read: false };
 
-  it("returns nothing for a person with no projects, without querying notifications", async () => {
+  it("still queries notifications for a person with no projects (for General discussions)", async () => {
     stubDb([]);
     expect(await listClientNotifications(db as any, subject())).toEqual({ items: [], unread_count: 0 });
-    expect(dbSql().some(sql => /FROM client_portal_notifications/.test(sql))).toBe(false);
+    expect(dbSql().some(sql => /FROM client_portal_notifications/.test(sql))).toBe(true);
   });
 
   it("scopes every read by organization, project access, named recipients and the item's own visibility", async () => {
@@ -381,7 +381,7 @@ describe("discussion threads", () => {
   });
   const handlers = (threads = [thread()]): Handler[] => [
     PROJECT_ROW,
-    [/FROM client_portal_threads th\s+JOIN projects p/, createQueryResult(threads)],
+    [/FROM client_portal_threads th\s+LEFT JOIN projects p/, createQueryResult(threads)],
     [/FROM client_portal_thread_messages m/, createQueryResult([
       { id: "m1", thread_id: "th1", author_name: "Kasun F.", author_side: "internal", body: "<p>Hello <strong>@Alex Chen</strong></p>", created_at: "t1", mine: false, attachments: [], mention_names: ["Alex Chen"] },
       { id: "m2", thread_id: "th1", author_name: "Alex Chen", author_side: "client", body: "a < b & c", created_at: "t2", mine: true, attachments: [], mention_names: [] },
@@ -393,7 +393,7 @@ describe("discussion threads", () => {
     const [first] = await listClientThreads(subject());
     expect(first.unread).toBe(true);
     expect(first.context).toEqual({ type: "task", label: "Task: Landing page copy", ref_id: "task-1" });
-    const sql = dbSql().find(query => /FROM client_portal_threads th\s+JOIN projects p/.test(query))!;
+    const sql = dbSql().find(query => /FROM client_portal_threads th\s+LEFT JOIN projects p/.test(query))!;
     expect(sql).toMatch(/client_portal_thread_client_reads/);
     expect(sql).toMatch(/um\.visibility IN \('client', 'client_only'\)/);
     expect(sql).toMatch(/author_contact_id IS DISTINCT FROM/);

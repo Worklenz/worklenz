@@ -39,7 +39,11 @@
     "sent": "Reply sent.",
     "sentNotified": "Reply sent. {{names}} notified.",
     "tooLong": "A message can be at most {{max}} characters.",
-    "underline": "Underline"
+    "underline": "Underline",
+    "audienceClientGeneralMany": "Everyone with portal access at this client can read this.",
+    "audienceMentionedGeneral": "Everyone with portal access at this client can read this. Only {{names}} will be notified.",
+    "audienceNoneGeneral": "Visible to your team. No active portal users at this client.",
+    "generalNoAttachments": "Files can only be attached to project discussions."
   },
   "list": {
     "all": "All",
@@ -59,7 +63,8 @@
       "change_request": "Change request",
       "file": "File",
       "project": "Project",
-      "task": "Task"
+      "task": "Task",
+      "client": "General conversation"
     },
     "typeFilter": "Filter by type",
     "unread": "Unread",
@@ -86,7 +91,20 @@
     "startedNotified": "Discussion started. {{names}} notified.",
     "task": "Task: {{label}}",
     "thisProject": "This project",
-    "title": "New client-visible discussion"
+    "title": "New client-visible discussion",
+    "generalAudience": "Everyone with portal access at this client can read this.",
+    "generalAudienceNames": "Everyone with portal access at this client can read this ({{names}}).",
+    "generalConversation": "General conversation",
+    "generalNoAttachments": "Files can only be attached to project discussions.",
+    "noClientUsersGeneral": "No active portal users at this client.",
+    "noTargets": "You do not have any clients or portal projects you can start a discussion with.",
+    "noTargetsShort": "No matching clients or projects.",
+    "notifyHintGeneral": "Everyone with portal access at this client can read this. Only the people you choose here are notified.",
+    "notifyPlaceholderGeneral": "Everyone with portal access",
+    "startedGeneral": "Discussion started. Everyone with portal access at this client is notified.",
+    "targetPlaceholder": "Choose General conversation or a project…",
+    "targetsLoadFailed": "Could not load available clients and projects.",
+    "where": "Project"
   },
   "page": {
     "description": "Client conversations attached to the project, task, file or approval they are about. Internal comments live beside them and are never sent to the portal.",
@@ -107,7 +125,7 @@
     "internalTag": "Internal",
     "loadFailed": "Could not load this discussion",
     "messagesLabel": "Messages",
-    "notFound": "Discussion not found",
+    "notFound": "Discussion not available",
     "onlyTeamSees": "only your team sees this",
     "pick": "Select a discussion, or start a new one.",
     "addReaction": "Add reaction",
@@ -115,7 +133,9 @@
     "reactedTooltip": "Click to remove your reaction",
     "notReactedTooltip": "Click to react with {{emoji}}",
     "reactFailed": "Could not update reaction.",
-    "team": "Team"
+    "team": "Team",
+    "generalLabel": "General conversation",
+    "notFoundDescription": "This discussion does not exist or you no longer have access to it."
   },
   "retry": "Retry",
   "rowsPerPage": "Rows per page:"

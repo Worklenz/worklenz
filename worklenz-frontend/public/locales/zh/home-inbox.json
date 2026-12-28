@@ -34,5 +34,12 @@
   "clientChatLockedBody": "直接在收件箱中与客户聊天仅在 Business 方案中可用。",
   "upgradeNow": "立即升级",
   "today": "今天",
-  "edited": "(已编辑)"
+  "edited": "(已编辑)",
+  "unread": "未读",
+  "generalConversation": "常规对话",
+  "attachmentsPreview": "{{count}} 个附件",
+  "internalPreview": "内部评论",
+  "olderChats": "历史聊天",
+  "discussionsLoadFailed": "无法加载客户讨论。",
+  "retry": "重试"
 }

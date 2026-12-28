@@ -153,7 +153,8 @@
     "invoiceEyebrow": "FAKTURY",
     "hiGreeting": "Cześć {{name}}",
     "percentDone": "{{percent}}% ukończono",
-    "openItemsCount": "{{count}} otwarte"
+    "openItemsCount": "{{count}} otwarte",
+    "messageEyebrowGeneral": "WIADOMOŚĆ"
   },
   "description": "Podgląd tylko do odczytu tego, co widzi jeden użytkownik klienta, zbudowany na podstawie tych samych reguł widoczności, które wymusza portal.",
   "discussions": {
@@ -180,12 +181,14 @@
       "changeRequest": "Zmień żądanie",
       "file": "Plik",
       "project": "Projekt",
-      "task": "Zadanie"
+      "task": "Zadanie",
+      "client": "Rozmowa ogólna"
     },
     "typeFilter": "Filtruj według typu",
     "unread": "Nieprzeczytane",
     "messagesTitle": "Wiadomości",
-    "backMessages": "← Wiadomości"
+    "backMessages": "← Wiadomości",
+    "generalConversation": "Rozmowa ogólna"
   },
   "due": {
     "inDays": "Termin za {{count}} dni",

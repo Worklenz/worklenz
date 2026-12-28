@@ -5,6 +5,7 @@ import { useMessage } from '@/hooks/useMessage';
 import {
   useGetApprovalsQuery,
   useGetFilesQuery,
+  useGetGeneralMentionOptionsQuery,
   useGetProjectsV2Query,
   useGetTasksQuery,
   usePostCommentMutation,
@@ -18,6 +19,7 @@ import { useMessageAttachments } from './useMessageAttachments';
 
 const MAX_MESSAGE_LENGTH = 4000;
 const GENERAL = 'project:';
+const GENERAL_CONVERSATION_CHOICE = '__general__';
 const EMPTY_DRAFT: RichTextChange = { html: '', text: '', mentionIds: [] };
 
 interface NewDiscussionModalProps {
@@ -43,9 +45,10 @@ export const NewDiscussionModal = ({ open, project, uploadBlockedReason, onClose
   const [context, setContext] = useState(GENERAL);
   const [draft, setDraft] = useState<RichTextChange>(EMPTY_DRAFT);
 
-  const effectiveProjectId = project?.id ?? projectId;
-  const chosenProject = project ?? projects?.find(item => item.id === effectiveProjectId);
-  const canAttach = uploadBlockedReason === null && chosenProject?.allow_uploads === true;
+  const isGeneralChoice = !project && projectId === GENERAL_CONVERSATION_CHOICE;
+  const effectiveProjectId = project?.id ?? (isGeneralChoice ? '' : projectId);
+  const chosenProject = project ?? (isGeneralChoice ? undefined : projects?.find(item => item.id === effectiveProjectId));
+  const canAttach = !isGeneralChoice && uploadBlockedReason === null && chosenProject?.allow_uploads === true;
   const attachBlockedReason =
     uploadBlockedReason ??
     (chosenProject && !chosenProject.allow_uploads
@@ -55,15 +58,17 @@ export const NewDiscussionModal = ({ open, project, uploadBlockedReason, onClose
 
   const { data: tasks } = useGetTasksQuery(effectiveProjectId, { skip: !open || !effectiveProjectId });
   const { data: files } = useGetFilesQuery(effectiveProjectId, { skip: !open || !effectiveProjectId });
-  const { data: approvals } = useGetApprovalsQuery(undefined, { skip: !open });
+  const { data: approvals } = useGetApprovalsQuery(undefined, { skip: !open || isGeneralChoice });
+  const { data: generalPeople = [] } = useGetGeneralMentionOptionsQuery(undefined, { skip: !open || !isGeneralChoice });
 
   const hasText = draft.text.trim().length > 0;
-  const canSend = (hasText || attachments.fileIds.length > 0) && !attachments.isUploading;
+  const canSend = (hasText || (!isGeneralChoice && attachments.fileIds.length > 0)) && !attachments.isUploading;
   const isTooLong = draft.text.length > MAX_MESSAGE_LENGTH;
+  const hasTarget = isGeneralChoice || Boolean(effectiveProjectId);
 
   useEffect(() => {
     if (open) {
-      setProjectId(project?.id ?? projects?.[0]?.id ?? '');
+      setProjectId(project?.id ?? (projects ? (projects[0]?.id ?? GENERAL_CONVERSATION_CHOICE) : ''));
       setContext(GENERAL);
       setDraft(EMPTY_DRAFT);
       attachments.reset();
@@ -72,9 +77,11 @@ export const NewDiscussionModal = ({ open, project, uploadBlockedReason, onClose
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, project?.id]);
 
-  // Once the projects load, an unset choice falls to the first one.
+  // Once the projects load, an unset choice falls to the first project, or General when there are none.
   useEffect(() => {
-    if (open && !project && !projectId && projects?.[0]) setProjectId(projects[0].id);
+    if (open && !project && !projectId && projects) {
+      setProjectId(projects[0]?.id ?? GENERAL_CONVERSATION_CHOICE);
+    }
   }, [open, project, projectId, projects]);
 
   const aboutOptions = useMemo(
@@ -98,16 +105,36 @@ export const NewDiscussionModal = ({ open, project, uploadBlockedReason, onClose
     [tasks, files, approvals, effectiveProjectId, t]
   );
 
+  const destinationOptions = useMemo(
+    () => [
+      { value: GENERAL_CONVERSATION_CHOICE, label: t('discussions.generalTitle', { defaultValue: 'General conversation' }) },
+      ...(projects ?? []).map(item => ({ value: item.id, label: decodeHtmlEntities(item.name) })),
+    ],
+    [projects, t]
+  );
+
   const create = async () => {
-    if (!canSend || isTooLong || !effectiveProjectId || isLoading) return;
-    const [type, refId] = context.split(':') as [ThreadContextType, string];
+    if (!canSend || isTooLong || !hasTarget || isLoading) return;
     try {
-      const result = await postComment({
-        project_id: effectiveProjectId,
-        context: type === 'project' ? { type } : { type, ref_id: refId },
-        text: draft.html,
-        ...(attachments.fileIds.length > 0 ? { attachment_file_ids: attachments.fileIds } : {}),
-      }).unwrap();
+      let result: { thread_id: string };
+      if (isGeneralChoice) {
+        const mentionedIds = generalPeople
+          .filter(person => draft.mentionIds.includes(person.id))
+          .map(person => person.id);
+        result = await postComment({
+          context: { type: 'client', ref_id: null },
+          text: draft.html,
+          ...(mentionedIds.length > 0 ? { mention_ids: mentionedIds } : {}),
+        }).unwrap();
+      } else {
+        const [type, refId] = context.split(':') as [ThreadContextType, string];
+        result = await postComment({
+          project_id: effectiveProjectId,
+          context: type === 'project' ? { type } : { type, ref_id: refId },
+          text: draft.html,
+          ...(attachments.fileIds.length > 0 ? { attachment_file_ids: attachments.fileIds } : {}),
+        }).unwrap();
+      }
       void message.success(t('discussions.started', { defaultValue: 'Discussion started. Your team is notified.' }));
       onCreated(result.thread_id);
       onClose();
@@ -132,7 +159,7 @@ export const NewDiscussionModal = ({ open, project, uploadBlockedReason, onClose
           key="start"
           type="primary"
           loading={isLoading}
-          disabled={!canSend || isTooLong || !effectiveProjectId}
+          disabled={!canSend || isTooLong || !hasTarget}
           onClick={() => void create()}
         >
           {t('discussions.start', { defaultValue: 'Start discussion' })}
@@ -144,7 +171,13 @@ export const NewDiscussionModal = ({ open, project, uploadBlockedReason, onClose
           <Form.Item
             label={t('discussions.project', { defaultValue: 'Project' })}
             required
-            extra={t('discussions.projectHint', { defaultValue: 'Everyone assigned to this project can see the discussion.' })}
+            extra={
+              isGeneralChoice
+                ? t('discussions.generalDescription', {
+                    defaultValue: 'For anything not about one project. Everyone from your company with portal access can read it.',
+                  })
+                : t('discussions.projectHint', { defaultValue: 'Everyone assigned to this project can see the discussion.' })
+            }
           >
             <Select<string>
               showSearch
@@ -157,19 +190,21 @@ export const NewDiscussionModal = ({ open, project, uploadBlockedReason, onClose
                 setContext(GENERAL);
               }}
               placeholder={t('discussions.projectPlaceholder', { defaultValue: 'Choose a project…' })}
-              options={(projects ?? []).map(item => ({ value: item.id, label: decodeHtmlEntities(item.name) }))}
+              options={destinationOptions}
             />
           </Form.Item>
         )}
-        <Form.Item label={t('discussions.about', { defaultValue: 'About' })}>
-          <Select<string>
-            value={context}
-            aria-label={t('discussions.about', { defaultValue: 'About' })}
-            onChange={setContext}
-            disabled={!effectiveProjectId}
-            options={aboutOptions}
-          />
-        </Form.Item>
+        {!isGeneralChoice && (
+          <Form.Item label={t('discussions.about', { defaultValue: 'About' })}>
+            <Select<string>
+              value={context}
+              aria-label={t('discussions.about', { defaultValue: 'About' })}
+              onChange={setContext}
+              disabled={!effectiveProjectId}
+              options={aboutOptions}
+            />
+          </Form.Item>
+        )}
         <Form.Item
           label={t('discussions.message', { defaultValue: 'Message' })}
           required
@@ -183,18 +218,23 @@ export const NewDiscussionModal = ({ open, project, uploadBlockedReason, onClose
           <RichTextEditor
             value={draft.html}
             onChange={setDraft}
+            mentionOptions={isGeneralChoice ? generalPeople : undefined}
             placeholder={t('discussions.messagePlaceholder', { defaultValue: 'Write your message…' })}
             ariaLabel={t('discussions.message', { defaultValue: 'Message' })}
             minHeight={72}
           />
-          <div style={{ marginTop: 6 }}>
-            <AttachButton
-              controller={attachments}
-              disabled={!effectiveProjectId || isLoading || attachBlockedReason !== null}
-              disabledReason={attachBlockedReason ?? undefined}
-            />
-          </div>
-          <AttachmentChips controller={attachments} />
+          {!isGeneralChoice && (
+            <>
+              <div style={{ marginTop: 6 }}>
+                <AttachButton
+                  controller={attachments}
+                  disabled={!effectiveProjectId || isLoading || attachBlockedReason !== null}
+                  disabledReason={attachBlockedReason ?? undefined}
+                />
+              </div>
+              <AttachmentChips controller={attachments} />
+            </>
+          )}
         </Form.Item>
       </Form>
     </Modal>

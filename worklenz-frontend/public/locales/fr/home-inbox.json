@@ -34,5 +34,12 @@
   "clientChatLockedBody": "Discuter avec vos clients directement depuis la boîte de réception est disponible sur le plan Business.",
   "upgradeNow": "Mettre à niveau maintenant",
   "today": "Aujourd'hui",
-  "edited": "(modifié)"
+  "edited": "(modifié)",
+  "unread": "Non lu",
+  "generalConversation": "Conversation générale",
+  "attachmentsPreview": "{{count}} pièce(s) jointe(s)",
+  "internalPreview": "Commentaire interne",
+  "olderChats": "Anciennes discussions",
+  "discussionsLoadFailed": "Impossible de charger les discussions clients.",
+  "retry": "Réessayer"
 }

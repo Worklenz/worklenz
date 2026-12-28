@@ -544,7 +544,7 @@ export type ClientTargetDto =
   | { page: "milestone"; projectId: string; id: string }
   | { page: "task"; projectId: string; id: string }
   | { page: "file"; projectId: string; id: string }
-  | { page: "thread"; projectId: string; id: string };
+  | { page: "thread"; projectId: string | null; id: string };
 
 export interface ClientActivityDto {
   id: string;

@@ -20,9 +20,10 @@ export const linkTargetPath = (
     case 'project':
       return targetId ? `/projects/${encodeURIComponent(targetId)}` : '/dashboard';
     case 'thread':
-      return targetProjectId && targetId
+      if (!targetId) return '/dashboard';
+      return targetProjectId
         ? `/projects/${encodeURIComponent(targetProjectId)}/discussions?thread=${encodeURIComponent(targetId)}`
-        : '/dashboard';
+        : `/discussions?thread=${encodeURIComponent(targetId)}`;
     default:
       return '/dashboard';
   }
@@ -47,7 +48,9 @@ export const targetPath = (target: ClientTarget): string => {
     case 'file':
       return `/projects/${target.projectId}/files?file=${encodeURIComponent(target.id)}`;
     case 'thread':
-      return `/projects/${target.projectId}/discussions?thread=${encodeURIComponent(target.id)}`;
+      return target.projectId
+        ? `/projects/${encodeURIComponent(target.projectId)}/discussions?thread=${encodeURIComponent(target.id)}`
+        : `/discussions?thread=${encodeURIComponent(target.id)}`;
   }
 };
 

@@ -105,7 +105,8 @@
     "mentions_me": {
       "title": "提及我的",
       "empty": "没有人在讨论中提到你。",
-      "row": "{{project}} 中的 {{name}}"
+      "row": "{{project}} 中的 {{name}}",
+      "rowGeneral": "{{name}} 在常规对话中"
     },
     "approvals_by_status": {
       "title": "按状态批准",

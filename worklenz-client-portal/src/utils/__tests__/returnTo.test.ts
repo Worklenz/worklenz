@@ -74,6 +74,7 @@ describe('link targets', () => {
     expect(targetPath({ page: 'task', projectId: 'p1', id: 't1' })).toBe('/projects/p1/tasks?task=t1');
     expect(targetPath({ page: 'file', projectId: 'p1', id: 'f1' })).toBe('/projects/p1/files?file=f1');
     expect(targetPath({ page: 'thread', projectId: 'p1', id: 'th1' })).toBe('/projects/p1/discussions?thread=th1');
+    expect(targetPath({ page: 'thread', projectId: null, id: 'th-gen' })).toBe('/discussions?thread=th-gen');
   });
 
   it('opens Overview for an unknown project tab', () => {
@@ -88,7 +89,8 @@ describe('link targets', () => {
     expect(linkTargetPath('invoice', 'inv1')).toBe('/invoices/inv1');
     expect(linkTargetPath('project', 'p1')).toBe('/projects/p1');
     expect(linkTargetPath('thread', 'th1', 'p1')).toBe('/projects/p1/discussions?thread=th1');
-    expect(linkTargetPath('thread', 'th1', null)).toBe('/dashboard');
+    expect(linkTargetPath('thread', 'th1', null)).toBe('/discussions?thread=th1');
+    expect(linkTargetPath('thread', null, null)).toBe('/dashboard');
     expect(linkTargetPath(null, null, null)).toBe('/dashboard');
   });
 });

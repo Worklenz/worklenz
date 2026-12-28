@@ -153,7 +153,8 @@
     "invoiceEyebrow": "账单",
     "hiGreeting": "你好 {{name}}",
     "percentDone": "已完成 {{percent}}%",
-    "openItemsCount": "{{count}} 项待处理"
+    "openItemsCount": "{{count}} 项待处理",
+    "messageEyebrowGeneral": "消息"
   },
   "description": "一个客户端用户所看到内容的只读预览，根据门户强制执行的相同可见性规则构建。",
   "discussions": {
@@ -180,12 +181,14 @@
       "changeRequest": "变更请求",
       "file": "文件",
       "project": "项目",
-      "task": "任务"
+      "task": "任务",
+      "client": "常规对话"
     },
     "typeFilter": "按类型过滤",
     "unread": "未读",
     "messagesTitle": "消息",
-    "backMessages": "← 消息"
+    "backMessages": "← 消息",
+    "generalConversation": "常规对话"
   },
   "due": {
     "inDays": "{{count}} 天后到期",

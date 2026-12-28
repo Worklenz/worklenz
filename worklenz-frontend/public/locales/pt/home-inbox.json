@@ -34,5 +34,12 @@
   "clientChatLockedBody": "Conversar com seus clientes diretamente pela Caixa de entrada está disponível no plano Business.",
   "upgradeNow": "Fazer upgrade agora",
   "today": "Hoje",
-  "edited": "(editado)"
+  "edited": "(editado)",
+  "unread": "Não lida",
+  "generalConversation": "Conversa geral",
+  "attachmentsPreview": "{{count}} anexo(s)",
+  "internalPreview": "Comentário interno",
+  "olderChats": "Chats antigos",
+  "discussionsLoadFailed": "Não foi possível carregar as discussões com clientes.",
+  "retry": "Tentar novamente"
 }

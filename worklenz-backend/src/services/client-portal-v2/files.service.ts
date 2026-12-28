@@ -264,23 +264,34 @@ export async function confirmPortalFile(input: {
   fileId: string;
   uploader: Uploader;
   actor: AuditActor;
+  /** When true for a team upload, only the member who started the upload can confirm it. */
+  enforceUploaderOnly?: boolean;
 }): Promise<PortalFileView> {
-  const { teamId, projectId, fileId, uploader, actor } = input;
+  const { teamId, projectId, fileId, uploader, actor, enforceUploaderOnly } = input;
 
   // The pending row must belong to whoever confirms it: a client user can only confirm their own
-  // upload, and neither side can confirm the other's. The audit and notification branch below follows the
-  // stored side, not the caller's claim.
+  // upload, non-admin team members can only confirm their own upload, and neither side can confirm
+  // the other's. The audit and notification branch below follows the stored side, not the caller's claim.
   const pending = await db.query(
     uploader.side === "client"
       ? `SELECT id, name, type, project_id, team_id, created_at, portal_visibility, uploaded_by_side
            FROM project_files
           WHERE id = $1 AND project_id = $2 AND team_id = $3 AND status = 'pending'
             AND uploaded_by_side = 'client' AND uploaded_by_contact_id = $4`
-      : `SELECT id, name, type, project_id, team_id, created_at, portal_visibility, uploaded_by_side
-           FROM project_files
-          WHERE id = $1 AND project_id = $2 AND team_id = $3 AND status = 'pending'
-            AND uploaded_by_side = 'team'`,
-    uploader.side === "client" ? [fileId, projectId, teamId, uploader.contactId ?? null] : [fileId, projectId, teamId]
+      : enforceUploaderOnly
+        ? `SELECT id, name, type, project_id, team_id, created_at, portal_visibility, uploaded_by_side
+             FROM project_files
+            WHERE id = $1 AND project_id = $2 AND team_id = $3 AND status = 'pending'
+              AND uploaded_by_side = 'team' AND uploaded_by = $4`
+        : `SELECT id, name, type, project_id, team_id, created_at, portal_visibility, uploaded_by_side
+             FROM project_files
+            WHERE id = $1 AND project_id = $2 AND team_id = $3 AND status = 'pending'
+              AND uploaded_by_side = 'team'`,
+    uploader.side === "client"
+      ? [fileId, projectId, teamId, uploader.contactId ?? null]
+      : enforceUploaderOnly
+        ? [fileId, projectId, teamId, uploader.userId ?? null]
+        : [fileId, projectId, teamId]
   );
   const record = pending.rows[0];
   if (!record) throw notFound("Pending upload");

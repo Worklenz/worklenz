@@ -1,6 +1,11 @@
 import db from "../../../config/db";
 import { withTransaction } from "../../../services/client-contacts-service";
-import { PortalError, badRequest } from "../../../services/client-portal-v2/errors";
+import {
+  assertDiscussionMember,
+  canAccessProjectForDiscussions,
+  resolveDiscussionScope,
+} from "../../../services/client-portal-v2/discussion-access";
+import { PortalError, badRequest, notFound } from "../../../services/client-portal-v2/errors";
 import {
   confirmFileVersion,
   confirmPortalFile,
@@ -249,29 +254,45 @@ export default class PortalProjectsController {
 
   static presignFile = portalHandler("Failed to start the upload", async (req, res) => {
     const { teamId, userId, actor } = staffContext(req);
+    const projectId = uuidParam(req, "projectId");
+    const scope = await resolveDiscussionScope(db, teamId, userId);
+    assertDiscussionMember(scope);
+    if (!scope.isAdmin && !(await canAccessProjectForDiscussions(db, scope, projectId))) {
+      throw notFound("Project");
+    }
+    const rawBody = bodyOf(req);
+    // Non-admin project members may only upload message attachments, always starting Internal Only.
+    const body = scope.isAdmin ? rawBody : { ...rawBody, visibility: "internal" };
     ok(
       res,
       await presignPortalFile({
         teamId,
-        projectId: uuidParam(req, "projectId"),
+        projectId,
         uploader: { side: "team", userId, name: actor.name },
-        body: bodyOf(req),
+        body,
       })
     );
   });
 
   static confirmFile = portalHandler("Failed to finish the upload", async (req, res) => {
     const { teamId, userId, actor } = staffContext(req);
+    const projectId = uuidParam(req, "projectId");
+    const scope = await resolveDiscussionScope(db, teamId, userId);
+    assertDiscussionMember(scope);
+    if (!scope.isAdmin && !(await canAccessProjectForDiscussions(db, scope, projectId))) {
+      throw notFound("Project");
+    }
     const fileId = asString(bodyOf(req).file_id);
     if (!fileId) throw badRequest("file_id is required", "MISSING_FIELDS");
     ok(
       res,
       await confirmPortalFile({
         teamId,
-        projectId: uuidParam(req, "projectId"),
+        projectId,
         fileId,
         uploader: { side: "team", userId, name: actor.name },
         actor,
+        enforceUploaderOnly: !scope.isAdmin,
       })
     );
   });
