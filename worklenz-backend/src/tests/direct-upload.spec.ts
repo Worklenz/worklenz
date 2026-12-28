@@ -8,6 +8,21 @@ const MAX = 100;
 describe("direct uploads", () => {
   let root: string;
   let storage: typeof import("../shared/storage");
+  let locks: Set<string>;
+  // A connection that can take the lock of a file, like PostgreSQL: one at a time, until the transaction ends.
+  const connection = () => {
+    let held: string | null = null;
+    return {
+      release: jest.fn(),
+      query: async (sql: string, params?: string[]) => {
+        if (sql === "ROLLBACK" && held) locks.delete(held);
+        if (!params) return { rows: [] };
+        const locked = !locks.has(params[0]);
+        if (locked) locks.add((held = params[0]));
+        return { rows: [{ locked }] };
+      },
+    };
+  };
   const file = (key: string) => path.join(root, "storage", key);
   const put = (key: string, content: string) => {
     fs.mkdirSync(path.dirname(file(key)), { recursive: true });
@@ -24,12 +39,15 @@ describe("direct uploads", () => {
     jest.spyOn(process, "cwd").mockReturnValue(root);
     jest.resetModules();
     jest.doMock("../shared/constants", () => ({ ...jest.requireActual("../shared/constants"), STORAGE_PROVIDER: "local" }));
+    locks = new Set();
+    jest.doMock("../config/db", () => ({ __esModule: true, default: { pool: { connect: async () => connection() } } }));
     storage = require("../shared/storage");
   });
 
   afterEach(() => {
     jest.restoreAllMocks();
     jest.dontMock("../shared/constants");
+    jest.dontMock("../config/db");
     fs.rmSync(root, { recursive: true, force: true });
   });
 
@@ -52,6 +70,21 @@ describe("direct uploads", () => {
     expect(read(KEY)).toBe("report");
     await expect(storage.finishDirectUpload(KEY, MAX)).resolves.toBe(6);
     expect(read(KEY)).toBe("report");
+  });
+
+  it("lets one of two confirmations at the same time through", async () => {
+    put(storage.getPendingUploadKey(KEY), "report");
+    const results = await Promise.allSettled([storage.finishDirectUpload(KEY, MAX), storage.finishDirectUpload(KEY, MAX)]);
+    expect(results.map(result => result.status).sort()).toEqual(["fulfilled", "rejected"]);
+    expect(read(KEY)).toBe("report");
+    // The lock is gone again.
+    await expect(storage.finishDirectUpload(KEY, MAX)).resolves.toBe(6);
+  });
+
+  it("removes a file that is too large at its final place", async () => {
+    put(KEY, "x".repeat(MAX + 1));
+    await expect(storage.finishDirectUpload(KEY, MAX)).resolves.toBe(MAX + 1);
+    expect(read(KEY)).toBeNull();
   });
 
   it("says when nothing was uploaded", async () => {

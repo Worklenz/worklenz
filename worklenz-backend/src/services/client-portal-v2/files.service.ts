@@ -12,7 +12,6 @@ import {
 import {
   createPendingUploadUrl,
   createPresignedUrlWithClient,
-  deleteObject,
   getKey,
   finishDirectUpload,
   getProjectFileStorageKey,
@@ -309,8 +308,7 @@ export async function confirmPortalFile(input: {
     throw new PortalError(422, "File not found in storage. The upload may have failed. Please try again.", "UPLOAD_MISSING");
   }
   if (actualSize > MAX_PRESIGN_FILE_SIZE_BYTES) {
-    void deleteObject(storageKey);
-    await db.query(`DELETE FROM project_files WHERE id = $1`, [fileId]);
+    await db.query(`DELETE FROM project_files WHERE id = $1 AND status = 'pending'`, [fileId]);
     throw badRequest("Max file size is 250 MB per file.", "FILE_TOO_LARGE");
   }
 
@@ -523,8 +521,7 @@ export async function confirmFileVersion(input: {
     throw new PortalError(422, "File not found in storage. The upload may have failed. Please try again.", "UPLOAD_MISSING");
   }
   if (actualSize > MAX_PRESIGN_FILE_SIZE_BYTES) {
-    void deleteObject(record.storage_key);
-    await db.query(`DELETE FROM project_file_versions WHERE id = $1`, [versionId]);
+    await db.query(`DELETE FROM project_file_versions WHERE id = $1 AND status = 'pending'`, [versionId]);
     throw badRequest("Max file size is 250 MB per file.", "FILE_TOO_LARGE");
   }
 

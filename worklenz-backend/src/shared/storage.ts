@@ -23,6 +23,7 @@ import {
 } from "@azure/storage-blob";
 // Import mime type library
 const mimeTypes = require("mime");
+import db from "../config/db";
 import { isProduction, isTestServer, log_error } from "./utils";
 import {
   AZURE_STORAGE_ACCOUNT_KEY,
@@ -506,7 +507,8 @@ async function deleteObjectFromAzure(key: string) {
     }
 
     const blobClient = azureContainerClient.getBlockBlobClient(key);
-    return await blobClient.delete();
+    // A blob that is already gone counts as deleted, like on S3 and local storage.
+    return await blobClient.deleteIfExists();
   } catch (error) {
     log_error(error);
     return null;
@@ -527,7 +529,8 @@ async function copyObjectInS3(sourceKey: string, destinationKey: string) {
   try {
     const copyParams: CopyObjectCommandInput = {
       Bucket: BUCKET,
-      CopySource: `${BUCKET}/${sourceKey}`,
+      // Sent as a header, which the SDK does not encode.
+      CopySource: `${BUCKET}/${sourceKey.split("/").map(encodeURIComponent).join("/")}`,
       Key: destinationKey,
     };
     await s3Client.send(new CopyObjectCommand(copyParams));
@@ -554,7 +557,8 @@ async function copyObjectInAzure(sourceKey: string, destinationKey: string) {
     );
 
     // Wait for the copy operation to complete
-    await poller.pollUntilDone();
+    const { copyStatus } = await poller.pollUntilDone();
+    if (copyStatus !== "success") throw new Error(`Copy to ${destinationKey} ended as ${copyStatus}`);
 
     return true;
   } catch (error) {
@@ -866,32 +870,47 @@ export const createPendingUploadUrl = (key: string): Promise<string | null> =>
  * Moves a confirmed upload to its final key and returns its real size, or null when nothing was uploaded. A
  * file that is already at the final key is never replaced: it was confirmed before, or its link was made by an
  * older version that uploaded there directly. An upload over `maxBytes` is removed and only its size returned.
+ *
+ * One confirmation of a file at a time, on all servers: a second one could otherwise copy what the link wrote
+ * in the meantime over the file that was just confirmed.
  */
 export async function finishDirectUpload(key: string, maxBytes: number): Promise<number | null> {
-  const pendingKey = getPendingUploadKey(key);
-  const existingSize = await getObjectSize(key);
-  if (existingSize !== null) {
-    void deleteObject(pendingKey);
-    return existingSize;
+  const client = await db.pool.connect();
+  try {
+    await client.query("BEGIN");
+    const lock = await client.query("SELECT pg_try_advisory_xact_lock(hashtext($1)) AS locked;", [`direct-upload:${key}`]);
+    // Not waited for: every waiting request would hold a database connection.
+    if (!lock.rows[0]?.locked) throw new Error(`The upload to ${key} is already being confirmed`);
+    return await moveUpload(key, maxBytes);
+  } finally {
+    // Nothing was written: this only releases the lock.
+    await client.query("ROLLBACK").then(() => client.release(), (error: Error) => client.release(error));
   }
-
-  const pendingSize = await getObjectSize(pendingKey);
-  if (pendingSize === null) return null;
-  if (pendingSize > maxBytes) {
-    void deleteObject(pendingKey);
-    return pendingSize;
-  }
-
-  // Throws instead of answering "nothing was uploaded", so the browser can confirm again.
-  if (!(await copyObject(pendingKey, key))) throw new Error(`Could not move the uploaded file to ${key}`);
-  void deleteObject(pendingKey);
-  // Read again: the link could have replaced the upload while it was copied.
-  return getObjectSize(key);
 }
 
-/** Removes an upload that was never confirmed, wherever its link wrote it. */
-export async function deleteUnconfirmedUpload(key: string): Promise<void> {
-  await Promise.all([deleteObject(getPendingUploadKey(key)), deleteObject(key)]);
+async function moveUpload(key: string, maxBytes: number): Promise<number | null> {
+  const pendingKey = getPendingUploadKey(key);
+  let size = await getObjectSize(key);
+  if (size === null) {
+    size = await getObjectSize(pendingKey);
+    if (size === null) return null;
+    if (size <= maxBytes) {
+      // Throws instead of answering "nothing was uploaded", so the browser can confirm again.
+      if (!(await copyObject(pendingKey, key))) throw new Error(`Could not move the uploaded file to ${key}`);
+      // Read again: the link could have replaced the upload just before it was copied.
+      size = await getObjectSize(key);
+      if (size === null) throw new Error(`Could not read the uploaded file at ${key}`);
+    }
+  }
+  if (size > maxBytes) await deleteUnconfirmedUpload(key);
+  else await deleteObject(pendingKey);
+  return size;
+}
+
+/** Removes an upload that was never confirmed, wherever its link wrote it. False when something is left. */
+export async function deleteUnconfirmedUpload(key: string): Promise<boolean> {
+  const deleted = await Promise.all([deleteObject(getPendingUploadKey(key)), deleteObject(key)]);
+  return deleted.every(Boolean);
 }
 
 /**
@@ -925,6 +944,8 @@ export async function getObjectSize(key: string): Promise<number | null> {
       if (!azureContainerClient) return null;
       const blobClient = azureContainerClient.getBlockBlobClient(key);
       const props = await blobClient.getProperties();
+      // While a copy runs, and after it failed, Azure shows an empty blob in its place.
+      if (props.copyStatus && props.copyStatus !== "success") return null;
       return props.contentLength ?? null;
     }
 

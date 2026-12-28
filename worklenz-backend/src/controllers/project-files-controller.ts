@@ -585,11 +585,10 @@ export default class ProjectFilesController extends WorklenzControllerBase {
         .send(new ServerResponse(false, null, "File not found in storage. The upload may have failed — please try again."));
     }
 
-    // Reject (and clean up) uploads that exceeded the size limit despite a
+    // Reject uploads (finishDirectUpload removed the file) that exceeded the size limit despite a
     // smaller client-reported size at presign time.
     if (actualSize > MAX_PRESIGN_FILE_SIZE_BYTES) {
-      void deleteObject(storageKey);
-      await db.query("DELETE FROM project_files WHERE id = $1", [file_id]);
+      await db.query("DELETE FROM project_files WHERE id = $1 AND status = 'pending'", [file_id]);
       return res
         .status(400)
         .send(new ServerResponse(false, null, "Max file size is 250 MB per file.").withTitle("Upload failed!"));
