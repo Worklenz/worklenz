@@ -1,6 +1,6 @@
 import db from "../../config/db";
 import { withTransaction } from "../client-contacts-service";
-import { badRequest, notFound } from "./errors";
+import { badRequest, conflict, notFound } from "./errors";
 import { htmlToPlainText } from "../../shared/utils";
 import { cleanPortalRichText } from "./rich-text";
 import { containsPattern, splitList } from "./list-params";
@@ -477,7 +477,13 @@ export async function updateProjectOverview(input: {
     set("primary_contact_member_id", patch.primary_contact_id);
   }
   if (patch.client_summary !== undefined) set("client_summary", cleanPortalRichText(String(patch.client_summary), 2000, "The client summary"));
-  if (patch.internal_notes !== undefined) set("internal_notes", cleanPortalRichText(String(patch.internal_notes), 4000, "Internal notes"));
+  if (patch.internal_notes !== undefined) {
+    // Changing the client adds the old summary to the notes, which can take them past the limit. They stay
+    // editable at that length, but cannot grow.
+    const saved = await db.query(`SELECT internal_notes FROM project_client_settings WHERE project_id = $1`, [projectId]);
+    const limit = Math.max(4000, htmlToPlainText(saved.rows[0]?.internal_notes ?? "").length);
+    set("internal_notes", cleanPortalRichText(String(patch.internal_notes), limit, "Internal notes"));
+  }
   if (patch.allow_client_uploads !== undefined) {
     if (typeof patch.allow_client_uploads !== "boolean") throw badRequest("allow_client_uploads must be true or false");
     set("allow_client_uploads", patch.allow_client_uploads);
@@ -516,13 +522,18 @@ export async function publishProjectUpdate(input: {
     throw badRequest("Turn the Client Portal on for this project before publishing an update", "PORTAL_OFF");
   }
 
+  // Checked again as it is written: the client may have changed since, and the update was meant for the first one.
   const inserted = await db.query(
     `INSERT INTO project_client_updates (project_id, team_id, author_user_id, author_name, body, client_id)
-     VALUES ($1, $2, $3, $4, $5, $6)
+     SELECT p.id, p.team_id, $3, $4, $5, p.client_id
+       FROM projects p
+       JOIN project_client_settings s ON s.project_id = p.id AND s.portal_enabled IS TRUE
+      WHERE p.id = $1 AND p.team_id = $2 AND p.client_id = $6
      RETURNING id, project_id, author_name, published_at`,
     [input.projectId, input.teamId, input.authorUserId, input.authorName, body, project.clientId]
   );
   const row = inserted.rows[0];
+  if (!row) throw conflict("The project's client or portal changed. Reload and try again.", "PROJECT_CLIENT_CHANGED");
 
   const plain = htmlToPlainText(body);
   const preview = plain.length > 140 ? `${plain.slice(0, 137)}...` : plain;

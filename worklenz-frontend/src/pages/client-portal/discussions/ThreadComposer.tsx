@@ -20,6 +20,8 @@ interface ThreadComposerProps {
   audience: MentionOption[];
   /** Active project members: who an internal comment can mention. */
   members?: MentionOption[];
+  /** The client can no longer see this discussion, so only internal comments can be added. */
+  internalOnly?: boolean;
 }
 
 /**
@@ -28,10 +30,11 @@ interface ThreadComposerProps {
  * lists, links). Typing @ suggests client users on a client-visible reply and project members on an
  * internal comment; the two are never mixed.
  */
-export const ThreadComposer = ({ threadId, projectId, audience, members = [] }: ThreadComposerProps) => {
+export const ThreadComposer = ({ threadId, projectId, audience, members = [], internalOnly = false }: ThreadComposerProps) => {
   const { t } = useTranslation('client-portal-v2-discussions');
   const { token } = theme.useToken();
-  const [visibility, setVisibility] = useState<MessageVisibility>('client');
+  const [chosenVisibility, setVisibility] = useState<MessageVisibility>('client');
+  const visibility: MessageVisibility = internalOnly ? 'internal' : chosenVisibility;
   const [draft, setDraft] = useState<RichMessageChange>({ html: '', text: '', mentionIds: [] });
   const [postMessage, { isLoading }] = usePostThreadMessageMutation();
 
@@ -97,7 +100,9 @@ export const ThreadComposer = ({ threadId, projectId, audience, members = [] }: 
           onChange={setVisibility}
           ariaLabel={t('composer.audienceLabel', { defaultValue: 'Who can see this message' })}
           options={[
-            { value: 'client', label: t('composer.clientVisible', { defaultValue: 'Client visible' }) },
+            ...(internalOnly
+              ? []
+              : [{ value: 'client' as const, label: t('composer.clientVisible', { defaultValue: 'Client visible' }) }]),
             { value: 'internal', label: t('composer.internalComment', { defaultValue: 'Internal comment' }) },
           ]}
         />

@@ -1,5 +1,6 @@
 import db from "../../config/db";
 import { withTransaction } from "../client-contacts-service";
+import { getProjectRef, holdProjectClient } from "./project-core";
 import { AuditActor, recordAuditEvent } from "./audit.service";
 import { mirrorChangeRequestMessage } from "./discussions.service";
 import { badRequest, conflict, notFound } from "./errors";
@@ -680,6 +681,13 @@ export async function convertChangeRequestToWork(input: {
       if (visibility !== "internal" && visibility !== "client") throw badRequest("Invalid visibility");
       if (body.assignee_id && !(await findStaff(tx, teamId, body.assignee_id))) {
         throw badRequest("The assignee must be an active workspace member");
+      }
+
+      if (visibility === "client") {
+        await holdProjectClient(tx, request.project_id);
+        if ((await getProjectRef(tx, teamId, request.project_id)).clientId !== request.client_id) {
+          throw conflict("This project no longer belongs to this client, so the task cannot be shared with them", "PROJECT_CLIENT_CHANGED");
+        }
       }
 
       const status = await tx.query(

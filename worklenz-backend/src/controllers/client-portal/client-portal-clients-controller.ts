@@ -1672,18 +1672,19 @@ export default class ClientPortalClientsController extends ClientPortalControlle
         // A trigger on projects turns the portal off and makes shared items internal; it logs this user as the actor.
         `WITH actor AS (SELECT set_config('worklenz.actor_user_id', $2, TRUE))
          UPDATE projects SET client_id = NULL, updated_at = NOW() FROM actor
-          WHERE id = $1 RETURNING id, name, updated_at`,
-        [projectId, (req.user as any)?.id ?? ""]
+          WHERE id = $1 AND client_id = $3 RETURNING id, name, updated_at`,
+        [projectId, (req.user as any)?.id ?? "", id]
       );
 
       if (updateResult.rowCount === 0) {
+        // Someone moved the project to another client after the check above. Leave that client alone.
         return res
-          .status(500)
+          .status(409)
           .json(
             new ServerResponse(
               false,
               null,
-              "Failed to remove project from client"
+              "This project no longer belongs to this client"
             )
           );
       }

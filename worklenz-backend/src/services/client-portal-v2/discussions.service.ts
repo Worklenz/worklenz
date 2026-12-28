@@ -4,7 +4,7 @@ import { withTransaction } from "../client-contacts-service";
 import { AuditActor, recordAuditEvent } from "./audit.service";
 import { badRequest, conflict, notFound } from "./errors";
 import { notifyClientUsers, notifyMentionedMembers } from "./notify.service";
-import { getProjectRef } from "./project-core";
+import { getProjectRef, holdProjectClient } from "./project-core";
 import { CONTACT_CAN_OPEN_PROJECT_SQL } from "./scope";
 import { PortalSide, Queryable } from "./types";
 import { USER_VIEW_SQL } from "./users.service";
@@ -655,6 +655,9 @@ export async function postStaffMessage(input: {
   }
 
   const result = await withTransaction(async tx => {
+    if (visibility === "client") {
+      await holdProjectClient(tx, (await getThread(tx, teamId, input.userId, threadId)).project_id);
+    }
     const thread = await getThread(tx, teamId, input.userId, threadId);
     if (visibility === "client" && thread.client_changed) {
       throw conflict(

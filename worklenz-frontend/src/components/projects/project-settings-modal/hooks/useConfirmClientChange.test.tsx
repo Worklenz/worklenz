@@ -29,13 +29,14 @@ vi.mock('react-i18next', () => ({ useTranslation: () => ({ t }) }));
 
 afterEach(cleanup);
 
-const PROJECT = { client_id: 'a', client_name: 'Alpha', client_portal_enabled: true } as IProjectViewModel;
+const PROJECT = { client_id: 'a', client_name: 'Alpha', client_company_name: 'Alpha Ltd', client_portal_enabled: true } as IProjectViewModel;
 
 describe('hasClientChanged', () => {
   it.each([
     ['nothing changed', { client_id: 'a', client_name: 'Alpha' }, false],
     ['the same client was picked again under its company name', { client_id: 'a', client_name: 'Alpha Ltd' }, false],
     ['the same name was typed again', { client_id: '', client_name: ' alpha ' }, false],
+    ['its company name was typed', { client_id: '', client_name: 'alpha ltd' }, false],
     ['another client was picked', { client_id: 'b', client_name: 'Beta' }, true],
     ['another name was typed', { client_id: '', client_name: 'Gamma' }, true],
     ['the client was cleared', { client_id: '', client_name: undefined }, true],
@@ -95,6 +96,15 @@ describe('changing the client of a project', () => {
     const buttons = await screen.findAllByRole('button', { name: 'Change client' });
     fireEvent.click(buttons[buttons.length - 1]);
     await waitFor(() => expect(onSave).toHaveBeenCalledWith({ client_id: 'b', client_name: 'Beta Ltd' }));
+  });
+
+  it('also asks when it is not known whether the portal is on', async () => {
+    const onSave = vi.fn();
+    render(<Harness project={{ ...PROJECT, client_portal_enabled: undefined }} onSave={onSave} />);
+    await pick('Beta Ltd');
+    save();
+    expect(await screen.findByText(/turned off for this project/)).toBeTruthy();
+    expect(onSave).not.toHaveBeenCalled();
   });
 
   it('drops the picked client when another name is typed', async () => {

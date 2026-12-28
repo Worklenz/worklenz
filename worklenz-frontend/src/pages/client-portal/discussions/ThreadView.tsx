@@ -141,6 +141,7 @@ export const ThreadView = ({ threadId, onBack }: ThreadViewProps) => {
       <ThreadComposer
         threadId={thread.id}
         projectId={thread.project_id}
+        internalOnly={thread.client_changed}
         audience={optionsQuery.data?.body?.mentions ?? []}
         members={optionsQuery.data?.body?.members ?? []}
       />

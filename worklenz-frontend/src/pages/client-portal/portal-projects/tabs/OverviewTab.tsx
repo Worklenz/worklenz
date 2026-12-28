@@ -419,7 +419,8 @@ export const OverviewTab = ({ project }: OverviewTabProps) => {
               onChange={html => setNotesDraft(html)}
               placeholder={t('overview.notesPlaceholder', { defaultValue: 'Margin, risks, staffing…' })}
               ariaLabel={t('overview.notesTitle', { defaultValue: 'Internal notes' })}
-              maxLength={4000}
+              // Notes can already be longer after a client change; the server keeps them editable.
+              maxLength={Math.max(4000, overview?.internal_notes?.length ?? 0)}
               tone="internal"
             />
             <Button size="small" style={{ marginTop: 10 }} disabled={!notesDirty} loading={isSaving && notesDirty} onClick={() => void saveNotes()}>

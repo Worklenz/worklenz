@@ -1,15 +1,27 @@
 import { randomUUID } from "crypto";
 import { Client } from "pg";
 
-jest.mock("../config/db", () => ({ __esModule: true, default: { query: jest.fn(), pool: { connect: jest.fn() } } }));
+jest.mock("../config/db", () => {
+  const pool = new (jest.requireActual("pg").Pool)({ connectionString: process.env.CLIENT_MOVE_TEST_DATABASE_URL });
+  return { __esModule: true, default: { query: (sql: string, params?: unknown[]) => pool.query(sql, params), pool } };
+});
+jest.mock("../services/client-portal-v2/notify.service", () => ({
+  ...jest.requireActual("../services/client-portal-v2/notify.service"),
+  notifyClientUsers: jest.fn(),
+  notifyStaff: jest.fn(),
+}));
+
+import pool from "../config/db";
 
 import { listClientProjects, listRecentActivity } from "../services/client-portal-v2/client-read.service";
 import { activeProjectContacts, ensureThread } from "../services/client-portal-v2/discussions.service";
+import { publishProjectUpdate, updateProjectOverview } from "../services/client-portal-v2/projects.service";
+import { updatePortalTask } from "../services/client-portal-v2/tasks.service";
 import { CONTACT_CAN_OPEN_PROJECT_SQL } from "../services/client-portal-v2/scope";
 import type { ClientSubject } from "../services/client-portal-v2/subject";
 
 // Needs a disposable database with the base schema and every migration applied, named client_move_test_*.
-// Each test runs in a transaction that is rolled back.
+// Each test runs in a transaction that is rolled back, except the ones that need a second connection.
 const url = process.env.CLIENT_MOVE_TEST_DATABASE_URL;
 const describeDatabase = url ? describe : describe.skip;
 
@@ -67,7 +79,10 @@ describeDatabase("changing a project's client (PostgreSQL)", () => {
     const { name } = await one("SELECT current_database() AS name");
     if (!name.startsWith("client_move_test_")) throw new Error("Tests require a disposable client_move_test database");
   });
-  afterAll(() => db.end());
+  afterAll(async () => {
+    await db.end();
+    await pool.pool.end();
+  });
   afterEach(() => db.query("ROLLBACK"));
 
   beforeEach(async () => {
@@ -124,7 +139,57 @@ describeDatabase("changing a project's client (PostgreSQL)", () => {
     const [event, ...more] = await audit();
     expect(more).toHaveLength(0);
     expect(event).toMatchObject({ client_id: clientA, client_name: "Alpha Ltd", actor_name: "System", actor_side: "internal" });
-    expect(event.metadata).toEqual({ portal_was_on: true, tasks: 1, files: 1, milestones: 1, users: 1, reason: "client_changed" });
+    expect(event.metadata).toEqual({ portal_was_on: true, summary_moved: true, tasks: 1, files: 1, milestones: 1, users: 1, reason: "client_changed" });
+  });
+
+  it("records a change that only moved the summary", async () => {
+    await db.query("SELECT client_portal_reset_project_sharing($1)", [project]);
+    await db.query("UPDATE project_client_settings SET client_summary = '<p>Draft</p>' WHERE project_id = $1", [project]);
+    await moveTo(clientB);
+    expect((await audit()).map(event => event.metadata.summary_moved)).toEqual([true]);
+  });
+
+  it("does not show phases as milestones to the new client until staff choose them again", async () => {
+    await db.query(
+      "INSERT INTO project_phases (name, color_code, project_id, start_date, end_date) VALUES ('Phase for Alpha', '#70a6f3', $1, NOW(), NOW())",
+      [project]
+    );
+    await db.query("UPDATE project_client_settings SET milestone_source = 'worklenz' WHERE project_id = $1", [project]);
+    expect((await listClientProjects(db, subject(clientA, adminA)))[0].shared_counts.milestones).toBe(1);
+    await moveTo(clientB);
+    await turnPortalOn();
+    expect((await listClientProjects(db, subject(clientB, adminB)))[0].shared_counts.milestones).toBe(0);
+  });
+
+  describe("with another request in progress", () => {
+    beforeEach(() => db.query("COMMIT"));
+    const actor = { side: "internal" as const, name: "Sam Staff" };
+
+    it("does not write the old sharing back when a task is edited while the client changes", async () => {
+      await db.query("BEGIN");
+      await moveTo(clientB);
+      const edit = updatePortalTask({ teamId: team, taskId: task, actor: { ...actor, userId: user }, userId: user, patch: { client_title: "New wording" } });
+      await new Promise(resolve => setTimeout(resolve, 300)); // it is now waiting for the change of client
+      await db.query("COMMIT");
+      expect(await edit).toMatchObject({ visibility: "internal", client_title: "New wording" });
+    });
+
+    it("publishes an update to the current client only", async () => {
+      const publish = () => publishProjectUpdate({ teamId: team, projectId: project, authorUserId: user, authorName: "Sam", body: "Hello" });
+      const { id: updateId } = await publish();
+      expect((await one("SELECT client_id FROM project_client_updates WHERE id = $1", [updateId])).client_id).toBe(clientA);
+      await moveTo(clientB);
+      await expect(publish()).rejects.toMatchObject({ code: "PORTAL_OFF" });
+    });
+
+    it("keeps notes editable when the moved summary takes them past the limit", async () => {
+      await db.query("UPDATE project_client_settings SET internal_notes = $2 WHERE project_id = $1", [project, `<p>${"a".repeat(4000)}</p>`]);
+      await moveTo(clientB);
+      const { internal_notes: notes } = await sharing();
+      const save = (value: string) => updateProjectOverview({ teamId: team, projectId: project, patch: { internal_notes: value } } as never);
+      expect((await save(notes.replace("aaa", "bbb"))).internal_notes).toContain("bbb");
+      await expect(save(`${notes}<p>more</p>`)).rejects.toThrow(/at most/);
+    });
   });
 
   it("changes nothing when the client stays the same or a first client is set", async () => {

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Modal, Typography } from '@/shared/antd-imports';
 import { IProjectViewModel } from '@/types/project/projectViewModel.types';
 
-type ClientFields = Pick<IProjectViewModel, 'client_id'> & { client_name?: string | null };
+type ClientFields = Pick<IProjectViewModel, 'client_id' | 'client_name' | 'client_company_name'>;
 
 const normalize = (value?: string | null) => (value ?? '').trim().toLowerCase();
 
@@ -13,9 +13,10 @@ export const hasClientChanged = (
   values: { client_id?: string | null; client_name?: string | null }
 ): boolean => {
   if (!project.client_id) return false;
-  if (!normalize(values.client_name)) return true;
+  const name = normalize(values.client_name);
+  if (!name) return true;
   if (values.client_id) return values.client_id !== project.client_id;
-  return normalize(values.client_name) !== normalize(project.client_name);
+  return name !== normalize(project.client_name) && name !== normalize(project.client_company_name);
 };
 
 /**
@@ -30,7 +31,9 @@ export const useConfirmClientChange = () => {
     project: IProjectViewModel | null | undefined,
     values: { client_id?: string | null; client_name?: string | null }
   ): Promise<boolean> => {
-    if (!project?.client_portal_enabled || !hasClientChanged(project, values)) return true;
+    // A project opened from the list may not say whether its portal is on. Ask then too.
+    if (!project || project.client_portal_enabled === false) return true;
+    if (!hasClientChanged(project, values)) return true;
 
     return modal.confirm({
       title: t('clientChange.title', { defaultValue: "Change this project's client?" }),

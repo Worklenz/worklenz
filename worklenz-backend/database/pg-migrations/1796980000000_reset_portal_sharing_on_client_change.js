@@ -15,8 +15,9 @@
 // Projects that lost their client earlier and still have the portal on are reset once. Projects that already moved to
 // another client are left alone: staff may have reviewed them since.
 //
-// `down` restores the old behaviour but not the sharing that was reset, and it fails if an item now has discussions
-// with two clients, because the old rule allows only one.
+// `down` restores the old behaviour but not the sharing that was reset. It fails, changing nothing, if an item now has
+// discussions with two clients: the old code picks one of them without looking at the client, so running it on that
+// data would show one client's discussion as the other's. Keep this version, or fix forward, in that case.
 
 const OLD_LOOKUP =
   'SELECT id FROM clients WHERE LOWER(name) = LOWER(_client_name) AND team_id = _team_id INTO _client_id;';
@@ -91,13 +92,16 @@ exports.up = async (pgm) => {
         LANGUAGE plpgsql AS $fn$
     DECLARE
       _portal     INTEGER;
+      _summary    INTEGER;
       _tasks      INTEGER;
       _files      INTEGER;
       _milestones INTEGER;
       _users      INTEGER;
     BEGIN
+      -- Phases used as milestones have no switch of their own: they show whenever the portal is on. Manual
+      -- milestones hide them until staff choose the phases again.
       UPDATE project_client_settings
-         SET portal_enabled = FALSE, updated_at = CURRENT_TIMESTAMP
+         SET portal_enabled = FALSE, milestone_source = 'manual', updated_at = CURRENT_TIMESTAMP
        WHERE project_id = _project_id AND portal_enabled IS TRUE;
       GET DIAGNOSTICS _portal = ROW_COUNT;
 
@@ -107,6 +111,7 @@ exports.up = async (pgm) => {
              client_summary = '',
              updated_at = CURRENT_TIMESTAMP
        WHERE project_id = _project_id AND client_summary <> '';
+      GET DIAGNOSTICS _summary = ROW_COUNT;
 
       UPDATE client_portal_task_settings
          SET visibility = 'internal', updated_at = CURRENT_TIMESTAMP
@@ -127,7 +132,7 @@ exports.up = async (pgm) => {
       GET DIAGNOSTICS _users = ROW_COUNT;
 
       RETURN jsonb_build_object(
-        'portal_was_on', _portal > 0, 'tasks', _tasks, 'files', _files, 'milestones', _milestones, 'users', _users);
+        'portal_was_on', _portal > 0, 'summary_moved', _summary > 0, 'tasks', _tasks, 'files', _files, 'milestones', _milestones, 'users', _users);
     END
     $fn$;
 
@@ -142,7 +147,7 @@ exports.up = async (pgm) => {
       IF NOT EXISTS (SELECT 1 FROM teams WHERE id = OLD.team_id) THEN RETURN NULL; END IF;
 
       _reset := client_portal_reset_project_sharing(OLD.id);
-      IF _reset = '{"portal_was_on": false, "tasks": 0, "files": 0, "milestones": 0, "users": 0}'::jsonb THEN
+      IF _reset = '{"portal_was_on": false, "summary_moved": false, "tasks": 0, "files": 0, "milestones": 0, "users": 0}'::jsonb THEN
         RETURN NULL;
       END IF;
 
