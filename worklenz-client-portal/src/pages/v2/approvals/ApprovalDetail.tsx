@@ -59,6 +59,15 @@ const LINK_ICONS = {
 export const ApprovalDetail: React.FC<{ id: string | undefined; onClose: () => void }> = ({ id, onClose }) => {
   const { t } = useTranslation();
   const query = useGetApprovalQuery(id ?? '', { skip: !id });
+  // Which approval a late answer may still keep or clear a comment for. The dialog keeps its content while it
+  // fades out, so the content itself cannot tell that it was closed.
+  const openId = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    openId.current = id;
+    return () => {
+      openId.current = undefined;
+    };
+  }, [id]);
 
   return (
     <DetailModal open={Boolean(id)} onClose={onClose} title={t('approvals.title', { defaultValue: 'Approvals' })}>
@@ -68,13 +77,16 @@ export const ApprovalDetail: React.FC<{ id: string | undefined; onClose: () => v
         onBack={onClose}
         backLabel={t('approvals.backToApprovals', { defaultValue: 'Back to approvals' })}
       >
-        {query.data && <ApprovalBody approval={query.data} />}
+        {query.data && <ApprovalBody approval={query.data} openId={openId} />}
       </QueryState>
     </DetailModal>
   );
 };
 
-const ApprovalBody: React.FC<{ approval: ClientApprovalDetailV2 }> = ({ approval }) => {
+const ApprovalBody: React.FC<{
+  approval: ClientApprovalDetailV2;
+  openId: React.RefObject<string | undefined>;
+}> = ({ approval, openId }) => {
   const { t } = useTranslation();
   const message = useMessage();
   const { token } = theme.useToken();
@@ -93,16 +105,6 @@ const ApprovalBody: React.FC<{ approval: ClientApprovalDetailV2 }> = ({ approval
   const [nudge, setNudge] = useState(false);
   const [pending, setPending] = useState(false);
   const inFlight = useRef(false);
-  // Which draft a late answer may still touch: none after the dialog closed or the person signed out.
-  const shownKey = useRef('');
-  const draftKey = `${userId}:${approval.id}:${approval.revision}`;
-
-  useEffect(() => {
-    shownKey.current = draftKey;
-    return () => {
-      shownKey.current = '';
-    };
-  }, [draftKey]);
 
   useEffect(() => {
     inFlight.current = false;
@@ -136,7 +138,7 @@ const ApprovalBody: React.FC<{ approval: ClientApprovalDetailV2 }> = ({ approval
         comment: isRichTextEmpty(comment) ? '' : comment,
         confirmEmpty: outcome === 'changes_requested' && isRichTextEmpty(comment),
       }).unwrap();
-      if (shownKey.current === draftKey) clearApprovalDraft();
+      if (openId.current === approval.id) clearApprovalDraft();
       if (!result.recorded) {
         void message.info(t('approvals.alreadyRecorded', { defaultValue: 'A decision was already recorded for this approval.' }));
       } else if (outcome === 'approved') {
@@ -154,7 +156,7 @@ const ApprovalBody: React.FC<{ approval: ClientApprovalDetailV2 }> = ({ approval
       if (errorCode(error) === 'COMMENT_REQUIRED') setNudge(true);
       else if (errorCode(error) === 'STEP_UP_REQUIRED') {
         // Staff turned the code on after this page loaded. The dialog is already open: keep what was written.
-        if (userId && shownKey.current === draftKey && !isRichTextEmpty(comment)) {
+        if (userId && openId.current === approval.id && !isRichTextEmpty(comment)) {
           saveApprovalDraft({ userId, approvalId: approval.id, revision: approval.revision, comment });
         }
       } else void message.error(errorMessage(error) ?? t('approvals.decideFailed', { defaultValue: 'We could not record your decision. Please try again.' }));
