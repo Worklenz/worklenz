@@ -269,7 +269,7 @@ describe("task attachment pending/active lifecycle", () => {
       expect(storage.deleteObject).toHaveBeenCalledWith("local-server/team-1/proj-1/att-1.pdf");
     });
 
-    it("returns success without side effects when the row is already active", async () => {
+    it("repeats the follow-up work when the row is already active", async () => {
       (db.query as jest.Mock).mockResolvedValueOnce({
         rowCount: 1,
         rows: [{ ...pendingRow, status: "active" }],
@@ -281,9 +281,10 @@ describe("task attachment pending/active lifecycle", () => {
       await AttachmentController.confirmTaskAttachment(req as never, res as never);
 
       expect(res.status).toHaveBeenCalledWith(200);
-      expect(db.query).toHaveBeenCalledTimes(1);
+      expect(db.query).toHaveBeenCalledTimes(2);
+      expect((db.query as jest.Mock).mock.calls[1][0]).toContain("UPDATE tasks SET updated_at");
       expect(storage.deleteObject).not.toHaveBeenCalled();
-      expect(emitMock).not.toHaveBeenCalled();
+      expect(emitMock).toHaveBeenCalled();
     });
 
     it("copies the object to the new project when the task moved during the upload", async () => {
@@ -338,7 +339,7 @@ describe("task attachment pending/active lifecycle", () => {
       await AttachmentController.confirmTaskAttachment(req as never, res as never);
 
       expect(res.status).toHaveBeenCalledWith(200);
-      expect(emitMock).not.toHaveBeenCalled();
+      expect(emitMock).toHaveBeenCalled();
     });
   });
 
@@ -540,7 +541,7 @@ describe("task attachment pending/active lifecycle", () => {
       return client;
     };
 
-    it("deletes stale pending rows (30 min threshold) and their objects under its own advisory lock", async () => {
+    it("deletes stale pending rows (2 hour threshold) and their objects under its own advisory lock", async () => {
       const client = createLockClient({
         staleRows: [
           { id: "stale-1", team_id: "team-1", project_id: "proj-1", type: "pdf" },
@@ -558,7 +559,7 @@ describe("task attachment pending/active lifecycle", () => {
         String(sql).includes("DELETE FROM task_attachments"),
       );
       expect(deleteCall?.[0]).toMatch(/status = 'pending'/);
-      expect(deleteCall?.[1][0]).toBe(30);
+      expect(deleteCall?.[1][0]).toBe(120);
       expect(storage.deleteObject).toHaveBeenCalledWith(
         "local-server/team-1/proj-1/stale-1.pdf",
       );

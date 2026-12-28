@@ -107,7 +107,7 @@ describe("task_attachments pending row exclusion", () => {
     expect(sql).toContain("AND ta.status = 'active'");
   });
 
-  it("filters pending rows in getUsedStorage", async () => {
+  it("counts pending rows in getUsedStorage so they reserve quota", async () => {
     queryMock.mockResolvedValueOnce(createQueryResult([{ used_storage: "42" }]));
 
     const used = await getUsedStorage("user-1");
@@ -115,7 +115,7 @@ describe("task_attachments pending row exclusion", () => {
     expect(used).toBe("42");
     const [sql] = queryMock.mock.calls[0];
     expect(sql).toContain("FROM task_attachments");
-    expect(sql).toContain("AND status = 'active'");
+    expect(sql).not.toContain("status");
   });
 
   it("filters pending rows inside LEFT JOIN ON clauses in UserAnalyticsService", async () => {

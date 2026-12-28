@@ -8,11 +8,10 @@ import { deleteObject, getKey } from "../shared/storage";
 // Run every 15 minutes by default. Overridable for testing.
 const TIME = process.env.TASK_ATTACHMENTS_CLEANUP_INTERVAL || "*/15 * * * *";
 
-// Pending presign records older than this are considered orphaned. Must be at
-// least as long as the presigned URL validity (15 min) plus the confirm grace
-// window (PRESIGN_EXPIRY_MS, 20 min in the controller) so we never delete a
-// record a slow-but-legitimate upload is still working through.
-const STALE_PENDING_MINUTES = 30;
+// Pending presign records older than this are considered orphaned. The URL
+// expires after 15 minutes, but a PUT started before then can keep running, so
+// allow plenty of time for a large file on a slow connection.
+const STALE_PENDING_MINUTES = 120;
 
 // Cap how many orphans we touch per tick so a large backlog can't block the DB.
 const MAX_CLEANUP_PER_TICK = 200;

@@ -356,7 +356,13 @@ export default class AttachmentController extends WorklenzControllerBase {
       const attachment = attachmentResult.rows[0];
 
       // A retried confirm (lost response, double submit) must still succeed.
+      // The first confirm may have failed after activating the row, so repeat
+      // the follow-up work too. Both steps are safe to run twice.
       if (attachment.status === "active") {
+        await AttachmentController.notifyTaskAttachmentAdded(
+          attachment.current_project_id,
+          task_id,
+        );
         return AttachmentController.sendConfirmedAttachment(res, attachment);
       }
 
@@ -453,12 +459,7 @@ export default class AttachmentController extends WorklenzControllerBase {
 
       if (!confirmResult.rowCount) continue;
 
-      // Bump task updated_at
-      await db.query(`UPDATE tasks SET updated_at = NOW() WHERE id = $1;`, [
-        task_id,
-      ]);
-
-      AttachmentController.emitTaskAttachmentsUpdated(projectId, task_id);
+      await AttachmentController.notifyTaskAttachmentAdded(projectId, task_id);
 
       return AttachmentController.sendConfirmedAttachment(res, {
         ...attachment,
@@ -470,6 +471,16 @@ export default class AttachmentController extends WorklenzControllerBase {
     return res
       .status(404)
       .send(new ServerResponse(false, null, "Attachment not found"));
+  }
+
+  private static async notifyTaskAttachmentAdded(
+    projectId: string,
+    taskId: string,
+  ): Promise<void> {
+    await db.query(`UPDATE tasks SET updated_at = NOW() WHERE id = $1;`, [
+      taskId,
+    ]);
+    AttachmentController.emitTaskAttachmentsUpdated(projectId, taskId);
   }
 
   private static sendConfirmedAttachment(
