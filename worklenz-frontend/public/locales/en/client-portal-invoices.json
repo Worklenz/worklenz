@@ -199,6 +199,7 @@
   "sendInvoiceError": "Failed to send invoice",
   "paidOfTotal": "{{paid}} paid of {{total}}",
   "noPaymentProof": "No payment proof uploaded.",
+  "paymentProofUnavailable": "A payment proof was sent, but it can't be opened right now.",
   "closeButton": "Close",
   "linkedChangeRequest": "Linked Change Request",
   "openChangeRequest": "Open change request",

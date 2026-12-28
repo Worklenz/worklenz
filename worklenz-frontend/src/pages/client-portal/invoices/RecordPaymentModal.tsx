@@ -59,7 +59,9 @@ export const RecordPaymentModal = ({
     setPaymentStatus(status);
     setPaidAmount(resolvePaidAmount(status, invoice.amount, invoice.paidAmount));
     setProofList([]);
-  }, [open, invoice, initialStatus]);
+    // Not on every new invoice object: a refresh behind the form must not reset what was typed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, invoice?.id, initialStatus]);
 
   if (!invoice) return null;
 

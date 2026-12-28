@@ -23,6 +23,8 @@ jest.mock("../shared/storage", () => ({
   uploadBase64: jest.fn(async () => "https://files.example.com/proof.png"),
   getClientPortalStorageKey: jest.fn(() => "test/proof.png"),
   generateUniqueFilename: jest.fn(() => "proof_1.png"),
+  getPublicUrl: jest.fn((key: string) => `https://files.example.com/${key}`),
+  createPresignedUrlWithClient: jest.fn(async (key: string) => `https://signed.example.com/${key}`),
 }));
 
 jest.mock("../services/client-portal-v2/notify.service", () => ({
@@ -242,6 +244,28 @@ describe("ClientPortalInvoicesController.recordPayment", () => {
     );
     return res;
   };
+
+  it("returns the client's proof as a signed link, and never another client's", async () => {
+    const key = (client: string) => `prod/organizations/team-123/client-portal/payment-proofs/${client}/a.pdf`;
+    const own = await record({ paymentStatus: "paid" }, invoiceRow, updatedRow({ payment_proof_url: `https://files.example.com/${key(CLIENT_ID)}` }));
+    expect(own.body.body.paymentProofUrl).toBe(`https://signed.example.com/${key(CLIENT_ID)}`);
+
+    const foreign = await record({ paymentStatus: "paid" }, invoiceRow, updatedRow({ payment_proof_url: `https://files.example.com/${key("someone-else")}` }));
+    expect(foreign.body.body.paymentProofUrl).toBeNull();
+  });
+
+  it.each([
+    ["a proof whose link can't be made", "https://files.example.com/prod/organizations/team-123/client-portal/payment-proofs/someone-else/a.pdf", true],
+    ["no proof", null, false],
+  ])("tells staff apart %s", async (_label, payment_proof_url, hasPaymentProof) => {
+    mockedQuery.mockImplementation(async (sql: string) =>
+      createQueryResult(sql.includes("i.payment_proof_url") ? [updatedRow({ payment_proof_url, client_id: CLIENT_ID })] : [])
+    );
+    const res = createMockResponse();
+    await ClientPortalInvoicesController.getOrganizationInvoiceDetails(createMockRequest({ params: { id: INVOICE_ID } }), res);
+    mockedQuery.mockReset();
+    expect(res.body.body).toMatchObject({ paymentProofUrl: null, hasPaymentProof });
+  });
 
   it("rejects an unknown payment status without touching the database", async () => {
     const res = createMockResponse();
@@ -801,6 +825,7 @@ describe("what a client can reach", () => {
       ["the invoice was paid meanwhile", { current: [] }, 409, "INVOICE_CHANGED"],
       ["the file was deleted", { files: [{ file_url: "https://x/a", deleted_at: new Date() }] }, 409, "PROOF_DELETED"],
       ["the file belongs to a request", { files: [{ file_url: "https://x/a", request_id: REQUEST_ID }] }, 400, "PROOF_IN_USE"],
+      ["the file is in a public folder", { files: [{ file_url: "https://x/a", storage_key: "prod/organizations/team-123/client-portal/avatars/c/a.png" }] }, 400, "PROOF_NOT_PRIVATE"],
     ])("saves and marks nothing when %s", async (_label, tx, status, code) => {
       (notifyStaff as jest.Mock).mockClear();
       const res = await pay(OPEN, { transactionId: "https://x/a" }, tx);
@@ -811,7 +836,7 @@ describe("what a client can reach", () => {
       expect(notifyStaff).not.toHaveBeenCalled();
     });
 
-    it.each(["https://evil.example/pay", "/storage/other/file.png", "//evil.example/pay", "javascript:alert(1)", "DATA:text/html,x"])(
+    it.each(["https://evil.example/pay", "/storage/other/file.png", "/storage-dl/other/file.png?sig=x", "//evil.example/pay", "javascript:alert(1)", "DATA:text/html,x"])(
       "refuses %s, a link that is not an uploaded file",
       async transactionId => {
         const res = await pay(OPEN, { transactionId });
@@ -833,7 +858,7 @@ describe("what a client can reach", () => {
     it("marks the new proof and the one it replaces", async () => {
       await pay(OPEN, { transactionId: "https://x/new" }, {
         current: [{ payment_proof_url: "https://x/old" }],
-        files: [{ file_url: "https://x/new" }, { file_url: "https://x/old" }],
+        files: [{ file_url: "https://x/new", storage_key: "prod/organizations/team-123/client-portal/payment-proofs/c/a.png" }, { file_url: "https://x/old" }],
       });
       const mark = saved.calls.find(call => /UPDATE client_portal_attachments/.test(call.sql))!;
       expect(mark.params?.[0]).toEqual(["https://x/new", "https://x/old"]);
