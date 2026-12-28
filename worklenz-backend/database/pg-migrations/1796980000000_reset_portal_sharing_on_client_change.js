@@ -7,13 +7,16 @@
 //   projects trigger            when a project's client is changed or removed, by any path: the portal is turned off,
 //                               shared items become Internal Only again, the old client's people lose their access,
 //                               and the client summary moves to the staff-only internal notes
+//   tasks trigger               when a task moves to another project: its sharing follows it, and stops if that project
+//                               belongs to another client
 //   project_client_updates      gains client_id, so a client only reads the updates that were published to them
 //   client_portal_threads       one discussion per item AND client, so a new client can start their own
 //   create/update_project       find the client by the one that was picked or is already set, and never attach a
 //                               deleted one (1792195200000 added that rule; 1792750000000 overwrote it)
 //
 // Projects that lost their client earlier and still have the portal on are reset once. Projects that already moved to
-// another client are left alone: staff may have reviewed them since.
+// another client keep their sharing: staff may have reviewed it since. Their existing updates get no client, so no
+// client reads them, because nothing says which client each one was written for.
 //
 // `down` restores the old behaviour but not the sharing that was reset. It fails, changing nothing, if an item now has
 // discussions with two clients: the old code picks one of them without looking at the client, so running it on that
@@ -69,7 +72,11 @@ exports.up = async (pgm) => {
     UPDATE project_client_updates u
        SET client_id = p.client_id
       FROM projects p
-     WHERE p.id = u.project_id AND u.client_id IS NULL AND p.client_id IS NOT NULL;
+     WHERE p.id = u.project_id AND u.client_id IS NULL AND p.client_id IS NOT NULL
+       AND NOT EXISTS (SELECT 1 FROM client_portal_threads x WHERE x.project_id = p.id AND x.client_id <> p.client_id)
+       AND NOT EXISTS (SELECT 1 FROM client_portal_approvals x WHERE x.project_id = p.id AND x.client_id <> p.client_id)
+       AND NOT EXISTS (SELECT 1 FROM client_portal_change_requests x WHERE x.project_id = p.id AND x.client_id <> p.client_id)
+       AND NOT EXISTS (SELECT 1 FROM client_portal_audit_events x WHERE x.project_id = p.id AND x.client_id <> p.client_id);
     CREATE INDEX IF NOT EXISTS idx_project_client_updates_client
         ON project_client_updates (client_id) WHERE client_id IS NOT NULL;
     COMMENT ON COLUMN project_client_updates.client_id IS
@@ -98,12 +105,16 @@ exports.up = async (pgm) => {
       _milestones INTEGER;
       _users      INTEGER;
     BEGIN
-      -- Phases used as milestones have no switch of their own: they show whenever the portal is on. Manual
-      -- milestones hide them until staff choose the phases again.
       UPDATE project_client_settings
-         SET portal_enabled = FALSE, milestone_source = 'manual', updated_at = CURRENT_TIMESTAMP
+         SET portal_enabled = FALSE, updated_at = CURRENT_TIMESTAMP
        WHERE project_id = _project_id AND portal_enabled IS TRUE;
       GET DIAGNOSTICS _portal = ROW_COUNT;
+
+      -- Phases used as milestones have no switch of their own: they show whenever the portal is on. Manual
+      -- milestones hide them until staff choose the phases again, also when the portal was already off.
+      UPDATE project_client_settings
+         SET milestone_source = 'manual', updated_at = CURRENT_TIMESTAMP
+       WHERE project_id = _project_id AND milestone_source IS DISTINCT FROM 'manual';
 
       -- The summary was written for the previous client. Keep the text where only staff can read it.
       UPDATE project_client_settings
@@ -113,9 +124,10 @@ exports.up = async (pgm) => {
        WHERE project_id = _project_id AND client_summary <> '';
       GET DIAGNOSTICS _summary = ROW_COUNT;
 
-      UPDATE client_portal_task_settings
+      UPDATE client_portal_task_settings cts
          SET visibility = 'internal', updated_at = CURRENT_TIMESTAMP
-       WHERE project_id = _project_id AND visibility <> 'internal';
+        FROM tasks t
+       WHERE t.id = cts.task_id AND t.project_id = _project_id AND cts.visibility <> 'internal';
       GET DIAGNOSTICS _tasks = ROW_COUNT;
 
       UPDATE client_portal_milestones
@@ -175,6 +187,40 @@ exports.up = async (pgm) => {
         WHEN (OLD.client_id IS NOT NULL AND OLD.client_id IS DISTINCT FROM NEW.client_id)
         EXECUTE FUNCTION client_portal_on_project_client_change();
 
+    -- Tasks are moved from more than one place in the app, so the rule lives here.
+    CREATE OR REPLACE FUNCTION client_portal_on_task_project_change() RETURNS trigger
+        LANGUAGE plpgsql AS $fn$
+    DECLARE
+      _same_client BOOLEAN := TRUE;
+    BEGIN
+      IF EXISTS (SELECT 1 FROM client_portal_task_settings WHERE task_id = NEW.id AND visibility <> 'internal') THEN
+        -- Held until the move is saved, so the client cannot change without this task being counted.
+        PERFORM 1 FROM projects WHERE id = NEW.project_id FOR SHARE;
+        SELECT old_p.client_id = new_p.client_id
+          FROM projects old_p, projects new_p
+         WHERE old_p.id = OLD.project_id AND new_p.id = NEW.project_id INTO _same_client;
+      END IF;
+      UPDATE client_portal_task_settings
+         SET project_id = NEW.project_id,
+             visibility = CASE WHEN _same_client IS TRUE THEN visibility ELSE 'internal' END,
+             updated_at = CURRENT_TIMESTAMP
+       WHERE task_id = NEW.id;
+      RETURN NULL;
+    END
+    $fn$;
+
+    DROP TRIGGER IF EXISTS tasks_project_change_updates_portal ON tasks;
+    CREATE TRIGGER tasks_project_change_updates_portal
+        AFTER UPDATE OF project_id ON tasks
+        FOR EACH ROW
+        WHEN (OLD.project_id IS DISTINCT FROM NEW.project_id)
+        EXECUTE FUNCTION client_portal_on_task_project_change();
+
+    UPDATE client_portal_task_settings cts
+       SET project_id = t.project_id
+      FROM tasks t
+     WHERE t.id = cts.task_id AND cts.project_id <> t.project_id;
+
     -- The portal can only be turned on for a project with a client, so these lost theirs earlier.
     SELECT client_portal_reset_project_sharing(p.id)
       FROM projects p
@@ -192,6 +238,8 @@ exports.down = async (pgm) => {
   pgm.sql(patchFunction('create_project', [LIVE_LOOKUP], OLD_LOOKUP));
 
   pgm.sql(`
+    DROP TRIGGER IF EXISTS tasks_project_change_updates_portal ON tasks;
+    DROP FUNCTION IF EXISTS client_portal_on_task_project_change();
     DROP TRIGGER IF EXISTS projects_client_change_resets_portal ON projects;
     DROP FUNCTION IF EXISTS client_portal_on_project_client_change();
     DROP FUNCTION IF EXISTS client_portal_reset_project_sharing(UUID);

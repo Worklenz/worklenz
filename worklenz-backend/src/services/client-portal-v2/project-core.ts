@@ -173,10 +173,14 @@ export async function linkProjectToClient(
     );
   }
 
-  await q.query(`UPDATE projects SET client_id = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2`, [
-    input.clientId,
-    input.projectId,
-  ]);
+  // Two people can link the same project at once: only the first one wins.
+  const linked = await q.query(
+    `UPDATE projects SET client_id = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2 AND client_id IS NULL RETURNING id`,
+    [input.clientId, input.projectId]
+  );
+  if (linked.rows.length === 0) {
+    throw conflict("This project was just linked to a client. Reload and try again.", "PROJECT_HAS_CLIENT");
+  }
 
   await recordAuditEvent(q, {
     teamId: input.teamId,

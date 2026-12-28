@@ -15,6 +15,8 @@ import pool from "../config/db";
 
 import { listClientProjects, listRecentActivity } from "../services/client-portal-v2/client-read.service";
 import { activeProjectContacts, ensureThread } from "../services/client-portal-v2/discussions.service";
+import { linkProjectToClient } from "../services/client-portal-v2/project-core";
+import { withTransaction } from "../services/client-contacts-service";
 import { publishProjectUpdate, updateProjectOverview } from "../services/client-portal-v2/projects.service";
 import { updatePortalTask } from "../services/client-portal-v2/tasks.service";
 import { CONTACT_CAN_OPEN_PROJECT_SQL } from "../services/client-portal-v2/scope";
@@ -142,6 +144,36 @@ describeDatabase("changing a project's client (PostgreSQL)", () => {
     expect(event.metadata).toEqual({ portal_was_on: true, summary_moved: true, tasks: 1, files: 1, milestones: 1, users: 1, reason: "client_changed" });
   });
 
+  it("hides phases from the next client when the portal was already off", async () => {
+    await db.query("UPDATE project_client_settings SET portal_enabled = FALSE, milestone_source = 'worklenz' WHERE project_id = $1", [project]);
+    await moveTo(clientB);
+    expect((await one("SELECT milestone_source FROM project_client_settings WHERE project_id = $1", [project])).milestone_source).toBe("manual");
+    expect((await audit())[0].metadata.portal_was_on).toBe(false);
+  });
+
+  it("stops sharing a task that moves to another client's project, and follows one that stays with its client", async () => {
+    const other = async (clientId: string | null, key: string) => id(
+      `INSERT INTO projects (name, key, color_code, team_id, owner_id, client_id, status_id, health_id, priority_id)
+       SELECT $4::text, $4::text, color_code, team_id, owner_id, $2, status_id, health_id, priority_id FROM projects WHERE id = $1 AND $3::text IS NOT NULL`,
+      [project, clientId, key, key]
+    );
+    const move = async (target: string) => {
+      const status = await id("INSERT INTO task_statuses (name, project_id, team_id, category_id) SELECT 'To do', $1, $2, id FROM sys_task_status_categories LIMIT 1", [target, team]);
+      await db.query("UPDATE tasks SET project_id = $1, status_id = $2 WHERE id = $3", [target, status, task]);
+      return one("SELECT project_id, visibility FROM client_portal_task_settings WHERE task_id = $1", [task]);
+    };
+    const same = await other(clientA, "SAM");
+    expect(await move(same)).toEqual({ project_id: same, visibility: "client" });
+    await moveTo(clientB); // the task is no longer in this project
+    expect((await sharing()).task).toBe("client");
+    await db.query("UPDATE projects SET client_id = $1 WHERE id = $2", [clientB, same]);
+    expect((await sharing()).task).toBe("internal");
+
+    await db.query("UPDATE client_portal_task_settings SET visibility = 'client' WHERE task_id = $1", [task]);
+    const unlinked = await other(null, "NON");
+    expect(await move(unlinked)).toEqual({ project_id: unlinked, visibility: "internal" });
+  });
+
   it("records a change that only moved the summary", async () => {
     await db.query("SELECT client_portal_reset_project_sharing($1)", [project]);
     await db.query("UPDATE project_client_settings SET client_summary = '<p>Draft</p>' WHERE project_id = $1", [project]);
@@ -180,6 +212,27 @@ describeDatabase("changing a project's client (PostgreSQL)", () => {
       expect((await one("SELECT client_id FROM project_client_updates WHERE id = $1", [updateId])).client_id).toBe(clientA);
       await moveTo(clientB);
       await expect(publish()).rejects.toMatchObject({ code: "PORTAL_OFF" });
+    });
+
+    it("refuses text that was written for the previous client", async () => {
+      const refused = { code: "PROJECT_CLIENT_CHANGED", status: 409 };
+      const store = (patch: Record<string, unknown>) => updateProjectOverview({ teamId: team, projectId: project, patch });
+      expect(await store({ client_summary: "Still Alpha", expected_client_id: clientA })).toMatchObject({ client_id: clientA });
+      await moveTo(clientB);
+      await turnPortalOn();
+      await expect(store({ client_summary: "For Alpha", expected_client_id: clientA })).rejects.toMatchObject(refused);
+      await expect(store({ internal_notes: "Old notes", expected_client_id: clientA })).rejects.toMatchObject(refused);
+      await expect(
+        publishProjectUpdate({ teamId: team, projectId: project, authorUserId: user, authorName: "Sam", body: "Hi", expectedClientId: clientA })
+      ).rejects.toMatchObject(refused);
+      expect(await sharing()).toMatchObject({ client_summary: "", internal_notes: expect.stringContaining("Still Alpha") });
+    });
+
+    it("links an unlinked project to one client when two people pick different ones", async () => {
+      await moveTo(null);
+      const link = (clientId: string) => withTransaction(tx => linkProjectToClient(tx, { teamId: team, projectId: project, clientId, actor }));
+      const results = await Promise.allSettled([link(clientA), link(clientB)]);
+      expect(results.map(result => result.status).sort()).toEqual(["fulfilled", "rejected"]);
     });
 
     it("keeps notes editable when the moved summary takes them past the limit", async () => {

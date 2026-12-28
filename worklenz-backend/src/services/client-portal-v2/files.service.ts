@@ -312,12 +312,17 @@ export async function confirmPortalFile(input: {
     throw badRequest("Max file size is 250 MB per file.", "FILE_TOO_LARGE");
   }
 
-  await withTransaction(async tx => {
-    await tx.query(
+  const { project, isShared } = await withTransaction(async tx => {
+    // The project's client may have changed during the upload, which makes the file Internal Only again.
+    await holdProjectClient(tx, projectId);
+    const activated = await tx.query(
       `UPDATE project_files SET status = 'active', size = $4
-        WHERE id = $1 AND team_id = $2 AND project_id = $3 AND status = 'pending'`,
+        WHERE id = $1 AND team_id = $2 AND project_id = $3 AND status = 'pending'
+        RETURNING portal_visibility`,
       [fileId, teamId, projectId, actualSize]
     );
+    if (activated.rows.length === 0) throw notFound("Pending upload");
+    const shared = activated.rows[0].portal_visibility === "client";
 
     const project = await getProjectRef(tx, teamId, projectId);
     const base = {
@@ -332,12 +337,12 @@ export async function confirmPortalFile(input: {
 
     if (uploader.side === "client") {
       await recordAuditEvent(tx, { ...base, event: "Client file uploaded", targetLabel: `${record.name} (v1)` });
-    } else if (record.portal_visibility === "client") {
+    } else if (shared) {
       await recordAuditEvent(tx, { ...base, event: "Entity made Client Visible", targetLabel: `File: ${record.name} (v1)` });
     }
+    return { project, isShared: shared };
   });
 
-  const project = await getProjectRef(db, teamId, projectId);
   if (uploader.side === "client") {
     void notifyStaff({
       teamId,
@@ -348,7 +353,7 @@ export async function confirmPortalFile(input: {
       projectId: project.id,
       emailEvent: "client_file_upload",
     });
-  } else if (record.portal_visibility === "client" && project.clientId) {
+  } else if (isShared && project.clientId) {
     void notifyClientUsers({
       teamId,
       clientId: project.clientId,

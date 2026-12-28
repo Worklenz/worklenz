@@ -180,6 +180,7 @@ export const ThreadView = ({ threadId, onBack }: ThreadViewProps) => {
         />
       )}
       <ThreadComposer
+        key={thread.id}
         threadId={thread.id}
         projectId={thread.project_id}
         isGeneral={isGeneral}

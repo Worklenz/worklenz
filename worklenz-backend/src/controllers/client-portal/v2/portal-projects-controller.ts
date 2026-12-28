@@ -115,6 +115,7 @@ export default class PortalProjectsController {
         authorUserId: userId,
         authorName: actor.name,
         body: asString(bodyOf(req).body) ?? "",
+        expectedClientId: bodyOf(req).expected_client_id as string | null | undefined,
       }),
       "Update published",
       201
