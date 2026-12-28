@@ -12,7 +12,7 @@ interface GoogleTokenProfile {
   email: string;
   name: string;
   picture: string;
-  email_verified: boolean;
+  email_verified: boolean | string;
   aud: string;
   iss: string;
   exp: number;
@@ -58,7 +58,7 @@ async function handleMobileGoogleAuth(req: Request, done: any) {
       return done(null, false, { message: "Token expired" });
     }
 
-    if (!profile.email_verified) {
+    if (String(profile.email_verified) !== "true") {
       return done(null, false, { message: "Email not verified" });
     }
 
