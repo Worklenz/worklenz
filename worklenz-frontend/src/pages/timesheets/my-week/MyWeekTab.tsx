@@ -1,8 +1,9 @@
-import { Alert, Button, Card, Empty, Skeleton, Typography } from '@/shared/antd-imports';
+import { Alert, Button, Skeleton } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { useGetMyWeekQuery } from '@/api/timesheets/timesheets.api';
 import { SummaryCards } from './SummaryCards';
+import { WeekGrid } from './WeekGrid';
 import { WeekNavigator } from './WeekNavigator';
 
 const WEEK_PARAM = 'week';
@@ -60,17 +61,7 @@ export const MyWeekTab = () => {
       <div aria-busy={isFetching}>
         <SummaryCards week={showing} />
       </div>
-      {showing.grid.length === 0 && (
-        <Card>
-          <Empty
-            description={
-              <Typography.Text type="secondary">
-                {t('myWeek.empty', { defaultValue: 'No time logged for this week yet.' })}
-              </Typography.Text>
-            }
-          />
-        </Card>
-      )}
+      <WeekGrid week={showing} busy={isFetching} />
     </div>
   );
 };

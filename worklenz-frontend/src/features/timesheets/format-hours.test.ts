@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatHours } from './format-hours';
+import { formatHours, hoursToSeconds } from './format-hours';
 
 describe('formatHours', () => {
   it.each([
@@ -15,5 +15,16 @@ describe('formatHours', () => {
     [-1, '0'],
   ])('%i seconds is %s hours', (seconds, text) => {
     expect(formatHours(seconds)).toBe(text);
+  });
+});
+
+describe('hoursToSeconds', () => {
+  it.each([
+    [1, 3600],
+    [1.5, 5400],
+    [0.25, 900],
+    [0, 0],
+  ])('%d hours is %d seconds', (hours, seconds) => {
+    expect(hoursToSeconds(hours)).toBe(seconds);
   });
 });

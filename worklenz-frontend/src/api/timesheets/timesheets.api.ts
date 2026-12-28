@@ -2,7 +2,7 @@ import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 import config from '@/config/env';
 import { API_BASE_URL } from '@/shared/constants';
 import { IServerResponse } from '@/types/common.types';
-import { IMyTimesheetWeek, ITimesheetCapabilities } from '@/types/timesheets/timesheets.types';
+import { ICellInput, IMyTimesheetWeek, ISaveCellsResponse, ITimesheetCapabilities } from '@/types/timesheets/timesheets.types';
 import { ensureCsrfToken, getCsrfToken } from '../api-client';
 
 const rootUrl = '/timesheets';
@@ -39,7 +39,19 @@ export const timesheetsApi = createApi({
       transformResponse: (response: IServerResponse<IMyTimesheetWeek>) => response.body,
       providesTags: (_result, _error, week) => [{ type: 'MyWeek', id: week ?? 'current' }],
     }),
+    /**
+     * Saves cells for one week. It does not touch the cache: the grid shows the new value itself and
+     * refetches the week (debounced) so every total comes from the API.
+     */
+    saveCells: builder.mutation<ISaveCellsResponse, { week: string; cells: ICellInput[] }>({
+      query: ({ week, cells }) => ({
+        url: `${rootUrl}/my/${encodeURIComponent(week)}/cells`,
+        method: 'PUT',
+        body: { cells },
+      }),
+      transformResponse: (response: IServerResponse<ISaveCellsResponse>) => response.body,
+    }),
   }),
 });
 
-export const { useGetCapabilitiesQuery, useGetMyWeekQuery } = timesheetsApi;
+export const { useGetCapabilitiesQuery, useGetMyWeekQuery, useLazyGetMyWeekQuery, useSaveCellsMutation } = timesheetsApi;

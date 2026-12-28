@@ -7,7 +7,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { vi } from 'vitest';
 import { Provider } from 'react-redux';
 import { timesheetsApi } from '@/api/timesheets/timesheets.api';
-import type { IMyTimesheetWeek, ITimesheetCapabilities } from '@/types/timesheets/timesheets.types';
+import type { ICellInput, ICellResult, IMyTimesheetWeek, ITimesheetCapabilities } from '@/types/timesheets/timesheets.types';
 import en from '../../../public/locales/en/timesheets.json';
 
 /** Test helpers for the timesheet screens: a real store, real en strings and a stubbed network. */
@@ -19,6 +19,8 @@ export const CAPABILITIES: ITimesheetCapabilities = {
   isOrgAdmin: false,
   approvalsLocked: false,
 };
+
+export const WEEK_DAYS = ['2026-12-12', '2026-12-13', '2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18'];
 
 /** A Saturday-to-Friday week with 40 required hours and 30 reported. Window allows one week each way. */
 export const makeWeek = (overrides: Partial<IMyTimesheetWeek> = {}): IMyTimesheetWeek => ({
@@ -35,9 +37,20 @@ export const makeWeek = (overrides: Partial<IMyTimesheetWeek> = {}): IMyTimeshee
   reportedSeconds: 30 * 3600,
   availableSeconds: 10 * 3600,
   strictSubmit: false,
-  days: [],
+  days: WEEK_DAYS.map((date, index) => ({
+    date,
+    isWorkingDay: index > 1,
+    isHoliday: false,
+    holidayName: null,
+    loggedSeconds: 0,
+    leaveSeconds: 0,
+  })),
   holidays: [],
   grid: [],
+  showTeamLabel: false,
+  leave: { approved: [], pending: [] },
+  canSubmit: { allowed: true, code: null, message: null },
+  generatedAt: '2026-12-15T10:00:00.000Z',
   window: {
     earliest: '2026-12-05',
     latest: '2026-12-19',
@@ -54,9 +67,10 @@ const json = (status: number, body: unknown) =>
 type Reply = (request: Request) => Response | Promise<Response>;
 
 /** Replaces fetch. Returns the mock so a test can read the requested URLs. */
-export function stubTimesheetApi(replies: { capabilities?: Reply; week?: Reply }) {
+export function stubTimesheetApi(replies: { capabilities?: Reply; week?: Reply; cells?: Reply }) {
   const fetchMock = vi.fn(async (request: Request) => {
     const url = request.url;
+    if (url.includes('/cells') && request.method === 'PUT' && replies.cells) return replies.cells(request);
     if (url.includes('/timesheets/me/capabilities') && replies.capabilities) return replies.capabilities(request);
     if (url.includes('/timesheets/my') && replies.week) return replies.week(request);
     return json(404, { done: false, body: null });
@@ -68,6 +82,21 @@ export function stubTimesheetApi(replies: { capabilities?: Reply; week?: Reply }
 export const okCapabilities = (overrides: Partial<ITimesheetCapabilities> = {}): Reply => () =>
   json(200, { done: true, body: { ...CAPABILITIES, ...overrides } });
 export const okWeek = (overrides: Partial<IMyTimesheetWeek> = {}): Reply => () => json(200, { done: true, body: makeWeek(overrides) });
+/** A cells reply that answers each cell with `decide(cell)`; by default every cell is saved. */
+export const cellsReply =
+  (decide: (cell: ICellInput) => Partial<ICellResult> = () => ({})): Reply =>
+  async request => {
+    const { cells } = (await request.clone().json()) as { cells: ICellInput[] };
+    const results: ICellResult[] = cells.map(cell => ({
+      taskId: cell.taskId,
+      date: cell.date,
+      ok: true,
+      status: 200,
+      seconds: cell.seconds,
+      ...decide(cell),
+    }));
+    return json(200, { done: true, body: { weekStart: '2026-12-12', results, allSaved: results.every(r => r.ok) } });
+  };
 export const failing: Reply = () => json(500, { done: false, body: null, message: 'boom' });
 
 const LocationProbe = () => {

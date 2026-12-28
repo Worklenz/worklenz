@@ -1,7 +1,14 @@
 {
-  "page": { "title": "My Timesheet" },
-  "tabs": { "myWeek": "My week" },
-  "common": { "retry": "Try again" },
+  "page": {
+    "title": "My Timesheet"
+  },
+  "tabs": {
+    "myWeek": "My week"
+  },
+  "common": {
+    "retry": "Try again",
+    "cancel": "Cancel"
+  },
   "guard": {
     "loading": "Loading",
     "errorTitle": "Could not check your timesheet access"
@@ -30,5 +37,52 @@
     "errorTitle": "Could not load this week",
     "errorBody": "Check your connection and try again.",
     "empty": "No time logged for this week yet."
+  },
+  "grid": {
+    "ariaLabel": "Weekly timesheet",
+    "columns": {
+      "task": "Task",
+      "total": "Total"
+    },
+    "billable": "Billable",
+    "leave": "Leave",
+    "leaveHint": "· from the time-off calendar",
+    "pending": "pending",
+    "total": "Total (incl. leave)",
+    "noTime": "No time",
+    "entriesHint": "{{count}} entries",
+    "editEntries": "Edit entries",
+    "removeRow": "Remove row {{task}}",
+    "readOnly": {
+      "future": "This week has not started yet, so it cannot be edited.",
+      "submitted": "This week is submitted. Recall it to make changes.",
+      "approved": "This week is approved and locked."
+    },
+    "errors": {
+      "invalidInput": "Enter hours like 2, 1.5 or 1:30.",
+      "tooLarge": "A day cannot have more than 24 hours.",
+      "locked": "This week is locked. Refresh to see its status.",
+      "multipleEntries": "This day has several entries. Edit them one by one.",
+      "invalidDuration": "Use a whole number of minutes, up to 24 hours.",
+      "dateNotInWeek": "That day is not in this week.",
+      "generic": "Could not save this cell."
+    },
+    "addRow": {
+      "button": "Add task row",
+      "title": "Add task row",
+      "add": "Add row",
+      "project": "Project",
+      "task": "Task",
+      "projectPlaceholder": "Select project...",
+      "taskPlaceholder": "Select task...",
+      "noProjects": "No projects with tasks assigned to you.",
+      "projectsFailed": "Could not load projects.",
+      "noTasks": "No tasks found."
+    },
+    "copy": {
+      "button": "Copy rows from last week",
+      "failed": "Could not load last week.",
+      "nothing": "Last week has no task rows to copy."
+    }
   }
 }

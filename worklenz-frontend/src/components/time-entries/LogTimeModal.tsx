@@ -36,11 +36,26 @@ interface LogTimeModalProps {
   open: boolean;
   onClose: () => void;
   onSuccess: () => void;
+  /** Optional. Open with this project, task and day already chosen (used by the timesheet grid). */
+  initialProjectId?: string;
+  initialTaskId?: string;
+  /** Shown as the task's label until the task list has loaded. */
+  initialTaskName?: string;
+  /** YYYY-MM-DD. */
+  initialDate?: string;
 }
 
 type TimeLogInputMode = 'duration' | 'timeRange';
 
-export const LogTimeModal: React.FC<LogTimeModalProps> = ({ open, onClose, onSuccess }) => {
+export const LogTimeModal: React.FC<LogTimeModalProps> = ({
+  open,
+  onClose,
+  onSuccess,
+  initialProjectId,
+  initialTaskId,
+  initialTaskName,
+  initialDate,
+}) => {
   const { t } = useTranslation('time-entries');
   const { token } = theme.useToken();
   const [form] = Form.useForm();
@@ -66,12 +81,17 @@ export const LogTimeModal: React.FC<LogTimeModalProps> = ({ open, onClose, onSuc
   }>({});
 
   const taskSearchTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Read when the modal opens; changing them while it is open must not reset the form.
+  const initialRef = React.useRef({ initialProjectId, initialTaskId, initialDate });
+  initialRef.current = { initialProjectId, initialTaskId, initialDate };
 
   React.useEffect(() => {
     if (!open) return;
     minutesAutoClearedRef.current = false;
+    const initial = initialRef.current;
+    const initialDay = initial.initialDate ? dayjs(initial.initialDate) : null;
     const initialValues = {
-      date: dayjs(),
+      date: initialDay?.isValid() ? initialDay : dayjs(),
       hours: 0,
       minutes: 30,
       startTime: dayjs().second(0).millisecond(0),
@@ -81,7 +101,7 @@ export const LogTimeModal: React.FC<LogTimeModalProps> = ({ open, onClose, onSuc
     form.setFieldsValue(initialValues);
     setFormValues(initialValues);
     setSelectedProject(null);
-    setSelectedTaskId(null);
+    setSelectedTaskId(initial.initialProjectId ? (initial.initialTaskId ?? null) : null);
     setTasks([]);
     setTaskSearchTerm('');
     setInputMode('duration');
@@ -91,17 +111,21 @@ export const LogTimeModal: React.FC<LogTimeModalProps> = ({ open, onClose, onSuc
       .getMyProjectsToTasks()
       .then(res => {
         if (res.done && Array.isArray(res.body)) {
-          setProjects(
-            res.body
-              .filter(p => Boolean(p.id && p.name))
-              .map(p => ({
-                id: p.id!,
-                name: p.name!,
-                color_code: p.color_code || '',
-                start_date: p.start_date,
-                end_date: p.end_date,
-              }))
-          );
+          const loaded = res.body
+            .filter(p => Boolean(p.id && p.name))
+            .map(p => ({
+              id: p.id!,
+              name: p.name!,
+              color_code: p.color_code || '',
+              start_date: p.start_date,
+              end_date: p.end_date,
+            }));
+          setProjects(loaded);
+          const preselected = loaded.find(p => p.id === initial.initialProjectId);
+          if (preselected) {
+            setSelectedProject(preselected);
+            if (initial.initialTaskId) form.setFieldsValue({ taskId: initial.initialTaskId });
+          }
         } else {
           setProjects([]);
         }
@@ -160,6 +184,10 @@ export const LogTimeModal: React.FC<LogTimeModalProps> = ({ open, onClose, onSuc
     value: task.id,
     label: decodeHtmlEntities(task.name),
   }));
+  // A preselected task shows its name before the task list arrives, or if the list does not include it.
+  if (initialTaskId && initialTaskName && !tasks.some(task => task.id === initialTaskId)) {
+    taskOptions.unshift({ value: initialTaskId, label: decodeHtmlEntities(initialTaskName) });
+  }
 
   const backdateLimitDays = useAppSelector(
     state => state.orgConfigReducer?.timelog_backdate_limit_days

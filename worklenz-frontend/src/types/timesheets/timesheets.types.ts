@@ -47,6 +47,42 @@ export interface ITimesheetGridRow {
   totalSeconds: number;
 }
 
+export interface ILeaveDay {
+  date: string;
+  seconds: number;
+}
+
+export interface ICanSubmit {
+  allowed: boolean;
+  /** FUTURE_WEEK means the week has not started, so the grid is read-only. */
+  code: string | null;
+  message: string | null;
+}
+
+export interface ICellInput {
+  taskId: string;
+  date: string;
+  /** Whole minutes, 0 to 86400. 0 clears the cell. */
+  seconds: number;
+}
+
+export interface ICellResult {
+  taskId: string;
+  date: string;
+  ok: boolean;
+  status: number;
+  seconds?: number;
+  code?: string;
+  message?: string;
+}
+
+/** PUT /api/v1/timesheets/my/:week/cells */
+export interface ISaveCellsResponse {
+  weekStart: string;
+  results: ICellResult[];
+  allSaved: boolean;
+}
+
 /** GET /api/v1/timesheets/my?week=. Every number is in seconds. */
 export interface IMyTimesheetWeek {
   weekStart: string;
@@ -65,7 +101,11 @@ export interface IMyTimesheetWeek {
   days: ITimesheetDay[];
   holidays: ITimesheetHoliday[];
   grid: ITimesheetGridRow[];
+  showTeamLabel: boolean;
+  leave: { approved: ILeaveDay[]; pending: ILeaveDay[] };
+  canSubmit: ICanSubmit;
   window: ITimesheetWindow;
+  generatedAt: string;
 }
 
 /** The error body the timesheet routes return (`body.code`). */
