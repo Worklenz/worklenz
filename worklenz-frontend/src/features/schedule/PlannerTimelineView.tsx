@@ -142,6 +142,7 @@ const TimelineProjectInfoRow: React.FC<TimelineRowProps> = ({
   const hasDates = !!project.start_date && !!project.end_date;
   const startDateStr = hasDates ? dayjs(project.start_date).format('YYYY-MM-DD') : null;
   const endDateStr = hasDates ? dayjs(project.end_date).format('YYYY-MM-DD') : null;
+  const fullscreenElement = document.fullscreenElement as HTMLElement | null;
 
   const goToProject = () =>
     navigate({
@@ -1611,6 +1612,11 @@ const PlannerTimelineView: React.FC = () => {
           >
             <DatePicker.RangePicker
               size="small"
+              getPopupContainer={(triggerNode) => {
+                const fullscreenElement = document.fullscreenElement;
+
+                return fullscreenElement || triggerNode.parentElement || document.body;
+              }}
               status={dateRangeError ? 'error' : undefined}
               order={false}
               value={dateFilter}
