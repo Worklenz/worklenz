@@ -151,10 +151,11 @@ const projectFilesApiService = {
   download: async (
     projectId: string,
     fileId: string,
-    fileName: string
+    fileName: string,
+    inline = false
   ): Promise<IServerResponse<{ url: string; expires_in: number }>> => {
     const response = await apiClient.get<IServerResponse<{ url: string; expires_in: number }>>(
-      `${rootUrl}/${projectId}/files/${fileId}/download?file=${encodeURIComponent(fileName)}`
+      `${rootUrl}/${projectId}/files/${fileId}/download?file=${encodeURIComponent(fileName)}${inline ? '&inline=true' : ''}`
     );
     return response.data;
   },

@@ -5,7 +5,7 @@ import isoWeek from 'dayjs/plugin/isoWeek';
 dayjs.extend(isoWeek);
 import { useTranslation } from 'react-i18next';
 import { Button, Flex, Space, theme, Tooltip, Popover, message } from '@/shared/antd-imports';
-import { SettingOutlined, SyncOutlined, BranchesOutlined } from '@ant-design/icons';
+import { SettingOutlined, BranchesOutlined } from '@ant-design/icons';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { themeWiseColor } from '@/utils/themeWiseColor';
@@ -35,6 +35,7 @@ import { canUseFeature } from '@/utils/subscription-utils';
 import { getUserSession } from '@/utils/session-helper';
 import { WorklenzLogoLoader } from '@/components/worklenz-loader/worklenz-loader';
 import { getEnglishWeekdayName } from '@/utils/dateUtils';
+import RefreshButton from '@/components/common/refresh-button/RefreshButton';
 
 type ZoomLevel = 'days' | 'weeks' | 'months';
 
@@ -1484,16 +1485,13 @@ const PlannerScheduleView: React.FC = () => {
         </div>
 
         <Space size={4}>
-          <Tooltip title={t('refreshSchedule', { defaultValue: 'Refresh Schedule' })}>
-            <Button
-              size="small"
-              shape="circle"
-              icon={<SyncOutlined spin={isRefreshing} />}
-              disabled={isRefreshing}
-              onClick={handleRefresh}
-              aria-label={t('refreshSchedule', { defaultValue: 'Refresh Schedule' })}
-            />
-          </Tooltip>
+          <RefreshButton
+            label={t('refreshSchedule', { defaultValue: 'Refresh Schedule' })}
+            size="small"
+            isRefreshing={isRefreshing}
+            disabled={isRefreshing}
+            onClick={handleRefresh}
+          />
           <Button
             size="small"
             shape="circle"

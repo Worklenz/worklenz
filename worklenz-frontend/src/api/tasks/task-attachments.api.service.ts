@@ -140,10 +140,11 @@ const taskAttachmentsApiService = {
 
   downloadTaskAttachment: async (
     id: string,
-    filename: string
+    filename: string,
+    inline = false
   ): Promise<IServerResponse<{ url: string; expires_in: number }>> => {
     const response = await apiClient.get(
-      `${rootUrl}/download?id=${id}&file=${encodeURIComponent(filename)}`
+      `${rootUrl}/download?id=${id}&file=${encodeURIComponent(filename)}${inline ? '&inline=true' : ''}`
     );
     return response.data;
   },

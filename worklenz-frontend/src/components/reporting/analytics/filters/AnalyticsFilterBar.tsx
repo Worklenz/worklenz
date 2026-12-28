@@ -156,14 +156,10 @@ export const AnalyticsFilterBar: React.FC<AnalyticsFilterBarProps> = ({
     let count = 0;
     if (selectedProjectIds.length > 0) count++;
     if (showMembers && selectedMemberIds.length > 0) count++;
-    if (showTeams && !isDefaultTeamSelection(selectedTeamIds)) {
+    if (showTeams && selectedTeamIds.length > 0) {
       count++;
     }
-    if (
-      showDate &&
-      datePreset &&
-      (datePreset !== defaultDatePreset || (datePreset === 'custom' && customRange))
-    ) {
+    if (showDate) {
       count++;
     }
     if (showStatuses && selectedStatusIds.length > 0) count++;
@@ -175,11 +171,7 @@ export const AnalyticsFilterBar: React.FC<AnalyticsFilterBarProps> = ({
     selectedMemberIds,
     showTeams,
     selectedTeamIds,
-    isDefaultTeamSelection,
     showDate,
-    datePreset,
-    customRange,
-    defaultDatePreset,
     showStatuses,
     selectedStatusIds,
     showIncludeDone,
@@ -190,9 +182,7 @@ export const AnalyticsFilterBar: React.FC<AnalyticsFilterBarProps> = ({
     draftProjectIds.length > 0 ||
     (showMembers && draftMemberIds.length > 0) ||
     (showTeams && !isDefaultTeamSelection(draftTeamIds)) ||
-    (showDate &&
-      (draftDatePreset !== defaultDatePreset ||
-        (draftDatePreset === 'custom' && draftCustomRange !== null))) ||
+    showDate ||
     (showStatuses && draftStatusIds.length > 0) ||
     (showIncludeDone && draftIncludeDone);
 
@@ -249,7 +239,14 @@ export const AnalyticsFilterBar: React.FC<AnalyticsFilterBarProps> = ({
           <ReportingDatePresetPill
             datePreset={draftDatePreset}
             customRange={draftCustomRange}
-            allowedPresets={onDateChange ? availableDatePresets : (availableDatePresets ?? REPORTING_DATE_PRESETS).filter(preset => preset !== 'custom')}
+            isActive={true}
+            allowedPresets={
+              onDateChange
+                ? availableDatePresets
+                : (availableDatePresets ?? REPORTING_DATE_PRESETS).filter(
+                  preset => preset !== 'custom'
+                )
+            }
             showResolvedRange
             onChange={(preset, range) => {
               setDraftDatePreset(preset);
@@ -366,10 +363,10 @@ export const AnalyticsFilterBar: React.FC<AnalyticsFilterBarProps> = ({
         style={
           panelOpen || activeFilterCount > 0
             ? {
-                ...FILTER_PILL_BUTTON_STYLE,
-                borderColor: token.colorPrimary,
-                color: token.colorPrimary,
-              }
+              ...FILTER_PILL_BUTTON_STYLE,
+              borderColor: token.colorPrimary,
+              color: token.colorPrimary,
+            }
             : FILTER_PILL_BUTTON_STYLE
         }
         aria-label={

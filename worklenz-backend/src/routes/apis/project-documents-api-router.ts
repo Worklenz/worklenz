@@ -1,5 +1,6 @@
 import express from "express";
 
+import ProjectDocumentVersionsController from "../../controllers/project-document-versions-controller";
 import ProjectDocumentsController from "../../controllers/project-documents-controller";
 import { requireFeature } from "../../shared/entitlements/gates";
 import { documentPageAccess } from "../../middlewares/document-page-access";
@@ -70,5 +71,8 @@ projectDocumentsApiRouter.get("/:id", ...documentPageAccess, safeControllerFunct
 projectDocumentsApiRouter.put("/:id", ...documentPageAccess, safeControllerFunction(ProjectDocumentsController.update));
 projectDocumentsApiRouter.post("/:id/duplicate", ...documentPageAccess, safeControllerFunction(ProjectDocumentsController.duplicate));
 projectDocumentsApiRouter.delete("/:id", ...documentPageAccess, safeControllerFunction(ProjectDocumentsController.remove));
+projectDocumentsApiRouter.get("/:id/versions", ...documentPageAccess, safeControllerFunction(ProjectDocumentVersionsController.list));
+projectDocumentsApiRouter.get("/:id/versions/:versionId", ...documentPageAccess, safeControllerFunction(ProjectDocumentVersionsController.getById));
+projectDocumentsApiRouter.post("/:id/versions/:versionId/restore", ...documentPageAccess, safeControllerFunction(ProjectDocumentVersionsController.restore));
 
 export default projectDocumentsApiRouter;

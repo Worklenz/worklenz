@@ -68,6 +68,7 @@ describe('AiAssistantsSettings', () => {
     await act(async () => check.resolve(payload('Revoked app')));
 
     expect(screen.getByText('Kept app')).toBeInTheDocument();
+    expect(screen.getByText('BETA')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Revoke Revoked app' })).not.toBeInTheDocument();
   });
 });

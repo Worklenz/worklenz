@@ -40,5 +40,7 @@
   "offline": "Nieaktywny",
   "away": "Daleko",
   "busy": "Zajęty",
-  "status": "Stan"
+  "status": "Stan",
+  "inbox": "Skrzynka",
+  "portalSettingsNav": "Portal\nklienta"
 }

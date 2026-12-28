@@ -22,6 +22,7 @@
   "percentRange51": "51–75 %",
   "percentRange76": "76–100 %",
   "hasBlockers": "Hat Blocker",
+  "includeArchivedProjects": "Archivierte Projekte einbeziehen",
   "columnProject": "Projekt",
   "columnClient": "Kunde",
   "columnPercent": "% abgeschlossen",

@@ -14,8 +14,10 @@ import type {
   ChangeRequestAction,
   ChangeRequestsList,
   ChangeRequestsParams,
+  ClientThreadOptions,
   ConvertToWorkRequest,
   CreateApprovalRequest,
+  DiscussionTargetsResponse,
   LinkableTask,
   PostMessageRequest,
   PostMessageResult,
@@ -46,7 +48,7 @@ export const portalWorkflowApi = clientPortalApi.injectEndpoints({
       providesTags: (_result, _error, id) => [{ type: 'Approvals', id }],
     }),
 
-    // Client Visible items and eligible approvers for a project (only Active Client Admins on it).
+    // Client Visible items and everyone who may approve for a project.
     getApprovalOptions: builder.query<ServerEnvelope<ApprovalOptions>, string>({
       query: projectId => `${PORTAL_V2}/projects/${projectId}/approval-options`,
       providesTags: ['Approvals', 'PortalTasks', 'PortalFiles', 'Milestones'],
@@ -119,7 +121,12 @@ export const portalWorkflowApi = clientPortalApi.injectEndpoints({
 
     updateChangeRequest: builder.mutation<ServerEnvelope<ChangeRequest>, { id: string; body: UpdateChangeRequestRequest }>({
       query: ({ id, body }) => ({ url: `${PORTAL_V2}/change-requests/${id}`, method: 'PUT', body }),
-      invalidatesTags: (_result, _error, { id }) => [{ type: 'ChangeRequests', id }, 'ChangeRequests'],
+      invalidatesTags: (_result, _error, { id }) => [
+        { type: 'ChangeRequests', id },
+        'ChangeRequests',
+        'PortalInbox',
+        'PortalBoard',
+      ],
     }),
 
     convertChangeRequest: builder.mutation<ServerEnvelope<ChangeRequest>, { id: string; body: ConvertToWorkRequest }>({
@@ -136,23 +143,54 @@ export const portalWorkflowApi = clientPortalApi.injectEndpoints({
 
     getThreads: builder.query<ServerEnvelope<ThreadsList>, ThreadsParams | void>({
       query: params => `${PORTAL_V2}/threads${buildQuery(params ?? undefined)}`,
-      providesTags: ['Threads'],
+      // 'LIST' lets a reader refresh the lists without refetching the open thread.
+      providesTags: ['Threads', { type: 'Threads', id: 'LIST' }],
     }),
 
     // Opening a thread clears its unread flag for the signed-in staff member.
     getThread: builder.query<ServerEnvelope<Thread>, string>({
       query: threadId => `${PORTAL_V2}/threads/${threadId}`,
       providesTags: (_result, _error, id) => [{ type: 'Threads', id }],
+      // Done here rather than in a component, so it also happens when the reader has already moved on.
+      // Only the lists: refreshing every thread would reload this one for ever.
+      async onQueryStarted(_threadId, { dispatch, queryFulfilled }) {
+        try {
+          await queryFulfilled;
+        } catch {
+          return; // Not read, so nothing to refresh. The page shows the error.
+        }
+        dispatch(
+          clientPortalApi.util.invalidateTags([
+            'PortalCounts',
+            'PortalInbox',
+            { type: 'Threads', id: 'LIST' },
+          ])
+        );
+      },
     }),
 
-    getThreadOptions: builder.query<ServerEnvelope<ThreadOptions>, string>({
-      query: projectId => `${PORTAL_V2}/projects/${projectId}/thread-options`,
+    getThreadOptions: builder.query<ServerEnvelope<ThreadOptions>, string | { projectId: string; threadId: string }>({
+      // With a thread, the members are only those who can open it.
+      query: arg =>
+        typeof arg === 'string'
+          ? `${PORTAL_V2}/projects/${arg}/thread-options`
+          : `${PORTAL_V2}/projects/${arg.projectId}/thread-options${buildQuery({ thread_id: arg.threadId })}`,
       providesTags: ['PortalTasks', 'PortalFiles', 'Approvals', 'PortalClientUsers'],
+    }),
+
+    getClientThreadOptions: builder.query<ServerEnvelope<ClientThreadOptions>, string>({
+      query: clientId => `${PORTAL_V2}/discussion-clients/${clientId}/thread-options`,
+      providesTags: ['PortalClientUsers', 'PortalOrganizations'],
+    }),
+
+    getDiscussionTargets: builder.query<ServerEnvelope<DiscussionTargetsResponse>, { search?: string; client_id?: string } | void>({
+      query: params => `${PORTAL_V2}/discussion-targets${buildQuery(params ?? undefined)}`,
+      providesTags: ['PortalProjects', 'PortalOrganizations', 'PortalClientUsers'],
     }),
 
     startThread: builder.mutation<ServerEnvelope<Thread>, StartThreadRequest>({
       query: body => ({ url: `${PORTAL_V2}/threads`, method: 'POST', body }),
-      invalidatesTags: ['Threads', 'PortalCounts'],
+      invalidatesTags: ['Threads', 'PortalCounts', 'PortalInbox'],
     }),
 
     postThreadMessage: builder.mutation<
@@ -160,7 +198,12 @@ export const portalWorkflowApi = clientPortalApi.injectEndpoints({
       { threadId: string; body: PostMessageRequest }
     >({
       query: ({ threadId, body }) => ({ url: `${PORTAL_V2}/threads/${threadId}/messages`, method: 'POST', body }),
-      invalidatesTags: (_result, _error, { threadId }) => [{ type: 'Threads', id: threadId }, 'Threads', 'PortalCounts'],
+      invalidatesTags: (_result, _error, { threadId }) => [
+        { type: 'Threads', id: threadId },
+        'Threads',
+        'PortalCounts',
+        'PortalInbox',
+      ],
     }),
 
     toggleThreadMessageReaction: builder.mutation<
@@ -222,6 +265,8 @@ export const {
   useGetThreadsQuery,
   useGetThreadQuery,
   useGetThreadOptionsQuery,
+  useGetClientThreadOptionsQuery,
+  useGetDiscussionTargetsQuery,
   useStartThreadMutation,
   usePostThreadMessageMutation,
   useToggleThreadMessageReactionMutation,

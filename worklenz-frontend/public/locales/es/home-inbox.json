@@ -34,5 +34,13 @@
   "clientChatLockedBody": "Chatear con tus clientes directamente desde la bandeja de entrada está disponible en el plan Business.",
   "upgradeNow": "Actualizar ahora",
   "today": "Hoy",
-  "edited": "(editado)"
+  "edited": "(editado)",
+  "unread": "No leído",
+  "generalConversation": "Conversación general",
+  "attachmentsPreview": "{{count}} archivo(s) adjunto(s)",
+  "internalPreview": "Comentario interno",
+  "olderChats": "Chats anteriores",
+  "discussionsLoadFailed": "No se pudieron cargar las discusiones con clientes.",
+  "targetsLoadFailed": "No se pudieron cargar los clientes y proyectos disponibles.",
+  "retry": "Reintentar"
 }

@@ -15,12 +15,26 @@
   padding: 6px 8px !important;
 }
 
+.all-tasks-table .ant-table-tbody > tr > td.ant-table-cell-fix-left {
+  background-color: var(--all-tasks-fixed-cell-bg) !important;
+}
+
 .all-tasks-table .ant-table-row {
   transition: background-color 0.15s ease;
 }
 
 .all-tasks-table .ant-table-row:hover > td {
-  background-color: var(--ant-color-primary-bg) !important;
+  background-color: var(--all-tasks-row-hover-bg) !important;
+}
+
+.all-tasks-table .ant-table-row:hover > td.ant-table-cell-fix-left {
+  background-color: var(--all-tasks-fixed-cell-bg) !important;
+}
+
+@supports (background-color: color-mix(in srgb, white, black)) {
+  .all-tasks-table .ant-table-row:hover > td.ant-table-cell-fix-left {
+    background-color: var(--all-tasks-row-hover-bg) !important;
+  }
 }
 
 /* Task name cell */
@@ -53,7 +67,7 @@
 
 /* Dark mode specific */
 :root[data-theme="dark"] .all-tasks-table .ant-table-row:hover > td {
-  background-color: rgba(255, 255, 255, 0.04) !important;
+  background-color: var(--all-tasks-row-hover-bg) !important;
 }
 
 /* Responsive adjustments */

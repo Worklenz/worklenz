@@ -6,6 +6,11 @@ import { EMPTY_MENTIONS, IPublicDocument } from '@/types/project/project-documen
 
 import PublicDocPage from './public-doc-page';
 
+const theme = vi.hoisted(() => ({ toggle: vi.fn() }));
+vi.mock('@/features/theme/themeSlice', () => ({ toggleThemeWithTransition: theme.toggle }));
+vi.mock('@/hooks/useAppDispatch', () => ({ useAppDispatch: () => vi.fn() }));
+vi.mock('@/hooks/useAppSelector', () => ({ useAppSelector: () => 'light' }));
+
 vi.mock('react-i18next', () => {
   const t = (_key: string, options: { defaultValue: string }) => options.defaultValue;
   return { useTranslation: () => ({ t }) };
@@ -94,4 +99,12 @@ it('keeps unsaved text and stops saving when the link loses edit access', async 
   fireEvent.change(screen.getByLabelText('Page title'), { target: { value: 'More' } });
   await act(async () => { await vi.advanceTimersByTimeAsync(900); });
   expect(publicDocumentsApiService.update).toHaveBeenCalledTimes(1);
+});
+
+it('lets a visitor switch between light and dark mode', async () => {
+  vi.mocked(publicDocumentsApiService.get).mockResolvedValue({ status: 'ok', document: shared('view') });
+  render(<PublicDocPage />);
+  await flushPromises();
+  fireEvent.click(screen.getByRole('button', { name: 'Switch to dark mode' }));
+  expect(theme.toggle).toHaveBeenCalledTimes(1);
 });

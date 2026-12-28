@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { TASK_LIST_COLUMN_HEADER_HEIGHT } from '../constants/virtualization';
 import { VirtuosoGroup } from './VirtuosoGroup';
 
 describe('VirtuosoGroup', () => {
@@ -21,6 +22,6 @@ describe('VirtuosoGroup', () => {
     expect(wrapper?.getAttribute('data-item-index')).toBe('5');
     expect(wrapper?.getAttribute('data-known-size')).toBe('48');
     expect(wrapper?.style.position).toBe('sticky');
-    expect(wrapper?.style.top).toBe('0px');
+    expect(wrapper?.style.top).toBe(`${TASK_LIST_COLUMN_HEADER_HEIGHT}px`);
   });
 });

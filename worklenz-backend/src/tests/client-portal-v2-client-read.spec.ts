@@ -28,6 +28,8 @@ const subject = (role: ClientSubject["role"] = "admin"): ClientSubject => ({
   name: "Alex Chen",
   email: "alex@brandbase.com",
   clientUserId: "login-1",
+  canApprove: role === "admin",
+  seesBilling: role === "admin",
 });
 
 type Handler = [RegExp, any];
@@ -64,7 +66,7 @@ describe("project scope", () => {
     await assertSubjectProject(db, subject(), "project-1");
     const sql = db.calls()[0];
     expect(sql).toMatch(/client_contact_project_access/);
-    expect(sql).toMatch(/adm.role = 'admin'/);
+    expect(sql).toMatch(/con.role = 'admin'/);
     expect(sql).toMatch(/portal_enabled IS TRUE/);
     expect(sql).toMatch(/p\.client_id = \$2/);
     expect(sql).toMatch(/p\.team_id = \$3/);

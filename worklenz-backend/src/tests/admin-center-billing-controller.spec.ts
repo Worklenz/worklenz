@@ -136,8 +136,30 @@ describe("AdminCenterBillingController", () => {
       expect(res.body.done).toBe(true);
       expect(res.body.body.total_used).toBe(6);
       expect(res.body.body.total_seats).toBe(10);
+      expect(res.body.body.effective_seat_limit).toBeNull();
       expect(res.body.body.unit_price_per_month).toBe(10);
       expect(res.body.body.expire_date_string).toBeDefined();
+    });
+
+    it("computes effective_seat_limit with stacked LTD and DirectPay seats when enforced", async () => {
+      mockQuery.mockResolvedValueOnce({ rows: [{ billing_info: { is_ltd_user: true } }] });
+      mockGetActiveTeamMemberCount.mockResolvedValueOnce({ user_count: 6, free_count: 0 });
+      mockCheckTeamSubscriptionStatus.mockResolvedValueOnce({
+        is_ltd: true,
+        ltd_users: 5,
+        custom_per_user_seats: 2,
+        subscription_status: "active",
+      });
+
+      const req = createMockRequest({ user: mockUser });
+      const res = createMockResponse();
+
+      await AdminCenterBillingController.getBillingInfo(req, res);
+
+      expect(res.statusCode).toBe(200);
+      expect(res.body.done).toBe(true);
+      expect(res.body.body.total_seats).toBe(5);
+      expect(res.body.body.effective_seat_limit).toBe(7);
     });
   });
 

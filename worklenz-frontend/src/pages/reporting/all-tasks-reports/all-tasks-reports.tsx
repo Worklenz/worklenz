@@ -1,6 +1,6 @@
 import { useEffect, useCallback, useRef, useMemo, useState } from 'react';
 import { Button, Card, Checkbox, Dropdown, Flex, Space, Typography } from '@/shared/antd-imports';
-import { DownOutlined, ReloadOutlined } from '@/shared/antd-imports';
+import { DownOutlined } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useAppSelector } from '@/hooks/useAppSelector';
@@ -17,6 +17,7 @@ import {
   resetAllFilters,
 } from '@/features/reporting/allTasksReports/all-tasks-reports-slice';
 import { allTasksReportsApiService } from '@/api/reporting/all-tasks-reports.api.service';
+import RefreshButton from '@/components/common/refresh-button/RefreshButton';
 
 const AllTasksReports = () => {
   const { t } = useTranslation('reporting-all-tasks');
@@ -133,9 +134,12 @@ const AllTasksReports = () => {
               </Checkbox>
             </Button>
 
-            <Button icon={<ReloadOutlined />} onClick={handleRefresh} loading={isLoading}>
-              {t('refreshButton', { defaultValue: 'Refresh' })}
-            </Button>
+            <RefreshButton
+              label={t('refreshButton', { defaultValue: 'Refresh' })}
+              isRefreshing={isLoading}
+              disabled={isLoading}
+              onClick={handleRefresh}
+            />
 
             <Button onClick={handleResetFilters}>
               {t('clearFilters', { defaultValue: 'Clear Filters' })}

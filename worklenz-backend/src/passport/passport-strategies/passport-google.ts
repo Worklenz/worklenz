@@ -7,6 +7,7 @@ import db from "../../config/db";
 import { ERROR_KEY } from "./passport-constants";
 import { getBlockedSignupEmailMessage, isSignupEmailDomainBlocked } from "../../shared/signup-email-domain-policy";
 import { Request } from "express";
+import { reevaluateDowngradeAfterInvitationAccepted } from "../../services/plan-downgrade-service";
 
 async function handleGoogleLogin(req: Request, _accessToken: string, _refreshToken: string, profile: GoogleStrategy.Profile, done: GoogleStrategy.VerifyCallback) {
   try {
@@ -74,6 +75,8 @@ async function handleGoogleLogin(req: Request, _accessToken: string, _refreshTok
     const result2 = await db.query(q2, [JSON.stringify(withRegistrationContext(body))]);
     const [data] = result2.rows;
 
+    // An invited signup consumes the invitation inside register_google_user.
+    if (body.team) await reevaluateDowngradeAfterInvitationAccepted(body.team, data.user.id);
     sendWelcomeEmail(data.user.email, body.displayName);
     return done(null, data.user, { message: "User successfully logged in" });
   } catch (error: any) {

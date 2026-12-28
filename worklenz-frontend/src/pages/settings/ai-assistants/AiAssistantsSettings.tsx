@@ -436,13 +436,18 @@ export const AiAssistantsSettings: React.FC = () => {
           <RobotOutlined />
         </Flex>
         <div>
-          <Typography.Title level={4} style={{ marginTop: 0, marginBottom: 4 }}>
-            {t('title', { defaultValue: 'AI Assistants (MCP)' })}
-          </Typography.Title>
+          <Flex align="center" gap={8} wrap style={{ marginBottom: 4 }}>
+            <Typography.Title level={4} style={{ margin: 0 }}>
+              {t('title', { defaultValue: 'AI Assistants (MCP)' })}
+            </Typography.Title>
+            <Tag color="blue" style={{ marginInlineEnd: 0 }}>
+              {t('betaTag', { defaultValue: 'BETA' })}
+            </Tag>
+          </Flex>
           <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
             {t('subtitle', {
               defaultValue:
-                'Connect Claude, Cursor, ChatGPT, and other MCP-compatible AI assistants to your Worklenz workspace.',
+                'Connect Claude, ChatGPT, and other MCP-compatible AI assistants to your Worklenz workspace.',
             })}
           </Typography.Paragraph>
         </div>
@@ -594,6 +599,7 @@ export const AiAssistantsSettings: React.FC = () => {
           onCopyName={name => void copyText(name, snippetCopied)}
           onCopySnippet={(client, snippet) => void handleCopySnippet(client, snippet)}
           newConnection={newConnection}
+          existingConnections={data?.my_connections}
           onSelectClient={client =>
             trackMixpanelEvent(evt_mcp_setup_guide_client_select, { client })
           }

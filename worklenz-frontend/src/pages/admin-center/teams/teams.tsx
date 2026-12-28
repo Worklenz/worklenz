@@ -1,6 +1,6 @@
-import { SearchOutlined, SyncOutlined } from '@/shared/antd-imports';
+import { SearchOutlined } from '@/shared/antd-imports';
 import WorklenzPageHeader from '@/components/common/WorklenzPageHeader';
-import { Button, Flex, Input, Tooltip } from '@/shared/antd-imports';
+import { Button, Flex, Input } from '@/shared/antd-imports';
 
 import React, { useEffect, useState } from 'react';
 
@@ -22,6 +22,7 @@ import { useTranslation } from 'react-i18next';
 import AddTeamDrawer from '@/components/admin-center/teams/add-team-drawer/add-team-drawer';
 import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
 import { evt_admin_center_teams_visit } from '@/shared/worklenz-analytics-events';
+import RefreshButton from '@/components/common/refresh-button/RefreshButton';
 
 export interface IRequestParams extends IOrganizationTeamRequestParams {
   total: number;
@@ -123,13 +124,11 @@ const Teams: React.FC = () => {
         }
         extra={
           <Flex gap={8} align="center">
-            <Tooltip title={t('tooltip')}>
-              <Button
-                shape="circle"
-                icon={<SyncOutlined spin={isLoading} />}
-                onClick={() => reloadTeams()}
-              />
-            </Tooltip>
+            <RefreshButton
+              label={t('tooltip')}
+              isRefreshing={isLoading}
+              onClick={() => reloadTeams()}
+            />
             <Input
               placeholder={t('placeholder')}
               suffix={<SearchOutlined />}

@@ -2,6 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { MessageInstance } from 'antd/es/message/interface';
 import { slackApiService } from '@/api/slack/slack.api.service';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import {
+  evt_integration_connect_click,
+  evt_integration_connect_success,
+} from '@/shared/worklenz-analytics-events';
 import logger from '@/utils/errorLogger';
 
 const POPUP_WIDTH = 600;
@@ -13,6 +18,7 @@ const POPUP_HEIGHT = 700;
  */
 export function useSlackWorkspaceConnect(messageApi: MessageInstance, onConnected: () => void) {
   const { t } = useTranslation('settings/slack-integration');
+  const { trackMixpanelEvent } = useMixpanelTracking();
   const [connecting, setConnecting] = useState(false);
   const cleanupRef = useRef<(() => void) | null>(null);
   const onConnectedRef = useRef(onConnected);
@@ -22,6 +28,7 @@ export function useSlackWorkspaceConnect(messageApi: MessageInstance, onConnecte
 
   const connect = useCallback(async () => {
     cleanupRef.current?.();
+    trackMixpanelEvent(evt_integration_connect_click, { integration: 'slack' });
     setConnecting(true);
     try {
       const response = await slackApiService.getInstallUrl();
@@ -55,6 +62,7 @@ export function useSlackWorkspaceConnect(messageApi: MessageInstance, onConnecte
         if (event.origin !== window.location.origin) return;
         const type = event.data?.type;
         if (type === 'SLACK_AUTH_SUCCESS') {
+          trackMixpanelEvent(evt_integration_connect_success, { integration: 'slack' });
           messageApi.success(
             t('connection.success', { defaultValue: 'Slack workspace connected successfully!' })
           );
@@ -90,7 +98,7 @@ export function useSlackWorkspaceConnect(messageApi: MessageInstance, onConnecte
       );
       setConnecting(false);
     }
-  }, [messageApi, t]);
+  }, [messageApi, t, trackMixpanelEvent]);
 
   return { connect, connecting };
 }

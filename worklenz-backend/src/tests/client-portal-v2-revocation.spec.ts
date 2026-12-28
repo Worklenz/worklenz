@@ -61,6 +61,8 @@ const subject: ClientSubject = {
   name: "Alex Chen",
   email: "alex@brandbase.com",
   clientUserId: "login-1",
+  canApprove: true,
+  seesBilling: true,
 };
 
 const GATE = /FROM projects p\s+JOIN project_client_settings/;

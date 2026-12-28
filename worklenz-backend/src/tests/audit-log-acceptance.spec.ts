@@ -612,7 +612,7 @@ describeWithDb("audit log acceptance against Postgres (task 8)", () => {
 
     it("logs member detail, activation and invitation-resend actions", async () => {
       const renameRes = await call(TeamMembersController.updateMemberName as Handler, {
-        user: owner,
+        user: member.session,
         params: { id: member.teamMemberId },
         body: { name: "QA Renamed Member" },
       });
@@ -620,7 +620,7 @@ describeWithDb("audit log acceptance against Postgres (task 8)", () => {
       const [renamed] = await newEvents("member_updated");
       expect(renamed).toMatchObject({
         category: "user",
-        actor_user_id: owner.id,
+        actor_user_id: member.userId,
         description: "QA Renamed Member: Name changed",
         old_value: member.name,
         new_value: "QA Renamed Member",

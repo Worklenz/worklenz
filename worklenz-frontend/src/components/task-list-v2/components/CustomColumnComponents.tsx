@@ -21,6 +21,8 @@ import { toggleUpgradeModal } from '@/features/admin-center/admin-center.slice';
 import { useUpgradeForCurrentUser } from '@/hooks/useUpgradeForCurrentUser';
 import { CustomColumnUpgradePopover } from './CustomColumnUpgradePopover';
 import { useAppSumoTracking } from '@/hooks/useAppSumoTracking';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import { evt_custom_field_create } from '@/shared/worklenz-analytics-events';
 import { AppSumoUpsellEvents } from '@/types/mixpanel-events.types';
 import {
   getTaskCustomFieldDisplayName,
@@ -71,6 +73,7 @@ export const AddCustomColumnButton: React.FC<AddCustomColumnButtonProps> = memo(
   const [isCreating, setIsCreating] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const { trackAppSumoEvent } = useAppSumoTracking();
+  const { trackMixpanelEvent } = useMixpanelTracking();
   const isAppSumoUser = String(currentSession?.subscription_type || '').toLowerCase().includes('appsumo');
 
   // Close popover on outside click
@@ -155,6 +158,11 @@ export const AddCustomColumnButton: React.FC<AddCustomColumnButtonProps> = memo(
       });
 
       if (res.done) {
+        trackMixpanelEvent(evt_custom_field_create, {
+          project_id: projectId,
+          field_type: 'text',
+          is_cascading: false,
+        });
         const newColumn: any = {
           key: columnKey,
           name: defaultFieldTitle,

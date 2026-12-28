@@ -6,6 +6,7 @@ import jwt from "jsonwebtoken";
 import jwksClient from "jwks-rsa";
 import db from "../../config/db";
 import { log_error } from "../../shared/utils";
+import { containsLink, getLinkInNameMessage } from "../../shared/name-link-policy";
 import { ERROR_KEY } from "./passport-constants";
 import { getBlockedSignupEmailMessage, isSignupEmailDomainBlocked } from "../../shared/signup-email-domain-policy";
 
@@ -218,6 +219,13 @@ async function handleAppleMobileAuth(req: Request, done: any) {
       return done(null, false, {
         message: "Email is required for registration. Please sign in with Apple again and provide your email.",
         [ERROR_KEY]: "EMAIL_REQUIRED"
+      });
+    }
+
+    if (containsLink(team_name)) {
+      return done(null, false, {
+        message: getLinkInNameMessage(req.headers["accept-language"]),
+        [ERROR_KEY]: "TEAM_NAME_INVALID"
       });
     }
 

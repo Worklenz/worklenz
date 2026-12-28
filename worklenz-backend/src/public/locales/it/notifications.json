@@ -17,6 +17,7 @@
     "invitationLimit": "Questo spazio di lavoro ha raggiunto il limite di sicurezza degli inviti. Riprova più tardi.",
     "invitationsPaused": "Gli inviti sono temporaneamente sospesi. Contatta l’amministratore.",
     "blockedTaskHost": "Questa attività contiene un link bloccato. Rimuovilo e riprova.",
-    "blockedSignupDomain": "Questo provider email non è supportato. Usa un altro indirizzo email."
+    "blockedSignupDomain": "Questo provider email non è supportato. Usa un altro indirizzo email.",
+    "linkInName": "I nomi non possono contenere link web. Rimuovi il link e riprova."
   }
 }

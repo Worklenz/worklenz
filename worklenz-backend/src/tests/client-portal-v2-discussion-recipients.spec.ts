@@ -15,6 +15,7 @@ jest.mock("../services/client-portal-v2/notify.service", () => ({
 }));
 
 import db from "../config/db";
+import { systemDiscussionScope } from "../services/client-portal-v2/discussion-access";
 import { postStaffMessage, startThread } from "../services/client-portal-v2/discussions.service";
 import { notifyClientUsers, notifyMentionedMembers } from "../services/client-portal-v2/notify.service";
 import { createQueryResult } from "./utils/db-mock";
@@ -25,6 +26,7 @@ const mockedNotify = notifyClientUsers as jest.Mock;
 const mockedNotifyMembers = notifyMentionedMembers as jest.Mock;
 
 const TEAM = "team-1";
+const ADMIN_SCOPE = systemDiscussionScope(TEAM, "user-1");
 const actor = { side: "internal" as const, name: "Kasun F.", userId: "user-1" };
 
 // Client users on the project. "gone" is deactivated or has no access, so the contact lookup never returns it.
@@ -70,7 +72,7 @@ const baseStub = (sql: string, params: unknown[]) => {
 };
 
 const post = (body: Record<string, unknown>) =>
-  postStaffMessage({ teamId: TEAM, userId: "user-1", actor, threadId: "thread-1", body: { visibility: "client", text: "Hello", ...body } });
+  postStaffMessage({ scope: ADMIN_SCOPE, actor, threadId: "thread-1", body: { visibility: "client", text: "Hello", ...body } });
 
 beforeEach(() => {
   mockedQuery.mockReset();
@@ -149,8 +151,7 @@ describe("mentioning project members in an internal comment", () => {
     MEMBERS.push({ id: AUTHOR, name: "Kasun F." });
     try {
       await postStaffMessage({
-        teamId: TEAM,
-        userId: AUTHOR,
+        scope: systemDiscussionScope(TEAM, AUTHOR),
         actor,
         threadId: "thread-1",
         body: { visibility: "internal", text: "Note to self", mention_user_ids: [AUTHOR] },
@@ -184,15 +185,15 @@ describe("mentioning project members in an internal comment", () => {
 
 describe("starting a discussion with chosen recipients", () => {
   const projectRow = { id: "project-1", client_id: "client-1", name: "Website" };
-  const start = (notify?: string[]) =>
+  const start = (notify?: string[], organizationId?: string) =>
     startThread({
-      teamId: TEAM,
-      userId: "user-1",
+      scope: ADMIN_SCOPE,
       actor,
-      body: { project_id: "project-1", context: { type: "project", ref_id: null }, message: "Kick-off", notify_contact_ids: notify },
+      body: { project_id: "project-1", context: { type: "project", ref_id: null }, message: "Kick-off", notify_contact_ids: notify, organization_id: organizationId },
     });
 
   const startStub = (sql: string, params: unknown[]) => {
+    if (/client_contact_project_access/.test(sql)) return baseStub(sql, params);
     if (/portal_enabled/.test(sql)) return [{ portal_enabled: true }];
     if (/INSERT INTO client_portal_threads/.test(sql)) return [{ id: "thread-1" }];
     if (/FROM projects/.test(sql) && !/client_portal_threads/.test(sql)) return [projectRow];
@@ -214,6 +215,31 @@ describe("starting a discussion with chosen recipients", () => {
       /INSERT INTO client_portal_threads/.test(String(sql))
     );
     expect(createdThread).toBe(false);
+  });
+
+  const savedMessage = () =>
+    mockTxQuery.mock.calls.some(([sql]) => /INSERT INTO client_portal_thread_messages/.test(String(sql)));
+
+  it("sends to the client staff chose when the project still belongs to them", async () => {
+    stubQueries(startStub);
+    await start(undefined, "CLIENT-1"); // An id from the address bar can be in capitals.
+    expect(savedMessage()).toBe(true);
+  });
+
+  it("sends nothing when the project moved to another client in the meantime", async () => {
+    stubQueries(startStub);
+    await expect(start(undefined, "client-0")).rejects.toMatchObject({ status: 409, code: "PROJECT_CLIENT_CHANGED" });
+    expect(savedMessage()).toBe(false);
+  });
+
+  it("does not add to a discussion of the project's previous client", async () => {
+    stubQueries((sql, params) =>
+      /SELECT id, client_id FROM client_portal_threads/.test(sql)
+        ? [{ id: "thread-0", client_id: "client-0" }]
+        : startStub(sql, params)
+    );
+    await expect(start()).rejects.toMatchObject({ status: 409, code: "THREAD_OF_OTHER_CLIENT" });
+    expect(savedMessage()).toBe(false);
   });
 });
 
@@ -281,5 +307,20 @@ describe("attaching files to a message", () => {
     expect(mockedNotify.mock.calls[0][0].message).toBe("Sent 1 attachment");
 
     await expect(post({ text: "" })).rejects.toMatchObject({ code: "MISSING_FIELDS" });
+  });
+});
+
+describe("a client-visible message on a change request's thread", () => {
+  it("locks the request before the thread, like a reply on the request, so they cannot deadlock", async () => {
+    stubQueries((sql, params) =>
+      /AND th\.id = \$3/.test(sql) ? [{ ...threadRow, context_type: "change_request", context_ref: "cr-1" }] : baseStub(sql, params)
+    );
+    await post({});
+
+    const statements = mockTxQuery.mock.calls.map(([sql]) => String(sql));
+    const requestLock = statements.findIndex(sql => /client_portal_change_requests WHERE id = \$1 FOR UPDATE/.test(sql));
+    const threadLock = statements.findIndex(sql => /UPDATE client_portal_threads/.test(sql));
+    expect(requestLock).toBeGreaterThan(-1);
+    expect(threadLock).toBeGreaterThan(requestLock);
   });
 });

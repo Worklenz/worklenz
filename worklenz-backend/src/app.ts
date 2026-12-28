@@ -24,6 +24,9 @@ import clientPortalApiRouter from "./routes/apis/client-portal-api-router";
 import { loadAddonRouters, startAddonWorkers } from "./addons/load-addons";
 import { isInternalServer, isProduction, log_error } from "./shared/utils";
 import { STORAGE_PROVIDER } from "./shared/constants";
+import { isSafeInlineFile, setLocalFileHeaders } from "./shared/local-file-headers";
+import { blockPrivateFiles } from "./shared/private-portal-files";
+import { verifyLocalSignedUrl } from "./shared/storage";
 import sessionMiddleware from "./middlewares/session-middleware";
 import { mcpBearerAuth, skipForMcp } from "./middlewares/mcp-bearer-auth";
 import mcpOAuthRouter from "./mcp/oauth/oauth-router";
@@ -88,7 +91,9 @@ app.use(compression());
 // Public document links carry their access token in the path, so they are never logged.
 // Express routes match case-insensitively, so the check does too.
 const PUBLIC_DOCS_PATH = /^\/api\/public\/docs\//i;
-app.use(logger("dev", { skip: req => PUBLIC_DOCS_PATH.test(req.originalUrl || req.url || "") }));
+// Signed file downloads carry their access in the address too.
+const ADDRESS_GRANTS_ACCESS = /^\/(?:api\/public\/docs|storage-dl)\//i;
+app.use(logger("dev", { skip: req => ADDRESS_GRANTS_ACCESS.test(req.originalUrl || req.url || "") }));
 app.use(express.json({
   limit: "50mb",
   verify: (req: Request & { rawBody?: string }, _res, buf) => {
@@ -647,15 +652,36 @@ if (isProduction()) {
 // storage provider is active. Must be mounted in every environment - self-hosted
 // deployments run with NODE_ENV=production - not just in development.
 if (STORAGE_PROVIDER === "local") {
+  // Expiring, HMAC-signed downloads (files, previews, exports). Mirrors presigned S3/Azure URLs.
+  app.get(/^\/storage-dl\/(.+)$/, (req: Request, res: Response) => {
+    let key: string;
+    try {
+      key = decodeURIComponent(req.params[0]);
+    } catch {
+      return res.status(400).end();
+    }
+    const verified = verifyLocalSignedUrl(key, req.query);
+    if (!verified) return res.status(403).end();
+
+    const fileName = (verified.name || path.basename(key)).replace(/[\r\n"\\]/g, "_");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Cache-Control", "private, no-store");
+    const safeInline = isSafeInlineFile(verified.filePath);
+    res.setHeader(
+      "Content-Disposition",
+      `${verified.inline && safeInline ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(fileName)}`
+    );
+    res.sendFile(verified.filePath, { dotfiles: "deny" }, (err) => {
+      if (err && !res.headersSent) res.status(404).end();
+    });
+  });
+
   app.use(
     "/storage",
+    blockPrivateFiles,
     express.static(path.join(process.cwd(), "storage"), {
       index: false,
-      setHeaders: (res) => {
-        // Files are keyed by a real extension, so express.static sets a correct
-        // Content-Type; stop browsers from sniffing a different one.
-        res.setHeader("X-Content-Type-Options", "nosniff");
-      },
+      setHeaders: setLocalFileHeaders,
     }),
   );
 }
@@ -697,7 +723,7 @@ if (!isProduction()) {
 // - api_export: 20 req/s + burst 30
 // - api_socket: 50 req/s + burst 30
 
-import { blockReadOnlyMembers } from "./middlewares/read-only-member-middleware";
+import { blockReadOnlyMembers, refreshReadOnlyState } from "./middlewares/read-only-member-middleware";
 
 // Create CSRF rotation middleware
 const csrfRotation = createCsrfRotation(generateToken);
@@ -707,8 +733,8 @@ const csrfRotation = createCsrfRotation(generateToken);
 // TEMPORARY: Disable CSRF rotation to prevent token conflicts with concurrent requests
 // Backward compatibility for clients still calling /api/imports (without v1 prefix)
 app.use("/api/public/docs", publicDocumentsRouter);
-app.use("/api/v1", isLoggedIn, blockReadOnlyMembers, apiRouter);
-app.use("/api/imports", isLoggedIn, blockReadOnlyMembers, importsApiRouter);
+app.use("/api/v1", isLoggedIn, refreshReadOnlyState, blockReadOnlyMembers, apiRouter);
+app.use("/api/imports", isLoggedIn, refreshReadOnlyState, blockReadOnlyMembers, importsApiRouter);
 app.use("/api/client-portal", clientPortalApiRouter);
 
 // Dynamic Addon routers

@@ -93,7 +93,7 @@ const PortalProjectsPage = () => {
   const saveField = async (project: PortalProject, field: 'status' | 'phase', body: UpdateProjectOverviewRequest) => {
     setSavingCell(`${project.id}:${field}`);
     try {
-      await saveOverview({ projectId: project.id, body }).unwrap();
+      await saveOverview({ projectId: project.id, body: { ...body, expected_client_id: project.organization_id } }).unwrap();
       message.success(
         t('list.fieldSaved', { name: decodeHtmlEntities(project.name), defaultValue: '{{name}} updated.' })
       );

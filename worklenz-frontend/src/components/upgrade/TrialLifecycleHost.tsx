@@ -1,5 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuthService } from '@/hooks/useAuth';
+import { useSocket } from '@/socket/socketContext';
 import {
   billingApiService,
   type IMemberOverageResponse,
@@ -22,12 +23,7 @@ import { MemberOverageBanner } from './MemberOverageBanner';
 import { TrialCountdownBanner } from './TrialCountdownBanner';
 import { Day13TrialModal } from './Day13TrialModal';
 
-export type LifecycleInterruption =
-  | 'trial_end'
-  | 'member_overage'
-  | 'day_13'
-  | 'appsumo'
-  | null;
+export type LifecycleInterruption = 'trial_end' | 'member_overage' | 'day_13' | 'appsumo' | null;
 
 export interface LifecycleResolutionInput {
   shouldShowTrialEnd: boolean;
@@ -88,6 +84,10 @@ export const TrialLifecycleHost: React.FC<TrialLifecycleHostProps> = ({
 
   const [overage, setOverage] = useState<IMemberOverageResponse | null>(null);
   const [overageLoaded, setOverageLoaded] = useState(false);
+  const [overageRevision, setOverageRevision] = useState(0);
+  const initialFetchDoneRef = useRef(false);
+  const overageTeamIdRef = useRef<string | null>(null);
+  const { socket } = useSocket();
   const [trialEndDismissed, setTrialEndDismissed] = useState(false);
   const [overageDismissed, setOverageDismissed] = useState(false);
   const [day13Dismissed, setDay13Dismissed] = useState(false);
@@ -111,29 +111,47 @@ export const TrialLifecycleHost: React.FC<TrialLifecycleHostProps> = ({
     }
 
     let cancelled = false;
-    const settleSelection = beginLifecycleSelection();
+    // Only the first answer decides which popup goes first. A later refresh may change nothing,
+    // which would leave a new selection pending forever.
+    const settleSelection = initialFetchDoneRef.current ? () => {} : beginLifecycleSelection();
+    const teamId = currentSession.team_id;
+    // A failed refresh keeps what is on screen, including an open selection, unless it
+    // belongs to another workspace.
+    const dropForeignOverage = () => {
+      if (overageTeamIdRef.current !== teamId) setOverage(null);
+    };
     billingApiService
       .getMemberOverage()
       .then(res => {
         if (cancelled) return;
-        if (res.done && res.body && res.body.isOverLimit) {
-          setOverage(res.body);
-        } else {
-          setOverage(null);
-        }
+        if (!res.done) return dropForeignOverage();
+        overageTeamIdRef.current = teamId;
+        setOverage(res.body?.isOverLimit ? res.body : null);
       })
       .catch(() => {
-        if (!cancelled) setOverage(null);
+        if (!cancelled) dropForeignOverage();
       })
       .finally(() => {
-        if (!cancelled) setOverageLoaded(true);
+        if (cancelled) return;
+        initialFetchDoneRef.current = true;
+        setOverageLoaded(true);
       });
 
     return () => {
       cancelled = true;
       settleSelection();
     };
-  }, [currentSession?.team_id, isOwnerOrAdmin]);
+  }, [currentSession?.team_id, isOwnerOrAdmin, overageRevision]);
+
+  // Seat usage and limits change without a reload, e.g. when an invitee joins.
+  useEffect(() => {
+    if (!socket) return;
+    const refresh = () => setOverageRevision(revision => revision + 1);
+    socket.on('org:entitlements_updated', refresh);
+    return () => {
+      socket.off('org:entitlements_updated', refresh);
+    };
+  }, [socket]);
 
   useEffect(() => {
     if (!overageLoaded || activeInterruption !== null) return;
@@ -164,18 +182,14 @@ export const TrialLifecycleHost: React.FC<TrialLifecycleHostProps> = ({
   const showOverageModal =
     (activeInterruption === 'member_overage' && !overageDismissed) || manualOverageOpen;
   const showDay13Modal = activeInterruption === 'day_13' && !day13Dismissed;
-  const showNonBlockingOverageBanner =
-    Boolean(overage) && !showOverageModal;
+  const showNonBlockingOverageBanner = Boolean(overage) && !showOverageModal;
 
   return (
     <>
       <TrialCountdownBanner />
 
       {showNonBlockingOverageBanner && overage && (
-        <MemberOverageBanner
-          overage={overage}
-          onManageMembers={() => setManualOverageOpen(true)}
-        />
+        <MemberOverageBanner overage={overage} onManageMembers={() => setManualOverageOpen(true)} />
       )}
 
       <TrialEndModal
@@ -192,6 +206,8 @@ export const TrialLifecycleHost: React.FC<TrialLifecycleHostProps> = ({
 
       {overage && (
         <MemberOverageModal
+          // One draft per organization: a workspace switched in another tab must not inherit it.
+          key={overage.members.find(member => member.is_owner)?.email}
           open={showOverageModal}
           overage={overage}
           onClose={() => {
@@ -199,7 +215,8 @@ export const TrialLifecycleHost: React.FC<TrialLifecycleHostProps> = ({
             setManualOverageOpen(false);
           }}
           onSaved={retainedEmails => {
-            setOverage({ ...overage, retainedEmails });
+            // A refresh may have replaced or cleared the overage while the save was in flight.
+            setOverage(current => current && { ...current, retainedEmails });
             setOverageDismissed(true);
             setManualOverageOpen(false);
           }}

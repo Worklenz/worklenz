@@ -44,6 +44,9 @@ const memberSlice = createSlice({
         ? (state.isUpdateMemberDrawerOpen = false)
         : (state.isUpdateMemberDrawerOpen = true);
     },
+    setUpdateMemberDrawerOpen: (state, action: PayloadAction<boolean>) => {
+      state.isUpdateMemberDrawerOpen = action.payload;
+    },
     triggerTeamMembersRefresh(state) {
       state.refreshTeamMembers = !state.refreshTeamMembers; // Toggle to trigger effect
     },
@@ -56,6 +59,7 @@ const memberSlice = createSlice({
 export const {
   toggleInviteMemberDrawer,
   toggleUpdateMemberDrawer,
+  setUpdateMemberDrawerOpen,
   triggerTeamMembersRefresh,
   setInviteMemberPrefillEmail,
 } = memberSlice.actions;

@@ -1,6 +1,6 @@
 import moment from "moment-timezone";
 import { IRecurringSchedule } from "../interfaces/recurring-tasks";
-import { resolveNextOccurrence } from "../cron_jobs/recurring-occurrence";
+import { resolveDueStatusReset, resolveNextOccurrence } from "../cron_jobs/recurring-occurrence";
 
 const FORMAT = "YYYY-MM-DD";
 const now = moment.tz("2026-10-22T10:00:00", "UTC");
@@ -90,5 +90,24 @@ describe("resolveNextOccurrence", () => {
     const evening = moment.tz("2026-10-22T23:30:00", "Asia/Colombo");
     const result = resolveNextOccurrence(schedule({}), moment.tz("2026-10-20", "Asia/Colombo"), evening);
     expect(result.nextEndDate.format(FORMAT)).toBe("2026-10-22");
+  });
+});
+
+describe("resolveDueStatusReset", () => {
+  // 2026-10-22 is a Thursday
+  it("waits until the next occurrence arrives", () => {
+    expect(resolveDueStatusReset(schedule({}), last("2026-10-22"), now)).toBeNull();
+    expect(resolveDueStatusReset(schedule({ schedule_type: "weekly", days_of_week: [1] }), last("2026-10-19"), now)).toBeNull();
+  });
+
+  it("is due on the scheduled day", () => {
+    const result = resolveDueStatusReset(schedule({ schedule_type: "weekly", days_of_week: [4] }), last("2026-10-15"), now);
+    expect(result?.nextEndDate.format(FORMAT)).toBe("2026-10-22");
+  });
+
+  it("applies only the latest of several missed occurrences", () => {
+    const result = resolveDueStatusReset(schedule({}), last("2026-10-18"), now);
+    expect(result?.nextEndDate.format(FORMAT)).toBe("2026-10-22");
+    expect(result?.skippedCount).toBe(3);
   });
 });

@@ -2,6 +2,7 @@
   "connect": "Verbinden",
   "comingSoon": "Demnächst",
   "availableSoon": "Demnächst verfügbar",
+  "loading": "Wird geladen",
   "slack": {
     "title": "Locker",
     "description": "Integrieren Sie Slack, um Echtzeit-Benachrichtigungen zu erhalten, Aufgaben zu erstellen und Ihr Team zu synchronisieren."
@@ -31,6 +32,7 @@
     "manageRepositories": "Projekt-Repositories verwalten",
     "githubSoftwareOnly": "Für Softwareprojekte verfügbar",
     "title": "Integrationszentrum",
+    "betaTag": "BETA",
     "searchPlaceholder": "Integrationen suchen",
     "categoryLabel": "Integrationskategorie",
     "allCategories": "Alle",
@@ -92,7 +94,8 @@
   "manage": "Verwalten",
   "aiAssistants": {
     "title": "KI-Assistenten (MCP)",
-    "description": "Verbinden Sie Claude, Cursor und andere MCP-kompatible KI-Assistenten und verwalten Sie den aktiven Arbeitsbereich-Zugriff.",
+    "betaTag": "BETA",
+    "description": "Verbinden Sie Claude, ChatGPT und andere MCP-kompatible KI-Assistenten und verwalten Sie den aktiven Arbeitsbereich-Zugriff.",
     "checkingStatus": "Status wird geprüft",
     "statusUnavailable": "Status nicht verfügbar",
     "guestUnavailable": "Für Gäste nicht verfügbar",

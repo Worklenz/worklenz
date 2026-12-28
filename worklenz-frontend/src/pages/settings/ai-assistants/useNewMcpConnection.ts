@@ -3,9 +3,20 @@ import { IMcpConnection } from '@/types/mcp/mcp-oauth.types';
 
 export const CONNECTION_CHECK_INTERVAL_MS = 5000;
 
+const connectionSignature = (row: IMcpConnection): string =>
+  [
+    row.created_at ?? '',
+    row.access_token_expires_at ?? '',
+    row.refresh_token_expires_at ?? '',
+    Array.isArray(row.scopes) ? row.scopes.join(',') : '',
+  ].join('|');
+
+const snapshotConnections = (rows: IMcpConnection[]): Map<string, string> =>
+  new Map(rows.map(row => [row.id, connectionSignature(row)]));
+
 /**
- * While `active`, checks the user's connections and returns one that was not among
- * `listedConnections` when watching began.
+ * While `active`, checks the user's connections and returns one that was added
+ * or reconnected (token/scope update) after watching began.
  * Checks pause while the tab is hidden and run again as soon as the user comes back.
  */
 export const useNewMcpConnection = (
@@ -24,7 +35,7 @@ export const useNewMcpConnection = (
     let isWatching = true;
     let isChecking = false;
     // Taken from the page's list so that a connection approved before the first check still counts.
-    let knownIds = listed.current ? new Set(listed.current.map(row => row.id)) : null;
+    let known = listed.current ? snapshotConnections(listed.current) : null;
 
     const check = async () => {
       if (isChecking || document.hidden) return;
@@ -33,9 +44,14 @@ export const useNewMcpConnection = (
       isChecking = false;
       if (!isWatching || !rows) return;
 
-      const added = knownIds && rows.find(row => !knownIds?.has(row.id));
-      knownIds = new Set(rows.map(row => row.id));
-      if (added) setConnection(added);
+      const changed =
+        known &&
+        rows.find(row => {
+          const prev = known?.get(row.id);
+          return prev === undefined || prev !== connectionSignature(row);
+        });
+      known = snapshotConnections(rows);
+      if (changed) setConnection(changed);
     };
 
     void check();

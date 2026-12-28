@@ -2,7 +2,7 @@ import React, { memo, useMemo, forwardRef, RefObject } from 'react';
 import { theme } from '@/shared/antd-imports';
 import { GanttViewMode } from '../../types/gantt-types';
 import { TimelineUtils } from '../../utils/timeline-calculator';
-import { useGanttContext } from '../../context/gantt-context';
+import { useGanttContext } from '../../context/GanttContext';
 import { useAppSelector } from '@/hooks/useAppSelector';
 
 // Week zoom ticks by individual day, same as Day zoom (just narrower/zoomed further out) —

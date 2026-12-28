@@ -1,6 +1,6 @@
 import './brand-tint.css';
 import React from 'react';
-import { Drawer, Layout, Skeleton, theme } from '@/shared/antd-imports';
+import { Layout, Skeleton, theme } from '@/shared/antd-imports';
 import { Outlet, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
@@ -9,8 +9,12 @@ import { useResponsive } from '@/hooks/useResponsive';
 import { useClientAccess } from '@/hooks/useClientAccess';
 import { useGetOrganizationSettingsQuery } from '@/store/api';
 import { setLanguage, setOrgBranding, setTheme } from '@/store/slices/uiSlice';
+import { InstallSheet, InstallSheetHostContext, useInstallPrompt } from '@/features/home';
 import { IconRailSidebar } from './IconRailSidebar';
+import { MoreSheet } from './MoreSheet';
+import { PhoneBottomNav } from './PhoneBottomNav';
 import {
+  BOTTOM_BAR_HEIGHT,
   CONTENT_CORNER_RADIUS,
   railBackground,
   RAIL_COLLAPSED_WIDTH,
@@ -27,7 +31,8 @@ const ClientLayout: React.FC = () => {
   const { token } = theme.useToken();
   const { t, i18n } = useTranslation();
   const { isMobile } = useResponsive();
-  const [menuOpen, setMenuOpen] = React.useState(false);
+  const [moreOpen, setMoreOpen] = React.useState(false);
+  const installPrompt = useInstallPrompt();
   const { collapsed, toggle: toggleCollapsed } = useRailCollapsed();
   const isDark = useAppSelector(state => state.ui.theme) === 'dark';
   const railBg = railBackground(isDark, token.colorPrimary);
@@ -53,6 +58,11 @@ const ClientLayout: React.FC = () => {
   // choice (in localStorage) is never overwritten by the operator's default.
   const { data: settingsData } = useGetOrganizationSettingsQuery();
   const showPoweredBy = !!settingsData?.body && settingsData.body.show_powered_by !== false;
+  const workspaceName =
+    settingsData?.body?.portal_title ||
+    me?.operatorName ||
+    t('app.name', { defaultValue: 'Client Portal' });
+
   React.useEffect(() => {
     if (!settingsData?.body) return;
     dispatch(
@@ -78,20 +88,23 @@ const ClientLayout: React.FC = () => {
   }, [currentLanguage, i18n]);
 
   return (
+    <InstallSheetHostContext.Provider value={true}>
     <Layout style={{ minHeight: '100vh', background: railBg }}>
-      <TopBar onOpenMenu={() => setMenuOpen(true)} />
+      <TopBar />
 
       {isMobile ? (
-        <Drawer
-          placement="left"
-          width={260}
-          open={menuOpen}
-          onClose={() => setMenuOpen(false)}
-          title={t('navigation.title', { defaultValue: 'Menu' })}
-          styles={{ body: { padding: 0 } }}
-        >
-          <IconRailSidebar stacked onNavigate={() => setMenuOpen(false)} />
-        </Drawer>
+        <>
+          <PhoneBottomNav moreOpen={moreOpen} onOpenMore={() => setMoreOpen(true)} />
+          <MoreSheet
+            open={moreOpen}
+            onClose={() => setMoreOpen(false)}
+            showInstall={!installPrompt.isStandalone}
+            onOpenInstall={() => {
+              setMoreOpen(false);
+              installPrompt.openSheet();
+            }}
+          />
+        </>
       ) : (
         <aside
           style={{
@@ -120,6 +133,8 @@ const ClientLayout: React.FC = () => {
           display: 'flex',
           flexDirection: 'column',
           padding: isMobile ? 16 : 24,
+          paddingBottom: isMobile ? `calc(${BOTTOM_BAR_HEIGHT}px + env(safe-area-inset-bottom, 0px) + 16px)` : 24,
+          overflowX: 'clip',
           background: token.colorBgContainer,
           // Curved top-left corner where the content pane meets the header/rail panel.
           borderTopLeftRadius: isMobile ? 0 : CONTENT_CORNER_RADIUS,
@@ -150,7 +165,14 @@ const ClientLayout: React.FC = () => {
           </footer>
         )}
       </main>
+
+      <InstallSheet
+        installPrompt={installPrompt}
+        workspaceName={workspaceName}
+        logoUrl={settingsData?.body?.logo_url ?? null}
+      />
     </Layout>
+    </InstallSheetHostContext.Provider>
   );
 };
 

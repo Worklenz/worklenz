@@ -109,6 +109,7 @@ const ProgressTrackingPage = () => {
   const [confidence, setConfidence] = useState<DeliveryConfidenceFilter>('all');
   const [percentRange, setPercentRange] = useState<ProgressTrackingPercentRange | undefined>();
   const [hasBlockers, setHasBlockers] = useState(false);
+  const [includeArchived, setIncludeArchived] = useState(false);
   const [sortField, setSortField] = useState<SortField | undefined>();
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc' | undefined>();
   const [page, setPage] = useState(1);
@@ -154,6 +155,7 @@ const ProgressTrackingPage = () => {
         confidence: confidence === 'all' ? undefined : confidence,
         percent_range: percentRange,
         has_blockers: hasBlockers || undefined,
+        include_archived: includeArchived || undefined,
         field: sortField,
         order: sortOrder,
         page,
@@ -176,7 +178,7 @@ const ProgressTrackingPage = () => {
     } finally {
       if (requestId === requestIdRef.current) setIsLoading(false);
     }
-  }, [confidence, hasBlockers, page, pageSize, percentRange, search, sortField, sortOrder]);
+  }, [confidence, hasBlockers, includeArchived, page, pageSize, percentRange, search, sortField, sortOrder]);
 
   useEffect(() => {
     void loadProjects();
@@ -718,6 +720,15 @@ const ProgressTrackingPage = () => {
             }}
           >
             {t('hasBlockers', { defaultValue: 'Has blockers' })}
+          </Checkbox>
+          <Checkbox
+            checked={includeArchived}
+            onChange={event => {
+              setIncludeArchived(event.target.checked);
+              setPage(1);
+            }}
+          >
+            {t('includeArchivedProjects', { defaultValue: 'Include archived projects' })}
           </Checkbox>
         </Flex>
 

@@ -5,11 +5,9 @@ import {
   Flex,
   Select,
   Spin,
-  Tooltip,
   Typography,
   message,
 } from '@/shared/antd-imports';
-import { ReloadOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useAppSelector } from '@/hooks/useAppSelector';
@@ -17,6 +15,7 @@ import { fetchOrgConfig, updateOrgConfig } from '@/features/org-config/org-confi
 import { useAuthService } from '@/hooks/useAuth';
 import { CURRENCY_OPTIONS } from '@/shared/currencies';
 import { currencyRatesApiService, ICurrencyRatesResponse } from '@/api/settings/currency-rates/currency-rates.api.service';
+import RefreshButton from '@/components/common/refresh-button/RefreshButton';
 
 const { Text, Title } = Typography;
 
@@ -158,16 +157,13 @@ const OrganizationCurrencySettings = () => {
                   {ratesTimestamp}
                 </Text>
               )}
-              <Tooltip title={t('refreshRatesTooltip')}>
-                <Button
-                  size="small"
-                  type="text"
-                  icon={<ReloadOutlined />}
-                  loading={ratesLoading}
-                  onClick={() => void fetchRates(selectedCurrency)}
-                  aria-label={t('refreshRatesAriaLabel')}
-                />
-              </Tooltip>
+              <RefreshButton
+                label={t('refreshRatesAriaLabel')}
+                size="small"
+                isRefreshing={ratesLoading}
+                disabled={ratesLoading}
+                onClick={() => void fetchRates(selectedCurrency)}
+              />
             </Flex>
           </Flex>
         }

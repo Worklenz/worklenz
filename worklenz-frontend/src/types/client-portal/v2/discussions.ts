@@ -1,6 +1,6 @@
 import type { PagedList, PagedParams, PortalSide } from './common';
 
-export type ThreadContextType = 'project' | 'task' | 'file' | 'approval' | 'change_request';
+export type ThreadContextType = 'client' | 'project' | 'task' | 'file' | 'approval' | 'change_request';
 
 /** `client` messages reach the portal. `internal` comments never do. */
 export type MessageVisibility = 'client' | 'internal';
@@ -56,18 +56,23 @@ export interface Thread {
   ref_no: string;
   organization_id: string;
   organization_name: string;
-  project_id: string;
-  project_name: string;
+  /** Null for a client's General conversation. */
+  project_id: string | null;
+  /** Null for a client's General conversation. */
+  project_name: string | null;
   context: ThreadContext;
   unread: boolean;
   /** The linked task or file is Internal Only, so the client cannot see this thread. */
   hidden_from_client: boolean;
+  /** The project has since moved to another client, or has none. */
+  client_changed?: boolean;
   last_message: { text: string; visibility: MessageVisibility; at: string; attachment_count: number };
   messages: ThreadMessage[];
 }
 
 export interface ThreadsParams extends PagedParams {
   project_id?: string;
+  client_id?: string;
   unread?: boolean;
   context_type?: ThreadContextType;
 }
@@ -81,13 +86,16 @@ export interface MentionOption {
 }
 
 export interface StartThreadRequest {
-  project_id: string;
+  /** Omitted for a client's General conversation (`context.type === 'client'`). */
+  project_id?: string;
+  /** The client this is meant for. Required for General; refused if a project belongs to another client by now. */
+  organization_id?: string;
   context: { type: ThreadContextType; ref_id: string | null };
   /** A new thread always starts with a client-visible message. */
   message: string;
-  /** Notify only these client users. Everyone on the project can still read the thread. Omit to notify everyone. */
+  /** Notify only these client users. Everyone on the project (or client for General) can still read the thread. Omit to notify everyone. */
   notify_contact_ids?: string[];
-  /** Ids of files already uploaded to the project for this message. */
+  /** Ids of files already uploaded to the project for this message. Not allowed in General. */
   attachment_file_ids?: string[];
 }
 
@@ -120,4 +128,28 @@ export interface ThreadOptions {
   mentions: MentionOption[];
   /** Active project members (staff), mentionable in internal comments. */
   members: MentionOption[];
+}
+
+/** Audience and staff mention options for a client's General conversation. */
+export interface ClientThreadOptions {
+  mentions: MentionOption[];
+  /** Staff who can open the General conversation (Owners, Admins, account owner). */
+  members: MentionOption[];
+}
+
+export interface DiscussionTargetProject {
+  id: string;
+  name: string;
+}
+
+export interface DiscussionTargetClient {
+  id: string;
+  name: string;
+  can_message_general: boolean;
+  active_user_count: number;
+  projects: DiscussionTargetProject[];
+}
+
+export interface DiscussionTargetsResponse {
+  clients: DiscussionTargetClient[];
 }

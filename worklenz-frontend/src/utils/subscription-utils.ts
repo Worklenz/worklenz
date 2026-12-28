@@ -420,11 +420,24 @@ export const shouldRestrictBillableFeature = (session: ILocalSession | null): bo
  */
 export const hasReachedSeatLimit = (
   session: ILocalSession | null,
-  billing: { total_used?: number | null; total_seats?: number | null; billing_provider?: string | null } | null | undefined
+  billing:
+    | {
+        total_used?: number | null;
+        total_seats?: number | null;
+        effective_seat_limit?: number | null;
+        billing_provider?: string | null;
+      }
+    | null
+    | undefined
 ): boolean => {
-  const seats = billing?.total_seats ?? 0;
+  const seats = billing?.effective_seat_limit ?? billing?.total_seats ?? 0;
   if (!(seats > 0)) return false;
   if ((billing?.total_used ?? 0) < seats) return false;
   if (billing?.billing_provider === 'paddle_billing') return true;
   return !hasBusinessFeatureAccess(session);
 };
+
+/** True on a self-hosted deployment, where cloud-only features do not exist. */
+export const isSelfHostedSession = (session: ILocalSession | null | undefined): boolean =>
+  session?.deployment_mode === 'self_hosted' ||
+  session?.subscription_type === ISUBSCRIPTION_TYPE.SELF_HOSTED;

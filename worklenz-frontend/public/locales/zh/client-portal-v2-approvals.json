@@ -1,7 +1,7 @@
 {
   "create": {
     "approver": "Approver",
-    "approverHint": "Only Client Admins can make an approval decision.",
+    "approverHint": "选择一位或多位有权批准的人。第一个决定将结束该请求。",
     "approverOption": "{{name}} · {{email}} · {{role}}",
     "approverPlaceholder": "Select an approver…",
     "drafted": "{{ref}} 保存为草稿。客户端还看不到它。",
@@ -25,7 +25,7 @@
     "itemPlaceholder": "选择文件、里程碑或任务...",
     "linkMode": "链接项目的种类",
     "linkedItem": "链接项目",
-    "noApprovers": "该客户尚无激活用户。请在\"客户 → 用户\"中邀请一位。",
+    "noApprovers": "该客户目前还没有人可以批准。请确认某位成员已激活账户并开启“可以批准”，或是客户管理员。",
     "noLinkable": "该项目中的任何内容尚未与客户共享。",
     "noPortalProjects": "没有项目打开客户端门户。首先在 Portal Projects 中将其打开。",
     "optionsFailed": "无法加载该项目的项目和审批者。",

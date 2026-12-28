@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo, useCallback, memo } from 'react';
+import { useEffect, useState, useMemo, useCallback, useRef, memo } from 'react';
 import {
   Button,
   ConfigProvider,
@@ -47,6 +47,7 @@ import { IRPTProject } from '@/types/reporting/reporting.types';
 import ProjectReportsDrawer from '@/features/reporting/projectReports/projectReportsDrawer/ProjectReportsDrawer';
 import './projects-reports-table.css';
 import { fetchProjectStatuses } from '@/features/projects/lookups/projectStatuses/projectStatusesSlice';
+import { fetchProjectHealth } from '@/features/projects/lookups/projectHealth/projectHealthSlice';
 import { useSocket } from '@/socket/socketContext';
 import { SocketEvents } from '@/shared/socket-events';
 import ProjectTeamFilterDropdown from '../projects-reports-filters/project-team-filter-dropdown';
@@ -67,6 +68,9 @@ const ProjectsReportsTable = () => {
   const [selectedProject, setSelectedProject] = useState<IRPTProject | null>(null);
   const { projectStatuses, loading: projectStatusesLoading } = useAppSelector(
     state => state.projectStatusesReducer
+  );
+  const { projectHealths, loading: projectHealthsLoading } = useAppSelector(
+    state => state.projectHealthReducer
   );
 
 
@@ -483,12 +487,36 @@ const ProjectsReportsTable = () => {
     [dispatch, pageSize]
   );
 
-  useEffect(() => {
-    if (!isLoading) dispatch(fetchProjectData());
+  const hasAttemptedStatusesFetchRef = useRef(false);
+  const hasAttemptedHealthFetchRef = useRef(false);
 
-    if (projectStatuses.length === 0 && !projectStatusesLoading) {
+  useEffect(() => {
+    if (
+      !hasAttemptedStatusesFetchRef.current &&
+      projectStatuses.length === 0 &&
+      !projectStatusesLoading
+    ) {
+      hasAttemptedStatusesFetchRef.current = true;
       dispatch(fetchProjectStatuses());
     }
+    if (
+      !hasAttemptedHealthFetchRef.current &&
+      projectHealths.length === 0 &&
+      !projectHealthsLoading
+    ) {
+      hasAttemptedHealthFetchRef.current = true;
+      dispatch(fetchProjectHealth());
+    }
+  }, [
+    dispatch,
+    projectStatuses.length,
+    projectStatusesLoading,
+    projectHealths.length,
+    projectHealthsLoading,
+  ]);
+
+  useEffect(() => {
+    if (!isLoading) dispatch(fetchProjectData());
   }, [
     dispatch,
     searchQuery,

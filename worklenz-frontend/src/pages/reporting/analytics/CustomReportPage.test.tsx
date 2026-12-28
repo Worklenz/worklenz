@@ -13,7 +13,7 @@ vi.mock('@/lib/reporting/analytics-nav', () => ({ ANALYTICS_BASE_PATH: '/reports
 vi.mock('@/components/reporting/analytics', () => ({ ReportPageShell: () => null }));
 vi.mock('@/components/reporting/analytics/AnalyticsBusinessGate', () => ({ AnalyticsBusinessGate: () => null, AnalyticsFinanceGate: () => <div>Finance upgrade required</div> }));
 vi.mock('@/components/reporting/analytics/states/ReportStateViews', () => ({ ReportErrorState: () => <div>Load failed</div> }));
-vi.mock('@/components/suspense-fallback/suspense-fallback', () => ({ SuspenseFallback: () => <div>Loading</div> }));
+vi.mock('@/components/suspense-fallback/suspense-fallback', () => ({ InlineSuspenseFallback: () => <div>Loading</div>, SuspenseFallback: () => <div>Loading</div> }));
 vi.mock('@/pages/reporting/analytics/VelocityPage', () => ({ default: ({ customTemplateName }: { customTemplateName: string }) => <div>{customTemplateName}</div> }));
 vi.mock('@/shared/antd-imports', () => ({ Button: () => null, Empty: () => null, Typography: { Text: () => null } }));
 

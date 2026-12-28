@@ -2,6 +2,7 @@
   "connect": "连接",
   "comingSoon": "即将推出",
   "availableSoon": "即将推出",
+  "loading": "加载中",
   "slack": {
     "title": "松弛",
     "description": "集成 Slack 以接收实时通知、创建任务并同步您的团队。"
@@ -31,6 +32,7 @@
     "manageRepositories": "管理项目代码仓库",
     "githubSoftwareOnly": "适用于软件项目",
     "title": "集成中心",
+    "betaTag": "BETA",
     "searchPlaceholder": "搜索集成",
     "categoryLabel": "集成类别",
     "allCategories": "全部",
@@ -92,7 +94,8 @@
   "manage": "管理",
   "aiAssistants": {
     "title": "AI 助手 (MCP)",
-    "description": "连接 Claude、Cursor 及其他兼容 MCP 的 AI 助手，并管理工作区的当前访问权限。",
+    "betaTag": "BETA",
+    "description": "连接 Claude、ChatGPT 及其他兼容 MCP 的 AI 助手，并管理工作区的当前访问权限。",
     "checkingStatus": "正在检查状态",
     "statusUnavailable": "状态不可用",
     "guestUnavailable": "访客无法使用",

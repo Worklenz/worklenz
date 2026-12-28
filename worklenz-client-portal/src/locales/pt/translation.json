@@ -20,13 +20,20 @@
     "contactForPrice": "Contate para preço"
   },
   "navigation": {
-    "dashboard": "Visão geral",
+    "dashboard": "Início",
     "services": "Serviços",
     "requests": "Solicitações",
     "projects": "Projetos",
     "invoices": "Faturas",
     "chats": "Conversas",
-    "settings": "Configurações"
+    "settings": "Configurações",
+    "changeRequests": "Pedidos",
+    "discussions": "Mensagens",
+    "approvals": "Aprovações",
+    "account": "Conta",
+    "more": "Mais",
+    "moreMenuLabel": "Mais navegação",
+    "installApp": "Instalar app"
   },
   "user": {
     "profile": "Perfil",
@@ -72,7 +79,7 @@
     "worklenz_account_found_message": "Este e-mail já está registrado com uma conta Worklenz. Por favor, use sua senha existente do Worklenz para se cadastrar no portal do cliente."
   },
   "dashboard": {
-    "title": "Visão geral",
+    "title": "Início",
     "welcome": "Bem-vindo ao painel do portal do cliente",
     "loading": "Carregando painel...",
     "error": "Erro",
@@ -97,7 +104,8 @@
     "invoicesOverview": "Faturas",
     "viewAll": "Ver Tudo",
     "total": "Total",
-    "active": "Ativo"
+    "active": "Ativo",
+    "nothingForYou": "Nada precisa da sua ação agora."
   },
   "projects": {
     "title": "Projetos",
@@ -118,7 +126,15 @@
     "planning": "Planejamento",
     "tasks": "tarefas",
     "tryAgain": "Tentar Novamente",
-    "showingRange": "{{start}}-{{end}} de {{total}} projetos"
+    "showingRange": "{{start}}-{{end}} de {{total}} projetos",
+    "sort": {
+      "label": "Ordenar por",
+      "default": "Ordem padrão",
+      "nameAsc": "Nome (A–Z)",
+      "nameDesc": "Nome (Z–A)",
+      "statusAsc": "Status (A–Z)",
+      "statusDesc": "Status (Z–A)"
+    }
   },
   "requests": {
     "title": "Solicitações",
@@ -221,7 +237,13 @@
     "noInvoicesDescription": "Suas faturas aparecerão aqui quando disponíveis",
     "errorLoading": "Erro ao carregar faturas",
     "errorLoadingDescription": "Falha ao carregar faturas. Por favor, tente novamente.",
-    "showingRange": "{{start}}-{{end}} de {{total}} faturas"
+    "showingRange": "{{start}}-{{end}} de {{total}} faturas",
+    "submitPaymentProof": "Enviar comprovante de pagamento",
+    "downloadInvoice": "Baixar fatura",
+    "errorLoadingDetails": "Não foi possível carregar os detalhes da fatura",
+    "errorLoadingDetailsDescription": "Não foi possível carregar os detalhes da fatura. Tente novamente mais tarde.",
+    "reattachPaymentProof": "Anexe novamente o comprovante de pagamento antes de enviar.",
+    "continueWithoutFile": "Continuar sem arquivo"
   },
   "chats": {
     "title": "Conversas",
@@ -294,7 +316,16 @@
     "close": "Fechar",
     "confirm": "Confirmar",
     "yes": "Sim",
-    "no": "Não"
+    "no": "Não",
+    "retry": "Tentar novamente",
+    "sort": {
+      "asc": "{{field}} (A–Z)",
+      "desc": "{{field}} (Z–A)",
+      "dateAsc": "{{field}} (mais antigos primeiro)",
+      "dateDesc": "{{field}} (mais recentes primeiro)",
+      "numAsc": "{{field}} (do menor para o maior)",
+      "numDesc": "{{field}} (do maior para o menor)"
+    }
   },
   "fileUploader": {
     "uploadFiles": "Carregar arquivos",
@@ -317,8 +348,8 @@
     "uploadedOn": "Carregado em {{date}}"
   },
   "discussions": {
-    "title": "Discussões",
-    "pageSubtitle": "Conversas de todos os seus projetos.",
+    "title": "Mensagens",
+    "pageSubtitle": "Conversas gerais e de projetos.",
     "new": "+ Nova",
     "newTitle": "Nova discussão",
     "about": "Sobre",
@@ -358,7 +389,7 @@
     "teamVisible": "Visível para a equipa",
     "clientOnly": "Apenas utilizadores do cliente",
     "clientOnlyTag": "Apenas utilizadores do cliente",
-    "audienceClientOnly": "Apenas Membros e Administradores do cliente neste projeto podem ver. A sua equipa não.",
+    "audienceClientOnly": "Apenas os utilizadores do cliente neste projeto podem ver. A sua equipa não.",
     "onlyClientsSee": "a sua equipa não pode ver isto",
     "sent": "Resposta enviada. A sua equipa foi notificada.",
     "sentClientOnly": "Mensagem enviada. Apenas os utilizadores do cliente neste projeto a podem ver.",
@@ -387,6 +418,7 @@
     "attachmentRemoved": "Este ficheiro já não é partilhado consigo.",
     "uploadsOff": "Os carregamentos estão desativados para este projeto.",
     "type": {
+      "client": "Geral",
       "project": "Projeto",
       "task": "Tarefa",
       "file": "Ficheiro",
@@ -397,11 +429,117 @@
     "reactionsLabel": "Reações",
     "reactedTooltip": "Clique para remover a sua reação",
     "notReactedTooltip": "Clique para reagir com {{emoji}}",
-    "reactFailed": "Falha ao atualizar a reação"
+    "reactFailed": "Falha ao atualizar a reação",
+    "generalTitle": "Conversa geral",
+    "generalDescription": "Para qualquer assunto que não seja de um único projeto. Todas as pessoas da sua empresa com acesso ao portal podem lê-la.",
+    "audienceGeneral": "Visível para a sua equipe e para todos da sua empresa com acesso ao portal",
+    "audienceGeneralMentioned": "Visível para a sua equipe e para todos da sua empresa com acesso ao portal. {{names}} também será notificado.",
+    "audienceGeneralClientOnly": "Apenas pessoas da sua empresa com acesso ao portal podem ver isto. A sua equipe não pode.",
+    "sentGeneralClientOnly": "Mensagem enviada. Apenas colegas da sua empresa podem vê-la."
   },
   "locked": {
     "reply": "Os Leitores do cliente podem ler as discussões, mas não responder.",
     "upload": "Os Leitores do cliente não podem carregar ficheiros.",
     "uploadsOff": "Os carregamentos estão desativados para este projeto."
+  },
+  "approvals": {
+    "cannotRole": "Como {{role}}, você pode visualizar esta aprovação, mas não tem permissão para decidi-la.",
+    "roleBanner": "Como {{role}}, você pode ver as aprovações, mas não tem permissão para decidi-las."
+  },
+  "signIn": {
+    "checkFailedTitle": "Não foi possível carregar o seu portal",
+    "checkFailedDescription": "Parece ser um problema de ligação ou do servidor. Tente novamente.",
+    "signInAgain": "Iniciar sessão novamente",
+    "sessionEndedBanner": "Sua sessão terminou. Entre novamente para continuar."
+  },
+  "account": {
+    "title": "Conta",
+    "subtitle": "Gerencie dispositivos conectados e acesse as preferências da sua conta.",
+    "preferencesTitle": "Preferências"
+  },
+  "goLink": {
+    "loading": "Verificando seu link...",
+    "readyTitle": "Compartilhado de {{workspace}}",
+    "deviceNote": "Este dispositivo permanece conectado por 30 dias. Você pode sair dele a qualquer momento em Conta.",
+    "continueAs": "Continuar como {{name}}",
+    "fallbackName": "você",
+    "fallbackWorkspace": "sua equipe de projeto",
+    "signInRequiredTitle": "Código único necessário",
+    "signInRequiredDescription": "Seu primeiro acesso em {{workspace}} exige um código único por e-mail. Depois de entrar, você irá direto para este item.",
+    "signInButton": "Entrar com código por e-mail",
+    "expiredTitle": "Este link expirou",
+    "expiredDescription": "Ele pode ter sido usado, substituído ou revogado. Entre com seu e-mail ou peça um novo link à sua equipe.",
+    "goToSignIn": "Ir para o login",
+    "rateLimitedTitle": "Muitas tentativas",
+    "rateLimitedDescription": "Muitas tentativas. Aguarde um momento e tente novamente.",
+    "errorTitle": "Não foi possível abrir este link",
+    "errorDescription": "Houve um problema de rede ao verificar seu link. Tente novamente.",
+    "consumeError": "Não foi possível entrar. Tente novamente."
+  },
+  "stepUp": {
+    "title": "Confirme sua identidade",
+    "description": "Esta ação exige um código único por e-mail porque você entrou por um link compartilhado. Continue para entrar com um código por e-mail e voltar a esta página.",
+    "continue": "Continuar",
+    "cancel": "Cancelar"
+  },
+  "devices": {
+    "title": "Dispositivos conectados",
+    "subtitle": "Os dispositivos permanecem conectados por 30 dias desde o último uso. Saia de qualquer dispositivo que você não reconheça.",
+    "signOutAll": "Sair de todos os dispositivos",
+    "signOut": "Sair",
+    "signOutAria": "Sair de {{device}}",
+    "thisDevice": "Este dispositivo",
+    "lastUsed": "Último uso {{date}}",
+    "loadError": "Não foi possível carregar os dispositivos conectados.",
+    "empty": "Nenhum dispositivo ativo encontrado.",
+    "signedOutOne": "Dispositivo desconectado.",
+    "signedOutAll": "Desconectado de todos os dispositivos.",
+    "signOutFailed": "Não foi possível desconectar este dispositivo. Tente novamente.",
+    "signOutAllFailed": "Não foi possível sair de todos os dispositivos. Tente novamente.",
+    "confirmAllTitle": "Sair de todos os dispositivos?",
+    "confirmAllDescription": "Isso encerrará sua sessão em todos os lugares, incluindo este dispositivo.",
+    "confirmOneTitle": "Sair deste dispositivo?",
+    "confirmOneDescription": "Este dispositivo precisará entrar novamente para acessar o portal.",
+    "confirmCurrentDescription": "Você será desconectado deste dispositivo e voltará à tela de login.",
+    "method": {
+      "otp": "Código por e-mail",
+      "link": "Link compartilhado"
+    }
+  },
+  "home": {
+    "greeting": "Olá {{name}}",
+    "needsDecisionTitle": "Precisa da sua decisão",
+    "waitingOnOthersTitle": "Aguardando sua equipe",
+    "partialLoadError": "Não foi possível carregar alguns itens.",
+    "caughtUpTitle": "Tudo em dia",
+    "caughtUpBody": "Nada precisa da sua decisão agora.",
+    "caughtUpBodyReadOnly": "Nada está aguardando você agora.",
+    "invoiceBalanceSubtitle": "Saldo de faturas em aberto",
+    "waitingForApprover": "Aguardando {{name}}",
+    "percentDone": "{{percent}}% concluído",
+    "openItemsCount": "{{count}} abertos",
+    "badge": {
+      "approval": "Aprovar",
+      "awaitingApproval": "Aguardando aprovação",
+      "reply": "Responder",
+      "unread": "Não lida",
+      "invoiceDue": "Pendente"
+    },
+    "install": {
+      "title": "Adicionar à tela inicial",
+      "bannerBody": "Abra como um app, direto da sua tela inicial.",
+      "addButton": "Adicionar",
+      "dismiss": "Fechar aviso de instalação",
+      "sheetTitle": "Adicionar {{workspace}} à sua tela inicial",
+      "installButton": "Instalar app",
+      "iosIntro": "No Safari do iPhone:",
+      "iosStep1": "Toque no botão Compartilhar.",
+      "iosStep2": "Escolha Adicionar à Tela de Início.",
+      "iosStep3": "Toque em Adicionar.",
+      "otherIntro": "No menu do navegador:",
+      "otherStep1": "Abra o menu do navegador.",
+      "otherStep2": "Escolha Instalar app ou Adicionar à tela inicial.",
+      "otherStep3": "Confirme para adicionar o atalho."
+    }
   }
 }

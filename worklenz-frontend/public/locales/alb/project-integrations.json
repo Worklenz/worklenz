@@ -57,6 +57,7 @@
   "businessPlan": "Biznes",
   "center": {
     "title": "Qendra e integrimeve",
+    "betaTag": "BETA",
     "teamScope": "Integrimet e ekipit. Opsionet e projektit janë në menunë e integrimeve të projektit.",
     "projectTitle": "Integrimet · {{project}}",
     "loadError": "Qendra e Integrimeve nuk mund të ngarkohej. Ringarkoni faqen për të provuar përsëri.",

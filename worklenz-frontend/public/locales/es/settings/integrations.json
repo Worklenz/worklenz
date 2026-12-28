@@ -2,6 +2,7 @@
   "connect": "Conectar",
   "comingSoon": "Próximamente",
   "availableSoon": "Próximamente",
+  "loading": "Cargando",
   "slack": {
     "title": "flojo",
     "description": "Integre Slack para recibir notificaciones en tiempo real, crear tareas y sincronizar su equipo."
@@ -31,6 +32,7 @@
     "manageRepositories": "Administrar repositorios del proyecto",
     "githubSoftwareOnly": "Disponible para proyectos de software",
     "title": "Centro de integraciones",
+    "betaTag": "BETA",
     "searchPlaceholder": "Buscar integraciones",
     "categoryLabel": "Categoría de integración",
     "allCategories": "Todas",
@@ -92,7 +94,8 @@
   "manage": "Gestionar",
   "aiAssistants": {
     "title": "Asistentes de IA (MCP)",
-    "description": "Conecta Claude, Cursor y otros asistentes de IA compatibles con MCP y gestiona el acceso activo del espacio de trabajo.",
+    "betaTag": "BETA",
+    "description": "Conecta Claude, ChatGPT y otros asistentes de IA compatibles con MCP y gestiona el acceso activo del espacio de trabajo.",
     "checkingStatus": "Comprobando estado",
     "statusUnavailable": "Estado no disponible",
     "guestUnavailable": "No disponible para invitados",

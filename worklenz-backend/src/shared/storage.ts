@@ -1,4 +1,5 @@
 import path from "path";
+import crypto from "crypto";
 import fs from "fs/promises";
 import {
   CopyObjectCommand,
@@ -35,6 +36,7 @@ import {
   STORAGE_PROVIDER,
 } from "./constants";
 import {presignS3Client, s3Client} from "./s3-client";
+import { getJwtSecret } from "./jwt-secret";
 
 // Log the storage configuration
 console.log(`Storage provider initialized: ${STORAGE_PROVIDER}`);
@@ -646,19 +648,19 @@ export async function calculateStorage(prefix: string) {
   return calculateStorageS3(prefix);
 }
 
-async function createPresignedUrlWithS3Client(key: string, file: string, expiresInSeconds = 3600) {
+async function createPresignedUrlWithS3Client(key: string, file: string, expiresInSeconds = 3600, inline = false) {
   const fileExtension = path.extname(key).toLowerCase();
   const contentType = mimeTypes.lookup(fileExtension);
   const command = new GetObjectCommand({
     Bucket: BUCKET,
     Key: key,
     ResponseContentType: `${contentType}`,
-    ResponseContentDisposition: `attachment; filename*=UTF-8''${encodeURIComponent(file)}`,
+    ResponseContentDisposition: `${inline ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(file)}`,
   });
   return getSignedUrl(presignS3Client, command, { expiresIn: expiresInSeconds });
 }
 
-async function createPresignedUrlWithAzureClient(key: string, file: string, expiresInSeconds = 3600) {
+async function createPresignedUrlWithAzureClient(key: string, file: string, expiresInSeconds = 3600, inline = false) {
   try {
     if (
       !azureContainerClient ||
@@ -686,7 +688,7 @@ async function createPresignedUrlWithAzureClient(key: string, file: string, expi
       permissions: BlobSASPermissions.parse("r"), // Read permission
       startsOn: new Date(),
       expiresOn: new Date(new Date().valueOf() + expiresInSeconds * 1000),
-      contentDisposition: `attachment; filename*=UTF-8''${encodeURIComponent(file)}`,
+      contentDisposition: `${inline ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(file)}`,
       contentType: contentType || undefined,
     };
 
@@ -703,15 +705,67 @@ async function createPresignedUrlWithAzureClient(key: string, file: string, expi
   }
 }
 
+// ---------------------------------------------------------------------------
+// Local provider: HMAC-signed, expiring download URLs served by /storage-dl
+// ---------------------------------------------------------------------------
+
+function localSignature(key: string, exp: number, inline: boolean, name: string): string {
+  const secret = crypto.createHmac("sha256", getJwtSecret()).update("local-storage-download").digest();
+  return crypto
+    .createHmac("sha256", secret)
+    .update(JSON.stringify([key, exp, inline ? 1 : 0, name]))
+    .digest("hex");
+}
+
+function createLocalSignedUrl(key: string, file: string, expiresInSeconds: number, inline: boolean): string {
+  const exp = Math.floor(Date.now() / 1000) + expiresInSeconds;
+  const query = new URLSearchParams({
+    exp: String(exp),
+    inline: inline ? "1" : "0",
+    name: file || "",
+    sig: localSignature(key, exp, inline, file || ""),
+  });
+  const encodedKey = key.split("/").map(encodeURIComponent).join("/");
+  return `${STORAGE_LOCAL_URL}/storage-dl/${encodedKey}?${query.toString()}`;
+}
+
+/**
+ * Verifies a /storage-dl request and returns the absolute file path plus disposition,
+ * or null when the signature is wrong, the link has expired, or the key escapes the storage dir.
+ */
+export function verifyLocalSignedUrl(
+  key: string,
+  query: { exp?: unknown; inline?: unknown; name?: unknown; sig?: unknown },
+): { filePath: string; inline: boolean; name: string } | null {
+  const exp = Number(query.exp);
+  const inline = query.inline === "1";
+  const name = typeof query.name === "string" ? query.name : "";
+  const sig = typeof query.sig === "string" ? query.sig : "";
+  if (!key || !Number.isFinite(exp) || exp < Math.floor(Date.now() / 1000)) return null;
+
+  const expected = Buffer.from(localSignature(key, exp, inline, name));
+  const given = Buffer.from(sig);
+  if (expected.length !== given.length || !crypto.timingSafeEqual(expected, given)) return null;
+
+  const storageDir = path.resolve(process.cwd(), "storage");
+  const filePath = path.resolve(storageDir, key);
+  if (!filePath.startsWith(`${storageDir}${path.sep}`)) return null;
+  return { filePath, inline, name };
+}
+
 /**
  * A presigned download URL. `expiresInSeconds` defaults to one hour (the staff Files tab). Client
  * Portal downloads pass a much shorter value so a reused URL stops working soon after access is removed.
  */
-export async function createPresignedUrlWithClient(key: string, file: string, expiresInSeconds = 3600) {
-  if (STORAGE_PROVIDER === "azure") {
-    return createPresignedUrlWithAzureClient(key, file, expiresInSeconds);
+export async function createPresignedUrlWithClient(key: string, file: string, expiresInSeconds = 3600, inline = false) {
+  if (STORAGE_PROVIDER === "local") {
+    return createLocalSignedUrl(key, file, expiresInSeconds, inline);
   }
-  return createPresignedUrlWithS3Client(key, file, expiresInSeconds);
+
+  if (STORAGE_PROVIDER === "azure") {
+    return createPresignedUrlWithAzureClient(key, file, expiresInSeconds, inline);
+  }
+  return createPresignedUrlWithS3Client(key, file, expiresInSeconds, inline);
 }
 
 // ---------------------------------------------------------------------------

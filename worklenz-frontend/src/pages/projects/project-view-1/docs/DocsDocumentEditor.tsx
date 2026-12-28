@@ -4,14 +4,7 @@ import { PluginKey } from '@tiptap/pm/state';
 import { EditorContent, useEditor } from '@tiptap/react';
 import { BubbleMenu } from '@tiptap/react/menus';
 import Suggestion, { exitSuggestion, SuggestionProps } from '@tiptap/suggestion';
-import {
-  BoldOutlined,
-  LinkOutlined,
-  ItalicOutlined,
-  UnderlineOutlined,
-  UnorderedListOutlined,
-  OrderedListOutlined,
-} from '@ant-design/icons';
+import { LinkOutlined } from '@ant-design/icons';
 import { MutableRefObject, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ISectionDocument } from '@/types/project/project-documents.types';
@@ -34,7 +27,8 @@ import {
 import { MemberMention } from './extensions/member-mention';
 import { TaskMention } from './extensions/task-mention';
 import { createSlashCommands, slashPluginKey } from './extensions/slash-commands';
-import { toggleDocumentList, useDocsBlockCommands } from './docs-block-commands';
+import { useDocsBlockCommands } from './docs-block-commands';
+import { DocsFormatButtons } from './DocsFormatButtons';
 import { DocsBlockControls } from './DocsBlockControls';
 import { registerDocsEditorRelease } from './docs-editor-release';
 
@@ -232,48 +226,18 @@ export const DocsDocumentEditor = ({
             role="toolbar"
             aria-label={t('formatting', { defaultValue: 'Formatting' })}
           >
-            <ToolbarButton
-              label={t('bold', { defaultValue: 'Bold' })}
-              active={editor.isActive('bold')}
-              onClick={() => editor.chain().focus().toggleBold().run()}
-            >
-              <BoldOutlined />
-            </ToolbarButton>
-            <ToolbarButton
-              label={t('italic', { defaultValue: 'Italic' })}
-              active={editor.isActive('italic')}
-              onClick={() => editor.chain().focus().toggleItalic().run()}
-            >
-              <ItalicOutlined />
-            </ToolbarButton>
-            <ToolbarButton
-              label={t('underline', { defaultValue: 'Underline' })}
-              active={editor.isActive('underline')}
-              onClick={() => editor.chain().focus().toggleUnderline().run()}
-            >
-              <UnderlineOutlined />
-            </ToolbarButton>
-            <ToolbarButton
-              label={t('link', { defaultValue: 'Link' })}
-              active={editor.isActive('link')}
-              onClick={() => editor.view.dom.dispatchEvent(new Event('docs-edit-link'))}
-            >
-              <LinkOutlined />
-            </ToolbarButton>
-            <ToolbarButton
-              label={t('bulletList', { defaultValue: 'Bullet list' })}
-              active={editor.isActive('bulletList')}
-              onClick={() => toggleDocumentList(editor, 'bulletList')}
-            >
-              <UnorderedListOutlined />
-            </ToolbarButton>
-            <ToolbarButton
-              label={t('numberedList', { defaultValue: 'Numbered list' })}
-              active={editor.isActive('orderedList')}
-              onClick={() => toggleDocumentList(editor, 'numberedList')}
-            >
-              <OrderedListOutlined />
-            </ToolbarButton>
+            <DocsFormatButtons
+              editor={editor}
+              linkControl={
+                <ToolbarButton
+                  label={t('link', { defaultValue: 'Link' })}
+                  active={editor.isActive('link')}
+                  onClick={() => editor.view.dom.dispatchEvent(new Event('docs-edit-link'))}
+                >
+                  <LinkOutlined />
+                </ToolbarButton>
+              }
+            />
           </div>
         </BubbleMenu>
       ) : null}

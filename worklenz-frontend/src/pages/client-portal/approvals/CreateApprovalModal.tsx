@@ -17,7 +17,7 @@ type LinkMode = 'existing' | 'freeform';
 
 /**
  * Request approval. A project that has the portal on, an item the client can see (an exact file
- * version is recorded) or a free-form item, and an Active Client Admin on the project to decide.
+ * version is recorded) or a free-form item, and an eligible approver to decide.
  * "Save draft" keeps it invisible to the client; "Send for approval" notifies the approver.
  */
 export const CreateApprovalModal = () => {
@@ -272,7 +272,7 @@ export const CreateApprovalModal = () => {
           extra={
             projectId && !optionsQuery.isLoading && approvers.length === 0
               ? t('create.noApprovers', {
-                  defaultValue: 'This client has no active users yet. Invite one under Clients \u2192 Users.',
+                  defaultValue: 'No one for this client can approve yet. Check that a person has activated their account and has "Can approve" turned on, or is a Client Admin.',
                 })
               : t('create.approverHint', {
                   defaultValue:

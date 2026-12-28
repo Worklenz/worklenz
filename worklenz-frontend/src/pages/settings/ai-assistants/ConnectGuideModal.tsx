@@ -15,12 +15,13 @@ import {
   theme,
 } from '@/shared/antd-imports';
 import { IMcpConnection } from '@/types/mcp/mcp-oauth.types';
+import { AssistantClientKey, AssistantToolIcon } from './AssistantToolIcon';
 import { MCP_CAPABILITIES } from './mcp-capabilities';
 import { McpInstallClient, mcpInstallLink } from './mcp-install-links';
 import McpPromptList from './McpPromptList';
 import McpTroubleshooting from './McpTroubleshooting';
 
-export type McpSnippetClient = 'claude_code' | 'cursor';
+export type McpSnippetClient = 'claude_code';
 
 interface ConnectGuideModalProps {
   open: boolean;
@@ -31,6 +32,8 @@ interface ConnectGuideModalProps {
   onCopySnippet: (client: McpSnippetClient, snippet: string) => void;
   /** A connection that appeared while the guide was open. */
   newConnection: IMcpConnection | null;
+  /** Connections already active for the user in this workspace. */
+  existingConnections?: IMcpConnection[];
   onSelectClient: (client: string) => void;
   onOpenInstallLink: (client: McpInstallClient) => void;
   onCopyPrompt: (goal: string, prompt: string) => void;
@@ -38,6 +41,16 @@ interface ConnectGuideModalProps {
 }
 
 const SERVER_NAME = 'Worklenz';
+
+const matchesSelectedClient = (connection: IMcpConnection, tabKey: string): boolean => {
+  const name = connection.client_name.trim().toLowerCase();
+  if (tabKey === 'other') return false;
+  if (tabKey === 'vscode') {
+    return name.includes('vs code') || name.includes('visual studio code') || name.includes('vscode');
+  }
+  if (tabKey === 'claude') return name.includes('claude') && !name.includes('claude code');
+  return name.includes(tabKey.replace('-', ' '));
+};
 
 const ConnectGuideModal: React.FC<ConnectGuideModalProps> = ({
   open,
@@ -47,6 +60,7 @@ const ConnectGuideModal: React.FC<ConnectGuideModalProps> = ({
   onCopyName,
   onCopySnippet,
   newConnection,
+  existingConnections,
   onSelectClient,
   onOpenInstallLink,
   onCopyPrompt,
@@ -57,7 +71,6 @@ const ConnectGuideModal: React.FC<ConnectGuideModalProps> = ({
   const [client, setClient] = useState('claude');
 
   const claudeCodeCommand = `claude mcp add --transport http worklenz ${mcpUrl}`;
-  const cursorConfig = JSON.stringify({ mcpServers: { worklenz: { url: mcpUrl } } }, null, 2);
   const signIn = t('guide.signIn', {
     defaultValue: 'Sign in to Worklenz and choose Read only or Read and write access.',
   });
@@ -229,26 +242,6 @@ const ConnectGuideModal: React.FC<ConnectGuideModalProps> = ({
       ]),
     },
     {
-      key: 'cursor',
-      label: 'Cursor',
-      children: installTab(
-        'cursor',
-        'Cursor',
-        t('guide.cursor.step2', {
-          defaultValue: "Open Cursor's MCP settings and start the sign-in for worklenz.",
-        }),
-        [
-          <>
-            {t('guide.cursor.step1', {
-              defaultValue:
-                'Add Worklenz to your Cursor MCP configuration file (~/.cursor/mcp.json):',
-            })}
-            {snippet('cursor', cursorConfig)}
-          </>,
-        ]
-      ),
-    },
-    {
       key: 'vscode',
       label: 'VS Code',
       children: installTab(
@@ -293,6 +286,10 @@ const ConnectGuideModal: React.FC<ConnectGuideModalProps> = ({
     <Typography.Text strong style={{ display: 'block', marginBottom: 8 }}>
       {text}
     </Typography.Text>
+  );
+
+  const existingMatch = existingConnections?.find(connection =>
+    matchesSelectedClient(connection, selected.key)
   );
 
   const grantedPrompts = MCP_CAPABILITIES.filter(
@@ -344,9 +341,13 @@ const ConnectGuideModal: React.FC<ConnectGuideModalProps> = ({
                   <Button
                     key={tab.key}
                     aria-pressed={isSelected}
+                    icon={<AssistantToolIcon client={tab.key as AssistantClientKey} />}
                     onClick={() => selectClient(tab.key)}
                     style={{
                       height: 40,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
                       ...(isSelected && {
                         color: token.colorPrimary,
                         borderColor: token.colorPrimary,
@@ -401,23 +402,35 @@ const ConnectGuideModal: React.FC<ConnectGuideModalProps> = ({
           </div>
 
           <div>
-            <Flex
-              align="center"
-              gap={12}
-              role="status"
-              style={{
-                padding: '10px 12px',
-                borderRadius: token.borderRadius,
-                background: token.colorFillAlter,
-              }}
-            >
-              <Spin size="small" />
-              <Typography.Text type="secondary">
-                {t('guide.waiting', {
-                  defaultValue: 'Waiting for your assistant to connect. This updates on its own.',
+            {existingMatch ? (
+              <Alert
+                type="success"
+                showIcon
+                message={t('guide.alreadyConnected', {
+                  client: existingMatch.client_name,
+                  defaultValue:
+                    '{{client}} is already connected. Reconnect above to refresh its access, or add another assistant.',
                 })}
-              </Typography.Text>
-            </Flex>
+              />
+            ) : (
+              <Flex
+                align="center"
+                gap={12}
+                role="status"
+                style={{
+                  padding: '10px 12px',
+                  borderRadius: token.borderRadius,
+                  background: token.colorFillAlter,
+                }}
+              >
+                <Spin size="small" />
+                <Typography.Text type="secondary">
+                  {t('guide.waiting', {
+                    defaultValue: 'Waiting for your assistant to connect. This updates on its own.',
+                  })}
+                </Typography.Text>
+              </Flex>
+            )}
 
             <McpTroubleshooting onOpenTopic={onOpenTopic} />
           </div>

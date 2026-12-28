@@ -37,3 +37,16 @@ it('never sends two saves of the same page with the same timestamp', async () =>
   expect(update.mock.calls.map(call => call[1].expected_updated_at)).toEqual(['U0', 'U1']);
   expect(result.current.saveState).toBe('saved');
 });
+
+it('reports typed text that a blank title keeps from being saved', async () => {
+  const { result } = renderHook(() => useDocsAutosave(vi.fn(), vi.fn()));
+  act(() => result.current.markClean({ id: 'doc', title: 'Title', content: content('a'), updated_at: 'U0' } as never));
+
+  act(() => result.current.schedule('doc', '  ', content('a')));
+  await act(async () => { expect(await result.current.flush()).toBe('idle'); });
+
+  act(() => result.current.schedule('doc', '  ', content('b')));
+  await act(async () => { expect(await result.current.flush()).toBe('titleRequired'); });
+  expect(result.current.saveState).toBe('titleRequired');
+  expect(update).not.toHaveBeenCalled();
+});

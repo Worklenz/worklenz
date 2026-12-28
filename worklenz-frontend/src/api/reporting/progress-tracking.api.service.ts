@@ -22,6 +22,7 @@ export const progressTrackingApiService = {
     if (query.confidence) params.confidence = query.confidence;
     if (query.percent_range) params.percent_range = query.percent_range;
     if (query.has_blockers) params.has_blockers = true;
+    if (query.include_archived) params.include_archived = true;
     if (query.field) params.field = query.field;
     if (query.order) params.order = query.order;
     if (query.page) params.page = query.page;

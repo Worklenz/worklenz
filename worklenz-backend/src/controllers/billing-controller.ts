@@ -12,11 +12,12 @@ import axios from "axios";
 
 import crypto from "crypto";
 import { isIP } from "net";
-import { log_error } from "../shared/utils";
+import { log_error, decodeHtmlEntities, escapeHtmlEntities } from "../shared/utils";
 import { sendEmail } from "../shared/email";
 import { buildReceiptPdf } from "../shared/pdf";
 import { withTeamSeatLock } from "../shared/team-seat-lock";
 import { createSeatCheckoutHold, releaseSeatCheckoutHold } from "../shared/seat-checkout-hold";
+import { emitOrgEntitlementsUpdated } from "../shared/entitlements/entitlements-events";
 
 interface IDirectPaySessionOwner {
   userId: string | null;
@@ -149,9 +150,9 @@ export default class BillingController extends WorklenzControllerBase {
       <body>
           <div>
               <h1 style="text-align: center; margin-bottom: 20px;">Worklenz Local Billing - Contact Information</h1>
-              <p><strong>Name:</strong> ${req.user?.name}</p>
-              <p><strong>Contact No:</strong> ${contactNo as string}</p>
-              <p><strong>Email:</strong> ${req.user?.email}</p>
+              <p><strong>Name:</strong> ${escapeHtmlEntities(decodeHtmlEntities(req.user?.name || ""))}</p>
+              <p><strong>Contact No:</strong> ${escapeHtmlEntities(String(contactNo))}</p>
+              <p><strong>Email:</strong> ${escapeHtmlEntities(req.user?.email || "")}</p>
           </div>
       </body>
       </html>`;
@@ -1157,6 +1158,8 @@ export default class BillingController extends WorklenzControllerBase {
     } finally {
       if (seatHoldId) {
         await releaseSeatCheckoutHold(seatHoldId, ownerId as string).catch(log_error);
+        // Activation sends no update of its own, so tabs that read the held cap refresh either way.
+        await emitOrgEntitlementsUpdated(ownerId as string, "seat_checkout_hold_released");
       }
     }
   }

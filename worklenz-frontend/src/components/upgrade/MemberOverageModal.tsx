@@ -42,9 +42,23 @@ export const MemberOverageModal: React.FC<MemberOverageModalProps> = ({
   }, [overage.retainedEmails, nonAdminMembers, selectableSeats]);
   const [selectedEmails, setSelectedEmails] = useState(savedSelection);
 
+  const hasEditedRef = useRef(false);
+
+  // The overage is refreshed while the modal is open, which must not discard the admin's choices.
   useEffect(() => {
-    if (open) setSelectedEmails(savedSelection);
-  }, [open, savedSelection]);
+    if (!open) {
+      hasEditedRef.current = false;
+      return;
+    }
+    if (!hasEditedRef.current) {
+      setSelectedEmails(savedSelection);
+      return;
+    }
+    // Too many picks for a smaller allowance are left for the admin to resolve: trimming them
+    // here would decide who keeps access by the order they were clicked.
+    const available = new Set(nonAdminMembers.map(member => member.email));
+    setSelectedEmails(prev => prev.filter(email => available.has(email)));
+  }, [open, savedSelection, nonAdminMembers]);
 
   useEffect(() => {
     if (open && !hasTrackedViewRef.current) {
@@ -60,8 +74,10 @@ export const MemberOverageModal: React.FC<MemberOverageModalProps> = ({
   }, [open, overage.activeCount, overage.seatLimit, trackMixpanelEvent]);
 
   const isLimitReached = selectedEmails.length >= selectableSeats;
+  const isOverSelected = selectedEmails.length > selectableSeats;
 
   const handleToggle = (email: string) => {
+    hasEditedRef.current = true;
     setSelectedEmails(prev => {
       if (prev.includes(email)) {
         return prev.filter(item => item !== email);
@@ -136,7 +152,10 @@ export const MemberOverageModal: React.FC<MemberOverageModalProps> = ({
               seats: selectableSeats,
             })}
           </Typography.Text>
-          <Typography.Text strong style={{ fontSize: 13, color: token.colorPrimary }}>
+          <Typography.Text
+            strong
+            style={{ fontSize: 13, color: isOverSelected ? token.colorError : token.colorPrimary }}
+          >
             {selectedEmails.length} / {selectableSeats}
           </Typography.Text>
         </Flex>
@@ -169,7 +188,7 @@ export const MemberOverageModal: React.FC<MemberOverageModalProps> = ({
         </Flex>
 
         <Flex justify="flex-end" gap={8} wrap>
-          <Button onClick={handleSave} loading={isSaving}>
+          <Button onClick={handleSave} loading={isSaving} disabled={isOverSelected}>
             {t('memberOverage.saveSelection', { defaultValue: 'Save selection' })}
           </Button>
           <Button type="primary" onClick={handleUpgrade}>

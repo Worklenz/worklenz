@@ -12,16 +12,6 @@ describe('mcpInstallLink', () => {
     expect(link.searchParams.get('connectorUrl')).toBe(url);
   });
 
-  it('passes the server configuration to Cursor as base64', () => {
-    const link = mcpInstallLink('cursor', url);
-    const config = new URLSearchParams(link.split('?')[1]).get('config') as string;
-
-    expect(link.startsWith('cursor://anysphere.cursor-deeplink/mcp/install?name=worklenz&')).toBe(
-      true
-    );
-    expect(JSON.parse(atob(config))).toEqual({ url });
-  });
-
   it('passes the server configuration to VS Code as encoded JSON', () => {
     const [scheme, payload] = mcpInstallLink('vscode', url).split('?');
 

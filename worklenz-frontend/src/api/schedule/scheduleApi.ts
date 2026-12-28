@@ -155,6 +155,7 @@ export interface TimeOffFilters {
   teamMemberId?: string;
   startDate?: string;
   endDate?: string;
+  activeTeamOnly?: boolean;
 }
 
 export interface CreateTimeOffRequest {
@@ -363,6 +364,7 @@ export const scheduleApi = createApi({
         if (filters.teamMemberId) params.append('teamMemberId', filters.teamMemberId);
         if (filters.startDate) params.append('startDate', filters.startDate);
         if (filters.endDate) params.append('endDate', filters.endDate);
+        if (filters.activeTeamOnly) params.append('activeTeamOnly', 'true');
         return `/time-off?${params.toString()}`;
       },
       providesTags: ['TimeOff'],

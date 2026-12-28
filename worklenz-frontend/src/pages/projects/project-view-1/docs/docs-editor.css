@@ -27,6 +27,8 @@
 
 .docs-bubble-toolbar {
   display: flex;
+  flex-wrap: wrap;
+  max-width: min(560px, calc(100vw - 32px));
   gap: 4px;
   padding: 4px;
   border: 1px solid var(--docs-border);
@@ -81,11 +83,22 @@
   background: var(--docs-border);
 }
 
-.docs-save-dot {
+.docs-save-dot,
+.docs-share-dot,
+.docs-project-dot {
   width: 6px;
   height: 6px;
   border-radius: 999px;
   flex: none;
+}
+
+.docs-project-chip.ant-btn {
+  height: 22px;
+  padding-inline: 8px;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
 }
 
 .docs-save-dot.is-saving {
@@ -380,7 +393,7 @@ button.docs-mention-chip:disabled,
 
 .docs-page-content { max-width: 760px; }
 .docs-page-content.is-full-width { max-width: none; }
-.docs-breadcrumbs { flex: 1 1 180px; min-width: 0; }
+.docs-breadcrumbs { flex: 0 1 auto; min-width: 0; }
 .docs-breadcrumbs .ant-breadcrumb ol { flex-wrap: wrap; row-gap: 4px; }
 .docs-breadcrumbs .ant-breadcrumb-link { display: inline-flex; min-width: 0; max-width: 180px; }
 .docs-breadcrumbs button, .docs-breadcrumbs [aria-current] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

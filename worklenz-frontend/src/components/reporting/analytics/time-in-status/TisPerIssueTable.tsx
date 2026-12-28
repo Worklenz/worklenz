@@ -103,6 +103,7 @@ export const TisPerIssueTable: React.FC<TisPerIssueTableProps> = ({ issues }) =>
 
   return (
     <Table
+      className="advanced-report-table"
       size="small"
       pagination={getClientTablePagination(25)}
       columns={columns}

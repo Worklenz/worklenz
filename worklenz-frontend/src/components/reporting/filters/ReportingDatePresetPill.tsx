@@ -20,6 +20,7 @@ export interface ReportingDatePresetPillProps {
   datePreset: ReportingDatePreset;
   customRange: ReportingCustomRange;
   onChange: (datePreset: ReportingDatePreset, customRange: ReportingCustomRange) => void;
+  isActive?: boolean;
   /** When provided, only these presets are shown in the dropdown. Defaults to REPORTING_DATE_PRESETS. */
   allowedPresets?: ReportingDatePreset[];
   /** Whether to show the resolved date range next to the preset label (e.g. "Sep 1 – Sep 17"). Defaults to true unless allowedPresets is provided. */
@@ -35,6 +36,7 @@ export const ReportingDatePresetPill: React.FC<ReportingDatePresetPillProps> = (
   onChange,
   allowedPresets,
   showResolvedRange,
+  isActive = false,
 }) => {
   const { t } = useTranslation('time-report');
   const { token } = theme.useToken();
@@ -109,8 +111,8 @@ export const ReportingDatePresetPill: React.FC<ReportingDatePresetPillProps> = (
                   ? formatResolvedRange({ from: customRange[0], to: customRange[1] })
                   : null
                 : formatResolvedRange(
-                    resolveReportingDateRange({ datePreset: preset, customRange: null })
-                  );
+                  resolveReportingDateRange({ datePreset: preset, customRange: null })
+                );
 
             return (
               <List.Item
@@ -186,12 +188,12 @@ export const ReportingDatePresetPill: React.FC<ReportingDatePresetPillProps> = (
         icon={<CaretDownFilled />}
         iconPosition="end"
         style={
-          open
+          open || isActive
             ? {
-                ...FILTER_PILL_BUTTON_STYLE,
-                borderColor: token.colorPrimary,
-                color: token.colorPrimary,
-              }
+              ...FILTER_PILL_BUTTON_STYLE,
+              borderColor: token.colorPrimary,
+              color: token.colorPrimary,
+            }
             : FILTER_PILL_BUTTON_STYLE
         }
       >

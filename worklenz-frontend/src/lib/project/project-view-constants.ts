@@ -12,20 +12,20 @@ import {
 } from '@/lib/project/software-project';
 
 // Import core components synchronously to avoid suspense in main tabs
-import ProjectViewEnhancedBoard from '@/pages/projects/projectView/enhancedBoard/project-view-enhanced-board';
+import ProjectViewEnhancedBoard from '@/pages/projects/projectView/enhancedBoard/ProjectViewEnhancedBoard';
 import TaskListV2 from '@/components/task-list-v2/TaskListV2';
 import ProjectViewFinance from '@/pages/projects/projectView/finance/ProjectViewFinance';
 import ProjectViewBacklog from '@/pages/projects/projectView/backlog/ProjectViewBacklog';
 
 // Lazy load less critical components
 const ProjectViewInsights = React.lazy(
-  () => import('@/pages/projects/projectView/insights/project-view-insights')
+  () => import('@/pages/projects/projectView/insights/ProjectViewInsights')
 );
 const ProjectViewFiles = React.lazy(
-  () => import('@/pages/projects/projectView/files/project-view-files')
+  () => import('@/pages/projects/projectView/files/ProjectViewFiles')
 );
 const ProjectViewMembers = React.lazy(
-  () => import('@/pages/projects/projectView/members/project-view-members')
+  () => import('@/pages/projects/projectView/members/ProjectViewMembers')
 );
 const ProjectViewUpdates = React.lazy(
   () => import('@/pages/projects/project-view-1/updates/project-view-updates')
@@ -320,6 +320,15 @@ const SOFTWARE_ONLY_VIEWS = ['backlog', 'sprints', 'releases', 'reports'];
 
 /** Tabs shown in the software project tab bar; the rest are listed under "More". */
 export const SOFTWARE_PRIMARY_TABS = ['backlog', 'board', 'sprints', 'releases', 'reports'];
+
+/** Tabs always shown in the tab bar of regular projects; the rest are listed under "More". */
+export const DEFAULT_PRIMARY_TABS = [
+  'tasks-list',
+  'board',
+  'project-insights-member-overview',
+  'members',
+  'docs',
+];
 
 const SOFTWARE_TAB_ORDER = [
   'backlog',

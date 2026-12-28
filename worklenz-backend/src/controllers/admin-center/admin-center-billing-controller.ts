@@ -26,6 +26,10 @@ import {
   getUsedStorage,
   getCurrentSubscriptionRef,
 } from "../../shared/paddle-utils";
+import {
+  getTeamMemberSeatLimit,
+  shouldEnforceSeatLimit,
+} from "../../shared/subscription-limits";
 import { appSumoService } from "../../shared/private-extensions";
 import {
   addModifier,
@@ -96,6 +100,12 @@ export default class AdminCenterBillingController extends WorklenzControllerBase
     data.billing_info.total_seats = isLtdUser
       ? Math.max(ltdSeatLimit, 0)
       : (subscriptionData?.quantity ?? null);
+    const isSeatLimitEnforced =
+      subscriptionData?.team_member_limit_override !== true &&
+      shouldEnforceSeatLimit(subscriptionData);
+    data.billing_info.effective_seat_limit = isSeatLimitEnforced
+      ? getTeamMemberSeatLimit(subscriptionData)
+      : null;
     data.billing_info.redeemed_codes_count = subscriptionData?.redeemed_codes_count ?? 0;
     data.billing_info.appsumo_business_eligible = subscriptionData?.appsumo_business_eligible === true;
     data.billing_info.billing_provider = subscriptionData?.billing_provider ?? null;

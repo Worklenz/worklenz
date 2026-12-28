@@ -1229,6 +1229,7 @@ CREATE TABLE IF NOT EXISTS task_attachments (
     name        TEXT                                                NOT NULL,
     size        BIGINT                   DEFAULT 0                  NOT NULL,
     type        TEXT                                                NOT NULL,
+    status      TEXT                     DEFAULT 'active'::TEXT     NOT NULL,
     task_id     UUID,
     team_id     UUID                                                NOT NULL,
     project_id  UUID                                                NOT NULL,
@@ -1248,6 +1249,10 @@ ALTER TABLE task_attachments
 ALTER TABLE task_attachments
     ADD CONSTRAINT task_attachments_name_check
         CHECK (CHAR_LENGTH(name) <= 110);
+
+ALTER TABLE task_attachments
+    ADD CONSTRAINT task_attachments_status_check
+        CHECK (status IN ('pending', 'active'));
 
 CREATE TABLE IF NOT EXISTS task_comment_contents (
     index          INTEGER NOT NULL,
@@ -2590,3 +2595,9 @@ CREATE TABLE IF NOT EXISTS project_comment_attachments (
 
 CREATE INDEX IF NOT EXISTS idx_project_comment_attachments_comment
     ON project_comment_attachments (comment_id);
+
+-- Organizations whose seats must be re-evaluated after an invitation was consumed.
+CREATE TABLE IF NOT EXISTS seat_reevaluation_requests (
+  owner_id     UUID PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+  requested_at TIMESTAMPTZ NOT NULL DEFAULT CLOCK_TIMESTAMP()
+);

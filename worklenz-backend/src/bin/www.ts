@@ -17,6 +17,7 @@ import {startCronJobs} from "../cron_jobs";
 import { startAddonJobs } from "../addons/load-addons";
 import {startRecurringTasksJob} from "../cron_jobs/recurring-tasks";
 import {startProjectFilesCleanupJob} from "../cron_jobs/project-files-cleanup-job";
+import {startTaskAttachmentsCleanupJob} from "../cron_jobs/task-attachments-cleanup-job";
 import {startSprintAutoScheduleJob} from "../cron_jobs/sprint-auto-schedule-job";
 import {startTaskExportCleanupJob} from "../cron_jobs/task-export-cleanup-job";
 import {startAuditLogExportCleanupJob} from "../cron_jobs/audit-log-export-cleanup-job";
@@ -33,7 +34,11 @@ import { syncEmailVerificationCutoff } from "../shared/email-verification";
 import { isPaddleServiceConfigured } from "../shared/paddle-requests";
 import { initializeI18n } from "../config/i18n";
 import { startTelemetryHeartbeat } from "../services/telemetry-heartbeat";
-import { isValidClientHandshakeToken } from "../socket.io/client-handshake-auth";
+import {
+  ClientHandshakeIdentity,
+  bindClientSocketRooms,
+  verifyClientHandshakeToken,
+} from "../socket.io/client-handshake-auth";
 
 function normalizePort(val?: string) {
   const p = parseInt(val || "0", 10);
@@ -81,7 +86,11 @@ io.use(async (socket, next) => {
   const auth = socket.handshake.auth;
   if (auth && auth.type === 'client') {
     try {
-      if (await isValidClientHandshakeToken(auth.token)) return next();
+      const clientAuth = await verifyClientHandshakeToken(auth.token);
+      if (clientAuth) {
+        (socket.data as { clientAuth?: ClientHandshakeIdentity }).clientAuth = clientAuth;
+        return next();
+      }
     } catch (error) {
       console.error("[SOCKET.IO] client handshake check failed", error);
       return next(new Error("503 service unavailable"));
@@ -106,6 +115,15 @@ io.on("connection", (socket: Socket) => {
   if (userId) {
     void socket.join(`user:${userId}`);
     void on_login(io, socket, userId);
+  }
+  const clientAuth = (socket.data as { clientAuth?: ClientHandshakeIdentity }).clientAuth;
+  if (clientAuth) {
+    void bindClientSocketRooms(socket, clientAuth).catch(error => {
+      console.error("[SOCKET.IO] client session room bind failed", error);
+      // Close the connection itself: the app reconnects by itself after a lost connection and is checked
+      // again, but never after `socket.disconnect()`, which would leave live updates off.
+      socket.conn.close();
+    });
   }
   register(io, socket);
 });
@@ -155,6 +173,7 @@ function onListening() {
   startTelemetryHeartbeat();
   process.env.ENABLE_RECURRING_JOBS === "true" && startRecurringTasksJob();
   startProjectFilesCleanupJob();
+  startTaskAttachmentsCleanupJob();
   startSprintAutoScheduleJob();
   startTaskExportCleanupJob();
   startAuditLogExportCleanupJob();

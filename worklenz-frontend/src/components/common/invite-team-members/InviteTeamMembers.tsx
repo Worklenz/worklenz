@@ -26,6 +26,7 @@ import { ROLE_DEFINITIONS, ROLE_NAMES } from '@/types/roles/role.types';
 import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
 import { evt_team_invite_sent } from '@/shared/worklenz-analytics-events';
 import { useAuthService } from '@/hooks/useAuth';
+import { parkInvite, PENDING_TEAM_INVITE_KEY } from '@/utils/pending-invite-storage';
 import { getSessionRoleName } from '@/utils/role-permissions.utils';
 import { RolePermissionsPopover } from '@/components/settings/role-permissions-popover';
 import { SeatLimitModal } from '@/components/common/seat-limit-modal';
@@ -329,7 +330,11 @@ const InviteTeamMembers = () => {
     setSeatLimitModalOpen(false);
     // Store pending invite in localStorage for auto-send after deactivation
     if (pendingInvite?.emails?.length) {
-      localStorage.setItem('pendingTeamInvite', JSON.stringify(pendingInvite));
+      parkInvite(
+        PENDING_TEAM_INVITE_KEY,
+        pendingInvite,
+        currentSession?.team_id
+      );
     }
     // Navigate to Settings > Members
     navigate('/worklenz/settings/team-members');

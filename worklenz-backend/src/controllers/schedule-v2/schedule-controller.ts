@@ -36,7 +36,11 @@ export default class ScheduleControllerV2 extends WorklenzControllerBase {
 
         const [workingHours] = workingHoursResults.rows;
 
-        return res.status(200).send(new ServerResponse(true, { workingDays: workingDays?.working_days, workingHours: workingHours?.hours_per_day }));
+        // hours_per_day is NUMERIC, which pg returns as a string ("8.00"). The planner adds these
+        // up, so send a number.
+        const hoursPerDay = Number(workingHours?.hours_per_day) || undefined;
+
+        return res.status(200).send(new ServerResponse(true, { workingDays: workingDays?.working_days, workingHours: hoursPerDay }));
     }
 
     @HandleExceptions()

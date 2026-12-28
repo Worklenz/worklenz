@@ -29,6 +29,7 @@ import { on_roadmap_sort_order_change } from "./commands/on-roadmap-sort-order-c
 import { on_phase_start_date_change } from "./commands/on-phase-start-date-change";
 import { on_phase_end_date_change } from "./commands/on-phase-end-date-change";
 import { on_join_or_leave_reporting_room } from "./commands/on-join-or-leave-reporting-room";
+import { on_join_or_leave_document_room } from "./commands/on-join-or-leave-document-room";
 import { on_project_health_change } from "./commands/on-project-health-change";
 import { on_project_start_date_change } from "./commands/on-project-start-date-change";
 import { on_project_end_date_change } from "./commands/on-project-end-date-change";
@@ -102,6 +103,7 @@ export function register(io: any, socket: Socket) {
   socket.on(SocketEvents.TASK_SORT_ORDER_CHANGE.toString(), data => on_task_sort_order_change(io, socket, data));
   socket.on(SocketEvents.JOIN_OR_LEAVE_PROJECT_ROOM.toString(), data => on_join_or_leave_project_room(io, socket, data));
   socket.on(SocketEvents.JOIN_OR_LEAVE_REPORTING_ROOM.toString(), data => on_join_or_leave_reporting_room(io, socket, data));
+  socket.on(SocketEvents.JOIN_OR_LEAVE_DOCUMENT_ROOM.toString(), data => on_join_or_leave_document_room(io, socket, data));
   socket.on(SocketEvents.TASK_SUBSCRIBERS_CHANGE.toString(), data => on_task_subscriber_change(io, socket, data));
   socket.on(SocketEvents.PROJECT_SUBSCRIBERS_CHANGE.toString(), data => on_project_subscriber_change(io, socket, data));
   socket.on(SocketEvents.TASK_PHASE_CHANGE.toString(), data => on_task_phase_change(io, socket, data));

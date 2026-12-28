@@ -2,6 +2,7 @@
   "connect": "Se connecter",
   "comingSoon": "Bientôt disponible",
   "availableSoon": "Bientôt disponible",
+  "loading": "Chargement",
   "slack": {
     "title": "Mou",
     "description": "Intégrez Slack pour recevoir des notifications en temps réel, créer des tâches et synchroniser votre équipe."
@@ -31,6 +32,7 @@
     "manageRepositories": "Gérer les dépôts du projet",
     "githubSoftwareOnly": "Disponible pour les projets logiciels",
     "title": "Centre des intégrations",
+    "betaTag": "BETA",
     "searchPlaceholder": "Rechercher des intégrations",
     "categoryLabel": "Catégorie d’intégration",
     "allCategories": "Toutes",
@@ -92,7 +94,8 @@
   "manage": "Gérer",
   "aiAssistants": {
     "title": "Assistants IA (MCP)",
-    "description": "Connectez Claude, Cursor et autres assistants IA compatibles MCP et gérez les accès actifs de l'espace de travail.",
+    "betaTag": "BETA",
+    "description": "Connectez Claude, ChatGPT et autres assistants IA compatibles MCP et gérez les accès actifs de l'espace de travail.",
     "checkingStatus": "Vérification du statut",
     "statusUnavailable": "Statut indisponible",
     "guestUnavailable": "Non disponible pour les invités",

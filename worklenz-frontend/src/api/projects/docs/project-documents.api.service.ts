@@ -9,6 +9,8 @@ import {
   IProjectDocumentBacklink,
   IProjectDocumentSearchResult,
   IProjectDocumentSummary,
+  IProjectDocumentVersion,
+  IProjectDocumentVersionDetail,
   IReorderDocumentItem,
 } from '@/types/project/project-documents.types';
 import { toQueryString } from '@/utils/toQueryString';
@@ -45,6 +47,36 @@ export const projectDocumentsApiService = {
   getById: async (documentId: string): Promise<IServerResponse<IProjectDocument>> => {
     const response = await apiClient.get<IServerResponse<IProjectDocument>>(
       `${rootUrl}/${documentId}`,
+      silentHeaders
+    );
+    return response.data;
+  },
+
+  versions: async (documentId: string): Promise<IServerResponse<IProjectDocumentVersion[]>> => {
+    const response = await apiClient.get<IServerResponse<IProjectDocumentVersion[]>>(
+      `${rootUrl}/${documentId}/versions`, silentHeaders
+    );
+    return response.data;
+  },
+
+  version: async (
+    documentId: string,
+    versionId: string
+  ): Promise<IServerResponse<IProjectDocumentVersionDetail>> => {
+    const response = await apiClient.get<IServerResponse<IProjectDocumentVersionDetail>>(
+      `${rootUrl}/${documentId}/versions/${versionId}`, silentHeaders
+    );
+    return response.data;
+  },
+
+  restoreVersion: async (
+    documentId: string,
+    versionId: string,
+    expectedUpdatedAt: string
+  ): Promise<IServerResponse<IProjectDocument>> => {
+    const response = await apiClient.post<IServerResponse<IProjectDocument>>(
+      `${rootUrl}/${documentId}/versions/${versionId}/restore`,
+      { expected_updated_at: expectedUpdatedAt },
       silentHeaders
     );
     return response.data;

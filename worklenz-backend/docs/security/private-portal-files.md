@@ -1,0 +1,73 @@
+# Private Client Portal files
+
+Payment proofs, request and ticket attachments, chat files and documents sent through the Client Portal are private. The app checks who is asking and then returns a signed link that expires: after 1 minute for clients, after 1 hour for staff. Logos, avatars and service images stay public.
+
+The plain address of a private file must not open it. Who enforces that depends on `STORAGE_PROVIDER`:
+
+| Storage | What to do |
+|---|---|
+| `local` | Nothing. The backend refuses the plain address, also for project files and exports. nginx passes on only the folders with public pictures. |
+| `s3`, bucket not public | Nothing. |
+| `s3`, bucket publicly readable | Change the bucket policy as below. |
+| `s3` behind a CDN | Protect the paths below at the CDN too, see "Behind a CDN". The bucket sees the CDN, not the visitor. |
+| `azure` | Azure sets public access for a whole container, not per folder. Private files stay readable by address while the container is public. |
+
+Whatever the storage, deploy the backend and the staff app together. An older staff app can't open payment proofs on `local` storage. With `local` storage behind the nginx of this repository, also deploy `nginx/conf.d/worklenz.conf` and reload nginx (`docker compose exec nginx nginx -s reload`), or the links under `/storage-dl/` don't reach the backend.
+
+## Policy for a publicly readable bucket
+
+**Deploy the backend and the staff app together, then change the policy.** Older versions give out plain addresses, which stop opening once it is active. When rolling back, first restore the old policy and undo any change made at a CDN, then check that a plain address opens. That makes the private files readable by address again.
+
+In the bucket policy, find the statement that lets everyone read (`"Principal": "*"`, `s3:GetObject`). If its `Resource` is the whole bucket, replace it with this `NotResource`, using your bucket's name:
+
+```json
+{
+  "Sid": "PublicReadExceptPrivatePortalFiles",
+  "Effect": "Allow",
+  "Principal": { "AWS": ["*"] },
+  "Action": ["s3:GetObject"],
+  "NotResource": [
+    "arn:aws:s3:::YOUR_BUCKET/*/client-portal/request-attachments/*",
+    "arn:aws:s3:::YOUR_BUCKET/*/client-portal/ticket-attachments/*",
+    "arn:aws:s3:::YOUR_BUCKET/*/client-portal/chat-files/*",
+    "arn:aws:s3:::YOUR_BUCKET/*/client-portal/documents/*",
+    "arn:aws:s3:::YOUR_BUCKET/*/client-portal/payment-proofs/*",
+    "arn:aws:s3:::YOUR_BUCKET/*/client-portal/general/*",
+    "arn:aws:s3:::YOUR_BUCKET/*/projects/*/files/*",
+    "arn:aws:s3:::YOUR_BUCKET/*/projects/*/task-exports/*",
+    "arn:aws:s3:::YOUR_BUCKET/*/organizations/*/audit-log-exports/*"
+  ]
+}
+```
+
+The last three are project files and exports, which the app also opens only through signed links.
+
+If the statement lists only certain folders, such as avatars, keep it as it is: `NotResource` would open up everything else. Just remove any private folder from its list.
+
+Private files are then readable only by identities that have their own permission, such as the one the app signs links with. Make sure of three things:
+
+- No other statement in the policy lets everyone read the whole bucket or any of the private folders above.
+- Files are not made public through ACLs.
+- The app's own AWS user or role has `s3:GetObject` on the bucket.
+
+Do not use a rule that only denies anonymous visitors: anyone with an AWS account could still read the files. The rule was tested on MinIO with the Client Portal folders only, and not on AWS.
+
+To check it, open the plain address of one file from each private folder above in a private browser window. Each must be refused. The same files must still open in the app.
+
+## Behind a CDN
+
+Use HTTPS for the public address: a signed link opens the file for anyone who sees it.
+
+With `S3_ENDPOINT` set, signed links use the same host as `S3_PUBLIC_URL` (or `S3_URL`). If that host is the CDN, blocking the private paths there would also block the signed links. Instead, make the CDN pass requests for these paths to the storage with the full query string and the original host, over HTTPS, without adding credentials of its own and without caching. The storage then checks each signature, and refuses plain addresses once its policy is changed.
+
+Do not change the host or path of `S3_PUBLIC_URL` or `S3_URL` to get around this: stored addresses start with it, and older files would no longer get a signed link. Changing only `http` to `https` is safe.
+
+Without `S3_ENDPOINT`, signed links go straight to AWS, so the paths can be blocked at the CDN. In every case, also clear private files the CDN has already cached. This was not tested with a CDN.
+
+## Known limits
+
+**Proofs sent before this version.** A client could then send a file from a public folder, such as an avatar, through the API as a payment proof. The portal itself never did. Such a proof stays readable by its plain address until it is uploaded again.
+
+**Task and comment attachments are not covered.** The app still opens them by their plain address. With `local` storage they therefore do not open through the nginx configuration in this repository.
+
+The list of private folders is in `worklenz-backend/src/shared/private-portal-files.ts`. Keep the two in step.

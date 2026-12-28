@@ -32,12 +32,16 @@ export const projectOpenForPortalSql = (projectAlias = "p") => `NOT (${projectAr
 /**
  * A Client Admin opens every project of their client automatically; a Member or Viewer only the
  * projects they are assigned to. Used wherever "who can open this project" is decided, so a role
- * change in the admin console takes effect without touching the assignments.
+ * change in the admin console takes effect without touching the assignments. The project must still
+ * belong to that person's client, so nobody hears about a project that moved to another client.
  */
 export const CONTACT_CAN_OPEN_PROJECT_SQL = (contactId: string, projectId: string) => `(
-  EXISTS (SELECT 1 FROM client_contacts adm WHERE adm.id = ${contactId} AND adm.role = 'admin')
-  OR EXISTS (SELECT 1 FROM client_contact_project_access acc
-              WHERE acc.client_contact_id = ${contactId} AND acc.project_id = ${projectId}))`;
+  EXISTS (SELECT 1 FROM client_contacts con
+            JOIN projects con_p ON con_p.id = ${projectId} AND con_p.client_id = con.client_id
+           WHERE con.id = ${contactId}
+             AND (con.role = 'admin'
+                  OR EXISTS (SELECT 1 FROM client_contact_project_access acc
+                              WHERE acc.client_contact_id = con.id AND acc.project_id = con_p.id))))`;
 
 /** Projects a subject can open. Arguments are trusted SQL expressions, not bound parameters. */
 export const subjectProjectsSql = (contactId: string, clientId: string, teamId: string) => `

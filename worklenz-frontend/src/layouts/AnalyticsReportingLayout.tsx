@@ -4,6 +4,7 @@ import { useAppSelector } from '@/hooks/useAppSelector';
 import { AnalyticsSidebar } from '@/components/reporting/analytics/AnalyticsSidebar';
 import GlobalUpgradeModal from '@/components/upgrade/GlobalUpgradeModal';
 import { ANALYTICS_BASE_PATH } from '@/lib/reporting/analytics-nav';
+import './analytics-reporting-layout.css';
 
 /**
  * Dedicated layout for Reporting & Analytics — uses the prototype list sidebar,

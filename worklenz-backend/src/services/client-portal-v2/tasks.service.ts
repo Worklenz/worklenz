@@ -1,9 +1,9 @@
 import db from "../../config/db";
 import { withTransaction } from "../client-contacts-service";
 import { AuditActor, recordAuditEvent } from "./audit.service";
-import { badRequest, notFound } from "./errors";
+import { badRequest, conflict, notFound } from "./errors";
 import { cleanPortalRichText } from "./rich-text";
-import { getProjectRef } from "./project-core";
+import { getProjectRef, holdProjectClient } from "./project-core";
 import { StaffRef, toStaffRef } from "./staff";
 import { PortalVisibility, Queryable, isPortalVisibility } from "./types";
 import { containsPattern } from "./list-params";
@@ -180,7 +180,14 @@ export async function updatePortalTask(input: {
   const { teamId, taskId, patch } = input;
 
   await withTransaction(async tx => {
+    const seen = await getPortalTask(tx, teamId, taskId);
+    // The task first, as a move locks it first too: it then cannot go to another client's project half-way.
+    await tx.query(`SELECT 1 FROM tasks WHERE id = $1 FOR NO KEY UPDATE`, [taskId]);
+    await holdProjectClient(tx, (await getPortalTask(tx, teamId, taskId)).project_id);
     const current = await getPortalTask(tx, teamId, taskId);
+    if (patch.visibility === "client" && current.project_id !== seen.project_id) {
+      throw conflict("This task was just moved to another project. Reload and try again.", "TASK_MOVED");
+    }
 
     const visibility = patch.visibility ?? current.visibility;
     if (!isPortalVisibility(visibility)) throw badRequest("Invalid visibility");

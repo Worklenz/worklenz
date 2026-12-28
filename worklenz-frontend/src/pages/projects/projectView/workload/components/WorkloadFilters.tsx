@@ -15,7 +15,7 @@ import {
   Checkbox,
   InputNumber,
 } from '@/shared/antd-imports';
-import { FilterOutlined, FilterFilled, ReloadOutlined, DownOutlined } from '@ant-design/icons';
+import { FilterOutlined, FilterFilled, DownOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
@@ -31,6 +31,7 @@ import {
 } from '@/features/project-workload/projectWorkloadSlice';
 import projectWorkloadApi from '@/api/project-workload/project-workload.api.service';
 import dayjs from 'dayjs';
+import RefreshButton from '@/components/common/refresh-button/RefreshButton';
 
 const { RangePicker } = DatePicker;
 
@@ -483,13 +484,12 @@ const WorkloadFilters = ({
         </Button>
       </Popover>
 
-      <Button
+      <RefreshButton
+        label={t('filters.refresh')}
         size="small"
-        icon={<ReloadOutlined spin={isRefreshing} />}
-        onClick={handleRefresh}
-        title={t('filters.refresh')}
-        loading={isRefreshing}
+        isRefreshing={isRefreshing}
         disabled={isRefreshing}
+        onClick={handleRefresh}
       />
     </Flex>
   );

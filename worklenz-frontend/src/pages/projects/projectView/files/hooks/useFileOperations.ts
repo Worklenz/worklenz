@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { message } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { useAppSelector } from '@/hooks/useAppSelector';
@@ -26,6 +26,7 @@ export const useFileOperations = () => {
     isLoading: false,
     downloadFn: null,
   });
+  const previewRequestIdRef = useRef(0);
 
   const setDownloadingId = (id: string | null) =>
     setOperations(prev => ({ ...prev, downloadingId: id }));
@@ -117,6 +118,7 @@ export const useFileOperations = () => {
 
   const openProjectFilePreview = async (file: ProjectFile) => {
     if (!projectId || !file.id) return;
+    const requestId = ++previewRequestIdRef.current;
 
     setPreview(prev => ({
       ...prev,
@@ -127,8 +129,12 @@ export const useFileOperations = () => {
     }));
 
     try {
-      const response = await projectFilesApiService.download(projectId, file.id, file.name);
-      if (response.done && response.body?.url) {
+      const response = await projectFilesApiService.download(projectId, file.id, file.name, true);
+      if (
+        requestId === previewRequestIdRef.current &&
+        response.done &&
+        response.body?.url
+      ) {
         setPreview(prev => ({
           ...prev,
           url: response.body.url,
@@ -137,24 +143,45 @@ export const useFileOperations = () => {
       }
     } catch (error) {
       logger.error('Error loading preview', error);
-      message.error(t('downloadFailed', { defaultValue: 'Unable to download file.' }));
-      setPreview(prev => ({ ...prev, open: false }));
+      if (requestId === previewRequestIdRef.current) {
+        message.error(t('downloadFailed', { defaultValue: 'Unable to download file.' }));
+        setPreview(prev => ({ ...prev, open: false }));
+      }
     } finally {
-      setPreview(prev => ({ ...prev, isLoading: false }));
+      if (requestId === previewRequestIdRef.current) {
+        setPreview(prev => ({ ...prev, isLoading: false }));
+      }
     }
   };
 
-  const openTaskAttachmentPreview = (attachment: ITaskAttachmentViewModel) => {
+  const openTaskAttachmentPreview = async (attachment: ITaskAttachmentViewModel) => {
+    const requestId = ++previewRequestIdRef.current;
     setPreview({
       open: true,
       name: attachment.name || null,
-      url: attachment.url || null,
-      isLoading: false,
+      url: null,
+      isLoading: true,
       downloadFn: () => void downloadTaskAttachment(attachment),
     });
+    let url = attachment.url || null;
+    try {
+      // Request an inline-disposition URL so PDFs render in the preview instead of downloading.
+      const response = await taskAttachmentsApiService.downloadTaskAttachment(
+        attachment.id || '',
+        attachment.name || '',
+        true
+      );
+      url = response.body?.url || url;
+    } catch (error) {
+      logger.error('Error loading preview', error);
+    }
+    if (requestId === previewRequestIdRef.current) {
+      setPreview(prev => ({ ...prev, url, isLoading: false }));
+    }
   };
 
   const closePreview = () => {
+    previewRequestIdRef.current += 1;
     setPreview({
       open: false,
       url: null,

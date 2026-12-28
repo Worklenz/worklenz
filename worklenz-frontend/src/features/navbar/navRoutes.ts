@@ -38,6 +38,13 @@ export const navRoutes: NavRoutesType[] = [
     freePlanFeature: true,
   },
   {
+    name: 'docs',
+    path: '/worklenz/docs',
+    adminOnly: false,
+    freePlanFeature: true, // The page shows its own plan gate
+    guestExcluded: true, // Guests do not have docs access
+  },
+  {
     name: 'planner',
     path: '/worklenz/planner',
     adminOnly: true,

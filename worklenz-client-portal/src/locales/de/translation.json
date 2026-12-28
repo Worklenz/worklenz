@@ -20,13 +20,20 @@
     "contactForPrice": "Preis auf Anfrage"
   },
   "navigation": {
-    "dashboard": "Übersicht",
+    "dashboard": "Start",
     "services": "Dienstleistungen",
     "requests": "Anfragen",
     "projects": "Projekte",
     "invoices": "Rechnungen",
     "chats": "Chats",
-    "settings": "Einstellungen"
+    "settings": "Einstellungen",
+    "changeRequests": "Anfragen",
+    "discussions": "Nachrichten",
+    "approvals": "Freigaben",
+    "account": "Konto",
+    "more": "Mehr",
+    "moreMenuLabel": "Weitere Navigation",
+    "installApp": "App installieren"
   },
   "user": {
     "profile": "Profil",
@@ -72,7 +79,7 @@
     "worklenz_account_found_message": "Diese E-Mail ist bereits mit einem Worklenz-Konto registriert. Bitte verwenden Sie Ihr bestehendes Worklenz-Kontopasswort, um sich für das Kundenportal anzumelden."
   },
   "dashboard": {
-    "title": "Übersicht",
+    "title": "Start",
     "welcome": "Willkommen zu Ihrem Kundenportal-Dashboard",
     "loading": "Dashboard wird geladen...",
     "error": "Fehler",
@@ -97,7 +104,8 @@
     "invoicesOverview": "Rechnungen",
     "viewAll": "Alle anzeigen",
     "total": "Gesamt",
-    "active": "Aktiv"
+    "active": "Aktiv",
+    "nothingForYou": "Derzeit ist keine Aktion von Ihnen erforderlich."
   },
   "projects": {
     "title": "Projekte",
@@ -118,7 +126,15 @@
     "planning": "Planung",
     "tasks": "Aufgaben",
     "tryAgain": "Erneut versuchen",
-    "showingRange": "{{start}}-{{end}} von {{total}} Projekten"
+    "showingRange": "{{start}}-{{end}} von {{total}} Projekten",
+    "sort": {
+      "label": "Sortieren nach",
+      "default": "Standardreihenfolge",
+      "nameAsc": "Name (A–Z)",
+      "nameDesc": "Name (Z–A)",
+      "statusAsc": "Status (A–Z)",
+      "statusDesc": "Status (Z–A)"
+    }
   },
   "requests": {
     "title": "Anfragen",
@@ -221,7 +237,13 @@
     "noInvoicesDescription": "Ihre Rechnungen werden hier angezeigt, wenn sie verfügbar sind",
     "errorLoading": "Fehler beim Laden der Rechnungen",
     "errorLoadingDescription": "Fehler beim Laden der Rechnungen. Bitte versuchen Sie es erneut.",
-    "showingRange": "{{start}}-{{end}} von {{total}} Rechnungen"
+    "showingRange": "{{start}}-{{end}} von {{total}} Rechnungen",
+    "submitPaymentProof": "Zahlungsnachweis einreichen",
+    "downloadInvoice": "Rechnung herunterladen",
+    "errorLoadingDetails": "Rechnungsdetails konnten nicht geladen werden",
+    "errorLoadingDetailsDescription": "Rechnungsdetails konnten nicht geladen werden. Bitte versuchen Sie es später erneut.",
+    "reattachPaymentProof": "Bitte fügen Sie Ihren Zahlungsnachweis vor dem Absenden erneut bei.",
+    "continueWithoutFile": "Ohne Datei fortfahren"
   },
   "chats": {
     "title": "Chats",
@@ -294,7 +316,16 @@
     "close": "Schließen",
     "confirm": "Bestätigen",
     "yes": "Ja",
-    "no": "Nein"
+    "no": "Nein",
+    "retry": "Erneut versuchen",
+    "sort": {
+      "asc": "{{field}} (A–Z)",
+      "desc": "{{field}} (Z–A)",
+      "dateAsc": "{{field}} (älteste zuerst)",
+      "dateDesc": "{{field}} (neueste zuerst)",
+      "numAsc": "{{field}} (aufsteigend)",
+      "numDesc": "{{field}} (absteigend)"
+    }
   },
   "fileUploader": {
     "uploadFiles": "Dateien hochladen",
@@ -317,8 +348,8 @@
     "uploadedOn": "Hochgeladen am {{date}}"
   },
   "discussions": {
-    "title": "Diskussionen",
-    "pageSubtitle": "Gespräche aus all Ihren Projekten.",
+    "title": "Nachrichten",
+    "pageSubtitle": "Allgemeine und projektbezogene Unterhaltungen.",
     "new": "+ Neu",
     "newTitle": "Neue Diskussion",
     "about": "Worum geht es",
@@ -358,7 +389,7 @@
     "teamVisible": "Für das Team sichtbar",
     "clientOnly": "Nur Kundenbenutzer",
     "clientOnlyTag": "Nur Kundenbenutzer",
-    "audienceClientOnly": "Nur Mitglieder und Administratoren des Kunden in diesem Projekt sehen dies. Ihr Team nicht.",
+    "audienceClientOnly": "Nur Kundenbenutzer in diesem Projekt sehen dies. Ihr Team nicht.",
     "onlyClientsSee": "Ihr Team kann dies nicht sehen",
     "sent": "Antwort gesendet. Ihr Team wurde benachrichtigt.",
     "sentClientOnly": "Nachricht gesendet. Nur Kundenbenutzer in diesem Projekt können sie sehen.",
@@ -387,6 +418,7 @@
     "attachmentRemoved": "Diese Datei wird nicht mehr mit Ihnen geteilt.",
     "uploadsOff": "Uploads sind für dieses Projekt deaktiviert.",
     "type": {
+      "client": "Allgemein",
       "project": "Projekt",
       "task": "Aufgabe",
       "file": "Datei",
@@ -397,11 +429,117 @@
     "reactionsLabel": "Reaktionen",
     "reactedTooltip": "Klicken, um deine Reaktion zu entfernen",
     "notReactedTooltip": "Klicken, um mit {{emoji}} zu reagieren",
-    "reactFailed": "Reaktion konnte nicht aktualisiert werden"
+    "reactFailed": "Reaktion konnte nicht aktualisiert werden",
+    "generalTitle": "Allgemeine Unterhaltung",
+    "generalDescription": "Für alles, was sich nicht auf ein einzelnes Projekt bezieht. Alle aus Ihrem Unternehmen mit Portalzugang können sie lesen.",
+    "audienceGeneral": "Sichtbar für Ihr Team und alle aus Ihrem Unternehmen mit Portalzugang",
+    "audienceGeneralMentioned": "Sichtbar für Ihr Team und alle aus Ihrem Unternehmen mit Portalzugang. {{names}} wird ebenfalls benachrichtigt.",
+    "audienceGeneralClientOnly": "Nur Personen aus Ihrem Unternehmen mit Portalzugang können dies sehen. Ihr Team nicht.",
+    "sentGeneralClientOnly": "Nachricht gesendet. Nur Kolleginnen und Kollegen aus Ihrem Unternehmen können sie sehen."
   },
   "locked": {
     "reply": "Kunden-Betrachter können Diskussionen lesen, aber nicht antworten.",
     "upload": "Kunden-Betrachter können keine Dateien hochladen.",
     "uploadsOff": "Uploads sind für dieses Projekt deaktiviert."
+  },
+  "approvals": {
+    "cannotRole": "Als {{role}} können Sie diese Genehmigung ansehen, aber nicht entscheiden.",
+    "roleBanner": "Als {{role}} können Sie Genehmigungen ansehen, aber nicht entscheiden."
+  },
+  "signIn": {
+    "checkFailedTitle": "Ihr Portal konnte nicht geladen werden",
+    "checkFailedDescription": "Es scheint ein Verbindungs- oder Serverproblem zu geben. Bitte versuchen Sie es erneut.",
+    "signInAgain": "Erneut anmelden",
+    "sessionEndedBanner": "Ihre Sitzung wurde beendet. Melden Sie sich erneut an, um fortzufahren."
+  },
+  "account": {
+    "title": "Konto",
+    "subtitle": "Verwalten Sie angemeldete Geräte und wechseln Sie zu Ihren Kontoeinstellungen.",
+    "preferencesTitle": "Einstellungen"
+  },
+  "goLink": {
+    "loading": "Ihr Link wird geprüft...",
+    "readyTitle": "Geteilt von {{workspace}}",
+    "deviceNote": "Dieses Gerät bleibt 30 Tage lang angemeldet. Sie können es jederzeit unter Konto abmelden.",
+    "continueAs": "Weiter als {{name}}",
+    "fallbackName": "Sie",
+    "fallbackWorkspace": "Ihrem Projektteam",
+    "signInRequiredTitle": "Einmalcode erforderlich",
+    "signInRequiredDescription": "Ihre erste Anmeldung bei {{workspace}} erfordert einen Einmalcode per E-Mail. Danach gelangen Sie direkt zu diesem Eintrag.",
+    "signInButton": "Mit E-Mail-Code anmelden",
+    "expiredTitle": "Dieser Link ist abgelaufen",
+    "expiredDescription": "Er wurde möglicherweise bereits verwendet, ersetzt oder widerrufen. Melden Sie sich mit Ihrer E-Mail-Adresse an oder bitten Sie Ihr Team um einen neuen Link.",
+    "goToSignIn": "Zur Anmeldung",
+    "rateLimitedTitle": "Zu viele Versuche",
+    "rateLimitedDescription": "Zu viele Versuche. Bitte warten Sie einen Moment und versuchen Sie es erneut.",
+    "errorTitle": "Dieser Link konnte nicht geöffnet werden",
+    "errorDescription": "Beim Prüfen Ihres Links ist ein Netzwerkproblem aufgetreten. Bitte versuchen Sie es erneut.",
+    "consumeError": "Wir konnten Sie nicht anmelden. Bitte versuchen Sie es erneut."
+  },
+  "stepUp": {
+    "title": "Identität bestätigen",
+    "description": "Diese Aktion erfordert einen Einmalcode per E-Mail, da Sie über einen geteilten Link angemeldet sind. Fahren Sie fort, um sich per E-Mail-Code anzumelden und zu dieser Seite zurückzukehren.",
+    "continue": "Weiter",
+    "cancel": "Abbrechen"
+  },
+  "devices": {
+    "title": "Angemeldete Geräte",
+    "subtitle": "Geräte bleiben ab der letzten Nutzung 30 Tage lang angemeldet. Melden Sie jedes Gerät ab, das Sie nicht erkennen.",
+    "signOutAll": "Alle Geräte abmelden",
+    "signOut": "Abmelden",
+    "signOutAria": "{{device}} abmelden",
+    "thisDevice": "Dieses Gerät",
+    "lastUsed": "Zuletzt verwendet {{date}}",
+    "loadError": "Angemeldete Geräte konnten nicht geladen werden.",
+    "empty": "Keine aktiven Geräte gefunden.",
+    "signedOutOne": "Gerät abgemeldet.",
+    "signedOutAll": "Von allen Geräten abgemeldet.",
+    "signOutFailed": "Dieses Gerät konnte nicht abgemeldet werden. Bitte versuchen Sie es erneut.",
+    "signOutAllFailed": "Nicht alle Geräte konnten abgemeldet werden. Bitte versuchen Sie es erneut.",
+    "confirmAllTitle": "Alle Geräte abmelden?",
+    "confirmAllDescription": "Dadurch werden Sie überall abgemeldet, einschließlich dieses Geräts.",
+    "confirmOneTitle": "Dieses Gerät abmelden?",
+    "confirmOneDescription": "Dieses Gerät muss sich erneut anmelden, um auf das Portal zuzugreifen.",
+    "confirmCurrentDescription": "Sie werden auf diesem Gerät abgemeldet und zur Anmeldung weitergeleitet.",
+    "method": {
+      "otp": "E-Mail-Code",
+      "link": "Geteilter Link"
+    }
+  },
+  "home": {
+    "greeting": "Hallo {{name}}",
+    "needsDecisionTitle": "Erfordert Ihre Entscheidung",
+    "waitingOnOthersTitle": "Wartet auf Ihr Team",
+    "partialLoadError": "Einige Einträge konnten nicht geladen werden.",
+    "caughtUpTitle": "Alles erledigt",
+    "caughtUpBody": "Gerade erfordert nichts Ihre Entscheidung.",
+    "caughtUpBodyReadOnly": "Gerade wartet nichts auf Sie.",
+    "invoiceBalanceSubtitle": "Offener Rechnungsbetrag",
+    "waitingForApprover": "Wartet auf {{name}}",
+    "percentDone": "{{percent}}% erledigt",
+    "openItemsCount": "{{count}} offen",
+    "badge": {
+      "approval": "Freigeben",
+      "awaitingApproval": "Wartet auf Freigabe",
+      "reply": "Antworten",
+      "unread": "Ungelesen",
+      "invoiceDue": "Fällig"
+    },
+    "install": {
+      "title": "Zum Startbildschirm hinzufügen",
+      "bannerBody": "Öffnen Sie es wie eine App direkt vom Startbildschirm.",
+      "addButton": "Hinzufügen",
+      "dismiss": "Installationshinweis schließen",
+      "sheetTitle": "{{workspace}} zum Startbildschirm hinzufügen",
+      "installButton": "App installieren",
+      "iosIntro": "In iPhone Safari:",
+      "iosStep1": "Tippen Sie auf das Teilen-Symbol.",
+      "iosStep2": "Wählen Sie Zum Home-Bildschirm.",
+      "iosStep3": "Tippen Sie auf Hinzufügen.",
+      "otherIntro": "Über das Browsermenü:",
+      "otherStep1": "Öffnen Sie das Browsermenü.",
+      "otherStep2": "Wählen Sie App installieren oder Zum Startbildschirm hinzufügen.",
+      "otherStep3": "Bestätigen Sie, um die Verknüpfung hinzuzufügen."
+    }
   }
 }

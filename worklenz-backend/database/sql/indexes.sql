@@ -170,6 +170,11 @@ ON task_comments(task_id);
 CREATE INDEX IF NOT EXISTS idx_task_attachments_task
 ON task_attachments(task_id);
 
+-- Partial index for pending task attachment uploads
+CREATE INDEX IF NOT EXISTS idx_task_attachments_status
+ON task_attachments(status)
+WHERE status = 'pending';
+
 -- Index for work log aggregation
 CREATE INDEX IF NOT EXISTS idx_task_work_log_task
 ON task_work_log(task_id);

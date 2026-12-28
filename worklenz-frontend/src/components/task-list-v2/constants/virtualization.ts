@@ -6,3 +6,6 @@ export const TASK_LIST_VIRTUALIZATION = {
   // loop errors when expanding rows and collapsing groups in the browser test.
   skipAnimationFrameInResizeObserver: false,
 };
+
+/** Height reserved above the sticky group header overlay. */
+export const TASK_LIST_COLUMN_HEADER_HEIGHT = 40;
