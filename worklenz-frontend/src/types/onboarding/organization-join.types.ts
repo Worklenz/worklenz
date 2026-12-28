@@ -8,11 +8,23 @@ export interface IDiscoverableOrganization {
   request_declined?: boolean;
 }
 
+/** An invitation sent to the user's verified email that they have not accepted yet. */
+export interface IPendingSignupInvitation {
+  team_member_id: string;
+  team_name: string;
+  team_owner: string | null;
+}
+
 export interface IOrganizationDiscovery {
   email_verified: boolean;
+  invitations: IPendingSignupInvitation[];
   organizations: IDiscoverableOrganization[];
 }
 
 export interface IJoinOrganizationRequest {
   organization_id: string;
+}
+
+export interface IAcceptSignupInvitationRequest {
+  team_member_id: string;
 }

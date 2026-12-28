@@ -124,14 +124,91 @@ integration("onboarding rules in the database", () => {
     });
   });
 
-  it("lets a Google signup claim the invitations sent to its address only", async () => {
-    const boss = await register("boss@acme.test");
-    await invite(boss.team_id, "new@acme.test");
-    await invite(boss.team_id, "other@acme.test");
-    const user = await registerGoogle("new@acme.test");
-    expect((await one("SELECT COUNT(*)::INT AS n FROM team_members WHERE user_id = $1", [user.id])).n).toBe(1);
-    expect((await one("SELECT COUNT(*)::INT AS n FROM email_invitations WHERE team_id = $1", [boss.team_id])).n).toBe(1);
-    expect((await one("SELECT signed_up_via_invitation AS v FROM users WHERE id = $1", [user.id])).v).toBe(true);
+  describe("invitations sent to a new account's address", () => {
+    const pending = async (id: string) =>
+      (await client.query("SELECT team_member_id, team_id FROM pending_signup_invitations($1)", [id])).rows as
+        { team_member_id: string; team_id: string }[];
+    const accept = async (id: string, member: string) =>
+      (await one("SELECT accept_signup_invitation($1, $2) AS t", [id, member])).t as string | null;
+    const stateOf = (id: string) =>
+      one(
+        `SELECT active_team, setup_completed, signed_up_via_invitation AS invited,
+                (SELECT COUNT(*)::INT FROM team_members WHERE user_id = users.id) AS teams FROM users WHERE id = $1`, [id]);
+    let bossA: { id: string; team_id: string };
+    let bossB: { id: string; team_id: string };
+    beforeEach(async () => {
+      bossA = await register("boss-a@acme.test");
+      bossB = await register("boss-b@other.test");
+      await invite(bossA.team_id, "new@acme.test");
+      await invite(bossB.team_id, "new@acme.test");
+      await invite(bossB.team_id, "someone@acme.test");
+    });
+
+    it("are offered, not accepted, when signing up with Google", async () => {
+      const user = await registerGoogle("new@acme.test", { lazy_workspace: "true" });
+      expect(await stateOf(user.id)).toEqual({ active_team: null, setup_completed: false, invited: false, teams: 0 });
+      expect((await one("SELECT deserialize_user($1) AS s", [user.id])).s.needs_workspace).toBe(true);
+      expect((await pending(user.id)).map(p => p.team_id).sort()).toEqual([bossA.team_id, bossB.team_id].sort());
+    });
+
+    it("are offered, not accepted, when signing up with Apple", async () => {
+      const user = (await one("SELECT register_apple_user($1) AS u", [
+        JSON.stringify({ ...context, lazy_workspace: "true", id: randomUUID(), displayName: "Person", email: "new@acme.test" }),
+      ])).u as { id: string };
+      expect((await stateOf(user.id)).teams).toBe(0);
+      expect(await pending(user.id)).toHaveLength(2);
+    });
+
+    it("are joined one at a time, leaving the others pending", async () => {
+      const user = await registerGoogle("new@acme.test", { lazy_workspace: "true" });
+      const choice = (await pending(user.id)).find(p => p.team_id === bossB.team_id)!;
+      expect(await accept(user.id, choice.team_member_id)).toBe(bossB.team_id);
+      expect(await stateOf(user.id)).toEqual({ active_team: bossB.team_id, setup_completed: true, invited: true, teams: 1 });
+      const left = await client.query("SELECT team_id FROM email_invitations WHERE email = 'new@acme.test'");
+      expect(left.rows).toEqual([{ team_id: bossA.team_id }]);
+      expect((await one("SELECT deserialize_user($1) AS s", [user.id])).s.team_id).toBe(bossB.team_id);
+    });
+
+    it("can be joined by someone who also got their own workspace", async () => {
+      const user = await registerGoogle("new@acme.test");
+      expect((await stateOf(user.id)).teams).toBe(1);
+      const [choice] = await pending(user.id);
+      expect(await accept(user.id, choice.team_member_id)).toBe(choice.team_id);
+      expect((await stateOf(user.id)).active_team).toBe(choice.team_id);
+    });
+
+    it("are not offered to an account that has not proved the address", async () => {
+      const verified = await registerGoogle("new@acme.test", { lazy_workspace: "true" });
+      const [choice] = await pending(verified.id);
+      await client.query("UPDATE users SET email_verified_at = NULL WHERE id = $1", [verified.id]);
+      expect(await pending(verified.id)).toEqual([]);
+      expect(await accept(verified.id, choice.team_member_id)).toBeNull();
+      expect((await stateOf(verified.id)).teams).toBe(0);
+    });
+
+    it("cannot be accepted by anyone else, or after being withdrawn", async () => {
+      const user = await registerGoogle("new@acme.test", { lazy_workspace: "true" });
+      const stranger = await registerGoogle("stranger@acme.test", { lazy_workspace: "true" });
+      const [first, second] = await pending(user.id);
+      expect(await accept(stranger.id, first.team_member_id)).toBeNull();
+      await client.query("UPDATE team_members SET active = FALSE WHERE id = $1", [first.team_member_id]);
+      await client.query("DELETE FROM email_invitations WHERE team_member_id = $1", [second.team_member_id]);
+      expect(await pending(user.id)).toEqual([]);
+      expect(await accept(user.id, first.team_member_id)).toBeNull();
+      expect(await accept(user.id, second.team_member_id)).toBeNull();
+    });
+
+    it("are left to the notifications once setup is finished", async () => {
+      const user = await registerGoogle("new@acme.test");
+      await client.query("UPDATE users SET setup_completed = TRUE WHERE id = $1", [user.id]);
+      expect(await pending(user.id)).toEqual([]);
+    });
+
+    it("are still claimed at signup when the person opened the invitation link", async () => {
+      const invitation = await one("SELECT team_member_id FROM email_invitations WHERE team_id = $1", [bossA.team_id]);
+      const user = await registerGoogle("new@acme.test", { team: bossA.team_id, member_id: invitation.team_member_id });
+      expect(await stateOf(user.id)).toEqual({ active_team: bossA.team_id, setup_completed: true, invited: true, teams: 1 });
+    });
   });
 
   it.each(["true", "false"])("verifies a password signup through an invitation link (invite_first %s)", async inviteFirst => {
@@ -154,7 +231,8 @@ integration("onboarding rules in the database", () => {
   it("never falls back to a team the user was deactivated in", async () => {
     const boss = await register("boss@acme.test");
     await invite(boss.team_id, "new@acme.test");
-    const user = await registerGoogle("new@acme.test");
+    const { team_member_id } = await one("SELECT team_member_id FROM email_invitations WHERE team_id = $1", [boss.team_id]);
+    const user = await registerGoogle("new@acme.test", { team: boss.team_id, member_id: team_member_id });
     await client.query("UPDATE team_members SET active = FALSE WHERE user_id = $1", [user.id]);
     await client.query("SELECT set_active_team($1, NULL)", [user.id]);
     expect((await one("SELECT active_team FROM users WHERE id = $1", [user.id])).active_team).toBeNull();
@@ -172,10 +250,11 @@ integration("onboarding rules in the database", () => {
     };
     await run(names[4], "down");
     await run(names[3], "down");
-    // Without the guard nothing marks a Google account verified; its invitations must still be claimable.
+    // Without the guard nothing marks a Google account verified; its invitation link must still work.
     const boss = await register("boss@acme.test");
     await invite(boss.team_id, "new@acme.test");
-    const user = await registerGoogle("new@acme.test");
+    const { team_member_id } = await one("SELECT team_member_id FROM email_invitations WHERE team_id = $1", [boss.team_id]);
+    const user = await registerGoogle("new@acme.test", { team: boss.team_id, member_id: team_member_id });
     expect((await one("SELECT active_team FROM users WHERE id = $1", [user.id])).active_team).toBe(boss.team_id);
 
     for (const name of names.slice(0, 3).reverse()) await run(name, "down");

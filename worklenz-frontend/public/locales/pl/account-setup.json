@@ -263,5 +263,11 @@
   "joinMemberCount_many": "{{count}} członków",
   "joinNotAvailable": "Ten obszar roboczy nie jest dostępny dla Twojego adresu e-mail.",
   "joinRequestDeclined": "Prośba odrzucona",
-  "joinRecentlyDeclined": "Twoja ostatnia prośba została odrzucona. Możesz poprosić ponownie za kilka dni."
+  "joinRecentlyDeclined": "Twoja ostatnia prośba została odrzucona. Możesz poprosić ponownie za kilka dni.",
+  "invitedTitle": "Masz zaproszenie do zespołu",
+  "invitedSubtitle": "Wybierz zespół, do którego chcesz dołączyć. Pozostałe zaproszenia znajdziesz w powiadomieniach.",
+  "invitedTeamOwner": "Właściciel: {{name}}",
+  "joinInvitedTeam": "Dołącz",
+  "invitationUnavailable": "To zaproszenie nie jest już dostępne.",
+  "invitationAcceptFailed": "Nie udało się dołączyć do zespołu. Spróbuj ponownie."
 }

@@ -261,5 +261,11 @@
   "createNewWorkspaceInstead": "Krijo një hapësirë të re pune në vend të kësaj",
   "joinNotAvailable": "Kjo hapësirë pune nuk është e disponueshme për adresën tuaj të email-it.",
   "joinRequestDeclined": "Kërkesa u refuzua",
-  "joinRecentlyDeclined": "Kërkesa juaj e fundit u refuzua. Mund të kërkoni përsëri pas disa ditësh."
+  "joinRecentlyDeclined": "Kërkesa juaj e fundit u refuzua. Mund të kërkoni përsëri pas disa ditësh.",
+  "invitedTitle": "Jeni ftuar të bashkoheni me një ekip",
+  "invitedSubtitle": "Zgjidhni ekipin me të cilin dëshironi të bashkoheni. Ftesat e tjera mbeten te njoftimet tuaja.",
+  "invitedTeamOwner": "Pronari: {{name}}",
+  "joinInvitedTeam": "Bashkohu",
+  "invitationUnavailable": "Kjo ftesë nuk është më e disponueshme.",
+  "invitationAcceptFailed": "Nuk u bashkuat dot me ekipin. Ju lutemi provoni përsëri."
 }

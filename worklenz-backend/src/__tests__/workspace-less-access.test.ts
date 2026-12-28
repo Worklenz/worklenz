@@ -4,6 +4,7 @@ describe("isWorkspaceLessAllowedPath", () => {
   it.each([
     ["GET", "/settings/setup"],
     ["POST", "/onboarding/account-setup"],
+    ["POST", "/onboarding/accept-invitation"],
     ["GET", "/project-templates/worklenz-templates/abc"],
     ["PUT", "/timezones"],
     ["GET", "/team-members/invitation-link/validate/tok"],

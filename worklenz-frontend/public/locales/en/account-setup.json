@@ -261,5 +261,11 @@
   "createNewWorkspaceInstead": "Create a new workspace instead",
   "joinNotAvailable": "This workspace is not available for your email address.",
   "joinRequestDeclined": "Request declined",
-  "joinRecentlyDeclined": "Your last request was declined. You can ask again in a few days."
+  "joinRecentlyDeclined": "Your last request was declined. You can ask again in a few days.",
+  "invitedTitle": "You've been invited to join a team",
+  "invitedSubtitle": "Choose the team you want to join. Any other invitations stay in your notifications.",
+  "invitedTeamOwner": "Owner: {{name}}",
+  "joinInvitedTeam": "Join",
+  "invitationUnavailable": "This invitation is no longer available.",
+  "invitationAcceptFailed": "Could not join the team. Please try again."
 }

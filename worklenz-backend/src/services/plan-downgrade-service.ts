@@ -435,8 +435,8 @@ export async function reevaluateDowngradeAfterInvitationAccepted(
 }
 
 /**
- * Same, for a Google/Apple signup. Those claim every invitation addressed to the verified email, so
- * the teams come from the new user's memberships, not from the request.
+ * Same, for a Google/Apple signup. The team comes from the new user's memberships, not from the
+ * request, because the invitation it names may not have been claimable.
  */
 export async function reevaluateDowngradeAfterInvitedSignup(userId: string): Promise<void> {
   try {

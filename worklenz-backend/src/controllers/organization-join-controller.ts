@@ -6,9 +6,11 @@ import db from "../config/db";
 import HandleExceptions from "../decorators/handle-exceptions";
 import { ServerResponse } from "../models/server-response";
 import { NotificationsService } from "../services/notifications/notifications.service";
+import { reevaluateDowngradeAfterInvitationAccepted } from "../services/plan-downgrade-service";
 import { sendEmail } from "../shared/email";
 import { escapeEmailHtml, toEmailHtml } from "../shared/email-text";
 import { getFrontendBaseUrl } from "../shared/email-verification";
+import { isInviteFirstSignupEnabled } from "../shared/registration-context";
 import { log_error, sanitizePlainText } from "../shared/utils";
 import TeamMembersController from "./team-members-controller";
 import WorklenzControllerBase from "./worklenz-controller-base";
@@ -21,6 +23,14 @@ interface IDiscoveredOrganization {
   request_pending: boolean;
   /** An admin declined a request recently; a new one is not accepted yet. */
   request_declined?: boolean;
+}
+
+interface IPendingInvitation {
+  team_member_id: string;
+  team_id: string;
+  organization_id: string | null;
+  team_name: string;
+  team_owner: string | null;
 }
 
 interface IDecision {
@@ -36,6 +46,8 @@ interface ICapturedBody {
 }
 
 const normalizeEmail = (email: unknown): string => String(email ?? "").trim().toLowerCase();
+
+const UUID_PATTERN = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 /** How long after a rejection the same person has to wait before asking again. */
 const REJECTION_COOLDOWN_DAYS = 7;
@@ -88,7 +100,10 @@ async function recentlyDeclinedBy(
 
 /** "Join your team": what a signed-in user with a verified company email can do. */
 export default class OrganizationJoinController extends WorklenzControllerBase {
-  /** Organizations the user may ask to join, based on their verified email domain. */
+  /**
+   * What account setup offers instead of a new workspace: invitations sent to the user's verified
+   * email, and organizations they may ask to join because of its domain.
+   */
   @HandleExceptions()
   public static async discover(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
     const user = await db.query(
@@ -97,13 +112,39 @@ export default class OrganizationJoinController extends WorklenzControllerBase {
     );
     const result = await db.query("SELECT discover_organizations_for_user($1) AS organizations;", [req.user?.id]);
     const declined = await recentlyDeclinedBy(req.user?.id);
-    const organizations = ((result.rows[0]?.organizations ?? []) as IDiscoveredOrganization[]).map(org => ({
-      ...org,
-      request_declined: declined.has(org.organization_id),
+    const pending: IPendingInvitation[] = isInviteFirstSignupEnabled()
+      ? (await db.query("SELECT * FROM pending_signup_invitations($1);", [req.user?.id])).rows
+      : [];
+    // Someone who is already invited does not need to ask.
+    const invitedTo = new Set(pending.map(invitation => invitation.organization_id));
+    const organizations = ((result.rows[0]?.organizations ?? []) as IDiscoveredOrganization[])
+      .filter(org => !invitedTo.has(org.organization_id))
+      .map(org => ({ ...org, request_declined: declined.has(org.organization_id) }));
+    const invitations = pending.map(({ team_member_id, team_name, team_owner }) => ({
+      team_member_id, team_name, team_owner,
     }));
     return res.status(200).send(
-      new ServerResponse(true, { email_verified: user.rows[0]?.email_verified === true, organizations }),
+      new ServerResponse(true, { email_verified: user.rows[0]?.email_verified === true, invitations, organizations }),
     );
+  }
+
+  /** Joins the team of an invitation returned by discover(), which also finishes account setup. */
+  @HandleExceptions()
+  public static async acceptInvitation(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
+    const teamMemberId = req.body?.team_member_id;
+    let teamId: string | null = null;
+    if (isInviteFirstSignupEnabled() && typeof teamMemberId === "string" && UUID_PATTERN.test(teamMemberId)) {
+      // The database checks again that the invitation is addressed to this user's verified email.
+      const result = await db.query("SELECT accept_signup_invitation($1, $2) AS team_id;", [req.user?.id, teamMemberId]);
+      teamId = result.rows[0]?.team_id ?? null;
+    }
+    if (!teamId)
+      return res
+        .status(200)
+        .send(new ServerResponse(false, { code: "NOT_AVAILABLE" }, "This invitation is no longer available."));
+
+    await reevaluateDowngradeAfterInvitationAccepted(teamId);
+    return res.status(200).send(new ServerResponse(true, { team_id: teamId }));
   }
 
   /** Creates a join request for an organization returned by discover(). */

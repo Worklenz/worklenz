@@ -14,5 +14,6 @@ onboardingApiRouter.post(
 
 onboardingApiRouter.get("/discover", safeControllerFunction(OrganizationJoinController.discover));
 onboardingApiRouter.post("/join", safeControllerFunction(OrganizationJoinController.requestToJoin));
+onboardingApiRouter.post("/accept-invitation", safeControllerFunction(OrganizationJoinController.acceptInvitation));
 
 export default onboardingApiRouter;

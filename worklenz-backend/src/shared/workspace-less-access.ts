@@ -8,6 +8,7 @@ const ALLOWED_PREFIXES = [
   "/onboarding/account-setup",
   "/onboarding/discover",
   "/onboarding/join",
+  "/onboarding/accept-invitation",
   "/project-templates/worklenz-templates",
   "/teams/invites",
 ];

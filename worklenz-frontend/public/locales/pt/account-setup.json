@@ -264,5 +264,11 @@
   "createNewWorkspaceInstead": "Criar um novo espaço de trabalho em vez disso",
   "joinNotAvailable": "Este espaço de trabalho não está disponível para o seu endereço de e-mail.",
   "joinRequestDeclined": "Solicitação recusada",
-  "joinRecentlyDeclined": "Sua última solicitação foi recusada. Você poderá pedir novamente em alguns dias."
+  "joinRecentlyDeclined": "Sua última solicitação foi recusada. Você poderá pedir novamente em alguns dias.",
+  "invitedTitle": "Você foi convidado para uma equipe",
+  "invitedSubtitle": "Escolha a equipe em que deseja entrar. Os outros convites continuam nas suas notificações.",
+  "invitedTeamOwner": "Proprietário: {{name}}",
+  "joinInvitedTeam": "Entrar",
+  "invitationUnavailable": "Este convite não está mais disponível.",
+  "invitationAcceptFailed": "Não foi possível entrar na equipe. Tente novamente."
 }

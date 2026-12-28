@@ -261,5 +261,11 @@
   "createNewWorkspaceInstead": "Stattdessen einen neuen Arbeitsbereich erstellen",
   "joinNotAvailable": "Dieser Workspace ist für deine E-Mail-Adresse nicht verfügbar.",
   "joinRequestDeclined": "Anfrage abgelehnt",
-  "joinRecentlyDeclined": "Deine letzte Anfrage wurde abgelehnt. Du kannst in ein paar Tagen erneut anfragen."
+  "joinRecentlyDeclined": "Deine letzte Anfrage wurde abgelehnt. Du kannst in ein paar Tagen erneut anfragen.",
+  "invitedTitle": "Sie wurden in ein Team eingeladen",
+  "invitedSubtitle": "Wählen Sie das Team, dem Sie beitreten möchten. Weitere Einladungen bleiben in Ihren Benachrichtigungen.",
+  "invitedTeamOwner": "Inhaber: {{name}}",
+  "joinInvitedTeam": "Beitreten",
+  "invitationUnavailable": "Diese Einladung ist nicht mehr verfügbar.",
+  "invitationAcceptFailed": "Der Beitritt zum Team ist fehlgeschlagen. Bitte versuchen Sie es erneut."
 }

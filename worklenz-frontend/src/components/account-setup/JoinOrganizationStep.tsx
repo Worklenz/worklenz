@@ -2,14 +2,19 @@ import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Button, Card, Flex, List, Tag, Typography, theme } from '@/shared/antd-imports';
 import { organizationJoinApiService } from '@/api/onboarding/organization-join.api.service';
-import { IDiscoverableOrganization } from '@/types/onboarding/organization-join.types';
+import {
+  IDiscoverableOrganization,
+  IPendingSignupInvitation,
+} from '@/types/onboarding/organization-join.types';
 import logger from '@/utils/errorLogger';
 import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
 import { evt_join_request_sent } from '@/shared/worklenz-analytics-events';
 
 interface JoinOrganizationStepProps {
   /** Called once discovery resolves: true when the card should be shown instead of the wizard. */
-  onDiscovered: (hasOrganizations: boolean) => void;
+  onDiscovered: (hasOptions: boolean) => void;
+  /** The user accepted an invitation, which also finished account setup. */
+  onJoined: () => void;
   /** User chose to continue with the normal "create a workspace" wizard. */
   onCreateOwn: () => void;
   /** Whether the card is currently being shown (set by the parent). */
@@ -18,6 +23,7 @@ interface JoinOrganizationStepProps {
 
 export const JoinOrganizationStep: React.FC<JoinOrganizationStepProps> = ({
   onDiscovered,
+  onJoined,
   onCreateOwn,
   isActive,
 }) => {
@@ -25,6 +31,7 @@ export const JoinOrganizationStep: React.FC<JoinOrganizationStepProps> = ({
   const { token } = theme.useToken();
   const { trackMixpanelEvent } = useMixpanelTracking();
   const [organizations, setOrganizations] = useState<IDiscoverableOrganization[]>([]);
+  const [invitations, setInvitations] = useState<IPendingSignupInvitation[]>([]);
   const [submittingId, setSubmittingId] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -35,9 +42,11 @@ export const JoinOrganizationStep: React.FC<JoinOrganizationStepProps> = ({
       try {
         const res = await organizationJoinApiService.discover();
         const list = res.done && res.body?.email_verified ? (res.body.organizations ?? []) : [];
+        const invited = res.done ? (res.body?.invitations ?? []) : [];
         if (isCancelled) return;
         setOrganizations(list);
-        onDiscovered(list.length > 0);
+        setInvitations(invited);
+        onDiscovered(list.length > 0 || invited.length > 0);
       } catch (error) {
         // Discovery is best-effort: fail silently and show the normal wizard.
         logger.error('Failed to discover organizations', error);
@@ -50,6 +59,34 @@ export const JoinOrganizationStep: React.FC<JoinOrganizationStepProps> = ({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const handleAccept = async (teamMemberId: string) => {
+    setSubmittingId(teamMemberId);
+    setErrorMessage(null);
+    const failed = t('invitationAcceptFailed', {
+      defaultValue: 'Could not join the team. Please try again.',
+    });
+    try {
+      const res = await organizationJoinApiService.acceptInvitation({
+        team_member_id: teamMemberId,
+      });
+      if (res.done) {
+        // Stay in the submitting state: the parent leaves this page.
+        onJoined();
+        return;
+      }
+      const code = (res.body as { code?: string } | null)?.code;
+      setErrorMessage(
+        code === 'NOT_AVAILABLE'
+          ? t('invitationUnavailable', { defaultValue: 'This invitation is no longer available.' })
+          : failed
+      );
+    } catch (error) {
+      logger.error('Failed to accept invitation', error);
+      setErrorMessage(failed);
+    }
+    setSubmittingId(null);
+  };
 
   const handleRequest = async (organizationId: string) => {
     setSubmittingId(organizationId);
@@ -95,25 +132,19 @@ export const JoinOrganizationStep: React.FC<JoinOrganizationStepProps> = ({
     }
   };
 
-  if (!isActive || organizations.length === 0) return null;
+  if (!isActive || (organizations.length === 0 && invitations.length === 0)) return null;
+
+  const invitedTitle = t('invitedTitle', { defaultValue: "You've been invited to join a team" });
+  const joinTeamTitle = t('joinTeamTitle', {
+    defaultValue: 'Your colleagues are already on Worklenz',
+  });
 
   return (
     <Card
       style={{ background: token.colorBgContainer, borderColor: token.colorBorderSecondary }}
-      aria-label={t('joinTeamTitle', { defaultValue: 'Your colleagues are already on Worklenz' })}
+      aria-label={invitations.length > 0 ? invitedTitle : joinTeamTitle}
     >
       <Flex vertical gap={16}>
-        <div>
-          <Typography.Title level={4} style={{ margin: 0 }}>
-            {t('joinTeamTitle', { defaultValue: 'Your colleagues are already on Worklenz' })}
-          </Typography.Title>
-          <Typography.Text type="secondary">
-            {t('joinTeamSubtitle', {
-              defaultValue: 'Ask to join an existing workspace for your email domain.',
-            })}
-          </Typography.Text>
-        </div>
-
         {successMessage && (
           <Alert
             type="success"
@@ -126,47 +157,108 @@ export const JoinOrganizationStep: React.FC<JoinOrganizationStepProps> = ({
         )}
         {errorMessage && <Alert type="error" showIcon message={errorMessage} />}
 
-        <List
-          dataSource={organizations}
-          renderItem={org => (
-            <List.Item
-              key={org.organization_id}
-              actions={[
-                org.request_declined ? (
-                  <Tag key="declined">
-                    {t('joinRequestDeclined', { defaultValue: 'Request declined' })}
-                  </Tag>
-                ) : org.request_pending ? (
-                  <Tag key="pending" color="processing">
-                    {t('joinRequestPending', { defaultValue: 'Request pending' })}
-                  </Tag>
-                ) : (
-                  <Button
-                    key="request"
-                    type="primary"
-                    loading={submittingId === org.organization_id}
-                    disabled={submittingId !== null}
-                    onClick={() => handleRequest(org.organization_id)}
-                  >
-                    {t('requestToJoin', { defaultValue: 'Request to join' })}
-                  </Button>
-                ),
-              ]}
-            >
-              <List.Item.Meta
-                title={org.organization_name}
-                description={t('joinMemberCount', {
-                  count: org.member_count,
-                  defaultValue_one: '{{count}} member',
-                  defaultValue_other: '{{count}} members',
-                  defaultValue: '{{count}} members',
+        {invitations.length > 0 && (
+          <>
+            <div>
+              <Typography.Title level={4} style={{ margin: 0 }}>
+                {invitedTitle}
+              </Typography.Title>
+              <Typography.Text type="secondary">
+                {t('invitedSubtitle', {
+                  defaultValue:
+                    'Choose the team you want to join. Any other invitations stay in your notifications.',
                 })}
-              />
-            </List.Item>
-          )}
-        />
+              </Typography.Text>
+            </div>
+            <List
+              dataSource={invitations}
+              renderItem={invitation => (
+                <List.Item
+                  key={invitation.team_member_id}
+                  actions={[
+                    <Button
+                      key="join"
+                      type="primary"
+                      aria-label={`${t('joinInvitedTeam', { defaultValue: 'Join' })} ${invitation.team_name}`}
+                      loading={submittingId === invitation.team_member_id}
+                      disabled={submittingId !== null}
+                      onClick={() => handleAccept(invitation.team_member_id)}
+                    >
+                      {t('joinInvitedTeam', { defaultValue: 'Join' })}
+                    </Button>,
+                  ]}
+                >
+                  <List.Item.Meta
+                    title={invitation.team_name}
+                    description={
+                      invitation.team_owner &&
+                      t('invitedTeamOwner', {
+                        name: invitation.team_owner,
+                        defaultValue: 'Owner: {{name}}',
+                      })
+                    }
+                  />
+                </List.Item>
+              )}
+            />
+          </>
+        )}
 
-        <Button onClick={onCreateOwn}>
+        {organizations.length > 0 && (
+          <>
+            <div>
+              <Typography.Title level={4} style={{ margin: 0 }}>
+                {joinTeamTitle}
+              </Typography.Title>
+              <Typography.Text type="secondary">
+                {t('joinTeamSubtitle', {
+                  defaultValue: 'Ask to join an existing workspace for your email domain.',
+                })}
+              </Typography.Text>
+            </div>
+            <List
+              dataSource={organizations}
+              renderItem={org => (
+                <List.Item
+                  key={org.organization_id}
+                  actions={[
+                    org.request_declined ? (
+                      <Tag key="declined">
+                        {t('joinRequestDeclined', { defaultValue: 'Request declined' })}
+                      </Tag>
+                    ) : org.request_pending ? (
+                      <Tag key="pending" color="processing">
+                        {t('joinRequestPending', { defaultValue: 'Request pending' })}
+                      </Tag>
+                    ) : (
+                      <Button
+                        key="request"
+                        type="primary"
+                        loading={submittingId === org.organization_id}
+                        disabled={submittingId !== null}
+                        onClick={() => handleRequest(org.organization_id)}
+                      >
+                        {t('requestToJoin', { defaultValue: 'Request to join' })}
+                      </Button>
+                    ),
+                  ]}
+                >
+                  <List.Item.Meta
+                    title={org.organization_name}
+                    description={t('joinMemberCount', {
+                      count: org.member_count,
+                      defaultValue_one: '{{count}} member',
+                      defaultValue_other: '{{count}} members',
+                      defaultValue: '{{count}} members',
+                    })}
+                  />
+                </List.Item>
+              )}
+            />
+          </>
+        )}
+
+        <Button onClick={onCreateOwn} disabled={submittingId !== null}>
           {t('createNewWorkspaceInstead', { defaultValue: 'Create a new workspace instead' })}
         </Button>
       </Flex>

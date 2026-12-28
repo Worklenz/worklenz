@@ -261,5 +261,11 @@
   "createNewWorkspaceInstead": "改为创建新的工作区",
   "joinNotAvailable": "您的邮箱地址无法使用此工作区。",
   "joinRequestDeclined": "请求已被拒绝",
-  "joinRecentlyDeclined": "您上次的请求已被拒绝。几天后可以再次申请。"
+  "joinRecentlyDeclined": "您上次的请求已被拒绝。几天后可以再次申请。",
+  "invitedTitle": "您已受邀加入团队",
+  "invitedSubtitle": "请选择要加入的团队。其他邀请会保留在您的通知中。",
+  "invitedTeamOwner": "所有者：{{name}}",
+  "joinInvitedTeam": "加入",
+  "invitationUnavailable": "此邀请已不可用。",
+  "invitationAcceptFailed": "无法加入团队，请重试。"
 }

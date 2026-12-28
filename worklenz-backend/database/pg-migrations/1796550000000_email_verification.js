@@ -14,8 +14,8 @@
  *    owner's account.) The owner can set a new password through "forgot password".
  *  - Changing an address clears verification.
  *  - Claiming an invitation verifies the address (the invitation email proved control, and signup
- *    must use the invited address). Claiming pending invitations by email now requires a verified
- *    address.
+ *    must use the invited address).
+ *  - Account setup offers the invitations sent to a verified address, and the person picks one.
  *
  * Existing OAuth users are backfilled as verified. Existing password users stay unverified until
  * they verify; nothing is blocked for them today, the gates apply to new features.
@@ -77,7 +77,6 @@ exports.up = (pgm) => {
 
     -- Keep the previous definitions so down() can restore them.
     ALTER FUNCTION claim_signup_invitation(uuid, uuid, uuid) RENAME TO claim_signup_invitation_pre_verification;
-    ALTER FUNCTION claim_pending_invitations_by_email(uuid, text) RENAME TO claim_pending_invitations_pre_verification;
 
     -- Links a new user to the team member row they were invited as (see 1796530000000).
     CREATE OR REPLACE FUNCTION claim_signup_invitation(_user_id uuid, _team_id uuid, _team_member_id uuid)
@@ -90,7 +89,8 @@ exports.up = (pgm) => {
         SET user_id = _user_id
         WHERE id = _team_member_id
           AND team_id = _team_id
-          AND user_id IS NULL;
+          AND active IS TRUE
+          AND (user_id IS NULL OR user_id = _user_id);
 
         IF NOT FOUND THEN
             RETURN FALSE;
@@ -108,45 +108,46 @@ exports.up = (pgm) => {
     END;
     $$;
 
-    -- Invitations addressed to an email may only be claimed by an account that proved that email.
-    CREATE OR REPLACE FUNCTION claim_pending_invitations_by_email(_user_id uuid, _email text)
-        RETURNS uuid
+    -- Invitations account setup offers to a person who has not finished it. They are matched by
+    -- email, so only an account that proved the address gets any.
+    CREATE FUNCTION pending_signup_invitations(_user_id uuid)
+        RETURNS TABLE (team_member_id uuid, team_id uuid, organization_id uuid, team_name text, team_owner text)
+        LANGUAGE sql
+        STABLE
+    AS
+    $$
+    SELECT tm.id, t.id, t.organization_id, t.name::TEXT, owner.name::TEXT
+    FROM users u
+             JOIN email_invitations ei ON LOWER(TRIM(ei.email)) = LOWER(TRIM(u.email))
+             JOIN team_members tm ON tm.id = ei.team_member_id AND tm.team_id = ei.team_id
+             JOIN teams t ON t.id = tm.team_id
+             LEFT JOIN users owner ON owner.id = t.user_id
+    WHERE u.id = _user_id
+      AND u.email_verified_at IS NOT NULL
+      AND u.is_deleted IS NOT TRUE
+      AND (u.setup_completed IS NOT TRUE OR u.active_team IS NULL)
+      AND tm.active IS TRUE
+      AND (tm.user_id IS NULL OR tm.user_id = u.id)
+    GROUP BY tm.id, t.id, owner.id
+    ORDER BY MAX(ei.created_at) DESC, t.name;
+    $$;
+
+    -- Accepts one of them. Returns the joined team, or NULL when it is not (or no longer) on offer.
+    CREATE FUNCTION accept_signup_invitation(_user_id uuid, _team_member_id uuid) RETURNS uuid
         LANGUAGE plpgsql
     AS
     $$
     DECLARE
-        _row         RECORD;
-        _active_team UUID;
+        _team_id UUID;
     BEGIN
-        IF NULLIF(TRIM(COALESCE(_email, '')), '') IS NULL THEN
+        SELECT p.team_id INTO _team_id
+        FROM pending_signup_invitations(_user_id) p
+        WHERE p.team_member_id = _team_member_id;
+
+        IF _team_id IS NULL OR NOT claim_signup_invitation(_user_id, _team_id, _team_member_id) THEN
             RETURN NULL;
         END IF;
-
-        IF NOT EXISTS(SELECT 1
-                      FROM users
-                      WHERE id = _user_id
-                        AND email_verified_at IS NOT NULL
-                        AND LOWER(TRIM(email)) = LOWER(TRIM(_email))) THEN
-            RETURN NULL;
-        END IF;
-
-        FOR _row IN
-            SELECT x.team_member_id, x.team_id
-            FROM (SELECT DISTINCT ON (tm.id) tm.id AS team_member_id, tm.team_id, ei.created_at
-                  FROM email_invitations ei
-                           JOIN team_members tm ON tm.id = ei.team_member_id AND tm.team_id = ei.team_id
-                  WHERE LOWER(TRIM(ei.email)) = LOWER(TRIM(_email))
-                    AND tm.user_id IS NULL
-                    AND tm.active IS TRUE
-                  ORDER BY tm.id, ei.created_at DESC) x
-            ORDER BY x.created_at
-            LOOP
-                IF claim_signup_invitation(_user_id, _row.team_id, _row.team_member_id) THEN
-                    _active_team := _row.team_id;
-                END IF;
-            END LOOP;
-
-        RETURN _active_team;
+        RETURN _team_id;
     END;
     $$;
   `);
@@ -158,9 +159,9 @@ exports.down = (pgm) => {
   pgm.sql(`
     DROP TRIGGER IF EXISTS users_email_verification_guard ON users;
     DROP FUNCTION IF EXISTS users_email_verification_guard();
-    DROP FUNCTION claim_pending_invitations_by_email(uuid, text);
+    DROP FUNCTION accept_signup_invitation(uuid, uuid);
+    DROP FUNCTION pending_signup_invitations(uuid);
     DROP FUNCTION claim_signup_invitation(uuid, uuid, uuid);
-    ALTER FUNCTION claim_pending_invitations_pre_verification(uuid, text) RENAME TO claim_pending_invitations_by_email;
     ALTER FUNCTION claim_signup_invitation_pre_verification(uuid, uuid, uuid) RENAME TO claim_signup_invitation;
   `);
 };

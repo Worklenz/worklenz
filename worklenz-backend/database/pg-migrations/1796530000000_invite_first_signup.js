@@ -24,9 +24,9 @@
  *                       self-hosted installs). Anything else => cloud behaviour (trial).
  *
  * Also:
- *   - Google/Apple sign-ins carry a provider-verified email, so with invite_first they claim
- *     pending invitations addressed to that email even without link parameters. Email/password
- *     signup does not (the address is not verified), it still needs the signed invitation link.
+ *   - An invitation is claimed at signup only when the person opened its link. Invitations that were
+ *     merely sent to the address are offered in account setup (see 1796550000000), never accepted
+ *     on the person's behalf.
  *   - Invited signups are marked setup_completed on every path (Google previously did not on
  *     self-hosted installs).
  *   - users.signed_up_via_invitation records how the account started, for signup analytics.
@@ -145,41 +145,6 @@ BEGIN
 END;
 $$;
 
--- Claims every pending invitation addressed to a provider-verified email. Returns the team of the
--- most recent invitation (the one the user lands in), or NULL when there was nothing to claim.
-CREATE OR REPLACE FUNCTION claim_pending_invitations_by_email(_user_id uuid, _email text)
-    RETURNS uuid
-    LANGUAGE plpgsql
-AS
-$$
-DECLARE
-    _row         RECORD;
-    _active_team UUID;
-BEGIN
-    IF NULLIF(TRIM(COALESCE(_email, '')), '') IS NULL THEN
-        RETURN NULL;
-    END IF;
-
-    FOR _row IN
-        SELECT x.team_member_id, x.team_id
-        FROM (SELECT DISTINCT ON (tm.id) tm.id AS team_member_id, tm.team_id, ei.created_at
-              FROM email_invitations ei
-                       JOIN team_members tm ON tm.id = ei.team_member_id AND tm.team_id = ei.team_id
-              WHERE LOWER(TRIM(ei.email)) = LOWER(TRIM(_email))
-                AND tm.user_id IS NULL
-                AND tm.active IS TRUE
-              ORDER BY tm.id, ei.created_at DESC) x
-        ORDER BY x.created_at
-    LOOP
-        IF claim_signup_invitation(_user_id, _row.team_id, _row.team_member_id) THEN
-            _active_team := _row.team_id;
-        END IF;
-    END LOOP;
-
-    RETURN _active_team;
-END;
-$$;
-
 -- Email / password registration
 CREATE OR REPLACE FUNCTION register_user_before_claim_guard(_body json) RETURNS json
     LANGUAGE plpgsql
@@ -264,7 +229,6 @@ DECLARE
                                AND COALESCE(_body ->> 'lazy_workspace', 'false') = 'true';
     _invited_team   UUID := NULLIF(_body ->> 'team', '')::UUID;
     _invited_member UUID := NULLIF(_body ->> 'member_id', '')::UUID;
-    _claimed_team   UUID;
     _workspace      JSON;
     _trial_id       UUID;
 BEGIN
@@ -274,16 +238,9 @@ BEGIN
     RETURNING id INTO _user_id;
 
     IF _invite_first THEN
-        IF _invited_team IS NOT NULL AND _invited_member IS NOT NULL THEN
-            IF claim_signup_invitation(_user_id, _invited_team, _invited_member) THEN
-                _claimed_team = _invited_team;
-            END IF;
-        ELSE
-            -- Google verified this email, so invitations addressed to it can be claimed without a link.
-            _claimed_team = claim_pending_invitations_by_email(_user_id, _email);
-        END IF;
-
-        IF _claimed_team IS NOT NULL THEN
+        -- Only the invitation the person opened. Others sent to this email are offered in account setup.
+        IF _invited_team IS NOT NULL AND _invited_member IS NOT NULL
+            AND claim_signup_invitation(_user_id, _invited_team, _invited_member) THEN
             RETURN JSON_BUILD_OBJECT('id', _user_id, 'email', _email, 'google_id', _google_id,
                                      'trial_id', NULL, 'joined_existing', TRUE);
         END IF;
@@ -322,7 +279,6 @@ DECLARE
                                AND COALESCE(_body ->> 'lazy_workspace', 'false') = 'true';
     _invited_team   UUID := NULLIF(_body ->> 'team', '')::UUID;
     _invited_member UUID := NULLIF(_body ->> 'member_id', '')::UUID;
-    _claimed_team   UUID;
     _workspace      JSON;
     _trial_id       UUID;
 BEGIN
@@ -337,17 +293,10 @@ BEGIN
     RETURNING id INTO _user_id;
 
     IF _invite_first THEN
-        IF _invited_team IS NOT NULL AND _invited_member IS NOT NULL THEN
-            IF claim_signup_invitation(_user_id, _invited_team, _invited_member) THEN
-                _claimed_team = _invited_team;
-            END IF;
-        ELSE
-            _claimed_team = claim_pending_invitations_by_email(_user_id, _email);
-        END IF;
-
-        IF _claimed_team IS NOT NULL THEN
+        IF _invited_team IS NOT NULL AND _invited_member IS NOT NULL
+            AND claim_signup_invitation(_user_id, _invited_team, _invited_member) THEN
             RETURN JSON_BUILD_OBJECT('id', _user_id, 'email', _email, 'apple_id', _apple_id, 'name', _name,
-                                     'active_team', _claimed_team, 'trial_id', NULL, 'joined_existing', TRUE);
+                                     'active_team', _invited_team, 'trial_id', NULL, 'joined_existing', TRUE);
         END IF;
     END IF;
 
@@ -406,7 +355,6 @@ exports.down = async (pgm) => {
     ALTER FUNCTION register_apple_user_pre_onboarding(json) RENAME TO register_apple_user_before_claim_guard;
     DROP FUNCTION set_active_team(uuid, uuid);
     ALTER FUNCTION set_active_team_pre_onboarding(uuid, uuid) RENAME TO set_active_team;
-    DROP FUNCTION claim_pending_invitations_by_email(uuid, text);
     DROP FUNCTION claim_signup_invitation(uuid, uuid, uuid);
     DROP FUNCTION create_signup_workspace(uuid, text, text, text, text);
     ALTER TABLE users

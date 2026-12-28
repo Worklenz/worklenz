@@ -78,7 +78,7 @@ const AccountSetup: React.FC = () => {
   const themeMode = useSelector((state: RootState) => state.themeReducer.mode);
 
   const [isSkipping, setIsSkipping] = React.useState(false);
-  // 'Join your team' card: shown instead of the wizard while colleagues' workspaces exist.
+  // 'Join your team' card: shown instead of the wizard while there are invitations or colleagues' workspaces.
   const [isJoinStepActive, setIsJoinStepActive] = React.useState(false);
 
   // Single loading flag guards ALL async nextStep paths, preventing double-clicks
@@ -523,6 +523,8 @@ const AccountSetup: React.FC = () => {
           <JoinOrganizationStep
             isActive={isJoinStepActive}
             onDiscovered={setIsJoinStepActive}
+            // Loads the new session, counts the signup and opens the joined team.
+            onJoined={() => navigate('/auth/authenticating', { replace: true })}
             onCreateOwn={() => setIsJoinStepActive(false)}
           />
           {!isJoinStepActive && stepContent[currentStep]}
