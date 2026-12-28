@@ -10,7 +10,7 @@
   "returnLabel": "Después de aprobar, se te redirigirá a",
   "accessLabel": "Nivel de acceso",
   "readOnlyTitle": "Solo lectura",
-  "readOnlyDescription": "Ver los proyectos, tareas, comentarios, registros de tiempo, presupuestos, pendientes y notificaciones a los que tienes acceso. No se puede modificar nada.",
+  "readOnlyDescription": "Ver los proyectos, tareas, comentarios, pendientes y notificaciones a los que tienes acceso (además de registros de tiempo y presupuestos si están incluidos en tu plan). No se puede modificar nada.",
   "readWriteTitle": "Lectura y escritura",
   "readWriteDescription": "Todo lo de Solo lectura. Además, crear proyectos; crear, editar y eliminar tareas, fases y sprints; iniciar y completar sprints; registrar tiempo; añadir comentarios; y gestionar tus pendientes.",
   "readOnlyFixed": "Esta aplicación solicita acceso de solo lectura. Puede ver lo que tú ves, pero no puede cambiar nada.",
@@ -23,8 +23,8 @@
   "openApp": "Abrir {{client}}",
   "guestTitle": "Los invitados no pueden conectar asistentes de IA",
   "guestSubtitle": "Pide a un miembro del espacio de trabajo que lo conecte por ti.",
-  "planTitle": "Conectar un asistente de IA requiere el plan Business",
-  "planSubtitle": "Con Business, tu asistente de IA puede ayudarte a preparar actualizaciones para clientes, revisar partes de horas pendientes y comprobar presupuestos con tus datos de Worklenz. Pregunta a un propietario o administrador del espacio de trabajo por la mejora de plan.",
+  "planTitle": "Conectar un asistente de IA no está disponible para este espacio de trabajo",
+  "planSubtitle": "El acceso básico a MCP alojado está disponible en los planes en la nube Free, Pro y Business (con límites diarios de llamadas según el plan), mientras que las herramientas de presupuesto del proyecto requieren Business. Pide ayuda a un propietario o administrador del espacio de trabajo sobre tu plan o implementación.",
   "viewBilling": "Ver opciones de facturación",
   "writeWarning": "Esto permite al asistente eliminar permanentemente tareas, fases y sprints."
 }

@@ -10,8 +10,12 @@
     "copyFailed": "Kopieren nicht möglich. Bitte kopieren Sie manuell."
   },
   "planAlert": {
-    "title": "Business-Tarif erforderlich",
-    "description": "Das Verbinden von KI-Assistenten über Hosted MCP erfordert einen Business-Tarif. Unten aufgeführte bestehende Verbindungen können weiterhin überprüft oder widerrufen werden."
+    "title": "KI-Assistenten nicht verfügbar",
+    "description": "Hosted MCP ist für diesen Arbeitsbereich oder diese Bereitstellung nicht verfügbar. Der Basis-MCP-Zugriff ist in den Cloud-Tarifen Free, Pro und Business enthalten. Unten aufgeführte bestehende Verbindungen können weiterhin überprüft oder widerrufen werden."
+  },
+  "planLimits": {
+    "summary": "Enthalten in den Cloud-Tarifen Free, Pro und Business. Tägliche Aufruflimits: Free 200/Tag, Pro 1.000/Tag, Business 2.000/Tag.",
+    "budgetNote": "Projektbudget- und Finanzdetails erfordern den Business-Tarif."
   },
   "guestAlert": {
     "title": "Für Gastkonten nicht verfügbar",

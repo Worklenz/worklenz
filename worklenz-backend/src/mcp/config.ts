@@ -2,6 +2,7 @@ import { randomBytes, timingSafeEqual } from "crypto";
 import cors from "cors";
 import { getBaseUrl } from "../cron_jobs/helpers";
 import { isProduction } from "../shared/utils";
+import { PlanTier } from "../shared/entitlements/types";
 import { McpScope } from "./types";
 
 export const MCP_SCOPES: McpScope[] = ["read", "write"];
@@ -76,6 +77,13 @@ export const createMcpCors = (options: { methods: string[]; allowedHeaders: stri
 };
 
 export const RATE_LIMITS = { perTokenPerMinute: 120, writesPerTokenPerMinute: 60, perWorkspacePerDay: 2000 };
+
+export const DAILY_LIMITS_BY_TIER: Record<PlanTier, number> = {
+  free: 200,
+  pro: 1000,
+  business: 2000,
+  enterprise: 2000,
+};
 
 // Tool calls reach the API through the server's own port. The secret exists only in this process,
 // so only the server can mark a request as internal and skip the per-IP limiter.

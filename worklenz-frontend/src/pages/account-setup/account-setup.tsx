@@ -8,6 +8,7 @@ import SingleAvatar from '@/components/common/single-avatar/single-avatar';
 
 import logger from '@/utils/errorLogger';
 import { invitationRedirectService } from '@/services/invitation-redirect.service';
+import { postLoginRedirectService } from '@/services/post-login-redirect.service';
 import { setCurrentStep } from '@/features/account-setup/account-setup.slice';
 import { OrganizationStep } from '@/components/account-setup/organization-step';
 import { ProjectStep } from '@/components/account-setup/project-step';
@@ -154,6 +155,22 @@ const AccountSetup: React.FC = () => {
     void verifyAuthStatus();
   }, [dispatch, navigate, trackMixpanelEvent]);
 
+  const navigateAfterSetup = (projectId: string) => {
+    const pendingInvitation = invitationRedirectService.getPendingInvitation();
+    if (pendingInvitation) {
+      navigate(pendingInvitation.url);
+      return;
+    }
+
+    const returnPath = postLoginRedirectService.consume();
+    if (returnPath) {
+      navigate(returnPath, { replace: true });
+      return;
+    }
+
+    navigate(`/worklenz/projects/${projectId}?tab=tasks-list&pinned_tab=tasks-list`);
+  };
+
   const completeAccountSetup = async (skip = false) => {
     try {
       const model: IAccountSetupRequest = {
@@ -189,13 +206,7 @@ const AccountSetup: React.FC = () => {
           logger.error('Failed to refresh user session after setup completion', error);
         }
 
-        const pendingInvitation = invitationRedirectService.getPendingInvitation();
-        if (pendingInvitation) {
-          navigate(pendingInvitation.url);
-          return;
-        }
-
-        navigate(`/worklenz/projects/${res.body.id}?tab=tasks-list&pinned_tab=tasks-list`);
+        navigateAfterSetup(res.body.id);
       } else {
         alertService.error(
           res.title || t('setupFailedTitle', 'Setup failed'),
@@ -255,13 +266,7 @@ const AccountSetup: React.FC = () => {
           logger.error('Failed to refresh user session after template setup completion', error);
         }
 
-        const pendingInvitation = invitationRedirectService.getPendingInvitation();
-        if (pendingInvitation) {
-          navigate(pendingInvitation.url);
-          return;
-        }
-
-        navigate(`/worklenz/projects/${res.body.id}?tab=tasks-list&pinned_tab=tasks-list`);
+        navigateAfterSetup(res.body.id);
       } else {
         alertService.error(
           res.title || t('setupFailedTitle', 'Setup failed'),

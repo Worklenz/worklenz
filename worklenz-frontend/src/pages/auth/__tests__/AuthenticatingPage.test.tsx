@@ -11,6 +11,7 @@ import { verifyAuthentication } from '@/features/auth/authSlice';
 import { setUser } from '@/features/user/userSlice';
 import { setSession } from '@/utils/session-helper';
 import { invitationRedirectService } from '@/services/invitation-redirect.service';
+import { postLoginRedirectService } from '@/services/post-login-redirect.service';
 
 const WORKLENZ_REDIRECT_PROJ_KEY = 'worklenz.redirect_proj';
 
@@ -40,6 +41,12 @@ vi.mock('@/shared/constants', () => ({
 vi.mock('@/services/invitation-redirect.service', () => ({
   invitationRedirectService: {
     getPendingInvitation: vi.fn(() => null),
+  },
+}));
+
+vi.mock('@/services/post-login-redirect.service', () => ({
+  postLoginRedirectService: {
+    consume: vi.fn(() => null),
   },
 }));
 
@@ -103,6 +110,7 @@ describe('AuthenticatingPage', () => {
     vi.useFakeTimers();
     localStorage.clear();
     vi.mocked(invitationRedirectService.getPendingInvitation).mockReturnValue(null);
+    vi.mocked(postLoginRedirectService.consume).mockReturnValue(null);
     // Plain object so assigning href does not trigger jsdom navigation.
     const locationStub = { href: '' };
     Object.defineProperty(window, 'location', {
@@ -274,6 +282,89 @@ describe('AuthenticatingPage', () => {
     expect(setUser).toHaveBeenCalledWith(mockUser);
     expect(window.location.href).toBe(invitationUrl);
     expect(mockNavigate).not.toHaveBeenCalledWith(invitationUrl);
+  });
+
+  it('redirects to stored post-login return path preserving query string after successful authentication', async () => {
+    const returnPath = '/worklenz/mcp/authorize?client_id=c1&state=abc&code_challenge=xyz';
+    vi.mocked(postLoginRedirectService.consume).mockReturnValue(returnPath);
+
+    const mockUser = {
+      id: '1',
+      email: 'test@example.com',
+      setup_completed: true,
+    };
+
+    mockDispatch.mockReturnValue({
+      unwrap: vi.fn().mockResolvedValue({
+        authenticated: true,
+        user: mockUser,
+      }),
+    });
+
+    renderWithProviders(<AuthenticatingPage />);
+
+    await vi.runAllTimersAsync();
+
+    expect(postLoginRedirectService.consume).toHaveBeenCalledTimes(1);
+    expect(mockNavigate).toHaveBeenCalledWith(returnPath, { replace: true });
+  });
+
+  it('keeps stored post-login return path untouched when redirecting to account setup', async () => {
+    vi.mocked(postLoginRedirectService.consume).mockReturnValue(
+      '/worklenz/mcp/authorize?client_id=c1'
+    );
+
+    const mockUser = {
+      id: '1',
+      email: 'test@example.com',
+      setup_completed: false,
+    };
+
+    mockDispatch.mockReturnValue({
+      unwrap: vi.fn().mockResolvedValue({
+        authenticated: true,
+        user: mockUser,
+      }),
+    });
+
+    renderWithProviders(<AuthenticatingPage />);
+
+    await vi.runAllTimersAsync();
+
+    expect(mockNavigate).toHaveBeenCalledWith('/worklenz/setup');
+    expect(postLoginRedirectService.consume).not.toHaveBeenCalled();
+  });
+
+  it('prioritizes pending invitation over stored post-login return path', async () => {
+    const invitationUrl = '/invite/project/invite-token-123';
+    vi.mocked(invitationRedirectService.getPendingInvitation).mockReturnValue({
+      token: 'invite-token-123',
+      type: 'project',
+      url: invitationUrl,
+    });
+    vi.mocked(postLoginRedirectService.consume).mockReturnValue(
+      '/worklenz/mcp/authorize?client_id=c1'
+    );
+
+    const mockUser = {
+      id: '1',
+      email: 'test@example.com',
+      setup_completed: true,
+    };
+
+    mockDispatch.mockReturnValue({
+      unwrap: vi.fn().mockResolvedValue({
+        authenticated: true,
+        user: mockUser,
+      }),
+    });
+
+    renderWithProviders(<AuthenticatingPage />);
+
+    await vi.runAllTimersAsync();
+
+    expect(window.location.href).toBe(invitationUrl);
+    expect(postLoginRedirectService.consume).not.toHaveBeenCalled();
   });
 
   it('handles authentication errors and redirects to login', async () => {

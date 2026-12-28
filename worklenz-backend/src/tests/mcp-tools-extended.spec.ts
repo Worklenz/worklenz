@@ -19,6 +19,10 @@ import { listProjectMembers } from "../mcp/tools/list-project-members";
 import { getMyNotifications } from "../mcp/tools/get-my-notifications";
 import { getMyTodos } from "../mcp/tools/get-my-todos";
 import { manageTodo } from "../mcp/tools/manage-todo";
+import { getProject } from "../mcp/tools/get-project";
+import { getProjectBudget } from "../mcp/tools/get-project-budget";
+import { PlanRequiredError } from "../mcp/tools/runner";
+import { ApiError } from "../mcp/api-client";
 import { IToolContext, ToolInputError } from "../mcp/tools/types";
 import { IMcpAuth } from "../mcp/types";
 
@@ -391,5 +395,81 @@ describe("create_project, update_phase, delete_task, delete_phase, and markdown 
       expect.objectContaining({ description: expect.stringContaining("<strong>Bold</strong>") })
     );
     expect(res.data).toMatchObject({ id: T1, status: "To Do", status_id: S1 });
+  });
+});
+
+describe("budget and plan_required gating on get_project and get_project_budget", () => {
+  const projectDetail = {
+    id: P1,
+    name: "Acme",
+    key: "ACM",
+    status: "Active",
+    client_name: null,
+    project_owner: "Sam",
+    category_name: null,
+    start_date: null,
+    end_date: null,
+    budget: 50000,
+    currency: "USD",
+    notes: null,
+    man_days: 10,
+    working_days: 10,
+    hours_per_day: 8,
+  };
+
+  it("omits budget and currency from get_project for Free and Pro tiers, includes them for Business", async () => {
+    for (const planTier of ["free", "pro"] as const) {
+      const api = {
+        get: jest.fn(async (path: string) =>
+          path.includes("/overview/") ? { done_task_count: "1", pending_task_count: "2" } : projectDetail
+        ),
+      };
+      const outcome = await getProject.run({ auth: { ...auth, planTier }, api } as unknown as IToolContext, { project_id: P1 });
+      expect(outcome.data).not.toHaveProperty("budget");
+      expect(outcome.data).not.toHaveProperty("currency");
+    }
+
+    const api = {
+      get: jest.fn(async (path: string) =>
+        path.includes("/overview/") ? { done_task_count: "1", pending_task_count: "2" } : projectDetail
+      ),
+    };
+    const outcome = await getProject.run({ auth: { ...auth, planTier: "business" }, api } as unknown as IToolContext, { project_id: P1 });
+    expect(outcome.data).toMatchObject({ budget: 50000, currency: "USD" });
+  });
+
+  it("throws PlanRequiredError from get_project_budget for Free/Pro tiers without calling the API", async () => {
+    for (const planTier of ["free", "pro"] as const) {
+      const api = { get: jest.fn() };
+      await expect(
+        getProjectBudget.run({ auth: { ...auth, planTier }, api } as unknown as IToolContext, { project_id: P1 })
+      ).rejects.toBeInstanceOf(PlanRequiredError);
+      expect(api.get).not.toHaveBeenCalled();
+    }
+  });
+
+  it("surfaces plan_required 403 from finance API while still falling back on permission 403", async () => {
+    const planDeniedApi = {
+      get: jest.fn(async (path: string) => {
+        if (path.includes("project-finance")) throw new ApiError(403, "This feature requires a Business plan");
+        return projectDetail;
+      }),
+    };
+    await expect(
+      getProjectBudget.run({ auth: { ...auth, planTier: "business" }, api: planDeniedApi } as unknown as IToolContext, { project_id: P1 })
+    ).rejects.toBeInstanceOf(PlanRequiredError);
+
+    const roleDeniedApi = {
+      get: jest.fn(async (path: string) => {
+        if (path.includes("project-finance")) throw new ApiError(403, "You do not have finance access.");
+        return projectDetail;
+      }),
+    };
+    const fallback = await getProjectBudget.run({ auth: { ...auth, planTier: "business" }, api: roleDeniedApi } as unknown as IToolContext, { project_id: P1 });
+    expect(fallback.data).toMatchObject({
+      project_id: P1,
+      budget: 50000,
+      finance_note: expect.any(String),
+    });
   });
 });

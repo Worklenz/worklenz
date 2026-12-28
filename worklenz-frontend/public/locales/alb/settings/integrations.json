@@ -99,10 +99,10 @@
     "checkingStatus": "Po kontrollohet statusi",
     "statusUnavailable": "Statusi nuk është i disponueshëm",
     "guestUnavailable": "Nuk ofrohet për mysafirët",
-    "planRequired": "Plani Business",
+    "planRequired": "I padisponueshëm në këtë plan",
     "connectionCount": "Lidhjet tuaja: {{total}}",
     "notConnected": "Nuk është lidhur",
-    "planRequiredDescription": "Lidhja e asistentëve AI kërkon planin Business.",
+    "planRequiredDescription": "MCP i hostuar nuk është i disponueshëm për këtë hapësirë pune ose vendosje. Qasja bazë përfshihet në planet cloud Free, Pro dhe Business.",
     "viewPlans": "Shiko planet",
     "manageConnections": "Menaxho lidhjet"
   },

@@ -124,10 +124,13 @@ describe("mcpBearerAuth", () => {
     expect(next).not.toHaveBeenCalled();
   });
 
+const FINANCE_URL = "/api/v1/project-finance/project/00000000-0000-0000-0000-000000000001/tasks";
+
   it("applies the plan of the connection's workspace, not of the active one", async () => {
     mockedDb.query.mockResolvedValueOnce(createQueryResult([connection({ team_id: "t-other" })]));
     mockedDeserializeInTeam.mockImplementation((_u, teamId, done) => done(null, { ...proLtdUser, team_id: teamId }));
-    const { res, next } = await run();
+    const { res, next } = await run({ url: FINANCE_URL });
+    expect(res.statusCode).toBe(403);
     expect(res.body.body.code).toBe("plan_required");
     expect(next).not.toHaveBeenCalled();
   });
@@ -149,35 +152,71 @@ describe("mcpBearerAuth", () => {
     );
   });
 
-  it("refuses Pro and lifetime-on-Pro accounts and exposes no user", async () => {
+  it("allows Free, Pro, and LTD accounts on core routes and attaches planTier", async () => {
     mockedDb.query.mockResolvedValue(createQueryResult([connection()]));
-    for (const user of [proLtdUser, { ...businessUser, plan_name: "Pro" }, { id: "u-1", team_id: "t-1", subscription_type: "FREE" }]) {
+    for (const [user, expectedTier] of [
+      [{ id: "u-1", team_id: "t-1", subscription_type: "FREE" }, "free"],
+      [{ ...businessUser, plan_name: "Pro" }, "pro"],
+      [proLtdUser, "pro"],
+    ] as const) {
       mockedDeserialize.mockImplementation((_u, done) => done(null, user));
       const { req, res, next } = await run();
-      expect(res.statusCode).toBe(403);
-      expect(res.body.body.code).toBe("plan_required");
-      expect(req.user).toEqual(expect.not.objectContaining({ subscription_type: "PADDLE" }));
-      expect(req.mcpAuth).toBeUndefined();
-      expect(next).not.toHaveBeenCalled();
+      expect(next).toHaveBeenCalledTimes(1);
+      expect(res.statusCode).toBe(200);
+      expect(req.mcpAuth?.planTier).toBe(expectedTier);
     }
   });
 
-  it("refuses an LTD workspace whose Business subscription was cancelled", async () => {
+  it("blocks Free, Pro, and LTD accounts on finance_module routes even when ENTITLEMENTS_ENFORCE is off", async () => {
+    const previous = process.env.ENTITLEMENTS_ENFORCE;
+    process.env.ENTITLEMENTS_ENFORCE = "off";
+    try {
+      mockedDb.query.mockResolvedValue(createQueryResult([connection()]));
+      for (const user of [proLtdUser, { ...businessUser, plan_name: "Pro" }, { id: "u-1", team_id: "t-1", subscription_type: "FREE" }]) {
+        mockedDeserialize.mockImplementation((_u, done) => done(null, user));
+        const { req, res, next } = await run({ url: FINANCE_URL });
+        expect(res.statusCode).toBe(403);
+        expect(res.body.body.code).toBe("plan_required");
+        expect(res.body.message).toBe("This feature requires a Business plan.");
+        expect(req.mcpAuth).toBeUndefined();
+        expect(next).not.toHaveBeenCalled();
+      }
+    } finally {
+      if (previous === undefined) delete process.env.ENTITLEMENTS_ENFORCE;
+      else process.env.ENTITLEMENTS_ENFORCE = previous;
+    }
+  });
+
+  it("refuses self-hosted deployments with a deployment-accurate message", async () => {
+    process.env.WORKLENZ_DEPLOYMENT_MODE = "self_hosted";
+    try {
+      mockedDb.query.mockResolvedValueOnce(createQueryResult([connection()]));
+      const { res, next } = await run();
+      expect(res.statusCode).toBe(403);
+      expect(res.body.body.code).toBe("plan_required");
+      expect(res.body.message).toBe("Hosted MCP is not available on this deployment.");
+      expect(next).not.toHaveBeenCalled();
+    } finally {
+      process.env.WORKLENZ_DEPLOYMENT_MODE = "cloud";
+    }
+  });
+
+  it("refuses finance_module for an LTD workspace whose Business subscription was cancelled", async () => {
     mockedDb.query.mockResolvedValue(createQueryResult([connection()]));
     mockedDeserialize.mockImplementation((_u, done) =>
       done(null, { ...proLtdUser, subscription_type: "PADDLE", subscription_status: "deleted", plan_name: "Business AppSumo Expansion (per seat, monthly)" }));
-    const { res } = await run();
+    const { res } = await run({ url: FINANCE_URL });
     expect(res.body.body.code).toBe("plan_required");
   });
 
-  it("authenticates a Business connection and attaches the user and connection", async () => {
+  it("authenticates a Business connection and attaches the user, connection, and planTier", async () => {
     mockedDb.query.mockResolvedValueOnce(createQueryResult([connection()])).mockResolvedValue(createQueryResult([]));
     const { req, res, next } = await run();
     expect(next).toHaveBeenCalledTimes(1);
     expect(res.statusCode).toBe(200);
     expect(req.user).toBe(businessUser);
     expect(req.mcpAuth).toEqual({
-      connectionId: "c-1", userId: "u-1", teamId: "t-1", organizationId: "o-1", scopes: ["read"], clientName: "Claude",
+      connectionId: "c-1", userId: "u-1", teamId: "t-1", organizationId: "o-1", scopes: ["read"], clientName: "Claude", planTier: "business",
     });
     expect(mockedDb.query).toHaveBeenCalledWith(expect.stringContaining("UPDATE mcp_connections"), ["c-1"]);
   });

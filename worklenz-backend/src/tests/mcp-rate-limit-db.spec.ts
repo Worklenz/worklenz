@@ -8,7 +8,8 @@ import { Pool } from "pg";
 import db from "../config/db";
 import { deserialize } from "../passport/deserialize";
 import mcpRouter from "../mcp/mcp-router";
-import { RATE_LIMITS } from "../mcp/config";
+import { DAILY_LIMITS_BY_TIER, RATE_LIMITS } from "../mcp/config";
+import { checkRateLimit } from "../mcp/rate-limit";
 import { mcpBearerAuth } from "../middlewares/mcp-bearer-auth";
 import { ACCESS_TOKEN_PREFIX } from "../mcp/tokens";
 import { createMockRequest, createMockResponse } from "./utils/express-mock";
@@ -259,6 +260,52 @@ integration("MCP rate limit under concurrent requests", () => {
 
       expect(await count("mcp_tool_calls")).toBe(0);
       expect(await count("mcp_rate_reservations")).toBe(10);
+    });
+  });
+});
+
+describe("tiered daily MCP rate limits", () => {
+  const mockClient = { query: jest.fn(), release: jest.fn() };
+  const setCount = (perDay: number) =>
+    mockClient.query.mockImplementation(async (sql: string) => ({
+      rows: sql.includes("INSERT INTO mcp_rate_reservations")
+        ? [{ id: "res-1" }]
+        : [{ per_minute: 0, writes_per_minute: 0, per_day: perDay, minute_retry: null, write_retry: null, day_retry: 120 }],
+    }));
+
+  beforeEach(() => {
+    jest.resetAllMocks();
+    (db.pool.connect as jest.Mock).mockResolvedValue(mockClient);
+    (db.query as jest.Mock).mockResolvedValue({ rows: [] });
+  });
+
+  it.each([
+    ["free", 200],
+    ["pro", 1000],
+    ["business", 2000],
+  ] as const)("enforces %s tier daily limit of %i calls", async (planTier, expectedLimit) => {
+    expect(DAILY_LIMITS_BY_TIER[planTier]).toBe(expectedLimit);
+    const auth = {
+      connectionId: id(1),
+      userId: id(2),
+      teamId: id(3),
+      organizationId: id(4),
+      scopes: ["read" as const],
+      clientName: "Claude",
+      planTier,
+    };
+
+    setCount(expectedLimit - 1);
+    const allowed = await checkRateLimit(auth, "read");
+    expect(allowed.allowed).toBe(true);
+    if (allowed.allowed) allowed.release();
+
+    setCount(expectedLimit);
+    const refused = await checkRateLimit(auth, "read");
+    expect(refused).toMatchObject({
+      allowed: false,
+      retryAfterSeconds: 120,
+      message: expect.stringContaining(String(expectedLimit)),
     });
   });
 });

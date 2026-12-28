@@ -11,7 +11,7 @@ import { IPassportSession } from "../../interfaces/passport-session";
 import { SocketEvents } from "../../socket.io/events";
 import { IO } from "../../shared/io";
 import { notifyProjectDateChanges } from "../../shared/project-date-notifications";
-import { getCurrentProjectsCount, getFreePlanSettings } from "../../shared/paddle-utils";
+import { getFreePlanSettings } from "../../shared/paddle-utils";
 import { isSelfHostedDeployment } from "../../shared/deployment-mode";
 import { ActivityLoggingService } from "../../services/activity-logging.service";
 import { canUseFeature } from "../../shared/entitlements/gates";
@@ -73,16 +73,6 @@ export default class ProjectsManageController extends WorklenzControllerBase {
     }
   })
   public static async create(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
-    if (!isSelfHostedDeployment() && req.user?.subscription_status === "free" && req.user?.owner_id) {
-      const limits = await getFreePlanSettings();
-      const projectsCount = await getCurrentProjectsCount(req.user.owner_id);
-      const projectsLimit = parseInt(limits.projects_limit);
-
-      if (parseInt(projectsCount) >= projectsLimit) {
-        return res.status(200).send(new ServerResponse(false, [], `Sorry, the free plan cannot have more than ${projectsLimit} projects.`));
-      }
-    }
-
     if ((req.body.phase_assignees_enabled === true || req.body.phase_assignees_enabled === "true") && !canUseFeature(req.user, "phase_assignee")) {
       return res.status(403).send(new ServerResponse(false, null, "Phase assignees require a Pro plan"));
     }
@@ -126,8 +116,43 @@ export default class ProjectsManageController extends WorklenzControllerBase {
     const keys = await this.getAllKeysByTeamId(req.user?.team_id as string);
     req.body.key = generateProjectKey(req.body.name, keys) || null;
 
-    const result = await db.query(q, [JSON.stringify(req.body)]);
-    const [data] = result.rows;
+    let data: { project?: { id?: string; project_type?: string } };
+    if (!isSelfHostedDeployment() && req.user?.subscription_status === "free" && req.user?.owner_id) {
+      const ownerId = req.user.owner_id;
+      const limits = await getFreePlanSettings();
+      const projectsLimit = parseInt(String(limits.projects_limit), 10);
+
+      const client = await db.pool.connect();
+      try {
+        await client.query("BEGIN");
+        await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`project-quota:${ownerId}`]);
+
+        const countRes = await client.query(
+          `SELECT COUNT(*) FROM projects
+           WHERE team_id IN (SELECT id FROM teams WHERE owner_id = $1)
+             AND COALESCE(archived_for_team, FALSE) = FALSE`,
+          [ownerId]
+        );
+        const projectsCount = parseInt(String(countRes.rows[0]?.count ?? 0), 10);
+
+        if (projectsCount >= projectsLimit) {
+          await client.query("ROLLBACK");
+          return res.status(200).send(new ServerResponse(false, [], `Sorry, the free plan cannot have more than ${projectsLimit} projects.`));
+        }
+
+        const result = await client.query(q, [JSON.stringify(req.body)]);
+        [data] = result.rows;
+        await client.query("COMMIT");
+      } catch (error) {
+        await client.query("ROLLBACK").catch(() => undefined);
+        throw error;
+      } finally {
+        client.release();
+      }
+    } else {
+      const result = await db.query(q, [JSON.stringify(req.body)]);
+      [data] = result.rows;
+    }
 
     // Log project creation after successful database operation
     if (data.project?.id) {

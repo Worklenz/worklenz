@@ -10,7 +10,7 @@
   "returnLabel": "After you approve, you'll be sent back to",
   "accessLabel": "Access level",
   "readOnlyTitle": "Read only",
-  "readOnlyDescription": "See the projects, tasks, comments, time logs, budgets, to-dos and notifications you have access to. Nothing can be changed.",
+  "readOnlyDescription": "See the projects, tasks, comments, to-dos, and notifications you have access to (plus time logs and budgets where included in your plan). Nothing can be changed.",
   "readWriteTitle": "Read and write",
   "readWriteDescription": "Everything in Read only. Also create projects; create, edit and delete tasks, phases and sprints; start and complete sprints; log time; add comments; and manage your to-dos.",
   "readOnlyFixed": "This app is asking for read-only access. It can see what you can see, but cannot change anything.",
@@ -23,8 +23,8 @@
   "openApp": "Open {{client}}",
   "guestTitle": "Guests can't connect AI assistants",
   "guestSubtitle": "Ask a workspace member to connect it for you.",
-  "planTitle": "Connecting an AI assistant needs the Business plan",
-  "planSubtitle": "With Business, your AI assistant can help prepare client updates, chase missing timesheets and check project budgets using your Worklenz data. Ask a workspace owner or administrator about upgrading.",
+  "planTitle": "Connecting an AI assistant isn't available for this workspace",
+  "planSubtitle": "Core Hosted MCP is available on Free, Pro, and Business cloud plans (with tiered daily call limits), while project budget tools require Business. Ask a workspace owner or administrator for help with your plan or deployment.",
   "viewBilling": "View billing options",
   "writeWarning": "This lets the assistant permanently delete tasks, phases and sprints."
 }

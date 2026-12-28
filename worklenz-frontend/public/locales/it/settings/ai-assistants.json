@@ -10,8 +10,12 @@
     "copyFailed": "Impossibile copiare. Copia manualmente."
   },
   "planAlert": {
-    "title": "Piano Business richiesto",
-    "description": "La connessione di assistenti AI tramite MCP ospitato richiede un piano Business. Le connessioni esistenti elencate qui sotto possono comunque essere esaminate o revocate."
+    "title": "Assistenti AI non disponibili",
+    "description": "MCP ospitato non è disponibile per questo spazio di lavoro o distribuzione. L'accesso MCP di base è incluso nei piani cloud Free, Pro e Business. Le connessioni esistenti elencate qui sotto possono comunque essere esaminate o revocate."
+  },
+  "planLimits": {
+    "summary": "Incluso nei piani cloud Free, Pro e Business. Limiti giornalieri di chiamate: Free 200/giorno, Pro 1.000/giorno, Business 2.000/giorno.",
+    "budgetNote": "I dettagli di budget e finanza del progetto richiedono il piano Business."
   },
   "guestAlert": {
     "title": "Non disponibile per account ospite",

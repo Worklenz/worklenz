@@ -10,7 +10,7 @@
   "returnLabel": "Après approbation, vous serez redirigé vers",
   "accessLabel": "Niveau d'accès",
   "readOnlyTitle": "Lecture seule",
-  "readOnlyDescription": "Voir les projets, tâches, commentaires, saisies de temps, budgets, choses à faire et notifications auxquels vous avez accès. Rien ne peut être modifié.",
+  "readOnlyDescription": "Voir les projets, tâches, commentaires, choses à faire et notifications auxquels vous avez accès (ainsi que les saisies de temps et budgets s'ils sont inclus dans votre forfait). Rien ne peut être modifié.",
   "readWriteTitle": "Lecture et écriture",
   "readWriteDescription": "Tout ce qui est en Lecture seule. Également créer des projets ; créer, modifier et supprimer des tâches, phases et sprints ; démarrer et terminer des sprints ; saisir du temps ; ajouter des commentaires ; et gérer vos choses à faire.",
   "readOnlyFixed": "Cette application demande un accès en lecture seule. Elle peut voir ce que vous voyez, mais ne peut rien modifier.",
@@ -23,8 +23,8 @@
   "openApp": "Ouvrir {{client}}",
   "guestTitle": "Les invités ne peuvent pas connecter d'assistants IA",
   "guestSubtitle": "Demandez à un membre de l'espace de travail de le connecter pour vous.",
-  "planTitle": "La connexion d'un assistant IA nécessite le forfait Business",
-  "planSubtitle": "Avec Business, votre assistant IA peut préparer des points d'avancement, relancer les feuilles de temps manquantes et vérifier les budgets de vos projets Worklenz. Demandez une mise à niveau à un propriétaire ou administrateur.",
+  "planTitle": "La connexion d'un assistant IA n'est pas disponible pour cet espace de travail",
+  "planSubtitle": "L'accès de base à MCP hébergé est disponible dans les forfaits cloud Free, Pro et Business (avec des limites quotidiennes d'appels selon le forfait), tandis que les outils de budget de projet nécessitent Business. Demandez de l'aide à un propriétaire ou administrateur au sujet de votre forfait ou déploiement.",
   "viewBilling": "Voir les options de facturation",
   "writeWarning": "L'assistant pourra supprimer définitivement des tâches, des phases et des sprints."
 }

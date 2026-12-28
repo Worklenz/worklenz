@@ -79,10 +79,10 @@
     "checkingStatus": "Checking status",
     "statusUnavailable": "Status unavailable",
     "guestUnavailable": "Not available to guests",
-    "planRequired": "Business plan",
+    "planRequired": "Unavailable on this plan",
     "connectionCount": "Your connections: {{total}}",
     "notConnected": "Not connected",
-    "planRequiredDescription": "Connecting AI assistants requires a Business plan.",
+    "planRequiredDescription": "Hosted MCP is not available for this workspace or deployment. Core access is included on Free, Pro, and Business cloud plans.",
     "viewPlans": "View plans",
     "manageConnections": "Manage connections"
   },

@@ -5,6 +5,16 @@ import { runWithIdempotency } from "../idempotency";
 import { log_error } from "../../shared/utils";
 import { IToolContext, IToolDefinition, IToolOutcome, ToolInputError } from "./types";
 
+/** Thrown when a tool or underlying endpoint requires a higher plan tier. */
+export class PlanRequiredError extends Error {
+  constructor(message = "This feature requires a Business plan.") {
+    super(message);
+    this.name = "PlanRequiredError";
+  }
+}
+
+const PLAN_REQUIRED_MESSAGE_RE = /business plan|requires a \w+ plan|plan_required/i;
+
 const textResult = (text: string, isError = false): CallToolResult => ({
   content: [{ type: "text", text }],
   ...(isError ? { isError: true } : {}),
@@ -12,10 +22,15 @@ const textResult = (text: string, isError = false): CallToolResult => ({
 
 const describeFailure = (error: unknown): { message: string; code: string } => {
   if (error instanceof ToolInputError) return { message: error.message, code: "invalid_input" };
+  if (error instanceof PlanRequiredError) return { message: error.message.slice(0, 300), code: "plan_required" };
   if (error instanceof ApiError) {
     switch (error.status) {
       case 401: return { message: "Your Worklenz connection is no longer valid. Reconnect it from your AI client.", code: "unauthorized" };
-      case 403: return { message: "You don't have permission to do that in Worklenz.", code: "forbidden" };
+      case 403:
+        if (PLAN_REQUIRED_MESSAGE_RE.test(error.message)) {
+          return { message: error.message.slice(0, 300), code: "plan_required" };
+        }
+        return { message: "You don't have permission to do that in Worklenz.", code: "forbidden" };
       case 404: return { message: "Not found, or you don't have access.", code: "not_found" };
       case 429: return { message: "Worklenz is busy. Try again in a moment.", code: "busy" };
       case 502:
@@ -67,7 +82,7 @@ export const runTool = async (tool: IToolDefinition, ctx: IToolContext, args: un
     return textResult(JSON.stringify(outcome.data));
   } catch (error) {
     const failure = describeFailure(error);
-    await record(failure.code === "forbidden" ? "denied" : "error", failure.code);
+    await record(failure.code === "forbidden" || failure.code === "plan_required" ? "denied" : "error", failure.code);
     return textResult(failure.message, true);
   }
 };

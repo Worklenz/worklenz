@@ -193,7 +193,7 @@ describe('IntegrationsSettings', () => {
     const user = userEvent.setup();
     mockMcp({ can_use_mcp: false });
     render(<IntegrationsSettings />);
-    expect(await within(list()).findByText('Business plan')).toBeInTheDocument();
+    expect(await within(list()).findByText('Unavailable on this plan')).toBeInTheDocument();
     await openEntry(user, 'AI Assistants (MCP)');
     await user.click(screen.getByRole('button', { name: 'View plans' }));
     expect(navigate).toHaveBeenLastCalledWith('/worklenz/admin-center/billing');

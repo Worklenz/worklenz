@@ -10,8 +10,12 @@
     "copyFailed": "复制失败，请手动复制。"
   },
   "planAlert": {
-    "title": "需要 Business 方案",
-    "description": "通过托管 MCP 连接 AI 助手需要 Business 方案。下面列出的现有连接仍可查看或撤销。"
+    "title": "AI 助手不可用",
+    "description": "此工作区或部署不支持托管 MCP。核心 MCP 访问已包含在 Free、Pro 和 Business 云端方案中。下面列出的现有连接仍可查看或撤销。"
+  },
+  "planLimits": {
+    "summary": "包含在 Free、Pro 和 Business 云端方案中。每日调用上限：Free 200 次/天，Pro 1,000 次/天，Business 2,000 次/天。",
+    "budgetNote": "项目预算和财务详情需要 Business 方案。"
   },
   "guestAlert": {
     "title": "访客账户不可用",

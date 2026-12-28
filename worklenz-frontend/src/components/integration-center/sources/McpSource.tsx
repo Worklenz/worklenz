@@ -77,7 +77,9 @@ export function McpSource() {
             ? {
                 ...base,
                 status: 'locked',
-                planLabel: t('aiAssistants.planRequired', { defaultValue: 'Business plan' }),
+                planLabel: t('aiAssistants.planRequired', {
+                  defaultValue: 'Unavailable on this plan',
+                }),
               }
             : connectionCount > 0
               ? {
@@ -112,7 +114,8 @@ export function McpSource() {
           <>
             <Typography.Text type="secondary">
               {t('aiAssistants.planRequiredDescription', {
-                defaultValue: 'Connecting AI assistants requires a Business plan.',
+                defaultValue:
+                  'Hosted MCP is not available for this workspace or deployment. Core access is included on Free, Pro, and Business cloud plans.',
               })}
             </Typography.Text>
             <Flex gap={8} wrap="wrap">

@@ -9,7 +9,7 @@ import { recordToolCall } from "../mcp/audit";
 import { ApiError, createApiClient } from "../mcp/api-client";
 import { MCP_LOOPBACK_HEADER, getInternalApiUrl, getLoopbackSecret, isMcpLoopbackRequest } from "../mcp/config";
 import { checkRateLimit } from "../mcp/rate-limit";
-import { runTool } from "../mcp/tools/runner";
+import { PlanRequiredError, runTool } from "../mcp/tools/runner";
 import { listProjects } from "../mcp/tools/list-projects";
 import { IToolContext, IToolDefinition, ToolInputError } from "../mcp/tools/types";
 import { TOOLS, TOOL_SCOPES } from "../mcp/tools";
@@ -210,7 +210,9 @@ describe("runTool", () => {
 
   it.each([
     [new ToolInputError("Bad cursor."), "Bad cursor.", "invalid_input", "error"],
+    [new PlanRequiredError("Project budgets require a Business plan."), "Project budgets require a Business plan.", "plan_required", "denied"],
     [new ApiError(404, "x"), "Not found, or you don't have access.", "not_found", "error"],
+    [new ApiError(403, "This feature requires a Business plan"), "This feature requires a Business plan", "plan_required", "denied"],
     [new ApiError(403, "secret detail"), "You don't have permission to do that in Worklenz.", "forbidden", "denied"],
     [new ApiError(401, "x"), "Your Worklenz connection is no longer valid. Reconnect it from your AI client.", "unauthorized", "error"],
     [new ApiError(504, "x"), "Worklenz could not be reached right now. Try again in a moment.", "unavailable", "error"],
@@ -360,6 +362,9 @@ describe("tool registry and allowlist", () => {
     ]) {
       expect(findMcpRoute(method, url)?.scope).toBe("read");
     }
+    expect(findMcpRoute("GET", "/api/v1/project-finance/project/00000000-0000-0000-0000-000000000001/tasks")?.feature).toBe("finance_module");
+    expect(findMcpRoute("GET", "/api/v1/task-phases?id=00000000-0000-0000-0000-000000000001")?.feature).toBeUndefined();
+    expect(findMcpRoute("GET", "/api/v1/task-time-log/my-summary")?.feature).toBeUndefined();
     // Write routes
     for (const [method, url] of [
       ["POST", "/api/v1/projects"],

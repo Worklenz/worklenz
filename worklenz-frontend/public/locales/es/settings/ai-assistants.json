@@ -10,8 +10,12 @@
     "copyFailed": "No se pudo copiar. Cópialo manualmente."
   },
   "planAlert": {
-    "title": "Se requiere el plan Business",
-    "description": "Conectar asistentes de IA mediante MCP alojado requiere un plan Business. Las conexiones existentes que aparecen abajo aún se pueden revisar o revocar."
+    "title": "Asistentes de IA no disponibles",
+    "description": "MCP alojado no está disponible para este espacio de trabajo o implementación. El acceso básico a MCP está incluido en los planes en la nube Free, Pro y Business. Las conexiones existentes que aparecen abajo aún se pueden revisar o revocar."
+  },
+  "planLimits": {
+    "summary": "Incluido en los planes en la nube Free, Pro y Business. Límites diarios de llamadas: Free 200/día, Pro 1.000/día, Business 2.000/día.",
+    "budgetNote": "Los detalles de presupuesto y finanzas del proyecto requieren el plan Business."
   },
   "guestAlert": {
     "title": "No disponible para cuentas de invitado",
