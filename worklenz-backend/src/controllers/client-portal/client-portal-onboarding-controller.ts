@@ -18,7 +18,6 @@ import {
   addContactToCompany,
   commitImport,
   createCompanyWithFirstContact,
-  postWelcomeMessage,
   validateImport,
 } from "../../services/client-onboarding-service";
 import { badRequest, handleContactError, unauthenticated } from "./client-contacts-http";
@@ -107,8 +106,8 @@ function parseProjectAccess(value: unknown): ProjectAccessInput[] | null {
 export default class ClientPortalOnboardingController {
   /**
    * POST /portal/clients/onboard
-   * Creates the company and its first contact (the POC) in one transaction. Inviting and the
-   * welcome message happen afterwards and never undo the record.
+   * Creates the company and its first contact (the POC) in one transaction. Inviting
+   * happens afterwards and never undoes the record. `welcome_message` is ignored.
    */
   static async onboard(req: IWorkLenzRequest, res: IWorkLenzResponse) {
     try {
@@ -141,11 +140,6 @@ export default class ClientPortalOnboardingController {
         invitedBy: userId,
       });
 
-      const welcomeText = optionalText(body.welcome_message);
-      const welcomePosted = welcomeText
-        ? await postWelcomeMessage({ teamId, clientId: created.client.id, userId, text: welcomeText })
-        : false;
-
       return res.status(201).json(
         new ServerResponse(
           true,
@@ -153,7 +147,8 @@ export default class ClientPortalOnboardingController {
             client: created.client,
             user: await loadContactView(teamId, created.contact.id),
             invite,
-            welcome_message_posted: welcomePosted,
+            // Kept for older callers. The old client chat it was saved to can't be opened by clients.
+            welcome_message_posted: false,
           },
           "Client added"
         )

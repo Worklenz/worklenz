@@ -16,7 +16,7 @@ import ConversationList from './components/ConversationList';
 import InboxThreadPanel from './components/InboxThreadPanel';
 import PinnedMessagesPanel from './components/PinnedMessagesPanel';
 import NewChatModal, { NewChatMode } from './components/NewChatModal';
-import ClientPortalNewChatModal from '@/components/client-portal/NewChatModal';
+import { MessageClientModal } from '@/pages/client-portal/discussions/MessageClientModal';
 
 export type { InboxCategory, InboxConversation } from './hooks/useInboxConversations';
 
@@ -38,7 +38,9 @@ const HomeInboxView: React.FC = () => {
   const [activeTab, setActiveTab] = useState<InboxTab>('all');
   const [newChatOpen, setNewChatOpen] = useState(false);
   const [pinnedPanelOpen, setPinnedPanelOpen] = useState(false);
-  const [startChatClient, setStartChatClient] = useState<{ id: string; name: string } | null>(null);
+  const [messageClientId, setMessageClientId] = useState<string | null>(null);
+  // Client messages are sent as Client Portal discussions, which are for owners and admins.
+  const canMessageClients = hasBusinessAccess && authService.isOwnerOrAdmin();
 
   const border = themeWiseColor('#e8e8e8', '#303030', themeMode);
 
@@ -53,7 +55,6 @@ const HomeInboxView: React.FC = () => {
   const {
     projectConversations,
     clientConversations,
-    allClientConversations,
     allConversations,
     projectBadge,
     clientBadge,
@@ -63,10 +64,8 @@ const HomeInboxView: React.FC = () => {
     pinnedIds,
     togglePin,
     selectedId,
-    setSelectedId,
     selectConversation,
     openProjectConversation,
-    refetchClients,
   } = useInboxConversations();
 
   // Client chat is a Business-plan feature — keep it out of every list (not
@@ -90,7 +89,7 @@ const HomeInboxView: React.FC = () => {
 
   // "New chat" browses whichever list matches the active tab; "All" defaults
   // to projects (its prior behavior) since it isn't a client-specific view.
-  const newChatMode: NewChatMode = activeTab === 'clients' && hasBusinessAccess ? 'client' : 'project';
+  const newChatMode: NewChatMode = activeTab === 'clients' && canMessageClients ? 'client' : 'project';
 
   useEffect(() => {
     if (isClientsTabLocked && isAppSumoUser) {
@@ -112,28 +111,9 @@ const HomeInboxView: React.FC = () => {
     if (!isDesktop) setMobileShowDetail(true);
   };
 
-  const handleSelectClientConversation = (conversation: InboxConversation) => {
+  const handleStartClientDiscussion = (client: { id: string }) => {
     setNewChatOpen(false);
-    setActiveTab('clients');
-    selectConversation(conversation);
-    if (!isDesktop) setMobileShowDetail(true);
-  };
-
-  const handleStartClientChat = (client: { id: string; name: string }) => {
-    setNewChatOpen(false);
-    setStartChatClient(client);
-  };
-
-  const handleClientChatCreated = async (chatId: string) => {
-    setStartChatClient(null);
-    setActiveTab('clients');
-    // Wait for the new chat to actually land in the list before selecting it
-    // — invalidateTags alone only schedules a refetch, so selecting/showing
-    // the detail pane immediately after it can briefly show the wrong (or no)
-    // conversation while the fetch is still in flight.
-    await refetchClients();
-    setSelectedId(chatId);
-    if (!isDesktop) setMobileShowDetail(true);
+    setMessageClientId(client.id);
   };
 
   const tabs: { key: InboxTab; label: string; badge: number }[] = [
@@ -295,7 +275,11 @@ const HomeInboxView: React.FC = () => {
                   if (!isDesktop) setMobileShowDetail(true);
                 }}
                 onTogglePin={togglePin}
-                onNewChat={() => setNewChatOpen(true)}
+                onNewChat={
+                  activeTab === 'clients' && !canMessageClients
+                    ? undefined
+                    : () => setNewChatOpen(true)
+                }
               />
             )}
           </div>
@@ -363,19 +347,15 @@ const HomeInboxView: React.FC = () => {
         open={newChatOpen}
         mode={newChatMode}
         existingConversationIds={projectConversations.map(c => c.id)}
-        clientConversations={allClientConversations}
         onSelectProject={handleNewChatSelectProject}
-        onSelectClientConversation={handleSelectClientConversation}
-        onStartClientChat={handleStartClientChat}
+        onStartClientDiscussion={handleStartClientDiscussion}
         onClose={() => setNewChatOpen(false)}
       />
 
-      {startChatClient && (
-        <ClientPortalNewChatModal
-          open={!!startChatClient}
-          clientId={startChatClient.id}
-          onClose={() => setStartChatClient(null)}
-          onSuccess={handleClientChatCreated}
+      {messageClientId && (
+        <MessageClientModal
+          target={{ organizationId: messageClientId }}
+          onClose={() => setMessageClientId(null)}
         />
       )}
     </div>

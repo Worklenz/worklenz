@@ -504,7 +504,7 @@ export async function ensureThread(
   }
 
   const existing = await tx.query(
-    `SELECT id FROM client_portal_threads
+    `SELECT id, client_id FROM client_portal_threads
       WHERE project_id = $1 AND context_type = $2
         AND context_task_id IS NOT DISTINCT FROM $3
         AND context_file_id IS NOT DISTINCT FROM $4
@@ -513,7 +513,13 @@ export async function ensureThread(
       LIMIT 1`,
     [projectId, context.type, taskId, fileId, approvalId, changeRequestId]
   );
-  if (existing.rows.length > 0) return existing.rows[0].id as string;
+  if (existing.rows.length > 0) {
+    // The project moved to another client after this discussion started, so only the first client can read it.
+    if (existing.rows[0].client_id !== clientId) {
+      throw conflict("This discussion belongs to the project's previous client", "THREAD_OF_OTHER_CLIENT");
+    }
+    return existing.rows[0].id as string;
+  }
 
   const created = await tx.query(
     `INSERT INTO client_portal_threads
@@ -873,6 +879,8 @@ export async function postStaffMessage(input: {
 
 export interface StartThreadInput {
   project_id?: string;
+  /** The client this is meant for. Refused when the project belongs to another client by now. */
+  organization_id?: string;
   context?: { type?: string; ref_id?: string | null };
   message?: string;
   /** Narrows who is notified of the first message. Omitted or empty notifies everyone on the project. */
@@ -893,6 +901,9 @@ export async function startThread(input: {
 
   const project = await getProjectRef(db, teamId, body.project_id);
   if (!project.clientId) throw badRequest("This project is not linked to a client", "PROJECT_HAS_NO_CLIENT");
+  if (body.organization_id && String(body.organization_id).toLowerCase() !== project.clientId) {
+    throw conflict("This project now belongs to another client. Choose the project again.", "PROJECT_CLIENT_CHANGED");
+  }
   const portal = await db.query(`SELECT portal_enabled FROM project_client_settings WHERE project_id = $1`, [project.id]);
   if (portal.rows[0]?.portal_enabled !== true) {
     throw badRequest("Only a project with the Client Portal on can have a discussion", "PORTAL_OFF");
