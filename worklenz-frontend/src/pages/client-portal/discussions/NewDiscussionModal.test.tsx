@@ -61,8 +61,8 @@ vi.mock('@/api/client-portal/portal-projects-api', () => ({
 vi.mock('@/api/projects/project-files.api.service', () => ({ default: { uploadDirect: state.upload } }));
 
 vi.mock('@/api/client-portal/portal-workflow-api', () => ({
-  useGetDiscussionTargetsQuery: (search: string | undefined, options?: { skip?: boolean }) => {
-    state.targetsQuery(search, options);
+  useGetDiscussionTargetsQuery: (params: { search?: string; client_id?: string }, options?: { skip?: boolean }) => {
+    state.targetsQuery(params, options);
     return {
       data: options?.skip ? undefined : { body: { clients: state.targets } },
       isLoading: false,
@@ -220,7 +220,7 @@ describe('NewDiscussionModal: opened from a client or client user', () => {
       restrictToProjectIds: ['p-2'],
     });
 
-    expect(state.targetsQuery).toHaveBeenCalledWith(undefined, { skip: false });
+    expect(state.targetsQuery).toHaveBeenCalledWith({ client_id: 'org-1' }, { skip: false });
     // One eligible project needs no choice: it is selected already.
     expect(screen.getByText('Brand refresh')).toBeInTheDocument();
     expect(screen.queryByText('Website redesign')).not.toBeInTheDocument();

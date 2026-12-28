@@ -90,7 +90,7 @@ const ChatBox = ({ openedChat, onBack, subtitle, onDiscussionCreated }: ChatBoxP
     return null;
   }, [openedChat.id, openedChat.clientId]);
 
-  const { data: targetsData } = useGetDiscussionTargetsQuery({ client_id: clientId }, {
+  const { data: targetsData } = useGetDiscussionTargetsQuery({ client_id: clientId ?? undefined }, {
     skip: !clientId || isOwnerOrAdmin,
   });
 
