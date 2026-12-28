@@ -99,7 +99,7 @@ integration("timesheet S4 member APIs (database)", () => {
       CREATE TABLE projects (id UUID PRIMARY KEY DEFAULT uuid_generate_v4(), name TEXT, color_code TEXT, team_id UUID);
       CREATE TABLE tasks (id UUID PRIMARY KEY DEFAULT uuid_generate_v4(), name TEXT, billable BOOLEAN DEFAULT TRUE, project_id UUID, parent_task_id UUID);
       CREATE TABLE task_work_log (id UUID PRIMARY KEY DEFAULT uuid_generate_v4(), time_spent NUMERIC NOT NULL DEFAULT 0,
-        task_id UUID NOT NULL, user_id UUID NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP);
+        task_id UUID NOT NULL, user_id UUID NOT NULL, description TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP);
       CREATE TABLE task_timers (task_id UUID NOT NULL, user_id UUID NOT NULL, start_time TIMESTAMPTZ NOT NULL, PRIMARY KEY (task_id, user_id));
       CREATE TABLE member_time_off (id UUID PRIMARY KEY DEFAULT uuid_generate_v4(), team_member_id UUID NOT NULL,
         start_date TIMESTAMPTZ NOT NULL, end_date TIMESTAMPTZ NOT NULL, is_full_day BOOLEAN DEFAULT TRUE, hours_off NUMERIC(4,2),
@@ -215,6 +215,33 @@ integration("timesheet S4 member APIs (database)", () => {
         }),
       ]);
       expect(result.showTeamLabel).toBe(false);
+    });
+
+    it("lists the person's own entries on each row, dated in the member's timezone", async () => {
+      const zone = await id("INSERT INTO timezones (name) VALUES ('Asia/Colombo') RETURNING id");
+      await pool.query("UPDATE users SET timezone_id = $1 WHERE id = $2", [zone, memberId]);
+      try {
+        const week = weekAt(-1);
+        const insert = (user: string, createdAt: string, seconds: number, description: string | null) =>
+          id("INSERT INTO task_work_log (task_id, user_id, time_spent, created_at, description) VALUES ($1, $2, $3, $4, $5) RETURNING id", [
+            taskId, user, seconds, createdAt, description,
+          ]);
+        // 20:00 UTC on Monday is 01:30 on Tuesday in Colombo.
+        const late = await insert(memberId, `${week}T20:00:00Z`, H, "Late");
+        const morning = await insert(memberId, `${week}T03:30:00Z`, 2 * H, null);
+        await insert(leadId, `${week}T03:30:00Z`, H, "Not mine");
+
+        const result = await getMyWeek(sessionFor(memberId), week);
+        const tuesday = addDays(week, 1);
+        expect(result.grid).toHaveLength(1);
+        expect(result.grid[0].logs).toEqual([
+          { id: morning, date: week, start: `${week}T09:00:00+05:30`, end: `${week}T11:00:00+05:30`, seconds: 2 * H, description: null },
+          { id: late, date: tuesday, start: `${tuesday}T01:30:00+05:30`, end: `${tuesday}T02:30:00+05:30`, seconds: H, description: "Late" },
+        ]);
+        expect(result.grid[0]).toMatchObject({ seconds: { [week]: 2 * H, [tuesday]: H }, entries: { [week]: 1, [tuesday]: 1 }, totalSeconds: 3 * H });
+      } finally {
+        await pool.query("UPDATE users SET timezone_id = NULL WHERE id = $1", [memberId]);
+      }
     });
 
     it("snaps any day to its week; an empty week still returns a verdict (NOTHING_LOGGED)", async () => {

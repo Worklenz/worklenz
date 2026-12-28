@@ -72,18 +72,29 @@ const ROW_SQL = `
    WHERE ts.id = $1`;
 
 const GRID_SQL = `
-  SELECT twl.task_id, t.name AS task_name, t.billable, p.id AS project_id, p.name AS project_name,
+  SELECT twl.id, twl.task_id, t.name AS task_name, t.billable, p.id AS project_id, p.name AS project_name,
          p.color_code AS project_color, tm.id AS team_id, tm.name AS team_name,
          (twl.created_at AT TIME ZONE $5)::date::text AS day,
-         SUM(twl.time_spent)::int AS seconds, COUNT(*)::int AS entries
+         twl.created_at, twl.time_spent::int AS seconds, twl.description
     FROM task_work_log twl
     JOIN tasks t ON t.id = twl.task_id
     JOIN projects p ON p.id = t.project_id
     JOIN teams tm ON tm.id = p.team_id
    WHERE twl.user_id = $1 AND tm.organization_id = $2
      AND twl.created_at >= $3 AND twl.created_at < $4
-   GROUP BY twl.task_id, t.name, t.billable, p.id, p.name, p.color_code, tm.id, tm.name, day
-   ORDER BY p.name, t.name, day`;
+   ORDER BY p.name, t.name, twl.task_id, twl.created_at, twl.id`;
+
+/** One of the person's own time entries. */
+export interface GridLog {
+  id: string;
+  /** The day it counts on (YYYY-MM-DD, member's timezone). */
+  date: string;
+  /** ISO 8601 with the member's UTC offset. */
+  start: string;
+  end: string;
+  seconds: number;
+  description: string | null;
+}
 
 export interface GridRow {
   taskId: string;
@@ -99,6 +110,8 @@ export interface GridRow {
   seconds: Record<string, number>;
   /** Number of log entries per day. A day with several entries cannot be saved from one cell (S4b). */
   entries: Record<string, number>;
+  /** The entries behind those numbers, oldest first. */
+  logs: GridLog[];
   totalSeconds: number;
 }
 
@@ -120,13 +133,25 @@ async function loadGrid(client: Queryable, ctx: WeekRequestContext, periodStart:
         teamName: row.team_name as string,
         seconds: {},
         entries: {},
+        logs: [],
         totalSeconds: 0,
       };
       byTask.set(taskId, grid);
     }
-    grid.seconds[row.day as string] = Number(row.seconds);
-    grid.entries[row.day as string] = Number(row.entries);
-    grid.totalSeconds += Number(row.seconds);
+    const day = row.day as string;
+    const seconds = Number(row.seconds);
+    const start = moment(row.created_at as string | Date).tz(timezone);
+    grid.seconds[day] = (grid.seconds[day] ?? 0) + seconds;
+    grid.entries[day] = (grid.entries[day] ?? 0) + 1;
+    grid.totalSeconds += seconds;
+    grid.logs.push({
+      id: row.id as string,
+      date: day,
+      start: start.format(),
+      end: start.clone().add(seconds, "seconds").format(),
+      seconds,
+      description: (row.description as string | null) ?? null,
+    });
   }
   const rows = Array.from(byTask.values());
   if (new Set(rows.map(r => r.teamId)).size <= 1) for (const row of rows) row.teamName = null;

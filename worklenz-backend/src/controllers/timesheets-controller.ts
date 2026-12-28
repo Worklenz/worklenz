@@ -5,6 +5,7 @@ import { ServerResponse } from "../models/server-response";
 import TaskWorklogController from "./task-work-log-controller";
 import { saveCells } from "../services/timesheets/cells.service";
 import { getCapabilities } from "../services/timesheets/capabilities.service";
+import { createEntry, deleteEntry, EntryOutcome, updateEntry } from "../services/timesheets/entries.service";
 import { getMyWeek } from "../services/timesheets/my-week.service";
 import { recallWeek, submitWeek } from "../services/timesheets/submit.service";
 import { TimesheetApiError } from "../services/timesheets/timesheet-errors";
@@ -24,6 +25,18 @@ async function respond<T>(res: IWorkLenzResponse, run: () => Promise<T>): Promis
 const parseVersion = (value: unknown): number | undefined | null => {
   if (value === undefined || value === null) return undefined;
   return Number.isInteger(value) && (value as number) > 0 ? (value as number) : null;
+};
+
+/** Notify each task's own team after the commit, as the task-drawer routes do. */
+async function notify(changed: EntryOutcome["changed"]): Promise<void> {
+  for (const { teamId, taskId } of changed) {
+    await TaskWorklogController.emitTaskTimeLogUpdated(teamId, taskId);
+  }
+}
+
+const entryReply = async (outcome: EntryOutcome): Promise<{ ids: string[] }> => {
+  await notify(outcome.changed);
+  return { ids: outcome.ids };
 };
 
 export default class TimesheetsController {
@@ -48,12 +61,21 @@ export default class TimesheetsController {
   public static async saveCells(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
     return respond(res, async () => {
       const outcome = await saveCells(req.user as IPassportSession, req.params.week, req.body?.cells);
-      // Notify each task's own team after the commit, as the task-drawer routes do.
-      for (const { teamId, taskId } of outcome.changed) {
-        await TaskWorklogController.emitTaskTimeLogUpdated(teamId, taskId);
-      }
+      await notify(outcome.changed);
       return { weekStart: outcome.weekStart, results: outcome.results, allSaved: outcome.results.every(r => r.ok) };
     });
+  }
+
+  public static async createEntry(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
+    return respond(res, async () => entryReply(await createEntry(req.user as IPassportSession, req.body ?? {})));
+  }
+
+  public static async updateEntry(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
+    return respond(res, async () => entryReply(await updateEntry(req.user as IPassportSession, req.params.id, req.body ?? {})));
+  }
+
+  public static async deleteEntry(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
+    return respond(res, async () => entryReply(await deleteEntry(req.user as IPassportSession, req.params.id)));
   }
 
   public static async recall(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {

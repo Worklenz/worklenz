@@ -51,13 +51,16 @@ describe("router wiring", () => {
     .filter(layer => layer.route)
     .map(layer => ({ path: layer.route!.path, method: Object.keys(layer.route!.methods)[0], handlers: layer.route!.stack.length }));
 
-  it("exposes the five endpoints; only submit and recall carry the Business gate", () => {
+  it("exposes the eight endpoints; only submit and recall carry the Business gate", () => {
     expect(routes).toEqual([
       { path: "/me/capabilities", method: "get", handlers: 1 },
       { path: "/my", method: "get", handlers: 1 },
       { path: "/my/:week/submit", method: "post", handlers: 2 },
       { path: "/my/:week/recall", method: "post", handlers: 2 },
       { path: "/my/:week/cells", method: "put", handlers: 1 },
+      { path: "/my/entries", method: "post", handlers: 1 },
+      { path: "/my/entries/:id", method: "patch", handlers: 1 },
+      { path: "/my/entries/:id", method: "delete", handlers: 1 },
     ]);
   });
 });
