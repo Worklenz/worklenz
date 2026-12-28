@@ -12,6 +12,8 @@ export interface WeekServiceDeps {
   db?: Queryable;
   /** Environment, for TIMESHEET_DEFAULT_TZ. Defaults to process.env. */
   env?: Record<string, string | undefined>;
+  /** False reads a week without creating its row (the approver views). Defaults to true. */
+  createRow?: boolean;
 }
 
 const LEAVE_PADDING_DAYS = 1;
@@ -96,7 +98,7 @@ export async function getOrCreateTimesheet(
 
 /**
  * The week that contains `day` (any YYYY-MM-DD), for one person in one organization.
- * Creates the timesheets row lazily. Returns `hasTimesheet: false` when approvals are off for the
+ * Creates the timesheets row lazily (unless deps.createRow is false). Returns `hasTimesheet: false` when approvals are off for the
  * org, or the person is exempt or a guest everywhere.
  */
 export async function getUserWeekHours(
@@ -203,9 +205,10 @@ export async function getUserWeekHours(
   // Weeks that ended before approvals were enabled count as approved. The week containing the
   // enable date is the first timesheet week, so it is not skipped.
   const preApprovals = settings.approvalsEnabledAt !== null && bounds.periodEnd.getTime() <= settings.approvalsEnabledAt.getTime();
-  const row = preApprovals
-    ? undefined
-    : existing ?? (await getOrCreateTimesheet(client, userId, orgId, weekStart, timezone, bounds.periodStart, bounds.periodEnd));
+  let row = preApprovals ? undefined : existing;
+  if (!row && !preApprovals && deps.createRow !== false) {
+    row = await getOrCreateTimesheet(client, userId, orgId, weekStart, timezone, bounds.periodStart, bounds.periodEnd);
+  }
 
   return {
     hasTimesheet: true,

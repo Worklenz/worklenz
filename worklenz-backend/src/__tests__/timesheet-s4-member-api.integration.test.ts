@@ -114,6 +114,7 @@ integration("timesheet S4 member APIs (database)", () => {
     const collect = { sql: (s: string) => { statements.push(s); } };
     loadMigration("1796700004000_timesheet_approvals_schema").up(collect);
     loadMigration("1796700005000_timesheet_events_resubmitted").up(collect);
+    loadMigration("1796700006000_timesheet_events_metadata").up(collect);
     for (const sql of statements) await pool.query(sql);
 
     const roleId = async (name: string) => id("INSERT INTO roles (name) VALUES ($1) RETURNING id", [name]);
@@ -326,7 +327,7 @@ integration("timesheet S4 member APIs (database)", () => {
       expect((await getMyWeek(sessionFor(memberId), week)).overdue).toBe(false);
     });
 
-    it("rejectedWeeks lists the person's rejected weeks inside the window, newest first", async () => {
+    it("rejectedWeeks lists the person's rejected weeks of any age, newest first", async () => {
       for (const offset of [-4, -2, -1, 0]) await getMyWeek(sessionFor(memberId), weekAt(Math.max(offset, -3)));
       await pool.query("UPDATE timesheets SET status = 'rejected', decided_by = $1, decided_at = now() WHERE week_start IN ($2::date, $3::date)", [leadId, weekAt(-1), weekAt(-3)]);
       await pool.query("INSERT INTO timesheets (user_id, organization_id, week_start, period_start, period_end, timezone, status) SELECT user_id, organization_id, $1::date, period_start, period_end, timezone, 'rejected' FROM timesheets LIMIT 1", [weekAt(-5)]);
@@ -334,6 +335,7 @@ integration("timesheet S4 member APIs (database)", () => {
       expect(result.rejectedWeeks).toEqual([
         { weekStart: weekAt(-1), weekEnd: addDays(weekAt(-1), 6), by: "Lee Lead" },
         { weekStart: weekAt(-3), weekEnd: addDays(weekAt(-3), 6), by: "Lee Lead" },
+        { weekStart: weekAt(-5), weekEnd: addDays(weekAt(-5), 6), by: null },
       ]);
       expect((await getMyWeek(sessionFor(leadId), weekAt(0))).rejectedWeeks).toEqual([]);
     });

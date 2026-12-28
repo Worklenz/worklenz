@@ -144,6 +144,7 @@ integration("timesheet S5b.1 entry endpoints (database)", () => {
     const collect = { sql: (s: string) => { statements.push(s); } };
     loadMigration("1796700004000_timesheet_approvals_schema").up(collect);
     loadMigration("1796700005000_timesheet_events_resubmitted").up(collect);
+    loadMigration("1796700006000_timesheet_events_metadata").up(collect);
     for (const sql of statements) await pool.query(sql);
 
     const memberRole = await id("INSERT INTO roles (name) VALUES ('Member') RETURNING id");

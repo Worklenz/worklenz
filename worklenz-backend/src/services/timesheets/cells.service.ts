@@ -195,7 +195,7 @@ export async function saveCells(user: IPassportSession, weekParam: string | unde
 
   const reason = await getNoTimesheetReason(userId, orgId);
   if (reason) throw timesheetsNotEnabled(reason);
-  const resolved = await resolveRequestedWeek({ userId, orgId }, weekParam);
+  const resolved = await resolveRequestedWeek({ userId, orgId }, weekParam, db, new Date(), { allowSentBack: true });
 
   const client = await db.connect();
   const results: CellResult[] = [];

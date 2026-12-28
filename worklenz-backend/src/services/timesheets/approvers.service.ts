@@ -1,5 +1,6 @@
 import db from "../../config/db";
 import { Queryable } from "./timesheet-settings.service";
+import { isGuestEverywhere } from "./week.service";
 
 /**
  * Who can approve a person's week (Roles and approvers, Decisions after Prompt 3). Keyed by
@@ -34,7 +35,8 @@ const APPROVERS_SQL = `
     FROM timesheet_optional_approvers oa
    WHERE oa.organization_id = $2 AND oa.user_id = $1
      AND EXISTS (SELECT 1 FROM team_members atm JOIN teams at ON at.id = atm.team_id
-                  WHERE atm.user_id = oa.approver_user_id AND at.organization_id = $2 AND atm.active IS NOT FALSE)
+                  WHERE atm.user_id = oa.approver_user_id AND at.organization_id = $2 AND atm.active IS NOT FALSE
+                    AND atm.is_guest IS NOT TRUE)
   UNION
   SELECT 'owner', o.user_id FROM organizations o WHERE o.id = $2
   UNION
@@ -75,6 +77,68 @@ export async function getApprovers(
 export const approverIds = (approvers: Approvers): string[] =>
   unique([...approvers.mandatory, ...approvers.optional, ...(approvers.owner ? [approvers.owner] : []), ...approvers.admins]);
 
+/**
+ * May `actor` decide `subject`'s week? Never their own, and a guest everywhere has no timesheet. Checked at
+ * decision time, so someone who no longer leads or shares a team has lost the right.
+ */
+export async function canApprove(
+  actorUserId: string,
+  subjectUserId: string,
+  orgId: string,
+  client: Queryable = db
+): Promise<boolean> {
+  if (actorUserId === subjectUserId) return false;
+  if (await isGuestEverywhere(client, subjectUserId, orgId)) return false;
+  return approverIds(await getApprovers(subjectUserId, orgId, client)).includes(actorUserId);
+}
+
+/**
+ * The set form of canApprove, for the queue: every active member of the org whose week `actor` may decide.
+ * The two must agree; timesheet-s6-approvals.integration.test.ts compares them pair by pair.
+ */
+const APPROVABLE_SQL = `
+  SELECT u.id, u.name, u.avatar_url
+    FROM users u
+   WHERE u.id <> $1
+     AND EXISTS (SELECT 1 FROM team_members tm JOIN teams t ON t.id = tm.team_id AND t.organization_id = $2
+                  WHERE tm.user_id = u.id AND tm.active IS NOT FALSE AND tm.is_guest IS NOT TRUE)
+     AND ($3::uuid IS NULL OR EXISTS (
+           SELECT 1 FROM team_members tm JOIN teams t ON t.id = tm.team_id AND t.organization_id = $2
+            WHERE tm.user_id = u.id AND tm.team_id = $3::uuid AND tm.active IS NOT FALSE))
+     AND (
+       EXISTS (SELECT 1 FROM organizations WHERE id = $2 AND user_id = $1)
+       OR EXISTS (SELECT 1 FROM team_members tm
+                    JOIN teams t ON t.id = tm.team_id AND t.organization_id = $2
+                    JOIN team_members adm ON adm.team_id = tm.team_id AND adm.user_id = $1 AND adm.active IS NOT FALSE
+                    JOIN roles r ON r.id = adm.role_id AND LOWER(r.name) = 'admin'
+                   WHERE tm.user_id = u.id AND tm.active IS NOT FALSE)
+       OR EXISTS (SELECT 1 FROM team_members tm
+                    JOIN teams t ON t.id = tm.team_id AND t.organization_id = $2
+                    JOIN team_members mgr ON mgr.id = tm.reports_to_member_id AND mgr.user_id = $1 AND mgr.active IS NOT FALSE
+                    JOIN roles r ON r.id = mgr.role_id AND LOWER(r.name) = 'team lead'
+                   WHERE tm.user_id = u.id AND tm.active IS NOT FALSE)
+       OR EXISTS (SELECT 1 FROM timesheet_optional_approvers oa
+                   WHERE oa.organization_id = $2 AND oa.user_id = u.id AND oa.approver_user_id = $1
+                     AND EXISTS (SELECT 1 FROM team_members atm JOIN teams at ON at.id = atm.team_id
+                                  WHERE atm.user_id = $1 AND at.organization_id = $2 AND atm.active IS NOT FALSE
+                                    AND atm.is_guest IS NOT TRUE))
+     )
+   ORDER BY u.name, u.id`;
+
+export async function listApprovableMembers(
+  actorUserId: string,
+  orgId: string,
+  teamId: string | null = null,
+  client: Queryable = db
+): Promise<Array<{ id: string; name: string | null; avatarUrl: string | null }>> {
+  const result = await client.query(APPROVABLE_SQL, [actorUserId, orgId, teamId]);
+  return result.rows.map(row => ({
+    id: row.id as string,
+    name: (row.name as string | null) ?? null,
+    avatarUrl: (row.avatar_url as string | null) ?? null,
+  }));
+}
+
 /** True when somebody other than the person can approve their week. False means auto-approval. */
 export async function hasOtherApprover(subjectUserId: string, orgId: string, client: Queryable = db): Promise<boolean> {
   return approverIds(await getApprovers(subjectUserId, orgId, client)).length > 0;
@@ -94,7 +158,11 @@ export async function isApproverOfAnyone(userId: string, orgId: string, client: 
                      JOIN roles r ON r.id = lead.role_id AND LOWER(r.name) = 'team lead'
                      JOIN team_members report ON report.reports_to_member_id = lead.id AND report.active IS NOT FALSE
                     WHERE lead.user_id = $1 AND lead.active IS NOT FALSE)
-        OR EXISTS (SELECT 1 FROM timesheet_optional_approvers WHERE organization_id = $2 AND approver_user_id = $1)
+        OR EXISTS (SELECT 1 FROM timesheet_optional_approvers oa
+                    WHERE oa.organization_id = $2 AND oa.approver_user_id = $1
+                      AND EXISTS (SELECT 1 FROM team_members atm JOIN teams at ON at.id = atm.team_id
+                                   WHERE atm.user_id = $1 AND at.organization_id = $2 AND atm.active IS NOT FALSE
+                                     AND atm.is_guest IS NOT TRUE))
       ) AS is_approver`,
     [userId, orgId]
   );

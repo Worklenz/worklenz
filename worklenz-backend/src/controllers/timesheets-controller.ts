@@ -11,7 +11,7 @@ import { recallWeek, submitWeek } from "../services/timesheets/submit.service";
 import { TimesheetApiError } from "../services/timesheets/timesheet-errors";
 
 /** Runs a timesheet action and maps an expected refusal to its status, code and message. */
-async function respond<T>(res: IWorkLenzResponse, run: () => Promise<T>): Promise<IWorkLenzResponse> {
+export async function respond<T>(res: IWorkLenzResponse, run: () => Promise<T>): Promise<IWorkLenzResponse> {
   try {
     return res.status(200).send(new ServerResponse(true, await run()));
   } catch (err) {
@@ -22,7 +22,7 @@ async function respond<T>(res: IWorkLenzResponse, run: () => Promise<T>): Promis
   }
 }
 
-const parseVersion = (value: unknown): number | undefined | null => {
+export const parseVersion = (value: unknown): number | undefined | null => {
   if (value === undefined || value === null) return undefined;
   return Number.isInteger(value) && (value as number) > 0 ? (value as number) : null;
 };

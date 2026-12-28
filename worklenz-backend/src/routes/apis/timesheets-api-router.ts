@@ -1,5 +1,6 @@
 import express from "express";
 
+import TimesheetApprovalsController from "../../controllers/timesheet-approvals-controller";
 import TimesheetsController from "../../controllers/timesheets-controller";
 import safeControllerFunction from "../../shared/safe-controller-function";
 import { requireFeature } from "../../shared/entitlements/gates";
@@ -18,5 +19,16 @@ timesheetsApiRouter.put("/my/:week/cells", safeControllerFunction(TimesheetsCont
 timesheetsApiRouter.post("/my/entries", safeControllerFunction(TimesheetsController.createEntry));
 timesheetsApiRouter.patch("/my/entries/:id", safeControllerFunction(TimesheetsController.updateEntry));
 timesheetsApiRouter.delete("/my/entries/:id", safeControllerFunction(TimesheetsController.deleteEntry));
+
+// The approver side. Every route is Business-gated; who may act on which week is checked in the service.
+const approvals = express.Router();
+approvals.get("/", safeControllerFunction(TimesheetApprovalsController.getQueue));
+approvals.post("/bulk-approve", safeControllerFunction(TimesheetApprovalsController.bulkApprove));
+approvals.post("/remind", safeControllerFunction(TimesheetApprovalsController.remind));
+approvals.get("/:id", safeControllerFunction(TimesheetApprovalsController.getDetail));
+approvals.post("/:id/approve", safeControllerFunction(TimesheetApprovalsController.approve));
+approvals.post("/:id/reject", safeControllerFunction(TimesheetApprovalsController.reject));
+approvals.post("/:id/reopen", safeControllerFunction(TimesheetApprovalsController.reopen));
+timesheetsApiRouter.use("/approvals", requireFeature("timesheet_approvals"), approvals);
 
 export default timesheetsApiRouter;

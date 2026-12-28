@@ -2,6 +2,7 @@ import moment from "moment-timezone";
 import db from "../../config/db";
 import { IPassportSession } from "../../interfaces/passport-session";
 import { addDays } from "../../shared/task-hours";
+import { getSubmitDue } from "../../shared/timesheet-approval-rules";
 import { getSubmitBlock, getWeekWindow, isWeekInWindow, SUBMIT_BLOCK_MESSAGES, SubmitBlockCode, WeekWindow } from "../../shared/timesheet-submit-rules";
 import { assertDay, localDay, snapToWeekStart } from "../../shared/timesheet-week";
 import { TimesheetStatus } from "../../shared/timesheet-week.types";
@@ -25,6 +26,16 @@ export interface ResolvedWeek {
   submitDeadlineOffsetMin: number;
 }
 
+// Sent back to the member: rejected, or open with a reopen after its last decision.
+const SENT_BACK_SQL = `
+  SELECT 1 FROM timesheets ts
+   WHERE ts.user_id = $1 AND ts.organization_id = $2 AND ts.week_start = $3::date
+     AND (ts.status = 'rejected'
+          OR (ts.status = 'open'
+              AND (SELECT e.action FROM timesheet_events e
+                    WHERE e.timesheet_id = ts.id AND e.action IN ('reopened', 'approved', 'rejected', 'auto_approved')
+                    ORDER BY e.created_at DESC, e.id DESC LIMIT 1) = 'reopened'))`;
+
 /**
  * Snaps the requested day to its week and checks it against the back/forward window. A missing `week`
  * means the current week. Throws 400 INVALID_WEEK or 400 WEEK_OUT_OF_RANGE.
@@ -33,7 +44,9 @@ export async function resolveRequestedWeek(
   ctx: WeekRequestContext,
   requested: string | undefined,
   client: Queryable = db,
-  now: Date = new Date()
+  now: Date = new Date(),
+  /** The member's own view, edit and resubmit: a week sent back to them opens at any age. */
+  options: { allowSentBack?: boolean } = {}
 ): Promise<ResolvedWeek> {
   const [settings, limits] = await Promise.all([getTimesheetSettings(ctx.orgId, client), getTimesheetWindowSettings(ctx.orgId, client)]);
   const { timezone } = await resolveMemberTimezone(client, ctx.userId, process.env);
@@ -49,7 +62,11 @@ export async function resolveRequestedWeek(
     }
     weekStart = snapToWeekStart(requested, settings.weekStartDay);
   }
-  if (!isWeekInWindow(weekStart, window)) {
+  const sentBack =
+    options.allowSentBack === true &&
+    weekStart < window.earliest &&
+    (await client.query(SENT_BACK_SQL, [ctx.userId, ctx.orgId, weekStart])).rows.length > 0;
+  if (!sentBack && !isWeekInWindow(weekStart, window)) {
     throw new TimesheetApiError(400, "WEEK_OUT_OF_RANGE", "That week is outside the weeks you can open.", {
       earliest: window.earliest,
       latest: window.latest,
@@ -59,7 +76,7 @@ export async function resolveRequestedWeek(
 }
 
 const EVENTS_SQL = `
-  SELECT e.id, e.action, e.actor_id, u.name AS actor_name, e.comment, e.created_at
+  SELECT e.id, e.action, e.actor_id, u.name AS actor_name, e.comment, e.created_at, e.metadata
     FROM timesheet_events e
     LEFT JOIN users u ON u.id = e.actor_id
    WHERE e.timesheet_id = $1
@@ -81,7 +98,6 @@ const REJECTED_WEEKS_SQL = `
     FROM timesheets ts
     LEFT JOIN users ub ON ub.id = ts.decided_by
    WHERE ts.user_id = $1 AND ts.organization_id = $2 AND ts.status = 'rejected'
-     AND ts.week_start BETWEEN $3::date AND $4::date
    ORDER BY ts.week_start DESC`;
 
 const DECISION_ACTIONS = ["approved", "rejected", "auto_approved"];
@@ -90,7 +106,7 @@ const DECISION_ACTIONS = ["approved", "rejected", "auto_approved"];
  * Who the week is waiting for: the Team Leads and optional approvers, with the Owner and Admins standing in
  * when there is no Team Lead (`fallback` is empty otherwise).
  */
-async function loadApprovers(client: Queryable, ctx: WeekRequestContext) {
+export async function loadApprovers(client: Queryable, ctx: WeekRequestContext) {
   const { mandatory, optional, fallback } = await getApprovers(ctx.userId, ctx.orgId, client);
   const ids = Array.from(new Set([...mandatory, ...optional, ...fallback]));
   if (ids.length === 0) return [];
@@ -102,9 +118,9 @@ async function loadApprovers(client: Queryable, ctx: WeekRequestContext) {
   }));
 }
 
-/** Rejected weeks the person can still open, newest first. */
-async function loadRejectedWeeks(client: Queryable, ctx: WeekRequestContext, window: WeekWindow) {
-  const result = await client.query(REJECTED_WEEKS_SQL, [ctx.userId, ctx.orgId, window.earliest, window.latest]);
+/** The person's rejected weeks, newest first. They open at any age. */
+async function loadRejectedWeeks(client: Queryable, ctx: WeekRequestContext) {
+  const result = await client.query(REJECTED_WEEKS_SQL, [ctx.userId, ctx.orgId]);
   return result.rows.map(row => ({
     weekStart: row.week_start as string,
     weekEnd: addDays(row.week_start as string, 6),
@@ -116,7 +132,7 @@ async function loadRejectedWeeks(client: Queryable, ctx: WeekRequestContext, win
  * Who approved or rejected the week and when. An auto-approval has no decider: the row's `decided_by` may
  * still hold an earlier rejecter, so the newest decision event says which kind this was.
  */
-function toDecision(status: TimesheetStatus, detail: Record<string, unknown> | undefined, events: Record<string, unknown>[]) {
+export function toDecision(status: TimesheetStatus, detail: Record<string, unknown> | undefined, events: Record<string, unknown>[]) {
   if ((status !== "approved" && status !== "rejected") || !detail?.decided_at) return null;
   const last = [...events].reverse().find(e => DECISION_ACTIONS.includes(e.action as string));
   const auto = status === "approved" && last?.action === "auto_approved";
@@ -173,7 +189,7 @@ export interface GridRow {
   totalSeconds: number;
 }
 
-async function loadGrid(client: Queryable, ctx: WeekRequestContext, periodStart: Date, periodEnd: Date, timezone: string): Promise<GridRow[]> {
+export async function loadGrid(client: Queryable, ctx: WeekRequestContext, periodStart: Date, periodEnd: Date, timezone: string): Promise<GridRow[]> {
   const result = await client.query(GRID_SQL, [ctx.userId, ctx.orgId, periodStart, periodEnd, timezone]);
   const byTask = new Map<string, GridRow>();
   for (const row of result.rows) {
@@ -216,6 +232,41 @@ async function loadGrid(client: Queryable, ctx: WeekRequestContext, periodStart:
   return rows;
 }
 
+export async function loadEvents(client: Queryable, timesheetId: string): Promise<Record<string, unknown>[]> {
+  return (await client.query(EVENTS_SQL, [timesheetId])).rows;
+}
+
+export const toEvents = (rows: Record<string, unknown>[]) =>
+  rows.map(e => ({
+    id: e.id as string,
+    action: e.action as string,
+    actorId: (e.actor_id as string | null) ?? null,
+    actorName: (e.actor_name as string | null) ?? null,
+    comment: (e.comment as string | null) ?? null,
+    at: e.created_at as Date,
+    /** An approval of a week with hours missing. */
+    short: (e.metadata as { short?: boolean } | null)?.short === true,
+  }));
+
+type WeekData = Extract<Awaited<ReturnType<typeof getUserWeekHours>>, { hasTimesheet: true }>;
+
+/** The day, holiday and leave parts of a week, shared by GET /my and the approver's detail view. */
+export const toWeekDays = (week: WeekData) => ({
+  days: week.days.map(d => ({
+    date: d.date,
+    isWorkingDay: d.isWorkingDay,
+    isHoliday: d.isHoliday,
+    holidayName: d.holidayName,
+    loggedSeconds: d.loggedSeconds,
+    leaveSeconds: d.leaveSeconds,
+  })),
+  holidays: week.holidays,
+  leave: {
+    approved: week.days.filter(d => d.leaveSeconds > 0).map(d => ({ date: d.date, seconds: d.leaveSeconds })),
+    pending: week.pendingLeave,
+  },
+});
+
 /** GET /my. The week's numbers, status, grid, leave, holidays, the submit verdict and the window. */
 export async function getMyWeek(user: IPassportSession, requestedWeek: string | undefined, client: Queryable = db, now: Date = new Date()) {
   const ctx: WeekRequestContext = { userId: user.id as string, orgId: user.organization_id as string };
@@ -223,7 +274,7 @@ export async function getMyWeek(user: IPassportSession, requestedWeek: string | 
   const reason = await getNoTimesheetReason(ctx.userId, ctx.orgId, client);
   if (reason) throw timesheetsNotEnabled(reason);
 
-  const resolved = await resolveRequestedWeek(ctx, requestedWeek, client, now);
+  const resolved = await resolveRequestedWeek(ctx, requestedWeek, client, now, { allowSentBack: true });
   const week = await getUserWeekHours(ctx.userId, ctx.orgId, resolved.weekStart, { db: client });
   if (!week.hasTimesheet) throw timesheetsNotEnabled(week.reason);
 
@@ -233,11 +284,11 @@ export async function getMyWeek(user: IPassportSession, requestedWeek: string | 
 
   const [saved, events, grid, timerRunning, approvers, rejectedWeeks] = await Promise.all([
     row ? client.query(ROW_SQL, [row.id]) : Promise.resolve({ rows: [] as Record<string, unknown>[] }),
-    row ? client.query(EVENTS_SQL, [row.id]) : Promise.resolve({ rows: [] as Record<string, unknown>[] }),
+    row ? loadEvents(client, row.id) : Promise.resolve([] as Record<string, unknown>[]),
     loadGrid(client, ctx, week.periodStart, week.periodEnd, week.timezone),
     hasRunningTimerInWeek(ctx.userId, ctx.orgId, week.weekStart, client),
     loadApprovers(client, ctx),
-    loadRejectedWeeks(client, ctx, resolved.window),
+    loadRejectedWeeks(client, ctx),
   ]);
   const detail = saved.rows[0];
 
@@ -252,13 +303,13 @@ export async function getMyWeek(user: IPassportSession, requestedWeek: string | 
   });
 
   const editable = status === "open" || status === "rejected" || (status === "approved" && !settings.lockApproved);
-  // periodEnd is the first instant after the week in the member's timezone.
-  const submitDue = moment(week.periodEnd).tz(week.timezone).add(resolved.submitDeadlineOffsetMin, "minutes");
+  const submitDue = getSubmitDue(week.periodEnd, week.timezone, resolved.submitDeadlineOffsetMin);
   const overdue = status === "open" && !week.preApprovals && submitDue.isBefore(now);
   const previous = addDays(week.weekStart, -7);
   const next = addDays(week.weekStart, 7);
 
   return {
+    timesheetId: row?.id ?? null,
     weekStart: week.weekStart,
     weekEnd: week.weekEnd,
     timezone: week.timezone,
@@ -279,35 +330,16 @@ export async function getMyWeek(user: IPassportSession, requestedWeek: string | 
       status === "rejected" && detail
         ? { reason: detail.rejection_reason ?? null, by: detail.decided_by_name ?? null, byId: detail.decided_by ?? null, at: detail.decided_at ?? null }
         : null,
-    decision: toDecision(status, detail, events.rows),
+    decision: toDecision(status, detail, events),
     approvers,
     /** ISO 8601 with the member's UTC offset. */
     submitDueAt: submitDue.format(),
     overdue,
     rejectedWeeks,
-    events: events.rows.map(e => ({
-      id: e.id,
-      action: e.action,
-      actorId: e.actor_id ?? null,
-      actorName: e.actor_name ?? null,
-      comment: e.comment ?? null,
-      at: e.created_at,
-    })),
-    days: week.days.map(d => ({
-      date: d.date,
-      isWorkingDay: d.isWorkingDay,
-      isHoliday: d.isHoliday,
-      holidayName: d.holidayName,
-      loggedSeconds: d.loggedSeconds,
-      leaveSeconds: d.leaveSeconds,
-    })),
-    holidays: week.holidays,
+    events: toEvents(events),
+    ...toWeekDays(week),
     grid,
     showTeamLabel: grid.some(r => r.teamName !== null),
-    leave: {
-      approved: week.days.filter(d => d.leaveSeconds > 0).map(d => ({ date: d.date, seconds: d.leaveSeconds })),
-      pending: week.pendingLeave,
-    },
     canSubmit: {
       allowed: block === null,
       code: block,
@@ -318,7 +350,8 @@ export async function getMyWeek(user: IPassportSession, requestedWeek: string | 
       latest: resolved.window.latest,
       currentWeekStart: resolved.window.currentWeekStart,
       previous: previous >= resolved.window.earliest ? previous : null,
-      next: next <= resolved.window.latest ? next : null,
+      // From an older, sent-back week "next" goes to the oldest week of the window: those between stay closed.
+      next: week.weekStart < resolved.window.earliest ? resolved.window.earliest : next <= resolved.window.latest ? next : null,
     },
     generatedAt: moment(now).toISOString(),
   };
