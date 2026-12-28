@@ -3,14 +3,14 @@
 /**
  * Phase 3: domain discovery and join requests.
  *
- * 1. Grandfather accounts that existed before email verification shipped. The provider-link rule
+ * 1. Grandfather accounts that were never asked to verify their address. The provider-link rule
  *    in users_email_verification_guard (clear password and sessions, mark verified) is right for
  *    new accounts but would surprise an established password user who signs in with Google for the
  *    first time. Those accounts keep the old behaviour: the provider is linked, nothing is wiped
  *    and they are NOT marked verified (activity does not prove they own the address).
- *    The cutoff starts at 'infinity' (every account is exempt). The server moves it to the moment
- *    EMAIL_VERIFICATION_ENABLED is first turned on (syncEmailVerificationCutoff), so nothing is
- *    wiped while the feature is off, nor for accounts that were never asked to verify.
+ *    Exempt means the account was not created while EMAIL_VERIFICATION_ENABLED was on:
+ *    registration stores that per account (users.email_verification_required, 1796530000000), so
+ *    turning the feature off and on again never changes how an existing account is treated.
  * 2. non_claimable_email_domains: public mailbox providers can never be claimed by an organization.
  * 3. organization_domains: a domain an organization proved it controls, and what a matching
  *    person may do (join_policy). Only one organization can hold a VERIFIED domain.
@@ -39,14 +39,6 @@ exports.up = (pgm) => {
 
   pgm.sql(`
     -- 1. grandfathering ------------------------------------------------------------------------
-    CREATE TABLE IF NOT EXISTS email_verification_settings (
-        id                 BOOLEAN PRIMARY KEY DEFAULT TRUE CHECK (id),
-        grandfather_before TIMESTAMP WITH TIME ZONE NOT NULL
-    );
-    INSERT INTO email_verification_settings (grandfather_before)
-    VALUES ('infinity')
-    ON CONFLICT (id) DO NOTHING;
-
     CREATE OR REPLACE FUNCTION users_email_verification_guard() RETURNS trigger
         LANGUAGE plpgsql
     AS
@@ -65,12 +57,12 @@ exports.up = (pgm) => {
             NEW.email_verified_at := NULL;
         END IF;
 
-        -- A provider that verified the address was linked to an unverified email account created
-        -- after verification was turned on. Older accounts keep the previous behaviour (see header).
+        -- A provider that verified the address was linked to an unverified email account that was
+        -- created with verification on. Other accounts keep the previous behaviour (see header).
         IF OLD.email_verified_at IS NULL AND NEW.email_verified_at IS NULL
             AND ((OLD.google_id IS NULL AND NEW.google_id IS NOT NULL)
                 OR (OLD.apple_id IS NULL AND NEW.apple_id IS NOT NULL))
-            AND OLD.created_at >= (SELECT grandfather_before FROM email_verification_settings) THEN
+            AND OLD.email_verification_required THEN
             NEW.email_verified_at := CURRENT_TIMESTAMP;
             NEW.password := NULL;
             DELETE FROM pg_sessions
@@ -192,8 +184,7 @@ exports.up = (pgm) => {
 
 /** @param {import('node-pg-migrate').MigrationBuilder} pgm */
 exports.down = (pgm) => {
-  // The grandfathering rule is intentionally left in place: removing the settings row would break
-  // the guard. Everything else added here is dropped.
+  // The grandfathering rule is intentionally left in place. Everything else added here is dropped.
   pgm.sql(`
     DROP FUNCTION IF EXISTS discover_organizations_for_user(uuid);
     DROP TABLE IF EXISTS organization_join_requests;

@@ -78,7 +78,7 @@ export default class AdminCenterDomainsController extends WorklenzControllerBase
   @HandleExceptions()
   public static async add(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
     const organizationId = await this.getOrganizationId(req);
-    if (!organizationId) return res.status(200).send(new ServerResponse(false, null, "Organization not found."));
+    if (!organizationId) return refuse(res, "ORGANIZATION_NOT_FOUND", "Organization not found.");
 
     const domain = normalizeDomain(req.body?.domain);
     if (!domain) return refuse(res, "INVALID", CLAIM_REJECTION_MESSAGES.INVALID);
@@ -111,7 +111,7 @@ export default class AdminCenterDomainsController extends WorklenzControllerBase
   @HandleExceptions()
   public static async verify(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
     const organizationId = await this.getOrganizationId(req);
-    if (!organizationId) return res.status(200).send(new ServerResponse(false, null, "Organization not found."));
+    if (!organizationId) return refuse(res, "ORGANIZATION_NOT_FOUND", "Organization not found.");
     return this.verifyById(res, organizationId, req.params.id);
   }
 
@@ -167,9 +167,9 @@ export default class AdminCenterDomainsController extends WorklenzControllerBase
   @HandleExceptions()
   public static async updatePolicy(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
     const organizationId = await this.getOrganizationId(req);
-    if (!organizationId) return res.status(200).send(new ServerResponse(false, null, "Organization not found."));
+    if (!organizationId) return refuse(res, "ORGANIZATION_NOT_FOUND", "Organization not found.");
     if (!JOIN_POLICIES.includes(req.body?.join_policy))
-      return res.status(200).send(new ServerResponse(false, null, "Unsupported join policy."));
+      return refuse(res, "UNSUPPORTED_POLICY", "Unsupported join policy.");
 
     const result = await db.query(
       `UPDATE organization_domains SET join_policy = $3, updated_at = CURRENT_TIMESTAMP
@@ -183,7 +183,7 @@ export default class AdminCenterDomainsController extends WorklenzControllerBase
   @HandleExceptions()
   public static async remove(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
     const organizationId = await this.getOrganizationId(req);
-    if (!organizationId) return res.status(200).send(new ServerResponse(false, null, "Organization not found."));
+    if (!organizationId) return refuse(res, "ORGANIZATION_NOT_FOUND", "Organization not found.");
     const result = await db.query(
       "DELETE FROM organization_domains WHERE id = $1 AND organization_id = $2 RETURNING id;",
       [req.params.id, organizationId],

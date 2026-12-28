@@ -17,6 +17,8 @@
  *   - lazy_workspace    'true' (only together with invite_first) => a signup that did NOT claim an
  *                       invitation creates only the user. The organization, team and trial are created
  *                       later by create_signup_workspace when the person finishes account setup.
+ *   - email_verification 'true' => the new password account has to prove its address
+ *                       (users.email_verification_required, read by users_email_verification_guard).
  *   - deployment_mode   'self_hosted' => SELF_HOSTED / active license, no plan trial (this also
  *                       repairs 1791775639912, which re-introduced trial organizations on
  *                       self-hosted installs). Anything else => cloud behaviour (trial).
@@ -27,6 +29,7 @@
  *     signup does not (the address is not verified), it still needs the signed invitation link.
  *   - Invited signups are marked setup_completed on every path (Google previously did not on
  *     self-hosted installs).
+ *   - users.signed_up_via_invitation records how the account started, for signup analytics.
  *   - set_active_team no longer nulls active_team for a user who owns no team.
  *
  * Rollback: set INVITE_FIRST_SIGNUP off in the application, or run down(), which restores the
@@ -39,6 +42,10 @@ exports.shorthands = undefined;
 /** @param {import('node-pg-migrate').MigrationBuilder} pgm */
 exports.up = async (pgm) => {
   pgm.sql(`
+ALTER TABLE users
+    ADD COLUMN IF NOT EXISTS email_verification_required BOOLEAN NOT NULL DEFAULT FALSE,
+    ADD COLUMN IF NOT EXISTS signed_up_via_invitation BOOLEAN NOT NULL DEFAULT FALSE;
+
 -- Keep the previous definitions so down() can restore them.
 ALTER FUNCTION register_user_before_claim_guard(json) RENAME TO register_user_pre_onboarding;
 ALTER FUNCTION register_google_user_before_claim_guard(json) RENAME TO register_google_user_pre_onboarding;
@@ -131,7 +138,9 @@ BEGIN
 
     DELETE FROM email_invitations WHERE team_id = _team_id AND team_member_id = _team_member_id;
 
-    UPDATE users SET active_team = _team_id, setup_completed = TRUE WHERE id = _user_id;
+    UPDATE users
+    SET active_team = _team_id, setup_completed = TRUE, signed_up_via_invitation = TRUE
+    WHERE id = _user_id;
     RETURN TRUE;
 END;
 $$;
@@ -205,10 +214,11 @@ BEGIN
         RAISE 'ERROR_INVALID_JOINING_EMAIL';
     END IF;
 
-    INSERT INTO users (name, email, password, timezone_id)
+    INSERT INTO users (name, email, password, timezone_id, email_verification_required)
     VALUES (_trimmed_name, _trimmed_email, (_body ->> 'password'),
             COALESCE((SELECT id FROM timezones WHERE name = (_body ->> 'timezone')),
-                     (SELECT id FROM timezones WHERE name = 'UTC')))
+                     (SELECT id FROM timezones WHERE name = 'UTC')),
+            COALESCE(_body ->> 'email_verification', 'false') = 'true')
     RETURNING id INTO _user_id;
 
     -- Invite-first: the invited person joins the inviter's team and gets nothing of their own.
@@ -231,7 +241,9 @@ BEGIN
     _trial_id = (_workspace ->> 'trial_id')::UUID;
 
     IF _invited_team IS NOT NULL THEN
-        UPDATE users SET active_team = _invited_team, setup_completed = TRUE WHERE id = _user_id;
+        UPDATE users
+        SET active_team = _invited_team, setup_completed = TRUE, signed_up_via_invitation = TRUE
+        WHERE id = _user_id;
     END IF;
 
     IF _invited_member IS NOT NULL THEN
@@ -405,5 +417,8 @@ exports.down = async (pgm) => {
     DROP FUNCTION claim_pending_invitations_by_email(uuid, text);
     DROP FUNCTION claim_signup_invitation(uuid, uuid, uuid);
     DROP FUNCTION create_signup_workspace(uuid, text, text, text, text);
+    ALTER TABLE users
+        DROP COLUMN IF EXISTS email_verification_required,
+        DROP COLUMN IF EXISTS signed_up_via_invitation;
   `);
 };

@@ -97,6 +97,7 @@ exports.up = (pgm) => {
         UPDATE users
         SET active_team = _team_id,
             setup_completed = TRUE,
+            signed_up_via_invitation = TRUE,
             email_verified_at = COALESCE(email_verified_at, CURRENT_TIMESTAMP)
         WHERE id = _user_id;
         RETURN TRUE;

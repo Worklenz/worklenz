@@ -435,6 +435,24 @@ export async function reevaluateDowngradeAfterInvitationAccepted(
 }
 
 /**
+ * Same, for a Google/Apple signup. Those claim every invitation addressed to the verified email, so
+ * the teams come from the new user's memberships, not from the request.
+ */
+export async function reevaluateDowngradeAfterInvitedSignup(userId: string): Promise<void> {
+  try {
+    const joined = await db.query(
+      `SELECT tm.team_id FROM team_members tm
+       JOIN teams t ON t.id = tm.team_id
+       WHERE tm.user_id = $1 AND t.user_id <> $1`,
+      [userId]
+    );
+    for (const { team_id } of joined.rows) await reevaluateDowngradeAfterInvitationAccepted(team_id, userId);
+  } catch (error) {
+    log_error(error);
+  }
+}
+
+/**
  * Returns the organization's current member overage status and active non-guest members.
  */
 export async function getMemberOverage(ownerId: string): Promise<IMemberOverageInfo> {

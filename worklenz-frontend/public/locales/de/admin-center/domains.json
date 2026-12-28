@@ -58,5 +58,6 @@
   "errorDnsRecordNotFound": "Wir konnten den DNS-Eintrag noch nicht finden. DNS-Änderungen können bis zu 48 Stunden dauern.",
   "errorDnsLookupFailed": "Wir konnten den DNS-Eintrag nicht abfragen. Bitte versuche es in ein paar Minuten erneut.",
   "errorNoLongerValid": "Diese Anfrage ist mit deinen Domain-Einstellungen nicht mehr gültig.",
-  "errorSeatLimit": "Dein Tarif hat keine freien Plätze. Füge Plätze hinzu oder führe ein Upgrade durch und genehmige die Anfrage dann erneut."
+  "errorSeatLimit": "Dein Tarif hat keine freien Plätze. Füge Plätze hinzu oder führe ein Upgrade durch und genehmige die Anfrage dann erneut.",
+  "errorInviteRefused": "Diese Person konnte deinem Team nicht hinzugefügt werden. Prüfe dein Abonnement und deine Berechtigungen und versuche es dann erneut."
 }

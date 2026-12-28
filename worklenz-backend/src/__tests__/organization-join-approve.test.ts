@@ -76,6 +76,7 @@ describe("OrganizationJoinController.approve", () => {
 
     expect(res.body.done).toBe(false);
     expect(res.body.message).toBe("Trial users cannot exceed 10 team members.");
+    expect(res.body.body).toEqual({ code: "INVITE_REFUSED" });
     expect(query).toHaveBeenCalledTimes(3); // no status update
   });
 

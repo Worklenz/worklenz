@@ -26,6 +26,8 @@ export interface IPassportSession extends IUser {
   email_verified?: boolean;
   /** Mirrors EMAIL_VERIFICATION_ENABLED so the UI only nags when verification is actually on. */
   email_verification_enabled?: boolean;
+  /** The account was created by accepting an invitation, not by creating a workspace. */
+  signed_up_via_invitation?: boolean;
   build_v?: string;
   timezone?: string;
   timezone_name?: string;

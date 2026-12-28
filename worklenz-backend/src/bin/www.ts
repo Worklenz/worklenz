@@ -30,7 +30,6 @@ import DbTaskStatusChangeListener from "../pg_notify_listeners/db-task-status-ch
 import DbUserSessionsRevokedListener from "../pg_notify_listeners/db-user-sessions-revoked";
 import { getEmailConfigurationErrors } from "../shared/email";
 import { getDeploymentMode } from "../shared/deployment-mode";
-import { syncEmailVerificationCutoff } from "../shared/email-verification";
 import { isPaddleServiceConfigured } from "../shared/paddle-requests";
 import { initializeI18n } from "../config/i18n";
 import { startTelemetryHeartbeat } from "../services/telemetry-heartbeat";
@@ -187,7 +186,6 @@ function onListening() {
   FileConstants.init();
   void DbTaskStatusChangeListener.connect();
   void DbUserSessionsRevokedListener.connect();
-  void syncEmailVerificationCutoff();
 
   console.info(`Listening on ${bind}`);
 }

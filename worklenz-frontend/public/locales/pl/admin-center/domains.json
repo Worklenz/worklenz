@@ -58,5 +58,6 @@
   "errorDnsRecordNotFound": "Nie znaleźliśmy jeszcze rekordu DNS. Zmiany DNS mogą potrwać do 48 godzin.",
   "errorDnsLookupFailed": "Nie udało się sprawdzić rekordu DNS. Spróbuj ponownie za kilka minut.",
   "errorNoLongerValid": "Ta prośba nie jest już ważna przy obecnych ustawieniach domeny.",
-  "errorSeatLimit": "Twój plan nie ma wolnych miejsc. Dodaj miejsca lub zmień plan na wyższy, a następnie zatwierdź ponownie."
+  "errorSeatLimit": "Twój plan nie ma wolnych miejsc. Dodaj miejsca lub zmień plan na wyższy, a następnie zatwierdź ponownie.",
+  "errorInviteRefused": "Nie udało się dodać tej osoby do zespołu. Sprawdź subskrypcję i uprawnienia, a następnie spróbuj ponownie."
 }

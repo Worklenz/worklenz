@@ -6,6 +6,7 @@ import { Request } from "express";
 import db from "../../config/db";
 import { log_error } from "../../shared/utils";
 import { containsLink, getLinkInNameMessage } from "../../shared/name-link-policy";
+import { reevaluateDowngradeAfterInvitedSignup } from "../../services/plan-downgrade-service";
 import { ERROR_KEY } from "./passport-constants";
 import { getBlockedSignupEmailMessage, isSignupEmailDomainBlocked } from "../../shared/signup-email-domain-policy";
 
@@ -143,6 +144,7 @@ async function handleMobileGoogleAuth(req: Request, done: any) {
           [JSON.stringify(withRegistrationContext(googleUserData))]
         );
         const { user } = registerResult.rows[0];
+        await reevaluateDowngradeAfterInvitedSignup(user.id);
 
         return done(null, user, {
           message: "User successfully registered and logged in",

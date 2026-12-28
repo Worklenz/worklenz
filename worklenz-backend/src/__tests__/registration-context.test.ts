@@ -2,6 +2,7 @@ import { isInviteFirstSignupEnabled, isLazyWorkspaceSignupEnabled, withRegistrat
 
 const originalInviteFirst = process.env.INVITE_FIRST_SIGNUP;
 const originalLazy = process.env.LAZY_WORKSPACE_SIGNUP;
+const originalVerification = process.env.EMAIL_VERIFICATION_ENABLED;
 const originalMode = process.env.WORKLENZ_DEPLOYMENT_MODE;
 
 const restore = (key: string, value: string | undefined): void => {
@@ -9,7 +10,12 @@ const restore = (key: string, value: string | undefined): void => {
   else process.env[key] = value;
 };
 
+beforeEach(() => {
+  delete process.env.EMAIL_VERIFICATION_ENABLED;
+});
+
 afterEach(() => {
+  restore("EMAIL_VERIFICATION_ENABLED", originalVerification);
   restore("INVITE_FIRST_SIGNUP", originalInviteFirst);
   restore("LAZY_WORKSPACE_SIGNUP", originalLazy);
   restore("WORKLENZ_DEPLOYMENT_MODE", originalMode);
@@ -53,14 +59,20 @@ describe("withRegistrationContext", () => {
       email: "a@b.com",
       invite_first: "true",
       lazy_workspace: "true",
+      email_verification: "false",
       deployment_mode: "cloud",
     });
+  });
+
+  it("marks signups made while email verification is on", () => {
+    process.env.EMAIL_VERIFICATION_ENABLED = "true";
+    expect(withRegistrationContext({ email_verification: "false" }).email_verification).toBe("true");
   });
 
   it("defaults to legacy signup on self-hosted installs", () => {
     delete process.env.INVITE_FIRST_SIGNUP;
     delete process.env.WORKLENZ_DEPLOYMENT_MODE;
-    expect(withRegistrationContext({})).toEqual({ invite_first: "false", lazy_workspace: "false", deployment_mode: "self_hosted" });
+    expect(withRegistrationContext({})).toEqual({ invite_first: "false", lazy_workspace: "false", email_verification: "false", deployment_mode: "self_hosted" });
   });
 
   it("cannot be overridden by client-supplied body keys", () => {
@@ -69,6 +81,7 @@ describe("withRegistrationContext", () => {
     expect(withRegistrationContext({ invite_first: "true", lazy_workspace: "true", deployment_mode: "cloud" })).toEqual({
       invite_first: "false",
       lazy_workspace: "false",
+      email_verification: "false",
       deployment_mode: "self_hosted",
     });
   });

@@ -1,11 +1,11 @@
-import { withRegistrationContext } from "../../shared/registration-context";
+import { isEmailVerificationEnabled, withRegistrationContext } from "../../shared/registration-context";
 import { verifyRegistrationInvitationToken } from "../../shared/registration-invitation-token";
 import bcrypt from "bcrypt";
 import { Strategy as LocalStrategy } from "passport-local";
 
 import { DEFAULT_ERROR_MESSAGE } from "../../shared/constants";
 import { sendWelcomeEmail } from "../../shared/email-templates";
-import { isEmailVerificationEnabled, sendEmailVerification } from "../../shared/email-verification";
+import { sendEmailVerification } from "../../shared/email-verification";
 import { log_error, sanitizePlainText } from "../../shared/utils";
 import { getBlockedSignupEmailMessage, isSignupEmailDomainBlocked } from "../../shared/signup-email-domain-policy";
 

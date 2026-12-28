@@ -37,7 +37,6 @@ const STATUS_COLORS: Record<DomainStatus, string> = {
 
 interface IActionResult {
   done: boolean;
-  message?: string;
   body?: unknown;
 }
 
@@ -63,8 +62,8 @@ export const DomainsPage: React.FC = () => {
     defaultValue: 'Something went wrong. Please try again.',
   });
 
-  /** Translates the server's refusal code; unknown refusals keep its message. */
-  const getRefusalText = ({ body, message: serverMessage }: IActionResult): string => {
+  /** Translates the server's refusal code. Its message is English only, so it is never shown. */
+  const getRefusalText = ({ body }: IActionResult): string => {
     const messages: Record<string, string> = {
       INVALID: t('errorInvalid', { defaultValue: 'Enter a valid domain, for example acme.com.' }),
       PUBLIC_PROVIDER: t('errorPublicProvider', {
@@ -89,9 +88,13 @@ export const DomainsPage: React.FC = () => {
       SEAT_LIMIT_EXCEEDED: t('errorSeatLimit', {
         defaultValue: 'Your plan has no free seats. Add seats or upgrade, then approve again.',
       }),
+      INVITE_REFUSED: t('errorInviteRefused', {
+        defaultValue:
+          'This person could not be added to your team. Check your subscription and your permissions, then try again.',
+      }),
     };
     const code = (body as { code?: string } | null | undefined)?.code;
-    return (code && messages[code]) || serverMessage || genericError;
+    return (code && messages[code]) || genericError;
   };
 
   const loadDomains = useCallback(async () => {

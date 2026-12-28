@@ -58,5 +58,6 @@
   "errorDnsRecordNotFound": "Non abbiamo ancora trovato il record DNS. Le modifiche DNS possono richiedere fino a 48 ore.",
   "errorDnsLookupFailed": "Non è stato possibile controllare il record DNS. Riprova tra qualche minuto.",
   "errorNoLongerValid": "Questa richiesta non è più valida per le impostazioni del tuo dominio.",
-  "errorSeatLimit": "Il tuo piano non ha posti liberi. Aggiungi posti o passa a un piano superiore, poi approva di nuovo."
+  "errorSeatLimit": "Il tuo piano non ha posti liberi. Aggiungi posti o passa a un piano superiore, poi approva di nuovo.",
+  "errorInviteRefused": "Non è stato possibile aggiungere questa persona al tuo team. Controlla il tuo abbonamento e i tuoi permessi, poi riprova."
 }

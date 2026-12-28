@@ -58,5 +58,6 @@
   "errorDnsRecordNotFound": "Nuk e gjetëm ende regjistrimin DNS. Ndryshimet në DNS mund të zgjasin deri në 48 orë.",
   "errorDnsLookupFailed": "Nuk mundëm ta kontrollonim regjistrimin DNS. Provoni përsëri pas disa minutash.",
   "errorNoLongerValid": "Kjo kërkesë nuk është më e vlefshme për cilësimet e domenit tuaj.",
-  "errorSeatLimit": "Plani juaj nuk ka vende të lira. Shtoni vende ose përmirësoni planin, pastaj miratojeni përsëri."
+  "errorSeatLimit": "Plani juaj nuk ka vende të lira. Shtoni vende ose përmirësoni planin, pastaj miratojeni përsëri.",
+  "errorInviteRefused": "Ky person nuk mund të shtohej në ekipin tuaj. Kontrolloni abonimin dhe lejet tuaja, pastaj provoni përsëri."
 }

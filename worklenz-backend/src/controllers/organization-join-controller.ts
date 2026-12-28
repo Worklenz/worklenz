@@ -70,8 +70,11 @@ async function runAndCapture(
   });
 }
 
-async function recentlyDeclinedBy(userId: string | undefined): Promise<Set<string>> {
-  const result = await db.query(
+async function recentlyDeclinedBy(
+  userId: string | undefined,
+  client: Pick<PoolClient, "query"> = db as unknown as Pick<PoolClient, "query">,
+): Promise<Set<string>> {
+  const result = await client.query(
     `SELECT organization_id
      FROM organization_join_requests
      WHERE user_id = $1
@@ -120,21 +123,52 @@ export default class OrganizationJoinController extends WorklenzControllerBase {
         .send(new ServerResponse(false, { code: "NOT_AVAILABLE" }, "This workspace is not available for your email address."));
     if (match.request_pending)
       return res.status(200).send(new ServerResponse(true, null, "Your request is already waiting for approval."));
-    if ((await recentlyDeclinedBy(req.user?.id)).has(organizationId))
+
+    const outcome = await this.saveRequest(organizationId, req.user?.id as string);
+    if (outcome.status === "DECLINED")
       return res
         .status(200)
         .send(new ServerResponse(false, { code: "RECENTLY_DECLINED" }, "Your last request was declined. You can ask again in a few days."));
+    if (outcome.status === "PENDING")
+      return res.status(200).send(new ServerResponse(true, null, "Your request is already waiting for approval."));
 
-    const email = await db.query("SELECT email FROM users WHERE id = $1;", [req.user?.id]);
-    await db.query(
-      `INSERT INTO organization_join_requests (organization_id, user_id, email)
-       VALUES ($1, $2, $3)
-       ON CONFLICT DO NOTHING;`,
-      [organizationId, req.user?.id, email.rows[0]?.email],
-    );
-
-    void this.notifyAdmins(organizationId, req.user?.name ?? "", email.rows[0]?.email ?? "");
+    void this.notifyAdmins(organizationId, req.user?.name ?? "", outcome.email);
     return res.status(200).send(new ServerResponse(true, null, "Request sent. An admin will review it."));
+  }
+
+  /**
+   * Checks the cooldown and saves the request, one submission per person and organization at a time.
+   * Otherwise a slow submission could pass the check, and be saved after a parallel one was already
+   * declined.
+   */
+  private static async saveRequest(
+    organizationId: string,
+    userId: string,
+  ): Promise<{ status: "CREATED" | "PENDING" | "DECLINED"; email: string }> {
+    const client = await db.pool.connect();
+    try {
+      await client.query("BEGIN");
+      await client.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0));", [`join-request:${organizationId}:${userId}`]);
+      const declined = (await recentlyDeclinedBy(userId, client)).has(organizationId);
+      const inserted = declined
+        ? null
+        : await client.query(
+            `INSERT INTO organization_join_requests (organization_id, user_id, email)
+             SELECT $1, id, email FROM users WHERE id = $2
+             ON CONFLICT DO NOTHING
+             RETURNING email;`,
+            [organizationId, userId],
+          );
+      await client.query("COMMIT");
+      if (declined) return { status: "DECLINED", email: "" };
+      const email = inserted?.rows[0]?.email as string | undefined;
+      return email ? { status: "CREATED", email } : { status: "PENDING", email: "" };
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
   }
 
   /** Tells owners and admins in the app and by email, so it is noticed without outbound email too. */
@@ -283,10 +317,19 @@ export default class OrganizationJoinController extends WorklenzControllerBase {
       return refused("This request is no longer valid for your domain settings.", "NO_LONGER_VALID");
 
     // They may already be in the team: invited by hand, or by an earlier approval whose status update
-    // failed after the invitation was saved. Then only the request needs closing.
+    // failed after the invitation was saved. Then only the request needs closing. An invitation can
+    // exist without the account linked to it, so match its address too.
     const member = await client.query(
-      "SELECT 1 FROM team_members WHERE team_id = $1 AND user_id = $2 AND active IS TRUE;",
-      [req.user?.team_id, request.user_id],
+      `SELECT 1
+       FROM team_members tm
+       WHERE tm.team_id = $1
+         AND tm.active IS TRUE
+         AND (tm.user_id = $2
+           OR (tm.user_id IS NULL AND EXISTS(SELECT 1
+                                             FROM email_invitations ei
+                                             WHERE ei.team_member_id = tm.id
+                                               AND LOWER(TRIM(ei.email)) = $3)));`,
+      [req.user?.team_id, request.user_id, normalizeEmail(request.email)],
     );
     if (!member.rowCount) {
       // Same pattern the member controller itself uses: it reads its input from req.body.
@@ -297,7 +340,7 @@ export default class OrganizationJoinController extends WorklenzControllerBase {
         const code = (outcome.body?.body as { error_code?: string } | null | undefined)?.error_code;
         if (code === "SEAT_LIMIT_EXCEEDED")
           return refused("Your plan has no free seats. Add seats or upgrade, then approve again.", code);
-        return refused(outcome.body?.message || "Could not add this person to the team.", code);
+        return refused(outcome.body?.message || "Could not add this person to the team.", code ?? "INVITE_REFUSED");
       }
     }
 

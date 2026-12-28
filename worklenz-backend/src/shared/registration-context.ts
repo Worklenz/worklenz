@@ -19,18 +19,33 @@ export function isLazyWorkspaceSignupEnabled(): boolean {
 }
 
 /**
+ * Email verification is off by default so installs without outbound email are unaffected.
+ * Set EMAIL_VERIFICATION_ENABLED=true to send verification emails at signup.
+ */
+export function isEmailVerificationEnabled(): boolean {
+  return process.env.EMAIL_VERIFICATION_ENABLED?.trim().toLowerCase() === "true";
+}
+
+/**
  * Adds the keys the register_* SQL functions read to the registration body:
- *   invite_first     - see isInviteFirstSignupEnabled
- *   lazy_workspace   - see isLazyWorkspaceSignupEnabled
- *   deployment_mode  - decides the license (self-hosted vs trial) at runtime
+ *   invite_first       - see isInviteFirstSignupEnabled
+ *   lazy_workspace     - see isLazyWorkspaceSignupEnabled
+ *   email_verification - marks a password account as one that must prove its address
+ *   deployment_mode    - decides the license (self-hosted vs trial) at runtime
  */
 export function withRegistrationContext<T extends object>(
   body: T,
-): T & { invite_first: "true" | "false"; lazy_workspace: "true" | "false"; deployment_mode: string } {
+): T & {
+  invite_first: "true" | "false";
+  lazy_workspace: "true" | "false";
+  email_verification: "true" | "false";
+  deployment_mode: string;
+} {
   return {
     ...body,
     invite_first: isInviteFirstSignupEnabled() ? "true" : "false",
     lazy_workspace: isLazyWorkspaceSignupEnabled() ? "true" : "false",
+    email_verification: isEmailVerificationEnabled() ? "true" : "false",
     deployment_mode: getDeploymentMode(),
   };
 }

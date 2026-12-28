@@ -58,5 +58,6 @@
   "errorDnsRecordNotFound": "L'enregistrement DNS est encore introuvable. La propagation DNS peut prendre jusqu'à 48 heures.",
   "errorDnsLookupFailed": "Impossible de consulter l'enregistrement DNS. Réessayez dans quelques minutes.",
   "errorNoLongerValid": "Cette demande n'est plus valide avec les paramètres de votre domaine.",
-  "errorSeatLimit": "Votre forfait n'a plus de places libres. Ajoutez des places ou passez à un forfait supérieur, puis approuvez à nouveau."
+  "errorSeatLimit": "Votre forfait n'a plus de places libres. Ajoutez des places ou passez à un forfait supérieur, puis approuvez à nouveau.",
+  "errorInviteRefused": "Cette personne n'a pas pu être ajoutée à votre équipe. Vérifiez votre abonnement et vos autorisations, puis réessayez."
 }

@@ -2,9 +2,9 @@ import {
   EMAIL_VERIFICATION_TTL_MS,
   buildEmailVerificationUrl,
   createEmailVerificationToken,
-  isEmailVerificationEnabled,
   readEmailVerificationToken,
 } from "../shared/email-verification";
+import { isEmailVerificationEnabled } from "../shared/registration-context";
 
 const original = process.env.EMAIL_VERIFICATION_ENABLED;
 afterEach(() => {

@@ -1,6 +1,7 @@
-import { confirmEmailVerification, getFrontendBaseUrl, isEmailVerificationEnabled, sendEmailVerification } from "../shared/email-verification";
+import { confirmEmailVerification, getFrontendBaseUrl, sendEmailVerification } from "../shared/email-verification";
 import { linkOAuthProvider } from "../shared/link-oauth-provider";
-import { withRegistrationContext } from "../shared/registration-context";
+import { isEmailVerificationEnabled, withRegistrationContext } from "../shared/registration-context";
+import { reevaluateDowngradeAfterInvitedSignup } from "../services/plan-downgrade-service";
 import bcrypt from "bcrypt";
 import crypto from "crypto";
 import passport from "passport";
@@ -632,6 +633,7 @@ export default class AuthController extends WorklenzControllerBase {
 
         const registerResult = await db.query("SELECT register_google_user($1) AS user;", [JSON.stringify(withRegistrationContext(googleUserData))]);
         user = registerResult.rows[0].user;
+        await reevaluateDowngradeAfterInvitedSignup(user.id);
       }
 
       // Create session

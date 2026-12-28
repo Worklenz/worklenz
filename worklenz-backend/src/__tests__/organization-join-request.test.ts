@@ -1,4 +1,13 @@
-jest.mock("../config/db", () => ({ __esModule: true, default: { query: jest.fn() } }));
+jest.mock("../config/db", () => {
+  const query = jest.fn();
+  // Saving runs on one dedicated client; its statements share the query mock.
+  const connect = jest.fn(async () => ({
+    query: (sql: string, params?: unknown[]) =>
+      (/^(BEGIN|COMMIT|ROLLBACK)$/.test(sql) ? Promise.resolve({}) : query(sql, params)),
+    release: jest.fn(),
+  }));
+  return { __esModule: true, default: { query, pool: { connect } } };
+});
 jest.mock("../shared/email", () => ({ sendEmail: jest.fn() }));
 jest.mock("../services/notifications/notifications.service", () => ({
   NotificationsService: { createNotification: jest.fn() },
@@ -29,22 +38,42 @@ beforeEach(() => {
 
 describe("OrganizationJoinController.requestToJoin", () => {
   it("refuses a new request shortly after a rejection", async () => {
-    query.mockResolvedValueOnce(discovered).mockResolvedValueOnce({ rows: [{ organization_id: "org-1" }] });
+    query
+      .mockResolvedValueOnce(discovered)
+      .mockResolvedValueOnce({ rows: [] }) // lock
+      .mockResolvedValueOnce({ rows: [{ organization_id: "org-1" }] });
 
     const res = makeRes();
     await OrganizationJoinController.requestToJoin(makeReq(), res);
 
     expect(res.body.done).toBe(false);
     expect(res.body.body).toEqual({ code: "RECENTLY_DECLINED" });
-    expect(query).toHaveBeenCalledTimes(2); // nothing inserted
+    expect(query.mock.calls[1][0]).toContain("pg_advisory_xact_lock"); // checked under the lock
+    expect(query).toHaveBeenCalledTimes(3); // nothing inserted
+  });
+
+  it("does not notify admins again when a parallel request was saved first", async () => {
+    query
+      .mockResolvedValueOnce(discovered)
+      .mockResolvedValueOnce({ rows: [] }) // lock
+      .mockResolvedValueOnce({ rows: [] }) // no recent rejection
+      .mockResolvedValueOnce({ rows: [] }); // insert found a pending request
+
+    const res = makeRes();
+    await OrganizationJoinController.requestToJoin(makeReq(), res);
+    await flush();
+
+    expect(res.body.done).toBe(true);
+    expect(NotificationsService.createNotification).not.toHaveBeenCalled();
+    expect(sendEmail).not.toHaveBeenCalled();
   });
 
   it("notifies admins in the app and by email", async () => {
     query
       .mockResolvedValueOnce(discovered)
+      .mockResolvedValueOnce({ rows: [] }) // lock
       .mockResolvedValueOnce({ rows: [] }) // no recent rejection
-      .mockResolvedValueOnce({ rows: [{ email: "cal@acme.com" }] })
-      .mockResolvedValueOnce({ rows: [] }) // insert
+      .mockResolvedValueOnce({ rows: [{ email: "cal@acme.com" }] }) // insert
       .mockResolvedValueOnce({ rows: [{ id: "admin-1", email: "boss@acme.com", team_id: "team-1" }] });
 
     const res = makeRes();
