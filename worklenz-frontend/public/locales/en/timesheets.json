@@ -20,7 +20,8 @@
     }
   },
   "page": {
-    "title": "My Timesheet"
+    "title": "My Timesheet",
+    "settings": "Settings"
   },
   "tabs": {
     "myWeek": "My week",
@@ -390,6 +391,120 @@
       "MAX_OPTIONAL_APPROVERS": "This member already has the most optional approvers allowed.",
       "APPROVER_NOT_ELIGIBLE": "This person cannot be an approver for this member.",
       "NOT_APPROVER_MANAGER": "You can no longer manage this member's approvers.",
+      "generic": "Something went wrong. Try again."
+    },
+    "overLimit": "{{total}} of {{max}}, over the new limit"
+  },
+  "settings": {
+    "title": "Timesheets",
+    "cardHelp": "Week, deadlines, approvals and member exemptions.",
+    "open": "Open timesheet settings",
+    "save": "Save changes",
+    "saved": "Settings saved.",
+    "loading": "Loading timesheet settings",
+    "loadError": "Could not load timesheet settings",
+    "downgraded": "Timesheets are still on, but your plan no longer includes approvals.",
+    "turnOff": "Turn timesheets off",
+    "deadlineDay": "{{label}}: day",
+    "deadlineTime": "{{label}}: time",
+    "sections": {
+      "week": "Week and hours",
+      "weekHelp": "How required time is worked out.",
+      "deadlines": "Deadlines and windows",
+      "deadlinesHelp": "When weeks are due and how far people can move.",
+      "notifications": "Notifications",
+      "notificationsHelp": "In-app notices always appear.",
+      "reporting": "Reporting",
+      "reportingHelp": "Make reports trustworthy for finance and utilization."
+    },
+    "fields": {
+      "enabled": {
+        "label": "Timesheet approvals",
+        "help": "Turns on My Timesheet for all members except guests."
+      },
+      "countTimeOff": {
+        "label": "Count time off as reported time",
+        "help": "Approved leave from the time-off calendar fills required hours."
+      },
+      "strictSubmit": {
+        "label": "Strict submit",
+        "help": "Members can submit only exactly the required hours, never fewer."
+      },
+      "emailEnabled": {
+        "label": "Email notifications",
+        "help": "The global switch for all timesheet emails."
+      },
+      "autoRemindMembers": {
+        "label": "Remind members",
+        "help": "After the submission deadline, to members who have not submitted."
+      },
+      "autoRemindApprovers": {
+        "label": "Remind approvers",
+        "help": "After the approval deadline, one digest per approver."
+      },
+      "emailOnApprove": {
+        "label": "Email members when a week is approved",
+        "help": "When off, an approval is announced in the app only."
+      },
+      "reportsApprovedOnly": {
+        "label": "Reports count approved time only",
+        "help": "Unapproved weeks older than the back window drop out."
+      },
+      "lockApproved": {
+        "label": "Lock entries once approved",
+        "help": "Only a reopen makes them editable again."
+      },
+      "backWeeks": {
+        "label": "Weeks members can go back",
+        "help": "They can still submit missed weeks."
+      },
+      "forwardWeeks": {
+        "label": "Weeks members can go forward",
+        "help": "To plan leave."
+      },
+      "maxOptionalApprovers": {
+        "label": "Max optional approvers per member",
+        "help": "Lowering it keeps the approvers already added."
+      },
+      "weekStartDay": {
+        "label": "Week starts on",
+        "help": "It can change only until the first timesheet exists.",
+        "locked": "Locked: timesheets already exist, and their weeks cannot be redrawn."
+      },
+      "weeklyHours": {
+        "label": "Weekly hours target",
+        "help": "Empty: hours per day times working days. Holidays on working days remove one day."
+      },
+      "submitDeadline": {
+        "label": "Submission deadline",
+        "help": "On the week's last day or in the six days after it, in the member's time."
+      },
+      "approvalDeadline": {
+        "label": "Approval deadline",
+        "help": "The first such day and time at or after the submission deadline."
+      },
+      "fallback": {
+        "label": "Fallback approver",
+        "help": "For people with no Team Lead.",
+        "value": "Owners and admins"
+      }
+    },
+    "members": {
+      "title": "Members",
+      "help": "Give a member their own weekly hours, or exempt them from timesheets.",
+      "search": "Search members",
+      "member": "Member",
+      "hours": "Weekly hours",
+      "hoursFor": "Weekly hours for {{name}}",
+      "exempt": "Exempt",
+      "exemptFor": "Exempt {{name}}",
+      "saveError": "Could not save {{name}}.",
+      "loadError": "Could not load members"
+    },
+    "errors": {
+      "WEEK_START_LOCKED": "The week start cannot change once timesheets exist.",
+      "DEADLINE_ORDER": "The approval deadline cannot be before the submission deadline.",
+      "INVALID_SETTING": "One of the values is not allowed. Check the fields and save again.",
       "generic": "Something went wrong. Try again."
     }
   }

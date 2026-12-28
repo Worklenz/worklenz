@@ -86,8 +86,14 @@ export const ApproverChips = ({
         ))}
       </ul>
       {member.optional.length >= max ? (
-        <Typography.Text type="secondary">
-          {t('approvers.maxReached', { max, defaultValue: 'Max {{max}} optional' })}
+        <Typography.Text type={member.optional.length > max ? 'warning' : 'secondary'}>
+          {member.optional.length > max
+            ? t('approvers.overLimit', {
+                total: member.optional.length,
+                max,
+                defaultValue: '{{total}} of {{max}}, over the new limit',
+              })
+            : t('approvers.maxReached', { max, defaultValue: 'Max {{max}} optional' })}
         </Typography.Text>
       ) : (
         <Select<string>

@@ -22,6 +22,7 @@ import { Settings } from '@/types/schedule/schedule-v2.types';
 import OrganizationCalculationMethod from '@/components/admin-center/overview/organization-calculation-method/organization-calculation-method';
 import UtilizationThresholds from '@/components/admin-center/overview/utilization-thresholds/utilization-thresholds';
 import HolidayCalendar from '@/components/admin-center/overview/holiday-calendar/HolidayCalendar';
+import { TimesheetSettingsCard } from '../timesheets/TimesheetSettingsCard';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { RootState } from '@/app/store';
@@ -315,6 +316,8 @@ const SettingsPage: React.FC = () => {
             </Form.Item>
           </Form>
         </Card>
+
+        <TimesheetSettingsCard />
 
         <HolidayCalendar themeMode={themeMode} workingDays={workingDays} />
       </Space>

@@ -18,6 +18,8 @@
   "eventOwnershipTransferred": "Ownership transferred",
   "eventProjectPrivacyChanged": "Project privacy changed",
   "eventWorkspaceSettingChanged": "Workspace setting changed",
+  "eventTimesheetSettingChanged": "Timesheet setting changed",
+  "eventTimesheetMemberChanged": "Timesheet member setting changed",
   "eventRetentionWindowChanged": "Audit log retention changed",
   "eventProjectCreated": "Project created",
   "eventProjectArchived": "Project archived",

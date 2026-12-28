@@ -159,11 +159,14 @@ export function stubTimesheetApi(replies: {
   approvals?: Reply;
   /** Everything under /timesheets/approvers. */
   approvers?: Reply;
+  /** Everything under /timesheets/settings. */
+  settings?: Reply;
 }) {
   const fetchMock = vi.fn(async (request: Request) => {
     const url = request.url;
     if (url.includes('/timesheets/approvals') && replies.approvals) return replies.approvals(request);
     if (url.includes('/timesheets/approvers') && replies.approvers) return replies.approvers(request);
+    if (url.includes('/timesheets/settings') && replies.settings) return replies.settings(request);
     if (url.includes('/cells') && request.method === 'PUT' && replies.cells) return replies.cells(request);
     if (url.endsWith('/submit') && request.method === 'POST' && replies.submit) return replies.submit(request);
     if (url.endsWith('/recall') && request.method === 'POST' && replies.recall) return replies.recall(request);
@@ -215,7 +218,11 @@ export async function renderTimesheets(ui: ReactElement, options: { route?: stri
     interpolation: { escapeValue: false },
   });
   const store = configureStore({
-    reducer: { [timesheetsApi.reducerPath]: timesheetsApi.reducer },
+    reducer: {
+      [timesheetsApi.reducerPath]: timesheetsApi.reducer,
+      // The upgrade preview reads the theme.
+      themeReducer: () => ({ mode: 'light' }),
+    },
     middleware: getDefault => getDefault().concat(timesheetsApi.middleware),
   });
   return render(

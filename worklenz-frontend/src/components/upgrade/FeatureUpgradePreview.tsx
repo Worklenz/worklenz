@@ -30,6 +30,9 @@ interface UpgradeOverlayCardProps {
   ctaLabel?: string;
   showCta?: boolean;
   comingSoon?: boolean;
+  /** Where the upgrade modal was opened from, for analytics. */
+  source?: string;
+  onCtaClick?: () => void;
 }
 
 // The centered "crown icon + title + description + feature checklist +
@@ -44,6 +47,8 @@ export const UpgradeOverlayCard: React.FC<UpgradeOverlayCardProps> = ({
   ctaLabel,
   showCta = true,
   comingSoon = false,
+  source = 'feature_upgrade_preview',
+  onCtaClick,
 }) => {
   const dispatch = useAppDispatch();
   const { token } = useToken();
@@ -111,7 +116,11 @@ export const UpgradeOverlayCard: React.FC<UpgradeOverlayCardProps> = ({
         </Flex>
 
         {showCta && (
-          <Button type="primary" size="large" block onClick={() => dispatch(toggleUpgradeModal('feature_upgrade_preview'))}>
+          <Button type="primary" size="large" block onClick={() => {
+              onCtaClick?.();
+              dispatch(toggleUpgradeModal(source));
+            }}
+          >
             {resolvedCtaLabel}
           </Button>
         )}
@@ -127,6 +136,8 @@ interface FeatureUpgradePreviewProps {
   ctaLabel?: string;
   showCta?: boolean;
   mockup: React.ReactNode;
+  source?: string;
+  onCtaClick?: () => void;
 }
 
 // Renders a non-interactive, blurred preview of a section's real UI with a
@@ -140,6 +151,8 @@ const FeatureUpgradePreview: React.FC<FeatureUpgradePreviewProps> = ({
   ctaLabel,
   showCta = true,
   mockup,
+  source,
+  onCtaClick,
 }) => {
   const maskBackground = useUpgradeMaskBackground();
 
@@ -175,6 +188,8 @@ const FeatureUpgradePreview: React.FC<FeatureUpgradePreviewProps> = ({
           ctaLabel={ctaLabel}
           showCta={showCta}
           comingSoon={!showCta}
+          source={source}
+          onCtaClick={onCtaClick}
         />
       </div>
     </div>

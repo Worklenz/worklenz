@@ -10,16 +10,33 @@ import {
   IBulkResult,
   ICellInput,
   IEntryInput,
+  IMemberSettingsPage,
+  IMemberSettingUpdate,
   IMyTimesheetWeek,
   IRemindResult,
   ISaveCellsResponse,
   ITimesheetCapabilities,
+  ITimesheetSettings,
+  ITimesheetSettingsReply,
 } from '@/types/timesheets/timesheets.types';
 import { ensureCsrfToken, getCsrfToken } from '../api-client';
 
 const rootUrl = '/timesheets';
 const approvalsUrl = `${rootUrl}/approvals`;
 const approversUrl = `${rootUrl}/approvers`;
+const settingsUrl = `${rootUrl}/settings`;
+
+/** A setting can change what any timesheet screen shows. */
+const SETTINGS_TAGS = [
+  'TimesheetSettings',
+  'MemberSettings',
+  'TimesheetCapabilities',
+  'MyWeek',
+  'ApprovalQueue',
+  'ApprovalDetail',
+  'PendingCount',
+  'Approvers',
+] as const;
 
 /**
  * Every approver action reloads what it may have changed, after a refusal too, so a 409 leaves the
@@ -46,7 +63,7 @@ export const timesheetsApi = createApi({
     },
     credentials: 'include',
   }),
-  tagTypes: ['TimesheetCapabilities', 'MyWeek', 'ApprovalQueue', 'ApprovalDetail', 'PendingCount', 'Approvers'],
+  tagTypes: ['TimesheetCapabilities', 'MyWeek', 'ApprovalQueue', 'ApprovalDetail', 'PendingCount', 'Approvers', 'TimesheetSettings', 'MemberSettings'],
   endpoints: builder => ({
     getCapabilities: builder.query<ITimesheetCapabilities, void>({
       query: () => `${rootUrl}/me/capabilities`,
@@ -128,6 +145,28 @@ export const timesheetsApi = createApi({
       transformResponse: (response: IServerResponse<{ results: IBulkResult[] }>) => response.body,
       invalidatesTags: [...APPROVAL_TAGS],
     }),
+    getTimesheetSettings: builder.query<ITimesheetSettingsReply, void>({
+      query: () => settingsUrl,
+      transformResponse: (response: IServerResponse<ITimesheetSettingsReply>) => response.body,
+      providesTags: ['TimesheetSettings'],
+    }),
+    updateTimesheetSettings: builder.mutation<unknown, Partial<ITimesheetSettings>>({
+      query: body => ({ url: settingsUrl, method: 'PUT', body }),
+      invalidatesTags: [...SETTINGS_TAGS],
+    }),
+    getMemberSettings: builder.query<IMemberSettingsPage, { search: string; page: number; pageSize: number }>({
+      query: ({ search, page, pageSize }) => {
+        const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+        if (search) params.set('search', search);
+        return `${settingsUrl}/members?${params.toString()}`;
+      },
+      transformResponse: (response: IServerResponse<IMemberSettingsPage>) => response.body,
+      providesTags: ['MemberSettings'],
+    }),
+    updateMemberSettings: builder.mutation<unknown, IMemberSettingUpdate>({
+      query: body => ({ url: `${settingsUrl}/members`, method: 'PUT', body }),
+      invalidatesTags: [...SETTINGS_TAGS],
+    }),
     getApprovers: builder.query<IApproverList, void>({
       query: () => approversUrl,
       transformResponse: (response: IServerResponse<IApproverList>) => response.body,
@@ -163,4 +202,6 @@ export const { useCreateEntryMutation, useUpdateEntryMutation, useDeleteEntryMut
 export const { useGetApprovalQueueQuery, useGetApprovalDetailQuery, useGetPendingCountQuery } = timesheetsApi;
 export const { useApproveTimesheetMutation, useRejectTimesheetMutation, useReopenTimesheetMutation } = timesheetsApi;
 export const { useBulkApproveTimesheetsMutation, useRemindMembersMutation } = timesheetsApi;
+export const { useGetTimesheetSettingsQuery, useUpdateTimesheetSettingsMutation } = timesheetsApi;
+export const { useGetMemberSettingsQuery, useUpdateMemberSettingsMutation } = timesheetsApi;
 export const { useGetApproversQuery, useAddApproverMutation, useRemoveApproverMutation } = timesheetsApi;

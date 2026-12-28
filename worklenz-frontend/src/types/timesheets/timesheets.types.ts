@@ -273,6 +273,57 @@ export type IBulkResult = IApprovalRefusal & { id: string; ok: boolean };
 export type IRemindResult = IApprovalRefusal & { userId: string; ok: boolean };
 
 
+export interface ITimesheetSettings {
+  enabled: boolean;
+  weekStartDay: number;
+  /** Null: hours per day times working days. */
+  weeklyHours: number | null;
+  countTimeOff: boolean;
+  strictSubmit: boolean;
+  submitDeadlineOffsetMin: number;
+  approvalDeadlineOffsetMin: number;
+  backWeeks: number;
+  forwardWeeks: number;
+  maxOptionalApprovers: number;
+  emailEnabled: boolean;
+  emailOnApprove: boolean;
+  autoRemindMembers: boolean;
+  autoRemindApprovers: boolean;
+  lockApproved: boolean;
+  reportsApprovedOnly: boolean;
+}
+
+/** GET /api/v1/timesheets/settings. */
+export interface ITimesheetSettingsReply {
+  approvalsLocked: boolean;
+  settings: ITimesheetSettings;
+  approvalsEnabledAt: string | null;
+  weekStartLocked: boolean;
+  computedWeeklyHours: number;
+}
+
+export interface IMemberSetting {
+  userId: string;
+  name: string | null;
+  email: string | null;
+  avatarUrl: string | null;
+  weeklyHoursOverride: number | null;
+  exempt: boolean;
+}
+
+export interface IMemberSettingsPage {
+  total: number;
+  page: number;
+  pageSize: number;
+  members: IMemberSetting[];
+}
+
+export interface IMemberSettingUpdate {
+  userId: string;
+  weeklyHoursOverride?: number | null;
+  exempt?: boolean;
+}
+
 export interface IApproverPerson {
   id: string;
   name: string | null;

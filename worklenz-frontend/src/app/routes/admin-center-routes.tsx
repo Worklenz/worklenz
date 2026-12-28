@@ -1,11 +1,13 @@
 import { RouteObject } from 'react-router-dom';
-import { Suspense } from 'react';
+import { lazy, Suspense } from 'react';
 import { adminCenterItems } from '@/lib/admin-center-constants';
 import { Navigate } from 'react-router-dom';
 import { useAuthService } from '@/hooks/useAuth';
 import { useAuditLogPermissions } from '@/hooks/useAuditLogPermissions';
 import { InlineSuspenseFallback } from '@/components/suspense-fallback/suspense-fallback';
 import AdminCenterLayout from '@/layouts/AdminCenterLayout';
+
+const TimesheetSettingsPage = lazy(() => import('@/pages/admin-center/timesheets/TimesheetSettingsPage'));
 
 const AdminCenterGuard = ({ children }: { children: React.ReactNode }) => {
   const isOwnerOrAdmin = useAuthService().isOwnerOrAdmin();
@@ -39,13 +41,24 @@ const adminCenterRoutes: RouteObject[] = [
         <AdminCenterLayout />
       </AdminCenterGuard>
     ),
-    children: adminCenterItems.map(item => {
+    children: [
+      {
+        // Under Settings, reached from its card; not a sidebar entry of its own.
+        path: 'settings/timesheets',
+        element: (
+          <Suspense fallback={<InlineSuspenseFallback />}>
+            <TimesheetSettingsPage />
+          </Suspense>
+        ),
+      },
+      ...adminCenterItems.map(item => {
       const page = <Suspense fallback={<InlineSuspenseFallback />}>{item.element}</Suspense>;
       return {
         path: item.endpoint,
         element: item.ownerOrAdminOnly ? <OwnerOrAdminRouteGuard>{page}</OwnerOrAdminRouteGuard> : page,
       };
-    }),
+      }),
+    ],
   },
 ];
 

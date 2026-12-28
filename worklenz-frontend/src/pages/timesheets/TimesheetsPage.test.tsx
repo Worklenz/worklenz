@@ -5,9 +5,13 @@ import { axe } from 'vitest-axe';
 
 vi.mock('@/api/api-client', () => ({ getCsrfToken: () => 'token', ensureCsrfToken: async () => 'token' }));
 vi.mock('@/config/env', () => ({ default: { apiUrl: 'http://localhost' } }));
+const session = vi.hoisted(() => ({ ownerOrAdmin: false }));
+vi.mock('@/hooks/useAuth', () => ({ useAuthService: () => ({ getCurrentSession: () => null, isOwnerOrAdmin: () => session.ownerOrAdmin }) }));
+vi.mock('@/hooks/useMixpanelTracking', () => ({ useMixpanelTracking: () => ({ trackMixpanelEvent: vi.fn() }) }));
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  session.ownerOrAdmin = false;
 });
 
 import { TimesheetsPage } from './TimesheetsPage';
@@ -34,6 +38,39 @@ describe('TimesheetsPage', () => {
     stubTimesheetApi({ capabilities: okCapabilities(), week: okWeek({ reportedSeconds: 44 * 3600, availableSeconds: -4 * 3600 }) });
     await open();
     expect(await screen.findByRole('group', { name: 'Available time' })).toHaveTextContent('4 hrs over the target');
+  });
+
+  it('links Owners and Admins to the settings page', async () => {
+    session.ownerOrAdmin = true;
+    stubTimesheetApi({ capabilities: okCapabilities({ isOrgAdmin: true }), week: okWeek() });
+    await open();
+    expect(await screen.findByRole('link', { name: 'Settings' })).toHaveAttribute(
+      'href',
+      '/worklenz/admin-center/settings/timesheets'
+    );
+  });
+
+  it('shows members no settings link and no locked preview', async () => {
+    stubTimesheetApi({
+      capabilities: okCapabilities({ approvalsLocked: true, isApprover: true }),
+      week: okWeek(),
+    });
+    await open('/worklenz/home/my-timesheet?tab=approvals');
+    expect(await screen.findByText('Sat 12 Dec – Fri 18 Dec 2026')).toBeInTheDocument();
+    expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['My week']);
+    expect(screen.queryByRole('link', { name: 'Settings' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Upgrade Now' })).not.toBeInTheDocument();
+  });
+
+  it('shows Owners and Admins a preview in the Approvals tab without the plan', async () => {
+    stubTimesheetApi({
+      capabilities: okCapabilities({ approvalsLocked: true, isApprover: true, isOrgAdmin: true }),
+      week: okWeek(),
+    });
+    const { container } = await open('/worklenz/home/my-timesheet?tab=approvals');
+    expect(await screen.findByRole('button', { name: 'Upgrade Now' })).toBeInTheDocument();
+    expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['My week', 'Approvals']);
+    expect(await axe(container)).toHaveNoViolations();
   });
 
   it('shows the Approvers tab to someone who manages approvers, and opens it from ?tab=', async () => {

@@ -122,6 +122,14 @@ describe('ApproversTab', () => {
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
   });
 
+  it('says so when a member is over a lowered maximum', async () => {
+    stub({ list: list({ max: 1, members: [member({ optional: [olga, sam] })] }) });
+    await renderTimesheets(<ApproversTab />);
+    await rowOf('Mia Member');
+    expect(screen.getByText('2 of 1, over the new limit')).toBeInTheDocument();
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+  });
+
   it('says why a change was refused', async () => {
     stub({ list: list() }, () =>
       json(422, { done: false, body: { code: 'MAX_OPTIONAL_APPROVERS' } })

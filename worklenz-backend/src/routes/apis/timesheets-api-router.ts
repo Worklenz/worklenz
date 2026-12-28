@@ -2,9 +2,12 @@ import express from "express";
 
 import TimesheetApprovalsController from "../../controllers/timesheet-approvals-controller";
 import TimesheetApproversController from "../../controllers/timesheet-approvers-controller";
+import TimesheetSettingsController from "../../controllers/timesheet-settings-controller";
+import timesheetAdminValidator from "../../middlewares/validators/timesheet-admin-validator";
 import TimesheetsController from "../../controllers/timesheets-controller";
 import safeControllerFunction from "../../shared/safe-controller-function";
 import { requireFeature } from "../../shared/entitlements/gates";
+import { isTurnOffOnly } from "../../shared/timesheet-settings-rules";
 
 const timesheetsApiRouter = express.Router();
 
@@ -39,5 +42,19 @@ approvers.get("/", safeControllerFunction(TimesheetApproversController.getApprov
 approvers.post("/:userId", safeControllerFunction(TimesheetApproversController.add));
 approvers.delete("/:userId/:approverUserId", safeControllerFunction(TimesheetApproversController.remove));
 timesheetsApiRouter.use("/approvers", requireFeature("timesheet_approvals"), approvers);
+
+// Organization settings: Owners and Admins only. Reads work on every plan (the locked preview needs them);
+// writes are Business-gated, except turning timesheets off, so a downgraded workspace can still do that.
+const settings = express.Router();
+const business = requireFeature("timesheet_approvals");
+settings.get("/", safeControllerFunction(TimesheetSettingsController.get));
+settings.put(
+  "/",
+  (req, res, next) => (isTurnOffOnly(req.body) ? next() : business(req, res, next)),
+  safeControllerFunction(TimesheetSettingsController.update)
+);
+settings.get("/members", safeControllerFunction(TimesheetSettingsController.getMembers));
+settings.put("/members", business, safeControllerFunction(TimesheetSettingsController.updateMember));
+timesheetsApiRouter.use("/settings", timesheetAdminValidator, settings);
 
 export default timesheetsApiRouter;

@@ -12,6 +12,15 @@
     }
   },
   "cards": {
+    "timesheets": {
+      "title": "Timesheet approvals",
+      "description": "Review and approve your team’s week before it reaches your reports.",
+      "features": [
+        "Weekly submission with approve and reject",
+        "Team Leads and optional approvers",
+        "Deadlines, reminders and locked approved weeks"
+      ]
+    },
     "finance": {
       "overview": {
         "title": "Finance Overview",

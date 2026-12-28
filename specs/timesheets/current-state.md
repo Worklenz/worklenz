@@ -1144,10 +1144,20 @@ Answers to the eight open questions above.
 ### Test infrastructure gap: database suites do not run in CI
 The timesheet integration suites (`*.integration.test.ts`) skip themselves unless `TEST_SECURITY_DATABASE_URL` points at a disposable Postgres database. `.github/workflows/ci.yaml` does not set it (the backend job runs only the reporting tests), so these suites never run in CI. Run them locally with `npm run test:timesheets:db` in `worklenz-backend` with the variable set. CI config was not changed. Decide whether to add a Postgres service container to the backend job.
 
+### Settings saved but not yet used (S9)
+Admins can change these in Admin Center > Settings > Timesheets, but nothing reads them yet. Tick each off as its step lands.
+- [ ] `email_enabled`, the global email switch (S10/S11)
+- [ ] `email_on_approve`, "emailOnApprove" (S10/S11)
+- [ ] `auto_remind_members`, "autoMember" (S10/S11)
+- [ ] `auto_remind_approvers`, "autoApprover" (S10/S11)
+- [ ] `approval_deadline_offset_min`, the approval deadline; only its order against the submission deadline is checked (S11, approver reminders)
+- [ ] `reports_approved_only` (S12)
+
 ## Build log
 
 One line per step, added when the step is committed.
 
+- S9: settings. `GET/PUT /timesheets/settings` and `/settings/members` (Owner or Admin by role name, 403 otherwise; writes Business-gated, except `{ "enabled": false }` so a downgraded workspace can turn timesheets off). An Admin of any team can change these workspace-wide settings. Every changed value goes to the audit log (`timesheet_setting_changed`, `timesheet_member_changed`; non-blocking, like other audit events). Migration `1796700007000_timesheet_email_on_approve`. Page at `/worklenz/admin-center/settings/timesheets` (card on Admin Center > Settings), "Settings" link on My Timesheet, locked preview on Pro (settings page and Approvals tab, Owners and Admins only; clicks tracked as `upgrade_plan_click`). Members over a lowered approver maximum keep their approvers and show "N of M, over the new limit". Not covered: not checked in a running browser; axe colour contrast does not run in jsdom.
 - S8: optional approvers. Routes and rules as in the S8 section, in `approvers.service.ts`; changes are serialised per member (advisory lock), a repeated add or remove is a silent success, and `approver_added` / `approver_removed` go on the member's current week (none for exempt members). Approvers tab in `pages/timesheets/approvers/`, shown with `canManageApprovers` and approvals not locked. Not covered: not checked in a running browser; axe colour contrast does not run in jsdom; no team filter in the UI (the API accepts `teamId`).
 - S7 follow-ups: "Send reminder" in the review drawer (same limit and state as the table). Owners and Admins can look back 52 weeks in Approvals (server and navigator); Team Leads and optional approvers keep the back window, and so does `pending-count`. Because weeks can now be older than the window: rows carry `remindable` (inside the window or submitted before; `remind` refuses otherwise with `WEEK_OUT_OF_RANGE`), Reject of an approved week is offered only inside the window, and `window.backEarliest` marks it.
 - S7 (UI): Approvals tab (`pages/timesheets/approvals/`): week navigator (back window), summary, status chips, team filter, queue with row and bulk actions, review drawer with a read-only grid (Leave and Available rows, entry descriptions in a popover), reject and reopen reason modal, one confirm for short weeks. Actions live in `features/timesheets/useApprovalActions.ts`; approvals send the version and totals on screen. The tab needs `isApprover` and approvals not locked; the guard and rail admit `hasTimesheet` or such an approver. Not covered: not checked in a running browser; axe colour contrast does not run in jsdom; no Remind button inside the drawer; an approved week outside the back window has no screen for an Admin to reopen it from.

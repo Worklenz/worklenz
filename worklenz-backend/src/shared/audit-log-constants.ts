@@ -206,6 +206,18 @@ export const AUDIT_EVENT_TYPE = {
     i18nKey: "eventProjectSettingChanged",
     defaultLabel: "Project setting changed",
   }),
+  TIMESHEET_SETTING_CHANGED: defineEventType({
+    id: "timesheet_setting_changed",
+    category: AUDIT_EVENT_CATEGORY.PERMISSION.id,
+    i18nKey: "eventTimesheetSettingChanged",
+    defaultLabel: "Timesheet setting changed",
+  }),
+  TIMESHEET_MEMBER_CHANGED: defineEventType({
+    id: "timesheet_member_changed",
+    category: AUDIT_EVENT_CATEGORY.PERMISSION.id,
+    i18nKey: "eventTimesheetMemberChanged",
+    defaultLabel: "Timesheet member setting changed",
+  }),
   MEMBER_PERMISSION_CHANGED: defineEventType({
     id: "member_permission_changed",
     category: AUDIT_EVENT_CATEGORY.PERMISSION.id,

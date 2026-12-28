@@ -1,10 +1,13 @@
 import type { ReactNode } from 'react';
 import { Badge, Tabs, Typography } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useGetMyWeekQuery, useGetPendingCountQuery } from '@/api/timesheets/timesheets.api';
+import { TimesheetUpgradePreview } from '@/components/upgrade/TimesheetUpgradePreview';
+import { useAuthService } from '@/hooks/useAuth';
 import { useDocumentTitle } from '@/hooks/useDoumentTItle';
 import { useTimesheetRole, type TimesheetRole } from '@/features/timesheets/useTimesheetRole';
+import { TIMESHEET_SETTINGS_PATH } from '../admin-center/timesheets/paths';
 import { ApprovalsTab } from './approvals/ApprovalsTab';
 import { ApproversTab } from './approvers/ApproversTab';
 import { MyWeekTab } from './my-week/MyWeekTab';
@@ -26,13 +29,16 @@ export const TimesheetsPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   useDocumentTitle(t('page.title', { defaultValue: 'My Timesheet' }));
 
+  const authService = useAuthService();
   const showApprovals = role.isApprover && !role.approvalsLocked;
+  // Without the plan, only Owners and Admins see the tab, with a preview in it.
+  const showLockedApprovals = role.isOrgAdmin && role.approvalsLocked;
   const requested = searchParams.get(TAB_PARAM);
   // ?week= belongs to whichever tab is open; My week's badge reads its own week only while it is.
   const showApprovers = role.canManageApprovers && !role.approvalsLocked;
   const onMyWeek =
     role.hasTimesheet &&
-    !(showApprovals && requested === 'approvals') &&
+    !((showApprovals || showLockedApprovals) && requested === 'approvals') &&
     !(showApprovers && requested === 'approvers');
 
   // The same query as My week, so this reads its cache and costs no extra request.
@@ -81,8 +87,12 @@ export const TimesheetsPage = () => {
           )}
         </span>
       ),
-      visible: current => current.isApprover && !current.approvalsLocked,
-      content: <ApprovalsTab />,
+      visible: current => (current.approvalsLocked ? current.isOrgAdmin : current.isApprover),
+      content: role.approvalsLocked ? (
+        <TimesheetUpgradePreview source="timesheet_approvals_preview" />
+      ) : (
+        <ApprovalsTab />
+      ),
     },
     {
       key: 'approvers',
@@ -96,9 +106,15 @@ export const TimesheetsPage = () => {
 
   return (
     <div className="flex flex-col gap-4 p-4">
-      <Typography.Title level={4} style={{ margin: 0 }}>
-        {t('page.title', { defaultValue: 'My Timesheet' })}
-      </Typography.Title>
+      <div className="flex items-center justify-between gap-4">
+        <Typography.Title level={4} style={{ margin: 0 }}>
+          {t('page.title', { defaultValue: 'My Timesheet' })}
+        </Typography.Title>
+        {/* The Admin Center admits by the current team's role, so both must agree. */}
+        {role.isOrgAdmin && authService.isOwnerOrAdmin() && (
+          <Link to={TIMESHEET_SETTINGS_PATH}>{t('page.settings', { defaultValue: 'Settings' })}</Link>
+        )}
+      </div>
       {visibleTabs.length > 0 && (
         <Tabs
           activeKey={active?.key}
