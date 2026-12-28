@@ -16,11 +16,11 @@ The plain address of a private file must not open it. Who enforces that depends 
 
 Whatever the storage, deploy the backend and the staff app together. An older staff app can't open payment proofs on `local` storage. With `local` storage behind the nginx of this repository, also deploy `nginx/conf.d/worklenz.conf` and reload nginx (`docker compose exec nginx nginx -s reload`), or the links under `/storage-dl/` don't reach the backend.
 
-## Before you deploy: comment files on `azure` or `local`
+## Before you deploy: attachments on `azure` or `local`
 
-Skip this with `s3`. Task comment files used to go to the S3 bucket whatever `STORAGE_PROVIDER` said. The app now reads and writes them in the configured storage and does not look in S3 any more.
+Skip this with `s3`. Files in task comments, and files added while creating a task, used to go to the S3 bucket whatever `STORAGE_PROVIDER` said. The app now reads and writes them in the configured storage and does not look in S3 any more.
 
-1. Before the deploy, copy them from the bucket to the configured storage with the same keys: `secure/<team>/<project>/<task>/<comment>/<file>` (`test-server/` or `local-server/` outside production).
+1. Before the deploy, copy them from the bucket to the configured storage with the same keys: `secure/<team>/<project>/<task>/<comment>/<file>` for comments and `secure/<team>/<project>/<file>` for tasks (`test-server/` or `local-server/` outside production).
 2. After the last old backend has stopped, copy once more, for files added in between. Do not overwrite existing files.
 3. When rolling back, copy the new ones the other way first: the old version only looks in S3.
 
