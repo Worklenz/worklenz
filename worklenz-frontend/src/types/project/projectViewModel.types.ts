@@ -34,6 +34,9 @@ export interface IProjectViewModel extends IProject {
   status_category_order?: StatusCategoryOrder | null;
   key?: string;
   client_name?: string | null;
+  client_company_name?: string | null;
+  /** The project is shared with its client in the Client Portal. Missing when only the list was loaded. */
+  client_portal_enabled?: boolean;
   project_owner?: string;
   updated_at?: string;
   updated_at_string?: string;

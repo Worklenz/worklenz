@@ -308,5 +308,11 @@
   "loadSettingsFailedDescription": "O projeto foi criado, mas não foi possível carregar suas configurações atuais. O salvamento fica desabilitado até que isso seja bem-sucedido, para evitar a substituição do projeto com campos em branco.",
   "retry": "Tentar novamente",
   "upgrade-plan": "Plano de atualização",
-  "taskExportPollFailedMessage": "Não foi possível verificar o status da exportação. Abra Configurações do projeto → Exportação de tarefas ou tente novamente."
+  "taskExportPollFailedMessage": "Não foi possível verificar o status da exportação. Abra Configurações do projeto → Exportação de tarefas ou tente novamente.",
+  "clientChange": {
+    "title": "Alterar o cliente deste projeto?",
+    "reset": "O portal do cliente será desativado neste projeto, e as tarefas, os arquivos e os marcos compartilhados passarão a ser somente internos. O cliente atual perderá o acesso imediatamente.",
+    "next": "Para compartilhar o projeto com um novo cliente, ative o portal novamente e escolha o que ele pode ver. Voltar ao cliente anterior não restaura o que estava compartilhado.",
+    "confirm": "Alterar cliente"
+  }
 }

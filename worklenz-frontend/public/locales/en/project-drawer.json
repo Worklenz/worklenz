@@ -308,5 +308,11 @@
   "loadSettingsFailedDescription": "The project was created, but its current settings could not be loaded. Saving is disabled until this succeeds, to avoid overwriting the project with blank fields.",
   "retry": "Retry",
   "upgrade-plan": "Upgrade plan",
-  "taskExportPollFailedMessage": "Could not check export status. Open Project Settings → Task Export, or try again."
+  "taskExportPollFailedMessage": "Could not check export status. Open Project Settings → Task Export, or try again.",
+  "clientChange": {
+    "title": "Change this project's client?",
+    "reset": "The Client Portal will be turned off for this project, and its shared tasks, files and milestones will become Internal Only. The current client loses access right away.",
+    "next": "To share the project with a new client, turn the portal on again and choose what they can see. Changing the client back does not restore what was shared.",
+    "confirm": "Change client"
+  }
 }

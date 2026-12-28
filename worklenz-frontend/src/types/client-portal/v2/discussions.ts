@@ -62,6 +62,8 @@ export interface Thread {
   unread: boolean;
   /** The linked task or file is Internal Only, so the client cannot see this thread. */
   hidden_from_client: boolean;
+  /** The project has since moved to another client, or has none. */
+  client_changed?: boolean;
   last_message: { text: string; visibility: MessageVisibility; at: string; attachment_count: number };
   messages: ThreadMessage[];
 }

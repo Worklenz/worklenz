@@ -3,7 +3,7 @@ import { withTransaction } from "../client-contacts-service";
 import { AuditActor, recordAuditEvent } from "./audit.service";
 import { badRequest, notFound } from "./errors";
 import { cleanPortalRichText } from "./rich-text";
-import { getProjectRef } from "./project-core";
+import { getProjectRef, holdProjectClient } from "./project-core";
 import { StaffRef, toStaffRef } from "./staff";
 import { PortalVisibility, Queryable, isPortalVisibility } from "./types";
 import { containsPattern } from "./list-params";
@@ -180,6 +180,7 @@ export async function updatePortalTask(input: {
   const { teamId, taskId, patch } = input;
 
   await withTransaction(async tx => {
+    await holdProjectClient(tx, (await getPortalTask(tx, teamId, taskId)).project_id);
     const current = await getPortalTask(tx, teamId, taskId);
 
     const visibility = patch.visibility ?? current.visibility;

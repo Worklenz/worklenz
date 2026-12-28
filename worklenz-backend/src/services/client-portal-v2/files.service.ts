@@ -20,9 +20,9 @@ import {
 } from "../../shared/storage";
 import { withTransaction } from "../client-contacts-service";
 import { AuditActor, recordAuditEvent } from "./audit.service";
-import { PortalError, badRequest, notFound } from "./errors";
+import { PortalError, badRequest, conflict, notFound } from "./errors";
 import { notifyClientUsers, notifyStaff } from "./notify.service";
-import { getProjectRef } from "./project-core";
+import { getProjectRef, holdProjectClient } from "./project-core";
 import { PortalVisibility, Queryable, isPortalVisibility } from "./types";
 
 export const FILE_CATEGORIES = [
@@ -197,7 +197,7 @@ export async function presignPortalFile(input: {
   const visibility = body.visibility ?? (uploader.side === "client" ? "client" : "internal");
   if (!isPortalVisibility(visibility)) throw badRequest("Invalid visibility");
 
-  await getProjectRef(db, teamId, projectId);
+  const project = await getProjectRef(db, teamId, projectId);
 
   if (uploader.side === "client" && uploader.contactId) {
     // No unbounded pending rows or presigned URLs: expired ones are not counted (the cron removes them).
@@ -218,26 +218,33 @@ export async function presignPortalFile(input: {
   const uploadUrl = await createPresignedUploadUrl(storageKey);
   if (!uploadUrl) throw new PortalError(500, "Failed to generate upload URL. Please try again.", "PRESIGN_FAILED");
 
-  await db.query(
-    `INSERT INTO project_files
-       (id, name, size, type, project_id, team_id, uploaded_by, status,
-        category, portal_visibility, uploaded_by_side, uploaded_by_contact_id, uploaded_by_name, first_shared_version)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending', $8, $9, $10, $11, $12, CASE WHEN $9::text = 'client' THEN 1 END)`,
-    [
-      fileId,
-      cleanName,
-      size,
-      extension,
-      projectId,
-      teamId,
-      uploader.userId ?? null,
-      category,
-      visibility,
-      uploader.side,
-      uploader.contactId ?? null,
-      uploader.side === "client" ? uploader.name : null,
-    ]
-  );
+  await withTransaction(async tx => {
+    await holdProjectClient(tx, projectId);
+    const { clientId } = await getProjectRef(tx, teamId, projectId);
+    if (visibility === "client" && clientId !== project.clientId) {
+      throw conflict("The project's client changed. Reload and try again.", "PROJECT_CLIENT_CHANGED");
+    }
+    await tx.query(
+      `INSERT INTO project_files
+         (id, name, size, type, project_id, team_id, uploaded_by, status,
+          category, portal_visibility, uploaded_by_side, uploaded_by_contact_id, uploaded_by_name, first_shared_version)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, 'pending', $8, $9, $10, $11, $12, CASE WHEN $9::text = 'client' THEN 1 END)`,
+      [
+        fileId,
+        cleanName,
+        size,
+        extension,
+        projectId,
+        teamId,
+        uploader.userId ?? null,
+        category,
+        visibility,
+        uploader.side,
+        uploader.contactId ?? null,
+        uploader.side === "client" ? uploader.name : null,
+      ]
+    );
+  });
 
   return { file_id: fileId, upload_url: uploadUrl, expires_in: 900 };
 }
@@ -366,6 +373,7 @@ export async function updatePortalFile(input: {
   const { teamId, fileId, patch } = input;
 
   await withTransaction(async tx => {
+    await holdProjectClient(tx, (await loadFile(tx, teamId, fileId)).project_id);
     const current = await loadFile(tx, teamId, fileId);
     const sets: string[] = [];
     const values: unknown[] = [fileId, teamId];

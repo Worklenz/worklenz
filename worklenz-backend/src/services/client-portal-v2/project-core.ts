@@ -30,6 +30,15 @@ export async function getProjectRef(q: Queryable, teamId: string, projectId: str
 }
 
 /**
+ * Holds the project's client in place until the transaction ends. Changing the client makes everything the
+ * project shares Internal Only, so anything that shares takes this first and reads the current sharing after it.
+ * Otherwise a request that started before the change could write the old sharing back.
+ */
+export async function holdProjectClient(tx: Queryable, projectId: string): Promise<void> {
+  await tx.query(`SELECT 1 FROM projects WHERE id = $1 FOR NO KEY UPDATE`, [projectId]);
+}
+
+/**
  * Makes sure a project has a portal settings row. A project with no row is simply "portal off", so
  * rows are created lazily. The client-facing dates start from the project's own dates.
  */
@@ -52,6 +61,7 @@ export async function enableProjectPortal(
   q: Queryable,
   input: { teamId: string; projectId: string; actor: AuditActor }
 ): Promise<{ changed: boolean; project: ProjectRef }> {
+  await holdProjectClient(q, input.projectId);
   const project = await getProjectRef(q, input.teamId, input.projectId);
   if (!project.clientId) {
     throw badRequest("Link this project to a client first", "PROJECT_HAS_NO_CLIENT");

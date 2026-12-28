@@ -178,6 +178,19 @@ describe('ThreadComposer', () => {
     await waitFor(() => expect(state.post).toHaveBeenCalledTimes(1));
   });
 
+  it('only offers an internal comment once the project belongs to another client', async () => {
+    render(<ThreadComposer threadId="th-1" projectId="p-1" audience={audience} internalOnly />);
+    expect(screen.queryByText('Client visible')).toBeNull();
+
+    fireEvent.change(composerBox(), { target: { value: 'Noted' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await waitFor(() =>
+      expect(state.post).toHaveBeenCalledWith(
+        expect.objectContaining({ body: expect.objectContaining({ visibility: 'internal' }) })
+      )
+    );
+  });
+
   it('blocks a message over the length limit', () => {
     render(<ThreadComposer threadId="th-1" projectId="p-1" audience={audience} />);
 
