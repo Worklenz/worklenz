@@ -9,7 +9,7 @@ import {
 } from './invoices-list-helpers';
 
 describe('isOpenableProofUrl', () => {
-  it.each(['https://files.example/proof.pdf', 'HTTP://files.example/a.png', '/storage/team/proof.png'])(
+  it.each(['https://files.example/proof.pdf', 'HTTP://files.example/a.png', '/storage/team/proof.png', '/storage-dl/a/proof.pdf?exp=1&sig=x'])(
     'opens %s',
     url => expect(isOpenableProofUrl(url)).toBe(true)
   );
@@ -21,6 +21,7 @@ describe('isOpenableProofUrl', () => {
     '/settings/delete',
     '/storage/../api/v1/logout',
     '/storage/%2e%2e/api/v1/logout',
+    '/storage-dl/../api/v1/logout',
     '/storage/..\\api',
   ])('only shows %s', url => expect(isOpenableProofUrl(url)).toBe(false));
 });

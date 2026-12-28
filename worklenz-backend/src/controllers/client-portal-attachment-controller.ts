@@ -12,6 +12,7 @@ import {
   getFileExtension,
   ClientPortalStoragePurpose
 } from "../shared/storage";
+import { PORTAL_LINK_SECONDS, signPortalFile } from "../shared/private-portal-files";
 
 // Extended request type for client portal
 interface AuthenticatedClientRequest {
@@ -38,6 +39,10 @@ const IS_PAYMENT_PROOF_SQL = `(COALESCE(a.purpose, '') = 'payment_proof' OR EXIS
 /** Payment proofs are billing details: people without billing access don't see that they exist. */
 const visibleAttachmentsSql = (req: AuthenticatedClientRequest): string =>
   req.clientSubject && clientCan(req.clientSubject, "view_billing") ? "" : `AND NOT ${IS_PAYMENT_PROOF_SQL}`;
+
+/** A link that works for a minute. The plain address in `file_url` only identifies the file. */
+const fileLink = (row: { storage_key: string; original_name: string }) =>
+  signPortalFile(row.storage_key, row.original_name, PORTAL_LINK_SECONDS.client);
 
 const proofLocked = (res: IWorkLenzResponse) =>
   res
@@ -165,6 +170,7 @@ export default class ClientPortalAttachmentController {
 
         return res.json(new ServerResponse(true, {
           id: attachment.id,
+          // Identifies the file when it is sent on, for example as a payment proof. It does not open it.
           url: attachment.file_url,
           filename: uniqueFileName,
           originalName: attachment.original_name,
@@ -205,7 +211,7 @@ export default class ClientPortalAttachmentController {
         SELECT 
           id,
           original_name,
-          file_url,
+          storage_key,
           file_type,
           file_extension,
           file_size,
@@ -217,16 +223,16 @@ export default class ClientPortalAttachmentController {
       `;
 
       const result = await db.query(query, [requestId]);
-      const attachments = result.rows.map((row: any) => ({
+      const attachments = await Promise.all(result.rows.map(async (row: any) => ({
         id: row.id,
         originalName: row.original_name,
-        url: row.file_url,
+        url: await fileLink(row),
         fileType: row.file_type,
         fileExtension: row.file_extension,
         size: row.file_size,
         purpose: row.purpose,
         uploadedAt: row.created_at
-      }));
+      })));
 
       return res.json(new ServerResponse(true, attachments, "Attachments retrieved successfully"));
     } catch (error) {
@@ -352,7 +358,7 @@ export default class ClientPortalAttachmentController {
         SELECT 
           id,
           original_name,
-          file_url,
+          storage_key,
           file_type,
           file_extension,
           file_size,
@@ -379,16 +385,16 @@ export default class ClientPortalAttachmentController {
       query += ` ORDER BY created_at DESC LIMIT 50`;
 
       const result = await db.query(query, queryParams);
-      const attachments = result.rows.map((row: any) => ({
+      const attachments = await Promise.all(result.rows.map(async (row: any) => ({
         id: row.id,
         originalName: row.original_name,
-        url: row.file_url,
+        url: await fileLink(row),
         fileType: row.file_type,
         fileExtension: row.file_extension,
         size: row.file_size,
         purpose: row.purpose,
         uploadedAt: row.created_at
-      }));
+      })));
 
       return res.json(new ServerResponse(true, attachments, "Unlinked attachments retrieved successfully"));
     } catch (error) {
@@ -407,7 +413,7 @@ export default class ClientPortalAttachmentController {
         SELECT 
           id,
           original_name,
-          file_url,
+          storage_key,
           file_type,
           file_extension,
           file_size,
@@ -431,7 +437,7 @@ export default class ClientPortalAttachmentController {
       const attachment = {
         id: row.id,
         originalName: row.original_name,
-        url: row.file_url,
+        url: await fileLink(row),
         fileType: row.file_type,
         fileExtension: row.file_extension,
         size: row.file_size,

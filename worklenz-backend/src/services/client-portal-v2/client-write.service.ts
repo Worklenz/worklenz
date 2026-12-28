@@ -1,3 +1,4 @@
+import { PORTAL_LINK_SECONDS } from "../../shared/private-portal-files";
 import db from "../../config/db";
 import { createPresignedUrlWithClient, getProjectFileStorageKey } from "../../shared/storage";
 import { htmlToPlainText } from "../../shared/utils";
@@ -22,7 +23,7 @@ import { getProjectRef } from "./project-core";
  */
 
 /** Client previews and downloads get a much shorter-lived link than staff, so a reused URL dies soon. */
-export const CLIENT_DOWNLOAD_TTL_SECONDS = 60;
+export const CLIENT_DOWNLOAD_TTL_SECONDS = PORTAL_LINK_SECONDS.client;
 
 /**
  * Hourly ceilings per client user for actions that fan out to staff (an in-app notification and, by

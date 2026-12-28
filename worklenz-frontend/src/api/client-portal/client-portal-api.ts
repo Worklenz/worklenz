@@ -123,6 +123,8 @@ export interface ClientPortalInvoiceDetails extends ClientPortalInvoice {
   notes?: string;
   lineItems?: ClientPortalInvoiceLineItem[];
   paymentProofUrl?: string | null;
+  /** True without a paymentProofUrl when the proof can't be opened right now. */
+  hasPaymentProof?: boolean;
   /** What the client wrote when they sent payment details. */
   clientPaymentNote?: string | null;
   taxRate?: number;

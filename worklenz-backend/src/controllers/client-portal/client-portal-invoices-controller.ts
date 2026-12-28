@@ -52,9 +52,10 @@ import {
 } from "../../services/client-portal-v2/change-request-billing";
 import { PortalError } from "../../services/client-portal-v2/errors";
 import { buildInvoicePdf } from "../../shared/pdf";
+import { PORTAL_LINK_SECONDS, isPrivatePortalKey, openablePortalUrl } from "../../shared/private-portal-files";
 
 /** Anything a browser would open as a link, rather than a typed payment reference. */
-const LINK_PATTERN = /:\/\/|^\/\/|^\/storage\/|^(javascript|data|vbscript|blob|file):/i;
+const LINK_PATTERN = /:\/\/|^\/\/|^\/storage(-dl)?\/|^(javascript|data|vbscript|blob|file):/i;
 
 export default class ClientPortalInvoicesController extends ClientPortalControllerBase {
 
@@ -856,7 +857,11 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
         paidAt: invoice.paid_at,
         createdAt: invoice.created_at,
         updatedAt: invoice.updated_at,
-        paymentProofUrl: invoice.payment_proof_url || null,
+        paymentProofUrl: await openablePortalUrl(invoice.payment_proof_url, {
+          teamId: req.organizationId as string,
+          owners: [req.clientId, invoice.id],
+          expiresInSeconds: PORTAL_LINK_SECONDS.client,
+        }),
         taxRate: parseFloat(invoice.tax_rate || "0"),
         taxAmount: parseFloat(invoice.tax_amount || "0"),
         discountType: invoice.discount_type,
@@ -1024,7 +1029,13 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
         createdAt: invoice.created_at,
         updatedAt: invoice.updated_at,
         notes: invoice.notes,
-        paymentProofUrl: invoice.payment_proof_url || null,
+        paymentProofUrl: await openablePortalUrl(invoice.payment_proof_url, {
+          teamId: organizationId,
+          owners: [invoice.client_id, invoice.id],
+          expiresInSeconds: PORTAL_LINK_SECONDS.staff,
+        }),
+        // True without a link above when none could be made, so staff are not told that no proof was sent.
+        hasPaymentProof: Boolean(invoice.payment_proof_url),
         clientPaymentNote: invoice.client_payment_note || null,
         taxRate: parseFloat(invoice.tax_rate || "0"),
         taxAmount: parseFloat(invoice.tax_amount || "0"),
@@ -1133,7 +1144,7 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
           `UPDATE client_portal_attachments a
               SET purpose = 'payment_proof', updated_at = NOW()
             WHERE a.file_url = ANY($1::text[]) AND a.client_id = $2 AND a.organization_team_id = $3
-        RETURNING a.file_url, a.deleted_at, a.request_id`,
+        RETURNING a.file_url, a.storage_key, a.deleted_at, a.request_id`,
           [[proof, current.rows[0].payment_proof_url].filter(Boolean), clientId, teamId]
         );
         const sentFile = files.rows.find(file => file.file_url === proof);
@@ -1144,6 +1155,10 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
         // request can't be turned into a proof.
         if (sentFile?.request_id && proof !== current.rows[0].payment_proof_url) {
           throw new PortalError(400, "This file belongs to a request. Please upload the payment proof.", "PROOF_IN_USE");
+        }
+        // A file uploaded for another purpose, such as an avatar, can sit in a folder anyone may read.
+        if (sentFile && !isPrivatePortalKey(sentFile.storage_key) && proof !== current.rows[0].payment_proof_url) {
+          throw new PortalError(400, "Please upload this file as a payment proof.", "PROOF_NOT_PRIVATE");
         }
         // Staff are told to open what was sent, so a link has to be a file this client uploaded here. A typed
         // reference, such as a bank transaction number, is fine.
@@ -1262,7 +1277,11 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
             paidAmount: parseFloat(updatedInvoice.paid_amount || "0"),
             paidAt: updatedInvoice.paid_at,
             updatedAt: updatedInvoice.updated_at,
-            paymentProofUrl: updatedInvoice.payment_proof_url,
+            paymentProofUrl: await openablePortalUrl(updatedInvoice.payment_proof_url, {
+              teamId: organizationId as string,
+              owners: [clientId, updatedInvoice.id],
+              expiresInSeconds: PORTAL_LINK_SECONDS.client,
+            }),
             clientPaymentNote: updatedInvoice.client_payment_note,
             notes: updatedInvoice.notes,
           },
@@ -2089,7 +2108,11 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
             paidAmount: parseFloat(updated.paid_amount || "0"),
             paidAt: updated.paid_at,
             updatedAt: updated.updated_at,
-            paymentProofUrl: updated.payment_proof_url,
+            paymentProofUrl: await openablePortalUrl(updated.payment_proof_url, {
+              teamId: organizationId,
+              owners: [invoice.client_id, updated.id],
+              expiresInSeconds: PORTAL_LINK_SECONDS.staff,
+            }),
           },
           "Payment recorded successfully"
         )

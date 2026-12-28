@@ -1,3 +1,4 @@
+import { PORTAL_LINK_SECONDS, openablePortalUrl } from "../../shared/private-portal-files";
 import ClientPortalControllerBase from "./client-portal-base";
 import { AuthenticatedClientRequest } from "../../middlewares/client-auth-middleware";
 import { IWorkLenzResponse } from "../../interfaces/worklenz-response";
@@ -6,6 +7,14 @@ import db from "../../config/db";
 import { emitToClientPortalRooms } from "../../socket.io/client-portal-room";
 import { IO } from "../../shared/io";
 import moment from "moment-timezone";
+
+/** A message's file, as a link that expires. Staff read the same messages through their own session. */
+const messageFileUrl = (req: AuthenticatedClientRequest, url: string | null) =>
+  openablePortalUrl(url, {
+    teamId: req.organizationId as string,
+    owners: [req.clientId],
+    expiresInSeconds: (req as { user?: unknown }).user ? PORTAL_LINK_SECONDS.staff : PORTAL_LINK_SECONDS.client,
+  });
 
 export default class ClientPortalChatController extends ClientPortalControllerBase {
 
@@ -291,7 +300,7 @@ export default class ClientPortalChatController extends ClientPortalControllerBa
       ]);
       const total = parseInt(countResult.rows[0]?.total || "0");
 
-      const messages = result.rows.map((row: any) => ({
+      const messages = await Promise.all(result.rows.map(async (row: any) => ({
         id: row.id,
         senderType: row.sender_type,
         senderId: row.sender_id,
@@ -299,11 +308,11 @@ export default class ClientPortalChatController extends ClientPortalControllerBa
         senderAvatar: row.sender_avatar,
         message: row.message,
         messageType: row.message_type,
-        fileUrl: row.file_url,
+        fileUrl: await messageFileUrl(req, row.file_url),
         readAt: row.read_at,
         createdAt: row.created_at,
         isFromClient: row.sender_type === "client",
-      }));
+      })));
 
       // Mark messages as read (for client user)
       await db.query(
@@ -391,7 +400,7 @@ export default class ClientPortalChatController extends ClientPortalControllerBa
       );
       const total = parseInt(countResult.rows[0]?.total || "0");
 
-      const messages = result.rows.map((row: any) => ({
+      const messages = await Promise.all(result.rows.map(async (row: any) => ({
         id: row.id,
         senderType: row.sender_type,
         senderId: row.sender_id,
@@ -399,11 +408,11 @@ export default class ClientPortalChatController extends ClientPortalControllerBa
         senderAvatar: row.sender_avatar,
         message: row.message,
         messageType: row.message_type,
-        fileUrl: row.file_url,
+        fileUrl: await messageFileUrl(req, row.file_url),
         readAt: row.read_at,
         createdAt: row.created_at,
         isFromClient: row.sender_type === "client",
-      }));
+      })));
 
       await db.query(
         "UPDATE client_portal_chat_messages SET read_at = NOW() WHERE client_id = $1 AND organization_team_id = $2 AND sender_type = 'client' AND read_at IS NULL",
@@ -603,7 +612,7 @@ export default class ClientPortalChatController extends ClientPortalControllerBa
       const countResult = await db.query(countQuery, countParams);
       const total = parseInt(countResult.rows[0]?.total || "0");
 
-      const messages = result.rows.map((row: any) => ({
+      const messages = await Promise.all(result.rows.map(async (row: any) => ({
         id: row.id,
         senderType: row.sender_type,
         senderId: row.sender_id,
@@ -611,11 +620,11 @@ export default class ClientPortalChatController extends ClientPortalControllerBa
         senderAvatar: row.sender_avatar,
         message: row.message,
         messageType: row.message_type,
-        fileUrl: row.file_url,
+        fileUrl: await messageFileUrl(req, row.file_url),
         readAt: row.read_at,
         createdAt: row.created_at,
         isFromClient: row.sender_type === "client",
-      }));
+      })));
 
       return res.json(
         new ServerResponse(

@@ -198,6 +198,7 @@
   "sendInvoiceError": "Rechnung konnte nicht gesendet werden",
   "paidOfTotal": "{{paid}} von {{total}} bezahlt",
   "noPaymentProof": "Kein Zahlungsnachweis hochgeladen.",
+  "paymentProofUnavailable": "Ein Zahlungsnachweis wurde gesendet, kann aber gerade nicht geöffnet werden.",
   "closeButton": "Schließen",
   "linkedChangeRequest": "Verknüpfter Änderungsantrag",
   "openChangeRequest": "Offene Änderungsanfrage",
