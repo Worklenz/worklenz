@@ -596,6 +596,45 @@ integration("timesheet S6 approvals (database)", () => {
     });
   });
 
+  describe("how far back the queue goes", () => {
+    it("Owners and Admins go back 52 weeks; Team Leads and optional approvers keep the back window", async () => {
+      for (const who of ["owner", "adminA"]) {
+        const queue = await queueOf(who, weekAt(-52));
+        expect(queue.window).toEqual({ earliest: weekAt(-52), latest: weekAt(0), backEarliest: weekAt(-3) });
+        await refused(queueOf(who, weekAt(-53)), 400, "WEEK_OUT_OF_RANGE");
+      }
+      for (const who of ["leadA", "olga"]) {
+        expect((await queueOf(who, weekAt(-3))).window).toMatchObject({ earliest: weekAt(-3), backEarliest: weekAt(-3) });
+        await refused(queueOf(who, weekAt(-4)), 400, "WEEK_OUT_OF_RANGE");
+        await refused(remindMembers(session(who), { week: weekAt(-4), userIds: [people.mia] }), 400, "WEEK_OUT_OF_RANGE");
+      }
+      expect(await rowCount()).toBe(0);
+    });
+
+    it("an old week is remindable only when the member can open it", async () => {
+      const remind = async () => (await remindMembers(session("owner"), { week: weekAt(-8), userIds: [people.mia] })).results[0];
+      const miaRow = async () => (await queueOf("owner", weekAt(-8))).rows.find(r => r.member.name === "Mia Member");
+
+      expect(await miaRow()).toMatchObject({ status: "open", remindable: false });
+      expect(await remind()).toMatchObject({ ok: false, code: "WEEK_OUT_OF_RANGE" });
+      expect(await rowCount()).toBe(0);
+
+      await pool.query("UPDATE timesheet_settings SET back_weeks = 12");
+      const sheet = await submitted("mia", weekAt(-8));
+      await pool.query("UPDATE timesheet_settings SET back_weeks = 3");
+      await rejectTimesheet(session("owner"), sheet.id, { version: 2, reason: "Again" });
+      expect(await miaRow()).toMatchObject({ status: "rejected", remindable: true });
+      expect(await remind()).toMatchObject({ ok: true });
+    });
+
+    it("pending-count stays on the back window", async () => {
+      await pool.query("UPDATE timesheet_settings SET back_weeks = 12");
+      await submitted("mia", weekAt(-8));
+      await pool.query("UPDATE timesheet_settings SET back_weeks = 3");
+      expect((await getPendingCount(session("owner"))).count).toBe(0);
+    });
+  });
+
   describe("routes", () => {
     it("every approvals route is behind the Business gate", async () => {
       const express = (await import("express")).default;

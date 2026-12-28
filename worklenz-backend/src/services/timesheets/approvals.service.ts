@@ -337,6 +337,9 @@ async function remindOne(actorId: string, orgId: string, userId: string, weekSta
   return inTransaction(async client => {
     if (!isValidUuid(userId) || !(await canApprove(actorId, userId, orgId, client))) throw notApprover();
 
+    // No reminder for a week the member cannot open (WEEK_OUT_OF_RANGE).
+    await resolveRequestedWeek({ userId, orgId }, weekStart, client, now, { allowSubmitted: true });
+
     // Creates the open row when there is none (it holds last_reminded_at); a refusal rolls that back.
     const week = await getUserWeekHours(userId, orgId, weekStart, { db: client });
     if (!week.hasTimesheet) throw timesheetsNotEnabled(week.reason);

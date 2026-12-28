@@ -11,6 +11,8 @@ interface ApprovalQueueTableProps {
   selected: string[];
   onSelect: (memberIds: string[]) => void;
   busy: boolean;
+  /** Approved weeks can be rejected only inside the back window. */
+  canRejectApproved: boolean;
   onOpen: (row: IApprovalRow) => void;
   onApprove: (row: IApprovalRow) => void;
   onReject: (row: IApprovalRow) => void;
@@ -28,6 +30,7 @@ export const ApprovalQueueTable = ({
   selected,
   onSelect,
   busy,
+  canRejectApproved,
   onOpen,
   onApprove,
   onReject,
@@ -164,9 +167,8 @@ export const ApprovalQueueTable = ({
                 {t('approvals.actions.approve', { defaultValue: 'Approve' })}
               </Button>
             )}
-            {/* Every week listed is inside the back window, so an approved one can still be rejected. */}
-            {(row.status === 'submitted' || row.status === 'approved') && reject}
-            {(row.status === 'open' || row.status === 'rejected') && (
+            {(row.status === 'submitted' || (row.status === 'approved' && canRejectApproved)) && reject}
+            {row.remindable && (
               <Button
                 size="small"
                 disabled={busy || row.remindedToday}

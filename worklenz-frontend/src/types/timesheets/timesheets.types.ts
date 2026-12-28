@@ -209,6 +209,8 @@ export interface IApprovalRow {
   resubmitted: boolean;
   submitDueAt: string;
   overdue: boolean;
+  /** False when the member cannot open the week, so a reminder would be no use. */
+  remindable: boolean;
   lastRemindedAt: string | null;
   remindedToday: boolean;
 }
@@ -218,7 +220,8 @@ export interface IApprovalQueue {
   teams: { id: string; name: string }[];
   counts: Record<TimesheetStatus, number>;
   rows: IApprovalRow[];
-  window: { earliest: string; latest: string };
+  /** `earliest` is further back for Owners and Admins; `backEarliest` is the ordinary back window. */
+  window: { earliest: string; latest: string; backEarliest: string };
 }
 
 /** GET /api/v1/timesheets/approvals/:timesheetId */

@@ -93,6 +93,8 @@ export const makeRow = (overrides: Partial<IApprovalRow> = {}): IApprovalRow => 
   resubmitted: false,
   submitDueAt: '2026-12-18T23:59:00+00:00',
   overdue: false,
+  // The server offers a reminder for open and rejected weeks only.
+  remindable: overrides.status === 'open' || overrides.status === 'rejected',
   lastRemindedAt: null,
   remindedToday: false,
   ...overrides,
@@ -106,7 +108,7 @@ export const makeQueue = (rows: IApprovalRow[], overrides: Partial<IApprovalQueu
     { open: 0, submitted: 0, approved: 0, rejected: 0 }
   ),
   rows,
-  window: { earliest: '2026-11-21', latest: '2026-12-12' },
+  window: { earliest: '2026-11-21', latest: '2026-12-12', backEarliest: '2026-11-21' },
   ...overrides,
 });
 

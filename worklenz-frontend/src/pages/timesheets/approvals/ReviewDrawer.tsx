@@ -15,6 +15,9 @@ import type { ReasonAction } from './ReasonModal';
 interface ReviewDrawerProps {
   timesheetId: string;
   actions: ApprovalActions;
+  canRejectApproved: boolean;
+  /** For an open or rejected week the member can still open; null otherwise. */
+  reminder: { sent: boolean; send: () => void } | null;
   onClose: () => void;
   onReason: (action: ReasonAction, week: IApprovalDetail) => void;
 }
@@ -99,7 +102,14 @@ const Banners = ({ week }: { week: IApprovalDetail }) => {
 };
 
 /** One week for review, read only. Actions send the version and totals shown here. */
-export const ReviewDrawer = ({ timesheetId, actions, onClose, onReason }: ReviewDrawerProps) => {
+export const ReviewDrawer = ({
+  timesheetId,
+  actions,
+  canRejectApproved,
+  reminder,
+  onClose,
+  onReason,
+}: ReviewDrawerProps) => {
   const { t } = useTranslation('timesheets');
   const {
     currentData: week,
@@ -112,16 +122,26 @@ export const ReviewDrawer = ({ timesheetId, actions, onClose, onReason }: Review
   const name = week?.member.name ?? '';
   const busy = actions.busy || isFetching;
 
-  const footer = week && week.status !== 'open' && week.status !== 'rejected' && (
+  const waiting = week && (week.status === 'open' || week.status === 'rejected');
+  const footer = week && (!waiting || reminder) && (
     <div className="flex flex-wrap justify-end gap-2">
+      {waiting && reminder && (
+        <Button disabled={busy || reminder.sent} onClick={reminder.send}>
+          {reminder.sent
+            ? t('approvals.actions.reminded', { defaultValue: 'Reminded today' })
+            : t('approvals.actions.sendReminder', { defaultValue: 'Send reminder' })}
+        </Button>
+      )}
       {week.status === 'approved' && (
         <Button disabled={busy} onClick={() => onReason('reopen', week)}>
           {t('approvals.actions.reopen', { defaultValue: 'Reopen' })}
         </Button>
       )}
-      <Button danger disabled={busy} onClick={() => onReason('reject', week)}>
-        {t('approvals.actions.reject', { defaultValue: 'Reject' })}
-      </Button>
+      {(week.status === 'submitted' || (week.status === 'approved' && canRejectApproved)) && (
+        <Button danger disabled={busy} onClick={() => onReason('reject', week)}>
+          {t('approvals.actions.reject', { defaultValue: 'Reject' })}
+        </Button>
+      )}
       {week.status === 'submitted' && (
         <Button
           type="primary"

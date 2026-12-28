@@ -38,12 +38,14 @@ export async function resolveRequestedWeek(
   client: Queryable = db,
   now: Date = new Date(),
   /** The member's own week (view, edit, submit, recall): once submitted, it opens at any age. */
-  options: { allowSubmitted?: boolean } = {}
+  /** `minBackWeeks` widens the window for approvers who may look further back. */
+  options: { allowSubmitted?: boolean; minBackWeeks?: number } = {}
 ): Promise<ResolvedWeek> {
   const [settings, limits] = await Promise.all([getTimesheetSettings(ctx.orgId, client), getTimesheetWindowSettings(ctx.orgId, client)]);
   const { timezone } = await resolveMemberTimezone(client, ctx.userId, process.env);
   const today = localDay(now, timezone);
-  const window = getWeekWindow(today, settings.weekStartDay, limits.backWeeks, limits.forwardWeeks);
+  const backWeeks = Math.max(limits.backWeeks, options.minBackWeeks ?? 0);
+  const window = getWeekWindow(today, settings.weekStartDay, backWeeks, limits.forwardWeeks);
 
   let weekStart = window.currentWeekStart;
   if (requested !== undefined && requested !== "") {

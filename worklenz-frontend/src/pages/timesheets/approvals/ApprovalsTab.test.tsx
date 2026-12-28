@@ -90,6 +90,9 @@ interface Options {
   /** Answers a POST; by default it succeeds. */
   post?: (posted: Posted) => Response;
   queue?: () => Response;
+  /** The control that shows the queue has loaded, and whose week the drawer opens. */
+  ready?: string;
+  member?: string;
 }
 
 const open = async (options: Options = {}) => {
@@ -466,8 +469,10 @@ const DETAIL: Partial<IApprovalDetail> = {
 
 const openDrawer = async (options: Options = {}) => {
   const view = await open({ detail: DETAIL, ...options });
-  await ready();
-  await click(/^M Mia Member$|^Mia Member$/);
+  if (options.ready) {
+    await screen.findByRole(options.ready.startsWith('Select') ? 'checkbox' : 'button', { name: options.ready });
+  } else await ready();
+  await click(new RegExp(`^(\\w )?${options.member ?? 'Mia Member'}$`));
   const drawer = await dialog();
   await within(drawer).findByRole('table');
   return { ...view, drawer: within(drawer), element: drawer };
@@ -560,6 +565,65 @@ describe('the review drawer', () => {
       within(box.closest('[role="dialog"]') as HTMLElement).getByRole('button', { name: action })
     );
     await waitFor(() => expect(document.body).toHaveTextContent(text));
+  });
+});
+
+describe('the drawer reminder', () => {
+  const REJECTED_ROW = makeRow({ status: 'rejected', version: 3 });
+
+  it.each(['open', 'rejected'] as const)('sends one for a %s week, then says Reminded today', async status => {
+    let sent = false;
+    const { drawer, posts } = await openDrawer({
+      detail: { status },
+      queue: () => ok(makeQueue([{ ...REJECTED_ROW, status, remindedToday: sent }])),
+      post: () => {
+        sent = true;
+        return ok({ results: [{ userId: 'u-mia', ok: true }] });
+      },
+      ready: 'Remind Mia Member',
+    });
+    await userEvent.click(drawer.getByRole('button', { name: 'Send reminder' }));
+    await waitFor(() => expect(drawer.getByRole('button', { name: 'Reminded today' })).toBeDisabled());
+    expect(posts).toEqual([{ path: '/remind', body: { week: '2026-12-12', userIds: ['u-mia'] } }]);
+  });
+
+  it('is not offered for a week the member cannot open', async () => {
+    const { drawer } = await openDrawer({
+      detail: { status: 'open' },
+      rows: [{ ...REJECTED_ROW, status: 'open', remindable: false }, APA],
+      ready: 'Select Mia Member',
+    });
+    expect(drawer.queryByRole('button', { name: /remind/i })).not.toBeInTheDocument();
+  });
+});
+
+describe('weeks older than the back window (Owners and Admins)', () => {
+  const window = { earliest: '2025-12-13', latest: '2026-12-12', backEarliest: '2026-11-21' };
+  const old = (weekStart: string) => () => ok(makeQueue([APA], { weekStart, window }));
+
+  it('can be stepped back to, up to the earliest the server gives', async () => {
+    await open({ queue: old('2026-11-21') });
+    expect(await screen.findByRole('button', { name: 'Previous week' })).toBeEnabled();
+    cleanup();
+    await open({ queue: old('2025-12-13') });
+    expect(await screen.findByRole('button', { name: 'Previous week' })).toBeDisabled();
+  });
+
+  it('a Team Lead stops at the back window', async () => {
+    await open({ queue: () => ok(makeQueue([APA], { weekStart: '2026-11-21' })) });
+    expect(await screen.findByRole('button', { name: 'Previous week' })).toBeDisabled();
+  });
+
+  it('an old approved week offers Reopen but not Reject', async () => {
+    const { drawer } = await openDrawer({
+      detail: { status: 'approved', decision: APA.decision },
+      queue: old('2026-11-14'),
+      ready: 'Select Apa Approved',
+      member: 'Apa Approved',
+    });
+    expect(screen.queryByRole('button', { name: 'Reject Apa Approved' })).not.toBeInTheDocument();
+    expect(drawer.getByRole('button', { name: 'Reopen' })).toBeInTheDocument();
+    expect(drawer.queryByRole('button', { name: 'Reject' })).not.toBeInTheDocument();
   });
 });
 

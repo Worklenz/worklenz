@@ -36,8 +36,7 @@ const approveTarget = (row: IApprovalRow): ApproveTarget => ({
   reportedSeconds: row.reportedSeconds,
 });
 
-const canRemind = (row: IApprovalRow) =>
-  (row.status === 'open' || row.status === 'rejected') && !row.remindedToday;
+const canRemind = (row: IApprovalRow) => row.remindable && !row.remindedToday;
 
 interface ReasonTarget {
   action: ReasonAction;
@@ -116,6 +115,9 @@ export const ApprovalsTab = () => {
       targets.map(row => ({ id: row.member.id, name: memberName(row) }))
     );
   const weekEnd = shift(queue.weekStart, 6);
+  const canRejectApproved = queue.weekStart >= queue.window.backEarliest;
+  // The drawer's reminder shares the table's row, so both show the same "Reminded today".
+  const openRow = queue.rows.find(row => row.timesheetId === openId);
 
   return (
     <div className="flex flex-col gap-4">
@@ -166,6 +168,7 @@ export const ApprovalsTab = () => {
             selected={chosen.map(row => row.member.id)}
             onSelect={setSelected}
             busy={actions.busy || isFetching}
+            canRejectApproved={canRejectApproved}
             onOpen={row => {
               actions.clearNotice();
               setOpenId(row.timesheetId);
@@ -187,6 +190,8 @@ export const ApprovalsTab = () => {
         <ReviewDrawer
           timesheetId={openId}
           actions={actions}
+          canRejectApproved={canRejectApproved}
+          reminder={openRow?.remindable ? { sent: openRow.remindedToday, send: () => remind([openRow]) } : null}
           onClose={() => {
             setOpenId(null);
             actions.clearNotice();

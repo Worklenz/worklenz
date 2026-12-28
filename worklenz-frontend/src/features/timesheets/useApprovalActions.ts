@@ -41,6 +41,7 @@ const ERRORS: Record<string, string> = {
   ALREADY_SENT: 'A reminder was already sent today.',
   NOT_PENDING: 'This week is not waiting to be submitted.',
   TIMESHEET_NOT_FOUND: 'This timesheet no longer exists.',
+  WEEK_OUT_OF_RANGE: 'This member can no longer open this week.',
 };
 
 /** The wording of one refusal, from the error body or a list reply's item. */

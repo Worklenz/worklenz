@@ -305,7 +305,8 @@
       "remind": "Remind",
       "remindFor": "Remind {{name}}",
       "reminded": "Reminded today",
-      "remindedFor": "Reminded today: {{name}}"
+      "remindedFor": "Reminded today: {{name}}",
+      "sendReminder": "Send reminder"
     },
     "short": {
       "tag": "Submitted short",
@@ -364,7 +365,8 @@
       "REASON_REQUIRED": "Give a reason.",
       "ALREADY_SENT": "A reminder was already sent today.",
       "NOT_PENDING": "This week is not waiting to be submitted.",
-      "TIMESHEET_NOT_FOUND": "This timesheet no longer exists."
+      "TIMESHEET_NOT_FOUND": "This timesheet no longer exists.",
+      "WEEK_OUT_OF_RANGE": "This member can no longer open this week."
     }
   }
 }

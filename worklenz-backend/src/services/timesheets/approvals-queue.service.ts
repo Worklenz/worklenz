@@ -1,10 +1,11 @@
 import db from "../../config/db";
 import { IPassportSession } from "../../interfaces/passport-session";
 import { getSubmitDue, missingSeconds } from "../../shared/timesheet-approval-rules";
+import { addDays } from "../../shared/task-hours";
 import { localDay } from "../../shared/timesheet-week";
 import { TimesheetStatus } from "../../shared/timesheet-week.types";
 import { isValidUuid } from "../../shared/validation-helpers";
-import { canApprove, isApproverOfAnyone, listApprovableMembers } from "./approvers.service";
+import { canApprove, isApproverOfAnyone, isOwnerOrAdminInOrg, listApprovableMembers } from "./approvers.service";
 import {
   loadApprovers,
   loadEvents,
@@ -15,7 +16,7 @@ import {
   toWeekDays,
 } from "./my-week.service";
 import { TimesheetApiError, timesheetsNotEnabled } from "./timesheet-errors";
-import { getTimesheetSettings, Queryable } from "./timesheet-settings.service";
+import { getTimesheetSettings, getTimesheetWindowSettings, Queryable } from "./timesheet-settings.service";
 import { getUserWeekHours, resolveMemberTimezone } from "./week.service";
 
 /** The approver's read side (S6): the queue of a week and one week's detail. Neither creates a row. */
@@ -35,19 +36,24 @@ export const timesheetNotFound = (): TimesheetApiError =>
 export const notApprover = (): TimesheetApiError =>
   new TimesheetApiError(403, "NOT_APPROVER", "You cannot approve this person's timesheet.");
 
+/** How far back an Owner or Admin may look. Everyone else keeps the back window. */
+export const ADMIN_BACK_WEEKS = 52;
+
 /**
- * The week the approver views and reminds about: any week from the back limit up to the current one, in the
- * caller's timezone. Forward weeks are 400.
+ * The week the approver views and reminds about, up to the current one, in the caller's timezone. Forward
+ * weeks are 400. `backEarliest` is the start of the ordinary back window, whoever is asking.
  */
 export async function resolveApprovalWeek(userId: string, orgId: string, week: string | undefined, client: Queryable = db, now = new Date()) {
-  const resolved = await resolveRequestedWeek({ userId, orgId }, week, client, now);
+  const minBackWeeks = (await isOwnerOrAdminInOrg(userId, orgId, client)) ? ADMIN_BACK_WEEKS : 0;
+  const resolved = await resolveRequestedWeek({ userId, orgId }, week, client, now, { minBackWeeks });
   if (resolved.weekStart > resolved.window.currentWeekStart) {
     throw new TimesheetApiError(400, "WEEK_OUT_OF_RANGE", "Approvals cover past weeks and the current week.", {
       earliest: resolved.window.earliest,
       latest: resolved.window.currentWeekStart,
     });
   }
-  return resolved;
+  const { backWeeks } = await getTimesheetWindowSettings(orgId, client);
+  return { ...resolved, backEarliest: addDays(resolved.window.currentWeekStart, -7 * backWeeks) };
 }
 
 const WEEK_ROWS_SQL = `
@@ -56,7 +62,9 @@ const WEEK_ROWS_SQL = `
          d.name AS decided_by_name, d.avatar_url AS decided_by_avatar,
          (SELECT e.action FROM timesheet_events e
            WHERE e.timesheet_id = ts.id AND e.action IN ('approved', 'rejected', 'auto_approved')
-           ORDER BY e.created_at DESC, e.id DESC LIMIT 1) AS decision_action
+           ORDER BY e.created_at DESC, e.id DESC LIMIT 1) AS decision_action,
+         EXISTS (SELECT 1 FROM timesheet_events e
+                  WHERE e.timesheet_id = ts.id AND e.action IN ('submitted', 'resubmitted')) AS ever_submitted
     FROM timesheets ts
     LEFT JOIN users d ON d.id = ts.decided_by
    WHERE ts.organization_id = $1 AND ts.week_start = $2::date AND ts.user_id = ANY($3::uuid[])`;
@@ -94,9 +102,9 @@ export async function getPendingCount(user: IPassportSession, client: Queryable 
   const orgId = user.organization_id as string;
   await assertTimesheetsOn(orgId, client);
   await assertApproverOfSomeone(userId, orgId, client);
-  const { window } = await resolveApprovalWeek(userId, orgId, undefined, client, now);
+  const { window, backEarliest } = await resolveApprovalWeek(userId, orgId, undefined, client, now);
   const members = await listApprovableMembers(userId, orgId, null, client);
-  const result = await client.query(PENDING_SQL, [orgId, members.map(m => m.id), window.earliest, window.currentWeekStart]);
+  const result = await client.query(PENDING_SQL, [orgId, members.map(m => m.id), backEarliest, window.currentWeekStart]);
   return { count: Number(result.rows[0]?.count ?? 0) };
 }
 
@@ -174,6 +182,10 @@ export async function getApprovalQueue(user: IPassportSession, query: QueueQuery
       // Not submitted: "due {date}" before the deadline, overdue after it.
       submitDueAt: submitDue.format(),
       overdue: status === "open" && submitDue.isBefore(now),
+      // The member must be able to open the week: inside the window, or submitted before.
+      remindable:
+        (status === "open" || status === "rejected") &&
+        (resolved.weekStart >= resolved.backEarliest || row?.ever_submitted === true),
       lastRemindedAt: (row?.last_reminded_at as Date | null | undefined) ?? null,
       remindedToday: await wasRemindedToday(client, member.id, row?.last_reminded_at as Date | null | undefined, now),
     };
@@ -188,7 +200,11 @@ export async function getApprovalQueue(user: IPassportSession, query: QueueQuery
     teams: teams.rows.map(t => ({ id: t.id as string, name: t.name as string })),
     counts,
     rows: query.status ? listed.filter(row => row.status === query.status) : listed,
-    window: { earliest: resolved.window.earliest, latest: resolved.window.currentWeekStart },
+    window: {
+      earliest: resolved.window.earliest,
+      latest: resolved.window.currentWeekStart,
+      backEarliest: resolved.backEarliest,
+    },
   };
 }
 
