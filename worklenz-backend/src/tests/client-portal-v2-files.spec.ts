@@ -170,7 +170,7 @@ describe("confirmFileVersion keeps the current version monotonic", () => {
     queueConfirm(3, 3);
     await confirmFileVersion({ teamId: TEAM, fileId: "f1", versionId: "v-pending", actor });
     const activate = mockTxQuery.mock.calls.map(([sql]) => String(sql)).find(sql => sql.includes("SET status = 'active'"));
-    expect(activate).toContain(`created_at > NOW() - INTERVAL '${ACTIVATE_WITHIN_MINUTES} minutes'`);
+    expect(activate).toContain(`created_at > clock_timestamp() - INTERVAL '${ACTIVATE_WITHIN_MINUTES} minutes'`);
   });
 
   it("changes nothing when the pending version is gone by the time it is activated", async () => {

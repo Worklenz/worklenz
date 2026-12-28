@@ -319,7 +319,7 @@ export async function confirmPortalFile(input: {
     const activated = await tx.query(
       `UPDATE project_files SET status = 'active', size = $4
         WHERE id = $1 AND team_id = $2 AND project_id = $3 AND status = 'pending'
-          AND created_at > NOW() - INTERVAL '${ACTIVATE_WITHIN_MINUTES} minutes'
+          AND created_at > clock_timestamp() - INTERVAL '${ACTIVATE_WITHIN_MINUTES} minutes'
         RETURNING portal_visibility`,
       [fileId, teamId, projectId, actualSize]
     );
@@ -530,7 +530,7 @@ export async function confirmFileVersion(input: {
     const activated = await tx.query(
       `UPDATE project_file_versions SET status = 'active', size = $2
         WHERE id = $1 AND status = 'pending'
-          AND created_at > NOW() - INTERVAL '${ACTIVATE_WITHIN_MINUTES} minutes'
+          AND created_at > clock_timestamp() - INTERVAL '${ACTIVATE_WITHIN_MINUTES} minutes'
         RETURNING id`,
       [versionId, actualSize]
     );

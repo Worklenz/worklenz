@@ -40,6 +40,7 @@ export const STALE_UPLOAD_MINUTES = 30;
 /**
  * An upload older than this is not activated any more, also when its confirmation started in time. Below
  * STALE_UPLOAD_MINUTES, so an upload whose files the cleanup job may have touched never becomes visible.
+ * Compare it with clock_timestamp(): NOW() is when the transaction started, which may have waited for a lock.
  */
 export const ACTIVATE_WITHIN_MINUTES = 25;
 
