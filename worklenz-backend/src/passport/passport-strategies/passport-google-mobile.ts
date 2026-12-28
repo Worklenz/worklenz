@@ -3,6 +3,7 @@ import axios from "axios";
 import { Request } from "express";
 import db from "../../config/db";
 import { log_error } from "../../shared/utils";
+import { containsLink, getLinkInNameMessage } from "../../shared/name-link-policy";
 import { ERROR_KEY } from "./passport-constants";
 import { getBlockedSignupEmailMessage, isSignupEmailDomainBlocked } from "../../shared/signup-email-domain-policy";
 
@@ -107,6 +108,13 @@ async function handleMobileGoogleAuth(req: Request, done: any) {
       return done(null, false, {
         message: getBlockedSignupEmailMessage(req.headers["accept-language"]),
         [ERROR_KEY]: "EMAIL_DOMAIN_NOT_SUPPORTED"
+      });
+    }
+
+    if (containsLink(team_name)) {
+      return done(null, false, {
+        message: getLinkInNameMessage(req.headers["accept-language"]),
+        [ERROR_KEY]: "TEAM_NAME_INVALID"
       });
     }
 

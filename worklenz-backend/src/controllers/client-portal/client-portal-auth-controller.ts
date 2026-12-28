@@ -21,6 +21,7 @@ import { PortalError } from "../../services/client-portal-v2/errors";
 import { IO } from "../../shared/io";
 import { disconnectClientSessionSockets } from "../../socket.io/client-portal-room";
 import FileConstants from "../../shared/file-constants";
+import { buildClientInvitationEmail } from "../../shared/email-text";
 import { IEmailTemplateType } from "../../interfaces/email-template-type";
 import { getClientPortalBaseUrl } from "../../cron_jobs/helpers";
 import {
@@ -1003,19 +1004,20 @@ export default class ClientPortalAuthController extends ClientPortalControllerBa
       }
 
       // Replace template variables
-      const emailContent = template
-        .replace(/\[VAR_CLIENT_NAME\]/g, client.name || "Client")
-        .replace(/\[VAR_CLIENT_EMAIL\]/g, client.email || "")
-        .replace(/\[VAR_COMPANY_NAME\]/g, client.company_name || "N/A")
-        .replace(/\[VAR_CLIENT_PHONE\]/g, client.phone || "N/A")
-        .replace(/\[VAR_TEAM_NAME\]/g, teamName)
-        .replace(/\[VAR_PORTAL_LINK\]/g, inviteLink);
+      const invitationEmail = buildClientInvitationEmail(template, {
+        clientName: client.name,
+        clientEmail: client.email,
+        companyName: client.company_name,
+        clientPhone: client.phone,
+        teamName,
+        portalLink: inviteLink,
+      });
 
       // Send invitation email
       const emailRequest = new EmailRequest(
         [client.email],
-        `Welcome to your Client Portal - ${teamName}`,
-        emailContent,
+        invitationEmail.subject,
+        invitationEmail.html,
       );
 
       const emailResult = await sendEmailEnhanced(emailRequest);
@@ -1091,19 +1093,20 @@ export default class ClientPortalAuthController extends ClientPortalControllerBa
       const portalLink = `${getClientPortalBaseUrl()}/invite?token=${inviteToken}`;
 
       // Replace template variables
-      const emailContent = template
-        .replace(/\[VAR_CLIENT_NAME\]/g, client.name || "Client")
-        .replace(/\[VAR_CLIENT_EMAIL\]/g, client.email || "")
-        .replace(/\[VAR_COMPANY_NAME\]/g, client.company_name || "N/A")
-        .replace(/\[VAR_CLIENT_PHONE\]/g, client.phone || "N/A")
-        .replace(/\[VAR_TEAM_NAME\]/g, teamName)
-        .replace(/\[VAR_PORTAL_LINK\]/g, portalLink);
+      const invitationEmail = buildClientInvitationEmail(template, {
+        clientName: client.name,
+        clientEmail: client.email,
+        companyName: client.company_name,
+        clientPhone: client.phone,
+        teamName,
+        portalLink,
+      });
 
       // Send the email
       await sendEmail({
         to: [client.email],
-        subject: `Welcome to your Client Portal - ${teamName}`,
-        html: emailContent,
+        subject: invitationEmail.subject,
+        html: invitationEmail.html,
       });
     } catch (error) {
       console.error("Error sending client invitation email:", error);

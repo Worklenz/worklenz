@@ -210,15 +210,30 @@ export default class TasksController extends TasksControllerBase {
         ]);
 
         const [data] = result.rows;
-        await uploadBase64(
-          file,
-          getKey(teamId, project_id, data.id, data.type),
-        );
+        if (!data?.id) return null;
+
+        let uploadedUrl: string | null = null;
+        try {
+          uploadedUrl = await uploadBase64(
+            file,
+            getKey(teamId, project_id, data.id, data.type),
+          );
+        } catch (error) {
+          log_error(error);
+        }
+
+        if (!uploadedUrl) {
+          await db
+            .query("DELETE FROM task_attachments WHERE id = $1;", [data.id])
+            .catch(log_error);
+          return null;
+        }
+
         return data.id;
       });
 
       const attachmentIds = await Promise.all(promises);
-      return attachmentIds;
+      return attachmentIds.filter((id): id is string => Boolean(id));
     } catch (error) {
       log_error(error);
     }

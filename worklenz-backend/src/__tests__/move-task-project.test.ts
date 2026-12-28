@@ -125,7 +125,8 @@ describe('move tasks between projects', () => {
     expect(query.mock.calls.some(([sql]) => sql.includes('UPDATE tasks SET epic_id = NULL'))).toBe(true);
     expect(copySpy).toHaveBeenCalledWith(storage.getKey(sourceId, sourceId, taskId, 'png'), storage.getKey(sourceId, destinationId, taskId, 'png'));
     expect(copySpy).toHaveBeenCalledWith(storage.getTaskAttachmentKey(sourceId, sourceId, taskId, destinationId, statusId, 'png'), storage.getTaskAttachmentKey(sourceId, destinationId, taskId, destinationId, statusId, 'png'));
-    expect(query).toHaveBeenCalledWith('UPDATE task_attachments SET project_id = $2 WHERE task_id = ANY($1::UUID[])', [[taskId], destinationId]);
+    expect(query).toHaveBeenCalledWith("SELECT id, team_id, project_id, type FROM task_attachments WHERE task_id = ANY($1::UUID[]) AND status = 'active' FOR UPDATE", [[taskId]]);
+    expect(query).toHaveBeenCalledWith("UPDATE task_attachments SET project_id = $2 WHERE task_id = ANY($1::UUID[]) AND status = 'active'", [[taskId], destinationId]);
     expect(query).toHaveBeenCalledWith('UPDATE task_comment_attachments SET project_id = $2 WHERE task_id = ANY($1::UUID[])', [[taskId], destinationId]);
     // Cross-project dependencies cleanup
     expect(query.mock.calls.some(([sql]) => sql.includes('DELETE FROM task_dependencies'))).toBe(true);

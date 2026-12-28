@@ -1,5 +1,6 @@
 import db from "../config/db";
 import { sendEmail } from "../shared/email";
+import { buildClientInvitationEmail } from "../shared/email-text";
 import FileConstants from "../shared/file-constants";
 import { IEmailTemplateType } from "../interfaces/email-template-type";
 import { getClientPortalBaseUrl } from "../cron_jobs/helpers";
@@ -719,17 +720,18 @@ async function sendContactInvitationEmail(input: {
     const template = FileConstants.getEmailTemplate(IEmailTemplateType.ClientInvitation) as string;
     if (!template) throw new Error("Client invitation email template not found");
 
-    const html = template
-      .replace(/\[VAR_CLIENT_NAME\]/g, input.contactName || "Client")
-      .replace(/\[VAR_CLIENT_EMAIL\]/g, input.to)
-      .replace(/\[VAR_COMPANY_NAME\]/g, input.companyName || input.clientName || "N/A")
-      .replace(/\[VAR_CLIENT_PHONE\]/g, input.phone || "N/A")
-      .replace(/\[VAR_TEAM_NAME\]/g, input.teamName)
-      .replace(/\[VAR_PORTAL_LINK\]/g, input.link);
+    const { subject, html } = buildClientInvitationEmail(template, {
+      clientName: input.contactName,
+      clientEmail: input.to,
+      companyName: input.companyName || input.clientName,
+      clientPhone: input.phone,
+      teamName: input.teamName,
+      portalLink: input.link,
+    });
 
     const messageId = await sendEmail({
       to: [input.to],
-      subject: `Welcome to your Client Portal - ${input.teamName}`,
+      subject,
       html,
     });
     return messageId !== null;

@@ -79,7 +79,7 @@ export class UserAnalyticsService {
         SELECT 
           COALESCE(SUM(ta.size), 0) as storage_used
         FROM org_teams ot
-        LEFT JOIN task_attachments ta ON ta.team_id = ot.team_id
+        LEFT JOIN task_attachments ta ON ta.team_id = ot.team_id AND ta.status = 'active'
       )
       SELECT 
         um.total_users,
@@ -341,7 +341,7 @@ export class UserAnalyticsService {
         LEFT JOIN projects p ON p.team_id = ot.team_id
         LEFT JOIN tasks ON tasks.project_id = p.id
         LEFT JOIN task_comments tc ON tc.task_id = tasks.id
-        LEFT JOIN task_attachments ta ON ta.task_id = tasks.id
+        LEFT JOIN task_attachments ta ON ta.task_id = tasks.id AND ta.status = 'active'
         LEFT JOIN task_work_log tl ON tl.task_id = tasks.id
       )
       SELECT 
