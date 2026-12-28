@@ -11,10 +11,11 @@ import { stopAddonWorkers } from "../addons/load-addons";
 import {register} from "../socket.io";
 import {on_login} from "../socket.io/commands/on-connect";
 import {IO} from "../shared/io";
-import {ISessionUser, isLoginRevoked} from "../shared/access-epoch";
+import {isLoginRevoked} from "../shared/access-epoch";
 import {ISocketSession} from "../interfaces/socket-session";
 import sessionMiddleware from "../middlewares/session-middleware";
 import {getLoggedInUserIdFromSocket} from "../socket.io/util";
+import {joinStaffRoom} from "../socket.io/staff-room";
 import {startCronJobs} from "../cron_jobs";
 import {startDomainRecheckJob} from "../cron_jobs/domain-recheck-job";
 import { startAddonJobs } from "../addons/load-addons";
@@ -82,7 +83,7 @@ io.use(async (socket, next) => {
   const userId = getLoggedInUserIdFromSocket(socket);
   if (userId) {
     try {
-      const sessionUser = (socket.request as ISocketSession).session?.passport?.user as ISessionUser | undefined;
+      const sessionUser = (socket.request as ISocketSession).session?.passport?.user;
       const revoked = await isLoginRevoked({ id: userId, access_epoch: sessionUser?.access_epoch });
       return revoked ? next(new Error("401 unauthorized")) : next();
     } catch (error) {
@@ -122,7 +123,11 @@ io.on("connection", (socket: Socket) => {
   // misses re-emitting LOGIN after a silent reconnect.
   const userId = getLoggedInUserIdFromSocket(socket);
   if (userId) {
-    void socket.join(`user:${userId}`);
+    void joinStaffRoom(socket, userId).catch(error => {
+      console.error("[SOCKET.IO] session check failed", error);
+      // Close the connection itself, so the app reconnects by itself and is checked again.
+      socket.conn.close();
+    });
     void on_login(io, socket, userId);
   }
   const clientAuth = (socket.data as { clientAuth?: ClientHandshakeIdentity }).clientAuth;

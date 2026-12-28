@@ -92,6 +92,8 @@ async function loadSession(user: ISessionUser, done: IDeserializeCallback, teamI
           "SELECT (password IS NOT NULL AND btrim(password) <> '') AS has_password, (email_verified_at IS NOT NULL) AS email_verified, signed_up_via_invitation FROM users WHERE id = $1;",
           [data.user.id]
         );
+        // Lets a request that grants lasting access prove its login was not revoked meanwhile.
+        if (typeof user.access_epoch === "number") data.user.access_epoch = user.access_epoch;
         data.user.has_password = passwordResult.rows[0]?.has_password === true;
         data.user.email_verified = passwordResult.rows[0]?.email_verified === true;
         data.user.signed_up_via_invitation = passwordResult.rows[0]?.signed_up_via_invitation === true;

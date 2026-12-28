@@ -9,6 +9,7 @@ jest.mock("../services/audit-log.service", () => ({ logAuditEvent: jest.fn(), re
 
 import localLogin from "../passport/passport-strategies/passport-local-login";
 import { USER_SESSIONS_REVOKED_CHANNEL } from "../pg_notify_listeners/db-user-sessions-revoked";
+import { createAuthorizationCode } from "../mcp/oauth/service";
 import { isLoginRevoked } from "../shared/access-epoch";
 
 // Needs a disposable database with every migration applied. Each test is rolled back.
@@ -136,6 +137,48 @@ integration("onboarding rules in the database", () => {
     });
   });
 
+  describe("connecting an app", () => {
+    const consent = async (user: { id: string; team_id: string }, accessEpoch: number | undefined, on: Client = client) => {
+      const app = await one("INSERT INTO mcp_oauth_clients (client_id, client_name, redirect_uris) VALUES ($1, 'App', ARRAY['https://app.test/cb']) RETURNING id", [randomUUID()]);
+      const { organization_id } = await one("SELECT organization_id FROM teams WHERE id = $1", [user.team_id]);
+      mockClient = on;
+      return () => createAuthorizationCode({
+        client: { id: app.id, clientId: "c", clientName: "App", redirectUris: [] }, userId: user.id, teamId: user.team_id,
+        organizationId: organization_id, scopes: ["read"], redirectUri: "https://app.test/cb", codeChallenge: "x", accessEpoch,
+      }).finally(() => { mockClient = client; });
+    };
+    const codes = async (id: string) => (await one("SELECT COUNT(*)::INT AS n FROM mcp_authorization_codes WHERE user_id = $1", [id])).n;
+
+    it.each([0, undefined])("works for a session with epoch %p", async epoch => {
+      const user = await register("a@acme.test", { email_verification: "true" });
+      expect(await (await consent(user, epoch))()).toMatch(/^wlz_ac_/);
+      expect(await codes(user.id)).toBe(1);
+    });
+
+    // Commits: two connections have to meet on the same rows.
+    it("waits for a reset in progress and is then refused", async () => {
+      const user = await register(`${randomUUID()}@acme.test`, { email_verification: "true" });
+      const other = new Client({ connectionString: url });
+      await other.connect();
+      try {
+        const approve = await consent(user, 0, other);
+        await client.query("COMMIT");
+        await client.query("BEGIN");
+        await client.query("UPDATE users SET google_id = $2 WHERE id = $1", [user.id, randomUUID()]);
+        let settled = false;
+        const pending = approve().finally(() => { settled = true; });
+        await new Promise(resolve => setTimeout(resolve, 200));
+        expect(settled).toBe(false);
+        await client.query("COMMIT");
+        expect(await pending).toBeNull();
+        expect(await codes(user.id)).toBe(0);
+      } finally {
+        await client.query("ROLLBACK");
+        await other.end();
+      }
+    });
+  });
+
   // Commits, unlike the other tests: a notification is only delivered on commit.
   it("tells every server to close open sockets exactly when access is revoked", async () => {
     const listener = new Client({ connectionString: url });
@@ -161,7 +204,11 @@ integration("onboarding rules in the database", () => {
 
       // Sent last, so once it arrives everything before it has too.
       await client.query("SELECT pg_notify($1, 'end')", [USER_SESSIONS_REVOKED_CHANNEL]);
-      while (!heard.includes("end")) await new Promise(resolve => setTimeout(resolve, 20));
+      const deadline = Date.now() + 3000; // below Jest's own limit, so the listener is always closed
+      while (!heard.includes("end")) {
+        if (Date.now() > deadline) throw new Error("the database notification never arrived");
+        await new Promise(resolve => setTimeout(resolve, 20));
+      }
       expect(heard).toEqual([linked.id, reset.id, "end"]);
     } finally {
       await listener.end();
@@ -339,7 +386,11 @@ integration("onboarding rules in the database", () => {
     const user = await registerGoogle("new@acme.test", { team: boss.team_id, member_id: team_member_id });
     expect((await one("SELECT active_team FROM users WHERE id = $1", [user.id])).active_team).toBe(boss.team_id);
 
+    // Approved while away: a member with no active team yet, who must still be able to sign in.
+    const away = await register("away@acme.test", { lazy_workspace: "true" });
+    await client.query("INSERT INTO team_members (user_id, team_id, role_id) SELECT $1, id, (SELECT id FROM roles WHERE team_id = teams.id AND default_role) FROM teams WHERE id = $2", [away.id, boss.team_id]);
     for (const name of names.slice(0, 3).reverse()) await run(name, "down");
+    expect((await one("SELECT deserialize_user($1) AS s", [away.id])).s?.team_id).toBe(boss.team_id);
     for (const name of names) await run(name, "up");
     expect((await register("again@acme.test")).team_id).toBeTruthy();
   });

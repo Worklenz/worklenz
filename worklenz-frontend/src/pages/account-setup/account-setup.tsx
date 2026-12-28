@@ -524,7 +524,7 @@ const AccountSetup: React.FC = () => {
             isActive={isJoinStepActive}
             onDiscovered={setIsJoinStepActive}
             // Loads the new session, counts the signup and opens the joined team.
-            onJoined={() => navigate('/auth/authenticating', { replace: true })}
+            onJoined={() => navigate('/auth/authenticating', { replace: true, state: { justJoined: true } })}
             onCreateOwn={() => setIsJoinStepActive(false)}
           />
           {!isJoinStepActive && stepContent[currentStep]}

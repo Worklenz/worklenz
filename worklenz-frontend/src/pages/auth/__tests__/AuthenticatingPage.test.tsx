@@ -1,3 +1,4 @@
+import { StrictMode } from 'react';
 import { render, screen, waitFor } from '@testing-library/react';
 import { BrowserRouter } from 'react-router-dom';
 import { Provider } from 'react-redux';
@@ -183,6 +184,29 @@ describe('AuthenticatingPage', () => {
 
     expect(mockNavigate).toHaveBeenCalledWith(path);
     expect(mockNavigate).not.toHaveBeenCalledWith('/worklenz/setup');
+  });
+
+  it('keeps the email confirmation when React runs the effect twice', async () => {
+    const path = '/auth/email-verified?token=t';
+    sessionStorage.setItem(
+      'worklenz_post_login_redirect',
+      JSON.stringify({ path, storedAt: Date.now() })
+    );
+    Object.assign(window.location, { origin: 'http://localhost' });
+    mockDispatch.mockReturnValue({
+      unwrap: vi
+        .fn()
+        .mockResolvedValue({ authenticated: true, user: { id: '1', setup_completed: false } }),
+    });
+
+    renderWithProviders(
+      <StrictMode>
+        <AuthenticatingPage />
+      </StrictMode>
+    );
+    await vi.runAllTimersAsync();
+
+    expect(mockNavigate.mock.calls).toEqual([[path]]);
   });
 
   it('redirects to home after successful authentication', async () => {

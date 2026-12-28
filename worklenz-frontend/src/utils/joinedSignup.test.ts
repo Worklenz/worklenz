@@ -19,8 +19,8 @@ describe('claimJoinedSignup', () => {
   });
 
   it('counts a new invitee exactly once', () => {
-    expect(claimJoinedSignup(invitee, now)).toBe(true);
-    expect(claimJoinedSignup(invitee, now)).toBe(false);
+    expect(claimJoinedSignup(invitee, { now })).toBe(true);
+    expect(claimJoinedSignup(invitee, { now })).toBe(false);
   });
 
   it.each([
@@ -29,6 +29,12 @@ describe('claimJoinedSignup', () => {
     ['an older account', { ...invitee, joined_date: '2026-12-01T00:00:00Z' }],
     ['a session without a join date', { ...invitee, joined_date: undefined }],
   ])('ignores %s', (_label, user) => {
-    expect(claimJoinedSignup(user, now)).toBe(false);
+    expect(claimJoinedSignup(user, { now })).toBe(false);
+  });
+
+  it('counts a late acceptance once, whatever the account age', () => {
+    const late = { ...invitee, joined_date: '2026-12-01T00:00:00Z' };
+    expect(claimJoinedSignup(late, { now, justJoined: true })).toBe(true);
+    expect(claimJoinedSignup(late, { now, justJoined: true })).toBe(false);
   });
 });

@@ -1,4 +1,4 @@
-import { linkOAuthProvider } from "../../shared/link-oauth-provider";
+import { LINK_REFUSED_MESSAGE, linkGoogleAtSignIn } from "../../shared/link-oauth-provider";
 import { withRegistrationContext } from "../../shared/registration-context";
 import { Strategy as CustomStrategy } from "passport-custom";
 import axios from "axios";
@@ -88,12 +88,9 @@ async function handleMobileGoogleAuth(req: Request, done: any) {
 
       // Link Google account if user signed up with email/password but google_id is not set
       if (!user.google_id && profile.sub) {
-        try {
-          await linkOAuthProvider(user.id, "google_id", profile.sub);
-          user.google_id = profile.sub;
-        } catch (error) {
-          log_error(error);
-        }
+        const link = await linkGoogleAtSignIn(user.id, profile.sub);
+        if (link === "refused") return done(null, false, { message: LINK_REFUSED_MESSAGE, [ERROR_KEY]: "LINK_FAILED" });
+        if (link === "linked") user.google_id = profile.sub;
       }
 
       return done(null, user, { message: "User successfully logged in" });

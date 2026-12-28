@@ -1,5 +1,5 @@
 import { confirmEmailVerification, sendEmailVerification } from "../shared/email-verification";
-import { disconnectUserEverywhere, linkOAuthProvider } from "../shared/link-oauth-provider";
+import { disconnectUserEverywhere, LINK_REFUSED_MESSAGE, linkGoogleAtSignIn } from "../shared/link-oauth-provider";
 import { isEmailVerificationEnabled, withRegistrationContext } from "../shared/registration-context";
 import { reevaluateDowngradeAfterInvitedSignup } from "../services/plan-downgrade-service";
 import bcrypt from "bcrypt";
@@ -615,12 +615,9 @@ export default class AuthController extends WorklenzControllerBase {
 
         // Link Google account if user signed up with email/password but google_id is not set
         if (!user.google_id && profile.sub) {
-          try {
-            await linkOAuthProvider(user.id, "google_id", profile.sub);
-            user.google_id = profile.sub;
-          } catch (error) {
-            log_error(error);
-          }
+          const link = await linkGoogleAtSignIn(user.id, profile.sub);
+          if (link === "refused") return res.status(500).send(new ServerResponse(false, null, LINK_REFUSED_MESSAGE));
+          if (link === "linked") user.google_id = profile.sub;
         }
       } else {
         if (await isSignupEmailDomainBlocked(normalizedProfileEmail))

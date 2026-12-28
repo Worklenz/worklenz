@@ -213,6 +213,7 @@ describe("createAuthorizationCode and revokeToken", () => {
   });
 
   it("stores only the code hash and binds the code to the PKCE challenge and resource", async () => {
+    mockedDb.query.mockResolvedValue({ rows: [{ id: "ac-1" }] } as never);
     const code = await createAuthorizationCode({
       client: { id: "cl-uuid", clientId: "wlzc_abc", clientName: "Claude", redirectUris: [] },
       userId: "u-1", teamId: "t-1", organizationId: "o-1", scopes: ["read"],

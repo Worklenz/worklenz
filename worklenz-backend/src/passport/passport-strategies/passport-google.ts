@@ -1,4 +1,4 @@
-import { linkOAuthProvider } from "../../shared/link-oauth-provider";
+import { LINK_REFUSED_MESSAGE, linkGoogleAtSignIn } from "../../shared/link-oauth-provider";
 import { withRegistrationContext } from "../../shared/registration-context";
 import GoogleStrategy from "passport-google-oauth20";
 import { sendWelcomeEmail } from "../../shared/email-templates";
@@ -36,12 +36,9 @@ async function handleGoogleLogin(req: Request, _accessToken: string, _refreshTok
 
       // Link Google account if user signed up with email/password but google_id is not set
       if (!user.google_id && body.id) {
-        try {
-          await linkOAuthProvider(user.id, "google_id", body.id);
-          user.google_id = body.id;
-        } catch (error) {
-          log_error(error, user);
-        }
+        const link = await linkGoogleAtSignIn(user.id, body.id);
+        if (link === "refused") return done(null, false, { message: req.flash(ERROR_KEY, LINK_REFUSED_MESSAGE) as any });
+        if (link === "linked") user.google_id = body.id;
       }
 
       // Update active team of users who came from an invitation

@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { Flex, Typography } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 import { verifyAuthentication } from '@/features/auth/authSlice';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
@@ -23,6 +23,7 @@ const REDIRECT_DELAY = 500; // Delay in milliseconds before redirecting
 const AuthenticatingPage: React.FC = () => {
   const { t } = useTranslation('auth/auth-common');
   const navigate = useNavigate();
+  const { state } = useLocation();
   const dispatch = useAppDispatch();
   const { trackMixpanelEvent } = useMixpanelTracking();
 
@@ -60,9 +61,14 @@ const AuthenticatingPage: React.FC = () => {
   };
 
   useEffect(() => {
+    // Only the latest run may act: one that was replaced must not use up the stored redirect.
+    let isCancelled = false;
+    let redirectTimer: ReturnType<typeof setTimeout> | undefined;
+
     const handleAuthentication = async () => {
       try {
         const session = await dispatch(verifyAuthentication()).unwrap();
+        if (isCancelled) return;
 
         if (!session.authenticated) {
           return navigate('/auth/login');
@@ -72,7 +78,7 @@ const AuthenticatingPage: React.FC = () => {
         setSession(session.user);
         dispatch(setUser(session.user));
 
-        if (claimJoinedSignup(session.user)) {
+        if (claimJoinedSignup(session.user, { justJoined: state?.justJoined === true })) {
           trackMixpanelEvent(evt_signup_completed, { signup_path: 'joined' });
         }
 
@@ -82,16 +88,21 @@ const AuthenticatingPage: React.FC = () => {
         }
 
         // Redirect based on setup status
-        setTimeout(() => {
+        redirectTimer = setTimeout(() => {
           handleSuccessRedirect(session.user);
         }, REDIRECT_DELAY);
       } catch (error) {
+        if (isCancelled) return;
         logger.error('Authentication verification failed:', error);
         navigate('/auth/login');
       }
     };
 
     void handleAuthentication();
+    return () => {
+      isCancelled = true;
+      clearTimeout(redirectTimer);
+    };
   }, [dispatch, navigate]);
 
   return (

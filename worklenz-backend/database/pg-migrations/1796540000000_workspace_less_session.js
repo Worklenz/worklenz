@@ -16,6 +16,7 @@
  *   SELECT id, email FROM users u WHERE is_deleted IS NOT TRUE AND active_team IS NULL
  *     AND NOT EXISTS (SELECT 1 FROM teams WHERE user_id = u.id)
  *     AND NOT EXISTS (SELECT 1 FROM team_members WHERE user_id = u.id AND active);
+ * Members who have a team but no active one yet are not listed: down() picks one for them.
  */
 
 /** @type {import('node-pg-migrate').ColumnDefinitions | undefined} */
@@ -88,6 +89,19 @@ exports.up = (pgm) => {
 /** @param {import('node-pg-migrate').MigrationBuilder} pgm */
 exports.down = (pgm) => {
   pgm.sql(`
+    -- A member added directly (an approved join request) gets an active team on their next request,
+    -- from the wrapper dropped below. Do it now for those who have not been back since.
+    UPDATE users u
+    SET active_team = (SELECT tm.team_id
+                       FROM team_members tm
+                       WHERE tm.user_id = u.id
+                         AND tm.active IS TRUE
+                       ORDER BY tm.created_at
+                       LIMIT 1)
+    WHERE u.active_team IS NULL
+      AND NOT EXISTS(SELECT 1 FROM teams WHERE user_id = u.id)
+      AND EXISTS(SELECT 1 FROM team_members tm WHERE tm.user_id = u.id AND tm.active IS TRUE);
+
     DROP FUNCTION deserialize_user(uuid);
     ALTER FUNCTION deserialize_user_base(uuid) RENAME TO deserialize_user;
   `);

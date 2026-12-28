@@ -108,21 +108,29 @@ export interface IAuthorizationCodeInput {
   scopes: McpScope[];
   redirectUri: string;
   codeChallenge: string;
+  /** The access epoch of the session that consented, when it has one (password logins). */
+  accessEpoch?: number;
 }
 
-export const createAuthorizationCode = async (input: IAuthorizationCodeInput): Promise<string> => {
+/** Returns null when the account's access was revoked after the consenting session was checked. */
+export const createAuthorizationCode = async (input: IAuthorizationCodeInput): Promise<string | null> => {
   const code = generateToken("wlz_ac_");
   await db.query(`DELETE FROM mcp_authorization_codes WHERE expires_at < NOW() - INTERVAL '1 day'`);
-  await db.query(
+  // FOR SHARE waits for a revocation in progress and then sees its epoch. The other way round, the
+  // revocation waits for this insert and deletes the code.
+  const inserted = await db.query(
     `INSERT INTO mcp_authorization_codes
        (code_hash, client_id, user_id, team_id, organization_id, scopes, redirect_uri, code_challenge, resource, expires_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NOW() + make_interval(secs => $10::double precision))`,
+     SELECT $1, $2::uuid, u.id, $4::uuid, $5::uuid, $6::text[], $7, $8, $9, NOW() + make_interval(secs => $10::double precision)
+       FROM (SELECT id FROM users WHERE id = $3::uuid AND ($11::int IS NULL OR access_epoch = $11::int) FOR SHARE) u
+     RETURNING id`,
     [
       hashToken(code), input.client.id, input.userId, input.teamId, input.organizationId, input.scopes,
       input.redirectUri, input.codeChallenge, getResourceUrl(), AUTH_CODE_TTL_SECONDS,
+      input.accessEpoch ?? null,
     ]
   );
-  return code;
+  return inserted.rows.length ? code : null;
 };
 
 export interface ICodeExchangeInput {
