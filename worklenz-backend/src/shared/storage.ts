@@ -908,10 +908,13 @@ async function moveUpload(key: string, maxBytes: number): Promise<number | null>
   return size;
 }
 
-/** Removes an upload that was never confirmed, wherever its link wrote it. False when something is left. */
+/**
+ * Removes an upload that was never confirmed, wherever its link wrote it. False when something is left. The
+ * final file goes last, so it is still there when this fails: the record then stays, and a confirmation that
+ * was already running may still activate it.
+ */
 export async function deleteUnconfirmedUpload(key: string): Promise<boolean> {
-  const deleted = await Promise.all([deleteObject(getPendingUploadKey(key)), deleteObject(key)]);
-  return deleted.every(Boolean);
+  return Boolean(await deleteObject(getPendingUploadKey(key))) && Boolean(await deleteObject(key));
 }
 
 /**

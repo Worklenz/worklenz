@@ -95,6 +95,15 @@ describe("direct uploads", () => {
     expect(read(KEY)).toBe("report");
   });
 
+  it("keeps the final file when the pending one cannot be deleted", async () => {
+    put(KEY, "report");
+    put(storage.getPendingUploadKey(KEY), "report");
+    jest.spyOn(console, "error").mockImplementation(() => undefined);
+    jest.spyOn(fs.promises, "unlink").mockRejectedValueOnce(Object.assign(new Error("Busy"), { code: "EBUSY" }));
+    await expect(storage.deleteUnconfirmedUpload(KEY)).resolves.toBe(false);
+    expect(read(KEY)).toBe("report");
+  });
+
   it("fails when an upload that is too large cannot be deleted, so its record stays", async () => {
     put(storage.getPendingUploadKey(KEY), "x".repeat(MAX + 1));
     jest.spyOn(console, "error").mockImplementation(() => undefined);
