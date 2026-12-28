@@ -845,60 +845,6 @@ export const clientPortalApi = createApi({
       providesTags: ['Chats'],
     }),
 
-
-    createOrganizationChat: builder.mutation<
-      { chatId: string; message: string },
-      {
-        clientId: string;
-        recipientType: 'client' | 'team';
-        recipientId: string;
-        subject: string;
-        message: string;
-      }
-    >({
-      query: ({ clientId, ...chatData }) => ({
-        url: '/clients/portal/chats',
-        method: 'POST',
-        body: { ...chatData, clientId },
-      }),
-      transformResponse: (response: any) => {
-        // Handle ServerResponse wrapper
-        if (response && response.body) {
-          return response.body;
-        }
-        return response;
-      },
-      invalidatesTags: ['Chats'],
-    }),
-
-    uploadOrganizationChatFile: builder.mutation<
-      { url: string; fileName: string },
-      { fileData: string; fileName: string; fileType: string; clientId?: string }
-    >({
-      query: body => ({
-        url: '/clients/portal/chats/upload',
-        method: 'POST',
-        body,
-      }),
-      transformResponse: (response: any) => {
-        if (response?.body) return response.body;
-        return response;
-      },
-    }),
-
-    sendOrganizationMessage: builder.mutation<
-      any,
-      { chatId: string; clientId: string; messageData: { content: string; attachments?: any[] } }
-    >({
-      query: ({ chatId, clientId, messageData }) => ({
-        url: `/clients/portal/chats/${chatId}/messages`,
-        method: 'POST',
-        body: messageData,
-        params: { clientId },
-      }),
-      invalidatesTags: (result, error, { chatId }) => [{ type: 'Chats', id: chatId }, 'Chats'],
-    }),
-
     getOrganizationMessages: builder.query<
       | {
           messages: ClientPortalMessage[];
@@ -1128,9 +1074,6 @@ export const {
   // Organization-side Client Portal Chats
   useGetOrganizationChatsQuery,
   useGetChatConversationsQuery,
-  useCreateOrganizationChatMutation,
-  useUploadOrganizationChatFileMutation,
-  useSendOrganizationMessageMutation,
   useGetOrganizationMessagesQuery,
 
   // Client Invitation Management

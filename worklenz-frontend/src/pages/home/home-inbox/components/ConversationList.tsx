@@ -17,7 +17,8 @@ interface ConversationListProps {
   onSearchChange: (value: string) => void;
   onSelect: (conversation: InboxConversation) => void;
   onTogglePin: (conversationId: string) => void;
-  onNewChat: () => void;
+  /** Left out when this person can't start a conversation from this tab. */
+  onNewChat?: () => void;
 }
 
 const ConversationList: React.FC<ConversationListProps> = ({
@@ -52,13 +53,16 @@ const ConversationList: React.FC<ConversationListProps> = ({
             backgroundColor: themeWiseColor('#fafafa', '#1f1f1f', themeMode),
           }}
         />
-        <Button
-          size="small"
-          type="primary"
-          icon={<PlusOutlined />}
-          onClick={onNewChat}
-          title={t('newChat', { defaultValue: 'New chat' })}
-        />
+        {onNewChat && (
+          <Button
+            size="small"
+            type="primary"
+            icon={<PlusOutlined />}
+            onClick={onNewChat}
+            title={t('newChat', { defaultValue: 'New chat' })}
+            aria-label={t('newChat', { defaultValue: 'New chat' })}
+          />
+        )}
       </Flex>
 
       <div style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
@@ -82,14 +86,18 @@ const ConversationList: React.FC<ConversationListProps> = ({
                 <Typography.Text strong>
                   {t('noConversationsYet', { defaultValue: 'No conversations yet' })}
                 </Typography.Text>
-                <Typography.Text type="secondary" style={{ fontSize: 12, maxWidth: 220 }}>
-                  {t('startFirstChat', {
-                    defaultValue: 'Start a conversation with a project or client to see it here.',
-                  })}
-                </Typography.Text>
-                <Button size="small" type="primary" icon={<PlusOutlined />} onClick={onNewChat}>
-                  {t('newChat', { defaultValue: 'New chat' })}
-                </Button>
+                {onNewChat && (
+                  <>
+                    <Typography.Text type="secondary" style={{ fontSize: 12, maxWidth: 220 }}>
+                      {t('startFirstChat', {
+                        defaultValue: 'Start a conversation with a project or client to see it here.',
+                      })}
+                    </Typography.Text>
+                    <Button size="small" type="primary" icon={<PlusOutlined />} onClick={onNewChat}>
+                      {t('newChat', { defaultValue: 'New chat' })}
+                    </Button>
+                  </>
+                )}
               </>
             )}
           </Flex>

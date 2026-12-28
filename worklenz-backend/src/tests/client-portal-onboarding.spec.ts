@@ -368,11 +368,7 @@ describe("ClientPortalOnboardingController.onboard", () => {
 
   const stubHappyPath = () => {
     stubTransaction(newCompanyHandlers());
-    mockedQuery.mockImplementation(async (sql: string) =>
-      /INSERT INTO client_portal_chat_messages/.test(String(sql))
-        ? createQueryResult([])
-        : createQueryResult([viewRow()])
-    );
+    mockedQuery.mockImplementation(async () => createQueryResult([viewRow()]));
   };
 
   it("requires a first name", async () => {
@@ -509,7 +505,7 @@ describe("ClientPortalOnboardingController.onboard", () => {
     expect(statements()).toContain("COMMIT");
   });
 
-  it("posts the welcome message from the person who added the client", async () => {
+  it("does not save a welcome message to the old chat, which clients can't open", async () => {
     stubHappyPath();
     const res = createMockResponse();
 
@@ -518,19 +514,7 @@ describe("ClientPortalOnboardingController.onboard", () => {
       res
     );
 
-    const insert = mockedQuery.mock.calls.find(([sql]) =>
-      /INSERT INTO client_portal_chat_messages/.test(String(sql))
-    )!;
-    expect(insert[1]).toEqual([CLIENT_ID, "team-123", "user-123", "Welcome, Jane!"]);
-    expect(res.body.body.welcome_message_posted).toBe(true);
-  });
-
-  it("does not post a message unless one is given", async () => {
-    stubHappyPath();
-    const res = createMockResponse();
-
-    await ClientPortalOnboardingController.onboard(request({ first_name: "Jane", email: "jane@beacon.io" }), res);
-
+    expect(res.statusCode).toBe(201);
     expect(
       mockedQuery.mock.calls.some(([sql]) => /INSERT INTO client_portal_chat_messages/.test(String(sql)))
     ).toBe(false);

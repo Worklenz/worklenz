@@ -1,7 +1,7 @@
 import {
+  Alert,
   Button,
   Flex,
-  Input,
   Typography,
   Tooltip,
   Popover,
@@ -11,11 +11,11 @@ import {
 } from '@/shared/antd-imports';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import dayjs from 'dayjs';
-import { ArrowLeftOutlined, CheckSquareOutlined, PaperClipOutlined, RollbackOutlined } from '@ant-design/icons';
+import { ArrowLeftOutlined, CheckSquareOutlined, PaperClipOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
-import { TempChatsType } from './chat-box-wrapper';
+import { TempChatsType } from '../../chat-types';
+import { MessageClientModal } from '../../../discussions/MessageClientModal';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
-import { sendMessage } from '@/features/clients-portal/chats/chats-slice';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { themeWiseColor } from '@utils/themeWiseColor';
 import CustomAvatar from '@components/CustomAvatar';
@@ -31,8 +31,6 @@ import {
 import { setProjectId } from '@/features/project/project.slice';
 import {
   useGetOrganizationMessagesQuery,
-  useSendOrganizationMessageMutation,
-  useUploadOrganizationChatFileMutation,
   useGetClientProjectsQuery,
 } from '../../../../../api/client-portal/client-portal-api';
 import '@/styles/chat-thread.css';
@@ -48,16 +46,13 @@ type ChatBoxProps = {
   subtitle?: string;
 };
 
+/**
+ * A client's old chat, for reading only. Clients lost their Chats page in Client Portal v2, so nothing
+ * written here would reach them. Owners and admins are sent to Discussions instead.
+ */
 const ChatBox = ({ openedChat, onBack, subtitle }: ChatBoxProps) => {
-  const [message, setMessage] = useState<string>('');
-  const [pendingFile, setPendingFile] = useState<{
-    name: string;
-    data: string;
-    type: string;
-  } | null>(null);
+  const [isMessaging, setIsMessaging] = useState(false);
   const chatEndRef = useRef<HTMLDivElement | null>(null);
-  const inputRef = useRef<any>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const { t, i18n } = useTranslation('client-portal-chats');
   const themeMode = useAppSelector(state => state.themeReducer.mode);
@@ -67,6 +62,7 @@ const ChatBox = ({ openedChat, onBack, subtitle }: ChatBoxProps) => {
   const { socket } = useSocket();
   const authService = useAuthService();
   const currentSession = useMemo(() => authService.getCurrentSession(), [authService]);
+  const canMessageClient = authService.isOwnerOrAdmin();
   const currentUser = useAppSelector(state => (state as any).userReducer);
 
   const border = themeWiseColor('#f0f0f0', '#303030', themeMode);
@@ -104,8 +100,6 @@ const ChatBox = ({ openedChat, onBack, subtitle }: ChatBoxProps) => {
       refetchOnFocus: true, // Refetch when window regains focus
     }
   );
-  const [sendMessageMutation, { isLoading: isSending }] = useSendOrganizationMessageMutation();
-  const [uploadFile, { isLoading: isUploading }] = useUploadOrganizationChatFileMutation();
 
   // Convert-to-task needs a project the CLIENT has access to, not one the
   // current staff member is necessarily a member of.
@@ -173,72 +167,9 @@ const ChatBox = ({ openedChat, onBack, subtitle }: ChatBoxProps) => {
     }
   }, [messages, openedChat.chats_data]);
 
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = ev => {
-      const dataUrl = ev.target?.result as string;
-      // Strip base64 header (e.g. "data:image/png;base64,")
-      const base64 = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
-      setPendingFile({ name: file.name, data: base64, type: file.type });
-    };
-    reader.readAsDataURL(file);
-    // Reset so the same file can be selected again
-    e.target.value = '';
-  };
-
-  const handleSendMessage = async () => {
-    if ((!message.trim() && !pendingFile) || !clientId) return;
-    try {
-      let fileUrl: string | undefined;
-      let fileName: string | undefined;
-
-      if (pendingFile) {
-        const uploadResult = await uploadFile({
-          fileData: pendingFile.data,
-          fileName: pendingFile.name,
-          fileType: pendingFile.type,
-          clientId: clientId || undefined,
-        }).unwrap();
-        fileUrl = uploadResult.url;
-        fileName = uploadResult.fileName;
-        setPendingFile(null);
-      }
-
-      await sendMessageMutation({
-        chatId: openedChat.id,
-        clientId: clientId,
-        messageData: {
-          content: message.trim() || (fileName ? `Shared file: ${fileName}` : ''),
-          attachments: fileUrl ? [{ url: fileUrl, name: fileName }] : [],
-        },
-      }).unwrap();
-
-      setMessage('');
-    } catch (err) {
-      console.error('Error sending message:', err);
-      antMessage.error(t('errorSendingMessage') || 'Failed to send message');
-      dispatch(sendMessage({ chatId: openedChat.id, message }));
-      setMessage('');
-    }
-  };
-
-  const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      handleSendMessage();
-    }
-  };
-
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [chatData.length]);
-
-  useEffect(() => {
-    inputRef.current?.focus();
-  }, [openedChat.id]);
 
   const toPlainTaskName = (text: string) => {
     // tasks.name is capped at 500 chars in the DB
@@ -368,9 +299,6 @@ const ChatBox = ({ openedChat, onBack, subtitle }: ChatBoxProps) => {
             <Flex align="center" justify="center" style={{ padding: 40 }}>
               <Flex vertical align="center" gap={8}>
                 <Typography.Text type="secondary">{t('noMessagesYet')}</Typography.Text>
-                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                  {t('startTyping')}
-                </Typography.Text>
               </Flex>
             </Flex>
           ) : (
@@ -425,35 +353,6 @@ const ChatBox = ({ openedChat, onBack, subtitle }: ChatBoxProps) => {
                         }}
                       >
                         <div className="chat-msg-actions">
-                          <div className="quick-reactions">
-                            {['👍', '❤️', '😂', '😮', '😢', '🙏', '🎉', '🔥'].map((emoji) => (
-                              <Tooltip title={emoji} key={emoji}>
-                                <button
-                                  key={emoji}
-                                  className="quick-emoji"
-                                  onClick={() =>
-                                    antMessage.info(
-                                      t('comingSoon', { defaultValue: 'Reactions are available in project chat' }) || 'Reactions are available in project chat'
-                                    )
-                                  }
-                                >
-                                  {emoji}
-                                </button>
-                              </Tooltip>
-                            ))}
-                          </div>
-                          <div className="hover-divider" />
-                          <Tooltip title={t('actions.reply', { defaultValue: 'Reply' })}>
-                            <button
-                              className="hover-icon-btn"
-                              onClick={() => {
-                                setMessage(`> ${toPlainTaskName(chatMessage.content || '')}\n\n`);
-                                inputRef.current?.focus();
-                              }}
-                            >
-                              <RollbackOutlined style={{ fontSize: 12 }} />
-                            </button>
-                          </Tooltip>
                           <Tooltip
                             title={
                               clientProjects.length === 0
@@ -549,7 +448,6 @@ const ChatBox = ({ openedChat, onBack, subtitle }: ChatBoxProps) => {
         </div>
       </div>
 
-      {/* Message Input Area */}
       <div
         className="updates-input-container"
         style={{
@@ -557,98 +455,38 @@ const ChatBox = ({ openedChat, onBack, subtitle }: ChatBoxProps) => {
           backgroundColor: token.colorBgContainer,
         }}
       >
-        {pendingFile && (
-          <Flex
-            align="center"
-            gap={8}
-            style={{
-              maxWidth: '900px',
-              margin: '0 auto 6px',
-              width: '100%',
-              padding: '6px 20px',
-              backgroundColor: themeWiseColor('#f5f5f5', '#1f1f1f', themeMode),
-              fontSize: 12,
-            }}
-          >
-            <PaperClipOutlined />
-            <Typography.Text style={{ fontSize: 12, flex: 1 }} ellipsis>
-              {pendingFile.name}
-            </Typography.Text>
-            <Button
-              type="text"
-              size="small"
-              onClick={() => setPendingFile(null)}
-              style={{ fontSize: 11, height: 20, padding: '0 4px' }}
-            >
-              ✕
-            </Button>
-          </Flex>
-        )}
-        <Flex
-          align={message.trim() ? 'flex-end' : 'center'}
-          gap={10}
+        <Alert
+          type="warning"
+          showIcon
           style={{ maxWidth: '900px', margin: '0 auto', width: '100%' }}
-        >
-          <input
-            ref={fileInputRef}
-            type="file"
-            style={{ display: 'none' }}
-            onChange={handleFileSelect}
-            accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.csv"
-          />
-          <Tooltip title={t('attachFile')}>
-            <button
-              className="chat-attach-btn"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={isUploading}
-              style={{ flexShrink: 0 }}
-            >
-              <PaperClipOutlined style={{ fontSize: 18 }} />
-            </button>
-          </Tooltip>
-
-          <Input.TextArea
-            ref={inputRef}
-            placeholder={t('chatInputPlaceholder')}
-            value={message}
-            onChange={e => setMessage(e.target.value)}
-            onKeyDown={handleKeyPress}
-            disabled={isSending || isUploading}
-            autoSize={{ minRows: 1, maxRows: 4 }}
-            style={{
-              flex: 1,
-              minWidth: 0,
-              minHeight: 40,
-              borderRadius: 20,
-              padding: '8px 16px',
-              resize: 'none',
-              backgroundColor: themeWiseColor('#fff', '#1f1f1f', themeMode),
-              border: `1px solid ${themeWiseColor('#d9d9d9', '#434343', themeMode)}`,
-            }}
-          />
-
-          <Button
-            type="primary"
-            shape="round"
-            onClick={handleSendMessage}
-            loading={isSending || isUploading}
-            disabled={!message.trim() && !pendingFile}
-            className="send-button"
-            style={{
-              height: 40,
-              paddingInline: 24,
-              flexShrink: 0,
-              fontWeight: 500,
-              backgroundColor: !message.trim() && !pendingFile ? themeWiseColor('#d9d9d9', '#434343', themeMode) : '#1677ff',
-              borderColor: !message.trim() && !pendingFile ? themeWiseColor('#d9d9d9', '#434343', themeMode) : '#1677ff',
-              color: !message.trim() && !pendingFile ? themeWiseColor('rgba(0, 0, 0, 0.25)', '#ffffff', themeMode) : '#fff',
-              opacity: 1,
-            }}
-          >
-            {t('sendButton', { defaultValue: 'Send' })}
-          </Button>
-        </Flex>
+          message={t('readOnlyTitle', { defaultValue: 'This chat is read-only' })}
+          description={
+            canMessageClient
+              ? t('readOnlyStartDiscussion', {
+                  defaultValue:
+                    "Clients can't open this chat any more and may not have seen messages sent here. Start a discussion to message them.",
+                })
+              : t('readOnlyAskAdmin', {
+                  defaultValue:
+                    "Clients can't open this chat any more and may not have seen messages sent here. Ask an owner or admin to message them.",
+                })
+          }
+          action={
+            canMessageClient && clientId ? (
+              <Button type="primary" size="small" onClick={() => setIsMessaging(true)}>
+                {t('startDiscussion', { defaultValue: 'Start a discussion' })}
+              </Button>
+            ) : undefined
+          }
+        />
       </div>
+
+      {isMessaging && clientId && (
+        <MessageClientModal
+          target={{ organizationId: clientId }}
+          onClose={() => setIsMessaging(false)}
+        />
+      )}
     </Flex>
   );
 };

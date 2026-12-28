@@ -18,6 +18,8 @@ import { decodeHtmlEntities } from '@/utils/html-entities';
 interface DiscussionsPanelProps {
   /** Limits the inbox to one project (the project's Discussions tab). */
   projectId?: string;
+  /** The client that project belongs to. */
+  organizationId?: string;
   /** Inside a page section rather than the whole page: a fixed height instead of filling the viewport. */
   embedded?: boolean;
   /** A thread to open straight away, from a notification or a "Needs attention" row. */
@@ -36,7 +38,7 @@ const NARROW_QUERY = '(max-width: 767px)';
  * conversation replaces the list. Threads are about a project, task, file or approval, and internal
  * comments sit inside them marked as such.
  */
-export const DiscussionsPanel = ({ projectId, embedded = false, initialThreadId }: DiscussionsPanelProps) => {
+export const DiscussionsPanel = ({ projectId, organizationId, embedded = false, initialThreadId }: DiscussionsPanelProps) => {
   const { t } = useTranslation('client-portal-v2-discussions');
   const { token } = theme.useToken();
   const dispatch = useAppDispatch();
@@ -320,6 +322,7 @@ export const DiscussionsPanel = ({ projectId, embedded = false, initialThreadId 
       {showNew && (
         <NewDiscussionModal
           projectId={projectId}
+          organizationId={organizationId}
           onClose={() => setShowNew(false)}
           onCreated={thread => setActiveId(thread.id)}
         />
