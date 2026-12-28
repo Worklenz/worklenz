@@ -874,7 +874,7 @@ export async function presignClientUpload(subject: ClientSubject, projectId: str
   return presignPortalFile({
     teamId: subject.teamId,
     projectId,
-    uploader: { side: "client", contactId: subject.contactId, name: subject.name },
+    uploader: { side: "client", contactId: subject.contactId, clientId: subject.clientId, name: subject.name },
     // A client upload is Client Visible so its author can see it; staff always see it regardless.
     body: { ...body, visibility: "client", category: body.category ?? "Supporting Document" },
   });
@@ -887,7 +887,7 @@ export async function confirmClientUpload(subject: ClientSubject, projectId: str
     teamId: subject.teamId,
     projectId,
     fileId,
-    uploader: { side: "client", contactId: subject.contactId, name: subject.name },
+    uploader: { side: "client", contactId: subject.contactId, clientId: subject.clientId, name: subject.name },
     actor: clientActor(subject),
   });
 }

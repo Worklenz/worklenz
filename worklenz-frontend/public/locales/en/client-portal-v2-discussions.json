@@ -102,6 +102,7 @@
     "copyRef": "Copy discussion ID",
     "downloadAttachment": "Download {{name}}",
     "downloadFailed": "The download link could not be created.",
+    "clientChangedTag": "Hidden from the client: the project is no longer theirs",
     "hiddenTag": "Hidden from the client: the linked item is Internal Only",
     "internalTag": "Internal",
     "loadFailed": "Could not load this discussion",

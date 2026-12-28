@@ -80,5 +80,9 @@
   "comingSoon": "Las reacciones están disponibles en el chat del proyecto.",
   "actions": {
     "reply": "Responder"
-  }
+  },
+  "readOnlyTitle": "Este chat es de solo lectura",
+  "readOnlyStartDiscussion": "Los clientes ya no pueden abrir este chat y es posible que no hayan visto los mensajes enviados aquí. Inicie una conversación para escribirles.",
+  "readOnlyAskAdmin": "Los clientes ya no pueden abrir este chat y es posible que no hayan visto los mensajes enviados aquí. Pida a un propietario o administrador que les escriba.",
+  "startDiscussion": "Iniciar una conversación"
 }

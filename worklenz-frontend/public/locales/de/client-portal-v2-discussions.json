@@ -102,6 +102,7 @@
     "copyRef": "Diskussions-ID kopieren",
     "downloadAttachment": "{{name}} herunterladen",
     "downloadFailed": "Der Download-Link konnte nicht erstellt werden.",
+    "clientChangedTag": "Für den Client verborgen: Das Projekt gehört ihm nicht mehr",
     "hiddenTag": "Für den Client verborgen: Das verknüpfte Element ist nur intern",
     "internalTag": "Intern",
     "loadFailed": "Diese Diskussion konnte nicht geladen werden",

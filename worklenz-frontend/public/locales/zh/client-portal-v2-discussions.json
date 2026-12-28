@@ -102,6 +102,7 @@
     "copyRef": "复制讨论 ID",
     "downloadAttachment": "下载 {{name}}",
     "downloadFailed": "无法创建下载链接。",
+    "clientChangedTag": "对客户端隐藏：该项目已不属于此客户",
     "hiddenTag": "对客户端隐藏：链接项目仅供内部使用",
     "internalTag": "内部",
     "loadFailed": "无法加载此讨论",

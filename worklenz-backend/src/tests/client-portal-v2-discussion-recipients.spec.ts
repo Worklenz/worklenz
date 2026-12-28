@@ -184,12 +184,12 @@ describe("mentioning project members in an internal comment", () => {
 
 describe("starting a discussion with chosen recipients", () => {
   const projectRow = { id: "project-1", client_id: "client-1", name: "Website" };
-  const start = (notify?: string[]) =>
+  const start = (notify?: string[], organizationId?: string) =>
     startThread({
       teamId: TEAM,
       userId: "user-1",
       actor,
-      body: { project_id: "project-1", context: { type: "project", ref_id: null }, message: "Kick-off", notify_contact_ids: notify },
+      body: { project_id: "project-1", context: { type: "project", ref_id: null }, message: "Kick-off", notify_contact_ids: notify, organization_id: organizationId },
     });
 
   const startStub = (sql: string, params: unknown[]) => {
@@ -214,6 +214,31 @@ describe("starting a discussion with chosen recipients", () => {
       /INSERT INTO client_portal_threads/.test(String(sql))
     );
     expect(createdThread).toBe(false);
+  });
+
+  const savedMessage = () =>
+    mockTxQuery.mock.calls.some(([sql]) => /INSERT INTO client_portal_thread_messages/.test(String(sql)));
+
+  it("sends to the client staff chose when the project still belongs to them", async () => {
+    stubQueries(startStub);
+    await start(undefined, "CLIENT-1"); // An id from the address bar can be in capitals.
+    expect(savedMessage()).toBe(true);
+  });
+
+  it("sends nothing when the project moved to another client in the meantime", async () => {
+    stubQueries(startStub);
+    await expect(start(undefined, "client-0")).rejects.toMatchObject({ status: 409, code: "PROJECT_CLIENT_CHANGED" });
+    expect(savedMessage()).toBe(false);
+  });
+
+  it("does not add to a discussion of the project's previous client", async () => {
+    stubQueries((sql, params) =>
+      /SELECT id, client_id FROM client_portal_threads/.test(sql)
+        ? [{ id: "thread-0", client_id: "client-0" }]
+        : startStub(sql, params)
+    );
+    await expect(start()).rejects.toMatchObject({ status: 409, code: "THREAD_OF_OTHER_CLIENT" });
+    expect(savedMessage()).toBe(false);
   });
 });
 

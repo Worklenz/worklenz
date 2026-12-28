@@ -16,7 +16,7 @@ vi.mock('react-i18next', () => ({
 const state = vi.hoisted(() => ({
   startThread: vi.fn(),
   projectsQuery: vi.fn(),
-  projects: [] as Array<{ id: string; name: string }>,
+  projects: [] as Array<{ id: string; name: string; organization_id?: string }>,
   messageSuccess: vi.fn(),
   messageError: vi.fn(),
   presign: vi.fn(),
@@ -156,7 +156,7 @@ describe('NewDiscussionModal: who is notified', () => {
 });
 
 describe('NewDiscussionModal: opened from a client or client user', () => {
-  it('lists only that client’s portal projects, and only the ones the person can open', () => {
+  it('lists only that client’s portal projects, and only the ones the person can open', async () => {
     state.projects = [
       { id: 'p-1', name: 'Website redesign' },
       { id: 'p-2', name: 'Brand refresh' },
@@ -173,6 +173,32 @@ describe('NewDiscussionModal: opened from a client or client user', () => {
     // One eligible project needs no choice: it is selected already.
     expect(screen.getByText('Brand refresh')).toBeInTheDocument();
     expect(screen.queryByText('Website redesign')).not.toBeInTheDocument();
+
+    // The client goes along, so the server can refuse if the project has moved to another one.
+    await writeFirstMessage();
+    await start();
+    await waitFor(() =>
+      expect(state.startThread).toHaveBeenCalledWith(
+        expect.objectContaining({ project_id: 'p-2', organization_id: 'org-1' })
+      )
+    );
+  });
+});
+
+describe('NewDiscussionModal: a project that moves to another client while writing', () => {
+  it('sends the client the project had when it was chosen', async () => {
+    state.projects = [{ id: 'p-1', name: 'Website redesign', organization_id: 'org-1' }];
+    const props = { onClose: vi.fn(), onCreated: vi.fn() };
+    const { rerender } = render(<NewDiscussionModal {...props} />);
+    await writeFirstMessage();
+
+    state.projects = [{ id: 'p-1', name: 'Website redesign', organization_id: 'org-2' }];
+    rerender(<NewDiscussionModal {...props} />);
+    await start();
+
+    await waitFor(() =>
+      expect(state.startThread).toHaveBeenCalledWith(expect.objectContaining({ organization_id: 'org-1' }))
+    );
   });
 });
 

@@ -85,7 +85,9 @@ describe("approval notifications wait for the commit", () => {
     await sendApproval({ teamId: TEAM, approvalId: "ap1", actor: staff }).catch(() => undefined);
     const grant = mockTxQuery.mock.calls.find(([sql]) => /INSERT INTO client_contact_project_access/.test(String(sql)))!;
     // Only people who cannot already open the project are inserted (the gating chain's own predicate).
-    expect(String(grant[0])).toMatch(/WHERE NOT \(/);
+    expect(String(grant[0])).toMatch(/AND NOT \(/);
+    // Only while the project still belongs to the approval's client.
+    expect(String(grant[0])).toMatch(/p\.client_id = \$3/);
     const audits = mockTxQuery.mock.calls.filter(([sql]) => /INSERT INTO client_portal_audit_events/.test(String(sql)));
     expect(audits.some(([, params]) => (params as unknown[]).includes("Project access assigned"))).toBe(true);
   });

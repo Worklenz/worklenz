@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Form, Modal, Select, message } from '@/shared/antd-imports';
 import { getPortalErrorMessage } from '@/api/client-portal/portal-api-utils';
@@ -15,7 +15,7 @@ const MAX_MESSAGE_LENGTH = 4000;
 interface NewDiscussionModalProps {
   /** Fixed when started from a project's own Discussions tab. */
   projectId?: string;
-  /** Limits the project choice to this client (started from a client or client user). */
+  /** The client this is for. Without a fixed project it also limits the project choice. */
   organizationId?: string;
   /** Limits the project choice further, e.g. to the projects one client user can open. */
   restrictToProjectIds?: string[];
@@ -42,6 +42,8 @@ export const NewDiscussionModal = ({
   const { t } = useTranslation('client-portal-v2-discussions');
   const { t: tShared } = useTranslation('client-portal-v2');
   const [selectedProjectId, setSelectedProjectId] = useState<string | undefined>(projectId);
+  // The project's client when it was chosen. The server refuses the message if the project has moved since.
+  const [intendedClientId, setIntendedClientId] = useState(organizationId);
   const [context, setContext] = useState(GENERAL);
   const [draft, setDraft] = useState<RichMessageChange>({ html: '', text: '', mentionIds: [] });
   const attachments = useMessageAttachments(selectedProjectId);
@@ -75,10 +77,19 @@ export const NewDiscussionModal = ({
   // Someone chosen earlier who is not on the selected project is dropped, not sent.
   const notifyValue = notifyIds.filter(id => contactOptions.some(option => option.value === id));
 
+  const chooseProject = useCallback(
+    (id: string) => {
+      setSelectedProjectId(id);
+      const chosen = projectsQuery.data?.body?.items.find(project => project.id === id);
+      setIntendedClientId(organizationId ?? chosen?.organization_id ?? undefined);
+    },
+    [organizationId, projectsQuery.data]
+  );
+
   // A client with one eligible project needs no choice.
   useEffect(() => {
-    if (!projectId && !selectedProjectId && projectOptions.length === 1) setSelectedProjectId(projectOptions[0].value);
-  }, [projectId, selectedProjectId, projectOptions]);
+    if (!projectId && !selectedProjectId && projectOptions.length === 1) chooseProject(projectOptions[0].value);
+  }, [projectId, selectedProjectId, projectOptions, chooseProject]);
 
   const submit = async () => {
     if (!selectedProjectId || !canSend || isTooLong) return;
@@ -86,6 +97,7 @@ export const NewDiscussionModal = ({
     try {
       const result = await startThread({
         project_id: selectedProjectId,
+        ...(intendedClientId ? { organization_id: intendedClientId } : {}),
         context: { type, ref_id: type === 'project' ? null : refId },
         message: draft.html,
         ...(attachments.fileIds.length > 0 ? { attachment_file_ids: attachments.fileIds } : {}),
@@ -132,7 +144,7 @@ export const NewDiscussionModal = ({
             value={selectedProjectId}
             aria-label={t('new.project', { defaultValue: 'Project' })}
             onChange={value => {
-              setSelectedProjectId(value);
+              chooseProject(value);
               setContext(GENERAL);
             }}
             placeholder={t('new.projectPlaceholder', { defaultValue: 'Choose a project…' })}
