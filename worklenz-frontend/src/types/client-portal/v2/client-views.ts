@@ -208,6 +208,9 @@ export interface PreviewUser {
   organization_id: string;
   organization_name: string;
   role: ClientRole;
+  /** Effective capability flags from the client-user payload. */
+  can_approve?: boolean;
+  sees_billing?: boolean;
   /** `invited` means the user was added but has not accepted the invite yet. */
   status: 'active' | 'invited';
 }
@@ -219,7 +222,15 @@ export interface PreviewUsersResponse {
 }
 
 export interface PreviewResponse {
-  user: { id: string; name: string; email: string; role: ClientRole };
+  user: {
+    id: string;
+    name: string;
+    email: string;
+    role: ClientRole;
+    /** Effective capability flags. Always follow these rather than role. */
+    can_approve: boolean;
+    sees_billing: boolean;
+  };
   role: ClientRoleDefinition | null;
   /** "Manage organization users" reads "currently off in Settings" while this is false. */
   manage_users_enabled: boolean;

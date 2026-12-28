@@ -3,6 +3,8 @@ import { AuthenticatedClientRequest } from "../../middlewares/client-auth-middle
 import { IWorkLenzResponse } from "../../interfaces/worklenz-response";
 import { ServerResponse } from "../../models/server-response";
 import db from "../../config/db";
+import { ClientSubjectRequest } from "../../middlewares/client-subject-middleware";
+import { clientCan } from "../../shared/client-portal-permissions";
 import { areInvoicesVisible } from "../../middlewares/client-invoices-visible-middleware";
 import { CLIENT_VISIBLE_INVOICE_SQL, roundMoney } from "./client-portal-invoice-helpers";
 
@@ -73,7 +75,10 @@ export default class ClientPortalDashboardController extends ClientPortalControl
       const projectStatsResult = await db.query(projectStatsQuery, [clientId, organizationId]);
       const projectStats = projectStatsResult.rows[0];
 
-      const invoiceStats = (await areInvoicesVisible(organizationId))
+      const subject = (req as ClientSubjectRequest).clientSubject;
+      const seesInvoices =
+        subject !== undefined && clientCan(subject, "view_billing") && (await areInvoicesVisible(organizationId));
+      const invoiceStats = seesInvoices
         ? await ClientPortalDashboardController.getInvoiceStats(clientId, organizationId)
         : {};
 

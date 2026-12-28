@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
-import { EyeOutlined, SettingOutlined, UserAddOutlined } from '@ant-design/icons';
+import { EyeOutlined, SettingOutlined, ShareAltOutlined, UserAddOutlined } from '@ant-design/icons';
 import { Alert, Button, Card, Flex, theme } from '@/shared/antd-imports';
 import { useGetPortalClientUsersQuery } from '@/api/client-portal/portal-access-api';
 import {
@@ -12,6 +12,7 @@ import {
 import type { ClientWorkspaceOverview } from '@/types/client-portal/v2';
 import { decodeHtmlEntities } from '@/utils/html-entities';
 import { portalPaths } from '../../portal-paths';
+import { ClientAccessFlagTags, SHARE_NS } from '../../share/ClientAccessControl';
 import type { HubTab } from '../workspace/workspace-helpers';
 import { HUB_NS } from './hub-helpers';
 import { SectionState } from './SectionState';
@@ -22,6 +23,7 @@ const PEOPLE_SHOWN = 4;
 interface PortalStatusPanelProps {
   overview: ClientWorkspaceOverview;
   preview: ClientPreview;
+  onShare: () => void;
   onInvite: () => void;
   onOpenTab: (tab: HubTab) => void;
 }
@@ -30,10 +32,12 @@ interface PortalStatusPanelProps {
 export const PortalStatusPanel = ({
   overview,
   preview,
+  onShare,
   onInvite,
   onOpenTab,
 }: PortalStatusPanelProps) => {
   const { t } = useTranslation(HUB_NS);
+  const { t: tShare } = useTranslation(SHARE_NS);
   const { token } = theme.useToken();
   const navigate = useNavigate();
   const { organization } = overview;
@@ -115,6 +119,11 @@ export const PortalStatusPanel = ({
                       {decodeHtmlEntities(person.name)}
                     </span>
                     <RoleTag role={person.role} />
+                    <ClientAccessFlagTags
+                      role={person.role}
+                      canApprove={person.can_approve}
+                      seesBilling={person.sees_billing}
+                    />
                     <UserStatusTag user={person} />
                   </Flex>
                 </li>
@@ -131,7 +140,10 @@ export const PortalStatusPanel = ({
           </Button>
 
           <Flex gap={8} wrap="wrap">
-            <Button type="primary" icon={<UserAddOutlined />} onClick={onInvite}>
+            <Button type="primary" icon={<ShareAltOutlined />} onClick={onShare}>
+              {tShare('share.button', { defaultValue: 'Share' })}
+            </Button>
+            <Button icon={<UserAddOutlined />} onClick={onInvite}>
               {t('portal.invite', { defaultValue: 'Invite someone' })}
             </Button>
             <Button icon={<EyeOutlined />} disabled={!preview.canPreview} onClick={preview.open}>

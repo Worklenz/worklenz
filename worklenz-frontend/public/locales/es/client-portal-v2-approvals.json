@@ -1,7 +1,7 @@
 {
   "create": {
     "approver": "Approver",
-    "approverHint": "Only Client Admins can make an approval decision.",
+    "approverHint": "Elige una o más personas autorizadas para aprobar. La primera decisión cierra la solicitud.",
     "approverOption": "{{name}} · {{email}} · {{role}}",
     "approverPlaceholder": "Select an approver…",
     "drafted": "{{ref}} guardado como borrador. El cliente aún no puede verlo.",
@@ -25,7 +25,7 @@
     "itemPlaceholder": "Seleccione un archivo, hito o tarea...",
     "linkMode": "Tipo de elemento vinculado",
     "linkedItem": "Artículo vinculado",
-    "noApprovers": "Este cliente aún no tiene usuarios activos. Invite a uno en Clientes → Usuarios.",
+    "noApprovers": "Nadie de este cliente puede aprobar todavía. Comprueba que una persona haya activado su cuenta y tenga activado «Puede aprobar», o que sea Admin de cliente.",
     "noLinkable": "Nada en este proyecto se comparte con el cliente todavía.",
     "noPortalProjects": "Ningún proyecto tiene el Portal del Cliente activado. Actívelo primero en Proyectos del Portal.",
     "optionsFailed": "No se pudieron cargar los elementos y aprobadores de este proyecto.",

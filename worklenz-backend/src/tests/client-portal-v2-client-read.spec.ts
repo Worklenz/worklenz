@@ -28,6 +28,8 @@ const subject = (role: ClientSubject["role"] = "admin"): ClientSubject => ({
   name: "Alex Chen",
   email: "alex@brandbase.com",
   clientUserId: "login-1",
+  canApprove: role === "admin",
+  seesBilling: role === "admin",
 });
 
 type Handler = [RegExp, any];

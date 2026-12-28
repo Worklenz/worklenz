@@ -1,6 +1,7 @@
 import { htmlToPlainText } from "../../shared/utils";
 import { THREAD_SELECT } from "./discussions.service";
 import { badRequest } from "./errors";
+import { LastNudge, getLastNudges } from "./share-links.service";
 import { Queryable } from "./types";
 
 /**
@@ -102,6 +103,8 @@ export interface InboxItem {
   project_id: string | null;
   project_name: string | null;
   updated_at: string;
+  /** The latest link or message someone on the team shared about this item. */
+  last_nudge: LastNudge | null;
 }
 
 export interface InboxList {
@@ -237,6 +240,7 @@ const toItem = (type: InboxItemType, row: any, state: InboxState): InboxItem => 
   project_id: row.project_id ?? null,
   project_name: row.project_name ?? null,
   updated_at: new Date(row.updated_at).toISOString(),
+  last_nudge: null,
 });
 
 /** `you` first, then `client`; newest first within each. */
@@ -284,6 +288,9 @@ export async function getInbox(q: Queryable, teamId: string, userId: string, que
       if (state) items.push(toItem(type, row, state));
     }
   }
+
+  const nudges = await getLastNudges(q, teamId, items.filter(item => item.side === "client").map(item => item.id));
+  for (const item of items) item.last_nudge = nudges.get(item.id) ?? null;
 
   return { items: items.sort(compareItems), counts };
 }

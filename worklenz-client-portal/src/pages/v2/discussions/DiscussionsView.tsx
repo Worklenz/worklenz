@@ -240,8 +240,8 @@ export const DiscussionsView: React.FC<DiscussionsViewProps> = ({ project, autoO
       <div
         style={{
           display: 'flex',
-          height: project ? 560 : 'calc(100vh - 230px)',
-          minHeight: 360,
+          height: isMobile ? (project ? 'calc(100dvh - 280px)' : 'calc(100dvh - 220px)') : project ? 560 : 'calc(100vh - 230px)',
+          minHeight: isMobile ? 320 : 360,
           border: `1px solid ${token.colorBorderSecondary}`,
           borderRadius: 8,
           background: token.colorBgContainer,
@@ -361,9 +361,9 @@ export const DiscussionsView: React.FC<DiscussionsViewProps> = ({ project, autoO
         )}
 
         {showThread && (
-          <div style={{ flex: 1, minWidth: 0, minHeight: 0 }}>
+          <div style={{ flex: 1, minWidth: 0, minHeight: 0, overflowY: isMobile ? 'auto' : undefined }}>
             {selected ? (
-              <Flex vertical style={{ height: '100%', minHeight: 0 }}>
+              <Flex vertical style={{ height: isMobile ? 'auto' : '100%', minHeight: isMobile ? '100%' : 0 }}>
                 <Flex
                   align="center"
                   gap={10}

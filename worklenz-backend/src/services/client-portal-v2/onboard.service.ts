@@ -16,7 +16,7 @@ import {
   getProjectRef,
   linkProjectToClient,
 } from "./project-core";
-import { ClientUserView, getClientUser } from "./users.service";
+import { ClientUserView, getClientUser, parseAccessExtras, viewerCannotApprove } from "./users.service";
 
 /**
  * The Add Client wizard (Clients, Users & Access FR-12..FR-15).
@@ -41,6 +41,9 @@ export interface AddClientInput {
   phone?: string;
   job_title?: string;
   role?: string;
+  /** Extras for a person added to an existing organization. Off unless ticked. */
+  can_approve?: unknown;
+  sees_billing?: unknown;
   project_ids?: string[];
   send_invitation?: boolean;
   /** Optional team member who looks after the client. Omitted or null leaves it as it is. */
@@ -114,6 +117,8 @@ export async function addClient(input: {
       if (!body.organization_id) throw badRequest("Choose an organization", "MISSING_FIELDS");
       role = body.role === undefined ? "member" : (body.role as ClientContactRole);
       if (!isClientContactRole(role)) throw badRequest("Role must be admin, member or viewer", "INVALID_ROLE");
+      const extras = parseAccessExtras(body);
+      if (role === "viewer" && extras.canApprove) throw viewerCannotApprove();
 
       const org = await tx.query(
         `SELECT COALESCE(NULLIF(TRIM(company_name), ''), name) AS name
@@ -131,6 +136,7 @@ export async function addClient(input: {
         phone: optionalText(body.phone),
         jobTitle: optionalText(body.job_title),
         role,
+        ...extras,
       });
       clientId = body.organization_id;
       contactId = contact.id;

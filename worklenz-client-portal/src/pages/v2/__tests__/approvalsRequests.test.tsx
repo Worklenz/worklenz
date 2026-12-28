@@ -23,7 +23,7 @@ describe('Approvals list', () => {
 
   it('explains the role limit to a Client Member', async () => {
     renderPortal(<ApprovalsPage />, { path: '/approvals', route: '/approvals', scenario: { userId: 'u-jamie' } });
-    expect(await screen.findByText(/As a Client Member you can see approvals but not decide them/)).toBeInTheDocument();
+    expect(await screen.findByText(/As a Client Member you can see approvals, but you do not have permission to decide them/)).toBeInTheDocument();
   });
 });
 
@@ -164,5 +164,144 @@ describe('Change request detail', () => {
   it('shows the unavailable page for a missing request', async () => {
     changeRequest('nope');
     expect(await screen.findByText("This item isn't available")).toBeInTheDocument();
+  });
+});
+
+describe('Mobile card field visibility', () => {
+  const originalWidth = window.innerWidth;
+
+  const setWidth = (width: number) => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: width });
+    window.dispatchEvent(new Event('resize'));
+  };
+
+  it('hides optional fields on ApprovalsPage mobile cards while keeping titles visible', async () => {
+    setWidth(390);
+    try {
+      renderPortal(<ApprovalsPage />, { path: '/approvals', route: '/approvals' });
+      const title = await screen.findByText('Approve homepage wireframe v3');
+      const card = title.closest('button')!;
+      expect(within(card).getByText(/AP-/)).toBeInTheDocument();
+      expect(within(card).getByText('Awaiting Approval')).toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Fields' }));
+      await userEvent.click(await screen.findByRole('checkbox', { name: 'Status' }));
+      await userEvent.click(screen.getByRole('checkbox', { name: 'ID' }));
+
+      expect(within(card).getByText('Approve homepage wireframe v3')).toBeInTheDocument();
+      expect(within(card).queryByText('Awaiting Approval')).not.toBeInTheDocument();
+      expect(within(card).queryByText(/AP-/)).not.toBeInTheDocument();
+    } finally {
+      setWidth(originalWidth);
+      localStorage.clear();
+    }
+  });
+
+  it('hides optional fields on ChangeRequestsPage mobile cards while keeping titles visible', async () => {
+    setWidth(390);
+    try {
+      renderPortal(<ChangeRequestsPage />, { path: '/change-requests', route: '/change-requests' });
+      const title = await screen.findByText('Add a cookie consent banner');
+      const card = title.closest('button')!;
+      expect(within(card).getByText(/CR-/)).toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Fields' }));
+      await userEvent.click(await screen.findByRole('checkbox', { name: 'Status' }));
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Priority' }));
+
+      expect(within(card).getByText('Add a cookie consent banner')).toBeInTheDocument();
+      expect(within(card).queryByText('More info')).not.toBeInTheDocument();
+    } finally {
+      setWidth(originalWidth);
+      localStorage.clear();
+    }
+  });
+
+  it('sorts ApprovalsPage mobile cards via the shared mobile sort selector and switches tab-specific options', async () => {
+    setWidth(390);
+    try {
+      renderPortal(<ApprovalsPage />, { path: '/approvals', route: '/approvals' });
+      await screen.findByText('Approve homepage wireframe v3');
+
+      const cardTitles = () =>
+        Array.from(document.querySelectorAll('button.portal-brand-hover .ant-typography strong, button.portal-brand-hover strong')).map(
+          el => el.textContent
+        );
+
+      const sortSelect = screen.getByRole('combobox', { name: 'Sort by' });
+      await userEvent.click(sortSelect);
+      expect(await screen.findByTitle('Due (oldest first)')).toBeInTheDocument();
+      await userEvent.keyboard('{Escape}');
+
+      await userEvent.click(screen.getByRole('radio', { name: /All/ }));
+      await userEvent.click(sortSelect);
+      await userEvent.click(await screen.findByTitle('Approval (Z–A)'));
+      const desc = cardTitles();
+      expect(desc.length).toBeGreaterThan(1);
+      expect(desc).toEqual([...desc].sort((a, b) => (b ?? '').localeCompare(a ?? '')));
+
+      await userEvent.click(sortSelect);
+      await userEvent.click(await screen.findByTitle('Approval (A–Z)'));
+      const asc = cardTitles();
+      expect(asc).toEqual([...asc].sort((a, b) => (a ?? '').localeCompare(b ?? '')));
+
+      await userEvent.click(screen.getByRole('radio', { name: /Completed/ }));
+      await userEvent.click(sortSelect);
+      expect(await screen.findByTitle('Approved / rejected by (A–Z)')).toBeInTheDocument();
+      expect(screen.queryByTitle('Due (oldest first)')).not.toBeInTheDocument();
+      // A sort both tabs have is kept.
+      expect(document.querySelector('.ant-select-selection-item')).toHaveTextContent('Approval (A–Z)');
+      await userEvent.keyboard('{Escape}');
+    } finally {
+      setWidth(originalWidth);
+      localStorage.clear();
+    }
+  });
+
+  it('stops ordering by a column the next tab does not have', async () => {
+    setWidth(390);
+    try {
+      renderPortal(<ApprovalsPage />, { path: '/approvals', route: '/approvals' });
+      await screen.findByText('Approve homepage wireframe v3');
+      await userEvent.click(screen.getByRole('combobox', { name: 'Sort by' }));
+      await userEvent.click(await screen.findByTitle('Due (oldest first)'));
+      const selected = () => document.querySelector('.ant-select-selection-item');
+      expect(selected()).toHaveTextContent('Due (oldest first)');
+
+      await userEvent.click(screen.getByRole('radio', { name: /Completed/ }));
+      expect(selected()).toHaveTextContent('Default order');
+      // Really cleared, not just hidden: coming back does not bring it up again.
+      await userEvent.click(screen.getByRole('radio', { name: /All/ }));
+      expect(selected()).toHaveTextContent('Default order');
+    } finally {
+      setWidth(originalWidth);
+      localStorage.clear();
+    }
+  });
+
+  it('sorts ChangeRequestsPage mobile cards via the shared mobile sort selector', async () => {
+    setWidth(390);
+    try {
+      renderPortal(<ChangeRequestsPage />, { path: '/change-requests', route: '/change-requests' });
+      await screen.findByText('Add a cookie consent banner');
+
+      const cardTitles = () =>
+        Array.from(document.querySelectorAll('button.portal-brand-hover strong')).map(el => el.textContent);
+
+      const sortSelect = screen.getByRole('combobox', { name: 'Sort by' });
+      await userEvent.click(sortSelect);
+      await userEvent.click(await screen.findByTitle('Request (Z–A)'));
+      const desc = cardTitles();
+      expect(desc.length).toBeGreaterThan(1);
+      expect(desc).toEqual([...desc].sort((a, b) => (b ?? '').localeCompare(a ?? '')));
+
+      await userEvent.click(sortSelect);
+      await userEvent.click(await screen.findByTitle('Request (A–Z)'));
+      const asc = cardTitles();
+      expect(asc).toEqual([...asc].sort((a, b) => (a ?? '').localeCompare(b ?? '')));
+    } finally {
+      setWidth(originalWidth);
+      localStorage.clear();
+    }
   });
 });

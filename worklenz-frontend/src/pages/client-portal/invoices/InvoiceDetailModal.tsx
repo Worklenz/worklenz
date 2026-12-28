@@ -38,6 +38,7 @@ import { RecordPaymentModal } from './RecordPaymentModal';
 import {
   formatMoney,
   getInvoiceDownloadUrl,
+  isOpenableProofUrl,
   isInvoiceOverdue,
   normalizePaymentStatus,
 } from './invoices-list-helpers';
@@ -172,6 +173,9 @@ const InvoiceDetailModal = () => {
   );
 
   const renderProof = (url: string, number: string) => {
+    if (!isOpenableProofUrl(url)) {
+      return <Typography.Text style={{ wordBreak: 'break-word' }}>{url}</Typography.Text>;
+    }
     const extension = url.split('?')[0].split('.').pop()?.toLowerCase() ?? '';
     if (IMAGE_EXTENSIONS.includes(extension)) {
       return (

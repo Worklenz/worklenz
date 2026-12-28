@@ -1,6 +1,7 @@
 import express from "express";
 
 import ClientPortalV2Controller from "../../controllers/client-portal/v2/client-portal-v2-controller";
+import { requireEmailCodeSession } from "../../middlewares/client-auth-middleware";
 import { requireClientCapability, requireClientSubject } from "../../middlewares/client-subject-middleware";
 import safeControllerFunction from "../../shared/safe-controller-function";
 
@@ -11,6 +12,9 @@ import safeControllerFunction from "../../shared/safe-controller-function";
  * from the database on each request. Capability middleware then enforces what the role may do
  * (comment, upload, submit change requests, approve). Reads need no capability beyond being Active
  * and assigned: the gating chain is applied inside the client read services.
+ *
+ * `requireEmailCodeSession` marks what a session from a shared link may not do: change who the person is,
+ * delete the account, or manage people.
  */
 const router = express.Router();
 
@@ -29,8 +33,8 @@ router.put("/me/dashboard-layout", handle(ClientPortalV2Controller.saveDashboard
 router.delete("/me/dashboard-layout", handle(ClientPortalV2Controller.resetDashboardLayout));
 // Danger zone: a Client Admin soft-deletes their own login (every portal they belong to); anyone else asks
 // their team to do it.
-router.post("/me/account-deletion", handle(ClientPortalV2Controller.requestAccountDeletion));
-router.post("/me/account-deletion-request", handle(ClientPortalV2Controller.submitAccountDeletionRequest));
+router.post("/me/account-deletion", requireEmailCodeSession, handle(ClientPortalV2Controller.requestAccountDeletion));
+router.post("/me/account-deletion-request", requireEmailCodeSession, handle(ClientPortalV2Controller.submitAccountDeletionRequest));
 router.get("/timezones", handle(ClientPortalV2Controller.timezones));
 
 router.get("/dashboard", handle(ClientPortalV2Controller.dashboard));
@@ -40,6 +44,7 @@ router.get("/projects/:projectId/members", handle(ClientPortalV2Controller.proje
 router.get("/projects/:projectId/mention-options", handle(ClientPortalV2Controller.mentionOptions));
 router.put(
   "/projects/:projectId/members",
+  requireEmailCodeSession,
   requireClientCapability("manage_users"),
   handle(ClientPortalV2Controller.setProjectMembers)
 );
@@ -52,7 +57,7 @@ router.post("/projects/:projectId/files/confirm", requireClientCapability("uploa
 
 router.get("/approvals", handle(ClientPortalV2Controller.approvals));
 router.get("/approvals/:approvalId", handle(ClientPortalV2Controller.approval));
-// recordApprovalDecision checks the rule itself: a named approver who is a Client Admin, nobody else.
+// recordApprovalDecision checks the rule itself: a named approver who may approve. Allowed from a shared link.
 router.post("/approvals/:approvalId/decision", handle(ClientPortalV2Controller.decide));
 
 router.get("/change-requests", handle(ClientPortalV2Controller.changeRequests));
@@ -87,11 +92,13 @@ router.put("/notifications/:notificationId/unread", handle(ClientPortalV2Control
 router.get("/organization/users", handle(ClientPortalV2Controller.organizationUsers));
 router.post(
   "/organization/users/invite-link",
+  requireEmailCodeSession,
   requireClientCapability("manage_users"),
   handle(ClientPortalV2Controller.createInviteLink)
 );
 router.post(
   "/organization/users/:userId/invite-link",
+  requireEmailCodeSession,
   requireClientCapability("manage_users"),
   handle(ClientPortalV2Controller.resendOrganizationInvite)
 );
@@ -102,16 +109,19 @@ router.get(
 );
 router.put(
   "/organization/users/:userId/projects",
+  requireEmailCodeSession,
   requireClientCapability("manage_users"),
   handle(ClientPortalV2Controller.setOrganizationUserProjects)
 );
 router.patch(
   "/organization/users/:userId",
+  requireEmailCodeSession,
   requireClientCapability("manage_users"),
   handle(ClientPortalV2Controller.updateOrganizationUser)
 );
 router.delete(
   "/organization/users/:userId",
+  requireEmailCodeSession,
   requireClientCapability("manage_users"),
   handle(ClientPortalV2Controller.removeOrganizationUser)
 );

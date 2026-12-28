@@ -14,6 +14,7 @@ interface OverviewTabProps {
   overview: ClientWorkspaceOverview;
   boardQuery: BoardRowQuery;
   preview: ClientPreview;
+  onShare: () => void;
   onInvite: () => void;
   onOpenTab: (tab: HubTab) => void;
 }
@@ -23,6 +24,7 @@ export const OverviewTab = ({
   overview,
   boardQuery,
   preview,
+  onShare,
   onInvite,
   onOpenTab,
 }: OverviewTabProps) => {
@@ -48,6 +50,7 @@ export const OverviewTab = ({
           <PortalStatusPanel
             overview={overview}
             preview={preview}
+            onShare={onShare}
             onInvite={onInvite}
             onOpenTab={onOpenTab}
           />

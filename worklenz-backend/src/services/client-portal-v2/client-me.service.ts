@@ -1,7 +1,8 @@
-import { clientRoleCan } from "../../shared/client-portal-permissions";
+import { clientCan } from "../../shared/client-portal-permissions";
 import { ClientNotificationEvent, getPortalSettingsV2 } from "./settings.service";
 import { badRequest } from "./errors";
 import { ClientSubject } from "./subject";
+import { ClientAuthMethod, assertEmailCodeSession } from "./sessions.service";
 import { Queryable } from "./types";
 
 /**
@@ -47,7 +48,9 @@ export interface ClientMeDto {
   language: string;
   /** IANA name from the timezones table; null means "use the browser's". */
   timezone: string | null;
-  capabilities: { comment: boolean; upload: boolean; submitChangeRequest: boolean; approve: boolean; manageUsers: boolean };
+  capabilities: { comment: boolean; upload: boolean; submitChangeRequest: boolean; approve: boolean; manageUsers: boolean; viewBilling: boolean };
+  /** How this device signed in. A shared-link session must confirm with an email code for some actions. */
+  authMethod: ClientAuthMethod;
   invoicesVisible: boolean;
   adminsCanInvite: boolean;
   adminsCanRemove: boolean;
@@ -55,7 +58,11 @@ export interface ClientMeDto {
   emailedEventTypes: ClientNotificationType[];
 }
 
-export async function getClientMe(q: Queryable, subject: ClientSubject): Promise<ClientMeDto> {
+export async function getClientMe(
+  q: Queryable,
+  subject: ClientSubject,
+  authMethod: ClientAuthMethod = "otp"
+): Promise<ClientMeDto> {
   const [person, settings] = await Promise.all([
     q.query(
       `SELECT cc.id, cc.name, cc.email, cc.job_title, cc.role, cc.language, cc.timezone,
@@ -89,13 +96,15 @@ export async function getClientMe(q: Queryable, subject: ClientSubject): Promise
     language: row?.language ?? "en",
     timezone: row?.timezone ?? null,
     capabilities: {
-      comment: clientRoleCan(subject.role, "comment"),
-      upload: clientRoleCan(subject.role, "upload"),
-      submitChangeRequest: clientRoleCan(subject.role, "submit_change_request"),
-      approve: clientRoleCan(subject.role, "approve"),
-      manageUsers: clientRoleCan(subject.role, "manage_users"),
+      comment: clientCan(subject, "comment"),
+      upload: clientCan(subject, "upload"),
+      submitChangeRequest: clientCan(subject, "submit_change_request"),
+      approve: clientCan(subject, "approve"),
+      manageUsers: clientCan(subject, "manage_users"),
+      viewBilling: clientCan(subject, "view_billing"),
     },
-    invoicesVisible: settings.show_invoices,
+    authMethod,
+    invoicesVisible: settings.show_invoices && clientCan(subject, "view_billing"),
     adminsCanInvite: settings.admins_can_invite_users,
     adminsCanRemove: settings.admins_can_remove_users,
     emailedEventTypes: emailed,
@@ -114,7 +123,15 @@ export interface UpdateClientMeInput {
  * is their sign-in address and the role is the operator's to change. Nothing here is audited: none of
  * it is a permission or access change.
  */
-export async function updateClientMe(q: Queryable, subject: ClientSubject, input: UpdateClientMeInput): Promise<ClientMeDto> {
+export async function updateClientMe(
+  q: Queryable,
+  subject: ClientSubject,
+  input: UpdateClientMeInput,
+  authMethod: ClientAuthMethod = "otp"
+): Promise<ClientMeDto> {
+  // Who the person is needs an email code; how the app looks to them does not.
+  if (input.name !== undefined || input.job_title !== undefined) assertEmailCodeSession(authMethod);
+
   const sets: string[] = [];
   const values: unknown[] = [subject.contactId, subject.teamId];
   const set = (column: string, value: unknown) => sets.push(`${column} = $${values.push(value)}`);
@@ -154,7 +171,7 @@ export async function updateClientMe(q: Queryable, subject: ClientSubject, input
       values
     );
   }
-  return getClientMe(q, subject);
+  return getClientMe(q, subject, authMethod);
 }
 
 /** The time zones to choose from: the same list the main app offers. */

@@ -67,6 +67,8 @@ const subject = (role: ClientSubject["role"] = "admin", overrides: Partial<Clien
   name: "Alex Chen",
   email: "alex@brandbase.com",
   clientUserId: "login-1",
+  canApprove: role === "admin",
+  seesBilling: role === "admin",
   ...overrides,
 });
 
@@ -96,15 +98,25 @@ describe("the signed-in person (GET /me)", () => {
     stubDb(handlers);
     const me = await getClientMe(db as any, subject("admin"));
     expect(me).toMatchObject({ role: "admin", language: "es", timezone: "Asia/Colombo", organizationName: "Brandbase", operatorName: "Ceydigital", invoicesVisible: true, adminsCanInvite: true, adminsCanRemove: false });
-    expect(me.capabilities).toEqual({ comment: true, upload: true, submitChangeRequest: true, approve: true, manageUsers: true });
+    expect(me.capabilities).toEqual({ comment: true, upload: true, submitChangeRequest: true, approve: true, manageUsers: true, viewBilling: true });
     expect(me.emailedEventTypes).toEqual(expect.arrayContaining(["Approval", "Comment", "Access"]));
     expect(me.emailedEventTypes).not.toContain("File");
   });
 
   it("gives a Viewer a read-only capability set and a Member no approval or user management", async () => {
     stubDb(handlers);
-    expect((await getClientMe(db as any, subject("viewer"))).capabilities).toEqual({ comment: false, upload: false, submitChangeRequest: false, approve: false, manageUsers: false });
+    expect((await getClientMe(db as any, subject("viewer"))).capabilities).toEqual({ comment: false, upload: false, submitChangeRequest: false, approve: false, manageUsers: false, viewBilling: false });
     expect((await getClientMe(db as any, subject("member"))).capabilities).toMatchObject({ comment: true, approve: false, manageUsers: false });
+  });
+
+  it("follows the two per-person extras, and hides invoices from someone without billing access", async () => {
+    stubDb(handlers);
+    const approver = await getClientMe(db as any, subject("member", { canApprove: true }), "link");
+    expect(approver).toMatchObject({ invoicesVisible: false, authMethod: "link" });
+    expect(approver.capabilities).toMatchObject({ approve: true, viewBilling: false });
+    const billing = await getClientMe(db as any, subject("viewer", { canApprove: true, seesBilling: true }));
+    expect(billing).toMatchObject({ invoicesVisible: true, authMethod: "otp" });
+    expect(billing.capabilities).toMatchObject({ approve: false, viewBilling: true });
   });
 });
 
@@ -681,12 +693,12 @@ describe("organization people, invites and removal", () => {
 // ─── Invoices are hidden unless the operator turned them on ─────────────────
 
 describe("invoices gate", () => {
-  const run = async (rows: unknown[]) => {
+  const run = async (rows: unknown[], person: ClientSubject = subject("admin")) => {
     mockedQuery.mockResolvedValue(createQueryResult(rows as any[]));
     const json = jest.fn();
     const res = { status: jest.fn(() => ({ json })) } as any;
     const next = jest.fn();
-    await requireInvoicesVisible({ organizationId: "team-1" } as any, res, next);
+    await requireInvoicesVisible({ organizationId: "team-1", clientSubject: person } as any, res, next);
     return { res, json, next };
   };
 
@@ -702,6 +714,13 @@ describe("invoices gate", () => {
   it("lets the request through when invoices are on", async () => {
     const { next } = await run([{ visible_invoices: true }]);
     expect(next).toHaveBeenCalled();
+  });
+
+  it("answers 403 BILLING_FORBIDDEN to someone without billing access", async () => {
+    const { res, json, next } = await run([{ visible_invoices: true }], subject("member"));
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(json).toHaveBeenCalledWith(expect.objectContaining({ body: { code: "BILLING_FORBIDDEN" } }));
+    expect(next).not.toHaveBeenCalled();
   });
 });
 

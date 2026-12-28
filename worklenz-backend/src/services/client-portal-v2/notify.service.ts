@@ -15,6 +15,7 @@ import {
   TeamNotificationEvent,
   getPortalSettingsV2,
 } from "./settings.service";
+import { contactSeesBillingSql } from "../../shared/client-portal-permissions";
 import { CONTACT_CAN_OPEN_PROJECT_SQL } from "./scope";
 import { Queryable } from "./types";
 import { CLIENT_PORTAL_ACCESS_ACTIVE_SQL } from "./subject";
@@ -42,7 +43,8 @@ export type StaffNotificationKind =
   | "Change Request"
   | "File"
   | "Access"
-  | "Project";
+  | "Project"
+  | "Invoice";
 
 const STAFF_KIND_TO_TYPE: Record<StaffNotificationKind, string> = {
   Comment: "discussion",
@@ -51,6 +53,7 @@ const STAFF_KIND_TO_TYPE: Record<StaffNotificationKind, string> = {
   File: "file",
   Access: "access",
   Project: "project_update",
+  Invoice: "invoice",
 };
 
 export interface PortalDataUpdatedOptions {
@@ -63,6 +66,9 @@ export interface PortalDataUpdatedOptions {
    */
   onlyContactIds?: string[];
 }
+
+/** Even "an invoice changed" is billing information. */
+const isBillingUpdate = (payload: ClientPortalDataUpdatedPayload): boolean => payload.type === "invoice";
 
 /** Active contacts hear that something changed without learning which project or item. */
 const identifierFreePayload = (payload: ClientPortalDataUpdatedPayload): ClientPortalDataUpdatedPayload => ({
@@ -101,6 +107,8 @@ async function listIdentifierAudience(input: {
   projectId: string | null;
   onlyContactIds: string[] | null;
   changeRequestId?: string | null;
+  /** Only people who may see billing. */
+  billingOnly?: boolean;
 }): Promise<string[]> {
   const changeRequestOnly = Boolean(input.changeRequestId);
   const result = await db.query(
@@ -121,13 +129,15 @@ async function listIdentifierAudience(input: {
                AND r.organization_team_id = $2
              LIMIT 1
           )
-        )`,
+        )
+        AND ($6::boolean IS NOT TRUE OR ${contactSeesBillingSql("cc")})`,
     [
       input.clientId,
       input.teamId,
       input.projectId,
       input.onlyContactIds,
       changeRequestOnly ? input.changeRequestId : null,
+      input.billingOnly === true,
     ]
   );
   return result.rows.map(row => row.id as string).filter((id): id is string => Boolean(id));
@@ -150,6 +160,7 @@ async function deliverIdentifiersToContacts(
     projectId: payload.projectId ?? null,
     onlyContactIds: explicitAudience ? onlyContactIds : null,
     changeRequestId: privateChangeRequest ? payload.referenceId : null,
+    billingOnly: isBillingUpdate(payload),
   });
 
   for (const contactId of contactIds) {
@@ -183,6 +194,7 @@ export async function emitPortalDataUpdated(
         teamId: payload.teamId,
         projectId: null,
         onlyContactIds: null,
+        billingOnly: isBillingUpdate(payload),
       });
       for (const contactId of activeContacts) {
         IO.emitToRoom(
@@ -230,6 +242,7 @@ const NOTIFICATION_TYPE_KEY: Record<StaffNotificationKind, string> = {
   File: "CLIENT_PORTAL_FILE",
   Access: "CLIENT_PORTAL_ACCESS",
   Project: "CLIENT_PORTAL_PROJECT",
+  Invoice: "CLIENT_PORTAL_INVOICE",
 };
 
 /** Owners and Admins of the workspace: the people the client activity bell is for. */

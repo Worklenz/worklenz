@@ -1,7 +1,7 @@
 {
   "create": {
     "approver": "Approver",
-    "approverHint": "Only Client Admins can make an approval decision.",
+    "approverHint": "Choisissez une ou plusieurs personnes autorisées à approuver. La première décision clôture la demande.",
     "approverOption": "{{name}} · {{email}} · {{role}}",
     "approverPlaceholder": "Select an approver…",
     "drafted": "{{ref}} enregistré en tant que brouillon. Le client ne peut pas encore le voir.",
@@ -25,7 +25,7 @@
     "itemPlaceholder": "Sélectionnez un fichier, un jalon ou une tâche…",
     "linkMode": "Type d'élément lié",
     "linkedItem": "Article lié",
-    "noApprovers": "Ce client n'a pas encore d'utilisateurs actifs. Invitez-en un sous Clients → Utilisateurs.",
+    "noApprovers": "Personne pour ce client ne peut encore approuver. Vérifiez qu’une personne a activé son compte et que « Peut approuver » est activé, ou qu’elle est Admin client.",
     "noLinkable": "Rien dans ce projet n'est encore partagé avec le client.",
     "noPortalProjects": "Aucun projet n'a le portail client activé. Activez-le d'abord dans les projets de portail.",
     "optionsFailed": "Les éléments et les approbateurs de ce projet n'ont pas pu être chargés.",

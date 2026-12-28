@@ -1,3 +1,5 @@
+import { ClientSubjectRequest } from "../../middlewares/client-subject-middleware";
+import { notifyStaff } from "../../services/client-portal-v2/notify.service";
 import ClientPortalControllerBase from "./client-portal-base";
 import { cleanRichNotes } from "../../services/client-portal-v2/rich-text";
 import { AuthenticatedClientRequest } from "../../middlewares/client-auth-middleware";
@@ -50,6 +52,9 @@ import {
 } from "../../services/client-portal-v2/change-request-billing";
 import { PortalError } from "../../services/client-portal-v2/errors";
 import { buildInvoicePdf } from "../../shared/pdf";
+
+/** Anything a browser would open as a link, rather than a typed payment reference. */
+const LINK_PATTERN = /:\/\/|^\/\/|^\/storage\/|^(javascript|data|vbscript|blob|file):/i;
 
 export default class ClientPortalInvoicesController extends ClientPortalControllerBase {
 
@@ -1095,6 +1100,78 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
     }
   }
 
+  /**
+   * Saves what a client sent about a payment, all or nothing. An uploaded file sent as proof is marked as one
+   * for good: it stays hidden from people without billing access and cannot be deleted, also after a newer
+   * proof replaces it. The proof being replaced is marked too, since older ones were saved without the mark.
+   */
+  private static async savePaymentDetails(input: {
+    invoiceId: string;
+    clientId: string;
+    teamId: string;
+    proof: string | null;
+    note: string | null;
+  }) {
+    const { invoiceId, clientId, teamId, proof, note } = input;
+    const client = await db.connect();
+    try {
+      await client.query("BEGIN");
+      const current = await client.query(
+        `SELECT i.payment_proof_url
+           FROM client_portal_invoices i
+          WHERE i.id = $1 AND i.client_id = $2 AND i.organization_team_id = $3
+            AND i.payment_status <> 'paid' AND i.status <> 'cancelled' AND ${CLIENT_VISIBLE_INVOICE_SQL}
+          FOR UPDATE`,
+        [invoiceId, clientId, teamId]
+      );
+      if (current.rows.length === 0) {
+        throw new PortalError(409, "The invoice has changed. Please reload and try again.", "INVOICE_CHANGED");
+      }
+
+      if (proof) {
+        const files = await client.query(
+          `UPDATE client_portal_attachments a
+              SET purpose = 'payment_proof', updated_at = NOW()
+            WHERE a.file_url = ANY($1::text[]) AND a.client_id = $2 AND a.organization_team_id = $3
+        RETURNING a.file_url, a.deleted_at, a.request_id`,
+          [[proof, current.rows[0].payment_proof_url].filter(Boolean), clientId, teamId]
+        );
+        const sentFile = files.rows.find(file => file.file_url === proof);
+        if (sentFile?.deleted_at) {
+          throw new PortalError(409, "The attached file was deleted. Please attach it again.", "PROOF_DELETED");
+        }
+        // Marking hides the file from people without billing access, so a file others already share in a
+        // request can't be turned into a proof.
+        if (sentFile?.request_id && proof !== current.rows[0].payment_proof_url) {
+          throw new PortalError(400, "This file belongs to a request. Please upload the payment proof.", "PROOF_IN_USE");
+        }
+        // Staff are told to open what was sent, so a link has to be a file this client uploaded here. A typed
+        // reference, such as a bank transaction number, is fine.
+        if (!sentFile && LINK_PATTERN.test(proof) && proof !== current.rows[0].payment_proof_url) {
+          throw new PortalError(400, "Please upload the payment proof instead of sending a link.", "PROOF_NOT_UPLOADED");
+        }
+      }
+
+      const result = await client.query(
+        `UPDATE client_portal_invoices i
+            SET updated_at = NOW(),
+                payment_proof_url = COALESCE($2, i.payment_proof_url),
+                client_payment_note = COALESCE($3, i.client_payment_note)
+          WHERE i.id = $1
+      RETURNING id, invoice_no, amount, currency, status, payment_status, paid_amount, paid_at, updated_at,
+                payment_proof_url, client_payment_note, notes`,
+        [invoiceId, proof, note]
+      );
+      await client.query("COMMIT");
+      return result.rows[0];
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
   static async payInvoice(
     req: AuthenticatedClientRequest,
     res: IWorkLenzResponse
@@ -1138,28 +1215,39 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
       // payment details for the team, who confirm the payment with their own "mark paid" action. The
       // payment status, the document status and the invoice's own notes are left alone. Sending again
       // without a proof or a note keeps the earlier one.
-      const updateQuery = `
-        UPDATE client_portal_invoices i
-        SET updated_at = NOW(),
-            payment_proof_url = COALESCE($2, i.payment_proof_url),
-            client_payment_note = COALESCE($3, i.client_payment_note)
-        WHERE i.id = $1 AND i.client_id = $4 AND i.organization_team_id = $5
-          AND i.payment_status <> 'paid' AND i.status <> 'cancelled' AND ${CLIENT_VISIBLE_INVOICE_SQL}
-        RETURNING id, invoice_no, amount, currency, status, payment_status, paid_amount, paid_at, updated_at,
-                  payment_proof_url, client_payment_note, notes
-      `;
-
-      const result = await db.query(updateQuery, [
-        id,
-        typeof transactionId === "string" ? transactionId.trim().slice(0, 255) || null : null,
-        typeof notes === "string" ? notes.trim().slice(0, 2000) || null : null,
-        clientId,
-        organizationId,
-      ]);
-      if (result.rows.length === 0) {
-        return res.status(404).json(new ServerResponse(false, null, "Invoice not found"));
+      const proof = typeof transactionId === "string" ? transactionId.trim().slice(0, 2000) || null : null;
+      const note = typeof notes === "string" ? notes.trim().slice(0, 2000) || null : null;
+      if (!proof && !note) {
+        throw new PortalError(400, "Add a payment proof or a note.", "PAYMENT_DETAILS_REQUIRED");
       }
-      const updatedInvoice = result.rows[0];
+      const updatedInvoice = await ClientPortalInvoicesController.savePaymentDetails({
+        invoiceId: id,
+        clientId: clientId as string,
+        teamId: organizationId as string,
+        proof,
+        note,
+      });
+
+      // The client is told the team will confirm the payment, so the team has to hear about it. Never
+      // throws, and is not waited for: the details are already saved. Repeats alert too, since an earlier alert
+      // may not have arrived; the route's hourly limit bounds them.
+      const sender = (req as ClientSubjectRequest).clientSubject;
+      // Says what this person sent: the invoice keeps only the latest proof and note, which can come from
+      // two people.
+      const sent = [
+        proof ? "a payment proof" : null,
+        note ? `the note "${note.length > 200 ? `${note.slice(0, 197)}...` : note}"` : null,
+      ].filter(Boolean);
+      void notifyStaff({
+        teamId: organizationId as string,
+        kind: "Invoice",
+        title: `Payment details for ${updatedInvoice.invoice_no}`,
+        body: `${sender?.name ?? "A client"} sent ${sent.join(" and ")}. Check the payment and mark the invoice as paid.`,
+        url: `/worklenz/client-portal/invoices/${updatedInvoice.id}`,
+        clientId,
+        referenceId: updatedInvoice.id,
+        emailEvent: "payment_submitted",
+      });
 
       return res.json(
         new ServerResponse(
@@ -1182,6 +1270,9 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
         )
       );
     } catch (error) {
+      if (error instanceof PortalError) {
+        return res.status(error.status).json(new ServerResponse(false, { code: error.code }, error.message));
+      }
       console.error("Error paying invoice:", error);
       return res
         .status(500)
@@ -1686,14 +1777,20 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
           .json(new ServerResponse(false, null, "Cannot delete an invoice that has payments recorded"));
       }
 
-      const deleteQuery = isClientRequest
-        ? `
-        DELETE FROM client_portal_invoices
-        WHERE id = $1 AND client_id = $2 AND organization_team_id = $3
-      `
-        : `
-        DELETE FROM client_portal_invoices
-        WHERE id = $1 AND organization_team_id = $2
+      // The file sent as proof outlives the invoice. Older ones carry no mark, and the mark is what keeps them
+      // private once no invoice points at them.
+      const deleteQuery = `
+        WITH deleted AS (
+          DELETE FROM client_portal_invoices
+           WHERE id = $1 AND ${isClientRequest ? "client_id = $2 AND organization_team_id = $3" : "organization_team_id = $2"}
+       RETURNING payment_proof_url, client_id, organization_team_id
+        )
+        UPDATE client_portal_attachments a
+           SET purpose = 'payment_proof', updated_at = NOW()
+          FROM deleted d
+         WHERE a.file_url = d.payment_proof_url AND a.client_id = d.client_id
+           AND a.organization_team_id = d.organization_team_id
+           AND a.purpose IS DISTINCT FROM 'payment_proof'
       `;
       const deleteParams = isClientRequest ? [id, clientId, organizationId] : [id, organizationId];
       await db.query(deleteQuery, deleteParams);
@@ -1933,6 +2030,16 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
       // Paid At is the time of the latest recorded payment; going back to Unpaid clears it.
       const updateResult = await db.query(
         `
+        WITH replaced_proof AS (
+          -- Older proofs were saved without the mark that keeps them private once nothing points at them.
+          UPDATE client_portal_attachments a
+             SET purpose = 'payment_proof', updated_at = NOW()
+            FROM client_portal_invoices i
+           WHERE $4::text IS NOT NULL AND i.id = $1
+             AND a.file_url = i.payment_proof_url AND a.client_id = i.client_id
+             AND a.organization_team_id = i.organization_team_id
+             AND a.purpose IS DISTINCT FROM 'payment_proof'
+        )
         UPDATE client_portal_invoices
         SET payment_status = $2,
             paid_amount = $3,

@@ -2,6 +2,20 @@
 // Shapes of the /api/client-portal/v2 responses (camelCase client API).
 
 export type ClientRole = 'admin' | 'member' | 'viewer';
+export type ClientAuthMethod = 'otp' | 'link';
+
+export interface ClientSession {
+  id: string;
+  device: string;
+  authMethod: ClientAuthMethod;
+  createdAt: string;
+  lastUsedAt: string;
+  current: boolean;
+}
+
+export interface ClientSessionsResponse {
+  sessions: ClientSession[];
+}
 
 export type ProjectStatus = 'on_track' | 'at_risk' | 'on_hold' | 'completed';
 export type MilestoneStatus = 'upcoming' | 'in_progress' | 'completed' | 'delayed';
@@ -34,15 +48,17 @@ export interface ClientCapabilities {
   submitChangeRequest: boolean;
   approve: boolean;
   manageUsers: boolean;
+  viewBilling?: boolean;
 }
 
-/** planned: GET /v2/me */
+/** GET /v2/me */
 export interface ClientMe {
   id: string;
   name: string;
   email: string;
   jobTitle: string;
   role: ClientRole;
+  authMethod?: ClientAuthMethod;
   organizationName: string;
   operatorName: string;
   language: string;

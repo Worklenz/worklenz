@@ -1,6 +1,6 @@
 // TEST ONLY: pins the access rules the fake API mirrors from the backend, so pages are built against the real contract.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { handleMockRequest } from '../handlers';
+import { handleMockRequest, resetMockState } from '../handlers';
 import { resetScenario, setScenario } from '../scenario';
 
 const call = (method: string, path: string, body: Record<string, unknown> = {}, search = '') =>
@@ -133,5 +133,85 @@ describe('mock team switching', () => {
 
   it('refuses a team the login does not belong to', () => {
     expect(call('POST', '/organizations/switch', { organizationId: 'org-unknown' }).status).toBe(403);
+  });
+});
+
+describe('mock session sign-out guards', () => {
+  beforeEach(() => resetScenario());
+
+  it('returns 403 STEP_UP_REQUIRED for DELETE /sessions on a link session without clearing sessions', () => {
+    setScenario({ authMethod: 'link' });
+    const before = bodyOf(call('GET', '/sessions')).sessions;
+    expect(before.length).toBeGreaterThan(0);
+
+    const res = call('DELETE', '/sessions');
+    expect(res.status).toBe(403);
+    expect(bodyOf(res).code).toBe('STEP_UP_REQUIRED');
+
+    const after = bodyOf(call('GET', '/sessions')).sessions;
+    expect(after).toHaveLength(before.length);
+  });
+
+  it('still allows single-device sign-out of the current session for a link session', () => {
+    setScenario({ authMethod: 'link' });
+    const current = bodyOf(call('GET', '/sessions')).sessions[0];
+    const res = call('DELETE', `/sessions/${current.id}`);
+    expect(res.status).toBe(200);
+  });
+});
+
+describe('mock sessionEnded and link inspect organizationId', () => {
+  beforeEach(() => {
+    resetScenario();
+    resetMockState();
+  });
+
+  it('returns organizationId from POST /auth/link/inspect for ready and sign_in_required links', () => {
+    const ready = call('POST', '/auth/link/inspect', { token: 'link-ready-approval' });
+    expect(ready.status).toBe(200);
+    expect(bodyOf(ready).organizationId).toBe('org-brandbase');
+
+    const signIn = call('POST', '/auth/link/inspect', { token: 'link-first-signin' });
+    expect(signIn.status).toBe(200);
+    expect(bodyOf(signIn).organizationId).toBe('org-brandbase');
+  });
+
+  it('answers 401 SESSION_ENDED after logout and clears it when a share link is consumed', () => {
+    expect(call('POST', '/auth/logout').status).toBe(200);
+    const afterLogout = call('GET', '/v2/dashboard');
+    expect(afterLogout.status).toBe(401);
+    expect(bodyOf(afterLogout).code).toBe('SESSION_ENDED');
+
+    expect(call('POST', '/auth/link/consume', { token: 'link-ready-approval' }).status).toBe(200);
+    expect(call('GET', '/v2/dashboard').status).toBe(200);
+  });
+
+  it('starts a new current session when a share link is consumed after every session ended', () => {
+    call('DELETE', '/sessions');
+    call('POST', '/auth/link/consume', { token: 'link-ready-approval' });
+    const sessions = bodyOf(call('GET', '/sessions')).sessions;
+    expect(sessions).toHaveLength(1);
+    expect(sessions[0]).toMatchObject({ current: true, authMethod: 'link' });
+  });
+
+  it('answers 401 SESSION_ENDED after deleting the current session, but not another device', () => {
+    const sessions = bodyOf(call('GET', '/sessions')).sessions as Array<{ id: string; current: boolean }>;
+    const other = sessions.find(s => !s.current)!;
+    const current = sessions.find(s => s.current)!;
+
+    expect(call('DELETE', `/sessions/${other.id}`).status).toBe(200);
+    expect(call('GET', '/v2/dashboard').status).toBe(200);
+
+    expect(call('DELETE', `/sessions/${current.id}`).status).toBe(200);
+    const afterCurrent = call('GET', '/v2/dashboard');
+    expect(afterCurrent.status).toBe(401);
+    expect(bodyOf(afterCurrent).code).toBe('SESSION_ENDED');
+  });
+
+  it('answers 401 SESSION_ENDED after deleting all sessions', () => {
+    expect(call('DELETE', '/sessions').status).toBe(200);
+    const afterAll = call('GET', '/v2/dashboard');
+    expect(afterAll.status).toBe(401);
+    expect(bodyOf(afterAll).code).toBe('SESSION_ENDED');
   });
 });

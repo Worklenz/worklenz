@@ -82,6 +82,7 @@ export const QuotesTable = () => {
   // The card hugs its content but never grows past the room left on screen, so a full page of
   // rows scrolls inside the table instead of the whole page (same approach as the Invoices table).
   const containerRef = useRef<HTMLDivElement>(null);
+  const statsRef = useRef<HTMLDivElement>(null);
   const filtersRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const paginationRef = useRef<HTMLDivElement>(null);
@@ -94,7 +95,8 @@ export const QuotesTable = () => {
     const theadHeight = card.querySelector('.ant-table-thead')?.getBoundingClientRect().height ?? 0;
     const paginationHeight = paginationRef.current?.getBoundingClientRect().height ?? 0;
     const maxAvailable = container.getBoundingClientRect().bottom - card.getBoundingClientRect().top;
-    setTableScrollY(Math.max(160, Math.round(maxAvailable - theadHeight - paginationHeight)));
+    const next = Math.max(160, Math.round(maxAvailable - theadHeight - paginationHeight));
+    setTableScrollY(prev => (prev === next ? prev : next));
   }, []);
 
   useLayoutEffect(() => {
@@ -102,6 +104,7 @@ export const QuotesTable = () => {
     measureTableHeight();
     const observer = new ResizeObserver(measureTableHeight);
     observer.observe(containerRef.current);
+    if (statsRef.current) observer.observe(statsRef.current);
     if (filtersRef.current) observer.observe(filtersRef.current);
     if (paginationRef.current) observer.observe(paginationRef.current);
     return () => observer.disconnect();
@@ -519,6 +522,7 @@ export const QuotesTable = () => {
       style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}
     >
       <div
+        ref={statsRef}
         style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',

@@ -67,10 +67,13 @@ import {
   updateOrganizationUser,
 } from "../../../services/client-portal-v2/client-organization.service";
 import { PortalError, badRequest } from "../../../services/client-portal-v2/errors";
+import { ClientAuthMethod } from "../../../services/client-portal-v2/sessions.service";
 import { ClientSubject } from "../../../services/client-portal-v2/subject";
 import { splitList } from "../../../services/client-portal-v2/list-params";
 import { isValidUuid } from "../../../shared/validation-helpers";
 import { asNumber, asString, handlePortalError } from "./portal-http";
+
+const authMethodOf = (req: ClientSubjectRequest): ClientAuthMethod => req.clientSession?.authMethod ?? "otp";
 
 /**
  * Client Portal v2 client API (`/api/client-portal/v2`). Every route runs behind `authenticateClient`
@@ -106,12 +109,12 @@ const bodyOf = (req: ClientSubjectRequest): Record<string, any> =>
 
 export default class ClientPortalV2Controller {
   /** GET /me - who this is, what their role allows, and the operator switches that shape the app. */
-  static me = clientHandler("Failed to load your account", async (_req, subject, res) => {
-    send(res, await getClientMe(db, subject));
+  static me = clientHandler("Failed to load your account", async (req, subject, res) => {
+    send(res, await getClientMe(db, subject, authMethodOf(req)));
   });
 
   static updateMe = clientHandler("Failed to save your changes", async (req, subject, res) => {
-    send(res, await updateClientMe(db, subject, bodyOf(req)), "Saved");
+    send(res, await updateClientMe(db, subject, bodyOf(req), authMethodOf(req)), "Saved");
   });
 
   /** POST /me/account-deletion - a Client Admin soft-deletes their own login; it is purged after 30 days. */
@@ -240,6 +243,7 @@ export default class ClientPortalV2Controller {
       outcome: body.outcome,
       comment: asString(body.comment),
       confirmEmpty: body.confirm_empty === true,
+      authMethod: authMethodOf(req),
     });
     send(res, result, result.recorded ? "Your decision was recorded" : "A decision was already recorded");
   });

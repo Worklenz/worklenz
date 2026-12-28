@@ -123,6 +123,8 @@ export interface CompanyUserInput {
   phone?: string | null;
   jobTitle?: string | null;
   role?: ClientContactRole;
+  canApprove?: boolean;
+  seesBilling?: boolean;
   projectAccess?: ProjectAccessInput[];
 }
 
@@ -145,6 +147,8 @@ export async function addContactToCompany(q: Queryable, input: CompanyUserInput)
     phone: input.phone,
     jobTitle: input.jobTitle,
     role: input.role ?? "member",
+    canApprove: input.canApprove,
+    seesBilling: input.seesBilling,
   });
 
   if (input.projectAccess && input.projectAccess.length > 0) {

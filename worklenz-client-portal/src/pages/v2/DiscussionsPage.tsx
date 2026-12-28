@@ -9,7 +9,7 @@ export const DiscussionsPage: React.FC = () => {
   return (
     <div>
       <PageHeader
-        title={t('discussions.title', { defaultValue: 'Discussions' })}
+        title={t('discussions.title', { defaultValue: 'Messages' })}
         subtitle={t('discussions.pageSubtitle', { defaultValue: 'Conversations from all your projects.' })}
       />
       <DiscussionsView />

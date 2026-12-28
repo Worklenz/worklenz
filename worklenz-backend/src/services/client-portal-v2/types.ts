@@ -20,8 +20,8 @@ export type AuditEventType =
   | "change_request";
 
 /**
- * Every event the audit log records, with the group the log filters by. Client sign-in, internal
- * comments, published project updates, milestone completion and estimate changes are deliberately
+ * Every event the audit log records, with the group the log filters by. Sign-in with an email
+ * code, internal comments, published project updates, milestone completion and estimate changes are deliberately
  * not logged (Audit Log spec); "Milestone deleted" is an addition the spec asks for.
  */
 export const AUDIT_EVENTS = {
@@ -41,6 +41,10 @@ export const AUDIT_EVENTS = {
   "Client organization restored": "access",
   "Client organization purged": "access",
   "Role changed": "access",
+  "Client access changed": "access",
+  "Portal link shared": "access",
+  "WhatsApp message prepared": "access",
+  "Signed in with a shared link": "access",
   "Permission setting changed": "access",
   "Project access assigned": "access",
   "Project access removed": "access",

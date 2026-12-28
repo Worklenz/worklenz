@@ -8,7 +8,7 @@ import { createQueryResult } from "./utils/db-mock";
 
 const mockedQuery = db.query as jest.Mock;
 
-const dashboard = async (invoicesVisible: boolean) => {
+const dashboard = async (invoicesVisible: boolean, seesBilling = true) => {
   mockedQuery.mockReset();
   mockedQuery.mockImplementation(async (sql: string) => {
     if (/visible_invoices/.test(sql)) return createQueryResult([{ visible_invoices: invoicesVisible }]);
@@ -21,7 +21,7 @@ const dashboard = async (invoicesVisible: boolean) => {
     if (/FROM clients c/.test(sql)) return createQueryResult([{ client_id: "client-1", team_id: "team-1" }]);
     return createQueryResult([{}]);
   });
-  const req = Object.assign(createMockRequest(), { clientId: "client-1", organizationId: "team-1" }) as any;
+  const req = Object.assign(createMockRequest(), { clientId: "client-1", organizationId: "team-1", clientSubject: { role: "member", canApprove: false, seesBilling } }) as any;
   const res = createMockResponse();
   await ClientPortalDashboardController.getDashboard(req, res);
   return res;
@@ -30,6 +30,13 @@ const dashboard = async (invoicesVisible: boolean) => {
 describe("ClientPortalDashboardController.getDashboard", () => {
   it("neither reads nor returns invoice figures when invoices are turned off", async () => {
     const res = await dashboard(false);
+    expect(res.body.done).toBe(true);
+    expect(Object.keys(res.body.body).filter(key => /invoice|unpaid/i.test(key))).toEqual([]);
+    expect(mockedQuery.mock.calls.some(([sql]) => /client_portal_invoices/.test(sql))).toBe(false);
+  });
+
+  it("neither reads nor returns invoice figures for someone without billing access", async () => {
+    const res = await dashboard(true, false);
     expect(res.body.done).toBe(true);
     expect(Object.keys(res.body.body).filter(key => /invoice|unpaid/i.test(key))).toEqual([]);
     expect(mockedQuery.mock.calls.some(([sql]) => /client_portal_invoices/.test(sql))).toBe(false);
