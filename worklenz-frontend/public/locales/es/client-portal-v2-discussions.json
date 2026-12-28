@@ -102,6 +102,7 @@
     "copyRef": "Copiar ID de la conversación",
     "downloadAttachment": "Descargar {{name}}",
     "downloadFailed": "No se pudo crear el enlace de descarga.",
+    "clientChangedTag": "Oculto para el cliente: el proyecto ya no es suyo",
     "hiddenTag": "Oculto para el cliente: el elemento vinculado es solo interno",
     "internalTag": "Interno",
     "loadFailed": "No se pudo cargar esta discusión",

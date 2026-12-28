@@ -163,33 +163,6 @@ export async function addContactToCompany(q: Queryable, input: CompanyUserInput)
   return contact;
 }
 
-/**
- * Posts a message to the client's Messages from the team member who added them. Best effort: a
- * failure here must never undo the client that was just created.
- */
-export async function postWelcomeMessage(input: {
-  teamId: string;
-  clientId: string;
-  userId: string;
-  text: string;
-}): Promise<boolean> {
-  const text = input.text.trim();
-  if (!text) return false;
-
-  try {
-    await db.query(
-      `INSERT INTO client_portal_chat_messages (
-         client_id, organization_team_id, sender_type, sender_id, message, message_type, created_at
-       ) VALUES ($1, $2, 'team_member', $3, $4, 'text', NOW())`,
-      [input.clientId, input.teamId, input.userId, text]
-    );
-    return true;
-  } catch (error) {
-    console.error("Could not post the welcome message:", error);
-    return false;
-  }
-}
-
 // ---------------------------------------------------------------------------------------------
 // CSV import
 // ---------------------------------------------------------------------------------------------

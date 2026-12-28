@@ -102,6 +102,7 @@
     "copyRef": "Copiar ID da discussão",
     "downloadAttachment": "Transferir {{name}}",
     "downloadFailed": "Não foi possível criar a ligação de transferência.",
+    "clientChangedTag": "Oculto do cliente: o projeto não é mais dele",
     "hiddenTag": "Oculto do cliente: o item vinculado é somente interno",
     "internalTag": "Interno",
     "loadFailed": "Não foi possível carregar esta discussão",

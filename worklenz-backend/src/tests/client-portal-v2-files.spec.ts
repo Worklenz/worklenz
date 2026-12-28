@@ -17,9 +17,11 @@ jest.mock("../shared/storage", () => ({
 }));
 jest.mock("../services/client-portal-v2/project-core", () => ({
   getProjectRef: jest.fn(async () => ({ id: "project-1", name: "Site", clientId: "client-1", clientName: "Brandbase" })),
+  holdProjectClient: jest.fn(),
 }));
 jest.mock("../services/client-portal-v2/notify.service", () => ({ notifyStaff: jest.fn(), notifyClientUsers: jest.fn() }));
 
+import { getProjectRef } from "../services/client-portal-v2/project-core";
 import {
   MAX_PENDING_CLIENT_UPLOADS,
   confirmFileVersion,
@@ -65,6 +67,12 @@ describe("client uploads: active content", () => {
 
   it("leaves staff uploads to the main Files rules (SVG is sanitised there)", async () => {
     await expect(presign("logo.svg", "image/svg+xml", staff)).resolves.toMatchObject({ upload_url: "https://storage.test/put" });
+  });
+
+  it("does not store a shared file when the project's client changed meanwhile", async () => {
+    (getProjectRef as jest.Mock).mockResolvedValueOnce({ clientId: "client-1" }).mockResolvedValueOnce({ clientId: "client-2" });
+    await expect(presign("report.pdf", "application/pdf")).rejects.toMatchObject({ code: "PROJECT_CLIENT_CHANGED" });
+    expect(mockTxQuery.mock.calls.some(([sql]) => /INSERT INTO project_files/.test(String(sql)))).toBe(false);
   });
 
   it("still refuses executables from everyone", async () => {

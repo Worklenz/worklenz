@@ -117,7 +117,11 @@ export const ThreadView = ({ threadId, onBack }: ThreadViewProps) => {
         </Flex>
         {thread.hidden_from_client && (
           <StatusTag tone="red" icon={<EyeInvisibleOutlined />}>
-            {t('thread.hiddenTag', { defaultValue: 'Hidden from the client: the linked item is Internal Only' })}
+            {thread.client_changed
+              ? t('thread.clientChangedTag', {
+                  defaultValue: 'Hidden from the client: the project is no longer theirs',
+                })
+              : t('thread.hiddenTag', { defaultValue: 'Hidden from the client: the linked item is Internal Only' })}
           </StatusTag>
         )}
       </Flex>
@@ -135,8 +139,10 @@ export const ThreadView = ({ threadId, onBack }: ThreadViewProps) => {
         />
       )}
       <ThreadComposer
+        key={thread.id}
         threadId={thread.id}
         projectId={thread.project_id}
+        internalOnly={thread.client_changed}
         audience={optionsQuery.data?.body?.mentions ?? []}
         members={optionsQuery.data?.body?.members ?? []}
       />

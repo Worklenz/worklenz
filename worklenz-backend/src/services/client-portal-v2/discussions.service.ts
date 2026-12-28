@@ -4,7 +4,7 @@ import { withTransaction } from "../client-contacts-service";
 import { AuditActor, recordAuditEvent } from "./audit.service";
 import { badRequest, conflict, notFound } from "./errors";
 import { notifyClientUsers, notifyMentionedMembers } from "./notify.service";
-import { getProjectRef } from "./project-core";
+import { getProjectRef, holdProjectClient } from "./project-core";
 import { CONTACT_CAN_OPEN_PROJECT_SQL } from "./scope";
 import { PortalSide, Queryable } from "./types";
 import { USER_VIEW_SQL } from "./users.service";
@@ -82,6 +82,8 @@ export interface ThreadView {
   context: { type: ThreadContextType; ref_id: string | null; label: string };
   unread: boolean;
   hidden_from_client: boolean;
+  /** The project has since moved to another client, or has none. The discussion is kept for staff. */
+  client_changed: boolean;
   last_message: { text: string; visibility: MessageVisibility; at: string; attachment_count: number };
   messages: ThreadMessageView[];
 }
@@ -99,12 +101,13 @@ export const THREAD_SELECT = `
            WHEN 'approval' THEN 'Approval: ' || ap.ref_no
            WHEN 'change_request' THEN 'Change request: ' || cr.cr_no
          END AS context_label,
-         CASE th.context_type
+         (p.client_id IS DISTINCT FROM th.client_id OR CASE th.context_type
            WHEN 'task'     THEN COALESCE(cts.visibility, 'internal') <> 'client'
            WHEN 'file'     THEN pf.portal_visibility <> 'client'
            WHEN 'approval' THEN ap.status = 'draft'
            ELSE FALSE
-         END AS hidden_from_client,
+         END) AS hidden_from_client,
+         p.client_id IS DISTINCT FROM th.client_id AS client_changed,
          EXISTS (
            SELECT 1 FROM client_portal_thread_messages m
             WHERE m.thread_id = th.id AND m.author_side = 'client' AND m.visibility <> 'client_only' AND m.deleted_at IS NULL
@@ -141,6 +144,7 @@ function toView(row: any): ThreadView {
     context: { type: row.context_type, ref_id: row.context_ref ?? null, label: row.context_label },
     unread: row.unread === true,
     hidden_from_client: row.hidden_from_client === true,
+    client_changed: row.client_changed === true,
     last_message: { text: htmlToPlainText(row.last_text ?? ""), visibility: row.last_visibility ?? "client", at: row.last_at ?? row.created_at, attachment_count: row.last_attachment_count ?? 0 },
     messages: [],
   };
@@ -483,8 +487,8 @@ export async function ensureThread(
   } else if (context.type === "approval") {
     if (!context.ref_id) throw badRequest("Choose an approval", "MISSING_FIELDS");
     const approval = await tx.query(
-      `SELECT status FROM client_portal_approvals WHERE id = $1 AND project_id = $2 AND organization_team_id = $3`,
-      [context.ref_id, projectId, teamId]
+      `SELECT status FROM client_portal_approvals WHERE id = $1 AND project_id = $2 AND organization_team_id = $3 AND client_id = $4`,
+      [context.ref_id, projectId, teamId, clientId]
     );
     if (approval.rows.length === 0) throw badRequest("That approval is not in this project", "INVALID_CONTEXT");
     if (approval.rows[0].status === "draft") {
@@ -504,16 +508,23 @@ export async function ensureThread(
   }
 
   const existing = await tx.query(
-    `SELECT id FROM client_portal_threads
+    `SELECT id, client_id FROM client_portal_threads
       WHERE project_id = $1 AND context_type = $2
         AND context_task_id IS NOT DISTINCT FROM $3
         AND context_file_id IS NOT DISTINCT FROM $4
         AND context_approval_id IS NOT DISTINCT FROM $5
         AND context_change_request_id IS NOT DISTINCT FROM $6
+        AND client_id = $7 -- a previous client's discussion stays theirs
       LIMIT 1`,
-    [projectId, context.type, taskId, fileId, approvalId, changeRequestId]
+    [projectId, context.type, taskId, fileId, approvalId, changeRequestId, clientId]
   );
-  if (existing.rows.length > 0) return existing.rows[0].id as string;
+  if (existing.rows.length > 0) {
+    // The project moved to another client after this discussion started, so only the first client can read it.
+    if (existing.rows[0].client_id !== clientId) {
+      throw conflict("This discussion belongs to the project's previous client", "THREAD_OF_OTHER_CLIENT");
+    }
+    return existing.rows[0].id as string;
+  }
 
   const created = await tx.query(
     `INSERT INTO client_portal_threads
@@ -688,7 +699,16 @@ export async function postStaffMessage(input: {
   }
 
   const result = await withTransaction(async tx => {
+    if (visibility === "client") {
+      await holdProjectClient(tx, (await getThread(tx, teamId, input.userId, threadId)).project_id);
+    }
     const thread = await getThread(tx, teamId, input.userId, threadId);
+    if (visibility === "client" && thread.client_changed) {
+      throw conflict(
+        "This project no longer belongs to this client, so they cannot see this thread. Post an internal comment instead.",
+        "THREAD_OF_OTHER_CLIENT"
+      );
+    }
     if (visibility === "client" && thread.hidden_from_client) {
       throw conflict(
         "The linked item is Internal Only, so the client cannot see this thread. Post an internal comment or share the item first.",
@@ -873,6 +893,8 @@ export async function postStaffMessage(input: {
 
 export interface StartThreadInput {
   project_id?: string;
+  /** The client this is meant for. Refused when the project belongs to another client by now. */
+  organization_id?: string;
   context?: { type?: string; ref_id?: string | null };
   message?: string;
   /** Narrows who is notified of the first message. Omitted or empty notifies everyone on the project. */
@@ -893,6 +915,9 @@ export async function startThread(input: {
 
   const project = await getProjectRef(db, teamId, body.project_id);
   if (!project.clientId) throw badRequest("This project is not linked to a client", "PROJECT_HAS_NO_CLIENT");
+  if (body.organization_id && String(body.organization_id).toLowerCase() !== project.clientId) {
+    throw conflict("This project now belongs to another client. Choose the project again.", "PROJECT_CLIENT_CHANGED");
+  }
   const portal = await db.query(`SELECT portal_enabled FROM project_client_settings WHERE project_id = $1`, [project.id]);
   if (portal.rows[0]?.portal_enabled !== true) {
     throw badRequest("Only a project with the Client Portal on can have a discussion", "PORTAL_OFF");

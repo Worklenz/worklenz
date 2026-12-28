@@ -23,7 +23,7 @@ import PortalProjectsController from "../../controllers/client-portal/v2/portal-
 const clientsApiRouter = express.Router();
 
 // Client Portal management requires an owner or admin.
-// Chats are excluded because Home > Inbox lets every member message clients.
+// Chats are excluded because Home > Inbox lets every member read the old client chats.
 // Project client-team access uses its own authorization check.
 clientsApiRouter.use("/portal", (req, res, next) => {
   if (req.path.startsWith("/chats")) return next();
@@ -229,14 +229,23 @@ clientsApiRouter.put("/portal/quotes/:id/status", idParamValidator, safeControll
 clientsApiRouter.post("/portal/quotes/:id/duplicate", idParamValidator, safeControllerFunction(ClientPortalQuotesController.duplicateQuote));
 clientsApiRouter.get("/portal/quotes/:id/download", idParamValidator, safeControllerFunction(ClientPortalQuotesController.downloadQuote));
 
-// Organization-side Client Portal Chats Management
-clientsApiRouter.post("/portal/chats/upload", safeControllerFunction(ClientsController.uploadPortalChatFile));
+// Old client chats, for reading only. Clients lost their Chats page in Client Portal v2, so a message saved
+// here never reached them.
+const chatIsReadOnly: express.RequestHandler = (_req, res) =>
+  res
+    .status(410)
+    .json(
+      new ServerResponse(
+        false,
+        { code: "CHAT_READ_ONLY" },
+        "Clients can no longer open this chat. Send the message from Discussions in the Client Portal."
+      )
+    );
+clientsApiRouter.post(["/portal/chats", "/portal/chats/upload", "/portal/chats/:chatId/messages"], chatIsReadOnly);
 clientsApiRouter.get("/portal/chats", safeControllerFunction(ClientsController.getPortalChats));
 // Registered before "/portal/chats/:id" so "conversations" is not read as a chat id
 clientsApiRouter.get("/portal/chats/conversations", safeControllerFunction(ClientsController.getPortalChatConversations));
-clientsApiRouter.post("/portal/chats", safeControllerFunction(ClientsController.createPortalChat));
 clientsApiRouter.get("/portal/chats/:id", idParamValidator, safeControllerFunction(ClientsController.getPortalChatById));
-clientsApiRouter.post("/portal/chats/:chatId/messages", chatIdParamValidator, safeControllerFunction(ClientsController.sendPortalMessage));
 clientsApiRouter.get("/portal/chats/:chatId/messages", chatIdParamValidator, safeControllerFunction(ClientsController.getPortalMessages));
 
 // Organization-side Client Portal Dashboard

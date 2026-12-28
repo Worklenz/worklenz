@@ -80,5 +80,9 @@
   "comingSoon": "Reaktionen sind im Projektchat verfügbar",
   "actions": {
     "reply": "Antworten"
-  }
+  },
+  "readOnlyTitle": "Dieser Chat ist schreibgeschützt",
+  "readOnlyStartDiscussion": "Kunden können diesen Chat nicht mehr öffnen und haben hier gesendete Nachrichten möglicherweise nicht gesehen. Starten Sie eine Diskussion, um ihnen zu schreiben.",
+  "readOnlyAskAdmin": "Kunden können diesen Chat nicht mehr öffnen und haben hier gesendete Nachrichten möglicherweise nicht gesehen. Bitten Sie einen Inhaber oder Administrator, ihnen zu schreiben.",
+  "startDiscussion": "Diskussion starten"
 }
