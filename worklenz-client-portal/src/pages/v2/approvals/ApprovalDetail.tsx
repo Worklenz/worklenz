@@ -44,6 +44,7 @@ import {
 } from '@/components/v2';
 import type { ClientApprovalDetailV2 } from '@/types/v2';
 import { decodeHtmlEntities } from '@/utils/html-entities';
+import { signalStepUpRequired } from '@/utils/stepUp';
 
 const LINK_ICONS = {
   file: <FileTextOutlined />,
@@ -76,7 +77,7 @@ const ApprovalBody: React.FC<{ approval: ClientApprovalDetailV2 }> = ({ approval
   const message = useMessage();
   const { token } = theme.useToken();
   const navigate = useNavigate();
-  const { can, me } = useClientAccess();
+  const { can, me, authMethod } = useClientAccess();
   const { isMobile } = useResponsive();
   const roleLabelOf = useRoleLabel();
   const { date, dateTime } = useFormatters();
@@ -99,6 +100,8 @@ const ApprovalBody: React.FC<{ approval: ClientApprovalDetailV2 }> = ({ approval
 
   const link = approval.linked_item;
   const awaiting = approval.status === 'awaiting';
+  // Asked before the comment is written: signing in again would lose it.
+  const needsEmailCode = approval.can_decide && approval.requires_email_code && authMethod === 'link';
   const fileMoved =
     link.type === 'file' && link.available && link.file_version !== null && link.current_file_version != null && link.current_file_version > link.file_version;
   const thread = threads?.find(x => x.context.type === 'approval' && x.context.ref_id === approval.id);
@@ -135,6 +138,8 @@ const ApprovalBody: React.FC<{ approval: ClientApprovalDetailV2 }> = ({ approval
     } catch (error) {
       inFlight.current = false;
       if (errorCode(error) === 'COMMENT_REQUIRED') setNudge(true);
+      // The email-code dialog is already open.
+      else if (errorCode(error) === 'STEP_UP_REQUIRED') return;
       else void message.error(errorMessage(error) ?? t('approvals.decideFailed', { defaultValue: 'We could not record your decision. Please try again.' }));
     } finally {
       setPending(false);
@@ -319,7 +324,22 @@ const ApprovalBody: React.FC<{ approval: ClientApprovalDetailV2 }> = ({ approval
 
           {awaiting && (
             <Card title={t('approvals.yourDecision', { defaultValue: 'Your decision' })} style={{ marginBottom: 16 }}>
-              {approval.can_decide ? (
+              {needsEmailCode ? (
+                <>
+                  <Alert
+                    type="info"
+                    showIcon
+                    icon={<LockOutlined />}
+                    style={{ marginBottom: 12 }}
+                    message={t('approvals.emailCodeRequired', {
+                      defaultValue: 'Your team asks for an email code before this can be decided, because you signed in from a shared link.',
+                    })}
+                  />
+                  <Button type="primary" onClick={signalStepUpRequired} style={isMobile ? { minHeight: 44 } : undefined}>
+                    {t('approvals.continueWithCode', { defaultValue: 'Continue with an email code' })}
+                  </Button>
+                </>
+              ) : approval.can_decide ? (
                 <>
                   <RichTextField
                     value={comment}
@@ -409,7 +429,7 @@ const ApprovalBody: React.FC<{ approval: ClientApprovalDetailV2 }> = ({ approval
       </Row>
 
       {/* Last in the scrolling dialog, so on a phone it stays in reach from the first line to the last. */}
-      {isMobile && awaiting && approval.can_decide && (
+      {isMobile && awaiting && approval.can_decide && !needsEmailCode && (
         <div
           style={{
             position: 'sticky',

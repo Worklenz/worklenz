@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, DatePicker, Form, Input, Modal, Select, dayjs, message } from '@/shared/antd-imports';
+import { Button, Checkbox, DatePicker, Form, Input, Modal, Select, dayjs, message } from '@/shared/antd-imports';
 import { getPortalErrorMessage } from '@/api/client-portal/portal-api-utils';
 import { useGetApprovalOptionsQuery, useUpdateApprovalMutation } from '@/api/client-portal/portal-workflow-api';
 import type { Approval, UpdateApprovalRequest } from '@/types/client-portal/v2';
@@ -28,6 +28,8 @@ export const EditApprovalModal = ({ approval, onClose }: EditApprovalModalProps)
   );
   const [instructions, setInstructions] = useState(approval.instructions ?? '');
   const [dueDate, setDueDate] = useState(approval.due_date ?? '');
+  const [requiresEmailCode, setRequiresEmailCode] = useState(approval.requires_email_code);
+  const emailCodeLocked = approval.requires_email_code && approval.status !== 'draft';
   const [freeformName, setFreeformName] = useState(decodeHtmlEntities(approval.linked_item.name));
   const [freeformDescription, setFreeformDescription] = useState(approval.linked_item.description ?? '');
 
@@ -44,6 +46,7 @@ export const EditApprovalModal = ({ approval, onClose }: EditApprovalModalProps)
       approver_ids: approverIds,
       instructions: instructions.trim(),
       due_date: dueDate || null,
+      requires_email_code: requiresEmailCode,
       ...(isFreeform ? { freeform: { name: freeformName.trim(), description: freeformDescription.trim() } } : {}),
     };
     try {
@@ -154,6 +157,22 @@ export const EditApprovalModal = ({ approval, onClose }: EditApprovalModalProps)
               aria-label={t('create.dueDate', { defaultValue: 'Due date (optional)' })}
             />
           </div>
+        </Form.Item>
+        <Form.Item
+          extra={
+            emailCodeLocked
+              ? t('edit.emailCodeLocked', {
+                  defaultValue: 'This cannot be turned off after the request was sent. Cancel the request and create a new one instead.',
+                })
+              : t('create.emailCodeHint', {
+                defaultValue:
+                  'Someone who signed in with a shared link must first sign in with an email code to approve or ask for changes.',
+              })
+          }
+        >
+          <Checkbox checked={requiresEmailCode} disabled={emailCodeLocked} onChange={event => setRequiresEmailCode(event.target.checked)}>
+            {t('create.emailCode', { defaultValue: 'Require an email code to decide' })}
+          </Checkbox>
         </Form.Item>
       </Form>
     </Modal>

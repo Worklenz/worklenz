@@ -471,6 +471,8 @@
   },
   "approvals": {
     "cannotRole": "Jako {{role}} możesz przeglądać tę akceptację, ale nie masz uprawnień do jej podjęcia.",
+    "continueWithCode": "Kontynuuj z kodem e-mail",
+    "emailCodeRequired": "Zespół wymaga kodu e-mail przed podjęciem decyzji, ponieważ zalogowano się z udostępnionego linku.",
     "roleBanner": "Jako {{role}} możesz przeglądać akceptacje, ale nie masz uprawnień do ich podejmowania."
   },
   "signIn": {

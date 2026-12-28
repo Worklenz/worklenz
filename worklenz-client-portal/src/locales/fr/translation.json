@@ -471,6 +471,8 @@
   },
   "approvals": {
     "cannotRole": "En tant que {{role}}, vous pouvez consulter cette approbation, mais vous n'avez pas l'autorisation de la décider.",
+    "continueWithCode": "Continuer avec un code par e-mail",
+    "emailCodeRequired": "Votre équipe demande un code par e-mail avant toute décision, car vous êtes connecté via un lien partagé.",
     "roleBanner": "En tant que {{role}}, vous pouvez voir les approbations, mais vous n'avez pas l'autorisation de les décider."
   },
   "signIn": {

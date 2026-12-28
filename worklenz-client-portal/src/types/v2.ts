@@ -192,6 +192,8 @@ export interface ClientApprovalV2 {
   due_date: string | null;
   is_overdue: boolean;
   can_decide: boolean;
+  /** Deciding needs an email-code sign-in; a session from a shared link can only read. */
+  requires_email_code: boolean;
   decision: { outcome: string; decided_by: string; decided_at: string; comment: string } | null;
   /** planned */
   approver_name?: string;

@@ -124,11 +124,12 @@ describe('InvoicesTable', () => {
     expect(screen.getByText('Showing 1-10 of 42 invoices')).toBeInTheDocument();
   });
 
-  it('changes page size through the pagination bar and resets to the first page', () => {
+  it('changes page size through the pagination bar and resets to the first page', async () => {
     setInvoices([invoice()], { total: 42 });
     renderTable();
 
-    fireEvent.change(screen.getByLabelText('Rows per page:'), { target: { value: '20' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Rows per page: 10' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: '20' }));
 
     expect(lastQueryArgs()).toMatchObject({ page: 1, limit: 20 });
   });
