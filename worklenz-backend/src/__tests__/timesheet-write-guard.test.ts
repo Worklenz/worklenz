@@ -45,6 +45,7 @@ const fakeDb = (w: World): Queryable => ({
       return { rows: [{ active_teams: w.teams.length, guest_teams: w.teams.filter(t => t.is_guest).length }] };
     }
     if (text.includes("FROM users u")) return { rows: [{ timezone: w.timezone }] };
+    if (text.includes("SELECT name FROM users")) return { rows: [{ name: "Mia Member" }] };
     if (text.includes("INSERT INTO timesheets")) {
       // ON CONFLICT DO NOTHING: only the first insert for a week creates it
       const weekStart = String(params[2]);
@@ -80,7 +81,10 @@ describe("assertWeekEditable", () => {
     const error = await check(world()).catch(e => e);
     expect(error).toBeInstanceOf(TimesheetLockedError);
     expect(error.statusCode).toBe(409);
-    expect(error.toBody()).toEqual({ code: "TIMESHEET_LOCKED", weekStart: "2026-03-21", status: "submitted" });
+    expect(error.toBody()).toEqual({
+      code: "TIMESHEET_LOCKED", weekStart: "2026-03-21", status: "submitted",
+      ownerId: "user-1", ownerName: "Mia Member", openable: false,
+    });
   });
 
   it("an approved week is locked while lock_approved is on, editable when it is off", async () => {

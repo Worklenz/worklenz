@@ -57,7 +57,7 @@ integration("timesheet S3 write guard (database)", () => {
     await pool.query(`
       CREATE TABLE organizations (id UUID PRIMARY KEY DEFAULT uuid_generate_v4());
       CREATE TABLE timezones (id UUID PRIMARY KEY DEFAULT uuid_generate_v4(), name TEXT NOT NULL);
-      CREATE TABLE users (id UUID PRIMARY KEY DEFAULT uuid_generate_v4(), timezone_id UUID);
+      CREATE TABLE users (id UUID PRIMARY KEY DEFAULT uuid_generate_v4(), name TEXT, timezone_id UUID);
       CREATE TABLE teams (id UUID PRIMARY KEY DEFAULT uuid_generate_v4(), organization_id UUID REFERENCES organizations(id));
       CREATE TABLE team_members (id UUID PRIMARY KEY DEFAULT uuid_generate_v4(), user_id UUID, team_id UUID, is_guest BOOLEAN NOT NULL DEFAULT FALSE, active BOOLEAN DEFAULT TRUE);
       CREATE TABLE projects (id UUID PRIMARY KEY DEFAULT uuid_generate_v4(), team_id UUID);
@@ -104,6 +104,21 @@ integration("timesheet S3 write guard (database)", () => {
       { week_start: "2026-03-21", status: "submitted" },
       { week_start: "2026-03-28", status: "open" }, // created by the check, in the week of 2 April
     ]);
+  });
+
+  it("says whose week it is, and whether it is still inside the back window", async () => {
+    await pool.query("UPDATE users SET name = 'Mia Member' WHERE id = $1", [userId]);
+    const refusal = async (at: Date) => assertWeekEditable(userId, orgId, at, pool).then(() => null, (e: TimesheetLockedError) => e.toBody());
+    const weeksAgo = async (weeks: number) => {
+      const at = new Date(Date.now() - weeks * 7 * 24 * H * 1000);
+      await assertWeekEditable(userId, orgId, at, pool); // creates the open row
+      await pool.query("UPDATE timesheets SET status = 'submitted'");
+      const body = await refusal(at);
+      await pool.query("DELETE FROM timesheets");
+      return body;
+    };
+    expect(await weeksAgo(1)).toMatchObject({ ownerId: userId, ownerName: "Mia Member", openable: true });
+    expect(await weeksAgo(8)).toMatchObject({ openable: false }); // the default window is 3 weeks back
   });
 
   it("approved is locked only while lock_approved is on; rejected and open are editable", async () => {

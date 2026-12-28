@@ -209,6 +209,9 @@ Object {
   "body": Object {
     "body": Object {
       "code": "TIMESHEET_LOCKED",
+      "openable": false,
+      "ownerId": "author-1",
+      "ownerName": null,
       "status": "submitted",
       "weekStart": "2026-03-21",
     },
@@ -234,6 +237,15 @@ Object {
     },
     Object {
       "sql": "SELECT COUNT(*)::int AS active_teams, COUNT(*) FILTER (WHERE tm.is_guest)::int AS guest_teams FROM team_members tm JOIN teams t ON t.id = tm.team_id WHERE tm.user_id = $1 AND t.organization_id = $2 AND tm.active IS NOT FALSE",
+    },
+    Object {
+      "sql": "SELECT name FROM users WHERE id = $1",
+    },
+    Object {
+      "sql": "SELECT back_weeks, forward_weeks, submit_deadline_offset_min FROM timesheet_settings WHERE organization_id = $1",
+    },
+    Object {
+      "sql": "SELECT tz.name AS timezone FROM users u LEFT JOIN timezones tz ON tz.id = u.timezone_id WHERE u.id = $1",
     },
     Object {
       "sql": "ROLLBACK",
@@ -373,6 +385,9 @@ Object {
   "body": Object {
     "body": Object {
       "code": "TIMESHEET_LOCKED",
+      "openable": false,
+      "ownerId": "author-1",
+      "ownerName": null,
       "status": "submitted",
       "weekStart": "2026-03-21",
     },
@@ -401,6 +416,15 @@ Object {
     },
     Object {
       "sql": "SELECT COUNT(*)::int AS active_teams, COUNT(*) FILTER (WHERE tm.is_guest)::int AS guest_teams FROM team_members tm JOIN teams t ON t.id = tm.team_id WHERE tm.user_id = $1 AND t.organization_id = $2 AND tm.active IS NOT FALSE",
+    },
+    Object {
+      "sql": "SELECT name FROM users WHERE id = $1",
+    },
+    Object {
+      "sql": "SELECT back_weeks, forward_weeks, submit_deadline_offset_min FROM timesheet_settings WHERE organization_id = $1",
+    },
+    Object {
+      "sql": "SELECT tz.name AS timezone FROM users u LEFT JOIN timezones tz ON tz.id = u.timezone_id WHERE u.id = $1",
     },
     Object {
       "sql": "ROLLBACK",
@@ -558,6 +582,9 @@ Object {
   "body": Object {
     "body": Object {
       "code": "TIMESHEET_LOCKED",
+      "openable": false,
+      "ownerId": "author-1",
+      "ownerName": null,
       "status": "submitted",
       "weekStart": "2026-03-21",
     },
@@ -586,6 +613,15 @@ Object {
     },
     Object {
       "sql": "SELECT COUNT(*)::int AS active_teams, COUNT(*) FILTER (WHERE tm.is_guest)::int AS guest_teams FROM team_members tm JOIN teams t ON t.id = tm.team_id WHERE tm.user_id = $1 AND t.organization_id = $2 AND tm.active IS NOT FALSE",
+    },
+    Object {
+      "sql": "SELECT name FROM users WHERE id = $1",
+    },
+    Object {
+      "sql": "SELECT back_weeks, forward_weeks, submit_deadline_offset_min FROM timesheet_settings WHERE organization_id = $1",
+    },
+    Object {
+      "sql": "SELECT tz.name AS timezone FROM users u LEFT JOIN timezones tz ON tz.id = u.timezone_id WHERE u.id = $1",
     },
     Object {
       "sql": "ROLLBACK",
@@ -715,6 +751,9 @@ Object {
   "body": Object {
     "body": Object {
       "code": "TIMESHEET_LOCKED",
+      "openable": false,
+      "ownerId": "author-1",
+      "ownerName": null,
       "status": "submitted",
       "weekStart": "2026-03-21",
     },
@@ -801,6 +840,15 @@ Object {
     },
     Object {
       "sql": "SELECT COUNT(*)::int AS active_teams, COUNT(*) FILTER (WHERE tm.is_guest)::int AS guest_teams FROM team_members tm JOIN teams t ON t.id = tm.team_id WHERE tm.user_id = $1 AND t.organization_id = $2 AND tm.active IS NOT FALSE",
+    },
+    Object {
+      "sql": "SELECT name FROM users WHERE id = $1",
+    },
+    Object {
+      "sql": "SELECT back_weeks, forward_weeks, submit_deadline_offset_min FROM timesheet_settings WHERE organization_id = $1",
+    },
+    Object {
+      "sql": "SELECT tz.name AS timezone FROM users u LEFT JOIN timezones tz ON tz.id = u.timezone_id WHERE u.id = $1",
     },
     Object {
       "sql": "ROLLBACK",
@@ -815,6 +863,9 @@ Object {
   "body": Object {
     "body": Object {
       "code": "TIMESHEET_LOCKED",
+      "openable": false,
+      "ownerId": "author-1",
+      "ownerName": null,
       "status": "submitted",
       "weekStart": "2026-03-21",
     },
@@ -843,6 +894,15 @@ Object {
     },
     Object {
       "sql": "SELECT COUNT(*)::int AS active_teams, COUNT(*) FILTER (WHERE tm.is_guest)::int AS guest_teams FROM team_members tm JOIN teams t ON t.id = tm.team_id WHERE tm.user_id = $1 AND t.organization_id = $2 AND tm.active IS NOT FALSE",
+    },
+    Object {
+      "sql": "SELECT name FROM users WHERE id = $1",
+    },
+    Object {
+      "sql": "SELECT back_weeks, forward_weeks, submit_deadline_offset_min FROM timesheet_settings WHERE organization_id = $1",
+    },
+    Object {
+      "sql": "SELECT tz.name AS timezone FROM users u LEFT JOIN timezones tz ON tz.id = u.timezone_id WHERE u.id = $1",
     },
     Object {
       "sql": "ROLLBACK",
@@ -1134,6 +1194,9 @@ Object {
   "body": Object {
     "body": Object {
       "code": "TIMESHEET_LOCKED",
+      "openable": false,
+      "ownerId": "author-1",
+      "ownerName": null,
       "status": "submitted",
       "weekStart": "2026-03-21",
     },
@@ -1193,6 +1256,15 @@ Object {
       "sql": "SELECT COUNT(*)::int AS active_teams, COUNT(*) FILTER (WHERE tm.is_guest)::int AS guest_teams FROM team_members tm JOIN teams t ON t.id = tm.team_id WHERE tm.user_id = $1 AND t.organization_id = $2 AND tm.active IS NOT FALSE",
     },
     Object {
+      "sql": "SELECT name FROM users WHERE id = $1",
+    },
+    Object {
+      "sql": "SELECT back_weeks, forward_weeks, submit_deadline_offset_min FROM timesheet_settings WHERE organization_id = $1",
+    },
+    Object {
+      "sql": "SELECT tz.name AS timezone FROM users u LEFT JOIN timezones tz ON tz.id = u.timezone_id WHERE u.id = $1",
+    },
+    Object {
       "sql": "ROLLBACK",
     },
   ],
@@ -1205,6 +1277,9 @@ Object {
   "body": Object {
     "body": Object {
       "code": "TIMESHEET_LOCKED",
+      "openable": false,
+      "ownerId": "author-1",
+      "ownerName": null,
       "status": "submitted",
       "weekStart": "2026-03-21",
     },
@@ -1233,6 +1308,15 @@ Object {
     },
     Object {
       "sql": "SELECT COUNT(*)::int AS active_teams, COUNT(*) FILTER (WHERE tm.is_guest)::int AS guest_teams FROM team_members tm JOIN teams t ON t.id = tm.team_id WHERE tm.user_id = $1 AND t.organization_id = $2 AND tm.active IS NOT FALSE",
+    },
+    Object {
+      "sql": "SELECT name FROM users WHERE id = $1",
+    },
+    Object {
+      "sql": "SELECT back_weeks, forward_weeks, submit_deadline_offset_min FROM timesheet_settings WHERE organization_id = $1",
+    },
+    Object {
+      "sql": "SELECT tz.name AS timezone FROM users u LEFT JOIN timezones tz ON tz.id = u.timezone_id WHERE u.id = $1",
     },
     Object {
       "sql": "ROLLBACK",
@@ -1381,6 +1465,9 @@ Object {
   "body": Object {
     "body": Object {
       "code": "TIMESHEET_LOCKED",
+      "openable": false,
+      "ownerId": "author-1",
+      "ownerName": null,
       "status": "submitted",
       "weekStart": "2026-03-21",
     },
@@ -1440,6 +1527,15 @@ Object {
       "sql": "SELECT COUNT(*)::int AS active_teams, COUNT(*) FILTER (WHERE tm.is_guest)::int AS guest_teams FROM team_members tm JOIN teams t ON t.id = tm.team_id WHERE tm.user_id = $1 AND t.organization_id = $2 AND tm.active IS NOT FALSE",
     },
     Object {
+      "sql": "SELECT name FROM users WHERE id = $1",
+    },
+    Object {
+      "sql": "SELECT back_weeks, forward_weeks, submit_deadline_offset_min FROM timesheet_settings WHERE organization_id = $1",
+    },
+    Object {
+      "sql": "SELECT tz.name AS timezone FROM users u LEFT JOIN timezones tz ON tz.id = u.timezone_id WHERE u.id = $1",
+    },
+    Object {
       "sql": "ROLLBACK",
     },
   ],
@@ -1452,6 +1548,9 @@ Object {
   "body": Object {
     "body": Object {
       "code": "TIMESHEET_LOCKED",
+      "openable": false,
+      "ownerId": "author-1",
+      "ownerName": null,
       "status": "submitted",
       "weekStart": "2026-03-21",
     },
@@ -1480,6 +1579,15 @@ Object {
     },
     Object {
       "sql": "SELECT COUNT(*)::int AS active_teams, COUNT(*) FILTER (WHERE tm.is_guest)::int AS guest_teams FROM team_members tm JOIN teams t ON t.id = tm.team_id WHERE tm.user_id = $1 AND t.organization_id = $2 AND tm.active IS NOT FALSE",
+    },
+    Object {
+      "sql": "SELECT name FROM users WHERE id = $1",
+    },
+    Object {
+      "sql": "SELECT back_weeks, forward_weeks, submit_deadline_offset_min FROM timesheet_settings WHERE organization_id = $1",
+    },
+    Object {
+      "sql": "SELECT tz.name AS timezone FROM users u LEFT JOIN timezones tz ON tz.id = u.timezone_id WHERE u.id = $1",
     },
     Object {
       "sql": "ROLLBACK",

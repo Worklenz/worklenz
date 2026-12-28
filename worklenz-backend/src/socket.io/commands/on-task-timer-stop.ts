@@ -117,6 +117,9 @@ export async function on_task_timer_stop(_io: Server, socket: Socket, data?: str
           status: lockError.statusCode,
           timesheetStatus: lockError.timesheetStatus,
           weekStart: lockError.weekStart,
+          openable: lockError.details?.openable,
+          // The timer is kept: a client that already showed it as stopped can restore it.
+          start_time: timerRow.start_time,
           canSaveToday: !saveToday,
           message: lockError.message,
         });
@@ -152,6 +155,8 @@ export async function on_task_timer_stop(_io: Server, socket: Socket, data?: str
           task_id: body.task_id,
           parent_task: body.parent_task,
           over_limit: true,
+          // Echoed so "log the remaining time" keeps the member's save-to-today choice.
+          save_today: saveToday,
           elapsed_seconds: timerRow.time_spent,
           start_time: timerRow.start_time,
           remaining_seconds: check.remainingSeconds || 0,

@@ -104,7 +104,11 @@ const extraTimesheetStatements = () => mockWorld.calls.filter(sql => /timesheet/
 const expectLocked = (res: ReturnType<typeof createMockResponse>) => {
   expect(res.status).toHaveBeenCalledWith(409);
   expect(res.body.done).toBe(false);
-  expect(res.body.body).toEqual({ code: "TIMESHEET_LOCKED", weekStart: "2026-03-21", status: "submitted" });
+  // The week is long past, so it is outside the window and My Timesheet cannot open it.
+  expect(res.body.body).toEqual({
+    code: "TIMESHEET_LOCKED", weekStart: "2026-03-21", status: "submitted",
+    ownerId: "author-1", ownerName: null, openable: false,
+  });
 };
 
 interface PathCase {
@@ -278,7 +282,8 @@ describe("timer", () => {
       await start(s);
       expect(writesTo("INSERT INTO task_timers")).toHaveLength(0);
       const events = emitted(s);
-      expect(events.some(e => e.event === "timer-error" && (e.payload as { code: string }).code === "TIMESHEET_LOCKED")).toBe(true);
+      const refusal = events.find(e => e.event === "timer-error")?.payload;
+      expect(refusal).toMatchObject({ code: "TIMESHEET_LOCKED", weekStart: "2026-03-21", timesheetStatus: "submitted", openable: false });
     });
 
     it("starts normally when the current week is open", async () => {
@@ -305,7 +310,10 @@ describe("timer", () => {
       const s = socket();
       await stop(s);
       const reply = emitted(s)[0].payload as Record<string, unknown>;
-      expect(reply).toMatchObject({ code: "TIMESHEET_LOCKED", status: 409, canSaveToday: true, weekStart: "2026-03-21" });
+      expect(reply).toMatchObject({
+        code: "TIMESHEET_LOCKED", status: 409, canSaveToday: true, weekStart: "2026-03-21",
+        timesheetStatus: "submitted", openable: false, start_time: FRIDAY_22,
+      });
       expect(writesTo("INSERT INTO task_work_log")).toHaveLength(0);
       expect(writesTo("DELETE FROM task_timers")).toHaveLength(0);
       expect(mockWorld.rollbacks).toBeGreaterThan(0);
@@ -323,6 +331,15 @@ describe("timer", () => {
       expect(createdAt.getTime()).toBeGreaterThanOrEqual(before);
       expect(writesTo("DELETE FROM task_timers")).toHaveLength(1);
       expect(mockWorld.commits).toBe(1);
+    });
+
+    it("save-today over the daily limit says so, so the retry can stay dated today", async () => {
+      const { checkDailyTimeLimit } = jest.requireMock("../services/daily-time-limit.service");
+      checkDailyTimeLimit.mockResolvedValueOnce({ allowed: false, remainingSeconds: 3600, exceededDay: "2026-04-02" });
+      const s = socket();
+      await stop(s, { save_today: true });
+      expect(emitted(s)[0].payload).toMatchObject({ over_limit: true, save_today: true });
+      expect(writesTo("INSERT INTO task_work_log")).toHaveLength(0);
     });
 
     it("save-today into a week that is also locked is refused and cannot be offered again", async () => {

@@ -1,9 +1,11 @@
 import db from "../../config/db";
+import { getWeekWindow, isWeekInWindow } from "../../shared/timesheet-submit-rules";
 import { computeWeekBounds, localDay, snapToWeekStart } from "../../shared/timesheet-week";
 import { TimesheetSettings } from "../../shared/timesheet-week.types";
 import {
   getTimesheetMemberSettings,
   getTimesheetSettings,
+  getTimesheetWindowSettings,
   Queryable,
 } from "./timesheet-settings.service";
 import { getOrCreateTimesheet, isGuestEverywhere, resolveMemberTimezone } from "./week.service";
@@ -30,21 +32,30 @@ import { getOrCreateTimesheet, isGuestEverywhere, resolveMemberTimezone } from "
 
 export type LockedTimesheetStatus = "submitted" | "approved";
 
+/** Who a locked week belongs to, so the client can word the refusal. */
+export interface LockedWeekDetails {
+  ownerId: string;
+  ownerName: string | null;
+  /** The week is inside the owner's back and forward window, so My Timesheet can open it. */
+  openable: boolean;
+}
+
 export class TimesheetLockedError extends Error {
   public readonly statusCode = 409;
   public readonly code = "TIMESHEET_LOCKED";
 
   constructor(
     public readonly weekStart: string,
-    public readonly timesheetStatus: LockedTimesheetStatus
+    public readonly timesheetStatus: LockedTimesheetStatus,
+    public readonly details?: LockedWeekDetails
   ) {
     super(`This week (starting ${weekStart}) is ${timesheetStatus} and cannot be changed.`);
     this.name = "TimesheetLockedError";
   }
 
-  /** The body of the 409 response: { code, weekStart, status }. */
-  toBody(): { code: string; weekStart: string; status: LockedTimesheetStatus } {
-    return { code: this.code, weekStart: this.weekStart, status: this.timesheetStatus };
+  /** The body of the 409 response: { code, weekStart, status } and, from the guard, the week's details. */
+  toBody(): { code: string; weekStart: string; status: LockedTimesheetStatus } & Partial<LockedWeekDetails> {
+    return { code: this.code, weekStart: this.weekStart, status: this.timesheetStatus, ...this.details };
   }
 }
 
@@ -56,6 +67,25 @@ const SHARE_LOCK_WEEK_SQL = `SELECT week_start::text AS week_start, status
       WHERE user_id = $1 AND organization_id = $2
         AND period_start <= $3::timestamptz AND period_end > $3::timestamptz
       FOR SHARE`;
+
+/** Read only on the refusal path, so allowed writes cost no extra query. */
+async function describeLockedWeek(
+  client: Queryable,
+  ownerId: string,
+  orgId: string,
+  weekStart: string,
+  weekStartDay: number
+): Promise<LockedWeekDetails> {
+  const owner = await client.query(`SELECT name FROM users WHERE id = $1`, [ownerId]);
+  const limits = await getTimesheetWindowSettings(orgId, client);
+  const { timezone } = await resolveMemberTimezone(client, ownerId, process.env);
+  const window = getWeekWindow(localDay(new Date(), timezone), weekStartDay, limits.backWeeks, limits.forwardWeeks);
+  return {
+    ownerId,
+    ownerName: (owner.rows[0]?.name as string | null | undefined) ?? null,
+    openable: isWeekInWindow(weekStart, window),
+  };
+}
 
 /**
  * Throws TimesheetLockedError when `instant` falls in a locked week of this person, using the
@@ -100,7 +130,9 @@ export async function assertWeekEditable(
   if (!locked) return;
   if (await exemptOrGuest()) return;
 
-  throw new TimesheetLockedError(locked.week_start as string, locked.status as LockedTimesheetStatus);
+  const weekStart = locked.week_start as string;
+  const details = await describeLockedWeek(client, userId, orgId, weekStart, loaded.weekStartDay);
+  throw new TimesheetLockedError(weekStart, locked.status as LockedTimesheetStatus, details);
 }
 
 export interface WeekGuard {

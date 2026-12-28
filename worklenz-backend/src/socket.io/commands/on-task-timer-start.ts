@@ -75,6 +75,8 @@ export async function on_task_timer_start(_io: Server, socket: Socket, data?: st
         code: lockError.code,
         status: lockError.statusCode,
         weekStart: lockError.weekStart,
+        timesheetStatus: lockError.timesheetStatus,
+        openable: lockError.details?.openable,
         error: lockError.message,
         message: lockError.message,
       });
