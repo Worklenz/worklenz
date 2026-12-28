@@ -116,7 +116,8 @@ async function handleSignUp(req: Request, email: string, password: string, done:
     if (invitationId) await reevaluateDowngradeAfterInvitationAccepted(team_id);
     sendWelcomeEmail(email, sanitizedName);
     if (isEmailVerificationEnabled()) void sendVerificationIfNeeded(user.id, email, sanitizedName);
-    return done(null, user, req.flash(SUCCESS_KEY, "Registration successful. Please check your email for verification."));
+    // A new account starts at access epoch 0 (see serialize).
+    return done(null, { ...user, access_epoch: 0 }, req.flash(SUCCESS_KEY, "Registration successful. Please check your email for verification."));
   } catch (error: any) {
     const message = (error?.message) || "";
 

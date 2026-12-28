@@ -11,9 +11,12 @@ import { stopAddonWorkers } from "../addons/load-addons";
 import {register} from "../socket.io";
 import {on_login} from "../socket.io/commands/on-connect";
 import {IO} from "../shared/io";
+import {ISessionUser, isLoginRevoked} from "../shared/access-epoch";
+import {ISocketSession} from "../interfaces/socket-session";
 import sessionMiddleware from "../middlewares/session-middleware";
 import {getLoggedInUserIdFromSocket} from "../socket.io/util";
 import {startCronJobs} from "../cron_jobs";
+import {startDomainRecheckJob} from "../cron_jobs/domain-recheck-job";
 import { startAddonJobs } from "../addons/load-addons";
 import {startRecurringTasksJob} from "../cron_jobs/recurring-tasks";
 import {startProjectFilesCleanupJob} from "../cron_jobs/project-files-cleanup-job";
@@ -78,7 +81,14 @@ io.use(async (socket, next) => {
   // Check for regular user authentication
   const userId = getLoggedInUserIdFromSocket(socket);
   if (userId) {
-    return next();
+    try {
+      const sessionUser = (socket.request as ISocketSession).session?.passport?.user as ISessionUser | undefined;
+      const revoked = await isLoginRevoked({ id: userId, access_epoch: sessionUser?.access_epoch });
+      return revoked ? next(new Error("401 unauthorized")) : next();
+    } catch (error) {
+      console.error("[SOCKET.IO] session check failed", error);
+      return next(new Error("503 service unavailable"));
+    }
   }
   
   // Check for client portal authentication via handshake auth
@@ -168,6 +178,8 @@ function onListening() {
     startCronJobs();
     startAddonJobs();
   }
+  // Sends no email, so it does not depend on the switch above: a stale domain must always lapse.
+  startDomainRecheckJob();
   startBackgroundWorkers();
   startTelemetryHeartbeat();
   process.env.ENABLE_RECURRING_JOBS === "true" && startRecurringTasksJob();

@@ -28,6 +28,8 @@ export interface IPassportSession extends IUser {
   email_verification_enabled?: boolean;
   /** The account was created by accepting an invitation, not by creating a workspace. */
   signed_up_via_invitation?: boolean;
+  /** Set on a password login only; see users.access_epoch. */
+  access_epoch?: number;
   build_v?: string;
   timezone?: string;
   timezone_name?: string;

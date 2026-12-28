@@ -42,7 +42,7 @@
   "requestedOn": "Requested",
   "approve": "Approve",
   "approveConfirmTitle": "Approve this request?",
-  "approveConfirmDescription": "This sends an invitation to join your current team. Switch teams first if you want to invite them elsewhere.",
+  "approveConfirmDescription": "This sends an invitation to join {{team}}. Switch teams first if you want to invite them elsewhere.",
   "requestApproved": "Request approved. An invitation was sent.",
   "reject": "Reject",
   "rejectConfirmTitle": "Reject this request?",
@@ -59,5 +59,6 @@
   "errorDnsLookupFailed": "We could not look up the DNS record. Please try again in a few minutes.",
   "errorNoLongerValid": "This request is no longer valid for your domain settings.",
   "errorSeatLimit": "Your plan has no free seats. Add seats or upgrade, then approve again.",
-  "errorInviteRefused": "This person could not be added to your team. Check your subscription and your permissions, then try again."
+  "errorInviteRefused": "This person could not be added to your team. Check your subscription and your permissions, then try again.",
+  "errorTeamChanged": "Your current team has changed. Check the team and approve again."
 }

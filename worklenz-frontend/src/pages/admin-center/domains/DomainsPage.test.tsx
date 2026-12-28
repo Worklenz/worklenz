@@ -6,7 +6,8 @@ import { domainsApiService } from '@/api/admin-center/domains.api.service';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
-    t: (key: string, options?: { defaultValue?: string }) => options?.defaultValue ?? key,
+    t: (key: string, options?: { defaultValue?: string; team?: string }) =>
+      (options?.defaultValue ?? key).replace('{{team}}', options?.team ?? ''),
   }),
 }));
 vi.mock('@/components/common/WorklenzPageHeader', () => ({ default: () => null }));
@@ -17,6 +18,7 @@ vi.mock('@/api/admin-center/domains.api.service', () => ({
     getJoinRequests: vi.fn(),
     verifyDomain: vi.fn(),
     addDomain: vi.fn(),
+    approveJoinRequest: vi.fn(),
   },
 }));
 
@@ -44,6 +46,24 @@ describe('DomainsPage', () => {
 
     expect(await screen.findByText(/could not find the DNS record yet/)).toBeTruthy();
     await waitFor(() => expect(api.getDomains).toHaveBeenCalledTimes(2));
+  });
+
+  it('approves into the team it named, and reloads when that team is no longer current', async () => {
+    const request = { id: 'r-1', email: 'col@acme.com', name: 'Col', created_at: '2026-01-01', email_verified: true };
+    api.getJoinRequests.mockResolvedValue({
+      done: true,
+      body: [{ ...request, target_team_id: 't-1', target_team_name: 'Design' }],
+    } as never);
+    api.approveJoinRequest.mockResolvedValue(refuse('TEAM_CHANGED'));
+    render(<DomainsPage />, { wrapper: MemoryRouter });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Approve' }));
+    expect(await screen.findByText(/invitation to join Design\./)).toBeTruthy();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Approve' }).at(-1)!);
+
+    expect(await screen.findByText(/Your current team has changed/)).toBeTruthy();
+    expect(api.approveJoinRequest).toHaveBeenCalledWith('r-1', 't-1');
+    await waitFor(() => expect(api.getJoinRequests).toHaveBeenCalledTimes(2));
   });
 
   it('never shows the untranslated server message', async () => {

@@ -85,6 +85,9 @@ export const DomainsPage: React.FC = () => {
       NO_LONGER_VALID: t('errorNoLongerValid', {
         defaultValue: 'This request is no longer valid for your domain settings.',
       }),
+      TEAM_CHANGED: t('errorTeamChanged', {
+        defaultValue: 'Your current team has changed. Check the team and approve again.',
+      }),
       SEAT_LIMIT_EXCEEDED: t('errorSeatLimit', {
         defaultValue: 'Your plan has no free seats. Add seats or upgrade, then approve again.',
       }),
@@ -361,16 +364,18 @@ export const DomainsPage: React.FC = () => {
           <Popconfirm
             title={t('approveConfirmTitle', { defaultValue: 'Approve this request?' })}
             description={t('approveConfirmDescription', {
+              team: record.target_team_name ?? '',
               defaultValue:
-                'This sends an invitation to join your current team. Switch teams first if you want to invite them elsewhere.',
+                'This sends an invitation to join {{team}}. Switch teams first if you want to invite them elsewhere.',
             })}
             okText={t('approve', { defaultValue: 'Approve' })}
             cancelText={t('cancel', { defaultValue: 'Cancel' })}
             onConfirm={() =>
               runAction(
                 record.id,
-                () => domainsApiService.approveJoinRequest(record.id),
+                () => domainsApiService.approveJoinRequest(record.id, record.target_team_id),
                 t('requestApproved', { defaultValue: 'Request approved. An invitation was sent.' }),
+                loadRequests,
                 loadRequests
               )
             }

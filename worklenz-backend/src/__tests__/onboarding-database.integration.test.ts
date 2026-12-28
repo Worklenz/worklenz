@@ -1,6 +1,15 @@
 import { randomUUID } from "crypto";
 import { Client } from "pg";
 
+// The login strategy runs on the test's own connection, inside its transaction.
+let mockClient: Client;
+jest.mock("../config/db", () => ({ __esModule: true, default: { query: (sql: string, params?: unknown[]) => mockClient.query(sql, params) } }));
+jest.mock("bcrypt", () => ({ __esModule: true, default: { compareSync: (plain: string, hash: string) => plain === hash } }));
+jest.mock("../services/audit-log.service", () => ({ logAuditEvent: jest.fn(), resolveOrganizationIdForUserId: jest.fn(async () => null) }));
+
+import localLogin from "../passport/passport-strategies/passport-local-login";
+import { isLoginRevoked } from "../shared/access-epoch";
+
 // Needs a disposable database with every migration applied. Each test is rolled back.
 const url = process.env.ONBOARDING_TEST_DATABASE_URL;
 const integration = url ? describe : describe.skip;
@@ -47,7 +56,14 @@ integration("onboarding rules in the database", () => {
   const invite = (teamId: string, email: string) =>
     client.query("SELECT create_team_member($1)", [JSON.stringify({ team_id: teamId, emails: [email], role_name: "Member" })]);
 
+  const login = (email: string) =>
+    new Promise<{ id: string; access_epoch: number } | false>((resolve, reject) => {
+      const req = { body: {}, session: {}, flash: jest.fn() };
+      (localLogin as any)._verify(req, email, "hash", (error: unknown, user: any) => (error ? reject(error) : resolve(user)));
+    });
+
   beforeAll(async () => {
+    mockClient = client;
     await client.connect();
     // The session store creates this table at startup, not a migration.
     await client.query("CREATE TABLE IF NOT EXISTS pg_sessions (sid VARCHAR PRIMARY KEY, sess JSON NOT NULL, expire TIMESTAMP(6) NOT NULL)");
@@ -83,6 +99,39 @@ integration("onboarding rules in the database", () => {
       await openAccess(user);
       await client.query("UPDATE users SET google_id = 'g-1' WHERE id = $1", [user.id]);
       expect(await accessOf(user.id)).toEqual({ password: "hash", verified: false, sessions: 1, apps: 1 });
+    });
+  });
+
+  describe("password login", () => {
+    it("lets someone who left before finishing setup back in", async () => {
+      const user = await register("a@acme.test", { lazy_workspace: "true" });
+      expect(await login("a@acme.test")).toMatchObject({ id: user.id });
+    });
+
+    it("still refuses someone who was deactivated in their only team", async () => {
+      const user = await register("a@acme.test");
+      await client.query("UPDATE team_members SET active = FALSE WHERE user_id = $1", [user.id]);
+      expect(await login("a@acme.test")).toBe(false);
+    });
+
+    it.each([
+      ["a provider is linked", "google_id = 'g-1'"],
+      ["the password is reset", "password = 'new', email_verified_at = NOW()"],
+    ])("that was still running when %s does not keep its session", async (_name, change) => {
+      const user = await register("a@acme.test", { email_verification: "true" });
+      const inFlight = await login("a@acme.test");
+      if (!inFlight) throw new Error("login refused");
+      expect(await isLoginRevoked(inFlight)).toBe(false);
+      await client.query(`UPDATE users SET ${change} WHERE id = $1`, [user.id]);
+      expect(await isLoginRevoked(inFlight)).toBe(true);
+    });
+
+    it("keeps its session when the address is simply confirmed", async () => {
+      const user = await register("a@acme.test", { email_verification: "true" });
+      const session = await login("a@acme.test");
+      if (!session) throw new Error("login refused");
+      await client.query("UPDATE users SET email_verified_at = NOW() WHERE id = $1", [user.id]);
+      expect(await isLoginRevoked(session)).toBe(false);
     });
   });
 

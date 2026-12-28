@@ -287,16 +287,19 @@ export default class OrganizationJoinController extends WorklenzControllerBase {
     const status = typeof req.query.status === "string" ? req.query.status.toUpperCase() : "PENDING";
     const result = await db.query(
       `SELECT jr.id, jr.email, jr.status, jr.created_at, jr.decided_at, u.name,
-                (u.email_verified_at IS NOT NULL) AS email_verified
+                (u.email_verified_at IS NOT NULL) AS email_verified,
+                target.id AS target_team_id, target.name AS target_team_name
          FROM organization_join_requests jr
                   JOIN organizations o ON o.id = jr.organization_id
                   JOIN users u ON u.id = jr.user_id
+                  -- The team an approval would add them to. The admin confirms it by name.
+                  LEFT JOIN teams target ON target.id = $3
          WHERE o.user_id = $1
            AND jr.status = $2
            AND u.is_deleted IS NOT TRUE
          ORDER BY jr.created_at DESC
          LIMIT 200;`,
-      [req.user?.owner_id, status],
+      [req.user?.owner_id, status, req.user?.team_id],
     );
     return res.status(200).send(new ServerResponse(true, result.rows));
   }
@@ -304,7 +307,8 @@ export default class OrganizationJoinController extends WorklenzControllerBase {
   /**
    * Approving adds the person to the admin's current team through the normal member-invite flow, so
    * plan seat and trial limits apply exactly as they do for any other invitation. The person then
-   * accepts the invitation like any invited user.
+   * accepts the invitation like any invited user. The request names the team the admin confirmed; if
+   * they have switched teams since, nothing happens.
    */
   @HandleExceptions()
   public static async approve(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
@@ -331,6 +335,9 @@ export default class OrganizationJoinController extends WorklenzControllerBase {
       status: 200,
       response: new ServerResponse(false, code ? { code } : null, message),
     });
+
+    if (!req.user?.team_id || req.body?.team_id !== req.user.team_id)
+      return refused("Your current team has changed. Check the team and approve again.", "TEAM_CHANGED");
 
     const found = await client.query(
       `SELECT jr.id, jr.email, jr.user_id, jr.organization_id, u.email_verified_at, u.email AS current_email

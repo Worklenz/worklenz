@@ -78,6 +78,7 @@ exports.up = (pgm) => {
 
         -- Everything the previous password holder opened has to end with it, connected apps included.
         IF _revoke_access THEN
+            NEW.access_epoch := OLD.access_epoch + 1;
             UPDATE mcp_connections SET revoked_at = CURRENT_TIMESTAMP WHERE user_id = NEW.id AND revoked_at IS NULL;
             DELETE FROM mcp_authorization_codes WHERE user_id = NEW.id;
             DELETE FROM pg_sessions

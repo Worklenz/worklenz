@@ -28,6 +28,9 @@ exports.shorthands = undefined;
 exports.up = (pgm) => {
   pgm.sql(`
     ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified_at TIMESTAMP WITH TIME ZONE;
+    -- Raised whenever an account's access is revoked. A password login stores the value it read, so a
+    -- session saved by a login that was still running during the revocation is refused.
+    ALTER TABLE users ADD COLUMN IF NOT EXISTS access_epoch INTEGER NOT NULL DEFAULT 0;
 
     UPDATE users
     SET email_verified_at = COALESCE(created_at, CURRENT_TIMESTAMP)
@@ -58,6 +61,7 @@ exports.up = (pgm) => {
                 OR (OLD.apple_id IS NULL AND NEW.apple_id IS NOT NULL)) THEN
             NEW.email_verified_at := CURRENT_TIMESTAMP;
             NEW.password := NULL;
+            NEW.access_epoch := OLD.access_epoch + 1;
             DELETE FROM pg_sessions
             WHERE sess::jsonb @> jsonb_build_object(
                     'passport', jsonb_build_object('user', jsonb_build_object('id', NEW.id::text)))
@@ -155,7 +159,7 @@ exports.up = (pgm) => {
 
 /** @param {import('node-pg-migrate').MigrationBuilder} pgm */
 exports.down = (pgm) => {
-  // The column stays, so rolling back does not forget which addresses were verified.
+  // The columns stay, so rolling back does not forget which addresses were verified.
   pgm.sql(`
     DROP TRIGGER IF EXISTS users_email_verification_guard ON users;
     DROP FUNCTION IF EXISTS users_email_verification_guard();

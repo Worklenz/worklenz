@@ -2,6 +2,7 @@ import moment from "moment";
 import db from "../config/db";
 import {reevaluateDowngradeAfterInvitationAccepted} from "../services/plan-downgrade-service";
 import {isRestrictedInTeam} from "../middlewares/read-only-member-middleware";
+import {ISessionUser, isLoginRevoked} from "../shared/access-epoch";
 import {log_error} from "../shared/utils";
 import {IDeserializeCallback} from "../interfaces/deserialize-callback";
 import {IPassportSession} from "../interfaces/passport-session";
@@ -60,13 +61,15 @@ async function querySessionInTeam(userId: string, teamId: string) {
   }
 }
 
-async function loadSession(user: { id: string | null }, done: IDeserializeCallback, teamId?: string) {
+async function loadSession(user: ISessionUser, done: IDeserializeCallback, teamId?: string) {
   try {
     if (!user || !user.id) {
       return done(null, null);
     }
     
     const {id} = user;
+    if (await isLoginRevoked(user)) return done(null, null);
+
     const excludedSubscriptionTypes = ["TRIAL", "PADDLE"];
     const result = teamId ? await querySessionInTeam(id, teamId) : await db.query(SESSION_QUERY, [id]);
     if (result.rows.length) {
@@ -154,7 +157,7 @@ async function loadSession(user: { id: string | null }, done: IDeserializeCallba
  * Check whether the user still exists on the database. Passport chooses what to pass in from the
  * number of parameters, so this must keep exactly two: a third one makes it send the request first.
  */
-export async function deserialize(user: { id: string | null }, done: IDeserializeCallback) {
+export async function deserialize(user: ISessionUser, done: IDeserializeCallback) {
   return loadSession(user, done);
 }
 

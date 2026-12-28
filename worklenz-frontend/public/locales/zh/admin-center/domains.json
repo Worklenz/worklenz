@@ -42,7 +42,7 @@
   "requestedOn": "申请时间",
   "approve": "批准",
   "approveConfirmTitle": "批准此申请？",
-  "approveConfirmDescription": "这将发送加入您当前团队的邀请。如需邀请到其他团队，请先切换团队。",
+  "approveConfirmDescription": "这将发送加入 {{team}} 的邀请。如需邀请到其他团队，请先切换团队。",
   "requestApproved": "申请已批准，邀请已发送。",
   "reject": "拒绝",
   "rejectConfirmTitle": "拒绝此申请？",
@@ -59,5 +59,6 @@
   "errorDnsLookupFailed": "无法查询 DNS 记录。请几分钟后重试。",
   "errorNoLongerValid": "根据您当前的域名设置，此请求已失效。",
   "errorSeatLimit": "您的套餐已没有可用席位。请增加席位或升级套餐，然后重新批准。",
-  "errorInviteRefused": "无法将此人添加到您的团队。请检查您的订阅和权限，然后重试。"
+  "errorInviteRefused": "无法将此人添加到您的团队。请检查您的订阅和权限，然后重试。",
+  "errorTeamChanged": "您的当前团队已更改。请核对团队后重新批准。"
 }

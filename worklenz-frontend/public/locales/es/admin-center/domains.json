@@ -42,7 +42,7 @@
   "requestedOn": "Solicitado",
   "approve": "Aprobar",
   "approveConfirmTitle": "¿Aprobar esta solicitud?",
-  "approveConfirmDescription": "Esto envía una invitación para unirse a tu equipo actual. Cambia de equipo primero si quieres invitarlos a otro.",
+  "approveConfirmDescription": "Esto envía una invitación para unirse a {{team}}. Cambia de equipo primero si quieres invitarlos a otro.",
   "requestApproved": "Solicitud aprobada. Se envió una invitación.",
   "reject": "Rechazar",
   "rejectConfirmTitle": "¿Rechazar esta solicitud?",
@@ -59,5 +59,6 @@
   "errorDnsLookupFailed": "No pudimos consultar el registro DNS. Vuelve a intentarlo en unos minutos.",
   "errorNoLongerValid": "Esta solicitud ya no es válida según la configuración de tu dominio.",
   "errorSeatLimit": "Tu plan no tiene plazas libres. Añade plazas o mejora el plan y vuelve a aprobar la solicitud.",
-  "errorInviteRefused": "No se pudo añadir a esta persona a tu equipo. Comprueba tu suscripción y tus permisos e inténtalo de nuevo."
+  "errorInviteRefused": "No se pudo añadir a esta persona a tu equipo. Comprueba tu suscripción y tus permisos e inténtalo de nuevo.",
+  "errorTeamChanged": "Tu equipo actual ha cambiado. Comprueba el equipo y vuelve a aprobar."
 }

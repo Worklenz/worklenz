@@ -60,10 +60,13 @@ export const domainsApiService = {
     return res.data;
   },
 
-  approveJoinRequest: async (id: string): Promise<IServerResponse<null>> => {
+  approveJoinRequest: async (
+    id: string,
+    teamId: string | null
+  ): Promise<IServerResponse<null>> => {
     const res = await apiClient.post<IServerResponse<null>>(
       `${rootUrl}/join-requests/${id}/approve`,
-      {},
+      { team_id: teamId },
       silent
     );
     return res.data;

@@ -34,4 +34,7 @@ export interface IJoinRequest {
   decided_at: string | null;
   name: string | null;
   email_verified: boolean;
+  /** The team an approval adds them to: the admin's current team when the list was loaded. */
+  target_team_id: string | null;
+  target_team_name: string | null;
 }

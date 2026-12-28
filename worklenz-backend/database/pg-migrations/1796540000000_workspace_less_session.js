@@ -9,7 +9,13 @@
  * no owned team and no active membership gets a minimal session flagged needs_workspace; every
  * other user goes through the untouched original function.
  *
- * Rollback: drop the wrapper and rename deserialize_user_base back.
+ * Rollback: drop the wrapper and rename deserialize_user_base back. The original function cannot
+ * build a session for a user without a team, so accounts that have not created or joined a workspace
+ * yet can no longer sign in. To undo the feature, turn LAZY_WORKSPACE_SIGNUP off and keep this
+ * migration. Before running down(), list the affected accounts and give each one a workspace:
+ *   SELECT id, email FROM users u WHERE is_deleted IS NOT TRUE AND active_team IS NULL
+ *     AND NOT EXISTS (SELECT 1 FROM teams WHERE user_id = u.id)
+ *     AND NOT EXISTS (SELECT 1 FROM team_members WHERE user_id = u.id AND active);
  */
 
 /** @type {import('node-pg-migrate').ColumnDefinitions | undefined} */

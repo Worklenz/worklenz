@@ -141,6 +141,7 @@ export const ProjectStep: React.FC<Props> = ({ onEnter, styles, token }) => {
         size="large"
         placeholder={t('projectNameInputPlaceholder')}
         value={projectName}
+        maxLength={100}
         onChange={handleProjectNameChange}
         onPressEnter={onPressEnter}
         onFocus={handleProjectNameFocus}

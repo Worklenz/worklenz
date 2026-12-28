@@ -24,7 +24,7 @@ const makeRes = () => {
   res.send = (body: unknown) => ((res.body = body), res);
   return res;
 };
-const makeReq = () => ({ params: { id: "req-1" }, body: {}, user: { id: "admin-1", owner_id: "owner-1", team_id: "team-1" } }) as any;
+const makeReq = () => ({ params: { id: "req-1" }, body: { team_id: "team-1" }, user: { id: "admin-1", owner_id: "owner-1", team_id: "team-1" } }) as any;
 
 const pendingRequest = {
   id: "req-1",
@@ -108,6 +108,15 @@ describe("OrganizationJoinController.approve", () => {
     await OrganizationJoinController.approve(makeReq(), res);
 
     expect(res.body.done).toBe(false);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it.each([{ team_id: "team-2" }, {}])("does nothing when the admin confirmed another team: %p", async body => {
+    const res = makeRes();
+    await OrganizationJoinController.approve({ ...makeReq(), body }, res);
+
+    expect(res.body).toMatchObject({ done: false, body: { code: "TEAM_CHANGED" } });
+    expect(query).not.toHaveBeenCalled();
     expect(create).not.toHaveBeenCalled();
   });
 

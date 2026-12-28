@@ -17,6 +17,10 @@ interface ISetupAccountFromTemplateBody {
   project_name?: string | null;
 }
 
+const PROJECT_NAME_MAX_LENGTH = 100; // projects_name_check
+const PROJECT_NAME_TOO_LONG_MESSAGE = `Project name must be ${PROJECT_NAME_MAX_LENGTH} characters or fewer.`;
+const isProjectNameTooLong = (name: unknown): boolean => [...String(name ?? "")].length > PROJECT_NAME_MAX_LENGTH;
+
 const NOT_OWNER_MESSAGE = "Only the workspace owner can run account setup.";
 
 export default class OnboardingController extends ProjectTemplatesControllerBase {
@@ -64,6 +68,10 @@ export default class OnboardingController extends ProjectTemplatesControllerBase
   @HandleExceptions()
   public static async setup(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
     const q = `SELECT complete_account_setup($1, $2, $3) AS account;`;
+    // Checked before the workspace is created, so a refusal leaves nothing behind.
+    if (isProjectNameTooLong(req.body.project_name))
+      return res.status(200).send(new ServerResponse(false, null, PROJECT_NAME_TOO_LONG_MESSAGE));
+
     req.body.key = generateProjectKey(req.body.project_name, []) || null;
 
     // Lazy signup: the workspace is created here, named from the wizard's organization step.
@@ -108,6 +116,9 @@ export default class OnboardingController extends ProjectTemplatesControllerBase
   ): Promise<IWorkLenzResponse> {
     const { template_id, team_name, project_name } =
       (req.body || {}) as ISetupAccountFromTemplateBody;
+
+    if (isProjectNameTooLong(project_name))
+      return res.status(200).send(new ServerResponse(false, null, PROJECT_NAME_TOO_LONG_MESSAGE));
 
     const userId = req.user?.id;
     // Lazy signup: create the workspace now if the user does not have one yet.

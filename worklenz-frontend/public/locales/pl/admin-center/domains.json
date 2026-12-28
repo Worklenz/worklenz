@@ -42,7 +42,7 @@
   "requestedOn": "Zgłoszono",
   "approve": "Zatwierdź",
   "approveConfirmTitle": "Zatwierdzić tę prośbę?",
-  "approveConfirmDescription": "Zostanie wysłane zaproszenie do Twojego bieżącego zespołu. Najpierw przełącz zespół, jeśli chcesz zaprosić tę osobę gdzie indziej.",
+  "approveConfirmDescription": "Zostanie wysłane zaproszenie do zespołu {{team}}. Najpierw przełącz zespół, jeśli chcesz zaprosić tę osobę gdzie indziej.",
   "requestApproved": "Prośba zatwierdzona. Wysłano zaproszenie.",
   "reject": "Odrzuć",
   "rejectConfirmTitle": "Odrzucić tę prośbę?",
@@ -59,5 +59,6 @@
   "errorDnsLookupFailed": "Nie udało się sprawdzić rekordu DNS. Spróbuj ponownie za kilka minut.",
   "errorNoLongerValid": "Ta prośba nie jest już ważna przy obecnych ustawieniach domeny.",
   "errorSeatLimit": "Twój plan nie ma wolnych miejsc. Dodaj miejsca lub zmień plan na wyższy, a następnie zatwierdź ponownie.",
-  "errorInviteRefused": "Nie udało się dodać tej osoby do zespołu. Sprawdź subskrypcję i uprawnienia, a następnie spróbuj ponownie."
+  "errorInviteRefused": "Nie udało się dodać tej osoby do zespołu. Sprawdź subskrypcję i uprawnienia, a następnie spróbuj ponownie.",
+  "errorTeamChanged": "Twój bieżący zespół się zmienił. Sprawdź zespół i zatwierdź ponownie."
 }

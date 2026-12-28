@@ -42,7 +42,7 @@
   "requestedOn": "Angefragt am",
   "approve": "Genehmigen",
   "approveConfirmTitle": "Diese Anfrage genehmigen?",
-  "approveConfirmDescription": "Dadurch wird eine Einladung zu Ihrem aktuellen Team gesendet. Wechseln Sie zuerst das Team, wenn Sie die Person woanders einladen möchten.",
+  "approveConfirmDescription": "Dadurch wird eine Einladung zum Team {{team}} gesendet. Wechseln Sie zuerst das Team, wenn Sie die Person woanders einladen möchten.",
   "requestApproved": "Anfrage genehmigt. Eine Einladung wurde gesendet.",
   "reject": "Ablehnen",
   "rejectConfirmTitle": "Diese Anfrage ablehnen?",
@@ -59,5 +59,6 @@
   "errorDnsLookupFailed": "Wir konnten den DNS-Eintrag nicht abfragen. Bitte versuche es in ein paar Minuten erneut.",
   "errorNoLongerValid": "Diese Anfrage ist mit deinen Domain-Einstellungen nicht mehr gültig.",
   "errorSeatLimit": "Dein Tarif hat keine freien Plätze. Füge Plätze hinzu oder führe ein Upgrade durch und genehmige die Anfrage dann erneut.",
-  "errorInviteRefused": "Diese Person konnte deinem Team nicht hinzugefügt werden. Prüfe dein Abonnement und deine Berechtigungen und versuche es dann erneut."
+  "errorInviteRefused": "Diese Person konnte deinem Team nicht hinzugefügt werden. Prüfe dein Abonnement und deine Berechtigungen und versuche es dann erneut.",
+  "errorTeamChanged": "Ihr aktuelles Team hat sich geändert. Prüfen Sie das Team und genehmigen Sie erneut."
 }
