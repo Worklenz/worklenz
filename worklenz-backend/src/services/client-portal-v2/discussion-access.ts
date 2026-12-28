@@ -250,6 +250,35 @@ export async function canAccessProjectForDiscussions(
   return result.rows.length > 0;
 }
 
+/**
+ * True when `fileId` is attached to a message `scope` can read. Same rules as `getThread`: the thread must be in
+ * scope, and deleted and `client_only` messages do not count. Any other project file is refused.
+ */
+export async function canOpenDiscussionFile(
+  q: Queryable,
+  scope: DiscussionScope,
+  fileId: string
+): Promise<boolean> {
+  const values: unknown[] = [scope.teamId, fileId];
+  const accessSql = buildThreadAccessSql(scope, values);
+  const result = await q.query(
+    `SELECT 1
+       FROM client_portal_thread_message_attachments a
+       JOIN client_portal_thread_messages m ON m.id = a.message_id
+       JOIN client_portal_threads th ON th.id = m.thread_id
+       JOIN clients c ON c.id = th.client_id
+       LEFT JOIN projects p ON p.id = th.project_id
+      WHERE a.file_id = $2::uuid
+        AND th.organization_team_id = $1::uuid
+        AND m.visibility <> 'client_only'
+        AND m.deleted_at IS NULL
+        AND ${accessSql}
+      LIMIT 1`,
+    values
+  );
+  return result.rows.length > 0;
+}
+
 export interface DiscussionStaffRecipient {
   user_id: string;
   name: string;

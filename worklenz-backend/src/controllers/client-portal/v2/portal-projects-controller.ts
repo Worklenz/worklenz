@@ -3,6 +3,7 @@ import { withTransaction } from "../../../services/client-contacts-service";
 import {
   assertDiscussionMember,
   canAccessProjectForDiscussions,
+  canOpenDiscussionFile,
   resolveDiscussionScope,
 } from "../../../services/client-portal-v2/discussion-access";
 import { PortalError, badRequest, notFound } from "../../../services/client-portal-v2/errors";
@@ -338,12 +339,20 @@ export default class PortalProjectsController {
     ok(res, await confirmFileVersion({ teamId, fileId: uuidParam(req, "fileId"), versionId, actor }));
   });
 
+  /**
+   * GET /portal/v2/files/:fileId/download - any file for an Owner or Admin. Other staff can open only the
+   * files attached to a discussion they can read, and only the current version.
+   */
   static download = portalHandler("Failed to create the download link", async (req, res) => {
-    const { teamId } = staffContext(req);
+    const { teamId, userId } = staffContext(req);
+    const fileId = uuidParam(req, "fileId");
     const version = asNumber(req.query.version);
     if (req.query.version !== undefined && (version === undefined || !Number.isInteger(version) || version < 1)) {
       throw new PortalError(400, "Invalid version", "INVALID_VERSION");
     }
-    ok(res, await getFileDownloadUrl({ teamId, fileId: uuidParam(req, "fileId"), version }));
+    const scope = await resolveDiscussionScope(db, teamId, userId);
+    assertDiscussionMember(scope);
+    if (!scope.isAdmin && !(await canOpenDiscussionFile(db, scope, fileId))) throw notFound("File");
+    ok(res, await getFileDownloadUrl({ teamId, fileId, version: scope.isAdmin ? version : undefined }));
   });
 }

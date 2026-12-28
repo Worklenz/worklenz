@@ -37,6 +37,7 @@ export const PORTAL_NON_ADMIN_ROUTES: ReadonlyArray<{ method: string; pattern: R
   { method: "GET", pattern: /^\/v2\/discussion-targets\/?$/ },
   { method: "POST", pattern: /^\/v2\/projects\/[^/]+\/files\/presign\/?$/ },
   { method: "POST", pattern: /^\/v2\/projects\/[^/]+\/files\/confirm\/?$/ },
+  { method: "GET", pattern: /^\/v2\/files\/[^/]+\/download\/?$/ },
 ];
 
 export const isPortalNonAdminAllowed = (method: string, path: string): boolean => {

@@ -24,7 +24,15 @@ jest.mock("../services/notifications/notifications.service", () => ({
   NotificationsService: { createNotification: jest.fn(async () => undefined) },
 }));
 
+jest.mock("../shared/storage", () => ({
+  __esModule: true,
+  ...jest.requireActual("../shared/storage"),
+  objectExists: jest.fn(),
+  createPresignedUrlWithClient: jest.fn(),
+}));
+
 import db from "../config/db";
+import PortalProjectsController from "../controllers/client-portal/v2/portal-projects-controller";
 import { isPortalNonAdminAllowed } from "../routes/apis/clients-api-router";
 import {
   buildThreadAccessSql,
@@ -45,6 +53,7 @@ import { listClientThreads, postClientComment } from "../services/client-portal-
 import { notifyStaffDiscussion } from "../services/client-portal-v2/notify.service";
 import { NotificationsService } from "../services/notifications/notifications.service";
 import { IO } from "../shared/io";
+import { createPresignedUrlWithClient, objectExists } from "../shared/storage";
 import type { ClientSubject } from "../services/client-portal-v2/subject";
 import { createQueryResult } from "./utils/db-mock";
 
@@ -118,6 +127,7 @@ describe("non-admin /portal route allow list", () => {
     ["GET", "/v2/discussion-targets"],
     ["POST", `/v2/projects/${PROJECT}/files/presign`],
     ["POST", `/v2/projects/${PROJECT}/files/confirm`],
+    ["GET", `/v2/files/${FILE_ID}/download`],
   ])("allows %s %s", (method, path) => {
     expect(isPortalNonAdminAllowed(method, path)).toBe(true);
   });
@@ -128,6 +138,9 @@ describe("non-admin /portal route allow list", () => {
     ["POST", `/v2/threads/messages/${FILE_ID}/done`],
     ["GET", `/v2/threads/${THREAD}/extra`],
     ["GET", `/v2/projects/${PROJECT}/files`],
+    ["PUT", `/v2/files/${FILE_ID}`],
+    ["GET", `/v2/files/${FILE_ID}/versions`],
+    ["POST", `/v2/files/${FILE_ID}/versions/presign`],
     ["PUT", `/v2/projects/${PROJECT}/portal`],
     ["POST", `/v2/projects/${PROJECT}/access`],
     ["DELETE", `/v2/projects/${PROJECT}/access/${CONTACT}`],
@@ -272,6 +285,69 @@ describe("member restrictions on discussions", () => {
     expect(sql).toContain("th.client_id = $3");
     expect(sql).toContain("th.context_type = $4");
     expect(params).toEqual(expect.arrayContaining([CLIENT, "client"]));
+  });
+});
+
+describe("downloading a message attachment", () => {
+  const roles = {
+    admin: { team_member_id: TM_MEMBER, is_active: true, is_guest: false, is_owner: false, role_name: "Admin", is_team_owner: false },
+    member: { team_member_id: TM_MEMBER, is_active: true, is_guest: false, is_owner: false, role_name: "Member", is_team_owner: false },
+    guest: { team_member_id: TM_MEMBER, is_active: true, is_guest: true, is_owner: false, role_name: "Member", is_team_owner: false },
+  };
+  const ATTACHED = /FROM client_portal_thread_message_attachments a/;
+  const VERSION = /FROM project_file_versions/;
+
+  const download = async (role: keyof typeof roles, options: { attached?: boolean; version?: string } = {}) => {
+    (objectExists as jest.Mock).mockResolvedValue(true);
+    (createPresignedUrlWithClient as jest.Mock).mockResolvedValue("https://files.test/signed");
+    mockedQuery.mockImplementation(async (sql: string) => {
+      if (/FROM teams t\s+LEFT JOIN team_members tm/.test(sql)) return createQueryResult([roles[role]]);
+      if (ATTACHED.test(sql)) return createQueryResult(options.attached ? [{ "?column?": 1 }] : []);
+      if (VERSION.test(sql)) return createQueryResult([{ storage_key: "old" }]);
+      if (/FROM project_files WHERE id = \$1/.test(sql)) {
+        return createQueryResult([{ id: FILE_ID, name: "brief.pdf", type: "pdf", project_id: PROJECT, team_id: TEAM, current_version: 1 }]);
+      }
+      return createQueryResult([]);
+    });
+    const res: any = { statusCode: 200, status(code: number) { this.statusCode = code; return this; }, send(body: unknown) { this.body = body; return this; }, json(body: unknown) { this.body = body; return this; } };
+    const req = { user: { id: USER_MEMBER, team_id: TEAM, name: "Sam" }, params: { fileId: FILE_ID }, query: options.version ? { version: options.version } : {} };
+    await PortalProjectsController.download(req as any, res, jest.fn());
+    return res;
+  };
+  const queryMatching = (pattern: RegExp) => mockedQuery.mock.calls.find(([sql]) => pattern.test(String(sql)));
+
+  it("gives a member the link when a message they can read has the file", async () => {
+    const res = await download("member", { attached: true });
+    expect(res.statusCode).toBe(200);
+    expect(res.body.body.url).toBe("https://files.test/signed");
+
+    const [sql, params] = queryMatching(ATTACHED)!;
+    expect(sql).toContain("m.visibility <> 'client_only'");
+    expect(sql).toContain("m.deleted_at IS NULL");
+    expect(sql).toContain("pm_da.project_id = th.project_id");
+    expect(params).toEqual([TEAM, FILE_ID, TM_MEMBER, USER_MEMBER]);
+  });
+
+  it("answers 404 to a member for any other file, and makes no link", async () => {
+    const res = await download("member");
+    expect(res.statusCode).toBe(404);
+    expect(createPresignedUrlWithClient).not.toHaveBeenCalled();
+  });
+
+  it("refuses guests", async () => {
+    const res = await download("guest", { attached: true });
+    expect(res.statusCode).toBe(403);
+    expect(createPresignedUrlWithClient).not.toHaveBeenCalled();
+  });
+
+  it("lets an Admin open any file and version, and gives a member only the current version", async () => {
+    expect((await download("admin", { version: "2" })).statusCode).toBe(200);
+    expect(queryMatching(ATTACHED)).toBeUndefined();
+    expect(queryMatching(VERSION)).toBeDefined();
+
+    mockedQuery.mockClear();
+    expect((await download("member", { attached: true, version: "2" })).statusCode).toBe(200);
+    expect(queryMatching(VERSION)).toBeUndefined();
   });
 });
 
