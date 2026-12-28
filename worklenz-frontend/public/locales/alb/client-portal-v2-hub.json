@@ -1,0 +1,192 @@
+{
+  "retry": "Provo përsëri",
+  "breadcrumb": {
+    "clients": "Klientët"
+  },
+  "errors": {
+    "notFoundTitle": "Klienti nuk u gjet",
+    "loadTitle": "Ky klient nuk mund të ngarkohej",
+    "notFoundDescription": "Mund të jetë hequr, ose lidhja është e gabuar.",
+    "loadDescription": "Ju lutemi provoni përsëri.",
+    "backToClients": "Kthehu te klientët"
+  },
+  "tabs": {
+    "overview": "Përmbledhje",
+    "projects": "Projektet",
+    "approvals": "Miratimet",
+    "changeRequests": "Kërkesat për ndryshim",
+    "quotes": "Ofertat dhe faturat",
+    "people": "Personat",
+    "activity": "Aktiviteti"
+  },
+  "newProject": {
+    "linked": "Projekti u krijua për {{name}}. Vendoseni në “Shiko” për ta ndarë.",
+    "linkFailed": "Projekti u krijua, por nuk mund t’i shtohej këtij klienti. Përdorni “Cakto projekt” te skeda Projektet."
+  },
+  "header": {
+    "primaryContact": "Kontakti kryesor: {{name}}",
+    "noContact": "Pa kontakt kryesor",
+    "message": "Mesazh",
+    "messageDisabled": "Askush te ky klient nuk mund të hyjë ende.",
+    "preview": "Shiko si klient",
+    "previewDisabled": "Ftoni dikë dhe ndani një projekt me të për të parë portalin e tij.",
+    "edit": "Ndrysho klientin",
+    "reactivate": "Riaktivizo klientin",
+    "deactivate": "Çaktivizo klientin",
+    "delete": "Fshi klientin",
+    "actionsLabel": "Veprimet e klientit"
+  },
+  "owner": {
+    "label": "Përgjegjësi i llogarisë",
+    "saved": "Përgjegjësi i llogarisë u përditësua.",
+    "failed": "Përgjegjësi i llogarisë nuk mund të ndryshohej.",
+    "loadFailed": "Nuk mund të ngarkohej.",
+    "none": "I pacaktuar",
+    "inactiveName": "{{name}} (joaktiv)"
+  },
+  "newMenu": {
+    "button": "E re",
+    "heading": "E re për {{name}}",
+    "project": "Projekt",
+    "projectHint": "Nisni një projekt për këtë klient",
+    "quote": "Ofertë",
+    "quoteHint": "Vendosni çmimin për punë të re",
+    "invoice": "Faturë",
+    "invoiceHint": "Faturoni këtë klient",
+    "approval": "Kërkesë për miratim",
+    "approvalHint": "Kërkoni nga klienti të miratojë një skedar ose një etapë",
+    "person": "Person",
+    "personHint": "Shtoni dikë dhe jepini qasje në portal"
+  },
+  "figures": {
+    "error": "Shifrat kryesore nuk mund të ngarkoheshin.",
+    "activeProjects": "Projekte aktive",
+    "hoursThisMonth": "Orët këtë muaj",
+    "hours": "{{value}} orë",
+    "openQuotes": "Oferta të hapura",
+    "outstanding": "E papaguar",
+    "overdueSince": "E vonuar që nga {{date}}"
+  },
+  "waiting": {
+    "you": "Në pritje të jush",
+    "client": "Në pritje të klientit",
+    "youEmpty": "Asgjë nuk ju pret për {{name}}.",
+    "clientEmpty": "Asgjë nuk është në pritje të {{name}}.",
+    "openInbox": "Hap kutinë hyrëse",
+    "error": "Zërat në pritje nuk mund të ngarkoheshin.",
+    "more": "Edhe {{count}} në kutinë hyrëse",
+    "type": {
+      "approval": "Miratim",
+      "change_request": "Kërkesë për ndryshim",
+      "message": "Mesazh",
+      "quote": "Ofertë"
+    },
+    "reason": {
+      "needs_estimate": "Kërkon vlerësimin tuaj",
+      "needs_review": "Kërkon shqyrtimin tuaj",
+      "changes_requested": "U kërkuan ndryshime",
+      "ready_to_convert": "Gati për t’u kthyer në detyra",
+      "unread_message": "Mesazh i palexuar",
+      "awaiting_decision": "Në pritje të një vendimi",
+      "awaiting_estimate_approval": "Në pritje të miratimit të vlerësimit",
+      "awaiting_information": "Në pritje të informacionit",
+      "awaiting_reply": "Në pritje të një përgjigjeje",
+      "quote_sent": "Oferta u dërgua"
+    }
+  },
+  "projectsSummary": {
+    "title": "Projektet",
+    "all": "Të gjitha projektet",
+    "error": "Projektet nuk mund të ngarkoheshin.",
+    "next": "Tjetra: {{name}}, {{date}}",
+    "visible": "I dukshëm në portal",
+    "hidden": "I fshehur nga portali"
+  },
+  "recent": {
+    "title": "Aktiviteti i fundit",
+    "all": "I gjithë aktiviteti",
+    "error": "Aktiviteti i fundit nuk mund të ngarkohej.",
+    "empty": "Ende nuk ka aktivitet."
+  },
+  "portal": {
+    "title": "Portali i klientit",
+    "counts": "Aktivë: {{active}} · Të ftuar: {{invited}} · Të çaktivizuar: {{deactivated}}",
+    "sharedProjects": "Projekte të ndara në portal: {{count}}",
+    "inviteExpired": "Ftesa e {{name}} ka skaduar",
+    "inviteExpiredAsked": "Ftesa e {{name}} ka skaduar dhe është kërkuar një lidhje e re",
+    "review": "Shqyrto",
+    "peopleError": "Personat nuk mund të ngarkoheshin.",
+    "noPeople": "Askush nuk ka ende qasje. Ftoni dikë për të filluar.",
+    "managePeople": "Menaxho personat",
+    "invite": "Fto dikë",
+    "preview": "Shiko portalin",
+    "settings": "Cilësimet e portalit"
+  },
+  "access": {
+    "label": "Qasja e klientit në {{name}}",
+    "hidden": "Fshehur",
+    "view": "Shiko",
+    "shown": "{{name}} tani është i dukshëm në portalin e klientit.",
+    "hiddenDone": "{{name}} tani është i fshehur nga portali i klientit.",
+    "failed": "Qasja e klientit nuk mund të ndryshohej.",
+    "confirmTitle": "Të fshihet {{name}} nga klienti?",
+    "confirm": "Fshih projektin",
+    "confirmBody": "Zhduket menjëherë nga portali. Përdorues aktivë të klientit që humbin qasjen: {{count}}. Asgjë nuk fshihet dhe mund ta shfaqni përsëri në çdo kohë."
+  },
+  "projects": {
+    "title": "Projektet",
+    "tableLabel": "Projektet e këtij klienti",
+    "empty": "Ende nuk ka projekte për {{name}}.",
+    "columns": {
+      "project": "Projekti",
+      "status": "Statusi",
+      "phase": "Faza",
+      "progress": "Ecuria",
+      "milestone": "Etapa e radhës",
+      "users": "Përdoruesit e klientit",
+      "access": "Qasja e klientit"
+    },
+    "openProject": "Hap projektin",
+    "manage": "Cilësimet e portalit",
+    "progressLabel": "Ecuria e {{name}}",
+    "assign": "Cakto projekt",
+    "new": "Projekt i ri",
+    "accessHelp": "“Fshehur” e mban projektin jashtë portalit të klientit. “Shiko” e shfaq atje, vetëm me elementet që i shënoni si të dukshme për klientin."
+  },
+  "assign": {
+    "description": "Zgjidhni projekte që nuk i përkasin ende asnjë klienti. Ato mbeten të fshehura për klientin derisa t’i vendosni në “Shiko”.",
+    "done_one": "{{count}} projekt iu caktua {{name}}. Vendoseni në “Shiko” për ta ndarë.",
+    "done_other": "{{count}} projekte iu caktuan {{name}}. Vendosini në “Shiko” për t’i ndarë."
+  },
+  "people": {
+    "description": "Personat te {{name}} që mund të hyjnë. Secili sheh vetëm projektet që i janë caktuar.",
+    "invite": "Fto person"
+  },
+  "money": {
+    "warningTitle": "{{name}} nuk mund ta përdorë ende portalin",
+    "warningDescription": "Askush atje nuk e ka pranuar ftesën, prandaj nuk mund të shohin ofertat ose të paguajnë faturat në portal. Ju mund t’i krijoni gjithsesi. Ftoni dikë më parë nëse duhet t’i shohin.",
+    "managePeople": "Menaxho personat",
+    "quotes": "Ofertat",
+    "newQuote": "Ofertë e re",
+    "invoices": "Faturat",
+    "newInvoice": "Faturë e re"
+  },
+  "quotes": {
+    "tableLabel": "Ofertat për këtë klient",
+    "empty": "Ende nuk ka oferta për {{name}}.",
+    "columns": {
+      "number": "Oferta",
+      "project": "Projekti",
+      "amount": "Shuma",
+      "status": "Statusi",
+      "validUntil": "E vlefshme deri më"
+    },
+    "status": {
+      "draft": "Draft",
+      "sent": "Dërguar",
+      "accepted": "Pranuar",
+      "declined": "Refuzuar",
+      "expired": "Skaduar"
+    }
+  }
+}

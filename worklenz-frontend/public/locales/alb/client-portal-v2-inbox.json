@@ -1,0 +1,63 @@
+{
+  "retry": "Provo përsëri",
+  "page": {
+    "title": "Kutia hyrëse",
+    "description": "Miratimet, kërkesat për ndryshime, mesazhet e klientëve dhe ofertat në një vend.",
+    "newDiscussion": "Diskutim i ri",
+    "requestApproval": "Kërko miratim",
+    "allPages": "Listat e plota",
+    "allApprovals": "Të gjitha miratimet",
+    "allChangeRequests": "Të gjitha kërkesat për ndryshime",
+    "allMessages": "Të gjitha mesazhet"
+  },
+  "filter": {
+    "all": "Të gjitha",
+    "approval": "Miratimet",
+    "change_request": "Kërkesat për ndryshime",
+    "message": "Mesazhet",
+    "quote": "Ofertat",
+    "type": "Lloji",
+    "client": "Klienti",
+    "allClients": "Të gjithë klientët"
+  },
+  "type": {
+    "approval": "Miratim",
+    "change_request": "Kërkesë për ndryshim",
+    "message": "Mesazh",
+    "quote": "Ofertë"
+  },
+  "side": {
+    "you": "Në pritje nga ju",
+    "client": "Në pritje nga klienti"
+  },
+  "reason": {
+    "needs_estimate": "Kërkon vlerësimin tuaj",
+    "needs_review": "Kërkon shqyrtimin tuaj",
+    "changes_requested": "Klienti kërkoi ndryshime",
+    "ready_to_convert": "Miratuar, gati për t’u kthyer në detyra",
+    "unread_message": "Mesazh i palexuar",
+    "awaiting_decision": "Në pritje të vendimit",
+    "awaiting_estimate_approval": "Në pritje të miratimit të vlerësimit",
+    "awaiting_information": "Në pritje të më shumë informacionit",
+    "awaiting_reply": "Në pritje të përgjigjes",
+    "quote_sent": "Oferta u dërgua"
+  },
+  "list": {
+    "loadFailed": "Kutia hyrëse nuk mund të ngarkohej.",
+    "emptyFiltered": "Asnjë element i hapur nuk përputhet me këta filtra.",
+    "empty": "Nuk ka asgjë në pritje. Kërkoni një miratim ose filloni një diskutim për të kontaktuar një klient.",
+    "clearFilters": "Pastro filtrat"
+  },
+  "detail": {
+    "label": "Elementi i zgjedhur",
+    "back": "Kthehu te kutia hyrëse",
+    "pick": "Zgjidhni një element për ta parë këtu."
+  },
+  "quote": {
+    "fallbackTitle": "Detajet e ofertës",
+    "client": "Klienti",
+    "project": "Projekti",
+    "status": "Statusi",
+    "open": "Hap ofertën"
+  }
+}

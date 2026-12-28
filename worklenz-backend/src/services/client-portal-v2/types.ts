@@ -47,6 +47,7 @@ export const AUDIT_EVENTS = {
   "Project portal enabled": "access",
   "Project portal disabled": "access",
   "Project linked to client": "access",
+  "Account owner changed": "access",
   "Entity made Client Visible": "visibility",
   "Entity returned to Internal Only": "visibility",
   "Client file uploaded": "file",

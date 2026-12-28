@@ -1,6 +1,7 @@
 import express from "express";
 
 import PortalAccessController from "../../controllers/client-portal/v2/portal-access-controller";
+import PortalBoardController from "../../controllers/client-portal/v2/portal-board-controller";
 import PortalOverviewController from "../../controllers/client-portal/v2/portal-overview-controller";
 import PortalProjectsController from "../../controllers/client-portal/v2/portal-projects-controller";
 import PortalWorkflowController from "../../controllers/client-portal/v2/portal-workflow-controller";
@@ -25,6 +26,12 @@ router.get("/overview", safeControllerFunction(PortalOverviewController.overview
 router.get("/overview/layout", safeControllerFunction(PortalOverviewController.getLayout));
 router.put("/overview/layout", safeControllerFunction(PortalOverviewController.saveLayout));
 router.delete("/overview/layout", safeControllerFunction(PortalOverviewController.resetLayout));
+
+// ── Clients board and unified inbox ──
+router.get("/board", safeControllerFunction(PortalBoardController.board));
+router.get("/board/:organizationId", safeControllerFunction(PortalBoardController.boardRow));
+router.get("/inbox", safeControllerFunction(PortalBoardController.inbox));
+router.put("/organizations/:organizationId/account-owner", safeControllerFunction(PortalBoardController.setAccountOwner));
 
 // ── Organizations and client users ──
 router.get("/organizations", safeControllerFunction(PortalAccessController.organizations));

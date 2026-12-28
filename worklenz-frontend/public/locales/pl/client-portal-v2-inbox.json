@@ -1,0 +1,63 @@
+{
+  "retry": "Spróbuj ponownie",
+  "page": {
+    "title": "Skrzynka odbiorcza",
+    "description": "Akceptacje, prośby o zmiany, wiadomości od klientów i oferty w jednym miejscu.",
+    "newDiscussion": "Nowa dyskusja",
+    "requestApproval": "Poproś o akceptację",
+    "allPages": "Pełne listy",
+    "allApprovals": "Wszystkie akceptacje",
+    "allChangeRequests": "Wszystkie prośby o zmiany",
+    "allMessages": "Wszystkie wiadomości"
+  },
+  "filter": {
+    "all": "Wszystkie",
+    "approval": "Akceptacje",
+    "change_request": "Prośby o zmiany",
+    "message": "Wiadomości",
+    "quote": "Oferty",
+    "type": "Typ",
+    "client": "Klient",
+    "allClients": "Wszyscy klienci"
+  },
+  "type": {
+    "approval": "Akceptacja",
+    "change_request": "Prośba o zmianę",
+    "message": "Wiadomość",
+    "quote": "Oferta"
+  },
+  "side": {
+    "you": "Czeka na Ciebie",
+    "client": "Czeka na klienta"
+  },
+  "reason": {
+    "needs_estimate": "Wymaga Twojej wyceny",
+    "needs_review": "Wymaga Twojej weryfikacji",
+    "changes_requested": "Klient poprosił o zmiany",
+    "ready_to_convert": "Zaakceptowane, gotowe do zamiany na zadania",
+    "unread_message": "Nieprzeczytana wiadomość",
+    "awaiting_decision": "Oczekuje na decyzję",
+    "awaiting_estimate_approval": "Oczekuje na akceptację wyceny",
+    "awaiting_information": "Oczekuje na więcej informacji",
+    "awaiting_reply": "Oczekuje na odpowiedź",
+    "quote_sent": "Oferta wysłana"
+  },
+  "list": {
+    "loadFailed": "Nie udało się wczytać skrzynki odbiorczej.",
+    "emptyFiltered": "Żadna otwarta pozycja nie pasuje do tych filtrów.",
+    "empty": "Nic nie czeka. Poproś o akceptację lub rozpocznij dyskusję, aby skontaktować się z klientem.",
+    "clearFilters": "Wyczyść filtry"
+  },
+  "detail": {
+    "label": "Wybrana pozycja",
+    "back": "Wróć do skrzynki odbiorczej",
+    "pick": "Wybierz pozycję, aby zobaczyć ją tutaj."
+  },
+  "quote": {
+    "fallbackTitle": "Szczegóły oferty",
+    "client": "Klient",
+    "project": "Projekt",
+    "status": "Status",
+    "open": "Otwórz ofertę"
+  }
+}

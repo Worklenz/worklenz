@@ -1,0 +1,192 @@
+{
+  "retry": "重试",
+  "breadcrumb": {
+    "clients": "客户"
+  },
+  "errors": {
+    "notFoundTitle": "未找到客户",
+    "loadTitle": "无法加载该客户",
+    "notFoundDescription": "它可能已被删除，或链接有误。",
+    "loadDescription": "请重试。",
+    "backToClients": "返回客户列表"
+  },
+  "tabs": {
+    "overview": "概览",
+    "projects": "项目",
+    "approvals": "审批",
+    "changeRequests": "变更请求",
+    "quotes": "报价与发票",
+    "people": "人员",
+    "activity": "动态"
+  },
+  "newProject": {
+    "linked": "已为 {{name}} 创建项目。设为“查看”即可共享。",
+    "linkFailed": "项目已创建，但无法添加到该客户。请在“项目”标签页使用“分配项目”。"
+  },
+  "header": {
+    "primaryContact": "主要联系人：{{name}}",
+    "noContact": "无主要联系人",
+    "message": "发消息",
+    "messageDisabled": "该客户目前还没有人可以登录。",
+    "preview": "以客户身份预览",
+    "previewDisabled": "邀请成员并与其共享项目后即可预览其门户。",
+    "edit": "编辑客户",
+    "reactivate": "重新启用客户",
+    "deactivate": "停用客户",
+    "delete": "删除客户",
+    "actionsLabel": "客户操作"
+  },
+  "owner": {
+    "label": "客户负责人",
+    "saved": "客户负责人已更新。",
+    "failed": "无法更改客户负责人。",
+    "loadFailed": "无法加载。",
+    "none": "未分配",
+    "inactiveName": "{{name}}（已停用）"
+  },
+  "newMenu": {
+    "button": "新建",
+    "heading": "为 {{name}} 新建",
+    "project": "项目",
+    "projectHint": "为该客户启动项目",
+    "quote": "报价",
+    "quoteHint": "为新工作报价",
+    "invoice": "发票",
+    "invoiceHint": "向该客户开具账单",
+    "approval": "审批请求",
+    "approvalHint": "请客户确认文件或里程碑",
+    "person": "人员",
+    "personHint": "添加成员并授予门户访问权限"
+  },
+  "figures": {
+    "error": "无法加载关键数据。",
+    "activeProjects": "进行中的项目",
+    "hoursThisMonth": "本月工时",
+    "hours": "{{value}} 小时",
+    "openQuotes": "待定报价",
+    "outstanding": "未收款",
+    "overdueSince": "自 {{date}} 起逾期"
+  },
+  "waiting": {
+    "you": "等待你处理",
+    "client": "等待客户处理",
+    "youEmpty": "{{name}} 没有需要你处理的事项。",
+    "clientEmpty": "没有等待 {{name}} 处理的事项。",
+    "openInbox": "打开收件箱",
+    "error": "无法加载待处理事项。",
+    "more": "收件箱中还有 {{count}} 项",
+    "type": {
+      "approval": "审批",
+      "change_request": "变更请求",
+      "message": "消息",
+      "quote": "报价"
+    },
+    "reason": {
+      "needs_estimate": "需要你估算",
+      "needs_review": "需要你审核",
+      "changes_requested": "已要求修改",
+      "ready_to_convert": "可转为任务",
+      "unread_message": "未读消息",
+      "awaiting_decision": "等待决定",
+      "awaiting_estimate_approval": "等待估算获批",
+      "awaiting_information": "等待补充信息",
+      "awaiting_reply": "等待回复",
+      "quote_sent": "报价已发送"
+    }
+  },
+  "projectsSummary": {
+    "title": "项目",
+    "all": "全部项目",
+    "error": "无法加载项目。",
+    "next": "下一个：{{name}}，{{date}}",
+    "visible": "门户中可见",
+    "hidden": "门户中隐藏"
+  },
+  "recent": {
+    "title": "最近动态",
+    "all": "全部动态",
+    "error": "无法加载最近动态。",
+    "empty": "暂无动态。"
+  },
+  "portal": {
+    "title": "客户门户",
+    "counts": "{{active}} 人活跃 · {{invited}} 人已邀请 · {{deactivated}} 人已停用",
+    "sharedProjects": "门户中共享的项目：{{count}}",
+    "inviteExpired": "{{name}} 的邀请已过期",
+    "inviteExpiredAsked": "{{name}} 的邀请已过期，并申请了新链接",
+    "review": "查看",
+    "peopleError": "无法加载人员。",
+    "noPeople": "还没有人拥有访问权限。邀请成员即可开始。",
+    "managePeople": "管理人员",
+    "invite": "邀请成员",
+    "preview": "预览门户",
+    "settings": "门户设置"
+  },
+  "access": {
+    "label": "客户对 {{name}} 的访问权限",
+    "hidden": "隐藏",
+    "view": "查看",
+    "shown": "{{name}} 现在可在客户门户中看到。",
+    "hiddenDone": "{{name}} 现已从客户门户中隐藏。",
+    "failed": "无法更改客户访问权限。",
+    "confirmTitle": "对客户隐藏 {{name}}？",
+    "confirm": "隐藏项目",
+    "confirmBody": "项目会立即从门户中消失。失去访问权限的活跃客户用户：{{count}}。不会删除任何内容，你可以随时重新显示。"
+  },
+  "projects": {
+    "title": "项目",
+    "tableLabel": "该客户的项目",
+    "empty": "{{name}} 还没有项目。",
+    "columns": {
+      "project": "项目",
+      "status": "状态",
+      "phase": "阶段",
+      "progress": "进度",
+      "milestone": "下一个里程碑",
+      "users": "客户用户",
+      "access": "客户访问权限"
+    },
+    "openProject": "打开项目",
+    "manage": "门户设置",
+    "progressLabel": "{{name}} 的进度",
+    "assign": "分配项目",
+    "new": "新建项目",
+    "accessHelp": "“隐藏”表示项目不会出现在客户门户中。“查看”表示在门户中显示项目，但仅包含你标记为客户可见的内容。"
+  },
+  "assign": {
+    "description": "选择尚未归属任何客户的工作区项目。在设为“查看”之前，客户无法看到它们。",
+    "done_one": "已将 {{count}} 个项目分配给 {{name}}。设为“查看”即可共享。",
+    "done_other": "已将 {{count}} 个项目分配给 {{name}}。设为“查看”即可共享。"
+  },
+  "people": {
+    "description": "{{name}} 中可以登录的人员。每个人只能看到分配给自己的项目。",
+    "invite": "邀请人员"
+  },
+  "money": {
+    "warningTitle": "{{name}} 暂时无法使用门户",
+    "warningDescription": "对方还没有人接受邀请，因此无法在门户中查看报价或支付发票。你仍可以创建它们。如需让对方查看，请先邀请成员。",
+    "managePeople": "管理人员",
+    "quotes": "报价",
+    "newQuote": "新建报价",
+    "invoices": "发票",
+    "newInvoice": "新建发票"
+  },
+  "quotes": {
+    "tableLabel": "该客户的报价",
+    "empty": "{{name}} 还没有报价。",
+    "columns": {
+      "number": "报价单",
+      "project": "项目",
+      "amount": "金额",
+      "status": "状态",
+      "validUntil": "有效期至"
+    },
+    "status": {
+      "draft": "草稿",
+      "sent": "已发送",
+      "accepted": "已接受",
+      "declined": "已拒绝",
+      "expired": "已过期"
+    }
+  }
+}

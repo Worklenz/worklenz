@@ -291,6 +291,7 @@ export default class PortalAccessController {
         role: asString(body.role),
         project_ids: Array.isArray(body.project_ids) ? body.project_ids.filter((id: unknown) => typeof id === "string") : [],
         send_invitation: body.send_invitation !== false,
+        account_owner_id: body.account_owner_id,
       },
     });
     ok(res, result, "Client added", 201);

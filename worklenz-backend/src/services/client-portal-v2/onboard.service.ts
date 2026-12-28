@@ -6,6 +6,7 @@ import {
 } from "../../shared/client-portal-permissions";
 import { ContactInviteResult, withTransaction, inviteContact } from "../client-contacts-service";
 import { addContactToCompany, createCompanyWithFirstContact } from "../client-onboarding-service";
+import { parseAccountOwnerId, setAccountOwner } from "./account-owner.service";
 import { AuditActor, recordAuditEvent } from "./audit.service";
 import { badRequest, notFound } from "./errors";
 import { OrganizationView, getOrganization } from "./organizations.service";
@@ -42,6 +43,8 @@ export interface AddClientInput {
   role?: string;
   project_ids?: string[];
   send_invitation?: boolean;
+  /** Optional team member who looks after the client. Omitted or null leaves it as it is. */
+  account_owner_id?: unknown;
 }
 
 export interface AddClientResult {
@@ -76,6 +79,11 @@ export async function addClient(input: {
   if (typeof body.first_name !== "string" || !body.first_name.trim()) {
     throw badRequest("First name is required", "MISSING_FIELDS");
   }
+
+  const accountOwnerId =
+    body.account_owner_id === undefined || body.account_owner_id === null || body.account_owner_id === ""
+      ? null
+      : parseAccountOwnerId(body.account_owner_id);
 
   const projectIds = Array.from(new Set(Array.isArray(body.project_ids) ? body.project_ids : []));
 
@@ -145,6 +153,10 @@ export async function addClient(input: {
       targetId: contactId,
       targetLabel: `${userName} · ${organizationName} · ${roleLabel}`,
     });
+
+    if (accountOwnerId) {
+      await setAccountOwner(tx, { teamId, organizationId: clientId, teamMemberId: accountOwnerId, actor });
+    }
 
     let projectsLinked = 0;
     let portalsSwitchedOn = 0;

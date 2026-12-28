@@ -57,7 +57,8 @@ export const initialsOf = (name: string): string =>
     .join("")
     .toUpperCase() || "?";
 
-const USER_STATE_SQL = `
+/** A contact's portal state. Expects `client_contacts cc` left joined to `client_users cu`. */
+export const USER_STATE_SQL = `
   CASE
     WHEN cc.disabled_at IS NOT NULL THEN 'deactivated'
     WHEN cc.client_user_id IS NOT NULL AND (cu.status IS DISTINCT FROM 'active' OR cu.deleted_at IS NOT NULL) THEN 'deactivated'

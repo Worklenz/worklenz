@@ -1,0 +1,192 @@
+{
+  "retry": "Erneut versuchen",
+  "breadcrumb": {
+    "clients": "Kunden"
+  },
+  "errors": {
+    "notFoundTitle": "Kunde nicht gefunden",
+    "loadTitle": "Dieser Kunde konnte nicht geladen werden",
+    "notFoundDescription": "Er wurde möglicherweise entfernt, oder der Link ist falsch.",
+    "loadDescription": "Bitte versuchen Sie es erneut.",
+    "backToClients": "Zurück zu den Kunden"
+  },
+  "tabs": {
+    "overview": "Übersicht",
+    "projects": "Projekte",
+    "approvals": "Freigaben",
+    "changeRequests": "Änderungsanfragen",
+    "quotes": "Angebote und Rechnungen",
+    "people": "Personen",
+    "activity": "Aktivität"
+  },
+  "newProject": {
+    "linked": "Projekt für {{name}} erstellt. Stellen Sie es auf „Ansehen“, um es zu teilen.",
+    "linkFailed": "Das Projekt wurde erstellt, konnte aber diesem Kunden nicht zugeordnet werden. Nutzen Sie „Projekt zuweisen“ im Tab „Projekte“."
+  },
+  "header": {
+    "primaryContact": "Hauptansprechpartner: {{name}}",
+    "noContact": "Kein Hauptansprechpartner",
+    "message": "Nachricht",
+    "messageDisabled": "Bei diesem Kunden kann sich noch niemand anmelden.",
+    "preview": "Als Kunde ansehen",
+    "previewDisabled": "Laden Sie jemanden ein und teilen Sie ein Projekt, um das Portal anzusehen.",
+    "edit": "Kunde bearbeiten",
+    "reactivate": "Kunde reaktivieren",
+    "deactivate": "Kunde deaktivieren",
+    "delete": "Kunde löschen",
+    "actionsLabel": "Kundenaktionen"
+  },
+  "owner": {
+    "label": "Kundenbetreuer",
+    "saved": "Kundenbetreuer aktualisiert.",
+    "failed": "Der Kundenbetreuer konnte nicht geändert werden.",
+    "loadFailed": "Konnte nicht geladen werden.",
+    "none": "Nicht zugewiesen",
+    "inactiveName": "{{name}} (inaktiv)"
+  },
+  "newMenu": {
+    "button": "Neu",
+    "heading": "Neu für {{name}}",
+    "project": "Projekt",
+    "projectHint": "Ein Projekt für diesen Kunden starten",
+    "quote": "Angebot",
+    "quoteHint": "Neue Arbeit kalkulieren",
+    "invoice": "Rechnung",
+    "invoiceHint": "Diesem Kunden eine Rechnung stellen",
+    "approval": "Freigabeanfrage",
+    "approvalHint": "Den Kunden um Freigabe einer Datei oder eines Meilensteins bitten",
+    "person": "Person",
+    "personHint": "Jemanden hinzufügen und Portalzugang geben"
+  },
+  "figures": {
+    "error": "Die Kennzahlen konnten nicht geladen werden.",
+    "activeProjects": "Aktive Projekte",
+    "hoursThisMonth": "Stunden in diesem Monat",
+    "hours": "{{value}} Std.",
+    "openQuotes": "Offene Angebote",
+    "outstanding": "Ausstehend",
+    "overdueSince": "Überfällig seit {{date}}"
+  },
+  "waiting": {
+    "you": "Wartet auf Sie",
+    "client": "Wartet auf den Kunden",
+    "youEmpty": "Für {{name}} wartet nichts auf Sie.",
+    "clientEmpty": "Nichts wartet auf {{name}}.",
+    "openInbox": "Posteingang öffnen",
+    "error": "Die offenen Punkte konnten nicht geladen werden.",
+    "more": "{{count}} weitere im Posteingang",
+    "type": {
+      "approval": "Freigabe",
+      "change_request": "Änderungsanfrage",
+      "message": "Nachricht",
+      "quote": "Angebot"
+    },
+    "reason": {
+      "needs_estimate": "Ihre Schätzung fehlt",
+      "needs_review": "Ihre Prüfung fehlt",
+      "changes_requested": "Änderungen angefordert",
+      "ready_to_convert": "Bereit zur Umwandlung in Aufgaben",
+      "unread_message": "Ungelesene Nachricht",
+      "awaiting_decision": "Wartet auf eine Entscheidung",
+      "awaiting_estimate_approval": "Wartet auf Freigabe der Schätzung",
+      "awaiting_information": "Wartet auf Informationen",
+      "awaiting_reply": "Wartet auf eine Antwort",
+      "quote_sent": "Angebot gesendet"
+    }
+  },
+  "projectsSummary": {
+    "title": "Projekte",
+    "all": "Alle Projekte",
+    "error": "Die Projekte konnten nicht geladen werden.",
+    "next": "Als Nächstes: {{name}}, {{date}}",
+    "visible": "Im Portal sichtbar",
+    "hidden": "Im Portal ausgeblendet"
+  },
+  "recent": {
+    "title": "Letzte Aktivitäten",
+    "all": "Alle Aktivitäten",
+    "error": "Die letzten Aktivitäten konnten nicht geladen werden.",
+    "empty": "Noch keine Aktivität."
+  },
+  "portal": {
+    "title": "Kundenportal",
+    "counts": "{{active}} aktiv · {{invited}} eingeladen · {{deactivated}} deaktiviert",
+    "sharedProjects": "Im Portal geteilte Projekte: {{count}}",
+    "inviteExpired": "Die Einladung von {{name}} ist abgelaufen",
+    "inviteExpiredAsked": "Die Einladung von {{name}} ist abgelaufen, ein neuer Link wurde angefragt",
+    "review": "Prüfen",
+    "peopleError": "Die Personen konnten nicht geladen werden.",
+    "noPeople": "Noch hat niemand Zugriff. Laden Sie jemanden ein, um loszulegen.",
+    "managePeople": "Personen verwalten",
+    "invite": "Jemanden einladen",
+    "preview": "Portal ansehen",
+    "settings": "Portaleinstellungen"
+  },
+  "access": {
+    "label": "Kundenzugriff auf {{name}}",
+    "hidden": "Verborgen",
+    "view": "Ansehen",
+    "shown": "{{name}} ist jetzt im Kundenportal sichtbar.",
+    "hiddenDone": "{{name}} ist jetzt im Kundenportal ausgeblendet.",
+    "failed": "Der Kundenzugriff konnte nicht geändert werden.",
+    "confirmTitle": "{{name}} vor dem Kunden verbergen?",
+    "confirm": "Projekt verbergen",
+    "confirmBody": "Es verschwindet sofort aus dem Portal. Aktive Kundenbenutzer, die den Zugriff verlieren: {{count}}. Nichts wird gelöscht, und Sie können es jederzeit wieder anzeigen."
+  },
+  "projects": {
+    "title": "Projekte",
+    "tableLabel": "Projekte dieses Kunden",
+    "empty": "Noch keine Projekte für {{name}}.",
+    "columns": {
+      "project": "Projekt",
+      "status": "Status",
+      "phase": "Phase",
+      "progress": "Fortschritt",
+      "milestone": "Nächster Meilenstein",
+      "users": "Kundenbenutzer",
+      "access": "Kundenzugriff"
+    },
+    "openProject": "Projekt öffnen",
+    "manage": "Portaleinstellungen",
+    "progressLabel": "Fortschritt von {{name}}",
+    "assign": "Projekt zuweisen",
+    "new": "Neues Projekt",
+    "accessHelp": "„Verborgen“ hält das Projekt aus dem Kundenportal heraus. „Ansehen“ zeigt es dort, nur mit den Elementen, die Sie als für den Kunden sichtbar markieren."
+  },
+  "assign": {
+    "description": "Wählen Sie Projekte aus, die noch keinem Kunden gehören. Sie bleiben für den Kunden verborgen, bis Sie sie auf „Ansehen“ stellen.",
+    "done_one": "{{count}} Projekt {{name}} zugewiesen. Stellen Sie es auf „Ansehen“, um es zu teilen.",
+    "done_other": "{{count}} Projekte {{name}} zugewiesen. Stellen Sie sie auf „Ansehen“, um sie zu teilen."
+  },
+  "people": {
+    "description": "Personen bei {{name}}, die sich anmelden können. Jede sieht nur die ihr zugewiesenen Projekte.",
+    "invite": "Person einladen"
+  },
+  "money": {
+    "warningTitle": "{{name}} kann das Portal noch nicht nutzen",
+    "warningDescription": "Dort hat noch niemand eine Einladung angenommen, daher können im Portal keine Angebote angesehen oder Rechnungen bezahlt werden. Sie können sie trotzdem erstellen. Laden Sie zuerst jemanden ein, wenn der Kunde sie sehen soll.",
+    "managePeople": "Personen verwalten",
+    "quotes": "Angebote",
+    "newQuote": "Neues Angebot",
+    "invoices": "Rechnungen",
+    "newInvoice": "Neue Rechnung"
+  },
+  "quotes": {
+    "tableLabel": "Angebote für diesen Kunden",
+    "empty": "Noch keine Angebote für {{name}}.",
+    "columns": {
+      "number": "Angebot",
+      "project": "Projekt",
+      "amount": "Betrag",
+      "status": "Status",
+      "validUntil": "Gültig bis"
+    },
+    "status": {
+      "draft": "Entwurf",
+      "sent": "Gesendet",
+      "accepted": "Angenommen",
+      "declined": "Abgelehnt",
+      "expired": "Abgelaufen"
+    }
+  }
+}

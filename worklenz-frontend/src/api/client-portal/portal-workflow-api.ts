@@ -119,7 +119,12 @@ export const portalWorkflowApi = clientPortalApi.injectEndpoints({
 
     updateChangeRequest: builder.mutation<ServerEnvelope<ChangeRequest>, { id: string; body: UpdateChangeRequestRequest }>({
       query: ({ id, body }) => ({ url: `${PORTAL_V2}/change-requests/${id}`, method: 'PUT', body }),
-      invalidatesTags: (_result, _error, { id }) => [{ type: 'ChangeRequests', id }, 'ChangeRequests'],
+      invalidatesTags: (_result, _error, { id }) => [
+        { type: 'ChangeRequests', id },
+        'ChangeRequests',
+        'PortalInbox',
+        'PortalBoard',
+      ],
     }),
 
     convertChangeRequest: builder.mutation<ServerEnvelope<ChangeRequest>, { id: string; body: ConvertToWorkRequest }>({
@@ -136,13 +141,30 @@ export const portalWorkflowApi = clientPortalApi.injectEndpoints({
 
     getThreads: builder.query<ServerEnvelope<ThreadsList>, ThreadsParams | void>({
       query: params => `${PORTAL_V2}/threads${buildQuery(params ?? undefined)}`,
-      providesTags: ['Threads'],
+      // 'LIST' lets a reader refresh the lists without refetching the open thread.
+      providesTags: ['Threads', { type: 'Threads', id: 'LIST' }],
     }),
 
     // Opening a thread clears its unread flag for the signed-in staff member.
     getThread: builder.query<ServerEnvelope<Thread>, string>({
       query: threadId => `${PORTAL_V2}/threads/${threadId}`,
       providesTags: (_result, _error, id) => [{ type: 'Threads', id }],
+      // Done here rather than in a component, so it also happens when the reader has already moved on.
+      // Only the lists: refreshing every thread would reload this one for ever.
+      async onQueryStarted(_threadId, { dispatch, queryFulfilled }) {
+        try {
+          await queryFulfilled;
+        } catch {
+          return; // Not read, so nothing to refresh. The page shows the error.
+        }
+        dispatch(
+          clientPortalApi.util.invalidateTags([
+            'PortalCounts',
+            'PortalInbox',
+            { type: 'Threads', id: 'LIST' },
+          ])
+        );
+      },
     }),
 
     getThreadOptions: builder.query<ServerEnvelope<ThreadOptions>, string>({

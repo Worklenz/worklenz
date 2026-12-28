@@ -1,0 +1,63 @@
+{
+  "retry": "Reintentar",
+  "page": {
+    "title": "Bandeja de entrada",
+    "description": "Aprobaciones, solicitudes de cambio, mensajes de clientes y presupuestos en un solo lugar.",
+    "newDiscussion": "Nueva conversación",
+    "requestApproval": "Solicitar aprobación",
+    "allPages": "Listas completas",
+    "allApprovals": "Todas las aprobaciones",
+    "allChangeRequests": "Todas las solicitudes de cambio",
+    "allMessages": "Todos los mensajes"
+  },
+  "filter": {
+    "all": "Todo",
+    "approval": "Aprobaciones",
+    "change_request": "Solicitudes de cambio",
+    "message": "Mensajes",
+    "quote": "Presupuestos",
+    "type": "Tipo",
+    "client": "Cliente",
+    "allClients": "Todos los clientes"
+  },
+  "type": {
+    "approval": "Aprobación",
+    "change_request": "Solicitud de cambio",
+    "message": "Mensaje",
+    "quote": "Presupuesto"
+  },
+  "side": {
+    "you": "Esperando tu respuesta",
+    "client": "Esperando al cliente"
+  },
+  "reason": {
+    "needs_estimate": "Necesita tu estimación",
+    "needs_review": "Necesita tu revisión",
+    "changes_requested": "El cliente pidió cambios",
+    "ready_to_convert": "Aprobada, lista para convertir en tareas",
+    "unread_message": "Mensaje sin leer",
+    "awaiting_decision": "Esperando una decisión",
+    "awaiting_estimate_approval": "Esperando la aprobación de la estimación",
+    "awaiting_information": "Esperando más información",
+    "awaiting_reply": "Esperando una respuesta",
+    "quote_sent": "Presupuesto enviado"
+  },
+  "list": {
+    "loadFailed": "No se pudo cargar la bandeja de entrada.",
+    "emptyFiltered": "No hay elementos abiertos que coincidan con estos filtros.",
+    "empty": "No hay nada pendiente. Solicita una aprobación o inicia una conversación para contactar con un cliente.",
+    "clearFilters": "Borrar filtros"
+  },
+  "detail": {
+    "label": "Elemento seleccionado",
+    "back": "Volver a la bandeja de entrada",
+    "pick": "Selecciona un elemento para verlo aquí."
+  },
+  "quote": {
+    "fallbackTitle": "Detalles del presupuesto",
+    "client": "Cliente",
+    "project": "Proyecto",
+    "status": "Estado",
+    "open": "Abrir presupuesto"
+  }
+}

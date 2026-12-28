@@ -1,0 +1,63 @@
+{
+  "retry": "Retry",
+  "page": {
+    "title": "Inbox",
+    "description": "Approvals, change requests, client messages and quotes in one place.",
+    "newDiscussion": "New discussion",
+    "requestApproval": "Request approval",
+    "allPages": "Full lists",
+    "allApprovals": "All approvals",
+    "allChangeRequests": "All change requests",
+    "allMessages": "All messages"
+  },
+  "filter": {
+    "all": "All",
+    "approval": "Approvals",
+    "change_request": "Change requests",
+    "message": "Messages",
+    "quote": "Quotes",
+    "type": "Type",
+    "client": "Client",
+    "allClients": "All clients"
+  },
+  "type": {
+    "approval": "Approval",
+    "change_request": "Change request",
+    "message": "Message",
+    "quote": "Quote"
+  },
+  "side": {
+    "you": "Waiting on you",
+    "client": "Waiting on client"
+  },
+  "reason": {
+    "needs_estimate": "Needs your estimate",
+    "needs_review": "Needs your review",
+    "changes_requested": "Client requested changes",
+    "ready_to_convert": "Approved, ready to turn into tasks",
+    "unread_message": "Unread message",
+    "awaiting_decision": "Waiting for a decision",
+    "awaiting_estimate_approval": "Waiting for estimate approval",
+    "awaiting_information": "Waiting for more information",
+    "awaiting_reply": "Waiting for a reply",
+    "quote_sent": "Quote sent"
+  },
+  "list": {
+    "loadFailed": "The inbox could not be loaded.",
+    "emptyFiltered": "Nothing open matches these filters.",
+    "empty": "Nothing is waiting. Request an approval or start a discussion to reach a client.",
+    "clearFilters": "Clear filters"
+  },
+  "detail": {
+    "label": "Selected item",
+    "back": "Back to the inbox",
+    "pick": "Select an item to see it here."
+  },
+  "quote": {
+    "fallbackTitle": "Quote details",
+    "client": "Client",
+    "project": "Project",
+    "status": "Status",
+    "open": "Open quote"
+  }
+}

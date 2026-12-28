@@ -1,0 +1,63 @@
+{
+  "retry": "Erneut versuchen",
+  "page": {
+    "title": "Posteingang",
+    "description": "Freigaben, Änderungsanfragen, Kundennachrichten und Angebote an einem Ort.",
+    "newDiscussion": "Neue Diskussion",
+    "requestApproval": "Freigabe anfordern",
+    "allPages": "Vollständige Listen",
+    "allApprovals": "Alle Freigaben",
+    "allChangeRequests": "Alle Änderungsanfragen",
+    "allMessages": "Alle Nachrichten"
+  },
+  "filter": {
+    "all": "Alle",
+    "approval": "Freigaben",
+    "change_request": "Änderungsanfragen",
+    "message": "Nachrichten",
+    "quote": "Angebote",
+    "type": "Typ",
+    "client": "Kunde",
+    "allClients": "Alle Kunden"
+  },
+  "type": {
+    "approval": "Freigabe",
+    "change_request": "Änderungsanfrage",
+    "message": "Nachricht",
+    "quote": "Angebot"
+  },
+  "side": {
+    "you": "Wartet auf dich",
+    "client": "Wartet auf den Kunden"
+  },
+  "reason": {
+    "needs_estimate": "Deine Schätzung fehlt",
+    "needs_review": "Deine Prüfung ist erforderlich",
+    "changes_requested": "Kunde hat Änderungen angefordert",
+    "ready_to_convert": "Genehmigt, bereit zur Umwandlung in Aufgaben",
+    "unread_message": "Ungelesene Nachricht",
+    "awaiting_decision": "Wartet auf eine Entscheidung",
+    "awaiting_estimate_approval": "Wartet auf Freigabe der Schätzung",
+    "awaiting_information": "Wartet auf weitere Informationen",
+    "awaiting_reply": "Wartet auf eine Antwort",
+    "quote_sent": "Angebot gesendet"
+  },
+  "list": {
+    "loadFailed": "Der Posteingang konnte nicht geladen werden.",
+    "emptyFiltered": "Keine offenen Einträge passen zu diesen Filtern.",
+    "empty": "Nichts steht an. Fordere eine Freigabe an oder starte eine Diskussion, um einen Kunden zu erreichen.",
+    "clearFilters": "Filter zurücksetzen"
+  },
+  "detail": {
+    "label": "Ausgewählter Eintrag",
+    "back": "Zurück zum Posteingang",
+    "pick": "Wähle einen Eintrag aus, um ihn hier zu sehen."
+  },
+  "quote": {
+    "fallbackTitle": "Angebotsdetails",
+    "client": "Kunde",
+    "project": "Projekt",
+    "status": "Status",
+    "open": "Angebot öffnen"
+  }
+}

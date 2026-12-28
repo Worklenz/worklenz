@@ -66,13 +66,15 @@ const usePortalBranding = () => {
  * A read-only preview of what one client user sees, built by the same functions the client API uses,
  * so it cannot drift from what the portal enforces. It never impersonates a session and writes nothing.
  */
-const ClientPortalPreviewPage = () => {
+const ClientPortalPreview = () => {
   const { t } = useTranslation('client-portal-v2-preview');
   const { t: tShared } = useTranslation('client-portal-v2');
   const dispatch = useAppDispatch();
   const { token } = theme.useToken();
   const [searchParams] = useSearchParams();
   const projectParam = searchParams.get('project');
+  // Coming from a client: only that client's people may be picked by default.
+  const clientParam = searchParams.get('client');
   const branding = usePortalBranding();
 
   const [contactId, setContactId] = useState<string | null>(null);
@@ -85,16 +87,21 @@ const ClientPortalPreviewPage = () => {
   const users: PreviewUser[] = useMemo(() => previewUsers?.users ?? [], [previewUsers]);
   const hasClientUsers = previewUsers?.has_client_users === true;
 
+  const defaultUsers = useMemo(
+    () => (clientParam ? users.filter(user => user.organization_id === clientParam) : users),
+    [users, clientParam]
+  );
+
   // Coming from a project: preview as a Client Admin assigned to it (or anyone assigned), not the first user in the list.
   const accessQuery = useGetProjectAccessQuery(projectParam ?? '', { skip: !projectParam });
   const preferredUserId = useMemo(() => {
     const assigned = accessQuery.data?.body?.assigned ?? [];
-    const candidates = assigned.filter(user => users.some(candidate => candidate.id === user.id));
+    const candidates = assigned.filter(user => defaultUsers.some(candidate => candidate.id === user.id));
     return (candidates.find(user => user.role === 'admin') ?? candidates[0])?.id ?? null;
-  }, [accessQuery.data, users]);
+  }, [accessQuery.data, defaultUsers]);
 
   const selectedId =
-    contactId ?? (projectParam && accessQuery.isLoading ? null : (preferredUserId ?? users[0]?.id ?? null));
+    contactId ?? (projectParam && accessQuery.isLoading ? null : (preferredUserId ?? defaultUsers[0]?.id ?? null));
 
   const previewQuery = useGetPreviewQuery(selectedId ?? '', { skip: !selectedId });
   const preview = previewQuery.data?.body;
@@ -197,7 +204,20 @@ const ClientPortalPreviewPage = () => {
   const role = preview?.user.role ?? selectedUser?.role;
   const can = preview?.role?.can;
 
+  // The client in the link has nobody to preview as, so there is nothing for the side panel to show.
+  const hasNoUserToPreview = Boolean(clientParam) && !selectedId && !accessQuery.isLoading;
+
   const frameBody = () => {
+    if (hasNoUserToPreview) {
+      return (
+        <Empty
+          image={Empty.PRESENTED_IMAGE_SIMPLE}
+          description={t('noUsersWithProject', {
+            defaultValue: 'No client users with a project yet. Invite a user and assign a project to preview the portal.',
+          })}
+        />
+      );
+    }
     if (previewQuery.isLoading || !selectedId) return <PortalLoader />;
     if (previewQuery.isError || !preview) return <PreviewError onRetry={() => previewQuery.refetch()} />;
 
@@ -349,60 +369,62 @@ const ClientPortalPreviewPage = () => {
           </ConfigProvider>
         </div>
 
-        <div style={{ flex: '1 1 260px', minWidth: 240 }}>
-          <Card
-            size="small"
-            style={{ marginBottom: 16 }}
-            title={t('hidden.title', { defaultValue: 'Hidden from this view' })}
-            extra={
-              <StatusTag tone="gray" icon={<LockOutlined />}>
-                {t('hidden.staffOnly', { defaultValue: 'Staff only' })}
-              </StatusTag>
-            }
-          >
-            <Typography.Paragraph type="secondary" style={{ fontSize: 12 }}>
-              {t('hidden.description', {
-                defaultValue: 'This panel is never shown to the client. They cannot infer these counts from anything in the portal.',
-              })}
-            </Typography.Paragraph>
-            {preview ? (
-              <>
-                <HiddenRow label={t('hidden.milestones', { defaultValue: 'Internal-only milestones' })} value={preview.hidden.milestones} />
-                <HiddenRow label={t('hidden.tasks', { defaultValue: 'Internal-only tasks' })} value={preview.hidden.tasks} />
-                <HiddenRow label={t('hidden.files', { defaultValue: 'Internal-only files' })} value={preview.hidden.files} />
-                <HiddenRow label={t('hidden.drafts', { defaultValue: 'Draft approvals' })} value={preview.hidden.draft_approvals} />
-              </>
-            ) : (
-              <PortalLoader />
-            )}
-          </Card>
+        {!hasNoUserToPreview && (
+          <div style={{ flex: '1 1 260px', minWidth: 240 }}>
+            <Card
+              size="small"
+              style={{ marginBottom: 16 }}
+              title={t('hidden.title', { defaultValue: 'Hidden from this view' })}
+              extra={
+                <StatusTag tone="gray" icon={<LockOutlined />}>
+                  {t('hidden.staffOnly', { defaultValue: 'Staff only' })}
+                </StatusTag>
+              }
+            >
+              <Typography.Paragraph type="secondary" style={{ fontSize: 12 }}>
+                {t('hidden.description', {
+                  defaultValue: 'This panel is never shown to the client. They cannot infer these counts from anything in the portal.',
+                })}
+              </Typography.Paragraph>
+              {preview ? (
+                <>
+                  <HiddenRow label={t('hidden.milestones', { defaultValue: 'Internal-only milestones' })} value={preview.hidden.milestones} />
+                  <HiddenRow label={t('hidden.tasks', { defaultValue: 'Internal-only tasks' })} value={preview.hidden.tasks} />
+                  <HiddenRow label={t('hidden.files', { defaultValue: 'Internal-only files' })} value={preview.hidden.files} />
+                  <HiddenRow label={t('hidden.drafts', { defaultValue: 'Draft approvals' })} value={preview.hidden.draft_approvals} />
+                </>
+              ) : (
+                <PortalLoader />
+              )}
+            </Card>
 
-          <Card
-            size="small"
-            title={
-              role
-                ? t('can.title', { role: roleLabel(role), defaultValue: '{{role}} can' })
-                : t('can.titleNoRole', { defaultValue: 'This role can' })
-            }
-          >
-            {CAPABILITY_ROWS.map(row => {
-              const allowed = can?.[row.capability] === true;
-              const manageUsersOff = row.capability === 'manage_users' && allowed && preview?.manage_users_enabled === false;
-              return (
-                <Flex key={row.capability} gap={8} style={{ fontSize: 12, padding: '4px 0', opacity: allowed ? 1 : 0.5 }}>
-                  <span style={{ color: allowed ? token.colorSuccess : undefined }}>
-                    {allowed ? <CheckOutlined aria-label={t('can.allowed', { defaultValue: 'Allowed' })} /> : <MinusOutlined aria-label={t('can.notAllowed', { defaultValue: 'Not allowed' })} />}
-                  </span>
-                  <span>
-                    {manageUsersOff
-                      ? t('capability.manageUsersOff', { defaultValue: 'Manage organization users (currently off in Settings)' })
-                      : t(row.key, { defaultValue: row.defaultValue })}
-                  </span>
-                </Flex>
-              );
-            })}
-          </Card>
-        </div>
+            <Card
+              size="small"
+              title={
+                role
+                  ? t('can.title', { role: roleLabel(role), defaultValue: '{{role}} can' })
+                  : t('can.titleNoRole', { defaultValue: 'This role can' })
+              }
+            >
+              {CAPABILITY_ROWS.map(row => {
+                const allowed = can?.[row.capability] === true;
+                const manageUsersOff = row.capability === 'manage_users' && allowed && preview?.manage_users_enabled === false;
+                return (
+                  <Flex key={row.capability} gap={8} style={{ fontSize: 12, padding: '4px 0', opacity: allowed ? 1 : 0.5 }}>
+                    <span style={{ color: allowed ? token.colorSuccess : undefined }}>
+                      {allowed ? <CheckOutlined aria-label={t('can.allowed', { defaultValue: 'Allowed' })} /> : <MinusOutlined aria-label={t('can.notAllowed', { defaultValue: 'Not allowed' })} />}
+                    </span>
+                    <span>
+                      {manageUsersOff
+                        ? t('capability.manageUsersOff', { defaultValue: 'Manage organization users (currently off in Settings)' })
+                        : t(row.key, { defaultValue: row.defaultValue })}
+                    </span>
+                  </Flex>
+                );
+              })}
+            </Card>
+          </div>
+        )}
       </Flex>
     </div>
   );
@@ -415,6 +437,16 @@ const HiddenRow = ({ label, value }: { label: string; value: number }) => {
       <span style={{ color: token.colorTextSecondary }}>{label}</span>
       <strong>{value}</strong>
     </Flex>
+  );
+};
+
+/** Starts over when the link changes, so a person picked for one client is never shown for another. */
+const ClientPortalPreviewPage = () => {
+  const [searchParams] = useSearchParams();
+  return (
+    <ClientPortalPreview
+      key={`${searchParams.get('client') ?? ''}|${searchParams.get('project') ?? ''}`}
+    />
   );
 };
 

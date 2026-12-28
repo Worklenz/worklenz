@@ -8,3 +8,5 @@ export * from './audit';
 export * from './settings';
 export * from './counts';
 export * from './client-views';
+export * from './board';
+export * from './inbox';

@@ -1,0 +1,194 @@
+{
+  "retry": "Spróbuj ponownie",
+  "breadcrumb": {
+    "clients": "Klienci"
+  },
+  "errors": {
+    "notFoundTitle": "Nie znaleziono klienta",
+    "loadTitle": "Nie udało się wczytać tego klienta",
+    "notFoundDescription": "Mógł zostać usunięty albo link jest błędny.",
+    "loadDescription": "Spróbuj ponownie.",
+    "backToClients": "Wróć do klientów"
+  },
+  "tabs": {
+    "overview": "Przegląd",
+    "projects": "Projekty",
+    "approvals": "Akceptacje",
+    "changeRequests": "Prośby o zmianę",
+    "quotes": "Oferty i faktury",
+    "people": "Osoby",
+    "activity": "Aktywność"
+  },
+  "newProject": {
+    "linked": "Utworzono projekt dla {{name}}. Ustaw „Podgląd”, aby go udostępnić.",
+    "linkFailed": "Projekt utworzono, ale nie udało się dodać go do tego klienta. Użyj „Przypisz projekt” na karcie Projekty."
+  },
+  "header": {
+    "primaryContact": "Główny kontakt: {{name}}",
+    "noContact": "Brak głównego kontaktu",
+    "message": "Wiadomość",
+    "messageDisabled": "Nikt u tego klienta nie może się jeszcze zalogować.",
+    "preview": "Podgląd jako klient",
+    "previewDisabled": "Zaproś kogoś i udostępnij mu projekt, aby zobaczyć podgląd portalu.",
+    "edit": "Edytuj klienta",
+    "reactivate": "Aktywuj ponownie klienta",
+    "deactivate": "Dezaktywuj klienta",
+    "delete": "Usuń klienta",
+    "actionsLabel": "Działania na kliencie"
+  },
+  "owner": {
+    "label": "Opiekun klienta",
+    "saved": "Zaktualizowano opiekuna klienta.",
+    "failed": "Nie udało się zmienić opiekuna klienta.",
+    "loadFailed": "Nie udało się wczytać.",
+    "none": "Nie przypisano",
+    "inactiveName": "{{name}} (konto nieaktywne)"
+  },
+  "newMenu": {
+    "button": "Nowy",
+    "heading": "Nowe dla: {{name}}",
+    "project": "Projekt",
+    "projectHint": "Rozpocznij projekt dla tego klienta",
+    "quote": "Oferta",
+    "quoteHint": "Wyceń nową pracę",
+    "invoice": "Faktura",
+    "invoiceHint": "Wystaw fakturę temu klientowi",
+    "approval": "Prośba o akceptację",
+    "approvalHint": "Poproś klienta o akceptację pliku lub kamienia milowego",
+    "person": "Osoba",
+    "personHint": "Dodaj osobę i daj jej dostęp do portalu"
+  },
+  "figures": {
+    "error": "Nie udało się wczytać kluczowych danych.",
+    "activeProjects": "Aktywne projekty",
+    "hoursThisMonth": "Godziny w tym miesiącu",
+    "hours": "{{value}} godz.",
+    "openQuotes": "Otwarte oferty",
+    "outstanding": "Do zapłaty",
+    "overdueSince": "Po terminie od {{date}}"
+  },
+  "waiting": {
+    "you": "Czeka na Ciebie",
+    "client": "Czeka na klienta",
+    "youEmpty": "Nic nie czeka na Ciebie w sprawie {{name}}.",
+    "clientEmpty": "Nic nie czeka na {{name}}.",
+    "openInbox": "Otwórz skrzynkę",
+    "error": "Nie udało się wczytać oczekujących pozycji.",
+    "more": "Jeszcze {{count}} w skrzynce",
+    "type": {
+      "approval": "Akceptacja",
+      "change_request": "Prośba o zmianę",
+      "message": "Wiadomość",
+      "quote": "Oferta"
+    },
+    "reason": {
+      "needs_estimate": "Wymaga Twojej wyceny",
+      "needs_review": "Wymaga Twojego przeglądu",
+      "changes_requested": "Poproszono o zmiany",
+      "ready_to_convert": "Gotowe do zamiany na zadania",
+      "unread_message": "Nieprzeczytana wiadomość",
+      "awaiting_decision": "Czeka na decyzję",
+      "awaiting_estimate_approval": "Czeka na akceptację wyceny",
+      "awaiting_information": "Czeka na informacje",
+      "awaiting_reply": "Czeka na odpowiedź",
+      "quote_sent": "Oferta wysłana"
+    }
+  },
+  "projectsSummary": {
+    "title": "Projekty",
+    "all": "Wszystkie projekty",
+    "error": "Nie udało się wczytać projektów.",
+    "next": "Następny: {{name}}, {{date}}",
+    "visible": "Widoczny w portalu",
+    "hidden": "Ukryty w portalu"
+  },
+  "recent": {
+    "title": "Ostatnia aktywność",
+    "all": "Cała aktywność",
+    "error": "Nie udało się wczytać ostatniej aktywności.",
+    "empty": "Brak aktywności."
+  },
+  "portal": {
+    "title": "Portal klienta",
+    "counts": "Aktywni: {{active}} · Zaproszeni: {{invited}} · Dezaktywowani: {{deactivated}}",
+    "sharedProjects": "Projekty udostępnione w portalu: {{count}}",
+    "inviteExpired": "Zaproszenie dla {{name}} wygasło",
+    "inviteExpiredAsked": "Zaproszenie dla {{name}} wygasło i poproszono o nowy link",
+    "review": "Sprawdź",
+    "peopleError": "Nie udało się wczytać osób.",
+    "noPeople": "Nikt nie ma jeszcze dostępu. Zaproś kogoś, aby rozpocząć.",
+    "managePeople": "Zarządzaj osobami",
+    "invite": "Zaproś kogoś",
+    "preview": "Podgląd portalu",
+    "settings": "Ustawienia portalu"
+  },
+  "access": {
+    "label": "Dostęp klienta do {{name}}",
+    "hidden": "Ukryty",
+    "view": "Podgląd",
+    "shown": "{{name}} jest teraz widoczny w portalu klienta.",
+    "hiddenDone": "{{name}} jest teraz ukryty w portalu klienta.",
+    "failed": "Nie udało się zmienić dostępu klienta.",
+    "confirmTitle": "Ukryć {{name}} przed klientem?",
+    "confirm": "Ukryj projekt",
+    "confirmBody": "Zniknie z portalu od razu. Aktywni użytkownicy klienta, którzy stracą dostęp: {{count}}. Nic nie zostanie usunięte i w każdej chwili możesz go ponownie pokazać."
+  },
+  "projects": {
+    "title": "Projekty",
+    "tableLabel": "Projekty tego klienta",
+    "empty": "Brak projektów dla {{name}}.",
+    "columns": {
+      "project": "Projekt",
+      "status": "Status",
+      "phase": "Faza",
+      "progress": "Postęp",
+      "milestone": "Następny kamień milowy",
+      "users": "Użytkownicy klienta",
+      "access": "Dostęp klienta"
+    },
+    "openProject": "Otwórz projekt",
+    "manage": "Ustawienia portalu",
+    "progressLabel": "Postęp projektu {{name}}",
+    "assign": "Przypisz projekt",
+    "new": "Nowy projekt",
+    "accessHelp": "„Ukryty” sprawia, że projektu nie ma w portalu klienta. „Podgląd” pokazuje go tam tylko z elementami oznaczonymi jako widoczne dla klienta."
+  },
+  "assign": {
+    "description": "Wybierz projekty, które nie należą jeszcze do żadnego klienta. Pozostają ukryte przed klientem, dopóki nie ustawisz „Podgląd”.",
+    "done_one": "Przypisano {{count}} projekt do {{name}}. Ustaw „Podgląd”, aby go udostępnić.",
+    "done_few": "Przypisano projekty ({{count}}) do {{name}}. Ustaw „Podgląd”, aby je udostępnić.",
+    "done_many": "Przypisano projekty ({{count}}) do {{name}}. Ustaw „Podgląd”, aby je udostępnić.",
+    "done_other": "Przypisano projekty ({{count}}) do {{name}}. Ustaw „Podgląd”, aby je udostępnić."
+  },
+  "people": {
+    "description": "Osoby z {{name}}, które mogą się logować. Każda widzi tylko przypisane jej projekty.",
+    "invite": "Zaproś osobę"
+  },
+  "money": {
+    "warningTitle": "{{name}} nie może jeszcze korzystać z portalu",
+    "warningDescription": "Nikt tam nie przyjął zaproszenia, więc nie mogą przeglądać ofert ani płacić faktur w portalu. Nadal możesz je tworzyć. Najpierw zaproś kogoś, jeśli mają je zobaczyć.",
+    "managePeople": "Zarządzaj osobami",
+    "quotes": "Oferty",
+    "newQuote": "Nowa oferta",
+    "invoices": "Faktury",
+    "newInvoice": "Nowa faktura"
+  },
+  "quotes": {
+    "tableLabel": "Oferty dla tego klienta",
+    "empty": "Brak ofert dla {{name}}.",
+    "columns": {
+      "number": "Oferta",
+      "project": "Projekt",
+      "amount": "Kwota",
+      "status": "Status",
+      "validUntil": "Ważna do"
+    },
+    "status": {
+      "draft": "Szkic",
+      "sent": "Wysłana",
+      "accepted": "Zaakceptowana",
+      "declined": "Odrzucona",
+      "expired": "Wygasła"
+    }
+  }
+}

@@ -203,6 +203,7 @@ const ENGLISH_MARKERS = /\b(projected|revenue|profit|forecast|this month|next mo
 const LANGUAGE_SOURCE_VALUES = {
   fr: new Set([
     'Urgent',
+    'Clients',
     'Description',
     'Discussions',
     'Conversation',
@@ -221,7 +222,7 @@ const LANGUAGE_SOURCE_VALUES = {
   ]),
   // Color names that are identical in these languages.
   alb: new Set(['Magenta']),
-  de: new Set(['Portal', 'Portfolio', 'Link', 'Cyan', 'Orange', 'Magenta', 'Format']),
+  de: new Set(['Portal', 'Portfolio', 'Link', 'Cyan', 'Orange', 'Magenta', 'Format', '(optional)']),
   es: new Set(['Portal', 'Magenta', 'Personal']),
   pt: new Set(['Portal', 'Link', 'Magenta']),
   pl: new Set(['Link', 'Magenta', 'Portfolio', 'Format']),
@@ -231,6 +232,7 @@ const LANGUAGE_SOURCE_VALUES = {
     'File', 'File: {{label}}', 'File: {{name}}', 'Link', 'Magenta', 'Backlog',
     '{{count}} story point', 'Home', 'Account', 'AppSumo Expansion', 'KPI',
     '{{metric}} per sprint', 'WIP', 'Budget',
+    'Milestone',
   ]),
 };
 const namespaceArgument = process.argv.find(argument => argument.startsWith('--namespace='));

@@ -1,0 +1,63 @@
+{
+  "retry": "重试",
+  "page": {
+    "title": "收件箱",
+    "description": "审批、变更请求、客户消息和报价集中在一处。",
+    "newDiscussion": "新建讨论",
+    "requestApproval": "请求审批",
+    "allPages": "完整列表",
+    "allApprovals": "所有审批",
+    "allChangeRequests": "所有变更请求",
+    "allMessages": "所有消息"
+  },
+  "filter": {
+    "all": "全部",
+    "approval": "审批",
+    "change_request": "变更请求",
+    "message": "消息",
+    "quote": "报价",
+    "type": "类型",
+    "client": "客户",
+    "allClients": "所有客户"
+  },
+  "type": {
+    "approval": "审批",
+    "change_request": "变更请求",
+    "message": "消息",
+    "quote": "报价"
+  },
+  "side": {
+    "you": "等待你处理",
+    "client": "等待客户处理"
+  },
+  "reason": {
+    "needs_estimate": "需要你给出估算",
+    "needs_review": "需要你审核",
+    "changes_requested": "客户要求修改",
+    "ready_to_convert": "已批准，可转为任务",
+    "unread_message": "未读消息",
+    "awaiting_decision": "等待决定",
+    "awaiting_estimate_approval": "等待批准估算",
+    "awaiting_information": "等待补充信息",
+    "awaiting_reply": "等待回复",
+    "quote_sent": "报价已发送"
+  },
+  "list": {
+    "loadFailed": "无法加载收件箱。",
+    "emptyFiltered": "没有符合这些筛选条件的待处理项。",
+    "empty": "暂无待处理事项。请求审批或发起讨论即可联系客户。",
+    "clearFilters": "清除筛选"
+  },
+  "detail": {
+    "label": "所选项目",
+    "back": "返回收件箱",
+    "pick": "选择一项即可在此查看。"
+  },
+  "quote": {
+    "fallbackTitle": "报价详情",
+    "client": "客户",
+    "project": "项目",
+    "status": "状态",
+    "open": "打开报价"
+  }
+}
