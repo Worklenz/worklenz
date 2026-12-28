@@ -15,7 +15,7 @@ import {isLoginRevoked} from "../shared/access-epoch";
 import {ISocketSession} from "../interfaces/socket-session";
 import sessionMiddleware from "../middlewares/session-middleware";
 import {getLoggedInUserIdFromSocket} from "../socket.io/util";
-import {joinStaffRoom} from "../socket.io/staff-room";
+import {isStaffAdmitted, joinStaffRoom} from "../socket.io/staff-room";
 import {startCronJobs} from "../cron_jobs";
 import {startDomainRecheckJob} from "../cron_jobs/domain-recheck-job";
 import { startAddonJobs } from "../addons/load-addons";
@@ -118,17 +118,19 @@ io.engine.on("initial_headers", (headers: IncomingHttpHeaders) => {
 });
 
 io.on("connection", (socket: Socket) => {
-  // Bind users.socket_id from the authenticated session immediately so
+  // Bind users.socket_id from the authenticated session on connect so
   // real-time broadcasts (and REST→room fan-out) work even if the client
   // misses re-emitting LOGIN after a silent reconnect.
   const userId = getLoggedInUserIdFromSocket(socket);
   if (userId) {
-    void joinStaffRoom(socket, userId).catch(error => {
+    void joinStaffRoom(socket, userId).then(() => {
+      // Only after the check: a refused socket must not replace the address of the user's live one.
+      if (isStaffAdmitted(socket)) return on_login(io, socket, userId);
+    }).catch(error => {
       console.error("[SOCKET.IO] session check failed", error);
       // Close the connection itself, so the app reconnects by itself and is checked again.
       socket.conn.close();
     });
-    void on_login(io, socket, userId);
   }
   const clientAuth = (socket.data as { clientAuth?: ClientHandshakeIdentity }).clientAuth;
   if (clientAuth) {

@@ -4,6 +4,14 @@ import db from "../config/db";
 import { ISocketSession } from "../interfaces/socket-session";
 import { isLoginRevoked } from "../shared/access-epoch";
 
+interface IStaffSocketData {
+  isStaffAdmitted?: boolean;
+}
+
+/** True once the socket passed the check in `joinStaffRoom`. Only then may it become the user's `socket_id`. */
+export const isStaffAdmitted = (socket: Socket): boolean =>
+  socket.connected && (socket.data as IStaffSocketData).isStaffAdmitted === true;
+
 async function isSessionLive(socket: Socket, userId: string): Promise<boolean> {
   const request = socket.request as ISocketSession & { sessionID?: string };
   if (await isLoginRevoked({ id: userId, access_epoch: request.session?.passport?.user?.access_epoch })) return false;
@@ -18,7 +26,10 @@ async function isSessionLive(socket: Socket, userId: string): Promise<boolean> {
 export async function joinStaffRoom(socket: Socket, userId: string): Promise<boolean> {
   const room = `user:${userId}`;
   await socket.join(room);
-  if (await isSessionLive(socket, userId)) return true;
+  if (await isSessionLive(socket, userId)) {
+    (socket.data as IStaffSocketData).isStaffAdmitted = true;
+    return true;
+  }
   await socket.leave(room);
   socket.disconnect(true);
   return false;

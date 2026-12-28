@@ -7,13 +7,20 @@ import { log_error } from "../shared/utils";
 /**
  * Weekly re-check of DNS-verified domains. A domain whose challenge record has disappeared (record
  * removed, domain transferred or lapsed) goes back to PENDING so it stops offering the organization
- * to new signups. A failed lookup (resolver timeout or error) changes nothing.
+ * to new signups. A failed lookup (resolver timeout or error) changes nothing until the record has gone
+ * unconfirmed for MAX_UNCONFIRMED; after that the domain is no longer trusted either.
  *
  * Advisory-locked so only one server instance sweeps per tick.
  */
 const TIME = process.env.DOMAIN_RECHECK_INTERVAL || "30 4 * * 0";
 const ADVISORY_LOCK_ID = 900317;
 const BATCH_SIZE = 200;
+const MAX_UNCONFIRMED = "30 days";
+
+const DEMOTE = `UPDATE organization_domains
+   SET status = 'PENDING', last_checked_at = CURRENT_TIMESTAMP, verified_at = NULL,
+       check_expires_at = CURRENT_TIMESTAMP + INTERVAL '7 days', updated_at = CURRENT_TIMESTAMP
+   WHERE id = $1`;
 
 /** Re-checks a batch of verified DNS domains; returns how many were demoted, or null if skipped. */
 export async function runDomainRecheck(
@@ -44,19 +51,19 @@ export async function runDomainRecheck(
       try {
         stillThere = await checkChallenge(row.domain, row.verification_token);
       } catch (error) {
-        log_error(error); // lookup failed: keep the domain as it is and try again next sweep
+        log_error(error); // lookup failed: try again next sweep, unless it has been failing for too long
+        const expired = await db.query(
+          `${DEMOTE} AND status = 'VERIFIED'
+             AND COALESCE(last_checked_at, verified_at) < CURRENT_TIMESTAMP - INTERVAL '${MAX_UNCONFIRMED}';`,
+          [row.id],
+        );
+        demoted += expired.rowCount ?? 0;
         continue;
       }
       if (stillThere) {
         await db.query("UPDATE organization_domains SET last_checked_at = CURRENT_TIMESTAMP WHERE id = $1;", [row.id]);
       } else {
-        await db.query(
-          `UPDATE organization_domains
-           SET status = 'PENDING', last_checked_at = CURRENT_TIMESTAMP, verified_at = NULL,
-               check_expires_at = CURRENT_TIMESTAMP + INTERVAL '7 days', updated_at = CURRENT_TIMESTAMP
-           WHERE id = $1;`,
-          [row.id],
-        );
+        await db.query(`${DEMOTE};`, [row.id]);
         demoted += 1;
       }
     }

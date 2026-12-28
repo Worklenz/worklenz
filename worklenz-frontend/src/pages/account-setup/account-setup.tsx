@@ -140,9 +140,12 @@ const AccountSetup: React.FC = () => {
 
   useEffect(() => {
     trackMixpanelEvent(evt_account_setup_visit);
+    // Once the page is left, for example after joining a team, a late answer holds an outdated session.
+    let isCancelled = false;
     const verifyAuthStatus = async () => {
       try {
         const response = (await dispatch(verifyAuthentication()).unwrap()) as IAuthorizeResponse;
+        if (isCancelled) return;
         if (response?.authenticated) {
           setSession(response.user);
           dispatch(setUser(response.user));
@@ -156,6 +159,9 @@ const AccountSetup: React.FC = () => {
     };
 
     void verifyAuthStatus();
+    return () => {
+      isCancelled = true;
+    };
   }, [dispatch, navigate, trackMixpanelEvent]);
 
   const completeAccountSetup = async (skip = false) => {

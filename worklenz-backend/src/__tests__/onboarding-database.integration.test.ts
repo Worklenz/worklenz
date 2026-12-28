@@ -165,10 +165,14 @@ integration("onboarding rules in the database", () => {
         await client.query("COMMIT");
         await client.query("BEGIN");
         await client.query("UPDATE users SET google_id = $2 WHERE id = $1", [user.id, randomUUID()]);
-        let settled = false;
-        const pending = approve().finally(() => { settled = true; });
-        await new Promise(resolve => setTimeout(resolve, 200));
-        expect(settled).toBe(false);
+        const { pid } = (await other.query("SELECT pg_backend_pid() AS pid")).rows[0];
+        const pending = approve();
+        // Ask Postgres itself: a fixed delay would also pass if the insert had simply not started yet.
+        const deadline = Date.now() + 3000;
+        while (!(await one("SELECT cardinality(pg_blocking_pids($1)) > 0 AS blocked", [pid])).blocked) {
+          if (Date.now() > deadline) throw new Error("the authorization never waited for the reset");
+          await new Promise(resolve => setTimeout(resolve, 20));
+        }
         await client.query("COMMIT");
         expect(await pending).toBeNull();
         expect(await codes(user.id)).toBe(0);

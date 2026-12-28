@@ -50,13 +50,19 @@ describe("runDomainRecheck", () => {
     expect(mockLockClient.release).toHaveBeenCalledWith(false);
   });
 
-  it("keeps a domain verified when the lookup itself fails", async () => {
+  it.each([
+    ["keeps a domain verified when the lookup itself fails", 0],
+    ["demotes a domain whose lookups have failed for too long", 1],
+  ])("%s", async (_name, expired) => {
     lock(true);
     mockLockClient.query.mockResolvedValue({ rows: [] }); // unlock
-    query.mockResolvedValueOnce({ rows: [{ id: "d1", domain: "slow.com", verification_token: "t1" }] });
+    query.mockResolvedValueOnce({ rows: [{ id: "d1", domain: "slow.com", verification_token: "t1" }] })
+      .mockResolvedValueOnce({ rows: [], rowCount: expired });
     const check = jest.fn().mockRejectedValue(Object.assign(new Error("timeout"), { code: "ETIMEOUT" }));
 
-    expect(await runDomainRecheck(check)).toBe(0);
-    expect(query).toHaveBeenCalledTimes(1); // only the select: nothing was updated
+    expect(await runDomainRecheck(check)).toBe(expired);
+    expect(query).toHaveBeenCalledTimes(2);
+    expect(query.mock.calls[1][0]).toContain("COALESCE(last_checked_at, verified_at) < CURRENT_TIMESTAMP - INTERVAL '30 days'");
+    expect(query.mock.calls[1][1]).toEqual(["d1"]);
   });
 });
