@@ -10,11 +10,11 @@ import {
   sanitizeDisplayName,
 } from "../../shared/project-file-rules";
 import {
-  createPresignedUploadUrl,
+  createPendingUploadUrl,
   createPresignedUrlWithClient,
   deleteObject,
   getKey,
-  getObjectSize,
+  finishDirectUpload,
   getProjectFileStorageKey,
   objectExists,
 } from "../../shared/storage";
@@ -217,7 +217,7 @@ export async function presignPortalFile(input: {
 
   const fileId = randomUUID();
   const storageKey = getProjectFileStorageKey(teamId, projectId, fileId, extension);
-  const uploadUrl = await createPresignedUploadUrl(storageKey);
+  const uploadUrl = await createPendingUploadUrl(storageKey);
   if (!uploadUrl) throw new PortalError(500, "Failed to generate upload URL. Please try again.", "PRESIGN_FAILED");
 
   await withTransaction(async tx => {
@@ -304,7 +304,7 @@ export async function confirmPortalFile(input: {
   }
 
   const storageKey = getProjectFileStorageKey(record.team_id, record.project_id, record.id, record.type);
-  const actualSize = await getObjectSize(storageKey);
+  const actualSize = await finishDirectUpload(storageKey, MAX_PRESIGN_FILE_SIZE_BYTES);
   if (actualSize === null) {
     throw new PortalError(422, "File not found in storage. The upload may have failed. Please try again.", "UPLOAD_MISSING");
   }
@@ -468,7 +468,7 @@ export async function presignFileVersion(input: {
 
   const versionId = randomUUID();
   const storageKey = getProjectFileStorageKey(teamId, row.project_id, versionId, extension);
-  const uploadUrl = await createPresignedUploadUrl(storageKey);
+  const uploadUrl = await createPendingUploadUrl(storageKey);
   if (!uploadUrl) throw new PortalError(500, "Failed to generate upload URL. Please try again.", "PRESIGN_FAILED");
 
   // The next version number. The unique (file_id, version_no) constraint guards against two uploads racing.
@@ -518,7 +518,7 @@ export async function confirmFileVersion(input: {
     throw new PortalError(410, "Upload session expired. Please try again.", "UPLOAD_EXPIRED");
   }
 
-  const actualSize = await getObjectSize(record.storage_key);
+  const actualSize = await finishDirectUpload(record.storage_key, MAX_PRESIGN_FILE_SIZE_BYTES);
   if (actualSize === null) {
     throw new PortalError(422, "File not found in storage. The upload may have failed. Please try again.", "UPLOAD_MISSING");
   }

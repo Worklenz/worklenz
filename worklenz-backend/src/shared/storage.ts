@@ -853,6 +853,48 @@ export async function createPresignedUploadUrl(
 }
 
 /**
+ * Where a direct upload of `key` lands first. An upload link works for 15 minutes and can be used again, so it
+ * must not write to the file people open. Next to the final file, so the same bucket policy keeps it private.
+ */
+export const getPendingUploadKey = (key: string): string => `${key}.upload`;
+
+/** Like `createPresignedUploadUrl`, for a file that `finishDirectUpload` moves to `key` when it is confirmed. */
+export const createPendingUploadUrl = (key: string): Promise<string | null> =>
+  createPresignedUploadUrl(getPendingUploadKey(key));
+
+/**
+ * Moves a confirmed upload to its final key and returns its real size, or null when nothing was uploaded. A
+ * file that is already at the final key is never replaced: it was confirmed before, or its link was made by an
+ * older version that uploaded there directly. An upload over `maxBytes` is removed and only its size returned.
+ */
+export async function finishDirectUpload(key: string, maxBytes: number): Promise<number | null> {
+  const pendingKey = getPendingUploadKey(key);
+  const existingSize = await getObjectSize(key);
+  if (existingSize !== null) {
+    void deleteObject(pendingKey);
+    return existingSize;
+  }
+
+  const pendingSize = await getObjectSize(pendingKey);
+  if (pendingSize === null) return null;
+  if (pendingSize > maxBytes) {
+    void deleteObject(pendingKey);
+    return pendingSize;
+  }
+
+  // Throws instead of answering "nothing was uploaded", so the browser can confirm again.
+  if (!(await copyObject(pendingKey, key))) throw new Error(`Could not move the uploaded file to ${key}`);
+  void deleteObject(pendingKey);
+  // Read again: the link could have replaced the upload while it was copied.
+  return getObjectSize(key);
+}
+
+/** Removes an upload that was never confirmed, wherever its link wrote it. */
+export async function deleteUnconfirmedUpload(key: string): Promise<void> {
+  await Promise.all([deleteObject(getPendingUploadKey(key)), deleteObject(key)]);
+}
+
+/**
  * Verify that an object actually exists in storage after a direct upload.
  * Used by the confirm endpoint to prevent phantom DB records.
  */

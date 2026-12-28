@@ -3,7 +3,7 @@ import { PoolClient } from "pg";
 
 import db from "../config/db";
 import { log_error } from "../shared/utils";
-import { deleteObject, getProjectFileStorageKey } from "../shared/storage";
+import { deleteUnconfirmedUpload, getProjectFileStorageKey } from "../shared/storage";
 
 // Run every 15 minutes by default. Overridable for testing.
 const TIME = process.env.PROJECT_FILES_CLEANUP_INTERVAL || "*/15 * * * *";
@@ -51,7 +51,7 @@ async function cleanupStalePendingVersions(client: PoolClient): Promise<void> {
     );
     if (!stale.rowCount) return;
 
-    for (const row of stale.rows) void deleteObject(row.storage_key);
+    for (const row of stale.rows) void deleteUnconfirmedUpload(row.storage_key);
     await client.query("DELETE FROM project_file_versions WHERE id = ANY($1::uuid[]);", [
       stale.rows.map((row) => row.id),
     ]);
@@ -109,14 +109,14 @@ async function onCleanupTick(): Promise<void> {
       for (const row of staleResult.rows) {
         ids.push(row.id);
         // The object may or may not exist (the browser may have uploaded but
-        // never confirmed). deleteObject is a no-op/log on a missing key.
+        // never confirmed). Deleting is a no-op/log on a missing key.
         const storageKey = getProjectFileStorageKey(
           row.team_id,
           row.project_id,
           row.id,
           row.type,
         );
-        void deleteObject(storageKey);
+        void deleteUnconfirmedUpload(storageKey);
       }
 
       await lockClient.query("DELETE FROM project_files WHERE id = ANY($1::uuid[]);", [ids]);

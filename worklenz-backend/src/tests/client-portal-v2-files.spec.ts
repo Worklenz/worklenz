@@ -7,11 +7,11 @@ jest.mock("../config/db", () => ({
   default: { query: (...args: unknown[]) => mockQuery(...args), pool: { connect: () => mockPoolConnect() } },
 }));
 jest.mock("../shared/storage", () => ({
-  createPresignedUploadUrl: jest.fn(async () => "https://storage.test/put"),
+  createPendingUploadUrl: jest.fn(async () => "https://storage.test/put"),
   createPresignedUrlWithClient: jest.fn(),
   deleteObject: jest.fn(),
   getKey: jest.fn(),
-  getObjectSize: jest.fn(async () => 1024),
+  finishDirectUpload: jest.fn(async () => 1024),
   getProjectFileStorageKey: (team: string, project: string, file: string, ext: string) => `${team}/${project}/${file}.${ext}`,
   objectExists: jest.fn(),
 }));

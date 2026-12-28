@@ -11,7 +11,7 @@ jest.mock("../services/client-portal-v2/notify.service", () => ({
   notifyStaff: jest.fn(),
 }));
 
-jest.mock("../shared/storage", () => ({ ...jest.requireActual("../shared/storage"), getObjectSize: jest.fn(async () => 10) }));
+jest.mock("../shared/storage", () => ({ ...jest.requireActual("../shared/storage"), finishDirectUpload: jest.fn(async () => 10) }));
 
 import pool from "../config/db";
 

@@ -8,11 +8,11 @@ import { ServerResponse } from "../models/server-response";
 import HandleExceptions from "../decorators/handle-exceptions";
 import WorklenzControllerBase from "./worklenz-controller-base";
 import {
-  createPresignedUploadUrl,
+  createPendingUploadUrl,
   createPresignedUrlWithClient,
   deleteObject,
   getKey,
-  getObjectSize,
+  finishDirectUpload,
   getProjectFileStorageKey,
   objectExists,
   uploadBuffer,
@@ -479,7 +479,7 @@ export default class ProjectFilesController extends WorklenzControllerBase {
     const cleanFileName = sanitizeDisplayName(filename, extension);
     const storageKey = getProjectFileStorageKey(teamId, projectId, fileId, extension);
 
-    const uploadUrl = await createPresignedUploadUrl(storageKey);
+    const uploadUrl = await createPendingUploadUrl(storageKey);
 
     if (!uploadUrl) {
       return res
@@ -577,7 +577,7 @@ export default class ProjectFilesController extends WorklenzControllerBase {
       record.type,
     );
 
-    const actualSize = await getObjectSize(storageKey);
+    const actualSize = await finishDirectUpload(storageKey, MAX_PRESIGN_FILE_SIZE_BYTES);
 
     if (actualSize === null) {
       return res
