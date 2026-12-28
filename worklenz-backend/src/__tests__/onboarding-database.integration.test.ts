@@ -8,6 +8,7 @@ jest.mock("bcrypt", () => ({ __esModule: true, default: { compareSync: (plain: s
 jest.mock("../services/audit-log.service", () => ({ logAuditEvent: jest.fn(), resolveOrganizationIdForUserId: jest.fn(async () => null) }));
 
 import localLogin from "../passport/passport-strategies/passport-local-login";
+import { USER_SESSIONS_REVOKED_CHANNEL } from "../pg_notify_listeners/db-user-sessions-revoked";
 import { isLoginRevoked } from "../shared/access-epoch";
 
 // Needs a disposable database with every migration applied. Each test is rolled back.
@@ -133,6 +134,38 @@ integration("onboarding rules in the database", () => {
       await client.query("UPDATE users SET email_verified_at = NOW() WHERE id = $1", [user.id]);
       expect(await isLoginRevoked(session)).toBe(false);
     });
+  });
+
+  // Commits, unlike the other tests: a notification is only delivered on commit.
+  it("tells every server to close open sockets exactly when access is revoked", async () => {
+    const listener = new Client({ connectionString: url });
+    await listener.connect();
+    try {
+      const heard: (string | undefined)[] = [];
+      listener.on("notification", ({ payload }) => heard.push(payload));
+      await listener.query(`LISTEN ${USER_SESSIONS_REVOKED_CHANNEL}`);
+      const add = (extra = {}) => register(`${randomUUID()}@acme.test`, extra);
+      const linked = await add({ email_verification: "true" });
+      const reset = await add({ email_verification: "true" });
+      const confirmed = await add({ email_verification: "true" });
+      const exempt = await add();
+      const rolledBack = await add({ email_verification: "true" });
+      await client.query("UPDATE users SET google_id = $2 WHERE id = $1", [linked.id, randomUUID()]);
+      await client.query("UPDATE users SET password = 'new', email_verified_at = NOW() WHERE id = $1", [reset.id]);
+      await client.query("UPDATE users SET email_verified_at = NOW() WHERE id = $1", [confirmed.id]);
+      await client.query("UPDATE users SET google_id = $2 WHERE id = $1", [exempt.id, randomUUID()]);
+      await client.query("COMMIT");
+      await client.query("BEGIN");
+      await client.query("UPDATE users SET google_id = $2 WHERE id = $1", [rolledBack.id, randomUUID()]);
+      await client.query("ROLLBACK");
+
+      // Sent last, so once it arrives everything before it has too.
+      await client.query("SELECT pg_notify($1, 'end')", [USER_SESSIONS_REVOKED_CHANNEL]);
+      while (!heard.includes("end")) await new Promise(resolve => setTimeout(resolve, 20));
+      expect(heard).toEqual([linked.id, reset.id, "end"]);
+    } finally {
+      await listener.end();
+    }
   });
 
   it("treats a changed address as unproven unless the same update verifies it", async () => {

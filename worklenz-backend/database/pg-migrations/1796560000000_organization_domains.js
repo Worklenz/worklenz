@@ -85,6 +85,9 @@ exports.up = (pgm) => {
             WHERE sess::jsonb @> jsonb_build_object(
                     'passport', jsonb_build_object('user', jsonb_build_object('id', NEW.id::text)))
                OR sess::jsonb #>> '{passport,user}' = NEW.id::text;
+            -- Open sockets outlive their session, so every server closes its own (see
+            -- db-user-sessions-revoked.ts). Delivered on commit: never lost, never sent for a rollback.
+            PERFORM pg_notify('user_sessions_revoked', NEW.id::text);
         END IF;
 
         RETURN NEW;
