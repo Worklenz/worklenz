@@ -19,6 +19,7 @@ jest.mock("../services/client-portal-v2/notify.service", () => ({
 
 import db from "../config/db";
 import { toggleClientMessageReaction } from "../services/client-portal-v2/client-write.service";
+import { systemDiscussionScope } from "../services/client-portal-v2/discussion-access";
 import { toggleStaffMessageReaction, getThread } from "../services/client-portal-v2/discussions.service";
 import type { ClientSubject } from "../services/client-portal-v2/subject";
 import { createQueryResult } from "./utils/db-mock";
@@ -212,7 +213,12 @@ describe("toggleStaffMessageReaction", () => {
     mockTxQuery.mockResolvedValueOnce(createQueryResult([{ reactions: updated }]));
     mockTxQuery.mockResolvedValueOnce(createQueryResult([])); // COMMIT
 
-    const result = await toggleStaffMessageReaction(teamId, userId, "Staff Member", messageId, "🎉");
+    const result = await toggleStaffMessageReaction(
+      systemDiscussionScope(teamId, userId),
+      "Staff Member",
+      messageId,
+      "🎉"
+    );
     expect(result).toEqual(updated);
 
     const insertCall = mockTxQuery.mock.calls.find(([sql]) =>

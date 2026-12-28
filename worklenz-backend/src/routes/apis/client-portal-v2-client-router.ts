@@ -75,6 +75,8 @@ router.post(
 );
 
 router.get("/threads", handle(ClientPortalV2Controller.threads));
+// Registered before /threads/:threadId so "mention-options" is not read as a threadId.
+router.get("/threads/mention-options", handle(ClientPortalV2Controller.generalMentionOptions));
 router.post("/threads/comments", requireClientCapability("comment"), handle(ClientPortalV2Controller.comment));
 router.patch("/threads/messages/:messageId", requireClientCapability("comment"), handle(ClientPortalV2Controller.editMessage));
 router.delete("/threads/messages/:messageId", requireClientCapability("comment"), handle(ClientPortalV2Controller.deleteMessage));

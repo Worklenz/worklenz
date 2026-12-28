@@ -39,7 +39,11 @@
     "sent": "Réponse envoyée.",
     "sentNotified": "Réponse envoyée. {{names}} notifié.",
     "tooLong": "Un message peut contenir au maximum {{max}} caractères.",
-    "underline": "Souligné"
+    "underline": "Souligné",
+    "audienceClientGeneralMany": "Toute personne ayant accès au portail chez ce client peut lire ceci.",
+    "audienceMentionedGeneral": "Toute personne ayant accès au portail chez ce client peut lire ceci. Seul(s) {{names}} sera/seront notifié(s).",
+    "audienceNoneGeneral": "Visible par votre équipe. Aucun utilisateur actif du portail chez ce client.",
+    "generalNoAttachments": "Les fichiers ne peuvent être joints qu’aux discussions de projet."
   },
   "list": {
     "all": "Tous",
@@ -59,7 +63,8 @@
       "change_request": "Demande de changement",
       "file": "Fichier",
       "project": "Projet",
-      "task": "Tâche"
+      "task": "Tâche",
+      "client": "Conversation générale"
     },
     "typeFilter": "Filtrer par type",
     "unread": "Non lu",
@@ -86,7 +91,21 @@
     "startedNotified": "Discussion lancée. {{names}} notifié(s).",
     "task": "Tâche : {{label}}",
     "thisProject": "Ce projet",
-    "title": "Nouvelle discussion visible par le client"
+    "title": "Nouvelle discussion visible par le client",
+    "generalAudience": "Toute personne ayant accès au portail chez ce client peut lire ceci.",
+    "generalAudienceNames": "Toute personne ayant accès au portail chez ce client peut lire ceci ({{names}}).",
+    "generalConversation": "Conversation générale",
+    "generalNoAttachments": "Les fichiers ne peuvent être joints qu’aux discussions de projet.",
+    "noClientUsersGeneral": "Aucun utilisateur actif du portail chez ce client.",
+    "noTargets": "Vous n’avez aucun client ni projet de portail avec lequel démarrer une discussion.",
+    "noTargetsShort": "Aucun client ou projet correspondant.",
+    "notifyHintGeneral": "Toute personne ayant accès au portail chez ce client peut lire ceci. Seules les personnes choisies ici sont notifiées.",
+    "notifyPlaceholderGeneral": "Tous ceux ayant accès au portail",
+    "startedGeneral": "Discussion démarrée. Tous les utilisateurs ayant accès au portail chez ce client sont notifiés.",
+    "targetPlaceholder": "Choisir la conversation générale ou un projet…",
+    "recipientsLoadFailed": "Impossible de charger les personnes pouvant être notifiées. Réessayez avant l'envoi, afin que seules les personnes choisies soient notifiées.",
+    "targetsLoadFailed": "Impossible de charger les clients et projets disponibles.",
+    "where": "Projet"
   },
   "page": {
     "description": "Conversations des clients attachées au projet, à la tâche, au fichier ou à l'approbation dont il s'agit. Les commentaires internes vivent à côté d’eux et ne sont jamais envoyés au portail.",
@@ -107,7 +126,7 @@
     "internalTag": "Interne",
     "loadFailed": "Impossible de charger cette discussion",
     "messagesLabel": "Messages",
-    "notFound": "Discussion introuvable",
+    "notFound": "Discussion indisponible",
     "onlyTeamSees": "seule votre équipe voit ça",
     "pick": "Sélectionnez une discussion ou démarrez-en une nouvelle.",
     "addReaction": "Ajouter une réaction",
@@ -115,7 +134,9 @@
     "reactedTooltip": "Cliquez pour supprimer votre réaction",
     "notReactedTooltip": "Cliquez pour réagir avec {{emoji}}",
     "reactFailed": "Impossible de mettre à jour la réaction.",
-    "team": "Équipe"
+    "team": "Équipe",
+    "generalLabel": "Conversation générale",
+    "notFoundDescription": "Cette discussion n’existe pas ou vous n’y avez plus accès."
   },
   "retry": "Réessayer",
   "rowsPerPage": "Lignes par page :"

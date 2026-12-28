@@ -33,6 +33,8 @@ import {
   useGetOrganizationMessagesQuery,
   useGetClientProjectsQuery,
 } from '../../../../../api/client-portal/client-portal-api';
+import { useGetDiscussionTargetsQuery } from '@/api/client-portal/portal-workflow-api';
+import type { Thread } from '@/types/client-portal/v2';
 import '@/styles/chat-thread.css';
 import { PortalLoader } from '@/components/client-portal/v2';
 import { decodeHtmlEntities } from '@/utils/html-entities';
@@ -44,13 +46,15 @@ type ChatBoxProps = {
   onBack?: () => void;
   /** Optional secondary line under the name in the header (e.g. "4 active projects"). */
   subtitle?: string;
+  /** When provided (e.g. Home > Inbox), handles the new discussion in place. */
+  onDiscussionCreated?: (thread: Thread) => void;
 };
 
 /**
  * A client's old chat, for reading only. Clients lost their Chats page in Client Portal v2, so nothing
- * written here would reach them. Owners and admins are sent to Discussions instead.
+ * written here would reach them. Anyone allowed to message this client is sent to Discussions instead.
  */
-const ChatBox = ({ openedChat, onBack, subtitle }: ChatBoxProps) => {
+const ChatBox = ({ openedChat, onBack, subtitle, onDiscussionCreated }: ChatBoxProps) => {
   const [isMessaging, setIsMessaging] = useState(false);
   const chatEndRef = useRef<HTMLDivElement | null>(null);
 
@@ -62,7 +66,7 @@ const ChatBox = ({ openedChat, onBack, subtitle }: ChatBoxProps) => {
   const { socket } = useSocket();
   const authService = useAuthService();
   const currentSession = useMemo(() => authService.getCurrentSession(), [authService]);
-  const canMessageClient = authService.isOwnerOrAdmin();
+  const isOwnerOrAdmin = authService.isOwnerOrAdmin();
   const currentUser = useAppSelector(state => (state as any).userReducer);
 
   const border = themeWiseColor('#f0f0f0', '#303030', themeMode);
@@ -85,6 +89,21 @@ const ChatBox = ({ openedChat, onBack, subtitle }: ChatBoxProps) => {
     }
     return null;
   }, [openedChat.id, openedChat.clientId]);
+
+  const { data: targetsData } = useGetDiscussionTargetsQuery({ client_id: clientId ?? undefined }, {
+    skip: !clientId || isOwnerOrAdmin,
+  });
+
+  const canMessageClient =
+    isOwnerOrAdmin ||
+    Boolean(
+      clientId &&
+        targetsData?.body?.clients?.some(
+          client =>
+            client.id === clientId &&
+            (client.can_message_general || client.projects.length > 0)
+        )
+    );
 
   const [isRefreshing, setIsRefreshing] = useState(false);
   const {
@@ -485,6 +504,7 @@ const ChatBox = ({ openedChat, onBack, subtitle }: ChatBoxProps) => {
         <MessageClientModal
           target={{ organizationId: clientId }}
           onClose={() => setIsMessaging(false)}
+          onCreated={onDiscussionCreated}
         />
       )}
     </Flex>

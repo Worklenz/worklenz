@@ -948,7 +948,7 @@
     "noMessages": "No messages yet",
     "none": "No discussions yet",
     "noneInProject": "No discussions in this project yet",
-    "pageSubtitle": "Conversations from all your projects.",
+    "pageSubtitle": "General and project conversations.",
     "postFailed": "We could not post your comment. Please try again.",
     "posted": "Comment posted. Your team is notified.",
     "project": "Project",
@@ -970,6 +970,7 @@
     "all": "All",
     "allTypes": "All types",
     "type": {
+      "client": "General",
       "project": "Project",
       "task": "Task",
       "file": "File",
@@ -995,7 +996,7 @@
     "teamVisible": "Team visible",
     "clientOnly": "Client users only",
     "clientOnlyTag": "Client users only",
-    "audienceClientOnly": "Only client Members and Admins on this project can see this. Your team cannot.",
+    "audienceClientOnly": "Only client users on this project can see this. Your team cannot.",
     "onlyClientsSee": "your team cannot see this",
     "sent": "Reply sent. Your team is notified.",
     "sentClientOnly": "Message sent. Only client users on this project can see it.",
@@ -1017,7 +1018,13 @@
     "uploadsOff": "Uploads are turned off for this project.",
     "aboutFile": "File: {{name}}",
     "aboutApproval": "Approval: {{name}}",
-    "projectPlaceholder": "Choose a project…"
+    "projectPlaceholder": "Choose a project…",
+    "generalTitle": "General conversation",
+    "generalDescription": "For anything not about one project. Everyone from your company with portal access can read it.",
+    "audienceGeneral": "Visible to your team and everyone from your company with portal access",
+    "audienceGeneralMentioned": "Visible to your team and everyone from your company with portal access. {{names}} will also be notified.",
+    "audienceGeneralClientOnly": "Only people from your company with portal access can see this. Your team cannot.",
+    "sentGeneralClientOnly": "Message sent. Only colleagues from your company can see it."
   },
   "due": {
     "inDays": "Due in {{count}} days",

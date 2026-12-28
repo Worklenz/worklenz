@@ -2,8 +2,11 @@ import db from "../../../config/db";
 import { withTransaction } from "../../../services/client-contacts-service";
 import { parseAccountOwnerId, setAccountOwner } from "../../../services/client-portal-v2/account-owner.service";
 import { getClientBoardRow, listClientBoard, parseBoardQuery } from "../../../services/client-portal-v2/board.service";
+import { assertDiscussionMember, resolveDiscussionScope } from "../../../services/client-portal-v2/discussion-access";
+import { markThreadDone } from "../../../services/client-portal-v2/discussions.service";
+import { badRequest } from "../../../services/client-portal-v2/errors";
 import { getInbox, parseInboxQuery } from "../../../services/client-portal-v2/inbox.service";
-import { bodyOf, ok, portalHandler, staffContext, uuidParam } from "./portal-http";
+import { bodyOf, isUuid, ok, portalHandler, staffContext, uuidParam } from "./portal-http";
 
 /**
  * Clients redesign: the clients board, the unified inbox and each client's account owner.
@@ -27,6 +30,18 @@ export default class PortalBoardController {
   static inbox = portalHandler("Failed to load the inbox", async (req, res) => {
     const { teamId, userId } = staffContext(req);
     ok(res, await getInbox(db, teamId, userId, parseInboxQuery(req.query as Record<string, unknown>)));
+  });
+
+  /** POST /portal/v2/threads/:threadId/done  body: { message_id } - out of the Inbox without a reply. */
+  static markThreadDone = portalHandler("Failed to mark the conversation as done", async (req, res) => {
+    const { teamId, userId } = staffContext(req);
+    const scope = await resolveDiscussionScope(db, teamId, userId);
+    assertDiscussionMember(scope);
+    const threadId = uuidParam(req, "threadId");
+    const messageId = bodyOf(req).message_id;
+    if (!isUuid(messageId)) throw badRequest("Invalid message_id", "INVALID_ID");
+    await markThreadDone(db, { scope, threadId, messageId });
+    ok(res, null);
   });
 
   /** PUT /portal/v2/organizations/:organizationId/account-owner  body: { team_member_id | null } */

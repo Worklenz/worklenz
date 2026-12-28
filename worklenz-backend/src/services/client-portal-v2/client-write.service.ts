@@ -4,10 +4,10 @@ import { createPresignedUrlWithClient, getProjectFileStorageKey } from "../../sh
 import { htmlToPlainText } from "../../shared/utils";
 import { withTransaction } from "../client-contacts-service";
 import { recordAuditEvent, recordAuditEventSafely } from "./audit.service";
-import { activeProjectContacts, ensureThread, lockThreadForPosting, mirrorChangeRequestMessage, THREAD_MAX_ATTACHMENTS, THREAD_MAX_ATTACHMENT_BYTES, ThreadContextRef, ThreadContextType } from "./discussions.service";
+import { activeClientContacts, activeProjectContacts, ensureThread, lockThreadForPosting, mirrorChangeRequestMessage, THREAD_MAX_ATTACHMENTS, THREAD_MAX_ATTACHMENT_BYTES, ThreadContextRef, ThreadContextType } from "./discussions.service";
 import { PortalError, badRequest, conflict, forbidden, notFound } from "./errors";
 import { PresignInput, confirmPortalFile, presignPortalFile, resolveVersionObject } from "./files.service";
-import { notifyClientUsers, notifyStaff } from "./notify.service";
+import { notifyClientUsers, notifyStaff, notifyStaffDiscussion } from "./notify.service";
 import { cleanPortalRichText } from "./rich-text";
 import { nextChangeRequestNo } from "./sequences";
 import { assertSubjectProject, changeRequestVisibleSql, fileClientVisibleSql, getSubjectProjectIds } from "./scope";
@@ -297,9 +297,9 @@ export interface ClientThreadDto {
   id: string;
   /** Short reference to copy and search by, e.g. DS-000123. */
   ref_no: string;
-  project_id: string;
-  project_name: string;
-  /** `ref_id` is the task, file, approval or change request the thread is about; null for the project's General thread. */
+  project_id: string | null;
+  project_name: string | null;
+  /** `ref_id` is the task, file, approval or change request the thread is about; null for General threads. */
   context: { type: ThreadContextType; label: string; ref_id: string | null };
   messages: Array<{
     id: string;
@@ -345,7 +345,12 @@ const threadVisibleSql = (contactParam: string, roleParam: string) => `
 export async function listClientThreads(subject: ClientSubject, projectId?: string): Promise<ClientThreadDto[]> {
   const projectIds = await getSubjectProjectIds(db, subject);
   const scoped = projectId ? projectIds.filter(id => id === projectId) : projectIds;
-  if (scoped.length === 0) return [];
+  // Filtering by project excludes the client-level General thread.
+  if (projectId && scoped.length === 0) return [];
+
+  const scopeFilter = projectId
+    ? `th.project_id = ANY($1::uuid[])`
+    : `(th.project_id = ANY($1::uuid[]) OR (th.context_type = 'client' AND th.project_id IS NULL))`;
 
   const threads = await db.query(
     `SELECT th.id, th.ref_no, th.project_id, p.name AS project_name, th.context_type,
@@ -364,6 +369,7 @@ export async function listClientThreads(subject: ClientSubject, projectId?: stri
                          WHERE r.thread_id = th.id AND r.contact_id = $3::uuid), '-infinity'::timestamptz)
             ) AS unread,
             CASE th.context_type
+              WHEN 'client'   THEN 'General'
               WHEN 'project'  THEN 'General'
               WHEN 'task'     THEN 'Task: ' || COALESCE(NULLIF(cts.client_title, ''), t.name)
               WHEN 'file'     THEN 'File: ' || pf.name
@@ -371,15 +377,18 @@ export async function listClientThreads(subject: ClientSubject, projectId?: stri
               WHEN 'change_request' THEN 'Change request: ' || cr.cr_no
             END AS context_label
        FROM client_portal_threads th
-       JOIN projects p ON p.id = th.project_id
+       LEFT JOIN projects p ON p.id = th.project_id
        LEFT JOIN tasks t ON t.id = th.context_task_id
        LEFT JOIN client_portal_task_settings cts ON cts.task_id = th.context_task_id
        LEFT JOIN project_files pf ON pf.id = th.context_file_id
        LEFT JOIN client_portal_approvals ap ON ap.id = th.context_approval_id
        LEFT JOIN client_portal_change_requests cr ON cr.id = th.context_change_request_id
-      WHERE th.project_id = ANY($1::uuid[]) AND th.client_id = $2 AND (${threadVisibleSql("$3", "$4")})
+      WHERE ${scopeFilter}
+        AND th.client_id = $2
+        AND th.organization_team_id = $5
+        AND (${threadVisibleSql("$3", "$4")})
       ORDER BY th.last_message_at DESC`,
-    [scoped, subject.clientId, subject.contactId, subject.role]
+    [scoped, subject.clientId, subject.contactId, subject.role, subject.teamId]
   );
   if (threads.rows.length === 0) return [];
 
@@ -431,8 +440,8 @@ export async function listClientThreads(subject: ClientSubject, projectId?: stri
   return threads.rows.map(row => ({
     id: row.id,
     ref_no: row.ref_no,
-    project_id: row.project_id,
-    project_name: row.project_name,
+    project_id: row.project_id ?? null,
+    project_name: row.project_name ?? null,
     context: { type: row.context_type, label: row.context_label, ref_id: row.context_ref_id ?? null },
     messages: messages.rows
       .filter(message => message.thread_id === row.id)
@@ -506,6 +515,12 @@ async function loadClientAttachments(
 export async function listClientMentionOptions(subject: ClientSubject, projectId: string): Promise<Array<{ id: string; name: string }>> {
   await assertSubjectProject(db, subject, projectId);
   const people = await activeProjectContacts(db, subject.teamId, subject.clientId, projectId);
+  return people.filter(person => person.id !== subject.contactId);
+}
+
+/** Active portal users of this client, other than the signed-in person: who `@` can suggest in General. */
+export async function listGeneralClientMentionOptions(subject: ClientSubject): Promise<Array<{ id: string; name: string }>> {
+  const people = await activeClientContacts(db, subject.teamId, subject.clientId);
   return people.filter(person => person.id !== subject.contactId);
 }
 
@@ -601,8 +616,25 @@ export async function postClientComment(
 
   const posted = await withTransaction(async tx => {
     let threadId = input.thread_id;
-    let projectId: string;
+    let projectId: string | null = null;
+    let isGeneral = false;
     let contextLabel = "General";
+    let clientName: string | null = null;
+
+    // The client comes before the conversation, the same order staff take them in, so two first messages
+    // sent at once cannot deadlock.
+    const holdGeneralClient = async (): Promise<string> => {
+      if (attachmentIds.length > 0) {
+        throw badRequest("Attachments are not supported in the General conversation", "INVALID_ATTACHMENTS");
+      }
+      const client = await tx.query(
+        `SELECT COALESCE(NULLIF(TRIM(company_name), ''), name) AS name
+           FROM clients WHERE id = $1 AND team_id = $2 AND deleted_at IS NULL FOR NO KEY UPDATE`,
+        [subject.clientId, subject.teamId]
+      );
+      if (client.rows.length === 0) throw notFound("Discussion");
+      return client.rows[0].name;
+    };
 
     if (threadId) {
       const thread = await tx.query(
@@ -611,7 +643,19 @@ export async function postClientComment(
         [threadId, subject.clientId, subject.teamId]
       );
       if (thread.rows.length === 0) throw notFound("Discussion");
-      projectId = thread.rows[0].project_id;
+      isGeneral = thread.rows[0].context_type === "client";
+      if (isGeneral) clientName = await holdGeneralClient();
+      projectId = isGeneral ? null : (thread.rows[0].project_id as string);
+    } else if (input.context?.type === "client") {
+      isGeneral = true;
+      clientName = await holdGeneralClient();
+      threadId = await ensureThread(tx, {
+        teamId: subject.teamId,
+        projectId: null,
+        clientId: subject.clientId,
+        context: { type: "client", ref_id: null },
+        contactId: subject.contactId,
+      });
     } else {
       if (!input.project_id || !input.context) throw badRequest("Choose what you are commenting on", "MISSING_FIELDS");
       projectId = input.project_id;
@@ -625,12 +669,13 @@ export async function postClientComment(
       });
     }
 
-    await assertSubjectProject(tx, subject, projectId);
+    if (!isGeneral) await assertSubjectProject(tx, subject, projectId as string);
 
     // The thread's linked item must still be visible to this client.
     const visible = await tx.query(
       `SELECT (${threadVisibleSql("$2", "$3")}) AS visible,
               CASE th.context_type
+                WHEN 'client'   THEN 'General'
                 WHEN 'project'  THEN 'General'
                 WHEN 'task'     THEN 'Task: ' || COALESCE(NULLIF(cts.client_title, ''), t.name)
                 WHEN 'file'     THEN 'File: ' || pf.name
@@ -649,11 +694,18 @@ export async function postClientComment(
     if (visible.rows[0]?.visible !== true) throw notFound("Discussion");
     contextLabel = visible.rows[0].label;
 
-    const files = await loadClientAttachments(tx, subject, projectId, attachmentIds);
+    const files = isGeneral ? [] : await loadClientAttachments(tx, subject, projectId as string, attachmentIds);
     const mentioned =
-      mentionIds.length > 0 ? await activeProjectContacts(tx, subject.teamId, subject.clientId, projectId, mentionIds) : [];
+      mentionIds.length > 0
+        ? isGeneral
+          ? await activeClientContacts(tx, subject.teamId, subject.clientId, mentionIds)
+          : await activeProjectContacts(tx, subject.teamId, subject.clientId, projectId as string, mentionIds)
+        : [];
     if (mentioned.length !== mentionIds.length) {
-      throw badRequest("You can only mention active users on this project", "INVALID_MENTION");
+      throw badRequest(
+        isGeneral ? "You can only mention active users in your organization" : "You can only mention active users on this project",
+        "INVALID_MENTION"
+      );
     }
 
     await lockThreadForPosting(tx, threadId);
@@ -672,7 +724,13 @@ export async function postClientComment(
       );
     }
 
-    const project = await getProjectRef(tx, subject.teamId, projectId);
+    let projectName: string | null = null;
+    if (!isGeneral) {
+      const project = await getProjectRef(tx, subject.teamId, projectId as string);
+      clientName = project.clientName;
+      projectName = project.name;
+    }
+
     // The audit log is the team's: a message the team may not read leaves no entry there.
     if (visibility === "client") {
       await recordAuditEvent(tx, {
@@ -680,19 +738,20 @@ export async function postClientComment(
         event: "Client comment created",
         actor: clientActor(subject),
         clientId: subject.clientId,
-        clientName: project.clientName,
+        clientName,
         projectId,
         targetType: "thread",
         targetId: threadId,
         // The label names where the comment was made; the comment itself is never stored in the log.
-        targetLabel: contextLabel === "General" ? `${project.name} · General` : contextLabel,
+        targetLabel: isGeneral ? "General" : contextLabel === "General" ? `${projectName} · General` : contextLabel,
       });
     }
-    return { threadId: threadId as string, contextLabel, projectId, projectName: project.name, mentioned };
+    return { threadId: threadId as string, isGeneral, contextLabel, projectId, projectName, clientName, mentioned };
   });
 
   const preview = htmlToPlainText(text) || `Sent ${attachmentIds.length} attachment${attachmentIds.length === 1 ? "" : "s"}`;
   const preview140 = preview.length > 140 ? `${preview.slice(0, 137)}...` : preview;
+  const whereLabel = posted.isGeneral ? "General" : (posted.projectName ?? "the project");
   const mentionedOthers = posted.mentioned.filter(person => person.id !== subject.contactId);
   if (mentionedOthers.length > 0) {
     void notifyClientUsers({
@@ -700,7 +759,7 @@ export async function postClientComment(
       clientId: subject.clientId,
       projectId: posted.projectId,
       type: "discussion",
-      title: `${subject.name} mentioned you in ${posted.projectName}`,
+      title: `${subject.name} mentioned you in ${whereLabel}`,
       message: preview140,
       referenceId: posted.threadId,
       emailEvent: "comment_or_reply",
@@ -709,14 +768,14 @@ export async function postClientComment(
     });
   }
 
-  // A message the team may not read never reaches the team, and tells the rest of the project instead.
+  // A message the team may not read never reaches the team, and tells the rest of the audience instead.
   if (visibility === "client_only") {
     void notifyClientUsers({
       teamId: subject.teamId,
       clientId: subject.clientId,
       projectId: posted.projectId,
       type: "discussion",
-      title: `${subject.name} sent a message in ${posted.projectName}`,
+      title: `${subject.name} sent a message in ${whereLabel}`,
       message: preview140,
       referenceId: posted.threadId,
       emailEvent: "comment_or_reply",
@@ -725,13 +784,15 @@ export async function postClientComment(
     return { thread_id: posted.threadId };
   }
 
-  void notifyStaff({
+  void notifyStaffDiscussion({
     teamId: subject.teamId,
-    kind: "Comment",
-    title: `${subject.name} commented on ${posted.contextLabel === "General" ? "the project" : posted.contextLabel}`,
+    threadId: posted.threadId,
+    title: posted.isGeneral
+      ? `${subject.name} commented in General`
+      : `${subject.name} commented on ${posted.contextLabel === "General" ? "the project" : posted.contextLabel}`,
     body: preview140,
-    url: `/worklenz/client-portal/discussions/${posted.threadId}`,
     projectId: posted.projectId,
+    clientId: subject.clientId,
     emailEvent: "client_comment",
   });
 
@@ -745,7 +806,7 @@ export async function postClientComment(
 async function loadOwnClientMessage(tx: Queryable, subject: ClientSubject, messageId: string) {
   if (!UUID_PATTERN.test(messageId)) throw notFound("Message");
   const found = await tx.query(
-    `SELECT m.id, m.thread_id, m.author_contact_id, m.deleted_at, th.project_id, th.context_change_request_id,
+    `SELECT m.id, m.thread_id, m.author_contact_id, m.deleted_at, th.project_id, th.context_type, th.context_change_request_id,
             (SELECT COUNT(*) FROM client_portal_thread_message_attachments a WHERE a.message_id = m.id)::int AS attachment_count
        FROM client_portal_thread_messages m
        JOIN client_portal_threads th ON th.id = m.thread_id
@@ -758,12 +819,14 @@ async function loadOwnClientMessage(tx: Queryable, subject: ClientSubject, messa
   );
   const row = found.rows[0];
   if (!row || row.deleted_at) throw notFound("Message");
-  await assertSubjectProject(tx, subject, row.project_id);
+  if (row.context_type !== "client") {
+    await assertSubjectProject(tx, subject, row.project_id);
+  }
   if (row.author_contact_id !== subject.contactId) throw forbidden("You can only change your own messages", "NOT_MESSAGE_AUTHOR");
   if (row.context_change_request_id) {
     throw badRequest("A change request reply can't be changed", "MESSAGE_NOT_EDITABLE");
   }
-  return row as { id: string; thread_id: string; project_id: string; attachment_count: number };
+  return row as { id: string; thread_id: string; project_id: string | null; context_type: string; attachment_count: number };
 }
 
 /** The sender rewrites the text of their own message. Visibility, attachments and the parent stay as sent. */
@@ -779,10 +842,18 @@ export async function editClientMessage(
   return withTransaction(async tx => {
     const message = await loadOwnClientMessage(tx, subject, messageId);
     if (!text && message.attachment_count === 0) throw badRequest("Write a comment to send", "MISSING_FIELDS");
+    const isGeneral = message.context_type === "client";
     const mentioned =
-      mentionIds.length > 0 ? await activeProjectContacts(tx, subject.teamId, subject.clientId, message.project_id, mentionIds) : [];
+      mentionIds.length > 0
+        ? isGeneral
+          ? await activeClientContacts(tx, subject.teamId, subject.clientId, mentionIds)
+          : await activeProjectContacts(tx, subject.teamId, subject.clientId, message.project_id as string, mentionIds)
+        : [];
     if (mentioned.length !== mentionIds.length) {
-      throw badRequest("You can only mention active users on this project", "INVALID_MENTION");
+      throw badRequest(
+        isGeneral ? "You can only mention active users in your organization" : "You can only mention active users on this project",
+        "INVALID_MENTION"
+      );
     }
     await tx.query(
       `UPDATE client_portal_thread_messages
@@ -914,7 +985,6 @@ export async function toggleClientMessageReaction(
   }
 
   const projectIds = await getSubjectProjectIds(db, subject);
-  if (projectIds.length === 0) throw notFound("Message");
 
   const messageResult = await db.query(
     `SELECT m.id, m.thread_id, m.deleted_at
@@ -926,10 +996,11 @@ export async function toggleClientMessageReaction(
        LEFT JOIN client_portal_change_requests cr ON cr.id = th.context_change_request_id
       WHERE m.id = $1
         AND m.visibility IN ('client', 'client_only')
-        AND th.project_id = ANY($2::uuid[])
+        AND (th.project_id = ANY($2::uuid[]) OR (th.context_type = 'client' AND th.project_id IS NULL))
         AND th.client_id = $3
+        AND th.organization_team_id = $6
         AND (${threadVisibleSql("$4", "$5")})`,
-    [messageId, projectIds, subject.clientId, subject.contactId, subject.role]
+    [messageId, projectIds, subject.clientId, subject.contactId, subject.role, subject.teamId]
   );
 
   if (messageResult.rows.length === 0) {

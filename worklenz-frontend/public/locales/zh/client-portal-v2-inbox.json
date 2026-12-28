@@ -36,6 +36,7 @@
     "changes_requested": "客户要求修改",
     "ready_to_convert": "已批准，可转为任务",
     "unread_message": "未读消息",
+    "needs_reply": "需要您回复",
     "awaiting_decision": "等待决定",
     "awaiting_estimate_approval": "等待批准估算",
     "awaiting_information": "等待补充信息",
@@ -52,6 +53,11 @@
     "label": "所选项目",
     "back": "返回收件箱",
     "pick": "选择一项即可在此查看。"
+  },
+  "done": {
+    "hint": "在有人回复之前，此消息会保留在团队收件箱中。无需回复？",
+    "action": "完成",
+    "failed": "无法标记为完成。请重试。"
   },
   "quote": {
     "fallbackTitle": "报价详情",

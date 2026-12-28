@@ -7,6 +7,7 @@ import {
   accessClientFile,
   confirmClientUpload,
   listClientMentionOptions,
+  listGeneralClientMentionOptions,
   listClientThreads,
   postClientComment,
   editClientMessage,
@@ -178,6 +179,10 @@ export default class ClientPortalV2Controller {
 
   static mentionOptions = clientHandler("Failed to load the people you can mention", async (req, subject, res) => {
     send(res, await listClientMentionOptions(subject, uuid(req, "projectId")));
+  });
+
+  static generalMentionOptions = clientHandler("Failed to load the people you can mention", async (_req, subject, res) => {
+    send(res, await listGeneralClientMentionOptions(subject));
   });
 
   static projectMembers = clientHandler("Failed to load the project members", async (req, subject, res) => {

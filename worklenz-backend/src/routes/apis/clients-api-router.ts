@@ -22,17 +22,36 @@ import PortalProjectsController from "../../controllers/client-portal/v2/portal-
 
 const clientsApiRouter = express.Router();
 
+// Exact method + path pairs under /portal that non-admin team members may reach.
+// Everything else under /portal stays Owner/Admin only. requireFeature("client_portal") still applies.
+export const PORTAL_NON_ADMIN_ROUTES: ReadonlyArray<{ method: string; pattern: RegExp }> = [
+  { method: "GET", pattern: /^\/v2\/projects\/[^/]+\/access\/?$/ },
+  { method: "GET", pattern: /^\/v2\/threads\/?$/ },
+  { method: "POST", pattern: /^\/v2\/threads\/?$/ },
+  { method: "GET", pattern: /^\/v2\/threads\/[^/]+\/?$/ },
+  { method: "POST", pattern: /^\/v2\/threads\/[^/]+\/messages\/?$/ },
+  { method: "POST", pattern: /^\/v2\/threads\/messages\/[^/]+\/reactions\/?$/ },
+  { method: "POST", pattern: /^\/v2\/threads\/[^/]+\/done\/?$/ },
+  { method: "GET", pattern: /^\/v2\/projects\/[^/]+\/thread-options\/?$/ },
+  { method: "GET", pattern: /^\/v2\/discussion-clients\/[^/]+\/thread-options\/?$/ },
+  { method: "GET", pattern: /^\/v2\/discussion-targets\/?$/ },
+  { method: "POST", pattern: /^\/v2\/projects\/[^/]+\/files\/presign\/?$/ },
+  { method: "POST", pattern: /^\/v2\/projects\/[^/]+\/files\/confirm\/?$/ },
+  { method: "GET", pattern: /^\/v2\/files\/[^/]+\/download\/?$/ },
+];
+
+export const isPortalNonAdminAllowed = (method: string, path: string): boolean => {
+  const upper = method.toUpperCase();
+  return PORTAL_NON_ADMIN_ROUTES.some(rule => rule.method === upper && rule.pattern.test(path));
+};
+
 // Client Portal management requires an owner or admin.
 // Chats are excluded because Home > Inbox lets every member read the old client chats.
-// Project client-team access uses its own authorization check.
+// The explicit allow-list above opens only Discussions (plus project client-team access) to other
+// team members; those handlers enforce their own database-backed scope and refuse guests.
 clientsApiRouter.use("/portal", (req, res, next) => {
   if (req.path.startsWith("/chats")) return next();
-  if (
-    req.method === "GET" &&
-    /^\/v2\/projects\/[^/]+\/access\/?$/.test(req.path)
-  ) {
-    return next();
-  }
+  if (isPortalNonAdminAllowed(req.method, req.path)) return next();
   return teamOwnerOrAdminValidator(req, res, next);
 });
 

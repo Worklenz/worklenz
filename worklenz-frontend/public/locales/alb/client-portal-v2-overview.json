@@ -105,7 +105,8 @@
     "mentions_me": {
       "title": "Më përmend mua",
       "empty": "Askush nuk ju ka përmendur në një diskutim.",
-      "row": "{{name}} në {{project}}"
+      "row": "{{name}} në {{project}}",
+      "rowGeneral": "{{name}} në Bisedë e përgjithshme"
     },
     "approvals_by_status": {
       "title": "Miratime sipas statusit",

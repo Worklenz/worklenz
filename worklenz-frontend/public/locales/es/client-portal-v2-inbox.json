@@ -36,6 +36,7 @@
     "changes_requested": "El cliente pidió cambios",
     "ready_to_convert": "Aprobada, lista para convertir en tareas",
     "unread_message": "Mensaje sin leer",
+    "needs_reply": "Necesita su respuesta",
     "awaiting_decision": "Esperando una decisión",
     "awaiting_estimate_approval": "Esperando la aprobación de la estimación",
     "awaiting_information": "Esperando más información",
@@ -52,6 +53,11 @@
     "label": "Elemento seleccionado",
     "back": "Volver a la bandeja de entrada",
     "pick": "Selecciona un elemento para verlo aquí."
+  },
+  "done": {
+    "hint": "Permanece en la bandeja del equipo hasta que alguien responda. ¿No hace falta responder?",
+    "action": "Hecho",
+    "failed": "No se pudo marcar como hecho. Inténtelo de nuevo."
   },
   "quote": {
     "fallbackTitle": "Detalles del presupuesto",

@@ -39,7 +39,11 @@
     "sent": "Përgjigja u dërgua.",
     "sentNotified": "Përgjigja u dërgua. {{names}} njoftohet.",
     "tooLong": "Një mesazh mund të ketë maksimumi {{max}} karaktere.",
-    "underline": "Nënvizuar"
+    "underline": "Nënvizuar",
+    "audienceClientGeneralMany": "Kushdo me qasje në portal te ky klient mund ta lexojë këtë.",
+    "audienceMentionedGeneral": "Kushdo me qasje në portal te ky klient mund ta lexojë këtë. Vetëm {{names}} do të njoftohen.",
+    "audienceNoneGeneral": "E dukshme për ekipin tuaj. Nuk ka përdorues aktivë të portalit te ky klient.",
+    "generalNoAttachments": "Skedarët mund të bashkëngjiten vetëm në diskutimet e projektit."
   },
   "list": {
     "all": "Të gjitha",
@@ -59,7 +63,8 @@
       "change_request": "Kërkesa për ndryshim",
       "file": "Skedari",
       "project": "Projekti",
-      "task": "Detyrë"
+      "task": "Detyrë",
+      "client": "Bisedë e përgjithshme"
     },
     "typeFilter": "Filtro sipas llojit",
     "unread": "Të palexuara",
@@ -86,7 +91,21 @@
     "startedNotified": "Diskutimi filloi. U njoftuan: {{names}}.",
     "task": "Detyra: {{label}}",
     "thisProject": "Ky projekt",
-    "title": "Diskutim i ri i dukshëm nga klienti"
+    "title": "Diskutim i ri i dukshëm nga klienti",
+    "generalAudience": "Kushdo me qasje në portal te ky klient mund ta lexojë këtë.",
+    "generalAudienceNames": "Kushdo me qasje në portal te ky klient mund ta lexojë këtë ({{names}}).",
+    "generalConversation": "Bisedë e përgjithshme",
+    "generalNoAttachments": "Skedarët mund të bashkëngjiten vetëm në diskutimet e projektit.",
+    "noClientUsersGeneral": "Nuk ka përdorues aktivë të portalit te ky klient.",
+    "noTargets": "Nuk keni klientë ose projekte portali me të cilat mund të nisni një diskutim.",
+    "noTargetsShort": "Nuk ka klientë ose projekte që përputhen.",
+    "notifyHintGeneral": "Kushdo me qasje në portal te ky klient mund ta lexojë këtë. Vetëm personat që zgjidhni këtu njoftohen.",
+    "notifyPlaceholderGeneral": "Kushdo me qasje në portal",
+    "startedGeneral": "Diskutimi u nis. Kushdo me qasje në portal te ky klient është njoftuar.",
+    "targetPlaceholder": "Zgjidhni bisedën e përgjithshme ose një projekt…",
+    "recipientsLoadFailed": "Personat që mund të njoftohen nuk mundën të ngarkoheshin. Provoni përsëri para se të dërgoni, që të njoftohen vetëm personat që zgjodhët.",
+    "targetsLoadFailed": "Klientët dhe projektet e disponueshme nuk mundën të ngarkoheshin.",
+    "where": "Projekt"
   },
   "page": {
     "description": "Bisedat e klientëve të bashkangjitura me projektin, detyrën, skedarin ose miratimin për të cilin janë. Komentet e brendshme jetojnë pranë tyre dhe nuk dërgohen kurrë në portal.",
@@ -107,7 +126,7 @@
     "internalTag": "E brendshme",
     "loadFailed": "Ky diskutim nuk mund të ngarkohej",
     "messagesLabel": "Messages",
-    "notFound": "Diskutimi nuk u gjet",
+    "notFound": "Diskutimi nuk është i disponueshëm",
     "onlyTeamSees": "vetëm ekipi juaj e sheh këtë",
     "pick": "Zgjidhni një diskutim ose filloni një të ri.",
     "addReaction": "Shto reagim",
@@ -115,7 +134,9 @@
     "reactedTooltip": "Kliko për të hequr reagimin tënd",
     "notReactedTooltip": "Kliko për të reaguar me {{emoji}}",
     "reactFailed": "Nuk mund të përditësohej reagimi.",
-    "team": "Ekipi"
+    "team": "Ekipi",
+    "generalLabel": "Bisedë e përgjithshme",
+    "notFoundDescription": "Ky diskutim nuk ekziston ose nuk keni më qasje në të."
   },
   "retry": "Provo përsëri",
   "rowsPerPage": "Rreshta për faqe:"

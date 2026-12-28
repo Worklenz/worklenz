@@ -10,6 +10,7 @@ jest.mock("../cron_jobs/helpers", () => ({ __esModule: true, getClientPortalBase
 jest.mock("../services/client-portal-v2/notify.service", () => ({
   __esModule: true,
   notifyStaff: jest.fn(),
+  notifyStaffDiscussion: jest.fn(),
   notifyClientUsers: jest.fn(async () => undefined),
   getStaffRecipients: jest.fn(async () => []),
 }));
@@ -381,6 +382,6 @@ describe("change requests belong to their requester (and Client Admins)", () => 
     await write().listClientThreads(member);
     const threads = mockedQuery.mock.calls.find(([sql]) => /FROM client_portal_threads th/.test(String(sql)))!;
     expect(String(threads[0])).toMatch(/WHEN 'change_request' THEN COALESCE\(\(cr\.requester_contact_id = \$3::uuid OR \$4::text = 'admin'\)/);
-    expect(threads[1].slice(2)).toEqual(["taylor", "member"]);
+    expect(threads[1].slice(2)).toEqual(["taylor", "member", "team-1"]);
   });
 });

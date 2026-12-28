@@ -36,6 +36,7 @@
     "changes_requested": "Kunde hat Änderungen angefordert",
     "ready_to_convert": "Genehmigt, bereit zur Umwandlung in Aufgaben",
     "unread_message": "Ungelesene Nachricht",
+    "needs_reply": "Wartet auf Ihre Antwort",
     "awaiting_decision": "Wartet auf eine Entscheidung",
     "awaiting_estimate_approval": "Wartet auf Freigabe der Schätzung",
     "awaiting_information": "Wartet auf weitere Informationen",
@@ -52,6 +53,11 @@
     "label": "Ausgewählter Eintrag",
     "back": "Zurück zum Posteingang",
     "pick": "Wähle einen Eintrag aus, um ihn hier zu sehen."
+  },
+  "done": {
+    "hint": "Bleibt im Posteingang des Teams, bis jemand antwortet. Keine Antwort nötig?",
+    "action": "Erledigt",
+    "failed": "Konnte nicht als erledigt markiert werden. Bitte versuchen Sie es erneut."
   },
   "quote": {
     "fallbackTitle": "Angebotsdetails",

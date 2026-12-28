@@ -39,7 +39,11 @@
     "sent": "Risposta inviata.",
     "sentNotified": "Risposta inviata. {{names}} notificato.",
     "tooLong": "Un messaggio può contenere al massimo {{max}} caratteri.",
-    "underline": "Sottolineare"
+    "underline": "Sottolineare",
+    "audienceClientGeneralMany": "Chiunque abbia accesso al portale presso questo cliente può leggere questo messaggio.",
+    "audienceMentionedGeneral": "Chiunque abbia accesso al portale presso questo cliente può leggere questo messaggio. Solo {{names}} riceveranno una notifica.",
+    "audienceNoneGeneral": "Visibile al tuo team. Nessun utente attivo del portale per questo cliente.",
+    "generalNoAttachments": "I file possono essere allegati solo alle discussioni di progetto."
   },
   "list": {
     "all": "Tutto",
@@ -59,7 +63,8 @@
       "change_request": "Richiesta di modifica",
       "file": "Archivio",
       "project": "Progetto",
-      "task": "Compito"
+      "task": "Compito",
+      "client": "Conversazione generale"
     },
     "typeFilter": "Filtra per tipo",
     "unread": "Non letto",
@@ -86,7 +91,21 @@
     "startedNotified": "È iniziata la discussione. {{names}} notificato.",
     "task": "Compito: {{label}}",
     "thisProject": "Questo progetto",
-    "title": "Nuova discussione visibile al cliente"
+    "title": "Nuova discussione visibile al cliente",
+    "generalAudience": "Chiunque abbia accesso al portale presso questo cliente può leggere questo messaggio.",
+    "generalAudienceNames": "Chiunque abbia accesso al portale presso questo cliente può leggere questo messaggio ({{names}}).",
+    "generalConversation": "Conversazione generale",
+    "generalNoAttachments": "I file possono essere allegati solo alle discussioni di progetto.",
+    "noClientUsersGeneral": "Nessun utente attivo del portale per questo cliente.",
+    "noTargets": "Non hai clienti o progetti del portale con cui avviare una discussione.",
+    "noTargetsShort": "Nessun cliente o progetto corrispondente.",
+    "notifyHintGeneral": "Chiunque abbia accesso al portale presso questo cliente può leggere questo messaggio. Solo le persone scelte qui ricevono una notifica.",
+    "notifyPlaceholderGeneral": "Tutti con accesso al portale",
+    "startedGeneral": "Discussione avviata. Tutti gli utenti con accesso al portale di questo cliente sono stati notificati.",
+    "targetPlaceholder": "Scegli conversazione generale o un progetto…",
+    "recipientsLoadFailed": "Impossibile caricare le persone che possono ricevere la notifica. Riprova prima di inviare, così solo le persone scelte riceveranno la notifica.",
+    "targetsLoadFailed": "Impossibile caricare i clienti e i progetti disponibili.",
+    "where": "Progetto"
   },
   "page": {
     "description": "Conversazioni del cliente allegate al progetto, all'attività, al file o all'approvazione di cui trattano. I commenti interni risiedono accanto a loro e non vengono mai inviati al portale.",
@@ -107,7 +126,7 @@
     "internalTag": "Interno",
     "loadFailed": "Impossibile caricare questa discussione",
     "messagesLabel": "Messaggi",
-    "notFound": "Discussione non trovata",
+    "notFound": "Discussione non disponibile",
     "onlyTeamSees": "solo la tua squadra lo vede",
     "pick": "Seleziona una discussione o avviane una nuova.",
     "addReaction": "Aggiungi reazione",
@@ -115,7 +134,9 @@
     "reactedTooltip": "Fai clic per rimuovere la tua reazione",
     "notReactedTooltip": "Fai clic per reagire con {{emoji}}",
     "reactFailed": "Impossibile aggiornare la reazione.",
-    "team": "Squadra"
+    "team": "Squadra",
+    "generalLabel": "Conversazione generale",
+    "notFoundDescription": "Questa discussione non esiste o non hai più accesso ad essa."
   },
   "retry": "Riprova",
   "rowsPerPage": "Righe per pagina:"

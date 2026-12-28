@@ -87,6 +87,7 @@
       "changes_requested": "已要求修改",
       "ready_to_convert": "可转为任务",
       "unread_message": "未读消息",
+      "needs_reply": "需要您回复",
       "awaiting_decision": "等待决定",
       "awaiting_estimate_approval": "等待估算获批",
       "awaiting_information": "等待补充信息",

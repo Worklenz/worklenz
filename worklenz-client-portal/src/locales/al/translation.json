@@ -221,7 +221,7 @@
   },
   "discussions": {
     "title": "Mesazhet",
-    "pageSubtitle": "Bisedat nga të gjitha projektet tuaja.",
+    "pageSubtitle": "Biseda të përgjithshme dhe të projekteve.",
     "new": "+ I ri",
     "newTitle": "Diskutim i ri",
     "about": "Rreth",
@@ -261,7 +261,7 @@
     "teamVisible": "E dukshme për ekipin",
     "clientOnly": "Vetëm përdoruesit e klientit",
     "clientOnlyTag": "Vetëm përdoruesit e klientit",
-    "audienceClientOnly": "Vetëm Anëtarët dhe Administratorët e klientit në këtë projekt e shohin këtë. Ekipi juaj jo.",
+    "audienceClientOnly": "Vetëm përdoruesit e klientit në këtë projekt e shohin këtë. Ekipi juaj jo.",
     "onlyClientsSee": "ekipi juaj nuk e sheh këtë",
     "sent": "Përgjigjja u dërgua. Ekipi juaj u njoftua.",
     "sentClientOnly": "Mesazhi u dërgua. Vetëm përdoruesit e klientit në këtë projekt e shohin.",
@@ -290,6 +290,7 @@
     "attachmentRemoved": "Ky skedar nuk ndahet më me ju.",
     "uploadsOff": "Ngarkimet janë çaktivizuar për këtë projekt.",
     "type": {
+      "client": "Të përgjithshme",
       "project": "Projekt",
       "task": "Detyrë",
       "file": "Skedar",
@@ -300,7 +301,13 @@
     "reactionsLabel": "Reagimet",
     "reactedTooltip": "Kliko për të hequr reagimin tënd",
     "notReactedTooltip": "Kliko për të reaguar me {{emoji}}",
-    "reactFailed": "Përditësimi i reagimit dështoi"
+    "reactFailed": "Përditësimi i reagimit dështoi",
+    "generalTitle": "Biseda e përgjithshme",
+    "generalDescription": "Për çdo gjë që nuk lidhet me një projekt të caktuar. Të gjithë nga kompania juaj me qasje në portal mund ta lexojnë.",
+    "audienceGeneral": "E dukshme për ekipin tuaj dhe për këdo nga kompania juaj me qasje në portal",
+    "audienceGeneralMentioned": "E dukshme për ekipin tuaj dhe për këdo nga kompania juaj me qasje në portal. {{names}} do të njoftohet gjithashtu.",
+    "audienceGeneralClientOnly": "Vetëm personat nga kompania juaj me qasje në portal mund ta shohin këtë. Ekipi juaj jo.",
+    "sentGeneralClientOnly": "Mesazhi u dërgua. Vetëm kolegët nga kompania juaj mund ta shohin."
   },
   "locked": {
     "reply": "Shikuesit e klientit mund t'i lexojnë diskutimet, por nuk mund të përgjigjen.",

@@ -39,7 +39,11 @@
     "sent": "Odpowiedź wysłana.",
     "sentNotified": "Odpowiedź wysłana. {{names}} powiadomiony.",
     "tooLong": "Wiadomość może mieć maksymalnie {{max}} znaków.",
-    "underline": "Podkreślenie"
+    "underline": "Podkreślenie",
+    "audienceClientGeneralMany": "Każda osoba z dostępem do portalu u tego klienta może to przeczytać.",
+    "audienceMentionedGeneral": "Każda osoba z dostępem do portalu u tego klienta może to przeczytać. Powiadomienie otrzymają tylko: {{names}}.",
+    "audienceNoneGeneral": "Widoczne dla Twojego zespołu. Brak aktywnych użytkowników portalu u tego klienta.",
+    "generalNoAttachments": "Pliki można załączać tylko do dyskusji projektowych."
   },
   "list": {
     "all": "Wszystkie",
@@ -59,7 +63,8 @@
       "change_request": "Zmień żądanie",
       "file": "Plik",
       "project": "Projekt",
-      "task": "Zadanie"
+      "task": "Zadanie",
+      "client": "Rozmowa ogólna"
     },
     "typeFilter": "Filtruj według typu",
     "unread": "Nieprzeczytane",
@@ -86,7 +91,21 @@
     "startedNotified": "Dyskusja rozpoczęta. Powiadomiono: {{names}}.",
     "task": "Zadanie: {{label}}",
     "thisProject": "Ten projekt",
-    "title": "Nowa dyskusja widoczna dla klienta"
+    "title": "Nowa dyskusja widoczna dla klienta",
+    "generalAudience": "Każda osoba z dostępem do portalu u tego klienta może to przeczytać.",
+    "generalAudienceNames": "Każda osoba z dostępem do portalu u tego klienta może to przeczytać ({{names}}).",
+    "generalConversation": "Rozmowa ogólna",
+    "generalNoAttachments": "Pliki można załączać tylko do dyskusji projektowych.",
+    "noClientUsersGeneral": "Brak aktywnych użytkowników portalu u tego klienta.",
+    "noTargets": "Nie masz klientów ani projektów portalu, w których możesz rozpocząć dyskusję.",
+    "noTargetsShort": "Brak pasujących klientów lub projektów.",
+    "notifyHintGeneral": "Każda osoba z dostępem do portalu u tego klienta może to przeczytać. Powiadomienie otrzymają tylko osoby wybrane tutaj.",
+    "notifyPlaceholderGeneral": "Wszyscy z dostępem do portalu",
+    "startedGeneral": "Rozpoczęto dyskusję. Wszyscy użytkownicy z dostępem do portalu u tego klienta zostali powiadomieni.",
+    "targetPlaceholder": "Wybierz rozmowę ogólną lub projekt…",
+    "recipientsLoadFailed": "Nie udało się załadować osób, które można powiadomić. Spróbuj ponownie przed wysłaniem, aby powiadomić tylko wybrane osoby.",
+    "targetsLoadFailed": "Nie udało się załadować dostępnych klientów i projektów.",
+    "where": "Projekt"
   },
   "page": {
     "description": "Rozmowy z klientami dołączone do projektu, zadania, pliku lub zatwierdzenia, którego dotyczą. Komentarze wewnętrzne żyją obok nich i nigdy nie są wysyłane do portalu.",
@@ -107,7 +126,7 @@
     "internalTag": "Wewnętrzne",
     "loadFailed": "Nie można wczytać tej dyskusji",
     "messagesLabel": "Messages",
-    "notFound": "Nie znaleziono dyskusji",
+    "notFound": "Dyskusja niedostępna",
     "onlyTeamSees": "tylko Twój zespół to widzi",
     "pick": "Wybierz dyskusję lub rozpocznij nową.",
     "addReaction": "Dodaj reakcję",
@@ -115,7 +134,9 @@
     "reactedTooltip": "Kliknij, aby usunąć swoją reakcję",
     "notReactedTooltip": "Kliknij, aby zareagować: {{emoji}}",
     "reactFailed": "Nie udało się zaktualizować reakcji.",
-    "team": "Zespół"
+    "team": "Zespół",
+    "generalLabel": "Rozmowa ogólna",
+    "notFoundDescription": "Ta dyskusja nie istnieje lub nie masz już do niej dostępu."
   },
   "retry": "Spróbuj ponownie",
   "rowsPerPage": "Wierszy na stronę:"

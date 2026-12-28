@@ -4,7 +4,12 @@ import { Button, CloseOutlined, EyeOutlined, Flex, LockOutlined, Tag, theme } fr
 import PillToggle from '@/components/PillToggle';
 import { useMessage } from '@/hooks/useMessage';
 import { useResponsive } from '@/hooks/useResponsive';
-import { useEditMessageMutation, useGetMentionOptionsQuery, usePostCommentMutation } from '@/store/api-v2';
+import {
+  useEditMessageMutation,
+  useGetGeneralMentionOptionsQuery,
+  useGetMentionOptionsQuery,
+  usePostCommentMutation,
+} from '@/store/api-v2';
 import type { ClientThreadMessageV2, MessageVisibilityV2 } from '@/types/v2';
 import { LockedNote, errorMessage } from '@/components/v2';
 import { RichTextEditor, type RichTextChange } from '@/components/v2/RichTextEditor';
@@ -29,9 +34,12 @@ const plainSnippet = (html: string): string => {
 };
 
 interface ThreadComposerProps {
-  threadId: string;
-  /** Files are uploaded to this project before the message is sent. */
-  projectId: string;
+  /** Null when composing the first message of the General conversation before it exists. */
+  threadId: string | null;
+  /** Files are uploaded to this project before the message is sent. Null for the General conversation. */
+  projectId: string | null;
+  /** True for the client-wide General conversation (no project, no attachments). */
+  isGeneral?: boolean;
   /** Viewers can read a discussion but not reply. */
   canComment: boolean;
   /** Why files can't be attached, or null when they can. */
@@ -42,6 +50,8 @@ interface ThreadComposerProps {
   editing?: ClientThreadMessageV2 | null;
   /** Drops the reply or edit and returns the composer to a plain reply. */
   onClearContext?: () => void;
+  /** Called with the created thread ID after sending the first message in a new General conversation. */
+  onThreadCreated?: (threadId: string) => void;
 }
 
 /**
@@ -52,11 +62,13 @@ interface ThreadComposerProps {
 export const ThreadComposer = ({
   threadId,
   projectId,
+  isGeneral = false,
   canComment,
   attachBlockedReason,
   replyTo = null,
   editing = null,
   onClearContext,
+  onThreadCreated,
 }: ThreadComposerProps) => {
   const { t } = useTranslation();
   const message = useMessage();
@@ -67,12 +79,22 @@ export const ThreadComposer = ({
   const [postComment, { isLoading: isPosting }] = usePostCommentMutation();
   const [editMessage, { isLoading: isSaving }] = useEditMessageMutation();
   const isLoading = isPosting || isSaving;
-  const { data: people = [] } = useGetMentionOptionsQuery(projectId, { skip: !canComment });
+  const isDraft = threadId === null;
+  const { data: projectPeople = [] } = useGetMentionOptionsQuery(projectId ?? '', {
+    skip: !canComment || isGeneral || !projectId,
+  });
+  const { data: generalPeople = [] } = useGetGeneralMentionOptionsQuery(undefined, {
+    skip: !canComment || !isGeneral,
+  });
+  const people = isGeneral ? generalPeople : projectPeople;
   // A reply to a message the team can't read must not be readable by the team either, and an edit keeps its audience.
+  // The first message of a new thread is always team-visible.
   const lockedVisibility: MessageVisibilityV2 | null = editing
     ? (editing.visibility ?? 'client')
     : replyTo?.visibility === 'client_only'
     ? 'client_only'
+    : isDraft
+    ? 'client'
     : null;
   const isClientOnly = (lockedVisibility ?? visibility) === 'client_only';
   const isEditing = editing !== null;
@@ -81,8 +103,10 @@ export const ThreadComposer = ({
   useEffect(() => {
     setDraft(editing ? draftFromHtml(editing.text) : EMPTY_DRAFT);
   }, [editing]);
-  // Files land in the project's Files, which the team can see, so a client-only message carries none.
-  const attachments = useMessageAttachments(attachBlockedReason || isClientOnly ? undefined : projectId);
+  // Files land in the project's Files, which the team can see, so a client-only message or General conversation carries none.
+  const attachments = useMessageAttachments(
+    isGeneral || !projectId || attachBlockedReason || isClientOnly ? undefined : projectId
+  );
 
   if (!canComment) {
     return (
@@ -112,22 +136,37 @@ export const ThreadComposer = ({
         void message.success(t('discussions.saved', { defaultValue: 'Message updated.' }));
         return;
       }
-      await postComment({
-        thread_id: threadId,
-        text: draft.html,
-        ...(isClientOnly ? { visibility: 'client_only' as const } : {}),
-        ...(replyTo ? { parent_message_id: replyTo.id } : {}),
-        ...(mentioned.length > 0 ? { mention_ids: mentioned.map(person => person.id) } : {}),
-        ...(attachments.fileIds.length > 0 ? { attachment_file_ids: attachments.fileIds } : {}),
-      }).unwrap();
+      const result = await postComment(
+        isDraft
+          ? {
+              context: { type: 'client' as const, ref_id: null },
+              text: draft.html,
+              ...(mentioned.length > 0 ? { mention_ids: mentioned.map(person => person.id) } : {}),
+            }
+          : {
+              thread_id: threadId,
+              text: draft.html,
+              ...(isClientOnly ? { visibility: 'client_only' as const } : {}),
+              ...(replyTo ? { parent_message_id: replyTo.id } : {}),
+              ...(mentioned.length > 0 ? { mention_ids: mentioned.map(person => person.id) } : {}),
+              ...(!isGeneral && attachments.fileIds.length > 0 ? { attachment_file_ids: attachments.fileIds } : {}),
+            }
+      ).unwrap();
       setDraft(EMPTY_DRAFT);
       attachments.reset();
       onClearContext?.();
-      void message.success(
-        isClientOnly
-          ? t('discussions.sentClientOnly', { defaultValue: 'Message sent. Only client users on this project can see it.' })
-          : t('discussions.sent', { defaultValue: 'Reply sent. Your team is notified.' })
-      );
+      if (isDraft) {
+        onThreadCreated?.(result.thread_id);
+        void message.success(t('discussions.started', { defaultValue: 'Discussion started. Your team is notified.' }));
+      } else {
+        void message.success(
+          isClientOnly
+            ? isGeneral
+              ? t('discussions.sentGeneralClientOnly', { defaultValue: 'Message sent. Only colleagues from your company can see it.' })
+              : t('discussions.sentClientOnly', { defaultValue: 'Message sent. Only client users on this project can see it.' })
+            : t('discussions.sent', { defaultValue: 'Reply sent. Your team is notified.' })
+        );
+      }
     } catch (error) {
       void message.error(errorMessage(error) ?? t('discussions.postFailed', { defaultValue: 'We could not post your comment. Please try again.' }));
     }
@@ -193,12 +232,21 @@ export const ThreadComposer = ({
         <span style={{ fontSize: 11.5, display: 'flex', alignItems: 'center', gap: 5, color: isClientOnly ? token.colorWarning : token.colorTextSecondary }}>
           {isClientOnly ? <LockOutlined aria-hidden /> : <EyeOutlined aria-hidden />}
           {isClientOnly
-            ? t('discussions.audienceClientOnly', { defaultValue: 'Only client Members and Admins on this project can see this. Your team cannot.' })
+            ? isGeneral
+              ? t('discussions.audienceGeneralClientOnly', { defaultValue: 'Only people from your company with portal access can see this. Your team cannot.' })
+              : t('discussions.audienceClientOnly', { defaultValue: 'Only client users on this project can see this. Your team cannot.' })
             : mentioned.length > 0
-            ? t('discussions.audienceMentioned', {
-                names: mentioned.map(person => person.name.split(' ')[0]).join(', '),
-                defaultValue: 'Visible to your team and everyone on this project. {{names}} will also be notified.',
-              })
+            ? isGeneral
+              ? t('discussions.audienceGeneralMentioned', {
+                  names: mentioned.map(person => person.name.split(' ')[0]).join(', '),
+                  defaultValue: 'Visible to your team and everyone from your company with portal access. {{names}} will also be notified.',
+                })
+              : t('discussions.audienceMentioned', {
+                  names: mentioned.map(person => person.name.split(' ')[0]).join(', '),
+                  defaultValue: 'Visible to your team and everyone on this project. {{names}} will also be notified.',
+                })
+            : isGeneral
+            ? t('discussions.audienceGeneral', { defaultValue: 'Visible to your team and everyone from your company with portal access' })
             : t('discussions.audience', { defaultValue: 'Visible to your team and everyone on this project' })}
         </span>
       </Flex>
@@ -218,21 +266,23 @@ export const ThreadComposer = ({
           />
         </div>
         <Flex gap={8} justify={isMobile ? 'flex-end' : 'flex-start'} style={isMobile ? { width: '100%' } : undefined}>
-          <AttachButton
-            controller={attachments}
-            disabled={isLoading || isClientOnly || isEditing || attachBlockedReason !== null}
-            disabledReason={
-              isClientOnly
-                ? t('discussions.attachClientOnly', { defaultValue: "Files can't be attached to a message your team can't see." })
-                : (attachBlockedReason ?? undefined)
-            }
-          />
+          {!isGeneral && (
+            <AttachButton
+              controller={attachments}
+              disabled={isLoading || isClientOnly || isEditing || attachBlockedReason !== null}
+              disabledReason={
+                isClientOnly
+                  ? t('discussions.attachClientOnly', { defaultValue: "Files can't be attached to a message your team can't see." })
+                  : (attachBlockedReason ?? undefined)
+              }
+            />
+          )}
           <Button type="primary" disabled={!canSend || isTooLong} loading={isLoading} onClick={() => void send()}>
             {isEditing ? t('discussions.save', { defaultValue: 'Save' }) : t('discussions.send', { defaultValue: 'Send' })}
           </Button>
         </Flex>
       </Flex>
-      <AttachmentChips controller={attachments} />
+      {!isGeneral && <AttachmentChips controller={attachments} />}
       <div style={{ fontSize: 11.5, marginTop: 4, color: isTooLong ? token.colorError : token.colorTextTertiary }}>
         {isTooLong
           ? t('discussions.tooLong', { max: MAX_MESSAGE_LENGTH, defaultValue: 'A message can be at most {{max}} characters.' })

@@ -112,6 +112,9 @@ export const PreviewDashboard = ({
     threads,
     canApprove,
     invoicesVisible: hasUnpaid,
+    generalConversationLabel: t('discussions.generalConversation', {
+      defaultValue: 'General conversation',
+    }),
   });
 
   if (isPhone) {
@@ -240,6 +243,7 @@ const buildPreviewDecisionItems = ({
   threads,
   canApprove,
   invoicesVisible,
+  generalConversationLabel,
 }: {
   dashboard: ClientDashboardView;
   approvals: ClientApprovalView[];
@@ -247,6 +251,7 @@ const buildPreviewDecisionItems = ({
   threads: ClientThreadView[];
   canApprove: boolean;
   invoicesVisible: boolean;
+  generalConversationLabel: string;
 }): PreviewDecisionItem[] => {
   const items: PreviewDecisionItem[] = [];
 
@@ -286,11 +291,14 @@ const buildPreviewDecisionItems = ({
   for (const thread of threads) {
     if (!thread.unread) continue;
     const lastMessage = thread.messages[thread.messages.length - 1];
-    const projectName = decodeHtmlEntities(thread.project_name);
+    const isGeneral = thread.context.type === 'client' || !thread.project_name;
+    const projectName = thread.project_name ? decodeHtmlEntities(thread.project_name) : '';
     items.push({
       key: `thread-${thread.id}`,
       kind: 'message',
-      title: decodeHtmlEntities(thread.context.label),
+      title: isGeneral
+        ? generalConversationLabel
+        : decodeHtmlEntities(thread.context.label),
       subtitle: projectName,
       projectName,
       dueDate: null,
@@ -375,10 +383,12 @@ const NeedsYourDecisionBlock = ({
       });
     }
     if (item.kind === 'message') {
-      return t('dashboard.messageEyebrow', {
-        project: item.projectName,
-        defaultValue: 'MESSAGE · {{project}}',
-      });
+      return item.projectName
+        ? t('dashboard.messageEyebrow', {
+            project: item.projectName,
+            defaultValue: 'MESSAGE · {{project}}',
+          })
+        : t('dashboard.messageEyebrowGeneral', { defaultValue: 'MESSAGE' });
     }
     return t('dashboard.invoiceEyebrow', { defaultValue: 'INVOICES' });
   };

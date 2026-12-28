@@ -106,6 +106,30 @@ describe('mock discussions', () => {
     setScenario({ userId: 'u-jamie' });
     expect(bodyOf(call('GET', '/v2/threads')).find((t: any) => t.id === 'th2').unread).toBe(true);
   });
+
+  it('includes the General thread with null project even with no projects, excludes it with ?project_id=, and exposes mention options', () => {
+    setScenario({ userId: 'u-jamie', removedProjects: { 'u-jamie': ['p1', 'p7'] } });
+    const all = bodyOf(call('GET', '/v2/threads'));
+    const general = all.find((t: any) => t.context.type === 'client');
+    expect(general).toBeDefined();
+    expect(general.project_id).toBeNull();
+    expect(general.project_name).toBeNull();
+
+    const byProject = bodyOf(call('GET', '/v2/threads', {}, 'project_id=p1'));
+    expect(byProject.some((t: any) => t.context.type === 'client')).toBe(false);
+
+    const mentions = bodyOf(call('GET', '/v2/threads/mention-options'));
+    expect(mentions.some((u: any) => u.id === 'u-jamie')).toBe(false);
+    expect(mentions.some((u: any) => u.id === 'u-alex')).toBe(true);
+
+    const rejected = call('POST', '/v2/threads/comments', {
+      context: { type: 'client', ref_id: null },
+      text: 'with file',
+      attachment_file_ids: ['f1'],
+    });
+    expect(rejected.status).toBe(400);
+    expect(bodyOf(rejected).code).toBe('INVALID_ATTACHMENTS');
+  });
 });
 
 describe('mock team switching', () => {

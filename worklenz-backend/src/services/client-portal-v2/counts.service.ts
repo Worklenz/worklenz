@@ -1,4 +1,5 @@
-import { countUnreadThreadTotals } from "./discussions.service";
+import { systemDiscussionScope } from "./discussion-access";
+import { countThreadTotals } from "./discussions.service";
 import { Queryable } from "./types";
 
 export interface PortalCounts {
@@ -31,15 +32,15 @@ export async function getPortalCounts(q: Queryable, teamId: string, userId: stri
     [teamId]
   );
   const row = result.rows[0] ?? {};
-  const unreadThreads = await countUnreadThreadTotals(q, teamId, userId);
+  const threads = await countThreadTotals(q, systemDiscussionScope(teamId, userId));
   return {
     awaiting_approvals: row.awaiting_approvals ?? 0,
     review_change_requests: row.review_change_requests ?? 0,
-    unread_threads: unreadThreads.all,
+    unread_threads: threads.unread,
     inbox_waiting:
       (row.review_change_requests ?? 0) +
       (row.approved_change_requests ?? 0) +
       (row.changes_requested_approvals ?? 0) +
-      unreadThreads.live,
+      threads.needsReply,
   };
 }

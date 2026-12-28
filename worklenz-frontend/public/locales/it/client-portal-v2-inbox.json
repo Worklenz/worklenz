@@ -36,6 +36,7 @@
     "changes_requested": "Il cliente ha richiesto modifiche",
     "ready_to_convert": "Approvata, pronta da convertire in attività",
     "unread_message": "Messaggio non letto",
+    "needs_reply": "In attesa della tua risposta",
     "awaiting_decision": "In attesa di una decisione",
     "awaiting_estimate_approval": "In attesa di approvazione della stima",
     "awaiting_information": "In attesa di ulteriori informazioni",
@@ -52,6 +53,11 @@
     "label": "Elemento selezionato",
     "back": "Torna alla posta in arrivo",
     "pick": "Seleziona un elemento per vederlo qui."
+  },
+  "done": {
+    "hint": "Resta nella posta in arrivo del team finché qualcuno non risponde. Non serve una risposta?",
+    "action": "Fatto",
+    "failed": "Impossibile segnare come fatto. Riprova."
   },
   "quote": {
     "fallbackTitle": "Dettagli del preventivo",

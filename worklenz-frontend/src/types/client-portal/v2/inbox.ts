@@ -16,6 +16,7 @@ export type InboxReason =
   | 'changes_requested'
   | 'ready_to_convert'
   | 'unread_message'
+  | 'needs_reply'
   // waiting on the client
   | 'awaiting_decision'
   | 'awaiting_estimate_approval'
@@ -39,6 +40,8 @@ export interface InboxItem {
   project_id: string | null;
   project_name: string | null;
   updated_at: string;
+  /** The newest message of a conversation, sent back when marking it as done. */
+  last_message_id?: string | null;
   last_nudge?: LastNudge | null;
 }
 

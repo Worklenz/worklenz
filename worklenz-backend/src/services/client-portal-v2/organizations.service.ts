@@ -1,6 +1,7 @@
 import db from "../../config/db";
 import { containsPattern, splitList } from "./list-params";
 import { getColor } from "../../shared/utils";
+import { systemDiscussionScope } from "./discussion-access";
 import { listUnreadThreadsForClient } from "./discussions.service";
 import { badRequest, notFound } from "./errors";
 import { CLIENT_DELETION_RETENTION_DAYS } from "./organization-lock";
@@ -372,7 +373,7 @@ export async function getOrganizationOverview(
         ORDER BY r.submitted_at`,
       [teamId, organizationId]
     ),
-    listUnreadThreadsForClient(q, teamId, userId, organizationId),
+    listUnreadThreadsForClient(q, systemDiscussionScope(teamId, userId), organizationId),
     q.query(
       `SELECT COUNT(*)::int AS n FROM client_portal_change_requests
         WHERE organization_team_id = $1 AND client_id = $2 AND status NOT IN ('completed', 'rejected', 'cancelled')`,

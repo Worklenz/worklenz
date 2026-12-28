@@ -36,6 +36,7 @@
     "changes_requested": "O cliente pediu alterações",
     "ready_to_convert": "Aprovado, pronto para converter em tarefas",
     "unread_message": "Mensagem não lida",
+    "needs_reply": "Precisa da sua resposta",
     "awaiting_decision": "A aguardar uma decisão",
     "awaiting_estimate_approval": "A aguardar aprovação da estimativa",
     "awaiting_information": "A aguardar mais informações",
@@ -52,6 +53,11 @@
     "label": "Item selecionado",
     "back": "Voltar à caixa de entrada",
     "pick": "Selecione um item para o ver aqui."
+  },
+  "done": {
+    "hint": "Permanece na caixa de entrada da equipa até alguém responder. Não é preciso responder?",
+    "action": "Concluído",
+    "failed": "Não foi possível marcar como concluído. Tente novamente."
   },
   "quote": {
     "fallbackTitle": "Detalhes do orçamento",

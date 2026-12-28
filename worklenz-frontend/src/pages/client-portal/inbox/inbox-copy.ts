@@ -36,6 +36,7 @@ export const REASON_COPY: Record<InboxReason, Copy> = {
     defaultValue: 'Approved, ready to turn into tasks',
   },
   unread_message: { key: 'reason.unread_message', defaultValue: 'Unread message' },
+  needs_reply: { key: 'reason.needs_reply', defaultValue: 'Needs your reply' },
   awaiting_decision: { key: 'reason.awaiting_decision', defaultValue: 'Waiting for a decision' },
   awaiting_estimate_approval: {
     key: 'reason.awaiting_estimate_approval',

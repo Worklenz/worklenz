@@ -376,7 +376,7 @@
   },
   "discussions": {
     "title": "Wiadomości",
-    "pageSubtitle": "Rozmowy ze wszystkich Twoich projektów.",
+    "pageSubtitle": "Rozmowy ogólne i projektowe.",
     "new": "+ Nowa",
     "newTitle": "Nowa dyskusja",
     "about": "Dotyczy",
@@ -416,7 +416,7 @@
     "teamVisible": "Widoczne dla zespołu",
     "clientOnly": "Tylko użytkownicy klienta",
     "clientOnlyTag": "Tylko użytkownicy klienta",
-    "audienceClientOnly": "Widzą to tylko Członkowie i Administratorzy klienta w tym projekcie. Twój zespół nie.",
+    "audienceClientOnly": "Widzą to tylko użytkownicy klienta w tym projekcie. Twój zespół nie.",
     "onlyClientsSee": "Twój zespół tego nie widzi",
     "sent": "Odpowiedź wysłana. Twój zespół został powiadomiony.",
     "sentClientOnly": "Wiadomość wysłana. Widzą ją tylko użytkownicy klienta w tym projekcie.",
@@ -445,6 +445,7 @@
     "attachmentRemoved": "Ten plik nie jest już Ci udostępniany.",
     "uploadsOff": "Przesyłanie plików jest wyłączone dla tego projektu.",
     "type": {
+      "client": "Ogólne",
       "project": "Projekt",
       "task": "Zadanie",
       "file": "Plik",
@@ -455,7 +456,13 @@
     "reactionsLabel": "Reakcje",
     "reactedTooltip": "Kliknij, aby usunąć swoją reakcję",
     "notReactedTooltip": "Kliknij, aby zareagować: {{emoji}}",
-    "reactFailed": "Nie udało się zaktualizować reakcji"
+    "reactFailed": "Nie udało się zaktualizować reakcji",
+    "generalTitle": "Rozmowa ogólna",
+    "generalDescription": "Na wszystko, co nie dotyczy jednego projektu. Każdy z Twojej firmy z dostępem do portalu może ją przeczytać.",
+    "audienceGeneral": "Widoczne dla Twojego zespołu oraz wszystkich z Twojej firmy z dostępem do portalu",
+    "audienceGeneralMentioned": "Widoczne dla Twojego zespołu oraz wszystkich z Twojej firmy z dostępem do portalu. {{names}} również otrzyma powiadomienie.",
+    "audienceGeneralClientOnly": "Tylko osoby z Twojej firmy z dostępem do portalu mogą to zobaczyć. Twój zespół nie może.",
+    "sentGeneralClientOnly": "Wiadomość wysłana. Tylko współpracownicy z Twojej firmy mogą ją zobaczyć."
   },
   "locked": {
     "reply": "Obserwatorzy klienta mogą czytać dyskusje, ale nie mogą odpowiadać.",

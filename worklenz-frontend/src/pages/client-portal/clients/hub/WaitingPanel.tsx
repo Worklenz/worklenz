@@ -25,6 +25,7 @@ const REASON_LABELS: Record<InboxReason, string> = {
   changes_requested: 'Changes requested',
   ready_to_convert: 'Ready to turn into tasks',
   unread_message: 'Unread message',
+  needs_reply: 'Needs your reply',
   awaiting_decision: 'Waiting for a decision',
   awaiting_estimate_approval: 'Waiting for estimate approval',
   awaiting_information: 'Waiting for information',

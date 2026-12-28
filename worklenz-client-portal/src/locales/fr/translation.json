@@ -376,7 +376,7 @@
   },
   "discussions": {
     "title": "Messages",
-    "pageSubtitle": "Conversations de tous vos projets.",
+    "pageSubtitle": "Conversations générales et de projets.",
     "new": "+ Nouveau",
     "newTitle": "Nouvelle discussion",
     "about": "Sujet",
@@ -416,7 +416,7 @@
     "teamVisible": "Visible par l'équipe",
     "clientOnly": "Utilisateurs client uniquement",
     "clientOnlyTag": "Utilisateurs client uniquement",
-    "audienceClientOnly": "Seuls les Membres et Administrateurs client de ce projet peuvent le voir. Votre équipe, non.",
+    "audienceClientOnly": "Seuls les utilisateurs client de ce projet peuvent le voir. Votre équipe, non.",
     "onlyClientsSee": "votre équipe ne peut pas voir ceci",
     "sent": "Réponse envoyée. Votre équipe est notifiée.",
     "sentClientOnly": "Message envoyé. Seuls les utilisateurs client de ce projet peuvent le voir.",
@@ -445,6 +445,7 @@
     "attachmentRemoved": "Ce fichier n'est plus partagé avec vous.",
     "uploadsOff": "Les téléversements sont désactivés pour ce projet.",
     "type": {
+      "client": "Général",
       "project": "Projet",
       "task": "Tâche",
       "file": "Fichier",
@@ -455,7 +456,13 @@
     "reactionsLabel": "Réactions",
     "reactedTooltip": "Cliquez pour supprimer votre réaction",
     "notReactedTooltip": "Cliquez pour réagir avec {{emoji}}",
-    "reactFailed": "Échec de la mise à jour de la réaction"
+    "reactFailed": "Échec de la mise à jour de la réaction",
+    "generalTitle": "Conversation générale",
+    "generalDescription": "Pour tout ce qui ne concerne pas un seul projet. Toute personne de votre entreprise ayant accès au portail peut la lire.",
+    "audienceGeneral": "Visible par votre équipe et toutes les personnes de votre entreprise ayant accès au portail",
+    "audienceGeneralMentioned": "Visible par votre équipe et toutes les personnes de votre entreprise ayant accès au portail. {{names}} sera également notifié.",
+    "audienceGeneralClientOnly": "Seules les personnes de votre entreprise ayant accès au portail peuvent voir ceci. Votre équipe ne le peut pas.",
+    "sentGeneralClientOnly": "Message envoyé. Seuls les collègues de votre entreprise peuvent le voir."
   },
   "locked": {
     "reply": "Les Lecteurs client peuvent lire les discussions mais pas y répondre.",

@@ -23,6 +23,8 @@ const state = vi.hoisted(() => ({
   organizationParams: vi.fn(),
   getThread: vi.fn(() => ({})),
   refetch: vi.fn(),
+  markDone: vi.fn(),
+  messageError: vi.fn(),
 }));
 
 vi.mock('@/api/client-portal/portal-board-api', () => ({
@@ -42,6 +44,10 @@ vi.mock('@/api/client-portal/portal-board-api', () => ({
       refetch: state.refetch,
     };
   },
+  useMarkThreadDoneMutation: () => [
+    (input: unknown) => ({ unwrap: () => state.markDone(input) }),
+    { isLoading: false },
+  ],
   useGetClientBoardRowQuery: (id: string, options?: { skip?: boolean }) => ({
     currentData: options?.skip ? undefined : { body: { id, name: 'Zenith' } },
   }),
@@ -58,6 +64,10 @@ vi.mock('@/api/client-portal/portal-workflow-api', () => ({
   useGetThreadQuery: (...args: unknown[]) => state.getThread(...(args as [])),
 }));
 
+vi.mock('@/shared/antd-imports', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/shared/antd-imports')>()),
+  message: { error: state.messageError },
+}));
 vi.mock('@/hooks/useDebouncedMediaQuery', () => ({ useDebouncedMediaQuery: () => state.isNarrow }));
 vi.mock('@/components/client-portal/v2/PortalLoader', () => ({
   PortalLoader: () => <div>Loading</div>,
@@ -119,6 +129,7 @@ const ITEMS = [
     reason: 'unread_message',
     title: 'Launch date',
     excerpt: 'Can we move it?',
+    last_message_id: 'm-1',
   }),
   makeItem({
     id: 'a-1',
@@ -211,6 +222,38 @@ describe('InboxPage', () => {
     renderPage('?type=approval&item=message:th-1');
     expect(screen.getByText('thread th-1')).toBeInTheDocument();
     expect(state.getThread).toHaveBeenCalledWith('th-1', { refetchOnMountOrArgChange: true });
+  });
+
+  it('marks a client message as done up to the listed message and closes it', async () => {
+    state.markDone.mockResolvedValue({ done: true });
+    renderPage('?item=message:th-1');
+    await userEvent.click(screen.getByRole('button', { name: /Done$/ }));
+    expect(state.markDone).toHaveBeenCalledWith({ threadId: 'th-1', messageId: 'm-1' });
+    await waitFor(() => expect(url()).not.toContain('message:th-1'));
+  });
+
+  it('keeps the message open when marking it as done fails', async () => {
+    state.markDone.mockRejectedValue({ status: 500 });
+    renderPage('?item=message:th-1');
+    await userEvent.click(screen.getByRole('button', { name: /Done$/ }));
+    await waitFor(() => expect(state.messageError).toHaveBeenCalled());
+    expect(url()).toContain('item=message:th-1');
+  });
+
+  it('does not close another item opened while the first was being marked as done', async () => {
+    let finish!: () => void;
+    state.markDone.mockReturnValue(new Promise<void>(resolve => { finish = resolve; }));
+    renderPage('?item=message:th-1');
+    await userEvent.click(screen.getByRole('button', { name: /Done$/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Homepage design/ }));
+    finish();
+    await new Promise(resolve => setTimeout(resolve, 20));
+    expect(url()).toContain('item=approval:a-1');
+  });
+
+  it('offers Done only for a client message that waits on the team', () => {
+    renderPage('?item=change_request:cr-1');
+    expect(screen.queryByRole('button', { name: /Done$/ })).not.toBeInTheDocument();
   });
 
   it('searches clients on the server and names a chosen client outside the loaded page', async () => {

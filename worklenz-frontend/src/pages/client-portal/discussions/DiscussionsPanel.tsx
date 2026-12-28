@@ -29,7 +29,7 @@ interface DiscussionsPanelProps {
 type InboxFilter = 'all' | 'unread';
 type TypeFilter = ThreadContextType | 'all';
 
-const THREAD_TYPES: ThreadContextType[] = ['project', 'task', 'file', 'approval', 'change_request'];
+const THREAD_TYPES: ThreadContextType[] = ['client', 'project', 'task', 'file', 'approval', 'change_request'];
 
 const NARROW_QUERY = '(max-width: 767px)';
 
@@ -90,6 +90,17 @@ export const DiscussionsPanel = ({ projectId, organizationId, embedded = false, 
   const renderItem = (thread: Thread) => {
     const isActive = thread.id === selectedId;
     const lastIsInternal = thread.last_message.visibility === 'internal';
+    const isGeneral = thread.context.type === 'client';
+    const topicLabel = isGeneral
+      ? t('thread.generalLabel', { defaultValue: 'General conversation' })
+      : decodeHtmlEntities(thread.context.label);
+    const meta = [
+      thread.ref_no,
+      decodeHtmlEntities(thread.organization_name),
+      thread.project_name ? decodeHtmlEntities(thread.project_name) : null,
+    ]
+      .filter(Boolean)
+      .join(' · ');
     return (
       <button
         key={thread.id}
@@ -125,7 +136,7 @@ export const DiscussionsPanel = ({ projectId, organizationId, embedded = false, 
         <span style={{ flex: 1, minWidth: 0 }}>
           <Flex align="center" gap={6} wrap="wrap">
             <span style={{ fontWeight: thread.unread ? 700 : 600, fontSize: 13, overflowWrap: 'anywhere' }}>
-              {decodeHtmlEntities(thread.context.label)}
+              {topicLabel}
             </span>
             {thread.hidden_from_client && (
               <Tooltip title={t('list.hiddenHint', { defaultValue: 'The linked item is Internal Only, so the client cannot see this thread.' })}>
@@ -138,8 +149,7 @@ export const DiscussionsPanel = ({ projectId, organizationId, embedded = false, 
             )}
           </Flex>
           <span style={{ display: 'block', fontSize: 11.5, color: token.colorTextSecondary }}>
-            {thread.ref_no} · {decodeHtmlEntities(thread.organization_name)} ·{' '}
-            {decodeHtmlEntities(thread.project_name)}
+            {meta}
           </span>
           <span
             style={{
@@ -260,7 +270,10 @@ export const DiscussionsPanel = ({ projectId, organizationId, embedded = false, 
                   ...THREAD_TYPES.map(type => ({
                     key: type,
                     label: t(`list.type.${type}`, {
-                      defaultValue: type.charAt(0).toUpperCase() + type.slice(1),
+                      defaultValue:
+                        type === 'client'
+                          ? 'General conversation'
+                          : type.charAt(0).toUpperCase() + type.slice(1),
                     }),
                   })),
                 ],

@@ -69,13 +69,16 @@ describe("inbox side and reason", () => {
     expect(quoteState("sent")).toEqual({ side: "client", reason: "quote_sent" });
   });
 
-  const thread = { unread: false, contextType: "project", hiddenFromClient: false, lastSide: "internal", isRecent: true };
+  const thread = { needsReply: false, unread: false, contextType: "project", hiddenFromClient: false, lastSide: "internal", isRecent: true };
 
-  it("puts an unread thread on the team, whatever it is about", () => {
-    expect(threadState({ ...thread, unread: true, contextType: "approval" })).toEqual({
-      side: "you",
-      reason: "unread_message",
-    });
+  it("keeps a client message on the team until it is answered or done, whatever it is about", () => {
+    const waiting = { ...thread, needsReply: true, lastSide: "client", contextType: "approval" };
+    expect(threadState({ ...waiting, unread: true })).toEqual({ side: "you", reason: "unread_message" });
+    expect(threadState(waiting)).toEqual({ side: "you", reason: "needs_reply" });
+  });
+
+  it("does not wait on someone who has not read a message a colleague answered", () => {
+    expect(threadState({ ...thread, unread: true })).toEqual({ side: "client", reason: "awaiting_reply" });
   });
 
   it("waits for the client's reply when the team spoke last", () => {
@@ -83,7 +86,7 @@ describe("inbox side and reason", () => {
   });
 
   it.each([
-    ["the client spoke last and it was read", { lastSide: "client" }],
+    ["the client spoke last and it was marked as done", { lastSide: "client" }],
     ["the client cannot see the thread", { hiddenFromClient: true }],
     ["the conversation went quiet long ago", { isRecent: false }],
     ["the approval is listed on its own", { contextType: "approval" }],
@@ -136,12 +139,14 @@ describe("inbox list", () => {
     stub([
       [APPROVALS, [item({ id: "a", status: "awaiting", updated_at: "2026-03-04T00:00:00Z" })]],
       [REQUESTS, [item({ id: "r", status: "submitted", updated_at: "2026-03-01T00:00:00Z" })]],
-      [THREADS, [item({ id: "t", unread: true, excerpt: "<p>Hi</p>", updated_at: "2026-03-02T00:00:00Z" })]],
+      [THREADS, [item({ id: "t", needs_reply: true, unread: true, last_message_id: "m-1", excerpt: "<p>Hi</p>", updated_at: "2026-03-02T00:00:00Z" })]],
       [QUOTES, [item({ id: "q", status: "sent", updated_at: "2026-03-05T00:00:00Z" })]],
     ]);
     const list = await getInbox(q, "team-1", "user-1", { type: null, clientId: null });
     expect(list.items.map(i => i.id)).toEqual(["t", "r", "q", "a"]);
     expect(list.items[0].excerpt).toBe("Hi");
+    expect(list.items[0].last_message_id).toBe("m-1");
+    expect(list.items[1].last_message_id).toBeNull();
     expect(list.counts).toEqual({ all: 4, approval: 1, change_request: 1, message: 1, quote: 1 });
   });
 

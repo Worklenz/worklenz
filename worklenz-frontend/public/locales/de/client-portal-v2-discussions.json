@@ -39,7 +39,11 @@
     "sent": "Antwort gesendet.",
     "sentNotified": "Antwort gesendet. {{names}} benachrichtigt.",
     "tooLong": "Eine Nachricht darf höchstens {{max}} Zeichen lang sein.",
-    "underline": "Unterstreichen"
+    "underline": "Unterstreichen",
+    "audienceClientGeneralMany": "Jeder mit Portalzugang bei diesem Kunden kann dies lesen.",
+    "audienceMentionedGeneral": "Jeder mit Portalzugang bei diesem Kunden kann dies lesen. Nur {{names}} werden benachrichtigt.",
+    "audienceNoneGeneral": "Für Ihr Team sichtbar. Keine aktiven Portalbenutzer bei diesem Kunden.",
+    "generalNoAttachments": "Dateien können nur an Projektdiskussionen angehängt werden."
   },
   "list": {
     "all": "Alle",
@@ -59,7 +63,8 @@
       "change_request": "Änderungsantrag",
       "file": "Datei",
       "project": "Projekt",
-      "task": "Aufgabe"
+      "task": "Aufgabe",
+      "client": "Allgemeine Unterhaltung"
     },
     "typeFilter": "Nach Typ filtern",
     "unread": "Ungelesene",
@@ -86,7 +91,21 @@
     "startedNotified": "Diskussion gestartet. {{names}} benachrichtigt.",
     "task": "Aufgabe: {{label}}",
     "thisProject": "Dieses Projekt",
-    "title": "Neue, für den Kunden sichtbare Diskussion"
+    "title": "Neue, für den Kunden sichtbare Diskussion",
+    "generalAudience": "Jeder mit Portalzugang bei diesem Kunden kann dies lesen.",
+    "generalAudienceNames": "Jeder mit Portalzugang bei diesem Kunden kann dies lesen ({{names}}).",
+    "generalConversation": "Allgemeine Unterhaltung",
+    "generalNoAttachments": "Dateien können nur an Projektdiskussionen angehängt werden.",
+    "noClientUsersGeneral": "Keine aktiven Portalbenutzer bei diesem Kunden.",
+    "noTargets": "Sie haben keine Kunden oder Portalprojekte, mit denen Sie eine Diskussion starten können.",
+    "noTargetsShort": "Keine passenden Kunden oder Projekte.",
+    "notifyHintGeneral": "Jeder mit Portalzugang bei diesem Kunden kann dies lesen. Nur die hier ausgewählten Personen werden benachrichtigt.",
+    "notifyPlaceholderGeneral": "Alle mit Portalzugang",
+    "startedGeneral": "Diskussion gestartet. Alle mit Portalzugang bei diesem Kunden werden benachrichtigt.",
+    "targetPlaceholder": "Allgemeine Unterhaltung oder Projekt wählen…",
+    "recipientsLoadFailed": "Die Personen, die benachrichtigt werden können, konnten nicht geladen werden. Versuchen Sie es vor dem Senden erneut, damit nur die ausgewählten Personen benachrichtigt werden.",
+    "targetsLoadFailed": "Verfügbare Kunden und Projekte konnten nicht geladen werden.",
+    "where": "Projekt"
   },
   "page": {
     "description": "Kundengespräche im Zusammenhang mit dem Projekt, der Aufgabe, der Datei oder der Genehmigung, um die es geht. Interne Kommentare bleiben daneben und werden niemals an das Portal gesendet.",
@@ -107,7 +126,7 @@
     "internalTag": "Intern",
     "loadFailed": "Diese Diskussion konnte nicht geladen werden",
     "messagesLabel": "Messages",
-    "notFound": "Diskussion nicht gefunden",
+    "notFound": "Diskussion nicht verfügbar",
     "onlyTeamSees": "Nur Ihr Team sieht dies",
     "pick": "Wählen Sie eine Diskussion aus oder starten Sie eine neue.",
     "addReaction": "Reaktion hinzufügen",
@@ -115,7 +134,9 @@
     "reactedTooltip": "Klicken, um deine Reaktion zu entfernen",
     "notReactedTooltip": "Klicken, um mit {{emoji}} zu reagieren",
     "reactFailed": "Reaktion konnte nicht aktualisiert werden.",
-    "team": "Team"
+    "team": "Team",
+    "generalLabel": "Allgemeine Unterhaltung",
+    "notFoundDescription": "Diese Diskussion existiert nicht oder Sie haben keinen Zugriff mehr darauf."
   },
   "retry": "Erneut versuchen",
   "rowsPerPage": "Zeilen pro Seite:"

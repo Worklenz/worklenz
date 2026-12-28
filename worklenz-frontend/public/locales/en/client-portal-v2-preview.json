@@ -153,7 +153,8 @@
     "invoiceEyebrow": "INVOICES",
     "hiGreeting": "Hi {{name}}",
     "percentDone": "{{percent}}% done",
-    "openItemsCount": "{{count}} open"
+    "openItemsCount": "{{count}} open",
+    "messageEyebrowGeneral": "MESSAGE"
   },
   "description": "A read-only preview of what one client user sees, built from the same visibility rules the portal enforces.",
   "discussions": {
@@ -180,12 +181,14 @@
       "changeRequest": "Change request",
       "file": "File",
       "project": "Project",
-      "task": "Task"
+      "task": "Task",
+      "client": "General conversation"
     },
     "typeFilter": "Filter by type",
     "unread": "Unread",
     "messagesTitle": "Messages",
-    "backMessages": "← Messages"
+    "backMessages": "← Messages",
+    "generalConversation": "General conversation"
   },
   "due": {
     "inDays": "Due in {{count}} days",

@@ -157,7 +157,7 @@ export const FILES: MockFile[] = [
 
 export interface MockMessage { id: string; author: string; side: 'client' | 'internal'; text: string; at: string; visibility?: 'client' | 'client_only'; attachments?: Array<{ id: string; name: string; size: number }>; reactions?: Array<{ emoji: string; users: Array<{ id: string; name: string; side: 'client' | 'internal' }> }>; deleted?: boolean }
 export interface MockThread {
-  id: string; projectId: string; type: ThreadContextType; refId: string | null; label: string; readBy: string[]; messages: MockMessage[];
+  id: string; projectId: string | null; type: ThreadContextType; refId: string | null; label: string; readBy: string[]; messages: MockMessage[];
 }
 const msg = (id: string, author: string, side: 'client' | 'internal', text: string, at: string): MockMessage => ({ id, author, side, text, at: rt(at) });
 export const THREADS: MockThread[] = [
@@ -182,6 +182,9 @@ export const THREADS: MockThread[] = [
   { id: 'th5', projectId: 'p7', type: 'project', refId: null, label: 'General', readBy: ['u-alex', 'u-jamie'], messages: [
     msg('m11', 'Priya R.', 'internal', 'The editorial calendar draft is ready for approval. Let me know if you want to move any articles.', '2026-05-29T14:35'),
     msg('m12', 'Jamie Wu', 'client', 'Looking good. Alex will send consolidated feedback.', '2026-05-30T11:20'),
+  ] },
+  { id: 'th-general', projectId: null, type: 'client', refId: null, label: 'General', readBy: ['u-alex', 'u-jamie', 'u-sam'], messages: [
+    msg('m-gen-1', 'Kasun F.', 'internal', 'Welcome to your General conversation. Use this space for onboarding, billing questions, or anything not tied to one project.', '2026-05-20T09:00'),
   ] },
 ];
 

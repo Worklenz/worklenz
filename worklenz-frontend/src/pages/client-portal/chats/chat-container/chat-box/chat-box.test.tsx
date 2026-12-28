@@ -2,7 +2,10 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import ChatBox from './chat-box';
 
-const mocks = vi.hoisted(() => ({ isOwnerOrAdmin: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  isOwnerOrAdmin: vi.fn(),
+  targets: [] as Array<{ id: string; can_message_general: boolean; projects: Array<{ id: string; name: string }> }>,
+}));
 
 vi.mock('react-i18next', () => ({
   initReactI18next: { type: '3rdParty', init: () => {} },
@@ -31,6 +34,12 @@ vi.mock('@/api/client-portal/client-portal-api', () => ({
   }),
   useGetClientProjectsQuery: () => ({ data: undefined }),
 }));
+vi.mock('@/api/client-portal/portal-workflow-api', () => ({
+  useGetDiscussionTargetsQuery: (_arg: unknown, options?: { skip?: boolean }) => ({
+    data: options?.skip ? undefined : { body: { clients: mocks.targets } },
+    isLoading: false,
+  }),
+}));
 vi.mock('../../../discussions/MessageClientModal', () => ({
   MessageClientModal: ({ target }: { target: { organizationId: string } }) => (
     <div>Discussion with {target.organizationId}</div>
@@ -47,6 +56,7 @@ const openChat = () =>
 describe('ChatBox', () => {
   beforeEach(() => {
     Element.prototype.scrollIntoView = vi.fn();
+    mocks.targets = [];
   });
 
   it('shows old messages without a way to write new ones', () => {
@@ -64,8 +74,20 @@ describe('ChatBox', () => {
     expect(screen.getByText('Discussion with client-1')).toBeInTheDocument();
   });
 
-  it('tells other members who to ask', () => {
+  it('lets a member with discussion targets start a discussion without asking an admin', () => {
     mocks.isOwnerOrAdmin.mockReturnValue(false);
+    mocks.targets = [
+      { id: 'client-1', can_message_general: false, projects: [{ id: 'p-1', name: 'Portal project' }] },
+    ];
+    openChat();
+    expect(screen.queryByText(/Ask an owner or admin/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Start a discussion' }));
+    expect(screen.getByText('Discussion with client-1')).toBeInTheDocument();
+  });
+
+  it('tells other members without targets who to ask', () => {
+    mocks.isOwnerOrAdmin.mockReturnValue(false);
+    mocks.targets = [];
     openChat();
     expect(screen.queryByRole('button', { name: 'Start a discussion' })).not.toBeInTheDocument();
     expect(screen.getByText(/Ask an owner or admin/)).toBeInTheDocument();

@@ -5,6 +5,7 @@ import PortalBoardController from "../../controllers/client-portal/v2/portal-boa
 import PortalOverviewController from "../../controllers/client-portal/v2/portal-overview-controller";
 import PortalProjectsController from "../../controllers/client-portal/v2/portal-projects-controller";
 import PortalWorkflowController from "../../controllers/client-portal/v2/portal-workflow-controller";
+import { presignRateLimiter } from "../../middlewares/project-files-presign-rate-limiter";
 import safeControllerFunction from "../../shared/safe-controller-function";
 
 /**
@@ -31,6 +32,7 @@ router.delete("/overview/layout", safeControllerFunction(PortalOverviewControlle
 router.get("/board", safeControllerFunction(PortalBoardController.board));
 router.get("/board/:organizationId", safeControllerFunction(PortalBoardController.boardRow));
 router.get("/inbox", safeControllerFunction(PortalBoardController.inbox));
+router.post("/threads/:threadId/done", safeControllerFunction(PortalBoardController.markThreadDone));
 router.put("/organizations/:organizationId/account-owner", safeControllerFunction(PortalBoardController.setAccountOwner));
 
 // ── Organizations and client users ──
@@ -77,12 +79,12 @@ router.get("/projects/:projectId/tasks", safeControllerFunction(PortalProjectsCo
 router.put("/tasks/:taskId", safeControllerFunction(PortalProjectsController.updateTask));
 
 router.get("/projects/:projectId/files", safeControllerFunction(PortalProjectsController.files));
-router.post("/projects/:projectId/files/presign", safeControllerFunction(PortalProjectsController.presignFile));
+router.post("/projects/:projectId/files/presign", presignRateLimiter, safeControllerFunction(PortalProjectsController.presignFile));
 router.post("/projects/:projectId/files/confirm", safeControllerFunction(PortalProjectsController.confirmFile));
 router.put("/files/:fileId", safeControllerFunction(PortalProjectsController.updateFile));
 router.get("/files/:fileId/versions", safeControllerFunction(PortalProjectsController.versions));
 router.get("/files/:fileId/download", safeControllerFunction(PortalProjectsController.download));
-router.post("/files/:fileId/versions/presign", safeControllerFunction(PortalProjectsController.presignVersion));
+router.post("/files/:fileId/versions/presign", presignRateLimiter, safeControllerFunction(PortalProjectsController.presignVersion));
 router.post("/files/:fileId/versions/confirm", safeControllerFunction(PortalProjectsController.confirmVersion));
 
 // ── Approvals ──
@@ -112,6 +114,8 @@ router.get("/threads/:threadId", safeControllerFunction(PortalWorkflowController
 router.post("/threads/:threadId/messages", safeControllerFunction(PortalWorkflowController.postMessage));
 router.post("/threads/messages/:messageId/reactions", safeControllerFunction(PortalWorkflowController.toggleReaction));
 router.get("/projects/:projectId/thread-options", safeControllerFunction(PortalWorkflowController.threadOptions));
+router.get("/discussion-clients/:clientId/thread-options", safeControllerFunction(PortalWorkflowController.generalThreadOptions));
+router.get("/discussion-targets", safeControllerFunction(PortalWorkflowController.discussionTargets));
 
 // ── Audit log ── (export before any :param)
 router.get("/audit/export", safeControllerFunction(PortalWorkflowController.auditExport));

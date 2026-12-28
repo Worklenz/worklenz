@@ -142,8 +142,8 @@ export interface ClientDashboardView {
 export interface ClientThreadView {
   id: string;
   ref_no: string;
-  project_id: string;
-  project_name: string;
+  project_id: string | null;
+  project_name: string | null;
   context: { type: ThreadContextType; label: string; ref_id: string | null };
   unread: boolean;
   messages: Array<{

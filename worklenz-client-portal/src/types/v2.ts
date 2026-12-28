@@ -31,7 +31,7 @@ export type ChangeRequestStatus =
   | 'completed'
   | 'cancelled';
 export type ChangeRequestPriority = 'low' | 'medium' | 'high';
-export type ThreadContextType = 'project' | 'task' | 'file' | 'approval' | 'change_request';
+export type ThreadContextType = 'client' | 'project' | 'task' | 'file' | 'approval' | 'change_request';
 export type NotificationType =
   | 'Approval'
   | 'Comment'
@@ -298,8 +298,8 @@ export interface ClientThreadV2 {
   id: string;
   /** Short reference to copy and search by, e.g. DS-000123. */
   ref_no?: string;
-  project_id: string;
-  project_name: string;
+  project_id: string | null;
+  project_name: string | null;
   context: { type: ThreadContextType; label: string; ref_id?: string | null };
   messages: ClientThreadMessageV2[];
   /** planned: per-user read state. */
@@ -351,7 +351,7 @@ export type ClientTarget =
   | { page: 'milestone'; projectId: string; id: string }
   | { page: 'task'; projectId: string; id: string }
   | { page: 'file'; projectId: string; id: string }
-  | { page: 'thread'; projectId: string; id: string };
+  | { page: 'thread'; projectId: string | null; id: string };
 
 /** planned: GET /v2/notifications */
 export interface ClientNotificationV2 {

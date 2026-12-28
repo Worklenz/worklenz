@@ -241,7 +241,10 @@ const threadVisible = (t: MockThread): boolean => {
 const threadRef = (t: MockThread): string => `DS-${String(state.threads.findIndex(x => x.id === t.id) + 1).padStart(6, '0')}`;
 
 const threadDto = (s: Subject, t: MockThread): ClientThreadV2 => ({
-  id: t.id, ref_no: threadRef(t), project_id: t.projectId, project_name: projectName(t.projectId),
+  id: t.id,
+  ref_no: threadRef(t),
+  project_id: t.projectId,
+  project_name: t.projectId ? projectName(t.projectId) : null,
   context: { type: t.type, label: t.label, ref_id: t.refId },
   messages: t.messages.map(m => ({
     id: m.id, author: m.author, side: m.side, mine: m.side === 'client' && m.author === s.user.name, visibility: m.visibility ?? 'client', text: m.text, at: m.at,
@@ -258,7 +261,12 @@ const threadDto = (s: Subject, t: MockThread): ClientThreadV2 => ({
 });
 
 const myThreads = (s: Subject, projectId?: string | null): MockThread[] =>
-  state.threads.filter(t => s.projectIds.includes(t.projectId) && (!projectId || t.projectId === projectId) && threadVisible(t));
+  state.threads.filter(t => {
+    if (!threadVisible(t)) return false;
+    if (projectId) return t.projectId === projectId && s.projectIds.includes(projectId);
+    if (t.type === 'client') return true;
+    return t.projectId !== null && s.projectIds.includes(t.projectId);
+  });
 
 const targetAvailable = (s: Subject, target: ClientTarget): boolean => {
   switch (target.page) {
@@ -270,7 +278,9 @@ const targetAvailable = (s: Subject, target: ClientTarget): boolean => {
     case 'file': return s.projectIds.includes(target.projectId) && visibleFile(target.id);
     case 'thread': {
       const t = state.threads.find(x => x.id === target.id);
-      return !!t && s.projectIds.includes(t.projectId) && threadVisible(t);
+      if (!t || !threadVisible(t)) return false;
+      if (t.type === 'client') return true;
+      return t.projectId !== null && s.projectIds.includes(t.projectId);
     }
   }
 };
@@ -676,6 +686,9 @@ route('POST', `/v2/change-requests/${ID}/cancel`, ({ s, params }) => {
 });
 
 route('GET', '/v2/threads', ({ s, query }) => ok(myThreads(s, query.get('project_id')).sort((a, b) => (b.messages.slice(-1)[0]?.at ?? '').localeCompare(a.messages.slice(-1)[0]?.at ?? '')).map(t => threadDto(s, t))));
+route('GET', '/v2/threads/mention-options', ({ s }) =>
+  ok(state.users.filter(u => u.id !== s.user.id && u.status === 'Active').map(u => ({ id: u.id, name: u.name })))
+);
 route('GET', `/v2/threads/${ID}`, ({ s, params }) => {
   const t = myThreads(s).find(x => x.id === params[0]);
   return t ? ok(threadDto(s, t)) : notFound('Discussion');
@@ -695,21 +708,33 @@ route('POST', '/v2/threads/comments', ({ s, body }) => {
   if (body.thread_id) {
     thread = myThreads(s).find(t => t.id === body.thread_id);
   } else {
-    const projectId = String(body.project_id ?? '');
-    if (!s.projectIds.includes(projectId)) return notFound('Project');
     const ctx = (body.context ?? { type: 'project' }) as { type: MockThread['type']; ref_id?: string | null };
-    thread = state.threads.find(t => t.projectId === projectId && t.type === ctx.type && (t.refId ?? null) === (ctx.ref_id ?? null));
-    if (!thread) {
-      if (ctx.type === 'task' && !(ctx.ref_id && visibleTask(ctx.ref_id))) return notFound('Discussion');
-      const label = ctx.type === 'task' ? `Task: ${TASKS.find(t => t.id === ctx.ref_id)?.title}`
-        : ctx.type === 'approval' ? `Approval: ${state.approvals.find(a => a.id === ctx.ref_id)?.refNo}`
-        : ctx.type === 'file' ? `File: ${state.files.find(f => f.id === ctx.ref_id)?.name}` : 'General';
-      thread = { id: nextId('th'), projectId, type: ctx.type, refId: ctx.ref_id ?? null, label, readBy: [], messages: [] };
-      state.threads.unshift(thread);
+    if (ctx.type === 'client') {
+      if (attachmentIds.length > 0) return fail(400, 'INVALID_ATTACHMENTS', 'Attachments are not supported in the General conversation');
+      thread = state.threads.find(t => t.type === 'client');
+      if (!thread) {
+        thread = { id: nextId('th'), projectId: null, type: 'client', refId: null, label: 'General', readBy: [], messages: [] };
+        state.threads.unshift(thread);
+      }
+    } else {
+      const projectId = String(body.project_id ?? '');
+      if (!s.projectIds.includes(projectId)) return notFound('Project');
+      thread = state.threads.find(t => t.projectId === projectId && t.type === ctx.type && (t.refId ?? null) === (ctx.ref_id ?? null));
+      if (!thread) {
+        if (ctx.type === 'task' && !(ctx.ref_id && visibleTask(ctx.ref_id))) return notFound('Discussion');
+        const label = ctx.type === 'task' ? `Task: ${TASKS.find(t => t.id === ctx.ref_id)?.title}`
+          : ctx.type === 'approval' ? `Approval: ${state.approvals.find(a => a.id === ctx.ref_id)?.refNo}`
+          : ctx.type === 'file' ? `File: ${state.files.find(f => f.id === ctx.ref_id)?.name}` : 'General';
+        thread = { id: nextId('th'), projectId, type: ctx.type, refId: ctx.ref_id ?? null, label, readBy: [], messages: [] };
+        state.threads.unshift(thread);
+      }
     }
     if (!threadVisible(thread)) return notFound('Discussion');
   }
   if (!thread) return notFound('Discussion');
+  if (thread.type === 'client' && attachmentIds.length > 0) {
+    return fail(400, 'INVALID_ATTACHMENTS', 'Attachments are not supported in the General conversation');
+  }
   const attachments = attachmentIds.flatMap(id => {
     const file = state.files.find(f => f.id === id);
     return file ? [{ id: file.id, name: file.name, size: 1024 }] : [];
