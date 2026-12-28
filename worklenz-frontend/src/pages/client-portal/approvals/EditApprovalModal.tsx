@@ -46,7 +46,8 @@ export const EditApprovalModal = ({ approval, onClose }: EditApprovalModalProps)
       approver_ids: approverIds,
       instructions: instructions.trim(),
       due_date: dueDate || null,
-      requires_email_code: requiresEmailCode,
+      // Only when it was changed here: an older open form must not undo a colleague's choice.
+      ...(requiresEmailCode !== approval.requires_email_code ? { requires_email_code: requiresEmailCode } : {}),
       ...(isFreeform ? { freeform: { name: freeformName.trim(), description: freeformDescription.trim() } } : {}),
     };
     try {

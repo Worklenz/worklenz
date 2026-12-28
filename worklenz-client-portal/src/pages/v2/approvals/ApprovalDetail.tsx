@@ -25,6 +25,7 @@ import {
   useGetThreadsQuery,
   usePostCommentMutation,
 } from '@/store/api-v2';
+import { useAppSelector } from '@/hooks/useAppSelector';
 import { useClientAccess } from '@/hooks/useClientAccess';
 import { useFormatters } from '@/hooks/useFormatters';
 import { useResponsive } from '@/hooks/useResponsive';
@@ -44,6 +45,7 @@ import {
 } from '@/components/v2';
 import type { ClientApprovalDetailV2 } from '@/types/v2';
 import { decodeHtmlEntities } from '@/utils/html-entities';
+import { clearApprovalDraft, readApprovalDraft, saveApprovalDraft } from '@/utils/approvalDraft';
 import { signalStepUpRequired } from '@/utils/stepUp';
 
 const LINK_ICONS = {
@@ -85,6 +87,7 @@ const ApprovalBody: React.FC<{ approval: ClientApprovalDetailV2 }> = ({ approval
   const [postComment] = usePostCommentMutation();
   const { data: threads } = useGetThreadsQuery({ projectId: approval.project_id });
 
+  const userId = useAppSelector(state => state.auth.user?.id) ?? '';
   const [comment, setComment] = useState('');
   // "Request changes" without a comment asks once before it records an empty one.
   const [nudge, setNudge] = useState(false);
@@ -93,10 +96,10 @@ const ApprovalBody: React.FC<{ approval: ClientApprovalDetailV2 }> = ({ approval
 
   useEffect(() => {
     inFlight.current = false;
-    setComment('');
+    setComment(readApprovalDraft({ userId, approvalId: approval.id, revision: approval.revision }));
     setNudge(false);
     setPending(false);
-  }, [approval.id]);
+  }, [approval.id, approval.revision, userId]);
 
   const link = approval.linked_item;
   const awaiting = approval.status === 'awaiting';
@@ -123,6 +126,7 @@ const ApprovalBody: React.FC<{ approval: ClientApprovalDetailV2 }> = ({ approval
         comment: isRichTextEmpty(comment) ? '' : comment,
         confirmEmpty: outcome === 'changes_requested' && isRichTextEmpty(comment),
       }).unwrap();
+      clearApprovalDraft();
       if (!result.recorded) {
         void message.info(t('approvals.alreadyRecorded', { defaultValue: 'A decision was already recorded for this approval.' }));
       } else if (outcome === 'approved') {
@@ -138,9 +142,12 @@ const ApprovalBody: React.FC<{ approval: ClientApprovalDetailV2 }> = ({ approval
     } catch (error) {
       inFlight.current = false;
       if (errorCode(error) === 'COMMENT_REQUIRED') setNudge(true);
-      // The email-code dialog is already open.
-      else if (errorCode(error) === 'STEP_UP_REQUIRED') return;
-      else void message.error(errorMessage(error) ?? t('approvals.decideFailed', { defaultValue: 'We could not record your decision. Please try again.' }));
+      else if (errorCode(error) === 'STEP_UP_REQUIRED') {
+        // Staff turned the code on after this page loaded. The dialog is already open: keep what was written.
+        if (userId && !isRichTextEmpty(comment)) {
+          saveApprovalDraft({ userId, approvalId: approval.id, revision: approval.revision, comment });
+        }
+      } else void message.error(errorMessage(error) ?? t('approvals.decideFailed', { defaultValue: 'We could not record your decision. Please try again.' }));
     } finally {
       setPending(false);
     }
@@ -349,6 +356,7 @@ const ApprovalBody: React.FC<{ approval: ClientApprovalDetailV2 }> = ({ approval
                     placeholder={t('approvals.commentPlaceholder', { defaultValue: 'Add a comment (optional, but helpful if you request changes)' })}
                     onChange={value => {
                       setComment(value);
+                      clearApprovalDraft();
                       setNudge(false);
                     }}
                   />

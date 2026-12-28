@@ -275,6 +275,8 @@ describe("email code per approval", () => {
     expect(view.requires_email_code).toBe(true);
     expect(savedSetting()).toBe(true);
     expect(eventTexts()).toContain("An email code is now required to decide");
+    const audit = mockTxQuery.mock.calls.find(([sql]) => /INSERT INTO client_portal_audit_events/.test(String(sql)))!;
+    expect(audit[1]).toContain(JSON.stringify({ requires_email_code: { from: false, to: true } }));
   });
 
   it("can't be turned off after sending, but can in a draft", async () => {

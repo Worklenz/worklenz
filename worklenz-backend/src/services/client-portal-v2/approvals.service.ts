@@ -743,6 +743,7 @@ export async function createApproval(input: {
       targetType: "approval",
       targetId: id,
       targetLabel: `${refNo} · ${title}`,
+      metadata: { requires_email_code: body.requires_email_code === true },
     });
 
     if (send) {
@@ -830,6 +831,7 @@ export async function sendApproval(input: {
       targetType: "approval",
       targetId: approvalId,
       targetLabel: `${approval.ref_no} · ${approval.title}`,
+      metadata: { requires_email_code: approval.requires_email_code === true },
     });
 
     afterCommit.push(() => notifyApprover({
@@ -961,6 +963,9 @@ export async function updateApproval(input: {
       targetType: "approval",
       targetId: approvalId,
       targetLabel: `${approval.ref_no} · ${title}`,
+      ...(requiresEmailCode !== hadEmailCode
+        ? { metadata: { requires_email_code: { from: hadEmailCode, to: requiresEmailCode } } }
+        : {}),
     });
 
     if (approval.status === "awaiting" && addedApproverIds.length > 0) {

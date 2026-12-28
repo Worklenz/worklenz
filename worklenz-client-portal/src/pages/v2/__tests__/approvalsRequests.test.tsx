@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderPortal } from '@/test/renderPortal';
+import { setScenario } from '@/test/fakeApi/scenario';
+import { clearApprovalDraft, clearStepUpDrafts, readApprovalDraft, saveApprovalDraft } from '@/utils/approvalDraft';
 import { STEP_UP_REQUIRED_EVENT } from '@/utils/stepUp';
 import ApprovalsPage from '../ApprovalsPage';
 import ChangeRequestsPage from '../ChangeRequestsPage';
@@ -75,6 +77,25 @@ describe('Approval detail', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Continue with an email code' }));
     window.removeEventListener(STEP_UP_REQUIRED_EVENT, listener);
     expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the comment when the code is turned on while the person is writing', async () => {
+    const { store } = approval('ap123', { authMethod: 'link' });
+    await screen.findByRole('button', { name: /Approve$/ });
+    const context = { userId: store.getState().auth.user!.id, approvalId: 'ap123', revision: 1 };
+    saveApprovalDraft({ ...context, comment: '<p>Typed before</p>' });
+    cleanup();
+
+    approval('ap123', { authMethod: 'link' });
+    expect(await screen.findByText('Typed before')).toBeInTheDocument();
+    clearApprovalDraft();
+    setScenario({ emailCodeApprovalIds: ['ap123'] });
+    await userEvent.click(screen.getByRole('button', { name: /Approve$/ }));
+    await waitFor(() => expect(readApprovalDraft(context)).toContain('Typed before'));
+    expect(readApprovalDraft({ ...context, userId: 'someone-else' })).toBe('');
+    expect(readApprovalDraft({ ...context, revision: 2 })).toBe('');
+    clearStepUpDrafts();
+    expect(readApprovalDraft(context)).toBe('');
   });
 
   it('lets an email-code sign-in decide, and a shared link when no code is asked for', async () => {

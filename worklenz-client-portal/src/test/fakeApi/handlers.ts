@@ -621,11 +621,11 @@ route('POST', `/v2/approvals/${ID}/decision`, ({ s, params, body }) => {
   if (!a) return notFound('Approval');
   if (a.approverId !== s.user.id || !can(s.user.role, s.user).approve) return fail(403, 'NOT_THE_APPROVER', 'Only the named approver can decide');
   if (a.status !== 'awaiting') return ok({ recorded: false }, 'A decision was already recorded');
-  if (getScenario().emailCodeApprovalIds.includes(a.id) && isLinkSession()) return fail(403, 'STEP_UP_REQUIRED', "Confirm it's you with an email code to do this.");
   const outcome = body.outcome;
   if (outcome !== 'approved' && outcome !== 'changes_requested') return fail(400, 'MISSING_FIELDS', 'outcome is required');
   const comment = String(body.comment ?? '').trim();
   if (outcome === 'changes_requested' && !comment && body.confirm_empty !== true) return fail(400, 'COMMENT_REQUIRED', 'Add a comment or confirm without one');
+  if (getScenario().emailCodeApprovalIds.includes(a.id) && isLinkSession()) return fail(403, 'STEP_UP_REQUIRED', "Confirm it's you with an email code to do this.");
   const ref = a.linked.version ? `${a.linked.name} v${a.linked.version}` : `${a.linked.name}, revision ${a.revision}`;
   const at = nowIso();
   a.status = outcome;

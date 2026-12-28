@@ -398,4 +398,12 @@ describe('EditApprovalModal', () => {
     render(<EditApprovalModal approval={makeApproval({ requires_email_code: true, status: 'draft' })} onClose={vi.fn()} />);
     expect(screen.getByRole('checkbox', { name: 'Require an email code to decide' })).toBeEnabled();
   });
+
+  it('leaves the email code out of an edit that does not change it', async () => {
+    state.update.mockClear();
+    render(<EditApprovalModal approval={makeApproval({ status: 'draft' })} onClose={vi.fn()} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(state.update).toHaveBeenCalled());
+    expect(state.update.mock.calls[0][0].body).not.toHaveProperty('requires_email_code');
+  });
 });
