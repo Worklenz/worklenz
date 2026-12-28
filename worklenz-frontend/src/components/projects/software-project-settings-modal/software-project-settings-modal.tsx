@@ -191,15 +191,25 @@ export const SoftwareProjectSettingsModal = ({ onClose }: SoftwareProjectSetting
         const selectedCategory = projectCategories.find(
           category => category.id === projectModel.category_id
         );
+        const statusFallback =
+          project.status_id === projectModel.status_id ? project : response.data.body;
+        const categoryFallback =
+          projectModel.category_id && project.category_id === projectModel.category_id
+            ? project
+            : response.data.body;
         const mergedProject = {
           ...response.data.body,
           ...projectModel,
-          status: selectedStatus?.name ?? response.data.body.status,
-          status_name: selectedStatus?.name ?? response.data.body.status_name,
-          status_color: selectedStatus?.color_code ?? response.data.body.status_color,
-          status_icon: selectedStatus?.icon ?? response.data.body.status_icon,
-          category_name: selectedCategory?.name ?? response.data.body.category_name,
-          category_color: selectedCategory?.color_code ?? response.data.body.category_color,
+          status: selectedStatus?.name ?? statusFallback.status,
+          status_name: selectedStatus?.name ?? statusFallback.status_name,
+          status_color: selectedStatus?.color_code ?? statusFallback.status_color,
+          status_icon: selectedStatus?.icon ?? statusFallback.status_icon,
+          category_name: projectModel.category_id
+            ? selectedCategory?.name ?? categoryFallback.category_name
+            : undefined,
+          category_color: projectModel.category_id
+            ? selectedCategory?.color_code ?? categoryFallback.category_color
+            : undefined,
         };
         dispatch(mergeProject(mergedProject));
         dispatch(mergeProjectData({ projectId, changes: mergedProject }));
