@@ -1,4 +1,4 @@
-import { clientPortalApi } from './client-portal-api';
+import { BALANCE_TAGS, clientPortalApi } from './client-portal-api';
 import type { ClientPortalInvoiceLineItem } from './client-portal-api';
 
 /** Set by hand by staff; nothing moves a quote between these automatically. */
@@ -165,7 +165,7 @@ export const clientPortalQuotesApi = clientPortalApi.injectEndpoints({
         method: 'POST',
         body: quoteData,
       }),
-      invalidatesTags: ['Quotes'],
+      invalidatesTags: ['Quotes', ...BALANCE_TAGS],
     }),
 
     updateQuoteStatus: builder.mutation<
@@ -177,7 +177,7 @@ export const clientPortalQuotesApi = clientPortalApi.injectEndpoints({
         method: 'PUT',
         body: { status },
       }),
-      invalidatesTags: (_result, _error, { id }) => [{ type: 'Quotes', id }, 'Quotes'],
+      invalidatesTags: (_result, _error, { id }) => [{ type: 'Quotes', id }, 'Quotes', ...BALANCE_TAGS],
     }),
 
     // Any quote can be deleted; its line items go with it and the client is untouched.
@@ -186,7 +186,7 @@ export const clientPortalQuotesApi = clientPortalApi.injectEndpoints({
         url: `/clients/portal/quotes/${id}`,
         method: 'DELETE',
       }),
-      invalidatesTags: ['Quotes'],
+      invalidatesTags: ['Quotes', ...BALANCE_TAGS],
     }),
 
     // Copies a quote as a fresh draft issued today.
@@ -198,7 +198,7 @@ export const clientPortalQuotesApi = clientPortalApi.injectEndpoints({
         url: `/clients/portal/quotes/${id}/duplicate`,
         method: 'POST',
       }),
-      invalidatesTags: ['Quotes'],
+      invalidatesTags: ['Quotes', ...BALANCE_TAGS],
     }),
   }),
 });

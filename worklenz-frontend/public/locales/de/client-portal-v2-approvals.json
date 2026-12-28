@@ -1,7 +1,7 @@
 {
   "create": {
     "approver": "Approver",
-    "approverHint": "Only Client Admins can make an approval decision.",
+    "approverHint": "Wählen Sie eine oder mehrere Personen aus, die freigeben dürfen. Die erste Entscheidung schließt die Anfrage ab.",
     "approverOption": "{{name}} · {{email}} · {{role}}",
     "approverPlaceholder": "Select an approver…",
     "drafted": "{{ref}} als Entwurf gespeichert. Der Kunde kann es noch nicht sehen.",
@@ -25,7 +25,7 @@
     "itemPlaceholder": "Wählen Sie eine Datei, einen Meilenstein oder eine Aufgabe aus …",
     "linkMode": "Art verlinkter Artikel",
     "linkedItem": "Verlinkter Artikel",
-    "noApprovers": "Dieser Kunde hat noch keine aktiven Benutzer. Laden Sie einen unter Kunden → Benutzer ein.",
+    "noApprovers": "Für diesen Kunden kann noch niemand freigeben. Prüfen Sie, ob eine Person ihr Konto aktiviert hat und „Kann freigeben“ aktiviert ist oder ob sie Kunden-Admin ist.",
     "noLinkable": "Dem Kunden wurde noch nichts von diesem Projekt mitgeteilt.",
     "noPortalProjects": "Bei keinem Projekt ist das Kundenportal aktiviert. Aktivieren Sie es zunächst in Portalprojekten.",
     "optionsFailed": "Die Elemente und Genehmiger für dieses Projekt konnten nicht geladen werden.",

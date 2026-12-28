@@ -16,6 +16,9 @@ vi.mock('react-i18next', () => ({
 const state = vi.hoisted(() => ({
   post: vi.fn(),
   toggleReaction: vi.fn(),
+  getThread: vi.fn(),
+  getThreadOptions: vi.fn(),
+  getClientThreadOptions: vi.fn(),
   messageSuccess: vi.fn(),
   messageError: vi.fn(),
   messageWarning: vi.fn(),
@@ -34,6 +37,11 @@ const trigger =
 
 vi.mock('@/hooks/useMixpanelTracking', () => ({ useMixpanelTracking: () => ({ trackMixpanelEvent: vi.fn() }) }));
 vi.mock('@/api/client-portal/portal-workflow-api', () => ({
+  useGetThreadQuery: (threadId: string) => state.getThread(threadId),
+  useGetThreadOptionsQuery: (projectId: string, options?: { skip?: boolean }) =>
+    state.getThreadOptions(projectId, options),
+  useGetClientThreadOptionsQuery: (clientId: string, options?: { skip?: boolean }) =>
+    state.getClientThreadOptions(clientId, options),
   usePostThreadMessageMutation: () => [trigger(state.post), { isLoading: false }],
   useToggleThreadMessageReactionMutation: () => [trigger(state.toggleReaction), { isLoading: false }],
 }));
@@ -60,9 +68,10 @@ vi.mock('./RichMessageEditor', async () => {
   return { RichMessageEditor: RichMessageEditorStub };
 });
 
-import type { ThreadMessage } from '@/types/client-portal/v2';
+import type { Thread, ThreadMessage } from '@/types/client-portal/v2';
 import { ThreadComposer } from './ThreadComposer';
 import { ThreadMessages, renderMentions } from './ThreadMessages';
+import { ThreadView } from './ThreadView';
 
 const audience = [
   { id: 'u-1', name: 'Alex Rivera' },
@@ -80,6 +89,10 @@ const pickMention = async (name: string) => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  Element.prototype.scrollIntoView = vi.fn();
+  state.getThread.mockReturnValue({ data: undefined, isLoading: false, isError: false, refetch: vi.fn() });
+  state.getThreadOptions.mockReturnValue({ data: undefined, isLoading: false, isError: false });
+  state.getClientThreadOptions.mockReturnValue({ data: undefined, isLoading: false, isError: false });
   state.post.mockResolvedValue({ body: { notified: ['Alex Rivera'], message: {} } });
   state.toggleReaction.mockResolvedValue({ body: [{ emoji: '👍', count: 1, has_reacted: true, users: [] }] });
   state.presign.mockResolvedValue({ body: { file_id: 'f-1', upload_url: 'https://upload.test/f-1', expires_in: 900 } });
@@ -178,6 +191,19 @@ describe('ThreadComposer', () => {
     await waitFor(() => expect(state.post).toHaveBeenCalledTimes(1));
   });
 
+  it('only offers an internal comment once the project belongs to another client', async () => {
+    render(<ThreadComposer threadId="th-1" projectId="p-1" audience={audience} internalOnly />);
+    expect(screen.queryByText('Client visible')).toBeNull();
+
+    fireEvent.change(composerBox(), { target: { value: 'Noted' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await waitFor(() =>
+      expect(state.post).toHaveBeenCalledWith(
+        expect.objectContaining({ body: expect.objectContaining({ visibility: 'internal' }) })
+      )
+    );
+  });
+
   it('blocks a message over the length limit', () => {
     render(<ThreadComposer threadId="th-1" projectId="p-1" audience={audience} />);
 
@@ -232,6 +258,77 @@ describe('ThreadComposer', () => {
 
     expect(
       screen.getByText('Visible to your team. No active client users on this project.')
+    ).toBeInTheDocument();
+  });
+
+  it('hides attachments and states the client audience for a General conversation', () => {
+    render(<ThreadComposer threadId="th-gen" projectId={null} isGeneral audience={audience} />);
+
+    expect(screen.queryByTestId('attachment-input')).not.toBeInTheDocument();
+    expect(screen.getByText('Files can only be attached to project discussions.')).toBeInTheDocument();
+    expect(screen.getByText('Visible to Alex, Jamie and your team')).toBeInTheDocument();
+  });
+});
+
+describe('ThreadView: General conversation without a project', () => {
+  it('loads client thread options, renders General conversation without null, and disables attachments', () => {
+    const thread: Thread = {
+      id: 'th-gen',
+      ref_no: 'DS-000010',
+      organization_id: 'org-1',
+      organization_name: 'Client Alpha',
+      project_id: null,
+      project_name: null,
+      context: { type: 'client', ref_id: null, label: 'General' },
+      unread: false,
+      hidden_from_client: false,
+      client_changed: false,
+      last_message: { text: 'Hello', visibility: 'client', at: '2026-06-02T09:00:00Z', attachment_count: 0 },
+      messages: [
+        {
+          id: 'm-1',
+          author: 'Alex Rivera',
+          side: 'client',
+          visibility: 'client',
+          text: 'Billing question',
+          at: '2026-06-02T09:00:00Z',
+          mentions: [],
+          attachments: [],
+        },
+      ],
+    };
+    state.getThread.mockReturnValue({ data: { body: thread }, isLoading: false, isError: false, refetch: vi.fn() });
+    state.getClientThreadOptions.mockReturnValue({
+      data: { body: { mentions: audience, members } },
+      isLoading: false,
+      isError: false,
+    });
+
+    render(<ThreadView threadId="th-gen" />);
+
+    expect(state.getClientThreadOptions).toHaveBeenCalledWith('org-1', { skip: false });
+    expect(state.getThreadOptions).toHaveBeenCalledWith('', { skip: true });
+    expect(screen.getByText('General conversation')).toBeInTheDocument();
+    expect(screen.getByText('Client Alpha')).toBeInTheDocument();
+    expect(screen.queryByText(/\bnull\b/i)).not.toBeInTheDocument();
+    expect(screen.queryByTestId('attachment-input')).not.toBeInTheDocument();
+    expect(screen.getByText('Files can only be attached to project discussions.')).toBeInTheDocument();
+  });
+
+  it('shows a friendly not-available state when a thread returns 404', () => {
+    state.getThread.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isError: true,
+      error: { status: 404 },
+      refetch: vi.fn(),
+    });
+
+    render(<ThreadView threadId="th-missing" />);
+
+    expect(screen.getByText('Discussion not available')).toBeInTheDocument();
+    expect(
+      screen.getByText('This discussion does not exist or you no longer have access to it.')
     ).toBeInTheDocument();
   });
 });

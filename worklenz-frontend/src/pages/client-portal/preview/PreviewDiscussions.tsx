@@ -22,11 +22,12 @@ import { decodeHtmlEntities } from '@/utils/html-entities';
 type InboxFilter = 'all' | 'unread';
 type TypeFilter = ThreadContextType | 'all';
 
-const THREAD_TYPES: ThreadContextType[] = ['project', 'task', 'file', 'approval', 'change_request'];
+const THREAD_TYPES: ThreadContextType[] = ['client', 'project', 'task', 'file', 'approval', 'change_request'];
 const STACK_BELOW_WIDTH = 640;
 const INBOX_HEIGHT = 460;
 
 const CONTEXT_ICONS: Record<ThreadContextType, ReactNode> = {
+  client: <MessageOutlined />,
   project: <FolderOutlined />,
   task: <CheckSquareOutlined />,
   file: <FileTextOutlined />,
@@ -79,7 +80,7 @@ export const PreviewDiscussions = ({ threads, canComment }: PreviewDiscussionsPr
       if (!needle) return true;
       return (
         (thread.ref_no ?? '').toLowerCase().includes(needle) ||
-        thread.project_name.toLowerCase().includes(needle) ||
+        (thread.project_name ?? '').toLowerCase().includes(needle) ||
         thread.context.label.toLowerCase().includes(needle) ||
         thread.messages.some(message => toPlain(message.text).toLowerCase().includes(needle))
       );
@@ -92,6 +93,7 @@ export const PreviewDiscussions = ({ threads, canComment }: PreviewDiscussionsPr
 
   const typeLabel = (type: ThreadContextType) =>
     ({
+      client: t('discussions.type.client', { defaultValue: 'General conversation' }),
       project: t('discussions.type.project', { defaultValue: 'Project' }),
       task: t('discussions.type.task', { defaultValue: 'Task' }),
       file: t('discussions.type.file', { defaultValue: 'File' }),
@@ -101,12 +103,18 @@ export const PreviewDiscussions = ({ threads, canComment }: PreviewDiscussionsPr
 
   const renderItem = (thread: ClientThreadView) => {
     const isActive = thread.id === selected?.id;
+    const isGeneral = thread.context.type === 'client';
+    const topicLabel = isGeneral
+      ? t('discussions.generalConversation', { defaultValue: 'General conversation' })
+      : thread.context.label;
+    const projectName = thread.project_name ? decodeHtmlEntities(thread.project_name) : '';
     const last = thread.messages[thread.messages.length - 1];
     const preview =
       (last ? toPlain(last.text) : '') ||
       (last && last.attachments.length > 0
         ? t('discussions.attachmentsPreview', { count: last.attachments.length, defaultValue: '{{count}} attachment(s)' })
         : t('discussions.noMessages', { defaultValue: 'No messages yet' }));
+    const meta = [thread.ref_no || null, projectName || null].filter(Boolean).join(' · ');
     return (
       <button
         key={thread.id}
@@ -132,15 +140,16 @@ export const PreviewDiscussions = ({ threads, canComment }: PreviewDiscussionsPr
           aria-label={thread.unread ? t('discussions.unread', { defaultValue: 'Unread' }) : undefined}
           style={{ width: 8, height: 8, borderRadius: '50%', marginTop: 11, flexShrink: 0, background: thread.unread ? token.colorError : 'transparent' }}
         />
-        <ThreadAvatar name={decodeHtmlEntities(thread.project_name)} />
+        <ThreadAvatar name={projectName || topicLabel} />
         <span style={{ flex: 1, minWidth: 0 }}>
           <span style={{ display: 'block', fontWeight: thread.unread ? 700 : 600, fontSize: 13, overflowWrap: 'anywhere' }}>
-            {thread.context.label}
+            {topicLabel}
           </span>
-          <span style={{ display: 'block', fontSize: 11.5, color: token.colorTextSecondary }}>
-            {thread.ref_no ? `${thread.ref_no} · ` : ''}
-            {decodeHtmlEntities(thread.project_name)}
-          </span>
+          {meta && (
+            <span style={{ display: 'block', fontSize: 11.5, color: token.colorTextSecondary }}>
+              {meta}
+            </span>
+          )}
           <span style={{ display: 'block', fontSize: 12, color: token.colorTextTertiary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {preview}
           </span>
@@ -155,7 +164,7 @@ export const PreviewDiscussions = ({ threads, canComment }: PreviewDiscussionsPr
   return (
     <div ref={ref}>
       <PageHeader
-        title={t('discussions.title', { defaultValue: 'Discussions' })}
+        title={t('discussions.messagesTitle', { defaultValue: 'Messages' })}
         subtitle={t('discussions.subtitle', { defaultValue: 'Conversations with your team about your projects.' })}
       />
       <div
@@ -273,23 +282,32 @@ const ThreadPane = ({ thread, language, canComment, onBack }: ThreadPaneProps) =
   const { t } = useTranslation('client-portal-v2-preview');
   const { token } = theme.useToken();
 
+  const isGeneral = thread.context.type === 'client';
+  const topicLabel = isGeneral
+    ? t('discussions.generalConversation', { defaultValue: 'General conversation' })
+    : thread.context.label;
+  const meta = [thread.ref_no || null, thread.project_name ? decodeHtmlEntities(thread.project_name) : null]
+    .filter(Boolean)
+    .join(' · ');
+
   return (
     <Flex vertical style={{ height: '100%', minHeight: 0 }}>
       <Flex align="center" gap={10} wrap="wrap" style={{ padding: '12px 16px', borderBottom: `1px solid ${token.colorBorderSecondary}` }}>
         {onBack && (
           <Button size="small" type="text" onClick={onBack}>
-            {t('discussions.back', { defaultValue: '← Discussions' })}
+            {t('discussions.backMessages', { defaultValue: '← Messages' })}
           </Button>
         )}
         <div style={{ minWidth: 0 }}>
           <div style={{ fontWeight: 600, fontSize: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
             <span aria-hidden>{CONTEXT_ICONS[thread.context.type]}</span>
-            <span style={{ overflowWrap: 'anywhere' }}>{thread.context.label}</span>
+            <span style={{ overflowWrap: 'anywhere' }}>{topicLabel}</span>
           </div>
-          <div style={{ fontSize: 11, color: token.colorTextTertiary, marginTop: 2 }}>
-            {thread.ref_no ? `${thread.ref_no} · ` : ''}
-            {decodeHtmlEntities(thread.project_name)}
-          </div>
+          {meta && (
+            <div style={{ fontSize: 11, color: token.colorTextTertiary, marginTop: 2 }}>
+              {meta}
+            </div>
+          )}
         </div>
       </Flex>
 

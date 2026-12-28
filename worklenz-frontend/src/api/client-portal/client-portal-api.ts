@@ -123,6 +123,8 @@ export interface ClientPortalInvoiceDetails extends ClientPortalInvoice {
   notes?: string;
   lineItems?: ClientPortalInvoiceLineItem[];
   paymentProofUrl?: string | null;
+  /** True without a paymentProofUrl when the proof can't be opened right now. */
+  hasPaymentProof?: boolean;
   /** What the client wrote when they sent payment details. */
   clientPaymentNote?: string | null;
   taxRate?: number;
@@ -545,6 +547,12 @@ const baseQueryWithCsrfRetry: BaseQueryFn<
 };
 
 // RTK Query API
+/**
+ * The clients board, the client page and the inbox show what each client owes and which quotes are
+ * open, so every invoice or quote change refetches them.
+ */
+export const BALANCE_TAGS = ['PortalBoard', 'PortalCounts'] as const;
+
 export const clientPortalApi = createApi({
   reducerPath: 'clientPortalApi',
   baseQuery: baseQueryWithCsrfRetry,
@@ -574,6 +582,8 @@ export const clientPortalApi = createApi({
     'Notifications',
     // Client Portal v2
     'PortalCounts',
+    'PortalBoard',
+    'PortalInbox',
     'PortalOverview',
     'PortalOverviewLayout',
     'PortalRoles',
@@ -726,7 +736,7 @@ export const clientPortalApi = createApi({
       }),
       invalidatesTags: (result, error, invoiceData) => [
         'Invoices',
-        'Dashboard',
+        'Dashboard', ...BALANCE_TAGS,
         // A change request lists the invoices created from it, so it must refetch.
         ...(invoiceData.changeRequestId ? (['ChangeRequests'] as const) : []),
       ],
@@ -751,7 +761,7 @@ export const clientPortalApi = createApi({
       invalidatesTags: (result, error, { id }) => [
         { type: 'Invoices', id },
         'Invoices',
-        'Dashboard',
+        'Dashboard', ...BALANCE_TAGS,
       ],
     }),
 
@@ -764,7 +774,7 @@ export const clientPortalApi = createApi({
         url: `/clients/portal/invoices/${id}/duplicate`,
         method: 'POST',
       }),
-      invalidatesTags: ['Invoices', 'Dashboard'],
+      invalidatesTags: ['Invoices', 'Dashboard', ...BALANCE_TAGS],
     }),
 
     updateInvoice: builder.mutation<
@@ -779,7 +789,7 @@ export const clientPortalApi = createApi({
       invalidatesTags: (result, error, { id }) => [
         { type: 'Invoices', id },
         'Invoices',
-        'Dashboard',
+        'Dashboard', ...BALANCE_TAGS,
       ],
     }),
 
@@ -788,7 +798,7 @@ export const clientPortalApi = createApi({
         url: `/clients/portal/invoices/${id}/send`,
         method: 'POST',
       }),
-      invalidatesTags: (result, error, id) => [{ type: 'Invoices', id }, 'Invoices', 'Dashboard'],
+      invalidatesTags: (result, error, id) => [{ type: 'Invoices', id }, 'Invoices', 'Dashboard', ...BALANCE_TAGS],
     }),
 
 
@@ -797,7 +807,7 @@ export const clientPortalApi = createApi({
         url: `/clients/portal/invoices/${id}`,
         method: 'DELETE',
       }),
-      invalidatesTags: ['Invoices', 'Dashboard'],
+      invalidatesTags: ['Invoices', 'Dashboard', ...BALANCE_TAGS],
     }),
 
     // Chat (Client Portal Side - uses client token auth)
@@ -835,60 +845,6 @@ export const clientPortalApi = createApi({
       query: () => '/clients/portal/chats/conversations',
       transformResponse: (response: any) => response?.body?.conversations ?? [],
       providesTags: ['Chats'],
-    }),
-
-
-    createOrganizationChat: builder.mutation<
-      { chatId: string; message: string },
-      {
-        clientId: string;
-        recipientType: 'client' | 'team';
-        recipientId: string;
-        subject: string;
-        message: string;
-      }
-    >({
-      query: ({ clientId, ...chatData }) => ({
-        url: '/clients/portal/chats',
-        method: 'POST',
-        body: { ...chatData, clientId },
-      }),
-      transformResponse: (response: any) => {
-        // Handle ServerResponse wrapper
-        if (response && response.body) {
-          return response.body;
-        }
-        return response;
-      },
-      invalidatesTags: ['Chats'],
-    }),
-
-    uploadOrganizationChatFile: builder.mutation<
-      { url: string; fileName: string },
-      { fileData: string; fileName: string; fileType: string; clientId?: string }
-    >({
-      query: body => ({
-        url: '/clients/portal/chats/upload',
-        method: 'POST',
-        body,
-      }),
-      transformResponse: (response: any) => {
-        if (response?.body) return response.body;
-        return response;
-      },
-    }),
-
-    sendOrganizationMessage: builder.mutation<
-      any,
-      { chatId: string; clientId: string; messageData: { content: string; attachments?: any[] } }
-    >({
-      query: ({ chatId, clientId, messageData }) => ({
-        url: `/clients/portal/chats/${chatId}/messages`,
-        method: 'POST',
-        body: messageData,
-        params: { clientId },
-      }),
-      invalidatesTags: (result, error, { chatId }) => [{ type: 'Chats', id: chatId }, 'Chats'],
     }),
 
     getOrganizationMessages: builder.query<
@@ -1120,9 +1076,6 @@ export const {
   // Organization-side Client Portal Chats
   useGetOrganizationChatsQuery,
   useGetChatConversationsQuery,
-  useCreateOrganizationChatMutation,
-  useUploadOrganizationChatFileMutation,
-  useSendOrganizationMessageMutation,
   useGetOrganizationMessagesQuery,
 
   // Client Invitation Management

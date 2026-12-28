@@ -2,7 +2,8 @@ import { createRegistrationInvitationToken } from "./registration-invitation-tok
 import {IEmailTemplateType} from "../interfaces/email-template-type";
 import {IPassportSession} from "../interfaces/passport-session";
 import {sendEmail} from "./email";
-import {sanitize, sanitizePlainText} from "./utils";
+import {htmlToPlainText, sanitize} from "./utils";
+import {escapeEmailHtml, fillEmailTemplate, toEmailHtml, toEmailText} from "./email-text";
 import FileConstants from "./file-constants";
 import db from "../config/db";
 import { reserveInvitationEmail } from "../services/security-policy.service";
@@ -56,10 +57,10 @@ export function sendWelcomeEmail(email: string, name: string) {
   let content = FileConstants.getEmailTemplate(IEmailTemplateType.Welcome) as string;
   if (!content) return;
 
-  // Use sanitizePlainText for user names to prevent HTML injection
-  // Names should never contain HTML markup
-  content = content.replace("[VAR_USER_NAME]", sanitizePlainText(name));
-  content = content.replace("[VAR_HOSTNAME]", FRONTEND_URL);
+  content = fillEmailTemplate(content, {
+    VAR_USER_NAME: toEmailHtml(name),
+    VAR_HOSTNAME: FRONTEND_URL,
+  });
 
   sendEmail({
     to: [email],
@@ -87,18 +88,19 @@ export async function sendJoinTeamInvitation(myName: string, teamName: string, t
   const logoUrl = await getOrganizationLogoUrl(teamId);
 
   // logoUrl is already validated as a safe http/https URL by safeLogoUrl()
-  // Use sanitizePlainText for user/team names to prevent HTML injection
-  content = content.replaceAll("[VAR_LOGO_URL]", logoUrl);
-  content = content.replaceAll("[VAR_USER_NAME]", sanitizePlainText(userName));
-  content = content.replaceAll("[VAR_TEAM_NAME]", sanitizePlainText(teamName));
-  content = content.replaceAll("[VAR_HOSTNAME]", sanitize(FRONTEND_URL));
-  content = content.replaceAll("[VAR_TEAM_ID]", sanitize(teamId));
-  content = content.replaceAll("[VAR_USER_ID]", sanitize(userId));
-  content = content.replaceAll("[PROJECT_ID]", projectId ? sanitize(projectId as string) : "");
+  content = fillEmailTemplate(content, {
+    VAR_LOGO_URL: escapeEmailHtml(logoUrl),
+    VAR_USER_NAME: toEmailHtml(userName),
+    VAR_TEAM_NAME: toEmailHtml(teamName),
+    VAR_HOSTNAME: sanitize(FRONTEND_URL),
+    VAR_TEAM_ID: sanitize(teamId),
+    VAR_USER_ID: sanitize(userId),
+    PROJECT_ID: projectId ? sanitize(projectId) : "",
+  });
 
   sendEmail({
     to: [toEmail],
-    subject: `${sanitizePlainText(myName)} has invited you to work with ${sanitizePlainText(teamName)} in Worklenz`,
+    subject: `${toEmailText(myName)} has invited you to work with ${toEmailText(teamName)} in Worklenz`,
     html: content
   });
 }
@@ -119,21 +121,22 @@ export async function sendRegisterAndJoinTeamInvitation(myName: string, userName
   const logoUrl = await getOrganizationLogoUrl(teamId);
 
   // logoUrl is already validated as a safe http/https URL by safeLogoUrl()
-  // Use sanitizePlainText for user/team names to prevent HTML injection
-  // Email addresses are validated elsewhere, no need to sanitize in HTML context
-  content = content.replaceAll("[VAR_LOGO_URL]", logoUrl);
-  content = content.replaceAll("[VAR_EMAIL]", toEmail);
-  content = content.replaceAll("[VAR_INVITATION_TOKEN]", createRegistrationInvitationToken(teamId, userId, toEmail, invitationId));
-  content = content.replaceAll("[VAR_USER_ID]", userId);
-  content = content.replaceAll("[VAR_USER_NAME]", sanitizePlainText(userName));
-  content = content.replaceAll("[VAR_TEAM_NAME]", sanitizePlainText(teamName));
-  content = content.replaceAll("[VAR_HOSTNAME]", FRONTEND_URL);
-  content = content.replaceAll("[VAR_TEAM_ID]", teamId);
-  content = content.replaceAll("[PROJECT_ID]", projectId || "");
+  // This template only uses the email and user name inside link query strings, so they are URL-encoded.
+  content = fillEmailTemplate(content, {
+    VAR_LOGO_URL: escapeEmailHtml(logoUrl),
+    VAR_EMAIL: encodeURIComponent(toEmail),
+    VAR_INVITATION_TOKEN: createRegistrationInvitationToken(teamId, userId, toEmail, invitationId),
+    VAR_USER_ID: userId,
+    VAR_USER_NAME: encodeURIComponent(htmlToPlainText(userName)),
+    VAR_TEAM_NAME: toEmailHtml(teamName),
+    VAR_HOSTNAME: FRONTEND_URL,
+    VAR_TEAM_ID: teamId,
+    PROJECT_ID: projectId || "",
+  });
 
   sendEmail({
     to: [toEmail],
-    subject: `${sanitizePlainText(myName)} has invited you to work with ${sanitizePlainText(teamName)} in Worklenz`,
+    subject: `${toEmailText(myName)} has invited you to work with ${toEmailText(teamName)} in Worklenz`,
     html: content
   });
 }

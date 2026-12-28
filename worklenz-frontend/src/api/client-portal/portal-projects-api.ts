@@ -73,11 +73,11 @@ export const portalProjectsApi = clientPortalApi.injectEndpoints({
       ],
     }),
 
-    publishProjectUpdate: builder.mutation<ServerEnvelope<ProjectUpdate>, { projectId: string; body: string }>({
-      query: ({ projectId, body }) => ({
+    publishProjectUpdate: builder.mutation<ServerEnvelope<ProjectUpdate>, { projectId: string; body: string; expected_client_id?: string | null }>({
+      query: ({ projectId, ...body }) => ({
         url: `${PORTAL_V2}/projects/${projectId}/updates`,
         method: 'POST',
-        body: { body },
+        body,
       }),
       invalidatesTags: (_result, _error, { projectId }) => [{ type: 'PortalProjectOverview', id: projectId }],
     }),
@@ -122,6 +122,7 @@ export const portalProjectsApi = clientPortalApi.injectEndpoints({
       }),
       invalidatesTags: (_result, _error, { projectId }) => [
         { type: 'PortalProjectAccess', id: projectId },
+        { type: 'PortalProjectOverview', id: projectId },
         'PortalProjects',
         'PortalOrganizations',
         'AuditLog',

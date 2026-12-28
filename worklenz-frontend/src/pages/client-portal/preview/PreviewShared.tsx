@@ -3,6 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { Badge, Button, Card, Checkbox, Flex, Input, Popover, Statistic, Tag, Typography, theme } from '@/shared/antd-imports';
 import { EyeOutlined, FilterOutlined, SearchOutlined } from '@ant-design/icons';
 
+/** Width of the simulated phone. */
+export const PREVIEW_PHONE_WIDTH = 375;
+
 /** Width of an element, kept current as the preview frame is resized. */
 export const useContainerWidth = <T extends HTMLElement>() => {
   const ref = useRef<T>(null);
@@ -253,6 +256,65 @@ export const PreviewEmpty = ({ title, description }: { title: string; descriptio
         <Typography.Text strong>{title}</Typography.Text>
         {description && <Typography.Text style={{ color: token.colorTextSecondary }}>{description}</Typography.Text>}
       </Flex>
+    </Card>
+  );
+};
+
+interface PreviewListCardProps {
+  title: ReactNode;
+  meta?: ReactNode;
+  extra?: ReactNode;
+  onClick?: () => void;
+  children?: ReactNode;
+}
+
+/** Shared phone-width card used by preview lists so they match the client portal's mobile cards. */
+export const PreviewListCard = ({ title, meta, extra, onClick, children }: PreviewListCardProps) => {
+  const { token } = theme.useToken();
+  const bodyStyle = {
+    width: '100%',
+    padding: '12px 14px',
+    display: 'flex',
+    flexDirection: 'column' as const,
+    gap: 6,
+    textAlign: 'start' as const,
+  };
+  const content = (
+    <>
+      <Flex justify="space-between" align="flex-start" gap={8}>
+        <Typography.Text strong style={{ fontSize: 14, lineHeight: 1.35, overflowWrap: 'anywhere', minWidth: 0 }}>
+          {title}
+        </Typography.Text>
+        {extra && <Flex align="center" gap={6} style={{ flexShrink: 0 }}>{extra}</Flex>}
+      </Flex>
+      {meta && (
+        <Typography.Text type="secondary" style={{ fontSize: 12, overflowWrap: 'anywhere' }}>
+          {meta}
+        </Typography.Text>
+      )}
+      {children}
+    </>
+  );
+
+  return (
+    <Card size="small" styles={{ body: { padding: 0 } }} style={{ borderRadius: token.borderRadiusLG, overflow: 'hidden' }}>
+      {onClick ? (
+        <button
+          type="button"
+          onClick={onClick}
+          style={{
+            ...bodyStyle,
+            border: 'none',
+            background: 'transparent',
+            color: token.colorText,
+            cursor: 'pointer',
+          }}
+        >
+          {content}
+        </button>
+      ) : (
+        <div style={bodyStyle}>{content}</div>
+      )}
     </Card>
   );
 };

@@ -64,7 +64,7 @@
   "roleAdminDescription": "Affiche les projets attribués, les commentaires, télécharge les fichiers autorisés, soumet les demandes de modification, approuve les éléments et peut gérer les utilisateurs clients si cette option est activée.",
   "roleGroupLabel": "Rôle du client",
   "roleMember": "Membre client",
-  "roleMemberDescription": "Affiche les projets attribués, commente, télécharge les fichiers autorisés et soumet les demandes de modification. Impossible d'approuver ou de gérer les utilisateurs.",
+  "roleMemberDescription": "Consulte les projets attribués, commente, dépose les fichiers autorisés et soumet des demandes de modification. Peut approuver si activé.",
   "roleViewer": "Visionneuse de clients",
   "roleViewerDescription": "Lecture seule : informations sur le projet, jalons, tâches et fichiers visibles par le client. Impossible de commenter, télécharger, approuver ou soumettre des demandes de modification.",
   "rowsPerPage": "Lignes par page :",
@@ -84,6 +84,8 @@
     "sharedTask": "« {{name}} » est désormais visible pour le client.",
     "withdrawn": "« {{name}} » est désormais interne uniquement. L'accès client est immédiatement supprimé."
   },
+  "sharedLinkDescription": "Le lien n'a pas pu être copié automatiquement. Copiez-le et envoyez-le uniquement à {{email}}. Il fonctionne une seule fois, dans les 24 heures, et connecte cette personne.",
+  "sharedLinkFirstSignInDescription": "Le lien n'a pas pu être copié automatiquement. Copiez-le et envoyez-le uniquement à {{email}}. Il fonctionne une seule fois, dans les 24 heures. Cette personne ne s'est pas encore connectée, elle aura besoin d'un code par e-mail la première fois.",
   "signInLinkDescription": "L'ouverture de ce lien envoie par e-mail un code à 6 chiffres à {{email}} et sa saisie le connecte. Il n'y a pas de mot de passe. Le lien fonctionne pendant 7 jours et remplace tout lien antérieur.",
   "signInLinkTitle": "Lien de connexion",
   "toolbarFilter": "Filter",

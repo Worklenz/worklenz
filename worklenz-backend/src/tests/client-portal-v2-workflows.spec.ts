@@ -74,6 +74,8 @@ describe("approval decisions", () => {
     name: "Alex Chen",
     email: "alex@brandbase.com",
     clientUserId: "login-1",
+    canApprove: true,
+    seesBilling: true,
     ...overrides,
   });
 
@@ -85,9 +87,10 @@ describe("approval decisions", () => {
 
   // The project gate (assigned, Client Portal switch on) passes unless a test says otherwise.
   const projectOpen: Handler = [/FROM projects p\s+JOIN project_client_settings/, createQueryResult([{ id: "project-1" }])];
+  const mayDecide: Handler = [/AS may_decide/, createQueryResult([{ may_decide: true }])];
 
   const decide = (handlers: Handler[], input: Partial<Parameters<typeof recordApprovalDecision>[0]> = {}) => {
-    stubTransaction([...handlers, projectOpen]);
+    stubTransaction([...handlers, projectOpen, mayDecide]);
     return recordApprovalDecision({ teamId: TEAM, approvalId: "ap1", subject: subject(), outcome: "approved", comment: "Looks great", ...input });
   };
 
@@ -129,6 +132,19 @@ describe("approval decisions", () => {
     expect(auditEvents()).toEqual([]);
   });
 
+  it.each([
+    ["their approval access was taken away", [{ may_decide: false }]],
+    ["they were deactivated", []],
+  ])("refuses a decision that waited while %s", async (_name, rows) => {
+    await expect(decide([lock(), revisionUpdated, [/AS may_decide/, createQueryResult(rows)]])).rejects.toMatchObject({
+      status: 403,
+      code: "ROLE_FORBIDDEN",
+    });
+    const at = (pattern: RegExp) => mockTxQuery.mock.calls.findIndex(([sql]) => pattern.test(String(sql)));
+    expect(at(/AS may_decide/)).toBeGreaterThan(at(/FOR UPDATE OF a/));
+    expect(ran(/UPDATE client_portal_approval_revisions/)).toBe(false);
+  });
+
   it("only lets a named approver decide", async () => {
     await expect(decide([lock(approvalRow({ approver_contact_id: "someone-else", approver_ids: ["someone-else"] }))])).rejects.toMatchObject({
       status: 403,
@@ -165,12 +181,19 @@ describe("approval decisions", () => {
     await expect(decide([lock(), revisionUpdated], { comment: undefined })).resolves.toEqual({ recorded: true });
   });
 
-  it("lets only a Client Admin decide, even when a Member or Viewer is the named approver", async () => {
-    for (const role of ["member", "viewer"] as const) {
-      await expect(decide([lock()], { subject: subject({ role }) })).rejects.toMatchObject({ status: 403, code: "ROLE_FORBIDDEN" });
+  it("refuses a named approver who may not approve: a Member without the flag, and a Viewer always", async () => {
+    for (const person of [{ role: "member", canApprove: false }, { role: "viewer", canApprove: true }] as const) {
+      await expect(decide([lock()], { subject: subject(person) })).rejects.toMatchObject({ status: 403, code: "ROLE_FORBIDDEN" });
     }
     expect(ran(/UPDATE client_portal_approval_revisions/)).toBe(false);
     expect(auditEvents()).toEqual([]);
+  });
+
+  it("lets a Member with \"Can approve\" decide, and records how they signed in", async () => {
+    const result = await decide([lock(), revisionUpdated], { subject: subject({ role: "member", canApprove: true }), authMethod: "link" });
+    expect(result).toEqual({ recorded: true });
+    const audit = mockTxQuery.mock.calls.find(([sql]) => /INSERT INTO client_portal_audit_events/.test(String(sql)))!;
+    expect(JSON.stringify(audit[1])).toContain("link");
   });
 
   it("records changes requested without a comment once the client confirmed it", async () => {

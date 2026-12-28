@@ -80,5 +80,9 @@
   "comingSoon": "Reagimet janë të disponueshme në bisedën e projektit",
   "actions": {
     "reply": "Përgjigju"
-  }
+  },
+  "readOnlyTitle": "Kjo bisedë është vetëm për lexim",
+  "readOnlyStartDiscussion": "Klientët nuk mund ta hapin më këtë bisedë dhe mund të mos i kenë parë mesazhet e dërguara këtu. Nisni një diskutim për t'u shkruar.",
+  "readOnlyAskAdmin": "Klientët nuk mund ta hapin më këtë bisedë dhe mund të mos i kenë parë mesazhet e dërguara këtu. Kërkojini një pronari ose administratori t'u shkruajë.",
+  "startDiscussion": "Nis një diskutim"
 }

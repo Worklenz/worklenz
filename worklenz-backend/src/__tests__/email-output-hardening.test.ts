@@ -80,4 +80,19 @@ describe("client portal invitation limit", () => {
     expect(result.link).toContain("/invite?token=");
     expect(mockedSendEmail).not.toHaveBeenCalled();
   });
+
+  it("reports invitationSent from sendEmail delivery result", async () => {
+    mockedQuery.mockImplementation(async (sql: string) => {
+      if (/^\s*SELECT id[\w\s,]* FROM client_(users|invitations)\s/.test(sql)) return { rows: [] };
+      if (sql.includes("SELECT name FROM teams")) return { rows: [{ name: "T" }] };
+      return { rows: [client], rowCount: 1 };
+    });
+    mockedSendEmail.mockResolvedValueOnce(null);
+    const res = createMockResponse();
+    await ClientPortalClientsController.sendInvitationToExistingClient(
+      createMockRequest({ user, params: { id: "c-1" }, body: {} }),
+      res,
+    );
+    expect(res.body.body.invitationSent).toBe(false);
+  });
 });

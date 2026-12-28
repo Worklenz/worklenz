@@ -161,6 +161,7 @@ export default class TeamFilesController extends WorklenzControllerBase {
              LEFT JOIN tasks t ON ta.task_id = t.id
              LEFT JOIN users u ON u.id = ta.uploaded_by
       WHERE ta.team_id = $1
+        AND ta.status = 'active'
         ${membershipFilter} ${projectFilter} ${typeFilter} ${uploadedByFilter} ${searchFilter}
       ORDER BY ta.created_at DESC
       LIMIT $${limitParam} OFFSET $${offsetParam};

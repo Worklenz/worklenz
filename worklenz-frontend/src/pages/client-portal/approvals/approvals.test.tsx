@@ -69,6 +69,10 @@ vi.mock('@/api/client-portal/portal-projects-api', () => ({
   }),
 }));
 
+vi.mock('../share/NudgeBar', () => ({
+  NudgeBar: () => null,
+}));
+
 vi.mock('@/shared/antd-imports', async importOriginal => {
   const actual = await importOriginal<typeof import('@/shared/antd-imports')>();
   return {
@@ -260,14 +264,16 @@ describe('CreateApprovalModal', () => {
     expect(screen.getByRole('button', { name: 'Send for approval' })).toBeDisabled();
   });
 
-  it('says the client has no active users when there is nobody to approve', async () => {
+  it('explains that nobody can approve yet and how to enable an approver', async () => {
     renderCreate();
 
     await userEvent.click(screen.getByRole('combobox', { name: 'Project' }));
     await userEvent.click(await screen.findByText('Website redesign \u00b7 Brandbase'));
 
     expect(
-      await screen.findByText('This client has no active users yet. Invite one under Clients \u2192 Users.')
+      await screen.findByText(
+        'No one for this client can approve yet. Check that a person has activated their account and has "Can approve" turned on, or is a Client Admin.'
+      )
     ).toBeInTheDocument();
   });
 

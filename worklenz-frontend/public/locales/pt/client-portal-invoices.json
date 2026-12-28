@@ -198,6 +198,7 @@
   "sendInvoiceError": "Falha ao enviar a fatura",
   "paidOfTotal": "{{paid}} pagos de {{total}}",
   "noPaymentProof": "Nenhum comprovante de pagamento enviado.",
+  "paymentProofUnavailable": "Um comprovante de pagamento foi enviado, mas não pode ser aberto no momento.",
   "closeButton": "Fechar",
   "linkedChangeRequest": "Solicitação de alteração vinculada",
   "openChangeRequest": "Abrir solicitação de alteração",

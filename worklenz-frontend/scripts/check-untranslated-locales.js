@@ -33,6 +33,10 @@ const ALLOWED_SOURCE_VALUES = new Set([
   // Fictional company names used as sample data in the upgrade preview mockups.
   'Nimbus Retail',
   'Beacon Logistics',
+  // Sample workspace and sender in the client portal message preview.
+  'Acme Studio',
+  'Alex',
+  'WhatsApp',
   'Slack',
   'Microsoft Teams',
   'Teams',
@@ -203,6 +207,8 @@ const ENGLISH_MARKERS = /\b(projected|revenue|profit|forecast|this month|next mo
 const LANGUAGE_SOURCE_VALUES = {
   fr: new Set([
     'Urgent',
+    'Clients',
+    'Standard',
     'Description',
     'Discussions',
     'Conversation',
@@ -219,9 +225,9 @@ const LANGUAGE_SOURCE_VALUES = {
     'Magenta',
     'Type',
   ]),
-  // Color names that are identical in these languages.
-  alb: new Set(['Magenta']),
-  de: new Set(['Portal', 'Portfolio', 'Link', 'Cyan', 'Orange', 'Magenta', 'Format']),
+  // Color names and loanwords that are identical in these languages.
+  alb: new Set(['Magenta', 'Standard']),
+  de: new Set(['Portal', 'Portfolio', 'Link', 'Cyan', 'Orange', 'Magenta', 'Format', 'Standard', 'Desktop', '(optional)']),
   es: new Set(['Portal', 'Magenta', 'Personal']),
   pt: new Set(['Portal', 'Link', 'Magenta']),
   pl: new Set(['Link', 'Magenta', 'Portfolio', 'Format']),
@@ -231,6 +237,7 @@ const LANGUAGE_SOURCE_VALUES = {
     'File', 'File: {{label}}', 'File: {{name}}', 'Link', 'Magenta', 'Backlog',
     '{{count}} story point', 'Home', 'Account', 'AppSumo Expansion', 'KPI',
     '{{metric}} per sprint', 'WIP', 'Budget',
+    'Standard', 'Desktop', 'Milestone',
   ]),
 };
 const namespaceArgument = process.argv.find(argument => argument.startsWith('--namespace='));

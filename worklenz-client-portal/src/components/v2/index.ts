@@ -27,6 +27,8 @@ export type { FilterGroup } from './FilterButton';
 export { TablePagination } from './TablePagination';
 export { useLocalPaging } from './useLocalPaging';
 export { ListToolbar } from './ListToolbar';
+export { MobileSortSelect, sortPair } from './MobileSortSelect';
+export type { MobileSortOption } from './MobileSortSelect';
 export { RowActions } from './RowActions';
 export type { RowAction } from './RowActions';
 export { tableBodyHeight, clickableRow, withHeaderMinWidth } from './tableLayout';

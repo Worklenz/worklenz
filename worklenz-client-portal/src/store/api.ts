@@ -8,6 +8,8 @@ import {
   PaginatedResponse
 } from '@/types';
 import { getAccessRemovedReason, isAccessRemovedResponse, signalAccessRemoved } from '@/utils/accessRemoved';
+import { isSessionEndedResponse, signalSessionEnded } from '@/utils/sessionEnded';
+import { isStepUpRequiredResponse, signalStepUpRequired } from '@/utils/stepUp';
 
 const rawBaseQuery = fetchBaseQuery({
   baseUrl: import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api/client-portal',
@@ -30,9 +32,19 @@ const baseQuery: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQueryError> =
   api,
   extraOptions
 ) => {
+  const sentToken = localStorage.getItem('clientToken');
   const result = await rawBaseQuery(args, api, extraOptions);
-  if (result.error && isAccessRemovedResponse(result.error.status, result.error.data)) {
-    signalAccessRemoved(getAccessRemovedReason(result.error.data));
+  if (result.error) {
+    // A late refusal of an earlier session must not sign out the one that replaced it.
+    const storedToken = localStorage.getItem('clientToken');
+    const isCurrentSession = storedToken === null || storedToken === sentToken;
+    if (isCurrentSession && isSessionEndedResponse(result.error.status, result.error.data)) {
+      signalSessionEnded();
+    } else if (isStepUpRequiredResponse(result.error.status, result.error.data)) {
+      signalStepUpRequired();
+    } else if (isCurrentSession && isAccessRemovedResponse(result.error.status, result.error.data)) {
+      signalAccessRemoved(getAccessRemovedReason(result.error.data));
+    }
   }
   return result;
 };

@@ -38,6 +38,7 @@ import { RecordPaymentModal } from './RecordPaymentModal';
 import {
   formatMoney,
   getInvoiceDownloadUrl,
+  isOpenableProofUrl,
   isInvoiceOverdue,
   normalizePaymentStatus,
 } from './invoices-list-helpers';
@@ -75,8 +76,11 @@ const InvoiceDetailModal = () => {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [paymentOpen, setPaymentOpen] = useState(false);
 
-  const { data, isLoading, isError, refetch } = useGetInvoiceDetailsQuery(invoiceId ?? '', {
+  const { data, isLoading, isFetching, isError, refetch } = useGetInvoiceDetailsQuery(invoiceId ?? '', {
     skip: !invoiceId,
+    // The link to the payment proof works for an hour, so get a new one before that.
+    refetchOnMountOrArgChange: true,
+    pollingInterval: paymentOpen ? 0 : 50 * 60 * 1000,
   });
   const invoice = data?.body;
 
@@ -172,6 +176,9 @@ const InvoiceDetailModal = () => {
   );
 
   const renderProof = (url: string, number: string) => {
+    if (!isOpenableProofUrl(url)) {
+      return <Typography.Text style={{ wordBreak: 'break-word' }}>{url}</Typography.Text>;
+    }
     const extension = url.split('?')[0].split('.').pop()?.toLowerCase() ?? '';
     if (IMAGE_EXTENSIONS.includes(extension)) {
       return (
@@ -207,7 +214,8 @@ const InvoiceDetailModal = () => {
   let body: React.ReactNode;
   if (isLoading) {
     body = <PortalLoader />;
-  } else if (isError || !invoice) {
+  } else if ((isError && !paymentOpen) || !invoice) {
+    // A failed refresh must not close the payment form over what was typed in it.
     body = (
       <Result
         status="error"
@@ -400,6 +408,17 @@ const InvoiceDetailModal = () => {
               <Card size="small" title={t('paymentProof', { defaultValue: 'Payment Proof' })}>
                 {invoice.paymentProofUrl ? (
                   renderProof(invoice.paymentProofUrl, invoice.invoiceNumber)
+                ) : invoice.hasPaymentProof ? (
+                  <Flex vertical align="flex-start" gap={8} role="alert">
+                    <Typography.Text type="warning">
+                      {t('paymentProofUnavailable', {
+                        defaultValue: "A payment proof was sent, but it can't be opened right now.",
+                      })}
+                    </Typography.Text>
+                    <Button size="small" loading={isFetching} onClick={() => refetch()}>
+                      {t('retryButton', { defaultValue: 'Retry' })}
+                    </Button>
+                  </Flex>
                 ) : (
                   <Typography.Text type="secondary">
                     {t('noPaymentProof', { defaultValue: 'No payment proof uploaded.' })}
@@ -431,7 +450,10 @@ const InvoiceDetailModal = () => {
           open={paymentOpen}
           invoice={invoice}
           initialStatus={paymentStatus === 'partially_paid' ? 'partially_paid' : 'paid'}
-          onClose={() => setPaymentOpen(false)}
+          onClose={() => {
+            setPaymentOpen(false);
+            refetch(); // The proof link was not refreshed while the form was open.
+          }}
         />
         <InvoicePreviewModal open={previewOpen} onClose={() => setPreviewOpen(false)} invoice={invoice} />
       </Flex>

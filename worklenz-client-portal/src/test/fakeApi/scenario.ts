@@ -7,6 +7,14 @@ export interface MockScenario {
   teamId: string;
   /** Whether the signed-in login also belongs to other teams (shows the team switcher). */
   multiTeam: boolean;
+  /** How the current session signed in. */
+  authMethod: 'otp' | 'link';
+  /** Optional override for the active user's effective approve capability. */
+  canApprove?: boolean;
+  /** Optional override for the active user's effective billing capability. */
+  seesBilling?: boolean;
+  /** When true, authenticated requests return 401 SESSION_ENDED. */
+  sessionEnded?: boolean;
   invoicesVisible: boolean;
   /** Whether the operator set a Portal Title in Portal Settings > Branding (no logo is mocked either way). */
   brandingSet: boolean;
@@ -26,6 +34,11 @@ export const DEFAULT_SCENARIO: MockScenario = {
   userId: 'u-alex',
   teamId: 'org-brandbase',
   multiTeam: true,
+  authMethod: 'otp',
+  // Listed so that a reset also removes an override left by an earlier test.
+  canApprove: undefined,
+  seesBilling: undefined,
+  sessionEnded: false,
   invoicesVisible: false,
   brandingSet: true,
   adminsCanInvite: false,

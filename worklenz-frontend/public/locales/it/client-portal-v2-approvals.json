@@ -25,7 +25,7 @@
     "itemPlaceholder": "Seleziona un file, un'attività cardine o un'attività…",
     "linkMode": "Tipo di elemento collegato",
     "linkedItem": "Elemento collegato",
-    "noApprovers": "Questo cliente non ha ancora utenti attivi. Invitane uno in Clienti → Utenti.",
+    "noApprovers": "Nessuno per questo cliente può ancora approvare. Controlla che una persona abbia attivato il proprio account e abbia attivato «Può approvare», oppure che sia Admin cliente.",
     "noLinkable": "Niente in questo progetto è stato ancora condiviso con il cliente.",
     "noPortalProjects": "Nessun progetto ha il Portale Clienti attivato. Attivalo prima in Progetti portale.",
     "optionsFailed": "Impossibile caricare gli elementi e gli approvatori per questo progetto.",

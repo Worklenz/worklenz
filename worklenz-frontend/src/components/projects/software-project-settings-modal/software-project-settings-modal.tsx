@@ -55,6 +55,7 @@ import { IProjectViewModel } from '@/types/project/projectViewModel.types';
 import { ITeamMemberViewModel } from '@/types/teamMembers/teamMembersGetResponse.types';
 
 import ManageStatusContent from '@/components/task-management/ManageStatusContent';
+import { useConfirmClientChange } from '../project-settings-modal/hooks/useConfirmClientChange';
 import CustomColumnsSettingsSection from '../project-settings-modal/sections/custom-columns-settings-section';
 import IntegrationsSettingsSection from '../project-settings-modal/sections/integrations-settings-section';
 import TaskExportSettingsSection from '../project-settings-modal/sections/task-export-settings-section';
@@ -151,8 +152,11 @@ export const SoftwareProjectSettingsModal = ({ onClose }: SoftwareProjectSetting
     onClose();
   }, [dispatch, form, onClose]);
 
+  const { confirmClientChange, contextHolder: confirmContextHolder } = useConfirmClientChange();
+
   const handleSubmit = async (values: SoftwareSettingsFormValues) => {
     if (!projectId || !project) return;
+    if (!(await confirmClientChange(project, values))) return;
 
     try {
       const csrfToken = await ensureCsrfToken();
@@ -554,6 +558,7 @@ export const SoftwareProjectSettingsModal = ({ onClose }: SoftwareProjectSetting
               />
             )}
 
+            {confirmContextHolder}
             <Form
               form={form}
               layout="vertical"

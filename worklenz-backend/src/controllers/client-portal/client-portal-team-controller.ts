@@ -5,6 +5,7 @@ import { IWorkLenzRequest } from "../../interfaces/worklenz-request";
 import { ServerResponse } from "../../models/server-response";
 import db from "../../config/db";
 import { sendEmail, EmailRequest } from "../../shared/email";
+import { toEmailText } from "../../shared/email-text";
 import { generateInvitationEmailHTML } from "./helpers";
 import { describeSecurityRejection, reserveInvitationEmail } from "../../services/security-policy.service";
 import TokenService from "../../services/token-service";
@@ -159,7 +160,7 @@ export default class ClientPortalTeamController extends ClientPortalControllerBa
       // Send invitation email using shared email function
       const emailRequest = new EmailRequest(
         [email],
-        `You're invited to join ${client.name} on Worklenz`,
+        `You're invited to join ${toEmailText(client.name)} on Worklenz`,
         emailHtml
       );
 
@@ -546,7 +547,7 @@ export default class ClientPortalTeamController extends ClientPortalControllerBa
       // Send invitation email using shared email function
       const emailRequest = new EmailRequest(
         [invitation.email],
-        `You're invited to join ${client.name} on Worklenz`,
+        `You're invited to join ${toEmailText(client.name)} on Worklenz`,
         emailHtml
       );
 

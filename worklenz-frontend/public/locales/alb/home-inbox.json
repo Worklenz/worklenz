@@ -34,5 +34,13 @@
   "clientChatLockedBody": "Bisedimi me klientët tuaj direkt nga Kutia hyrëse është i disponueshëm në planin Business.",
   "upgradeNow": "Bëj upgrade tani",
   "today": "Sot",
-  "edited": "(e modifikuar)"
+  "edited": "(e modifikuar)",
+  "unread": "E palexuar",
+  "generalConversation": "Bisedë e përgjithshme",
+  "attachmentsPreview": "{{count}} bashkëngjitje",
+  "internalPreview": "Koment i brendshëm",
+  "olderChats": "Biseda më të vjetra",
+  "discussionsLoadFailed": "Diskutimet e klientëve nuk mundën të ngarkoheshin.",
+  "targetsLoadFailed": "Klientët dhe projektet e disponueshme nuk mundën të ngarkoheshin.",
+  "retry": "Riprovo"
 }
