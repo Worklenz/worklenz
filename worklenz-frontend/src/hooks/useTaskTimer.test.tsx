@@ -19,7 +19,7 @@ const runtime = vi.hoisted(() => ({
 }));
 vi.mock('@/app/store', () => ({ store: { getState: () => runtime.getState() } }));
 vi.mock('@/socket/socketContext', () => ({ useSocket: () => ({ socket: runtime.socket }) }));
-vi.mock('@/shared/antd-imports', () => ({ message: { warning: vi.fn() } }));
+vi.mock('@/shared/antd-imports', () => ({ message: { warning: vi.fn() }, Modal: { confirm: vi.fn() } }));
 vi.mock('@/features/task-management/task-management.slice', () => ({
   selectTaskById: (state: TimerState, id: string) => state.taskManagement.entities[id],
   updateTask: (payload: unknown) => ({ type: 'task/update', payload }),
@@ -29,6 +29,8 @@ vi.mock('@/features/tasks/tasks.slice', () => ({
 }));
 
 import { useTaskTimer } from './useTaskTimer';
+import { message, Modal } from '@/shared/antd-imports';
+import { SocketEvents } from '@/shared/socket-events';
 
 function createTimerStore() {
   const initialState: TimerState = {
@@ -73,6 +75,53 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+});
+
+describe('a locked timesheet week', () => {
+  const render = (store: ReturnType<typeof createTimerStore>, startTime: number | null) =>
+    renderHook(() => useTaskTimer('task', startTime), {
+      wrapper: ({ children }) => <Provider store={store}>{children}</Provider>,
+    });
+  const handler = (event: string) =>
+    runtime.socket.on.mock.calls.filter(([name]) => name === event).at(-1)?.[1] as (data: unknown) => void;
+
+  it('keeps the timer running when the stop is refused', () => {
+    const store = createTimerStore();
+    const { result } = render(store, Date.now() - 5000);
+    act(() => handler(SocketEvents.TASK_TIMER_STOP.toString())({ task_id: 'task', code: 'TIMESHEET_LOCKED' }));
+    expect(result.current.started).toBe(true);
+  });
+
+  it('rolls a refused start back without its own toast', () => {
+    const store = createTimerStore();
+    const { result } = render(store, null);
+    act(() => result.current.handleStartTimer());
+    act(() =>
+      handler('timer-error')({ task_id: 'task', code: 'TIMESHEET_LOCKED', message: 'This week is submitted' })
+    );
+    expect(result.current.started).toBe(false);
+    expect(message.warning).not.toHaveBeenCalled();
+  });
+
+  it('keeps save-to-today when logging the remaining time of the daily limit', () => {
+    const store = createTimerStore();
+    render(store, Date.now() - 5000);
+    act(() =>
+      handler(SocketEvents.TASK_TIMER_STOP.toString())({
+        task_id: 'task',
+        over_limit: true,
+        remaining_seconds: 60,
+        save_today: true,
+      })
+    );
+    const { onOk } = vi.mocked(Modal.confirm).mock.calls[0][0];
+    act(() => void onOk?.());
+    expect(JSON.parse(runtime.socket.emit.mock.calls.at(-1)?.[1] as string)).toEqual({
+      task_id: 'task',
+      override_seconds: 60,
+      save_today: true,
+    });
+  });
 });
 
 describe('task timer subscriptions', () => {

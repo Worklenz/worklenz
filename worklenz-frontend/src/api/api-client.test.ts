@@ -193,3 +193,47 @@ describe('apiClient CSRF retry handling', () => {
     expect(alertTitles()).toContain('Security Error');
   });
 });
+
+describe('apiClient and a locked timesheet week', () => {
+  const body = { code: 'TIMESHEET_LOCKED', weekStart: '2026-12-12', status: 'submitted', openable: true };
+  const locked = async (headers?: Record<string, string>) => {
+    const { apiClient, AxiosError } = await loadClient();
+    apiClient.defaults.adapter = (async config =>
+      Promise.reject(
+        new AxiosError('Request failed with status code 409', 'ERR_BAD_REQUEST', config, null, {
+          status: 409,
+          statusText: 'Conflict',
+          data: { done: false, body, message: 'This week is locked.' },
+          headers: {},
+          config,
+        } as AxiosResponse)
+      )) as AxiosAdapter;
+    return apiClient.delete('/api/v1/task-time-log/1', { headers }).catch(error => error);
+  };
+
+  beforeEach(() => mockAlertService.error.mockClear());
+
+  it('hands the refusal to the app shell instead of the generic toast', async () => {
+    const seen = vi.fn((event: Event) => event.preventDefault());
+    window.addEventListener('worklenz:timesheet-locked', seen);
+    const error = await locked();
+    window.removeEventListener('worklenz:timesheet-locked', seen);
+    expect((seen.mock.calls[0][0] as CustomEvent).detail).toMatchObject({ weekStart: '2026-12-12', openable: true });
+    expect(mockAlertService.error).not.toHaveBeenCalled();
+    expect(error.response.status).toBe(409);
+  });
+
+  it('keeps the generic toast when nothing is listening', async () => {
+    await locked();
+    expect(mockAlertService.error).toHaveBeenCalledWith('Error', 'This week is locked.');
+  });
+
+  it('stays quiet for a silent request', async () => {
+    const seen = vi.fn();
+    window.addEventListener('worklenz:timesheet-locked', seen);
+    await locked({ 'X-Silent-Request': '1' });
+    window.removeEventListener('worklenz:timesheet-locked', seen);
+    expect(seen).not.toHaveBeenCalled();
+    expect(mockAlertService.error).not.toHaveBeenCalled();
+  });
+});

@@ -1,4 +1,24 @@
 {
+  "locked": {
+    "ownSubmitted": "The week of {{range}} is submitted. Recall it to make changes.",
+    "ownApproved": "The week of {{range}} is approved and locked. Ask your approver to reopen it.",
+    "otherSubmitted": "This entry is in {{name}}'s week of {{range}}, which is submitted.",
+    "otherApproved": "This entry is in {{name}}'s week of {{range}}, which is approved.",
+    "openWeek": "Open week",
+    "timer": {
+      "title": "Timer not saved",
+      "submitted": "This timer started in a week that is already submitted.",
+      "approved": "This timer started in a week that is already approved.",
+      "askToday": "Save the time to today instead?",
+      "todayLocked": "Today's week is locked too, so it cannot be saved there. The timer is still running.",
+      "saveToday": "Save to today",
+      "discard": "Discard",
+      "discardTitle": "Discard this timer?",
+      "discardBody": "The time it recorded will be lost.",
+      "confirmDiscard": "Discard time",
+      "back": "Back"
+    }
+  },
   "page": {
     "title": "My Timesheet"
   },

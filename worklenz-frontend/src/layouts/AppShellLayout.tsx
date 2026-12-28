@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { memo, useMemo } from 'react';
 
 import Navbar from '@/features/navbar/navbar';
+import { TimesheetLockPrompts } from '@/features/timesheets/TimesheetLockPrompts';
 import { useAppSelector } from '../hooks/useAppSelector';
 import { TrialExpirationAlert } from '@/components/TrialExpirationAlert/TrialExpirationAlert';
 import { ImportProgressNotifier } from '@/components/imports/ImportProgressNotifier';
@@ -68,6 +69,7 @@ const AppShellLayout = memo(() => {
       <TaskExportProgressNotifier />
       <MobileAppBanner />
       <TrialExpirationAlert />
+      <TimesheetLockPrompts />
 
       <Layout.Header
         className={`sticky top-0 z-[999] flex items-center p-0 ${

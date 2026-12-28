@@ -29,6 +29,7 @@ import {
 } from '@/api/tasks/task-time-logs.api.service';
 import { projectsApiService } from '@/api/projects/projects.api.service';
 import { decodeHtmlEntities } from '@/utils/html-entities';
+import { isLockedWeekError } from '@/features/timesheets/locked-week';
 
 const { TextArea } = Input;
 
@@ -369,6 +370,8 @@ export const LogTimeModal: React.FC<LogTimeModalProps> = ({ open, onClose, onSuc
       onSuccess();
       onClose();
     } catch (error: any) {
+      // Already explained, with a link to the week.
+      if (isLockedWeekError(error)) return;
       const serverMessage = error?.response?.data?.message;
       appMessage.error(serverMessage || t('logTimeError', { defaultValue: 'Failed to log time' }));
     } finally {

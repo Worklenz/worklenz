@@ -17,6 +17,7 @@ import { ITaskLogViewModel } from '@/types/tasks/task-log-view.types';
 import { Select, Spin, Tooltip } from '@/shared/antd-imports';
 import { taskTimeLogsApiService, IRecentProject, ITaskInProject } from '@/api/tasks/task-time-logs.api.service';
 import apiClient from '@/api/api-client';
+import { isLockedWeekError } from '@/features/timesheets/locked-week';
 import { API_BASE_URL } from '@/shared/constants';
 import { useTranslation } from 'react-i18next';
 
@@ -686,6 +687,8 @@ const TimeLogForm = ({
         onCancel();
       }
     } catch (error: any) {
+      // Already explained, with a link to the week.
+      if (isLockedWeekError(error)) return;
       const serverMessage = error?.response?.data?.message;
       form.setFields([
         {

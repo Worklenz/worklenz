@@ -4,6 +4,7 @@ import alertService from '@/services/alerts/alertService';
 import logger from '@/utils/errorLogger';
 import config from '@/config/env';
 import { invitationRedirectService } from '@/services/invitation-redirect.service';
+import { announceLockedWeek, lockedWeekFromBody } from '@/features/timesheets/locked-week';
 
 // Store CSRF token in memory (since csrf-sync uses session-based tokens)
 let csrfToken: string | null = null;
@@ -411,6 +412,12 @@ apiClient.interceptors.response.use(
         alertService.error('Access Denied', errorMessage);
       }
       return Promise.reject(error);
+    }
+
+    // A locked timesheet week has its own wording and link; the generic toast is the fallback.
+    if (errorResponse?.status === 409 && !isSilentRequest) {
+      const locked = lockedWeekFromBody((errorResponse.data as any)?.body);
+      if (locked && announceLockedWeek(locked)) return Promise.reject(error);
     }
 
     const errorMessage = (errorResponse?.data as any)?.message || message || 'An unexpected error occurred';

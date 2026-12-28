@@ -1223,6 +1223,8 @@ export const useTaskSocketHandlers = () => {
         if (!parsed) return;
         const targetId = parsed.task_id || parsed.id;
         if (!targetId) return;
+        // A locked timesheet week refused the stop, so the timer is still running.
+        if (parsed.code === 'TIMESHEET_LOCKED') return;
 
         // Update the task-management slice to remove timer state
         const currentTask = store.getState().taskManagement.entities[targetId];

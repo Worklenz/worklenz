@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { message, Modal } from '@/shared/antd-imports';
-import i18next from 'i18next';
 import { buildTimeString } from '@/utils/timeUtils';
 import { useSocket } from '@/socket/socketContext';
 import { SocketEvents } from '@/shared/socket-events';
@@ -128,19 +127,9 @@ export const useTaskTimer = (taskId: string, initialStartTime: number | null) =>
         const parsed = typeof data === 'string' ? JSON.parse(data) : data;
         const targetId = parsed?.task_id || parsed?.id;
         if (targetId === taskId) {
-          // The week is submitted or approved: the server kept the timer running, so keep it running here too.
-          if (parsed?.code === 'TIMESHEET_LOCKED') {
-            message.error({
-              content: i18next.t('navbar:timerButton.timesheetLocked', {
-                defaultValue:
-                  'This week is submitted or approved, so this timer cannot be saved into it. The timer is still running.',
-              }),
-              key: `timer-locked-${taskId}`,
-            });
-            return;
-          }
+          // The week is locked: the server kept the timer running. TimesheetLockPrompts asks what to do.
+          if (parsed?.code === 'TIMESHEET_LOCKED') return;
           if (parsed?.over_limit) {
-            setLocalStarted(true);
             if (parsed.start_time) {
               const startEpoch = new Date(parsed.start_time).getTime();
               dispatch(updateTaskTimeTracking({ taskId, timeTracking: startEpoch }));
@@ -163,7 +152,7 @@ export const useTaskTimer = (taskId: string, initialStartTime: number | null) =>
                 if (remaining > 0) {
                   socket?.emit(
                     SocketEvents.TASK_TIMER_STOP.toString(),
-                    JSON.stringify({ task_id: taskId, override_seconds: remaining })
+                    JSON.stringify({ task_id: taskId, override_seconds: remaining, save_today: parsed.save_today })
                   );
                 } else {
                   socket?.emit(
@@ -233,7 +222,8 @@ export const useTaskTimer = (taskId: string, initialStartTime: number | null) =>
           resetTimer();
           clearReduxTimer(taskId);
           const warnMsg = parsed?.message || parsed?.error;
-          if (warnMsg) {
+          // A locked week is explained by TimesheetLockPrompts, with a link.
+          if (warnMsg && parsed?.code !== 'TIMESHEET_LOCKED') {
             message.warning({
               content: warnMsg,
               key: `timer-error-${taskId}`,
