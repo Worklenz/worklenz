@@ -61,17 +61,14 @@ export function useCellSaver(weekStart: string, serverData: unknown) {
   );
 
   // Once fresh data arrives, accepted cells are in it. Drop their override so the API value shows.
-  useEffect(() => {
-    setCells(previous => {
-      const next: Record<string, CellState> = {};
-      let changed = false;
-      for (const [key, state] of Object.entries(previous)) {
-        if (state.status === 'saved') changed = true;
-        else next[key] = state;
-      }
-      return changed ? next : previous;
-    });
-  }, [serverData]);
+  // Done while rendering (not in an effect), so the old override never paints over the new data.
+  const [seenData, setSeenData] = useState(serverData);
+  if (seenData !== serverData) {
+    setSeenData(serverData);
+    if (Object.values(cells).some(state => state.status === 'saved')) {
+      setCells(Object.fromEntries(Object.entries(cells).filter(([, state]) => state.status !== 'saved')));
+    }
+  }
 
   const save = useCallback(
     async (taskId: string, date: string, seconds: number) => {
@@ -112,9 +109,5 @@ export function useCellSaver(weekStart: string, serverData: unknown) {
     });
   }, []);
 
-  const refetchNow = useCallback(() => {
-    dispatch(timesheetsApi.util.invalidateTags(['MyWeek']));
-  }, [dispatch]);
-
-  return { cells, save, clearError, refetchNow };
+  return { cells, save, clearError, scheduleRefetch };
 }

@@ -7,7 +7,8 @@
   },
   "common": {
     "retry": "Try again",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "save": "Save"
   },
   "guard": {
     "loading": "Loading",
@@ -51,7 +52,6 @@
     "total": "Total (incl. leave)",
     "noTime": "No time",
     "entriesHint": "{{count}} entries",
-    "editEntries": "Edit entries",
     "removeRow": "Remove row {{task}}",
     "readOnly": {
       "future": "This week has not started yet, so it cannot be edited.",
@@ -83,6 +83,33 @@
       "button": "Copy rows from last week",
       "failed": "Could not load last week.",
       "nothing": "Last week has no task rows to copy."
+    },
+    "openEntries": "Entries for {{cell}}",
+    "editEntries": "Edit entries"
+  },
+  "drawer": {
+    "listLabel": "Time entries",
+    "duration": "{{hours}} hrs",
+    "empty": "No entries for this day.",
+    "add": "Add entry",
+    "edit": "Edit {{time}}",
+    "delete": "Delete",
+    "deleteNamed": "Delete {{time}}",
+    "deleteConfirm": "Delete this entry?",
+    "deleteFailed": "Could not delete this entry.",
+    "form": {
+      "addTitle": "New entry",
+      "editTitle": "Edit entry",
+      "startDate": "Start date",
+      "startTime": "Start time",
+      "endDate": "End date",
+      "endTime": "End time",
+      "hours": "Duration (hours)",
+      "minutes": "Duration (minutes)",
+      "description": "Description",
+      "endBeforeStart": "The end must be after the start.",
+      "tooLong": "An entry cannot be longer than 24 hours.",
+      "saveFailed": "Could not save this entry."
     }
   }
 }

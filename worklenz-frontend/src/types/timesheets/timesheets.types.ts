@@ -33,6 +33,30 @@ export interface ITimesheetHoliday {
   name: string;
 }
 
+/** One of the person's own time entries. */
+export interface ITimesheetLogEntry {
+  id: string;
+  /** The day it counts on (YYYY-MM-DD, member's timezone). */
+  date: string;
+  /** ISO 8601 with the member's UTC offset. */
+  start: string;
+  end: string;
+  seconds: number;
+  description: string | null;
+}
+
+/**
+ * Body of POST and PATCH /api/v1/timesheets/my/entries. `start` and `end` without an offset are the
+ * member's local time. A PATCH leaves out what does not change.
+ */
+export interface IEntryInput {
+  taskId?: string;
+  start?: string;
+  end?: string;
+  seconds?: number;
+  description?: string;
+}
+
 export interface ITimesheetGridRow {
   taskId: string;
   taskName: string;
@@ -44,6 +68,7 @@ export interface ITimesheetGridRow {
   teamName: string | null;
   seconds: Record<string, number>;
   entries: Record<string, number>;
+  logs: ITimesheetLogEntry[];
   totalSeconds: number;
 }
 

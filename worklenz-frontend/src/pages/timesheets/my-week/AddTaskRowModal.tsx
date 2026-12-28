@@ -30,14 +30,22 @@ export const AddTaskRowModal = ({ open, onCancel, onAdd }: AddTaskRowModalProps)
   const [taskId, setTaskId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
 
+  // Each opening starts clean. Adjusted while rendering, not in an effect.
+  const [wasOpen, setWasOpen] = useState(false);
+  if (wasOpen !== open) {
+    setWasOpen(open);
+    if (open) {
+      setProject(null);
+      setTaskId(null);
+      setTasks([]);
+      setSearch('');
+      setProjectsFailed(false);
+      setProjectsLoading(true);
+    }
+  }
+
   useEffect(() => {
     if (!open) return;
-    setProject(null);
-    setTaskId(null);
-    setTasks([]);
-    setSearch('');
-    setProjectsFailed(false);
-    setProjectsLoading(true);
     projectsApiService
       .getMyProjectsToTasks()
       .then(response => {
@@ -56,10 +64,7 @@ export const AddTaskRowModal = ({ open, onCancel, onAdd }: AddTaskRowModalProps)
   }, [open]);
 
   useEffect(() => {
-    if (!project) {
-      setTasks([]);
-      return;
-    }
+    if (!project) return;
     let cancelled = false;
     const run = () => {
       setTasksLoading(true);
@@ -126,6 +131,7 @@ export const AddTaskRowModal = ({ open, onCancel, onAdd }: AddTaskRowModalProps)
             onChange={id => {
               setProject(projects.find(item => item.id === id) ?? null);
               setTaskId(null);
+              setTasks([]);
               setSearch('');
             }}
           />

@@ -3,7 +3,6 @@ import { Alert, Button, CloseOutlined, PlusOutlined, Table, Tag, Typography, the
 import type { TableColumnsType } from 'antd';
 import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
-import { LogTimeModal } from '@/components/time-entries/LogTimeModal';
 import { useAuthService } from '@/hooks/useAuth';
 import { formatHours } from '@/features/timesheets/format-hours';
 import { cellKey, useCellSaver } from '@/features/timesheets/useCellSaver';
@@ -11,6 +10,7 @@ import { useGridRows, type GridProjectGroup, type GridTaskRow } from '@/features
 import type { IMyTimesheetWeek } from '@/types/timesheets/timesheets.types';
 import { AddTaskRowModal } from './AddTaskRowModal';
 import { CopyLastWeekButton } from './CopyLastWeekButton';
+import { EntriesDrawer } from './EntriesDrawer';
 import { GridCell } from './GridCell';
 
 type Row =
@@ -26,10 +26,10 @@ interface WeekGridProps {
   busy?: boolean;
 }
 
-interface EditTarget {
+/** The task and day whose entries are open in the drawer. */
+interface DrawerTarget {
   taskId: string;
   taskName: string;
-  projectId: string;
   date: string;
 }
 
@@ -41,10 +41,10 @@ export const WeekGrid = ({ week, busy = false }: WeekGridProps) => {
   const userId = useAuthService().getCurrentSession()?.id;
   const containerRef = useRef<HTMLDivElement>(null);
   const [addOpen, setAddOpen] = useState(false);
-  const [editTarget, setEditTarget] = useState<EditTarget | null>(null);
+  const [drawer, setDrawer] = useState<DrawerTarget | null>(null);
 
   const { groups, addRows, removeRow } = useGridRows(userId, week.weekStart, week.grid);
-  const { cells, save, clearError, refetchNow } = useCellSaver(week.weekStart, week);
+  const { cells, save, clearError, scheduleRefetch } = useCellSaver(week.weekStart, week);
 
   const isFuture = week.canSubmit.code === 'FUTURE_WEEK';
   const readOnly = !week.editable || isFuture;
@@ -182,14 +182,7 @@ export const WeekGrid = ({ week, busy = false }: WeekGridProps) => {
                 onEdit={() => clearError(row.task.taskId, day.date)}
                 onCommit={value => save(row.task.taskId, day.date, value)}
                 onEnter={() => moveDown(column, taskRowIndex(row.task.taskId))}
-                onEditEntries={() =>
-                  setEditTarget({
-                    taskId: row.task.taskId,
-                    taskName: row.task.taskName,
-                    projectId: row.task.projectId,
-                    date: day.date,
-                  })
-                }
+                onOpenEntries={() => setDrawer({ taskId: row.task.taskId, taskName: row.task.taskName, date: day.date })}
               />
             );
           }
@@ -268,15 +261,25 @@ export const WeekGrid = ({ week, busy = false }: WeekGridProps) => {
           setAddOpen(false);
         }}
       />
-      {editTarget && (
-        <LogTimeModal
-          open
-          onClose={() => setEditTarget(null)}
-          onSuccess={refetchNow}
-          initialProjectId={editTarget.projectId}
-          initialTaskId={editTarget.taskId}
-          initialTaskName={editTarget.taskName}
-          initialDate={editTarget.date}
+      {drawer && (
+        <EntriesDrawer
+          taskId={drawer.taskId}
+          taskName={drawer.taskName}
+          date={drawer.date}
+          // From the week, not the row state, so the list follows every refetch.
+          entries={week.grid.find(row => row.taskId === drawer.taskId)?.logs.filter(log => log.date === drawer.date) ?? []}
+          readOnlyReason={
+            readOnly
+              ? week.editable
+                ? readOnlyReason
+                : t('grid.errors.locked', { defaultValue: 'This week is locked. Refresh to see its status.' })
+              : undefined
+          }
+          onClose={() => setDrawer(null)}
+          onChanged={() => {
+            clearError(drawer.taskId, drawer.date);
+            scheduleRefetch();
+          }}
         />
       )}
     </div>

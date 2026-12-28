@@ -67,10 +67,11 @@ const json = (status: number, body: unknown) =>
 type Reply = (request: Request) => Response | Promise<Response>;
 
 /** Replaces fetch. Returns the mock so a test can read the requested URLs. */
-export function stubTimesheetApi(replies: { capabilities?: Reply; week?: Reply; cells?: Reply }) {
+export function stubTimesheetApi(replies: { capabilities?: Reply; week?: Reply; cells?: Reply; entries?: Reply }) {
   const fetchMock = vi.fn(async (request: Request) => {
     const url = request.url;
     if (url.includes('/cells') && request.method === 'PUT' && replies.cells) return replies.cells(request);
+    if (url.includes('/timesheets/my/entries') && replies.entries) return replies.entries(request);
     if (url.includes('/timesheets/me/capabilities') && replies.capabilities) return replies.capabilities(request);
     if (url.includes('/timesheets/my') && replies.week) return replies.week(request);
     return json(404, { done: false, body: null });
@@ -97,6 +98,11 @@ export const cellsReply =
     }));
     return json(200, { done: true, body: { weekStart: '2026-12-12', results, allSaved: results.every(r => r.ok) } });
   };
+export const okEntry: Reply = () => json(200, { done: true, body: { ids: ['l1'] } });
+export const refusedEntry =
+  (status: number, code: string, message: string): Reply =>
+  () =>
+    json(status, { done: false, body: { code }, message });
 export const failing: Reply = () => json(500, { done: false, body: null, message: 'boom' });
 
 const LocationProbe = () => {

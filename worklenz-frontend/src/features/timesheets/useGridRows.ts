@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { ITimesheetGridRow } from '@/types/timesheets/timesheets.types';
+import type { ITimesheetGridRow, ITimesheetLogEntry } from '@/types/timesheets/timesheets.types';
 import { loadLocalRows, saveLocalRows, type LocalRow } from './local-rows';
 
 export interface GridTaskRow {
@@ -13,6 +13,7 @@ export interface GridTaskRow {
   billable: boolean | null;
   seconds: Record<string, number>;
   entries: Record<string, number>;
+  logs: ITimesheetLogEntry[];
   totalSeconds: number;
   /** True for a row added in this browser that has no saved time yet. */
   isLocal: boolean;
@@ -31,48 +32,38 @@ export interface GridProjectGroup {
  * kept in localStorage per user and week, and dropped as soon as the API has time for their task.
  */
 export function useGridRows(userId: string | undefined, weekStart: string, grid: ITimesheetGridRow[]) {
-  const [localRows, setLocalRows] = useState<LocalRow[]>(() => loadLocalRows(userId, weekStart));
+  const load = () => ({ userId, weekStart, rows: loadLocalRows(userId, weekStart) });
+  const [stored, setStored] = useState(load);
 
-  // A different person or week has its own list.
-  useEffect(() => {
-    setLocalRows(loadLocalRows(userId, weekStart));
-  }, [userId, weekStart]);
+  // Both adjustments happen while rendering, not in an effect.
+  const saved = new Set(grid.map(row => row.taskId));
+  if (stored.userId !== userId || stored.weekStart !== weekStart) {
+    // A different person or week has its own list.
+    setStored(load());
+  } else if (stored.rows.some(row => saved.has(row.taskId))) {
+    // A row with saved time is no longer local.
+    setStored({ ...stored, rows: stored.rows.filter(row => !saved.has(row.taskId)) });
+  }
+  const localRows = stored.rows;
 
-  // A row with saved time is no longer local.
   useEffect(() => {
-    const saved = new Set(grid.map(row => row.taskId));
-    setLocalRows(previous => {
-      const remaining = previous.filter(row => !saved.has(row.taskId));
-      if (remaining.length === previous.length) return previous;
-      saveLocalRows(userId, weekStart, remaining);
-      return remaining;
-    });
-  }, [grid, userId, weekStart]);
+    saveLocalRows(stored.userId, stored.weekStart, stored.rows);
+  }, [stored]);
 
   const addRows = useCallback(
     (rows: LocalRow[]) => {
-      setLocalRows(previous => {
-        const known = new Set([...previous.map(row => row.taskId), ...grid.map(row => row.taskId)]);
+      setStored(previous => {
+        const known = new Set([...previous.rows.map(row => row.taskId), ...grid.map(row => row.taskId)]);
         const added = rows.filter(row => !known.has(row.taskId));
-        if (added.length === 0) return previous;
-        const next = [...previous, ...added];
-        saveLocalRows(userId, weekStart, next);
-        return next;
+        return added.length === 0 ? previous : { ...previous, rows: [...previous.rows, ...added] };
       });
     },
-    [grid, userId, weekStart]
+    [grid]
   );
 
-  const removeRow = useCallback(
-    (taskId: string) => {
-      setLocalRows(previous => {
-        const next = previous.filter(row => row.taskId !== taskId);
-        saveLocalRows(userId, weekStart, next);
-        return next;
-      });
-    },
-    [userId, weekStart]
-  );
+  const removeRow = useCallback((taskId: string) => {
+    setStored(previous => ({ ...previous, rows: previous.rows.filter(row => row.taskId !== taskId) }));
+  }, []);
 
   const groups = useMemo(() => {
     const byProject = new Map<string, GridProjectGroup>();
@@ -95,6 +86,7 @@ export function useGridRows(userId: string | undefined, weekStart: string, grid:
         billable: row.billable,
         seconds: row.seconds,
         entries: row.entries,
+        logs: row.logs,
         totalSeconds: row.totalSeconds,
         isLocal: false,
       });
@@ -111,6 +103,7 @@ export function useGridRows(userId: string | undefined, weekStart: string, grid:
         billable: null,
         seconds: {},
         entries: {},
+        logs: [],
         totalSeconds: 0,
         isLocal: true,
       });

@@ -1,5 +1,5 @@
-import { useEffect, useId, useRef, useState } from 'react';
-import { Button, InputNumber, Typography, theme } from '@/shared/antd-imports';
+import { useId, useRef, useState } from 'react';
+import { Button, EllipsisOutlined, InputNumber, theme } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
 import { cellErrorKey } from '@/features/timesheets/cell-errors';
 import { formatHours } from '@/features/timesheets/format-hours';
@@ -18,7 +18,8 @@ interface GridCellProps {
   column: number;
   state?: CellState;
   onCommit: (seconds: number) => void;
-  onEditEntries: () => void;
+  /** Opens the drawer with this day's entries. */
+  onOpenEntries: () => void;
   onEdit: () => void;
   onEnter: () => void;
 }
@@ -33,7 +34,7 @@ export const GridCell = ({
   column,
   state,
   onCommit,
-  onEditEntries,
+  onOpenEntries,
   onEdit,
   onEnter,
 }: GridCellProps) => {
@@ -45,21 +46,36 @@ export const GridCell = ({
   const lastCommitted = useRef<number | null>(null);
 
   // A refused save puts the API value back, so the typed value must not linger.
-  useEffect(() => {
+  const [seenState, setSeenState] = useState(state);
+  if (seenState !== state) {
+    setSeenState(state);
     if (state?.status === 'error') setDraft(undefined);
-  }, [state]);
+  }
 
   const hint =
     entries > 1 ? (
-      <Typography.Text type="secondary" style={{ fontSize: token.fontSizeSM }}>
+      <Button type="link" size="small" onClick={onOpenEntries} style={{ padding: 0, height: 'auto', fontSize: token.fontSizeSM }}>
         {t('grid.entriesHint', { count: entries, defaultValue: '{{count}} entries' })}
-      </Typography.Text>
+      </Button>
+    ) : null;
+
+  const more =
+    entries > 0 ? (
+      <Button
+        type="text"
+        size="small"
+        icon={<EllipsisOutlined aria-hidden />}
+        aria-label={t('grid.openEntries', { cell: ariaLabel, defaultValue: 'Entries for {{cell}}' })}
+        onClick={onOpenEntries}
+        style={{ width: 24, minWidth: 24 }}
+      />
     ) : null;
 
   if (readOnly) {
     return (
       <div className="text-center">
         {seconds > 0 ? formatHours(seconds) : <span aria-label={t('grid.noTime', { defaultValue: 'No time' })}>–</span>}
+        {more}
         {hint && <div>{hint}</div>}
       </div>
     );
@@ -92,45 +108,48 @@ export const GridCell = ({
 
   return (
     <div className="flex flex-col items-center" data-cell-col={column}>
-      <InputNumber
-        size="small"
-        controls={false}
-        min={0}
-        max={24}
-        step={0.25}
-        placeholder="–"
-        style={{ width: 64 }}
-        aria-label={ariaLabel}
-        aria-invalid={errorText ? true : undefined}
-        aria-describedby={errorText ? errorId : undefined}
-        status={errorText ? 'error' : undefined}
-        value={draft !== undefined ? draft : toHours(seconds)}
-        // The 0.25 step would otherwise show every value with two decimals ("3.00").
-        formatter={(value, info) => (info.userTyping ? info.input : value === undefined || value === null ? '' : String(Number(value)))}
-        parser={value => {
-          const parsed = parseHours(value);
-          return parsed.ok ? parsed.seconds / 3600 : (Number.NaN as unknown as number);
-        }}
-        onFocus={() => {
-          lastCommitted.current = null;
-          onEdit();
-        }}
-        onChange={value => {
-          setInvalid(null);
-          setDraft(typeof value === 'number' ? value : null);
-        }}
-        onBlur={event => commit(event.target.value)}
-        onPressEnter={event => {
-          commit((event.target as HTMLInputElement).value);
-          setTimeout(onEnter, 0);
-        }}
-      />
+      <div className="flex items-center">
+        <InputNumber
+          size="small"
+          controls={false}
+          min={0}
+          max={24}
+          step={0.25}
+          placeholder="–"
+          style={{ width: entries > 0 ? 56 : 64 }}
+          aria-label={ariaLabel}
+          aria-invalid={errorText ? true : undefined}
+          aria-describedby={errorText ? errorId : undefined}
+          status={errorText ? 'error' : undefined}
+          value={draft !== undefined ? draft : toHours(seconds)}
+          // The 0.25 step would otherwise show every value with two decimals ("3.00").
+          formatter={(value, info) => (info.userTyping ? info.input : value === undefined || value === null || String(value) === '' ? '' : String(Number(value)))}
+          parser={value => {
+            const parsed = parseHours(value);
+            return parsed.ok ? parsed.seconds / 3600 : (Number.NaN as unknown as number);
+          }}
+          onFocus={() => {
+            lastCommitted.current = null;
+            onEdit();
+          }}
+          onChange={value => {
+            setInvalid(null);
+            setDraft(typeof value === 'number' ? value : null);
+          }}
+          onBlur={event => commit(event.target.value)}
+          onPressEnter={event => {
+            commit((event.target as HTMLInputElement).value);
+            setTimeout(onEnter, 0);
+          }}
+        />
+        {more}
+      </div>
       {hint}
       {errorText && (
         <div id={errorId} role="alert" style={{ color: token.colorError, fontSize: token.fontSizeSM, maxWidth: 140 }}>
           {errorText}
           {apiError?.code === 'CELL_HAS_MULTIPLE_ENTRIES' && (
-            <Button type="link" size="small" onClick={onEditEntries} style={{ padding: 0, height: 'auto' }}>
+            <Button type="link" size="small" onClick={onOpenEntries} style={{ padding: 0, height: 'auto' }}>
               {t('grid.editEntries', { defaultValue: 'Edit entries' })}
             </Button>
           )}

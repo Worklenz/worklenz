@@ -15,7 +15,6 @@ import { refetchDebounce } from '@/features/timesheets/useCellSaver';
 import type { IMyTimesheetWeek, ITimesheetGridRow } from '@/types/timesheets/timesheets.types';
 
 const mocks = vi.hoisted(() => ({
-  logTimeModal: vi.fn(),
   getMyProjectsToTasks: vi.fn(),
   getMyTasksInProject: vi.fn(),
 }));
@@ -24,12 +23,6 @@ vi.mock('@/api/api-client', () => ({ getCsrfToken: () => 'token', ensureCsrfToke
 vi.mock('@/config/env', () => ({ default: { apiUrl: 'http://localhost' } }));
 vi.mock('@/hooks/useAuth', () => ({
   useAuthService: () => ({ getCurrentSession: () => ({ id: 'u1' }) }),
-}));
-vi.mock('@/components/time-entries/LogTimeModal', () => ({
-  LogTimeModal: (props: Record<string, unknown>) => {
-    mocks.logTimeModal(props);
-    return <div role="dialog" aria-label="Log time stub" />;
-  },
 }));
 vi.mock('@/api/projects/projects.api.service', () => ({
   projectsApiService: { getMyProjectsToTasks: (...args: unknown[]) => mocks.getMyProjectsToTasks(...args) },
@@ -53,6 +46,7 @@ const row = (overrides: Partial<ITimesheetGridRow> = {}): ITimesheetGridRow => (
   teamName: null,
   seconds: { '2026-12-14': 4 * H },
   entries: { '2026-12-14': 1 },
+  logs: [],
   totalSeconds: 4 * H,
   ...overrides,
 });
@@ -82,7 +76,6 @@ const weekGets = (fetchMock: ReturnType<typeof stubTimesheetApi>) =>
 beforeEach(() => {
   refetchDebounce.ms = 150;
   localStorage.clear();
-  mocks.logTimeModal.mockClear();
   mocks.getMyProjectsToTasks.mockReset();
   mocks.getMyTasksInProject.mockReset();
 });
@@ -226,13 +219,7 @@ describe('cell edits', () => {
     await userEvent.tab();
     expect(await screen.findByRole('alert')).toHaveTextContent('This day has several entries. Edit them one by one.');
     await userEvent.click(screen.getByRole('button', { name: 'Edit entries' }));
-    await waitFor(() => expect(mocks.logTimeModal).toHaveBeenCalled());
-    expect(mocks.logTimeModal.mock.calls.at(-1)?.[0]).toMatchObject({
-      open: true,
-      initialProjectId: 'p1',
-      initialTaskId: 't1',
-      initialDate: '2026-12-14',
-    });
+    expect(await screen.findByRole('dialog')).toHaveTextContent('Build it · Mon 14 Dec');
   });
 
   it('refetches the week once after several saves and shows the totals the API returns', async () => {

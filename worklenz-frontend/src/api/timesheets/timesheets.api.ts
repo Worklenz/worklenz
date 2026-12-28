@@ -2,7 +2,13 @@ import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 import config from '@/config/env';
 import { API_BASE_URL } from '@/shared/constants';
 import { IServerResponse } from '@/types/common.types';
-import { ICellInput, IMyTimesheetWeek, ISaveCellsResponse, ITimesheetCapabilities } from '@/types/timesheets/timesheets.types';
+import {
+  ICellInput,
+  IEntryInput,
+  IMyTimesheetWeek,
+  ISaveCellsResponse,
+  ITimesheetCapabilities,
+} from '@/types/timesheets/timesheets.types';
 import { ensureCsrfToken, getCsrfToken } from '../api-client';
 
 const rootUrl = '/timesheets';
@@ -51,7 +57,18 @@ export const timesheetsApi = createApi({
       }),
       transformResponse: (response: IServerResponse<ISaveCellsResponse>) => response.body,
     }),
+    /** The drawer's writes. Like saveCells they leave the cache alone; the grid refetches, debounced. */
+    createEntry: builder.mutation<unknown, IEntryInput>({
+      query: body => ({ url: `${rootUrl}/my/entries`, method: 'POST', body }),
+    }),
+    updateEntry: builder.mutation<unknown, IEntryInput & { id: string }>({
+      query: ({ id, ...body }) => ({ url: `${rootUrl}/my/entries/${id}`, method: 'PATCH', body }),
+    }),
+    deleteEntry: builder.mutation<unknown, string>({
+      query: id => ({ url: `${rootUrl}/my/entries/${id}`, method: 'DELETE' }),
+    }),
   }),
 });
 
 export const { useGetCapabilitiesQuery, useGetMyWeekQuery, useLazyGetMyWeekQuery, useSaveCellsMutation } = timesheetsApi;
+export const { useCreateEntryMutation, useUpdateEntryMutation, useDeleteEntryMutation } = timesheetsApi;
