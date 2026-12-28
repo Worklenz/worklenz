@@ -153,10 +153,15 @@ export const WeekStatusBanner = ({ week, onFixEntries }: WeekStatusBannerProps) 
           at: formatDeadline(week.submitDueAt),
           defaultValue: 'Not submitted · the deadline was {{at}}',
         })}
-        description={t('banner.overdue.body', {
-          count: backWeeks,
-          defaultValue: 'You can still submit this week while it is within the last {{count}} weeks.',
-        })}
+        description={
+          week.weekStart < week.window.earliest
+            ? // Older than the window: it opens because it was submitted before.
+              t('banner.overdue.older', { defaultValue: 'You can still submit this week.' })
+            : t('banner.overdue.body', {
+                count: backWeeks,
+                defaultValue: 'You can still submit this week while it is within the last {{count}} weeks.',
+              })
+        }
       />
     );
   }

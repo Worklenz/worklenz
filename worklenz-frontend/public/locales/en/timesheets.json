@@ -25,7 +25,10 @@
   "tabs": {
     "myWeek": "My week",
     "rejectedCount_one": "{{count}} rejected week",
-    "rejectedCount_other": "{{count}} rejected weeks"
+    "rejectedCount_other": "{{count}} rejected weeks",
+    "approvals": "Approvals",
+    "waitingCount_one": "{{count}} timesheet waiting",
+    "waitingCount_other": "{{count}} timesheets waiting"
   },
   "common": {
     "retry": "Try again",
@@ -215,7 +218,8 @@
     "overdue": {
       "title": "Not submitted · the deadline was {{at}}",
       "body_one": "You can still submit this week while it is within the last {{count}} week.",
-      "body_other": "You can still submit this week while it is within the last {{count}} weeks."
+      "body_other": "You can still submit this week while it is within the last {{count}} weeks.",
+      "older": "You can still submit this week."
     }
   },
   "strip": {
@@ -239,6 +243,128 @@
       "approver_added": "Approver added",
       "approver_removed": "Approver removed",
       "logs_deleted": "Time entries deleted"
+    },
+    "short": "(with hours missing)"
+  },
+  "approvals": {
+    "loading": "Loading approvals",
+    "loadError": "Could not load approvals",
+    "empty": "No timesheets to review for this week.",
+    "emptyFilter": "Nothing here for this filter.",
+    "tableLabel": "Timesheets to review",
+    "gridLabel": "Week by task and day",
+    "hours": "{{hours}} hrs",
+    "select": "Select {{name}}",
+    "resubmitted": "Resubmitted",
+    "overdue": "Overdue",
+    "due": "Due {{at}}",
+    "automatic": "Automatically",
+    "available": "Available",
+    "noTime": "No time logged.",
+    "errorTitle": "Not done",
+    "summary": {
+      "submitted": "{{done}} of {{total}} submitted",
+      "waiting": "{{total}} waiting"
+    },
+    "filters": {
+      "label": "Filter by status",
+      "all": "All",
+      "team": "Team",
+      "allTeams": "All teams"
+    },
+    "status": {
+      "open": "Not submitted",
+      "submitted": "Submitted",
+      "approved": "Approved",
+      "rejected": "Rejected"
+    },
+    "bulk": {
+      "selected": "{{total}} selected",
+      "approve": "Approve selected ({{total}})",
+      "remind": "Remind selected ({{total}})",
+      "clear": "Clear",
+      "hint": "Select rows to approve or remind in bulk."
+    },
+    "columns": {
+      "member": "Member",
+      "reported": "Reported",
+      "required": "Required",
+      "available": "Available",
+      "status": "Status",
+      "submittedAt": "Submitted at",
+      "decidedBy": "Decided by",
+      "actions": "Actions"
+    },
+    "actions": {
+      "approve": "Approve",
+      "approveFor": "Approve {{name}}",
+      "approveTimesheet": "Approve timesheet",
+      "reject": "Reject",
+      "rejectFor": "Reject {{name}}",
+      "reopen": "Reopen",
+      "remind": "Remind",
+      "remindFor": "Remind {{name}}",
+      "reminded": "Reminded today",
+      "remindedFor": "Reminded today: {{name}}"
+    },
+    "short": {
+      "tag": "Submitted short",
+      "title": "Approve with hours missing?",
+      "confirm": "Approve anyway",
+      "body": "These weeks are below the required hours and are not approved yet.",
+      "line": "{{name}}: {{hours}} hrs missing"
+    },
+    "reason": {
+      "rejectTitle": "Reject {{name}}'s week",
+      "reopenTitle": "Reopen {{name}}'s week",
+      "rejectHint": "The member sees this reason and can correct the week.",
+      "reopenHint": "The week goes back to open so the member can edit it.",
+      "label": "Reason (required)"
+    },
+    "done": {
+      "approved": "Approved: {{total}}.",
+      "approvedOne": "Approved {{name}}'s week.",
+      "rejected": "Rejected {{name}}'s week.",
+      "reopened": "Reopened {{name}}'s week.",
+      "reminded": "Reminders sent: {{total}}."
+    },
+    "banner": {
+      "rejected": "Rejected by {{by}} · {{at}}",
+      "approved": "Approved by {{by}} · {{at}}",
+      "autoApproved": "Approved automatically · {{at}}",
+      "short": "Submitted {{missing}} hrs short of {{required}}",
+      "noNote": "No note was added. Check before approving.",
+      "resubmitted": "Resubmitted after a rejection",
+      "asked": "{{by}} had asked: “{{reason}}”",
+      "open": "Not submitted yet"
+    },
+    "entries": {
+      "label": "{{task}}, {{day}}: {{hours}} hrs, show entries"
+    },
+    "drawer": {
+      "title": "Weekly timesheet",
+      "error": "Could not load this timesheet",
+      "loading": "Loading the timesheet",
+      "note": "Note from {{name}}",
+      "approvers": "Approvers"
+    },
+    "errors": {
+      "generic": "Something went wrong. Try again.",
+      "decidedApproved": "Already approved.",
+      "decidedRejected": "Already rejected.",
+      "approvedBy": "Already approved by {{by}} · {{at}}.",
+      "rejectedBy": "Already rejected by {{by}} · {{at}}.",
+      "STALE_VERSION": "This week changed while you had it open. The latest version is loaded; check it and try again.",
+      "TOTALS_CHANGED": "The hours changed. The new totals are loaded; check them and approve again.",
+      "INVALID_STATE": "The status of this week has changed. The latest status is shown now.",
+      "REJECT_WINDOW_CLOSED": "This approved week is too old to reject. An Owner or Admin can reopen it.",
+      "REOPEN_WINDOW_CLOSED": "This week is too old to reopen. An Owner or Admin can reopen it.",
+      "NOT_APPROVER": "You can no longer approve this person's timesheet.",
+      "SELF_APPROVAL": "You cannot decide your own timesheet.",
+      "REASON_REQUIRED": "Give a reason.",
+      "ALREADY_SENT": "A reminder was already sent today.",
+      "NOT_PENDING": "This week is not waiting to be submitted.",
+      "TIMESHEET_NOT_FOUND": "This timesheet no longer exists."
     }
   }
 }

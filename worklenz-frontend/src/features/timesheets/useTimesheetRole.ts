@@ -32,3 +32,7 @@ export function useTimesheetRole(options: { skip?: boolean } = {}): TimesheetRol
     refetch,
   };
 }
+
+/** A timesheet of their own, or weeks to approve. Approvals locked by the plan leave only the former. */
+export const canOpenTimesheets = (role: Pick<TimesheetRole, 'hasTimesheet' | 'isApprover' | 'approvalsLocked'>): boolean =>
+  role.hasTimesheet || (role.isApprover && !role.approvalsLocked);

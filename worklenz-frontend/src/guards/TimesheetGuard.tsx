@@ -2,18 +2,19 @@ import type { ReactNode } from 'react';
 import { Alert, Button, Spin } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
 import { Navigate } from 'react-router-dom';
-import { useTimesheetRole } from '@/features/timesheets/useTimesheetRole';
+import { canOpenTimesheets, useTimesheetRole } from '@/features/timesheets/useTimesheetRole';
 
 const FALLBACK_PATH = '/worklenz/home';
 
 /**
- * Shows the timesheet page only to people who have one. While capabilities load it shows a spinner,
- * and it redirects only on a definite hasTimesheet: false. A failed request shows an error with a retry,
+ * Shows the timesheet page to people with a timesheet or with weeks to approve. While capabilities load it
+ * shows a spinner, and it redirects only on a definite answer. A failed request shows an error with a retry,
  * never a redirect, so a network blip cannot throw the person off the page.
  */
 export const TimesheetGuard = ({ children }: { children: ReactNode }) => {
   const { t } = useTranslation('timesheets');
-  const { isLoading, isError, hasTimesheet, refetch } = useTimesheetRole();
+  const role = useTimesheetRole();
+  const { isLoading, isError, refetch } = role;
 
   if (isLoading) {
     return (
@@ -38,6 +39,6 @@ export const TimesheetGuard = ({ children }: { children: ReactNode }) => {
       </div>
     );
   }
-  if (!hasTimesheet) return <Navigate to={FALLBACK_PATH} replace />;
+  if (!canOpenTimesheets(role)) return <Navigate to={FALLBACK_PATH} replace />;
   return <>{children}</>;
 };

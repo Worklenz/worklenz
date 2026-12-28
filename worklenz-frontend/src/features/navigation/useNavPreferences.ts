@@ -5,7 +5,7 @@ import { useResponsive } from '@/hooks/useResponsive';
 import { useAuthService } from '@/hooks/useAuth';
 import { selectCurrentProject } from '@/app/selectors';
 import { isSessionGuest } from '@/utils/guest-session';
-import { useTimesheetRole } from '@/features/timesheets/useTimesheetRole';
+import { canOpenTimesheets, useTimesheetRole } from '@/features/timesheets/useTimesheetRole';
 import { NAV_REGISTRY } from './nav-registry';
 import { resolveNavState } from './resolveNavState';
 import {
@@ -38,7 +38,8 @@ export function useNavPreferences(surfaceKey: SurfaceKey) {
 
   // Only ask the capabilities endpoint on surfaces that have an item gated by it.
   const hasTimesheetItem = surface.groups.some(group => group.items.some(item => item.requiresTimesheet));
-  const { hasTimesheet } = useTimesheetRole({ skip: !hasTimesheetItem || isGuestUser });
+  const timesheetRole = useTimesheetRole({ skip: !hasTimesheetItem || isGuestUser });
+  const hasTimesheet = canOpenTimesheets(timesheetRole);
 
   // `prefs` may carry a live preview from a customize dialog; the rail renders it as if saved.
   // Every item this user may see, hidden ones included, in the previewed order: the customize

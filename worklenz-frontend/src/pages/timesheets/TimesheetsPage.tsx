@@ -2,9 +2,10 @@ import type { ReactNode } from 'react';
 import { Badge, Tabs, Typography } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
-import { useGetMyWeekQuery } from '@/api/timesheets/timesheets.api';
+import { useGetMyWeekQuery, useGetPendingCountQuery } from '@/api/timesheets/timesheets.api';
 import { useDocumentTitle } from '@/hooks/useDoumentTItle';
 import { useTimesheetRole, type TimesheetRole } from '@/features/timesheets/useTimesheetRole';
+import { ApprovalsTab } from './approvals/ApprovalsTab';
 import { MyWeekTab } from './my-week/MyWeekTab';
 
 const TAB_PARAM = 'tab';
@@ -17,18 +18,25 @@ interface TimesheetTab {
   content: ReactNode;
 }
 
-/** Tabs are added here, one per step (Approvals, Approvers, Reports). S5a ships My week only. */
+/** Tabs are added here, one per step (Approvers and Reports are still to come). */
 export const TimesheetsPage = () => {
   const { t } = useTranslation('timesheets');
   const role = useTimesheetRole();
   const [searchParams, setSearchParams] = useSearchParams();
   useDocumentTitle(t('page.title', { defaultValue: 'My Timesheet' }));
 
+  const showApprovals = role.isApprover && !role.approvalsLocked;
+  const requested = searchParams.get(TAB_PARAM);
+  // ?week= belongs to whichever tab is open; My week's badge reads its own week only while it is.
+  const onMyWeek = role.hasTimesheet && !(showApprovals && requested === 'approvals');
+
   // The same query as My week, so this reads its cache and costs no extra request.
-  const { data: week } = useGetMyWeekQuery(searchParams.get('week') ?? undefined, {
+  const { data: week } = useGetMyWeekQuery(onMyWeek ? (searchParams.get('week') ?? undefined) : undefined, {
     skip: !role.hasTimesheet || role.approvalsLocked,
   });
   const rejected = role.approvalsLocked ? 0 : (week?.rejectedWeeks.length ?? 0);
+  const { data: pending } = useGetPendingCountQuery(undefined, { skip: !showApprovals, refetchOnMountOrArgChange: 60 });
+  const waiting = showApprovals ? (pending?.count ?? 0) : 0;
 
   const tabs: TimesheetTab[] = [
     {
@@ -51,9 +59,28 @@ export const TimesheetsPage = () => {
       visible: current => current.hasTimesheet,
       content: <MyWeekTab />,
     },
+    {
+      key: 'approvals',
+      label: (
+        <span className="inline-flex items-center gap-2">
+          {t('tabs.approvals', { defaultValue: 'Approvals' })}
+          {waiting > 0 && (
+            <>
+              <span aria-hidden="true">
+                <Badge count={waiting} />
+              </span>
+              <span className="sr-only">
+                {t('tabs.waitingCount', { count: waiting, defaultValue: '{{count}} timesheets waiting' })}
+              </span>
+            </>
+          )}
+        </span>
+      ),
+      visible: current => current.isApprover && !current.approvalsLocked,
+      content: <ApprovalsTab />,
+    },
   ];
   const visibleTabs = tabs.filter(tab => tab.visible(role));
-  const requested = searchParams.get(TAB_PARAM);
   const active = visibleTabs.find(tab => tab.key === requested) ?? visibleTabs[0];
 
   return (
@@ -70,7 +97,12 @@ export const TimesheetsPage = () => {
             next.delete('week');
             setSearchParams(next);
           }}
-          items={visibleTabs.map(tab => ({ key: tab.key, label: tab.label, children: tab.content }))}
+          // Only the open tab is mounted: both read ?week=, each with its own limits.
+          items={visibleTabs.map(tab => ({
+            key: tab.key,
+            label: tab.label,
+            children: tab.key === active?.key ? tab.content : null,
+          }))}
         />
       )}
     </div>

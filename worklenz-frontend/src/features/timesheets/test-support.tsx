@@ -7,7 +7,15 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { vi } from 'vitest';
 import { Provider } from 'react-redux';
 import { timesheetsApi } from '@/api/timesheets/timesheets.api';
-import type { ICellInput, ICellResult, IMyTimesheetWeek, ITimesheetCapabilities } from '@/types/timesheets/timesheets.types';
+import type {
+  IApprovalDetail,
+  IApprovalQueue,
+  IApprovalRow,
+  ICellInput,
+  ICellResult,
+  IMyTimesheetWeek,
+  ITimesheetCapabilities,
+} from '@/types/timesheets/timesheets.types';
 import en from '../../../public/locales/en/timesheets.json';
 
 /** Test helpers for the timesheet screens: a real store, real en strings and a stubbed network. */
@@ -71,6 +79,67 @@ export const makeWeek = (overrides: Partial<IMyTimesheetWeek> = {}): IMyTimeshee
   ...overrides,
 });
 
+export const makeRow = (overrides: Partial<IApprovalRow> = {}): IApprovalRow => ({
+  member: { id: 'u-mia', name: 'Mia Member', avatarUrl: null },
+  timesheetId: 'ts-mia',
+  status: 'submitted',
+  version: 2,
+  requiredSeconds: 40 * 3600,
+  reportedSeconds: 40 * 3600,
+  availableSeconds: 0,
+  short: false,
+  submittedAt: '2026-12-15T09:00:00Z',
+  decision: null,
+  resubmitted: false,
+  submitDueAt: '2026-12-18T23:59:00+00:00',
+  overdue: false,
+  lastRemindedAt: null,
+  remindedToday: false,
+  ...overrides,
+});
+
+export const makeQueue = (rows: IApprovalRow[], overrides: Partial<IApprovalQueue> = {}): IApprovalQueue => ({
+  weekStart: '2026-12-12',
+  teams: [{ id: 't-a', name: 'Team A' }],
+  counts: rows.reduce(
+    (counts, row) => ({ ...counts, [row.status]: counts[row.status] + 1 }),
+    { open: 0, submitted: 0, approved: 0, rejected: 0 }
+  ),
+  rows,
+  window: { earliest: '2026-11-21', latest: '2026-12-12' },
+  ...overrides,
+});
+
+export const makeDetail = (overrides: Partial<IApprovalDetail> = {}): IApprovalDetail => {
+  const week = makeWeek();
+  return {
+    timesheetId: 'ts-mia',
+    member: { id: 'u-mia', name: 'Mia Member', avatarUrl: null },
+    weekStart: week.weekStart,
+    weekEnd: week.weekEnd,
+    status: 'submitted',
+    version: 2,
+    requiredSeconds: 40 * 3600,
+    loggedSeconds: 40 * 3600,
+    leaveSeconds: 0,
+    reportedSeconds: 40 * 3600,
+    availableSeconds: 0,
+    short: false,
+    submittedAt: '2026-12-15T09:00:00Z',
+    submitNote: null,
+    previousRejection: null,
+    decision: null,
+    approvers: week.approvers,
+    events: [],
+    days: week.days,
+    holidays: [],
+    leave: { approved: [], pending: [] },
+    grid: [],
+    showTeamLabel: false,
+    ...overrides,
+  };
+};
+
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
@@ -84,9 +153,12 @@ export function stubTimesheetApi(replies: {
   entries?: Reply;
   submit?: Reply;
   recall?: Reply;
+  /** Everything under /timesheets/approvals. */
+  approvals?: Reply;
 }) {
   const fetchMock = vi.fn(async (request: Request) => {
     const url = request.url;
+    if (url.includes('/timesheets/approvals') && replies.approvals) return replies.approvals(request);
     if (url.includes('/cells') && request.method === 'PUT' && replies.cells) return replies.cells(request);
     if (url.endsWith('/submit') && request.method === 'POST' && replies.submit) return replies.submit(request);
     if (url.endsWith('/recall') && request.method === 'POST' && replies.recall) return replies.recall(request);

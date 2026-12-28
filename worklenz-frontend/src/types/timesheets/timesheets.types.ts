@@ -113,6 +113,8 @@ export interface ITimesheetEvent {
   actorName: string | null;
   comment: string | null;
   at: string;
+  /** An approval of a week with hours missing. */
+  short?: boolean;
 }
 
 export interface IRejectedWeek {
@@ -188,3 +190,82 @@ export interface IMyTimesheetWeek {
 export interface ITimesheetErrorBody {
   code?: string;
 }
+
+/** One member in GET /api/v1/timesheets/approvals?week=. */
+export interface IApprovalRow {
+  member: ITimesheetApprover;
+  /** Null until the week has a saved row; such a week has no detail view. */
+  timesheetId: string | null;
+  status: TimesheetStatus;
+  version: number | null;
+  requiredSeconds: number;
+  reportedSeconds: number;
+  availableSeconds: number;
+  /** Submitted with hours missing. */
+  short: boolean;
+  submittedAt: string | null;
+  decision: ITimesheetDecision | null;
+  /** Submitted again after a rejection. */
+  resubmitted: boolean;
+  submitDueAt: string;
+  overdue: boolean;
+  lastRemindedAt: string | null;
+  remindedToday: boolean;
+}
+
+export interface IApprovalQueue {
+  weekStart: string;
+  teams: { id: string; name: string }[];
+  counts: Record<TimesheetStatus, number>;
+  rows: IApprovalRow[];
+  window: { earliest: string; latest: string };
+}
+
+/** GET /api/v1/timesheets/approvals/:timesheetId */
+export interface IApprovalDetail {
+  timesheetId: string;
+  member: ITimesheetApprover;
+  weekStart: string;
+  weekEnd: string;
+  status: TimesheetStatus;
+  version: number;
+  requiredSeconds: number;
+  loggedSeconds: number;
+  leaveSeconds: number;
+  reportedSeconds: number;
+  availableSeconds: number;
+  short: boolean;
+  submittedAt: string | null;
+  submitNote: string | null;
+  previousRejection: { reason: string; by: string | null; at: string | null } | null;
+  decision: ITimesheetDecision | null;
+  approvers: ITimesheetApprover[];
+  events: ITimesheetEvent[];
+  days: ITimesheetDay[];
+  holidays: ITimesheetHoliday[];
+  leave: { approved: ILeaveDay[]; pending: ILeaveDay[] };
+  grid: ITimesheetGridRow[];
+  showTeamLabel: boolean;
+}
+
+/** What an approval sends: the version and the totals on the approver's screen. */
+export interface IApproveItem {
+  id: string;
+  version: number;
+  requiredSeconds: number;
+  reportedSeconds: number;
+}
+
+/** The body of a refused approver action, also one item of a list reply. */
+export interface IApprovalRefusal {
+  code?: string;
+  status?: TimesheetStatus;
+  decidedBy?: string | null;
+  decidedAt?: string | null;
+  auto?: boolean;
+  missingSeconds?: number;
+}
+
+export type IBulkResult = IApprovalRefusal & { id: string; ok: boolean };
+export type IRemindResult = IApprovalRefusal & { userId: string; ok: boolean };
+

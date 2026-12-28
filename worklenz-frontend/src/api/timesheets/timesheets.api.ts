@@ -3,15 +3,27 @@ import config from '@/config/env';
 import { API_BASE_URL } from '@/shared/constants';
 import { IServerResponse } from '@/types/common.types';
 import {
+  IApprovalDetail,
+  IApprovalQueue,
+  IApproveItem,
+  IBulkResult,
   ICellInput,
   IEntryInput,
   IMyTimesheetWeek,
+  IRemindResult,
   ISaveCellsResponse,
   ITimesheetCapabilities,
 } from '@/types/timesheets/timesheets.types';
 import { ensureCsrfToken, getCsrfToken } from '../api-client';
 
 const rootUrl = '/timesheets';
+const approvalsUrl = `${rootUrl}/approvals`;
+
+/**
+ * Every approver action reloads what it may have changed, after a refusal too, so a 409 leaves the
+ * screen showing who decided.
+ */
+const APPROVAL_TAGS = ['ApprovalQueue', 'ApprovalDetail', 'PendingCount', 'MyWeek'] as const;
 
 export const timesheetsApi = createApi({
   reducerPath: 'timesheetsApi',
@@ -32,7 +44,7 @@ export const timesheetsApi = createApi({
     },
     credentials: 'include',
   }),
-  tagTypes: ['TimesheetCapabilities', 'MyWeek'],
+  tagTypes: ['TimesheetCapabilities', 'MyWeek', 'ApprovalQueue', 'ApprovalDetail', 'PendingCount'],
   endpoints: builder => ({
     getCapabilities: builder.query<ITimesheetCapabilities, void>({
       query: () => `${rootUrl}/me/capabilities`,
@@ -76,9 +88,55 @@ export const timesheetsApi = createApi({
     deleteEntry: builder.mutation<unknown, string>({
       query: id => ({ url: `${rootUrl}/my/entries/${id}`, method: 'DELETE' }),
     }),
+    getApprovalQueue: builder.query<IApprovalQueue, { week?: string; teamId?: string }>({
+      query: ({ week, teamId }) => {
+        const params = new URLSearchParams();
+        if (week) params.set('week', week);
+        if (teamId) params.set('teamId', teamId);
+        const search = params.toString();
+        return search ? `${approvalsUrl}?${search}` : approvalsUrl;
+      },
+      transformResponse: (response: IServerResponse<IApprovalQueue>) => response.body,
+      providesTags: ['ApprovalQueue'],
+    }),
+    getApprovalDetail: builder.query<IApprovalDetail, string>({
+      query: id => `${approvalsUrl}/${id}`,
+      transformResponse: (response: IServerResponse<IApprovalDetail>) => response.body,
+      providesTags: ['ApprovalDetail'],
+    }),
+    getPendingCount: builder.query<{ count: number }, void>({
+      query: () => `${approvalsUrl}/pending-count`,
+      transformResponse: (response: IServerResponse<{ count: number }>) => response.body,
+      providesTags: ['PendingCount'],
+    }),
+    approveTimesheet: builder.mutation<unknown, IApproveItem & { confirmShort?: boolean }>({
+      query: ({ id, ...body }) => ({ url: `${approvalsUrl}/${id}/approve`, method: 'POST', body }),
+      invalidatesTags: [...APPROVAL_TAGS],
+    }),
+    rejectTimesheet: builder.mutation<unknown, { id: string; version: number; reason: string }>({
+      query: ({ id, ...body }) => ({ url: `${approvalsUrl}/${id}/reject`, method: 'POST', body }),
+      invalidatesTags: [...APPROVAL_TAGS],
+    }),
+    reopenTimesheet: builder.mutation<unknown, { id: string; version: number; reason: string }>({
+      query: ({ id, ...body }) => ({ url: `${approvalsUrl}/${id}/reopen`, method: 'POST', body }),
+      invalidatesTags: [...APPROVAL_TAGS],
+    }),
+    bulkApproveTimesheets: builder.mutation<{ results: IBulkResult[] }, { items: IApproveItem[]; confirmShort?: boolean }>({
+      query: body => ({ url: `${approvalsUrl}/bulk-approve`, method: 'POST', body }),
+      transformResponse: (response: IServerResponse<{ results: IBulkResult[] }>) => response.body,
+      invalidatesTags: [...APPROVAL_TAGS],
+    }),
+    remindMembers: builder.mutation<{ results: IRemindResult[] }, { week: string; userIds: string[] }>({
+      query: body => ({ url: `${approvalsUrl}/remind`, method: 'POST', body }),
+      transformResponse: (response: IServerResponse<{ results: IRemindResult[] }>) => response.body,
+      invalidatesTags: ['ApprovalQueue', 'ApprovalDetail'],
+    }),
   }),
 });
 
 export const { useGetCapabilitiesQuery, useGetMyWeekQuery, useLazyGetMyWeekQuery, useSaveCellsMutation } = timesheetsApi;
 export const { useSubmitWeekMutation, useRecallWeekMutation } = timesheetsApi;
 export const { useCreateEntryMutation, useUpdateEntryMutation, useDeleteEntryMutation } = timesheetsApi;
+export const { useGetApprovalQueueQuery, useGetApprovalDetailQuery, useGetPendingCountQuery } = timesheetsApi;
+export const { useApproveTimesheetMutation, useRejectTimesheetMutation, useReopenTimesheetMutation } = timesheetsApi;
+export const { useBulkApproveTimesheetsMutation, useRemindMembersMutation } = timesheetsApi;

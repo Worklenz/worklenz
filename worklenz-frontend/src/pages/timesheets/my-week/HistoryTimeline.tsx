@@ -34,6 +34,7 @@ export const HistoryTimeline = ({ events }: { events: ITimesheetEvent[] }) => {
               <Typography.Text strong>
                 {t(`history.actions.${event.action}`, { defaultValue: ACTIONS[event.action] ?? event.action })}
               </Typography.Text>
+              {event.short && ` ${t('history.short', { defaultValue: '(with hours missing)' })}`}
               {event.actorName ? ` ${t('history.by', { name: event.actorName, defaultValue: 'by {{name}}' })}` : ''}
               <Typography.Text type="secondary"> · {formatStamp(event.at)}</Typography.Text>
               {event.comment && (
