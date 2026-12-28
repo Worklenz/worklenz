@@ -139,6 +139,7 @@ export const ThreadView = ({ threadId, onBack }: ThreadViewProps) => {
         />
       )}
       <ThreadComposer
+        key={thread.id}
         threadId={thread.id}
         projectId={thread.project_id}
         internalOnly={thread.client_changed}

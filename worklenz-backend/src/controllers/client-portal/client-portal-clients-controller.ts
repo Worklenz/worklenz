@@ -1585,18 +1585,19 @@ export default class ClientPortalClientsController extends ClientPortalControlle
 
       // Assign project to client
       const updateResult = await db.query(
-        "UPDATE projects SET client_id = $1, updated_at = NOW() WHERE id = $2 RETURNING id, name, client_id, updated_at",
+        "UPDATE projects SET client_id = $1, updated_at = NOW() WHERE id = $2 AND client_id IS NULL RETURNING id, name, client_id, updated_at",
         [id, project_id]
       );
 
       if (updateResult.rowCount === 0) {
+        // Someone linked the project to a client after the check above. Leave that client alone.
         return res
-          .status(500)
+          .status(409)
           .json(
             new ServerResponse(
               false,
               null,
-              "Failed to assign project to client"
+              "This project was just linked to a client. Reload and try again."
             )
           );
       }

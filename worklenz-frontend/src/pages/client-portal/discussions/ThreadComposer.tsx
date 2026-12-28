@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EyeOutlined, LockOutlined } from '@ant-design/icons';
 import { Button, Flex, message, theme } from '@/shared/antd-imports';
@@ -35,6 +35,10 @@ export const ThreadComposer = ({ threadId, projectId, audience, members = [], in
   const { token } = theme.useToken();
   const [chosenVisibility, setVisibility] = useState<MessageVisibility>('client');
   const visibility: MessageVisibility = internalOnly ? 'internal' : chosenVisibility;
+  // A comment written while the client could not see it stays internal if they can again, until staff choose otherwise.
+  useEffect(() => {
+    if (internalOnly) setVisibility('internal');
+  }, [internalOnly]);
   const [draft, setDraft] = useState<RichMessageChange>({ html: '', text: '', mentionIds: [] });
   const [postMessage, { isLoading }] = usePostThreadMessageMutation();
 

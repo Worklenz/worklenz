@@ -13,6 +13,8 @@ import {
   enableProjectPortal,
   ensureProjectSettings,
   getProjectRef,
+  holdProjectClient,
+  ProjectRef,
 } from "./project-core";
 import { StaffRef, findStaff, toStaffRef } from "./staff";
 import { Queryable } from "./types";
@@ -284,6 +286,7 @@ export interface ProjectUpdateView {
 
 export interface ProjectOverviewView {
   project_id: string;
+  client_id: string | null;
   status: ClientProjectStatus;
   phase: ProjectPhase | null;
   phases: string[];
@@ -338,7 +341,7 @@ export async function getProjectOverview(
     `SELECT s.client_status, s.current_phase, s.progress_source, s.milestone_source, s.manual_progress,
             s.start_date::text AS start_date, s.expected_completion::text AS expected_completion,
             s.primary_contact_member_id, s.client_summary, s.allow_client_uploads, s.internal_notes,
-            p.start_date::date::text AS worklenz_start_date, p.end_date::date::text AS worklenz_end_date,
+            p.client_id, p.start_date::date::text AS worklenz_start_date, p.end_date::date::text AS worklenz_end_date,
             COALESCE(
               (SELECT array_agg(ph.name ORDER BY ph.sort_index, ph.created_at, ph.name)
                  FROM project_phases ph
@@ -356,6 +359,7 @@ export async function getProjectOverview(
 
   return {
     project_id: projectId,
+    client_id: row.client_id ?? null,
     status: row.client_status,
     phase: row.current_phase ?? null,
     phases: Array.isArray(row.phases) ? row.phases : [],
@@ -387,7 +391,18 @@ export interface UpdateOverviewInput {
   client_summary?: string;
   allow_client_uploads?: boolean;
   internal_notes?: string;
+  /** The client the person saw while editing. The save is refused if the project has another one by now. */
+  expected_client_id?: string | null;
 }
+
+/** Text written for one client must not be saved for the next one. Callers that do not send the client are let through. */
+const assertExpectedClient = (project: ProjectRef, expected: string | null | undefined): void => {
+  if (expected === undefined || expected === project.clientId) return;
+  throw conflict(
+    "This project's client changed while you were editing. Reload the page before you save.",
+    "PROJECT_CLIENT_CHANGED"
+  );
+};
 
 const isIsoDate = (value: unknown): value is string =>
   typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
@@ -402,11 +417,19 @@ export async function updateProjectOverview(input: {
   projectId: string;
   patch: UpdateOverviewInput;
 }): Promise<ProjectOverviewView> {
-  const { teamId, projectId, patch } = input;
-  await getProjectRef(db, teamId, projectId);
-  await ensureProjectSettings(db, teamId, projectId);
+  await withTransaction(tx => saveProjectOverview(tx, input));
+  return getProjectOverview(db, input.teamId, input.projectId);
+}
 
-  const current = await db.query(
+async function saveProjectOverview(
+  tx: Queryable,
+  { teamId, projectId, patch }: { teamId: string; projectId: string; patch: UpdateOverviewInput }
+): Promise<void> {
+  await holdProjectClient(tx, projectId);
+  assertExpectedClient(await getProjectRef(tx, teamId, projectId), patch.expected_client_id);
+  await ensureProjectSettings(tx, teamId, projectId);
+
+  const current = await tx.query(
     `SELECT current_phase, progress_source, manual_progress FROM project_client_settings WHERE project_id = $1`,
     [projectId]
   );
@@ -426,7 +449,7 @@ export async function updateProjectOverview(input: {
   if (patch.phase !== undefined) {
     const storedPhase = (current.rows[0]?.current_phase ?? null) as string | null;
     if (patch.phase !== null && patch.phase !== storedPhase) {
-      const validPhase = await db.query(
+      const validPhase = await tx.query(
         `SELECT 1 FROM project_phases WHERE project_id = $1 AND name = $2 LIMIT 1`,
         [projectId, patch.phase]
       );
@@ -471,7 +494,7 @@ export async function updateProjectOverview(input: {
 
   if (patch.primary_contact_id !== undefined) {
     if (patch.primary_contact_id !== null) {
-      const member = await findStaff(db, teamId, patch.primary_contact_id);
+      const member = await findStaff(tx, teamId, patch.primary_contact_id);
       if (!member) throw badRequest("The primary contact must be an active workspace member");
     }
     set("primary_contact_member_id", patch.primary_contact_id);
@@ -480,7 +503,7 @@ export async function updateProjectOverview(input: {
   if (patch.internal_notes !== undefined) {
     // Changing the client adds the old summary to the notes, which can take them past the limit. They stay
     // editable at that length, but cannot grow.
-    const saved = await db.query(`SELECT internal_notes FROM project_client_settings WHERE project_id = $1`, [projectId]);
+    const saved = await tx.query(`SELECT internal_notes FROM project_client_settings WHERE project_id = $1`, [projectId]);
     const limit = Math.max(4000, htmlToPlainText(saved.rows[0]?.internal_notes ?? "").length);
     set("internal_notes", cleanPortalRichText(String(patch.internal_notes), limit, "Internal notes"));
   }
@@ -490,13 +513,11 @@ export async function updateProjectOverview(input: {
   }
 
   if (sets.length > 0) {
-    await db.query(
+    await tx.query(
       `UPDATE project_client_settings SET ${sets.join(", ")}, updated_at = CURRENT_TIMESTAMP WHERE project_id = $1`,
       values
     );
   }
-
-  return getProjectOverview(db, teamId, projectId);
 }
 
 /**
@@ -510,11 +531,13 @@ export async function publishProjectUpdate(input: {
   authorUserId: string;
   authorName: string;
   body: string;
+  expectedClientId?: string | null;
 }): Promise<ProjectUpdateView> {
   const body = cleanPortalRichText(input.body, 2000, "An update");
   if (!body) throw badRequest("Write an update to publish");
 
   const project = await getProjectRef(db, input.teamId, input.projectId);
+  assertExpectedClient(project, input.expectedClientId);
   const portal = await db.query(`SELECT portal_enabled FROM project_client_settings WHERE project_id = $1`, [
     input.projectId,
   ]);

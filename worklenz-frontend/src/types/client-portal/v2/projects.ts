@@ -66,6 +66,8 @@ export interface ProjectUpdate {
 
 export interface ProjectOverview {
   project_id: string;
+  /** Sent back as `expected_client_id`, so text written for one client is never saved for the next one. */
+  client_id?: string | null;
   status: ClientProjectStatus;
   phase: ProjectPhase | null;
   phases?: string[];
@@ -102,7 +104,7 @@ export type UpdateProjectOverviewRequest = Partial<
     | 'allow_client_uploads'
     | 'internal_notes'
   >
->;
+> & { expected_client_id?: string | null };
 
 export interface SetPortalResult {
   portal_enabled: boolean;
