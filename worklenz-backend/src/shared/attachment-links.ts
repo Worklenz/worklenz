@@ -38,11 +38,13 @@ export async function addAttachmentLinks(attachments: Array<Record<string, any>>
 
 /**
  * Whether a project update attachment's key is one `getProjectCommentAttachmentKey` makes for this project. The
- * browser sends the key back when it posts the message, so any other key could name someone else's file.
+ * browser sends the key back when it posts the message, so any other key could name someone else's file. The
+ * ids may be in capitals in the key: it keeps what the upload sent.
  */
 export const isProjectCommentAttachmentKey = (key: unknown, teamId: string, projectId: string): boolean => {
   if (typeof key !== "string") return false;
   const [root, team, project, folder, file, ...rest] = key.split("/");
-  return Boolean(root) && team === teamId && project === projectId && folder === "comments" && Boolean(file) &&
+  const same = (part: string | undefined, id: string) => part?.toLowerCase() === id?.toLowerCase();
+  return Boolean(root) && same(team, teamId) && same(project, projectId) && folder === "comments" && Boolean(file) &&
     file !== ".." && file !== "." && rest.length === 0;
 };

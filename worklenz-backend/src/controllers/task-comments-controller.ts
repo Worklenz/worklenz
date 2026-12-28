@@ -910,15 +910,22 @@ export default class TaskCommentsController extends WorklenzControllerBase {
   @HandleExceptions()
   public static async updateReaction(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
     const { id } = req.params;
-    const { reaction_type, task_id } = req.query;
+    const { reaction_type } = req.query;
 
     const validReactionTypes = ['like', 'love', 'celebrate', 'support', 'insightful', 'curious'];
     if (!validReactionTypes.includes(reaction_type as string)) {
       return res.status(400).send(new ServerResponse(false, null, "Invalid reaction type"));
     }
 
+    // Access was checked for the comment, so its task is the only one whose comments may be returned.
+    const taskResult = await db.query(
+      `SELECT t.id, t.project_id FROM task_comments tc JOIN tasks t ON t.id = tc.task_id WHERE tc.id = $1`,
+      [id]
+    );
+    const [task] = taskResult.rows;
+    if (!task) return res.status(404).send(new ServerResponse(false, null, "Comment not found"));
+
     const existingReaction = await this.checkIfAlreadyExists(id, req.user?.team_member_id, reaction_type as string);
-    let projectId: string | undefined;
 
     if (existingReaction === reaction_type) {
       const deleteQ = `DELETE FROM task_comment_reactions WHERE comment_id = $1 AND team_member_id = $2;`;
@@ -931,7 +938,6 @@ export default class TaskCommentsController extends WorklenzControllerBase {
       const safeReactorName = sanitizePlainText(getTaskCommentData.reactor_name || "Unknown User");
       const commentMessage = `<b>${safeReactorName}</b> reacted to your comment on <b>${getTaskCommentData.task_name}</b> (${getTaskCommentData.team_name})`;
 
-      projectId = getTaskCommentData?.project_id;
       if (getTaskCommentData && getTaskCommentData.user_id !== req.user?.id) {
         void NotificationsService.createNotification({
           userId: getTaskCommentData.user_id,
@@ -950,7 +956,6 @@ export default class TaskCommentsController extends WorklenzControllerBase {
       const safeReactorName = sanitizePlainText(getTaskCommentData.reactor_name || "Unknown User");
       const commentMessage = `<b>${safeReactorName}</b> reacted to your comment on <b>${getTaskCommentData.task_name}</b> (${getTaskCommentData.team_name})`;
 
-      projectId = getTaskCommentData?.project_id;
       if (getTaskCommentData && getTaskCommentData.user_id !== req.user?.id) {
         void NotificationsService.createNotification({
           userId: getTaskCommentData.user_id,
@@ -963,12 +968,8 @@ export default class TaskCommentsController extends WorklenzControllerBase {
       }
     }
 
-    const result = await TaskCommentsController.getTaskComments(task_id as string);
-    if (!projectId && task_id) {
-      const projectResult = await db.query(`SELECT project_id FROM tasks WHERE id = $1`, [task_id]);
-      projectId = projectResult.rows[0]?.project_id;
-    }
-    this.emitTaskCommentsUpdated(projectId, task_id as string);
+    const result = await TaskCommentsController.getTaskComments(task.id);
+    this.emitTaskCommentsUpdated(task.project_id, task.id);
     return res.status(200).send(new ServerResponse(true, result.rows));
   }
 

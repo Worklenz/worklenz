@@ -40,6 +40,7 @@ describe("attachment links", () => {
     await signAttachment("k/reuse.png", "a.png");
     await signAttachment("k/reuse.png", "a.png");
     expect(mockSign).toHaveBeenCalledTimes(1);
+    expect(mockSign).toHaveBeenLastCalledWith("k/reuse.png", "a.png", 12 * 3600);
     const now = jest.spyOn(Date, "now").mockReturnValue(Date.now() + 2 * 3600 * 1000 + 1);
     await signAttachment("k/reuse.png", "a.png");
     now.mockRestore();
@@ -57,6 +58,7 @@ describe("project update attachment keys", () => {
   it("accepts only a key of this project", () => {
     const own = (key: unknown) => isProjectCommentAttachmentKey(key, TEAM, PROJECT);
     expect(own(OWN_KEY)).toBe(true);
+    expect(own(`secure/${TEAM}/${PROJECT.toUpperCase()}/comments/a.pdf`)).toBe(true);
     for (const key of [
       `secure/${TEAM}/other/comments/a.pdf`,
       `secure/other/${PROJECT}/comments/a.pdf`,
@@ -102,6 +104,22 @@ describe("task attachments", () => {
     const res = response();
     await AttachmentController.get({ params: { id: "task" } } as any, res);
     expect(res.send.mock.calls[0][0].body[0]).toMatchObject({ url: "signed:k/task.png" });
+  });
+
+  it("returns the comments of the comment's own task after a reaction, whatever task was asked for", async () => {
+    mockQuery.mockImplementation(async (sql: string) =>
+      /SELECT t\.id, t\.project_id/.test(sql) ? { rows: [{ id: "own-task", project_id: "p" }] } : { rows: [{}], rowCount: 1 }
+    );
+    const comments = jest.spyOn(TaskCommentsController as any, "getTaskComments").mockResolvedValue({ rows: [] });
+    jest.spyOn(TaskCommentsController as any, "checkIfAlreadyExists").mockResolvedValue("like");
+    const res = response();
+    await TaskCommentsController.updateReaction(
+      { params: { id: "c" }, query: { reaction_type: "like", task_id: "other-task" }, user: { id: "u" }, body: {} } as any,
+      res
+    );
+    expect(comments.mock.calls).toEqual([["own-task"]]);
+    jest.restoreAllMocks();
+    expect(res.status).toHaveBeenCalledWith(200);
   });
 
   it("lists comments with signed links, and nothing for a deleted comment", async () => {

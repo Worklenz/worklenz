@@ -16,6 +16,16 @@ The plain address of a private file must not open it. Who enforces that depends 
 
 Whatever the storage, deploy the backend and the staff app together. An older staff app can't open payment proofs on `local` storage. With `local` storage behind the nginx of this repository, also deploy `nginx/conf.d/worklenz.conf` and reload nginx (`docker compose exec nginx nginx -s reload`), or the links under `/storage-dl/` don't reach the backend.
 
+## Before you deploy: comment files on `azure` or `local`
+
+Skip this with `s3`. Task comment files used to go to the S3 bucket whatever `STORAGE_PROVIDER` said. The app now reads and writes them in the configured storage and does not look in S3 any more.
+
+1. Before the deploy, copy them from the bucket to the configured storage with the same keys: `secure/<team>/<project>/<task>/<comment>/<file>` (`test-server/` or `local-server/` outside production).
+2. After the last old backend has stopped, copy once more, for files added in between. Do not overwrite existing files.
+3. When rolling back, copy the new ones the other way first: the old version only looks in S3.
+
+If the bucket was private and the Azure container is public, these files become readable by address. Keep them out of a public container: Azure cannot make a part of a container private, and avatars and logos need a public one.
+
 ## Policy for a publicly readable bucket
 
 **Deploy the backend and the staff app together, then change the policy.** Older versions give out plain addresses, which stop opening once it is active. When rolling back, first restore the old policy and undo any change made at a CDN, then check that a plain address opens. That makes the private files readable by address again.
@@ -74,5 +84,7 @@ Without `S3_ENDPOINT`, signed links go straight to AWS, so the paths can be bloc
 **Project update attachments with an unexpected address.** The browser used to be able to save any file's address with a message. Such an attachment is still listed, but does not open.
 
 **An attachment link works for anyone who has it** until it expires, also after that person lost access to the project.
+
+**Office files are previewed by Google.** The preview of a Word, Excel or PowerPoint file in the staff app gives its link to the Google Docs viewer, for attachments as for project files. Google can read the file until the link expires.
 
 The list of private folders is in `worklenz-backend/src/shared/private-portal-files.ts`. Keep the two in step.

@@ -1373,6 +1373,7 @@ export default class TasksControllerV2 extends TasksControllerBase {
     // if true, we only return the record count
     if (this.isCountsOnly(req.query)) {
       [data] = result.rows;
+      await this.addAttachmentLinks(result.rows.slice(0, 1));
     } else {
       // else we return a flat list of tasks
       data = [...result.rows];
