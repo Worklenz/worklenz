@@ -14,6 +14,7 @@ import {
   generateUniqueFilename,
 } from "../../shared/storage";
 import {
+  CLIENT_VISIBLE_INVOICE_SQL,
   DISCOUNT_TYPES,
   NormalizedLineItem,
   OVERDUE_SQL,
@@ -169,7 +170,7 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
         FROM client_portal_invoices i
         LEFT JOIN client_portal_requests r ON i.request_id = r.id
         LEFT JOIN client_portal_services s ON r.service_id = s.id
-        WHERE i.client_id = $1 AND i.organization_team_id = $2
+        WHERE i.client_id = $1 AND i.organization_team_id = $2 AND ${CLIENT_VISIBLE_INVOICE_SQL}
       `;
 
       const queryParams = [clientId, organizationId];
@@ -195,7 +196,7 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
         FROM client_portal_invoices i
         LEFT JOIN client_portal_requests r ON i.request_id = r.id
         LEFT JOIN client_portal_services s ON r.service_id = s.id
-        WHERE i.client_id = $1 AND i.organization_team_id = $2
+        WHERE i.client_id = $1 AND i.organization_team_id = $2 AND ${CLIENT_VISIBLE_INVOICE_SQL}
         ${status ? `AND i.status = $${status ? 3 : 3}` : ""}
         ${
           search
@@ -405,10 +406,13 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
       const [totalsResult, listResult] = await Promise.all([
         db.query(
           `SELECT
+             COALESCE(NULLIF(i.currency, ''), 'USD') AS currency,
              COUNT(*)::int AS total,
              COALESCE(SUM(i.amount), 0) AS total_invoiced,
              COALESCE(SUM(i.paid_amount), 0) AS total_paid
-           ${fromClause}`,
+           ${fromClause}
+           GROUP BY 1
+           ORDER BY 3 DESC, 1`,
           params
         ),
         db.query(
@@ -438,9 +442,20 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
         ),
       ]);
 
-      const totalsRow = totalsResult.rows[0] || {};
-      const totalInvoiced = roundMoney(parseFloat(totalsRow.total_invoiced || "0"));
-      const totalPaid = roundMoney(parseFloat(totalsRow.total_paid || "0"));
+      // One entry per currency: amounts in different currencies are never added together.
+      const totalsByCurrency = totalsResult.rows.map((row: any) => {
+        const invoiced = roundMoney(parseFloat(row.total_invoiced || "0"));
+        const paid = roundMoney(parseFloat(row.total_paid || "0"));
+        return {
+          currency: row.currency,
+          totalInvoiced: invoiced,
+          totalPaid: paid,
+          totalOutstanding: roundMoney(invoiced - paid),
+        };
+      });
+      const total = totalsResult.rows.reduce((sum: number, row: any) => sum + (row.total || 0), 0);
+      const totalInvoiced = roundMoney(totalsByCurrency.reduce((sum, row) => sum + row.totalInvoiced, 0));
+      const totalPaid = roundMoney(totalsByCurrency.reduce((sum, row) => sum + row.totalPaid, 0));
 
       const changeRequestNumbers = await getChangeRequestNumbers(
         db,
@@ -476,9 +491,11 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
           true,
           {
             invoices,
-            total: totalsRow.total || 0,
+            total,
             page,
             limit,
+            totalsByCurrency,
+            // Kept for already-open browser tabs; mixes currencies. Use totalsByCurrency.
             totals: {
               totalInvoiced,
               totalPaid,
@@ -807,7 +824,7 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
         LEFT JOIN client_portal_services s ON r.service_id = s.id
         LEFT JOIN clients c ON i.client_id = c.id
         LEFT JOIN users u ON i.created_by_user_id = u.id
-        WHERE i.id = $1 AND i.client_id = $2 AND i.organization_team_id = $3
+        WHERE i.id = $1 AND i.client_id = $2 AND i.organization_team_id = $3 AND ${CLIENT_VISIBLE_INVOICE_SQL}
       `;
 
       const result = await db.query(query, [id, clientId, organizationId]);
@@ -917,6 +934,7 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
           i.updated_at,
           i.notes,
           i.payment_proof_url,
+          i.client_payment_note,
           i.tax_rate,
           i.tax_amount,
           i.discount_type,
@@ -1002,6 +1020,7 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
         updatedAt: invoice.updated_at,
         notes: invoice.notes,
         paymentProofUrl: invoice.payment_proof_url || null,
+        clientPaymentNote: invoice.client_payment_note || null,
         taxRate: parseFloat(invoice.tax_rate || "0"),
         taxAmount: parseFloat(invoice.tax_amount || "0"),
         discountType: invoice.discount_type,
@@ -1088,7 +1107,9 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
 
       // Verify invoice exists and belongs to client
       const invoiceCheck = await db.query(
-        "SELECT id, status, payment_status, amount FROM client_portal_invoices WHERE id = $1 AND client_id = $2 AND organization_team_id = $3",
+        `SELECT i.id, i.status, i.payment_status, i.amount
+           FROM client_portal_invoices i
+          WHERE i.id = $1 AND i.client_id = $2 AND i.organization_team_id = $3 AND ${CLIENT_VISIBLE_INVOICE_SQL}`,
         [id, clientId, organizationId]
       );
 
@@ -1107,14 +1128,25 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
           .json(new ServerResponse(false, null, "Invoice is already paid"));
       }
 
+      if (invoice.status === "cancelled") {
+        return res
+          .status(400)
+          .json(new ServerResponse(false, null, "This invoice was cancelled"));
+      }
+
       // A client cannot declare an invoice paid: the reference they type is unverified. It is stored as
       // payment details for the team, who confirm the payment with their own "mark paid" action. The
-      // payment status and the document status are left alone.
+      // payment status, the document status and the invoice's own notes are left alone. Sending again
+      // without a proof or a note keeps the earlier one.
       const updateQuery = `
-        UPDATE client_portal_invoices
-        SET updated_at = NOW(), payment_proof_url = $2, notes = COALESCE($3, notes)
-        WHERE id = $1 AND client_id = $4 AND organization_team_id = $5 AND payment_status <> 'paid'
-        RETURNING id, invoice_no, amount, currency, status, payment_status, paid_amount, paid_at, updated_at, payment_proof_url, notes
+        UPDATE client_portal_invoices i
+        SET updated_at = NOW(),
+            payment_proof_url = COALESCE($2, i.payment_proof_url),
+            client_payment_note = COALESCE($3, i.client_payment_note)
+        WHERE i.id = $1 AND i.client_id = $4 AND i.organization_team_id = $5
+          AND i.payment_status <> 'paid' AND i.status <> 'cancelled' AND ${CLIENT_VISIBLE_INVOICE_SQL}
+        RETURNING id, invoice_no, amount, currency, status, payment_status, paid_amount, paid_at, updated_at,
+                  payment_proof_url, client_payment_note, notes
       `;
 
       const result = await db.query(updateQuery, [
@@ -1143,6 +1175,7 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
             paidAt: updatedInvoice.paid_at,
             updatedAt: updatedInvoice.updated_at,
             paymentProofUrl: updatedInvoice.payment_proof_url,
+            clientPaymentNote: updatedInvoice.client_payment_note,
             notes: updatedInvoice.notes,
           },
           "Payment details sent. Your team will confirm the payment."
@@ -1230,7 +1263,7 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
           LEFT JOIN client_portal_services s ON r.service_id = s.id
           LEFT JOIN teams t ON i.organization_team_id = t.id
           LEFT JOIN client_portal_settings cps ON cps.organization_team_id = t.id
-          WHERE i.id = $1 AND i.client_id = $2 AND i.organization_team_id = $3
+          WHERE i.id = $1 AND i.client_id = $2 AND i.organization_team_id = $3 AND ${CLIENT_VISIBLE_INVOICE_SQL}
         `;
         queryParams = [id, clientId, organizationId];
       } else {

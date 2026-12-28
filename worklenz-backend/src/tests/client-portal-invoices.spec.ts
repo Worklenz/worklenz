@@ -671,7 +671,10 @@ describe("ClientPortalInvoicesController.getOrganizationInvoices", () => {
     mockedQuery.mockImplementation(async (sql: string) =>
       createQueryResult(
         /COUNT\(\*\)::int AS total/.test(String(sql))
-          ? [{ total: 2, total_invoiced: "12000", total_paid: "4000" }]
+          ? [
+              { currency: "USD", total: 1, total_invoiced: "9300", total_paid: "4000" },
+              { currency: "LKR", total: 1, total_invoiced: "2700", total_paid: "0" },
+            ]
           : [
               {
                 id: INVOICE_ID,
@@ -698,11 +701,10 @@ describe("ClientPortalInvoicesController.getOrganizationInvoices", () => {
     const res = await list();
 
     expect(res.body.body.total).toBe(2);
-    expect(res.body.body.totals).toEqual({
-      totalInvoiced: 12000,
-      totalPaid: 4000,
-      totalOutstanding: 8000,
-    });
+    expect(res.body.body.totalsByCurrency).toEqual([
+      { currency: "USD", totalInvoiced: 9300, totalPaid: 4000, totalOutstanding: 5300 },
+      { currency: "LKR", totalInvoiced: 2700, totalPaid: 0, totalOutstanding: 2700 },
+    ]);
     expect(res.body.body.invoices[0]).toMatchObject({
       paymentStatus: "partially_paid",
       paidAmount: 4000,
@@ -715,7 +717,7 @@ describe("ClientPortalInvoicesController.getOrganizationInvoices", () => {
     await list({ paymentStatus: "partially_paid", status: "sent", search: "50%_off" });
 
     const [totalsSql, totalsParams] = mockedQuery.mock.calls.find(([sql]) => /COUNT\(\*\)::int/.test(String(sql)))!;
-    const [listSql, listParams] = mockedQuery.mock.calls.find(([sql]) => /ORDER BY/.test(String(sql)))!;
+    const [listSql, listParams] = mockedQuery.mock.calls.find(([sql]) => /LIMIT \$/.test(String(sql)))!;
     expect(String(totalsSql)).toContain("i.payment_status = $3");
     expect(String(listSql)).toContain("i.payment_status = $3");
     expect(totalsParams).toEqual(["team-123", "sent", "partially_paid", "%50\\%\\_off%"]);
@@ -737,9 +739,63 @@ describe("ClientPortalInvoicesController.getOrganizationInvoices", () => {
   it("caps the page size and never sorts by an unlisted column", async () => {
     await list({ limit: "100000", sortBy: "amount; DROP TABLE clients" });
 
-    const [listSql, listParams] = mockedQuery.mock.calls.find(([sql]) => /ORDER BY/.test(String(sql)))!;
+    const [listSql, listParams] = mockedQuery.mock.calls.find(([sql]) => /LIMIT \$/.test(String(sql)))!;
     expect(listParams.slice(-2)).toEqual([100, 0]);
     expect(String(listSql)).toContain("ORDER BY i.created_at DESC");
     expect(String(listSql)).not.toContain("DROP");
+  });
+});
+
+describe("what a client can reach", () => {
+  const clientRequest = (overrides: Record<string, unknown> = {}) =>
+    Object.assign(createMockRequest(overrides), { clientId: CLIENT_ID, organizationId: "team-123" }) as any;
+  const DRAFTS_AND_DELETED_HIDDEN = "(i.deleted_at IS NULL AND i.status <> 'draft')";
+
+  it.each([
+    ["the list", (res: any) => ClientPortalInvoicesController.getInvoices(clientRequest({ query: {} }), res)],
+    ["the details", (res: any) => ClientPortalInvoicesController.getInvoiceDetails(clientRequest({ params: { id: INVOICE_ID } }), res)],
+    ["the PDF", (res: any) => ClientPortalInvoicesController.downloadInvoice(clientRequest({ params: { id: INVOICE_ID } }), res)],
+    ["sending payment details", (res: any) => ClientPortalInvoicesController.payInvoice(clientRequest({ params: { id: INVOICE_ID }, body: {} }), res)],
+  ])("leaves drafts and deleted invoices out of %s", async (_label, call) => {
+    mockedQuery.mockResolvedValue(createQueryResult([]));
+    await call(createMockResponse());
+
+    const invoiceSql = mockedQuery.mock.calls.map(([sql]) => String(sql)).filter(sql => /FROM client_portal_invoices i/.test(sql));
+    expect(invoiceSql.length).toBeGreaterThan(0);
+    invoiceSql.forEach(sql => expect(sql).toContain(DRAFTS_AND_DELETED_HIDDEN));
+  });
+
+  describe("payInvoice", () => {
+    const pay = async (invoice: Record<string, unknown> | null, body: Record<string, unknown>) => {
+      mockedQuery
+        .mockResolvedValueOnce(createQueryResult(invoice ? [invoice] : []))
+        .mockResolvedValueOnce(createQueryResult([{ id: INVOICE_ID, amount: "100", notes: "Net 30", client_payment_note: "Paid by transfer" }]));
+      const res = createMockResponse();
+      await ClientPortalInvoicesController.payInvoice(clientRequest({ params: { id: INVOICE_ID }, body }), res);
+      return res;
+    };
+
+    it("refuses a cancelled invoice without changing it", async () => {
+      const res = await pay({ id: INVOICE_ID, status: "cancelled", payment_status: "unpaid" }, { transactionId: "TX-1" });
+      expect(res.statusCode).toBe(400);
+      expect(mockedQuery).toHaveBeenCalledTimes(1);
+    });
+
+    it("returns 404 for a draft, which the client was never sent", async () => {
+      const res = await pay(null, { transactionId: "TX-1" });
+      expect(res.statusCode).toBe(404);
+      expect(mockedQuery).toHaveBeenCalledTimes(1);
+    });
+
+    it("keeps the client's note apart from the invoice's own notes", async () => {
+      const res = await pay({ id: INVOICE_ID, status: "sent", payment_status: "unpaid" }, { notes: " Paid by transfer " });
+      const [sql, params] = mockedQuery.mock.calls[1];
+      const text = String(sql).replace(/\s+/g, " ");
+      expect(text).toContain("client_payment_note = COALESCE($3, i.client_payment_note)");
+      expect(text).toContain("payment_proof_url = COALESCE($2, i.payment_proof_url)");
+      expect(text).not.toMatch(/[ ,]notes = /);
+      expect(params.slice(0, 3)).toEqual([INVOICE_ID, null, "Paid by transfer"]);
+      expect(res.body.body).toMatchObject({ notes: "Net 30", clientPaymentNote: "Paid by transfer" });
+    });
   });
 });

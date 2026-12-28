@@ -227,6 +227,16 @@
           "Check what each role can do"
         ]
       }
+    },
+    "docs": {
+      "title": "文档",
+      "description": "在任务旁协作编写项目规范、会议纪要和团队知识库。",
+      "features": [
+        "富文本页面与嵌套子页面",
+        "项目与团队共享知识库",
+        "在文档内直接关联任务",
+        "可分享的公开和团队文档链接"
+      ]
     }
   },
   "financeMockups": {
@@ -338,5 +348,35 @@
     }
   },
   "paginationText": "{{total}} 的 {{from}}-{{to}}",
-  "perPageText": "{{count}} / 页"
+  "perPageText": "{{count}} / 页",
+  "docsMockup": {
+    "searchPlaceholder": "搜索页面...",
+    "favoritesLabel": "收藏夹",
+    "teamWikiGroup": "团队维基",
+    "nimbusGroup": "Nimbus Retail",
+    "beaconGroup": "Beacon Logistics",
+    "q3Roadmap": "Q3 产品路线图与规范",
+    "sprintRituals": "迭代规划与团队例会",
+    "onboardingGuide": "工程团队入职指南",
+    "architectureSpec": "结账 API 架构设计",
+    "releaseChecklist": "发布就绪检查清单",
+    "clientMeetingNotes": "客户启动会纪要",
+    "designSystem": "设计系统规范",
+    "qaPlaybook": "QA 回归测试手册",
+    "savedLabel": "已保存",
+    "shareButton": "分享",
+    "updatedMeta": "由 Maya Lin 更新 · 2 小时前",
+    "overviewHeading": "概览",
+    "overviewBody": "将产品规范、架构决策和迭代笔记集中保存在您的 Worklenz 活跃项目旁，让每位成员保持同步。",
+    "milestonesHeading": "关键里程碑",
+    "milestone1": "确定 API 契约与 Webhook 数据结构",
+    "milestone2": "实现协作富文本编辑器与 @提及功能",
+    "milestone3": "推出公开只读文档分享链接",
+    "statusDone": "已完成",
+    "statusInProgress": "进行中",
+    "statusPlanned": "已计划",
+    "linkedTasksHeading": "关联任务",
+    "linkedTask1": "支持嵌套子页面拖拽排序",
+    "linkedTask2": "支持在文档块中 @提及任务"
+  }
 }

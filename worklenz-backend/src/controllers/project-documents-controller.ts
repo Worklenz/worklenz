@@ -44,6 +44,9 @@ import {
 } from "../shared/assignee-task-scope";
 import { log_error, sanitizePlainText } from "../shared/utils";
 import { isValidUuid } from "../shared/validation-helpers";
+import { IO } from "../shared/io";
+import { SocketEvents } from "../socket.io/events";
+import { documentRoomName } from "../socket.io/commands/on-join-or-leave-document-room";
 import WorklenzControllerBase from "./worklenz-controller-base";
 
 export interface DocumentRow {
@@ -802,7 +805,14 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
     if (!row) {
       return res.status(404).send(new ServerResponse(false, null, "Document not found"));
     }
-    return res.status(200).send(new ServerResponse(true, await this.presentDocument(row, req)));
+    const presented = await this.presentDocument(row, req);
+    // Minimal notification only: each client refetches through its own authorized GET,
+    // so per-user fields (can_manage, mentions) and content never leak through the room.
+    IO.emitToRoom(documentRoomName(documentId), SocketEvents.DOCUMENT_UPDATED, {
+      documentId,
+      updatedAt: row.updated_at,
+    });
+    return res.status(200).send(new ServerResponse(true, presented));
   }
 
   @HandleExceptions()
@@ -901,6 +911,10 @@ export default class ProjectDocumentsController extends WorklenzControllerBase {
 
     if (result.rows.length === 0) {
       return res.status(404).send(new ServerResponse(false, null, "Document not found"));
+    }
+
+    for (const row of result.rows as Array<{ id: string }>) {
+      IO.emitToRoom(documentRoomName(row.id), SocketEvents.DOCUMENT_UPDATED, { documentId: row.id, deleted: true });
     }
 
     return res.status(200).send(new ServerResponse(true, {

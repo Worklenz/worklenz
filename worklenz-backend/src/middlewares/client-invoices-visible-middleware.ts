@@ -3,6 +3,15 @@ import db from "../config/db";
 import { ServerResponse } from "../models/server-response";
 import { AuthenticatedClientRequest } from "./client-auth-middleware";
 
+/** Whether the operator turned invoices on for this portal. Off unless set. */
+export const areInvoicesVisible = async (organizationId: string | undefined): Promise<boolean> => {
+  const result = await db.query(
+    `SELECT visible_invoices FROM client_portal_settings WHERE organization_team_id = $1 LIMIT 1`,
+    [organizationId]
+  );
+  return result.rows[0]?.visible_invoices === true;
+};
+
 /**
  * Invoices exist for a client only when the operator turned them on in Portal Settings. This is the
  * server-side half of the client app's hidden Invoices page: a typed URL or a direct API call gets the
@@ -10,11 +19,7 @@ import { AuthenticatedClientRequest } from "./client-auth-middleware";
  */
 export const requireInvoicesVisible = async (req: AuthenticatedClientRequest, res: Response, next: NextFunction) => {
   try {
-    const result = await db.query(
-      `SELECT visible_invoices FROM client_portal_settings WHERE organization_team_id = $1 LIMIT 1`,
-      [req.organizationId]
-    );
-    if (result.rows[0]?.visible_invoices !== true) {
+    if (!(await areInvoicesVisible(req.organizationId))) {
       return res.status(404).json(new ServerResponse(false, { code: "NOT_FOUND" }, "Not found"));
     }
     next();

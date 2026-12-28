@@ -129,6 +129,7 @@
   "createAndSend": "Erstellen & Senden",
   "addAtLeastOneItem": "Bitte fügen Sie mindestens eine Position mit Beschreibung und Betrag hinzu",
   "invoiceNotesPlaceholder": "Zahlungsbedingungen, Dankesnachricht oder zusätzliche Notizen hinzufügen...",
+  "clientPaymentNote": "Notiz des Kunden",
   "paymentProof": "Zahlungsnachweis",
   "viewFullSize": "Vollständige Größe anzeigen",
   "viewPdf": "PDF anzeigen",

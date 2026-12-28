@@ -37,3 +37,8 @@ html.light .project-view-tabs .ant-tabs-ink-bar {
 html.dark .project-view-tabs .ant-tabs-ink-bar {
   background-color: #ffffff;
 }
+
+/* Keep the extra content (the "+" button) next to the last tab instead of at the far edge */
+.project-view-tabs.project-view-tabs--inline-add > .ant-tabs-nav .ant-tabs-nav-wrap {
+  flex: 0 1 auto;
+}

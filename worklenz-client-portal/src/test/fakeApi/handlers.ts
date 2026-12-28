@@ -260,7 +260,9 @@ const dashboardDto = (s: Subject): ClientDashboardV2 => {
     projects,
     waiting_on_others: approvals.filter(a => a.status === 'awaiting' && !a.can_decide).map(a => ({ id: a.id, ref_no: a.ref_no, title: a.title, waiting_for: a.approver_name ?? '' })),
     recent_activity: recent,
-    unpaid_amount: getScenario().invoicesVisible ? INVOICES.filter(i => i.status !== 'Paid').reduce((sum, i) => sum + i.amount, 0) : undefined,
+    unpaid_by_currency: getScenario().invoicesVisible
+      ? INVOICES.filter(i => i.status !== 'Paid').map(i => ({ currency: 'USD', amount: i.amount }))
+      : undefined,
   };
 };
 

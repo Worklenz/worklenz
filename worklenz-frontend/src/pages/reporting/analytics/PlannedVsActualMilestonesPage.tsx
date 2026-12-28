@@ -4,6 +4,8 @@ import { areAnalyticsProjectResponsesComplete, useAnalyticsProjectOptionsLoader 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Flex, Space, Typography, message, theme } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import { evt_analytics_report_export } from '@/shared/worklenz-analytics-events';
 import dayjs from 'dayjs';
 import {
   downloadAnalyticsBrandedPdf,
@@ -68,6 +70,7 @@ const PlannedVsActualMilestonesPage: React.FC<PlannedVsActualMilestonesPageProps
   customTemplateName,
 }) => {
   const { t } = useTranslation('reporting-analytics');
+  const { trackMixpanelEvent } = useMixpanelTracking();
   const { token } = theme.useToken();
   const dispatch = useAppDispatch();
   const baseTitle = t('plannedVsActualMilestones', {
@@ -336,6 +339,7 @@ const PlannedVsActualMilestonesPage: React.FC<PlannedVsActualMilestonesPageProps
       if (format === 'csv') {
         const blob = await analyticsPlannedVsActualMilestonesApiService.exportCsv(filters);
         downloadBlob(blob, `planned-vs-actual-milestones-${stamp}.csv`);
+        trackMixpanelEvent(evt_analytics_report_export, { report: 'planned-vs-actual-milestones', format });
         return;
       }
       if (format === 'png') {
@@ -346,6 +350,7 @@ const PlannedVsActualMilestonesPage: React.FC<PlannedVsActualMilestonesPageProps
         }
         const res = await fetch(png);
         downloadBlob(await res.blob(), `planned-vs-actual-milestones-${stamp}.png`);
+        trackMixpanelEvent(evt_analytics_report_export, { report: 'planned-vs-actual-milestones', format });
         return;
       }
       if (format === 'svg') {
@@ -355,6 +360,7 @@ const PlannedVsActualMilestonesPage: React.FC<PlannedVsActualMilestonesPageProps
           return;
         }
         downloadText(svg, `planned-vs-actual-milestones-${stamp}.svg`, 'image/svg+xml');
+        trackMixpanelEvent(evt_analytics_report_export, { report: 'planned-vs-actual-milestones', format });
         return;
       }
       if (format === 'pdf') {
@@ -418,6 +424,7 @@ const PlannedVsActualMilestonesPage: React.FC<PlannedVsActualMilestonesPageProps
             },
           ],
         });
+        trackMixpanelEvent(evt_analytics_report_export, { report: 'planned-vs-actual-milestones', format });
       }
     } catch {
       message.error(t('exportFailed', { defaultValue: 'Export failed' }));

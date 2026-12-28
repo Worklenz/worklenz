@@ -129,6 +129,7 @@
   "createAndSend": "Krijo dhe Dërgo",
   "addAtLeastOneItem": "Ju lutemi shtoni të paktën një artikull me përshkrim dhe shumë",
   "invoiceNotesPlaceholder": "Shto kushtet e pagesës, mesazhin e falenderimit ose shënime shtesë...",
+  "clientPaymentNote": "Shënimi i klientit",
   "paymentProof": "Dëshmia e Pagesës",
   "viewFullSize": "Shiko Madhësinë e Plotë",
   "viewPdf": "Shiko PDF",

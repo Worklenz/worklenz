@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import {
   Button,
   Card,
@@ -32,6 +32,9 @@ import { setProjectId } from '@/features/project/project.slice';
 import { TASK_FIXED_COST_CHANGED_EVENT } from '@/shared/constants';
 import AddExpenseModal from '@/components/expenses/AddExpenseModal';
 import { useTaskNameRealtimeSync } from '@/hooks/useTaskNameRealtimeSync';
+import { useSocket } from '@/socket/socketContext';
+import { SocketEvents } from '@/shared/socket-events';
+import { useAppSelector } from '@/hooks/useAppSelector';
 
 const FinanceExpensesPage: React.FC = () => {
   const { token } = theme.useToken();
@@ -54,8 +57,8 @@ const FinanceExpensesPage: React.FC = () => {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
-  const fetchRecentExpenses = (pageNum: number, size: number) => {
-    setRecentLoading(true);
+  const fetchRecentExpenses = (pageNum: number, size: number, silent = false) => {
+    if (!silent) setRecentLoading(true);
     financeOverviewApiService
       .getTeamFixedCosts(pageNum, size)
       .then(res => {
@@ -65,12 +68,52 @@ const FinanceExpensesPage: React.FC = () => {
         }
       })
       .catch(() => {
+        if (silent) return;
         setRecentItems([]);
         setRecentTotal(0);
         message.error(t('expenses.loadError'));
       })
-      .finally(() => setRecentLoading(false));
+      .finally(() => {
+        if (!silent) setRecentLoading(false);
+      });
   };
+
+  // Keep latest page/size in a ref so socket handlers never go stale.
+  const latestRef = useRef({ page, pageSize, fetchRecentExpenses });
+  latestRef.current = { page, pageSize, fetchRecentExpenses };
+
+  const refreshTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const scheduleSilentRefresh = useCallback(() => {
+    clearTimeout(refreshTimer.current);
+    refreshTimer.current = setTimeout(() => {
+      const { page: p, pageSize: ps, fetchRecentExpenses: f } = latestRef.current;
+      f(p, ps, true);
+    }, 300);
+  }, []);
+
+  useEffect(() => () => clearTimeout(refreshTimer.current), []);
+
+  // Refresh assignees (and other task fields) when edited in the task drawer.
+  const { socket } = useSocket();
+  useEffect(() => {
+    if (!socket) return;
+    const events = [
+      SocketEvents.TASK_ASSIGNEES_CHANGE,
+      SocketEvents.QUICK_ASSIGNEES_UPDATE,
+    ].map(e => e.toString());
+    events.forEach(e => socket.on(e, scheduleSilentRefresh));
+    return () => {
+      events.forEach(e => socket.off(e, scheduleSilentRefresh));
+    };
+  }, [socket, scheduleSilentRefresh]);
+
+  // Fallback: refresh when the drawer closes.
+  const showTaskDrawer = useAppSelector(state => state.taskDrawerReducer.showTaskDrawer);
+  const prevDrawerOpen = useRef(showTaskDrawer);
+  useEffect(() => {
+    if (prevDrawerOpen.current && !showTaskDrawer) scheduleSilentRefresh();
+    prevDrawerOpen.current = showTaskDrawer;
+  }, [showTaskDrawer, scheduleSilentRefresh]);
 
   useEffect(() => {
     fetchRecentExpenses(1, pageSize);

@@ -711,7 +711,7 @@ if (!isProduction()) {
 // - api_export: 20 req/s + burst 30
 // - api_socket: 50 req/s + burst 30
 
-import { blockReadOnlyMembers } from "./middlewares/read-only-member-middleware";
+import { blockReadOnlyMembers, refreshReadOnlyState } from "./middlewares/read-only-member-middleware";
 
 // Create CSRF rotation middleware
 const csrfRotation = createCsrfRotation(generateToken);
@@ -721,8 +721,8 @@ const csrfRotation = createCsrfRotation(generateToken);
 // TEMPORARY: Disable CSRF rotation to prevent token conflicts with concurrent requests
 // Backward compatibility for clients still calling /api/imports (without v1 prefix)
 app.use("/api/public/docs", publicDocumentsRouter);
-app.use("/api/v1", isLoggedIn, blockReadOnlyMembers, apiRouter);
-app.use("/api/imports", isLoggedIn, blockReadOnlyMembers, importsApiRouter);
+app.use("/api/v1", isLoggedIn, refreshReadOnlyState, blockReadOnlyMembers, apiRouter);
+app.use("/api/imports", isLoggedIn, refreshReadOnlyState, blockReadOnlyMembers, importsApiRouter);
 app.use("/api/client-portal", clientPortalApiRouter);
 
 // Dynamic Addon routers

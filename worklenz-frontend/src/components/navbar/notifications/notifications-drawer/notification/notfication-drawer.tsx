@@ -44,13 +44,8 @@ import { setUser } from '@/features/user/userSlice';
 import { useNavigate } from 'react-router-dom';
 import { createAuthService } from '@/services/auth/auth.service';
 import taskCommentsApiService from '@/api/tasks/task-comments.api.service';
-import { shouldShowAppSumoPromo } from '@/utils/subscription-utils';
-import { APPSUMO_PROMO_PRICING } from '@/config/appsumo-promo.config';
-import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
-import { MixpanelBillingEvents } from '@/types/mixpanel-events.types';
 import { stripHtmlTags } from '@/utils/sanitizeInput';
 import { renderNotificationMessage } from '@/utils/notification-message-renderer';
-import { AppSumoUpgradeModal } from '@/components/appsumo-popup/AppSumoUpgradeModal';
 
 
 const HTML_TAG_REGEXP = /<[^>]*>/g;
@@ -60,17 +55,13 @@ const NotificationDrawer = () => {
   const { isDrawerOpen, notificationType, notifications, invitations } = useAppSelector(
     state => state.notificationReducer
   );
-  const billingInfo = useAppSelector(state => state.adminCenterReducer.billingInfo);
   const dispatch = useAppDispatch();
   const { t } = useTranslation('navbar');
   const { t: tNotifications } = useTranslation('notifications');
-  const { t: tAppSumo } = useTranslation('appsumo');
-  const { trackMixpanelEvent } = useMixpanelTracking();
   const { socket, connected } = useSocket();
   const [notificationsSettings, setNotificationsSettings] = useState<INotificationSettings>({});
   const [showBrowserPush, setShowBrowserPush] = useState(false);
   const [isMarkAllHovered, setIsMarkAllHovered] = useState(false);
-  const [isAppSumoModalOpen, setIsAppSumoModalOpen] = useState(false);
 
   const isDarkMode =
     token.colorBgContainer === '#141414' ||
@@ -349,19 +340,6 @@ const NotificationDrawer = () => {
     return isDarkMode ? '#69b1ff' : '#1677ff';
   };
 
-  const showAppSumoBanner =
-    shouldShowAppSumoPromo(getUserSession(), billingInfo) && authService.isOwnerOrAdmin();
-
-  const annualPrice = APPSUMO_PROMO_PRICING.annual.price;
-
-  const handleAppSumoBannerClick = () => {
-    trackMixpanelEvent(MixpanelBillingEvents.APPSUMO_PROMO_DRAWER_BANNER_CLICKED, {
-      source_component: 'NotificationDrawer',
-    });
-    dispatch(toggleDrawer());
-    setIsAppSumoModalOpen(true);
-  };
-
   return (
     <>
     <Drawer
@@ -376,43 +354,6 @@ const NotificationDrawer = () => {
       open={isDrawerOpen}
       onClose={() => dispatch(toggleDrawer())}
       width={400}
-      styles={showAppSumoBanner ? { footer: { padding: 8 } } : undefined}
-      footer={
-        showAppSumoBanner ? (
-          <div
-            role="button"
-            tabIndex={0}
-            className="appsumo-drawer-banner"
-            onClick={handleAppSumoBannerClick}
-            onKeyDown={e => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                handleAppSumoBannerClick();
-              }
-            }}
-          >
-            <div className="appsumo-drawer-banner__tag">
-              {tAppSumo('popup.tag', { defaultValue: 'AppSumo member offer' })}
-            </div>
-            <div className="appsumo-drawer-banner__title">
-              {tAppSumo('popup.titleHighlight', {
-                defaultValue: 'Run your whole team on Business.',
-              })}
-            </div>
-            <div className="appsumo-drawer-banner__price">
-              {tAppSumo('popup.badgePercent', { defaultValue: '50%' })}{' '}
-              {tAppSumo('popup.badgeOff', { defaultValue: 'OFF' })} — ${annualPrice}
-              <span>
-                {' '}
-                {tAppSumo('popup.perUserMonth', { defaultValue: 'per active user / month' })}
-              </span>
-            </div>
-            <div className="appsumo-drawer-banner__cta">
-              {tAppSumo('popup.cta', { defaultValue: 'Upgrade to Business' })} →
-            </div>
-          </div>
-        ) : undefined
-      }
     >
       <Flex justify="space-between" align="center">
         <Segmented<string>
@@ -495,11 +436,6 @@ const NotificationDrawer = () => {
       )}
     </Drawer>
 
-    <AppSumoUpgradeModal
-      open={isAppSumoModalOpen}
-      onClose={() => setIsAppSumoModalOpen(false)}
-      sourceComponent="NotificationDrawer"
-    />
     </>
   );
 };

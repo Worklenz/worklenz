@@ -46,6 +46,7 @@ import {
   getQuoteDownloadUrl,
   isQuoteExpired,
 } from './quotes-list-helpers';
+import { formatMoneyTotals } from '../invoices/invoices-list-helpers';
 // Quotes share the invoices module's type scale and table/modal styling.
 import '../invoices/invoices.css';
 import { PortalLoadingOverlay } from '@/components/client-portal/v2';
@@ -134,18 +135,20 @@ export const QuotesTable = () => {
   const showsTable = quotes.length > 0 || isFetching;
 
   // Stat cards use the organization-wide totals so they still reconcile when the list is paged
-  // or filtered; without them, fall back to the rows on screen.
-  const totals: ClientPortalQuoteTotals = useMemo(() => {
-    if (quotesResponse?.totals) return quotesResponse.totals;
-    const sumWhere = (predicate: (quote: ClientPortalQuote) => boolean) =>
-      quotes.filter(predicate).reduce((sum, quote) => sum + quote.amount, 0);
-    return {
-      totalQuoted: sumWhere(() => true),
-      totalAccepted: sumWhere(quote => quote.status === 'accepted'),
-      totalPending: sumWhere(quote => PENDING_QUOTE_STATUSES.includes(quote.status)),
-    };
-  }, [quotesResponse, quotes]);
-  const statCurrency = quotes[0]?.currency;
+  // or filtered; without them, fall back to the rows on screen. One entry per currency.
+  const totals: ClientPortalQuoteTotals[] = useMemo(
+    () =>
+      quotesResponse?.totalsByCurrency ??
+      quotes.map(quote => ({
+        currency: quote.currency,
+        totalQuoted: quote.amount,
+        totalAccepted: quote.status === 'accepted' ? quote.amount : 0,
+        totalPending: PENDING_QUOTE_STATUSES.includes(quote.status) ? quote.amount : 0,
+      })),
+    [quotesResponse, quotes]
+  );
+  const totalLines = (key: 'totalQuoted' | 'totalAccepted' | 'totalPending') =>
+    formatMoneyTotals(totals.map(row => ({ currency: row.currency, amount: row[key] })));
 
   // The header row only exists once the table (rather than the empty state) renders.
   useLayoutEffect(() => {
@@ -492,19 +495,19 @@ export const QuotesTable = () => {
     {
       key: 'quoted',
       label: t('totalQuoted', { defaultValue: 'Total quoted' }),
-      value: totals.totalQuoted,
+      lines: totalLines('totalQuoted'),
       color: undefined,
     },
     {
       key: 'accepted',
       label: t('totalAccepted', { defaultValue: 'Accepted' }),
-      value: totals.totalAccepted,
+      lines: totalLines('totalAccepted'),
       color: token.colorSuccess,
     },
     {
       key: 'pending',
       label: t('totalPending', { defaultValue: 'Pending' }),
-      value: totals.totalPending,
+      lines: totalLines('totalPending'),
       color: token.colorWarning,
     },
   ];
@@ -530,7 +533,9 @@ export const QuotesTable = () => {
               {card.label}
             </div>
             <div className="invoices-stat-value" style={{ color: card.color }}>
-              {formatMoney(card.value, statCurrency)}
+              {card.lines.map(line => (
+                <div key={line}>{line}</div>
+              ))}
             </div>
           </Card>
         ))}

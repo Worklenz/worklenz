@@ -135,7 +135,8 @@ export interface ClientDashboardView {
   projects: ClientProjectView[];
   waiting_on_others: Array<{ id: string; ref_no: string; title: string; waiting_for: string }>;
   recent_activity: Array<{ id: string; kind: string; text: string; at: string }>;
-  unpaid_amount?: number;
+  /** What is owed, one entry per currency. Absent when the operator has invoices turned off. */
+  unpaid_by_currency?: Array<{ currency: string; amount: number }>;
 }
 
 export interface ClientThreadView {

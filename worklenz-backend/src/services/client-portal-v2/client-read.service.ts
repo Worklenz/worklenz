@@ -519,6 +519,9 @@ export interface ClientDashboardDto {
   /** The latest things that happened on their projects, newest first. Each is filtered by the same visibility rules. */
   recent_activity: ClientActivityDto[];
   /** Only present when the operator turned Invoices on for the portal. */
+  /** What is owed, one entry per currency. Absent when the operator has invoices turned off. */
+  unpaid_by_currency?: Array<{ currency: string; amount: number }>;
+  /** Kept for already-open portals; mixes currencies. Use unpaid_by_currency. */
   unpaid_amount?: number;
 }
 
@@ -645,15 +648,22 @@ export async function listRecentActivity(
 }
 
 /** What this person's organization still owes on invoices. Only read when the operator turned invoices on. */
-async function getUnpaidAmount(q: Queryable, subject: ClientSubject): Promise<number> {
+async function getUnpaidByCurrency(
+  q: Queryable,
+  subject: ClientSubject
+): Promise<Array<{ currency: string; amount: number }>> {
   const result = await q.query(
-    `SELECT COALESCE(SUM(GREATEST(i.amount - COALESCE(i.paid_amount, 0), 0)), 0)::float AS unpaid
+    `SELECT COALESCE(NULLIF(i.currency, ''), 'USD') AS currency,
+            SUM(GREATEST(i.amount - COALESCE(i.paid_amount, 0), 0))::float AS amount
        FROM client_portal_invoices i
       WHERE i.client_id = $1 AND i.organization_team_id = $2 AND i.deleted_at IS NULL
-        AND i.status NOT IN ('draft', 'cancelled') AND COALESCE(i.payment_status, '') <> 'paid'`,
+        AND i.status NOT IN ('draft', 'cancelled') AND COALESCE(i.payment_status, '') <> 'paid'
+      GROUP BY 1
+     HAVING SUM(GREATEST(i.amount - COALESCE(i.paid_amount, 0), 0)) > 0
+      ORDER BY 2 DESC, 1`,
     [subject.clientId, subject.teamId]
   );
-  return result.rows[0]?.unpaid ?? 0;
+  return result.rows.map(row => ({ currency: row.currency, amount: row.amount }));
 }
 
 /**
@@ -671,7 +681,7 @@ export async function getClientDashboard(q: Queryable, subject: ClientSubject): 
   const projectIds = projects.map(project => project.id);
   const [recentActivity, unpaid] = await Promise.all([
     listRecentActivity(q, subject, projectIds),
-    settings.show_invoices ? getUnpaidAmount(q, subject) : Promise.resolve(undefined),
+    settings.show_invoices ? getUnpaidByCurrency(q, subject) : Promise.resolve(undefined),
   ]);
   const milestones =
     projectIds.length === 0
@@ -723,7 +733,9 @@ export async function getClientDashboard(q: Queryable, subject: ClientSubject): 
       .filter(approval => approval.status === "awaiting" && !approval.can_decide)
       .map(approval => ({ id: approval.id, ref_no: approval.ref_no, title: approval.title, waiting_for: approval.approver_name })),
     recent_activity: recentActivity,
-    ...(unpaid !== undefined ? { unpaid_amount: unpaid } : {}),
+    ...(unpaid !== undefined
+      ? { unpaid_by_currency: unpaid, unpaid_amount: unpaid.reduce((sum, entry) => sum + entry.amount, 0) }
+      : {}),
   };
 }
 

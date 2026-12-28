@@ -20,7 +20,7 @@ import { useAppSelector } from '@/hooks/useAppSelector';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { durations } from '@/shared/constants';
 import { setDateRange, setDuration } from '@/features/reporting/reporting.slice';
-import { DatePresetKey, getDatePresetRange } from '@/utils/date-presets';
+import { DatePresetKey, formatResolvedRange, getDatePresetRange } from '@/utils/date-presets';
 
 const DURATION_TO_PRESET: Record<string, DatePresetKey> = {
   TODAY: 'today',
@@ -43,24 +43,8 @@ const TimeWiseFilter = () => {
   const { duration, dateRange } = useAppSelector(state => state.reportingReducer);
 
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const [selectedTimeFrame, setSelectedTimeFrame] = useState<string>(
-    durations.find(item => item.key === duration)?.label || 'lastSevenDaysText'
-  );
-  // const [customRange, setCustomRange] = useState<[string, string] | null>(
-  //   dateRange.length === 2 ? [dateRange[0], dateRange[1]] : null
-  // );
   const [customRange, setCustomRange] = useState<[string, string] | null>(null);
-  const [appliedCustomRange, setAppliedCustomRange] = useState<[string, string] | null>(null);
   const [dateError, setDateError] = useState<string | null>(null);
-
-  // The label must reflect the applied range, not an unconfirmed selection.
-  const getDisplayLabel = () => {
-    const f = 'YY-MM-DD';
-    if (appliedCustomRange) {
-      return `${dayjs(appliedCustomRange[0]).format(f)} - ${dayjs(appliedCustomRange[1]).format(f)}`;
-    }
-    return t(selectedTimeFrame);
-  };
 
   // Apply changes when date range is selected
   const handleDateRangeChange = (dates: [Dayjs | null, Dayjs | null] | null) => {
@@ -87,8 +71,6 @@ const TimeWiseFilter = () => {
   // Apply custom date filter
   const applyCustomDateFilter = () => {
     if (customRange) {
-      setSelectedTimeFrame('customRange');
-      setAppliedCustomRange(customRange);
       setIsDropdownOpen(false);
       dispatch(setDateRange([customRange[0], customRange[1]]));
     }
@@ -116,9 +98,7 @@ const TimeWiseFilter = () => {
 
   // Handle duration item selection
   const handleDurationSelect = (item: any) => {
-    setSelectedTimeFrame(item.label);
     setCustomRange(null);
-    setAppliedCustomRange(null);
     dispatch(setDuration(item.key));
     dispatch(setDateRange(resolvePresetDateRange(item.key, item.dates)));
     setIsDropdownOpen(false);
@@ -152,7 +132,6 @@ const TimeWiseFilter = () => {
     presetRangeRef.current = next;
     // Move the applied range only if it still is the preset's; a custom range stays as chosen
     const followsPreset =
-      !appliedCustomRange &&
       previous &&
       dateRange[0] === previous[0] &&
       dateRange[1] === previous[1];
@@ -163,6 +142,26 @@ const TimeWiseFilter = () => {
 
   const currentDates = (item: { key: string; dates?: string }) =>
     item.dates ? resolvePresetDateRange(item.key, item.dates).join(' - ') : item.dates;
+
+  // Another filter (for example one in a drawer) can change the shared range, so the label and the
+  // highlighted preset come from the store rather than from what was last picked here.
+  const selectedDuration = durations.find(item => item.key === duration);
+  const presetRange = resolvePresetDateRange(duration, selectedDuration?.dates);
+  const isCustomRange =
+    dateRange.length === 2 && (dateRange[0] !== presetRange[0] || dateRange[1] !== presetRange[1]);
+  const selectedTimeFrame = isCustomRange
+    ? 'customRange'
+    : selectedDuration?.label || 'lastSevenDaysText';
+
+  const getDisplayLabel = () => {
+    const range = dateRange.length === 2 ? { from: dateRange[0], to: dateRange[1] } : null;
+    if (isCustomRange) return formatResolvedRange(range);
+
+    const label = t(selectedTimeFrame);
+    // "Today" needs no date, and "All time" has no bounds to show.
+    if (duration === 'TODAY' || duration === 'ALL_TIME' || !range) return label;
+    return `${label} (${formatResolvedRange(range)})`;
+  };
 
   // custom dropdown content
   const renderDropdownContent = () => (

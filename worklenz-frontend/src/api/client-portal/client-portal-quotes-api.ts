@@ -31,8 +31,9 @@ export interface ClientPortalQuote {
   clientName?: string;
 }
 
-/** Organization-wide sums for the Quotes stat cards (not just the visible page). */
+/** Organization-wide sums in one currency for the Quotes stat cards (not just the visible page). */
 export interface ClientPortalQuoteTotals {
+  currency: string;
   totalQuoted: number;
   totalAccepted: number;
   /** Draft + Sent. */
@@ -120,7 +121,7 @@ export const clientPortalQuotesApi = clientPortalApi.injectEndpoints({
         total: number;
         page: number;
         limit: number;
-        totals?: ClientPortalQuoteTotals;
+        totalsByCurrency?: ClientPortalQuoteTotals[];
       }>,
       GetQuotesParams | void
     >({

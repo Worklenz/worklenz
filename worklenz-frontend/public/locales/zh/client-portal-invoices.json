@@ -129,6 +129,7 @@
   "createAndSend": "创建并发送",
   "addAtLeastOneItem": "请至少添加一个包含描述和金额的项目",
   "invoiceNotesPlaceholder": "添加付款条款、感谢信息或其他备注...",
+  "clientPaymentNote": "客户备注",
   "paymentProof": "付款凭证",
   "viewFullSize": "查看完整尺寸",
   "viewPdf": "查看PDF",

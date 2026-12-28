@@ -1,6 +1,6 @@
 import db from "../config/db";
 import { processTrialReminderStage, sendTrialEmail } from "../jobs/plan-trial-expiration-job";
-import { blockReadOnlyMembers, requireWritableMember } from "../middlewares/read-only-member-middleware";
+import { blockReadOnlyMembers, refreshReadOnlyState, requireWritableMember } from "../middlewares/read-only-member-middleware";
 import { isCustomColumnReadOnly } from "../services/custom-field-quota";
 import {
   applyPlanDowngrade,
@@ -245,6 +245,36 @@ describe("Release 3 backend tasks", () => {
         ORG_ENTITLEMENTS_UPDATED_EVENT,
         expect.objectContaining({ owner_id: "owner-1", reason: "plan_upgraded" })
       );
+    });
+  });
+
+  describe("refreshReadOnlyState middleware", () => {
+    const originalMode = process.env.WORKLENZ_DEPLOYMENT_MODE;
+    beforeAll(() => { process.env.WORKLENZ_DEPLOYMENT_MODE = "cloud"; });
+    afterAll(() => { process.env.WORKLENZ_DEPLOYMENT_MODE = originalMode; });
+
+    it("applies a restriction recorded after the session was loaded", async () => {
+      (db.query as jest.Mock).mockImplementation(async (sql: string) =>
+        ({ rows: sql.startsWith("SELECT is_read_only") ? [{ is_read_only: true }] : [] }));
+      const req = createMockRequest({ method: "POST", path: "/tasks", user: { id: "u-1", team_id: "t-1", is_read_only: false } });
+      const next = jest.fn();
+
+      await refreshReadOnlyState(req as any, createMockResponse() as any, next);
+
+      expect((req as any).user.is_read_only).toBe(true);
+      expect(next).toHaveBeenCalled();
+    });
+
+    it("does not query for reads, owners or admins", async () => {
+      (db.query as jest.Mock).mockClear();
+      for (const request of [
+        { method: "GET", user: { id: "u-1", team_id: "t-1" } },
+        { method: "POST", user: { id: "u-1", team_id: "t-1", owner: true } },
+        { method: "POST", user: { id: "u-1", team_id: "t-1", is_admin: true } },
+      ]) {
+        await refreshReadOnlyState(createMockRequest({ path: "/tasks", ...request }) as any, createMockResponse() as any, jest.fn());
+      }
+      expect(db.query).not.toHaveBeenCalled();
     });
   });
 

@@ -2590,3 +2590,9 @@ CREATE TABLE IF NOT EXISTS project_comment_attachments (
 
 CREATE INDEX IF NOT EXISTS idx_project_comment_attachments_comment
     ON project_comment_attachments (comment_id);
+
+-- Organizations whose seats must be re-evaluated after an invitation was consumed.
+CREATE TABLE IF NOT EXISTS seat_reevaluation_requests (
+  owner_id     UUID PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+  requested_at TIMESTAMPTZ NOT NULL DEFAULT CLOCK_TIMESTAMP()
+);

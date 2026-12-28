@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { reorderSelectionsInGroup } from './reorder-selections-in-group';
-import type { SelectionType } from '../selection-type-column/selection-type-column';
+import type { SelectionType } from '../selection-type-column/SelectionTypeColumn';
 
 const option = (
   id: string,

@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { message } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import { evt_custom_report_template_save } from '@/shared/worklenz-analytics-events';
 import { analyticsTemplatesApiService } from '@/api/reporting/analytics-templates.api.service';
 import {
   getAnalyticsCustomReportsMutationSeq,
@@ -42,6 +44,7 @@ export const useAnalyticsReportTemplates = ({
   wasRestored = false,
 }: UseAnalyticsReportTemplatesOptions) => {
   const { t } = useTranslation('reporting-analytics');
+  const { trackMixpanelEvent } = useMixpanelTracking();
   const [searchParams, setSearchParams] = useSearchParams();
   const isCustomTemplateView = Boolean(customTemplateId);
 
@@ -153,6 +156,11 @@ export const useAnalyticsReportTemplates = ({
           filters: getFiltersRef.current(),
         });
         if (res.done) {
+          trackMixpanelEvent(evt_custom_report_template_save, {
+            report: reportKind,
+            is_workspace_shared: values.is_workspace_shared,
+            is_default: values.is_default,
+          });
           message.success(
             t('templateSavedToCustom', {
               defaultValue: 'Template saved. Find it under Custom reports.',
@@ -171,7 +179,7 @@ export const useAnalyticsReportTemplates = ({
         setSavingTemplate(false);
       }
     },
-    [reportKind, loadTemplates, t]
+    [reportKind, loadTemplates, t, trackMixpanelEvent]
   );
 
   return {
