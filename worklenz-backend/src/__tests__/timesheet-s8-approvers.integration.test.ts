@@ -194,7 +194,7 @@ integration("timesheet S8 approvers (database)", () => {
   describe("who manages whom", () => {
     it.each([
       // [caller, the members they see]
-      ["owner", ["Ana Admin", "Lee Lead", "Mia Member"]],
+      ["owner", ["Ana Admin", "Ben Admin", "Lee Lead", "Lou Lead", "Mia Member", "Olga Optional", "Sam Member"]],
       ["adminA", ["Lee Lead", "Mia Member", "Olive Owner"]],
       ["adminB", ["Lou Lead", "Mia Member", "Olga Optional", "Sam Member"]],
       ["leadA", ["Mia Member"]],
@@ -218,6 +218,11 @@ integration("timesheet S8 approvers (database)", () => {
       await refused(add("adminA", "sam", "olga"), 403, "NOT_APPROVER_MANAGER");
     });
 
+    it("the organization Owner manages a member of a team they are not in", async () => {
+      await expect(add("owner", "sam", "olga")).resolves.toMatchObject({ changed: true });
+      await expect(remove("owner", "sam", "olga")).resolves.toMatchObject({ changed: true });
+    });
+
     it.each(["owner", "adminA", "leadA"])("%s cannot change their own approvers", async who => {
       await refused(add(who, who, "olga"), 403, "OWN_APPROVERS");
       await refused(remove(who, who, "olga"), 403, "OWN_APPROVERS");
@@ -226,7 +231,7 @@ integration("timesheet S8 approvers (database)", () => {
 
     it("filters by team, and leaves out exempt members and guests", async () => {
       expect(await membersOf("adminB", teamB)).toEqual(["Lou Lead", "Mia Member", "Olga Optional", "Sam Member"]);
-      expect(await membersOf("owner", teamB)).toEqual(["Mia Member"]);
+      expect(await membersOf("owner", teamB)).toEqual(["Ben Admin", "Lou Lead", "Mia Member", "Olga Optional", "Sam Member"]);
       await pool.query(
         "INSERT INTO timesheet_member_settings (organization_id, user_id, exempt) VALUES ($1, $2, TRUE)",
         [orgId, people.sam]

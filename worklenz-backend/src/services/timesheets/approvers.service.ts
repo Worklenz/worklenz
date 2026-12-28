@@ -205,7 +205,8 @@ export async function isOwnerOrAdminInOrg(userId: string, orgId: string, client:
 /*
  * Managing optional approvers (S8).
  *
- * Owners and Admins manage the members they share a team with and may pick any active non-guest of the org.
+ * The organization's Owner manages everyone in it. Admins manage the members they share a team with. Both may
+ * pick any active non-guest of the org.
  * A Team Lead manages their direct reports only and may pick only people who share a team with the member,
  * because an approver sees the whole week, other teams' tasks included. Nobody manages their own approvers.
  * Nothing is cached: canApprove and the queue read the table, so a change applies at once.
@@ -278,10 +279,8 @@ function manageScope(directory: Directory, actorId: string, userId: string): "ad
   const own = membershipsOf(directory, actorId);
   const theirs = membershipsOf(directory, userId);
   const theirTeams = new Set(theirs.map(m => m.teamId));
-  const isAdmin = own.some(
-    m => theirTeams.has(m.teamId) && (m.role === "admin" || m.role === "owner" || directory.ownerId === actorId)
-  );
-  if (isAdmin) return "admin";
+  if (directory.ownerId === actorId && theirs.length > 0) return "admin";
+  if (own.some(m => theirTeams.has(m.teamId) && (m.role === "admin" || m.role === "owner"))) return "admin";
   const leadRows = new Set(own.filter(m => m.role === "team lead").map(m => m.id));
   return theirs.some(m => m.reportsToMemberId && leadRows.has(m.reportsToMemberId)) ? "lead" : null;
 }
