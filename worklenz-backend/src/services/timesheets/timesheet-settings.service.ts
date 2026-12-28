@@ -64,6 +64,16 @@ export async function getTimesheetWindowSettings(orgId: string, client: Queryabl
   };
 }
 
+/** How many optional approvers one member may have. The column default is 3. */
+export async function getMaxOptionalApprovers(orgId: string, client: Queryable = db): Promise<number> {
+  const result = await client.query(
+    `SELECT max_optional_approvers FROM timesheet_settings WHERE organization_id = $1`,
+    [orgId]
+  );
+  const value = result.rows[0]?.max_optional_approvers;
+  return value == null ? 3 : Number(value);
+}
+
 export async function getTimesheetMemberSettings(
   orgId: string,
   userId: string,

@@ -157,10 +157,13 @@ export function stubTimesheetApi(replies: {
   recall?: Reply;
   /** Everything under /timesheets/approvals. */
   approvals?: Reply;
+  /** Everything under /timesheets/approvers. */
+  approvers?: Reply;
 }) {
   const fetchMock = vi.fn(async (request: Request) => {
     const url = request.url;
     if (url.includes('/timesheets/approvals') && replies.approvals) return replies.approvals(request);
+    if (url.includes('/timesheets/approvers') && replies.approvers) return replies.approvers(request);
     if (url.includes('/cells') && request.method === 'PUT' && replies.cells) return replies.cells(request);
     if (url.endsWith('/submit') && request.method === 'POST' && replies.submit) return replies.submit(request);
     if (url.endsWith('/recall') && request.method === 'POST' && replies.recall) return replies.recall(request);

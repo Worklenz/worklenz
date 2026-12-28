@@ -6,6 +6,7 @@ import { useGetMyWeekQuery, useGetPendingCountQuery } from '@/api/timesheets/tim
 import { useDocumentTitle } from '@/hooks/useDoumentTItle';
 import { useTimesheetRole, type TimesheetRole } from '@/features/timesheets/useTimesheetRole';
 import { ApprovalsTab } from './approvals/ApprovalsTab';
+import { ApproversTab } from './approvers/ApproversTab';
 import { MyWeekTab } from './my-week/MyWeekTab';
 
 const TAB_PARAM = 'tab';
@@ -18,7 +19,7 @@ interface TimesheetTab {
   content: ReactNode;
 }
 
-/** Tabs are added here, one per step (Approvers and Reports are still to come). */
+/** Tabs are added here, one per step (Reports is still to come). */
 export const TimesheetsPage = () => {
   const { t } = useTranslation('timesheets');
   const role = useTimesheetRole();
@@ -28,7 +29,11 @@ export const TimesheetsPage = () => {
   const showApprovals = role.isApprover && !role.approvalsLocked;
   const requested = searchParams.get(TAB_PARAM);
   // ?week= belongs to whichever tab is open; My week's badge reads its own week only while it is.
-  const onMyWeek = role.hasTimesheet && !(showApprovals && requested === 'approvals');
+  const showApprovers = role.canManageApprovers && !role.approvalsLocked;
+  const onMyWeek =
+    role.hasTimesheet &&
+    !(showApprovals && requested === 'approvals') &&
+    !(showApprovers && requested === 'approvers');
 
   // The same query as My week, so this reads its cache and costs no extra request.
   const { data: week } = useGetMyWeekQuery(onMyWeek ? (searchParams.get('week') ?? undefined) : undefined, {
@@ -78,6 +83,12 @@ export const TimesheetsPage = () => {
       ),
       visible: current => current.isApprover && !current.approvalsLocked,
       content: <ApprovalsTab />,
+    },
+    {
+      key: 'approvers',
+      label: t('tabs.approvers', { defaultValue: 'Approvers' }),
+      visible: current => current.canManageApprovers && !current.approvalsLocked,
+      content: <ApproversTab />,
     },
   ];
   const visibleTabs = tabs.filter(tab => tab.visible(role));

@@ -5,6 +5,7 @@ import { IServerResponse } from '@/types/common.types';
 import {
   IApprovalDetail,
   IApprovalQueue,
+  IApproverList,
   IApproveItem,
   IBulkResult,
   ICellInput,
@@ -18,6 +19,7 @@ import { ensureCsrfToken, getCsrfToken } from '../api-client';
 
 const rootUrl = '/timesheets';
 const approvalsUrl = `${rootUrl}/approvals`;
+const approversUrl = `${rootUrl}/approvers`;
 
 /**
  * Every approver action reloads what it may have changed, after a refusal too, so a 409 leaves the
@@ -44,7 +46,7 @@ export const timesheetsApi = createApi({
     },
     credentials: 'include',
   }),
-  tagTypes: ['TimesheetCapabilities', 'MyWeek', 'ApprovalQueue', 'ApprovalDetail', 'PendingCount'],
+  tagTypes: ['TimesheetCapabilities', 'MyWeek', 'ApprovalQueue', 'ApprovalDetail', 'PendingCount', 'Approvers'],
   endpoints: builder => ({
     getCapabilities: builder.query<ITimesheetCapabilities, void>({
       query: () => `${rootUrl}/me/capabilities`,
@@ -126,6 +128,27 @@ export const timesheetsApi = createApi({
       transformResponse: (response: IServerResponse<{ results: IBulkResult[] }>) => response.body,
       invalidatesTags: [...APPROVAL_TAGS],
     }),
+    getApprovers: builder.query<IApproverList, void>({
+      query: () => approversUrl,
+      transformResponse: (response: IServerResponse<IApproverList>) => response.body,
+      providesTags: ['Approvers'],
+    }),
+    /** Who may decide a week changes at once, so the queue and the badge reload too. */
+    addApprover: builder.mutation<unknown, { userId: string; approverUserId: string }>({
+      query: ({ userId, approverUserId }) => ({
+        url: `${approversUrl}/${userId}`,
+        method: 'POST',
+        body: { approverUserId },
+      }),
+      invalidatesTags: ['Approvers', ...APPROVAL_TAGS],
+    }),
+    removeApprover: builder.mutation<unknown, { userId: string; approverUserId: string }>({
+      query: ({ userId, approverUserId }) => ({
+        url: `${approversUrl}/${userId}/${approverUserId}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['Approvers', ...APPROVAL_TAGS],
+    }),
     remindMembers: builder.mutation<{ results: IRemindResult[] }, { week: string; userIds: string[] }>({
       query: body => ({ url: `${approvalsUrl}/remind`, method: 'POST', body }),
       transformResponse: (response: IServerResponse<{ results: IRemindResult[] }>) => response.body,
@@ -140,3 +163,4 @@ export const { useCreateEntryMutation, useUpdateEntryMutation, useDeleteEntryMut
 export const { useGetApprovalQueueQuery, useGetApprovalDetailQuery, useGetPendingCountQuery } = timesheetsApi;
 export const { useApproveTimesheetMutation, useRejectTimesheetMutation, useReopenTimesheetMutation } = timesheetsApi;
 export const { useBulkApproveTimesheetsMutation, useRemindMembersMutation } = timesheetsApi;
+export const { useGetApproversQuery, useAddApproverMutation, useRemoveApproverMutation } = timesheetsApi;

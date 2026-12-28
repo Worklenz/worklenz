@@ -1,6 +1,7 @@
 import express from "express";
 
 import TimesheetApprovalsController from "../../controllers/timesheet-approvals-controller";
+import TimesheetApproversController from "../../controllers/timesheet-approvers-controller";
 import TimesheetsController from "../../controllers/timesheets-controller";
 import safeControllerFunction from "../../shared/safe-controller-function";
 import { requireFeature } from "../../shared/entitlements/gates";
@@ -31,5 +32,12 @@ approvals.post("/:id/approve", safeControllerFunction(TimesheetApprovalsControll
 approvals.post("/:id/reject", safeControllerFunction(TimesheetApprovalsController.reject));
 approvals.post("/:id/reopen", safeControllerFunction(TimesheetApprovalsController.reopen));
 timesheetsApiRouter.use("/approvals", requireFeature("timesheet_approvals"), approvals);
+
+// Optional approvers. Business-gated too; whose approvers the caller manages is checked in the service.
+const approvers = express.Router();
+approvers.get("/", safeControllerFunction(TimesheetApproversController.getApprovers));
+approvers.post("/:userId", safeControllerFunction(TimesheetApproversController.add));
+approvers.delete("/:userId/:approverUserId", safeControllerFunction(TimesheetApproversController.remove));
+timesheetsApiRouter.use("/approvers", requireFeature("timesheet_approvals"), approvers);
 
 export default timesheetsApiRouter;

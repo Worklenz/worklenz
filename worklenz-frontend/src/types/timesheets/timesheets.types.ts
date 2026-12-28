@@ -272,3 +272,26 @@ export interface IApprovalRefusal {
 export type IBulkResult = IApprovalRefusal & { id: string; ok: boolean };
 export type IRemindResult = IApprovalRefusal & { userId: string; ok: boolean };
 
+
+export interface IApproverPerson {
+  id: string;
+  name: string | null;
+  avatarUrl: string | null;
+}
+
+/** One member the caller manages. `fallback` is filled only when there is no Team Lead. */
+export interface IApproverMember {
+  user: IApproverPerson;
+  mandatory: IApproverPerson[];
+  fallback: IApproverPerson[];
+  optional: IApproverPerson[];
+  /** Who the caller may still add for this member; the persons are in the list's `people`. */
+  candidateIds: string[];
+}
+
+/** GET /api/v1/timesheets/approvers. */
+export interface IApproverList {
+  max: number;
+  people: IApproverPerson[];
+  members: IApproverMember[];
+}

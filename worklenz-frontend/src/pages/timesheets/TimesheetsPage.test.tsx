@@ -36,8 +36,32 @@ describe('TimesheetsPage', () => {
     expect(await screen.findByRole('group', { name: 'Available time' })).toHaveTextContent('4 hrs over the target');
   });
 
+  it('shows the Approvers tab to someone who manages approvers, and opens it from ?tab=', async () => {
+    stubTimesheetApi({
+      capabilities: okCapabilities({ canManageApprovers: true }),
+      week: okWeek(),
+      approvers: () =>
+        new Response(JSON.stringify({ done: true, body: { max: 3, people: [], members: [] } }), {
+          headers: { 'Content-Type': 'application/json' },
+        }),
+    });
+    await open('/worklenz/home/my-timesheet?tab=approvers');
+    expect(await screen.findByText('There are no members for you to manage.')).toBeInTheDocument();
+    expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['My week', 'Approvers']);
+  });
+
+  it('hides the Approvers tab when approvals are locked', async () => {
+    stubTimesheetApi({
+      capabilities: okCapabilities({ canManageApprovers: true, approvalsLocked: true }),
+      week: okWeek(),
+    });
+    await open('/worklenz/home/my-timesheet?tab=approvers');
+    expect(await screen.findByText('Sat 12 Dec – Fri 18 Dec 2026')).toBeInTheDocument();
+    expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['My week']);
+  });
+
   it('shows only the My week tab to someone who approves nobody, and ignores an unknown ?tab=', async () => {
-    stubTimesheetApi({ capabilities: okCapabilities({ canManageApprovers: true }), week: okWeek() });
+    stubTimesheetApi({ capabilities: okCapabilities(), week: okWeek() });
     await open('/worklenz/home/my-timesheet?tab=approvals');
     expect(await screen.findByText('Sat 12 Dec – Fri 18 Dec 2026')).toBeInTheDocument();
     expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['My week']);

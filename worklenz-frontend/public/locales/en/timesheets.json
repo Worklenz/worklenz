@@ -28,7 +28,8 @@
     "rejectedCount_other": "{{count}} rejected weeks",
     "approvals": "Approvals",
     "waitingCount_one": "{{count}} timesheet waiting",
-    "waitingCount_other": "{{count}} timesheets waiting"
+    "waitingCount_other": "{{count}} timesheets waiting",
+    "approvers": "Approvers"
   },
   "common": {
     "retry": "Try again",
@@ -367,6 +368,29 @@
       "NOT_PENDING": "This week is not waiting to be submitted.",
       "TIMESHEET_NOT_FOUND": "This timesheet no longer exists.",
       "WEEK_OUT_OF_RANGE": "This member can no longer open this week."
+    }
+  },
+  "approvers": {
+    "title": "Who approves whose timesheet",
+    "help": "Team Leads are mandatory approvers for the people who report to them. Add up to {{max}} optional approvers per member to cover leave or large teams. The first approver to decide wins.",
+    "member": "Member",
+    "approvers": "Approvers",
+    "listFor": "Approvers for {{name}}",
+    "teamLead": "Team Lead",
+    "fallback": "Fallback",
+    "optional": "Optional",
+    "remove": "Remove {{name}} as an approver for {{member}}",
+    "add": "+ Add approver",
+    "addFor": "Add approver for {{name}}",
+    "maxReached": "Max {{max}} optional",
+    "empty": "There are no members for you to manage.",
+    "loading": "Loading approvers",
+    "loadError": "Could not load approvers",
+    "errors": {
+      "MAX_OPTIONAL_APPROVERS": "This member already has the most optional approvers allowed.",
+      "APPROVER_NOT_ELIGIBLE": "This person cannot be an approver for this member.",
+      "NOT_APPROVER_MANAGER": "You can no longer manage this member's approvers.",
+      "generic": "Something went wrong. Try again."
     }
   }
 }
