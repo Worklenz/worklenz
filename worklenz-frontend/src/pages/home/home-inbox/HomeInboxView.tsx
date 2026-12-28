@@ -382,11 +382,18 @@ const HomeInboxView: React.FC = () => {
                       : loading
                 }
                 errorMessage={
-                  activeTab === 'clients' && threadsError
-                    ? t('discussionsLoadFailed', { defaultValue: 'Could not load client discussions.' })
-                    : undefined
+                  activeTab !== 'clients'
+                    ? undefined
+                    : threadsError
+                      ? t('discussionsLoadFailed', { defaultValue: 'Could not load client discussions.' })
+                      : targetsQuery.isError
+                        ? t('targetsLoadFailed', { defaultValue: 'Could not load available clients and projects.' })
+                        : undefined
                 }
-                onRetry={activeTab === 'clients' && threadsError ? () => void refetchThreads() : undefined}
+                onRetry={() => {
+                  if (threadsError) void refetchThreads();
+                  if (targetsQuery.isError) void targetsQuery.refetch();
+                }}
                 search={search}
                 showCategoryTag={activeTab === 'all'}
                 onSearchChange={setSearch}

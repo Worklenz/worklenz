@@ -169,8 +169,12 @@ export const portalWorkflowApi = clientPortalApi.injectEndpoints({
       },
     }),
 
-    getThreadOptions: builder.query<ServerEnvelope<ThreadOptions>, string>({
-      query: projectId => `${PORTAL_V2}/projects/${projectId}/thread-options`,
+    getThreadOptions: builder.query<ServerEnvelope<ThreadOptions>, string | { projectId: string; threadId: string }>({
+      // With a thread, the members are only those who can open it.
+      query: arg =>
+        typeof arg === 'string'
+          ? `${PORTAL_V2}/projects/${arg}/thread-options`
+          : `${PORTAL_V2}/projects/${arg.projectId}/thread-options${buildQuery({ thread_id: arg.threadId })}`,
       providesTags: ['PortalTasks', 'PortalFiles', 'Approvals', 'PortalClientUsers'],
     }),
 

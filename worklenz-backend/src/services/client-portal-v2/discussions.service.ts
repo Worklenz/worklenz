@@ -1,5 +1,5 @@
 import db from "../../config/db";
-import { buildAssigneeScopeFilter, canUserViewTask, resolveAssigneeTaskScope } from "../../shared/assignee-task-scope";
+import { buildAssigneeScopeFilter, canUserViewTask, resolveAssigneeTaskScope, getUsersWhoCanViewTask } from "../../shared/assignee-task-scope";
 import { htmlToPlainText, sanitizeDiscussionHtml } from "../../shared/utils";
 import { withTransaction } from "../client-contacts-service";
 import { AuditActor, recordAuditEvent } from "./audit.service";
@@ -491,15 +491,16 @@ export async function getMentionOptions(
   return result.rows.map(row => ({ id: row.id as string, name: row.name as string }));
 }
 
-/** Active members of the project: the staff an internal comment can mention. */
+/** The project's staff an internal comment can mention: in `threadId` when given, only those who can open it. */
 export async function getMemberMentionOptions(
   q: Queryable,
   scope: DiscussionScope,
-  projectId: string
+  projectId: string,
+  threadId?: string
 ): Promise<Array<{ id: string; name: string }>> {
   if (!(await canAccessProjectForDiscussions(q, scope, projectId))) throw notFound("Project");
   await getProjectRef(q, scope.teamId, projectId);
-  return activeProjectMembers(q, scope.teamId, projectId);
+  return activeProjectMembers(q, scope.teamId, projectId, { threadId });
 }
 
 /** Active portal users of a client organization (no project check), optionally narrowed to given contact ids. */
@@ -660,25 +661,49 @@ export async function getDiscussionTargets(
   };
 }
 
-/** Active project members as users (user id and name), optionally narrowed to given user ids. */
+/**
+ * Active project members who can use client discussions, so never guests. With `threadId`, only those who can open
+ * that thread: a mention sends the start of the comment. Same rules as `buildThreadAccessSql`.
+ */
 async function activeProjectMembers(
   q: Queryable,
   teamId: string,
   projectId: string,
-  onlyIds?: string[]
+  options: { threadId?: string; onlyIds?: string[] } = {}
 ): Promise<Array<{ id: string; name: string }>> {
   const result = await q.query(
-    `SELECT DISTINCT u.id, u.name
+    `SELECT DISTINCT u.id, u.name, th.context_task_id,
+            (${OWNER_OR_ADMIN_ROLE_SQL("r")}) AS is_admin
        FROM project_members pm
+       JOIN projects p ON p.id = pm.project_id
        JOIN team_members tm ON tm.id = pm.team_member_id
+       JOIN roles r ON r.id = tm.role_id
        JOIN users u ON u.id = tm.user_id
+       LEFT JOIN project_access_levels pal ON pal.id = pm.project_access_level_id
+       LEFT JOIN client_portal_threads th ON th.id = $4::uuid AND th.project_id = pm.project_id
       WHERE pm.project_id = $1 AND tm.team_id = $2
         AND tm.active IS TRUE AND u.is_deleted IS NOT TRUE
         AND ($3::uuid[] IS NULL OR u.id = ANY($3::uuid[]))
+        AND ($4::uuid IS NULL OR th.id IS NOT NULL)
+        AND (
+          ${OWNER_OR_ADMIN_ROLE_SQL("r")}
+          OR (
+            COALESCE(tm.is_guest, FALSE) IS FALSE
+            AND COALESCE(pal.key, '') <> 'GUEST'
+            AND (th.id IS NULL
+                 OR (th.context_type IN ('project', 'task', 'file') AND p.client_id IS NOT DISTINCT FROM th.client_id))
+          )
+        )
       ORDER BY u.name`,
-    [projectId, teamId, onlyIds ?? null]
+    [projectId, teamId, options.onlyIds ?? null, options.threadId ?? null]
   );
-  return result.rows.map(row => ({ id: row.id as string, name: row.name as string }));
+
+  const taskId = result.rows[0]?.context_task_id as string | null | undefined;
+  const members = result.rows.filter(row => row.is_admin !== true).map(row => row.id as string);
+  const canViewTask = taskId && members.length > 0 ? await getUsersWhoCanViewTask(members, taskId) : null;
+  return result.rows
+    .filter(row => row.is_admin === true || !canViewTask || canViewTask.has(row.id as string))
+    .map(row => ({ id: row.id as string, name: row.name as string }));
 }
 
 export interface ThreadContextRef {
@@ -1034,12 +1059,10 @@ export async function postStaffMessage(input: {
     if (mentionUserIds.length > 0) {
       mentionedMembers = isGeneral
         ? await activeGeneralStaffMembers(tx, teamId, thread.organization_id, mentionUserIds)
-        : await activeProjectMembers(tx, teamId, thread.project_id as string, mentionUserIds);
+        : await activeProjectMembers(tx, teamId, thread.project_id as string, { threadId, onlyIds: mentionUserIds });
       if (mentionedMembers.length !== mentionUserIds.length) {
         throw badRequest(
-          isGeneral
-            ? "You can only mention staff who can open this conversation"
-            : "You can only mention active members of this project",
+          "You can only mention staff who can open this conversation",
           "INVALID_MENTION"
         );
       }

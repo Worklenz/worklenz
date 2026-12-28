@@ -103,7 +103,7 @@ const ConversationList: React.FC<ConversationListProps> = ({
               />
             )}
             {conversations.length === 0 ? (
-              !errorMessage && (
+              !errorMessage && !hasSecondary && (
                 <Flex vertical align="center" justify="center" gap={10} style={{ padding: 24, textAlign: 'center' }}>
                   {search ? (
                     <>

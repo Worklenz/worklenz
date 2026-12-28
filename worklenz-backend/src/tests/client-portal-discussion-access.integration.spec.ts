@@ -20,6 +20,7 @@ import {
   getContextOptions,
   getDiscussionTargets,
   getGeneralThreadOptions,
+  getMemberMentionOptions,
   getThread,
   listThreads,
   markThreadDone,
@@ -316,6 +317,29 @@ describeDatabase("discussion access and General conversations (PostgreSQL)", () 
     expect(await canOpen(memberUser, await attachTo(approvalThread))).toBe(false);
     expect(await canOpen(memberUser, await attachTo(clientChangedThread))).toBe(false);
     expect(await canOpen(memberUser, file)).toBe(false); // on the project, but not attached to a message
+  });
+
+  it("mentions only staff who can open the discussion, because a mention sends the start of the comment", async () => {
+    const scope = await resolveDiscussionScope(db, team, adminUser);
+    const mention = (threadId: string, userId: string) =>
+      postStaffMessage({ scope, actor: actorFor(adminUser), threadId, body: { visibility: "internal", text: "Secret", mention_user_ids: [userId] } as any });
+    const refused = { status: 400, code: "INVALID_MENTION" };
+
+    await expect(mention(projectThread, memberUser)).resolves.toBeDefined();
+    await expect(mention(taskThreadAssigned, restrictedMemberUser)).resolves.toBeDefined();
+    await expect(mention(projectThread, guestUser)).rejects.toMatchObject(refused);
+    await expect(mention(taskThreadUnassigned, restrictedMemberUser)).rejects.toMatchObject(refused);
+    for (const threadId of [approvalThread, crThread, clientChangedThread]) {
+      await expect(mention(threadId, memberUser)).rejects.toMatchObject(refused);
+    }
+
+    const offered = async (projectId: string, threadId?: string) =>
+      (await getMemberMentionOptions(db, scope, projectId, threadId)).map(person => person.id);
+    expect(await offered(project)).toEqual([memberUser]);
+    expect(await offered(project, projectThread)).toEqual([memberUser]);
+    expect(await offered(project, approvalThread)).toEqual([]);
+    expect(await offered(restrictedProject, taskThreadAssigned)).toEqual([restrictedMemberUser]);
+    expect(await offered(restrictedProject, taskThreadUnassigned)).toEqual([]);
   });
 
   it("enforces who can list and open each thread type", async () => {

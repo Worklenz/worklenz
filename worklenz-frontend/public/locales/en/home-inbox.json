@@ -41,5 +41,6 @@
   "internalPreview": "Internal comment",
   "olderChats": "Older chats",
   "discussionsLoadFailed": "Could not load client discussions.",
+  "targetsLoadFailed": "Could not load available clients and projects.",
   "retry": "Retry"
 }

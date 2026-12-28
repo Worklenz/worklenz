@@ -41,5 +41,6 @@
   "internalPreview": "Komentarz wewnętrzny",
   "olderChats": "Starsze czaty",
   "discussionsLoadFailed": "Nie udało się załadować dyskusji z klientami.",
+  "targetsLoadFailed": "Nie udało się załadować dostępnych klientów i projektów.",
   "retry": "Spróbuj ponownie"
 }

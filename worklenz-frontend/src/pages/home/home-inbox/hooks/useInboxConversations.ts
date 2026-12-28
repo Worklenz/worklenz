@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useGetOrganizationChatsQuery } from '@/api/client-portal/client-portal-api';
 import { useGetThreadsQuery } from '@/api/client-portal/portal-workflow-api';
 import { projectCommentsApiService } from '@/api/projects/comments/project-comments.api.service';
@@ -93,7 +94,8 @@ const toDiscussionConversation = (thread: Thread): InboxConversation => {
     name: clientName,
     chats_data: [],
     status: thread.unread ? 'unread' : 'read',
-    lastMessage: toPlainText(thread.last_message?.text || ''),
+    // Already plain text: reading it as HTML would drop text such as "<code>".
+    lastMessage: thread.last_message?.text || '',
     lastMessageTime: thread.last_message?.at || '',
     lastIsInternal: thread.last_message?.visibility === 'internal',
     lastAttachmentCount: thread.last_message?.attachment_count || 0,
@@ -110,6 +112,8 @@ interface UseInboxConversationsOptions {
 export const useInboxConversations = ({
   hasClientAccess = true,
 }: UseInboxConversationsOptions = {}) => {
+  const { t } = useTranslation('home-inbox');
+  const generalLabel = t('generalConversation', { defaultValue: 'General conversation' }).toLowerCase();
   const currentSession = useAuthService().getCurrentSession();
   const userId = currentSession?.id;
   const { socket } = useSocket();
@@ -330,7 +334,7 @@ export const useInboxConversations = ({
               (c.topicLabel || '').toLowerCase().includes(q) ||
               (c.refNo || '').toLowerCase().includes(q) ||
               (c.lastMessage || '').toLowerCase().includes(q) ||
-              (c.isGeneralThread && 'general conversation'.includes(q))
+              (c.isGeneralThread && generalLabel.includes(q))
           )
         : list;
       return [...filtered].sort((a, b) => {
@@ -342,7 +346,7 @@ export const useInboxConversations = ({
         return bTime - aTime;
       });
     },
-    [search, pinnedIds]
+    [search, pinnedIds, generalLabel]
   );
 
   const projectConversations = useMemo(

@@ -41,5 +41,6 @@
   "internalPreview": "Koment i brendshëm",
   "olderChats": "Biseda më të vjetra",
   "discussionsLoadFailed": "Diskutimet e klientëve nuk mundën të ngarkoheshin.",
+  "targetsLoadFailed": "Klientët dhe projektet e disponueshme nuk mundën të ngarkoheshin.",
   "retry": "Riprovo"
 }

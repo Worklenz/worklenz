@@ -178,6 +178,10 @@ export const DiscussionsView: React.FC<DiscussionsViewProps> = ({ project, autoO
     }
   }, [selected?.id, selected?.unread, markRead]);
 
+  // Read when a first General message has been sent: the person may have opened another discussion meanwhile.
+  const selectedIsGeneralNow = useRef(true);
+  selectedIsGeneralNow.current = Boolean(selected && isGeneralThread(selected));
+
   const select = (id: string | null) => {
     const next = new URLSearchParams(searchParams);
     if (id) next.set('thread', id);
@@ -534,7 +538,9 @@ export const DiscussionsView: React.FC<DiscussionsViewProps> = ({ project, autoO
                   replyTo={replyTo}
                   editing={editing}
                   onClearContext={clearContext}
-                  onThreadCreated={id => select(id)}
+                  onThreadCreated={id => {
+                    if (selectedIsGeneralNow.current) select(id);
+                  }}
                   attachBlockedReason={
                     selectedIsGeneral
                       ? null

@@ -9,6 +9,8 @@ const mocks = vi.hoisted(() => ({
   isOwnerOrAdmin: false,
   threads: [] as Thread[],
   threadsError: false,
+  targetsError: false,
+  refetchTargets: vi.fn(),
   legacyChats: [] as Array<Record<string, unknown>>,
   targets: [] as DiscussionTargetClient[],
   realtimeSync: vi.fn(),
@@ -79,8 +81,10 @@ vi.mock('@/api/client-portal/portal-workflow-api', () => ({
     refetch: vi.fn(),
   }),
   useGetDiscussionTargetsQuery: (_arg: unknown, options?: { skip?: boolean }) => ({
-    data: options?.skip ? undefined : { body: { clients: mocks.targets } },
+    data: options?.skip || mocks.targetsError ? undefined : { body: { clients: mocks.targets } },
     isLoading: false,
+    isError: mocks.targetsError,
+    refetch: mocks.refetchTargets,
   }),
 }));
 
@@ -181,6 +185,7 @@ describe('HomeInboxView', () => {
     mocks.isOwnerOrAdmin = false;
     mocks.isDesktop = true;
     mocks.threadsError = false;
+  mocks.targetsError = false;
     mocks.threads = [];
     mocks.legacyChats = [];
     mocks.targets = [];
@@ -195,7 +200,7 @@ describe('HomeInboxView', () => {
         project_name: null,
         context: { type: 'client', ref_id: null, label: 'General' },
         unread: true,
-        last_message: { text: '<p>Need invoice copy</p>', visibility: 'client', at: '2026-06-05T10:00:00Z', attachment_count: 0 },
+        last_message: { text: 'Need invoice copy', visibility: 'client', at: '2026-06-05T10:00:00Z', attachment_count: 0 },
       }),
       makeThread({
         id: 'th-task',
@@ -255,6 +260,32 @@ describe('HomeInboxView', () => {
     fireEvent.click(olderToggle);
     expect(olderToggle).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByText('Legacy Client')).toBeInTheDocument();
+  });
+
+  it('does not say there are no conversations when only older chats match', async () => {
+    mocks.legacyChats = [{ id: 'legacy-1', clientId: 'org-9', clientName: 'Legacy Client', lastMessage: 'Old' }];
+    renderInbox();
+    fireEvent.click(screen.getByRole('button', { name: /Clients/ }));
+    fireEvent.change(screen.getByPlaceholderText('Search chats'), { target: { value: 'Legacy' } });
+
+    expect(await screen.findByRole('button', { name: /Older chats/ })).toBeInTheDocument();
+    expect(screen.queryByText('No conversations found')).not.toBeInTheDocument();
+  });
+
+  it('shows a preview with angle brackets as it was written', async () => {
+    mocks.threads = [makeThread({ id: 'th-1', last_message: { text: 'Use <code> here', visibility: 'client', at: '2026-06-05T09:00:00Z', attachment_count: 0 } })];
+    renderInbox();
+    fireEvent.click(screen.getByRole('button', { name: /Clients/ }));
+    expect(await screen.findByText(/Use <code> here/)).toBeInTheDocument();
+  });
+
+  it('offers a retry when the available clients cannot be loaded', () => {
+    mocks.targetsError = true;
+    renderInbox();
+    fireEvent.click(screen.getByRole('button', { name: /Clients/ }));
+    expect(screen.getByText('Could not load available clients and projects.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(mocks.refetchTargets).toHaveBeenCalled();
   });
 
   it('opens no discussion by itself, because opening one marks it read', () => {

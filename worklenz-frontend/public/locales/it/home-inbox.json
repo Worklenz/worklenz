@@ -41,5 +41,6 @@
   "internalPreview": "Commento interno",
   "olderChats": "Chat meno recenti",
   "discussionsLoadFailed": "Impossibile caricare le discussioni con i clienti.",
+  "targetsLoadFailed": "Impossibile caricare i clienti e i progetti disponibili.",
   "retry": "Riprova"
 }

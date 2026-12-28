@@ -44,7 +44,7 @@ import {
 } from "../../../services/client-portal-v2/discussions.service";
 import { badRequest } from "../../../services/client-portal-v2/errors";
 import { getPreview, getPreviewProject, listPreviewUsers } from "../../../services/client-portal-v2/preview.service";
-import { asNumber, asString, bodyOf, ok, portalHandler, staffContext, uuidParam } from "./portal-http";
+import { asNumber, asString, bodyOf, isUuid, ok, portalHandler, staffContext, uuidParam } from "./portal-http";
 
 /**
  * Client Portal v2 admin: Approvals, Change Requests, Discussions, the Audit Log and Preview.
@@ -279,16 +279,18 @@ export default class PortalWorkflowController {
     ok(res, await toggleStaffMessageReaction(scope, actor.name, uuidParam(req, "messageId"), body.emoji));
   });
 
-  /** GET /portal/v2/projects/:projectId/thread-options - what a thread can be about, and who can be mentioned. */
+  /** GET /portal/v2/projects/:projectId/thread-options?thread_id= - what a thread can be about, and who can be mentioned (in that thread). */
   static threadOptions = portalHandler("Failed to load the discussion options", async (req, res) => {
     const { teamId, userId } = staffContext(req);
     const scope = await resolveDiscussionScope(db, teamId, userId);
     assertDiscussionMember(scope);
     const projectId = uuidParam(req, "projectId");
+    const threadId = asString(req.query.thread_id);
+    if (threadId && !isUuid(threadId)) throw badRequest("Invalid thread_id", "INVALID_ID");
     const [context, mentions, members] = await Promise.all([
       getContextOptions(db, scope, projectId),
       getMentionOptions(db, scope, projectId),
-      getMemberMentionOptions(db, scope, projectId),
+      getMemberMentionOptions(db, scope, projectId, threadId),
     ]);
     ok(res, { context, mentions, members });
   });

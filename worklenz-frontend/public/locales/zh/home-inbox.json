@@ -41,5 +41,6 @@
   "internalPreview": "内部评论",
   "olderChats": "历史聊天",
   "discussionsLoadFailed": "无法加载客户讨论。",
+  "targetsLoadFailed": "无法加载可用的客户和项目。",
   "retry": "重试"
 }

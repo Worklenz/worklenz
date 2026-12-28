@@ -46,7 +46,7 @@ export const ThreadView = ({ threadId, onBack }: ThreadViewProps) => {
   const thread = threadQuery.data?.body;
   const isGeneral = thread ? thread.context.type === 'client' || !thread.project_id : false;
 
-  const projectOptionsQuery = useGetThreadOptionsQuery(thread?.project_id ?? '', {
+  const projectOptionsQuery = useGetThreadOptionsQuery(thread?.project_id ? { projectId: thread.project_id, threadId } : '', {
     skip: !thread || isGeneral || !thread.project_id,
   });
   const clientOptionsQuery = useGetClientThreadOptionsQuery(thread?.organization_id ?? '', {
