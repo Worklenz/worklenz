@@ -298,7 +298,7 @@ export async function confirmPortalFile(input: {
   if (!record) throw notFound("Pending upload");
 
   if (Date.now() - new Date(record.created_at).getTime() > PRESIGN_EXPIRY_MS) {
-    await db.query(`DELETE FROM project_files WHERE id = $1`, [fileId]);
+    // The cleanup job removes the record together with what was uploaded.
     throw new PortalError(410, "Upload session expired. Please try again.", "UPLOAD_EXPIRED");
   }
 
@@ -512,7 +512,6 @@ export async function confirmFileVersion(input: {
   if (!record) throw notFound("Pending upload");
 
   if (Date.now() - new Date(record.created_at).getTime() > PRESIGN_EXPIRY_MS) {
-    await db.query(`DELETE FROM project_file_versions WHERE id = $1`, [versionId]);
     throw new PortalError(410, "Upload session expired. Please try again.", "UPLOAD_EXPIRED");
   }
 
@@ -526,7 +525,12 @@ export async function confirmFileVersion(input: {
   }
 
   await withTransaction(async tx => {
-    await tx.query(`UPDATE project_file_versions SET status = 'active', size = $2 WHERE id = $1`, [versionId, actualSize]);
+    const activated = await tx.query(
+      `UPDATE project_file_versions SET status = 'active', size = $2 WHERE id = $1 AND status = 'pending' RETURNING id`,
+      [versionId, actualSize]
+    );
+    // Confirmed by another request, or removed by the cleanup job meanwhile.
+    if (activated.rows.length === 0) throw notFound("Pending upload");
     // Confirmations can land out of order; only advance the current pointer/size when this version is
     // actually newer, so a slower, older upload can never roll a file back to stale content.
     await tx.query(`UPDATE project_files SET current_version = $2, size = $3 WHERE id = $1 AND current_version < $2`, [

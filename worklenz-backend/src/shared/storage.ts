@@ -890,20 +890,21 @@ export async function finishDirectUpload(key: string, maxBytes: number): Promise
 
 async function moveUpload(key: string, maxBytes: number): Promise<number | null> {
   const pendingKey = getPendingUploadKey(key);
-  let size = await getObjectSize(key);
+  let size = await readObjectSize(key);
   if (size === null) {
-    size = await getObjectSize(pendingKey);
+    size = await readObjectSize(pendingKey);
     if (size === null) return null;
     if (size <= maxBytes) {
       // Throws instead of answering "nothing was uploaded", so the browser can confirm again.
       if (!(await copyObject(pendingKey, key))) throw new Error(`Could not move the uploaded file to ${key}`);
       // Read again: the link could have replaced the upload just before it was copied.
-      size = await getObjectSize(key);
+      size = await readObjectSize(key);
       if (size === null) throw new Error(`Could not read the uploaded file at ${key}`);
     }
   }
-  if (size > maxBytes) await deleteUnconfirmedUpload(key);
-  else await deleteObject(pendingKey);
+  if (size <= maxBytes) await deleteObject(pendingKey);
+  // The record stays when this throws, so the cleanup job tries again.
+  else if (!(await deleteUnconfirmedUpload(key))) throw new Error(`Could not delete the upload to ${key}`);
   return size;
 }
 
@@ -928,6 +929,15 @@ export async function objectExists(key: string): Promise<boolean> {
  * directly to storage, so this is the only trustworthy size check.
  */
 export async function getObjectSize(key: string): Promise<number | null> {
+  try {
+    return await readObjectSize(key);
+  } catch {
+    return null;
+  }
+}
+
+/** Like `getObjectSize`, but throws when the storage did not answer, so that a file is not taken for missing. */
+async function readObjectSize(key: string): Promise<number | null> {
   try {
     if (STORAGE_PROVIDER === "local") {
       const storageDir = path.resolve(process.cwd(), "storage");
@@ -954,8 +964,16 @@ export async function getObjectSize(key: string): Promise<number | null> {
       new HeadObjectCommand({ Bucket: BUCKET, Key: key }),
     );
     return head.ContentLength ?? null;
-  } catch {
-    return null;
+  } catch (error) {
+    const { code, statusCode, $metadata } = error as {
+      code?: string;
+      statusCode?: number;
+      $metadata?: { httpStatusCode?: number };
+    };
+    const status = statusCode ?? $metadata?.httpStatusCode;
+    // S3 answers 403 for a missing file when the app may not list the bucket.
+    if (code === "ENOENT" || code === "ENOTDIR" || status === 404 || status === 403) return null;
+    throw error;
   }
 }
 

@@ -43,19 +43,32 @@ interface StaleUpload {
   createdAt: Date;
 }
 
-/** Deletes the uploads from storage and returns the ids of the records that can go. */
-async function deleteStaleUploads(uploads: StaleUpload[]): Promise<string[]> {
+/**
+ * Deletes each upload together with its record and returns how many are gone. The record goes first, in a
+ * transaction that holds it until the files are deleted: an upload that is confirmed meanwhile is either
+ * already active and left alone, or no longer finds its record.
+ */
+async function deleteStaleUploads(
+  client: PoolClient,
+  table: "project_files" | "project_file_versions",
+  uploads: StaleUpload[],
+): Promise<number> {
   const giveUpBefore = Date.now() - GIVE_UP_HOURS * 60 * 60 * 1000;
-  const done: string[] = [];
-  for (let i = 0; i < uploads.length; i += 10) {
-    await Promise.all(
-      uploads.slice(i, i + 10).map(async ({ id, storageKey, createdAt }) => {
-        const deleted = await deleteUnconfirmedUpload(storageKey);
-        if (deleted || new Date(createdAt).getTime() < giveUpBefore) done.push(id);
-      }),
-    );
+  let count = 0;
+  for (const { id, storageKey, createdAt } of uploads) {
+    let done = false;
+    await client.query("BEGIN");
+    try {
+      const claimed = await client.query(`DELETE FROM ${table} WHERE id = $1 AND status = 'pending' RETURNING id;`, [id]);
+      if (claimed.rowCount) {
+        done = (await deleteUnconfirmedUpload(storageKey)) || new Date(createdAt).getTime() < giveUpBefore;
+      }
+    } finally {
+      await client.query(done ? "COMMIT" : "ROLLBACK");
+    }
+    if (done) count++;
   }
-  return done;
+  return count;
 }
 
 /**
@@ -76,11 +89,12 @@ async function cleanupStalePendingVersions(client: PoolClient): Promise<void> {
     );
     if (!stale.rowCount) return;
 
-    const ids = await deleteStaleUploads(
+    const count = await deleteStaleUploads(
+      client,
+      "project_file_versions",
       stale.rows.map((row) => ({ id: row.id, storageKey: row.storage_key, createdAt: row.created_at })),
     );
-    await client.query("DELETE FROM project_file_versions WHERE id = ANY($1::uuid[]) AND status = 'pending';", [ids]);
-    log(`Cleaned up ${ids.length} orphaned pending file version record(s).`);
+    log(`Cleaned up ${count} orphaned pending file version record(s).`);
   } catch (error) {
     if ((error as { code?: string })?.code === "42P01") return;
     throw error;
@@ -131,16 +145,17 @@ export async function onCleanupTick(): Promise<void> {
 
     if (staleResult.rowCount) {
       // The object may or may not exist: the browser may have uploaded but never confirmed.
-      const ids = await deleteStaleUploads(
+      const count = await deleteStaleUploads(
+        lockClient,
+        "project_files",
         staleResult.rows.map((row) => ({
           id: row.id,
           storageKey: getProjectFileStorageKey(row.team_id, row.project_id, row.id, row.type),
           createdAt: row.created_at,
         })),
       );
-      await lockClient.query("DELETE FROM project_files WHERE id = ANY($1::uuid[]) AND status = 'pending';", [ids]);
 
-      log(`Cleaned up ${ids.length} orphaned pending upload record(s).`);
+      log(`Cleaned up ${count} orphaned pending upload record(s).`);
     }
 
     await cleanupStalePendingVersions(lockClient);

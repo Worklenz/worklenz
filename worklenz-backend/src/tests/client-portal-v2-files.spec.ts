@@ -126,6 +126,9 @@ describe("confirmFileVersion keeps the current version monotonic", () => {
 
   // Queues up the pending-version lookup plus the two loadFile() queries confirmFileVersion makes afterwards.
   const queueConfirm = (pendingVersionNo: number, resultingCurrentVersion: number) => {
+    mockTxQuery.mockImplementation(async (sql: string) =>
+      /UPDATE project_file_versions SET status = 'active'/.test(sql) ? { rows: [{ id: "v-pending" }], rowCount: 1 } : { rows: [], rowCount: 1 }
+    );
     mockQuery.mockResolvedValueOnce({
       rows: [
         {
@@ -160,6 +163,14 @@ describe("confirmFileVersion keeps the current version monotonic", () => {
 
   const findUpdate = () =>
     mockTxQuery.mock.calls.find(([sql]) => /UPDATE project_files SET current_version/.test(String(sql)));
+
+  it("changes nothing when the pending version is gone by the time it is activated", async () => {
+    queueConfirm(3, 3);
+    mockTxQuery.mockReset();
+    mockTxQuery.mockResolvedValue({ rows: [], rowCount: 0 });
+    await expect(confirmFileVersion({ teamId: TEAM, fileId: "f1", versionId: "v-pending", actor })).rejects.toMatchObject({ status: 404 });
+    expect(findUpdate()).toBeUndefined();
+  });
 
   it("advances current_version/size when the confirmed version is newer", async () => {
     queueConfirm(3, 3);

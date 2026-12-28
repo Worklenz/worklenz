@@ -87,6 +87,21 @@ describe("direct uploads", () => {
     expect(read(KEY)).toBeNull();
   });
 
+  it("does not take a file for missing when the storage does not answer", async () => {
+    put(KEY, "report");
+    put(storage.getPendingUploadKey(KEY), "something else");
+    jest.spyOn(fs.promises, "stat").mockRejectedValueOnce(Object.assign(new Error("I/O error"), { code: "EIO" }));
+    await expect(storage.finishDirectUpload(KEY, MAX)).rejects.toThrow("I/O error");
+    expect(read(KEY)).toBe("report");
+  });
+
+  it("fails when an upload that is too large cannot be deleted, so its record stays", async () => {
+    put(storage.getPendingUploadKey(KEY), "x".repeat(MAX + 1));
+    jest.spyOn(console, "error").mockImplementation(() => undefined);
+    jest.spyOn(fs.promises, "unlink").mockRejectedValueOnce(Object.assign(new Error("Busy"), { code: "EBUSY" }));
+    await expect(storage.finishDirectUpload(KEY, MAX)).rejects.toThrow("Could not delete");
+  });
+
   it("says when nothing was uploaded", async () => {
     await expect(storage.finishDirectUpload(KEY, MAX)).resolves.toBeNull();
   });

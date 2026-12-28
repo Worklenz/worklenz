@@ -15,30 +15,33 @@ import { onCleanupTick } from "../cron_jobs/project-files-cleanup-job";
 const hoursAgo = (hours: number) => new Date(Date.now() - hours * 60 * 60 * 1000);
 
 describe("project files cleanup", () => {
-  it("keeps the record of an upload it could not delete, for a day", async () => {
+  it("deletes a pending upload with its record, and keeps the record for a day when that fails", async () => {
     jest.spyOn(console, "log").mockImplementation(() => undefined);
     const rows = [
       { id: "gone", created_at: hoursAgo(1) },
       { id: "stuck", created_at: hoursAgo(1) },
       { id: "stuck-old", created_at: hoursAgo(25) },
-    ];
-    mockQuery.mockImplementation(async (sql: string) => {
+      { id: "confirmed-meanwhile", created_at: hoursAgo(1) },
+    ].map(row => ({ ...row, storage_key: row.id }));
+    const removed: string[] = [];
+    let held: string | null = null;
+    mockQuery.mockImplementation(async (sql: string, params?: any[]) => {
       if (sql.includes("pg_try_advisory_lock")) return { rows: [{ acquired: true }] };
-      if (/SELECT[\s\S]*FROM project_files\b/.test(sql)) return { rows, rowCount: rows.length };
-      if (/SELECT[\s\S]*FROM project_file_versions\b/.test(sql)) {
-        const versions = rows.map(row => ({ ...row, storage_key: row.id }));
-        return { rows: versions, rowCount: versions.length };
+      if (/SELECT[\s\S]*FROM project_file(s|_versions)\b/.test(sql)) return { rows, rowCount: rows.length };
+      const table = /^DELETE FROM (project_files|project_file_versions) WHERE id = \$1 AND status = 'pending'/.exec(sql)?.[1];
+      if (table) {
+        held = params![0] === "confirmed-meanwhile" ? null : `${table}:${params![0]}`;
+        return { rows: [], rowCount: held ? 1 : 0 };
       }
+      if (sql === "COMMIT" && held) removed.push(held);
       return { rows: [], rowCount: 0 };
     });
-    mockDelete.mockImplementation(async (key: string) => key === "gone");
+    // The record is held while the files are deleted.
+    mockDelete.mockImplementation(async (key: string) => held?.endsWith(`:${key}`) && key === "gone");
 
     await onCleanupTick();
 
-    for (const table of ["project_files", "project_file_versions"]) {
-      const call = mockQuery.mock.calls.find(([sql]) => sql.startsWith(`DELETE FROM ${table} `));
-      expect(call?.[1][0].sort()).toEqual(["gone", "stuck-old"]);
-      expect(call?.[0]).toContain("status = 'pending'");
-    }
+    expect(removed).toEqual(["project_files:gone", "project_files:stuck-old", "project_file_versions:gone", "project_file_versions:stuck-old"]);
+    expect(mockDelete).not.toHaveBeenCalledWith("confirmed-meanwhile");
   });
 });

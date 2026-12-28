@@ -537,13 +537,15 @@ export default class ProjectFilesController extends WorklenzControllerBase {
         .send(new ServerResponse(false, null, "Authentication required"));
     }
 
-    // Fetch the pending record — must belong to this project and team
+    // Fetch the pending record — must belong to this project and team. Uploads of clients are confirmed in
+    // the Client Portal, which checks who uploaded them.
     const pendingResult = await db.query(
       `SELECT id, name, size, type, project_id, team_id, uploaded_by, created_at
        FROM project_files
        WHERE id = $1
          AND project_id = $2
          AND team_id = $3
+         AND uploaded_by_side = 'team'
          AND status = 'pending';`,
       [file_id, projectId, teamId],
     );
@@ -559,8 +561,7 @@ export default class ProjectFilesController extends WorklenzControllerBase {
     // Guard against stale presign records (e.g. browser never uploaded)
     const ageMs = Date.now() - new Date(record.created_at).getTime();
     if (ageMs > PRESIGN_EXPIRY_MS) {
-      // Clean up the stale record
-      await db.query("DELETE FROM project_files WHERE id = $1", [file_id]);
+      // The cleanup job removes the record together with what was uploaded.
       return res
         .status(410)
         .send(new ServerResponse(false, null, "Upload session expired. Please try again."));
