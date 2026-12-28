@@ -22,6 +22,7 @@ import { evt_projects_create } from '@/shared/worklenz-analytics-events';
 import { IProjectViewModel } from '@/types/project/projectViewModel.types';
 import { ITeamMemberViewModel } from '@/types/teamMembers/teamMembersGetResponse.types';
 import logger from '@/utils/errorLogger';
+import { useConfirmClientChange } from './useConfirmClientChange';
 import { SavedConfidence } from './useDeliveryConfidence';
 
 interface UseProjectSettingsSubmitArgs {
@@ -63,8 +64,12 @@ export const useProjectSettingsSubmit = ({
   const [updateProject, { isLoading: isUpdatingProject }] = useUpdateProjectMutation();
   const [createProject, { isLoading: isCreatingProject }] = useCreateProjectMutation();
 
+  const { confirmClientChange, contextHolder } = useConfirmClientChange();
+
   const handleFormSubmit = async (values: any) => {
     try {
+      if (editMode && !(await confirmClientChange(project, values))) return;
+
       const csrfToken = await ensureCsrfToken();
 
       if (!csrfToken) {
@@ -216,5 +221,9 @@ export const useProjectSettingsSubmit = ({
     }
   };
 
-  return { handleFormSubmit, isSaving: isCreatingProject || isUpdatingProject };
+  return {
+    handleFormSubmit,
+    isSaving: isCreatingProject || isUpdatingProject,
+    confirmContextHolder: contextHolder,
+  };
 };

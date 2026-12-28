@@ -102,6 +102,7 @@
     "copyRef": "Copia l'ID discussione",
     "downloadAttachment": "Scarica {{name}}",
     "downloadFailed": "Impossibile creare il collegamento per il download.",
+    "clientChangedTag": "Nascosto al client: il progetto non è più suo",
     "hiddenTag": "Nascosto al client: l'elemento collegato è solo interno",
     "internalTag": "Interno",
     "loadFailed": "Impossibile caricare questa discussione",

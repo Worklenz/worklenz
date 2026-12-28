@@ -79,7 +79,7 @@ export async function listClientProjects(q: Queryable, subject: ClientSubject): 
        LEFT JOIN users u ON u.id = tm.user_id
        LEFT JOIN LATERAL (
          SELECT pu.body, pu.published_at FROM project_client_updates pu
-          WHERE pu.project_id = p.id ORDER BY pu.published_at DESC LIMIT 1
+          WHERE pu.project_id = p.id AND pu.client_id = $2 ORDER BY pu.published_at DESC LIMIT 1
        ) lu ON TRUE
       WHERE p.id = ANY($1::uuid[])
       ORDER BY p.name`,
@@ -563,8 +563,8 @@ export async function listRecentActivity(
     q.query(
       `SELECT u.id, u.project_id, p.name AS project_name, u.published_at AS at
          FROM project_client_updates u JOIN projects p ON p.id = u.project_id
-        WHERE u.project_id = ANY($1::uuid[]) ORDER BY u.published_at DESC LIMIT ${ACTIVITY_LIMIT}`,
-      [projectIds]
+        WHERE u.project_id = ANY($1::uuid[]) AND u.client_id = $2 ORDER BY u.published_at DESC LIMIT ${ACTIVITY_LIMIT}`,
+      [projectIds, subject.clientId]
     ),
     q.query(
       `SELECT pf.id, pf.project_id, pf.name, pf.current_version,

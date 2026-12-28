@@ -1,5 +1,6 @@
 import db from "../../config/db";
 import { withTransaction } from "../client-contacts-service";
+import { getProjectRef, holdProjectClient } from "./project-core";
 import { AuditActor, recordAuditEvent } from "./audit.service";
 import { mirrorChangeRequestMessage } from "./discussions.service";
 import { badRequest, conflict, notFound } from "./errors";
@@ -651,6 +652,12 @@ export async function convertChangeRequestToWork(input: {
   const { teamId, id, actor, body } = input;
 
   await withTransaction(async tx => {
+    // The project comes before the request, the same order a reply takes them in, so the two cannot deadlock.
+    const target = await tx.query(
+      `SELECT project_id FROM client_portal_change_requests WHERE id = $1 AND organization_team_id = $2`,
+      [id, teamId]
+    );
+    if (target.rows[0]) await holdProjectClient(tx, target.rows[0].project_id);
     const request = await lockRequest(tx, teamId, id);
     if (request.status !== "approved") {
       throw conflict("Only an approved request can be converted to work", "NOT_APPROVED");
@@ -680,6 +687,12 @@ export async function convertChangeRequestToWork(input: {
       if (visibility !== "internal" && visibility !== "client") throw badRequest("Invalid visibility");
       if (body.assignee_id && !(await findStaff(tx, teamId, body.assignee_id))) {
         throw badRequest("The assignee must be an active workspace member");
+      }
+
+      if (visibility === "client") {
+        if ((await getProjectRef(tx, teamId, request.project_id)).clientId !== request.client_id) {
+          throw conflict("This project no longer belongs to this client, so the task cannot be shared with them", "PROJECT_CLIENT_CHANGED");
+        }
       }
 
       const status = await tx.query(

@@ -102,6 +102,7 @@
     "copyRef": "Kopjo ID-në e diskutimit",
     "downloadAttachment": "Shkarko {{name}}",
     "downloadFailed": "Lidhja e shkarkimit nuk mund të krijohej.",
+    "clientChangedTag": "I fshehur nga klienti: projekti nuk është më i tij",
     "hiddenTag": "I fshehur nga klienti: artikulli i lidhur është vetëm i brendshëm",
     "internalTag": "E brendshme",
     "loadFailed": "Ky diskutim nuk mund të ngarkohej",
