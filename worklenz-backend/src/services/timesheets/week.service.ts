@@ -73,6 +73,18 @@ async function findTimesheet(client: Queryable, userId: string, orgId: string, w
   return result.rows[0];
 }
 
+/** True when this week was submitted at any time. Such a week opens for its owner at any age. */
+export async function hasEverBeenSubmitted(client: Queryable, userId: string, orgId: string, weekStart: string): Promise<boolean> {
+  const result = await client.query(
+    `SELECT 1 FROM timesheets ts
+       JOIN timesheet_events e ON e.timesheet_id = ts.id AND e.action IN ('submitted', 'resubmitted')
+      WHERE ts.user_id = $1 AND ts.organization_id = $2 AND ts.week_start = $3::date
+      LIMIT 1`,
+    [userId, orgId, weekStart]
+  );
+  return result.rows.length > 0;
+}
+
 /**
  * Get-or-create the row. Two concurrent callers end with one row: the loser's INSERT does nothing
  * (ON CONFLICT) and it reads the winner's row.

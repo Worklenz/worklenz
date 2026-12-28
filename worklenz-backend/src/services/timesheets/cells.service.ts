@@ -9,6 +9,7 @@ import { checkTimeLogAccess, checkTimeLogDates } from "../task-work-log-checks.s
 import { createTimeLogs, deleteTimeLog, TimeLogResult, updateTimeLog } from "../task-work-log.service";
 import { getNoTimesheetReason } from "./capabilities.service";
 import { resolveRequestedWeek } from "./my-week.service";
+import { getTimesheetSettings } from "./timesheet-settings.service";
 import { TimesheetApiError, timesheetsNotEnabled } from "./timesheet-errors";
 
 /**
@@ -195,7 +196,18 @@ export async function saveCells(user: IPassportSession, weekParam: string | unde
 
   const reason = await getNoTimesheetReason(userId, orgId);
   if (reason) throw timesheetsNotEnabled(reason);
-  const resolved = await resolveRequestedWeek({ userId, orgId }, weekParam, db, new Date(), { allowSentBack: true });
+  const resolved = await resolveRequestedWeek({ userId, orgId }, weekParam, db, new Date(), { allowSubmitted: true });
+
+  // lock_approved off leaves approved weeks editable, but not ones older than the window.
+  if (resolved.beforeWindow && !(await getTimesheetSettings(orgId)).lockApproved) {
+    const row = await db.query(
+      "SELECT 1 FROM timesheets WHERE user_id = $1 AND organization_id = $2 AND week_start = $3::date AND status = 'approved'",
+      [userId, orgId, resolved.weekStart]
+    );
+    if (row.rows.length > 0) {
+      throw new TimesheetApiError(400, "WEEK_OUT_OF_RANGE", "This approved week is too old to edit.");
+    }
+  }
 
   const client = await db.connect();
   const results: CellResult[] = [];

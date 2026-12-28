@@ -8,7 +8,7 @@ import {
   getTimesheetWindowSettings,
   Queryable,
 } from "./timesheet-settings.service";
-import { getOrCreateTimesheet, isGuestEverywhere, resolveMemberTimezone } from "./week.service";
+import { getOrCreateTimesheet, isGuestEverywhere, resolveMemberTimezone, hasEverBeenSubmitted } from "./week.service";
 
 /**
  * Timesheet write guard (S3). A week that is Submitted (or Approved while lock_approved is on)
@@ -83,7 +83,9 @@ async function describeLockedWeek(
   return {
     ownerId,
     ownerName: (owner.rows[0]?.name as string | null | undefined) ?? null,
-    openable: isWeekInWindow(weekStart, window),
+    openable:
+      isWeekInWindow(weekStart, window) ||
+      (weekStart < window.earliest && (await hasEverBeenSubmitted(client, ownerId, orgId, weekStart))),
   };
 }
 

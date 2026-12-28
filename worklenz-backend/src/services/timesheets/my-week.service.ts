@@ -10,7 +10,7 @@ import { getApprovers } from "./approvers.service";
 import { getNoTimesheetReason } from "./capabilities.service";
 import { TimesheetApiError, timesheetsNotEnabled } from "./timesheet-errors";
 import { getTimesheetSettings, getTimesheetWindowSettings, Queryable } from "./timesheet-settings.service";
-import { resolveMemberTimezone, getUserWeekHours } from "./week.service";
+import { getUserWeekHours, hasEverBeenSubmitted, resolveMemberTimezone } from "./week.service";
 import { hasRunningTimerInWeek } from "./write-guard.service";
 
 export interface WeekRequestContext {
@@ -24,17 +24,9 @@ export interface ResolvedWeek {
   today: string;
   timezone: string;
   submitDeadlineOffsetMin: number;
+  /** Older than the back window: open only because it was submitted once. */
+  beforeWindow: boolean;
 }
-
-// Sent back to the member: rejected, or open with a reopen after its last decision.
-const SENT_BACK_SQL = `
-  SELECT 1 FROM timesheets ts
-   WHERE ts.user_id = $1 AND ts.organization_id = $2 AND ts.week_start = $3::date
-     AND (ts.status = 'rejected'
-          OR (ts.status = 'open'
-              AND (SELECT e.action FROM timesheet_events e
-                    WHERE e.timesheet_id = ts.id AND e.action IN ('reopened', 'approved', 'rejected', 'auto_approved')
-                    ORDER BY e.created_at DESC, e.id DESC LIMIT 1) = 'reopened'))`;
 
 /**
  * Snaps the requested day to its week and checks it against the back/forward window. A missing `week`
@@ -45,8 +37,8 @@ export async function resolveRequestedWeek(
   requested: string | undefined,
   client: Queryable = db,
   now: Date = new Date(),
-  /** The member's own view, edit and resubmit: a week sent back to them opens at any age. */
-  options: { allowSentBack?: boolean } = {}
+  /** The member's own week (view, edit, submit, recall): once submitted, it opens at any age. */
+  options: { allowSubmitted?: boolean } = {}
 ): Promise<ResolvedWeek> {
   const [settings, limits] = await Promise.all([getTimesheetSettings(ctx.orgId, client), getTimesheetWindowSettings(ctx.orgId, client)]);
   const { timezone } = await resolveMemberTimezone(client, ctx.userId, process.env);
@@ -62,17 +54,16 @@ export async function resolveRequestedWeek(
     }
     weekStart = snapToWeekStart(requested, settings.weekStartDay);
   }
-  const sentBack =
-    options.allowSentBack === true &&
-    weekStart < window.earliest &&
-    (await client.query(SENT_BACK_SQL, [ctx.userId, ctx.orgId, weekStart])).rows.length > 0;
-  if (!sentBack && !isWeekInWindow(weekStart, window)) {
+  const beforeWindow = weekStart < window.earliest;
+  const opened =
+    beforeWindow && options.allowSubmitted === true && (await hasEverBeenSubmitted(client, ctx.userId, ctx.orgId, weekStart));
+  if (!opened && !isWeekInWindow(weekStart, window)) {
     throw new TimesheetApiError(400, "WEEK_OUT_OF_RANGE", "That week is outside the weeks you can open.", {
       earliest: window.earliest,
       latest: window.latest,
     });
   }
-  return { weekStart, window, today, timezone, submitDeadlineOffsetMin: limits.submitDeadlineOffsetMin };
+  return { weekStart, window, today, timezone, submitDeadlineOffsetMin: limits.submitDeadlineOffsetMin, beforeWindow };
 }
 
 const EVENTS_SQL = `
@@ -274,7 +265,7 @@ export async function getMyWeek(user: IPassportSession, requestedWeek: string | 
   const reason = await getNoTimesheetReason(ctx.userId, ctx.orgId, client);
   if (reason) throw timesheetsNotEnabled(reason);
 
-  const resolved = await resolveRequestedWeek(ctx, requestedWeek, client, now, { allowSentBack: true });
+  const resolved = await resolveRequestedWeek(ctx, requestedWeek, client, now, { allowSubmitted: true });
   const week = await getUserWeekHours(ctx.userId, ctx.orgId, resolved.weekStart, { db: client });
   if (!week.hasTimesheet) throw timesheetsNotEnabled(week.reason);
 
@@ -302,7 +293,9 @@ export async function getMyWeek(user: IPassportSession, requestedWeek: string | 
     strictSubmit: settings.strictSubmit,
   });
 
-  const editable = status === "open" || status === "rejected" || (status === "approved" && !settings.lockApproved);
+  // Before the window only an open or rejected week is editable, whatever lock_approved says.
+  const editable =
+    status === "open" || status === "rejected" || (status === "approved" && !settings.lockApproved && !resolved.beforeWindow);
   const submitDue = getSubmitDue(week.periodEnd, week.timezone, resolved.submitDeadlineOffsetMin);
   const overdue = status === "open" && !week.preApprovals && submitDue.isBefore(now);
   const previous = addDays(week.weekStart, -7);
@@ -350,7 +343,7 @@ export async function getMyWeek(user: IPassportSession, requestedWeek: string | 
       latest: resolved.window.latest,
       currentWeekStart: resolved.window.currentWeekStart,
       previous: previous >= resolved.window.earliest ? previous : null,
-      // From an older, sent-back week "next" goes to the oldest week of the window: those between stay closed.
+      // From an older week "next" goes to the oldest week of the window: those between stay closed.
       next: week.weekStart < resolved.window.earliest ? resolved.window.earliest : next <= resolved.window.latest ? next : null,
     },
     generatedAt: moment(now).toISOString(),

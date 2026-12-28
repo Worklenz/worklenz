@@ -23,6 +23,7 @@ timesheetsApiRouter.delete("/my/entries/:id", safeControllerFunction(TimesheetsC
 // The approver side. Every route is Business-gated; who may act on which week is checked in the service.
 const approvals = express.Router();
 approvals.get("/", safeControllerFunction(TimesheetApprovalsController.getQueue));
+approvals.get("/pending-count", safeControllerFunction(TimesheetApprovalsController.getPendingCount));
 approvals.post("/bulk-approve", safeControllerFunction(TimesheetApprovalsController.bulkApprove));
 approvals.post("/remind", safeControllerFunction(TimesheetApprovalsController.remind));
 approvals.get("/:id", safeControllerFunction(TimesheetApprovalsController.getDetail));

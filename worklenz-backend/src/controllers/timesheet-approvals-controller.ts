@@ -2,7 +2,7 @@ import { IWorkLenzRequest } from "../interfaces/worklenz-request";
 import { IWorkLenzResponse } from "../interfaces/worklenz-response";
 import { IPassportSession } from "../interfaces/passport-session";
 import { ServerResponse } from "../models/server-response";
-import { getApprovalDetail, getApprovalQueue } from "../services/timesheets/approvals-queue.service";
+import { getApprovalDetail, getApprovalQueue, getPendingCount } from "../services/timesheets/approvals-queue.service";
 import { approveTimesheet, bulkApprove, rejectTimesheet, remindMembers, reopenTimesheet } from "../services/timesheets/approvals.service";
 import { parseVersion, respond } from "./timesheets-controller";
 
@@ -28,6 +28,10 @@ export default class TimesheetApprovalsController {
     return respond(res, () =>
       getApprovalQueue(req.user as IPassportSession, { week: text(week), status: text(status), teamId: text(teamId) })
     );
+  }
+
+  public static async getPendingCount(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
+    return respond(res, () => getPendingCount(req.user as IPassportSession));
   }
 
   public static async getDetail(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {

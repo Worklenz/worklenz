@@ -17,9 +17,10 @@ import { randomUUID } from "crypto";
 import path from "path";
 import { Pool } from "pg";
 import { IPassportSession } from "../interfaces/passport-session";
-import { getApprovalDetail, getApprovalQueue } from "../services/timesheets/approvals-queue.service";
+import { getApprovalDetail, getApprovalQueue, getPendingCount } from "../services/timesheets/approvals-queue.service";
 import { approveTimesheet, bulkApprove, rejectTimesheet, remindMembers, reopenTimesheet } from "../services/timesheets/approvals.service";
 import { canApprove, listApprovableMembers } from "../services/timesheets/approvers.service";
+import { saveCells } from "../services/timesheets/cells.service";
 import { getMyWeek } from "../services/timesheets/my-week.service";
 import { notifyTimesheetEvent } from "../services/timesheets/notify-hook";
 import { recallWeek, submitWeek } from "../services/timesheets/submit.service";
@@ -472,7 +473,7 @@ integration("timesheet S6 approvals (database)", () => {
     it("an admin reopens an 8-week-old week: the member opens, edits and resubmits it", async () => {
       const week = weekAt(-8);
       const sheetId = await oldApproved(8);
-      await refused(open(week), 400, "WEEK_OUT_OF_RANGE");
+      await expect(open(week)).resolves.toMatchObject({ status: "approved", editable: false });
       await reopenTimesheet(session("adminA"), sheetId, { version: 3, reason: "Fix Monday" });
 
       const mine = await open(week);
@@ -492,19 +493,42 @@ integration("timesheet S6 approvals (database)", () => {
       expect((await open(weekAt(0))).rejectedWeeks.map(w => w.weekStart)).toEqual([weekAt(-8)]);
       await expect(open(weekAt(-8))).resolves.toMatchObject({ status: "rejected" });
       await expect(submitWeek(session("mia"), weekAt(-8))).resolves.toMatchObject({ status: "submitted" });
-      // Submitted again, it is no longer sent back: the window applies.
-      await refused(open(weekAt(-8)), 400, "WEEK_OUT_OF_RANGE");
-      await refused(recallWeek(session("mia"), weekAt(-8)), 400, "WEEK_OUT_OF_RANGE");
     });
 
-    it("old weeks that were never submitted or were not sent back stay out of range", async () => {
+    it("a resubmitted old week reloads, can be recalled, and is read only once approved", async () => {
+      const week = weekAt(-8);
+      const sheetId = await oldApproved(8);
+      await reopenTimesheet(session("adminA"), sheetId, { version: 3, reason: "Fix" });
+      await submitWeek(session("mia"), week);
+
+      await expect(open(week)).resolves.toMatchObject({ status: "submitted", editable: false });
+      await expect(recallWeek(session("mia"), week)).resolves.toMatchObject({ status: "open" });
+      await expect(open(week)).resolves.toMatchObject({ status: "open", editable: true });
+
+      await submitWeek(session("mia"), week);
+      await approveTimesheet(session("leadA"), sheetId, { version: (await rowOf("mia", week)).version });
+      await expect(open(week)).resolves.toMatchObject({ status: "approved", editable: false });
+      await expect(assertWeekEditable(people.mia, orgId, `${week}T10:00:00Z`, pool)).rejects.toMatchObject({
+        details: { openable: true },
+      });
+      await refused(recallWeek(session("mia"), week), 409, "INVALID_STATE");
+
+      // lock_approved off keeps recent approved weeks editable, never one before the window.
+      await pool.query("UPDATE timesheet_settings SET lock_approved = FALSE");
+      await expect(open(week)).resolves.toMatchObject({ editable: false });
+      await refused(saveCells(session("mia"), week, [{ taskId, date: week, seconds: H }]), 400, "WEEK_OUT_OF_RANGE");
+    });
+
+    it("old weeks that were never submitted stay out of range", async () => {
       await refused(open(weekAt(-8)), 400, "WEEK_OUT_OF_RANGE");
       await refused(submitWeek(session("mia"), weekAt(-8)), 400, "WEEK_OUT_OF_RANGE");
-      await oldApproved(7);
+      // A reminder creates the row, which still was never submitted.
+      await pool.query("UPDATE timesheet_settings SET back_weeks = 12");
+      await remindMembers(session("leadA"), { week: weekAt(-7), userIds: [people.mia] });
+      await pool.query("UPDATE timesheet_settings SET back_weeks = 3");
+      expect(await rowOf("mia", weekAt(-7))).toBeDefined();
       await refused(open(weekAt(-7)), 400, "WEEK_OUT_OF_RANGE");
-      await getApprovalDetail(session("owner"), (await rowOf("mia", weekAt(-7))).id);
-      await pool.query("UPDATE timesheets SET status = 'open' WHERE week_start = $1::date", [weekAt(-7)]); // open, but never reopened
-      await refused(open(weekAt(-7)), 400, "WEEK_OUT_OF_RANGE");
+      await refused(recallWeek(session("mia"), weekAt(-7)), 400, "WEEK_OUT_OF_RANGE");
     });
   });
 
@@ -541,6 +565,37 @@ integration("timesheet S6 approvals (database)", () => {
     });
   });
 
+  describe("queue additions", () => {
+    it("pending-count counts submitted weeks, not people, inside the window only", async () => {
+      const count = async (who: string) => (await getPendingCount(session(who))).count;
+      expect(await count("leadA")).toBe(0);
+      await submitted("mia", weekAt(-1));
+      await submitted("mia", weekAt(-2));
+      await submitted("sam", weekAt(-1));
+      expect([await count("leadA"), await count("owner"), await count("adminA")]).toEqual([2, 3, 2]);
+      await pool.query("UPDATE timesheet_settings SET back_weeks = 1");
+      expect(await count("owner")).toBe(2);
+      await pool.query("INSERT INTO timesheet_member_settings (organization_id, user_id, exempt) VALUES ($1, $2, TRUE)", [orgId, people.sam]);
+      expect(await count("owner")).toBe(1);
+      await refused(getPendingCount(session("sam")), 403, "NOT_APPROVER");
+    });
+
+    it("returns the teams of everyone listed, also while one is filtered", async () => {
+      const names = async (teamId?: string) => (await getApprovalQueue(session("owner"), { teamId })).teams.map(t => t.name);
+      expect(await names()).toEqual(["Team A", "Team B"]);
+      expect(await names(teamA)).toEqual(["Team A", "Team B"]);
+      expect((await queueOf("leadA", weekAt(0))).teams.map(t => t.name)).toEqual(["Team A", "Team B"]);
+    });
+
+    it("remindedToday follows the reminder", async () => {
+      expect((await queueOf("leadA")).rows[0].remindedToday).toBe(false);
+      await remindMembers(session("leadA"), { week: weekAt(-1), userIds: [people.mia] });
+      expect((await queueOf("leadA")).rows[0].remindedToday).toBe(true);
+      const tomorrow = new Date(Date.now() + 24 * 3600 * 1000);
+      expect((await getApprovalQueue(session("leadA"), { week: weekAt(-1) }, pool, tomorrow)).rows[0].remindedToday).toBe(false);
+    });
+  });
+
   describe("routes", () => {
     it("every approvals route is behind the Business gate", async () => {
       const express = (await import("express")).default;
@@ -559,7 +614,7 @@ integration("timesheet S6 approvals (database)", () => {
           (await fetch(base + url, { method, headers: { "x-plan": plan, "content-type": "application/json" } })).status;
         const uuid = randomUUID();
         for (const [method, url] of [
-          ["GET", "/approvals"], ["GET", `/approvals/${uuid}`], ["POST", `/approvals/${uuid}/approve`], ["POST", `/approvals/${uuid}/reject`],
+          ["GET", "/approvals"], ["GET", "/approvals/pending-count"], ["GET", `/approvals/${uuid}`], ["POST", `/approvals/${uuid}/approve`], ["POST", `/approvals/${uuid}/reject`],
           ["POST", `/approvals/${uuid}/reopen`], ["POST", "/approvals/bulk-approve"], ["POST", "/approvals/remind"],
         ]) {
           expect([url, await call(method, url, "Pro")]).toEqual([url, 403]);

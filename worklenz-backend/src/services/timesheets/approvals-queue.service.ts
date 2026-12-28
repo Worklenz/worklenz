@@ -1,6 +1,7 @@
 import db from "../../config/db";
 import { IPassportSession } from "../../interfaces/passport-session";
 import { getSubmitDue, missingSeconds } from "../../shared/timesheet-approval-rules";
+import { localDay } from "../../shared/timesheet-week";
 import { TimesheetStatus } from "../../shared/timesheet-week.types";
 import { isValidUuid } from "../../shared/validation-helpers";
 import { canApprove, isApproverOfAnyone, listApprovableMembers } from "./approvers.service";
@@ -15,7 +16,7 @@ import {
 } from "./my-week.service";
 import { TimesheetApiError, timesheetsNotEnabled } from "./timesheet-errors";
 import { getTimesheetSettings, Queryable } from "./timesheet-settings.service";
-import { getUserWeekHours } from "./week.service";
+import { getUserWeekHours, resolveMemberTimezone } from "./week.service";
 
 /** The approver's read side (S6): the queue of a week and one week's detail. Neither creates a row. */
 
@@ -60,6 +61,45 @@ const WEEK_ROWS_SQL = `
     LEFT JOIN users d ON d.id = ts.decided_by
    WHERE ts.organization_id = $1 AND ts.week_start = $2::date AND ts.user_id = ANY($3::uuid[])`;
 
+const TEAMS_SQL = `
+  SELECT DISTINCT t.id, t.name
+    FROM team_members tm
+    JOIN teams t ON t.id = tm.team_id AND t.organization_id = $1
+   WHERE tm.user_id = ANY($2::uuid[]) AND tm.active IS NOT FALSE
+   ORDER BY t.name, t.id`;
+
+/** The same once-a-day rule as remind: by the member's calendar. */
+async function wasRemindedToday(client: Queryable, userId: string, last: Date | null | undefined, now: Date): Promise<boolean> {
+  if (!last) return false;
+  const { timezone } = await resolveMemberTimezone(client, userId, process.env);
+  return localDay(last, timezone) === localDay(now, timezone);
+}
+
+const PENDING_SQL = `
+  SELECT COUNT(*)::int AS count FROM timesheets ts
+   WHERE ts.organization_id = $1 AND ts.status = 'submitted' AND ts.user_id = ANY($2::uuid[])
+     AND ts.week_start BETWEEN $3::date AND $4::date
+     AND NOT EXISTS (SELECT 1 FROM timesheet_member_settings s
+                      WHERE s.organization_id = ts.organization_id AND s.user_id = ts.user_id AND s.exempt)`;
+
+async function assertApproverOfSomeone(userId: string, orgId: string, client: Queryable): Promise<void> {
+  if (!(await isApproverOfAnyone(userId, orgId, client))) {
+    throw new TimesheetApiError(403, "NOT_APPROVER", "You do not approve anyone's timesheet.");
+  }
+}
+
+/** GET /approvals/pending-count. Submitted weeks waiting for this person across the back window. */
+export async function getPendingCount(user: IPassportSession, client: Queryable = db, now = new Date()) {
+  const userId = user.id as string;
+  const orgId = user.organization_id as string;
+  await assertTimesheetsOn(orgId, client);
+  await assertApproverOfSomeone(userId, orgId, client);
+  const { window } = await resolveApprovalWeek(userId, orgId, undefined, client, now);
+  const members = await listApprovableMembers(userId, orgId, null, client);
+  const result = await client.query(PENDING_SQL, [orgId, members.map(m => m.id), window.earliest, window.currentWeekStart]);
+  return { count: Number(result.rows[0]?.count ?? 0) };
+}
+
 async function mapInBatches<T, R>(items: T[], size: number, run: (item: T) => Promise<R>): Promise<R[]> {
   const out: R[] = [];
   for (let i = 0; i < items.length; i += size) {
@@ -85,12 +125,13 @@ export async function getApprovalQueue(user: IPassportSession, query: QueueQuery
   if (query.teamId && !isValidUuid(query.teamId)) {
     throw new TimesheetApiError(400, "INVALID_TEAM", "teamId must be a team id.");
   }
-  if (!(await isApproverOfAnyone(userId, orgId, client))) {
-    throw new TimesheetApiError(403, "NOT_APPROVER", "You do not approve anyone's timesheet.");
-  }
+  await assertApproverOfSomeone(userId, orgId, client);
 
   const resolved = await resolveApprovalWeek(userId, orgId, query.week, client, now);
   const members = await listApprovableMembers(userId, orgId, query.teamId || null, client);
+  // The team filter's options come from everyone, so choosing one does not remove the others.
+  const everyone = query.teamId ? await listApprovableMembers(userId, orgId, null, client) : members;
+  const teams = await client.query(TEAMS_SQL, [orgId, everyone.map(m => m.id)]);
   const saved = await client.query(WEEK_ROWS_SQL, [orgId, resolved.weekStart, members.map(m => m.id)]);
   const rowByUser = new Map(saved.rows.map(row => [row.user_id as string, row]));
 
@@ -134,6 +175,7 @@ export async function getApprovalQueue(user: IPassportSession, query: QueueQuery
       submitDueAt: submitDue.format(),
       overdue: status === "open" && submitDue.isBefore(now),
       lastRemindedAt: (row?.last_reminded_at as Date | null | undefined) ?? null,
+      remindedToday: await wasRemindedToday(client, member.id, row?.last_reminded_at as Date | null | undefined, now),
     };
   });
 
@@ -143,6 +185,7 @@ export async function getApprovalQueue(user: IPassportSession, query: QueueQuery
 
   return {
     weekStart: resolved.weekStart,
+    teams: teams.rows.map(t => ({ id: t.id as string, name: t.name as string })),
     counts,
     rows: query.status ? listed.filter(row => row.status === query.status) : listed,
     window: { earliest: resolved.window.earliest, latest: resolved.window.currentWeekStart },

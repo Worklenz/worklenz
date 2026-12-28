@@ -67,6 +67,8 @@ const fakeDb = (w: World): Queryable => ({
       return { rows: row ? [row] : [] };
     }
     if (text.includes("FROM task_timers")) return { rows: [{ running: w.runningTimer }] };
+    // Was the locked week ever submitted? Asked only for a week before the window.
+    if (text.includes("JOIN timesheet_events")) return { rows: [] };
     if (text.includes("INSERT INTO timesheet_events")) return { rows: [{ id: "event-1" }, { id: "event-2" }] };
     throw new Error(`Unexpected query: ${text}`);
   },

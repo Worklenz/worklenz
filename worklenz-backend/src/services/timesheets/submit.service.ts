@@ -73,7 +73,7 @@ export async function submitWeek(
 
   const reason = await getNoTimesheetReason(userId, orgId);
   if (reason) throw timesheetsNotEnabled(reason);
-  const resolved = await resolveRequestedWeek({ userId, orgId }, weekParam, db, new Date(), { allowSentBack: true });
+  const resolved = await resolveRequestedWeek({ userId, orgId }, weekParam, db, new Date(), { allowSubmitted: true });
 
   const client = await db.connect();
   let timesheetId = "";
@@ -185,7 +185,7 @@ export async function recallWeek(
 
   const reason = await getNoTimesheetReason(userId, orgId);
   if (reason) throw timesheetsNotEnabled(reason);
-  const resolved = await resolveRequestedWeek({ userId, orgId }, weekParam);
+  const resolved = await resolveRequestedWeek({ userId, orgId }, weekParam, db, new Date(), { allowSubmitted: true });
 
   const client = await db.connect();
   let timesheetId = "";
