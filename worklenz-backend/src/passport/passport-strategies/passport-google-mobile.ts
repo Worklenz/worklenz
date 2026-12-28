@@ -1,3 +1,4 @@
+import { linkOAuthProvider } from "../../shared/link-oauth-provider";
 import { withRegistrationContext } from "../../shared/registration-context";
 import { Strategy as CustomStrategy } from "passport-custom";
 import axios from "axios";
@@ -85,7 +86,7 @@ async function handleMobileGoogleAuth(req: Request, done: any) {
       // Link Google account if user signed up with email/password but google_id is not set
       if (!user.google_id && profile.sub) {
         try {
-          await db.query("UPDATE users SET google_id = $1 WHERE id = $2;", [profile.sub, user.id]);
+          await linkOAuthProvider(user.id, "google_id", profile.sub);
           user.google_id = profile.sub;
         } catch (error) {
           log_error(error);

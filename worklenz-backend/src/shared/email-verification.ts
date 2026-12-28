@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from "crypto";
 import db from "../config/db";
 import { sendEmailEnhanced } from "./email";
 import { getJwtSecret } from "./jwt-secret";
-import { sanitizePlainText } from "./utils";
+import { log_error, sanitizePlainText } from "./utils";
 
 /** How long a verification link stays valid. */
 export const EMAIL_VERIFICATION_TTL_MS = 48 * 60 * 60 * 1000;
@@ -13,6 +13,23 @@ export const EMAIL_VERIFICATION_TTL_MS = 48 * 60 * 60 * 1000;
  */
 export function isEmailVerificationEnabled(): boolean {
   return process.env.EMAIL_VERIFICATION_ENABLED?.trim().toLowerCase() === "true";
+}
+
+/**
+ * Accounts created before this cutoff keep their password when Google/Apple is linked (see the
+ * users_email_verification_guard trigger). While verification is off the cutoff is 'infinity', so
+ * every account is exempt; the first start with it on moves the cutoff to now.
+ */
+export async function syncEmailVerificationCutoff(): Promise<void> {
+  try {
+    await db.query(
+      isEmailVerificationEnabled()
+        ? "UPDATE email_verification_settings SET grandfather_before = CURRENT_TIMESTAMP WHERE grandfather_before = 'infinity';"
+        : "UPDATE email_verification_settings SET grandfather_before = 'infinity' WHERE grandfather_before <> 'infinity';",
+    );
+  } catch (error) {
+    log_error(error);
+  }
 }
 
 function sign(payload: string): string {

@@ -79,6 +79,24 @@ describe("OrganizationJoinController.approve", () => {
     expect(query).toHaveBeenCalledTimes(3); // no status update
   });
 
+  it("passes on the seat limit code, which the invite flow sends without a message", async () => {
+    query
+      .mockResolvedValueOnce({ rows: [pendingRequest], rowCount: 1 })
+      .mockResolvedValueOnce({ rows: [{}], rowCount: 1 })
+      .mockResolvedValueOnce({ rows: [], rowCount: 0 });
+    create.mockImplementation(async (_req: any, res: any) =>
+      res.status(200).send({ done: false, body: { error_code: "SEAT_LIMIT_EXCEEDED" }, message: null }),
+    );
+
+    const res = makeRes();
+    await OrganizationJoinController.approve(makeReq(), res);
+
+    expect(res.body.done).toBe(false);
+    expect(res.body.body).toEqual({ code: "SEAT_LIMIT_EXCEEDED" });
+    expect(res.body.message).toContain("no free seats");
+    expect(query).toHaveBeenCalledTimes(3); // no status update
+  });
+
   it("refuses when the domain is no longer verified or the email is no longer verified", async () => {
     query
       .mockResolvedValueOnce({ rows: [pendingRequest], rowCount: 1 })

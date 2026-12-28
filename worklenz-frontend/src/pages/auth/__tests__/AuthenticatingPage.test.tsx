@@ -33,6 +33,10 @@ vi.mock('@/utils/errorLogger', () => ({
   },
 }));
 
+vi.mock('@/hooks/useMixpanelTracking', () => ({
+  useMixpanelTracking: () => ({ trackMixpanelEvent: vi.fn() }),
+}));
+
 vi.mock('@/shared/constants', () => ({
   WORKLENZ_REDIRECT_PROJ_KEY: 'worklenz.redirect_proj',
 }));

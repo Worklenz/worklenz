@@ -57,5 +57,6 @@
   "errorDuplicate": "This domain was already added.",
   "errorDnsRecordNotFound": "We could not find the DNS record yet. DNS changes can take up to 48 hours.",
   "errorDnsLookupFailed": "We could not look up the DNS record. Please try again in a few minutes.",
-  "errorNoLongerValid": "This request is no longer valid for your domain settings."
+  "errorNoLongerValid": "This request is no longer valid for your domain settings.",
+  "errorSeatLimit": "Your plan has no free seats. Add seats or upgrade, then approve again."
 }

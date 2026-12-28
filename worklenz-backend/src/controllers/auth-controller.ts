@@ -1,4 +1,5 @@
 import { confirmEmailVerification, getFrontendBaseUrl, isEmailVerificationEnabled, sendEmailVerification } from "../shared/email-verification";
+import { linkOAuthProvider } from "../shared/link-oauth-provider";
 import { withRegistrationContext } from "../shared/registration-context";
 import bcrypt from "bcrypt";
 import crypto from "crypto";
@@ -611,7 +612,7 @@ export default class AuthController extends WorklenzControllerBase {
         // Link Google account if user signed up with email/password but google_id is not set
         if (!user.google_id && profile.sub) {
           try {
-            await db.query("UPDATE users SET google_id = $1 WHERE id = $2;", [profile.sub, user.id]);
+            await linkOAuthProvider(user.id, "google_id", profile.sub);
             user.google_id = profile.sub;
           } catch (error) {
             log_error(error);

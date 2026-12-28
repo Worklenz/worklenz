@@ -1,6 +1,8 @@
 import { Client, Notification } from "pg";
+import { Socket } from "socket.io";
 import dbConfig from "../config/db-config";
 import { IO } from "../shared/io";
+import { getLoggedInUserIdFromSocket } from "../socket.io/util";
 
 export const USER_SESSIONS_REVOKED_CHANNEL = "user_sessions_revoked";
 const RECONNECT_DELAY_MS = 5000;
@@ -8,6 +10,22 @@ const RECONNECT_DELAY_MS = 5000;
 /** Closes the sockets this server instance holds for a user. */
 export function disconnectUserSockets(userId: string): void {
   IO.getInstance()?.in(`user:${userId}`).disconnectSockets(true);
+}
+
+/**
+ * Closes this instance's staff sockets whose session no longer exists. Postgres does not replay
+ * notifications sent while the listener was disconnected, so they are caught up on here.
+ */
+export async function disconnectStaleSockets(client: Pick<Client, "query">): Promise<void> {
+  const staffSockets = [...(IO.getInstance()?.sockets.sockets.values() ?? [])].filter(getLoggedInUserIdFromSocket);
+  if (!staffSockets.length) return;
+
+  const sessionIdOf = (socket: Socket) => (socket.request as { sessionID?: string }).sessionID ?? "";
+  const result = await client.query("SELECT sid FROM pg_sessions WHERE sid = ANY($1::TEXT[]);", [
+    [...new Set(staffSockets.map(sessionIdOf))],
+  ]);
+  const live = new Set(result.rows.map((row: { sid: string }) => row.sid));
+  for (const socket of staffSockets) if (!live.has(sessionIdOf(socket))) socket.disconnect(true);
 }
 
 /**
@@ -30,6 +48,8 @@ export default class DbUserSessionsRevokedListener {
       });
       await client.query(`LISTEN ${USER_SESSIONS_REVOKED_CHANNEL}`);
       this.client = client;
+      // After LISTEN, so a revocation is either in this check or arrives as a notification.
+      await disconnectStaleSockets(client);
     } catch (error) {
       this.retry(client, error);
     }

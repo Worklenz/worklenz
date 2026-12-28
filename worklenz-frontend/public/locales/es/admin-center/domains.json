@@ -57,5 +57,6 @@
   "errorDuplicate": "Este dominio ya se había añadido.",
   "errorDnsRecordNotFound": "Todavía no encontramos el registro DNS. Los cambios de DNS pueden tardar hasta 48 horas.",
   "errorDnsLookupFailed": "No pudimos consultar el registro DNS. Vuelve a intentarlo en unos minutos.",
-  "errorNoLongerValid": "Esta solicitud ya no es válida según la configuración de tu dominio."
+  "errorNoLongerValid": "Esta solicitud ya no es válida según la configuración de tu dominio.",
+  "errorSeatLimit": "Tu plan no tiene plazas libres. Añade plazas o mejora el plan y vuelve a aprobar la solicitud."
 }

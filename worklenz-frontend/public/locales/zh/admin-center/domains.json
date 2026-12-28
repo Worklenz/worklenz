@@ -57,5 +57,6 @@
   "errorDuplicate": "此域名已添加。",
   "errorDnsRecordNotFound": "尚未找到 DNS 记录。DNS 更改最长可能需要 48 小时生效。",
   "errorDnsLookupFailed": "无法查询 DNS 记录。请几分钟后重试。",
-  "errorNoLongerValid": "根据您当前的域名设置，此请求已失效。"
+  "errorNoLongerValid": "根据您当前的域名设置，此请求已失效。",
+  "errorSeatLimit": "您的套餐已没有可用席位。请增加席位或升级套餐，然后重新批准。"
 }

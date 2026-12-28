@@ -27,6 +27,13 @@ interface IDecision {
   response: ServerResponse<unknown>;
 }
 
+/** The parts of a controller answer the approval reads. */
+interface ICapturedBody {
+  done?: boolean;
+  message?: string | null;
+  body?: unknown;
+}
+
 const normalizeEmail = (email: unknown): string => String(email ?? "").trim().toLowerCase();
 
 /** How long after a rejection the same person has to wait before asking again. */
@@ -39,7 +46,7 @@ const REJECTION_COOLDOWN_DAYS = 7;
 async function runAndCapture(
   action: (req: IWorkLenzRequest, res: IWorkLenzResponse) => Promise<unknown>,
   req: IWorkLenzRequest,
-): Promise<{ status: number; body: { done?: boolean; message?: string | null } | null }> {
+): Promise<{ status: number; body: ICapturedBody | null }> {
   return new Promise(resolve => {
     let status = 200;
     const fake = {
@@ -47,11 +54,11 @@ async function runAndCapture(
         status = code;
         return fake;
       },
-      send(body: { done?: boolean; message?: string | null }) {
+      send(body: ICapturedBody) {
         resolve({ status, body });
         return fake;
       },
-      json(body: { done?: boolean; message?: string | null }) {
+      json(body: ICapturedBody) {
         resolve({ status, body });
         return fake;
       },
@@ -285,7 +292,13 @@ export default class OrganizationJoinController extends WorklenzControllerBase {
       // Same pattern the member controller itself uses: it reads its input from req.body.
       req.body = { emails: [request.email], role_name: "Member" };
       const outcome = await runAndCapture(TeamMembersController.create.bind(TeamMembersController), req);
-      if (!outcome.body?.done) return refused(outcome.body?.message || "Could not add this person to the team.");
+      if (!outcome.body?.done) {
+        // Seat and trial limits come back as a code without a message.
+        const code = (outcome.body?.body as { error_code?: string } | null | undefined)?.error_code;
+        if (code === "SEAT_LIMIT_EXCEEDED")
+          return refused("Your plan has no free seats. Add seats or upgrade, then approve again.", code);
+        return refused(outcome.body?.message || "Could not add this person to the team.", code);
+      }
     }
 
     await client.query(

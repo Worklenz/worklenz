@@ -8,6 +8,9 @@
  *    new accounts but would surprise an established password user who signs in with Google for the
  *    first time. Those accounts keep the old behaviour: the provider is linked, nothing is wiped
  *    and they are NOT marked verified (activity does not prove they own the address).
+ *    The cutoff starts at 'infinity' (every account is exempt). The server moves it to the moment
+ *    EMAIL_VERIFICATION_ENABLED is first turned on (syncEmailVerificationCutoff), so nothing is
+ *    wiped while the feature is off, nor for accounts that were never asked to verify.
  * 2. non_claimable_email_domains: public mailbox providers can never be claimed by an organization.
  * 3. organization_domains: a domain an organization proved it controls, and what a matching
  *    person may do (join_policy). Only one organization can hold a VERIFIED domain.
@@ -41,7 +44,7 @@ exports.up = (pgm) => {
         grandfather_before TIMESTAMP WITH TIME ZONE NOT NULL
     );
     INSERT INTO email_verification_settings (grandfather_before)
-    VALUES (CURRENT_TIMESTAMP)
+    VALUES ('infinity')
     ON CONFLICT (id) DO NOTHING;
 
     CREATE OR REPLACE FUNCTION users_email_verification_guard() RETURNS trigger
@@ -63,7 +66,7 @@ exports.up = (pgm) => {
         END IF;
 
         -- A provider that verified the address was linked to an unverified email account created
-        -- after verification shipped. Older accounts keep the previous behaviour (see header).
+        -- after verification was turned on. Older accounts keep the previous behaviour (see header).
         IF OLD.email_verified_at IS NULL AND NEW.email_verified_at IS NULL
             AND ((OLD.google_id IS NULL AND NEW.google_id IS NOT NULL)
                 OR (OLD.apple_id IS NULL AND NEW.apple_id IS NOT NULL))

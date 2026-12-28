@@ -63,7 +63,7 @@ export const DomainsPage: React.FC = () => {
     defaultValue: 'Something went wrong. Please try again.',
   });
 
-  /** Translates the server's refusal code; unknown refusals (e.g. seat limits) keep its message. */
+  /** Translates the server's refusal code; unknown refusals keep its message. */
   const getRefusalText = ({ body, message: serverMessage }: IActionResult): string => {
     const messages: Record<string, string> = {
       INVALID: t('errorInvalid', { defaultValue: 'Enter a valid domain, for example acme.com.' }),
@@ -85,6 +85,9 @@ export const DomainsPage: React.FC = () => {
       }),
       NO_LONGER_VALID: t('errorNoLongerValid', {
         defaultValue: 'This request is no longer valid for your domain settings.',
+      }),
+      SEAT_LIMIT_EXCEEDED: t('errorSeatLimit', {
+        defaultValue: 'Your plan has no free seats. Add seats or upgrade, then approve again.',
       }),
     };
     const code = (body as { code?: string } | null | undefined)?.code;
