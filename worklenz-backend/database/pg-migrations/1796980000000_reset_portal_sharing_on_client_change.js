@@ -9,7 +9,8 @@
 //                               and the client summary moves to the staff-only internal notes
 //   tasks trigger               when a task moves to another project: its sharing follows it, and stops if that project
 //                               belongs to another client
-//   project_client_updates      gains client_id, so a client only reads the updates that were published to them
+//   project_client_updates      gains client_id, so a client only reads the updates that were published to them. A
+//                               trigger fills it for an older backend that is still running during the deploy
 //   client_portal_threads       one discussion per item AND client, so a new client can start their own
 //   create/update_project       find the client by the one that was picked or is already set, and never attach a
 //                               deleted one (1792195200000 added that rule; 1792750000000 overwrote it)
@@ -82,6 +83,20 @@ exports.up = async (pgm) => {
     COMMENT ON COLUMN project_client_updates.client_id IS
       'The client this update was published to. Only that client reads it.';
 
+    CREATE OR REPLACE FUNCTION client_portal_set_update_client() RETURNS trigger
+        LANGUAGE plpgsql AS $fn$
+    BEGIN
+      SELECT client_id FROM projects WHERE id = NEW.project_id INTO NEW.client_id;
+      RETURN NEW;
+    END
+    $fn$;
+    DROP TRIGGER IF EXISTS project_client_updates_set_client ON project_client_updates;
+    CREATE TRIGGER project_client_updates_set_client
+        BEFORE INSERT ON project_client_updates
+        FOR EACH ROW
+        WHEN (NEW.client_id IS NULL)
+        EXECUTE FUNCTION client_portal_set_update_client();
+
     DROP INDEX IF EXISTS client_portal_threads_project_uindex;
     DROP INDEX IF EXISTS client_portal_threads_task_uindex;
     DROP INDEX IF EXISTS client_portal_threads_file_uindex;
@@ -100,6 +115,7 @@ exports.up = async (pgm) => {
     DECLARE
       _portal     INTEGER;
       _summary    INTEGER;
+      _phases     INTEGER;
       _tasks      INTEGER;
       _files      INTEGER;
       _milestones INTEGER;
@@ -115,6 +131,7 @@ exports.up = async (pgm) => {
       UPDATE project_client_settings
          SET milestone_source = 'manual', updated_at = CURRENT_TIMESTAMP
        WHERE project_id = _project_id AND milestone_source IS DISTINCT FROM 'manual';
+      GET DIAGNOSTICS _phases = ROW_COUNT;
 
       -- The summary was written for the previous client. Keep the text where only staff can read it.
       UPDATE project_client_settings
@@ -144,7 +161,8 @@ exports.up = async (pgm) => {
       GET DIAGNOSTICS _users = ROW_COUNT;
 
       RETURN jsonb_build_object(
-        'portal_was_on', _portal > 0, 'summary_moved', _summary > 0, 'tasks', _tasks, 'files', _files, 'milestones', _milestones, 'users', _users);
+        'portal_was_on', _portal > 0, 'summary_moved', _summary > 0, 'milestone_source_reset', _phases > 0,
+        'tasks', _tasks, 'files', _files, 'milestones', _milestones, 'users', _users);
     END
     $fn$;
 
@@ -159,7 +177,8 @@ exports.up = async (pgm) => {
       IF NOT EXISTS (SELECT 1 FROM teams WHERE id = OLD.team_id) THEN RETURN NULL; END IF;
 
       _reset := client_portal_reset_project_sharing(OLD.id);
-      IF _reset = '{"portal_was_on": false, "summary_moved": false, "tasks": 0, "files": 0, "milestones": 0, "users": 0}'::jsonb THEN
+      -- Following the phases is the default, so that reset alone does not mean anything was ever shared.
+      IF _reset - 'milestone_source_reset' = '{"portal_was_on": false, "summary_moved": false, "tasks": 0, "files": 0, "milestones": 0, "users": 0}'::jsonb THEN
         RETURN NULL;
       END IF;
 
@@ -193,8 +212,9 @@ exports.up = async (pgm) => {
     DECLARE
       _same_client BOOLEAN := TRUE;
     BEGIN
-      IF EXISTS (SELECT 1 FROM client_portal_task_settings WHERE task_id = NEW.id AND visibility <> 'internal') THEN
-        -- Held until the move is saved, so the client cannot change without this task being counted.
+      IF EXISTS (SELECT 1 FROM client_portal_task_settings WHERE task_id = NEW.id) THEN
+        -- Held until the move is saved, so the client cannot change without this task being counted. Not
+        -- only for tasks that are shared now: one may be getting shared while it moves.
         PERFORM 1 FROM projects WHERE id = NEW.project_id FOR SHARE;
         SELECT old_p.client_id = new_p.client_id
           FROM projects old_p, projects new_p
@@ -254,6 +274,8 @@ exports.down = async (pgm) => {
     CREATE UNIQUE INDEX client_portal_threads_file_uindex
         ON client_portal_threads (context_file_id) WHERE context_file_id IS NOT NULL;
 
+    DROP TRIGGER IF EXISTS project_client_updates_set_client ON project_client_updates;
+    DROP FUNCTION IF EXISTS client_portal_set_update_client();
     DROP INDEX IF EXISTS idx_project_client_updates_client;
     ALTER TABLE project_client_updates DROP COLUMN IF EXISTS client_id;
   `);

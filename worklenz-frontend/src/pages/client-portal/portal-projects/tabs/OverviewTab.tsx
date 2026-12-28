@@ -93,6 +93,8 @@ export const OverviewTab = ({ project }: OverviewTabProps) => {
   // Whose project it was when each text was started. The server refuses the save if the client changed since.
   const [draftClient, setDraftClient] = useState<string | null>();
   const [notesClient, setNotesClient] = useState<string | null>();
+  // The notes the edit started from: the server also refuses to overwrite notes that changed since.
+  const [notesBase, setNotesBase] = useState<string>();
   const [postClient, setPostClient] = useState<string | null>();
 
   const overview = overviewQuery.data?.body;
@@ -156,7 +158,10 @@ export const OverviewTab = ({ project }: OverviewTabProps) => {
 
   const saveNotes = async () => {
     try {
-      await saveOverview({ projectId: project.id, body: { internal_notes: notes, expected_client_id: notesClient } }).unwrap();
+      await saveOverview({
+        projectId: project.id,
+        body: { internal_notes: notes, expected_client_id: notesClient, expected_internal_notes: notesBase },
+      }).unwrap();
       setNotesDraft(null);
       message.success(t('overview.notesSaved', { defaultValue: 'Internal notes saved.' }));
     } catch (error) {
@@ -429,7 +434,10 @@ export const OverviewTab = ({ project }: OverviewTabProps) => {
             <RichTextField
               value={notes}
               onChange={html => {
-                if (notesDraft === null) setNotesClient(overview.client_id);
+                if (notesDraft === null) {
+                  setNotesClient(overview.client_id);
+                  setNotesBase(overview.internal_notes);
+                }
                 setNotesDraft(html);
               }}
               placeholder={t('overview.notesPlaceholder', { defaultValue: 'Margin, risks, staffing…' })}

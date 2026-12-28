@@ -308,13 +308,13 @@ export interface ProjectOverviewView {
 
 const UPDATES_SHOWN = 4;
 
+/** For staff, so it includes what was published to an earlier client. Clients read their own only (client-read). */
 async function loadUpdates(q: Queryable, projectId: string): Promise<ProjectUpdateView[]> {
   const result = await q.query(
     `SELECT u.id, u.project_id, u.author_name, u.author_user_id, u.body, u.published_at,
             (SELECT tm.id FROM team_members tm
               WHERE tm.user_id = u.author_user_id AND tm.team_id = u.team_id LIMIT 1) AS author_member_id
        FROM project_client_updates u
-       JOIN projects p ON p.id = u.project_id AND p.client_id = u.client_id
       WHERE u.project_id = $1
       ORDER BY u.published_at DESC
       LIMIT ${UPDATES_SHOWN}`,
@@ -393,6 +393,8 @@ export interface UpdateOverviewInput {
   internal_notes?: string;
   /** The client the person saw while editing. The save is refused if the project has another one by now. */
   expected_client_id?: string | null;
+  /** The notes as they were when editing started. The save is refused if they changed, so nothing is overwritten. */
+  expected_internal_notes?: string;
 }
 
 /** Text written for one client must not be saved for the next one. Callers that do not send the client are let through. */
@@ -504,7 +506,11 @@ async function saveProjectOverview(
     // Changing the client adds the old summary to the notes, which can take them past the limit. They stay
     // editable at that length, but cannot grow.
     const saved = await tx.query(`SELECT internal_notes FROM project_client_settings WHERE project_id = $1`, [projectId]);
-    const limit = Math.max(4000, htmlToPlainText(saved.rows[0]?.internal_notes ?? "").length);
+    const savedNotes: string = saved.rows[0]?.internal_notes ?? "";
+    if (patch.expected_internal_notes !== undefined && patch.expected_internal_notes !== savedNotes) {
+      throw conflict("The internal notes changed while you were editing. Copy your text and reload the page.", "NOTES_CHANGED");
+    }
+    const limit = Math.max(4000, htmlToPlainText(savedNotes).length);
     set("internal_notes", cleanPortalRichText(String(patch.internal_notes), limit, "Internal notes"));
   }
   if (patch.allow_client_uploads !== undefined) {

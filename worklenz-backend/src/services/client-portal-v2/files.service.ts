@@ -138,6 +138,8 @@ export interface Uploader {
   side: "team" | "client";
   userId?: string | null;
   contactId?: string | null;
+  /** For a client upload: the client the person was allowed in for, which the project may no longer have. */
+  clientId?: string | null;
   name: string;
 }
 
@@ -221,7 +223,7 @@ export async function presignPortalFile(input: {
   await withTransaction(async tx => {
     await holdProjectClient(tx, projectId);
     const { clientId } = await getProjectRef(tx, teamId, projectId);
-    if (visibility === "client" && clientId !== project.clientId) {
+    if (visibility === "client" && clientId !== (uploader.clientId ?? project.clientId)) {
       throw conflict("The project's client changed. Reload and try again.", "PROJECT_CLIENT_CHANGED");
     }
     await tx.query(
@@ -325,7 +327,16 @@ export async function confirmPortalFile(input: {
     };
 
     if (uploader.side === "client") {
-      await recordAuditEvent(tx, { ...base, event: "Client file uploaded", targetLabel: `${record.name} (v1)` });
+      // Listed under the client who uploaded it, also when the project moved to another one meanwhile.
+      const uploadedFor = uploader.clientId && uploader.clientId !== project.clientId
+        ? (await tx.query(`SELECT id, COALESCE(NULLIF(TRIM(company_name), ''), name) AS name FROM clients WHERE id = $1`, [uploader.clientId])).rows[0]
+        : null;
+      await recordAuditEvent(tx, {
+        ...base,
+        ...(uploadedFor ? { clientId: uploadedFor.id, clientName: uploadedFor.name } : {}),
+        event: "Client file uploaded",
+        targetLabel: `${record.name} (v1)`,
+      });
     } else if (shared) {
       await recordAuditEvent(tx, { ...base, event: "Entity made Client Visible", targetLabel: `File: ${record.name} (v1)` });
     }
