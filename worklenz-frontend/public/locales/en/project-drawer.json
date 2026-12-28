@@ -312,6 +312,7 @@
   "clientChange": {
     "title": "Change this project's client?",
     "reset": "The Client Portal will be turned off for this project, and its shared tasks, files and milestones will become Internal Only. The current client loses access right away.",
+    "resetPortalOff": "The Client Portal is off for this project, but its sharing settings are still saved. Shared tasks, files and milestones will become Internal Only, and the current client’s users will be removed from the project.",
     "next": "To share the project with a new client, turn the portal on again and choose what they can see. Changing the client back does not restore what was shared.",
     "confirm": "Change client"
   }

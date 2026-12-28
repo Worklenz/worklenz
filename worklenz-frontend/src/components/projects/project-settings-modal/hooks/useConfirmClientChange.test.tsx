@@ -107,6 +107,34 @@ describe('changing the client of a project', () => {
     expect(onSave).not.toHaveBeenCalled();
   });
 
+  it('asks when the portal is off but something is still shared', async () => {
+    const onSave = vi.fn();
+    render(
+      <Harness
+        project={{ ...PROJECT, client_portal_enabled: false, client_portal_has_sharing: true }}
+        onSave={onSave}
+      />
+    );
+    await pick('Beta Ltd');
+    save();
+    expect(await screen.findByText(/sharing settings are still saved/)).toBeTruthy();
+    expect(screen.queryByText(/turned off for this project/)).toBeNull();
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it('does not ask when the portal is off and nothing is shared', async () => {
+    const onSave = vi.fn();
+    render(
+      <Harness
+        project={{ ...PROJECT, client_portal_enabled: false, client_portal_has_sharing: false }}
+        onSave={onSave}
+      />
+    );
+    await pick('Beta Ltd');
+    save();
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ client_id: 'b', client_name: 'Beta Ltd' }));
+  });
+
   it('drops the picked client when another name is typed', async () => {
     const onSave = vi.fn();
     render(<Harness project={{ ...PROJECT, client_portal_enabled: false }} onSave={onSave} />);

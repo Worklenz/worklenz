@@ -20,7 +20,8 @@ export const hasClientChanged = (
 };
 
 /**
- * Changing the client turns the project's Client Portal off and stops sharing everything in it.
+ * Changing the client turns the project's Client Portal off and stops sharing everything in it. Asks when there is
+ * something to lose, which can also be the case while the portal is off.
  * Resolves to true when saving may continue. Render the returned holder inside the settings modal.
  */
 export const useConfirmClientChange = () => {
@@ -32,7 +33,9 @@ export const useConfirmClientChange = () => {
     values: { client_id?: string | null; client_name?: string | null }
   ): Promise<boolean> => {
     // A project opened from the list may not say whether its portal is on. Ask then too.
-    if (!project || project.client_portal_enabled === false) return true;
+    // Turning the portal off keeps what was shared, and changing the client resets that as well.
+    const portalOff = project?.client_portal_enabled === false;
+    if (!project || (portalOff && !project.client_portal_has_sharing)) return true;
     if (!hasClientChanged(project, values)) return true;
 
     return modal.confirm({
@@ -40,10 +43,15 @@ export const useConfirmClientChange = () => {
       content: (
         <>
           <Typography.Paragraph>
-            {t('clientChange.reset', {
-              defaultValue:
-                'The Client Portal will be turned off for this project, and its shared tasks, files and milestones will become Internal Only. The current client loses access right away.',
-            })}
+            {portalOff
+              ? t('clientChange.resetPortalOff', {
+                  defaultValue:
+                    'The Client Portal is off for this project, but its sharing settings are still saved. Shared tasks, files and milestones will become Internal Only, and the current client’s users will be removed from the project.',
+                })
+              : t('clientChange.reset', {
+                  defaultValue:
+                    'The Client Portal will be turned off for this project, and its shared tasks, files and milestones will become Internal Only. The current client loses access right away.',
+                })}
           </Typography.Paragraph>
           <Typography.Paragraph>
             {t('clientChange.next', {

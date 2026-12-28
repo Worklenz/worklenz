@@ -16,8 +16,10 @@
 //                               deleted one (1792195200000 added that rule; 1792750000000 overwrote it)
 //
 // Projects that lost their client earlier and still have the portal on are reset once. Projects that already moved to
-// another client keep their sharing: staff may have reviewed it since. Their existing updates get no client, so no
-// client reads them, because nothing says which client each one was written for.
+// another client keep their sharing: staff may have reviewed it since.
+//
+// Publishing an update has always sent the client a notification about it, so that says which client each existing
+// update was written for. An update without one gets no client, so no client reads it; staff still do.
 //
 // `down` restores the old behaviour but not the sharing that was reset. It fails, changing nothing, if an item now has
 // discussions with two clients: the old code picks one of them without looking at the client, so running it on that
@@ -71,13 +73,9 @@ exports.up = async (pgm) => {
     ALTER TABLE project_client_updates
         ADD COLUMN IF NOT EXISTS client_id UUID REFERENCES clients (id) ON DELETE SET NULL;
     UPDATE project_client_updates u
-       SET client_id = p.client_id
-      FROM projects p
-     WHERE p.id = u.project_id AND u.client_id IS NULL AND p.client_id IS NOT NULL
-       AND NOT EXISTS (SELECT 1 FROM client_portal_threads x WHERE x.project_id = p.id AND x.client_id <> p.client_id)
-       AND NOT EXISTS (SELECT 1 FROM client_portal_approvals x WHERE x.project_id = p.id AND x.client_id <> p.client_id)
-       AND NOT EXISTS (SELECT 1 FROM client_portal_change_requests x WHERE x.project_id = p.id AND x.client_id <> p.client_id)
-       AND NOT EXISTS (SELECT 1 FROM client_portal_audit_events x WHERE x.project_id = p.id AND x.client_id <> p.client_id);
+       SET client_id = n.client_id
+      FROM client_portal_notifications n
+     WHERE n.type = 'project_update' AND n.reference_id = u.id AND u.client_id IS NULL;
     CREATE INDEX IF NOT EXISTS idx_project_client_updates_client
         ON project_client_updates (client_id) WHERE client_id IS NOT NULL;
     COMMENT ON COLUMN project_client_updates.client_id IS

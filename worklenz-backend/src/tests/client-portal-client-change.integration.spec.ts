@@ -18,7 +18,7 @@ import pool from "../config/db";
 import { listClientProjects, listRecentActivity } from "../services/client-portal-v2/client-read.service";
 import { activeProjectContacts, ensureThread } from "../services/client-portal-v2/discussions.service";
 import { confirmPortalFile } from "../services/client-portal-v2/files.service";
-import { linkProjectToClient } from "../services/client-portal-v2/project-core";
+import { linkProjectToClient, PROJECT_HAS_SAVED_SHARING_SQL } from "../services/client-portal-v2/project-core";
 import { withTransaction } from "../services/client-contacts-service";
 import { getProjectOverview, publishProjectUpdate, updateProjectOverview } from "../services/client-portal-v2/projects.service";
 import { updatePortalTask } from "../services/client-portal-v2/tasks.service";
@@ -344,6 +344,64 @@ describeDatabase("changing a project's client (PostgreSQL)", () => {
       [project, team]
     );
     expect(row.client_id).toBe(clientA);
+  });
+
+  it("gives an existing update to the client it was sent to, and to no one when that is unknown", async () => {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const migration = require("../../database/pg-migrations/1796980000000_reset_portal_sharing_on_client_change.js");
+    const migrate = async (direction: "up" | "down") => {
+      const statements: string[] = [];
+      await migration[direction]({ sql: (statement: string) => statements.push(statement) });
+      for (const statement of statements) await db.query(statement);
+    };
+    await db.query("SET CONSTRAINTS ALL IMMEDIATE");
+    await migrate("down");
+
+    const publish = async (body: string, notified: string | null) => {
+      const update = await id("INSERT INTO project_client_updates (project_id, team_id, author_name, body) VALUES ($1, $2, 'Sam', $3)", [project, team, body]);
+      if (notified) {
+        await db.query(
+          "INSERT INTO client_portal_notifications (client_id, organization_team_id, type, reference_id, title) VALUES ($1, $2, 'project_update', $3, 'New update')",
+          [notified, team, update]
+        );
+      }
+    };
+    await publish("written for Alpha", clientA);
+    await publish("unknown", null);
+    await moveTo(clientB); // leaves nothing else behind: the old code had no trigger
+    await publish("written for Beta", clientB);
+    await migrate("up");
+
+    const rows = (await db.query("SELECT body, client_id FROM project_client_updates WHERE project_id = $1", [project])).rows;
+    expect(Object.fromEntries(rows.map(row => [row.body, row.client_id]))).toEqual({
+      "For Alpha only": null, // inserted without a notification
+      "written for Alpha": clientA,
+      unknown: null,
+      "written for Beta": clientB,
+    });
+  });
+
+  it("knows whether changing the client would reset something, also while the portal is off", async () => {
+    const hasSharing = async () => (await one(`SELECT ${PROJECT_HAS_SAVED_SHARING_SQL("$1::uuid")} AS ok`, [project])).ok;
+    await db.query("UPDATE project_client_settings SET portal_enabled = FALSE WHERE project_id = $1", [project]);
+    expect(await hasSharing()).toBe(true);
+
+    await moveTo(clientB);
+    expect(await hasSharing()).toBe(false);
+
+    const shares: Array<[string, unknown[]]> = [
+      ["UPDATE project_client_settings SET client_summary = '<p>Hi</p>' WHERE project_id = $1", [project]],
+      ["UPDATE client_portal_task_settings SET visibility = 'client' WHERE task_id = $1", [task]],
+      ["UPDATE client_portal_milestones SET visibility = 'client' WHERE project_id = $1", [project]],
+      ["UPDATE project_files SET portal_visibility = 'client', first_shared_version = 1 WHERE id = $1", [file]],
+      ["INSERT INTO client_contact_project_access (client_contact_id, project_id) VALUES ($1, $2)", [adminB, project]],
+    ];
+    for (const [sql, params] of shares) {
+      await db.query("SAVEPOINT s");
+      await db.query(sql, params);
+      expect(await hasSharing()).toBe(true);
+      await db.query("ROLLBACK TO s");
+    }
   });
 
   it("gives each client their own discussion on the same item, and reuses it", async () => {
