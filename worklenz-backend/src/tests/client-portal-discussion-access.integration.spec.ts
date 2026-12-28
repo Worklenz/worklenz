@@ -342,6 +342,30 @@ describeDatabase("discussion access and General conversations (PostgreSQL)", () 
     expect(await offered(restrictedProject, taskThreadUnassigned)).toEqual([]);
   });
 
+  it("follows the assignee rule of the project a task has moved to", async () => {
+    const scope = await resolveDiscussionScope(db, team, memberUser);
+    const adminScope = await resolveDiscussionScope(db, team, adminUser);
+    const mention = () =>
+      postStaffMessage({ scope: adminScope, actor: actorFor(adminUser), threadId: taskThreadOpen, body: { visibility: "internal", text: "Note", mention_user_ids: [memberUser] } as any });
+    expect((await getThread(db, scope, taskThreadOpen)).id).toBe(taskThreadOpen);
+
+    await db.query(
+      `UPDATE tasks SET project_id = $1, task_no = 3, sort_order = 2,
+              status_id = (SELECT id FROM task_statuses WHERE project_id = $1 LIMIT 1) WHERE id = $2`,
+      [restrictedProject, taskOpen]
+    );
+    await expect(getThread(db, scope, taskThreadOpen)).rejects.toMatchObject({ status: 404 });
+    await expect(mention()).rejects.toMatchObject({ status: 400, code: "INVALID_MENTION" });
+
+    await db.query(
+      `INSERT INTO tasks_assignees (task_id, team_member_id, project_member_id, assigned_by)
+       SELECT $1, $2, id, $4 FROM project_members WHERE team_member_id = $2 AND project_id = $3`,
+      [taskOpen, memberTm, project, adminUser]
+    );
+    expect((await getThread(db, scope, taskThreadOpen)).id).toBe(taskThreadOpen);
+    await expect(mention()).resolves.toBeDefined();
+  });
+
   it("enforces who can list and open each thread type", async () => {
     const scopeOf = (userId: string) => resolveDiscussionScope(db, team, userId);
 

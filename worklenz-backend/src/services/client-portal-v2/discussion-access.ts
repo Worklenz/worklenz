@@ -14,7 +14,8 @@ import { Queryable } from "./types";
  *   - Owner / Admin: all threads in the team (same role rule as teamOwnerOrAdminValidator).
  *   - Active, non-guest project member: `project`, `task` and `file` threads of that project while
  *     the project still belongs to the thread's client. Never `approval` or `change_request`.
- *     When `projects.restrict_tasks_to_assignee` is ON, `task` threads reuse assignee-task-scope.
+ *     When `projects.restrict_tasks_to_assignee` is ON for the project the task is in now, `task`
+ *     threads reuse assignee-task-scope.
  *   - Active, non-guest account owner (`clients.account_owner_id`): that client's `client` (General)
  *     thread while the client is not deleted.
  *   - Guests and inactive members: refused everything.
@@ -149,12 +150,9 @@ export function buildThreadAccessSql(
   const tmParam = `$${tmIdx}::uuid`;
   const uParam = `$${uIdx}::uuid`;
 
-  // buildPrivilegedWorkspaceRoleExemptSql expects alias `p`. When callers alias projects differently
-  // we still check the team_members/roles exemption with the right alias.
-  const privExempt =
-    p === "p"
-      ? buildPrivilegedWorkspaceRoleExemptSql(uParam)
-      : buildPrivilegedWorkspaceRoleExemptSql(uParam).replace(/\bp\./g, `${p}.`);
+  // The task may have moved: the rule of the project it is in now counts, as in `getUsersWhoCanViewTask`.
+  // buildPrivilegedWorkspaceRoleExemptSql expects alias `p`.
+  const privExempt = buildPrivilegedWorkspaceRoleExemptSql(uParam).replace(/\bp\./g, "tp_da.");
 
   return `(
     (
@@ -176,15 +174,23 @@ export function buildThreadAccessSql(
       )
       AND (
         ${th}.context_type <> 'task'
-        OR COALESCE(${p}.restrict_tasks_to_assignee, FALSE) = FALSE
-        OR ${privExempt}
         OR EXISTS (
           SELECT 1
-            FROM project_members pm_pm
-            JOIN project_access_levels pal_pm ON pal_pm.id = pm_pm.project_access_level_id
-           WHERE pm_pm.project_id = ${p}.id
-             AND pm_pm.team_member_id = ${tmParam}
-             AND pal_pm.key = 'PROJECT_MANAGER'
+            FROM tasks t_da
+            JOIN projects tp_da ON tp_da.id = t_da.project_id
+           WHERE t_da.id = ${th}.context_task_id
+             AND (
+               COALESCE(tp_da.restrict_tasks_to_assignee, FALSE) = FALSE
+               OR ${privExempt}
+               OR EXISTS (
+                 SELECT 1
+                   FROM project_members pm_pm
+                   JOIN project_access_levels pal_pm ON pal_pm.id = pm_pm.project_access_level_id
+                  WHERE pm_pm.project_id = tp_da.id
+                    AND pm_pm.team_member_id = ${tmParam}
+                    AND pal_pm.key = 'PROJECT_MANAGER'
+               )
+             )
         )
         OR ${buildAssigneeVisibleTasksClause(`${th}.context_task_id`, tmIdx)}
       )
@@ -366,7 +372,7 @@ export async function getDiscussionStaffRecipients(
       .filter(row => row.is_admin !== true)
       .map(row => row.user_id as string);
     if (nonAdminIds.length > 0) {
-      viewableTaskUsers = await getUsersWhoCanViewTask(nonAdminIds, contextTaskId);
+      viewableTaskUsers = await getUsersWhoCanViewTask(nonAdminIds, contextTaskId, q);
     }
   }
 

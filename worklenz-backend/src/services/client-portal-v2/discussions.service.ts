@@ -700,7 +700,7 @@ async function activeProjectMembers(
 
   const taskId = result.rows[0]?.context_task_id as string | null | undefined;
   const members = result.rows.filter(row => row.is_admin !== true).map(row => row.id as string);
-  const canViewTask = taskId && members.length > 0 ? await getUsersWhoCanViewTask(members, taskId) : null;
+  const canViewTask = taskId && members.length > 0 ? await getUsersWhoCanViewTask(members, taskId, q) : null;
   return result.rows
     .filter(row => row.is_admin === true || !canViewTask || canViewTask.has(row.id as string))
     .map(row => ({ id: row.id as string, name: row.name as string }));
