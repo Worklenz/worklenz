@@ -244,6 +244,7 @@ describe('banners', () => {
   it('a week from before approvals: says so and offers no submit', async () => {
     await open({ status: 'approved', editable: false, preApprovals: true, version: null });
     expect(screen.getByText(/before approvals were turned on/)).toBeInTheDocument();
+    expect(screen.getByText('Edit these through Log time as before.')).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Timesheet submission' })).not.toBeInTheDocument();
   });
 });

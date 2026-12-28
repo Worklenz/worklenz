@@ -39,6 +39,7 @@ export const WeekStatusBanner = ({ week, onFixEntries }: WeekStatusBannerProps) 
         message={t('banner.preApprovals', {
           defaultValue: 'This week is from before approvals were turned on. It counts as approved.',
         })}
+        description={t('banner.preApprovalsHint', { defaultValue: 'Edit these through Log time as before.' })}
       />
     );
   } else if (week.status === 'rejected') {
