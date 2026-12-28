@@ -8,6 +8,7 @@ import TokenService from "../../services/token-service";
 import crypto from "crypto";
 import { sendEmail, sendEmailEnhanced, EmailRequest } from "../../shared/email";
 import { explainAccessLoss, loadClientSubject } from "../../services/client-portal-v2/subject";
+import { describeSecurityRejection, reserveInvitationEmail } from "../../services/security-policy.service";
 import {
   ActiveSession,
   SessionTokenClaims,
@@ -947,6 +948,8 @@ export default class ClientPortalAuthController extends ClientPortalControllerBa
         [clientId],
       );
 
+      await reserveInvitationEmail(teamId);
+
       // Generate new invitation token (short random token)
       const expiresAt = Date.now() + 7 * 24 * 60 * 60 * 1000; // 7 days from now
       let inviteToken: string;
@@ -1049,6 +1052,13 @@ export default class ClientPortalAuthController extends ClientPortalControllerBa
       );
     } catch (error) {
       console.error("Error resending client invitation:", error);
+      const rejection = await describeSecurityRejection(error, (req.user as any)?.id);
+      if (rejection) {
+        return res
+          .status(rejection.status)
+          .json(new ServerResponse(false, { error_code: rejection.code }, rejection.message));
+      }
+
       return res
         .status(500)
         .json(new ServerResponse(false, null, "Failed to resend invitation"));
@@ -1061,6 +1071,8 @@ export default class ClientPortalAuthController extends ClientPortalControllerBa
     invitedBy: string,
   ) {
     try {
+      await reserveInvitationEmail(teamId);
+
       // Get team information
       const teamQuery = `SELECT name FROM teams WHERE id = $1`;
       const teamResult = await db.query(teamQuery, [teamId]);

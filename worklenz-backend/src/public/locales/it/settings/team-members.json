@@ -71,6 +71,7 @@
   "personalMessageLabel": "Messaggio personale",
   "personalMessagePlaceholder": "Aggiungi un messaggio personale al tuo invito (facoltativo)",
   "memberNamePlaceholder": "Inserisci il nome del membro",
+  "memberNameLockedHint": "Solo questa persona può modificare il proprio nome, dalle impostazioni del profilo.",
   "departmentLabel": "Dipartimento",
   "departmentPlaceholder": "Seleziona dipartimento",
   "practiceLabel": "Pratica",

@@ -12,6 +12,7 @@ import {
   isClientPermissionLevel,
 } from "../shared/client-portal-permissions";
 import { recordAuditEvent } from "./client-portal-v2/audit.service";
+import { reserveInvitationEmail } from "./security-policy.service";
 import { notifyStaff } from "./client-portal-v2/notify.service";
 
 /**
@@ -687,6 +688,7 @@ export async function inviteContact(input: {
   }
 
   const emailSent = await sendContactInvitationEmail({
+    teamId: input.teamId,
     to: contact.email,
     contactName: contact.name,
     clientName: contact.client_name,
@@ -708,6 +710,7 @@ export async function inviteContact(input: {
 }
 
 async function sendContactInvitationEmail(input: {
+  teamId: string;
   to: string;
   contactName: string;
   clientName: string;
@@ -717,6 +720,9 @@ async function sendContactInvitationEmail(input: {
   link: string;
 }): Promise<boolean> {
   try {
+    // Over the limit the email is not sent and the caller gets the link back to share by hand.
+    await reserveInvitationEmail(input.teamId);
+
     const template = FileConstants.getEmailTemplate(IEmailTemplateType.ClientInvitation) as string;
     if (!template) throw new Error("Client invitation email template not found");
 

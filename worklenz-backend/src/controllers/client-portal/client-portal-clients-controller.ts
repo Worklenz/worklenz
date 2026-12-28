@@ -14,6 +14,7 @@ import {
   deactivateOrganization,
   reactivateOrganization,
 } from "../../services/client-portal-v2/organization-lifecycle.service";
+import { describeSecurityRejection, reserveInvitationEmail } from "../../services/security-policy.service";
 import FileConstants from "../../shared/file-constants";
 import { buildClientInvitationEmail } from "../../shared/email-text";
 import { IEmailTemplateType } from "../../interfaces/email-template-type";
@@ -625,10 +626,11 @@ export default class ClientPortalClientsController extends ClientPortalControlle
       const newClient = result.rows[0];
 
       // Send invitation email if email is provided
+      let invitationSent = false;
       if (newClient.email) {
         try {
           const userId = (req.user as any)?.id;
-          await ClientPortalClientsController.sendClientInvitationEmail(
+          invitationSent = await ClientPortalClientsController.sendClientInvitationEmail(
             newClient,
             teamId,
             userId
@@ -662,7 +664,7 @@ export default class ClientPortalClientsController extends ClientPortalControlle
             assigned_projects_count: 0,
             team_members: [],
             existing: false,
-            invitationSent: !!newClient.email
+            invitationSent
           },
           "Client created successfully"
         )
@@ -679,8 +681,10 @@ export default class ClientPortalClientsController extends ClientPortalControlle
     client: any,
     teamId: string,
     invitedBy: string
-  ) {
+  ): Promise<boolean> {
     try {
+      await reserveInvitationEmail(teamId);
+
       // Get team information
       const teamQuery = `SELECT name FROM teams WHERE id = $1`;
       const teamResult = await db.query(teamQuery, [teamId]);
@@ -724,11 +728,12 @@ export default class ClientPortalClientsController extends ClientPortalControlle
       });
 
       // Send the email
-      await sendEmail({
+      const messageId = await sendEmail({
         to: [client.email],
         subject: invitationEmail.subject,
         html: invitationEmail.html,
       });
+      return messageId !== null;
     } catch (error) {
       console.error("Error sending client invitation email:", error);
       throw error;
@@ -817,7 +822,7 @@ export default class ClientPortalClientsController extends ClientPortalControlle
       }
 
       // Send invitation email
-      await ClientPortalClientsController.sendClientInvitationEmail(
+      const invitationSent = await ClientPortalClientsController.sendClientInvitationEmail(
         client,
         teamId,
         userId
@@ -829,13 +834,20 @@ export default class ClientPortalClientsController extends ClientPortalControlle
           {
             clientId: client.id,
             email: client.email,
-            invitationSent: true
+            invitationSent
           },
           "Invitation sent successfully"
         )
       );
     } catch (error) {
       console.error("Error sending invitation to existing client:", error);
+      const rejection = await describeSecurityRejection(error, (req.user as any)?.id);
+      if (rejection) {
+        return res
+          .status(rejection.status)
+          .json(new ServerResponse(false, { error_code: rejection.code }, rejection.message));
+      }
+
       return res
         .status(500)
         .json(new ServerResponse(false, null, "Failed to send invitation"));
