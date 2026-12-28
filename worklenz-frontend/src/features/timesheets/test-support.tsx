@@ -30,6 +30,7 @@ export const makeWeek = (overrides: Partial<IMyTimesheetWeek> = {}): IMyTimeshee
   timezoneIsDefault: false,
   status: 'open',
   version: 1,
+  preApprovals: false,
   editable: true,
   requiredSeconds: 40 * 3600,
   loggedSeconds: 30 * 3600,
@@ -50,6 +51,15 @@ export const makeWeek = (overrides: Partial<IMyTimesheetWeek> = {}): IMyTimeshee
   showTeamLabel: false,
   leave: { approved: [], pending: [] },
   canSubmit: { allowed: true, code: null, message: null },
+  submittedAt: null,
+  submitNote: null,
+  rejection: null,
+  decision: null,
+  approvers: [{ id: 'u-lead', name: 'Lee Lead', avatarUrl: null }],
+  submitDueAt: '2026-12-18T23:59:00+00:00',
+  overdue: false,
+  rejectedWeeks: [],
+  events: [],
   generatedAt: '2026-12-15T10:00:00.000Z',
   window: {
     earliest: '2026-12-05',
@@ -67,10 +77,19 @@ const json = (status: number, body: unknown) =>
 type Reply = (request: Request) => Response | Promise<Response>;
 
 /** Replaces fetch. Returns the mock so a test can read the requested URLs. */
-export function stubTimesheetApi(replies: { capabilities?: Reply; week?: Reply; cells?: Reply; entries?: Reply }) {
+export function stubTimesheetApi(replies: {
+  capabilities?: Reply;
+  week?: Reply;
+  cells?: Reply;
+  entries?: Reply;
+  submit?: Reply;
+  recall?: Reply;
+}) {
   const fetchMock = vi.fn(async (request: Request) => {
     const url = request.url;
     if (url.includes('/cells') && request.method === 'PUT' && replies.cells) return replies.cells(request);
+    if (url.endsWith('/submit') && request.method === 'POST' && replies.submit) return replies.submit(request);
+    if (url.endsWith('/recall') && request.method === 'POST' && replies.recall) return replies.recall(request);
     if (url.includes('/timesheets/my/entries') && replies.entries) return replies.entries(request);
     if (url.includes('/timesheets/me/capabilities') && replies.capabilities) return replies.capabilities(request);
     if (url.includes('/timesheets/my') && replies.week) return replies.week(request);

@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
-import { Tabs, Typography } from '@/shared/antd-imports';
+import { Badge, Tabs, Typography } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
+import { useGetMyWeekQuery } from '@/api/timesheets/timesheets.api';
 import { useDocumentTitle } from '@/hooks/useDoumentTItle';
 import { useTimesheetRole, type TimesheetRole } from '@/features/timesheets/useTimesheetRole';
 import { MyWeekTab } from './my-week/MyWeekTab';
@@ -10,7 +11,7 @@ const TAB_PARAM = 'tab';
 
 interface TimesheetTab {
   key: string;
-  label: string;
+  label: ReactNode;
   /** Decided only from the capabilities answer. */
   visible: (role: TimesheetRole) => boolean;
   content: ReactNode;
@@ -23,10 +24,30 @@ export const TimesheetsPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   useDocumentTitle(t('page.title', { defaultValue: 'My Timesheet' }));
 
+  // The same query as My week, so this reads its cache and costs no extra request.
+  const { data: week } = useGetMyWeekQuery(searchParams.get('week') ?? undefined, {
+    skip: !role.hasTimesheet || role.approvalsLocked,
+  });
+  const rejected = role.approvalsLocked ? 0 : (week?.rejectedWeeks.length ?? 0);
+
   const tabs: TimesheetTab[] = [
     {
       key: 'my-week',
-      label: t('tabs.myWeek', { defaultValue: 'My week' }),
+      label: (
+        <span className="inline-flex items-center gap-2">
+          {t('tabs.myWeek', { defaultValue: 'My week' })}
+          {rejected > 0 && (
+            <>
+              <span aria-hidden="true">
+                <Badge count={rejected} />
+              </span>
+              <span className="sr-only">
+                {t('tabs.rejectedCount', { count: rejected, defaultValue: '{{count}} rejected weeks' })}
+              </span>
+            </>
+          )}
+        </span>
+      ),
       visible: current => current.hasTimesheet,
       content: <MyWeekTab />,
     },
@@ -40,7 +61,7 @@ export const TimesheetsPage = () => {
       <Typography.Title level={4} style={{ margin: 0 }}>
         {t('page.title', { defaultValue: 'My Timesheet' })}
       </Typography.Title>
-      {visibleTabs.length > 1 ? (
+      {visibleTabs.length > 0 && (
         <Tabs
           activeKey={active?.key}
           onChange={key => {
@@ -51,8 +72,6 @@ export const TimesheetsPage = () => {
           }}
           items={visibleTabs.map(tab => ({ key: tab.key, label: tab.label, children: tab.content }))}
         />
-      ) : (
-        active?.content
       )}
     </div>
   );

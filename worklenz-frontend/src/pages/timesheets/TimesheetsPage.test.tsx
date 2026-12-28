@@ -36,11 +36,11 @@ describe('TimesheetsPage', () => {
     expect(await screen.findByRole('group', { name: 'Available time' })).toHaveTextContent('4 hrs over the target');
   });
 
-  it('shows only My week with no tab bar in this step, and ignores an unknown ?tab=', async () => {
+  it('shows only the My week tab in this step, and ignores an unknown ?tab=', async () => {
     stubTimesheetApi({ capabilities: okCapabilities({ isApprover: true, canManageApprovers: true }), week: okWeek() });
     await open('/worklenz/home/my-timesheet?tab=approvals');
     expect(await screen.findByText('Sat 12 Dec – Fri 18 Dec 2026')).toBeInTheDocument();
-    expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['My week']);
   });
 
   it('shows no tabs and no content without a timesheet', async () => {

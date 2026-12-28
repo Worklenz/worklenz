@@ -241,9 +241,9 @@ describe('cell edits', () => {
 
 describe('read-only weeks', () => {
   it.each([
-    ['submitted', { status: 'submitted' as const, editable: false }, 'This week is submitted. Recall it to make changes.'],
-    ['approved and locked', { status: 'approved' as const, editable: false }, 'This week is approved and locked.'],
-    ['a future week', { canSubmit: { allowed: false, code: 'FUTURE_WEEK', message: 'x' } }, 'This week has not started yet, so it cannot be edited.'],
+    ['submitted', { status: 'submitted' as const, editable: false }, 'Entries are read-only while it is reviewed. Recall it if you need to change something.'],
+    ['approved and locked', { status: 'approved' as const, editable: false }, 'This week is locked and counts in reports.'],
+    ['a future week', { canSubmit: { allowed: false, code: 'FUTURE_WEEK', message: 'x' } }, 'This week has not started yet, so it cannot be edited or submitted.'],
   ])('%s has no inputs and no add buttons', async (_name, overrides, message) => {
     await open(week(overrides));
     expect(screen.getByText(message)).toBeInTheDocument();
@@ -331,6 +331,10 @@ describe('accessibility', () => {
     await open(week());
     expect(screen.getAllByRole('spinbutton')).toHaveLength(2 * WEEK_DAYS.length);
     await userEvent.tab();
+    expect(screen.getByRole('tab', { name: /My week/ })).toHaveFocus();
+    // Tab again: the tab panel, then the week navigator.
+    await userEvent.tab();
+    if (document.activeElement?.getAttribute('role') === 'tabpanel') await userEvent.tab();
     expect(screen.getByRole('button', { name: 'Previous week' })).toHaveFocus();
   });
 });

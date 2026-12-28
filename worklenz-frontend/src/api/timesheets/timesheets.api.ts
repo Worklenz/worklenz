@@ -57,6 +57,15 @@ export const timesheetsApi = createApi({
       }),
       transformResponse: (response: IServerResponse<ISaveCellsResponse>) => response.body,
     }),
+    /** Submit and recall reload every cached week, also after a refusal, so a stale screen catches up. */
+    submitWeek: builder.mutation<unknown, { week: string; note?: string; version?: number }>({
+      query: ({ week, ...body }) => ({ url: `${rootUrl}/my/${encodeURIComponent(week)}/submit`, method: 'POST', body }),
+      invalidatesTags: ['MyWeek'],
+    }),
+    recallWeek: builder.mutation<unknown, { week: string; version?: number }>({
+      query: ({ week, ...body }) => ({ url: `${rootUrl}/my/${encodeURIComponent(week)}/recall`, method: 'POST', body }),
+      invalidatesTags: ['MyWeek'],
+    }),
     /** The drawer's writes. Like saveCells they leave the cache alone; the grid refetches, debounced. */
     createEntry: builder.mutation<unknown, IEntryInput>({
       query: body => ({ url: `${rootUrl}/my/entries`, method: 'POST', body }),
@@ -71,4 +80,5 @@ export const timesheetsApi = createApi({
 });
 
 export const { useGetCapabilitiesQuery, useGetMyWeekQuery, useLazyGetMyWeekQuery, useSaveCellsMutation } = timesheetsApi;
+export const { useSubmitWeekMutation, useRecallWeekMutation } = timesheetsApi;
 export const { useCreateEntryMutation, useUpdateEntryMutation, useDeleteEntryMutation } = timesheetsApi;

@@ -84,6 +84,43 @@ export interface ICanSubmit {
   message: string | null;
 }
 
+export interface ITimesheetApprover {
+  id: string;
+  name: string | null;
+  avatarUrl: string | null;
+}
+
+/** Who approved or rejected the week. `auto` means nobody else could, so there is no name. */
+export interface ITimesheetDecision {
+  auto: boolean;
+  by: string | null;
+  byId: string | null;
+  avatarUrl: string | null;
+  at: string;
+}
+
+export interface ITimesheetRejection {
+  reason: string | null;
+  by: string | null;
+  byId: string | null;
+  at: string | null;
+}
+
+export interface ITimesheetEvent {
+  id: string;
+  action: string;
+  actorId: string | null;
+  actorName: string | null;
+  comment: string | null;
+  at: string;
+}
+
+export interface IRejectedWeek {
+  weekStart: string;
+  weekEnd: string;
+  by: string | null;
+}
+
 export interface ICellInput {
   taskId: string;
   date: string;
@@ -116,6 +153,8 @@ export interface IMyTimesheetWeek {
   timezoneIsDefault: boolean;
   status: TimesheetStatus;
   version: number | null;
+  /** The week is from before approvals were turned on. */
+  preApprovals: boolean;
   editable: boolean;
   requiredSeconds: number;
   loggedSeconds: number;
@@ -129,6 +168,18 @@ export interface IMyTimesheetWeek {
   showTeamLabel: boolean;
   leave: { approved: ILeaveDay[]; pending: ILeaveDay[] };
   canSubmit: ICanSubmit;
+  submittedAt: string | null;
+  submitNote: string | null;
+  /** Set only while the week is rejected. */
+  rejection: ITimesheetRejection | null;
+  decision: ITimesheetDecision | null;
+  approvers: ITimesheetApprover[];
+  /** ISO 8601 with the member's UTC offset. */
+  submitDueAt: string;
+  overdue: boolean;
+  /** Rejected weeks the person can still open, newest first. */
+  rejectedWeeks: IRejectedWeek[];
+  events: ITimesheetEvent[];
   window: ITimesheetWindow;
   generatedAt: string;
 }

@@ -24,6 +24,8 @@ interface WeekGridProps {
   week: IMyTimesheetWeek;
   /** A refetch is under way. The grid keeps showing the last data. */
   busy?: boolean;
+  /** Say why the grid is read-only. Off where the week status banners already do. */
+  showReadOnlyNotice?: boolean;
 }
 
 /** The task and day whose entries are open in the drawer. */
@@ -35,7 +37,7 @@ interface DrawerTarget {
 
 const dayLabel = (date: string) => dayjs(`${date}T00:00:00`).format('ddd D MMM');
 
-export const WeekGrid = ({ week, busy = false }: WeekGridProps) => {
+export const WeekGrid = ({ week, busy = false, showReadOnlyNotice = false }: WeekGridProps) => {
   const { t } = useTranslation('timesheets');
   const { token } = theme.useToken();
   const userId = useAuthService().getCurrentSession()?.id;
@@ -234,7 +236,7 @@ export const WeekGrid = ({ week, busy = false }: WeekGridProps) => {
 
   return (
     <div className="flex flex-col gap-3" ref={containerRef} aria-busy={busy}>
-      {readOnly && <Alert type="info" showIcon message={readOnlyReason} />}
+      {readOnly && showReadOnlyNotice && <Alert type="info" showIcon message={readOnlyReason} />}
       {!readOnly && (
         <div className="flex flex-wrap gap-2">
           <Button icon={<PlusOutlined aria-hidden />} onClick={() => setAddOpen(true)}>

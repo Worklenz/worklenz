@@ -3,7 +3,9 @@
     "title": "My Timesheet"
   },
   "tabs": {
-    "myWeek": "My week"
+    "myWeek": "My week",
+    "rejectedCount_one": "{{count}} rejected week",
+    "rejectedCount_other": "{{count}} rejected weeks"
   },
   "common": {
     "retry": "Try again",
@@ -110,6 +112,112 @@
       "endBeforeStart": "The end must be after the start.",
       "tooLong": "An entry cannot be longer than 24 hours.",
       "saveFailed": "Could not save this entry."
+    }
+  },
+  "status": {
+    "open": "Open",
+    "submitted": "Submitted",
+    "approved": "Approved",
+    "rejected": "Rejected"
+  },
+  "submit": {
+    "sectionLabel": "Timesheet submission",
+    "submit": "Submit",
+    "resubmit": "Resubmit",
+    "due": "Due {{at}}",
+    "approvers_one": "Approver: {{names}}",
+    "approvers_other": "Approvers: {{names}}",
+    "noApprover": "No approver: approved as soon as you submit",
+    "hint": {
+      "short": "{{reported}} of {{required}} hrs · you can submit",
+      "over": "{{over}} hrs over {{required}} · remove them to submit",
+      "strict": "{{missing}} hrs missing",
+      "nothing": "Log some time first",
+      "timer": "A timer is running"
+    },
+    "tip": {
+      "submitted": "This week is already submitted.",
+      "approved": "This week is already approved.",
+      "over": "The week cannot be more than {{required}} hrs. Remove {{over}} hrs to submit.",
+      "strict": "Log {{missing}} more hrs to submit (available time must be 0).",
+      "nothing": "Log some time before you submit.",
+      "timer": "Stop the running timer before you submit this week."
+    },
+    "modal": {
+      "title": "Submit timesheet",
+      "resubmitTitle": "Resubmit timesheet",
+      "summary": "{{range}} · {{reported}} of {{required}} hrs reported.",
+      "approver": "Your approver",
+      "asked": "{{name}} asked:",
+      "shortTitle": "{{short}} hrs short of {{required}} required",
+      "shortBody": "Your approver will see the shortfall. Say why in the note.",
+      "note": "Note for your approver (optional)",
+      "resubmitNote": "Tell your approver what you changed (optional)"
+    },
+    "errors": {
+      "OVER_REQUIRED": "Reported time is above the required hours for this week.",
+      "NOTHING_LOGGED": "Nothing is logged for this week.",
+      "STRICT_SUBMIT_SHORT": "This workspace requires exactly the required hours to submit.",
+      "TIMER_RUNNING": "Stop the running timer before submitting this week.",
+      "FUTURE_WEEK": "A week that has not started yet cannot be submitted.",
+      "INVALID_STATE": "The status of this week has changed. The latest status is shown now.",
+      "STALE_VERSION": "This week changed while you had it open. The latest version is loaded; check it and try again.",
+      "NOTE_TOO_LONG": "The note can be at most 2000 characters.",
+      "WEEK_OUT_OF_RANGE": "This week is now outside the weeks you can change.",
+      "generic": "Something went wrong. Try again."
+    }
+  },
+  "banner": {
+    "preApprovals": "This week is from before approvals were turned on. It counts as approved.",
+    "rejected": {
+      "title": "Your timesheet for {{range}} was sent back",
+      "step1": "Change the entries below. The week is unlocked.",
+      "step2": "Press Resubmit. {{name}} gets a new request.",
+      "fix": "Fix entries"
+    },
+    "submitted": {
+      "title": "Submitted {{at}} · waiting for {{names}}",
+      "body": "Entries are read-only while it is reviewed. Recall it if you need to change something.",
+      "recall": "Recall"
+    },
+    "approved": {
+      "title": "Approved by {{name}} · {{at}}",
+      "auto": "Approved automatically · {{at}}",
+      "autoBody": "Nobody else can approve your week.",
+      "locked": "This week is locked and counts in reports.",
+      "counts": "This week counts in reports."
+    },
+    "future": {
+      "title": "Upcoming week",
+      "body": "This week has not started yet, so it cannot be edited or submitted."
+    },
+    "overdue": {
+      "title": "Not submitted · the deadline was {{at}}",
+      "body_one": "You can still submit this week while it is within the last {{count}} week.",
+      "body_other": "You can still submit this week while it is within the last {{count}} weeks."
+    }
+  },
+  "strip": {
+    "title_one": "{{count}} rejected week needs your attention",
+    "title_other": "{{count}} rejected weeks need your attention",
+    "by": "rejected by {{name}}",
+    "open": "Open {{date}}"
+  },
+  "history": {
+    "title": "History",
+    "by": "by {{name}}",
+    "actions": {
+      "submitted": "Submitted",
+      "resubmitted": "Resubmitted",
+      "recalled": "Recalled",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "reopened": "Reopened",
+      "reminded": "Reminder sent",
+      "auto_approved": "Approved automatically",
+      "approver_added": "Approver added",
+      "approver_removed": "Approver removed",
+      "logs_deleted": "Time entries deleted"
     }
   }
 }

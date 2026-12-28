@@ -1,10 +1,16 @@
+import { useRef } from 'react';
 import { Alert, Button, Skeleton } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { useGetMyWeekQuery } from '@/api/timesheets/timesheets.api';
+import { useTimesheetRole } from '@/features/timesheets/useTimesheetRole';
+import { HistoryTimeline } from './HistoryTimeline';
+import { RejectedWeeksStrip } from './RejectedWeeksStrip';
+import { SubmitBar } from './SubmitBar';
 import { SummaryCards } from './SummaryCards';
 import { WeekGrid } from './WeekGrid';
 import { WeekNavigator } from './WeekNavigator';
+import { WeekStatusBanner } from './WeekStatusBanner';
 
 const WEEK_PARAM = 'week';
 
@@ -13,6 +19,14 @@ export const MyWeekTab = () => {
   const { t } = useTranslation('timesheets');
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedWeek = searchParams.get(WEEK_PARAM) ?? undefined;
+  // Without approvals in the plan there is nothing to submit: the grid stands alone.
+  const { approvalsLocked } = useTimesheetRole();
+  const gridRef = useRef<HTMLDivElement>(null);
+
+  const fixEntries = () => {
+    gridRef.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+    gridRef.current?.querySelector('input')?.focus({ preventScroll: true });
+  };
 
   // `data` keeps the previous week while the next one loads, so the navigator does not flicker away.
   const { data: week, currentData, isLoading, isFetching, isError, refetch } = useGetMyWeekQuery(requestedWeek);
@@ -51,6 +65,12 @@ export const MyWeekTab = () => {
   const showing = currentData ?? week;
   return (
     <div className="flex flex-col gap-4">
+      {!approvalsLocked && (
+        <RejectedWeeksStrip
+          weeks={showing.rejectedWeeks.filter(item => item.weekStart !== showing.weekStart)}
+          onOpen={selectWeek}
+        />
+      )}
       <WeekNavigator
         weekStart={showing.weekStart}
         weekEnd={showing.weekEnd}
@@ -61,7 +81,16 @@ export const MyWeekTab = () => {
       <div aria-busy={isFetching}>
         <SummaryCards week={showing} />
       </div>
-      <WeekGrid week={showing} busy={isFetching} />
+      {!approvalsLocked && <WeekStatusBanner key={showing.weekStart} week={showing} onFixEntries={fixEntries} />}
+      <div ref={gridRef}>
+        <WeekGrid week={showing} busy={isFetching} showReadOnlyNotice={approvalsLocked} />
+      </div>
+      {!approvalsLocked && !showing.preApprovals && (
+        <>
+          <SubmitBar key={showing.weekStart} week={showing} />
+          <HistoryTimeline events={showing.events} />
+        </>
+      )}
     </div>
   );
 };
