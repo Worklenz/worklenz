@@ -6,6 +6,7 @@ import {
   CLIENT_BLOCKED_EXTENSIONS,
   CLIENT_BLOCKED_MIME_TYPES,
   MAX_PRESIGN_FILE_SIZE_BYTES,
+  ACTIVATE_WITHIN_MINUTES,
   PRESIGN_EXPIRY_MS,
   sanitizeDisplayName,
 } from "../../shared/project-file-rules";
@@ -318,6 +319,7 @@ export async function confirmPortalFile(input: {
     const activated = await tx.query(
       `UPDATE project_files SET status = 'active', size = $4
         WHERE id = $1 AND team_id = $2 AND project_id = $3 AND status = 'pending'
+          AND created_at > NOW() - INTERVAL '${ACTIVATE_WITHIN_MINUTES} minutes'
         RETURNING portal_visibility`,
       [fileId, teamId, projectId, actualSize]
     );
@@ -526,7 +528,10 @@ export async function confirmFileVersion(input: {
 
   await withTransaction(async tx => {
     const activated = await tx.query(
-      `UPDATE project_file_versions SET status = 'active', size = $2 WHERE id = $1 AND status = 'pending' RETURNING id`,
+      `UPDATE project_file_versions SET status = 'active', size = $2
+        WHERE id = $1 AND status = 'pending'
+          AND created_at > NOW() - INTERVAL '${ACTIVATE_WITHIN_MINUTES} minutes'
+        RETURNING id`,
       [versionId, actualSize]
     );
     // Confirmed by another request, or removed by the cleanup job meanwhile.

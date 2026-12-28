@@ -3,16 +3,11 @@ import { PoolClient } from "pg";
 
 import db from "../config/db";
 import { log_error } from "../shared/utils";
+import { STALE_UPLOAD_MINUTES } from "../shared/project-file-rules";
 import { deleteUnconfirmedUpload, getProjectFileStorageKey } from "../shared/storage";
 
 // Run every 15 minutes by default. Overridable for testing.
 const TIME = process.env.PROJECT_FILES_CLEANUP_INTERVAL || "*/15 * * * *";
-
-// Pending presign records older than this are considered orphaned. Must be at
-// least as long as the presigned URL validity (15 min) plus the confirm grace
-// window (PRESIGN_EXPIRY_MS, 20 min in the controller) so we never delete a
-// record a slow-but-legitimate upload is still working through.
-const STALE_PENDING_MINUTES = 30;
 
 // An upload that cannot be deleted from storage keeps its record, so the next tick tries again. After this
 // long the record goes anyway: it would otherwise hold a place in every tick.
@@ -85,7 +80,7 @@ async function cleanupStalePendingVersions(client: PoolClient): Promise<void> {
          AND created_at < (NOW() - ($1 || ' minutes')::interval)
        ORDER BY created_at ASC
        LIMIT $2;`,
-      [STALE_PENDING_MINUTES, MAX_CLEANUP_PER_TICK],
+      [STALE_UPLOAD_MINUTES, MAX_CLEANUP_PER_TICK],
     );
     if (!stale.rowCount) return;
 
@@ -140,7 +135,7 @@ export async function onCleanupTick(): Promise<void> {
          AND created_at < (NOW() - ($1 || ' minutes')::interval)
        ORDER BY created_at ASC
        LIMIT $2;`,
-      [STALE_PENDING_MINUTES, MAX_CLEANUP_PER_TICK],
+      [STALE_UPLOAD_MINUTES, MAX_CLEANUP_PER_TICK],
     );
 
     if (staleResult.rowCount) {

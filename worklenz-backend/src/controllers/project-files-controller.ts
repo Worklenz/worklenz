@@ -26,6 +26,7 @@ import { log_error } from "../shared/utils";
 import {
   BLOCKED_EXTENSIONS,
   MAX_PRESIGN_FILE_SIZE_BYTES,
+  ACTIVATE_WITHIN_MINUTES,
   PRESIGN_EXPIRY_MS,
   sanitizeDisplayName,
 } from "../shared/project-file-rules";
@@ -606,6 +607,7 @@ export default class ProjectFilesController extends WorklenzControllerBase {
          AND pf.team_id = $2
          AND pf.project_id = $3
          AND pf.status = 'pending'
+         AND pf.created_at > NOW() - INTERVAL '${ACTIVATE_WITHIN_MINUTES} minutes'
        RETURNING pf.id, pf.name, pf.size, pf.type, pf.created_at,
                  COALESCE((SELECT name FROM users WHERE id = pf.uploaded_by), '') AS uploaded_by;`,
       [file_id, teamId, projectId, actualSize],

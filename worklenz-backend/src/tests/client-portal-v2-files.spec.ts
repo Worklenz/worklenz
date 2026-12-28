@@ -28,6 +28,7 @@ import {
   confirmPortalFile,
   presignPortalFile,
 } from "../services/client-portal-v2/files.service";
+import { ACTIVATE_WITHIN_MINUTES, STALE_UPLOAD_MINUTES } from "../shared/project-file-rules";
 
 const TEAM = "team-1";
 const PROJECT = "project-1";
@@ -163,6 +164,14 @@ describe("confirmFileVersion keeps the current version monotonic", () => {
 
   const findUpdate = () =>
     mockTxQuery.mock.calls.find(([sql]) => /UPDATE project_files SET current_version/.test(String(sql)));
+
+  it("does not activate an upload that the cleanup job may have touched", async () => {
+    expect(ACTIVATE_WITHIN_MINUTES).toBeLessThan(STALE_UPLOAD_MINUTES);
+    queueConfirm(3, 3);
+    await confirmFileVersion({ teamId: TEAM, fileId: "f1", versionId: "v-pending", actor });
+    const activate = mockTxQuery.mock.calls.map(([sql]) => String(sql)).find(sql => sql.includes("SET status = 'active'"));
+    expect(activate).toContain(`created_at > NOW() - INTERVAL '${ACTIVATE_WITHIN_MINUTES} minutes'`);
+  });
 
   it("changes nothing when the pending version is gone by the time it is activated", async () => {
     queueConfirm(3, 3);
