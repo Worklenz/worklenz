@@ -16,6 +16,8 @@ vi.mock('react-i18next', () => ({
 
 const state = vi.hoisted(() => ({
   startThread: vi.fn(),
+  audience: 'loaded' as 'loaded' | 'loading' | 'failed',
+  refetchAudience: vi.fn(),
   targetsQuery: vi.fn(),
   clientOptionsQuery: vi.fn(),
   projectOptionsQuery: vi.fn(),
@@ -46,6 +48,16 @@ const state = vi.hoisted(() => ({
   upload: vi.fn(),
 }));
 
+// `data` keeps the previous target's people while the next one loads, as RTK Query does.
+const audienceResult = (body: unknown) => ({
+  data: body,
+  currentData: state.audience === 'loaded' ? body : undefined,
+  isLoading: false,
+  isFetching: state.audience === 'loading',
+  isError: state.audience === 'failed',
+  refetch: state.refetchAudience,
+});
+
 const trigger =
   (fn: (...args: unknown[]) => unknown) =>
   (...args: unknown[]) => {
@@ -73,18 +85,14 @@ vi.mock('@/api/client-portal/portal-workflow-api', () => ({
   useGetThreadOptionsQuery: (projectId: string, options?: { skip?: boolean }) => {
     state.projectOptionsQuery(projectId, options);
     return {
-      data: options?.skip ? undefined : { body: state.projectOptions },
-      isLoading: false,
-      isError: false,
+      ...audienceResult(options?.skip ? undefined : { body: state.projectOptions }),
       projectId,
     };
   },
   useGetClientThreadOptionsQuery: (clientId: string, options?: { skip?: boolean }) => {
     state.clientOptionsQuery(clientId, options);
     return {
-      data: options?.skip ? undefined : { body: state.clientOptions },
-      isLoading: false,
-      isError: false,
+      ...audienceResult(options?.skip ? undefined : { body: state.clientOptions }),
       clientId,
     };
   },
@@ -122,6 +130,7 @@ const start = () => userEvent.click(screen.getByRole('button', { name: 'Start di
 
 beforeEach(() => {
   vi.clearAllMocks();
+  state.audience = 'loaded';
   state.targets = [];
   state.projectOptions = {
     context: { tasks: [], files: [], approvals: [] },
@@ -187,6 +196,38 @@ describe('NewDiscussionModal: who is notified', () => {
     await waitFor(() =>
       expect(state.startThread).toHaveBeenCalledWith(expect.objectContaining({ notify_contact_ids: ['u-1'] }))
     );
+  });
+
+  it('does not send while the list of people loads, instead of notifying everyone', async () => {
+    state.audience = 'loading';
+    renderModal({ initialRecipientIds: ['u-1'] });
+
+    await writeFirstMessage();
+    expect(screen.getByRole('button', { name: 'Start discussion' })).toBeDisabled();
+    expect(screen.queryByText('Everyone on this project')).not.toBeInTheDocument();
+    await start();
+    expect(state.startThread).not.toHaveBeenCalled();
+  });
+
+  it('offers a retry when the list of people cannot be loaded for a chosen person', async () => {
+    state.audience = 'failed';
+    renderModal({ initialRecipientIds: ['u-1'] });
+
+    await writeFirstMessage();
+    expect(screen.getByRole('button', { name: 'Start discussion' })).toBeDisabled();
+    expect(screen.getByText(/Could not load the people who can be notified/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(state.refetchAudience).toHaveBeenCalled();
+  });
+
+  it('still notifies everyone without the list when no one was chosen', async () => {
+    state.audience = 'failed';
+    renderModal();
+
+    await writeFirstMessage();
+    await start();
+    await waitFor(() => expect(state.startThread).toHaveBeenCalled());
+    expect(state.startThread.mock.calls[0][0]).not.toHaveProperty('notify_contact_ids');
   });
 
   it('drops a recipient who is not on the project instead of sending them', async () => {

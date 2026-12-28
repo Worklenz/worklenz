@@ -103,6 +103,7 @@
     "notifyPlaceholderGeneral": "Wszyscy z dostępem do portalu",
     "startedGeneral": "Rozpoczęto dyskusję. Wszyscy użytkownicy z dostępem do portalu u tego klienta zostali powiadomieni.",
     "targetPlaceholder": "Wybierz rozmowę ogólną lub projekt…",
+    "recipientsLoadFailed": "Nie udało się załadować osób, które można powiadomić. Spróbuj ponownie przed wysłaniem, aby powiadomić tylko wybrane osoby.",
     "targetsLoadFailed": "Nie udało się załadować dostępnych klientów i projektów.",
     "where": "Projekt"
   },

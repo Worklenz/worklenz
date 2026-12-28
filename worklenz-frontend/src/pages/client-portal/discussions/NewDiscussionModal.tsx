@@ -198,13 +198,17 @@ export const NewDiscussionModal = ({
 
   const contextOptions = projectOptionsQuery.data?.body?.context;
 
-  // Active client users on the chosen project or client: who can be notified.
+  // Active client users on the chosen project or client: who can be notified. `currentData`, because `data` still
+  // holds the previous target's people while the next one loads.
+  const audience = optionsQuery.currentData?.body?.mentions;
   const contactOptions = useMemo(
-    () => (optionsQuery.data?.body?.mentions ?? []).map(user => ({ value: user.id, label: user.name })),
-    [optionsQuery.data]
+    () => (audience ?? []).map(user => ({ value: user.id, label: user.name })),
+    [audience]
   );
   // Someone chosen earlier who is not in the selected audience is dropped, not sent.
   const notifyValue = notifyIds.filter(id => contactOptions.some(option => option.value === id));
+  // Sending no recipients notifies everyone, so wait until it is known whether the chosen people are in the audience.
+  const isAwaitingRecipients = Boolean(selectedTarget) && notifyIds.length > 0 && !audience;
 
   const audienceLine = useMemo(() => {
     if (!isClientGeneral) return null;
@@ -220,7 +224,7 @@ export const NewDiscussionModal = ({
   }, [isClientGeneral, contactOptions, t]);
 
   const submit = async () => {
-    if (!selectedTarget || !canSend || isTooLong) return;
+    if (!selectedTarget || !canSend || isTooLong || isAwaitingRecipients) return;
     try {
       const result = isClientGeneral
         ? await startThread({
@@ -274,7 +278,7 @@ export const NewDiscussionModal = ({
       cancelText={tShared('cancel', { defaultValue: 'Cancel' })}
       onOk={() => void submit()}
       onCancel={onClose}
-      okButtonProps={{ loading: isLoading, disabled: !selectedTarget || !canSend || isTooLong }}
+      okButtonProps={{ loading: isLoading, disabled: !selectedTarget || !canSend || isTooLong || isAwaitingRecipients }}
       maskClosable={!isLoading}
       width={520}
       destroyOnHidden
@@ -300,6 +304,22 @@ export const NewDiscussionModal = ({
           message={t('new.noTargets', {
             defaultValue: 'You do not have any clients or portal projects you can start a discussion with.',
           })}
+        />
+      )}
+      {isAwaitingRecipients && optionsQuery.isError && (
+        <Alert
+          type="error"
+          showIcon
+          style={{ marginBottom: 16 }}
+          message={t('new.recipientsLoadFailed', {
+            defaultValue:
+              'Could not load the people who can be notified. Try again before you send, so only the people you chose are notified.',
+          })}
+          action={
+            <Button size="small" loading={optionsQuery.isFetching} onClick={() => optionsQuery.refetch()}>
+              {t('retry', { defaultValue: 'Retry' })}
+            </Button>
+          }
         />
       )}
       <Form layout="vertical">
@@ -400,15 +420,17 @@ export const NewDiscussionModal = ({
             optionFilterProp="label"
             value={notifyValue}
             onChange={setNotifyIds}
-            loading={optionsQuery.isLoading}
+            loading={optionsQuery.isFetching}
             disabled={!selectedTarget}
             options={contactOptions}
             maxTagCount="responsive"
             aria-label={t('new.notify', { defaultValue: 'Notify' })}
             placeholder={
-              isClientGeneral
-                ? t('new.notifyPlaceholderGeneral', { defaultValue: 'Everyone with portal access' })
-                : t('new.notifyPlaceholder', { defaultValue: 'Everyone on this project' })
+              isAwaitingRecipients
+                ? undefined
+                : isClientGeneral
+                  ? t('new.notifyPlaceholderGeneral', { defaultValue: 'Everyone with portal access' })
+                  : t('new.notifyPlaceholder', { defaultValue: 'Everyone on this project' })
             }
             notFoundContent={
               isClientGeneral

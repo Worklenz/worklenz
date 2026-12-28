@@ -261,7 +261,7 @@
     "teamVisible": "E dukshme për ekipin",
     "clientOnly": "Vetëm përdoruesit e klientit",
     "clientOnlyTag": "Vetëm përdoruesit e klientit",
-    "audienceClientOnly": "Vetëm Anëtarët dhe Administratorët e klientit në këtë projekt e shohin këtë. Ekipi juaj jo.",
+    "audienceClientOnly": "Vetëm përdoruesit e klientit në këtë projekt e shohin këtë. Ekipi juaj jo.",
     "onlyClientsSee": "ekipi juaj nuk e sheh këtë",
     "sent": "Përgjigjja u dërgua. Ekipi juaj u njoftua.",
     "sentClientOnly": "Mesazhi u dërgua. Vetëm përdoruesit e klientit në këtë projekt e shohin.",
@@ -306,7 +306,7 @@
     "generalDescription": "Për çdo gjë që nuk lidhet me një projekt të caktuar. Të gjithë nga kompania juaj me qasje në portal mund ta lexojnë.",
     "audienceGeneral": "E dukshme për ekipin tuaj dhe për këdo nga kompania juaj me qasje në portal",
     "audienceGeneralMentioned": "E dukshme për ekipin tuaj dhe për këdo nga kompania juaj me qasje në portal. {{names}} do të njoftohet gjithashtu.",
-    "audienceGeneralClientOnly": "Vetëm kolegët nga kompania juaj (Anëtarë dhe Administratorë) mund ta shohin këtë. Ekipi juaj jo.",
+    "audienceGeneralClientOnly": "Vetëm personat nga kompania juaj me qasje në portal mund ta shohin këtë. Ekipi juaj jo.",
     "sentGeneralClientOnly": "Mesazhi u dërgua. Vetëm kolegët nga kompania juaj mund ta shohin."
   },
   "locked": {

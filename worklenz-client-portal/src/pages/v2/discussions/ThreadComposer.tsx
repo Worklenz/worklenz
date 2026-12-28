@@ -233,8 +233,8 @@ export const ThreadComposer = ({
           {isClientOnly ? <LockOutlined aria-hidden /> : <EyeOutlined aria-hidden />}
           {isClientOnly
             ? isGeneral
-              ? t('discussions.audienceGeneralClientOnly', { defaultValue: 'Only colleagues from your company (Members and Admins) can see this. Your team cannot.' })
-              : t('discussions.audienceClientOnly', { defaultValue: 'Only client Members and Admins on this project can see this. Your team cannot.' })
+              ? t('discussions.audienceGeneralClientOnly', { defaultValue: 'Only people from your company with portal access can see this. Your team cannot.' })
+              : t('discussions.audienceClientOnly', { defaultValue: 'Only client users on this project can see this. Your team cannot.' })
             : mentioned.length > 0
             ? isGeneral
               ? t('discussions.audienceGeneralMentioned', {

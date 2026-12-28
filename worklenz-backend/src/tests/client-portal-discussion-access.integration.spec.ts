@@ -14,7 +14,7 @@ jest.mock("../services/client-portal-v2/notify.service", () => ({
 }));
 
 import pool from "../config/db";
-import { resolveDiscussionScope, getDiscussionStaffRecipients } from "../services/client-portal-v2/discussion-access";
+import { canOpenDiscussionFile, resolveDiscussionScope, getDiscussionStaffRecipients } from "../services/client-portal-v2/discussion-access";
 import {
   ensureThread,
   getContextOptions,
@@ -287,6 +287,35 @@ describeDatabase("discussion access and General conversations (PostgreSQL)", () 
         [team, clientA]
       )
     ).rejects.toMatchObject({ code: "23505" });
+  });
+
+  it("lets members open only the files attached to messages they can read", async () => {
+    const attachTo = async (threadId: string, visibility = "client", deleted = false) => {
+      const fileId = await id(
+        "INSERT INTO project_files (name, type, project_id, team_id, status) VALUES ('note.pdf', 'pdf', $1, $2, 'active')",
+        [project, team]
+      );
+      const message = await id(
+        `INSERT INTO client_portal_thread_messages (thread_id, author_side, author_contact_id, author_name, body, visibility, deleted_at)
+         VALUES ($1, 'client', $2, 'Alice A', 'See file', $3, CASE WHEN $4::boolean THEN NOW() END)`,
+        [threadId, contactA, visibility, deleted]
+      );
+      await db.query("INSERT INTO client_portal_thread_message_attachments (message_id, file_id, file_name) VALUES ($1, $2, 'note.pdf')", [message, fileId]);
+      return fileId;
+    };
+    const canOpen = async (userId: string, fileId: string) =>
+      canOpenDiscussionFile(db, await resolveDiscussionScope(db, team, userId), fileId);
+
+    const shared = await attachTo(projectThread);
+    expect(await canOpen(memberUser, shared)).toBe(true);
+    for (const userId of [nonMemberUser, guestUser, accountOwnerUser, restrictedMemberUser]) {
+      expect(await canOpen(userId, shared)).toBe(false);
+    }
+    expect(await canOpen(memberUser, await attachTo(projectThread, "client_only"))).toBe(false);
+    expect(await canOpen(memberUser, await attachTo(projectThread, "client", true))).toBe(false);
+    expect(await canOpen(memberUser, await attachTo(approvalThread))).toBe(false);
+    expect(await canOpen(memberUser, await attachTo(clientChangedThread))).toBe(false);
+    expect(await canOpen(memberUser, file)).toBe(false); // on the project, but not attached to a message
   });
 
   it("enforces who can list and open each thread type", async () => {

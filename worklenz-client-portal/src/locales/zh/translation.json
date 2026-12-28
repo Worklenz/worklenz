@@ -261,7 +261,7 @@
     "teamVisible": "团队可见",
     "clientOnly": "仅客户用户",
     "clientOnlyTag": "仅客户用户",
-    "audienceClientOnly": "仅此项目中的客户成员和客户管理员可见，您的团队看不到。",
+    "audienceClientOnly": "仅此项目中的客户用户可见，您的团队看不到。",
     "onlyClientsSee": "您的团队看不到此消息",
     "sent": "回复已发送，您的团队已收到通知。",
     "sentClientOnly": "消息已发送，仅此项目中的客户用户可见。",
@@ -306,7 +306,7 @@
     "generalDescription": "用于讨论不局限于单个项目的任何事项。贵公司所有拥有门户访问权限的人员均可阅读。",
     "audienceGeneral": "对您的团队和贵公司所有拥有门户访问权限的人员可见",
     "audienceGeneralMentioned": "对您的团队和贵公司所有拥有门户访问权限的人员可见。{{names}} 也会收到通知。",
-    "audienceGeneralClientOnly": "仅贵公司的同事（成员和管理员）可见。您的团队无法看到。",
+    "audienceGeneralClientOnly": "仅贵公司拥有门户访问权限的人员可见。您的团队无法看到。",
     "sentGeneralClientOnly": "消息已发送。仅贵公司的同事可见。"
   },
   "locked": {

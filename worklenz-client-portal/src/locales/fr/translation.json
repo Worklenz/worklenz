@@ -416,7 +416,7 @@
     "teamVisible": "Visible par l'équipe",
     "clientOnly": "Utilisateurs client uniquement",
     "clientOnlyTag": "Utilisateurs client uniquement",
-    "audienceClientOnly": "Seuls les Membres et Administrateurs client de ce projet peuvent le voir. Votre équipe, non.",
+    "audienceClientOnly": "Seuls les utilisateurs client de ce projet peuvent le voir. Votre équipe, non.",
     "onlyClientsSee": "votre équipe ne peut pas voir ceci",
     "sent": "Réponse envoyée. Votre équipe est notifiée.",
     "sentClientOnly": "Message envoyé. Seuls les utilisateurs client de ce projet peuvent le voir.",
@@ -461,7 +461,7 @@
     "generalDescription": "Pour tout ce qui ne concerne pas un seul projet. Toute personne de votre entreprise ayant accès au portail peut la lire.",
     "audienceGeneral": "Visible par votre équipe et toutes les personnes de votre entreprise ayant accès au portail",
     "audienceGeneralMentioned": "Visible par votre équipe et toutes les personnes de votre entreprise ayant accès au portail. {{names}} sera également notifié.",
-    "audienceGeneralClientOnly": "Seuls les collègues de votre entreprise (Membres et Administrateurs) peuvent voir ceci. Votre équipe ne le peut pas.",
+    "audienceGeneralClientOnly": "Seules les personnes de votre entreprise ayant accès au portail peuvent voir ceci. Votre équipe ne le peut pas.",
     "sentGeneralClientOnly": "Message envoyé. Seuls les collègues de votre entreprise peuvent le voir."
   },
   "locked": {

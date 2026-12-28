@@ -103,6 +103,7 @@
     "notifyPlaceholderGeneral": "Tutti con accesso al portale",
     "startedGeneral": "Discussione avviata. Tutti gli utenti con accesso al portale di questo cliente sono stati notificati.",
     "targetPlaceholder": "Scegli conversazione generale o un progetto…",
+    "recipientsLoadFailed": "Impossibile caricare le persone che possono ricevere la notifica. Riprova prima di inviare, così solo le persone scelte riceveranno la notifica.",
     "targetsLoadFailed": "Impossibile caricare i clienti e i progetti disponibili.",
     "where": "Progetto"
   },

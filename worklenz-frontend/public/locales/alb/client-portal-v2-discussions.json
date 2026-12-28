@@ -103,6 +103,7 @@
     "notifyPlaceholderGeneral": "Kushdo me qasje në portal",
     "startedGeneral": "Diskutimi u nis. Kushdo me qasje në portal te ky klient është njoftuar.",
     "targetPlaceholder": "Zgjidhni bisedën e përgjithshme ose një projekt…",
+    "recipientsLoadFailed": "Personat që mund të njoftohen nuk mundën të ngarkoheshin. Provoni përsëri para se të dërgoni, që të njoftohen vetëm personat që zgjodhët.",
     "targetsLoadFailed": "Klientët dhe projektet e disponueshme nuk mundën të ngarkoheshin.",
     "where": "Projekt"
   },

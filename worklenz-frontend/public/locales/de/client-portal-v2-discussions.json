@@ -103,6 +103,7 @@
     "notifyPlaceholderGeneral": "Alle mit Portalzugang",
     "startedGeneral": "Diskussion gestartet. Alle mit Portalzugang bei diesem Kunden werden benachrichtigt.",
     "targetPlaceholder": "Allgemeine Unterhaltung oder Projekt wählen…",
+    "recipientsLoadFailed": "Die Personen, die benachrichtigt werden können, konnten nicht geladen werden. Versuchen Sie es vor dem Senden erneut, damit nur die ausgewählten Personen benachrichtigt werden.",
     "targetsLoadFailed": "Verfügbare Kunden und Projekte konnten nicht geladen werden.",
     "where": "Projekt"
   },

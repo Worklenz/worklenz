@@ -140,7 +140,7 @@ describe('General conversation', () => {
     expect(screen.queryByRole('button', { name: 'Open this project' })).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('radio', { name: 'Client users only' }));
-    expect(screen.getByText(/Only colleagues from your company/)).toBeInTheDocument();
+    expect(screen.getByText(/Only people from your company with portal access can see this/)).toBeInTheDocument();
     await userEvent.type(screen.getByRole('textbox', { name: /Write to your colleagues/ }), 'Internal note for our company');
     await userEvent.click(screen.getByRole('button', { name: 'Send' }));
     expect(await within(log).findByText(/Internal note for our company/)).toBeInTheDocument();

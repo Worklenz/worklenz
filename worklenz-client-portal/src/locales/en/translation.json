@@ -996,7 +996,7 @@
     "teamVisible": "Team visible",
     "clientOnly": "Client users only",
     "clientOnlyTag": "Client users only",
-    "audienceClientOnly": "Only client Members and Admins on this project can see this. Your team cannot.",
+    "audienceClientOnly": "Only client users on this project can see this. Your team cannot.",
     "onlyClientsSee": "your team cannot see this",
     "sent": "Reply sent. Your team is notified.",
     "sentClientOnly": "Message sent. Only client users on this project can see it.",
@@ -1023,7 +1023,7 @@
     "generalDescription": "For anything not about one project. Everyone from your company with portal access can read it.",
     "audienceGeneral": "Visible to your team and everyone from your company with portal access",
     "audienceGeneralMentioned": "Visible to your team and everyone from your company with portal access. {{names}} will also be notified.",
-    "audienceGeneralClientOnly": "Only colleagues from your company (Members and Admins) can see this. Your team cannot.",
+    "audienceGeneralClientOnly": "Only people from your company with portal access can see this. Your team cannot.",
     "sentGeneralClientOnly": "Message sent. Only colleagues from your company can see it."
   },
   "due": {

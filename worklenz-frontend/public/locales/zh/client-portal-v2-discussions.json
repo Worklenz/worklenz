@@ -103,6 +103,7 @@
     "notifyPlaceholderGeneral": "所有拥有门户访问权限的用户",
     "startedGeneral": "已发起讨论。已通知该客户所有拥有门户访问权限的用户。",
     "targetPlaceholder": "选择常规对话或项目…",
+    "recipientsLoadFailed": "无法加载可通知的人员。请在发送前重试，以便仅通知您选择的人员。",
     "targetsLoadFailed": "无法加载可用的客户和项目。",
     "where": "项目"
   },

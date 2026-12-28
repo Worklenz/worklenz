@@ -103,6 +103,7 @@
     "notifyPlaceholderGeneral": "Tous ceux ayant accès au portail",
     "startedGeneral": "Discussion démarrée. Tous les utilisateurs ayant accès au portail chez ce client sont notifiés.",
     "targetPlaceholder": "Choisir la conversation générale ou un projet…",
+    "recipientsLoadFailed": "Impossible de charger les personnes pouvant être notifiées. Réessayez avant l'envoi, afin que seules les personnes choisies soient notifiées.",
     "targetsLoadFailed": "Impossible de charger les clients et projets disponibles.",
     "where": "Projet"
   },

@@ -389,7 +389,7 @@
     "teamVisible": "Für das Team sichtbar",
     "clientOnly": "Nur Kundenbenutzer",
     "clientOnlyTag": "Nur Kundenbenutzer",
-    "audienceClientOnly": "Nur Mitglieder und Administratoren des Kunden in diesem Projekt sehen dies. Ihr Team nicht.",
+    "audienceClientOnly": "Nur Kundenbenutzer in diesem Projekt sehen dies. Ihr Team nicht.",
     "onlyClientsSee": "Ihr Team kann dies nicht sehen",
     "sent": "Antwort gesendet. Ihr Team wurde benachrichtigt.",
     "sentClientOnly": "Nachricht gesendet. Nur Kundenbenutzer in diesem Projekt können sie sehen.",
@@ -434,7 +434,7 @@
     "generalDescription": "Für alles, was sich nicht auf ein einzelnes Projekt bezieht. Alle aus Ihrem Unternehmen mit Portalzugang können sie lesen.",
     "audienceGeneral": "Sichtbar für Ihr Team und alle aus Ihrem Unternehmen mit Portalzugang",
     "audienceGeneralMentioned": "Sichtbar für Ihr Team und alle aus Ihrem Unternehmen mit Portalzugang. {{names}} wird ebenfalls benachrichtigt.",
-    "audienceGeneralClientOnly": "Nur Kolleginnen und Kollegen aus Ihrem Unternehmen (Mitglieder und Administratoren) können dies sehen. Ihr Team nicht.",
+    "audienceGeneralClientOnly": "Nur Personen aus Ihrem Unternehmen mit Portalzugang können dies sehen. Ihr Team nicht.",
     "sentGeneralClientOnly": "Nachricht gesendet. Nur Kolleginnen und Kollegen aus Ihrem Unternehmen können sie sehen."
   },
   "locked": {

@@ -103,6 +103,7 @@
     "notifyPlaceholderGeneral": "Everyone with portal access",
     "startedGeneral": "Discussion started. Everyone with portal access at this client is notified.",
     "targetPlaceholder": "Choose General conversation or a project…",
+    "recipientsLoadFailed": "Could not load the people who can be notified. Try again before you send, so only the people you chose are notified.",
     "targetsLoadFailed": "Could not load available clients and projects.",
     "where": "Project"
   },
