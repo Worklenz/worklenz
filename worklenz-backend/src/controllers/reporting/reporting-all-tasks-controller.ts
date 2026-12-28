@@ -431,7 +431,7 @@ export default class ReportingAllTasksController extends ReportingControllerBase
         (SELECT COUNT(*) FROM task_comments WHERE task_id = t.id) AS comments_count,
         
         -- Attachments count
-        (SELECT COUNT(*) FROM task_attachments WHERE task_id = t.id) AS attachments_count,
+        (SELECT COUNT(*) FROM task_attachments WHERE task_id = t.id AND status = 'active') AS attachments_count,
         
         -- Phase info
         (SELECT phase_id FROM task_phase WHERE task_id = t.id LIMIT 1) AS phase_id,
