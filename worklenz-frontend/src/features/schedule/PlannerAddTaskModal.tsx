@@ -37,6 +37,7 @@ import { ITaskAssigneesUpdateResponse } from '@/types/tasks/task-assignee-update
 import { IProjectTask } from '@/types/project/projectTasksViewModel.types';
 import { ITeamMemberViewModel } from '@/types/teamMembers/teamMembersGetResponse.types';
 import { getUserSession } from '@/utils/session-helper';
+import { decodeHtmlEntities } from '@/utils/html-entities';
 
 interface PlannerAddTaskModalProps {
   open: boolean;
@@ -199,7 +200,7 @@ const PlannerAddTaskModal = ({ open, defaultDate, defaultMemberId, onClose }: Pl
 
   const pickUnassignedTask = (task: ITask) => {
     setSelectedUnassignedTask(task);
-    setTaskSearch(task.name || task.task_key || '');
+    setTaskSearch(decodeHtmlEntities(task.name || task.task_key || ''));
 
     const estHours = (task.total_hours || 0) + (task.total_minutes || 0) / 60;
     form.setFieldsValue({
@@ -216,13 +217,6 @@ const PlannerAddTaskModal = ({ open, defaultDate, defaultMemberId, onClose }: Pl
     setSelectedAssignees(prev =>
       isSelected ? prev.filter(id => id !== memberId) : [...prev, memberId]
     );
-
-    if (isSelected) {
-      setAssigneeSearch('');
-    } else {
-      const selectedMember = memberList.find(member => member.id === memberId);
-      setAssigneeSearch(selectedMember?.name || '');
-    }
   };
 
 
@@ -619,53 +613,53 @@ const PlannerAddTaskModal = ({ open, defaultDate, defaultMemberId, onClose }: Pl
                   )}
                 </div>
               )}
-             
-{visibleMembers.map((member: ITeamMemberViewModel) => {
-  const active = selectedAssignees.includes(member.id || '');
-  const color = member.color_code || token.colorPrimary;
 
-  return (
-    <Tooltip
-      key={member.id}
-      title={member.email ? `${member.name} (${member.email})` : member.name}
-    >
-      <div
-        onClick={() => toggleAssignee(member.id || '')}
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 6,
-          padding: '3px 10px 3px 3px',
-          borderRadius: 20,
-          border: `1.5px solid ${active ? color : token.colorBorderSecondary}`,
-          background: active ? `${color}26` : 'transparent',
-          boxShadow: active ? `0 0 0 1px ${color}` : 'none',
-          cursor: 'pointer',
-        }}
-      >
-        <Avatar
-          size={22}
-          src={member.avatar_url || undefined}
-          style={{ backgroundColor: color, fontSize: 10 }}
-        >
-          {member.name?.charAt(0)?.toUpperCase()}
-        </Avatar>
+              {visibleMembers.map((member: ITeamMemberViewModel) => {
+                const active = selectedAssignees.includes(member.id || '');
+                const color = member.color_code || token.colorPrimary;
 
-        <span
-          style={{
-            fontSize: 12,
-            fontWeight: active ? 700 : 400,
-            color: active ? color : undefined,
-          }}
-        >
-          {member.name}
-        </span>
+                return (
+                  <Tooltip
+                    key={member.id}
+                    title={member.email ? `${member.name} (${member.email})` : member.name}
+                  >
+                    <div
+                      onClick={() => toggleAssignee(member.id || '')}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 6,
+                        padding: '3px 10px 3px 3px',
+                        borderRadius: 20,
+                        border: `1.5px solid ${active ? color : token.colorBorderSecondary}`,
+                        background: active ? `${color}26` : 'transparent',
+                        boxShadow: active ? `0 0 0 1px ${color}` : 'none',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <Avatar
+                        size={22}
+                        src={member.avatar_url || undefined}
+                        style={{ backgroundColor: color, fontSize: 10 }}
+                      >
+                        {member.name?.charAt(0)?.toUpperCase()}
+                      </Avatar>
 
-        {active && <CheckOutlined style={{ fontSize: 11, color }} />}
-      </div>
-    </Tooltip>
-  );
-})}
+                      <span
+                        style={{
+                          fontSize: 12,
+                          fontWeight: active ? 700 : 400,
+                          color: active ? color : undefined,
+                        }}
+                      >
+                        {member.name}
+                      </span>
+
+                      {active && <CheckOutlined style={{ fontSize: 11, color }} />}
+                    </div>
+                  </Tooltip>
+                );
+              })}
             </div>
           </Form.Item>
         </Form>
