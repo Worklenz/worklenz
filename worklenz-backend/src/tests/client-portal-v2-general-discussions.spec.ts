@@ -31,6 +31,8 @@ jest.mock("../shared/storage", () => ({
   createPresignedUrlWithClient: jest.fn(),
 }));
 
+import { presignRateLimiter } from "../middlewares/project-files-presign-rate-limiter";
+import portalAdminRouter from "../routes/apis/client-portal-v2-admin-router";
 import db from "../config/db";
 import PortalProjectsController from "../controllers/client-portal/v2/portal-projects-controller";
 import { isPortalNonAdminAllowed } from "../routes/apis/clients-api-router";
@@ -160,6 +162,13 @@ describe("non-admin /portal route allow list", () => {
   ])("keeps %s %s Owner/Admin only", (method, path) => {
     expect(isPortalNonAdminAllowed(method, path)).toBe(false);
   });
+});
+
+it("limits how often one person can ask for upload links, as on the project files page", () => {
+  for (const path of ["/projects/:projectId/files/presign", "/files/:fileId/versions/presign"]) {
+    const route = (portalAdminRouter as any).stack.find((layer: any) => layer.route?.path === path)?.route;
+    expect(route.stack[0].handle).toBe(presignRateLimiter);
+  }
 });
 
 describe("resolveDiscussionScope and buildThreadAccessSql", () => {
