@@ -75,6 +75,10 @@ exports.up = (pgm) => {
         FOR EACH ROW
     EXECUTE FUNCTION users_email_verification_guard();
 
+    -- Keep the previous definitions so down() can restore them.
+    ALTER FUNCTION claim_signup_invitation(uuid, uuid, uuid) RENAME TO claim_signup_invitation_pre_verification;
+    ALTER FUNCTION claim_pending_invitations_by_email(uuid, text) RENAME TO claim_pending_invitations_pre_verification;
+
     -- Links a new user to the team member row they were invited as (see 1796530000000).
     CREATE OR REPLACE FUNCTION claim_signup_invitation(_user_id uuid, _team_id uuid, _team_member_id uuid)
         RETURNS boolean
@@ -150,10 +154,13 @@ exports.up = (pgm) => {
 
 /** @param {import('node-pg-migrate').MigrationBuilder} pgm */
 exports.down = (pgm) => {
-  // Only the guard is removed. The column stays because claim_signup_invitation and
-  // claim_pending_invitations_by_email read it; dropping it would break them.
+  // The column stays, so rolling back does not forget which addresses were verified.
   pgm.sql(`
     DROP TRIGGER IF EXISTS users_email_verification_guard ON users;
     DROP FUNCTION IF EXISTS users_email_verification_guard();
+    DROP FUNCTION claim_pending_invitations_by_email(uuid, text);
+    DROP FUNCTION claim_signup_invitation(uuid, uuid, uuid);
+    ALTER FUNCTION claim_pending_invitations_pre_verification(uuid, text) RENAME TO claim_pending_invitations_by_email;
+    ALTER FUNCTION claim_signup_invitation_pre_verification(uuid, uuid, uuid) RENAME TO claim_signup_invitation;
   `);
 };

@@ -7,6 +7,8 @@ import {
 } from '@/types/auth/login.types';
 import { AUTH_API_BASE_URL } from '@/shared/constants';
 
+export type EmailVerificationCode = 'VERIFIED' | 'INVALID' | 'SIGN_IN_REQUIRED' | 'WRONG_ACCOUNT';
+
 const rootUrl = `${AUTH_API_BASE_URL}`;
 
 export const authApiService = {
@@ -40,6 +42,16 @@ export const authApiService = {
 
   async resendVerificationEmail(): Promise<IServerResponse<null>> {
     const response = await apiClient.post<IServerResponse<null>>(`${rootUrl}/resend-verification`, {});
+    return response.data;
+  },
+
+  /** Silent: the page shows the outcome itself. */
+  async verifyEmail(token: string): Promise<IServerResponse<{ code: EmailVerificationCode }>> {
+    const response = await apiClient.post<IServerResponse<{ code: EmailVerificationCode }>>(
+      `${rootUrl}/verify-email`,
+      { token },
+      { headers: { 'X-Silent-Request': '1' } }
+    );
     return response.data;
   },
 

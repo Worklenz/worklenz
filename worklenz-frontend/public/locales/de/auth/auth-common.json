@@ -12,5 +12,12 @@
   "emailVerifiedSubtitle": "Danke, Ihre E-Mail-Adresse ist jetzt verifiziert.",
   "emailVerifyInvalidTitle": "Dieser Link ist ungültig oder abgelaufen",
   "emailVerifyInvalidSubtitle": "Melden Sie sich an und fordern Sie eine neue Bestätigungs-E-Mail an.",
-  "continue": "Weiter"
+  "continue": "Weiter",
+  "emailVerifySignInTitle": "Melden Sie sich an, um Ihre E-Mail zu bestätigen",
+  "emailVerifySignInSubtitle": "Wir bestätigen Ihre Adresse direkt nach der Anmeldung. Wenn Sie kein Worklenz-Konto erstellt haben, können Sie diese Seite schließen.",
+  "emailVerifySignIn": "Anmelden",
+  "emailVerifyWrongAccountTitle": "Sie sind mit einem anderen Konto angemeldet",
+  "emailVerifyWrongAccountSubtitle": "Melden Sie sich mit dem Konto an, für das diese E-Mail gesendet wurde, und öffnen Sie den Link erneut.",
+  "emailVerifyFailedTitle": "Wir konnten Ihre E-Mail nicht bestätigen",
+  "emailVerifyFailedSubtitle": "Bitte öffnen Sie den Link in ein paar Minuten erneut."
 }

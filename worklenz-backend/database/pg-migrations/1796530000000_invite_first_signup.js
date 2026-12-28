@@ -240,18 +240,8 @@ BEGIN
     _team_id = (_workspace ->> 'team_id')::UUID;
     _trial_id = (_workspace ->> 'trial_id')::UUID;
 
-    IF _invited_team IS NOT NULL THEN
-        UPDATE users
-        SET active_team = _invited_team, setup_completed = TRUE, signed_up_via_invitation = TRUE
-        WHERE id = _user_id;
-    END IF;
-
-    IF _invited_member IS NOT NULL THEN
-        UPDATE team_members SET user_id = _user_id WHERE id = _invited_member;
-        DELETE
-        FROM email_invitations
-        WHERE LOWER(email) = _trimmed_email
-          AND team_member_id = _invited_member;
+    IF _invited_team IS NOT NULL AND _invited_member IS NOT NULL THEN
+        PERFORM claim_signup_invitation(_user_id, _invited_team, _invited_member);
     END IF;
 
     RETURN JSON_BUILD_OBJECT('id', _user_id, 'name', _trimmed_name, 'email', _trimmed_email,
@@ -394,8 +384,10 @@ BEGIN
         SET active_team = COALESCE(
                 (SELECT id FROM teams WHERE user_id = users.id ORDER BY created_at LIMIT 1),
                 (SELECT active_team FROM users u2 WHERE u2.id = users.id
-                    AND EXISTS(SELECT 1 FROM team_members tm WHERE tm.team_id = u2.active_team AND tm.user_id = u2.id)),
-                (SELECT tm.team_id FROM team_members tm WHERE tm.user_id = users.id ORDER BY tm.created_at LIMIT 1))
+                    AND EXISTS(SELECT 1 FROM team_members tm WHERE tm.team_id = u2.active_team AND tm.user_id = u2.id
+                                 AND tm.active IS TRUE)),
+                (SELECT tm.team_id FROM team_members tm WHERE tm.user_id = users.id AND tm.active IS TRUE
+                 ORDER BY tm.created_at LIMIT 1))
         WHERE id = _user_id;
     END IF;
 END;

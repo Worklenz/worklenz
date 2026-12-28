@@ -142,7 +142,7 @@ export default class AdminCenterDomainsController extends WorklenzControllerBase
          SET last_checked_at = CURRENT_TIMESTAMP,
              status = CASE WHEN check_expires_at < CURRENT_TIMESTAMP THEN 'FAILED' ELSE status END,
              updated_at = CURRENT_TIMESTAMP
-         WHERE id = $1;`,
+         WHERE id = $1 AND status <> 'VERIFIED';`,
         [id],
       );
       return refuse(res, "DNS_RECORD_NOT_FOUND", "We could not find the DNS record yet. DNS changes can take up to 48 hours.");

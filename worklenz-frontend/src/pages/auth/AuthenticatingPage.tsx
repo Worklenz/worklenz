@@ -13,7 +13,7 @@ import { claimJoinedSignup } from '@/utils/joinedSignup';
 import logger from '@/utils/errorLogger';
 import { WORKLENZ_REDIRECT_PROJ_KEY } from '@/shared/constants';
 import { invitationRedirectService } from '@/services/invitation-redirect.service';
-import { postLoginRedirectService } from '@/services/post-login-redirect.service';
+import { EMAIL_VERIFIED_PATH, postLoginRedirectService } from '@/services/post-login-redirect.service';
 import { WorklenzLogoLoader } from '@/components/worklenz-loader/worklenz-loader';
 import { getDefaultAuthenticatedPath } from '@/utils/guest-session';
 import { ILocalSession } from '@/types/auth/local-session.types';
@@ -77,7 +77,8 @@ const AuthenticatingPage: React.FC = () => {
         }
 
         if (!session.user.setup_completed) {
-          return navigate('/worklenz/setup');
+          // Confirming the email comes first: setup offers to join a workspace only once it is done.
+          return navigate(postLoginRedirectService.consumeIf(EMAIL_VERIFIED_PATH) ?? '/worklenz/setup');
         }
 
         // Redirect based on setup status

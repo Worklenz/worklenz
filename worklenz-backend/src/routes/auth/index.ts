@@ -56,7 +56,7 @@ authRouter.post("/login", passport.authenticate("local-login", options("login"))
 authRouter.post("/signup", signUpValidator, noLinksInNameValidator("name", "team_name"), passwordValidator, passport.authenticate("local-signup", options("signup")));
 authRouter.post("/signup/check", signUpValidator, noLinksInNameValidator("name", "team_name"), passwordValidator, safeControllerFunction(AuthController.status_check));
 authRouter.get("/verify", AuthController.verify);
-authRouter.get("/verify-email", verifyEmailLimiter, safeControllerFunction(AuthController.verifyEmail));
+authRouter.post("/verify-email", verifyEmailLimiter, safeControllerFunction(AuthController.verifyEmail));
 authRouter.post("/resend-verification", resendVerificationLimiter, safeControllerFunction(AuthController.resendVerificationEmail));
 authRouter.post("/check-password", safeControllerFunction(AuthController.checkPasswordStrength));
 

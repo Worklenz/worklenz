@@ -7,6 +7,7 @@ import HandleExceptions from "../decorators/handle-exceptions";
 import { ServerResponse } from "../models/server-response";
 import { NotificationsService } from "../services/notifications/notifications.service";
 import { sendEmail } from "../shared/email";
+import { escapeEmailHtml, toEmailHtml } from "../shared/email-text";
 import { getFrontendBaseUrl } from "../shared/email-verification";
 import { log_error, sanitizePlainText } from "../shared/utils";
 import TeamMembersController from "./team-members-controller";
@@ -211,7 +212,7 @@ export default class OrganizationJoinController extends WorklenzControllerBase {
         subject: "Someone asked to join your Worklenz workspace",
         html: `<div style="font-family:Arial,Helvetica,sans-serif;max-width:480px;margin:0 auto;color:#1f1f1f">
           <h2 style="margin:0 0 16px">New join request</h2>
-          <p><b>${name}</b> (${email}) asked to join your workspace.</p>
+          <p><b>${toEmailHtml(requesterName)}</b> (${escapeEmailHtml(requesterEmail)}) asked to join your workspace.</p>
           <p>Review the request in Admin center &rarr; Domains.</p>
           <p><a href="${getFrontendBaseUrl()}/worklenz/admin-center/domains">Open Admin center</a></p>
         </div>`,
@@ -228,7 +229,7 @@ export default class OrganizationJoinController extends WorklenzControllerBase {
         subject: "Your request to join a Worklenz workspace was declined",
         html: `<div style="font-family:Arial,Helvetica,sans-serif;max-width:480px;margin:0 auto;color:#1f1f1f">
           <h2 style="margin:0 0 16px">Request declined</h2>
-          <p>An admin of <b>${sanitizePlainText(organizationName || "")}</b> declined your request to join.</p>
+          <p>An admin of <b>${toEmailHtml(organizationName)}</b> declined your request to join.</p>
           <p>You can still create your own workspace, or ask a colleague there to invite you.</p>
           <p><a href="${getFrontendBaseUrl()}/worklenz/setup">Open Worklenz</a></p>
         </div>`,
@@ -251,6 +252,7 @@ export default class OrganizationJoinController extends WorklenzControllerBase {
                   JOIN users u ON u.id = jr.user_id
          WHERE o.user_id = $1
            AND jr.status = $2
+           AND u.is_deleted IS NOT TRUE
          ORDER BY jr.created_at DESC
          LIMIT 200;`,
       [req.user?.owner_id, status],
@@ -294,7 +296,7 @@ export default class OrganizationJoinController extends WorklenzControllerBase {
        FROM organization_join_requests jr
                 JOIN organizations o ON o.id = jr.organization_id
                 JOIN users u ON u.id = jr.user_id
-       WHERE jr.id = $1 AND o.user_id = $2 AND jr.status = 'PENDING'
+       WHERE jr.id = $1 AND o.user_id = $2 AND jr.status = 'PENDING' AND u.is_deleted IS NOT TRUE
        FOR UPDATE OF jr;`,
       [req.params.id, req.user?.owner_id],
     );
@@ -306,7 +308,7 @@ export default class OrganizationJoinController extends WorklenzControllerBase {
       `SELECT 1
        FROM organization_domains d
        WHERE d.organization_id = $1
-         AND d.domain = LOWER(SPLIT_PART($2, '@', 2))
+         AND d.domain = LOWER(SUBSTRING(TRIM($2) FROM '@([^@]+)$'))
          AND d.status = 'VERIFIED'
          AND d.join_policy <> 'OFF';`,
       [request.organization_id, request.email],

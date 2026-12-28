@@ -58,6 +58,7 @@ describe("OrganizationJoinController.approve", () => {
     expect(res.body.done).toBe(true);
     const update = query.mock.calls[3];
     expect(query.mock.calls[0][0]).toContain("FOR UPDATE OF jr");
+    expect(query.mock.calls[0][0]).toContain("u.is_deleted IS NOT TRUE");
     expect(update[0]).toContain("SET status = 'APPROVED'");
     expect(update[1]).toEqual(["req-1", "admin-1", "team-1"]);
   });

@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from "crypto";
 import db from "../config/db";
 import { sendEmailEnhanced } from "./email";
 import { getJwtSecret } from "./jwt-secret";
-import { log_error, sanitizePlainText } from "./utils";
+import { toEmailHtml } from "./email-text";
 
 /** How long a verification link stays valid. */
 export const EMAIL_VERIFICATION_TTL_MS = 48 * 60 * 60 * 1000;
@@ -51,15 +51,28 @@ export function getFrontendBaseUrl(): string {
   return (raw.startsWith("http") ? raw : `https://${raw}`).replace(/\/+$/, "");
 }
 
-/** Absolute link the recipient clicks; handled by GET /secure/verify-email. */
+/** Absolute link the recipient clicks: a page that confirms with POST /secure/verify-email. */
 export function buildEmailVerificationUrl(token: string): string {
-  return `${getFrontendBaseUrl()}/secure/verify-email?token=${encodeURIComponent(token)}`;
+  return `${getFrontendBaseUrl()}/auth/email-verified?token=${encodeURIComponent(token)}`;
 }
 
-/** Marks the address verified when the token is valid and still matches the account's email. */
-export async function confirmEmailVerification(token: unknown): Promise<boolean> {
+export type EmailVerificationResult = "VERIFIED" | "INVALID" | "SIGN_IN_REQUIRED" | "WRONG_ACCOUNT";
+
+/**
+ * Marks the address verified when the token is valid and still matches the account's email.
+ *
+ * The link proves access to the inbox, being signed in proves access to the account, and both are
+ * needed. Otherwise the owner of an address (or their mail scanner) opening the link would verify an
+ * account that somebody else registered with it.
+ */
+export async function confirmEmailVerification(
+  token: unknown,
+  signedInUserId: string | undefined,
+): Promise<EmailVerificationResult> {
   const claim = readEmailVerificationToken(token);
-  if (!claim) return false;
+  if (!claim) return "INVALID";
+  if (!signedInUserId) return "SIGN_IN_REQUIRED";
+  if (claim.userId !== signedInUserId) return "WRONG_ACCOUNT";
 
   const result = await db.query(
     `UPDATE users
@@ -70,14 +83,14 @@ export async function confirmEmailVerification(token: unknown): Promise<boolean>
      RETURNING id;`,
     [claim.userId, claim.email],
   );
-  return Boolean(result.rowCount);
+  return result.rowCount ? "VERIFIED" : "INVALID";
 }
 
 /** Sends the verification email. Never throws: a mail failure must not break signup. */
 export async function sendEmailVerification(userId: string, email: string, name: string): Promise<boolean> {
   try {
     const url = buildEmailVerificationUrl(createEmailVerificationToken(userId, email));
-    const safeName = sanitizePlainText(name || "");
+    const safeName = toEmailHtml(name);
     const html = `
       <div style="font-family:Arial,Helvetica,sans-serif;max-width:480px;margin:0 auto;color:#1f1f1f">
         <h2 style="margin:0 0 16px">Confirm your email address</h2>

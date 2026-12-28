@@ -127,10 +127,11 @@ async function handleAppleMobileAuth(req: Request, done: any) {
       return done(null, false, { message: "Apple ID (sub) not found in token" });
     }
 
-    // Check for existing local account (password-based)
+    // Check for existing local account (password-based). One that never proved its address goes on:
+    // Apple just proved who owns it, and linking clears the unproven password.
     if (email) {
       const localAccountResult = await db.query(
-        "SELECT 1 FROM users WHERE LOWER(email) = $1 AND password IS NOT NULL AND is_deleted IS FALSE AND NOT EXISTS (SELECT 1 FROM users WHERE apple_id = $2 AND is_deleted IS FALSE);",
+        "SELECT 1 FROM users WHERE LOWER(email) = $1 AND password IS NOT NULL AND is_deleted IS FALSE AND NOT (email_verification_required AND email_verified_at IS NULL) AND NOT EXISTS (SELECT 1 FROM users WHERE apple_id = $2 AND is_deleted IS FALSE);",
         [email, appleId]
       );
 
@@ -189,7 +190,8 @@ async function handleAppleMobileAuth(req: Request, done: any) {
       // Update email if provided and different (first sign-in scenario)
       if (email && user.email !== email && emailVerified) {
         const updateResult = await db.query(
-          `UPDATE users SET email = $1 WHERE id = $2
+          // Apple verified the new address; without this the database treats it as unproven.
+          `UPDATE users SET email = $1, email_verified_at = CURRENT_TIMESTAMP WHERE id = $2
            AND NOT EXISTS (SELECT 1 FROM users WHERE LOWER(email) = $1 AND id <> $2 AND is_deleted IS FALSE)
            RETURNING id;`,
           [email, user.id]

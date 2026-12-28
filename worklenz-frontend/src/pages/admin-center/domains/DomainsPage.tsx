@@ -137,7 +137,8 @@ export const DomainsPage: React.FC = () => {
     id: string | null,
     action: () => Promise<IActionResult>,
     successText: string,
-    onSuccess: () => Promise<void> | void
+    onSuccess: () => Promise<void> | void,
+    onRefused?: () => Promise<void> | void
   ): Promise<boolean> => {
     setBusyId(id);
     try {
@@ -148,6 +149,7 @@ export const DomainsPage: React.FC = () => {
         return true;
       }
       void message.error(getRefusalText(res));
+      await onRefused?.();
     } catch (error) {
       logger.error('Domain action failed', error);
       void message.error(genericError);
@@ -292,6 +294,8 @@ export const DomainsPage: React.FC = () => {
                   record.id,
                   () => domainsApiService.verifyDomain(record.id),
                   t('domainVerified', { defaultValue: 'Domain verified.' }),
+                  loadDomains,
+                  // A refused attempt can still change the status, e.g. an expired claim fails.
                   loadDomains
                 )
               }

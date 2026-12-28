@@ -38,9 +38,9 @@ describe("email verification token", () => {
     expect(readEmailVerificationToken(value, now)).toBeNull();
   });
 
-  it("builds an absolute link to the verify endpoint", () => {
+  it("builds an absolute link to the confirmation page", () => {
     process.env.FRONTEND_URL = "app.example.com/";
-    expect(buildEmailVerificationUrl("a.b")).toBe("https://app.example.com/secure/verify-email?token=a.b");
+    expect(buildEmailVerificationUrl("a.b")).toBe("https://app.example.com/auth/email-verified?token=a.b");
   });
 });
 

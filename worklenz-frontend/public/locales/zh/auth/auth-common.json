@@ -12,5 +12,12 @@
   "emailVerifiedSubtitle": "谢谢，您的电子邮件地址已通过验证。",
   "emailVerifyInvalidTitle": "此链接无效或已过期",
   "emailVerifyInvalidSubtitle": "请登录并重新申请验证邮件。",
-  "continue": "继续"
+  "continue": "继续",
+  "emailVerifySignInTitle": "登录以确认您的邮箱",
+  "emailVerifySignInSubtitle": "您登录后，我们会立即确认您的邮箱地址。如果您没有创建 Worklenz 账户，可以关闭此页面。",
+  "emailVerifySignIn": "登录",
+  "emailVerifyWrongAccountTitle": "您登录的是另一个账户",
+  "emailVerifyWrongAccountSubtitle": "请登录此邮件对应的账户，然后重新打开链接。",
+  "emailVerifyFailedTitle": "无法确认您的邮箱",
+  "emailVerifyFailedSubtitle": "请几分钟后重新打开链接。"
 }

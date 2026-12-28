@@ -77,8 +77,8 @@ export default class TeamsController extends WorklenzControllerBase {
              AND team_members.active IS TRUE
          ))
       -- Hide an unused personal team (a "shadow" workspace) once the user belongs to someone
-      -- else's team: the only team they own, not active, no projects, nobody else in it, and no
-      -- pending invitations. A team an owner adds next to their own is never hidden, however empty.
+      -- else's team: the only team they own, not active, no projects, nobody else in it, no
+      -- pending invitations and no claimed domain. A team an owner adds next to their own is never hidden, however empty.
       -- Read-side only; nothing is deleted. Applies with invite-first signup only.
       AND NOT (
         $3::BOOLEAN
@@ -91,6 +91,9 @@ export default class TeamsController extends WorklenzControllerBase {
         )
         AND NOT EXISTS (
           SELECT 1 FROM teams owned WHERE owned.user_id = $1 AND owned.id <> teams.id
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM organization_domains d WHERE d.organization_id = teams.organization_id
         )
         AND EXISTS (
           SELECT 1 FROM team_members other

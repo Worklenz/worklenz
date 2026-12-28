@@ -12,5 +12,12 @@
   "emailVerifiedSubtitle": "Dziękujemy, Twój adres e-mail został zweryfikowany.",
   "emailVerifyInvalidTitle": "Ten link jest nieprawidłowy lub wygasł",
   "emailVerifyInvalidSubtitle": "Zaloguj się i poproś o nowy e-mail weryfikacyjny.",
-  "continue": "Kontynuuj"
+  "continue": "Kontynuuj",
+  "emailVerifySignInTitle": "Zaloguj się, aby potwierdzić e-mail",
+  "emailVerifySignInSubtitle": "Potwierdzimy Twój adres zaraz po zalogowaniu. Jeśli konto Worklenz nie zostało utworzone przez Ciebie, możesz zamknąć tę stronę.",
+  "emailVerifySignIn": "Zaloguj się",
+  "emailVerifyWrongAccountTitle": "Zalogowano na inne konto",
+  "emailVerifyWrongAccountSubtitle": "Zaloguj się na konto, dla którego wysłano tę wiadomość, a następnie ponownie otwórz link.",
+  "emailVerifyFailedTitle": "Nie udało się potwierdzić adresu e-mail",
+  "emailVerifyFailedSubtitle": "Otwórz link ponownie za kilka minut."
 }

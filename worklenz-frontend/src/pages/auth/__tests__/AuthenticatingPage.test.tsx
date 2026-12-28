@@ -165,6 +165,26 @@ describe('AuthenticatingPage', () => {
     expect(mockNavigate).toHaveBeenCalledWith('/worklenz/setup');
   });
 
+  it('finishes confirming an email before setup', async () => {
+    const path = '/auth/email-verified?token=t';
+    sessionStorage.setItem(
+      'worklenz_post_login_redirect',
+      JSON.stringify({ path, storedAt: Date.now() })
+    );
+    Object.assign(window.location, { origin: 'http://localhost' });
+    mockDispatch.mockReturnValue({
+      unwrap: vi
+        .fn()
+        .mockResolvedValue({ authenticated: true, user: { id: '1', setup_completed: false } }),
+    });
+
+    renderWithProviders(<AuthenticatingPage />);
+    await vi.runAllTimersAsync();
+
+    expect(mockNavigate).toHaveBeenCalledWith(path);
+    expect(mockNavigate).not.toHaveBeenCalledWith('/worklenz/setup');
+  });
+
   it('redirects to home after successful authentication', async () => {
     const mockUser = {
       id: '1',

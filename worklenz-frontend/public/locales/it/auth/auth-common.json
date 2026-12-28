@@ -12,5 +12,12 @@
   "emailVerifiedSubtitle": "Grazie, il tuo indirizzo email è ora verificato.",
   "emailVerifyInvalidTitle": "Questo link non è valido o è scaduto",
   "emailVerifyInvalidSubtitle": "Accedi e richiedi una nuova email di verifica.",
-  "continue": "Continua"
+  "continue": "Continua",
+  "emailVerifySignInTitle": "Accedi per confermare la tua email",
+  "emailVerifySignInSubtitle": "Confermeremo il tuo indirizzo subito dopo l’accesso. Se non hai creato un account Worklenz, puoi chiudere questa pagina.",
+  "emailVerifySignIn": "Accedi",
+  "emailVerifyWrongAccountTitle": "Hai effettuato l’accesso con un altro account",
+  "emailVerifyWrongAccountSubtitle": "Accedi all’account per cui è stata inviata questa email, poi apri di nuovo il link.",
+  "emailVerifyFailedTitle": "Non siamo riusciti a confermare la tua email",
+  "emailVerifyFailedSubtitle": "Apri di nuovo il link tra qualche minuto."
 }

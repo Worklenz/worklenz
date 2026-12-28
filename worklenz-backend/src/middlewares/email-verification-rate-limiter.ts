@@ -1,6 +1,6 @@
 import rateLimit from "express-rate-limit";
 
-/** GET /secure/verify-email: stops token guessing. 20 attempts per 15 minutes per IP. */
+/** POST /secure/verify-email: stops token guessing. 20 attempts per 15 minutes per IP. */
 export const verifyEmailLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 20,

@@ -1,5 +1,5 @@
-import { confirmEmailVerification, getFrontendBaseUrl, sendEmailVerification } from "../shared/email-verification";
-import { linkOAuthProvider } from "../shared/link-oauth-provider";
+import { confirmEmailVerification, sendEmailVerification } from "../shared/email-verification";
+import { disconnectUserEverywhere, linkOAuthProvider } from "../shared/link-oauth-provider";
 import { isEmailVerificationEnabled, withRegistrationContext } from "../shared/registration-context";
 import { reevaluateDowngradeAfterInvitedSignup } from "../services/plan-downgrade-service";
 import bcrypt from "bcrypt";
@@ -169,10 +169,10 @@ export default class AuthController extends WorklenzControllerBase {
     }
   }
 
-  /** Target of the link in the verification email. Redirects to the app with the outcome. */
+  /** Called by the page the verification email links to. */
   public static async verifyEmail(req: IWorkLenzRequest, res: IWorkLenzResponse) {
-    const verified = await confirmEmailVerification(req.query.token);
-    return res.redirect(`${getFrontendBaseUrl()}/auth/email-verified?status=${verified ? "success" : "invalid"}`);
+    const code = await confirmEmailVerification(req.body?.token, req.user?.id);
+    return res.status(200).send(new ServerResponse(code === "VERIFIED", { code }));
   }
 
   /** Sends a fresh verification email to the signed-in user. */
@@ -359,6 +359,8 @@ export default class AuthController extends WorklenzControllerBase {
          OR sess::jsonb #>> '{passport,user}' = $1`,
         [userId]
       );
+      // Open sockets were authenticated when they connected and would outlive those sessions.
+      await disconnectUserEverywhere(userId);
     } catch (error) {
       // Non-fatal: log but don't block the successful reset response
       log_error("Failed to invalidate sessions after password reset", error);
@@ -593,7 +595,8 @@ export default class AuthController extends WorklenzControllerBase {
         return res.status(400).send(new ServerResponse(false, null, "Token expired"));
       }
 
-      if (!profile.email_verified) {
+      // tokeninfo answers with the string "true" or "false".
+      if (String(profile.email_verified) !== "true") {
         return res.status(400).send(new ServerResponse(false, null, "Email not verified"));
       }
 

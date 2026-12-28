@@ -43,6 +43,8 @@ exports.up = (pgm) => {
         LANGUAGE plpgsql
     AS
     $$
+    DECLARE
+        _revoke_access BOOLEAN := FALSE;
     BEGIN
         IF TG_OP = 'INSERT' THEN
             IF NEW.email_verified_at IS NULL AND (NEW.google_id IS NOT NULL OR NEW.apple_id IS NOT NULL) THEN
@@ -65,6 +67,19 @@ exports.up = (pgm) => {
             AND OLD.email_verification_required THEN
             NEW.email_verified_at := CURRENT_TIMESTAMP;
             NEW.password := NULL;
+            _revoke_access := TRUE;
+        END IF;
+
+        -- The owner of the address took over such an account through "forgot password".
+        IF OLD.email_verification_required AND OLD.email_verified_at IS NULL AND NEW.email_verified_at IS NOT NULL
+            AND NEW.password IS DISTINCT FROM OLD.password THEN
+            _revoke_access := TRUE;
+        END IF;
+
+        -- Everything the previous password holder opened has to end with it, connected apps included.
+        IF _revoke_access THEN
+            UPDATE mcp_connections SET revoked_at = CURRENT_TIMESTAMP WHERE user_id = NEW.id AND revoked_at IS NULL;
+            DELETE FROM mcp_authorization_codes WHERE user_id = NEW.id;
             DELETE FROM pg_sessions
             WHERE sess::jsonb @> jsonb_build_object(
                     'passport', jsonb_build_object('user', jsonb_build_object('id', NEW.id::text)))
@@ -137,7 +152,8 @@ exports.up = (pgm) => {
         _domain TEXT;
         _result JSON;
     BEGIN
-        SELECT LOWER(SPLIT_PART(u.email, '@', 2))
+        -- The part after the last @: a quoted local part may contain others.
+        SELECT LOWER(SUBSTRING(TRIM(u.email) FROM '@([^@]+)$'))
         INTO _domain
         FROM users u
         WHERE u.id = _user_id

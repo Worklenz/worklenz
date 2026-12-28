@@ -12,5 +12,12 @@
   "emailVerifiedSubtitle": "Merci, votre adresse e-mail est maintenant vérifiée.",
   "emailVerifyInvalidTitle": "Ce lien est invalide ou a expiré",
   "emailVerifyInvalidSubtitle": "Connectez-vous et demandez un nouvel e-mail de vérification.",
-  "continue": "Continuer"
+  "continue": "Continuer",
+  "emailVerifySignInTitle": "Connectez-vous pour confirmer votre e-mail",
+  "emailVerifySignInSubtitle": "Nous confirmerons votre adresse dès votre connexion. Si vous n'avez pas créé de compte Worklenz, vous pouvez fermer cette page.",
+  "emailVerifySignIn": "Se connecter",
+  "emailVerifyWrongAccountTitle": "Vous êtes connecté à un autre compte",
+  "emailVerifyWrongAccountSubtitle": "Connectez-vous au compte pour lequel cet e-mail a été envoyé, puis ouvrez à nouveau le lien.",
+  "emailVerifyFailedTitle": "Nous n'avons pas pu confirmer votre e-mail",
+  "emailVerifyFailedSubtitle": "Veuillez rouvrir le lien dans quelques minutes."
 }

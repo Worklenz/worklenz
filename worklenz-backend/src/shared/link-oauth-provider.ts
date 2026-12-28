@@ -2,6 +2,13 @@ import db from "../config/db";
 import { log_error } from "./utils";
 import { disconnectUserSockets, USER_SESSIONS_REVOKED_CHANNEL } from "../pg_notify_listeners/db-user-sessions-revoked";
 
+/** Closes the user's open sockets on every server instance. Call it after deleting their sessions. */
+export async function disconnectUserEverywhere(userId: string): Promise<void> {
+  disconnectUserSockets(userId);
+  // Other server instances hold their own sockets.
+  await db.query("SELECT pg_notify($1, $2);", [USER_SESSIONS_REVOKED_CHANNEL, userId]);
+}
+
 /**
  * Links a Google or Apple id to an existing account.
  *
@@ -23,7 +30,5 @@ export async function linkOAuthProvider(userId: string, column: "google_id" | "a
     log_error(error);
   }
 
-  disconnectUserSockets(userId);
-  // Other server instances hold their own sockets.
-  await db.query("SELECT pg_notify($1, $2);", [USER_SESSIONS_REVOKED_CHANNEL, userId]);
+  await disconnectUserEverywhere(userId);
 }

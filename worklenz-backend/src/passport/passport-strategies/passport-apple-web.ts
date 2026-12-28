@@ -57,10 +57,11 @@ export async function handleAppleWebAuth(
       }
     }
 
-    // Check for existing local account (password-based)
+    // Check for existing local account (password-based). One that never proved its address goes on:
+    // Apple just proved who owns it, and linking clears the unproven password.
     if (email) {
       const localAccountResult = await db.query(
-        "SELECT 1 FROM users WHERE LOWER(email) = $1 AND password IS NOT NULL AND is_deleted IS FALSE AND NOT EXISTS (SELECT 1 FROM users WHERE apple_id = $2 AND is_deleted IS FALSE);",
+        "SELECT 1 FROM users WHERE LOWER(email) = $1 AND password IS NOT NULL AND is_deleted IS FALSE AND NOT (email_verification_required AND email_verified_at IS NULL) AND NOT EXISTS (SELECT 1 FROM users WHERE apple_id = $2 AND is_deleted IS FALSE);",
         [email, appleId],
       );
 

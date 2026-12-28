@@ -12,5 +12,12 @@
   "emailVerifiedSubtitle": "Thanks, your email address is now verified.",
   "emailVerifyInvalidTitle": "This link is invalid or has expired",
   "emailVerifyInvalidSubtitle": "Sign in and request a new verification email.",
-  "continue": "Continue"
+  "continue": "Continue",
+  "emailVerifySignInTitle": "Sign in to confirm your email",
+  "emailVerifySignInSubtitle": "We will confirm your address right after you sign in. If you did not create a Worklenz account, you can close this page.",
+  "emailVerifySignIn": "Sign in",
+  "emailVerifyWrongAccountTitle": "You are signed in to a different account",
+  "emailVerifyWrongAccountSubtitle": "Sign in to the account this email was sent for, then open the link again.",
+  "emailVerifyFailedTitle": "We could not confirm your email",
+  "emailVerifyFailedSubtitle": "Please open the link again in a few minutes."
 }
