@@ -93,6 +93,16 @@ const ApprovalBody: React.FC<{ approval: ClientApprovalDetailV2 }> = ({ approval
   const [nudge, setNudge] = useState(false);
   const [pending, setPending] = useState(false);
   const inFlight = useRef(false);
+  // Which draft a late answer may still touch: none after the dialog closed or the person signed out.
+  const shownKey = useRef('');
+  const draftKey = `${userId}:${approval.id}:${approval.revision}`;
+
+  useEffect(() => {
+    shownKey.current = draftKey;
+    return () => {
+      shownKey.current = '';
+    };
+  }, [draftKey]);
 
   useEffect(() => {
     inFlight.current = false;
@@ -126,7 +136,7 @@ const ApprovalBody: React.FC<{ approval: ClientApprovalDetailV2 }> = ({ approval
         comment: isRichTextEmpty(comment) ? '' : comment,
         confirmEmpty: outcome === 'changes_requested' && isRichTextEmpty(comment),
       }).unwrap();
-      clearApprovalDraft();
+      if (shownKey.current === draftKey) clearApprovalDraft();
       if (!result.recorded) {
         void message.info(t('approvals.alreadyRecorded', { defaultValue: 'A decision was already recorded for this approval.' }));
       } else if (outcome === 'approved') {
@@ -144,7 +154,7 @@ const ApprovalBody: React.FC<{ approval: ClientApprovalDetailV2 }> = ({ approval
       if (errorCode(error) === 'COMMENT_REQUIRED') setNudge(true);
       else if (errorCode(error) === 'STEP_UP_REQUIRED') {
         // Staff turned the code on after this page loaded. The dialog is already open: keep what was written.
-        if (userId && !isRichTextEmpty(comment)) {
+        if (userId && shownKey.current === draftKey && !isRichTextEmpty(comment)) {
           saveApprovalDraft({ userId, approvalId: approval.id, revision: approval.revision, comment });
         }
       } else void message.error(errorMessage(error) ?? t('approvals.decideFailed', { defaultValue: 'We could not record your decision. Please try again.' }));

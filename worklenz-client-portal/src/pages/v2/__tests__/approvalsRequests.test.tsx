@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderPortal } from '@/test/renderPortal';
 import { setScenario } from '@/test/fakeApi/scenario';
@@ -95,6 +95,27 @@ describe('Approval detail', () => {
     expect(readApprovalDraft({ ...context, userId: 'someone-else' })).toBe('');
     expect(readApprovalDraft({ ...context, revision: 2 })).toBe('');
     clearStepUpDrafts();
+    expect(readApprovalDraft(context)).toBe('');
+  });
+
+  it('does not keep a comment when the refusal arrives after the approval was closed', async () => {
+    const { store } = approval('ap123', { authMethod: 'link' });
+    await screen.findByRole('button', { name: /Approve$/ });
+    const context = { userId: store.getState().auth.user!.id, approvalId: 'ap123', revision: 1 };
+    saveApprovalDraft({ ...context, comment: '<p>Typed before</p>' });
+    cleanup();
+    approval('ap123', { authMethod: 'link' });
+    await screen.findByText('Typed before');
+    clearApprovalDraft();
+    setScenario({ emailCodeApprovalIds: ['ap123'] });
+
+    const refused = vi.fn();
+    window.addEventListener(STEP_UP_REQUIRED_EVENT, refused);
+    fireEvent.click(screen.getByRole('button', { name: /Approve$/ }));
+    cleanup();
+    await waitFor(() => expect(refused).toHaveBeenCalled());
+    window.removeEventListener(STEP_UP_REQUIRED_EVENT, refused);
+    await new Promise(resolve => setTimeout(resolve, 50));
     expect(readApprovalDraft(context)).toBe('');
   });
 
