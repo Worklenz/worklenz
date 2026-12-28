@@ -15,6 +15,7 @@ import {
   reactivateOrganization,
 } from "../../services/client-portal-v2/organization-lifecycle.service";
 import FileConstants from "../../shared/file-constants";
+import { buildClientInvitationEmail } from "../../shared/email-text";
 import { IEmailTemplateType } from "../../interfaces/email-template-type";
 import crypto from "crypto";
 
@@ -713,19 +714,20 @@ export default class ClientPortalClientsController extends ClientPortalControlle
       const portalLink = `${getClientPortalBaseUrl()}/invite?token=${inviteToken}`;
 
       // Replace template variables
-      const emailContent = template
-        .replace(/\[VAR_CLIENT_NAME\]/g, client.name || "Client")
-        .replace(/\[VAR_CLIENT_EMAIL\]/g, client.email || "")
-        .replace(/\[VAR_COMPANY_NAME\]/g, client.company_name || "N/A")
-        .replace(/\[VAR_CLIENT_PHONE\]/g, client.phone || "N/A")
-        .replace(/\[VAR_TEAM_NAME\]/g, teamName)
-        .replace(/\[VAR_PORTAL_LINK\]/g, portalLink);
+      const invitationEmail = buildClientInvitationEmail(template, {
+        clientName: client.name,
+        clientEmail: client.email,
+        companyName: client.company_name,
+        clientPhone: client.phone,
+        teamName,
+        portalLink,
+      });
 
       // Send the email
       await sendEmail({
         to: [client.email],
-        subject: `Welcome to your Client Portal - ${teamName}`,
-        html: emailContent,
+        subject: invitationEmail.subject,
+        html: invitationEmail.html,
       });
     } catch (error) {
       console.error("Error sending client invitation email:", error);

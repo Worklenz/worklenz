@@ -17,6 +17,7 @@
     "invitationLimit": "Dieser Arbeitsbereich hat das Sicherheitslimit für Einladungen erreicht. Bitte versuchen Sie es später erneut.",
     "invitationsPaused": "Einladungen sind vorübergehend pausiert. Bitte wenden Sie sich an Ihren Administrator.",
     "blockedTaskHost": "Diese Aufgabe enthält einen gesperrten Link. Bitte entfernen Sie ihn und versuchen Sie es erneut.",
-    "blockedSignupDomain": "Dieser E-Mail-Anbieter wird nicht unterstützt. Bitte verwenden Sie eine andere E-Mail-Adresse."
+    "blockedSignupDomain": "Dieser E-Mail-Anbieter wird nicht unterstützt. Bitte verwenden Sie eine andere E-Mail-Adresse.",
+    "linkInName": "Namen dürfen keine Weblinks enthalten. Bitte entfernen Sie den Link und versuchen Sie es erneut."
   }
 }
