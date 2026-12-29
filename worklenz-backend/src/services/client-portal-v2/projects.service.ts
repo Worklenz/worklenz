@@ -9,6 +9,7 @@ import { projectOpenForPortalSql } from "./scope";
 import { AuditActor } from "./audit.service";
 import { notifyClientUsers, notifyStaff } from "./notify.service";
 import {
+  assertOwnProject,
   disableProjectPortal,
   enableProjectPortal,
   ensureProjectSettings,
@@ -371,8 +372,8 @@ export async function getProjectOverview(
             ${WORKLENZ_PROGRESS_SQL} AS worklenz_progress
        FROM project_client_settings s
        JOIN projects p ON p.id = s.project_id
-      WHERE s.project_id = $1`,
-    [projectId]
+      WHERE s.project_id = $1 AND ($2::uuid[] IS NULL OR p.client_id = ANY($2::uuid[]))`,
+    [projectId, clientIds]
   );
   const row = result.rows[0];
   if (!row) throw notFound("Project");
@@ -446,10 +447,12 @@ export async function updateProjectOverview(input: {
 
 async function saveProjectOverview(
   tx: Queryable,
-  { teamId, projectId, patch }: { teamId: string; projectId: string; patch: UpdateOverviewInput }
+  { teamId, projectId, patch, clientIds }: Parameters<typeof updateProjectOverview>[0]
 ): Promise<void> {
   await holdProjectClient(tx, projectId);
-  assertExpectedClient(await getProjectRef(tx, teamId, projectId), patch.expected_client_id);
+  const project = await getProjectRef(tx, teamId, projectId);
+  assertOwnProject(project, clientIds);
+  assertExpectedClient(project, patch.expected_client_id);
   await ensureProjectSettings(tx, teamId, projectId);
 
   const current = await tx.query(
@@ -559,11 +562,13 @@ export async function publishProjectUpdate(input: {
   authorName: string;
   body: string;
   expectedClientId?: string | null;
+  clientIds?: string[] | null;
 }): Promise<ProjectUpdateView> {
   const body = cleanPortalRichText(input.body, 2000, "An update");
   if (!body) throw badRequest("Write an update to publish");
 
   const project = await getProjectRef(db, input.teamId, input.projectId);
+  assertOwnProject(project, input.clientIds);
   assertExpectedClient(project, input.expectedClientId);
   const portal = await db.query(`SELECT portal_enabled FROM project_client_settings WHERE project_id = $1`, [
     input.projectId,

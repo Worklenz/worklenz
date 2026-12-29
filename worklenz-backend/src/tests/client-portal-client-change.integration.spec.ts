@@ -21,6 +21,9 @@ import { activeProjectContacts, ensureThread, getContextOptions } from "../servi
 import { confirmPortalFile } from "../services/client-portal-v2/files.service";
 import { linkProjectToClient, PROJECT_HAS_SAVED_SHARING_SQL } from "../services/client-portal-v2/project-core";
 import { withTransaction } from "../services/client-contacts-service";
+import { resubmitApproval, sendApproval } from "../services/client-portal-v2/approvals.service";
+import { convertChangeRequestToWork } from "../services/client-portal-v2/change-requests.service";
+import { notifyStaff } from "../services/client-portal-v2/notify.service";
 import { addClient } from "../services/client-portal-v2/onboard.service";
 import { getPortalProjectStats, getProjectOverview, publishProjectUpdate, updateProjectOverview } from "../services/client-portal-v2/projects.service";
 import { updatePortalTask } from "../services/client-portal-v2/tasks.service";
@@ -271,6 +274,9 @@ describeDatabase("changing a project's client (PostgreSQL)", () => {
         uploader: { side: "client", contactId: adminA, clientId: clientA, name: "Ann" },
       } as never);
       expect(uploaded.visibility).toBe("internal");
+      expect((notifyStaff as jest.Mock).mock.calls.at(-1)[0]).toMatchObject({
+        clientId: clientA, projectId: null, body: "brief.pdf", url: `/worklenz/client-portal/clients/${clientA}`,
+      });
       expect(await one("SELECT client_id, client_name FROM client_portal_audit_events WHERE target_id = $1", [pending]))
         .toEqual({ client_id: clientA, client_name: "Alpha Ltd" });
     });
@@ -287,6 +293,56 @@ describeDatabase("changing a project's client (PostgreSQL)", () => {
       expect(JSON.stringify([hidden.message, hidden.details])).not.toMatch(new RegExp(`Alpha|${clientA}|${adminA}`));
       await expect(add([clientA, clientB])).rejects.toMatchObject({ code: "EMAIL_TAKEN", details: { clientId: clientA } });
       await expect(add(null)).rejects.toThrow(/Alpha/);
+    });
+
+    it("refuses an account owner whose project moved after the request was let in", async () => {
+      const own = [clientA];
+      const read = () => getProjectOverview(pool as never, team, project, own);
+      const save = () => updateProjectOverview({ teamId: team, projectId: project, clientIds: own, patch: { client_summary: "From Alpha" } });
+      const publish = () =>
+        publishProjectUpdate({ teamId: team, projectId: project, authorUserId: user, authorName: "Sam", body: "From Alpha", clientIds: own });
+      expect((await read()).client_id).toBe(clientA);
+
+      const waiting = async () => {
+        await db.query("BEGIN");
+        await moveTo(clientB);
+        const pending = save().then(() => null, error => error);
+        await pause(); // it is now waiting for the change of client
+        await db.query("COMMIT");
+        return pending;
+      };
+      expect(await waiting()).toMatchObject({ status: 404 });
+      await turnPortalOn();
+      await expect(read()).rejects.toMatchObject({ status: 404 });
+      await expect(publish()).rejects.toMatchObject({ status: 404 });
+      expect((await sharing()).client_summary).toBe("");
+      expect((await one("SELECT COUNT(*)::int AS n FROM project_client_updates WHERE project_id = $1", [project])).n).toBe(1);
+    });
+
+    it("does not name the next client's item when an account owner sends an old approval", async () => {
+      const approval = (status: string, no: string) => id(
+        `INSERT INTO client_portal_approvals
+           (ref_no, organization_team_id, client_id, project_id, title, linked_type, linked_task_id, item_name, approver_contact_id, approver_name, status, created_by_name)
+         VALUES ($1, $2, $3, $4, 'Sign off', 'task', $5, 'Shared title', $6, 'Ann', $7, 'Sam')`,
+        [no, team, clientA, project, task, adminA, status]
+      );
+      const draft = await approval("draft", "AP-1");
+      const approved = await approval("approved", "AP-2");
+      const request = await id(
+        `INSERT INTO client_portal_change_requests (cr_no, organization_team_id, client_id, project_id, title, description, requester_name, status)
+         VALUES ('CR-1', $1, $2, $3, 'Change', 'Text', 'Ann', 'approved')`,
+        [team, clientA, project]
+      );
+      await moveTo(clientB);
+
+      const staff = { teamId: team, actor: { ...actor, userId: user }, clientIds: [clientA] };
+      const refused = { code: "PROJECT_CLIENT_CHANGED", message: expect.not.stringContaining("Secret task") };
+      await expect(sendApproval({ ...staff, approvalId: draft })).rejects.toMatchObject(refused);
+      await expect(resubmitApproval({ ...staff, approvalId: approved })).rejects.toMatchObject(refused);
+      await expect(sendApproval({ ...staff, clientIds: null, approvalId: draft })).rejects.toThrow(/Secret task/); // Owner or Admin
+      await expect(
+        convertChangeRequestToWork({ ...staff, id: request, userId: user, body: { mode: "link", task_id: task } } as never)
+      ).rejects.toMatchObject({ status: 404 });
     });
 
     it("publishes an update to the current client only", async () => {

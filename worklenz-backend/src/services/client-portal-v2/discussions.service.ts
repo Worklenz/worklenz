@@ -229,12 +229,14 @@ export async function countUnreadThreads(q: Queryable, scope: DiscussionScope): 
 export async function listUnreadThreadsForClient(
   q: Queryable,
   scope: DiscussionScope,
-  clientId: string
+  clientId: string,
+  /** The caller sees only their own clients, so a project that moved away is not named. */
+  ownClientsOnly = !scope.isAdmin
 ): Promise<ThreadView[]> {
   const values: unknown[] = [scope.teamId, scope.userId, clientId];
   const accessSql = buildThreadAccessSql(scope, values);
   const result = await q.query(
-    `SELECT u.* FROM (${threadSelectFor(scope)} AND ${accessSql}) u WHERE u.unread AND u.client_id = $3 ORDER BY u.last_at DESC NULLS LAST`,
+    `SELECT u.* FROM (${threadSelect(ownClientsOnly ? "TRUE" : "FALSE")} AND ${accessSql}) u WHERE u.unread AND u.client_id = $3 ORDER BY u.last_at DESC NULLS LAST`,
     values
   );
   return result.rows.map(toView);

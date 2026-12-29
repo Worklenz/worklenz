@@ -360,7 +360,9 @@ export async function getOrganizationOverview(
   q: Queryable,
   teamId: string,
   userId: string,
-  organizationId: string
+  organizationId: string,
+  /** An account owner's own clients; null for Owners and Admins. */
+  clientIds: string[] | null = null
 ): Promise<OrganizationOverview> {
   const organization = await getOrganization(q, teamId, organizationId);
 
@@ -383,7 +385,7 @@ export async function getOrganizationOverview(
         ORDER BY r.submitted_at`,
       [teamId, organizationId]
     ),
-    listUnreadThreadsForClient(q, systemDiscussionScope(teamId, userId), organizationId),
+    listUnreadThreadsForClient(q, systemDiscussionScope(teamId, userId), organizationId, clientIds !== null),
     q.query(
       `SELECT COUNT(*)::int AS n FROM client_portal_change_requests
         WHERE organization_team_id = $1 AND client_id = $2 AND status NOT IN ('completed', 'rejected', 'cancelled')`,

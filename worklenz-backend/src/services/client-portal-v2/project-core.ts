@@ -30,6 +30,14 @@ export async function getProjectRef(q: Queryable, teamId: string, projectId: str
 }
 
 /**
+ * The project may have moved to another client since the request was let in. `clientIds` holds an account
+ * owner's own clients; null for Owners and Admins.
+ */
+export function assertOwnProject(project: ProjectRef, clientIds: string[] | null | undefined): void {
+  if (clientIds && !(project.clientId && clientIds.includes(project.clientId))) throw notFound("Project");
+}
+
+/**
  * Holds the project's client in place until the transaction ends. Changing the client makes everything the
  * project shares Internal Only, so anything that shares takes this first and reads the current sharing after it.
  * Otherwise a request that started before the change could write the old sharing back.

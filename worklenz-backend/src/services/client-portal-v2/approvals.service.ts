@@ -6,7 +6,7 @@ import { htmlToPlainText } from "../../shared/utils";
 import { badRequest, conflict, forbidden, notFound } from "./errors";
 import { cleanPortalRichText } from "./rich-text";
 import { notifyClientUsers, notifyStaff } from "./notify.service";
-import { getProjectRef } from "./project-core";
+import { getProjectRef, holdProjectClient } from "./project-core";
 import { CONTACT_CAN_OPEN_PROJECT_SQL, assertSubjectProject, projectOpenForPortalSql } from "./scope";
 import { holdOrganizationAccess } from "./organization-lock";
 import { nextApprovalRef } from "./sequences";
@@ -805,16 +805,33 @@ async function lockApproval(tx: Queryable, teamId: string, approvalId: string): 
   return result.rows[0];
 }
 
+/**
+ * An account owner cannot send an approval to their client once its project moved to another one: what it
+ * links to is the other client's now, and even the refusal would name it. The project comes before the
+ * approval, the order everything that shares takes them in.
+ */
+async function holdOwnApprovalProject(tx: Queryable, approvalId: string): Promise<void> {
+  const target = await tx.query(`SELECT project_id, client_id FROM client_portal_approvals WHERE id = $1`, [approvalId]);
+  if (target.rows.length === 0) throw notFound("Approval");
+  const { project_id: projectId, client_id: clientId } = target.rows[0];
+  await holdProjectClient(tx, projectId);
+  const same = await tx.query(`SELECT 1 FROM projects WHERE id = $1 AND client_id = $2`, [projectId, clientId]);
+  if (same.rows.length === 0) throw conflict("This project no longer belongs to this client", "PROJECT_CLIENT_CHANGED");
+}
+
 /** Sends a Draft to the client. The linked item must still be Client Visible. */
 export async function sendApproval(input: {
   teamId: string;
   approvalId: string;
   actor: AuditActor;
+  /** An account owner's own clients; null for Owners and Admins. */
+  clientIds?: string[] | null;
 }): Promise<ApprovalView> {
   const { teamId, approvalId, actor } = input;
 
   const afterCommit: Array<() => Promise<void>> = [];
   await withTransaction(async tx => {
+    if (input.clientIds) await holdOwnApprovalProject(tx, approvalId);
     const approval = await lockApproval(tx, teamId, approvalId);
     if (approval.status !== "draft") throw conflict("Only a draft can be sent", "NOT_A_DRAFT");
 
@@ -1115,12 +1132,15 @@ export async function resubmitApproval(input: {
   teamId: string;
   approvalId: string;
   actor: AuditActor;
+  /** An account owner's own clients; null for Owners and Admins. */
+  clientIds?: string[] | null;
   description?: string;
 }): Promise<ApprovalView> {
   const { teamId, approvalId, actor } = input;
 
   const afterCommit: Array<() => Promise<void>> = [];
   await withTransaction(async tx => {
+    if (input.clientIds) await holdOwnApprovalProject(tx, approvalId);
     const approval = await lockApproval(tx, teamId, approvalId);
     if (approval.status !== "changes_requested" && approval.status !== "approved") {
       throw conflict("Only an approval with changes requested, or an approved one, can be resubmitted", "NOT_RESUBMITTABLE");

@@ -16,6 +16,7 @@ jest.mock("../services/client-portal-v2/notify.service", () => ({
 import pool from "../config/db";
 import { getApproval, listApprovals } from "../services/client-portal-v2/approvals.service";
 import { getChangeRequest, listChangeRequests } from "../services/client-portal-v2/change-requests.service";
+import { getOrganizationOverview } from "../services/client-portal-v2/organizations.service";
 import { getInbox } from "../services/client-portal-v2/inbox.service";
 import { canOpenDiscussionFile, resolveDiscussionScope, getDiscussionStaffRecipients } from "../services/client-portal-v2/discussion-access";
 import {
@@ -352,6 +353,7 @@ describeDatabase("discussion access and General conversations (PostgreSQL)", () 
         await getThread(db, scope, fileThread),
         (await listThreads(scope, { search: "Beta secret" })).items,
         inbox.items,
+        (await getOrganizationOverview(db, team, scope.userId, clientA, clientIds)).needs_attention,
         (await listApprovals(team, {}, clientIds)).items,
         (await listApprovals(team, { search: "Beta secret" }, clientIds)).items,
         await getApproval(db, team, approval, clientIds !== null),
@@ -362,6 +364,12 @@ describeDatabase("discussion access and General conversations (PostgreSQL)", () 
     };
     expect((await getThread(db, owner, taskThreadOpen)).context.label).toBe("Task: Open Task");
     expect((await getThread(db, owner, fileThread)).project_name).toBe("Main Project");
+
+    await db.query(
+      `INSERT INTO client_portal_thread_messages (thread_id, author_side, author_contact_id, author_name, body, visibility)
+       VALUES ($1, 'client', $2, 'Alice A', 'Any news?', 'client')`,
+      [taskThreadOpen, contactA]
+    );
 
     await db.query("UPDATE projects SET client_id = $1, name = 'Beta secret project' WHERE id = $2", [clientB, project]);
     await db.query("UPDATE client_portal_task_settings SET client_title = 'Beta secret task' WHERE task_id = $1", [taskOpen]);

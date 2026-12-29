@@ -1,6 +1,6 @@
 import db from "../../config/db";
 import { withTransaction } from "../client-contacts-service";
-import { getProjectRef, holdProjectClient } from "./project-core";
+import { assertOwnProject, getProjectRef, holdProjectClient } from "./project-core";
 import { AuditActor, recordAuditEvent } from "./audit.service";
 import { mirrorChangeRequestMessage } from "./discussions.service";
 import { badRequest, conflict, notFound } from "./errors";
@@ -664,6 +664,8 @@ export async function convertChangeRequestToWork(input: {
   userId: string;
   actor: AuditActor;
   body: ConvertToWorkInput;
+  /** An account owner's own clients; null for Owners and Admins. */
+  clientIds?: string[] | null;
 }): Promise<ChangeRequestView> {
   const { teamId, id, actor, body } = input;
 
@@ -675,6 +677,7 @@ export async function convertChangeRequestToWork(input: {
     );
     if (target.rows[0]) await holdProjectClient(tx, target.rows[0].project_id);
     const request = await lockRequest(tx, teamId, id);
+    if (input.clientIds) assertOwnProject(await getProjectRef(tx, teamId, request.project_id), [request.client_id]);
     if (request.status !== "approved") {
       throw conflict("Only an approved request can be converted to work", "NOT_APPROVED");
     }

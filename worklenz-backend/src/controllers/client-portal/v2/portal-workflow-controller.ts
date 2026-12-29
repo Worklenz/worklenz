@@ -105,7 +105,12 @@ export default class PortalWorkflowController {
 
   static sendApproval = portalHandler("Failed to send the approval", async (req, res) => {
     const { teamId, actor } = staffContext(req);
-    const approval = await sendApproval({ teamId, approvalId: uuidParam(req, "approvalId"), actor });
+    const approval = await sendApproval({
+      teamId,
+      approvalId: uuidParam(req, "approvalId"),
+      actor,
+      clientIds: visibleClientIds(req),
+    });
     ok(res, await approvalFor(req, approval), "Sent to the client");
   });
 
@@ -139,6 +144,7 @@ export default class PortalWorkflowController {
       approvalId: uuidParam(req, "approvalId"),
       actor,
       description: asString(bodyOf(req).description),
+      clientIds: visibleClientIds(req),
     });
     ok(
       res,
@@ -225,7 +231,14 @@ export default class PortalWorkflowController {
     if (body.mode !== "create" && body.mode !== "link") throw badRequest("mode must be create or link", "MISSING_FIELDS");
     ok(
       res,
-      await convertChangeRequestToWork({ teamId, id: uuidParam(req, "changeRequestId"), userId, actor, body: body as any }),
+      await convertChangeRequestToWork({
+        teamId,
+        id: uuidParam(req, "changeRequestId"),
+        userId,
+        actor,
+        body: body as any,
+        clientIds: visibleClientIds(req),
+      }),
       "Converted to work. The request is now in progress."
     );
   });

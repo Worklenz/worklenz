@@ -355,13 +355,17 @@ export async function confirmPortalFile(input: {
   });
 
   if (uploader.side === "client") {
+    // The account owner of the client who uploaded it cannot open the project once it moved to another client.
+    const hasMoved = Boolean(uploader.clientId) && uploader.clientId !== project.clientId;
     void notifyStaff({
       teamId,
       kind: "File",
       title: `${uploader.name} uploaded a file`,
-      body: `${record.name} in ${project.name}`,
-      url: `/worklenz/client-portal/projects/${project.id}/files`,
-      projectId: project.id,
+      body: hasMoved ? record.name : `${record.name} in ${project.name}`,
+      url: hasMoved
+        ? `/worklenz/client-portal/clients/${uploader.clientId}`
+        : `/worklenz/client-portal/projects/${project.id}/files`,
+      projectId: hasMoved ? null : project.id,
       clientId: uploader.clientId ?? project.clientId,
       emailEvent: "client_file_upload",
     });

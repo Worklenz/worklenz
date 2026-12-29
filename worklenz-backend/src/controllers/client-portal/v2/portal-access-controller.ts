@@ -180,7 +180,7 @@ export default class PortalAccessController {
   /** GET /portal/v2/organizations/:organizationId/overview - counts plus "Needs attention". */
   static organizationOverview = portalHandler("Failed to load the client", async (req, res) => {
     const { teamId, userId } = staffContext(req);
-    ok(res, await getOrganizationOverview(db, teamId, userId, uuidParam(req, "organizationId")));
+    ok(res, await getOrganizationOverview(db, teamId, userId, uuidParam(req, "organizationId"), visibleClientIds(req)));
   });
 
   /** GET /portal/v2/client-users */
