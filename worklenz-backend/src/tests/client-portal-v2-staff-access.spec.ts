@@ -79,9 +79,11 @@ const call = async (method: string, path: string, over: Record<string, unknown> 
     return res;
   });
   res.send = jest.fn(() => res);
+  const sent = jest.fn();
+  res.json = sent;
   const next = jest.fn();
   await clientPortalStaffAccess(req, res, next);
-  return { passed: next.mock.calls.length > 0, status: res.statusCode as number, req };
+  return { passed: next.mock.calls.length > 0, status: res.statusCode as number, req, res, sent };
 };
 
 const routes = (portalAdminRouter as any).stack.flatMap((layer: any) =>
@@ -220,6 +222,40 @@ describe("account owners", () => {
     for (const path of ["/clients", "/invoices", "/quotes", `/clients/${OWN}`]) {
       expect((await call("GET", "", { path })).passed).toBe(false);
     }
+  });
+
+  it("checks again before an answer with data goes out", async () => {
+    const answer = { done: true, body: { internal_note: "For the next client" } };
+    const settle = () => new Promise(resolve => setImmediate(resolve));
+
+    const kept = await call("GET", `/projects/${OWN}/milestones`);
+    kept.res.status(200).json(answer);
+    await settle();
+    expect(kept.sent.mock.calls).toEqual([[answer]]);
+
+    const moved = await call("GET", `/projects/${OWN}/milestones`);
+    setWorld({ ownedIds: [] });
+    moved.res.status(200).json(answer);
+    await settle();
+    expect(moved.sent).toHaveBeenCalledTimes(1);
+    expect(moved.sent.mock.calls[0][0]).toMatchObject({ done: false, body: { code: "NOT_FOUND" } });
+    expect(moved.res.statusCode).toBe(404);
+
+    setWorld();
+    const unknown = await call("GET", `/projects/${OWN}/milestones`);
+    query.mockImplementation(async () => { throw new Error("connection lost"); });
+    unknown.res.status(200).json(answer);
+    await settle();
+    expect(unknown.sent.mock.calls[0][0]).toMatchObject({ done: false, body: null });
+    expect(unknown.res.statusCode).toBe(500);
+  });
+
+  it("still confirms a delete, after which the item is gone", async () => {
+    const result = await call("DELETE", `/milestones/${OWN}`);
+    setWorld({ ownedIds: [] });
+    result.res.status(200).json({ done: true, body: null, message: "Milestone deleted" });
+    expect(result.sent).toHaveBeenCalledWith({ done: true, body: null, message: "Milestone deleted" });
+    expect(result.res.statusCode).toBe(200);
   });
 
   it("refuses access when ownership cannot be checked", async () => {

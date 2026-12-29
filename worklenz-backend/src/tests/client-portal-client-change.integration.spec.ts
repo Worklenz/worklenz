@@ -11,9 +11,12 @@ jest.mock("../services/client-portal-v2/notify.service", () => ({
   notifyStaff: jest.fn(),
 }));
 
-jest.mock("../shared/storage", () => ({ ...jest.requireActual("../shared/storage"), finishDirectUpload: jest.fn(async () => 10), createPendingUploadUrl: jest.fn(async () => "https://storage.test/upload") }));
+jest.mock("../shared/storage", () => ({ ...jest.requireActual("../shared/storage"), finishDirectUpload: jest.fn(async () => 10), createPendingUploadUrl: jest.fn(async () => "https://storage.test/upload"), objectExists: jest.fn(async () => true), createPresignedUrlWithClient: jest.fn(async () => "https://storage.test/download") }));
 
 import pool from "../config/db";
+import PortalProjectsController from "../controllers/client-portal/v2/portal-projects-controller";
+import PortalWorkflowController from "../controllers/client-portal/v2/portal-workflow-controller";
+import clientPortalStaffAccess from "../middlewares/client-portal-staff-access";
 
 import { listClientProjects, listRecentActivity } from "../services/client-portal-v2/client-read.service";
 import type { DiscussionScope } from "../services/client-portal-v2/discussion-access";
@@ -30,6 +33,7 @@ import { completeMilestone, createMilestone, deleteMilestone, updateMilestone } 
 import { updatePortalTask } from "../services/client-portal-v2/tasks.service";
 import { CONTACT_CAN_OPEN_PROJECT_SQL } from "../services/client-portal-v2/scope";
 import type { ClientSubject } from "../services/client-portal-v2/subject";
+import { createPresignedUrlWithClient } from "../shared/storage";
 
 // Needs a disposable database with the base schema and every migration applied, named client_move_test_*.
 // Each test runs in a transaction that is rolled back, except the ones that need a second connection.
@@ -371,6 +375,72 @@ describeDatabase("changing a project's client (PostgreSQL)", () => {
       expect(await sharing()).toMatchObject({ portal_enabled: true, task: "internal", file: "internal" });
       expect(await one("SELECT name, status FROM client_portal_milestones WHERE project_id = $1", [project])).toEqual({ name: "Launch", status: "upcoming" });
       expect((await one("SELECT COUNT(*)::int AS n FROM client_portal_approvals WHERE project_id = $1", [project])).n).toBe(0);
+    });
+
+    it("sends an account owner no data that was read after the project moved", async () => {
+      const milestone = (await one("SELECT id FROM client_portal_milestones WHERE project_id = $1", [project])).id;
+      const role = await id("INSERT INTO roles (name, team_id, default_role) VALUES ('Member', $1, TRUE)", [team]);
+      const login = await id("INSERT INTO users (name, email, timezone_id) SELECT 'Olly Owner', $1, id FROM timezones LIMIT 1", [`${randomUUID()}@example.com`]);
+      const member = await id("INSERT INTO team_members (team_id, user_id, role_id, active) VALUES ($1, $2, $3, TRUE)", [team, login, role]);
+      await db.query("UPDATE clients SET account_owner_id = $1 WHERE id = $2", [member, clientA]);
+
+      type Handler = (req: never, res: never) => Promise<unknown>;
+      interface Call { method?: string; path: string; params: Record<string, string>; body?: unknown; handler: Handler; open?: boolean }
+      // Runs the request as the account owner. The project moves right before the answer goes out, or before the handler starts.
+      const send = (call: Call, move: "never" | "before the handler" | "before the answer") =>
+        new Promise<{ status: number; body: unknown }>((resolve, reject) => {
+          const req = {
+            method: call.method ?? "GET", path: call.path, params: call.params, query: {}, body: call.body ?? {},
+            user: { id: login, team_id: team, team_member_id: member, name: "Olly Owner", role_name: "Member" },
+          };
+          const res: any = { statusCode: 200 };
+          res.status = (code: number) => { res.statusCode = code; return res; };
+          res.json = (answer: { body: unknown }) => { resolve({ status: res.statusCode, body: answer.body }); return res; };
+          res.send = res.json;
+          const run = async () => {
+            if (move === "before the handler") await moveTo(clientB);
+            const answer = res.json;
+            if (move === "before the answer") res.json = (value: unknown) => { void moveTo(clientB).then(() => answer(value), reject); return res; };
+            await call.handler(req as never, res as never);
+          };
+          (call.open ? run() : clientPortalStaffAccess(req as never, res, () => void run().catch(reject))).catch(reject);
+        });
+
+      const inProject = { projectId: project };
+      const P = PortalProjectsController as unknown as Record<string, Handler>;
+      const W = PortalWorkflowController as unknown as Record<string, Handler>;
+      const calls: Record<string, Call> = {
+        project: { path: `/v2/projects/${project}`, params: inProject, handler: P.get },
+        milestones: { path: `/v2/projects/${project}/milestones`, params: inProject, handler: P.milestones },
+        tasks: { path: `/v2/projects/${project}/tasks`, params: inProject, handler: P.tasks },
+        files: { path: `/v2/projects/${project}/files`, params: inProject, handler: P.files },
+        versions: { path: `/v2/files/${file}/versions`, params: { fileId: file }, handler: P.versions },
+        "approval options": { path: `/v2/projects/${project}/approval-options`, params: inProject, handler: W.approvalOptions },
+        "save a milestone": { method: "PUT", path: `/v2/milestones/${milestone}`, params: { milestoneId: milestone }, body: { name: "Kickoff" }, handler: P.updateMilestone },
+        "save a file": { method: "PUT", path: `/v2/files/${file}`, params: { fileId: file }, body: { visibility: "internal" }, handler: P.updateFile },
+        "save a task": { method: "PUT", path: `/v2/tasks/${task}`, params: { taskId: task }, body: { client_title: "Hi" }, handler: P.updateTask },
+        // These routes are not behind the gate and check access themselves.
+        "client team": { path: "", params: inProject, handler: P.access, open: true },
+        "discussion options": { path: "", params: inProject, handler: W.threadOptions, open: true },
+        download: { path: "", params: { fileId: file }, handler: P.download, open: true },
+      };
+      await db.query("UPDATE project_client_settings SET milestone_source = 'manual' WHERE project_id = $1", [project]);
+
+      const statuses: Record<string, unknown> = {};
+      for (const [name, call] of Object.entries(calls)) {
+        await moveTo(clientA);
+        const allowed = await send(call, "never");
+        const refused = await send(call, call.open ? "before the handler" : "before the answer");
+        await moveTo(clientA);
+        const refusedEarly = await send(call, "before the handler");
+        statuses[name] = [allowed.status, refused.status, refusedEarly.status];
+      }
+      expect(statuses).toEqual(Object.fromEntries(Object.keys(calls).map(name => [name, [200, 404, 404]])));
+
+      // The link is made for whatever version is current at that moment.
+      await moveTo(clientA);
+      (createPresignedUrlWithClient as jest.Mock).mockImplementationOnce(async () => { await moveTo(clientB); return "https://storage.test/next-client"; });
+      expect(await send(calls.download, "never")).toMatchObject({ status: 404 });
     });
 
     it("does not name the next client's item when an account owner sends an old approval", async () => {

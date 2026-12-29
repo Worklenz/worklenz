@@ -41,6 +41,7 @@ import {
 } from "../../../services/client-portal-v2/projects.service";
 import { isAccountOwnerOf, listOwnClientIds } from "../../../services/client-portal-v2/staff-access";
 import { listPortalTasks, updatePortalTask } from "../../../services/client-portal-v2/tasks.service";
+import { canViewClientTeam } from "../../../middlewares/validators/can-view-client-team-validator";
 import { getProjectAccessForRequest } from "../../../shared/project-access";
 import { TEAM_ROLE_NAMES } from "../../../shared/team-permissions";
 import { asNumber, asString, bodyOf, ok, portalHandler, staffContext, uuidParam, visibleClientIds } from "./portal-http";
@@ -143,6 +144,8 @@ export default class PortalProjectsController {
       access.teamRole === TEAM_ROLE_NAMES.OWNER ||
       access.teamRole === TEAM_ROLE_NAMES.ADMIN ||
       (await isAccountOwnerOf(db, await resolveDiscussionScope(db, teamId, userId), "project", projectId));
+    // Checked again now that the view is read: an account owner's project may have moved to another client.
+    if (!canManageAssignments && !(await canViewClientTeam(req, projectId))) throw notFound("Project");
     ok(res, canManageAssignments ? view : { ...view, assignable: [] });
   });
 
@@ -404,8 +407,12 @@ export default class PortalProjectsController {
     }
     const scope = await resolveDiscussionScope(db, teamId, userId);
     assertDiscussionMember(scope);
-    const opensAnyVersion = scope.isAdmin || (await isAccountOwnerOf(db, scope, "file", fileId));
+    const ownsFile = !scope.isAdmin && (await isAccountOwnerOf(db, scope, "file", fileId));
+    const opensAnyVersion = scope.isAdmin || ownsFile;
     if (!opensAnyVersion && !(await canOpenDiscussionFile(db, scope, fileId))) throw notFound("File");
-    ok(res, await getFileDownloadUrl({ teamId, fileId, version: opensAnyVersion ? version : undefined }));
+    const link = await getFileDownloadUrl({ teamId, fileId, version: opensAnyVersion ? version : undefined });
+    // The project may have moved to another client since the check above, and the link may open that client's version.
+    if (ownsFile && !(await isAccountOwnerOf(db, scope, "file", fileId))) throw notFound("File");
+    ok(res, link);
   });
 }

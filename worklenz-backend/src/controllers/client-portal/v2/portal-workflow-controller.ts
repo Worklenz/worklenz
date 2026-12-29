@@ -32,7 +32,11 @@ import {
   listLinkableTasks,
   updateChangeRequest,
 } from "../../../services/client-portal-v2/change-requests.service";
-import { assertDiscussionMember, resolveDiscussionScope } from "../../../services/client-portal-v2/discussion-access";
+import {
+  assertDiscussionMember,
+  canAccessProjectForDiscussions,
+  resolveDiscussionScope,
+} from "../../../services/client-portal-v2/discussion-access";
 import {
   getContextOptions,
   getDiscussionTargets,
@@ -45,7 +49,7 @@ import {
   startThread,
   toggleStaffMessageReaction,
 } from "../../../services/client-portal-v2/discussions.service";
-import { badRequest } from "../../../services/client-portal-v2/errors";
+import { badRequest, notFound } from "../../../services/client-portal-v2/errors";
 import { getPreview, getPreviewProject, listPreviewUsers } from "../../../services/client-portal-v2/preview.service";
 import { asNumber, asString, bodyOf, isUuid, ok, portalHandler, staffContext, uuidParam, visibleClientIds } from "./portal-http";
 
@@ -320,6 +324,8 @@ export default class PortalWorkflowController {
       getMentionOptions(db, scope, projectId),
       getMemberMentionOptions(db, scope, projectId, threadId),
     ]);
+    // Checked again now that everything is read: an account owner's project may have moved to another client.
+    if (!(await canAccessProjectForDiscussions(db, scope, projectId))) throw notFound("Project");
     ok(res, { context, mentions, members });
   });
 
