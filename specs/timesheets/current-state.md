@@ -1146,17 +1146,22 @@ The timesheet integration suites (`*.integration.test.ts`) skip themselves unles
 
 ### Settings saved but not yet used (S9)
 Admins can change these in Admin Center > Settings > Timesheets, but nothing reads them yet. Tick each off as its step lands.
-- [ ] `email_enabled`, the global email switch (S10/S11)
-- [ ] `email_on_approve`, "emailOnApprove" (S10/S11)
+- [x] `email_enabled`, the global email switch (S10; the S11 job must use the same check)
+- [x] `email_on_approve`, "emailOnApprove" (S10)
 - [ ] `auto_remind_members`, "autoMember" (S10/S11)
 - [ ] `auto_remind_approvers`, "autoApprover" (S10/S11)
 - [ ] `approval_deadline_offset_min`, the approval deadline; only its order against the submission deadline is checked (S11, approver reminders)
 - [ ] `reports_approved_only` (S12)
 
+### Notification gaps (S10)
+- An email link for someone in several organizations opens in their current organization, so it can show the wrong week or "not found". The bell item switches team first and is not affected.
+- Audit-log and analytics events for timesheets are not written yet (S10b). The approver digest and automatic reminders are S11.
+
 ## Build log
 
 One line per step, added when the step is committed.
 
+- S10: notifications. The S4/S6 hook now calls `services/timesheets/timesheet-notifications.service.ts`: bell items, emails (five Pug templates) and the `TIMESHEET_UPDATED` socket event. Bells and emails go to the week's approvers (Team Leads and optional approvers; Owner and Admins only without a Team Lead) or to the member; the socket event also reaches everyone else who can decide. Nobody is told about their own action, except `auto_approved` (in-app only); `recalled` only refreshes screens. Emails are sent in the background after the request (there is no general email queue) and failures are logged with the timesheet id and event. A mute on any of a person's `notification_settings` rows in the organization mutes; the two switches are on Settings > Notifications (`GET/PUT /settings/notifications/timesheet-emails`), and rejection emails always send unless the org switch is off. New locale keys are in `en` only. `?open=` opens the review drawer, also for weeks older than the queue reaches. Not covered: not checked in a running browser; no email was sent through a real provider.
 - S9: settings. `GET/PUT /timesheets/settings` and `/settings/members` (Owner or Admin by role name, 403 otherwise; writes Business-gated, except `{ "enabled": false }` so a downgraded workspace can turn timesheets off). An Admin of any team can change these workspace-wide settings. Every changed value goes to the audit log (`timesheet_setting_changed`, `timesheet_member_changed`; non-blocking, like other audit events). Migration `1796700007000_timesheet_email_on_approve`. Page at `/worklenz/admin-center/settings/timesheets` (card on Admin Center > Settings), "Settings" link on My Timesheet, locked preview on Pro (settings page and Approvals tab, Owners and Admins only; clicks tracked as `upgrade_plan_click`). Members over a lowered approver maximum keep their approvers and show "N of M, over the new limit". Not covered: not checked in a running browser; axe colour contrast does not run in jsdom.
 - S8: optional approvers. Routes and rules as in the S8 section, in `approvers.service.ts`; changes are serialised per member (advisory lock), a repeated add or remove is a silent success, and `approver_added` / `approver_removed` go on the member's current week (none for exempt members). Approvers tab in `pages/timesheets/approvers/`, shown with `canManageApprovers` and approvals not locked. Not covered: not checked in a running browser; axe colour contrast does not run in jsdom; no team filter in the UI (the API accepts `teamId`).
 - S7 follow-ups: "Send reminder" in the review drawer (same limit and state as the table). Owners and Admins can look back 52 weeks in Approvals (server and navigator); Team Leads and optional approvers keep the back window, and so does `pending-count`. Because weeks can now be older than the window: rows carry `remindable` (inside the window or submitted before; `remind` refuses otherwise with `WEEK_OUT_OF_RANGE`), Reject of an approved week is offered only inside the window, and `window.backEarliest` marks it.
