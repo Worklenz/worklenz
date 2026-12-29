@@ -22,5 +22,12 @@
   "channelEmail": "Email",
   "timeLabel": "Send at",
   "saveDigestPreferences": "Save Notification Preferences",
-  "digestPreferencesSaved": "Your notification preferences have been saved"
+  "digestPreferencesSaved": "Your notification preferences have been saved",
+  "timesheetSectionTitle": "Timesheet Emails",
+  "timesheetSectionDescription": "Applies to all your teams in this organization. Rejection emails are always sent.",
+  "timesheetApprovalEmailsTitle": "Timesheet approval emails",
+  "timesheetApprovalEmailsDescription": "Timesheets waiting for your approval, and your own being approved or reopened.",
+  "timesheetReminderEmailsTitle": "Timesheet reminder emails",
+  "timesheetReminderEmailsDescription": "Reminders to submit your timesheet.",
+  "timesheetEmailsError": "Could not save your timesheet email settings."
 }

@@ -2,7 +2,11 @@ import apiClient from '@api/api-client';
 import { API_BASE_URL } from '@/shared/constants';
 import { IServerResponse } from '@/types/common.types';
 import { IAppSumoPopupClaim, IProfileSettings } from '@/types/settings/profile.types';
-import { IDigestPreferences, INotificationSettings } from '@/types/settings/notifications.types';
+import {
+  IDigestPreferences,
+  INotificationSettings,
+  ITimesheetEmailSettings,
+} from '@/types/settings/notifications.types';
 import {
   IAccountSetupRequest,
   IAccountSetupResponse,
@@ -39,6 +43,23 @@ export const profileSettingsApiService = {
   ): Promise<IServerResponse<INotificationSettings>> => {
     const response = await apiClient.put<IServerResponse<INotificationSettings>>(
       `${rootUrl}/notifications`,
+      body
+    );
+    return response.data;
+  },
+
+  getTimesheetEmailSettings: async (): Promise<IServerResponse<ITimesheetEmailSettings>> => {
+    const response = await apiClient.get<IServerResponse<ITimesheetEmailSettings>>(
+      `${rootUrl}/notifications/timesheet-emails`
+    );
+    return response.data;
+  },
+
+  updateTimesheetEmailSettings: async (
+    body: Partial<ITimesheetEmailSettings>
+  ): Promise<IServerResponse<ITimesheetEmailSettings>> => {
+    const response = await apiClient.put<IServerResponse<ITimesheetEmailSettings>>(
+      `${rootUrl}/notifications/timesheet-emails`,
       body
     );
     return response.data;

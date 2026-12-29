@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import type { ContextType, ReactElement } from 'react';
 import { configureStore } from '@reduxjs/toolkit';
 import { render } from '@testing-library/react';
 import { createInstance } from 'i18next';
@@ -7,6 +7,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { vi } from 'vitest';
 import { Provider } from 'react-redux';
 import { timesheetsApi } from '@/api/timesheets/timesheets.api';
+import { SocketContext } from '@/socket/socketContext';
 import type {
   IApprovalDetail,
   IApprovalQueue,
@@ -28,7 +29,15 @@ export const CAPABILITIES: ITimesheetCapabilities = {
   approvalsLocked: false,
 };
 
-export const WEEK_DAYS = ['2026-12-12', '2026-12-13', '2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18'];
+export const WEEK_DAYS = [
+  '2026-12-12',
+  '2026-12-13',
+  '2026-12-14',
+  '2026-12-15',
+  '2026-12-16',
+  '2026-12-17',
+  '2026-12-18',
+];
 
 /** A Saturday-to-Friday week with 40 required hours and 30 reported. Window allows one week each way. */
 export const makeWeek = (overrides: Partial<IMyTimesheetWeek> = {}): IMyTimesheetWeek => ({
@@ -100,13 +109,18 @@ export const makeRow = (overrides: Partial<IApprovalRow> = {}): IApprovalRow => 
   ...overrides,
 });
 
-export const makeQueue = (rows: IApprovalRow[], overrides: Partial<IApprovalQueue> = {}): IApprovalQueue => ({
+export const makeQueue = (
+  rows: IApprovalRow[],
+  overrides: Partial<IApprovalQueue> = {}
+): IApprovalQueue => ({
   weekStart: '2026-12-12',
   teams: [{ id: 't-a', name: 'Team A' }],
-  counts: rows.reduce(
-    (counts, row) => ({ ...counts, [row.status]: counts[row.status] + 1 }),
-    { open: 0, submitted: 0, approved: 0, rejected: 0 }
-  ),
+  counts: rows.reduce((counts, row) => ({ ...counts, [row.status]: counts[row.status] + 1 }), {
+    open: 0,
+    submitted: 0,
+    approved: 0,
+    rejected: 0,
+  }),
   rows,
   window: { earliest: '2026-11-21', latest: '2026-12-12', backEarliest: '2026-11-21' },
   ...overrides,
@@ -164,14 +178,20 @@ export function stubTimesheetApi(replies: {
 }) {
   const fetchMock = vi.fn(async (request: Request) => {
     const url = request.url;
-    if (url.includes('/timesheets/approvals') && replies.approvals) return replies.approvals(request);
-    if (url.includes('/timesheets/approvers') && replies.approvers) return replies.approvers(request);
+    if (url.includes('/timesheets/approvals') && replies.approvals)
+      return replies.approvals(request);
+    if (url.includes('/timesheets/approvers') && replies.approvers)
+      return replies.approvers(request);
     if (url.includes('/timesheets/settings') && replies.settings) return replies.settings(request);
-    if (url.includes('/cells') && request.method === 'PUT' && replies.cells) return replies.cells(request);
-    if (url.endsWith('/submit') && request.method === 'POST' && replies.submit) return replies.submit(request);
-    if (url.endsWith('/recall') && request.method === 'POST' && replies.recall) return replies.recall(request);
+    if (url.includes('/cells') && request.method === 'PUT' && replies.cells)
+      return replies.cells(request);
+    if (url.endsWith('/submit') && request.method === 'POST' && replies.submit)
+      return replies.submit(request);
+    if (url.endsWith('/recall') && request.method === 'POST' && replies.recall)
+      return replies.recall(request);
     if (url.includes('/timesheets/my/entries') && replies.entries) return replies.entries(request);
-    if (url.includes('/timesheets/me/capabilities') && replies.capabilities) return replies.capabilities(request);
+    if (url.includes('/timesheets/me/capabilities') && replies.capabilities)
+      return replies.capabilities(request);
     if (url.includes('/timesheets/my') && replies.week) return replies.week(request);
     return json(404, { done: false, body: null });
   });
@@ -179,9 +199,14 @@ export function stubTimesheetApi(replies: {
   return fetchMock;
 }
 
-export const okCapabilities = (overrides: Partial<ITimesheetCapabilities> = {}): Reply => () =>
-  json(200, { done: true, body: { ...CAPABILITIES, ...overrides } });
-export const okWeek = (overrides: Partial<IMyTimesheetWeek> = {}): Reply => () => json(200, { done: true, body: makeWeek(overrides) });
+export const okCapabilities =
+  (overrides: Partial<ITimesheetCapabilities> = {}): Reply =>
+  () =>
+    json(200, { done: true, body: { ...CAPABILITIES, ...overrides } });
+export const okWeek =
+  (overrides: Partial<IMyTimesheetWeek> = {}): Reply =>
+  () =>
+    json(200, { done: true, body: makeWeek(overrides) });
 /** A cells reply that answers each cell with `decide(cell)`; by default every cell is saved. */
 export const cellsReply =
   (decide: (cell: ICellInput) => Partial<ICellResult> = () => ({})): Reply =>
@@ -195,7 +220,10 @@ export const cellsReply =
       seconds: cell.seconds,
       ...decide(cell),
     }));
-    return json(200, { done: true, body: { weekStart: '2026-12-12', results, allSaved: results.every(r => r.ok) } });
+    return json(200, {
+      done: true,
+      body: { weekStart: '2026-12-12', results, allSaved: results.every(r => r.ok) },
+    });
   };
 export const okEntry: Reply = () => json(200, { done: true, body: { ids: ['l1'] } });
 export const refusedEntry =
@@ -204,12 +232,34 @@ export const refusedEntry =
     json(status, { done: false, body: { code }, message });
 export const failing: Reply = () => json(500, { done: false, body: null, message: 'boom' });
 
+/** Stands in for the app's socket: `emit` plays an event from the server. */
+export function fakeSocket() {
+  const listeners = new Map<string, Set<() => void>>();
+  return {
+    on: (event: string, listener: () => void) => {
+      listeners.set(event, (listeners.get(event) ?? new Set()).add(listener));
+    },
+    off: (event: string, listener: () => void) => {
+      listeners.get(event)?.delete(listener);
+    },
+    emit: (event: string) => listeners.get(event)?.forEach(listener => listener()),
+  };
+}
+
 const LocationProbe = () => {
   const location = useLocation();
   return <div data-testid="location">{location.pathname + location.search}</div>;
 };
 
-export async function renderTimesheets(ui: ReactElement, options: { route?: string; path?: string } = {}) {
+export async function renderTimesheets(
+  ui: ReactElement,
+  options: { route?: string; path?: string; socket?: ReturnType<typeof fakeSocket> } = {}
+) {
+  const socket = {
+    socket: options.socket ?? fakeSocket(),
+    connected: true,
+    modalContextHolder: <></>,
+  } as unknown as ContextType<typeof SocketContext>;
   const i18n = createInstance();
   await i18n.use(initReactI18next).init({
     lng: 'en',
@@ -228,13 +278,15 @@ export async function renderTimesheets(ui: ReactElement, options: { route?: stri
   return render(
     <Provider store={store}>
       <I18nextProvider i18n={i18n}>
-        <MemoryRouter initialEntries={[options.route ?? '/worklenz/home/my-timesheet']}>
-          <Routes>
-            <Route path={options.path ?? '/worklenz/home/my-timesheet'} element={ui} />
-            <Route path="*" element={<div>elsewhere</div>} />
-          </Routes>
-          <LocationProbe />
-        </MemoryRouter>
+        <SocketContext.Provider value={socket}>
+          <MemoryRouter initialEntries={[options.route ?? '/worklenz/home/my-timesheet']}>
+            <Routes>
+              <Route path={options.path ?? '/worklenz/home/my-timesheet'} element={ui} />
+              <Route path="*" element={<div>elsewhere</div>} />
+            </Routes>
+            <LocationProbe />
+          </MemoryRouter>
+        </SocketContext.Provider>
       </I18nextProvider>
     </Provider>
   );

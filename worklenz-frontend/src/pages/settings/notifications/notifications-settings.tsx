@@ -23,6 +23,7 @@ import {
   evt_settings_notifications_update,
   evt_settings_notifications_visit,
 } from '@/shared/worklenz-analytics-events';
+import { TimesheetEmailSettings } from './TimesheetEmailSettings';
 
 const DEFAULT_DAILY_TIME = '09:00';
 const DEFAULT_WEEKLY_START_TIME = '08:00';
@@ -325,6 +326,8 @@ const NotificationsSettings = () => {
           subTextStyle={subTextStyle}
         />
       </Card>
+
+      <TimesheetEmailSettings />
 
       <Card
         style={{ width: '100%' }}

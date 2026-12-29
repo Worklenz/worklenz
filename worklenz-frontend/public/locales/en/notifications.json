@@ -20,5 +20,13 @@
   "timeOffApproved": "Your time off ({{range}}) was approved.{{note}}",
   "timeOffRejected": "Your time off ({{range}}) was rejected.{{note}}",
   "timeOffCreatedForYou": "<b>{{name}}</b> added time off for you: {{range}}",
-  "timeOffCancelled": "<b>{{name}}</b> cancelled your time off: {{range}}"
+  "timeOffCancelled": "<b>{{name}}</b> cancelled your time off: {{range}}",
+  "timesheetSubmitted": "<b>{{name}}</b> submitted a timesheet for {{range}}",
+  "timesheetResubmitted": "<b>{{name}}</b> resubmitted a timesheet for {{range}}",
+  "timesheetApproved": "<b>{{name}}</b> approved your timesheet for {{range}}",
+  "timesheetRejected": "<b>{{name}}</b> rejected your timesheet for {{range}}. Reason: {{reason}}",
+  "timesheetReopened": "<b>{{name}}</b> reopened your timesheet for {{range}}. Reason: {{reason}}",
+  "timesheetReopenedForApprover": "<b>{{name}}</b> reopened the timesheet of <b>{{member}}</b> for {{range}}. Reason: {{reason}}",
+  "timesheetReminder": "<b>{{name}}</b> reminds you to submit your timesheet for {{range}}",
+  "timesheetAutoApproved": "Your timesheet for {{range}} was approved automatically"
 }

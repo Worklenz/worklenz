@@ -6,6 +6,7 @@ import { useGetMyWeekQuery, useGetPendingCountQuery } from '@/api/timesheets/tim
 import { TimesheetUpgradePreview } from '@/components/upgrade/TimesheetUpgradePreview';
 import { useAuthService } from '@/hooks/useAuth';
 import { useDocumentTitle } from '@/hooks/useDoumentTItle';
+import { useTimesheetLiveRefresh } from '@/features/timesheets/useTimesheetLiveRefresh';
 import { useTimesheetRole, type TimesheetRole } from '@/features/timesheets/useTimesheetRole';
 import { TIMESHEET_SETTINGS_PATH } from '../admin-center/timesheets/paths';
 import { ApprovalsTab } from './approvals/ApprovalsTab';
@@ -28,6 +29,7 @@ export const TimesheetsPage = () => {
   const role = useTimesheetRole();
   const [searchParams, setSearchParams] = useSearchParams();
   useDocumentTitle(t('page.title', { defaultValue: 'My Timesheet' }));
+  useTimesheetLiveRefresh();
 
   const authService = useAuthService();
   const showApprovals = role.isApprover && !role.approvalsLocked;
@@ -42,11 +44,17 @@ export const TimesheetsPage = () => {
     !(showApprovers && requested === 'approvers');
 
   // The same query as My week, so this reads its cache and costs no extra request.
-  const { data: week } = useGetMyWeekQuery(onMyWeek ? (searchParams.get('week') ?? undefined) : undefined, {
-    skip: !role.hasTimesheet || role.approvalsLocked,
-  });
+  const { data: week } = useGetMyWeekQuery(
+    onMyWeek ? (searchParams.get('week') ?? undefined) : undefined,
+    {
+      skip: !role.hasTimesheet || role.approvalsLocked,
+    }
+  );
   const rejected = role.approvalsLocked ? 0 : (week?.rejectedWeeks.length ?? 0);
-  const { data: pending } = useGetPendingCountQuery(undefined, { skip: !showApprovals, refetchOnMountOrArgChange: 60 });
+  const { data: pending } = useGetPendingCountQuery(undefined, {
+    skip: !showApprovals,
+    refetchOnMountOrArgChange: 60,
+  });
   const waiting = showApprovals ? (pending?.count ?? 0) : 0;
 
   const tabs: TimesheetTab[] = [
@@ -61,7 +69,10 @@ export const TimesheetsPage = () => {
                 <Badge count={rejected} />
               </span>
               <span className="sr-only">
-                {t('tabs.rejectedCount', { count: rejected, defaultValue: '{{count}} rejected weeks' })}
+                {t('tabs.rejectedCount', {
+                  count: rejected,
+                  defaultValue: '{{count}} rejected weeks',
+                })}
               </span>
             </>
           )}
@@ -81,7 +92,10 @@ export const TimesheetsPage = () => {
                 <Badge count={waiting} />
               </span>
               <span className="sr-only">
-                {t('tabs.waitingCount', { count: waiting, defaultValue: '{{count}} timesheets waiting' })}
+                {t('tabs.waitingCount', {
+                  count: waiting,
+                  defaultValue: '{{count}} timesheets waiting',
+                })}
               </span>
             </>
           )}
@@ -112,7 +126,9 @@ export const TimesheetsPage = () => {
         </Typography.Title>
         {/* The Admin Center admits by the current team's role, so both must agree. */}
         {role.isOrgAdmin && authService.isOwnerOrAdmin() && (
-          <Link to={TIMESHEET_SETTINGS_PATH}>{t('page.settings', { defaultValue: 'Settings' })}</Link>
+          <Link to={TIMESHEET_SETTINGS_PATH}>
+            {t('page.settings', { defaultValue: 'Settings' })}
+          </Link>
         )}
       </div>
       {visibleTabs.length > 0 && (
@@ -122,6 +138,7 @@ export const TimesheetsPage = () => {
             const next = new URLSearchParams(searchParams);
             next.set(TAB_PARAM, key);
             next.delete('week');
+            next.delete('open');
             setSearchParams(next);
           }}
           // Only the open tab is mounted: both read ?week=, each with its own limits.

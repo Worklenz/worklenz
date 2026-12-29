@@ -647,3 +647,31 @@ describe('accessibility', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 });
+
+describe('a link from a notification', () => {
+  const link = (week: string, id: string) =>
+    `/worklenz/home/my-timesheet?tab=approvals&week=${week}&open=${id}`;
+
+  it('?open= opens that week with the review drawer, and closing it drops the parameter', async () => {
+    const { gets } = await open({ route: link('2026-12-05', 'ts-mia') });
+    const drawer = await dialog();
+    await waitFor(() => expect(drawer).toHaveTextContent('Mia Member'));
+    expect(gets).toContain('?week=2026-12-05');
+    expect(gets).toContain('/ts-mia');
+    await userEvent.click(within(await dialog()).getByRole('button', { name: 'Close' }));
+    await waitFor(() =>
+      expect(screen.getByTestId('location')).toHaveTextContent('?tab=approvals&week=2026-12-05')
+    );
+    expect(screen.getByTestId('location')).not.toHaveTextContent('open=');
+  });
+
+  it('opens the drawer even when the queue does not reach that week', async () => {
+    await open({
+      route: link('2026-09-05', 'ts-mia'),
+      queue: () => refused(400, 'WEEK_OUT_OF_RANGE'),
+    });
+    expect(await screen.findByText('Could not load approvals')).toBeInTheDocument();
+    const drawer = await dialog();
+    await waitFor(() => expect(drawer).toHaveTextContent('Mia Member'));
+  });
+});

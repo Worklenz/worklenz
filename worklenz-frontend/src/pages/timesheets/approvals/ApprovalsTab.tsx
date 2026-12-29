@@ -15,6 +15,8 @@ import { ReviewDrawer } from './ReviewDrawer';
 import { ShortConfirmModal } from './ShortConfirmModal';
 
 const WEEK_PARAM = 'week';
+/** The timesheet in the review drawer, so a notification can link straight to it. */
+const OPEN_PARAM = 'open';
 
 const shift = (day: string, days: number) =>
   dayjs(`${day}T00:00:00`).add(days, 'day').format('YYYY-MM-DD');
@@ -52,7 +54,7 @@ export const ApprovalsTab = () => {
   const [teamId, setTeamId] = useState<string>();
   const [filter, setFilter] = useState<StatusFilter>('all');
   const [selected, setSelected] = useState<string[]>([]);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const openId = searchParams.get(OPEN_PARAM);
   const [reasonFor, setReasonFor] = useState<ReasonTarget | null>(null);
   const actions = useApprovalActions();
 
@@ -65,10 +67,17 @@ export const ApprovalsTab = () => {
   } = useGetApprovalQueueQuery({ week: requestedWeek, teamId }, { refetchOnMountOrArgChange: 30 });
 
   const clearSelection = () => setSelected([]);
+  const setOpenId = (id: string | null) => {
+    const next = new URLSearchParams(searchParams);
+    if (id) next.set(OPEN_PARAM, id);
+    else next.delete(OPEN_PARAM);
+    setSearchParams(next, { replace: true });
+  };
   const selectWeek = (weekStart: string) => {
     const next = new URLSearchParams(searchParams);
     if (queue && weekStart === queue.window.latest) next.delete(WEEK_PARAM);
     else next.set(WEEK_PARAM, weekStart);
+    next.delete(OPEN_PARAM);
     clearSelection();
     actions.clearNotice();
     setSearchParams(next);
@@ -86,21 +95,83 @@ export const ApprovalsTab = () => {
     );
   }
 
+  // The drawer's reminder shares the table's row, so both show the same "Reminded today".
+  const openRow = queue?.rows.find(row => row.timesheetId === openId);
+  const canRejectApproved = !!queue && queue.weekStart >= queue.window.backEarliest;
+  const remind = (targets: IApprovalRow[]) =>
+    queue
+      ? actions.remind(
+          queue.weekStart,
+          targets.map(row => ({ id: row.member.id, name: memberName(row) }))
+        )
+      : Promise.resolve();
+
+  const overlays = (
+    <>
+      {openId && (
+        <ReviewDrawer
+          timesheetId={openId}
+          actions={actions}
+          canRejectApproved={canRejectApproved}
+          reminder={
+            openRow?.remindable
+              ? { sent: openRow.remindedToday, send: () => remind([openRow]) }
+              : null
+          }
+          onClose={() => {
+            setOpenId(null);
+            actions.clearNotice();
+          }}
+          onReason={(action, week) =>
+            setReasonFor({
+              action,
+              id: week.timesheetId,
+              version: week.version,
+              name: week.member.name ?? '',
+            })
+          }
+        />
+      )}
+      {reasonFor && (
+        <ReasonModal
+          action={reasonFor.action}
+          name={reasonFor.name}
+          busy={actions.busy}
+          onCancel={() => setReasonFor(null)}
+          onConfirm={async reason => {
+            // Closed on a refusal too: the notice says why and the week is reloaded.
+            await actions[reasonFor.action](reasonFor, reason);
+            setReasonFor(null);
+          }}
+        />
+      )}
+      <ShortConfirmModal
+        weeks={actions.shortWeeks}
+        onCancel={actions.cancelShort}
+        onConfirm={actions.confirmShort}
+      />
+    </>
+  );
+
   if (isError || !queue) {
     return (
-      <Alert
-        type="error"
-        showIcon
-        message={t('approvals.loadError', { defaultValue: 'Could not load approvals' })}
-        description={t('myWeek.errorBody', {
-          defaultValue: 'Check your connection and try again.',
-        })}
-        action={
-          <Button size="small" onClick={() => refetch()}>
-            {t('common.retry', { defaultValue: 'Try again' })}
-          </Button>
-        }
-      />
+      <div className="flex flex-col gap-4">
+        {!openId && <ActionNoticeAlert notice={actions.notice} onClose={actions.clearNotice} />}
+        <Alert
+          type="error"
+          showIcon
+          message={t('approvals.loadError', { defaultValue: 'Could not load approvals' })}
+          description={t('myWeek.errorBody', {
+            defaultValue: 'Check your connection and try again.',
+          })}
+          action={
+            <Button size="small" onClick={() => refetch()}>
+              {t('common.retry', { defaultValue: 'Try again' })}
+            </Button>
+          }
+        />
+        {overlays}
+      </div>
     );
   }
 
@@ -109,16 +180,7 @@ export const ApprovalsTab = () => {
   const chosen = rows.filter(row => selected.includes(row.member.id));
   const toApprove = chosen.filter(row => row.status === 'submitted');
   const toRemind = chosen.filter(canRemind);
-  const remind = (targets: IApprovalRow[]) =>
-    actions.remind(
-      queue.weekStart,
-      targets.map(row => ({ id: row.member.id, name: memberName(row) }))
-    );
   const weekEnd = shift(queue.weekStart, 6);
-  const canRejectApproved = queue.weekStart >= queue.window.backEarliest;
-  // The drawer's reminder shares the table's row, so both show the same "Reminded today".
-  const openRow = queue.rows.find(row => row.timesheetId === openId);
-
   return (
     <div className="flex flex-col gap-4">
       <WeekNavigator
@@ -186,44 +248,7 @@ export const ApprovalsTab = () => {
           />
         </div>
       )}
-      {openId && (
-        <ReviewDrawer
-          timesheetId={openId}
-          actions={actions}
-          canRejectApproved={canRejectApproved}
-          reminder={openRow?.remindable ? { sent: openRow.remindedToday, send: () => remind([openRow]) } : null}
-          onClose={() => {
-            setOpenId(null);
-            actions.clearNotice();
-          }}
-          onReason={(action, week) =>
-            setReasonFor({
-              action,
-              id: week.timesheetId,
-              version: week.version,
-              name: week.member.name ?? '',
-            })
-          }
-        />
-      )}
-      {reasonFor && (
-        <ReasonModal
-          action={reasonFor.action}
-          name={reasonFor.name}
-          busy={actions.busy}
-          onCancel={() => setReasonFor(null)}
-          onConfirm={async reason => {
-            // Closed on a refusal too: the notice says why and the week is reloaded.
-            await actions[reasonFor.action](reasonFor, reason);
-            setReasonFor(null);
-          }}
-        />
-      )}
-      <ShortConfirmModal
-        weeks={actions.shortWeeks}
-        onCancel={actions.cancelShort}
-        onConfirm={actions.confirmShort}
-      />
+      {overlays}
     </div>
   );
 };

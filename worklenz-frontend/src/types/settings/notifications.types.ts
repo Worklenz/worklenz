@@ -13,3 +13,8 @@ export interface IDigestPreferences {
   weekly_end_enabled?: boolean;
   weekly_end_send_time?: string;
 }
+
+export interface ITimesheetEmailSettings {
+  timesheet_approval_emails: boolean;
+  timesheet_reminder_emails: boolean;
+}
