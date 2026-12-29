@@ -1,5 +1,6 @@
 import { IServerResponse } from '@/types/common.types';
 import apiClient from '@/api/api-client';
+import { showAllTimeParams } from '@/api/show-all-time';
 import { API_BASE_URL } from '@/shared/constants';
 import { toQueryString } from '@/utils/toQueryString';
 import { IProjectViewModel } from '@/types/project/projectViewModel.types';
@@ -24,10 +25,13 @@ export const projectInsightsApiService = {
 
   getProjectOverviewData: async (
     id: string,
-    include_archived: boolean
+    include_archived: boolean,
+    showAll?: boolean
   ): Promise<IServerResponse<IProjectInsightsGetRequest>> => {
     const url = `${rootUrl}/${id}?archived=${include_archived}`;
-    const response = await apiClient.get<IServerResponse<IProjectInsightsGetRequest>>(url);
+    const response = await apiClient.get<IServerResponse<IProjectInsightsGetRequest>>(url, {
+      params: showAllTimeParams(showAll),
+    });
     return response.data;
   },
 
@@ -119,19 +123,25 @@ export const projectInsightsApiService = {
 
   getProjectDeadlineStats: async (
     id: string,
-    include_archived: boolean
+    include_archived: boolean,
+    showAll?: boolean
   ): Promise<IServerResponse<IDeadlineTaskStats>> => {
     const url = `${rootUrl}/deadline/${id}?archived=${include_archived}`;
-    const response = await apiClient.get<IServerResponse<IDeadlineTaskStats>>(url);
+    const response = await apiClient.get<IServerResponse<IDeadlineTaskStats>>(url, {
+      params: showAllTimeParams(showAll),
+    });
     return response.data;
   },
 
   getOverloggedTasks: async (
     id: string,
-    include_archived: boolean
+    include_archived: boolean,
+    showAll?: boolean
   ): Promise<IServerResponse<IInsightTasks[]>> => {
     const url = `${rootUrl}/overlogged-tasks/${id}?archived=${include_archived}`;
-    const response = await apiClient.get<IServerResponse<IInsightTasks[]>>(url);
+    const response = await apiClient.get<IServerResponse<IInsightTasks[]>>(url, {
+      params: showAllTimeParams(showAll),
+    });
     return response.data;
   },
 };

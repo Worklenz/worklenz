@@ -1,5 +1,6 @@
 import React from 'react';
 import { Flex, Space, Typography, theme } from '@/shared/antd-imports';
+import { AllTimeLabel } from '../approved-only/AllTimeLabel';
 import { AnalyticsExportMenu, type AnalyticsExportFormat } from './AnalyticsExportMenu';
 import { AnalyticsScheduleAction } from './schedule/AnalyticsScheduleAction';
 import { CustomReportOptionsMenu } from './templates/CustomReportOptionsMenu';
@@ -31,6 +32,8 @@ export interface ReportPageShellProps {
   /** When set (custom report view), shows Edit/Delete options after Schedule. */
   customReport?: ReportPageShellCustomReportConfig;
   actions?: React.ReactNode;
+  /** Set by reports with logged time that the approved-time setting does not filter. */
+  allTimeLabel?: boolean;
   children: React.ReactNode;
 }
 
@@ -44,6 +47,7 @@ export const ReportPageShell: React.FC<ReportPageShellProps> = ({
   schedule,
   customReport,
   actions,
+  allTimeLabel,
   children,
 }) => {
   const { token } = theme.useToken();
@@ -54,6 +58,8 @@ export const ReportPageShell: React.FC<ReportPageShellProps> = ({
       <Title level={3} style={{ margin: 0 }}>
         {title}
       </Title>
+
+      {allTimeLabel && <AllTimeLabel />}
 
       {hasToolbar && (
         <div

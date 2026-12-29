@@ -30,6 +30,7 @@ import type { ColumnsType } from 'antd/es/table';
 Chart.register(ArcElement, ChartTooltip);
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useAppSelector } from '@/hooks/useAppSelector';
+import { ApprovedOnlyNotice } from '@/components/reporting/approved-only/ApprovedOnlyNotice';
 import { fetchFinanceOverview } from '@/features/finance-overview/finance-overview.slice';
 import { fetchOrgConfig } from '@/features/org-config/org-config.slice';
 import { IFinanceOverviewProject } from '@/api/finance-overview/finance-overview.api.service';
@@ -109,6 +110,9 @@ const FinanceOverviewPage = () => {
     const [page, setPage] = useState(1);
     const [pageSize, setPageSize] = useState(10);
 
+    const showAll = useAppSelector(state => state.approvedOnlyReducer.showAll);
+    const approvedOnly = useAppSelector(state => state.financeOverviewReducer?.approvedOnly);
+
     // ── Base currency & exchange rates ────────────────────────────────────
     const baseCurrency = orgConfig.base_currency || 'USD';
     const [exchangeRates, setExchangeRates] = useState<Record<string, number> | null>(null);
@@ -118,9 +122,12 @@ const FinanceOverviewPage = () => {
 
     // ── Effects ───────────────────────────────────────────────────────────
     useEffect(() => {
-        dispatch(fetchFinanceOverview());
         dispatch(fetchOrgConfig());
     }, [dispatch]);
+
+    useEffect(() => {
+        dispatch(fetchFinanceOverview());
+    }, [dispatch, showAll]);
 
     useEffect(() => {
         setRatesLoading(true);
@@ -250,7 +257,7 @@ const FinanceOverviewPage = () => {
     const handleExport = async () => {
         try {
             setExporting(true);
-            const blob = await financeOverviewApiService.exportPortfolioFinance();
+            const blob = await financeOverviewApiService.exportPortfolioFinance(showAll);
             if (blob.type === 'application/json') {
                 message.error(t('exportFailed'));
                 return;
@@ -258,7 +265,8 @@ const FinanceOverviewPage = () => {
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');
             link.href = url;
-            link.download = `finance-overview-${new Date().toISOString().split('T')[0]}.xlsx`;
+            const suffix = approvedOnly?.applied ? '-Approved-time-only' : '';
+            link.download = `finance-overview-${new Date().toISOString().split('T')[0]}${suffix}.xlsx`;
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
@@ -397,6 +405,8 @@ const FinanceOverviewPage = () => {
                     {t('exportButton')}
                 </Button>
             </Flex>
+
+            <ApprovedOnlyNotice meta={approvedOnly} />
 
             {/* ── KPI Cards ── */}
             <Row gutter={[12, 12]}>

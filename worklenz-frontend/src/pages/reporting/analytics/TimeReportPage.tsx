@@ -530,6 +530,7 @@ const TimeReportPage: React.FC<TimeReportPageProps> = ({
   return (
     <ReportPageShell
       title={title}
+      allTimeLabel
       filters={filterBar}
       onExport={handleExport}
       exportLoading={exporting}

@@ -33,6 +33,9 @@ import {
 import { FinanceKpiCard } from './FinanceKpiCard';
 import { fmtHours, fmtMoney, getRangeDates } from './finance-report-utils';
 import { useFinanceReportFetch } from './useFinanceReportFetch';
+import { ApprovedOnlyNotice } from '@/components/reporting/approved-only/ApprovedOnlyNotice';
+import { useAppSelector } from '@/hooks/useAppSelector';
+import { showAllTimeParams } from '@/api/show-all-time';
 import TablePagination from '@/components/TablePagination';
 import { useTaskNameRealtimeSync } from '@/hooks/useTaskNameRealtimeSync';
 
@@ -49,15 +52,17 @@ export const FinanceBillableTimePage = () => {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
-  const { data, loading, error, refetch } = useFinanceReportFetch(() => {
+  const showAll = useAppSelector(state => state.approvedOnlyReducer.showAll);
+  const { data, loading, error, approvedOnly, refetch } = useFinanceReportFetch(() => {
     const range = getRangeDates(preset);
     return financeOverviewApiService.getBillableTime({
       page,
       page_size: pageSize,
+      ...showAllTimeParams(showAll),
       start: range.start,
       end: range.end,
     });
-  }, [page, pageSize, preset]);
+  }, [page, pageSize, preset, showAll]);
 
   const [entries, setEntries] = useState<IFinanceBillableEntry[]>([]);
 
@@ -230,6 +235,8 @@ export const FinanceBillableTimePage = () => {
           style={{ minWidth: 140 }}
         />
       </Flex>
+
+      <ApprovedOnlyNotice meta={approvedOnly} />
 
       {error && (
         <Alert

@@ -17,6 +17,7 @@ const ProjectStats = ({ t }: { t: TFunction }) => {
   const [stats, setStats] = useState<IProjectInsightsGetRequest>({});
   const [loading, setLoading] = useState(false);
   const { refreshTimestamp } = useAppSelector(state => state.projectReducer);
+  const showAll = useAppSelector(state => state.approvedOnlyReducer.showAll);
 
   const getProjectStats = async () => {
     if (!projectId) return;
@@ -25,7 +26,8 @@ const ProjectStats = ({ t }: { t: TFunction }) => {
     try {
       const res = await projectInsightsApiService.getProjectOverviewData(
         projectId,
-        includeArchivedTasks
+        includeArchivedTasks,
+        showAll
       );
       if (res.done) {
         setStats(res.body);
@@ -39,7 +41,7 @@ const ProjectStats = ({ t }: { t: TFunction }) => {
 
   useEffect(() => {
     getProjectStats();
-  }, [projectId, includeArchivedTasks, refreshTimestamp]);
+  }, [projectId, includeArchivedTasks, refreshTimestamp, showAll]);
 
   const tooltipTable = (
     <table>

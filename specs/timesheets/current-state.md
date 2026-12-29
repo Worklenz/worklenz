@@ -760,6 +760,26 @@ Points to settle when building (not decided above):
 - "Logs before the org enabled approvals" needs an `approvals_enabled_at` timestamp in `timesheet_settings`, set when the plan or setting turns on. Backfill is not needed, because the filter compares `created_at` to that timestamp.
 - The `reminded` event needs a unique key (timesheet or user and week, plus reminder type), so a restart cannot send twice.
 
+### Which reports are filtered (after S13)
+
+With `reports_approved_only` on. "Approved time only" comes with the pending hours and the Owner/Admin "Show all logged time" switch.
+
+| Screen or output | State |
+|---|---|
+| Time Logs and its exports, members time, projects time, estimated vs actual, overview export, Team Lead reports (S12) | Approved time only |
+| Project finance tab, task breakdown drawer, project finance export | Approved time only (S13) |
+| Finance overview and its export, budgets, billable time, utilization, profitability, forecasts | Approved time only (S13) |
+| Project Insights tab (and its PDF export) | Approved time only (S13) |
+| Reports: Overview, Projects, Members, All tasks | All logged time (label) |
+| Analytics: Time report, Utilization, Budget tracking, Project health | All logged time (label). Their exports and scheduled emails are not labelled |
+| Task totals, workload and allocation, client portal, task drawer, Time Entries, timers | All logged time, by design, no label |
+| Finance invoices and expenses, Planned vs actual, Portfolio dashboard | No logged time shown, no label |
+| Custom report and Dashboard pages | Empty states today, no label |
+
+SQL functions: `get_project_overview_data`, `get_project_deadline_tasks` and `get_tasks_by_project_member` take `_excluded_log_ids` and Project Insights passes it. `get_reporting_members_stats`, `get_reporting_member_recently_logged_tasks` and `get_reporting_projects_stats` take it, but no screen calls them, so nothing passes it. `get_single_task` is unchanged (task drawer).
+
+Effect to tell users: with the setting on, recent weeks still waiting for approval are not costed, so forecast cost is lower and projected profit looks higher until they are approved.
+
 ## Gaps
 
 How to read this section: every "Decisions after Prompt N" section above is final and overrides the PRD. Paths are under `worklenz-backend/` or `worklenz-frontend/` unless stated. Estimates are my own, in developer days, for one person doing the step with tests. They are rough.
@@ -877,6 +897,8 @@ Each step can be merged and tested alone. Steps run in order unless a dependency
 | After | Client pass and rollout | QA-4, REL-1 to REL-3 | all above | as in the PRD |
 
 **Totals (updated by Prompt 6):** backend 41 days, frontend 22 days (63 days, not counting the deferred bulk entry or the optional side panel). The PRD says about 26 plus 25 (51 days), including bulk entry (BE-16 2, FE-12 2.5) and individual entry (FE-11 2.5). Without those three, the PRD is 24 plus 20 = 44 days, so the plan is about 19 days longer. The extra time is in the week service (S2, cross-team and timezone), the write guard (S3, 13 sites), approver rules (S6), the audit and notification work (S10), and reports phase 2 (S13).
+
+**Status: complete.** S1 to S13 are built. The optional S5d side panel and the deferred bulk entry are not steps of their own; what is still open is under "Open after S13".
 
 #### Steps and acceptance tests
 
@@ -1153,7 +1175,7 @@ Admins can change these in Admin Center > Settings > Timesheets, but nothing rea
 - [x] `auto_remind_members`, "autoMember" (S11)
 - [x] `auto_remind_approvers`, "autoApprover" (S11)
 - [x] `approval_deadline_offset_min`, the approval deadline (S11, in the approver's timezone)
-- [x] `reports_approved_only`, "Approved time only" in the phase 1 reports (S12; finance follows in S13)
+- [x] `reports_approved_only`, "Approved time only" in reports, finance and Project Insights (S12, S13)
 
 ### Notification gaps (S10)
 - An email link for someone in several organizations opens in their current organization, so it can show the wrong week or "not found". The bell item switches team first and is not affected.
@@ -1165,6 +1187,30 @@ Admins can change these in Admin Center > Settings > Timesheets, but nothing rea
 - A week that ended before the member's earliest active membership needs no timesheet (week service `beforeJoining`): no reminder, not in the queue, and S12 compliance must exclude it. A week already submitted or decided stays, so someone who rejoins keeps their history.
 - A week submitted after its week's digest went out does not trigger another digest; it is listed in the next one.
 
+### Team Lead view total is inflated (separate bug ticket, found in S13)
+`team_lead_member_stats` joins a member's assigned tasks to every log of that member, so the logged total is multiplied by the number of assigned tasks. Not caused by the timesheet work and not changed.
+
+### Open after S13
+Product and client:
+- BRD 3.1.2 deviations need the client's written sign-off: short weeks can be submitted, weeks above the required hours cannot (R6, Decisions after Prompt 6 no. 1).
+- BRD 3.2.16: the client has to turn `reports_approved_only` on; it is off by default. The analytics dashboards and the Members report stay unfiltered even then.
+- PRD not built: bulk entry (FR-7b, BE-16, FE-12); a named fallback approver (the fallback is the Owner plus Admins); "members who must submit" by selected teams; Pro self-submission without approval (turning timesheets on needs Business).
+- QA-4 (BRD checklist with the client's settings) and REL-1 to REL-3 (client install, cloud beta, help articles, comparison page, announcement).
+
+Verification:
+- No timesheet screen has been checked in a running browser; axe colour contrast does not run in jsdom.
+- No email has been sent through a real provider, and the deadline job has not been left running in a server.
+- Database suites do not run in CI (above).
+
+Screens and behaviour:
+- An approved week older than the 52-week Approvals navigator has no screen to reopen it from.
+- Timesheet audit entries sit under "Permission & Settings Changes"; their own category needs a migration.
+- New locale keys are in `en` only; emails are English only (separate ticket).
+- The approval queue has no paging and runs about ten queries per member (Queue performance, above).
+- Notification and deadline reminder gaps (above).
+
+Separate tickets: the Team Lead view total (above), timer-stop checks (Time logging), duplicate `task_work_log` indexes, the unused `working_hours` column.
+
 ### Pre-existing test failure
 `useTaskTimer.test.tsx` > "task timer subscriptions > starts, ticks, and stops with one active interval" fails with the same assertion at `0a01527c5^` (before S1) and at `d2e624717`. It is not caused by the timesheet work and was left as it is.
 
@@ -1172,6 +1218,7 @@ Admins can change these in Admin Center > Settings > Timesheets, but nothing rea
 
 One line per step, added when the step is committed.
 
+- S13: reports phase 2 (snapshots 6de6f03a0, SQL functions b855aad06, finance 2e5c25e6f, labels in the next commit). Project finance, finance reports, their exports and Project Insights count approved time only while the setting is on, through the S12 filter; report functions take `_excluded_log_ids uuid[] DEFAULT NULL` (migration `1796700009000_report_functions_approved_only`, reversible), computed for the report's own scope. 38 setting-off snapshots, recorded before any query changed, are unchanged. "Show all logged time" is now decided by role name (`session.is_admin` is true for Team Leads); that was the only admin-flag use in timesheet code. Capabilities return `reportsApprovedOnly` only while the setting is on, for the "All logged time" label. With about 20,000 logs (13,207 excluded) on a local database: the excluded ids took about 110 ms, each function 8 to 11 ms unfiltered and about 70 ms filtered, the Insights overview about 200 ms; no redesign needed. Not covered: not checked in a running browser; no screen-level test of the finance drawer or the client-side export file names.
 - S12: reports phase 1 and compliance (snapshots df79baece, filter and Time Logs db6e4fad3, other reports aad0cbf08, compliance API f9fa8da76, screens in the next commit). `shared/approved-time-filter.ts` and `services/timesheets/approved-time.service.ts` apply only while timesheets are on, `reports_approved_only` is on and the plan includes approvals; responses then carry `approved_only: { applied, can_show_all, pending_seconds }`, and `show_all_time` is honoured for Owners and Admins only. A required week with no timesheet row counts as not approved. Exempt members and guests are judged by their current status. 44 snapshots, recorded before the change, show results and SQL are unchanged with the setting off (one extra lookup query per report is left out of them). Compliance: `GET /api/v1/timesheets/compliance` and `/export`, one unit per member-week, approval lag from the latest submission to the decision without auto-approvals. Screens: a shared notice with the switch, a Compliance page under Reports (Owners and Admins) and a Reports tab in My Timesheet (also Team Leads); PNG exports carry the label. Not covered: not checked in a running browser; the three Time Logs component suites already fail to load (their i18n mock), so the Time Logs screen was checked only with that mock patched temporarily.
 - S11: deadline job. `cron_jobs/timesheet-deadlines-job.ts` (every 15 minutes, only with `ENABLE_EMAIL_CRONJOBS=true`, advisory lock) calls `services/timesheets/timesheet-deadlines.service.ts`. Members get one email and bell item per run listing their overdue open or rejected weeks (one log row and event per week) in the current week and back window; each approver gets one digest of every submitted week once a week is past the approval deadline in their timezone. Organizations without the plan are skipped. An automatic member reminder sets `last_reminded_at`; `reminded` events carry `{source: auto, recipient: member|approvers}` and the history says which. Migration `1796700008000_timesheet_reminder_log_org` adds `organization_id` to the log's unique key. Not covered: the job was not left running in a server; no email was sent through a real provider; not checked in a running browser; new locale keys are in `en` only.
 - S10b: audit log and analytics. `services/timesheets/timesheet-audit.service.ts` logs approve (one entry per week, bulk included), reject, reopen, approver added and approver removed, after the commit and without delaying the action; settings changes were already logged by S9. The entries are under "Permission & Settings Changes": a category of their own needs a migration, because `audit_events.category` has a `CHECK` constraint. Browser Mixpanel events (no names or ids): `timesheets_enabled`, `timesheet_submitted {short}`, `timesheet_approved {bulk, short}`, `timesheet_rejected`, `timesheet_reopened`, `timesheet_reminder_sent {type: 'manual'}`, `upgrade_prompt_shown {source}`; upgrade clicks keep `upgrade_plan_click`. New label keys are in `en` only. Not covered: not checked in a running browser; Mixpanel sends only on app.worklenz.com.

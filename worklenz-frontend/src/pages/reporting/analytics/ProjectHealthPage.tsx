@@ -645,6 +645,7 @@ const ProjectHealthPage: React.FC<ProjectHealthPageProps> = ({
   return (
     <ReportPageShell
       title={title}
+      allTimeLabel
       filters={filterBar}
       onExport={handleExport}
       exportLoading={exporting}

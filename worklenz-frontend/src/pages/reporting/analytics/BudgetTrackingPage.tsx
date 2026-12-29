@@ -692,6 +692,7 @@ const BudgetTrackingPage: React.FC<BudgetTrackingPageProps> = ({
   return (
     <ReportPageShell
       title={title}
+      allTimeLabel
       filters={filterBar}
       onExport={handleExport}
       exportLoading={exporting}

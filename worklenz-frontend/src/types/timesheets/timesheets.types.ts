@@ -23,6 +23,8 @@ export interface IComplianceReport {
 }
 
 export interface ITimesheetCapabilities {
+  /** Present only while reports count approved time only. */
+  reportsApprovedOnly?: boolean;
   hasTimesheet: boolean;
   isApprover: boolean;
   canManageApprovers: boolean;

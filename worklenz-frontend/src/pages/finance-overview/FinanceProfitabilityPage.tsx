@@ -34,6 +34,8 @@ import {
 import { FinanceKpiCard } from './FinanceKpiCard';
 import { alertColor, burnColor, fmtMoney } from './finance-report-utils';
 import { useFinanceReportFetch } from './useFinanceReportFetch';
+import { ApprovedOnlyNotice } from '@/components/reporting/approved-only/ApprovedOnlyNotice';
+import { useAppSelector } from '@/hooks/useAppSelector';
 import { decodeHtmlEntities } from '@/utils/html-entities';
 import TablePagination from '@/components/TablePagination';
 
@@ -58,9 +60,10 @@ export const FinanceProfitabilityPage = () => {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
-  const { data, loading, error, refetch } = useFinanceReportFetch(
-    () => financeOverviewApiService.getProfitability(),
-    []
+  const showAll = useAppSelector(state => state.approvedOnlyReducer.showAll);
+  const { data, loading, error, approvedOnly, refetch } = useFinanceReportFetch(
+    () => financeOverviewApiService.getProfitability(showAll),
+    [showAll]
   );
 
   const summary = data?.summary ?? EMPTY_SUMMARY;
@@ -192,6 +195,8 @@ export const FinanceProfitabilityPage = () => {
           })}
         </Text>
       </div>
+
+      <ApprovedOnlyNotice meta={approvedOnly} />
 
       {error && (
         <Alert

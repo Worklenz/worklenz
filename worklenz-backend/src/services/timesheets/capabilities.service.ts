@@ -1,6 +1,7 @@
 import db from "../../config/db";
 import { IPassportSession } from "../../interfaces/passport-session";
 import { canUseFeature } from "../../shared/entitlements/gates";
+import { resolveReportApproval } from "./approved-time.service";
 import { isApproverOfAnyone, isOwnerOrAdminInOrg, isTeamLeadWithReports } from "./approvers.service";
 import { isGuestEverywhere } from "./week.service";
 import { getTimesheetMemberSettings, getTimesheetSettings, Queryable } from "./timesheet-settings.service";
@@ -14,6 +15,11 @@ export interface TimesheetCapabilities {
   approvalsLocked: boolean;
   /** Why there is no timesheet. Present only when hasTimesheet is false. */
   reason?: NoTimesheetWhy | "no_organization";
+  /**
+   * Present only while reports count approved time only, so screens that still show every log can
+   * say so.
+   */
+  reportsApprovedOnly?: true;
 }
 
 export type NoTimesheetWhy = "disabled" | "exempt" | "guest";
@@ -49,7 +55,8 @@ export async function getCapabilities(
   const reason = await getNoTimesheetReason(userId, orgId, client);
   if (reason === "disabled") return { ...nothing, reason };
 
-  const [isOrgAdmin, isApprover, isLeadWithReports] = await Promise.all([
+  const [approval, isOrgAdmin, isApprover, isLeadWithReports] = await Promise.all([
+    resolveReportApproval({ user }, client),
     isOwnerOrAdminInOrg(userId, orgId, client),
     isApproverOfAnyone(userId, orgId, client),
     isTeamLeadWithReports(userId, orgId, client),
@@ -62,5 +69,6 @@ export async function getCapabilities(
     isOrgAdmin,
     approvalsLocked,
     ...(reason ? { reason } : {}),
+    ...(approval.meta ? { reportsApprovedOnly: true as const } : {}),
   };
 }

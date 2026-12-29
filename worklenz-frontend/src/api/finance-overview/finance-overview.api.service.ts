@@ -1,6 +1,7 @@
 import { API_BASE_URL } from '@/shared/constants';
 import { IServerResponse } from '@/types/common.types';
 import apiClient from '@/api/api-client';
+import { showAllTimeParams } from '@/api/show-all-time';
 import { InlineMember } from '@/types/teamMembers/inlineMember.types';
 
 export interface IFinanceOverviewProject {
@@ -207,19 +208,23 @@ export interface IFinanceReportQuery {
   status?: string;
   start?: string;
   end?: string;
+  show_all_time?: boolean;
 }
 
 export const financeOverviewApiService = {
-  getPortfolioFinance: async (): Promise<IServerResponse<IFinanceOverviewResponse>> => {
+  getPortfolioFinance: async (
+    showAll?: boolean
+  ): Promise<IServerResponse<IFinanceOverviewResponse>> => {
     const response = await apiClient.get<IServerResponse<IFinanceOverviewResponse>>(
-      `${API_BASE_URL}/finance-overview/portfolio`
+      `${API_BASE_URL}/finance-overview/portfolio`,
+      { params: showAllTimeParams(showAll) }
     );
     return response.data;
   },
-  exportPortfolioFinance: async (): Promise<Blob> => {
+  exportPortfolioFinance: async (showAll?: boolean): Promise<Blob> => {
     const response = await apiClient.get(
       `${API_BASE_URL}/finance-overview/export`,
-      { responseType: 'blob' }
+      { params: showAllTimeParams(showAll), responseType: 'blob' }
     );
     return response.data;
   },
@@ -235,9 +240,10 @@ export const financeOverviewApiService = {
     return response.data;
   },
 
-  getBudgets: async (): Promise<IServerResponse<IFinanceBudgetsResponse>> => {
+  getBudgets: async (showAll?: boolean): Promise<IServerResponse<IFinanceBudgetsResponse>> => {
     const response = await apiClient.get<IServerResponse<IFinanceBudgetsResponse>>(
-      `${API_BASE_URL}/finance-overview/budgets`
+      `${API_BASE_URL}/finance-overview/budgets`,
+      { params: showAllTimeParams(showAll) }
     );
     return response.data;
   },
@@ -272,16 +278,18 @@ export const financeOverviewApiService = {
     return response.data;
   },
 
-  getProfitability: async (): Promise<IServerResponse<IFinanceProfitabilityResponse>> => {
+  getProfitability: async (showAll?: boolean): Promise<IServerResponse<IFinanceProfitabilityResponse>> => {
     const response = await apiClient.get<IServerResponse<IFinanceProfitabilityResponse>>(
-      `${API_BASE_URL}/finance-overview/profitability`
+      `${API_BASE_URL}/finance-overview/profitability`,
+      { params: showAllTimeParams(showAll) }
     );
     return response.data;
   },
 
-  getForecasts: async (): Promise<IServerResponse<IFinanceForecastsResponse>> => {
+  getForecasts: async (showAll?: boolean): Promise<IServerResponse<IFinanceForecastsResponse>> => {
     const response = await apiClient.get<IServerResponse<IFinanceForecastsResponse>>(
-      `${API_BASE_URL}/finance-overview/forecasts`
+      `${API_BASE_URL}/finance-overview/forecasts`,
+      { params: showAllTimeParams(showAll) }
     );
     return response.data;
   },

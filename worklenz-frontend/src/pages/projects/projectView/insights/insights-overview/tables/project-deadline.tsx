@@ -25,6 +25,7 @@ const ProjectDeadline = () => {
   const [data, setData] = useState<IDeadlineTaskStats | null>(null);
   const { refreshTimestamp } = useAppSelector(state => state.projectReducer);
   const requestIdRef = useRef(0);
+  const showAll = useAppSelector(state => state.approvedOnlyReducer.showAll);
   const [pageSizeOverride, setPageSizeOverride] = useState<number | null>(null);
   const tableWrapperRef = useRef<HTMLDivElement>(null);
   const { pageSize: adaptivePageSize } = useAdaptivePageSize(tableWrapperRef);
@@ -37,7 +38,8 @@ const ProjectDeadline = () => {
       setLoading(true);
       const res = await projectInsightsApiService.getProjectDeadlineStats(
         projectId,
-        includeArchivedTasks
+        includeArchivedTasks,
+        showAll
       );
       if (currentRequestId !== requestIdRef.current) return;
       if (res.done) {
@@ -52,7 +54,7 @@ const ProjectDeadline = () => {
         setLoading(false);
       }
     }
-  }, [projectId, includeArchivedTasks]);
+  }, [projectId, includeArchivedTasks, showAll]);
 
   useEffect(() => {
     getProjectDeadline();

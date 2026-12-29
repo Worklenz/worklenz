@@ -3,6 +3,7 @@ import { Flex, Tooltip, Typography } from '@/shared/antd-imports';
 
 import { projectInsightsApiService } from '@/api/projects/insights/project-insights.api.service';
 import { useAppSelector } from '@/hooks/useAppSelector';
+import { showAllTimeParams } from '@/api/show-all-time';
 import { IInsightTasks } from '@/types/project/projectInsights.types';
 import { colors } from '@/styles/colors';
 import { simpleDateFormat } from '@/utils/simpleDateFormat';
@@ -26,6 +27,7 @@ const AssignedTasksListTable: React.FC<AssignedTasksListTableProps> = ({
   const { t } = useTranslation('project-view-insights');
 
   const themeMode = useAppSelector(state => state.themeReducer.mode);
+  const showAll = useAppSelector(state => state.approvedOnlyReducer.showAll);
 
   const columnsList = useMemo(
     () => [
@@ -48,6 +50,7 @@ const AssignedTasksListTable: React.FC<AssignedTasksListTableProps> = ({
           member_id: memberId,
           project_id: projectId,
           archived,
+          ...showAllTimeParams(showAll),
         });
         if (res.done) {
           setMemberTasks(res.body);
@@ -60,7 +63,7 @@ const AssignedTasksListTable: React.FC<AssignedTasksListTableProps> = ({
     };
 
     getTasksByMemberId();
-  }, [memberId, projectId, archived]);
+  }, [memberId, projectId, archived, showAll]);
 
   const renderColumnContent = (key: string, task: IInsightTasks) => {
     switch (key) {

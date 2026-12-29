@@ -47,6 +47,7 @@ import RateCardTable from '@/components/projects/project-finance/ratecard-table/
 import ProjectBudgetSettingsDrawer from '@/components/projects/project-budget-settings-drawer/ProjectBudgetSettingsDrawer';
 import { canUseFeature } from '@/utils/subscription-utils';
 import { UpgradeOverlayCard, useUpgradeMaskBackground } from '@/components/upgrade/FeatureUpgradePreview';
+import { ApprovedOnlyNotice } from '@/components/reporting/approved-only/ApprovedOnlyNotice';
 
 const ProjectViewFinance = () => {
   const { projectId } = useParams<{ projectId: string }>();
@@ -67,7 +68,9 @@ const ProjectViewFinance = () => {
     loading,
     taskGroups,
     project: financeProject,
+    approvedOnly,
   } = useAppSelector((state: RootState) => state.projectFinancesReducer);
+  const showAll = useAppSelector(state => state.approvedOnlyReducer.showAll);
   const { refreshTimestamp, project } = useAppSelector((state: RootState) => state.projectReducer);
   const phaseList = useAppSelector(state => state.phaseReducer.phaseList);
 
@@ -181,7 +184,7 @@ const ProjectViewFinance = () => {
         );
       }
     },
-    [projectId, activeGroup, billableFilter, dispatch]
+    [projectId, activeGroup, billableFilter, dispatch, showAll]
   );
 
   // Socket event handlers
@@ -238,7 +241,7 @@ const ProjectViewFinance = () => {
     if (projectId) {
       dispatch(fetchProjectFinances({ projectId, groupBy: activeGroup, billableFilter }));
     }
-  }, [projectId, activeGroup, billableFilter, dispatch, refreshTimestamp]);
+  }, [projectId, activeGroup, billableFilter, dispatch, refreshTimestamp, showAll]);
 
   // Socket event listeners for finance data refresh
   useEffect(() => {
@@ -304,7 +307,8 @@ const ProjectViewFinance = () => {
       const blob = await projectFinanceApiService.exportFinanceData(
         projectId,
         activeGroup,
-        billableFilter
+        billableFilter,
+        showAll
       );
 
       const projectName = project?.name || t('unknownProject', { defaultValue: 'Unknown Project' });
@@ -312,7 +316,8 @@ const ProjectViewFinance = () => {
       const dateTime = new Date().toISOString().replace(/[:.]/g, '-').split('T');
       const date = dateTime[0];
       const time = dateTime[1].split('.')[0];
-      const filename = `${sanitizedProjectName}_Finance_Data_${date}_${time}.xlsx`;
+      const suffix = approvedOnly?.applied ? '_Approved-time-only' : '';
+      const filename = `${sanitizedProjectName}_Finance_Data_${date}_${time}${suffix}.xlsx`;
 
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -594,6 +599,8 @@ const ProjectViewFinance = () => {
                 style={{ marginBottom: 16 }}
               />
             )}
+
+            <ApprovedOnlyNotice meta={approvedOnly} />
 
             {/* Budget Statistics */}
             <Card

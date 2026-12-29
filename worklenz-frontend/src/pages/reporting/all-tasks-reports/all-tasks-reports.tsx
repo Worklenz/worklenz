@@ -18,6 +18,7 @@ import {
 } from '@/features/reporting/allTasksReports/all-tasks-reports-slice';
 import { allTasksReportsApiService } from '@/api/reporting/all-tasks-reports.api.service';
 import RefreshButton from '@/components/common/refresh-button/RefreshButton';
+import { AllTimeLabel } from '@/components/reporting/approved-only/AllTimeLabel';
 
 const AllTasksReports = () => {
   const { t } = useTranslation('reporting-all-tasks');
@@ -164,6 +165,7 @@ const AllTasksReports = () => {
           </Space>
         }
       />
+      <AllTimeLabel />
 
       <AllTasksStatsCards />
 

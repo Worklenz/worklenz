@@ -1,6 +1,7 @@
 import { API_BASE_URL } from '@/shared/constants';
 import { IServerResponse } from '@/types/common.types';
 import apiClient from '../api-client';
+import { showAllTimeParams } from '../show-all-time';
 import {
   IProjectFinanceResponse,
   ITaskBreakdownResponse,
@@ -15,7 +16,8 @@ export const projectFinanceApiService = {
   getProjectTasks: async (
     projectId: string,
     groupBy: 'status' | 'priority' | 'phases' = 'status',
-    billableFilter: BillableFilterType = 'billable'
+    billableFilter: BillableFilterType = 'billable',
+    showAll?: boolean
   ): Promise<IServerResponse<IProjectFinanceResponse>> => {
     const response = await apiClient.get<IServerResponse<IProjectFinanceResponse>>(
       `${rootUrl}/project/${projectId}/tasks`,
@@ -23,6 +25,7 @@ export const projectFinanceApiService = {
         params: {
           group_by: groupBy,
           billable_filter: billableFilter,
+          ...showAllTimeParams(showAll),
         },
       }
     );
@@ -32,22 +35,28 @@ export const projectFinanceApiService = {
   getSubTasks: async (
     projectId: string,
     parentTaskId: string,
-    billableFilter: BillableFilterType = 'billable'
+    billableFilter: BillableFilterType = 'billable',
+    showAll?: boolean
   ): Promise<IServerResponse<IProjectFinanceTask[]>> => {
     const response = await apiClient.get<IServerResponse<IProjectFinanceTask[]>>(
       `${rootUrl}/project/${projectId}/tasks/${parentTaskId}/subtasks`,
       {
         params: {
           billable_filter: billableFilter,
+          ...showAllTimeParams(showAll),
         },
       }
     );
     return response.data;
   },
 
-  getTaskBreakdown: async (taskId: string): Promise<IServerResponse<ITaskBreakdownResponse>> => {
+  getTaskBreakdown: async (
+    taskId: string,
+    showAll?: boolean
+  ): Promise<IServerResponse<ITaskBreakdownResponse>> => {
     const response = await apiClient.get<IServerResponse<ITaskBreakdownResponse>>(
-      `${rootUrl}/task/${taskId}/breakdown`
+      `${rootUrl}/task/${taskId}/breakdown`,
+      { params: showAllTimeParams(showAll) }
     );
     return response.data;
   },
@@ -119,12 +128,14 @@ export const projectFinanceApiService = {
   exportFinanceData: async (
     projectId: string,
     groupBy: 'status' | 'priority' | 'phases' = 'status',
-    billableFilter: BillableFilterType = 'billable'
+    billableFilter: BillableFilterType = 'billable',
+    showAll?: boolean
   ): Promise<Blob> => {
     const response = await apiClient.get(`${rootUrl}/project/${projectId}/export`, {
       params: {
         groupBy,
         billable_filter: billableFilter,
+        ...showAllTimeParams(showAll),
       },
       responseType: 'blob',
     });

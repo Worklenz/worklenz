@@ -27,6 +27,8 @@ import {
 } from '@/api/finance-overview/finance-overview.api.service';
 import { fmtMoney } from './finance-report-utils';
 import { useFinanceReportFetch } from './useFinanceReportFetch';
+import { ApprovedOnlyNotice } from '@/components/reporting/approved-only/ApprovedOnlyNotice';
+import { useAppSelector } from '@/hooks/useAppSelector';
 
 Chart.register(CategoryScale, LinearScale, BarElement, ChartTooltip, Legend);
 
@@ -45,9 +47,10 @@ export const FinanceForecastsPage = () => {
   const { token } = theme.useToken();
   useDocumentTitle(t('forecasts.pageTitle', { defaultValue: 'Forecasts' }));
 
-  const { data, loading, error, refetch } = useFinanceReportFetch(
-    () => financeOverviewApiService.getForecasts(),
-    []
+  const showAll = useAppSelector(state => state.approvedOnlyReducer.showAll);
+  const { data, loading, error, approvedOnly, refetch } = useFinanceReportFetch(
+    () => financeOverviewApiService.getForecasts(showAll),
+    [showAll]
   );
 
   const summary = data?.summary ?? EMPTY_SUMMARY;
@@ -101,6 +104,8 @@ export const FinanceForecastsPage = () => {
           })}
         </Text>
       </div>
+
+      <ApprovedOnlyNotice meta={approvedOnly} />
 
       {error && (
         <Alert

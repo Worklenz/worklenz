@@ -7,10 +7,14 @@ import { themeWiseColor } from '@/utils/themeWiseColor';
 import { closeFinanceDrawer } from '@/features/projects/finance/finance-slice';
 import { projectFinanceApiService } from '@/api/project-finance-ratecard/project-finance.api.service';
 import { ITaskBreakdownResponse } from '@/types/project/project-finance.types';
+import type { IApprovedOnlyMeta } from '@/types/common.types';
+import { ApprovedOnlyNotice } from '@/components/reporting/approved-only/ApprovedOnlyNotice';
 
 const FinanceDrawer = () => {
   const [taskBreakdown, setTaskBreakdown] = useState<ITaskBreakdownResponse | null>(null);
   const [loading, setLoading] = useState(false);
+  const [approvedOnly, setApprovedOnly] = useState<IApprovedOnlyMeta | undefined>(undefined);
+  const showAll = useAppSelector(state => state.approvedOnlyReducer.showAll);
 
   // Get task and drawer state from Redux store
   const selectedTask = useAppSelector(state => state.financeReducer.selectedTask);
@@ -22,13 +26,14 @@ const FinanceDrawer = () => {
     } else {
       setTaskBreakdown(null);
     }
-  }, [selectedTask, isDrawerOpen]);
+  }, [selectedTask, isDrawerOpen, showAll]);
 
   const fetchTaskBreakdown = async (taskId: string) => {
     try {
       setLoading(true);
-      const response = await projectFinanceApiService.getTaskBreakdown(taskId);
+      const response = await projectFinanceApiService.getTaskBreakdown(taskId, showAll);
       setTaskBreakdown(response.body);
+      setApprovedOnly(response.approved_only);
     } catch (error) {
       console.error('Error fetching task breakdown:', error);
     } finally {
@@ -74,6 +79,7 @@ const FinanceDrawer = () => {
           </div>
         ) : (
           <>
+            <ApprovedOnlyNotice meta={approvedOnly} />
             {/* Task Summary */}
             {taskBreakdown?.task && (
               <div

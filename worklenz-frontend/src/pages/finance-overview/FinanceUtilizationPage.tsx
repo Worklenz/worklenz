@@ -24,6 +24,9 @@ import {
 import { FinanceKpiCard } from './FinanceKpiCard';
 import { alertColor, burnColor, fmtHours, getRangeDates } from './finance-report-utils';
 import { useFinanceReportFetch } from './useFinanceReportFetch';
+import { ApprovedOnlyNotice } from '@/components/reporting/approved-only/ApprovedOnlyNotice';
+import { useAppSelector } from '@/hooks/useAppSelector';
+import { showAllTimeParams } from '@/api/show-all-time';
 import TablePagination from '@/components/TablePagination';
 
 const { Text, Title } = Typography;
@@ -38,10 +41,15 @@ export const FinanceUtilizationPage = () => {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
-  const { data, loading, error, refetch } = useFinanceReportFetch(() => {
+  const showAll = useAppSelector(state => state.approvedOnlyReducer.showAll);
+  const { data, loading, error, approvedOnly, refetch } = useFinanceReportFetch(() => {
     const range = getRangeDates(preset);
-    return financeOverviewApiService.getUtilization({ start: range.start, end: range.end });
-  }, [preset]);
+    return financeOverviewApiService.getUtilization({
+      start: range.start,
+      end: range.end,
+      ...showAllTimeParams(showAll),
+    });
+  }, [preset, showAll]);
 
   const members: IFinanceUtilizationMember[] = data?.members ?? [];
 
@@ -160,6 +168,8 @@ export const FinanceUtilizationPage = () => {
           style={{ minWidth: 140 }}
         />
       </Flex>
+
+      <ApprovedOnlyNotice meta={approvedOnly} />
 
       {error && (
         <Alert

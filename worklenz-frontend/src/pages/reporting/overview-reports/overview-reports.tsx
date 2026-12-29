@@ -10,6 +10,7 @@ import OverviewStats from './components/overview-stats';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { toggleIncludeArchived } from '@/features/reporting/reporting.slice';
+import { AllTimeLabel } from '@/components/reporting/approved-only/AllTimeLabel';
 
 const OverviewReports = () => {
   const { t } = useTranslation('reporting-overview');
@@ -53,6 +54,7 @@ const OverviewReports = () => {
   return (
     <Flex vertical gap={24}>
       <CustomPageHeader title={t('overviewTitle')} children={headerChildren} style={{ padding: 0 }} />
+      <AllTimeLabel />
 
       <OverviewStats />
 

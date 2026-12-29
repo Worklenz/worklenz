@@ -1,5 +1,6 @@
 import { createAsyncThunk, createSlice, PayloadAction } from '@reduxjs/toolkit';
 import { projectFinanceApiService } from '@/api/project-finance-ratecard/project-finance.api.service';
+import type { IApprovedOnlyMeta } from '@/types/common.types';
 import {
   IProjectFinanceGroup,
   IProjectFinanceTask,
@@ -12,6 +13,7 @@ type GroupTypes = 'status' | 'priority' | 'phases';
 type BillableFilterType = 'all' | 'billable' | 'non-billable';
 
 interface ProjectFinanceState {
+  approvedOnly?: IApprovedOnlyMeta;
   activeTab: FinanceTabType;
   activeGroup: GroupTypes;
   billableFilter: BillableFilterType;
@@ -208,6 +210,10 @@ const updateTaskAndRecalculateHierarchy = (
   };
 };
 
+/** Read from the store, so every caller of these thunks follows the header's switch. */
+const showAllOf = (getState: () => unknown): boolean | undefined =>
+  (getState() as { approvedOnlyReducer?: { showAll: boolean } }).approvedOnlyReducer?.showAll;
+
 const initialState: ProjectFinanceState = {
   activeTab: 'finance',
   activeGroup: 'status',
@@ -228,13 +234,14 @@ export const fetchProjectFinances = createAsyncThunk(
     projectId: string;
     groupBy: GroupTypes;
     billableFilter?: BillableFilterType;
-  }) => {
+  }, { getState }) => {
     const response = await projectFinanceApiService.getProjectTasks(
       projectId,
       groupBy,
-      billableFilter
+      billableFilter,
+      showAllOf(getState)
     );
-    return response.body;
+    return { ...response.body, approvedOnly: response.approved_only };
   }
 );
 
@@ -250,13 +257,14 @@ export const fetchProjectFinancesSilent = createAsyncThunk(
     groupBy: GroupTypes;
     billableFilter?: BillableFilterType;
     resetExpansions?: boolean;
-  }) => {
+  }, { getState }) => {
     const response = await projectFinanceApiService.getProjectTasks(
       projectId,
       groupBy,
-      billableFilter
+      billableFilter,
+      showAllOf(getState)
     );
-    return { ...response.body, resetExpansions };
+    return { ...response.body, approvedOnly: response.approved_only, resetExpansions };
   }
 );
 
@@ -270,11 +278,12 @@ export const fetchSubTasks = createAsyncThunk(
     projectId: string;
     parentTaskId: string;
     billableFilter?: BillableFilterType;
-  }) => {
+  }, { getState }) => {
     const response = await projectFinanceApiService.getSubTasks(
       projectId,
       parentTaskId,
-      billableFilter
+      billableFilter,
+      showAllOf(getState)
     );
     return { parentTaskId, subTasks: response.body };
   }
@@ -521,6 +530,7 @@ export const projectFinancesSlice = createSlice({
         state.taskGroups = recalculatedGroups;
         state.projectRateCards = action.payload.project_rate_cards;
         state.project = action.payload.project;
+        state.approvedOnly = action.payload.approvedOnly;
         // Clear cache when fresh data is loaded
         clearCalculationCache();
       })
@@ -584,6 +594,7 @@ export const projectFinancesSlice = createSlice({
         // Update data without changing loading state for silent refresh
         state.projectRateCards = payload.project_rate_cards;
         state.project = payload.project;
+        state.approvedOnly = payload.approvedOnly;
         // Clear cache when data is refreshed from backend
         clearCalculationCache();
       })

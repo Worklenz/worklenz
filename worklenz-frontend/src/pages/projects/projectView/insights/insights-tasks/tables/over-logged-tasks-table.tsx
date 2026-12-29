@@ -21,13 +21,15 @@ const OverLoggedTasksTable = ({
   const [loading, setLoading] = useState(true);
   const { refreshTimestamp } = useAppSelector(state => state.projectReducer);
   const { t } = useTranslation('project-view-insights');
+  const showAll = useAppSelector(state => state.approvedOnlyReducer.showAll);
 
   const getOverLoggedTasks = async () => {
     try {
       setLoading(true);
       const res = await projectInsightsApiService.getOverloggedTasks(
         projectId,
-        includeArchivedTasks
+        includeArchivedTasks,
+        showAll
       );
       if (res.done) {
         setOverLoggedTaskList(res.body);
@@ -41,7 +43,7 @@ const OverLoggedTasksTable = ({
 
   useEffect(() => {
     getOverLoggedTasks();
-  }, [projectId, includeArchivedTasks, refreshTimestamp]);
+  }, [projectId, includeArchivedTasks, refreshTimestamp, showAll]);
 
   // table columns
   const columns: TableProps['columns'] = [

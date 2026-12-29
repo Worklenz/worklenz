@@ -29,6 +29,7 @@ import { reportingExportApiService } from '@/api/reporting/reporting-export.api.
 import { useEffect } from 'react';
 import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
 import { evt_reporting_allocation } from '@/shared/worklenz-analytics-events';
+import { AllTimeLabel } from '@/components/reporting/approved-only/AllTimeLabel';
 
 const MembersReports = () => {
   const { t } = useTranslation('reporting-members');
@@ -84,6 +85,7 @@ const MembersReports = () => {
           </Space>
         }
       />
+      <AllTimeLabel style={{ marginBottom: 12 }} />
 
       <Card
         title={

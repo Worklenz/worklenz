@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState, DependencyList } from 'react';
+import type { IApprovedOnlyMeta } from '@/types/common.types';
 
 interface FinanceReportResponse<T> {
   body?: T | null;
+  approved_only?: IApprovedOnlyMeta;
 }
 
 /**
@@ -21,6 +23,7 @@ export function useFinanceReportFetch<T>(
 ) {
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);
+  const [approvedOnly, setApprovedOnly] = useState<IApprovedOnlyMeta | undefined>(undefined);
   const [error, setError] = useState(false);
   const requestIdRef = useRef(0);
 
@@ -33,6 +36,7 @@ export function useFinanceReportFetch<T>(
       .then(res => {
         if (requestIdRef.current !== requestId) return;
         setData(res.body ?? null);
+        setApprovedOnly(res.approved_only);
       })
       .catch(() => {
         if (requestIdRef.current !== requestId) return;
@@ -48,5 +52,5 @@ export function useFinanceReportFetch<T>(
     refetch();
   }, [refetch]);
 
-  return { data, loading, error, refetch };
+  return { data, loading, error, approvedOnly, refetch };
 }

@@ -20,6 +20,7 @@ import { createFullDatabase, FullDatabase } from "../tests/utils/full-database";
 import { call, IDS } from "../tests/utils/report-harness";
 import { sessionOf } from "../tests/utils/report-cases";
 import { s13ReportCases } from "../tests/utils/s13-report-cases";
+import { getCapabilities } from "../services/timesheets/capabilities.service";
 
 const integration = process.env.TEST_SECURITY_DATABASE_URL ? describe : describe.skip;
 const H = 3600;
@@ -204,6 +205,21 @@ integration("timesheet S13 approved-only finance (database)", () => {
       const { headers, body } = await run("portfolio finance export", { query: { show_all_time: "true" } });
       expect(headers["content-disposition"]).not.toContain("Approved");
       expect(body[1][0]).toBe('A1="Project"');
+    });
+  });
+
+  describe("capabilities", () => {
+    const capabilities = () =>
+      getCapabilities({ ...sessionOf("owner"), organization_id: IDS.org } as any);
+
+    it("say that reports are approved only, and only while the setting is on", async () => {
+      expect((await capabilities()).reportsApprovedOnly).toBe(true);
+      await q("UPDATE timesheet_settings SET reports_approved_only = FALSE");
+      try {
+        expect(await capabilities()).not.toHaveProperty("reportsApprovedOnly");
+      } finally {
+        await q("UPDATE timesheet_settings SET reports_approved_only = TRUE");
+      }
     });
   });
 

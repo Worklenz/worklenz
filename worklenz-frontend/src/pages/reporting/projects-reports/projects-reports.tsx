@@ -19,6 +19,7 @@ import {
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useAuthService } from '@/hooks/useAuth';
 import { reportingExportApiService } from '@/api/reporting/reporting-export.api.service';
+import { AllTimeLabel } from '@/components/reporting/approved-only/AllTimeLabel';
 
 const ProjectsReports = () => {
   const { t } = useTranslation('reporting-projects');
@@ -102,6 +103,7 @@ const ProjectsReports = () => {
   return (
     <Flex vertical>
       <CustomPageHeader title={pageTitle} children={headerChildren} style={{ padding: 0, marginBottom: 16 }} />
+      <AllTimeLabel style={{ marginBottom: 12 }} />
 
       <Card title={cardTitle}>{cardContent}</Card>
     </Flex>

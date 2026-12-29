@@ -17,6 +17,8 @@ import {
 } from '@/features/projects/insights/project-insights.slice';
 import { format } from 'date-fns';
 import './insights-export.css';
+import { ApprovedOnlyNotice } from '@/components/reporting/approved-only/ApprovedOnlyNotice';
+import { useInsightsApprovedOnly } from './use-insights-approved-only';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
 import logo from '@/assets/images/worklenz-light-mode.png';
@@ -42,6 +44,10 @@ const ProjectViewInsights = () => {
     state => state.projectInsightsReducer
   );
   const { project: selectedProject } = useAppSelector(state => state.projectReducer);
+  const approvedOnly = useInsightsApprovedOnly(projectId, includeArchivedTasks, refreshTimestamp);
+  const approvedOnlyLabel = approvedOnly?.applied
+    ? t('approvedOnly.label', { ns: 'time-report', defaultValue: 'Approved time only' })
+    : null;
 
   const handleSegmentChange = (value: SegmentType) => {
     dispatch(setActiveSegment(value));
@@ -153,7 +159,11 @@ const ProjectViewInsights = () => {
       pdf.setFontSize(14);
       pdf.setTextColor(0, 0, 0, 0.85);
       pdf.text(
-        [`Insights - ${projectName} - ${activeSegment}`, format(new Date(), 'yyyy-MM-dd')],
+        [
+          `Insights - ${projectName} - ${activeSegment}`,
+          format(new Date(), 'yyyy-MM-dd'),
+          ...(approvedOnlyLabel ? [approvedOnlyLabel] : []),
+        ],
         pageWidth / 2,
         17,
         { align: 'center' }
@@ -170,7 +180,8 @@ const ProjectViewInsights = () => {
         heightLeft -= pageHeight;
       }
 
-      pdf.save(`${activeSegment} ${format(new Date(), 'yyyy-MM-dd')}.pdf`);
+      const suffix = approvedOnlyLabel ? ' Approved time only' : '';
+      pdf.save(`${activeSegment} ${format(new Date(), 'yyyy-MM-dd')}${suffix}.pdf`);
     };
 
     const logoImg = new Image();
@@ -228,6 +239,7 @@ const ProjectViewInsights = () => {
           </Button>
         </Flex>
       </Flex>
+      <ApprovedOnlyNotice meta={approvedOnly} />
       <div ref={exportRef}>{renderSegmentContent()}</div>
     </Flex>
   );
