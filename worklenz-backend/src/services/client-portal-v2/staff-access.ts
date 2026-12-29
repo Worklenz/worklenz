@@ -39,6 +39,8 @@ interface AccountOwnerRule {
   item?: OwnedItem;
   /** Where the id is when it is not the first id in the path. */
   id?: (request: AccessRequest) => unknown;
+  /** Projects named in the body. Each must also belong to one of their clients. */
+  projectIds?: (request: AccessRequest) => unknown;
   /** Extra condition on the request. */
   when?: (request: AccessRequest) => boolean;
 }
@@ -86,11 +88,12 @@ export const ACCOUNT_OWNER_RULES: readonly AccountOwnerRule[] = [
   rule("POST", "/add-client", "client", {
     id: request => request.body.organization_id,
     when: request => request.body.method === "existing_organization" && isBlank(request.body.account_owner_id),
+    projectIds: request => request.body.project_ids,
   }),
   rule("GET", "/client-users/:id", "contact"),
   rule("PUT", "/client-users/:id", "contact"),
   rule("DELETE", "/client-users/:id", "contact"),
-  rule("PUT", "/client-users/:id/projects", "contact"),
+  rule("PUT", "/client-users/:id/projects", "contact", { projectIds: request => request.body.project_ids }),
   rule("POST", "/client-users/:id/resend", "contact"),
   rule("POST", "/client-users/:id/deactivate", "contact"),
   rule("POST", "/client-users/:id/reactivate", "contact"),
@@ -219,6 +222,10 @@ export async function decideAccountOwnerAccess(
     if (candidate.item) {
       const id = candidate.id ? candidate.id(request) : match[1];
       if (!(await isItemOfClients(q, teamId, clientIds, candidate.item, id))) return { kind: "not_found" };
+    }
+    const projectIds = candidate.projectIds?.(request);
+    for (const projectId of Array.isArray(projectIds) ? new Set<unknown>(projectIds) : []) {
+      if (!(await isItemOfClients(q, teamId, clientIds, "project", projectId))) return { kind: "not_found" };
     }
     return { kind: "allowed", clientIds };
   }

@@ -4,11 +4,11 @@ import {
   ClientContactRole,
   isClientContactRole,
 } from "../../shared/client-portal-permissions";
-import { ContactInviteResult, withTransaction, inviteContact } from "../client-contacts-service";
+import { ContactInviteResult, ContactServiceError, withTransaction, inviteContact } from "../client-contacts-service";
 import { addContactToCompany, createCompanyWithFirstContact } from "../client-onboarding-service";
 import { parseAccountOwnerId, setAccountOwner } from "./account-owner.service";
 import { AuditActor, recordAuditEvent } from "./audit.service";
-import { badRequest, notFound } from "./errors";
+import { badRequest, conflict, notFound } from "./errors";
 import { OrganizationView, getOrganization } from "./organizations.service";
 import {
   assignContactToProject,
@@ -68,11 +68,23 @@ export interface AddClientResult {
 const optionalText = (value: unknown): string | null =>
   typeof value === "string" && value.trim() ? value.trim() : null;
 
+/**
+ * An email that is already in use names the client it belongs to. An account owner only learns that for
+ * their own clients.
+ */
+const hideOtherClient = (error: unknown, clientIds: string[] | null): unknown => {
+  if (!(error instanceof ContactServiceError) || error.code !== "EMAIL_TAKEN" || clientIds === null) return error;
+  if (clientIds.includes(String(error.details?.clientId))) return error;
+  return conflict("This email address is already used by another client user", "EMAIL_TAKEN");
+};
+
 export async function addClient(input: {
   teamId: string;
   invitedBy: string;
   actor: AuditActor;
   body: AddClientInput;
+  /** The caller's own clients when they are an account owner; null for Owners and Admins. */
+  clientIds?: string[] | null;
 }): Promise<AddClientResult> {
   const { teamId, actor, body } = input;
 
@@ -192,6 +204,8 @@ export async function addClient(input: {
     }
 
     return { clientId, contactId, portalsSwitchedOn, projectsLinked };
+  }).catch(error => {
+    throw hideOtherClient(error, input.clientIds ?? null);
   });
 
   let invite: AddClientResult["invite"] = {

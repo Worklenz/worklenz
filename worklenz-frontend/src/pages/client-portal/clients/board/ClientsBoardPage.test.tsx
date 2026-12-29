@@ -258,14 +258,15 @@ describe('ClientsBoardPage', () => {
   });
 
   it('gives an account owner the list without client administration', () => {
-    const page = (
+    // New elements each time: React skips a page whose elements did not change.
+    const page = () => (
       <PortalAdminContext.Provider value={false}>
         <MemoryRouter>
           <ClientsBoardPage />
         </MemoryRouter>
       </PortalAdminContext.Provider>
     );
-    const { rerender } = render(page);
+    const { rerender } = render(page());
     expect(screen.getByRole('link', { name: 'Example Co' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Portal projects' })).toBeInTheDocument();
     for (const link of ['Manage clients and users', 'Overview dashboard']) {
@@ -273,7 +274,11 @@ describe('ClientsBoardPage', () => {
     }
 
     state.board = loaded([], { active: 0, attention: 0, all: 0 });
-    rerender(React.cloneElement(page));
+    rerender(page());
+    expect(
+      screen.getByText('You are not the account owner of any client right now.')
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Example Co' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Add client/ })).not.toBeInTheDocument();
   });
 });

@@ -10,12 +10,14 @@ const state = vi.hoisted(() => ({
   isFreePlan: false,
   session: { team_id: 'team-1', is_guest: false } as Record<string, unknown>,
   hasFeature: true,
-  query: { currentData: undefined as unknown, isError: false, refetch: vi.fn() },
+  query: { currentData: undefined as unknown, isError: false, isFetching: false, refetch: vi.fn() },
   queryArgs: vi.fn(),
 }));
 
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (_key: string, options?: { defaultValue?: string }) => options?.defaultValue }),
+  useTranslation: () => ({
+    t: (_key: string, options?: { defaultValue?: string }) => options?.defaultValue,
+  }),
 }));
 vi.mock('@/hooks/useAuthStatus', async () => {
   const { useLocation } = await import('react-router-dom');
@@ -91,7 +93,7 @@ beforeEach(() => {
   state.isFreePlan = false;
   state.hasFeature = true;
   state.session = { team_id: 'team-1', is_guest: false };
-  state.query = { currentData: undefined, isError: false, refetch: vi.fn() };
+  state.query = { currentData: undefined, isError: false, isFetching: false, refetch: vi.fn() };
   state.queryArgs.mockClear();
 });
 
@@ -103,14 +105,19 @@ describe('ClientPortalStaffGuard', () => {
     expect(state.queryArgs).toHaveBeenLastCalledWith('team-1', true);
   });
 
-  it.each(['clients/c-1', 'inbox', 'projects/p-1', 'approvals', 'change-requests', 'audit-log', 'preview'])(
-    'lets an account owner open %s',
-    path => {
-      state.query.currentData = answer('account_owner');
-      open(path);
-      expect(screen.getByText('owner page')).toBeInTheDocument();
-    }
-  );
+  it.each([
+    'clients/c-1',
+    'inbox',
+    'projects/p-1',
+    'approvals',
+    'change-requests',
+    'audit-log',
+    'preview',
+  ])('lets an account owner open %s', path => {
+    state.query.currentData = answer('account_owner');
+    open(path);
+    expect(screen.getByText('owner page')).toBeInTheDocument();
+  });
 
   it.each(ADMIN_ONLY)('sends an account owner from %s to the client list', path => {
     state.query.currentData = answer('account_owner');
@@ -145,6 +152,13 @@ describe('ClientPortalStaffGuard', () => {
     open('inbox');
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(state.query.refetch).toHaveBeenCalled();
+  });
+
+  it('waits for a newer answer instead of refusing on an earlier one', () => {
+    state.query.currentData = answer('none');
+    state.query.isFetching = true;
+    open('inbox');
+    expect(screen.getByText('loading')).toBeInTheDocument();
   });
 
   it('sends a signed-out visitor to sign in', () => {

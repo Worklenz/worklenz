@@ -16,11 +16,13 @@ jest.mock("../shared/storage", () => ({ ...jest.requireActual("../shared/storage
 import pool from "../config/db";
 
 import { listClientProjects, listRecentActivity } from "../services/client-portal-v2/client-read.service";
-import { activeProjectContacts, ensureThread } from "../services/client-portal-v2/discussions.service";
+import type { DiscussionScope } from "../services/client-portal-v2/discussion-access";
+import { activeProjectContacts, ensureThread, getContextOptions } from "../services/client-portal-v2/discussions.service";
 import { confirmPortalFile } from "../services/client-portal-v2/files.service";
 import { linkProjectToClient, PROJECT_HAS_SAVED_SHARING_SQL } from "../services/client-portal-v2/project-core";
 import { withTransaction } from "../services/client-contacts-service";
-import { getProjectOverview, publishProjectUpdate, updateProjectOverview } from "../services/client-portal-v2/projects.service";
+import { addClient } from "../services/client-portal-v2/onboard.service";
+import { getPortalProjectStats, getProjectOverview, publishProjectUpdate, updateProjectOverview } from "../services/client-portal-v2/projects.service";
 import { updatePortalTask } from "../services/client-portal-v2/tasks.service";
 import { CONTACT_CAN_OPEN_PROJECT_SQL } from "../services/client-portal-v2/scope";
 import type { ClientSubject } from "../services/client-portal-v2/subject";
@@ -273,6 +275,20 @@ describeDatabase("changing a project's client (PostgreSQL)", () => {
         .toEqual({ client_id: clientA, client_name: "Alpha Ltd" });
     });
 
+    it("names the client an email belongs to only to somebody who may see that client", async () => {
+      const { email } = await one("SELECT email FROM client_contacts WHERE id = $1", [adminA]);
+      const add = (clientIds: string[] | null) =>
+        addClient({
+          teamId: team, invitedBy: user, actor: { ...actor, userId: user }, clientIds,
+          body: { method: "existing_organization", organization_id: clientB, first_name: "Ann", email, role: "admin", project_ids: [] },
+        } as never);
+      const hidden = await add([clientB]).then(() => null, error => error);
+      expect(hidden).toMatchObject({ code: "EMAIL_TAKEN", status: 409 });
+      expect(JSON.stringify([hidden.message, hidden.details])).not.toMatch(new RegExp(`Alpha|${clientA}|${adminA}`));
+      await expect(add([clientA, clientB])).rejects.toMatchObject({ code: "EMAIL_TAKEN", details: { clientId: clientA } });
+      await expect(add(null)).rejects.toThrow(/Alpha/);
+    });
+
     it("publishes an update to the current client only", async () => {
       const publish = () => publishProjectUpdate({ teamId: team, projectId: project, authorUserId: user, authorName: "Sam", body: "Hello" });
       const { id: updateId } = await publish();
@@ -336,6 +352,43 @@ describeDatabase("changing a project's client (PostgreSQL)", () => {
     expect(seen).toMatchObject({ id: project, summary: "", latest_update: null, shared_counts: { tasks: 0, files: 0 } });
     expect(await listRecentActivity(db, subject(clientB, adminB), [project])).toEqual([]);
     expect(await listClientProjects(db, subject(clientA, adminA))).toHaveLength(0);
+  });
+
+  it("shows the new client's account owner nothing that was written for the previous client", async () => {
+    const role = await id("INSERT INTO roles (name, team_id, default_role) VALUES ('Member', $1, TRUE)", [team]);
+    const member = await id("INSERT INTO team_members (team_id, user_id, role_id, active) VALUES ($1, $2, $3, TRUE)", [team, user, role]);
+    await db.query("UPDATE clients SET account_owner_id = $1 WHERE id = $2", [member, clientB]);
+    const scope = (isAdmin: boolean): DiscussionScope => ({
+      isAdmin, isActiveMember: true, isGuest: false, teamId: team, userId: user, teamMemberId: member, kind: "member",
+    });
+    const approve = (clientId: string, refNo: string) =>
+      db.query(
+        `INSERT INTO client_portal_approvals (ref_no, organization_team_id, client_id, project_id, title, linked_type, item_name, approver_name, status, created_by_name)
+         VALUES ($1, $2, $3, $4, $1, 'freeform', 'Item', 'Someone', 'awaiting', 'Sam')`,
+        [refNo, team, clientId, project]
+      );
+    const request = (clientId: string, no: string) =>
+      db.query(
+        `INSERT INTO client_portal_change_requests (cr_no, organization_team_id, client_id, project_id, title, description, requester_name)
+         VALUES ($1, $2, $3, $4, 'Change', 'Text', 'Someone')`,
+        [no, team, clientId, project]
+      );
+    await approve(clientA, "AP-A");
+    await request(clientA, "CR-A");
+    await moveTo(clientB);
+    await turnPortalOn();
+    await approve(clientB, "AP-B");
+    await request(clientB, "CR-B");
+
+    const labels = async (isAdmin: boolean) => (await getContextOptions(db, scope(isAdmin), project)).approvals.map(option => option.label);
+    expect(await labels(false)).toEqual(["AP-B · AP-B"]);
+    expect((await labels(true)).sort()).toEqual(["AP-A · AP-A", "AP-B · AP-B"]);
+
+    expect(await getPortalProjectStats(db, team, [clientB])).toMatchObject({ total: 1, awaiting_client_approval: 1, open_change_requests: 1 });
+    expect(await getPortalProjectStats(db, team)).toMatchObject({ awaiting_client_approval: 2, open_change_requests: 2 });
+
+    expect((await getProjectOverview(db, team, project, [clientB])).updates).toEqual([]);
+    expect((await getProjectOverview(db, team, project)).updates).toMatchObject([{ body: "For Alpha only" }]);
   });
 
   it("fills in the client of an update that an older backend publishes", async () => {

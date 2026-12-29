@@ -188,6 +188,18 @@ describe("account owners", () => {
     expect((await add({ method: "existing_organization", organization_id: OWN, account_owner_id: MEMBER })).status).toBe(403);
   });
 
+  it("checks every project a person is given access to", async () => {
+    const add = (project_ids: unknown) =>
+      call("POST", "/add-client", { body: { method: "existing_organization", organization_id: OWN, project_ids } });
+    const replace = (project_ids: unknown) => call("PUT", `/client-users/${OWN}/projects`, { body: { project_ids } });
+    for (const send of [add, replace]) {
+      expect((await send([OWN])).passed).toBe(true);
+      expect((await send([])).passed).toBe(true);
+      expect((await send([OWN, OTHER])).status).toBe(404);
+      expect((await send([{ id: OWN }])).status).toBe(404);
+    }
+  });
+
   it("needs the project to be the client's before a change request becomes a task", async () => {
     await call("POST", `/change-requests/${OWN}/convert`);
     expect(String(query.mock.calls.at(-1)?.[0])).toMatch(/JOIN projects p ON p\.id = r\.project_id AND p\.client_id = r\.client_id/);

@@ -45,7 +45,14 @@ const tagsForType = (type: string): PortalTag[] => {
     case 'approval':
       return ['Approvals', 'PortalCounts', 'PortalProjects', 'PortalOverview', 'AuditLog'];
     case 'change_request':
-      return ['ChangeRequests', 'PortalCounts', 'PortalProjects', 'PortalOverview', 'Threads', 'AuditLog'];
+      return [
+        'ChangeRequests',
+        'PortalCounts',
+        'PortalProjects',
+        'PortalOverview',
+        'Threads',
+        'AuditLog',
+      ];
     case 'discussion':
       return ['Threads', 'PortalCounts', 'ChangeRequests'];
     case 'file':
@@ -88,7 +95,8 @@ const tagsForNotificationKey = (key?: string): PortalTag[] | null => {
  *
  * Also listens to NOTIFICATIONS_UPDATE for CLIENT_PORTAL_* keys — that is the same
  * direct-socket path that shows the toast, so the list refreshes even if room join failed.
- * Account owners rely on it: the room carries every client's changes and is Owner/Admin only.
+ * The room carries every client's changes, so only Owners and Admins join it. An account owner gets
+ * DATA_UPDATED for their own clients directly.
  */
 export const useClientPortalRealtimeSync = () => {
   const { socket } = useSocket();

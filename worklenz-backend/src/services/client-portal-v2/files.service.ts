@@ -362,6 +362,7 @@ export async function confirmPortalFile(input: {
       body: `${record.name} in ${project.name}`,
       url: `/worklenz/client-portal/projects/${project.id}/files`,
       projectId: project.id,
+      clientId: uploader.clientId ?? project.clientId,
       emailEvent: "client_file_upload",
     });
   } else if (isShared && project.clientId) {

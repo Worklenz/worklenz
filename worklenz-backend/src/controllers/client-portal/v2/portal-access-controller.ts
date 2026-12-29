@@ -321,6 +321,7 @@ export default class PortalAccessController {
       teamId,
       invitedBy: userId,
       actor,
+      clientIds: visibleClientIds(req),
       body: {
         method: body.method,
         organization_id: asString(body.organization_id),

@@ -465,9 +465,14 @@ export async function getContextOptions(q: Queryable, scope: DiscussionScope, pr
     ),
     seesEverything
       ? q.query(
-          `SELECT id, ref_no, title FROM client_portal_approvals
-            WHERE project_id = $1 AND organization_team_id = $2 AND status <> 'draft' ORDER BY ref_no DESC`,
-          [projectId, scope.teamId]
+          // An account owner does not see the approvals of the project's previous client.
+          `SELECT a.id, a.ref_no, a.title
+             FROM client_portal_approvals a
+             JOIN projects p ON p.id = a.project_id
+            WHERE a.project_id = $1 AND a.organization_team_id = $2 AND a.status <> 'draft'
+              AND ($3::boolean OR a.client_id = p.client_id)
+            ORDER BY a.ref_no DESC`,
+          [projectId, scope.teamId, scope.isAdmin]
         )
       : Promise.resolve({ rows: [] as any[] }),
   ]);

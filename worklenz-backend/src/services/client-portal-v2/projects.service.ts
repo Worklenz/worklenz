@@ -260,11 +260,11 @@ export async function getPortalProjectStats(
          WHERE s.team_id = $1 AND s.portal_enabled IS TRUE AND ${projectOpenForPortalSql("p")} AND ($2::uuid[] IS NULL OR p.client_id = ANY($2::uuid[]))) AS portal_enabled,
        (SELECT COUNT(*)::int FROM client_portal_approvals a
           JOIN projects p ON p.id = a.project_id
-         WHERE a.organization_team_id = $1 AND a.status = 'awaiting' AND ${projectOpenForPortalSql("p")} AND ($2::uuid[] IS NULL OR p.client_id = ANY($2::uuid[]))) AS awaiting_client_approval,
+         WHERE a.organization_team_id = $1 AND a.status = 'awaiting' AND ${projectOpenForPortalSql("p")} AND ($2::uuid[] IS NULL OR a.client_id = ANY($2::uuid[]))) AS awaiting_client_approval,
        (SELECT COUNT(*)::int FROM client_portal_change_requests r
           JOIN projects p ON p.id = r.project_id
          WHERE r.organization_team_id = $1 AND r.status NOT IN ('completed', 'rejected', 'cancelled')
-           AND ${projectOpenForPortalSql("p")} AND ($2::uuid[] IS NULL OR p.client_id = ANY($2::uuid[]))) AS open_change_requests,
+           AND ${projectOpenForPortalSql("p")} AND ($2::uuid[] IS NULL OR r.client_id = ANY($2::uuid[]))) AS open_change_requests,
        (SELECT COUNT(*)::int FROM client_portal_milestones m
           JOIN project_client_settings s ON s.project_id = m.project_id AND s.milestone_source = 'manual'
           JOIN projects p ON p.id = m.project_id
@@ -320,17 +320,24 @@ export interface ProjectOverviewView {
 
 const UPDATES_SHOWN = 4;
 
-/** For staff, so it includes what was published to an earlier client. Clients read their own only (client-read). */
-async function loadUpdates(q: Queryable, projectId: string): Promise<ProjectUpdateView[]> {
+/**
+ * For Owners and Admins this includes what was published to an earlier client. `clientIds` keeps an account
+ * owner to their own clients' updates. Clients read their own only (client-read).
+ */
+async function loadUpdates(
+  q: Queryable,
+  projectId: string,
+  clientIds: string[] | null
+): Promise<ProjectUpdateView[]> {
   const result = await q.query(
     `SELECT u.id, u.project_id, u.author_name, u.author_user_id, u.body, u.published_at,
             (SELECT tm.id FROM team_members tm
               WHERE tm.user_id = u.author_user_id AND tm.team_id = u.team_id LIMIT 1) AS author_member_id
        FROM project_client_updates u
-      WHERE u.project_id = $1
+      WHERE u.project_id = $1 AND ($2::uuid[] IS NULL OR u.client_id = ANY($2::uuid[]))
       ORDER BY u.published_at DESC
       LIMIT ${UPDATES_SHOWN}`,
-    [projectId]
+    [projectId, clientIds]
   );
   return result.rows.map(row => ({
     id: row.id,
@@ -344,7 +351,8 @@ async function loadUpdates(q: Queryable, projectId: string): Promise<ProjectUpda
 export async function getProjectOverview(
   q: Queryable,
   teamId: string,
-  projectId: string
+  projectId: string,
+  clientIds: string[] | null = null
 ): Promise<ProjectOverviewView> {
   await getProjectRef(q, teamId, projectId);
   await ensureProjectSettings(q, teamId, projectId);
@@ -387,7 +395,7 @@ export async function getProjectOverview(
     client_summary: row.client_summary ?? "",
     allow_client_uploads: row.allow_client_uploads === true,
     internal_notes: row.internal_notes ?? "",
-    updates: await loadUpdates(q, projectId),
+    updates: await loadUpdates(q, projectId, clientIds),
   };
 }
 
@@ -430,9 +438,10 @@ export async function updateProjectOverview(input: {
   teamId: string;
   projectId: string;
   patch: UpdateOverviewInput;
+  clientIds?: string[] | null;
 }): Promise<ProjectOverviewView> {
   await withTransaction(tx => saveProjectOverview(tx, input));
-  return getProjectOverview(db, input.teamId, input.projectId);
+  return getProjectOverview(db, input.teamId, input.projectId, input.clientIds);
 }
 
 async function saveProjectOverview(
@@ -596,6 +605,7 @@ export async function publishProjectUpdate(input: {
     body: preview,
     url: `/worklenz/client-portal/projects/${project.id}`,
     projectId: project.id,
+    clientId: project.clientId,
     alreadyRead: true,
   });
 

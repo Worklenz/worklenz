@@ -177,6 +177,20 @@ async function deliverIdentifiersToContacts(
   }
 }
 
+/** The socket of the client's active account owner, who is not in the team room (it carries every client's changes). */
+async function getAccountOwnerSocketId(teamId: string, clientId: string): Promise<string | null> {
+  const result = await db.query(
+    `SELECT u.socket_id
+       FROM clients c
+       JOIN team_members tm ON tm.id = c.account_owner_id AND tm.team_id = c.team_id
+        AND tm.active IS TRUE AND COALESCE(tm.is_guest, FALSE) IS FALSE
+       JOIN users u ON u.id = tm.user_id
+      WHERE c.id = $1::uuid AND c.team_id = $2::uuid AND c.deleted_at IS NULL`,
+    [clientId, teamId]
+  );
+  return result.rows[0]?.socket_id ?? null;
+}
+
 /** Fan-out for open Admin / Client Portal UIs (no DB write). Safe to call after commit. */
 export async function emitPortalDataUpdated(
   payload: ClientPortalDataUpdatedPayload,
@@ -186,8 +200,18 @@ export async function emitPortalDataUpdated(
     IO.emitToRoom(clientPortalTeamRoomName(payload.teamId), CLIENT_PORTAL_SOCKET.DATA_UPDATED, payload);
     // Direct emit to staff sockets (same path as the notification toast). Room join is best-effort;
     // without this, an admin who never joined the portal room sees the bell but not the list refresh.
-    // Staff are workspace owners/admins, so they still receive item identifiers.
-    for (const socketId of options?.staffSocketIds ?? []) {
+    // Staff are workspace owners/admins or the client's account owner, so they still receive item identifiers.
+    const staffSocketIds = new Set(options?.staffSocketIds ?? []);
+    // Invoices are Owner/Admin only.
+    if (payload.clientId && !isBillingUpdate(payload)) {
+      staffSocketIds.add(
+        await getAccountOwnerSocketId(payload.teamId, payload.clientId).catch(error => {
+          log_error(error);
+          return null;
+        })
+      );
+    }
+    for (const socketId of staffSocketIds) {
       if (socketId) {
         IO.emit(CLIENT_PORTAL_SOCKET.DATA_UPDATED, socketId, payload);
       }

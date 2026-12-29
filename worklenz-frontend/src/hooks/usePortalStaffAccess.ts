@@ -4,8 +4,8 @@ import { useGetPortalStaffAccessQuery } from '@/api/client-portal/portal-access-
 import { isSessionGuest } from '@/utils/guest-session';
 import { canUseFeature } from '@/utils/subscription-utils';
 
-/** How long an answer is reused before a newly opened page asks again. */
-const MAX_AGE_SECONDS = 300;
+/** Somebody can be made account owner while signed in, so the open app asks again this often. */
+const REFRESH_SECONDS = 300;
 
 /**
  * What the signed-in member may do in the Client Portal admin area. Owners and Admins are known from
@@ -25,14 +25,22 @@ export const usePortalStaffAccess = () => {
   // Keyed by workspace, so switching workspace never reuses the previous answer.
   const query = useGetPortalStaffAccessQuery(session?.team_id ?? '', {
     skip: !canBeAccountOwner,
-    refetchOnMountOrArgChange: MAX_AGE_SECONDS,
+    refetchOnMountOrArgChange: REFRESH_SECONDS,
+    pollingInterval: REFRESH_SECONDS * 1000,
+    skipPollingIfUnfocused: true,
   });
+
+  const isAccountOwner = canBeAccountOwner && query.currentData?.body?.access === 'account_owner';
 
   return {
     isAdmin,
-    isAccountOwner: canBeAccountOwner && query.currentData?.body?.access === 'account_owner',
-    isLoading: canBeAccountOwner && !query.currentData && !query.isError,
-    isError: canBeAccountOwner && !query.currentData && query.isError,
+    isAccountOwner,
+    // An earlier "none" does not count while a newer answer is on its way.
+    isLoading:
+      canBeAccountOwner &&
+      !isAccountOwner &&
+      (query.isFetching || (!query.currentData && !query.isError)),
+    isError: canBeAccountOwner && !query.currentData && !query.isFetching && query.isError,
     retry: () => void query.refetch(),
   };
 };

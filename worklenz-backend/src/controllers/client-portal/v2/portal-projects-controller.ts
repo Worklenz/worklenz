@@ -93,7 +93,7 @@ export default class PortalProjectsController {
   /** GET /portal/v2/projects/:projectId/overview */
   static overview = portalHandler("Failed to load the project overview", async (req, res) => {
     const { teamId } = staffContext(req);
-    ok(res, await getProjectOverview(db, teamId, uuidParam(req, "projectId")));
+    ok(res, await getProjectOverview(db, teamId, uuidParam(req, "projectId"), visibleClientIds(req)));
   });
 
   /** PUT /portal/v2/projects/:projectId/overview - client-facing fields; they appear on the client's next page load. */
@@ -101,7 +101,12 @@ export default class PortalProjectsController {
     const { teamId } = staffContext(req);
     ok(
       res,
-      await updateProjectOverview({ teamId, projectId: uuidParam(req, "projectId"), patch: bodyOf(req) }),
+      await updateProjectOverview({
+        teamId,
+        projectId: uuidParam(req, "projectId"),
+        patch: bodyOf(req),
+        clientIds: visibleClientIds(req),
+      }),
       "Saved. The client sees this on their next page load."
     );
   });
