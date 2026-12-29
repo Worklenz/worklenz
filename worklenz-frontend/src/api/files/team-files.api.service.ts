@@ -48,7 +48,7 @@ export interface ITeamProjectLinkRow {
   title: string;
   url: string;
   description?: string;
-  source_type: 'manual' | 'task_description' | 'task_comment';
+  source_type: 'manual' | 'task_description' | 'task_comment' | 'project_comment';
   source_task_id?: string;
   source_task_name?: string;
   source_task_key?: string;

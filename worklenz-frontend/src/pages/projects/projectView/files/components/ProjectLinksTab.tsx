@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Flex, Form, Input, Modal, Popconfirm, Table, Tag, Tooltip, Typography } from 'antd';
+import { Button, Flex, Form, Input, Modal, Popconfirm, Table, Tag, theme, Tooltip, Typography } from 'antd';
 import { DeleteOutlined, EditOutlined, LinkOutlined, ArrowRightOutlined } from '@ant-design/icons';
 import type { TableProps } from 'antd';
 import { useTranslation } from 'react-i18next';
@@ -97,6 +97,16 @@ export const ProjectLinksTab: React.FC<ProjectLinksTabProps> = ({
   onAddModalOpenChange,
 }) => {
   const { t } = useTranslation('project-view-files');
+  const { token } = theme.useToken();
+  const sourceTagStyle: React.CSSProperties = {
+    backgroundColor: token.colorPrimaryBg,
+    borderColor: token.colorPrimaryBorder,
+    color: token.colorPrimary,
+    maxWidth: '100%',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+  };
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const { projectId } = useAppSelector(state => state.projectReducer);
@@ -168,7 +178,11 @@ export const ProjectLinksTab: React.FC<ProjectLinksTabProps> = ({
       title: t('linkTitle', { defaultValue: 'Title' }),
       dataIndex: 'title',
       render: (title: string, record) => (
-        <Typography.Link onClick={() => handleRowClick(record)} style={{ cursor: 'pointer' }}>
+        <Typography.Link
+          ellipsis={{ tooltip: title }}
+          onClick={() => handleRowClick(record)}
+          style={{ display: 'block', maxWidth: '100%' }}
+        >
           {title}
         </Typography.Link>
       ),
@@ -176,12 +190,28 @@ export const ProjectLinksTab: React.FC<ProjectLinksTabProps> = ({
     {
       key: 'source',
       title: t('linkSource', { defaultValue: 'Source' }),
-      width: 220,
+      width: '10%',
       render: (_: unknown, record) => {
-        if (record.source_type !== 'manual') {
+        if (record.source_type === 'project_comment') {
           return (
-            <Tag color="blue">
-              {t('fromTask', { defaultValue: 'From: {{taskName}}', taskName: record.source_task_name || record.source_task_key || 'Task' })}
+            <Tag
+              color="blue"
+              style={sourceTagStyle}
+              title={t('fromUpdates', { defaultValue: 'From: Updates' })}
+            >
+              {t('fromUpdates', { defaultValue: 'From: Updates' })}
+            </Tag>
+          );
+        }
+        if (record.source_type !== 'manual') {
+          const taskName = record.source_task_name || record.source_task_key || 'Task';
+          return (
+            <Tag
+              color="blue"
+              style={sourceTagStyle}
+              title={t('fromTask', { defaultValue: 'From: {{taskName}}', taskName })}
+            >
+              {t('fromTask', { defaultValue: 'From: {{taskName}}', taskName })}
             </Tag>
           );
         }
@@ -204,24 +234,31 @@ export const ProjectLinksTab: React.FC<ProjectLinksTabProps> = ({
       key: 'description',
       title: t('linkDescription', { defaultValue: 'Description' }),
       dataIndex: 'description',
+      width: '12%',
+      responsive: ['xl'],
       render: (desc: string | undefined) => (
-        <Typography.Text type="secondary">{desc || '—'}</Typography.Text>
+        <Typography.Text type="secondary" ellipsis={{ tooltip: desc }} style={{ display: 'block' }}>
+          {desc || '—'}
+        </Typography.Text>
       ),
     },
     {
       key: 'added_by_name',
       title: t('linkAddedBy', { defaultValue: 'Added By' }),
       dataIndex: 'added_by_name',
-      width: 160,
+      width: '12%',
+      responsive: ['xl'],
       render: (name: string | undefined) => (
-        <Typography.Text>{name || '—'}</Typography.Text>
+        <Typography.Text ellipsis={{ tooltip: name }} style={{ display: 'block' }}>
+          {name || '—'}
+        </Typography.Text>
       ),
     },
     {
       key: 'created_at',
       title: t('linkAddedOn', { defaultValue: 'Added On' }),
       dataIndex: 'created_at',
-      width: 140,
+      width: '14%',
       render: (date: string) => (
         <Tooltip title={date}>
           <Typography.Text>{durationDateFormat(date)}</Typography.Text>
@@ -232,7 +269,8 @@ export const ProjectLinksTab: React.FC<ProjectLinksTabProps> = ({
       key: 'updated_at',
       title: t('linkLastModified', { defaultValue: 'Last Modified' }),
       dataIndex: 'updated_at',
-      width: 140,
+      width: '14%',
+      responsive: ['xl'],
       render: (date: string) => (
         <Tooltip title={date}>
           <Typography.Text>{durationDateFormat(date)}</Typography.Text>
@@ -242,7 +280,7 @@ export const ProjectLinksTab: React.FC<ProjectLinksTabProps> = ({
     {
       key: 'actions',
       title: t('actionsColumn', { defaultValue: 'Actions' }),
-      width: 120,
+      width: '12%',
       render: (_: unknown, record) => {
         if (record.source_type === 'manual') {
           return (
@@ -285,6 +323,23 @@ export const ProjectLinksTab: React.FC<ProjectLinksTabProps> = ({
             </Tooltip>
           );
         }
+        if (record.source_type === 'project_comment') {
+          return (
+            <Button
+              size="small"
+              icon={<ArrowRightOutlined />}
+              disabled
+              style={{
+                color: token.colorTextDisabled,
+                backgroundColor: token.colorFillTertiary,
+                borderColor: token.colorBorderSecondary,
+                opacity: 0.8,
+                cursor: 'not-allowed',
+              }}
+              aria-label={t('noTaskForUpdateLink', { defaultValue: 'No task is associated with this update link' })}
+            />
+          );
+        }
         return null;
       },
     },
@@ -298,7 +353,7 @@ export const ProjectLinksTab: React.FC<ProjectLinksTabProps> = ({
         rowKey="id"
         loading={loading}
         size="small"
-        scroll={{ x: 'max-content' }}
+        tableLayout="fixed"
         pagination={{
           current: pageIndex,
           pageSize,
@@ -308,7 +363,7 @@ export const ProjectLinksTab: React.FC<ProjectLinksTabProps> = ({
           pageSizeOptions,
           showTotal: (count, range) =>
             t('linksPaginationSummary', {
-              defaultValue: '{{start}}–{{end}} of {{count}} links',
+              defaultValue: '{{start}} – {{end}} of {{count}} links',
               start: range[0],
               end: range[1],
               count,
