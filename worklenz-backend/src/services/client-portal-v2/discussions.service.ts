@@ -101,16 +101,19 @@ export interface ThreadView {
 // $1 = team id, $2 = staff user id (for per-user unread).
 // `needs_reply` is shared by the team: the client wrote last and nobody marked it as done. An internal
 // comment is not a reply.
-export const THREAD_SELECT = `
+//
+// `ownOnlySql` is a condition that is true when the caller sees only their own clients. The project or the
+// task can since have moved to another client, so its current name and title are left out for them.
+export const threadSelect = (ownOnlySql: string): string => `
   SELECT th.id, th.ref_no, th.ref_seq, th.client_id, th.project_id, th.context_type, th.created_at,
          COALESCE(th.context_task_id, th.context_file_id, th.context_approval_id, th.context_change_request_id) AS context_ref,
-         p.name AS project_name,
+         CASE WHEN NOT (${ownOnlySql}) OR p.client_id = th.client_id THEN p.name END AS project_name,
          COALESCE(NULLIF(TRIM(c.company_name), ''), c.name) AS organization_name,
          CASE th.context_type
            WHEN 'client'   THEN 'General'
            WHEN 'project'  THEN 'General'
-           WHEN 'task'     THEN 'Task: ' || COALESCE(NULLIF(cts.client_title, ''), t.name)
-           WHEN 'file'     THEN 'File: ' || pf.name
+           WHEN 'task'     THEN COALESCE('Task: ' || COALESCE(NULLIF(cts.client_title, ''), t.name), 'Task')
+           WHEN 'file'     THEN COALESCE('File: ' || pf.name, 'File')
            WHEN 'approval' THEN 'Approval: ' || ap.ref_no
            WHEN 'change_request' THEN 'Change request: ' || cr.cr_no
          END AS context_label,
@@ -118,7 +121,7 @@ export const THREAD_SELECT = `
            WHEN th.context_type = 'client' THEN FALSE
            ELSE (p.client_id IS DISTINCT FROM th.client_id OR CASE th.context_type
              WHEN 'task'     THEN COALESCE(cts.visibility, 'internal') <> 'client'
-             WHEN 'file'     THEN pf.portal_visibility <> 'client'
+             WHEN 'file'     THEN COALESCE(pf.portal_visibility, 'internal') <> 'client'
              WHEN 'approval' THEN ap.status = 'draft'
              ELSE FALSE
            END)
@@ -146,8 +149,10 @@ export const THREAD_SELECT = `
     LEFT JOIN projects p ON p.id = th.project_id
     JOIN clients c ON c.id = th.client_id
     LEFT JOIN tasks t ON t.id = th.context_task_id
-    LEFT JOIN client_portal_task_settings cts ON cts.task_id = th.context_task_id
+          AND (NOT (${ownOnlySql}) OR EXISTS (SELECT 1 FROM projects tp WHERE tp.id = t.project_id AND tp.client_id = th.client_id))
+    LEFT JOIN client_portal_task_settings cts ON cts.task_id = t.id
     LEFT JOIN project_files pf ON pf.id = th.context_file_id
+          AND (NOT (${ownOnlySql}) OR EXISTS (SELECT 1 FROM projects fp WHERE fp.id = pf.project_id AND fp.client_id = th.client_id))
     LEFT JOIN client_portal_approvals ap ON ap.id = th.context_approval_id
     LEFT JOIN client_portal_change_requests cr ON cr.id = th.context_change_request_id
     LEFT JOIN LATERAL (
@@ -157,6 +162,8 @@ export const THREAD_SELECT = `
     ) lm ON TRUE
    WHERE th.organization_team_id = $1
 `;
+
+const threadSelectFor = (scope: DiscussionScope): string => threadSelect(scope.isAdmin ? "FALSE" : "TRUE");
 
 function toView(row: any): ThreadView {
   return {
@@ -205,7 +212,7 @@ export async function countThreadTotals(
   const result = await q.query(
     `SELECT COUNT(*) FILTER (WHERE u.unread)::int AS unread,
             COUNT(lc.id) FILTER (WHERE u.needs_reply)::int AS needs_reply
-       FROM (${THREAD_SELECT} AND ${accessSql}) u
+       FROM (${threadSelectFor(scope)} AND ${accessSql}) u
        LEFT JOIN clients lc ON lc.id = u.client_id AND lc.team_id = $1 AND lc.deleted_at IS NULL
       WHERE u.unread OR u.needs_reply`,
     values
@@ -227,7 +234,7 @@ export async function listUnreadThreadsForClient(
   const values: unknown[] = [scope.teamId, scope.userId, clientId];
   const accessSql = buildThreadAccessSql(scope, values);
   const result = await q.query(
-    `SELECT u.* FROM (${THREAD_SELECT} AND ${accessSql}) u WHERE u.unread AND u.client_id = $3 ORDER BY u.last_at DESC NULLS LAST`,
+    `SELECT u.* FROM (${threadSelectFor(scope)} AND ${accessSql}) u WHERE u.unread AND u.client_id = $3 ORDER BY u.last_at DESC NULLS LAST`,
     values
   );
   return result.rows.map(toView);
@@ -253,10 +260,11 @@ export async function listThreads(scope: DiscussionScope, params: ThreadsParams)
     // A reference can be typed as DS-000123, DS-123 or just 123.
     const refNumber = /^(?:ds-?)?(\d{1,15})$/i.exec(search)?.[1];
     const refMatch = refNumber ? `th.ref_seq = $${values.push(refNumber)}::bigint OR ` : "";
-    filters.push(`(${refMatch}th.ref_no ILIKE $${n} OR p.name ILIKE $${n}
+    filters.push(`(${refMatch}th.ref_no ILIKE $${n} OR (p.name ILIKE $${n}${scope.isAdmin ? "" : " AND p.client_id = th.client_id"})
       OR COALESCE(NULLIF(TRIM(c.company_name), ''), c.name) ILIKE $${n}
       OR EXISTS (SELECT 1 FROM client_portal_thread_messages sm WHERE sm.thread_id = th.id AND sm.visibility <> 'client_only' AND sm.deleted_at IS NULL AND regexp_replace(sm.body, '<[^>]+>', ' ', 'g') ILIKE $${n})
-      OR COALESCE(NULLIF(cts.client_title, ''), t.name, pf.name, ap.ref_no, cr.cr_no, 'General') ILIKE $${n})`);
+      OR COALESCE(NULLIF(cts.client_title, ''), t.name, pf.name, ap.ref_no, cr.cr_no,
+                  CASE WHEN th.context_type IN ('client', 'project') THEN 'General' END) ILIKE $${n})`);
   }
   const onlyUnread = params.unread === true || params.unread === "true";
 
@@ -266,7 +274,7 @@ export async function listThreads(scope: DiscussionScope, params: ThreadsParams)
 
   const rows = await db.query(
     `SELECT l.*, COUNT(*) OVER()::int AS total_count
-       FROM (${THREAD_SELECT} ${where}) l
+       FROM (${threadSelectFor(scope)} ${where}) l
       ${onlyUnread ? "WHERE l.unread" : ""}
       ORDER BY l.last_at DESC NULLS LAST, l.id
       LIMIT $${limitParam} OFFSET $${offsetParam}`,
@@ -285,7 +293,7 @@ export async function listThreads(scope: DiscussionScope, params: ThreadsParams)
 export async function getThread(q: Queryable, scope: DiscussionScope, threadId: string): Promise<ThreadView> {
   const values: unknown[] = [scope.teamId, scope.userId, threadId];
   const accessSql = buildThreadAccessSql(scope, values);
-  const result = await q.query(`${THREAD_SELECT} AND th.id = $3 AND ${accessSql}`, values);
+  const result = await q.query(`${threadSelectFor(scope)} AND th.id = $3 AND ${accessSql}`, values);
   if (result.rows.length === 0) throw notFound("Discussion");
   const view = toView(result.rows[0]);
 

@@ -99,13 +99,17 @@ export interface ChangeRequestView {
 }
 
 // $1 = team id.
-const CR_SELECT = `
+//
+// `ownClientsOnly`: the caller sees only their own clients. The project can since have moved to another
+// client, so its current name is left out for them.
+const changeRequestSelect = (ownClientsOnly: boolean): string => `
   SELECT r.id, r.cr_no, r.client_id, r.project_id, r.title, r.description, r.notes, r.priority,
          r.requester_contact_id, r.requester_name, r.submitted_at, r.updated_at, r.status,
          r.assignee_team_member_id, au.name AS assignee_name,
          r.estimate_hours::float AS estimate_hours, r.estimate_cost::float AS estimate_cost,
          r.response, r.internal_assessment, r.linked_task_id, r.linked_task_key, r.linked_task_mode,
-         p.name AS project_name, p.color_code AS project_color,
+         ${ownClientsOnly ? "CASE WHEN p.client_id = r.client_id THEN p.name END" : "p.name"} AS project_name,
+         p.color_code AS project_color,
          COALESCE(NULLIF(TRIM(c.company_name), ''), c.name) AS organization_name,
          COALESCE((SELECT json_agg(json_build_object('id', a.id, 'file_id', a.file_id, 'name', a.file_name, 'size', a.size)
                                    ORDER BY a.created_at)
@@ -127,7 +131,7 @@ function toView(row: any): ChangeRequestView {
     organization_id: row.client_id,
     organization_name: row.organization_name,
     project_id: row.project_id,
-    project_name: row.project_name,
+    project_name: row.project_name ?? "—",
     project_color: row.project_color ?? null,
     title: row.title,
     description: row.description,
@@ -240,7 +244,7 @@ export async function listChangeRequests(
     const n = values.push(containsPattern(search));
     filters.push(
       `(r.cr_no ILIKE $${n} OR r.title ILIKE $${n} OR r.requester_name ILIKE $${n} OR r.description ILIKE $${n} OR r.notes ILIKE $${n}
-        OR r.linked_task_key ILIKE $${n} OR p.name ILIKE $${n} OR c.name ILIKE $${n} OR c.company_name ILIKE $${n}
+        OR r.linked_task_key ILIKE $${n} OR (p.name ILIKE $${n}${clientIds ? " AND p.client_id = r.client_id" : ""}) OR c.name ILIKE $${n} OR c.company_name ILIKE $${n}
         OR au.name ILIKE $${n})`
     );
   }
@@ -256,7 +260,7 @@ export async function listChangeRequests(
 
   const rows = await db.query(
     `SELECT l.*, COUNT(*) OVER()::int AS total_count
-       FROM (${CR_SELECT} ${where}) l
+       FROM (${changeRequestSelect(clientIds !== null)} ${where}) l
       ORDER BY ${orderBy}
       LIMIT $${limitParam} OFFSET $${offsetParam}`,
     values
@@ -272,8 +276,13 @@ export async function listChangeRequests(
 }
 
 /** One change request with its conversation, history timeline and linked quotes / invoices. */
-export async function getChangeRequest(q: Queryable, teamId: string, id: string): Promise<ChangeRequestView> {
-  const result = await q.query(`${CR_SELECT} AND r.id = $2`, [teamId, id]);
+export async function getChangeRequest(
+  q: Queryable,
+  teamId: string,
+  id: string,
+  ownClientsOnly = false
+): Promise<ChangeRequestView> {
+  const result = await q.query(`${changeRequestSelect(ownClientsOnly)} AND r.id = $2`, [teamId, id]);
   if (result.rows.length === 0) throw notFound("Change request");
   const view = toView(result.rows[0]);
 

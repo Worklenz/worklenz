@@ -1,5 +1,5 @@
 import { htmlToPlainText } from "../../shared/utils";
-import { THREAD_SELECT } from "./discussions.service";
+import { threadSelect } from "./discussions.service";
 import { badRequest } from "./errors";
 import { LastNudge, getLastNudges } from "./share-links.service";
 import { Queryable } from "./types";
@@ -151,10 +151,14 @@ const liveClientJoin = (clientIdSql: string, idsParam: string): string =>
 
 const CLIENT_NAME_SQL = "COALESCE(NULLIF(TRIM(lc.company_name), ''), lc.name)";
 
+// The project can since have moved to another client; somebody who sees only their own clients is not told its name.
+const projectNameSql = (clientIdSql: string): string =>
+  `CASE WHEN $4::uuid[] IS NULL OR p.client_id = ${clientIdSql} THEN p.name END`;
+
 // $1 = team id, $2 = client id or null, $3 = row limit, $4 = the caller's clients or null.
 const APPROVALS_SQL = `
   SELECT a.id, a.status, a.title, a.ref_no AS ref, a.client_id, ${CLIENT_NAME_SQL} AS client_name,
-         a.project_id, p.name AS project_name, a.updated_at,
+         a.project_id, ${projectNameSql("a.client_id")} AS project_name, a.updated_at,
          CASE WHEN a.status = 'changes_requested' THEN COALESCE(NULLIF(rev.comment, ''), a.instructions)
               ELSE a.instructions END AS excerpt,
          COUNT(*) OVER()::int AS total_count
@@ -170,7 +174,7 @@ const APPROVALS_SQL = `
 
 const CHANGE_REQUESTS_SQL = `
   SELECT r.id, r.status, r.title, r.cr_no AS ref, r.client_id, ${CLIENT_NAME_SQL} AS client_name,
-         r.project_id, p.name AS project_name,
+         r.project_id, ${projectNameSql("r.client_id")} AS project_name,
          GREATEST(r.updated_at, lm.created_at) AS updated_at,
          COALESCE(lm.body, r.description) AS excerpt,
          (r.estimate_hours IS NOT NULL OR r.estimate_cost IS NOT NULL) AS has_estimate,
@@ -188,7 +192,7 @@ const CHANGE_REQUESTS_SQL = `
    LIMIT $3
 `;
 
-// $1 = team id, $2 = staff user id (as THREAD_SELECT expects), $3 = client id or null, $4 = row limit,
+// $1 = team id, $2 = staff user id (as threadSelect expects), $3 = client id or null, $4 = row limit,
 // $5 = the caller's clients or null.
 const THREADS_SQL = `
   SELECT u.id, u.context_label AS title, u.ref_no AS ref, u.client_id, ${CLIENT_NAME_SQL} AS client_name,
@@ -197,7 +201,7 @@ const THREADS_SQL = `
          COALESCE(lm.created_at, u.created_at) AS updated_at,
          COALESCE(lm.created_at > NOW() - INTERVAL '${AWAITING_REPLY_DAYS} days', FALSE) AS is_recent,
          COUNT(*) OVER()::int AS total_count
-    FROM (${THREAD_SELECT}) u
+    FROM (${threadSelect("$5::uuid[] IS NOT NULL")}) u
     ${liveClientJoin("u.client_id", "$5")}
     LEFT JOIN LATERAL (
       SELECT m.id, m.body, m.author_side, m.created_at FROM client_portal_thread_messages m
@@ -218,7 +222,7 @@ const THREADS_SQL = `
 const QUOTES_SQL = `
   SELECT qt.id, qt.status, COALESCE(NULLIF(TRIM(qt.project_name), ''), qt.quote_no) AS title, qt.quote_no AS ref,
          qt.client_id, ${CLIENT_NAME_SQL} AS client_name,
-         p.id AS project_id, COALESCE(p.name, NULLIF(TRIM(qt.project_name), '')) AS project_name,
+         p.id AS project_id, COALESCE(${projectNameSql("qt.client_id")}, NULLIF(TRIM(qt.project_name), '')) AS project_name,
          qt.updated_at, qt.notes AS excerpt,
          COUNT(*) OVER()::int AS total_count
     FROM client_portal_quotes qt

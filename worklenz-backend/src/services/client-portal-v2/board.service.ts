@@ -1,5 +1,5 @@
 import { htmlToPlainText } from "../../shared/utils";
-import { THREAD_SELECT } from "./discussions.service";
+import { threadSelect } from "./discussions.service";
 import { badRequest, notFound } from "./errors";
 import { containsPattern } from "./list-params";
 import { USER_STATE_SQL } from "./organizations.service";
@@ -180,7 +180,7 @@ const boardCtes = (scopeSql: string): string => `
         SELECT a.client_id FROM client_portal_approvals a
          WHERE a.organization_team_id = $1 AND a.status = 'changes_requested'
         UNION ALL
-        SELECT u.client_id FROM (${THREAD_SELECT}) u WHERE u.needs_reply
+        SELECT u.client_id FROM (${threadSelect("FALSE")}) u WHERE u.needs_reply
       ) x
      GROUP BY x.client_id
   ),

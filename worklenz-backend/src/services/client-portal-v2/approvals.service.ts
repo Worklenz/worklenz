@@ -91,13 +91,17 @@ export const decisionReference = (input: {
     : `${input.name}, revision ${input.revision}`;
 
 // $1 = team id.
-const APPROVAL_SELECT = `
+//
+// `ownClientsOnly`: the caller sees only their own clients. The project can since have moved to another
+// client, so its current name and file version are left out for them.
+const approvalSelect = (ownClientsOnly: boolean): string => `
   SELECT a.id, a.ref_no, a.client_id, a.project_id, a.title, a.linked_type, a.item_name, a.item_task_key,
          a.linked_file_id, a.linked_file_version, a.linked_milestone_id, a.linked_task_id,
          a.freeform_description, a.approver_contact_id, a.approver_name, a.instructions,
          a.due_date::text AS due_date, a.created_at AS requested_at, a.status, a.revision, a.created_by_name,
          a.requires_email_code,
-         p.name AS project_name, p.color_code AS project_color,
+         ${ownClientsOnly ? "CASE WHEN p.client_id = a.client_id THEN p.name END" : "p.name"} AS project_name,
+         p.color_code AS project_color,
          COALESCE(NULLIF(TRIM(c.company_name), ''), c.name) AS organization_name,
          (a.status = 'awaiting' AND a.due_date IS NOT NULL AND a.due_date < CURRENT_DATE) AS is_overdue,
          CASE WHEN a.linked_type = 'file' AND pf.current_version > a.linked_file_version
@@ -111,7 +115,7 @@ const APPROVAL_SELECT = `
     FROM client_portal_approvals a
     JOIN projects p ON p.id = a.project_id
     JOIN clients c ON c.id = a.client_id
-    LEFT JOIN project_files pf ON pf.id = a.linked_file_id
+    LEFT JOIN project_files pf ON pf.id = a.linked_file_id${ownClientsOnly ? " AND p.client_id = a.client_id" : ""}
     LEFT JOIN client_portal_approval_revisions rev ON rev.approval_id = a.id AND rev.revision = a.revision
     LEFT JOIN client_portal_threads th ON th.context_approval_id = a.id AND th.client_id = a.client_id
    WHERE a.organization_team_id = $1
@@ -126,7 +130,7 @@ function toView(row: any): ApprovalView {
     organization_id: row.client_id,
     organization_name: row.organization_name,
     project_id: row.project_id,
-    project_name: row.project_name,
+    project_name: row.project_name ?? "—",
     project_color: row.project_color ?? null,
     title: row.title,
     linked_item: {
@@ -255,7 +259,8 @@ export async function listApprovals(teamId: string, params: ApprovalsParams, cli
     const n = values.push(containsPattern(search));
     filters.push(
       `(a.ref_no ILIKE $${n} OR a.title ILIKE $${n} OR a.item_name ILIKE $${n} OR a.item_task_key ILIKE $${n}
-        OR a.approver_name ILIKE $${n} OR a.created_by_name ILIKE $${n} OR p.name ILIKE $${n}
+        OR a.approver_name ILIKE $${n} OR a.created_by_name ILIKE $${n}
+        OR (p.name ILIKE $${n}${clientIds ? " AND p.client_id = a.client_id" : ""})
         OR c.name ILIKE $${n} OR c.company_name ILIKE $${n}
         OR EXISTS (SELECT 1 FROM client_portal_approval_approvers sap WHERE sap.approval_id = a.id AND sap.contact_name ILIKE $${n}))`
     );
@@ -272,7 +277,7 @@ export async function listApprovals(teamId: string, params: ApprovalsParams, cli
 
   const rows = await db.query(
     `SELECT l.*, COUNT(*) OVER()::int AS total_count
-       FROM (${APPROVAL_SELECT} ${where}) l
+       FROM (${approvalSelect(clientIds !== null)} ${where}) l
       ORDER BY ${orderBy}
       LIMIT $${limitParam} OFFSET $${offsetParam}`,
     values
@@ -288,8 +293,13 @@ export async function listApprovals(teamId: string, params: ApprovalsParams, cli
 }
 
 /** One approval with its full history timeline and any earlier free-form descriptions. */
-export async function getApproval(q: Queryable, teamId: string, approvalId: string): Promise<ApprovalView> {
-  const result = await q.query(`${APPROVAL_SELECT} AND a.id = $2`, [teamId, approvalId]);
+export async function getApproval(
+  q: Queryable,
+  teamId: string,
+  approvalId: string,
+  ownClientsOnly = false
+): Promise<ApprovalView> {
+  const result = await q.query(`${approvalSelect(ownClientsOnly)} AND a.id = $2`, [teamId, approvalId]);
   if (result.rows.length === 0) throw notFound("Approval");
   const view = toView(result.rows[0]);
 

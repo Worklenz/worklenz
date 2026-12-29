@@ -1,6 +1,8 @@
 import db from "../../../config/db";
+import { IWorkLenzRequest } from "../../../interfaces/worklenz-request";
 import { getLastNudges } from "../../../services/client-portal-v2/share-links.service";
 import {
+  ApprovalView,
   cancelApproval,
   createApproval,
   deleteApproval,
@@ -21,6 +23,7 @@ import {
 } from "../../../services/client-portal-v2/legacy-export.service";
 import {
   ChangeRequestAction,
+  ChangeRequestView,
   applyChangeRequestAction,
   convertChangeRequestToWork,
   getChangeRequest,
@@ -45,6 +48,16 @@ import {
 import { badRequest } from "../../../services/client-portal-v2/errors";
 import { getPreview, getPreviewProject, listPreviewUsers } from "../../../services/client-portal-v2/preview.service";
 import { asNumber, asString, bodyOf, isUuid, ok, portalHandler, staffContext, uuidParam, visibleClientIds } from "./portal-http";
+
+/**
+ * A changed item as this caller may see it. The services return it in full, so an account owner gets it
+ * read again without what the project's later client has made of it.
+ */
+const approvalFor = async (req: IWorkLenzRequest, approval: ApprovalView): Promise<ApprovalView> =>
+  visibleClientIds(req) === null ? approval : getApproval(db, staffContext(req).teamId, approval.id, true);
+
+const changeRequestFor = async (req: IWorkLenzRequest, request: ChangeRequestView): Promise<ChangeRequestView> =>
+  visibleClientIds(req) === null ? request : getChangeRequest(db, staffContext(req).teamId, request.id, true);
 
 /**
  * Client Portal v2 admin: Approvals, Change Requests, Discussions, the Audit Log and Preview.
@@ -72,7 +85,7 @@ export default class PortalWorkflowController {
     const { teamId } = staffContext(req);
     const approvalId = uuidParam(req, "approvalId");
     const [approval, nudges] = await Promise.all([
-      getApproval(db, teamId, approvalId),
+      getApproval(db, teamId, approvalId, visibleClientIds(req) !== null),
       getLastNudges(db, teamId, [approvalId]),
     ]);
     ok(res, { ...approval, last_nudge: nudges.get(approvalId) ?? null });
@@ -92,16 +105,19 @@ export default class PortalWorkflowController {
 
   static sendApproval = portalHandler("Failed to send the approval", async (req, res) => {
     const { teamId, actor } = staffContext(req);
-    ok(res, await sendApproval({ teamId, approvalId: uuidParam(req, "approvalId"), actor }), "Sent to the client");
+    const approval = await sendApproval({ teamId, approvalId: uuidParam(req, "approvalId"), actor });
+    ok(res, await approvalFor(req, approval), "Sent to the client");
   });
 
   static updateApproval = portalHandler("Failed to update the approval", async (req, res) => {
     const { teamId, actor } = staffContext(req);
-    ok(
-      res,
-      await updateApproval({ teamId, approvalId: uuidParam(req, "approvalId"), actor, body: bodyOf(req) as any }),
-      "Request updated"
-    );
+    const approval = await updateApproval({
+      teamId,
+      approvalId: uuidParam(req, "approvalId"),
+      actor,
+      body: bodyOf(req) as any,
+    });
+    ok(res, await approvalFor(req, approval), "Request updated");
   });
 
   static deleteApproval = portalHandler("Failed to delete the approval", async (req, res) => {
@@ -112,19 +128,21 @@ export default class PortalWorkflowController {
 
   static cancelApproval = portalHandler("Failed to cancel the approval", async (req, res) => {
     const { teamId, actor } = staffContext(req);
-    ok(res, await cancelApproval({ teamId, approvalId: uuidParam(req, "approvalId"), actor }), "Request cancelled");
+    const approval = await cancelApproval({ teamId, approvalId: uuidParam(req, "approvalId"), actor });
+    ok(res, await approvalFor(req, approval), "Request cancelled");
   });
 
   static resubmitApproval = portalHandler("Failed to resubmit the approval", async (req, res) => {
     const { teamId, actor } = staffContext(req);
+    const approval = await resubmitApproval({
+      teamId,
+      approvalId: uuidParam(req, "approvalId"),
+      actor,
+      description: asString(bodyOf(req).description),
+    });
     ok(
       res,
-      await resubmitApproval({
-        teamId,
-        approvalId: uuidParam(req, "approvalId"),
-        actor,
-        description: asString(bodyOf(req).description),
-      }),
+      await approvalFor(req, approval),
       "Resubmitted as a new revision. The approver was notified by email and in the portal."
     );
   });
@@ -164,7 +182,7 @@ export default class PortalWorkflowController {
     const { teamId } = staffContext(req);
     const changeRequestId = uuidParam(req, "changeRequestId");
     const [changeRequest, nudges] = await Promise.all([
-      getChangeRequest(db, teamId, changeRequestId),
+      getChangeRequest(db, teamId, changeRequestId, visibleClientIds(req) !== null),
       getLastNudges(db, teamId, [changeRequestId]),
     ]);
     ok(res, { ...changeRequest, last_nudge: nudges.get(changeRequestId) ?? null });
@@ -175,36 +193,30 @@ export default class PortalWorkflowController {
     const { teamId, userId, memberId, actor } = staffContext(req);
     const body = bodyOf(req);
     if (typeof body.action !== "string") throw badRequest("action is required", "MISSING_FIELDS");
-    ok(
-      res,
-      await applyChangeRequestAction({
-        teamId,
-        id: uuidParam(req, "changeRequestId"),
-        userId,
-        actorMemberId: memberId,
-        actor,
-        body: body as ChangeRequestAction,
-      }),
-      "Updated"
-    );
+    const changeRequest = await applyChangeRequestAction({
+      teamId,
+      id: uuidParam(req, "changeRequestId"),
+      userId,
+      actorMemberId: memberId,
+      actor,
+      body: body as ChangeRequestAction,
+    });
+    ok(res, await changeRequestFor(req, changeRequest), "Updated");
   });
 
   static updateChangeRequest = portalHandler("Failed to save the change request", async (req, res) => {
     const { teamId } = staffContext(req);
     const body = bodyOf(req);
-    ok(
-      res,
-      await updateChangeRequest({
-        teamId,
-        id: uuidParam(req, "changeRequestId"),
-        patch: {
-          assignee_id: body.assignee_id === null ? null : asString(body.assignee_id),
-          estimate: body.estimate === undefined ? undefined : body.estimate,
-          internal_assessment: asString(body.internal_assessment),
-        },
-      }),
-      "Saved"
-    );
+    const changeRequest = await updateChangeRequest({
+      teamId,
+      id: uuidParam(req, "changeRequestId"),
+      patch: {
+        assignee_id: body.assignee_id === null ? null : asString(body.assignee_id),
+        estimate: body.estimate === undefined ? undefined : body.estimate,
+        internal_assessment: asString(body.internal_assessment),
+      },
+    });
+    ok(res, await changeRequestFor(req, changeRequest), "Saved");
   });
 
   static convert = portalHandler("Failed to convert the change request to work", async (req, res) => {
