@@ -2,6 +2,7 @@ import db from "../../config/db";
 import { IPassportSession } from "../../interfaces/passport-session";
 import { localDay } from "../../shared/timesheet-week";
 import { isValidUuid } from "../../shared/validation-helpers";
+import { auditTimesheet } from "./timesheet-audit.service";
 import { TimesheetApiError, timesheetsNotEnabled } from "./timesheet-errors";
 import { getMaxOptionalApprovers, getTimesheetSettings, Queryable } from "./timesheet-settings.service";
 import { getUserWeekHours, isGuestEverywhere, resolveMemberTimezone } from "./week.service";
@@ -426,7 +427,7 @@ export async function addOptionalApprover(
   const notEligible = () =>
     new TimesheetApiError(422, "APPROVER_NOT_ELIGIBLE", "This person cannot be an approver for this member.");
 
-  return withMemberLock(orgId, userId, async client => {
+  const result = await withMemberLock(orgId, userId, async client => {
     const { directory, scope } = await assertManages(client, actorId, userId, orgId);
     if (typeof approverUserId !== "string" || !isValidUuid(approverUserId)) throw notEligible();
     if (approverUserId === userId) {
@@ -455,6 +456,8 @@ export async function addOptionalApprover(
     await recordChange(client, "approver_added", { actorId, userId, orgId, approverName }, now);
     return { userId, approverUserId, changed: true };
   });
+  if (result.changed) auditTimesheet(user, { action: "approver_added", memberId: userId, approverId: approverUserId as string });
+  return result;
 }
 
 /** DELETE /approvers/:userId/:approverUserId. Removing someone who is not there succeeds and records nothing. */
@@ -469,7 +472,7 @@ export async function removeOptionalApprover(
   await assertApprovalsOn(orgId, db);
   if (!isValidUuid(userId)) throw notManager();
 
-  return withMemberLock(orgId, userId, async client => {
+  const result = await withMemberLock(orgId, userId, async client => {
     await assertManages(client, actorId, userId, orgId);
     if (!isValidUuid(approverUserId)) return { userId, approverUserId, changed: false };
     const removed = await client.query(
@@ -483,4 +486,6 @@ export async function removeOptionalApprover(
     await recordChange(client, "approver_removed", { actorId, userId, orgId, approverName }, now);
     return { userId, approverUserId, changed: true };
   });
+  if (result.changed) auditTimesheet(user, { action: "approver_removed", memberId: userId, approverId: approverUserId as string });
+  return result;
 }

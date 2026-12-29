@@ -6,6 +6,8 @@ import {
   useUpdateTimesheetSettingsMutation,
 } from '@/api/timesheets/timesheets.api';
 import WorklenzPageHeader from '@/components/common/WorklenzPageHeader';
+import { useTimesheetTracking } from '@/features/timesheets/useTimesheetTracking';
+import { evt_timesheets_enabled } from '@/shared/worklenz-analytics-events';
 import { TimesheetUpgradePreview } from '@/components/upgrade/TimesheetUpgradePreview';
 import { useDocumentTitle } from '@/hooks/useDoumentTItle';
 import type { ITimesheetSettings } from '@/types/timesheets/timesheets.types';
@@ -27,13 +29,16 @@ const TimesheetSettingsPage = () => {
     refetchOnMountOrArgChange: true,
   });
   const [update, updating] = useUpdateTimesheetSettingsMutation();
+  const track = useTimesheetTracking();
   const [changes, setChanges] = useState<Partial<ITimesheetSettings>>({});
   const [result, setResult] = useState<'saved' | string | null>(null);
 
   const save = async (body: Partial<ITimesheetSettings>) => {
     setResult(null);
     try {
+      const turningOn = body.enabled === true && data?.settings.enabled === false;
       await update(body).unwrap();
+      if (turningOn) track(evt_timesheets_enabled);
       setChanges({});
       setResult('saved');
     } catch (error) {

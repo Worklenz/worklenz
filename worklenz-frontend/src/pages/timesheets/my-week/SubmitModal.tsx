@@ -4,7 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { useSubmitWeekMutation } from '@/api/timesheets/timesheets.api';
 import { formatHours } from '@/features/timesheets/format-hours';
 import { transitionError, type Message } from '@/features/timesheets/submit-state';
+import { useTimesheetTracking } from '@/features/timesheets/useTimesheetTracking';
 import { formatWeekLabel } from '@/features/timesheets/week-label';
+import { evt_timesheet_submitted } from '@/shared/worklenz-analytics-events';
 import type { IMyTimesheetWeek } from '@/types/timesheets/timesheets.types';
 
 const MAX_NOTE_LENGTH = 2000;
@@ -20,6 +22,7 @@ export const SubmitModal = ({ week, onClose }: SubmitModalProps) => {
   const [note, setNote] = useState('');
   const [error, setError] = useState<Message | null>(null);
   const [submitWeek, { isLoading }] = useSubmitWeekMutation();
+  const track = useTimesheetTracking();
 
   const resubmit = week.status === 'rejected';
   const shortSeconds = week.requiredSeconds - week.reportedSeconds;
@@ -35,6 +38,7 @@ export const SubmitModal = ({ week, onClose }: SubmitModalProps) => {
         note: note.trim() || undefined,
         version: week.version ?? undefined,
       }).unwrap();
+      track(evt_timesheet_submitted, { short: shortSeconds > 0 });
       onClose();
     } catch (refused) {
       setError(transitionError(refused));
@@ -45,7 +49,11 @@ export const SubmitModal = ({ week, onClose }: SubmitModalProps) => {
     <Modal
       open
       title={title}
-      okText={resubmit ? t('submit.resubmit', { defaultValue: 'Resubmit' }) : t('submit.submit', { defaultValue: 'Submit' })}
+      okText={
+        resubmit
+          ? t('submit.resubmit', { defaultValue: 'Resubmit' })
+          : t('submit.submit', { defaultValue: 'Submit' })
+      }
       cancelText={t('common.cancel', { defaultValue: 'Cancel' })}
       confirmLoading={isLoading}
       onOk={confirm}
@@ -64,7 +72,8 @@ export const SubmitModal = ({ week, onClose }: SubmitModalProps) => {
           <Alert
             type="error"
             message={t('submit.modal.asked', {
-              name: week.rejection.by ?? t('submit.modal.approver', { defaultValue: 'Your approver' }),
+              name:
+                week.rejection.by ?? t('submit.modal.approver', { defaultValue: 'Your approver' }),
               defaultValue: '{{name}} asked:',
             })}
             description={week.rejection.reason}
@@ -86,7 +95,9 @@ export const SubmitModal = ({ week, onClose }: SubmitModalProps) => {
         )}
         <label htmlFor="timesheet-submit-note">
           {resubmit
-            ? t('submit.modal.resubmitNote', { defaultValue: 'Tell your approver what you changed (optional)' })
+            ? t('submit.modal.resubmitNote', {
+                defaultValue: 'Tell your approver what you changed (optional)',
+              })
             : t('submit.modal.note', { defaultValue: 'Note for your approver (optional)' })}
         </label>
         <Input.TextArea
@@ -96,7 +107,13 @@ export const SubmitModal = ({ week, onClose }: SubmitModalProps) => {
           value={note}
           onChange={event => setNote(event.target.value)}
         />
-        {error && <Alert type="error" showIcon message={t(error.key, { defaultValue: error.defaultValue })} />}
+        {error && (
+          <Alert
+            type="error"
+            showIcon
+            message={t(error.key, { defaultValue: error.defaultValue })}
+          />
+        )}
       </div>
     </Modal>
   );

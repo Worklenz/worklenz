@@ -177,6 +177,18 @@ describe('TimesheetSettingsPage', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
+  it.each([
+    ['turned on', false, [['timesheets_enabled', undefined]]],
+    ['turned off', true, []],
+  ])('tracks timesheets_enabled only when timesheets are %s', async (_name, enabled, events) => {
+    stub(reply({ settings: settings({ enabled }) }));
+    await renderTimesheets(<TimesheetSettingsPage />);
+    await userEvent.click(await ready());
+    await userEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(await screen.findByText('Settings saved.')).toBeInTheDocument();
+    expect(track.mock.calls).toEqual(events);
+  });
+
   it('lets a downgraded workspace turn timesheets off', async () => {
     const { writes } = stub(reply({ approvalsLocked: true }));
     await renderTimesheets(<TimesheetSettingsPage />);

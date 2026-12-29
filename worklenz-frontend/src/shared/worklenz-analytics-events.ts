@@ -251,3 +251,12 @@ export const evt_mcp_authorize_page_visit = 'mcp_authorize_page_visit';
 export const evt_mcp_authorize_approve = 'mcp_authorize_approve';
 export const evt_mcp_authorize_deny = 'mcp_authorize_deny';
 export const evt_mcp_authorize_billing_click = 'mcp_authorize_billing_click';
+
+// Timesheet approvals. UX tracking only (cloud); product metrics come from timesheet_events.
+export const evt_timesheets_enabled = 'timesheets_enabled';
+export const evt_timesheet_submitted = 'timesheet_submitted';
+export const evt_timesheet_approved = 'timesheet_approved';
+export const evt_timesheet_rejected = 'timesheet_rejected';
+export const evt_timesheet_reopened = 'timesheet_reopened';
+export const evt_timesheet_reminder_sent = 'timesheet_reminder_sent';
+export const evt_upgrade_prompt_shown = 'upgrade_prompt_shown';

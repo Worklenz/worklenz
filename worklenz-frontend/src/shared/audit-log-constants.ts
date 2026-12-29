@@ -224,6 +224,36 @@ export const AUDIT_EVENT_TYPE = {
     i18nKey: 'eventTimesheetMemberChanged',
     defaultLabel: 'Timesheet member setting changed',
   }),
+  TIMESHEET_APPROVED: defineEventType({
+    id: 'timesheet_approved',
+    category: AUDIT_EVENT_CATEGORY.PERMISSION.id,
+    i18nKey: 'eventTimesheetApproved',
+    defaultLabel: 'Timesheet approved',
+  }),
+  TIMESHEET_REJECTED: defineEventType({
+    id: 'timesheet_rejected',
+    category: AUDIT_EVENT_CATEGORY.PERMISSION.id,
+    i18nKey: 'eventTimesheetRejected',
+    defaultLabel: 'Timesheet rejected',
+  }),
+  TIMESHEET_REOPENED: defineEventType({
+    id: 'timesheet_reopened',
+    category: AUDIT_EVENT_CATEGORY.PERMISSION.id,
+    i18nKey: 'eventTimesheetReopened',
+    defaultLabel: 'Timesheet reopened',
+  }),
+  TIMESHEET_APPROVER_ADDED: defineEventType({
+    id: 'timesheet_approver_added',
+    category: AUDIT_EVENT_CATEGORY.PERMISSION.id,
+    i18nKey: 'eventTimesheetApproverAdded',
+    defaultLabel: 'Timesheet approver added',
+  }),
+  TIMESHEET_APPROVER_REMOVED: defineEventType({
+    id: 'timesheet_approver_removed',
+    category: AUDIT_EVENT_CATEGORY.PERMISSION.id,
+    i18nKey: 'eventTimesheetApproverRemoved',
+    defaultLabel: 'Timesheet approver removed',
+  }),
   MEMBER_PERMISSION_CHANGED: defineEventType({
     id: 'member_permission_changed',
     category: AUDIT_EVENT_CATEGORY.PERMISSION.id,

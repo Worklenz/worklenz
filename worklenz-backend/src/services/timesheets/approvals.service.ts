@@ -9,6 +9,7 @@ import { assertTimesheetsOn, notApprover, resolveApprovalWeek, timesheetNotFound
 import { canApprove, getApprovers } from "./approvers.service";
 import { resolveRequestedWeek } from "./my-week.service";
 import { notifyTimesheetEvent, TimesheetNotifyPayload } from "./notify-hook";
+import { auditTimesheet } from "./timesheet-audit.service";
 import { TimesheetApiError, timesheetsNotEnabled } from "./timesheet-errors";
 import { getUserWeekHours, resolveMemberTimezone } from "./week.service";
 
@@ -211,6 +212,7 @@ export async function approveTimesheet(user: IPassportSession, timesheetId: stri
     return { row: locked, version: Number(updated.rows[0].version), short: missing > 0 };
   });
 
+  auditTimesheet(user, { action: "approved", memberId: row.userId, weekStart: row.weekStart, from: row.status });
   await notify({ event: "approved", timesheetId: row.id, userId: row.userId, organizationId: orgId, weekStart: row.weekStart, actorId });
   return { id: row.id, status: "approved", version, short };
 }
@@ -247,6 +249,7 @@ export async function rejectTimesheet(
     return { row: locked, version: Number(updated.rows[0].version) };
   });
 
+  auditTimesheet(user, { action: "rejected", memberId: row.userId, weekStart: row.weekStart, from: row.status, reason });
   await notify({ event: "rejected", timesheetId: row.id, userId: row.userId, organizationId: orgId, weekStart: row.weekStart, actorId });
   return { id: row.id, status: "rejected", version };
 }
@@ -294,6 +297,7 @@ export async function reopenTimesheet(
     return { row: locked, version: Number(updated.rows[0].version) };
   });
 
+  auditTimesheet(user, { action: "reopened", memberId: row.userId, weekStart: row.weekStart, from: row.status, reason });
   await notify({ event: "reopened", timesheetId: row.id, userId: row.userId, organizationId: orgId, weekStart: row.weekStart, actorId });
   return { id: row.id, status: "open", version };
 }

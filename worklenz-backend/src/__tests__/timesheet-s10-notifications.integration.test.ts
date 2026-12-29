@@ -26,9 +26,13 @@ import { getEmailConfigurationErrors, IEmail, sendEmail } from "../shared/email"
 import { IO } from "../shared/io";
 import { addDays } from "../shared/task-hours";
 import { snapToWeekStart } from "../shared/timesheet-week";
+import { formatWeekRange } from "../shared/timesheet-notification-content";
 import * as utils from "../shared/utils";
 import { SocketEvents } from "../socket.io/events";
-import { approveTimesheet, rejectTimesheet, remindMembers, reopenTimesheet } from "../services/timesheets/approvals.service";
+import * as auditLog from "../services/audit-log.service";
+import { approveTimesheet, bulkApprove, rejectTimesheet, remindMembers, reopenTimesheet } from "../services/timesheets/approvals.service";
+import { addOptionalApprover, removeOptionalApprover } from "../services/timesheets/approvers.service";
+import { flushTimesheetAudit } from "../services/timesheets/timesheet-audit.service";
 import { recallWeek, submitWeek } from "../services/timesheets/submit.service";
 import { flushTimesheetEmails } from "../services/timesheets/timesheet-notifications.service";
 
@@ -405,6 +409,72 @@ integration("timesheet S10 notifications (database)", () => {
       await submit("mia", 30, weekAt(-1), "Sick on Tuesday");
       expect(emails()[0].html).toContain("30 of 40 hrs reported");
       expect(emails()[0].html).toContain("Sick on Tuesday");
+    });
+  });
+
+  describe("audit log", () => {
+    let audit: jest.SpyInstance;
+    beforeEach(() => {
+      audit = jest.spyOn(auditLog, "logAuditEvent").mockImplementation(() => undefined);
+    });
+    const entries = async () => {
+      await flushTimesheetAudit();
+      return audit.mock.calls.map(call => call[0]);
+    };
+    const week = () => formatWeekRange(weekAt(-1));
+    const entry = (who: string, eventType: string, description: string, oldValue: string | null, newValue: string | null) => ({
+      organizationId: orgId,
+      actor: { userId: people[who], name: "Unknown user" },
+      eventType,
+      description,
+      oldValue,
+      newValue,
+    });
+
+    it("approve, reject and reopen: actor, member, week, statuses and the reason", async () => {
+      const row = await submit("mia");
+      await approve("leadA", row);
+      await reopen("leadA", await rowOf("mia"), "Wrong project");
+      await submitWeek(session("mia"), weekAt(-1));
+      await reject("leadB", await rowOf("mia"), "Friday is missing");
+      expect(await entries()).toEqual([
+        entry("leadA", "timesheet_approved", `Timesheet approved: Mia Member, ${week()}`, "submitted", "approved"),
+        entry("leadA", "timesheet_reopened", `Timesheet reopened: Mia Member, ${week()}. Reason: Wrong project`, "approved", "open"),
+        entry("leadB", "timesheet_rejected", `Timesheet rejected: Mia Member, ${week()}. Reason: Friday is missing`, "submitted", "rejected"),
+      ]);
+    });
+
+    it("bulk approve logs one entry per week; a refused one logs nothing", async () => {
+      const mia = await submit("mia");
+      const sam = await submit("sam");
+      await bulkApprove(session("owner"), {
+        items: [{ id: mia.id, version: mia.version }, { id: sam.id, version: sam.version + 1 }],
+      });
+      expect((await entries()).map(e => [e.eventType, e.description])).toEqual([
+        ["timesheet_approved", `Timesheet approved: Mia Member, ${week()}`],
+      ]);
+    });
+
+    it("approver added and removed, once each", async () => {
+      await addOptionalApprover(session("owner"), people.sam, people.olga);
+      await addOptionalApprover(session("owner"), people.sam, people.olga);
+      await removeOptionalApprover(session("owner"), people.sam, people.olga);
+      await removeOptionalApprover(session("owner"), people.sam, people.olga);
+      expect(await entries()).toEqual([
+        entry("owner", "timesheet_approver_added", "Timesheet approver Olga Optional added for Sam Member", null, "Olga Optional"),
+        entry("owner", "timesheet_approver_removed", "Timesheet approver Olga Optional removed from Sam Member", "Olga Optional", null),
+      ]);
+    });
+
+    it("a logging failure leaves the action done", async () => {
+      const row = await submit("mia");
+      audit.mockImplementation(() => {
+        throw new Error("audit down");
+      });
+      await expect(approve("leadA", row)).resolves.toMatchObject({ status: "approved" });
+      await flushTimesheetAudit();
+      expect((await rowOf("mia")).status).toBe("approved");
+      expect(logError).toHaveBeenCalledWith(expect.objectContaining({ message: "audit down" }));
     });
   });
 

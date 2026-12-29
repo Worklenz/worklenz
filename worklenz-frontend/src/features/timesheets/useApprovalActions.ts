@@ -6,14 +6,23 @@ import {
   useRemindMembersMutation,
   useReopenTimesheetMutation,
 } from '@/api/timesheets/timesheets.api';
+import {
+  evt_timesheet_approved,
+  evt_timesheet_rejected,
+  evt_timesheet_reminder_sent,
+  evt_timesheet_reopened,
+} from '@/shared/worklenz-analytics-events';
 import type { IApprovalRefusal, IApproveItem } from '@/types/timesheets/timesheets.types';
 import { formatStamp, type Message } from './submit-state';
+import { useTimesheetTracking } from './useTimesheetTracking';
 
 export type ApproveTarget = IApproveItem & { name: string };
 
 export interface ShortWeek {
   target: ApproveTarget;
   missingSeconds: number;
+  /** Held by a bulk approve. */
+  bulk: boolean;
 }
 
 /** What to tell the approver after an action: one success line and one line per refusal. */
@@ -68,6 +77,9 @@ const bodyOf = (error: unknown): IApprovalRefusal =>
 
 const item = ({ name: _name, ...rest }: ApproveTarget): IApproveItem => rest;
 
+const isShort = ({ requiredSeconds, reportedSeconds }: ApproveTarget) =>
+  (reportedSeconds ?? 0) < (requiredSeconds ?? 0);
+
 /**
  * The approver actions, shared by the queue and the review drawer. A short week comes back refused and is
  * held in `shortWeeks` until the approver confirms; every other refusal becomes a line in `notice`.
@@ -80,6 +92,9 @@ export function useApprovalActions() {
   const [remind, remindState] = useRemindMembersMutation();
   const [notice, setNotice] = useState<ActionNotice | null>(null);
   const [shortWeeks, setShortWeeks] = useState<ShortWeek[]>([]);
+  const track = useTimesheetTracking();
+  const trackApproved = (target: ApproveTarget, bulk: boolean) =>
+    track(evt_timesheet_approved, { bulk, short: isShort(target) });
 
   const approvedNotice = (count: number) =>
     count === 0
@@ -98,9 +113,13 @@ export function useApprovalActions() {
       const problems: ActionNotice['problems'] = [];
       for (const result of results) {
         const target = byId.get(result.id);
-        if (result.ok || !target) continue;
+        if (!target) continue;
+        if (result.ok) {
+          trackApproved(target, true);
+          continue;
+        }
         if (result.code === 'SHORT_NEEDS_CONFIRM')
-          short.push({ target, missingSeconds: result.missingSeconds ?? 0 });
+          short.push({ target, missingSeconds: result.missingSeconds ?? 0, bulk: true });
         else problems.push({ name: target.name, message: describeRefusal(result) });
       }
       setShortWeeks(short);
@@ -146,6 +165,7 @@ export function useApprovalActions() {
       setNotice(null);
       try {
         await approveOne(item(target)).unwrap();
+        trackApproved(target, false);
         setNotice({
           success: message('approvals.done.approvedOne', "Approved {{name}}'s week.", {
             name: target.name,
@@ -155,7 +175,7 @@ export function useApprovalActions() {
       } catch (error) {
         const refusal = bodyOf(error);
         if (refusal.code === 'SHORT_NEEDS_CONFIRM')
-          setShortWeeks([{ target, missingSeconds: refusal.missingSeconds ?? 0 }]);
+          setShortWeeks([{ target, missingSeconds: refusal.missingSeconds ?? 0, bulk: false }]);
         else
           setNotice({
             success: null,
@@ -169,30 +189,38 @@ export function useApprovalActions() {
     /** Resends the held weeks with the confirmation, with the same versions and totals. */
     confirmShort: async () => {
       const targets = shortWeeks.map(week => week.target);
+      const fromBulk = shortWeeks.some(week => week.bulk);
       setShortWeeks([]);
       if (targets.length === 1) {
         const [target] = targets;
-        await single(
+        const approved = await single(
           target.name,
           () => approveOne({ ...item(target), confirmShort: true }).unwrap(),
           message('approvals.done.approvedOne', "Approved {{name}}'s week.", { name: target.name })
         );
+        if (approved) trackApproved(target, fromBulk);
       } else await approveMany(targets, true);
     },
 
-    reject: (target: { id: string; version: number; name: string }, reason: string) =>
-      single(
+    reject: async (target: { id: string; version: number; name: string }, reason: string) => {
+      const done = await single(
         target.name,
         () => reject({ id: target.id, version: target.version, reason }).unwrap(),
         message('approvals.done.rejected', "Rejected {{name}}'s week.", { name: target.name })
-      ),
+      );
+      if (done) track(evt_timesheet_rejected);
+      return done;
+    },
 
-    reopen: (target: { id: string; version: number; name: string }, reason: string) =>
-      single(
+    reopen: async (target: { id: string; version: number; name: string }, reason: string) => {
+      const done = await single(
         target.name,
         () => reopen({ id: target.id, version: target.version, reason }).unwrap(),
         message('approvals.done.reopened', "Reopened {{name}}'s week.", { name: target.name })
-      ),
+      );
+      if (done) track(evt_timesheet_reopened);
+      return done;
+    },
 
     remind: async (week: string, members: { id: string; name: string }[]) => {
       setNotice(null);
@@ -203,6 +231,7 @@ export function useApprovalActions() {
         }).unwrap();
         const names = new Map(members.map(member => [member.id, member.name]));
         const sent = results.filter(result => result.ok).length;
+        for (let i = 0; i < sent; i++) track(evt_timesheet_reminder_sent, { type: 'manual' });
         setNotice({
           success:
             sent === 0
