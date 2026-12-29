@@ -154,10 +154,25 @@ const LabelsSettings = () => {
   const deleteLabel = async (id: string, force: boolean = false) => {
     try {
       const response = await labelsApiService.deleteById(id, force);
+      const usage = response.body as unknown as { inUse?: boolean } | undefined;
       if (response.done) {
         getLabels();
         const message = response.message || 'Label deleted successfully';
         alertService.success('Success', message);
+      } else if (!force && usage?.inUse) {
+        // The label is used somewhere the list's task count doesn't cover (for
+        // example a project template). Confirm again before force deleting.
+        Modal.confirm({
+          title: t('deleteConfirmTitle', 'Delete Label'),
+          icon: <ExclamationCircleFilled style={{ color: '#ff9800' }} />,
+          content: response.message,
+          okText: t('deleteButton', 'Delete'),
+          cancelText: t('cancelButton', 'Cancel'),
+          okType: 'danger',
+          centered: true,
+          width: 500,
+          onOk: () => deleteLabel(id, true),
+        });
       } else {
         // Other error
         const message = response.message || 'Failed to delete label';

@@ -2,14 +2,14 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import LabelsSettings from './LabelsSettings';
 
-const mocks = vi.hoisted(() => ({ getLabels: vi.fn(), track: vi.fn() }));
+const mocks = vi.hoisted(() => ({ getLabels: vi.fn(), deleteById: vi.fn(), track: vi.fn() }));
 
 vi.mock('@/shared/antd-imports', async () => ({
   ...(await import('antd')),
   ...(await import('@ant-design/icons')),
 }));
 vi.mock('@/api/taskAttributes/labels/labels.api.service', () => ({
-  labelsApiService: { getLabels: mocks.getLabels },
+  labelsApiService: { getLabels: mocks.getLabels, deleteById: mocks.deleteById },
 }));
 vi.mock('@/hooks/useMixpanelTracking', () => ({ useMixpanelTracking: () => ({ trackMixpanelEvent: mocks.track }) }));
 vi.mock('@/hooks/useDoumentTItle', () => ({ useDocumentTitle: vi.fn() }));
@@ -26,6 +26,7 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string, options?: string | { defaultValue?: string }) =>
       typeof options === 'string' ? options : options?.defaultValue ?? key,
+    i18n: { resolvedLanguage: 'en' },
   }),
 }));
 
@@ -58,5 +59,36 @@ describe('label pagination', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: '3' })).toBeInTheDocument());
     expect(screen.getByRole('button', { name: '2' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByText('Label 11')).toBeInTheDocument();
+  });
+});
+
+describe('label deletion', () => {
+  it('asks again and force deletes when the server reports usage the list does not show', async () => {
+    const { Modal } = await import('antd');
+    const confirm = vi.spyOn(Modal, 'confirm').mockImplementation(() => ({ destroy: vi.fn(), update: vi.fn() }) as any);
+    const lastConfirm = () => confirm.mock.calls[confirm.mock.calls.length - 1][0];
+
+    mocks.getLabels.mockResolvedValue({ done: true, body: [{ id: 'l1', name: 'Release', usage: 0 }] });
+    const usageMessage = 'This label is currently used by 1 template. Deleting it will remove the label from all of them.';
+    mocks.deleteById
+      .mockResolvedValueOnce({ done: false, body: { inUse: true, templateUsageCount: 1, totalUsage: 1 }, message: usageMessage })
+      .mockResolvedValueOnce({ done: true, message: 'Label deleted successfully. Removed from 1 template.' });
+
+    render(<LabelsSettings />);
+    await screen.findByText('Release');
+    fireEvent.click(screen.getByRole('button', { name: 'delete' }));
+
+    // First confirmation: the list shows no task usage, so it deletes without force.
+    expect(confirm).toHaveBeenCalledTimes(1);
+    await lastConfirm().onOk?.();
+    expect(mocks.deleteById).toHaveBeenNthCalledWith(1, 'l1', false);
+
+    // The server reports template usage: ask again with its message, then force delete.
+    await waitFor(() => expect(confirm).toHaveBeenCalledTimes(2));
+    expect(lastConfirm().content).toBe(usageMessage);
+    await lastConfirm().onOk?.();
+    expect(mocks.deleteById).toHaveBeenNthCalledWith(2, 'l1', true);
+
+    confirm.mockRestore();
   });
 });
