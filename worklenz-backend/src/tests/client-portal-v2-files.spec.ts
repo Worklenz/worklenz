@@ -7,11 +7,11 @@ jest.mock("../config/db", () => ({
   default: { query: (...args: unknown[]) => mockQuery(...args), pool: { connect: () => mockPoolConnect() } },
 }));
 jest.mock("../shared/storage", () => ({
-  createPresignedUploadUrl: jest.fn(async () => "https://storage.test/put"),
+  createPendingUploadUrl: jest.fn(async () => "https://storage.test/put"),
   createPresignedUrlWithClient: jest.fn(),
   deleteObject: jest.fn(),
   getKey: jest.fn(),
-  getObjectSize: jest.fn(async () => 1024),
+  finishDirectUpload: jest.fn(async () => 1024),
   getProjectFileStorageKey: (team: string, project: string, file: string, ext: string) => `${team}/${project}/${file}.${ext}`,
   objectExists: jest.fn(),
 }));
@@ -28,6 +28,7 @@ import {
   confirmPortalFile,
   presignPortalFile,
 } from "../services/client-portal-v2/files.service";
+import { ACTIVATE_WITHIN_MINUTES, STALE_UPLOAD_MINUTES } from "../shared/project-file-rules";
 
 const TEAM = "team-1";
 const PROJECT = "project-1";
@@ -126,6 +127,9 @@ describe("confirmFileVersion keeps the current version monotonic", () => {
 
   // Queues up the pending-version lookup plus the two loadFile() queries confirmFileVersion makes afterwards.
   const queueConfirm = (pendingVersionNo: number, resultingCurrentVersion: number) => {
+    mockTxQuery.mockImplementation(async (sql: string) =>
+      /UPDATE project_file_versions SET status = 'active'/.test(sql) ? { rows: [{ id: "v-pending" }], rowCount: 1 } : { rows: [], rowCount: 1 }
+    );
     mockQuery.mockResolvedValueOnce({
       rows: [
         {
@@ -160,6 +164,22 @@ describe("confirmFileVersion keeps the current version monotonic", () => {
 
   const findUpdate = () =>
     mockTxQuery.mock.calls.find(([sql]) => /UPDATE project_files SET current_version/.test(String(sql)));
+
+  it("does not activate an upload that the cleanup job may have touched", async () => {
+    expect(ACTIVATE_WITHIN_MINUTES).toBeLessThan(STALE_UPLOAD_MINUTES);
+    queueConfirm(3, 3);
+    await confirmFileVersion({ teamId: TEAM, fileId: "f1", versionId: "v-pending", actor });
+    const activate = mockTxQuery.mock.calls.map(([sql]) => String(sql)).find(sql => sql.includes("SET status = 'active'"));
+    expect(activate).toContain(`created_at > clock_timestamp() - INTERVAL '${ACTIVATE_WITHIN_MINUTES} minutes'`);
+  });
+
+  it("changes nothing when the pending version is gone by the time it is activated", async () => {
+    queueConfirm(3, 3);
+    mockTxQuery.mockReset();
+    mockTxQuery.mockResolvedValue({ rows: [], rowCount: 0 });
+    await expect(confirmFileVersion({ teamId: TEAM, fileId: "f1", versionId: "v-pending", actor })).rejects.toMatchObject({ status: 404 });
+    expect(findUpdate()).toBeUndefined();
+  });
 
   it("advances current_version/size when the confirmed version is newer", async () => {
     queueConfirm(3, 3);
