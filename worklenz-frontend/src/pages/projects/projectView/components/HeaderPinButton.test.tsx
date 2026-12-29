@@ -21,7 +21,6 @@ describe('HeaderPinButton', () => {
     );
 
     const button = screen.getByRole('button', { name: 'Show in header' });
-    expect(button).toHaveAttribute('title', 'Show in header');
     expect(button).toHaveAttribute('aria-pressed', 'false');
     expect(button.querySelector('[aria-label="pushpin"]')).toBeInTheDocument();
 
@@ -39,7 +38,6 @@ describe('HeaderPinButton', () => {
     render(<HeaderPinButton isPinned onChange={onChange} />);
 
     const button = screen.getByRole('button', { name: 'Remove from header' });
-    expect(button).toHaveAttribute('title', 'Remove from header');
     expect(button).toHaveAttribute('aria-pressed', 'true');
     expect(button.querySelector('[aria-label="pushpin"]')).toHaveStyle({
       transform: 'rotate(-45deg)',

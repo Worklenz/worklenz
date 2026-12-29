@@ -1,9 +1,18 @@
 import React from 'react';
-import { fireEvent, render, renderHook, screen } from '@testing-library/react';
+import {
+  act,
+  createEvent,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  within,
+} from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ILocalSession } from '@/types/auth/local-session.types';
 import type { IProjectSavedView } from '@/types/project/project-saved-views.types';
 import type { IProjectViewModel } from '@/types/project/projectViewModel.types';
+import { MoreTabsTrigger } from '../components/MoreTabsTrigger';
 
 const mocks = vi.hoisted(() => ({
   getFilteredTabItems: vi.fn(),
@@ -21,23 +30,6 @@ vi.mock('react-i18next', () => ({
 
 vi.mock('../constants', () => ({
   PROJECT_SETTINGS_MENU_KEY: '__project_settings__',
-}));
-
-vi.mock('../components/HeaderPinButton', () => ({
-  HeaderPinButton: ({
-    isPinned,
-    onChange,
-  }: {
-    isPinned: boolean;
-    onChange: (pinned: boolean) => void;
-  }) => (
-    <input
-      type="button"
-      data-testid="header-pin-button"
-      aria-pressed={isPinned}
-      onClick={() => onChange(!isPinned)}
-    />
-  ),
 }));
 
 import { useMoreTabsMenu, type UseMoreTabsMenuParams } from './useMoreTabsMenu';
@@ -166,7 +158,7 @@ describe('useMoreTabsMenu', () => {
       </div>
     );
 
-    const pinButtons = screen.getAllByTestId('header-pin-button');
+    const pinButtons = screen.getAllByRole('button');
     expect(pinButtons[0]).toHaveAttribute('aria-pressed', 'true');
     expect(pinButtons[1]).toHaveAttribute('aria-pressed', 'false');
 
@@ -178,6 +170,56 @@ describe('useMoreTabsMenu', () => {
 
     menu.onClick?.({ key: 'all-attachments' } as never);
     expect(handleTabChange).toHaveBeenCalledWith('all-attachments');
+  });
+
+  it('uses Enter on the pin button without activating the containing tab menu item', async () => {
+    const toggleHeaderPinnedTab = vi.fn();
+    const handleTabChange = vi.fn();
+    const handleMenuKeyDown = vi.fn();
+
+    const MenuHarness = () => {
+      const [headerPinnedTabs, setHeaderPinnedTabs] = React.useState<string[]>([]);
+      const menu = useMoreTabsMenu(
+        makeParams({
+          headerPinnedTabs,
+          toggleHeaderPinnedTab: (key, pinned) => {
+            toggleHeaderPinnedTab(key, pinned);
+            setHeaderPinnedTabs(previous =>
+              pinned ? [...previous, key] : previous.filter(tabKey => tabKey !== key)
+            );
+          },
+          handleTabChange,
+        })
+      );
+
+      return (
+        <MoreTabsTrigger
+          menu={menu ? { ...menu, onKeyDown: handleMenuKeyDown } : null}
+          isSoftwareProject={false}
+        />
+      );
+    };
+
+    render(<MenuHarness />);
+    fireEvent.click(screen.getByRole('button', { name: 'More' }));
+
+    const filesMenuItem = await screen.findByRole('menuitem', { name: /Files/i });
+    const pinButton = within(filesMenuItem).getByRole('button', { name: 'Show in header' });
+    act(() => pinButton.focus());
+    const enterKeyDown = createEvent.keyDown(pinButton, { key: 'Enter', code: 'Enter' });
+    fireEvent(pinButton, enterKeyDown);
+
+    expect(enterKeyDown.defaultPrevented).toBe(false);
+    expect(handleMenuKeyDown).not.toHaveBeenCalled();
+    expect(handleTabChange).not.toHaveBeenCalled();
+
+    // JSDOM does not synthesize a native button click from Enter keydown.
+    fireEvent.click(pinButton);
+    expect(toggleHeaderPinnedTab).toHaveBeenCalledWith('all-attachments', true);
+    expect(
+      within(filesMenuItem).getByRole('button', { name: 'Remove from header' })
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(handleTabChange).not.toHaveBeenCalled();
   });
 
   it('includes Project settings for non-guest software projects and handles its click', () => {

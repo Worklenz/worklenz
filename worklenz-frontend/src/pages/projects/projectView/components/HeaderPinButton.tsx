@@ -30,7 +30,6 @@ export const HeaderPinButton: React.FC<HeaderPinButtonProps> = ({ isPinned, onCh
             type="text"
             aria-label={label}
             aria-pressed={isPinned}
-            title={label}
             style={{
               backgroundColor: 'transparent',
               border: 'none',
@@ -57,6 +56,9 @@ export const HeaderPinButton: React.FC<HeaderPinButtonProps> = ({ isPinned, onCh
               )
             }
             onClick={() => onChange(!isPinned)}
+            onKeyDown={event => {
+              if (event.key === 'Enter') event.stopPropagation();
+            }}
           />
         </ConfigProvider>
       </span>
