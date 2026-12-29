@@ -11,6 +11,7 @@ import { AuditActor, recordAuditEvent } from "./audit.service";
 import { badRequest, conflict, notFound } from "./errors";
 import { OrganizationView, getOrganization } from "./organizations.service";
 import {
+  assertOwnProject,
   assignContactToProject,
   enableProjectPortal,
   getProjectRef,
@@ -181,6 +182,7 @@ export async function addClient(input: {
 
     for (const projectId of projectIds) {
       const project = await getProjectRef(tx, teamId, projectId);
+      assertOwnProject(project, input.clientIds);
 
       if (body.method === "new_organization") {
         // A new organization can only pick workspace projects that have no client yet.

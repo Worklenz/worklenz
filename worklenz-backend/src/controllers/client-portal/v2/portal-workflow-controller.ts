@@ -99,7 +99,13 @@ export default class PortalWorkflowController {
 
   static createApproval = portalHandler("Failed to create the approval", async (req, res) => {
     const { teamId, userId, actor } = staffContext(req);
-    const approval = await createApproval({ teamId, userId, actor, body: bodyOf(req) as any });
+    const approval = await createApproval({
+      teamId,
+      userId,
+      actor,
+      body: bodyOf(req) as any,
+      clientIds: visibleClientIds(req),
+    });
     ok(res, approval, approval.status === "draft" ? "Draft saved" : "Approval sent", 201);
   });
 

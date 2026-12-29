@@ -22,7 +22,7 @@ import { withTransaction } from "../client-contacts-service";
 import { AuditActor, recordAuditEvent } from "./audit.service";
 import { PortalError, badRequest, conflict, notFound } from "./errors";
 import { notifyClientUsers, notifyStaff } from "./notify.service";
-import { getProjectRef, holdProjectClient } from "./project-core";
+import { getProjectRef, holdOwnProject, holdProjectClient } from "./project-core";
 import { PortalVisibility, Queryable, isPortalVisibility } from "./types";
 
 export const FILE_CATEGORIES = [
@@ -190,6 +190,8 @@ export async function presignPortalFile(input: {
   projectId: string;
   uploader: Uploader;
   body: PresignInput;
+  /** An account owner's own clients; null for Owners and Admins. */
+  clientIds?: string[] | null;
 }): Promise<{ file_id: string; upload_url: string; expires_in: number }> {
   const { teamId, projectId, uploader, body } = input;
   const { extension, cleanName, size } = validateUploadRequest(body, uploader.side);
@@ -222,6 +224,7 @@ export async function presignPortalFile(input: {
 
   await withTransaction(async tx => {
     await holdProjectClient(tx, projectId);
+    await holdOwnProject(tx, teamId, projectId, input.clientIds);
     const { clientId } = await getProjectRef(tx, teamId, projectId);
     if (visibility === "client" && clientId !== (uploader.clientId ?? project.clientId)) {
       throw conflict("The project's client changed. Reload and try again.", "PROJECT_CLIENT_CHANGED");
@@ -401,12 +404,15 @@ export async function updatePortalFile(input: {
   fileId: string;
   actor: AuditActor;
   patch: UpdatePortalFileInput;
+  /** An account owner's own clients; null for Owners and Admins. */
+  clientIds?: string[] | null;
 }): Promise<PortalFileView> {
   const { teamId, fileId, patch } = input;
 
   await withTransaction(async tx => {
     await holdProjectClient(tx, (await loadFile(tx, teamId, fileId)).project_id);
     const current = await loadFile(tx, teamId, fileId);
+    await holdOwnProject(tx, teamId, current.project_id, input.clientIds);
     const sets: string[] = [];
     const values: unknown[] = [fileId, teamId];
 
@@ -505,6 +511,8 @@ export async function confirmFileVersion(input: {
   fileId: string;
   versionId: string;
   actor: AuditActor;
+  /** An account owner's own clients; null for Owners and Admins. */
+  clientIds?: string[] | null;
 }): Promise<PortalFileView> {
   const { teamId, fileId, versionId } = input;
 
@@ -532,6 +540,7 @@ export async function confirmFileVersion(input: {
   }
 
   await withTransaction(async tx => {
+    await holdOwnProject(tx, teamId, record.project_id, input.clientIds);
     const activated = await tx.query(
       `UPDATE project_file_versions SET status = 'active', size = $2
         WHERE id = $1 AND status = 'pending'

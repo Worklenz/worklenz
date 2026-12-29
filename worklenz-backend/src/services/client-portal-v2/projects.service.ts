@@ -14,6 +14,7 @@ import {
   enableProjectPortal,
   ensureProjectSettings,
   getProjectRef,
+  holdOwnProject,
   holdProjectClient,
   ProjectRef,
 } from "./project-core";
@@ -690,9 +691,12 @@ export async function setProjectPortal(input: {
   projectId: string;
   enabled: boolean;
   actor: AuditActor;
+  /** An account owner's own clients; null for Owners and Admins. */
+  clientIds?: string[] | null;
 }) {
   const { teamId, projectId, actor } = input;
   return withTransaction(async tx => {
+    await holdOwnProject(tx, teamId, projectId, input.clientIds);
     if (input.enabled) {
       const result = await enableProjectPortal(tx, { teamId, projectId, actor });
       return { portal_enabled: true, affected_users: 0, changed: result.changed };

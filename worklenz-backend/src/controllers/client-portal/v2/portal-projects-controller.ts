@@ -25,6 +25,7 @@ import {
   updateMilestone,
 } from "../../../services/client-portal-v2/milestones.service";
 import {
+  holdOwnProject,
   assignContactToProject,
   linkProjectToClient,
   removeContactFromProject,
@@ -38,7 +39,7 @@ import {
   setProjectPortal,
   updateProjectOverview,
 } from "../../../services/client-portal-v2/projects.service";
-import { isAccountOwnerOf } from "../../../services/client-portal-v2/staff-access";
+import { isAccountOwnerOf, listOwnClientIds } from "../../../services/client-portal-v2/staff-access";
 import { listPortalTasks, updatePortalTask } from "../../../services/client-portal-v2/tasks.service";
 import { getProjectAccessForRequest } from "../../../shared/project-access";
 import { TEAM_ROLE_NAMES } from "../../../shared/team-permissions";
@@ -80,7 +81,7 @@ export default class PortalProjectsController {
     const { teamId, actor } = staffContext(req);
     const { enabled } = bodyOf(req);
     if (typeof enabled !== "boolean") throw badRequest("enabled must be true or false", "INVALID_BODY");
-    const result = await setProjectPortal({ teamId, projectId: uuidParam(req, "projectId"), enabled, actor });
+    const result = await setProjectPortal({ teamId, projectId: uuidParam(req, "projectId"), enabled, actor, clientIds: visibleClientIds(req) });
     ok(
       res,
       result,
@@ -151,7 +152,10 @@ export default class PortalProjectsController {
     const projectId = uuidParam(req, "projectId");
     const userId = asString(bodyOf(req).user_id);
     if (!userId) throw badRequest("user_id is required", "MISSING_FIELDS");
-    await withTransaction(tx => assignContactToProject(tx, { teamId, contactId: userId, projectId, actor }));
+    await withTransaction(async tx => {
+      await holdOwnProject(tx, teamId, projectId, visibleClientIds(req));
+      await assignContactToProject(tx, { teamId, contactId: userId, projectId, actor });
+    });
     ok(res, await getProjectAccess(db, teamId, projectId), "Assigned");
   });
 
@@ -159,9 +163,11 @@ export default class PortalProjectsController {
   static removeUser = portalHandler("Failed to remove the access", async (req, res) => {
     const { teamId, actor } = staffContext(req);
     const projectId = uuidParam(req, "projectId");
-    await withTransaction(tx =>
-      removeContactFromProject(tx, { teamId, contactId: uuidParam(req, "userId"), projectId, actor })
-    );
+    const contactId = uuidParam(req, "userId");
+    await withTransaction(async tx => {
+      await holdOwnProject(tx, teamId, projectId, visibleClientIds(req));
+      await removeContactFromProject(tx, { teamId, contactId, projectId, actor });
+    });
     ok(res, await getProjectAccess(db, teamId, projectId), "Access removed. It applies on the client's next request.");
   });
 
@@ -186,7 +192,14 @@ export default class PortalProjectsController {
     const { teamId, userId, actor } = staffContext(req);
     ok(
       res,
-      await createMilestone({ teamId, projectId: uuidParam(req, "projectId"), userId, actor, body: bodyOf(req) }),
+      await createMilestone({
+        teamId,
+        projectId: uuidParam(req, "projectId"),
+        userId,
+        actor,
+        body: bodyOf(req),
+        clientIds: visibleClientIds(req),
+      }),
       "Milestone added",
       201
     );
@@ -194,7 +207,16 @@ export default class PortalProjectsController {
 
   static updateMilestone = portalHandler("Failed to update the milestone", async (req, res) => {
     const { teamId, actor } = staffContext(req);
-    ok(res, await updateMilestone({ teamId, milestoneId: uuidParam(req, "milestoneId"), actor, body: bodyOf(req) }));
+    ok(
+      res,
+      await updateMilestone({
+        teamId,
+        milestoneId: uuidParam(req, "milestoneId"),
+        actor,
+        body: bodyOf(req),
+        clientIds: visibleClientIds(req),
+      })
+    );
   });
 
   static completeMilestone = portalHandler("Failed to complete the milestone", async (req, res) => {
@@ -205,6 +227,7 @@ export default class PortalProjectsController {
         teamId,
         milestoneId: uuidParam(req, "milestoneId"),
         completionNote: asString(bodyOf(req).completion_note),
+        clientIds: visibleClientIds(req),
       }),
       "Milestone completed"
     );
@@ -212,7 +235,12 @@ export default class PortalProjectsController {
 
   static deleteMilestone = portalHandler("Failed to delete the milestone", async (req, res) => {
     const { teamId, actor } = staffContext(req);
-    await deleteMilestone({ teamId, milestoneId: uuidParam(req, "milestoneId"), actor });
+    await deleteMilestone({
+      teamId,
+      milestoneId: uuidParam(req, "milestoneId"),
+      actor,
+      clientIds: visibleClientIds(req),
+    });
     ok(res, null, "Milestone deleted");
   });
 
@@ -240,6 +268,7 @@ export default class PortalProjectsController {
       taskId: uuidParam(req, "taskId"),
       actor,
       userId,
+      clientIds: visibleClientIds(req),
       patch: {
         visibility: asString(body.visibility),
         client_title: asString(body.client_title),
@@ -282,6 +311,8 @@ export default class PortalProjectsController {
         projectId,
         uploader: { side: "team", userId, name: actor.name },
         body,
+        // Staff who only attach a file to a discussion are not limited by client.
+        clientIds: managesFiles && !scope.isAdmin ? await listOwnClientIds(db, scope) : null,
       })
     );
   });
@@ -319,6 +350,7 @@ export default class PortalProjectsController {
         fileId: uuidParam(req, "fileId"),
         actor,
         patch: { category: asString(body.category), visibility: asString(body.visibility) },
+        clientIds: visibleClientIds(req),
       }),
       body.visibility === "internal" ? "Client access was removed immediately." : "Saved"
     );
@@ -346,7 +378,16 @@ export default class PortalProjectsController {
     const { teamId, actor } = staffContext(req);
     const versionId = asString(bodyOf(req).version_id);
     if (!versionId) throw badRequest("version_id is required", "MISSING_FIELDS");
-    ok(res, await confirmFileVersion({ teamId, fileId: uuidParam(req, "fileId"), versionId, actor }));
+    ok(
+      res,
+      await confirmFileVersion({
+        teamId,
+        fileId: uuidParam(req, "fileId"),
+        versionId,
+        actor,
+        clientIds: visibleClientIds(req),
+      })
+    );
   });
 
   /**

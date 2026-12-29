@@ -47,6 +47,22 @@ export async function holdProjectClient(tx: Queryable, projectId: string): Promi
 }
 
 /**
+ * For every change an account owner makes to a project or something in it. The request was let in by the
+ * project's client at that moment; this checks it again and holds it until the transaction ends. Owners and
+ * Admins (`clientIds` null) are not limited. Lock the client first when the transaction also needs that.
+ */
+export async function holdOwnProject(
+  tx: Queryable,
+  teamId: string,
+  projectId: string,
+  clientIds: string[] | null | undefined
+): Promise<void> {
+  if (!clientIds) return;
+  await holdProjectClient(tx, projectId);
+  assertOwnProject(await getProjectRef(tx, teamId, projectId), clientIds);
+}
+
+/**
  * Makes sure a project has a portal settings row. A project with no row is simply "portal off", so
  * rows are created lazily. The client-facing dates start from the project's own dates.
  */

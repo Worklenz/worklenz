@@ -11,21 +11,22 @@ jest.mock("../services/client-portal-v2/notify.service", () => ({
   notifyStaff: jest.fn(),
 }));
 
-jest.mock("../shared/storage", () => ({ ...jest.requireActual("../shared/storage"), finishDirectUpload: jest.fn(async () => 10) }));
+jest.mock("../shared/storage", () => ({ ...jest.requireActual("../shared/storage"), finishDirectUpload: jest.fn(async () => 10), createPendingUploadUrl: jest.fn(async () => "https://storage.test/upload") }));
 
 import pool from "../config/db";
 
 import { listClientProjects, listRecentActivity } from "../services/client-portal-v2/client-read.service";
 import type { DiscussionScope } from "../services/client-portal-v2/discussion-access";
 import { activeProjectContacts, ensureThread, getContextOptions } from "../services/client-portal-v2/discussions.service";
-import { confirmPortalFile } from "../services/client-portal-v2/files.service";
+import { confirmFileVersion, confirmPortalFile, presignPortalFile, updatePortalFile } from "../services/client-portal-v2/files.service";
 import { linkProjectToClient, PROJECT_HAS_SAVED_SHARING_SQL } from "../services/client-portal-v2/project-core";
 import { withTransaction } from "../services/client-contacts-service";
-import { resubmitApproval, sendApproval } from "../services/client-portal-v2/approvals.service";
+import { createApproval, resubmitApproval, sendApproval } from "../services/client-portal-v2/approvals.service";
 import { convertChangeRequestToWork } from "../services/client-portal-v2/change-requests.service";
 import { notifyStaff } from "../services/client-portal-v2/notify.service";
 import { addClient } from "../services/client-portal-v2/onboard.service";
-import { getPortalProjectStats, getProjectOverview, publishProjectUpdate, updateProjectOverview } from "../services/client-portal-v2/projects.service";
+import { getPortalProjectStats, getProjectOverview, publishProjectUpdate, setProjectPortal, updateProjectOverview } from "../services/client-portal-v2/projects.service";
+import { completeMilestone, createMilestone, deleteMilestone, updateMilestone } from "../services/client-portal-v2/milestones.service";
 import { updatePortalTask } from "../services/client-portal-v2/tasks.service";
 import { CONTACT_CAN_OPEN_PROJECT_SQL } from "../services/client-portal-v2/scope";
 import type { ClientSubject } from "../services/client-portal-v2/subject";
@@ -317,6 +318,59 @@ describeDatabase("changing a project's client (PostgreSQL)", () => {
       await expect(publish()).rejects.toMatchObject({ status: 404 });
       expect((await sharing()).client_summary).toBe("");
       expect((await one("SELECT COUNT(*)::int AS n FROM project_client_updates WHERE project_id = $1", [project])).n).toBe(1);
+    });
+
+    it("refuses every change an account owner makes to a project that moved meanwhile", async () => {
+      const milestone = (await one("SELECT id FROM client_portal_milestones WHERE project_id = $1", [project])).id;
+      const version = await id(
+        `INSERT INTO project_file_versions (file_id, version_no, storage_key, size, type, status, uploaded_by, uploaded_by_name)
+         VALUES ($1, 2, 'key', 10, 'pdf', 'pending', $2, 'Sam')`,
+        [file, user]
+      );
+      const staff = { teamId: team, userId: user, actor: { ...actor, userId: user }, clientIds: [clientA] };
+      const changes: Record<string, () => Promise<unknown>> = {
+        task: () => updatePortalTask({ ...staff, taskId: task, patch: { client_title: "From Alpha" } }),
+        createMilestone: () => createMilestone({ ...staff, projectId: project, body: { name: "From Alpha", target_date: "2027-01-01" } }),
+        updateMilestone: () => updateMilestone({ ...staff, milestoneId: milestone, body: { name: "From Alpha" } }),
+        completeMilestone: () => completeMilestone({ ...staff, milestoneId: milestone }),
+        deleteMilestone: () => deleteMilestone({ ...staff, milestoneId: milestone }),
+        file: () => updatePortalFile({ ...staff, fileId: file, patch: { visibility: "client" } }),
+        version: () => confirmFileVersion({ ...staff, fileId: file, versionId: version }),
+        upload: () =>
+          presignPortalFile({
+            ...staff, projectId: project, uploader: { side: "team", userId: user, name: "Sam" },
+            body: { filename: "a.pdf", size: 1, mime_type: "application/pdf" },
+          }),
+        portalOn: () => setProjectPortal({ ...staff, projectId: project, enabled: true }),
+        portalOff: () => setProjectPortal({ ...staff, projectId: project, enabled: false }),
+        approval: () =>
+          createApproval({
+            ...staff,
+            body: { project_id: project, title: "From Alpha", approver_ids: [adminB], linked_item: { type: "freeform", name: "Item" } } as never,
+          }),
+      };
+
+      await db.query("UPDATE project_client_settings SET milestone_source = 'manual' WHERE project_id = $1", [project]);
+      // Every request waits for the change of client, as if it was let in just before.
+      await turnPortalOn();
+      await db.query("BEGIN");
+      await db.query("SELECT 1 FROM projects WHERE id = $1 FOR UPDATE", [project]);
+      const pending = Object.entries(changes).map(async ([name, change]) => [name, await change().then(() => "done", error => error.status ?? error)]);
+      await pause();
+      await moveTo(clientB);
+      await db.query("COMMIT");
+      const results = Object.fromEntries(await Promise.all(pending));
+      expect(results).toEqual(Object.fromEntries(Object.keys(changes).map(name => [name, expect.any(Number)])));
+      for (const status of Object.values(results)) expect([404, 409]).toContain(status);
+
+      await turnPortalOn();
+      const later: Record<string, unknown> = {};
+      for (const [name, change] of Object.entries(changes)) later[name] = await change().then(() => "done", error => error.status ?? error);
+      expect(later).toEqual(Object.fromEntries(Object.keys(changes).map(name => [name, 404])));
+
+      expect(await sharing()).toMatchObject({ portal_enabled: true, task: "internal", file: "internal" });
+      expect(await one("SELECT name, status FROM client_portal_milestones WHERE project_id = $1", [project])).toEqual({ name: "Launch", status: "upcoming" });
+      expect((await one("SELECT COUNT(*)::int AS n FROM client_portal_approvals WHERE project_id = $1", [project])).n).toBe(0);
     });
 
     it("does not name the next client's item when an account owner sends an old approval", async () => {

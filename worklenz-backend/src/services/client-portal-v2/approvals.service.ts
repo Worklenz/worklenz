@@ -6,7 +6,7 @@ import { htmlToPlainText } from "../../shared/utils";
 import { badRequest, conflict, forbidden, notFound } from "./errors";
 import { cleanPortalRichText } from "./rich-text";
 import { notifyClientUsers, notifyStaff } from "./notify.service";
-import { getProjectRef, holdProjectClient } from "./project-core";
+import { assertOwnProject, getProjectRef, holdProjectClient } from "./project-core";
 import { CONTACT_CAN_OPEN_PROJECT_SQL, assertSubjectProject, projectOpenForPortalSql } from "./scope";
 import { holdOrganizationAccess } from "./organization-lock";
 import { nextApprovalRef } from "./sequences";
@@ -652,6 +652,8 @@ export async function createApproval(input: {
   userId: string;
   actor: AuditActor;
   body: CreateApprovalInput;
+  /** An account owner's own clients; null for Owners and Admins. */
+  clientIds?: string[] | null;
 }): Promise<ApprovalView> {
   const { teamId, actor, body } = input;
 
@@ -670,7 +672,12 @@ export async function createApproval(input: {
   const approvalId = await withTransaction(async tx => {
     const project = await getProjectRef(tx, teamId, body.project_id);
     if (!project.clientId) throw badRequest("This project is not linked to a client", "PROJECT_HAS_NO_CLIENT");
+    assertOwnProject(project, input.clientIds);
     await holdOrganizationAccess(tx, teamId, project.clientId);
+    await holdProjectClient(tx, project.id);
+    if ((await getProjectRef(tx, teamId, project.id)).clientId !== project.clientId) {
+      throw conflict("The project's client changed. Reload and try again.", "PROJECT_CLIENT_CHANGED");
+    }
 
     const portal = await tx.query(`SELECT portal_enabled FROM project_client_settings WHERE project_id = $1`, [
       body.project_id,
@@ -807,15 +814,12 @@ async function lockApproval(tx: Queryable, teamId: string, approvalId: string): 
 
 /**
  * An account owner cannot send an approval to their client once its project moved to another one: what it
- * links to is the other client's now, and even the refusal would name it. The project comes before the
- * approval, the order everything that shares takes them in.
+ * links to is the other client's now, and even the refusal would name it. `lockApproval` comes first, as it
+ * locks the client.
  */
-async function holdOwnApprovalProject(tx: Queryable, approvalId: string): Promise<void> {
-  const target = await tx.query(`SELECT project_id, client_id FROM client_portal_approvals WHERE id = $1`, [approvalId]);
-  if (target.rows.length === 0) throw notFound("Approval");
-  const { project_id: projectId, client_id: clientId } = target.rows[0];
-  await holdProjectClient(tx, projectId);
-  const same = await tx.query(`SELECT 1 FROM projects WHERE id = $1 AND client_id = $2`, [projectId, clientId]);
+async function holdOwnApprovalProject(tx: Queryable, approval: { project_id: string; client_id: string }): Promise<void> {
+  await holdProjectClient(tx, approval.project_id);
+  const same = await tx.query(`SELECT 1 FROM projects WHERE id = $1 AND client_id = $2`, [approval.project_id, approval.client_id]);
   if (same.rows.length === 0) throw conflict("This project no longer belongs to this client", "PROJECT_CLIENT_CHANGED");
 }
 
@@ -831,8 +835,8 @@ export async function sendApproval(input: {
 
   const afterCommit: Array<() => Promise<void>> = [];
   await withTransaction(async tx => {
-    if (input.clientIds) await holdOwnApprovalProject(tx, approvalId);
     const approval = await lockApproval(tx, teamId, approvalId);
+    if (input.clientIds) await holdOwnApprovalProject(tx, approval);
     if (approval.status !== "draft") throw conflict("Only a draft can be sent", "NOT_A_DRAFT");
 
     // A linked item may have been withdrawn since the draft was saved.
@@ -1140,8 +1144,8 @@ export async function resubmitApproval(input: {
 
   const afterCommit: Array<() => Promise<void>> = [];
   await withTransaction(async tx => {
-    if (input.clientIds) await holdOwnApprovalProject(tx, approvalId);
     const approval = await lockApproval(tx, teamId, approvalId);
+    if (input.clientIds) await holdOwnApprovalProject(tx, approval);
     if (approval.status !== "changes_requested" && approval.status !== "approved") {
       throw conflict("Only an approval with changes requested, or an approved one, can be resubmitted", "NOT_RESUBMITTABLE");
     }
