@@ -185,14 +185,15 @@ const CHANGE_REQUEST_SORTS: Record<string, string> = {
   attachments: "l.attachment_count",
 };
 
-export async function getChangeRequestStats(q: Queryable, teamId: string) {
+export async function getChangeRequestStats(q: Queryable, teamId: string, clientIds: string[] | null = null) {
   const result = await q.query(
     `SELECT COUNT(*) FILTER (WHERE status IN ('submitted', 'under_review'))::int AS needs_review,
             COUNT(*) FILTER (WHERE status = 'more_info')::int AS waiting_on_client,
             COUNT(*) FILTER (WHERE status IN ('approved', 'in_progress'))::int AS approved_or_in_progress,
             COUNT(*) FILTER (WHERE status = 'completed')::int AS completed
-       FROM client_portal_change_requests WHERE organization_team_id = $1`,
-    [teamId]
+       FROM client_portal_change_requests
+      WHERE organization_team_id = $1 AND ($2::uuid[] IS NULL OR client_id = ANY($2::uuid[]))`,
+    [teamId, clientIds]
   );
   const row = result.rows[0] ?? {};
   return {
@@ -209,11 +210,17 @@ const splitList = (value?: string): string[] =>
     .map(item => item.trim())
     .filter(Boolean);
 
-export async function listChangeRequests(teamId: string, params: ChangeRequestsParams) {
+/** `clientIds` limits the list and its figures to those clients; null for all of them. */
+export async function listChangeRequests(
+  teamId: string,
+  params: ChangeRequestsParams,
+  clientIds: string[] | null = null
+) {
   const page = Math.max(Number(params.page) || 1, 1);
   const limit = Math.min(Math.max(Number(params.limit) || 10, 1), 100);
   const filters: string[] = [];
   const values: unknown[] = [teamId];
+  if (clientIds) filters.push(`r.client_id = ANY($${values.push(clientIds)}::uuid[])`);
 
   // Every filter accepts a comma-separated list, so the admin UI can select several at once.
   const statuses = splitList(params.status);
@@ -226,8 +233,8 @@ export async function listChangeRequests(teamId: string, params: ChangeRequestsP
     if (priorities.some(p => !(CHANGE_REQUEST_PRIORITIES as readonly string[]).includes(p))) throw badRequest("Invalid priority filter");
     filters.push(`r.priority = ANY($${values.push(priorities)}::text[])`);
   }
-  const clientIds = splitList(params.organization_id);
-  if (clientIds.length) filters.push(`r.client_id = ANY($${values.push(clientIds)}::uuid[])`);
+  const chosenIds = splitList(params.organization_id);
+  if (chosenIds.length) filters.push(`r.client_id = ANY($${values.push(chosenIds)}::uuid[])`);
   const search = (params.search ?? "").trim();
   if (search) {
     const n = values.push(containsPattern(search));
@@ -260,7 +267,7 @@ export async function listChangeRequests(teamId: string, params: ChangeRequestsP
     total: rows.rows[0]?.total_count ?? 0,
     page,
     limit,
-    stats: await getChangeRequestStats(db, teamId),
+    stats: await getChangeRequestStats(db, teamId, clientIds),
   };
 }
 

@@ -214,10 +214,16 @@ export interface OrganizationsParams {
   limit?: number;
 }
 
-export async function listOrganizations(teamId: string, params: OrganizationsParams) {
+/** `clientIds` limits the list to those clients; null for all of them. */
+export async function listOrganizations(
+  teamId: string,
+  params: OrganizationsParams,
+  clientIds: string[] | null = null
+) {
   const page = Math.max(Number(params.page) || 1, 1);
   const limit = Math.min(Math.max(Number(params.limit) || 10, 1), 100);
   const values: unknown[] = [teamId];
+  const ownClause = clientIds ? `AND c.id = ANY($${values.push(clientIds)}::uuid[])` : "";
   let searchClause = "";
 
   const search = (params.search ?? "").trim();
@@ -246,7 +252,7 @@ export async function listOrganizations(teamId: string, params: OrganizationsPar
 
   const rows = await db.query(
     `SELECT o.*, COUNT(*) OVER()::int AS total_count
-       FROM (${organizationsSql(params.deleted === true)} ${searchClause}) o
+       FROM (${organizationsSql(params.deleted === true)} ${ownClause} ${searchClause}) o
       ${accessClause}
       ORDER BY ${orderBy}
       LIMIT $${values.length - 1} OFFSET $${values.length}`,
@@ -282,21 +288,25 @@ export interface OrganizationStats {
  * those expired), and everything awaiting a client (approvals awaiting plus change requests that
  * need the client's information).
  */
-export async function getOrganizationStats(q: Queryable, teamId: string): Promise<OrganizationStats> {
+export async function getOrganizationStats(
+  q: Queryable,
+  teamId: string,
+  clientIds: string[] | null = null
+): Promise<OrganizationStats> {
   const result = await q.query(
     `SELECT
-       (SELECT COUNT(*)::int FROM clients c WHERE c.team_id = $1 AND c.deleted_at IS NULL) AS organizations,
+       (SELECT COUNT(*)::int FROM clients c WHERE c.team_id = $1 AND c.deleted_at IS NULL AND ($2::uuid[] IS NULL OR c.id = ANY($2::uuid[]))) AS organizations,
        (SELECT COUNT(*)::int FROM clients c
-         WHERE c.team_id = $1 AND c.deleted_at IS NOT NULL
+         WHERE c.team_id = $1 AND c.deleted_at IS NOT NULL AND ($2::uuid[] IS NULL OR c.id = ANY($2::uuid[]))
            AND c.deleted_at > NOW() - INTERVAL '${CLIENT_DELETION_RETENTION_DAYS} days') AS deleted_organizations,
        COUNT(*) FILTER (WHERE s.state = 'active')::int AS active_users,
        COUNT(*) FILTER (WHERE s.state = 'invited')::int AS invited_users,
        COUNT(*) FILTER (WHERE s.state = 'invited' AND s.lapsed)::int AS expired_invites,
        (SELECT COUNT(*)::int FROM client_portal_approvals a
-         JOIN clients ac ON ac.id = a.client_id AND ac.deleted_at IS NULL
+         JOIN clients ac ON ac.id = a.client_id AND ac.deleted_at IS NULL AND ($2::uuid[] IS NULL OR ac.id = ANY($2::uuid[]))
          WHERE a.organization_team_id = $1 AND a.status = 'awaiting')
        + (SELECT COUNT(*)::int FROM client_portal_change_requests r
-           JOIN clients rc ON rc.id = r.client_id AND rc.deleted_at IS NULL
+           JOIN clients rc ON rc.id = r.client_id AND rc.deleted_at IS NULL AND ($2::uuid[] IS NULL OR rc.id = ANY($2::uuid[]))
            WHERE r.organization_team_id = $1 AND r.status = 'more_info') AS awaiting_client_action
      FROM (
        SELECT (${USER_STATE_SQL}) AS state,
@@ -306,11 +316,11 @@ export async function getOrganizationStats(q: Queryable, teamId: string): Promis
                    AND ci.created_at = (SELECT MAX(i2.created_at) FROM client_invitations i2 WHERE i2.client_contact_id = cc.id)
               ) AS lapsed
          FROM client_contacts cc
-         JOIN clients c ON c.id = cc.client_id AND c.deleted_at IS NULL
+         JOIN clients c ON c.id = cc.client_id AND c.deleted_at IS NULL AND ($2::uuid[] IS NULL OR c.id = ANY($2::uuid[]))
          LEFT JOIN client_users cu ON cu.id = cc.client_user_id
         WHERE cc.team_id = $1
      ) s`,
-    [teamId]
+    [teamId, clientIds]
   );
 
   const row = result.rows[0] ?? {};

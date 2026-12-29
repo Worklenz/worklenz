@@ -146,11 +146,17 @@ const PROJECT_SORTS: Record<string, string> = {
 
 const CLIENT_STATUSES = ["on_track", "at_risk", "on_hold", "completed"];
 
-export async function listPortalProjects(teamId: string, params: PortalProjectsParams) {
+/** `clientIds` limits the list, its figures and its phases to the projects of those clients; null for all projects. */
+export async function listPortalProjects(
+  teamId: string,
+  params: PortalProjectsParams,
+  clientIds: string[] | null = null
+) {
   const page = Math.max(Number(params.page) || 1, 1);
   const limit = Math.min(Math.max(Number(params.limit) || 10, 1), 100);
   const filters: string[] = [];
   const values: unknown[] = [teamId];
+  if (clientIds) filters.push(`p.client_id = ANY($${values.push(clientIds)}::uuid[])`);
 
   const search = (params.search ?? "").trim();
   if (search) {
@@ -161,13 +167,13 @@ export async function listPortalProjects(teamId: string, params: PortalProjectsP
     );
   }
   // Every filter accepts a comma-separated list; a project matches when any chosen value matches.
-  const clientIds = splitList(params.organization_id);
-  if (clientIds.length) {
-    const realIds = clientIds.filter(id => id !== NO_CLIENT_FILTER);
+  const chosenIds = splitList(params.organization_id);
+  if (chosenIds.length) {
+    const realIds = chosenIds.filter(id => id !== NO_CLIENT_FILTER);
     // `none` lists workspace projects that are not linked to any client yet (the Add Client wizard offers these).
     const clauses: string[] = [];
     if (realIds.length) clauses.push(`p.client_id = ANY($${values.push(realIds)}::uuid[])`);
-    if (realIds.length !== clientIds.length) clauses.push(`p.client_id IS NULL`);
+    if (realIds.length !== chosenIds.length) clauses.push(`p.client_id IS NULL`);
     filters.push(`(${clauses.join(" OR ")})`);
   }
   if (params.has_client === "true") filters.push(`p.client_id IS NOT NULL`);
@@ -200,23 +206,25 @@ export async function listPortalProjects(teamId: string, params: PortalProjectsP
   );
 
   const [stats, phasesResult] = await Promise.all([
-    getPortalProjectStats(db, teamId),
+    getPortalProjectStats(db, teamId, clientIds),
     db.query(
       `SELECT DISTINCT phase_name FROM (
          SELECT ph.name AS phase_name
            FROM project_phases ph
            JOIN projects p ON p.id = ph.project_id
           WHERE p.team_id = $1 AND ${projectOpenForPortalSql("p")}
+            AND ($2::uuid[] IS NULL OR p.client_id = ANY($2::uuid[]))
          UNION
          SELECT pcs.current_phase AS phase_name
            FROM project_client_settings pcs
            JOIN projects p ON p.id = pcs.project_id
           WHERE p.team_id = $1 AND ${projectOpenForPortalSql("p")}
+            AND ($2::uuid[] IS NULL OR p.client_id = ANY($2::uuid[]))
             AND pcs.current_phase IS NOT NULL
        ) all_phases
        WHERE phase_name IS NOT NULL AND TRIM(phase_name) <> ''
        ORDER BY phase_name ASC`,
-      [teamId]
+      [teamId, clientIds]
     ),
   ]);
 
@@ -238,27 +246,31 @@ export interface PortalProjectStats {
   delayed_milestones: number;
 }
 
-export async function getPortalProjectStats(q: Queryable, teamId: string): Promise<PortalProjectStats> {
+export async function getPortalProjectStats(
+  q: Queryable,
+  teamId: string,
+  clientIds: string[] | null = null
+): Promise<PortalProjectStats> {
   const result = await q.query(
     `SELECT
        (SELECT COUNT(*)::int FROM projects p
-         WHERE p.team_id = $1 AND ${projectOpenForPortalSql("p")}) AS total,
+         WHERE p.team_id = $1 AND ${projectOpenForPortalSql("p")} AND ($2::uuid[] IS NULL OR p.client_id = ANY($2::uuid[]))) AS total,
        (SELECT COUNT(*)::int FROM project_client_settings s
           JOIN projects p ON p.id = s.project_id
-         WHERE s.team_id = $1 AND s.portal_enabled IS TRUE AND ${projectOpenForPortalSql("p")}) AS portal_enabled,
+         WHERE s.team_id = $1 AND s.portal_enabled IS TRUE AND ${projectOpenForPortalSql("p")} AND ($2::uuid[] IS NULL OR p.client_id = ANY($2::uuid[]))) AS portal_enabled,
        (SELECT COUNT(*)::int FROM client_portal_approvals a
           JOIN projects p ON p.id = a.project_id
-         WHERE a.organization_team_id = $1 AND a.status = 'awaiting' AND ${projectOpenForPortalSql("p")}) AS awaiting_client_approval,
+         WHERE a.organization_team_id = $1 AND a.status = 'awaiting' AND ${projectOpenForPortalSql("p")} AND ($2::uuid[] IS NULL OR p.client_id = ANY($2::uuid[]))) AS awaiting_client_approval,
        (SELECT COUNT(*)::int FROM client_portal_change_requests r
           JOIN projects p ON p.id = r.project_id
          WHERE r.organization_team_id = $1 AND r.status NOT IN ('completed', 'rejected', 'cancelled')
-           AND ${projectOpenForPortalSql("p")}) AS open_change_requests,
+           AND ${projectOpenForPortalSql("p")} AND ($2::uuid[] IS NULL OR p.client_id = ANY($2::uuid[]))) AS open_change_requests,
        (SELECT COUNT(*)::int FROM client_portal_milestones m
           JOIN project_client_settings s ON s.project_id = m.project_id AND s.milestone_source = 'manual'
           JOIN projects p ON p.id = m.project_id
          WHERE s.team_id = $1 AND s.portal_enabled IS TRUE AND m.status = 'delayed'
-           AND ${projectOpenForPortalSql("p")}) AS delayed_milestones`,
-    [teamId]
+           AND ${projectOpenForPortalSql("p")} AND ($2::uuid[] IS NULL OR p.client_id = ANY($2::uuid[]))) AS delayed_milestones`,
+    [teamId, clientIds]
   );
   const row = result.rows[0] ?? {};
   return {

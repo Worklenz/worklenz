@@ -16,8 +16,8 @@ import { Queryable } from "./types";
  *     the project still belongs to the thread's client. Never `approval` or `change_request`.
  *     When `projects.restrict_tasks_to_assignee` is ON for the project the task is in now, `task`
  *     threads reuse assignee-task-scope.
- *   - Active, non-guest account owner (`clients.account_owner_id`): that client's `client` (General)
- *     thread while the client is not deleted.
+ *   - Active, non-guest account owner (`clients.account_owner_id`): every thread of that client while
+ *     the client is not deleted, whether or not they are on the project.
  *   - Guests and inactive members: refused everything.
  */
 
@@ -156,8 +156,7 @@ export function buildThreadAccessSql(
 
   return `(
     (
-      ${th}.context_type = 'client'
-      AND ${c}.account_owner_id = ${tmParam}
+      ${c}.account_owner_id = ${tmParam}
       AND ${c}.deleted_at IS NULL
     )
     OR (
@@ -244,12 +243,25 @@ export async function canAccessProjectForDiscussions(
   const result = await q.query(
     `SELECT 1
        FROM projects p
-       JOIN project_members pm ON pm.project_id = p.id
-       LEFT JOIN project_access_levels pal ON pal.id = pm.project_access_level_id
       WHERE p.id = $1::uuid
         AND p.team_id = $2::uuid
-        AND pm.team_member_id = $3::uuid
-        AND COALESCE(pal.key, '') <> 'GUEST'
+        AND (
+          EXISTS (
+            SELECT 1
+              FROM project_members pm
+              LEFT JOIN project_access_levels pal ON pal.id = pm.project_access_level_id
+             WHERE pm.project_id = p.id
+               AND pm.team_member_id = $3::uuid
+               AND COALESCE(pal.key, '') <> 'GUEST'
+          )
+          OR EXISTS (
+            SELECT 1
+              FROM clients c
+             WHERE c.id = p.client_id
+               AND c.deleted_at IS NULL
+               AND c.account_owner_id = $3::uuid
+          )
+        )
       LIMIT 1`,
     [projectId, scope.teamId, scope.teamMemberId]
   );
@@ -296,11 +308,10 @@ export interface DiscussionStaffRecipient {
 
 /**
  * Staff recipients for a client message in a discussion thread, deduplicated by user id:
- *   - General (`client`): Owners, Admins, the client's active non-guest account owner, and any
- *     other staff who wrote in that thread and can still open it.
- *   - Project / task / file / approval / change_request: Owners and Admins, plus non-guest staff
- *     who wrote in that thread and can still open it (re-checking project membership, client_changed,
- *     and task assignee-scope via `getUsersWhoCanViewTask`).
+ *   - Every thread: Owners, Admins and the client's active non-guest account owner.
+ *   - Project / task / file: also non-guest staff who wrote in that thread and can still open it
+ *     (re-checking project membership, client_changed, and task assignee-scope via
+ *     `getUsersWhoCanViewTask`).
  */
 export async function getDiscussionStaffRecipients(
   q: Queryable,
@@ -315,6 +326,7 @@ export async function getDiscussionStaffRecipients(
             u.socket_id,
             t.name AS team_name,
             (${OWNER_OR_ADMIN_ROLE_SQL("r")} OR t.user_id = u.id) AS is_admin,
+            (c.account_owner_id IS NOT DISTINCT FROM tm.id) AS is_account_owner,
             th.context_type,
             th.context_task_id
        FROM client_portal_threads th
@@ -329,8 +341,7 @@ export async function getDiscussionStaffRecipients(
         AND (
           ${OWNER_OR_ADMIN_ROLE_SQL("r")}
           OR (
-            th.context_type = 'client'
-            AND c.deleted_at IS NULL
+            c.deleted_at IS NULL
             AND COALESCE(tm.is_guest, FALSE) IS FALSE
             AND c.account_owner_id = tm.id
           )
@@ -369,7 +380,7 @@ export async function getDiscussionStaffRecipients(
   let viewableTaskUsers: Set<string> | null = null;
   if (contextType === "task" && contextTaskId) {
     const nonAdminIds = result.rows
-      .filter(row => row.is_admin !== true)
+      .filter(row => row.is_admin !== true && row.is_account_owner !== true)
       .map(row => row.user_id as string);
     if (nonAdminIds.length > 0) {
       viewableTaskUsers = await getUsersWhoCanViewTask(nonAdminIds, contextTaskId, q);
@@ -377,7 +388,7 @@ export async function getDiscussionStaffRecipients(
   }
 
   return result.rows
-    .filter(row => row.is_admin === true || !viewableTaskUsers || viewableTaskUsers.has(row.user_id as string))
+    .filter(row => row.is_admin === true || row.is_account_owner === true || !viewableTaskUsers || viewableTaskUsers.has(row.user_id as string))
     .map(row => ({
       user_id: row.user_id as string,
       name: row.name as string,

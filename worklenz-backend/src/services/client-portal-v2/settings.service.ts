@@ -309,9 +309,13 @@ export interface SharedCounts {
 
 /**
  * "Currently shared across portal projects": how much of each kind is Client Visible, counted over
- * portal-enabled projects only.
+ * portal-enabled projects only. `clientIds` limits it to the projects of those clients; null for all.
  */
-export async function getSharedCounts(q: Queryable, teamId: string): Promise<SharedCounts> {
+export async function getSharedCounts(
+  q: Queryable,
+  teamId: string,
+  clientIds: string[] | null = null
+): Promise<SharedCounts> {
   const result = await q.query(
     `WITH portal_projects AS (
        SELECT pcs.project_id
@@ -319,6 +323,7 @@ export async function getSharedCounts(q: Queryable, teamId: string): Promise<Sha
          JOIN projects p ON p.id = pcs.project_id
         WHERE pcs.team_id = $1 AND pcs.portal_enabled IS TRUE
           AND ${projectOpenForPortalSql("p")}
+          AND ($2::uuid[] IS NULL OR p.client_id = ANY($2::uuid[]))
      )
      SELECT
        (SELECT COUNT(*)::int FROM tasks t
@@ -337,7 +342,7 @@ export async function getSharedCounts(q: Queryable, teamId: string): Promise<Sha
        (SELECT COUNT(*)::int FROM client_portal_milestones m
          WHERE m.visibility = 'client'
            AND m.project_id IN (SELECT project_id FROM portal_projects)) AS milestones_shared`,
-    [teamId]
+    [teamId, clientIds]
   );
 
   const row = result.rows[0] ?? {};

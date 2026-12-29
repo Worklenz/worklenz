@@ -144,12 +144,14 @@ export function parseInboxQuery(query: Record<string, unknown>): InboxQuery {
 }
 
 // Every source joins the live client of this team, so a deleted client's items never show.
-const liveClientJoin = (clientIdSql: string): string =>
-  `JOIN clients lc ON lc.id = ${clientIdSql} AND lc.team_id = $1 AND lc.deleted_at IS NULL`;
+// `idsParam` holds the only clients the caller may see, or null for all of them.
+const liveClientJoin = (clientIdSql: string, idsParam: string): string =>
+  `JOIN clients lc ON lc.id = ${clientIdSql} AND lc.team_id = $1 AND lc.deleted_at IS NULL
+     AND (${idsParam}::uuid[] IS NULL OR lc.id = ANY(${idsParam}::uuid[]))`;
 
 const CLIENT_NAME_SQL = "COALESCE(NULLIF(TRIM(lc.company_name), ''), lc.name)";
 
-// $1 = team id, $2 = client id or null, $3 = row limit.
+// $1 = team id, $2 = client id or null, $3 = row limit, $4 = the caller's clients or null.
 const APPROVALS_SQL = `
   SELECT a.id, a.status, a.title, a.ref_no AS ref, a.client_id, ${CLIENT_NAME_SQL} AS client_name,
          a.project_id, p.name AS project_name, a.updated_at,
@@ -157,7 +159,7 @@ const APPROVALS_SQL = `
               ELSE a.instructions END AS excerpt,
          COUNT(*) OVER()::int AS total_count
     FROM client_portal_approvals a
-    ${liveClientJoin("a.client_id")}
+    ${liveClientJoin("a.client_id", "$4")}
     JOIN projects p ON p.id = a.project_id
     LEFT JOIN client_portal_approval_revisions rev ON rev.approval_id = a.id AND rev.revision = a.revision
    WHERE a.organization_team_id = $1 AND ($2::uuid IS NULL OR a.client_id = $2::uuid)
@@ -174,7 +176,7 @@ const CHANGE_REQUESTS_SQL = `
          (r.estimate_hours IS NOT NULL OR r.estimate_cost IS NOT NULL) AS has_estimate,
          COUNT(*) OVER()::int AS total_count
     FROM client_portal_change_requests r
-    ${liveClientJoin("r.client_id")}
+    ${liveClientJoin("r.client_id", "$4")}
     JOIN projects p ON p.id = r.project_id
     LEFT JOIN LATERAL (
       SELECT m.body, m.created_at FROM client_portal_change_request_messages m
@@ -186,7 +188,8 @@ const CHANGE_REQUESTS_SQL = `
    LIMIT $3
 `;
 
-// $1 = team id, $2 = staff user id (as THREAD_SELECT expects), $3 = client id or null, $4 = row limit.
+// $1 = team id, $2 = staff user id (as THREAD_SELECT expects), $3 = client id or null, $4 = row limit,
+// $5 = the caller's clients or null.
 const THREADS_SQL = `
   SELECT u.id, u.context_label AS title, u.ref_no AS ref, u.client_id, ${CLIENT_NAME_SQL} AS client_name,
          u.project_id, u.project_name, u.context_type, u.unread, u.needs_reply, u.hidden_from_client,
@@ -195,7 +198,7 @@ const THREADS_SQL = `
          COALESCE(lm.created_at > NOW() - INTERVAL '${AWAITING_REPLY_DAYS} days', FALSE) AS is_recent,
          COUNT(*) OVER()::int AS total_count
     FROM (${THREAD_SELECT}) u
-    ${liveClientJoin("u.client_id")}
+    ${liveClientJoin("u.client_id", "$5")}
     LEFT JOIN LATERAL (
       SELECT m.id, m.body, m.author_side, m.created_at FROM client_portal_thread_messages m
        WHERE m.thread_id = u.id AND m.visibility = 'client' AND m.deleted_at IS NULL
@@ -219,7 +222,7 @@ const QUOTES_SQL = `
          qt.updated_at, qt.notes AS excerpt,
          COUNT(*) OVER()::int AS total_count
     FROM client_portal_quotes qt
-    ${liveClientJoin("qt.client_id")}
+    ${liveClientJoin("qt.client_id", "$4")}
     LEFT JOIN client_portal_change_requests r ON r.id = qt.change_request_id AND r.organization_team_id = $1
     LEFT JOIN projects p ON p.id = r.project_id
    WHERE qt.organization_team_id = $1 AND ($2::uuid IS NULL OR qt.client_id = $2::uuid)
@@ -257,12 +260,19 @@ const compareItems = (a: InboxItem, b: InboxItem): number => {
   return b.updated_at.localeCompare(a.updated_at) || a.id.localeCompare(b.id);
 };
 
-export async function getInbox(q: Queryable, teamId: string, userId: string, query: InboxQuery): Promise<InboxList> {
-  const values = [teamId, query.clientId, INBOX_SOURCE_LIMIT];
+export async function getInbox(
+  q: Queryable,
+  teamId: string,
+  userId: string,
+  query: InboxQuery,
+  /** Only these clients; null for all of them. */
+  clientIds: string[] | null = null
+): Promise<InboxList> {
+  const values = [teamId, query.clientId, INBOX_SOURCE_LIMIT, clientIds];
   const [approvals, changeRequests, threads, quotes] = await Promise.all([
     q.query(APPROVALS_SQL, values),
     q.query(CHANGE_REQUESTS_SQL, values),
-    q.query(THREADS_SQL, [teamId, userId, query.clientId, INBOX_SOURCE_LIMIT]),
+    q.query(THREADS_SQL, [teamId, userId, query.clientId, INBOX_SOURCE_LIMIT, clientIds]),
     q.query(QUOTES_SQL, values),
   ]);
 

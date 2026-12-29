@@ -38,10 +38,11 @@ import {
   setProjectPortal,
   updateProjectOverview,
 } from "../../../services/client-portal-v2/projects.service";
+import { isAccountOwnerOf } from "../../../services/client-portal-v2/staff-access";
 import { listPortalTasks, updatePortalTask } from "../../../services/client-portal-v2/tasks.service";
 import { getProjectAccessForRequest } from "../../../shared/project-access";
 import { TEAM_ROLE_NAMES } from "../../../shared/team-permissions";
-import { asNumber, asString, bodyOf, ok, portalHandler, staffContext, uuidParam } from "./portal-http";
+import { asNumber, asString, bodyOf, ok, portalHandler, staffContext, uuidParam, visibleClientIds } from "./portal-http";
 
 /**
  * Client Portal v2 admin: Portal Projects (list, switch, Overview, Client Access) and the
@@ -64,7 +65,7 @@ export default class PortalProjectsController {
         order: asString(req.query.order),
         page: asNumber(req.query.page),
         limit: asNumber(req.query.limit),
-      })
+      }, visibleClientIds(req))
     );
   });
 
@@ -125,14 +126,16 @@ export default class PortalProjectsController {
 
   /** GET /portal/v2/projects/:projectId/access */
   static access = portalHandler("Failed to load the client access", async (req, res) => {
-    const { teamId } = staffContext(req);
+    const { teamId, userId } = staffContext(req);
     const projectId = uuidParam(req, "projectId");
     const view = await getProjectAccess(db, teamId, projectId);
 
-    // Assignment lists stay Owner/Admin-only; other eligible viewers get assigned users only.
+    // Who else could be assigned is for the people who can assign; other eligible viewers get assigned users only.
     const access = await getProjectAccessForRequest(req, projectId);
     const canManageAssignments =
-      access.teamRole === TEAM_ROLE_NAMES.OWNER || access.teamRole === TEAM_ROLE_NAMES.ADMIN;
+      access.teamRole === TEAM_ROLE_NAMES.OWNER ||
+      access.teamRole === TEAM_ROLE_NAMES.ADMIN ||
+      (await isAccountOwnerOf(db, await resolveDiscussionScope(db, teamId, userId), "project", projectId));
     ok(res, canManageAssignments ? view : { ...view, assignable: [] });
   });
 
@@ -263,8 +266,9 @@ export default class PortalProjectsController {
       throw notFound("Project");
     }
     const rawBody = bodyOf(req);
-    // Non-admin project members may only upload message attachments, always starting Internal Only.
-    const body = scope.isAdmin ? rawBody : { ...rawBody, visibility: "internal" };
+    // Project members who do not manage this client may only upload message attachments, always starting Internal Only.
+    const managesFiles = scope.isAdmin || (await isAccountOwnerOf(db, scope, "project", projectId));
+    const body = managesFiles ? rawBody : { ...rawBody, visibility: "internal" };
     ok(
       res,
       await presignPortalFile({
@@ -340,8 +344,9 @@ export default class PortalProjectsController {
   });
 
   /**
-   * GET /portal/v2/files/:fileId/download - any file for an Owner or Admin. Other staff can open only the
-   * files attached to a discussion they can read, and only the current version.
+   * GET /portal/v2/files/:fileId/download - any file for an Owner or Admin, and any file of their own
+   * clients for an account owner. Other staff can open only the files attached to a discussion they can
+   * read, and only the current version.
    */
   static download = portalHandler("Failed to create the download link", async (req, res) => {
     const { teamId, userId } = staffContext(req);
@@ -352,7 +357,8 @@ export default class PortalProjectsController {
     }
     const scope = await resolveDiscussionScope(db, teamId, userId);
     assertDiscussionMember(scope);
-    if (!scope.isAdmin && !(await canOpenDiscussionFile(db, scope, fileId))) throw notFound("File");
-    ok(res, await getFileDownloadUrl({ teamId, fileId, version: scope.isAdmin ? version : undefined }));
+    const opensAnyVersion = scope.isAdmin || (await isAccountOwnerOf(db, scope, "file", fileId));
+    if (!opensAnyVersion && !(await canOpenDiscussionFile(db, scope, fileId))) throw notFound("File");
+    ok(res, await getFileDownloadUrl({ teamId, fileId, version: opensAnyVersion ? version : undefined }));
   });
 }

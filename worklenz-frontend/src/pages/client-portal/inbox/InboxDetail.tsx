@@ -4,6 +4,7 @@ import { CheckOutlined } from '@ant-design/icons';
 import { Button, Descriptions, Flex, Typography, message, theme } from '@/shared/antd-imports';
 import { useMarkThreadDoneMutation } from '@/api/client-portal/portal-board-api';
 import { useGetThreadQuery } from '@/api/client-portal/portal-workflow-api';
+import { useIsPortalAdmin } from '@/components/client-portal/v2/portal-staff-access';
 import type { InboxItem } from '@/types/client-portal/v2/inbox';
 import type { ShareLinkTargetType } from '@/types/client-portal/v2/share';
 import { decodeHtmlEntities } from '@/utils/html-entities';
@@ -165,6 +166,7 @@ const MessageDetail = ({ threadId }: { threadId: string }) => {
 const QuoteSummary = ({ quoteId, item }: { quoteId: string; item?: InboxItem }) => {
   const { t } = useTranslation('client-portal-v2-inbox');
   const navigate = useNavigate();
+  const isAdmin = useIsPortalAdmin();
 
   return (
     <div style={{ padding: 20 }}>
@@ -211,9 +213,11 @@ const QuoteSummary = ({ quoteId, item }: { quoteId: string; item?: InboxItem }) 
       {item?.excerpt && (
         <Typography.Paragraph>{decodeHtmlEntities(item.excerpt)}</Typography.Paragraph>
       )}
-      <Button type="primary" onClick={() => navigate(`${PORTAL_ROOT}/quotes/${quoteId}`)}>
-        {t('quote.open', { defaultValue: 'Open quote' })}
-      </Button>
+      {isAdmin && (
+        <Button type="primary" onClick={() => navigate(`${PORTAL_ROOT}/quotes/${quoteId}`)}>
+          {t('quote.open', { defaultValue: 'Open quote' })}
+        </Button>
+      )}
     </div>
   );
 };

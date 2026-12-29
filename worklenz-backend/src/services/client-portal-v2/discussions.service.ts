@@ -10,6 +10,7 @@ import {
   canAccessProjectForDiscussions,
   canUseGeneralForClient,
 } from "./discussion-access";
+import { isAccountOwnerOf } from "./staff-access";
 import { badRequest, conflict, notFound } from "./errors";
 import { notifyClientUsers, notifyMentionedMembers } from "./notify.service";
 import { getProjectRef, holdProjectClient } from "./project-core";
@@ -192,10 +193,15 @@ const THREAD_CONTEXT_TYPES = ["client", "project", "task", "file", "approval", "
  */
 export async function countThreadTotals(
   q: Queryable,
-  scope: DiscussionScope
+  scope: DiscussionScope,
+  /** Only the threads of these clients; null for every client. */
+  clientIds: string[] | null = null
 ): Promise<{ unread: number; needsReply: number }> {
   const values: unknown[] = [scope.teamId, scope.userId];
-  const accessSql = buildThreadAccessSql(scope, values);
+  const accessSql = [
+    buildThreadAccessSql(scope, values),
+    ...(clientIds ? [`th.client_id = ANY($${values.push(clientIds)}::uuid[])`] : []),
+  ].join(" AND ");
   const result = await q.query(
     `SELECT COUNT(*) FILTER (WHERE u.unread)::int AS unread,
             COUNT(lc.id) FILTER (WHERE u.needs_reply)::int AS needs_reply
@@ -425,14 +431,15 @@ export interface ContextOptions {
   approvals: Array<{ id: string; label: string }>;
 }
 
-/** What a client-visible discussion can be about: Client Visible tasks and files, and non-Draft approvals (Owner/Admin only). */
+/** What a client-visible discussion can be about: Client Visible tasks and files, and non-Draft approvals (Owners, Admins and the client's account owner). */
 export async function getContextOptions(q: Queryable, scope: DiscussionScope, projectId: string): Promise<ContextOptions> {
   if (!(await canAccessProjectForDiscussions(q, scope, projectId))) throw notFound("Project");
   await getProjectRef(q, scope.teamId, projectId);
+  const seesEverything = scope.isAdmin || (await isAccountOwnerOf(q, scope, "project", projectId));
 
   const taskParams: unknown[] = [projectId];
   let assigneeClause = "";
-  if (!scope.isAdmin) {
+  if (!seesEverything) {
     const assigneeScope = await resolveAssigneeTaskScope(scope.userId, projectId);
     const fragment = buildAssigneeScopeFilter(assigneeScope, "t.id", taskParams.length + 1);
     if (fragment.clause) {
@@ -456,7 +463,7 @@ export async function getContextOptions(q: Queryable, scope: DiscussionScope, pr
         WHERE project_id = $1 AND team_id = $2 AND status = 'active' AND portal_visibility = 'client' ORDER BY name`,
       [projectId, scope.teamId]
     ),
-    scope.isAdmin
+    seesEverything
       ? q.query(
           `SELECT id, ref_no, title FROM client_portal_approvals
             WHERE project_id = $1 AND organization_team_id = $2 AND status <> 'draft' ORDER BY ref_no DESC`,
@@ -598,14 +605,14 @@ export async function getDiscussionTargets(
   } else if (scope.teamMemberId) {
     const tmParam = `$${values.push(scope.teamMemberId)}::uuid`;
     canGeneralSql = `(c.account_owner_id = ${tmParam})`;
-    projectMemberClause = `AND EXISTS (
+    projectMemberClause = `AND (${canGeneralSql} OR EXISTS (
       SELECT 1
         FROM project_members pm
         LEFT JOIN project_access_levels pal ON pal.id = pm.project_access_level_id
        WHERE pm.project_id = p.id
          AND pm.team_member_id = ${tmParam}
          AND COALESCE(pal.key, '') <> 'GUEST'
-    )`;
+    ))`;
   } else {
     return { clients: [] };
   }
@@ -1312,11 +1319,12 @@ export async function startThread(input: {
 
   if (!body.project_id) throw badRequest("Choose a project and what it is about", "MISSING_FIELDS");
 
-  if (!scope.isAdmin && (body.context.type === "approval" || body.context.type === "change_request")) {
+  const seesEverything = scope.isAdmin || (await isAccountOwnerOf(db, scope, "project", body.project_id));
+  if (!seesEverything && (body.context.type === "approval" || body.context.type === "change_request")) {
     throw notFound("Discussion");
   }
   if (!(await canAccessProjectForDiscussions(db, scope, body.project_id))) throw notFound("Project");
-  if (!scope.isAdmin && body.context.type === "task") {
+  if (!seesEverything && body.context.type === "task") {
     if (!body.context.ref_id) throw badRequest("Choose a task", "MISSING_FIELDS");
     if (!(await canUserViewTask(scope.userId, body.context.ref_id))) throw notFound("Task");
   }

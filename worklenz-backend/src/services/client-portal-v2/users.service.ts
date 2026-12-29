@@ -181,11 +181,13 @@ const USER_SORTS: Record<string, string> = {
   last_access: "u.last_access_at",
 };
 
-export async function listClientUsers(teamId: string, params: ClientUsersParams) {
+/** `clientIds` limits the list to the people at those clients; null for all of them. */
+export async function listClientUsers(teamId: string, params: ClientUsersParams, clientIds: string[] | null = null) {
   const page = Math.max(Number(params.page) || 1, 1);
   const limit = Math.min(Math.max(Number(params.limit) || 10, 1), 100);
   const filters: string[] = [];
   const values: unknown[] = [teamId];
+  if (clientIds) filters.push(`u.client_id = ANY($${values.push(clientIds)}::uuid[])`);
 
   const search = (params.search ?? "").trim();
   if (search) {
@@ -196,8 +198,8 @@ export async function listClientUsers(teamId: string, params: ClientUsersParams)
         OR EXISTS (SELECT 1 FROM json_array_elements(u.projects) up WHERE up->>'name' ILIKE $${n}))`
     );
   }
-  const clientIds = splitList(params.organization_id);
-  if (clientIds.length) filters.push(`u.client_id = ANY($${values.push(clientIds)}::uuid[])`);
+  const chosenIds = splitList(params.organization_id);
+  if (chosenIds.length) filters.push(`u.client_id = ANY($${values.push(chosenIds)}::uuid[])`);
   // Role and status accept a comma-separated list; a user matches when any chosen value matches.
   const roles = splitList(params.role);
   if (roles.length) {

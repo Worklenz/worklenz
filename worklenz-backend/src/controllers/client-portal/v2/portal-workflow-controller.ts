@@ -44,7 +44,7 @@ import {
 } from "../../../services/client-portal-v2/discussions.service";
 import { badRequest } from "../../../services/client-portal-v2/errors";
 import { getPreview, getPreviewProject, listPreviewUsers } from "../../../services/client-portal-v2/preview.service";
-import { asNumber, asString, bodyOf, isUuid, ok, portalHandler, staffContext, uuidParam } from "./portal-http";
+import { asNumber, asString, bodyOf, isUuid, ok, portalHandler, staffContext, uuidParam, visibleClientIds } from "./portal-http";
 
 /**
  * Client Portal v2 admin: Approvals, Change Requests, Discussions, the Audit Log and Preview.
@@ -64,7 +64,7 @@ export default class PortalWorkflowController {
         order: asString(req.query.order),
         page: asNumber(req.query.page),
         limit: asNumber(req.query.limit),
-      })
+      }, visibleClientIds(req))
     );
   });
 
@@ -144,7 +144,7 @@ export default class PortalWorkflowController {
         order: asString(req.query.order),
         page: asNumber(req.query.page),
         limit: asNumber(req.query.limit),
-      })
+      }, visibleClientIds(req))
     );
   });
 
@@ -327,7 +327,7 @@ export default class PortalWorkflowController {
         date_to: asString(req.query.date_to),
         page: asNumber(req.query.page),
         limit: asNumber(req.query.limit),
-      })
+      }, visibleClientIds(req))
     );
   });
 
@@ -341,7 +341,7 @@ export default class PortalWorkflowController {
       organization_id: asString(req.query.organization_id),
       date_from: asString(req.query.date_from),
       date_to: asString(req.query.date_to),
-    });
+    }, visibleClientIds(req));
     res
       .status(200)
       .set({
@@ -394,7 +394,7 @@ export default class PortalWorkflowController {
 
   static previewUsers = portalHandler("Failed to load the preview users", async (req, res) => {
     const { teamId } = staffContext(req);
-    ok(res, await listPreviewUsers(db, teamId));
+    ok(res, await listPreviewUsers(db, teamId, visibleClientIds(req)));
   });
 
   static preview = portalHandler("Failed to load the preview", async (req, res) => {

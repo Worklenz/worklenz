@@ -390,9 +390,12 @@ export async function listClientBoard(
   q: Queryable,
   teamId: string,
   userId: string,
-  params: ClientBoardQuery
+  params: ClientBoardQuery,
+  /** Only these clients; null for all of them. */
+  clientIds: string[] | null = null
 ): Promise<ClientBoardList> {
   const values: unknown[] = [teamId, userId];
+  const ownSql = clientIds ? `AND c.id = ANY($${values.push(clientIds)}::uuid[])` : "";
   let searchSql = "";
   if (params.search) {
     const n = values.push(containsPattern(params.search));
@@ -412,7 +415,7 @@ export async function listClientBoard(
 
   // The counts are joined to the page so they still come back when the page itself is empty.
   const result = await q.query(
-    `${boardCtes(searchSql)},
+    `${boardCtes(`${ownSql} ${searchSql}`)},
      flagged AS (
        SELECT b.*,
               (b.active_projects > 0 OR b.waiting_on_you > 0 OR b.top_outstanding IS NOT NULL) AS is_active,

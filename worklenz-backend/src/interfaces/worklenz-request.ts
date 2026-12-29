@@ -27,4 +27,6 @@ export interface IWorkLenzRequest extends Request {
    * Team-wide Planner responses must omit every other project.
    */
   plannerVisibleProjectIds?: string[];
+  /** Set by the Client Portal gate for an account owner: the only clients they may see. */
+  portalClientIds?: string[];
 }

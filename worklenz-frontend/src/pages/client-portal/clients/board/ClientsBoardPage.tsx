@@ -10,6 +10,7 @@ import {
   useDebouncedValue,
   usePortalPaging,
 } from '@/components/client-portal/v2';
+import { useIsPortalAdmin } from '@/components/client-portal/v2/portal-staff-access';
 import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
 import {
   MixpanelEvents,
@@ -37,6 +38,7 @@ const ClientsBoard = () => {
   const { t } = useTranslation('client-portal-v2-board');
   const { token } = theme.useToken();
   const navigate = useNavigate();
+  const isAdmin = useIsPortalAdmin();
   const { trackMixpanelEvent } = useMixpanelTracking();
   const paging = usePortalPaging();
   const columns = useClientBoardColumns();
@@ -124,13 +126,19 @@ const ClientsBoard = () => {
       return (
         <Flex vertical align="center" gap={8}>
           <span>
-            {t('empty.noClients', {
-              defaultValue: 'No clients yet. Add your first client to get started.',
-            })}
+            {isAdmin
+              ? t('empty.noClients', {
+                  defaultValue: 'No clients yet. Add your first client to get started.',
+                })
+              : t('empty.noOwnClients', {
+                  defaultValue: 'You are not the account owner of any client right now.',
+                })}
           </span>
-          <Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={handleAddClient}>
-            {t('addClient', { defaultValue: 'Add client' })}
-          </Button>
+          {isAdmin && (
+            <Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={handleAddClient}>
+              {t('addClient', { defaultValue: 'Add client' })}
+            </Button>
+          )}
         </Flex>
       );
     }
@@ -174,23 +182,29 @@ const ClientsBoard = () => {
             aria-label={t('searchLabel', { defaultValue: 'Search clients' })}
             style={{ width: 240, maxWidth: '100%' }}
           />
-          <Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={handleAddClient}>
-            {t('addClient', { defaultValue: 'Add client' })}
-          </Button>
+          {isAdmin && (
+            <Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={handleAddClient}>
+              {t('addClient', { defaultValue: 'Add client' })}
+            </Button>
+          )}
         </Flex>
       </Flex>
 
       <nav aria-label={t('links.label', { defaultValue: 'Client tools' })}>
         <Flex gap={16} wrap="wrap">
-          <Link to={MANAGE_CLIENTS_PATH}>
-            {t('links.manage', { defaultValue: 'Manage clients and users' })}
-          </Link>
+          {isAdmin && (
+            <Link to={MANAGE_CLIENTS_PATH}>
+              {t('links.manage', { defaultValue: 'Manage clients and users' })}
+            </Link>
+          )}
           <Link to={portalPaths.projects}>
             {t('links.projects', { defaultValue: 'Portal projects' })}
           </Link>
-          <Link to={portalPaths.overview}>
-            {t('links.overview', { defaultValue: 'Overview dashboard' })}
-          </Link>
+          {isAdmin && (
+            <Link to={portalPaths.overview}>
+              {t('links.overview', { defaultValue: 'Overview dashboard' })}
+            </Link>
+          )}
           <Link to={portalPaths.preview}>
             <EyeOutlined aria-hidden style={{ marginInlineEnd: 6 }} />
             {t('links.preview', { defaultValue: 'Preview as client' })}
@@ -267,7 +281,7 @@ const ClientsBoard = () => {
           </Flex>
         )}
 
-      <AddClientDialog open={isAddOpen} onClose={() => setIsAddOpen(false)} />
+      {isAdmin && <AddClientDialog open={isAddOpen} onClose={() => setIsAddOpen(false)} />}
     </Flex>
   );
 };

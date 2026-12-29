@@ -203,15 +203,20 @@ export interface ApprovalStats {
   drafts: number;
 }
 
-export async function getApprovalStats(q: Queryable, teamId: string): Promise<ApprovalStats> {
+export async function getApprovalStats(
+  q: Queryable,
+  teamId: string,
+  clientIds: string[] | null = null
+): Promise<ApprovalStats> {
   const result = await q.query(
     `SELECT COUNT(*) FILTER (WHERE status = 'awaiting')::int AS awaiting,
             COUNT(*) FILTER (WHERE status = 'awaiting' AND due_date IS NOT NULL AND due_date < CURRENT_DATE)::int AS overdue,
             COUNT(*) FILTER (WHERE status = 'approved')::int AS approved,
             COUNT(*) FILTER (WHERE status = 'changes_requested')::int AS changes_requested,
             COUNT(*) FILTER (WHERE status = 'draft')::int AS drafts
-       FROM client_portal_approvals WHERE organization_team_id = $1`,
-    [teamId]
+       FROM client_portal_approvals
+      WHERE organization_team_id = $1 AND ($2::uuid[] IS NULL OR client_id = ANY($2::uuid[]))`,
+    [teamId, clientIds]
   );
   const row = result.rows[0] ?? {};
   return {
@@ -229,11 +234,13 @@ const splitList = (value?: string): string[] =>
     .map(item => item.trim())
     .filter(Boolean);
 
-export async function listApprovals(teamId: string, params: ApprovalsParams) {
+/** `clientIds` limits the list and its figures to those clients; null for all of them. */
+export async function listApprovals(teamId: string, params: ApprovalsParams, clientIds: string[] | null = null) {
   const page = Math.max(Number(params.page) || 1, 1);
   const limit = Math.min(Math.max(Number(params.limit) || 10, 1), 100);
   const filters: string[] = [];
   const values: unknown[] = [teamId];
+  if (clientIds) filters.push(`a.client_id = ANY($${values.push(clientIds)}::uuid[])`);
 
   // Both filters accept a comma-separated list, so the admin UI can select several at once.
   const statuses = splitList(params.status);
@@ -241,8 +248,8 @@ export async function listApprovals(teamId: string, params: ApprovalsParams) {
     if (statuses.some(s => !(APPROVAL_STATUSES as readonly string[]).includes(s))) throw badRequest("Invalid status filter");
     filters.push(`a.status = ANY($${values.push(statuses)}::text[])`);
   }
-  const clientIds = splitList(params.organization_id);
-  if (clientIds.length) filters.push(`a.client_id = ANY($${values.push(clientIds)}::uuid[])`);
+  const chosenIds = splitList(params.organization_id);
+  if (chosenIds.length) filters.push(`a.client_id = ANY($${values.push(chosenIds)}::uuid[])`);
   const search = (params.search ?? "").trim();
   if (search) {
     const n = values.push(containsPattern(search));
@@ -276,7 +283,7 @@ export async function listApprovals(teamId: string, params: ApprovalsParams) {
     total: rows.rows[0]?.total_count ?? 0,
     page,
     limit,
-    stats: await getApprovalStats(db, teamId),
+    stats: await getApprovalStats(db, teamId, clientIds),
   };
 }
 
