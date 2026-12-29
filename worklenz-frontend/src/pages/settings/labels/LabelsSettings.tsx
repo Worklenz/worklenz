@@ -154,7 +154,15 @@ const LabelsSettings = () => {
   const deleteLabel = async (id: string, force: boolean = false) => {
     try {
       const response = await labelsApiService.deleteById(id, force);
-      const usage = response.body as unknown as { inUse?: boolean } | undefined;
+      const usage = response.body as unknown as
+        | {
+            inUse?: boolean;
+            labelName?: string;
+            usageCount?: number;
+            ptUsageCount?: number;
+            templateUsageCount?: number;
+          }
+        | undefined;
       if (response.done) {
         getLabels();
         const message = response.message || 'Label deleted successfully';
@@ -162,10 +170,45 @@ const LabelsSettings = () => {
       } else if (!force && usage?.inUse) {
         // The label is used somewhere the list's task count doesn't cover (for
         // example a project template). Confirm again before force deleting.
+        const taskCount = (usage.usageCount || 0) + (usage.ptUsageCount || 0);
+        const templateCount = usage.templateUsageCount || 0;
         Modal.confirm({
           title: t('deleteConfirmTitle', 'Delete Label'),
           icon: <ExclamationCircleFilled style={{ color: '#ff9800' }} />,
-          content: response.message,
+          content: (
+            <div>
+              <Typography.Text>
+                {t('labelStillInUseMessage', {
+                  labelName: usage.labelName || '',
+                  defaultValue: `The label "${usage.labelName || ''}" is still in use:`,
+                })}
+              </Typography.Text>
+              <ul style={{ margin: '8px 0', paddingInlineStart: 20 }}>
+                {taskCount > 0 && (
+                  <li>
+                    {t('labelUsageTaskCount', {
+                      count: taskCount,
+                      defaultValue: `Tasks: ${taskCount}`,
+                    })}
+                  </li>
+                )}
+                {templateCount > 0 && (
+                  <li>
+                    {t('labelUsageTemplateCount', {
+                      count: templateCount,
+                      defaultValue: `Project templates: ${templateCount}`,
+                    })}
+                  </li>
+                )}
+              </ul>
+              <Typography.Text strong style={{ color: '#ff4d4f' }}>
+                {t('labelForceDeleteWarning', {
+                  defaultValue:
+                    '⚠️ Deleting it will remove the label from all of them. This action cannot be undone.',
+                })}
+              </Typography.Text>
+            </div>
+          ),
           okText: t('deleteButton', 'Delete'),
           cancelText: t('cancelButton', 'Cancel'),
           okType: 'danger',

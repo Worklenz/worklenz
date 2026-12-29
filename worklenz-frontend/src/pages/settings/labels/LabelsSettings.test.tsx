@@ -71,7 +71,7 @@ describe('label deletion', () => {
     mocks.getLabels.mockResolvedValue({ done: true, body: [{ id: 'l1', name: 'Release', usage: 0 }] });
     const usageMessage = 'This label is currently used by 1 template. Deleting it will remove the label from all of them.';
     mocks.deleteById
-      .mockResolvedValueOnce({ done: false, body: { inUse: true, templateUsageCount: 1, totalUsage: 1 }, message: usageMessage })
+      .mockResolvedValueOnce({ done: false, body: { inUse: true, labelName: 'Release', usageCount: 0, ptUsageCount: 0, templateUsageCount: 1, totalUsage: 1 }, message: usageMessage })
       .mockResolvedValueOnce({ done: true, message: 'Label deleted successfully. Removed from 1 template.' });
 
     render(<LabelsSettings />);
@@ -85,7 +85,11 @@ describe('label deletion', () => {
 
     // The server reports template usage: ask again with its message, then force delete.
     await waitFor(() => expect(confirm).toHaveBeenCalledTimes(2));
-    expect(lastConfirm().content).toBe(usageMessage);
+    const { container } = render(<>{lastConfirm().content}</>);
+    expect(container).toHaveTextContent('The label "Release" is still in use:');
+    expect(container).toHaveTextContent('Project templates: 1');
+    expect(container).not.toHaveTextContent('Tasks:');
+    expect(container).not.toHaveTextContent(usageMessage);
     await lastConfirm().onOk?.();
     expect(mocks.deleteById).toHaveBeenNthCalledWith(2, 'l1', true);
 

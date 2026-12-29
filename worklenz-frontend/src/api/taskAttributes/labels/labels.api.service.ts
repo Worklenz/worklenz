@@ -51,7 +51,12 @@ export const labelsApiService = {
 
   deleteById: async (labelId: string, force: boolean = false): Promise<IServerResponse<void>> => {
     const url = force ? `${rootUrl}/team/${labelId}?force=true` : `${rootUrl}/team/${labelId}`;
-    const response = await apiClient.delete<IServerResponse<void>>(url);
+    // A non-forced delete can answer "in use" (done: false) on purpose; the caller
+    // asks for confirmation then, so don't show that answer as an error toast.
+    const response = await apiClient.delete<IServerResponse<void>>(
+      url,
+      force ? undefined : { headers: { 'X-Silent-Request': '1' } }
+    );
     return response.data;
   },
 };
