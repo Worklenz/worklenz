@@ -1,7 +1,7 @@
 import db from "../../config/db";
 import { IPassportSession } from "../../interfaces/passport-session";
 import { ServerResponse } from "../../models/server-response";
-import { ApprovedTimeFilter, ApprovedTimeScope } from "../../shared/approved-time-filter";
+import { ApprovedTimeFilter, ApprovedTimeScope, approvedTimeSql } from "../../shared/approved-time-filter";
 import { canUseFeature } from "../../shared/entitlements/gates";
 import { getWeekWindow } from "../../shared/timesheet-submit-rules";
 import { computeWeekBounds, isValidTimezone, localDay, snapToWeekStart } from "../../shared/timesheet-week";
@@ -37,6 +37,51 @@ export function reportResponse<T>(data: T, approval: ReportApproval, pendingSeco
   const response = new ServerResponse(true, data);
   if (!approval.meta) return response;
   return Object.assign(response, { approved_only: { ...approval.meta, pending_seconds: Math.round(pendingSeconds) } });
+}
+
+/** A project's logs: what the SQL functions behind a project report can see. */
+export interface ProjectLogScope {
+  projectId: string | null;
+  includeArchived?: boolean;
+  /** Only the tasks assigned to this team member. */
+  assigneeId?: string | null;
+}
+
+export interface ProjectExclusions {
+  /** For a report function's `_excluded_log_ids`. Null while the report does not filter. */
+  excludedLogIds: string[] | null;
+  pendingSeconds: number;
+}
+
+/**
+ * The logs of one project that an approved-only report leaves out, and how much of that time is still
+ * waiting for approval. Never reads another project's logs.
+ */
+export async function getProjectExclusions(
+  approval: ReportApproval,
+  { projectId, includeArchived, assigneeId }: ProjectLogScope,
+  client: Queryable = db
+): Promise<ProjectExclusions> {
+  const counted = countedFilter(approval);
+  if (!counted) return { excludedLogIds: null, pendingSeconds: 0 };
+
+  const values: unknown[] = [projectId, includeArchived === true];
+  const assigned = assigneeId
+    ? ` AND EXISTS (SELECT 1 FROM tasks_assignees ta WHERE ta.task_id = t.id AND ta.team_member_id = $${values.push(assigneeId)}::uuid)`
+    : "";
+  const uncounted = approvedTimeSql(counted, values, "twl.user_id", "twl.created_at", " AND NOT ");
+  const waiting = approvedTimeSql(pendingFilter(approval), values, "twl.user_id", "twl.created_at", "");
+  const result = await client.query(
+    `SELECT twl.id, CASE WHEN ${waiting} THEN twl.time_spent ELSE 0 END AS pending_time
+       FROM task_work_log twl
+       JOIN tasks t ON t.id = twl.task_id
+      WHERE t.project_id = $1 AND ($2::boolean OR t.archived IS FALSE)${assigned}${uncounted}`,
+    values
+  );
+  return {
+    excludedLogIds: result.rows.map(row => row.id as string),
+    pendingSeconds: result.rows.reduce((total, row) => total + Number(row.pending_time), 0),
+  };
 }
 
 interface SettingRow {

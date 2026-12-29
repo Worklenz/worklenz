@@ -8,6 +8,17 @@ import WorklenzControllerBase from "./worklenz-controller-base";
 import HandleExceptions from "../decorators/handle-exceptions";
 import {formatDuration, getColor} from "../shared/utils";
 import moment from "moment";
+import {
+  countedFilter,
+  getProjectExclusions,
+  reportResponse,
+  resolveReportApproval,
+} from "../services/timesheets/approved-time.service";
+import {approvedTimeSql} from "../shared/approved-time-filter";
+
+/** Appends the excluded logs to a report function's arguments; adds nothing while unfiltered. */
+const excludedArgument = (values: unknown[], excludedLogIds: string[] | null): string =>
+  excludedLogIds ? `, $${values.push(excludedLogIds)}` : "";
 
 /**
  * Project Insights / Overview dashboard APIs.
@@ -21,8 +32,12 @@ export default class ProjectInsightsController extends WorklenzControllerBase {
   public static async getById(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
     const {archived} = req.query;
 
-    const q = `SELECT get_project_overview_data($1, $2) AS overview;`;
-    const result = await db.query(q, [req.params.id, archived === "true"]);
+    const approval = await resolveReportApproval(req);
+    const {excludedLogIds, pendingSeconds} = await getProjectExclusions(approval, {projectId: req.params.id, includeArchived: archived === "true"});
+
+    const values: unknown[] = [req.params.id, archived === "true"];
+    const q = `SELECT get_project_overview_data($1, $2${excludedArgument(values, excludedLogIds)}) AS overview;`;
+    const result = await db.query(q, values);
     const [data] = result.rows;
 
     const {total_minutes_sum, time_spent_sum} = data.overview;
@@ -35,7 +50,7 @@ export default class ProjectInsightsController extends WorklenzControllerBase {
 
     data.overview.overlogged_hours = formatDuration(totalMinutes.subtract(totalSeconds));
 
-    return res.status(200).send(new ServerResponse(true, data.overview));
+    return res.status(200).send(reportResponse(data.overview, approval, pendingSeconds));
   }
 
   public static async getMemberInsightsByProjectId(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
@@ -268,8 +283,12 @@ export default class ProjectInsightsController extends WorklenzControllerBase {
   @HandleExceptions()
   public static async getTasksByProjectMember(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
     const {member_id, project_id, archived} = req.body;
-    const q = `SELECT get_tasks_by_project_member($1, $2, $3)`;
-    const result = await db.query(q, [project_id || null, member_id || null, archived]);
+    const approval = await resolveReportApproval(req);
+    const {excludedLogIds, pendingSeconds} = await getProjectExclusions(approval, {projectId: project_id || null, includeArchived: archived === true || archived === "true", assigneeId: member_id || null});
+
+    const values: unknown[] = [project_id || null, member_id || null, archived];
+    const q = `SELECT get_tasks_by_project_member($1, $2, $3${excludedArgument(values, excludedLogIds)})`;
+    const result = await db.query(q, values);
     const [data] = result.rows;
 
     for (const element of data.get_tasks_by_project_member) {
@@ -278,15 +297,19 @@ export default class ProjectInsightsController extends WorklenzControllerBase {
       element.overlogged_time = formatDuration(moment.duration(element.overlogged_time, "seconds"));
     }
 
-    return res.status(200).send(new ServerResponse(true, data.get_tasks_by_project_member || []));
+    return res.status(200).send(reportResponse(data.get_tasks_by_project_member || [], approval, pendingSeconds));
   }
 
   @HandleExceptions()
   public static async getProjectDeadlineStats(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
     const {archived} = req.query;
 
-    const q = `SELECT get_project_deadline_tasks($1, $2);`;
-    const result = await db.query(q, [req.params.id || null, archived === "true"]);
+    const approval = await resolveReportApproval(req);
+    const {excludedLogIds, pendingSeconds} = await getProjectExclusions(approval, {projectId: req.params.id || null, includeArchived: archived === "true"});
+
+    const values: unknown[] = [req.params.id || null, archived === "true"];
+    const q = `SELECT get_project_deadline_tasks($1, $2${excludedArgument(values, excludedLogIds)});`;
+    const result = await db.query(q, values);
     const [data] = result.rows;
 
     const deadline = data?.get_project_deadline_tasks ?? {};
@@ -302,7 +325,7 @@ export default class ProjectInsightsController extends WorklenzControllerBase {
     const logged_hours = deadline.deadline_logged_hours || 0; // in seconds
     deadline.deadline_logged_hours_string = formatDuration(moment.duration(logged_hours, "seconds"));
 
-    return res.status(200).send(new ServerResponse(true, deadline));
+    return res.status(200).send(reportResponse(deadline, approval, pendingSeconds));
   }
 
 
@@ -330,9 +353,18 @@ export default class ProjectInsightsController extends WorklenzControllerBase {
      ELSE archived IS FALSE END
      AND total_minutes < (SELECT SUM(time_spent) FROM task_work_log WHERE task_id = tasks.id);
      */
+    const approval = await resolveReportApproval(req);
+    const {pendingSeconds} = await getProjectExclusions(approval, {projectId: req.params.id || null, includeArchived: archived === "true"});
+    const values: unknown[] = [req.params.id || null, archived];
+    const counted = countedFilter(approval);
+    // Filtered, the logs are narrowed to the project first, so the rules run on its rows only.
+    const onlyCounted = counted
+      ? ` WHERE task_id IN (SELECT id FROM tasks WHERE project_id = $1)${approvedTimeSql(counted, values, "task_work_log.user_id", "task_work_log.created_at")}`
+      : "";
+
     const q = `
       WITH work_log AS (SELECT task_id, SUM(time_spent) AS total_time_spent
-                        FROM task_work_log
+                        FROM task_work_log${onlyCounted}
                         GROUP BY task_id)
       SELECT id,
              name,
@@ -355,7 +387,7 @@ export default class ProjectInsightsController extends WorklenzControllerBase {
         AND total_minutes < work_log.total_time_spent;
     `;
 
-    const result = await db.query(q, [req.params.id || null, archived]);
+    const result = await db.query(q, values);
 
     for (const task of result.rows) {
       task.overlogged_time_string = formatDuration(moment.duration(task.overlogged_time, "seconds"));
@@ -364,6 +396,6 @@ export default class ProjectInsightsController extends WorklenzControllerBase {
       task.status_color = task.status_color + TASK_STATUS_COLOR_ALPHA;
     }
 
-    return res.status(200).send(new ServerResponse(true, result.rows || []));
+    return res.status(200).send(reportResponse(result.rows || [], approval, pendingSeconds));
   }
 }
