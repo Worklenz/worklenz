@@ -2,6 +2,7 @@ import express from "express";
 
 import TimesheetApprovalsController from "../../controllers/timesheet-approvals-controller";
 import TimesheetApproversController from "../../controllers/timesheet-approvers-controller";
+import TimesheetComplianceController from "../../controllers/timesheet-compliance-controller";
 import TimesheetSettingsController from "../../controllers/timesheet-settings-controller";
 import timesheetAdminValidator from "../../middlewares/validators/timesheet-admin-validator";
 import TimesheetsController from "../../controllers/timesheets-controller";
@@ -42,6 +43,12 @@ approvers.get("/", safeControllerFunction(TimesheetApproversController.getApprov
 approvers.post("/:userId", safeControllerFunction(TimesheetApproversController.add));
 approvers.delete("/:userId/:approverUserId", safeControllerFunction(TimesheetApproversController.remove));
 timesheetsApiRouter.use("/approvers", requireFeature("timesheet_approvals"), approvers);
+
+// Compliance (S12): Business-gated. Owners and Admins see the organization, Team Leads their reports (in the service).
+const compliance = express.Router();
+compliance.get("/", safeControllerFunction(TimesheetComplianceController.get));
+compliance.get("/export", safeControllerFunction(TimesheetComplianceController.export));
+timesheetsApiRouter.use("/compliance", requireFeature("timesheet_approvals"), compliance);
 
 // Organization settings: Owners and Admins only. Reads work on every plan (the locked preview needs them);
 // writes are Business-gated, except turning timesheets off, so a downgraded workspace can still do that.
