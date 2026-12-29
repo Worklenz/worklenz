@@ -193,7 +193,9 @@ const PlannerAddTaskModal = ({ open, defaultDate, defaultMemberId, onClose }: Pl
     const search = taskSearch.trim().toLowerCase();
     if (!search) return unassignedTasks;
     return unassignedTasks.filter(
-      task => task.name?.toLowerCase().includes(search) || task.task_key?.toLowerCase().includes(search)
+      task =>
+        decodeHtmlEntities(task.name || '').toLowerCase().includes(search) ||
+        task.task_key?.toLowerCase().includes(search)
     );
   }, [unassignedTasks, taskSearch]);
 
@@ -666,11 +668,14 @@ const PlannerAddTaskModal = ({ open, defaultDate, defaultMemberId, onClose }: Pl
       </Modal>
 
       {selectedProjectId && (
-        <InviteProjectMembers
-          projectId={selectedProjectId}
-          projectName={selectedProjectName}
-          prefillEmail={assigneeSearch}
-        />
+        <>
+          {/* Opens via the same global state.projectMemberReducer.isDrawerOpen flag as the instance rendered in project-view.tsx — safe as long as Planner and a project's own view page stay on mutually exclusive routes. */}
+          <InviteProjectMembers
+            projectId={selectedProjectId}
+            projectName={selectedProjectName}
+            prefillEmail={assigneeSearch}
+          />
+        </>
       )}
       <CreateProjectModal
         open={createProjectOpen}
