@@ -90,6 +90,7 @@ interface SettingRow {
   week_start_day: number;
   back_weeks: number;
   forward_weeks: number;
+  is_team_admin?: boolean;
 }
 
 const wantsAll = (value: unknown): boolean => value === true || value === "true";
@@ -107,16 +108,21 @@ export async function resolveReportApproval(
   if (!user?.team_id) return UNFILTERED;
 
   const result = await client.query(
-    `SELECT ts.organization_id, ts.approvals_enabled_at, ts.week_start_day, ts.back_weeks, ts.forward_weeks
+    `SELECT ts.organization_id, ts.approvals_enabled_at, ts.week_start_day, ts.back_weeks, ts.forward_weeks,
+            (EXISTS (SELECT 1 FROM organizations o WHERE o.id = t.organization_id AND o.user_id = $2)
+             OR EXISTS (SELECT 1 FROM team_members tm
+                          JOIN roles r ON r.id = tm.role_id AND LOWER(r.name) IN ('owner', 'admin')
+                         WHERE tm.team_id = t.id AND tm.user_id = $2 AND tm.active IS NOT FALSE)) AS is_team_admin
        FROM teams t
        JOIN timesheet_settings ts ON ts.organization_id = t.organization_id
       WHERE t.id = $1 AND ts.enabled AND ts.reports_approved_only AND ts.approvals_enabled_at IS NOT NULL`,
-    [user.team_id]
+    [user.team_id, user.id]
   );
   const setting = result?.rows?.[0] as unknown as SettingRow | undefined;
   if (!setting?.organization_id || !canUseFeature(user, "timesheet_approvals")) return UNFILTERED;
 
-  const canShowAll = user.owner === true || user.is_admin === true;
+  // By role name: the session's is_admin is also true for Team Leads.
+  const canShowAll = user.owner === true || setting.is_team_admin === true;
   const meta = { applied: true, can_show_all: canShowAll, pending_seconds: 0 };
   if (canShowAll && (wantsAll(req.body?.show_all_time) || wantsAll(req.query?.show_all_time))) {
     return { scope: null, meta: { ...meta, applied: false } };

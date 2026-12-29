@@ -5,7 +5,13 @@ import { ServerResponse } from "../models/server-response";
 import WorklenzControllerBase from "./worklenz-controller-base";
 import HandleExceptions from "../decorators/handle-exceptions";
 import { getColor } from "../shared/utils";
-import { getOrgFinanceSettings } from "./finance-overview-controller";
+import { getOrgFinanceSettings, teamPendingSeconds } from "./finance-overview-controller";
+import {
+  countedFilter,
+  reportResponse,
+  resolveReportApproval,
+} from "../services/timesheets/approved-time.service";
+import { approvedTimeSql } from "../shared/approved-time-filter";
 import { buildRateSql } from "../shared/finance-rate";
 
 interface DateRange {
@@ -172,6 +178,10 @@ export default class FinanceReportsController extends WorklenzControllerBase {
     const { calcMethod, hoursPerDay } = await getOrgFinanceSettings(teamId);
     const rateSql = buildRateSql(calcMethod, hoursPerDay);
 
+    const approval = await resolveReportApproval(req);
+    const values: unknown[] = [teamId, userId];
+    const onlyCounted = approvedTimeSql(countedFilter(approval), values, "wl.user_id", "wl.created_at");
+
     const q = `
       SELECT
         p.id,
@@ -194,7 +204,7 @@ export default class FinanceReportsController extends WorklenzControllerBase {
           FROM tasks t
           JOIN task_work_log wl ON wl.task_id = t.id
           ${RATE_JOINS}
-          WHERE t.project_id = p.id AND t.archived = false
+          WHERE t.project_id = p.id AND t.archived = false${onlyCounted}
         ), 0)::FLOAT AS time_based_cost,
         COALESCE((
           SELECT SUM(COALESCE(t.total_minutes, 0))::FLOAT / 60.0
@@ -205,7 +215,7 @@ export default class FinanceReportsController extends WorklenzControllerBase {
           SELECT SUM(COALESCE(wl.time_spent, 0))::FLOAT / 3600.0
           FROM tasks t
           JOIN task_work_log wl ON wl.task_id = t.id
-          WHERE t.project_id = p.id AND t.archived = false
+          WHERE t.project_id = p.id AND t.archived = false${onlyCounted}
         ), 0)::FLOAT AS logged_hours,
         -- Scoped to top-level tasks only, matching estimated_hours' scope, so
         -- calculateEtc compares like with like — the broader logged_hours
@@ -214,7 +224,7 @@ export default class FinanceReportsController extends WorklenzControllerBase {
           SELECT SUM(COALESCE(wl.time_spent, 0))::FLOAT / 3600.0
           FROM tasks t
           JOIN task_work_log wl ON wl.task_id = t.id
-          WHERE t.project_id = p.id AND t.archived = false AND t.parent_task_id IS NULL
+          WHERE t.project_id = p.id AND t.archived = false AND t.parent_task_id IS NULL${onlyCounted}
         ), 0)::FLOAT AS top_level_logged_hours
       FROM projects p
       LEFT JOIN clients c ON c.id = p.client_id
@@ -226,7 +236,7 @@ export default class FinanceReportsController extends WorklenzControllerBase {
       ORDER BY p.name ASC
     `;
 
-    const result = await db.query(q, [teamId, userId]);
+    const result = await db.query(q, values);
     const projects = result.rows.map((row: Record<string, unknown>) => {
       const budget = toNumber(row.budget);
       const fixedCost = toNumber(row.fixed_cost);
@@ -265,7 +275,8 @@ export default class FinanceReportsController extends WorklenzControllerBase {
       };
     });
 
-    return res.status(200).send(new ServerResponse(true, { projects }));
+    const pending = await teamPendingSeconds(approval, teamId, userId);
+    return res.status(200).send(reportResponse({ projects }, approval, pending));
   }
 
   @HandleExceptions()
@@ -451,7 +462,9 @@ export default class FinanceReportsController extends WorklenzControllerBase {
     const range = parseRange(req, "week");
     const { page, pageSize, offset } = parsePagination(req);
 
-    const filters = [teamId, userId, range.start, range.end];
+    const filters: unknown[] = [teamId, userId, range.start, range.end];
+    const approval = await resolveReportApproval(req);
+    const onlyCounted = approvedTimeSql(countedFilter(approval), filters, "wl.user_id", "wl.created_at");
 
     const fromSql = `
       FROM task_work_log wl
@@ -464,7 +477,7 @@ export default class FinanceReportsController extends WorklenzControllerBase {
         WHERE ap.project_id = p.id AND ap.user_id = $2
       )
         AND wl.created_at >= $3
-        AND wl.created_at <= $4
+        AND wl.created_at <= $4${onlyCounted}
     `;
 
     const [summaryResult, countResult, result] = await Promise.all([
@@ -509,7 +522,7 @@ export default class FinanceReportsController extends WorklenzControllerBase {
           COALESCE(jt.name, '') AS role_name
         ${fromSql}
         ORDER BY wl.created_at DESC
-        LIMIT $5 OFFSET $6
+        LIMIT $${filters.length + 1} OFFSET $${filters.length + 2}
       `,
         [...filters, pageSize, offset]
       ),
@@ -536,7 +549,9 @@ export default class FinanceReportsController extends WorklenzControllerBase {
     }));
 
     const summary = summaryResult.rows[0] || {};
-    return res.status(200).send(new ServerResponse(true, {
+    const pending = await teamPendingSeconds(
+      approval, teamId, userId, " AND wl.created_at >= $3 AND wl.created_at <= $4", [range.start, range.end]);
+    return res.status(200).send(reportResponse({
       range: { start: range.start.toISOString(), end: range.end.toISOString() },
       summary: {
         logged_hours: toNumber(summary.logged_hours),
@@ -548,7 +563,7 @@ export default class FinanceReportsController extends WorklenzControllerBase {
       total,
       page,
       page_size: pageSize,
-    }));
+    }, approval, pending));
   }
 
   @HandleExceptions()
@@ -563,6 +578,10 @@ export default class FinanceReportsController extends WorklenzControllerBase {
     }
 
     const range = parseRange(req, "month");
+
+    const approval = await resolveReportApproval(req);
+    const logValues: unknown[] = [teamId, userId, range.start, range.end];
+    const onlyCounted = approvedTimeSql(countedFilter(approval), logValues, "wl.user_id", "wl.created_at");
 
     // orgResult and result (per-member logged time) are independent of each
     // other — only workingDaysResult depends on orgResult's working-days
@@ -609,7 +628,7 @@ export default class FinanceReportsController extends WorklenzControllerBase {
           JOIN tasks t ON t.id = wl.task_id AND t.archived = false
           JOIN projects p ON p.id = t.project_id AND p.team_id = $1
           WHERE wl.created_at >= $3
-            AND wl.created_at <= $4
+            AND wl.created_at <= $4${onlyCounted}
             AND NOT EXISTS (
               SELECT 1 FROM archived_projects ap
               WHERE ap.project_id = p.id AND ap.user_id = $2
@@ -620,7 +639,7 @@ export default class FinanceReportsController extends WorklenzControllerBase {
           AND tm.active = TRUE
         ORDER BY u.name ASC
       `,
-        [teamId, userId, range.start, range.end]
+        logValues
       ),
     ]);
 
@@ -692,7 +711,11 @@ export default class FinanceReportsController extends WorklenzControllerBase {
       ? Math.round((totalHours / teamCapacity) * 100)
       : 0;
 
-    return res.status(200).send(new ServerResponse(true, {
+    const pending = await teamPendingSeconds(
+      approval, teamId, userId,
+      " AND wl.created_at >= $3 AND wl.created_at <= $4 AND wl.user_id IN (SELECT user_id FROM team_members WHERE team_id = $1 AND active = TRUE)",
+      [range.start, range.end]);
+    return res.status(200).send(reportResponse({
       range: { start: range.start.toISOString(), end: range.end.toISOString() },
       summary: {
         team_utilization_pct: teamUtilization,
@@ -702,7 +725,7 @@ export default class FinanceReportsController extends WorklenzControllerBase {
         capacity_hours: capacityHours,
       },
       members,
-    }));
+    }, approval, pending));
   }
 
   @HandleExceptions()
@@ -718,6 +741,10 @@ export default class FinanceReportsController extends WorklenzControllerBase {
 
     const { calcMethod, hoursPerDay } = await getOrgFinanceSettings(teamId);
     const rateSql = buildRateSql(calcMethod, hoursPerDay);
+
+    const approval = await resolveReportApproval(req);
+    const values: unknown[] = [teamId, userId];
+    const onlyCounted = approvedTimeSql(countedFilter(approval), values, "wl.user_id", "wl.created_at");
 
     const [projectsResult, invoiceSummary, trendResult] = await Promise.all([
       db.query(
@@ -738,19 +765,19 @@ export default class FinanceReportsController extends WorklenzControllerBase {
             FROM tasks t
             JOIN task_work_log wl ON wl.task_id = t.id
             ${RATE_JOINS}
-            WHERE t.project_id = p.id AND t.archived = false
+            WHERE t.project_id = p.id AND t.archived = false${onlyCounted}
           ), 0)::FLOAT AS time_based_cost,
           COALESCE((
             SELECT SUM(COALESCE(wl.time_spent, 0))::FLOAT / 3600.0
             FROM tasks t
             JOIN task_work_log wl ON wl.task_id = t.id
-            WHERE t.project_id = p.id AND t.archived = false
+            WHERE t.project_id = p.id AND t.archived = false${onlyCounted}
           ), 0)::FLOAT AS logged_hours,
           COALESCE((
             SELECT SUM(CASE WHEN COALESCE(t.billable, false) THEN COALESCE(wl.time_spent, 0) ELSE 0 END)::FLOAT / 3600.0
             FROM tasks t
             JOIN task_work_log wl ON wl.task_id = t.id
-            WHERE t.project_id = p.id AND t.archived = false
+            WHERE t.project_id = p.id AND t.archived = false${onlyCounted}
           ), 0)::FLOAT AS billable_hours
         FROM projects p
         LEFT JOIN clients c ON c.id = p.client_id
@@ -761,7 +788,7 @@ export default class FinanceReportsController extends WorklenzControllerBase {
           )
         ORDER BY p.name ASC
       `,
-        [teamId, userId]
+        values
       ),
       db.query(
         `
@@ -799,7 +826,7 @@ export default class FinanceReportsController extends WorklenzControllerBase {
             JOIN tasks t ON t.id = wl.task_id AND t.archived = false
             JOIN projects p ON p.id = t.project_id AND p.team_id = $1
             ${RATE_JOINS}
-            WHERE date_trunc('month', wl.created_at) = m.month_start
+            WHERE date_trunc('month', wl.created_at) = m.month_start${onlyCounted}
               AND NOT EXISTS (
                 SELECT 1 FROM archived_projects ap
                 WHERE ap.project_id = p.id AND ap.user_id = $2
@@ -808,7 +835,7 @@ export default class FinanceReportsController extends WorklenzControllerBase {
         FROM months m
         ORDER BY m.month_start
       `,
-        [teamId, userId]
+        values
       ),
     ]);
 
@@ -851,7 +878,8 @@ export default class FinanceReportsController extends WorklenzControllerBase {
     const margin = revenue > 0 ? Math.round((profit / revenue) * 1000) / 10 : 0;
     const billableUtil = totalHours > 0 ? Math.round((billableHours / totalHours) * 100) : 0;
 
-    return res.status(200).send(new ServerResponse(true, {
+    const pending = await teamPendingSeconds(approval, teamId, userId);
+    return res.status(200).send(reportResponse({
       summary: {
         revenue,
         invoiced_revenue: toNumber(invoiceSummary.rows[0]?.invoiced_revenue),
@@ -873,7 +901,7 @@ export default class FinanceReportsController extends WorklenzControllerBase {
         profit: toNumber(row.revenue) - toNumber(row.time_based_cost),
       })),
       projects,
-    }));
+    }, approval, pending));
   }
 
   @HandleExceptions()
@@ -889,6 +917,10 @@ export default class FinanceReportsController extends WorklenzControllerBase {
 
     const { calcMethod, hoursPerDay } = await getOrgFinanceSettings(teamId);
     const rateSql = buildRateSql(calcMethod, hoursPerDay);
+
+    const approval = await resolveReportApproval(req);
+    const values: unknown[] = [teamId, userId];
+    const onlyCounted = approvedTimeSql(countedFilter(approval), values, "wl.user_id", "wl.created_at");
 
     const historyResult = await db.query(
       `
@@ -916,7 +948,7 @@ export default class FinanceReportsController extends WorklenzControllerBase {
             JOIN tasks t ON t.id = wl.task_id AND t.archived = false
             JOIN projects p ON p.id = t.project_id AND p.team_id = $1
             ${RATE_JOINS}
-            WHERE date_trunc('month', wl.created_at) = m.month_start
+            WHERE date_trunc('month', wl.created_at) = m.month_start${onlyCounted}
               AND NOT EXISTS (
                 SELECT 1 FROM archived_projects ap
                 WHERE ap.project_id = p.id AND ap.user_id = $2
@@ -925,7 +957,7 @@ export default class FinanceReportsController extends WorklenzControllerBase {
         FROM months m
         ORDER BY m.month_start
       `,
-      [teamId, userId]
+      values
     );
 
     const history = historyResult.rows.map((row: Record<string, unknown>) => ({
@@ -967,7 +999,11 @@ export default class FinanceReportsController extends WorklenzControllerBase {
     const thisMonth = projected[0] || { revenue: 0, profit: 0, cost: 0 };
     const lastActual = history[history.length - 1] || { revenue: 0, profit: 0 };
 
-    return res.status(200).send(new ServerResponse(true, {
+    // The same months the history is built from.
+    const pending = await teamPendingSeconds(
+      approval, teamId, userId,
+      " AND date_trunc('month', wl.created_at) BETWEEN date_trunc('month', CURRENT_DATE) - INTERVAL '2 months' AND date_trunc('month', CURRENT_DATE)");
+    return res.status(200).send(reportResponse({
       methodology: "linear_trend",
       summary: {
         projected_revenue: thisMonth.revenue,
@@ -983,6 +1019,6 @@ export default class FinanceReportsController extends WorklenzControllerBase {
         has_revenue: history.some(h => h.revenue > 0) || projected.some(p => p.revenue > 0),
       },
       chart: [...history, ...projected],
-    }));
+    }, approval, pending));
   }
 }

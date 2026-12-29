@@ -100,9 +100,8 @@ integration("timesheet S12 approved-only reports (database)", () => {
       const all = await run("time logs rows", { body: { show_all_time: true } });
       expect(all.body.body.total_seconds).toBe(HOURS.all * H);
       expect(all.body.approved_only).toEqual({ applied: false, can_show_all: true, pending_seconds: 0 });
-      const admin = await run("time logs rows", { body: { show_all_time: true }, user: { owner: false, is_admin: true } });
-      expect(admin.body.body.total_seconds).toBe(HOURS.all * H);
-      const other = await run("time logs rows", { body: { show_all_time: true }, user: { owner: false } });
+      // A Team Lead's session says is_admin, but the role name is what counts.
+      const other = await run("time logs rows", { body: { show_all_time: true }, user: { id: IDS.lead, owner: false, is_admin: true } });
       expect(other.body.body.total_seconds).toBe(HOURS.counted * H);
       expect(other.body.approved_only.can_show_all).toBe(false);
     });

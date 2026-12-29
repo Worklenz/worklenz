@@ -7,6 +7,14 @@ import HandleExceptions from "../decorators/handle-exceptions";
 import { getColor } from "../shared/utils";
 import { buildRateSql } from "../shared/finance-rate";
 import Excel from "exceljs";
+import {
+  countedFilter,
+  pendingFilter,
+  ReportApproval,
+  reportResponse,
+  resolveReportApproval,
+} from "../services/timesheets/approved-time.service";
+import { APPROVED_ONLY_LABEL, approvedTimeSql } from "../shared/approved-time-filter";
 
 // Org-level finance settings. $1 = team id.
 const ORG_FINANCE_SETTINGS_SQL = `
@@ -27,6 +35,32 @@ export async function getOrgFinanceSettings(
 }
 
 /**
+ * Time waiting for approval on the team's projects the user has not archived, for the finance reports.
+ * `extra` narrows it to the report's own dates or members and may use $3 onwards from `params`.
+ */
+export async function teamPendingSeconds(
+  approval: ReportApproval,
+  teamId: string,
+  userId: string | undefined,
+  extra = "",
+  params: unknown[] = []
+): Promise<number> {
+  const waiting = pendingFilter(approval);
+  if (!waiting) return 0;
+  const values: unknown[] = [teamId, userId, ...params];
+  const clause = approvedTimeSql(waiting, values, "wl.user_id", "wl.created_at");
+  const result = await db.query(
+    `SELECT COALESCE(SUM(wl.time_spent), 0) AS pending
+       FROM task_work_log wl
+       JOIN tasks t ON t.id = wl.task_id AND t.archived = false
+       JOIN projects p ON p.id = t.project_id AND p.team_id = $1
+      WHERE NOT EXISTS (SELECT 1 FROM archived_projects ap WHERE ap.project_id = p.id AND ap.user_id = $2)${extra}${clause}`,
+    values
+  );
+  return Number(result.rows[0]?.pending ?? 0);
+}
+
+/**
  * Per-project portfolio finance rollup — one row per non-archived project in the
  * team. Shared verbatim by getPortfolioFinance and its Excel export so the two
  * can never drift.
@@ -40,7 +74,7 @@ export async function getOrgFinanceSettings(
  * (scoped to the project's team) -> project_members -> assigned rate card role,
  * honoring the man_days calculation method. Keep in sync with that controller.
  */
-const buildPortfolioFinanceSql = (calcMethod: string, hoursPerDay: number): string => `
+const buildPortfolioFinanceSql = (calcMethod: string, hoursPerDay: number, onlyCounted: string): string => `
   SELECT
     p.id,
     p.name,
@@ -77,7 +111,7 @@ const buildPortfolioFinanceSql = (calcMethod: string, hoursPerDay: number): stri
         LEFT JOIN finance_project_rate_card_roles fprr
           ON fprr.id = pm.project_rate_card_role_id
         WHERE t.project_id = p.id
-          AND t.archived = false
+          AND t.archived = false${onlyCounted}
       ), 0
     )::FLOAT AS time_based_cost,
 
@@ -121,7 +155,10 @@ export default class FinanceOverviewController extends WorklenzControllerBase {
     // reconciles exactly with the per-project Finance tab.
     const { calcMethod, hoursPerDay } = await getOrgFinanceSettings(teamId);
 
-    const result = await db.query(buildPortfolioFinanceSql(calcMethod, hoursPerDay), [teamId, userId]);
+    const approval = await resolveReportApproval(req);
+    const values: unknown[] = [teamId, userId];
+    const onlyCounted = approvedTimeSql(countedFilter(approval), values, "wl.user_id", "wl.created_at");
+    const result = await db.query(buildPortfolioFinanceSql(calcMethod, hoursPerDay, onlyCounted), values);
 
     // Compute actual_cost on the backend so the frontend never has to
     const projects = result.rows.map((row: any) => ({
@@ -129,7 +166,8 @@ export default class FinanceOverviewController extends WorklenzControllerBase {
       actual_cost: (row.fixed_cost ?? 0) + (row.time_based_cost ?? 0),
     }));
 
-    return res.status(200).send(new ServerResponse(true, { projects }));
+    const pending = await teamPendingSeconds(approval, teamId, userId);
+    return res.status(200).send(reportResponse({ projects }, approval, pending));
   }
 
   @HandleExceptions()
@@ -146,7 +184,10 @@ export default class FinanceOverviewController extends WorklenzControllerBase {
     // Same rollup as getPortfolioFinance so the export matches the table exactly.
     const { calcMethod, hoursPerDay } = await getOrgFinanceSettings(teamId);
 
-    const result = await db.query(buildPortfolioFinanceSql(calcMethod, hoursPerDay), [teamId, userId]);
+    const approval = await resolveReportApproval(req);
+    const values: unknown[] = [teamId, userId];
+    const onlyCounted = approvedTimeSql(countedFilter(approval), values, "wl.user_id", "wl.created_at");
+    const result = await db.query(buildPortfolioFinanceSql(calcMethod, hoursPerDay, onlyCounted), values);
 
     const workbook = new Excel.Workbook();
     const sheet = workbook.addWorksheet("Finance Overview");
@@ -188,8 +229,11 @@ export default class FinanceOverviewController extends WorklenzControllerBase {
       });
     });
 
+    const label = approval.scope ? APPROVED_ONLY_LABEL : "";
+    if (label) sheet.insertRow(1, [label]);
+
     res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-    res.setHeader("Content-Disposition", `attachment; filename="finance-overview-${new Date().toISOString().split("T")[0]}.xlsx"`);
+    res.setHeader("Content-Disposition", `attachment; filename="finance-overview-${new Date().toISOString().split("T")[0]}${label ? "-Approved-time-only" : ""}.xlsx"`);
 
     await workbook.xlsx.write(res);
     return res.end();

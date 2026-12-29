@@ -11,6 +11,14 @@ import { resolveProjectCategoryOrder } from "../shared/status-category-order";
 import { captureProjectSettings, logProjectSettingChanges } from "../services/project-settings-audit.service";
 import moment from "moment";
 import Excel from "exceljs";
+import {
+  countedFilter,
+  pendingFilter,
+  ReportApproval,
+  reportResponse,
+  resolveReportApproval,
+} from "../services/timesheets/approved-time.service";
+import { APPROVED_ONLY_LABEL, approvedTimeSql } from "../shared/approved-time-filter";
 
 // Utility function to format time in hours, minutes, seconds format
 const formatTimeToHMS = (totalSeconds: number): string => {
@@ -42,6 +50,35 @@ const parseTimeToSeconds = (timeString: string): number => {
   if (secondMatch) totalSeconds += parseInt(secondMatch[1]);
 
   return totalSeconds;
+};
+
+/** The approved-time condition on a finance query's work logs; "" while the report is unfiltered. */
+const onlyCounted = (approval: ReportApproval, values: unknown[], table: "task_work_log" | "twl"): string =>
+  approvedTimeSql(countedFilter(approval), values, `${table}.user_id`, `${table}.created_at`);
+
+/**
+ * Time waiting for approval under the listed tasks. `roots` selects the listed tasks; as in the
+ * table's own totals, a task with subtasks counts its leaf tasks only.
+ */
+const pendingSecondsOfTasks = async (approval: ReportApproval, roots: string, params: unknown[]): Promise<number> => {
+  const waiting = pendingFilter(approval);
+  if (!waiting) return 0;
+  const values = [...params];
+  const clause = approvedTimeSql(waiting, values, "twl.user_id", "twl.created_at");
+  const result = await db.query(
+    `WITH RECURSIVE tree AS (
+       SELECT t.id FROM tasks t WHERE ${roots}
+       UNION ALL
+       SELECT t.id FROM tasks t JOIN tree ON t.parent_task_id = tree.id WHERE t.archived = false
+     )
+     SELECT COALESCE(SUM(twl.time_spent), 0) AS pending
+       FROM task_work_log twl
+      WHERE twl.task_id IN (
+              SELECT tree.id FROM tree
+               WHERE NOT EXISTS (SELECT 1 FROM tasks c WHERE c.parent_task_id = tree.id AND c.archived = false))${clause}`,
+    values
+  );
+  return Number(result.rows[0]?.pending ?? 0);
 };
 
 export default class ProjectfinanceController extends WorklenzControllerBase {
@@ -101,6 +138,11 @@ export default class ProjectfinanceController extends WorklenzControllerBase {
       billableCondition = "AND t.billable = false";
     }
 
+    const approval = await resolveReportApproval(req);
+    const values: unknown[] = [projectId, project.calculation_method, project.hours_per_day];
+    const onLog = onlyCounted(approval, values, "task_work_log");
+    const onTwl = onlyCounted(approval, values, "twl");
+
     // Get tasks with their financial data - support hierarchical loading
     const q = `
       WITH RECURSIVE task_tree AS (
@@ -118,7 +160,7 @@ export default class ProjectfinanceController extends WorklenzControllerBase {
           COALESCE(t.fixed_cost, 0) as fixed_cost,
           COALESCE(t.total_minutes * 60, 0) as estimated_seconds,
           COALESCE(t.total_minutes, 0) as total_minutes,
-          COALESCE((SELECT SUM(time_spent) FROM task_work_log WHERE task_id = t.id), 0) as total_time_logged_seconds,
+          COALESCE((SELECT SUM(time_spent) FROM task_work_log WHERE task_id = t.id${onLog}), 0) as total_time_logged_seconds,
           (SELECT COUNT(*) FROM tasks WHERE parent_task_id = t.id AND archived = false) as sub_tasks_count,
           0 as level,
           t.id as root_id
@@ -144,7 +186,7 @@ export default class ProjectfinanceController extends WorklenzControllerBase {
           COALESCE(t.fixed_cost, 0) as fixed_cost,
           COALESCE(t.total_minutes * 60, 0) as estimated_seconds,
           COALESCE(t.total_minutes, 0) as total_minutes,
-          COALESCE((SELECT SUM(time_spent) FROM task_work_log WHERE task_id = t.id), 0) as total_time_logged_seconds,
+          COALESCE((SELECT SUM(time_spent) FROM task_work_log WHERE task_id = t.id${onLog}), 0) as total_time_logged_seconds,
           0 as sub_tasks_count,
           tt.level + 1 as level,
           tt.root_id
@@ -231,7 +273,7 @@ export default class ProjectfinanceController extends WorklenzControllerBase {
                 LEFT JOIN team_members tm ON u.id = tm.user_id
                 LEFT JOIN project_members pm ON pm.team_member_id = tm.id AND pm.project_id = tt.project_id
                 LEFT JOIN finance_project_rate_card_roles fprr ON fprr.id = pm.project_rate_card_role_id
-                WHERE twl.task_id = tt.id
+                WHERE twl.task_id = tt.id${onTwl}
               ), 0)
             ELSE
               -- Hourly calculation: use actual time logged * hourly rates
@@ -242,7 +284,7 @@ export default class ProjectfinanceController extends WorklenzControllerBase {
                 LEFT JOIN team_members tm ON u.id = tm.user_id
                 LEFT JOIN project_members pm ON pm.team_member_id = tm.id AND pm.project_id = tt.project_id
                 LEFT JOIN finance_project_rate_card_roles fprr ON fprr.id = pm.project_rate_card_role_id
-                WHERE twl.task_id = tt.id
+                WHERE twl.task_id = tt.id${onTwl}
               ), 0)
           END as actual_cost_from_logs
         FROM leaf_tasks tt
@@ -345,7 +387,7 @@ export default class ProjectfinanceController extends WorklenzControllerBase {
       FROM aggregated_tasks at;
     `;
 
-    const result = await db.query(q, [projectId, project.calculation_method, project.hours_per_day]);
+    const result = await db.query(q, values);
     const tasks = result.rows;
 
     // Add color_code to each assignee and include their rate information using project_members
@@ -507,7 +549,9 @@ export default class ProjectfinanceController extends WorklenzControllerBase {
       }
     };
 
-    return res.status(200).send(new ServerResponse(true, responseData));
+    const pending = await pendingSecondsOfTasks(
+      approval, `t.project_id = $1 AND t.archived = false AND t.parent_task_id IS NULL ${billableCondition}`, [projectId]);
+    return res.status(200).send(reportResponse(responseData, approval, pending));
   }
 
   @HandleExceptions()
@@ -580,6 +624,10 @@ export default class ProjectfinanceController extends WorklenzControllerBase {
   ): Promise<IWorkLenzResponse> {
     const taskId = req.params.id;
 
+    const approval = await resolveReportApproval(req);
+    const taskValues: unknown[] = [taskId];
+    const onTaskLog = onlyCounted(approval, taskValues, "task_work_log");
+
     // Get task basic information and financial data
     const taskQuery = `
       SELECT 
@@ -587,7 +635,7 @@ export default class ProjectfinanceController extends WorklenzControllerBase {
         t.name,
         t.project_id,
         COALESCE(t.total_minutes, 0) / 60.0 as estimated_hours,
-        COALESCE((SELECT SUM(time_spent) FROM task_work_log WHERE task_id = t.id), 0) / 3600.0 as total_time_logged,
+        COALESCE((SELECT SUM(time_spent) FROM task_work_log WHERE task_id = t.id${onTaskLog}), 0) / 3600.0 as total_time_logged,
         COALESCE(t.fixed_cost, 0) as fixed_cost,
         t.billable,
         (SELECT get_task_assignees(t.id)) as assignees
@@ -595,7 +643,7 @@ export default class ProjectfinanceController extends WorklenzControllerBase {
       WHERE t.id = $1 AND t.archived = false;
     `;
 
-    const taskResult = await db.query(taskQuery, [taskId]);
+    const taskResult = await db.query(taskQuery, taskValues);
 
     if (taskResult.rows.length === 0) {
       return res
@@ -635,18 +683,17 @@ export default class ProjectfinanceController extends WorklenzControllerBase {
             const [member] = memberResult.rows;
 
             // Get actual time logged by this member for this task
+            const logValues: unknown[] = [taskId, member.team_member_id];
+            const onMemberLog = onlyCounted(approval, logValues, "twl");
             const timeLogQuery = `
               SELECT COALESCE(SUM(time_spent), 0) / 3600.0 as logged_hours
               FROM task_work_log twl
               LEFT JOIN users u ON twl.user_id = u.id
               LEFT JOIN team_members tm ON u.id = tm.user_id
-              WHERE twl.task_id = $1 AND tm.id = $2
+              WHERE twl.task_id = $1 AND tm.id = $2${onMemberLog}
             `;
 
-            const timeLogResult = await db.query(timeLogQuery, [
-              taskId,
-              member.team_member_id,
-            ]);
+            const timeLogResult = await db.query(timeLogQuery, logValues);
             const loggedHours = Number(
               timeLogResult.rows[0]?.logged_hours || 0
             );
@@ -743,7 +790,20 @@ export default class ProjectfinanceController extends WorklenzControllerBase {
       members: membersWithRates,
     };
 
-    return res.status(200).send(new ServerResponse(true, responseData));
+    // The breakdown is of this task's own logs, so its subtasks are not included here either.
+    const waiting = pendingFilter(approval);
+    let pending = 0;
+    if (waiting) {
+      const values: unknown[] = [taskId];
+      const onWaiting = approvedTimeSql(waiting, values, "twl.user_id", "twl.created_at");
+      const result = await db.query(
+        `SELECT COALESCE(SUM(twl.time_spent), 0) AS pending FROM task_work_log twl WHERE twl.task_id = $1${onWaiting}`,
+        values
+      );
+      pending = Number(result.rows[0]?.pending ?? 0);
+    }
+
+    return res.status(200).send(reportResponse(responseData, approval, pending));
   }
 
   @HandleExceptions()
@@ -788,6 +848,11 @@ export default class ProjectfinanceController extends WorklenzControllerBase {
       billableCondition = "AND t.billable = false";
     }
 
+    const approval = await resolveReportApproval(req);
+    const values: unknown[] = [projectId, parentTaskId, project.calculation_method, project.hours_per_day];
+    const onLog = onlyCounted(approval, values, "task_work_log");
+    const onTwl = onlyCounted(approval, values, "twl");
+
     // Get subtasks with their financial data, including recursive aggregation for sub-subtasks
     const q = `
       WITH RECURSIVE task_tree AS (
@@ -805,7 +870,7 @@ export default class ProjectfinanceController extends WorklenzControllerBase {
           COALESCE(t.fixed_cost, 0) as fixed_cost,
           COALESCE(t.total_minutes * 60, 0) as estimated_seconds,
           COALESCE(t.total_minutes, 0) as total_minutes,
-          COALESCE((SELECT SUM(time_spent) FROM task_work_log WHERE task_id = t.id), 0) as total_time_logged_seconds,
+          COALESCE((SELECT SUM(time_spent) FROM task_work_log WHERE task_id = t.id${onLog}), 0) as total_time_logged_seconds,
           (SELECT COUNT(*) FROM tasks WHERE parent_task_id = t.id AND archived = false) as sub_tasks_count,
           0 as level,
           t.id as root_id
@@ -831,7 +896,7 @@ export default class ProjectfinanceController extends WorklenzControllerBase {
           COALESCE(t.fixed_cost, 0) as fixed_cost,
           COALESCE(t.total_minutes * 60, 0) as estimated_seconds,
           COALESCE(t.total_minutes, 0) as total_minutes,
-          COALESCE((SELECT SUM(time_spent) FROM task_work_log WHERE task_id = t.id), 0) as total_time_logged_seconds,
+          COALESCE((SELECT SUM(time_spent) FROM task_work_log WHERE task_id = t.id${onLog}), 0) as total_time_logged_seconds,
           0 as sub_tasks_count,
           tt.level + 1 as level,
           tt.root_id
@@ -918,7 +983,7 @@ export default class ProjectfinanceController extends WorklenzControllerBase {
                 LEFT JOIN team_members tm ON u.id = tm.user_id
                 LEFT JOIN project_members pm ON pm.team_member_id = tm.id AND pm.project_id = tt.project_id
                 LEFT JOIN finance_project_rate_card_roles fprr ON fprr.id = pm.project_rate_card_role_id
-                WHERE twl.task_id = tt.id
+                WHERE twl.task_id = tt.id${onTwl}
               ), 0)
             ELSE
               -- Hourly calculation: use actual time logged * hourly rates
@@ -929,7 +994,7 @@ export default class ProjectfinanceController extends WorklenzControllerBase {
                 LEFT JOIN team_members tm ON u.id = tm.user_id
                 LEFT JOIN project_members pm ON pm.team_member_id = tm.id AND pm.project_id = tt.project_id
                 LEFT JOIN finance_project_rate_card_roles fprr ON fprr.id = pm.project_rate_card_role_id
-                WHERE twl.task_id = tt.id
+                WHERE twl.task_id = tt.id${onTwl}
               ), 0)
           END as actual_cost_from_logs
         FROM leaf_tasks tt
@@ -1016,7 +1081,7 @@ export default class ProjectfinanceController extends WorklenzControllerBase {
       FROM aggregated_tasks at;
     `;
 
-    const result = await db.query(q, [projectId, parentTaskId, project.calculation_method, project.hours_per_day]);
+    const result = await db.query(q, values);
     const tasks = result.rows;
 
     // Add color_code to each assignee and include their rate information
@@ -1091,7 +1156,9 @@ export default class ProjectfinanceController extends WorklenzControllerBase {
       sub_tasks_count: Number(task.sub_tasks_count) || 0,
     }));
 
-    return res.status(200).send(new ServerResponse(true, formattedTasks));
+    const pending = await pendingSecondsOfTasks(
+      approval, `t.project_id = $1 AND t.archived = false AND t.parent_task_id = $2 ${billableCondition}`, [projectId, parentTaskId]);
+    return res.status(200).send(reportResponse(formattedTasks, approval, pending));
   }
 
   @HandleExceptions()
@@ -1152,6 +1219,11 @@ export default class ProjectfinanceController extends WorklenzControllerBase {
       billableCondition = "AND t.billable = false";
     }
 
+    const approval = await resolveReportApproval(req);
+    const values: unknown[] = [projectId, project.calculation_method, project.hours_per_day];
+    const onLog = onlyCounted(approval, values, "task_work_log");
+    const onTwl = onlyCounted(approval, values, "twl");
+
     // Get tasks with their financial data - support hierarchical loading
     const q = `
       WITH RECURSIVE task_tree AS (
@@ -1169,7 +1241,7 @@ export default class ProjectfinanceController extends WorklenzControllerBase {
           COALESCE(t.fixed_cost, 0) as fixed_cost,
           COALESCE(t.total_minutes * 60, 0) as estimated_seconds,
           COALESCE(t.total_minutes, 0) as total_minutes,
-          COALESCE((SELECT SUM(time_spent) FROM task_work_log WHERE task_id = t.id), 0) as total_time_logged_seconds,
+          COALESCE((SELECT SUM(time_spent) FROM task_work_log WHERE task_id = t.id${onLog}), 0) as total_time_logged_seconds,
           (SELECT COUNT(*) FROM tasks WHERE parent_task_id = t.id AND archived = false) as sub_tasks_count,
           0 as level,
           t.id as root_id
@@ -1195,7 +1267,7 @@ export default class ProjectfinanceController extends WorklenzControllerBase {
           COALESCE(t.fixed_cost, 0) as fixed_cost,
           COALESCE(t.total_minutes * 60, 0) as estimated_seconds,
           COALESCE(t.total_minutes, 0) as total_minutes,
-          COALESCE((SELECT SUM(time_spent) FROM task_work_log WHERE task_id = t.id), 0) as total_time_logged_seconds,
+          COALESCE((SELECT SUM(time_spent) FROM task_work_log WHERE task_id = t.id${onLog}), 0) as total_time_logged_seconds,
           0 as sub_tasks_count,
           tt.level + 1 as level,
           tt.root_id
@@ -1282,7 +1354,7 @@ export default class ProjectfinanceController extends WorklenzControllerBase {
                 LEFT JOIN team_members tm ON u.id = tm.user_id
                 LEFT JOIN project_members pm ON pm.team_member_id = tm.id AND pm.project_id = tt.project_id
                 LEFT JOIN finance_project_rate_card_roles fprr ON fprr.id = pm.project_rate_card_role_id
-                WHERE twl.task_id = tt.id
+                WHERE twl.task_id = tt.id${onTwl}
               ), 0)
             ELSE
               -- Hourly calculation: use actual time logged * hourly rates
@@ -1293,7 +1365,7 @@ export default class ProjectfinanceController extends WorklenzControllerBase {
                 LEFT JOIN team_members tm ON u.id = tm.user_id
                 LEFT JOIN project_members pm ON pm.team_member_id = tm.id AND pm.project_id = tt.project_id
                 LEFT JOIN finance_project_rate_card_roles fprr ON fprr.id = pm.project_rate_card_role_id
-                WHERE twl.task_id = tt.id
+                WHERE twl.task_id = tt.id${onTwl}
               ), 0)
           END as actual_cost_from_logs
         FROM leaf_tasks tt
@@ -1396,7 +1468,7 @@ export default class ProjectfinanceController extends WorklenzControllerBase {
       FROM aggregated_tasks at;
     `;
 
-    const result = await db.query(q, [projectId, project.calculation_method, project.hours_per_day]);
+    const result = await db.query(q, values);
     const tasks = result.rows;
 
     // Add color_code to each assignee and include their rate information using project_members
@@ -1572,9 +1644,10 @@ export default class ProjectfinanceController extends WorklenzControllerBase {
     ];
 
     // Add title row
+    const label = approval.scope ? APPROVED_ONLY_LABEL : "";
     worksheet.getCell(
       "A1"
-    ).value = `Finance Data Export - ${projectName} (${projectCurrency}) - ${moment().format(
+    ).value = `${label ? `${label} - ` : ""}Finance Data Export - ${projectName} (${projectCurrency}) - ${moment().format(
       "MMM DD, YYYY"
     )}`;
     worksheet.mergeCells("A1:L1");
@@ -1633,7 +1706,7 @@ export default class ProjectfinanceController extends WorklenzControllerBase {
       .replace(/[^a-zA-Z0-9\s]/g, "")
       .replace(/\s+/g, "_");
     const dateTime = moment().format("YYYY-MM-DD_HH-mm-ss");
-    const filename = `${sanitizedProjectName}_Finance_Data_${dateTime}.xlsx`;
+    const filename = `${sanitizedProjectName}_Finance_Data_${dateTime}${label ? "_Approved-time-only" : ""}.xlsx`;
 
     // Set the response headers for the Excel file
     res.setHeader("Content-Disposition", `attachment; filename=${filename}`);
