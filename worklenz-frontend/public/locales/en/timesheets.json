@@ -241,6 +241,8 @@
       "rejected": "Rejected",
       "reopened": "Reopened",
       "reminded": "Reminder sent",
+      "reminded_auto_member": "Reminder sent (submission deadline passed)",
+      "reminded_auto_approvers": "Approvers reminded (approval deadline passed)",
       "auto_approved": "Approved automatically",
       "approver_added": "Approver added",
       "approver_removed": "Approver removed",

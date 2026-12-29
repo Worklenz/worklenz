@@ -62,6 +62,7 @@ class FileConstants {
     FileConstants.getEmailTemplate(IEmailTemplateType.TimesheetRejected);
     FileConstants.getEmailTemplate(IEmailTemplateType.TimesheetReopened);
     FileConstants.getEmailTemplate(IEmailTemplateType.TimesheetReminder);
+    FileConstants.getEmailTemplate(IEmailTemplateType.TimesheetApproverDigest);
   }
 
   static getEmailTemplate(type: IEmailTemplateType) {
@@ -116,6 +117,8 @@ class FileConstants {
         return FileConstants.readPugEmailTemplate("timesheet-reopened");
       case IEmailTemplateType.TimesheetReminder:
         return FileConstants.readPugEmailTemplate("timesheet-reminder");
+      case IEmailTemplateType.TimesheetApproverDigest:
+        return FileConstants.readPugEmailTemplate("timesheet-approver-digest");
       default:
         return null;
     }

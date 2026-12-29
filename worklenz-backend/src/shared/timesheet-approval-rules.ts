@@ -1,4 +1,5 @@
 import moment from "moment-timezone";
+import { computeWeekBounds } from "./timesheet-week";
 import { TimesheetStatus } from "./timesheet-week.types";
 
 /** Pure rules of the approver actions (S6). No database. */
@@ -48,3 +49,7 @@ export function getReopenBlock(input: {
 /** When the week is due: the offset counts from the first instant after the week, in the member's timezone. */
 export const getSubmitDue = (periodEnd: Date, timezone: string, offsetMinutes: number): moment.Moment =>
   moment(periodEnd).tz(timezone).add(offsetMinutes, "minutes");
+
+/** When approvers should have decided the week: the same rule, counted in the approver's timezone. */
+export const getApprovalDue = (weekStart: string, timezone: string, offsetMinutes: number): moment.Moment =>
+  getSubmitDue(computeWeekBounds(weekStart, timezone).periodEnd, timezone, offsetMinutes);

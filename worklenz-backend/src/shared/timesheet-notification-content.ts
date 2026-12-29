@@ -34,9 +34,12 @@ const TIMESHEET_PATH = "/worklenz/home/my-timesheet";
 /** Where the member lands: their week. */
 export const memberWeekPath = (weekStart: string): string => `${TIMESHEET_PATH}?week=${weekStart}`;
 
+/** The approvals queue of a week. */
+export const approvalsWeekPath = (weekStart: string): string => `${TIMESHEET_PATH}?tab=approvals&week=${weekStart}`;
+
 /** Where an approver lands: the queue for that week with the review drawer open. */
 export const approverWeekPath = (weekStart: string, timesheetId: string): string =>
-  `${TIMESHEET_PATH}?tab=approvals&week=${weekStart}&open=${timesheetId}`;
+  `${approvalsWeekPath(weekStart)}&open=${timesheetId}`;
 
 /** An absolute link for an email, from FRONTEND_URL (the same default as shared/email-templates.ts). */
 export function appUrl(path: string, frontendUrl = process.env.FRONTEND_URL): string {

@@ -239,7 +239,14 @@ export const toEvents = (rows: Record<string, unknown>[]) =>
     at: e.created_at as Date,
     /** An approval of a week with hours missing. */
     short: (e.metadata as { short?: boolean } | null)?.short === true,
+    ...automaticReminder(e),
   }));
+
+/** A reminder the deadline job sent, and to whom. */
+const automaticReminder = (e: Record<string, unknown>) => {
+  const metadata = e.metadata as { source?: string; recipient?: "member" | "approvers" } | null;
+  return metadata?.source === "auto" ? { auto: true, recipient: metadata.recipient } : {};
+};
 
 type WeekData = Extract<Awaited<ReturnType<typeof getUserWeekHours>>, { hasTimesheet: true }>;
 

@@ -1,0 +1,14 @@
+extends timesheet-layout
+
+block title
+  | Timesheets waiting for your review
+
+block content
+  p(style='color:#555;') A friendly reminder to review pending timesheets...
+  p You have #{items.length} #{items.length === 1 ? 'timesheet' : 'timesheets'} waiting for your review. Please take a moment to approve or reject #{items.length === 1 ? 'it' : 'them'} at your earliest convenience.
+  ul
+    each item in items
+      li= item
+
+block button
+  | Review timesheets

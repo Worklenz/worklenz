@@ -119,6 +119,9 @@ export interface ITimesheetEvent {
   at: string;
   /** An approval of a week with hours missing. */
   short?: boolean;
+  /** A reminder the deadline job sent. */
+  auto?: boolean;
+  recipient?: 'member' | 'approvers';
 }
 
 export interface IRejectedWeek {

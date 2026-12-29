@@ -1148,16 +1148,21 @@ The timesheet integration suites (`*.integration.test.ts`) skip themselves unles
 Admins can change these in Admin Center > Settings > Timesheets, but nothing reads them yet. Tick each off as its step lands.
 - [x] `email_enabled`, the global email switch (S10; the S11 job must use the same check)
 - [x] `email_on_approve`, "emailOnApprove" (S10)
-- [ ] `auto_remind_members`, "autoMember" (S10/S11)
-- [ ] `auto_remind_approvers`, "autoApprover" (S10/S11)
-- [ ] `approval_deadline_offset_min`, the approval deadline; only its order against the submission deadline is checked (S11, approver reminders)
+- [x] `auto_remind_members`, "autoMember" (S11)
+- [x] `auto_remind_approvers`, "autoApprover" (S11)
+- [x] `approval_deadline_offset_min`, the approval deadline (S11, in the approver's timezone)
 - [ ] `reports_approved_only` (S12)
 
 ### Notification gaps (S10)
 - An email link for someone in several organizations opens in their current organization, so it can show the wrong week or "not found". The bell item switches team first and is not affected.
-- The approver digest and automatic reminders are S11.
 - The PRD success metrics (on-time submission, approval lag, rejection rate, adoption) are computed from `timesheet_events` in the database (compliance report, S12), not from Mixpanel. Mixpanel is cloud-only UX tracking; self-hosted installs send nothing.
 - Automatic reminders send no analytics event. S11 records them in `timesheet_events` and `timesheet_reminder_log`.
+
+### Deadline reminder gaps (S11)
+- A reminder is logged before it is sent: a crash or a failed email between the two is not retried.
+- The first run after deploy or after switching reminders on can send one person a reminder for each overdue week in the window (up to `back_weeks` + 1).
+- A member who joined recently is reminded for window weeks from before they joined, if approvals were already on. The queue lists those weeks too.
+- A week submitted after its week's digest went out does not trigger another digest; it is listed in the next one.
 
 ### Pre-existing test failure
 `useTaskTimer.test.tsx` > "task timer subscriptions > starts, ticks, and stops with one active interval" fails with the same assertion at `0a01527c5^` (before S1) and at `d2e624717`. It is not caused by the timesheet work and was left as it is.
@@ -1166,6 +1171,7 @@ Admins can change these in Admin Center > Settings > Timesheets, but nothing rea
 
 One line per step, added when the step is committed.
 
+- S11: deadline job. `cron_jobs/timesheet-deadlines-job.ts` (every 15 minutes, only with `ENABLE_EMAIL_CRONJOBS=true`, advisory lock) calls `services/timesheets/timesheet-deadlines.service.ts`. Members get one reminder per overdue open or rejected week in the current week and back window; each approver gets one digest of every submitted week once a week is past the approval deadline in their timezone. Organizations without the plan are skipped. An automatic member reminder sets `last_reminded_at`; `reminded` events carry `{source: auto, recipient: member|approvers}` and the history says which. Migration `1796700008000_timesheet_reminder_log_org` adds `organization_id` to the log's unique key. Not covered: the job was not left running in a server; no email was sent through a real provider; not checked in a running browser; new locale keys are in `en` only.
 - S10b: audit log and analytics. `services/timesheets/timesheet-audit.service.ts` logs approve (one entry per week, bulk included), reject, reopen, approver added and approver removed, after the commit and without delaying the action; settings changes were already logged by S9. The entries are under "Permission & Settings Changes": a category of their own needs a migration, because `audit_events.category` has a `CHECK` constraint. Browser Mixpanel events (no names or ids): `timesheets_enabled`, `timesheet_submitted {short}`, `timesheet_approved {bulk, short}`, `timesheet_rejected`, `timesheet_reopened`, `timesheet_reminder_sent {type: 'manual'}`, `upgrade_prompt_shown {source}`; upgrade clicks keep `upgrade_plan_click`. New label keys are in `en` only. Not covered: not checked in a running browser; Mixpanel sends only on app.worklenz.com.
 - S10: notifications. The S4/S6 hook now calls `services/timesheets/timesheet-notifications.service.ts`: bell items, emails (five Pug templates) and the `TIMESHEET_UPDATED` socket event. Bells and emails go to the week's approvers (Team Leads and optional approvers; Owner and Admins only without a Team Lead) or to the member; the socket event also reaches everyone else who can decide. Nobody is told about their own action, except `auto_approved` (in-app only); `recalled` only refreshes screens. Emails are sent in the background after the request (there is no general email queue) and failures are logged with the timesheet id and event. A mute on any of a person's `notification_settings` rows in the organization mutes; the two switches are on Settings > Notifications (`GET/PUT /settings/notifications/timesheet-emails`), and rejection emails always send unless the org switch is off. New locale keys are in `en` only. `?open=` opens the review drawer, also for weeks older than the queue reaches. Not covered: not checked in a running browser; no email was sent through a real provider.
 - S9: settings. `GET/PUT /timesheets/settings` and `/settings/members` (Owner or Admin by role name, 403 otherwise; writes Business-gated, except `{ "enabled": false }` so a downgraded workspace can turn timesheets off). An Admin of any team can change these workspace-wide settings. Every changed value goes to the audit log (`timesheet_setting_changed`, `timesheet_member_changed`; non-blocking, like other audit events). Migration `1796700007000_timesheet_email_on_approve`. Page at `/worklenz/admin-center/settings/timesheets` (card on Admin Center > Settings), "Settings" link on My Timesheet, locked preview on Pro (settings page and Approvals tab, Owners and Admins only; clicks tracked as `upgrade_plan_click`). Members over a lowered approver maximum keep their approvers and show "N of M, over the new limit". Not covered: not checked in a running browser; axe colour contrast does not run in jsdom.

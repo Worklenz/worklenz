@@ -28,5 +28,8 @@
   "timesheetReopened": "<b>{{name}}</b> reopened your timesheet for {{range}}. Reason: {{reason}}",
   "timesheetReopenedForApprover": "<b>{{name}}</b> reopened the timesheet of <b>{{member}}</b> for {{range}}. Reason: {{reason}}",
   "timesheetReminder": "<b>{{name}}</b> reminds you to submit your timesheet for {{range}}",
+  "timesheetReminderAuto": "Your weekly timesheet for {{range}} is still pending submission",
+  "timesheetApproverDigest": "You have {{total}} timesheets waiting for your review",
+  "timesheetApproverDigestOne": "You have {{total}} timesheet waiting for your review",
   "timesheetAutoApproved": "Your timesheet for {{range}} was approved automatically"
 }

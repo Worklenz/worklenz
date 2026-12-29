@@ -308,3 +308,13 @@ export function sendTimesheetReopenedEmail(to: string, data: ITimesheetEmail & {
 export function sendTimesheetReminderEmail(to: string, data: ITimesheetEmail) {
   return sendTimesheetEmail(IEmailTemplateType.TimesheetReminder, to, `A reminder to submit your timesheet (${data.range})`, data);
 }
+
+export function sendTimesheetApproverDigestEmail(
+  to: string,
+  data: { recipientName: string; items: string[]; url: string; settingsUrl: string }
+) {
+  const template = FileConstants.getEmailTemplate(IEmailTemplateType.TimesheetApproverDigest) as compileTemplate;
+  const count = data.items.length;
+  const subject = `${count} ${count === 1 ? "timesheet" : "timesheets"} waiting for your review`;
+  return sendEmail({ subject, to: [to], html: template({ ...data }) });
+}

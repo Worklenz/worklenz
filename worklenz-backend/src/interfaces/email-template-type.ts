@@ -24,5 +24,6 @@ export enum IEmailTemplateType {
   TimesheetApproved,
   TimesheetRejected,
   TimesheetReopened,
-  TimesheetReminder
+  TimesheetReminder,
+  TimesheetApproverDigest
 }

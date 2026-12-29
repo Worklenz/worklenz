@@ -3,6 +3,7 @@ import { IO } from "../../shared/io";
 import { getEmailConfigurationErrors } from "../../shared/email";
 import {
   sendTimesheetApprovedEmail,
+  sendTimesheetApproverDigestEmail,
   sendTimesheetRejectedEmail,
   sendTimesheetReminderEmail,
   sendTimesheetReopenedEmail,
@@ -10,6 +11,7 @@ import {
 } from "../../shared/email-notifications";
 import {
   appUrl,
+  approvalsWeekPath,
   approverWeekPath,
   emailKindFor,
   formatHours,
@@ -93,6 +95,13 @@ const pendingEmails = new Set<Promise<void>>();
 /** Resolves once the emails queued so far have been handed to the sender. For tests. */
 export async function flushTimesheetEmails(): Promise<void> {
   await Promise.all(Array.from(pendingEmails));
+}
+
+export interface ApproverDigest {
+  approverId: string;
+  organizationId: string;
+  /** Every week waiting for this approver, oldest first. Never empty. */
+  weeks: { timesheetId: string; userId: string; memberName: string; weekStart: string }[];
 }
 
 const failure = (payload: TimesheetNotifyPayload, what: string, error: unknown) =>
@@ -181,6 +190,10 @@ function bellFor(payload: TimesheetNotifyPayload, context: WeekContext, recipien
             reason,
           });
     case "reminded":
+      // No actor: the deadline job sent it.
+      if (!payload.actorId) {
+        return bell(types.REMINDER, "timesheetReminderAuto", `Your weekly timesheet for ${range} is still pending submission`, { range });
+      }
       return bell(types.REMINDER, "timesheetReminder", `<b>${name}</b> reminds you to submit your timesheet for ${range}`, { name, range });
     default:
       return bell(types.AUTO_APPROVED, "timesheetAutoApproved", `Your timesheet for ${range} was approved automatically`, { range });
@@ -211,7 +224,8 @@ function sendEmailOf(
   const data = {
     recipientName: person.name || "there",
     memberName: context.memberName,
-    actorName: context.actorName,
+    // An automatic reminder is from nobody.
+    actorName: kind === "reminder" && !payload.actorId ? "" : context.actorName,
     range: formatWeekRange(payload.weekStart),
     url: appUrl(
       recipient.isMember ? memberWeekPath(payload.weekStart) : approverWeekPath(payload.weekStart, payload.timesheetId)
@@ -279,6 +293,69 @@ async function deliverEmails(
 function queueEmails(payload: TimesheetNotifyPayload, context: WeekContext, recipients: Recipient[]): void {
   const job: Promise<void> = deliverEmails(payload, context, recipients)
     .catch(error => failure(payload, "email", error))
+    .finally(() => pendingEmails.delete(job));
+  pendingEmails.add(job);
+}
+
+async function deliverDigestEmail(digest: ApproverDigest): Promise<void> {
+  if (getEmailConfigurationErrors().length) return;
+  const settings = (
+    await db.query("SELECT email_enabled FROM timesheet_settings WHERE organization_id = $1", [digest.organizationId])
+  ).rows[0];
+  const person = (await db.query(PERSON_SQL, [digest.approverId, digest.organizationId])).rows[0];
+  if (!person?.email) return;
+  const allowed = isEmailAllowed({
+    kind: "reminder",
+    orgEmailEnabled: settings?.email_enabled !== false,
+    emailOnApprove: false,
+    approvalEmailsMuted: person.approval_muted === true,
+    reminderEmailsMuted: person.reminder_muted === true,
+  });
+  if (!allowed) return;
+  const messageId = await sendTimesheetApproverDigestEmail(person.email, {
+    recipientName: person.name || "there",
+    items: digest.weeks.map(week => `${week.memberName}'s weekly timesheet for ${formatWeekRange(week.weekStart)}`),
+    url: appUrl(digestPath(digest)),
+    settingsUrl: appUrl("/worklenz/settings/notifications"),
+  });
+  if (!messageId) throw new Error("the email service did not accept it");
+}
+
+/** The approvals queue of the oldest week waiting. */
+const digestPath = (digest: ApproverDigest) => approvalsWeekPath(digest.weeks[0].weekStart);
+
+/** The deadline reminder to one approver: one bell item and one email. Never throws. */
+export async function dispatchApproverDigest(digest: ApproverDigest): Promise<void> {
+  const failed = (what: string, error: unknown) =>
+    log_error(
+      new Error(
+        `Timesheet approver digest ${what} failed (user ${digest.approverId}): ${error instanceof Error ? error.message : String(error)}`
+      )
+    );
+  try {
+    const memberId = digest.weeks[0].userId;
+    const teamId =
+      (await db.query(RECIPIENT_TEAM_SQL, [digest.approverId, digest.organizationId, memberId])).rows[0]?.team_id ??
+      (await db.query(MEMBER_TEAM_SQL, [memberId, digest.organizationId])).rows[0]?.team_id;
+    if (teamId) {
+      const total = digest.weeks.length;
+      await NotificationsService.createNotification({
+        notificationTypeKey: TIMESHEET_NOTIFICATION_TYPES.REMINDER,
+        messageKey: total === 1 ? "timesheetApproverDigestOne" : "timesheetApproverDigest",
+        message: `You have ${total} ${total === 1 ? "timesheet" : "timesheets"} waiting for your review`,
+        messageParams: { total: String(total) },
+        url: digestPath(digest),
+        userId: digest.approverId,
+        teamId,
+        taskId: null,
+        projectId: null,
+      });
+    }
+  } catch (error) {
+    failed("notification", error);
+  }
+  const job: Promise<void> = deliverDigestEmail(digest)
+    .catch(error => failed("email", error))
     .finally(() => pendingEmails.delete(job));
   pendingEmails.add(job);
 }
