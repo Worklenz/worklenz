@@ -64,7 +64,7 @@
   "roleAdminDescription": "Zeigt zugewiesene Projekte und Kommentare an, lädt zulässige Dateien hoch, übermittelt Änderungsanfragen, genehmigt Elemente und kann Kundenbenutzer verwalten, sofern aktiviert.",
   "roleGroupLabel": "Kundenrolle",
   "roleMember": "Kundenmitglied",
-  "roleMemberDescription": "Sieht sich zugewiesene Projekte an, kommentiert, lädt zulässige Dateien hoch und reicht Änderungswünsche ein. Benutzer können nicht genehmigt oder verwaltet werden.",
+  "roleMemberDescription": "Sieht zugewiesene Projekte, kommentiert, lädt zulässige Dateien hoch und reicht Änderungswünsche ein. Kann freigeben, wenn aktiviert.",
   "roleViewer": "Client-Viewer",
   "roleViewerDescription": "Schreibgeschützt: Projektinformationen, Meilensteine, für den Kunden sichtbare Aufgaben und Dateien. Es ist nicht möglich, Änderungswünsche zu kommentieren, hochzuladen, zu genehmigen oder einzureichen.",
   "rowsPerPage": "Zeilen pro Seite:",
@@ -84,6 +84,8 @@
     "sharedTask": "„{{name}}“ ist jetzt für den Client sichtbar.",
     "withdrawn": "„{{name}}“ ist jetzt nur intern. Der Clientzugriff wird sofort entfernt."
   },
+  "sharedLinkDescription": "Der Link konnte nicht automatisch kopiert werden. Kopieren Sie ihn und senden Sie ihn nur an {{email}}. Er funktioniert einmal, innerhalb von 24 Stunden, und meldet die Person an.",
+  "sharedLinkFirstSignInDescription": "Der Link konnte nicht automatisch kopiert werden. Kopieren Sie ihn und senden Sie ihn nur an {{email}}. Er funktioniert einmal, innerhalb von 24 Stunden. Diese Person hat sich noch nicht angemeldet, daher ist zuerst ein E-Mail-Code nötig.",
   "signInLinkDescription": "Wenn Sie diesen Link öffnen, wird ein 6-stelliger Code per E-Mail an {{email}} gesendet, und wenn Sie ihn eingeben, werden sie angemeldet. Es gibt kein Passwort. Der Link funktioniert 7 Tage lang und ersetzt alle früheren Links.",
   "signInLinkTitle": "Anmeldelink",
   "toolbarFilter": "Filter",

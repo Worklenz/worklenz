@@ -39,7 +39,11 @@
     "sent": "Resposta enviada.",
     "sentNotified": "Resposta enviada. {{names}} notificado.",
     "tooLong": "Uma mensagem pode ter no máximo {{max}} caracteres.",
-    "underline": "Sublinhado"
+    "underline": "Sublinhado",
+    "audienceClientGeneralMany": "Todos com acesso ao portal neste cliente podem ler isto.",
+    "audienceMentionedGeneral": "Todos com acesso ao portal neste cliente podem ler isto. Apenas {{names}} serão notificados.",
+    "audienceNoneGeneral": "Visível para sua equipe. Nenhum usuário ativo do portal neste cliente.",
+    "generalNoAttachments": "Arquivos só podem ser anexados em discussões de projeto."
   },
   "list": {
     "all": "Todos",
@@ -59,7 +63,8 @@
       "change_request": "Solicitação de alteração",
       "file": "Arquivo",
       "project": "Projeto",
-      "task": "Tarefa"
+      "task": "Tarefa",
+      "client": "Conversa geral"
     },
     "typeFilter": "Filtrar por tipo",
     "unread": "Não lidas",
@@ -86,7 +91,21 @@
     "startedNotified": "Discussão iniciada. {{names}} notificado(s).",
     "task": "Tarefa: {{label}}",
     "thisProject": "Este projeto",
-    "title": "Nova discussão visível para o cliente"
+    "title": "Nova discussão visível para o cliente",
+    "generalAudience": "Todos com acesso ao portal neste cliente podem ler isto.",
+    "generalAudienceNames": "Todos com acesso ao portal neste cliente podem ler isto ({{names}}).",
+    "generalConversation": "Conversa geral",
+    "generalNoAttachments": "Arquivos só podem ser anexados em discussões de projeto.",
+    "noClientUsersGeneral": "Nenhum usuário ativo do portal neste cliente.",
+    "noTargets": "Você não tem clientes ou projetos do portal com os quais iniciar uma discussão.",
+    "noTargetsShort": "Nenhum cliente ou projeto correspondente.",
+    "notifyHintGeneral": "Todos com acesso ao portal neste cliente podem ler isto. Apenas as pessoas escolhidas aqui são notificadas.",
+    "notifyPlaceholderGeneral": "Todos com acesso ao portal",
+    "startedGeneral": "Discussão iniciada. Todos com acesso ao portal neste cliente foram notificados.",
+    "targetPlaceholder": "Escolha conversa geral ou um projeto…",
+    "recipientsLoadFailed": "Não foi possível carregar as pessoas que podem ser notificadas. Tente novamente antes de enviar, para que apenas as pessoas escolhidas sejam notificadas.",
+    "targetsLoadFailed": "Não foi possível carregar os clientes e projetos disponíveis.",
+    "where": "Projeto"
   },
   "page": {
     "description": "Conversas de clientes anexadas ao projeto, tarefa, arquivo ou aprovação de que se trata. Os comentários internos ficam ao lado deles e nunca são enviados ao portal.",
@@ -102,11 +121,12 @@
     "copyRef": "Copiar ID da discussão",
     "downloadAttachment": "Transferir {{name}}",
     "downloadFailed": "Não foi possível criar a ligação de transferência.",
+    "clientChangedTag": "Oculto do cliente: o projeto não é mais dele",
     "hiddenTag": "Oculto do cliente: o item vinculado é somente interno",
     "internalTag": "Interno",
     "loadFailed": "Não foi possível carregar esta discussão",
     "messagesLabel": "Messages",
-    "notFound": "Discussão não encontrada",
+    "notFound": "Discussão indisponível",
     "onlyTeamSees": "apenas sua equipe vê isso",
     "pick": "Selecione uma discussão ou inicie uma nova.",
     "addReaction": "Adicionar reação",
@@ -114,7 +134,9 @@
     "reactedTooltip": "Clique para remover a sua reação",
     "notReactedTooltip": "Clique para reagir com {{emoji}}",
     "reactFailed": "Não foi possível atualizar a reação.",
-    "team": "Equipe"
+    "team": "Equipe",
+    "generalLabel": "Conversa geral",
+    "notFoundDescription": "Esta discussão não existe ou você não tem mais acesso a ela."
   },
   "retry": "Tentar novamente",
   "rowsPerPage": "Linhas por página:"

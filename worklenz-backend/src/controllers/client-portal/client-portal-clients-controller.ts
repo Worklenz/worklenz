@@ -14,7 +14,9 @@ import {
   deactivateOrganization,
   reactivateOrganization,
 } from "../../services/client-portal-v2/organization-lifecycle.service";
+import { describeSecurityRejection, reserveInvitationEmail } from "../../services/security-policy.service";
 import FileConstants from "../../shared/file-constants";
+import { buildClientInvitationEmail } from "../../shared/email-text";
 import { IEmailTemplateType } from "../../interfaces/email-template-type";
 import crypto from "crypto";
 
@@ -624,10 +626,11 @@ export default class ClientPortalClientsController extends ClientPortalControlle
       const newClient = result.rows[0];
 
       // Send invitation email if email is provided
+      let invitationSent = false;
       if (newClient.email) {
         try {
           const userId = (req.user as any)?.id;
-          await ClientPortalClientsController.sendClientInvitationEmail(
+          invitationSent = await ClientPortalClientsController.sendClientInvitationEmail(
             newClient,
             teamId,
             userId
@@ -661,7 +664,7 @@ export default class ClientPortalClientsController extends ClientPortalControlle
             assigned_projects_count: 0,
             team_members: [],
             existing: false,
-            invitationSent: !!newClient.email
+            invitationSent
           },
           "Client created successfully"
         )
@@ -678,8 +681,10 @@ export default class ClientPortalClientsController extends ClientPortalControlle
     client: any,
     teamId: string,
     invitedBy: string
-  ) {
+  ): Promise<boolean> {
     try {
+      await reserveInvitationEmail(teamId);
+
       // Get team information
       const teamQuery = `SELECT name FROM teams WHERE id = $1`;
       const teamResult = await db.query(teamQuery, [teamId]);
@@ -713,20 +718,22 @@ export default class ClientPortalClientsController extends ClientPortalControlle
       const portalLink = `${getClientPortalBaseUrl()}/invite?token=${inviteToken}`;
 
       // Replace template variables
-      const emailContent = template
-        .replace(/\[VAR_CLIENT_NAME\]/g, client.name || "Client")
-        .replace(/\[VAR_CLIENT_EMAIL\]/g, client.email || "")
-        .replace(/\[VAR_COMPANY_NAME\]/g, client.company_name || "N/A")
-        .replace(/\[VAR_CLIENT_PHONE\]/g, client.phone || "N/A")
-        .replace(/\[VAR_TEAM_NAME\]/g, teamName)
-        .replace(/\[VAR_PORTAL_LINK\]/g, portalLink);
+      const invitationEmail = buildClientInvitationEmail(template, {
+        clientName: client.name,
+        clientEmail: client.email,
+        companyName: client.company_name,
+        clientPhone: client.phone,
+        teamName,
+        portalLink,
+      });
 
       // Send the email
-      await sendEmail({
+      const messageId = await sendEmail({
         to: [client.email],
-        subject: `Welcome to your Client Portal - ${teamName}`,
-        html: emailContent,
+        subject: invitationEmail.subject,
+        html: invitationEmail.html,
       });
+      return messageId !== null;
     } catch (error) {
       console.error("Error sending client invitation email:", error);
       throw error;
@@ -815,7 +822,7 @@ export default class ClientPortalClientsController extends ClientPortalControlle
       }
 
       // Send invitation email
-      await ClientPortalClientsController.sendClientInvitationEmail(
+      const invitationSent = await ClientPortalClientsController.sendClientInvitationEmail(
         client,
         teamId,
         userId
@@ -827,13 +834,20 @@ export default class ClientPortalClientsController extends ClientPortalControlle
           {
             clientId: client.id,
             email: client.email,
-            invitationSent: true
+            invitationSent
           },
           "Invitation sent successfully"
         )
       );
     } catch (error) {
       console.error("Error sending invitation to existing client:", error);
+      const rejection = await describeSecurityRejection(error, (req.user as any)?.id);
+      if (rejection) {
+        return res
+          .status(rejection.status)
+          .json(new ServerResponse(false, { error_code: rejection.code }, rejection.message));
+      }
+
       return res
         .status(500)
         .json(new ServerResponse(false, null, "Failed to send invitation"));
@@ -1585,18 +1599,19 @@ export default class ClientPortalClientsController extends ClientPortalControlle
 
       // Assign project to client
       const updateResult = await db.query(
-        "UPDATE projects SET client_id = $1, updated_at = NOW() WHERE id = $2 RETURNING id, name, client_id, updated_at",
+        "UPDATE projects SET client_id = $1, updated_at = NOW() WHERE id = $2 AND client_id IS NULL RETURNING id, name, client_id, updated_at",
         [id, project_id]
       );
 
       if (updateResult.rowCount === 0) {
+        // Someone linked the project to a client after the check above. Leave that client alone.
         return res
-          .status(500)
+          .status(409)
           .json(
             new ServerResponse(
               false,
               null,
-              "Failed to assign project to client"
+              "This project was just linked to a client. Reload and try again."
             )
           );
       }
@@ -1669,29 +1684,27 @@ export default class ClientPortalClientsController extends ClientPortalControlle
 
       // Remove project assignment (set client_id to null)
       const updateResult = await db.query(
-        "UPDATE projects SET client_id = NULL, updated_at = NOW() WHERE id = $1 RETURNING id, name, updated_at",
-        [projectId]
+        // A trigger on projects turns the portal off and makes shared items internal; it logs this user as the actor.
+        `WITH actor AS (SELECT set_config('worklenz.actor_user_id', $2, TRUE))
+         UPDATE projects SET client_id = NULL, updated_at = NOW() FROM actor
+          WHERE id = $1 AND client_id = $3 RETURNING id, name, updated_at`,
+        [projectId, (req.user as any)?.id ?? "", id]
       );
 
       if (updateResult.rowCount === 0) {
+        // Someone moved the project to another client after the check above. Leave that client alone.
         return res
-          .status(500)
+          .status(409)
           .json(
             new ServerResponse(
               false,
               null,
-              "Failed to remove project from client"
+              "This project no longer belongs to this client"
             )
           );
       }
 
       const updatedProject = updateResult.rows[0];
-
-      // The project is no longer the company's, so drop every company user's access to it
-      await db.query(
-        "DELETE FROM client_contact_project_access WHERE project_id = $1",
-        [projectId]
-      );
 
       return res.json(
         new ServerResponse(

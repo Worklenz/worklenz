@@ -71,6 +71,7 @@
   "personalMessageLabel": "Mensagem Pessoal",
   "personalMessagePlaceholder": "Adicione uma mensagem pessoal ao seu convite (opcional)",
   "memberNamePlaceholder": "Digite o nome do membro",
+  "memberNameLockedHint": "Somente esta pessoa pode alterar o próprio nome, nas configurações do perfil.",
   "departmentLabel": "Departamento",
   "departmentPlaceholder": "Selecionar departamento",
   "practiceLabel": "Prática",

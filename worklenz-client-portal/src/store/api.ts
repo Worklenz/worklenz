@@ -8,6 +8,8 @@ import {
   PaginatedResponse
 } from '@/types';
 import { getAccessRemovedReason, isAccessRemovedResponse, signalAccessRemoved } from '@/utils/accessRemoved';
+import { isSessionEndedResponse, signalSessionEnded } from '@/utils/sessionEnded';
+import { isStepUpRequiredResponse, signalStepUpRequired } from '@/utils/stepUp';
 
 const rawBaseQuery = fetchBaseQuery({
   baseUrl: import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api/client-portal',
@@ -20,6 +22,9 @@ const rawBaseQuery = fetchBaseQuery({
   },
 });
 
+/** The person signed in now. Unlike the token, it stays the same when the session is refreshed. */
+const signedInUserId = (state: unknown) => (state as { auth?: { user?: { id?: string } | null } }).auth?.user?.id;
+
 // Wrap the base query to handle "your access has been removed" responses.
 // fetchBaseQuery doesn't go through the ApiService axios interceptor, so RTK Query
 // requests that receive these would otherwise be silently swallowed — the already-logged-in
@@ -30,9 +35,21 @@ const baseQuery: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQueryError> =
   api,
   extraOptions
 ) => {
+  const sentToken = localStorage.getItem('clientToken');
+  const sentBy = signedInUserId(api.getState());
   const result = await rawBaseQuery(args, api, extraOptions);
-  if (result.error && isAccessRemovedResponse(result.error.status, result.error.data)) {
-    signalAccessRemoved(getAccessRemovedReason(result.error.data));
+  if (result.error) {
+    // A late refusal of an earlier session must not sign out the one that replaced it.
+    const storedToken = localStorage.getItem('clientToken');
+    const isCurrentSession = storedToken === null || storedToken === sentToken;
+    if (isCurrentSession && isSessionEndedResponse(result.error.status, result.error.data)) {
+      signalSessionEnded();
+    } else if (isStepUpRequiredResponse(result.error.status, result.error.data)) {
+      // Asking the next person for a code would sign them out of their own session.
+      if (!sentBy || signedInUserId(api.getState()) === sentBy) signalStepUpRequired();
+    } else if (isCurrentSession && isAccessRemovedResponse(result.error.status, result.error.data)) {
+      signalAccessRemoved(getAccessRemovedReason(result.error.data));
+    }
   }
   return result;
 };

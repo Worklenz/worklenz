@@ -113,3 +113,26 @@ it('cannot be dismissed while a restore is pending, and can again if it fails', 
   fireEvent.click(close);
   expect(onClose).toHaveBeenCalled();
 });
+
+it('keeps mention names refreshed while history was open', async () => {
+  const api = vi.mocked(projectDocumentsApiService);
+  api.versions.mockResolvedValue({ done: true, body: [entry('new', 'Ana'), entry('old', 'Ben')] } as never);
+  api.version.mockResolvedValue({
+    done: true,
+    body: { ...entry('old', 'Ben'), content: { version: 1, sections: [] }, mentions: EMPTY_MENTIONS },
+  } as never);
+  const { unmount } = render(
+    <DocsVersionHistory
+      document={{ id: 'page', updated_at: 'stamp' } as IProjectDocument}
+      onClose={vi.fn()}
+      onRestored={vi.fn()}
+    />
+  );
+  fireEvent.click(await screen.findByText('Ben'));
+  await screen.findByText('Title old');
+
+  const refreshed = { members: {}, tasks: {} };
+  mentionStore.set(refreshed);
+  unmount();
+  expect(mentionStore.get()).toBe(refreshed);
+});

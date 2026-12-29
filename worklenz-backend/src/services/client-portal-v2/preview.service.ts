@@ -36,6 +36,8 @@ export interface PreviewUserView {
   organization_id: string;
   organization_name: string;
   role: string;
+  can_approve: boolean;
+  sees_billing: boolean;
   status: PreviewUserStatus;
 }
 
@@ -53,7 +55,7 @@ export interface PreviewUsersResult {
 export async function listPreviewUsers(q: Queryable, teamId: string): Promise<PreviewUsersResult> {
   const [usersResult, anyResult] = await Promise.all([
     q.query(
-      `SELECT u.id, u.name, u.email, u.client_id, u.organization_name, u.role, u.status_key
+      `SELECT u.id, u.name, u.email, u.client_id, u.organization_name, u.role, u.can_approve, u.sees_billing, u.status_key
          FROM (${USER_VIEW_SQL}) u
          JOIN clients org ON org.id = u.client_id AND org.status <> 'inactive'
         WHERE u.status_key IN ('active', 'invited')
@@ -79,6 +81,8 @@ export async function listPreviewUsers(q: Queryable, teamId: string): Promise<Pr
       organization_id: row.client_id,
       organization_name: row.organization_name,
       role: row.role,
+      can_approve: row.can_approve === true,
+      sees_billing: row.sees_billing === true,
       status: row.status_key === "invited" ? "invited" : "active",
     })),
     has_client_users: anyResult.rows[0]?.has_client_users === true,
@@ -89,9 +93,9 @@ export async function listPreviewUsers(q: Queryable, teamId: string): Promise<Pr
  * Subject for the staff preview. Active users and invited users who have not accepted yet can be
  * previewed. This does not grant a client session: the client API still resolves an active login only.
  */
-async function subjectFor(q: Queryable, teamId: string, contactId: string): Promise<ClientSubject> {
+export async function loadContactSubject(q: Queryable, teamId: string, contactId: string): Promise<ClientSubject> {
   const result = await q.query(
-    `SELECT u.id, u.name, u.email, u.client_id, u.role, cc.client_user_id, cc.team_id
+    `SELECT u.id, u.name, u.email, u.client_id, u.role, u.can_approve, u.sees_billing, cc.client_user_id, cc.team_id
        FROM (${USER_VIEW_SQL}) u
        JOIN client_contacts cc ON cc.id = u.id
        JOIN clients org ON org.id = u.client_id AND org.status <> 'inactive'
@@ -109,12 +113,14 @@ async function subjectFor(q: Queryable, teamId: string, contactId: string): Prom
     name: row.name,
     email: row.email,
     clientUserId: row.client_user_id ?? null,
+    canApprove: row.can_approve === true,
+    seesBilling: row.sees_billing === true,
   };
 }
 
 /** The whole preview for one user: dashboard, projects, approvals, change requests, discussions and the staff-only hidden panel. */
 export async function getPreview(q: Queryable, teamId: string, contactId: string) {
-  const subject = await subjectFor(q, teamId, contactId);
+  const subject = await loadContactSubject(q, teamId, contactId);
   const settings = await getPortalSettingsV2(q, teamId);
 
   const [dashboard, projects, approvals, changeRequests, hidden, threads, dashboardLayout] = await Promise.all([
@@ -128,7 +134,14 @@ export async function getPreview(q: Queryable, teamId: string, contactId: string
   ]);
 
   return {
-    user: { id: subject.contactId, name: subject.name, email: subject.email, role: subject.role },
+    user: {
+      id: subject.contactId,
+      name: subject.name,
+      email: subject.email,
+      role: subject.role,
+      can_approve: subject.canApprove,
+      sees_billing: subject.seesBilling,
+    },
     role: CLIENT_ROLE_DEFINITIONS.find(definition => definition.role === subject.role) ?? null,
     // "Manage organization users" reads "currently off in Settings" while both Client Admin switches are off.
     manage_users_enabled: settings.admins_can_invite_users || settings.admins_can_remove_users,
@@ -146,7 +159,7 @@ export async function getPreview(q: Queryable, teamId: string, contactId: string
 
 /** One project as the previewed user sees it: summary, shared milestones, tasks and files. */
 export async function getPreviewProject(q: Queryable, teamId: string, contactId: string, projectId: string) {
-  const subject = await subjectFor(q, teamId, contactId);
+  const subject = await loadContactSubject(q, teamId, contactId);
   const [project, milestones, tasks, files] = await Promise.all([
     getClientProject(q, subject, projectId),
     listClientMilestones(q, subject, projectId),

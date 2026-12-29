@@ -1,4 +1,5 @@
 {
+  "nameLockedHint": "Seule cette personne peut modifier son nom",
   "title": "Équipes",
   "subtitle": "équipes",
   "tooltip": "Rafraîchir les équipes",

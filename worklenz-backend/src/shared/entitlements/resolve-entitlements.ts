@@ -75,7 +75,12 @@ export function resolveEntitlements(
   snapshot: ILegacyPlanSnapshot | null | undefined,
   now: Date = new Date(),
 ): IEntitlements {
-  return resolveEntitlementsFromSources(legacySnapshotToPlanSources(snapshot, now));
+  const entitlements = resolveEntitlementsFromSources(legacySnapshotToPlanSources(snapshot, now));
+  // The invite gates skip every member limit for these organizations.
+  const override: unknown = snapshot?.team_member_limit_override;
+  return override === true || override === "true" || override === "t"
+    ? { ...entitlements, seatLimit: UNLIMITED }
+    : entitlements;
 }
 
 export function hasFeature(

@@ -1,15 +1,17 @@
 import React, { useMemo, useState } from 'react';
-import { Alert, AuditOutlined, Badge, Card, EyeOutlined, FolderOutlined, Table, Typography, theme } from '@/shared/antd-imports';
+import { Alert, AuditOutlined, Badge, Card, EyeOutlined, Flex, FolderOutlined, Table, Typography, theme } from '@/shared/antd-imports';
 import type { TableColumnsType } from 'antd';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useGetApprovalsQuery, useGetProjectsV2Query } from '@/store/api-v2';
 import { useClientAccess } from '@/hooks/useClientAccess';
 import { useFormatters } from '@/hooks/useFormatters';
+import { useResponsive } from '@/hooks/useResponsive';
 import {
   DueTag,
   EmptyState,
   ListToolbar,
+  MobileSortSelect,
   PageHeader,
   ProjectName,
   QueryState,
@@ -19,11 +21,12 @@ import {
   clickableRow,
   tableBodyHeight,
   withHeaderMinWidth,
+  sortPair,
   useColumnVisibility,
   useLocalPaging,
   useRoleLabel,
 } from '@/components/v2';
-import type { ColumnField, FilterGroup, RowAction } from '@/components/v2';
+import type { ColumnField, FilterGroup, MobileSortOption, RowAction } from '@/components/v2';
 import type { ClientApprovalV2 } from '@/types/v2';
 import PillToggle from '@/components/PillToggle';
 import { PORTAL_CONTROL_HEIGHT } from '@/config/theme.config';
@@ -55,6 +58,7 @@ const ApprovalsList: React.FC<{ openId?: string }> = ({ openId }) => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { can, me } = useClientAccess();
+  const { isMobile } = useResponsive();
   const roleLabel = useRoleLabel();
   const { dateTime } = useFormatters();
   const query = useGetApprovalsQuery();
@@ -323,9 +327,34 @@ const ApprovalsList: React.FC<{ openId?: string }> = ({ openId }) => {
     paging.resetPage();
   };
 
+  const mobileSortOptions: MobileSortOption[] = [
+    ...sortPair(t, 'ref_no', t('approvals.refNo', { defaultValue: 'ID' })),
+    ...sortPair(t, 'approval', t('approvals.approval', { defaultValue: 'Approval' })),
+    ...sortPair(t, 'revision', t('approvals.revisionColumn', { defaultValue: 'Revision' }), 'num'),
+    ...sortPair(t, 'project', t('approvals.project', { defaultValue: 'Project' })),
+    ...sortPair(t, 'linked', t('approvals.linkedItem', { defaultValue: 'Linked item' })),
+    ...sortPair(t, 'linked_type', t('approvals.linkedType', { defaultValue: 'Item type' })),
+    ...sortPair(t, 'linked_version', t('approvals.linkedVersion', { defaultValue: 'Version' }), 'num'),
+    ...(showDue ? sortPair(t, 'due', t('approvals.due', { defaultValue: 'Due' }), 'date') : []),
+    ...(showDecision
+      ? [
+          ...sortPair(t, 'decided_by', t('approvals.decidedBy', { defaultValue: 'Approved / rejected by' })),
+          ...sortPair(t, 'decided_on', t('approvals.decidedOn', { defaultValue: 'Approved / rejected on' }), 'date'),
+        ]
+      : []),
+    ...sortPair(t, 'requested_on', t('approvals.requestedOn', { defaultValue: 'Request date' }), 'date'),
+    ...sortPair(t, 'requested_by', t('approvals.requestedByColumn', { defaultValue: 'Requested by' })),
+    ...sortPair(t, 'approver', t('approvals.requestedFrom', { defaultValue: 'Requested from' })),
+    ...sortPair(t, 'updated_on', t('approvals.updatedOn', { defaultValue: 'Last updated' }), 'date'),
+    ...sortPair(t, 'status', t('approvals.status', { defaultValue: 'Status' })),
+  ];
+
   const changeTab = (key: ApprovalView) => {
     setTab(key);
     setStatusFilter([]);
+    // Do not keep ordering by a column the new tab does not have.
+    const missing = [...(key === 'completed' ? ['due'] : []), ...(key === 'awaiting' ? ['decided_by', 'decided_on'] : [])];
+    if (sorting.sort && missing.includes(sorting.sort)) sorting.applySorter({});
     paging.resetPage();
   };
 
@@ -342,24 +371,26 @@ const ApprovalsList: React.FC<{ openId?: string }> = ({ openId }) => {
           style={{ marginBottom: 16 }}
           message={t('approvals.roleBanner', {
             role: roleLabel(me.role),
-            defaultValue: 'As a {{role}} you can see approvals but not decide them. Only a Client Admin can approve.',
+            defaultValue: 'As a {{role}} you can see approvals, but you do not have permission to decide them.',
           })}
         />
       )}
       <QueryState {...query} refetch={query.refetch}>
         <ListToolbar
           leading={
-            <PillToggle<ApprovalView>
-              value={tab}
-              onChange={changeTab}
-              ariaLabel={t('approvals.viewFilter', { defaultValue: 'Show approvals' })}
-              style={{ height: PORTAL_CONTROL_HEIGHT }}
-              options={[
-                { value: 'awaiting', label: countLabel(t('approvals.awaitingTab', { defaultValue: 'Awaiting approval' }), awaiting.length, true) },
-                { value: 'completed', label: countLabel(t('approvals.completedTab', { defaultValue: 'Completed' }), completed.length) },
-                { value: 'all', label: countLabel(t('approvals.allTab', { defaultValue: 'All' }), approvals.length) },
-              ]}
-            />
+            <div style={isMobile ? { maxWidth: '100%', overflowX: 'auto' } : undefined}>
+              <PillToggle<ApprovalView>
+                value={tab}
+                onChange={changeTab}
+                ariaLabel={t('approvals.viewFilter', { defaultValue: 'Show approvals' })}
+                style={{ height: PORTAL_CONTROL_HEIGHT }}
+                options={[
+                  { value: 'awaiting', label: countLabel(t('approvals.awaitingTab', { defaultValue: 'Awaiting approval' }), awaiting.length, true) },
+                  { value: 'completed', label: countLabel(t('approvals.completedTab', { defaultValue: 'Completed' }), completed.length) },
+                  { value: 'all', label: countLabel(t('approvals.allTab', { defaultValue: 'All' }), approvals.length) },
+                ]}
+              />
+            </div>
           }
           searchText={searchText}
           onSearch={value => {
@@ -383,6 +414,73 @@ const ApprovalsList: React.FC<{ openId?: string }> = ({ openId }) => {
                   : t('approvals.none', { defaultValue: 'No approvals yet' })
             }
           />
+        ) : isMobile ? (
+          <Flex vertical gap={10}>
+            <MobileSortSelect sorting={sorting} options={mobileSortOptions} onResetPage={paging.resetPage} />
+            {paging.pageRows.length === 0 ? (
+              <EmptyState
+                title={
+                  isFiltered
+                    ? t('approvals.noMatches', { defaultValue: 'No approvals match your search or filters.' })
+                    : t('approvals.none', { defaultValue: 'No approvals yet' })
+                }
+              />
+            ) : (
+              <>
+                {paging.pageRows.map(approval => {
+                  const metaParts = [
+                    columnVisibility.isVisible('ref_no') ? approval.ref_no : '',
+                    columnVisibility.isVisible('project') ? decodeHtmlEntities(approval.project_name) : '',
+                  ].filter(Boolean);
+                  const showStatus = columnVisibility.isVisible('status');
+                  const showDueTag = columnVisibility.isVisible('due') && approval.status === 'awaiting' && Boolean(approval.due_date);
+
+                  return (
+                    <Card
+                      key={approval.id}
+                      size="small"
+                      styles={{ body: { padding: 0 } }}
+                      style={{ borderRadius: token.borderRadiusLG, overflow: 'hidden' }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => navigate(`/approvals/${approval.id}`)}
+                        className="portal-brand-hover"
+                        style={{
+                          width: '100%',
+                          padding: '12px 14px',
+                          border: 'none',
+                          background: 'transparent',
+                          color: token.colorText,
+                          textAlign: 'start',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 6,
+                        }}
+                      >
+                        <Typography.Text strong style={{ fontSize: 14, overflowWrap: 'anywhere' }}>
+                          {decodeHtmlEntities(approval.title)}
+                        </Typography.Text>
+                        {metaParts.length > 0 && (
+                          <Typography.Text type="secondary" style={{ fontSize: 12, overflowWrap: 'anywhere' }}>
+                            {metaParts.join(' · ')}
+                          </Typography.Text>
+                        )}
+                        {(showStatus || showDueTag) && (
+                          <Flex align="center" gap={6} wrap="wrap">
+                            {showStatus && <StatusTag kind="approval" status={approval.status} />}
+                            {showDueTag && approval.due_date && <DueTag date={approval.due_date} />}
+                          </Flex>
+                        )}
+                      </button>
+                    </Card>
+                  );
+                })}
+                <TablePagination page={paging.page} pageSize={paging.size} total={paging.total} onPageChange={paging.onPageChange} />
+              </>
+            )}
+          </Flex>
         ) : (
           <Card styles={{ body: { padding: 0 } }}>
             <Table<ClientApprovalV2>

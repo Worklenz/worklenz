@@ -5,12 +5,13 @@ import { Spin } from '@/shared/antd-imports';
 // Layout Components
 import ClientLayout from '@/components/layout/ClientLayout';
 import ProtectedRoute from '@/components/ProtectedRoute';
-import PublicRoute from '@/components/PublicRoute';
 import InviteRoute from '@/components/InviteRoute';
+import StepUpDialog from '@/components/StepUpDialog';
 import { InvoicesGate } from '@/components/v2/InvoicesGate';
 
 // Page Components
 const SignInPage = lazy(() => import('@/pages/SignInPage'));
+const GoLinkPage = lazy(() => import('@/pages/GoLinkPage'));
 const AccessRemovedPage = lazy(() => import('@/pages/AccessRemovedPage'));
 const DashboardPage = lazy(() => import('@/pages/v2/DashboardPage'));
 const ProjectsPage = lazy(() => import('@/pages/v2/ProjectsPage'));
@@ -27,17 +28,14 @@ const MovedPage = lazy(() => import('@/pages/MovedPage'));
 
 export const AppRoutes: React.FC = () => (
   <Suspense fallback={<Spin fullscreen />}>
+    <StepUpDialog />
     <Routes>
     {/* Public Routes: sign-in is a one-time code sent to the address, from the page or from an emailed link */}
-    <Route
-      path="/auth/login"
-      element={
-        <PublicRoute restricted>
-          <SignInPage />
-        </PublicRoute>
-      }
-    />
+    {/* The page itself sends signed-in people on: a guard here would leave before the saved team is active. */}
+    <Route path="/auth/login" element={<SignInPage />} />
     <Route path="/login" element={<Navigate to="/auth/login" replace />} />
+    {/* Shared link: works both signed in and signed out; token stays in the URL fragment. */}
+    <Route path="/go" element={<GoLinkPage />} />
     {/* The emailed invitation link: accepted directly when already signed in, the code sign-in otherwise. */}
     <Route path="/invite" element={<InviteRoute />} />
     {/* Shown after the server says this person's access was removed. */}

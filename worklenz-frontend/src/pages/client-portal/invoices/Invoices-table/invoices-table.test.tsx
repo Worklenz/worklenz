@@ -32,7 +32,8 @@ vi.mock('react-i18next', () => ({
 
 vi.mock('../../../../utils/dateUtils', () => ({ formatDate: () => 'Sep 20, 2026' }));
 
-vi.mock('../../../../api/client-portal/client-portal-api', () => ({
+vi.mock('../../../../api/client-portal/client-portal-api', async importOriginal => ({
+  ...(await importOriginal<typeof import('../../../../api/client-portal/client-portal-api')>()),
   useGetInvoicesQuery: (args: Record<string, unknown>) => {
     mocks.queryArgs.push(args);
     return { ...mocks.query, refetch: mocks.refetch };
@@ -123,18 +124,19 @@ describe('InvoicesTable', () => {
     expect(screen.getByText('Showing 1-10 of 42 invoices')).toBeInTheDocument();
   });
 
-  it('changes page size through the pagination bar and resets to the first page', () => {
+  it('changes page size through the pagination bar and resets to the first page', async () => {
     setInvoices([invoice()], { total: 42 });
     renderTable();
 
-    fireEvent.change(screen.getByLabelText('Rows per page:'), { target: { value: '20' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Rows per page: 10' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: '20' }));
 
     expect(lastQueryArgs()).toMatchObject({ page: 1, limit: 20 });
   });
 
   it('shows stat cards from the organization totals, not just the visible rows', () => {
     setInvoices([invoice()], {
-      totals: { totalInvoiced: 9300, totalPaid: 4000, totalOutstanding: 5300 },
+      totalsByCurrency: [{ currency: 'USD', totalInvoiced: 9300, totalPaid: 4000, totalOutstanding: 5300 }],
     });
     renderTable();
 
@@ -142,6 +144,22 @@ describe('InvoicesTable', () => {
     expect(screen.getByText('$9,300.00')).toBeInTheDocument();
     expect(screen.getByText('$4,000.00')).toBeInTheDocument();
     expect(screen.getByText('$5,300.00')).toBeInTheDocument();
+  });
+
+  it('shows each currency on its own line and never adds them together', () => {
+    setInvoices([invoice()], {
+      totalsByCurrency: [
+        { currency: 'USD', totalInvoiced: 1000, totalPaid: 0, totalOutstanding: 1000 },
+        { currency: 'LKR', totalInvoiced: 500, totalPaid: 0, totalOutstanding: 500 },
+      ],
+    });
+    renderTable();
+
+    const invoiced = screen.getByText('Total invoiced').nextSibling;
+    expect(invoiced).toHaveTextContent('$1,000.00 USD');
+    expect(invoiced).toHaveTextContent('Rs500.00 LKR');
+    expect(invoiced).not.toHaveTextContent('1,500');
+    expect(screen.getByText('Total paid').nextSibling).toHaveTextContent('$0.00');
   });
 
   it('falls back to summing the visible rows when the API sends no totals', () => {

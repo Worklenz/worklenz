@@ -8,6 +8,13 @@ import {
   type ISlackChannel,
 } from '@/api/slack/slack.api.service';
 import { useAuthService } from '@/hooks/useAuth';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import {
+  evt_integration_connect_success,
+  evt_integration_disconnect,
+  evt_slack_channel_add,
+  evt_slack_channel_remove,
+} from '@/shared/worklenz-analytics-events';
 import { canUseFeature } from '@/utils/subscription-utils';
 
 import {
@@ -56,6 +63,7 @@ interface SlackIntegrationProps {
 
 export function SlackIntegration({ onStatusChange }: SlackIntegrationProps = {}) {
   const { t } = useTranslation('settings/slack-integration');
+  const { trackMixpanelEvent } = useMixpanelTracking();
   const [messageApi, contextHolder] = message.useMessage();
   const authService = useAuthService();
   const currentSession = useMemo(() => authService.getCurrentSession(), [authService]);
@@ -96,6 +104,7 @@ export function SlackIntegration({ onStatusChange }: SlackIntegrationProps = {})
           window.close();
           return; // Exit early to prevent API calls
         } else {
+          trackMixpanelEvent(evt_integration_connect_success, { integration: 'slack' });
           // Show success message in non-popup mode
           messageApi.success(
             t('connection.success', { defaultValue: 'Slack workspace connected successfully!' })
@@ -219,7 +228,10 @@ export function SlackIntegration({ onStatusChange }: SlackIntegrationProps = {})
       okButtonProps: { danger: true },
       onOk: async () => {
         try {
-          await slackApiService.disconnect();
+          const response = await slackApiService.disconnect();
+          if (response?.done) {
+            trackMixpanelEvent(evt_integration_disconnect, { integration: 'slack' });
+          }
           // Drop any status check started before the disconnect.
           statusRequestRef.current += 1;
           setHasStatusError(false);
@@ -232,12 +244,16 @@ export function SlackIntegration({ onStatusChange }: SlackIntegrationProps = {})
         }
       },
     });
-  }, [messageApi, t]);
+  }, [messageApi, t, trackMixpanelEvent]);
 
   const handleAddChannel = useCallback(
     async (values: ChannelFormValues) => {
       try {
         await slackApiService.createChannelConfig({ ...values, autoJoin: false });
+        trackMixpanelEvent(evt_slack_channel_add, {
+          project_id: values.projectId,
+          notification_count: values.notificationTypes?.length ?? 0,
+        });
         setAddModalVisible(false);
         form.resetFields();
         await loadChannelConfigurations();
@@ -245,7 +261,7 @@ export function SlackIntegration({ onStatusChange }: SlackIntegrationProps = {})
         logger.error('Failed to add channel configuration', error);
       }
     },
-    [form, loadChannelConfigurations]
+    [form, loadChannelConfigurations, trackMixpanelEvent]
   );
 
   const handleOpenEditModal = useCallback(
@@ -311,7 +327,10 @@ export function SlackIntegration({ onStatusChange }: SlackIntegrationProps = {})
         okButtonProps: { danger: true },
         onOk: async () => {
           try {
-            await slackApiService.deleteChannelConfig(channelId);
+            const response = await slackApiService.deleteChannelConfig(channelId);
+            if (response?.done) {
+              trackMixpanelEvent(evt_slack_channel_remove);
+            }
             await loadChannelConfigurations();
           } catch (error) {
             logger.error('Failed to delete channel configuration', error);
@@ -319,7 +338,7 @@ export function SlackIntegration({ onStatusChange }: SlackIntegrationProps = {})
         },
       });
     },
-    [loadChannelConfigurations]
+    [loadChannelConfigurations, trackMixpanelEvent]
   );
 
   const handleFormSubmit = useCallback(

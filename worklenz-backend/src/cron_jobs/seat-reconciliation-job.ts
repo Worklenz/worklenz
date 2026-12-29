@@ -2,7 +2,7 @@ import { CronJob } from "cron";
 import { PoolClient } from "pg";
 
 import db from "../config/db";
-import { applyPlanDowngrade, IDowngradeResult } from "../services/plan-downgrade-service";
+import { applyPlanDowngrade, IDowngradeResult, settleSeatReevaluation } from "../services/plan-downgrade-service";
 import { emitOrgEntitlementsUpdated } from "../shared/entitlements/entitlements-events";
 import { log_error } from "../shared/utils";
 import { getActiveTeamMemberCount } from "../shared/paddle-utils";
@@ -41,6 +41,16 @@ async function reconcileDowngrade(ownerId: string): Promise<IDowngradeResult | n
  * a pending downgrade are rechecked often to restore access soon after they are back within limits.
  */
 export async function reconcilePendingDowngrades(): Promise<void> {
+  try {
+    // Retry evaluations that did not finish after an invitation was consumed.
+    const requested = await db.query("SELECT owner_id FROM seat_reevaluation_requests");
+    for (const { owner_id: ownerId } of requested.rows) {
+      await settleSeatReevaluation(ownerId, "seat_reconciliation");
+    }
+  } catch (error) {
+    log_error(error);
+  }
+
   try {
     const pending = await db.query(
       "SELECT user_id FROM organizations WHERE downgrade_reason IS NOT NULL"

@@ -29,6 +29,7 @@ import type { Approval, ApprovalLinkType } from '@/types/client-portal/v2';
 import { ProjectTab, portalPaths } from '../portal-paths';
 import { useModalRouteClose } from '../useModalRouteClose';
 import { PortalLoader } from '@/components/client-portal/v2';
+import { NudgeBar } from '../share/NudgeBar';
 import { RichTextField } from '../shared/rich-text/RichTextField';
 import { RichTextView } from '../shared/rich-text/RichTextView';
 
@@ -45,12 +46,21 @@ const LINK_PROJECT_TAB: Record<Exclude<ApprovalLinkType, 'freeform'>, ProjectTab
   milestone: 'milestones',
 };
 
+interface ApprovalDetailModalProps {
+  /** Shows this approval in place (the inbox) instead of as a modal opened by its route. */
+  embeddedId?: string;
+  /** Suppresses the built-in nudge bar when the host (InboxDetail) renders one above it. */
+  hideNudge?: boolean;
+}
+
 /** One approval: the item and version it covers, the client's decision, the history, and the next action. */
-export const ApprovalDetailModal = () => {
+export const ApprovalDetailModal = ({ embeddedId, hideNudge = false }: ApprovalDetailModalProps) => {
   const { t, i18n } = useTranslation('client-portal-v2-approvals');
   const { token } = theme.useToken();
   const navigate = useNavigate();
-  const { approvalId = '' } = useParams<{ approvalId: string }>();
+  const params = useParams<{ approvalId: string }>();
+  const approvalId = embeddedId ?? params.approvalId ?? '';
+  const isEmbedded = embeddedId !== undefined;
   const close = useModalRouteClose(portalPaths.approvals);
 
   const query = useGetApprovalQuery(approvalId, { skip: !approvalId });
@@ -130,13 +140,27 @@ export const ApprovalDetailModal = () => {
 
     return (
       <Row gutter={[20, 16]}>
-        <Col xs={24} md={15}>
+        <Col xs={24} md={isEmbedded ? 24 : 15} xxl={15}>
           <Typography.Title level={5} style={{ margin: '0 0 2px' }}>
             {decodeHtmlEntities(item.title)}
           </Typography.Title>
           <Typography.Text type="secondary" style={{ display: 'block', fontSize: 12, marginBottom: 14 }}>
             {decodeHtmlEntities(item.organization_name)} · {decodeHtmlEntities(item.project_name)}
           </Typography.Text>
+
+          {!hideNudge && item.status === 'awaiting' && (
+            <div style={{ marginBottom: 12 }}>
+              <NudgeBar
+                key={`${item.organization_id}:approval:${item.id}`}
+                clientId={item.organization_id}
+                targetType="approval"
+                targetId={item.id}
+                itemLabel={decodeHtmlEntities(item.title)}
+                clientName={decodeHtmlEntities(item.organization_name)}
+                lastNudge={item.last_nudge}
+              />
+            </div>
+          )}
 
           <Card size="small" style={{ marginBottom: 12 }} title={t('detail.linkedItem', { defaultValue: 'Linked item' })}>
             <Flex justify="space-between" align="center" gap={10} wrap="wrap">
@@ -225,7 +249,7 @@ export const ApprovalDetailModal = () => {
           )}
         </Col>
 
-        <Col xs={24} md={9}>
+        <Col xs={24} md={isEmbedded ? 24 : 9} xxl={9}>
           <Descriptions size="small" column={1} bordered style={{ marginBottom: 14 }}>
             <Descriptions.Item label={t('detail.approver', { defaultValue: 'Approver' })}>{item.approver_name}</Descriptions.Item>
             <Descriptions.Item label={t('detail.due', { defaultValue: 'Due' })}>
@@ -238,6 +262,11 @@ export const ApprovalDetailModal = () => {
                 t('detail.noDueDate', { defaultValue: 'No due date' })
               )}
             </Descriptions.Item>
+            {item.requires_email_code && (
+              <Descriptions.Item label={t('detail.emailCode', { defaultValue: 'Email code' })}>
+                {t('detail.emailCodeRequired', { defaultValue: 'Required to decide' })}
+              </Descriptions.Item>
+            )}
             <Descriptions.Item label={t('detail.createdBy', { defaultValue: 'Created by' })}>{item.created_by}</Descriptions.Item>
             <Descriptions.Item label={t('detail.visibleToClient', { defaultValue: 'Visible to client' })}>
               {item.visible_to_client
@@ -276,7 +305,7 @@ export const ApprovalDetailModal = () => {
 
   const renderFooter = (item: Approval) => (
     <Flex gap={8} justify="flex-end" wrap="wrap">
-      <Button onClick={close}>{t('detail.close', { defaultValue: 'Close' })}</Button>
+      {!isEmbedded && <Button onClick={close}>{t('detail.close', { defaultValue: 'Close' })}</Button>}
       {item.discussion && (
         <Button onClick={() => navigate(portalPaths.discussion(item.discussion!.thread_id))}>
           {t('detail.openDiscussion', { count: item.discussion.message_count, defaultValue: 'Open discussion ({{count}})' })}
@@ -303,44 +332,58 @@ export const ApprovalDetailModal = () => {
     </Flex>
   );
 
+  const title = approval ? (
+    <Flex align="center" gap={10} wrap="wrap">
+      {approval.ref_no}
+      <ApprovalStatusTag status={approval.status} />
+      <StatusTag tone="gray">
+        {t('detail.revision', { revision: approval.revision, defaultValue: 'Revision {{revision}}' })}
+      </StatusTag>
+    </Flex>
+  ) : (
+    t('detail.loadingTitle', { defaultValue: 'Approval' })
+  );
+
+  const content = query.isLoading ? (
+    <PortalLoader />
+  ) : query.isError || !approval ? (
+    <Result
+      status={(query.error as { status?: number } | undefined)?.status === 404 ? '404' : 'error'}
+      title={t('detail.loadFailed', { defaultValue: 'Could not load this approval' })}
+      extra={
+        <Button type="primary" onClick={() => query.refetch()}>
+          {t('retry', { defaultValue: 'Retry' })}
+        </Button>
+      }
+    />
+  ) : (
+    renderBody(approval)
+  );
+
   return (
     <>
-      <Modal
-        open
-        onCancel={close}
-        width={800}
-        destroyOnHidden
-        footer={approval ? renderFooter(approval) : null}
-        title={
-          approval ? (
-            <Flex align="center" gap={10} wrap="wrap">
-              {approval.ref_no}
-              <ApprovalStatusTag status={approval.status} />
-              <StatusTag tone="gray">
-                {t('detail.revision', { revision: approval.revision, defaultValue: 'Revision {{revision}}' })}
-              </StatusTag>
-            </Flex>
-          ) : (
-            t('detail.loadingTitle', { defaultValue: 'Approval' })
-          )
-        }
-      >
-        {query.isLoading ? (
-          <PortalLoader />
-        ) : query.isError || !approval ? (
-          <Result
-            status={(query.error as { status?: number } | undefined)?.status === 404 ? '404' : 'error'}
-            title={t('detail.loadFailed', { defaultValue: 'Could not load this approval' })}
-            extra={
-              <Button type="primary" onClick={() => query.refetch()}>
-                {t('retry', { defaultValue: 'Retry' })}
-              </Button>
-            }
-          />
-        ) : (
-          renderBody(approval)
-        )}
-      </Modal>
+      {isEmbedded ? (
+        <div style={{ padding: 20 }}>
+          <div style={{ fontWeight: 600, fontSize: 16, marginBottom: 16 }}>{title}</div>
+          {content}
+          {approval && (
+            <div style={{ marginTop: 16, paddingTop: 16, borderTop: `1px solid ${token.colorBorderSecondary}` }}>
+              {renderFooter(approval)}
+            </div>
+          )}
+        </div>
+      ) : (
+        <Modal
+          open
+          onCancel={close}
+          width={800}
+          destroyOnHidden
+          footer={approval ? renderFooter(approval) : null}
+          title={title}
+        >
+          {content}
+        </Modal>
+      )}
 
       {approval && (
         <>

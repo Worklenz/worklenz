@@ -9,6 +9,12 @@ import {
   useRestorePortalOrganizationMutation,
 } from '@/api/client-portal/portal-access-api';
 import { getPortalErrorCode, getPortalErrorMessage } from '@/api/client-portal/portal-api-utils';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import {
+  evt_client_portal_client_deactivated,
+  evt_client_portal_client_restored,
+} from '@/shared/worklenz-analytics-events';
+import { MixpanelEvents } from '@/types/mixpanel-events.types';
 import { ConfirmEffectModal } from './ConfirmEffectModal';
 import { formatPortalDate } from './format';
 
@@ -53,6 +59,7 @@ const STALE_PREVIEW_CODES = ['OPEN_INVOICES', 'PENDING_APPROVALS', 'OPEN_CHANGE_
  */
 export const useClientOrganizationActions = (options: ClientOrganizationActionOptions = {}) => {
   const { t, i18n } = useTranslation('client-portal-v2-clients');
+  const { trackMixpanelEvent } = useMixpanelTracking();
 
   const [pending, setPending] = useState<PendingAction | null>(null);
   const [acknowledgedApprovals, setAcknowledgedApprovals] = useState(false);
@@ -84,6 +91,7 @@ export const useClientOrganizationActions = (options: ClientOrganizationActionOp
     try {
       if (kind === 'deactivate') {
         await deactivate(organization.id).unwrap();
+        trackMixpanelEvent(evt_client_portal_client_deactivated, { client_id: organization.id });
         message.success(
           t('orgActions.deactivate.success', {
             name: organization.name,
@@ -122,6 +130,9 @@ export const useClientOrganizationActions = (options: ClientOrganizationActionOp
         confirmPendingApprovals: acknowledgedApprovals,
         confirmOpenChangeRequests: acknowledgedChangeRequests,
       }).unwrap();
+      trackMixpanelEvent(MixpanelEvents.CLIENT_PORTAL_CLIENT_DELETED, {
+        client_id: organization.id,
+      });
       message.success(
         t('orgActions.delete.success', {
           name: organization.name,
@@ -151,6 +162,7 @@ export const useClientOrganizationActions = (options: ClientOrganizationActionOp
     if (nameConflict !== null && !typedName) return;
     try {
       await restore({ organizationId: organization.id, newName: nameConflict !== null ? typedName : undefined }).unwrap();
+      trackMixpanelEvent(evt_client_portal_client_restored, { client_id: organization.id });
       message.success(
         t('orgActions.restore.success', {
           name: nameConflict !== null ? typedName : organization.name,

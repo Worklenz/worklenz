@@ -28,9 +28,15 @@ const ALLOWED_SOURCE_VALUES = new Set([
   'Free',
   'Enterprise',
   'AppSumo Special',
+  // Release-stage badge, shown as-is in every language.
+  'BETA',
   // Fictional company names used as sample data in the upgrade preview mockups.
   'Nimbus Retail',
   'Beacon Logistics',
+  // Sample workspace and sender in the client portal message preview.
+  'Acme Studio',
+  'Alex',
+  'WhatsApp',
   'Slack',
   'Microsoft Teams',
   'Teams',
@@ -201,6 +207,8 @@ const ENGLISH_MARKERS = /\b(projected|revenue|profit|forecast|this month|next mo
 const LANGUAGE_SOURCE_VALUES = {
   fr: new Set([
     'Urgent',
+    'Clients',
+    'Standard',
     'Description',
     'Discussions',
     'Conversation',

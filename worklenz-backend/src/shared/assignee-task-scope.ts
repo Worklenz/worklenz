@@ -459,13 +459,15 @@ export const canUserViewTask = async (
  */
 export const getUsersWhoCanViewTask = async (
   userIds: string[],
-  taskId: string | null | undefined
+  taskId: string | null | undefined,
+  /** Pass the open transaction, if any, so this does not wait for a second connection. */
+  client: { query: (sql: string, params?: any[]) => Promise<{ rows: any[] }> } = db
 ): Promise<Set<string>> => {
   const viewable = new Set<string>();
   if (!taskId || !userIds.length) return viewable;
 
   try {
-    const result = await db.query(
+    const result = await client.query(
       `
       SELECT
         tm.user_id,

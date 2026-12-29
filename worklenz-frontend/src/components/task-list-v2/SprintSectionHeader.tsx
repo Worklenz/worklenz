@@ -41,6 +41,7 @@ interface SprintSectionHeaderProps {
   /** When false, hides View on Board / Complete / Start / edit actions (Sprints tab). */
   showLifecycleActions?: boolean;
   extraControls?: React.ReactNode;
+  trackEvent?: (event: string, properties?: Record<string, unknown>) => void;
 }
 
 /**
@@ -56,11 +57,12 @@ export const SprintSectionHeader = ({
   canManage,
   showLifecycleActions = true,
   extraControls,
+  trackEvent,
 }: SprintSectionHeaderProps) => {
   const { t } = useTranslation('task-management');
   const { token } = theme.useToken();
   const { goToProjectTab } = useProjectTabNavigation();
-  const sprintActions = useSprintActions(projectId);
+  const sprintActions = useSprintActions(projectId, trackEvent);
   const allTasks = useAppSelector(selectAllTasksArray);
   const statusList = useAppSelector(state => state.taskStatusReducer.status);
 
@@ -476,6 +478,7 @@ export const SprintSectionHeader = ({
           issueCount={taskIds.length}
           unassignedCount={sprintStats.unassigned}
           onClose={() => setSprintFormMode(null)}
+          trackEvent={trackEvent}
         />
       )}
     </div>

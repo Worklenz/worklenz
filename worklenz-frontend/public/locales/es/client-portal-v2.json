@@ -64,7 +64,7 @@
   "roleAdminDescription": "Ve proyectos asignados, comentarios, carga archivos permitidos, envía solicitudes de cambio, aprueba elementos y puede administrar usuarios de clientes si está habilitado.",
   "roleGroupLabel": "Rol del cliente",
   "roleMember": "Miembro cliente",
-  "roleMemberDescription": "Visualiza proyectos asignados, comenta, carga archivos permitidos y envía solicitudes de cambio. No se pueden aprobar ni administrar usuarios.",
+  "roleMemberDescription": "Ve proyectos asignados, comenta, sube archivos permitidos y envía solicitudes de cambio. Puede aprobar si está habilitado.",
   "roleViewer": "Visor de clientes",
   "roleViewerDescription": "Solo lectura: información del proyecto, hitos, tareas y archivos visibles para el cliente. No se pueden comentar, cargar, aprobar ni enviar solicitudes de cambio.",
   "rowsPerPage": "Filas por página:",
@@ -84,6 +84,8 @@
     "sharedTask": "“{{name}}” ahora es visible para el cliente.",
     "withdrawn": "“{{name}}” ahora es solo interno. El acceso del cliente se elimina inmediatamente."
   },
+  "sharedLinkDescription": "El enlace no se pudo copiar automáticamente. Cópielo y envíelo solo a {{email}}. Funciona una sola vez, en un plazo de 24 horas, e inicia su sesión.",
+  "sharedLinkFirstSignInDescription": "El enlace no se pudo copiar automáticamente. Cópielo y envíelo solo a {{email}}. Funciona una sola vez, en un plazo de 24 horas. Esta persona aún no ha iniciado sesión, así que necesitará un código por correo la primera vez.",
   "signInLinkDescription": "Al abrir este enlace, se envía por correo electrónico un código de 6 dígitos a {{email}} y, al ingresarlo, inician sesión. No hay contraseña. El enlace funciona durante 7 días y reemplaza cualquier enlace anterior.",
   "signInLinkTitle": "Enlace de inicio de sesión",
   "toolbarFilter": "Filter",

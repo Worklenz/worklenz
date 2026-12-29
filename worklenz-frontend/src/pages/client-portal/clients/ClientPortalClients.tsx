@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { Outlet, useNavigate, useSearchParams } from 'react-router-dom';
-import { PlusOutlined } from '@ant-design/icons';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { ArrowLeftOutlined, PlusOutlined } from '@ant-design/icons';
 import { Badge, Button, Col, Flex, Row, Typography, theme } from '@/shared/antd-imports';
 import PillToggle from '@/pages/home/PillToggle';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
@@ -21,7 +21,7 @@ import {
 } from '@/types/mixpanel-events.types';
 import { OrganizationsPanel } from './OrganizationsPanel';
 import { ClientUsersPanel } from './users/ClientUsersPanel';
-import { clientWorkspacePath } from './workspace/workspace-helpers';
+import { CLIENTS_PATH, clientWorkspacePath } from './workspace/workspace-helpers';
 
 /** Matches the Input, Select and Button heights set in config/theme.config.ts. */
 const CONTROL_HEIGHT = 36;
@@ -30,6 +30,7 @@ type ClientsView = 'organizations' | 'users';
 
 const ClientPortalClients = () => {
   const { t } = useTranslation('client-portal-v2-clients');
+  const { t: tBoard } = useTranslation('client-portal-v2-board');
   const { token } = theme.useToken();
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
@@ -129,8 +130,12 @@ const ClientPortalClients = () => {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, maxWidth: '100%' }}>
       <div style={{ marginBottom: 16, flexShrink: 0 }}>
+        <Link to={CLIENTS_PATH} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
+          <ArrowLeftOutlined aria-hidden />
+          {tBoard('backToClients', { defaultValue: 'Back to clients' })}
+        </Link>
         <Typography.Title level={4} style={{ margin: 0, fontSize: 22 }}>
-          {t('page.title', { defaultValue: 'Clients' })}
+          {tBoard('links.manage', { defaultValue: 'Manage clients and users' })}
         </Typography.Title>
         <Typography.Text type="secondary">
           {t('page.description', {
@@ -189,10 +194,6 @@ const ClientPortalClients = () => {
 
       {/* Edit client opens this drawer. Everything else about a client lives in its workspace. */}
       {createPortal(<ClientDetailsDrawer />, document.body)}
-
-      {/* clients/:id renders here as a modal over this list, so a direct or shared link
-          still shows the list underneath it instead of a blank page. */}
-      <Outlet />
     </div>
   );
 };

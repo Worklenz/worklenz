@@ -6,6 +6,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Flex, Space, Typography, message, theme } from '@/shared/antd-imports';
 import { MetricCalcHint } from '@/components/reporting/analytics/MetricCalcHint';
 import { useTranslation } from 'react-i18next';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import { evt_analytics_report_export } from '@/shared/worklenz-analytics-events';
 import dayjs from 'dayjs';
 import {
   downloadAnalyticsBrandedPdf,
@@ -80,6 +82,7 @@ const ProjectHealthPage: React.FC<ProjectHealthPageProps> = ({
   customTemplateName,
 }) => {
   const { t } = useTranslation('reporting-analytics');
+  const { trackMixpanelEvent } = useMixpanelTracking();
   const { token } = theme.useToken();
   const dispatch = useAppDispatch();
   const baseTitle = t('projectHealth', { defaultValue: 'Project Health' });
@@ -419,6 +422,7 @@ const ProjectHealthPage: React.FC<ProjectHealthPageProps> = ({
       if (format === 'csv') {
         const blob = await analyticsProjectHealthApiService.exportCsv(filters);
         downloadBlob(blob, `project-health-${stamp}.csv`);
+        trackMixpanelEvent(evt_analytics_report_export, { report: 'project-health', format });
         return;
       }
       if (format === 'png') {
@@ -429,6 +433,7 @@ const ProjectHealthPage: React.FC<ProjectHealthPageProps> = ({
         }
         const res = await fetch(png);
         downloadBlob(await res.blob(), `project-health-${stamp}.png`);
+        trackMixpanelEvent(evt_analytics_report_export, { report: 'project-health', format });
         return;
       }
       if (format === 'svg') {
@@ -438,6 +443,7 @@ const ProjectHealthPage: React.FC<ProjectHealthPageProps> = ({
           return;
         }
         downloadText(svg, `project-health-${stamp}.svg`, 'image/svg+xml');
+        trackMixpanelEvent(evt_analytics_report_export, { report: 'project-health', format });
         return;
       }
       if (format === 'pdf') {
@@ -500,6 +506,7 @@ const ProjectHealthPage: React.FC<ProjectHealthPageProps> = ({
             },
           ],
         });
+        trackMixpanelEvent(evt_analytics_report_export, { report: 'project-health', format });
       }
     } catch {
       message.error(t('exportFailed', { defaultValue: 'Export failed' }));

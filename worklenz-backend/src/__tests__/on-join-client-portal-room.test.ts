@@ -3,6 +3,8 @@ import { on_join_client_portal_room } from "../socket.io/commands/client-portal/
 import {
   clientPortalClientRoomName,
   clientPortalContactRoomName,
+  clientPortalLoginRoomName,
+  clientPortalSessionRoomName,
   clientPortalTeamRoomName,
 } from "../socket.io/client-portal-room";
 import TokenService from "../services/token-service";
@@ -40,6 +42,7 @@ describe("on_join_client_portal_room", () => {
       id: "socket-1",
       join: jest.fn().mockResolvedValue(undefined),
       leave: jest.fn().mockResolvedValue(undefined),
+      disconnect: jest.fn(),
       emit: jest.fn(),
       request: { session: { passport: { user: { id: "user-1" } } } },
       handshake: { auth: {} },
@@ -124,11 +127,49 @@ describe("on_join_client_portal_room", () => {
     expect(sql).toContain("COALESCE((SELECT cpa.is_active FROM client_portal_access cpa WHERE cpa.client_id = c.id LIMIT 1), TRUE)");
     expect(sql).not.toContain("IS NULL OR cu.id");
     expect(TokenService.hasOrganizationAccess).toHaveBeenCalledWith("cu-1", "team-1");
+    expect(mockSocket.join).toHaveBeenCalledWith(clientPortalLoginRoomName("cu-1"));
     expect(mockSocket.join).toHaveBeenCalledWith(clientPortalClientRoomName("team-1", "client-1"));
     expect(mockSocket.join).toHaveBeenCalledWith(
       clientPortalContactRoomName("team-1", "client-1", "contact-1")
     );
     expect(logUnauthorizedSocketAccess).not.toHaveBeenCalled();
+  });
+
+  it("joins only the session room and disconnects when the session is ended mid-join", async () => {
+    mockSocket.request = { session: {} };
+    (TokenService.verifyClientToken as jest.Mock).mockReturnValue({
+      clientId: "client-1",
+      organizationId: "team-1",
+      clientUserId: "cu-1",
+      sessionId: "sess-1",
+      email: "a@b.com",
+      type: "client",
+    });
+    (TokenService.hasOrganizationAccess as jest.Mock).mockResolvedValue(true);
+    const events: string[] = [];
+    mockSocket.join.mockImplementation(async (room: string) => {
+      events.push(`join:${room}`);
+    });
+    (db.query as jest.Mock).mockImplementation(async (sql: string) => {
+      if (sql.includes("client_user_sessions")) {
+        events.push("check:session");
+        return { rows: [] };
+      }
+      return { rows: [activeSubjectRow] };
+    });
+
+    await on_join_client_portal_room(mockIo as Server, mockSocket as Socket, {
+      type: "join",
+      token: "client-jwt",
+    });
+
+    expect(events).toEqual([
+      `join:${clientPortalSessionRoomName("sess-1")}`,
+      "check:session",
+    ]);
+    expect(mockSocket.leave).toHaveBeenCalledWith(clientPortalSessionRoomName("sess-1"));
+    expect(mockSocket.disconnect).toHaveBeenCalledWith(true);
+    expect(mockSocket.join).not.toHaveBeenCalledWith(clientPortalClientRoomName("team-1", "client-1"));
   });
 
   it("rejects a token that does not identify a contact", async () => {

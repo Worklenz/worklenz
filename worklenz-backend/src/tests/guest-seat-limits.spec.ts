@@ -1,3 +1,6 @@
+// These cases cover cloud plan limits; self-hosted deployments have none.
+process.env.WORKLENZ_DEPLOYMENT_MODE = "cloud";
+
 import {
   getGuestSeatLimit,
   canAddGuest,

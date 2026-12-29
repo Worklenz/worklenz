@@ -3,7 +3,7 @@ import { AuthenticatedClientRequest } from "../../middlewares/client-auth-middle
 import { IWorkLenzResponse } from "../../interfaces/worklenz-response";
 import { ServerResponse } from "../../models/server-response";
 import db from "../../config/db";
-import { clientRoleCan } from "../../shared/client-portal-permissions";
+import { clientCan } from "../../shared/client-portal-permissions";
 import { getClientProject, listClientProjects } from "../../services/client-portal-v2/client-read.service";
 import { assertSubjectProject, fileClientVisibleSql, taskClientVisibleSql } from "../../services/client-portal-v2/scope";
 import { ClientSubject, loadClientSubject } from "../../services/client-portal-v2/subject";
@@ -368,7 +368,7 @@ export default class ClientPortalProjectsController extends ClientPortalControll
       if (!subject) return res;
 
       // A Client Viewer is read-only.
-      if (!clientRoleCan(subject.role, "comment")) {
+      if (!clientCan(subject, "comment")) {
         return res.status(403).json(new ServerResponse(false, { code: "ROLE_FORBIDDEN" }, "Your role cannot comment"));
       }
 

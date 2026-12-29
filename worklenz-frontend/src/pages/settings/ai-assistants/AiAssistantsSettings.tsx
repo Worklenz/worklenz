@@ -436,9 +436,14 @@ export const AiAssistantsSettings: React.FC = () => {
           <RobotOutlined />
         </Flex>
         <div>
-          <Typography.Title level={4} style={{ marginTop: 0, marginBottom: 4 }}>
-            {t('title', { defaultValue: 'AI Assistants (MCP)' })}
-          </Typography.Title>
+          <Flex align="center" gap={8} wrap style={{ marginBottom: 4 }}>
+            <Typography.Title level={4} style={{ margin: 0 }}>
+              {t('title', { defaultValue: 'AI Assistants (MCP)' })}
+            </Typography.Title>
+            <Tag color="blue" style={{ marginInlineEnd: 0 }}>
+              {t('betaTag', { defaultValue: 'BETA' })}
+            </Tag>
+          </Flex>
           <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
             {t('subtitle', {
               defaultValue:

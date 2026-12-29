@@ -4061,7 +4061,7 @@ BEGIN
                   WHERE (tt.parent_task_id = tasks.id OR tt.task_id = tasks.id)
                     AND tt.is_done IS TRUE)
                      AS completed_count,
-                 (SELECT COUNT(*) FROM task_attachments WHERE task_id = tasks.id) AS attachments_count,
+                 (SELECT COUNT(*) FROM task_attachments WHERE task_id = tasks.id AND status = 'active') AS attachments_count,
                  (SELECT COALESCE(ARRAY_TO_JSON(ARRAY_AGG(ROW_TO_JSON(r))), '[]'::JSON)
                   FROM (SELECT task_labels.label_id AS id,
                                (SELECT name FROM team_labels WHERE id = task_labels.label_id),

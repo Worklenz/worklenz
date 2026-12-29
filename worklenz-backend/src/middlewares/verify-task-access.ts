@@ -4,6 +4,8 @@ import {IWorkLenzResponse} from "../interfaces/worklenz-response";
 import {IPassportSession} from "../interfaces/passport-session";
 import {ServerResponse} from "../models/server-response";
 import db from "../config/db";
+import { isMutatingRequest, isRestrictedInTeam, sendReadOnlyMemberResponse } from "./read-only-member-middleware";
+import { reevaluateDowngradeAfterInvitationAccepted } from "../services/plan-downgrade-service";
 import {log_error} from "../shared/utils";
 import {NON_GUEST_ACCESS_JOIN, NON_GUEST_ACCESS_PREDICATE} from "../shared/guest-access-sql";
 import {
@@ -140,14 +142,15 @@ const sessionForTaskProjectTeam = (
  * Activates the task's project team only when:
  * - manual-switch suppression is not active, and
  * - users.active_team still matches `fromTeamId` or the requested team.
- * Returns false when the write is skipped so callers can 403 without mutating session.
+ * Returns "suppressed" when the write is skipped so callers can 403 without mutating session,
+ * and "read_only" when the member became read-only once the invitation was consumed.
  */
 const activateTaskProjectTeam = async (
   req: IWorkLenzRequest,
   userId: string,
   context: TaskProjectTeamContext,
   fromTeamId: string
-): Promise<boolean> => {
+): Promise<"switched" | "suppressed" | "read_only"> => {
 
   // Check the deadline and active team atomically while acquiring the row lock.
   const activateResult = await db.query(
@@ -166,12 +169,21 @@ const activateTaskProjectTeam = async (
        DELETE FROM email_invitations WHERE team_id = $1 AND team_member_id IN (
          SELECT id FROM team_members WHERE team_id = $1 AND user_id = $2
        ) AND EXISTS (SELECT 1 FROM switched)
-     ) SELECT id FROM switched`,
+     RETURNING id
+     ) SELECT id, (SELECT COUNT(*) FROM removed_invitations)::INT AS removed FROM switched`,
     [context.projectTeamId, userId, fromTeamId]
   );
 
   if (!activateResult.rowCount) {
-    return false;
+    return "suppressed";
+  }
+  // Consuming the invitation makes this member countable. Re-evaluate before the write is
+  // authorized. A concurrent request may have consumed it, so the flag is re-checked either way.
+  if (activateResult.rows[0]?.removed > 0) {
+    await reevaluateDowngradeAfterInvitationAccepted(context.projectTeamId);
+  }
+  if (isMutatingRequest(req) && await isRestrictedInTeam(userId, context.projectTeamId, context.owner, context.isAdmin)) {
+    return "read_only";
   }
 
   if (req.user) {
@@ -183,7 +195,7 @@ const activateTaskProjectTeam = async (
     req.user.is_guest = context.isGuest;
   }
 
-  return true;
+  return "switched";
 };
 
 /**
@@ -315,7 +327,10 @@ export default function verifyTaskAccess(
 
         try {
           const switched = await activateTaskProjectTeam(req, userId, pendingTeam, teamId);
-          if (!switched) {
+          if (switched === "read_only") {
+            return sendReadOnlyMemberResponse(res);
+          }
+          if (switched === "suppressed") {
             return res.status(403).send(
               new ServerResponse(false, null, "You do not have permission to access this task")
             );
