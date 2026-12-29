@@ -227,7 +227,9 @@ export const ProjectLinksTab: React.FC<ProjectLinksTabProps> = ({
               height={16}
               onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
             />
-            <Typography.Text type="secondary">{domain}</Typography.Text>
+            <Typography.Text type="secondary" ellipsis={{ tooltip: domain }} style={{ minWidth: 0 }}>
+              {domain}
+            </Typography.Text>
           </Flex>
         );
       },
