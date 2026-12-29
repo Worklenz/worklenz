@@ -23,8 +23,8 @@ vi.mock('../constants', () => ({
   PROJECT_SETTINGS_MENU_KEY: '__project_settings__',
 }));
 
-vi.mock('../components/HeaderPinCheckbox', () => ({
-  HeaderPinCheckbox: ({
+vi.mock('../components/HeaderPinButton', () => ({
+  HeaderPinButton: ({
     isPinned,
     onChange,
   }: {
@@ -32,10 +32,10 @@ vi.mock('../components/HeaderPinCheckbox', () => ({
     onChange: (pinned: boolean) => void;
   }) => (
     <input
-      type="checkbox"
-      data-testid="header-pin-checkbox"
-      checked={isPinned}
-      onChange={e => onChange(e.target.checked)}
+      type="button"
+      data-testid="header-pin-button"
+      aria-pressed={isPinned}
+      onClick={() => onChange(!isPinned)}
     />
   ),
 }));
@@ -124,7 +124,7 @@ describe('useMoreTabsMenu', () => {
     expect(result.current).toBeNull();
   });
 
-  it('builds overflow items and saved views group with HeaderPinCheckbox and selection', () => {
+  it('builds overflow items and saved views group with HeaderPinButton and selection', () => {
     const toggleHeaderPinnedTab = vi.fn();
     const handleTabChange = vi.fn();
     const { result } = renderHook(() =>
@@ -166,14 +166,14 @@ describe('useMoreTabsMenu', () => {
       </div>
     );
 
-    const checkboxes = screen.getAllByTestId('header-pin-checkbox');
-    expect(checkboxes[0]).toBeChecked();
-    expect(checkboxes[1]).not.toBeChecked();
+    const pinButtons = screen.getAllByTestId('header-pin-button');
+    expect(pinButtons[0]).toHaveAttribute('aria-pressed', 'true');
+    expect(pinButtons[1]).toHaveAttribute('aria-pressed', 'false');
 
-    fireEvent.click(checkboxes[0]);
+    fireEvent.click(pinButtons[0]);
     expect(toggleHeaderPinnedTab).toHaveBeenCalledWith('all-attachments', false);
 
-    fireEvent.click(checkboxes[1]);
+    fireEvent.click(pinButtons[1]);
     expect(toggleHeaderPinnedTab).toHaveBeenCalledWith('view:v-1', true);
 
     menu.onClick?.({ key: 'all-attachments' } as never);
