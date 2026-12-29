@@ -7,11 +7,15 @@ import { useTranslation } from 'react-i18next';
 import { useDocumentTitle } from '@/hooks/useDoumentTItle';
 import TimeReportingRightHeader from './components/time-reporting-right-header/TimeReportingRightHeader';
 import { useState, useRef } from 'react';
+import { ApprovedOnlyNotice } from '@/components/reporting/approved-only/ApprovedOnlyNotice';
+import { useApprovedOnly } from '@/components/reporting/approved-only/useApprovedOnly';
 
 const EstimatedVsActualTimeReports = () => {
   const { t } = useTranslation('time-report');
   const [type, setType] = useState('WORKING_DAYS');
   const chartRef = useRef<EstimatedVsActualTimeSheetRef>(null);
+
+  const { meta, setMeta, exportLabel } = useApprovedOnly();
 
   useDocumentTitle('Reporting - Allocation');
 
@@ -28,6 +32,8 @@ const EstimatedVsActualTimeReports = () => {
         exportType={[{ key: 'png', label: 'PNG' }]}
         export={handleExport}
       />
+
+      <ApprovedOnlyNotice meta={meta} />
 
       <Card
         style={{ borderRadius: '4px' }}
@@ -66,7 +72,12 @@ const EstimatedVsActualTimeReports = () => {
           },
         }}
       >
-        <EstimatedVsActualTimeSheet type={type} ref={chartRef} />
+        <EstimatedVsActualTimeSheet
+          type={type}
+          ref={chartRef}
+          onApprovedOnly={setMeta}
+          exportLabel={exportLabel}
+        />
       </Card>
     </Flex>
   );

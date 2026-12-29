@@ -1,4 +1,27 @@
 /** GET /api/v1/timesheets/me/capabilities. The only source of timesheet visibility in the UI. */
+export interface IComplianceCounts {
+  /** Distinct people. */
+  members: number;
+  /** One per member per week. */
+  due: number;
+  onTime: number;
+  late: number;
+  missing: number;
+  approved: number;
+  rejected: number;
+  /** Latest submission to the decision, auto-approvals excluded. */
+  approvalLagSeconds: number | null;
+}
+
+export interface IComplianceReport {
+  /** First day of the first and of the last week reported. */
+  from: string;
+  to: string;
+  scope: 'organization' | 'reports';
+  teams: (IComplianceCounts & { teamId: string; name: string })[];
+  total: IComplianceCounts;
+}
+
 export interface ITimesheetCapabilities {
   hasTimesheet: boolean;
   isApprover: boolean;

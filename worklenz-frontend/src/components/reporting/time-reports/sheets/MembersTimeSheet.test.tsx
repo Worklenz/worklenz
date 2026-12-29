@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => {
       reportingReducer: { duration: 'LAST_WEEK', dateRange: ['2026-11-01', '2026-11-30'] },
       adminCenterReducer: { workPolicySettings: null },
       themeReducer: { mode: 'light' },
+      approvedOnlyReducer: { showAll: false },
     },
   };
 });
@@ -36,6 +37,28 @@ describe('member timesheet requests', () => {
   afterEach(() => {
     vi.useRealTimers();
     mocks.getMemberTimeSheets.mockReset();
+    mocks.state.approvedOnlyReducer.showAll = false;
+  });
+
+  it('asks for all logged time only when chosen, and hands the meta to the page', async () => {
+    vi.useFakeTimers();
+    const meta = { applied: false, can_show_all: true, pending_seconds: 3600 };
+    mocks.getMemberTimeSheets.mockResolvedValue({
+      done: true,
+      body: { filteredRows: [], totals: {} },
+      approved_only: meta,
+    });
+    const onApprovedOnly = vi.fn();
+    const sheet = () => <MembersTimeSheet onTotalsUpdate={vi.fn()} onApprovedOnly={onApprovedOnly} />;
+    const view = render(sheet());
+    await act(async () => { await vi.advanceTimersByTimeAsync(200); });
+    expect(mocks.getMemberTimeSheets.mock.calls[0][0]).not.toHaveProperty('show_all_time');
+    expect(onApprovedOnly).toHaveBeenLastCalledWith(meta);
+
+    mocks.state.approvedOnlyReducer.showAll = true;
+    view.rerender(sheet());
+    await act(async () => { await vi.advanceTimersByTimeAsync(200); });
+    expect(mocks.getMemberTimeSheets.mock.lastCall?.[0]).toHaveProperty('show_all_time', true);
   });
 
   it('ignores an older report response after a new date range is selected', async () => {

@@ -7,7 +7,7 @@ import { useLatestRequest } from './useLatestRequest';
  * nothing is grouped (the table is on screen instead): nothing is requested then.
  */
 export const useTimeLogGroupsData = (request: ITimeLogGroupsRequest | null) => {
-  const { body, loading, failed, reload } = useLatestRequest(
+  const { body, approvedOnly, loading, failed, reload } = useLatestRequest(
     request,
     async nextRequest => {
       // Only called while enabled, i.e. with a request.
@@ -25,6 +25,7 @@ export const useTimeLogGroupsData = (request: ITimeLogGroupsRequest | null) => {
     totalGroups: current?.total_groups ?? 0,
     totalEntries: current?.total_entries ?? 0,
     totalSeconds: current?.total_seconds ?? 0,
+    approvedOnly,
     loading,
     failed,
     reload,

@@ -1,4 +1,10 @@
 {
+  "approvedOnly": {
+    "label": "Approved time only",
+    "allTime": "All logged time",
+    "pending": "{{hours}} hrs pending approval",
+    "showAll": "Show all logged time"
+  },
   "includeArchivedProjects": "Include Archived Projects",
   "export": "Export",
   "Export Excel": "Export Excel",

@@ -14,6 +14,8 @@ import ChartDataLabels from 'chartjs-plugin-datalabels';
 import { IRPTTimeProject } from '@/types/reporting/reporting.types';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import logger from '@/utils/errorLogger';
+import { approvedOnlyFileName, withApprovedOnlyLabel } from '@/utils/approved-only-png';
+import type { IApprovedOnlyMeta } from '@/types/common.types';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { reportingTimesheetApiService } from '@/api/reporting/reporting.timesheet.api.service';
 
@@ -44,12 +46,16 @@ export interface EstimatedVsActualTimeSheetRef {
 
 interface IEstimatedVsActualTimeSheetProps {
   type: string;
+  onApprovedOnly?: (meta?: IApprovedOnlyMeta) => void;
+  /** Drawn onto the PNG while the figures are approved time only. */
+  exportLabel?: string | null;
 }
 
 const EstimatedVsActualTimeSheet = forwardRef<
   EstimatedVsActualTimeSheetRef,
   IEstimatedVsActualTimeSheetProps
->(({ type }, ref) => {
+>(({ type, onApprovedOnly, exportLabel = null }, ref) => {
+  const showAll = useAppSelector(state => state.approvedOnlyReducer.showAll);
   const chartRef = useRef<any>(null);
 
   // State for filters and data
@@ -243,8 +249,12 @@ const EstimatedVsActualTimeSheet = forwardRef<
         date_range: dateRange,
         billable,
       };
-      const res = await reportingTimesheetApiService.getProjectEstimatedVsActual(body, archived);
+      const res = await reportingTimesheetApiService.getProjectEstimatedVsActual(
+        { ...body, ...(showAll ? { show_all_time: true } : {}) },
+        archived
+      );
       if (res.done) {
+        onApprovedOnly?.(res.approved_only);
         // Ensure res.body is an array before setting it
         const dataArray = Array.isArray(res.body) ? res.body : [];
         setJsonData(dataArray);
@@ -290,6 +300,7 @@ const EstimatedVsActualTimeSheet = forwardRef<
     archived,
     type,
     noCategory,
+    showAll,
   ]);
 
   const exportChart = () => {
@@ -318,8 +329,13 @@ const EstimatedVsActualTimeSheet = forwardRef<
 
       // Create download link
       const link = document.createElement('a');
-      link.download = 'estimated-vs-actual-time-sheet.png';
-      link.href = tempCanvas.toDataURL('image/png');
+      link.download = approvedOnlyFileName('estimated-vs-actual-time-sheet.png', exportLabel);
+      link.href = withApprovedOnlyLabel(
+        tempCanvas,
+        exportLabel,
+        themeMode === 'dark' ? '#1f1f1f' : '#ffffff',
+        themeMode === 'dark' ? '#ffffff' : '#000000'
+      ).toDataURL('image/png');
       link.click();
     } else {
       console.error('Chart ref is null');

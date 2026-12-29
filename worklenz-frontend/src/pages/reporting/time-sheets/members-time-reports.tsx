@@ -10,6 +10,8 @@ import TimeReportingRightHeader from './components/time-reporting-right-header/T
 import TimeReportPageHeader from '@/components/reporting/time-reports/page-header/TimeReportPageHeader';
 import TotalTimeUtilization from '@/components/reporting/time-reports/total-time-utilization/total-time-utilization';
 import { useAppSelector } from '@/hooks/useAppSelector';
+import { ApprovedOnlyNotice } from '@/components/reporting/approved-only/ApprovedOnlyNotice';
+import { useApprovedOnly } from '@/components/reporting/approved-only/useApprovedOnly';
 
 const MembersTimeReports = () => {
   const { t } = useTranslation('time-report');
@@ -25,6 +27,7 @@ const MembersTimeReports = () => {
   const [chartLoading, setChartLoading] = useState(true);
   const { dateRange } = useAppSelector(state => state.reportingReducer);
   const { utilizationVisible } = useAppSelector(state => state.timeReportsOverviewReducer);
+  const { meta, setMeta, exportLabel } = useApprovedOnly();
   useDocumentTitle('Reporting - Allocation');
 
   const handleExport = (type: string) => {
@@ -49,6 +52,10 @@ const MembersTimeReports = () => {
           exportType={[{ key: 'png', label: 'PNG' }]}
           export={handleExport}
         />
+      </div>
+
+      <div style={{ flexShrink: 0 }}>
+        <ApprovedOnlyNotice meta={meta} />
       </div>
 
       {/* Utilization summary — cards only, no wrapping box */}
@@ -93,6 +100,8 @@ const MembersTimeReports = () => {
         <MembersTimeSheet
           onTotalsUpdate={handleTotalsUpdate}
           onLoadingChange={setChartLoading}
+          onApprovedOnly={setMeta}
+          exportLabel={exportLabel}
           ref={chartRef}
         />
       </Card>

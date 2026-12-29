@@ -6,9 +6,14 @@ import { useTranslation } from 'react-i18next';
 import { reportingTimesheetApiService } from '@/api/reporting/reporting.timesheet.api.service';
 import { IAllocationProject } from '@/types/reporting/reporting-allocation.types';
 import { decodeHtmlEntities } from '@/utils/html-entities';
+import type { IApprovedOnlyMeta } from '@/types/common.types';
 import './TimeSheetTable.css';
 
-const TimeSheetTable: React.FC = () => {
+interface TimeSheetTableProps {
+  onApprovedOnly?: (meta?: IApprovedOnlyMeta) => void;
+}
+
+const TimeSheetTable: React.FC<TimeSheetTableProps> = ({ onApprovedOnly }) => {
   const [projects, setProjects] = useState<IAllocationProject[]>([]);
   const [members, setMembers] = useState<MemberLoggedTimeType[]>([]);
   const [loading, setLoading] = useState(false);
@@ -26,6 +31,7 @@ const TimeSheetTable: React.FC = () => {
     noCategory,
   } = useAppSelector(state => state.timeReportsOverviewReducer);
   const { duration, dateRange } = useAppSelector(state => state.reportingReducer);
+  const showAll = useAppSelector(state => state.approvedOnlyReducer.showAll);
 
   const { t } = useTranslation('time-report');
 
@@ -64,9 +70,11 @@ const TimeSheetTable: React.FC = () => {
         archived,
         billable,
         noCategory,
+        ...(showAll ? { show_all_time: true } : {}),
       };
       const response = await reportingTimesheetApiService.getTimeSheetData(body, archived);
       if (response.done) {
+        onApprovedOnly?.(response.approved_only);
         setProjects(response.body.projects);
         setMembers(response.body.users);
       }
@@ -79,7 +87,7 @@ const TimeSheetTable: React.FC = () => {
 
   useEffect(() => {
     if (!loadingTeams && !loadingCategories && !loadingProjects) fetchTimeSheetData();
-  }, [teams, duration, dateRange, filterProjects, categories, billable, archived]);
+  }, [teams, duration, dateRange, filterProjects, categories, billable, archived, showAll]);
 
   // Set theme variables
   useEffect(() => {

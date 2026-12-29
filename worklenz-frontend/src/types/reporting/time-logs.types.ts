@@ -38,6 +38,8 @@ export interface ITimeLogsFilterRequest {
   client_ids?: string[];
   billable?: ITimeLogBillableFilter;
   search?: string;
+  /** Owners and Admins only: ignore "approved time only". Left out unless true. */
+  show_all_time?: boolean;
 }
 
 export interface ITimeLogChangesRequest extends ITimeLogsFilterRequest {

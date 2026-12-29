@@ -30,7 +30,30 @@
     "approvals": "Approvals",
     "waitingCount_one": "{{count}} timesheet waiting",
     "waitingCount_other": "{{count}} timesheets waiting",
-    "approvers": "Approvers"
+    "approvers": "Approvers",
+    "reports": "Reports"
+  },
+  "compliance": {
+    "title": "Timesheet compliance",
+    "unavailable": "Turn timesheets on to see this report",
+    "range": "Weeks to report",
+    "export": "Export CSV",
+    "scopeReports": "Only the people who report to you. One week of one person counts once.",
+    "scopeOrganization": "Someone in several teams appears in each and counts once in the total.",
+    "loadError": "Could not load the compliance report",
+    "empty": "No weeks were due in this range",
+    "total": "Total",
+    "team": "Team",
+    "members": "Members",
+    "due": "Weeks due",
+    "onTime": "On time",
+    "late": "Late",
+    "missing": "Missing",
+    "approved": "Approved",
+    "rejected": "Rejected",
+    "lag": "Average approval lag",
+    "lagHours": "{{value}} hrs",
+    "lagDays": "{{value}} days"
   },
   "common": {
     "retry": "Try again",

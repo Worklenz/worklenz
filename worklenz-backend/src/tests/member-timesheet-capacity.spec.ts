@@ -23,6 +23,8 @@ describe("member timesheet capacity across teams", () => {
     isOtherTeamNonWorking = false;
     query.mockReset();
     query.mockImplementation(async (sql: string, params: unknown[]) => {
+      // "Approved time only" is off: no setting row.
+      if (sql.includes("timesheet_settings")) return { rows: [] };
       if (sql.includes("tz.name as timezone")) return { rows: [{ timezone: "Asia/Colombo" }] };
       if (sql.includes("FROM team_member_info_view tmiv")) {
         const rows = teamMembers.map(name => ({ team_member_id: name, team_id: "team-1", name, email: name, logged_time: "0", logged_to_date: "0" }));

@@ -11,7 +11,7 @@ import {
   FileOutlined,
   RiseOutlined,
 } from '@/shared/antd-imports';
-import { PieChartOutlined } from '@ant-design/icons';
+import { CheckSquareOutlined, PieChartOutlined } from '@ant-design/icons';
 
 const OverviewReports = lazy(() => import('@/pages/reporting/overview-reports/overview-reports'));
 const ProjectsReports = lazy(() => import('@/pages/reporting/projects-reports/projects-reports'));
@@ -28,6 +28,9 @@ const EstimatedVsActualTimeReports = lazy(
   () => import('@/pages/reporting/time-sheets/estimated-vs-actual-time-reports')
 );
 const TimeLogsReports = lazy(() => import('@/pages/reporting/time-sheets/time-logs'));
+const TimesheetComplianceReportPage = lazy(
+  () => import('@/pages/reporting/time-sheets/timesheet-compliance-report')
+);
 const ProgressTrackingPage = lazy(
   () => import('@/pages/reporting/progress-tracking/progress-tracking-page')
 );
@@ -143,6 +146,14 @@ export const reportingsItems: ReportingMenuItems[] = [
         endpoint: 'time-sheet-logs',
         element: React.createElement(TimeLogsReports),
         icon: React.createElement(FileOutlined),
+      },
+      {
+        key: 'time-sheet-compliance',
+        name: 'compliance',
+        defaultValue: 'Compliance',
+        endpoint: 'time-sheet-compliance',
+        element: React.createElement(TimesheetComplianceReportPage),
+        icon: React.createElement(CheckSquareOutlined),
       },
     ],
   },

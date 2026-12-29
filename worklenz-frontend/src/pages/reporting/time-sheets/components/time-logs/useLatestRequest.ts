@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { IServerResponse } from '@/types/common.types';
+import { IApprovedOnlyMeta, IServerResponse } from '@/types/common.types';
 import logger from '@/utils/errorLogger';
 
 interface ILatestRequestState<TBody> {
   body: TBody | null;
+  approvedOnly?: IApprovedOnlyMeta;
   /** The serialized request `body` was loaded for. */
   loadedKey: string | null;
   inFlight: boolean;
@@ -54,7 +55,13 @@ export const useLatestRequest = <TRequest, TBody>(
       const res = await fetcherRef.current(requestRef.current);
       if (requestId !== latestRequestRef.current) return;
       const body = res.done && res.body ? res.body : null;
-      setState({ body, loadedKey: requestKey, inFlight: false, failed: body === null });
+      setState({
+        body,
+        approvedOnly: res.approved_only,
+        loadedKey: requestKey,
+        inFlight: false,
+        failed: body === null,
+      });
     } catch (error) {
       if (requestId !== latestRequestRef.current) return;
       logger.error(errorLabel, error);
@@ -74,6 +81,7 @@ export const useLatestRequest = <TRequest, TBody>(
   const isCurrent = state.loadedKey === requestKey;
   return {
     body: state.body,
+    approvedOnly: state.approvedOnly,
     loading: enabled && (state.inFlight || !isCurrent),
     failed: enabled && state.failed && isCurrent,
     reload: load,

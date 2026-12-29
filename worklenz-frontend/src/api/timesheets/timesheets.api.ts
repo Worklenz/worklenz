@@ -8,6 +8,7 @@ import {
   IApproverList,
   IApproveItem,
   IBulkResult,
+  IComplianceReport,
   ICellInput,
   IEntryInput,
   IMemberSettingsPage,
@@ -167,6 +168,13 @@ export const timesheetsApi = createApi({
       query: body => ({ url: `${settingsUrl}/members`, method: 'PUT', body }),
       invalidatesTags: [...SETTINGS_TAGS],
     }),
+    getComplianceReport: builder.query<IComplianceReport, { from: string; to: string } | undefined>({
+      query: range =>
+        range
+          ? `${rootUrl}/compliance?${new URLSearchParams(range).toString()}`
+          : `${rootUrl}/compliance`,
+      transformResponse: (response: IServerResponse<IComplianceReport>) => response.body,
+    }),
     getApprovers: builder.query<IApproverList, void>({
       query: () => approversUrl,
       transformResponse: (response: IServerResponse<IApproverList>) => response.body,
@@ -204,4 +212,5 @@ export const { useApproveTimesheetMutation, useRejectTimesheetMutation, useReope
 export const { useBulkApproveTimesheetsMutation, useRemindMembersMutation } = timesheetsApi;
 export const { useGetTimesheetSettingsQuery, useUpdateTimesheetSettingsMutation } = timesheetsApi;
 export const { useGetMemberSettingsQuery, useUpdateMemberSettingsMutation } = timesheetsApi;
+export const { useGetComplianceReportQuery } = timesheetsApi;
 export const { useGetApproversQuery, useAddApproverMutation, useRemoveApproverMutation } = timesheetsApi;

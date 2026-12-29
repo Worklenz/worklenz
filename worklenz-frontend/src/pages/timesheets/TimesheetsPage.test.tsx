@@ -73,6 +73,26 @@ describe('TimesheetsPage', () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
+  it('shows the Reports tab, with the compliance report, to someone who manages approvers', async () => {
+    const fetchMock = stubTimesheetApi({
+      capabilities: okCapabilities({ canManageApprovers: true }),
+      week: okWeek(),
+    });
+    await open('/worklenz/home/my-timesheet?tab=reports');
+    expect(await screen.findByRole('tab', { name: 'Reports' })).toHaveAttribute('aria-selected', 'true');
+    expect(await screen.findByRole('button', { name: /Export CSV/ })).toBeInTheDocument();
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.some(([request]) => request.url.endsWith('/timesheets/compliance'))).toBe(true)
+    );
+  });
+
+  it('shows members no Reports tab', async () => {
+    stubTimesheetApi({ capabilities: okCapabilities(), week: okWeek() });
+    await open('/worklenz/home/my-timesheet?tab=reports');
+    expect(await screen.findByRole('tab', { name: 'My week' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.queryByRole('tab', { name: 'Reports' })).not.toBeInTheDocument();
+  });
+
   it('shows the Approvers tab to someone who manages approvers, and opens it from ?tab=', async () => {
     stubTimesheetApi({
       capabilities: okCapabilities({ canManageApprovers: true }),
@@ -84,7 +104,7 @@ describe('TimesheetsPage', () => {
     });
     await open('/worklenz/home/my-timesheet?tab=approvers');
     expect(await screen.findByText('There are no members for you to manage.')).toBeInTheDocument();
-    expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['My week', 'Approvers']);
+    expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['My week', 'Approvers', 'Reports']);
   });
 
   it('hides the Approvers tab when approvals are locked', async () => {

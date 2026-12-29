@@ -1,3 +1,5 @@
+import { approvedOnlyFileName, withApprovedOnlyLabel } from '@/utils/approved-only-png';
+import type { IApprovedOnlyMeta } from '@/types/common.types';
 import React, { useEffect, useState, forwardRef, useImperativeHandle, lazy, Suspense } from 'react';
 import {
   Chart as ChartJS,
@@ -67,7 +69,15 @@ export interface ProjectTimeSheetChartRef {
   exportChart: () => void;
 }
 
-const ProjectTimeSheetChart = forwardRef<ProjectTimeSheetChartRef>((_, ref) => {
+interface ProjectTimeSheetChartProps {
+  onApprovedOnly?: (meta?: IApprovedOnlyMeta) => void;
+  /** Drawn onto the PNG while the figures are approved time only. */
+  exportLabel?: string | null;
+}
+
+const ProjectTimeSheetChart = forwardRef<ProjectTimeSheetChartRef, ProjectTimeSheetChartProps>(
+  ({ onApprovedOnly, exportLabel = null }, ref) => {
+  const showAll = useAppSelector(state => state.approvedOnlyReducer.showAll);
   const dispatch = useAppDispatch();
   const { t } = useTranslation('time-report');
   const [jsonData, setJsonData] = useState<IRPTTimeProject[]>([]);
@@ -212,10 +222,12 @@ const ProjectTimeSheetChart = forwardRef<ProjectTimeSheetChartRef>((_, ref) => {
         date_range: dateRange,
         billable,
         noCategory,
+        ...(showAll ? { show_all_time: true } : {}),
       };
 
       const res = await reportingTimesheetApiService.getProjectTimeSheets(body, archived);
       if (res.done) {
+        onApprovedOnly?.(res.approved_only);
         setJsonData(res.body || []);
       }
     } catch (error) {
@@ -242,6 +254,7 @@ const ProjectTimeSheetChart = forwardRef<ProjectTimeSheetChartRef>((_, ref) => {
     loadingProjects,
     loadingCategories,
     chartReady,
+    showAll,
   ]);
 
   const exportChart = () => {
@@ -267,8 +280,13 @@ const ProjectTimeSheetChart = forwardRef<ProjectTimeSheetChartRef>((_, ref) => {
 
       // Create download link
       const link = document.createElement('a');
-      link.download = 'project-time-sheet-chart.png';
-      link.href = tempCanvas.toDataURL();
+      link.download = approvedOnlyFileName('project-time-sheet-chart.png', exportLabel);
+      link.href = withApprovedOnlyLabel(
+        tempCanvas,
+        exportLabel,
+        themeMode === 'dark' ? '#1f1f1f' : '#ffffff',
+        themeMode === 'dark' ? '#ffffff' : '#000000'
+      ).toDataURL();
       link.click();
     }
   };
@@ -310,7 +328,8 @@ const ProjectTimeSheetChart = forwardRef<ProjectTimeSheetChartRef>((_, ref) => {
       <ProjectTimeLogDrawer />
     </div>
   );
-});
+  }
+);
 
 ProjectTimeSheetChart.displayName = 'ProjectTimeSheetChart';
 

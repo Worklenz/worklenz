@@ -58,6 +58,8 @@ export const buildTimeLogsExportUrl = ({
     params.set('date_to', filters.date_to);
   }
 
+  if (filters.show_all_time) params.set('show_all_time', 'true');
+
   if (mode === 'filtered') {
     if (filters.user_ids?.length) params.set('user_ids', filters.user_ids.join(','));
     if (filters.project_ids?.length) params.set('project_ids', filters.project_ids.join(','));

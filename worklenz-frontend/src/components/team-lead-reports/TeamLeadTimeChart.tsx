@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { TimeLogsSummary } from '@/api/team-lead-reports/team-lead-reports.api.service';
 import { theme } from '@/shared/antd-imports';
 import { formatSecondsToPaddedHoursMinutes } from '@/utils/time-format.utils';
+import { approvedOnlyFileName, withApprovedOnlyLabel } from '@/utils/approved-only-png';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend, ChartDataLabels);
 
@@ -26,6 +27,8 @@ interface TeamLeadTimeChartProps {
     total_estimated_hours: string;
     total_utilization: string;
   }) => void;
+  /** Drawn onto the PNG while the figures are approved time only. */
+  exportLabel?: string | null;
 }
 
 export interface TeamLeadTimeChartRef {
@@ -33,7 +36,7 @@ export interface TeamLeadTimeChartRef {
 }
 
 const TeamLeadTimeChart = forwardRef<TeamLeadTimeChartRef, TeamLeadTimeChartProps>(
-  ({ dateRange, chartData, loading = false, onTotalsUpdate }, ref) => {
+  ({ dateRange, chartData, loading = false, onTotalsUpdate, exportLabel = null }, ref) => {
     const { t } = useTranslation('team-lead-reports');
     const { token } = theme.useToken();
     const chartRef = React.useRef<ChartJS<'bar', string[], unknown>>(null);
@@ -234,8 +237,13 @@ const TeamLeadTimeChart = forwardRef<TeamLeadTimeChartRef, TeamLeadTimeChartProp
 
         // Create download link
         const link = document.createElement('a');
-        link.download = 'team-lead-time-chart.png';
-        link.href = tempCanvas.toDataURL('image/png');
+        link.download = approvedOnlyFileName('team-lead-time-chart.png', exportLabel);
+        link.href = withApprovedOnlyLabel(
+          tempCanvas,
+          exportLabel,
+          token.colorBgContainer,
+          token.colorText
+        ).toDataURL('image/png');
         link.click();
       }
     };

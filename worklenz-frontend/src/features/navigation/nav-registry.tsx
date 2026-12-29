@@ -33,6 +33,7 @@ import {
   MessageOutlined,
   HistoryOutlined,
   FieldTimeOutlined,
+  CheckSquareOutlined,
 } from '@ant-design/icons';
 import type { NavSurface, SurfaceKey } from './nav-registry.types';
 import type { RootState } from '@/app/store';
@@ -202,6 +203,11 @@ export const REPORTING_NAV_SURFACE: NavSurface = {
           key: 'time-sheet-logs',
           label: { i18nNs: 'reporting-sidebar', i18nKey: 'logs', defaultValue: 'Logs' },
           icon: <FileOutlined />,
+        },
+        {
+          key: 'time-sheet-compliance',
+          label: { i18nNs: 'reporting-sidebar', i18nKey: 'compliance', defaultValue: 'Compliance' },
+          icon: <CheckSquareOutlined />,
         },
       ],
     },

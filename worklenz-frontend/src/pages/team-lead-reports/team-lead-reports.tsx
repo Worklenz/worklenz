@@ -43,6 +43,7 @@ import {
 import { getRoleColor } from '@/types/roles/role.types';
 import { formatSecondsToPaddedHoursMinutes } from '@/utils/time-format.utils';
 import dayjs from 'dayjs';
+import type { IApprovedOnlyMeta } from '@/types/common.types';
 import type { ColumnsType } from 'antd/es/table';
 import TeamLeadTimeChart, {
   TeamLeadTimeChartRef,
@@ -50,6 +51,8 @@ import TeamLeadTimeChart, {
 import TotalTimeUtilization from '@/components/reporting/time-reports/total-time-utilization/total-time-utilization';
 import TeamLeadReportsHeader from '@/components/team-lead-reports/TeamLeadReportsHeader';
 import { IRPTTimeTotals } from '@/types/reporting/reporting.types';
+import { ApprovedOnlyNotice } from '@/components/reporting/approved-only/ApprovedOnlyNotice';
+import { useApprovedOnly } from '@/components/reporting/approved-only/useApprovedOnly';
 
 const { Title, Text } = Typography;
 const { RangePicker } = DatePicker;
@@ -89,6 +92,10 @@ const TeamLeadReports: React.FC = () => {
     total: 0,
   });
 
+  const { showAll, meta, setMeta, exportLabel } = useApprovedOnly();
+  /** The open member's own pending time, shown inside their logs. */
+  const [logsMeta, setLogsMeta] = useState<IApprovedOnlyMeta | undefined>(undefined);
+
   // Fetch team members
   const fetchTeamMembers = useCallback(async () => {
     try {
@@ -110,8 +117,13 @@ const TeamLeadReports: React.FC = () => {
       const startDate = dateRange[0].format('YYYY-MM-DD');
       const endDate = dateRange[1].format('YYYY-MM-DD');
 
-      const response = await teamLeadReportsApiService.getTeamTimeLogsSummary(startDate, endDate);
+      const response = await teamLeadReportsApiService.getTeamTimeLogsSummary(
+        startDate,
+        endDate,
+        showAll
+      );
       if (response.done && response.body) {
+        setMeta(response.approved_only);
         // New response format with filteredRows and totals
         setTimeLogsSummary(response.body.filteredRows || []);
         // Update totals from the API response
@@ -123,7 +135,7 @@ const TeamLeadReports: React.FC = () => {
       console.error('Error fetching time logs summary:', err);
       setError('Failed to fetch time logs summary');
     }
-  }, [dateRange]);
+  }, [dateRange, showAll, setMeta]);
 
   // Fetch performance stats
   const fetchPerformanceStats = useCallback(async () => {
@@ -133,7 +145,11 @@ const TeamLeadReports: React.FC = () => {
       const startDate = dateRange[0].format('YYYY-MM-DD');
       const endDate = dateRange[1].format('YYYY-MM-DD');
 
-      const response = await teamLeadReportsApiService.getTeamPerformanceStats(startDate, endDate);
+      const response = await teamLeadReportsApiService.getTeamPerformanceStats(
+        startDate,
+        endDate,
+        showAll
+      );
       if (response.done) {
         setPerformanceStats(response.body);
       }
@@ -141,7 +157,7 @@ const TeamLeadReports: React.FC = () => {
       console.error('Error fetching performance stats:', err);
       setError('Failed to fetch performance stats');
     }
-  }, [dateRange]);
+  }, [dateRange, showAll]);
 
   // Fetch detailed time logs for a member
   const fetchDetailedLogs = useCallback(
@@ -158,10 +174,12 @@ const TeamLeadReports: React.FC = () => {
           startDate,
           endDate,
           page,
-          logsPagination.pageSize
+          logsPagination.pageSize,
+          showAll
         );
 
         if (response.done) {
+          setLogsMeta(response.approved_only);
           setDetailedLogs(response.body.logs);
           setLogsPagination(prev => ({
             ...prev,
@@ -175,8 +193,15 @@ const TeamLeadReports: React.FC = () => {
         setLogsLoading(false);
       }
     },
-    [dateRange, logsPagination.pageSize]
+    [dateRange, logsPagination.pageSize, showAll]
   );
+
+  // The switch inside the open member's logs changes what they list.
+  useEffect(() => {
+    if (logsModalVisible && selectedMember) {
+      fetchDetailedLogs(selectedMember.managed_member_id, 1);
+    }
+  }, [showAll]);
 
   // Initialize data
   // Initialize default date range
@@ -217,7 +242,7 @@ const TeamLeadReports: React.FC = () => {
     };
 
     initializeData();
-  }, [dateRange]); // Removed function dependencies to prevent unnecessary re-renders
+  }, [dateRange, showAll]); // Removed function dependencies to prevent unnecessary re-renders
 
   // Date range items with translations
   const dateRangeItems = [
@@ -646,6 +671,8 @@ const TeamLeadReports: React.FC = () => {
         export={handleExport}
       />
 
+      <ApprovedOnlyNotice meta={meta} />
+
       <TotalTimeUtilization
         totals={totals}
         dateRange={
@@ -787,6 +814,7 @@ const TeamLeadReports: React.FC = () => {
             loading={loading || dateRangeLoading}
             onTotalsUpdate={handleTotalsUpdate}
             ref={chartRef}
+            exportLabel={exportLabel}
           />
         </Card>
 
@@ -879,6 +907,7 @@ const TeamLeadReports: React.FC = () => {
           footer={null}
         >
           <Spin spinning={logsLoading}>
+            <ApprovedOnlyNotice meta={logsMeta} />
             <Table
               columns={detailedLogsColumns}
               dataSource={detailedLogs}

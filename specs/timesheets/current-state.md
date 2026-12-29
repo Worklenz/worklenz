@@ -1062,11 +1062,13 @@ Each step can be merged and tested alone. Steps run in order unless a dependency
 
 **S13. Reports phase 2**
 - Project finance, finance reports and the SQL functions listed in the Reports section, behind the same setting.
+- While `reports_approved_only` is on, the reports that stay unfiltered (Members report, reporting overview stats, analytics dashboards) show a small "All logged time" label.
 - Acceptance tests:
   1. Setting off: results are identical to today's for every touched query.
   2. Setting on: finance totals use approved time only and match the S12 totals for the same range.
   3. Each SQL function change is a reversible migration.
   4. The label shows on the finance pages and exports.
+  5. With the setting on, each unfiltered report shows "All logged time"; with it off, none does.
 
 #### PRD tasks: keep, change, reuse or drop
 | Task | PRD days | Verdict | Corrected | Reuse or note |
@@ -1151,7 +1153,7 @@ Admins can change these in Admin Center > Settings > Timesheets, but nothing rea
 - [x] `auto_remind_members`, "autoMember" (S11)
 - [x] `auto_remind_approvers`, "autoApprover" (S11)
 - [x] `approval_deadline_offset_min`, the approval deadline (S11, in the approver's timezone)
-- [ ] `reports_approved_only` (S12)
+- [x] `reports_approved_only`, "Approved time only" in the phase 1 reports (S12; finance follows in S13)
 
 ### Notification gaps (S10)
 - An email link for someone in several organizations opens in their current organization, so it can show the wrong week or "not found". The bell item switches team first and is not affected.
@@ -1170,6 +1172,7 @@ Admins can change these in Admin Center > Settings > Timesheets, but nothing rea
 
 One line per step, added when the step is committed.
 
+- S12: reports phase 1 and compliance (snapshots df79baece, filter and Time Logs db6e4fad3, other reports aad0cbf08, compliance API f9fa8da76, screens in the next commit). `shared/approved-time-filter.ts` and `services/timesheets/approved-time.service.ts` apply only while timesheets are on, `reports_approved_only` is on and the plan includes approvals; responses then carry `approved_only: { applied, can_show_all, pending_seconds }`, and `show_all_time` is honoured for Owners and Admins only. A required week with no timesheet row counts as not approved. Exempt members and guests are judged by their current status. 44 snapshots, recorded before the change, show results and SQL are unchanged with the setting off (one extra lookup query per report is left out of them). Compliance: `GET /api/v1/timesheets/compliance` and `/export`, one unit per member-week, approval lag from the latest submission to the decision without auto-approvals. Screens: a shared notice with the switch, a Compliance page under Reports (Owners and Admins) and a Reports tab in My Timesheet (also Team Leads); PNG exports carry the label. Not covered: not checked in a running browser; the three Time Logs component suites already fail to load (their i18n mock), so the Time Logs screen was checked only with that mock patched temporarily.
 - S11: deadline job. `cron_jobs/timesheet-deadlines-job.ts` (every 15 minutes, only with `ENABLE_EMAIL_CRONJOBS=true`, advisory lock) calls `services/timesheets/timesheet-deadlines.service.ts`. Members get one email and bell item per run listing their overdue open or rejected weeks (one log row and event per week) in the current week and back window; each approver gets one digest of every submitted week once a week is past the approval deadline in their timezone. Organizations without the plan are skipped. An automatic member reminder sets `last_reminded_at`; `reminded` events carry `{source: auto, recipient: member|approvers}` and the history says which. Migration `1796700008000_timesheet_reminder_log_org` adds `organization_id` to the log's unique key. Not covered: the job was not left running in a server; no email was sent through a real provider; not checked in a running browser; new locale keys are in `en` only.
 - S10b: audit log and analytics. `services/timesheets/timesheet-audit.service.ts` logs approve (one entry per week, bulk included), reject, reopen, approver added and approver removed, after the commit and without delaying the action; settings changes were already logged by S9. The entries are under "Permission & Settings Changes": a category of their own needs a migration, because `audit_events.category` has a `CHECK` constraint. Browser Mixpanel events (no names or ids): `timesheets_enabled`, `timesheet_submitted {short}`, `timesheet_approved {bulk, short}`, `timesheet_rejected`, `timesheet_reopened`, `timesheet_reminder_sent {type: 'manual'}`, `upgrade_prompt_shown {source}`; upgrade clicks keep `upgrade_plan_click`. New label keys are in `en` only. Not covered: not checked in a running browser; Mixpanel sends only on app.worklenz.com.
 - S10: notifications. The S4/S6 hook now calls `services/timesheets/timesheet-notifications.service.ts`: bell items, emails (five Pug templates) and the `TIMESHEET_UPDATED` socket event. Bells and emails go to the week's approvers (Team Leads and optional approvers; Owner and Admins only without a Team Lead) or to the member; the socket event also reaches everyone else who can decide. Nobody is told about their own action, except `auto_approved` (in-app only); `recalled` only refreshes screens. Emails are sent in the background after the request (there is no general email queue) and failures are logged with the timesheet id and event. A mute on any of a person's `notification_settings` rows in the organization mutes; the two switches are on Settings > Notifications (`GET/PUT /settings/notifications/timesheet-emails`), and rejection emails always send unless the org switch is off. New locale keys are in `en` only. `?open=` opens the review drawer, also for weeks older than the queue reaches. Not covered: not checked in a running browser; no email was sent through a real provider.

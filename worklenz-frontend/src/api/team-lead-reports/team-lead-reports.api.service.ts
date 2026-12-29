@@ -72,7 +72,8 @@ export const teamLeadReportsApiService = {
 
   getTeamTimeLogsSummary: async (
     startDate?: string,
-    endDate?: string
+    endDate?: string,
+    showAllTime = false
   ): Promise<
     IServerResponse<{
       filteredRows: TimeLogsSummary[];
@@ -86,6 +87,7 @@ export const teamLeadReportsApiService = {
     const params = new URLSearchParams();
     if (startDate) params.append('startDate', startDate);
     if (endDate) params.append('endDate', endDate);
+    if (showAllTime) params.append('show_all_time', 'true');
 
     const response = await apiClient.get<
       IServerResponse<{
@@ -105,7 +107,8 @@ export const teamLeadReportsApiService = {
     startDate?: string,
     endDate?: string,
     page: number = 1,
-    limit: number = 50
+    limit: number = 50,
+    showAllTime = false
   ): Promise<IServerResponse<TimeLogsResponse>> => {
     const params = new URLSearchParams({
       page: page.toString(),
@@ -113,6 +116,7 @@ export const teamLeadReportsApiService = {
     });
     if (startDate) params.append('startDate', startDate);
     if (endDate) params.append('endDate', endDate);
+    if (showAllTime) params.append('show_all_time', 'true');
 
     const response = await apiClient.get<IServerResponse<TimeLogsResponse>>(
       `${rootUrl}/member-time-logs/${memberId}?${params.toString()}`
@@ -122,11 +126,13 @@ export const teamLeadReportsApiService = {
 
   getTeamPerformanceStats: async (
     startDate?: string,
-    endDate?: string
+    endDate?: string,
+    showAllTime = false
   ): Promise<IServerResponse<PerformanceStats[]>> => {
     const params = new URLSearchParams();
     if (startDate) params.append('startDate', startDate);
     if (endDate) params.append('endDate', endDate);
+    if (showAllTime) params.append('show_all_time', 'true');
 
     const response = await apiClient.get<IServerResponse<PerformanceStats[]>>(
       `${rootUrl}/team-performance${params.toString() ? '?' + params.toString() : ''}`

@@ -23,6 +23,8 @@ import { IProjectLogsBreakdown, ITimeLogBreakdownReq } from '@/types/reporting/r
 import { reportingTimesheetApiService } from '@/api/reporting/reporting.timesheet.api.service';
 import { useAuthService } from '@/hooks/useAuth';
 import logger from '@/utils/errorLogger';
+import { ApprovedOnlyNotice } from '@/components/reporting/approved-only/ApprovedOnlyNotice';
+import { useApprovedOnly } from '@/components/reporting/approved-only/useApprovedOnly';
 
 const ProjectTimeLogDrawer: React.FC = () => {
   const dispatch = useAppDispatch();
@@ -42,6 +44,7 @@ const ProjectTimeLogDrawer: React.FC = () => {
   } = useAppSelector(state => state.timeReportsOverviewReducer);
   const { duration, dateRange } = useAppSelector(state => state.reportingReducer);
   const [projectTimeLogs, setProjectTimeLogs] = useState<IProjectLogsBreakdown[]>([]);
+  const { showAll, meta, setMeta } = useApprovedOnly();
 
   // Format date to desired format
   const formatDate = (date: string) => {
@@ -63,15 +66,22 @@ const ProjectTimeLogDrawer: React.FC = () => {
         time_zone: currentSession?.timezone_name
           ? (currentSession?.timezone_name as string)
           : (Intl.DateTimeFormat().resolvedOptions().timeZone as string),
+        ...(showAll ? { show_all_time: true } : {}),
       };
       const res = await reportingTimesheetApiService.getProjectTimeLogs(body);
       if (res.done) {
+        setMeta(res.approved_only);
         setProjectTimeLogs(res.body || []);
       }
     } catch (error) {
       logger.error('Error fetching project time logs:', error);
     }
   };
+
+  // The switch inside the drawer changes what the open drawer lists.
+  useEffect(() => {
+    if (isTimeLogDrawerOpen) handleDrawerOpen();
+  }, [showAll]);
 
   return (
     <Drawer
@@ -94,6 +104,7 @@ const ProjectTimeLogDrawer: React.FC = () => {
           {t('exportToExcel')}
         </Button>
       </div>
+      <ApprovedOnlyNotice meta={meta} />
       {projectTimeLogs.map(logItem => (
         <div key={logItem.log_day}>
           <Card

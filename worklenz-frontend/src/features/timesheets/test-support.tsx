@@ -175,9 +175,13 @@ export function stubTimesheetApi(replies: {
   approvers?: Reply;
   /** Everything under /timesheets/settings. */
   settings?: Reply;
+  /** The compliance report. */
+  compliance?: Reply;
 }) {
   const fetchMock = vi.fn(async (request: Request) => {
     const url = request.url;
+    if (url.includes('/timesheets/compliance') && replies.compliance)
+      return replies.compliance(request);
     if (url.includes('/timesheets/approvals') && replies.approvals)
       return replies.approvals(request);
     if (url.includes('/timesheets/approvers') && replies.approvers)

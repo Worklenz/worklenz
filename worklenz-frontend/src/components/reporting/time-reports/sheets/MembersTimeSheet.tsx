@@ -1,3 +1,5 @@
+import { approvedOnlyFileName, withApprovedOnlyLabel } from '@/utils/approved-only-png';
+import type { IApprovedOnlyMeta } from '@/types/common.types';
 import React, { useEffect, useState, forwardRef, useImperativeHandle, useMemo, useCallback, useRef } from 'react';
 import { Bar } from 'react-chartjs-2';
 import {
@@ -40,13 +42,17 @@ const barColor = (member: IRPTTimeMember) => {
 interface MembersTimeSheetProps {
   onTotalsUpdate: (totals: IRPTTimeTotals) => void;
   onLoadingChange?: (loading: boolean) => void;
+  onApprovedOnly?: (meta?: IApprovedOnlyMeta) => void;
+  /** Drawn onto the PNG while the figures are approved time only. */
+  exportLabel?: string | null;
 }
 export interface MembersTimeSheetRef {
   exportChart: () => void;
 }
 
 const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
-  ({ onTotalsUpdate, onLoadingChange }, ref) => {
+  ({ onTotalsUpdate, onLoadingChange, onApprovedOnly, exportLabel = null }, ref) => {
+    const showAll = useAppSelector(state => state.approvedOnlyReducer.showAll);
     const { t } = useTranslation('time-report');
     const chartRef = useRef<any>(null);
     const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -465,10 +471,12 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
         };
 
         // Deactivated members are not in the picker, so "everyone selected" has to be said.
-        const viewKey = JSON.stringify({ ...body, archived });
+        const allTime = showAll ? { show_all_time: true } : {};
+        const viewKey = JSON.stringify({ ...body, ...allTime, archived });
         const res = await reportingTimesheetApiService.getMemberTimeSheets(
           {
             ...body,
+            ...allTime,
             all_members_selected: selectedMembers.length === members.length,
             changes_since: getLastViewed(viewKey),
           },
@@ -477,6 +485,7 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
         if (requestVersion !== requestVersionRef.current) return;
 
         if (res.done) {
+          onApprovedOnly?.(res.approved_only);
           // Ensure filteredRows is always an array, even if API returns null/undefined
           // The API response structure includes filteredRows and totals properties
           const responseData = res.body as any;
@@ -524,6 +533,8 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
 
     }, [
       onLoadingChange,
+      showAll,
+      onApprovedOnly,
       teams,
       loadingTeams,
       departments,
@@ -727,13 +738,18 @@ const MembersTimeSheet = forwardRef<MembersTimeSheetRef, MembersTimeSheetProps>(
 
       // Download
       const link = document.createElement('a');
-      link.download = 'members-time-sheet.png';
-      link.href = offscreenCanvas.toDataURL('image/png');
+      link.download = approvedOnlyFileName('members-time-sheet.png', exportLabel);
+      link.href = withApprovedOnlyLabel(
+        offscreenCanvas,
+        exportLabel,
+        themeMode === 'dark' ? '#1f1f1f' : '#ffffff',
+        themeMode === 'dark' ? '#ffffff' : '#000000'
+      ).toDataURL('image/png');
       link.click();
 
       // Cleanup
       exportChart.destroy();
-    }, [jsonData, themeMode, t, shouldShowDatalabels]);
+    }, [jsonData, themeMode, t, shouldShowDatalabels, exportLabel]);
 
     useImperativeHandle(ref, () => ({
       exportChart,

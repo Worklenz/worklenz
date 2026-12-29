@@ -82,6 +82,7 @@ import scheduleRTKReducer from '../features/schedule/scheduleSliceRTK';
 
 // Reports
 import reportingReducer from '@features/reporting/reporting.slice';
+import approvedOnlyReducer from '@features/reporting/approved-only/approved-only.slice';
 import timeLogReducer from '../features/timeReport/projects/timeLogSlice';
 import taskTemplateReducer from '../features/settings/taskTemplates/taskTemplateSlice';
 import projectReportsTableColumnsReducer from '../features/reporting/projectReports/project-reports-table-column-slice/project-reports-table-column-slice';
@@ -222,6 +223,7 @@ const coreReducers = {
 
   // Reports
   reportingReducer: reportingReducer,
+  approvedOnlyReducer: approvedOnlyReducer,
   timeLogReducer: timeLogReducer,
   taskTemplateReducer: taskTemplateReducer,
   projectReportsTableColumnsReducer: projectReportsTableColumnsReducer,

@@ -29,7 +29,8 @@ export const reportingExportApiService = {
     duration: string | undefined,
     date_range: string[],
     billable = true,
-    nonBillable = true
+    nonBillable = true,
+    showAllTime = false
   ) {
     const teamsString = teams?.join(',');
     const projectsString = projects.join(',');
@@ -41,6 +42,7 @@ export const reportingExportApiService = {
       include_archived: archived,
       billable,
       nonBillable,
+      ...(showAllTime ? { show_all_time: true } : {}),
     })}`;
   },
 

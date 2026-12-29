@@ -8,6 +8,8 @@ import { useDocumentTitle } from '@/hooks/useDoumentTItle';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { reportingExportApiService } from '@/api/reporting/reporting-export.api.service';
 import logger from '@/utils/errorLogger';
+import { ApprovedOnlyNotice } from '@/components/reporting/approved-only/ApprovedOnlyNotice';
+import { useApprovedOnly } from '@/components/reporting/approved-only/useApprovedOnly';
 
 const OverviewTimeReports: React.FC = () => {
   const { t } = useTranslation('time-report');
@@ -24,6 +26,8 @@ const OverviewTimeReports: React.FC = () => {
   } = useAppSelector(state => state.timeReportsOverviewReducer);
   const { duration, dateRange } = useAppSelector(state => state.reportingReducer);
 
+  const { showAll, meta, setMeta } = useApprovedOnly();
+
   useDocumentTitle('Reporting - Allocation');
 
   const exportFn = async () => {
@@ -39,7 +43,8 @@ const OverviewTimeReports: React.FC = () => {
         duration,
         dateRange,
         billable.billable,
-        billable.nonBillable
+        billable.nonBillable,
+        showAll
       );
     } catch (e) {
       logger.error('Error exporting allocation', e);
@@ -54,11 +59,13 @@ const OverviewTimeReports: React.FC = () => {
         export={exportFn}
       />
 
+      <ApprovedOnlyNotice meta={meta} />
+
       <div>
         <TimeReportPageHeader />
       </div>
       <div style={{ marginTop: '1rem' }}>
-        <TimeSheetTable />
+        <TimeSheetTable onApprovedOnly={setMeta} />
       </div>
     </Flex>
   );

@@ -28,7 +28,7 @@ vi.mock('react-i18next', () => ({
 }));
 vi.mock('@/hooks/useAppSelector', () => ({
   useAppSelector: (selector: (state: unknown) => unknown) =>
-    selector({ themeReducer: { mode: 'light' } }),
+    selector({ themeReducer: { mode: 'light' }, approvedOnlyReducer: { showAll: false } }),
 }));
 vi.mock('@/api/reporting/reporting-time-logs.api.service', () => ({
   reportingTimeLogsApiService: {

@@ -38,6 +38,7 @@ export interface IRPTMemberStatistics {
 }
 
 export interface ITimeLogBreakdownReq {
+  show_all_time?: boolean;
   id: string;
   date_range: string[];
   duration: string;

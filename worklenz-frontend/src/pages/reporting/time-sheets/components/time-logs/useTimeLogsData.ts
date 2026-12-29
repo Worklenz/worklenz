@@ -7,7 +7,7 @@ import { useLatestRequest } from './useLatestRequest';
  * Pass `enabled: false` while another view of the same data (the grouped list) is on screen.
  */
 export const useTimeLogsData = (request: ITimeLogsListRequest, enabled = true) => {
-  const { body, loading, failed, reload } = useLatestRequest(
+  const { body, approvedOnly, loading, failed, reload } = useLatestRequest(
     request,
     nextRequest => reportingTimeLogsApiService.getTimeLogs(nextRequest),
     { enabled, errorLabel: 'Error fetching time logs' }
@@ -20,6 +20,7 @@ export const useTimeLogsData = (request: ITimeLogsListRequest, enabled = true) =
     logs: current?.logs ?? [],
     total: current?.total ?? 0,
     totalSeconds: current?.total_seconds ?? 0,
+    approvedOnly,
     loading,
     failed,
     reload,

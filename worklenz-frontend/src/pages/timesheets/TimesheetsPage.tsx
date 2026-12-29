@@ -3,6 +3,7 @@ import { Badge, Tabs, Typography } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useGetMyWeekQuery, useGetPendingCountQuery } from '@/api/timesheets/timesheets.api';
+import { TimesheetComplianceReport } from '@/components/reporting/timesheet-compliance/TimesheetComplianceReport';
 import { TimesheetUpgradePreview } from '@/components/upgrade/TimesheetUpgradePreview';
 import { useAuthService } from '@/hooks/useAuth';
 import { useDocumentTitle } from '@/hooks/useDoumentTItle';
@@ -23,7 +24,7 @@ interface TimesheetTab {
   content: ReactNode;
 }
 
-/** Tabs are added here, one per step (Reports is still to come). */
+/** Tabs are added here, one per step. */
 export const TimesheetsPage = () => {
   const { t } = useTranslation('timesheets');
   const role = useTimesheetRole();
@@ -41,7 +42,7 @@ export const TimesheetsPage = () => {
   const onMyWeek =
     role.hasTimesheet &&
     !((showApprovals || showLockedApprovals) && requested === 'approvals') &&
-    !(showApprovers && requested === 'approvers');
+    !(showApprovers && (requested === 'approvers' || requested === 'reports'));
 
   // The same query as My week, so this reads its cache and costs no extra request.
   const { data: week } = useGetMyWeekQuery(
@@ -113,6 +114,12 @@ export const TimesheetsPage = () => {
       label: t('tabs.approvers', { defaultValue: 'Approvers' }),
       visible: current => current.canManageApprovers && !current.approvalsLocked,
       content: <ApproversTab />,
+    },
+    {
+      key: 'reports',
+      label: t('tabs.reports', { defaultValue: 'Reports' }),
+      visible: current => current.canManageApprovers && !current.approvalsLocked,
+      content: <TimesheetComplianceReport />,
     },
   ];
   const visibleTabs = tabs.filter(tab => tab.visible(role));

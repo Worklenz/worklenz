@@ -36,6 +36,8 @@ import {
   useMemberFilterOptions,
   useStaticFilterOptions,
 } from './components/time-logs/useTimeLogFilterOptions';
+import { ApprovedOnlyNotice } from '@/components/reporting/approved-only/ApprovedOnlyNotice';
+import { useAppSelector } from '@/hooks/useAppSelector';
 
 const { Title, Text } = Typography;
 
@@ -84,9 +86,13 @@ const TimeLogsPage: React.FC = () => {
     [datePreset, customRange]
   );
 
+  const showAll = useAppSelector(state => state.approvedOnlyReducer.showAll);
   const filterRequest = useMemo(
-    () => toFilterRequest(filters, search, range),
-    [filters, search, range]
+    () => ({
+      ...toFilterRequest(filters, search, range),
+      ...(showAll ? { show_all_time: true } : {}),
+    }),
+    [filters, search, range, showAll]
   );
 
   const request = useMemo<ITimeLogsListRequest>(
@@ -231,6 +237,7 @@ const TimeLogsPage: React.FC = () => {
           onExport={handleExport}
         />
         <ReportChangeNotice changed={changes.changed} removed={changes.removed} />
+        <ApprovedOnlyNotice meta={groupsRequest ? grouped.approvedOnly : table.approvedOnly} />
       </div>
 
       <div style={{ flex: '1 1 auto', minHeight: 0 }}>
