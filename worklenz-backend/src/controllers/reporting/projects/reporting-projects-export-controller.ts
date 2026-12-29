@@ -9,6 +9,8 @@ import { groupByViewerDay, reportingExportDate, reportingPeriodLabel, resolveRep
 import { ServerResponse } from "../../../models/server-response";
 import { DATE_RANGES } from "../../../shared/constants";
 import db from "../../../config/db";
+import { countedFilter, resolveReportApproval } from "../../../services/timesheets/approved-time.service";
+import { APPROVED_ONLY_LABEL, ApprovedTimeFilter, approvedTimeSql } from "../../../shared/approved-time-filter";
 
 export default class ReportingProjectsExportController extends ReportingProjectsBase {
 
@@ -128,10 +130,12 @@ export default class ReportingProjectsExportController extends ReportingProjects
     const period = resolveReportingDateRange(duration, requested, userTimezone);
     const dateRange = period ? [period.from, period.to] : [];
     const { from, to } = reportingPeriodLabel(duration, dateRange, userTimezone);
-    const result = await this.getProjectTimeLogs(req.query.id as string, duration, dateRange, userTimezone);
+    const approval = await resolveReportApproval(req);
+    const label = approval.scope ? APPROVED_ONLY_LABEL : "";
+    const result = await this.getProjectTimeLogs(req.query.id as string, duration, dateRange, userTimezone, countedFilter(approval));
 
     const exportDate = reportingExportDate(userTimezone);
-    const fileName = `${req.query.project_name} Time Logs - ${exportDate}`;
+    const fileName = `${req.query.project_name} Time Logs - ${exportDate}${label ? ` - ${label}` : ""}`;
     const workbook = new Excel.Workbook();
 
     const sheet = workbook.addWorksheet("Time Logs");
@@ -141,7 +145,7 @@ export default class ReportingProjectsExportController extends ReportingProjects
       { header: "Log", key: "log", width: 120 },
     ];
 
-    sheet.getCell("A1").value = `Time Logs from ${req.query.project_name}`;
+    sheet.getCell("A1").value = `${label ? `${label} - ` : ""}Time Logs from ${req.query.project_name}`;
     sheet.mergeCells("A1:O1");
     sheet.getCell("A1").alignment = { horizontal: "center" };
     sheet.getCell("A1").style.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "D9D9D9" } };
@@ -178,8 +182,11 @@ export default class ReportingProjectsExportController extends ReportingProjects
 
   }
 
-  private static async getProjectTimeLogs(projectId: string, duration: string, dateRange: string[], userTimezone: string) {
+  private static async getProjectTimeLogs(projectId: string, duration: string, dateRange: string[], userTimezone: string, approved: ApprovedTimeFilter | null = null) {
     const { clause: durationClause, params: durationParams } = this.getDateRangeClause(duration, dateRange, 2, userTimezone);
+
+    const values: unknown[] = [projectId, ...durationParams];
+    const counted = approvedTimeSql(approved, values, "task_work_log.user_id", "task_work_log.created_at");
 
     const q = `SELECT
                       (SELECT name FROM projects WHERE projects.id = $1) AS project_name,
@@ -194,10 +201,10 @@ export default class ReportingProjectsExportController extends ReportingProjects
                   FROM task_work_log
                   WHERE
                       task_id IN (select id from tasks WHERE project_id = $1)
-                      ${durationClause}
+                      ${durationClause}${counted}
                   ORDER BY task_work_log.created_at DESC`;
 
-    const result = await db.query(q, [projectId, ...durationParams]);
+    const result = await db.query(q, values);
 
     const formattedResult = await this.formatLog(result.rows);
 

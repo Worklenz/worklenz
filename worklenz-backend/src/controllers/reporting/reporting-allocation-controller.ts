@@ -16,6 +16,13 @@ import { changedSince, parseSnapshot, removedSince } from "./reporting-change-tr
 import { DATE_RANGES } from "../../shared/constants";
 import Excel from "exceljs";
 import { SqlHelper } from "../../shared/sql-helpers";
+import {
+  countedFilter,
+  pendingFilter,
+  reportResponse,
+  resolveReportApproval,
+} from "../../services/timesheets/approved-time.service";
+import { APPROVED_ONLY_LABEL, ApprovedTimeFilter, approvedTimeSql } from "../../shared/approved-time-filter";
 
 enum IToggleOptions {
   'WORKING_DAYS' = 'WORKING_DAYS', 'MAN_DAYS' = 'MAN_DAYS'
@@ -30,7 +37,7 @@ interface IPersonCapacity {
 }
 
 export default class ReportingAllocationController extends ReportingControllerBase {
-  public static async getTimeLoggedByProjects(projects: string[], users: string[], key: string, dateRange: string[], archived = true, user_id = "", billable: { billable: boolean; nonBillable: boolean }, throwOnError = false, timezone = "UTC"): Promise<any> {
+  public static async getTimeLoggedByProjects(projects: string[], users: string[], key: string, dateRange: string[], archived = true, user_id = "", billable: { billable: boolean; nonBillable: boolean }, throwOnError = false, timezone = "UTC", approved: ApprovedTimeFilter | null = null): Promise<any> {
     try {
       // Use SqlHelper.buildInClause for safe IN clauses
       // Start from $2 because $1 is used for 'archived' parameter in subqueries
@@ -55,8 +62,15 @@ export default class ReportingAllocationController extends ReportingControllerBa
 
       const billableQuery = this.buildBillableQuery(billable);
 
-      const projectTimeLogs = await this.getTotalTimeLogsByProject(archived, durationClauseForProject, projectIdsClause, userIdsClauseForProject, archivedClause, billableQuery, projectIdsParams, durationParamsForProject, userIdsParamsForProject, archivedParams, throwOnError);
-      const userTimeLogs = await this.getTotalTimeLogsByUser(archived, durationClauseForUser, projectIdsClause, userIdsClauseForUser, archivedClause, billableQuery, projectIdsParams, durationParamsForUser, userIdsParamsForUser, archivedParams, throwOnError);
+      const projectTimeLogs = await this.getTotalTimeLogsByProject(archived, durationClauseForProject, projectIdsClause, userIdsClauseForProject, archivedClause, billableQuery, projectIdsParams, durationParamsForProject, userIdsParamsForProject, archivedParams, throwOnError, approved);
+      const userTimeLogs = await this.getTotalTimeLogsByUser(archived, durationClauseForUser, projectIdsClause, userIdsClauseForUser, archivedClause, billableQuery, projectIdsParams, durationParamsForUser, userIdsParamsForUser, archivedParams, throwOnError, approved);
+
+      // The same per-member sum over what is still waiting, within the same projects, members and dates.
+      let pendingSeconds = 0;
+      if (approved) {
+        const waiting = await this.getTotalTimeLogsByUser(archived, durationClauseForUser, projectIdsClause, userIdsClauseForUser, archivedClause, billableQuery, projectIdsParams, durationParamsForUser, userIdsParamsForUser, archivedParams, throwOnError, { ...approved, mode: "pending" });
+        pendingSeconds = waiting.reduce((total: number, row: any) => total + Number(row.time_logged), 0);
+      }
 
       const format = (seconds: number) => {
         if (seconds === 0) return "-";
@@ -89,7 +103,7 @@ export default class ReportingAllocationController extends ReportingControllerBa
         log.time_logged = format(parseInt(log.time_logged));
       }
 
-      return { projectTimeLogs, userTimeLogs };
+      return { projectTimeLogs, userTimeLogs, pendingSeconds };
     } catch (error) {
       if (throwOnError) throw error;
       log_error(error);
@@ -97,8 +111,10 @@ export default class ReportingAllocationController extends ReportingControllerBa
     return [];
   }
 
-  private static async getTotalTimeLogsByProject(archived: boolean, durationClause: string, projectIdsClause: string, userIdsClause: string, archivedClause: string, billableQuery: string, projectIdsParams: any[], durationParams: any[], userIdsParams: any[], archivedParams: any[], throwOnError = false) {
+  private static async getTotalTimeLogsByProject(archived: boolean, durationClause: string, projectIdsClause: string, userIdsClause: string, archivedClause: string, billableQuery: string, projectIdsParams: any[], durationParams: any[], userIdsParams: any[], archivedParams: any[], throwOnError = false, approved: ApprovedTimeFilter | null = null) {
     try {
+      const values = [archived, ...projectIdsParams, ...durationParams, ...userIdsParams, ...archivedParams];
+      const approvedClause = approvedTimeSql(approved, values, "task_work_log.user_id", "task_work_log.created_at");
       const q = `SELECT projects.name,
                projects.color_code,
                sps.name AS status_name,
@@ -127,7 +143,7 @@ export default class ReportingAllocationController extends ReportingControllerBa
                                 WHERE user_id = users.id
                                   AND tasks.project_id = projects.id
                                   ${billableQuery}
-                                  ${durationClause}) AS time_logged
+                                  ${durationClause}${approvedClause}) AS time_logged
                         FROM users
                         WHERE id IN (${userIdsClause})
                         ORDER BY name
@@ -137,7 +153,7 @@ export default class ReportingAllocationController extends ReportingControllerBa
                 LEFT JOIN sys_project_statuses sps ON projects.status_id = sps.id
             WHERE projects.id IN (${projectIdsClause}) ${archivedClause};`;
 
-      const result = await db.query(q, [archived, ...projectIdsParams, ...durationParams, ...userIdsParams, ...archivedParams]);
+      const result = await db.query(q, values);
       return result.rows;
     } catch (error) {
       if (throwOnError) throw error;
@@ -146,8 +162,10 @@ export default class ReportingAllocationController extends ReportingControllerBa
     }
   }
 
-  private static async getTotalTimeLogsByUser(archived: boolean, durationClause: string, projectIdsClause: string, userIdsClause: string, archivedClause: string, billableQuery: string, projectIdsParams: any[], durationParams: any[], userIdsParams: any[], archivedParams: any[], throwOnError = false) {
+  private static async getTotalTimeLogsByUser(archived: boolean, durationClause: string, projectIdsClause: string, userIdsClause: string, archivedClause: string, billableQuery: string, projectIdsParams: any[], durationParams: any[], userIdsParams: any[], archivedParams: any[], throwOnError = false, approved: ApprovedTimeFilter | null = null) {
     try {
+      const values = [archived, ...projectIdsParams, ...durationParams, ...userIdsParams, ...archivedParams];
+      const approvedClause = approvedTimeSql(approved, values, "task_work_log.user_id", "task_work_log.created_at");
       const q = `(SELECT id,
                     (SELECT COALESCE(SUM(time_spent), 0)
                     FROM task_work_log
@@ -156,11 +174,11 @@ export default class ReportingAllocationController extends ReportingControllerBa
                     AND $1::BOOLEAN IS NOT NULL
                     AND tasks.project_id IN (SELECT projects.id FROM projects WHERE projects.id IN (${projectIdsClause}) ${archivedClause})
                     ${billableQuery}
-                    ${durationClause}) AS time_logged
+                    ${durationClause}${approvedClause}) AS time_logged
                     FROM users
                     WHERE id IN (${userIdsClause})
                     ORDER BY name);`;
-      const result = await db.query(q, [archived, ...projectIdsParams, ...durationParams, ...userIdsParams, ...archivedParams]);
+      const result = await db.query(q, values);
       return result.rows;
     } catch (error) {
       if (throwOnError) throw error;
@@ -204,13 +222,14 @@ export default class ReportingAllocationController extends ReportingControllerBa
     const userIds = users.map((u: any) => u.id);
 
     const userTimezone = req.user?.id ? await this.getUserTimezone(req.user.id) : "UTC";
-    const { projectTimeLogs, userTimeLogs } = await this.getTimeLoggedByProjects(projectIds, userIds, req.body.duration, req.body.date_range, includeArchivedProjects(req.query.archived), req.user?.id, billable, false, userTimezone);
+    const approval = await resolveReportApproval(req);
+    const { projectTimeLogs, userTimeLogs, pendingSeconds } = await this.getTimeLoggedByProjects(projectIds, userIds, req.body.duration, req.body.date_range, includeArchivedProjects(req.query.archived), req.user?.id, billable, false, userTimezone, countedFilter(approval));
 
     for (const [i, user] of users.entries()) {
       user.total_time = userTimeLogs[i].time_logged;
     }
 
-    return res.status(200).send(new ServerResponse(true, { users, projects: projectTimeLogs }));
+    return res.status(200).send(reportResponse({ users, projects: projectTimeLogs }, approval, pendingSeconds));
   }
 
   @HandleExceptions()
@@ -236,7 +255,9 @@ export default class ReportingAllocationController extends ReportingControllerBa
     const users = await this.getUserIds(teams);
     const userIds = users.map((u: any) => u.id);
 
-    const { projectTimeLogs, userTimeLogs } = await this.getTimeLoggedByProjects(projectIds, userIds, periodKey, period, includeArchivedProjects(req.query.include_archived), req.user?.id, billable, false, userTimezone);
+    const approval = await resolveReportApproval(req);
+    const label = approval.scope ? APPROVED_ONLY_LABEL : "";
+    const { projectTimeLogs, userTimeLogs } = await this.getTimeLoggedByProjects(projectIds, userIds, periodKey, period, includeArchivedProjects(req.query.include_archived), req.user?.id, billable, false, userTimezone, countedFilter(approval));
 
     for (const [i, user] of users.entries()) {
       user.total_time = userTimeLogs[i].time_logged;
@@ -244,7 +265,7 @@ export default class ReportingAllocationController extends ReportingControllerBa
 
     // excel file
     const exportDate = reportingExportDate(userTimezone);
-    const fileName = `Reporting Time Sheet - ${exportDate}`;
+    const fileName = `Reporting Time Sheet - ${exportDate}${label ? ` - ${label}` : ""}`;
     const workbook = new Excel.Workbook();
 
     const sheet = workbook.addWorksheet("Reporting Time Sheet");
@@ -255,7 +276,7 @@ export default class ReportingAllocationController extends ReportingControllerBa
       { header: "Total", key: "total", width: 25 },
     ];
 
-    sheet.getCell("A1").value = `Reporting Time Sheet`;
+    sheet.getCell("A1").value = label ? `${label} - Reporting Time Sheet` : `Reporting Time Sheet`;
     sheet.mergeCells("A1:G1");
     sheet.getCell("A1").alignment = { horizontal: "center" };
     sheet.getCell("A1").style.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "D9D9D9" } };
@@ -421,10 +442,21 @@ export default class ReportingAllocationController extends ReportingControllerBa
       categoriesFilter = `AND 1=0`; // This will match no rows
     }
 
+    const approval = await resolveReportApproval(req);
+    const values = [...projectIdsParams, ...durationParams, ...archivedParams, ...categoryParams];
+    const onlyWhen = (filter: ApprovedTimeFilter | null) =>
+      filter ? `${approvedTimeSql(filter, values, "task_work_log.user_id", "task_work_log.created_at", " FILTER (WHERE ")})` : "";
+    const counted = onlyWhen(countedFilter(approval));
+    const waiting = pendingFilter(approval);
+    const pendingColumn = waiting
+      ? `
+            COALESCE(SUM(task_work_log.time_spent)${onlyWhen(waiting)}, 0) AS pending_time,`
+      : "";
+
     const q = `
         SELECT p.id,
             p.name,
-            COALESCE(SUM(task_work_log.time_spent), 0) AS logged_time,
+            COALESCE(SUM(task_work_log.time_spent)${counted}, 0) AS logged_time,${pendingColumn}
             COALESCE((SELECT SUM(t.total_minutes) FROM tasks t WHERE t.project_id = p.id), 0) AS estimated,
             p.color_code
         FROM projects p
@@ -434,13 +466,16 @@ export default class ReportingAllocationController extends ReportingControllerBa
         GROUP BY p.id, p.name, p.color_code
         ORDER BY logged_time DESC;`;
 
-    const result = await db.query(q, [...projectIdsParams, ...durationParams, ...archivedParams, ...categoryParams]);
+    const result = await db.query(q, values);
 
     const utilization = (req.body.utilization || []) as string[];
 
     const data = [];
+    let pendingSeconds = 0;
 
     for (const project of result.rows) {
+      pendingSeconds += Number(project.pending_time ?? 0);
+      delete project.pending_time;
       project.value = project.logged_time ? parseFloat(moment.duration(project.logged_time, "seconds").asHours().toFixed(2)) : 0;
       project.estimated_value = project.estimated ? parseFloat(moment.duration(project.estimated, "minutes").asHours().toFixed(2)) : 0;
 
@@ -450,7 +485,7 @@ export default class ReportingAllocationController extends ReportingControllerBa
 
     }
 
-    return res.status(200).send(new ServerResponse(true, data));
+    return res.status(200).send(reportResponse(data, approval, pendingSeconds));
   }
 
   @HandleExceptions()
@@ -645,6 +680,27 @@ export default class ReportingAllocationController extends ReportingControllerBa
     const timezoneParam = extra.add(tz);
     const changesSince = parseSnapshot(req.body.changes_since);
     const sinceParam = changesSince ? extra.add(changesSince) : "";
+    const approval = await resolveReportApproval(req);
+    const counted = countedFilter(approval);
+    const countedLogs = approvedTimeSql(counted, extra.values, "twl.user_id", "twl.created_at");
+    // What is still waiting, under the same filters, read with the rows.
+    const waiting = pendingFilter(approval);
+    const waitingJoin = waiting
+      ? `
+      CROSS JOIN LATERAL (
+        SELECT COALESCE(SUM(twl.time_spent), 0) AS pending_time
+          FROM task_work_log twl
+          LEFT JOIN tasks t ON t.id = twl.task_id
+          LEFT JOIN projects p ON p.id = t.project_id
+         WHERE twl.user_id = tmiv.user_id
+           ${customDurationClause}
+           ${conditionalProjectsFilter}
+           ${conditionalCategoriesFilter}
+           ${archivedClause}
+           ${billableQuery}
+           AND p.team_id = tmiv.team_id${approvedTimeSql(waiting, extra.values, "twl.user_id", "twl.created_at")}
+      ) waiting`
+      : "";
     // Cast to text[]: the driver does not parse uuid[].
     const changedIds = changesSince
       ? `ARRAY_AGG(twl.id::text) FILTER (WHERE ${changedSince("twl", sinceParam)})`
@@ -662,7 +718,7 @@ export default class ReportingAllocationController extends ReportingControllerBa
              ${conditionalCategoriesFilter}
              ${archivedClause}
              ${billableQuery}
-             AND p.team_id = tmiv.team_id
+             AND p.team_id = tmiv.team_id${countedLogs}
              AND ${removedSince("twl", sinceParam)})`
       : "NULL::text[]";
 
@@ -685,7 +741,8 @@ export default class ReportingAllocationController extends ReportingControllerBa
         logs.changed_ids,
         gone.removed_ids,
         logs.first_log_day,
-        pg_current_snapshot()::text AS view_snapshot
+        pg_current_snapshot()::text AS view_snapshot${waiting ? `,
+        waiting.pending_time` : ""}
       FROM team_member_info_view tmiv
       CROSS JOIN LATERAL (
         SELECT COALESCE(SUM(twl.time_spent), 0) AS logged_time,
@@ -703,11 +760,11 @@ export default class ReportingAllocationController extends ReportingControllerBa
            ${conditionalCategoriesFilter}
            ${archivedClause}
            ${billableQuery}
-           AND p.team_id = tmiv.team_id
+           AND p.team_id = tmiv.team_id${countedLogs}
       ) logs
-      CROSS JOIN LATERAL (SELECT ${removedIds} AS removed_ids) gone
+      CROSS JOIN LATERAL (SELECT ${removedIds} AS removed_ids) gone${waitingJoin}
       WHERE tmiv.team_id IN (${teamIdsClause})
-        AND (tmiv.active IS TRUE OR logs.logged_time > 0 OR gone.removed_ids IS NOT NULL)
+        AND (tmiv.active IS TRUE OR logs.logged_time > 0 OR gone.removed_ids IS NOT NULL${waiting ? " OR waiting.pending_time > 0" : ""})
         ${practicesFilter}
         ${departmentsFilter}
         ${memberScope}
@@ -788,7 +845,9 @@ export default class ReportingAllocationController extends ReportingControllerBa
       ? ((loggedToDate / (capacity * 3600)) * 100).toFixed(1)
       : loggedToDate > 0 ? "100+" : "0";
 
-    return res.status(200).send(new ServerResponse(true, {
+    const pendingSeconds = result.rows.reduce((total, row) => total + Number(row.pending_time ?? 0), 0);
+
+    return res.status(200).send(reportResponse({
       filteredRows: filteredRows.map(({ count, changed_ids, removed_ids, ...person }) => ({
         ...person, changed_entries: changed_ids.length, removed_entries: left(removed_ids).length,
       })).sort((a, b) => b.logged_time - a.logged_time),
@@ -810,7 +869,7 @@ export default class ReportingAllocationController extends ReportingControllerBa
         resolved_range: { ...range, timezone: tz },
         capacity_breakdown: [...capacityBreakdown.values()],
       },
-    }));
+    }, approval, pendingSeconds));
   }
 
   /**
@@ -965,6 +1024,17 @@ export default class ReportingAllocationController extends ReportingControllerBa
       categoriesFilter = `AND 1=0`; // This will match no rows
     }
 
+    const approval = await resolveReportApproval(req);
+    const queryParams = [...projectIdsParams, ...durationParams, ...archivedParams, ...categoryParams];
+    const onlyWhen = (filter: ApprovedTimeFilter | null) =>
+      filter ? `${approvedTimeSql(filter, queryParams, "task_work_log.user_id", "task_work_log.created_at", " FILTER (WHERE ")})` : "";
+    const counted = onlyWhen(countedFilter(approval));
+    const waiting = pendingFilter(approval);
+    const pendingColumn = waiting
+      ? `
+            COALESCE(SUM(task_work_log.time_spent)${onlyWhen(waiting)}, 0) AS pending_time,`
+      : "";
+
     const q = `
         SELECT p.id,
             p.name,
@@ -972,7 +1042,7 @@ export default class ReportingAllocationController extends ReportingControllerBa
             p.hours_per_day,
             p.estimated_man_days::INT,
             p.estimated_working_days::INT,
-            COALESCE(SUM(task_work_log.time_spent), 0) AS logged_time,
+            COALESCE(SUM(task_work_log.time_spent)${counted}, 0) AS logged_time,${pendingColumn}
             (SELECT COALESCE(SUM(total_minutes), 0)
             FROM tasks
             WHERE project_id = p.id) AS estimated,
@@ -984,12 +1054,14 @@ export default class ReportingAllocationController extends ReportingControllerBa
         GROUP BY p.id, p.name, p.end_date, p.hours_per_day, p.estimated_man_days, p.estimated_working_days, p.color_code
         ORDER BY logged_time DESC;`;
 
-    const queryParams = [...projectIdsParams, ...durationParams, ...archivedParams, ...categoryParams];
     const result = await db.query(q, queryParams);
 
     const data = [];
+    let pendingSeconds = 0;
 
     for (const project of result.rows) {
+      pendingSeconds += Number(project.pending_time ?? 0);
+      delete project.pending_time;
       const durationInHours = parseFloat(moment.duration(project.logged_time, "seconds").asHours().toFixed(2));
       const hoursPerDay = parseFloat(project.hours_per_day ?? 0);
 
@@ -1006,6 +1078,6 @@ export default class ReportingAllocationController extends ReportingControllerBa
 
     }
 
-    return res.status(200).send(new ServerResponse(true, data));
+    return res.status(200).send(reportResponse(data, approval, pendingSeconds));
   }
 }

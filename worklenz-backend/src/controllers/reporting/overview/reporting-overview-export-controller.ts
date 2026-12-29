@@ -12,6 +12,8 @@ import ReportingControllerBase from "../reporting-controller-base";
 import { TASK_PRIORITY_COLOR_ALPHA } from "../../../shared/constants";
 import { sanitizeFilename } from "../../../shared/sanitize-filename";
 import { readQueryDateRange } from "../reporting-date-range";
+import { countedFilter, resolveReportApproval } from "../../../services/timesheets/approved-time.service";
+import { APPROVED_ONLY_LABEL } from "../../../shared/approved-time-filter";
 
 export default class ReportingOverviewExportController extends ReportingOverviewBase {
 
@@ -86,12 +88,14 @@ export default class ReportingOverviewExportController extends ReportingOverview
     const teamId = (req.query.team_id as string)?.trim() || null;
     const teamName = (req.query.team_name as string)?.trim() || null;
 
-    const result = await ReportingControllerBase.exportProjects(teamId as string);
+    const approval = await resolveReportApproval(req);
+    const label = approval.scope ? APPROVED_ONLY_LABEL : "";
+    const result = await ReportingControllerBase.exportProjects(teamId as string, countedFilter(approval));
 
     // excel file
     const exportDate = moment().format("MMM-DD-YYYY");
     const sanitizedTeamName = sanitizeFilename(teamName || 'Team');
-    const fileName = `${sanitizedTeamName} projects - ${exportDate}`;
+    const fileName = `${sanitizedTeamName} projects - ${exportDate}${label ? ` - ${label}` : ""}`;
     const workbook = new Excel.Workbook();
 
     const sheet = workbook.addWorksheet("Projects");
@@ -116,7 +120,7 @@ export default class ReportingOverviewExportController extends ReportingOverview
     ];
 
     // set title
-    sheet.getCell("A1").value = `Projects from ${teamName}`;
+    sheet.getCell("A1").value = `${label ? `${label} - ` : ""}Projects from ${teamName}`;
     sheet.mergeCells("A1:O1");
     sheet.getCell("A1").alignment = { horizontal: "center" };
     sheet.getCell("A1").style.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "D9D9D9" } };

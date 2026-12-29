@@ -14,6 +14,8 @@ import { isTeamLead } from "../../shared/team-permissions";
  * `restrict_tasks_to_assignee`. Out of scope this pass — see
  * `ASSIGNEE_SCOPE_EXCLUDED_SURFACES` in shared/assignee-task-scope.ts.
  */
+import { ApprovedTimeFilter, approvedTimeSql } from "../../shared/approved-time-filter";
+
 export default abstract class ReportingControllerBase extends ReportingControllerBaseWithTimezone {
   protected static getPercentage(n: number, total: number) {
     return +(n ? (n / total) * 100 : 0).toFixed();
@@ -726,7 +728,9 @@ export default abstract class ReportingControllerBase extends ReportingControlle
     return `${hours}h ${minutes}m`;
   }
 
-  public static async exportProjects(teamId: string) {
+  public static async exportProjects(teamId: string, approved: ApprovedTimeFilter | null = null) {
+    const values: unknown[] = [teamId];
+    const counted = approvedTimeSql(approved, values, "task_work_log.user_id", "task_work_log.created_at");
     const q = `SELECT COUNT(*) AS total,
          (SELECT COALESCE(ARRAY_TO_JSON(ARRAY_AGG(ROW_TO_JSON(t))), '[]'::JSON)
           FROM (SELECT p.id,
@@ -745,7 +749,7 @@ TO_CHAR(p.end_date::DATE, 'YYYY-MM-DD') AS end_date,
                         WHERE project_id = p.id) AS estimated_time,
                        (SELECT SUM((SELECT COALESCE(SUM(time_spent), 0)
                                     FROM task_work_log
-                                    WHERE task_id = tasks.id))
+                                    WHERE task_id = tasks.id${counted}))
                         FROM tasks
                         WHERE project_id = p.id) AS actual_time,
                        (SELECT ROW_TO_JSON(rec)
@@ -819,7 +823,7 @@ TO_CHAR(p.end_date::DATE, 'YYYY-MM-DD') AS end_date,
            LEFT JOIN sys_project_statuses ps ON p.status_id = ps.id
   WHERE p.team_id = $1;`;
 
-    const result = await db.query(q, [teamId]);
+    const result = await db.query(q, values);
 
     const [data] = result.rows;
 

@@ -13,6 +13,13 @@ import { SqlHelper } from "../../../shared/sql-helpers";
 import db from "../../../config/db";
 
 const GROUPED_REPORT_STATEMENT_TIMEOUT_MS = 25_000;
+import {
+  countedFilter,
+  pendingFilter,
+  reportResponse,
+  resolveReportApproval,
+} from "../../../services/timesheets/approved-time.service";
+import { approvedTimeSql } from "../../../shared/approved-time-filter";
 
 export default class ReportingProjectsController extends ReportingProjectsBase {
 
@@ -208,6 +215,20 @@ export default class ReportingProjectsController extends ReportingProjectsBase {
 
     const { clause: durationClause, params: durationParams } = this.getDateRangeClause(duration || DATE_RANGES.LAST_WEEK, date_range, 2, userTimezone);
 
+    const approval = await resolveReportApproval(req);
+    const values: unknown[] = [projectId, ...durationParams];
+    const counted = approvedTimeSql(countedFilter(approval), values, "task_work_log.user_id", "task_work_log.created_at");
+    let pendingSeconds = 0;
+    if (approval.scope) {
+      const waiting: unknown[] = [projectId, ...durationParams];
+      const clause = approvedTimeSql(pendingFilter(approval), waiting, "task_work_log.user_id", "task_work_log.created_at");
+      const sum = await db.query(
+        `SELECT COALESCE(SUM(time_spent), 0) AS seconds FROM task_work_log
+          WHERE task_id IN (select id from tasks WHERE project_id = $1) ${durationClause}${clause}`,
+        waiting);
+      pendingSeconds = Number(sum.rows[0].seconds);
+    }
+
     const q = `SELECT
                     (SELECT name FROM projects WHERE projects.id = $1) AS project_name,
                     (SELECT key FROM projects WHERE projects.id = $1) AS project_key,
@@ -221,16 +242,16 @@ export default class ReportingProjectsController extends ReportingProjectsBase {
                 FROM task_work_log
                 WHERE
                     task_id IN (select id from tasks WHERE project_id = $1)
-                    ${durationClause}
+                    ${durationClause}${counted}
                 ORDER BY task_work_log.created_at DESC`;
 
-    const result = await db.query(q, [projectId, ...durationParams]);
+    const result = await db.query(q, values);
 
     const formattedResult = await this.formatLog(result.rows);
 
     const logGroups = groupByViewerDay<any>(formattedResult, userTimezone);
 
-    return res.status(200).send(new ServerResponse(true, logGroups));
+    return res.status(200).send(reportResponse(logGroups, approval, pendingSeconds));
   }
 
   private static async formatLog(result: any[]) {

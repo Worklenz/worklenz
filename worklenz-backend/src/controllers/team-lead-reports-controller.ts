@@ -2,6 +2,13 @@ import { IWorkLenzRequest } from "../interfaces/worklenz-request";
 import { IWorkLenzResponse } from "../interfaces/worklenz-response";
 import { ServerResponse } from "../models/server-response";
 import db from "../config/db";
+import {
+  countedFilter,
+  pendingFilter,
+  reportResponse,
+  resolveReportApproval,
+} from "../services/timesheets/approved-time.service";
+import { ApprovedTimeFilter, approvedTimeSql } from "../shared/approved-time-filter";
 
 // Shared helper: resolve the team_member_id for the current user and verify they
 // have a role that is allowed to use team-lead reports.
@@ -43,6 +50,10 @@ async function resolveTeamLeadMemberId(
   return team_member_id;
 }
 
+/** ` FILTER (WHERE ...)` for an aggregate, or nothing while the report is not filtered. */
+const onlyWhen = (filter: ApprovedTimeFilter | null, params: unknown[]): string =>
+  filter ? `${approvedTimeSql(filter, params, "twl.user_id", "twl.created_at", " FILTER (WHERE ")})` : "";
+
 export default class TeamLeadReportsController {
 
   public static async getMyTeamMembers(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
@@ -82,12 +93,22 @@ export default class TeamLeadReportsController {
       // Build date filter — use a half-open range on the raw timestamp so the
       // composite index (user_id, created_at) can be used without a cast.
       let dateFilter = "";
-      const queryParams: (string | undefined)[] = [teamMemberId];
+      const queryParams: unknown[] = [teamMemberId];
 
       if (startDate && endDate) {
         dateFilter = "AND twl.created_at >= $2::DATE AND twl.created_at < ($3::DATE + INTERVAL '1 day')";
         queryParams.push(startDate as string, endDate as string);
       }
+
+      // Approved-only keeps the same rows and narrows each aggregate, so a member whose time is all
+      // waiting still counts towards the expected hours.
+      const approval = await resolveReportApproval(req);
+      const counted = onlyWhen(countedFilter(approval), queryParams);
+      const waiting = pendingFilter(approval);
+      const pendingColumn = waiting
+        ? `
+          COALESCE(SUM(twl.time_spent)${onlyWhen(waiting, queryParams)}, 0) AS pending_time,`
+        : "";
 
       // Run the aggregation and the working-settings lookup in parallel.
       // Working days are counted inside SQL to avoid a JS loop over the date range.
@@ -101,11 +122,11 @@ export default class TeamLeadReportsController {
           m.managed_member_id,
           m.managed_member_name,
           m.managed_member_user_id,
-          COUNT(twl.id)                        AS total_logs,
-          COALESCE(SUM(twl.time_spent), 0)     AS total_time_minutes,
-          COUNT(DISTINCT t.project_id)         AS projects_worked_on,
-          COUNT(DISTINCT twl.created_at::date) AS days_logged,
-          MAX(twl.created_at)                  AS last_log_date
+          COUNT(twl.id)${counted}                        AS total_logs,
+          COALESCE(SUM(twl.time_spent)${counted}, 0)     AS total_time_minutes,${pendingColumn}
+          COUNT(DISTINCT t.project_id)${counted}         AS projects_worked_on,
+          COUNT(DISTINCT twl.created_at::date)${counted} AS days_logged,
+          MAX(twl.created_at)${counted}                  AS last_log_date
         FROM managed m
         JOIN task_work_log twl ON twl.user_id = m.managed_member_user_id
         JOIN tasks t ON twl.task_id = t.id AND t.archived = FALSE
@@ -158,14 +179,17 @@ export default class TeamLeadReportsController {
         ? ((totalTimeLogged / 3600) / totalExpectedHours * 100).toFixed(1)
         : "0";
 
-      return res.send(new ServerResponse(true, {
+      const pendingSeconds = summaryResult.rows.reduce((sum, member) => sum + Number(member.pending_time ?? 0), 0);
+      for (const member of summaryResult.rows) delete member.pending_time;
+
+      return res.send(reportResponse({
         filteredRows: summaryResult.rows,
         totals: {
           total_time_logs: (totalTimeLogged / 3600).toFixed(1),
           total_estimated_hours: totalExpectedHours.toFixed(1),
           total_utilization: totalUtilization,
         },
-      }));
+      }, approval, pendingSeconds));
     } catch (error) {
       console.error("Error fetching team time logs summary:", error);
       return res.status(500).send(new ServerResponse(false, null, error instanceof Error ? error.message : "Unknown error"));
@@ -185,12 +209,25 @@ export default class TeamLeadReportsController {
       const { startDate, endDate, page = 1, limit = 50 } = req.query;
 
       let dateFilter = "";
-      const baseParams: string[] = [teamMemberId, memberId];
+      const baseParams: unknown[] = [teamMemberId, memberId];
 
       if (startDate && endDate) {
         dateFilter = "AND tltl.logged_at >= $3::DATE AND tltl.logged_at < ($4::DATE + INTERVAL '1 day')";
         baseParams.push(startDate as string, endDate as string);
       }
+
+      const approval = await resolveReportApproval(req);
+      let pendingSeconds = 0;
+      if (approval.scope) {
+        const waiting = [...baseParams];
+        const clause = approvedTimeSql(pendingFilter(approval), waiting, "tltl.managed_member_user_id", "tltl.logged_at");
+        const sum = await db.query(
+          `SELECT COALESCE(SUM(tltl.time_spent), 0) AS seconds FROM team_lead_time_logs tltl
+            WHERE tltl.manager_id = $1::UUID AND tltl.managed_member_id = $2::UUID ${dateFilter}${clause}`,
+          waiting);
+        pendingSeconds = Number(sum.rows[0].seconds);
+      }
+      dateFilter += approvedTimeSql(countedFilter(approval), baseParams, "tltl.managed_member_user_id", "tltl.logged_at");
 
       const pageNum = parseInt(page as string);
       const limitNum = parseInt(limit as string);
@@ -263,7 +300,7 @@ export default class TeamLeadReportsController {
 
       const total = parseInt(countResult.rows[0]?.total || "0");
 
-      return res.send(new ServerResponse(true, {
+      return res.send(reportResponse({
         logs: dataResult.rows,
         pagination: {
           page: pageNum,
@@ -271,7 +308,7 @@ export default class TeamLeadReportsController {
           total,
           totalPages: Math.ceil(total / limitNum),
         },
-      }));
+      }, approval, pendingSeconds));
     } catch (error) {
       console.error("Error fetching member detailed time logs:", error);
       return res.status(500).send(new ServerResponse(false, null, error instanceof Error ? error.message : "Unknown error"));
@@ -286,12 +323,20 @@ export default class TeamLeadReportsController {
       const { startDate, endDate } = req.query;
 
       let timeLogDateFilter = "";
-      const queryParams: (string | undefined)[] = [teamMemberId];
+      const queryParams: unknown[] = [teamMemberId];
 
       if (startDate && endDate) {
         timeLogDateFilter = "AND twl.created_at >= $2::DATE AND twl.created_at < ($3::DATE + INTERVAL '1 day')";
         queryParams.push(startDate as string, endDate as string);
       }
+
+      const approval = await resolveReportApproval(req);
+      const counted = onlyWhen(countedFilter(approval), queryParams);
+      const waiting = pendingFilter(approval);
+      const pendingColumn = waiting
+        ? `
+            COALESCE(SUM(twl.time_spent)${onlyWhen(waiting, queryParams)}, 0) AS pending_time,`
+        : "";
 
       // Single pass over the hierarchy view — task stats and time-log stats are
       // computed in separate lateral aggregations so the recursive CTE is only
@@ -324,9 +369,9 @@ export default class TeamLeadReportsController {
         time_log_agg AS (
           SELECT
             m.managed_member_id,
-            COALESCE(SUM(twl.time_spent), 0)     AS total_time_minutes,
-            COUNT(DISTINCT t.project_id)         AS active_projects,
-            MAX(twl.created_at)                  AS last_time_log
+            COALESCE(SUM(twl.time_spent)${counted}, 0)     AS total_time_minutes,${pendingColumn}
+            COUNT(DISTINCT t.project_id)${counted}         AS active_projects,
+            MAX(twl.created_at)${counted}                  AS last_time_log
           FROM managed m
           JOIN task_work_log twl ON twl.user_id = m.managed_member_user_id
           JOIN tasks t ON twl.task_id = t.id AND t.archived = FALSE
@@ -350,7 +395,8 @@ export default class TeamLeadReportsController {
           END                              AS completion_percentage,
           COALESCE(tl.total_time_minutes, 0) AS total_time_minutes,
           COALESCE(ta.overdue_tasks, 0)    AS overdue_tasks,
-          COALESCE(tl.active_projects, 0)  AS active_projects,
+          COALESCE(tl.active_projects, 0)  AS active_projects,${waiting ? `
+          tl.pending_time,` : ""}
           tl.last_time_log
         FROM managed m
         LEFT JOIN task_agg ta ON ta.managed_member_id = m.managed_member_id
@@ -359,7 +405,10 @@ export default class TeamLeadReportsController {
 
       const result = await db.query(performanceQuery, queryParams);
 
-      return res.send(new ServerResponse(true, result.rows));
+      const pendingSeconds = result.rows.reduce((sum, member) => sum + Number(member.pending_time ?? 0), 0);
+      for (const member of result.rows) delete member.pending_time;
+
+      return res.send(reportResponse(result.rows, approval, pendingSeconds));
     } catch (error) {
       console.error("Error fetching team performance stats:", error);
       return res.status(500).send(new ServerResponse(false, null, error instanceof Error ? error.message : "Unknown error"));
