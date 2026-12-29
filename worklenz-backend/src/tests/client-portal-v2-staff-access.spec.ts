@@ -6,6 +6,11 @@ jest.mock("../shared/email", () => ({ __esModule: true, sendEmail: jest.fn(), se
 jest.mock("../cron_jobs/helpers", () => ({ __esModule: true, getClientPortalBaseUrl: () => "https://portal.test" }));
 jest.mock("../shared/io", () => ({ __esModule: true, IO: { emit: jest.fn(), emitToRoom: jest.fn(), getInstance: () => null } }));
 
+import { once } from "events";
+import { AddressInfo } from "net";
+
+import express from "express";
+
 import db from "../config/db";
 import { visibleClientIds } from "../controllers/client-portal/v2/portal-http";
 import clientPortalStaffAccess from "../middlewares/client-portal-staff-access";
@@ -79,11 +84,10 @@ const call = async (method: string, path: string, over: Record<string, unknown> 
     return res;
   });
   res.send = jest.fn(() => res);
-  const sent = jest.fn();
-  res.json = sent;
+  res.json = jest.fn(() => res);
   const next = jest.fn();
   await clientPortalStaffAccess(req, res, next);
-  return { passed: next.mock.calls.length > 0, status: res.statusCode as number, req, res, sent };
+  return { passed: next.mock.calls.length > 0, status: res.statusCode as number, req };
 };
 
 const routes = (portalAdminRouter as any).stack.flatMap((layer: any) =>
@@ -224,38 +228,92 @@ describe("account owners", () => {
     }
   });
 
-  it("checks again before an answer with data goes out", async () => {
-    const answer = { done: true, body: { internal_note: "For the next client" } };
-    const settle = () => new Promise(resolve => setImmediate(resolve));
+  describe("while a request is being handled", () => {
+    const row = { internal_note: "For the next client" };
+    // Goes through Express, whose json() ends in send(). `meanwhile` happens after the gate let the request in.
+    const request = async (method: string, path: string, meanwhile: () => void, handler?: express.RequestHandler) => {
+      const app = express();
+      app.use((req: any, _res, next) => {
+        req.user = { id: USER, team_id: TEAM, role_name: "Member" };
+        next();
+      });
+      app.use(clientPortalStaffAccess as never);
+      app.use((req, res, next) => {
+        meanwhile();
+        if (handler) return handler(req, res, next);
+        return res.status(method === "POST" ? 201 : 200).json({ done: true, body: row, message: null });
+      });
+      const server = app.listen(0, "127.0.0.1");
+      try {
+        await once(server, "listening");
+        const answer = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/v2${path}`, { method });
+        return { status: answer.status, type: answer.headers.get("content-type"), file: answer.headers.get("content-disposition"), text: await answer.text() };
+      } finally {
+        server.close();
+      }
+    };
+    const milestones = `/projects/${OWN}/milestones`;
+    const nothing = () => undefined;
+    const moved = () => setWorld({ ownedIds: [] });
+    const disconnected = () => {
+      query.mockImplementation(async () => {
+        throw new Error("connection lost");
+      });
+    };
+    const csv: express.RequestHandler = (_req, res) => {
+      res.set({ "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": "attachment; filename=\"audit.csv\"" }).send("secret");
+    };
 
-    const kept = await call("GET", `/projects/${OWN}/milestones`);
-    kept.res.status(200).json(answer);
-    await settle();
-    expect(kept.sent.mock.calls).toEqual([[answer]]);
+    it("sends what was read while the item is still theirs, after one more check", async () => {
+      let before = 0;
+      const answer = await request("GET", milestones, () => { before = query.mock.calls.length; });
+      expect(answer).toMatchObject({ status: 200, type: "application/json; charset=utf-8" });
+      expect(JSON.parse(answer.text).body).toEqual(row);
+      expect(query.mock.calls.length).toBe(before * 2);
+    });
 
-    const moved = await call("GET", `/projects/${OWN}/milestones`);
-    setWorld({ ownedIds: [] });
-    moved.res.status(200).json(answer);
-    await settle();
-    expect(moved.sent).toHaveBeenCalledTimes(1);
-    expect(moved.sent.mock.calls[0][0]).toMatchObject({ done: false, body: { code: "NOT_FOUND" } });
-    expect(moved.res.statusCode).toBe(404);
+    it("withholds what was read when the item moved, or when that cannot be checked", async () => {
+      const refused = await request("GET", milestones, moved);
+      expect(refused.status).toBe(404);
+      expect(JSON.parse(refused.text)).toMatchObject({ done: false, body: { code: "NOT_FOUND" } });
 
-    setWorld();
-    const unknown = await call("GET", `/projects/${OWN}/milestones`);
-    query.mockImplementation(async () => { throw new Error("connection lost"); });
-    unknown.res.status(200).json(answer);
-    await settle();
-    expect(unknown.sent.mock.calls[0][0]).toMatchObject({ done: false, body: null });
-    expect(unknown.res.statusCode).toBe(500);
-  });
+      setWorld();
+      const unknown = await request("GET", milestones, disconnected);
+      expect(unknown.status).toBe(500);
+      expect(JSON.parse(unknown.text)).toMatchObject({ done: false, body: null });
+    });
 
-  it("still confirms a delete, after which the item is gone", async () => {
-    const result = await call("DELETE", `/milestones/${OWN}`);
-    setWorld({ ownedIds: [] });
-    result.res.status(200).json({ done: true, body: null, message: "Milestone deleted" });
-    expect(result.sent).toHaveBeenCalledWith({ done: true, body: null, message: "Milestone deleted" });
-    expect(result.res.statusCode).toBe(200);
+    it.each([["the item moved", moved], ["access cannot be checked", disconnected]])(
+      "still reports a finished change as done when %s, so it is not sent twice",
+      async (_label, meanwhile) => {
+        const answer = await request("POST", `/projects/${OWN}/updates`, meanwhile);
+        expect(answer.status).toBe(201);
+        expect(JSON.parse(answer.text)).toMatchObject({ done: true, body: null });
+      }
+    );
+
+    it("withholds a list when one of its clients was handed over, also when they still own another", async () => {
+      setWorld({ owns: [OWN, OTHER] });
+      expect((await request("GET", "/audit", nothing)).status).toBe(200);
+      const answer = await request("GET", "/audit", () => setWorld({ owns: [OTHER] }));
+      expect(answer.status).toBe(404);
+      expect(answer.text).not.toContain("next client");
+    });
+
+    it("checks a CSV export as well", async () => {
+      expect(await request("GET", "/audit/export", nothing, csv)).toMatchObject({ status: 200, type: "text/csv; charset=utf-8", text: "secret" });
+      const refused = await request("GET", "/audit/export", () => setWorld({ owns: [] }), csv);
+      expect(refused).toMatchObject({ status: 404, type: "application/json; charset=utf-8", file: null });
+      expect(refused.text).not.toContain("secret");
+    });
+
+    it("passes on a delete and an error without checking", async () => {
+      const deleted: express.RequestHandler = (_req, res) => { res.json({ done: true, body: null, message: "Milestone deleted" }); };
+      const failed: express.RequestHandler = (_req, res) => { res.status(409).json({ done: false, body: { code: "CONFLICT" } }); };
+      expect(JSON.parse((await request("DELETE", `/milestones/${OWN}`, moved, deleted)).text).message).toBe("Milestone deleted");
+      setWorld();
+      expect((await request("PUT", `/milestones/${OWN}`, moved, failed)).status).toBe(409);
+    });
   });
 
   it("refuses access when ownership cannot be checked", async () => {

@@ -18,35 +18,57 @@ const asRecord = (value: unknown): Record<string, unknown> =>
   value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 
 /**
- * A project can move to another client while a request is being handled, and the answer would then hold the next
- * client's data. So an account owner's answer goes out only if they would still be let in after it was read.
- * Answers without data (a delete, an error) go out as they are.
+ * A project can move to another client, or a client to another account owner, while a request is being handled. The
+ * answer would then hold data the caller may no longer see. So an account owner's answer goes out only if they would
+ * still be let in, for the same clients, after it was read. Answers without data (a delete, an error) go out as they are.
+ *
+ * A change is already saved by then. It is still answered as done, without its data: an error would make the caller
+ * send it again.
  */
-function checkAgainBeforeAnswering(res: IWorkLenzResponse, stillAllowed: () => Promise<boolean>): void {
-  const send = res.json.bind(res);
-  const checkThenSend = async (answer: any): Promise<void> => {
-    try {
-      if (await stillAllowed()) {
-        send(answer);
+function checkAgainBeforeAnswering(res: IWorkLenzResponse, isRead: boolean, stillAllowed: () => Promise<boolean>): void {
+  const sendJson = res.json.bind(res);
+  const send = res.send.bind(res);
+  // Express's own json() ends in send(), which must not check a second time.
+  let released = false;
+  const release = (answer: () => unknown): void => {
+    released = true;
+    answer();
+  };
+  const withhold = (status: number, code: string | null, message: string): void => {
+    release(() => {
+      if (!isRead) {
+        sendJson(new ServerResponse(true, null, "Saved. Reload the page to see what you can still open."));
         return;
       }
-      res.status(404);
-      send(
-        new ServerResponse(
-          false,
-          { code: "NOT_FOUND" },
-          "This no longer belongs to one of your clients. A change you just made may have been saved before it moved."
-        )
-      );
+      // Set for the file that is not sent after all.
+      res.removeHeader("Content-Type");
+      res.removeHeader("Content-Disposition");
+      res.status(status);
+      sendJson(new ServerResponse(false, code ? { code } : null, message));
+    });
+  };
+  const checkThen = async (answer: () => unknown): Promise<void> => {
+    let allowed: boolean;
+    try {
+      allowed = await stillAllowed();
     } catch (error) {
       log_error(error);
-      res.status(500);
-      send(new ServerResponse(false, null, "Could not check your access. Please try again."));
+      withhold(500, null, "Could not check your access. Please try again.");
+      return;
     }
+    if (allowed) release(answer);
+    else withhold(404, "NOT_FOUND", "This no longer belongs to one of your clients.");
   };
+
   res.json = (answer?: any) => {
-    if (res.statusCode >= 400 || answer?.body === null || answer?.body === undefined) return send(answer);
-    void checkThenSend(answer);
+    const hasData = answer?.body !== null && answer?.body !== undefined;
+    if (released || res.statusCode >= 400 || !hasData) release(() => sendJson(answer));
+    else void checkThen(() => sendJson(answer));
+    return res;
+  };
+  res.send = (answer?: any) => {
+    if (released || res.statusCode >= 400) return send(answer);
+    void checkThen(() => send(answer));
     return res;
   };
 }
@@ -72,7 +94,10 @@ export default async function clientPortalStaffAccess(
     switch (decision.kind) {
       case "allowed":
         req.portalClientIds = decision.clientIds;
-        checkAgainBeforeAnswering(res, async () => (await decide()).kind === "allowed");
+        checkAgainBeforeAnswering(res, req.method === "GET", async () => {
+          const now = await decide();
+          return now.kind === "allowed" && decision.clientIds.every(id => now.clientIds.includes(id));
+        });
         return next();
       case "not_found":
         return res.status(404).send(new ServerResponse(false, { code: "NOT_FOUND" }, "Not found"));

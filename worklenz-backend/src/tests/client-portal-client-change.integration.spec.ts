@@ -393,7 +393,7 @@ describeDatabase("changing a project's client (PostgreSQL)", () => {
             method: call.method ?? "GET", path: call.path, params: call.params, query: {}, body: call.body ?? {},
             user: { id: login, team_id: team, team_member_id: member, name: "Olly Owner", role_name: "Member" },
           };
-          const res: any = { statusCode: 200 };
+          const res: any = { statusCode: 200, removeHeader: () => undefined };
           res.status = (code: number) => { res.statusCode = code; return res; };
           res.json = (answer: { body: unknown }) => { resolve({ status: res.statusCode, body: answer.body }); return res; };
           res.send = res.json;
@@ -433,9 +433,27 @@ describeDatabase("changing a project's client (PostgreSQL)", () => {
         const refused = await send(call, call.open ? "before the handler" : "before the answer");
         await moveTo(clientA);
         const refusedEarly = await send(call, "before the handler");
-        statuses[name] = [allowed.status, refused.status, refusedEarly.status];
+        // A change that was already saved is answered as done, but without data.
+        statuses[name] = [allowed.status, refused.status === 200 && refused.body === null ? "done, no data" : refused.status, refusedEarly.status];
       }
-      expect(statuses).toEqual(Object.fromEntries(Object.keys(calls).map(name => [name, [200, 404, 404]])));
+      expect(statuses).toEqual(
+        Object.fromEntries(Object.entries(calls).map(([name, call]) => [name, [200, call.method ? "done, no data" : 404, 404]]))
+      );
+
+      // Every read passed its own check before the move, so only the last check can refuse this.
+      await moveTo(clientA);
+      const query = pool.query as (sql: string, params?: unknown[]) => Promise<unknown>;
+      let answers = 0;
+      const spy = jest.spyOn(pool, "query").mockImplementation((async (sql: string, params?: unknown[]) => {
+        const result = await query(sql, params);
+        if (!sql.includes("SELECT DISTINCT u.id, u.name, th.context_task_id")) return result;
+        answers++;
+        await pause(); // the other reads finish meanwhile
+        await moveTo(clientB);
+        return result;
+      }) as never);
+      const options = await send(calls["discussion options"], "never").finally(() => spy.mockRestore());
+      expect([answers, options.status]).toEqual([1, 404]);
 
       // The link is made for whatever version is current at that moment.
       await moveTo(clientA);
