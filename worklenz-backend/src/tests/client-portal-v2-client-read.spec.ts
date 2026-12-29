@@ -47,6 +47,9 @@ const fakeDb = (handlers: Handler[]) => {
 // The subject can open exactly this project (assigned, portal on).
 const PROJECT_ROW = [/FROM projects p\s+JOIN project_client_settings/, createQueryResult([{ id: "project-1" }])] as Handler;
 
+// Without a settings row a project uses its WorkLenz phases as milestones.
+const MANUAL_MILESTONES = [/SELECT milestone_source/, createQueryResult([{ milestone_source: "manual" }])] as Handler;
+
 describe("project scope", () => {
   it("answers 404 for a project the user is not assigned to, never 403", async () => {
     const db = fakeDb([]);
@@ -123,6 +126,7 @@ describe("client payloads are allow-lists", () => {
   it("never returns a milestone's internal note, even if the row carries it", async () => {
     const db = fakeDb([
       PROJECT_ROW,
+      MANUAL_MILESTONES,
       [
         /FROM client_portal_milestones m/,
         createQueryResult([
@@ -163,6 +167,7 @@ describe("client payloads are allow-lists", () => {
   it("only shows a completion note once the milestone is completed", async () => {
     const db = fakeDb([
       PROJECT_ROW,
+      MANUAL_MILESTONES,
       [
         /FROM client_portal_milestones m/,
         createQueryResult([
@@ -308,6 +313,11 @@ describe("approvals as the client sees them", () => {
       expect((await listWith(role, {})).items[0].can_decide).toBe(false);
     }
     expect((await listWith("admin", { is_approver: false })).items[0].can_decide).toBe(false);
+  });
+
+  it("says whether deciding needs an email code, and leaves that off by default", async () => {
+    expect((await listWith("admin", { requires_email_code: true })).items[0].requires_email_code).toBe(true);
+    expect((await listWith("admin", {})).items[0].requires_email_code).toBe(false);
   });
 
   it("marks a withdrawn linked item as no longer available instead of hiding the approval", async () => {

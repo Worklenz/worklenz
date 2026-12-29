@@ -367,6 +367,8 @@ export interface ClientApprovalDto {
    * sees it read-only. Enforced again by recordApprovalDecision: this flag only chooses what to render.
    */
   can_decide: boolean;
+  /** Deciding needs a session signed in with an email code, not one from a shared link. */
+  requires_email_code: boolean;
   approver_name: string;
   requested_by: string;
   /** When the team requested the approval, and when it last changed. */
@@ -385,6 +387,7 @@ export async function listClientApprovals(q: Queryable, subject: ClientSubject):
             a.linked_type, a.item_name, a.item_task_key, a.linked_file_version, a.freeform_description,
             a.instructions, a.due_date::text AS due_date, a.created_by_name, a.created_at AS requested_at, a.updated_at,
             a.linked_file_id, a.linked_milestone_id, a.linked_task_id, pf.current_version AS current_file_version,
+            a.requires_email_code,
             COALESCE((SELECT string_agg(ap.contact_name, ', ' ORDER BY ap.position)
                         FROM client_portal_approval_approvers ap WHERE ap.approval_id = a.id), a.approver_name) AS approver_names,
             EXISTS (SELECT 1 FROM client_portal_approval_approvers ap
@@ -433,6 +436,7 @@ export async function listClientApprovals(q: Queryable, subject: ClientSubject):
     is_overdue: row.is_overdue === true,
     // Being named is not enough: the person must also be allowed to approve.
     can_decide: row.status === "awaiting" && row.is_approver === true && clientCan(subject, "approve"),
+    requires_email_code: row.requires_email_code === true,
     approver_name: row.approver_names ?? "",
     requested_by: row.created_by_name ?? "",
     requested_at: row.requested_at,

@@ -444,6 +444,8 @@
   },
   "approvals": {
     "cannotRole": "Als {{role}} können Sie diese Genehmigung ansehen, aber nicht entscheiden.",
+    "continueWithCode": "Mit E-Mail-Code fortfahren",
+    "emailCodeRequired": "Ihr Team verlangt vor der Entscheidung einen E-Mail-Code, weil Sie sich über einen geteilten Link angemeldet haben.",
     "roleBanner": "Als {{role}} können Sie Genehmigungen ansehen, aber nicht entscheiden."
   },
   "signIn": {

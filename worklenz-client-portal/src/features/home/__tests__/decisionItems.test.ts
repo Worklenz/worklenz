@@ -23,6 +23,7 @@ const approval = (overrides: Partial<ClientApprovalV2>): ClientApprovalV2 => ({
   due_date: null,
   is_overdue: false,
   can_decide: true,
+  requires_email_code: false,
   decision: null,
   ...overrides,
 });

@@ -444,6 +444,8 @@
   },
   "approvals": {
     "cannotRole": "Como {{role}}, puedes ver esta aprobación, pero no tienes permiso para decidirla.",
+    "continueWithCode": "Continuar con un código por correo",
+    "emailCodeRequired": "Tu equipo pide un código por correo antes de decidir, porque iniciaste sesión desde un enlace compartido.",
     "roleBanner": "Como {{role}}, puedes ver las aprobaciones, pero no tienes permiso para decidirlas."
   },
   "signIn": {

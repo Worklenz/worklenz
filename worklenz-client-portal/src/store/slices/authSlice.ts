@@ -3,7 +3,7 @@ import { ClientUser, ClientToken, ClientOrganization } from '@/types';
 import { clientPortalAPI } from '@/services/api';
 import { TokenManager } from '@/utils/tokenManager';
 
-import { clearPaymentDraft } from '@/utils/paymentDraft';
+import { clearStepUpDrafts } from '@/utils/approvalDraft';
 
 interface RefreshErrorPayload {
   message: string;
@@ -148,7 +148,7 @@ export const logoutUser = createAsyncThunk<
     const startedGeneration = initialAuth.sessionGeneration;
 
     if (!options?.preservePaymentDraft) {
-      clearPaymentDraft();
+      clearStepUpDrafts();
     }
     try {
       await clientPortalAPI.logout();
@@ -346,7 +346,7 @@ const authSlice = createSlice({
       state.isAuthenticated = false;
       state.error = null;
       state.sessionGeneration += 1;
-      clearPaymentDraft();
+      clearStepUpDrafts();
       TokenManager.clearToken();
     },
     /** The session now acts in another team (its token is already stored). */

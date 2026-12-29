@@ -10,7 +10,7 @@ import { getProjectRef } from "./project-core";
 import { CONTACT_CAN_OPEN_PROJECT_SQL, assertSubjectProject, projectOpenForPortalSql } from "./scope";
 import { holdOrganizationAccess } from "./organization-lock";
 import { nextApprovalRef } from "./sequences";
-import { ClientAuthMethod } from "./sessions.service";
+import { ClientAuthMethod, assertEmailCodeSession } from "./sessions.service";
 import { ClientSubject } from "./subject";
 import { PortalSide, Queryable } from "./types";
 import { USER_VIEW_SQL } from "./users.service";
@@ -57,6 +57,8 @@ export interface ApprovalView {
   approvers: Array<{ id: string; name: string }>;
   instructions: string;
   due_date: string | null;
+  /** Only a session signed in with an email code can decide, not one from a shared link. */
+  requires_email_code: boolean;
   /** When the approval was created. */
   requested_at: string;
   status: ApprovalStatus;
@@ -94,6 +96,7 @@ const APPROVAL_SELECT = `
          a.linked_file_id, a.linked_file_version, a.linked_milestone_id, a.linked_task_id,
          a.freeform_description, a.approver_contact_id, a.approver_name, a.instructions,
          a.due_date::text AS due_date, a.created_at AS requested_at, a.status, a.revision, a.created_by_name,
+         a.requires_email_code,
          p.name AS project_name, p.color_code AS project_color,
          COALESCE(NULLIF(TRIM(c.company_name), ''), c.name) AS organization_name,
          (a.status = 'awaiting' AND a.due_date IS NOT NULL AND a.due_date < CURRENT_DATE) AS is_overdue,
@@ -139,6 +142,7 @@ function toView(row: any): ApprovalView {
     approvers: Array.isArray(row.approvers) ? row.approvers : [],
     instructions: row.instructions,
     due_date: row.due_date ?? null,
+    requires_email_code: row.requires_email_code === true,
     requested_at: row.requested_at,
     status: row.status,
     revision: row.revision,
@@ -483,8 +487,16 @@ export interface CreateApprovalInput {
   approver_ids: string[];
   instructions?: string;
   due_date?: string | null;
+  /** Off when left out. */
+  requires_email_code?: boolean;
   send?: boolean;
 }
+
+const EMAIL_CODE_REQUIRED_EVENT = "An email code is now required to decide";
+
+const assertBooleanSetting = (value: unknown): void => {
+  if (value !== undefined && typeof value !== "boolean") throw badRequest("requires_email_code must be true or false");
+};
 
 const isIsoDate = (value: unknown): value is string =>
   typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
@@ -634,6 +646,7 @@ export async function createApproval(input: {
     throw badRequest("Project, linked item and at least one approver are required", "MISSING_FIELDS");
   }
   if (body.due_date != null && !isIsoDate(body.due_date)) throw badRequest("The due date must be a YYYY-MM-DD date");
+  assertBooleanSetting(body.requires_email_code);
   const send = body.send === true;
 
   const afterCommit: Array<() => Promise<void>> = [];
@@ -676,8 +689,8 @@ export async function createApproval(input: {
          ref_no, organization_team_id, client_id, project_id, title, linked_type,
          linked_file_id, linked_file_version, linked_milestone_id, linked_task_id,
          item_name, item_task_key, freeform_description, approver_contact_id, approver_name,
-         instructions, due_date, status, revision, created_by, created_by_name
-       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, 1, $19, $20)
+         instructions, due_date, status, revision, created_by, created_by_name, requires_email_code
+       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, 1, $19, $20, $21)
        RETURNING id`,
       [
         refNo,
@@ -700,6 +713,7 @@ export async function createApproval(input: {
         send ? "awaiting" : "draft",
         input.userId,
         actor.name,
+        body.requires_email_code === true,
       ]
     );
     const id = inserted.rows[0].id as string;
@@ -717,6 +731,7 @@ export async function createApproval(input: {
     } else {
       await addEvent(tx, id, 1, "internal", actor.name, "Draft created. Not visible to the client until sent.");
     }
+    if (body.requires_email_code) await addEvent(tx, id, 1, "internal", actor.name, EMAIL_CODE_REQUIRED_EVENT);
 
     await recordAuditEvent(tx, {
       teamId,
@@ -728,6 +743,7 @@ export async function createApproval(input: {
       targetType: "approval",
       targetId: id,
       targetLabel: `${refNo} · ${title}`,
+      metadata: { requires_email_code: body.requires_email_code === true },
     });
 
     if (send) {
@@ -815,6 +831,7 @@ export async function sendApproval(input: {
       targetType: "approval",
       targetId: approvalId,
       targetLabel: `${approval.ref_no} · ${approval.title}`,
+      metadata: { requires_email_code: approval.requires_email_code === true },
     });
 
     afterCommit.push(() => notifyApprover({
@@ -839,6 +856,8 @@ export interface UpdateApprovalInput {
   instructions?: string;
   due_date?: string | null;
   approver_ids?: string[];
+  /** Once the request was sent it can be turned on, but not off. */
+  requires_email_code?: boolean;
   /** Free-form items only: the name and description the client sees. */
   freeform?: { name?: string; description?: string };
 }
@@ -861,6 +880,17 @@ export async function updateApproval(input: {
     const approval = await lockApproval(tx, teamId, approvalId);
     if (approval.status !== "draft" && approval.status !== "awaiting") {
       throw conflict("A request can only be edited until the client reacts to it", "NOT_EDITABLE");
+    }
+
+    assertBooleanSetting(body.requires_email_code);
+    const hadEmailCode = approval.requires_email_code === true;
+    const requiresEmailCode = body.requires_email_code ?? hadEmailCode;
+    // Otherwise someone could turn it off, decide through a shared link and leave the client unaware.
+    if (hadEmailCode && !requiresEmailCode && approval.status !== "draft") {
+      throw conflict(
+        "The email code can't be turned off after the request was sent. Cancel it and create a new one instead.",
+        "EMAIL_CODE_LOCKED"
+      );
     }
 
     const title = body.title === undefined ? approval.title : body.title.trim();
@@ -899,9 +929,9 @@ export async function updateApproval(input: {
           SET title = $2, instructions = $3,
               due_date = CASE WHEN $9::boolean THEN $4::date ELSE due_date END,
               approver_contact_id = $5, approver_name = $6,
-              item_name = $7, freeform_description = $8, updated_at = CURRENT_TIMESTAMP
+              item_name = $7, freeform_description = $8, requires_email_code = $10, updated_at = CURRENT_TIMESTAMP
         WHERE id = $1`,
-      [approvalId, title, instructions, dueDate, approverId, approverName, itemName, description, dueProvided]
+      [approvalId, title, instructions, dueDate, approverId, approverName, itemName, description, dueProvided, requiresEmailCode]
     );
     if (approvers) await saveApprovers(tx, approvalId, approvers);
     if (approval.linked_type === "freeform") {
@@ -913,6 +943,16 @@ export async function updateApproval(input: {
     }
 
     await addEvent(tx, approvalId, approval.revision, "internal", actor.name, "Request edited");
+    if (requiresEmailCode !== hadEmailCode) {
+      await addEvent(
+        tx,
+        approvalId,
+        approval.revision,
+        "internal",
+        actor.name,
+        requiresEmailCode ? EMAIL_CODE_REQUIRED_EVENT : "An email code is no longer required to decide"
+      );
+    }
     await recordAuditEvent(tx, {
       teamId,
       event: "Approval edited",
@@ -923,6 +963,9 @@ export async function updateApproval(input: {
       targetType: "approval",
       targetId: approvalId,
       targetLabel: `${approval.ref_no} · ${title}`,
+      ...(requiresEmailCode !== hadEmailCode
+        ? { metadata: { requires_email_code: { from: hadEmailCode, to: requiresEmailCode } } }
+        : {}),
     });
 
     if (approval.status === "awaiting" && addedApproverIds.length > 0) {
@@ -1208,6 +1251,8 @@ export async function recordApprovalDecision(input: {
     }
     // Idempotent: anything but Awaiting means a decision was already recorded (or it was cancelled).
     if (approval.status !== "awaiting") return false;
+    // Read from the locked row, so turning the setting on while a decision waits still applies to it.
+    if (approval.requires_email_code) assertEmailCodeSession(input.authMethod);
 
     const decided = await tx.query(
       `UPDATE client_portal_approval_revisions
@@ -1249,7 +1294,12 @@ export async function recordApprovalDecision(input: {
       targetType: "approval",
       targetId: approvalId,
       targetLabel: `${approval.ref_no} · ${approval.title}`,
-      metadata: { revision: approval.revision, reference, auth_method: input.authMethod ?? "otp" },
+      metadata: {
+        revision: approval.revision,
+        reference,
+        auth_method: input.authMethod ?? "otp",
+        requires_email_code: approval.requires_email_code === true,
+      },
     });
 
     notification = {

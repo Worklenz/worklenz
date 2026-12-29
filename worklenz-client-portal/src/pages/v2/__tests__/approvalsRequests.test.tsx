@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderPortal } from '@/test/renderPortal';
+import { setScenario } from '@/test/fakeApi/scenario';
+import { clearApprovalDraft, clearStepUpDrafts, readApprovalDraft, saveApprovalDraft } from '@/utils/approvalDraft';
+import { STEP_UP_REQUIRED_EVENT } from '@/utils/stepUp';
 import ApprovalsPage from '../ApprovalsPage';
 import ChangeRequestsPage from '../ChangeRequestsPage';
 
@@ -63,6 +66,65 @@ describe('Approval detail', () => {
     approval('ap123', { hiddenIds: ['f2'] });
     expect(await screen.findByText('No longer shared')).toBeInTheDocument();
     expect(screen.getAllByText('Approve homepage wireframe v3').length).toBeGreaterThan(0);
+  });
+
+  it('asks someone from a shared link for an email code before the decision', async () => {
+    approval('ap123', { authMethod: 'link', emailCodeApprovalIds: ['ap123'] });
+    expect(await screen.findByText(/Your team asks for an email code/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Approve$/ })).not.toBeInTheDocument();
+    const listener = vi.fn();
+    window.addEventListener(STEP_UP_REQUIRED_EVENT, listener);
+    await userEvent.click(screen.getByRole('button', { name: 'Continue with an email code' }));
+    window.removeEventListener(STEP_UP_REQUIRED_EVENT, listener);
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the comment when the code is turned on while the person is writing', async () => {
+    const { store } = approval('ap123', { authMethod: 'link' });
+    await screen.findByRole('button', { name: /Approve$/ });
+    const context = { userId: store.getState().auth.user!.id, approvalId: 'ap123', revision: 1 };
+    saveApprovalDraft({ ...context, comment: '<p>Typed before</p>' });
+    cleanup();
+
+    approval('ap123', { authMethod: 'link' });
+    expect(await screen.findByText('Typed before')).toBeInTheDocument();
+    clearApprovalDraft();
+    setScenario({ emailCodeApprovalIds: ['ap123'] });
+    await userEvent.click(screen.getByRole('button', { name: /Approve$/ }));
+    await waitFor(() => expect(readApprovalDraft(context)).toContain('Typed before'));
+    expect(readApprovalDraft({ ...context, userId: 'someone-else' })).toBe('');
+    expect(readApprovalDraft({ ...context, revision: 2 })).toBe('');
+    clearStepUpDrafts();
+    expect(readApprovalDraft(context)).toBe('');
+  });
+
+  it('does not keep a comment when the refusal arrives after the approval was closed', async () => {
+    const { store } = approval('ap123', { authMethod: 'link' });
+    await screen.findByRole('button', { name: /Approve$/ });
+    const context = { userId: store.getState().auth.user!.id, approvalId: 'ap123', revision: 1 };
+    saveApprovalDraft({ ...context, comment: '<p>Typed before</p>' });
+    cleanup();
+    approval('ap123', { authMethod: 'link' });
+    await screen.findByText('Typed before');
+    clearApprovalDraft();
+    setScenario({ emailCodeApprovalIds: ['ap123'] });
+
+    const refused = vi.fn();
+    window.addEventListener(STEP_UP_REQUIRED_EVENT, refused);
+    fireEvent.click(screen.getByRole('button', { name: /Approve$/ }));
+    cleanup();
+    await waitFor(() => expect(refused).toHaveBeenCalled());
+    window.removeEventListener(STEP_UP_REQUIRED_EVENT, refused);
+    await new Promise(resolve => setTimeout(resolve, 50));
+    expect(readApprovalDraft(context)).toBe('');
+  });
+
+  it('lets an email-code sign-in decide, and a shared link when no code is asked for', async () => {
+    const first = approval('ap123', { emailCodeApprovalIds: ['ap123'] });
+    expect(await screen.findByRole('button', { name: /Approve$/ })).toBeEnabled();
+    first.unmount();
+    approval('ap123', { authMethod: 'link', emailCodeApprovalIds: [] });
+    expect(await screen.findByRole('button', { name: /Approve$/ })).toBeEnabled();
   });
 
   it('shows free-form details', async () => {

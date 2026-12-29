@@ -316,6 +316,8 @@
   },
   "approvals": {
     "cannotRole": "作为{{role}}，您可以查看此审批，但没有权限进行决定。",
+    "continueWithCode": "使用邮箱验证码继续",
+    "emailCodeRequired": "由于您是通过分享链接登录的，您的团队要求先使用邮箱验证码，然后才能作出决定。",
     "roleBanner": "作为{{role}}，您可以查看审批，但没有权限进行决定。"
   },
   "signIn": {

@@ -22,6 +22,9 @@ const rawBaseQuery = fetchBaseQuery({
   },
 });
 
+/** The person signed in now. Unlike the token, it stays the same when the session is refreshed. */
+const signedInUserId = (state: unknown) => (state as { auth?: { user?: { id?: string } | null } }).auth?.user?.id;
+
 // Wrap the base query to handle "your access has been removed" responses.
 // fetchBaseQuery doesn't go through the ApiService axios interceptor, so RTK Query
 // requests that receive these would otherwise be silently swallowed — the already-logged-in
@@ -33,6 +36,7 @@ const baseQuery: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQueryError> =
   extraOptions
 ) => {
   const sentToken = localStorage.getItem('clientToken');
+  const sentBy = signedInUserId(api.getState());
   const result = await rawBaseQuery(args, api, extraOptions);
   if (result.error) {
     // A late refusal of an earlier session must not sign out the one that replaced it.
@@ -41,7 +45,8 @@ const baseQuery: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQueryError> =
     if (isCurrentSession && isSessionEndedResponse(result.error.status, result.error.data)) {
       signalSessionEnded();
     } else if (isStepUpRequiredResponse(result.error.status, result.error.data)) {
-      signalStepUpRequired();
+      // Asking the next person for a code would sign them out of their own session.
+      if (!sentBy || signedInUserId(api.getState()) === sentBy) signalStepUpRequired();
     } else if (isCurrentSession && isAccessRemovedResponse(result.error.status, result.error.data)) {
       signalAccessRemoved(getAccessRemovedReason(result.error.data));
     }

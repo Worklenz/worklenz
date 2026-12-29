@@ -843,7 +843,9 @@
     "linkedType": "Tipo di articolo",
     "linkedVersion": "Versione",
     "allTab": "Tutto",
-    "none": "Nessuna approvazione ancora"
+    "none": "Nessuna approvazione ancora",
+    "emailCodeRequired": "Il tuo team chiede un codice email prima della decisione, perché hai effettuato l’accesso da un link condiviso.",
+    "continueWithCode": "Continua con un codice email"
   },
   "changeRequests": {
     "addFile": "Aggiungi file",

@@ -316,6 +316,8 @@
   },
   "approvals": {
     "cannotRole": "Si {{role}} mund ta shikoni këtë miratim, por nuk keni leje ta vendosni.",
+    "continueWithCode": "Vazhdo me një kod me email",
+    "emailCodeRequired": "Ekipi juaj kërkon një kod me email para vendimit, sepse jeni futur nga një lidhje e ndarë.",
     "roleBanner": "Si {{role}} mund t'i shikoni miratimet, por nuk keni leje t'i vendosni."
   },
   "signIn": {

@@ -843,7 +843,9 @@
     "linkedType": "Item type",
     "linkedVersion": "Version",
     "allTab": "All",
-    "none": "No approvals yet"
+    "none": "No approvals yet",
+    "emailCodeRequired": "Your team asks for an email code before this can be decided, because you signed in from a shared link.",
+    "continueWithCode": "Continue with an email code"
   },
   "changeRequests": {
     "addFile": "Add file",
