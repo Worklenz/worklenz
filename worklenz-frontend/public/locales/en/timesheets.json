@@ -499,7 +499,13 @@
       "exempt": "Exempt",
       "exemptFor": "Exempt {{name}}",
       "saveError": "Could not save {{name}}.",
-      "loadError": "Could not load members"
+      "loadError": "Could not load members",
+      "noTimesheet": {
+        "disabled": "You have no timesheet: timesheets are off for this workspace.",
+        "exempt": "You have no timesheet: you are exempt.",
+        "guest": "You have no timesheet: you are a guest in every team.",
+        "no_organization": "You have no timesheet: your account is not in a workspace."
+      }
     },
     "errors": {
       "WEEK_START_LOCKED": "The week start cannot change once timesheets exist.",

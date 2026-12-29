@@ -14,9 +14,17 @@ import {
   useGetMemberSettingsQuery,
   useUpdateMemberSettingsMutation,
 } from '@/api/timesheets/timesheets.api';
+import { useTimesheetRole } from '@/features/timesheets/useTimesheetRole';
 import type { IMemberSetting, IMemberSettingUpdate } from '@/types/timesheets/timesheets.types';
 
 const PAGE_SIZE = 10;
+
+const NO_TIMESHEET_HINTS = {
+  disabled: 'You have no timesheet: timesheets are off for this workspace.',
+  exempt: 'You have no timesheet: you are exempt.',
+  guest: 'You have no timesheet: you are a guest in every team.',
+  no_organization: 'You have no timesheet: your account is not in a workspace.',
+};
 
 /** Saves on blur or Enter, and only a changed value. */
 const HoursInput = ({
@@ -69,6 +77,8 @@ export const MemberSettingsTable = ({ defaultHours }: { defaultHours: number }) 
   });
   const [update, updating] = useUpdateMemberSettingsMutation();
   const [failed, setFailed] = useState<string | null>(null);
+  // The viewer's own reason. Only Owners and Admins reach this table.
+  const { noTimesheetReason } = useTimesheetRole();
 
   const save = async (member: IMemberSetting, change: Omit<IMemberSettingUpdate, 'userId'>) => {
     setFailed(null);
@@ -93,6 +103,16 @@ export const MemberSettingsTable = ({ defaultHours }: { defaultHours: number }) 
           defaultValue: 'Give a member their own weekly hours, or exempt them from timesheets.',
         })}
       </Typography.Paragraph>
+      {noTimesheetReason && (
+        <Alert
+          type="info"
+          showIcon
+          className="mb-3"
+          message={t(`settings.members.noTimesheet.${noTimesheetReason}`, {
+            defaultValue: NO_TIMESHEET_HINTS[noTimesheetReason],
+          })}
+        />
+      )}
       {(failed || isError) && (
         <Alert
           type="error"

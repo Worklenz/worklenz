@@ -6,7 +6,11 @@ export interface ITimesheetCapabilities {
   isOrgAdmin: boolean;
   /** True when the plan does not include approvals. */
   approvalsLocked: boolean;
+  /** Why there is no timesheet. Present only when hasTimesheet is false. */
+  reason?: NoTimesheetReason;
 }
+
+export type NoTimesheetReason = 'disabled' | 'exempt' | 'guest' | 'no_organization';
 
 export type TimesheetStatus = 'open' | 'submitted' | 'approved' | 'rejected';
 

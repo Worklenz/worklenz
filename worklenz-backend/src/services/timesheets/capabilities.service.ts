@@ -12,6 +12,8 @@ export interface TimesheetCapabilities {
   isOrgAdmin: boolean;
   /** True when the plan does not include approvals (the approval routes answer 403). */
   approvalsLocked: boolean;
+  /** Why there is no timesheet. Present only when hasTimesheet is false. */
+  reason?: NoTimesheetWhy | "no_organization";
 }
 
 export type NoTimesheetWhy = "disabled" | "exempt" | "guest";
@@ -41,10 +43,11 @@ export async function getCapabilities(
   const orgId = user.organization_id as string;
   const approvalsLocked = !canUseFeature(user, "timesheet_approvals");
 
+  const nothing = { hasTimesheet: false, isApprover: false, canManageApprovers: false, isOrgAdmin: false, approvalsLocked };
+  if (!orgId) return { ...nothing, reason: "no_organization" };
+
   const reason = await getNoTimesheetReason(userId, orgId, client);
-  if (reason === "disabled") {
-    return { hasTimesheet: false, isApprover: false, canManageApprovers: false, isOrgAdmin: false, approvalsLocked };
-  }
+  if (reason === "disabled") return { ...nothing, reason };
 
   const [isOrgAdmin, isApprover, isLeadWithReports] = await Promise.all([
     isOwnerOrAdminInOrg(userId, orgId, client),
@@ -58,5 +61,6 @@ export async function getCapabilities(
     canManageApprovers: isOrgAdmin || isLeadWithReports,
     isOrgAdmin,
     approvalsLocked,
+    ...(reason ? { reason } : {}),
   };
 }

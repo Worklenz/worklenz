@@ -157,14 +157,21 @@ integration("timesheet S4 member APIs (database)", () => {
       await pool.query("UPDATE timesheet_settings SET enabled = FALSE");
       expect(await getCapabilities(sessionFor(memberId))).toEqual({
         hasTimesheet: false, isApprover: false, canManageApprovers: false, isOrgAdmin: false, approvalsLocked: false,
+        reason: "disabled",
       });
       expect((await pool.query("SELECT 1 FROM timesheets")).rowCount).toBe(0);
     });
 
-    it("guests and exempt members get hasTimesheet false", async () => {
-      expect((await getCapabilities(sessionFor(guestId))).hasTimesheet).toBe(false);
+    it("guests and exempt members get hasTimesheet false, with the reason", async () => {
+      expect(await getCapabilities(sessionFor(guestId))).toMatchObject({ hasTimesheet: false, reason: "guest" });
       await pool.query("INSERT INTO timesheet_member_settings (organization_id, user_id, exempt) VALUES ($1, $2, TRUE)", [orgId, memberId]);
-      expect((await getCapabilities(sessionFor(memberId))).hasTimesheet).toBe(false);
+      expect(await getCapabilities(sessionFor(memberId))).toMatchObject({ hasTimesheet: false, reason: "exempt" });
+    });
+
+    it("no organization is its own reason, and a person with a timesheet gets none", async () => {
+      const orphan = { ...sessionFor(memberId), organization_id: undefined } as unknown as IPassportSession;
+      expect(await getCapabilities(orphan)).toMatchObject({ hasTimesheet: false, reason: "no_organization" });
+      expect(await getCapabilities(sessionFor(memberId))).not.toHaveProperty("reason");
     });
 
     it("a Pro org gets approvalsLocked true; Business gets false", async () => {

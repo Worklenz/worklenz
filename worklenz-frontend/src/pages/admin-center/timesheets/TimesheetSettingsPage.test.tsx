@@ -19,7 +19,7 @@ afterEach(() => {
 });
 
 import TimesheetSettingsPage from './TimesheetSettingsPage';
-import { failing, renderTimesheets, stubTimesheetApi } from '@/features/timesheets/test-support';
+import { failing, okCapabilities, renderTimesheets, stubTimesheetApi } from '@/features/timesheets/test-support';
 import type {
   IMemberSettingsPage,
   ITimesheetSettings,
@@ -74,10 +74,11 @@ const MEMBERS: IMemberSettingsPage = {
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
-function stub(current = reply(), write?: () => Response) {
+function stub(current = reply(), write?: () => Response, capabilities = okCapabilities()) {
   const writes: { path: string; body: unknown }[] = [];
   const reads: string[] = [];
   stubTimesheetApi({
+    capabilities,
     settings: async request => {
       const url = new URL(request.url);
       const path = url.pathname.split('/timesheets')[1];
@@ -141,6 +142,24 @@ describe('TimesheetSettingsPage', () => {
     const select = screen.getByRole('combobox', { name: 'Week starts on' });
     expect(select).toBeDisabled();
     expect(screen.getByText(/Locked: timesheets already exist/)).toBeInTheDocument();
+  });
+
+  it.each([
+    ['disabled', 'timesheets are off for this workspace'],
+    ['exempt', 'you are exempt'],
+    ['guest', 'you are a guest in every team'],
+    ['no_organization', 'your account is not in a workspace'],
+  ] as const)('tells an admin with no timesheet why (%s)', async (reason, text) => {
+    stub(reply(), undefined, okCapabilities({ hasTimesheet: false, reason }));
+    await renderTimesheets(<TimesheetSettingsPage />);
+    expect(await screen.findByText(`You have no timesheet: ${text}.`)).toBeInTheDocument();
+  });
+
+  it('shows no hint to an admin who has a timesheet', async () => {
+    stub();
+    await renderTimesheets(<TimesheetSettingsPage />);
+    await screen.findByRole('switch', { name: 'Exempt Mia Member' });
+    expect(screen.queryByText(/You have no timesheet/)).not.toBeInTheDocument();
   });
 
   it('changes a member’s hours and exemption, and searches', async () => {

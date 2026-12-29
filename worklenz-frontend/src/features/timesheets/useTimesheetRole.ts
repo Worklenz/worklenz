@@ -1,4 +1,5 @@
 import { useGetCapabilitiesQuery } from '@/api/timesheets/timesheets.api';
+import type { NoTimesheetReason } from '@/types/timesheets/timesheets.types';
 
 export interface TimesheetRole {
   /** True until the first answer arrives. Every flag below is false while loading. */
@@ -9,6 +10,8 @@ export interface TimesheetRole {
   canManageApprovers: boolean;
   isOrgAdmin: boolean;
   approvalsLocked: boolean;
+  /** Set only when the server says there is no timesheet. */
+  noTimesheetReason?: NoTimesheetReason;
   refetch: () => void;
 }
 
@@ -29,6 +32,7 @@ export function useTimesheetRole(options: { skip?: boolean } = {}): TimesheetRol
     canManageApprovers: data?.canManageApprovers ?? false,
     isOrgAdmin: data?.isOrgAdmin ?? false,
     approvalsLocked: data?.approvalsLocked ?? false,
+    noTimesheetReason: data?.reason,
     refetch,
   };
 }

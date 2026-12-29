@@ -1159,6 +1159,9 @@ Admins can change these in Admin Center > Settings > Timesheets, but nothing rea
 - The PRD success metrics (on-time submission, approval lag, rejection rate, adoption) are computed from `timesheet_events` in the database (compliance report, S12), not from Mixpanel. Mixpanel is cloud-only UX tracking; self-hosted installs send nothing.
 - Automatic reminders send no analytics event. S11 records them in `timesheet_events` and `timesheet_reminder_log`.
 
+### Pre-existing test failure
+`useTaskTimer.test.tsx` > "task timer subscriptions > starts, ticks, and stops with one active interval" fails with the same assertion at `0a01527c5^` (before S1) and at `d2e624717`. It is not caused by the timesheet work and was left as it is.
+
 ## Build log
 
 One line per step, added when the step is committed.
