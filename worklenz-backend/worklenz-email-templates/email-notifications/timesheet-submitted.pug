@@ -1,0 +1,15 @@
+extends timesheet-layout
+
+block title
+  | A timesheet is pending your approval
+
+block content
+  p(style='color:#555;') A timesheet is pending your approval...
+  p #{memberName} submitted a weekly timesheet for #{range} – Pending your approval
+  if shortHours
+    p #{shortHours.reported} of #{shortHours.required} hrs reported
+    if note
+      blockquote(style='margin:8px 0;padding:8px 12px;border-left:3px solid #d8d8d8;color:#555;')= note
+
+block button
+  | Review timesheet

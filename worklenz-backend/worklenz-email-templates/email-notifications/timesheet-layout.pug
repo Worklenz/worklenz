@@ -1,0 +1,19 @@
+doctype html
+html(lang='en')
+  head
+    meta(charset='UTF-8')
+    meta(name='viewport' content='width=device-width, initial-scale=1.0')
+    title
+      block title
+  body(style="margin:0;padding:0;background:#fff;text-align:left;font-size:15px;line-height:1.5;color:#2b2b2b;font-family:'Helvetica Neue',helvetica,'Segoe UI',arial,sans-serif;")
+    div(style='padding:15px 25px;max-width:40em;')
+      img(width='50' height='50' alt='Worklenz' src='https://s3.us-west-2.amazonaws.com/worklenz.com/assets/icon-96x96.png')
+      h3(style='margin:16px 0 4px;font-size:1.3em;line-height:1.2;') Hey #{recipientName},
+      block content
+      p(style='margin:24px 0;')
+        a(href=url style='display:inline-block;background:#1890ff;color:#fff;padding:8px 20px;border-radius:4px;text-decoration:none;font-size:14px;')
+          block button
+      hr(style='border:0;border-bottom:1px solid #d8d8d8;')
+      p(style='color:#6d6d6d;font-size:12px;')
+        block footer
+          a(href=settingsUrl style='color:#6d6d6d;text-decoration:underline;') Manage email preferences

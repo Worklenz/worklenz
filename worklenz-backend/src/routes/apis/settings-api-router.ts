@@ -19,6 +19,8 @@ settingsApiRouter.post("/setup", setupValidator, safeControllerFunction(ProfileS
 
 settingsApiRouter.get("/notifications", safeControllerFunction(NotificationController.getSettings));
 settingsApiRouter.put("/notifications", safeControllerFunction(NotificationController.updateSettings));
+settingsApiRouter.get("/notifications/timesheet-emails", safeControllerFunction(NotificationController.getTimesheetEmailSettings));
+settingsApiRouter.put("/notifications/timesheet-emails", safeControllerFunction(NotificationController.updateTimesheetEmailSettings));
 
 settingsApiRouter.get("/profile", safeControllerFunction(ProfileSettingsController.get));
 settingsApiRouter.put("/profile", profileSettingsBodyValidator, safeControllerFunction(ProfileSettingsController.update));

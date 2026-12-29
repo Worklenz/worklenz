@@ -1,0 +1,12 @@
+extends timesheet-layout
+
+block title
+  | A reminder to submit your timesheet
+
+block content
+  p(style='color:#555;') A reminder to submit your timesheet...
+  p Just a quick reminder that your weekly timesheet for #{range} is still pending submission. Please submit it immediately.
+  p(style='color:#555;') Sent by #{actorName}
+
+block button
+  | Submit timesheet

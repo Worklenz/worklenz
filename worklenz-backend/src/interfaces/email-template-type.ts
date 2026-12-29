@@ -19,5 +19,10 @@ export enum IEmailTemplateType {
   ClientPortalRequestComment,
   DailyTaskReminder,
   WeeklyStartSummary,
-  WeeklyEndSummary
+  WeeklyEndSummary,
+  TimesheetSubmitted,
+  TimesheetApproved,
+  TimesheetRejected,
+  TimesheetReopened,
+  TimesheetReminder
 }

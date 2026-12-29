@@ -264,3 +264,47 @@ export async function sendWeeklyEndSummary(toEmail: string, data: object) {
   } catch (e) { log_error(e); }
   return null;
 }
+
+export interface ITimesheetEmail {
+  recipientName: string;
+  memberName: string;
+  actorName: string;
+  /** "Sat 14 Nov – Fri 20 Nov 2026" */
+  range: string;
+  url: string;
+  settingsUrl: string;
+}
+
+/** The message id, or null when the email was not sent. Template errors are thrown to the caller. */
+function sendTimesheetEmail(type: IEmailTemplateType, to: string, subject: string, data: ITimesheetEmail) {
+  const template = FileConstants.getEmailTemplate(type) as compileTemplate;
+  return sendEmail({ subject, to: [to], html: template({ ...data }) });
+}
+
+export function sendTimesheetSubmittedEmail(
+  to: string,
+  data: ITimesheetEmail & { shortHours: { reported: string; required: string } | null; note: string | null }
+) {
+  return sendTimesheetEmail(
+    IEmailTemplateType.TimesheetSubmitted,
+    to,
+    `${data.memberName} submitted a weekly timesheet for ${data.range} – Pending your approval`,
+    data
+  );
+}
+
+export function sendTimesheetApprovedEmail(to: string, data: ITimesheetEmail) {
+  return sendTimesheetEmail(IEmailTemplateType.TimesheetApproved, to, `Your timesheet for ${data.range} was approved`, data);
+}
+
+export function sendTimesheetRejectedEmail(to: string, data: ITimesheetEmail & { reason: string }) {
+  return sendTimesheetEmail(IEmailTemplateType.TimesheetRejected, to, `Your timesheet has been rejected (${data.range})`, data);
+}
+
+export function sendTimesheetReopenedEmail(to: string, data: ITimesheetEmail & { forMember: boolean; reason: string }) {
+  return sendTimesheetEmail(IEmailTemplateType.TimesheetReopened, to, `Timesheet reopened for ${data.range}`, data);
+}
+
+export function sendTimesheetReminderEmail(to: string, data: ITimesheetEmail) {
+  return sendTimesheetEmail(IEmailTemplateType.TimesheetReminder, to, `A reminder to submit your timesheet (${data.range})`, data);
+}

@@ -1,0 +1,14 @@
+extends timesheet-layout
+
+block title
+  | Timesheet reopened
+
+block content
+  if forMember
+    p Your weekly timesheet for #{range} was reopened by #{actorName}.
+  else
+    p #{actorName} reopened the weekly timesheet of #{memberName} for #{range}.
+  blockquote(style='margin:8px 0;padding:8px 12px;border-left:3px solid #d8d8d8;color:#555;')= reason
+
+block button
+  | Open timesheet

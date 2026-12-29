@@ -18,6 +18,19 @@ let releaseIdColumnMissing = false;
 // Same guard for user_notifications.url (Client Portal deep links), added by a later migration.
 let urlColumnMissing = false;
 
+/** A flag is off when it is off on any of the person's rows, matching how emails are muted. */
+async function readTimesheetEmailSettings(userId?: string, organizationId?: string) {
+  const result = await db.query(
+    `SELECT COALESCE(BOOL_AND(timesheet_approval_emails), TRUE) AS timesheet_approval_emails,
+            COALESCE(BOOL_AND(timesheet_reminder_emails), TRUE) AS timesheet_reminder_emails
+       FROM notification_settings
+      WHERE user_id = $1
+        AND team_id IN (SELECT id FROM teams WHERE organization_id = $2)`,
+    [userId, organizationId]
+  );
+  return result.rows[0];
+}
+
 export default class NotificationController extends WorklenzControllerBase {
 
   @HandleExceptions()
@@ -149,6 +162,37 @@ export default class NotificationController extends WorklenzControllerBase {
       daily_digest_enabled: !!data?.daily_digest_enabled
     };
 
+    return res.status(200).send(new ServerResponse(true, settings));
+  }
+
+  /**
+   * The two timesheet email switches. They are per person per organization, so they are written to all
+   * of the person's notification_settings rows there. Rejection emails are not affected by either.
+   */
+  @HandleExceptions()
+  public static async getTimesheetEmailSettings(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
+    const settings = await readTimesheetEmailSettings(req.user?.id, req.user?.organization_id);
+    return res.status(200).send(new ServerResponse(true, settings));
+  }
+
+  @HandleExceptions()
+  public static async updateTimesheetEmailSettings(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
+    // Only the flags that are sent change.
+    const flag = (value: unknown) => (typeof value === "boolean" ? value : null);
+    await db.query(
+      `UPDATE notification_settings
+          SET timesheet_approval_emails = COALESCE($3::boolean, timesheet_approval_emails),
+              timesheet_reminder_emails = COALESCE($4::boolean, timesheet_reminder_emails)
+        WHERE user_id = $1
+          AND team_id IN (SELECT id FROM teams WHERE organization_id = $2)`,
+      [
+        req.user?.id,
+        req.user?.organization_id,
+        flag(req.body.timesheet_approval_emails),
+        flag(req.body.timesheet_reminder_emails),
+      ]
+    );
+    const settings = await readTimesheetEmailSettings(req.user?.id, req.user?.organization_id);
     return res.status(200).send(new ServerResponse(true, settings));
   }
 

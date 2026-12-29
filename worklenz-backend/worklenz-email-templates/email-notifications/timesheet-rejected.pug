@@ -1,0 +1,15 @@
+extends timesheet-layout
+
+block title
+  | Your timesheet has been rejected
+
+block content
+  p(style='color:#555;') your timesheet has been rejected...
+  p Your weekly timesheet for #{range} was rejected by #{actorName}.
+  blockquote(style='margin:8px 0;padding:8px 12px;border-left:3px solid #d8d8d8;color:#555;')= reason
+
+block button
+  | Open timesheet
+
+block footer
+  | Rejection emails are always sent.

@@ -1,6 +1,8 @@
+import { dispatchTimesheetEvent } from "./timesheet-notifications.service";
+
 /**
- * Single place where timesheet events notify people (S10 fills it in). A no-op for now, so submit,
- * recall and auto-approve already call it at the right moment, after the transaction commits.
+ * Single place where timesheet events notify people. The services call it after their transaction
+ * commits. It never throws.
  */
 export type TimesheetNotifyEvent =
   | "submitted"
@@ -22,6 +24,6 @@ export interface TimesheetNotifyPayload {
   actorId?: string;
 }
 
-export async function notifyTimesheetEvent(_payload: TimesheetNotifyPayload): Promise<void> {
-  // Intentionally empty until S10.
+export async function notifyTimesheetEvent(payload: TimesheetNotifyPayload): Promise<void> {
+  await dispatchTimesheetEvent(payload);
 }
