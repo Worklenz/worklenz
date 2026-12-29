@@ -1571,7 +1571,6 @@ const PlannerTimelineView: React.FC = () => {
         {/* Filters + date-nav box — boxed toolbar, mirrors the task list view's
           rounded/bordered filter bar (see ImprovedTaskFiltersContainer) and
           PlannerScheduleView's own toolbar box. */}
-<<<<<<< Updated upstream
       <div
         style={{
           background: cardBg,
@@ -1643,78 +1642,6 @@ const PlannerTimelineView: React.FC = () => {
         </Flex>
 
         {/* Range label + zoom row */}
-        <Flex
-          align="center"
-          gap={8}
-          wrap="wrap"
-          style={{ padding: '8px 12px', borderTop: `1px solid ${borderColor}` }}
-=======
-        <div
-          style={{
-            background: cardBg,
-            border: `1px solid ${borderColor}`,
-            borderRadius: 8,
-            flexShrink: 0,
-          }}
->>>>>>> Stashed changes
-        >
-          {/* Filters row */}
-          <Flex align="center" gap={8} wrap="wrap" style={{ padding: '10px 12px' }}>
-            <PlannerMultiFilterDropdown
-              label={t('allProjects', { defaultValue: 'Projects' })}
-              options={allProjects.map(p => ({ value: p.id, label: decodeHtmlEntities(p.name) || '' }))}
-              selected={filterProjects}
-              onChange={setFilterProjects}
-            />
-            <PlannerMultiFilterDropdown
-              label={t('allStatuses', { defaultValue: 'Status' })}
-              options={statusOptions}
-              selected={filterStatuses}
-              onChange={setFilterStatuses}
-            />
-            <PlannerMultiFilterDropdown
-              label={t('allPriorities', { defaultValue: 'Priority' })}
-              options={priorityOptions}
-              selected={filterPriorities}
-              onChange={setFilterPriorities}
-            />
-            <PlannerMultiFilterDropdown
-              label={t('allCategories', { defaultValue: 'Category' })}
-              options={categoryOptions}
-              selected={filterCategories}
-              onChange={setFilterCategories}
-            />
-            <PlannerMultiFilterDropdown
-              label={t('allClients', { defaultValue: 'Clients' })}
-              options={clientOptions}
-              selected={filterClients}
-              onChange={setFilterClients}
-            />
-            <Tooltip
-              title={dateRangeError}
-              open={!!dateRangeError}
-              placement="topLeft"
-              color="red"
-            >
-              <DatePicker.RangePicker
-                size="small"
-                status={dateRangeError ? 'error' : undefined}
-                order={false}
-                value={dateFilter}
-                onChange={handleDateRangeChange}
-                onFocus={handleRangePickerFocus}
-                onCalendarChange={onCalendarChange}
-                onOpenChange={handleRangePickerOpenChange}
-                disabledDate={disabledDate}
-                placeholder={[
-                  t('startDate', { defaultValue: 'Start date' }),
-                  t('endDate', { defaultValue: 'End date' }),
-                ]}
-                style={{ fontSize: 12 }}
-              />
-            </Tooltip>
-          </Flex>
-
           {/* Range label + zoom row */}
           <Flex
             align="center"
