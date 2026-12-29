@@ -54,6 +54,19 @@ export async function isGuestEverywhere(client: Queryable, userId: string, orgId
   return active > 0 && Number(row?.guest_teams ?? 0) === active;
 }
 
+/** When the person joined the organization: their earliest active membership. Null without one (an owner in no team). */
+export async function getJoinedAt(client: Queryable, userId: string, orgId: string): Promise<Date | null> {
+  const result = await client.query(
+    `SELECT MIN(tm.created_at) AS joined_at
+       FROM team_members tm
+       JOIN teams t ON t.id = tm.team_id
+      WHERE tm.user_id = $1 AND t.organization_id = $2 AND tm.active IS NOT FALSE`,
+    [userId, orgId]
+  );
+  const joinedAt = result.rows[0]?.joined_at;
+  return joinedAt ? new Date(joinedAt as string | Date) : null;
+}
+
 const toSummary = (row: Record<string, unknown>): TimesheetRowSummary => ({
   id: row.id as string,
   status: row.status as TimesheetStatus,
@@ -217,8 +230,17 @@ export async function getUserWeekHours(
   // Weeks that ended before approvals were enabled count as approved. The week containing the
   // enable date is the first timesheet week, so it is not skipped.
   const preApprovals = settings.approvalsEnabledAt !== null && bounds.periodEnd.getTime() <= settings.approvalsEnabledAt.getTime();
-  let row = preApprovals ? undefined : existing;
-  if (!row && !preApprovals && deps.createRow !== false) {
+  // Nor does a week that ended before the person joined, unless it was already worked on: a person who
+  // left and came back keeps the history of their old weeks.
+  const joinedAt = await getJoinedAt(client, userId, orgId);
+  const beforeJoining =
+    joinedAt !== null &&
+    bounds.periodEnd.getTime() <= joinedAt.getTime() &&
+    (!existing || (existing.status === "open" && !(await hasEverBeenSubmitted(client, userId, orgId, weekStart))));
+
+  const notNeeded = preApprovals || beforeJoining;
+  let row = notNeeded ? undefined : existing;
+  if (!row && !notNeeded && deps.createRow !== false) {
     row = await getOrCreateTimesheet(client, userId, orgId, weekStart, timezone, bounds.periodStart, bounds.periodEnd);
   }
 
@@ -231,6 +253,7 @@ export async function getUserWeekHours(
     timezone,
     timezoneIsDefault: current.isDefault,
     preApprovals,
+    beforeJoining,
     timesheet: row ? toSummary(row) : null,
     ...week,
   };

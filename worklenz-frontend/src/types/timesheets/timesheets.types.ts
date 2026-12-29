@@ -164,6 +164,8 @@ export interface IMyTimesheetWeek {
   version: number | null;
   /** The week is from before approvals were turned on. */
   preApprovals: boolean;
+  /** The week ended before the person joined the organization. */
+  beforeJoining?: boolean;
   editable: boolean;
   requiredSeconds: number;
   loggedSeconds: number;

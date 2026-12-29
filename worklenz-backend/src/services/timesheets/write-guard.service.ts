@@ -8,7 +8,7 @@ import {
   getTimesheetWindowSettings,
   Queryable,
 } from "./timesheet-settings.service";
-import { getOrCreateTimesheet, isGuestEverywhere, resolveMemberTimezone, hasEverBeenSubmitted } from "./week.service";
+import { getOrCreateTimesheet, getJoinedAt, isGuestEverywhere, resolveMemberTimezone, hasEverBeenSubmitted } from "./week.service";
 
 /**
  * Timesheet write guard (S3). A week that is Submitted (or Approved while lock_approved is on)
@@ -123,6 +123,9 @@ export async function assertWeekEditable(
     const bounds = computeWeekBounds(snapToWeekStart(localDay(instant, timezone), loaded.weekStartDay), timezone);
     // A week that ended before approvals were enabled has no timesheet (it counts as approved).
     if (loaded.approvalsEnabledAt && bounds.periodEnd.getTime() <= loaded.approvalsEnabledAt.getTime()) return;
+    // Nor has a week that ended before the person joined the organization.
+    const joinedAt = await getJoinedAt(client, userId, orgId);
+    if (joinedAt && bounds.periodEnd.getTime() <= joinedAt.getTime()) return;
 
     await getOrCreateTimesheet(client, userId, orgId, bounds.weekStart, timezone, bounds.periodStart, bounds.periodEnd);
     rows = (await client.query(SHARE_LOCK_WEEK_SQL, [userId, orgId, instant])).rows;

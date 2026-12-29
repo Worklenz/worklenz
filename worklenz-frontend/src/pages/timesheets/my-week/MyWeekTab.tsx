@@ -85,7 +85,7 @@ export const MyWeekTab = () => {
       <div ref={gridRef}>
         <WeekGrid week={showing} busy={isFetching} showReadOnlyNotice={approvalsLocked} />
       </div>
-      {!approvalsLocked && !showing.preApprovals && (
+      {!approvalsLocked && !showing.preApprovals && !showing.beforeJoining && (
         <>
           <SubmitBar key={showing.weekStart} week={showing} />
           <HistoryTimeline events={showing.events} />

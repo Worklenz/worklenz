@@ -145,8 +145,9 @@ export async function getApprovalQueue(user: IPassportSession, query: QueueQuery
 
   const rows = await mapInBatches(members, QUEUE_CONCURRENCY, async member => {
     const week = await getUserWeekHours(member.id, orgId, resolved.weekStart, { db: client, createRow: false });
-    // Exempt members have no timesheet, and a week that ended before approvals started needs none.
-    if (!week.hasTimesheet || week.preApprovals) return null;
+    // Exempt members have no timesheet. A week that ended before approvals started, or before the
+    // member joined, needs none.
+    if (!week.hasTimesheet || week.preApprovals || week.beforeJoining) return null;
 
     const row = rowByUser.get(member.id);
     const status = (row?.status as TimesheetStatus | undefined) ?? "open";

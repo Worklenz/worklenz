@@ -148,7 +148,7 @@ integration("timesheet S11 deadline job (database)", () => {
       CREATE TABLE teams (id UUID PRIMARY KEY DEFAULT uuid_generate_v4(), name TEXT, organization_id UUID REFERENCES organizations(id));
       CREATE TABLE roles (id UUID PRIMARY KEY DEFAULT uuid_generate_v4(), name TEXT NOT NULL);
       CREATE TABLE team_members (id UUID PRIMARY KEY DEFAULT uuid_generate_v4(), user_id UUID, team_id UUID, role_id UUID,
-        reports_to_member_id UUID, is_guest BOOLEAN NOT NULL DEFAULT FALSE, active BOOLEAN DEFAULT TRUE);
+        reports_to_member_id UUID, is_guest BOOLEAN NOT NULL DEFAULT FALSE, active BOOLEAN DEFAULT TRUE, created_at TIMESTAMPTZ NOT NULL DEFAULT '2000-01-01T00:00:00Z');
       CREATE TABLE projects (id UUID PRIMARY KEY DEFAULT uuid_generate_v4(), name TEXT, color_code TEXT, team_id UUID);
       CREATE TABLE tasks (id UUID PRIMARY KEY DEFAULT uuid_generate_v4(), name TEXT, billable BOOLEAN DEFAULT TRUE, project_id UUID, parent_task_id UUID);
       CREATE TABLE task_work_log (id UUID PRIMARY KEY DEFAULT uuid_generate_v4(), time_spent NUMERIC NOT NULL DEFAULT 0,
@@ -249,13 +249,68 @@ integration("timesheet S11 deadline job (database)", () => {
 
     it("catches up after missed runs, once per week, and a second run sends nothing", async () => {
       const late = new Date("2026-03-17T10:00:00Z");
-      expect((await run(late)).memberReminders).toBe(10);
-      expect(emailsTo("mia")).toHaveLength(2);
+      expect((await run(late)).memberReminders).toBe(5);
+      expect(emailsTo("mia")).toHaveLength(1);
       expect((await reminders("member_submission")).filter(r => r.startsWith("mia"))).toEqual([`mia ${WEEK_1}`, `mia ${WEEK_2}`]);
       await clear();
       expect((await run(new Date("2026-03-17T10:15:00Z"))).memberReminders).toBe(0);
       expect(emailed()).toEqual([]);
       expect(await belled()).toEqual([]);
+    });
+
+    it("lists three overdue weeks in one email and one bell, logged and recorded week by week", async () => {
+      const late = new Date("2026-03-24T10:00:00Z");
+      expect((await run(late)).memberReminders).toBe(5);
+      expect(emailsTo("mia")).toHaveLength(1);
+      const [email] = emailsTo("mia");
+      expect(email.subject).toBe("A reminder to submit your timesheets (3 weeks)");
+      expect(email.html).toContain("Please submit them immediately.");
+      for (const range of ["Mon 2 Mar – Sun 8 Mar 2026", "Mon 9 Mar – Sun 15 Mar 2026", "Mon 16 Mar – Sun 22 Mar 2026"]) {
+        expect(email.html).toContain(`<li>${range}</li>`);
+      }
+      const mine = (await bells()).filter(bell => bell.who === "mia");
+      expect(mine).toHaveLength(1);
+      expect(mine[0]).toMatchObject({ message_key: "timesheetReminderAutoMany", url: `/worklenz/home/my-timesheet?week=${WEEK_1}` });
+      expect((await reminders("member_submission")).filter(r => r.startsWith("mia"))).toHaveLength(3);
+      const weeks = (await pool.query("SELECT id FROM timesheets WHERE user_id = $1", [people.mia])).rows;
+      expect(weeks).toHaveLength(3);
+      for (const row of weeks) expect(await eventsOf(row.id)).toHaveLength(1);
+      await clear();
+      expect((await run(new Date("2026-03-24T10:15:00Z"))).memberReminders).toBe(0);
+      expect(emailed()).toEqual([]);
+      expect(await belled()).toEqual([]);
+    });
+
+    it("sends nothing for weeks that ended before the member joined", async () => {
+      // Mia joined in the week of 9 March. An older membership that is no longer active does not count.
+      await pool.query(
+        "INSERT INTO team_members (user_id, team_id, role_id, active, created_at) VALUES ($1, $2, $3, FALSE, '2025-01-01T00:00:00Z')",
+        [people.mia, teamA, roles.Member]
+      );
+      await pool.query("UPDATE team_members SET created_at = '2026-03-11T09:00:00Z' WHERE user_id = $1", [people.mia]);
+      await run(new Date("2026-03-17T10:00:00Z"));
+      expect((await reminders("member_submission")).filter(r => r.startsWith("mia"))).toEqual([`mia ${WEEK_2}`]);
+      expect((await pool.query("SELECT week_start::text AS w FROM timesheets WHERE user_id = $1", [people.mia])).rows).toEqual([{ w: WEEK_2 }]);
+      expect((await reminders("member_submission")).filter(r => r.startsWith("nia"))).toHaveLength(2);
+    });
+
+    it("the queue does not list a member for a week that ended before they joined, unless it was submitted", async () => {
+      await pool.query("UPDATE team_members SET created_at = '2026-03-11T09:00:00Z' WHERE user_id IN ($1, $2)", [people.mia, people.nia]);
+      await week("nia", WEEK_1, "approved");
+      const listed = async (weekStart: string) =>
+        (await getApprovalQueue(session("lead"), { week: weekStart }, pool, new Date("2026-03-17T10:00:00Z"))).rows.map(row => nameOf(row.member.id)).sort();
+      expect(await listed(WEEK_1)).toEqual(["nia"]);
+      expect(await listed(WEEK_2)).toEqual(["mia", "nia"]);
+      const mine = await getMyWeek(session("mia"), WEEK_1, pool, new Date("2026-03-17T10:00:00Z"));
+      expect(mine).toMatchObject({ beforeJoining: true, timesheetId: null, overdue: false });
+    });
+
+    it("logs a refused email with the timesheets and the kind", async () => {
+      (sendEmail as jest.Mock).mockResolvedValue(null);
+      await run(new Date("2026-03-17T10:00:00Z"));
+      const ids = (await pool.query("SELECT id FROM timesheets WHERE user_id = $1 ORDER BY week_start", [people.mia])).rows.map(r => r.id);
+      const logged = logError.mock.calls.map(call => String(call[0]?.message));
+      expect(logged).toContainEqual(expect.stringContaining(`Timesheet email failed (timesheet ${ids.join(", ")}, kind reminder`));
     });
 
     it("skips submitted and approved weeks, and reminds for a rejected one", async () => {
@@ -377,6 +432,13 @@ integration("timesheet S11 deadline job (database)", () => {
       expect(emails()[0].subject).toBe("3 timesheets waiting for your review");
       expect(await eventsOf(later)).toHaveLength(1);
       expect(await eventsOf(miaWeek)).toHaveLength(1);
+    });
+
+    it("logs a refused digest with the timesheets and the kind", async () => {
+      (sendEmail as jest.Mock).mockResolvedValue(null);
+      await run(AFTER_APPROVAL_1);
+      const logged = logError.mock.calls.map(call => String(call[0]?.message));
+      expect(logged).toContainEqual(expect.stringMatching(new RegExp(`Timesheet email failed \\(timesheet .*${miaWeek}.*, kind approver_digest`)));
     });
 
     it("skips exempt members and guests; a muted approver gets the bell only", async () => {

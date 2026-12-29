@@ -5,7 +5,13 @@ block title
 
 block content
   p(style='color:#555;') A reminder to submit your timesheet...
-  p Just a quick reminder that your weekly timesheet for #{range} is still pending submission. Please submit it immediately.
+  if ranges
+    p Just a quick reminder that your weekly timesheets for the following weeks are still pending submission. Please submit them immediately.
+    ul
+      each week in ranges
+        li= week
+  else
+    p Just a quick reminder that your weekly timesheet for #{range} is still pending submission. Please submit it immediately.
   if actorName
     p(style='color:#555;') Sent by #{actorName}
 

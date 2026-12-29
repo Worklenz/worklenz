@@ -280,7 +280,7 @@ export async function getMyWeek(user: IPassportSession, requestedWeek: string | 
 
   const settings = await getTimesheetSettings(ctx.orgId, client);
   const row = week.timesheet;
-  const status: TimesheetStatus = row ? row.status : "approved"; // a week before approvals started counts as approved
+  const status: TimesheetStatus = row ? row.status : "approved"; // a week before approvals started, or before joining, counts as approved
 
   const [saved, events, grid, timerRunning, approvers, rejectedWeeks] = await Promise.all([
     row ? client.query(ROW_SQL, [row.id]) : Promise.resolve({ rows: [] as Record<string, unknown>[] }),
@@ -306,7 +306,7 @@ export async function getMyWeek(user: IPassportSession, requestedWeek: string | 
   const editable =
     status === "open" || status === "rejected" || (status === "approved" && !settings.lockApproved && !resolved.beforeWindow);
   const submitDue = getSubmitDue(week.periodEnd, week.timezone, resolved.submitDeadlineOffsetMin);
-  const overdue = status === "open" && !week.preApprovals && submitDue.isBefore(now);
+  const overdue = status === "open" && !week.preApprovals && !week.beforeJoining && submitDue.isBefore(now);
   const previous = addDays(week.weekStart, -7);
   const next = addDays(week.weekStart, 7);
 
@@ -319,6 +319,7 @@ export async function getMyWeek(user: IPassportSession, requestedWeek: string | 
     status,
     version: row ? row.version : null,
     preApprovals: week.preApprovals,
+    beforeJoining: week.beforeJoining,
     editable,
     requiredSeconds: week.requiredSeconds,
     loggedSeconds: week.loggedSeconds,

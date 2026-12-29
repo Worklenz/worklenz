@@ -194,6 +194,7 @@
   },
   "banner": {
     "preApprovals": "This week is from before approvals were turned on. It counts as approved.",
+    "beforeJoining": "This week ended before you joined. No timesheet is needed.",
     "preApprovalsHint": "Edit these through Log time as before.",
     "rejected": {
       "title": "Your timesheet for {{range}} was sent back",

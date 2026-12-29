@@ -6,7 +6,7 @@ import { getWeekWindow } from "../../shared/timesheet-submit-rules";
 import { computeWeekBounds, localDay } from "../../shared/timesheet-week";
 import { log_error } from "../../shared/utils";
 import { getApprovers } from "./approvers.service";
-import { notifyApproverDigest, notifyTimesheetEvent } from "./notify-hook";
+import { notifyApproverDigest, notifyMemberReminder } from "./notify-hook";
 import { getUserWeekHours, isGuestEverywhere, resolveMemberTimezone } from "./week.service";
 import { getTimesheetMemberSettings } from "./timesheet-settings.service";
 
@@ -126,7 +126,7 @@ async function planAllows(orgId: string): Promise<boolean> {
 async function claimMemberReminder(org: OrgRun, userId: string, weekStart: string, now: Date): Promise<string | null> {
   return inTransaction(async client => {
     const week = await getUserWeekHours(userId, org.orgId, weekStart, { db: client, createRow: false });
-    if (!week.hasTimesheet || week.preApprovals) return null;
+    if (!week.hasTimesheet || week.preApprovals || week.beforeJoining) return null;
     // A week nobody opened has no row yet: the reminder and its history need one.
     const saved = week.timesheet ?? (await openWeek(client, userId, org.orgId, weekStart));
     if (!saved) return null;
@@ -146,7 +146,10 @@ async function openWeek(client: Client, userId: string, orgId: string, weekStart
   return week.hasTimesheet ? week.timesheet : null;
 }
 
-/** One reminder per member and week, for the current week and the back window. */
+/**
+ * The current week and the back window. Each overdue week is logged on its own; the member gets one
+ * message per run listing all of them.
+ */
 async function remindMembers(org: OrgRun, now: Date, counts: DeadlineRunCounts): Promise<void> {
   // Older than any window, whatever the member's timezone.
   const since = addDays(now.toISOString().slice(0, 10), -7 * (org.backWeeks + 2));
@@ -157,6 +160,7 @@ async function remindMembers(org: OrgRun, now: Date, counts: DeadlineRunCounts):
   const done = new Set(sent.map(row => `${row.recipient_user_id}|${row.week_start}`));
 
   for (const { id: userId } of members) {
+    const reminded: { timesheetId: string; weekStart: string }[] = [];
     try {
       const { timezone } = await resolveMemberTimezone(db, userId, process.env);
       const window = getWeekWindow(localDay(now, timezone), org.weekStartDay, org.backWeeks, 0);
@@ -170,12 +174,15 @@ async function remindMembers(org: OrgRun, now: Date, counts: DeadlineRunCounts):
         if (org.approvalsEnabledAt && periodEnd <= org.approvalsEnabledAt) continue;
 
         const timesheetId = await claimMemberReminder(org, userId, weekStart, now);
-        if (!timesheetId) continue;
-        counts.memberReminders += 1;
-        await notifyTimesheetEvent({ event: "reminded", timesheetId, userId, organizationId: org.orgId, weekStart });
+        if (timesheetId) reminded.push({ timesheetId, weekStart });
       }
     } catch (error) {
       failed(counts, `member reminder (user ${userId}, organization ${org.orgId})`, error);
+    }
+    // Weeks already logged are sent even when a later one failed: they are not tried again.
+    if (reminded.length) {
+      counts.memberReminders += 1;
+      await notifyMemberReminder({ userId, organizationId: org.orgId, weeks: reminded });
     }
   }
 }

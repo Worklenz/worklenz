@@ -305,8 +305,12 @@ export function sendTimesheetReopenedEmail(to: string, data: ITimesheetEmail & {
   return sendTimesheetEmail(IEmailTemplateType.TimesheetReopened, to, `Timesheet reopened for ${data.range}`, data);
 }
 
-export function sendTimesheetReminderEmail(to: string, data: ITimesheetEmail) {
-  return sendTimesheetEmail(IEmailTemplateType.TimesheetReminder, to, `A reminder to submit your timesheet (${data.range})`, data);
+/** `ranges` lists several overdue weeks in one email. */
+export function sendTimesheetReminderEmail(to: string, data: ITimesheetEmail & { ranges?: string[] }) {
+  const subject = data.ranges
+    ? `A reminder to submit your timesheets (${data.ranges.length} weeks)`
+    : `A reminder to submit your timesheet (${data.range})`;
+  return sendTimesheetEmail(IEmailTemplateType.TimesheetReminder, to, subject, data);
 }
 
 export function sendTimesheetApproverDigestEmail(

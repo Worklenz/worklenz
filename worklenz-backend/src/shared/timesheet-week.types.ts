@@ -117,5 +117,7 @@ export type UserWeekHours =
       timezoneIsDefault: boolean;
       /** The week ended before approvals were enabled: reported as approved, no row is created. */
       preApprovals: boolean;
+      /** The week ended before the person joined the organization: no timesheet is needed. */
+      beforeJoining: boolean;
       timesheet: TimesheetRowSummary | null;
     } & WeekHours);

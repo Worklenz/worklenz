@@ -247,6 +247,12 @@ describe('banners', () => {
     expect(screen.getByText('Edit these through Log time as before.')).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Timesheet submission' })).not.toBeInTheDocument();
   });
+
+  it('a week from before the person joined: says so and offers no submit', async () => {
+    await open({ status: 'approved', editable: false, beforeJoining: true, version: null });
+    expect(screen.getByText(/ended before you joined/)).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Timesheet submission' })).not.toBeInTheDocument();
+  });
 });
 
 describe('rejected weeks and history', () => {

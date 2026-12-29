@@ -42,6 +42,16 @@ export const WeekStatusBanner = ({ week, onFixEntries }: WeekStatusBannerProps) 
         description={t('banner.preApprovalsHint', { defaultValue: 'Edit these through Log time as before.' })}
       />
     );
+  } else if (week.beforeJoining) {
+    banner = (
+      <Alert
+        type="info"
+        showIcon
+        message={t('banner.beforeJoining', {
+          defaultValue: 'This week ended before you joined. No timesheet is needed.',
+        })}
+      />
+    );
   } else if (week.status === 'rejected') {
     const by = week.rejection?.by ?? someone;
     banner = (

@@ -104,14 +104,12 @@ export interface ApproverDigest {
   weeks: { timesheetId: string; userId: string; memberName: string; weekStart: string }[];
 }
 
-const failure = (payload: TimesheetNotifyPayload, what: string, error: unknown) =>
-  log_error(
-    new Error(
-      `Timesheet ${what} failed (timesheet ${payload.timesheetId}, event ${payload.event}): ${
-        error instanceof Error ? error.message : String(error)
-      }`
-    )
-  );
+const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+
+const failure = (payload: TimesheetNotifyPayload, what: string, error: unknown) => {
+  const kind = what === "email" ? `, kind ${emailKindFor(payload.event)}` : "";
+  log_error(new Error(`Timesheet ${what} failed (timesheet ${payload.timesheetId}, event ${payload.event}${kind}): ${messageOf(error)}`));
+};
 
 async function loadContext(payload: TimesheetNotifyPayload): Promise<WeekContext | null> {
   const reasonOf = payload.event === "rejected" || payload.event === "reopened" ? payload.event : null;
@@ -297,67 +295,138 @@ function queueEmails(payload: TimesheetNotifyPayload, context: WeekContext, reci
   pendingEmails.add(job);
 }
 
-async function deliverDigestEmail(digest: ApproverDigest): Promise<void> {
-  if (getEmailConfigurationErrors().length) return;
-  const settings = (
-    await db.query("SELECT email_enabled FROM timesheet_settings WHERE organization_id = $1", [digest.organizationId])
-  ).rows[0];
-  const person = (await db.query(PERSON_SQL, [digest.approverId, digest.organizationId])).rows[0];
-  if (!person?.email) return;
-  const allowed = isEmailAllowed({
-    kind: "reminder",
-    orgEmailEnabled: settings?.email_enabled !== false,
-    emailOnApprove: false,
-    approvalEmailsMuted: person.approval_muted === true,
-    reminderEmailsMuted: person.reminder_muted === true,
-  });
-  if (!allowed) return;
-  const messageId = await sendTimesheetApproverDigestEmail(person.email, {
-    recipientName: person.name || "there",
-    items: digest.weeks.map(week => `${week.memberName}'s weekly timesheet for ${formatWeekRange(week.weekStart)}`),
-    url: appUrl(digestPath(digest)),
-    settingsUrl: appUrl("/worklenz/settings/notifications"),
-  });
-  if (!messageId) throw new Error("the email service did not accept it");
+export interface MemberReminder {
+  userId: string;
+  organizationId: string;
+  /** The overdue weeks, oldest first. Never empty. */
+  weeks: { timesheetId: string; weekStart: string }[];
 }
 
-/** The approvals queue of the oldest week waiting. */
-const digestPath = (digest: ApproverDigest) => approvalsWeekPath(digest.weeks[0].weekStart);
+type Person = { name: string | null; email: string };
+
+/**
+ * A deadline email to one person, unless the organization or the person turned reminders off. Queued like
+ * the others; a failure is logged with the timesheets and the kind.
+ */
+function queueDeadlineEmail(
+  to: { userId: string; organizationId: string },
+  kind: "reminder" | "approver_digest",
+  timesheetIds: string[],
+  send: (person: Person) => Promise<string | null>
+): void {
+  const deliver = async () => {
+    if (getEmailConfigurationErrors().length) return;
+    const settings = (
+      await db.query("SELECT email_enabled FROM timesheet_settings WHERE organization_id = $1", [to.organizationId])
+    ).rows[0];
+    const person = (await db.query(PERSON_SQL, [to.userId, to.organizationId])).rows[0];
+    if (!person?.email) return;
+    const allowed = isEmailAllowed({
+      kind: "reminder",
+      orgEmailEnabled: settings?.email_enabled !== false,
+      emailOnApprove: false,
+      approvalEmailsMuted: person.approval_muted === true,
+      reminderEmailsMuted: person.reminder_muted === true,
+    });
+    if (!allowed) return;
+    if (!(await send({ name: person.name, email: person.email }))) throw new Error("the email service did not accept it");
+  };
+  const job: Promise<void> = deliver()
+    .catch(error => {
+      log_error(
+        new Error(`Timesheet email failed (timesheet ${timesheetIds.join(", ")}, kind ${kind}, user ${to.userId}): ${messageOf(error)}`)
+      );
+    })
+    .finally(() => pendingEmails.delete(job));
+  pendingEmails.add(job);
+}
+
+/** A bell item from the deadline job, filed under a team the recipient shares with `memberId`. */
+async function sendDeadlineBell(
+  to: { userId: string; organizationId: string },
+  memberId: string,
+  bell: { messageKey: string; message: string; messageParams: Record<string, string>; url: string }
+): Promise<void> {
+  const teamId =
+    (await db.query(RECIPIENT_TEAM_SQL, [to.userId, to.organizationId, memberId])).rows[0]?.team_id ??
+    (await db.query(MEMBER_TEAM_SQL, [memberId, to.organizationId])).rows[0]?.team_id;
+  if (!teamId) return;
+  await NotificationsService.createNotification({
+    ...bell,
+    notificationTypeKey: TIMESHEET_NOTIFICATION_TYPES.REMINDER,
+    userId: to.userId,
+    teamId,
+    taskId: null,
+    projectId: null,
+  });
+}
+
+/** One bell item and one email for all of a member's overdue weeks. Never throws. */
+export async function dispatchMemberReminder(reminder: MemberReminder): Promise<void> {
+  const { userId, organizationId, weeks } = reminder;
+  const [first] = weeks;
+  // One week reads and links like any other reminder.
+  if (weeks.length === 1) {
+    await dispatchTimesheetEvent({ event: "reminded", userId, organizationId, ...first });
+    return;
+  }
+
+  const timesheetIds = weeks.map(week => week.timesheetId);
+  const ranges = weeks.map(week => formatWeekRange(week.weekStart));
+  const path = memberWeekPath(first.weekStart);
+  try {
+    const approvers = approverIds(await getApprovers(userId, organizationId));
+    for (const week of weeks) {
+      const message = { timesheet_id: week.timesheetId, user_id: userId, week_start: week.weekStart, event: "reminded" };
+      for (const id of new Set([userId, ...approvers])) IO.emitToRoom(`user:${id}`, SocketEvents.TIMESHEET_UPDATED, message);
+    }
+    await sendDeadlineBell({ userId, organizationId }, userId, {
+      messageKey: "timesheetReminderAutoMany",
+      message: `Your weekly timesheets are still pending submission: ${ranges.join(", ")}`,
+      messageParams: { range: ranges.join(", ") },
+      url: path,
+    });
+  } catch (error) {
+    log_error(new Error(`Timesheet notification failed (timesheet ${timesheetIds.join(", ")}, kind reminder): ${messageOf(error)}`));
+  }
+  queueDeadlineEmail({ userId, organizationId }, "reminder", timesheetIds, person =>
+    sendTimesheetReminderEmail(person.email, {
+      recipientName: person.name || "there",
+      memberName: person.name || "there",
+      actorName: "",
+      range: ranges[0],
+      ranges,
+      url: appUrl(path),
+      settingsUrl: appUrl("/worklenz/settings/notifications"),
+    })
+  );
+}
 
 /** The deadline reminder to one approver: one bell item and one email. Never throws. */
 export async function dispatchApproverDigest(digest: ApproverDigest): Promise<void> {
-  const failed = (what: string, error: unknown) =>
-    log_error(
-      new Error(
-        `Timesheet approver digest ${what} failed (user ${digest.approverId}): ${error instanceof Error ? error.message : String(error)}`
-      )
-    );
+  const to = { userId: digest.approverId, organizationId: digest.organizationId };
+  const timesheetIds = digest.weeks.map(week => week.timesheetId);
+  // The approvals queue of the oldest week waiting.
+  const path = approvalsWeekPath(digest.weeks[0].weekStart);
   try {
-    const memberId = digest.weeks[0].userId;
-    const teamId =
-      (await db.query(RECIPIENT_TEAM_SQL, [digest.approverId, digest.organizationId, memberId])).rows[0]?.team_id ??
-      (await db.query(MEMBER_TEAM_SQL, [memberId, digest.organizationId])).rows[0]?.team_id;
-    if (teamId) {
-      const total = digest.weeks.length;
-      await NotificationsService.createNotification({
-        notificationTypeKey: TIMESHEET_NOTIFICATION_TYPES.REMINDER,
-        messageKey: total === 1 ? "timesheetApproverDigestOne" : "timesheetApproverDigest",
-        message: `You have ${total} ${total === 1 ? "timesheet" : "timesheets"} waiting for your review`,
-        messageParams: { total: String(total) },
-        url: digestPath(digest),
-        userId: digest.approverId,
-        teamId,
-        taskId: null,
-        projectId: null,
-      });
-    }
+    const total = digest.weeks.length;
+    await sendDeadlineBell(to, digest.weeks[0].userId, {
+      messageKey: total === 1 ? "timesheetApproverDigestOne" : "timesheetApproverDigest",
+      message: `You have ${total} ${total === 1 ? "timesheet" : "timesheets"} waiting for your review`,
+      messageParams: { total: String(total) },
+      url: path,
+    });
   } catch (error) {
-    failed("notification", error);
+    log_error(new Error(`Timesheet notification failed (timesheet ${timesheetIds.join(", ")}, kind approver_digest): ${messageOf(error)}`));
   }
-  const job: Promise<void> = deliverDigestEmail(digest)
-    .catch(error => failed("email", error))
-    .finally(() => pendingEmails.delete(job));
-  pendingEmails.add(job);
+  queueDeadlineEmail(to, "approver_digest", timesheetIds, person =>
+    sendTimesheetApproverDigestEmail(person.email, {
+      recipientName: person.name || "there",
+      items: digest.weeks.map(week => `${week.memberName}'s weekly timesheet for ${formatWeekRange(week.weekStart)}`),
+      url: appUrl(path),
+      settingsUrl: appUrl("/worklenz/settings/notifications"),
+    })
+  );
 }
 
 /** Never throws. */

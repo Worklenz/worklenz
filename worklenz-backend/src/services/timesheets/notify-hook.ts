@@ -1,4 +1,10 @@
-import { ApproverDigest, dispatchApproverDigest, dispatchTimesheetEvent } from "./timesheet-notifications.service";
+import {
+  ApproverDigest,
+  dispatchApproverDigest,
+  dispatchMemberReminder,
+  dispatchTimesheetEvent,
+  MemberReminder,
+} from "./timesheet-notifications.service";
 
 /**
  * Single place where timesheet events notify people. The services call it after their transaction
@@ -30,4 +36,8 @@ export async function notifyTimesheetEvent(payload: TimesheetNotifyPayload): Pro
 
 export async function notifyApproverDigest(digest: ApproverDigest): Promise<void> {
   await dispatchApproverDigest(digest);
+}
+
+export async function notifyMemberReminder(reminder: MemberReminder): Promise<void> {
+  await dispatchMemberReminder(reminder);
 }
