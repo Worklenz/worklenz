@@ -271,6 +271,8 @@ export async function canAccessProjectForDiscussions(
 /**
  * True when `fileId` is attached to a message `scope` can read. Same rules as `getThread`: the thread must be in
  * scope, and deleted and `client_only` messages do not count. Any other project file is refused.
+ * The file's project must still belong to the thread's client: an account owner keeps the old threads of a
+ * project that moved to another client, but its files now hold the new client's work.
  */
 export async function canOpenDiscussionFile(
   q: Queryable,
@@ -285,6 +287,8 @@ export async function canOpenDiscussionFile(
        JOIN client_portal_thread_messages m ON m.id = a.message_id
        JOIN client_portal_threads th ON th.id = m.thread_id
        JOIN clients c ON c.id = th.client_id
+       JOIN project_files pf ON pf.id = a.file_id
+       JOIN projects fp ON fp.id = pf.project_id AND fp.client_id = th.client_id
        LEFT JOIN projects p ON p.id = th.project_id
       WHERE a.file_id = $2::uuid
         AND th.organization_team_id = $1::uuid

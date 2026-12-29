@@ -309,7 +309,8 @@ describeDatabase("discussion access and General conversations (PostgreSQL)", () 
 
     const shared = await attachTo(projectThread);
     expect(await canOpen(memberUser, shared)).toBe(true);
-    for (const userId of [nonMemberUser, guestUser, accountOwnerUser, restrictedMemberUser]) {
+    expect(await canOpen(accountOwnerUser, shared)).toBe(true);
+    for (const userId of [nonMemberUser, guestUser, formerOwnerUser, restrictedMemberUser]) {
       expect(await canOpen(userId, shared)).toBe(false);
     }
     expect(await canOpen(memberUser, await attachTo(projectThread, "client_only"))).toBe(false);
@@ -317,6 +318,24 @@ describeDatabase("discussion access and General conversations (PostgreSQL)", () 
     expect(await canOpen(memberUser, await attachTo(approvalThread))).toBe(false);
     expect(await canOpen(memberUser, await attachTo(clientChangedThread))).toBe(false);
     expect(await canOpen(memberUser, file)).toBe(false); // on the project, but not attached to a message
+  });
+
+  it("closes a project's files to the previous client's account owner once the project moves", async () => {
+    const message = await id(
+      `INSERT INTO client_portal_thread_messages (thread_id, author_side, author_contact_id, author_name, body, visibility)
+       VALUES ($1, 'client', $2, 'Alice A', 'See file', 'client')`,
+      [projectThread, contactA]
+    );
+    await db.query("INSERT INTO client_portal_thread_message_attachments (message_id, file_id, file_name) VALUES ($1, $2, 'note.pdf')", [message, file]);
+    const scope = await resolveDiscussionScope(db, team, accountOwnerUser);
+    expect(await canOpenDiscussionFile(db, scope, file)).toBe(true);
+
+    for (const nextClient of [clientB, null]) {
+      await db.query("UPDATE projects SET client_id = $1 WHERE id = $2", [nextClient, project]);
+      // The conversation is still their client's history; the file may hold the next client's version.
+      expect((await getThread(db, scope, projectThread)).id).toBe(projectThread);
+      expect(await canOpenDiscussionFile(db, scope, file)).toBe(false);
+    }
   });
 
   it("mentions only staff who can open the discussion, because a mention sends the start of the comment", async () => {
@@ -400,8 +419,13 @@ describeDatabase("discussion access and General conversations (PostgreSQL)", () 
 
     const ownerScope = await scopeOf(accountOwnerUser);
     expect((await getThread(db, ownerScope, generalThreadA)).id).toBe(generalThreadA);
-    await expect(getThread(db, ownerScope, generalThreadB)).rejects.toMatchObject({ status: 404 });
-    await expect(getThread(db, ownerScope, projectThread)).rejects.toMatchObject({ status: 404 });
+    // Every thread type of their own client, and nothing of another client.
+    expect(await listed(ownerScope)).toEqual(
+      [generalThreadA, projectThread, taskThreadOpen, taskThreadAssigned, taskThreadUnassigned, fileThread, approvalThread, crThread].sort()
+    );
+    for (const denied of [generalThreadB, clientChangedThread]) {
+      await expect(getThread(db, ownerScope, denied)).rejects.toMatchObject({ status: 404 });
+    }
 
     const formerScope = await scopeOf(formerOwnerUser);
     await expect(getThread(db, formerScope, generalThreadA)).rejects.toMatchObject({ status: 404 });
@@ -427,7 +451,8 @@ describeDatabase("discussion access and General conversations (PostgreSQL)", () 
       (await getDiscussionTargets(db, await resolveDiscussionScope(db, team, userId), { clientId })).clients.map(c => c.id);
     expect(await targetsFor(adminUser, clientB)).toEqual([clientB]);
     expect(await targetsFor(accountOwnerUser, clientB)).toEqual([]);
-    expect(ownerTargets.clients[0]).toMatchObject({ can_message_general: true, projects: [] });
+    expect(ownerTargets.clients[0]).toMatchObject({ can_message_general: true });
+    expect(ownerTargets.clients[0].projects.map(p => p.id).sort()).toEqual([project, restrictedProject].sort());
 
     const ownerOpts = await getGeneralThreadOptions(db, await resolveDiscussionScope(db, team, accountOwnerUser), clientA);
     expect(ownerOpts.mentions.map(m => m.id).sort()).toEqual([contactA, contactNoProjects].sort());
