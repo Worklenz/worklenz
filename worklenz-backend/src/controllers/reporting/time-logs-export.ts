@@ -23,6 +23,8 @@ export interface ITimeLogsExportOptions {
    * task's latest entry, so its column says so. Defaults to "flat".
    */
   view?: TimeLogsView;
+  /** Written as the first row, above the headers: what the file's numbers count. */
+  label?: string;
 }
 
 export const TIME_LOGS_EXPORT_HEADERS = [
@@ -88,6 +90,7 @@ export const summarizeExportRows = (rows: ITimeLogExportRow[]): ITimeLogsTotals 
 
 export const buildTimeLogsCsv = (rows: ITimeLogExportRow[], options: ITimeLogsExportOptions = {}): string => {
   const lines: string[] = [getTimeLogsExportHeaders(options.view).map(h => formatCsvCell(h)).join(",")];
+  if (options.label) lines.unshift(formatCsvCell(options.label));
 
   for (const row of rows) {
     const seconds = toSeconds(row);
@@ -126,8 +129,11 @@ const parseLogDay = (logDay: string | null): Date | string => {
 
 export const buildTimeLogsWorkbook = (rows: ITimeLogExportRow[], options: ITimeLogsExportOptions = {}): Excel.Workbook => {
   const workbook = new Excel.Workbook();
+  // A label takes the first row, so everything below moves down by one.
+  const headerRowNumber = options.label ? 2 : 1;
+  const firstDataRow = FIRST_DATA_ROW + headerRowNumber - 1;
   const worksheet = workbook.addWorksheet(SHEET_NAME, {
-    views: [{ state: "frozen", ySplit: 1 }],
+    views: [{ state: "frozen", ySplit: headerRowNumber }],
   });
 
   const headers = getTimeLogsExportHeaders(options.view);
@@ -143,7 +149,12 @@ export const buildTimeLogsWorkbook = (rows: ITimeLogExportRow[], options: ITimeL
     { header: headers[8], key: "hours", width: 18 },
   ];
 
-  const headerRow = worksheet.getRow(1);
+  if (options.label) {
+    worksheet.spliceRows(1, 0, [options.label]);
+    worksheet.getRow(1).font = { bold: true };
+  }
+
+  const headerRow = worksheet.getRow(headerRowNumber);
   headerRow.font = { bold: true };
   headerRow.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE6E6FA" } };
 
@@ -165,24 +176,24 @@ export const buildTimeLogsWorkbook = (rows: ITimeLogExportRow[], options: ITimeL
   }
 
   const totals = summarizeExportRows(rows);
-  const totalRow = worksheet.getRow(FIRST_DATA_ROW + rows.length);
+  const totalRow = worksheet.getRow(firstDataRow + rows.length);
   totalRow.getCell("A").value = "Total";
 
   if (rows.length > 0) {
-    const lastDataRow = FIRST_DATA_ROW + rows.length - 1;
+    const lastDataRow = firstDataRow + rows.length - 1;
     // SUBTOTAL(109) ignores rows hidden by an Excel filter, so the total
     // follows whatever the reader filters down to. `result` is the cached
     // value for viewers that don't recalculate (previews, some importers).
     totalRow.getCell(MINUTES_COLUMN).value = {
-      formula: `SUBTOTAL(109,${MINUTES_COLUMN}${FIRST_DATA_ROW}:${MINUTES_COLUMN}${lastDataRow})`,
+      formula: `SUBTOTAL(109,${MINUTES_COLUMN}${firstDataRow}:${MINUTES_COLUMN}${lastDataRow})`,
       result: totals.minutes,
     };
     totalRow.getCell(HOURS_COLUMN).value = {
-      formula: `SUBTOTAL(109,${HOURS_COLUMN}${FIRST_DATA_ROW}:${HOURS_COLUMN}${lastDataRow})`,
+      formula: `SUBTOTAL(109,${HOURS_COLUMN}${firstDataRow}:${HOURS_COLUMN}${lastDataRow})`,
       result: totals.hours,
     };
     // Explicit range: the filter covers the entries only, never the total row.
-    worksheet.autoFilter = { from: "A1", to: `${LAST_COLUMN}${lastDataRow}` };
+    worksheet.autoFilter = { from: `A${headerRowNumber}`, to: `${LAST_COLUMN}${lastDataRow}` };
   } else {
     totalRow.getCell(MINUTES_COLUMN).value = 0;
     totalRow.getCell(HOURS_COLUMN).value = 0;
@@ -192,7 +203,7 @@ export const buildTimeLogsWorkbook = (rows: ITimeLogExportRow[], options: ITimeL
   totalRow.border = { top: { style: "thin" } };
 
   if (options.truncated) {
-    worksheet.getRow(FIRST_DATA_ROW + rows.length + 2).getCell("A").value = truncationNote();
+    worksheet.getRow(firstDataRow + rows.length + 2).getCell("A").value = truncationNote();
   }
 
   return workbook;
@@ -208,8 +219,10 @@ const GROUP_FILE_LABELS = new Map<TimeLogsGroupBy, string>([
 export const getTimeLogsExportFileName = (
   extension: "csv" | "xlsx",
   date: string,
-  groupBy?: TimeLogsGroupBy | null
+  groupBy?: TimeLogsGroupBy | null,
+  label?: string
 ): string => {
   const grouping = groupBy ? GROUP_FILE_LABELS.get(groupBy) : undefined;
-  return `Time-Logs-${grouping ? `${grouping}-` : ""}${date}.${extension}`;
+  const suffix = label ? `-${label.replace(/\s+/g, "-")}` : "";
+  return `Time-Logs-${grouping ? `${grouping}-` : ""}${date}${suffix}.${extension}`;
 };

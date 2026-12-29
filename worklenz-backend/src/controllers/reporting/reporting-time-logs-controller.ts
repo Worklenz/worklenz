@@ -24,6 +24,14 @@ import {
 } from "./time-logs-query-builder";
 import { parseSnapshot } from "./reporting-change-tracking";
 import { buildTimeLogsCsv, buildTimeLogsWorkbook, getTimeLogsExportFileName, ITimeLogExportRow } from "./time-logs-export";
+import {
+  countedFilter,
+  pendingFilter,
+  ReportApproval,
+  reportResponse,
+  resolveReportApproval,
+} from "../../services/timesheets/approved-time.service";
+import { APPROVED_ONLY_LABEL } from "../../shared/approved-time-filter";
 import { buildTimeLogGroupsCsv, buildTimeLogGroupsWorkbook, ITimeLogGroupExportRow } from "./time-logs-groups-export";
 
 const NO_TEAM_MESSAGE = "Team not found";
@@ -57,6 +65,23 @@ export default class ReportingTimeLogsController extends ReportingControllerBase
     return parseTimeLogsFilters(raw, { teamId, timezone }, mode);
   }
 
+  /** The filters for the counted entries, and how much time in the same filters awaits approval. */
+  private static async applyApproval(
+    req: IWorkLenzRequest,
+    filters: ITimeLogsFilters
+  ): Promise<{ filters: ITimeLogsFilters; approval: ReportApproval; pendingSeconds: number }> {
+    const approval = await resolveReportApproval(req);
+    const counted = countedFilter(approval);
+    if (!counted) return { filters, approval, pendingSeconds: 0 };
+    const pending = buildTimeLogsTotalsQuery({ ...filters, approved: pendingFilter(approval) });
+    const result = await db.query(pending.text, pending.values);
+    return {
+      filters: { ...filters, approved: counted },
+      approval,
+      pendingSeconds: Number(result.rows[0]?.total_seconds ?? 0),
+    };
+  }
+
   /**
    * Runs a handler body and answers a rejected filter (bad id, bad date, no team) with a 400 and
    * its message; anything else is rethrown for `@HandleExceptions` to turn into the generic error.
@@ -83,9 +108,10 @@ export default class ReportingTimeLogsController extends ReportingControllerBase
   public static async getTimeLogs(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
     return this.answerFilterErrors(res, async () => {
       const body = (req.body || {}) as Record<string, unknown>;
-      const filters = await this.resolveFilters(req, body);
+      const requested = await this.resolveFilters(req, body);
       const { page, pageSize } = parsePagination(body);
       const view = parseTimeLogsView(body.view);
+      const { filters, approval, pendingSeconds } = await this.applyApproval(req, requested);
 
       const rowsQuery = buildTimeLogsRowsQuery(filters, {
         sortField: body.sort_field as string | undefined,
@@ -108,7 +134,7 @@ export default class ReportingTimeLogsController extends ReportingControllerBase
           : rowsResult.rows;
 
       return res.status(200).send(
-        new ServerResponse(true, {
+        reportResponse({
           logs,
           // Which shape the rows have, so a client that has since switched views can tell.
           view,
@@ -118,7 +144,7 @@ export default class ReportingTimeLogsController extends ReportingControllerBase
           total_seconds: totals?.total_seconds ?? 0,
           page,
           page_size: pageSize,
-        })
+        }, approval, pendingSeconds)
       );
     });
   }
@@ -132,7 +158,9 @@ export default class ReportingTimeLogsController extends ReportingControllerBase
   public static async getTimeLogChanges(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
     return this.answerFilterErrors(res, async () => {
       const body = (req.body || {}) as Record<string, unknown>;
-      const filters = await this.resolveFilters(req, body);
+      const requested = await this.resolveFilters(req, body);
+      const approval = await resolveReportApproval(req);
+      const filters = approval.scope ? { ...requested, approved: countedFilter(approval) } : requested;
       const query = buildTimeLogsChangesQuery(filters, parseSnapshot(body.changes_since));
       const result = await db.query(query.text, query.values);
 
@@ -153,8 +181,9 @@ export default class ReportingTimeLogsController extends ReportingControllerBase
       const groupBy = parseTimeLogsGroupBy(body.group_by);
       if (!groupBy) throw new TimeLogsFilterError("group_by must be one of: member, project, client");
 
-      const filters = await this.resolveFilters(req, body);
+      const requested = await this.resolveFilters(req, body);
       const { page, pageSize } = parsePagination(body);
+      const { filters, approval, pendingSeconds } = await this.applyApproval(req, requested);
 
       const groupsQuery = buildTimeLogsGroupsQuery(filters, groupBy, {
         limit: pageSize,
@@ -180,7 +209,7 @@ export default class ReportingTimeLogsController extends ReportingControllerBase
       });
 
       return res.status(200).send(
-        new ServerResponse(true, {
+        reportResponse({
           groups,
           // Which dimension the groups are, so a client that has since switched it can tell.
           group_by: groupBy,
@@ -189,7 +218,7 @@ export default class ReportingTimeLogsController extends ReportingControllerBase
           total_seconds: totals?.total_seconds ?? 0,
           page,
           page_size: pageSize,
-        })
+        }, approval, pendingSeconds)
       );
     });
   }
@@ -266,9 +295,12 @@ export default class ReportingTimeLogsController extends ReportingControllerBase
       const query = (req.query || {}) as Record<string, unknown>;
       const mode: TimeLogsExportMode = query.mode === "all" ? "all" : "filtered";
       const format = query.format === "csv" ? "csv" : "xlsx";
-      const filters = await this.resolveFilters(req, query, mode);
+      const requested = await this.resolveFilters(req, query, mode);
+      const approval = await resolveReportApproval(req);
+      const filters = approval.scope ? { ...requested, approved: countedFilter(approval) } : requested;
+      const label = approval.scope ? APPROVED_ONLY_LABEL : undefined;
       const groupBy = mode === "filtered" ? parseTimeLogsGroupBy(query.group_by) : null;
-      const fileName = getTimeLogsExportFileName(format, moment().format("MMM-DD-YYYY"), groupBy);
+      const fileName = getTimeLogsExportFileName(format, moment().format("MMM-DD-YYYY"), groupBy, label);
 
       if (groupBy) {
         // The screen is grouped, so the file is too: every group of the filtered set. One extra
@@ -278,8 +310,8 @@ export default class ReportingTimeLogsController extends ReportingControllerBase
         const truncated = result.rows.length > TIME_LOGS_EXPORT_ROW_CAP;
         const groups = (truncated ? result.rows.slice(0, TIME_LOGS_EXPORT_ROW_CAP) : result.rows) as ITimeLogGroupExportRow[];
         return this.sendExport(res, format, fileName, {
-          csv: () => buildTimeLogGroupsCsv(groups, groupBy, { truncated }),
-          workbook: () => buildTimeLogGroupsWorkbook(groups, groupBy, { truncated }),
+          csv: () => buildTimeLogGroupsCsv(groups, groupBy, { truncated, label }),
+          workbook: () => buildTimeLogGroupsWorkbook(groups, groupBy, { truncated, label }),
         });
       }
 
@@ -298,8 +330,8 @@ export default class ReportingTimeLogsController extends ReportingControllerBase
       const truncated = result.rows.length > TIME_LOGS_EXPORT_ROW_CAP;
       const rows = (truncated ? result.rows.slice(0, TIME_LOGS_EXPORT_ROW_CAP) : result.rows) as ITimeLogExportRow[];
       return this.sendExport(res, format, fileName, {
-        csv: () => buildTimeLogsCsv(rows, { truncated, view }),
-        workbook: () => buildTimeLogsWorkbook(rows, { truncated, view }),
+        csv: () => buildTimeLogsCsv(rows, { truncated, view, label }),
+        workbook: () => buildTimeLogsWorkbook(rows, { truncated, view, label }),
       });
     });
   }

@@ -27,6 +27,8 @@ export interface ITimeLogGroupExportRow {
 export interface ITimeLogGroupsExportOptions {
   /** More groups matched than the export cap allows; the rest were left out. */
   truncated?: boolean;
+  /** Written as the first row, above the headers: what the file's numbers count. */
+  label?: string;
 }
 
 interface IGroupLayout {
@@ -168,6 +170,7 @@ export const buildTimeLogGroupsCsv = (
   options: ITimeLogGroupsExportOptions = {}
 ): string => {
   const lines: string[] = [getTimeLogGroupsExportHeaders(groupBy).map(h => formatCsvCell(h)).join(",")];
+  if (options.label) lines.unshift(formatCsvCell(options.label));
 
   for (const row of rows) {
     const v = toValues(row, groupBy);
@@ -222,8 +225,11 @@ export const buildTimeLogGroupsWorkbook = (
   options: ITimeLogGroupsExportOptions = {}
 ): Excel.Workbook => {
   const workbook = new Excel.Workbook();
+  // A label takes the first row, so everything below moves down by one.
+  const headerRowNumber = options.label ? 2 : 1;
+  const firstDataRow = FIRST_DATA_ROW + headerRowNumber - 1;
   const worksheet = workbook.addWorksheet(getLayout(groupBy).sheetName, {
-    views: [{ state: "frozen", ySplit: 1 }],
+    views: [{ state: "frozen", ySplit: headerRowNumber }],
   });
 
   const headers = getTimeLogGroupsExportHeaders(groupBy);
@@ -241,7 +247,12 @@ export const buildTimeLogGroupsWorkbook = (
     { header: headers[10], key: "totalHours", width: 19 },
   ];
 
-  const headerRow = worksheet.getRow(1);
+  if (options.label) {
+    worksheet.spliceRows(1, 0, [options.label]);
+    worksheet.getRow(1).font = { bold: true };
+  }
+
+  const headerRow = worksheet.getRow(headerRowNumber);
   headerRow.font = { bold: true };
   headerRow.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE6E6FA" } };
 
@@ -279,21 +290,21 @@ export const buildTimeLogGroupsWorkbook = (
     [COLUMNS.totalHours, totals.hours],
   ];
 
-  const totalRow = worksheet.getRow(FIRST_DATA_ROW + rows.length);
+  const totalRow = worksheet.getRow(firstDataRow + rows.length);
   totalRow.getCell(COLUMNS.name).value = "Total";
 
   if (rows.length > 0) {
-    const lastDataRow = FIRST_DATA_ROW + rows.length - 1;
+    const lastDataRow = firstDataRow + rows.length - 1;
     for (const [column, total] of additiveColumns) {
       // SUBTOTAL(109) ignores rows hidden by an Excel filter, so the total follows whatever the
       // reader filters down to. `result` is the cached value for viewers that don't recalculate.
       totalRow.getCell(column).value = {
-        formula: `SUBTOTAL(109,${column}${FIRST_DATA_ROW}:${column}${lastDataRow})`,
+        formula: `SUBTOTAL(109,${column}${firstDataRow}:${column}${lastDataRow})`,
         result: total,
       };
     }
     // Explicit range: the filter covers the groups only, never the total row.
-    worksheet.autoFilter = { from: "A1", to: `${LAST_COLUMN}${lastDataRow}` };
+    worksheet.autoFilter = { from: `A${headerRowNumber}`, to: `${LAST_COLUMN}${lastDataRow}` };
   } else {
     for (const [column] of additiveColumns) totalRow.getCell(column).value = 0;
   }
@@ -304,7 +315,7 @@ export const buildTimeLogGroupsWorkbook = (
   totalRow.border = { top: { style: "thin" } };
 
   if (options.truncated) {
-    worksheet.getRow(FIRST_DATA_ROW + rows.length + 2).getCell(COLUMNS.name).value = truncationNote("groups");
+    worksheet.getRow(firstDataRow + rows.length + 2).getCell(COLUMNS.name).value = truncationNote("groups");
   }
 
   return workbook;

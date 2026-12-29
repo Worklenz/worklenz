@@ -1,5 +1,6 @@
 import moment from "moment";
 import { changedSince, removedSince } from "./reporting-change-tracking";
+import { ApprovedTimeFilter, approvedTimeCondition } from "../../shared/approved-time-filter";
 
 /**
  * Query building for the Reports > Time Logs page (list, totals, member
@@ -55,6 +56,8 @@ export interface ITimeLogsFilters {
   clientIds?: string[];
   billable?: ITimeLogsBillable | null;
   search?: string | null;
+  /** Set only when the organization reports approved time only (S12). Never parsed from the request. */
+  approved?: ApprovedTimeFilter | null;
 }
 
 export interface ITimeLogsQueryOptions {
@@ -204,6 +207,10 @@ const buildWhere = (bag: ParamBag, filters: ITimeLogsFilters): string => {
     where += ` AND (t.name ILIKE ${pattern} OR p.name ILIKE ${pattern} OR u.name ILIKE ${pattern}`
       + ` OR CONCAT(p.key, '-', t.task_no) ILIKE ${pattern}`
       + ` OR COALESCE(twl.description, '') ILIKE ${pattern})`;
+  }
+
+  if (filters.approved) {
+    where += ` AND ${approvedTimeCondition(filters.approved, value => bag.add(value), "twl.user_id", "twl.created_at")}`;
   }
 
   return where;
