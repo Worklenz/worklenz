@@ -10,10 +10,10 @@ import {
   canAccessProjectForDiscussions,
   canUseGeneralForClient,
 } from "./discussion-access";
-import { isAccountOwnerOf } from "./staff-access";
+import { isAccountOwnerOf, listOwnClientIds } from "./staff-access";
 import { badRequest, conflict, notFound } from "./errors";
 import { notifyClientUsers, notifyMentionedMembers } from "./notify.service";
-import { getProjectRef, holdProjectClient } from "./project-core";
+import { ProjectRef, assertOwnProject, getProjectRef, holdProjectClient } from "./project-core";
 import { CONTACT_CAN_OPEN_PROJECT_SQL, projectOpenForPortalSql } from "./scope";
 import { PortalSide, Queryable } from "./types";
 import { USER_VIEW_SQL } from "./users.service";
@@ -441,13 +441,30 @@ export interface ContextOptions {
   approvals: Array<{ id: string; label: string }>;
 }
 
+/**
+ * The project, for someone who may discuss it. `ownClientIds` is set when they are its client's account owner. The
+ * project can move to another client at any moment, so reads of what it shares must check those ids again.
+ */
+async function openProjectForDiscussions(
+  q: Queryable,
+  scope: DiscussionScope,
+  projectId: string
+): Promise<{ project: ProjectRef; ownClientIds: string[] | null }> {
+  // Ownership first, so someone let in as the account owner is never treated as an ordinary member after a move.
+  const ownsProject = !scope.isAdmin && (await isAccountOwnerOf(q, scope, "project", projectId));
+  const ownClientIds = ownsProject ? await listOwnClientIds(q, scope) : null;
+  if (!(await canAccessProjectForDiscussions(q, scope, projectId))) throw notFound("Project");
+  const project = await getProjectRef(q, scope.teamId, projectId);
+  assertOwnProject(project, ownClientIds);
+  return { project, ownClientIds };
+}
+
 /** What a client-visible discussion can be about: Client Visible tasks and files, and non-Draft approvals (Owners, Admins and the client's account owner). */
 export async function getContextOptions(q: Queryable, scope: DiscussionScope, projectId: string): Promise<ContextOptions> {
-  if (!(await canAccessProjectForDiscussions(q, scope, projectId))) throw notFound("Project");
-  await getProjectRef(q, scope.teamId, projectId);
-  const seesEverything = scope.isAdmin || (await isAccountOwnerOf(q, scope, "project", projectId));
+  const { ownClientIds } = await openProjectForDiscussions(q, scope, projectId);
+  const seesEverything = scope.isAdmin || ownClientIds !== null;
 
-  const taskParams: unknown[] = [projectId];
+  const taskParams: unknown[] = [projectId, ownClientIds];
   let assigneeClause = "";
   if (!seesEverything) {
     const assigneeScope = await resolveAssigneeTaskScope(scope.userId, projectId);
@@ -464,14 +481,19 @@ export async function getContextOptions(q: Queryable, scope: DiscussionScope, pr
          FROM tasks t
          JOIN projects p ON p.id = t.project_id
          JOIN client_portal_task_settings cts ON cts.task_id = t.id AND cts.visibility = 'client'
-        WHERE t.project_id = $1 AND t.archived IS FALSE ${assigneeClause}
+        WHERE t.project_id = $1 AND t.archived IS FALSE
+          AND ($2::uuid[] IS NULL OR p.client_id = ANY($2::uuid[])) ${assigneeClause}
         ORDER BY t.task_no`,
       taskParams
     ),
     q.query(
-      `SELECT id, name FROM project_files
-        WHERE project_id = $1 AND team_id = $2 AND status = 'active' AND portal_visibility = 'client' ORDER BY name`,
-      [projectId, scope.teamId]
+      `SELECT f.id, f.name
+         FROM project_files f
+         JOIN projects p ON p.id = f.project_id
+        WHERE f.project_id = $1 AND f.team_id = $2 AND f.status = 'active' AND f.portal_visibility = 'client'
+          AND ($3::uuid[] IS NULL OR p.client_id = ANY($3::uuid[]))
+        ORDER BY f.name`,
+      [projectId, scope.teamId, ownClientIds]
     ),
     seesEverything
       ? q.query(
@@ -480,9 +502,9 @@ export async function getContextOptions(q: Queryable, scope: DiscussionScope, pr
              FROM client_portal_approvals a
              JOIN projects p ON p.id = a.project_id
             WHERE a.project_id = $1 AND a.organization_team_id = $2 AND a.status <> 'draft'
-              AND ($3::boolean OR a.client_id = p.client_id)
+              AND ($3::uuid[] IS NULL OR (a.client_id = p.client_id AND p.client_id = ANY($3::uuid[])))
             ORDER BY a.ref_no DESC`,
-          [projectId, scope.teamId, scope.isAdmin]
+          [projectId, scope.teamId, ownClientIds]
         )
       : Promise.resolve({ rows: [] as any[] }),
   ]);
@@ -499,8 +521,7 @@ export async function getMentionOptions(
   scope: DiscussionScope,
   projectId: string
 ): Promise<Array<{ id: string; name: string }>> {
-  if (!(await canAccessProjectForDiscussions(q, scope, projectId))) throw notFound("Project");
-  const project = await getProjectRef(q, scope.teamId, projectId);
+  const { project } = await openProjectForDiscussions(q, scope, projectId);
   if (!project.clientId) return [];
   const result = await q.query(
     `SELECT u.id, u.name

@@ -106,7 +106,7 @@ export default class PortalWorkflowController {
       body: bodyOf(req) as any,
       clientIds: visibleClientIds(req),
     });
-    ok(res, approval, approval.status === "draft" ? "Draft saved" : "Approval sent", 201);
+    ok(res, await approvalFor(req, approval), approval.status === "draft" ? "Draft saved" : "Approval sent", 201);
   });
 
   static sendApproval = portalHandler("Failed to send the approval", async (req, res) => {
@@ -235,18 +235,15 @@ export default class PortalWorkflowController {
     const { teamId, userId, actor } = staffContext(req);
     const body = bodyOf(req);
     if (body.mode !== "create" && body.mode !== "link") throw badRequest("mode must be create or link", "MISSING_FIELDS");
-    ok(
-      res,
-      await convertChangeRequestToWork({
-        teamId,
-        id: uuidParam(req, "changeRequestId"),
-        userId,
-        actor,
-        body: body as any,
-        clientIds: visibleClientIds(req),
-      }),
-      "Converted to work. The request is now in progress."
-    );
+    const changeRequest = await convertChangeRequestToWork({
+      teamId,
+      id: uuidParam(req, "changeRequestId"),
+      userId,
+      actor,
+      body: body as any,
+      clientIds: visibleClientIds(req),
+    });
+    ok(res, await changeRequestFor(req, changeRequest), "Converted to work. The request is now in progress.");
   });
 
   static linkableTasks = portalHandler("Failed to load the tasks", async (req, res) => {

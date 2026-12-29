@@ -17,7 +17,7 @@ import pool from "../config/db";
 
 import { listClientProjects, listRecentActivity } from "../services/client-portal-v2/client-read.service";
 import type { DiscussionScope } from "../services/client-portal-v2/discussion-access";
-import { activeProjectContacts, ensureThread, getContextOptions } from "../services/client-portal-v2/discussions.service";
+import { activeProjectContacts, ensureThread, getContextOptions, getMentionOptions } from "../services/client-portal-v2/discussions.service";
 import { confirmFileVersion, confirmPortalFile, presignPortalFile, updatePortalFile } from "../services/client-portal-v2/files.service";
 import { linkProjectToClient, PROJECT_HAS_SAVED_SHARING_SQL } from "../services/client-portal-v2/project-core";
 import { withTransaction } from "../services/client-contacts-service";
@@ -499,6 +499,52 @@ describeDatabase("changing a project's client (PostgreSQL)", () => {
 
     expect((await getProjectOverview(db, team, project, [clientB])).updates).toEqual([]);
     expect((await getProjectOverview(db, team, project)).updates).toMatchObject([{ body: "For Alpha only" }]);
+  });
+
+  it("offers an account owner nothing of the next client when the project moves while the options load", async () => {
+    const role = await id("INSERT INTO roles (name, team_id, default_role) VALUES ('Member', $1, TRUE)", [team]);
+    const member = await id("INSERT INTO team_members (team_id, user_id, role_id, active) VALUES ($1, $2, $3, TRUE)", [team, user, role]);
+    await db.query("UPDATE clients SET account_owner_id = $1 WHERE id = $2", [member, clientA]);
+    const scope: DiscussionScope = {
+      isAdmin: false, isActiveMember: true, isGuest: false, teamId: team, userId: user, teamMemberId: member, kind: "member",
+    };
+    const shareWithBeta = async () => {
+      await moveTo(clientB);
+      await turnPortalOn();
+      await db.query("UPDATE client_portal_task_settings SET visibility = 'client', client_title = 'For Beta' WHERE task_id = $1", [task]);
+      await db.query("UPDATE project_files SET portal_visibility = 'client', first_shared_version = 1, name = 'For Beta' WHERE id = $1", [file]);
+      await db.query("UPDATE client_contacts SET name = 'For Beta' WHERE client_id = $1", [clientB]);
+    };
+    // Moves the project just before the given query of the request, and counts the queries.
+    const movingBefore = (step: number) => {
+      const state = { count: 0 };
+      const query = async (sql: string, params?: unknown[]) => {
+        const current = state.count++;
+        if (current === step) await shareWithBeta();
+        return db.query(sql, params);
+      };
+      return { state, q: { query } as unknown as typeof db };
+    };
+
+    for (const load of [
+      async (q: typeof db) => {
+        const { tasks, files, approvals } = await getContextOptions(q, scope, project);
+        return [...tasks, ...files, ...approvals].map(option => option.label);
+      },
+      async (q: typeof db) => (await getMentionOptions(q, scope, project)).map(option => option.name),
+    ]) {
+      const unmoved = movingBefore(-1);
+      expect((await load(unmoved.q)).length).toBeGreaterThan(0);
+      for (let step = 0; step < unmoved.state.count; step++) {
+        await db.query("SAVEPOINT move");
+        const seen = await load(movingBefore(step).q).catch(error => {
+          expect(error).toMatchObject({ status: 404 });
+          return [];
+        });
+        expect({ step, leaked: seen.filter(label => label.includes("For Beta")) }).toEqual({ step, leaked: [] });
+        await db.query("ROLLBACK TO move");
+      }
+    }
   });
 
   it("fills in the client of an update that an older backend publishes", async () => {
