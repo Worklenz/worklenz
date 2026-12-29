@@ -63,6 +63,8 @@
   "deleteLink": "Link löschen",
   "openTask": "Aufgabe öffnen",
   "fromTask": "Von: {{taskName}}",
+  "fromUpdates": "Von: Updates",
+  "noTaskForUpdateLink": "Mit diesem Update-Link ist keine Aufgabe verknüpft",
   "noLinks": "Noch keine Links. Klicken Sie auf \"Link hinzufügen\", um Ihren ersten Link hinzuzufügen.",
   "linksPaginationSummary": "{{start}} – {{end}} von {{count}} Links",
   "uploadExpired": "Die Upload-Sitzung ist abgelaufen. Bitte versuchen Sie es erneut.",

@@ -63,6 +63,8 @@
   "deleteLink": "删除链接",
   "openTask": "打开任务",
   "fromTask": "来自：{{taskName}}",
+  "fromUpdates": "来自：更新",
+  "noTaskForUpdateLink": "此更新链接未关联任何任务",
   "noLinks": "暂无链接。点击\"添加链接\"添加您的第一个链接。",
   "linksPaginationSummary": "{{start}} – {{end}}（共 {{count}} 个链接）",
   "uploadExpired": "上传会话已过期。请再试一次。",

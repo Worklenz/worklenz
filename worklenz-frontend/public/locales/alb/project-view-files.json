@@ -63,6 +63,8 @@
   "deleteLink": "Fshi lidhjen",
   "openTask": "Hap detyrën",
   "fromTask": "Nga: {{taskName}}",
+  "fromUpdates": "Nga: Përditësimet",
+  "noTaskForUpdateLink": "Nuk ka detyrë të lidhur me këtë lidhje përditësimi",
   "noLinks": "Ende nuk ka lidhje. Klikoni \"Shto Lidhje\" për të shtuar lidhjen tuaj të parë.",
   "linksPaginationSummary": "{{start}} – {{end}} nga lidhjet {{count}}",
   "uploadExpired": "Sesioni i ngarkimit skadoi. Ju lutemi provoni përsëri.",

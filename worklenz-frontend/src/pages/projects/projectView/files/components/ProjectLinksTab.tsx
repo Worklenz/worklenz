@@ -178,13 +178,15 @@ export const ProjectLinksTab: React.FC<ProjectLinksTabProps> = ({
       title: t('linkTitle', { defaultValue: 'Title' }),
       dataIndex: 'title',
       render: (title: string, record) => (
-        <Typography.Link
-          ellipsis={{ tooltip: title }}
-          onClick={() => handleRowClick(record)}
-          style={{ display: 'block', maxWidth: '100%' }}
-        >
-          {title}
-        </Typography.Link>
+        <Tooltip title={title}>
+          <Typography.Link
+            ellipsis
+            onClick={() => handleRowClick(record)}
+            style={{ display: 'block', maxWidth: '100%' }}
+          >
+            {title}
+          </Typography.Link>
+        </Tooltip>
       ),
     },
     {

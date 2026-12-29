@@ -63,6 +63,8 @@
   "deleteLink": "Elimina link",
   "openTask": "Apri attività",
   "fromTask": "Da: {{taskName}}",
+  "fromUpdates": "Da: Aggiornamenti",
+  "noTaskForUpdateLink": "Nessuna attività è associata a questo link di aggiornamento",
   "noLinks": "Nessun link. Fai clic su \"Aggiungi link\" per aggiungere il primo.",
   "linksPaginationSummary": "{{start}} – {{end}} di {{count}} link",
   "uploadExpired": "Sessione di caricamento scaduta. Riprova.",

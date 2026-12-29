@@ -63,6 +63,8 @@
   "deleteLink": "Usuń link",
   "openTask": "Otwórz zadanie",
   "fromTask": "Od: {{taskName}}",
+  "fromUpdates": "Z: Aktualizacji",
+  "noTaskForUpdateLink": "Ten link z aktualizacji nie jest powiązany z żadnym zadaniem",
   "noLinks": "Nie ma jeszcze żadnych linków. Kliknij „Dodaj link”, aby dodać pierwszy link.",
   "linksPaginationSummary": "{{start}} – {{end}} z {{count}} linków",
   "uploadExpired": "Sesja przesyłania wygasła. Spróbuj ponownie.",
