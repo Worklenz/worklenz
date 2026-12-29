@@ -32,14 +32,18 @@ export const usePortalStaffAccess = () => {
 
   const isAccountOwner = canBeAccountOwner && query.currentData?.body?.access === 'account_owner';
 
+  // The query asks again for an answer this old, but only after the first render.
+  const isOutdated =
+    !query.isError && Date.now() - (query.fulfilledTimeStamp ?? 0) >= REFRESH_SECONDS * 1000;
+
   return {
     isAdmin,
     isAccountOwner,
-    // An earlier "none" does not count while a newer answer is on its way.
+    // An earlier "none" does not count while a newer answer is on its way or about to be asked for.
     isLoading:
       canBeAccountOwner &&
       !isAccountOwner &&
-      (query.isFetching || (!query.currentData && !query.isError)),
+      (query.isFetching || isOutdated || (!query.currentData && !query.isError)),
     isError: canBeAccountOwner && !query.currentData && !query.isFetching && query.isError,
     retry: () => void query.refetch(),
   };

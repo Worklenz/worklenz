@@ -37,7 +37,7 @@ vi.mock('@/utils/subscription-utils', () => ({ canUseFeature: () => state.hasFea
 vi.mock('@/api/client-portal/portal-access-api', () => ({
   useGetPortalStaffAccessQuery: (teamId: string, options: { skip: boolean }) => {
     state.queryArgs(teamId, options.skip);
-    return state.query;
+    return { fulfilledTimeStamp: Date.now(), ...state.query };
   },
 }));
 vi.mock('@/components/suspense-fallback/suspense-fallback', () => ({
