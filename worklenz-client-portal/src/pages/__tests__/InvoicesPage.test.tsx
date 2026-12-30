@@ -32,6 +32,7 @@ void i18n.init({
           dueDate: 'Due Date',
           paid: 'Paid',
           partiallyPaid: 'Partially Paid',
+          paidAmount: '{{amount}} paid',
           paidAndRemaining: '{{paid}} paid · {{remaining}} remaining',
           pending: 'Pending',
           overdue: 'Overdue',
@@ -157,5 +158,35 @@ describe('InvoicesPage paymentStatus display', () => {
     expect(screen.getByText('Paid')).toBeInTheDocument();
     expect(screen.getByText('Partially Paid')).toBeInTheDocument();
     expect(screen.getByText('$150.00 paid · $350.00 remaining')).toBeInTheDocument();
+  });
+
+  it('shows no remaining amount on list cells or phone cards for a cancelled partially_paid invoice', async () => {
+    const cancelledPartial = {
+      id: '6',
+      invoiceNumber: 'INV-CANC-PART',
+      amount: 500,
+      currency: 'USD',
+      status: 'cancelled',
+      paymentStatus: 'partially_paid',
+      paidAmount: 150,
+      dueDate: '2026-06-30',
+    };
+
+    getInvoicesMock.mockResolvedValueOnce({ done: true, body: { total: 1, invoices: [cancelledPartial] } });
+    const desktop = renderInvoices();
+    expect(await screen.findByText('INV-CANC-PART')).toBeInTheDocument();
+    expect(screen.getByText('Cancelled')).toBeInTheDocument();
+    expect(screen.getByText('$150.00 paid')).toBeInTheDocument();
+    expect(screen.queryByText(/remaining/i)).not.toBeInTheDocument();
+    desktop.unmount();
+
+    Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: 390 });
+    window.dispatchEvent(new Event('resize'));
+    getInvoicesMock.mockResolvedValueOnce({ done: true, body: { total: 1, invoices: [cancelledPartial] } });
+    renderInvoices();
+    expect(await screen.findByText('INV-CANC-PART')).toBeInTheDocument();
+    expect(screen.getByText('Cancelled')).toBeInTheDocument();
+    expect(screen.getByText('$150.00 paid')).toBeInTheDocument();
+    expect(screen.queryByText(/remaining/i)).not.toBeInTheDocument();
   });
 });

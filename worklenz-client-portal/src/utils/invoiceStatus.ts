@@ -63,13 +63,21 @@ export const canSubmitInvoicePaymentProof = (
   invoice.status?.toLowerCase() === 'sent' &&
   invoice.paymentStatus?.toLowerCase() !== 'paid';
 
+export interface PartialPaymentSummary {
+  paid: number;
+  remaining: number | null;
+}
+
 export const getPartialPaymentSummary = (
-  invoice: Pick<InvoiceStatusShape, 'amount' | 'paymentStatus' | 'paidAmount'>
-): { paid: number; remaining: number } | null => {
+  invoice: Pick<InvoiceStatusShape, 'status' | 'amount' | 'paymentStatus' | 'paidAmount'>
+): PartialPaymentSummary | null => {
   if (invoice.paymentStatus?.toLowerCase() !== 'partially_paid') return null;
   if (typeof invoice.paidAmount !== 'number' || !Number.isFinite(invoice.paidAmount)) return null;
   const total = typeof invoice.amount === 'number' && Number.isFinite(invoice.amount) ? Math.max(0, invoice.amount) : 0;
   const paid = Math.min(Math.max(0, invoice.paidAmount), total);
+  if (invoice.status?.toLowerCase() === 'cancelled') {
+    return paid > 0 ? { paid, remaining: null } : null;
+  }
   const remaining = Math.round((Math.max(0, total - paid) + Number.EPSILON) * 100) / 100;
   return { paid, remaining };
 };

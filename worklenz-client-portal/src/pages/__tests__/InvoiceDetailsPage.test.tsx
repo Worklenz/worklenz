@@ -305,4 +305,19 @@ describe('InvoiceDetailsPage paymentStatus display and proof button', () => {
     expect(await screen.findByText(expectedTag)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Submit Payment Proof/i })).not.toBeInTheDocument();
   });
+
+  it('shows no remaining amount on details page for a cancelled partially_paid invoice', async () => {
+    api.getInvoiceDetails.mockResolvedValue({
+      done: true,
+      body: { ...sampleInvoice, status: 'cancelled', paymentStatus: 'partially_paid', amount: 500, paidAmount: 200 },
+    });
+
+    renderInvoice();
+
+    expect(await screen.findByText('Cancelled')).toBeInTheDocument();
+    expect(screen.getByText('$500.00')).toBeInTheDocument();
+    expect(screen.getByText('$200.00 paid')).toBeInTheDocument();
+    expect(screen.queryByText(/remaining/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Submit Payment Proof/i })).not.toBeInTheDocument();
+  });
 });

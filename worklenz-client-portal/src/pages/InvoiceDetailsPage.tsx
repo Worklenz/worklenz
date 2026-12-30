@@ -330,12 +330,14 @@ const InvoiceDetailsPage: React.FC = () => {
                           defaultValue: "{{amount}} paid",
                         })}
                       </Text>
-                      <Text type="secondary" style={{ fontSize: 12 }}>
-                        {t("invoices.remainingAmount", {
-                          amount: formatInvoiceCurrency(partialSummary.remaining, currency),
-                          defaultValue: "{{amount}} remaining",
-                        })}
-                      </Text>
+                      {partialSummary.remaining !== null && (
+                        <Text type="secondary" style={{ fontSize: 12 }}>
+                          {t("invoices.remainingAmount", {
+                            amount: formatInvoiceCurrency(partialSummary.remaining, currency),
+                            defaultValue: "{{amount}} remaining",
+                          })}
+                        </Text>
+                      )}
                     </Flex>
                   )}
                 </Col>
@@ -420,7 +422,7 @@ const InvoiceDetailsPage: React.FC = () => {
           <Flex vertical gap={8}>
             <Text strong>Payment Amount:</Text>
             <Text style={{ fontSize: 18 }}>
-              {formatInvoiceCurrency(partialSummary ? partialSummary.remaining : invoiceTotal, currency)}
+              {formatInvoiceCurrency(partialSummary?.remaining ?? invoiceTotal, currency)}
             </Text>
           </Flex>
 

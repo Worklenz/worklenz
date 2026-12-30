@@ -148,6 +148,25 @@ const InvoicesPage: React.FC = () => {
     onChange: (page: number, limit: number) => setPaging({ page, limit }),
   };
 
+  const renderPartialSummary = (invoice: ClientInvoice) => {
+    const partialSummary = getPartialPaymentSummary(invoice);
+    if (!partialSummary) return null;
+    return (
+      <Text type="secondary" style={{ fontSize: 12 }}>
+        {partialSummary.remaining !== null
+          ? t("invoices.paidAndRemaining", {
+              paid: formatInvoiceCurrency(partialSummary.paid, invoice.currency),
+              remaining: formatInvoiceCurrency(partialSummary.remaining, invoice.currency),
+              defaultValue: "{{paid}} paid · {{remaining}} remaining",
+            })
+          : t("invoices.paidAmount", {
+              amount: formatInvoiceCurrency(partialSummary.paid, invoice.currency),
+              defaultValue: "{{amount}} paid",
+            })}
+      </Text>
+    );
+  };
+
   const columns: TableProps["columns"] = [
     {
       key: "invoiceNumber",
@@ -168,23 +187,12 @@ const InvoicesPage: React.FC = () => {
     {
       key: "amount",
       title: t('invoices.amount'),
-      render: (record: ClientInvoice) => {
-        const partialSummary = getPartialPaymentSummary(record);
-        return (
-          <Flex vertical gap={2}>
-            <Text strong>{formatAmount(record)}</Text>
-            {partialSummary && (
-              <Text type="secondary" style={{ fontSize: 12 }}>
-                {t("invoices.paidAndRemaining", {
-                  paid: formatInvoiceCurrency(partialSummary.paid, record.currency),
-                  remaining: formatInvoiceCurrency(partialSummary.remaining, record.currency),
-                  defaultValue: "{{paid}} paid · {{remaining}} remaining",
-                })}
-              </Text>
-            )}
-          </Flex>
-        );
-      },
+      render: (record: ClientInvoice) => (
+        <Flex vertical gap={2}>
+          <Text strong>{formatAmount(record)}</Text>
+          {renderPartialSummary(record)}
+        </Flex>
+      ),
       onCell: () => ({
         style: { minWidth: 160 },
       }),
@@ -225,7 +233,6 @@ const InvoicesPage: React.FC = () => {
         <Flex vertical gap={10}>
           {invoices.map(invoice => {
             const displayStatus = getInvoiceDisplayStatus(invoice);
-            const partialSummary = getPartialPaymentSummary(invoice);
             return (
               <Card key={invoice.id} size="small" styles={{ body: { padding: 0 } }} style={{ overflow: "hidden" }}>
                 <button
@@ -246,15 +253,7 @@ const InvoicesPage: React.FC = () => {
                     <Text strong style={{ overflowWrap: "anywhere" }}>{invoice.invoiceNumber}</Text>
                     <Flex vertical align="end" gap={2}>
                       <Text strong>{formatAmount(invoice)}</Text>
-                      {partialSummary && (
-                        <Text type="secondary" style={{ fontSize: 12 }}>
-                          {t("invoices.paidAndRemaining", {
-                            paid: formatInvoiceCurrency(partialSummary.paid, invoice.currency),
-                            remaining: formatInvoiceCurrency(partialSummary.remaining, invoice.currency),
-                            defaultValue: "{{paid}} paid · {{remaining}} remaining",
-                          })}
-                        </Text>
-                      )}
+                      {renderPartialSummary(invoice)}
                     </Flex>
                   </Flex>
                   <Flex justify="space-between" align="center" gap={12} style={{ marginTop: 6 }}>
