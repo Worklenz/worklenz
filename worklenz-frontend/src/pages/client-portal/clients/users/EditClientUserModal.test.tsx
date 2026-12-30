@@ -13,7 +13,9 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 
-const state = vi.hoisted(() => ({ update: vi.fn() }));
+const state = vi.hoisted(() => ({ update: vi.fn(), isAdmin: true }));
+
+vi.mock('@/hooks/useAuthStatus', () => ({ useAuthStatus: () => ({ isAdmin: state.isAdmin }) }));
 
 vi.mock('@/api/client-portal/portal-access-api', () => ({
   useUpdatePortalClientUserMutation: () => [
@@ -50,6 +52,7 @@ const lastBody = () => (state.update.mock.calls.at(-1)![0] as { body: Record<str
 describe('EditClientUserModal warnings', () => {
   beforeEach(() => {
     state.update.mockReset();
+    state.isAdmin = true;
   });
 
   it('confirms the last-admin and the only-approver warnings one after the other', async () => {
@@ -83,5 +86,18 @@ describe('EditClientUserModal warnings', () => {
     expect(lastBody().confirm_last_admin).toBe(true);
     expect(lastBody().confirm_pending_approvals).toBe(true);
     expect(lastBody().role).toBe('member');
+  });
+});
+
+describe('EditClientUserModal for an account owner', () => {
+  it('locks the role, the permissions and the email of somebody who has one', () => {
+    state.isAdmin = false;
+    render(<EditClientUserModal user={USER} onClose={vi.fn()} />);
+    screen.getAllByRole('radio').forEach(radio => expect(radio).toBeDisabled());
+    expect(screen.getByRole('checkbox', { name: 'Can approve' })).toBeDisabled();
+    expect(screen.getByRole('checkbox', { name: 'Sees billing' })).toBeDisabled();
+    expect(screen.getByLabelText('Email (login address)')).toBeDisabled();
+    expect(screen.getByLabelText('Full name')).toBeEnabled();
+    expect(screen.getByText(/Only a workspace owner or admin can change roles/)).toBeInTheDocument();
   });
 });

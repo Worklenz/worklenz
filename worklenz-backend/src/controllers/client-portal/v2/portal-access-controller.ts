@@ -217,6 +217,7 @@ export default class PortalAccessController {
         teamId,
         userId: uuidParam(req, "userId"),
         actor,
+        asAccountOwner: visibleClientIds(req) !== null,
         patch: {
           name: asString(body.name),
           email: asString(body.email),

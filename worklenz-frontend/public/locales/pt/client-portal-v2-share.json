@@ -17,7 +17,8 @@
     "seesBilling": "Vê cobrança",
     "adminLockedNote": "Admins do cliente sempre podem aprovar e ver cobrança.",
     "viewerLockedNote": "Usuários somente leitura não podem aprovar.",
-    "firstPersonAdminNote": "O contacto adicionado ao criar um novo cliente é sempre um Admin do cliente que pode aprovar e ver cobrança."
+    "firstPersonAdminNote": "O contacto adicionado ao criar um novo cliente é sempre um Admin do cliente que pode aprovar e ver cobrança.",
+    "ownerAdminOnlyNote": "Só um proprietário ou administrador do espaço de trabalho pode alterar funções, adicionar um Admin do cliente ou alterar quem pode aprovar ou vê a cobrança."
   },
   "share": {
     "button": "Compartilhar",

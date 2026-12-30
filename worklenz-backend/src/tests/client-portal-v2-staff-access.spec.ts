@@ -176,7 +176,7 @@ describe("account owners", () => {
 
   it.each([
     ["POST", "/approvals", (id: unknown) => ({ body: { project_id: id } })],
-    ["POST", "/share-links", (id: unknown) => ({ body: { contact_id: id } })],
+    ["POST", "/share-links", (id: unknown) => ({ body: { contact_id: id, include_link: false } })],
     ["GET", "/share-links/recipients", (id: unknown) => ({ query: { client_id: id } })],
     ["POST", "/add-client", (id: unknown) => ({ body: { method: "existing_organization", organization_id: id } })],
   ])("checks the id sent with %s %s", async (method, path, request) => {
@@ -192,6 +192,31 @@ describe("account owners", () => {
     const add = (body: Record<string, unknown>) => call("POST", "/add-client", { body });
     expect((await add({ method: "new_organization", organization_id: OWN })).status).toBe(403);
     expect((await add({ method: "existing_organization", organization_id: OWN, account_owner_id: MEMBER })).status).toBe(403);
+  });
+
+  it("cannot get a link that signs them in as a client, or anything about an invoice", async () => {
+    const share = (body: Record<string, unknown>) => call("POST", "/share-links", { body: { contact_id: OWN, ...body } });
+    for (const include_link of [undefined, null, true, "false"]) {
+      expect((await share({ channel: "whatsapp", include_link })).status).toBe(403);
+    }
+    expect((await share({ channel: "copy" })).status).toBe(403);
+    expect((await share({ include_link: false, target_type: "invoice", target_id: OWN })).status).toBe(403);
+    expect((await share({ channel: "whatsapp", include_link: false, target_type: "approval", target_id: OWN })).passed).toBe(true);
+
+    const recipients = (target_type: string) =>
+      call("GET", "/share-links/recipients", { query: { client_id: OWN, target_type, target_id: OWN } });
+    expect((await recipients("invoice")).status).toBe(403);
+    expect((await recipients("approval")).passed).toBe(true);
+  });
+
+  it("cannot add a Client Admin, or somebody who can approve or sees billing", async () => {
+    const add = (body: Record<string, unknown>) =>
+      call("POST", "/add-client", { body: { method: "existing_organization", organization_id: OWN, ...body } });
+    expect((await add({ role: "admin" })).status).toBe(403);
+    expect((await add({ role: "member", sees_billing: true })).status).toBe(403);
+    expect((await add({ role: "member", can_approve: true })).status).toBe(403);
+    expect((await add({ role: "member", can_approve: false, sees_billing: false })).passed).toBe(true);
+    expect((await add({ role: "viewer" })).passed).toBe(true);
   });
 
   it("checks every project a person is given access to", async () => {

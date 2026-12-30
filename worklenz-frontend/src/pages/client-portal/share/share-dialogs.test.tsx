@@ -13,7 +13,10 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 
+vi.mock('@/hooks/useAuthStatus', () => ({ useAuthStatus: () => ({ isAdmin: state.isAdmin }) }));
+
 const state = vi.hoisted(() => ({
+  isAdmin: true,
   translations: {} as Record<string, string>,
   users: [] as unknown[],
   projects: [] as unknown[],
@@ -153,6 +156,7 @@ const makeUser = (overrides: Partial<ClientUser> = {}): ClientUser => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
+  state.isAdmin = true;
   state.isSavingPhone = false;
   state.users = [makeUser()];
   state.projects = [{ id: 'p-1', name: 'Website' }];
@@ -836,6 +840,62 @@ describe('SendWhatsAppDialog', () => {
     expect(screen.getByRole('button', { name: /Open WhatsApp/ })).toBeDisabled();
     expect(screen.getByRole('button', { name: /Copy link/ })).toBeDisabled();
     expect(state.createShareLink).not.toHaveBeenCalled();
+  });
+});
+
+describe('for an account owner', () => {
+  beforeEach(() => {
+    state.isAdmin = false;
+  });
+
+  it('manages people without sign-in links, roles or permissions', async () => {
+    render(
+      <ShareClientDialog open onClose={vi.fn()} organizationId="org-1" organizationName="Northwind" />
+    );
+
+    expect(screen.queryByRole('button', { name: /Copy link/ })).not.toBeInTheDocument();
+    expect(screen.getByText(/Only a workspace owner or admin can change roles/)).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Access level for Ada Lovelace' })).toBeDisabled();
+    screen
+      .getAllByRole('checkbox', { name: 'Sees billing' })
+      .forEach(box => expect(box).toBeDisabled());
+    screen
+      .getAllByRole('checkbox', { name: 'Can approve' })
+      .forEach(box => expect(box).toBeDisabled());
+
+    await userEvent.click(screen.getByRole('combobox', { name: 'Access level' }));
+    expect((await screen.findAllByText('Read only')).length).toBeGreaterThan(0);
+    expect(screen.queryByText('Client admin')).not.toBeInTheDocument();
+  });
+
+  it('sends a WhatsApp message without a sign-in link', async () => {
+    vi.spyOn(window, 'open').mockReturnValue(null);
+    state.createShareLink.mockResolvedValue({ body: { url: null, sign_in_required: false } });
+    render(
+      <SendWhatsAppDialog open onClose={vi.fn()} clientId="org-1" targetType="approval" targetId="ap-1" />
+    );
+
+    expect(screen.queryByRole('button', { name: /Copy link/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Whoever opens the link first/)).not.toBeInTheDocument();
+    const draft = screen
+      .getAllByRole('textbox')
+      .find(box => box.tagName === 'TEXTAREA') as HTMLTextAreaElement;
+    await waitFor(() => expect(draft.value).not.toBe(''));
+    expect(draft.value).not.toContain('[sign-in link]');
+
+    await userEvent.click(screen.getByRole('button', { name: /Open WhatsApp/ }));
+    await waitFor(() =>
+      expect(state.createShareLink).toHaveBeenCalledWith(
+        expect.objectContaining({ channel: 'whatsapp', include_link: false })
+      )
+    );
+  });
+
+  it('nudges on WhatsApp only', () => {
+    render(<NudgeBar clientId="org-1" targetType="approval" targetId="ap-1" />);
+    expect(screen.getByRole('button', { name: /Send on WhatsApp/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Copy link/ })).not.toBeInTheDocument();
   });
 });
 

@@ -8,6 +8,10 @@ import { Queryable } from "./types";
  * non-guest member) works with their own clients only. Everybody else is refused, apart from the
  * Discussions routes, which have their own scope (see discussion-access.ts).
  *
+ * Billing stays with Owners and Admins, and so does everything that would let an account owner see it, or decide
+ * an approval, as the client: they can't get a sign-in link for a contact, make somebody a Client Admin, or let
+ * somebody approve or see billing (see also `asAccountOwner` in updateClientUser).
+ *
  * A route that is not in ACCOUNT_OWNER_RULES is Owner/Admin only, so a new route is closed until
  * somebody decides otherwise.
  */
@@ -87,7 +91,12 @@ export const ACCOUNT_OWNER_RULES: readonly AccountOwnerRule[] = [
   // The people at the client.
   rule("POST", "/add-client", "client", {
     id: request => request.body.organization_id,
-    when: request => request.body.method === "existing_organization" && isBlank(request.body.account_owner_id),
+    when: request =>
+      request.body.method === "existing_organization" &&
+      isBlank(request.body.account_owner_id) &&
+      request.body.role !== "admin" &&
+      request.body.can_approve !== true &&
+      request.body.sees_billing !== true,
     projectIds: request => request.body.project_ids,
   }),
   rule("GET", "/client-users/:id", "contact"),
@@ -98,8 +107,15 @@ export const ACCOUNT_OWNER_RULES: readonly AccountOwnerRule[] = [
   rule("POST", "/client-users/:id/deactivate", "contact"),
   rule("POST", "/client-users/:id/reactivate", "contact"),
   rule("POST", "/client-users/:id/restore-account", "contact"),
-  rule("GET", "/share-links/recipients", "client", { id: request => request.query.client_id }),
-  rule("POST", "/share-links", "contact", { id: request => request.body.contact_id }),
+  // Only the message, never the link: whoever opens a link is signed in as the contact.
+  rule("GET", "/share-links/recipients", "client", {
+    id: request => request.query.client_id,
+    when: request => request.query.target_type !== "invoice",
+  }),
+  rule("POST", "/share-links", "contact", {
+    id: request => request.body.contact_id,
+    when: request => request.body.include_link === false && request.body.target_type !== "invoice",
+  }),
   rule("GET", "/preview/:id", "contact"),
   rule("GET", "/preview/:id/projects/:id", "contact"),
 

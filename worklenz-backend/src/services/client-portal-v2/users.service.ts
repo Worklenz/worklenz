@@ -16,7 +16,7 @@ import {
   withTransaction,
 } from "../client-contacts-service";
 import { AuditActor, recordAuditEvent } from "./audit.service";
-import { PortalError, badRequest, conflict, notFound } from "./errors";
+import { PortalError, badRequest, conflict, forbidden, notFound } from "./errors";
 import { lockOrganization } from "./organization-lock";
 import { assignContactToProject, removeContactFromProject } from "./project-core";
 import { CONTACT_CAN_OPEN_PROJECT_SQL, projectOpenForPortalSql } from "./scope";
@@ -418,6 +418,9 @@ export interface UpdateUserInput {
   confirm_pending_approvals?: boolean;
 }
 
+const ownerOrAdminOnly = (what: string): PortalError =>
+  forbidden(`Only a workspace owner or admin can change ${what}`, "ADMIN_ONLY");
+
 export const viewerCannotApprove = () =>
   badRequest("A read-only person can't approve. Choose another role first.", "VIEWER_CANNOT_APPROVE");
 
@@ -440,14 +443,19 @@ export function parseAccessExtras(body: { can_approve?: unknown; sees_billing?: 
  * sole approver of an awaiting approval both need an explicit confirmation. Turning off "Can approve"
  * is held to the second rule. A Client Admin has both extras, so theirs are not stored; someone who
  * stops being one no longer approves unless "Can approve" is sent with the new role.
+ *
+ * An account owner can't change the role or the two extras, or the email of somebody who has one of them: with
+ * their own address there, they could sign in as that person. Sending the values as they are is fine.
  */
 export async function updateClientUser(input: {
   teamId: string;
   userId: string;
   actor: AuditActor;
   patch: UpdateUserInput;
+  /** The caller is a client's account owner, not an Owner or Admin. */
+  asAccountOwner?: boolean;
 }): Promise<ClientUserView> {
-  const { teamId, userId, actor, patch } = input;
+  const { teamId, userId, actor, patch, asAccountOwner = false } = input;
 
   await withTransaction(async tx => {
     const user = await loadLockedUser(tx, teamId, userId);
@@ -467,6 +475,9 @@ export async function updateClientUser(input: {
       const email = normalizeContactEmail(patch.email);
       if (!isValidContactEmail(email)) throw badRequest("A valid email address is required");
       if (email.toLowerCase() !== user.email.toLowerCase()) {
+        if (asAccountOwner && (user.canApprove || user.seesBilling)) {
+          throw ownerOrAdminOnly("the email of somebody who can approve or sees billing");
+        }
         if (user.hasLogin) {
           throw conflict("This user has already signed in, so their email can no longer change", "HAS_LOGIN");
         }
@@ -486,6 +497,7 @@ export async function updateClientUser(input: {
     let roleChanged: { from: string; to: ClientContactRole } | null = null;
     if (patch.role !== undefined && patch.role !== user.role) {
       if (!isClientContactRole(patch.role)) throw badRequest("Role must be admin, member or viewer");
+      if (asAccountOwner) throw ownerOrAdminOnly("a person's role");
       if (user.role === "admin") {
         await assertNotLastClientAdmin(tx, teamId, user, patch.confirm_last_admin);
       }
@@ -503,6 +515,9 @@ export async function updateClientUser(input: {
     } else {
       after.can_approve = role === "member" && (patch.can_approve ?? (user.role !== "admin" && user.canApprove));
       after.sees_billing = patch.sees_billing ?? user.seesBilling;
+      if (asAccountOwner && ACCESS_EXTRAS.some(extra => after[extra.key] !== before[extra.key])) {
+        throw ownerOrAdminOnly("who can approve or sees billing");
+      }
       if (roleChanged || after.can_approve !== before.can_approve) set("can_approve", after.can_approve);
       if (roleChanged || after.sees_billing !== before.sees_billing) set("sees_billing", after.sees_billing);
     }
