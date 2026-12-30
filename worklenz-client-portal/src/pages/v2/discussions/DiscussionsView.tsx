@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Avatar,
   Button,
@@ -144,18 +144,48 @@ export const DiscussionsView: React.FC<DiscussionsViewProps> = ({ project, autoO
 
   const pageRows = filtered.slice((page - 1) * pageSize, page * pageSize);
 
+  const [autoSelectedId, setAutoSelectedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setAutoSelectedId(null);
+  }, [project?.id]);
+
+  const findThread = useCallback(
+    (id: string | null): ClientThreadV2 | undefined => {
+      if (!id) return undefined;
+      return (
+        all.find(thread => thread.id === id) ??
+        (!project && id === GENERAL_PLACEHOLDER_ID ? all.find(isGeneralThread) : undefined)
+      );
+    },
+    [all, project]
+  );
+
   // On a wide screen the latest thread opens by default (General is listed first even when it is quiet);
-  // on a phone the list is the landing view.
+  // on a phone the list is the landing view. Keep the auto-opened conversation open until the user
+  // selects another or it disappears from the list.
   const latest = (query.data ?? []).find(thread => filtered.some(item => item.id === thread.id)) ?? filtered[0];
-  const selected: ClientThreadV2 | undefined =
-    all.find(thread => thread.id === wanted) ??
-    (!project && wanted === GENERAL_PLACEHOLDER_ID ? all.find(isGeneralThread) : undefined) ??
-    (!isMobile && !wanted ? latest : undefined);
+  const autoThread = !isMobile && !wanted ? (findThread(autoSelectedId) ?? latest) : undefined;
+  const selected: ClientThreadV2 | undefined = wanted ? findThread(wanted) : autoThread;
   const missing =
     Boolean(wanted) &&
     query.isSuccess &&
     (project || wanted !== GENERAL_PLACEHOLDER_ID) &&
     !all.some(thread => thread.id === wanted);
+
+  useEffect(() => {
+    if (isMobile || wanted) {
+      if (autoSelectedId !== null) setAutoSelectedId(null);
+      return;
+    }
+    if (!query.isSuccess) return;
+    const current = findThread(autoSelectedId);
+    if (!current && latest) {
+      setAutoSelectedId(latest.id);
+    } else if (!current && autoSelectedId !== null) {
+      setAutoSelectedId(null);
+    }
+  }, [isMobile, wanted, query.isSuccess, autoSelectedId, latest, findThread]);
 
   // A reply or edit belongs to the thread it was started in.
   const [replyTo, setReplyTo] = useState<ClientThreadMessageV2 | null>(null);
