@@ -225,9 +225,9 @@ const LANGUAGE_SOURCE_VALUES = {
     'Magenta',
     'Type',
   ]),
-  // Color names that are identical in these languages.
-  alb: new Set(['Magenta']),
-  de: new Set(['Portal', 'Portfolio', 'Link', 'Cyan', 'Orange', 'Magenta', 'Format', 'Layout']),
+  // Color names and loanwords that are identical in these languages.
+  alb: new Set(['Magenta', 'Standard']),
+  de: new Set(['Portal', 'Portfolio', 'Link', 'Cyan', 'Orange', 'Magenta', 'Format', 'Standard', 'Desktop', '(optional)', 'Layout']),
   es: new Set(['Portal', 'Magenta', 'Personal']),
   pt: new Set(['Portal', 'Link', 'Magenta', 'Layout']),
   pl: new Set(['Link', 'Magenta', 'Portfolio', 'Format']),
@@ -237,6 +237,7 @@ const LANGUAGE_SOURCE_VALUES = {
     'File', 'File: {{label}}', 'File: {{name}}', 'Link', 'Magenta', 'Backlog',
     '{{count}} story point', 'Home', 'Account', 'AppSumo Expansion', 'KPI',
     '{{metric}} per sprint', 'WIP', 'Budget', 'Layout',
+    'Standard', 'Desktop', 'Milestone',
   ]),
 };
 const namespaceArgument = process.argv.find(argument => argument.startsWith('--namespace='));
