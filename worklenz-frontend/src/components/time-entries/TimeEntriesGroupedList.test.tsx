@@ -78,6 +78,18 @@ const group: ITimeEntriesGroup = {
   non_billable_time: 3600,
   entries: [makeEntry('entry-1', 'task-1', 'Task A'), makeEntry('entry-2', 'task-2', 'Task B')],
 };
+const otherProjectGroup: ITimeEntriesGroup = {
+  ...group,
+  group_key: 'project-2',
+  group_label: 'Project Two',
+  entries: [
+    {
+      ...makeEntry('entry-3', 'task-3', 'Task C'),
+      project_id: 'project-2',
+      project_name: 'Project Two',
+    },
+  ],
+};
 
 describe('TimeEntriesGroupedList task drawer', () => {
   beforeEach(() => {
@@ -88,7 +100,7 @@ describe('TimeEntriesGroupedList task drawer', () => {
     const user = userEvent.setup();
     render(
       <TimeEntriesGroupedList
-        groups={[group]}
+        groups={[group, otherProjectGroup]}
         groupBy="project"
         scope="all"
         loading={false}
@@ -118,5 +130,13 @@ describe('TimeEntriesGroupedList task drawer', () => {
     expect(mocks.setSelectedTaskId).toHaveBeenCalledWith('task-2');
     expect(mocks.setProjectId).toHaveBeenCalledWith('project-1');
     expect(mocks.setShowTaskDrawer).toHaveBeenCalledWith(true);
+
+    expect(mocks.dispatch).toHaveBeenCalledWith(mocks.updateTask.mock.results[0]?.value);
+    expect(mocks.dispatch).toHaveBeenCalledWith(mocks.setNavigationContext.mock.results[0]?.value);
+    expect(mocks.dispatch).toHaveBeenCalledWith(mocks.fetchPhasesByProjectId.mock.results[0]?.value);
+    expect(mocks.dispatch).toHaveBeenCalledWith(mocks.setSelectedTaskId.mock.results[0]?.value);
+    expect(mocks.dispatch).toHaveBeenCalledWith(mocks.fetchTask.mock.results[0]?.value);
+    expect(mocks.dispatch).toHaveBeenCalledWith(mocks.setProjectId.mock.results[0]?.value);
+    expect(mocks.dispatch).toHaveBeenCalledWith(mocks.setShowTaskDrawer.mock.results[0]?.value);
   });
 });

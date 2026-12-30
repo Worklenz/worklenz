@@ -309,14 +309,19 @@ export const TimeEntriesGroupedList: React.FC<TimeEntriesGroupedListProps> = ({
   const dispatch = useAppDispatch();
   const [expandedKeys, setExpandedKeys] = React.useState<Set<string>>(new Set());
 
-  const taskIds = React.useMemo(
-    () => Array.from(new Set(groups.flatMap(group => group.entries.map(entry => entry.task_id).filter(Boolean)))),
-    [groups]
-  );
-
   const handleOpenTask = React.useCallback(
     (entry: IGroupedTimeEntry) => {
       if (!entry.task_id) return;
+      const taskIds = Array.from(
+        new Set(
+          groups.flatMap(group =>
+            group.entries
+              .filter(groupEntry => groupEntry.project_id === entry.project_id)
+              .map(groupEntry => groupEntry.task_id)
+              .filter(Boolean)
+          )
+        )
+      );
       const currentIndex = taskIds.indexOf(entry.task_id);
 
       dispatch(updateTask({
@@ -336,7 +341,7 @@ export const TimeEntriesGroupedList: React.FC<TimeEntriesGroupedListProps> = ({
       if (entry.project_id) dispatch(setProjectId(entry.project_id));
       dispatch(setShowTaskDrawer(true));
     },
-    [dispatch, taskIds]
+    [dispatch, groups]
   );
 
   const toggle = (key: string) => {
