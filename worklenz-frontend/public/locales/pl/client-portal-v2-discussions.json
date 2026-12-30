@@ -136,7 +136,9 @@
     "reactFailed": "Nie udało się zaktualizować reakcji.",
     "team": "Zespół",
     "generalLabel": "Rozmowa ogólna",
-    "notFoundDescription": "Ta dyskusja nie istnieje lub nie masz już do niej dostępu."
+    "notFoundDescription": "Ta dyskusja nie istnieje lub nie masz już do niej dostępu.",
+    "edited": "edytowane",
+    "messageDeleted": "Ta wiadomość została usunięta"
   },
   "retry": "Spróbuj ponownie",
   "rowsPerPage": "Wierszy na stronę:"

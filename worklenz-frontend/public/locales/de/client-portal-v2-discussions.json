@@ -136,7 +136,9 @@
     "reactFailed": "Reaktion konnte nicht aktualisiert werden.",
     "team": "Team",
     "generalLabel": "Allgemeine Unterhaltung",
-    "notFoundDescription": "Diese Diskussion existiert nicht oder Sie haben keinen Zugriff mehr darauf."
+    "notFoundDescription": "Diese Diskussion existiert nicht oder Sie haben keinen Zugriff mehr darauf.",
+    "edited": "bearbeitet",
+    "messageDeleted": "Diese Nachricht wurde gelöscht"
   },
   "retry": "Erneut versuchen",
   "rowsPerPage": "Zeilen pro Seite:"
