@@ -133,6 +133,21 @@ integration("project finance after a sprint is completed", () => {
     }
     expect(open).toBeDefined();
 
+    // Make the tester a team member billed at 100 an hour on this project.
+    const role = await insert("INSERT INTO roles (name, team_id) VALUES ('Member', $1)", [ids.team]);
+    const teamMember = await insert("INSERT INTO team_members (user_id, team_id, role_id) VALUES ($1, $2, $3)", [ids.user, ids.team, role]);
+    const jobTitle = await insert("INSERT INTO job_titles (name, team_id) VALUES ('Engineer', $1)", [ids.team]);
+    const rateCard = await insert(
+      "INSERT INTO finance_project_rate_card_roles (project_id, job_title_id, rate) VALUES ($1, $2, 100)",
+      [projectId, jobTitle]
+    );
+    await client.query(
+      `INSERT INTO project_members (team_member_id, project_id, role_id, project_access_level_id, project_rate_card_role_id)
+       VALUES ($1, $2, $3, (SELECT id FROM project_access_levels LIMIT 1), $4)`,
+      [teamMember, projectId, role, rateCard]
+    );
+    await client.query("UPDATE projects SET budget = 222 WHERE id = $1", [projectId]);
+
     const call = async (handler: (req: any, res: any) => Promise<unknown>) => {
       const res = createMockResponse();
       await handler(createMockRequest({ user: { id: ids.user, team_id: ids.team }, query: {} }), res);
@@ -141,21 +156,24 @@ integration("project finance after a sprint is completed", () => {
     };
 
     const portfolio = await call(FinanceOverviewController.getPortfolioFinance);
-    expect(portfolio.projects[0]).toMatchObject({ fixed_cost: 11 });
+    expect(portfolio.projects[0]).toMatchObject({ fixed_cost: 11, time_based_cost: 100 });
 
     const fixedCosts = await call(FinanceOverviewController.getTeamFixedCosts);
     expect(fixedCosts.items.map((item: { task_name: string }) => item.task_name).sort()).toEqual(["open", "sprint done"]);
 
     const budgets = await call(FinanceReportsController.getBudgets);
-    expect(budgets.projects[0]).toMatchObject({ spent: 11, logged_hours: 1 });
+    expect(budgets.projects[0]).toMatchObject({ spent: 111, logged_hours: 1 });
 
     const billable = await call(FinanceReportsController.getBillableTime);
     expect(billable.summary).toMatchObject({ logged_hours: 1 });
 
-    await call(FinanceReportsController.getUtilization);
+    const utilization = await call(FinanceReportsController.getUtilization);
+    expect(utilization.members).toEqual([expect.objectContaining({ total_hours: 1 })]);
     const profitability = await call(FinanceReportsController.getProfitability);
-    expect(profitability.summary).toMatchObject({ tracked_cost: 11 });
-    await call(FinanceReportsController.getForecasts);
+    expect(profitability.summary).toMatchObject({ tracked_cost: 111 });
+    const forecasts = await call(FinanceReportsController.getForecasts);
+    const actuals = forecasts.chart.filter((month: { projected: boolean }) => !month.projected);
+    expect(actuals[actuals.length - 1]).toMatchObject({ cost: 100 });
 
     const filters = {
       projectIds: [projectId],
@@ -167,8 +185,8 @@ integration("project finance after a sprint is completed", () => {
       dateTo: "2100-01-01",
     };
     const tracking = await getBudgetTrackingSeries(filters as any);
-    expect(tracking.projects[0]).toMatchObject({ spent: 11 });
+    expect(tracking.projects[0]).toMatchObject({ spent: 111 });
     const health = await getProjectHealthSeries(filters as any);
-    expect(health.projects).toHaveLength(1);
+    expect(health.projects).toEqual([expect.objectContaining({ budget_used_pct: 50 })]);
   });
 });
