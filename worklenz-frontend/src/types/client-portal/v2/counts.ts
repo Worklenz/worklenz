@@ -6,4 +6,6 @@ export interface PortalCounts {
   review_change_requests: number;
   /** Discussion threads with unread client messages. */
   unread_threads: number;
+  /** Everything the Inbox lists as waiting on staff. */
+  inbox_waiting: number;
 }

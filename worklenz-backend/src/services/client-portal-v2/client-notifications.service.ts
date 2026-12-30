@@ -55,8 +55,23 @@ const VISIBLE_NOTIFICATIONS_SQL = `
  WHERE n.client_id = $1
    AND n.organization_team_id = $2
    AND n.type = ANY($5::text[])
-   AND (n.metadata ->> 'project_id') IS NOT NULL
-   AND (n.metadata ->> 'project_id')::uuid = ANY($3::uuid[])
+   AND (
+        (
+          (n.metadata ->> 'project_id') IS NOT NULL
+          AND (n.metadata ->> 'project_id')::uuid = ANY($3::uuid[])
+        )
+        OR (
+          n.type = 'discussion'
+          AND (n.metadata ->> 'project_id') IS NULL
+          AND EXISTS (
+            SELECT 1 FROM client_portal_threads th
+             WHERE th.id = n.reference_id
+               AND th.context_type = 'client'
+               AND th.client_id = $1
+               AND th.organization_team_id = $2
+          )
+        )
+   )
    AND (
         n.metadata -> 'contact_ids' IS NULL
      OR jsonb_typeof(n.metadata -> 'contact_ids') = 'null'
@@ -96,7 +111,7 @@ const params = (subject: ClientSubject, projectIds: string[]) => [
 ];
 
 const toTarget = (row: any): ClientTargetDto => {
-  const projectId = row.project_id as string;
+  const projectId = (row.project_id as string | null) ?? null;
   switch (row.type) {
     case "approval":
       return { page: "approval", id: row.reference_id };
@@ -105,17 +120,16 @@ const toTarget = (row: any): ClientTargetDto => {
     case "discussion":
       return { page: "thread", projectId, id: row.reference_id };
     case "file":
-      return { page: "file", projectId, id: row.reference_id };
+      return { page: "file", projectId: projectId as string, id: row.reference_id };
     case "milestone":
-      return { page: "milestone", projectId, id: row.reference_id };
+      return { page: "milestone", projectId: projectId as string, id: row.reference_id };
     default:
-      return { page: "project", projectId };
+      return { page: "project", projectId: projectId as string };
   }
 };
 
 export async function listClientNotifications(q: Queryable, subject: ClientSubject): Promise<ClientNotificationsDto> {
   const projectIds = await getSubjectProjectIds(q, subject);
-  if (projectIds.length === 0) return { items: [], unread_count: 0 };
 
   const [rows, settings, prefs] = await Promise.all([
     q.query(
@@ -164,7 +178,6 @@ export async function setClientNotificationRead(
   read: boolean
 ): Promise<void> {
   const projectIds = await getSubjectProjectIds(q, subject);
-  if (projectIds.length === 0) throw notFound("Notification");
 
   const visible = await q.query(
     `SELECT n.id ${VISIBLE_NOTIFICATIONS_SQL} AND n.id = $6::uuid`,
@@ -189,7 +202,6 @@ export async function setClientNotificationRead(
 /** Marks everything this person can currently see as read. Never touches anyone else's state. */
 export async function markAllClientNotificationsRead(q: Queryable, subject: ClientSubject): Promise<void> {
   const projectIds = await getSubjectProjectIds(q, subject);
-  if (projectIds.length === 0) return;
 
   await q.query(
     `INSERT INTO client_portal_notification_reads (notification_id, contact_id)

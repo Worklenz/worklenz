@@ -1,9 +1,11 @@
-import { Editor, Node } from '@tiptap/core';
+import { Editor, JSONContent, Node } from '@tiptap/core';
+import { closeHistory } from '@tiptap/pm/history';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ISectionDocument, SectionKind } from '@/types/project/project-documents.types';
 import {
   findDocumentBlock,
   turnBlockInto,
+  clearDocumentFormatting,
   toggleDocumentList,
   toggleDocumentHeading,
   toggleDocumentQuote,
@@ -215,5 +217,80 @@ describe('toolbar to-do list and quote', () => {
       toggleDocumentQuote(editor);
       expect(types(editor)).toEqual(['paragraph']);
     }
+  });
+});
+
+describe('clear formatting', () => {
+  const text = (value: string, marks?: JSONContent['marks']): JSONContent => ({
+    type: 'text',
+    text: value,
+    marks,
+  });
+  const paragraph = (...content: JSONContent[]): JSONContent => ({ type: 'paragraph', content });
+  const item = (...content: JSONContent[]): JSONContent => ({ type: 'listItem', content });
+  const list = (...content: JSONContent[]): JSONContent => ({ type: 'bulletList', content });
+  const editorWith = (...content: JSONContent[]) => {
+    const editor = createEditor({ version: 1, sections: [] });
+    editor.commands.setContent({ type: 'doc', content });
+    editor.view.dispatch(closeHistory(editor.state.tr));
+    return editor;
+  };
+
+  it('turns headings, quotes and checklists into plain paragraphs', () => {
+    const editor = editorWith(
+      { type: 'heading', attrs: { level: 1 }, content: [text('Title', [{ type: 'bold' }])] },
+      { type: 'blockquote', content: [paragraph(text('Quoted'))] },
+      {
+        type: 'taskList',
+        content: [{ type: 'taskItem', content: [paragraph(text('Todo'))] }],
+      }
+    );
+    editor.commands.selectAll();
+    clearDocumentFormatting(editor);
+    expect(editor.state.doc.toString()).toBe(
+      'doc(paragraph("Title"), paragraph("Quoted"), paragraph("Todo"))'
+    );
+  });
+
+  it('unwraps a list holding a hard break, and undoes in one step', () => {
+    const editor = editorWith(
+      list(
+        item(paragraph(text('Alpha', [{ type: 'bold' }]))),
+        item(paragraph(text('Bravo'), { type: 'hardBreak' }, text('Charlie', [{ type: 'italic' }])))
+      )
+    );
+    const before = editor.state.doc.toString();
+    // A text selection across both items; select-all does not reach the failing path.
+    let to = 0;
+    editor.state.doc.descendants((node, pos) => {
+      if (node.text === 'Charlie') to = pos + node.nodeSize;
+    });
+    editor.commands.setTextSelection({ from: 3, to });
+    clearDocumentFormatting(editor);
+    expect(editor.state.doc.toString()).toBe(
+      'doc(paragraph("Alpha"), paragraph("Bravo", hardBreak, "Charlie"))'
+    );
+    editor.commands.undo();
+    expect(editor.state.doc.toString()).toBe(before);
+  });
+
+  it('leaves the parents of a nested item as they were', () => {
+    const editor = editorWith(
+      list(
+        item(
+          paragraph(text('a')),
+          list(item(paragraph(text('b')), list(item(paragraph(text('c'))))))
+        )
+      )
+    );
+    let position = 0;
+    editor.state.doc.descendants((node, pos) => {
+      if (node.text === 'c') position = pos;
+    });
+    editor.commands.setTextSelection(position);
+    clearDocumentFormatting(editor);
+    expect(editor.state.doc.toString()).toBe(
+      'doc(bulletList(listItem(paragraph("a"), bulletList(listItem(paragraph("b"))))), paragraph("c"))'
+    );
   });
 });

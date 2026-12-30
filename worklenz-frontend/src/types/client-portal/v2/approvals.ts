@@ -1,4 +1,5 @@
 import type { PagedList, PagedParams, PortalSide } from './common';
+import type { LastNudge } from './share';
 
 export type ApprovalStatus = 'draft' | 'awaiting' | 'approved' | 'changes_requested' | 'cancelled';
 
@@ -61,6 +62,8 @@ export interface Approval {
   approvers: Array<{ id: string; name: string }>;
   instructions: string;
   due_date: string | null;
+  /** Only someone signed in with an email code can decide, not a session from a shared link. */
+  requires_email_code: boolean;
   /** When the approval was created. */
   requested_at: string;
   status: ApprovalStatus;
@@ -76,6 +79,7 @@ export interface Approval {
   history: ApprovalHistoryEntry[];
   earlier_revisions: ApprovalEarlierRevision[];
   discussion: { thread_id: string; message_count: number } | null;
+  last_nudge?: LastNudge | null;
 }
 
 export interface ApprovalStats {
@@ -108,7 +112,7 @@ export interface ApproverOption {
   id: string;
   name: string;
   email: string;
-  /** admin, member or viewer. Any active client user can be named; naming them is the grant. */
+  /** admin, member or viewer. Lists everyone who may approve. */
   role: string;
 }
 
@@ -118,6 +122,8 @@ export interface UpdateApprovalRequest {
   approver_ids?: string[];
   instructions?: string;
   due_date?: string | null;
+  /** Once the request was sent it can be turned on, but not off. */
+  requires_email_code?: boolean;
   /** Free-form items only. */
   freeform?: { name?: string; description?: string };
 }
@@ -131,6 +137,7 @@ export interface CreateApprovalRequest {
   approver_ids: string[];
   instructions?: string;
   due_date?: string | null;
+  requires_email_code?: boolean;
   /** Draft is invisible to the client; Awaiting notifies the approver. */
   send: boolean;
 }

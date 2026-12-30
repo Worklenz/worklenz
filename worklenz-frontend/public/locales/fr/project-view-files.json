@@ -63,8 +63,10 @@
   "deleteLink": "Supprimer le lien",
   "openTask": "Tâche ouverte",
   "fromTask": "De : {{taskName}}",
+  "fromUpdates": "De : Mises à jour",
+  "noTaskForUpdateLink": "Aucune tâche n'est associée à ce lien de mise à jour",
   "noLinks": "Pas encore de liens. Cliquez sur \"Ajouter un lien\" pour ajouter votre premier lien.",
-  "linksPaginationSummary": "{{start}}–{{end}} sur {{count}} liens",
+  "linksPaginationSummary": "{{start}} – {{end}} sur {{count}} liens",
   "uploadExpired": "La session de téléchargement a expiré. Veuillez réessayer.",
   "fileTooLargePopoverTitle": "Fichier trop volumineux",
   "fileTooLargePopoverBody": "Les fichiers de plus de 25 Mo nécessitent le forfait Business. Ce fichier fait {{sizeMb}} Mo. Mettez à niveau pour télécharger des fichiers plus volumineux."

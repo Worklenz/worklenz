@@ -230,6 +230,23 @@ export function IntegrationCenter({
           ? 'processing'
           : 'default';
 
+  const badgeTag = (entry: IntegrationCenterEntry, id?: string) =>
+    entry.badgeLabel ? (
+      <Tag
+        id={id}
+        color="blue"
+        style={{
+          marginInlineEnd: 0,
+          fontSize: 10,
+          lineHeight: '16px',
+          paddingInline: 5,
+          flexShrink: 0,
+        }}
+      >
+        {entry.badgeLabel}
+      </Tag>
+    ) : null;
+
   const planTag = (entry: IntegrationCenterEntry) =>
     entry.planLabel ? (
       <Tag
@@ -263,13 +280,17 @@ export function IntegrationCenter({
 
   const renderItem = (entry: IntegrationCenterEntry) => {
     const selected = entry.id === activeId;
-    const descriptionId = `${listLabelId}-${entry.id}`;
+    // Separate prefixes, so no entry ID can collide with another entry's badge.
+    const descriptionId = `${listLabelId}-status-${entry.id}`;
+    const badgeId = `${listLabelId}-badge-${entry.id}`;
     return (
       <li key={entry.id}>
         <button
           type="button"
           aria-label={entry.name}
-          aria-describedby={descriptionId}
+          aria-describedby={
+            entry.badgeLabel ? `${badgeId} ${descriptionId}` : descriptionId
+          }
           aria-current={selected ? 'true' : undefined}
           onClick={() => setSelectedId(entry.id)}
           className="integration-center-item flex w-full items-center gap-3 rounded-md px-3 py-2 text-left transition-colors"
@@ -282,7 +303,7 @@ export function IntegrationCenter({
         >
           {iconBox(entry, 32)}
           <span className="min-w-0 flex-1">
-            <span className="flex items-center gap-2">
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
               <Typography.Text
                 strong
                 ellipsis
@@ -290,6 +311,7 @@ export function IntegrationCenter({
               >
                 {entry.name}
               </Typography.Text>
+              {badgeTag(entry, badgeId)}
               {planTag(entry)}
             </span>
             <span
@@ -481,6 +503,7 @@ export function IntegrationCenter({
                         <Typography.Title level={4} style={{ margin: 0 }}>
                           {activeEntry.name}
                         </Typography.Title>
+                        {badgeTag(activeEntry)}
                         {planTag(activeEntry)}
                       </Flex>
                       <div className="mt-1">

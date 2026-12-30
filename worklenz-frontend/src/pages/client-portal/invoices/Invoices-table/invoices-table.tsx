@@ -34,7 +34,10 @@ import {
   useRecordInvoicePaymentMutation,
   useUpdateInvoiceMutation,
 } from '../../../../api/client-portal/client-portal-api';
-import type { ClientPortalInvoice } from '../../../../api/client-portal/client-portal-api';
+import type {
+  ClientPortalInvoice,
+  ClientPortalInvoiceTotals,
+} from '../../../../api/client-portal/client-portal-api';
 import { formatDate } from '../../../../utils/dateUtils';
 import { RecordPaymentModal } from '../RecordPaymentModal';
 import type { RecordPaymentTarget } from '../RecordPaymentModal';
@@ -44,6 +47,7 @@ import {
   PAGE_SIZE_OPTIONS,
   clampPaidAmount,
   formatMoney,
+  formatMoneyTotals,
   getInvoiceDownloadUrl,
   isInvoiceOverdue,
   normalizePaymentStatus,
@@ -153,6 +157,7 @@ export const InvoicesTable = ({ clientId, embedded = false }: InvoicesTableProps
   // this applies when embedded: the host page owns scrolling then, so the table just renders
   // at its full natural height (see the `embedded` guard below and in `scroll={...}`).
   const containerRef = useRef<HTMLDivElement>(null);
+  const statsRef = useRef<HTMLDivElement>(null);
   const filtersRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const paginationRef = useRef<HTMLDivElement>(null);
@@ -166,7 +171,8 @@ export const InvoicesTable = ({ clientId, embedded = false }: InvoicesTableProps
     const paginationHeight = paginationRef.current?.getBoundingClientRect().height ?? 0;
     const maxAvailable = container.getBoundingClientRect().bottom - card.getBoundingClientRect().top;
     const available = maxAvailable - theadHeight - paginationHeight;
-    setTableScrollY(Math.max(160, Math.round(available)));
+    const next = Math.max(160, Math.round(available));
+    setTableScrollY(prev => (prev === next ? prev : next));
   }, []);
 
   useLayoutEffect(() => {
@@ -175,6 +181,7 @@ export const InvoicesTable = ({ clientId, embedded = false }: InvoicesTableProps
     measureTableHeight();
     const observer = new ResizeObserver(measureTableHeight);
     observer.observe(containerRef.current);
+    if (statsRef.current) observer.observe(statsRef.current);
     if (filtersRef.current) observer.observe(filtersRef.current);
     if (paginationRef.current) observer.observe(paginationRef.current);
     return () => observer.disconnect();
@@ -212,14 +219,20 @@ export const InvoicesTable = ({ clientId, embedded = false }: InvoicesTableProps
   const showsTable = invoices.length > 0 || isFetching;
 
   // Stat cards use the organization-wide totals so they still reconcile when the list is paged;
-  // without them, fall back to the rows on screen.
-  const totals = useMemo(() => {
-    if (invoicesResponse?.totals) return invoicesResponse.totals;
-    const totalInvoiced = invoices.reduce((sum, i) => sum + i.amount, 0);
-    const totalPaid = invoices.reduce((sum, i) => sum + (i.paidAmount ?? 0), 0);
-    return { totalInvoiced, totalPaid, totalOutstanding: totalInvoiced - totalPaid };
-  }, [invoicesResponse, invoices]);
-  const statCurrency = invoices[0]?.currency;
+  // without them, fall back to the rows on screen. One entry per currency.
+  const totals: ClientPortalInvoiceTotals[] = useMemo(
+    () =>
+      invoicesResponse?.totalsByCurrency ??
+      invoices.map(invoice => ({
+        currency: invoice.currency,
+        totalInvoiced: invoice.amount,
+        totalPaid: invoice.paidAmount ?? 0,
+        totalOutstanding: invoice.amount - (invoice.paidAmount ?? 0),
+      })),
+    [invoicesResponse, invoices]
+  );
+  const totalLines = (key: 'totalInvoiced' | 'totalPaid' | 'totalOutstanding') =>
+    formatMoneyTotals(totals.map(row => ({ currency: row.currency, amount: row[key] })));
 
   // The header row only exists once the table (rather than the empty state) renders.
   useLayoutEffect(() => {
@@ -687,19 +700,19 @@ export const InvoicesTable = ({ clientId, embedded = false }: InvoicesTableProps
     {
       key: 'invoiced',
       label: t('totalInvoiced', { defaultValue: 'Total invoiced' }),
-      value: totals.totalInvoiced,
+      lines: totalLines('totalInvoiced'),
       color: undefined,
     },
     {
       key: 'paid',
       label: t('totalPaid', { defaultValue: 'Total paid' }),
-      value: totals.totalPaid,
+      lines: totalLines('totalPaid'),
       color: token.colorSuccess,
     },
     {
       key: 'outstanding',
       label: t('totalOutstanding', { defaultValue: 'Total outstanding' }),
-      value: totals.totalOutstanding,
+      lines: totalLines('totalOutstanding'),
       color: token.colorError,
     },
   ];
@@ -717,6 +730,7 @@ export const InvoicesTable = ({ clientId, embedded = false }: InvoicesTableProps
     >
       {!embedded && (
         <div
+          ref={statsRef}
           style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
@@ -731,7 +745,9 @@ export const InvoicesTable = ({ clientId, embedded = false }: InvoicesTableProps
                 {card.label}
               </div>
               <div className="invoices-stat-value" style={{ color: card.color }}>
-                {formatMoney(card.value, statCurrency)}
+                {card.lines.map(line => (
+                  <div key={line}>{line}</div>
+                ))}
               </div>
             </Card>
           ))}

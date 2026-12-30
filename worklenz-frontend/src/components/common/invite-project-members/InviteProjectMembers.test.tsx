@@ -33,6 +33,9 @@ vi.mock('@/hooks/useAuth', () => ({
     getCurrentSession: () => ({ team_id: 't1' }),
   }),
 }));
+vi.mock('@/hooks/useMixpanelTracking', () => ({
+  useMixpanelTracking: () => ({ trackMixpanelEvent: vi.fn() }),
+}));
 
 describe('InviteProjectMembers', () => {
   beforeEach(() => vi.clearAllMocks());

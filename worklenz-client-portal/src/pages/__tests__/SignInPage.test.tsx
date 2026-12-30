@@ -20,12 +20,13 @@ vi.mock('@/components/AuthPageHeader', () => ({
 const api = vi.hoisted(() => ({
   requestSignInCode: vi.fn(),
   verifySignInCode: vi.fn(),
+  switchOrganization: vi.fn(),
   setToken: vi.fn(),
 }));
 
 vi.mock('@/services/api', () => ({ default: api, clientPortalAPI: api }));
 
-import { saveReturnTo } from '@/utils/returnTo';
+import { peekReturnOrganization, saveReturnOrganization, saveReturnTo } from '@/utils/returnTo';
 import authReducer from '@/store/slices/authSlice';
 import uiReducer from '@/store/slices/uiSlice';
 import SignInPage from '../SignInPage';
@@ -208,5 +209,115 @@ describe('SignInPage: deep link from an email', () => {
   it('shows no banner and opens the dashboard when there is no destination', async () => {
     renderPage('/auth/login');
     expect(screen.queryByText('Sign in to open the item from your email.')).not.toBeInTheDocument();
+  });
+
+  it('switches to the saved team before navigating to the saved URL', async () => {
+    api.verifySignInCode.mockResolvedValueOnce({
+      done: true,
+      body: {
+        token: 'team-1-token',
+        expiresAt: '2030-01-01T00:00:00.000Z',
+        user: {
+          id: 'login-1',
+          email: 'alex@brandbase.com',
+          name: 'Alex',
+          role: 'admin',
+          organizationId: 'team-1',
+          organizations: [
+            { id: 'cuo-1', name: 'Team 1', teamId: 'team-1', clientId: 'c1', isDefault: true },
+            { id: 'cuo-2', name: 'Team 2', teamId: 'team-2', clientId: 'c2', isDefault: false },
+          ],
+        },
+      },
+    });
+    api.switchOrganization.mockResolvedValueOnce({
+      done: true,
+      body: {
+        token: 'team-2-token',
+        expiresAt: '2030-01-01T00:00:00.000Z',
+        organizationId: 'team-2',
+        clientId: 'c2',
+      },
+    });
+
+    saveReturnTo('/approvals/ap-team2');
+    saveReturnOrganization('team-2');
+    const { store } = renderPage('/auth/login');
+
+    await userEvent.type(screen.getByLabelText('Email address'), 'alex@brandbase.com');
+    await userEvent.click(screen.getByRole('button', { name: 'Send me a code' }));
+    await screen.findByText(/We sent a 6-digit code/);
+    await typeCode('482913');
+
+    expect(await screen.findByText('approval page')).toBeInTheDocument();
+    expect(api.switchOrganization).toHaveBeenCalledWith('team-2');
+    expect(store.getState().auth.token).toBe('team-2-token');
+    expect(store.getState().auth.currentOrganizationId).toBe('team-2');
+    expect(peekReturnOrganization()).toBeNull();
+  });
+
+  it('lands on the dashboard when access to the saved team is gone', async () => {
+    api.verifySignInCode.mockResolvedValueOnce({
+      done: true,
+      body: {
+        token: 'team-1-token',
+        expiresAt: '2030-01-01T00:00:00.000Z',
+        user: {
+          id: 'login-1',
+          email: 'alex@brandbase.com',
+          name: 'Alex',
+          role: 'admin',
+          organizationId: 'team-1',
+          organizations: [{ id: 'cuo-1', name: 'Team 1', teamId: 'team-1', clientId: 'c1', isDefault: true }],
+        },
+      },
+    });
+
+    saveReturnTo('/approvals/ap-team2');
+    saveReturnOrganization('team-2');
+    renderPage('/auth/login');
+
+    await userEvent.type(screen.getByLabelText('Email address'), 'alex@brandbase.com');
+    await userEvent.click(screen.getByRole('button', { name: 'Send me a code' }));
+    await screen.findByText(/We sent a 6-digit code/);
+    await typeCode('482913');
+
+    expect(await screen.findByText('dashboard')).toBeInTheDocument();
+    expect(api.switchOrganization).not.toHaveBeenCalled();
+    expect(peekReturnOrganization()).toBeNull();
+  });
+
+  it('lands on the dashboard when switching to the saved team fails', async () => {
+    api.verifySignInCode.mockResolvedValueOnce({
+      done: true,
+      body: {
+        token: 'team-1-token',
+        expiresAt: '2030-01-01T00:00:00.000Z',
+        user: {
+          id: 'login-1',
+          email: 'alex@brandbase.com',
+          name: 'Alex',
+          role: 'admin',
+          organizationId: 'team-1',
+          organizations: [
+            { id: 'cuo-1', name: 'Team 1', teamId: 'team-1', clientId: 'c1', isDefault: true },
+            { id: 'cuo-2', name: 'Team 2', teamId: 'team-2', clientId: 'c2', isDefault: false },
+          ],
+        },
+      },
+    });
+    api.switchOrganization.mockRejectedValueOnce(new Error('Switch failed'));
+
+    saveReturnTo('/approvals/ap-team2');
+    saveReturnOrganization('team-2');
+    renderPage('/auth/login');
+
+    await userEvent.type(screen.getByLabelText('Email address'), 'alex@brandbase.com');
+    await userEvent.click(screen.getByRole('button', { name: 'Send me a code' }));
+    await screen.findByText(/We sent a 6-digit code/);
+    await typeCode('482913');
+
+    expect(await screen.findByText('dashboard')).toBeInTheDocument();
+    expect(peekReturnOrganization()).toBeNull();
   });
 });

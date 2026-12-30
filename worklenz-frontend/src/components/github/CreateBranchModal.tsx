@@ -19,6 +19,8 @@ import {
   IGithubCreatedBranch,
   IGithubTaskRepository,
 } from '@/api/github/github.api.service';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import { evt_github_branch_create } from '@/shared/worklenz-analytics-events';
 import logger from '@/utils/errorLogger';
 
 interface CreateBranchModalProps {
@@ -65,6 +67,7 @@ export const CreateBranchModal = ({
   onCreated,
 }: CreateBranchModalProps) => {
   const { t } = useTranslation('github-integration');
+  const { trackMixpanelEvent } = useMixpanelTracking();
   const [form] = Form.useForm<CreateBranchFormValues>();
   const [messageApi, contextHolder] = message.useMessage();
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -145,6 +148,7 @@ export const CreateBranchModal = ({
         base_branch: values.baseBranch.trim(),
       });
       if (response.done) {
+        trackMixpanelEvent(evt_github_branch_create, { task_id: taskId });
         setCreated(response.body);
         onCreated();
       } else {

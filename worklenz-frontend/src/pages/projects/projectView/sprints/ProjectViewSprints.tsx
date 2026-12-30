@@ -13,6 +13,8 @@ import { useParams } from 'react-router-dom';
 import { useStore } from 'react-redux';
 
 import { useAuthService } from '@/hooks/useAuth';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import { evt_project_sprints_visit } from '@/shared/worklenz-analytics-events';
 import useIsProjectManager from '@/hooks/useIsProjectManager';
 import { useSprintActions } from '@/hooks/useSprintActions';
 import TaskListV2 from '@/components/task-list-v2/TaskListV2';
@@ -58,8 +60,12 @@ export const ProjectViewSprints = () => {
   const isGuest = useAppSelector(state => state.projectReducer.project?.is_guest === true);
   const isOwnerOrAdmin = useAuthService().isOwnerOrAdmin();
   const isProjectManager = useIsProjectManager();
+  const { trackMixpanelEvent } = useMixpanelTracking();
   const canManageSprints = (isOwnerOrAdmin || isProjectManager) && !isGuest;
-  const { createSprint, startSprint, sprintModalContextHolder } = useSprintActions(projectId);
+  const { createSprint, startSprint, sprintModalContextHolder } = useSprintActions(
+    projectId,
+    trackMixpanelEvent
+  );
   const [isCreatingSprint, setIsCreatingSprint] = useState(false);
   const [startingSprintId, setStartingSprintId] = useState<string | null>(null);
   const [selectedSprintId, setSelectedSprintId] = useState<string | null>(null);
@@ -110,6 +116,7 @@ export const ProjectViewSprints = () => {
     hasUserSelectedRef.current = false;
 
     if (projectId) {
+      trackMixpanelEvent(evt_project_sprints_visit, { project_id: projectId });
       void dispatch(fetchPhasesByProjectId(projectId));
     }
 

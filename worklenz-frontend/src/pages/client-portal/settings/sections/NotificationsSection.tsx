@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SafetyCertificateOutlined } from '@ant-design/icons';
-import { Alert, Switch, theme } from '@/shared/antd-imports';
+import { Alert, Flex, Switch, Typography, theme } from '@/shared/antd-imports';
 import type {
   ClientNotificationEvent,
   PortalSettingsV2,
@@ -91,34 +91,149 @@ const TEAM_EVENTS: EventRow<TeamNotificationEvent>[] = [
     labelDefault: 'Client file upload',
     descriptionDefault: 'A client uploads a file to a project.',
   },
+  {
+    event: 'payment_submitted',
+    key: 'notifications.team.paymentSubmitted',
+    labelDefault: 'A client sends payment details',
+    descriptionDefault: 'A client submits payment details for an invoice.',
+  },
 ];
+
+const useIsCompactViewport = (): boolean => {
+  const [isCompact, setIsCompact] = useState<boolean>(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return false;
+    }
+    return window.matchMedia('(max-width: 560px)').matches;
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return undefined;
+    }
+    const query = window.matchMedia('(max-width: 560px)');
+    const handleChange = (event: MediaQueryListEvent) => setIsCompact(event.matches);
+    setIsCompact(query.matches);
+    query.addEventListener('change', handleChange);
+    return () => query.removeEventListener('change', handleChange);
+  }, []);
+
+  return isCompact;
+};
 
 interface EventTableProps<E extends string> {
   title: string;
+  description?: string;
   rows: EventRow<E>[];
-  values: Record<E, boolean>;
-  onToggle: (event: E, enabled: boolean) => void;
+  emailValues: Record<E, boolean>;
+  onToggleEmail: (event: E, enabled: boolean) => void;
+  whatsappValues?: Record<E, boolean>;
+  onToggleWhatsapp?: (event: E, enabled: boolean) => void;
 }
 
-const EventTable = <E extends string>({ title, rows, values, onToggle }: EventTableProps<E>) => {
+const EventTable = <E extends string>({
+  title,
+  description,
+  rows,
+  emailValues,
+  onToggleEmail,
+  whatsappValues,
+  onToggleWhatsapp,
+}: EventTableProps<E>) => {
   const { t } = useTranslation('client-portal-v2-settings');
   const { token } = theme.useToken();
+  const isCompact = useIsCompactViewport();
+  const showWhatsapp = Boolean(whatsappValues && onToggleWhatsapp);
 
   const headerCell: React.CSSProperties = {
-    padding: '8px 12px',
+    padding: '8px 10px',
     fontWeight: 600,
     textAlign: 'center',
-    width: 90,
+    verticalAlign: 'bottom',
+    width: 112,
     borderBottom: `1px solid ${token.colorBorderSecondary}`,
   };
   const bodyCell: React.CSSProperties = {
-    padding: '10px 12px',
+    padding: '10px 10px',
     textAlign: 'center',
     borderBottom: `1px solid ${token.colorBorderSecondary}`,
   };
 
+  if (isCompact) {
+    return (
+      <SectionCard title={title} description={description}>
+        <Flex vertical>
+          {rows.map((row, index) => {
+            const label = t(row.key, { defaultValue: row.labelDefault });
+            return (
+              <div
+                key={row.event}
+                style={{
+                  padding: '12px 0',
+                  borderBottom:
+                    index === rows.length - 1 ? 'none' : `1px solid ${token.colorBorderSecondary}`,
+                }}
+              >
+                <div style={{ fontSize: 13, fontWeight: 600 }}>{label}</div>
+                <div style={{ fontSize: 11.5, color: token.colorTextSecondary, marginTop: 2 }}>
+                  {t(`${row.key}Description`, { defaultValue: row.descriptionDefault })}
+                </div>
+                <Flex gap={16} wrap="wrap" style={{ marginTop: 10 }}>
+                  <Flex align="center" gap={6}>
+                    <Switch
+                      size="small"
+                      checked
+                      disabled
+                      aria-label={t('notifications.inAppLabel', {
+                        event: label,
+                        defaultValue: 'In-app: {{event}} (always on)',
+                      })}
+                    />
+                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                      {t('notifications.inAppColumn', { defaultValue: 'In-app' })}
+                    </Typography.Text>
+                  </Flex>
+                  <Flex align="center" gap={6}>
+                    <Switch
+                      size="small"
+                      checked={emailValues[row.event] === true}
+                      onChange={checked => onToggleEmail(row.event, checked)}
+                      aria-label={t('notifications.emailLabel', {
+                        event: label,
+                        defaultValue: 'Email: {{event}}',
+                      })}
+                    />
+                    <Typography.Text style={{ fontSize: 12 }}>
+                      {t('notifications.emailColumn', { defaultValue: 'Email' })}
+                    </Typography.Text>
+                  </Flex>
+                  {showWhatsapp && (
+                    <Flex align="center" gap={6}>
+                      <Switch
+                        size="small"
+                        checked={whatsappValues?.[row.event] === true}
+                        onChange={checked => onToggleWhatsapp?.(row.event, checked)}
+                        aria-label={t('notifications.whatsappLabel', {
+                          event: label,
+                          defaultValue: 'WhatsApp: {{event}}',
+                        })}
+                      />
+                      <Typography.Text style={{ fontSize: 12 }}>
+                        {t('notifications.whatsappColumn', { defaultValue: 'WhatsApp' })}
+                      </Typography.Text>
+                    </Flex>
+                  )}
+                </Flex>
+              </div>
+            );
+          })}
+        </Flex>
+      </SectionCard>
+    );
+  }
+
   return (
-    <SectionCard title={title}>
+    <SectionCard title={title} description={description}>
       <div style={{ overflowX: 'auto' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
           <thead>
@@ -130,11 +245,25 @@ const EventTable = <E extends string>({ title, rows, values, onToggle }: EventTa
                 {t('notifications.eventColumn', { defaultValue: 'Event' })}
               </th>
               <th scope="col" style={headerCell}>
-                {t('notifications.inAppColumn', { defaultValue: 'In-app' })}
+                <div>{t('notifications.inAppColumn', { defaultValue: 'In-app' })}</div>
+                <div style={{ fontSize: 11, fontWeight: 400, color: token.colorTextSecondary }}>
+                  {t('notifications.inAppHint', { defaultValue: 'always on' })}
+                </div>
               </th>
               <th scope="col" style={headerCell}>
-                {t('notifications.emailColumn', { defaultValue: 'Email' })}
+                <div>{t('notifications.emailColumn', { defaultValue: 'Email' })}</div>
+                <div style={{ fontSize: 11, fontWeight: 400, color: token.colorTextSecondary }}>
+                  {t('notifications.emailHint', { defaultValue: 'sent automatically' })}
+                </div>
               </th>
+              {showWhatsapp && (
+                <th scope="col" style={headerCell}>
+                  <div>{t('notifications.whatsappColumn', { defaultValue: 'WhatsApp' })}</div>
+                  <div style={{ fontSize: 11, fontWeight: 400, color: token.colorTextSecondary }}>
+                    {t('notifications.whatsappHint', { defaultValue: 'prepared for you to send' })}
+                  </div>
+                </th>
+              )}
             </tr>
           </thead>
           <tbody>
@@ -160,14 +289,26 @@ const EventTable = <E extends string>({ title, rows, values, onToggle }: EventTa
                   </td>
                   <td style={bodyCell}>
                     <Switch
-                      checked={values[row.event] === true}
-                      onChange={checked => onToggle(row.event, checked)}
+                      checked={emailValues[row.event] === true}
+                      onChange={checked => onToggleEmail(row.event, checked)}
                       aria-label={t('notifications.emailLabel', {
                         event: label,
                         defaultValue: 'Email: {{event}}',
                       })}
                     />
                   </td>
+                  {showWhatsapp && (
+                    <td style={bodyCell}>
+                      <Switch
+                        checked={whatsappValues?.[row.event] === true}
+                        onChange={checked => onToggleWhatsapp?.(row.event, checked)}
+                        aria-label={t('notifications.whatsappLabel', {
+                          event: label,
+                          defaultValue: 'WhatsApp: {{event}}',
+                        })}
+                      />
+                    </td>
+                  )}
                 </tr>
               );
             })}
@@ -194,17 +335,27 @@ export const NotificationsSection: React.FC<NotificationsSectionProps> = ({ sett
       />
       <EventTable<ClientNotificationEvent>
         title={t('notifications.client.title', { defaultValue: 'Notifications to clients' })}
+        description={t('notifications.whatsappHelper', {
+          defaultValue:
+            'WhatsApp messages are never sent on their own. A ticked box means we offer "Send on WhatsApp" with the message filled in.',
+        })}
         rows={CLIENT_EVENTS}
-        values={settings.client_email_events}
-        onToggle={(event, enabled) =>
+        emailValues={settings.client_email_events}
+        onToggleEmail={(event, enabled) =>
           onChange({ client_email_events: { ...settings.client_email_events, [event]: enabled } })
+        }
+        whatsappValues={settings.client_whatsapp_events}
+        onToggleWhatsapp={(event, enabled) =>
+          onChange({
+            client_whatsapp_events: { ...settings.client_whatsapp_events, [event]: enabled },
+          })
         }
       />
       <EventTable<TeamNotificationEvent>
         title={t('notifications.team.title', { defaultValue: 'Notifications to your team' })}
         rows={TEAM_EVENTS}
-        values={settings.team_email_events}
-        onToggle={(event, enabled) =>
+        emailValues={settings.team_email_events}
+        onToggleEmail={(event, enabled) =>
           onChange({ team_email_events: { ...settings.team_email_events, [event]: enabled } })
         }
       />

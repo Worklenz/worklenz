@@ -23,6 +23,7 @@ import {
 } from "@azure/storage-blob";
 // Import mime type library
 const mimeTypes = require("mime");
+import db from "../config/db";
 import { isProduction, isTestServer, log_error } from "./utils";
 import {
   AZURE_STORAGE_ACCOUNT_KEY,
@@ -506,7 +507,8 @@ async function deleteObjectFromAzure(key: string) {
     }
 
     const blobClient = azureContainerClient.getBlockBlobClient(key);
-    return await blobClient.delete();
+    // A blob that is already gone counts as deleted, like on S3 and local storage.
+    return await blobClient.deleteIfExists();
   } catch (error) {
     log_error(error);
     return null;
@@ -527,7 +529,8 @@ async function copyObjectInS3(sourceKey: string, destinationKey: string) {
   try {
     const copyParams: CopyObjectCommandInput = {
       Bucket: BUCKET,
-      CopySource: `${BUCKET}/${sourceKey}`,
+      // Sent as a header, which the SDK does not encode.
+      CopySource: `${BUCKET}/${sourceKey.split("/").map(encodeURIComponent).join("/")}`,
       Key: destinationKey,
     };
     await s3Client.send(new CopyObjectCommand(copyParams));
@@ -554,7 +557,8 @@ async function copyObjectInAzure(sourceKey: string, destinationKey: string) {
     );
 
     // Wait for the copy operation to complete
-    await poller.pollUntilDone();
+    const { copyStatus } = await poller.pollUntilDone();
+    if (copyStatus !== "success") throw new Error(`Copy to ${destinationKey} ended as ${copyStatus}`);
 
     return true;
   } catch (error) {
@@ -853,6 +857,67 @@ export async function createPresignedUploadUrl(
 }
 
 /**
+ * Where a direct upload of `key` lands first. An upload link works for 15 minutes and can be used again, so it
+ * must not write to the file people open. Next to the final file, so the same bucket policy keeps it private.
+ */
+export const getPendingUploadKey = (key: string): string => `${key}.upload`;
+
+/** Like `createPresignedUploadUrl`, for a file that `finishDirectUpload` moves to `key` when it is confirmed. */
+export const createPendingUploadUrl = (key: string): Promise<string | null> =>
+  createPresignedUploadUrl(getPendingUploadKey(key));
+
+/**
+ * Moves a confirmed upload to its final key and returns its real size, or null when nothing was uploaded. A
+ * file that is already at the final key is never replaced: it was confirmed before, or its link was made by an
+ * older version that uploaded there directly. An upload over `maxBytes` is removed and only its size returned.
+ *
+ * One confirmation of a file at a time, on all servers: a second one could otherwise copy what the link wrote
+ * in the meantime over the file that was just confirmed.
+ */
+export async function finishDirectUpload(key: string, maxBytes: number): Promise<number | null> {
+  const client = await db.pool.connect();
+  try {
+    await client.query("BEGIN");
+    const lock = await client.query("SELECT pg_try_advisory_xact_lock(hashtext($1)) AS locked;", [`direct-upload:${key}`]);
+    // Not waited for: every waiting request would hold a database connection.
+    if (!lock.rows[0]?.locked) throw new Error(`The upload to ${key} is already being confirmed`);
+    return await moveUpload(key, maxBytes);
+  } finally {
+    // Nothing was written: this only releases the lock.
+    await client.query("ROLLBACK").then(() => client.release(), (error: Error) => client.release(error));
+  }
+}
+
+async function moveUpload(key: string, maxBytes: number): Promise<number | null> {
+  const pendingKey = getPendingUploadKey(key);
+  let size = await readObjectSize(key);
+  if (size === null) {
+    size = await readObjectSize(pendingKey);
+    if (size === null) return null;
+    if (size <= maxBytes) {
+      // Throws instead of answering "nothing was uploaded", so the browser can confirm again.
+      if (!(await copyObject(pendingKey, key))) throw new Error(`Could not move the uploaded file to ${key}`);
+      // Read again: the link could have replaced the upload just before it was copied.
+      size = await readObjectSize(key);
+      if (size === null) throw new Error(`Could not read the uploaded file at ${key}`);
+    }
+  }
+  if (size <= maxBytes) await deleteObject(pendingKey);
+  // The record stays when this throws, so the cleanup job tries again.
+  else if (!(await deleteUnconfirmedUpload(key))) throw new Error(`Could not delete the upload to ${key}`);
+  return size;
+}
+
+/**
+ * Removes an upload that was never confirmed, wherever its link wrote it. False when something is left. The
+ * final file goes last, so it is still there when this fails: the record then stays, and a confirmation that
+ * was already running may still activate it.
+ */
+export async function deleteUnconfirmedUpload(key: string): Promise<boolean> {
+  return Boolean(await deleteObject(getPendingUploadKey(key))) && Boolean(await deleteObject(key));
+}
+
+/**
  * Verify that an object actually exists in storage after a direct upload.
  * Used by the confirm endpoint to prevent phantom DB records.
  */
@@ -867,6 +932,15 @@ export async function objectExists(key: string): Promise<boolean> {
  * directly to storage, so this is the only trustworthy size check.
  */
 export async function getObjectSize(key: string): Promise<number | null> {
+  try {
+    return await readObjectSize(key);
+  } catch {
+    return null;
+  }
+}
+
+/** Like `getObjectSize`, but throws when the storage did not answer, so that a file is not taken for missing. */
+async function readObjectSize(key: string): Promise<number | null> {
   try {
     if (STORAGE_PROVIDER === "local") {
       const storageDir = path.resolve(process.cwd(), "storage");
@@ -883,6 +957,8 @@ export async function getObjectSize(key: string): Promise<number | null> {
       if (!azureContainerClient) return null;
       const blobClient = azureContainerClient.getBlockBlobClient(key);
       const props = await blobClient.getProperties();
+      // While a copy runs, and after it failed, Azure shows an empty blob in its place.
+      if (props.copyStatus && props.copyStatus !== "success") return null;
       return props.contentLength ?? null;
     }
 
@@ -891,8 +967,16 @@ export async function getObjectSize(key: string): Promise<number | null> {
       new HeadObjectCommand({ Bucket: BUCKET, Key: key }),
     );
     return head.ContentLength ?? null;
-  } catch {
-    return null;
+  } catch (error) {
+    const { code, statusCode, $metadata } = error as {
+      code?: string;
+      statusCode?: number;
+      $metadata?: { httpStatusCode?: number };
+    };
+    const status = statusCode ?? $metadata?.httpStatusCode;
+    // S3 answers 403 for a missing file when the app may not list the bucket.
+    if (code === "ENOENT" || code === "ENOTDIR" || status === 404 || status === 403) return null;
+    throw error;
   }
 }
 

@@ -173,9 +173,11 @@ describe("ClientPortalCompanyUsersController.setStatus", () => {
   });
 
   it("only stamps or clears disabled_at, so the prior status is restored on enable", async () => {
-    mockedQuery
-      .mockResolvedValueOnce(createQueryResult([{ id: CONTACT_ID }]))
-      .mockResolvedValueOnce(createQueryResult([viewRow({ portal_status_key: "disabled" })]));
+    // One transaction: links shared with the person, and the sessions they started, end with the access.
+    mockTxQuery.mockImplementation(async (sql: string) =>
+      createQueryResult(/UPDATE client_contacts/.test(sql) ? [{ id: CONTACT_ID }] : [])
+    );
+    mockedQuery.mockResolvedValueOnce(createQueryResult([viewRow({ portal_status_key: "disabled" })]));
     const res = createMockResponse();
 
     await ClientPortalCompanyUsersController.setStatus(
@@ -183,15 +185,21 @@ describe("ClientPortalCompanyUsersController.setStatus", () => {
       res
     );
 
-    const [sql, params] = mockedQuery.mock.calls[0];
+    const statements = mockTxQuery.mock.calls.map(([statement]) => String(statement));
+    const [sql, params] = mockTxQuery.mock.calls[1];
     expect(params).toEqual([true, CONTACT_ID, "team-123"]);
     expect(String(sql)).toContain("disabled_at");
     expect(String(sql)).not.toContain("client_users");
+    expect(statements).toHaveLength(5);
+    expect(statements[0]).toBe("BEGIN");
+    expect(statements[2]).toContain("UPDATE client_portal_magic_links SET revoked_at");
+    expect(statements[3]).toContain("UPDATE client_user_sessions SET revoked_at");
+    expect(statements[4]).toBe("COMMIT");
     expect(res.body.body.portal_status.status).toBe("disabled");
   });
 
   it("returns 404 for a user outside the team", async () => {
-    mockedQuery.mockResolvedValueOnce(createQueryResult([]));
+    mockTxQuery.mockResolvedValue(createQueryResult([]));
     const res = createMockResponse();
 
     await ClientPortalCompanyUsersController.setStatus(
@@ -459,7 +467,8 @@ describe("inviteContact", () => {
     expect(String(updateSql)).toContain("UPDATE client_invitations");
     expect(String(updateSql)).toContain("created_at = NOW()");
     expect(updateParams[4]).toBe(CONTACT_ID);
-    expect(mockedQuery).toHaveBeenCalledTimes(2);
+    expect(mockedQuery).toHaveBeenCalledTimes(3);
+    expect(String(mockedQuery.mock.calls[2][0])).toContain("reserve_security_invitation");
     expect(result).toMatchObject({ emailSent: true, link: null, delivery: "email" });
     expect(mockedSendEmail).toHaveBeenCalledTimes(1);
   });

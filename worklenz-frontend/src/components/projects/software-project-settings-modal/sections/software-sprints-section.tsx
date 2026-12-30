@@ -33,6 +33,8 @@ import {
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { useSprintActions } from '@/hooks/useSprintActions';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import { evt_sprint_create } from '@/shared/worklenz-analytics-events';
 import {
   phasesApiService,
   type SprintSettings,
@@ -71,7 +73,8 @@ export const SoftwareSprintsSection = ({
   const { t } = useTranslation('project-drawer');
   const { token } = theme.useToken();
   const dispatch = useAppDispatch();
-  const sprintActions = useSprintActions(projectId);
+  const { trackMixpanelEvent } = useMixpanelTracking();
+  const sprintActions = useSprintActions(projectId, trackMixpanelEvent);
   const [modal, modalContextHolder] = Modal.useModal();
   const { phaseList, loadingPhases } = useAppSelector(state => state.phaseReducer);
   // Prefer drawer project in settings; fall back to the open project view.
@@ -147,6 +150,10 @@ export const SoftwareSprintsSection = ({
         })
       ).unwrap();
       if (!response?.done) throw new Error(response?.message);
+      trackMixpanelEvent(evt_sprint_create, {
+        project_id: projectId,
+        phase_id: response?.body?.id,
+      });
       message.success(t('softwareSettings.sprintAdded', { defaultValue: '{{name}} added', name }));
       setIsMoreOptionsOpen(false);
       setView('active');
@@ -575,6 +582,7 @@ export const SoftwareSprintsSection = ({
           issueCount={Number(editingSprint.usage ?? 0)}
           unassignedCount={0}
           onClose={() => setEditingSprint(null)}
+          trackEvent={trackMixpanelEvent}
         />
       )}
     </Flex>

@@ -8,7 +8,7 @@ dayjs.extend(isoWeek);
 
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Badge, Button, DatePicker, Flex, Space, theme, Tooltip, message } from '@/shared/antd-imports';
+import { Badge, Button, ConfigProvider, DatePicker, Flex, Space, theme, Tooltip, message } from '@/shared/antd-imports';
 import {
   ZoomInOutlined,
   ZoomOutOutlined,
@@ -1054,7 +1054,7 @@ const PlannerTimelineView: React.FC = () => {
   };
 
   // Joins/leaves each expanded project's socket room (same JOIN_OR_LEAVE_PROJECT_ROOM
-  // pattern used by the single-project view — see project-view.tsx) so the date/status
+  // pattern used by the single-project view — see ProjectView.tsx) so the date/status
   // change broadcasts useScheduleSocketHandlers listens for actually reach this client.
   // Shared with PlannerScheduleView/PlannerWorkloadView via useProjectRoomSync, which
   // handles the join/leave diffing and reconnect re-join/unmount cleanup.
@@ -1460,6 +1460,9 @@ const PlannerTimelineView: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isLoading]);
 
+  const getPopupContainer = (): HTMLElement =>
+    (document.fullscreenElement as HTMLElement | null) || document.body;
+
   const handleFullscreen = () => {
     if (!document.fullscreenElement) {
       rootRef.current?.requestFullscreen().catch(() => { });
@@ -1522,45 +1525,46 @@ const PlannerTimelineView: React.FC = () => {
   );
 
   return (
-    <div
-      ref={rootRef}
-      style={{
-        height: '100%',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 12,
-        paddingTop: 16,
-        boxSizing: 'border-box',
-        minHeight: 0,
-      }}
-    >
-      {/* Non-visual task fetchers, scoped to the same portfolio-wide date filter, report
+    <ConfigProvider getPopupContainer={getPopupContainer}>
+      <div
+        ref={rootRef}
+        style={{
+          height: '100%',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 12,
+          paddingTop: 16,
+          boxSizing: 'border-box',
+          minHeight: 0,
+        }}
+      >
+        {/* Non-visual task fetchers, scoped to the same portfolio-wide date filter, report
           back via handleExpandedTasksChange. Below BATCH_EXPAND_THRESHOLD expanded
           projects, one TimelineExpandedProjectTasks per project (N parallel requests,
           progressive per-project rendering); at or above it (typically only via the
           header's "expand all"), one TimelineExpandedProjectsBatchTasks instead (a
           single batched request) — see the components above for why. */}
-      {expandedProjectIdsArray.length >= BATCH_EXPAND_THRESHOLD ? (
-        <TimelineExpandedProjectsBatchTasks
-          key="batch"
-          projectIds={expandedProjectIdsArray}
-          startDate={dateFilter ? dateFilter[0].format('YYYY-MM-DD') : undefined}
-          endDate={dateFilter ? dateFilter[1].format('YYYY-MM-DD') : undefined}
-          onTasksChange={handleExpandedTasksChange}
-        />
-      ) : (
-        expandedProjectIdsArray.map(id => (
-          <TimelineExpandedProjectTasks
-            key={id}
-            projectId={id}
+        {expandedProjectIdsArray.length >= BATCH_EXPAND_THRESHOLD ? (
+          <TimelineExpandedProjectsBatchTasks
+            key="batch"
+            projectIds={expandedProjectIdsArray}
             startDate={dateFilter ? dateFilter[0].format('YYYY-MM-DD') : undefined}
             endDate={dateFilter ? dateFilter[1].format('YYYY-MM-DD') : undefined}
             onTasksChange={handleExpandedTasksChange}
           />
-        ))
-      )}
+        ) : (
+          expandedProjectIdsArray.map(id => (
+            <TimelineExpandedProjectTasks
+              key={id}
+              projectId={id}
+              startDate={dateFilter ? dateFilter[0].format('YYYY-MM-DD') : undefined}
+              endDate={dateFilter ? dateFilter[1].format('YYYY-MM-DD') : undefined}
+              onTasksChange={handleExpandedTasksChange}
+            />
+          ))
+        )}
 
-      {/* Filters + date-nav box — boxed toolbar, mirrors the task list view's
+        {/* Filters + date-nav box — boxed toolbar, mirrors the task list view's
           rounded/bordered filter bar (see ImprovedTaskFiltersContainer) and
           PlannerScheduleView's own toolbar box. */}
       <div
@@ -1628,406 +1632,407 @@ const PlannerTimelineView: React.FC = () => {
           </Tooltip>
         </Flex>
 
-        {/* Range label + zoom row */}
-        <Flex
-          align="center"
-          gap={8}
-          wrap="wrap"
-          style={{ padding: '8px 12px', borderTop: `1px solid ${borderColor}` }}
-        >
-          <span style={{ fontSize: 14, fontWeight: 600, marginRight: 8 }}>{rangeLabel}</span>
+          {/* Range label + zoom row */}
+          <Flex
+            align="center"
+            gap={8}
+            wrap="wrap"
+            style={{ padding: '8px 12px', borderTop: `1px solid ${borderColor}` }}
+          >
+            <span style={{ fontSize: 14, fontWeight: 600, marginRight: 8 }}>{rangeLabel}</span>
 
-          <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Space size={4}>
-              <Button
-                size="small"
-                shape="circle"
-                icon={<ZoomInOutlined />}
-                onClick={handleZoomIn}
-                disabled={zoom === 'days'}
-                title={t('zoomIn', { defaultValue: 'Zoom In' })}
-              />
-              <Button
-                size="small"
-                shape="circle"
-                icon={<ZoomOutOutlined />}
-                onClick={handleZoomOut}
-                disabled={zoom === 'years'}
-                title={t('zoomOut', { defaultValue: 'Zoom Out' })}
-              />
-              <Button
-                size="small"
-                shape="circle"
-                icon={<ExpandOutlined />}
-                onClick={handleFullscreen}
-                title={t('fullscreen', { defaultValue: 'Fullscreen' })}
-              />
-            </Space>
+            <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Space size={4}>
+                <Button
+                  size="small"
+                  shape="circle"
+                  icon={<ZoomInOutlined />}
+                  onClick={handleZoomIn}
+                  disabled={zoom === 'days'}
+                  title={t('zoomIn', { defaultValue: 'Zoom In' })}
+                />
+                <Button
+                  size="small"
+                  shape="circle"
+                  icon={<ZoomOutOutlined />}
+                  onClick={handleZoomOut}
+                  disabled={zoom === 'years'}
+                  title={t('zoomOut', { defaultValue: 'Zoom Out' })}
+                />
+                <Button
+                  size="small"
+                  shape="circle"
+                  icon={<ExpandOutlined />}
+                  onClick={handleFullscreen}
+                  title={t('fullscreen', { defaultValue: 'Fullscreen' })}
+                />
+              </Space>
 
-            <div style={{ display: 'inline-flex', border: `1px solid ${token.colorBorderSecondary}`, borderRadius: 7, overflow: 'hidden' }}>
-              <button onClick={handleToday} style={zoomBtnStyle(false, true)}>
-                {t('today', { defaultValue: 'Today' })}
-              </button>
+              <div style={{ display: 'inline-flex', border: `1px solid ${token.colorBorderSecondary}`, borderRadius: 7, overflow: 'hidden' }}>
+                <button onClick={handleToday} style={zoomBtnStyle(false, true)}>
+                  {t('today', { defaultValue: 'Today' })}
+                </button>
+              </div>
             </div>
-          </div>
-        </Flex>
-      </div>
+          </Flex>
+        </div>
 
-      {/* Grid — the project column (left) and the date grid (right) are two separate
+        {/* Grid — the project column (left) and the date grid (right) are two separate
           panels; the left one never scrolls horizontally, so there's no sticky-column
           positioning to glitch against the right panel's JS-driven horizontal scroll.
           Boxed to match the filters box above (mirrors PlannerScheduleView's calendar
           box / the task list view's bordered table container). */}
-      <div
-        style={{
-          flex: 1,
-          minHeight: 0,
-          display: 'flex',
-          position: 'relative',
-          border: `1px solid ${borderColor}`,
-          borderRadius: 8,
-          overflow: 'hidden',
-          background: cardBg,
-        }}
-      >
-        {/* Loading spinner centered over the whole grid (both panels) — rendering it
-            inside just the narrow left project column instead would center it in that
-            280px sliver, not on screen. */}
-        {isLoading && (
-          <div
-            style={{
-              position: 'absolute',
-              inset: 0,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              zIndex: 5,
-              background: bg,
-            }}
-          >
-            <WorklenzLogoLoader />
-          </div>
-        )}
-
-        {/* Empty state, same overlay technique as the loading spinner above — centered
-            over the whole grid body (both panels), not just the narrow project column.
-            Starts below headerHeight so the project/date column headers stay visible,
-            same as Schedule/Workload's empty state. */}
-        {!isLoading && projects.length === 0 && (
-          <div
-            style={{
-              position: 'absolute',
-              top: headerHeight,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              zIndex: 5,
-              background: bg,
-            }}
-          >
-            {emptyStateBlock}
-          </div>
-        )}
-
-        {/* LEFT: project column */}
         <div
           style={{
-            width: LEFT_COL_WIDTH,
-            minWidth: LEFT_COL_WIDTH,
-            flexShrink: 0,
+            flex: 1,
+            minHeight: 0,
             display: 'flex',
-            flexDirection: 'column',
-            borderRight: `1px solid ${borderColor}`,
+            position: 'relative',
+            border: `1px solid ${borderColor}`,
+            borderRadius: 8,
+            overflow: 'hidden',
             background: cardBg,
           }}
         >
-          {topGroups.length > 0 && <div style={{ height: TOP_HEADER_HEIGHT, minHeight: TOP_HEADER_HEIGHT, borderBottom: `1px solid ${borderColor}` }} />}
-          <div
-            style={{
-              height: UNIT_HEADER_HEIGHT,
-              minHeight: UNIT_HEADER_HEIGHT,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              padding: '0 12px 0 16px',
-              fontSize: 12,
-              fontWeight: 600,
-              opacity: 0.45,
-              textTransform: 'uppercase',
-              borderBottom: `1px solid ${borderColor}`,
-            }}
-          >
-            {t('project', { defaultValue: 'Project' })}
-            {/* Master expand/collapse — expands every visible project at once, or
-                collapses everything if any are currently expanded. */}
-            <button
-              type="button"
-              onClick={toggleExpandAll}
-              title={
-                allExpanded
-                  ? t('collapseAll', { defaultValue: 'Collapse all' })
-                  : t('expandAll', { defaultValue: 'Expand all' })
-              }
+          {/* Loading spinner centered over the whole grid (both panels) — rendering it
+            inside just the narrow left project column instead would center it in that
+            280px sliver, not on screen. */}
+          {isLoading && (
+            <div
               style={{
-                background: 'none',
-                border: 'none',
-                padding: 4,
-                margin: 0,
-                cursor: 'pointer',
+                position: 'absolute',
+                inset: 0,
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: token.colorTextSecondary,
-                textTransform: 'none',
+                zIndex: 5,
+                background: bg,
               }}
             >
-              {allExpanded ? <DownOutlined style={{ fontSize: 10 }} /> : <RightOutlined style={{ fontSize: 10 }} />}
-            </button>
-          </div>
-          <div
-            ref={leftBodyScrollRef}
-            onScroll={() => {
-              if (bodyScrollRef.current && leftBodyScrollRef.current) {
-                bodyScrollRef.current.scrollTop = leftBodyScrollRef.current.scrollTop;
-              }
-            }}
-            style={{ flex: 1, minHeight: 0, overflowY: 'auto', overflowX: 'hidden', scrollbarWidth: 'none' }}
-          >
-            {isLoading ? null : orderedProjects.length === 0 ? (
-              <div style={{ padding: 40, textAlign: 'center', opacity: 0.5 }}>
-                {t('noDataAvailable', { defaultValue: 'No data available' })}
-              </div>
-            ) : (
-              renderRows.map(group => (
-                // Group wrapper is the sticky containing block: TimelineProjectInfoRow
-                // inside it sticks to top:0 of the scroll container while this group's
-                // own task rows scroll by beneath it, and gets pushed out once this
-                // wrapper's bottom (i.e. the last task row) reaches the top — at which
-                // point the NEXT group's own sticky row takes over. z-index keeps the
-                // stuck row above the task rows still scrolling underneath it.
-                <div key={group.project.id} style={{ position: 'relative' }}>
-                  <div style={{ position: 'sticky', top: 0, zIndex: 2 }}>
-                    <TimelineProjectInfoRow
-                      project={group.project}
-                      cardBg={cardBg}
-                      borderColor={borderColor}
-                      highlighted={group.project.id === focusProjectId}
-                      expanded={expandedProjectIds.has(group.project.id)}
-                      onToggleExpand={() => toggleExpandProject(group.project.id)}
-                    />
-                  </div>
-                  {group.taskRows.map(row =>
-                    row.kind === 'tasksStatus' ? (
-                      <TimelineTaskStatusRow
-                        key={`${row.projectId}-status`}
-                        borderColor={borderColor}
-                        status={row.status}
-                      />
-                    ) : (
-                      <TimelineTaskInfoRow
-                        key={row.task.id}
-                        task={row.task}
-                        borderColor={borderColor}
-                        onClick={() => openTaskDrawer(row.task)}
-                      />
-                    )
-                  )}
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-
-        {/* RIGHT: date grid */}
-        <div ref={gridWrapperRef} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-          <div ref={headerScrollRef} style={{ overflowX: 'auto', overflowY: 'hidden', scrollbarWidth: 'none', background: cardBg, borderBottom: `1px solid ${borderColor}`, flexShrink: 0 }}>
-            <div style={{ position: 'relative', width: totalWidth }}>
-              {topGroups.length > 0 && (
-                <div style={{ display: 'flex', width: totalWidth, height: TOP_HEADER_HEIGHT, minHeight: TOP_HEADER_HEIGHT, borderBottom: `1px solid ${borderColor}` }}>
-                  {topGroups.map(g => (
-                    <div
-                      key={g.key}
-                      style={{
-                        width: g.width,
-                        minWidth: g.width,
-                        flexShrink: 0,
-                        textAlign: 'center',
-                        fontSize: 12,
-                        fontWeight: 600,
-                        opacity: 0.55,
-                        borderRight: `1px solid ${borderColor}`,
-                      }}
-                    >
-                      {g.label}
-                    </div>
-                  ))}
-                </div>
-              )}
-              <div style={{ display: 'flex', width: totalWidth, height: UNIT_HEADER_HEIGHT, minHeight: UNIT_HEADER_HEIGHT }}>
-                {units.map(u => (
-                  <div
-                    key={u.key}
-                    style={{
-                      width: u.width,
-                      minWidth: u.width,
-                      flexShrink: 0,
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontSize: 12,
-                      fontWeight: 600,
-                      borderRight: `1px solid ${borderColor}`,
-                      background: u.isWeekend ? token.colorFillQuaternary : undefined,
-                    }}
-                  >
-                    {u.subLabel && (
-                      <span style={{ fontSize: 12, fontWeight: 500, opacity: 0.55, lineHeight: 1.3 }}>{u.subLabel}</span>
-                    )}
-                    <span style={{ lineHeight: 1.3 }}>{u.label}</span>
-                  </div>
-                ))}
-              </div>
-
-              {/* Highlights the date columns spanned by the hovered placeholder-row
-                  preview (TimelineProjectPlaceholderRow), in the same left/width
-                  coordinate space as the body's bars below. */}
-              {hoverPreviewRange && (
-                <div
-                  style={{
-                    position: 'absolute',
-                    top: 0,
-                    bottom: 0,
-                    left: hoverPreviewRange.start.diff(rangeStart, 'day') * pxPerDay,
-                    width: (hoverPreviewRange.end.diff(hoverPreviewRange.start, 'day') + 1) * pxPerDay,
-                    background: token.colorPrimary,
-                    opacity: 0.18,
-                    pointerEvents: 'none',
-                    zIndex: 2,
-                  }}
-                />
-              )}
+              <WorklenzLogoLoader />
             </div>
-          </div>
+          )}
 
+          {/* Empty state, same overlay technique as the loading spinner above — centered
+            over the whole grid body (both panels), not just the narrow project column.
+            Starts below headerHeight so the project/date column headers stay visible,
+            same as Schedule/Workload's empty state. */}
+          {!isLoading && projects.length === 0 && (
+            <div
+              style={{
+                position: 'absolute',
+                top: headerHeight,
+                left: 0,
+                right: 0,
+                bottom: 0,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                zIndex: 5,
+                background: bg,
+              }}
+            >
+              {emptyStateBlock}
+            </div>
+          )}
+
+          {/* LEFT: project column */}
           <div
-            ref={bodyScrollRef}
-            onScroll={() => {
-              if (headerScrollRef.current && bodyScrollRef.current) {
-                headerScrollRef.current.scrollLeft = bodyScrollRef.current.scrollLeft;
-              }
-              if (leftBodyScrollRef.current && bodyScrollRef.current) {
-                leftBodyScrollRef.current.scrollTop = bodyScrollRef.current.scrollTop;
-              }
+            style={{
+              width: LEFT_COL_WIDTH,
+              minWidth: LEFT_COL_WIDTH,
+              flexShrink: 0,
+              display: 'flex',
+              flexDirection: 'column',
+              borderRight: `1px solid ${borderColor}`,
+              background: cardBg,
             }}
-            onMouseDown={handleGridMouseDown}
-            style={{ flex: 1, minHeight: 0, overflow: 'auto', cursor: isPanning ? 'grabbing' : 'grab', userSelect: isPanning ? 'none' : undefined }}
           >
-            <div style={{ width: totalWidth, minWidth: totalWidth, minHeight: '100%', position: 'relative' }}>
-              {/* Weekend column shading (Days/Weeks zoom only, where the unit is a day) —
-                  same faint fill as the weekend header cells, so a weekend is visible at
-                  a glance while scanning the grid, not just in the header row. */}
-              {cfg.unit === 'day' &&
-                (() => {
-                  let x = 0;
-                  return units.map(u => {
-                    const left = x;
-                    x += u.width;
-                    if (!u.isWeekend) return null;
-                    return (
-                      <div
-                        key={`weekend-${u.key}`}
-                        style={{
-                          position: 'absolute',
-                          top: 0,
-                          bottom: 0,
-                          left,
-                          width: u.width,
-                          background: token.colorFillQuaternary,
-                          zIndex: 0,
-                          pointerEvents: 'none',
-                        }}
-                      />
-                    );
-                  });
-                })()}
-
-              {/* "Today" vertical indicator, spans the full height of the row content below */}
-              {!isLoading && todayLeft >= 0 && todayLeft <= totalWidth && timelineContentHeight > 0 && (
-                <div
-                  style={{
-                    position: 'absolute',
-                    top: 0,
-                    height: timelineContentHeight,
-                    left: todayLeft,
-                    borderLeft: `1px dashed ${token.colorPrimary}`,
-                    zIndex: 3,
-                    pointerEvents: 'none',
-                  }}
-                />
-              )}
-
-              {!isLoading &&
+            {topGroups.length > 0 && <div style={{ height: TOP_HEADER_HEIGHT, minHeight: TOP_HEADER_HEIGHT, borderBottom: `1px solid ${borderColor}` }} />}
+            <div
+              style={{
+                height: UNIT_HEADER_HEIGHT,
+                minHeight: UNIT_HEADER_HEIGHT,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '0 12px 0 16px',
+                fontSize: 12,
+                fontWeight: 600,
+                opacity: 0.45,
+                textTransform: 'uppercase',
+                borderBottom: `1px solid ${borderColor}`,
+              }}
+            >
+              {t('project', { defaultValue: 'Project' })}
+              {/* Master expand/collapse — expands every visible project at once, or
+                collapses everything if any are currently expanded. */}
+              <button
+                type="button"
+                onClick={toggleExpandAll}
+                title={
+                  allExpanded
+                    ? t('collapseAll', { defaultValue: 'Collapse all' })
+                    : t('expandAll', { defaultValue: 'Expand all' })
+                }
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  padding: 4,
+                  margin: 0,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: token.colorTextSecondary,
+                  textTransform: 'none',
+                }}
+              >
+                {allExpanded ? <DownOutlined style={{ fontSize: 10 }} /> : <RightOutlined style={{ fontSize: 10 }} />}
+              </button>
+            </div>
+            <div
+              ref={leftBodyScrollRef}
+              onScroll={() => {
+                if (bodyScrollRef.current && leftBodyScrollRef.current) {
+                  bodyScrollRef.current.scrollTop = leftBodyScrollRef.current.scrollTop;
+                }
+              }}
+              style={{ flex: 1, minHeight: 0, overflowY: 'auto', overflowX: 'hidden', scrollbarWidth: 'none' }}
+            >
+              {isLoading ? null : orderedProjects.length === 0 ? (
+                <div style={{ padding: 40, textAlign: 'center', opacity: 0.5 }}>
+                  {t('noDataAvailable', { defaultValue: 'No data available' })}
+                </div>
+              ) : (
                 renderRows.map(group => (
-                  // Same sticky-group structure as the left panel's project column —
-                  // deliberately mirrored row-for-row so the sticky project bar here
-                  // stays visually aligned with the sticky project name on the left
-                  // while scrolling, rather than the two panels drifting apart.
+                  // Group wrapper is the sticky containing block: TimelineProjectInfoRow
+                  // inside it sticks to top:0 of the scroll container while this group's
+                  // own task rows scroll by beneath it, and gets pushed out once this
+                  // wrapper's bottom (i.e. the last task row) reaches the top — at which
+                  // point the NEXT group's own sticky row takes over. z-index keeps the
+                  // stuck row above the task rows still scrolling underneath it.
                   <div key={group.project.id} style={{ position: 'relative' }}>
                     <div style={{ position: 'sticky', top: 0, zIndex: 2 }}>
-                      {group.project.start_date && group.project.end_date ? (
-                        <TimelineProjectBarRow
-                          project={group.project as DatedProjectTimelineItem}
-                          rangeStart={rangeStart}
-                          pxPerDay={pxPerDay}
-                          totalWidth={totalWidth}
-                          borderColor={borderColor}
-                          cardBg={cardBg}
-                          onDatesChange={handleProjectDatesChange}
-                          highlighted={group.project.id === focusProjectId}
-                        />
-                      ) : (
-                        <TimelineProjectPlaceholderRow
-                          project={group.project}
-                          rangeStart={rangeStart}
-                          pxPerDay={pxPerDay}
-                          totalWidth={totalWidth}
-                          borderColor={borderColor}
-                          cardBg={cardBg}
-                          onDatesChange={handlePlaceholderDatesCommit}
-                          onHoverRangeChange={setHoverPreviewRange}
-                        />
-                      )}
+                      <TimelineProjectInfoRow
+                        project={group.project}
+                        cardBg={cardBg}
+                        borderColor={borderColor}
+                        highlighted={group.project.id === focusProjectId}
+                        expanded={expandedProjectIds.has(group.project.id)}
+                        onToggleExpand={() => toggleExpandProject(group.project.id)}
+                      />
                     </div>
                     {group.taskRows.map(row =>
                       row.kind === 'tasksStatus' ? (
-                        <TimelineTaskStatusBarRow
-                          key={`${row.projectId}-status-bar`}
+                        <TimelineTaskStatusRow
+                          key={`${row.projectId}-status`}
                           borderColor={borderColor}
-                          totalWidth={totalWidth}
+                          status={row.status}
                         />
                       ) : (
-                        <TimelineTaskBarRow
+                        <TimelineTaskInfoRow
                           key={row.task.id}
                           task={row.task}
-                          rangeStart={rangeStart}
-                          pxPerDay={pxPerDay}
-                          totalWidth={totalWidth}
                           borderColor={borderColor}
-                          onDatesChange={handleTaskDatesChange}
+                          onClick={() => openTaskDrawer(row.task)}
                         />
                       )
                     )}
                   </div>
-                ))}
+                ))
+              )}
+            </div>
+          </div>
+
+          {/* RIGHT: date grid */}
+          <div ref={gridWrapperRef} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+            <div ref={headerScrollRef} style={{ overflowX: 'auto', overflowY: 'hidden', scrollbarWidth: 'none', background: cardBg, borderBottom: `1px solid ${borderColor}`, flexShrink: 0 }}>
+              <div style={{ position: 'relative', width: totalWidth }}>
+                {topGroups.length > 0 && (
+                  <div style={{ display: 'flex', width: totalWidth, height: TOP_HEADER_HEIGHT, minHeight: TOP_HEADER_HEIGHT, borderBottom: `1px solid ${borderColor}` }}>
+                    {topGroups.map(g => (
+                      <div
+                        key={g.key}
+                        style={{
+                          width: g.width,
+                          minWidth: g.width,
+                          flexShrink: 0,
+                          textAlign: 'center',
+                          fontSize: 12,
+                          fontWeight: 600,
+                          opacity: 0.55,
+                          borderRight: `1px solid ${borderColor}`,
+                        }}
+                      >
+                        {g.label}
+                      </div>
+                    ))}
+                  </div>
+                )}
+                <div style={{ display: 'flex', width: totalWidth, height: UNIT_HEADER_HEIGHT, minHeight: UNIT_HEADER_HEIGHT }}>
+                  {units.map(u => (
+                    <div
+                      key={u.key}
+                      style={{
+                        width: u.width,
+                        minWidth: u.width,
+                        flexShrink: 0,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontSize: 12,
+                        fontWeight: 600,
+                        borderRight: `1px solid ${borderColor}`,
+                        background: u.isWeekend ? token.colorFillQuaternary : undefined,
+                      }}
+                    >
+                      {u.subLabel && (
+                        <span style={{ fontSize: 12, fontWeight: 500, opacity: 0.55, lineHeight: 1.3 }}>{u.subLabel}</span>
+                      )}
+                      <span style={{ lineHeight: 1.3 }}>{u.label}</span>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Highlights the date columns spanned by the hovered placeholder-row
+                  preview (TimelineProjectPlaceholderRow), in the same left/width
+                  coordinate space as the body's bars below. */}
+                {hoverPreviewRange && (
+                  <div
+                    style={{
+                      position: 'absolute',
+                      top: 0,
+                      bottom: 0,
+                      left: hoverPreviewRange.start.diff(rangeStart, 'day') * pxPerDay,
+                      width: (hoverPreviewRange.end.diff(hoverPreviewRange.start, 'day') + 1) * pxPerDay,
+                      background: token.colorPrimary,
+                      opacity: 0.18,
+                      pointerEvents: 'none',
+                      zIndex: 2,
+                    }}
+                  />
+                )}
+              </div>
+            </div>
+
+            <div
+              ref={bodyScrollRef}
+              onScroll={() => {
+                if (headerScrollRef.current && bodyScrollRef.current) {
+                  headerScrollRef.current.scrollLeft = bodyScrollRef.current.scrollLeft;
+                }
+                if (leftBodyScrollRef.current && bodyScrollRef.current) {
+                  leftBodyScrollRef.current.scrollTop = bodyScrollRef.current.scrollTop;
+                }
+              }}
+              onMouseDown={handleGridMouseDown}
+              style={{ flex: 1, minHeight: 0, overflow: 'auto', cursor: isPanning ? 'grabbing' : 'grab', userSelect: isPanning ? 'none' : undefined }}
+            >
+              <div style={{ width: totalWidth, minWidth: totalWidth, minHeight: '100%', position: 'relative' }}>
+                {/* Weekend column shading (Days/Weeks zoom only, where the unit is a day) —
+                  same faint fill as the weekend header cells, so a weekend is visible at
+                  a glance while scanning the grid, not just in the header row. */}
+                {cfg.unit === 'day' &&
+                  (() => {
+                    let x = 0;
+                    return units.map(u => {
+                      const left = x;
+                      x += u.width;
+                      if (!u.isWeekend) return null;
+                      return (
+                        <div
+                          key={`weekend-${u.key}`}
+                          style={{
+                            position: 'absolute',
+                            top: 0,
+                            bottom: 0,
+                            left,
+                            width: u.width,
+                            background: token.colorFillQuaternary,
+                            zIndex: 0,
+                            pointerEvents: 'none',
+                          }}
+                        />
+                      );
+                    });
+                  })()}
+
+                {/* "Today" vertical indicator, spans the full height of the row content below */}
+                {!isLoading && todayLeft >= 0 && todayLeft <= totalWidth && timelineContentHeight > 0 && (
+                  <div
+                    style={{
+                      position: 'absolute',
+                      top: 0,
+                      height: timelineContentHeight,
+                      left: todayLeft,
+                      borderLeft: `1px dashed ${token.colorPrimary}`,
+                      zIndex: 3,
+                      pointerEvents: 'none',
+                    }}
+                  />
+                )}
+
+                {!isLoading &&
+                  renderRows.map(group => (
+                    // Same sticky-group structure as the left panel's project column —
+                    // deliberately mirrored row-for-row so the sticky project bar here
+                    // stays visually aligned with the sticky project name on the left
+                    // while scrolling, rather than the two panels drifting apart.
+                    <div key={group.project.id} style={{ position: 'relative' }}>
+                      <div style={{ position: 'sticky', top: 0, zIndex: 2 }}>
+                        {group.project.start_date && group.project.end_date ? (
+                          <TimelineProjectBarRow
+                            project={group.project as DatedProjectTimelineItem}
+                            rangeStart={rangeStart}
+                            pxPerDay={pxPerDay}
+                            totalWidth={totalWidth}
+                            borderColor={borderColor}
+                            cardBg={cardBg}
+                            onDatesChange={handleProjectDatesChange}
+                            highlighted={group.project.id === focusProjectId}
+                          />
+                        ) : (
+                          <TimelineProjectPlaceholderRow
+                            project={group.project}
+                            rangeStart={rangeStart}
+                            pxPerDay={pxPerDay}
+                            totalWidth={totalWidth}
+                            borderColor={borderColor}
+                            cardBg={cardBg}
+                            onDatesChange={handlePlaceholderDatesCommit}
+                            onHoverRangeChange={setHoverPreviewRange}
+                          />
+                        )}
+                      </div>
+                      {group.taskRows.map(row =>
+                        row.kind === 'tasksStatus' ? (
+                          <TimelineTaskStatusBarRow
+                            key={`${row.projectId}-status-bar`}
+                            borderColor={borderColor}
+                            totalWidth={totalWidth}
+                          />
+                        ) : (
+                          <TimelineTaskBarRow
+                            key={row.task.id}
+                            task={row.task}
+                            rangeStart={rangeStart}
+                            pxPerDay={pxPerDay}
+                            totalWidth={totalWidth}
+                            borderColor={borderColor}
+                            onDatesChange={handleTaskDatesChange}
+                          />
+                        )
+                      )}
+                    </div>
+                  ))}
+              </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
+    </ConfigProvider>
   );
 };
 

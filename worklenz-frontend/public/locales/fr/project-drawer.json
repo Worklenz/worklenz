@@ -308,5 +308,12 @@
   "loadSettingsFailedDescription": "Le projet a été créé, mais ses paramètres actuels n'ont pas pu être chargés. L'enregistrement est désactivé jusqu'à ce que l'opération réussisse, pour éviter d'écraser le projet avec des champs vides.",
   "retry": "Réessayer",
   "upgrade-plan": "Plan de mise à niveau",
-  "taskExportPollFailedMessage": "Impossible de vérifier le statut de l'exportation. Ouvrez Paramètres du projet → Exportation de tâches ou réessayez."
+  "taskExportPollFailedMessage": "Impossible de vérifier le statut de l'exportation. Ouvrez Paramètres du projet → Exportation de tâches ou réessayez.",
+  "clientChange": {
+    "title": "Changer le client de ce projet ?",
+    "reset": "Le portail client sera désactivé pour ce projet, et ses tâches, fichiers et jalons partagés deviendront internes uniquement. Le client actuel perdra immédiatement l'accès.",
+    "resetPortalOff": "Le portail client est désactivé pour ce projet, mais ses paramètres de partage sont toujours enregistrés. Les tâches, fichiers et jalons partagés deviendront internes uniquement, et les utilisateurs du client actuel seront retirés du projet.",
+    "next": "Pour partager le projet avec un nouveau client, réactivez le portail et choisissez ce qu'il peut voir. Revenir à l'ancien client ne rétablit pas ce qui était partagé.",
+    "confirm": "Changer de client"
+  }
 }

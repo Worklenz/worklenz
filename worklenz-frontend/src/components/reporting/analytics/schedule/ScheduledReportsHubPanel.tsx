@@ -18,6 +18,11 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { analyticsSchedulesApiService } from '@/api/reporting/analytics-schedules.api.service';
 import { useAuthService } from '@/hooks/useAuth';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import {
+  evt_report_schedule_delete,
+  evt_report_schedule_update,
+} from '@/shared/worklenz-analytics-events';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { openUpgradeModal } from '@/features/admin-center/admin-center.slice';
 import {
@@ -60,6 +65,7 @@ function openScheduledReport(
 
 export const ScheduledReportsHubPanel: React.FC = () => {
   const { t, i18n } = useTranslation('reporting-analytics');
+  const { trackMixpanelEvent } = useMixpanelTracking();
   const { token } = theme.useToken();
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
@@ -137,6 +143,11 @@ export const ScheduledReportsHubPanel: React.FC = () => {
       // Hub always edits an existing row by id (POST creates a new schedule).
       const res = await analyticsSchedulesApiService.updateSchedule(editing.id, payload);
       if (res.done) {
+        trackMixpanelEvent(evt_report_schedule_update, {
+          report: payload.report_kind,
+          format: [...payload.formats].map(f => f.toLowerCase()).sort().join(','),
+          frequency: payload.schedule_type,
+        });
         message.success(t('scheduleSaved', { defaultValue: 'Schedule saved' }));
         setEditing(null);
         await loadSchedules({ silent: true });
@@ -158,6 +169,13 @@ export const ScheduledReportsHubPanel: React.FC = () => {
       setSaving(true);
       const res = await analyticsSchedulesApiService.deleteSchedule(schedule.id);
       if (res.done) {
+        trackMixpanelEvent(evt_report_schedule_delete, {
+          report: schedule.report_kind,
+          format: Array.isArray(schedule.formats)
+            ? [...schedule.formats].map(f => f.toLowerCase()).sort().join(',')
+            : '',
+          frequency: schedule.schedule_type,
+        });
         message.success(t('scheduleRemoved', { defaultValue: 'Schedule removed' }));
         setEditing(null);
         await loadSchedules({ silent: true });

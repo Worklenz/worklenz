@@ -71,6 +71,7 @@
   "personalMessageLabel": "Mesazh Personal",
   "personalMessagePlaceholder": "Shtoni një mesazh personal në ftesën tuaj (opsionale)",
   "memberNamePlaceholder": "Shkruani emrin e anëtarit",
+  "memberNameLockedHint": "Vetëm ky person mund ta ndryshojë emrin e vet, nga cilësimet e profilit.",
   "departmentLabel": "Departamenti",
   "departmentPlaceholder": "Zgjidh departamentin",
   "practiceLabel": "Praktika",

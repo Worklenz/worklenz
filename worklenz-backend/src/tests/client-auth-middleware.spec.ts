@@ -290,11 +290,55 @@ describe("client-auth-middleware", () => {
           createQueryResult([{ login_status: "active", is_disabled: false }])
         );
         activeContact();
+        mockedDb.query.mockResolvedValueOnce(createQueryResult([{ signed_out_all_at: null }]));
 
         await authenticateClient(req, res, next);
 
         expect(next).toHaveBeenCalled();
         expect(req.clientUserId).toBe("login-1");
+      });
+
+      it("refuses a legacy token issued at or before signed_out_all_at, allows newer ones, and ignores it for session tokens", async () => {
+        const cutoff = new Date("2026-12-25T10:00:00.800Z");
+        const cutoffSec = Math.floor(cutoff.getTime() / 1000);
+
+        const runWith = async (payloadOverrides: Record<string, unknown>, queryRows: unknown[]) => {
+          jest.clearAllMocks();
+          mockedTokenService.verifyClientToken.mockReturnValue({
+            clientId: "client-123",
+            organizationId: "org-456",
+            clientUserId: "login-1",
+            email: "client@test.com",
+            permissions: [],
+            type: "client",
+            ...payloadOverrides,
+          });
+          mockedTokenService.hasOrganizationAccess.mockResolvedValue(true);
+          mockedTokenService.getClientPermissions.mockResolvedValue([]);
+          mockedDb.query
+            .mockResolvedValueOnce(createQueryResult([{ client_status: "active", portal_access_active: true }]))
+            .mockResolvedValueOnce(createQueryResult([{ login_status: "active", is_disabled: false }]));
+          activeContact();
+          mockedDb.query.mockResolvedValueOnce(createQueryResult(queryRows as any[]));
+          const req = createMockRequest({ headers: { "x-client-token": "valid-token" } });
+          const res = createMockResponse();
+          const next = jest.fn();
+          await authenticateClient(req, res, next);
+          return { res, next };
+        };
+
+        const refused = await runWith({ iat: cutoffSec }, [{ signed_out_all_at: cutoff }]);
+        expect(refused.res.statusCode).toBe(401);
+        expect(refused.res.body.body).toEqual({ code: "SESSION_ENDED" });
+        expect(refused.next).not.toHaveBeenCalled();
+
+        const allowed = await runWith({ iat: cutoffSec + 1 }, [{ signed_out_all_at: cutoff }]);
+        expect(allowed.next).toHaveBeenCalled();
+
+        const sessionToken = await runWith({ sessionId: "s-1", iat: cutoffSec - 100 }, [
+          { id: "s-1", auth_method: "otp", client_id: "client-123", team_id: "org-456", stale: false },
+        ]);
+        expect(sessionToken.next).toHaveBeenCalled();
       });
 
       it("returns 403 when the company user was removed, although the login is still active", async () => {

@@ -30,11 +30,13 @@ export const useColumnVisibility = (storageKey: string, defaultHidden: string[] 
     [storageKey]
   );
 
+  const isVisible = useCallback((key: string): boolean => !hidden.includes(key), [hidden]);
+
   const visibleColumns = useCallback(
     <T extends object>(columns: ColumnsType<T>): ColumnsType<T> =>
       columns.filter(column => !(column.key !== undefined && hidden.includes(String(column.key)))),
     [hidden]
   );
 
-  return { hidden, toggle, visibleColumns };
+  return { hidden, toggle, isVisible, visibleColumns };
 };

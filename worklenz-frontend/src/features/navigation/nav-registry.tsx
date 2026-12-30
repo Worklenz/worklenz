@@ -201,16 +201,17 @@ export const REPORTING_NAV_SURFACE: NavSurface = {
 };
 
 // ─── Client Portal (staff-side management view) ────────────────────────────
-// Client Portal v2 order (#2509): Clients, Projects, Approvals, Change Req., Discussions,
-// Quotes, Invoices, Audit Log, Portal Settings, Client Portal. Services, Requests, Ticketing and
-// Chats are retired in v2 (#2499). Sidebar labels resolve against 'client-portal-common' (see
-// client-portal-sidebar.tsx), so every key below lives in that file.
+// The sidebar is organised around the client: Clients and the Inbox first, then money and setup.
+// Projects, Approvals, Change requests, Discussions, Overview and Preview keep their routes and are
+// reached from the Clients, hub and Inbox pages. Sidebar labels resolve against
+// 'client-portal-common' (see client-portal-sidebar.tsx), so every key below lives in that file.
 //
 // Bump ORDER_VERSIONS['client-portal'] in navPreferences.slice.ts when this order changes.
 const EMPTY_PORTAL_COUNTS: PortalCounts = {
   awaiting_approvals: 0,
   review_change_requests: 0,
   unread_threads: 0,
+  inbox_waiting: 0,
 };
 
 // Reads one sidebar badge from the cached counts query. ClientPortalSidebar keeps that query fresh.
@@ -219,50 +220,21 @@ const portalCount = (read: (counts: PortalCounts) => number) => (state: RootStat
 
 export const CLIENT_PORTAL_NAV_SURFACE: NavSurface = {
   key: 'client-portal',
-  defaultItemKey: 'overview',
+  defaultItemKey: 'clients',
   groups: [
     {
       key: '',
       items: [
-        {
-          key: 'overview',
-          label: { i18nNs: 'client-portal-common', i18nKey: 'overview', defaultValue: 'Overview' },
-          icon: <DashboardOutlined />,
-        },
         {
           key: 'clients',
           label: { i18nNs: 'client-portal-common', i18nKey: 'clients', defaultValue: 'Clients' },
           icon: <GroupOutlined />,
         },
         {
-          key: 'projects',
-          label: { i18nNs: 'client-portal-common', i18nKey: 'projects', defaultValue: 'Projects' },
-          icon: <ProjectOutlined />,
-        },
-        {
-          key: 'approvals',
-          label: { i18nNs: 'client-portal-common', i18nKey: 'approvals', defaultValue: 'Approvals' },
-          icon: <AuditOutlined />,
-        },
-        {
-          key: 'change-requests',
-          label: {
-            i18nNs: 'client-portal-common',
-            i18nKey: 'changeRequests',
-            defaultValue: 'Change Req.',
-          },
-          icon: <SwapOutlined />,
-          badgeSelector: portalCount(counts => counts.review_change_requests),
-        },
-        {
-          key: 'discussions',
-          label: {
-            i18nNs: 'client-portal-common',
-            i18nKey: 'discussions',
-            defaultValue: 'Discussions',
-          },
-          icon: <MessageOutlined />,
-          badgeSelector: portalCount(counts => counts.unread_threads),
+          key: 'inbox',
+          label: { i18nNs: 'client-portal-common', i18nKey: 'inbox', defaultValue: 'Inbox' },
+          icon: <InboxOutlined />,
+          badgeSelector: portalCount(counts => counts.inbox_waiting),
         },
         {
           key: 'quotes',
@@ -275,27 +247,14 @@ export const CLIENT_PORTAL_NAV_SURFACE: NavSurface = {
           icon: <FileDoneOutlined />,
         },
         {
-          key: 'audit-log',
-          label: { i18nNs: 'client-portal-common', i18nKey: 'auditLog', defaultValue: 'Audit Log' },
-          icon: <HistoryOutlined />,
-        },
-        {
           key: 'settings',
-          label: {
-            i18nNs: 'client-portal-common',
-            i18nKey: 'settings',
-            defaultValue: 'Portal\nSettings',
-          },
+          label: { i18nNs: 'client-portal-common', i18nKey: 'portalSettingsNav', defaultValue: 'Client\nportal' },
           icon: <SettingOutlined />,
         },
         {
-          key: 'preview',
-          label: {
-            i18nNs: 'client-portal-common',
-            i18nKey: 'clientPortalPreview',
-            defaultValue: 'Client Portal',
-          },
-          icon: <EyeOutlined />,
+          key: 'audit-log',
+          label: { i18nNs: 'client-portal-common', i18nKey: 'auditLog', defaultValue: 'Audit Log' },
+          icon: <HistoryOutlined />,
         },
       ],
     },

@@ -71,6 +71,7 @@
   "personalMessageLabel": "个人留言",
   "personalMessagePlaceholder": "在您的邀请中添加个人消息（可选）",
   "memberNamePlaceholder": "输入成员姓名",
+  "memberNameLockedHint": "只有本人可以在个人资料设置中更改自己的姓名。",
   "departmentLabel": "部门",
   "departmentPlaceholder": "选择部门",
   "practiceLabel": "实践",

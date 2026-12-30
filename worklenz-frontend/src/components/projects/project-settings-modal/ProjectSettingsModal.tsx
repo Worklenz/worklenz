@@ -157,7 +157,7 @@ const GeneralProjectSettingsModal = ({ onClose }: { onClose: () => void }) => {
     modalVisible,
     projectId
   );
-  const { handleFormSubmit, isSaving } = useProjectSettingsSubmit({
+  const { handleFormSubmit, isSaving, confirmContextHolder } = useProjectSettingsSubmit({
     editMode,
     projectId,
     project,
@@ -657,6 +657,7 @@ const GeneralProjectSettingsModal = ({ onClose }: { onClose: () => void }) => {
             )}
 
             {/* Form sections stay mounted so every field is submitted by the Update button */}
+            {confirmContextHolder}
             <Form
               form={form}
               layout="vertical"

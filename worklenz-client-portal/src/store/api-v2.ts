@@ -18,6 +18,7 @@ import type {
   ClientProjectV2,
   ClientProjectsPageV2,
   ClientProjectsQuery,
+  ClientSessionsResponse,
   ClientTaskV2,
   ClientThreadMessageReactionV2,
   ClientThreadV2,
@@ -33,7 +34,7 @@ import type {
 // `error.data.body.code` the portal error code (NOT_FOUND, ROLE_FORBIDDEN, ...).
 const unwrap = <T,>(response: ApiResponse<T>): T => response.body;
 
-const V2_TAGS = ['V2Me', 'V2Dashboard', 'V2Projects', 'V2ProjectMembers', 'V2Milestones', 'V2Tasks', 'V2Files', 'V2Approvals', 'V2ChangeRequests', 'V2Threads', 'V2Notifications', 'V2OrgUsers', 'V2Prefs', 'V2DashboardLayout'] as const;
+const V2_TAGS = ['V2Me', 'V2Dashboard', 'V2Projects', 'V2ProjectMembers', 'V2Milestones', 'V2Tasks', 'V2Files', 'V2Approvals', 'V2ChangeRequests', 'V2Threads', 'V2Notifications', 'V2OrgUsers', 'V2Prefs', 'V2DashboardLayout', 'Sessions'] as const;
 
 export interface DecideApprovalInput {
   id: string;
@@ -55,7 +56,7 @@ export interface SubmitChangeRequestInput {
 export interface PostCommentInput {
   thread_id?: string;
   project_id?: string;
-  context?: { type: 'project' | 'task' | 'file' | 'approval' | 'change_request'; ref_id?: string | null };
+  context?: { type: 'client' | 'project' | 'task' | 'file' | 'approval' | 'change_request'; ref_id?: string | null };
   text: string;
   /** `client_only` hides the message from the team. Only on an existing discussion. */
   visibility?: 'client' | 'client_only';
@@ -282,6 +283,11 @@ export const clientPortalV2Api = clientPortalApi
         transformResponse: unwrap<MentionOptionV2[]>,
         providesTags: ['V2ProjectMembers'],
       }),
+      getGeneralMentionOptions: builder.query<MentionOptionV2[], void>({
+        query: () => '/v2/threads/mention-options',
+        transformResponse: unwrap<MentionOptionV2[]>,
+        providesTags: ['V2OrgUsers'],
+      }),
 
       getNotificationsV2: builder.query<ClientNotificationsResponse, void>({
         query: () => '/v2/notifications',
@@ -360,6 +366,22 @@ export const clientPortalV2Api = clientPortalApi
         transformResponse: unwrap<null>,
         invalidatesTags: ['V2OrgUsers'],
       }),
+
+      getSessions: builder.query<ClientSessionsResponse, void>({
+        query: () => '/sessions',
+        transformResponse: unwrap<ClientSessionsResponse>,
+        providesTags: ['Sessions'],
+      }),
+      deleteSession: builder.mutation<null, string>({
+        query: id => ({ url: `/sessions/${id}`, method: 'DELETE' }),
+        transformResponse: unwrap<null>,
+        invalidatesTags: ['Sessions'],
+      }),
+      deleteAllSessions: builder.mutation<null, void>({
+        query: () => ({ url: '/sessions', method: 'DELETE' }),
+        transformResponse: unwrap<null>,
+        invalidatesTags: ['Sessions'],
+      }),
     }),
   });
 
@@ -391,6 +413,7 @@ export const {
   useCancelChangeRequestMutation,
   useGetThreadsQuery,
   useGetMentionOptionsQuery,
+  useGetGeneralMentionOptionsQuery,
   useMarkThreadReadMutation,
   usePostCommentMutation,
   useEditMessageMutation,
@@ -411,4 +434,7 @@ export const {
   useSetOrgUserProjectsMutation,
   useResendInviteMutation,
   useRemoveOrgUserMutation,
+  useGetSessionsQuery,
+  useDeleteSessionMutation,
+  useDeleteAllSessionsMutation,
 } = clientPortalV2Api;

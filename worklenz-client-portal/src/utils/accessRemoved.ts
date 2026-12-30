@@ -1,3 +1,5 @@
+import { isSessionEndedBody } from './sessionEnded';
+
 /** Fired when the server says this client user may no longer use the portal. */
 export const ACCESS_REMOVED_EVENT = 'client-deactivated';
 
@@ -52,6 +54,7 @@ export const getAccessRemovedReason = (data: unknown): AccessRemovedReason | nul
  * A 404 is deliberately NOT here: a hidden or removed item is a per-page "unavailable" state.
  */
 export const isAccessRemovedResponse = (status: number | string | undefined, data: unknown): boolean => {
+  if (isSessionEndedBody(data)) return false;
   if (status === 401) return true;
   if (status !== 403) return false;
   const shape = (data ?? {}) as ErrorBodyShape;
@@ -75,6 +78,7 @@ export const accessRemovedPath = (reason: AccessRemovedReason | null): string =>
 export const signalAccessRemoved = (reason: AccessRemovedReason | null = null): void => {
   localStorage.removeItem('clientToken');
   localStorage.removeItem('clientTokenExpiry');
+  localStorage.removeItem('clientTokenLastRefreshAt');
   window.dispatchEvent(
     new CustomEvent<AccessRemovedEventDetail>(ACCESS_REMOVED_EVENT, { detail: { reason } })
   );

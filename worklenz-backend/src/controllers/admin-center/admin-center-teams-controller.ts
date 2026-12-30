@@ -294,8 +294,13 @@ export default class AdminCenterTeamsController extends WorklenzControllerBase {
             if (member.name?.trim()) {
               const trimmedName = member.name.trim();
  
+              if (user_id && user_id !== req.user?.id) {
+                // users.name is shared across workspaces: only the account holder may change it.
+                return;
+              }
+
               if (user_id) {
-                // Active member — users.name is the COALESCE first branch
+                // Own account — users.name is the COALESCE first branch
                 await db.query(
                   `UPDATE users SET name = $1 WHERE id = $2;`,
                   [trimmedName, user_id]

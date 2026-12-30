@@ -46,6 +46,7 @@ import {
   getQuoteDownloadUrl,
   isQuoteExpired,
 } from './quotes-list-helpers';
+import { formatMoneyTotals } from '../invoices/invoices-list-helpers';
 // Quotes share the invoices module's type scale and table/modal styling.
 import '../invoices/invoices.css';
 import { PortalLoadingOverlay } from '@/components/client-portal/v2';
@@ -81,6 +82,7 @@ export const QuotesTable = () => {
   // The card hugs its content but never grows past the room left on screen, so a full page of
   // rows scrolls inside the table instead of the whole page (same approach as the Invoices table).
   const containerRef = useRef<HTMLDivElement>(null);
+  const statsRef = useRef<HTMLDivElement>(null);
   const filtersRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const paginationRef = useRef<HTMLDivElement>(null);
@@ -93,7 +95,8 @@ export const QuotesTable = () => {
     const theadHeight = card.querySelector('.ant-table-thead')?.getBoundingClientRect().height ?? 0;
     const paginationHeight = paginationRef.current?.getBoundingClientRect().height ?? 0;
     const maxAvailable = container.getBoundingClientRect().bottom - card.getBoundingClientRect().top;
-    setTableScrollY(Math.max(160, Math.round(maxAvailable - theadHeight - paginationHeight)));
+    const next = Math.max(160, Math.round(maxAvailable - theadHeight - paginationHeight));
+    setTableScrollY(prev => (prev === next ? prev : next));
   }, []);
 
   useLayoutEffect(() => {
@@ -101,6 +104,7 @@ export const QuotesTable = () => {
     measureTableHeight();
     const observer = new ResizeObserver(measureTableHeight);
     observer.observe(containerRef.current);
+    if (statsRef.current) observer.observe(statsRef.current);
     if (filtersRef.current) observer.observe(filtersRef.current);
     if (paginationRef.current) observer.observe(paginationRef.current);
     return () => observer.disconnect();
@@ -134,18 +138,20 @@ export const QuotesTable = () => {
   const showsTable = quotes.length > 0 || isFetching;
 
   // Stat cards use the organization-wide totals so they still reconcile when the list is paged
-  // or filtered; without them, fall back to the rows on screen.
-  const totals: ClientPortalQuoteTotals = useMemo(() => {
-    if (quotesResponse?.totals) return quotesResponse.totals;
-    const sumWhere = (predicate: (quote: ClientPortalQuote) => boolean) =>
-      quotes.filter(predicate).reduce((sum, quote) => sum + quote.amount, 0);
-    return {
-      totalQuoted: sumWhere(() => true),
-      totalAccepted: sumWhere(quote => quote.status === 'accepted'),
-      totalPending: sumWhere(quote => PENDING_QUOTE_STATUSES.includes(quote.status)),
-    };
-  }, [quotesResponse, quotes]);
-  const statCurrency = quotes[0]?.currency;
+  // or filtered; without them, fall back to the rows on screen. One entry per currency.
+  const totals: ClientPortalQuoteTotals[] = useMemo(
+    () =>
+      quotesResponse?.totalsByCurrency ??
+      quotes.map(quote => ({
+        currency: quote.currency,
+        totalQuoted: quote.amount,
+        totalAccepted: quote.status === 'accepted' ? quote.amount : 0,
+        totalPending: PENDING_QUOTE_STATUSES.includes(quote.status) ? quote.amount : 0,
+      })),
+    [quotesResponse, quotes]
+  );
+  const totalLines = (key: 'totalQuoted' | 'totalAccepted' | 'totalPending') =>
+    formatMoneyTotals(totals.map(row => ({ currency: row.currency, amount: row[key] })));
 
   // The header row only exists once the table (rather than the empty state) renders.
   useLayoutEffect(() => {
@@ -492,19 +498,19 @@ export const QuotesTable = () => {
     {
       key: 'quoted',
       label: t('totalQuoted', { defaultValue: 'Total quoted' }),
-      value: totals.totalQuoted,
+      lines: totalLines('totalQuoted'),
       color: undefined,
     },
     {
       key: 'accepted',
       label: t('totalAccepted', { defaultValue: 'Accepted' }),
-      value: totals.totalAccepted,
+      lines: totalLines('totalAccepted'),
       color: token.colorSuccess,
     },
     {
       key: 'pending',
       label: t('totalPending', { defaultValue: 'Pending' }),
-      value: totals.totalPending,
+      lines: totalLines('totalPending'),
       color: token.colorWarning,
     },
   ];
@@ -516,6 +522,7 @@ export const QuotesTable = () => {
       style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}
     >
       <div
+        ref={statsRef}
         style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
@@ -530,7 +537,9 @@ export const QuotesTable = () => {
               {card.label}
             </div>
             <div className="invoices-stat-value" style={{ color: card.color }}>
-              {formatMoney(card.value, statCurrency)}
+              {card.lines.map(line => (
+                <div key={line}>{line}</div>
+              ))}
             </div>
           </Card>
         ))}

@@ -37,6 +37,7 @@ import {
 import { PortalLoader } from '@/components/client-portal/v2';
 import { decodeHtmlEntities } from '@/utils/html-entities';
 import { RichTextField } from '../../shared/rich-text/RichTextField';
+import { richTextToPlain } from '../../shared/rich-text/richText';
 import { RichTextView } from '../../shared/rich-text/RichTextView';
 
 interface OverviewTabProps {
@@ -89,6 +90,12 @@ export const OverviewTab = ({ project }: OverviewTabProps) => {
   const [draft, setDraft] = useState<OverviewForm | null>(null);
   const [notesDraft, setNotesDraft] = useState<string | null>(null);
   const [post, setPost] = useState('');
+  // Whose project it was when each text was started. The server refuses the save if the client changed since.
+  const [draftClient, setDraftClient] = useState<string | null>();
+  const [notesClient, setNotesClient] = useState<string | null>();
+  // The notes the edit started from: the server also refuses to overwrite notes that changed since.
+  const [notesBase, setNotesBase] = useState<string>();
+  const [postClient, setPostClient] = useState<string | null>();
 
   const overview = overviewQuery.data?.body;
   const saved = useMemo(() => (overview ? toForm(overview) : null), [overview]);
@@ -113,7 +120,10 @@ export const OverviewTab = ({ project }: OverviewTabProps) => {
     );
   }
 
-  const update = (patch: Partial<OverviewForm>) => setDraft({ ...form, ...patch });
+  const update = (patch: Partial<OverviewForm>) => {
+    if (draft === null) setDraftClient(overview.client_id);
+    setDraft({ ...form, ...patch });
+  };
 
   const save = async () => {
     try {
@@ -130,6 +140,7 @@ export const OverviewTab = ({ project }: OverviewTabProps) => {
           primary_contact_id: form.primary_contact_id,
           client_summary: form.client_summary,
           allow_client_uploads: form.allow_client_uploads,
+          expected_client_id: draftClient,
         },
       }).unwrap();
       setDraft(null);
@@ -147,7 +158,10 @@ export const OverviewTab = ({ project }: OverviewTabProps) => {
 
   const saveNotes = async () => {
     try {
-      await saveOverview({ projectId: project.id, body: { internal_notes: notes } }).unwrap();
+      await saveOverview({
+        projectId: project.id,
+        body: { internal_notes: notes, expected_client_id: notesClient, expected_internal_notes: notesBase },
+      }).unwrap();
       setNotesDraft(null);
       message.success(t('overview.notesSaved', { defaultValue: 'Internal notes saved.' }));
     } catch (error) {
@@ -161,7 +175,7 @@ export const OverviewTab = ({ project }: OverviewTabProps) => {
     const body = post.trim();
     if (!body) return;
     try {
-      await publishUpdate({ projectId: project.id, body }).unwrap();
+      await publishUpdate({ projectId: project.id, body, expected_client_id: postClient }).unwrap();
       setPost('');
       message.success(
         t('overview.published', { defaultValue: 'Update published. Client users are notified in the portal and by email.' })
@@ -364,7 +378,10 @@ export const OverviewTab = ({ project }: OverviewTabProps) => {
           <Card size="small" title={t('overview.publishTitle', { defaultValue: 'Publish an update' })}>
             <RichTextField
               value={post}
-              onChange={html => setPost(html)}
+              onChange={html => {
+                if (!post) setPostClient(overview.client_id);
+                setPost(html);
+              }}
               placeholder={t('overview.publishPlaceholder', { defaultValue: 'What should the client know this week?' })}
               ariaLabel={t('overview.publishTitle', { defaultValue: 'Publish an update' })}
               maxLength={2000}
@@ -416,10 +433,17 @@ export const OverviewTab = ({ project }: OverviewTabProps) => {
           >
             <RichTextField
               value={notes}
-              onChange={html => setNotesDraft(html)}
+              onChange={html => {
+                if (notesDraft === null) {
+                  setNotesClient(overview.client_id);
+                  setNotesBase(overview.internal_notes);
+                }
+                setNotesDraft(html);
+              }}
               placeholder={t('overview.notesPlaceholder', { defaultValue: 'Margin, risks, staffing…' })}
               ariaLabel={t('overview.notesTitle', { defaultValue: 'Internal notes' })}
-              maxLength={4000}
+              // Notes can already be longer after a client change; the server keeps them editable.
+              maxLength={Math.max(4000, richTextToPlain(overview.internal_notes).length)}
               tone="internal"
             />
             <Button size="small" style={{ marginTop: 10 }} disabled={!notesDirty} loading={isSaving && notesDirty} onClick={() => void saveNotes()}>

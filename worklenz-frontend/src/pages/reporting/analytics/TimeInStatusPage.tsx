@@ -4,6 +4,8 @@ import { areAnalyticsProjectResponsesComplete, useAnalyticsProjectOptionsLoader 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Flex, Space, Switch, Typography, message } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import { evt_analytics_report_export } from '@/shared/worklenz-analytics-events';
 import dayjs from 'dayjs';
 import {
   downloadAnalyticsBrandedPdf,
@@ -80,6 +82,7 @@ const TimeInStatusPage: React.FC<TimeInStatusPageProps> = ({
   customTemplateName,
 }) => {
   const { t } = useTranslation('reporting-analytics');
+  const { trackMixpanelEvent } = useMixpanelTracking();
   const dispatch = useAppDispatch();
   const baseTitle = t('timeInStatus', { defaultValue: 'Time in Status' });
 
@@ -386,6 +389,7 @@ const TimeInStatusPage: React.FC<TimeInStatusPageProps> = ({
           blob,
           `time-in-status-${reportView === 'per_issue' ? 'issues' : 'aggregate'}-${stamp}.csv`
         );
+        trackMixpanelEvent(evt_analytics_report_export, { report: 'time-in-status', format });
         return;
       }
       if (format === 'png') {
@@ -398,6 +402,7 @@ const TimeInStatusPage: React.FC<TimeInStatusPageProps> = ({
         }
         const res = await fetch(png);
         downloadBlob(await res.blob(), `time-in-status-${stamp}.png`);
+        trackMixpanelEvent(evt_analytics_report_export, { report: 'time-in-status', format });
         return;
       }
       if (format === 'svg') {
@@ -409,6 +414,7 @@ const TimeInStatusPage: React.FC<TimeInStatusPageProps> = ({
           return;
         }
         downloadText(svg, `time-in-status-${stamp}.svg`, 'image/svg+xml');
+        trackMixpanelEvent(evt_analytics_report_export, { report: 'time-in-status', format });
         return;
       }
       if (format === 'pdf') {
@@ -464,6 +470,7 @@ const TimeInStatusPage: React.FC<TimeInStatusPageProps> = ({
             },
           ],
         });
+        trackMixpanelEvent(evt_analytics_report_export, { report: 'time-in-status', format });
       }
     } catch {
       message.error(t('exportFailed', { defaultValue: 'Export failed' }));

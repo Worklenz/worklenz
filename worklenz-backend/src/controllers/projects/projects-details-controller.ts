@@ -10,6 +10,7 @@ import { getProjectAccessForRequest } from "../../shared/project-access";
 import { getProjectRolePermissionFlags } from "../../shared/project-role-permissions";
 import { stripProjectFinanceFields } from "../../shared/strip-finance-fields";
 import { mapMemberSortField, toSqlSortOrder } from "./projects-sql-filters";
+import { PROJECT_HAS_SAVED_SHARING_SQL } from "../../services/client-portal-v2/project-core";
 
 /** A single project's details, overview and member lists. */
 export default class ProjectsDetailsController extends WorklenzControllerBase {
@@ -54,6 +55,9 @@ export default class ProjectsDetailsController extends WorklenzControllerBase {
              sps.icon AS status_icon,
              projects.client_id,
              (SELECT name FROM clients WHERE id = projects.client_id) AS client_name,
+             (SELECT company_name FROM clients WHERE id = projects.client_id) AS client_company_name,
+             COALESCE((SELECT portal_enabled FROM project_client_settings WHERE project_id = projects.id), FALSE) AS client_portal_enabled,
+             ${PROJECT_HAS_SAVED_SHARING_SQL('projects.id')} AS client_portal_has_sharing,
              projects.use_manual_progress,
              projects.use_weighted_progress,
              projects.use_time_progress,

@@ -1,3 +1,5 @@
+import { ClientSubjectRequest } from "../../middlewares/client-subject-middleware";
+import { notifyStaff } from "../../services/client-portal-v2/notify.service";
 import ClientPortalControllerBase from "./client-portal-base";
 import { cleanRichNotes } from "../../services/client-portal-v2/rich-text";
 import { AuthenticatedClientRequest } from "../../middlewares/client-auth-middleware";
@@ -14,6 +16,7 @@ import {
   generateUniqueFilename,
 } from "../../shared/storage";
 import {
+  CLIENT_VISIBLE_INVOICE_SQL,
   DISCOUNT_TYPES,
   NormalizedLineItem,
   OVERDUE_SQL,
@@ -49,6 +52,10 @@ import {
 } from "../../services/client-portal-v2/change-request-billing";
 import { PortalError } from "../../services/client-portal-v2/errors";
 import { buildInvoicePdf } from "../../shared/pdf";
+import { PORTAL_LINK_SECONDS, isPrivatePortalKey, openablePortalUrl } from "../../shared/private-portal-files";
+
+/** Anything a browser would open as a link, rather than a typed payment reference. */
+const LINK_PATTERN = /:\/\/|^\/\/|^\/storage(-dl)?\/|^(javascript|data|vbscript|blob|file):/i;
 
 export default class ClientPortalInvoicesController extends ClientPortalControllerBase {
 
@@ -169,7 +176,7 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
         FROM client_portal_invoices i
         LEFT JOIN client_portal_requests r ON i.request_id = r.id
         LEFT JOIN client_portal_services s ON r.service_id = s.id
-        WHERE i.client_id = $1 AND i.organization_team_id = $2
+        WHERE i.client_id = $1 AND i.organization_team_id = $2 AND ${CLIENT_VISIBLE_INVOICE_SQL}
       `;
 
       const queryParams = [clientId, organizationId];
@@ -195,7 +202,7 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
         FROM client_portal_invoices i
         LEFT JOIN client_portal_requests r ON i.request_id = r.id
         LEFT JOIN client_portal_services s ON r.service_id = s.id
-        WHERE i.client_id = $1 AND i.organization_team_id = $2
+        WHERE i.client_id = $1 AND i.organization_team_id = $2 AND ${CLIENT_VISIBLE_INVOICE_SQL}
         ${status ? `AND i.status = $${status ? 3 : 3}` : ""}
         ${
           search
@@ -405,10 +412,13 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
       const [totalsResult, listResult] = await Promise.all([
         db.query(
           `SELECT
+             COALESCE(NULLIF(i.currency, ''), 'USD') AS currency,
              COUNT(*)::int AS total,
              COALESCE(SUM(i.amount), 0) AS total_invoiced,
              COALESCE(SUM(i.paid_amount), 0) AS total_paid
-           ${fromClause}`,
+           ${fromClause}
+           GROUP BY 1
+           ORDER BY 3 DESC, 1`,
           params
         ),
         db.query(
@@ -438,9 +448,20 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
         ),
       ]);
 
-      const totalsRow = totalsResult.rows[0] || {};
-      const totalInvoiced = roundMoney(parseFloat(totalsRow.total_invoiced || "0"));
-      const totalPaid = roundMoney(parseFloat(totalsRow.total_paid || "0"));
+      // One entry per currency: amounts in different currencies are never added together.
+      const totalsByCurrency = totalsResult.rows.map((row: any) => {
+        const invoiced = roundMoney(parseFloat(row.total_invoiced || "0"));
+        const paid = roundMoney(parseFloat(row.total_paid || "0"));
+        return {
+          currency: row.currency,
+          totalInvoiced: invoiced,
+          totalPaid: paid,
+          totalOutstanding: roundMoney(invoiced - paid),
+        };
+      });
+      const total = totalsResult.rows.reduce((sum: number, row: any) => sum + (row.total || 0), 0);
+      const totalInvoiced = roundMoney(totalsByCurrency.reduce((sum, row) => sum + row.totalInvoiced, 0));
+      const totalPaid = roundMoney(totalsByCurrency.reduce((sum, row) => sum + row.totalPaid, 0));
 
       const changeRequestNumbers = await getChangeRequestNumbers(
         db,
@@ -476,9 +497,11 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
           true,
           {
             invoices,
-            total: totalsRow.total || 0,
+            total,
             page,
             limit,
+            totalsByCurrency,
+            // Kept for already-open browser tabs; mixes currencies. Use totalsByCurrency.
             totals: {
               totalInvoiced,
               totalPaid,
@@ -807,7 +830,7 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
         LEFT JOIN client_portal_services s ON r.service_id = s.id
         LEFT JOIN clients c ON i.client_id = c.id
         LEFT JOIN users u ON i.created_by_user_id = u.id
-        WHERE i.id = $1 AND i.client_id = $2 AND i.organization_team_id = $3
+        WHERE i.id = $1 AND i.client_id = $2 AND i.organization_team_id = $3 AND ${CLIENT_VISIBLE_INVOICE_SQL}
       `;
 
       const result = await db.query(query, [id, clientId, organizationId]);
@@ -834,7 +857,11 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
         paidAt: invoice.paid_at,
         createdAt: invoice.created_at,
         updatedAt: invoice.updated_at,
-        paymentProofUrl: invoice.payment_proof_url || null,
+        paymentProofUrl: await openablePortalUrl(invoice.payment_proof_url, {
+          teamId: req.organizationId as string,
+          owners: [req.clientId, invoice.id],
+          expiresInSeconds: PORTAL_LINK_SECONDS.client,
+        }),
         taxRate: parseFloat(invoice.tax_rate || "0"),
         taxAmount: parseFloat(invoice.tax_amount || "0"),
         discountType: invoice.discount_type,
@@ -917,6 +944,7 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
           i.updated_at,
           i.notes,
           i.payment_proof_url,
+          i.client_payment_note,
           i.tax_rate,
           i.tax_amount,
           i.discount_type,
@@ -1001,7 +1029,14 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
         createdAt: invoice.created_at,
         updatedAt: invoice.updated_at,
         notes: invoice.notes,
-        paymentProofUrl: invoice.payment_proof_url || null,
+        paymentProofUrl: await openablePortalUrl(invoice.payment_proof_url, {
+          teamId: organizationId,
+          owners: [invoice.client_id, invoice.id],
+          expiresInSeconds: PORTAL_LINK_SECONDS.staff,
+        }),
+        // True without a link above when none could be made, so staff are not told that no proof was sent.
+        hasPaymentProof: Boolean(invoice.payment_proof_url),
+        clientPaymentNote: invoice.client_payment_note || null,
         taxRate: parseFloat(invoice.tax_rate || "0"),
         taxAmount: parseFloat(invoice.tax_amount || "0"),
         discountType: invoice.discount_type,
@@ -1076,6 +1111,82 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
     }
   }
 
+  /**
+   * Saves what a client sent about a payment, all or nothing. An uploaded file sent as proof is marked as one
+   * for good: it stays hidden from people without billing access and cannot be deleted, also after a newer
+   * proof replaces it. The proof being replaced is marked too, since older ones were saved without the mark.
+   */
+  private static async savePaymentDetails(input: {
+    invoiceId: string;
+    clientId: string;
+    teamId: string;
+    proof: string | null;
+    note: string | null;
+  }) {
+    const { invoiceId, clientId, teamId, proof, note } = input;
+    const client = await db.connect();
+    try {
+      await client.query("BEGIN");
+      const current = await client.query(
+        `SELECT i.payment_proof_url
+           FROM client_portal_invoices i
+          WHERE i.id = $1 AND i.client_id = $2 AND i.organization_team_id = $3
+            AND i.payment_status <> 'paid' AND i.status <> 'cancelled' AND ${CLIENT_VISIBLE_INVOICE_SQL}
+          FOR UPDATE`,
+        [invoiceId, clientId, teamId]
+      );
+      if (current.rows.length === 0) {
+        throw new PortalError(409, "The invoice has changed. Please reload and try again.", "INVOICE_CHANGED");
+      }
+
+      if (proof) {
+        const files = await client.query(
+          `UPDATE client_portal_attachments a
+              SET purpose = 'payment_proof', updated_at = NOW()
+            WHERE a.file_url = ANY($1::text[]) AND a.client_id = $2 AND a.organization_team_id = $3
+        RETURNING a.file_url, a.storage_key, a.deleted_at, a.request_id`,
+          [[proof, current.rows[0].payment_proof_url].filter(Boolean), clientId, teamId]
+        );
+        const sentFile = files.rows.find(file => file.file_url === proof);
+        if (sentFile?.deleted_at) {
+          throw new PortalError(409, "The attached file was deleted. Please attach it again.", "PROOF_DELETED");
+        }
+        // Marking hides the file from people without billing access, so a file others already share in a
+        // request can't be turned into a proof.
+        if (sentFile?.request_id && proof !== current.rows[0].payment_proof_url) {
+          throw new PortalError(400, "This file belongs to a request. Please upload the payment proof.", "PROOF_IN_USE");
+        }
+        // A file uploaded for another purpose, such as an avatar, can sit in a folder anyone may read.
+        if (sentFile && !isPrivatePortalKey(sentFile.storage_key) && proof !== current.rows[0].payment_proof_url) {
+          throw new PortalError(400, "Please upload this file as a payment proof.", "PROOF_NOT_PRIVATE");
+        }
+        // Staff are told to open what was sent, so a link has to be a file this client uploaded here. A typed
+        // reference, such as a bank transaction number, is fine.
+        if (!sentFile && LINK_PATTERN.test(proof) && proof !== current.rows[0].payment_proof_url) {
+          throw new PortalError(400, "Please upload the payment proof instead of sending a link.", "PROOF_NOT_UPLOADED");
+        }
+      }
+
+      const result = await client.query(
+        `UPDATE client_portal_invoices i
+            SET updated_at = NOW(),
+                payment_proof_url = COALESCE($2, i.payment_proof_url),
+                client_payment_note = COALESCE($3, i.client_payment_note)
+          WHERE i.id = $1
+      RETURNING id, invoice_no, amount, currency, status, payment_status, paid_amount, paid_at, updated_at,
+                payment_proof_url, client_payment_note, notes`,
+        [invoiceId, proof, note]
+      );
+      await client.query("COMMIT");
+      return result.rows[0];
+    } catch (error) {
+      await client.query("ROLLBACK").catch(() => undefined);
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
   static async payInvoice(
     req: AuthenticatedClientRequest,
     res: IWorkLenzResponse
@@ -1088,7 +1199,9 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
 
       // Verify invoice exists and belongs to client
       const invoiceCheck = await db.query(
-        "SELECT id, status, payment_status, amount FROM client_portal_invoices WHERE id = $1 AND client_id = $2 AND organization_team_id = $3",
+        `SELECT i.id, i.status, i.payment_status, i.amount
+           FROM client_portal_invoices i
+          WHERE i.id = $1 AND i.client_id = $2 AND i.organization_team_id = $3 AND ${CLIENT_VISIBLE_INVOICE_SQL}`,
         [id, clientId, organizationId]
       );
 
@@ -1107,27 +1220,49 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
           .json(new ServerResponse(false, null, "Invoice is already paid"));
       }
 
+      if (invoice.status === "cancelled") {
+        return res
+          .status(400)
+          .json(new ServerResponse(false, null, "This invoice was cancelled"));
+      }
+
       // A client cannot declare an invoice paid: the reference they type is unverified. It is stored as
       // payment details for the team, who confirm the payment with their own "mark paid" action. The
-      // payment status and the document status are left alone.
-      const updateQuery = `
-        UPDATE client_portal_invoices
-        SET updated_at = NOW(), payment_proof_url = $2, notes = COALESCE($3, notes)
-        WHERE id = $1 AND client_id = $4 AND organization_team_id = $5 AND payment_status <> 'paid'
-        RETURNING id, invoice_no, amount, currency, status, payment_status, paid_amount, paid_at, updated_at, payment_proof_url, notes
-      `;
-
-      const result = await db.query(updateQuery, [
-        id,
-        typeof transactionId === "string" ? transactionId.trim().slice(0, 255) || null : null,
-        typeof notes === "string" ? notes.trim().slice(0, 2000) || null : null,
-        clientId,
-        organizationId,
-      ]);
-      if (result.rows.length === 0) {
-        return res.status(404).json(new ServerResponse(false, null, "Invoice not found"));
+      // payment status, the document status and the invoice's own notes are left alone. Sending again
+      // without a proof or a note keeps the earlier one.
+      const proof = typeof transactionId === "string" ? transactionId.trim().slice(0, 2000) || null : null;
+      const note = typeof notes === "string" ? notes.trim().slice(0, 2000) || null : null;
+      if (!proof && !note) {
+        throw new PortalError(400, "Add a payment proof or a note.", "PAYMENT_DETAILS_REQUIRED");
       }
-      const updatedInvoice = result.rows[0];
+      const updatedInvoice = await ClientPortalInvoicesController.savePaymentDetails({
+        invoiceId: id,
+        clientId: clientId as string,
+        teamId: organizationId as string,
+        proof,
+        note,
+      });
+
+      // The client is told the team will confirm the payment, so the team has to hear about it. Never
+      // throws, and is not waited for: the details are already saved. Repeats alert too, since an earlier alert
+      // may not have arrived; the route's hourly limit bounds them.
+      const sender = (req as ClientSubjectRequest).clientSubject;
+      // Says what this person sent: the invoice keeps only the latest proof and note, which can come from
+      // two people.
+      const sent = [
+        proof ? "a payment proof" : null,
+        note ? `the note "${note.length > 200 ? `${note.slice(0, 197)}...` : note}"` : null,
+      ].filter(Boolean);
+      void notifyStaff({
+        teamId: organizationId as string,
+        kind: "Invoice",
+        title: `Payment details for ${updatedInvoice.invoice_no}`,
+        body: `${sender?.name ?? "A client"} sent ${sent.join(" and ")}. Check the payment and mark the invoice as paid.`,
+        url: `/worklenz/client-portal/invoices/${updatedInvoice.id}`,
+        clientId,
+        referenceId: updatedInvoice.id,
+        emailEvent: "payment_submitted",
+      });
 
       return res.json(
         new ServerResponse(
@@ -1142,13 +1277,21 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
             paidAmount: parseFloat(updatedInvoice.paid_amount || "0"),
             paidAt: updatedInvoice.paid_at,
             updatedAt: updatedInvoice.updated_at,
-            paymentProofUrl: updatedInvoice.payment_proof_url,
+            paymentProofUrl: await openablePortalUrl(updatedInvoice.payment_proof_url, {
+              teamId: organizationId as string,
+              owners: [clientId, updatedInvoice.id],
+              expiresInSeconds: PORTAL_LINK_SECONDS.client,
+            }),
+            clientPaymentNote: updatedInvoice.client_payment_note,
             notes: updatedInvoice.notes,
           },
           "Payment details sent. Your team will confirm the payment."
         )
       );
     } catch (error) {
+      if (error instanceof PortalError) {
+        return res.status(error.status).json(new ServerResponse(false, { code: error.code }, error.message));
+      }
       console.error("Error paying invoice:", error);
       return res
         .status(500)
@@ -1230,7 +1373,7 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
           LEFT JOIN client_portal_services s ON r.service_id = s.id
           LEFT JOIN teams t ON i.organization_team_id = t.id
           LEFT JOIN client_portal_settings cps ON cps.organization_team_id = t.id
-          WHERE i.id = $1 AND i.client_id = $2 AND i.organization_team_id = $3
+          WHERE i.id = $1 AND i.client_id = $2 AND i.organization_team_id = $3 AND ${CLIENT_VISIBLE_INVOICE_SQL}
         `;
         queryParams = [id, clientId, organizationId];
       } else {
@@ -1653,14 +1796,20 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
           .json(new ServerResponse(false, null, "Cannot delete an invoice that has payments recorded"));
       }
 
-      const deleteQuery = isClientRequest
-        ? `
-        DELETE FROM client_portal_invoices
-        WHERE id = $1 AND client_id = $2 AND organization_team_id = $3
-      `
-        : `
-        DELETE FROM client_portal_invoices
-        WHERE id = $1 AND organization_team_id = $2
+      // The file sent as proof outlives the invoice. Older ones carry no mark, and the mark is what keeps them
+      // private once no invoice points at them.
+      const deleteQuery = `
+        WITH deleted AS (
+          DELETE FROM client_portal_invoices
+           WHERE id = $1 AND ${isClientRequest ? "client_id = $2 AND organization_team_id = $3" : "organization_team_id = $2"}
+       RETURNING payment_proof_url, client_id, organization_team_id
+        )
+        UPDATE client_portal_attachments a
+           SET purpose = 'payment_proof', updated_at = NOW()
+          FROM deleted d
+         WHERE a.file_url = d.payment_proof_url AND a.client_id = d.client_id
+           AND a.organization_team_id = d.organization_team_id
+           AND a.purpose IS DISTINCT FROM 'payment_proof'
       `;
       const deleteParams = isClientRequest ? [id, clientId, organizationId] : [id, organizationId];
       await db.query(deleteQuery, deleteParams);
@@ -1900,6 +2049,16 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
       // Paid At is the time of the latest recorded payment; going back to Unpaid clears it.
       const updateResult = await db.query(
         `
+        WITH replaced_proof AS (
+          -- Older proofs were saved without the mark that keeps them private once nothing points at them.
+          UPDATE client_portal_attachments a
+             SET purpose = 'payment_proof', updated_at = NOW()
+            FROM client_portal_invoices i
+           WHERE $4::text IS NOT NULL AND i.id = $1
+             AND a.file_url = i.payment_proof_url AND a.client_id = i.client_id
+             AND a.organization_team_id = i.organization_team_id
+             AND a.purpose IS DISTINCT FROM 'payment_proof'
+        )
         UPDATE client_portal_invoices
         SET payment_status = $2,
             paid_amount = $3,
@@ -1949,7 +2108,11 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
             paidAmount: parseFloat(updated.paid_amount || "0"),
             paidAt: updated.paid_at,
             updatedAt: updated.updated_at,
-            paymentProofUrl: updated.payment_proof_url,
+            paymentProofUrl: await openablePortalUrl(updated.payment_proof_url, {
+              teamId: organizationId,
+              owners: [invoice.client_id, updated.id],
+              expiresInSeconds: PORTAL_LINK_SECONDS.staff,
+            }),
           },
           "Payment recorded successfully"
         )

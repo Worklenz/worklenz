@@ -233,7 +233,7 @@ export default class TaskDuplicateController extends WorklenzControllerBase {
     const originalAttachments = await query(
       `SELECT id, name, size, type, team_id, project_id, uploaded_by
       FROM task_attachments
-      WHERE task_id = $1`,
+      WHERE task_id = $1 AND status = 'active'`,
       [originalTaskId]
     );
 
@@ -241,7 +241,7 @@ export default class TaskDuplicateController extends WorklenzControllerBase {
     const newAttachments = await query(
       `SELECT id, name, size, type, team_id, project_id
       FROM task_attachments
-      WHERE task_id = $1
+      WHERE task_id = $1 AND status = 'active'
       ORDER BY created_at ASC`,
       [newTaskId]
     );
@@ -436,28 +436,32 @@ export default class TaskDuplicateController extends WorklenzControllerBase {
     const originalAttachments = await client.query(
       `SELECT id, name, size, type, team_id, project_id
       FROM task_attachments
-      WHERE task_id = $1`,
+      WHERE task_id = $1 AND status = 'active'
+      ORDER BY created_at ASC, id ASC`,
       [originalTaskId]
     );
 
     const newAttachments = await client.query(
       `SELECT id, name, size, type, team_id, project_id
       FROM task_attachments
-      WHERE task_id = $1
-      ORDER BY created_at ASC`,
+      WHERE task_id = $1 AND status = 'active'
+      ORDER BY created_at ASC, id ASC`,
       [newTaskId]
     );
 
-    // Match and collect file copy tasks
+    // Match and collect file copy tasks, consuming each new row at most once
+    const usedNewAttachmentIds = new Set<string>();
     for (const originalAttachment of originalAttachments.rows) {
       const matchingNewAttachment = newAttachments.rows.find(
         (newAtt) =>
+          !usedNewAttachmentIds.has(newAtt.id) &&
           newAtt.name === originalAttachment.name &&
           newAtt.size === originalAttachment.size &&
           newAtt.type === originalAttachment.type
       );
 
       if (matchingNewAttachment) {
+        usedNewAttachmentIds.add(matchingNewAttachment.id);
         const sourceKey = getKey(
           originalAttachment.team_id,
           originalAttachment.project_id,
@@ -1063,7 +1067,7 @@ export default class TaskDuplicateController extends WorklenzControllerBase {
         const originalAttachments = await client.query(
           `SELECT id, name, size, type, team_id, project_id, uploaded_by
           FROM task_attachments
-          WHERE task_id = $1
+          WHERE task_id = $1 AND status = 'active'
           ORDER BY created_at ASC`,
           [taskId]
         );
@@ -1254,7 +1258,7 @@ export default class TaskDuplicateController extends WorklenzControllerBase {
 
       // Fetch attachment, dependency, subscriber and comment counts for icons
       const attachmentsResult = await client.query(
-        `SELECT COUNT(*)::INT as count FROM task_attachments WHERE task_id = $1`,
+        `SELECT COUNT(*)::INT as count FROM task_attachments WHERE task_id = $1 AND status = 'active'`,
         [newTaskId]
       );
       const attachmentsCount = attachmentsResult.rows[0]?.count || 0;

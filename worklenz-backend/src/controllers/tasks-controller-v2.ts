@@ -374,7 +374,7 @@ export default class TasksControllerV2 extends TasksControllerBase {
       'completed_at': 't.completed_at',
       'created_at': "t.created_at",
       'updated_at': "t.updated_at",
-      'attachments_count': '(SELECT COUNT(*) FROM task_attachments WHERE task_id = t.id)',
+      'attachments_count': "(SELECT COUNT(*) FROM task_attachments WHERE task_id = t.id AND status = 'active')",
     };
 
     // Apply field mapping if needed
@@ -927,6 +927,7 @@ export default class TasksControllerV2 extends TasksControllerBase {
         FROM task_attachments ta
         ${includeAttachmentDetails ? "LEFT JOIN users u ON u.id = ta.uploaded_by" : ""}
         WHERE ta.task_id IN (SELECT id FROM base)
+          AND ta.status = 'active'
         GROUP BY ta.task_id
       )`,
       `worklog_agg AS (

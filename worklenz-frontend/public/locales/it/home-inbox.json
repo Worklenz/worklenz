@@ -34,5 +34,13 @@
   "clientChatLockedBody": "La chat con i clienti dalla posta in arrivo è disponibile con il piano Business.",
   "upgradeNow": "Passa a un piano superiore",
   "today": "Oggi",
-  "edited": "(modificato)"
+  "edited": "(modificato)",
+  "unread": "Non letto",
+  "generalConversation": "Conversazione generale",
+  "attachmentsPreview": "{{count}} allegato/i",
+  "internalPreview": "Commento interno",
+  "olderChats": "Chat meno recenti",
+  "discussionsLoadFailed": "Impossibile caricare le discussioni con i clienti.",
+  "targetsLoadFailed": "Impossibile caricare i clienti e i progetti disponibili.",
+  "retry": "Riprova"
 }
