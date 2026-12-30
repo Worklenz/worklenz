@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
@@ -16,6 +16,7 @@ afterEach(() => {
 vi.setConfig({ testTimeout: 30000 });
 
 import { TimesheetsPage } from '../TimesheetsPage';
+import globalButtonStyles from '@/styles/task-management.css?raw';
 import { makeWeek, okCapabilities, renderTimesheets, stubTimesheetApi } from '@/features/timesheets/test-support';
 import type { IMyTimesheetWeek, ITimesheetCapabilities } from '@/types/timesheets/timesheets.types';
 
@@ -69,6 +70,51 @@ const bar = () => screen.getByRole('region', { name: 'Timesheet submission' });
 const submitButton = (name: 'Submit' | 'Resubmit' = 'Submit') => within(bar()).getByRole('button', { name });
 const note = () => screen.getByRole('textbox');
 
+// The reported case: strict submit on, 8 of 40 hrs. The server blocks it, so the button must be disabled.
+// It looked enabled because a global dark-mode rule painted disabled primary buttons blue. jsdom does not
+// cascade antd's `:where()` rules as browsers do, so this checks which global rules reach the button.
+describe('a strict short week', () => {
+  let styles: HTMLStyleElement;
+
+  beforeEach(() => {
+    styles = document.createElement('style');
+    styles.textContent = globalButtonStyles;
+    document.head.append(styles);
+    document.documentElement.classList.add('dark');
+  });
+  afterEach(() => {
+    styles.remove();
+    document.documentElement.classList.remove('dark');
+  });
+
+  /** The global button rules that apply to an element, hovered or not. */
+  const globalButtonRules = (element: Element) =>
+    Array.from(styles.sheet?.cssRules ?? [])
+      .map(rule => (rule as CSSStyleRule).selectorText ?? '')
+      .filter(selector => /^\.dark \.ant-btn/.test(selector))
+      .filter(selector => element.matches(selector.replace(/:hover$/, '')));
+
+  const week = (reported: number, code: string | null) => ({
+    requiredSeconds: 40 * H,
+    reportedSeconds: reported * H,
+    strictSubmit: true,
+    canSubmit: { allowed: code === null, code, message: code },
+  });
+
+  it('shows the hours missing and keeps Submit disabled, with no global style painting over it', async () => {
+    await open(week(8, 'STRICT_SUBMIT_SHORT'));
+    expect(within(bar()).getByText('32 hrs missing')).toBeInTheDocument();
+    expect(submitButton()).toBeDisabled();
+    expect(globalButtonRules(submitButton())).toEqual([]);
+  });
+
+  it('leaves the global styles on an enabled Submit', async () => {
+    await open(week(40, null));
+    expect(submitButton()).toBeEnabled();
+    expect(globalButtonRules(submitButton())).toHaveLength(4);
+  });
+});
+
 describe('the Submit button follows canSubmit', () => {
   it.each([
     ['a short week', 30, null, false, '30 of 40 hrs · you can submit', null],
@@ -86,6 +132,16 @@ describe('the Submit button follows canSubmit', () => {
       await userEvent.hover(submitButton().parentElement as HTMLElement);
       expect(await screen.findByRole('tooltip')).toHaveTextContent(tooltip);
     }
+  });
+
+  it.each([
+    ['OVER_REQUIRED', 44, '4 hrs over 40 · remove them to submit', 'danger'],
+    ['STRICT_SUBMIT_SHORT', 30, '10 hrs missing', 'danger'],
+    ['NOTHING_LOGGED', 0, 'Log some time first', 'warning'],
+    ['TIMER_RUNNING', 30, 'A timer is running', 'warning'],
+  ])('colours the %s hint', async (code, hours, hint, tone) => {
+    await open({ reportedSeconds: hours * H, canSubmit: { allowed: false, code, message: code } });
+    expect(within(bar()).getByText(hint).closest('.ant-typography')).toHaveClass(`ant-typography-${tone}`);
   });
 
   it.each([

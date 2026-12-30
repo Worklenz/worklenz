@@ -5,6 +5,9 @@ import { formatDeadline, getSubmitState, type Message } from '@/features/timeshe
 import type { IMyTimesheetWeek, TimesheetStatus } from '@/types/timesheets/timesheets.types';
 import { SubmitModal } from './SubmitModal';
 
+/** Blocks the member fixes by changing hours read red. Every other hint is amber. */
+const RED_HINTS = ['OVER_REQUIRED', 'STRICT_SUBMIT_SHORT'];
+
 const STATUS: Record<TimesheetStatus, { color: string; label: string }> = {
   open: { color: 'default', label: 'Open' },
   submitted: { color: 'warning', label: 'Submitted' },
@@ -66,7 +69,7 @@ export const SubmitBar = ({ week }: { week: IMyTimesheetWeek }) => {
         {!isFuture && (
           <div className="flex flex-wrap items-center gap-3">
             {submit.hint && (
-              <Typography.Text id="timesheet-submit-hint" type={submit.blocked ? 'danger' : 'warning'}>
+              <Typography.Text id="timesheet-submit-hint" type={RED_HINTS.includes(week.canSubmit.code ?? '') ? 'danger' : 'warning'}>
                 {translate(submit.hint)}
               </Typography.Text>
             )}

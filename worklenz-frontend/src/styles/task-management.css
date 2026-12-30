@@ -455,21 +455,22 @@ html.dark .ant-modal-error .ant-modal-confirm-content {
   color: rgba(255, 255, 255, 0.85);
 }
 
-.dark .ant-btn {
+/* A disabled primary button keeps antd's disabled look, or it reads as enabled. */
+.dark .ant-btn:where(:not(.ant-btn-primary:disabled, .ant-btn-primary.ant-btn-disabled)) {
   color: rgba(255, 255, 255, 0.85);
 }
 
-.dark .ant-btn:hover {
+.dark .ant-btn:where(:not(.ant-btn-primary:disabled, .ant-btn-primary.ant-btn-disabled)):hover {
   background-color: #2f2f2f;
   border-color: #505050;
 }
 
-.dark .ant-btn-primary {
+.dark .ant-btn-primary:where(:not(.ant-btn-primary:disabled, .ant-btn-primary.ant-btn-disabled)) {
   background-color: #1890ff;
   border-color: #1890ff;
 }
 
-.dark .ant-btn-primary:hover {
+.dark .ant-btn-primary:where(:not(.ant-btn-primary:disabled, .ant-btn-primary.ant-btn-disabled)):hover {
   background-color: #40a9ff;
   border-color: #40a9ff;
 }
