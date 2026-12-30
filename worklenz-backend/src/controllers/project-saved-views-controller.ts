@@ -13,8 +13,9 @@ import {
   validateSavedViewName,
 } from "../shared/project-saved-views";
 import { getProjectAccessForRequest } from "../shared/project-access";
-import { canUseFeature, upgradeMessage } from "../shared/entitlements/gates";
+import { canUseFeatureInProject, upgradeMessage } from "../shared/entitlements/gates";
 import { canManageSharedRoadmapLayout, emitRoadmapLayoutChanged } from "../shared/roadmap-layouts";
+import { normalizeTeamRoleName, TEAM_ROLE_NAMES } from "../shared/team-permissions";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -45,9 +46,12 @@ interface ISavedViewRow {
   has_previous_config: boolean;
 }
 
+const roadmapPlanAllows = (req: IWorkLenzRequest): Promise<boolean> =>
+  canUseFeatureInProject(req, "roadmap_layout");
+
 /** Plan gate for roadmap views. Returns true (and has responded) when the plan does not allow it. */
-function roadmapPlanBlocked(req: IWorkLenzRequest, res: IWorkLenzResponse): boolean {
-  if (canUseFeature(req.user, "roadmap_layout")) return false;
+function roadmapPlanBlocked(res: IWorkLenzResponse, planAllows: boolean): boolean {
+  if (planAllows) return false;
   res.status(403).send(new ServerResponse(false, null, upgradeMessage("roadmap_layout")));
   return true;
 }
@@ -81,6 +85,49 @@ async function authorizeRoadmapViewAction(
     return false;
   }
   return true;
+}
+
+/**
+ * Run before db.connect(). Both answers come from the pool, so asking for them while holding a
+ * transaction client could leave every connection waiting for another one.
+ */
+async function loadRoadmapGate(req: IWorkLenzRequest, projectId: string): Promise<boolean> {
+  const planAllows = await roadmapPlanAllows(req);
+  await getProjectAccessForRequest(req, projectId); // cached on req for authorizeRoadmapViewAction
+  return planAllows;
+}
+
+/**
+ * A personal tab may only be created by someone who still belongs to the project. The share locks
+ * make this wait for, or block, a concurrent removal. Removal deletes the membership row first and
+ * the personal tabs afterwards, so a tab created before it commits is cleaned up with the rest.
+ */
+async function lockPersonalTabOwner(
+  client: { query: (q: string, p?: unknown[]) => Promise<any> },
+  projectId: string,
+  userId: string | undefined
+): Promise<boolean> {
+  const member = await client.query(
+    `SELECT tm.id, r.name AS team_role
+     FROM team_members tm
+     JOIN projects p ON p.team_id = tm.team_id
+     JOIN roles r ON r.id = tm.role_id
+     WHERE p.id = $1 AND tm.user_id = $2 AND tm.active IS TRUE
+     FOR SHARE OF tm`,
+    [projectId, userId]
+  );
+  const row = member.rows[0];
+  if (!row) return false;
+
+  const projectMember = await client.query(
+    `SELECT id FROM project_members WHERE project_id = $1 AND team_member_id = $2 FOR SHARE`,
+    [projectId, row.id]
+  );
+  if (projectMember.rows.length) return true;
+
+  // Owners, admins and team leads reach every project without a project_members row.
+  const role = normalizeTeamRoleName(row.team_role);
+  return role !== TEAM_ROLE_NAMES.MEMBER;
 }
 
 /** Locks the project row, then loads the view. Caller owns the transaction. */
@@ -146,7 +193,7 @@ export default class ProjectSavedViewsController extends WorklenzControllerBase 
     const result = await db.query(q, [
       projectId,
       req.user?.id,
-      canUseFeature(req.user, "roadmap_layout"),
+      await roadmapPlanAllows(req),
     ]);
     return res.status(200).send(new ServerResponse(true, result.rows));
   }
@@ -184,7 +231,7 @@ export default class ProjectSavedViewsController extends WorklenzControllerBase 
     }
 
     if (isRoadmap) {
-      if (roadmapPlanBlocked(req, res)) return res;
+      if (roadmapPlanBlocked(res, await roadmapPlanAllows(req))) return res;
       const access = await getProjectAccessForRequest(req, projectId);
       if (access.isGuest) {
         return res.status(403).send(new ServerResponse(false, null, ROADMAP_PERSONAL_FORBIDDEN));
@@ -199,6 +246,14 @@ export default class ProjectSavedViewsController extends WorklenzControllerBase 
     const client = await db.connect();
     try {
       await client.query("BEGIN");
+
+      // Membership before the project row, the same order a removal takes them.
+      if (visibility === "personal" && !(await lockPersonalTabOwner(client, projectId, req.user?.id))) {
+        await client.query("ROLLBACK");
+        return res
+          .status(403)
+          .send(new ServerResponse(false, null, "You are no longer a member of this project"));
+      }
 
       const project = await client.query(`SELECT id FROM projects WHERE id = $1 FOR UPDATE`, [
         projectId,
@@ -311,6 +366,7 @@ export default class ProjectSavedViewsController extends WorklenzControllerBase 
       name = validated.value;
     }
 
+    const planAllows = await loadRoadmapGate(req, projectId);
     const client = await db.connect();
     try {
       await client.query("BEGIN");
@@ -333,7 +389,7 @@ export default class ProjectSavedViewsController extends WorklenzControllerBase 
       }
 
       if (isRoadmap) {
-        if (roadmapPlanBlocked(req, res) || !(await authorizeRoadmapViewAction(req, res, projectId, view))) {
+        if (roadmapPlanBlocked(res, planAllows) || !(await authorizeRoadmapViewAction(req, res, projectId, view))) {
           await client.query("ROLLBACK");
           return res;
         }
@@ -398,6 +454,7 @@ export default class ProjectSavedViewsController extends WorklenzControllerBase 
     const { projectId, viewId } = req.params;
     if (!UUID_PATTERN.test(viewId)) return notFound(res);
 
+    const planAllows = await loadRoadmapGate(req, projectId);
     const client = await db.connect();
     try {
       await client.query("BEGIN");
@@ -412,7 +469,7 @@ export default class ProjectSavedViewsController extends WorklenzControllerBase 
           .status(400)
           .send(new ServerResponse(false, null, "Undo is only available for Roadmap tabs"));
       }
-      if (roadmapPlanBlocked(req, res) || !(await authorizeRoadmapViewAction(req, res, projectId, view))) {
+      if (roadmapPlanBlocked(res, planAllows) || !(await authorizeRoadmapViewAction(req, res, projectId, view))) {
         await client.query("ROLLBACK");
         return res;
       }
@@ -454,6 +511,7 @@ export default class ProjectSavedViewsController extends WorklenzControllerBase 
     const { projectId, viewId } = req.params;
     if (!UUID_PATTERN.test(viewId)) return notFound(res);
 
+    const planAllows = await loadRoadmapGate(req, projectId);
     const client = await db.connect();
     try {
       await client.query("BEGIN");
@@ -463,7 +521,7 @@ export default class ProjectSavedViewsController extends WorklenzControllerBase 
         return notFound(res);
       }
       if (view.base_view === "roadmap") {
-        if (roadmapPlanBlocked(req, res) || !(await authorizeRoadmapViewAction(req, res, projectId, view))) {
+        if (roadmapPlanBlocked(res, planAllows) || !(await authorizeRoadmapViewAction(req, res, projectId, view))) {
           await client.query("ROLLBACK");
           return res;
         }

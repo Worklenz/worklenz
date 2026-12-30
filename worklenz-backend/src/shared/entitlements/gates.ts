@@ -7,6 +7,7 @@ import { IWorkLenzResponse } from "../../interfaces/worklenz-response";
 import { ServerResponse } from "../../models/server-response";
 import { FEATURE_REGISTRY, FeatureKey } from "./feature-registry";
 import { hasFeature, resolveEntitlements, tierAtLeast } from "./resolve-entitlements";
+import { log_error } from "../utils";
 
 /**
  * Feature gates. Routes and controllers ask "can this account use <feature>?" instead of
@@ -115,6 +116,36 @@ export const requireFeature = (feature: FeatureKey) =>
     }
     if (!canUseFeature(req.user, feature)) {
       res.status(403).send(new ServerResponse(false, null, upgradeMessage(feature)));
+      return;
+    }
+    next();
+  };
+
+/**
+ * Feature check against the project's workspace, for use after verifyProjectAccess. When that
+ * middleware switches the request to the project's workspace, the plan fields on req.user still
+ * describe the workspace it arrived in, so the plan is then looked up by team.
+ */
+export async function canUseFeatureInProject(req: IWorkLenzRequest, feature: FeatureKey): Promise<boolean> {
+  if (!req.switchedWorkspace) return canUseFeature(req.user, feature);
+  return teamCanUseFeature(req.user?.team_id, feature);
+}
+
+/** requireFeature for project-scoped routes; mount it after verifyProjectAccess. */
+export const requireProjectWorkspaceFeature = (feature: FeatureKey) =>
+  async (req: IWorkLenzRequest, res: IWorkLenzResponse, next: () => void): Promise<void> => {
+    if (!req.user) {
+      res.status(401).send(new ServerResponse(false, null, "Unauthorized"));
+      return;
+    }
+    try {
+      if (!(await canUseFeatureInProject(req, feature))) {
+        res.status(403).send(new ServerResponse(false, null, upgradeMessage(feature)));
+        return;
+      }
+    } catch (error) {
+      log_error(error);
+      res.status(500).send(new ServerResponse(false, null, "Could not check your plan"));
       return;
     }
     next();

@@ -178,6 +178,15 @@ export class FakeRoadmapDb {
       ]);
     }
 
+    // ---- membership share locks taken before creating a personal tab ----
+    if (/^SELECT tm\.id, r\.name AS team_role .* FOR SHARE OF tm$/.test(s)) {
+      const user = this.users.get(params[1] as string);
+      return this.rows(user ? [{ id: user.id, team_role: user.role }] : []);
+    }
+    if (/^SELECT id FROM project_members WHERE project_id = \$1 AND team_member_id = \$2 FOR SHARE/.test(s)) {
+      return this.rows(this.users.get(params[1] as string)?.projectAccess ? [{ id: params[1] }] : []);
+    }
+
     // ---- built-in Roadmap layout ----
     if (/FROM project_roadmap_layouts WHERE project_id = \$1/.test(s) && s.startsWith("SELECT")) {
       const layout = this.layouts.get(params[0] as string);

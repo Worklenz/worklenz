@@ -32,7 +32,8 @@ import { IO } from "../shared/io";
 import { SocketEvents } from "../socket.io/events";
 import projectSavedViewsApiRouter from "../routes/apis/project-saved-views-api-router";
 import projectRoadmapLayoutApiRouter from "../routes/apis/project-roadmap-layout-api-router";
-import { upgradeMessage } from "../shared/entitlements/gates";
+import { canUseFeatureInProject, upgradeMessage } from "../shared/entitlements/gates";
+import { checkTeamSubscriptionStatus } from "../shared/paddle-utils";
 import {
   ROADMAP_SAVED_VIEWS_PER_PROJECT_LIMIT,
   SAVED_VIEW_CONFIG_VERSION,
@@ -1212,5 +1213,37 @@ describe("#2610 acceptance: concurrent managers, persistence, downgrade", () => 
       expect(res.status).toBeGreaterThanOrEqual(400);
       expect(fake.views).toHaveLength(ROADMAP_SAVED_VIEWS_PER_PROJECT_LIMIT);
     });
+  });
+});
+
+// ================================================================================================
+// Review follow-ups: removal racing a create, and the plan of a switched-to workspace.
+describe("personal tab created while its owner is being removed", () => {
+  it("is refused once the membership is gone, even though the access check had passed", async () => {
+    mockedDb.connect.mockImplementation(async () => {
+      fake.users.get(MEMBER)!.projectAccess = null; // removal commits after the access check
+      return fake.connect();
+    });
+
+    const reply = await send("POST", VIEWS, MEMBER, roadmapBody("Mine", "status", { visibility: "personal" }));
+
+    expect(reply.status).toBe(403);
+    expect(fake.roadmapViews()).toHaveLength(0);
+  });
+});
+
+describe("plan of the project's workspace", () => {
+  const user = { team_id: TEAM_ID, subscription_type: "PADDLE", plan_name: "Business" };
+
+  it("uses the session plan when the request stayed in its workspace", async () => {
+    await expect(canUseFeatureInProject({ user } as any, "roadmap_layout")).resolves.toBe(true);
+  });
+
+  it("looks the plan up by team after verifyProjectAccess switched workspace", async () => {
+    (checkTeamSubscriptionStatus as jest.Mock).mockResolvedValueOnce({ subscription_type: "PADDLE", plan_name: "Pro" });
+    await expect(
+      canUseFeatureInProject({ user, switchedWorkspace: true } as any, "roadmap_layout")
+    ).resolves.toBe(false);
+    expect(checkTeamSubscriptionStatus).toHaveBeenLastCalledWith(TEAM_ID);
   });
 });
