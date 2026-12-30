@@ -1,6 +1,6 @@
 import React from 'react';
 import { Flex, Typography, Tooltip, Popconfirm, Button, Badge, Tag } from '@/shared/antd-imports';
-import { EditOutlined, DeleteOutlined } from '@ant-design/icons';
+import { EditOutlined, DeleteOutlined, ExpandAltOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { theme } from 'antd';
 import dayjs from 'dayjs';
@@ -23,6 +23,7 @@ interface TimeEntriesGroupEntryRowProps {
   scope: TimeEntriesScope;
   onDelete: (entryId: string, taskId: string) => void;
   onUpdate: () => void;
+  onOpenTask: (entry: IGroupedTimeEntry) => void;
 }
 
 export const TimeEntriesGroupEntryRow: React.FC<TimeEntriesGroupEntryRowProps> = ({
@@ -31,6 +32,7 @@ export const TimeEntriesGroupEntryRow: React.FC<TimeEntriesGroupEntryRowProps> =
   scope,
   onDelete,
   onUpdate,
+  onOpenTask,
 }) => {
   const { t } = useTranslation('time-entries');
   const { token } = theme.useToken();
@@ -66,12 +68,34 @@ export const TimeEntriesGroupEntryRow: React.FC<TimeEntriesGroupEntryRowProps> =
 
         <Flex align="center" gap={6} style={{ ...flexCol(200), minWidth: 130, overflow: 'hidden' }}>
           <Badge color={entry.project_color || token.colorPrimary} />
-          <Text
-            style={{ fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-            title={decodeHtmlEntities(entry.task_name)}
+          <Button
+            type="text"
+            size="small"
+            onClick={() => onOpenTask(entry)}
+            aria-label={`${decodeHtmlEntities(entry.task_name)} — ${t('openTaskTooltip', { defaultValue: 'Open task details' })}`}
+            title={t('openTaskTooltip', { defaultValue: 'Open task details' })}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 6,
+              minWidth: 0,
+              width: '100%',
+              height: 24,
+              padding: 0,
+              color: token.colorText,
+              fontSize: 12,
+              textAlign: 'left',
+            }}
           >
-            {decodeHtmlEntities(entry.task_name)}
-          </Text>
+            <Text
+              style={{ fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+              title={decodeHtmlEntities(entry.task_name)}
+            >
+              {decodeHtmlEntities(entry.task_name)}
+            </Text>
+            <ExpandAltOutlined style={{ flexShrink: 0, color: token.colorTextSecondary }} />
+          </Button>
         </Flex>
 
         {showMember && (

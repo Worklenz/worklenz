@@ -4,6 +4,7 @@ import { RightOutlined, DownOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { theme } from 'antd';
 import {
+  IGroupedTimeEntry,
   ITimeEntriesGroup,
   TimeEntriesGroupBy,
   TimeEntriesScope,
@@ -12,6 +13,18 @@ import {
 import { TimeEntriesGroupEntryRow } from './TimeEntriesGroupEntryRow';
 import AvatarGroup from '@/components/AvatarGroup';
 import { useAppSelector } from '@/hooks/useAppSelector';
+import { useAppDispatch } from '@/hooks/useAppDispatch';
+import {
+  fetchTask,
+  setNavigationContext,
+  setSelectedTaskId,
+  setShowTaskDrawer,
+} from '@/features/task-drawer/task-drawer.slice';
+import { setProjectId } from '@/features/project/project.slice';
+import { fetchPhasesByProjectId } from '@/features/projects/singleProject/phase/phases.slice';
+import { updateTask } from '@/features/task-management/task-management.slice';
+import { Task } from '@/types/task-management.types';
+import { decodeHtmlEntities } from '@/utils/html-entities';
 import TablePagination from '@/components/TablePagination';
 import {
   GROUPED_COLUMN_WIDTHS,
@@ -293,7 +306,38 @@ export const TimeEntriesGroupedList: React.FC<TimeEntriesGroupedListProps> = ({
 }) => {
   const { t } = useTranslation('time-entries');
   const { token } = theme.useToken();
+  const dispatch = useAppDispatch();
   const [expandedKeys, setExpandedKeys] = React.useState<Set<string>>(new Set());
+
+  const taskIds = React.useMemo(
+    () => Array.from(new Set(groups.flatMap(group => group.entries.map(entry => entry.task_id).filter(Boolean)))),
+    [groups]
+  );
+
+  const handleOpenTask = React.useCallback(
+    (entry: IGroupedTimeEntry) => {
+      if (!entry.task_id) return;
+      const currentIndex = taskIds.indexOf(entry.task_id);
+
+      dispatch(updateTask({
+        id: entry.task_id,
+        title: decodeHtmlEntities(entry.task_name),
+        projectId: entry.project_id,
+      } as Partial<Task> as Task));
+      dispatch(setNavigationContext({
+        taskIds,
+        currentIndex: currentIndex >= 0 ? currentIndex : 0,
+        sourceView: 'home',
+        projectId: entry.project_id || null,
+      }));
+      if (entry.project_id) dispatch(fetchPhasesByProjectId(entry.project_id));
+      dispatch(setSelectedTaskId(entry.task_id));
+      dispatch(fetchTask({ taskId: entry.task_id, projectId: entry.project_id }));
+      if (entry.project_id) dispatch(setProjectId(entry.project_id));
+      dispatch(setShowTaskDrawer(true));
+    },
+    [dispatch, taskIds]
+  );
 
   const toggle = (key: string) => {
     setExpandedKeys(prev => {
@@ -368,6 +412,7 @@ export const TimeEntriesGroupedList: React.FC<TimeEntriesGroupedListProps> = ({
                             scope={scope}
                             onDelete={handleDelete}
                             onUpdate={onEntryChange}
+                            onOpenTask={handleOpenTask}
                           />
                         ))}
                       </>
