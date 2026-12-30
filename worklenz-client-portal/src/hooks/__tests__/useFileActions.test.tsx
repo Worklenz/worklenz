@@ -100,8 +100,9 @@ describe('useFileAccess', () => {
     expect(close).toHaveBeenCalledTimes(1);
   });
 
-  it('reports popup blocked when window.open returns null for preview', async () => {
-    window.open = vi.fn(() => null);
+  it('reports a blocked pop-up for a preview without trying a second one', async () => {
+    const openSpy = vi.fn(() => null);
+    window.open = openSpy;
     const { result } = renderHook(() => useFileAccess(), { wrapper: createWrapper() });
 
     let ok = true;
@@ -110,5 +111,24 @@ describe('useFileAccess', () => {
     });
 
     expect(ok).toBe(false);
+    expect(openSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts a download once, although window.open returns null with noopener', async () => {
+    const navigationErrors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const openSpy = vi.fn(() => null);
+    window.open = openSpy;
+    const { result } = renderHook(() => useFileAccess(), { wrapper: createWrapper() });
+
+    let ok = false;
+    await act(async () => {
+      ok = await result.current.openFile({ id: 'f1', name: 'Brand Guidelines.pdf' }, 'download');
+    });
+
+    expect(ok).toBe(true);
+    expect(openSpy).toHaveBeenCalledTimes(1);
+    expect(openSpy).toHaveBeenCalledWith('https://files.test/file/f1', '_blank', 'noopener,noreferrer');
+    // jsdom reports a real navigation as "not implemented" on console.error.
+    expect(navigationErrors).not.toHaveBeenCalled();
   });
 });

@@ -55,22 +55,18 @@ export const useFileAccess = () => {
 
       try {
         const result = await requestAccess({ fileId: file.id, action, version }).unwrap();
-        if (previewTab && !previewTab.closed) {
+        if (action === 'download') {
+          // `noopener` makes window.open return null even when the tab opens, so its result says nothing here.
+          window.open(result.url, '_blank', 'noopener,noreferrer');
+        } else if (!previewTab) {
+          void message.warning(
+            t('files.popupBlocked', {
+              defaultValue: 'Pop-up was blocked by your browser. Please allow pop-ups for this site to preview files.',
+            })
+          );
+          return false;
+        } else if (!previewTab.closed) {
           previewTab.location.replace(result.url);
-        } else {
-          const opened = window.open(result.url, '_blank', 'noopener,noreferrer');
-          if (opened === null) {
-            if (action === 'download') {
-              window.location.assign(result.url);
-            } else {
-              void message.warning(
-                t('files.popupBlocked', {
-                  defaultValue: 'Pop-up was blocked by your browser. Please allow pop-ups for this site to preview files.',
-                })
-              );
-              return false;
-            }
-          }
         }
         return true;
       } catch (error) {
