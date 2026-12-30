@@ -17,6 +17,7 @@ import { requireAnyFeature, requireFeature } from "../../../shared/entitlements/
 import { PLANNER_FEATURES } from "../../../shared/entitlements/feature-registry";
 import { manageOrganizationSettingsValidator } from "../../../middlewares/validators/organization-permission-validator";
 import { requireProjectPermission } from "../../../middlewares/validators/require-project-permission";
+import { timeOffUpdateRateLimiter } from "../../../middlewares/time-off-update-rate-limiter";
 
 const scheduleApiRouter = express.Router();
 
@@ -49,7 +50,7 @@ scheduleApiRouter.get("/time-off/summary", safeControllerFunction(TimeOffControl
 scheduleApiRouter.post("/time-off", safeControllerFunction(TimeOffController.createTimeOff));
 
 // Update time-off entry
-scheduleApiRouter.put("/time-off/:id", idParamValidator, safeControllerFunction(TimeOffController.updateTimeOff));
+scheduleApiRouter.put("/time-off/:id", timeOffUpdateRateLimiter, idParamValidator, safeControllerFunction(TimeOffController.updateTimeOff));
 
 // Cancel a time-off entry (requester while pending, or Owner/Admin)
 scheduleApiRouter.post("/time-off/:id/cancel", idParamValidator, safeControllerFunction(TimeOffController.cancelTimeOff));
