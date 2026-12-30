@@ -433,5 +433,8 @@
       "statusAsc": "状态 (A–Z)",
       "statusDesc": "状态 (Z–A)"
     }
+  },
+  "files": {
+    "popupBlocked": "弹出窗口已被浏览器阻止。请允许此网站显示弹出窗口以预览文件。"
   }
 }

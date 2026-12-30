@@ -122,6 +122,21 @@ describe('Project workspace', () => {
     open('milestones', 'u-alex', '?ms=m2');
     expect(await screen.findByText('LINKED WORK')).toBeInTheDocument();
   });
+
+  it('offers Preview only for safe previewable file types on FilesTab', async () => {
+    open('files');
+    const pdfCell = await screen.findByText('Brand Guidelines.pdf');
+    const figCell = await screen.findByText('Homepage Wireframe.fig');
+    const pdfRow = pdfCell.closest('tr')!;
+    const figRow = figCell.closest('tr')!;
+
+    expect(within(pdfRow).getByRole('button', { name: /Preview/ })).toBeInTheDocument();
+    expect(within(figRow).queryByRole('button', { name: /Preview/ })).not.toBeInTheDocument();
+
+    await userEvent.click(within(pdfRow).getByRole('button', { name: /Preview/ }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('button', { name: /Open preview/ })).toBeInTheDocument();
+  });
 });
 
 describe('Mobile cards field visibility and sort', () => {

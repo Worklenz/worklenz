@@ -16,6 +16,28 @@ export const FILE_CATEGORIES = [
   'Other',
 ] as const;
 
+/** Matches backend `SAFE_INLINE_EXTENSIONS`: only types safe for inline browser display offer a preview. */
+const PREVIEWABLE_EXTENSIONS = new Set([
+  'pdf',
+  'png',
+  'jpg',
+  'jpeg',
+  'gif',
+  'webp',
+  'mp4',
+  'webm',
+  'mp3',
+  'wav',
+  'txt',
+]);
+
+export const isPreviewableFile = (name: string): boolean => {
+  const clean = name.trim();
+  const dot = clean.lastIndexOf('.');
+  if (dot <= 0 || dot === clean.length - 1) return false;
+  return PREVIEWABLE_EXTENSIONS.has(clean.slice(dot + 1).toLowerCase());
+};
+
 /**
  * Preview and download always go through `GET /files/:id/access`, which re-checks access and returns a
  * link that lasts about a minute. A 404 means the file is no longer shared with this person.
@@ -27,11 +49,32 @@ export const useFileAccess = () => {
 
   const openFile = useCallback(
     async (file: { id: string; name: string }, action: 'preview' | 'download', version?: number): Promise<boolean> => {
+      // Open synchronously inside the click handler so popup blockers allow the preview tab.
+      const previewTab = action === 'preview' ? window.open('about:blank', '_blank') : null;
+      if (previewTab) previewTab.opener = null;
+
       try {
         const result = await requestAccess({ fileId: file.id, action, version }).unwrap();
-        window.open(result.url, '_blank', 'noopener,noreferrer');
+        if (previewTab && !previewTab.closed) {
+          previewTab.location.replace(result.url);
+        } else {
+          const opened = window.open(result.url, '_blank', 'noopener,noreferrer');
+          if (opened === null) {
+            if (action === 'download') {
+              window.location.assign(result.url);
+            } else {
+              void message.warning(
+                t('files.popupBlocked', {
+                  defaultValue: 'Pop-up was blocked by your browser. Please allow pop-ups for this site to preview files.',
+                })
+              );
+              return false;
+            }
+          }
+        }
         return true;
       } catch (error) {
+        if (previewTab && !previewTab.closed) previewTab.close();
         void message.error(
           errorStatus(error) === 404
             ? t('files.denied', { defaultValue: 'Download denied. This file is no longer shared with you.' })

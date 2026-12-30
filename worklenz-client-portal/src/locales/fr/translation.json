@@ -570,5 +570,8 @@
       "otherStep2": "Choisissez Installer l'application ou Ajouter à l'écran d'accueil.",
       "otherStep3": "Confirmez pour ajouter le raccourci."
     }
+  },
+  "files": {
+    "popupBlocked": "La fenêtre contextuelle a été bloquée par votre navigateur. Veuillez autoriser les fenêtres contextuelles pour ce site afin de prévisualiser les fichiers."
   }
 }
