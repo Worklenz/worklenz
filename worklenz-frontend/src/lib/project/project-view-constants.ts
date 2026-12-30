@@ -16,6 +16,7 @@ import ProjectViewEnhancedBoard from '@/pages/projects/projectView/enhancedBoard
 import TaskListV2 from '@/components/task-list-v2/TaskListV2';
 import ProjectViewFinance from '@/pages/projects/projectView/finance/ProjectViewFinance';
 import ProjectViewBacklog from '@/pages/projects/projectView/backlog/ProjectViewBacklog';
+import SoftwareProjectFinance from '@/pages/projects/projectView/software-finance/SoftwareProjectFinance';
 
 // Lazy load less critical components
 const ProjectViewInsights = React.lazy(
@@ -311,15 +312,20 @@ const GUEST_RESTRICTED_VIEWS = [
 ];
 
 /**
- * Tabs hidden for software projects. Links to a hidden tab (e.g. `tab=finance`)
  * fall back to the first available tab, which is the Backlog.
  */
-const SOFTWARE_HIDDEN_VIEWS = ['finance', 'workload'];
+const SOFTWARE_HIDDEN_VIEWS = ['workload'];
 
 const SOFTWARE_ONLY_VIEWS = ['backlog', 'sprints', 'releases', 'reports'];
 
 /** Tabs shown in the software project tab bar; the rest are listed under "More". */
-export const SOFTWARE_PRIMARY_TABS = ['backlog', 'board', 'sprints', 'releases', 'reports'];
+export const SOFTWARE_PRIMARY_TABS = [
+  'backlog',
+  'board',
+  'sprints',
+  'releases',
+  'reports',
+];
 
 /** Tabs always shown in the tab bar of regular projects; the rest are listed under "More". */
 export const DEFAULT_PRIMARY_TABS = [
@@ -337,6 +343,7 @@ const SOFTWARE_TAB_ORDER = [
   'releases',
   'reports',
   'tasks-list',
+  'finance',
   'roadmap',
   'project-insights-member-overview',
   'all-attachments',
@@ -394,7 +401,9 @@ export const getFilteredTabItems = (
           element: React.createElement(
             Suspense,
             { fallback: React.createElement(InlineSuspenseFallback) },
-            React.createElement(ProjectViewFinance)
+            React.createElement(
+              isSoftware ? SoftwareProjectFinance : ProjectViewFinance
+            )
           ),
         };
       }
