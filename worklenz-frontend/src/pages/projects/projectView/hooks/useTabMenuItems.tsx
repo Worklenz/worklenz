@@ -101,7 +101,7 @@ export const useTabMenuItems = ({
     // header. They sit right after the built-in Roadmap tab when that one is showing.
     const roadmapTab = filteredTabItems.find(item => item.key === 'roadmap');
     let withRoadmapViews = menuItems;
-    if (!isSoftwareProject && projectId && roadmapTab && !roadmapTab.disabled && roadmapActor) {
+    if (projectId && roadmapTab && !roadmapTab.disabled && roadmapActor) {
       const roadmapViewItems = roadmapViews
         .filter(view => {
           const key = toRoadmapViewTabKey(view.id);

@@ -67,7 +67,7 @@ export const useMoreTabsMenu = ({
       item => item.key === 'roadmap'
     );
     const roadmapViewTabs =
-      !isSoftwareProject && roadmapTab && !roadmapTab.disabled
+      roadmapTab && !roadmapTab.disabled
         ? roadmapViews.map(view => ({ key: toRoadmapViewTabKey(view.id), name: view.name }))
         : [];
 

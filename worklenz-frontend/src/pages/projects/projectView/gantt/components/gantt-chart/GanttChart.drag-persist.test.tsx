@@ -8,6 +8,7 @@ import { Provider, useSelector } from 'react-redux';
 import roadmapLayoutPreviewReducer from '@/features/roadmap/roadmap-layout-preview-slice';
 import { GanttProvider } from '../../context/GanttContext';
 import { UnifiedTimelineCalculator } from '../../utils/unified-timeline-calculator';
+import { parseRoadmapDate } from '../../utils/date-utils';
 import { resetPendingTaskDates } from '../../utils/pending-task-dates';
 import type { GanttTask } from '../../types/gantt-types';
 
@@ -105,8 +106,8 @@ const toGantt = (body: RoadmapTasksResponse[]): GanttTask[] => {
   const asTask = (t: { id: string; name: string; start_date: string | null; end_date: string | null }) => ({
     id: t.id,
     name: t.name,
-    start_date: t.start_date ? new Date(t.start_date) : null,
-    end_date: t.end_date ? new Date(t.end_date) : null,
+    start_date: t.start_date ? parseRoadmapDate(t.start_date) : null,
+    end_date: t.end_date ? parseRoadmapDate(t.end_date) : null,
     progress: 0,
     type: 'task' as const,
     phase_id: 'p0',
@@ -300,14 +301,28 @@ describe('Roadmap bar drop: stays where it was dropped', () => {
     expect(shown(container, 'solo')).toBe(MOVED);
 
     // Even after the save lands, a response that was already in flight with old dates is ignored.
-    await act(async () => save.resolve());
+    const late = deferred();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        await late.promise;
+        return new Response(JSON.stringify(response([apiTask('solo', '2026-01-05', '2026-01-12')])));
+      })
+    );
     await act(async () => {
-      await store.dispatch(roadmapApi.endpoints.getRoadmapTasks.initiate(ARGS, { forceRefetch: true }));
+      const request = store.dispatch(
+        roadmapApi.endpoints.getRoadmapTasks.initiate(ARGS, { forceRefetch: true })
+      );
+      await sleep(20); // the request is on the wire
+      save.resolve();
+      await sleep(20);
+      late.resolve();
+      await request;
     });
     record('solo');
     expect(history).toEqual([OLD, MOVED]);
 
-    // Once the server catches up the override is released and server data is trusted again.
+    // A request made after the save is trusted.
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => new Response(JSON.stringify(response([apiTask('solo', '2026-01-08', '2026-01-15')]))))
@@ -317,6 +332,41 @@ describe('Roadmap bar drop: stays where it was dropped', () => {
     });
     record('solo');
     expect(history).toEqual([OLD, MOVED]);
+  });
+
+  it('a refresh that changes another task mid-drag does not drop the gesture', async () => {
+    mocks.save.mockResolvedValue(undefined);
+    const { container, store } = await mount([
+      apiTask('solo', '2026-01-05', '2026-01-12'),
+      apiTask('other', '2026-02-02', '2026-02-09'),
+    ]);
+    const target = barOf(container, 'solo').querySelector('.flex-1') as HTMLElement;
+    const dx = 3 * PX_PER_DAY;
+    // jsdom boxes are empty, which reads as "pointer at the edge" and auto-scrolls while we wait.
+    const scroller = target.closest<HTMLElement>('.gantt-chart-scroll');
+    if (scroller) {
+      scroller.getBoundingClientRect = () => ({ left: -10_000, right: 10_000 }) as DOMRect;
+    }
+
+    fire(target, 'pointerdown', 300);
+    fire(document, 'pointermove', 300 + dx);
+    const before = barOf(container, 'other').getAttribute('title');
+    await act(async () => {
+      store.dispatch(
+        roadmapApi.util.updateQueryData('getRoadmapTasks', ARGS, draft => {
+          const other = draft.body.find(task => task.id === 'other')!;
+          other.start_date = '2026-02-03';
+          other.end_date = '2026-02-10';
+        })
+      );
+    });
+    await sleep(30);
+    expect(barOf(container, 'other').getAttribute('title')).not.toBe(before); // the refresh rendered
+    fire(document, 'pointerup', 300 + dx);
+    await sleep(80);
+
+    expect(mocks.save).toHaveBeenCalledWith({ task_id: 'solo', start_date: '2026-01-08', end_date: '2026-01-15' });
+    expect(shown(container, 'solo')).toBe(MOVED);
   });
 
   it('a failed save puts the bar back once and shows an error', async () => {

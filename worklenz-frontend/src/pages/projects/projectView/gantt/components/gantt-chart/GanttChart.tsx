@@ -46,6 +46,11 @@ import useTaskCreationPermission from '@/hooks/useTaskCreationPermission';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { decodeHtmlEntities } from '@/utils/html-entities';
 
+/** The visible element a dependency line attaches to: the row's bar, else its phase span. */
+const findDependencyAnchor = (row: HTMLElement): HTMLElement | null =>
+  row.querySelector<HTMLElement>('.gantt-task-bar, .gantt-phase-bar') ??
+  row.querySelector<HTMLElement>('.gantt-phase-span');
+
 const buildTaskMap = (tasks: GanttTask[]): Map<string, GanttTask> => {
   const taskMap = new Map<string, GanttTask>();
   const traverseTask = (task: GanttTask) => {
@@ -620,7 +625,7 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
           if (el.scrollLeft !== before) processDrag();
         }
       }
-      autoScrollRafRef.current = requestAnimationFrame(autoScrollTick);
+      autoScrollRafRef.current = requestAnimationFrame(() => gestureHandlersRef.current.autoScroll());
     }, [processDrag]);
 
     const handleMouseMove = useCallback(
@@ -659,9 +664,9 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
       cancelDragRef.current = false;
 
       // Remove global event listeners
-      document.removeEventListener('pointermove', handleMouseMove);
-      document.removeEventListener('pointerup', handleMouseUp);
-      document.removeEventListener('pointercancel', handleMouseUp);
+      document.removeEventListener('pointermove', gesture.move);
+      document.removeEventListener('pointerup', gesture.up);
+      document.removeEventListener('pointercancel', gesture.up);
       document.removeEventListener('keydown', handleKeyDown);
 
       // Remove body classes
@@ -769,8 +774,8 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
     const handleDependencyMouseUp = useCallback(() => {
       if (!dependencyDragStartRef.current) return;
 
-      document.removeEventListener('mousemove', handleDependencyMouseMove);
-      document.removeEventListener('mouseup', handleDependencyMouseUp);
+      document.removeEventListener('mousemove', gesture.dependencyMove);
+      document.removeEventListener('mouseup', gesture.dependencyUp);
       document.body.classList.remove('gantt-dependency-creating');
 
       setIsCreatingDependency(false);
@@ -802,27 +807,67 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
         onDependencyDragStart?.(task.id, type, { x: startX, y: startY });
 
         document.body.classList.add('gantt-dependency-creating');
-        document.addEventListener('mousemove', handleDependencyMouseMove);
-        document.addEventListener('mouseup', handleDependencyMouseUp);
+        document.addEventListener('mousemove', gesture.dependencyMove);
+        document.addEventListener('mouseup', gesture.dependencyUp);
       },
       [canCreateTask, handleDependencyMouseMove, handleDependencyMouseUp, onDependencyDragStart, task.id]
     );
 
-    // Cleanup effect to remove body classes and event listeners on unmount
+    // A gesture's document listeners are these wrappers, which never change, and they call the
+    // newest handlers. A refetch or re-render mid-gesture therefore cannot detach the gesture.
+    const gestureHandlersRef = useRef({
+      move: handleMouseMove,
+      up: handleMouseUp,
+      autoScroll: autoScrollTick,
+      dependencyMove: handleDependencyMouseMove,
+      dependencyUp: handleDependencyMouseUp,
+      dragEnd: onTaskDragEnd,
+      highlight: setHighlightedDateRange,
+    });
+    useLayoutEffect(() => {
+      gestureHandlersRef.current = {
+        move: handleMouseMove,
+        up: handleMouseUp,
+        autoScroll: autoScrollTick,
+        dependencyMove: handleDependencyMouseMove,
+        dependencyUp: handleDependencyMouseUp,
+        dragEnd: onTaskDragEnd,
+        highlight: setHighlightedDateRange,
+      };
+    });
+    const [gesture] = useState(() => ({
+      move: (e: PointerEvent) => gestureHandlersRef.current.move(e),
+      up: (e: Event) => gestureHandlersRef.current.up(e),
+      dependencyMove: (e: MouseEvent) => gestureHandlersRef.current.dependencyMove(e),
+      dependencyUp: () => gestureHandlersRef.current.dependencyUp(),
+    }));
+
+    // The row itself is going away: cancel whatever gesture it owns.
     useEffect(() => {
       return () => {
+        const wasDragging = isActiveRef.current;
+        const wasLinking = !!dependencyDragStartRef.current;
         isActiveRef.current = false;
+        dependencyDragStartRef.current = null;
         if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
         if (autoScrollRafRef.current !== null) cancelAnimationFrame(autoScrollRafRef.current);
+        rafRef.current = null;
+        autoScrollRafRef.current = null;
         document.removeEventListener('keydown', handleKeyDown);
-        document.body.classList.remove('gantt-dragging', 'gantt-resizing', 'gantt-dependency-creating');
-        document.removeEventListener('pointermove', handleMouseMove);
-        document.removeEventListener('pointerup', handleMouseUp);
-        document.removeEventListener('pointercancel', handleMouseUp);
-        document.removeEventListener('mousemove', handleDependencyMouseMove);
-        document.removeEventListener('mouseup', handleDependencyMouseUp);
+        document.removeEventListener('pointermove', gesture.move);
+        document.removeEventListener('pointerup', gesture.up);
+        document.removeEventListener('pointercancel', gesture.up);
+        document.removeEventListener('mousemove', gesture.dependencyMove);
+        document.removeEventListener('mouseup', gesture.dependencyUp);
+        // Body classes are shared by all rows: only clear the ones this row set.
+        if (wasDragging) {
+          document.body.classList.remove('gantt-dragging', 'gantt-resizing');
+          gestureHandlersRef.current.highlight?.(null);
+          gestureHandlersRef.current.dragEnd?.();
+        }
+        if (wasLinking) document.body.classList.remove('gantt-dependency-creating');
       };
-    }, [handleMouseMove, handleMouseUp, handleDependencyMouseMove, handleDependencyMouseUp]);
+    }, [gesture, handleKeyDown]);
 
     const handleMouseDown = useCallback(
       (e: React.PointerEvent, type: 'left' | 'right' | 'drag') => {
@@ -864,16 +909,16 @@ const TaskBarRow: React.FC<TaskBarRowProps> = memo(
         document.addEventListener('keydown', handleKeyDown);
 
         // Add global pointer event listeners
-        document.addEventListener('pointermove', handleMouseMove);
-        document.addEventListener('pointerup', handleMouseUp);
-        document.addEventListener('pointercancel', handleMouseUp);
+        document.addEventListener('pointermove', gesture.move);
+        document.addEventListener('pointerup', gesture.up);
+        document.addEventListener('pointercancel', gesture.up);
       },
       [canCreateTask, effectiveStart, effectiveEnd, handleMouseMove, handleMouseUp, autoScrollTick, handleKeyDown]
     );
 
     // Phase span band: on the phase header row only, from the phase's start to its end date.
-    // Not a task bar: it has its own class so the dependency-line lookup never picks it up,
-    // and it ignores the pointer so row clicks still work.
+    // Not a task bar: it ignores the pointer so row clicks still work. Dependency lines to a
+    // collapsed phase anchor to it (findDependencyAnchor).
     const renderPhaseSpan = () => {
       if (!timelineCalculator || !groupingMode) return null;
       const band = getPhaseBandForRow(task, groupingMode, rowThemeMode === 'dark' ? 'dark' : 'light');
@@ -2059,7 +2104,7 @@ const GanttChart = forwardRef<HTMLDivElement, GanttChartProps>(
         const taskId = row.dataset.dependencyTaskId;
         if (!taskId) return;
 
-        const barElement = row.querySelector<HTMLElement>('.gantt-task-bar, .gantt-phase-bar');
+        const barElement = findDependencyAnchor(row);
         if (!barElement) return;
 
         const barRect = barElement.getBoundingClientRect();
@@ -2259,6 +2304,7 @@ const GanttChart = forwardRef<HTMLDivElement, GanttChartProps>(
           return (
             el.classList.contains('gantt-task-bar') ||
             el.classList.contains('gantt-phase-bar') ||
+            el.classList.contains('gantt-phase-span') ||
             // The drag loop moves the hover zone (translate/left/width) directly.
             el.classList.contains('gantt-task-bar-hover-zone')
           );
@@ -2349,7 +2395,7 @@ const GanttChart = forwardRef<HTMLDivElement, GanttChartProps>(
         const row = chartEl.querySelector<HTMLElement>(
           `[data-dependency-task-id="${CSS.escape(id)}"]`
         );
-        const bar = row?.querySelector<HTMLElement>('.gantt-task-bar, .gantt-phase-bar');
+        const bar = row ? findDependencyAnchor(row) : null;
         if (bar) {
           bar.style.setProperty('--gantt-dep-hover-color', token.colorPrimaryActive);
           bar.classList.add('gantt-dep-hover');

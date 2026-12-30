@@ -1,10 +1,11 @@
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
+import { createApi, fetchBaseQuery, FetchBaseQueryMeta } from '@reduxjs/toolkit/query/react';
 import { API_BASE_URL } from '@/shared/constants';
 import { IServerResponse } from '@/types/common.types';
 import { getCsrfToken, refreshCsrfToken } from '@/api/api-client';
 import config from '@/config/env';
 import { derivePhaseDates } from '../utils/phase-dates';
-import { applyPendingDateOverrides } from '../utils/pending-task-dates';
+import { applyPendingDateOverrides, nextRequestStamp } from '../utils/pending-task-dates';
+import { parseRoadmapDate } from '../utils/date-utils';
 import { GanttTask, GanttPhase, GanttGroupingMode, PhaseSortMode } from '../types/gantt-types';
 
 const rootUrl = '/roadmap';
@@ -138,25 +139,34 @@ export interface ReorderPhasesRequest {
   }>;
 }
 
+const rawBaseQuery = fetchBaseQuery({
+  baseUrl: `${config.apiUrl}${API_BASE_URL}`,
+  prepareHeaders: async headers => {
+    // Get CSRF token, refresh if needed
+    let token = getCsrfToken();
+    if (!token) {
+      token = await refreshCsrfToken();
+    }
+
+    if (token) {
+      headers.set('X-CSRF-Token', token);
+    }
+    headers.set('Content-Type', 'application/json');
+    return headers;
+  },
+  credentials: 'include',
+});
+
+// Each response carries the stamp of when it was asked for (see pending-task-dates.ts).
+const stampedBaseQuery: typeof rawBaseQuery = async (args, api, extraOptions) => {
+  const stamp = nextRequestStamp();
+  const result = await rawBaseQuery(args, api, extraOptions);
+  return { ...result, meta: { ...result.meta, stamp } as FetchBaseQueryMeta };
+};
+
 export const roadmapApi = createApi({
   reducerPath: 'roadmapApi',
-  baseQuery: fetchBaseQuery({
-    baseUrl: `${config.apiUrl}${API_BASE_URL}`,
-    prepareHeaders: async headers => {
-      // Get CSRF token, refresh if needed
-      let token = getCsrfToken();
-      if (!token) {
-        token = await refreshCsrfToken();
-      }
-
-      if (token) {
-        headers.set('X-CSRF-Token', token);
-      }
-      headers.set('Content-Type', 'application/json');
-      return headers;
-    },
-    credentials: 'include',
-  }),
+  baseQuery: stampedBaseQuery,
   tagTypes: ['RoadmapTasks', 'ProjectPhases'],
   endpoints: builder => ({
     getRoadmapTasks: builder.query<
@@ -172,9 +182,12 @@ export const roadmapApi = createApi({
       },
       // Dates the user just edited but the server hasn't confirmed yet win over whatever
       // this response says, so a late/stale response can't move a bar that was dropped.
-      transformResponse: (response: IServerResponse<RoadmapTasksResponse[]>) =>
+      transformResponse: (
+        response: IServerResponse<RoadmapTasksResponse[]>,
+        meta?: FetchBaseQueryMeta & { stamp?: number }
+      ) =>
         response?.body
-          ? { ...response, body: applyPendingDateOverrides(response.body) }
+          ? { ...response, body: applyPendingDateOverrides(response.body, meta?.stamp) }
           : response,
       providesTags: (_result, _error, { projectId }) => [
         { type: 'RoadmapTasks', id: projectId },
@@ -425,8 +438,8 @@ export const transformToGanttTasksByStatus = (
       const taskDates = statusTasks
         .filter(task => task.start_date && task.end_date)
         .map(task => ({
-          start: new Date(task.start_date!),
-          end: new Date(task.end_date!),
+          start: parseRoadmapDate(task.start_date!),
+          end: parseRoadmapDate(task.end_date!),
         }));
 
       if (taskDates.length > 0) {
@@ -500,8 +513,8 @@ export const transformToGanttTasksByPriority = (
       const taskDates = priorityTasks
         .filter(task => task.start_date && task.end_date)
         .map(task => ({
-          start: new Date(task.start_date!),
-          end: new Date(task.end_date!),
+          start: parseRoadmapDate(task.start_date!),
+          end: parseRoadmapDate(task.end_date!),
         }));
 
       if (taskDates.length > 0) {
@@ -555,8 +568,8 @@ const transformTask = (task: RoadmapTasksResponse, level: number = 0, projectCol
   return {
     id: task.id,
     name: task.name,
-    start_date: task.start_date ? new Date(task.start_date) : null,
-    end_date: task.end_date ? new Date(task.end_date) : null,
+    start_date: task.start_date ? parseRoadmapDate(task.start_date) : null,
+    end_date: task.end_date ? parseRoadmapDate(task.end_date) : null,
     // Normalize completion: if backend marks task as done, force 100% progress
     progress: task.done ? 100 : task.progress,
     dependencies: task.dependencies.map(dep => dep.related_task_id),
@@ -573,8 +586,8 @@ const transformTask = (task: RoadmapTasksResponse, level: number = 0, projectCol
       return {
         id: subtask.id,
         name: subtask.name,
-        start_date: subtask.start_date ? new Date(subtask.start_date) : null,
-        end_date: subtask.end_date ? new Date(subtask.end_date) : null,
+        start_date: subtask.start_date ? parseRoadmapDate(subtask.start_date) : null,
+        end_date: subtask.end_date ? parseRoadmapDate(subtask.end_date) : null,
         // Normalize completion for subtasks as well
         progress: subtask.done ? 100 : subtask.progress,
         parent_id: subtask.parent_task_id,

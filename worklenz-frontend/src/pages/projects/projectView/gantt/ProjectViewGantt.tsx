@@ -34,7 +34,7 @@ import {
 } from './services/roadmap-api.service';
 import { UnifiedTimelineCalculator } from './utils/unified-timeline-calculator';
 import { formatDateLocal } from './utils/date-utils';
-import { isDateWritePending } from './utils/pending-task-dates';
+import { isDateSaveInFlight } from './utils/pending-task-dates';
 import { useTaskDateSaver } from './hooks/useTaskDateSaver';
 import { createHorizontalScrollSync } from './utils/horizontal-scroll-sync';
 import { getColumnWidth } from './constants/gantt-constants';
@@ -190,7 +190,7 @@ const ProjectViewGantt: React.FC = React.memo(() => {
     const handleRoadmapRelevantChange = (data?: { id?: string }) => {
       // Our own save's socket echo: the cache already holds those dates and the saver
       // does its one follow-up refetch, so a second refetch here would be redundant.
-      if (data?.id && isDateWritePending(data.id)) return;
+      if (data?.id && isDateSaveInFlight(data.id)) return;
       if (debounceTimer) clearTimeout(debounceTimer);
       debounceTimer = setTimeout(() => {
         refetchTasks();
@@ -816,7 +816,7 @@ const newlyCollapsed = new Set(Array.from(previousExpanded).filter(id => !curren
     const handleDateChange = (data: { id: string; start_date?: string | null; end_date?: string | null }) => {
       if (!data?.id) return;
       // Ignore the echo of our own save (and anything older than it) for this task.
-      if (isDateWritePending(data.id)) return;
+      if (isDateSaveInFlight(data.id)) return;
 
       // Patch the RTK Query cache for all active groupBy variants so whichever
       // grouping mode is selected sees the update immediately.

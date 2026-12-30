@@ -1,36 +1,64 @@
 // Tracks roadmap date edits that the user has made locally but the server has not yet
-// confirmed. Anything that writes server data into the roadmap cache (refetch, poll,
-// socket echo) runs through `applyPendingDateOverrides` / `isDateWritePending`, so an
-// older response arriving late can never move a bar that was just dropped.
+// confirmed. Server data written into the roadmap cache runs through
+// `applyPendingDateOverrides`, so an older response arriving late can never move a bar that
+// was just dropped. Saves are also queued here, so they outlive the Roadmap tab that made them.
 //
 // Dates are plain 'yyyy-mm-dd' strings, the same shape the roadmap cache holds.
 
 export type DateValue = string | null;
 
 interface PendingEntry {
-  /** Latest local write; older responses are ignored in its favour. */
+  /** Latest local write; older writes are ignored in its favour. */
   version: number;
   start: DateValue;
   end: DateValue;
   /** Last server-confirmed dates, used to roll back if the latest write fails. */
   baselineStart: DateValue;
   baselineEnd: DateValue;
+  /** True once the server has accepted any write of this entry. */
+  confirmed: boolean;
   inFlight: number;
-  /** Set when the latest write succeeded; the override lasts until the server echoes it back. */
+  /**
+   * Set when the last write finished. Requests started before this stamp may carry older dates,
+   * whichever grouping they are for; requests started after it are trusted.
+   */
+  settledStamp: number | null;
   settledAt: number | null;
 }
 
-// Safety net so an override can never outlive its usefulness (e.g. someone else edits
-// the same task right after us and the server never echoes our exact dates).
-const SETTLED_TTL_MS = 15000;
+// Safety net so an entry never lives for ever. Only responses to requests older than the save
+// are still overridden by then, and none should be left.
+const SETTLED_TTL_MS = 60000;
 
 const entries = new Map<string, PendingEntry>();
 const versions = new Map<string, number>();
+const queues = new Map<string, Promise<unknown>>();
+let stamp = 0;
 
-const day = (value: DateValue | undefined): DateValue => (value ? value.slice(0, 10) : null);
+/** Orders server requests against finished saves. Take one when a request starts. */
+export const nextRequestStamp = (): number => ++stamp;
+
+/**
+ * Sends a task's saves one after another, so the last drag wins on the server too. The queue
+ * lives outside React: every Roadmap tab shares it, and switching tabs cannot bypass it.
+ */
+export const queueDateWrite = (taskId: string, run: () => Promise<void>): Promise<void> => {
+  const queued = (queues.get(taskId) ?? Promise.resolve()).catch(() => undefined).then(run);
+  queues.set(taskId, queued);
+  const forget = () => {
+    if (queues.get(taskId) === queued) queues.delete(taskId);
+  };
+  queued.then(forget, forget);
+  return queued;
+};
 
 const isExpired = (entry: PendingEntry) =>
   entry.inFlight === 0 && entry.settledAt !== null && Date.now() - entry.settledAt > SETTLED_TTL_MS;
+
+const settle = (entry: PendingEntry) => {
+  entry.settledStamp = nextRequestStamp();
+  entry.settledAt = Date.now();
+};
 
 export const beginDateWrite = (
   taskId: string,
@@ -47,7 +75,9 @@ export const beginDateWrite = (
     end,
     baselineStart: existing ? existing.baselineStart : current.start,
     baselineEnd: existing ? existing.baselineEnd : current.end,
+    confirmed: existing?.confirmed ?? false,
     inFlight: (existing?.inFlight ?? 0) + 1,
+    settledStamp: null,
     settledAt: null,
   });
   return version;
@@ -70,37 +100,30 @@ export const completeDateWrite = (
   const isLatest = version === entry.version;
 
   if (ok) {
-    if (isLatest) {
-      entry.settledAt = Date.now();
-    } else {
-      entry.baselineStart = start;
-      entry.baselineEnd = end;
-    }
+    // Writes are serialised, so each success is what the server holds now.
+    entry.baselineStart = start;
+    entry.baselineEnd = end;
+    entry.confirmed = true;
+    if (isLatest) settle(entry);
     return null;
   }
 
   if (!isLatest) return null;
   const rollback = { start: entry.baselineStart, end: entry.baselineEnd };
-  entries.delete(taskId);
+  if (entry.confirmed) {
+    // An earlier write landed: keep older responses from undoing it.
+    entry.start = rollback.start;
+    entry.end = rollback.end;
+    settle(entry);
+  } else {
+    entries.delete(taskId);
+  }
   return rollback;
 };
 
 /** True while a save for this task is on the wire. */
 export const isDateSaveInFlight = (taskId: string): boolean =>
   (entries.get(taskId)?.inFlight ?? 0) > 0;
-
-/** True while server data for this task should not be trusted over our local dates. */
-export const isDateWritePending = (taskId: string): boolean => {
-  const entry = entries.get(taskId);
-  if (!entry) return false;
-  if (isExpired(entry)) {
-    entries.delete(taskId);
-    return false;
-  }
-  return true;
-};
-
-export const hasPendingDateWrites = (): boolean => entries.size > 0;
 
 interface DatedTask {
   id: string;
@@ -110,7 +133,8 @@ interface DatedTask {
 }
 
 const overrideOne = <T extends { id: string; start_date: DateValue; end_date: DateValue }>(
-  item: T
+  item: T,
+  requestStamp: number
 ): T => {
   const entry = entries.get(item.id);
   if (!entry) return item;
@@ -118,22 +142,24 @@ const overrideOne = <T extends { id: string; start_date: DateValue; end_date: Da
     entries.delete(item.id);
     return item;
   }
-  const settled = entry.inFlight === 0;
-  if (settled && day(item.start_date) === day(entry.start) && day(item.end_date) === day(entry.end)) {
-    // The server has caught up with us: stop overriding.
-    entries.delete(item.id);
-    return item;
-  }
+  // Asked after the save finished, so this response already reflects it (or something newer).
+  if (entry.settledStamp !== null && requestStamp > entry.settledStamp) return item;
   return { ...item, start_date: entry.start, end_date: entry.end };
 };
 
-/** Re-applies unconfirmed local dates on top of freshly fetched server data. */
-export const applyPendingDateOverrides = <T extends DatedTask>(tasks: T[]): T[] => {
+/**
+ * Re-applies unconfirmed local dates on top of fetched server data. `requestStamp` is the
+ * stamp taken when the request for that data started.
+ */
+export const applyPendingDateOverrides = <T extends DatedTask>(
+  tasks: T[],
+  requestStamp = 0
+): T[] => {
   if (entries.size === 0) return tasks;
   return tasks.map(task => {
-    const next = overrideOne(task);
+    const next = overrideOne(task, requestStamp);
     if (!task.subtasks?.length) return next;
-    const subtasks = task.subtasks.map(overrideOne);
+    const subtasks = task.subtasks.map(sub => overrideOne(sub, requestStamp));
     return subtasks.some((s, i) => s !== task.subtasks![i]) ? { ...next, subtasks } : next;
   });
 };
@@ -141,4 +167,5 @@ export const applyPendingDateOverrides = <T extends DatedTask>(tasks: T[]): T[] 
 export const resetPendingTaskDates = () => {
   entries.clear();
   versions.clear();
+  queues.clear();
 };

@@ -3,7 +3,12 @@ import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { roadmapApi, useUpdateTaskDatesMutation } from '../services/roadmap-api.service';
 import { GanttGroupingMode } from '../types/gantt-types';
 import { formatDateLocal } from '../utils/date-utils';
-import { beginDateWrite, completeDateWrite, DateValue } from '../utils/pending-task-dates';
+import {
+  beginDateWrite,
+  completeDateWrite,
+  DateValue,
+  queueDateWrite,
+} from '../utils/pending-task-dates';
 
 const GROUP_BY_MODES: GanttGroupingMode[] = ['phase', 'status', 'priority'];
 
@@ -13,13 +18,12 @@ const GROUP_BY_MODES: GanttGroupingMode[] = ['phase', 'status', 'priority'];
  * The new dates are written into the RTK Query cache before the request is sent, so the
  * bar, phase bars and dependency lines all render the new position straight away. If the
  * save fails the dates roll back once and the promise rejects so the caller can show an
- * error. Saves for the same task are sent one after another, so the last drag wins on the
- * server too. `onAllSaved` runs once when every outstanding save has succeeded.
+ * error. Saves for the same task are sent one after another, across Roadmap tabs too.
+ * `onAllSaved` runs once when every outstanding save has succeeded.
  */
 export const useTaskDateSaver = (projectId: string | undefined, onAllSaved?: () => void) => {
   const dispatch = useAppDispatch();
   const [updateTaskDates] = useUpdateTaskDatesMutation();
-  const queues = useRef(new Map<string, Promise<unknown>>());
   const outstanding = useRef(0);
   const anySuccess = useRef(false);
   const onAllSavedRef = useRef(onAllSaved);
@@ -81,9 +85,7 @@ export const useTaskDateSaver = (projectId: string | undefined, onAllSaved?: () 
         }
       };
 
-      const queued = (queues.current.get(taskId) ?? Promise.resolve()).catch(() => undefined).then(run);
-      queues.current.set(taskId, queued);
-      return queued;
+      return queueDateWrite(taskId, run);
     },
     [updateTaskDates, writeCache]
   );
