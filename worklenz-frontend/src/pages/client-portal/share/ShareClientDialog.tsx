@@ -40,9 +40,10 @@ import {
   UserStatusTag,
   isValidEmailAddress,
 } from '@/components/client-portal/v2';
+import { useAuthStatus } from '@/hooks/useAuthStatus';
 import type { ClientUser } from '@/types/client-portal/v2/access';
 import { decodeHtmlEntities } from '@/utils/html-entities';
-import { ClientAccessControl, SHARE_NS } from './ClientAccessControl';
+import { ClientAccessControl, OwnerAdminOnlyNote, SHARE_NS } from './ClientAccessControl';
 import { SendWhatsAppDialog } from './SendWhatsAppDialog';
 import {
   DEFAULT_NEW_PERSON_ACCESS,
@@ -132,6 +133,8 @@ export const ShareClientDialog = ({
 }: ShareClientDialogProps) => {
   const { t } = useTranslation(SHARE_NS);
   const { token } = theme.useToken();
+  // An account owner manages people, but not roles, permissions or links that sign in as the client.
+  const { isAdmin } = useAuthStatus();
   const [form] = Form.useForm<AddPersonFormValues>();
 
   const usersQuery = useGetPortalClientUsersQuery(
@@ -601,6 +604,11 @@ export const ShareClientDialog = ({
             <Typography.Text strong style={{ display: 'block', marginBottom: 8 }}>
               {t('share.peopleTitle', { defaultValue: 'People with access' })}
             </Typography.Text>
+            {!isAdmin && (
+              <div style={{ marginBottom: 8 }}>
+                <OwnerAdminOnlyNote />
+              </div>
+            )}
 
             {usersQuery.isLoading ? (
               <PortalLoader />
@@ -678,18 +686,20 @@ export const ShareClientDialog = ({
                           )}
                           {!isDeactivated && (
                             <>
-                              <Button
-                                size="small"
-                                icon={<LinkOutlined />}
-                                loading={isBusy}
-                                onClick={() => void handleCopyUserLink(user)}
-                                aria-label={t('share.copyLinkAria', {
-                                  name: user.name,
-                                  defaultValue: 'Copy link for {{name}}',
-                                })}
-                              >
-                                {t('share.copyLink', { defaultValue: 'Copy link' })}
-                              </Button>
+                              {isAdmin && (
+                                <Button
+                                  size="small"
+                                  icon={<LinkOutlined />}
+                                  loading={isBusy}
+                                  onClick={() => void handleCopyUserLink(user)}
+                                  aria-label={t('share.copyLinkAria', {
+                                    name: user.name,
+                                    defaultValue: 'Copy link for {{name}}',
+                                  })}
+                                >
+                                  {t('share.copyLink', { defaultValue: 'Copy link' })}
+                                </Button>
+                              )}
                               {isWhatsAppEnabled && (
                                 <Button
                                   size="small"
@@ -724,6 +734,8 @@ export const ShareClientDialog = ({
                           variant="compact"
                           value={access}
                           disabled={isSavingChanges || isDeactivated}
+                          lockRole={!isAdmin}
+                          lockPermissions={!isAdmin}
                           onChange={next => handleDraftChange(user.id, next)}
                           ariaLabel={t('share.accessForAria', {
                             name: user.name,
@@ -836,6 +848,7 @@ export const ShareClientDialog = ({
                   value={newAccess}
                   onChange={setNewAccess}
                   disabled={isAdding}
+                  lockPermissions={!isAdmin}
                 />
               </div>
 

@@ -32,6 +32,8 @@ const AddClientDrawer = () => {
         if (isOpen) dispatch(toggleAddClientDrawer());
       }}
       canCreate={hasBusinessAccess}
+      // Account owners invite people to their own clients; new clients stay with Owners and Admins.
+      canAddOrganization={authService.isOwnerOrAdmin()}
       onUpgradeRequired={() =>
         dispatch(
           showUpgradePrompt({

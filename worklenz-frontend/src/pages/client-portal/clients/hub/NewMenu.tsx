@@ -7,6 +7,7 @@ import {
   ProjectOutlined,
   UserAddOutlined,
 } from '@ant-design/icons';
+import { useIsPortalAdmin } from '@/components/client-portal/v2/portal-staff-access';
 import { Button, Dropdown, theme } from '@/shared/antd-imports';
 import type { MenuProps } from '@/shared/antd-imports';
 import { HUB_NS } from './hub-helpers';
@@ -20,11 +21,12 @@ interface NewMenuProps {
 
 /**
  * Everything staff can create for this client. Change requests are not here: only the client can
- * submit one, from their portal.
+ * submit one, from their portal. Projects, quotes and invoices are for Owners and Admins only.
  */
 export const NewMenu = ({ clientName, onSelect }: NewMenuProps) => {
   const { t } = useTranslation(HUB_NS);
   const { token } = theme.useToken();
+  const isAdmin = useIsPortalAdmin();
 
   const item = (kind: NewItemKind, icon: React.ReactNode, title: string, description: string) => ({
     key: kind,
@@ -46,24 +48,28 @@ export const NewMenu = ({ clientName, onSelect }: NewMenuProps) => {
       key: 'group',
       label: t('newMenu.heading', { name: clientName, defaultValue: 'New for {{name}}' }),
       children: [
-        item(
-          'project',
-          <ProjectOutlined />,
-          t('newMenu.project', { defaultValue: 'Project' }),
-          t('newMenu.projectHint', { defaultValue: 'Start a project for this client' })
-        ),
-        item(
-          'quote',
-          <FileTextOutlined />,
-          t('newMenu.quote', { defaultValue: 'Quote' }),
-          t('newMenu.quoteHint', { defaultValue: 'Price new work' })
-        ),
-        item(
-          'invoice',
-          <AccountBookOutlined />,
-          t('newMenu.invoice', { defaultValue: 'Invoice' }),
-          t('newMenu.invoiceHint', { defaultValue: 'Bill this client' })
-        ),
+        ...(isAdmin
+          ? [
+              item(
+                'project',
+                <ProjectOutlined />,
+                t('newMenu.project', { defaultValue: 'Project' }),
+                t('newMenu.projectHint', { defaultValue: 'Start a project for this client' })
+              ),
+              item(
+                'quote',
+                <FileTextOutlined />,
+                t('newMenu.quote', { defaultValue: 'Quote' }),
+                t('newMenu.quoteHint', { defaultValue: 'Price new work' })
+              ),
+              item(
+                'invoice',
+                <AccountBookOutlined />,
+                t('newMenu.invoice', { defaultValue: 'Invoice' }),
+                t('newMenu.invoiceHint', { defaultValue: 'Bill this client' })
+              ),
+            ]
+          : []),
         item(
           'approval',
           <FileDoneOutlined />,

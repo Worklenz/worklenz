@@ -84,6 +84,7 @@
     "noMatches": "Żaden klient w tym widoku nie pasuje do „{{search}}”.",
     "clearSearch": "Wyczyść wyszukiwanie",
     "noClients": "Nie masz jeszcze klientów. Dodaj pierwszego, aby zacząć.",
+    "noOwnClients": "Obecnie nie jesteś opiekunem żadnego klienta.",
     "noAttention": "Nic nie wymaga teraz Twojej uwagi.",
     "noActive": "Obecnie żaden klient nie ma aktywnych prac.",
     "showAll": "Pokaż wszystkich ({{count}})"

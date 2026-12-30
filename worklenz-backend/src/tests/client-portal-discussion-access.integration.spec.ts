@@ -14,6 +14,10 @@ jest.mock("../services/client-portal-v2/notify.service", () => ({
 }));
 
 import pool from "../config/db";
+import { getApproval, listApprovals } from "../services/client-portal-v2/approvals.service";
+import { getChangeRequest, listChangeRequests } from "../services/client-portal-v2/change-requests.service";
+import { getOrganizationOverview } from "../services/client-portal-v2/organizations.service";
+import { getInbox } from "../services/client-portal-v2/inbox.service";
 import { canOpenDiscussionFile, resolveDiscussionScope, getDiscussionStaffRecipients } from "../services/client-portal-v2/discussion-access";
 import {
   ensureThread,
@@ -309,7 +313,8 @@ describeDatabase("discussion access and General conversations (PostgreSQL)", () 
 
     const shared = await attachTo(projectThread);
     expect(await canOpen(memberUser, shared)).toBe(true);
-    for (const userId of [nonMemberUser, guestUser, accountOwnerUser, restrictedMemberUser]) {
+    expect(await canOpen(accountOwnerUser, shared)).toBe(true);
+    for (const userId of [nonMemberUser, guestUser, formerOwnerUser, restrictedMemberUser]) {
       expect(await canOpen(userId, shared)).toBe(false);
     }
     expect(await canOpen(memberUser, await attachTo(projectThread, "client_only"))).toBe(false);
@@ -317,6 +322,70 @@ describeDatabase("discussion access and General conversations (PostgreSQL)", () 
     expect(await canOpen(memberUser, await attachTo(approvalThread))).toBe(false);
     expect(await canOpen(memberUser, await attachTo(clientChangedThread))).toBe(false);
     expect(await canOpen(memberUser, file)).toBe(false); // on the project, but not attached to a message
+  });
+
+  it("closes a project's files to the previous client's account owner once the project moves", async () => {
+    const message = await id(
+      `INSERT INTO client_portal_thread_messages (thread_id, author_side, author_contact_id, author_name, body, visibility)
+       VALUES ($1, 'client', $2, 'Alice A', 'See file', 'client')`,
+      [projectThread, contactA]
+    );
+    await db.query("INSERT INTO client_portal_thread_message_attachments (message_id, file_id, file_name) VALUES ($1, $2, 'note.pdf')", [message, file]);
+    const scope = await resolveDiscussionScope(db, team, accountOwnerUser);
+    expect(await canOpenDiscussionFile(db, scope, file)).toBe(true);
+
+    for (const nextClient of [clientB, null]) {
+      await db.query("UPDATE projects SET client_id = $1 WHERE id = $2", [nextClient, project]);
+      // The conversation is still their client's history; the file may hold the next client's version.
+      expect((await getThread(db, scope, projectThread)).id).toBe(projectThread);
+      expect(await canOpenDiscussionFile(db, scope, file)).toBe(false);
+    }
+  });
+
+  it("does not tell the previous client's account owner what a moved project or task is called now", async () => {
+    const owner = await resolveDiscussionScope(db, team, accountOwnerUser);
+    const admin = await resolveDiscussionScope(db, team, adminUser);
+    const read = async (scope: typeof owner, clientIds: string[] | null) => {
+      const inbox = await getInbox(db, team, scope.userId, { type: null, clientId: null }, clientIds);
+      return JSON.stringify([
+        (await listThreads(scope, { limit: 100 })).items,
+        await getThread(db, scope, taskThreadOpen),
+        await getThread(db, scope, fileThread),
+        (await listThreads(scope, { search: "Beta secret" })).items,
+        inbox.items,
+        (await getOrganizationOverview(db, team, scope.userId, clientA, clientIds)).needs_attention,
+        (await listApprovals(team, {}, clientIds)).items,
+        (await listApprovals(team, { search: "Beta secret" }, clientIds)).items,
+        await getApproval(db, team, approval, clientIds !== null),
+        (await listChangeRequests(team, {}, clientIds)).items,
+        (await listChangeRequests(team, { search: "Beta secret" }, clientIds)).items,
+        await getChangeRequest(db, team, changeRequest, clientIds !== null),
+      ]);
+    };
+    expect((await getThread(db, owner, taskThreadOpen)).context.label).toBe("Task: Open Task");
+    expect((await getThread(db, owner, fileThread)).project_name).toBe("Main Project");
+
+    await db.query(
+      `INSERT INTO client_portal_thread_messages (thread_id, author_side, author_contact_id, author_name, body, visibility)
+       VALUES ($1, 'client', $2, 'Alice A', 'Any news?', 'client')`,
+      [taskThreadOpen, contactA]
+    );
+
+    await db.query("UPDATE projects SET client_id = $1, name = 'Beta secret project' WHERE id = $2", [clientB, project]);
+    await db.query("UPDATE client_portal_task_settings SET client_title = 'Beta secret task' WHERE task_id = $1", [taskOpen]);
+    await db.query("UPDATE tasks SET name = 'Beta secret task' WHERE id = $1", [taskOpen]);
+    await db.query("UPDATE project_files SET name = 'Beta secret file' WHERE id = $1", [file]);
+    // A task of a project that is still theirs moved on its own.
+    const status = await one("SELECT status_id FROM tasks WHERE id = $1", [taskOpen]);
+    await db.query("UPDATE tasks SET project_id = $1, status_id = $2, name = 'Beta secret moved', task_no = 9, sort_order = 9 WHERE id = $3", [project, status.status_id, taskAssigned]);
+
+    expect(await read(owner, [clientA])).not.toContain("Beta secret");
+    expect(await getThread(db, owner, taskThreadOpen)).toMatchObject({ project_name: null, context: { label: "Task" }, client_changed: true });
+    expect((await getThread(db, owner, fileThread)).context.label).toBe("File");
+    expect((await getThread(db, owner, taskThreadAssigned)).context.label).toBe("Task");
+
+    const seenByAdmin = await read(admin, null);
+    for (const name of ["project", "task", "file"]) expect(seenByAdmin).toContain(`Beta secret ${name}`);
   });
 
   it("mentions only staff who can open the discussion, because a mention sends the start of the comment", async () => {
@@ -400,8 +469,13 @@ describeDatabase("discussion access and General conversations (PostgreSQL)", () 
 
     const ownerScope = await scopeOf(accountOwnerUser);
     expect((await getThread(db, ownerScope, generalThreadA)).id).toBe(generalThreadA);
-    await expect(getThread(db, ownerScope, generalThreadB)).rejects.toMatchObject({ status: 404 });
-    await expect(getThread(db, ownerScope, projectThread)).rejects.toMatchObject({ status: 404 });
+    // Every thread type of their own client, and nothing of another client.
+    expect(await listed(ownerScope)).toEqual(
+      [generalThreadA, projectThread, taskThreadOpen, taskThreadAssigned, taskThreadUnassigned, fileThread, approvalThread, crThread].sort()
+    );
+    for (const denied of [generalThreadB, clientChangedThread]) {
+      await expect(getThread(db, ownerScope, denied)).rejects.toMatchObject({ status: 404 });
+    }
 
     const formerScope = await scopeOf(formerOwnerUser);
     await expect(getThread(db, formerScope, generalThreadA)).rejects.toMatchObject({ status: 404 });
@@ -427,7 +501,8 @@ describeDatabase("discussion access and General conversations (PostgreSQL)", () 
       (await getDiscussionTargets(db, await resolveDiscussionScope(db, team, userId), { clientId })).clients.map(c => c.id);
     expect(await targetsFor(adminUser, clientB)).toEqual([clientB]);
     expect(await targetsFor(accountOwnerUser, clientB)).toEqual([]);
-    expect(ownerTargets.clients[0]).toMatchObject({ can_message_general: true, projects: [] });
+    expect(ownerTargets.clients[0]).toMatchObject({ can_message_general: true });
+    expect(ownerTargets.clients[0].projects.map(p => p.id).sort()).toEqual([project, restrictedProject].sort());
 
     const ownerOpts = await getGeneralThreadOptions(db, await resolveDiscussionScope(db, team, accountOwnerUser), clientA);
     expect(ownerOpts.mentions.map(m => m.id).sort()).toEqual([contactA, contactNoProjects].sort());

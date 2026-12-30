@@ -7,6 +7,7 @@ import notFoundRoute from './not-found-route';
 import accountSetupRoute from './account-setup-routes';
 import reportingRoutes from './reporting-routes';
 import clientPortalRoutes from '../../app/routes/client-portal-routes';
+import { ClientPortalStaffGuard } from './ClientPortalStaffGuard';
 import { useAuthService } from '@/hooks/useAuth';
 import { AuthenticatedLayout } from '@/layouts/AuthenticatedLayout';
 import AppShellLayout from '@/layouts/AppShellLayout';
@@ -207,7 +208,7 @@ const publicRoutes = [...rootRoutes, ...authRoutes, notFoundRoute];
 const protectedMainRoutes = wrapRoutes(mainRoutes, AuthAndSetupGuard);
 // Reporting requires auth + setup; View reports is enforced inside reporting-routes.
 const adminRoutes = wrapRoutes(reportingRoutes, AuthAndSetupGuard);
-const adminclientPortalRoutes = wrapRoutes(clientPortalRoutes, AdminGuard);
+const guardedClientPortalRoutes = wrapRoutes(clientPortalRoutes, ClientPortalStaffGuard);
 const setupRoutes = wrapRoutes([accountSetupRoute], AuthGuard);
 
 // License expiry check function - only wrap top-level routes, not children
@@ -233,7 +234,7 @@ const withLicenseExpiryCheck = (routes: RouteObject[]): RouteObject[] => {
 
 const licenseCheckedMainRoutes = withLicenseExpiryCheck(protectedMainRoutes);
 const licenseCheckedAdminRoutes = withLicenseExpiryCheck(adminRoutes);
-const licenseCheckedClientPortalRoutes = withLicenseExpiryCheck(adminclientPortalRoutes);
+const licenseCheckedClientPortalRoutes = withLicenseExpiryCheck(guardedClientPortalRoutes);
 
 // Create optimized router with future flags for better performance
 const router = createBrowserRouter(

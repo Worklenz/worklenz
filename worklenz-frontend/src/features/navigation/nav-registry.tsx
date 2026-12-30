@@ -240,16 +240,19 @@ export const CLIENT_PORTAL_NAV_SURFACE: NavSurface = {
           key: 'quotes',
           label: { i18nNs: 'client-portal-common', i18nKey: 'quotes', defaultValue: 'Quotes' },
           icon: <FileTextOutlined />,
+          adminOnly: true, // Not for account owners
         },
         {
           key: 'invoices',
           label: { i18nNs: 'client-portal-common', i18nKey: 'invoices', defaultValue: 'Invoices' },
           icon: <FileDoneOutlined />,
+          adminOnly: true, // Not for account owners
         },
         {
           key: 'settings',
           label: { i18nNs: 'client-portal-common', i18nKey: 'portalSettingsNav', defaultValue: 'Client\nportal' },
           icon: <SettingOutlined />,
+          adminOnly: true, // Not for account owners
         },
         {
           key: 'audit-log',

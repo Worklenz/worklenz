@@ -17,7 +17,8 @@
     "seesBilling": "Voit la facturation",
     "adminLockedNote": "Les admins client peuvent toujours approuver et voir la facturation.",
     "viewerLockedNote": "Les utilisateurs en lecture seule ne peuvent pas approuver.",
-    "firstPersonAdminNote": "Le contact ajouté lors de la création d’un nouveau client est toujours un Admin client pouvant approuver et voir la facturation."
+    "firstPersonAdminNote": "Le contact ajouté lors de la création d’un nouveau client est toujours un Admin client pouvant approuver et voir la facturation.",
+    "ownerAdminOnlyNote": "Seul un propriétaire ou un administrateur de l’espace de travail peut modifier les rôles, ajouter un Admin client ou modifier qui peut approuver ou voit la facturation."
   },
   "share": {
     "button": "Partager",

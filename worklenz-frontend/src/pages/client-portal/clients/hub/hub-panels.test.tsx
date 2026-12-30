@@ -32,6 +32,7 @@ vi.mock('@/api/client-portal/portal-board-api', () => ({
 }));
 
 import { ProjectAccessControl } from './ProjectAccessControl';
+import { inboxItemPath } from './hub-helpers';
 import { WaitingPanel } from './WaitingPanel';
 import { KeyFigures } from './KeyFigures';
 
@@ -121,6 +122,12 @@ describe('WaitingPanel', () => {
     expect(screen.getAllByRole('link', { name: 'Open inbox' })[0]).toHaveAttribute(
       'href',
       '/worklenz/client-portal/inbox?client_id=org-1'
+    );
+  });
+
+  it('opens the inbox on the quote for an account owner, filtered to its client', () => {
+    expect(inboxItemPath({ id: 'q-1', type: 'quote', client_id: 'org-1' }, false)).toBe(
+      '/worklenz/client-portal/inbox?client_id=org-1&item=quote:q-1'
     );
   });
 

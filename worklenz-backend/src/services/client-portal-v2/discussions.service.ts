@@ -10,9 +10,10 @@ import {
   canAccessProjectForDiscussions,
   canUseGeneralForClient,
 } from "./discussion-access";
+import { isAccountOwnerOf, listOwnClientIds } from "./staff-access";
 import { badRequest, conflict, notFound } from "./errors";
 import { notifyClientUsers, notifyMentionedMembers } from "./notify.service";
-import { getProjectRef, holdProjectClient } from "./project-core";
+import { ProjectRef, assertOwnProject, getProjectRef, holdProjectClient } from "./project-core";
 import { CONTACT_CAN_OPEN_PROJECT_SQL, projectOpenForPortalSql } from "./scope";
 import { PortalSide, Queryable } from "./types";
 import { USER_VIEW_SQL } from "./users.service";
@@ -100,16 +101,19 @@ export interface ThreadView {
 // $1 = team id, $2 = staff user id (for per-user unread).
 // `needs_reply` is shared by the team: the client wrote last and nobody marked it as done. An internal
 // comment is not a reply.
-export const THREAD_SELECT = `
+//
+// `ownOnlySql` is a condition that is true when the caller sees only their own clients. The project or the
+// task can since have moved to another client, so its current name and title are left out for them.
+export const threadSelect = (ownOnlySql: string): string => `
   SELECT th.id, th.ref_no, th.ref_seq, th.client_id, th.project_id, th.context_type, th.created_at,
          COALESCE(th.context_task_id, th.context_file_id, th.context_approval_id, th.context_change_request_id) AS context_ref,
-         p.name AS project_name,
+         CASE WHEN NOT (${ownOnlySql}) OR p.client_id = th.client_id THEN p.name END AS project_name,
          COALESCE(NULLIF(TRIM(c.company_name), ''), c.name) AS organization_name,
          CASE th.context_type
            WHEN 'client'   THEN 'General'
            WHEN 'project'  THEN 'General'
-           WHEN 'task'     THEN 'Task: ' || COALESCE(NULLIF(cts.client_title, ''), t.name)
-           WHEN 'file'     THEN 'File: ' || pf.name
+           WHEN 'task'     THEN COALESCE('Task: ' || COALESCE(NULLIF(cts.client_title, ''), t.name), 'Task')
+           WHEN 'file'     THEN COALESCE('File: ' || pf.name, 'File')
            WHEN 'approval' THEN 'Approval: ' || ap.ref_no
            WHEN 'change_request' THEN 'Change request: ' || cr.cr_no
          END AS context_label,
@@ -117,7 +121,7 @@ export const THREAD_SELECT = `
            WHEN th.context_type = 'client' THEN FALSE
            ELSE (p.client_id IS DISTINCT FROM th.client_id OR CASE th.context_type
              WHEN 'task'     THEN COALESCE(cts.visibility, 'internal') <> 'client'
-             WHEN 'file'     THEN pf.portal_visibility <> 'client'
+             WHEN 'file'     THEN COALESCE(pf.portal_visibility, 'internal') <> 'client'
              WHEN 'approval' THEN ap.status = 'draft'
              ELSE FALSE
            END)
@@ -145,8 +149,10 @@ export const THREAD_SELECT = `
     LEFT JOIN projects p ON p.id = th.project_id
     JOIN clients c ON c.id = th.client_id
     LEFT JOIN tasks t ON t.id = th.context_task_id
-    LEFT JOIN client_portal_task_settings cts ON cts.task_id = th.context_task_id
+          AND (NOT (${ownOnlySql}) OR EXISTS (SELECT 1 FROM projects tp WHERE tp.id = t.project_id AND tp.client_id = th.client_id))
+    LEFT JOIN client_portal_task_settings cts ON cts.task_id = t.id
     LEFT JOIN project_files pf ON pf.id = th.context_file_id
+          AND (NOT (${ownOnlySql}) OR EXISTS (SELECT 1 FROM projects fp WHERE fp.id = pf.project_id AND fp.client_id = th.client_id))
     LEFT JOIN client_portal_approvals ap ON ap.id = th.context_approval_id
     LEFT JOIN client_portal_change_requests cr ON cr.id = th.context_change_request_id
     LEFT JOIN LATERAL (
@@ -156,6 +162,8 @@ export const THREAD_SELECT = `
     ) lm ON TRUE
    WHERE th.organization_team_id = $1
 `;
+
+const threadSelectFor = (scope: DiscussionScope): string => threadSelect(scope.isAdmin ? "FALSE" : "TRUE");
 
 function toView(row: any): ThreadView {
   return {
@@ -192,14 +200,19 @@ const THREAD_CONTEXT_TYPES = ["client", "project", "task", "file", "approval", "
  */
 export async function countThreadTotals(
   q: Queryable,
-  scope: DiscussionScope
+  scope: DiscussionScope,
+  /** Only the threads of these clients; null for every client. */
+  clientIds: string[] | null = null
 ): Promise<{ unread: number; needsReply: number }> {
   const values: unknown[] = [scope.teamId, scope.userId];
-  const accessSql = buildThreadAccessSql(scope, values);
+  const accessSql = [
+    buildThreadAccessSql(scope, values),
+    ...(clientIds ? [`th.client_id = ANY($${values.push(clientIds)}::uuid[])`] : []),
+  ].join(" AND ");
   const result = await q.query(
     `SELECT COUNT(*) FILTER (WHERE u.unread)::int AS unread,
             COUNT(lc.id) FILTER (WHERE u.needs_reply)::int AS needs_reply
-       FROM (${THREAD_SELECT} AND ${accessSql}) u
+       FROM (${threadSelectFor(scope)} AND ${accessSql}) u
        LEFT JOIN clients lc ON lc.id = u.client_id AND lc.team_id = $1 AND lc.deleted_at IS NULL
       WHERE u.unread OR u.needs_reply`,
     values
@@ -216,12 +229,14 @@ export async function countUnreadThreads(q: Queryable, scope: DiscussionScope): 
 export async function listUnreadThreadsForClient(
   q: Queryable,
   scope: DiscussionScope,
-  clientId: string
+  clientId: string,
+  /** The caller sees only their own clients, so a project that moved away is not named. */
+  ownClientsOnly = !scope.isAdmin
 ): Promise<ThreadView[]> {
   const values: unknown[] = [scope.teamId, scope.userId, clientId];
   const accessSql = buildThreadAccessSql(scope, values);
   const result = await q.query(
-    `SELECT u.* FROM (${THREAD_SELECT} AND ${accessSql}) u WHERE u.unread AND u.client_id = $3 ORDER BY u.last_at DESC NULLS LAST`,
+    `SELECT u.* FROM (${threadSelect(ownClientsOnly ? "TRUE" : "FALSE")} AND ${accessSql}) u WHERE u.unread AND u.client_id = $3 ORDER BY u.last_at DESC NULLS LAST`,
     values
   );
   return result.rows.map(toView);
@@ -247,10 +262,11 @@ export async function listThreads(scope: DiscussionScope, params: ThreadsParams)
     // A reference can be typed as DS-000123, DS-123 or just 123.
     const refNumber = /^(?:ds-?)?(\d{1,15})$/i.exec(search)?.[1];
     const refMatch = refNumber ? `th.ref_seq = $${values.push(refNumber)}::bigint OR ` : "";
-    filters.push(`(${refMatch}th.ref_no ILIKE $${n} OR p.name ILIKE $${n}
+    filters.push(`(${refMatch}th.ref_no ILIKE $${n} OR (p.name ILIKE $${n}${scope.isAdmin ? "" : " AND p.client_id = th.client_id"})
       OR COALESCE(NULLIF(TRIM(c.company_name), ''), c.name) ILIKE $${n}
       OR EXISTS (SELECT 1 FROM client_portal_thread_messages sm WHERE sm.thread_id = th.id AND sm.visibility <> 'client_only' AND sm.deleted_at IS NULL AND regexp_replace(sm.body, '<[^>]+>', ' ', 'g') ILIKE $${n})
-      OR COALESCE(NULLIF(cts.client_title, ''), t.name, pf.name, ap.ref_no, cr.cr_no, 'General') ILIKE $${n})`);
+      OR COALESCE(NULLIF(cts.client_title, ''), t.name, pf.name, ap.ref_no, cr.cr_no,
+                  CASE WHEN th.context_type IN ('client', 'project') THEN 'General' END) ILIKE $${n})`);
   }
   const onlyUnread = params.unread === true || params.unread === "true";
 
@@ -260,7 +276,7 @@ export async function listThreads(scope: DiscussionScope, params: ThreadsParams)
 
   const rows = await db.query(
     `SELECT l.*, COUNT(*) OVER()::int AS total_count
-       FROM (${THREAD_SELECT} ${where}) l
+       FROM (${threadSelectFor(scope)} ${where}) l
       ${onlyUnread ? "WHERE l.unread" : ""}
       ORDER BY l.last_at DESC NULLS LAST, l.id
       LIMIT $${limitParam} OFFSET $${offsetParam}`,
@@ -279,7 +295,7 @@ export async function listThreads(scope: DiscussionScope, params: ThreadsParams)
 export async function getThread(q: Queryable, scope: DiscussionScope, threadId: string): Promise<ThreadView> {
   const values: unknown[] = [scope.teamId, scope.userId, threadId];
   const accessSql = buildThreadAccessSql(scope, values);
-  const result = await q.query(`${THREAD_SELECT} AND th.id = $3 AND ${accessSql}`, values);
+  const result = await q.query(`${threadSelectFor(scope)} AND th.id = $3 AND ${accessSql}`, values);
   if (result.rows.length === 0) throw notFound("Discussion");
   const view = toView(result.rows[0]);
 
@@ -425,14 +441,32 @@ export interface ContextOptions {
   approvals: Array<{ id: string; label: string }>;
 }
 
-/** What a client-visible discussion can be about: Client Visible tasks and files, and non-Draft approvals (Owner/Admin only). */
-export async function getContextOptions(q: Queryable, scope: DiscussionScope, projectId: string): Promise<ContextOptions> {
+/**
+ * The project, for someone who may discuss it. `ownClientIds` is set when they are its client's account owner. The
+ * project can move to another client at any moment, so reads of what it shares must check those ids again.
+ */
+async function openProjectForDiscussions(
+  q: Queryable,
+  scope: DiscussionScope,
+  projectId: string
+): Promise<{ project: ProjectRef; ownClientIds: string[] | null }> {
+  // Ownership first, so someone let in as the account owner is never treated as an ordinary member after a move.
+  const ownsProject = !scope.isAdmin && (await isAccountOwnerOf(q, scope, "project", projectId));
+  const ownClientIds = ownsProject ? await listOwnClientIds(q, scope) : null;
   if (!(await canAccessProjectForDiscussions(q, scope, projectId))) throw notFound("Project");
-  await getProjectRef(q, scope.teamId, projectId);
+  const project = await getProjectRef(q, scope.teamId, projectId);
+  assertOwnProject(project, ownClientIds);
+  return { project, ownClientIds };
+}
 
-  const taskParams: unknown[] = [projectId];
+/** What a client-visible discussion can be about: Client Visible tasks and files, and non-Draft approvals (Owners, Admins and the client's account owner). */
+export async function getContextOptions(q: Queryable, scope: DiscussionScope, projectId: string): Promise<ContextOptions> {
+  const { ownClientIds } = await openProjectForDiscussions(q, scope, projectId);
+  const seesEverything = scope.isAdmin || ownClientIds !== null;
+
+  const taskParams: unknown[] = [projectId, ownClientIds];
   let assigneeClause = "";
-  if (!scope.isAdmin) {
+  if (!seesEverything) {
     const assigneeScope = await resolveAssigneeTaskScope(scope.userId, projectId);
     const fragment = buildAssigneeScopeFilter(assigneeScope, "t.id", taskParams.length + 1);
     if (fragment.clause) {
@@ -447,20 +481,30 @@ export async function getContextOptions(q: Queryable, scope: DiscussionScope, pr
          FROM tasks t
          JOIN projects p ON p.id = t.project_id
          JOIN client_portal_task_settings cts ON cts.task_id = t.id AND cts.visibility = 'client'
-        WHERE t.project_id = $1 AND t.archived IS FALSE ${assigneeClause}
+        WHERE t.project_id = $1 AND t.archived IS FALSE
+          AND ($2::uuid[] IS NULL OR p.client_id = ANY($2::uuid[])) ${assigneeClause}
         ORDER BY t.task_no`,
       taskParams
     ),
     q.query(
-      `SELECT id, name FROM project_files
-        WHERE project_id = $1 AND team_id = $2 AND status = 'active' AND portal_visibility = 'client' ORDER BY name`,
-      [projectId, scope.teamId]
+      `SELECT f.id, f.name
+         FROM project_files f
+         JOIN projects p ON p.id = f.project_id
+        WHERE f.project_id = $1 AND f.team_id = $2 AND f.status = 'active' AND f.portal_visibility = 'client'
+          AND ($3::uuid[] IS NULL OR p.client_id = ANY($3::uuid[]))
+        ORDER BY f.name`,
+      [projectId, scope.teamId, ownClientIds]
     ),
-    scope.isAdmin
+    seesEverything
       ? q.query(
-          `SELECT id, ref_no, title FROM client_portal_approvals
-            WHERE project_id = $1 AND organization_team_id = $2 AND status <> 'draft' ORDER BY ref_no DESC`,
-          [projectId, scope.teamId]
+          // An account owner does not see the approvals of the project's previous client.
+          `SELECT a.id, a.ref_no, a.title
+             FROM client_portal_approvals a
+             JOIN projects p ON p.id = a.project_id
+            WHERE a.project_id = $1 AND a.organization_team_id = $2 AND a.status <> 'draft'
+              AND ($3::uuid[] IS NULL OR (a.client_id = p.client_id AND p.client_id = ANY($3::uuid[])))
+            ORDER BY a.ref_no DESC`,
+          [projectId, scope.teamId, ownClientIds]
         )
       : Promise.resolve({ rows: [] as any[] }),
   ]);
@@ -477,8 +521,7 @@ export async function getMentionOptions(
   scope: DiscussionScope,
   projectId: string
 ): Promise<Array<{ id: string; name: string }>> {
-  if (!(await canAccessProjectForDiscussions(q, scope, projectId))) throw notFound("Project");
-  const project = await getProjectRef(q, scope.teamId, projectId);
+  const { project } = await openProjectForDiscussions(q, scope, projectId);
   if (!project.clientId) return [];
   const result = await q.query(
     `SELECT u.id, u.name
@@ -598,14 +641,14 @@ export async function getDiscussionTargets(
   } else if (scope.teamMemberId) {
     const tmParam = `$${values.push(scope.teamMemberId)}::uuid`;
     canGeneralSql = `(c.account_owner_id = ${tmParam})`;
-    projectMemberClause = `AND EXISTS (
+    projectMemberClause = `AND (${canGeneralSql} OR EXISTS (
       SELECT 1
         FROM project_members pm
         LEFT JOIN project_access_levels pal ON pal.id = pm.project_access_level_id
        WHERE pm.project_id = p.id
          AND pm.team_member_id = ${tmParam}
          AND COALESCE(pal.key, '') <> 'GUEST'
-    )`;
+    ))`;
   } else {
     return { clients: [] };
   }
@@ -1312,11 +1355,12 @@ export async function startThread(input: {
 
   if (!body.project_id) throw badRequest("Choose a project and what it is about", "MISSING_FIELDS");
 
-  if (!scope.isAdmin && (body.context.type === "approval" || body.context.type === "change_request")) {
+  const seesEverything = scope.isAdmin || (await isAccountOwnerOf(db, scope, "project", body.project_id));
+  if (!seesEverything && (body.context.type === "approval" || body.context.type === "change_request")) {
     throw notFound("Discussion");
   }
   if (!(await canAccessProjectForDiscussions(db, scope, body.project_id))) throw notFound("Project");
-  if (!scope.isAdmin && body.context.type === "task") {
+  if (!seesEverything && body.context.type === "task") {
     if (!body.context.ref_id) throw badRequest("Choose a task", "MISSING_FIELDS");
     if (!(await canUserViewTask(scope.userId, body.context.ref_id))) throw notFound("Task");
   }

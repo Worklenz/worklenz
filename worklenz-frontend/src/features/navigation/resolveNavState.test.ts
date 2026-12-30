@@ -86,6 +86,17 @@ describe('client portal navigation', () => {
   });
 });
 
+describe('client portal navigation by role', () => {
+  it('leaves quotes, invoices and settings to Owners and Admins', () => {
+    const keys = (isAdmin: boolean) =>
+      resolveNavState(CLIENT_PORTAL_NAV_SURFACE, preferences, false, isAdmin).groups.flatMap(group =>
+        group.items.map(item => item.key)
+      );
+    expect(keys(true)).toEqual(expect.arrayContaining(['quotes', 'invoices', 'settings']));
+    expect(keys(false)).toEqual(['clients', 'inbox', 'audit-log']);
+  });
+});
+
 describe('hidden navigation items', () => {
   const home = (prefs: Partial<NavPreferencesState>, includeHidden = false) =>
     resolveNavState(HOME_NAV_SURFACE, { ...preferences, ...prefs }, false, true, includeHidden);
