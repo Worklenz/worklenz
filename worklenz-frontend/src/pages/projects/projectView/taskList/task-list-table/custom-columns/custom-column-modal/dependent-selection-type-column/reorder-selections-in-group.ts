@@ -1,5 +1,5 @@
 import { arrayMove } from '@dnd-kit/sortable';
-import type { SelectionType } from '../selection-type-column/selection-type-column';
+import type { SelectionType } from '../selection-type-column/SelectionTypeColumn';
 
 /**
  * Rebuilds the flat selections list after reordering siblings under one parent

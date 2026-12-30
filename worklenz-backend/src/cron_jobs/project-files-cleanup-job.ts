@@ -3,16 +3,15 @@ import { PoolClient } from "pg";
 
 import db from "../config/db";
 import { log_error } from "../shared/utils";
-import { deleteObject, getProjectFileStorageKey } from "../shared/storage";
+import { STALE_UPLOAD_MINUTES } from "../shared/project-file-rules";
+import { deleteUnconfirmedUpload, getProjectFileStorageKey } from "../shared/storage";
 
 // Run every 15 minutes by default. Overridable for testing.
 const TIME = process.env.PROJECT_FILES_CLEANUP_INTERVAL || "*/15 * * * *";
 
-// Pending presign records older than this are considered orphaned. Must be at
-// least as long as the presigned URL validity (15 min) plus the confirm grace
-// window (PRESIGN_EXPIRY_MS, 20 min in the controller) so we never delete a
-// record a slow-but-legitimate upload is still working through.
-const STALE_PENDING_MINUTES = 30;
+// An upload that cannot be deleted from storage keeps its record, so the next tick tries again. After this
+// long the record goes anyway: it would otherwise hold a place in every tick.
+const GIVE_UP_HOURS = 24;
 
 // Cap how many orphans we touch per tick so a large backlog can't block the DB.
 const MAX_CLEANUP_PER_TICK = 200;
@@ -33,6 +32,40 @@ async function releaseAdvisoryLock(client: PoolClient): Promise<void> {
   await client.query("SELECT pg_advisory_unlock($1);", [ADVISORY_LOCK_ID]);
 }
 
+interface StaleUpload {
+  id: string;
+  storageKey: string;
+  createdAt: Date;
+}
+
+/**
+ * Deletes each upload together with its record and returns how many are gone. The record goes first, in a
+ * transaction that holds it until the files are deleted: an upload that is confirmed meanwhile is either
+ * already active and left alone, or no longer finds its record.
+ */
+async function deleteStaleUploads(
+  client: PoolClient,
+  table: "project_files" | "project_file_versions",
+  uploads: StaleUpload[],
+): Promise<number> {
+  const giveUpBefore = Date.now() - GIVE_UP_HOURS * 60 * 60 * 1000;
+  let count = 0;
+  for (const { id, storageKey, createdAt } of uploads) {
+    let done = false;
+    await client.query("BEGIN");
+    try {
+      const claimed = await client.query(`DELETE FROM ${table} WHERE id = $1 AND status = 'pending' RETURNING id;`, [id]);
+      if (claimed.rowCount) {
+        done = (await deleteUnconfirmedUpload(storageKey)) || new Date(createdAt).getTime() < giveUpBefore;
+      }
+    } finally {
+      await client.query(done ? "COMMIT" : "ROLLBACK");
+    }
+    if (done) count++;
+  }
+  return count;
+}
+
 /**
  * Client Portal file versions: a "new version" upload that was presigned but never confirmed leaves a
  * pending project_file_versions row and possibly an object. Same rule as pending files. Skipped on a
@@ -41,21 +74,22 @@ async function releaseAdvisoryLock(client: PoolClient): Promise<void> {
 async function cleanupStalePendingVersions(client: PoolClient): Promise<void> {
   try {
     const stale = await client.query(
-      `SELECT id, storage_key
+      `SELECT id, storage_key, created_at
        FROM project_file_versions
        WHERE status = 'pending'
          AND created_at < (NOW() - ($1 || ' minutes')::interval)
        ORDER BY created_at ASC
        LIMIT $2;`,
-      [STALE_PENDING_MINUTES, MAX_CLEANUP_PER_TICK],
+      [STALE_UPLOAD_MINUTES, MAX_CLEANUP_PER_TICK],
     );
     if (!stale.rowCount) return;
 
-    for (const row of stale.rows) void deleteObject(row.storage_key);
-    await client.query("DELETE FROM project_file_versions WHERE id = ANY($1::uuid[]);", [
-      stale.rows.map((row) => row.id),
-    ]);
-    log(`Cleaned up ${stale.rowCount} orphaned pending file version record(s).`);
+    const count = await deleteStaleUploads(
+      client,
+      "project_file_versions",
+      stale.rows.map((row) => ({ id: row.id, storageKey: row.storage_key, createdAt: row.created_at })),
+    );
+    log(`Cleaned up ${count} orphaned pending file version record(s).`);
   } catch (error) {
     if ((error as { code?: string })?.code === "42P01") return;
     throw error;
@@ -86,7 +120,7 @@ async function cleanupSignInCodes(client: PoolClient): Promise<void> {
   }
 }
 
-async function onCleanupTick(): Promise<void> {
+export async function onCleanupTick(): Promise<void> {
   let locked = false;
   let lockClient: PoolClient | null = null;
   try {
@@ -95,33 +129,28 @@ async function onCleanupTick(): Promise<void> {
     if (!locked) return; // Another instance is already running the cleanup.
 
     const staleResult = await lockClient.query(
-      `SELECT id, team_id, project_id, type
+      `SELECT id, team_id, project_id, type, created_at
        FROM project_files
        WHERE status = 'pending'
          AND created_at < (NOW() - ($1 || ' minutes')::interval)
        ORDER BY created_at ASC
        LIMIT $2;`,
-      [STALE_PENDING_MINUTES, MAX_CLEANUP_PER_TICK],
+      [STALE_UPLOAD_MINUTES, MAX_CLEANUP_PER_TICK],
     );
 
     if (staleResult.rowCount) {
-      const ids: string[] = [];
-      for (const row of staleResult.rows) {
-        ids.push(row.id);
-        // The object may or may not exist (the browser may have uploaded but
-        // never confirmed). deleteObject is a no-op/log on a missing key.
-        const storageKey = getProjectFileStorageKey(
-          row.team_id,
-          row.project_id,
-          row.id,
-          row.type,
-        );
-        void deleteObject(storageKey);
-      }
+      // The object may or may not exist: the browser may have uploaded but never confirmed.
+      const count = await deleteStaleUploads(
+        lockClient,
+        "project_files",
+        staleResult.rows.map((row) => ({
+          id: row.id,
+          storageKey: getProjectFileStorageKey(row.team_id, row.project_id, row.id, row.type),
+          createdAt: row.created_at,
+        })),
+      );
 
-      await lockClient.query("DELETE FROM project_files WHERE id = ANY($1::uuid[]);", [ids]);
-
-      log(`Cleaned up ${ids.length} orphaned pending upload record(s).`);
+      log(`Cleaned up ${count} orphaned pending upload record(s).`);
     }
 
     await cleanupStalePendingVersions(lockClient);

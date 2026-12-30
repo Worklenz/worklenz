@@ -1,4 +1,7 @@
 jest.mock('../shared/team-seat-lock', () => ({ withTeamSeatLock: (_teamId: string, fn: () => unknown) => fn() }));
+// These cases cover cloud plan limits; self-hosted deployments have none.
+process.env.WORKLENZ_DEPLOYMENT_MODE = 'cloud';
+
 jest.mock('../config/db', () => ({
   __esModule: true,
   default: {

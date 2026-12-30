@@ -34,6 +34,8 @@ export interface ITeamMemberViewModel extends ITeamMember {
   total_logged_time?: string;
   member_teams?: string[];
   is_pending?: boolean;
+  /** True once the member is linked to a Worklenz account; only that person can change their name. */
+  has_account?: boolean;
   is_guest?: boolean;
   reports_to_member_id?: string;
   current_team_lead_name?: string;

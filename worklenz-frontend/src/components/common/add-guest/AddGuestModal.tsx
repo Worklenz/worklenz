@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Button, Flex, Form, Input, Modal, Select, Typography, Tabs, message } from '@/shared/antd-imports';
 import { SearchOutlined, CopyOutlined, CheckOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
@@ -6,11 +6,17 @@ import { projectMembersApiService } from '@/api/project-members/project-members.
 import { projectsApiService } from '@/api/projects/projects.api.service';
 import { ROLE_NAMES } from '@/types/roles/role.types';
 import { useAuthService } from '@/hooks/useAuth';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import {
+  evt_guest_invite_modal_open,
+  evt_guest_invite_sent,
+} from '@/shared/worklenz-analytics-events';
 import { IProjectViewModel } from '@/types/project/projectViewModel.types';
 
 interface AddGuestModalProps {
   open: boolean;
   onClose: () => void;
+  source?: string;
 }
 
 interface ProjectOption {
@@ -37,9 +43,11 @@ const isCurrentUserProjectManager = (
   return Boolean(pmId && pmId === teamMemberId);
 };
 
-const AddGuestModal = ({ open, onClose }: AddGuestModalProps) => {
+const AddGuestModal = ({ open, onClose, source = 'add_guest_modal' }: AddGuestModalProps) => {
   const [form] = Form.useForm<FormValues>();
   const { t } = useTranslation('settings/team-members');
+  const { trackMixpanelEvent } = useMixpanelTracking();
+  const wasOpenRef = useRef(false);
   const authService = useAuthService();
   const isOwnerOrAdmin = authService.isOwnerOrAdmin();
   const currentSession = authService.getCurrentSession();
@@ -57,6 +65,13 @@ const AddGuestModal = ({ open, onClose }: AddGuestModalProps) => {
   const [hasActiveLink, setHasActiveLink] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
   const selectedProjectId = Form.useWatch('projectId', form);
+
+  useEffect(() => {
+    if (open && !wasOpenRef.current) {
+      trackMixpanelEvent(evt_guest_invite_modal_open, { source });
+    }
+    wasOpenRef.current = open;
+  }, [open, source, trackMixpanelEvent]);
 
   // Fetch projects when modal opens
   useEffect(() => {
@@ -257,6 +272,11 @@ const AddGuestModal = ({ open, onClose }: AddGuestModalProps) => {
         setInvitationLink(res.body.invitation_url);
         setLinkExpiry(res.body.expires_at);
         setHasActiveLink(true);
+        trackMixpanelEvent(evt_guest_invite_sent, {
+          invite_method: 'copy_link',
+          invite_count: 1,
+          project_id: projectId,
+        });
 
         // Copy to clipboard. Some browsers (notably Safari) revoke the
         // user-activation needed for clipboard access once an awaited
@@ -395,6 +415,11 @@ const AddGuestModal = ({ open, onClose }: AddGuestModalProps) => {
       const successCount = successResults.length;
 
       if (successCount > 0 && failedResults.length > 0) {
+        trackMixpanelEvent(evt_guest_invite_sent, {
+          invite_method: 'email',
+          invite_count: successCount,
+          project_id: values.projectId,
+        });
         const failedEmails = failedResults.map(result => result.email).join(', ');
         message.warning(
           t('partialSuccess', {
@@ -409,6 +434,11 @@ const AddGuestModal = ({ open, onClose }: AddGuestModalProps) => {
       }
 
       if (successCount > 0) {
+        trackMixpanelEvent(evt_guest_invite_sent, {
+          invite_method: 'email',
+          invite_count: successCount,
+          project_id: values.projectId,
+        });
         message.success(
           t('guestInviteSuccess', {
             defaultValue: `${successCount} guest(s) invited successfully`,

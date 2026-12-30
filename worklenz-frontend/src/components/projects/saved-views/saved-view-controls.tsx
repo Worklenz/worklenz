@@ -13,6 +13,8 @@ import {
 import type { MenuProps } from '@/shared/antd-imports';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useAppSelector } from '@/hooks/useAppSelector';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import { evt_saved_view_create } from '@/shared/worklenz-analytics-events';
 import {
   createSavedView,
   revertSavedView,
@@ -36,6 +38,7 @@ import { isSoftwareProjectType } from '@/lib/project/software-project';
  */
 export const SavedViewControls: React.FC = () => {
   const { t } = useTranslation('project-view');
+  const { trackMixpanelEvent } = useMixpanelTracking();
   const dispatch = useAppDispatch();
   const [searchParams, setSearchParams] = useSearchParams();
   const projectId = useAppSelector(state => state.projectReducer.projectId);
@@ -62,6 +65,7 @@ export const SavedViewControls: React.FC = () => {
         views.map(view => view.name)
       );
       const view = await dispatch(createSavedView({ projectId, name })).unwrap();
+      trackMixpanelEvent(evt_saved_view_create, { scope: 'project_tasks' });
       const nextParams = new URLSearchParams(searchParams);
       nextParams.set('tab', toSavedViewTabKey(view.id));
       setSearchParams(nextParams, { replace: true });
@@ -74,7 +78,7 @@ export const SavedViewControls: React.FC = () => {
     } finally {
       setIsSaving(false);
     }
-  }, [dispatch, isSaving, projectId, searchParams, setSearchParams, t, views]);
+  }, [dispatch, isSaving, projectId, searchParams, setSearchParams, t, trackMixpanelEvent, views]);
 
   const saveActiveView = useCallback(async () => {
     if (!projectId || isSaving) return;
@@ -156,7 +160,7 @@ export const SavedViewControls: React.FC = () => {
         onClick={saveAsNewTab}
         className="!h-8 !min-h-8 !px-3 !text-xs !font-semibold"
       >
-        {t('NewTab', { defaultValue: ' New tab' })}
+       {t('saveView', { defaultValue: 'Save view' })}
       </Button>
     </Tooltip>
   );

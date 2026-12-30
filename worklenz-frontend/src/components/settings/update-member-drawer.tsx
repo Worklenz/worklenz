@@ -148,6 +148,9 @@ const UpdateMemberDrawer = ({
     ]
   );
 
+  // An account name is shared across workspaces, so only its owner can change it.
+  const isNameLocked = Boolean(teamMember?.has_account) && !isOwnAccount;
+
   const canEditOwnAccount = useMemo(() => {
     return isOwnAccount;
   }, [isOwnAccount]);
@@ -291,7 +294,7 @@ const UpdateMemberDrawer = ({
   try {
     setSaving(true);
 
-      if (submittedValues.name && submittedValues.name !== teamMember.name) {
+      if (!isNameLocked && submittedValues.name && submittedValues.name !== teamMember.name) {
         const nameResponse = await teamMembersApiService.updateMemberName(
           selectedMemberId,
           submittedValues.name,
@@ -561,6 +564,13 @@ const UpdateMemberDrawer = ({
           label={t('nameColumn', { defaultValue: 'Name' })}
           name="name"
           initialValue=""
+          extra={
+            isNameLocked
+              ? t('memberNameLockedHint', {
+                  defaultValue: 'Only this person can change their name, from their profile settings.',
+                })
+              : undefined
+          }
           rules={[
             {
               required: true,
@@ -575,7 +585,7 @@ const UpdateMemberDrawer = ({
             placeholder={t('memberNamePlaceholder', {
               defaultValue: 'Enter member name',
             })}
-            disabled={saving || !canEditMemberDetails}
+            disabled={saving || !canEditMemberDetails || isNameLocked}
           />
         </Form.Item>
 

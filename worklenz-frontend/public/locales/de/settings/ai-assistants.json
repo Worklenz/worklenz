@@ -1,5 +1,6 @@
 {
   "title": "KI-Assistenten (MCP)",
+  "betaTag": "BETA",
   "subtitle": "Verbinden Sie Claude, ChatGPT und andere MCP-kompatible KI-Assistenten mit Ihrem Worklenz-Arbeitsbereich.",
   "endpoint": {
     "title": "MCP-Server-URL",

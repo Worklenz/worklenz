@@ -4,6 +4,7 @@ import passport from "passport";
 import AuthController from "../../controllers/auth-controller";
 import googleOneTapRouter from "./google-one-tap";
 
+import noLinksInNameValidator from "../../middlewares/validators/no-links-in-name-validator";
 import signUpValidator from "../../middlewares/validators/sign-up-validator";
 import resetEmailValidator from "../../middlewares/validators/reset-email-validator";
 import updatePasswordValidator from "../../middlewares/validators/update-password-validator";
@@ -51,8 +52,8 @@ const options = (key: string): passport.AuthenticateOptions => ({
 });
 
 authRouter.post("/login", passport.authenticate("local-login", options("login")));
-authRouter.post("/signup", signUpValidator, passwordValidator, passport.authenticate("local-signup", options("signup")));
-authRouter.post("/signup/check", signUpValidator, passwordValidator, safeControllerFunction(AuthController.status_check));
+authRouter.post("/signup", signUpValidator, noLinksInNameValidator("name", "team_name"), passwordValidator, passport.authenticate("local-signup", options("signup")));
+authRouter.post("/signup/check", signUpValidator, noLinksInNameValidator("name", "team_name"), passwordValidator, safeControllerFunction(AuthController.status_check));
 authRouter.get("/verify", AuthController.verify);
 authRouter.post("/check-password", safeControllerFunction(AuthController.checkPasswordStrength));
 

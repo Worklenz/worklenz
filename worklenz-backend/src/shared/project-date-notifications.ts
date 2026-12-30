@@ -12,8 +12,7 @@ export const notifyProjectDateChanges = (
   projectId: string,
   ownerId: string | null,
   before: ProjectDates | null,
-  after: ProjectDates,
-  excludeSocketId?: string
+  after: ProjectDates
 ): void => {
   const io = IO.getInstance();
   if (!io) return;
@@ -26,12 +25,6 @@ export const notifyProjectDateChanges = (
     const event = field === "start_date"
       ? SocketEvents.PROJECT_START_DATE_CHANGE
       : SocketEvents.PROJECT_END_DATE_CHANGE;
-    const payload = { project_id: projectId, [field]: after[field] };
-
-    if (excludeSocketId) {
-      room.except(excludeSocketId).emit(event.toString(), payload);
-    } else {
-      room.emit(event.toString(), payload);
-    }
+    room.emit(event.toString(), { project_id: projectId, [field]: after[field] });
   }
 };

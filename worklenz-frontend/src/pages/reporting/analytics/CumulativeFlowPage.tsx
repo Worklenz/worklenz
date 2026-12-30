@@ -4,6 +4,8 @@ import { areAnalyticsProjectResponsesComplete, useAnalyticsProjectOptionsLoader 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Flex, message } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import { evt_analytics_report_export } from '@/shared/worklenz-analytics-events';
 import dayjs from 'dayjs';
 import { BOUNDED_ANALYTICS_DATE_PRESETS, resolveAnalyticsDateBounds } from '@/utils/date-presets';
 
@@ -64,6 +66,7 @@ const CumulativeFlowPage: React.FC<CumulativeFlowPageProps> = ({
   customTemplateName,
 }) => {
   const { t } = useTranslation('reporting-analytics');
+  const { trackMixpanelEvent } = useMixpanelTracking();
   const baseTitle = t('cumulativeFlow', { defaultValue: 'Cumulative Flow' });
 
   const authService = useAuthService();
@@ -349,6 +352,7 @@ const CumulativeFlowPage: React.FC<CumulativeFlowPageProps> = ({
       if (format === 'csv') {
         const blob = await analyticsCfdApiService.exportCsv(filters);
         downloadBlob(blob, `cfd-matrix-${stamp}.csv`);
+        trackMixpanelEvent(evt_analytics_report_export, { report: 'cumulative-flow', format });
         return;
       }
       if (format === 'png') {
@@ -359,6 +363,7 @@ const CumulativeFlowPage: React.FC<CumulativeFlowPageProps> = ({
         }
         const res = await fetch(png);
         downloadBlob(await res.blob(), `cfd-${stamp}.png`);
+        trackMixpanelEvent(evt_analytics_report_export, { report: 'cumulative-flow', format });
         return;
       }
       if (format === 'svg') {
@@ -368,6 +373,7 @@ const CumulativeFlowPage: React.FC<CumulativeFlowPageProps> = ({
           return;
         }
         downloadText(svg, `cfd-${stamp}.svg`, 'image/svg+xml');
+        trackMixpanelEvent(evt_analytics_report_export, { report: 'cumulative-flow', format });
         return;
       }
       if (format === 'pdf') {
@@ -426,6 +432,7 @@ const CumulativeFlowPage: React.FC<CumulativeFlowPageProps> = ({
             },
           ],
         });
+        trackMixpanelEvent(evt_analytics_report_export, { report: 'cumulative-flow', format });
       }
     } catch {
       message.error(t('exportFailed', { defaultValue: 'Export failed' }));

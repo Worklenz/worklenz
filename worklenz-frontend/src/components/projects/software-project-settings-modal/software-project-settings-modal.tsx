@@ -62,6 +62,7 @@ import { ITeamMemberViewModel } from '@/types/teamMembers/teamMembersGetResponse
 import { projectFinanceApiService } from '@/api/project-finance-ratecard/project-finance.api.service';
 
 import ManageStatusContent from '@/components/task-management/ManageStatusContent';
+import { useConfirmClientChange } from '../project-settings-modal/hooks/useConfirmClientChange';
 import CustomColumnsSettingsSection from '../project-settings-modal/sections/custom-columns-settings-section';
 import IntegrationsSettingsSection from '../project-settings-modal/sections/integrations-settings-section';
 import TaskExportSettingsSection from '../project-settings-modal/sections/task-export-settings-section';
@@ -162,8 +163,11 @@ export const SoftwareProjectSettingsModal = ({ onClose }: SoftwareProjectSetting
     onClose();
   }, [dispatch, form, onClose]);
 
+  const { confirmClientChange, contextHolder: confirmContextHolder } = useConfirmClientChange();
+
   const handleSubmit = async (values: SoftwareSettingsFormValues) => {
     if (!projectId || !project) return;
+    if (!(await confirmClientChange(project, values))) return;
 
     try {
       const csrfToken = await ensureCsrfToken();
@@ -197,52 +201,81 @@ export const SoftwareProjectSettingsModal = ({ onClose }: SoftwareProjectSetting
         return;
       }
 
-
-      const selectedBudget = Number(values.budget ?? 0);
-      const selectedCurrency = (values.currency || 'USD').toUpperCase();
-
-      const currentBudget = Number(project.budget ?? 0);
-      const currentCurrency = (project.currency || 'USD').toUpperCase();
-
-      if (canManageBudgetSettings) {
-        if (selectedBudget !== currentBudget) {
-          const budgetResponse = await projectFinanceApiService.updateProjectBudget(
-            projectId,
-            selectedBudget
-          );
-
-          if (!budgetResponse?.done) {
-            throw new Error(budgetResponse?.message || 'Failed to update project budget');
-          }
-        }
-
-        if (selectedCurrency !== currentCurrency) {
-          const currencyResponse = await projectFinanceApiService.updateProjectCurrency(
-            projectId,
-            selectedCurrency
-          );
-
-          if (!currencyResponse?.done) {
-            throw new Error(currencyResponse?.message || 'Failed to update project currency');
-          }
-
-          dispatch(updateProjectCurrency(selectedCurrency));
-        }
-      }
-
-      const financeChanges = canManageBudgetSettings
-        ? { budget: selectedBudget, currency: selectedCurrency }
-        : {};
-
-      if (response.data.body || canManageBudgetSettings) {
+      if (response.data.body) {
+        const selectedStatus = projectStatuses.find(status => status.id === projectModel.status_id);
+        const selectedCategory = projectCategories.find(
+          category => category.id === projectModel.category_id
+        );
+        const statusFallback =
+          project.status_id === projectModel.status_id ? project : response.data.body;
+        const categoryFallback =
+          projectModel.category_id && project.category_id === projectModel.category_id
+            ? project
+            : response.data.body;
         const mergedProject = {
-          ...(response.data.body || project),
+          ...response.data.body,
           ...projectModel,
-          ...financeChanges,
+          status: selectedStatus?.name ?? statusFallback.status,
+          status_name: selectedStatus?.name ?? statusFallback.status_name,
+          status_color: selectedStatus?.color_code ?? statusFallback.status_color,
+          status_icon: selectedStatus?.icon ?? statusFallback.status_icon,
+          category_name: projectModel.category_id
+            ? selectedCategory?.name ?? categoryFallback.category_name
+            : undefined,
+          category_color: projectModel.category_id
+            ? selectedCategory?.color_code ?? categoryFallback.category_color
+            : undefined,
         };
-
         dispatch(mergeProject(mergedProject));
         dispatch(mergeProjectData({ projectId, changes: mergedProject }));
+      }
+
+      if (canManageBudgetSettings && canEditSettings) {
+        const selectedBudget = Number(values.budget ?? 0);
+        const selectedCurrency = (values.currency || 'USD').toUpperCase();
+        const currentBudget = Number(project.budget ?? 0);
+        const currentCurrency = (project.currency || 'USD').toUpperCase();
+
+        const financeChanges: Partial<IProjectViewModel> = {};
+        const reconcileFinanceChanges = () => {
+          if (Object.keys(financeChanges).length === 0) return;
+          dispatch(mergeProject(financeChanges));
+          dispatch(mergeProjectData({ projectId, changes: financeChanges }));
+        };
+
+        try {
+          if (selectedBudget !== currentBudget) {
+            const budgetResponse = await projectFinanceApiService.updateProjectBudget(
+              projectId,
+              selectedBudget
+            );
+
+            if (!budgetResponse?.done) {
+              throw new Error(budgetResponse?.message || 'Failed to update project budget');
+            }
+
+            financeChanges.budget = selectedBudget;
+          }
+
+          if (selectedCurrency !== currentCurrency) {
+            const currencyResponse = await projectFinanceApiService.updateProjectCurrency(
+              projectId,
+              selectedCurrency
+            );
+
+            if (!currencyResponse?.done) {
+              throw new Error(currencyResponse?.message || 'Failed to update project currency');
+            }
+
+            financeChanges.currency = selectedCurrency;
+            dispatch(updateProjectCurrency(selectedCurrency));
+          }
+        } catch (financeError) {
+          reconcileFinanceChanges();
+          throw financeError;
+        }
+
+        reconcileFinanceChanges();
       }
 
       notification.success({
@@ -352,7 +385,7 @@ export const SoftwareProjectSettingsModal = ({ onClose }: SoftwareProjectSetting
         content: (
           <BudgetSettingsSection
             editMode={true}
-            canManage={canManageBudgetSettings}
+            canManage={canManageBudgetSettings && canEditSettings}
             hasFinanceAccess={hasFinanceAccess}
             onUpgradeClick={handleUpgrade}
           />
@@ -462,6 +495,8 @@ export const SoftwareProjectSettingsModal = ({ onClose }: SoftwareProjectSetting
     t,
     token.colorError,
     canEditSettings,
+    canManageBudgetSettings,
+    hasFinanceAccess,
     permissions,
     isFreePlan,
     hasBusinessAccess,
@@ -623,6 +658,7 @@ export const SoftwareProjectSettingsModal = ({ onClose }: SoftwareProjectSetting
               />
             )}
 
+            {confirmContextHolder}
             <Form
               form={form}
               layout="vertical"

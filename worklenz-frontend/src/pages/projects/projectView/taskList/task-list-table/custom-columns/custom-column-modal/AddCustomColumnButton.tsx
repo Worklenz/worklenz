@@ -5,6 +5,8 @@ import { useAuthService } from '@/hooks/useAuth';
 import { hasBusinessFeatureAccess, isFreeUser } from '@/utils/subscription-utils';
 import { toggleUpgradeModal } from '@/features/admin-center/admin-center.slice';
 import { useTranslation } from 'react-i18next';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import { evt_custom_field_create } from '@/shared/worklenz-analytics-events';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { LICENSING_SETTINGS } from '@/shared/licensing_settings';
 import { nanoid } from '@reduxjs/toolkit';
@@ -22,6 +24,7 @@ const AddCustomColumnButton = () => {
   const dispatch = useAppDispatch();
   const { t } = useTranslation('task-list-table');
   const { t: tCommon } = useTranslation('common');
+  const { trackMixpanelEvent } = useMixpanelTracking();
   const { projectId } = useParams();
   const projectIdRef = useRef(projectId);
   projectIdRef.current = projectId;
@@ -76,6 +79,11 @@ const AddCustomColumnButton = () => {
       });
 
       if (res.done) {
+        trackMixpanelEvent(evt_custom_field_create, {
+          project_id: targetProjectId,
+          field_type: 'text',
+          is_cascading: false,
+        });
         socket?.emit(SocketEvents.CUSTOM_COLUMN_CREATED.toString(), JSON.stringify({ project_id: targetProjectId }));
 
         if (targetProjectId !== projectIdRef.current) {

@@ -292,6 +292,27 @@ describe("TeamMembersController self-service operations", () => {
     expect(res.body.done).toBe(true);
   });
 
+  it.each([
+    ["rejects renaming another person's account", "u-victim", false, "UPDATE users"],
+    ["still allows renaming a pending invitation without an account", null, true, "UPDATE email_invitations"],
+  ])("updateMemberName %s", async (_label, targetUserId, isAllowed, updateSql) => {
+    mockedQuery.mockImplementation(async (sql: string) => {
+      if (sql.includes("SELECT tm.user_id")) return createQueryResult([{ user_id: targetUserId }]);
+      return createQueryResult([{ name: "Member" }]);
+    });
+    const req = createMockRequest({
+      user: { id: "u-owner", team_id: teamId, team_member_id: "tm-owner", role_name: "Owner", owner: true },
+      params: { id: memberId },
+      body: { name: "Renamed" },
+    });
+    const res = createMockResponse();
+
+    await TeamMembersController.updateMemberName(req, res);
+
+    expect(res.body.done).toBe(isAllowed);
+    expect(mockedQuery.mock.calls.some(([sql]) => sql.includes(updateSql))).toBe(isAllowed);
+  });
+
   it("update preserves and locks role/admin on self-update even if privilege escalation attempted", async () => {
     // 1. getTeamMemberRoleName in ensureManageableTarget
     mockedQuery.mockResolvedValueOnce(createQueryResult([{ name: "Member" }]));

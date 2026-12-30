@@ -71,6 +71,7 @@
   "personalMessageLabel": "Persönliche Nachricht",
   "personalMessagePlaceholder": "Fügen Sie eine persönliche Nachricht zu Ihrer Einladung hinzu (optional)",
   "memberNamePlaceholder": "Mitgliedsnamen eingeben",
+  "memberNameLockedHint": "Nur diese Person kann ihren Namen in den eigenen Profileinstellungen ändern.",
   "departmentLabel": "Abteilung",
   "departmentPlaceholder": "Abteilung auswählen",
   "practiceLabel": "Praxis",

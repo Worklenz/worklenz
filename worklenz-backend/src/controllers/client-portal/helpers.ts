@@ -8,12 +8,18 @@ import {
   IWelcomeEmailData,
   IOrganizationInvitationEmailData
 } from "./interfaces";
+import { escapeEmailHtml, toEmailHtml } from "../../shared/email-text";
 
 /**
  * Generate HTML email template for client team member invitation
  */
 export function generateInvitationEmailHTML(data: IInvitationEmailData): string {
   const expiryDate = data.expiresAt.toLocaleDateString();
+  const clientName = toEmailHtml(data.clientName);
+  const inviteeName = toEmailHtml(data.inviteeName);
+  const inviterName = toEmailHtml(data.inviterName);
+  const role = toEmailHtml(data.role);
+  const inviteLink = escapeEmailHtml(data.inviteLink);
 
   return `
     <!DOCTYPE html>
@@ -21,7 +27,7 @@ export function generateInvitationEmailHTML(data: IInvitationEmailData): string 
     <head>
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
-      <title>You're Invited to Join ${data.clientName} on Worklenz</title>
+      <title>You're Invited to Join ${clientName} on Worklenz</title>
       <style>
         body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
         .container { max-width: 600px; margin: 0 auto; padding: 20px; }
@@ -34,16 +40,16 @@ export function generateInvitationEmailHTML(data: IInvitationEmailData): string 
     <body>
       <div class="container">
         <div class="header">
-          <h1>You're Invited to Join ${data.clientName}</h1>
+          <h1>You're Invited to Join ${clientName}</h1>
         </div>
         <div class="content">
-          <p>Hello ${data.inviteeName},</p>
-          <p>${data.inviterName} has invited you to join <strong>${data.clientName}</strong> on Worklenz as a <strong>${data.role}</strong>.</p>
+          <p>Hello ${inviteeName},</p>
+          <p>${inviterName} has invited you to join <strong>${clientName}</strong> on Worklenz as a <strong>${role}</strong>.</p>
           <p>Worklenz is a comprehensive project management platform that will help you collaborate effectively with your team and stay updated on project progress.</p>
           <p>Click the button below to accept the invitation and set up your account:</p>
-          <a href="${data.inviteLink}" class="button">Accept Invitation</a>
+          <a href="${inviteLink}" class="button">Accept Invitation</a>
           <p>This invitation will expire on ${expiryDate}.</p>
-          <p>If you have any questions, please contact ${data.inviterName} or reply to this email.</p>
+          <p>If you have any questions, please contact ${inviterName} or reply to this email.</p>
         </div>
         <div class="footer">
           <p>© 2024 Worklenz. All rights reserved.</p>

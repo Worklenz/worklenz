@@ -10,6 +10,8 @@ import {
   EyeOutlined,
   BellOutlined,
   TeamOutlined,
+  SafetyOutlined,
+  MessageOutlined,
   SaveOutlined,
   CloseOutlined,
 } from '@ant-design/icons';
@@ -37,7 +39,12 @@ import { LogoCropModal } from './sections/LogoCropModal';
 import { InvoiceTemplateSection } from './sections/InvoiceTemplateSection';
 import { SharingVisibilitySection } from './sections/SharingVisibilitySection';
 import { ClientRolesSection } from './sections/ClientRolesSection';
+import { SignInSection } from './sections/SignInSection';
 import { NotificationsSection } from './sections/NotificationsSection';
+import {
+  MAX_TEMPLATE_LENGTH,
+  MessageTemplatesSection,
+} from './sections/MessageTemplatesSection';
 import { PortalLoader } from '@/components/client-portal/v2';
 
 type SectionKey =
@@ -46,7 +53,26 @@ type SectionKey =
   | 'invoiceTemplate'
   | 'sharing'
   | 'roles'
-  | 'notifications';
+  | 'signIn'
+  | 'notifications'
+  | 'templates';
+
+const VALID_SECTIONS: ReadonlySet<string> = new Set<SectionKey>([
+  'company',
+  'branding',
+  'invoiceTemplate',
+  'sharing',
+  'roles',
+  'signIn',
+  'notifications',
+  'templates',
+]);
+
+const getInitialSection = (): SectionKey => {
+  if (typeof window === 'undefined') return 'company';
+  const requested = new URLSearchParams(window.location.search).get('section');
+  return requested && VALID_SECTIONS.has(requested) ? (requested as SectionKey) : 'company';
+};
 
 const fileToBase64 = (file: File): Promise<string> =>
   new Promise((resolve, reject) => {
@@ -57,19 +83,80 @@ const fileToBase64 = (file: File): Promise<string> =>
   });
 
 /**
- * These three values belong to the v2 Portal Settings API (Sharing & Visibility and Client Roles).
- * The older company/branding save must not send them, or it would write back whatever this page
- * loaded and could undo a v2 change made since.
+ * These fields belong to the v2 Portal Settings API (Sharing & Visibility, Client Roles,
+ * Notifications and Message templates). The older company/branding save must not send them, or it
+ * would write back whatever this page loaded and could undo a v2 change made since.
  */
+const V2_OWNED_LEGACY_KEYS: ReadonlySet<string> = new Set([
+  'visible_invoices',
+  'poc_can_add_users',
+  'poc_can_remove_users',
+  'message_templates',
+  'client_email_events',
+  'client_whatsapp_events',
+  'team_email_events',
+]);
+
 const toLegacyPayload = (
   settings: IClientPortalSettings,
   logoUrl: string | null
 ): Partial<IClientPortalSettings> => {
-  const payload: Partial<IClientPortalSettings> = { ...settings, logo_url: logoUrl };
-  delete payload.visible_invoices;
-  delete payload.poc_can_add_users;
-  delete payload.poc_can_remove_users;
+  const payload: Partial<IClientPortalSettings> = {};
+  for (const [key, value] of Object.entries({ ...settings, logo_url: logoUrl })) {
+    if (!V2_OWNED_LEGACY_KEYS.has(key)) {
+      (payload as Record<string, unknown>)[key] = value;
+    }
+  }
   return payload;
+};
+
+/** Checks whether any custom message template exceeds the 1000-character limit. */
+const hasInvalidTemplateLength = (settings: PortalSettingsV2): boolean => {
+  const templates = settings.message_templates;
+  if (!templates) return false;
+  return Object.values(templates).some(
+    value => typeof value === 'string' && value.length > MAX_TEMPLATE_LENGTH
+  );
+};
+
+/** Stable comparison for v2 settings so edits in templates or WhatsApp events always set dirty state. */
+const areSettingsV2Equal = (a: PortalSettingsV2, b: PortalSettingsV2): boolean => {
+  if (
+    a.show_invoices !== b.show_invoices ||
+    a.allow_client_uploads_default !== b.allow_client_uploads_default ||
+    a.admins_can_invite_users !== b.admins_can_invite_users ||
+    a.admins_can_remove_users !== b.admins_can_remove_users
+  ) {
+    return false;
+  }
+
+  const recordEqual = (
+    left: Record<string, boolean> | undefined,
+    right: Record<string, boolean> | undefined
+  ): boolean => {
+    const keys = new Set([...Object.keys(left ?? {}), ...Object.keys(right ?? {})]);
+    for (const key of keys) {
+      if (Boolean(left?.[key]) !== Boolean(right?.[key])) return false;
+    }
+    return true;
+  };
+
+  if (!recordEqual(a.client_email_events, b.client_email_events)) return false;
+  if (!recordEqual(a.client_whatsapp_events, b.client_whatsapp_events)) return false;
+  if (!recordEqual(a.team_email_events, b.team_email_events)) return false;
+
+  const templateKeys: Array<keyof PortalSettingsV2['message_templates']> = [
+    'invite',
+    'approval',
+    'general',
+  ];
+  for (const key of templateKeys) {
+    const leftVal = a.message_templates?.[key] ?? null;
+    const rightVal = b.message_templates?.[key] ?? null;
+    if (leftVal !== rightVal) return false;
+  }
+
+  return true;
 };
 
 /** The permission switches whose change the server writes to the audit log. */
@@ -87,7 +174,7 @@ const ClientPortalSettings = () => {
   const currentSession = useAuthService().getCurrentSession();
   const canBrand = canUseFeature(currentSession, 'client_portal_branding');
 
-  const [section, setSection] = useState<SectionKey>('company');
+  const [section, setSection] = useState<SectionKey>(getInitialSection);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -146,9 +233,19 @@ const ClientPortalSettings = () => {
       label: tV2('nav.roles', { defaultValue: 'Client Roles' }),
     },
     {
+      key: 'signIn',
+      icon: <SafetyOutlined />,
+      label: tV2('nav.signIn', { defaultValue: 'Sign-in' }),
+    },
+    {
       key: 'notifications',
       icon: <BellOutlined />,
       label: tV2('nav.notifications', { defaultValue: 'Notifications' }),
+    },
+    {
+      key: 'templates',
+      icon: <MessageOutlined />,
+      label: tV2('nav.templates', { defaultValue: 'Message templates' }),
     },
   ];
 
@@ -302,7 +399,7 @@ const ClientPortalSettings = () => {
   );
 
   const hasV2Changes = useMemo(
-    () => draftV2 !== null && JSON.stringify(draftV2) !== JSON.stringify(savedV2),
+    () => draftV2 !== null && savedV2 !== undefined && !areSettingsV2Equal(draftV2, savedV2),
     [draftV2, savedV2]
   );
 
@@ -394,6 +491,17 @@ const ClientPortalSettings = () => {
       return;
     }
 
+    if (hasV2Changes && draftV2 && hasInvalidTemplateLength(draftV2)) {
+      setSection('templates');
+      message.error(
+        tV2('templates.tooLong', {
+          max: MAX_TEMPLATE_LENGTH,
+          defaultValue: 'Message must be {{max}} characters or fewer.',
+        })
+      );
+      return;
+    }
+
     try {
       setSaving(true);
       if (hasLegacyChanges && !(await saveLegacySettings())) return;
@@ -464,7 +572,7 @@ const ClientPortalSettings = () => {
       <div style={{ display: 'flex', gap: 24, alignItems: 'flex-start', flexWrap: 'wrap' }}>
         <nav
           aria-label={t('title', { defaultValue: 'Portal Settings' })}
-          style={{ width: 220, flexShrink: 0 }}
+          style={{ flex: '1 1 200px', maxWidth: 220, minWidth: 0 }}
         >
           {SECTIONS.map(item => {
             const active = section === item.key;
@@ -557,8 +665,13 @@ const ClientPortalSettings = () => {
             ))}
           {section === 'roles' &&
             renderV2Section(current => <ClientRolesSection settings={current} onChange={handleV2Change} />)}
+          {section === 'signIn' && <SignInSection />}
           {section === 'notifications' &&
             renderV2Section(current => <NotificationsSection settings={current} onChange={handleV2Change} />)}
+          {section === 'templates' &&
+            renderV2Section(current => (
+              <MessageTemplatesSection settings={current} onChange={handleV2Change} />
+            ))}
 
           {hasUnsavedChanges && (
             <Flex

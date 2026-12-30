@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useMessage } from '@/hooks/useMessage';
 import { useGetProjectMembersQuery, useSetProjectMembersMutation } from '@/store/api-v2';
 import { useClientAccess } from '@/hooks/useClientAccess';
+import { useResponsive } from '@/hooks/useResponsive';
 import { EmptyState, LockedNote, QueryState, StatusTag, errorMessage } from '@/components/v2';
 import type { ClientProjectV2 } from '@/types/v2';
 import { decodeHtmlEntities } from '@/utils/html-entities';
@@ -14,6 +15,7 @@ export const MembersTab: React.FC<{ project: ClientProjectV2 }> = ({ project }) 
   const { token } = theme.useToken();
   const message = useMessage();
   const { can } = useClientAccess();
+  const { isMobile } = useResponsive();
   const query = useGetProjectMembersQuery(project.id);
   const [setMembers, { isLoading: isSaving }] = useSetProjectMembersMutation();
   const [picked, setPicked] = useState<string[]>([]);
@@ -74,6 +76,7 @@ export const MembersTab: React.FC<{ project: ClientProjectV2 }> = ({ project }) 
       ) : (
         <Card styles={{ body: { padding: 0 } }}>
           <List
+            itemLayout={isMobile ? 'vertical' : 'horizontal'}
             dataSource={members}
             renderItem={person => (
               <List.Item

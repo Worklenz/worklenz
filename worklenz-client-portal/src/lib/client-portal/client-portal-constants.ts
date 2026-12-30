@@ -1,7 +1,7 @@
 import React from 'react';
+import { HomeOutlined } from '@ant-design/icons';
 import {
   AuditOutlined,
-  BarChartOutlined,
   FileDoneOutlined,
   MessageOutlined,
   ProjectOutlined,
@@ -21,14 +21,19 @@ export interface ClientPortalMenuItems {
   badge?: NavBadgeKey;
   /** Shown only when the operator turned Invoices on (GET /v2/me). */
   requiresInvoices?: boolean;
+  /** Placement on phone (< 768px): fixed bottom bar or inside the More bottom sheet. */
+  phonePlacement: 'bar' | 'more';
 }
 
-/** The icon-rail sidebar (umbrella #2520, "Navigation"). Order is the display order. */
+/**
+ * Single navigation definition shared by desktop rail and phone bottom bar / More sheet.
+ * Order matches spec/02-sharing-portal-phone.md Section A.
+ */
 export const clientPortalItems: ClientPortalMenuItems[] = [
-  { key: 'dashboard', name: 'navigation.dashboard', defaultLabel: 'Overview', icon: React.createElement(BarChartOutlined), endpoint: 'dashboard' },
-  { key: 'projects', name: 'navigation.projects', defaultLabel: 'Projects', icon: React.createElement(ProjectOutlined), endpoint: 'projects' },
-  { key: 'discussions', name: 'navigation.discussions', defaultLabel: 'Discussions', icon: React.createElement(MessageOutlined), endpoint: 'discussions', badge: 'discussions' },
-  { key: 'approvals', name: 'navigation.approvals', defaultLabel: 'Approvals', icon: React.createElement(AuditOutlined), endpoint: 'approvals', badge: 'approvals' },
-  { key: 'change-requests', name: 'navigation.changeRequests', defaultLabel: 'Change Req.', icon: React.createElement(SwapOutlined), endpoint: 'change-requests', badge: 'changeRequests' },
-  { key: 'invoices', name: 'navigation.invoices', defaultLabel: 'Invoices', icon: React.createElement(FileDoneOutlined), endpoint: 'invoices', requiresInvoices: true },
+  { key: 'dashboard', name: 'navigation.dashboard', defaultLabel: 'Home', icon: React.createElement(HomeOutlined), endpoint: 'dashboard', phonePlacement: 'bar' },
+  { key: 'projects', name: 'navigation.projects', defaultLabel: 'Projects', icon: React.createElement(ProjectOutlined), endpoint: 'projects', phonePlacement: 'bar' },
+  { key: 'approvals', name: 'navigation.approvals', defaultLabel: 'Approvals', icon: React.createElement(AuditOutlined), endpoint: 'approvals', badge: 'approvals', phonePlacement: 'bar' },
+  { key: 'change-requests', name: 'navigation.changeRequests', defaultLabel: 'Requests', icon: React.createElement(SwapOutlined), endpoint: 'change-requests', badge: 'changeRequests', phonePlacement: 'more' },
+  { key: 'discussions', name: 'navigation.discussions', defaultLabel: 'Messages', icon: React.createElement(MessageOutlined), endpoint: 'discussions', badge: 'discussions', phonePlacement: 'bar' },
+  { key: 'invoices', name: 'navigation.invoices', defaultLabel: 'Invoices', icon: React.createElement(FileDoneOutlined), endpoint: 'invoices', requiresInvoices: true, phonePlacement: 'more' },
 ];

@@ -341,13 +341,7 @@ export default class ProjectsManageController extends WorklenzControllerBase {
           start_date: typeof settingsBefore.start_date === "string" ? settingsBefore.start_date.slice(0, 10) : null,
           end_date: typeof settingsBefore.end_date === "string" ? settingsBefore.end_date.slice(0, 10) : null,
         } : null;
-        notifyProjectDateChanges(
-          req.params.id,
-          dates.owner_id,
-          previousDates,
-          dates,
-          req.user?.socket_id || undefined
-        );
+        notifyProjectDateChanges(req.params.id, dates.owner_id, previousDates, dates);
       }
       if (Object.prototype.hasOwnProperty.call(req.body, 'phase_assignees_enabled')) {
         await db.query(

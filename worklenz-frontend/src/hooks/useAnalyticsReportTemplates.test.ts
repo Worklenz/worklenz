@@ -9,6 +9,7 @@ vi.mock('@/api/reporting/analytics-templates.api.service', () => ({
 }));
 vi.mock('@/utils/session-helper', () => ({ getUserSession: vi.fn() }));
 vi.mock('@/hooks/useAuth', () => ({ useAuthService: vi.fn() }));
+vi.mock('@/hooks/useMixpanelTracking', () => ({ useMixpanelTracking: () => ({ trackMixpanelEvent: vi.fn() }) }));
 vi.mock('@/lib/reporting/analytics-nav', () => ({ flatAnalyticsNavItems: () => [] }));
 vi.mock('@/shared/antd-imports', () => ({ message: { success: vi.fn(), error: vi.fn() } }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: vi.fn() }) }));

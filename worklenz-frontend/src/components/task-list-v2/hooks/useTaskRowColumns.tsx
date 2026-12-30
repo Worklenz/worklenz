@@ -22,7 +22,7 @@ import { EpicColumn } from '../components/EpicColumn';
 import { PointsColumn } from '../components/PointsColumn';
 import { DatePickerColumn } from '../components/DatePickerColumn';
 import { AttachmentsColumn } from '../components/AttachmentsColumn';
-import TaskListDueTimeCell from '@/pages/projects/projectView/taskList/task-list-table/task-list-table-cells/task-list-due-time-cell/task-list-due-time-cell';
+import TaskListDueTimeCell from '@/pages/projects/projectView/taskList/task-list-table/task-list-table-cells/task-list-due-time-cell/TaskListDueTimeCell';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { CommentsColumn } from '../components/CommentsColumn';

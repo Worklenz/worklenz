@@ -42,7 +42,7 @@ import { getTeamMembers } from '@/features/team-members/team-members.slice';
 import { fetchPhasesByProjectId } from '@/features/projects/singleProject/phase/phases.slice';
 import { getProject } from '@/features/project/project.slice';
 import { isSoftwareProjectType } from '@/lib/project/software-project';
-import CustomColumnModal from '@/pages/projects/projectView/taskList/task-list-table/custom-columns/custom-column-modal/custom-column-modal';
+import CustomColumnModal from '@/pages/projects/projectView/taskList/task-list-table/custom-columns/custom-column-modal/CustomColumnModal';
 
 const TaskDrawer = () => {
   const { t, ready } = useTranslation('task-drawer/task-drawer');

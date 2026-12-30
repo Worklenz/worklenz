@@ -5,6 +5,7 @@ import { useClientAccess } from '@/hooks/useClientAccess';
 // Same rail metrics as the admin app (worklenz-frontend nav-rail-constants).
 export const RAIL_EXPANDED_WIDTH = 64;
 export const RAIL_COLLAPSED_WIDTH = 56;
+export const BOTTOM_BAR_HEIGHT = 60;
 
 // The header and the rail share one panel colour so they read as a single surface; the content pane
 // sits on top of it with a rounded top-left corner and a divider.

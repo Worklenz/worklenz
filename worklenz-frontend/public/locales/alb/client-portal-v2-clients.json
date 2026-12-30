@@ -172,7 +172,7 @@
   },
   "retry": "Provo përsëri",
   "roleAdminDescription": "Shiko projektet e caktuara, komentet, ngarkon skedarët e lejuar, dorëzon kërkesa për ndryshime, miraton artikuj dhe mund të menaxhojë përdoruesit e klientëve nëse aktivizohet.",
-  "roleMemberDescription": "Shiko projektet e caktuara, komente, ngarkon skedarë të lejuar dhe paraqet kërkesa për ndryshim. Nuk mund të miratojë ose menaxhojë përdoruesit.",
+  "roleMemberDescription": "Shikon projektet e caktuara, komenton, ngarkon skedarë të lejuar dhe dërgon kërkesa për ndryshim. Mund të miratojë nëse është aktivizuar.",
   "roleViewerDescription": "Vetëm për lexim: informacione për projektin, momente historike, detyra dhe skedarë të dukshëm nga klienti. Nuk mund të komentojë, ngarkojë, miratojë ose dorëzojë kërkesa për ndryshim.",
   "rowsPerPage": "Rreshta për faqe:",
   "stats": {

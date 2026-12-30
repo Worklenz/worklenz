@@ -64,7 +64,7 @@
   "roleAdminDescription": "Shiko projektet e caktuara, komentet, ngarkon skedarët e lejuar, dorëzon kërkesa për ndryshime, miraton artikuj dhe mund të menaxhojë përdoruesit e klientëve nëse aktivizohet.",
   "roleGroupLabel": "Roli i klientit",
   "roleMember": "Anëtar klient",
-  "roleMemberDescription": "Shiko projektet e caktuara, komente, ngarkon skedarë të lejuar dhe paraqet kërkesa për ndryshim. Nuk mund të miratojë ose menaxhojë përdoruesit.",
+  "roleMemberDescription": "Shikon projektet e caktuara, komenton, ngarkon skedarë të lejuar dhe dërgon kërkesa për ndryshim. Mund të miratojë nëse është aktivizuar.",
   "roleViewer": "Shikuesi i klientit",
   "roleViewerDescription": "Vetëm për lexim: informacione për projektin, momente historike, detyra dhe skedarë të dukshëm nga klienti. Nuk mund të komentojë, ngarkojë, miratojë ose dorëzojë kërkesa për ndryshim.",
   "rowsPerPage": "Rreshta për faqe:",
@@ -84,6 +84,8 @@
     "sharedTask": "\"{{name}}\" tani është i dukshëm për klientin.",
     "withdrawn": "\"{{name}}\" tani është \"Vetëm i brendshëm\". Qasja e klientit hiqet menjëherë."
   },
+  "sharedLinkDescription": "Lidhja nuk mund të kopjohej automatikisht. Kopjojeni dhe dërgojani vetëm {{email}}. Funksionon vetëm një herë, brenda 24 orëve, dhe e kyç personin.",
+  "sharedLinkFirstSignInDescription": "Lidhja nuk mund të kopjohej automatikisht. Kopjojeni dhe dërgojani vetëm {{email}}. Funksionon vetëm një herë, brenda 24 orëve. Ky person nuk është kyçur ende, ndaj kyçja e parë kërkon kod me email.",
   "signInLinkDescription": "Hapja e kësaj lidhjeje dërgon me email një kod 6-shifror në {{email}} dhe futja e tij i identifikon ata. Nuk ka fjalëkalim. Lidhja funksionon për 7 ditë dhe zëvendëson çdo lidhje të mëparshme.",
   "signInLinkTitle": "Lidhja e hyrjes",
   "toolbarFilter": "Filter",

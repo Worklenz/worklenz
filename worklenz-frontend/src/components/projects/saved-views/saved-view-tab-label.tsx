@@ -24,7 +24,7 @@ import { IProjectSavedView } from '@/types/project/project-saved-views.types';
 
 const NAME_MAX_LENGTH = 100;
 
-// Same text and pin-button styles as the built-in tab labels in project-view.tsx.
+// Same text and pin-button styles as the built-in tab labels in ProjectView.tsx.
 const TAB_TEXT_STYLE: React.CSSProperties = { fontWeight: 500, fontSize: '13px', color: 'inherit' };
 const TAB_ICON_BUTTON_STYLE: React.CSSProperties = {
   backgroundColor: 'transparent',
