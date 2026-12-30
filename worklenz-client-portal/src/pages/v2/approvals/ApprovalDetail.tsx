@@ -273,6 +273,8 @@ const ApprovalBody: React.FC<{
   const changesButtonStyle: React.CSSProperties | undefined = isMobile
     ? {
         flex: nudge ? '1 1 100%' : '1 1 160px',
+        // antd animates every property. The bar must reach its new height at once: the hint is scrolled above it.
+        transitionProperty: 'color, background-color, border-color',
         minHeight: 44,
         height: 'auto',
         whiteSpace: 'normal',
