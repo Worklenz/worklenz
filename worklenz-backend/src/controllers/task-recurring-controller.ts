@@ -6,6 +6,7 @@ import { IWorkLenzRequest } from "../interfaces/worklenz-request";
 import { IWorkLenzResponse } from "../interfaces/worklenz-response";
 import { ServerResponse } from "../models/server-response";
 import { SqlHelper } from "../shared/sql-helpers";
+import { canViewAllTeamProjects } from "../shared/team-permissions";
 
 const VALID_SCHEDULE_TYPES = ["daily", "weekly", "monthly", "yearly", "every_x_days", "every_x_weeks", "every_x_months"];
 
@@ -32,7 +33,7 @@ export default class TaskRecurringController extends WorklenzControllerBase {
     const queryParams: any[] = [req.user?.team_id || null];
 
     let filterByMember = "";
-    if (!req.user?.owner && !req.user?.is_admin) {
+    if (!canViewAllTeamProjects(req.user)) {
       queryParams.push(userId);
       filterByMember = ` AND is_member_of_project(p.id, $${paramOffset}, $1) `;
       paramOffset++;

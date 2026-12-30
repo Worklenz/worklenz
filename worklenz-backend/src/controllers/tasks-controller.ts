@@ -49,6 +49,7 @@ import {
 import { getKey, getRootDir, uploadBase64 } from "../shared/storage";
 import { isRestrictedFromProPlanFeatures } from "../middlewares/subscription-middleware";
 import { isEnforceMode, teamCanUseFeature } from "../shared/entitlements/gates";
+import { canViewAllTeamProjects } from "../shared/team-permissions";
 
 export default class TasksController extends TasksControllerBase {
   private static async getTaskDrawerCustomColumns(projectId: string | null) {
@@ -823,7 +824,7 @@ export default class TasksController extends TasksControllerBase {
     let paramOffset = 3;
 
     let filterByMember = "";
-    if (!req.user?.owner && !req.user?.is_admin) {
+    if (!canViewAllTeamProjects(req.user)) {
       queryParams.push(req.user?.id || null);
       filterByMember = ` AND is_member_of_project(p.id, $${paramOffset}, $1) `;
       paramOffset++;

@@ -5,6 +5,7 @@ import HandleExceptions from "../decorators/handle-exceptions";
 import { IWorkLenzRequest } from "../interfaces/worklenz-request";
 import { IWorkLenzResponse } from "../interfaces/worklenz-response";
 import { ServerResponse } from "../models/server-response";
+import { canViewAllTeamProjects } from "../shared/team-permissions";
 
 const MAX_PAGE_SIZE = 100;
 
@@ -26,7 +27,7 @@ export default class TeamFilesController extends WorklenzControllerBase {
     const params: any[] = [teamId];
 
     let membershipFilter = "";
-    if (!req.user?.owner && !req.user?.is_admin) {
+    if (!canViewAllTeamProjects(req.user)) {
       params.push(userId, teamId);
       membershipFilter = ` AND is_member_of_project(p.id, $${paramOffset}, $${paramOffset + 1}) `;
       paramOffset += 2;
@@ -103,7 +104,7 @@ export default class TeamFilesController extends WorklenzControllerBase {
     const params: any[] = [teamId];
 
     let membershipFilter = "";
-    if (!req.user?.owner && !req.user?.is_admin) {
+    if (!canViewAllTeamProjects(req.user)) {
       params.push(userId, teamId);
       membershipFilter = ` AND is_member_of_project(p.id, $${paramOffset}, $${paramOffset + 1}) `;
       paramOffset += 2;
@@ -183,7 +184,7 @@ export default class TeamFilesController extends WorklenzControllerBase {
     const params: any[] = [teamId];
 
     let membershipFilter = "";
-    if (!req.user?.owner && !req.user?.is_admin) {
+    if (!canViewAllTeamProjects(req.user)) {
       params.push(userId, teamId);
       membershipFilter = ` AND is_member_of_project(p.id, $${paramOffset}, $${paramOffset + 1}) `;
       paramOffset += 2;

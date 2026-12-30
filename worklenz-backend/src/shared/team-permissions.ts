@@ -62,6 +62,15 @@ export function getEffectiveTeamRole(
   return TEAM_ROLE_NAMES.MEMBER;
 }
 
+/**
+ * Owners, Admins and Team Leads see every project in their team in project lists.
+ * Everyone else only sees the projects they are a member of.
+ */
+export function canViewAllTeamProjects(user: IPassportSession | undefined): boolean {
+  if (user?.owner || user?.is_admin) return true;
+  return getEffectiveTeamRole(user) === TEAM_ROLE_NAMES.TEAM_LEAD;
+}
+
 export function canManageTargetRole(
   currentUser: IPassportSession | undefined,
   targetRoleName?: string | null,

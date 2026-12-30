@@ -24,6 +24,7 @@ import {
   buildMultiProjectAssigneeScopeClause,
   isAssigneeScopeSessionExempt,
 } from "../shared/assignee-task-scope";
+import { canViewAllTeamProjects } from "../shared/team-permissions";
 
 export default class HomePageController extends WorklenzControllerBase {
 
@@ -1171,7 +1172,7 @@ export default class HomePageController extends WorklenzControllerBase {
     // Owners/admins see every team project, matching the access rule used by
     // the main projects list; regular members only see projects they belong to.
     let filterByMember = "";
-    if (!req.user?.owner && !req.user?.is_admin) {
+    if (!canViewAllTeamProjects(req.user)) {
       filterByMember = " AND is_member_of_project(projects.id, $2, $1) ";
     }
     const q = `
@@ -1241,7 +1242,7 @@ export default class HomePageController extends WorklenzControllerBase {
     // Owners and admins can open every project of the team (as everywhere else in the app), and a
     // teammate can @mention anyone on the team in any project, so only a regular member's mentions
     // are limited to the projects they belong to.
-    const canSeeAllProjects = Boolean(req.user?.owner || req.user?.is_admin);
+    const canSeeAllProjects = canViewAllTeamProjects(req.user);
     const result = await db.query(q, [teamId, userId, limit, canSeeAllProjects]);
 
     const mentions = result.rows.map(({ content, mentions: mentionedNames, ...row }) => ({
