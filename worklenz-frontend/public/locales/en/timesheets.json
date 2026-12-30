@@ -21,7 +21,8 @@
   },
   "page": {
     "title": "My Timesheet",
-    "settings": "Settings"
+    "settings": "Settings",
+    "settingsTitle": "Timesheet settings"
   },
   "tabs": {
     "myWeek": "My week",

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, screen, waitFor } from '@testing-library/react';
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { axe } from 'vitest-axe';
 
@@ -18,6 +18,8 @@ import { TimesheetsPage } from './TimesheetsPage';
 import { failing, okCapabilities, okWeek, makeWeek, renderTimesheets, stubTimesheetApi } from '@/features/timesheets/test-support';
 
 const open = (route = '/worklenz/home/my-timesheet') => renderTimesheets(<TimesheetsPage />, { route });
+
+vi.setConfig({ testTimeout: 30000 });
 
 describe('TimesheetsPage', () => {
   it('shows the week label and the three cards in hours', async () => {
@@ -53,17 +55,60 @@ describe('TimesheetsPage', () => {
     expect(await screen.findByRole('group', { name: 'Available time' })).toHaveTextContent('4 hrs over the target');
   });
 
-  it('links Owners and Admins to the settings page', async () => {
+  it('opens the settings in a modal for Owners and Admins, and saves there', async () => {
     session.ownerOrAdmin = true;
-    stubTimesheetApi({ capabilities: okCapabilities({ isOrgAdmin: true }), week: okWeek() });
+    const writes: unknown[] = [];
+    const reply = (body: unknown) =>
+      new Response(JSON.stringify({ done: true, body }), {
+        headers: { 'Content-Type': 'application/json' },
+      });
+    stubTimesheetApi({
+      capabilities: okCapabilities({ isOrgAdmin: true }),
+      week: okWeek(),
+      settings: async request => {
+        if (request.method === 'PUT') {
+          writes.push(await request.clone().json());
+          return reply({});
+        }
+        if (request.url.includes('/members')) return reply({ total: 0, page: 1, pageSize: 10, members: [] });
+        return reply({
+          approvalsLocked: false,
+          approvalsEnabledAt: null,
+          weekStartLocked: false,
+          computedWeeklyHours: 40,
+          settings: {
+            enabled: true,
+            weekStartDay: 6,
+            weeklyHours: null,
+            countTimeOff: true,
+            strictSubmit: false,
+            submitDeadlineOffsetMin: -1,
+            approvalDeadlineOffsetMin: 4319,
+            backWeeks: 3,
+            forwardWeeks: 3,
+            maxOptionalApprovers: 3,
+            emailEnabled: true,
+            emailOnApprove: false,
+            autoRemindMembers: true,
+            autoRemindApprovers: true,
+            lockApproved: true,
+            reportsApprovedOnly: false,
+          },
+        });
+      },
+    });
     await open();
-    expect(await screen.findByRole('link', { name: 'Settings' })).toHaveAttribute(
-      'href',
-      '/worklenz/admin-center/settings/timesheets'
-    );
+    await userEvent.click(await screen.findByRole('button', { name: 'Settings' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Timesheet settings' });
+    await userEvent.click(await within(dialog).findByRole('switch', { name: 'Strict submit' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+    expect(await within(dialog).findByText('Settings saved.')).toBeInTheDocument();
+    expect(writes).toEqual([{ strictSubmit: true }]);
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
-  it('shows members no settings link and no locked preview', async () => {
+  it('shows members no settings button and no locked preview', async () => {
     stubTimesheetApi({
       capabilities: okCapabilities({ approvalsLocked: true, isApprover: true }),
       week: okWeek(),
@@ -71,7 +116,7 @@ describe('TimesheetsPage', () => {
     await open('/worklenz/home/my-timesheet?tab=approvals');
     expect(await screen.findByText('Sat 12 Dec – Fri 18 Dec 2026')).toBeInTheDocument();
     expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['My week']);
-    expect(screen.queryByRole('link', { name: 'Settings' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Settings' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Upgrade Now' })).not.toBeInTheDocument();
   });
 

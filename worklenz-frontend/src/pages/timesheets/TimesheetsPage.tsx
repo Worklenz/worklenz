@@ -1,7 +1,7 @@
-import type { ReactNode } from 'react';
-import { Badge, Tabs, Typography } from '@/shared/antd-imports';
+import { useState, type ReactNode } from 'react';
+import { Badge, Button, Modal, SettingOutlined, Tabs, Tooltip, Typography } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useGetMyWeekQuery, useGetPendingCountQuery } from '@/api/timesheets/timesheets.api';
 import { TimesheetComplianceReport } from '@/components/reporting/timesheet-compliance/TimesheetComplianceReport';
 import { TimesheetUpgradePreview } from '@/components/upgrade/TimesheetUpgradePreview';
@@ -9,7 +9,7 @@ import { useAuthService } from '@/hooks/useAuth';
 import { useDocumentTitle } from '@/hooks/useDoumentTItle';
 import { useTimesheetLiveRefresh } from '@/features/timesheets/useTimesheetLiveRefresh';
 import { useTimesheetRole, type TimesheetRole } from '@/features/timesheets/useTimesheetRole';
-import { TIMESHEET_SETTINGS_PATH } from '../admin-center/timesheets/paths';
+import { TimesheetSettingsPanel } from '../admin-center/timesheets/TimesheetSettingsPanel';
 import { ApprovalsTab } from './approvals/ApprovalsTab';
 import { ApproversTab } from './approvers/ApproversTab';
 import { MyWeekTab } from './my-week/MyWeekTab';
@@ -33,6 +33,7 @@ export const TimesheetsPage = () => {
   useTimesheetLiveRefresh();
 
   const authService = useAuthService();
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const showApprovals = role.isApprover && !role.approvalsLocked;
   // Without the plan, only Owners and Admins see the tab, with a preview in it.
   const showLockedApprovals = role.isOrgAdmin && role.approvalsLocked;
@@ -133,9 +134,29 @@ export const TimesheetsPage = () => {
         </Typography.Title>
         {/* The Admin Center admits by the current team's role, so both must agree. */}
         {role.isOrgAdmin && authService.isOwnerOrAdmin() && (
-          <Link to={TIMESHEET_SETTINGS_PATH}>
-            {t('page.settings', { defaultValue: 'Settings' })}
-          </Link>
+          <>
+            <Tooltip title={t('page.settings', { defaultValue: 'Settings' })}>
+              <Button
+                icon={<SettingOutlined />}
+                aria-label={t('page.settings', { defaultValue: 'Settings' })}
+                onClick={() => setSettingsOpen(true)}
+              />
+            </Tooltip>
+            <Modal
+              title={t('page.settingsTitle', { defaultValue: 'Timesheet settings' })}
+              open={settingsOpen}
+              onCancel={() => setSettingsOpen(false)}
+              footer={null}
+              width={800}
+              centered
+              // A stray click outside must not throw away unsaved changes.
+              maskClosable={false}
+              destroyOnHidden
+              styles={{ body: { maxHeight: 'calc(100vh - 160px)', overflowY: 'auto' } }}
+            >
+              <TimesheetSettingsPanel />
+            </Modal>
+          </>
         )}
       </div>
       {visibleTabs.length > 0 && (
