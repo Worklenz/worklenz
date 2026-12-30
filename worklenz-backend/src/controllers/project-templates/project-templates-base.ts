@@ -1261,7 +1261,8 @@ export default abstract class ProjectTemplatesControllerBase extends WorklenzCon
     const seen = new Set<string>();
 
     const addLabel = (label?: IProjectTemplateLabel | null): void => {
-      const normalized = label?.name?.trim().toLowerCase();
+      // Match PostgreSQL TRIM(), which strips only leading/trailing ASCII spaces.
+      const normalized = label?.name?.replace(/^ +| +$/g, "").toLowerCase();
       if (!normalized || seen.has(normalized)) return;
       seen.add(normalized);
       merged.push(label as IProjectTemplateLabel);

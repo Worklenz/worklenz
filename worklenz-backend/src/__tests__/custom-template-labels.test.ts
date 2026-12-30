@@ -64,6 +64,17 @@ test("mergeTemplateAndTaskLabels combines definition and task labels case-insens
   ]);
 });
 
+test("mergeTemplateAndTaskLabels matches PostgreSQL TRIM by not collapsing tab-prefixed labels", () => {
+  const merged = TestTemplates.mergeLabels(
+    [{ name: "\tBug", color_code: "#111111" }],
+    [{ name: "T1", labels: [{ name: "Bug", color_code: "#ff0000" }] }]
+  );
+  expect(merged).toEqual([
+    { name: "\tBug", color_code: "#111111" },
+    { name: "Bug", color_code: "#ff0000" },
+  ]);
+});
+
 test("insertTeamLabels fills fallback hex color and skips blank names", async () => {
   query.mockResolvedValue(createQueryResult([]));
   await TestTemplates.insertLabelsForTeam(
