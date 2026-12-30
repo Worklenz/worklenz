@@ -17,7 +17,7 @@ jest.mock("../shared/paddle-utils");
 
 import { GINA, HOURS, JO, RANGE, seedApprovedOnly, weekAt } from "../tests/utils/approved-only-fixture";
 import { createFullDatabase, FullDatabase } from "../tests/utils/full-database";
-import { call, IDS } from "../tests/utils/report-harness";
+import { call, IDS, insertLog } from "../tests/utils/report-harness";
 import { sessionOf } from "../tests/utils/report-cases";
 import { s13ReportCases } from "../tests/utils/s13-report-cases";
 import { getCapabilities } from "../services/timesheets/capabilities.service";
@@ -242,6 +242,99 @@ integration("timesheet S13 approved-only finance (database)", () => {
 
     it("is not for a member", async () => {
       expect(await alphaSeconds({ id: IDS.ann, owner: false, is_admin: false })).toEqual(refused);
+    });
+  });
+
+  /**
+   * Completing a sprint archives its done tasks, and project finance keeps them (financeTaskScope).
+   * Their time must still pass the approved-time filter.
+   */
+  describe("done tasks archived by completing their sprint", () => {
+    const PARENT = "00000000-0000-4000-8000-000000000090";
+    const CHILD = "00000000-0000-4000-8000-000000000091";
+    const OTHER = "00000000-0000-4000-8000-000000000092";
+    /** Hours on the subtask, one log per rule, all by Ann. */
+    const SPRINT = { counted: 4, pending: 2, excluded: 3, all: 9 };
+    const parentTask = { params: { project_id: IDS.alpha, parent_task_id: PARENT } };
+    let phase: string;
+    let status: string;
+
+    beforeAll(async () => {
+      status = (await q(
+        `INSERT INTO task_statuses (name, project_id, team_id, category_id)
+         VALUES ('Done', $1, $2, (SELECT id FROM sys_task_status_categories WHERE is_done LIMIT 1)) RETURNING id`,
+        [IDS.alpha, IDS.team])).rows[0].id;
+      phase = (await q(
+        `INSERT INTO project_phases (name, color_code, project_id, sprint_status)
+         VALUES ('Sprint 1', '#1890ff', $1, 'completed') RETURNING id`, [IDS.alpha])).rows[0].id;
+      for (const [id, name, taskNo, parent] of [
+        [PARENT, "Sprint parent", 90, null], [CHILD, "Sprint child", 91, PARENT], [OTHER, "Archived by hand", 92, null],
+      ]) {
+        await q(
+          `INSERT INTO tasks (id, name, task_no, priority_id, project_id, reporter_id, status_id, billable, archived, sort_order, parent_task_id)
+           VALUES ($1, $2, $3, (SELECT id FROM task_priorities LIMIT 1), $4, $5, $6, TRUE, TRUE, $3::bigint, $7)`,
+          [id, name, taskNo, IDS.alpha, IDS.owner, status, parent]);
+      }
+      await q("INSERT INTO task_phase (task_id, phase_id) VALUES ($1, $3), ($2, $3)", [PARENT, CHILD, phase]);
+      await q(
+        `INSERT INTO tasks_assignees (task_id, project_member_id, team_member_id, assigned_by)
+         SELECT $1, pm.id, pm.team_member_id, $2 FROM project_members pm
+          WHERE pm.project_id = $3 AND pm.team_member_id = $4`, [CHILD, IDS.owner, IDS.alpha, IDS.annMember]);
+
+      const log = (task: string, week: number, hours: number) =>
+        insertLog(database.pool, IDS.ann, task, `${weekAt(week)}T15:00:00Z`, hours);
+      await log(CHILD, -6, SPRINT.counted); // approved week
+      await log(CHILD, -3, SPRINT.pending); // open, inside the back window
+      await log(CHILD, -8, SPRINT.excluded); // open, outside it
+      await log(OTHER, -6, 1); // approved week, but the task is not in a completed sprint
+    });
+    afterAll(async () => {
+      const ids = [CHILD, PARENT, OTHER];
+      await q("DELETE FROM task_work_log WHERE task_id = ANY($1::uuid[])", [ids]);
+      for (const id of ids) await q("DELETE FROM tasks WHERE id = $1", [id]);
+      await q("DELETE FROM project_phases WHERE id = $1", [phase]);
+      await q("DELETE FROM task_statuses WHERE id = $1", [status]);
+    });
+
+    it("the task list keeps them, with approved hours and cost only", async () => {
+      const { body } = await run("finance tasks");
+      const tasks = tasksOf(body);
+      expect(tasks.find(t => t.id === PARENT)).toMatchObject({
+        total_time_logged_seconds: SPRINT.counted * H, actual_cost_from_logs: SPRINT.counted * RATE.alpha, sub_tasks_count: 1,
+      });
+      expect(tasks.find(t => t.id === OTHER)).toBeUndefined();
+      expect(sum(tasks, "total_time_logged_seconds")).toBe((ALPHA.counted + SPRINT.counted) * H);
+      expect(body.approved_only).toEqual(approvedOnly(ALPHA.pending + SPRINT.pending));
+    });
+
+    it("the subtask list counts approved hours and cost only", async () => {
+      const { body } = await run("finance subtasks", parentTask);
+      expect(body.body).toEqual([expect.objectContaining({
+        id: CHILD, total_time_logged_seconds: SPRINT.counted * H, actual_cost_from_logs: SPRINT.counted * RATE.alpha,
+      })]);
+      expect(body.approved_only).toEqual(approvedOnly(SPRINT.pending));
+    });
+
+    it("the task breakdown counts approved hours and cost only", async () => {
+      const { body } = await run("finance task breakdown", { params: { id: CHILD } });
+      expect(body.body.task).toMatchObject({ logged_hours: SPRINT.counted, actual_labor_cost: SPRINT.counted * RATE.alpha });
+      expect(sum(body.body.grouped_members, "logged_hours")).toBe(SPRINT.counted);
+      expect(body.approved_only.pending_seconds).toBe(SPRINT.pending * H);
+    });
+
+    it("the export counts approved cost only", async () => {
+      const { body } = await run("finance export");
+      const row = body.find((cells: string[]) => cells[0]?.endsWith('="Sprint parent"'));
+      expect(row.find((cell: string) => cell.startsWith("H"))).toMatch(`="${(SPRINT.counted * RATE.alpha).toFixed(2)}"`);
+      expect(JSON.stringify(body)).not.toContain("Archived by hand");
+    });
+
+    it("all their time is there when an Owner asks for it", async () => {
+      const query = { show_all_time: "true" };
+      const list = tasksOf((await run("finance tasks", { query })).body);
+      expect(list.find(t => t.id === PARENT).total_time_logged_seconds).toBe(SPRINT.all * H);
+      const subtasks = (await run("finance subtasks", { ...parentTask, query })).body.body;
+      expect(sum(subtasks, "actual_cost_from_logs")).toBe(SPRINT.all * RATE.alpha);
     });
   });
 });
