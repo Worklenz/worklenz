@@ -52,6 +52,23 @@ const parseTimeToSeconds = (timeString: string): number => {
   return totalSeconds;
 };
 
+/**
+ * SQL condition for the tasks that count towards a project's finances. Completing a
+ * sprint archives its done issues (see completeSprintRecord), and their costs must
+ * stay in the totals. Other archived tasks are left out.
+ */
+export const financeTaskScope = (alias: string): string => `(
+  ${alias}.archived = FALSE
+  OR EXISTS (
+    SELECT 1
+    FROM task_phase ftp
+    INNER JOIN project_phases fpp ON fpp.id = ftp.phase_id AND fpp.sprint_status = 'completed'
+    INNER JOIN task_statuses fts ON fts.id = ${alias}.status_id
+    INNER JOIN sys_task_status_categories fcat ON fcat.id = fts.category_id AND fcat.is_done IS TRUE
+    WHERE ftp.task_id = ${alias}.id
+  )
+)`;
+
 /** The approved-time condition on a finance query's work logs; "" while the report is unfiltered. */
 const onlyCounted = (approval: ReportApproval, values: unknown[], table: "task_work_log" | "twl"): string =>
   approvedTimeSql(countedFilter(approval), values, `${table}.user_id`, `${table}.created_at`);
@@ -69,13 +86,13 @@ const pendingSecondsOfTasks = async (approval: ReportApproval, roots: string, pa
     `WITH RECURSIVE tree AS (
        SELECT t.id FROM tasks t WHERE ${roots}
        UNION ALL
-       SELECT t.id FROM tasks t JOIN tree ON t.parent_task_id = tree.id WHERE t.archived = false
+       SELECT t.id FROM tasks t JOIN tree ON t.parent_task_id = tree.id WHERE ${financeTaskScope("t")}
      )
      SELECT COALESCE(SUM(twl.time_spent), 0) AS pending
        FROM task_work_log twl
       WHERE twl.task_id IN (
               SELECT tree.id FROM tree
-               WHERE NOT EXISTS (SELECT 1 FROM tasks c WHERE c.parent_task_id = tree.id AND c.archived = false))${clause}`,
+               WHERE NOT EXISTS (SELECT 1 FROM tasks c WHERE c.parent_task_id = tree.id AND ${financeTaskScope("c")}))${clause}`,
     values
   );
   return Number(result.rows[0]?.pending ?? 0);
@@ -161,7 +178,7 @@ export default class ProjectfinanceController extends WorklenzControllerBase {
           COALESCE(t.total_minutes * 60, 0) as estimated_seconds,
           COALESCE(t.total_minutes, 0) as total_minutes,
           COALESCE((SELECT SUM(time_spent) FROM task_work_log WHERE task_id = t.id${onLog}), 0) as total_time_logged_seconds,
-          (SELECT COUNT(*) FROM tasks WHERE parent_task_id = t.id AND archived = false) as sub_tasks_count,
+          (SELECT COUNT(*) FROM tasks st WHERE st.parent_task_id = t.id AND ${financeTaskScope("st")}) as sub_tasks_count,
           0 as level,
           t.id as root_id
         FROM tasks t
@@ -550,7 +567,7 @@ export default class ProjectfinanceController extends WorklenzControllerBase {
     };
 
     const pending = await pendingSecondsOfTasks(
-      approval, `t.project_id = $1 AND t.archived = false AND t.parent_task_id IS NULL ${billableCondition}`, [projectId]);
+      approval, `t.project_id = $1 AND ${financeTaskScope("t")} AND t.parent_task_id IS NULL ${billableCondition}`, [projectId]);
     return res.status(200).send(reportResponse(responseData, approval, pending));
   }
 
@@ -871,7 +888,7 @@ export default class ProjectfinanceController extends WorklenzControllerBase {
           COALESCE(t.total_minutes * 60, 0) as estimated_seconds,
           COALESCE(t.total_minutes, 0) as total_minutes,
           COALESCE((SELECT SUM(time_spent) FROM task_work_log WHERE task_id = t.id${onLog}), 0) as total_time_logged_seconds,
-          (SELECT COUNT(*) FROM tasks WHERE parent_task_id = t.id AND archived = false) as sub_tasks_count,
+          (SELECT COUNT(*) FROM tasks st WHERE st.parent_task_id = t.id AND ${financeTaskScope("st")}) as sub_tasks_count,
           0 as level,
           t.id as root_id
         FROM tasks t
@@ -1157,7 +1174,7 @@ export default class ProjectfinanceController extends WorklenzControllerBase {
     }));
 
     const pending = await pendingSecondsOfTasks(
-      approval, `t.project_id = $1 AND t.archived = false AND t.parent_task_id = $2 ${billableCondition}`, [projectId, parentTaskId]);
+      approval, `t.project_id = $1 AND ${financeTaskScope("t")} AND t.parent_task_id = $2 ${billableCondition}`, [projectId, parentTaskId]);
     return res.status(200).send(reportResponse(formattedTasks, approval, pending));
   }
 
@@ -1242,7 +1259,7 @@ export default class ProjectfinanceController extends WorklenzControllerBase {
           COALESCE(t.total_minutes * 60, 0) as estimated_seconds,
           COALESCE(t.total_minutes, 0) as total_minutes,
           COALESCE((SELECT SUM(time_spent) FROM task_work_log WHERE task_id = t.id${onLog}), 0) as total_time_logged_seconds,
-          (SELECT COUNT(*) FROM tasks WHERE parent_task_id = t.id AND archived = false) as sub_tasks_count,
+          (SELECT COUNT(*) FROM tasks st WHERE st.parent_task_id = t.id AND ${financeTaskScope("st")}) as sub_tasks_count,
           0 as level,
           t.id as root_id
         FROM tasks t

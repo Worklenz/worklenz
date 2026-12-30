@@ -69,6 +69,7 @@ interface TimeOffCalendarProps {
   initialEditingEntry?: EditableTimeOffEntry | null;
   /** Called after a create or update was saved, with the row the server returned. */
   onSaved?: (entry: TimeOffEntry, kind: 'created' | 'updated') => void;
+  source?: string;
 }
 
 interface TimeOffFormValues {
@@ -90,6 +91,7 @@ const TimeOffCalendar: React.FC<TimeOffCalendarProps> = ({
   showEntriesTable = true,
   initialEditingEntry = null,
   onSaved,
+  source = 'time_off_modal',
 }) => {
   const { t } = useTranslation('schedule');
   const { trackMixpanelEvent } = useMixpanelTracking();
@@ -168,6 +170,7 @@ const TimeOffCalendar: React.FC<TimeOffCalendarProps> = ({
 
       if (editingId) {
         const updated = await updateTimeOff({ id: editingId, ...payload }).unwrap();
+        trackMixpanelEvent(evt_time_off_update, { type: payload.type ?? null, source });
         message.success(t('timeOffUpdated', { defaultValue: 'Time-off updated successfully' }));
         if ((updated.body?.conflicting_tasks_count ?? 0) > 0) {
           message.warning(
@@ -180,6 +183,7 @@ const TimeOffCalendar: React.FC<TimeOffCalendarProps> = ({
         if (updated.body) onSaved?.(updated.body, 'updated');
       } else {
         const created = await createTimeOff(payload).unwrap();
+        trackMixpanelEvent(evt_time_off_create, { type: payload.type ?? null, source });
         const conflicts = created.body?.conflicting_tasks_count ?? 0;
         if (created.body) onSaved?.(created.body, 'created');
         if (created.body?.status === 'pending') {

@@ -1,6 +1,8 @@
 import React, { useEffect } from 'react';
 import { Flex, Space, Typography, theme } from '@/shared/antd-imports';
 import { AllTimeLabel } from '../approved-only/AllTimeLabel';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import { evt_analytics_report_visit } from '@/shared/worklenz-analytics-events';
 import { AnalyticsExportMenu, type AnalyticsExportFormat } from './AnalyticsExportMenu';
 import { AnalyticsScheduleAction } from './schedule/AnalyticsScheduleAction';
 import { CustomReportOptionsMenu } from './templates/CustomReportOptionsMenu';

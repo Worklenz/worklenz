@@ -599,6 +599,7 @@ export const projectFinancesSlice = createSlice({
         state.projectRateCards = action.payload.project_rate_cards;
         state.project = action.payload.project;
         state.approvedOnly = action.payload.approvedOnly;
+        discardSubTaskRequestsBefore(state, sequence);
         // Clear cache when fresh data is loaded
         clearCalculationCache();
       })
@@ -697,6 +698,7 @@ export const projectFinancesSlice = createSlice({
         state.projectRateCards = payload.project_rate_cards;
         state.project = payload.project;
         state.approvedOnly = payload.approvedOnly;
+        discardSubTaskRequestsBefore(state, sequence);
         // Clear cache when data is refreshed from backend
         clearCalculationCache();
       })

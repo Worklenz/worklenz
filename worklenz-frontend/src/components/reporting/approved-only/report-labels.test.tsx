@@ -45,7 +45,7 @@ vi.mock('@/socket/socketContext', () => ({
 }));
 
 /** The segments draw canvas charts; the label under test is the tab's own header. */
-vi.mock('@/pages/projects/projectView/insights/insights-overview/insights-overview', () => ({
+vi.mock('@/pages/projects/projectView/insights/insights-overview/InsightsOverview', () => ({
   default: () => null,
 }));
 
@@ -72,7 +72,7 @@ const UNFILTERED: Array<[string, Page]> = [
 const FILTERED: Array<[string, Page]> = [
   ['Overview', () => import('@/pages/finance-overview/FinanceOverviewPage')],
   ['Project finance tab', () => import('@/pages/projects/projectView/finance/ProjectViewFinance')],
-  ['Project insights tab', () => import('@/pages/projects/projectView/insights/project-view-insights')],
+  ['Project insights tab', () => import('@/pages/projects/projectView/insights/ProjectViewInsights')],
   ['Budgets', () => import('@/pages/finance-overview/FinanceBudgetsPage')],
   ['Billable time', () => import('@/pages/finance-overview/FinanceBillableTimePage')],
   ['Utilization', () => import('@/pages/finance-overview/FinanceUtilizationPage')],

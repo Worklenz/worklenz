@@ -49,7 +49,13 @@ import { canUseFeature } from '@/utils/subscription-utils';
 import { UpgradeOverlayCard, useUpgradeMaskBackground } from '@/components/upgrade/FeatureUpgradePreview';
 import { ApprovedOnlyNotice } from '@/components/reporting/approved-only/ApprovedOnlyNotice';
 
-const ProjectViewFinance = () => {
+interface ProjectViewFinanceProps {
+  softwareProject?: boolean;
+}
+
+const ProjectViewFinance = ({
+  softwareProject = false,
+}: ProjectViewFinanceProps) => {
   const { projectId } = useParams<{ projectId: string }>();
   const dispatch = useAppDispatch();
   const { t } = useTranslation('project-view-finance');
