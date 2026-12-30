@@ -2,7 +2,6 @@ import React, { Suspense, lazy, useRef } from 'react';
 import { Spin } from '@/shared/antd-imports';
 import { useSearchParams } from 'react-router-dom';
 import { useAppSelector } from '@/hooks/useAppSelector';
-import PublicRoute from '@/components/PublicRoute';
 
 const SignInPage = lazy(() => import('@/pages/SignInPage'));
 const AcceptInvitePage = lazy(() => import('@/pages/AcceptInvitePage'));
@@ -34,9 +33,7 @@ export const InviteRoute: React.FC = () => {
       {mode.current === 'accept' && inviteToken ? (
         <AcceptInvitePage inviteToken={inviteToken} />
       ) : (
-        <PublicRoute restricted>
-          <SignInPage />
-        </PublicRoute>
+        <SignInPage />
       )}
     </Suspense>
   );

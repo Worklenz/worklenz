@@ -57,6 +57,7 @@
   "businessPlan": "Empresarial",
   "center": {
     "title": "Central de integrações",
+    "betaTag": "BETA",
     "teamScope": "Integrações da equipe. As opções do projeto estão no menu de integrações do projeto.",
     "projectTitle": "Integrações · {{project}}",
     "loadError": "Não foi possível carregar a Central de Integrações. Recarregue a página para tentar novamente.",

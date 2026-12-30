@@ -105,7 +105,8 @@
     "mentions_me": {
       "title": "Menzioni di me",
       "empty": "Nessuno ti ha menzionato in una discussione.",
-      "row": "{{name}} in {{project}}"
+      "row": "{{name}} in {{project}}",
+      "rowGeneral": "{{name}} in Conversazione generale"
     },
     "approvals_by_status": {
       "title": "Approvazioni per stato",

@@ -24,6 +24,7 @@ const NAMESPACES = [
   'client-portal-v2-discussions',
   'client-portal-v2-audit',
   'client-portal-v2-preview',
+  'client-portal-v2-inbox',
 ];
 
 // Per-tab locked-state previews for Client Portal, shown with the "Upgrade Now" CTA to workspaces
@@ -69,6 +70,11 @@ export const useClientPortalFeaturePreviews = (): Record<string, ClientPortalFea
   const discussionsDescription = t('page.description', {
     ns: 'client-portal-v2-discussions',
     defaultValue: 'Client conversations attached to the project, task, file or approval they are about.',
+  });
+  const inboxTitle = t('page.title', { ns: 'client-portal-v2-inbox', defaultValue: 'Inbox' });
+  const inboxDescription = t('page.description', {
+    ns: 'client-portal-v2-inbox',
+    defaultValue: 'Approvals, change requests, client messages and quotes in one place.',
   });
   const auditTitle = t('title', { ns: 'client-portal-v2-audit', defaultValue: 'Audit Log' });
   const auditDescription = t('description', {
@@ -173,6 +179,17 @@ export const useClientPortalFeaturePreviews = (): Record<string, ClientPortalFea
             t('list.search', { ns: 'client-portal-v2-discussions', defaultValue: 'Search discussions' }),
             t('list.all', { ns: 'client-portal-v2-discussions', defaultValue: 'All' }),
           ]}
+        />
+      ),
+    },
+    inbox: {
+      title: inboxTitle,
+      ...copy('inbox', 'See every approval, change request, message and quote that is waiting on you or your client.'),
+      mockup: (
+        <ClientPortalWorkspacePreviewMockup
+          title={inboxTitle}
+          description={inboxDescription}
+          columns={[approvalsTitle, changeRequestsTitle, discussionsTitle]}
         />
       ),
     },

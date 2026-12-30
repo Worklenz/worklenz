@@ -11,6 +11,8 @@ import { RecurringTasksTable, RecurringTasksSortField } from '@/components/recur
 import TaskDrawer from '@components/task-drawer/task-drawer';
 import { useAuthService } from '@/hooks/useAuth';
 import { useAppSelector } from '@/hooks/useAppSelector';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import { evt_recurring_tasks_page_visit } from '@/shared/worklenz-analytics-events';
 import { useSocket } from '@/socket/socketContext';
 import { SocketEvents } from '@/shared/socket-events';
 import { canUseFeature, hasBusinessFeatureAccess } from '@/utils/subscription-utils';
@@ -26,8 +28,16 @@ const RecurringTasksPage: React.FC = () => {
   const { token } = theme.useToken();
 
   const auth = useAuthService();
+  const { trackMixpanelEvent } = useMixpanelTracking();
   const hasBusinessAccess = canUseFeature(auth.getCurrentSession(), 'recurring_tasks', hasBusinessFeatureAccess);
   const maskBackground = useUpgradeMaskBackground();
+
+  React.useEffect(() => {
+    trackMixpanelEvent(evt_recurring_tasks_page_visit, {
+      has_access: hasBusinessAccess,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const [tasks, setTasks] = React.useState<IRecurringTaskRow[]>([]);
   const [total, setTotal] = React.useState(0);

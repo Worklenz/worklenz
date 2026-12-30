@@ -57,6 +57,7 @@
   "businessPlan": "Biznes",
   "center": {
     "title": "Centrum integracji",
+    "betaTag": "BETA",
     "teamScope": "Integracje zespołu. Opcje projektu znajdują się w jego menu integracji.",
     "projectTitle": "Integracje · {{project}}",
     "loadError": "Nie udało się załadować Centrum integracji. Odśwież stronę, aby spróbować ponownie.",

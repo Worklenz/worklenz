@@ -226,6 +226,14 @@
           "Scopri cosa è nascosto a quell'utente",
           "Controlla cosa può fare ciascun ruolo"
         ]
+      },
+      "inbox": {
+        "description": "Visualizza ogni approvazione, richiesta di modifica, messaggio e preventivo in attesa tua o del cliente.",
+        "features": [
+          "Tutto ciò che ti aspetta in un elenco",
+          "Vedi cosa è in attesa del cliente",
+          "Agisci senza lasciare la pagina"
+        ]
       }
     },
     "docs": {

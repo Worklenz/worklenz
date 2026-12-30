@@ -45,20 +45,29 @@ import { ConvertToWorkModal } from './ConvertToWorkModal';
 import { isBillable, isTerminal } from './cr-helpers';
 import { PortalLoader } from '@/components/client-portal/v2';
 import { decodeHtmlEntities } from '@/utils/html-entities';
+import { NudgeBar } from '../share/NudgeBar';
 import { RichTextField } from '../shared/rich-text/RichTextField';
 import { RichTextView } from '../shared/rich-text/RichTextView';
 
 
+interface ChangeRequestDetailModalProps {
+  /** Shows this request in place (the inbox) instead of as a modal opened by its route. */
+  embeddedId?: string;
+  /** Suppresses the built-in nudge bar when the host (InboxDetail) renders one above it. */
+  hideNudge?: boolean;
+}
+
 /**
- * One change request, in a modal over the list. Status moves only through the explicit actions in the
+ * One change request, in a modal over the list or embedded in the inbox. Status moves only through the explicit actions in the
  * Decision tab, never an inline dropdown. Submitting a request never creates a task by itself: approve
  * it, then convert it to work.
  */
-export const ChangeRequestDetailModal = () => {
+export const ChangeRequestDetailModal = ({ embeddedId, hideNudge = false }: ChangeRequestDetailModalProps) => {
   const { t, i18n } = useTranslation('client-portal-v2-change-requests');
   const { token } = theme.useToken();
   const navigate = useNavigate();
-  const { changeRequestId = '' } = useParams<{ changeRequestId: string }>();
+  const params = useParams<{ changeRequestId: string }>();
+  const changeRequestId = embeddedId ?? params.changeRequestId ?? '';
   const [searchParams] = useSearchParams();
   const close = useModalRouteClose(portalPaths.changeRequests);
 
@@ -153,12 +162,25 @@ export const ChangeRequestDetailModal = () => {
   const renderActions = (item: ChangeRequest) => (
     <Flex vertical gap={10}>
       {item.status === 'more_info' && (
-        <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
-          {t('actions.waitingOn', {
-            name: item.requester_name,
-            defaultValue: 'Waiting on {{name}}. The request returns to Under Review when they reply.',
-          })}
-        </Typography.Text>
+        <Flex vertical gap={8}>
+          <Typography.Text type="secondary" style={{ fontSize: 12.5 }}>
+            {t('actions.waitingOn', {
+              name: item.requester_name,
+              defaultValue: 'Waiting on {{name}}. The request returns to Under Review when they reply.',
+            })}
+          </Typography.Text>
+          {!hideNudge && (
+            <NudgeBar
+              key={`${item.organization_id}:change_request:${item.id}`}
+              clientId={item.organization_id}
+              targetType="change_request"
+              targetId={item.id}
+              itemLabel={decodeHtmlEntities(item.title)}
+              clientName={decodeHtmlEntities(item.organization_name)}
+              lastNudge={item.last_nudge}
+            />
+          )}
+        </Flex>
       )}
 
       <Flex gap={8} wrap="wrap" align="center">
@@ -571,61 +593,63 @@ export const ChangeRequestDetailModal = () => {
 
   const isNotFound = (query.error as { status?: number } | undefined)?.status === 404;
 
+  const title = request ? (
+    <div>
+      <Flex align="center" gap={10} wrap="wrap">
+        {request.cr_no} · {decodeHtmlEntities(request.title)}
+        <ChangeRequestStatusTag status={request.status} />
+        <PriorityTag priority={request.priority} />
+      </Flex>
+      <Typography.Text type="secondary" style={{ fontSize: 12, fontWeight: 400 }}>
+        {t('detail.subtitle', {
+          client: decodeHtmlEntities(request.organization_name),
+          project: decodeHtmlEntities(request.project_name),
+          name: request.requester_name,
+          date: formatPortalDate(request.submitted_at, i18n.language) ?? '',
+          defaultValue: '{{client}} · {{project}} · Submitted by {{name}} on {{date}}',
+        })}
+      </Typography.Text>
+    </div>
+  ) : (
+    t('detail.loadingTitle', { defaultValue: 'Change request' })
+  );
+
+  const content = query.isLoading ? (
+    <div aria-busy="true">
+      <PortalLoader />
+    </div>
+  ) : query.isError || !request ? (
+    <Result
+      status={isNotFound ? '404' : 'error'}
+      title={
+        isNotFound
+          ? t('detail.notFound', { defaultValue: 'Change request not found' })
+          : t('detail.loadFailed', { defaultValue: 'Could not load this change request' })
+      }
+      extra={
+        !isNotFound && (
+          <Button type="primary" onClick={() => query.refetch()}>
+            {t('retry', { defaultValue: 'Retry' })}
+          </Button>
+        )
+      }
+    />
+  ) : (
+    renderTabs(request)
+  );
+
   return (
     <>
-      <Modal
-        open
-        onCancel={close}
-        width={900}
-        destroyOnHidden
-        footer={null}
-        title={
-          request ? (
-            <div>
-              <Flex align="center" gap={10} wrap="wrap">
-                {request.cr_no} · {decodeHtmlEntities(request.title)}
-                <ChangeRequestStatusTag status={request.status} />
-                <PriorityTag priority={request.priority} />
-              </Flex>
-              <Typography.Text type="secondary" style={{ fontSize: 12, fontWeight: 400 }}>
-                {t('detail.subtitle', {
-                  client: decodeHtmlEntities(request.organization_name),
-                  project: decodeHtmlEntities(request.project_name),
-                  name: request.requester_name,
-                  date: formatPortalDate(request.submitted_at, i18n.language) ?? '',
-                  defaultValue: '{{client}} · {{project}} · Submitted by {{name}} on {{date}}',
-                })}
-              </Typography.Text>
-            </div>
-          ) : (
-            t('detail.loadingTitle', { defaultValue: 'Change request' })
-          )
-        }
-      >
-        {query.isLoading ? (
-          <div aria-busy="true">
-            <PortalLoader />
-          </div>
-        ) : query.isError || !request ? (
-          <Result
-            status={isNotFound ? '404' : 'error'}
-            title={
-              isNotFound
-                ? t('detail.notFound', { defaultValue: 'Change request not found' })
-                : t('detail.loadFailed', { defaultValue: 'Could not load this change request' })
-            }
-            extra={
-              !isNotFound && (
-                <Button type="primary" onClick={() => query.refetch()}>
-                  {t('retry', { defaultValue: 'Retry' })}
-                </Button>
-              )
-            }
-          />
-        ) : (
-          renderTabs(request)
-        )}
-      </Modal>
+      {embeddedId !== undefined ? (
+        <div style={{ padding: 20 }}>
+          <div style={{ fontWeight: 600, fontSize: 16, marginBottom: 12 }}>{title}</div>
+          {content}
+        </div>
+      ) : (
+        <Modal open onCancel={close} width={900} destroyOnHidden footer={null} title={title}>
+          {content}
+        </Modal>
+      )}
 
       {request && convertOpen && <ConvertToWorkModal changeRequest={request} onClose={() => setConvertOpen(false)} />}
 

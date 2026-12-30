@@ -7,6 +7,7 @@ import { useClientAccess } from '@/hooks/useClientAccess';
 import { useFormatters } from '@/hooks/useFormatters';
 import { ActionRow, DueTag, StatTile, StatusTag } from '@/components/v2';
 import { decodeHtmlEntities } from '@/utils/html-entities';
+import { formatMoneyByCurrency } from '@/utils/money';
 import { targetPath } from '@/utils/targets';
 import type { ClientActivityV2, ClientDashboardV2, ClientProjectV2, DashboardWidgetType, ProjectCardField, ProjectsWidgetSettings } from '@/types/v2';
 
@@ -66,12 +67,17 @@ const UpcomingMilestonesTile = ({ data }: { data: ClientDashboardV2 }) => {
 };
 
 const UnpaidTile = ({ data }: { data: ClientDashboardV2 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  const { invoicesVisible, can } = useClientAccess();
+  if (!invoicesVisible || !can.viewBilling || data.unpaid_by_currency === undefined) {
+    return null;
+  }
   return (
     <StatTile
       label={t('dashboard.unpaidTile', { defaultValue: 'Unpaid amount' })}
-      value={`$${(data.unpaid_amount ?? 0).toLocaleString()}`}
+      value={formatMoneyByCurrency(data.unpaid_by_currency, i18n.language)}
+      compact={data.unpaid_by_currency.length > 1}
       onClick={() => navigate('/invoices')}
     />
   );
@@ -114,7 +120,7 @@ const NeedsActionCard = ({ data }: { data: ClientDashboardV2 }) => {
         <Typography.Text type="secondary">
           {can.approve
             ? t('dashboard.allCaughtUp', { defaultValue: 'You are all caught up.' })
-            : t('dashboard.nothingForYou', { defaultValue: 'Nothing needs your action. Only a Client Admin can approve items.' })}
+            : t('dashboard.nothingForYou', { defaultValue: 'Nothing needs your action right now.' })}
         </Typography.Text>
       )}
       {(data.waiting_on_others?.length ?? 0) > 0 && (

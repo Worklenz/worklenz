@@ -13,6 +13,8 @@ import { useParams } from 'react-router-dom';
 import { useStore } from 'react-redux';
 
 import { useAuthService } from '@/hooks/useAuth';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import { evt_project_backlog_visit } from '@/shared/worklenz-analytics-events';
 import useIsProjectManager from '@/hooks/useIsProjectManager';
 import { useSprintActions } from '@/hooks/useSprintActions';
 import TaskListV2 from '@/components/task-list-v2/TaskListV2';
@@ -64,8 +66,9 @@ export const ProjectViewBacklog = () => {
   const isGuest = useAppSelector(state => state.projectReducer.project?.is_guest === true);
   const isOwnerOrAdmin = useAuthService().isOwnerOrAdmin();
   const isProjectManager = useIsProjectManager();
+  const { trackMixpanelEvent } = useMixpanelTracking();
   const canManageSprints = (isOwnerOrAdmin || isProjectManager) && !isGuest;
-  const { createSprint } = useSprintActions(projectId);
+  const { createSprint } = useSprintActions(projectId, trackMixpanelEvent);
   const [isCreatingSprint, setIsCreatingSprint] = useState(false);
   const [isEpicsDrawerOpen, setIsEpicsDrawerOpen] = useState(false);
   const [isPointScaleOpen, setIsPointScaleOpen] = useState(false);
@@ -118,6 +121,7 @@ export const ProjectViewBacklog = () => {
     clearListFilters();
 
     if (projectId) {
+      trackMixpanelEvent(evt_project_backlog_visit, { project_id: projectId });
       void dispatch(fetchPhasesByProjectId(projectId));
       void dispatch(fetchProjectEpics(projectId));
     }

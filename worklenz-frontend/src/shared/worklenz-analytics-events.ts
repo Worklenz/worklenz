@@ -251,3 +251,78 @@ export const evt_mcp_authorize_page_visit = 'mcp_authorize_page_visit';
 export const evt_mcp_authorize_approve = 'mcp_authorize_approve';
 export const evt_mcp_authorize_deny = 'mcp_authorize_deny';
 export const evt_mcp_authorize_billing_click = 'mcp_authorize_billing_click';
+
+// Docs
+export const evt_docs_visit = 'docs_visit';
+export const evt_docs_page_create = 'docs_page_create';
+export const evt_docs_page_delete = 'docs_page_delete';
+export const evt_docs_page_move = 'docs_page_move';
+export const evt_docs_page_share_update = 'docs_page_share_update';
+export const evt_docs_share_link_copy = 'docs_share_link_copy';
+export const evt_docs_version_restore = 'docs_version_restore';
+export const evt_docs_page_favorite = 'docs_page_favorite';
+
+// Recurring tasks
+export const evt_recurring_tasks_page_visit = 'recurring_tasks_page_visit';
+export const evt_recurring_task_enable = 'recurring_task_enable';
+export const evt_recurring_task_disable = 'recurring_task_disable';
+export const evt_recurring_task_schedule_save = 'recurring_task_schedule_save';
+
+// Time off & holidays
+export const evt_time_off_create = 'time_off_create';
+export const evt_time_off_update = 'time_off_update';
+export const evt_time_off_delete = 'time_off_delete';
+export const evt_holiday_create = 'holiday_create';
+export const evt_holiday_update = 'holiday_update';
+export const evt_holiday_delete = 'holiday_delete';
+
+// Integrations (Slack, GitHub)
+export const evt_integrations_settings_visit = 'integrations_settings_visit';
+export const evt_integration_connect_click = 'integration_connect_click';
+export const evt_integration_connect_success = 'integration_connect_success';
+export const evt_integration_disconnect = 'integration_disconnect';
+export const evt_slack_channel_add = 'slack_channel_add';
+export const evt_slack_channel_remove = 'slack_channel_remove';
+export const evt_github_repository_link = 'github_repository_link';
+export const evt_github_repository_unlink = 'github_repository_unlink';
+export const evt_github_issues_import = 'github_issues_import';
+export const evt_github_branch_create = 'github_branch_create';
+export const evt_github_status_automation_save = 'github_status_automation_save';
+
+// Guest invites
+export const evt_guest_invite_modal_open = 'guest_invite_modal_open';
+export const evt_guest_invite_sent = 'guest_invite_sent';
+export const evt_guest_members_page_visit = 'guest_members_page_visit';
+export const evt_guest_member_remove = 'guest_member_remove';
+
+// Advanced analytics & reports
+export const evt_analytics_report_visit = 'analytics_report_visit';
+export const evt_analytics_report_export = 'analytics_report_export';
+export const evt_custom_report_template_save = 'custom_report_template_save';
+export const evt_custom_report_template_delete = 'custom_report_template_delete';
+export const evt_report_schedule_create = 'report_schedule_create';
+export const evt_report_schedule_update = 'report_schedule_update';
+export const evt_report_schedule_delete = 'report_schedule_delete';
+
+// Saved views
+export const evt_saved_view_create = 'saved_view_create';
+export const evt_saved_view_apply = 'saved_view_apply';
+export const evt_saved_view_delete = 'saved_view_delete';
+
+// Software projects: backlog, sprints, releases
+export const evt_project_backlog_visit = 'project_backlog_visit';
+export const evt_project_sprints_visit = 'project_sprints_visit';
+export const evt_project_releases_visit = 'project_releases_visit';
+export const evt_sprint_create = 'sprint_create';
+export const evt_sprint_start = 'sprint_start';
+export const evt_sprint_complete = 'sprint_complete';
+export const evt_release_create = 'release_create';
+
+// Other recent features
+export const evt_roadmap_export = 'roadmap_export';
+export const evt_subtask_move = 'subtask_move';
+export const evt_custom_field_create = 'custom_field_create';
+export const evt_client_portal_client_deactivated = 'client_portal_client_deactivated';
+export const evt_client_portal_client_restored = 'client_portal_client_restored';
+export const evt_client_portal_message_reaction = 'client_portal_message_reaction';
+export const evt_login_with_google_one_tap_success = 'login_with_google_one_tap_success';

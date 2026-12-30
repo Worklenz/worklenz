@@ -19,6 +19,12 @@ import {
 import { PlusOutlined, DeleteOutlined, EditOutlined, CalendarOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { useAppSelector } from '@/hooks/useAppSelector';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import {
+  evt_time_off_create,
+  evt_time_off_update,
+  evt_time_off_delete,
+} from '@/shared/worklenz-analytics-events';
 import { themeWiseColor } from '@/utils/themeWiseColor';
 import dayjs, { Dayjs } from 'dayjs';
 import {
@@ -59,6 +65,7 @@ interface TimeOffCalendarProps {
   preselectedMemberId?: string | null;
   showEntriesTable?: boolean;
   initialEditingEntry?: EditableTimeOffEntry | null;
+  source?: string;
 }
 
 interface TimeOffFormValues {
@@ -79,8 +86,10 @@ const TimeOffCalendar: React.FC<TimeOffCalendarProps> = ({
   preselectedMemberId,
   showEntriesTable = true,
   initialEditingEntry = null,
+  source = 'time_off_modal',
 }) => {
   const { t } = useTranslation('schedule');
+  const { trackMixpanelEvent } = useMixpanelTracking();
   const themeMode = useAppSelector(state => state.themeReducer.mode);
   const [form] = Form.useForm();
   const [isFormVisible, setIsFormVisible] = useState(false);
@@ -148,9 +157,11 @@ const TimeOffCalendar: React.FC<TimeOffCalendarProps> = ({
 
       if (editingId) {
         await updateTimeOff({ id: editingId, ...payload }).unwrap();
+        trackMixpanelEvent(evt_time_off_update, { type: payload.type ?? null, source });
         message.success(t('timeOffUpdated', { defaultValue: 'Time-off updated successfully' }));
       } else {
         await createTimeOff(payload).unwrap();
+        trackMixpanelEvent(evt_time_off_create, { type: payload.type ?? null, source });
         message.success(t('timeOffCreated', { defaultValue: 'Time-off created successfully' }));
       }
 
@@ -180,6 +191,7 @@ const TimeOffCalendar: React.FC<TimeOffCalendarProps> = ({
   const handleDelete = async (id: string) => {
     try {
       await deleteTimeOff(id).unwrap();
+      trackMixpanelEvent(evt_time_off_delete, { source });
       message.success(t('timeOffDeleted', { defaultValue: 'Time-off deleted successfully' }));
       refetch();
     } catch (error: any) {

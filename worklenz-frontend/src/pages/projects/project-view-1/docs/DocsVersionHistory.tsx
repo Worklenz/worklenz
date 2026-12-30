@@ -51,11 +51,16 @@ export const DocsVersionHistory = ({ document, onClose, onRestored }: DocsVersio
 
   // The mention chips read one shared store, so give the page its own names back on close.
   // Not after a restore: the store then already holds the restored page's names.
+  // Nor after someone else's save refreshed the store while history was open.
   const restoredRef = useRef(false);
+  const previewMentionsRef = useRef(mentionStore.get());
   useEffect(() => {
     const pageMentions = mentionStore.get();
+    previewMentionsRef.current = pageMentions;
     return () => {
-      if (!restoredRef.current) mentionStore.set(pageMentions);
+      if (!restoredRef.current && mentionStore.get() === previewMentionsRef.current) {
+        mentionStore.set(pageMentions);
+      }
     };
   }, []);
 
@@ -86,10 +91,13 @@ export const DocsVersionHistory = ({ document, onClose, onRestored }: DocsVersio
         if (cancelled) return;
         if (!response.done) return setFailed(true);
         const current = mentionStore.get();
-        mentionStore.set({
+        const merged = {
           members: { ...response.body.mentions.members, ...current.members },
           tasks: { ...response.body.mentions.tasks, ...current.tasks },
-        });
+        };
+        // Keep claiming the store only if nobody else has replaced it since.
+        if (current === previewMentionsRef.current) previewMentionsRef.current = merged;
+        mentionStore.set(merged);
         setPreview(response.body);
       })
       .catch(() => !cancelled && setFailed(true));

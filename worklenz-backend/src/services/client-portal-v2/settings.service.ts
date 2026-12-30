@@ -1,4 +1,5 @@
 import { AuditActor, recordAuditEvent } from "./audit.service";
+import { badRequest } from "./errors";
 import { projectOpenForPortalSql } from "./scope";
 import { Queryable } from "./types";
 
@@ -20,7 +21,8 @@ export type TeamNotificationEvent =
   | "client_comment"
   | "approval_decision"
   | "change_request"
-  | "client_file_upload";
+  | "client_file_upload"
+  | "payment_submitted";
 
 export const CLIENT_NOTIFICATION_EVENTS: readonly ClientNotificationEvent[] = [
   "approval_request",
@@ -37,7 +39,14 @@ export const TEAM_NOTIFICATION_EVENTS: readonly TeamNotificationEvent[] = [
   "approval_decision",
   "change_request",
   "client_file_upload",
+  "payment_submitted",
 ];
+
+/** Messages staff send by hand (WhatsApp or a copied link). Null means the admin app's localized default. */
+export const MESSAGE_TEMPLATE_KEYS = ["invite", "approval", "general"] as const;
+export type MessageTemplateKey = (typeof MESSAGE_TEMPLATE_KEYS)[number];
+export type MessageTemplates = Record<MessageTemplateKey, string | null>;
+export const MESSAGE_TEMPLATE_MAX_LENGTH = 1000;
 
 export interface PortalSettingsV2 {
   show_invoices: boolean;
@@ -46,6 +55,9 @@ export interface PortalSettingsV2 {
   admins_can_remove_users: boolean;
   client_email_events: Record<ClientNotificationEvent, boolean>;
   team_email_events: Record<TeamNotificationEvent, boolean>;
+  /** Which events offer "Send on WhatsApp". Nothing is ever sent automatically. */
+  client_whatsapp_events: Record<ClientNotificationEvent, boolean>;
+  message_templates: MessageTemplates;
 }
 
 /** Spec defaults, used for a team that has never saved settings. */
@@ -68,7 +80,18 @@ export const DEFAULT_PORTAL_SETTINGS_V2: PortalSettingsV2 = {
     approval_decision: false,
     change_request: false,
     client_file_upload: false,
+    payment_submitted: false,
   },
+  client_whatsapp_events: {
+    approval_request: true,
+    comment_or_reply: false,
+    file_shared: false,
+    milestone_change: false,
+    project_update: false,
+    change_request_update: false,
+    access_changes: true,
+  },
+  message_templates: { invite: null, approval: null, general: null },
 };
 
 export type PortalSettingsV2Patch = {
@@ -78,7 +101,48 @@ export type PortalSettingsV2Patch = {
   admins_can_remove_users?: boolean;
   client_email_events?: Partial<Record<ClientNotificationEvent, boolean>>;
   team_email_events?: Partial<Record<TeamNotificationEvent, boolean>>;
+  client_whatsapp_events?: Partial<Record<ClientNotificationEvent, boolean>>;
+  message_templates?: Partial<Record<MessageTemplateKey, string | null>>;
 };
+
+/** Refuses keys and values the settings do not have, so a typo is reported instead of silently dropped. */
+export function assertValidSettingsPatch(patch: PortalSettingsV2Patch): void {
+  const entriesOf = (field: string, value: unknown, keys: readonly string[]): Array<[string, unknown]> => {
+    if (value === undefined) return [];
+    if (value === null || typeof value !== "object" || Array.isArray(value)) throw badRequest(`${field} must be an object`);
+    const entries = Object.entries(value);
+    const unknown = entries.find(([key]) => !keys.includes(key));
+    if (unknown) throw badRequest(`Unknown ${field} key: ${unknown[0].slice(0, 50)}`);
+    return entries;
+  };
+  for (const [field, keys] of [
+    ["client_email_events", CLIENT_NOTIFICATION_EVENTS],
+    ["client_whatsapp_events", CLIENT_NOTIFICATION_EVENTS],
+    ["team_email_events", TEAM_NOTIFICATION_EVENTS],
+  ] as const) {
+    for (const [key, value] of entriesOf(field, patch[field], keys)) {
+      if (typeof value !== "boolean") throw badRequest(`${field}.${key} must be true or false`);
+    }
+  }
+  for (const [key, value] of entriesOf("message_templates", patch.message_templates, MESSAGE_TEMPLATE_KEYS)) {
+    if (value !== null && typeof value !== "string") throw badRequest(`message_templates.${key} must be text`);
+    if (typeof value === "string" && value.trim().length > MESSAGE_TEMPLATE_MAX_LENGTH) {
+      throw badRequest(`A message can be at most ${MESSAGE_TEMPLATE_MAX_LENGTH} characters`, "TEMPLATE_TOO_LONG");
+    }
+  }
+}
+
+/** The patch over the current templates. Blank text goes back to the default. */
+function mergeTemplates(current: MessageTemplates, patch: unknown): MessageTemplates {
+  const source = patch && typeof patch === "object" ? (patch as Record<string, unknown>) : {};
+  const next = { ...current };
+  for (const key of MESSAGE_TEMPLATE_KEYS) {
+    const value = source[key];
+    if (value === undefined) continue;
+    next[key] = typeof value === "string" && value.trim() ? value.trim() : null;
+  }
+  return next;
+}
 
 const asBool = (value: unknown, fallback: boolean): boolean =>
   typeof value === "boolean" ? value : fallback;
@@ -110,11 +174,17 @@ const rowToSettings = (row: any): PortalSettingsV2 => ({
     DEFAULT_PORTAL_SETTINGS_V2.team_email_events,
     row.team_email_events
   ),
+  client_whatsapp_events: mergeFlags(
+    CLIENT_NOTIFICATION_EVENTS,
+    DEFAULT_PORTAL_SETTINGS_V2.client_whatsapp_events,
+    row.client_whatsapp_events
+  ),
+  message_templates: mergeTemplates(DEFAULT_PORTAL_SETTINGS_V2.message_templates, row.message_templates),
 });
 
 const SETTINGS_COLUMNS = `
   visible_invoices, allow_client_uploads_default, poc_can_add_users, poc_can_remove_users,
-  client_email_events, team_email_events
+  client_email_events, team_email_events, client_whatsapp_events, message_templates
 `;
 
 export async function getPortalSettingsV2(q: Queryable, teamId: string): Promise<PortalSettingsV2> {
@@ -151,6 +221,12 @@ export function applySettingsPatch(
       current.team_email_events,
       patch.team_email_events
     ),
+    client_whatsapp_events: mergeFlags(
+      CLIENT_NOTIFICATION_EVENTS,
+      current.client_whatsapp_events,
+      patch.client_whatsapp_events
+    ),
+    message_templates: mergeTemplates(current.message_templates, patch.message_templates),
   };
 
   return next;
@@ -175,14 +251,16 @@ export async function savePortalSettingsV2(
   q: Queryable,
   input: { teamId: string; actor: AuditActor; patch: PortalSettingsV2Patch }
 ): Promise<PortalSettingsV2> {
+  assertValidSettingsPatch(input.patch);
   const current = await getPortalSettingsV2(q, input.teamId);
   const next = applySettingsPatch(current, input.patch);
 
   await q.query(
     `INSERT INTO client_portal_settings (
        team_id, organization_team_id, visible_invoices, allow_client_uploads_default,
-       poc_can_add_users, poc_can_remove_users, client_email_events, team_email_events
-     ) VALUES ($1, $1, $2, $3, $4, $5, $6::jsonb, $7::jsonb)
+       poc_can_add_users, poc_can_remove_users, client_email_events, team_email_events,
+       client_whatsapp_events, message_templates
+     ) VALUES ($1, $1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8::jsonb, $9::jsonb)
      ON CONFLICT (organization_team_id) DO UPDATE SET
        visible_invoices = EXCLUDED.visible_invoices,
        allow_client_uploads_default = EXCLUDED.allow_client_uploads_default,
@@ -190,6 +268,8 @@ export async function savePortalSettingsV2(
        poc_can_remove_users = EXCLUDED.poc_can_remove_users,
        client_email_events = EXCLUDED.client_email_events,
        team_email_events = EXCLUDED.team_email_events,
+       client_whatsapp_events = EXCLUDED.client_whatsapp_events,
+       message_templates = EXCLUDED.message_templates,
        updated_at = CURRENT_TIMESTAMP`,
     [
       input.teamId,
@@ -199,6 +279,8 @@ export async function savePortalSettingsV2(
       next.admins_can_remove_users,
       JSON.stringify(next.client_email_events),
       JSON.stringify(next.team_email_events),
+      JSON.stringify(next.client_whatsapp_events),
+      JSON.stringify(next.message_templates),
     ]
   );
 

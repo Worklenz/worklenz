@@ -29,6 +29,9 @@ const isOwnerOrAdmin = vi.fn();
 vi.mock('@/hooks/useAuth', () => ({
   useAuthService: () => ({ getCurrentSession, isOwnerOrAdmin }),
 }));
+vi.mock('@/hooks/useMixpanelTracking', () => ({
+  useMixpanelTracking: () => ({ trackMixpanelEvent: vi.fn() }),
+}));
 vi.mock('@/addons/addon-slots', () => ({ getAddonSlotItems: vi.fn() }));
 vi.mock('@/api/slack/slack.api.service', () => ({
   slackApiService: {
@@ -146,11 +149,29 @@ describe('IntegrationsSettings', () => {
     expect(within(list()).getByRole('button', { name: 'GitHub' })).toBeInTheDocument();
   });
 
+  it('shows the BETA badge on the Integration Center header and hides it when hideTitle is set', () => {
+    // Use self-hosted mode so the separate MCP entry badge cannot match this assertion.
+    getCurrentSession.mockReturnValue({ deployment_mode: 'self_hosted' });
+    const { rerender } = render(<IntegrationsSettings />);
+    const heading = screen.getByRole('heading', { name: 'Integration Center' });
+    expect(within(heading.parentElement as HTMLElement).getByText('BETA')).toBeInTheDocument();
+
+    rerender(<IntegrationsSettings hideTitle />);
+    expect(screen.queryByRole('heading', { name: 'Integration Center' })).not.toBeInTheDocument();
+    expect(screen.queryByText('BETA')).not.toBeInTheDocument();
+  });
+
   it('opens AI assistant settings from the detail panel', async () => {
     const user = userEvent.setup();
     render(<IntegrationsSettings />);
+    expect(
+      within(list()).getByRole('button', { name: 'AI Assistants (MCP)' })
+    ).toHaveAccessibleDescription(/BETA/);
     await openEntry(user, 'AI Assistants (MCP)');
     expect(await screen.findByText('Not connected')).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('region', { name: 'AI Assistants (MCP)' })).getByText('BETA')
+    ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Manage connections' }));
     expect(navigate).toHaveBeenCalledWith('/worklenz/settings/ai-assistants');
   });

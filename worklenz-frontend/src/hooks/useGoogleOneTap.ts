@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { message } from '@/shared/antd-imports';
@@ -33,9 +33,11 @@ function loadGoogleIdentity(): Promise<void> {
 }
 
 /** The prompt is optional; ordinary sign-in remains available if GIS cannot load. */
-export function useGoogleOneTap(isAuthPage: boolean): void {
+export function useGoogleOneTap(isAuthPage: boolean, onSuccess?: () => void): void {
   const navigate = useNavigate();
   const { t } = useTranslation('auth/auth-common');
+  const onSuccessRef = useRef(onSuccess);
+  onSuccessRef.current = onSuccess;
 
   useEffect(() => {
     if (!isAuthPage) return;
@@ -61,6 +63,7 @@ export function useGoogleOneTap(isAuthPage: boolean): void {
             if (cancelled || isSubmitting || !credential) return;
             isSubmitting = true;
             void authApiService.googleOneTapLogin(credential).then(() => {
+              onSuccessRef.current?.();
               if (!cancelled) navigate('/auth/authenticating', { replace: true });
             }).catch(() => {
               if (!cancelled) message.error(t('googleOneTapFailed', {

@@ -2,7 +2,9 @@
 
 const toDate = (value: string | null | undefined): Date | null => {
   if (!value) return null;
-  const date = new Date(value);
+  // A date without a time is a calendar day. `new Date` would read it as UTC midnight, which is the
+  // day before for anyone west of UTC.
+  const date = new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00:00` : value);
   return Number.isNaN(date.getTime()) ? null : date;
 };
 

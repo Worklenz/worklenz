@@ -8,6 +8,7 @@ import AuditLogController from "../../controllers/audit-log-controller";
 import AuditLogExportController from "../../controllers/audit-log-export-controller";
 import AuditLogRetentionController from "../../controllers/audit-log-retention-controller";
 import safeControllerFunction from "../../shared/safe-controller-function";
+import noLinksInNameValidator from "../../middlewares/validators/no-links-in-name-validator";
 import organizationSettingsValidator from "../../middlewares/validators/organization-settings-validator";
 import teamOwnerOrAdminValidator from "../../middlewares/validators/team-owner-or-admin-validator";
 import auditLogAccessValidator, { auditLogOwnerValidator } from "../../middlewares/validators/audit-log-access-validator";
@@ -137,7 +138,7 @@ adminCenterApiRouter.delete(
 adminCenterApiRouter.get("/settings", teamOwnerOrAdminValidator, safeControllerFunction(AdminCenterOrganizationController.getAdminCenterSettings));
 adminCenterApiRouter.get("/organization", teamOwnerOrAdminValidator, safeControllerFunction(AdminCenterOrganizationController.getOrganizationDetails));
 adminCenterApiRouter.get("/organization/admins", teamOwnerOrAdminValidator, safeControllerFunction(AdminCenterOrganizationController.getOrganizationAdmins));
-adminCenterApiRouter.put("/organization", teamOwnerOrAdminValidator, organizationSettingsValidator, safeControllerFunction(AdminCenterOrganizationController.updateOrganizationName));
+adminCenterApiRouter.put("/organization", teamOwnerOrAdminValidator, organizationSettingsValidator, noLinksInNameValidator("name"), safeControllerFunction(AdminCenterOrganizationController.updateOrganizationName));
 adminCenterApiRouter.put("/organization/utilization-thresholds", teamOwnerOrAdminValidator, safeControllerFunction(AdminCenterOrganizationController.updateUtilizationThresholds));
 adminCenterApiRouter.put("/organization/calculation-method", teamOwnerOrAdminValidator, safeControllerFunction(AdminCenterOrganizationController.updateOrganizationCalculationMethod));
 adminCenterApiRouter.put("/organization/owner/contact-number", teamOwnerOrAdminValidator, phoneNumberValidator, safeControllerFunction(AdminCenterOrganizationController.updateOwnerContactNumber));
@@ -173,7 +174,7 @@ adminCenterApiRouter.put("/organization/audit-log/retention", auditLogOwnerValid
 
 adminCenterApiRouter.get("/organization/teams", teamOwnerOrAdminValidator, safeControllerFunction(AdminCenterTeamsController.getOrganizationTeams));
 adminCenterApiRouter.get("/organization/projects", teamOwnerOrAdminValidator, safeControllerFunction(AdminCenterOrganizationController.getOrganizationProjects));
-adminCenterApiRouter.put("/organization/team/:id", teamOwnerOrAdminValidator, organizationSettingsValidator, safeControllerFunction(AdminCenterTeamsController.updateTeam));
+adminCenterApiRouter.put("/organization/team/:id", teamOwnerOrAdminValidator, organizationSettingsValidator, noLinksInNameValidator("name"), safeControllerFunction(AdminCenterTeamsController.updateTeam));
 adminCenterApiRouter.get("/organization/team/:id", teamOwnerOrAdminValidator, safeControllerFunction(AdminCenterTeamsController.getTeamDetails));
 adminCenterApiRouter.delete("/organization/team/:id", teamOwnerOrAdminValidator, safeControllerFunction(AdminCenterTeamsController.deleteTeam));
 adminCenterApiRouter.put("/organization/team-member/:id", teamOwnerOrAdminValidator, safeControllerFunction(AdminCenterTeamsController.deleteById));
@@ -192,7 +193,7 @@ adminCenterApiRouter.get("/billing/countries", teamOwnerOrAdminValidator, safeCo
 adminCenterApiRouter.get("/billing/purchase-storage", teamOwnerOrAdminValidator, safeControllerFunction(AdminCenterBillingController.purchaseStorage));
 
 adminCenterApiRouter.get("/billing/configuration", teamOwnerOrAdminValidator, safeControllerFunction(AdminCenterBillingController.getBillingConfiguration));
-adminCenterApiRouter.put("/billing/configuration", teamOwnerOrAdminValidator, phoneNumberValidator, safeControllerFunction(AdminCenterBillingController.updateBillingConfiguration));
+adminCenterApiRouter.put("/billing/configuration", teamOwnerOrAdminValidator, phoneNumberValidator, noLinksInNameValidator("company_name"), safeControllerFunction(AdminCenterBillingController.updateBillingConfiguration));
 
 adminCenterApiRouter.get("/billing/upgrade-plan", teamOwnerOrAdminValidator, safeControllerFunction(AdminCenterBillingController.upgradePlan));
 adminCenterApiRouter.get("/billing/change-plan", teamOwnerOrAdminValidator, safeControllerFunction(AdminCenterBillingController.changePlan));

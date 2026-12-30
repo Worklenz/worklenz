@@ -17,6 +17,7 @@
     "invitationLimit": "Este espaço de trabalho atingiu o limite de segurança de convites. Tente novamente mais tarde.",
     "invitationsPaused": "Os convites estão temporariamente suspensos. Entre em contato com seu administrador.",
     "blockedTaskHost": "Esta tarefa contém um link bloqueado. Remova-o e tente novamente.",
-    "blockedSignupDomain": "Este provedor de e-mail não é compatível. Use outro endereço de e-mail."
+    "blockedSignupDomain": "Este provedor de e-mail não é compatível. Use outro endereço de e-mail.",
+    "linkInName": "Os nomes não podem conter links da web. Remova o link e tente novamente."
   }
 }

@@ -314,6 +314,7 @@ describe("verifySignInCode", () => {
         [CLAIM, claimRow()],
         [/SET consumed_at = NOW\(\) WHERE id = \$1 AND consumed_at IS NULL/, createQueryResult([{ id: "code-1" }])],
         [/SELECT name, company_name FROM clients/, createQueryResult([{ name: "Brandbase", company_name: "Brandbase Ltd" }])],
+        [/INSERT INTO client_user_sessions/, createQueryResult([{ id: "session-1" }])],
       ]);
       route(mockTxQuery, [
         [TARGETS, createQueryResult(targets as any[])],
@@ -335,7 +336,7 @@ describe("verifySignInCode", () => {
       expect(ran(mockTxQuery, /UPDATE client_invitations\s+SET status = 'accepted'/)).toBe(true);
       expect(ran(mockTxQuery, /COMMIT/)).toBe(true);
       expect(tokens.generateClientToken).toHaveBeenCalledWith(
-        expect.objectContaining({ clientId: "client-1", organizationId: "team-1", clientUserId: "login-new", email: EMAIL, type: "client" })
+        expect.objectContaining({ clientId: "client-1", organizationId: "team-1", clientUserId: "login-new", email: EMAIL, type: "client", sessionId: "session-1", authMethod: "otp" })
       );
       expect(session).toMatchObject({
         token: "signed.jwt.token",

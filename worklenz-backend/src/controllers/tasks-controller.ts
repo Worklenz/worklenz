@@ -46,7 +46,7 @@ import {
   IActivityLogAttributeTypes,
   IActivityLogChangeType,
 } from "../services/activity-logs/interfaces";
-import { getKey, getRootDir, uploadBase64 } from "../shared/s3";
+import { getKey, getRootDir, uploadBase64 } from "../shared/storage";
 import { isRestrictedFromProPlanFeatures } from "../middlewares/subscription-middleware";
 import { isEnforceMode, teamCanUseFeature } from "../shared/entitlements/gates";
 import { actorFromSessionUser, logAuditEvent } from "../services/audit-log.service";
@@ -213,15 +213,30 @@ export default class TasksController extends TasksControllerBase {
         ]);
 
         const [data] = result.rows;
-        await uploadBase64(
-          file,
-          getKey(teamId, project_id, data.id, data.type),
-        );
+        if (!data?.id) return null;
+
+        let uploadedUrl: string | null = null;
+        try {
+          uploadedUrl = await uploadBase64(
+            file,
+            getKey(teamId, project_id, data.id, data.type),
+          );
+        } catch (error) {
+          log_error(error);
+        }
+
+        if (!uploadedUrl) {
+          await db
+            .query("DELETE FROM task_attachments WHERE id = $1;", [data.id])
+            .catch(log_error);
+          return null;
+        }
+
         return data.id;
       });
 
       const attachmentIds = await Promise.all(promises);
-      return attachmentIds;
+      return attachmentIds.filter((id): id is string => Boolean(id));
     } catch (error) {
       log_error(error);
     }

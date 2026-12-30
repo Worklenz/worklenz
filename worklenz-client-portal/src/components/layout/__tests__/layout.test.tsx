@@ -29,7 +29,7 @@ describe('Shell', () => {
   it('shows the navigation items (notifications live in the bell, not the sidebar), without Invoices by default', async () => {
     inLayout();
     const nav = await screen.findByRole('navigation', { name: 'Main navigation' });
-    ['Overview', 'Projects', 'Discussions', 'Approvals', 'Change Req.'].forEach(label =>
+    ['Home', 'Projects', 'Messages', 'Approvals', 'Requests'].forEach(label =>
       expect(within(nav).getByRole('link', { name: new RegExp(label) })).toBeInTheDocument()
     );
     expect(within(nav).queryByRole('link', { name: /Notifications/ })).not.toBeInTheDocument();
@@ -52,10 +52,10 @@ describe('Shell', () => {
 
     inLayout('/dashboard', { userId: 'u-jamie' });
     const memberNav = await screen.findByRole('navigation', { name: 'Main navigation' });
-    await within(memberNav).findByRole('link', { name: /Change Req\./ });
+    await within(memberNav).findByRole('link', { name: /Requests/ });
     expect(within(memberNav).queryByRole('link', { name: /Approvals \(/ })).not.toBeInTheDocument();
     // Jamie's change request is waiting for a reply
-    expect(await within(memberNav).findByRole('link', { name: 'Change Req. (1)' })).toBeInTheDocument();
+    expect(await within(memberNav).findByRole('link', { name: 'Requests (1)' })).toBeInTheDocument();
   });
 
   it('shows the name, role and Settings in the account menu, without a language picker', async () => {

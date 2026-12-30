@@ -17,6 +17,7 @@
     "invitationLimit": "Ten obszar roboczy osiągnął limit bezpieczeństwa zaproszeń. Spróbuj ponownie później.",
     "invitationsPaused": "Zaproszenia zostały tymczasowo wstrzymane. Skontaktuj się z administratorem.",
     "blockedTaskHost": "To zadanie zawiera zablokowany link. Usuń go i spróbuj ponownie.",
-    "blockedSignupDomain": "Ten dostawca poczty nie jest obsługiwany. Użyj innego adresu e-mail."
+    "blockedSignupDomain": "Ten dostawca poczty nie jest obsługiwany. Użyj innego adresu e-mail.",
+    "linkInName": "Nazwy nie mogą zawierać linków. Usuń link i spróbuj ponownie."
   }
 }
