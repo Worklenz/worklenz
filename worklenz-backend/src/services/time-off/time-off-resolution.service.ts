@@ -704,7 +704,7 @@ async function storeResolution(
   await client.query(
     `INSERT INTO time_off_task_resolutions
        (time_off_id, task_id, action, from_member_id, to_member_id, to_member_scope, hours_moved, day_allocations, decided_by, assignment_created_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9,
+     VALUES ($1, $2, $3::text, $4, $5, $6, $7, $8::jsonb, $9,
        CASE WHEN $3::text = 'reassign' THEN COALESCE(
          (SELECT ta.created_at FROM tasks_assignees ta
            WHERE ta.task_id = $2::uuid AND ta.team_member_id = $5::uuid AND ta.created_at = transaction_timestamp()),
