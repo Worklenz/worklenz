@@ -18,6 +18,7 @@ interface ProjectFinanceState {
   loading: boolean;
   latestTasksRequestId: string | null;
   latestLoadingRequestId: string | null;
+  latestSubTaskRequestIds: Record<string, string>;
   taskGroups: IProjectFinanceGroup[];
   projectRateCards: IProjectRateCard[];
   project: IProjectFinanceProject | null;
@@ -217,6 +218,7 @@ const initialState: ProjectFinanceState = {
   loading: false,
   latestTasksRequestId: null,
   latestLoadingRequestId: null,
+  latestSubTaskRequestIds: {},
   taskGroups: [],
   projectRateCards: [],
   project: null,
@@ -360,12 +362,14 @@ export const projectFinancesSlice = createSlice({
       if (state.activeGroup !== action.payload) {
         state.activeGroup = action.payload;
         state.latestTasksRequestId = null;
+        state.latestSubTaskRequestIds = {};
       }
     },
     setBillableFilter: (state, action: PayloadAction<BillableFilterType>) => {
       if (state.billableFilter !== action.payload) {
         state.billableFilter = action.payload;
         state.latestTasksRequestId = null;
+        state.latestSubTaskRequestIds = {};
       }
     },
     resetAllTaskExpansions: state => {
@@ -475,6 +479,14 @@ export const projectFinancesSlice = createSlice({
         state.project.currency = action.payload;
       }
     },
+    updateFinanceProjectCurrency: (
+      state,
+      action: PayloadAction<{ projectId: string; currency: string }>
+    ) => {
+      if (state.project?.id === action.payload.projectId) {
+        state.project.currency = action.payload.currency;
+      }
+    },
     updateProjectCalculationMethod: (
       state,
       action: PayloadAction<{ calculationMethod: 'hourly' | 'man_days'; hoursPerDay?: number }>
@@ -544,6 +556,7 @@ export const projectFinancesSlice = createSlice({
         state.taskGroups = recalculatedGroups;
         state.projectRateCards = action.payload.project_rate_cards;
         state.project = action.payload.project;
+        state.latestSubTaskRequestIds = {};
         // Clear cache when fresh data is loaded
         clearCalculationCache();
       })
@@ -643,6 +656,7 @@ export const projectFinancesSlice = createSlice({
         // Update data without changing loading state for silent refresh
         state.projectRateCards = payload.project_rate_cards;
         state.project = payload.project;
+        state.latestSubTaskRequestIds = {};
         // Clear cache when data is refreshed from backend
         clearCalculationCache();
       })
@@ -663,7 +677,21 @@ export const projectFinancesSlice = createSlice({
           }
         }
       })
+      .addCase(fetchSubTasks.pending, (state, action) => {
+        state.latestSubTaskRequestIds[action.meta.arg.parentTaskId] = action.meta.requestId;
+      })
+      .addCase(fetchSubTasks.rejected, (state, action) => {
+        const { parentTaskId } = action.meta.arg;
+        if (state.latestSubTaskRequestIds[parentTaskId] === action.meta.requestId) {
+          delete state.latestSubTaskRequestIds[parentTaskId];
+        }
+      })
       .addCase(fetchSubTasks.fulfilled, (state, action) => {
+        const { parentTaskId, subTasks } = action.payload;
+        if (state.latestSubTaskRequestIds[parentTaskId] !== action.meta.requestId) {
+          return;
+        }
+        delete state.latestSubTaskRequestIds[parentTaskId];
         if (
           (state.project && action.meta.arg.projectId !== state.project.id) ||
           (action.meta.arg.billableFilter !== undefined &&
@@ -671,7 +699,6 @@ export const projectFinancesSlice = createSlice({
         ) {
           return;
         }
-        const { parentTaskId, subTasks } = action.payload;
 
         // Recursive function to find and update a task in the hierarchy
         const findAndUpdateTask = (tasks: IProjectFinanceTask[], targetId: string): boolean => {
@@ -749,6 +776,7 @@ export const {
   updateTaskTimeLogged,
   toggleTaskExpansion,
   updateProjectFinanceCurrency,
+  updateFinanceProjectCurrency,
   updateProjectCalculationMethod,
   updateTaskEstimatedManDays,
   updateRateCardManDayRate,

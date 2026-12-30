@@ -6,6 +6,7 @@ import reducer, {
   fetchSubTasks,
   setActiveGroup,
   setBillableFilter,
+  updateFinanceProjectCurrency,
 } from './project-finance.slice';
 import { projectFinanceApiService } from '@/api/project-finance-ratecard/project-finance.api.service';
 import type { IProjectFinanceResponse, IProjectFinanceTask } from '@/types/project/project-finance.types';
@@ -222,5 +223,147 @@ describe('projectFinancesSlice silent refresh', () => {
     expect(parent.show_sub_tasks).toBe(true);
     expect(parent.sub_tasks).toHaveLength(1);
     expect(parent.estimated_cost).toBe(300);
+  });
+
+  it('ignores stale fetchSubTasks responses superseded by a newer request for the same parent', async () => {
+    const store = configureStore({ reducer: { projectFinancesReducer: reducer } });
+    vi.mocked(projectFinanceApiService.getProjectTasks).mockResolvedValueOnce({
+      done: true,
+      body: createResponse([createTask({ id: 'parent-1', sub_tasks_count: 1, estimated_cost: 100 })]),
+    });
+    await store.dispatch(
+      fetchProjectFinancesSilent({
+        projectId: 'project-1',
+        groupBy: 'status',
+        billableFilter: 'billable',
+        resetExpansions: true,
+      })
+    );
+
+    let resolveStale!: (value: { done: boolean; body: IProjectFinanceTask[] }) => void;
+    let resolveFresh!: (value: { done: boolean; body: IProjectFinanceTask[] }) => void;
+    vi.mocked(projectFinanceApiService.getSubTasks)
+      .mockImplementationOnce(
+        () =>
+          new Promise(resolve => {
+            resolveStale = resolve;
+          })
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise(resolve => {
+            resolveFresh = resolve;
+          })
+      );
+
+    const stalePromise = store.dispatch(
+      fetchSubTasks({ projectId: 'project-1', parentTaskId: 'parent-1', billableFilter: 'billable' })
+    );
+    const freshPromise = store.dispatch(
+      fetchSubTasks({ projectId: 'project-1', parentTaskId: 'parent-1', billableFilter: 'billable' })
+    );
+
+    resolveFresh({
+      done: true,
+      body: [createTask({ id: 'sub-1', sub_tasks_count: 0, estimated_cost: 400 })],
+    });
+    await freshPromise;
+
+    resolveStale({
+      done: true,
+      body: [createTask({ id: 'sub-1', sub_tasks_count: 0, estimated_cost: 50 })],
+    });
+    await stalePromise;
+
+    const state = store.getState().projectFinancesReducer;
+    const parent = state.taskGroups[0].tasks[0];
+    expect(parent.estimated_cost).toBe(400);
+    expect(state.latestSubTaskRequestIds).toEqual({});
+  });
+
+  it('clears latestSubTaskRequestIds on parent silent refresh so prior in-flight children are dropped', async () => {
+    const store = configureStore({ reducer: { projectFinancesReducer: reducer } });
+    vi.mocked(projectFinanceApiService.getProjectTasks).mockResolvedValueOnce({
+      done: true,
+      body: createResponse([createTask({ id: 'parent-1', sub_tasks_count: 1, estimated_cost: 100 })]),
+    });
+    await store.dispatch(
+      fetchProjectFinancesSilent({
+        projectId: 'project-1',
+        groupBy: 'status',
+        billableFilter: 'billable',
+        resetExpansions: true,
+      })
+    );
+
+    let resolveInFlightSubTasks!: (value: { done: boolean; body: IProjectFinanceTask[] }) => void;
+    vi.mocked(projectFinanceApiService.getSubTasks).mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          resolveInFlightSubTasks = resolve;
+        })
+    );
+
+    const inFlightSubTaskPromise = store.dispatch(
+      fetchSubTasks({ projectId: 'project-1', parentTaskId: 'parent-1', billableFilter: 'billable' })
+    );
+    expect(store.getState().projectFinancesReducer.latestSubTaskRequestIds['parent-1']).toBeDefined();
+
+    vi.mocked(projectFinanceApiService.getProjectTasks).mockResolvedValueOnce({
+      done: true,
+      body: createResponse([createTask({ id: 'parent-1', sub_tasks_count: 1, estimated_cost: 500 })]),
+    });
+    await store.dispatch(
+      fetchProjectFinancesSilent({
+        projectId: 'project-1',
+        groupBy: 'status',
+        billableFilter: 'billable',
+        resetExpansions: false,
+      })
+    );
+    expect(store.getState().projectFinancesReducer.latestSubTaskRequestIds).toEqual({});
+
+    resolveInFlightSubTasks({
+      done: true,
+      body: [createTask({ id: 'sub-1', sub_tasks_count: 0, estimated_cost: 99 })],
+    });
+    await inFlightSubTaskPromise;
+
+    const parent = store.getState().projectFinancesReducer.taskGroups[0].tasks[0];
+    expect(parent.estimated_cost).toBe(500);
+    expect(parent.sub_tasks).toBeUndefined();
+  });
+
+  it('clears latestSubTaskRequestIds on matching rejected fetchSubTasks', async () => {
+    const store = configureStore({ reducer: { projectFinancesReducer: reducer } });
+    vi.mocked(projectFinanceApiService.getSubTasks).mockRejectedValueOnce(new Error('network'));
+
+    await store.dispatch(
+      fetchSubTasks({ projectId: 'project-1', parentTaskId: 'parent-1', billableFilter: 'billable' })
+    );
+
+    expect(store.getState().projectFinancesReducer.latestSubTaskRequestIds).toEqual({});
+  });
+
+  it('updates cached finance project currency only when projectId matches', async () => {
+    const store = configureStore({ reducer: { projectFinancesReducer: reducer } });
+    vi.mocked(projectFinanceApiService.getProjectTasks).mockResolvedValueOnce({
+      done: true,
+      body: createResponse([createTask()], 'project-1'),
+    });
+    await store.dispatch(
+      fetchProjectFinancesSilent({
+        projectId: 'project-1',
+        groupBy: 'status',
+        billableFilter: 'billable',
+        resetExpansions: true,
+      })
+    );
+
+    store.dispatch(updateFinanceProjectCurrency({ projectId: 'other-project', currency: 'GBP' }));
+    expect(store.getState().projectFinancesReducer.project?.currency).toBe('USD');
+
+    store.dispatch(updateFinanceProjectCurrency({ projectId: 'project-1', currency: 'EUR' }));
+    expect(store.getState().projectFinancesReducer.project?.currency).toBe('EUR');
   });
 });

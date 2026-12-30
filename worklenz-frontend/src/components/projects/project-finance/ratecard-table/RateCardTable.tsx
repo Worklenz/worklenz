@@ -169,10 +169,14 @@ const RateCardTable: React.FC = () => {
       activeGroup: currentGroup,
       billableFilter: currentBillableFilter,
       taskGroups: currentTaskGroups,
+      latestSubTaskRequestIds: currentInFlightSubTaskIds,
     } = store.getState().projectFinancesReducer;
 
-    const expandedParentIds = currentTaskGroups.flatMap(group =>
-      collectExpandedParentIds(group.tasks)
+    const expandedParentIds = Array.from(
+      new Set([
+        ...currentTaskGroups.flatMap(group => collectExpandedParentIds(group.tasks)),
+        ...Object.keys(currentInFlightSubTaskIds),
+      ])
     );
 
     void dispatch(

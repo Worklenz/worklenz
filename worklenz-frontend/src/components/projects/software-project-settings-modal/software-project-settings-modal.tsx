@@ -44,6 +44,7 @@ import {
   setProjectId,
   updateProjectCurrency,
 } from '@/features/project/project.slice';
+import { updateFinanceProjectCurrency } from '@/features/projects/finance/project-finance.slice';
 import { mergeProjectData } from '@/features/project/project-drawer.slice';
 import {
   setProjectData,
@@ -86,8 +87,10 @@ export const SoftwareProjectSettingsModal = ({ onClose }: SoftwareProjectSetting
   const [activeSection, setActiveSection] = useState<SoftwareSettingsSection>('details');
   const [selectedProjectLead, setSelectedProjectLead] = useState<ITeamMemberViewModel | null>(null);
   const [isDeletingProject, setIsDeletingProject] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const [hasFormErrors, setHasFormErrors] = useState(false);
   const populatedProjectIdRef = useRef<string | null>(null);
+  const isSavingRef = useRef(false);
 
   const { projectId, projectLoading, project } = useAppSelector(
     state => state.projectDrawerReducer
@@ -166,10 +169,13 @@ export const SoftwareProjectSettingsModal = ({ onClose }: SoftwareProjectSetting
   const { confirmClientChange, contextHolder: confirmContextHolder } = useConfirmClientChange();
 
   const handleSubmit = async (values: SoftwareSettingsFormValues) => {
-    if (!projectId || !project) return;
-    if (!(await confirmClientChange(project, values))) return;
+    if (!projectId || !project || isSavingRef.current) return;
+    isSavingRef.current = true;
+    setIsSaving(true);
 
     try {
+      if (!(await confirmClientChange(project, values))) return;
+
       const csrfToken = await ensureCsrfToken();
       if (!csrfToken) {
         notification.error({
@@ -269,6 +275,7 @@ export const SoftwareProjectSettingsModal = ({ onClose }: SoftwareProjectSetting
 
             financeChanges.currency = selectedCurrency;
             dispatch(updateProjectCurrency(selectedCurrency));
+            dispatch(updateFinanceProjectCurrency({ projectId, currency: selectedCurrency }));
           }
         } catch (financeError) {
           reconcileFinanceChanges();
@@ -297,6 +304,9 @@ export const SoftwareProjectSettingsModal = ({ onClose }: SoftwareProjectSetting
       notification.error({
         message: t('softwareSettings.saveError', { defaultValue: 'Could not save project settings' }),
       });
+    } finally {
+      isSavingRef.current = false;
+      setIsSaving(false);
     }
   };
 
@@ -602,8 +612,8 @@ export const SoftwareProjectSettingsModal = ({ onClose }: SoftwareProjectSetting
               <Button
                 type="primary"
                 onClick={() => form.submit()}
-                loading={isUpdatingProject}
-                disabled={!isProjectReady || hasFormErrors}
+                loading={isSaving || isUpdatingProject}
+                disabled={!isProjectReady || hasFormErrors || isSaving || isUpdatingProject}
               >
                 {t('softwareSettings.saveChanges', { defaultValue: 'Save changes' })}
               </Button>
