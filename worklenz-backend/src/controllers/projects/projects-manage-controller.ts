@@ -176,7 +176,8 @@ export default class ProjectsManageController extends WorklenzControllerBase {
 
   @HandleExceptions({
     raisedExceptions: {
-      "PROJECT_EXISTS_ERROR": `Project with "{0}" name already exists. Please choose a different project name.`
+      "PROJECT_EXISTS_ERROR": `Project with "{0}" name already exists. Please choose a different project name.`,
+      "MEMBER_DIFFERENT_ACCESS_LEVEL": "Guest users cannot also be regular team members, and vice versa. This user already has a conflicting access level in another project. To change their role, first remove them from all projects within this team."
     }
   })
   public static async update(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
@@ -271,7 +272,7 @@ export default class ProjectsManageController extends WorklenzControllerBase {
     const settingsBefore = await captureProjectSettings(req.user, req.params.id);
 
     // Only Owner/Admin (assignPm) may change the project manager.
-    // update_project demotes all PMs then re-applies team_member_id — preserve current PM.
+    // Preserve current PM when the caller cannot assign PMs.
     let previousPmId: string | null = null;
     let previousFinanceAccess: boolean | null = null;
     if (canAssignPm) {
