@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
 import { formatDate } from '@/utils/dateUtils';
-import { PushpinFilled, PushpinOutlined } from '@ant-design/icons';
+import { LockOutlined, PushpinFilled, PushpinOutlined } from '@ant-design/icons';
+import { theme } from '@/shared/antd-imports';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import { themeWiseColor } from '@utils/themeWiseColor';
 import { InboxConversation } from '../hooks/useInboxConversations';
@@ -35,6 +36,7 @@ const ConversationListItem: React.FC<ConversationListItemProps> = ({
   onTogglePin,
 }) => {
   const { t, i18n } = useTranslation('home-inbox');
+  const { token } = theme.useToken();
   const themeMode = useAppSelector(state => state.themeReducer.mode);
   const [hovered, setHovered] = useState(false);
 
@@ -43,9 +45,45 @@ const ConversationListItem: React.FC<ConversationListItemProps> = ({
   const textSec = themeWiseColor('rgba(0,0,0,.45)', 'rgba(255,255,255,.45)', themeMode);
   const tagBg = themeWiseColor('rgba(0,0,0,.06)', 'rgba(255,255,255,.1)', themeMode);
 
+  const isDiscussion = conversation.category === 'client' && conversation.clientKind === 'discussion';
+  const isUnread = Boolean(conversation.unreadCount && conversation.unreadCount > 0);
+  const timeText = conversation.lastMessageTime
+    ? formatTime(conversation.lastMessageTime, t('yesterday', { defaultValue: 'Yesterday' }), i18n.language)
+    : '';
+
+  const topicText = isDiscussion
+    ? conversation.isGeneralThread
+      ? t('generalConversation', { defaultValue: 'General conversation' })
+      : [conversation.projectName, conversation.topicLabel].filter(Boolean).join(' · ')
+    : conversation.category === 'project'
+      ? conversation.authorName || conversation.participants?.[0] || ''
+      : '';
+
+  const subtitleText = [topicText || null, timeText || null].filter(Boolean).join(' · ');
+
+  const previewText =
+    conversation.lastMessage ||
+    (isDiscussion && conversation.lastAttachmentCount
+      ? t('attachmentsPreview', {
+          count: conversation.lastAttachmentCount,
+          defaultValue: '{{count}} attachment(s)',
+        })
+      : conversation.category === 'project'
+        ? t('noUpdatesYet', { defaultValue: 'No updates yet' })
+        : t('noMessagesYet', { defaultValue: 'No messages yet' }));
+
   return (
     <div
+      role="button"
+      tabIndex={0}
+      aria-current={isActive ? 'true' : undefined}
       onClick={onClick}
+      onKeyDown={e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onClick();
+        }
+      }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       style={{
@@ -59,7 +97,7 @@ const ConversationListItem: React.FC<ConversationListItemProps> = ({
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
         <div
           style={{
-            fontWeight: 600,
+            fontWeight: isUnread ? 700 : 600,
             fontSize: 13,
             display: 'flex',
             alignItems: 'center',
@@ -78,8 +116,20 @@ const ConversationListItem: React.FC<ConversationListItemProps> = ({
               }}
             />
           )}
+          {isDiscussion && isUnread && (
+            <span
+              aria-label={t('unread', { defaultValue: 'Unread' })}
+              style={{
+                width: 8,
+                height: 8,
+                borderRadius: '50%',
+                flexShrink: 0,
+                background: token.colorPrimary,
+              }}
+            />
+          )}
           <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {conversation.name}
+            {isDiscussion ? conversation.clientName || conversation.name : conversation.name}
           </span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
@@ -104,10 +154,12 @@ const ConversationListItem: React.FC<ConversationListItemProps> = ({
           )}
           {(hovered || isPinned) && (
             <button
+              type="button"
               onClick={e => {
                 e.stopPropagation();
                 onTogglePin();
               }}
+              aria-label={isPinned ? t('unpinChat', { defaultValue: 'Unpin chat' }) : t('pinChat', { defaultValue: 'Pin chat' })}
               title={isPinned ? t('unpinChat', { defaultValue: 'Unpin chat' }) : t('pinChat', { defaultValue: 'Pin chat' })}
               style={{
                 border: 'none',
@@ -122,7 +174,7 @@ const ConversationListItem: React.FC<ConversationListItemProps> = ({
               {isPinned ? <PushpinFilled /> : <PushpinOutlined />}
             </button>
           )}
-          {!!conversation.unreadCount && (
+          {!isDiscussion && !!conversation.unreadCount && (
             <span
               style={{
                 background: '#1677ff',
@@ -139,14 +191,20 @@ const ConversationListItem: React.FC<ConversationListItemProps> = ({
           )}
         </div>
       </div>
-      <div style={{ fontSize: 11, color: textSec, marginTop: 2 }}>
-        {(conversation.category === 'project'
-          ? conversation.authorName || conversation.participants?.[0]
-          : conversation.name) || ''}
-        {conversation.lastMessageTime
-          ? ` · ${formatTime(conversation.lastMessageTime, t('yesterday', { defaultValue: 'Yesterday' }), i18n.language)}`
-          : ''}
-      </div>
+      {subtitleText && (
+        <div
+          style={{
+            fontSize: 11,
+            color: textSec,
+            marginTop: 2,
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          {subtitleText}
+        </div>
+      )}
       <div
         style={{
           fontSize: 12,
@@ -155,13 +213,16 @@ const ConversationListItem: React.FC<ConversationListItemProps> = ({
           overflow: 'hidden',
           textOverflow: 'ellipsis',
           whiteSpace: 'nowrap',
-          fontWeight: conversation.unreadCount ? 600 : 400,
+          fontWeight: isUnread ? 600 : 400,
         }}
       >
-        {conversation.lastMessage ||
-          (conversation.category === 'project'
-            ? t('noUpdatesYet', { defaultValue: 'No updates yet' })
-            : t('noMessagesYet', { defaultValue: 'No messages yet' }))}
+        {isDiscussion && conversation.lastIsInternal && (
+          <LockOutlined
+            aria-label={t('internalPreview', { defaultValue: 'Internal comment' })}
+            style={{ marginInlineEnd: 4, fontSize: 11 }}
+          />
+        )}
+        {previewText}
       </div>
     </div>
   );

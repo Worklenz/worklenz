@@ -183,6 +183,12 @@ export const OVERDUE_SQL = `(
   AND i.status NOT IN ('draft', 'cancelled')
 )`;
 
+/**
+ * The invoices a client may see: never a draft, which the team has not issued, and never a deleted one.
+ * Every client-facing invoice query uses this.
+ */
+export const CLIENT_VISIBLE_INVOICE_SQL = `(i.deleted_at IS NULL AND i.status <> 'draft')`;
+
 export const clampPagination = (page: unknown, limit: unknown) => {
   const safeLimit = Math.min(Math.max(parseInt(String(limit), 10) || 10, 1), 100);
   const safePage = Math.max(parseInt(String(page), 10) || 1, 1);

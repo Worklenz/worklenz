@@ -2,6 +2,7 @@
   "connect": "连接",
   "comingSoon": "即将推出",
   "availableSoon": "即将推出",
+  "loading": "加载中",
   "slack": {
     "title": "松弛",
     "description": "集成 Slack 以接收实时通知、创建任务并同步您的团队。"

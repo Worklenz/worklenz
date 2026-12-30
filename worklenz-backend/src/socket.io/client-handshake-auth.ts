@@ -1,6 +1,52 @@
+import type { Socket } from "socket.io";
 import db from "../config/db";
 import { loadClientSubject } from "../services/client-portal-v2/subject";
+import { SessionTokenClaims, isTokenSessionLive } from "../services/client-portal-v2/sessions.service";
 import TokenService from "../services/token-service";
+import { clientPortalEndRoomNames } from "./client-portal-room";
+
+export interface ClientHandshakeIdentity extends SessionTokenClaims {
+  clientUserId: string;
+}
+
+/**
+ * Verifies a Client Portal token (rejects on infrastructure errors) presented in the Socket.IO handshake.
+ * Returns the verified identity claims so the connection handler can bind login/session rooms.
+ */
+export async function verifyClientHandshakeToken(token: unknown): Promise<ClientHandshakeIdentity | null> {
+  if (typeof token !== "string" || !token) return null;
+
+  let payload: ReturnType<typeof TokenService.verifyClientToken>;
+  try {
+    payload = TokenService.verifyClientToken(token);
+  } catch {
+    return null; // malformed or expired token
+  }
+  if (!payload?.clientId || !payload.organizationId || !payload.clientUserId) return null;
+
+  // Database failures are not credential failures: they propagate so the caller can log them.
+  const access = await db.query(
+    "SELECT 1 FROM client_user_organizations WHERE client_user_id = $1 AND team_id = $2 LIMIT 1",
+    [payload.clientUserId, payload.organizationId]
+  );
+  if (!access.rows.length) return null;
+  const subject = await loadClientSubject(db, {
+    clientUserId: payload.clientUserId,
+    clientId: payload.clientId,
+    teamId: payload.organizationId,
+    requirePortalAccess: true,
+  });
+  if (!subject?.contactId) return null;
+  if (!(await isTokenSessionLive(db, payload))) return null;
+  return {
+    clientUserId: payload.clientUserId,
+    clientId: payload.clientId,
+    organizationId: payload.organizationId,
+    sessionId: payload.sessionId,
+    authMethod: payload.authMethod,
+    iat: payload.iat,
+  };
+}
 
 /**
  * Verifies a Client Portal token (rejects on infrastructure errors) presented in the Socket.IO handshake. Applies the same checks the
@@ -8,28 +54,24 @@ import TokenService from "../services/token-service";
  * contact, current organization access and an active subject.
  */
 export async function isValidClientHandshakeToken(token: unknown): Promise<boolean> {
-  if (typeof token !== "string" || !token) return false;
+  return (await verifyClientHandshakeToken(token)) !== null;
+}
 
-  let payload: ReturnType<typeof TokenService.verifyClientToken>;
-  try {
-    payload = TokenService.verifyClientToken(token);
-  } catch {
-    return false; // malformed or expired token
+/**
+ * Joins the rooms through which a client socket is disconnected when its session ends, then re-checks it so
+ * a revocation landing during connect/join disconnects the socket immediately.
+ */
+export async function bindClientSocketRooms(
+  socket: Socket,
+  identity: ClientHandshakeIdentity
+): Promise<boolean> {
+  const endRooms = clientPortalEndRoomNames(identity);
+  for (const room of endRooms) await socket.join(room);
+
+  if (!(await isTokenSessionLive(db, identity))) {
+    for (const room of endRooms) await socket.leave(room);
+    socket.disconnect(true);
+    return false;
   }
-  if (!payload?.clientId || !payload.organizationId || !payload.clientUserId) return false;
-
-  // Database failures are not credential failures: they propagate so the caller can log them.
-  // (TokenService.hasOrganizationAccess swallows them and returns false, so query directly.)
-  const access = await db.query(
-    "SELECT 1 FROM client_user_organizations WHERE client_user_id = $1 AND team_id = $2 LIMIT 1",
-    [payload.clientUserId, payload.organizationId]
-  );
-  if (!access.rows.length) return false;
-  const subject = await loadClientSubject(db, {
-    clientUserId: payload.clientUserId,
-    clientId: payload.clientId,
-    teamId: payload.organizationId,
-    requirePortalAccess: true,
-  });
-  return !!subject?.contactId;
+  return true;
 }

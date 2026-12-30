@@ -64,7 +64,7 @@
   "roleAdminDescription": "Views assigned projects, comments, uploads permitted files, submits change requests, approves items and can manage client users if enabled.",
   "roleGroupLabel": "Client role",
   "roleMember": "Client Member",
-  "roleMemberDescription": "Views assigned projects, comments, uploads permitted files and submits change requests. Cannot approve or manage users.",
+  "roleMemberDescription": "Views assigned projects, comments, uploads permitted files and submits change requests. Can approve if enabled.",
   "roleViewer": "Client Viewer",
   "roleViewerDescription": "Read-only: project information, milestones, client-visible tasks and files. Cannot comment, upload, approve or submit change requests.",
   "rowsPerPage": "Rows per page:",
@@ -84,6 +84,8 @@
     "sharedTask": "“{{name}}” is now visible to the client.",
     "withdrawn": "“{{name}}” is now Internal Only. Client access is removed immediately."
   },
+  "sharedLinkDescription": "The link could not be copied automatically. Copy it and send it to {{email}} only. It works once, within 24 hours, and signs them in.",
+  "sharedLinkFirstSignInDescription": "The link could not be copied automatically. Copy it and send it to {{email}} only. It works once, within 24 hours. This person has not signed in yet, so their first sign-in needs an email code.",
   "signInLinkDescription": "Opening this link emails a 6-digit code to {{email}}, and entering it signs them in. There is no password. The link works for 7 days and replaces any earlier link.",
   "signInLinkTitle": "Sign-in link",
   "toolbarFilter": "Filter",

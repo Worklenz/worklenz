@@ -202,7 +202,7 @@ describe("AdminCenterTeamsController", () => {
       expect(res.body.message).toBe("Team not found");
     });
 
-    it("updates team name, roles, and member names for active members and invitees", async () => {
+    it("updates team name, roles and invitee names, but never another account's name", async () => {
       mockQuery.mockImplementation(async (sql: string, params: any[]) => {
         if (sql.includes("UPDATE teams SET name")) {
           return { rows: [{ id: "team-2" }] };
@@ -241,6 +241,29 @@ describe("AdminCenterTeamsController", () => {
       expect(res.statusCode).toBe(200);
       expect(res.body.done).toBe(true);
       expect(res.body.message).toBe("Team updated successfully");
+
+      const updates = (fragment: string) => mockQuery.mock.calls.filter(([sql]) => sql.includes(fragment));
+      expect(updates("UPDATE users SET name")).toHaveLength(0);
+      expect(updates("UPDATE email_invitations")).toHaveLength(1);
+      expect(updates("UPDATE email_invitations")[0][1]).toEqual(["Pending User Updated", "tm-2", "team-2"]);
+      expect(updates("UPDATE team_members")).toHaveLength(2);
+    });
+
+    it("lets the caller change their own account name", async () => {
+      mockQuery.mockImplementation(async (sql: string) => {
+        if (sql.includes("UPDATE teams SET name")) return { rows: [{ id: "team-2" }] };
+        if (sql.includes("SELECT tm.user_id")) return { rows: [{ user_id: mockUser.id }] };
+        return { rows: [] };
+      });
+      const req = createMockRequest({
+        user: mockUser,
+        params: { id: "team-2" },
+        body: { name: "Team", teamMembers: [{ id: "tm-1", role_name: "Owner", user_id: null, name: "My Name" }] },
+      });
+
+      await AdminCenterTeamsController.updateTeam(req, createMockResponse());
+
+      expect(mockQuery).toHaveBeenCalledWith(expect.stringContaining("UPDATE users SET name"), ["My Name", mockUser.id]);
     });
 
     it("skips role update when member role is Owner", async () => {

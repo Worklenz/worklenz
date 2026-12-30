@@ -108,7 +108,7 @@ export interface OverviewWidgetData {
       id: string;
       ref_no: string;
       organization_name: string;
-      project_name: string;
+      project_name: string | null;
       context_label: string;
       unread: boolean;
       last_text: string;
@@ -123,8 +123,8 @@ export interface OverviewWidgetData {
       author_name: string;
       excerpt: string;
       at: string;
-      project_id: string;
-      project_name: string;
+      project_id: string | null;
+      project_name: string | null;
       unread: boolean;
     }>;
   };

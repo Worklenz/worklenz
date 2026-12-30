@@ -565,7 +565,13 @@ const ProjectViewUpdates = ({ projectId: projectIdProp, fullHeight }: ProjectVie
 
   const renderCommentContent = (htmlContent: string, mentions?: any[]) => {
     const processedContent = mentions ? processMentions(htmlContent, mentions) : htmlContent;
-    return <div dangerouslySetInnerHTML={{ __html: autoLinkUrls(processedContent) }} />;
+
+    return (
+      <div
+        className="rich-comment-rendered"
+        dangerouslySetInnerHTML={{ __html: autoLinkUrls(processedContent) }}
+      />
+    );
   };
 
   const renderTimeSeparator = (date: string) => (
@@ -916,12 +922,12 @@ const ProjectViewUpdates = ({ projectId: projectIdProp, fullHeight }: ProjectVie
                                 title={
                                   item.last_edited_at
                                     ? t('editedTooltip', {
-                                        defaultValue: 'Edited {{time}} by {{author}}',
-                                        time: fromNow(item.last_edited_at, i18n.language),
-                                        author:
-                                          item.last_edited_by_name ||
-                                          t('unknown', { defaultValue: 'Unknown' }),
-                                      })
+                                      defaultValue: 'Edited {{time}} by {{author}}',
+                                      time: fromNow(item.last_edited_at, i18n.language),
+                                      author:
+                                        item.last_edited_by_name ||
+                                        t('unknown', { defaultValue: 'Unknown' }),
+                                    })
                                     : t('edited', { defaultValue: '(edited)' })
                                 }
                               >

@@ -83,7 +83,7 @@ export const ThreadMessages = ({ messages, canComment = false, canModify = false
         return (
           <Flex key={message.id} gap={8} justify={isMine ? 'flex-end' : 'flex-start'} style={{ marginBottom: 14 }}>
             {!isMine && <ThreadAvatar name={message.author} />}
-            <div className="thread-message" style={{ maxWidth: 'min(560px, 82%)' }}>
+            <div className="thread-message" style={{ maxWidth: 'min(560px, 86%)', minWidth: 0 }}>
               <Flex
                 align="center"
                 gap={6}

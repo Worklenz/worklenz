@@ -42,7 +42,7 @@ import { getTeamMembers } from '@/features/team-members/team-members.slice';
 import { fetchPhasesByProjectId } from '@/features/projects/singleProject/phase/phases.slice';
 import { getProject } from '@/features/project/project.slice';
 import { isSoftwareProjectType } from '@/lib/project/software-project';
-import CustomColumnModal from '@/pages/projects/projectView/taskList/task-list-table/custom-columns/custom-column-modal/custom-column-modal';
+import CustomColumnModal from '@/pages/projects/projectView/taskList/task-list-table/custom-columns/custom-column-modal/CustomColumnModal';
 
 const TaskDrawer = () => {
   const { t, ready } = useTranslation('task-drawer/task-drawer');
@@ -94,10 +94,6 @@ const TaskDrawer = () => {
   useEffect(() => {
     if (!showTaskDrawer || !targetDrawerTab || !selectedTaskId) return;
 
-    if (isSoftwareProject) {
-      dispatch(setTargetDrawerTab(null));
-      return;
-    }
 
     if (isFree && (targetDrawerTab === 'timeLog' || targetDrawerTab === 'activityLog')) {
       dispatch(toggleUpgradeModal('task_drawer'));
@@ -297,7 +293,7 @@ const TaskDrawer = () => {
 
   const renderFooter = () => {
     if (taskAccessDenied) return null;
-    if (activeTab === 'info' || isSoftwareProject) return <InfoTabFooter />;
+    if (activeTab === 'info') return <InfoTabFooter />;
     if (activeTab === 'timeLog') {
       if (isTaskReadOnly) return null;
       if (timeLogEditing.isEditing) {
@@ -410,11 +406,12 @@ const TaskDrawer = () => {
             />
 
             <div style={{ padding: '0 24px' }}>
-              {isSoftwareProject ? (
-                <TaskDrawerInfoTab t={t} canCreateTask={canCreateTask} isGuest={isTaskReadOnly} />
-              ) : (
-                <Tabs type="card" items={tabItems} onChange={handleTabChange} activeKey={activeTab} />
-              )}
+              <Tabs
+                type="card"
+                items={tabItems}
+                onChange={handleTabChange}
+                activeKey={activeTab}
+              />
             </div>
           </>
         )}

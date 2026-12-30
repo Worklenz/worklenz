@@ -80,5 +80,9 @@
   "comingSoon": "可以在项目聊天中找到反应",
   "actions": {
     "reply": "回复"
-  }
+  },
+  "readOnlyTitle": "此聊天为只读",
+  "readOnlyStartDiscussion": "客户已无法打开此聊天，可能没有看到在这里发送的消息。请发起讨论来联系他们。",
+  "readOnlyAskAdmin": "客户已无法打开此聊天，可能没有看到在这里发送的消息。请让所有者或管理员联系他们。",
+  "startDiscussion": "发起讨论"
 }

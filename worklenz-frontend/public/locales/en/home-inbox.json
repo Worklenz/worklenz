@@ -34,5 +34,13 @@
   "clientChatLockedBody": "Chat with your clients directly from the Inbox is available on the Business plan.",
   "upgradeNow": "Upgrade Now",
   "today": "Today",
-  "edited": "(edited)"
+  "edited": "(edited)",
+  "unread": "Unread",
+  "generalConversation": "General conversation",
+  "attachmentsPreview": "{{count}} attachment(s)",
+  "internalPreview": "Internal comment",
+  "olderChats": "Older chats",
+  "discussionsLoadFailed": "Could not load client discussions.",
+  "targetsLoadFailed": "Could not load available clients and projects.",
+  "retry": "Retry"
 }

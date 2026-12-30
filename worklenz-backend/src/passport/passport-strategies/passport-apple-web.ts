@@ -7,6 +7,7 @@ import { log_error } from "../../shared/utils";
 import { ERROR_KEY } from "./passport-constants";
 import { sendWelcomeEmail } from "../../shared/email-templates";
 import { getBlockedSignupEmailMessage, isSignupEmailDomainBlocked } from "../../shared/signup-email-domain-policy";
+import { reevaluateDowngradeAfterInvitationAccepted } from "../../services/plan-downgrade-service";
 
 /**
  * Apple Web OAuth Handler
@@ -158,6 +159,9 @@ export async function handleAppleWebAuth(
     );
 
     const { user } = registerResult.rows[0];
+
+    // An invited signup consumes the invitation inside register_apple_user.
+    if (body.team) await reevaluateDowngradeAfterInvitationAccepted(body.team, user.id);
 
     // Send welcome email
     sendWelcomeEmail(email, name);

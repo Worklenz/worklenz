@@ -18,10 +18,22 @@ const ClientPortalClients = lazy(
     'ClientPortalClients'
   )
 );
-const ClientWorkspacePage = lazy(
+const ClientsBoardPage = lazy(
   ChunkErrorHandler.wrapLazyImport(
-    () => import('@/pages/client-portal/clients/workspace/ClientWorkspacePage'),
-    'ClientWorkspacePage'
+    () => import('@/pages/client-portal/clients/board/ClientsBoardPage'),
+    'ClientsBoardPage'
+  )
+);
+const ClientHubPage = lazy(
+  ChunkErrorHandler.wrapLazyImport(
+    () => import('@/pages/client-portal/clients/hub/ClientHubPage'),
+    'ClientHubPage'
+  )
+);
+const InboxPage = lazy(
+  ChunkErrorHandler.wrapLazyImport(
+    () => import('@/pages/client-portal/inbox/InboxPage'),
+    'InboxPage'
   )
 );
 const PortalProjectsPage = lazy(
@@ -149,31 +161,12 @@ const clientPortalRoutes: RouteObject[] = [
     children: [
       { index: true, element: <NavSurfaceIndexRedirect surfaceKey="client-portal" /> },
       { path: 'overview', element: suspended(<OverviewPage />) },
-      {
-        path: 'clients',
-        element: (
-          <Suspense
-            fallback={<Spin size="large" style={{ display: 'block', margin: '50px auto' }} />}
-          >
-            <ClientPortalClients />
-          </Suspense>
-        ),
-        children: [
-          {
-            // One workspace per client, opened as a modal over the list. Every way of
-            // opening a client links here, and a direct/shared link still works: the
-            // list (this route's parent) renders underneath it either way.
-            path: ':id',
-            element: (
-              <Suspense
-                fallback={<Spin size="large" style={{ display: 'block', margin: '50px auto' }} />}
-              >
-                <ClientWorkspacePage />
-              </Suspense>
-            ),
-          },
-        ],
-      },
+      { path: 'clients', element: suspended(<ClientsBoardPage />) },
+      // Organization and client-user administration (deactivate, delete, restore, user roles).
+      { path: 'clients/manage', element: suspended(<ClientPortalClients />) },
+      // One full page per client. Old links to the workspace modal use the same URL.
+      { path: 'clients/:id', element: suspended(<ClientHubPage />) },
+      { path: 'inbox', element: suspended(<InboxPage />) },
       {
         // One project opens as a modal over the list, like a client. The optional tab segment picks the open tab.
         path: 'projects',

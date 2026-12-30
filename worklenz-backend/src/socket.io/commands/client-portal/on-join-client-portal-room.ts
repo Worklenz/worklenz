@@ -1,3 +1,4 @@
+import { isTokenSessionLive } from "../../../services/client-portal-v2/sessions.service";
 import { Server, Socket } from "socket.io";
 import db from "../../../config/db";
 import { ISocketSession } from "../../../interfaces/socket-session";
@@ -9,6 +10,7 @@ import {
   CLIENT_PORTAL_SOCKET,
   clientPortalClientRoomName,
   clientPortalContactRoomName,
+  clientPortalEndRoomNames,
   clientPortalTeamRoomName,
 } from "../../client-portal-room";
 import { log_error } from "../../util";
@@ -153,6 +155,17 @@ async function handleClientRoom(socket: Socket, token: string, action: "join" | 
   const subject = await loadClientSubject(db, { clientUserId, clientId, teamId, requirePortalAccess: true });
   if (!subject?.contactId) {
     await rejectClientJoin(socket, teamId, clientId);
+    return;
+  }
+
+  const endRooms = clientPortalEndRoomNames({ ...payload, clientUserId });
+  for (const room of endRooms) await socket.join(room);
+
+  // Check after joining those rooms so a session ended mid-join cannot keep this socket alive.
+  if (!(await isTokenSessionLive(db, payload))) {
+    for (const room of endRooms) await socket.leave(room);
+    await rejectClientJoin(socket, teamId, clientId);
+    socket.disconnect(true);
     return;
   }
 

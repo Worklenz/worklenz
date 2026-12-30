@@ -3,8 +3,19 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useAuthService } from '@/hooks/useAuth';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
 import { canUseFeature } from '@/utils/subscription-utils';
 import { openUpgradeModal } from '@/features/admin-center/admin-center.slice';
+import {
+  evt_docs_page_create,
+  evt_docs_page_delete,
+  evt_docs_page_favorite,
+  evt_docs_page_move,
+  evt_docs_page_share_update,
+  evt_docs_share_link_copy,
+  evt_docs_version_restore,
+  evt_docs_visit,
+} from '@/shared/worklenz-analytics-events';
 
 import { projectDocumentsApiService } from '@/api/projects/docs/project-documents.api.service';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
@@ -16,6 +27,7 @@ import { ITaskListStatusChangeResponse } from '@/types/tasks/task-list-status.ty
 import {
   EMPTY_DOCUMENT,
   EMPTY_MENTIONS,
+  IDocumentShare,
   ISectionDocument,
   IProjectDocument,
   IProjectDocumentSearchResult,
@@ -38,14 +50,32 @@ const ProjectViewDocsContent = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const replaceDocsSearch = useDocsSearchReplace(setSearchParams);
   const dispatch = useAppDispatch();
+  const { trackMixpanelEvent } = useMixpanelTracking();
   const { socket } = useSocket();
   const refreshTimestamp = useAppSelector(state => state.projectReducer.refreshTimestamp);
   const currentProject = useAppSelector(state => state.projectReducer.project);
 
+  useEffect(() => {
+    trackMixpanelEvent(evt_docs_visit, {
+      scope: 'project',
+      ...(projectId ? { project_id: projectId } : {}),
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const favorites = useDocsFavorites(projectId);
   const handleToggleFavorite = (id: string) => {
+    const nextFavorite = !favorites.ids.has(id);
     void favorites.toggle(id).then(success => {
-      if (success === false) message.error(t('favoriteFailed', { defaultValue: "Couldn't update your favorites. Try again." }));
+      if (success === true) {
+        trackMixpanelEvent(evt_docs_page_favorite, {
+          scope: 'project',
+          is_favorite: nextFavorite,
+          ...(projectId ? { project_id: projectId } : {}),
+        });
+      } else if (success === false) {
+        message.error(t('favoriteFailed', { defaultValue: "Couldn't update your favorites. Try again." }));
+      }
     });
   };
 
@@ -295,6 +325,11 @@ const ProjectViewDocsContent = () => {
         message.error(response.message || t('actionFailed', { defaultValue: "Couldn't create the page" }));
         return;
       }
+      trackMixpanelEvent(evt_docs_page_create, {
+        scope: 'project',
+        project_id: projectId,
+        is_subpage: Boolean(parentId),
+      });
       setPages(current => [
         ...current,
         {
@@ -391,6 +426,12 @@ const ProjectViewDocsContent = () => {
 
   // A moved page leaves this project together with its subpages.
   const handleMoved = async (document: IProjectDocument, movedIds: string[]) => {
+    trackMixpanelEvent(evt_docs_page_move, {
+      scope: 'project',
+      ...(document.project_id ? { project_id: document.project_id } : {}),
+      moved_count: movedIds.length,
+      moved_to_project: Boolean(document.project_id),
+    });
     const moved = new Set(movedIds);
     const remaining = pages.filter(page => !moved.has(page.id));
     markClean(document);
@@ -407,6 +448,29 @@ const ProjectViewDocsContent = () => {
     setActive(current => (current?.id === documentId ? { ...current, is_shared: shared } : current));
   };
 
+  const handleShareUpdated = useCallback(
+    (_documentId: string, docProjectId: string | null, share: IDocumentShare) => {
+      trackMixpanelEvent(evt_docs_page_share_update, {
+        scope: 'project',
+        access: share.enabled ? 'link' : 'restricted',
+        permission: share.permission,
+        has_expiry: Boolean(share.expires_at),
+        ...(docProjectId ? { project_id: docProjectId } : {}),
+      });
+    },
+    [trackMixpanelEvent]
+  );
+
+  const handleShareLinkCopied = useCallback(
+    (_documentId: string, docProjectId: string | null) => {
+      trackMixpanelEvent(evt_docs_share_link_copy, {
+        scope: 'project',
+        ...(docProjectId ? { project_id: docProjectId } : {}),
+      });
+    },
+    [trackMixpanelEvent]
+  );
+
   const handleDelete = (id: string) => {
     Modal.confirm({
       title: t('deleteConfirm', { defaultValue: 'Delete this page?' }),
@@ -418,6 +482,11 @@ const ProjectViewDocsContent = () => {
         const response = await projectDocumentsApiService.remove(id);
         if (!response.done || !response.body) return;
         const deleted = new Set(response.body.deleted_ids || [id]);
+        trackMixpanelEvent(evt_docs_page_delete, {
+          scope: 'project',
+          ...(projectId ? { project_id: projectId } : {}),
+          deleted_count: deleted.size,
+        });
         const remaining = pages.filter(page => !deleted.has(page.id));
         setPages(remaining);
         if (active && deleted.has(active.id)) {
@@ -454,7 +523,13 @@ const ProjectViewDocsContent = () => {
       void handleMoved(document, movedIds);
     },
     onSharedChange: handleSharedChange,
+    onShareUpdated: handleShareUpdated,
+    onShareLinkCopied: handleShareLinkCopied,
     onRestored: document => {
+      trackMixpanelEvent(evt_docs_version_restore, {
+        scope: 'project',
+        ...(document.project_id ? { project_id: document.project_id } : {}),
+      });
       applyDocument(document, markClean);
       setReloadToken(value => value + 1);
     },

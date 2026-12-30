@@ -86,7 +86,36 @@ describe("resolveEntitlements", () => {
     expect(hasFeature(e, "client_portal_invoices")).toBe(true);
     expect(hasFeature(e, "client_portal_branding")).toBe(false);
     expect(e.guestLimit).toBe(-1);
+    expect(e.seatLimit).toBe(-1);
+  });
+
+  it("classic: the subscription quantity is not a seat cap", () => {
+    const flat = paddle("Business (Annual)", { billing_provider: "paddle_classic", quantity: 1 });
+    expect(resolveEntitlements(flat, NOW).seatLimit).toBe(-1);
+    // Still uncapped when the organization also holds lifetime codes.
+    expect(resolveEntitlements({ ...flat, is_ltd: true, redeemed_codes_count: 1, ltd_users: 50 }, NOW).seatLimit).toBe(-1);
+  });
+
+  it("Paddle Billing: the purchased quantity is the seat cap", () => {
+    const e = resolveEntitlements(paddle("Pro", { billing_provider: "paddle_billing", quantity: 8 }), NOW);
     expect(e.seatLimit).toBe(8);
+  });
+
+  it("lifetime codes grant the seats recorded on them, never fewer than 5 per code", () => {
+    const ltd = { subscription_type: "LIFE_TIME_DEAL", is_ltd: true, redeemed_codes_count: 1 };
+    expect(resolveEntitlements({ ...ltd, ltd_users: 50 }, NOW).seatLimit).toBe(50);
+    expect(resolveEntitlements({ ...ltd, ltd_users: "100" }, NOW).seatLimit).toBe(100);
+    expect(resolveEntitlements({ ...ltd, ltd_users: 2 }, NOW).seatLimit).toBe(5);
+  });
+
+  it("team member limit override lifts the seat cap", () => {
+    for (const subscription_type of ["FREE", "LIFE_TIME_DEAL"]) {
+      const e = resolveEntitlements(
+        { subscription_type, is_ltd: true, redeemed_codes_count: 1, team_member_limit_override: true },
+        NOW,
+      );
+      expect(e.seatLimit).toBe(-1);
+    }
   });
 
   it("new Paddle Billing Pro: read-only Schedule", () => {

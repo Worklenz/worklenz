@@ -29,6 +29,9 @@ const isOwnerOrAdmin = vi.fn();
 vi.mock('@/hooks/useAuth', () => ({
   useAuthService: () => ({ getCurrentSession, isOwnerOrAdmin }),
 }));
+vi.mock('@/hooks/useMixpanelTracking', () => ({
+  useMixpanelTracking: () => ({ trackMixpanelEvent: vi.fn() }),
+}));
 vi.mock('@/addons/addon-slots', () => ({ getAddonSlotItems: vi.fn() }));
 vi.mock('@/api/slack/slack.api.service', () => ({
   slackApiService: {

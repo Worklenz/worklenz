@@ -136,7 +136,7 @@ export class PlanRecommendationService {
       JOIN teams t ON t.user_id = o.user_id
       LEFT JOIN team_members tm ON tm.team_id = t.id
       LEFT JOIN projects p ON p.team_id = t.id
-      LEFT JOIN task_attachments ta ON ta.team_id = t.id
+      LEFT JOIN task_attachments ta ON ta.team_id = t.id AND ta.status = 'active'
       WHERE o.id = $1
     `;
 

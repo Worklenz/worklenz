@@ -360,7 +360,7 @@ export const FilesTable: React.FC<FilesTableProps> = ({
         title: <CustomTableTitle title={t('colActions', { defaultValue: 'Actions' })} />,
         width: 100,
         render: (_: unknown, record: ITeamProjectLinkRow) => {
-          if (record.source_type !== 'manual') {
+          if (record.source_task_id) {
             return (
               <Tooltip title={t('openTask', { defaultValue: 'Open task' })}>
                 <Button
@@ -372,6 +372,23 @@ export const FilesTable: React.FC<FilesTableProps> = ({
                   }}
                 />
               </Tooltip>
+            );
+          }
+          if (record.source_type === 'project_comment') {
+            return (
+              <Button
+                size="small"
+                icon={<ArrowRightOutlined />}
+                disabled
+                style={{
+                  color: token.colorTextDisabled,
+                  backgroundColor: token.colorFillTertiary,
+                  borderColor: token.colorBorderSecondary,
+                  opacity: 0.8,
+                  cursor: 'not-allowed',
+                }}
+                aria-label={t('noTaskForUpdateLink', { defaultValue: 'No task is associated with this update link' })}
+              />
             );
           }
           return (

@@ -153,11 +153,18 @@ export const MentionsMeWidget = ({ result, loading, onRetry }: WidgetProps<'ment
             key={item.id}
             to={portalPaths.discussion(item.thread_id)}
             unread={item.unread}
-            title={t('widgets.mentions_me.row', {
-              name: item.author_name,
-              project: decodeHtmlEntities(item.project_name),
-              defaultValue: '{{name}} in {{project}}',
-            })}
+            title={
+              item.project_name
+                ? t('widgets.mentions_me.row', {
+                    name: item.author_name,
+                    project: decodeHtmlEntities(item.project_name),
+                    defaultValue: '{{name}} in {{project}}',
+                  })
+                : t('widgets.mentions_me.rowGeneral', {
+                    name: item.author_name,
+                    defaultValue: '{{name}} in General conversation',
+                  })
+            }
             subtitle={item.excerpt}
             right={formatRelativeTime(item.at, i18n.language)}
           />

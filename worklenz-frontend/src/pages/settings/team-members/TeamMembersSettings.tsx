@@ -195,6 +195,7 @@ const TeamMembersSettings = () => {
         onClose={() => setTimeOffMember(null)}
         preselectedMemberId={timeOffMember?.id || null}
         showEntriesTable={true}
+        source="team_members"
       />
 
       {actions.seatLimitData && (

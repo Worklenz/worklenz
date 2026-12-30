@@ -1,12 +1,12 @@
-import {IWorkLenzRequest} from "../../interfaces/worklenz-request";
-import {IWorkLenzResponse} from "../../interfaces/worklenz-response";
-import {ServerResponse} from "../../models/server-response";
+import { IWorkLenzRequest } from "../../interfaces/worklenz-request";
+import { IWorkLenzResponse } from "../../interfaces/worklenz-response";
+import { ServerResponse } from "../../models/server-response";
 import HandleExceptions from "../../decorators/handle-exceptions";
 import db from "../../config/db";
 import { createWeekGuard, findLogsToDelete, recordLogsDeleted, timesheetsOnColumn } from "../../services/timesheets/write-guard.service";
 import WorklenzControllerBase from "../worklenz-controller-base";
-import {LOG_DESCRIPTIONS, LOG_I18N_KEYS} from "../../shared/constants";
-import {generateProjectKey} from "../../utils/generate-project-key";
+import { LOG_DESCRIPTIONS, LOG_I18N_KEYS } from "../../shared/constants";
+import { generateProjectKey } from "../../utils/generate-project-key";
 import { NotificationsService } from "../../services/notifications/notifications.service";
 import { IPassportSession } from "../../interfaces/passport-session";
 import { SocketEvents } from "../../socket.io/events";
@@ -491,7 +491,7 @@ export default class ProjectsManageController extends WorklenzControllerBase {
     // Get project details before deletion for logging
     const getProjectQ = `SELECT name, color_code, ${timesheetsOnColumn("projects.team_id")} FROM projects WHERE id = $1 AND team_id = $2`;
     const projectResult = await db.query(getProjectQ, [req.params.id, req.user?.team_id || null]);
-    
+
     if (projectResult.rows.length === 0) {
       return res.status(404).send(new ServerResponse(false, null, "Project not found"));
     }
@@ -536,9 +536,9 @@ export default class ProjectsManageController extends WorklenzControllerBase {
     
     return res.status(200).send(new ServerResponse(true, { 
       message: `Project "${project.name}" has been successfully deleted`,
-      deleted_project: { 
-        name: project.name, 
-        color_code: project.color_code 
+      deleted_project: {
+        name: project.name,
+        color_code: project.color_code
       }
     }));
   }

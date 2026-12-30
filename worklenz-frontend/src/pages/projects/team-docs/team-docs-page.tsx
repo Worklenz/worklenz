@@ -9,7 +9,18 @@ import { teamDocumentsApiService } from '@/api/projects/docs/team-documents.api.
 import TaskDrawer from '@/components/task-drawer/task-drawer';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useAuthService } from '@/hooks/useAuth';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
 import { canUseFeature } from '@/utils/subscription-utils';
+import {
+  evt_docs_page_create,
+  evt_docs_page_delete,
+  evt_docs_page_favorite,
+  evt_docs_page_move,
+  evt_docs_page_share_update,
+  evt_docs_share_link_copy,
+  evt_docs_version_restore,
+  evt_docs_visit,
+} from '@/shared/worklenz-analytics-events';
 import FeatureUpgradePreview from '@/components/upgrade/FeatureUpgradePreview';
 import DocsPreviewMockup from '@/components/upgrade/mockups/DocsPreviewMockup';
 import { useSocket } from '@/socket/socketContext';
@@ -19,6 +30,7 @@ import { ITaskListStatusChangeResponse } from '@/types/tasks/task-list-status.ty
 import {
   EMPTY_DOCUMENT,
   EMPTY_MENTIONS,
+  IDocumentShare,
   ISectionDocument,
   IProjectDocument,
   ITeamDocumentSearchResult,
@@ -40,16 +52,33 @@ const TeamDocsContent = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const replaceDocsSearch = useDocsSearchReplace(setSearchParams);
   const dispatch = useAppDispatch();
+  const { trackMixpanelEvent } = useMixpanelTracking();
   const { socket } = useSocket();
 
   const session = useAuthService().getCurrentSession();
   // Guests cannot hold pages outside a project; the server enforces the same rule.
   const canCreate = !session?.is_guest || !!session?.owner || !!session?.is_admin;
 
+  useEffect(() => {
+    trackMixpanelEvent(evt_docs_visit, { scope: 'team' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const favorites = useDocsFavorites('', 'team');
   const handleToggleFavorite = (id: string) => {
+    const nextFavorite = !favorites.ids.has(id);
+    const pageProjectId =
+      activeRef.current?.id === id
+        ? activeRef.current.project_id
+        : pagesRef.current.find(page => page.id === id)?.project_id;
     void favorites.toggle(id).then(success => {
-      if (success === false) {
+      if (success === true) {
+        trackMixpanelEvent(evt_docs_page_favorite, {
+          scope: 'team',
+          is_favorite: nextFavorite,
+          ...(pageProjectId ? { project_id: pageProjectId } : {}),
+        });
+      } else if (success === false) {
         message.error(t('favoriteFailed', { defaultValue: "Couldn't update your favorites. Try again." }));
       }
     });
@@ -366,6 +395,10 @@ const TeamDocsContent = () => {
         parentId
       );
       if (!response.done || !response.body) throw new Error('Create failed');
+      trackMixpanelEvent(evt_docs_page_create, {
+        scope: 'team',
+        is_subpage: Boolean(parentId),
+      });
       await showNewPage(response.body, generation);
     } catch {
       message.error(t('actionFailed', { defaultValue: "Couldn't create the page" }));
@@ -431,7 +464,13 @@ const TeamDocsContent = () => {
     return flushed === 'saved' || flushed === 'idle';
   };
 
-  const handleMoved = (document: IProjectDocument) => {
+  const handleMoved = (document: IProjectDocument, movedIds: string[]) => {
+    trackMixpanelEvent(evt_docs_page_move, {
+      scope: 'team',
+      ...(document.project_id ? { project_id: document.project_id } : {}),
+      moved_count: movedIds.length,
+      moved_to_project: Boolean(document.project_id),
+    });
     applyDocument(document, markClean);
     setReloadToken(value => value + 1);
     void loadPages();
@@ -440,6 +479,29 @@ const TeamDocsContent = () => {
   const handleSharedChange = (documentId: string, shared: boolean) => {
     setActive(current => (current?.id === documentId ? { ...current, is_shared: shared } : current));
   };
+
+  const handleShareUpdated = useCallback(
+    (_documentId: string, docProjectId: string | null, share: IDocumentShare) => {
+      trackMixpanelEvent(evt_docs_page_share_update, {
+        scope: 'team',
+        access: share.enabled ? 'link' : 'restricted',
+        permission: share.permission,
+        has_expiry: Boolean(share.expires_at),
+        ...(docProjectId ? { project_id: docProjectId } : {}),
+      });
+    },
+    [trackMixpanelEvent]
+  );
+
+  const handleShareLinkCopied = useCallback(
+    (_documentId: string, docProjectId: string | null) => {
+      trackMixpanelEvent(evt_docs_share_link_copy, {
+        scope: 'team',
+        ...(docProjectId ? { project_id: docProjectId } : {}),
+      });
+    },
+    [trackMixpanelEvent]
+  );
 
   const handleDelete = (id: string) => {
     Modal.confirm({
@@ -456,6 +518,15 @@ const TeamDocsContent = () => {
             return;
           }
           const deleted = new Set(response.body.deleted_ids || [id]);
+          const deletedProjectId =
+            activeRef.current?.id === id
+              ? activeRef.current.project_id
+              : pagesRef.current.find(page => page.id === id)?.project_id;
+          trackMixpanelEvent(evt_docs_page_delete, {
+            scope: 'team',
+            ...(deletedProjectId ? { project_id: deletedProjectId } : {}),
+            deleted_count: deleted.size,
+          });
           const remaining = pagesRef.current.filter(page => !deleted.has(page.id));
           setPages(remaining);
           if (activeRef.current && deleted.has(activeRef.current.id)) {
@@ -489,7 +560,13 @@ const TeamDocsContent = () => {
     beforeMove,
     onMoved: handleMoved,
     onSharedChange: handleSharedChange,
+    onShareUpdated: handleShareUpdated,
+    onShareLinkCopied: handleShareLinkCopied,
     onRestored: document => {
+      trackMixpanelEvent(evt_docs_version_restore, {
+        scope: 'team',
+        ...(document.project_id ? { project_id: document.project_id } : {}),
+      });
       applyDocument(document, markClean);
       setReloadToken(value => value + 1);
     },

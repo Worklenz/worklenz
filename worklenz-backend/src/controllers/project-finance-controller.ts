@@ -166,7 +166,7 @@ export default class ProjectfinanceController extends WorklenzControllerBase {
           t.id as root_id
         FROM tasks t
         WHERE t.project_id = $1 
-          AND t.archived = false
+          AND ${financeTaskScope("t")}
           AND t.parent_task_id IS NULL  -- Only load parent tasks initially
           ${billableCondition}
         
@@ -192,7 +192,7 @@ export default class ProjectfinanceController extends WorklenzControllerBase {
           tt.root_id
         FROM tasks t
         INNER JOIN task_tree tt ON t.parent_task_id = tt.id
-        WHERE t.archived = false
+        WHERE ${financeTaskScope("t")}
       ),
       -- Identify leaf tasks (tasks with no children) for proper aggregation
       leaf_tasks AS (
@@ -573,9 +573,9 @@ export default class ProjectfinanceController extends WorklenzControllerBase {
       SELECT 
         t.id,
         t.name,
-        (SELECT COUNT(*) FROM tasks st WHERE st.parent_task_id = t.id AND st.archived = false) as sub_tasks_count
+        (SELECT COUNT(*) FROM tasks st WHERE st.parent_task_id = t.id AND ${financeTaskScope("st")}) as sub_tasks_count
       FROM tasks t 
-      WHERE t.id = $1 AND t.archived = false;
+      WHERE t.id = $1 AND ${financeTaskScope("t")};
     `;
 
     const checkResult = await db.query(checkParentQuery, [taskId]);
@@ -640,7 +640,7 @@ export default class ProjectfinanceController extends WorklenzControllerBase {
         t.billable,
         (SELECT get_task_assignees(t.id)) as assignees
       FROM tasks t
-      WHERE t.id = $1 AND t.archived = false;
+      WHERE t.id = $1 AND ${financeTaskScope("t")};
     `;
 
     const taskResult = await db.query(taskQuery, taskValues);
@@ -876,7 +876,7 @@ export default class ProjectfinanceController extends WorklenzControllerBase {
           t.id as root_id
         FROM tasks t
         WHERE t.project_id = $1 
-          AND t.archived = false
+          AND ${financeTaskScope("t")}
           AND t.parent_task_id = $2
           ${billableCondition}
         
@@ -902,7 +902,7 @@ export default class ProjectfinanceController extends WorklenzControllerBase {
           tt.root_id
         FROM tasks t
         INNER JOIN task_tree tt ON t.parent_task_id = tt.id
-        WHERE t.archived = false
+        WHERE ${financeTaskScope("t")}
       ),
       -- Identify leaf tasks (tasks with no children) for proper aggregation
       leaf_tasks AS (
@@ -1247,7 +1247,7 @@ export default class ProjectfinanceController extends WorklenzControllerBase {
           t.id as root_id
         FROM tasks t
         WHERE t.project_id = $1 
-          AND t.archived = false
+          AND ${financeTaskScope("t")}
           AND t.parent_task_id IS NULL  -- Only load parent tasks initially
           ${billableCondition}
         
@@ -1273,7 +1273,7 @@ export default class ProjectfinanceController extends WorklenzControllerBase {
           tt.root_id
         FROM tasks t
         INNER JOIN task_tree tt ON t.parent_task_id = tt.id
-        WHERE t.archived = false
+        WHERE ${financeTaskScope("t")}
       ),
       -- Identify leaf tasks (tasks with no children) for proper aggregation
       leaf_tasks AS (

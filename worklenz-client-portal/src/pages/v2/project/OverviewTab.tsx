@@ -21,6 +21,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useGetThreadsQuery } from '@/store/api-v2';
 import { useFormatters } from '@/hooks/useFormatters';
+import { useResponsive } from '@/hooks/useResponsive';
 import { ActionRow, KeyValueList, RichTextView, StatusTag } from '@/components/v2';
 import type { ClientProjectV2 } from '@/types/v2';
 import { decodeHtmlEntities } from '@/utils/html-entities';
@@ -33,6 +34,7 @@ export const OverviewTab: React.FC<{ project: ClientProjectV2 }> = ({ project })
   const { token } = theme.useToken();
   const navigate = useNavigate();
   const { date } = useFormatters();
+  const { isMobile } = useResponsive();
   const { data: threads } = useGetThreadsQuery({ projectId: project.id });
 
   const phaseIndex = PROJECT_PHASES.findIndex(phase => phase === project.phase);
@@ -60,6 +62,7 @@ export const OverviewTab: React.FC<{ project: ClientProjectV2 }> = ({ project })
           {phaseIndex >= 0 && (
             <Steps
               size="small"
+              direction={isMobile ? 'vertical' : 'horizontal'}
               current={phaseIndex}
               items={PROJECT_PHASES.map(phase => ({ title: t(`projects.phases.${phase}`, { defaultValue: phase }) }))}
             />

@@ -25,8 +25,10 @@ import {
   useGetThreadsQuery,
   usePostCommentMutation,
 } from '@/store/api-v2';
+import { useAppSelector } from '@/hooks/useAppSelector';
 import { useClientAccess } from '@/hooks/useClientAccess';
 import { useFormatters } from '@/hooks/useFormatters';
+import { useResponsive } from '@/hooks/useResponsive';
 import {
   CommentComposer,
   DetailModal,
@@ -43,6 +45,8 @@ import {
 } from '@/components/v2';
 import type { ClientApprovalDetailV2 } from '@/types/v2';
 import { decodeHtmlEntities } from '@/utils/html-entities';
+import { clearApprovalDraft, readApprovalDraft, saveApprovalDraft } from '@/utils/approvalDraft';
+import { signalStepUpRequired } from '@/utils/stepUp';
 
 const LINK_ICONS = {
   file: <FileTextOutlined />,
@@ -55,6 +59,15 @@ const LINK_ICONS = {
 export const ApprovalDetail: React.FC<{ id: string | undefined; onClose: () => void }> = ({ id, onClose }) => {
   const { t } = useTranslation();
   const query = useGetApprovalQuery(id ?? '', { skip: !id });
+  // Which approval a late answer may still keep or clear a comment for. The dialog keeps its content while it
+  // fades out, so the content itself cannot tell that it was closed.
+  const openId = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    openId.current = id;
+    return () => {
+      openId.current = undefined;
+    };
+  }, [id]);
 
   return (
     <DetailModal open={Boolean(id)} onClose={onClose} title={t('approvals.title', { defaultValue: 'Approvals' })}>
@@ -64,24 +77,29 @@ export const ApprovalDetail: React.FC<{ id: string | undefined; onClose: () => v
         onBack={onClose}
         backLabel={t('approvals.backToApprovals', { defaultValue: 'Back to approvals' })}
       >
-        {query.data && <ApprovalBody approval={query.data} />}
+        {query.data && <ApprovalBody approval={query.data} openId={openId} />}
       </QueryState>
     </DetailModal>
   );
 };
 
-const ApprovalBody: React.FC<{ approval: ClientApprovalDetailV2 }> = ({ approval }) => {
+const ApprovalBody: React.FC<{
+  approval: ClientApprovalDetailV2;
+  openId: React.RefObject<string | undefined>;
+}> = ({ approval, openId }) => {
   const { t } = useTranslation();
   const message = useMessage();
   const { token } = theme.useToken();
   const navigate = useNavigate();
-  const { can, me } = useClientAccess();
+  const { can, me, authMethod } = useClientAccess();
+  const { isMobile } = useResponsive();
   const roleLabelOf = useRoleLabel();
   const { date, dateTime } = useFormatters();
   const [decide] = useDecideApprovalMutation();
   const [postComment] = usePostCommentMutation();
   const { data: threads } = useGetThreadsQuery({ projectId: approval.project_id });
 
+  const userId = useAppSelector(state => state.auth.user?.id) ?? '';
   const [comment, setComment] = useState('');
   // "Request changes" without a comment asks once before it records an empty one.
   const [nudge, setNudge] = useState(false);
@@ -90,13 +108,15 @@ const ApprovalBody: React.FC<{ approval: ClientApprovalDetailV2 }> = ({ approval
 
   useEffect(() => {
     inFlight.current = false;
-    setComment('');
+    setComment(readApprovalDraft({ userId, approvalId: approval.id, revision: approval.revision }));
     setNudge(false);
     setPending(false);
-  }, [approval.id]);
+  }, [approval.id, approval.revision, userId]);
 
   const link = approval.linked_item;
   const awaiting = approval.status === 'awaiting';
+  // Asked before the comment is written: signing in again would lose it.
+  const needsEmailCode = approval.can_decide && approval.requires_email_code && authMethod === 'link';
   const fileMoved =
     link.type === 'file' && link.available && link.file_version !== null && link.current_file_version != null && link.current_file_version > link.file_version;
   const thread = threads?.find(x => x.context.type === 'approval' && x.context.ref_id === approval.id);
@@ -118,6 +138,7 @@ const ApprovalBody: React.FC<{ approval: ClientApprovalDetailV2 }> = ({ approval
         comment: isRichTextEmpty(comment) ? '' : comment,
         confirmEmpty: outcome === 'changes_requested' && isRichTextEmpty(comment),
       }).unwrap();
+      if (openId.current === approval.id) clearApprovalDraft();
       if (!result.recorded) {
         void message.info(t('approvals.alreadyRecorded', { defaultValue: 'A decision was already recorded for this approval.' }));
       } else if (outcome === 'approved') {
@@ -133,7 +154,12 @@ const ApprovalBody: React.FC<{ approval: ClientApprovalDetailV2 }> = ({ approval
     } catch (error) {
       inFlight.current = false;
       if (errorCode(error) === 'COMMENT_REQUIRED') setNudge(true);
-      else void message.error(errorMessage(error) ?? t('approvals.decideFailed', { defaultValue: 'We could not record your decision. Please try again.' }));
+      else if (errorCode(error) === 'STEP_UP_REQUIRED') {
+        // Staff turned the code on after this page loaded. The dialog is already open: keep what was written.
+        if (userId && openId.current === approval.id && !isRichTextEmpty(comment)) {
+          saveApprovalDraft({ userId, approvalId: approval.id, revision: approval.revision, comment });
+        }
+      } else void message.error(errorMessage(error) ?? t('approvals.decideFailed', { defaultValue: 'We could not record your decision. Please try again.' }));
     } finally {
       setPending(false);
     }
@@ -157,6 +183,26 @@ const ApprovalBody: React.FC<{ approval: ClientApprovalDetailV2 }> = ({ approval
   };
 
   const roleLabel = roleLabelOf(me?.role);
+
+  const decisionButtonStyle = isMobile ? { flex: 1, minHeight: 44 } : undefined;
+  const decisionButtons = (
+    <Flex gap={10}>
+      <Button
+        type="primary"
+        icon={<CheckOutlined />}
+        disabled={pending}
+        onClick={() => void submit('approved')}
+        style={decisionButtonStyle}
+      >
+        {t('approvals.approve', { defaultValue: 'Approve' })}
+      </Button>
+      <Button disabled={pending} onClick={() => void submit('changes_requested')} style={decisionButtonStyle}>
+        {nudge
+          ? t('approvals.changesNoComment', { defaultValue: 'Request changes without a comment' })
+          : t('approvals.requestChanges', { defaultValue: 'Request changes' })}
+      </Button>
+    </Flex>
+  );
 
   return (
     <div>
@@ -297,7 +343,22 @@ const ApprovalBody: React.FC<{ approval: ClientApprovalDetailV2 }> = ({ approval
 
           {awaiting && (
             <Card title={t('approvals.yourDecision', { defaultValue: 'Your decision' })} style={{ marginBottom: 16 }}>
-              {approval.can_decide ? (
+              {needsEmailCode ? (
+                <>
+                  <Alert
+                    type="info"
+                    showIcon
+                    icon={<LockOutlined />}
+                    style={{ marginBottom: 12 }}
+                    message={t('approvals.emailCodeRequired', {
+                      defaultValue: 'Your team asks for an email code before this can be decided, because you signed in from a shared link.',
+                    })}
+                  />
+                  <Button type="primary" onClick={signalStepUpRequired} style={isMobile ? { minHeight: 44 } : undefined}>
+                    {t('approvals.continueWithCode', { defaultValue: 'Continue with an email code' })}
+                  </Button>
+                </>
+              ) : approval.can_decide ? (
                 <>
                   <RichTextField
                     value={comment}
@@ -307,6 +368,7 @@ const ApprovalBody: React.FC<{ approval: ClientApprovalDetailV2 }> = ({ approval
                     placeholder={t('approvals.commentPlaceholder', { defaultValue: 'Add a comment (optional, but helpful if you request changes)' })}
                     onChange={value => {
                       setComment(value);
+                      clearApprovalDraft();
                       setNudge(false);
                     }}
                   />
@@ -321,16 +383,7 @@ const ApprovalBody: React.FC<{ approval: ClientApprovalDetailV2 }> = ({ approval
                       })}
                     />
                   )}
-                  <Flex gap={10} style={{ marginTop: 12 }}>
-                    <Button type="primary" icon={<CheckOutlined />} disabled={pending} onClick={() => void submit('approved')}>
-                      {t('approvals.approve', { defaultValue: 'Approve' })}
-                    </Button>
-                    <Button disabled={pending} onClick={() => void submit('changes_requested')}>
-                      {nudge
-                        ? t('approvals.changesNoComment', { defaultValue: 'Request changes without a comment' })
-                        : t('approvals.requestChanges', { defaultValue: 'Request changes' })}
-                    </Button>
-                  </Flex>
+                  {!isMobile && <div style={{ marginTop: 12 }}>{decisionButtons}</div>}
                 </>
               ) : (
                 <>
@@ -343,7 +396,7 @@ const ApprovalBody: React.FC<{ approval: ClientApprovalDetailV2 }> = ({ approval
                       !can.approve
                         ? t('approvals.cannotRole', {
                             role: roleLabel,
-                            defaultValue: 'As a {{role}} you can view this approval but not decide it. Only a Client Admin can approve.',
+                            defaultValue: 'As a {{role}} you can view this approval but not decide it.',
                           })
                         : t('approvals.cannotNotApprover', {
                             name: approval.approver_name ?? '',
@@ -394,6 +447,23 @@ const ApprovalBody: React.FC<{ approval: ClientApprovalDetailV2 }> = ({ approval
           </Card>
         </Col>
       </Row>
+
+      {/* Last in the scrolling dialog, so on a phone it stays in reach from the first line to the last. */}
+      {isMobile && awaiting && approval.can_decide && !needsEmailCode && (
+        <div
+          style={{
+            position: 'sticky',
+            bottom: 0,
+            zIndex: 20,
+            marginTop: 12,
+            padding: '12px 0 calc(4px + env(safe-area-inset-bottom, 0px))',
+            background: token.colorBgElevated,
+            borderTop: `1px solid ${token.colorBorderSecondary}`,
+          }}
+        >
+          {decisionButtons}
+        </div>
+      )}
     </div>
   );
 };

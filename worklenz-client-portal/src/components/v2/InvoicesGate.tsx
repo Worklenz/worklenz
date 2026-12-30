@@ -10,8 +10,8 @@ import { UnavailableState } from './UnavailableState';
  */
 export const InvoicesGate = ({ children }: { children: ReactNode }) => {
   const navigate = useNavigate();
-  const { isLoading, invoicesVisible } = useClientAccess();
+  const { isLoading, invoicesVisible, can } = useClientAccess();
   if (isLoading) return <Skeleton active paragraph={{ rows: 6 }} />;
-  if (!invoicesVisible) return <UnavailableState onBack={() => navigate('/dashboard')} />;
+  if (!invoicesVisible || !can.viewBilling) return <UnavailableState onBack={() => navigate('/dashboard')} />;
   return <>{children}</>;
 };

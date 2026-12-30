@@ -52,6 +52,17 @@ describe('RecordPaymentModal', () => {
     mocks.onSaved.mockClear();
   });
 
+  it('keeps what was typed when the invoice refreshes behind the form', () => {
+    const props = { open: true, initialStatus: 'partially_paid' as const, onClose: mocks.onClose };
+    const { rerender } = render(<RecordPaymentModal {...props} invoice={invoice} />);
+    const amount = screen.getByLabelText('Paid Amount') as HTMLInputElement;
+    fireEvent.change(amount, { target: { value: '1234' } });
+
+    rerender(<RecordPaymentModal {...props} invoice={{ ...invoice }} />);
+
+    expect((screen.getByLabelText('Paid Amount') as HTMLInputElement).value).toContain('1234');
+  });
+
   it('defaults to Paid and locks Paid Amount to the full invoice amount', async () => {
     renderModal();
 

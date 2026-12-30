@@ -2,6 +2,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import {
   Card,
   EyeOutlined,
+  Flex,
   MessageOutlined,
   PaperClipOutlined,
   Progress,
@@ -9,6 +10,7 @@ import {
   Tag,
   TeamOutlined,
   Typography,
+  theme,
 } from '@/shared/antd-imports';
 import type { TableColumnsType } from 'antd';
 import { useSearchParams } from 'react-router-dom';
@@ -16,9 +18,11 @@ import { useTranslation } from 'react-i18next';
 import { useGetProjectsPageQuery } from '@/store/api-v2';
 import { useClientAccess } from '@/hooks/useClientAccess';
 import { useFormatters } from '@/hooks/useFormatters';
+import { useResponsive } from '@/hooks/useResponsive';
 import {
   EmptyState,
   ListToolbar,
+  MobileSortSelect,
   PageHeader,
   ProjectName,
   QueryState,
@@ -28,11 +32,12 @@ import {
   clickableRow,
   tableBodyHeight,
   withHeaderMinWidth,
+  sortPair,
   useColumnVisibility,
   useDebouncedValue,
   usePortalSort,
 } from '@/components/v2';
-import type { ColumnField, FilterGroup, RowAction } from '@/components/v2';
+import type { ColumnField, FilterGroup, MobileSortOption, RowAction } from '@/components/v2';
 import type { ClientProjectV2, ProjectStatus } from '@/types/v2';
 import { toModalTab, type ProjectModalIntent, type ProjectModalTab } from '@/utils/targets';
 import { decodeHtmlEntities } from '@/utils/html-entities';
@@ -51,8 +56,10 @@ const STATUS_LABELS: Record<ProjectStatus, string> = {
 /** The projects the team has shared with this client (spec #2532). A row opens the project in a dialog. */
 export const ProjectsPage: React.FC = () => {
   const { t } = useTranslation();
+  const { token } = theme.useToken();
   const { date } = useFormatters();
   const { can } = useClientAccess();
+  const { isMobile } = useResponsive();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [page, setPage] = useState(1);
@@ -251,6 +258,15 @@ export const ProjectsPage: React.FC = () => {
   };
 
   const isEmpty = query.isSuccess && total === 0 && !isFiltered;
+  const mobileSortOptions: MobileSortOption[] = [
+    { value: 'name:asc', label: t('projects.sort.nameAsc', { defaultValue: 'Name (A–Z)' }) },
+    { value: 'name:desc', label: t('projects.sort.nameDesc', { defaultValue: 'Name (Z–A)' }) },
+    { value: 'status:asc', label: t('projects.sort.statusAsc', { defaultValue: 'Status (A–Z)' }) },
+    { value: 'status:desc', label: t('projects.sort.statusDesc', { defaultValue: 'Status (Z–A)' }) },
+    ...sortPair(t, 'phase', t('projects.phase', { defaultValue: 'Phase' })),
+    ...sortPair(t, 'progress', t('projects.progress', { defaultValue: 'Progress' }), 'num'),
+    ...sortPair(t, 'expected_completion', t('projects.expectedCompletion', { defaultValue: 'Expected completion' }), 'date'),
+  ];
 
   return (
     <div>
@@ -281,6 +297,84 @@ export const ProjectsPage: React.FC = () => {
               hiddenFields={columnVisibility.hidden}
               onToggleField={columnVisibility.toggle}
             />
+            {isMobile ? (
+              <Flex vertical gap={10}>
+                <MobileSortSelect sorting={sorting} options={mobileSortOptions} onResetPage={resetPage} />
+                {projects.length === 0 ? (
+                  <EmptyState title={t('projects.noMatches', { defaultValue: 'No projects match your search or filters.' })} />
+                ) : (
+                  projects.map(project => {
+                    const open = (project.open_approvals ?? 0) + (project.open_change_requests ?? 0);
+                    const showStatus = columnVisibility.isVisible('status');
+                    const showProgress = columnVisibility.isVisible('progress');
+                    const phaseText = columnVisibility.isVisible('phase') ? decodeHtmlEntities(project.phase ?? undefined) : '';
+                    const footerMeta =
+                      phaseText || (columnVisibility.isVisible('expected_completion') ? date(project.expected_completion) : '');
+                    const showOpen = columnVisibility.isVisible('open_items') && open > 0;
+
+                    return (
+                      <Card
+                        key={project.id}
+                        size="small"
+                        styles={{ body: { padding: 0 } }}
+                        style={{ borderRadius: token.borderRadiusLG, overflow: 'hidden' }}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => openProject(project.id)}
+                          className="portal-brand-hover"
+                          style={{
+                            width: '100%',
+                            padding: '12px 14px',
+                            border: 'none',
+                            background: 'transparent',
+                            color: token.colorText,
+                            textAlign: 'start',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: 8,
+                          }}
+                        >
+                          <Flex justify="space-between" align="flex-start" gap={8}>
+                            <Typography.Text strong style={{ fontSize: 14, overflowWrap: 'anywhere', minWidth: 0 }}>
+                              {decodeHtmlEntities(project.name)}
+                            </Typography.Text>
+                            {showStatus && <StatusTag kind="project" status={project.status} />}
+                          </Flex>
+                          {showProgress && (
+                            <Progress percent={project.progress} size="small" strokeColor={project.color ?? undefined} style={{ margin: 0 }} />
+                          )}
+                          {(footerMeta || showOpen) && (
+                            <Flex justify="space-between" align="center" gap={8} wrap="wrap">
+                              {footerMeta && (
+                                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                                  {footerMeta}
+                                </Typography.Text>
+                              )}
+                              {showOpen && (
+                                <Tag color="orange" style={{ marginInlineEnd: 0 }}>
+                                  {t('home.openItemsCount', { count: open, defaultValue: '{{count}} open' })}
+                                </Tag>
+                              )}
+                            </Flex>
+                          )}
+                        </button>
+                      </Card>
+                    );
+                  })
+                )}
+                <TablePagination
+                  page={page}
+                  pageSize={size}
+                  total={total}
+                  onPageChange={(nextPage, nextSize) => {
+                    setPage(nextPage);
+                    setSize(nextSize);
+                  }}
+                />
+              </Flex>
+            ) : (
             <Card styles={{ body: { padding: 0 } }}>
               <Table<ClientProjectV2>
                 rowKey="id"
@@ -310,6 +404,7 @@ export const ProjectsPage: React.FC = () => {
                 }}
               />
             </Card>
+            )}
           </>
         )}
       </QueryState>

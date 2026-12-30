@@ -1,11 +1,18 @@
 import axios, { AxiosInstance, AxiosResponse } from 'axios';
-import { ApiResponse, ClientUser, ClientToken, SignInCodeRequested } from '@/types';
+import { ApiResponse, ClientUser, ClientToken, LinkConsumeResponse, LinkInspectResponse, SignInCodeRequested } from '@/types';
 import { getAccessRemovedReason, isAccessRevokedBody, signalAccessRemoved } from '@/utils/accessRemoved';
+import { isSessionEndedResponse, signalSessionEnded } from '@/utils/sessionEnded';
+import { isBillingForbiddenResponse, isStepUpRequiredResponse, signalStepUpRequired } from '@/utils/stepUp';
+import { TokenManager } from '@/utils/tokenManager';
+
+/** The session that asked for a token refresh was signed out or replaced before the answer arrived. */
+class SessionReplacedError extends Error {}
 
 class ClientPortalAPI {
   private api: AxiosInstance;
   private clientToken: string | null = null;
-  private refreshTokenPromise: Promise<string> | null = null;
+  private pendingRefresh: { startedToken: string; promise: Promise<string> } | null = null;
+  private lastRotation: { from: string; to: string } | null = null;
 
   constructor() {
     this.api = axios.create({
@@ -47,24 +54,52 @@ class ClientPortalAPI {
 
         // Skip token refresh for the sign-in endpoints: they are called without a session
         const url: string = originalRequest.url ?? '';
-        const isAuthEndpoint = url.includes('/auth/otp/');
+        const isAuthEndpoint = url.includes('/auth/otp/') || url.includes('/auth/link/');
         const isRefreshEndpoint = url.includes('/auth/refresh');
         const isLogoutEndpoint = url.includes('/auth/logout');
+        const sentToken =
+          typeof originalRequest.headers?.get === 'function'
+            ? (originalRequest.headers.get('x-client-token') as string | undefined)
+            : (originalRequest.headers?.['x-client-token'] as string | undefined);
+        const isCurrentSession = this.ownsSession(sentToken);
+        const status: number | undefined = error.response?.status;
+        const data = error.response?.data;
+
+        // Ended server session: return to sign-in with a neutral notice (not access-removed, no refresh).
+        if (!isAuthEndpoint && isSessionEndedResponse(status, data)) {
+          if (isCurrentSession) {
+            this.clearToken();
+            if (!isLogoutEndpoint) signalSessionEnded();
+          }
+          return Promise.reject(error);
+        }
+
+        // Shared-link session attempted an action requiring email-code verification: never refresh.
+        if (isStepUpRequiredResponse(status, data)) {
+          signalStepUpRequired();
+          return Promise.reject(error);
+        }
+
+        // Caller lacks billing access: never refresh.
+        if (isBillingForbiddenResponse(status, data)) {
+          return Promise.reject(error);
+        }
 
         // Check if this is a 403 error due to client deactivation
-        const errorMessage = error.response?.data?.message || '';
+        const errorMessage = data?.message || '';
         const isDeactivated =
-          error.response?.status === 403 &&
+          status === 403 &&
           (errorMessage.toLowerCase().includes('deactivated') ||
             errorMessage.toLowerCase().includes('portal access is disabled'));
 
         // The server says access was revoked (removed, deactivated, account deleted, organization gone).
         // Refreshing the token cannot help, so end the session now and say why. A logout that is itself
         // refused is the same answer to the same session: there is nothing left to tell anyone.
-        if (!isAuthEndpoint && (isAccessRevokedBody(error.response?.data) || isDeactivated)) {
-          this.clearToken();
-          localStorage.removeItem('clientTokenExpiry');
-          if (!isLogoutEndpoint) signalAccessRemoved(getAccessRemovedReason(error.response?.data));
+        if (!isAuthEndpoint && (isAccessRevokedBody(data) || isDeactivated)) {
+          if (isCurrentSession) {
+            this.clearToken();
+            if (!isLogoutEndpoint) signalAccessRemoved(getAccessRemovedReason(data));
+          }
           return Promise.reject(error);
         }
 
@@ -74,19 +109,33 @@ class ClientPortalAPI {
           return Promise.reject(error);
         }
 
-        if ((error.response?.status === 401 || error.response?.status === 403) && !originalRequest._retry && !isAuthEndpoint) {
+        // Only retry on 401 (never on coded 403 errors like ROLE_FORBIDDEN, NOT_THE_APPROVER, etc.).
+        const hasErrorCode = typeof data?.body?.code === 'string';
+        const shouldAttemptRefresh =
+          (status === 401 || (status === 403 && !hasErrorCode)) &&
+          !originalRequest._retry &&
+          !isAuthEndpoint;
+
+        // Never refresh, or resend the request, on behalf of a session that has since been replaced.
+        const rotatedToken = this.getRotatedToken(sentToken);
+        if (shouldAttemptRefresh && sentToken && (isCurrentSession || rotatedToken)) {
           originalRequest._retry = true;
 
           try {
-            // Try to refresh token
-            const newToken = await this.refreshTokenSilently();
-            this.setToken(newToken);
+            // Another request of this session may already have refreshed it while this one was on its way.
+            const newToken = rotatedToken ?? (await this.refreshTokenSilently(sentToken));
+            if (!this.ownsSession(newToken)) return Promise.reject(error);
             originalRequest.headers['x-client-token'] = newToken;
             return this.api(originalRequest);
           } catch (refreshError) {
-            // If refresh fails, clear token and let the app handle the redirect
-            this.clearToken();
-            // Don't force redirect here - let the auth state handle it
+            if (refreshError instanceof SessionReplacedError) return Promise.reject(error);
+            const refreshStatus = (refreshError as { response?: { status?: number } })?.response?.status;
+            const isTransient = refreshStatus === undefined || refreshStatus >= 500 || refreshStatus === 429;
+            // Only clear the stored token when the server actually rejected it while expired/invalid,
+            // never on transient network errors or 5xx while the token is still valid.
+            if (this.ownsSession(sentToken) && (!isTransient || TokenManager.isTokenExpired())) {
+              this.clearToken();
+            }
             return Promise.reject(refreshError);
           }
         }
@@ -108,33 +157,64 @@ class ClientPortalAPI {
     return this.clientToken;
   }
 
+  /**
+   * Whether a request sent with this token still speaks for the signed-in session. A late refusal of an
+   * earlier session must not sign out the one that replaced it, here or in another tab.
+   */
+  private ownsSession(sentToken: string | null | undefined): boolean {
+    const sent = sentToken ?? null;
+    const stored = localStorage.getItem('clientToken');
+    return this.getToken() === sent && (stored === null || stored === sent);
+  }
+
+  /** The token that replaced this one in a silent refresh, if that session is still the signed-in one. */
+  private getRotatedToken(sentToken: string | null | undefined): string | null {
+    const rotation = this.lastRotation;
+    return rotation && rotation.from === sentToken && this.ownsSession(rotation.to) ? rotation.to : null;
+  }
+
   clearToken() {
     this.clientToken = null;
-    localStorage.removeItem('clientToken');
+    TokenManager.clearToken();
   }
 
   isAuthenticated(): boolean {
     return !!this.getToken();
   }
 
-  // Silent token refresh
-  private async refreshTokenSilently(): Promise<string> {
-    // Prevent multiple simultaneous refresh requests
-    if (this.refreshTokenPromise) {
-      return this.refreshTokenPromise;
+  /**
+   * Silent token refresh. Requests of the same session share one refresh. The result is stored only while
+   * the session that started it is still signed in, so it can't overwrite a newer sign-in.
+   */
+  private refreshTokenSilently(startedToken: string): Promise<string> {
+    if (this.pendingRefresh?.startedToken === startedToken) {
+      return this.pendingRefresh.promise;
     }
 
-    this.refreshTokenPromise = this.api.post('/auth/refresh', {
-      token: this.clientToken,
-    }).then(response => {
-      this.refreshTokenPromise = null;
-      return response.data.body.token;
-    }).catch(error => {
-      this.refreshTokenPromise = null;
-      throw error;
-    });
+    TokenManager.recordRefreshAttempt();
+    const promise = this.api
+      .post('/auth/refresh', { token: startedToken })
+      .then(response => {
+        const body = response.data.body as ClientToken;
+        // Storage is checked on its own: signing out in another tab empties it without telling this one.
+        const storedToken = localStorage.getItem('clientToken');
+        if (!this.ownsSession(startedToken) || storedToken !== startedToken) {
+          if (storedToken === null && this.clientToken === startedToken) this.clientToken = null;
+          throw new SessionReplacedError();
+        }
+        this.setToken(body.token);
+        if (body.expiresAt) {
+          TokenManager.setToken(body.token, body.expiresAt);
+        }
+        this.lastRotation = { from: startedToken, to: body.token };
+        return body.token;
+      })
+      .finally(() => {
+        if (this.pendingRefresh?.promise === promise) this.pendingRefresh = null;
+      });
 
-    return this.refreshTokenPromise;
+    this.pendingRefresh = { startedToken, promise };
+    return promise;
   }
 
   // Generic request method
@@ -161,14 +241,32 @@ class ClientPortalAPI {
     return response.data;
   }
 
+  /** Inspects a shared link token without consuming it. Never pass or log the token outside this body. */
+  async inspectLink(token: string): Promise<ApiResponse<LinkInspectResponse>> {
+    const response = await this.api.post('/auth/link/inspect', { token });
+    return response.data;
+  }
+
+  /** Consumes a shared link token to start a 30-day link session. Only call on explicit user action. */
+  async consumeLink(token: string): Promise<ApiResponse<LinkConsumeResponse>> {
+    const response = await this.api.post('/auth/link/consume', { token });
+    return response.data;
+  }
+
   async logout(): Promise<void> {
+    const startedToken = this.getToken();
     try {
       await this.api.post('/auth/logout');
     } catch (error) {
       // Ignore errors during logout
       console.warn('Logout request failed:', error);
     } finally {
-      this.clearToken();
+      const storedToken = localStorage.getItem('clientToken');
+      if (this.clientToken === startedToken && storedToken === startedToken) {
+        this.clearToken();
+      } else if (this.clientToken === startedToken && storedToken === null) {
+        this.clientToken = null;
+      }
     }
   }
 
@@ -186,6 +284,7 @@ class ClientPortalAPI {
 
   // Special method for initialization that bypasses interceptors
   async validateTokenForInit(): Promise<ApiResponse<ClientUser>> {
+    const sentToken = this.getToken();
     try {
       const response = await this.api.get('/profile', {
         // Add a flag to bypass the retry logic in interceptor
@@ -193,13 +292,18 @@ class ClientPortalAPI {
       } as any);
       return response.data;
     } catch (error: any) {
-      // A person whose access was ended while they were away should be told why, not dropped on the
-      // sign-in page where a code that never arrives looks like a fault.
-      if (isAccessRevokedBody(error.response?.data)) {
-        signalAccessRemoved(getAccessRemovedReason(error.response?.data));
+      const status = error.response?.status;
+      const data = error.response?.data;
+      const isCurrentSession = this.ownsSession(sentToken);
+      if (isCurrentSession && isSessionEndedResponse(status, data)) {
+        signalSessionEnded();
+      } else if (isCurrentSession && isAccessRevokedBody(data)) {
+        // A person whose access was ended while they were away should be told why, not dropped on the
+        // sign-in page where a code that never arrives looks like a fault.
+        signalAccessRemoved(getAccessRemovedReason(data));
       }
       // If it's a 401 or 403, return a structured error instead of throwing
-      if (error.response?.status === 401 || error.response?.status === 403) {
+      if (status === 401 || status === 403) {
         return {
           done: false,
           message: 'Token invalid or access forbidden',

@@ -4,7 +4,11 @@ import type { MenuProps } from 'antd';
 import { Fragment, lazy, Suspense, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { IProjectDocument, IProjectDocumentSummary } from '@/types/project/project-documents.types';
+import {
+  IDocumentShare,
+  IProjectDocument,
+  IProjectDocumentSummary,
+} from '@/types/project/project-documents.types';
 
 import { DocsMoveModal } from './DocsMoveModal';
 import { DocsShareModal } from './DocsShareModal';
@@ -21,6 +25,8 @@ interface UseDocsPageActionsOptions {
   beforeMove: () => Promise<boolean>;
   onMoved: (document: IProjectDocument, movedIds: string[]) => void;
   onSharedChange: (documentId: string, shared: boolean) => void;
+  onShareUpdated?: (documentId: string, projectId: string | null, share: IDocumentShare) => void;
+  onShareLinkCopied?: (documentId: string, projectId: string | null) => void;
   onRestored: (document: IProjectDocument) => void;
   /** Changes whenever the route reloads the editor. */
   reloadToken: number;
@@ -45,6 +51,8 @@ export const useDocsPageActions = ({
   beforeMove,
   onMoved,
   onSharedChange,
+  onShareUpdated,
+  onShareLinkCopied,
   onRestored,
   reloadToken,
 }: UseDocsPageActionsOptions) => {
@@ -212,6 +220,8 @@ export const useDocsPageActions = ({
             open={openDialog === 'share'}
             onClose={close}
             onSharedChange={shared => onSharedChange(document.id, shared)}
+            onShareUpdated={share => onShareUpdated?.(document.id, document.project_id, share)}
+            onShareLinkCopied={() => onShareLinkCopied?.(document.id, document.project_id)}
           />
         </>
       ) : null}

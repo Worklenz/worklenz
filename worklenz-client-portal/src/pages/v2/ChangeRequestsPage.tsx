@@ -4,11 +4,13 @@ import {
   Card,
   Col,
   EyeOutlined,
+  Flex,
   FolderOutlined,
   Row,
   Table,
   Typography,
   PlusOutlined,
+  theme,
 } from '@/shared/antd-imports';
 import type { TableColumnsType } from 'antd';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -16,10 +18,12 @@ import { useTranslation } from 'react-i18next';
 import { useGetChangeRequestsQuery, useGetProjectsV2Query } from '@/store/api-v2';
 import { useClientAccess } from '@/hooks/useClientAccess';
 import { useFormatters } from '@/hooks/useFormatters';
+import { useResponsive } from '@/hooks/useResponsive';
 import {
   EmptyState,
   ListToolbar,
   LockedNote,
+  MobileSortSelect,
   PageHeader,
   ProjectName,
   QueryState,
@@ -30,10 +34,11 @@ import {
   clickableRow,
   tableBodyHeight,
   withHeaderMinWidth,
+  sortPair,
   useColumnVisibility,
   useLocalPaging,
 } from '@/components/v2';
-import type { ColumnField, FilterGroup, RowAction } from '@/components/v2';
+import type { ColumnField, FilterGroup, MobileSortOption, RowAction } from '@/components/v2';
 import type { ClientChangeRequestV2 } from '@/types/v2';
 import { NewChangeRequestModal } from '@/components/v2/NewChangeRequestModal';
 import { decodeHtmlEntities } from '@/utils/html-entities';
@@ -56,8 +61,10 @@ export const ChangeRequestsPage: React.FC = () => {
 
 const ChangeRequestList: React.FC<{ openId?: string }> = ({ openId }) => {
   const { t } = useTranslation();
+  const { token } = theme.useToken();
   const navigate = useNavigate();
   const { can } = useClientAccess();
+  const { isMobile } = useResponsive();
   const { date } = useFormatters();
   const query = useGetChangeRequestsQuery();
   const { data: projects } = useGetProjectsV2Query();
@@ -255,6 +262,20 @@ const ChangeRequestList: React.FC<{ openId?: string }> = ({ openId }) => {
     filterGroup('project', t('changeRequests.project', { defaultValue: 'Project' }), projectOptions, projectFilter, setProjectFilter),
   ];
 
+  const mobileSortOptions: MobileSortOption[] = [
+    ...sortPair(t, 'cr_no', t('changeRequests.crNo', { defaultValue: 'ID' })),
+    ...sortPair(t, 'request', t('changeRequests.request', { defaultValue: 'Request' })),
+    ...sortPair(t, 'requester', t('changeRequests.requester', { defaultValue: 'Requested by' })),
+    ...sortPair(t, 'project', t('changeRequests.project', { defaultValue: 'Project' })),
+    ...sortPair(t, 'priority', t('changeRequests.priority', { defaultValue: 'Priority' }), 'num'),
+    ...sortPair(t, 'submitted', t('changeRequests.requestDate', { defaultValue: 'Request date' }), 'date'),
+    ...sortPair(t, 'estimate_hours', t('changeRequests.estimateHours', { defaultValue: 'Est. hours' }), 'num'),
+    ...sortPair(t, 'estimate_cost', t('changeRequests.estimateCost', { defaultValue: 'Est. cost' }), 'num'),
+    ...sortPair(t, 'updated_on', t('changeRequests.updatedOn', { defaultValue: 'Last updated' }), 'date'),
+    ...sortPair(t, 'closed_on', t('changeRequests.closedOn', { defaultValue: 'Closed on' }), 'date'),
+    ...sortPair(t, 'status', t('changeRequests.status', { defaultValue: 'Status' })),
+  ];
+
   const clearFilters = () => {
     setStatusFilter([]);
     setPriorityFilter([]);
@@ -324,6 +345,66 @@ const ChangeRequestList: React.FC<{ openId?: string }> = ({ openId }) => {
               hiddenFields={columnVisibility.hidden}
               onToggleField={columnVisibility.toggle}
             />
+            {isMobile ? (
+              <Flex vertical gap={10}>
+                <MobileSortSelect sorting={sorting} options={mobileSortOptions} onResetPage={paging.resetPage} />
+                {paging.pageRows.length === 0 ? (
+                  <EmptyState title={t('changeRequests.noMatches', { defaultValue: 'No change requests match your search or filters.' })} />
+                ) : (
+                  paging.pageRows.map(request => {
+                    const metaParts = [
+                      columnVisibility.isVisible('cr_no') ? request.cr_no : '',
+                      columnVisibility.isVisible('project') ? decodeHtmlEntities(request.project_name) : '',
+                    ].filter(Boolean);
+                    const showStatus = columnVisibility.isVisible('status');
+                    const showPriority = columnVisibility.isVisible('priority');
+
+                    return (
+                      <Card
+                        key={request.id}
+                        size="small"
+                        styles={{ body: { padding: 0 } }}
+                        style={{ borderRadius: token.borderRadiusLG, overflow: 'hidden' }}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/change-requests/${request.id}`)}
+                          className="portal-brand-hover"
+                          style={{
+                            width: '100%',
+                            padding: '12px 14px',
+                            border: 'none',
+                            background: 'transparent',
+                            color: token.colorText,
+                            textAlign: 'start',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: 6,
+                          }}
+                        >
+                          <Typography.Text strong style={{ fontSize: 14, overflowWrap: 'anywhere' }}>
+                            {decodeHtmlEntities(request.title)}
+                          </Typography.Text>
+                          {metaParts.length > 0 && (
+                            <Typography.Text type="secondary" style={{ fontSize: 12, overflowWrap: 'anywhere' }}>
+                              {metaParts.join(' · ')}
+                            </Typography.Text>
+                          )}
+                          {(showStatus || showPriority) && (
+                            <Flex align="center" gap={6} wrap="wrap">
+                              {showStatus && <StatusTag kind="changeRequest" status={request.status} />}
+                              {showPriority && <StatusTag kind="priority" status={request.priority} />}
+                            </Flex>
+                          )}
+                        </button>
+                      </Card>
+                    );
+                  })
+                )}
+                <TablePagination page={paging.page} pageSize={paging.size} total={paging.total} onPageChange={paging.onPageChange} />
+              </Flex>
+            ) : (
             <Card styles={{ body: { padding: 0 } }}>
               <Table<ClientChangeRequestV2>
                 rowKey="id"
@@ -346,6 +427,7 @@ const ChangeRequestList: React.FC<{ openId?: string }> = ({ openId }) => {
               />
               <TablePagination page={paging.page} pageSize={paging.size} total={paging.total} onPageChange={paging.onPageChange} />
             </Card>
+            )}
           </>
         )}
       </QueryState>
