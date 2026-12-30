@@ -1,4 +1,5 @@
 {
+  "nameLockedHint": "只有本人可以更改自己的姓名",
   "title": "团队",
   "subtitle": "团队",
   "tooltip": "刷新团队",

@@ -2,32 +2,44 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" href="./favicon.ico" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#2b2b2b" />
-    
+    <link rel="icon" href="/favicon.ico" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#1890ff" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+
+    <!-- Content-free link preview tags -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Client portal" />
+    <meta property="og:description" content="Sign in to see what your project team shared with you." />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Client portal" />
+    <meta name="twitter:description" content="Sign in to see what your project team shared with you." />
+
     <!-- PWA Meta Tags -->
-    <meta name="application-name" content="Worklenz Client Portal" />
+    <meta name="application-name" content="Client Portal" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="apple-mobile-web-app-title" content="Worklenz Client Portal" />
-    <meta name="description" content="Client portal for Worklenz project management application" />
+    <meta name="apple-mobile-web-app-title" content="Portal" />
+    <meta name="description" content="Sign in to see what your project team shared with you." />
     <meta name="format-detection" content="telephone=no" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="msapplication-TileColor" content="#2b2b2b" />
+    <meta name="msapplication-TileColor" content="#1890ff" />
     <meta name="msapplication-tap-highlight" content="no" />
-    
+
     <!-- Apple Touch Icons -->
-    <link rel="apple-touch-icon" href="/favicon.ico" />
-    <link rel="apple-touch-icon" sizes="152x152" href="/favicon.ico" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/favicon.ico" />
-    <link rel="apple-touch-icon" sizes="167x167" href="/favicon.ico" />
-    
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="apple-touch-icon" sizes="167x167" href="/apple-touch-icon-167x167.png" />
+    <link rel="apple-touch-icon" sizes="152x152" href="/apple-touch-icon-152x152.png" />
+
+    <!-- Capture install prompt early before the app bundle finishes loading -->
+    <script src="/install-prompt-init.js"></script>
+
     <!-- PWA Manifest -->
     <link rel="manifest" href="/manifest.json" />
-    
+
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <title>Worklenz Client Portal</title>
+    <title>Client portal</title>
   </head>
   <body>
     <div id="root"></div>

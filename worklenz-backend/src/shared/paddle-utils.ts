@@ -185,6 +185,9 @@ export async function checkTeamSubscriptionStatus(team_id: string, connection: P
     const result = await connection.query(q, [team_id]);
     const [data] = result.rows;
 
+    // Keep the organization's own license key: a plan trial overrides subscription_type below.
+    if (data) data.license_type_key = data.subscription_type;
+
     // Resolve effective subscription_type to account for active plan trials,
     // mirroring the logic in deserialize_user so server-side checks are consistent.
     if (data && data.active_plan_trial) {
@@ -258,6 +261,8 @@ export async function getCurrentProjectsCount(owner_id: string) {
 }
 
 export async function getUsedStorage(owner_id: string) {
+  // Used to enforce limits, so pending uploads count: they reserve their size
+  // until confirmed or removed by the cleanup job.
   const storage_q = `SELECT (COALESCE(SUM(size), 0)) AS used_storage
     FROM task_attachments
     WHERE team_id IN (SELECT id FROM teams WHERE user_id = $1);`;

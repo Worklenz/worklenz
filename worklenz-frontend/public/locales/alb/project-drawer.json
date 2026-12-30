@@ -308,5 +308,12 @@
   "loadSettingsFailedDescription": "Projekti u krijua, por cilësimet e tij aktuale nuk mund të ngarkoheshin. Ruajtja çaktivizohet derisa kjo të ketë sukses, për të shmangur mbishkrimin e projektit me fusha bosh.",
   "retry": "Provo përsëri",
   "upgrade-plan": "Plani i përmirësimit",
-  "taskExportPollFailedMessage": "Nuk mund të kontrollohej statusi i eksportit. Hapni Cilësimet e projektit → Eksporti i detyrave ose provoni përsëri."
+  "taskExportPollFailedMessage": "Nuk mund të kontrollohej statusi i eksportit. Hapni Cilësimet e projektit → Eksporti i detyrave ose provoni përsëri.",
+  "clientChange": {
+    "title": "Të ndryshohet klienti i këtij projekti?",
+    "reset": "Portali i klientit do të çaktivizohet për këtë projekt dhe detyrat, skedarët dhe pikat kyçe të ndara do të bëhen vetëm të brendshme. Klienti aktual e humb qasjen menjëherë.",
+    "resetPortalOff": "Portali i klientit është i çaktivizuar për këtë projekt, por cilësimet e ndarjes janë ende të ruajtura. Detyrat, skedarët dhe pikat kyçe të ndara do të bëhen vetëm të brendshme dhe përdoruesit e klientit aktual do të hiqen nga projekti.",
+    "next": "Për ta ndarë projektin me një klient të ri, aktivizoni përsëri portalin dhe zgjidhni çfarë mund të shohë. Kthimi te klienti i mëparshëm nuk rikthen atë që ishte ndarë.",
+    "confirm": "Ndrysho klientin"
+  }
 }

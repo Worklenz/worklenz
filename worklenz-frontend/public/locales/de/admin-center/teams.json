@@ -1,4 +1,5 @@
 {
+  "nameLockedHint": "Nur diese Person kann ihren Namen ändern",
   "title": "Mannschaften",
   "subtitle": "Teams",
   "tooltip": "Teams aktualisieren",

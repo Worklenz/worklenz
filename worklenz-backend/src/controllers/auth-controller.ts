@@ -560,7 +560,8 @@ export default class AuthController extends WorklenzControllerBase {
         return res.status(400).send(new ServerResponse(false, null, "Token expired"));
       }
 
-      if (!profile.email_verified) {
+      // tokeninfo answers with the string "true" or "false".
+      if (String(profile.email_verified) !== "true") {
         return res.status(400).send(new ServerResponse(false, null, "Email not verified"));
       }
 

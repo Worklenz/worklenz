@@ -17,11 +17,9 @@ import ClientPortalChatController from "../controllers/client-portal/client-port
 import ClientPortalDashboardController from "../controllers/client-portal/client-portal-dashboard-controller";
 import ClientPortalAuthController from "../controllers/client-portal/client-portal-auth-controller";
 import {uploadBase64, deleteObject, getClientPortalStorageKey} from "../shared/storage";
+import {PORTAL_LINK_SECONDS, signPortalFile} from "../shared/private-portal-files";
 import {sendClientPortalRequestCommentNotification} from "../shared/email-notifications";
 import {getClientPortalBaseUrl} from "../cron_jobs/helpers";
-import { emitToClientPortalRooms } from "../socket.io/client-portal-room";
-import { IO } from "../shared/io";
-import moment from "moment-timezone";
 
 export default class ClientsController extends WorklenzControllerBase {
 
@@ -1068,14 +1066,20 @@ export default class ClientsController extends WorklenzControllerBase {
     }
 
     const result = await db.query(
-      `SELECT id, file_name, file_url, file_size, file_type, uploaded_by_type, uploaded_by_name, created_at
+      `SELECT id, file_name, storage_key, file_size, file_type, uploaded_by_type, uploaded_by_name, created_at
        FROM client_portal_ticket_attachments
        WHERE ticket_id = $1
        ORDER BY created_at ASC`,
       [ticketId]
     );
 
-    return res.status(200).send(new ServerResponse(true, result.rows));
+    const attachments = await Promise.all(result.rows.map(row => ClientsController.withTicketFileLink(row)));
+    return res.status(200).send(new ServerResponse(true, attachments));
+  }
+
+  /** Swaps the storage key for a link that expires. */
+  private static async withTicketFileLink({storage_key, ...row}: {storage_key: string; file_name: string}) {
+    return {...row, file_url: await signPortalFile(storage_key, row.file_name, PORTAL_LINK_SECONDS.staff)};
   }
 
   @HandleExceptions()
@@ -1093,7 +1097,7 @@ export default class ClientsController extends WorklenzControllerBase {
       return res.status(400).send(new ServerResponse(false, null, "File data and filename are required"));
     }
 
-    // Same size cap and MIME whitelist as uploadPortalChatFile.
+    // Same size cap and MIME whitelist as the old chat upload had.
     const fileSizeBytes = Math.floor((fileData.length * 3) / 4);
     const maxSizeBytes = 10 * 1024 * 1024; // 10MB limit
     if (fileSizeBytes > maxSizeBytes) {
@@ -1133,11 +1137,12 @@ export default class ClientsController extends WorklenzControllerBase {
       `INSERT INTO client_portal_ticket_attachments
         (ticket_id, organization_team_id, file_name, file_url, storage_key, file_size, file_type, uploaded_by_type, uploaded_by_id, uploaded_by_name)
        VALUES ($1, $2, $3, $4, $5, $6, $7, 'team_member', $8, $9)
-       RETURNING id, file_name, file_url, file_size, file_type, uploaded_by_type, uploaded_by_name, created_at`,
+       RETURNING id, file_name, storage_key, file_size, file_type, uploaded_by_type, uploaded_by_name, created_at`,
       [ticketId, teamId, fileName, fileUrl, storageKey, fileSizeBytes, fileType || null, userId, userName]
     );
 
-    return res.status(200).send(new ServerResponse(true, result.rows[0], "File uploaded successfully"));
+    const attachment = await ClientsController.withTicketFileLink(result.rows[0]);
+    return res.status(200).send(new ServerResponse(true, attachment, "File uploaded successfully"));
   }
 
   @HandleExceptions()
@@ -2198,152 +2203,6 @@ export default class ClientsController extends WorklenzControllerBase {
   }
 
   @HandleExceptions()
-  public static async createPortalChat(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
-    try {
-      // For organization-side, we need to extract clientId from request body or query
-      // and organizationId from user's team
-      const clientId = req.body?.clientId || req.query?.clientId;
-      const organizationId = req.user?.team_id;
-      const userId = req.user?.id;
-      const { subject, message } = req.body;
-      
-      if (!clientId) {
-        return res.status(400).json(new ServerResponse(false, null, "Client ID is required"));
-      }
-      
-      if (!organizationId) {
-        return res.status(400).json(new ServerResponse(false, null, "Organization ID is required"));
-      }
-      
-      if (!userId) {
-        return res.status(400).json(new ServerResponse(false, null, "User ID is required"));
-      }
-      
-      // Validate required fields
-      if (!message || message.trim().length === 0) {
-        return res.status(400).json(new ServerResponse(false, null, "Message content is required"));
-      }
-      
-      if (!subject || subject.trim().length === 0) {
-        return res.status(400).json(new ServerResponse(false, null, "Subject is required"));
-      }
-      
-      // Verify client exists and belongs to organization
-      const clientQuery = await db.query(
-        "SELECT id, name, email FROM clients WHERE id = $1 AND team_id = $2",
-        [clientId, organizationId]
-      );
-      
-      if (clientQuery.rows.length === 0) {
-        return res.status(404).json(new ServerResponse(false, null, "Client not found"));
-      }
-      
-      const client = clientQuery.rows[0];
-      
-      // Get user name for sender
-      const userQuery = await db.query(
-        "SELECT name FROM users WHERE id = $1",
-        [userId]
-      );
-      const userName = userQuery.rows[0]?.name || "Team Member";
-      
-      // Create the first message with subject in the format "Subject: {subject}\n\n{message}"
-      const fullMessage = `Subject: ${subject.trim()}\n\n${message.trim()}`;
-      
-      // Insert message with team_member as sender_type (organization-side)
-      // Extract date in database timezone for chatId generation
-      const insertQuery = `
-        INSERT INTO client_portal_chat_messages (
-          client_id, organization_team_id, sender_type, sender_id,
-          message, message_type, created_at
-        ) VALUES ($1, $2, $3, $4, $5, $6, NOW())
-        RETURNING id, sender_type, sender_id, message, message_type, created_at,
-          DATE(created_at AT TIME ZONE 'UTC') as chat_date
-      `;
-      
-      const result = await db.query(insertQuery, [
-        clientId,
-        organizationId,
-        "team_member", // Organization-side: sender is team_member
-        userId, // Use team member's user ID
-        fullMessage,
-        "text",
-      ]);
-      
-      const newMessage = result.rows[0];
-      
-      // Get user's timezone for timezone-aware date extraction
-      let userTimezone = "UTC";
-      try {
-        const timezoneQuery = await db.query(
-          `SELECT tz.name as timezone 
-           FROM users u 
-           JOIN timezones tz ON u.timezone_id = tz.id 
-           WHERE u.id = $1`,
-          [userId]
-        );
-        userTimezone = timezoneQuery.rows[0]?.timezone || "UTC";
-      } catch (err) {
-        console.error("Error fetching user timezone:", err);
-      }
-      
-      // Generate proper chatId format: clientId-date using timezone-aware date extraction
-      // Convert timestamp to user's timezone and extract date to avoid UTC date shift issues
-      const chatDate = moment.tz(newMessage.created_at, userTimezone).format('YYYY-MM-DD');
-      const chatId = `${clientId}-${chatDate}`;
-      
-      // Emit socket events for real-time updates
-      try {
-        const io = IO.getInstance();
-        if (io) {
-          // Emit to organization team members
-          emitToClientPortalRooms(io, organizationId, clientId, `client_portal:new_message`, {
-            id: newMessage.id,
-            clientId,
-            organizationId,
-            senderName: userName,
-            senderType: "team_member",
-            message: newMessage.message,
-            messageType: newMessage.message_type,
-            createdAt: newMessage.created_at,
-          }, [`chat_${chatId}`]);
-          
-          // Emit chat message event
-          emitToClientPortalRooms(io, organizationId, clientId, "chat:message_received", {
-            id: newMessage.id,
-            chatId: chatId,
-            clientId,
-            organizationId,
-            senderId: userId,
-            senderName: userName,
-            senderType: "team_member",
-            message: newMessage.message,
-            messageType: newMessage.message_type,
-            createdAt: newMessage.created_at,
-          }, [`chat_${chatId}`]);
-        }
-      } catch (socketError) {
-        console.error("Error emitting socket events:", socketError);
-        // Continue execution even if socket fails
-      }
-      
-      return res.json(
-        new ServerResponse(
-          true,
-          {
-            chatId: chatId,
-            message: "Chat created successfully",
-          },
-          "Conversation started successfully!"
-        )
-      );
-    } catch (error) {
-      console.error("Error creating portal chat:", error);
-      return res.status(500).json(new ServerResponse(false, null, "Failed to create chat"));
-    }
-  }
-
-  @HandleExceptions()
   public static async getPortalChatById(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
     // Parse chatId to extract clientId and date
     // chatId format: clientId-date (e.g., "uuid-2025-01-30")
@@ -2392,145 +2251,6 @@ export default class ClientsController extends WorklenzControllerBase {
       organizationId
     } as any;
     return ClientPortalChatController.getChatDetails(modifiedReq, res as any);
-  }
-
-  @HandleExceptions()
-  public static async sendPortalMessage(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
-    // Parse chatId to extract clientId
-    // chatId format: clientId-date (e.g., "uuid-2025-01-30")
-    const chatId = req.params.chatId;
-    const clientId = req.body?.clientId || req.query?.clientId as string | undefined;
-    const { content, message, attachments } = req.body?.messageData || req.body || {};
-    const messageText = content || message;
-    
-    if (!chatId) {
-      return res.status(400).json(new ServerResponse(false, null, "Chat ID is required"));
-    }
-    
-    if (!messageText || messageText.trim().length === 0) {
-      return res.status(400).json(new ServerResponse(false, null, "Message content is required"));
-    }
-    
-    // Try to extract clientId from chatId if not provided
-    let extractedClientId = clientId;
-    
-    if (!extractedClientId && chatId.includes('-')) {
-      // Parse format: clientId-date
-      const parts = chatId.split('-');
-      if (parts.length >= 4) {
-        // UUID format: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
-        // Date format: YYYY-MM-DD
-        // So we need to find where the date starts (last 3 parts should be date)
-        const dateParts = parts.slice(-3);
-        const dateStrTest = dateParts.join('-');
-        // Validate date format (YYYY-MM-DD)
-        if (/^\d{4}-\d{2}-\d{2}$/.test(dateStrTest)) {
-          extractedClientId = parts.slice(0, -3).join('-');
-        }
-      }
-    }
-    
-    if (!extractedClientId) {
-      return res.status(400).json(new ServerResponse(false, null, "Client ID is required"));
-    }
-    
-    const organizationId = req.user?.team_id;
-    if (!organizationId) {
-      return res.status(400).json(new ServerResponse(false, null, "Organization ID is required"));
-    }
-    
-    const userId = req.user?.id;
-    if (!userId) {
-      return res.status(400).json(new ServerResponse(false, null, "User ID is required"));
-    }
-    
-    // Get user name for sender
-    const userQuery = await db.query(
-      "SELECT name FROM users WHERE id = $1",
-      [userId]
-    );
-    const userName = userQuery.rows[0]?.name || 'Team Member';
-    
-    try {
-      // Insert message as team_member
-      const insertQuery = `
-        INSERT INTO client_portal_chat_messages (
-          client_id, organization_team_id, sender_type, sender_id, 
-          message, message_type, file_url, created_at
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7, NOW())
-        RETURNING id, sender_type, sender_id, message, message_type, file_url, created_at
-      `;
-
-      const result = await db.query(insertQuery, [
-        extractedClientId,
-        organizationId,
-        "team_member",
-        userId,
-        messageText.trim(),
-        "text",
-        null, // file_url can be added later for attachments
-      ]);
-
-      const newMessage = result.rows[0];
-
-      // Emit socket events for real-time updates
-      try {
-        const io = IO.getInstance();
-        if (io) {
-          // Emit to organization team members and client
-          emitToClientPortalRooms(io, organizationId, extractedClientId, `client_portal:new_message`, {
-            id: newMessage.id,
-            clientId: extractedClientId,
-            organizationId,
-            senderName: userName,
-            senderType: "team_member",
-            message: newMessage.message,
-            messageType: newMessage.message_type,
-            fileUrl: newMessage.file_url,
-            createdAt: newMessage.created_at,
-          }, [`chat_${chatId}`]);
-
-          // Emit chat message event
-          emitToClientPortalRooms(io, organizationId, extractedClientId, "chat:message_received", {
-            id: newMessage.id,
-            chatId: chatId,
-            senderId: userId,
-            senderName: userName,
-            senderType: "team_member",
-            message: newMessage.message,
-            messageType: newMessage.message_type,
-            fileUrl: newMessage.file_url,
-            createdAt: newMessage.created_at,
-            isMe: false,
-          }, [`chat_${chatId}`]);
-        }
-      } catch (socketError) {
-        console.error("Error emitting socket events:", socketError);
-        // Don't fail the request if socket fails
-      }
-
-      return res.json(
-        new ServerResponse(
-          true,
-          {
-            id: newMessage.id,
-            senderType: newMessage.sender_type,
-            senderId: newMessage.sender_id,
-            message: newMessage.message,
-            messageType: newMessage.message_type,
-            fileUrl: newMessage.file_url,
-            createdAt: newMessage.created_at,
-            isFromClient: false,
-          },
-          "Message sent successfully"
-        )
-      );
-    } catch (error) {
-      console.error("Error sending message:", error);
-      return res
-        .status(500)
-        .json(new ServerResponse(false, null, "Failed to send message"));
-    }
   }
 
   @HandleExceptions()
@@ -2798,54 +2518,4 @@ export default class ClientsController extends WorklenzControllerBase {
 
     return res.status(200).send(new ServerResponse(true, newComment, "Comment added successfully"));
   }
-
-  @HandleExceptions()
-  public static async uploadPortalChatFile(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
-    try {
-      const organizationId = req.user?.team_id;
-      const { fileData, fileName, fileType, clientId } = req.body;
-
-      if (!fileData || !fileName) {
-        return res.status(400).json(new ServerResponse(false, null, "File data and filename are required"));
-      }
-
-      const fileSizeBytes = Math.floor((fileData.length * 3) / 4);
-      const maxSizeBytes = 10 * 1024 * 1024; // 10MB limit
-      if (fileSizeBytes > maxSizeBytes) {
-        return res.status(400).json(new ServerResponse(false, null, "File size exceeds 10MB limit"));
-      }
-
-      const allowedTypes = [
-        "image/jpeg", "image/png", "image/gif", "image/webp",
-        "application/pdf", "application/msword",
-        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        "application/vnd.ms-excel",
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        "text/plain", "text/csv"
-      ];
-      if (fileType && !allowedTypes.includes(fileType)) {
-        return res.status(400).json(new ServerResponse(false, null, "File type not allowed"));
-      }
-
-      const ext = fileName.includes('.') ? fileName.split('.').pop() : 'bin';
-      const uniqueFileName = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-      const storageKey = getClientPortalStorageKey(
-        "chat-files",
-        organizationId as string,
-        clientId || "admin",
-        uniqueFileName
-      );
-
-      const fileUrl = await uploadBase64(fileData, storageKey);
-      if (!fileUrl) {
-        return res.status(500).json(new ServerResponse(false, null, "Failed to upload file"));
-      }
-
-      return res.json(new ServerResponse(true, { url: fileUrl, fileName }, "File uploaded successfully"));
-    } catch (error) {
-      console.error("Error uploading chat file:", error);
-      return res.status(500).json(new ServerResponse(false, null, "Failed to upload file"));
-    }
-  }
-
 }

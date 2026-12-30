@@ -64,19 +64,25 @@ export const UtilizationTable: React.FC<UtilizationTableProps> = ({ members, loa
         title: t('utilColMember', { defaultValue: 'Team Member' }),
         dataIndex: 'member_name',
         key: 'member_name',
-        width: 100,
+        width: 180,
         ellipsis: true,
         sorter: (a, b) => a.member_name.localeCompare(b.member_name),
         render: (name: string, record) => (
-          <Flex align="center" gap={8}>
+          <Flex align="center" gap={8} style={{ width: '100%', minWidth: 0 }}>
             <Avatar
               src={record.avatar_url || undefined}
               size={28}
-              style={{ backgroundColor: record.color_code }}
+              style={{ backgroundColor: record.color_code, flexShrink: 0 }}
             >
               {name?.charAt(0)?.toUpperCase()}
             </Avatar>
-            <Text strong>{name}</Text>
+            <Text
+              strong
+              ellipsis={{ tooltip: name }}
+              style={{ flex: 1, minWidth: 0 }}
+            >
+              {name}
+            </Text>
           </Flex>
         ),
       },

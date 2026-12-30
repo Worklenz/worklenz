@@ -55,6 +55,7 @@ import { IProjectViewModel } from '@/types/project/projectViewModel.types';
 import { ITeamMemberViewModel } from '@/types/teamMembers/teamMembersGetResponse.types';
 
 import ManageStatusContent from '@/components/task-management/ManageStatusContent';
+import { useConfirmClientChange } from '../project-settings-modal/hooks/useConfirmClientChange';
 import CustomColumnsSettingsSection from '../project-settings-modal/sections/custom-columns-settings-section';
 import IntegrationsSettingsSection from '../project-settings-modal/sections/integrations-settings-section';
 import TaskExportSettingsSection from '../project-settings-modal/sections/task-export-settings-section';
@@ -151,8 +152,11 @@ export const SoftwareProjectSettingsModal = ({ onClose }: SoftwareProjectSetting
     onClose();
   }, [dispatch, form, onClose]);
 
+  const { confirmClientChange, contextHolder: confirmContextHolder } = useConfirmClientChange();
+
   const handleSubmit = async (values: SoftwareSettingsFormValues) => {
     if (!projectId || !project) return;
+    if (!(await confirmClientChange(project, values))) return;
 
     try {
       const csrfToken = await ensureCsrfToken();
@@ -187,7 +191,30 @@ export const SoftwareProjectSettingsModal = ({ onClose }: SoftwareProjectSetting
       }
 
       if (response.data.body) {
-        const mergedProject = { ...response.data.body, ...projectModel };
+        const selectedStatus = projectStatuses.find(status => status.id === projectModel.status_id);
+        const selectedCategory = projectCategories.find(
+          category => category.id === projectModel.category_id
+        );
+        const statusFallback =
+          project.status_id === projectModel.status_id ? project : response.data.body;
+        const categoryFallback =
+          projectModel.category_id && project.category_id === projectModel.category_id
+            ? project
+            : response.data.body;
+        const mergedProject = {
+          ...response.data.body,
+          ...projectModel,
+          status: selectedStatus?.name ?? statusFallback.status,
+          status_name: selectedStatus?.name ?? statusFallback.status_name,
+          status_color: selectedStatus?.color_code ?? statusFallback.status_color,
+          status_icon: selectedStatus?.icon ?? statusFallback.status_icon,
+          category_name: projectModel.category_id
+            ? selectedCategory?.name ?? categoryFallback.category_name
+            : undefined,
+          category_color: projectModel.category_id
+            ? selectedCategory?.color_code ?? categoryFallback.category_color
+            : undefined,
+        };
         dispatch(mergeProject(mergedProject));
         dispatch(mergeProjectData({ projectId, changes: mergedProject }));
       }
@@ -554,6 +581,7 @@ export const SoftwareProjectSettingsModal = ({ onClose }: SoftwareProjectSetting
               />
             )}
 
+            {confirmContextHolder}
             <Form
               form={form}
               layout="vertical"

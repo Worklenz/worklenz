@@ -6,6 +6,7 @@ import {
 } from "../../shared/client-portal-permissions";
 import { ContactInviteResult, withTransaction, inviteContact } from "../client-contacts-service";
 import { addContactToCompany, createCompanyWithFirstContact } from "../client-onboarding-service";
+import { parseAccountOwnerId, setAccountOwner } from "./account-owner.service";
 import { AuditActor, recordAuditEvent } from "./audit.service";
 import { badRequest, notFound } from "./errors";
 import { OrganizationView, getOrganization } from "./organizations.service";
@@ -15,7 +16,7 @@ import {
   getProjectRef,
   linkProjectToClient,
 } from "./project-core";
-import { ClientUserView, getClientUser } from "./users.service";
+import { ClientUserView, getClientUser, parseAccessExtras, viewerCannotApprove } from "./users.service";
 
 /**
  * The Add Client wizard (Clients, Users & Access FR-12..FR-15).
@@ -40,8 +41,13 @@ export interface AddClientInput {
   phone?: string;
   job_title?: string;
   role?: string;
+  /** Extras for a person added to an existing organization. Off unless ticked. */
+  can_approve?: unknown;
+  sees_billing?: unknown;
   project_ids?: string[];
   send_invitation?: boolean;
+  /** Optional team member who looks after the client. Omitted or null leaves it as it is. */
+  account_owner_id?: unknown;
 }
 
 export interface AddClientResult {
@@ -77,6 +83,11 @@ export async function addClient(input: {
     throw badRequest("First name is required", "MISSING_FIELDS");
   }
 
+  const accountOwnerId =
+    body.account_owner_id === undefined || body.account_owner_id === null || body.account_owner_id === ""
+      ? null
+      : parseAccountOwnerId(body.account_owner_id);
+
   const projectIds = Array.from(new Set(Array.isArray(body.project_ids) ? body.project_ids : []));
 
   const created = await withTransaction(async tx => {
@@ -106,6 +117,8 @@ export async function addClient(input: {
       if (!body.organization_id) throw badRequest("Choose an organization", "MISSING_FIELDS");
       role = body.role === undefined ? "member" : (body.role as ClientContactRole);
       if (!isClientContactRole(role)) throw badRequest("Role must be admin, member or viewer", "INVALID_ROLE");
+      const extras = parseAccessExtras(body);
+      if (role === "viewer" && extras.canApprove) throw viewerCannotApprove();
 
       const org = await tx.query(
         `SELECT COALESCE(NULLIF(TRIM(company_name), ''), name) AS name
@@ -123,6 +136,7 @@ export async function addClient(input: {
         phone: optionalText(body.phone),
         jobTitle: optionalText(body.job_title),
         role,
+        ...extras,
       });
       clientId = body.organization_id;
       contactId = contact.id;
@@ -145,6 +159,10 @@ export async function addClient(input: {
       targetId: contactId,
       targetLabel: `${userName} · ${organizationName} · ${roleLabel}`,
     });
+
+    if (accountOwnerId) {
+      await setAccountOwner(tx, { teamId, organizationId: clientId, teamMemberId: accountOwnerId, actor });
+    }
 
     let projectsLinked = 0;
     let portalsSwitchedOn = 0;

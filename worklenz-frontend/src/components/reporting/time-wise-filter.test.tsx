@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import dayjs from 'dayjs';
 
 const mocks = vi.hoisted(() => ({
@@ -42,35 +42,75 @@ vi.mock('@/shared/antd-imports', async () => {
 });
 
 import TimeWiseFilter from './time-wise-filter';
-import { getDatePresetRange } from '@/utils/date-presets';
+import { formatResolvedRange, getDatePresetRange } from '@/utils/date-presets';
 
 describe('report date filter', () => {
-  it.each([
-    ['TODAY', ['2026-11-10', '2026-11-10'], 'todayText'],
-    ['ALL_TIME', ['2025-11-10', '2026-11-10'], 'allTimeText'],
-    ['YESTERDAY', ['2026-11-09', '2026-11-09'], 'yesterdayText (Nov 9, 2026)'],
-    ['LAST_WEEK', ['2026-11-04', '2026-11-10'], 'lastSevenDaysText (Nov 4, 2026 – Nov 10, 2026)'],
-  ])('labels the %s preset', (duration, dateRange, label) => {
-    mocks.duration = duration;
-    mocks.dateRange = dateRange;
-
-    render(<TimeWiseFilter />);
-
-    expect(screen.getByRole('button', { name: label })).toBeTruthy();
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 10, 10, 12));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
-  it('shows a custom range only after the user applies it', () => {
-    mocks.duration = 'LAST_WEEK';
+  const preset = (key: 'today' | 'yesterday' | 'last_7_days') => {
+    const range = getDatePresetRange(key)!;
+    return [range.from, range.to];
+  };
+  const useRange = (duration: string, dateRange: string[]) => {
+    mocks.duration = duration;
+    mocks.dateRange = dateRange;
+  };
+  const label = () => screen.getAllByRole('button')[0].textContent;
+  const lastSevenDaysLabel = () => {
+    const [from, to] = preset('last_7_days');
+    return `lastSevenDaysText (${formatResolvedRange({ from, to })})`;
+  };
+
+  it('labels each preset', () => {
+    const cases: [string, () => string[], () => string][] = [
+      ['TODAY', () => preset('today'), () => 'todayText'],
+      ['ALL_TIME', () => ['2025-11-10', '2026-11-10'], () => 'allTimeText'],
+      ['YESTERDAY', () => preset('yesterday'), () => 'yesterdayText (Nov 9, 2026)'],
+      ['LAST_WEEK', () => preset('last_7_days'), lastSevenDaysLabel],
+    ];
+    for (const [duration, dateRange, expected] of cases) {
+      useRange(duration, dateRange());
+      const view = render(<TimeWiseFilter />);
+      expect(label()).toBe(expected());
+      view.unmount();
+    }
+  });
+
+  it('follows a preset or custom range chosen by another filter', () => {
+    useRange('LAST_WEEK', preset('last_7_days'));
+    const view = render(<TimeWiseFilter />);
+
+    useRange('YESTERDAY', preset('yesterday'));
+    view.rerender(<TimeWiseFilter />);
+    expect(label()).toBe('yesterdayText (Nov 9, 2026)');
+
+    useRange('YESTERDAY', ['2026-11-01', '2026-11-22']);
+    view.rerender(<TimeWiseFilter />);
+    expect(label()).toBe('Nov 1, 2026 – Nov 22, 2026');
+  });
+
+  it('dispatches a custom range only after the user applies it', () => {
+    useRange('LAST_WEEK', preset('last_7_days'));
     render(<TimeWiseFilter />);
     mocks.dispatch.mockClear();
 
     fireEvent.click(screen.getByRole('button', { name: 'Choose dates' }));
-    expect(screen.queryByText('Nov 1, 2026 – Nov 22, 2026')).toBeNull();
+    expect(label()).toBe(lastSevenDaysLabel());
     expect(mocks.dispatch).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole('button', { name: 'filterButton' }));
-    expect(screen.getByText('Nov 1, 2026 – Nov 22, 2026')).toBeTruthy();
-    expect(mocks.dispatch).toHaveBeenCalledWith(expect.objectContaining({ type: 'reporting/setDateRange' }));
+    expect(mocks.dispatch).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'reporting/setDateRange',
+        payload: ['2026-11-01', '2026-11-22'],
+      })
+    );
   });
 });
 

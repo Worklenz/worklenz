@@ -1,6 +1,12 @@
 import db from "../../../config/db";
 import { withTransaction } from "../../../services/client-contacts-service";
-import { PortalError, badRequest } from "../../../services/client-portal-v2/errors";
+import {
+  assertDiscussionMember,
+  canAccessProjectForDiscussions,
+  canOpenDiscussionFile,
+  resolveDiscussionScope,
+} from "../../../services/client-portal-v2/discussion-access";
+import { PortalError, badRequest, notFound } from "../../../services/client-portal-v2/errors";
 import {
   confirmFileVersion,
   confirmPortalFile,
@@ -110,6 +116,7 @@ export default class PortalProjectsController {
         authorUserId: userId,
         authorName: actor.name,
         body: asString(bodyOf(req).body) ?? "",
+        expectedClientId: bodyOf(req).expected_client_id as string | null | undefined,
       }),
       "Update published",
       201
@@ -249,29 +256,45 @@ export default class PortalProjectsController {
 
   static presignFile = portalHandler("Failed to start the upload", async (req, res) => {
     const { teamId, userId, actor } = staffContext(req);
+    const projectId = uuidParam(req, "projectId");
+    const scope = await resolveDiscussionScope(db, teamId, userId);
+    assertDiscussionMember(scope);
+    if (!scope.isAdmin && !(await canAccessProjectForDiscussions(db, scope, projectId))) {
+      throw notFound("Project");
+    }
+    const rawBody = bodyOf(req);
+    // Non-admin project members may only upload message attachments, always starting Internal Only.
+    const body = scope.isAdmin ? rawBody : { ...rawBody, visibility: "internal" };
     ok(
       res,
       await presignPortalFile({
         teamId,
-        projectId: uuidParam(req, "projectId"),
+        projectId,
         uploader: { side: "team", userId, name: actor.name },
-        body: bodyOf(req),
+        body,
       })
     );
   });
 
   static confirmFile = portalHandler("Failed to finish the upload", async (req, res) => {
     const { teamId, userId, actor } = staffContext(req);
+    const projectId = uuidParam(req, "projectId");
+    const scope = await resolveDiscussionScope(db, teamId, userId);
+    assertDiscussionMember(scope);
+    if (!scope.isAdmin && !(await canAccessProjectForDiscussions(db, scope, projectId))) {
+      throw notFound("Project");
+    }
     const fileId = asString(bodyOf(req).file_id);
     if (!fileId) throw badRequest("file_id is required", "MISSING_FIELDS");
     ok(
       res,
       await confirmPortalFile({
         teamId,
-        projectId: uuidParam(req, "projectId"),
+        projectId,
         fileId,
         uploader: { side: "team", userId, name: actor.name },
         actor,
+        enforceUploaderOnly: !scope.isAdmin,
       })
     );
   });
@@ -316,12 +339,20 @@ export default class PortalProjectsController {
     ok(res, await confirmFileVersion({ teamId, fileId: uuidParam(req, "fileId"), versionId, actor }));
   });
 
+  /**
+   * GET /portal/v2/files/:fileId/download - any file for an Owner or Admin. Other staff can open only the
+   * files attached to a discussion they can read, and only the current version.
+   */
   static download = portalHandler("Failed to create the download link", async (req, res) => {
-    const { teamId } = staffContext(req);
+    const { teamId, userId } = staffContext(req);
+    const fileId = uuidParam(req, "fileId");
     const version = asNumber(req.query.version);
     if (req.query.version !== undefined && (version === undefined || !Number.isInteger(version) || version < 1)) {
       throw new PortalError(400, "Invalid version", "INVALID_VERSION");
     }
-    ok(res, await getFileDownloadUrl({ teamId, fileId: uuidParam(req, "fileId"), version }));
+    const scope = await resolveDiscussionScope(db, teamId, userId);
+    assertDiscussionMember(scope);
+    if (!scope.isAdmin && !(await canOpenDiscussionFile(db, scope, fileId))) throw notFound("File");
+    ok(res, await getFileDownloadUrl({ teamId, fileId, version: scope.isAdmin ? version : undefined }));
   });
 }

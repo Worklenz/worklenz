@@ -30,6 +30,15 @@ export async function getProjectRef(q: Queryable, teamId: string, projectId: str
 }
 
 /**
+ * Holds the project's client in place until the transaction ends. Changing the client makes everything the
+ * project shares Internal Only, so anything that shares takes this first and reads the current sharing after it.
+ * Otherwise a request that started before the change could write the old sharing back.
+ */
+export async function holdProjectClient(tx: Queryable, projectId: string): Promise<void> {
+  await tx.query(`SELECT 1 FROM projects WHERE id = $1 FOR NO KEY UPDATE`, [projectId]);
+}
+
+/**
  * Makes sure a project has a portal settings row. A project with no row is simply "portal off", so
  * rows are created lazily. The client-facing dates start from the project's own dates.
  */
@@ -52,6 +61,7 @@ export async function enableProjectPortal(
   q: Queryable,
   input: { teamId: string; projectId: string; actor: AuditActor }
 ): Promise<{ changed: boolean; project: ProjectRef }> {
+  await holdProjectClient(q, input.projectId);
   const project = await getProjectRef(q, input.teamId, input.projectId);
   if (!project.clientId) {
     throw badRequest("Link this project to a client first", "PROJECT_HAS_NO_CLIENT");
@@ -82,6 +92,19 @@ export async function enableProjectPortal(
   }
   return { changed, project };
 }
+
+/**
+ * True when changing the project's client would reset something, even with the portal off: turning the portal off keeps
+ * what was shared and who has access. Keep in step with client_portal_reset_project_sharing() in the database.
+ */
+export const PROJECT_HAS_SAVED_SHARING_SQL = (projectId: string) => `(
+  EXISTS (SELECT 1 FROM project_client_settings WHERE project_id = ${projectId} AND (portal_enabled OR client_summary <> ''))
+  OR EXISTS (SELECT 1 FROM client_portal_task_settings cts JOIN tasks ct ON ct.id = cts.task_id
+              WHERE ct.project_id = ${projectId} AND cts.visibility <> 'internal')
+  OR EXISTS (SELECT 1 FROM client_portal_milestones WHERE project_id = ${projectId} AND visibility <> 'internal')
+  OR EXISTS (SELECT 1 FROM project_files WHERE project_id = ${projectId} AND portal_visibility <> 'internal')
+  OR EXISTS (SELECT 1 FROM client_contact_project_access WHERE project_id = ${projectId})
+)`;
 
 /** Counts the Active client users assigned to a project, i.e. who loses access if it is switched off. */
 export async function countActiveAssignedUsers(q: Queryable, projectId: string): Promise<number> {
@@ -163,10 +186,14 @@ export async function linkProjectToClient(
     );
   }
 
-  await q.query(`UPDATE projects SET client_id = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2`, [
-    input.clientId,
-    input.projectId,
-  ]);
+  // Two people can link the same project at once: only the first one wins.
+  const linked = await q.query(
+    `UPDATE projects SET client_id = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2 AND client_id IS NULL RETURNING id`,
+    [input.clientId, input.projectId]
+  );
+  if (linked.rows.length === 0) {
+    throw conflict("This project was just linked to a client. Reload and try again.", "PROJECT_HAS_CLIENT");
+  }
 
   await recordAuditEvent(q, {
     teamId: input.teamId,

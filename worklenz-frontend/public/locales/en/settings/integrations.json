@@ -8,6 +8,7 @@
     "manageRepositories": "Manage project repositories",
     "githubSoftwareOnly": "Available for software projects",
     "title": "Integration Center",
+    "betaTag": "BETA",
     "searchPlaceholder": "Search integrations",
     "searchLabel": "Search integrations",
     "categoryLabel": "Integration category",
@@ -70,8 +71,10 @@
   "manage": "Manage",
   "comingSoon": "Coming Soon",
   "availableSoon": "Available Soon",
+  "loading": "Loading",
   "aiAssistants": {
     "title": "AI Assistants (MCP)",
+    "betaTag": "BETA",
     "description": "Connect Claude, ChatGPT, and other MCP-compatible AI assistants and manage active workspace access.",
     "checkingStatus": "Checking status",
     "statusUnavailable": "Status unavailable",

@@ -79,10 +79,12 @@ export function staffContext(req: IWorkLenzRequest): StaffContext {
 // Any 8-4-4-4-12 hex id, not only v4: Postgres accepts them all, and seeded or imported rows can carry other versions.
 const UUID_SHAPE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+export const isUuid = (value: unknown): value is string => typeof value === "string" && UUID_SHAPE.test(value);
+
 /** A UUID route parameter, or a 400. */
 export function uuidParam(req: IWorkLenzRequest, name: string): string {
   const value = req.params[name];
-  if (typeof value !== "string" || !UUID_SHAPE.test(value)) throw badRequest(`Invalid ${name}`, "INVALID_ID");
+  if (!isUuid(value)) throw badRequest(`Invalid ${name}`, "INVALID_ID");
   return value;
 }
 

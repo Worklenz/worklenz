@@ -1,14 +1,16 @@
 import db from "../../config/db";
 import { withTransaction } from "../client-contacts-service";
 import { AuditActor, recordAuditEvent } from "./audit.service";
-import { clientRoleCan } from "../../shared/client-portal-permissions";
+import { clientCan, contactCanApproveSql } from "../../shared/client-portal-permissions";
 import { htmlToPlainText } from "../../shared/utils";
 import { badRequest, conflict, forbidden, notFound } from "./errors";
 import { cleanPortalRichText } from "./rich-text";
 import { notifyClientUsers, notifyStaff } from "./notify.service";
 import { getProjectRef } from "./project-core";
-import { CONTACT_CAN_OPEN_PROJECT_SQL, assertSubjectProject } from "./scope";
+import { CONTACT_CAN_OPEN_PROJECT_SQL, assertSubjectProject, projectOpenForPortalSql } from "./scope";
+import { holdOrganizationAccess } from "./organization-lock";
 import { nextApprovalRef } from "./sequences";
+import { ClientAuthMethod, assertEmailCodeSession } from "./sessions.service";
 import { ClientSubject } from "./subject";
 import { PortalSide, Queryable } from "./types";
 import { USER_VIEW_SQL } from "./users.service";
@@ -55,6 +57,8 @@ export interface ApprovalView {
   approvers: Array<{ id: string; name: string }>;
   instructions: string;
   due_date: string | null;
+  /** Only a session signed in with an email code can decide, not one from a shared link. */
+  requires_email_code: boolean;
   /** When the approval was created. */
   requested_at: string;
   status: ApprovalStatus;
@@ -92,6 +96,7 @@ const APPROVAL_SELECT = `
          a.linked_file_id, a.linked_file_version, a.linked_milestone_id, a.linked_task_id,
          a.freeform_description, a.approver_contact_id, a.approver_name, a.instructions,
          a.due_date::text AS due_date, a.created_at AS requested_at, a.status, a.revision, a.created_by_name,
+         a.requires_email_code,
          p.name AS project_name, p.color_code AS project_color,
          COALESCE(NULLIF(TRIM(c.company_name), ''), c.name) AS organization_name,
          (a.status = 'awaiting' AND a.due_date IS NOT NULL AND a.due_date < CURRENT_DATE) AS is_overdue,
@@ -108,7 +113,7 @@ const APPROVAL_SELECT = `
     JOIN clients c ON c.id = a.client_id
     LEFT JOIN project_files pf ON pf.id = a.linked_file_id
     LEFT JOIN client_portal_approval_revisions rev ON rev.approval_id = a.id AND rev.revision = a.revision
-    LEFT JOIN client_portal_threads th ON th.context_approval_id = a.id
+    LEFT JOIN client_portal_threads th ON th.context_approval_id = a.id AND th.client_id = a.client_id
    WHERE a.organization_team_id = $1
 `;
 
@@ -137,6 +142,7 @@ function toView(row: any): ApprovalView {
     approvers: Array.isArray(row.approvers) ? row.approvers : [],
     instructions: row.instructions,
     due_date: row.due_date ?? null,
+    requires_email_code: row.requires_email_code === true,
     requested_at: row.requested_at,
     status: row.status,
     revision: row.revision,
@@ -315,14 +321,15 @@ export interface ApprovalOptions {
     tasks: Array<{ id: string; key: string; client_title: string }>;
     internal_counts: { files: number; milestones: number; tasks: number };
   };
-  /** Every active user of the client. Naming one as approver also gives them access to the project. */
+  /** Every active user of the client who may approve. Naming one as approver also gives them access to the project. */
   approvers: Array<{ id: string; name: string; email: string; role: string }>;
 }
 
 /**
  * What an approval for a project can link to and who can approve it. Only Client Visible files,
  * milestones and tasks are offered (the hint counts how many are still Internal Only), and any
- * active user of the project's client can be an approver (they are given project access when named).
+ * active user of the project's client who may approve can be an approver (they are given project
+ * access when named).
  */
 export async function getApprovalOptions(q: Queryable, teamId: string, projectId: string): Promise<ApprovalOptions> {
   const project = await getProjectRef(q, teamId, projectId);
@@ -350,7 +357,7 @@ export async function getApprovalOptions(q: Queryable, teamId: string, projectId
       ? q.query(
           `SELECT u.id, u.name, u.email, u.role
              FROM (${USER_VIEW_SQL}) u
-            WHERE u.client_id = $2 AND u.status_key = 'active'
+            WHERE u.client_id = $2 AND u.status_key = 'active' AND u.can_approve
             ORDER BY (u.role = 'admin') DESC, u.name`,
           [teamId, project.clientId]
         )
@@ -480,8 +487,16 @@ export interface CreateApprovalInput {
   approver_ids: string[];
   instructions?: string;
   due_date?: string | null;
+  /** Off when left out. */
+  requires_email_code?: boolean;
   send?: boolean;
 }
+
+const EMAIL_CODE_REQUIRED_EVENT = "An email code is now required to decide";
+
+const assertBooleanSetting = (value: unknown): void => {
+  if (value !== undefined && typeof value !== "boolean") throw badRequest("requires_email_code must be true or false");
+};
 
 const isIsoDate = (value: unknown): value is string =>
   typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
@@ -505,8 +520,8 @@ const uniqueIds = (ids: unknown): string[] =>
   Array.from(new Set((Array.isArray(ids) ? ids : []).filter((id): id is string => typeof id === "string" && id !== "")));
 
 /**
- * Resolves the named approvers. Any Active user of the project's client can be named, whatever their
- * role: naming someone is what lets them decide this request. They are also given access to the
+ * Resolves the named approvers. Any Active user of the project's client who may approve can be named
+ * (a Client Admin, or a Member with "Can approve"), so no request is sent to someone unable to decide it. They are also given access to the
  * project (view level, never lowering an existing level) so the request is visible to them.
  */
 async function loadApprovers(
@@ -523,14 +538,14 @@ async function loadApprovers(
   const result = await q.query(
     `SELECT u.id, u.name
        FROM (${USER_VIEW_SQL}) u
-      WHERE u.id = ANY($2::uuid[]) AND u.client_id = $3 AND u.status_key = 'active'`,
+      WHERE u.id = ANY($2::uuid[]) AND u.client_id = $3 AND u.status_key = 'active' AND u.can_approve`,
     [teamId, ids, clientId]
   );
   const byId = new Map<string, { id: string; name: string }>(
     result.rows.map((row: any) => [row.id as string, { id: row.id as string, name: row.name as string }])
   );
   if (ids.some(id => !byId.has(id))) {
-    throw badRequest("Approvers must be active users of this project's client", "INVALID_APPROVER");
+    throw badRequest("Approvers must be active users of this project's client who can approve", "INVALID_APPROVER");
   }
 
   // Naming an approver can open the project to them. Anyone who can already open it (a Client Admin, or an
@@ -539,10 +554,11 @@ async function loadApprovers(
     `INSERT INTO client_contact_project_access (client_contact_id, project_id, permission_level)
      SELECT c.id, $2, 'view'
        FROM unnest($1::uuid[]) AS c(id)
-      WHERE NOT ${CONTACT_CAN_OPEN_PROJECT_SQL("c.id", "$2::uuid")}
+      WHERE EXISTS (SELECT 1 FROM projects p WHERE p.id = $2::uuid AND p.client_id = $3::uuid)
+        AND NOT ${CONTACT_CAN_OPEN_PROJECT_SQL("c.id", "$2::uuid")}
      ON CONFLICT (client_contact_id, project_id) DO NOTHING
      RETURNING client_contact_id`,
-    [ids, projectId]
+    [ids, projectId, clientId]
   );
   if (granted.rows.length > 0) {
     const project = await getProjectRef(q, teamId, projectId);
@@ -630,12 +646,14 @@ export async function createApproval(input: {
     throw badRequest("Project, linked item and at least one approver are required", "MISSING_FIELDS");
   }
   if (body.due_date != null && !isIsoDate(body.due_date)) throw badRequest("The due date must be a YYYY-MM-DD date");
+  assertBooleanSetting(body.requires_email_code);
   const send = body.send === true;
 
   const afterCommit: Array<() => Promise<void>> = [];
   const approvalId = await withTransaction(async tx => {
     const project = await getProjectRef(tx, teamId, body.project_id);
     if (!project.clientId) throw badRequest("This project is not linked to a client", "PROJECT_HAS_NO_CLIENT");
+    await holdOrganizationAccess(tx, teamId, project.clientId);
 
     const portal = await tx.query(`SELECT portal_enabled FROM project_client_settings WHERE project_id = $1`, [
       body.project_id,
@@ -671,8 +689,8 @@ export async function createApproval(input: {
          ref_no, organization_team_id, client_id, project_id, title, linked_type,
          linked_file_id, linked_file_version, linked_milestone_id, linked_task_id,
          item_name, item_task_key, freeform_description, approver_contact_id, approver_name,
-         instructions, due_date, status, revision, created_by, created_by_name
-       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, 1, $19, $20)
+         instructions, due_date, status, revision, created_by, created_by_name, requires_email_code
+       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, 1, $19, $20, $21)
        RETURNING id`,
       [
         refNo,
@@ -695,6 +713,7 @@ export async function createApproval(input: {
         send ? "awaiting" : "draft",
         input.userId,
         actor.name,
+        body.requires_email_code === true,
       ]
     );
     const id = inserted.rows[0].id as string;
@@ -712,6 +731,7 @@ export async function createApproval(input: {
     } else {
       await addEvent(tx, id, 1, "internal", actor.name, "Draft created. Not visible to the client until sent.");
     }
+    if (body.requires_email_code) await addEvent(tx, id, 1, "internal", actor.name, EMAIL_CODE_REQUIRED_EVENT);
 
     await recordAuditEvent(tx, {
       teamId,
@@ -723,6 +743,7 @@ export async function createApproval(input: {
       targetType: "approval",
       targetId: id,
       targetLabel: `${refNo} · ${title}`,
+      metadata: { requires_email_code: body.requires_email_code === true },
     });
 
     if (send) {
@@ -746,7 +767,13 @@ export async function createApproval(input: {
   return getApproval(db, teamId, approvalId);
 }
 
+/** Locks the approval. Its organization's access is held first, so nobody loses "Can approve" half-way. */
 async function lockApproval(tx: Queryable, teamId: string, approvalId: string): Promise<any> {
+  const owner = await tx.query(
+    `SELECT client_id FROM client_portal_approvals WHERE id = $1 AND organization_team_id = $2`,
+    [approvalId, teamId]
+  );
+  if (owner.rows[0]) await holdOrganizationAccess(tx, teamId, owner.rows[0].client_id);
   const result = await tx.query(
     `SELECT a.*, COALESCE(NULLIF(TRIM(c.company_name), ''), c.name) AS client_name,
             (SELECT COALESCE(array_agg(ap.contact_id ORDER BY ap.position), '{}'::uuid[])
@@ -804,6 +831,7 @@ export async function sendApproval(input: {
       targetType: "approval",
       targetId: approvalId,
       targetLabel: `${approval.ref_no} · ${approval.title}`,
+      metadata: { requires_email_code: approval.requires_email_code === true },
     });
 
     afterCommit.push(() => notifyApprover({
@@ -828,6 +856,8 @@ export interface UpdateApprovalInput {
   instructions?: string;
   due_date?: string | null;
   approver_ids?: string[];
+  /** Once the request was sent it can be turned on, but not off. */
+  requires_email_code?: boolean;
   /** Free-form items only: the name and description the client sees. */
   freeform?: { name?: string; description?: string };
 }
@@ -850,6 +880,17 @@ export async function updateApproval(input: {
     const approval = await lockApproval(tx, teamId, approvalId);
     if (approval.status !== "draft" && approval.status !== "awaiting") {
       throw conflict("A request can only be edited until the client reacts to it", "NOT_EDITABLE");
+    }
+
+    assertBooleanSetting(body.requires_email_code);
+    const hadEmailCode = approval.requires_email_code === true;
+    const requiresEmailCode = body.requires_email_code ?? hadEmailCode;
+    // Otherwise someone could turn it off, decide through a shared link and leave the client unaware.
+    if (hadEmailCode && !requiresEmailCode && approval.status !== "draft") {
+      throw conflict(
+        "The email code can't be turned off after the request was sent. Cancel it and create a new one instead.",
+        "EMAIL_CODE_LOCKED"
+      );
     }
 
     const title = body.title === undefined ? approval.title : body.title.trim();
@@ -888,9 +929,9 @@ export async function updateApproval(input: {
           SET title = $2, instructions = $3,
               due_date = CASE WHEN $9::boolean THEN $4::date ELSE due_date END,
               approver_contact_id = $5, approver_name = $6,
-              item_name = $7, freeform_description = $8, updated_at = CURRENT_TIMESTAMP
+              item_name = $7, freeform_description = $8, requires_email_code = $10, updated_at = CURRENT_TIMESTAMP
         WHERE id = $1`,
-      [approvalId, title, instructions, dueDate, approverId, approverName, itemName, description, dueProvided]
+      [approvalId, title, instructions, dueDate, approverId, approverName, itemName, description, dueProvided, requiresEmailCode]
     );
     if (approvers) await saveApprovers(tx, approvalId, approvers);
     if (approval.linked_type === "freeform") {
@@ -902,6 +943,16 @@ export async function updateApproval(input: {
     }
 
     await addEvent(tx, approvalId, approval.revision, "internal", actor.name, "Request edited");
+    if (requiresEmailCode !== hadEmailCode) {
+      await addEvent(
+        tx,
+        approvalId,
+        approval.revision,
+        "internal",
+        actor.name,
+        requiresEmailCode ? EMAIL_CODE_REQUIRED_EVENT : "An email code is no longer required to decide"
+      );
+    }
     await recordAuditEvent(tx, {
       teamId,
       event: "Approval edited",
@@ -912,6 +963,9 @@ export async function updateApproval(input: {
       targetType: "approval",
       targetId: approvalId,
       targetLabel: `${approval.ref_no} · ${title}`,
+      ...(requiresEmailCode !== hadEmailCode
+        ? { metadata: { requires_email_code: { from: hadEmailCode, to: requiresEmailCode } } }
+        : {}),
     });
 
     if (approval.status === "awaiting" && addedApproverIds.length > 0) {
@@ -997,6 +1051,42 @@ export async function cancelApproval(input: {
 }
 
 /**
+ * Read-only check matching the decide guard: at least one stored approver is active, can approve,
+ * and can open the approval's project (never writes project-access grants).
+ */
+async function hasEligibleApprover(
+  q: Queryable,
+  teamId: string,
+  clientId: string,
+  projectId: string,
+  approverIds: string[]
+): Promise<boolean> {
+  const ids = uniqueIds(approverIds);
+  if (ids.length === 0) return false;
+  const result = await q.query(
+    `SELECT 1
+       FROM (${USER_VIEW_SQL}) u
+      WHERE u.id = ANY($2::uuid[])
+        AND u.client_id = $3
+        AND u.status_key = 'active'
+        AND u.can_approve
+        AND ${CONTACT_CAN_OPEN_PROJECT_SQL("u.id", "$4::uuid")}
+        AND EXISTS (
+          SELECT 1
+            FROM projects p
+            JOIN project_client_settings pcs ON pcs.project_id = p.id AND pcs.portal_enabled IS TRUE
+           WHERE p.id = $4::uuid
+             AND p.client_id = $3
+             AND p.team_id = $1
+             AND ${projectOpenForPortalSql("p")}
+        )
+      LIMIT 1`,
+    [teamId, ids, clientId, projectId]
+  );
+  return result.rows.length > 0;
+}
+
+/**
  * Resubmits as a NEW revision (from Changes Requested, or to request re-approval of an Approved one).
  * The revision number increments, the status returns to Awaiting, the current decision is cleared
  * from the approval (the earlier one stays on its revision and in history), a linked file is
@@ -1017,6 +1107,19 @@ export async function resubmitApproval(input: {
     const approval = await lockApproval(tx, teamId, approvalId);
     if (approval.status !== "changes_requested" && approval.status !== "approved") {
       throw conflict("Only an approval with changes requested, or an approved one, can be resubmitted", "NOT_RESUBMITTABLE");
+    }
+    const eligible = await hasEligibleApprover(
+      tx,
+      teamId,
+      approval.client_id,
+      approval.project_id,
+      approval.approver_ids ?? []
+    );
+    if (!eligible) {
+      throw conflict(
+        'None of the named approvers can decide this approval right now. Turn on "Can approve" or project access for a named approver before resubmitting.',
+        "APPROVER_NOT_ELIGIBLE"
+      );
     }
     const revision = approval.revision + 1;
 
@@ -1096,8 +1199,8 @@ export async function resubmitApproval(input: {
 
 /**
  * Records the client's decision. Mutually exclusive and idempotent: the first decision on the current
- * revision wins and a repeated request changes nothing. Only a named approver who is also a Client
- * Admin can decide (spec #2522), and only while the approval is Awaiting. Asking for changes wants a
+ * revision wins and a repeated request changes nothing. Only a named approver who may approve (a Client
+ * Admin, or a Member with "Can approve") can decide, and only while the approval is Awaiting. Asking for changes wants a
  * comment: without one the client must confirm explicitly (`confirmEmpty`), which the app asks once.
  *
  * Writes the audit event (`Approval: approved` / `Approval: changes requested`) and notifies staff,
@@ -1111,6 +1214,8 @@ export async function recordApprovalDecision(input: {
   comment?: string;
   /** The client chose "Request changes without a comment" after being asked once. */
   confirmEmpty?: boolean;
+  /** Recorded in the audit log, so a decision made from a shared link can be told apart. */
+  authMethod?: ClientAuthMethod;
 }): Promise<{ recorded: boolean }> {
   const { teamId, approvalId, subject, outcome } = input;
   if (outcome !== "approved" && outcome !== "changes_requested") throw badRequest("Invalid decision");
@@ -1119,10 +1224,9 @@ export async function recordApprovalDecision(input: {
   if (outcome === "changes_requested" && !comment && input.confirmEmpty !== true) {
     throw badRequest("Say what needs to change, or confirm you want to send it without a comment", "COMMENT_REQUIRED");
   }
-  // Naming someone as approver is not enough: deciding is a Client Admin capability.
-  if (!clientRoleCan(subject.role, "approve")) {
-    throw forbidden("Only a Client Admin can decide an approval", "ROLE_FORBIDDEN");
-  }
+  const notAllowed = () =>
+    forbidden("You can't decide approvals. Ask your project team for approval access.", "ROLE_FORBIDDEN");
+  if (!clientCan(subject, "approve")) throw notAllowed();
 
   let notification: { title: string; body: string; id: string; projectId: string } | null = null;
 
@@ -1134,11 +1238,21 @@ export async function recordApprovalDecision(input: {
     // Access is re-checked on every decision: a contact whose project assignment was removed, or whose
     // project had its Client Portal switch turned off, can no longer approve (404, like every other path).
     await assertSubjectProject(tx, subject, approval.project_id);
+    // The subject was read before waiting for the lock: "Can approve" may have been taken away meanwhile.
+    const permission = await tx.query(
+      `SELECT ${contactCanApproveSql("cc")} AS may_decide
+         FROM client_contacts cc
+        WHERE cc.id = $1 AND cc.client_id = $2 AND cc.disabled_at IS NULL`,
+      [subject.contactId, subject.clientId]
+    );
+    if (permission.rows[0]?.may_decide !== true) throw notAllowed();
     if (!(approval.approver_ids ?? []).includes(subject.contactId)) {
       throw forbidden("Only a named approver can decide this approval", "NOT_THE_APPROVER");
     }
     // Idempotent: anything but Awaiting means a decision was already recorded (or it was cancelled).
     if (approval.status !== "awaiting") return false;
+    // Read from the locked row, so turning the setting on while a decision waits still applies to it.
+    if (approval.requires_email_code) assertEmailCodeSession(input.authMethod);
 
     const decided = await tx.query(
       `UPDATE client_portal_approval_revisions
@@ -1180,7 +1294,12 @@ export async function recordApprovalDecision(input: {
       targetType: "approval",
       targetId: approvalId,
       targetLabel: `${approval.ref_no} · ${approval.title}`,
-      metadata: { revision: approval.revision, reference },
+      metadata: {
+        revision: approval.revision,
+        reference,
+        auth_method: input.authMethod ?? "otp",
+        requires_email_code: approval.requires_email_code === true,
+      },
     });
 
     notification = {

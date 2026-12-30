@@ -18,6 +18,8 @@ import {
   IGithubIssueSummary,
   IGithubSprint,
 } from '@/api/github/github.api.service';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import { evt_github_issues_import } from '@/shared/worklenz-analytics-events';
 import logger from '@/utils/errorLogger';
 
 type IssueStateFilter = 'open' | 'closed' | 'all';
@@ -46,6 +48,7 @@ export const ImportGithubIssuesModal = ({
   onImported,
 }: ImportGithubIssuesModalProps) => {
   const { t } = useTranslation('github-integration');
+  const { trackMixpanelEvent } = useMixpanelTracking();
   const [messageApi, contextHolder] = message.useMessage();
 
   const [stateFilter, setStateFilter] = useState<IssueStateFilter>('open');
@@ -123,7 +126,13 @@ export const ImportGithubIssuesModal = ({
           })
         );
       }
-      if (imported.length) onImported();
+      if (imported.length) {
+        trackMixpanelEvent(evt_github_issues_import, {
+          count: imported.length,
+          project_id: projectId,
+        });
+        onImported();
+      }
       setSelected([]);
       await load(1, true);
     } catch (error) {

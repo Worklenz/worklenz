@@ -1,5 +1,5 @@
 import { useGetMeQuery } from '@/store/api-v2';
-import type { ClientCapabilities, ClientMe, ClientRole } from '@/types/v2';
+import type { ClientAuthMethod, ClientCapabilities, ClientMe, ClientRole } from '@/types/v2';
 
 const NO_CAPABILITIES: ClientCapabilities = {
   comment: false,
@@ -7,12 +7,14 @@ const NO_CAPABILITIES: ClientCapabilities = {
   submitChangeRequest: false,
   approve: false,
   manageUsers: false,
+  viewBilling: false,
 };
 
 export interface ClientAccess {
   me: ClientMe | undefined;
   isLoading: boolean;
   role: ClientRole | undefined;
+  authMethod: ClientAuthMethod | undefined;
   can: ClientCapabilities;
   invoicesVisible: boolean;
   adminsCanInvite: boolean;
@@ -20,18 +22,27 @@ export interface ClientAccess {
 }
 
 /**
- * Who the signed-in client is and what they may do. The role is resolved on the server on every
- * request; this is only for choosing what to render. Controls a role cannot use stay on screen with
- * a <LockedNote /> instead of disappearing.
+ * Who the signed-in client is and what they may do. The role and capabilities are resolved on the
+ * server on every request; this is only for choosing what to render.
  */
 export const useClientAccess = (): ClientAccess => {
   const { data, isLoading } = useGetMeQuery();
+  const viewBilling = data?.capabilities?.viewBilling ?? data?.invoicesVisible ?? false;
+  const can: ClientCapabilities = data?.capabilities
+    ? {
+        ...data.capabilities,
+        viewBilling,
+      }
+    : NO_CAPABILITIES;
+  const invoicesVisible = Boolean(data?.invoicesVisible && viewBilling);
+
   return {
     me: data,
     isLoading,
     role: data?.role,
-    can: data?.capabilities ?? NO_CAPABILITIES,
-    invoicesVisible: data?.invoicesVisible ?? false,
+    authMethod: data?.authMethod,
+    can,
+    invoicesVisible,
     adminsCanInvite: data?.adminsCanInvite ?? false,
     adminsCanRemove: data?.adminsCanRemove ?? false,
   };

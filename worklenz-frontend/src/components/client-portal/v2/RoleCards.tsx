@@ -24,7 +24,7 @@ const ROLE_COPY: Record<ClientRole, { labelKey: string; label: string; descKey: 
     labelKey: 'roleMember',
     label: 'Client Member',
     descKey: 'roleMemberDescription',
-    desc: 'Views assigned projects, comments, uploads permitted files and submits change requests. Cannot approve or manage users.',
+    desc: 'Views assigned projects, comments, uploads permitted files and submits change requests. Can approve if enabled.',
   },
   viewer: {
     labelKey: 'roleViewer',

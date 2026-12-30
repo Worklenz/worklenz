@@ -5,7 +5,7 @@ import { badRequest, notFound } from "./errors";
 import { cleanPortalRichText } from "./rich-text";
 import { notifyClientUsers } from "./notify.service";
 import { getMilestoneSource, listPhaseMilestones } from "./milestone-source";
-import { getProjectRef } from "./project-core";
+import { getProjectRef, holdProjectClient } from "./project-core";
 import { fileClientVisibleSql, taskClientVisibleSql } from "./scope";
 import { PortalVisibility, Queryable, isPortalVisibility } from "./types";
 
@@ -205,6 +205,7 @@ export async function createMilestone(input: {
 
   const id = await withTransaction(async tx => {
     await getProjectRef(tx, teamId, projectId);
+    await holdProjectClient(tx, projectId);
 
     const inserted = await tx.query(
       `INSERT INTO client_portal_milestones
@@ -251,6 +252,7 @@ export async function updateMilestone(input: {
   const { teamId, milestoneId, body } = input;
 
   await withTransaction(async tx => {
+    await holdProjectClient(tx, (await getMilestone(tx, teamId, milestoneId)).project_id);
     const current = await getMilestone(tx, teamId, milestoneId);
     const sets: string[] = [];
     const values: unknown[] = [milestoneId, teamId];

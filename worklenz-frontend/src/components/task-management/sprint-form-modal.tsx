@@ -35,6 +35,7 @@ interface SprintFormModalProps {
   issueCount: number;
   unassignedCount: number;
   onClose: () => void;
+  trackEvent?: (event: string, properties?: Record<string, unknown>) => void;
 }
 
 interface SprintFormValues {
@@ -51,10 +52,11 @@ export const SprintFormModal = ({
   issueCount,
   unassignedCount,
   onClose,
+  trackEvent,
 }: SprintFormModalProps) => {
   const { t } = useTranslation('phases-drawer');
   const dispatch = useAppDispatch();
-  const { startSprint, refreshSprintData } = useSprintActions(projectId);
+  const { startSprint, refreshSprintData } = useSprintActions(projectId, trackEvent);
   const [confirmModal, confirmModalContextHolder] = Modal.useModal();
   const projectType = useAppSelector(state => state.projectReducer.project?.project_type);
   const [form] = Form.useForm<SprintFormValues>();

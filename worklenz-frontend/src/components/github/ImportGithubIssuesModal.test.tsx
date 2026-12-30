@@ -12,6 +12,10 @@ vi.mock('@/api/github/github.api.service', () => ({
   },
 }));
 
+vi.mock('@/hooks/useMixpanelTracking', () => ({
+  useMixpanelTracking: () => ({ trackMixpanelEvent: vi.fn() }),
+}));
+
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (_key: string, options?: Record<string, unknown>) =>

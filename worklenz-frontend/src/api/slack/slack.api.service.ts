@@ -73,8 +73,9 @@ export const slackApiService = {
     return response.data;
   },
 
-  disconnect: async (): Promise<void> => {
-    await apiClient.delete(`${rootUrl}/disconnect`);
+  disconnect: async (): Promise<IServerResponse<void>> => {
+    const response = await apiClient.delete<IServerResponse<void>>(`${rootUrl}/disconnect`);
+    return response.data;
   },
 
   // Workspace operations (legacy - kept for backward compatibility)
@@ -169,8 +170,11 @@ export const slackApiService = {
     }
   },
 
-  deleteChannelConfig: async (configId: string): Promise<void> => {
-    await apiClient.delete(`${rootUrl}/channel-configs/${configId}`);
+  deleteChannelConfig: async (configId: string): Promise<IServerResponse<void>> => {
+    const response = await apiClient.delete<IServerResponse<void>>(
+      `${rootUrl}/channel-configs/${configId}`
+    );
+    return response.data;
   },
 
   reactivateChannelConfig: async (configId: string): Promise<void> => {

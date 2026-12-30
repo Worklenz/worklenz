@@ -5,6 +5,8 @@ import { areAnalyticsProjectResponsesComplete, useAnalyticsProjectOptionsLoader 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Flex, Space, Typography, message, theme } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import { evt_analytics_report_export } from '@/shared/worklenz-analytics-events';
 import dayjs from 'dayjs';
 import {
   downloadAnalyticsBrandedPdf,
@@ -99,6 +101,7 @@ const BudgetTrackingPage: React.FC<BudgetTrackingPageProps> = ({
   customTemplateName,
 }) => {
   const { t } = useTranslation('reporting-analytics');
+  const { trackMixpanelEvent } = useMixpanelTracking();
   const { token } = theme.useToken();
   const dispatch = useAppDispatch();
   const baseTitle = t('budgetTracking', { defaultValue: 'Budget Tracking' });
@@ -492,6 +495,7 @@ const BudgetTrackingPage: React.FC<BudgetTrackingPageProps> = ({
           `budget-tracking-${stamp}.csv`,
           'text/csv'
         );
+        trackMixpanelEvent(evt_analytics_report_export, { report: 'budget-tracking', format });
         return;
       }
       if (format === 'png') {
@@ -502,6 +506,7 @@ const BudgetTrackingPage: React.FC<BudgetTrackingPageProps> = ({
         }
         const res = await fetch(png);
         downloadBlob(await res.blob(), `budget-tracking-${stamp}.png`);
+        trackMixpanelEvent(evt_analytics_report_export, { report: 'budget-tracking', format });
         return;
       }
       if (format === 'svg') {
@@ -511,6 +516,7 @@ const BudgetTrackingPage: React.FC<BudgetTrackingPageProps> = ({
           return;
         }
         downloadText(svg, `budget-tracking-${stamp}.svg`, 'image/svg+xml');
+        trackMixpanelEvent(evt_analytics_report_export, { report: 'budget-tracking', format });
         return;
       }
       if (format === 'pdf') {
@@ -606,6 +612,7 @@ const BudgetTrackingPage: React.FC<BudgetTrackingPageProps> = ({
             },
           ],
         });
+        trackMixpanelEvent(evt_analytics_report_export, { report: 'budget-tracking', format });
       }
     } catch {
       message.error(t('exportFailed', { defaultValue: 'Export failed' }));

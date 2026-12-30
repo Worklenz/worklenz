@@ -568,6 +568,7 @@ const TaskGroupHeader: React.FC<TaskGroupHeaderProps> = ({
           canManage={canManageGroups}
           showLifecycleActions={listMode !== 'sprint'}
           extraControls={listMode === 'sprint' ? undefined : phaseAssigneeControl}
+          trackEvent={trackMixpanelEvent}
         />
         {listMode !== 'sprint' ? phaseAssigneeSelector : null}
       </>

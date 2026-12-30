@@ -32,6 +32,8 @@ vi.mock('./invoice-details/invoice-preview-modal', () => ({
 }));
 
 vi.mock('../../../api/client-portal/client-portal-api', () => ({
+  // Other portal APIs add their endpoints to this one when they are imported.
+  clientPortalApi: { injectEndpoints: () => ({ util: {} }) },
   useCreateInvoiceMutation: () => [mocks.createInvoice],
   useUpdateInvoiceMutation: () => [mocks.updateInvoice],
   useGetInvoiceDetailsQuery: () => ({ data: undefined, isLoading: false }),

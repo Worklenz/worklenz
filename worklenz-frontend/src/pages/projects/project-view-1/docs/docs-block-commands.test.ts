@@ -255,8 +255,8 @@ describe('clear formatting', () => {
   it('unwraps a list holding a hard break, and undoes in one step', () => {
     const editor = editorWith(
       list(
-        item(paragraph(text('Alpha'))),
-        item(paragraph(text('Bravo'), { type: 'hardBreak' }, text('Charlie')))
+        item(paragraph(text('Alpha', [{ type: 'bold' }]))),
+        item(paragraph(text('Bravo'), { type: 'hardBreak' }, text('Charlie', [{ type: 'italic' }])))
       )
     );
     const before = editor.state.doc.toString();

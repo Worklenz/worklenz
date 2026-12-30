@@ -24,6 +24,7 @@ import { useAuthService } from '@/hooks/useAuth';
 import logger from '@/utils/errorLogger';
 import type { TFunction } from 'i18next';
 import { moveSubtaskToParent as performMoveSubtaskToParent } from './move-subtask-to-parent';
+import { evt_subtask_move } from '@/shared/worklenz-analytics-events';
 
 interface TaskSortUpdate {
   task_id: string;
@@ -38,7 +39,8 @@ export type DropPosition = 'before' | 'after' | 'into' | null;
 export const useDragAndDrop = (
   allTasks: Task[],
   groups: TaskGroup[],
-  t?: TFunction
+  t?: TFunction,
+  trackEvent?: (event: string, properties?: Record<string, unknown>) => void
 ) => {
   const dispatch = useAppDispatch();
   const { socket, connected } = useSocket();
@@ -175,7 +177,7 @@ export const useDragAndDrop = (
       const oldParentId =
         store.getState().taskManagement.entities[subtaskId]?.parent_task_id ?? null;
 
-      await performMoveSubtaskToParent({
+      const moved = await performMoveSubtaskToParent({
         subtaskId,
         newParentId,
         projectId,
@@ -183,8 +185,14 @@ export const useDragAndDrop = (
         dispatch,
         t,
       });
+      if (moved) {
+        trackEvent?.(evt_subtask_move, {
+          project_id: projectId,
+          action: 'reparent',
+        });
+      }
     },
-    [dispatch, projectId, t]
+    [dispatch, projectId, t, trackEvent]
   );
 
   // Keep Task Drawer Phase/Status/Priority fields in sync when the open task is dragged

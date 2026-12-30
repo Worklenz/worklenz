@@ -226,6 +226,14 @@
           "See what is hidden from that user",
           "Check what each role can do"
         ]
+      },
+      "inbox": {
+        "description": "Shihni çdo miratim, kërkesë për ndryshim, mesazh dhe ofertë që pret ju ose klientin.",
+        "features": [
+          "Gjithçka që ju pret në një listë",
+          "Shihni çfarë pret klientin",
+          "Veproni pa u larguar nga faqja"
+        ]
       }
     },
     "docs": {

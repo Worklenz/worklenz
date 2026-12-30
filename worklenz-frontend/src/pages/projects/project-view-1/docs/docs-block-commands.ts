@@ -1,7 +1,7 @@
 import { Editor, JSONContent } from '@tiptap/core';
 import { Node as ProseMirrorNode } from '@tiptap/pm/model';
 import { closeHistory } from '@tiptap/pm/history';
-import { TextSelection } from '@tiptap/pm/state';
+import { TextSelection, Transaction } from '@tiptap/pm/state';
 import { useTranslation } from 'react-i18next';
 import { createSection, SectionKind } from '@/types/project/project-documents.types';
 import { toEditorDocument } from './docs-document-format';
@@ -306,8 +306,24 @@ const chainOutOfLists = (editor: Editor) => {
  * transaction: clearing in the same one can fail on a list item that contains a hard break.
  */
 export const clearDocumentFormatting = (editor: Editor) => {
-  chainOutOfLists(editor).run();
-  editor.chain().focus().unsetAllMarks().clearNodes().run();
+  let lift: Transaction | undefined;
+  chainOutOfLists(editor)
+    .command(({ tr }) => {
+      lift = tr;
+      return true;
+    })
+    .run();
+  editor
+    .chain()
+    .focus()
+    .command(({ tr }) => {
+      // Recording this as a follow-on to the lift lets a single undo revert both.
+      if (lift?.docChanged) tr.setMeta('appendedTransaction', lift);
+      return true;
+    })
+    .unsetAllMarks()
+    .clearNodes()
+    .run();
 };
 
 /** A list item cannot start with a heading, so lift the selected items out of their lists first. */

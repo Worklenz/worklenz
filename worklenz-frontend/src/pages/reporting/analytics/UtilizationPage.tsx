@@ -4,6 +4,8 @@ import { areAnalyticsProjectResponsesComplete, useAnalyticsProjectOptionsLoader 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Flex, Space, Typography, message, theme } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
+import { useMixpanelTracking } from '@/hooks/useMixpanelTracking';
+import { evt_analytics_report_export } from '@/shared/worklenz-analytics-events';
 import dayjs from 'dayjs';
 import {
   downloadAnalyticsBrandedPdf,
@@ -72,6 +74,7 @@ const UtilizationPage: React.FC<UtilizationPageProps> = ({
   customTemplateName,
 }) => {
   const { t } = useTranslation('reporting-analytics');
+  const { trackMixpanelEvent } = useMixpanelTracking();
   const { token } = theme.useToken();
   const dispatch = useAppDispatch();
   const baseTitle = t('utilization', { defaultValue: 'Utilization' });
@@ -316,6 +319,7 @@ const UtilizationPage: React.FC<UtilizationPageProps> = ({
       if (format === 'csv') {
         const blob = await analyticsUtilizationApiService.exportCsv(filters);
         downloadBlob(blob, `utilization-${stamp}.csv`);
+        trackMixpanelEvent(evt_analytics_report_export, { report: 'utilization', format });
         return;
       }
       if (format === 'png') {
@@ -326,6 +330,7 @@ const UtilizationPage: React.FC<UtilizationPageProps> = ({
         }
         const res = await fetch(png);
         downloadBlob(await res.blob(), `utilization-${stamp}.png`);
+        trackMixpanelEvent(evt_analytics_report_export, { report: 'utilization', format });
         return;
       }
       if (format === 'svg') {
@@ -335,6 +340,7 @@ const UtilizationPage: React.FC<UtilizationPageProps> = ({
           return;
         }
         downloadText(svg, `utilization-${stamp}.svg`, 'image/svg+xml');
+        trackMixpanelEvent(evt_analytics_report_export, { report: 'utilization', format });
         return;
       }
       if (format === 'pdf') {
@@ -398,6 +404,7 @@ const UtilizationPage: React.FC<UtilizationPageProps> = ({
             },
           ],
         });
+        trackMixpanelEvent(evt_analytics_report_export, { report: 'utilization', format });
       }
     } catch {
       message.error(t('exportFailed', { defaultValue: 'Export failed' }));

@@ -112,7 +112,8 @@ const ProjectClientSection = ({
 
   const handleClientChange = (value: string) => {
     setSearchTerm(value);
-    form.setFieldsValue({ client_name: value });
+    // Typing leaves the picked client behind; selecting an option sets its id again.
+    form.setFieldsValue({ client_name: value, client_id: '' });
   };
 
   const handleClientSearch = async (value: string): Promise<void> => {

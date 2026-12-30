@@ -4,9 +4,9 @@
 import {CronJob} from "cron";
 import {PoolClient} from "pg";
 import db from "../config/db";
-import {ITaskAssignmentsModel} from "../interfaces/task-assignments-model";
+import {ITaskAssignmentModelTeam, ITaskAssignmentsModel} from "../interfaces/task-assignments-model";
 import {sendAssignmentUpdate} from "../shared/email-notifications";
-import {log_error} from "../shared/utils";
+import {decodeHtmlEntities, log_error} from "../shared/utils";
 import {getBaseUrl, mapProjects} from "./helpers";
 
 const TIME = "*/10 * * * *";
@@ -14,7 +14,15 @@ const TIME = "*/10 * * * *";
 const log = (value: any) => console.log("notifications-cron-job:", value);
 let isRunning = false;
 
-function getModel(model: ITaskAssignmentsModel): ITaskAssignmentsModel {
+/** Names may be stored HTML-escaped; decode them because the template escapes every value itself. */
+function decodeNames(teams: ITaskAssignmentModelTeam[]) {
+  for (const team of teams) {
+    for (const item of [team, ...(team.projects || []), ...(team.projects || []).flatMap(p => p.tasks || [])])
+      item.name = decodeHtmlEntities(item.name || "");
+  }
+}
+
+export function getModel(model: ITaskAssignmentsModel): ITaskAssignmentsModel {
   const mappedModel: ITaskAssignmentsModel = {...model};
 
   mappedModel.name = mappedModel.name?.split(" ")[0] || "";
@@ -28,6 +36,7 @@ function getModel(model: ITaskAssignmentsModel): ITaskAssignmentsModel {
       teams.push(team);
   }
 
+  decodeNames(teams);
   mappedModel.teams = teams;
   return mappedModel;
 }

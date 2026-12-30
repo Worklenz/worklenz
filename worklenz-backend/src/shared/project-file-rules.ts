@@ -34,6 +34,16 @@ export const MAX_PRESIGN_FILE_SIZE_BYTES = 250 * 1024 * 1024;
 // Matches the presigned URL expiry (15 min) plus a small buffer.
 export const PRESIGN_EXPIRY_MS = 20 * 60 * 1000;
 
+/** The cleanup job deletes uploads that are still unconfirmed after this long. */
+export const STALE_UPLOAD_MINUTES = 30;
+
+/**
+ * An upload older than this is not activated any more, also when its confirmation started in time. Below
+ * STALE_UPLOAD_MINUTES, so an upload whose files the cleanup job may have touched never becomes visible.
+ * Compare it with clock_timestamp(): NOW() is when the transaction started, which may have waited for a lock.
+ */
+export const ACTIVATE_WITHIN_MINUTES = 25;
+
 // Sanitize a filename for use as the *display name* (the `name` column shown in
 // the UI). The storage key is derived from a random fileId, never the filename,
 // so we only need to strip characters that are dangerous for display/paths —

@@ -8,6 +8,7 @@ import { useGetTasksQuery, useGetThreadsQuery, usePostCommentMutation } from '@/
 import { useClientAccess } from '@/hooks/useClientAccess';
 import { useFormatters } from '@/hooks/useFormatters';
 import { useFileAccess } from '@/hooks/useFileActions';
+import { useResponsive } from '@/hooks/useResponsive';
 import { CommentComposer, EmptyState, MessageList, QueryState, RichTextView, StatusTag, UnavailableBanner } from '@/components/v2';
 import type { ClientProjectV2, ClientTaskV2 } from '@/types/v2';
 import { decodeHtmlEntities } from '@/utils/html-entities';
@@ -15,6 +16,8 @@ import { decodeHtmlEntities } from '@/utils/html-entities';
 /** Read-only table of the tasks the team shared, with a detail drawer. `?task=` opens one. */
 export const TasksTab: React.FC<{ project: ClientProjectV2 }> = ({ project }) => {
   const { t } = useTranslation();
+  const { token } = theme.useToken();
+  const { isMobile } = useResponsive();
   const [searchParams, setSearchParams] = useSearchParams();
   const wanted = searchParams.get('task');
   const query = useGetTasksQuery(project.id);
@@ -77,9 +80,52 @@ export const TasksTab: React.FC<{ project: ClientProjectV2 }> = ({ project }) =>
         />
       ) : (
         <>
-          <Card styles={{ body: { padding: 0 } }}>
-            <Table<ClientTaskV2> rowKey="id" columns={columns} dataSource={tasks} pagination={false} scroll={{ x: 'max-content' }} />
-          </Card>
+          {isMobile ? (
+            <Flex vertical gap={10}>
+              {tasks.map(task => (
+                <Card
+                  key={task.id}
+                  size="small"
+                  styles={{ body: { padding: 0 } }}
+                  style={{ borderRadius: token.borderRadiusLG, overflow: 'hidden' }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setOpenId(task.id)}
+                    className="portal-brand-hover"
+                    style={{
+                      width: '100%',
+                      padding: '12px 14px',
+                      border: 'none',
+                      background: 'transparent',
+                      color: token.colorText,
+                      textAlign: 'start',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 6,
+                    }}
+                  >
+                    <Typography.Text strong style={{ fontSize: 14, overflowWrap: 'anywhere' }}>
+                      {decodeHtmlEntities(task.title)}
+                    </Typography.Text>
+                    <Flex align="center" gap={8} wrap="wrap">
+                      <StatusTag kind="task" status={task.status} />
+                      {task.due_date && (
+                        <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                          {t('tasks.dueOn', { date: date(task.due_date), defaultValue: 'Due {{date}}' })}
+                        </Typography.Text>
+                      )}
+                    </Flex>
+                  </button>
+                </Card>
+              ))}
+            </Flex>
+          ) : (
+            <Card styles={{ body: { padding: 0 } }}>
+              <Table<ClientTaskV2> rowKey="id" columns={columns} dataSource={tasks} pagination={false} scroll={{ x: 'max-content' }} />
+            </Card>
+          )}
           <Typography.Paragraph type="secondary" style={{ marginTop: 10, fontSize: 12 }}>
             {t('tasks.readOnly', { defaultValue: 'You see the tasks your team chose to share. You cannot edit them.' })}
           </Typography.Paragraph>
@@ -97,6 +143,7 @@ const TaskDrawer = ({ task, projectId, onClose }: { task: ClientTaskV2 | undefin
   const { can } = useClientAccess();
   const { date } = useFormatters();
   const { openFile } = useFileAccess();
+  const { isMobile } = useResponsive();
   const { data: threads } = useGetThreadsQuery({ projectId });
   const [postComment] = usePostCommentMutation();
 
@@ -117,7 +164,7 @@ const TaskDrawer = ({ task, projectId, onClose }: { task: ClientTaskV2 | undefin
     <Drawer
       open={Boolean(task)}
       onClose={onClose}
-      width={460}
+      width={isMobile ? '100%' : 460}
       title={decodeHtmlEntities(task?.title)}
       destroyOnClose
     >

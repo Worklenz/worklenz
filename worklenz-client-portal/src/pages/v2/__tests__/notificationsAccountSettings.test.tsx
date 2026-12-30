@@ -161,8 +161,12 @@ describe('Account', () => {
     await waitFor(() => expect(screen.getAllByText('Not offered').length).toBeGreaterThan(0));
   });
 
+  it('lists the signed-in devices at /account', async () => {
+    renderPortal(<AccountPage />, { path: '/account/:tab?', route: '/account' });
+    expect((await screen.findAllByText('Signed-in devices')).length).toBeGreaterThan(0);
+  });
+
   it.each([
-    ['/account', '/settings/organization'],
     ['/account/notifications', '/settings/notifications'],
     ['/account/profile', '/settings/profile'],
   ])('sends the old %s link to %s in Settings', async (from, to) => {

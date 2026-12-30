@@ -172,7 +172,7 @@
   },
   "retry": "Réessayer",
   "roleAdminDescription": "Affiche les projets attribués, les commentaires, télécharge les fichiers autorisés, soumet les demandes de modification, approuve les éléments et peut gérer les utilisateurs clients si cette option est activée.",
-  "roleMemberDescription": "Affiche les projets attribués, commente, télécharge les fichiers autorisés et soumet les demandes de modification. Impossible d'approuver ou de gérer les utilisateurs.",
+  "roleMemberDescription": "Consulte les projets attribués, commente, dépose les fichiers autorisés et soumet des demandes de modification. Peut approuver si activé.",
   "roleViewerDescription": "Lecture seule : informations sur le projet, jalons, tâches et fichiers visibles par le client. Impossible de commenter, télécharger, approuver ou soumettre des demandes de modification.",
   "rowsPerPage": "Lignes par page :",
   "stats": {

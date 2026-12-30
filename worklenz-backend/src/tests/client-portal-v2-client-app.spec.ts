@@ -67,6 +67,8 @@ const subject = (role: ClientSubject["role"] = "admin", overrides: Partial<Clien
   name: "Alex Chen",
   email: "alex@brandbase.com",
   clientUserId: "login-1",
+  canApprove: role === "admin",
+  seesBilling: role === "admin",
   ...overrides,
 });
 
@@ -96,15 +98,25 @@ describe("the signed-in person (GET /me)", () => {
     stubDb(handlers);
     const me = await getClientMe(db as any, subject("admin"));
     expect(me).toMatchObject({ role: "admin", language: "es", timezone: "Asia/Colombo", organizationName: "Brandbase", operatorName: "Ceydigital", invoicesVisible: true, adminsCanInvite: true, adminsCanRemove: false });
-    expect(me.capabilities).toEqual({ comment: true, upload: true, submitChangeRequest: true, approve: true, manageUsers: true });
+    expect(me.capabilities).toEqual({ comment: true, upload: true, submitChangeRequest: true, approve: true, manageUsers: true, viewBilling: true });
     expect(me.emailedEventTypes).toEqual(expect.arrayContaining(["Approval", "Comment", "Access"]));
     expect(me.emailedEventTypes).not.toContain("File");
   });
 
   it("gives a Viewer a read-only capability set and a Member no approval or user management", async () => {
     stubDb(handlers);
-    expect((await getClientMe(db as any, subject("viewer"))).capabilities).toEqual({ comment: false, upload: false, submitChangeRequest: false, approve: false, manageUsers: false });
+    expect((await getClientMe(db as any, subject("viewer"))).capabilities).toEqual({ comment: false, upload: false, submitChangeRequest: false, approve: false, manageUsers: false, viewBilling: false });
     expect((await getClientMe(db as any, subject("member"))).capabilities).toMatchObject({ comment: true, approve: false, manageUsers: false });
+  });
+
+  it("follows the two per-person extras, and hides invoices from someone without billing access", async () => {
+    stubDb(handlers);
+    const approver = await getClientMe(db as any, subject("member", { canApprove: true }), "link");
+    expect(approver).toMatchObject({ invoicesVisible: false, authMethod: "link" });
+    expect(approver.capabilities).toMatchObject({ approve: true, viewBilling: false });
+    const billing = await getClientMe(db as any, subject("viewer", { canApprove: true, seesBilling: true }));
+    expect(billing).toMatchObject({ invoicesVisible: true, authMethod: "otp" });
+    expect(billing.capabilities).toMatchObject({ approve: false, viewBilling: true });
   });
 });
 
@@ -175,10 +187,10 @@ describe("email notification preferences", () => {
 describe("client notifications", () => {
   const row = { id: "n1", type: "approval", reference_id: "ap1", title: "Approval requested", message: "AP-1", created_at: "2026-06-01T10:00:00Z", project_id: "project-1", is_read: false };
 
-  it("returns nothing for a person with no projects, without querying notifications", async () => {
+  it("still queries notifications for a person with no projects (for General discussions)", async () => {
     stubDb([]);
     expect(await listClientNotifications(db as any, subject())).toEqual({ items: [], unread_count: 0 });
-    expect(dbSql().some(sql => /FROM client_portal_notifications/.test(sql))).toBe(false);
+    expect(dbSql().some(sql => /FROM client_portal_notifications/.test(sql))).toBe(true);
   });
 
   it("scopes every read by organization, project access, named recipients and the item's own visibility", async () => {
@@ -369,7 +381,7 @@ describe("discussion threads", () => {
   });
   const handlers = (threads = [thread()]): Handler[] => [
     PROJECT_ROW,
-    [/FROM client_portal_threads th\s+JOIN projects p/, createQueryResult(threads)],
+    [/FROM client_portal_threads th\s+LEFT JOIN projects p/, createQueryResult(threads)],
     [/FROM client_portal_thread_messages m/, createQueryResult([
       { id: "m1", thread_id: "th1", author_name: "Kasun F.", author_side: "internal", body: "<p>Hello <strong>@Alex Chen</strong></p>", created_at: "t1", mine: false, attachments: [], mention_names: ["Alex Chen"] },
       { id: "m2", thread_id: "th1", author_name: "Alex Chen", author_side: "client", body: "a < b & c", created_at: "t2", mine: true, attachments: [], mention_names: [] },
@@ -381,7 +393,7 @@ describe("discussion threads", () => {
     const [first] = await listClientThreads(subject());
     expect(first.unread).toBe(true);
     expect(first.context).toEqual({ type: "task", label: "Task: Landing page copy", ref_id: "task-1" });
-    const sql = dbSql().find(query => /FROM client_portal_threads th\s+JOIN projects p/.test(query))!;
+    const sql = dbSql().find(query => /FROM client_portal_threads th\s+LEFT JOIN projects p/.test(query))!;
     expect(sql).toMatch(/client_portal_thread_client_reads/);
     expect(sql).toMatch(/um\.visibility IN \('client', 'client_only'\)/);
     expect(sql).toMatch(/author_contact_id IS DISTINCT FROM/);
@@ -430,7 +442,7 @@ describe("dashboard", () => {
     PROJECT_ROW,
     [/FROM client_portal_approvals a\s+JOIN projects p/, createQueryResult([approval])],
     [/FROM client_portal_settings/, createQueryResult([settings])],
-    [/SUM\(GREATEST/, createQueryResult([{ unpaid: 1250 }])],
+    [/SUM\(GREATEST/, createQueryResult([{ currency: "USD", amount: 1250 }, { currency: "LKR", amount: 400 }])],
   ];
 
   it("carries the open item counts and project colour for the project list", async () => {
@@ -441,11 +453,14 @@ describe("dashboard", () => {
 
   it("reports the unpaid amount only when the operator turned invoices on", async () => {
     stubDb(base({ visible_invoices: false }));
-    expect("unpaid_amount" in (await getClientDashboard(db as any, subject()))).toBe(false);
+    expect("unpaid_by_currency" in (await getClientDashboard(db as any, subject()))).toBe(false);
     expect(dbSql().some(sql => /SUM\(GREATEST/.test(sql))).toBe(false);
 
     stubDb(base({ visible_invoices: true }));
-    expect((await getClientDashboard(db as any, subject())).unpaid_amount).toBe(1250);
+    expect((await getClientDashboard(db as any, subject())).unpaid_by_currency).toEqual([
+      { currency: "USD", amount: 1250 },
+      { currency: "LKR", amount: 400 },
+    ]);
   });
 
   it("lists approvals the person is waiting on someone else for, and shows the decidable ones as actions", async () => {
@@ -678,12 +693,12 @@ describe("organization people, invites and removal", () => {
 // ─── Invoices are hidden unless the operator turned them on ─────────────────
 
 describe("invoices gate", () => {
-  const run = async (rows: unknown[]) => {
+  const run = async (rows: unknown[], person: ClientSubject = subject("admin")) => {
     mockedQuery.mockResolvedValue(createQueryResult(rows as any[]));
     const json = jest.fn();
     const res = { status: jest.fn(() => ({ json })) } as any;
     const next = jest.fn();
-    await requireInvoicesVisible({ organizationId: "team-1" } as any, res, next);
+    await requireInvoicesVisible({ organizationId: "team-1", clientSubject: person } as any, res, next);
     return { res, json, next };
   };
 
@@ -699,6 +714,13 @@ describe("invoices gate", () => {
   it("lets the request through when invoices are on", async () => {
     const { next } = await run([{ visible_invoices: true }]);
     expect(next).toHaveBeenCalled();
+  });
+
+  it("answers 403 BILLING_FORBIDDEN to someone without billing access", async () => {
+    const { res, json, next } = await run([{ visible_invoices: true }], subject("member"));
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(json).toHaveBeenCalledWith(expect.objectContaining({ body: { code: "BILLING_FORBIDDEN" } }));
+    expect(next).not.toHaveBeenCalled();
   });
 });
 
