@@ -5,7 +5,7 @@
  * Admin Center > Security > Audit Log. The `id` values here are the literal strings persisted
  * in `audit_events.category` / `audit_events.event_type`
  * (see database/pg-migrations/1791193625587_create-audit-events-table.js and
- * database/pg-migrations/1796600000000_add-task-category-to-audit-events.js) — treat them as a
+ * database/pg-migrations/1797830000000_add-task-category-to-audit-events.js) — treat them as a
  * public contract: add new entries freely, never rename or remove an existing `id` once it may
  * have been written to a row.
  *
@@ -334,6 +334,14 @@ export function isValidAuditEventType(value: string): value is AuditEventTypeId 
 /** True if `value` is one of the 4 known audit event category ids. */
 export function isValidAuditEventCategory(value: string): value is AuditEventCategoryId {
   return value in CATEGORY_BY_ID;
+}
+
+/** Retired spelling of the Task category. Rows carrying it stay as written (append-only table). */
+export const LEGACY_TASK_CATEGORY_ID = "tasks";
+
+/** Maps a stored `audit_events.category` value to the category id the app uses. */
+export function normalizeAuditEventCategory(category: string): string {
+  return category === LEGACY_TASK_CATEGORY_ID ? AUDIT_EVENT_CATEGORY.TASK.id : category;
 }
 
 /** Looks up the category id a given event type belongs to; throws on an unknown event type. */

@@ -29,7 +29,7 @@ const TASK_FIELD_LABELS: Partial<Record<string, string>> = {
   [IActivityLogAttributeTypes.WEIGHT]: "Weight",
 };
 
-interface TaskAuditContext {
+export interface TaskAuditContext {
   taskName: string;
   teamId: string;
   organizationId: string;
@@ -75,6 +75,38 @@ async function resolveName(table: "task_statuses" | "task_priorities" | "project
     log_error(error, { scope: "resolveName", table });
     return null;
   }
+}
+
+/** The mirror label for a Task Drawer field edit, or undefined when the write is not mirrored. */
+function mirroredFieldLabel(activityLog: IActivityLog): string | undefined {
+  if (!activityLog.attribute_type) return undefined;
+  if (
+    activityLog.attribute_type === IActivityLogAttributeTypes.NAME &&
+    activityLog.log_type === IActivityLogChangeType.DELETE
+  ) {
+    return undefined;
+  }
+  return TASK_FIELD_LABELS[activityLog.attribute_type];
+}
+
+/**
+ * Starts the task/team/organization/actor lookup at the time of the activity write, so that a
+ * task deleted right afterwards still gets its edit audited. Undefined when nothing is mirrored.
+ * Never rejects. Reads through the pool, never a caller's transaction, so it cannot abort it.
+ */
+export function captureTaskAuditContext(activityLog: IActivityLog): Promise<TaskAuditContext | null> | undefined {
+  const { task_id, user_id, attribute_type } = activityLog;
+  if (!task_id || !user_id) return undefined;
+  if (attribute_type !== IActivityLogAttributeTypes.TIME_LOG && !mirroredFieldLabel(activityLog)) return undefined;
+  return resolveTaskAuditContext(task_id, user_id);
+}
+
+/** The captured context, or a fresh lookup for a task that was not yet committed when captured. */
+async function taskAuditContextFor(
+  activityLog: IActivityLog,
+  captured?: Promise<TaskAuditContext | null>
+): Promise<TaskAuditContext | null> {
+  return (await captured) ?? resolveTaskAuditContext(activityLog.task_id as string, activityLog.user_id as string);
 }
 
 /**
@@ -131,9 +163,13 @@ async function resolveDisplayValues(activityLog: IActivityLog): Promise<[string 
   }
 }
 
-async function writeTaskFieldAudit(activityLog: IActivityLog, label: string): Promise<void> {
+async function writeTaskFieldAudit(
+  activityLog: IActivityLog,
+  label: string,
+  captured?: Promise<TaskAuditContext | null>
+): Promise<void> {
   try {
-    const context = await resolveTaskAuditContext(activityLog.task_id as string, activityLog.user_id as string);
+    const context = await taskAuditContextFor(activityLog, captured);
     if (!context) return;
 
     const [oldValue, newValue] = await resolveDisplayValues(activityLog);
@@ -160,20 +196,17 @@ async function writeTaskFieldAudit(activityLog: IActivityLog, label: string): Pr
  * NAME + log_type DELETE) is excluded too — that is audited directly as `task_deleted` by
  * TasksController.deleteById, with the task's full details captured before the row is gone.
  */
-export function mirrorTaskFieldChangeToAuditLog(activityLog: IActivityLog): void {
-  if (!activityLog.task_id || !activityLog.user_id || !activityLog.attribute_type) return;
-  if (
-    activityLog.attribute_type === IActivityLogAttributeTypes.NAME &&
-    activityLog.log_type === IActivityLogChangeType.DELETE
-  ) {
-    return;
-  }
+export function mirrorTaskFieldChangeToAuditLog(
+  activityLog: IActivityLog,
+  captured?: Promise<TaskAuditContext | null>
+): void {
+  if (!activityLog.task_id || !activityLog.user_id) return;
 
-  const label = TASK_FIELD_LABELS[activityLog.attribute_type];
+  const label = mirroredFieldLabel(activityLog);
   if (!label) return;
 
   queueMicrotask(() => {
-    writeTaskFieldAudit(activityLog, label).catch(() => {
+    writeTaskFieldAudit(activityLog, label, captured).catch(() => {
       // writeTaskFieldAudit already catches and logs internally; last-resort net.
     });
   });
@@ -187,9 +220,12 @@ function formatSecondsValue(value: string | null): string | null {
   return formatDuration(moment.duration(seconds, "seconds"));
 }
 
-async function writeTimeLogAudit(activityLog: IActivityLog): Promise<void> {
+async function writeTimeLogAudit(
+  activityLog: IActivityLog,
+  captured?: Promise<TaskAuditContext | null>
+): Promise<void> {
   try {
-    const context = await resolveTaskAuditContext(activityLog.task_id as string, activityLog.user_id as string);
+    const context = await taskAuditContextFor(activityLog, captured);
     if (!context) return;
 
     const isMove = activityLog.next_string === "moved_to" || activityLog.next_string === "moved_from";
@@ -242,11 +278,14 @@ async function writeTimeLogAudit(activityLog: IActivityLog): Promise<void> {
  * task moves, and overnight splits — every path funnels through `logTimeLogActivity` ->
  * `insertToActivityLogs`) into the workspace Audit Log (ticket 1121).
  */
-export function mirrorTimeLogToAuditLog(activityLog: IActivityLog): void {
+export function mirrorTimeLogToAuditLog(
+  activityLog: IActivityLog,
+  captured?: Promise<TaskAuditContext | null>
+): void {
   if (!activityLog.task_id || !activityLog.user_id) return;
 
   queueMicrotask(() => {
-    writeTimeLogAudit(activityLog).catch(() => {
+    writeTimeLogAudit(activityLog, captured).catch(() => {
       // writeTimeLogAudit already catches and logs internally; last-resort net.
     });
   });

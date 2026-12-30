@@ -7,7 +7,7 @@ import { IO } from "../shared/io";
 
 jest.mock("../config/db", () => ({
   __esModule: true,
-  default: { query: jest.fn(), pool: { connect: jest.fn() } },
+  default: { query: jest.fn(), connect: jest.fn(), pool: { connect: jest.fn() } },
 }));
 
 describe("TasksController.create", () => {
@@ -55,17 +55,17 @@ describe("TasksController.create", () => {
     const audit = jest.spyOn(auditLogService, "logAuditEvent").mockImplementation(() => undefined);
     jest.spyOn(activityLogService, "insertToActivityLogs").mockResolvedValue(undefined);
     jest.spyOn(IO, "emitToProjectRoom").mockImplementation(() => undefined);
-    (db.query as jest.Mock)
-      .mockResolvedValueOnce({
-        rows: [{
-          id: "task-1",
-          name: "Target task",
-          project_id: "project-1",
-          team_id: "target-team",
-          organization_id: "target-org",
-        }],
-      })
-      .mockResolvedValueOnce({ rows: [] });
+    const row = {
+      id: "task-1",
+      name: "Target task",
+      project_id: "project-1",
+      team_id: "target-team",
+      organization_id: "target-org",
+    };
+    (db.connect as jest.Mock).mockResolvedValue({
+      query: jest.fn(async (sql: string) => ({ rows: sql.includes("FOR UPDATE OF t") ? [row] : [] })),
+      release: jest.fn(),
+    });
     const res: any = { status: jest.fn().mockReturnThis(), send: jest.fn().mockReturnThis() };
 
     await TasksController.bulkDelete({

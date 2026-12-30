@@ -291,7 +291,7 @@ describeWithDb("audit log acceptance against Postgres (task 8)", () => {
     await query(collectMigrationSql(FK_SET_NULL_MIGRATION));
     await query(collectMigrationSql("1792051800000_restrict_audit_retention_execution.js"));
     // Idempotent (DROP + ADD CONSTRAINT) - adds the 'task' category (ticket 1121) if missing.
-    await query(collectMigrationSql("1796600000000_add-task-category-to-audit-events.js"));
+    await query(collectMigrationSql("1797830000000_add-task-category-to-audit-events.js"));
 
     const orgs = await query(
       `SELECT o.id AS org_id, o.user_id AS owner_id, t.id AS team_id

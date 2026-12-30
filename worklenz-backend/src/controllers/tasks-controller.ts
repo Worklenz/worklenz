@@ -1026,8 +1026,15 @@ export default class TasksController extends TasksControllerBase {
     // Now delete the task
     const q = `DELETE
                FROM tasks
-               WHERE id = $1;`;
+               WHERE id = $1
+               RETURNING id;`;
     const result = await db.query(q, [taskId]);
+
+    // A concurrent request may have deleted the task since the SELECT above; only the request
+    // that removed the row records the deletion.
+    if (!result.rowCount) {
+      return res.status(200).send(new ServerResponse(true, []));
+    }
 
     await insertToActivityLogs(activityLog);
 
@@ -1047,7 +1054,7 @@ export default class TasksController extends TasksControllerBase {
       false,
     );
 
-    return res.status(200).send(new ServerResponse(true, result.rows));
+    return res.status(200).send(new ServerResponse(true, []));
   }
 
   @HandleExceptions()
@@ -1309,18 +1316,33 @@ export default class TasksController extends TasksControllerBase {
       FROM tasks t
       INNER JOIN projects p ON t.project_id = p.id
       INNER JOIN teams team ON team.id = p.team_id
-      WHERE t.id = ANY($1::uuid[]);
+      WHERE t.id = ANY($1::uuid[])
+      ORDER BY t.id
+      FOR UPDATE OF t;
     `;
-    const detailsResult = await db.query(detailsQ, [taskIds]);
-    const taskDetailsList = detailsResult.rows;
-
     // Step 2: delete the tasks via Postgres function
     const bodyWithUser = {
       ...req.body,
       user_id: userId,
     };
     const q = `SELECT bulk_delete_tasks($1) AS task;`;
-    await db.query(q, [JSON.stringify(bodyWithUser)]);
+
+    // The row locks make the fetched list exactly the tasks this request deletes: a concurrent
+    // delete of the same task waits here and then finds nothing left to record.
+    let taskDetailsList: any[] = [];
+    const client = await db.connect();
+    try {
+      await client.query("BEGIN");
+      const detailsResult = await client.query(detailsQ, [taskIds]);
+      taskDetailsList = detailsResult.rows;
+      await client.query(q, [JSON.stringify(bodyWithUser)]);
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
 
     // Step 3: write one activity log per task AFTER delete
     // task_id: undefined (NULL) so FK cascade cannot wipe these rows

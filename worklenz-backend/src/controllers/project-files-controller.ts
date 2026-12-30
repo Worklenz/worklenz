@@ -152,10 +152,17 @@ export default class ProjectFilesController extends WorklenzControllerBase {
 
       const [data] = insertResult.rows;
 
-      const uploader = await db.query("SELECT name FROM users WHERE id = $1", [
-        userId,
-      ]);
-      const uploadedBy = uploader.rows?.[0]?.name || "";
+      // Non-fatal: the file row is already committed, so a failure here must not reach the catch
+      // below, which deletes the stored object and would leave an active row without a file.
+      const uploader = await db
+        .query("SELECT name FROM users WHERE id = $1", [userId])
+        .catch((error) => {
+          log_error(error);
+          return null;
+        });
+      const uploadedBy = uploader?.rows?.[0]?.name || "";
+
+      void ProjectFilesController.emitProjectFilesUpdated(projectId);
 
       const project = projectResult.rows[0];
       if (project.organization_id && req.user) {
@@ -563,6 +570,7 @@ export default class ProjectFilesController extends WorklenzControllerBase {
        WHERE pf.id = $1
          AND pf.project_id = $2
          AND pf.team_id = $3
+         AND pf.uploaded_by_side = 'team'
          AND pf.status = 'pending';`,
       [file_id, projectId, teamId],
     );
@@ -636,6 +644,8 @@ export default class ProjectFilesController extends WorklenzControllerBase {
     }
 
     const [data] = confirmResult.rows;
+
+    void ProjectFilesController.emitProjectFilesUpdated(projectId);
 
     if (record.organization_id && req.user) {
       logAuditEvent({

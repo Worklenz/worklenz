@@ -7,15 +7,25 @@ import {
 import { log_error } from "../../shared/utils";
 import moment from "moment";
 import { getLoggedInUserIdFromSocket } from "../../socket.io/util";
-import { mirrorTaskFieldChangeToAuditLog, mirrorTimeLogToAuditLog } from "./task-field-audit.service";
+import {
+  captureTaskAuditContext,
+  mirrorTaskFieldChangeToAuditLog,
+  mirrorTimeLogToAuditLog,
+  TaskAuditContext,
+} from "./task-field-audit.service";
 
-const pendingAuditMirrors = new WeakMap<object, IActivityLog[]>();
+interface PendingAuditMirror {
+  activityLog: IActivityLog;
+  context?: Promise<TaskAuditContext | null>;
+}
 
-function dispatchAuditMirror(activityLog: IActivityLog) {
+const pendingAuditMirrors = new WeakMap<object, PendingAuditMirror[]>();
+
+function dispatchAuditMirror({ activityLog, context }: PendingAuditMirror) {
   if (activityLog.attribute_type === IActivityLogAttributeTypes.TIME_LOG) {
-    mirrorTimeLogToAuditLog(activityLog);
+    mirrorTimeLogToAuditLog(activityLog, context);
   } else {
-    mirrorTaskFieldChangeToAuditLog(activityLog);
+    mirrorTaskFieldChangeToAuditLog(activityLog, context);
   }
 }
 
@@ -76,12 +86,15 @@ export async function insertToActivityLogs(activityLog: IActivityLog) {
     // Log (ticket 1121). Fire-and-forget and error-isolated — never affects this write or its
     // caller. Inside a caller transaction the mirror is deferred until the caller commits
     // (flushPendingAuditMirrors) so rolled-back work never reaches the Audit Log.
+    const context = captureTaskAuditContext(activityLog);
     if (client) {
+      // Not awaited: waiting for a second pool connection while holding one can starve the pool.
       const pending = pendingAuditMirrors.get(client) ?? [];
-      pending.push(activityLog);
+      pending.push({ activityLog, context });
       pendingAuditMirrors.set(client, pending);
     } else {
-      dispatchAuditMirror(activityLog);
+      await context;
+      dispatchAuditMirror({ activityLog, context });
     }
   } catch (e) {
     log_error(e);

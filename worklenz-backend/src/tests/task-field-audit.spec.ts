@@ -21,7 +21,7 @@ jest.mock("../services/audit-log.service", () => ({
 import db from "../config/db";
 import { logAuditEvent, resolveOrganizationIdForUserId } from "../services/audit-log.service";
 import { AUDIT_EVENT_TYPE } from "../shared/audit-log-constants";
-import { mirrorTaskFieldChangeToAuditLog, mirrorTimeLogToAuditLog } from "../services/activity-logs/task-field-audit.service";
+import { captureTaskAuditContext, mirrorTaskFieldChangeToAuditLog, mirrorTimeLogToAuditLog } from "../services/activity-logs/task-field-audit.service";
 import { IActivityLogAttributeTypes, IActivityLogChangeType } from "../services/activity-logs/interfaces";
 
 const mockedDb = db as unknown as { query: jest.Mock };
@@ -210,6 +210,40 @@ describe("mirrorTaskFieldChangeToAuditLog", () => {
     await flush();
 
     expect(mockedLogAuditEvent).not.toHaveBeenCalled();
+    expect(mockedDb.query).not.toHaveBeenCalled();
+  });
+});
+
+describe("captureTaskAuditContext", () => {
+  beforeEach(() => {
+    mockedDb.query.mockReset();
+    mockedLogAuditEvent.mockReset();
+    mockedResolveOrg.mockReset();
+    mockedResolveOrg.mockResolvedValue({ organizationId: "org-1", teamId: "team-1" });
+  });
+
+  it("audits an edit with the captured context after the task is gone", async () => {
+    const activityLog = {
+      task_id: "task-1",
+      user_id: "user-1",
+      attribute_type: IActivityLogAttributeTypes.NAME,
+      log_type: IActivityLogChangeType.UPDATE,
+    };
+    mockedDb.query.mockResolvedValueOnce({ rows: [{ task_name: "Fix login bug", team_id: "team-1", actor_name: "Gayan" }] });
+    mockedDb.query.mockResolvedValue({ rows: [] });
+
+    const context = captureTaskAuditContext(activityLog);
+    await context;
+    mirrorTaskFieldChangeToAuditLog(activityLog, context);
+    await flush();
+
+    expect(mockedLogAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({ description: 'Task "Fix login bug": Name changed' }),
+    );
+  });
+
+  it("looks nothing up for writes that are not mirrored", () => {
+    expect(captureTaskAuditContext({ task_id: "task-1", user_id: "user-1", attribute_type: "comment" })).toBeUndefined();
     expect(mockedDb.query).not.toHaveBeenCalled();
   });
 });

@@ -15,7 +15,11 @@
  */
 
 import { encodeCsv } from "./csv-utils";
-import { AUDIT_EVENT_CATEGORY, AUDIT_EVENT_TYPE } from "./audit-log-constants";
+import {
+  AUDIT_EVENT_CATEGORY,
+  AUDIT_EVENT_TYPE,
+  normalizeAuditEventCategory,
+} from "./audit-log-constants";
 
 export const AUDIT_LOG_CSV_HEADERS = ["Timestamp", "Actor", "Category", "Event", "Details"] as const;
 
@@ -68,7 +72,7 @@ export const buildAuditLogCsv = (rows: AuditLogCsvRow[]): string => {
   const dataRows = rows.map((row) => [
     formatTimestamp(row.created_at),
     row.actor_name,
-    CATEGORY_LABEL_BY_ID[row.category] ?? row.category,
+    CATEGORY_LABEL_BY_ID[normalizeAuditEventCategory(row.category)] ?? row.category,
     EVENT_TYPE_LABEL_BY_ID[row.event_type] ?? humanizeEventTypeFallback(row.event_type),
     formatDetails(row),
   ]);
