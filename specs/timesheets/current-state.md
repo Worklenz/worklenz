@@ -1214,6 +1214,10 @@ Separate tickets: the Team Lead view total (above), timer-stop checks (Time logg
 ### Pre-existing test failure
 `useTaskTimer.test.tsx` > "task timer subscriptions > starts, ticks, and stops with one active interval" fails with the same assertion at `0a01527c5^` (before S1) and at `d2e624717`. It is not caused by the timesheet work and was left as it is.
 
+### UI alignment gaps (separate tickets)
+- Planner adopts `components/shared/week-grid` (separate ticket). `PlannerWorkloadView.tsx` still carries its own inline copy of the look, and has no tests of its own: snapshot it before moving it.
+- Planner > Workload range label is wrong across a month boundary ("Dec 28 – 1, 2027"): `rangeLabel` in `features/schedule/PlannerWorkloadView.tsx` formats the end date as `D, YYYY`.
+
 ## Build log
 
 One line per step, added when the step is committed.

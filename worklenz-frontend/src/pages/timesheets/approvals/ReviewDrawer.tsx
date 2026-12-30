@@ -165,7 +165,7 @@ export const ReviewDrawer = ({
   return (
     <Drawer
       open
-      width="min(980px, 100vw)"
+      width="min(1000px, 100vw)"
       onClose={onClose}
       title={
         week ? (

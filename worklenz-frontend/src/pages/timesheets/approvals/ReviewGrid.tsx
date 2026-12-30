@@ -1,50 +1,31 @@
-import { Popover, Table, Tag, Typography, theme } from '@/shared/antd-imports';
-import type { TableColumnsType } from 'antd';
+import { Popover, Typography, theme } from '@/shared/antd-imports';
 import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
-import { formatHours } from '@/features/timesheets/format-hours';
+import { WeekGridCard, WeekGridTable } from '@/components/shared/week-grid/WeekGridTable';
 import {
-  availableByDay,
-  groupByProject,
-  type ReviewProject,
-} from '@/features/timesheets/review-grid';
+  hoursLabel,
+  WeekGridDayTotal,
+  WeekGridGroupRow,
+  WeekGridLeaveCell,
+  WeekGridWeekTotal,
+} from '@/components/shared/week-grid/WeekGridCells';
+import { formatHours } from '@/features/timesheets/format-hours';
+import { availableByDay, dayHours, dayReported, groupByProject } from '@/features/timesheets/review-grid';
 import type { IApprovalDetail, ITimesheetGridRow } from '@/types/timesheets/timesheets.types';
 
-type Row =
-  | { key: string; kind: 'group'; project: ReviewProject }
-  | { key: string; kind: 'task'; task: ITimesheetGridRow }
-  | { key: string; kind: 'empty' }
-  | { key: string; kind: 'leave' }
-  | { key: string; kind: 'available' }
-  | { key: string; kind: 'total' };
-
 const day = (date: string) => dayjs(`${date}T00:00:00`);
-const dash = (seconds: number) => (seconds > 0 ? formatHours(seconds) : '–');
+const dash = (seconds: number) => (seconds > 0 ? hoursLabel(seconds) : '–');
 
-/** A read-only week by project, task and day, with the Leave, Available and Total rows. */
+/** A read-only week by project, task and day, with the Leave and Available rows and the totals. */
 export const ReviewGrid = ({ week }: { week: IApprovalDetail }) => {
   const { t } = useTranslation('timesheets');
   const { token } = theme.useToken();
   const available = availableByDay(week);
+  const required = dayHours(week);
   const approvedLeave = new Map(week.leave.approved.map(item => [item.date, item.seconds]));
   const pendingLeave = new Map(week.leave.pending.map(item => [item.date, item.seconds]));
-
   const projects = groupByProject(week.grid);
-  const rows: Row[] = [
-    ...(projects.length === 0
-      ? [{ key: 'empty', kind: 'empty' } as Row]
-      : projects.flatMap((project): Row[] => [
-          { key: `g-${project.projectId}`, kind: 'group', project },
-          ...project.tasks.map((task): Row => ({ key: `t-${task.taskId}`, kind: 'task', task })),
-        ])),
-    { key: 'leave', kind: 'leave' },
-    { key: 'available', kind: 'available' },
-    { key: 'total', kind: 'total' },
-  ];
-
   const allColumns = week.days.length + 2;
-  const spanAll = (row: Row, isFirst: boolean) =>
-    row.kind === 'group' || row.kind === 'empty' ? { colSpan: isFirst ? allColumns : 0 } : {};
 
   /** A cell with described entries opens them; any other is plain text. */
   const taskCell = (task: ITimesheetGridRow, date: string) => {
@@ -78,128 +59,90 @@ export const ReviewGrid = ({ week }: { week: IApprovalDetail }) => {
           className="cursor-pointer border-0 bg-transparent p-0 underline decoration-dotted"
           style={{ color: token.colorText }}
         >
-          {formatHours(seconds)}
+          {hoursLabel(seconds)}
         </button>
       </Popover>
     );
   };
 
-  const columns: TableColumnsType<Row> = [
-    {
-      key: 'task',
-      title: t('grid.columns.task', { defaultValue: 'Task' }),
-      fixed: 'left',
-      width: 200,
-      onCell: row => spanAll(row, true),
-      render: (_, row) => {
-        switch (row.kind) {
-          case 'group':
-            return (
-              <Typography.Text strong>
-                {row.project.projectName}
-                {week.showTeamLabel && row.project.teamName && (
-                  <Typography.Text type="secondary"> · {row.project.teamName}</Typography.Text>
-                )}
-              </Typography.Text>
-            );
-          case 'task':
-            return row.task.taskName;
-          case 'empty':
-            return (
-              <Typography.Text type="secondary">
-                {t('approvals.noTime', { defaultValue: 'No time logged.' })}
-              </Typography.Text>
-            );
-          case 'leave':
-            return t('grid.leave', { defaultValue: 'Leave' });
-          case 'available':
-            return t('approvals.available', { defaultValue: 'Available' });
-          case 'total':
-            return (
-              <Typography.Text strong>
-                {t('grid.total', { defaultValue: 'Total (incl. leave)' })}
-              </Typography.Text>
-            );
-        }
-      },
-    },
-    ...week.days.map((item): TableColumnsType<Row>[number] => ({
-      key: item.date,
-      align: 'center',
-      width: 80,
-      onCell: row => spanAll(row, false),
-      title: (
-        <div style={{ color: item.isWorkingDay ? undefined : token.colorTextTertiary }}>
-          <div>{day(item.date).format('ddd D')}</div>
-          {item.isHoliday && item.holidayName && (
-            <div style={{ fontSize: token.fontSizeSM, fontWeight: 400 }}>{item.holidayName}</div>
-          )}
-        </div>
-      ),
-      render: (_, row) => {
-        switch (row.kind) {
-          case 'task':
-            return taskCell(row.task, item.date);
-          case 'leave': {
-            const approved = approvedLeave.get(item.date) ?? 0;
-            const pending = pendingLeave.get(item.date) ?? 0;
-            if (approved === 0 && pending === 0) return '–';
-            return (
-              <div>
-                {approved > 0 && <div>{formatHours(approved)}</div>}
-                {pending > 0 && (
-                  <div>
-                    {formatHours(pending)}{' '}
-                    <Tag style={{ marginInlineEnd: 0 }}>
-                      {t('grid.pending', { defaultValue: 'pending' })}
-                    </Tag>
-                  </div>
-                )}
-              </div>
-            );
-          }
-          case 'available':
-            return dash(available[item.date] ?? 0);
-          case 'total':
-            return dash(item.loggedSeconds + item.leaveSeconds);
-          default:
-            return null;
-        }
-      },
-    })),
-    {
-      key: 'rowTotal',
-      title: t('grid.columns.total', { defaultValue: 'Total' }),
-      align: 'center',
-      width: 80,
-      onCell: row => spanAll(row, false),
-      render: (_, row) => {
-        switch (row.kind) {
-          case 'task':
-            return <strong>{formatHours(row.task.totalSeconds)}</strong>;
-          case 'leave':
-            return <strong>{formatHours(week.leaveSeconds)}</strong>;
-          case 'available':
-            return <strong>{formatHours(Math.max(0, week.availableSeconds))}</strong>;
-          case 'total':
-            return <strong>{formatHours(week.reportedSeconds)}</strong>;
-          default:
-            return null;
-        }
-      },
-    },
-  ];
+  const totalCell = (seconds: number) => (
+    <td className="week-grid-total">
+      <span className="week-grid-figure">{hoursLabel(seconds)}</span>
+    </td>
+  );
 
   return (
-    <Table<Row>
-      size="small"
-      bordered
-      pagination={false}
-      rowKey="key"
-      columns={columns}
-      dataSource={rows}
-      scroll={{ x: 'max-content' }}
-      aria-label={t('approvals.gridLabel', { defaultValue: 'Week by task and day' })}
-    />
+    <WeekGridCard>
+      <WeekGridTable
+        label={t('approvals.gridLabel', { defaultValue: 'Week by task and day' })}
+        taskTitle={t('grid.columns.task', { defaultValue: 'Task' })}
+        totalTitle={t('grid.columns.total', { defaultValue: 'Total' })}
+        days={week.days}
+        footer={
+          <tr>
+            <th scope="row">{t('grid.total', { defaultValue: 'Total (incl. leave)' })}</th>
+            {week.days.map(item => (
+              <WeekGridDayTotal key={item.date} seconds={dayReported(item, week.leaveSeconds)} required={required[item.date]} />
+            ))}
+            <WeekGridWeekTotal seconds={week.reportedSeconds} required={week.requiredSeconds} />
+          </tr>
+        }
+      >
+        {projects.length === 0 ? (
+          <tr>
+            <td colSpan={allColumns}>
+              <span className="week-grid-span-label">
+                <Typography.Text type="secondary">
+                  {t('approvals.noTime', { defaultValue: 'No time logged.' })}
+                </Typography.Text>
+              </span>
+            </td>
+          </tr>
+        ) : (
+          projects.flatMap(project => [
+            <WeekGridGroupRow
+              key={`g-${project.projectId}`}
+              columns={allColumns}
+              color={project.projectColor ?? token.colorTextQuaternary}
+            >
+              {project.projectName}
+              {week.showTeamLabel && project.teamName && (
+                <Typography.Text type="secondary"> · {project.teamName}</Typography.Text>
+              )}
+            </WeekGridGroupRow>,
+            ...project.tasks.map(task => (
+              <tr key={task.taskId}>
+                <th scope="row">
+                  <span className="text-xs font-semibold">{task.taskName}</span>
+                </th>
+                {week.days.map(item => (
+                  <td key={item.date}>{taskCell(task, item.date)}</td>
+                ))}
+                {totalCell(task.totalSeconds)}
+              </tr>
+            )),
+          ])
+        )}
+        <tr>
+          <th scope="row">{t('grid.leave', { defaultValue: 'Leave' })}</th>
+          {week.days.map(item => (
+            <WeekGridLeaveCell
+              key={item.date}
+              approved={approvedLeave.get(item.date) ?? 0}
+              pending={pendingLeave.get(item.date) ?? 0}
+              pendingLabel={t('grid.pending', { defaultValue: 'pending' })}
+            />
+          ))}
+          {totalCell(week.leaveSeconds)}
+        </tr>
+        <tr>
+          <th scope="row">{t('approvals.available', { defaultValue: 'Available' })}</th>
+          {week.days.map(item => (
+            <td key={item.date}>{dash(available[item.date] ?? 0)}</td>
+          ))}
+          {totalCell(Math.max(0, week.availableSeconds))}
+        </tr>
+      </WeekGridTable>
+    </WeekGridCard>
   );
 };

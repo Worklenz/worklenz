@@ -489,11 +489,18 @@ describe('the review drawer', () => {
     expect(drawer.getByText('Leave')).toBeInTheDocument();
     const available = drawer.getByText('Available').closest('tr') as HTMLElement;
     // Nothing missing on Monday (8 logged); 8 on each other working day; the week's 32 last.
+    expect(within(available).getByRole('rowheader')).toHaveTextContent('Available');
     expect(
       within(available)
         .getAllByRole('cell')
         .map(cell => cell.textContent)
-    ).toEqual(['Available', '–', '–', '–', '8', '8', '8', '8', '32']);
+    ).toEqual(['–', '–', '–', '8h', '8h', '8h', '8h', '32h']);
+    // The same header and total styles as My Timesheet, so approvers read the same table.
+    const table = drawer.getByRole('table');
+    expect(table).toHaveClass('week-grid-table');
+    const totals = Array.from(table.querySelectorAll('tfoot td'));
+    expect(totals.map(total => total.textContent).at(2)).toBe('8h / 8h');
+    expect(totals.at(-1)?.querySelector('.week-grid-percent')).toHaveClass('is-under');
     expect(drawer.getByText('Approvers')).toBeInTheDocument();
     expect(drawer.getByText('History')).toBeInTheDocument();
     expect(drawer.queryByRole('spinbutton')).not.toBeInTheDocument();
