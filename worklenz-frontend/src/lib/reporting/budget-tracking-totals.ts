@@ -2,6 +2,7 @@ import type {
   BudgetTrackingKpis,
   BudgetTrackingRow,
 } from '@/types/reporting/analytics-budget-tracking.types';
+import { round2 } from './budget-tracking-currency';
 
 export interface CurrencyTotal {
   currency: string;
@@ -42,13 +43,14 @@ export function computeBudgetTotals(
 
   const byCurrency = currencies.map(currency => {
     const rows = budgeted.filter(p => cur(p.currency) === currency);
-    const total_budget = rows.reduce((s, p) => s + p.budget, 0);
-    const spent = rows.reduce((s, p) => s + p.spent, 0);
+    // Round to cents: float noise (0.3 - (0.1 + 0.2)) must not read as over budget.
+    const total_budget = round2(rows.reduce((s, p) => s + p.budget, 0));
+    const spent = round2(rows.reduce((s, p) => s + p.spent, 0));
     return {
       currency,
       total_budget,
       spent,
-      remaining: total_budget - spent,
+      remaining: round2(total_budget - spent),
       utilization_pct: total_budget > 0 ? Math.round((spent / total_budget) * 100) : 0,
     };
   });

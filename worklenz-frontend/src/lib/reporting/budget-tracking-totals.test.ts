@@ -68,6 +68,13 @@ describe('computeBudgetTotals', () => {
     expect(overBudgetCurrencies(t)).toEqual(['EUR']);
   });
 
+  it('does not mark a currency over budget because of float noise', () => {
+    const rows = [row('EUR', 0.3, 0.1), row('EUR', 0, 0.2), row('USD', 100, 50)];
+    const t = computeBudgetTotals(rows, server(100.3, 50.3), 'USD');
+    expect(overBudgetCurrencies(t)).toEqual([]);
+    expect(isRemainingNegative(t)).toBe(false);
+  });
+
   it('is not over budget when every currency has budget left, even if the server total is negative', () => {
     const t = computeBudgetTotals([row('USD', 100, 50), row('EUR', 200, 100)], server(300, 350), 'USD');
     expect(isRemainingNegative(t)).toBe(false);
