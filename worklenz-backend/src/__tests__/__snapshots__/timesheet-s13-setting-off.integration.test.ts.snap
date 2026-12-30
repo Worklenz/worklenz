@@ -491,12 +491,32 @@ Object {
           COALESCE(t.total_minutes * 60, 0) as estimated_seconds,
           COALESCE(t.total_minutes, 0) as total_minutes,
           COALESCE((SELECT SUM(time_spent) FROM task_work_log WHERE task_id = t.id), 0) as total_time_logged_seconds,
-          (SELECT COUNT(*) FROM tasks WHERE parent_task_id = t.id AND archived = false) as sub_tasks_count,
+          (SELECT COUNT(*) FROM tasks st WHERE st.parent_task_id = t.id AND (
+  st.archived = FALSE
+  OR EXISTS (
+    SELECT 1
+    FROM task_phase ftp
+    INNER JOIN project_phases fpp ON fpp.id = ftp.phase_id AND fpp.sprint_status = 'completed'
+    INNER JOIN task_statuses fts ON fts.id = st.status_id
+    INNER JOIN sys_task_status_categories fcat ON fcat.id = fts.category_id AND fcat.is_done IS TRUE
+    WHERE ftp.task_id = st.id
+  )
+)) as sub_tasks_count,
           0 as level,
           t.id as root_id
         FROM tasks t
         WHERE t.project_id = $1 
-          AND t.archived = false
+          AND (
+  t.archived = FALSE
+  OR EXISTS (
+    SELECT 1
+    FROM task_phase ftp
+    INNER JOIN project_phases fpp ON fpp.id = ftp.phase_id AND fpp.sprint_status = 'completed'
+    INNER JOIN task_statuses fts ON fts.id = t.status_id
+    INNER JOIN sys_task_status_categories fcat ON fcat.id = fts.category_id AND fcat.is_done IS TRUE
+    WHERE ftp.task_id = t.id
+  )
+)
           AND t.parent_task_id IS NULL  -- Only load parent tasks initially
           AND t.billable = true
         
@@ -522,7 +542,17 @@ Object {
           tt.root_id
         FROM tasks t
         INNER JOIN task_tree tt ON t.parent_task_id = tt.id
-        WHERE t.archived = false
+        WHERE (
+  t.archived = FALSE
+  OR EXISTS (
+    SELECT 1
+    FROM task_phase ftp
+    INNER JOIN project_phases fpp ON fpp.id = ftp.phase_id AND fpp.sprint_status = 'completed'
+    INNER JOIN task_statuses fts ON fts.id = t.status_id
+    INNER JOIN sys_task_status_categories fcat ON fcat.id = fts.category_id AND fcat.is_done IS TRUE
+    WHERE ftp.task_id = t.id
+  )
+)
       ),
       -- Identify leaf tasks (tasks with no children) for proper aggregation
       leaf_tasks AS (
@@ -969,12 +999,32 @@ Object {
           COALESCE(t.total_minutes * 60, 0) as estimated_seconds,
           COALESCE(t.total_minutes, 0) as total_minutes,
           COALESCE((SELECT SUM(time_spent) FROM task_work_log WHERE task_id = t.id), 0) as total_time_logged_seconds,
-          (SELECT COUNT(*) FROM tasks WHERE parent_task_id = t.id AND archived = false) as sub_tasks_count,
+          (SELECT COUNT(*) FROM tasks st WHERE st.parent_task_id = t.id AND (
+  st.archived = FALSE
+  OR EXISTS (
+    SELECT 1
+    FROM task_phase ftp
+    INNER JOIN project_phases fpp ON fpp.id = ftp.phase_id AND fpp.sprint_status = 'completed'
+    INNER JOIN task_statuses fts ON fts.id = st.status_id
+    INNER JOIN sys_task_status_categories fcat ON fcat.id = fts.category_id AND fcat.is_done IS TRUE
+    WHERE ftp.task_id = st.id
+  )
+)) as sub_tasks_count,
           0 as level,
           t.id as root_id
         FROM tasks t
         WHERE t.project_id = $1 
-          AND t.archived = false
+          AND (
+  t.archived = FALSE
+  OR EXISTS (
+    SELECT 1
+    FROM task_phase ftp
+    INNER JOIN project_phases fpp ON fpp.id = ftp.phase_id AND fpp.sprint_status = 'completed'
+    INNER JOIN task_statuses fts ON fts.id = t.status_id
+    INNER JOIN sys_task_status_categories fcat ON fcat.id = fts.category_id AND fcat.is_done IS TRUE
+    WHERE ftp.task_id = t.id
+  )
+)
           AND t.parent_task_id IS NULL  -- Only load parent tasks initially
           
         
@@ -1000,7 +1050,17 @@ Object {
           tt.root_id
         FROM tasks t
         INNER JOIN task_tree tt ON t.parent_task_id = tt.id
-        WHERE t.archived = false
+        WHERE (
+  t.archived = FALSE
+  OR EXISTS (
+    SELECT 1
+    FROM task_phase ftp
+    INNER JOIN project_phases fpp ON fpp.id = ftp.phase_id AND fpp.sprint_status = 'completed'
+    INNER JOIN task_statuses fts ON fts.id = t.status_id
+    INNER JOIN sys_task_status_categories fcat ON fcat.id = fts.category_id AND fcat.is_done IS TRUE
+    WHERE ftp.task_id = t.id
+  )
+)
       ),
       -- Identify leaf tasks (tasks with no children) for proper aggregation
       leaf_tasks AS (
@@ -1408,12 +1468,32 @@ Object {
           COALESCE(t.total_minutes * 60, 0) as estimated_seconds,
           COALESCE(t.total_minutes, 0) as total_minutes,
           COALESCE((SELECT SUM(time_spent) FROM task_work_log WHERE task_id = t.id), 0) as total_time_logged_seconds,
-          (SELECT COUNT(*) FROM tasks WHERE parent_task_id = t.id AND archived = false) as sub_tasks_count,
+          (SELECT COUNT(*) FROM tasks st WHERE st.parent_task_id = t.id AND (
+  st.archived = FALSE
+  OR EXISTS (
+    SELECT 1
+    FROM task_phase ftp
+    INNER JOIN project_phases fpp ON fpp.id = ftp.phase_id AND fpp.sprint_status = 'completed'
+    INNER JOIN task_statuses fts ON fts.id = st.status_id
+    INNER JOIN sys_task_status_categories fcat ON fcat.id = fts.category_id AND fcat.is_done IS TRUE
+    WHERE ftp.task_id = st.id
+  )
+)) as sub_tasks_count,
           0 as level,
           t.id as root_id
         FROM tasks t
         WHERE t.project_id = $1 
-          AND t.archived = false
+          AND (
+  t.archived = FALSE
+  OR EXISTS (
+    SELECT 1
+    FROM task_phase ftp
+    INNER JOIN project_phases fpp ON fpp.id = ftp.phase_id AND fpp.sprint_status = 'completed'
+    INNER JOIN task_statuses fts ON fts.id = t.status_id
+    INNER JOIN sys_task_status_categories fcat ON fcat.id = fts.category_id AND fcat.is_done IS TRUE
+    WHERE ftp.task_id = t.id
+  )
+)
           AND t.parent_task_id = $2
           
         
@@ -1439,7 +1519,17 @@ Object {
           tt.root_id
         FROM tasks t
         INNER JOIN task_tree tt ON t.parent_task_id = tt.id
-        WHERE t.archived = false
+        WHERE (
+  t.archived = FALSE
+  OR EXISTS (
+    SELECT 1
+    FROM task_phase ftp
+    INNER JOIN project_phases fpp ON fpp.id = ftp.phase_id AND fpp.sprint_status = 'completed'
+    INNER JOIN task_statuses fts ON fts.id = t.status_id
+    INNER JOIN sys_task_status_categories fcat ON fcat.id = fts.category_id AND fcat.is_done IS TRUE
+    WHERE ftp.task_id = t.id
+  )
+)
       ),
       -- Identify leaf tasks (tasks with no children) for proper aggregation
       leaf_tasks AS (
@@ -1707,7 +1797,17 @@ Object {
         t.billable,
         (SELECT get_task_assignees(t.id)) as assignees
       FROM tasks t
-      WHERE t.id = $1 AND t.archived = false;
+      WHERE t.id = $1 AND (
+  t.archived = FALSE
+  OR EXISTS (
+    SELECT 1
+    FROM task_phase ftp
+    INNER JOIN project_phases fpp ON fpp.id = ftp.phase_id AND fpp.sprint_status = 'completed'
+    INNER JOIN task_statuses fts ON fts.id = t.status_id
+    INNER JOIN sys_task_status_categories fcat ON fcat.id = fts.category_id AND fcat.is_done IS TRUE
+    WHERE ftp.task_id = t.id
+  )
+);
     ",
       "values": Array [
         "00000000-0000-4000-8000-000000000050",
@@ -1930,12 +2030,32 @@ Object {
           COALESCE(t.total_minutes * 60, 0) as estimated_seconds,
           COALESCE(t.total_minutes, 0) as total_minutes,
           COALESCE((SELECT SUM(time_spent) FROM task_work_log WHERE task_id = t.id), 0) as total_time_logged_seconds,
-          (SELECT COUNT(*) FROM tasks WHERE parent_task_id = t.id AND archived = false) as sub_tasks_count,
+          (SELECT COUNT(*) FROM tasks st WHERE st.parent_task_id = t.id AND (
+  st.archived = FALSE
+  OR EXISTS (
+    SELECT 1
+    FROM task_phase ftp
+    INNER JOIN project_phases fpp ON fpp.id = ftp.phase_id AND fpp.sprint_status = 'completed'
+    INNER JOIN task_statuses fts ON fts.id = st.status_id
+    INNER JOIN sys_task_status_categories fcat ON fcat.id = fts.category_id AND fcat.is_done IS TRUE
+    WHERE ftp.task_id = st.id
+  )
+)) as sub_tasks_count,
           0 as level,
           t.id as root_id
         FROM tasks t
         WHERE t.project_id = $1 
-          AND t.archived = false
+          AND (
+  t.archived = FALSE
+  OR EXISTS (
+    SELECT 1
+    FROM task_phase ftp
+    INNER JOIN project_phases fpp ON fpp.id = ftp.phase_id AND fpp.sprint_status = 'completed'
+    INNER JOIN task_statuses fts ON fts.id = t.status_id
+    INNER JOIN sys_task_status_categories fcat ON fcat.id = fts.category_id AND fcat.is_done IS TRUE
+    WHERE ftp.task_id = t.id
+  )
+)
           AND t.parent_task_id IS NULL  -- Only load parent tasks initially
           
         
@@ -1961,7 +2081,17 @@ Object {
           tt.root_id
         FROM tasks t
         INNER JOIN task_tree tt ON t.parent_task_id = tt.id
-        WHERE t.archived = false
+        WHERE (
+  t.archived = FALSE
+  OR EXISTS (
+    SELECT 1
+    FROM task_phase ftp
+    INNER JOIN project_phases fpp ON fpp.id = ftp.phase_id AND fpp.sprint_status = 'completed'
+    INNER JOIN task_statuses fts ON fts.id = t.status_id
+    INNER JOIN sys_task_status_categories fcat ON fcat.id = fts.category_id AND fcat.is_done IS TRUE
+    WHERE ftp.task_id = t.id
+  )
+)
       ),
       -- Identify leaf tasks (tasks with no children) for proper aggregation
       leaf_tasks AS (
@@ -3912,12 +4042,32 @@ Object {
           COALESCE(t.total_minutes * 60, 0) as estimated_seconds,
           COALESCE(t.total_minutes, 0) as total_minutes,
           COALESCE((SELECT SUM(time_spent) FROM task_work_log WHERE task_id = t.id), 0) as total_time_logged_seconds,
-          (SELECT COUNT(*) FROM tasks WHERE parent_task_id = t.id AND archived = false) as sub_tasks_count,
+          (SELECT COUNT(*) FROM tasks st WHERE st.parent_task_id = t.id AND (
+  st.archived = FALSE
+  OR EXISTS (
+    SELECT 1
+    FROM task_phase ftp
+    INNER JOIN project_phases fpp ON fpp.id = ftp.phase_id AND fpp.sprint_status = 'completed'
+    INNER JOIN task_statuses fts ON fts.id = st.status_id
+    INNER JOIN sys_task_status_categories fcat ON fcat.id = fts.category_id AND fcat.is_done IS TRUE
+    WHERE ftp.task_id = st.id
+  )
+)) as sub_tasks_count,
           0 as level,
           t.id as root_id
         FROM tasks t
         WHERE t.project_id = $1 
-          AND t.archived = false
+          AND (
+  t.archived = FALSE
+  OR EXISTS (
+    SELECT 1
+    FROM task_phase ftp
+    INNER JOIN project_phases fpp ON fpp.id = ftp.phase_id AND fpp.sprint_status = 'completed'
+    INNER JOIN task_statuses fts ON fts.id = t.status_id
+    INNER JOIN sys_task_status_categories fcat ON fcat.id = fts.category_id AND fcat.is_done IS TRUE
+    WHERE ftp.task_id = t.id
+  )
+)
           AND t.parent_task_id IS NULL  -- Only load parent tasks initially
           AND t.billable = true
         
@@ -3943,7 +4093,17 @@ Object {
           tt.root_id
         FROM tasks t
         INNER JOIN task_tree tt ON t.parent_task_id = tt.id
-        WHERE t.archived = false
+        WHERE (
+  t.archived = FALSE
+  OR EXISTS (
+    SELECT 1
+    FROM task_phase ftp
+    INNER JOIN project_phases fpp ON fpp.id = ftp.phase_id AND fpp.sprint_status = 'completed'
+    INNER JOIN task_statuses fts ON fts.id = t.status_id
+    INNER JOIN sys_task_status_categories fcat ON fcat.id = fts.category_id AND fcat.is_done IS TRUE
+    WHERE ftp.task_id = t.id
+  )
+)
       ),
       -- Identify leaf tasks (tasks with no children) for proper aggregation
       leaf_tasks AS (
@@ -4390,12 +4550,32 @@ Object {
           COALESCE(t.total_minutes * 60, 0) as estimated_seconds,
           COALESCE(t.total_minutes, 0) as total_minutes,
           COALESCE((SELECT SUM(time_spent) FROM task_work_log WHERE task_id = t.id), 0) as total_time_logged_seconds,
-          (SELECT COUNT(*) FROM tasks WHERE parent_task_id = t.id AND archived = false) as sub_tasks_count,
+          (SELECT COUNT(*) FROM tasks st WHERE st.parent_task_id = t.id AND (
+  st.archived = FALSE
+  OR EXISTS (
+    SELECT 1
+    FROM task_phase ftp
+    INNER JOIN project_phases fpp ON fpp.id = ftp.phase_id AND fpp.sprint_status = 'completed'
+    INNER JOIN task_statuses fts ON fts.id = st.status_id
+    INNER JOIN sys_task_status_categories fcat ON fcat.id = fts.category_id AND fcat.is_done IS TRUE
+    WHERE ftp.task_id = st.id
+  )
+)) as sub_tasks_count,
           0 as level,
           t.id as root_id
         FROM tasks t
         WHERE t.project_id = $1 
-          AND t.archived = false
+          AND (
+  t.archived = FALSE
+  OR EXISTS (
+    SELECT 1
+    FROM task_phase ftp
+    INNER JOIN project_phases fpp ON fpp.id = ftp.phase_id AND fpp.sprint_status = 'completed'
+    INNER JOIN task_statuses fts ON fts.id = t.status_id
+    INNER JOIN sys_task_status_categories fcat ON fcat.id = fts.category_id AND fcat.is_done IS TRUE
+    WHERE ftp.task_id = t.id
+  )
+)
           AND t.parent_task_id IS NULL  -- Only load parent tasks initially
           
         
@@ -4421,7 +4601,17 @@ Object {
           tt.root_id
         FROM tasks t
         INNER JOIN task_tree tt ON t.parent_task_id = tt.id
-        WHERE t.archived = false
+        WHERE (
+  t.archived = FALSE
+  OR EXISTS (
+    SELECT 1
+    FROM task_phase ftp
+    INNER JOIN project_phases fpp ON fpp.id = ftp.phase_id AND fpp.sprint_status = 'completed'
+    INNER JOIN task_statuses fts ON fts.id = t.status_id
+    INNER JOIN sys_task_status_categories fcat ON fcat.id = fts.category_id AND fcat.is_done IS TRUE
+    WHERE ftp.task_id = t.id
+  )
+)
       ),
       -- Identify leaf tasks (tasks with no children) for proper aggregation
       leaf_tasks AS (
@@ -4829,12 +5019,32 @@ Object {
           COALESCE(t.total_minutes * 60, 0) as estimated_seconds,
           COALESCE(t.total_minutes, 0) as total_minutes,
           COALESCE((SELECT SUM(time_spent) FROM task_work_log WHERE task_id = t.id), 0) as total_time_logged_seconds,
-          (SELECT COUNT(*) FROM tasks WHERE parent_task_id = t.id AND archived = false) as sub_tasks_count,
+          (SELECT COUNT(*) FROM tasks st WHERE st.parent_task_id = t.id AND (
+  st.archived = FALSE
+  OR EXISTS (
+    SELECT 1
+    FROM task_phase ftp
+    INNER JOIN project_phases fpp ON fpp.id = ftp.phase_id AND fpp.sprint_status = 'completed'
+    INNER JOIN task_statuses fts ON fts.id = st.status_id
+    INNER JOIN sys_task_status_categories fcat ON fcat.id = fts.category_id AND fcat.is_done IS TRUE
+    WHERE ftp.task_id = st.id
+  )
+)) as sub_tasks_count,
           0 as level,
           t.id as root_id
         FROM tasks t
         WHERE t.project_id = $1 
-          AND t.archived = false
+          AND (
+  t.archived = FALSE
+  OR EXISTS (
+    SELECT 1
+    FROM task_phase ftp
+    INNER JOIN project_phases fpp ON fpp.id = ftp.phase_id AND fpp.sprint_status = 'completed'
+    INNER JOIN task_statuses fts ON fts.id = t.status_id
+    INNER JOIN sys_task_status_categories fcat ON fcat.id = fts.category_id AND fcat.is_done IS TRUE
+    WHERE ftp.task_id = t.id
+  )
+)
           AND t.parent_task_id = $2
           
         
@@ -4860,7 +5070,17 @@ Object {
           tt.root_id
         FROM tasks t
         INNER JOIN task_tree tt ON t.parent_task_id = tt.id
-        WHERE t.archived = false
+        WHERE (
+  t.archived = FALSE
+  OR EXISTS (
+    SELECT 1
+    FROM task_phase ftp
+    INNER JOIN project_phases fpp ON fpp.id = ftp.phase_id AND fpp.sprint_status = 'completed'
+    INNER JOIN task_statuses fts ON fts.id = t.status_id
+    INNER JOIN sys_task_status_categories fcat ON fcat.id = fts.category_id AND fcat.is_done IS TRUE
+    WHERE ftp.task_id = t.id
+  )
+)
       ),
       -- Identify leaf tasks (tasks with no children) for proper aggregation
       leaf_tasks AS (
@@ -5128,7 +5348,17 @@ Object {
         t.billable,
         (SELECT get_task_assignees(t.id)) as assignees
       FROM tasks t
-      WHERE t.id = $1 AND t.archived = false;
+      WHERE t.id = $1 AND (
+  t.archived = FALSE
+  OR EXISTS (
+    SELECT 1
+    FROM task_phase ftp
+    INNER JOIN project_phases fpp ON fpp.id = ftp.phase_id AND fpp.sprint_status = 'completed'
+    INNER JOIN task_statuses fts ON fts.id = t.status_id
+    INNER JOIN sys_task_status_categories fcat ON fcat.id = fts.category_id AND fcat.is_done IS TRUE
+    WHERE ftp.task_id = t.id
+  )
+);
     ",
       "values": Array [
         "00000000-0000-4000-8000-000000000050",
@@ -5351,12 +5581,32 @@ Object {
           COALESCE(t.total_minutes * 60, 0) as estimated_seconds,
           COALESCE(t.total_minutes, 0) as total_minutes,
           COALESCE((SELECT SUM(time_spent) FROM task_work_log WHERE task_id = t.id), 0) as total_time_logged_seconds,
-          (SELECT COUNT(*) FROM tasks WHERE parent_task_id = t.id AND archived = false) as sub_tasks_count,
+          (SELECT COUNT(*) FROM tasks st WHERE st.parent_task_id = t.id AND (
+  st.archived = FALSE
+  OR EXISTS (
+    SELECT 1
+    FROM task_phase ftp
+    INNER JOIN project_phases fpp ON fpp.id = ftp.phase_id AND fpp.sprint_status = 'completed'
+    INNER JOIN task_statuses fts ON fts.id = st.status_id
+    INNER JOIN sys_task_status_categories fcat ON fcat.id = fts.category_id AND fcat.is_done IS TRUE
+    WHERE ftp.task_id = st.id
+  )
+)) as sub_tasks_count,
           0 as level,
           t.id as root_id
         FROM tasks t
         WHERE t.project_id = $1 
-          AND t.archived = false
+          AND (
+  t.archived = FALSE
+  OR EXISTS (
+    SELECT 1
+    FROM task_phase ftp
+    INNER JOIN project_phases fpp ON fpp.id = ftp.phase_id AND fpp.sprint_status = 'completed'
+    INNER JOIN task_statuses fts ON fts.id = t.status_id
+    INNER JOIN sys_task_status_categories fcat ON fcat.id = fts.category_id AND fcat.is_done IS TRUE
+    WHERE ftp.task_id = t.id
+  )
+)
           AND t.parent_task_id IS NULL  -- Only load parent tasks initially
           
         
@@ -5382,7 +5632,17 @@ Object {
           tt.root_id
         FROM tasks t
         INNER JOIN task_tree tt ON t.parent_task_id = tt.id
-        WHERE t.archived = false
+        WHERE (
+  t.archived = FALSE
+  OR EXISTS (
+    SELECT 1
+    FROM task_phase ftp
+    INNER JOIN project_phases fpp ON fpp.id = ftp.phase_id AND fpp.sprint_status = 'completed'
+    INNER JOIN task_statuses fts ON fts.id = t.status_id
+    INNER JOIN sys_task_status_categories fcat ON fcat.id = fts.category_id AND fcat.is_done IS TRUE
+    WHERE ftp.task_id = t.id
+  )
+)
       ),
       -- Identify leaf tasks (tasks with no children) for proper aggregation
       leaf_tasks AS (
