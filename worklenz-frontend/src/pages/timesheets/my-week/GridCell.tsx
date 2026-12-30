@@ -2,7 +2,7 @@ import { useId, useRef, useState } from 'react';
 import { Button, EllipsisOutlined, InputNumber, theme } from '@/shared/antd-imports';
 import { useTranslation } from 'react-i18next';
 import { cellErrorKey } from '@/features/timesheets/cell-errors';
-import { formatHours } from '@/features/timesheets/format-hours';
+import { hoursLabel } from '@/components/shared/week-grid/WeekGridCells';
 import { parseHours } from '@/features/timesheets/parse-hours';
 import type { CellState } from '@/features/timesheets/useCellSaver';
 
@@ -62,6 +62,7 @@ export const GridCell = ({
   const more =
     entries > 0 ? (
       <Button
+        className="week-grid-more"
         type="text"
         size="small"
         icon={<EllipsisOutlined aria-hidden />}
@@ -73,8 +74,8 @@ export const GridCell = ({
 
   if (readOnly) {
     return (
-      <div className="text-center">
-        {seconds > 0 ? formatHours(seconds) : <span aria-label={t('grid.noTime', { defaultValue: 'No time' })}>–</span>}
+      <div className="week-grid-cell text-center">
+        {seconds > 0 ? hoursLabel(seconds) : <span aria-label={t('grid.noTime', { defaultValue: 'No time' })}>–</span>}
         {more}
         {hint && <div>{hint}</div>}
       </div>
@@ -107,7 +108,7 @@ export const GridCell = ({
       : null;
 
   return (
-    <div className="flex flex-col items-center" data-cell-col={column}>
+    <div className="week-grid-cell flex flex-col items-center" data-cell-col={column}>
       <div className="flex items-center">
         <InputNumber
           size="small"
@@ -117,6 +118,8 @@ export const GridCell = ({
           step={0.25}
           placeholder="–"
           style={{ width: entries > 0 ? 56 : 64 }}
+          // Always an element, so gaining or losing a value never remounts the focused input.
+          suffix={<span aria-hidden="true">{(draft !== undefined ? draft : toHours(seconds)) === null ? '' : 'h'}</span>}
           aria-label={ariaLabel}
           aria-invalid={errorText ? true : undefined}
           aria-describedby={errorText ? errorId : undefined}
@@ -146,7 +149,7 @@ export const GridCell = ({
       </div>
       {hint}
       {errorText && (
-        <div id={errorId} role="alert" style={{ color: token.colorError, fontSize: token.fontSizeSM, maxWidth: 140 }}>
+        <div id={errorId} role="alert" style={{ color: token.colorError, fontSize: token.fontSizeSM, maxWidth: '100%' }}>
           {errorText}
           {apiError?.code === 'CELL_HAS_MULTIPLE_ENTRIES' && (
             <Button type="link" size="small" onClick={onOpenEntries} style={{ padding: 0, height: 'auto' }}>

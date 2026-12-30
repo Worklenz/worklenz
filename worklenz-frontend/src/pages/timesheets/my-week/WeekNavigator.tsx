@@ -25,21 +25,23 @@ export const WeekNavigator = ({ weekStart, weekEnd, window: weekWindow, busy = f
       className="flex flex-wrap items-center gap-2"
     >
       <Button
+        size="small"
         icon={<LeftOutlined />}
         aria-label={t('weekNavigator.previous', { defaultValue: 'Previous week' })}
         disabled={weekWindow.previous === null || busy}
         onClick={() => weekWindow.previous && onSelectWeek(weekWindow.previous)}
       />
-      <Button disabled={isCurrentWeek || busy} onClick={() => onSelectWeek(weekWindow.currentWeekStart)}>
+      <Button size="small" disabled={isCurrentWeek || busy} onClick={() => onSelectWeek(weekWindow.currentWeekStart)}>
         {t('weekNavigator.thisWeek', { defaultValue: 'This week' })}
       </Button>
       <Button
+        size="small"
         icon={<RightOutlined />}
         aria-label={t('weekNavigator.next', { defaultValue: 'Next week' })}
         disabled={weekWindow.next === null || busy}
         onClick={() => weekWindow.next && onSelectWeek(weekWindow.next)}
       />
-      <Typography.Text strong aria-live="polite" style={{ color: token.colorText }}>
+      <Typography.Text strong aria-live="polite" style={{ color: token.colorText, fontSize: token.fontSize }}>
         {label}
       </Typography.Text>
     </nav>

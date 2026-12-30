@@ -92,7 +92,7 @@ describe('WeekGrid layout', () => {
     expect(within(table).getByText('Build it')).toBeInTheDocument();
     expect(within(table).getAllByText('Billable')).toHaveLength(1); // only the billable task
     expect(within(table).getByText('Total (incl. leave)')).toBeInTheDocument();
-    expect(within(table).getAllByText('6').length).toBeGreaterThan(0);
+    expect(within(table).getAllByText(/\b6h\b/).length).toBeGreaterThan(0);
   });
 
   it('shows the team on the project row only when the API says the person is in several teams', async () => {
@@ -111,7 +111,7 @@ describe('WeekGrid layout', () => {
 
   it('shows approved leave, and pending leave greyed with a pending tag', async () => {
     await open(week({ leave: { approved: [{ date: '2026-12-16', seconds: 8 * H }], pending: [{ date: '2026-12-17', seconds: 4 * H }] }, leaveSeconds: 8 * H }));
-    expect(screen.getByText('Leave')).toBeInTheDocument();
+    expect(within(screen.getByRole('table')).getByText('Leave')).toBeInTheDocument();
     expect(screen.getByText('pending')).toBeInTheDocument();
     expect(screen.queryByRole('spinbutton', { name: /Leave/ })).not.toBeInTheDocument();
   });
@@ -124,8 +124,58 @@ describe('WeekGrid layout', () => {
 
   it('keeps the task column sticky so the table scrolls sideways on a phone', async () => {
     await open(week());
-    expect(document.querySelector('.ant-table-cell-fix-left')).not.toBeNull();
-    expect(document.querySelector('.ant-table-content')).not.toBeNull();
+    const table = screen.getByRole('table');
+    expect(table).toHaveClass('week-grid-table');
+    expect(table.parentElement).toHaveClass('week-grid-scroll');
+    // The stylesheet pins each row's first cell.
+    expect(within(table).getByRole('rowheader', { name: /Build it/ }).parentElement?.firstElementChild).toHaveTextContent('Build it');
+  });
+});
+
+describe('WeekGrid in the Workload look', () => {
+  const footer = () => Array.from(screen.getByRole('table').querySelectorAll('tfoot td'));
+
+  it('shows each day as reported over the day hours, on the same split as the review grid', async () => {
+    const days = makeWeek().days.map(d => (d.date === '2026-12-14' ? { ...d, loggedSeconds: 2 * H } : d));
+    await open(week({ days }));
+    // Saturday and Sunday ask for nothing; five working days share 40 hrs.
+    expect(footer().slice(0, 3).map(td => td.textContent)).toEqual(['0h / 0h', '0h / 0h', '2h / 8h']);
+  });
+
+  it.each([
+    [30, '75%', 'under'],
+    [40, '100%', 'exact'],
+    [44, '110%', 'over'],
+    [39.99, '99%', 'under'],
+  ])('a week of %s of 40 hrs reads %s as %s', async (hours, percent, tone) => {
+    await open(week({ reportedSeconds: hours * H }));
+    expect(footer().at(-1)).toHaveTextContent(`/ 40h`);
+    expect(within(footer().at(-1) as HTMLElement).getByText(percent)).toHaveClass(`is-${tone}`);
+  });
+
+  it('stripes approved and pending leave differently, and a holiday in the header', async () => {
+    const days = makeWeek().days.map((d, i) => (i === 3 ? { ...d, isHoliday: true, holidayName: 'Poya Day' } : d));
+    await open(week({ days, leave: { approved: [{ date: '2026-12-16', seconds: 8 * H }], pending: [{ date: '2026-12-17', seconds: 4 * H }] }, leaveSeconds: 8 * H }));
+    expect(screen.getByText('pending').parentElement).toHaveClass('week-grid-stripe-pending');
+    expect(document.querySelectorAll('tbody td.week-grid-stripe-time-off')).toHaveLength(1);
+    expect(screen.getByRole('columnheader', { name: /Poya Day/ })).toHaveClass('is-holiday');
+  });
+
+  it('marks today, mutes weekends and keeps the navigator, actions and legend in the card', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-15T12:00:00'));
+    try {
+      await open(week());
+      const headers = screen.getAllByRole('columnheader');
+      expect(headers.filter(h => h.classList.contains('is-today')).map(h => h.textContent)).toEqual(['Tue 15Dec']);
+      expect(headers.filter(h => h.classList.contains('is-weekend'))).toHaveLength(2);
+      const card = screen.getByRole('table').closest('.week-grid') as HTMLElement;
+      expect(within(card).getByRole('navigation', { name: 'Week navigation' })).toBeInTheDocument();
+      expect(within(card).getByRole('button', { name: 'Add task row' })).toBeInTheDocument();
+      expect(within(card).getByRole('list', { name: 'Legend' })).toHaveTextContent('BillableLeaveHolidayPending leave');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

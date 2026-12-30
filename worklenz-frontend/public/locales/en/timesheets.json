@@ -135,7 +135,12 @@
       "nothing": "Last week has no task rows to copy."
     },
     "openEntries": "Entries for {{cell}}",
-    "editEntries": "Edit entries"
+    "editEntries": "Edit entries",
+    "legend": {
+      "label": "Legend",
+      "holiday": "Holiday",
+      "pendingLeave": "Pending leave"
+    }
   },
   "drawer": {
     "listLabel": "Time entries",

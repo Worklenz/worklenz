@@ -29,6 +29,17 @@ export function groupByProject(grid: ITimesheetGridRow[]): ReviewProject[] {
 
 type AvailableInput = Pick<IApprovalDetail, 'days' | 'requiredSeconds' | 'leaveSeconds'>;
 
+/** The week's required time spread over its working days that are not holidays; other days ask for none. */
+export function dayHours({ days, requiredSeconds }: Pick<AvailableInput, 'days' | 'requiredSeconds'>): Record<string, number> {
+  const working = days.filter(day => day.isWorkingDay && !day.isHoliday);
+  const perDay = working.length > 0 ? requiredSeconds / working.length : 0;
+  return Object.fromEntries(days.map(day => [day.date, working.includes(day) ? perDay : 0]));
+}
+
+/** What a day adds to the week's reported time: leave only when the week counts it. */
+export const dayReported = (day: AvailableInput['days'][number], weekLeaveSeconds: number): number =>
+  day.loggedSeconds + (weekLeaveSeconds > 0 ? day.leaveSeconds : 0);
+
 /**
  * The daily Available figure (BRD 3.2.15): the week's required time spread over its working days that are
  * not holidays, less what is logged and, when leave counts, the day's leave. Never below zero.
@@ -38,12 +49,6 @@ export function availableByDay({
   requiredSeconds,
   leaveSeconds,
 }: AvailableInput): Record<string, number> {
-  const working = days.filter(day => day.isWorkingDay && !day.isHoliday);
-  const perDay = working.length > 0 ? requiredSeconds / working.length : 0;
-  const result: Record<string, number> = {};
-  for (const day of days) {
-    const reported = day.loggedSeconds + (leaveSeconds > 0 ? day.leaveSeconds : 0);
-    result[day.date] = working.includes(day) ? Math.max(0, perDay - reported) : 0;
-  }
-  return result;
+  const required = dayHours({ days, requiredSeconds });
+  return Object.fromEntries(days.map(day => [day.date, Math.max(0, required[day.date] - dayReported(day, leaveSeconds))]));
 }

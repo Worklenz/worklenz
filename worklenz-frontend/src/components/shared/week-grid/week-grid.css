@@ -1,0 +1,287 @@
+/*
+ * The week grid's look, matched to Planner > Workload. Colours come from theme tokens through the
+ * --wg-* variables that useWeekGridVars() sets, so light and dark need no rules of their own.
+ */
+.week-grid {
+  border: 1px solid var(--wg-line);
+  border-radius: 8px;
+  background: var(--wg-bg);
+  color: var(--wg-text);
+}
+
+.week-grid-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--wg-line);
+}
+
+.week-grid-scroll {
+  overflow-x: auto;
+}
+
+.week-grid-table {
+  width: 100%;
+  min-width: 940px; /* 220 + 7 × 90 + 90 */
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.week-grid-col-task {
+  width: 220px;
+}
+
+.week-grid-col-total {
+  width: 90px;
+}
+
+.week-grid-table th,
+.week-grid-table td {
+  height: 50px;
+  padding: 6px 5px;
+  border-right: 1px solid var(--wg-line);
+  border-bottom: 1px solid var(--wg-line);
+  font-weight: 400;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.week-grid-table tr > :last-child {
+  border-right: 0;
+}
+
+.week-grid-table tbody:last-child tr:last-child > * {
+  border-bottom: 0;
+}
+
+/* The task column stays put while the days scroll. */
+.week-grid-table tr > :first-child {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  padding: 10px 12px;
+  background-color: var(--wg-bg);
+  text-align: left;
+}
+
+.week-grid-table tr > .week-grid-total {
+  position: sticky;
+  right: 0;
+  z-index: 2;
+  background-color: var(--wg-bg);
+}
+
+/* Group and empty rows span the table: their text sticks instead of the cell. */
+.week-grid-span-label {
+  position: sticky;
+  left: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.week-grid-table thead th {
+  height: auto;
+  padding: 6px 4px;
+}
+
+.week-grid-column-title {
+  color: var(--wg-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.week-grid-weekday {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.week-grid-month {
+  color: var(--wg-muted);
+  font-size: 12px;
+}
+
+.week-grid-holiday-name {
+  font-size: 11px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.week-grid-table thead th.is-weekend .week-grid-weekday {
+  color: var(--wg-weekend);
+}
+
+.week-grid-table thead th.is-today {
+  background-color: var(--wg-today-bg);
+}
+
+.week-grid-table thead th.is-today .week-grid-weekday {
+  color: var(--wg-today);
+}
+
+.week-grid-table thead th.is-holiday,
+.week-grid-stripe-time-off {
+  background-image: repeating-linear-gradient(
+    45deg,
+    var(--wg-time-off-strong) 0 4px,
+    var(--wg-time-off-soft) 4px 8px
+  );
+}
+
+.week-grid-stripe-pending {
+  background-image: repeating-linear-gradient(
+    45deg,
+    var(--wg-pending-soft) 0 4px,
+    var(--wg-pending-strong) 4px 8px
+  );
+}
+
+.week-grid-pending {
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.week-grid-square {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.week-grid-table tfoot th,
+.week-grid-table tfoot td,
+.week-grid-table tfoot tr > .week-grid-total {
+  padding-block: 12px;
+  border-top: 1px solid var(--wg-line);
+  background-color: var(--wg-bg);
+  background-image: linear-gradient(var(--wg-total-tint), var(--wg-total-tint));
+}
+
+.week-grid-table tfoot th {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.week-grid-figure {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.week-grid-percent {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.week-grid-percent.is-under {
+  color: var(--wg-under);
+}
+
+.week-grid-percent.is-exact {
+  color: var(--wg-exact);
+}
+
+.week-grid-percent.is-over {
+  color: var(--wg-over);
+}
+
+.week-grid-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+  margin-inline-start: auto;
+  padding: 0;
+  list-style: none;
+  color: var(--wg-muted);
+  font-size: 12px;
+}
+
+.week-grid-swatch {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-inline-end: 4px;
+  border-radius: 2px;
+}
+
+.week-grid-swatch-billable {
+  background: var(--wg-exact);
+}
+
+.week-grid-swatch-time-off {
+  background-image: repeating-linear-gradient(45deg, var(--wg-time-off-mark) 0 2px, var(--wg-time-off-soft) 2px 4px);
+}
+
+.week-grid-swatch-pending {
+  background-image: repeating-linear-gradient(45deg, var(--wg-pending-mark) 0 2px, var(--wg-pending-soft) 2px 4px);
+}
+
+/* An editable cell reads as text until the pointer or the keyboard is on it. */
+.week-grid .week-grid-cell :is(.ant-input-number, .ant-input-number-affix-wrapper):not(:hover):not(:focus-within):not(.ant-input-number-status-error):not(.ant-input-number-affix-wrapper-status-error) {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* At rest a filled cell reads "2h": the number and its unit meet in the middle. */
+.week-grid .week-grid-cell input {
+  text-align: center;
+}
+
+.week-grid .week-grid-cell .ant-input-number-suffix {
+  display: none;
+}
+
+.week-grid .week-grid-cell .ant-input-number-affix-wrapper:not(:focus-within):has(input:not(:placeholder-shown)) {
+  .ant-input-number {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  input {
+    padding-inline: 0;
+    text-align: right;
+  }
+
+  .ant-input-number-suffix {
+    display: flex;
+    flex: 1 1 0;
+    margin: 0;
+  }
+}
+
+/* Hidden with opacity, not display, so the keyboard still reaches it. */
+.week-grid-cell .week-grid-more {
+  opacity: 0;
+}
+
+.week-grid-cell:hover .week-grid-more,
+.week-grid-cell:focus-within .week-grid-more {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .week-grid-cell .week-grid-more {
+    opacity: 1;
+  }
+}
+
+/* On a phone only the task column is fixed, and it is narrower. */
+@media (max-width: 767px) {
+  .week-grid-col-task {
+    width: 150px;
+  }
+
+  .week-grid-table {
+    min-width: 870px;
+  }
+
+  .week-grid-table tr > .week-grid-total {
+    position: static;
+  }
+}

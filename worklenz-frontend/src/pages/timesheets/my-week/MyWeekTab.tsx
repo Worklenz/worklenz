@@ -71,19 +71,25 @@ export const MyWeekTab = () => {
           onOpen={selectWeek}
         />
       )}
-      <WeekNavigator
-        weekStart={showing.weekStart}
-        weekEnd={showing.weekEnd}
-        window={showing.window}
-        busy={isFetching}
-        onSelectWeek={selectWeek}
-      />
       <div aria-busy={isFetching}>
         <SummaryCards week={showing} />
       </div>
       {!approvalsLocked && <WeekStatusBanner key={showing.weekStart} week={showing} onFixEntries={fixEntries} />}
       <div ref={gridRef}>
-        <WeekGrid week={showing} busy={isFetching} showReadOnlyNotice={approvalsLocked} />
+        <WeekGrid
+          week={showing}
+          busy={isFetching}
+          showReadOnlyNotice={approvalsLocked}
+          navigation={
+            <WeekNavigator
+              weekStart={showing.weekStart}
+              weekEnd={showing.weekEnd}
+              window={showing.window}
+              busy={isFetching}
+              onSelectWeek={selectWeek}
+            />
+          }
+        />
       </div>
       {!approvalsLocked && !showing.preApprovals && !showing.beforeJoining && (
         <>

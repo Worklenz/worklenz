@@ -36,7 +36,7 @@ export const CopyLastWeekButton = ({ previousWeek, onCopy }: CopyLastWeekButtonP
   };
 
   return (
-    <Button disabled={!previousWeek} loading={isFetching} onClick={copy}>
+    <Button size="small" disabled={!previousWeek} loading={isFetching} onClick={copy}>
       {t('grid.copy.button', { defaultValue: 'Copy rows from last week' })}
     </Button>
   );
