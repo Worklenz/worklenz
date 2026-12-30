@@ -22,7 +22,7 @@ import { call, IDS } from "../tests/utils/report-harness";
 import { sessionOf } from "../tests/utils/report-cases";
 import { callSqlFunction, s13ReportCases, SQL_FUNCTION_CALLS } from "../tests/utils/s13-report-cases";
 
-const migration = require("../../database/pg-migrations/1796700009000_report_functions_approved_only");
+const migration = require("../../database/pg-migrations/1796700009000_timesheet_report_functions_approved_only");
 
 const integration = process.env.TEST_SECURITY_DATABASE_URL ? describe : describe.skip;
 const H = 3600;
