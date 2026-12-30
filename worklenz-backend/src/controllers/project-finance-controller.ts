@@ -44,6 +44,23 @@ const parseTimeToSeconds = (timeString: string): number => {
   return totalSeconds;
 };
 
+/**
+ * SQL condition for the tasks that count towards a project's finances. Completing a
+ * sprint archives its done issues (see completeSprintRecord), and their costs must
+ * stay in the totals. Other archived tasks are left out.
+ */
+export const financeTaskScope = (alias: string): string => `(
+  ${alias}.archived = FALSE
+  OR EXISTS (
+    SELECT 1
+    FROM task_phase ftp
+    INNER JOIN project_phases fpp ON fpp.id = ftp.phase_id AND fpp.sprint_status = 'completed'
+    INNER JOIN task_statuses fts ON fts.id = ${alias}.status_id
+    INNER JOIN sys_task_status_categories fcat ON fcat.id = fts.category_id AND fcat.is_done IS TRUE
+    WHERE ftp.task_id = ${alias}.id
+  )
+)`;
+
 export default class ProjectfinanceController extends WorklenzControllerBase {
   @HandleExceptions()
   public static async getTasks(
@@ -119,12 +136,12 @@ export default class ProjectfinanceController extends WorklenzControllerBase {
           COALESCE(t.total_minutes * 60, 0) as estimated_seconds,
           COALESCE(t.total_minutes, 0) as total_minutes,
           COALESCE((SELECT SUM(time_spent) FROM task_work_log WHERE task_id = t.id), 0) as total_time_logged_seconds,
-          (SELECT COUNT(*) FROM tasks WHERE parent_task_id = t.id AND archived = false) as sub_tasks_count,
+          (SELECT COUNT(*) FROM tasks st WHERE st.parent_task_id = t.id AND ${financeTaskScope("st")}) as sub_tasks_count,
           0 as level,
           t.id as root_id
         FROM tasks t
         WHERE t.project_id = $1 
-          AND t.archived = false
+          AND ${financeTaskScope("t")}
           AND t.parent_task_id IS NULL  -- Only load parent tasks initially
           ${billableCondition}
         
@@ -150,7 +167,7 @@ export default class ProjectfinanceController extends WorklenzControllerBase {
           tt.root_id
         FROM tasks t
         INNER JOIN task_tree tt ON t.parent_task_id = tt.id
-        WHERE t.archived = false
+        WHERE ${financeTaskScope("t")}
       ),
       -- Identify leaf tasks (tasks with no children) for proper aggregation
       leaf_tasks AS (
@@ -529,9 +546,9 @@ export default class ProjectfinanceController extends WorklenzControllerBase {
       SELECT 
         t.id,
         t.name,
-        (SELECT COUNT(*) FROM tasks st WHERE st.parent_task_id = t.id AND st.archived = false) as sub_tasks_count
+        (SELECT COUNT(*) FROM tasks st WHERE st.parent_task_id = t.id AND ${financeTaskScope("st")}) as sub_tasks_count
       FROM tasks t 
-      WHERE t.id = $1 AND t.archived = false;
+      WHERE t.id = $1 AND ${financeTaskScope("t")};
     `;
 
     const checkResult = await db.query(checkParentQuery, [taskId]);
@@ -592,7 +609,7 @@ export default class ProjectfinanceController extends WorklenzControllerBase {
         t.billable,
         (SELECT get_task_assignees(t.id)) as assignees
       FROM tasks t
-      WHERE t.id = $1 AND t.archived = false;
+      WHERE t.id = $1 AND ${financeTaskScope("t")};
     `;
 
     const taskResult = await db.query(taskQuery, [taskId]);
@@ -806,12 +823,12 @@ export default class ProjectfinanceController extends WorklenzControllerBase {
           COALESCE(t.total_minutes * 60, 0) as estimated_seconds,
           COALESCE(t.total_minutes, 0) as total_minutes,
           COALESCE((SELECT SUM(time_spent) FROM task_work_log WHERE task_id = t.id), 0) as total_time_logged_seconds,
-          (SELECT COUNT(*) FROM tasks WHERE parent_task_id = t.id AND archived = false) as sub_tasks_count,
+          (SELECT COUNT(*) FROM tasks st WHERE st.parent_task_id = t.id AND ${financeTaskScope("st")}) as sub_tasks_count,
           0 as level,
           t.id as root_id
         FROM tasks t
         WHERE t.project_id = $1 
-          AND t.archived = false
+          AND ${financeTaskScope("t")}
           AND t.parent_task_id = $2
           ${billableCondition}
         
@@ -837,7 +854,7 @@ export default class ProjectfinanceController extends WorklenzControllerBase {
           tt.root_id
         FROM tasks t
         INNER JOIN task_tree tt ON t.parent_task_id = tt.id
-        WHERE t.archived = false
+        WHERE ${financeTaskScope("t")}
       ),
       -- Identify leaf tasks (tasks with no children) for proper aggregation
       leaf_tasks AS (
@@ -1170,12 +1187,12 @@ export default class ProjectfinanceController extends WorklenzControllerBase {
           COALESCE(t.total_minutes * 60, 0) as estimated_seconds,
           COALESCE(t.total_minutes, 0) as total_minutes,
           COALESCE((SELECT SUM(time_spent) FROM task_work_log WHERE task_id = t.id), 0) as total_time_logged_seconds,
-          (SELECT COUNT(*) FROM tasks WHERE parent_task_id = t.id AND archived = false) as sub_tasks_count,
+          (SELECT COUNT(*) FROM tasks st WHERE st.parent_task_id = t.id AND ${financeTaskScope("st")}) as sub_tasks_count,
           0 as level,
           t.id as root_id
         FROM tasks t
         WHERE t.project_id = $1 
-          AND t.archived = false
+          AND ${financeTaskScope("t")}
           AND t.parent_task_id IS NULL  -- Only load parent tasks initially
           ${billableCondition}
         
@@ -1201,7 +1218,7 @@ export default class ProjectfinanceController extends WorklenzControllerBase {
           tt.root_id
         FROM tasks t
         INNER JOIN task_tree tt ON t.parent_task_id = tt.id
-        WHERE t.archived = false
+        WHERE ${financeTaskScope("t")}
       ),
       -- Identify leaf tasks (tasks with no children) for proper aggregation
       leaf_tasks AS (

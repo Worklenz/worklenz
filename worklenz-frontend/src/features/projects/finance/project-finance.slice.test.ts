@@ -2,6 +2,7 @@ import { configureStore } from '@reduxjs/toolkit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import reducer, {
+  fetchProjectFinances,
   fetchProjectFinancesSilent,
   fetchSubTasks,
   setActiveGroup,
@@ -365,5 +366,93 @@ describe('projectFinancesSlice silent refresh', () => {
 
     store.dispatch(updateFinanceProjectCurrency({ projectId: 'project-1', currency: 'EUR' }));
     expect(store.getState().projectFinancesReducer.project?.currency).toBe('EUR');
+  });
+});
+
+describe('projectFinancesSlice overlapping requests', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  const createStore = () => configureStore({ reducer: { projectFinancesReducer: reducer } });
+  const selection = { groupBy: 'status', billableFilter: 'billable' } as const;
+
+  const deferTasks = () => {
+    let resolve!: (projectId: string) => void;
+    let reject!: () => void;
+    vi.mocked(projectFinanceApiService.getProjectTasks).mockReturnValueOnce(
+      new Promise((res, rej) => {
+        resolve = projectId => res({ done: true, body: createResponse([createTask()], projectId) });
+        reject = () => rej(new Error('failed'));
+      })
+    );
+    return { resolve: (projectId = 'project-1') => resolve(projectId), reject: () => reject() };
+  };
+
+  it('keeps a full fetch when a later silent refresh fails', async () => {
+    const store = createStore();
+    const full = deferTasks();
+    const silent = deferTasks();
+    const fullRequest = store.dispatch(
+      fetchProjectFinances({ projectId: 'project-1', ...selection })
+    );
+    const silentRequest = store.dispatch(
+      fetchProjectFinancesSilent({ projectId: 'project-1', ...selection })
+    );
+
+    full.resolve();
+    await fullRequest;
+    silent.reject();
+    await silentRequest;
+
+    expect(store.getState().projectFinancesReducer.taskGroups).toHaveLength(1);
+    expect(store.getState().projectFinancesReducer.loading).toBe(false);
+  });
+
+  it('applies a silent refresh for the requested project before its full fetch finishes', async () => {
+    const store = createStore();
+    const first = deferTasks();
+    const firstRequest = store.dispatch(
+      fetchProjectFinances({ projectId: 'project-1', ...selection })
+    );
+    first.resolve();
+    await firstRequest;
+
+    const full = deferTasks();
+    const silent = deferTasks();
+    const fullRequest = store.dispatch(
+      fetchProjectFinances({ projectId: 'project-2', ...selection })
+    );
+    const silentRequest = store.dispatch(
+      fetchProjectFinancesSilent({ projectId: 'project-2', ...selection })
+    );
+    silent.resolve('project-2');
+    await silentRequest;
+    expect(store.getState().projectFinancesReducer.project?.id).toBe('project-2');
+
+    full.resolve('project-2');
+    await fullRequest;
+    expect(store.getState().projectFinancesReducer.project?.id).toBe('project-2');
+  });
+
+  it('keeps a child request that started after the parent refresh', async () => {
+    const store = createStore();
+    const parents = deferTasks();
+    const parentRequest = store.dispatch(
+      fetchProjectFinancesSilent({ projectId: 'project-1', ...selection })
+    );
+    vi.mocked(projectFinanceApiService.getSubTasks).mockReturnValueOnce(new Promise(() => {}));
+    store.dispatch(
+      fetchSubTasks({
+        projectId: 'project-1',
+        parentTaskId: 'task-1',
+        billableFilter: 'billable',
+      })
+    );
+
+    parents.resolve();
+    await parentRequest;
+
+    expect(store.getState().projectFinancesReducer.latestSubTaskRequestIds['task-1']).toBeDefined();
   });
 });

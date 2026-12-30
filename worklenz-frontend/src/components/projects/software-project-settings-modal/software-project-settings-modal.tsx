@@ -29,6 +29,7 @@ import {
 
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useAppSelector } from '@/hooks/useAppSelector';
+import { store } from '@/app/store';
 import { useAuthService } from '@/hooks/useAuth';
 import useProjectPermissions from '@/hooks/useProjectPermissions';
 import { useDeleteProjectMutation, useUpdateProjectMutation } from '@/api/projects/projects.v1.api.service';
@@ -168,6 +169,16 @@ export const SoftwareProjectSettingsModal = ({ onClose }: SoftwareProjectSetting
 
   const { confirmClientChange, contextHolder: confirmContextHolder } = useConfirmClientChange();
 
+  // A save can finish after another project has been opened.
+  const isOtherProjectLoaded = () => {
+    const loadedId = store.getState().projectReducer.project?.id;
+    return Boolean(loadedId && loadedId !== projectId);
+  };
+
+  const mergeIntoLoadedProject = (changes: Partial<IProjectViewModel>) => {
+    if (!isOtherProjectLoaded()) dispatch(mergeProject(changes));
+  };
+
   const handleSubmit = async (values: SoftwareSettingsFormValues) => {
     if (!projectId || !project || isSavingRef.current) return;
     isSavingRef.current = true;
@@ -232,7 +243,7 @@ export const SoftwareProjectSettingsModal = ({ onClose }: SoftwareProjectSetting
             ? selectedCategory?.color_code ?? categoryFallback.category_color
             : undefined,
         };
-        dispatch(mergeProject(mergedProject));
+        mergeIntoLoadedProject(mergedProject);
         dispatch(mergeProjectData({ projectId, changes: mergedProject }));
       }
 
@@ -245,7 +256,7 @@ export const SoftwareProjectSettingsModal = ({ onClose }: SoftwareProjectSetting
         const financeChanges: Partial<IProjectViewModel> = {};
         const reconcileFinanceChanges = () => {
           if (Object.keys(financeChanges).length === 0) return;
-          dispatch(mergeProject(financeChanges));
+          mergeIntoLoadedProject(financeChanges);
           dispatch(mergeProjectData({ projectId, changes: financeChanges }));
         };
 
@@ -274,7 +285,9 @@ export const SoftwareProjectSettingsModal = ({ onClose }: SoftwareProjectSetting
             }
 
             financeChanges.currency = selectedCurrency;
-            dispatch(updateProjectCurrency(selectedCurrency));
+            if (!isOtherProjectLoaded()) {
+              dispatch(updateProjectCurrency(selectedCurrency));
+            }
             dispatch(updateFinanceProjectCurrency({ projectId, currency: selectedCurrency }));
           }
         } catch (financeError) {
