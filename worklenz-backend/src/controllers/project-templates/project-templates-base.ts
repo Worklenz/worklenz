@@ -346,9 +346,9 @@ export default abstract class ProjectTemplatesControllerBase extends WorklenzCon
                                                 WHERE pl.id =
                                                 (SELECT phase_id FROM cpt_task_phases WHERE task_id = tt.id)) rec) AS phases,
                                        (SELECT COALESCE(ARRAY_TO_JSON(ARRAY_AGG(ROW_TO_JSON(rec))), '[]'::JSON)
-                                            FROM (SELECT name
+                                            FROM (SELECT pl.name, pl.color_code
                                                     FROM team_labels pl
-                                                            LEFT JOIN cpt_task_labels cttl ON pl.id = cttl.label_id
+                                                            JOIN cpt_task_labels cttl ON pl.id = cttl.label_id
                                                     WHERE cttl.task_id = tt.id) rec) AS labels
                                 FROM task_tree tt
                                 ORDER BY path
@@ -1253,14 +1253,42 @@ export default abstract class ProjectTemplatesControllerBase extends WorklenzCon
   }
 
 
+  protected static mergeTemplateAndTaskLabels(
+    labels?: IProjectTemplateLabel[] | null,
+    tasks?: IProjectTemplateTask[] | null,
+  ): IProjectTemplateLabel[] {
+    const merged: IProjectTemplateLabel[] = [];
+    const seen = new Set<string>();
+
+    const addLabel = (label?: IProjectTemplateLabel | null): void => {
+      const normalized = label?.name?.trim().toLowerCase();
+      if (!normalized || seen.has(normalized)) return;
+      seen.add(normalized);
+      merged.push(label as IProjectTemplateLabel);
+    };
+
+    if (Array.isArray(labels)) {
+      for (const label of labels) addLabel(label);
+    }
+    if (Array.isArray(tasks)) {
+      for (const task of tasks) {
+        if (Array.isArray(task.labels)) {
+          for (const label of task.labels) addLabel(label);
+        }
+      }
+    }
+    return merged;
+  }
+
   @HandleExceptions()
   protected static async insertTeamLabels(
     labels: IProjectTemplateLabel[],
     team_id = "",
   ) {
-    if (!team_id) return;
+    if (!team_id || !labels.length) return;
 
     for await (const label of labels) {
+      if (!label.name?.trim()) continue;
       const q = `INSERT INTO team_labels(name, color_code, team_id)
                  SELECT TRIM($1), $2, $3
                  WHERE NOT EXISTS (
@@ -1269,7 +1297,7 @@ export default abstract class ProjectTemplatesControllerBase extends WorklenzCon
                    WHERE team_id = $3
                      AND LOWER(TRIM(name)) = LOWER(TRIM($1))
                  );`;
-      await db.query(q, [label.name, label.color_code, team_id]);
+      await db.query(q, [label.name, label.color_code || getColor(label.name), team_id]);
     }
   }
   @HandleExceptions()
@@ -1281,13 +1309,14 @@ export default abstract class ProjectTemplatesControllerBase extends WorklenzCon
     if (!templateId || !teamId || !labels.length) return;
 
     for (const label of labels) {
+      if (!label.name?.trim()) continue;
       const q = `
         INSERT INTO cpt_template_labels (template_id, label_id)
         SELECT $1, tl.id
         FROM team_labels tl
         WHERE tl.team_id = $2
           AND LOWER(TRIM(tl.name)) = LOWER(TRIM($3))
-        ORDER BY tl.id
+        ORDER BY (tl.name = $3) DESC, tl.id
         LIMIT 1
         ON CONFLICT (template_id, label_id) DO NOTHING;
       `;
@@ -1361,8 +1390,18 @@ export default abstract class ProjectTemplatesControllerBase extends WorklenzCon
     label_name: string,
     team_id: string,
   ) {
-    const q = `INSERT INTO task_labels(task_id, label_id)
-                VALUES ($1, (SELECT id FROM team_labels WHERE name = $2 AND team_id = $3));`;
+    if (!task_id || !team_id || !label_name?.trim()) return;
+
+    const q = `
+      INSERT INTO task_labels (task_id, label_id)
+      SELECT $1, tl.id
+      FROM team_labels tl
+      WHERE tl.team_id = $3
+        AND LOWER(TRIM(tl.name)) = LOWER(TRIM($2))
+      ORDER BY (tl.name = $2) DESC, tl.id
+      LIMIT 1
+      ON CONFLICT (task_id, label_id) DO NOTHING;
+    `;
     await db.query(q, [task_id, label_name, team_id]);
   }
 
@@ -2121,9 +2160,34 @@ export default abstract class ProjectTemplatesControllerBase extends WorklenzCon
     labels: IProjectTemplateLabel[],
     team_id: string,
   ) {
+    if (!task_id || !team_id || !labels.length) return;
+
     for await (const label of labels) {
-      const q = `INSERT INTO cpt_task_labels(task_id, label_id)
-                VALUES ($1, (SELECT id FROM team_labels WHERE name = $2 AND team_id = $3));`;
+      if (!label.name?.trim()) continue;
+      const q = `
+        WITH resolved_label AS (
+          SELECT tl.id
+          FROM team_labels tl
+          WHERE tl.team_id = $3
+            AND LOWER(TRIM(tl.name)) = LOWER(TRIM($2))
+          ORDER BY (tl.name = $2) DESC, tl.id
+          LIMIT 1
+        ),
+        inserted_task_label AS (
+          INSERT INTO cpt_task_labels (task_id, label_id)
+          SELECT $1, rl.id
+          FROM resolved_label rl
+          ON CONFLICT (task_id, label_id) DO NOTHING
+        )
+        INSERT INTO cpt_template_labels (template_id, label_id)
+        SELECT ct.template_id, rl.id
+        FROM resolved_label rl
+        JOIN cpt_tasks ct ON ct.id = $1
+        JOIN custom_project_templates cpt ON cpt.id = ct.template_id
+        WHERE ct.template_id IS NOT NULL
+          AND cpt.team_id = $3
+        ON CONFLICT (template_id, label_id) DO NOTHING;
+      `;
       await db.query(q, [task_id, label.name, team_id]);
     }
   }
@@ -2920,8 +2984,11 @@ export default abstract class ProjectTemplatesControllerBase extends WorklenzCon
       ]
     );
 
+    const allLabels = this.mergeTemplateAndTaskLabels(labels, tasks);
+    if (allLabels.length) {
+      await this.insertTeamLabels(allLabels, teamId);
+    }
     if (labels.length) {
-      await this.insertTeamLabels(labels, teamId);
       await this.insertCustomTemplateLabels(labels, templateId, teamId);
     }
     if (phases.length) {

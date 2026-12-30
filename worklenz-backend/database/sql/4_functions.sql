@@ -58,6 +58,14 @@ BEGIN
         DELETE FROM cpt_task_labels WHERE task_id = _task_id AND label_id = _label_id;
     ELSE
         INSERT INTO cpt_task_labels (task_id, label_id) VALUES (_task_id, _label_id);
+        INSERT INTO cpt_template_labels (template_id, label_id)
+        SELECT ct.template_id, _label_id
+        FROM cpt_tasks ct
+        JOIN custom_project_templates cpt ON cpt.id = ct.template_id
+        JOIN team_labels tl ON tl.id = _label_id AND tl.team_id = cpt.team_id
+        WHERE ct.id = _task_id
+          AND ct.template_id IS NOT NULL
+        ON CONFLICT (template_id, label_id) DO NOTHING;
     END IF;
 
     SELECT COALESCE(ARRAY_TO_JSON(ARRAY_AGG(ROW_TO_JSON(rec))), '[]'::JSON)
@@ -143,6 +151,15 @@ BEGIN
     END IF;
 
     INSERT INTO cpt_task_labels (task_id, label_id) VALUES (_task_id, _label_id);
+
+    INSERT INTO cpt_template_labels (template_id, label_id)
+    SELECT ct.template_id, _label_id
+    FROM cpt_tasks ct
+    JOIN custom_project_templates cpt ON cpt.id = ct.template_id
+    JOIN team_labels tl ON tl.id = _label_id AND tl.team_id = cpt.team_id
+    WHERE ct.id = _task_id
+      AND ct.template_id IS NOT NULL
+    ON CONFLICT (template_id, label_id) DO NOTHING;
 
     RETURN JSON_BUILD_OBJECT('id', _label_id, 'is_new', _is_new);
 END;

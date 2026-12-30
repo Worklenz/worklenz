@@ -514,6 +514,8 @@ export default class ProjectTemplatesController extends ProjectTemplatesControll
         ]
       );
 
+      if (labels?.length)
+        await this.insertCustomTemplateLabels(labels, template_id, team_id);
       if (phases) await this.insertCustomTemplatePhases(phases, template_id);
       if (status)
         await this.insertCustomTemplateStatus(status, template_id, team_id);
@@ -751,7 +753,8 @@ export default class ProjectTemplatesController extends ProjectTemplatesControll
         }
 
         await this.deleteDefaultStatusForProject(project_id as string);
-        await this.insertTeamLabels(labels, req.user?.team_id);
+        const allLabels = this.mergeTemplateAndTaskLabels(labels, tasks);
+        await this.insertTeamLabels(allLabels, req.user?.team_id);
         await this.insertProjectPhases(phases, project_id as string);
         await this.insertProjectStatuses(
           status,
