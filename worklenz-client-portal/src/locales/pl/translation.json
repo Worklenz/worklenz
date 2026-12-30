@@ -243,7 +243,11 @@
     "errorLoadingDetails": "Nie udało się załadować szczegółów faktury",
     "errorLoadingDetailsDescription": "Nie udało się załadować szczegółów faktury. Spróbuj ponownie później.",
     "reattachPaymentProof": "Załącz ponownie plik z potwierdzeniem płatności przed wysłaniem.",
-    "continueWithoutFile": "Kontynuuj bez pliku"
+    "continueWithoutFile": "Kontynuuj bez pliku",
+    "partiallyPaid": "Częściowo opłacona",
+    "paidAmount": "Opłacono {{amount}}",
+    "remainingAmount": "Pozostało {{amount}}",
+    "paidAndRemaining": "Opłacono {{paid}} · Pozostało {{remaining}}"
   },
   "chats": {
     "title": "Czaty",

@@ -452,7 +452,11 @@
     "errorLoadingDetails": "Failed to load invoice details",
     "errorLoadingDetailsDescription": "Failed to load invoice details. Please try again later.",
     "reattachPaymentProof": "Please attach your payment proof file again before submitting.",
-    "continueWithoutFile": "Continue without a file"
+    "continueWithoutFile": "Continue without a file",
+    "partiallyPaid": "Partially Paid",
+    "paidAmount": "{{amount}} paid",
+    "remainingAmount": "{{amount}} remaining",
+    "paidAndRemaining": "{{paid}} paid · {{remaining}} remaining"
   },
   "chats": {
     "title": "Chats",

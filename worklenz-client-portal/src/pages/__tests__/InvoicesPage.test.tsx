@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
@@ -31,6 +31,8 @@ void i18n.init({
           status: 'Status',
           dueDate: 'Due Date',
           paid: 'Paid',
+          partiallyPaid: 'Partially Paid',
+          paidAndRemaining: '{{paid}} paid · {{remaining}} remaining',
           pending: 'Pending',
           overdue: 'Overdue',
           cancelled: 'Cancelled',
@@ -90,5 +92,70 @@ describe('InvoicesPage pagination recovery', () => {
     getInvoicesMock.mockResolvedValueOnce({ done: true, body: { invoices: [], total: 0 } });
     renderInvoices();
     expect(await screen.findByText('No invoices yet')).toBeInTheDocument();
+  });
+});
+
+describe('InvoicesPage paymentStatus display', () => {
+  const originalWidth = window.innerWidth;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: 1280 });
+    window.dispatchEvent(new Event('resize'));
+  });
+
+  afterEach(() => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: originalWidth });
+    window.dispatchEvent(new Event('resize'));
+  });
+
+  it('shows Paid and Partially Paid (with paid and remaining) while leaving draft/cancelled/overdue alone', async () => {
+    getInvoicesMock.mockResolvedValueOnce({
+      done: true,
+      body: {
+        total: 5,
+        invoices: [
+          { id: '1', invoiceNumber: 'INV-PAID', amount: 500, currency: 'USD', status: 'sent', paymentStatus: 'paid', paidAmount: 500, dueDate: '2026-06-30' },
+          { id: '2', invoiceNumber: 'INV-PART', amount: 500, currency: 'USD', status: 'sent', paymentStatus: 'partially_paid', paidAmount: 150, dueDate: '2026-06-30' },
+          { id: '3', invoiceNumber: 'INV-DRAFT', amount: 200, currency: 'USD', status: 'draft', paymentStatus: 'unpaid', dueDate: '2026-06-30' },
+          { id: '4', invoiceNumber: 'INV-CANC', amount: 200, currency: 'USD', status: 'cancelled', paymentStatus: 'unpaid', dueDate: '2026-06-30' },
+          { id: '5', invoiceNumber: 'INV-OVER', amount: 200, currency: 'USD', status: 'overdue', paymentStatus: 'unpaid', dueDate: '2026-01-01' },
+        ],
+      },
+    });
+
+    renderInvoices();
+
+    expect(await screen.findByText('INV-PAID')).toBeInTheDocument();
+    expect(screen.getByText('Paid')).toBeInTheDocument();
+    expect(screen.queryByText('sent')).not.toBeInTheDocument();
+    expect(screen.getByText('Partially Paid')).toBeInTheDocument();
+    expect(screen.getByText('$150.00 paid · $350.00 remaining')).toBeInTheDocument();
+    expect(screen.getByText('draft')).toBeInTheDocument();
+    expect(screen.getByText('Cancelled')).toBeInTheDocument();
+    expect(screen.getByText('Overdue')).toBeInTheDocument();
+  });
+
+  it('shows Paid and Partially Paid with paid and remaining on mobile cards', async () => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, writable: true, value: 390 });
+    window.dispatchEvent(new Event('resize'));
+
+    getInvoicesMock.mockResolvedValueOnce({
+      done: true,
+      body: {
+        total: 2,
+        invoices: [
+          { id: '1', invoiceNumber: 'INV-PAID', amount: 500, currency: 'USD', status: 'sent', paymentStatus: 'paid', paidAmount: 500, dueDate: '2026-06-30' },
+          { id: '2', invoiceNumber: 'INV-PART', amount: 500, currency: 'USD', status: 'sent', paymentStatus: 'partially_paid', paidAmount: 150, dueDate: '2026-06-30' },
+        ],
+      },
+    });
+
+    renderInvoices();
+
+    expect(await screen.findByText('INV-PAID')).toBeInTheDocument();
+    expect(screen.getByText('Paid')).toBeInTheDocument();
+    expect(screen.getByText('Partially Paid')).toBeInTheDocument();
+    expect(screen.getByText('$150.00 paid · $350.00 remaining')).toBeInTheDocument();
   });
 });

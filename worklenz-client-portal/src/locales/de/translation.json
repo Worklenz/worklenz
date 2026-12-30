@@ -243,7 +243,11 @@
     "errorLoadingDetails": "Rechnungsdetails konnten nicht geladen werden",
     "errorLoadingDetailsDescription": "Rechnungsdetails konnten nicht geladen werden. Bitte versuchen Sie es später erneut.",
     "reattachPaymentProof": "Bitte fügen Sie Ihren Zahlungsnachweis vor dem Absenden erneut bei.",
-    "continueWithoutFile": "Ohne Datei fortfahren"
+    "continueWithoutFile": "Ohne Datei fortfahren",
+    "partiallyPaid": "Teilweise bezahlt",
+    "paidAmount": "{{amount}} bezahlt",
+    "remainingAmount": "{{amount}} offen",
+    "paidAndRemaining": "{{paid}} bezahlt · {{remaining}} offen"
   },
   "chats": {
     "title": "Chats",
