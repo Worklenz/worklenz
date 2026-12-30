@@ -13,7 +13,7 @@ const PATCH_MIGRATION = "1792195200000_client-lifecycle-soft-delete.js";
 const REPAIR_MIGRATION = "1796980000000_reset_portal_sharing_on_client_change.js";
 const timestampOf = (file: string) => Number(file.split("_")[0]);
 
-const CLIENT_LOOKUP = /SELECT\s+id\s+FROM\s+clients\s+WHERE\s+LOWER\(name\)\s*=\s*LOWER\(_client_name\)[^;]*;/gi;
+const CLIENT_LOOKUP = /SELECT\s+(?:c\.)?id\s+FROM\s+clients(?:\s+c)?[\s\S]*?INTO\s+_client_id\s*;/gi;
 const DEFINES_PROJECT_FUNCTION = /CREATE\s+(OR\s+REPLACE\s+)?FUNCTION\s+(create|update)_project\s*\(\s*_body\s+json\s*\)/i;
 
 const migrationFiles = fs
