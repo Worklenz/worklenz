@@ -9,7 +9,15 @@
  *  - Each working day is then split evenly between the task's assignees.
  *  - Non-working days, holidays and days outside the range carry 0 hours.
  *
- * Approved time-off resolutions are applied on top as `adjustments` (see below).
+ * Approved time-off resolutions are applied on top as `adjustments` (see below). They are stored
+ * as hours decided at approval time, so they are checked against the task as it is NOW:
+ *
+ *  - a transfer counts only while its member is still assigned and its day is still a working day;
+ *  - cover needs the receiving member to still be assigned, redistribute needs the receiving day to
+ *    still be a working day. Hours that have nowhere to go stay with the member on leave;
+ *  - a member never gives away more than they hold, and the receivers get only what was given.
+ *
+ * The result does not depend on the order of the adjustments.
  *
  * KEEP IN SYNC: this file is duplicated in the frontend because the two packages share no
  * code. The copies must stay byte-identical:
@@ -114,38 +122,95 @@ export function taskWorkingDays(task: TaskHoursInput, cal: WorkingCalendar): Day
 }
 
 function hoursByDay(task: TaskHoursInput, memberId: string, cal: WorkingCalendar): Record<DayString, number> {
-  const range = taskRange(task);
   const workingDays = taskWorkingDays(task, cal);
   const hours: Record<DayString, number> = {};
-  if (!range || !workingDays.length) return hours;
+  if (!workingDays.length) return hours;
 
-  const leaveDayOnly = new Set(task.leaveDayOnlyAssigneeIds ?? []);
+  const transfers = validTransfers(task, new Set(workingDays));
+  // "Leave days only" holds while a transfer still gives the member those days. Once none does, they
+  // are an ordinary assignee, so the estimate is never left with nobody.
+  const receivers = new Set(transfers.flatMap(t => t.moves.filter(m => m.memberId !== t.from).map(m => m.memberId)));
+  const leaveDayOnly = new Set((task.leaveDayOnlyAssigneeIds ?? []).filter(id => receivers.has(id)));
   const splitAssignees = task.assigneeIds.filter(id => !leaveDayOnly.has(id));
   const minutes = Math.max(0, Number(task.totalMinutes) || 0);
 
-  if (splitAssignees.includes(memberId) && minutes > 0) {
-    const perDay = minutes / 60 / workingDays.length / splitAssignees.length;
-    for (const day of workingDays) hours[day] = perDay;
-  }
+  const perDay = splitAssignees.length ? minutes / 60 / workingDays.length / splitAssignees.length : 0;
+  const baseOf = (id: string) => (splitAssignees.includes(id) ? perDay : 0);
+  const { given, received } = settleTransfers(transfers, baseOf);
 
-  const inRange = (day: DayString) => day >= range.start && day <= range.end;
-  for (const adjustment of task.adjustments ?? []) {
-    for (const allocation of adjustment.dayAllocations) {
-      if (!inRange(allocation.date)) continue;
-
-      if (adjustment.memberId === memberId) {
-        hours[allocation.date] = Math.max(0, (hours[allocation.date] ?? 0) - allocation.fromHours);
-        for (const spread of allocation.spread ?? []) {
-          if (inRange(spread.date)) hours[spread.date] = (hours[spread.date] ?? 0) + spread.hours;
-        }
-      }
-      for (const cover of allocation.to ?? []) {
-        if (cover.memberId === memberId) hours[allocation.date] = (hours[allocation.date] ?? 0) + cover.hours;
-      }
-    }
+  for (const day of workingDays) {
+    const key = slot(memberId, day);
+    const total = Math.max(0, baseOf(memberId) + (received.get(key) ?? 0) - (given.get(key) ?? 0));
+    if (total > 0) hours[day] = total;
   }
 
   return hours;
+}
+
+/** One stored day allocation that still applies: what leaves `from` on `date`, and where it lands. */
+interface Transfer {
+  from: string;
+  date: DayString;
+  hours: number;
+  moves: Array<{ memberId: string; date: DayString; hours: number }>;
+}
+
+const slot = (memberId: string, date: DayString) => `${memberId}|${date}`;
+
+function validTransfers(task: TaskHoursInput, workingDays: Set<DayString>): Transfer[] {
+  const assigned = new Set(task.assigneeIds);
+  const transfers: Transfer[] = [];
+
+  for (const adjustment of task.adjustments ?? []) {
+    const from = adjustment.memberId;
+    if (!assigned.has(from)) continue;
+
+    for (const allocation of adjustment.dayAllocations) {
+      if (!workingDays.has(allocation.date)) continue;
+
+      const wanted = [
+        ...(allocation.to ?? []).map(to => ({ memberId: to.memberId, date: allocation.date, hours: to.hours })),
+        ...(allocation.spread ?? []).map(spread => ({ memberId: from, date: spread.date, hours: spread.hours })),
+      ];
+      const moves = wanted.filter(move => assigned.has(move.memberId) && workingDays.has(move.date));
+      const stranded = wanted.reduce((sum, move) => sum + move.hours, 0) - moves.reduce((sum, move) => sum + move.hours, 0);
+      const hours = Math.max(0, allocation.fromHours - stranded);
+      if (hours > 0) transfers.push({ from, date: allocation.date, hours, moves });
+    }
+  }
+
+  return transfers;
+}
+
+/**
+ * What each member actually gives and receives per day. A member can give what they hold, including
+ * what another transfer gave them, so this is repeated until the chain has passed through. Every pass
+ * reads only the previous one, which is why the order of the transfers does not matter.
+ */
+function settleTransfers(transfers: Transfer[], baseOf: (memberId: string) => number) {
+  const requested = new Map<string, number>();
+  for (const t of transfers) requested.set(slot(t.from, t.date), (requested.get(slot(t.from, t.date)) ?? 0) + t.hours);
+
+  let given = new Map<string, number>();
+  let received = new Map<string, number>();
+  for (let pass = 0; pass <= requested.size; pass++) {
+    const nextGiven = new Map<string, number>();
+    const nextReceived = new Map<string, number>();
+    for (const t of transfers) {
+      const key = slot(t.from, t.date);
+      const total = requested.get(key)!;
+      const applied = Math.min(total, baseOf(t.from) + (received.get(key) ?? 0));
+      nextGiven.set(key, applied);
+      for (const move of t.moves) {
+        const target = slot(move.memberId, move.date);
+        nextReceived.set(target, (nextReceived.get(target) ?? 0) + (move.hours * applied) / total);
+      }
+    }
+    given = nextGiven;
+    received = nextReceived;
+  }
+
+  return { given, received };
 }
 
 /** Hours of one task on one day for one member. */

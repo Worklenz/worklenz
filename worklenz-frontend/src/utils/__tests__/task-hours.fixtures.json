@@ -155,6 +155,66 @@
       },
       "member": "A", "from": "2026-12-22", "to": "2026-12-22",
       "expected": { "2026-12-22": 0 }
+    },
+    {
+      "name": "chained transfers, cover first: the middle member ends at zero",
+      "task": {"taskId":"t","startDate":"2026-12-21","endDate":"2026-12-21","totalMinutes":720,"assigneeIds":["A","B","C"],"adjustments":[{"memberId":"A","dayAllocations":[{"date":"2026-12-21","fromHours":4,"to":[{"memberId":"B","hours":4}]}]},{"memberId":"B","dayAllocations":[{"date":"2026-12-21","fromHours":8,"to":[{"memberId":"C","hours":8}]}]}]},
+      "member": "B", "from": "2026-12-21", "to": "2026-12-21",
+      "expected": {"2026-12-21":0}
+    },
+    {
+      "name": "chained transfers, cover first: the last member gets everything passed on",
+      "task": {"taskId":"t","startDate":"2026-12-21","endDate":"2026-12-21","totalMinutes":720,"assigneeIds":["A","B","C"],"adjustments":[{"memberId":"A","dayAllocations":[{"date":"2026-12-21","fromHours":4,"to":[{"memberId":"B","hours":4}]}]},{"memberId":"B","dayAllocations":[{"date":"2026-12-21","fromHours":8,"to":[{"memberId":"C","hours":8}]}]}]},
+      "member": "C", "from": "2026-12-21", "to": "2026-12-21",
+      "expected": {"2026-12-21":12}
+    },
+    {
+      "name": "chained transfers, cover last: the middle member ends at zero",
+      "task": {"taskId":"t","startDate":"2026-12-21","endDate":"2026-12-21","totalMinutes":720,"assigneeIds":["A","B","C"],"adjustments":[{"memberId":"B","dayAllocations":[{"date":"2026-12-21","fromHours":8,"to":[{"memberId":"C","hours":8}]}]},{"memberId":"A","dayAllocations":[{"date":"2026-12-21","fromHours":4,"to":[{"memberId":"B","hours":4}]}]}]},
+      "member": "B", "from": "2026-12-21", "to": "2026-12-21",
+      "expected": {"2026-12-21":0}
+    },
+    {
+      "name": "chained transfers, cover last: the last member gets everything passed on",
+      "task": {"taskId":"t","startDate":"2026-12-21","endDate":"2026-12-21","totalMinutes":720,"assigneeIds":["A","B","C"],"adjustments":[{"memberId":"B","dayAllocations":[{"date":"2026-12-21","fromHours":8,"to":[{"memberId":"C","hours":8}]}]},{"memberId":"A","dayAllocations":[{"date":"2026-12-21","fromHours":4,"to":[{"memberId":"B","hours":4}]}]}]},
+      "member": "C", "from": "2026-12-21", "to": "2026-12-21",
+      "expected": {"2026-12-21":12}
+    },
+    {
+      "name": "estimate lowered after approval: the leave member gives only what they hold",
+      "task": {"taskId":"t","startDate":"2026-12-21","endDate":"2026-12-21","totalMinutes":240,"assigneeIds":["A","B"],"adjustments":[{"memberId":"A","dayAllocations":[{"date":"2026-12-21","fromHours":4,"to":[{"memberId":"B","hours":4}]}]}]},
+      "member": "A", "from": "2026-12-21", "to": "2026-12-21",
+      "expected": {"2026-12-21":0}
+    },
+    {
+      "name": "estimate lowered after approval: the coverer gets only what was given",
+      "task": {"taskId":"t","startDate":"2026-12-21","endDate":"2026-12-21","totalMinutes":240,"assigneeIds":["A","B"],"adjustments":[{"memberId":"A","dayAllocations":[{"date":"2026-12-21","fromHours":4,"to":[{"memberId":"B","hours":4}]}]}]},
+      "member": "B", "from": "2026-12-21", "to": "2026-12-21",
+      "expected": {"2026-12-21":4}
+    },
+    {
+      "name": "coverer unassigned after approval: the hours stay with the leave member",
+      "task": {"taskId":"t","startDate":"2026-12-21","endDate":"2026-12-21","totalMinutes":960,"assigneeIds":["A","C"],"adjustments":[{"memberId":"A","dayAllocations":[{"date":"2026-12-21","fromHours":4,"to":[{"memberId":"B","hours":4}]}]}]},
+      "member": "A", "from": "2026-12-21", "to": "2026-12-21",
+      "expected": {"2026-12-21":8}
+    },
+    {
+      "name": "leave member unassigned after approval: nothing is transferred",
+      "task": {"taskId":"t","startDate":"2026-12-21","endDate":"2026-12-21","totalMinutes":480,"assigneeIds":["B"],"adjustments":[{"memberId":"A","dayAllocations":[{"date":"2026-12-21","fromHours":4,"to":[{"memberId":"B","hours":4}]}]}]},
+      "member": "B", "from": "2026-12-21", "to": "2026-12-21",
+      "expected": {"2026-12-21":8}
+    },
+    {
+      "name": "leave-days-only member whose source left the task takes a normal share",
+      "task": {"taskId":"t","startDate":"2026-12-21","endDate":"2026-12-21","totalMinutes":480,"assigneeIds":["C"],"adjustments":[{"memberId":"A","dayAllocations":[{"date":"2026-12-21","fromHours":4,"to":[{"memberId":"C","hours":4}]}]}],"leaveDayOnlyAssigneeIds":["C"]},
+      "member": "C", "from": "2026-12-21", "to": "2026-12-21",
+      "expected": {"2026-12-21":8}
+    },
+    {
+      "name": "redistribute target no longer in the task: that part stays on the leave day",
+      "task": {"taskId":"t","startDate":"2026-12-21","endDate":"2026-12-21","totalMinutes":480,"assigneeIds":["A"],"adjustments":[{"memberId":"A","dayAllocations":[{"date":"2026-12-21","fromHours":8,"spread":[{"date":"2026-12-22","hours":8}]}]}]},
+      "member": "A", "from": "2026-12-21", "to": "2026-12-21",
+      "expected": {"2026-12-21":8}
     }
   ]
 }

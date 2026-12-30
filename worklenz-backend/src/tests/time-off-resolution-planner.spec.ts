@@ -4,6 +4,7 @@ import {
   ResolutionConflictError,
   buildResolution,
   computeAffectedTasks,
+  planResolutions,
 } from "../services/time-off/time-off-resolution-planner";
 import { TaskHoursInput, createWorkingCalendar, taskHoursByDay } from "../shared/task-hours";
 
@@ -338,5 +339,55 @@ describe("buildResolution", () => {
     for (const action of ["keep", "unassign"] as const) {
       expect(buildResolution(affected, { action }, input)).toMatchObject({ action, hoursMoved: 0, dayAllocations: [] });
     }
+  });
+});
+
+describe("planResolutions: capacity is shared by the whole plan", () => {
+  const second = task({ taskId: "t2", name: "Other", hoursInput: hoursInput({ taskId: "t2" }) });
+  /** B has exactly 1h free on Wednesday: enough to cover one of the two tasks. */
+  const twoTasks = (over: Partial<PlannerInput> = {}) =>
+    scenario({ tasks: [task(), second], ...over }, { A: everyDay(2), B: everyDay(7) });
+  const cover = (taskId: string) => ({ taskId, action: "cover_by_coassignee" as const });
+
+  it("each task alone looks coverable", () => {
+    expect(computeAffectedTasks(twoTasks()).tasks.map(t => t.days[0].coverable)).toEqual([true, true]);
+  });
+
+  it("refuses two covers that need the same free hour", () => {
+    expect(() => planResolutions(twoTasks(), [cover("t1"), cover("t2")])).toThrow(ResolutionConflictError);
+  });
+
+  it("checks cover against a reassign listed after it", () => {
+    const input = twoTasks();
+    input.tasks[1] = { ...second, hoursInput: hoursInput({ taskId: "t2", assigneeIds: ["A"] }) };
+    input.projectPool = { p1: ["B"] };
+    expect(() => planResolutions(input, [cover("t1"), { taskId: "t2", action: "reassign", toMemberId: "B" }])).toThrow(
+      ResolutionConflictError
+    );
+  });
+
+  it("warns through the figures when two reassigns go to the same person", () => {
+    const planned = planResolutions(twoTasks({ scheduled: { A: everyDay(2), C: everyDay(7) } }), [
+      { taskId: "t1", action: "reassign", toMemberId: "C" },
+      { taskId: "t2", action: "reassign", toMemberId: "C" },
+    ]);
+    const enough = ["t1", "t2"].map(id => planned.get(id)!.task.free_members.find(m => m.member_id === "C")!.enough);
+    expect(enough).toEqual([true, false]);
+  });
+
+  it("counts the cover already decided for another task of this leave", () => {
+    const standing = {
+      t2: hoursInput({
+        taskId: "t2",
+        adjustments: [
+          { memberId: "A", dayAllocations: [{ date: "2026-12-23", fromHours: 1, to: [{ memberId: "B", hours: 1 }] }] },
+        ],
+      }),
+    };
+    const input = twoTasks({ standing });
+    expect(computeAffectedTasks(input).tasks.map(t => t.days[0].coverable)).toEqual([false, true]);
+    expect(() => planResolutions(input, [cover("t1")])).toThrow(ResolutionConflictError);
+    // Deciding t2 again gives its hour back.
+    expect(() => planResolutions(input, [cover("t1"), { taskId: "t2", action: "keep" }])).not.toThrow();
   });
 });

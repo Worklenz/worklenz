@@ -156,6 +156,15 @@ export default class TaskTimelineController extends WorklenzControllerBase {
                     WHERE ta2.task_id = t.id),
                     '[]'::json
                 ) AS assignees,
+                -- Invited members have no user row, so they are not in the assignees list, but they hold a
+                -- share of the hours and can receive covered ones.
+                COALESCE(
+                    (SELECT json_agg(tm3.id)
+                    FROM tasks_assignees ta3
+                    JOIN team_members tm3 ON ta3.team_member_id = tm3.id
+                    WHERE ta3.task_id = t.id AND tm3.user_id IS NULL),
+                    '[]'::json
+                ) AS unlisted_assignee_ids,
                 COALESCE(
                     (SELECT COUNT(*) FROM tasks st WHERE st.parent_task_id = t.id AND st.archived = false),
                     0

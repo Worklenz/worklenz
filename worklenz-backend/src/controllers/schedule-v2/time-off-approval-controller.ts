@@ -22,8 +22,6 @@ import { notifyRequesterOfDecision, publishTimeOffChange } from "../../services/
 import { log_error } from "../../shared/utils";
 import { publishAssigneeChanges } from "../../services/tasks/apply-task-assignee-change";
 
-/** Most approved leaves checked per request; each check reads that member's tasks. */
-const CONFLICT_SCAN_LIMIT = 100;
 const NOTE_MAX = 500;
 const RESOLUTIONS_MAX = 500;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -149,7 +147,7 @@ export default class TimeOffApprovalController extends WorklenzControllerBase {
 
   /**
    * Approved time off that still has tasks needing a decision, for the Planner and the Time Off tab.
-   * Owner/Admin only. Looks at leave that has not ended yet, at most CONFLICT_SCAN_LIMIT of them.
+   * Owner/Admin only. Looks at all leave that has not ended yet: a cap would hide whatever came after it.
    */
   @HandleExceptions()
   public static async getConflicts(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
@@ -162,15 +160,34 @@ export default class TimeOffApprovalController extends WorklenzControllerBase {
       return fail(res, 400, "startDate and endDate must be YYYY-MM-DD dates");
     }
 
+    // Only leave with an undecided open task in its remaining days is read further, so the work grows
+    // with the open conflicts and not with the number of approved leaves.
     const leaves = await db.query(
-      `SELECT id
-       FROM member_time_off
-       WHERE organization_id = $1
-         AND status = 'approved'
-         AND end_date::date >= GREATEST(CURRENT_DATE, COALESCE($2::date, CURRENT_DATE))
-         AND ($3::date IS NULL OR start_date::date <= $3::date)
-       ORDER BY start_date
-       LIMIT ${CONFLICT_SCAN_LIMIT}`,
+      `SELECT l.id
+       FROM member_time_off l
+       WHERE l.organization_id = $1
+         AND l.status = 'approved'
+         AND l.end_date::date >= GREATEST(CURRENT_DATE, COALESCE($2::date, CURRENT_DATE))
+         AND ($3::date IS NULL OR l.start_date::date <= $3::date)
+         AND EXISTS (
+           SELECT 1
+           FROM tasks_assignees ta
+           JOIN tasks t ON t.id = ta.task_id
+           JOIN projects p ON p.id = t.project_id
+           JOIN teams team ON team.id = p.team_id AND team.organization_id = l.organization_id
+           LEFT JOIN task_statuses ts ON ts.id = t.status_id
+           LEFT JOIN sys_task_status_categories c ON c.id = ts.category_id
+           WHERE ta.team_member_id = l.team_member_id
+             AND t.archived = FALSE
+             AND COALESCE(c.is_done, FALSE) = FALSE
+             AND COALESCE(t.start_date, t.end_date)::date <= l.end_date::date
+             AND COALESCE(t.end_date, t.start_date)::date >= GREATEST(l.start_date::date, CURRENT_DATE)
+             AND NOT EXISTS (
+               SELECT 1 FROM time_off_task_resolutions r
+               WHERE r.time_off_id = l.id AND r.task_id = t.id AND r.active = TRUE
+             )
+         )
+       ORDER BY l.start_date`,
       [caller.organizationId, startDate ?? null, endDate ?? null]
     );
 

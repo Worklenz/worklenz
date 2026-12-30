@@ -21,6 +21,7 @@ export interface TimelineTask {
   end_date?: string | null;
   total_minutes?: number | string | null;
   assignees?: Array<{ id: string }>;
+  unlisted_assignee_ids?: string[];
   leave_day_only_assignee_ids?: string[];
   time_off_adjustments?: TaskHoursInput['adjustments'];
 }
@@ -41,8 +42,8 @@ export function toTaskHoursInput(
     startDate: day(range.start),
     endDate: day(range.end),
     totalMinutes: Number(totalMinutes) || 0,
-    assigneeIds: (task.assignees ?? []).map(assignee => assignee.id),
-    // Filled in by the backend once time-off resolutions are applied (nothing sends them yet).
+    assigneeIds: [...(task.assignees ?? []).map(assignee => assignee.id), ...(task.unlisted_assignee_ids ?? [])],
+    // Sent by the backend when approved time off changed the task.
     leaveDayOnlyAssigneeIds: task.leave_day_only_assignee_ids,
     adjustments: task.time_off_adjustments,
   };

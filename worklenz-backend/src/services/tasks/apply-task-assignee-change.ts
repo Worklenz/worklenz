@@ -28,10 +28,14 @@ export interface AssigneeChangeEvent {
   assigneeUserId: string | null;
 }
 
+/**
+ * Returns null when nothing changed (assigning someone already on the task, removing someone who is
+ * not): there is then nothing to log or notify, and the caller did not create that assignment.
+ */
 export async function applyTaskAssigneeChange(
   client: PoolClient,
   params: { taskId: string; teamMemberId: string; mode: "assign" | "remove"; actorUserId: string }
-): Promise<AssigneeChangeEvent> {
+): Promise<AssigneeChangeEvent | null> {
   const { taskId, teamMemberId, mode, actorUserId } = params;
 
   // The task decides the project and team, never the caller (the same rule as the socket handler).
@@ -45,11 +49,23 @@ export async function applyTaskAssigneeChange(
   const task = context.rows[0];
   if (!task) throw new Error(`Task ${taskId} not found`);
 
+  const assigned = `SELECT 1 FROM tasks_assignees WHERE task_id = $1 AND team_member_id = $2`;
+  if (mode === "remove") {
+    const existing = await client.query(`${assigned} FOR UPDATE`, [taskId, teamMemberId]);
+    if (!existing.rows.length) return null;
+  }
+
   const assignment = await runAssignOrRemove(
     { team_member_id: teamMemberId, project_id: task.project_id, task_id: taskId, reporter_id: actorUserId },
     mode === "assign",
     client
   );
+
+  // The assign function ignores a duplicate. A row this transaction inserted carries its timestamp.
+  if (mode === "assign") {
+    const inserted = await client.query(`${assigned} AND created_at = transaction_timestamp()`, [taskId, teamMemberId]);
+    if (!inserted.rows.length) return null;
+  }
 
   // "Updated X ago" reflects the assignment change.
   await client.query(`UPDATE tasks SET updated_at = NOW() WHERE id = $1`, [taskId]);

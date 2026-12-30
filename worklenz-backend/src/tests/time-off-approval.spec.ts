@@ -167,3 +167,13 @@ describe("approve is bound to the reviewed revision", () => {
     expect(clientQueries.some(sql => sql.startsWith("UPDATE"))).toBe(false);
   });
 });
+
+describe("conflicts list", () => {
+  it("has no row limit and only reads leave with an undecided open task", async () => {
+    await run("getConflicts", admin);
+    const sql = String(query.mock.calls.find(call => String(call[0]).includes("FROM member_time_off l"))![0]);
+    expect(sql).not.toMatch(/\bLIMIT\b/);
+    expect(sql).toMatch(/AND EXISTS/);
+    expect(sql).toMatch(/NOT EXISTS[\s\S]*time_off_task_resolutions/);
+  });
+});

@@ -71,6 +71,11 @@ export interface PlannerInput {
   /** Project members that can receive a task, per project (leave member and guests already removed). */
   projectPool: Record<string, string[]>;
   members: Record<string, PlannerMemberInfo>;
+  /**
+   * This leave's decisions that already stand, as the hours input of their task WITH them applied.
+   * Their hours are taken when another task is planned. Absent before approval.
+   */
+  standing?: Record<string, TaskHoursInput>;
 }
 
 export interface AffectedDay {
@@ -144,12 +149,16 @@ export function computeAffectedTasks(input: PlannerInput): AffectedTasksResult {
   const liveLeaveDays = input.leaveDays.filter(day => day >= today);
   const allLeaveDays = new Set(input.leaveDays);
   const nameOf = (id: string) => input.members[id]?.name ?? "";
-  const freeOn = (id: string, day: DayString) =>
-    Math.max(0, (input.capacity[id]?.[day]?.working ?? 0) - (input.scheduled[id]?.[day] ?? 0));
 
   const tasks: AffectedTask[] = [];
 
   for (const task of input.tasks) {
+    // A task's own standing decision is what is being decided again, so only the others count.
+    const taken = standingDelta(input, task.taskId);
+    const scheduledOn = (id: string, day: DayString) => (input.scheduled[id]?.[day] ?? 0) + (taken.get(`${id}|${day}`) ?? 0);
+    const freeOn = (id: string, day: DayString) =>
+      Math.max(0, (input.capacity[id]?.[day]?.working ?? 0) - scheduledOn(id, day));
+
     const start = task.startDate ?? task.endDate;
     const end = task.endDate ?? task.startDate;
     if (!start || !end) continue;
@@ -211,7 +220,7 @@ export function computeAffectedTasks(input: PlannerInput): AffectedTasksResult {
     if (workingDays.length > 1) {
       const perDayAdd = otherDays.length ? totalNeeded / otherDays.length : 0;
       const perDay = otherDays.map(date => {
-        const current = input.scheduled[memberId]?.[date] ?? 0;
+        const current = scheduledOn(memberId, date);
         const capacity = input.capacity[memberId]?.[date]?.working ?? 0;
         return {
           date,
@@ -307,6 +316,86 @@ export function computeAffectedTasks(input: PlannerInput): AffectedTasksResult {
   };
 }
 
+/** Hours the standing decisions of the other tasks add to (or take from) `member|day`. */
+function standingDelta(input: PlannerInput, exceptTaskId: string): Map<string, number> {
+  const delta = new Map<string, number>();
+  for (const task of input.tasks) {
+    const after = input.standing?.[task.taskId];
+    if (!after || task.taskId === exceptTaskId) continue;
+    const members = new Set([...task.hoursInput.assigneeIds, ...after.assigneeIds]);
+    for (const date of taskWorkingDays(task.hoursInput, input.calendar)) {
+      for (const id of members) {
+        const change =
+          taskHoursForMemberOnDay(after, id, date, input.calendar) -
+          taskHoursForMemberOnDay(task.hoursInput, id, date, input.calendar);
+        if (change) delta.set(`${id}|${date}`, (delta.get(`${id}|${date}`) ?? 0) + change);
+      }
+    }
+  }
+  return delta;
+}
+
+/** The task's hours input as it will be once `built` is stored and its assignee changes are made. */
+function withResolution(task: TaskHoursInput, leaveMemberId: string, built: BuiltResolution): TaskHoursInput {
+  let assigneeIds = task.assigneeIds;
+  if (built.toMemberId) assigneeIds = [...assigneeIds, built.toMemberId];
+  if (built.action === "unassign" || built.removeLeaveMember) assigneeIds = assigneeIds.filter(id => id !== leaveMemberId);
+
+  const leaveDayOnly = task.leaveDayOnlyAssigneeIds ?? [];
+  return {
+    ...task,
+    assigneeIds,
+    leaveDayOnlyAssigneeIds:
+      built.toMemberScope === "leave_days" && built.toMemberId ? [...leaveDayOnly, built.toMemberId] : leaveDayOnly,
+    adjustments: [
+      ...(task.adjustments ?? []),
+      {
+        memberId: leaveMemberId,
+        dayAllocations: built.dayAllocations.map(day => ({
+          date: day.date,
+          fromHours: day.from_hours,
+          to: day.to?.map(to => ({ memberId: to.member_id, hours: to.hours })),
+          spread: day.spread,
+        })),
+      },
+    ],
+  };
+}
+
+/** Moves that happen regardless come first, so cover (which must fit) is checked against all of them. */
+const PLAN_ORDER: ResolutionAction[] = ["unassign", "reassign", "redistribute", "cover_by_coassignee", "keep"];
+
+export interface PlannedResolution {
+  /** The task's figures with the earlier choices of this plan already taken. */
+  task: AffectedTask;
+  built: BuiltResolution;
+}
+
+/**
+ * Plans all the choices together: hours one choice gives a person are no longer free for the next.
+ * Throws like `buildResolution`. Every `taskId` must be one of `input.tasks` that is still affected.
+ */
+export function planResolutions(
+  input: PlannerInput,
+  choices: Array<{ taskId: string; action: ResolutionAction; toMemberId?: string }>
+): Map<string, PlannedResolution> {
+  const standing = { ...input.standing };
+  // Every task being decided again gives its old hours back first.
+  for (const choice of choices) delete standing[choice.taskId];
+
+  const planned = new Map<string, PlannedResolution>();
+  const ordered = [...choices].sort((a, b) => PLAN_ORDER.indexOf(a.action) - PLAN_ORDER.indexOf(b.action));
+  for (const choice of ordered) {
+    const current = { ...input, standing };
+    const task = computeAffectedTasks(current).tasks.find(candidate => candidate.task_id === choice.taskId)!;
+    const built = buildResolution(task, choice, current);
+    const source = input.tasks.find(candidate => candidate.taskId === choice.taskId)!;
+    standing[choice.taskId] = withResolution(source.hoursInput, input.leave.memberId, built);
+    planned.set(choice.taskId, { task, built });
+  }
+  return planned;
+}
+
 /** One entry of a stored `day_allocations` array (snake_case, as the migration documents it). */
 export interface StoredDayAllocation {
   date: DayString;
@@ -375,7 +464,7 @@ export function buildResolution(
       if (task.total_needed_hours <= 0 || failing) {
         throw new ResolutionConflictError(
           failing
-            ? `The other assignees no longer have enough free time on ${failing.date} for "${task.name}". Reload and choose again.`
+            ? `The other assignees do not have enough free time on ${failing.date} for "${task.name}", counting your other choices. Reload and choose again.`
             : `"${task.name}" has no hours to cover.`
         );
       }

@@ -13,6 +13,7 @@ import {
 import { AssigneeChangeEvent, applyTaskAssigneeChange } from "../tasks/apply-task-assignee-change";
 import {
   AffectedTasksResult,
+  BuiltResolution,
   DayCapacity,
   PlannerInput,
   PlannerMemberInfo,
@@ -20,8 +21,8 @@ import {
   ResolutionAction,
   ResolutionConflictError,
   StoredDayAllocation,
-  buildResolution,
   computeAffectedTasks,
+  planResolutions,
 } from "./time-off-resolution-planner";
 
 /**
@@ -245,7 +246,7 @@ export async function loadTaskAdjustments(
 async function loadHoursInputs(
   client: PoolClient,
   taskIds: string[],
-  excludeLeaveId: string
+  excludeLeaveId: string | null
 ): Promise<Map<string, TaskHoursInput>> {
   const inputs = new Map<string, TaskHoursInput>();
   if (!taskIds.length) return inputs;
@@ -465,7 +466,12 @@ export async function loadLeaveContext(client: PoolClient, leave: LeaveRecord): 
     };
   });
 
+  // Cover and redistribute already decided for this leave still use people's time.
+  const decidedIds = tasks.filter(task => task.existing && ADJUSTING_ACTIONS.includes(task.existing.action)).map(task => task.taskId);
+  const standing = Object.fromEntries(await loadHoursInputs(client, decidedIds, null));
+
   const input: PlannerInput = {
+    standing,
     leave: { memberId, isFullDay: leave.isFullDay, hoursOff: leave.hoursOff },
     today,
     calendar,
@@ -593,6 +599,7 @@ export async function applyResolutions(
   const events: AssigneeChangeEvent[] = [];
   const written: ApplyResult["resolutions"] = [];
 
+  // Every choice is checked, then all of them are planned together, before anything is written.
   for (const choice of choices) {
     const task = byTask.get(choice.task_id);
     if (!task) {
@@ -620,8 +627,15 @@ export async function applyResolutions(
         throw new ResolutionConflictError(`You are not allowed to change "${task.name}".`, 403);
       }
     }
+  }
 
-    const built = buildResolution(task, { action: choice.action, toMemberId: choice.to_member_id }, context.input);
+  const planned = planResolutions(
+    context.input,
+    choices.map(choice => ({ taskId: choice.task_id, action: choice.action, toMemberId: choice.to_member_id }))
+  );
+
+  for (const choice of choices) {
+    const { task, built } = planned.get(choice.task_id)!;
 
     if (choice.action === "redistribute" && task.redistribute && !task.redistribute.fits) {
       warnings.push(`"${task.name}": the member goes over capacity on some days after redistributing.`);
@@ -629,24 +643,26 @@ export async function applyResolutions(
     if (choice.action === "reassign") {
       const target = task.free_members.find(member => member.member_id === choice.to_member_id);
       if (target && !target.enough) warnings.push(`"${task.name}": ${target.name} does not have enough free time.`);
-      events.push(
-        await applyTaskAssigneeChange(client, {
-          taskId: task.task_id,
-          teamMemberId: choice.to_member_id as string,
-          mode: "assign",
-          actorUserId: actor.userId,
-        })
-      );
+      const assigned = await applyTaskAssigneeChange(client, {
+        taskId: task.task_id,
+        teamMemberId: choice.to_member_id as string,
+        mode: "assign",
+        actorUserId: actor.userId,
+      });
+      // Someone put them on the task meanwhile: that assignment is not ours to restrict or remove.
+      if (!assigned) {
+        throw new ResolutionConflictError(`The chosen member is already on "${task.name}". Reload and choose again.`);
+      }
+      events.push(assigned);
     }
     if (choice.action === "unassign" || (choice.action === "reassign" && built.removeLeaveMember)) {
-      events.push(
-        await applyTaskAssigneeChange(client, {
-          taskId: task.task_id,
-          teamMemberId: leave.teamMemberId,
-          mode: "remove",
-          actorUserId: actor.userId,
-        })
-      );
+      const removed = await applyTaskAssigneeChange(client, {
+        taskId: task.task_id,
+        teamMemberId: leave.teamMemberId,
+        mode: "remove",
+        actorUserId: actor.userId,
+      });
+      if (removed) events.push(removed);
     }
 
     await storeResolution(client, leave, actor.userId, task.task_id, built);
@@ -682,7 +698,7 @@ async function storeResolution(
   leave: LeaveRecord,
   actorUserId: string,
   taskId: string,
-  built: ReturnType<typeof buildResolution>
+  built: BuiltResolution
 ): Promise<void> {
   // The previous decision's ownership marker is carried as TEXT so no microseconds are lost
   // through a JavaScript Date.
@@ -801,14 +817,13 @@ export async function removeAddedMembers(
       kept.push(row);
       continue;
     }
-    events.push(
-      await applyTaskAssigneeChange(client, {
-        taskId: row.task_id,
-        teamMemberId: row.member_id,
-        mode: "remove",
-        actorUserId: params.actorUserId,
-      })
-    );
+    const removed = await applyTaskAssigneeChange(client, {
+      taskId: row.task_id,
+      teamMemberId: row.member_id,
+      mode: "remove",
+      actorUserId: params.actorUserId,
+    });
+    if (removed) events.push(removed);
   }
   return { events, kept };
 }
