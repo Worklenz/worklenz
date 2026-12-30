@@ -179,6 +179,68 @@ describe('WeekGrid in the Workload look', () => {
   });
 });
 
+describe('leave that is taken off Required (count_time_off off)', () => {
+  // The worked example: Mon full day, Tue 4 h, Wed pending; 28 required, 20 logged.
+  const logged: Record<string, number> = { '2026-12-15': 4 * H, '2026-12-17': 8 * H, '2026-12-18': 8 * H };
+  const leaveDay: Record<string, number> = { '2026-12-14': 8 * H, '2026-12-15': 4 * H };
+  const example = () =>
+    week({
+      countTimeOff: false,
+      requiredSeconds: 28 * H,
+      loggedSeconds: 20 * H,
+      leaveSeconds: 0,
+      reportedSeconds: 20 * H,
+      availableSeconds: 8 * H,
+      requiredBreakdown: { baseSeconds: 40 * H, holidaySeconds: 0, leaveSeconds: 12 * H },
+      days: makeWeek().days.map(d => ({ ...d, loggedSeconds: logged[d.date] ?? 0, leaveSeconds: leaveDay[d.date] ?? 0 })),
+      leave: {
+        approved: Object.entries(leaveDay).map(([date, seconds]) => ({ date, seconds })),
+        pending: [{ date: '2026-12-16', seconds: 8 * H }],
+      },
+    });
+
+  it('shows the leave hours on the Leave row and labels the total row Total logged', async () => {
+    await open(example());
+    const table = screen.getByRole('table');
+    const leaveRow = within(table).getByText('· from the time-off calendar').closest('tr') as HTMLElement;
+    expect(leaveRow.querySelector('.week-grid-total')).toHaveTextContent('12h');
+    expect(within(table).getByRole('rowheader', { name: 'Total logged' })).toBeInTheDocument();
+    expect(within(table).queryByText('Total (incl. leave)')).not.toBeInTheDocument();
+  });
+
+  it('asks nothing on the full leave day and the rest of the day on the part day', async () => {
+    await open(example());
+    const totals = Array.from(screen.getByRole('table').querySelectorAll('tfoot td')).map(td => td.textContent);
+    expect(totals.slice(0, 7)).toEqual(['0h / 0h', '0h / 0h', '0h / 0h', '4h / 4h', '0h / 8h', '8h / 8h', '8h / 8h']);
+  });
+
+  it('writes the Required card as its parts', async () => {
+    await open(example());
+    expect(screen.getByRole('group', { name: 'Required time' })).toHaveTextContent('40 − 12 leave');
+  });
+
+  it('leaves the parts out when they do not add up to Required', async () => {
+    await open({ ...example(), requiredSeconds: 40 * H });
+    expect(screen.getByRole('group', { name: 'Required time' })).toHaveTextContent('Working hours in the week');
+  });
+
+  it('warns on a full leave day only, in the header and on the cell, and still allows logging', async () => {
+    const { fetchMock } = await open(example());
+    const note = "You're on approved leave this day";
+    expect(screen.getByRole('columnheader', { name: /Mon 14/ })).toHaveTextContent(note);
+    expect(screen.getByRole('columnheader', { name: /Tue 15/ })).not.toHaveTextContent(note);
+    expect(cell('Build it', '2026-12-14')).toHaveAccessibleDescription(note);
+    expect(cell('Build it', '2026-12-14').closest('.week-grid-cell')).toHaveAttribute('title', note);
+    expect(cell('Build it', '2026-12-15')).not.toHaveAccessibleDescription();
+    expect(cell('Build it', '2026-12-15').closest('.week-grid-cell')).not.toHaveAttribute('title');
+
+    const input = cell('Review it', '2026-12-14');
+    await userEvent.type(input, '2');
+    await userEvent.tab();
+    await waitFor(async () => expect(await putBodies(fetchMock)).toHaveLength(1));
+  });
+});
+
 describe('cell edits', () => {
   it('sends hours as seconds to the cells endpoint (1:30 is 5400)', async () => {
     const { fetchMock } = await open(week());

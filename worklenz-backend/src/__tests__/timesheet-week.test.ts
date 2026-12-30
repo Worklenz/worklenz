@@ -228,6 +228,38 @@ describe("5. leave and reported hours", () => {
   });
 });
 
+describe("worked example with count_time_off off (current-state.md, Time off and timesheets)", () => {
+  // Mon: full day approved. Tue: 4 h approved. Wed: full day pending. Logged: Tue 4, Thu 8, Fri 8.
+  const rows = (wednesday: "approved" | "pending") => [
+    leave("2026-03-02", "2026-03-02"),
+    leave("2026-03-03", "2026-03-03", { isFullDay: false, hoursOff: 4 }),
+    leave("2026-03-04", "2026-03-04", { status: wednesday }),
+  ];
+  const logs = [logAt("2026-03-03T10:00:00Z", 4), logAt("2026-03-05T10:00:00Z", 8), logAt("2026-03-06T10:00:00Z", 8)];
+  const example = (wednesday: "approved" | "pending", extraLogs: ReturnType<typeof logAt>[] = []) =>
+    week({ countTimeOff: false, leave: rows(wednesday), logs: [...logs, ...extraLogs] });
+
+  it.each([
+    ["Wed pending", "pending" as const, [] as ReturnType<typeof logAt>[], 28, 20, 8],
+    ["Wed approved", "approved" as const, [], 20, 20, 0],
+    ["Wed pending, 8 h logged on the leave day", "pending" as const, [logAt("2026-03-02T10:00:00Z", 8)], 28, 28, 0],
+  ])("%s: Required %s", (_name, wednesday, extra, required, reported, available) => {
+    const result = example(wednesday, extra);
+    expect([result.requiredSeconds, result.reportedSeconds, result.availableSeconds]).toEqual([required * H, reported * H, available * H]);
+    expect(result.reportedSeconds).toBe(result.loggedSeconds);
+    expect(result.leaveSeconds).toBe(0);
+    expect(result.countTimeOff).toBe(false);
+    expect(result.dailySeconds).toBe(8 * H);
+  });
+
+  it("says what Required is made of", () => {
+    const result = week({ countTimeOff: false, holidayRows: [holiday("2026-03-06")], leave: [leave("2026-03-02", "2026-03-02")] });
+    expect(result.requiredBreakdown).toEqual({ baseSeconds: 40 * H, holidaySeconds: 8 * H, leaveSeconds: 8 * H });
+    expect(result.requiredSeconds).toBe(24 * H);
+    expect(week({ leave: [leave("2026-03-02", "2026-03-02")] }).requiredBreakdown.leaveSeconds).toBe(0);
+  });
+});
+
 describe("available and canSubmit", () => {
   const withLogged = (hours: number, strictSubmit: boolean, extra: Partial<WeekHoursInput> = {}) =>
     week({ logs: hours ? [logAt("2026-03-02T10:00:00Z", hours)] : [], strictSubmit, ...extra });

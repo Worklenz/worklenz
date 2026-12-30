@@ -250,8 +250,31 @@ const automaticReminder = (e: Record<string, unknown>) => {
 
 type WeekData = Extract<Awaited<ReturnType<typeof getUserWeekHours>>, { hasTimesheet: true }>;
 
+/**
+ * The totals an approved week was approved with, so that changing a setting later does not change it.
+ * Whether leave was counted is not stored: it was if the stored Reported is more than what is logged.
+ * Without approved leave the question does not matter and the current setting stands.
+ */
+export const approvedTotals = (week: WeekData, stored: { required_seconds?: unknown; reported_seconds?: unknown }) => {
+  if (stored.required_seconds == null || stored.reported_seconds == null) return null;
+  const requiredSeconds = Number(stored.required_seconds);
+  const reportedSeconds = Number(stored.reported_seconds);
+  const hasLeave = week.days.some(d => d.leaveSeconds > 0);
+  const countTimeOff = hasLeave ? reportedSeconds > week.loggedSeconds : week.countTimeOff;
+  return {
+    requiredSeconds,
+    reportedSeconds,
+    availableSeconds: requiredSeconds - reportedSeconds,
+    countTimeOff,
+    leaveSeconds: hasLeave && countTimeOff ? reportedSeconds - week.loggedSeconds : 0,
+  };
+};
+
 /** The day, holiday and leave parts of a week, shared by GET /my and the approver's detail view. */
 export const toWeekDays = (week: WeekData) => ({
+  countTimeOff: week.countTimeOff,
+  dailySeconds: week.dailySeconds,
+  requiredBreakdown: week.requiredBreakdown,
   days: week.days.map(d => ({
     date: d.date,
     isWorkingDay: d.isWorkingDay,
@@ -307,6 +330,9 @@ export async function getMyWeek(user: IPassportSession, requestedWeek: string | 
     status === "open" || status === "rejected" || (status === "approved" && !settings.lockApproved && !resolved.beforeWindow);
   const submitDue = getSubmitDue(week.periodEnd, week.timezone, resolved.submitDeadlineOffsetMin);
   const overdue = status === "open" && !week.preApprovals && !week.beforeJoining && submitDue.isBefore(now);
+  // An approved week that can no longer be edited shows what was approved. One that still can
+  // (lock_approved off) stays live, so its totals keep matching the grid.
+  const approved = status === "approved" && !editable && detail ? approvedTotals(week, detail) : null;
   const previous = addDays(week.weekStart, -7);
   const next = addDays(week.weekStart, 7);
 
@@ -341,6 +367,8 @@ export async function getMyWeek(user: IPassportSession, requestedWeek: string | 
     rejectedWeeks,
     events: toEvents(events),
     ...toWeekDays(week),
+    // After the week's live parts, which it replaces.
+    ...approved,
     grid,
     showTeamLabel: grid.some(r => r.teamName !== null),
     canSubmit: {

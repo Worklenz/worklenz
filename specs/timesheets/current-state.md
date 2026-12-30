@@ -303,7 +303,7 @@ Key everything by `(user_id, organization_id)` and do not use `team_member_id` a
 9. No function takes a user and an org. `calculate_member_capacity` is per team member and subtracts leave. A new SQL function or TypeScript service (for example `getUserWeekHours(userId, orgId, weekStart)`) is needed. It should reuse the same holiday and working-day rules as `shared/task-hours.ts:83`.
 10. The Holidays UI is under Admin Center only, so non-admin members cannot see it in settings. Members need a read-only list of the holidays in their week (`GET /holidays/organization` is already open to members).
 11. A member who is in the org only through a team that was later removed or deactivated (`team_members.active = FALSE`) still has logged time. The reported query should not depend on `active`.
-12. **Leave days are dated in the member's timezone (decided in S2).** Leave day expansion uses the member's `users.timezone_id` (or `TIMESHEET_DEFAULT_TZ`), the same as logs, not `start_date::DATE` in the session timezone as the capacity function does. The difference is on purpose: a week must put a log and a leave on the same local day. Leave stored near midnight can therefore land on a different day than in the capacity view.
+12. **Leave days are dated in the member's timezone (decided in S2).** Leave day expansion uses the member's `users.timezone_id` (or `TIMESHEET_DEFAULT_TZ`), the same as logs, not `start_date::DATE` in the session timezone as the capacity function does. The difference is on purpose: a week must put a log and a leave on the same local day. Leave stored near midnight can therefore land on a different day than in the capacity view. **Replaced for leave on 30 Dec 2026** (decision 4 under "Time off and timesheets"): leave dates are now plain calendar dates; logs are still dated in the member's timezone.
 
 ### Decisions after Prompt 2
 | Question | Decision |
@@ -1218,10 +1218,197 @@ Separate tickets: the Team Lead view total (above), timer-stop checks (Time logg
 - Planner adopts `components/shared/week-grid` (separate ticket). `PlannerWorkloadView.tsx` still carries its own inline copy of the look, and has no tests of its own: snapshot it before moving it.
 - Planner > Workload range label is wrong across a month boundary ("Dec 28 – 1, 2027"): `rangeLabel` in `features/schedule/PlannerWorkloadView.tsx` formats the end date as `D, YYYY`.
 
+### Time off (separate tickets)
+- "Move dates" as a task action when approving time off: not in the current step. Needs a sixth `ResolutionAction`, a date write inside the approval transaction and a migration (see "Time off and timesheets", 5b).
+- Planner: make the "⚠ Conflict" marker clickable so it opens the resolve drawer (`features/schedule/leaveMarkers.tsx`, `ResolveTasksDrawer.tsx`). Planner ticket.
+
+## Time off and timesheets
+
+Read-only investigation, 30 Dec 2026, on branch `2623-spec-timesheet-approvals`. No code changed. Paths are under `worklenz-backend/src/` (BE) or `worklenz-frontend/src/` (FE). The week numbers in Section 2 come from running `computeWeekHours`; everything else is from reading the code. Nothing was checked in a running app.
+
+**Main findings**
+
+- Approval-time conflict handling **already exists** (Keep, Unassign, Reassign, Cover, Redistribute). Proposal 5b is about its gaps, mainly "move dates" and where it can be opened from.
+- `count_time_off` off changes Required, but the grid was built around it being on (Section 5a).
+- Leave can land on the wrong day for members west of UTC (Section 2, "Date shift").
+- Logging time on an approved full leave day is allowed with no warning.
+
+### 1. The time-off process
+
+**Who does what.** Approvers are **Owner and Admin** only, decided by role name. Team Leads are not approvers (`isTimeOffApprover`, BE `controllers/schedule-v2/time-off-controller.ts`; FE `hooks/useTimeOffRole.ts`). Routes are in BE `routes/apis/gannt-apis/schedule-api-v2-router.ts` under `/time-off`, outside the paid Planner gate. Guests need "View planner" for any of them (`verifyNonGuestPlannerAccess`).
+
+| Step | Who | What happens | Function |
+|---|---|---|---|
+| Request | Anyone, for themselves | `pending`. At most 5 per hour. Refused if it overlaps a pending or approved row of the same team member. | `createTimeOff` |
+| Add for someone | Owner, Admin | `approved` at once, own leave included. Response carries `conflicting_tasks_count`. | `createTimeOff` |
+| Edit | Requester while pending; Owner, Admin while pending or approved | Status unchanged. New dates on an approved leave retire the task choices made for the old days. | `updateTimeOff`, `deactivateStaleResolutions` |
+| Approve | Owner, Admin | Pending only, one transaction with the task choices. Needs the `revision` the approver reviewed (409 if the request changed). | `approve`, `approveInTransaction` (`time-off-approval-controller.ts`) |
+| Reject | Owner, Admin | Pending only. A note is required (500 characters). | `reject` |
+| Resolve later | Owner, Admin | Changes tasks of an approved leave. | `resolve` |
+| Cancel | Requester while pending; Owner, Admin while pending or approved | Row kept as `cancelled`. For an approved leave, members added by a partial reassign can be removed (not if they logged time). | `cancelTimeOff`, `getCancelPreview`, `removeAddedMembers` |
+| Delete | Owner, Admin | Hard delete, refused (409) once tasks were resolved. | `deleteTimeOff` |
+
+**Notifications** (BE `services/time-off/time-off-notifications.service.ts`): in-app bell and socket only, no email.
+
+| Event | Recipient |
+|---|---|
+| New pending request | All Owners and Admins except the requester (`notifyApproversOfRequest`) |
+| Approved or rejected, with the note | Requester (`notifyRequesterOfDecision`) |
+| Owner or Admin adds or cancels leave for someone | That member (`notifyMemberOnTheirBehalf`) |
+| Any change | Silent refetch for the member, requester and approvers (`publishTimeOffChange`) |
+
+A member withdrawing their own request, a date edit, and a delete send no bell item.
+
+**`member_time_off` fields** (migrations `1735689600000`, `1789560000000`, `1796700000000`):
+
+| Field | Meaning |
+|---|---|
+| `team_member_id`, `organization_id` | **Stored per team.** A person in two teams can have two rows for the same days. |
+| `start_date`, `end_date` | `TIMESTAMPTZ`; the API writes plain dates |
+| `is_full_day`, `hours_off` | Full day, or `hours_off` (above 0, up to 24) **per day** of the range |
+| `type` | `vacation`, `sick`, `personal`, `other`, or empty |
+| `status` | `pending`, `approved`, `rejected`, `cancelled` (column default `approved`) |
+| `reason`, `timezone`, `created_by`, `requested_by`, `decided_by`, `decided_at`, `decision_note` | |
+
+**Where it shows**
+
+| Screen | Shows | Code (FE) |
+|---|---|---|
+| My team > Time off | All statuses, counts, Approve, Reject, Edit, Cancel, "Resolve N conflicts". Owner and Admin see the team; others only themselves. | `pages/home/home-my-team/TeamTimeOff.tsx`, `time-off/*` |
+| Planner Workload and Schedule | "N pending" link in the header; striped "Pending" strip and "⚠ Conflict" label in day cells (Owner, Admin only; neither cell marker is clickable); approved leave as an amber stripe plus "Time Off" (full day) or "Xh Time Off" (part) | `features/schedule/leaveMarkers.tsx` (`useLeaveMarkers`, `PendingLeaveBadge`, `LeaveCellMarkers`), `PlannerWorkloadView.tsx`, `PlannerScheduleView.tsx` |
+| Workload legend "Time off / Holiday" | The legend shows one stripe for both, but only full-day leave stripes a cell. A holiday gets the "🎉 Holiday" text only. | `PlannerWorkloadView.tsx` (legend and day cell) |
+| Home calendar | Own approved leave as pills; click opens the form | `components/calendars/homeCalendar/HomeCalendar.tsx`, `pages/home/task-list/CalendarView.tsx` |
+| Request / add form | Quick action "Request Time Off" or "Mark Time Off", Settings > Team members, Project > Members, Home calendar, Time off tab | `components/schedule/task-timeline/TimeOffCalendar.tsx` |
+| My Timesheet and Approvals review | Leave row, pending greyed | `pages/timesheets/my-week/WeekGrid.tsx`, `approvals/ReviewGrid.tsx` |
+| Capacity and utilization | Approved leave lowers capacity | BE `calculate_member_capacity_scoped`, `controllers/reporting/reporting-capacity.ts` (`loadTimeOff`, `countCapacity`) |
+
+### 2. How the timesheet uses leave today (S2)
+
+`getUserWeekHours` (BE `services/timesheets/week.service.ts`) loads approved and pending rows of **all** the person's team member rows in the org. `computeWeekHours` and `leaveByDay` (BE `shared/timesheet-week.ts`) then:
+
+- count only working days that are not holidays;
+- value a full day at `hours_per_day`, a part day at `min(hours_off, hours_per_day)`;
+- take the **larger** value per day across rows, never the sum;
+- keep pending leave out of every total; it is returned separately and drawn greyed;
+- apply `count_time_off` (default on; `timesheet_settings.count_time_off`, toggle in FE `pages/admin-center/timesheets/SettingsSections.tsx`): on adds approved leave to Reported, off subtracts it from Required.
+
+**Worked example.** Week 5 to 11 Dec 2026, 40 h weekly target, 8 h per day. Mon 7: approved full day. Tue 8: approved 4 h. Wed 9: pending full day. Logged 20 h (Tue 4, Thu 8, Fri 8).
+
+| Case | Setting | Required | Logged | Leave counted | Reported | Available |
+|---|---|---|---|---|---|---|
+| Wed still pending | on | 40 | 20 | 12 | 32 | 8 |
+| Wed still pending | off | 28 | 20 | 0 | 20 | 8 |
+| Wed then approved | on | 40 | 20 | 20 | 40 | 0 |
+| Wed then approved | off | 20 | 20 | 0 | 20 | 0 |
+| Wed pending, plus 8 h logged on Mon (leave day) | on | 40 | 28 | 12 | 40 | 0 |
+| Wed pending, plus 8 h logged on Mon (leave day) | off | 28 | 28 | 0 | 28 | 0 |
+
+Available is the same either way. With "strict submit" off (the default) the pending week can be submitted at 32/40 (on) or 20/28 (off); with it on, neither can.
+
+**Date shift (likely bug, needs a ticket).** A leave saved as `2026-12-07` is stored as midnight in the database session's zone. `leaveByDay` converts that instant to the member's zone (decision 12 in "Hours and leave"). With midnight UTC and `America/New_York`, the same example gave: Mon's full day moved to Sunday and was dropped, Tue's 4 h moved to Mon, pending Wed moved to Tue. Required was 36 instead of 28 with the setting off, and Reported 24 instead of 32 with it on. Zones east of UTC (for example `Asia/Colombo`) are correct. The capacity views use the plain date, so the two disagree. This assumes a UTC database session; the server's session zone was not checked.
+
+### 3. Tasks on leave days
+
+**What "has a task on that date" means.** A `tasks_assignees` row for the member, and the date inside `start_date` to `end_date` (one date alone counts as a single day). The hours on that day are the estimate (`total_minutes`) split evenly over the task's working days, then between assignees, with leave resolutions on top (BE `shared/task-hours.ts`, copied to FE `utils/task-hours.ts`).
+
+Other things that look like planning but are **not** checked against leave:
+
+- `project_member_allocations` (project-level date range with seconds per day; `updateResourceAllocation` in `workload-controller.ts`, socket `on_schedule_member_allocation_create.ts`).
+- Planner Workload "blocks" (`WlBlock`): local component state only, lost on refresh.
+- Tasks with no start and no end date.
+
+**What already detects overlaps**
+
+| Flow | What it does | Code |
+|---|---|---|
+| Approval drawer | Lists affected tasks: the member's assigned tasks, not archived, not done, touching a working leave day from today on. Subtasks included. | `loadCandidateTasks`, `loadLeaveContext` (`services/time-off/time-off-resolution.service.ts`), `computeAffectedTasks` (`time-off-resolution-planner.ts`) |
+| Conflict list | Approved, not-ended leave with tasks that have no decision, at most 100 leaves. Feeds the Planner "⚠ Conflict" label and "Resolve N conflicts". Tasks assigned after approval are picked up too. | `getConflicts`, `countConflictingTasks` |
+| Form toast | "N task(s) overlap this time off" after create or edit | `TimeOffCalendar.tsx` (`handleSubmit`) |
+| Workload numbers | Leave lowers capacity, so the day can show as over capacity | `calculate_member_capacity_scoped` |
+| Per-task conflict API | Returns approved time-off overlaps for one task's assignees. The hook exists (`useFetchTaskConflictsQuery`) but nothing uses it. | `getTaskConflicts` (`task-timeline-controller.ts`) |
+
+Assigning a task or moving its dates onto an approved leave day gives **no warning** at the time.
+
+**What the UI offers to fix it** (FE `pages/home/home-my-team/time-off/ResolveTasksDrawer.tsx`, BE `applyResolutions`, `buildResolution`; audit table `time_off_task_resolutions`):
+
+| Action | Effect |
+|---|---|
+| Cover by co-assignee | Leave-day hours go to the other assignees; needs enough free time each day |
+| Redistribute | Leave-day hours spread over the member's other working days of the task |
+| Reassign | A project member (not guest) takes over. Each is listed with their lowest free hours on the leave days. Replaces the member only if the whole task is on leave days; otherwise holds the leave days only. |
+| Unassign | Removes the member |
+| Keep | Recorded; the task stops counting as a conflict |
+
+There is **no "move dates"** action. Changing a task needs edit rights on it and membership of its team.
+
+### 4. Logging time on a leave day
+
+**Allowed, with no warning or block.** No time-log path reads `member_time_off`: not the services behind manual logs, timer stop and cell saves (`services/task-work-log.service.ts`, `task-work-log-checks.service.ts`, `services/timesheets/cells.service.ts`, `entries.service.ts`), and not `write-guard.service.ts`. The grid leaves leave-day cells editable (`WeekGrid.tsx` sets read-only by week only).
+
+The only effect is on totals. Setting on: the day counts logged plus leave, so a full day with 8 h logged reports 16 h; if the week's Reported passes Required, submit is blocked. Setting off: Required is already lower, so the same limit applies from the other side.
+
+### 5. Proposal (no code yet)
+
+#### a) Hours: option A or option B
+
+Both give the same arithmetic: Required = target − holidays − approved leave, Reported = logged only.
+
+| | A: turn `count_time_off` off for the client | B: remove the setting, always lower Required |
+|---|---|---|
+| Work | No code; an Admin flips the toggle | Remove it from `computeWeekHours`, settings types, rules and services, the settings UI and locale keys; update tests and snapshots. The column can stay unused. |
+| Submit | Same rules. One difference from "on": a week with approved leave and nothing logged cannot be submitted (Reported is 0) unless Required is 0. A full week of leave still can. | Same as A, for every organization |
+| Stored weeks | The approvals queue and detail keep stored totals for approved weeks. `GET /my` computes live, so members see old approved weeks recalculated. | Same |
+| Reports | No change. Time and finance reports sum `task_work_log`; capacity reports subtract leave on their own path. | Same |
+| Other organizations | Unaffected | Every organization with the setting on changes behaviour |
+
+**Screen problems to fix in either option** (they exist today whenever the setting is off):
+
+1. The Leave row shows 8h and 4h in the day cells but a total of 0h (`leaveSeconds` is 0 when not counted).
+2. The label "Total (incl. leave)" is then wrong.
+3. Daily Available spreads the reduced Required over all working days, leave days included (`dayHours` in FE `features/timesheets/review-grid.ts`). In the example, the full leave day shows 28 / 5 = 5.6 h still to log. It should ask 0 on a full leave day and the remainder on a part day.
+
+**BRD wording.** The BRD defines Reported time as "including both working hours and leave hours", and Required time as reduced only for public holidays. A and B both depart from that. Proposed replacement, to confirm with the client:
+
+> Reported time: working hours logged by the member. Required time: the weekly target minus 8 hours per public holiday, minus approved leave hours. Available = Required − Reported.
+
+PRD FR-2 already subtracts approved time off; FR-3 and the settings table (client: on) would need updating.
+
+**Recommendation:** A now, plus the three screen fixes. Do B only if no organization wants leave counted as reported time.
+
+#### b) Conflicts on approval
+
+The request is mostly built. Keep the current drawer and service, and add:
+
+| Gap | Proposal | Exists | New |
+|---|---|---|---|
+| Move dates | A sixth action, "Move dates", with a date picker defaulting to the first working day after the leave | `PUT /tasks/:taskId/dates` (`updateTaskDates`); socket `on-task-start-date-change.ts`, `on-task-end-date-change.ts` | `move` in `ResolutionAction`; a date write inside the approval transaction (`updateTaskDates` takes no transaction client); a migration to widen the `action` check and keep old dates. Plan gate and behaviour on cancel (dates stay moved) to decide. |
+| Drawer reachable only from the Time off tab | Make "⚠ Conflict" in Planner clickable and open the same drawer; open it from the other add forms' toast too | `GET /time-off/conflicts`, `/:id/affected-tasks`, `POST /:id/resolve` | Frontend only |
+| Reassign capacity | Already shows lowest free hours per member. Optionally show per-day hours. | `free_members[].free_by_day` | Frontend only |
+| Warning when planning onto leave later | Warn (do not block) when assigning or dating a task into approved leave in Planner | `GET /tasks/:taskId/conflicts` | Call it after the drop or assign |
+| Allocations and blocks | Leave out. Blocks have no table, and allocations are project-level ranges rather than tasks. | — | — |
+
+Unchanged by this: Owner and Admin only; pending leave never moves tasks; past days are not touched.
+
+#### c) Should the timesheet warn or block on a full approved leave day?
+
+**Warn, do not block.** People do work on leave days, leave can be approved after time was logged, and a block would have to cover the timer, the task drawer, imports and the grid. Proposed: a note on the cell and in the day header ("You are on approved leave this day") in My Timesheet and the Approvals review, so the approver sees it too. The data is already in `GET /my` (`leave.approved`), so it is frontend only; "full day" means the leave seconds equal the daily hours. Part days get no warning.
+
+### Decisions (30 Dec 2026)
+
+| # | Topic | Decision |
+|---|---|---|
+| 1 | Hours | Option A. `count_time_off` stays; the client runs with it **off**: leave lowers Required, Reported is logged time only. The setting is not removed. |
+| 2 | Move dates | Not now. Separate ticket in Gaps. The five existing actions stay as they are. |
+| 3 | Leave-day warning | Warn only, frontend only. |
+| 4 | Date shift | Fix now. `member_time_off` dates are plain calendar dates, the date as written, read the same way capacity reads them. They are not converted to the member's timezone. This replaces decision 12 in "Hours and leave" **for leave only**; logs are unchanged. |
+
+The BRD wording proposed in 5a still has to be confirmed with the client.
+
 ## Build log
 
 One line per step, added when the step is committed.
 
+- Time off step (leave with `count_time_off` off): leave dates are plain calendar days, read as capacity reads them; the Leave row total, the total row label, daily Available and the Required card follow the setting; approved weeks that can no longer be edited keep their approved totals in `GET /my` (and the review detail reads from them whether leave was counted); full approved leave days carry a note and a cell hint, logging stays allowed. **The date fix changes the totals of open and submitted weeks for members west of UTC** (accepted); an approver with such a week open is asked to check it again. No migration. The client turns `count_time_off` off themselves. Not covered: not checked in a running browser; new locale keys are in `en` only. The 10 failures in `timesheet-s13-setting-off.integration.test.ts` predate this step (the finance subtask query changed with a merge of development; the snapshot was not updated).
 - S13: reports phase 2 (snapshots 6de6f03a0, SQL functions b855aad06, finance 2e5c25e6f, labels and docs 6f6887614). Project finance, finance reports, their exports and Project Insights count approved time only while the setting is on, through the S12 filter; report functions take `_excluded_log_ids uuid[] DEFAULT NULL` (migration `1796700009000_timesheet_report_functions_approved_only`, reversible), computed for the report's own scope. 38 setting-off snapshots, recorded before any query changed, are unchanged. "Show all logged time" is now decided by role name (`session.is_admin` is true for Team Leads); that was the only admin-flag use in timesheet code. Capabilities return `reportsApprovedOnly` only while the setting is on, for the "All logged time" label. With about 20,000 logs (13,207 excluded) on a local database: the excluded ids took about 110 ms, each function 8 to 11 ms unfiltered and about 70 ms filtered, the Insights overview about 200 ms; no redesign needed. Not covered: not checked in a running browser; no screen-level test of the finance drawer or the client-side export file names.
 - S12: reports phase 1 and compliance (snapshots df79baece, filter and Time Logs db6e4fad3, other reports aad0cbf08, compliance API f9fa8da76, screens in the next commit). `shared/approved-time-filter.ts` and `services/timesheets/approved-time.service.ts` apply only while timesheets are on, `reports_approved_only` is on and the plan includes approvals; responses then carry `approved_only: { applied, can_show_all, pending_seconds }`, and `show_all_time` is honoured for Owners and Admins only. A required week with no timesheet row counts as not approved. Exempt members and guests are judged by their current status. 44 snapshots, recorded before the change, show results and SQL are unchanged with the setting off (one extra lookup query per report is left out of them). Compliance: `GET /api/v1/timesheets/compliance` and `/export`, one unit per member-week, approval lag from the latest submission to the decision without auto-approvals. Screens: a shared notice with the switch, a Compliance page under Reports (Owners and Admins) and a Reports tab in My Timesheet (also Team Leads); PNG exports carry the label. Not covered: not checked in a running browser; the three Time Logs component suites already fail to load (their i18n mock), so the Time Logs screen was checked only with that mock patched temporarily.
 - S11: deadline job. `cron_jobs/timesheet-deadlines-job.ts` (every 15 minutes, only with `ENABLE_EMAIL_CRONJOBS=true`, advisory lock) calls `services/timesheets/timesheet-deadlines.service.ts`. Members get one email and bell item per run listing their overdue open or rejected weeks (one log row and event per week) in the current week and back window; each approver gets one digest of every submitted week once a week is past the approval deadline in their timezone. Organizations without the plan are skipped. An automatic member reminder sets `last_reminded_at`; `reminded` events carry `{source: auto, recipient: member|approvers}` and the history says which. Migration `1796700008000_timesheet_reminder_log_org` adds `organization_id` to the log's unique key. Not covered: the job was not left running in a server; no email was sent through a real provider; not checked in a running browser; new locale keys are in `en` only.

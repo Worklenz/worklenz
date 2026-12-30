@@ -8,6 +8,8 @@ export interface WeekGridDay {
   isWorkingDay: boolean;
   isHoliday: boolean;
   holidayName: string | null;
+  /** A line under the date, such as approved leave. */
+  note?: string;
 }
 
 const parse = (date: string) => dayjs(`${date}T00:00:00`);
@@ -22,6 +24,7 @@ export const WeekGridHeaderCell = ({ day }: { day: WeekGridDay }) => {
       <div className="week-grid-weekday">{date.format('ddd D')}</div>
       <div className="week-grid-month">{date.format('MMM')}</div>
       {day.isHoliday && day.holidayName && <div className="week-grid-holiday-name">{day.holidayName}</div>}
+      {day.note && <div className="week-grid-day-note">{day.note}</div>}
     </th>
   );
 };

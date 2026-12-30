@@ -34,6 +34,19 @@ describe('TimesheetsPage', () => {
     expect(screen.getByRole('group', { name: 'Available time' })).toHaveTextContent('Remaining to reach 40 hrs');
   });
 
+  it('writes Required as the target less leave and holidays', async () => {
+    stubTimesheetApi({
+      capabilities: okCapabilities(),
+      week: okWeek({
+        countTimeOff: false,
+        requiredSeconds: 24 * 3600,
+        requiredBreakdown: { baseSeconds: 40 * 3600, holidaySeconds: 8 * 3600, leaveSeconds: 8 * 3600 },
+      }),
+    });
+    await open();
+    expect(await screen.findByRole('group', { name: 'Required time' })).toHaveTextContent('40 − 8 leave − 8 holiday');
+  });
+
   it('says so when the week is over the target', async () => {
     stubTimesheetApi({ capabilities: okCapabilities(), week: okWeek({ reportedSeconds: 44 * 3600, availableSeconds: -4 * 3600 }) });
     await open();

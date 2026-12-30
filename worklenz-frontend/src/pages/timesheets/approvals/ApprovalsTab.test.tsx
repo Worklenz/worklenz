@@ -510,6 +510,34 @@ describe('the review drawer', () => {
     expect(await screen.findByText('Wrote the parser')).toBeInTheDocument();
   });
 
+  it('takes leave off the days when it is not counted, and notes full leave days only', async () => {
+    const onLeave: Record<string, number> = { '2026-12-15': 8 * H, '2026-12-16': 4 * H };
+    const { drawer, element } = await openDrawer({
+      detail: {
+        ...DETAIL,
+        countTimeOff: false,
+        requiredSeconds: 28 * H,
+        reportedSeconds: 8 * H,
+        availableSeconds: 20 * H,
+        days: (DETAIL.days ?? []).map(day => ({ ...day, leaveSeconds: onLeave[day.date] ?? 0 })),
+        leave: { approved: Object.entries(onLeave).map(([date, seconds]) => ({ date, seconds })), pending: [] },
+      },
+    });
+    const cells = (name: string) =>
+      within(drawer.getByText(name).closest('tr') as HTMLElement)
+        .getAllByRole('cell')
+        .map(cell => cell.textContent);
+    // Sat, Sun off; Mon 8 logged; Tue full leave; Wed 4 h leave; Thu and Fri share what is left.
+    expect(cells('Available')).toEqual(['–', '–', '–', '–', '4h', '8h', '8h', '20h']);
+    expect(cells('Leave').at(-1)).toBe('12h');
+    expect(element).toHaveTextContent('Total logged');
+    expect(element).not.toHaveTextContent('Total (incl. leave)');
+    const note = 'On approved leave this day';
+    expect(drawer.getByRole('columnheader', { name: /Tue 15/ })).toHaveTextContent(note);
+    expect(drawer.getByRole('columnheader', { name: /Wed 16/ })).not.toHaveTextContent(note);
+    expect(element.querySelectorAll(`tbody td[title="${note}"]`)).toHaveLength(1);
+  });
+
   it('approves with the totals the drawer shows, and shows a conflict inside the drawer', async () => {
     const { drawer, posts } = await openDrawer({
       post: () =>

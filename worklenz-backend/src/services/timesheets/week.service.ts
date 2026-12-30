@@ -16,7 +16,6 @@ export interface WeekServiceDeps {
   createRow?: boolean;
 }
 
-const LEAVE_PADDING_DAYS = 1;
 
 /** TIMESHEET_DEFAULT_TZ when it names a real zone, else UTC. */
 export function getDefaultTimezone(env: Record<string, string | undefined> = process.env): string {
@@ -181,18 +180,19 @@ export async function getUserWeekHours(
           AND twl.created_at >= $3 AND twl.created_at < $4`,
       [userId, orgId, bounds.periodStart, bounds.periodEnd]
     ),
-    // Leave of every one of the person's team_member rows in the org. A little padding on both
-    // sides; the day expansion clamps to the week.
+    // Leave of every one of the person's team_member rows in the org. Leave dates are plain calendar
+    // days, cast the way calculate_member_capacity_scoped casts them, not moved to the member's zone.
     client.query(
-      `SELECT mto.start_date, mto.end_date, mto.is_full_day, mto.hours_off, mto.status
+      `SELECT mto.start_date::date::text AS start_date, mto.end_date::date::text AS end_date,
+              mto.is_full_day, mto.hours_off, mto.status
          FROM member_time_off mto
          JOIN team_members tmb ON tmb.id = mto.team_member_id
          JOIN teams tm ON tm.id = tmb.team_id
         WHERE tmb.user_id = $1 AND tm.organization_id = $2
           AND mto.status IN ('approved', 'pending')
-          AND mto.end_date >= $3::timestamptz - INTERVAL '${LEAVE_PADDING_DAYS} day'
-          AND mto.start_date < $4::timestamptz + INTERVAL '${LEAVE_PADDING_DAYS} day'`,
-      [userId, orgId, bounds.periodStart, bounds.periodEnd]
+          AND mto.end_date::date >= $3::date
+          AND mto.start_date::date <= $4::date`,
+      [userId, orgId, bounds.weekStart, bounds.weekEnd]
     ),
   ]);
 
@@ -216,8 +216,8 @@ export async function getUserWeekHours(
       seconds: Number(row.time_spent),
     })),
     leave: leave.rows.map((row): LeaveRow => ({
-      startDate: row.start_date as Date | string,
-      endDate: row.end_date as Date | string,
+      startDate: row.start_date as string,
+      endDate: row.end_date as string,
       isFullDay: row.is_full_day !== false,
       hoursOff: row.hours_off == null ? null : Number(row.hours_off),
       status: row.status === "pending" ? "pending" : "approved",

@@ -81,7 +81,8 @@
     "worked": "{{worked}} worked",
     "workedPlusLeave": "{{worked}} worked + {{leave}} leave",
     "requiredDefault": "Working hours in the week",
-    "requiredHolidays": "Reduced for {{names}}"
+    "requiredLeave": "{{hours}} leave",
+    "requiredHoliday": "{{hours}} holiday"
   },
   "myWeek": {
     "loading": "Loading your timesheet",
@@ -100,6 +101,8 @@
     "leaveHint": "· from the time-off calendar",
     "pending": "pending",
     "total": "Total (incl. leave)",
+    "totalLogged": "Total logged",
+    "onLeave": "You're on approved leave this day",
     "noTime": "No time",
     "entriesHint": "{{count}} entries",
     "removeRow": "Remove row {{task}}",
@@ -280,6 +283,7 @@
     "short": "(with hours missing)"
   },
   "approvals": {
+    "onLeave": "On approved leave this day",
     "loading": "Loading approvals",
     "loadError": "Could not load approvals",
     "empty": "No timesheets to review for this week.",

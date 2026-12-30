@@ -6,7 +6,7 @@ import type { IMyTimesheetWeek } from '@/types/timesheets/timesheets.types';
 interface SummaryCardsProps {
   week: Pick<
     IMyTimesheetWeek,
-    'requiredSeconds' | 'reportedSeconds' | 'availableSeconds' | 'loggedSeconds' | 'leaveSeconds' | 'holidays'
+    'requiredSeconds' | 'reportedSeconds' | 'availableSeconds' | 'loggedSeconds' | 'leaveSeconds' | 'requiredBreakdown'
   >;
 }
 
@@ -62,12 +62,18 @@ export const SummaryCards = ({ week }: SummaryCardsProps) => {
         })
       : t('summary.worked', { worked: formatHours(week.loggedSeconds), defaultValue: '{{worked}} worked' });
 
+  // "40 − 8 leave − 8 holiday". Left out when it does not add up to Required, as for an approved week
+  // that was approved under another setting.
+  const { baseSeconds, holidaySeconds, leaveSeconds } = week.requiredBreakdown;
+  const deductions = [
+    leaveSeconds > 0 &&
+      t('summary.requiredLeave', { hours: formatHours(leaveSeconds), defaultValue: '{{hours}} leave' }),
+    holidaySeconds > 0 &&
+      t('summary.requiredHoliday', { hours: formatHours(holidaySeconds), defaultValue: '{{hours}} holiday' }),
+  ].filter(Boolean);
   const requiredDetail =
-    week.holidays.length > 0
-      ? t('summary.requiredHolidays', {
-          names: week.holidays.map(holiday => holiday.name).join(', '),
-          defaultValue: 'Reduced for {{names}}',
-        })
+    deductions.length > 0 && baseSeconds - holidaySeconds - leaveSeconds === week.requiredSeconds
+      ? [formatHours(baseSeconds), ...deductions].join(' − ')
       : t('summary.requiredDefault', { defaultValue: 'Working hours in the week' });
 
   return (

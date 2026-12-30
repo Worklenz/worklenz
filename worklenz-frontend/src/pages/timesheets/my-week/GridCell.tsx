@@ -17,6 +17,8 @@ interface GridCellProps {
   /** Column number, used to move to the cell below with Enter. */
   column: number;
   state?: CellState;
+  /** Said on the cell of a day with approved full-day leave. Logging stays allowed. */
+  leaveHint?: string;
   onCommit: (seconds: number) => void;
   /** Opens the drawer with this day's entries. */
   onOpenEntries: () => void;
@@ -33,6 +35,7 @@ export const GridCell = ({
   readOnly,
   column,
   state,
+  leaveHint,
   onCommit,
   onOpenEntries,
   onEdit,
@@ -41,6 +44,7 @@ export const GridCell = ({
   const { t } = useTranslation('timesheets');
   const { token } = theme.useToken();
   const errorId = useId();
+  const hintId = useId();
   const [draft, setDraft] = useState<number | null | undefined>(undefined);
   const [invalid, setInvalid] = useState<'invalid' | 'tooLarge' | null>(null);
   const lastCommitted = useRef<number | null>(null);
@@ -72,9 +76,16 @@ export const GridCell = ({
       />
     ) : null;
 
+  const leaveText = leaveHint ? (
+    <span id={hintId} className="sr-only">
+      {leaveHint}
+    </span>
+  ) : null;
+
   if (readOnly) {
     return (
-      <div className="week-grid-cell text-center">
+      <div className="week-grid-cell text-center" title={leaveHint}>
+        {leaveText}
         {seconds > 0 ? hoursLabel(seconds) : <span aria-label={t('grid.noTime', { defaultValue: 'No time' })}>–</span>}
         {more}
         {hint && <div>{hint}</div>}
@@ -108,7 +119,8 @@ export const GridCell = ({
       : null;
 
   return (
-    <div className="week-grid-cell flex flex-col items-center" data-cell-col={column}>
+    <div className="week-grid-cell flex flex-col items-center" data-cell-col={column} title={leaveHint}>
+      {leaveText}
       <div className="flex items-center">
         <InputNumber
           size="small"
@@ -122,7 +134,7 @@ export const GridCell = ({
           suffix={<span aria-hidden="true">{(draft !== undefined ? draft : toHours(seconds)) === null ? '' : 'h'}</span>}
           aria-label={ariaLabel}
           aria-invalid={errorText ? true : undefined}
-          aria-describedby={errorText ? errorId : undefined}
+          aria-describedby={[leaveHint && hintId, errorText && errorId].filter(Boolean).join(' ') || undefined}
           status={errorText ? 'error' : undefined}
           value={draft !== undefined ? draft : toHours(seconds)}
           // The 0.25 step would otherwise show every value with two decimals ("3.00").

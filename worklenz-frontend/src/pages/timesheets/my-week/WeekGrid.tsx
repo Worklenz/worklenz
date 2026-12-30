@@ -12,7 +12,7 @@ import {
   WeekGridLegend,
   WeekGridWeekTotal,
 } from '@/components/shared/week-grid/WeekGridCells';
-import { dayHours, dayReported } from '@/features/timesheets/review-grid';
+import { approvedLeaveTotal, dayHours, dayReported, isFullLeaveDay } from '@/features/timesheets/review-grid';
 import { cellKey, useCellSaver } from '@/features/timesheets/useCellSaver';
 import { useGridRows, type GridTaskRow } from '@/features/timesheets/useGridRows';
 import type { IMyTimesheetWeek } from '@/types/timesheets/timesheets.types';
@@ -66,6 +66,9 @@ export const WeekGrid = ({ week, busy = false, showReadOnlyNotice = false, navig
 
   const tasks = groups.flatMap(group => group.rows);
   const required = dayHours(week);
+  const leaveNote = t('grid.onLeave', { defaultValue: "You're on approved leave this day" });
+  const fullLeaveDays = new Set(days.filter(day => isFullLeaveDay(day, week.dailySeconds)).map(day => day.date));
+  const headerDays = days.map(day => (fullLeaveDays.has(day.date) ? { ...day, note: leaveNote } : day));
 
   const moveDown = (column: number, fromRow: number) => {
     const inputs = containerRef.current?.querySelectorAll<HTMLInputElement>(`[data-cell-col="${column}"] input`);
@@ -108,6 +111,7 @@ export const WeekGrid = ({ week, busy = false, showReadOnlyNotice = false, navig
               readOnly={readOnly}
               column={column}
               state={state}
+              leaveHint={fullLeaveDays.has(day.date) ? leaveNote : undefined}
               onEdit={() => clearError(task.taskId, day.date)}
               onCommit={value => save(task.taskId, day.date, value)}
               onEnter={() => moveDown(column, tasks.findIndex(item => item.taskId === task.taskId))}
@@ -153,12 +157,16 @@ export const WeekGrid = ({ week, busy = false, showReadOnlyNotice = false, navig
           label={t('grid.ariaLabel', { defaultValue: 'Weekly timesheet' })}
           taskTitle={t('grid.columns.task', { defaultValue: 'Task' })}
           totalTitle={t('grid.columns.total', { defaultValue: 'Total' })}
-          days={days}
+          days={headerDays}
           footer={
             <tr>
-              <th scope="row">{t('grid.total', { defaultValue: 'Total (incl. leave)' })}</th>
+              <th scope="row">
+                {week.countTimeOff
+                  ? t('grid.total', { defaultValue: 'Total (incl. leave)' })
+                  : t('grid.totalLogged', { defaultValue: 'Total logged' })}
+              </th>
               {days.map(day => (
-                <WeekGridDayTotal key={day.date} seconds={dayReported(day, week.leaveSeconds)} required={required[day.date]} />
+                <WeekGridDayTotal key={day.date} seconds={dayReported(day, week.countTimeOff)} required={required[day.date]} />
               ))}
               <WeekGridWeekTotal seconds={week.reportedSeconds} required={week.requiredSeconds} />
             </tr>
@@ -205,7 +213,7 @@ export const WeekGrid = ({ week, busy = false, showReadOnlyNotice = false, navig
               />
             ))}
             <td className="week-grid-total">
-              <span className="week-grid-figure">{hoursLabel(week.leaveSeconds)}</span>
+              <span className="week-grid-figure">{hoursLabel(approvedLeaveTotal(week.leave))}</span>
             </td>
           </tr>
         </WeekGridTable>

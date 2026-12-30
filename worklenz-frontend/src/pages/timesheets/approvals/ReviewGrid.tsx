@@ -10,7 +10,14 @@ import {
   WeekGridWeekTotal,
 } from '@/components/shared/week-grid/WeekGridCells';
 import { formatHours } from '@/features/timesheets/format-hours';
-import { availableByDay, dayHours, dayReported, groupByProject } from '@/features/timesheets/review-grid';
+import {
+  approvedLeaveTotal,
+  availableByDay,
+  dayHours,
+  dayReported,
+  groupByProject,
+  isFullLeaveDay,
+} from '@/features/timesheets/review-grid';
 import type { IApprovalDetail, ITimesheetGridRow } from '@/types/timesheets/timesheets.types';
 
 const day = (date: string) => dayjs(`${date}T00:00:00`);
@@ -26,6 +33,10 @@ export const ReviewGrid = ({ week }: { week: IApprovalDetail }) => {
   const pendingLeave = new Map(week.leave.pending.map(item => [item.date, item.seconds]));
   const projects = groupByProject(week.grid);
   const allColumns = week.days.length + 2;
+  // The reviewer reads the member's week, so the note does not say "you".
+  const leaveNote = t('approvals.onLeave', { defaultValue: 'On approved leave this day' });
+  const fullLeaveDays = new Set(week.days.filter(item => isFullLeaveDay(item, week.dailySeconds)).map(item => item.date));
+  const headerDays = week.days.map(item => (fullLeaveDays.has(item.date) ? { ...item, note: leaveNote } : item));
 
   /** A cell with described entries opens them; any other is plain text. */
   const taskCell = (task: ITimesheetGridRow, date: string) => {
@@ -77,12 +88,16 @@ export const ReviewGrid = ({ week }: { week: IApprovalDetail }) => {
         label={t('approvals.gridLabel', { defaultValue: 'Week by task and day' })}
         taskTitle={t('grid.columns.task', { defaultValue: 'Task' })}
         totalTitle={t('grid.columns.total', { defaultValue: 'Total' })}
-        days={week.days}
+        days={headerDays}
         footer={
           <tr>
-            <th scope="row">{t('grid.total', { defaultValue: 'Total (incl. leave)' })}</th>
+            <th scope="row">
+              {week.countTimeOff
+                ? t('grid.total', { defaultValue: 'Total (incl. leave)' })
+                : t('grid.totalLogged', { defaultValue: 'Total logged' })}
+            </th>
             {week.days.map(item => (
-              <WeekGridDayTotal key={item.date} seconds={dayReported(item, week.leaveSeconds)} required={required[item.date]} />
+              <WeekGridDayTotal key={item.date} seconds={dayReported(item, week.countTimeOff)} required={required[item.date]} />
             ))}
             <WeekGridWeekTotal seconds={week.reportedSeconds} required={week.requiredSeconds} />
           </tr>
@@ -116,7 +131,9 @@ export const ReviewGrid = ({ week }: { week: IApprovalDetail }) => {
                   <span className="text-xs font-semibold">{task.taskName}</span>
                 </th>
                 {week.days.map(item => (
-                  <td key={item.date}>{taskCell(task, item.date)}</td>
+                  <td key={item.date} title={fullLeaveDays.has(item.date) ? leaveNote : undefined}>
+                    {taskCell(task, item.date)}
+                  </td>
                 ))}
                 {totalCell(task.totalSeconds)}
               </tr>
@@ -133,7 +150,7 @@ export const ReviewGrid = ({ week }: { week: IApprovalDetail }) => {
               pendingLabel={t('grid.pending', { defaultValue: 'pending' })}
             />
           ))}
-          {totalCell(week.leaveSeconds)}
+          {totalCell(approvedLeaveTotal(week.leave))}
         </tr>
         <tr>
           <th scope="row">{t('approvals.available', { defaultValue: 'Available' })}</th>

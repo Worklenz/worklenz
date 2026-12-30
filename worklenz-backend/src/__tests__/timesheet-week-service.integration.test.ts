@@ -10,6 +10,9 @@ interface Migration {
 }
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const migration: Migration = require(path.join(__dirname, "../../database/pg-migrations/1796700004000_timesheet_approvals_schema"));
+// The capacity function, so that leave days can be compared with what capacity reads.
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const capacityMigration: Migration = require(path.join(__dirname, "../../database/pg-migrations/1796700001000_capacity_approved_only"));
 
 // Must point to a disposable database. Application DB_* credentials are never used.
 const integration = process.env.TEST_SECURITY_DATABASE_URL ? describe : describe.skip;
@@ -50,13 +53,15 @@ integration("timesheet S2 week service (database)", () => {
       CREATE TABLE users (id UUID PRIMARY KEY DEFAULT uuid_generate_v4(), timezone_id UUID REFERENCES timezones(id));
       CREATE TABLE teams (id UUID PRIMARY KEY DEFAULT uuid_generate_v4(), organization_id UUID REFERENCES organizations(id));
       CREATE TABLE team_members (id UUID PRIMARY KEY DEFAULT uuid_generate_v4(), user_id UUID, team_id UUID, is_guest BOOLEAN NOT NULL DEFAULT FALSE, active BOOLEAN DEFAULT TRUE, created_at TIMESTAMPTZ NOT NULL DEFAULT '2000-01-01T00:00:00Z');
-      CREATE TABLE projects (id UUID PRIMARY KEY DEFAULT uuid_generate_v4(), team_id UUID);
+      CREATE TABLE projects (id UUID PRIMARY KEY DEFAULT uuid_generate_v4(), team_id UUID, name TEXT, color_code TEXT);
+      CREATE TABLE project_member_allocations (id UUID PRIMARY KEY DEFAULT uuid_generate_v4(), team_member_id UUID,
+        project_id UUID, allocated_from DATE, allocated_to DATE, seconds_per_day NUMERIC);
       CREATE TABLE tasks (id UUID PRIMARY KEY DEFAULT uuid_generate_v4(), project_id UUID);
       CREATE TABLE task_work_log (id UUID PRIMARY KEY DEFAULT uuid_generate_v4(), time_spent NUMERIC NOT NULL DEFAULT 0,
         task_id UUID NOT NULL, user_id UUID NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP);
       CREATE TABLE member_time_off (id UUID PRIMARY KEY DEFAULT uuid_generate_v4(), team_member_id UUID NOT NULL,
         start_date TIMESTAMPTZ NOT NULL, end_date TIMESTAMPTZ NOT NULL, is_full_day BOOLEAN DEFAULT TRUE, hours_off NUMERIC(4,2),
-        status VARCHAR(20) NOT NULL DEFAULT 'approved');
+        status VARCHAR(20) NOT NULL DEFAULT 'approved', type VARCHAR(20));
       CREATE TABLE organization_working_days (organization_id UUID UNIQUE NOT NULL, monday BOOLEAN DEFAULT TRUE, tuesday BOOLEAN DEFAULT TRUE,
         wednesday BOOLEAN DEFAULT TRUE, thursday BOOLEAN DEFAULT TRUE, friday BOOLEAN DEFAULT TRUE, saturday BOOLEAN DEFAULT FALSE, sunday BOOLEAN DEFAULT FALSE);
       CREATE TABLE organization_holidays (organization_id UUID NOT NULL, date DATE NOT NULL, is_recurring BOOLEAN DEFAULT FALSE,
@@ -65,9 +70,11 @@ integration("timesheet S2 week service (database)", () => {
     `);
     const statements: string[] = [];
     migration.up({ sql: s => { statements.push(s); } });
+    capacityMigration.up({ sql: s => { statements.push(s); } });
     for (const sql of statements) await pool.query(sql);
 
     orgId = await id("INSERT INTO organizations DEFAULT VALUES RETURNING id");
+    await pool.query("INSERT INTO organization_working_days (organization_id) VALUES ($1)", [orgId]);
     otherOrgId = await id("INSERT INTO organizations DEFAULT VALUES RETURNING id");
     const tz = await id("INSERT INTO timezones (name) VALUES ('Asia/Colombo') RETURNING id");
     userId = await id("INSERT INTO users (timezone_id) VALUES ($1) RETURNING id", [tz]);
@@ -120,16 +127,49 @@ integration("timesheet S2 week service (database)", () => {
       pool.query(
         "INSERT INTO member_time_off (team_member_id, start_date, end_date, status, is_full_day, hours_off) VALUES ($1, $2, $3, $4, $5, $6)",
         [member, from, to, status, full, hours]);
-    await book(memberA, "2026-03-24T00:00:00+05:30", "2026-03-24T23:59:00+05:30");
-    await book(memberB, "2026-03-24T00:00:00+05:30", "2026-03-24T23:59:00+05:30");
-    await book(memberA, "2026-03-25T00:00:00+05:30", "2026-03-25T23:59:00+05:30", "approved", false, 3);
-    await book(memberB, "2026-03-26T00:00:00+05:30", "2026-03-26T23:59:00+05:30", "pending");
-    await book(memberB, "2026-03-27T00:00:00+05:30", "2026-03-27T23:59:00+05:30", "cancelled");
+    await book(memberA, "2026-03-24", "2026-03-24");
+    await book(memberB, "2026-03-24", "2026-03-24");
+    await book(memberA, "2026-03-25", "2026-03-25", "approved", false, 3);
+    await book(memberB, "2026-03-26", "2026-03-26", "pending");
+    await book(memberB, "2026-03-27", "2026-03-27", "cancelled");
     const result = await week("2026-03-25");
     if (!result.hasTimesheet) throw new Error("expected a timesheet");
     expect(result.leaveSeconds).toBe((8 + 3) * H);
     expect(result.pendingLeave).toEqual([{ date: "2026-03-26", seconds: 8 * H }]);
   });
+
+  it.each(["America/New_York", "UTC", "Asia/Colombo"])(
+    "leave falls on the same days as capacity for a member in %s",
+    async zone => {
+      const original = await id("SELECT timezone_id AS id FROM users WHERE id = $1", [userId]);
+      const zoneId = await id("INSERT INTO timezones (name) VALUES ($1) RETURNING id", [zone]);
+      await pool.query("UPDATE users SET timezone_id = $1 WHERE id = $2", [zoneId, userId]);
+      // Plain dates, as the time-off API writes them. The week is Saturday 21 to Friday 27 March.
+      const book = (from: string, to: string, full = true, hours: number | null = null) =>
+        pool.query(
+          "INSERT INTO member_time_off (team_member_id, start_date, end_date, is_full_day, hours_off) VALUES ($1, $2, $3, $4, $5)",
+          [memberA, from, to, full, hours]);
+      await book("2026-03-20", "2026-03-20"); // the Friday before: not this week
+      await book("2026-03-23", "2026-03-23"); // Monday, full day
+      await book("2026-03-24", "2026-03-24", false, 4);
+      await book("2026-03-27", "2026-03-30"); // Friday, running into next week
+      const result = await week("2026-03-25");
+      const capacity = await pool.query(
+        `SELECT date::text AS date, time_off_hours::float AS hours
+           FROM calculate_member_capacity_scoped($1::uuid, $2::date, $3::date, NULL::uuid[])
+          WHERE time_off_hours > 0 ORDER BY date`,
+        [memberA, "2026-03-21", "2026-03-27"]);
+      await pool.query("UPDATE users SET timezone_id = $1 WHERE id = $2", [original, userId]);
+      if (!result.hasTimesheet) throw new Error("expected a timesheet");
+      expect(result.timezone).toBe(zone);
+      const days = result.days.filter(d => d.leaveSeconds > 0).map(d => ({ date: d.date, hours: d.leaveSeconds / H }));
+      expect(days).toEqual([
+        { date: "2026-03-23", hours: 8 },
+        { date: "2026-03-24", hours: 4 },
+        { date: "2026-03-27", hours: 8 },
+      ]);
+      expect(capacity.rows).toEqual(days);
+    });
 
   it("3. one holiday gives 32h, a recurring holiday from another year matches", async () => {
     expect(((await week("2026-03-25")) as { requiredSeconds: number }).requiredSeconds).toBe(40 * H);
@@ -142,7 +182,7 @@ integration("timesheet S2 week service (database)", () => {
 
   it("count_time_off on: 40 / X+8, off: 32 / X", async () => {
     await log(taskA, "2026-03-23T05:00:00Z", 10);
-    await pool.query("INSERT INTO member_time_off (team_member_id, start_date, end_date) VALUES ($1, '2026-03-24T00:00:00+05:30', '2026-03-24T23:59:00+05:30')", [memberA]);
+    await pool.query("INSERT INTO member_time_off (team_member_id, start_date, end_date) VALUES ($1, '2026-03-24', '2026-03-24')", [memberA]);
     const on = await week("2026-03-25");
     if (!on.hasTimesheet) throw new Error("expected a timesheet");
     expect([on.requiredSeconds, on.reportedSeconds]).toEqual([40 * H, 18 * H]);

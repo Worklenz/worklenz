@@ -27,28 +27,50 @@ export function groupByProject(grid: ITimesheetGridRow[]): ReviewProject[] {
   return [...projects.values()];
 }
 
-type AvailableInput = Pick<IApprovalDetail, 'days' | 'requiredSeconds' | 'leaveSeconds'>;
+type DayHoursInput = Pick<IApprovalDetail, 'days' | 'requiredSeconds' | 'countTimeOff' | 'dailySeconds'>;
+type Day = IApprovalDetail['days'][number];
 
-/** The week's required time spread over its working days that are not holidays; other days ask for none. */
-export function dayHours({ days, requiredSeconds }: Pick<AvailableInput, 'days' | 'requiredSeconds'>): Record<string, number> {
+/** Approved leave covering the whole day. */
+export const isFullLeaveDay = (day: Day, dailySeconds: number): boolean =>
+  dailySeconds > 0 && day.leaveSeconds >= dailySeconds;
+
+/**
+ * The week's required time spread over its working days that are not holidays; other days ask for none.
+ * When leave is taken off Required, a full leave day asks for none, a part day asks for the daily hours
+ * less the leave, and the rest is spread over the remaining working days. If the part days cannot add up
+ * to Required that way (a weekly override), they are scaled to it.
+ */
+export function dayHours({ days, requiredSeconds, countTimeOff, dailySeconds }: DayHoursInput): Record<string, number> {
   const working = days.filter(day => day.isWorkingDay && !day.isHoliday);
-  const perDay = working.length > 0 ? requiredSeconds / working.length : 0;
-  return Object.fromEntries(days.map(day => [day.date, working.includes(day) ? perDay : 0]));
+  const asks = Object.fromEntries(days.map(day => [day.date, 0]));
+  const onLeave = countTimeOff ? [] : working.filter(day => day.leaveSeconds > 0);
+  const free = working.filter(day => !onLeave.includes(day));
+  const part = onLeave.filter(day => !isFullLeaveDay(day, dailySeconds));
+  const partAsked = part.reduce((sum, day) => sum + dailySeconds - day.leaveSeconds, 0);
+  const rest = requiredSeconds - partAsked;
+  const fits = part.length === 0 || (rest >= 0 && free.length > 0);
+  const scale = fits ? 1 : requiredSeconds / partAsked;
+
+  part.forEach(day => (asks[day.date] = (dailySeconds - day.leaveSeconds) * scale));
+  free.forEach(day => (asks[day.date] = fits ? rest / free.length : 0));
+  return asks;
 }
 
 /** What a day adds to the week's reported time: leave only when the week counts it. */
-export const dayReported = (day: AvailableInput['days'][number], weekLeaveSeconds: number): number =>
-  day.loggedSeconds + (weekLeaveSeconds > 0 ? day.leaveSeconds : 0);
+export const dayReported = (day: Day, countTimeOff: boolean): number =>
+  day.loggedSeconds + (countTimeOff ? day.leaveSeconds : 0);
+
+/** The approved leave of the week, for information, whether or not it counts. */
+export const approvedLeaveTotal = (leave: IApprovalDetail['leave']): number =>
+  leave.approved.reduce((sum, item) => sum + item.seconds, 0);
 
 /**
- * The daily Available figure (BRD 3.2.15): the week's required time spread over its working days that are
- * not holidays, less what is logged and, when leave counts, the day's leave. Never below zero.
+ * The daily Available figure (BRD 3.2.15): what the day asks for, less what is logged and, when leave
+ * counts, the day's leave. Never below zero.
  */
-export function availableByDay({
-  days,
-  requiredSeconds,
-  leaveSeconds,
-}: AvailableInput): Record<string, number> {
-  const required = dayHours({ days, requiredSeconds });
-  return Object.fromEntries(days.map(day => [day.date, Math.max(0, required[day.date] - dayReported(day, leaveSeconds))]));
+export function availableByDay(week: DayHoursInput): Record<string, number> {
+  const required = dayHours(week);
+  return Object.fromEntries(
+    week.days.map(day => [day.date, Math.max(0, required[day.date] - dayReported(day, week.countTimeOff))])
+  );
 }

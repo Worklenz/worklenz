@@ -45,8 +45,9 @@ export interface WorkLogRow {
 }
 
 export interface LeaveRow {
-  startDate: Date | string;
-  endDate: Date | string;
+  /** Plain calendar days (`YYYY-MM-DD`), read as capacity reads them. Never converted between time zones. */
+  startDate: string;
+  endDate: string;
   isFullDay: boolean;
   hoursOff: number | null;
   status: "approved" | "pending";
@@ -81,7 +82,19 @@ export interface PendingLeaveDay {
   seconds: number;
 }
 
+/** What Required is made of: base - holidays - leave, before the floor at zero. */
+export interface RequiredBreakdown {
+  baseSeconds: number;
+  holidaySeconds: number;
+  /** Approved leave taken off Required (0 when count_time_off is on). */
+  leaveSeconds: number;
+}
+
 export interface WeekHours {
+  countTimeOff: boolean;
+  /** One working day (the organization's hours per day). Leave of this much is a full day. */
+  dailySeconds: number;
+  requiredBreakdown: RequiredBreakdown;
   days: DayHours[];
   holidays: Array<{ date: string; name: string }>;
   requiredSeconds: number;

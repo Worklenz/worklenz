@@ -87,14 +87,13 @@ function leaveByDay(
   status: LeaveRow["status"],
   days: Set<string>,
   isCountable: (day: string) => boolean,
-  timezone: string,
   hoursPerDay: number
 ): Map<string, number> {
   const result = new Map<string, number>();
   for (const row of rows) {
     if (row.status !== status) continue;
     const seconds = leaveSecondsForDay(row, hoursPerDay);
-    for (const day of enumerateDays(localDay(row.startDate, timezone), localDay(row.endDate, timezone))) {
+    for (const day of enumerateDays(row.startDate, row.endDate)) {
       if (!days.has(day) || !isCountable(day)) continue;
       result.set(day, Math.max(result.get(day) ?? 0, seconds));
     }
@@ -123,8 +122,8 @@ export function computeWeekHours(input: WeekHoursInput): WeekHours {
     if (daySet.has(day)) loggedByDay.set(day, (loggedByDay.get(day) ?? 0) + Math.round(log.seconds));
   }
 
-  const approved = leaveByDay(input.leave, "approved", daySet, day => calendar.isWorkingDay(day), bounds.timezone, hoursPerDay);
-  const pending = leaveByDay(input.leave, "pending", daySet, day => calendar.isWorkingDay(day), bounds.timezone, hoursPerDay);
+  const approved = leaveByDay(input.leave, "approved", daySet, day => calendar.isWorkingDay(day), hoursPerDay);
+  const pending = leaveByDay(input.leave, "pending", daySet, day => calendar.isWorkingDay(day), hoursPerDay);
 
   const days: DayHours[] = bounds.days.map(date => ({
     date,
@@ -145,9 +144,14 @@ export function computeWeekHours(input: WeekHoursInput): WeekHours {
   const approvedLeaveSeconds = days.reduce((sum, day) => sum + day.leaveSeconds, 0);
   const leaveSeconds = countTimeOff ? approvedLeaveSeconds : 0;
 
+  const requiredBreakdown = {
+    baseSeconds,
+    holidaySeconds: holidaysOnWorkingDays * hoursToSeconds(hoursPerDay),
+    leaveSeconds: countTimeOff ? 0 : approvedLeaveSeconds,
+  };
   const requiredSeconds = Math.max(
     0,
-    baseSeconds - holidaysOnWorkingDays * hoursToSeconds(hoursPerDay) - (countTimeOff ? 0 : approvedLeaveSeconds)
+    baseSeconds - requiredBreakdown.holidaySeconds - requiredBreakdown.leaveSeconds
   );
   const reportedSeconds = loggedSeconds + leaveSeconds;
 
@@ -160,6 +164,9 @@ export function computeWeekHours(input: WeekHoursInput): WeekHours {
   );
 
   return {
+    countTimeOff,
+    dailySeconds: hoursToSeconds(hoursPerDay),
+    requiredBreakdown,
     days,
     holidays: Array.from(holidays, ([date, name]) => ({ date, name })),
     requiredSeconds,

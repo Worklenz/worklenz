@@ -14,6 +14,7 @@ import {
   toDecision,
   toEvents,
   toWeekDays,
+  approvedTotals,
 } from "./my-week.service";
 import { TimesheetApiError, timesheetsNotEnabled } from "./timesheet-errors";
 import { getTimesheetSettings, getTimesheetWindowSettings, Queryable } from "./timesheet-settings.service";
@@ -240,9 +241,9 @@ export async function getApprovalDetail(user: IPassportSession, timesheetId: str
   ]);
 
   const status = row.status as TimesheetStatus;
-  const stored = status === "approved" && row.required_seconds != null && row.reported_seconds != null;
-  const requiredSeconds = stored ? Number(row.required_seconds) : week.requiredSeconds;
-  const reportedSeconds = stored ? Number(row.reported_seconds) : week.reportedSeconds;
+  const approved = status === "approved" ? approvedTotals(week, row) : null;
+  const requiredSeconds = approved?.requiredSeconds ?? week.requiredSeconds;
+  const reportedSeconds = approved?.reportedSeconds ?? week.reportedSeconds;
   const rejected = row.rejection_reason == null ? undefined : [...events].reverse().find(e => e.action === "rejected");
 
   return {
@@ -255,7 +256,7 @@ export async function getApprovalDetail(user: IPassportSession, timesheetId: str
     version: Number(row.version),
     requiredSeconds,
     loggedSeconds: week.loggedSeconds,
-    leaveSeconds: week.leaveSeconds,
+    leaveSeconds: approved?.leaveSeconds ?? week.leaveSeconds,
     reportedSeconds,
     availableSeconds: requiredSeconds - reportedSeconds,
     short: status === "submitted" && missingSeconds(requiredSeconds, reportedSeconds) > 0,
@@ -274,6 +275,7 @@ export async function getApprovalDetail(user: IPassportSession, timesheetId: str
     approvers,
     events: toEvents(events),
     ...toWeekDays(week),
+    ...(approved ? { countTimeOff: approved.countTimeOff } : {}),
     grid,
     showTeamLabel: grid.some(r => r.teamName !== null),
   };

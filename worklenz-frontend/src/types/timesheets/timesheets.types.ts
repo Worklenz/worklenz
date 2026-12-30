@@ -179,8 +179,24 @@ export interface ISaveCellsResponse {
   allSaved: boolean;
 }
 
+/** What Required is made of: base - holidays - leave. Leave is 0 while it counts as reported time. */
+export interface IRequiredBreakdown {
+  baseSeconds: number;
+  holidaySeconds: number;
+  leaveSeconds: number;
+}
+
+/** How a week treats leave. Sent with both week replies. */
+export interface IWeekLeaveRules {
+  /** Leave counts as reported time. When false it is taken off Required instead. */
+  countTimeOff: boolean;
+  /** One working day. Approved leave of this much is a full day. */
+  dailySeconds: number;
+  requiredBreakdown: IRequiredBreakdown;
+}
+
 /** GET /api/v1/timesheets/my?week=. Every number is in seconds. */
-export interface IMyTimesheetWeek {
+export interface IMyTimesheetWeek extends IWeekLeaveRules {
   weekStart: string;
   weekEnd: string;
   timezone: string;
@@ -259,7 +275,7 @@ export interface IApprovalQueue {
 }
 
 /** GET /api/v1/timesheets/approvals/:timesheetId */
-export interface IApprovalDetail {
+export interface IApprovalDetail extends IWeekLeaveRules {
   timesheetId: string;
   member: ITimesheetApprover;
   weekStart: string;

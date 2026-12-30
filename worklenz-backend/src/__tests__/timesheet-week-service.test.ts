@@ -1,5 +1,6 @@
 jest.mock("../config/db", () => ({ __esModule: true, default: { query: jest.fn() } }));
 
+import { approvedTotals } from "../services/timesheets/my-week.service";
 import { getDefaultTimezone, getUserWeekHours } from "../services/timesheets/week.service";
 import { Queryable } from "../services/timesheets/timesheet-settings.service";
 
@@ -175,9 +176,9 @@ describe("getUserWeekHours (mocked database)", () => {
       logs: [{ created_at: "2026-03-23T05:00:00Z", time_spent: 4 * H }, { created_at: "2026-03-24T05:00:00Z", time_spent: 2 * H }],
       leave: [
         // the same day booked in two teams
-        { start_date: "2026-03-25T00:00:00+05:30", end_date: "2026-03-25T23:59:00+05:30", is_full_day: true, hours_off: null, status: "approved" },
-        { start_date: "2026-03-25T00:00:00+05:30", end_date: "2026-03-25T23:59:00+05:30", is_full_day: true, hours_off: null, status: "approved" },
-        { start_date: "2026-03-26T00:00:00+05:30", end_date: "2026-03-26T23:59:00+05:30", is_full_day: false, hours_off: "3.00", status: "pending" },
+        { start_date: "2026-03-25", end_date: "2026-03-25", is_full_day: true, hours_off: null, status: "approved" },
+        { start_date: "2026-03-25", end_date: "2026-03-25", is_full_day: true, hours_off: null, status: "approved" },
+        { start_date: "2026-03-26", end_date: "2026-03-26", is_full_day: false, hours_off: "3.00", status: "pending" },
       ],
     });
     const result = await call(world);
@@ -186,6 +187,42 @@ describe("getUserWeekHours (mocked database)", () => {
     expect(result.leaveSeconds).toBe(8 * H);
     expect(result.reportedSeconds).toBe(14 * H);
     expect(result.pendingLeave).toEqual([{ date: "2026-03-26", seconds: 3 * H }]);
+  });
+
+  it("reads leave as plain calendar days, filtered by the week's days", async () => {
+    const world = newWorld({ timezone: "America/New_York" });
+    await call(world);
+    const sql = world.calls.find(text => text.includes("FROM member_time_off")) as string;
+    expect(sql).toContain("mto.start_date::date::text AS start_date");
+    expect(sql).toContain("mto.end_date::date >= $3::date");
+    expect(sql).toContain("mto.start_date::date <= $4::date");
+  });
+
+  describe("approvedTotals", () => {
+    const weekWithLeave = async (countTimeOff: boolean) => {
+      const result = await call(
+        newWorld({
+          settings: { ...newWorld().settings, count_time_off: countTimeOff },
+          logs: [{ created_at: "2026-03-23T05:00:00Z", time_spent: 8 * H }],
+          leave: [{ start_date: "2026-03-25", end_date: "2026-03-25", is_full_day: true, hours_off: null, status: "approved" }],
+        })
+      );
+      if (!result.hasTimesheet) throw new Error("expected a timesheet");
+      return result;
+    };
+
+    it("keeps the stored figures and reads from them whether leave was counted", async () => {
+      expect(approvedTotals(await weekWithLeave(false), { required_seconds: 40 * H, reported_seconds: 16 * H })).toEqual({
+        requiredSeconds: 40 * H, reportedSeconds: 16 * H, availableSeconds: 24 * H, countTimeOff: true, leaveSeconds: 8 * H,
+      });
+      expect(approvedTotals(await weekWithLeave(true), { required_seconds: 32 * H, reported_seconds: 8 * H })).toEqual({
+        requiredSeconds: 32 * H, reportedSeconds: 8 * H, availableSeconds: 24 * H, countTimeOff: false, leaveSeconds: 0,
+      });
+    });
+
+    it("is null when nothing was stored", async () => {
+      expect(approvedTotals(await weekWithLeave(true), { required_seconds: null, reported_seconds: null })).toBeNull();
+    });
   });
 
   describe("approvals_enabled_at", () => {

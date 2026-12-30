@@ -360,6 +360,60 @@ integration("timesheet S4 member APIs (database)", () => {
     });
   });
 
+  describe("GET /my for an approved week", () => {
+    const approveWeek = async (week: string) => {
+      await submitWeek(sessionFor(memberId), week, {});
+      await pool.query("UPDATE timesheets SET status = 'approved' WHERE user_id = $1 AND week_start = $2::date", [memberId, week]);
+    };
+    const seed = async (week: string) => {
+      const day = addDays(week, 1); // Tuesday, full day off
+      await pool.query("INSERT INTO member_time_off (team_member_id, start_date, end_date) VALUES ($1, $2, $2)", [memberRowId, day]);
+      await log(memberId, taskId, week, 0, 8);
+    };
+    const totals = async (week: string) => {
+      const r = await getMyWeek(sessionFor(memberId), week);
+      return {
+        required: r.requiredSeconds / H, reported: r.reportedSeconds / H, available: r.availableSeconds / H,
+        leave: r.leaveSeconds / H, countTimeOff: r.countTimeOff,
+      };
+    };
+
+    afterEach(() => pool.query("TRUNCATE member_time_off"));
+
+    it("shows the totals it was approved with after count_time_off is turned off", async () => {
+      const week = weekAt(-1);
+      await seed(week);
+      await approveWeek(week);
+      await pool.query("UPDATE timesheet_settings SET count_time_off = FALSE");
+      expect(await totals(week)).toEqual({ required: 40, reported: 16, available: 24, leave: 8, countTimeOff: true });
+    });
+
+    it("and the other way round: approved with it off, unchanged when it is turned on", async () => {
+      const week = weekAt(-1);
+      await seed(week);
+      await pool.query("UPDATE timesheet_settings SET count_time_off = FALSE");
+      await approveWeek(week);
+      await pool.query("UPDATE timesheet_settings SET count_time_off = TRUE");
+      expect(await totals(week)).toEqual({ required: 32, reported: 8, available: 24, leave: 0, countTimeOff: false });
+    });
+
+    it("stays live while the approved week can still be edited (lock_approved off)", async () => {
+      const week = weekAt(-1);
+      await seed(week);
+      await approveWeek(week);
+      await pool.query("UPDATE timesheet_settings SET count_time_off = FALSE, lock_approved = FALSE");
+      expect(await totals(week)).toEqual({ required: 32, reported: 8, available: 24, leave: 0, countTimeOff: false });
+    });
+
+    it("a week that is not approved follows the setting", async () => {
+      const week = weekAt(-1);
+      await seed(week);
+      await submitWeek(sessionFor(memberId), week, {});
+      await pool.query("UPDATE timesheet_settings SET count_time_off = FALSE");
+      expect(await totals(week)).toEqual({ required: 32, reported: 8, available: 24, leave: 0, countTimeOff: false });
+    });
+  });
+
   describe("POST /my/:week/submit", () => {
     const submitMember = (week: string, input = {}) => submitWeek(sessionFor(memberId), week, input);
 
