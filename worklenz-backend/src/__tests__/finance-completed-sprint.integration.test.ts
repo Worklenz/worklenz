@@ -1,10 +1,19 @@
 import { randomUUID } from "crypto";
 import { Client } from "pg";
 import db from "../config/db";
+import FinanceOverviewController from "../controllers/finance-overview-controller";
+import FinanceReportsController from "../controllers/finance-reports-controller";
 import ProjectfinanceController from "../controllers/project-finance-controller";
+import { getBudgetTrackingSeries } from "../services/reporting-analytics/budget-tracking.service";
+import { getProjectHealthSeries } from "../services/reporting-analytics/project-health.service";
 import { createMockRequest, createMockResponse } from "../tests/utils/express-mock";
 
 jest.mock("../config/db", () => ({ __esModule: true, default: { query: jest.fn() } }));
+jest.mock("../redis/analytics-cache", () => ({
+  ...jest.requireActual("../redis/analytics-cache"),
+  getAnalyticsCache: jest.fn().mockResolvedValue(null),
+  setAnalyticsCache: jest.fn().mockResolvedValue({ lastUpdatedAt: new Date().toISOString() }),
+}));
 
 // Needs a fully migrated Worklenz database. Each test runs in a transaction that is rolled back.
 const integration = process.env.TEST_FINANCE_DATABASE_URL ? describe : describe.skip;
@@ -113,5 +122,53 @@ integration("project finance after a sprint is completed", () => {
       res
     );
     expect(res.body.body).toEqual([expect.objectContaining({ name: "child", fixed_cost: 5 })]);
+  });
+
+  it("counts the same tasks in portfolio finance, finance reports and analytics", async () => {
+    const open = await task("open", { status: ids.todo, archived: false, fixedCost: 1 });
+    const sprintDone = await task("sprint done", { status: ids.done, archived: true, fixedCost: 10, inSprint: true });
+    const byHand = await task("archived by hand", { status: ids.done, archived: true, fixedCost: 1000 });
+    for (const taskId of [sprintDone, byHand]) {
+      await client.query("INSERT INTO task_work_log (task_id, user_id, time_spent) VALUES ($1, $2, 3600)", [taskId, ids.user]);
+    }
+    expect(open).toBeDefined();
+
+    const call = async (handler: (req: any, res: any) => Promise<unknown>) => {
+      const res = createMockResponse();
+      await handler(createMockRequest({ user: { id: ids.user, team_id: ids.team }, query: {} }), res);
+      expect(res.body).toMatchObject({ done: true });
+      return res.body.body;
+    };
+
+    const portfolio = await call(FinanceOverviewController.getPortfolioFinance);
+    expect(portfolio.projects[0]).toMatchObject({ fixed_cost: 11 });
+
+    const fixedCosts = await call(FinanceOverviewController.getTeamFixedCosts);
+    expect(fixedCosts.items.map((item: { task_name: string }) => item.task_name).sort()).toEqual(["open", "sprint done"]);
+
+    const budgets = await call(FinanceReportsController.getBudgets);
+    expect(budgets.projects[0]).toMatchObject({ spent: 11, logged_hours: 1 });
+
+    const billable = await call(FinanceReportsController.getBillableTime);
+    expect(billable.summary).toMatchObject({ logged_hours: 1 });
+
+    await call(FinanceReportsController.getUtilization);
+    const profitability = await call(FinanceReportsController.getProfitability);
+    expect(profitability.summary).toMatchObject({ tracked_cost: 11 });
+    await call(FinanceReportsController.getForecasts);
+
+    const filters = {
+      projectIds: [projectId],
+      teamIds: [ids.team],
+      memberIds: [],
+      healthIds: [],
+      sessionTeamId: ids.team,
+      dateFrom: "2000-01-01",
+      dateTo: "2100-01-01",
+    };
+    const tracking = await getBudgetTrackingSeries(filters as any);
+    expect(tracking.projects[0]).toMatchObject({ spent: 11 });
+    const health = await getProjectHealthSeries(filters as any);
+    expect(health.projects).toHaveLength(1);
   });
 });

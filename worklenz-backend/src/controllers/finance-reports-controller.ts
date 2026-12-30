@@ -7,6 +7,7 @@ import HandleExceptions from "../decorators/handle-exceptions";
 import { getColor } from "../shared/utils";
 import { getOrgFinanceSettings } from "./finance-overview-controller";
 import { buildRateSql } from "../shared/finance-rate";
+import { financeTaskScope } from "../shared/finance-task-scope";
 
 interface DateRange {
   start: Date;
@@ -185,7 +186,7 @@ export default class FinanceReportsController extends WorklenzControllerBase {
         COALESCE((
           SELECT SUM(COALESCE(t.fixed_cost, 0))
           FROM tasks t
-          WHERE t.project_id = p.id AND t.archived = false
+          WHERE t.project_id = p.id AND ${financeTaskScope("t")}
         ), 0)::FLOAT AS fixed_cost,
         COALESCE((
           SELECT SUM(
@@ -194,18 +195,18 @@ export default class FinanceReportsController extends WorklenzControllerBase {
           FROM tasks t
           JOIN task_work_log wl ON wl.task_id = t.id
           ${RATE_JOINS}
-          WHERE t.project_id = p.id AND t.archived = false
+          WHERE t.project_id = p.id AND ${financeTaskScope("t")}
         ), 0)::FLOAT AS time_based_cost,
         COALESCE((
           SELECT SUM(COALESCE(t.total_minutes, 0))::FLOAT / 60.0
           FROM tasks t
-          WHERE t.project_id = p.id AND t.archived = false AND t.parent_task_id IS NULL
+          WHERE t.project_id = p.id AND ${financeTaskScope("t")} AND t.parent_task_id IS NULL
         ), 0)::FLOAT AS estimated_hours,
         COALESCE((
           SELECT SUM(COALESCE(wl.time_spent, 0))::FLOAT / 3600.0
           FROM tasks t
           JOIN task_work_log wl ON wl.task_id = t.id
-          WHERE t.project_id = p.id AND t.archived = false
+          WHERE t.project_id = p.id AND ${financeTaskScope("t")}
         ), 0)::FLOAT AS logged_hours,
         -- Scoped to top-level tasks only, matching estimated_hours' scope, so
         -- calculateEtc compares like with like — the broader logged_hours
@@ -214,7 +215,7 @@ export default class FinanceReportsController extends WorklenzControllerBase {
           SELECT SUM(COALESCE(wl.time_spent, 0))::FLOAT / 3600.0
           FROM tasks t
           JOIN task_work_log wl ON wl.task_id = t.id
-          WHERE t.project_id = p.id AND t.archived = false AND t.parent_task_id IS NULL
+          WHERE t.project_id = p.id AND ${financeTaskScope("t")} AND t.parent_task_id IS NULL
         ), 0)::FLOAT AS top_level_logged_hours
       FROM projects p
       LEFT JOIN clients c ON c.id = p.client_id
@@ -455,7 +456,7 @@ export default class FinanceReportsController extends WorklenzControllerBase {
 
     const fromSql = `
       FROM task_work_log wl
-      JOIN tasks t ON t.id = wl.task_id AND t.archived = false
+      JOIN tasks t ON t.id = wl.task_id AND ${financeTaskScope("t")}
       JOIN projects p ON p.id = t.project_id AND p.team_id = $1
       ${RATE_JOINS}
       LEFT JOIN job_titles jt ON jt.id = tm.job_title_id
@@ -606,7 +607,7 @@ export default class FinanceReportsController extends WorklenzControllerBase {
             SUM(CASE WHEN COALESCE(t.billable, false) THEN wl.time_spent ELSE 0 END)::FLOAT / 3600.0 AS billable_hours,
             SUM(wl.time_spent)::FLOAT / 3600.0 AS total_hours
           FROM task_work_log wl
-          JOIN tasks t ON t.id = wl.task_id AND t.archived = false
+          JOIN tasks t ON t.id = wl.task_id AND ${financeTaskScope("t")}
           JOIN projects p ON p.id = t.project_id AND p.team_id = $1
           WHERE wl.created_at >= $3
             AND wl.created_at <= $4
@@ -731,26 +732,26 @@ export default class FinanceReportsController extends WorklenzControllerBase {
           COALESCE(p.currency, 'USD') AS currency,
           COALESCE((
             SELECT SUM(COALESCE(t.fixed_cost, 0))
-            FROM tasks t WHERE t.project_id = p.id AND t.archived = false
+            FROM tasks t WHERE t.project_id = p.id AND ${financeTaskScope("t")}
           ), 0)::FLOAT AS fixed_cost,
           COALESCE((
             SELECT SUM((COALESCE(wl.time_spent, 0)::FLOAT / 3600.0) * ${rateSql})
             FROM tasks t
             JOIN task_work_log wl ON wl.task_id = t.id
             ${RATE_JOINS}
-            WHERE t.project_id = p.id AND t.archived = false
+            WHERE t.project_id = p.id AND ${financeTaskScope("t")}
           ), 0)::FLOAT AS time_based_cost,
           COALESCE((
             SELECT SUM(COALESCE(wl.time_spent, 0))::FLOAT / 3600.0
             FROM tasks t
             JOIN task_work_log wl ON wl.task_id = t.id
-            WHERE t.project_id = p.id AND t.archived = false
+            WHERE t.project_id = p.id AND ${financeTaskScope("t")}
           ), 0)::FLOAT AS logged_hours,
           COALESCE((
             SELECT SUM(CASE WHEN COALESCE(t.billable, false) THEN COALESCE(wl.time_spent, 0) ELSE 0 END)::FLOAT / 3600.0
             FROM tasks t
             JOIN task_work_log wl ON wl.task_id = t.id
-            WHERE t.project_id = p.id AND t.archived = false
+            WHERE t.project_id = p.id AND ${financeTaskScope("t")}
           ), 0)::FLOAT AS billable_hours
         FROM projects p
         LEFT JOIN clients c ON c.id = p.client_id
@@ -796,7 +797,7 @@ export default class FinanceReportsController extends WorklenzControllerBase {
           COALESCE((
             SELECT SUM((COALESCE(wl.time_spent, 0)::FLOAT / 3600.0) * ${rateSql})
             FROM task_work_log wl
-            JOIN tasks t ON t.id = wl.task_id AND t.archived = false
+            JOIN tasks t ON t.id = wl.task_id AND ${financeTaskScope("t")}
             JOIN projects p ON p.id = t.project_id AND p.team_id = $1
             ${RATE_JOINS}
             WHERE date_trunc('month', wl.created_at) = m.month_start
@@ -913,7 +914,7 @@ export default class FinanceReportsController extends WorklenzControllerBase {
           COALESCE((
             SELECT SUM((COALESCE(wl.time_spent, 0)::FLOAT / 3600.0) * ${rateSql})
             FROM task_work_log wl
-            JOIN tasks t ON t.id = wl.task_id AND t.archived = false
+            JOIN tasks t ON t.id = wl.task_id AND ${financeTaskScope("t")}
             JOIN projects p ON p.id = t.project_id AND p.team_id = $1
             ${RATE_JOINS}
             WHERE date_trunc('month', wl.created_at) = m.month_start
