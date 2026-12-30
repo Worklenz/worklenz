@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { configureStore } from '@reduxjs/toolkit';
 import { Provider } from 'react-redux';
 import roadmapLayoutPreviewReducer from '@/features/roadmap/roadmap-layout-preview-slice';
-import { GanttProvider } from '../../context/gantt-context';
+import { GanttProvider } from '../../context/GanttContext';
 import { UnifiedTimelineCalculator } from '../../utils/unified-timeline-calculator';
 import { getPhaseBand, PHASE_BAND_OPACITY } from '../../utils/phase-tint';
 import type { GanttGroupingMode, GanttTask } from '../../types/gantt-types';

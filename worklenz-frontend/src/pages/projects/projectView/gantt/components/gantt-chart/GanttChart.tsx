@@ -17,7 +17,7 @@ import { tasksApiService } from '@/api/tasks/tasks.api.service';
 import { taskDependenciesApiService } from '@/api/tasks/task-dependencies.api.service';
 import { ITask } from '@/types/tasks/task.types';
 import { GanttTask, GanttViewMode, GanttPhase, GanttGroupingMode } from '../../types/gantt-types';
-import { useGanttContext } from '../../context/gantt-context';
+import { useGanttContext } from '../../context/GanttContext';
 import {
   ProjectDateMarkerLines,
   useProjectDateMarkers,

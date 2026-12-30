@@ -2,7 +2,7 @@ import React, { memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { theme } from '@/shared/antd-imports';
 import { useAppSelector } from '@/hooks/useAppSelector';
-import { useGanttContext } from '../../context/gantt-context';
+import { useGanttContext } from '../../context/GanttContext';
 import { toIntlLocale } from '../../utils/intl-locale';
 import {
   MARKER_ROW_HEIGHT,

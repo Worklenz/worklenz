@@ -6,22 +6,29 @@ import {
   clearProjectAccessForId,
   setStatusCategoryOrder,
 } from '@/features/project/project.slice';
+import { createProjectLiveHandlers } from '@/features/project/project-live-updates';
+import { fetchSavedViews } from '@/features/projects/singleProject/saved-views/saved-views.slice';
+import { fetchRoadmapLayout } from '@/features/roadmap/roadmap-layout.slice';
 import { projectsApi } from '@/api/projects/projects.v1.api.service';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import alertService from '@/services/alerts/alertService';
 import { message } from '@/shared/antd-imports';
 import { SocketEvents } from '@/shared/socket-events';
 import { useSocket } from '@/socket/socketContext';
+import type { ILocalSession } from '@/types/auth/local-session.types';
 import type { IStatusCategoryOrderChangedEvent } from '@/types/project/status-category-order.types';
+import { canUseFeature } from '@/utils/subscription-utils';
 
 export interface UseProjectSocketEventsOptions {
   projectId: string | undefined;
   currentUserId: string | undefined;
+  currentSession?: ILocalSession | null;
 }
 
 export const useProjectSocketEvents = ({
   projectId,
   currentUserId,
+  currentSession,
 }: UseProjectSocketEventsOptions): void => {
   const dispatch = useAppDispatch();
   const { t } = useTranslation('project-view');
@@ -104,12 +111,24 @@ export const useProjectSocketEvents = ({
       );
     };
 
+    // Someone saved, undid, renamed or deleted a Roadmap layout / tab: refetch both.
+    const handleRoadmapLayoutChanged = (payload?: { project_id?: string; kind?: string }) => {
+      if (payload?.project_id && payload.project_id !== projectId) return;
+      if (!canUseFeature(currentSession ?? null, 'roadmap_layout')) return;
+      if (payload?.kind !== 'view') void dispatch(fetchRoadmapLayout(projectId));
+      if (payload?.kind !== 'layout') void dispatch(fetchSavedViews(projectId));
+    };
+
     const handlers: Record<string, (payload?: unknown) => void> = {
-      [SocketEvents.PROJECT_DATA_CHANGE.toString()]: notify('projectDataUpdatedDesc'),
+      [SocketEvents.ROADMAP_LAYOUT_CHANGED.toString()]: payload =>
+        handleRoadmapLayoutChanged(
+          payload as { project_id?: string; kind?: string } | undefined
+        ),
+      // Start / end date and data changes: the toast, and the open project in the store follows,
+      // so the Roadmap markers and colours update without a reload (project-live-updates.ts).
+      ...createProjectLiveHandlers({ projectId, dispatch, notify }),
       [SocketEvents.PROJECT_HEALTH_CHANGE.toString()]: notify('projectHealthUpdatedDesc'),
       [SocketEvents.PROJECT_STATUS_CHANGE.toString()]: notify('projectStatusUpdatedDesc'),
-      [SocketEvents.PROJECT_START_DATE_CHANGE.toString()]: notify('projectDatesUpdatedDesc'),
-      [SocketEvents.PROJECT_END_DATE_CHANGE.toString()]: notify('projectDatesUpdatedDesc'),
       [SocketEvents.PROJECT_CATEGORY_CHANGE.toString()]: notify('projectCategoryUpdatedDesc'),
       [SocketEvents.PROJECT_PERMISSION_CHANGED.toString()]: payload =>
         handlePermissionChanged(
@@ -129,5 +148,5 @@ export const useProjectSocketEvents = ({
     return () => {
       Object.entries(handlers).forEach(([event, handler]) => socket.off(event, handler));
     };
-  }, [socket, projectId, t, dispatch, currentUserId]);
+  }, [socket, projectId, t, dispatch, currentUserId, currentSession]);
 };

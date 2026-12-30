@@ -11,7 +11,7 @@ import { Provider } from 'react-redux';
 import projectReducer, { setProject } from '@/features/project/project.slice';
 import { projectsApi } from '@/api/projects/projects.v1.api.service';
 import { SocketEvents } from '@/shared/socket-events';
-import { GanttProvider } from '@/pages/projects/projectView/gantt/context/gantt-context';
+import { GanttProvider } from '@/pages/projects/projectView/gantt/context/GanttContext';
 import { UnifiedTimelineCalculator } from '@/pages/projects/projectView/gantt/utils/unified-timeline-calculator';
 import { useProjectDateMarkers } from '@/pages/projects/projectView/gantt/components/gantt-markers/ProjectDateMarkers';
 import { parseProjectDate } from '@/pages/projects/projectView/gantt/components/gantt-markers/project-date-markers';

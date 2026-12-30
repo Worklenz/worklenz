@@ -3,11 +3,19 @@ import { useTranslation } from 'react-i18next';
 import type { TabsProps } from '@/shared/antd-imports';
 import TaskListV2 from '@/components/task-list-v2/TaskListV2';
 import { SavedViewTabLabel } from '@/components/projects/saved-views/saved-view-tab-label';
-import { toSavedViewTabKey } from '@/features/projects/singleProject/saved-views/saved-view-config';
+import {
+  toRoadmapViewTabKey,
+  toSavedViewTabKey,
+} from '@/features/projects/singleProject/saved-views/saved-view-config';
+import { RoadmapTabContext } from '@/features/roadmap/roadmap-tab-context';
 import { getFilteredTabItems } from '@/lib/project/project-view-constants';
 import type { ILocalSession } from '@/types/auth/local-session.types';
-import type { IProjectSavedView } from '@/types/project/project-saved-views.types';
+import type {
+  IProjectSavedView,
+  IRoadmapSavedView,
+} from '@/types/project/project-saved-views.types';
 import type { IProjectViewModel } from '@/types/project/projectViewModel.types';
+import { canEditRoadmapTab, type RoadmapActor } from '@/utils/roadmap-layout-permissions';
 import { ProjectTabLabel } from '../components/ProjectTabLabel';
 
 export interface UseTabMenuItemsParams {
@@ -24,7 +32,14 @@ export interface UseTabMenuItemsParams {
   pinToDefaultTab: (itemKey: string) => void;
   savedViews: IProjectSavedView[];
   handleSavedViewDeleted: (viewId: string) => void;
+  roadmapViews?: IRoadmapSavedView[];
+  roadmapActor?: RoadmapActor;
+  handleRoadmapViewDeleted?: (viewId: string) => void;
 }
+
+const NO_ROADMAP_VIEWS: IRoadmapSavedView[] = [];
+
+const noop = () => {};
 
 export const useTabMenuItems = ({
   projectId,
@@ -40,6 +55,9 @@ export const useTabMenuItems = ({
   pinToDefaultTab,
   savedViews,
   handleSavedViewDeleted,
+  roadmapViews = NO_ROADMAP_VIEWS,
+  roadmapActor,
+  handleRoadmapViewDeleted = noop,
 }: UseTabMenuItemsParams): NonNullable<TabsProps['items']> => {
   // Rebuild the items when the language changes.
   const { t } = useTranslation('project-view');
@@ -79,9 +97,49 @@ export const useTabMenuItems = ({
       children: item.element,
     }));
 
+    // Like saved views, Roadmap tabs live in "More" and only get a tab while open or pinned to the
+    // header. They sit right after the built-in Roadmap tab when that one is showing.
+    const roadmapTab = filteredTabItems.find(item => item.key === 'roadmap');
+    let withRoadmapViews = menuItems;
+    if (!isSoftwareProject && projectId && roadmapTab && !roadmapTab.disabled && roadmapActor) {
+      const roadmapViewItems = roadmapViews
+        .filter(view => {
+          const key = toRoadmapViewTabKey(view.id);
+          return key === activeTab || headerPinnedTabs.includes(key);
+        })
+        .map(view => {
+          const key = toRoadmapViewTabKey(view.id);
+          return {
+            key,
+            disabled: false,
+            label: (
+              <SavedViewTabLabel
+                view={view}
+                projectId={projectId}
+                isActive={activeTab === key}
+                canEdit={canEditRoadmapTab(roadmapActor, view)}
+                onDeleted={handleRoadmapViewDeleted}
+              />
+            ),
+            children: (
+              <RoadmapTabContext.Provider value={view.id}>
+                {roadmapTab.element}
+              </RoadmapTabContext.Provider>
+            ),
+          };
+        });
+      const roadmapIndex = menuItems.findIndex(item => item.key === 'roadmap');
+      const insertAt = roadmapIndex === -1 ? menuItems.length : roadmapIndex + 1;
+      withRoadmapViews = [
+        ...menuItems.slice(0, insertAt),
+        ...roadmapViewItems,
+        ...menuItems.slice(insertAt),
+      ];
+    }
+
     const listTab = filteredTabItems.find(item => item.key === 'tasks-list');
     if (isSoftwareProject || !projectId || !listTab || listTab.disabled) {
-      return menuItems;
+      return withRoadmapViews;
     }
 
     const canEditSavedViews = selectedProject?.is_guest !== true;
@@ -108,9 +166,12 @@ export const useTabMenuItems = ({
       };
     });
 
-    return [...menuItems, ...savedViewItems];
+    return [...withRoadmapViews, ...savedViewItems];
   }, [
     savedViews,
+    roadmapViews,
+    roadmapActor,
+    handleRoadmapViewDeleted,
     projectId,
     handleSavedViewDeleted,
     pinnedTab,

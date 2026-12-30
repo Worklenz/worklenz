@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { configureStore } from '@reduxjs/toolkit';
 import { Provider, useSelector } from 'react-redux';
 import roadmapLayoutPreviewReducer from '@/features/roadmap/roadmap-layout-preview-slice';
-import { GanttProvider } from '../../context/gantt-context';
+import { GanttProvider } from '../../context/GanttContext';
 import { UnifiedTimelineCalculator } from '../../utils/unified-timeline-calculator';
 import { resetPendingTaskDates } from '../../utils/pending-task-dates';
 import type { GanttTask } from '../../types/gantt-types';

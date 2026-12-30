@@ -7,7 +7,7 @@ import roadmapLayoutPreviewReducer, {
   getRoadmapTabKey,
   setPreviewTaskColor,
 } from '@/features/roadmap/roadmap-layout-preview-slice';
-import { GanttProvider } from '../../context/gantt-context';
+import { GanttProvider } from '../../context/GanttContext';
 import { UnifiedTimelineCalculator } from '../../utils/unified-timeline-calculator';
 import type { GanttTask } from '../../types/gantt-types';
 

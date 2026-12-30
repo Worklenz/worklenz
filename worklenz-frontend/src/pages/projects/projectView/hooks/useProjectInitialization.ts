@@ -20,6 +20,7 @@ import {
   fetchSavedViews,
   resetSavedViews,
 } from '@/features/projects/singleProject/saved-views/saved-views.slice';
+import { fetchRoadmapLayout, resetRoadmapLayout } from '@/features/roadmap/roadmap-layout.slice';
 import { resetTaskDrawer } from '@/features/task-drawer/task-drawer.slice';
 import { resetStatuses } from '@/features/taskAttributes/taskStatusSlice';
 import { initGroupingFromServer, resetGrouping } from '@/features/task-management/grouping.slice';
@@ -39,6 +40,7 @@ import { useAppDispatch } from '@/hooks/useAppDispatch';
 import type { useAuthService } from '@/hooks/useAuth';
 import { message } from '@/shared/antd-imports';
 import type { ILocalSession } from '@/types/auth/local-session.types';
+import { canUseFeature } from '@/utils/subscription-utils';
 
 import { loadProjectMetadata, startInitialTaskListLoad } from '../utils/project-metadata-loader';
 import { classifyProjectLoadResult, resolveProjectGroupBy } from '../utils/projectLoadResult';
@@ -163,6 +165,10 @@ export const useProjectInitialization = ({
           // Set project context for field visibility
           dispatch(setProjectContext(projectId));
           dispatch(fetchSavedViews(projectId));
+          dispatch(resetRoadmapLayout());
+          if (canUseFeature(currentSession, 'roadmap_layout')) {
+            dispatch(fetchRoadmapLayout(projectId));
+          }
 
           const requestedTab = searchParams.get('tab') || 'tasks-list';
           const shouldPreloadTaskList = isListTabKey(requestedTab) || requestedTab === 'backlog';
