@@ -306,13 +306,6 @@
     "openItems": "Open items",
     "pending": "{{count}} pending",
     "phase": "Phase",
-    "phases": {
-      "Deployment": "Deployment",
-      "Design": "Design",
-      "Development": "Development",
-      "Discovery": "Discovery",
-      "UAT": "UAT"
-    },
     "project": "Project",
     "quickLinks": "Quick links",
     "start": "Start",

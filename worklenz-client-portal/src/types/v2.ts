@@ -78,6 +78,8 @@ export interface ClientProjectV2 {
   name: string;
   status: ProjectStatus;
   phase: string | null;
+  /** The project's phases in order. Empty when staff do not share them. */
+  phases?: string[];
   progress: number;
   start_date: string | null;
   expected_completion: string | null;

@@ -198,6 +198,20 @@ describeDatabase("changing a project's client (PostgreSQL)", () => {
     expect((await audit()).map(event => event.metadata.summary_moved)).toEqual([true]);
   });
 
+  it("lists the project's phases in the staff order (highest sort_index first), but only when they are its milestones", async () => {
+    await db.query(
+      "INSERT INTO project_phases (name, color_code, project_id, sort_index) VALUES ('Build', '#70a6f3', $1, 1), ('Kickoff', '#70a6f3', $1, 2)",
+      [project]
+    );
+    const phases = async () => (await listClientProjects(db, subject(clientA, adminA)))[0].phases;
+    const milestonesFrom = (source: string) =>
+      db.query("UPDATE project_client_settings SET milestone_source = $1 WHERE project_id = $2", [source, project]);
+    await milestonesFrom("worklenz");
+    expect(await phases()).toEqual(["Kickoff", "Build"]);
+    await milestonesFrom("manual");
+    expect(await phases()).toEqual([]);
+  });
+
   it("does not show phases as milestones to the new client until staff choose them again", async () => {
     await db.query(
       "INSERT INTO project_phases (name, color_code, project_id, start_date, end_date) VALUES ('Phase for Alpha', '#70a6f3', $1, NOW(), NOW())",
