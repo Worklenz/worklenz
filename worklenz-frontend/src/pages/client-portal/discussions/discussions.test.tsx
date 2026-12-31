@@ -516,4 +516,84 @@ describe('ThreadMessages', () => {
 
     expect(state.messageError).toHaveBeenCalledWith('Could not update reaction.');
   });
+
+  it('shows deleted messages as muted tombstones without attachments or reactions', () => {
+    render(
+      <ThreadMessages
+        threadId="th-1"
+        messages={[
+          message({
+            id: 'm-del',
+            text: '',
+            deleted: true,
+            edited: true,
+            attachments: [{ id: 'a-1', file_id: 'f-1', name: 'brief.pdf', type: 'pdf', size: 1024 }],
+            reactions: [{ emoji: '👍', count: 1, has_reacted: false, users: [{ id: 'u-1', name: 'Alex', side: 'client' }] }],
+          }),
+        ]}
+      />
+    );
+
+    const tombstone = screen.getByText('This message was deleted');
+    expect(tombstone).toBeInTheDocument();
+    expect(tombstone).toHaveStyle({ fontStyle: 'italic' });
+    expect(screen.queryByText('brief.pdf')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '👍 1' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add reaction' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/· edited/)).not.toBeInTheDocument();
+  });
+
+  it('shows an edited mark next to the timestamp on edited messages', () => {
+    render(
+      <ThreadMessages
+        threadId="th-1"
+        messages={[
+          message({ id: 'm-1', edited: true, text: '<p>Updated copy</p>' }),
+          message({
+            id: 'm-2',
+            author: 'Taylor',
+            side: 'internal',
+            visibility: 'internal',
+            edited: true,
+            text: '<p>Updated internal note</p>',
+          }),
+        ]}
+      />
+    );
+
+    expect(screen.getAllByText(/· edited/)).toHaveLength(2);
+    expect(screen.getByText(/· edited · only your team sees this/)).toBeInTheDocument();
+  });
+
+  it('shows a quoted snippet above replies and a deleted placeholder when the parent was deleted', () => {
+    render(
+      <ThreadMessages
+        threadId="th-1"
+        messages={[
+          message({
+            id: 'm-reply-1',
+            author: 'Taylor',
+            side: 'internal',
+            visibility: 'client',
+            text: '<p>On it</p>',
+            reply_to: { id: 'm-0', author: 'Alex Rivera', snippet: 'Can we move the launch?', deleted: false },
+          }),
+          message({
+            id: 'm-reply-2',
+            author: 'Alex Rivera',
+            side: 'client',
+            visibility: 'client',
+            text: '<p>Never mind</p>',
+            reply_to: { id: 'm-old', author: 'Taylor', snippet: '', deleted: true },
+          }),
+        ]}
+      />
+    );
+
+    expect(screen.getByText('Can we move the launch?')).toBeInTheDocument();
+    expect(screen.getByText('This message was deleted')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reply' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
+  });
 });

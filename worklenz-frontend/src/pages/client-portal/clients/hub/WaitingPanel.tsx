@@ -4,6 +4,7 @@ import { RightOutlined } from '@ant-design/icons';
 import { Card, Flex, Typography, theme } from '@/shared/antd-imports';
 import { useGetPortalInboxQuery } from '@/api/client-portal/portal-board-api';
 import { formatRelativeTime } from '@/components/client-portal/v2';
+import { useIsPortalAdmin } from '@/components/client-portal/v2/portal-staff-access';
 import type { InboxItem, InboxItemType, InboxReason, InboxSide } from '@/types/client-portal/v2';
 import { decodeHtmlEntities } from '@/utils/html-entities';
 import { HUB_NS, inboxItemPath, inboxPath } from './hub-helpers';
@@ -113,6 +114,7 @@ export const WaitingPanel = ({ organizationId, organizationName }: WaitingPanelP
 const WaitingItem = ({ item }: { item: InboxItem }) => {
   const { t, i18n } = useTranslation(HUB_NS);
   const { token } = theme.useToken();
+  const isAdmin = useIsPortalAdmin();
   const meta = [
     t(`waiting.type.${item.type}`, { defaultValue: TYPE_LABELS[item.type] }),
     t(`waiting.reason.${item.reason}`, { defaultValue: REASON_LABELS[item.reason] }),
@@ -124,7 +126,7 @@ const WaitingItem = ({ item }: { item: InboxItem }) => {
   return (
     <li>
       <Link
-        to={inboxItemPath(item)}
+        to={inboxItemPath(item, isAdmin)}
         style={{ display: 'block', padding: '8px 0', color: token.colorText }}
       >
         <Flex align="center" gap={10}>

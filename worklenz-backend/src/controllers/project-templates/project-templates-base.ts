@@ -48,6 +48,18 @@ const normalizeTotalMinutes = (value: unknown): number => {
   return Math.round(n);
 };
 
+/**
+ * Team label id by name ($1) within a team ($2): exact match first, then
+ * case/whitespace-insensitive — the same rule insertTeamLabels uses to avoid duplicates.
+ */
+const TEAM_LABEL_ID_BY_NAME_SQL = `
+  SELECT tl.id
+  FROM team_labels tl
+  WHERE tl.team_id = $2::UUID
+    AND LOWER(TRIM(tl.name)) = LOWER(TRIM($1::TEXT))
+  ORDER BY (tl.name = $1::TEXT) DESC
+  LIMIT 1`;
+
 export default abstract class ProjectTemplatesControllerBase extends WorklenzControllerBase {
   // Case-insensitive check for an existing project name within a team, used when
   // importing a project/template so duplicates fail fast instead of relying on
@@ -286,14 +298,20 @@ export default abstract class ProjectTemplatesControllerBase extends WorklenzCon
                                         WHERE sys_task_status_categories.id = cpts.category_id)
                                 FROM cpt_task_statuses cpts
                                 WHERE template_id = pt.id ORDER BY sort_order) rec) AS status,
+                        -- Template-level labels (cpt_labels) first, in editor order,
+                        -- then any other labels used by the template's tasks.
                         (SELECT COALESCE(ARRAY_TO_JSON(ARRAY_AGG(ROW_TO_JSON(rec))), '[]'::JSON)
-                            FROM (SELECT name, tl.color_code
+                            FROM (SELECT tl.name, tl.color_code
                                 FROM team_labels tl
-                                WHERE id IN (SELECT label_id
-                                            FROM cpt_task_labels ctl
-                                            WHERE task_id IN (SELECT id
-                                                                FROM cpt_tasks
-                                                                WHERE cpt_tasks.template_id = pt.id))) rec) AS labels,
+                                        LEFT JOIN cpt_labels cl
+                                                  ON cl.label_id = tl.id AND cl.template_id = pt.id
+                                WHERE cl.id IS NOT NULL
+                                   OR tl.id IN (SELECT label_id
+                                                FROM cpt_task_labels ctl
+                                                WHERE task_id IN (SELECT id
+                                                                    FROM cpt_tasks
+                                                                    WHERE cpt_tasks.template_id = pt.id))
+                                ORDER BY cl.sort_order NULLS LAST, tl.name) rec) AS labels,
                         (SELECT COALESCE(ARRAY_TO_JSON(ARRAY_AGG(ROW_TO_JSON(rec))), '[]'::JSON)
                             FROM (SELECT name,
                                         color_code
@@ -2099,9 +2117,39 @@ export default abstract class ProjectTemplatesControllerBase extends WorklenzCon
     team_id: string,
   ) {
     for await (const label of labels) {
+      const name = typeof label?.name === "string" ? label.name.trim() : "";
+      if (!name) continue;
+      // Skip names with no matching team label instead of failing the whole save.
       const q = `INSERT INTO cpt_task_labels(task_id, label_id)
-                VALUES ($1, (SELECT id FROM team_labels WHERE name = $2 AND team_id = $3));`;
-      await db.query(q, [task_id, label.name, team_id]);
+                 SELECT $3::UUID, id
+                 FROM (${TEAM_LABEL_ID_BY_NAME_SQL}) matched
+                 ON CONFLICT DO NOTHING;`;
+      await db.query(q, [name, team_id, task_id]);
+    }
+  }
+
+  /**
+   * Attach labels to a custom template itself (not to its tasks), keeping their order.
+   * Labels must already exist on the team (see insertTeamLabels).
+   */
+  @HandleExceptions()
+  protected static async insertCustomTemplateLabels(
+    labels: IProjectTemplateLabel[] | null | undefined,
+    template_id: string,
+    team_id: string,
+  ) {
+    if (!Array.isArray(labels)) return;
+
+    let sortOrder = 0;
+    for await (const label of labels) {
+      const name = typeof label?.name === "string" ? label.name.trim() : "";
+      if (!name) continue;
+      const q = `INSERT INTO cpt_labels(template_id, label_id, sort_order)
+                 SELECT $3::UUID, id, $4::INTEGER
+                 FROM (${TEAM_LABEL_ID_BY_NAME_SQL}) matched
+                 ON CONFLICT (template_id, label_id) DO NOTHING;`;
+      await db.query(q, [name, team_id, template_id, sortOrder]);
+      sortOrder += 1;
     }
   }
 
@@ -2835,6 +2883,9 @@ export default abstract class ProjectTemplatesControllerBase extends WorklenzCon
     await db.query(`DELETE FROM cpt_phases WHERE template_id = $1;`, [
       templateId,
     ]);
+    await db.query(`DELETE FROM cpt_labels WHERE template_id = $1;`, [
+      templateId,
+    ]);
     await db.query(`DELETE FROM cpt_custom_columns WHERE template_id = $1;`, [
       templateId,
     ]);
@@ -2895,6 +2946,7 @@ export default abstract class ProjectTemplatesControllerBase extends WorklenzCon
 
     if (labels.length) {
       await this.insertTeamLabels(labels, teamId);
+      await this.insertCustomTemplateLabels(labels, templateId, teamId);
     }
     if (phases.length) {
       await this.insertCustomTemplatePhases(

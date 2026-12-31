@@ -72,6 +72,8 @@ export const ThreadMessages = ({ messages, threadId, canReact = true }: ThreadMe
       {messages.map(message => {
         const isTeam = message.side === 'internal';
         const isInternalComment = message.visibility === 'internal';
+        const isDeleted = message.deleted === true;
+        const onBrand = isTeam && !isInternalComment;
         const bubbleBackground = isInternalComment
           ? token.colorWarningBg
           : isTeam
@@ -79,7 +81,7 @@ export const ThreadMessages = ({ messages, threadId, canReact = true }: ThreadMe
             : token.colorFillQuaternary;
         // A message of only files carries an empty paragraph; it should not leave a blank line above them.
         const hasBody = !isRichTextEmpty(message.text) || (message.attachments ?? []).length === 0;
-        const bubbleColor =isInternalComment ? token.colorText : isTeam ? token.colorTextLightSolid : token.colorText;
+        const bubbleColor = isInternalComment ? token.colorText : isTeam ? token.colorTextLightSolid : token.colorText;
 
         return (
           <Flex
@@ -116,38 +118,65 @@ export const ThreadMessages = ({ messages, threadId, canReact = true }: ThreadMe
                   fontSize: 13,
                 }}
               >
-                {hasBody && <RichMessageContent
-                  text={message.text}
-                  style={
-                    {
-                      '--rich-message-mention-bg': isTeam && !isInternalComment ? 'rgba(255,255,255,0.25)' : token.colorPrimaryBg,
-                      '--rich-message-mention-color':
-                        isTeam && !isInternalComment ? token.colorTextLightSolid : token.colorPrimary,
-                      '--rich-message-border': token.colorBorder,
-                    } as CSSProperties
-                  }
-                  // Messages from before rich text are plain text: keep their line breaks and @Name highlight.
-                  renderPlain={plain => (
-                    <span style={{ whiteSpace: 'pre-wrap' }}>
-                      {isInternalComment
-                        ? plain
-                        : renderMentions(plain, message.mentions, {
-                            background: isTeam ? 'rgba(255,255,255,0.25)' : token.colorPrimaryBg,
-                            color: isTeam ? token.colorTextLightSolid : token.colorPrimary,
-                          })}
-                    </span>
-                  )}
-                />}
-                <MessageAttachments attachments={message.attachments ?? []} />
+                {message.reply_to && (
+                  <div
+                    style={{
+                      marginBottom: 6,
+                      padding: '2px 8px',
+                      borderInlineStart: `3px solid ${onBrand ? token.colorTextLightSolid : token.colorPrimary}`,
+                      fontSize: 12,
+                      opacity: 0.85,
+                    }}
+                  >
+                    <div style={{ fontWeight: 600 }}>{message.reply_to.author}</div>
+                    <div style={{ fontStyle: message.reply_to.deleted ? 'italic' : 'normal', overflowWrap: 'anywhere' }}>
+                      {message.reply_to.deleted
+                        ? t('thread.messageDeleted', { defaultValue: 'This message was deleted' })
+                        : message.reply_to.snippet}
+                    </div>
+                  </div>
+                )}
+                {isDeleted && (
+                  <span style={{ fontStyle: 'italic', opacity: 0.8 }}>
+                    {t('thread.messageDeleted', { defaultValue: 'This message was deleted' })}
+                  </span>
+                )}
+                {!isDeleted && hasBody && (
+                  <RichMessageContent
+                    text={message.text}
+                    style={
+                      {
+                        '--rich-message-mention-bg': onBrand ? 'rgba(255,255,255,0.25)' : token.colorPrimaryBg,
+                        '--rich-message-mention-color':
+                          onBrand ? token.colorTextLightSolid : token.colorPrimary,
+                        '--rich-message-border': token.colorBorder,
+                      } as CSSProperties
+                    }
+                    // Messages from before rich text are plain text: keep their line breaks and @Name highlight.
+                    renderPlain={plain => (
+                      <span style={{ whiteSpace: 'pre-wrap' }}>
+                        {isInternalComment
+                          ? plain
+                          : renderMentions(plain, message.mentions, {
+                              background: isTeam ? 'rgba(255,255,255,0.25)' : token.colorPrimaryBg,
+                              color: isTeam ? token.colorTextLightSolid : token.colorPrimary,
+                            })}
+                      </span>
+                    )}
+                  />
+                )}
+                {!isDeleted && <MessageAttachments attachments={message.attachments ?? []} />}
               </div>
-              <ThreadMessageReactions
-                messageId={message.id}
-                threadId={threadId}
-                reactions={message.reactions}
-                canReact={canReact && !message.deleted}
-                align={isTeam ? 'flex-end' : 'flex-start'}
-                onReactionToggled={handleReactionToggled}
-              />
+              {!isDeleted && (
+                <ThreadMessageReactions
+                  messageId={message.id}
+                  threadId={threadId}
+                  reactions={message.reactions}
+                  canReact={canReact}
+                  align={isTeam ? 'flex-end' : 'flex-start'}
+                  onReactionToggled={handleReactionToggled}
+                />
+              )}
               <div
                 style={{
                   fontSize: 11,
@@ -157,6 +186,7 @@ export const ThreadMessages = ({ messages, threadId, canReact = true }: ThreadMe
                 }}
               >
                 {formatPortalDateTime(message.at, i18n.language)}
+                {!isDeleted && message.edited && ` · ${t('thread.edited', { defaultValue: 'edited' })}`}
                 {isInternalComment &&
                   ` · ${t('thread.onlyTeamSees', { defaultValue: 'only your team sees this' })}`}
               </div>

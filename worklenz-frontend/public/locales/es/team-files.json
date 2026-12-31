@@ -10,6 +10,7 @@
   "editLink": "Editar enlace",
   "deleteLink": "Eliminar enlace",
   "openTask": "Abrir tarea",
+  "noTaskForUpdateLink": "No hay ninguna tarea asociada a este enlace de actualización",
   "filterProject": "Todos los proyectos",
   "filterFileType": "Tipo de archivo",
   "filterUploadedBy": "Subido por",

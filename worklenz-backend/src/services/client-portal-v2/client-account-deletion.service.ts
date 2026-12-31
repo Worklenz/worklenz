@@ -205,6 +205,7 @@ export async function requestAccountDeletion(
       title: `${row.name} deleted their own account`,
       body: `${row.client_name} · they can no longer sign in. Their profile stays here for ${ACCOUNT_DELETION_RETENTION_DAYS} days.`,
       url: `/worklenz/client-portal/clients/${row.client_id}?tab=users`,
+      clientId: row.client_id,
     });
   }
 
@@ -329,6 +330,7 @@ export async function submitAccountDeletionRequest(subject: ClientSubject): Prom
       title: `${subject.name} asked to delete their account`,
       body: "Remove them from Client Users now, or arrange the deletion with them.",
       url: `/worklenz/client-portal/clients/${subject.clientId}?tab=users`,
+      clientId: subject.clientId,
     });
   }
   return { sent };

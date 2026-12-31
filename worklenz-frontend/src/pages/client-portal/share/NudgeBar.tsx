@@ -8,6 +8,7 @@ import {
   useCreateShareLinkMutation,
   useLazyGetShareLinkRecipientsQuery,
 } from '@/api/client-portal/portal-share-api';
+import { useAuthStatus } from '@/hooks/useAuthStatus';
 import type {
   LastNudge,
   ShareLinkRecipient,
@@ -38,6 +39,7 @@ const copyText = async (value: string): Promise<boolean> => {
 /**
  * Compact nudge strip for items waiting on the client (Inbox detail, Approval detail, Change request detail).
  * Hides "Send on WhatsApp" when `client_whatsapp_events` disables the matching event; "Copy link" stays.
+ * An account owner has no "Copy link": the link signs whoever opens it in as the client.
  */
 export const NudgeBar = ({
   clientId,
@@ -48,6 +50,7 @@ export const NudgeBar = ({
   lastNudge,
 }: NudgeBarProps) => {
   const { t } = useTranslation(SHARE_NS);
+  const { isAdmin } = useAuthStatus();
   const settingsQuery = useGetPortalSettingsQuery();
   const [createShareLink, { isLoading: isCopying }] = useCreateShareLinkMutation();
   const [fetchRecipients, { isFetching: isLoadingRecipients }] =
@@ -186,14 +189,16 @@ export const NudgeBar = ({
             {t('nudge.sendWhatsApp', { defaultValue: 'Send on WhatsApp' })}
           </Button>
         )}
-        <Button
-          size="small"
-          icon={<LinkOutlined />}
-          loading={isCopying || isLoadingRecipients}
-          onClick={() => void handleCopyClick()}
-        >
-          {t('share.copyLink', { defaultValue: 'Copy link' })}
-        </Button>
+        {isAdmin && (
+          <Button
+            size="small"
+            icon={<LinkOutlined />}
+            loading={isCopying || isLoadingRecipients}
+            onClick={() => void handleCopyClick()}
+          >
+            {t('share.copyLink', { defaultValue: 'Copy link' })}
+          </Button>
+        )}
       </Flex>
 
       {whatsAppOpen && (

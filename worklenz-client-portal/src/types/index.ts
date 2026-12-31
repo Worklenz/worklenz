@@ -194,6 +194,8 @@ export interface ClientInvoice {
   amount: number;
   currency: string;
   status: string;
+  paymentStatus?: string;
+  paidAmount?: number;
   dueDate: string;
   sentAt?: string;
   paidAt?: string;
@@ -341,6 +343,8 @@ export interface InvoiceDetails {
   amount: number;
   currency: string;
   status: string;
+  paymentStatus?: string;
+  paidAmount?: number;
   dueDate?: string;
   sentAt?: string;
   paidAt?: string;

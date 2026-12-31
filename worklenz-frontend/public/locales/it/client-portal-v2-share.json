@@ -17,7 +17,8 @@
     "seesBilling": "Vede la fatturazione",
     "adminLockedNote": "Gli admin cliente possono sempre approvare e vedere la fatturazione.",
     "viewerLockedNote": "Gli utenti in sola lettura non possono approvare.",
-    "firstPersonAdminNote": "Il contatto aggiunto durante la creazione di un nuovo cliente è sempre un Admin cliente che può approvare e vedere la fatturazione."
+    "firstPersonAdminNote": "Il contatto aggiunto durante la creazione di un nuovo cliente è sempre un Admin cliente che può approvare e vedere la fatturazione.",
+    "ownerAdminOnlyNote": "Solo un proprietario o un amministratore dell’area di lavoro può cambiare i ruoli, aggiungere un Admin cliente o cambiare chi può approvare o vede la fatturazione."
   },
   "share": {
     "button": "Condividi",

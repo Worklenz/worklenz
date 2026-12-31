@@ -17,7 +17,8 @@
     "seesBilling": "Sieht Abrechnung",
     "adminLockedNote": "Kunden-Admins können immer freigeben und Abrechnungen sehen.",
     "viewerLockedNote": "Benutzer mit Lesezugriff können nicht freigeben.",
-    "firstPersonAdminNote": "Der beim Anlegen eines neuen Kunden hinzugefügte Kontakt ist immer ein Kunden-Admin, der freigeben und die Abrechnung sehen kann."
+    "firstPersonAdminNote": "Der beim Anlegen eines neuen Kunden hinzugefügte Kontakt ist immer ein Kunden-Admin, der freigeben und die Abrechnung sehen kann.",
+    "ownerAdminOnlyNote": "Nur Inhaber oder Admins des Arbeitsbereichs können Rollen ändern, einen Kunden-Admin hinzufügen oder ändern, wer genehmigen darf oder die Abrechnung sieht."
   },
   "share": {
     "button": "Teilen",

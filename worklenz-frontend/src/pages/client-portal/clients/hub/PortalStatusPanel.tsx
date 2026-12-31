@@ -9,6 +9,7 @@ import {
   RoleTag,
   UserStatusTag,
 } from '@/components/client-portal/v2';
+import { useIsPortalAdmin } from '@/components/client-portal/v2/portal-staff-access';
 import type { ClientWorkspaceOverview } from '@/types/client-portal/v2';
 import { decodeHtmlEntities } from '@/utils/html-entities';
 import { portalPaths } from '../../portal-paths';
@@ -40,6 +41,7 @@ export const PortalStatusPanel = ({
   const { t: tShare } = useTranslation(SHARE_NS);
   const { token } = theme.useToken();
   const navigate = useNavigate();
+  const isAdmin = useIsPortalAdmin();
   const { organization } = overview;
   const query = useGetPortalClientUsersQuery({
     organization_id: organization.id,
@@ -149,9 +151,11 @@ export const PortalStatusPanel = ({
             <Button icon={<EyeOutlined />} disabled={!preview.canPreview} onClick={preview.open}>
               {t('portal.preview', { defaultValue: 'Preview portal' })}
             </Button>
-            <Button icon={<SettingOutlined />} onClick={() => navigate(portalPaths.settings)}>
-              {t('portal.settings', { defaultValue: 'Portal settings' })}
-            </Button>
+            {isAdmin && (
+              <Button icon={<SettingOutlined />} onClick={() => navigate(portalPaths.settings)}>
+                {t('portal.settings', { defaultValue: 'Portal settings' })}
+              </Button>
+            )}
           </Flex>
         </Flex>
       </Card>

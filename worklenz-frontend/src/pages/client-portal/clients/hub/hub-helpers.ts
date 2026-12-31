@@ -26,14 +26,20 @@ export const quotePath = (quoteId: string): string => `${PORTAL_ROOT}/quotes/${q
 /** The project in the main app, as opposed to its portal settings page. */
 export const projectAppPath = (projectId: string): string => `/worklenz/projects/${projectId}`;
 
-export const inboxItemPath = (item: Pick<InboxItem, 'id' | 'type'>): string => {
+/** A quote opens on its own page, or in the Inbox for an account owner, who cannot open that page. */
+export const inboxItemPath = (
+  item: Pick<InboxItem, 'id' | 'type' | 'client_id'>,
+  canOpenQuotes = true
+): string => {
   switch (item.type) {
     case 'approval':
       return portalPaths.approval(item.id);
     case 'change_request':
       return portalPaths.changeRequest(item.id);
     case 'quote':
-      return quotePath(item.id);
+      return canOpenQuotes
+        ? quotePath(item.id)
+        : `${inboxPath(item.client_id)}&item=quote:${encodeURIComponent(item.id)}`;
     case 'message':
       return portalPaths.discussion(item.id);
   }

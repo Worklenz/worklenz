@@ -136,7 +136,9 @@
     "reactFailed": "Nuk mund të përditësohej reagimi.",
     "team": "Ekipi",
     "generalLabel": "Bisedë e përgjithshme",
-    "notFoundDescription": "Ky diskutim nuk ekziston ose nuk keni më qasje në të."
+    "notFoundDescription": "Ky diskutim nuk ekziston ose nuk keni më qasje në të.",
+    "edited": "redaktuar",
+    "messageDeleted": "Ky mesazh u fshi"
   },
   "retry": "Provo përsëri",
   "rowsPerPage": "Rreshta për faqe:"

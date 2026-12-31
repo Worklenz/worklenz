@@ -136,7 +136,9 @@
     "reactFailed": "无法更新回应。",
     "team": "团队",
     "generalLabel": "常规对话",
-    "notFoundDescription": "此讨论不存在，或您已无权访问。"
+    "notFoundDescription": "此讨论不存在，或您已无权访问。",
+    "edited": "已编辑",
+    "messageDeleted": "此消息已被删除"
   },
   "retry": "重试",
   "rowsPerPage": "每页行数："

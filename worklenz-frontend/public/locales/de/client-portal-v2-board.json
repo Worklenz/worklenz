@@ -84,6 +84,7 @@
     "noMatches": "Keine Kunden passen in dieser Ansicht zu „{{search}}“.",
     "clearSearch": "Suche löschen",
     "noClients": "Noch keine Kunden. Fügen Sie Ihren ersten Kunden hinzu.",
+    "noOwnClients": "Sie sind derzeit bei keinem Kunden als Kundenbetreuer eingetragen.",
     "noAttention": "Derzeit gibt es nichts zu tun.",
     "noActive": "Derzeit keine Kunden mit laufender Arbeit.",
     "showAll": "Alle {{count}} anzeigen"

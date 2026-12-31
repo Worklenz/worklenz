@@ -47,6 +47,7 @@ import { ConnectionStatusIndicator } from '@/components/connection-status/Connec
 import { getSessionRoleName } from '@/utils/role-permissions.utils';
 import { isSessionGuest } from '@/utils/guest-session';
 import { useOrganizationPermissions } from '@/hooks/useOrganizationPermission';
+import { usePortalStaffAccess } from '@/hooks/usePortalStaffAccess';
 
 import { shouldShowNavbarUpgrade } from '@/utils/subscription-utils';
 
@@ -65,6 +66,8 @@ const Navbar = () => {
   const currentSession = useMemo(() => authService.getCurrentSession(), [authService]);
   const isOwnerOrAdmin = useMemo(() => authService.isOwnerOrAdmin(), [authService]);
   const addonNavVisibility = useAddonNavVisibility();
+  // A client's account owner opens the Client Portal too, for their own clients.
+  const { isAccountOwner } = usePortalStaffAccess();
   const { permissions: organizationPermissions } = useOrganizationPermissions();
   const currentRole = useMemo(() => getSessionRoleName(currentSession), [currentSession]);
   const isFreePlan = currentSession?.subscription_type === ISUBSCRIPTION_TYPE.FREE;
@@ -225,7 +228,13 @@ const Navbar = () => {
       const addonVisible = route.addonKey ? addonNavVisibility[route.addonKey] : undefined;
       if (addonVisible !== undefined) {
         if (!addonVisible) return false;
-      } else if (route.adminOnly && !isOwnerOrAdmin) return false;
+      } else if (
+        route.adminOnly &&
+        !isOwnerOrAdmin &&
+        !(route.name === 'client-portal' && isAccountOwner)
+      ) {
+        return false;
+      }
       if (route.requiredPermission && !organizationPermissions.includes(route.requiredPermission)) {
         return false;
       }
@@ -237,6 +246,7 @@ const Navbar = () => {
   }, [
     navRoutesList,
     isOwnerOrAdmin,
+    isAccountOwner,
     organizationPermissions,
     currentSession,
     shouldHideGuestHome,

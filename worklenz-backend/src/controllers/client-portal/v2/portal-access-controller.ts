@@ -1,7 +1,9 @@
 import db from "../../../config/db";
 import { CLIENT_ROLE_DEFINITIONS } from "../../../shared/client-portal-permissions";
+import { isSessionOwnerOrAdmin } from "../../../middlewares/client-portal-staff-access";
 import { withTransaction } from "../../../services/client-contacts-service";
 import { getPortalCounts } from "../../../services/client-portal-v2/counts.service";
+import { resolveDiscussionScope } from "../../../services/client-portal-v2/discussion-access";
 import { badRequest } from "../../../services/client-portal-v2/errors";
 import { addClient } from "../../../services/client-portal-v2/onboard.service";
 import {
@@ -23,6 +25,7 @@ import {
   savePortalSettingsV2,
 } from "../../../services/client-portal-v2/settings.service";
 import { listShareRecipients, shareLink } from "../../../services/client-portal-v2/share-links.service";
+import { listOwnClientIds } from "../../../services/client-portal-v2/staff-access";
 import { listStaff } from "../../../services/client-portal-v2/staff";
 import {
   assignClientUserProjects,
@@ -35,7 +38,7 @@ import {
   restoreClientAccount,
   updateClientUser,
 } from "../../../services/client-portal-v2/users.service";
-import { asNumber, asString, bodyOf, ok, portalHandler, staffContext, uuidParam } from "./portal-http";
+import { asNumber, asString, bodyOf, ok, portalHandler, staffContext, uuidParam, visibleClientIds } from "./portal-http";
 
 /** An optional switch in a body: absent stays undefined, anything but a boolean is a 400. */
 const optionalBoolean = (body: Record<string, any>, key: string): boolean | undefined => {
@@ -47,13 +50,24 @@ const optionalBoolean = (body: Record<string, any>, key: string): boolean | unde
 
 /**
  * Client Portal v2 admin: roles, settings, organizations, client users and the Add Client wizard.
- * Every route sits behind login and the Owner/Admin guard on the router.
+ * Every route sits behind login and the /portal gate (see staff-access.ts for what account owners can use).
  */
 export default class PortalAccessController {
+  /**
+   * GET /portal/v2/me - how much of the Client Portal the signed-in person can use. Open to every member,
+   * so the app knows whether to show the section.
+   */
+  static me = portalHandler("Failed to load your access", async (req, res) => {
+    const { teamId, userId } = staffContext(req);
+    if (isSessionOwnerOrAdmin(req)) return ok(res, { access: "admin" });
+    const clientIds = await listOwnClientIds(db, await resolveDiscussionScope(db, teamId, userId));
+    return ok(res, { access: clientIds.length > 0 ? "account_owner" : "none" });
+  });
+
   /** GET /portal/v2/counts - the three sidebar badges from one request. */
   static counts = portalHandler("Failed to load the counts", async (req, res) => {
     const { teamId, userId } = staffContext(req);
-    ok(res, await getPortalCounts(db, teamId, userId));
+    ok(res, await getPortalCounts(db, teamId, userId, visibleClientIds(req)));
   });
 
   /** GET /portal/v2/roles - the matrix the client API enforces, so Settings shows the real thing. */
@@ -70,7 +84,10 @@ export default class PortalAccessController {
   /** GET /portal/v2/settings */
   static getSettings = portalHandler("Failed to load the portal settings", async (req, res) => {
     const { teamId } = staffContext(req);
-    const [settings, shared] = await Promise.all([getPortalSettingsV2(db, teamId), getSharedCounts(db, teamId)]);
+    const [settings, shared] = await Promise.all([
+      getPortalSettingsV2(db, teamId),
+      getSharedCounts(db, teamId, visibleClientIds(req)),
+    ]);
     ok(res, { settings, shared });
   });
 
@@ -85,7 +102,8 @@ export default class PortalAccessController {
   /** GET /portal/v2/organizations */
   static organizations = portalHandler("Failed to load the clients", async (req, res) => {
     const { teamId } = staffContext(req);
-    const list = await listOrganizations(teamId, {
+    const clientIds = visibleClientIds(req);
+    const filters = {
       search: asString(req.query.search),
       sort: asString(req.query.sort),
       order: asString(req.query.order),
@@ -93,8 +111,9 @@ export default class PortalAccessController {
       deleted: asString(req.query.deleted) === "true",
       page: asNumber(req.query.page),
       limit: asNumber(req.query.limit),
-    });
-    ok(res, { ...list, stats: await getOrganizationStats(db, teamId) });
+    };
+    const list = await listOrganizations(teamId, filters, clientIds);
+    ok(res, { ...list, stats: await getOrganizationStats(db, teamId, clientIds) });
   });
 
   /** GET /portal/v2/organizations/:organizationId/delete-preview - what deleting would affect or be blocked by. */
@@ -161,7 +180,7 @@ export default class PortalAccessController {
   /** GET /portal/v2/organizations/:organizationId/overview - counts plus "Needs attention". */
   static organizationOverview = portalHandler("Failed to load the client", async (req, res) => {
     const { teamId, userId } = staffContext(req);
-    ok(res, await getOrganizationOverview(db, teamId, userId, uuidParam(req, "organizationId")));
+    ok(res, await getOrganizationOverview(db, teamId, userId, uuidParam(req, "organizationId"), visibleClientIds(req)));
   });
 
   /** GET /portal/v2/client-users */
@@ -178,7 +197,7 @@ export default class PortalAccessController {
         order: asString(req.query.order),
         page: asNumber(req.query.page),
         limit: asNumber(req.query.limit),
-      })
+      }, visibleClientIds(req))
     );
   });
 
@@ -198,6 +217,7 @@ export default class PortalAccessController {
         teamId,
         userId: uuidParam(req, "userId"),
         actor,
+        asAccountOwner: visibleClientIds(req) !== null,
         patch: {
           name: asString(body.name),
           email: asString(body.email),
@@ -302,6 +322,7 @@ export default class PortalAccessController {
       teamId,
       invitedBy: userId,
       actor,
+      clientIds: visibleClientIds(req),
       body: {
         method: body.method,
         organization_id: asString(body.organization_id),

@@ -75,7 +75,18 @@
     "searchPlaceholder": "Client-Benutzer suchen",
     "searchEmpty": "Keine Client-Benutzer entsprechen Ihrer Suche.",
     "noClientLinked": "Dieses Projekt ist noch keinem Kunden zugeordnet. Weisen Sie im Client-Portal einen Kunden zu, um den Zugriff des Kundenteams hier zu verwalten.",
-    "goToClientPortal": "Zum Client-Portal"
+    "goToClientPortal": "Zum Client-Portal",
+    "visibility": {
+      "label": "Kundenzugriff",
+      "viewHint": "Der Kunde sieht dieses Projekt, aber nur die Elemente, die Sie sichtbar machen.",
+      "hiddenHint": "Der Kunde sieht dieses Projekt nicht.",
+      "choose": "Auswählen, was der Kunde sieht",
+      "title": "Was der Kunde sieht",
+      "hiddenNotice": "Dieses Projekt ist für den Kunden ausgeblendet. Ihre Auswahl gilt, sobald Sie es auf „Ansehen“ stellen.",
+      "phasesHint": "Das sind die Phasen des Projekts. Der Kunde sieht sie alle, solange das Projekt sichtbar ist.",
+      "noMilestones": "Dieses Projekt hat noch keine Meilensteine für den Kunden.",
+      "loadFailed": "Der Kundenzugriff dieses Projekts konnte nicht geladen werden."
+    }
   },
   "assigneeReadOnly": "Mitgliedern mit Lesezugriff können keine neuen Aufgaben zugewiesen werden."
 }
