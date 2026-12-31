@@ -316,6 +316,8 @@
   },
   "approvals": {
     "cannotRole": "作为{{role}}，您可以查看此审批，但没有权限进行决定。",
+    "continueWithCode": "使用邮箱验证码继续",
+    "emailCodeRequired": "由于您是通过分享链接登录的，您的团队要求先使用邮箱验证码，然后才能作出决定。",
     "roleBanner": "作为{{role}}，您可以查看审批，但没有权限进行决定。"
   },
   "signIn": {
@@ -335,7 +337,15 @@
     "errorLoadingDetails": "无法加载发票详情",
     "errorLoadingDetailsDescription": "无法加载发票详情，请稍后再试。",
     "reattachPaymentProof": "请在提交前重新上传付款凭证文件。",
-    "continueWithoutFile": "不附加文件继续"
+    "continueWithoutFile": "不附加文件继续",
+    "paid": "已付款",
+    "partiallyPaid": "部分付款",
+    "pending": "待处理",
+    "overdue": "已逾期",
+    "cancelled": "已取消",
+    "paidAmount": "已付 {{amount}}",
+    "remainingAmount": "剩余 {{amount}}",
+    "paidAndRemaining": "已付 {{paid}} · 剩余 {{remaining}}"
   },
   "goLink": {
     "loading": "正在检查链接...",
@@ -431,5 +441,8 @@
       "statusAsc": "状态 (A–Z)",
       "statusDesc": "状态 (Z–A)"
     }
+  },
+  "files": {
+    "popupBlocked": "弹出窗口已被浏览器阻止。请允许此网站显示弹出窗口以预览文件。"
   }
 }

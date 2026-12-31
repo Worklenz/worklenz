@@ -22,7 +22,7 @@ import { useGetFilesQuery } from '@/store/api-v2';
 import { useClientAccess } from '@/hooks/useClientAccess';
 import { useFormatters } from '@/hooks/useFormatters';
 import { useResponsive } from '@/hooks/useResponsive';
-import { FILE_CATEGORIES, useFileAccess, useUploadFile } from '@/hooks/useFileActions';
+import { FILE_CATEGORIES, isPreviewableFile, useFileAccess, useUploadFile } from '@/hooks/useFileActions';
 import { EmptyState, FieldsButton, KeyValueList, LockedNote, QueryState, UnavailableBanner, errorMessage, useColumnVisibility } from '@/components/v2';
 import type { ColumnField } from '@/components/v2';
 import { decodeHtmlEntities } from '@/utils/html-entities';
@@ -118,9 +118,11 @@ export const FilesTab: React.FC<{ project: ClientProjectV2; autoOpenUpload?: boo
       width: 150,
       render: (_: unknown, file) => (
         <Flex gap={6}>
-          <Button size="small" icon={<EyeOutlined />} onClick={() => setPreview(file)}>
-            {t('files.preview', { defaultValue: 'Preview' })}
-          </Button>
+          {isPreviewableFile(file.name) && (
+            <Button size="small" icon={<EyeOutlined />} onClick={() => setPreview(file)}>
+              {t('files.preview', { defaultValue: 'Preview' })}
+            </Button>
+          )}
           <Button
             size="small"
             icon={<DownloadOutlined />}
@@ -202,9 +204,11 @@ export const FilesTab: React.FC<{ project: ClientProjectV2; autoOpenUpload?: boo
                       </Typography.Text>
                     )}
                     <Flex gap={8} wrap="wrap" style={{ marginTop: 4 }}>
-                      <Button size="small" icon={<EyeOutlined />} onClick={() => setPreview(file)}>
-                        {t('files.preview', { defaultValue: 'Preview' })}
-                      </Button>
+                      {isPreviewableFile(file.name) && (
+                        <Button size="small" icon={<EyeOutlined />} onClick={() => setPreview(file)}>
+                          {t('files.preview', { defaultValue: 'Preview' })}
+                        </Button>
+                      )}
                       <Button
                         size="small"
                         icon={<DownloadOutlined />}
@@ -243,13 +247,17 @@ export const FilesTab: React.FC<{ project: ClientProjectV2; autoOpenUpload?: boo
           <Button key="close" onClick={() => setPreview(null)}>
             {t('common.close', { defaultValue: 'Close' })}
           </Button>,
-          <Button
-            key="open"
-            icon={<EyeOutlined />}
-            onClick={() => preview && void openFile(preview, 'preview', preview.version)}
-          >
-            {t('files.openPreview', { defaultValue: 'Open preview' })}
-          </Button>,
+          ...(preview && isPreviewableFile(preview.name)
+            ? [
+                <Button
+                  key="open"
+                  icon={<EyeOutlined />}
+                  onClick={() => void openFile(preview, 'preview', preview.version)}
+                >
+                  {t('files.openPreview', { defaultValue: 'Open preview' })}
+                </Button>,
+              ]
+            : []),
           <Button key="download" type="primary" icon={<DownloadOutlined />} onClick={() => preview && void openFile(preview, 'download', preview.version)}>
             {t('files.download', { defaultValue: 'Download' })}
           </Button>,

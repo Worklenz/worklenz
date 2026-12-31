@@ -6,6 +6,7 @@ import {
   ApiOutlined,
   BranchesOutlined,
   Button,
+  DollarOutlined,
   ExportOutlined,
   Flex,
   Form,
@@ -28,6 +29,7 @@ import {
 
 import { useAppDispatch } from '@/hooks/useAppDispatch';
 import { useAppSelector } from '@/hooks/useAppSelector';
+import { store } from '@/app/store';
 import { useAuthService } from '@/hooks/useAuth';
 import useProjectPermissions from '@/hooks/useProjectPermissions';
 import { useDeleteProjectMutation, useUpdateProjectMutation } from '@/api/projects/projects.v1.api.service';
@@ -37,7 +39,13 @@ import { fetchProjectCategories } from '@/features/projects/lookups/projectCateg
 import { fetchProjectHealth } from '@/features/projects/lookups/projectHealth/projectHealthSlice';
 import { fetchProjectStatuses } from '@/features/projects/lookups/projectStatuses/projectStatusesSlice';
 import { fetchProjectPriorities } from '@/features/projects/priority/projectPrioritySlice';
-import { mergeProject, setProject, setProjectId } from '@/features/project/project.slice';
+import {
+  mergeProject,
+  setProject,
+  setProjectId,
+  updateProjectCurrency,
+} from '@/features/project/project.slice';
+import { updateFinanceProjectCurrency } from '@/features/projects/finance/project-finance.slice';
 import { mergeProjectData } from '@/features/project/project-drawer.slice';
 import {
   setProjectData,
@@ -45,7 +53,7 @@ import {
 } from '@/features/project/project-drawer.slice';
 import { closeProjectSettingsModal } from '@/features/project/project-settings-modal.slice';
 import { toggleUpgradeModal } from '@/features/admin-center/admin-center.slice';
-import { hasBusinessFeatureAccess, isFreeUser } from '@/utils/subscription-utils';
+import { canUseFeature, hasBusinessFeatureAccess, isFreeUser } from '@/utils/subscription-utils';
 import { hasTaskExportRoleAccess } from '@/utils/task-export-access';
 import { isTeamLeadRole } from '@/types/roles/role.types';
 import { decodeHtmlEntities } from '@/utils/html-entities';
@@ -53,6 +61,7 @@ import { getSoftwareProjectLabels } from '@/lib/project/software-project';
 import logger from '@/utils/errorLogger';
 import { IProjectViewModel } from '@/types/project/projectViewModel.types';
 import { ITeamMemberViewModel } from '@/types/teamMembers/teamMembersGetResponse.types';
+import { projectFinanceApiService } from '@/api/project-finance-ratecard/project-finance.api.service';
 
 import ManageStatusContent from '@/components/task-management/ManageStatusContent';
 import { useConfirmClientChange } from '../project-settings-modal/hooks/useConfirmClientChange';
@@ -65,6 +74,7 @@ import { SoftwareDetailsSection } from './sections/software-details-section';
 import { SoftwareTeamAccessSection } from './sections/software-team-access-section';
 import { SoftwareEstimationSection } from './sections/software-estimation-section';
 import { SoftwareSprintsSection } from './sections/software-sprints-section';
+import BudgetSettingsSection from '../project-settings-modal/sections/BudgetSettingsSection';
 
 export const SoftwareProjectSettingsModal = ({ onClose }: SoftwareProjectSettingsModalProps) => {
   const dispatch = useAppDispatch();
@@ -78,8 +88,10 @@ export const SoftwareProjectSettingsModal = ({ onClose }: SoftwareProjectSetting
   const [activeSection, setActiveSection] = useState<SoftwareSettingsSection>('details');
   const [selectedProjectLead, setSelectedProjectLead] = useState<ITeamMemberViewModel | null>(null);
   const [isDeletingProject, setIsDeletingProject] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const [hasFormErrors, setHasFormErrors] = useState(false);
   const populatedProjectIdRef = useRef<string | null>(null);
+  const isSavingRef = useRef(false);
 
   const { projectId, projectLoading, project } = useAppSelector(
     state => state.projectDrawerReducer
@@ -98,11 +110,14 @@ export const SoftwareProjectSettingsModal = ({ onClose }: SoftwareProjectSetting
   const [updateProject, { isLoading: isUpdatingProject }] = useUpdateProjectMutation();
   const [deleteProject] = useDeleteProjectMutation();
 
-  const { permissions, isProjectManager } = useProjectPermissions(projectId);
+  const { permissions, isProjectManager, financeAccess } = useProjectPermissions(projectId);
   const isOwnerOrAdmin = authService.isOwnerOrAdmin();
   const isTeamLead = isTeamLeadRole(authService.role);
   const isFreePlan = isFreeUser(currentSession);
   const hasBusinessAccess = hasBusinessFeatureAccess(currentSession);
+  const hasFinanceAccess = canUseFeature(currentSession, 'finance_module');
+  const canManageBudgetSettings =
+    hasFinanceAccess && permissions.finance && financeAccess;
   const canEditSettings = permissions.settings;
   const canViewExport = hasTaskExportRoleAccess(isOwnerOrAdmin, isProjectManager, isTeamLead);
   const softwareLabels = getSoftwareProjectLabels('software');
@@ -154,11 +169,24 @@ export const SoftwareProjectSettingsModal = ({ onClose }: SoftwareProjectSetting
 
   const { confirmClientChange, contextHolder: confirmContextHolder } = useConfirmClientChange();
 
+  // A save can finish after another project has been opened.
+  const isOtherProjectLoaded = () => {
+    const loadedId = store.getState().projectReducer.project?.id;
+    return Boolean(loadedId && loadedId !== projectId);
+  };
+
+  const mergeIntoLoadedProject = (changes: Partial<IProjectViewModel>) => {
+    if (!isOtherProjectLoaded()) dispatch(mergeProject(changes));
+  };
+
   const handleSubmit = async (values: SoftwareSettingsFormValues) => {
-    if (!projectId || !project) return;
-    if (!(await confirmClientChange(project, values))) return;
+    if (!projectId || !project || isSavingRef.current) return;
+    isSavingRef.current = true;
+    setIsSaving(true);
 
     try {
+      if (!(await confirmClientChange(project, values))) return;
+
       const csrfToken = await ensureCsrfToken();
       if (!csrfToken) {
         notification.error({
@@ -191,10 +219,85 @@ export const SoftwareProjectSettingsModal = ({ onClose }: SoftwareProjectSetting
       }
 
       if (response.data.body) {
-        const mergedProject = { ...response.data.body, ...projectModel };
-        dispatch(mergeProject(mergedProject));
+        const selectedStatus = projectStatuses.find(status => status.id === projectModel.status_id);
+        const selectedCategory = projectCategories.find(
+          category => category.id === projectModel.category_id
+        );
+        const statusFallback =
+          project.status_id === projectModel.status_id ? project : response.data.body;
+        const categoryFallback =
+          projectModel.category_id && project.category_id === projectModel.category_id
+            ? project
+            : response.data.body;
+        const mergedProject = {
+          ...response.data.body,
+          ...projectModel,
+          status: selectedStatus?.name ?? statusFallback.status,
+          status_name: selectedStatus?.name ?? statusFallback.status_name,
+          status_color: selectedStatus?.color_code ?? statusFallback.status_color,
+          status_icon: selectedStatus?.icon ?? statusFallback.status_icon,
+          category_name: projectModel.category_id
+            ? selectedCategory?.name ?? categoryFallback.category_name
+            : undefined,
+          category_color: projectModel.category_id
+            ? selectedCategory?.color_code ?? categoryFallback.category_color
+            : undefined,
+        };
+        mergeIntoLoadedProject(mergedProject);
         dispatch(mergeProjectData({ projectId, changes: mergedProject }));
       }
+
+      if (canManageBudgetSettings && canEditSettings) {
+        const selectedBudget = Number(values.budget ?? 0);
+        const selectedCurrency = (values.currency || 'USD').toUpperCase();
+        const currentBudget = Number(project.budget ?? 0);
+        const currentCurrency = (project.currency || 'USD').toUpperCase();
+
+        const financeChanges: Partial<IProjectViewModel> = {};
+        const reconcileFinanceChanges = () => {
+          if (Object.keys(financeChanges).length === 0) return;
+          mergeIntoLoadedProject(financeChanges);
+          dispatch(mergeProjectData({ projectId, changes: financeChanges }));
+        };
+
+        try {
+          if (selectedBudget !== currentBudget) {
+            const budgetResponse = await projectFinanceApiService.updateProjectBudget(
+              projectId,
+              selectedBudget
+            );
+
+            if (!budgetResponse?.done) {
+              throw new Error(budgetResponse?.message || 'Failed to update project budget');
+            }
+
+            financeChanges.budget = selectedBudget;
+          }
+
+          if (selectedCurrency !== currentCurrency) {
+            const currencyResponse = await projectFinanceApiService.updateProjectCurrency(
+              projectId,
+              selectedCurrency
+            );
+
+            if (!currencyResponse?.done) {
+              throw new Error(currencyResponse?.message || 'Failed to update project currency');
+            }
+
+            financeChanges.currency = selectedCurrency;
+            if (!isOtherProjectLoaded()) {
+              dispatch(updateProjectCurrency(selectedCurrency));
+            }
+            dispatch(updateFinanceProjectCurrency({ projectId, currency: selectedCurrency }));
+          }
+        } catch (financeError) {
+          reconcileFinanceChanges();
+          throw financeError;
+        }
+
+        reconcileFinanceChanges();
+      }
+
       notification.success({
         message: t('softwareSettings.saved', { defaultValue: 'Project settings saved' }),
         duration: 2,
@@ -214,6 +317,9 @@ export const SoftwareProjectSettingsModal = ({ onClose }: SoftwareProjectSetting
       notification.error({
         message: t('softwareSettings.saveError', { defaultValue: 'Could not save project settings' }),
       });
+    } finally {
+      isSavingRef.current = false;
+      setIsSaving(false);
     }
   };
 
@@ -290,6 +396,21 @@ export const SoftwareProjectSettingsModal = ({ onClose }: SoftwareProjectSetting
             hasBusinessAccess={hasBusinessAccess}
             isFreePlan={isFreePlan}
             onUpgrade={handleUpgrade}
+          />
+        ),
+      },
+      {
+        key: 'budget',
+        group: 'project',
+        icon: <DollarOutlined />,
+        label: t('budgetSettingsTab', { defaultValue: 'Budget Settings' }),
+        isFormSection: true,
+        content: (
+          <BudgetSettingsSection
+            editMode={true}
+            canManage={canManageBudgetSettings && canEditSettings}
+            hasFinanceAccess={hasFinanceAccess}
+            onUpgradeClick={handleUpgrade}
           />
         ),
       },
@@ -397,6 +518,8 @@ export const SoftwareProjectSettingsModal = ({ onClose }: SoftwareProjectSetting
     t,
     token.colorError,
     canEditSettings,
+    canManageBudgetSettings,
+    hasFinanceAccess,
     permissions,
     isFreePlan,
     hasBusinessAccess,
@@ -490,11 +613,11 @@ export const SoftwareProjectSettingsModal = ({ onClose }: SoftwareProjectSetting
           <Typography.Text type="secondary" style={{ fontSize: 12 }}>
             {isFormSectionActive
               ? t('softwareSettings.formFooterHint', {
-                  defaultValue: 'Details and Team & access are saved together.',
-                })
+                defaultValue: 'Details and Team & access are saved together.',
+              })
               : t('softwareSettings.autoSaveFooterHint', {
-                  defaultValue: 'Changes in this section save automatically.',
-                })}
+                defaultValue: 'Changes in this section save automatically.',
+              })}
           </Typography.Text>
           <Flex gap={8}>
             <Button onClick={handleClose}>{t('softwareSettings.close', { defaultValue: 'Close' })}</Button>
@@ -502,8 +625,8 @@ export const SoftwareProjectSettingsModal = ({ onClose }: SoftwareProjectSetting
               <Button
                 type="primary"
                 onClick={() => form.submit()}
-                loading={isUpdatingProject}
-                disabled={!isProjectReady || hasFormErrors}
+                loading={isSaving || isUpdatingProject}
+                disabled={!isProjectReady || hasFormErrors || isSaving || isUpdatingProject}
               >
                 {t('softwareSettings.saveChanges', { defaultValue: 'Save changes' })}
               </Button>
@@ -584,6 +707,8 @@ export const SoftwareProjectSettingsModal = ({ onClose }: SoftwareProjectSetting
 
 const buildFormValues = (project: IProjectViewModel): SoftwareSettingsFormValues => ({
   name: decodeHtmlEntities(project.name ?? ''),
+  budget: Number(project.budget ?? 0),
+  currency: (project.currency || 'USD').toUpperCase(),
   key: project.key ?? '',
   notes: project.notes ? decodeHtmlEntities(project.notes.slice(0, 500)) : '',
   color_code: project.color_code,
@@ -651,6 +776,7 @@ const SECTION_GROUP_ORDER: SectionGroup[] = ['project', 'delivery', 'configurati
 type SoftwareSettingsSection =
   | 'details'
   | 'team'
+  | 'budget'
   | 'workflow'
   | 'sprints'
   | 'estimation'
@@ -692,6 +818,8 @@ interface SoftwareSettingsFormValues {
   restrict_task_creation?: boolean;
   members_can_view_client_team?: boolean;
   restrict_tasks_to_assignee?: boolean;
+  budget?: number;
+  currency?: string;
 }
 
 interface BuildProjectModelArgs {

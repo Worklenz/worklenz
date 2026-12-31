@@ -4,6 +4,7 @@ import { ClockCircleOutlined, CalendarOutlined } from '@ant-design/icons';
 import { useAppSelector } from '@/hooks/useAppSelector';
 import AddTaskInlineForm from './add-task-inline-form';
 import { useTranslation } from 'react-i18next';
+import { useTimeOffRole } from '@/hooks/useTimeOffRole';
 import { useEffect, useState } from 'react';
 import { setHomeTasksConfig } from '@/features/home-page/home-page.slice';
 import { useAppDispatch } from '@/hooks/useAppDispatch';
@@ -16,6 +17,7 @@ const CalendarView = () => {
   const { homeTasksConfig } = useAppSelector(state => state.homePageReducer);
   const { t } = useTranslation('home');
   const currentSession = useAuthService().getCurrentSession();
+  const { isApprover } = useTimeOffRole();
   const [isTimeOffModalVisible, setIsTimeOffModalVisible] = useState(false);
   const [editingTimeOffEntry, setEditingTimeOffEntry] = useState<EditableTimeOffEntry | null>(null);
 
@@ -40,7 +42,9 @@ const CalendarView = () => {
         }}
         style={{ marginBottom: 12 }}
       >
-        {t('tasks.markTimeOff', { defaultValue: 'Mark Time-Off / Leave' })}
+        {isApprover
+          ? t('tasks.markTimeOff', { defaultValue: 'Mark Time-Off / Leave' })
+          : t('tasks.requestTimeOff', { defaultValue: 'Request Time-Off / Leave' })}
       </Button>
 
       <HomeCalendar

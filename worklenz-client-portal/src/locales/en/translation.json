@@ -306,13 +306,6 @@
     "openItems": "Open items",
     "pending": "{{count}} pending",
     "phase": "Phase",
-    "phases": {
-      "Deployment": "Deployment",
-      "Design": "Design",
-      "Development": "Development",
-      "Discovery": "Discovery",
-      "UAT": "UAT"
-    },
     "project": "Project",
     "quickLinks": "Quick links",
     "start": "Start",
@@ -452,7 +445,11 @@
     "errorLoadingDetails": "Failed to load invoice details",
     "errorLoadingDetailsDescription": "Failed to load invoice details. Please try again later.",
     "reattachPaymentProof": "Please attach your payment proof file again before submitting.",
-    "continueWithoutFile": "Continue without a file"
+    "continueWithoutFile": "Continue without a file",
+    "partiallyPaid": "Partially Paid",
+    "paidAmount": "{{amount}} paid",
+    "remainingAmount": "{{amount}} remaining",
+    "paidAndRemaining": "{{paid}} paid · {{remaining}} remaining"
   },
   "chats": {
     "title": "Chats",
@@ -843,7 +840,9 @@
     "linkedType": "Item type",
     "linkedVersion": "Version",
     "allTab": "All",
-    "none": "No approvals yet"
+    "none": "No approvals yet",
+    "emailCodeRequired": "Your team asks for an email code before this can be decided, because you signed in from a shared link.",
+    "continueWithCode": "Continue with an email code"
   },
   "changeRequests": {
     "addFile": "Add file",
@@ -1063,7 +1062,8 @@
     "uploadedBy": "Uploaded by",
     "version": "Version",
     "versions": "{{count}} versions",
-    "you": "You"
+    "you": "You",
+    "popupBlocked": "Pop-up was blocked by your browser. Please allow pop-ups for this site to preview files."
   },
   "locked": {
     "changeRequest": "Client Viewers can't submit change requests.",

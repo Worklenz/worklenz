@@ -17,6 +17,7 @@ import {
   PortalAvatar,
   type ClientOrganizationActions,
 } from '@/components/client-portal/v2';
+import { useIsPortalAdmin } from '@/components/client-portal/v2/portal-staff-access';
 import type { ClientOrganization } from '@/types/client-portal/v2';
 import { decodeHtmlEntities } from '@/utils/html-entities';
 import { AccountOwnerPicker } from './AccountOwnerPicker';
@@ -50,6 +51,7 @@ export const HubHeader = ({
   const { t: tShare } = useTranslation(SHARE_NS);
   const { token } = theme.useToken();
   const dispatch = useAppDispatch();
+  const isAdmin = useIsPortalAdmin();
   const name = decodeHtmlEntities(organization.name);
   const contact = boardQuery.currentData?.body?.primary_contact;
   const contactName = decodeHtmlEntities(contact?.name ?? organization.primary_contact_name ?? '');
@@ -128,45 +130,47 @@ export const HubHeader = ({
             </Button>
           </Tooltip>
           <NewMenu clientName={name} onSelect={onNew} />
-          <Dropdown
-            menu={{
-              items: [
-                {
-                  key: 'edit',
-                  icon: <EditOutlined />,
-                  label: t('header.edit', { defaultValue: 'Edit client' }),
-                  onClick: () => dispatch(toggleClientDetailsDrawer(organization.id)),
-                },
-                { type: 'divider' as const },
-                organization.status === 'inactive'
-                  ? {
-                      key: 'reactivate',
-                      icon: <CheckCircleOutlined />,
-                      label: t('header.reactivate', { defaultValue: 'Reactivate client' }),
-                      onClick: () => organizationActions.onReactivate(organization),
-                    }
-                  : {
-                      key: 'deactivate',
-                      icon: <StopOutlined />,
-                      label: t('header.deactivate', { defaultValue: 'Deactivate client' }),
-                      onClick: () => organizationActions.onDeactivate(organization),
-                    },
-                {
-                  key: 'delete',
-                  danger: true,
-                  icon: <DeleteOutlined />,
-                  label: t('header.delete', { defaultValue: 'Delete client' }),
-                  onClick: () => organizationActions.onDelete(organization),
-                },
-              ],
-            }}
-            trigger={['click']}
-          >
-            <Button
-              icon={<MoreOutlined />}
-              aria-label={t('header.actionsLabel', { defaultValue: 'Client actions' })}
-            />
-          </Dropdown>
+          {isAdmin && (
+            <Dropdown
+              menu={{
+                items: [
+                  {
+                    key: 'edit',
+                    icon: <EditOutlined />,
+                    label: t('header.edit', { defaultValue: 'Edit client' }),
+                    onClick: () => dispatch(toggleClientDetailsDrawer(organization.id)),
+                  },
+                  { type: 'divider' as const },
+                  organization.status === 'inactive'
+                    ? {
+                        key: 'reactivate',
+                        icon: <CheckCircleOutlined />,
+                        label: t('header.reactivate', { defaultValue: 'Reactivate client' }),
+                        onClick: () => organizationActions.onReactivate(organization),
+                      }
+                    : {
+                        key: 'deactivate',
+                        icon: <StopOutlined />,
+                        label: t('header.deactivate', { defaultValue: 'Deactivate client' }),
+                        onClick: () => organizationActions.onDeactivate(organization),
+                      },
+                  {
+                    key: 'delete',
+                    danger: true,
+                    icon: <DeleteOutlined />,
+                    label: t('header.delete', { defaultValue: 'Delete client' }),
+                    onClick: () => organizationActions.onDelete(organization),
+                  },
+                ],
+              }}
+              trigger={['click']}
+            >
+              <Button
+                icon={<MoreOutlined />}
+                aria-label={t('header.actionsLabel', { defaultValue: 'Client actions' })}
+              />
+            </Dropdown>
+          )}
         </Flex>
       </Flex>
     </Card>

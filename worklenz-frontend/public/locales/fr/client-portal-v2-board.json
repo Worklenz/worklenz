@@ -84,6 +84,7 @@
     "noMatches": "Aucun client ne correspond à « {{search}} » dans cette vue.",
     "clearSearch": "Effacer la recherche",
     "noClients": "Aucun client pour l’instant. Ajoutez votre premier client pour commencer.",
+    "noOwnClients": "Vous n’êtes actuellement responsable du compte d’aucun client.",
     "noAttention": "Rien ne requiert votre attention pour l’instant.",
     "noActive": "Aucun client avec du travail en cours pour l’instant.",
     "showAll": "Tout afficher ({{count}})"

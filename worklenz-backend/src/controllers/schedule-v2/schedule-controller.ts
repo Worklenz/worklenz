@@ -7,7 +7,67 @@ import moment from "moment";
 import WorklenzControllerBase from "../worklenz-controller-base";
 import { limitPlannerProjects, plannerProjectId } from "../../shared/planner-project-visibility";
 
+import { expandHolidays } from "../reporting/reporting-capacity";
+
+const CALENDAR_MAX_DAYS = 3660;
+const DEFAULT_WORKING_DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday"];
+const isCalendarDay = (value: unknown): value is string =>
+    typeof value === "string"
+    && /^\d{4}-\d{2}-\d{2}$/.test(value)
+    && new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
+
 export default class ScheduleControllerV2 extends WorklenzControllerBase {
+
+    /**
+     * The organization's working weekdays and the holiday dates inside a range.
+     *
+     * Task hours are split over working days and holidays count as non-working (the same rule
+     * as calculate_member_capacity_scoped, which reads organization_holidays), so the Planner
+     * needs the holidays of a task's WHOLE range, not only of the days it happens to show.
+     */
+    @HandleExceptions()
+    public static async getCalendar(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {
+        const { startDate, endDate } = req.query as { startDate?: string; endDate?: string };
+
+        if (!isCalendarDay(startDate) || !isCalendarDay(endDate)) {
+            return res.status(400).send(new ServerResponse(false, null, "startDate and endDate must be YYYY-MM-DD dates"));
+        }
+        const days = (Date.parse(`${endDate}T00:00:00Z`) - Date.parse(`${startDate}T00:00:00Z`)) / 86_400_000;
+        if (days < 0 || days > CALENDAR_MAX_DAYS) {
+            return res.status(400).send(new ServerResponse(false, null, `The range must run forward and cover at most ${CALENDAR_MAX_DAYS} days`));
+        }
+
+        const orgResult = await db.query(
+            `SELECT id FROM organizations WHERE user_id = $1 LIMIT 1`,
+            [req.user?.owner_id]
+        );
+        const organizationId = orgResult.rows[0]?.id;
+        if (!organizationId) {
+            return res.status(404).send(new ServerResponse(false, null, "Organization not found"));
+        }
+
+        const workingDaysResult = await db.query(
+            `SELECT monday, tuesday, wednesday, thursday, friday, saturday, sunday
+             FROM organization_working_days WHERE organization_id = $1 LIMIT 1`,
+            [organizationId]
+        );
+        const row = workingDaysResult.rows[0];
+        const workingDays = row
+            ? Object.keys(row).filter(day => row[day] === true)
+            : DEFAULT_WORKING_DAYS;
+
+        // Dates are read as text so the server's time zone can never move them.
+        const holidayResult = await db.query(
+            `SELECT TO_CHAR(date, 'YYYY-MM-DD') AS date, is_recurring
+             FROM organization_holidays
+             WHERE organization_id = $1
+               AND (is_recurring IS TRUE OR (date >= $2::date AND date <= $3::date))`,
+            [organizationId, startDate, endDate]
+        );
+        const holidays = Array.from(expandHolidays(holidayResult.rows, startDate, endDate)).sort();
+
+        return res.status(200).send(new ServerResponse(true, { working_days: workingDays, holidays }));
+    }
 
     @HandleExceptions()
     public static async getSettings(req: IWorkLenzRequest, res: IWorkLenzResponse): Promise<IWorkLenzResponse> {

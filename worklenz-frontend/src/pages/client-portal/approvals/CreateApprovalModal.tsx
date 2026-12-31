@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
-import { Alert, Button, DatePicker, Form, Input, Modal, Select, dayjs, message } from '@/shared/antd-imports';
+import { Alert, Button, Checkbox, DatePicker, Form, Input, Modal, Select, dayjs, message } from '@/shared/antd-imports';
 import PillToggle from '@/pages/home/PillToggle';
 import { buildApproverOptions } from './approverOptions';
 import { getPortalErrorMessage } from '@/api/client-portal/portal-api-utils';
@@ -36,6 +36,7 @@ export const CreateApprovalModal = () => {
   const [approverIds, setApproverIds] = useState<string[]>([]);
   const [instructions, setInstructions] = useState('');
   const [dueDate, setDueDate] = useState('');
+  const [requiresEmailCode, setRequiresEmailCode] = useState(false);
 
   const projectsQuery = useGetPortalProjectsQuery({
     portal: 'on',
@@ -114,6 +115,7 @@ export const CreateApprovalModal = () => {
         approver_ids: approverIds,
         ...(instructions.trim() ? { instructions: instructions.trim() } : {}),
         due_date: dueDate || null,
+        requires_email_code: requiresEmailCode,
         send,
       }).unwrap();
 
@@ -328,6 +330,16 @@ export const CreateApprovalModal = () => {
               aria-label={t('create.dueDate', { defaultValue: 'Due date (optional)' })}
             />
           </div>
+        </Form.Item>
+        <Form.Item
+          extra={t('create.emailCodeHint', {
+            defaultValue:
+              'Someone who signed in with a shared link must first sign in with an email code to approve or ask for changes.',
+          })}
+        >
+          <Checkbox checked={requiresEmailCode} onChange={event => setRequiresEmailCode(event.target.checked)}>
+            {t('create.emailCode', { defaultValue: 'Require an email code to decide' })}
+          </Checkbox>
         </Form.Item>
       </Form>
     </Modal>

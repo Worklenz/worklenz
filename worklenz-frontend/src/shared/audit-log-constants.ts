@@ -1,12 +1,19 @@
 /**
  * Audit Log event taxonomy — Audit log spec, task 1.4.
  *
- * Single source of truth for the 4 event categories and their concrete event types used by
+ * Single source of truth for the event categories and their concrete event types used by
  * Admin Center > Security > Audit Log. The `id` values here are the literal strings persisted
  * in `audit_events.category` / `audit_events.event_type` on the backend
- * (see worklenz-backend/database/pg-migrations/1791193625587_create-audit-events-table.js) —
- * treat them as a public contract: add new entries freely, never rename or remove an existing
- * `id` once it may have been written to a row.
+ * (see worklenz-backend/database/pg-migrations/1791193625587_create-audit-events-table.js and
+ * 1796600000000_add-task-category-to-audit-events.js) — treat them as a public contract: add
+ * new entries freely, never rename or remove an existing `id` once it may have been written to
+ * a row.
+ *
+ * Task & File Activity (ticket 1121): task created/updated/deleted, time logged/updated/deleted,
+ * and project file uploads are mirrored here from the per-task Activity Log and Projects > Files,
+ * so they show up in the compliance-facing Audit Log too. The per-task Activity Log in each task
+ * drawer remains the authoritative, field-by-field history for collaborators. Comments remain
+ * out of scope for the Audit Log.
  *
  * `worklenz-backend` and `worklenz-frontend` are separate deployable apps with no shared
  * package between them, so this module is a deliberate duplicate (not an import) of
@@ -53,6 +60,12 @@ export const AUDIT_EVENT_CATEGORY = {
     i18nKey: 'categoryLifecycle',
     defaultLabel: 'Project & Workspace Lifecycle',
     color: 'red',
+  },
+  TASK: {
+    id: 'task',
+    i18nKey: 'categoryTask',
+    defaultLabel: 'Task & File Activity',
+    color: 'purple',
   },
 } as const;
 
@@ -261,6 +274,50 @@ export const AUDIT_EVENT_TYPE = {
     category: AUDIT_EVENT_CATEGORY.LIFECYCLE.id,
     i18nKey: 'eventWorkspaceDeleted',
     defaultLabel: 'Workspace deleted',
+  }),
+
+  // --- Task & File Activity ----------------------------------------------------------------
+  TASK_CREATED: defineEventType({
+    id: 'task_created',
+    category: AUDIT_EVENT_CATEGORY.TASK.id,
+    i18nKey: 'eventTaskCreated',
+    defaultLabel: 'Task created',
+  }),
+  TASK_UPDATED: defineEventType({
+    id: 'task_updated',
+    category: AUDIT_EVENT_CATEGORY.TASK.id,
+    i18nKey: 'eventTaskUpdated',
+    defaultLabel: 'Task updated',
+  }),
+  TASK_DELETED: defineEventType({
+    id: 'task_deleted',
+    category: AUDIT_EVENT_CATEGORY.TASK.id,
+    i18nKey: 'eventTaskDeleted',
+    defaultLabel: 'Task deleted',
+  }),
+  PROJECT_FILE_UPLOADED: defineEventType({
+    id: 'project_file_uploaded',
+    category: AUDIT_EVENT_CATEGORY.TASK.id,
+    i18nKey: 'eventProjectFileUploaded',
+    defaultLabel: 'File uploaded to project',
+  }),
+  TIME_LOG_ADDED: defineEventType({
+    id: 'time_log_added',
+    category: AUDIT_EVENT_CATEGORY.TASK.id,
+    i18nKey: 'eventTimeLogAdded',
+    defaultLabel: 'Time logged',
+  }),
+  TIME_LOG_UPDATED: defineEventType({
+    id: 'time_log_updated',
+    category: AUDIT_EVENT_CATEGORY.TASK.id,
+    i18nKey: 'eventTimeLogUpdated',
+    defaultLabel: 'Time log updated',
+  }),
+  TIME_LOG_DELETED: defineEventType({
+    id: 'time_log_deleted',
+    category: AUDIT_EVENT_CATEGORY.TASK.id,
+    i18nKey: 'eventTimeLogDeleted',
+    defaultLabel: 'Time log deleted',
   }),
 } as const;
 

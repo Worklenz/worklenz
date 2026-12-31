@@ -1,4 +1,6 @@
 {
+  "appSumoUpgrade": "Business-Angebot für Life Time Deal ansehen",
+  "appSumoMember": "Life-Time-Deal-Mitglied",
   "logoAlt": "Worklenz-Logo",
   "home": "Startseite",
   "projects": "Projekte",
@@ -54,6 +56,7 @@
     "task": "Aufgabe",
     "logTime": "Zeit erfassen",
     "markTimeOff": "Abwesenheit / Urlaub markieren",
+    "requestTimeOff": "Beantragen Sie eine Freistellung",
     "project": "Projekt",
     "client": "Kunde",
     "addExpense": "Ausgabe hinzufügen",
@@ -107,7 +110,5 @@
   "askAdminToUpgradeSuccess": "Upgrade-Anfrage an Ihren Workspace-Administrator gesendet",
   "askAdminToUpgradeError": "Upgrade-Anfrage konnte nicht gesendet werden",
   "askAdminToUpgrade": "Admin um Upgrade bitten",
-  "askAdminToUpgradeTooltip": "Bitten Sie Ihren Workspace-Administrator, den Tarif zu upgraden",
-  "appSumoUpgrade": "Business-Angebot für Life Time Deal ansehen",
-  "appSumoMember": "Life-Time-Deal-Mitglied"
+  "askAdminToUpgradeTooltip": "Bitten Sie Ihren Workspace-Administrator, den Tarif zu upgraden"
 }

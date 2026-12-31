@@ -31,10 +31,10 @@ settingsApiRouter.put("/mobile-app-banner-dismissed", safeControllerFunction(Pro
 
 settingsApiRouter.post("/appsumo-popup/claim", safeControllerFunction(ProfileSettingsController.claimAppSumoPopup));
 
-// Client Portal Settings (for organization-side management)
+// Client Portal Settings (for organization-side management). Only Owners and Admins change them.
 settingsApiRouter.get("/client-portal", safeControllerFunction(ClientPortalSettingsController.getSettings));
-settingsApiRouter.put("/client-portal", safeControllerFunction(ClientPortalSettingsController.updateSettings));
-settingsApiRouter.post("/client-portal/upload-logo", safeControllerFunction(ClientPortalSettingsController.uploadLogo));
+settingsApiRouter.put("/client-portal", teamOwnerOrAdminValidator, safeControllerFunction(ClientPortalSettingsController.updateSettings));
+settingsApiRouter.post("/client-portal/upload-logo", teamOwnerOrAdminValidator, safeControllerFunction(ClientPortalSettingsController.uploadLogo));
 settingsApiRouter.get("/client-portal/base-url", safeControllerFunction(ClientPortalSettingsController.getClientPortalBaseUrl));
 
 // Organization Configuration Settings (Business Plan feature)

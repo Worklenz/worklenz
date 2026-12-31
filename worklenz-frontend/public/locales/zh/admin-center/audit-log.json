@@ -105,5 +105,14 @@
   "retentionShortenTitle": "缩短审计日志保留期限？",
   "retentionShortenContent": "超过 {{months}} 的条目将在下一个保留周期中被永久清除。此操作无法撤销。",
   "retentionShortenConfirm": "缩短保留期限",
-  "cancel": "取消"
+  "cancel": "取消",
+  "categoryTask": "任务和文件活动",
+  "eventTaskCreated": "任务已创建",
+  "eventTaskUpdated": "任务已更新",
+  "eventTaskDeleted": "任务已删除",
+  "eventProjectFileUploaded": "文件已上传到项目",
+  "eventTimeLogAdded": "已记录工时",
+  "eventTimeLogUpdated": "工时记录已更新",
+  "eventTimeLogDeleted": "工时记录已删除",
+  "chipTask": "任务和文件"
 }

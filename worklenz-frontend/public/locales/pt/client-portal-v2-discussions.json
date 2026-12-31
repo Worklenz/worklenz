@@ -136,7 +136,9 @@
     "reactFailed": "Não foi possível atualizar a reação.",
     "team": "Equipe",
     "generalLabel": "Conversa geral",
-    "notFoundDescription": "Esta discussão não existe ou você não tem mais acesso a ela."
+    "notFoundDescription": "Esta discussão não existe ou você não tem mais acesso a ela.",
+    "edited": "editado",
+    "messageDeleted": "Esta mensagem foi apagada"
   },
   "retry": "Tentar novamente",
   "rowsPerPage": "Linhas por página:"

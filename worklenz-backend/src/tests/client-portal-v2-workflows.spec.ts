@@ -15,7 +15,7 @@ jest.mock("../services/client-portal-v2/notify.service", () => ({
 }));
 
 import db from "../config/db";
-import { recordApprovalDecision } from "../services/client-portal-v2/approvals.service";
+import { createApproval, recordApprovalDecision, updateApproval } from "../services/client-portal-v2/approvals.service";
 import { applyChangeRequestAction } from "../services/client-portal-v2/change-requests.service";
 import { notifyStaff } from "../services/client-portal-v2/notify.service";
 import { savePortalSettingsV2 } from "../services/client-portal-v2/settings.service";
@@ -212,6 +212,94 @@ describe("approval decisions", () => {
   it("audits a changes-requested decision under its own event", async () => {
     await decide([lock(), revisionUpdated], { outcome: "changes_requested", comment: "Move the pricing article first." });
     expect(auditEvents()).toEqual(["Approval: changes requested"]);
+  });
+});
+
+// ─── Email code per approval ────────────────────────────────────────────────
+
+describe("email code per approval", () => {
+  const approver: ClientSubject = {
+    contactId: "alex", clientId: "client-1", teamId: TEAM, role: "admin", name: "Alex Chen", email: "alex@brandbase.com",
+    clientUserId: "login-1", canApprove: true, seesBilling: true,
+  };
+  const row = (overrides: Record<string, unknown> = {}) => ({
+    id: "ap1", ref_no: "AP-000123", client_id: "client-1", project_id: "project-1", title: "Approve wireframe v3", instructions: "",
+    status: "awaiting", revision: 1, linked_type: "file", item_name: "Wireframe.fig", approver_contact_id: "alex", approver_name: "Alex Chen",
+    approver_ids: ["alex"], client_name: "Brandbase", requires_email_code: false, ...overrides,
+  });
+  const locked = (overrides: Record<string, unknown> = {}): Handler => [/FOR UPDATE OF a/, createQueryResult([row(overrides)])];
+  const eventTexts = () =>
+    mockTxQuery.mock.calls
+      .filter(([sql]) => /INSERT INTO client_portal_approval_events/.test(String(sql)))
+      .map(([, params]) => (params as unknown[])[4] as string);
+
+  const decide = (approval: Record<string, unknown>, outcome: "approved" | "changes_requested", authMethod: "otp" | "link") => {
+    stubTransaction([
+      locked(approval),
+      [/UPDATE client_portal_approval_revisions/, createQueryResult([{ item_name: "Wireframe.fig", file_version: 3 }])],
+      [/FROM projects p\s+JOIN project_client_settings/, createQueryResult([{ id: "project-1" }])],
+      [/AS may_decide/, createQueryResult([{ may_decide: true }])],
+    ]);
+    return recordApprovalDecision({ teamId: TEAM, approvalId: "ap1", subject: approver, outcome, comment: "Noted", authMethod });
+  };
+
+  it.each(["approved", "changes_requested"] as const)("refuses %s from a shared link and writes nothing", async outcome => {
+    await expect(decide({ requires_email_code: true }, outcome, "link")).rejects.toMatchObject({ status: 403, code: "STEP_UP_REQUIRED" });
+    expect(ran(/UPDATE client_portal_approval_revisions/)).toBe(false);
+    expect(auditEvents()).toEqual([]);
+    expect(mockedNotifyStaff).not.toHaveBeenCalled();
+  });
+
+  it("accepts an email-code session, and a shared link when the setting is off", async () => {
+    await expect(decide({ requires_email_code: true }, "approved", "otp")).resolves.toEqual({ recorded: true });
+    await expect(decide({}, "approved", "link")).resolves.toEqual({ recorded: true });
+  });
+
+  it("tells a shared link that a decision was already recorded instead of asking for a code", async () => {
+    await expect(decide({ requires_email_code: true, status: "approved" }, "approved", "link")).resolves.toEqual({ recorded: false });
+  });
+
+  const edit = (approval: Record<string, unknown>, body: Record<string, unknown>) => {
+    stubTransaction([locked(approval)]);
+    mockedQuery.mockImplementation(async (sql: string) =>
+      createQueryResult(/FROM client_portal_approvals a/.test(sql) ? [row({ ...approval, ...body })] : []));
+    return updateApproval({ teamId: TEAM, approvalId: "ap1", actor: staff, body: body as any });
+  };
+  const savedSetting = () => {
+    const update = mockTxQuery.mock.calls.find(([sql]) => /UPDATE client_portal_approvals\s+SET title/.test(String(sql)));
+    return (update?.[1] as unknown[] | undefined)?.[9];
+  };
+
+  it("can be turned on after sending and records it in the history", async () => {
+    const view = await edit({}, { requires_email_code: true });
+    expect(view.requires_email_code).toBe(true);
+    expect(savedSetting()).toBe(true);
+    expect(eventTexts()).toContain("An email code is now required to decide");
+    const audit = mockTxQuery.mock.calls.find(([sql]) => /INSERT INTO client_portal_audit_events/.test(String(sql)))!;
+    expect(audit[1]).toContain(JSON.stringify({ requires_email_code: { from: false, to: true } }));
+  });
+
+  it("can't be turned off after sending, but can in a draft", async () => {
+    await expect(edit({ requires_email_code: true }, { requires_email_code: false })).rejects.toMatchObject({ status: 409, code: "EMAIL_CODE_LOCKED" });
+    expect(savedSetting()).toBeUndefined();
+    await edit({ requires_email_code: true, status: "draft" }, { requires_email_code: false });
+    expect(savedSetting()).toBe(false);
+  });
+
+  it("stays as it was when an edit leaves it out", async () => {
+    await edit({ requires_email_code: true }, { title: "New title" });
+    expect(savedSetting()).toBe(true);
+    expect(eventTexts()).toEqual(["Request edited"]);
+  });
+
+  it.each(["true", 1, null])("refuses %p as a setting", async value => {
+    await expect(edit({}, { requires_email_code: value })).rejects.toMatchObject({ status: 400 });
+    await expect(
+      createApproval({
+        teamId: TEAM, userId: "user-1", actor: staff,
+        body: { project_id: "project-1", title: "T", linked_item: { type: "freeform", name: "Item" }, approver_ids: ["alex"], requires_email_code: value as any },
+      })
+    ).rejects.toMatchObject({ status: 400 });
   });
 });
 

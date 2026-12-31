@@ -4,6 +4,7 @@ import { CheckOutlined } from '@ant-design/icons';
 import { Button, Descriptions, Flex, Typography, message, theme } from '@/shared/antd-imports';
 import { useMarkThreadDoneMutation } from '@/api/client-portal/portal-board-api';
 import { useGetThreadQuery } from '@/api/client-portal/portal-workflow-api';
+import { useIsPortalAdmin } from '@/components/client-portal/v2/portal-staff-access';
 import type { InboxItem } from '@/types/client-portal/v2/inbox';
 import type { ShareLinkTargetType } from '@/types/client-portal/v2/share';
 import { decodeHtmlEntities } from '@/utils/html-entities';
@@ -38,6 +39,7 @@ export const InboxDetail = ({ selection, item, onDone }: InboxDetailProps) => {
   const nudgeHeader =
     nudgeTargetType && item ? (
       <div
+        key={`nudge:${item.client_id}:${nudgeTargetType}:${item.id}`}
         style={{
           padding: '10px 20px',
           borderBottom: `1px solid ${token.colorBorderSecondary}`,
@@ -45,7 +47,6 @@ export const InboxDetail = ({ selection, item, onDone }: InboxDetailProps) => {
         }}
       >
         <NudgeBar
-          key={`${item.client_id}:${nudgeTargetType}:${item.id}`}
           clientId={item.client_id}
           targetType={nudgeTargetType}
           targetId={item.id}
@@ -56,13 +57,13 @@ export const InboxDetail = ({ selection, item, onDone }: InboxDetailProps) => {
       </div>
     ) : null;
 
-  // Keyed by id so drafts typed for one item never carry over to the next.
+  // Keyed by type and id so sibling elements never collide and drafts never carry over.
   let detailView: React.ReactNode;
   switch (selection.type) {
     case 'approval':
       detailView = (
         <ApprovalDetailModal
-          key={selection.id}
+          key={`approval:${selection.id}`}
           embeddedId={selection.id}
           hideNudge={Boolean(nudgeHeader)}
         />
@@ -71,7 +72,7 @@ export const InboxDetail = ({ selection, item, onDone }: InboxDetailProps) => {
     case 'change_request':
       detailView = (
         <ChangeRequestDetailModal
-          key={selection.id}
+          key={`change_request:${selection.id}`}
           embeddedId={selection.id}
           hideNudge={Boolean(nudgeHeader)}
         />
@@ -79,23 +80,30 @@ export const InboxDetail = ({ selection, item, onDone }: InboxDetailProps) => {
       break;
     case 'message':
       detailView = (
-        <MessageDetail key={selection.id} threadId={selection.id} />
+        <MessageDetail key={`message:${selection.id}`} threadId={selection.id} />
       );
       break;
     case 'quote':
-      detailView = <QuoteSummary quoteId={selection.id} item={item} />;
+      detailView = <QuoteSummary key={`quote:${selection.id}`} quoteId={selection.id} item={item} />;
       break;
   }
+
+  const showDoneBar =
+    item?.type === 'message' &&
+    selection.type === 'message' &&
+    item.id === selection.id &&
+    item.side === 'you' &&
+    Boolean(item.last_message_id);
 
   return (
     <>
       {nudgeHeader}
-      {item?.type === 'message' && item.side === 'you' && item.last_message_id && (
+      {showDoneBar && item?.last_message_id && (
         <DoneBar
-          key={item.id}
+          key={`done:${item.id}`}
           threadId={item.id}
           messageId={item.last_message_id}
-          onDone={() => onDone(selection)}
+          onDone={() => onDone({ type: 'message', id: item.id })}
         />
       )}
       {detailView}
@@ -165,6 +173,7 @@ const MessageDetail = ({ threadId }: { threadId: string }) => {
 const QuoteSummary = ({ quoteId, item }: { quoteId: string; item?: InboxItem }) => {
   const { t } = useTranslation('client-portal-v2-inbox');
   const navigate = useNavigate();
+  const isAdmin = useIsPortalAdmin();
 
   return (
     <div style={{ padding: 20 }}>
@@ -211,9 +220,11 @@ const QuoteSummary = ({ quoteId, item }: { quoteId: string; item?: InboxItem }) 
       {item?.excerpt && (
         <Typography.Paragraph>{decodeHtmlEntities(item.excerpt)}</Typography.Paragraph>
       )}
-      <Button type="primary" onClick={() => navigate(`${PORTAL_ROOT}/quotes/${quoteId}`)}>
-        {t('quote.open', { defaultValue: 'Open quote' })}
-      </Button>
+      {isAdmin && (
+        <Button type="primary" onClick={() => navigate(`${PORTAL_ROOT}/quotes/${quoteId}`)}>
+          {t('quote.open', { defaultValue: 'Open quote' })}
+        </Button>
+      )}
     </div>
   );
 };

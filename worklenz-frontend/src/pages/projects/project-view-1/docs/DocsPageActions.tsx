@@ -9,6 +9,7 @@ import {
   IProjectDocument,
   IProjectDocumentSummary,
 } from '@/types/project/project-documents.types';
+import { decodeHtmlEntities } from '@/utils/html-entities';
 
 import { DocsMoveModal } from './DocsMoveModal';
 import { DocsShareModal } from './DocsShareModal';
@@ -80,7 +81,9 @@ export const useDocsPageActions = ({
     [pages, documentId, document?.project_id]
   );
   const resolvedProjectName = document?.project_id
-    ? projectName ?? pageSummary?.project_name ?? document.project_name ?? null
+    ? decodeHtmlEntities(
+        projectName ?? pageSummary?.project_name ?? document.project_name ?? undefined
+      ) || null
     : null;
   const resolvedProjectColor = document?.project_id
     ? pageSummary?.project_color ?? document.project_color ?? null

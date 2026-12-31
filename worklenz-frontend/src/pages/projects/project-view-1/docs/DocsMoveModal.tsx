@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { teamDocumentsApiService } from '@/api/projects/docs/team-documents.api.service';
 import { projectsApiService } from '@/api/projects/projects.api.service';
 import { IProjectDocument } from '@/types/project/project-documents.types';
+import { decodeHtmlEntities } from '@/utils/html-entities';
 
 const NO_PROJECT = 'none';
 
@@ -58,7 +59,10 @@ export const DocsMoveModal = ({
           setProjects(
             (response.body.data || [])
               .filter(project => project.id && project.id !== projectId)
-              .map(project => ({ value: project.id as string, label: project.name || '' }))
+              .map(project => ({
+                value: project.id as string,
+                label: decodeHtmlEntities(project.name),
+              }))
           );
         })
         .catch(() => current && setLoadFailed(true))

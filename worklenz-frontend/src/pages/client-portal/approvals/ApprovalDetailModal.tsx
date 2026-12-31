@@ -262,6 +262,11 @@ export const ApprovalDetailModal = ({ embeddedId, hideNudge = false }: ApprovalD
                 t('detail.noDueDate', { defaultValue: 'No due date' })
               )}
             </Descriptions.Item>
+            {item.requires_email_code && (
+              <Descriptions.Item label={t('detail.emailCode', { defaultValue: 'Email code' })}>
+                {t('detail.emailCodeRequired', { defaultValue: 'Required to decide' })}
+              </Descriptions.Item>
+            )}
             <Descriptions.Item label={t('detail.createdBy', { defaultValue: 'Created by' })}>{item.created_by}</Descriptions.Item>
             <Descriptions.Item label={t('detail.visibleToClient', { defaultValue: 'Visible to client' })}>
               {item.visible_to_client

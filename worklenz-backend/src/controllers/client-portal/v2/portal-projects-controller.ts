@@ -25,6 +25,7 @@ import {
   updateMilestone,
 } from "../../../services/client-portal-v2/milestones.service";
 import {
+  holdOwnProject,
   assignContactToProject,
   linkProjectToClient,
   removeContactFromProject,
@@ -38,10 +39,12 @@ import {
   setProjectPortal,
   updateProjectOverview,
 } from "../../../services/client-portal-v2/projects.service";
+import { isAccountOwnerOf, listOwnClientIds } from "../../../services/client-portal-v2/staff-access";
 import { listPortalTasks, updatePortalTask } from "../../../services/client-portal-v2/tasks.service";
+import { canViewClientTeam } from "../../../middlewares/validators/can-view-client-team-validator";
 import { getProjectAccessForRequest } from "../../../shared/project-access";
 import { TEAM_ROLE_NAMES } from "../../../shared/team-permissions";
-import { asNumber, asString, bodyOf, ok, portalHandler, staffContext, uuidParam } from "./portal-http";
+import { asNumber, asString, bodyOf, ok, portalHandler, staffContext, uuidParam, visibleClientIds } from "./portal-http";
 
 /**
  * Client Portal v2 admin: Portal Projects (list, switch, Overview, Client Access) and the
@@ -64,7 +67,7 @@ export default class PortalProjectsController {
         order: asString(req.query.order),
         page: asNumber(req.query.page),
         limit: asNumber(req.query.limit),
-      })
+      }, visibleClientIds(req))
     );
   });
 
@@ -79,7 +82,7 @@ export default class PortalProjectsController {
     const { teamId, actor } = staffContext(req);
     const { enabled } = bodyOf(req);
     if (typeof enabled !== "boolean") throw badRequest("enabled must be true or false", "INVALID_BODY");
-    const result = await setProjectPortal({ teamId, projectId: uuidParam(req, "projectId"), enabled, actor });
+    const result = await setProjectPortal({ teamId, projectId: uuidParam(req, "projectId"), enabled, actor, clientIds: visibleClientIds(req) });
     ok(
       res,
       result,
@@ -92,7 +95,7 @@ export default class PortalProjectsController {
   /** GET /portal/v2/projects/:projectId/overview */
   static overview = portalHandler("Failed to load the project overview", async (req, res) => {
     const { teamId } = staffContext(req);
-    ok(res, await getProjectOverview(db, teamId, uuidParam(req, "projectId")));
+    ok(res, await getProjectOverview(db, teamId, uuidParam(req, "projectId"), visibleClientIds(req)));
   });
 
   /** PUT /portal/v2/projects/:projectId/overview - client-facing fields; they appear on the client's next page load. */
@@ -100,7 +103,12 @@ export default class PortalProjectsController {
     const { teamId } = staffContext(req);
     ok(
       res,
-      await updateProjectOverview({ teamId, projectId: uuidParam(req, "projectId"), patch: bodyOf(req) }),
+      await updateProjectOverview({
+        teamId,
+        projectId: uuidParam(req, "projectId"),
+        patch: bodyOf(req),
+        clientIds: visibleClientIds(req),
+      }),
       "Saved. The client sees this on their next page load."
     );
   });
@@ -117,6 +125,7 @@ export default class PortalProjectsController {
         authorName: actor.name,
         body: asString(bodyOf(req).body) ?? "",
         expectedClientId: bodyOf(req).expected_client_id as string | null | undefined,
+        clientIds: visibleClientIds(req),
       }),
       "Update published",
       201
@@ -125,14 +134,18 @@ export default class PortalProjectsController {
 
   /** GET /portal/v2/projects/:projectId/access */
   static access = portalHandler("Failed to load the client access", async (req, res) => {
-    const { teamId } = staffContext(req);
+    const { teamId, userId } = staffContext(req);
     const projectId = uuidParam(req, "projectId");
     const view = await getProjectAccess(db, teamId, projectId);
 
-    // Assignment lists stay Owner/Admin-only; other eligible viewers get assigned users only.
+    // Who else could be assigned is for the people who can assign; other eligible viewers get assigned users only.
     const access = await getProjectAccessForRequest(req, projectId);
     const canManageAssignments =
-      access.teamRole === TEAM_ROLE_NAMES.OWNER || access.teamRole === TEAM_ROLE_NAMES.ADMIN;
+      access.teamRole === TEAM_ROLE_NAMES.OWNER ||
+      access.teamRole === TEAM_ROLE_NAMES.ADMIN ||
+      (await isAccountOwnerOf(db, await resolveDiscussionScope(db, teamId, userId), "project", projectId));
+    // Checked again now that the view is read: an account owner's project may have moved to another client.
+    if (!canManageAssignments && !(await canViewClientTeam(req, projectId))) throw notFound("Project");
     ok(res, canManageAssignments ? view : { ...view, assignable: [] });
   });
 
@@ -142,7 +155,10 @@ export default class PortalProjectsController {
     const projectId = uuidParam(req, "projectId");
     const userId = asString(bodyOf(req).user_id);
     if (!userId) throw badRequest("user_id is required", "MISSING_FIELDS");
-    await withTransaction(tx => assignContactToProject(tx, { teamId, contactId: userId, projectId, actor }));
+    await withTransaction(async tx => {
+      await holdOwnProject(tx, teamId, projectId, visibleClientIds(req));
+      await assignContactToProject(tx, { teamId, contactId: userId, projectId, actor });
+    });
     ok(res, await getProjectAccess(db, teamId, projectId), "Assigned");
   });
 
@@ -150,9 +166,11 @@ export default class PortalProjectsController {
   static removeUser = portalHandler("Failed to remove the access", async (req, res) => {
     const { teamId, actor } = staffContext(req);
     const projectId = uuidParam(req, "projectId");
-    await withTransaction(tx =>
-      removeContactFromProject(tx, { teamId, contactId: uuidParam(req, "userId"), projectId, actor })
-    );
+    const contactId = uuidParam(req, "userId");
+    await withTransaction(async tx => {
+      await holdOwnProject(tx, teamId, projectId, visibleClientIds(req));
+      await removeContactFromProject(tx, { teamId, contactId, projectId, actor });
+    });
     ok(res, await getProjectAccess(db, teamId, projectId), "Access removed. It applies on the client's next request.");
   });
 
@@ -177,7 +195,14 @@ export default class PortalProjectsController {
     const { teamId, userId, actor } = staffContext(req);
     ok(
       res,
-      await createMilestone({ teamId, projectId: uuidParam(req, "projectId"), userId, actor, body: bodyOf(req) }),
+      await createMilestone({
+        teamId,
+        projectId: uuidParam(req, "projectId"),
+        userId,
+        actor,
+        body: bodyOf(req),
+        clientIds: visibleClientIds(req),
+      }),
       "Milestone added",
       201
     );
@@ -185,7 +210,16 @@ export default class PortalProjectsController {
 
   static updateMilestone = portalHandler("Failed to update the milestone", async (req, res) => {
     const { teamId, actor } = staffContext(req);
-    ok(res, await updateMilestone({ teamId, milestoneId: uuidParam(req, "milestoneId"), actor, body: bodyOf(req) }));
+    ok(
+      res,
+      await updateMilestone({
+        teamId,
+        milestoneId: uuidParam(req, "milestoneId"),
+        actor,
+        body: bodyOf(req),
+        clientIds: visibleClientIds(req),
+      })
+    );
   });
 
   static completeMilestone = portalHandler("Failed to complete the milestone", async (req, res) => {
@@ -196,6 +230,7 @@ export default class PortalProjectsController {
         teamId,
         milestoneId: uuidParam(req, "milestoneId"),
         completionNote: asString(bodyOf(req).completion_note),
+        clientIds: visibleClientIds(req),
       }),
       "Milestone completed"
     );
@@ -203,7 +238,12 @@ export default class PortalProjectsController {
 
   static deleteMilestone = portalHandler("Failed to delete the milestone", async (req, res) => {
     const { teamId, actor } = staffContext(req);
-    await deleteMilestone({ teamId, milestoneId: uuidParam(req, "milestoneId"), actor });
+    await deleteMilestone({
+      teamId,
+      milestoneId: uuidParam(req, "milestoneId"),
+      actor,
+      clientIds: visibleClientIds(req),
+    });
     ok(res, null, "Milestone deleted");
   });
 
@@ -231,6 +271,8 @@ export default class PortalProjectsController {
       taskId: uuidParam(req, "taskId"),
       actor,
       userId,
+      clientIds: visibleClientIds(req),
+      managedProjectId: req.portalManagedProjectId,
       patch: {
         visibility: asString(body.visibility),
         client_title: asString(body.client_title),
@@ -263,8 +305,9 @@ export default class PortalProjectsController {
       throw notFound("Project");
     }
     const rawBody = bodyOf(req);
-    // Non-admin project members may only upload message attachments, always starting Internal Only.
-    const body = scope.isAdmin ? rawBody : { ...rawBody, visibility: "internal" };
+    // Project members who do not manage this client may only upload message attachments, always starting Internal Only.
+    const managesFiles = scope.isAdmin || (await isAccountOwnerOf(db, scope, "project", projectId));
+    const body = managesFiles ? rawBody : { ...rawBody, visibility: "internal" };
     ok(
       res,
       await presignPortalFile({
@@ -272,6 +315,8 @@ export default class PortalProjectsController {
         projectId,
         uploader: { side: "team", userId, name: actor.name },
         body,
+        // Staff who only attach a file to a discussion are not limited by client.
+        clientIds: managesFiles && !scope.isAdmin ? await listOwnClientIds(db, scope) : null,
       })
     );
   });
@@ -309,6 +354,7 @@ export default class PortalProjectsController {
         fileId: uuidParam(req, "fileId"),
         actor,
         patch: { category: asString(body.category), visibility: asString(body.visibility) },
+        clientIds: visibleClientIds(req),
       }),
       body.visibility === "internal" ? "Client access was removed immediately." : "Saved"
     );
@@ -336,12 +382,22 @@ export default class PortalProjectsController {
     const { teamId, actor } = staffContext(req);
     const versionId = asString(bodyOf(req).version_id);
     if (!versionId) throw badRequest("version_id is required", "MISSING_FIELDS");
-    ok(res, await confirmFileVersion({ teamId, fileId: uuidParam(req, "fileId"), versionId, actor }));
+    ok(
+      res,
+      await confirmFileVersion({
+        teamId,
+        fileId: uuidParam(req, "fileId"),
+        versionId,
+        actor,
+        clientIds: visibleClientIds(req),
+      })
+    );
   });
 
   /**
-   * GET /portal/v2/files/:fileId/download - any file for an Owner or Admin. Other staff can open only the
-   * files attached to a discussion they can read, and only the current version.
+   * GET /portal/v2/files/:fileId/download - any file for an Owner or Admin, and any file of their own
+   * clients for an account owner. Other staff can open only the files attached to a discussion they can
+   * read, and only the current version.
    */
   static download = portalHandler("Failed to create the download link", async (req, res) => {
     const { teamId, userId } = staffContext(req);
@@ -352,7 +408,12 @@ export default class PortalProjectsController {
     }
     const scope = await resolveDiscussionScope(db, teamId, userId);
     assertDiscussionMember(scope);
-    if (!scope.isAdmin && !(await canOpenDiscussionFile(db, scope, fileId))) throw notFound("File");
-    ok(res, await getFileDownloadUrl({ teamId, fileId, version: scope.isAdmin ? version : undefined }));
+    const ownsFile = !scope.isAdmin && (await isAccountOwnerOf(db, scope, "file", fileId));
+    const opensAnyVersion = scope.isAdmin || ownsFile;
+    if (!opensAnyVersion && !(await canOpenDiscussionFile(db, scope, fileId))) throw notFound("File");
+    const link = await getFileDownloadUrl({ teamId, fileId, version: opensAnyVersion ? version : undefined });
+    // The project may have moved to another client since the check above, and the link may open that client's version.
+    if (ownsFile && !(await isAccountOwnerOf(db, scope, "file", fileId))) throw notFound("File");
+    ok(res, link);
   });
 }

@@ -36,6 +36,14 @@ export interface ThreadReaction {
   users: ThreadReactionUser[];
 }
 
+export interface ThreadMessageReplyTo {
+  id: string;
+  author: string;
+  /** Plain-text excerpt; empty once the parent was deleted. */
+  snippet: string;
+  deleted: boolean;
+}
+
 export interface ThreadMessage {
   id: string;
   author: string;
@@ -46,7 +54,10 @@ export interface ThreadMessage {
   /** Names mentioned: client users on a client-visible message, project members on an internal comment. */
   mentions: string[];
   attachments: ThreadAttachment[];
+  mine?: boolean;
+  edited?: boolean;
   deleted?: boolean;
+  reply_to?: ThreadMessageReplyTo | null;
   reactions?: ThreadReaction[];
 }
 

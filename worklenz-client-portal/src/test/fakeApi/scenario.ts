@@ -21,6 +21,8 @@ export interface MockScenario {
   adminsCanInvite: boolean;
   adminsCanRemove: boolean;
   emailedEventTypes: string[];
+  /** Approvals staff asked an email code for. */
+  emailCodeApprovalIds: string[];
   /** Tasks/files/milestones staff turned Internal Only. */
   hiddenIds: string[];
   /** Per user: project ids staff removed. */
@@ -44,6 +46,7 @@ export const DEFAULT_SCENARIO: MockScenario = {
   adminsCanInvite: false,
   adminsCanRemove: false,
   emailedEventTypes: ['Approval', 'Comment', 'Change Request', 'Access'],
+  emailCodeApprovalIds: [],
   hiddenIds: [],
   removedProjects: {},
   revokedUserIds: [],

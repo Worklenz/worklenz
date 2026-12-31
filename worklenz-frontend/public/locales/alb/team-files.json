@@ -10,6 +10,7 @@
   "editLink": "Redakto Lidhjen",
   "deleteLink": "Fshij Lidhjen",
   "openTask": "Hap detyrën",
+  "noTaskForUpdateLink": "Nuk ka detyrë të lidhur me këtë lidhje përditësimi",
   "filterProject": "Të gjitha projektet",
   "filterFileType": "Lloji i Skedarit",
   "filterUploadedBy": "Ngarkuar nga",

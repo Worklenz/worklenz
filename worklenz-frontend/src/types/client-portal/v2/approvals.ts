@@ -62,6 +62,8 @@ export interface Approval {
   approvers: Array<{ id: string; name: string }>;
   instructions: string;
   due_date: string | null;
+  /** Only someone signed in with an email code can decide, not a session from a shared link. */
+  requires_email_code: boolean;
   /** When the approval was created. */
   requested_at: string;
   status: ApprovalStatus;
@@ -120,6 +122,8 @@ export interface UpdateApprovalRequest {
   approver_ids?: string[];
   instructions?: string;
   due_date?: string | null;
+  /** Once the request was sent it can be turned on, but not off. */
+  requires_email_code?: boolean;
   /** Free-form items only. */
   freeform?: { name?: string; description?: string };
 }
@@ -133,6 +137,7 @@ export interface CreateApprovalRequest {
   approver_ids: string[];
   instructions?: string;
   due_date?: string | null;
+  requires_email_code?: boolean;
   /** Draft is invisible to the client; Awaiting notifies the approver. */
   send: boolean;
 }

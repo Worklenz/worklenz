@@ -1,6 +1,6 @@
 import db from "../../config/db";
 import { withTransaction } from "../client-contacts-service";
-import { getProjectRef, holdProjectClient } from "./project-core";
+import { assertOwnProject, getProjectRef, holdProjectClient } from "./project-core";
 import { AuditActor, recordAuditEvent } from "./audit.service";
 import { mirrorChangeRequestMessage } from "./discussions.service";
 import { badRequest, conflict, notFound } from "./errors";
@@ -99,13 +99,17 @@ export interface ChangeRequestView {
 }
 
 // $1 = team id.
-const CR_SELECT = `
+//
+// `ownClientsOnly`: the caller sees only their own clients. The project can since have moved to another
+// client, so its current name is left out for them.
+const changeRequestSelect = (ownClientsOnly: boolean): string => `
   SELECT r.id, r.cr_no, r.client_id, r.project_id, r.title, r.description, r.notes, r.priority,
          r.requester_contact_id, r.requester_name, r.submitted_at, r.updated_at, r.status,
          r.assignee_team_member_id, au.name AS assignee_name,
          r.estimate_hours::float AS estimate_hours, r.estimate_cost::float AS estimate_cost,
          r.response, r.internal_assessment, r.linked_task_id, r.linked_task_key, r.linked_task_mode,
-         p.name AS project_name, p.color_code AS project_color,
+         ${ownClientsOnly ? "CASE WHEN p.client_id = r.client_id THEN p.name END" : "p.name"} AS project_name,
+         p.color_code AS project_color,
          COALESCE(NULLIF(TRIM(c.company_name), ''), c.name) AS organization_name,
          COALESCE((SELECT json_agg(json_build_object('id', a.id, 'file_id', a.file_id, 'name', a.file_name, 'size', a.size)
                                    ORDER BY a.created_at)
@@ -127,7 +131,7 @@ function toView(row: any): ChangeRequestView {
     organization_id: row.client_id,
     organization_name: row.organization_name,
     project_id: row.project_id,
-    project_name: row.project_name,
+    project_name: row.project_name ?? "—",
     project_color: row.project_color ?? null,
     title: row.title,
     description: row.description,
@@ -185,14 +189,15 @@ const CHANGE_REQUEST_SORTS: Record<string, string> = {
   attachments: "l.attachment_count",
 };
 
-export async function getChangeRequestStats(q: Queryable, teamId: string) {
+export async function getChangeRequestStats(q: Queryable, teamId: string, clientIds: string[] | null = null) {
   const result = await q.query(
     `SELECT COUNT(*) FILTER (WHERE status IN ('submitted', 'under_review'))::int AS needs_review,
             COUNT(*) FILTER (WHERE status = 'more_info')::int AS waiting_on_client,
             COUNT(*) FILTER (WHERE status IN ('approved', 'in_progress'))::int AS approved_or_in_progress,
             COUNT(*) FILTER (WHERE status = 'completed')::int AS completed
-       FROM client_portal_change_requests WHERE organization_team_id = $1`,
-    [teamId]
+       FROM client_portal_change_requests
+      WHERE organization_team_id = $1 AND ($2::uuid[] IS NULL OR client_id = ANY($2::uuid[]))`,
+    [teamId, clientIds]
   );
   const row = result.rows[0] ?? {};
   return {
@@ -209,11 +214,17 @@ const splitList = (value?: string): string[] =>
     .map(item => item.trim())
     .filter(Boolean);
 
-export async function listChangeRequests(teamId: string, params: ChangeRequestsParams) {
+/** `clientIds` limits the list and its figures to those clients; null for all of them. */
+export async function listChangeRequests(
+  teamId: string,
+  params: ChangeRequestsParams,
+  clientIds: string[] | null = null
+) {
   const page = Math.max(Number(params.page) || 1, 1);
   const limit = Math.min(Math.max(Number(params.limit) || 10, 1), 100);
   const filters: string[] = [];
   const values: unknown[] = [teamId];
+  if (clientIds) filters.push(`r.client_id = ANY($${values.push(clientIds)}::uuid[])`);
 
   // Every filter accepts a comma-separated list, so the admin UI can select several at once.
   const statuses = splitList(params.status);
@@ -226,14 +237,14 @@ export async function listChangeRequests(teamId: string, params: ChangeRequestsP
     if (priorities.some(p => !(CHANGE_REQUEST_PRIORITIES as readonly string[]).includes(p))) throw badRequest("Invalid priority filter");
     filters.push(`r.priority = ANY($${values.push(priorities)}::text[])`);
   }
-  const clientIds = splitList(params.organization_id);
-  if (clientIds.length) filters.push(`r.client_id = ANY($${values.push(clientIds)}::uuid[])`);
+  const chosenIds = splitList(params.organization_id);
+  if (chosenIds.length) filters.push(`r.client_id = ANY($${values.push(chosenIds)}::uuid[])`);
   const search = (params.search ?? "").trim();
   if (search) {
     const n = values.push(containsPattern(search));
     filters.push(
       `(r.cr_no ILIKE $${n} OR r.title ILIKE $${n} OR r.requester_name ILIKE $${n} OR r.description ILIKE $${n} OR r.notes ILIKE $${n}
-        OR r.linked_task_key ILIKE $${n} OR p.name ILIKE $${n} OR c.name ILIKE $${n} OR c.company_name ILIKE $${n}
+        OR r.linked_task_key ILIKE $${n} OR (p.name ILIKE $${n}${clientIds ? " AND p.client_id = r.client_id" : ""}) OR c.name ILIKE $${n} OR c.company_name ILIKE $${n}
         OR au.name ILIKE $${n})`
     );
   }
@@ -249,7 +260,7 @@ export async function listChangeRequests(teamId: string, params: ChangeRequestsP
 
   const rows = await db.query(
     `SELECT l.*, COUNT(*) OVER()::int AS total_count
-       FROM (${CR_SELECT} ${where}) l
+       FROM (${changeRequestSelect(clientIds !== null)} ${where}) l
       ORDER BY ${orderBy}
       LIMIT $${limitParam} OFFSET $${offsetParam}`,
     values
@@ -260,13 +271,18 @@ export async function listChangeRequests(teamId: string, params: ChangeRequestsP
     total: rows.rows[0]?.total_count ?? 0,
     page,
     limit,
-    stats: await getChangeRequestStats(db, teamId),
+    stats: await getChangeRequestStats(db, teamId, clientIds),
   };
 }
 
 /** One change request with its conversation, history timeline and linked quotes / invoices. */
-export async function getChangeRequest(q: Queryable, teamId: string, id: string): Promise<ChangeRequestView> {
-  const result = await q.query(`${CR_SELECT} AND r.id = $2`, [teamId, id]);
+export async function getChangeRequest(
+  q: Queryable,
+  teamId: string,
+  id: string,
+  ownClientsOnly = false
+): Promise<ChangeRequestView> {
+  const result = await q.query(`${changeRequestSelect(ownClientsOnly)} AND r.id = $2`, [teamId, id]);
   if (result.rows.length === 0) throw notFound("Change request");
   const view = toView(result.rows[0]);
 
@@ -648,6 +664,8 @@ export async function convertChangeRequestToWork(input: {
   userId: string;
   actor: AuditActor;
   body: ConvertToWorkInput;
+  /** An account owner's own clients; null for Owners and Admins. */
+  clientIds?: string[] | null;
 }): Promise<ChangeRequestView> {
   const { teamId, id, actor, body } = input;
 
@@ -659,6 +677,7 @@ export async function convertChangeRequestToWork(input: {
     );
     if (target.rows[0]) await holdProjectClient(tx, target.rows[0].project_id);
     const request = await lockRequest(tx, teamId, id);
+    if (input.clientIds) assertOwnProject(await getProjectRef(tx, teamId, request.project_id), [request.client_id]);
     if (request.status !== "approved") {
       throw conflict("Only an approved request can be converted to work", "NOT_APPROVED");
     }

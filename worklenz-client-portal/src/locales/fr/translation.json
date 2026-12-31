@@ -243,7 +243,11 @@
     "errorLoadingDetails": "Impossible de charger les détails de la facture",
     "errorLoadingDetailsDescription": "Impossible de charger les détails de la facture. Veuillez réessayer plus tard.",
     "reattachPaymentProof": "Veuillez joindre à nouveau votre justificatif de paiement avant d’envoyer.",
-    "continueWithoutFile": "Continuer sans fichier"
+    "continueWithoutFile": "Continuer sans fichier",
+    "partiallyPaid": "Partiellement payé",
+    "paidAmount": "{{amount}} payé",
+    "remainingAmount": "{{amount}} restant",
+    "paidAndRemaining": "{{paid}} payé · {{remaining}} restant"
   },
   "chats": {
     "title": "Discussions",
@@ -471,6 +475,8 @@
   },
   "approvals": {
     "cannotRole": "En tant que {{role}}, vous pouvez consulter cette approbation, mais vous n'avez pas l'autorisation de la décider.",
+    "continueWithCode": "Continuer avec un code par e-mail",
+    "emailCodeRequired": "Votre équipe demande un code par e-mail avant toute décision, car vous êtes connecté via un lien partagé.",
     "roleBanner": "En tant que {{role}}, vous pouvez voir les approbations, mais vous n'avez pas l'autorisation de les décider."
   },
   "signIn": {
@@ -568,5 +574,8 @@
       "otherStep2": "Choisissez Installer l'application ou Ajouter à l'écran d'accueil.",
       "otherStep3": "Confirmez pour ajouter le raccourci."
     }
+  },
+  "files": {
+    "popupBlocked": "La fenêtre contextuelle a été bloquée par votre navigateur. Veuillez autoriser les fenêtres contextuelles pour ce site afin de prévisualiser les fichiers."
   }
 }

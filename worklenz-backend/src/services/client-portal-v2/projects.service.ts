@@ -9,10 +9,12 @@ import { projectOpenForPortalSql } from "./scope";
 import { AuditActor } from "./audit.service";
 import { notifyClientUsers, notifyStaff } from "./notify.service";
 import {
+  assertOwnProject,
   disableProjectPortal,
   enableProjectPortal,
   ensureProjectSettings,
   getProjectRef,
+  holdOwnProject,
   holdProjectClient,
   ProjectRef,
 } from "./project-core";
@@ -21,7 +23,6 @@ import { Queryable } from "./types";
 import { USER_VIEW_SQL } from "./users.service";
 
 export const CLIENT_PROJECT_STATUSES = ["on_track", "at_risk", "on_hold", "completed"] as const;
-export const PROJECT_PHASES = ["Discovery", "Design", "Development", "UAT", "Deployment"] as const;
 export type ClientProjectStatus = (typeof CLIENT_PROJECT_STATUSES)[number];
 export type ProjectPhase = string;
 export type ProgressSource = "worklenz" | "manual";
@@ -146,11 +147,17 @@ const PROJECT_SORTS: Record<string, string> = {
 
 const CLIENT_STATUSES = ["on_track", "at_risk", "on_hold", "completed"];
 
-export async function listPortalProjects(teamId: string, params: PortalProjectsParams) {
+/** `clientIds` limits the list, its figures and its phases to the projects of those clients; null for all projects. */
+export async function listPortalProjects(
+  teamId: string,
+  params: PortalProjectsParams,
+  clientIds: string[] | null = null
+) {
   const page = Math.max(Number(params.page) || 1, 1);
   const limit = Math.min(Math.max(Number(params.limit) || 10, 1), 100);
   const filters: string[] = [];
   const values: unknown[] = [teamId];
+  if (clientIds) filters.push(`p.client_id = ANY($${values.push(clientIds)}::uuid[])`);
 
   const search = (params.search ?? "").trim();
   if (search) {
@@ -161,13 +168,13 @@ export async function listPortalProjects(teamId: string, params: PortalProjectsP
     );
   }
   // Every filter accepts a comma-separated list; a project matches when any chosen value matches.
-  const clientIds = splitList(params.organization_id);
-  if (clientIds.length) {
-    const realIds = clientIds.filter(id => id !== NO_CLIENT_FILTER);
+  const chosenIds = splitList(params.organization_id);
+  if (chosenIds.length) {
+    const realIds = chosenIds.filter(id => id !== NO_CLIENT_FILTER);
     // `none` lists workspace projects that are not linked to any client yet (the Add Client wizard offers these).
     const clauses: string[] = [];
     if (realIds.length) clauses.push(`p.client_id = ANY($${values.push(realIds)}::uuid[])`);
-    if (realIds.length !== clientIds.length) clauses.push(`p.client_id IS NULL`);
+    if (realIds.length !== chosenIds.length) clauses.push(`p.client_id IS NULL`);
     filters.push(`(${clauses.join(" OR ")})`);
   }
   if (params.has_client === "true") filters.push(`p.client_id IS NOT NULL`);
@@ -200,23 +207,25 @@ export async function listPortalProjects(teamId: string, params: PortalProjectsP
   );
 
   const [stats, phasesResult] = await Promise.all([
-    getPortalProjectStats(db, teamId),
+    getPortalProjectStats(db, teamId, clientIds),
     db.query(
       `SELECT DISTINCT phase_name FROM (
          SELECT ph.name AS phase_name
            FROM project_phases ph
            JOIN projects p ON p.id = ph.project_id
           WHERE p.team_id = $1 AND ${projectOpenForPortalSql("p")}
+            AND ($2::uuid[] IS NULL OR p.client_id = ANY($2::uuid[]))
          UNION
          SELECT pcs.current_phase AS phase_name
            FROM project_client_settings pcs
            JOIN projects p ON p.id = pcs.project_id
           WHERE p.team_id = $1 AND ${projectOpenForPortalSql("p")}
+            AND ($2::uuid[] IS NULL OR p.client_id = ANY($2::uuid[]))
             AND pcs.current_phase IS NOT NULL
        ) all_phases
        WHERE phase_name IS NOT NULL AND TRIM(phase_name) <> ''
        ORDER BY phase_name ASC`,
-      [teamId]
+      [teamId, clientIds]
     ),
   ]);
 
@@ -238,27 +247,31 @@ export interface PortalProjectStats {
   delayed_milestones: number;
 }
 
-export async function getPortalProjectStats(q: Queryable, teamId: string): Promise<PortalProjectStats> {
+export async function getPortalProjectStats(
+  q: Queryable,
+  teamId: string,
+  clientIds: string[] | null = null
+): Promise<PortalProjectStats> {
   const result = await q.query(
     `SELECT
        (SELECT COUNT(*)::int FROM projects p
-         WHERE p.team_id = $1 AND ${projectOpenForPortalSql("p")}) AS total,
+         WHERE p.team_id = $1 AND ${projectOpenForPortalSql("p")} AND ($2::uuid[] IS NULL OR p.client_id = ANY($2::uuid[]))) AS total,
        (SELECT COUNT(*)::int FROM project_client_settings s
           JOIN projects p ON p.id = s.project_id
-         WHERE s.team_id = $1 AND s.portal_enabled IS TRUE AND ${projectOpenForPortalSql("p")}) AS portal_enabled,
+         WHERE s.team_id = $1 AND s.portal_enabled IS TRUE AND ${projectOpenForPortalSql("p")} AND ($2::uuid[] IS NULL OR p.client_id = ANY($2::uuid[]))) AS portal_enabled,
        (SELECT COUNT(*)::int FROM client_portal_approvals a
           JOIN projects p ON p.id = a.project_id
-         WHERE a.organization_team_id = $1 AND a.status = 'awaiting' AND ${projectOpenForPortalSql("p")}) AS awaiting_client_approval,
+         WHERE a.organization_team_id = $1 AND a.status = 'awaiting' AND ${projectOpenForPortalSql("p")} AND ($2::uuid[] IS NULL OR a.client_id = ANY($2::uuid[]))) AS awaiting_client_approval,
        (SELECT COUNT(*)::int FROM client_portal_change_requests r
           JOIN projects p ON p.id = r.project_id
          WHERE r.organization_team_id = $1 AND r.status NOT IN ('completed', 'rejected', 'cancelled')
-           AND ${projectOpenForPortalSql("p")}) AS open_change_requests,
+           AND ${projectOpenForPortalSql("p")} AND ($2::uuid[] IS NULL OR r.client_id = ANY($2::uuid[]))) AS open_change_requests,
        (SELECT COUNT(*)::int FROM client_portal_milestones m
           JOIN project_client_settings s ON s.project_id = m.project_id AND s.milestone_source = 'manual'
           JOIN projects p ON p.id = m.project_id
          WHERE s.team_id = $1 AND s.portal_enabled IS TRUE AND m.status = 'delayed'
-           AND ${projectOpenForPortalSql("p")}) AS delayed_milestones`,
-    [teamId]
+           AND ${projectOpenForPortalSql("p")} AND ($2::uuid[] IS NULL OR p.client_id = ANY($2::uuid[]))) AS delayed_milestones`,
+    [teamId, clientIds]
   );
   const row = result.rows[0] ?? {};
   return {
@@ -308,17 +321,24 @@ export interface ProjectOverviewView {
 
 const UPDATES_SHOWN = 4;
 
-/** For staff, so it includes what was published to an earlier client. Clients read their own only (client-read). */
-async function loadUpdates(q: Queryable, projectId: string): Promise<ProjectUpdateView[]> {
+/**
+ * For Owners and Admins this includes what was published to an earlier client. `clientIds` keeps an account
+ * owner to their own clients' updates. Clients read their own only (client-read).
+ */
+async function loadUpdates(
+  q: Queryable,
+  projectId: string,
+  clientIds: string[] | null
+): Promise<ProjectUpdateView[]> {
   const result = await q.query(
     `SELECT u.id, u.project_id, u.author_name, u.author_user_id, u.body, u.published_at,
             (SELECT tm.id FROM team_members tm
               WHERE tm.user_id = u.author_user_id AND tm.team_id = u.team_id LIMIT 1) AS author_member_id
        FROM project_client_updates u
-      WHERE u.project_id = $1
+      WHERE u.project_id = $1 AND ($2::uuid[] IS NULL OR u.client_id = ANY($2::uuid[]))
       ORDER BY u.published_at DESC
       LIMIT ${UPDATES_SHOWN}`,
-    [projectId]
+    [projectId, clientIds]
   );
   return result.rows.map(row => ({
     id: row.id,
@@ -332,7 +352,8 @@ async function loadUpdates(q: Queryable, projectId: string): Promise<ProjectUpda
 export async function getProjectOverview(
   q: Queryable,
   teamId: string,
-  projectId: string
+  projectId: string,
+  clientIds: string[] | null = null
 ): Promise<ProjectOverviewView> {
   await getProjectRef(q, teamId, projectId);
   await ensureProjectSettings(q, teamId, projectId);
@@ -351,8 +372,8 @@ export async function getProjectOverview(
             ${WORKLENZ_PROGRESS_SQL} AS worklenz_progress
        FROM project_client_settings s
        JOIN projects p ON p.id = s.project_id
-      WHERE s.project_id = $1`,
-    [projectId]
+      WHERE s.project_id = $1 AND ($2::uuid[] IS NULL OR p.client_id = ANY($2::uuid[]))`,
+    [projectId, clientIds]
   );
   const row = result.rows[0];
   if (!row) throw notFound("Project");
@@ -375,7 +396,7 @@ export async function getProjectOverview(
     client_summary: row.client_summary ?? "",
     allow_client_uploads: row.allow_client_uploads === true,
     internal_notes: row.internal_notes ?? "",
-    updates: await loadUpdates(q, projectId),
+    updates: await loadUpdates(q, projectId, clientIds),
   };
 }
 
@@ -418,17 +439,20 @@ export async function updateProjectOverview(input: {
   teamId: string;
   projectId: string;
   patch: UpdateOverviewInput;
+  clientIds?: string[] | null;
 }): Promise<ProjectOverviewView> {
   await withTransaction(tx => saveProjectOverview(tx, input));
-  return getProjectOverview(db, input.teamId, input.projectId);
+  return getProjectOverview(db, input.teamId, input.projectId, input.clientIds);
 }
 
 async function saveProjectOverview(
   tx: Queryable,
-  { teamId, projectId, patch }: { teamId: string; projectId: string; patch: UpdateOverviewInput }
+  { teamId, projectId, patch, clientIds }: Parameters<typeof updateProjectOverview>[0]
 ): Promise<void> {
   await holdProjectClient(tx, projectId);
-  assertExpectedClient(await getProjectRef(tx, teamId, projectId), patch.expected_client_id);
+  const project = await getProjectRef(tx, teamId, projectId);
+  assertOwnProject(project, clientIds);
+  assertExpectedClient(project, patch.expected_client_id);
   await ensureProjectSettings(tx, teamId, projectId);
 
   const current = await tx.query(
@@ -538,11 +562,13 @@ export async function publishProjectUpdate(input: {
   authorName: string;
   body: string;
   expectedClientId?: string | null;
+  clientIds?: string[] | null;
 }): Promise<ProjectUpdateView> {
   const body = cleanPortalRichText(input.body, 2000, "An update");
   if (!body) throw badRequest("Write an update to publish");
 
   const project = await getProjectRef(db, input.teamId, input.projectId);
+  assertOwnProject(project, input.clientIds);
   assertExpectedClient(project, input.expectedClientId);
   const portal = await db.query(`SELECT portal_enabled FROM project_client_settings WHERE project_id = $1`, [
     input.projectId,
@@ -584,6 +610,7 @@ export async function publishProjectUpdate(input: {
     body: preview,
     url: `/worklenz/client-portal/projects/${project.id}`,
     projectId: project.id,
+    clientId: project.clientId,
     alreadyRead: true,
   });
 
@@ -663,9 +690,12 @@ export async function setProjectPortal(input: {
   projectId: string;
   enabled: boolean;
   actor: AuditActor;
+  /** An account owner's own clients; null for Owners and Admins. */
+  clientIds?: string[] | null;
 }) {
   const { teamId, projectId, actor } = input;
   return withTransaction(async tx => {
+    await holdOwnProject(tx, teamId, projectId, input.clientIds);
     if (input.enabled) {
       const result = await enableProjectPortal(tx, { teamId, projectId, actor });
       return { portal_enabled: true, affected_users: 0, changed: result.changed };

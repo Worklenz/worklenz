@@ -279,6 +279,16 @@ const projectSlice = createSlice({
         state.project.phase_label = action.payload;
       }
     },
+    /** Project settings warn before a client change that would withdraw something. Hiding keeps what was shared. */
+    clientSharingChanged: (
+      state,
+      action: PayloadAction<{ projectId: string; portalEnabled?: boolean }>
+    ) => {
+      const { projectId, portalEnabled } = action.payload;
+      if (state.project?.id !== projectId) return;
+      state.project.client_portal_has_sharing = true;
+      if (portalEnabled !== undefined) state.project.client_portal_enabled = portalEnabled;
+    },
     updateProjectCurrency: (state, action: PayloadAction<string>) => {
       if (state.project) {
         state.project.currency = action.payload;
@@ -406,6 +416,7 @@ export const {
   setProjectView,
   updatePhaseLabel,
   setRefreshTimestamp,
+  clientSharingChanged,
   updateProjectCurrency,
 } = projectSlice.actions;
 

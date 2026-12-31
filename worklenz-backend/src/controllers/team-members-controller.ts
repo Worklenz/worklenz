@@ -1,3 +1,4 @@
+import { deletePersonalRoadmapViewsInTeam } from "../shared/roadmap-layouts";
 import { planLiftsLtdMemberLimit } from "../shared/entitlements/gates";
 import { revokeConnectionsForTeamMember, revokeConnectionsForUserInTeam } from "../mcp/connections";
 import moment from "moment";
@@ -1430,6 +1431,9 @@ export default class TeamMembersController extends WorklenzControllerBase {
             new ServerResponse(false, null, "Failed to remove the team member. Please try again."),
           );
       }
+
+      // After the removal, so a tab being created right now is either refused or caught here.
+      await deletePersonalRoadmapViewsInTeam(removedMemberInfo?.user_id, req.user.team_id, client);
 
       if (removedMemberInfo?.user_id && req.user?.team_id) {
         await revokeConnectionsForUserInTeam(removedMemberInfo.user_id, req.user.team_id, req.user.id, client);

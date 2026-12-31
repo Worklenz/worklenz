@@ -29,6 +29,8 @@ export interface ClientProjectDto {
   name: string;
   status: "on_track" | "at_risk" | "on_hold" | "completed";
   phase: string | null;
+  /** The project's phases in order, when they are its milestones. Otherwise empty: staff never shared their names. */
+  phases: string[];
   progress: number;
   start_date: string | null;
   /** Null renders as "Not set": the portal never invents a date. */
@@ -55,6 +57,11 @@ export async function listClientProjects(q: Queryable, subject: ClientSubject): 
 
   const result = await q.query(
     `SELECT p.id, p.name, pcs.client_status, pcs.current_phase,
+            CASE WHEN pcs.milestone_source = 'worklenz' THEN ARRAY(
+              SELECT ph.name FROM project_phases ph
+               WHERE ph.project_id = p.id
+               ORDER BY ph.sort_index DESC, ph.created_at, ph.name
+            ) END AS phases,
             CASE WHEN pcs.progress_source = 'manual' THEN pcs.manual_progress ELSE ${WORKLENZ_PROGRESS_SQL} END AS progress,
             -- Dates follow the progress source: the WorkLenz project's own, or the ones set by hand.
             CASE WHEN pcs.progress_source = 'manual' THEN pcs.start_date::text ELSE p.start_date::date::text END AS start_date,
@@ -91,6 +98,7 @@ export async function listClientProjects(q: Queryable, subject: ClientSubject): 
     name: row.name,
     status: row.client_status,
     phase: row.current_phase ?? null,
+    phases: row.phases ?? [],
     progress: row.progress ?? 0,
     start_date: row.start_date ?? null,
     expected_completion: row.expected_completion ?? null,
@@ -367,6 +375,8 @@ export interface ClientApprovalDto {
    * sees it read-only. Enforced again by recordApprovalDecision: this flag only chooses what to render.
    */
   can_decide: boolean;
+  /** Deciding needs a session signed in with an email code, not one from a shared link. */
+  requires_email_code: boolean;
   approver_name: string;
   requested_by: string;
   /** When the team requested the approval, and when it last changed. */
@@ -385,6 +395,7 @@ export async function listClientApprovals(q: Queryable, subject: ClientSubject):
             a.linked_type, a.item_name, a.item_task_key, a.linked_file_version, a.freeform_description,
             a.instructions, a.due_date::text AS due_date, a.created_by_name, a.created_at AS requested_at, a.updated_at,
             a.linked_file_id, a.linked_milestone_id, a.linked_task_id, pf.current_version AS current_file_version,
+            a.requires_email_code,
             COALESCE((SELECT string_agg(ap.contact_name, ', ' ORDER BY ap.position)
                         FROM client_portal_approval_approvers ap WHERE ap.approval_id = a.id), a.approver_name) AS approver_names,
             EXISTS (SELECT 1 FROM client_portal_approval_approvers ap
@@ -433,6 +444,7 @@ export async function listClientApprovals(q: Queryable, subject: ClientSubject):
     is_overdue: row.is_overdue === true,
     // Being named is not enough: the person must also be allowed to approve.
     can_decide: row.status === "awaiting" && row.is_approver === true && clientCan(subject, "approve"),
+    requires_email_code: row.requires_email_code === true,
     approver_name: row.approver_names ?? "",
     requested_by: row.created_by_name ?? "",
     requested_at: row.requested_at,

@@ -6,11 +6,11 @@ import { htmlToPlainText } from "../../shared/utils";
 import { badRequest, conflict, forbidden, notFound } from "./errors";
 import { cleanPortalRichText } from "./rich-text";
 import { notifyClientUsers, notifyStaff } from "./notify.service";
-import { getProjectRef } from "./project-core";
+import { assertOwnProject, getProjectRef, holdProjectClient } from "./project-core";
 import { CONTACT_CAN_OPEN_PROJECT_SQL, assertSubjectProject, projectOpenForPortalSql } from "./scope";
 import { holdOrganizationAccess } from "./organization-lock";
 import { nextApprovalRef } from "./sequences";
-import { ClientAuthMethod } from "./sessions.service";
+import { ClientAuthMethod, assertEmailCodeSession } from "./sessions.service";
 import { ClientSubject } from "./subject";
 import { PortalSide, Queryable } from "./types";
 import { USER_VIEW_SQL } from "./users.service";
@@ -57,6 +57,8 @@ export interface ApprovalView {
   approvers: Array<{ id: string; name: string }>;
   instructions: string;
   due_date: string | null;
+  /** Only a session signed in with an email code can decide, not one from a shared link. */
+  requires_email_code: boolean;
   /** When the approval was created. */
   requested_at: string;
   status: ApprovalStatus;
@@ -89,12 +91,17 @@ export const decisionReference = (input: {
     : `${input.name}, revision ${input.revision}`;
 
 // $1 = team id.
-const APPROVAL_SELECT = `
+//
+// `ownClientsOnly`: the caller sees only their own clients. The project can since have moved to another
+// client, so its current name and file version are left out for them.
+const approvalSelect = (ownClientsOnly: boolean): string => `
   SELECT a.id, a.ref_no, a.client_id, a.project_id, a.title, a.linked_type, a.item_name, a.item_task_key,
          a.linked_file_id, a.linked_file_version, a.linked_milestone_id, a.linked_task_id,
          a.freeform_description, a.approver_contact_id, a.approver_name, a.instructions,
          a.due_date::text AS due_date, a.created_at AS requested_at, a.status, a.revision, a.created_by_name,
-         p.name AS project_name, p.color_code AS project_color,
+         a.requires_email_code,
+         ${ownClientsOnly ? "CASE WHEN p.client_id = a.client_id THEN p.name END" : "p.name"} AS project_name,
+         p.color_code AS project_color,
          COALESCE(NULLIF(TRIM(c.company_name), ''), c.name) AS organization_name,
          (a.status = 'awaiting' AND a.due_date IS NOT NULL AND a.due_date < CURRENT_DATE) AS is_overdue,
          CASE WHEN a.linked_type = 'file' AND pf.current_version > a.linked_file_version
@@ -108,7 +115,7 @@ const APPROVAL_SELECT = `
     FROM client_portal_approvals a
     JOIN projects p ON p.id = a.project_id
     JOIN clients c ON c.id = a.client_id
-    LEFT JOIN project_files pf ON pf.id = a.linked_file_id
+    LEFT JOIN project_files pf ON pf.id = a.linked_file_id${ownClientsOnly ? " AND p.client_id = a.client_id" : ""}
     LEFT JOIN client_portal_approval_revisions rev ON rev.approval_id = a.id AND rev.revision = a.revision
     LEFT JOIN client_portal_threads th ON th.context_approval_id = a.id AND th.client_id = a.client_id
    WHERE a.organization_team_id = $1
@@ -123,7 +130,7 @@ function toView(row: any): ApprovalView {
     organization_id: row.client_id,
     organization_name: row.organization_name,
     project_id: row.project_id,
-    project_name: row.project_name,
+    project_name: row.project_name ?? "—",
     project_color: row.project_color ?? null,
     title: row.title,
     linked_item: {
@@ -139,6 +146,7 @@ function toView(row: any): ApprovalView {
     approvers: Array.isArray(row.approvers) ? row.approvers : [],
     instructions: row.instructions,
     due_date: row.due_date ?? null,
+    requires_email_code: row.requires_email_code === true,
     requested_at: row.requested_at,
     status: row.status,
     revision: row.revision,
@@ -199,15 +207,20 @@ export interface ApprovalStats {
   drafts: number;
 }
 
-export async function getApprovalStats(q: Queryable, teamId: string): Promise<ApprovalStats> {
+export async function getApprovalStats(
+  q: Queryable,
+  teamId: string,
+  clientIds: string[] | null = null
+): Promise<ApprovalStats> {
   const result = await q.query(
     `SELECT COUNT(*) FILTER (WHERE status = 'awaiting')::int AS awaiting,
             COUNT(*) FILTER (WHERE status = 'awaiting' AND due_date IS NOT NULL AND due_date < CURRENT_DATE)::int AS overdue,
             COUNT(*) FILTER (WHERE status = 'approved')::int AS approved,
             COUNT(*) FILTER (WHERE status = 'changes_requested')::int AS changes_requested,
             COUNT(*) FILTER (WHERE status = 'draft')::int AS drafts
-       FROM client_portal_approvals WHERE organization_team_id = $1`,
-    [teamId]
+       FROM client_portal_approvals
+      WHERE organization_team_id = $1 AND ($2::uuid[] IS NULL OR client_id = ANY($2::uuid[]))`,
+    [teamId, clientIds]
   );
   const row = result.rows[0] ?? {};
   return {
@@ -225,11 +238,13 @@ const splitList = (value?: string): string[] =>
     .map(item => item.trim())
     .filter(Boolean);
 
-export async function listApprovals(teamId: string, params: ApprovalsParams) {
+/** `clientIds` limits the list and its figures to those clients; null for all of them. */
+export async function listApprovals(teamId: string, params: ApprovalsParams, clientIds: string[] | null = null) {
   const page = Math.max(Number(params.page) || 1, 1);
   const limit = Math.min(Math.max(Number(params.limit) || 10, 1), 100);
   const filters: string[] = [];
   const values: unknown[] = [teamId];
+  if (clientIds) filters.push(`a.client_id = ANY($${values.push(clientIds)}::uuid[])`);
 
   // Both filters accept a comma-separated list, so the admin UI can select several at once.
   const statuses = splitList(params.status);
@@ -237,14 +252,15 @@ export async function listApprovals(teamId: string, params: ApprovalsParams) {
     if (statuses.some(s => !(APPROVAL_STATUSES as readonly string[]).includes(s))) throw badRequest("Invalid status filter");
     filters.push(`a.status = ANY($${values.push(statuses)}::text[])`);
   }
-  const clientIds = splitList(params.organization_id);
-  if (clientIds.length) filters.push(`a.client_id = ANY($${values.push(clientIds)}::uuid[])`);
+  const chosenIds = splitList(params.organization_id);
+  if (chosenIds.length) filters.push(`a.client_id = ANY($${values.push(chosenIds)}::uuid[])`);
   const search = (params.search ?? "").trim();
   if (search) {
     const n = values.push(containsPattern(search));
     filters.push(
       `(a.ref_no ILIKE $${n} OR a.title ILIKE $${n} OR a.item_name ILIKE $${n} OR a.item_task_key ILIKE $${n}
-        OR a.approver_name ILIKE $${n} OR a.created_by_name ILIKE $${n} OR p.name ILIKE $${n}
+        OR a.approver_name ILIKE $${n} OR a.created_by_name ILIKE $${n}
+        OR (p.name ILIKE $${n}${clientIds ? " AND p.client_id = a.client_id" : ""})
         OR c.name ILIKE $${n} OR c.company_name ILIKE $${n}
         OR EXISTS (SELECT 1 FROM client_portal_approval_approvers sap WHERE sap.approval_id = a.id AND sap.contact_name ILIKE $${n}))`
     );
@@ -261,7 +277,7 @@ export async function listApprovals(teamId: string, params: ApprovalsParams) {
 
   const rows = await db.query(
     `SELECT l.*, COUNT(*) OVER()::int AS total_count
-       FROM (${APPROVAL_SELECT} ${where}) l
+       FROM (${approvalSelect(clientIds !== null)} ${where}) l
       ORDER BY ${orderBy}
       LIMIT $${limitParam} OFFSET $${offsetParam}`,
     values
@@ -272,13 +288,18 @@ export async function listApprovals(teamId: string, params: ApprovalsParams) {
     total: rows.rows[0]?.total_count ?? 0,
     page,
     limit,
-    stats: await getApprovalStats(db, teamId),
+    stats: await getApprovalStats(db, teamId, clientIds),
   };
 }
 
 /** One approval with its full history timeline and any earlier free-form descriptions. */
-export async function getApproval(q: Queryable, teamId: string, approvalId: string): Promise<ApprovalView> {
-  const result = await q.query(`${APPROVAL_SELECT} AND a.id = $2`, [teamId, approvalId]);
+export async function getApproval(
+  q: Queryable,
+  teamId: string,
+  approvalId: string,
+  ownClientsOnly = false
+): Promise<ApprovalView> {
+  const result = await q.query(`${approvalSelect(ownClientsOnly)} AND a.id = $2`, [teamId, approvalId]);
   if (result.rows.length === 0) throw notFound("Approval");
   const view = toView(result.rows[0]);
 
@@ -483,8 +504,16 @@ export interface CreateApprovalInput {
   approver_ids: string[];
   instructions?: string;
   due_date?: string | null;
+  /** Off when left out. */
+  requires_email_code?: boolean;
   send?: boolean;
 }
+
+const EMAIL_CODE_REQUIRED_EVENT = "An email code is now required to decide";
+
+const assertBooleanSetting = (value: unknown): void => {
+  if (value !== undefined && typeof value !== "boolean") throw badRequest("requires_email_code must be true or false");
+};
 
 const isIsoDate = (value: unknown): value is string =>
   typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
@@ -623,6 +652,8 @@ export async function createApproval(input: {
   userId: string;
   actor: AuditActor;
   body: CreateApprovalInput;
+  /** An account owner's own clients; null for Owners and Admins. */
+  clientIds?: string[] | null;
 }): Promise<ApprovalView> {
   const { teamId, actor, body } = input;
 
@@ -634,13 +665,19 @@ export async function createApproval(input: {
     throw badRequest("Project, linked item and at least one approver are required", "MISSING_FIELDS");
   }
   if (body.due_date != null && !isIsoDate(body.due_date)) throw badRequest("The due date must be a YYYY-MM-DD date");
+  assertBooleanSetting(body.requires_email_code);
   const send = body.send === true;
 
   const afterCommit: Array<() => Promise<void>> = [];
   const approvalId = await withTransaction(async tx => {
     const project = await getProjectRef(tx, teamId, body.project_id);
     if (!project.clientId) throw badRequest("This project is not linked to a client", "PROJECT_HAS_NO_CLIENT");
+    assertOwnProject(project, input.clientIds);
     await holdOrganizationAccess(tx, teamId, project.clientId);
+    await holdProjectClient(tx, project.id);
+    if ((await getProjectRef(tx, teamId, project.id)).clientId !== project.clientId) {
+      throw conflict("The project's client changed. Reload and try again.", "PROJECT_CLIENT_CHANGED");
+    }
 
     const portal = await tx.query(`SELECT portal_enabled FROM project_client_settings WHERE project_id = $1`, [
       body.project_id,
@@ -676,8 +713,8 @@ export async function createApproval(input: {
          ref_no, organization_team_id, client_id, project_id, title, linked_type,
          linked_file_id, linked_file_version, linked_milestone_id, linked_task_id,
          item_name, item_task_key, freeform_description, approver_contact_id, approver_name,
-         instructions, due_date, status, revision, created_by, created_by_name
-       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, 1, $19, $20)
+         instructions, due_date, status, revision, created_by, created_by_name, requires_email_code
+       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, 1, $19, $20, $21)
        RETURNING id`,
       [
         refNo,
@@ -700,6 +737,7 @@ export async function createApproval(input: {
         send ? "awaiting" : "draft",
         input.userId,
         actor.name,
+        body.requires_email_code === true,
       ]
     );
     const id = inserted.rows[0].id as string;
@@ -717,6 +755,7 @@ export async function createApproval(input: {
     } else {
       await addEvent(tx, id, 1, "internal", actor.name, "Draft created. Not visible to the client until sent.");
     }
+    if (body.requires_email_code) await addEvent(tx, id, 1, "internal", actor.name, EMAIL_CODE_REQUIRED_EVENT);
 
     await recordAuditEvent(tx, {
       teamId,
@@ -728,6 +767,7 @@ export async function createApproval(input: {
       targetType: "approval",
       targetId: id,
       targetLabel: `${refNo} · ${title}`,
+      metadata: { requires_email_code: body.requires_email_code === true },
     });
 
     if (send) {
@@ -772,17 +812,31 @@ async function lockApproval(tx: Queryable, teamId: string, approvalId: string): 
   return result.rows[0];
 }
 
+/**
+ * An account owner cannot send an approval to their client once its project moved to another one: what it
+ * links to is the other client's now, and even the refusal would name it. `lockApproval` comes first, as it
+ * locks the client.
+ */
+async function holdOwnApprovalProject(tx: Queryable, approval: { project_id: string; client_id: string }): Promise<void> {
+  await holdProjectClient(tx, approval.project_id);
+  const same = await tx.query(`SELECT 1 FROM projects WHERE id = $1 AND client_id = $2`, [approval.project_id, approval.client_id]);
+  if (same.rows.length === 0) throw conflict("This project no longer belongs to this client", "PROJECT_CLIENT_CHANGED");
+}
+
 /** Sends a Draft to the client. The linked item must still be Client Visible. */
 export async function sendApproval(input: {
   teamId: string;
   approvalId: string;
   actor: AuditActor;
+  /** An account owner's own clients; null for Owners and Admins. */
+  clientIds?: string[] | null;
 }): Promise<ApprovalView> {
   const { teamId, approvalId, actor } = input;
 
   const afterCommit: Array<() => Promise<void>> = [];
   await withTransaction(async tx => {
     const approval = await lockApproval(tx, teamId, approvalId);
+    if (input.clientIds) await holdOwnApprovalProject(tx, approval);
     if (approval.status !== "draft") throw conflict("Only a draft can be sent", "NOT_A_DRAFT");
 
     // A linked item may have been withdrawn since the draft was saved.
@@ -815,6 +869,7 @@ export async function sendApproval(input: {
       targetType: "approval",
       targetId: approvalId,
       targetLabel: `${approval.ref_no} · ${approval.title}`,
+      metadata: { requires_email_code: approval.requires_email_code === true },
     });
 
     afterCommit.push(() => notifyApprover({
@@ -839,6 +894,8 @@ export interface UpdateApprovalInput {
   instructions?: string;
   due_date?: string | null;
   approver_ids?: string[];
+  /** Once the request was sent it can be turned on, but not off. */
+  requires_email_code?: boolean;
   /** Free-form items only: the name and description the client sees. */
   freeform?: { name?: string; description?: string };
 }
@@ -861,6 +918,17 @@ export async function updateApproval(input: {
     const approval = await lockApproval(tx, teamId, approvalId);
     if (approval.status !== "draft" && approval.status !== "awaiting") {
       throw conflict("A request can only be edited until the client reacts to it", "NOT_EDITABLE");
+    }
+
+    assertBooleanSetting(body.requires_email_code);
+    const hadEmailCode = approval.requires_email_code === true;
+    const requiresEmailCode = body.requires_email_code ?? hadEmailCode;
+    // Otherwise someone could turn it off, decide through a shared link and leave the client unaware.
+    if (hadEmailCode && !requiresEmailCode && approval.status !== "draft") {
+      throw conflict(
+        "The email code can't be turned off after the request was sent. Cancel it and create a new one instead.",
+        "EMAIL_CODE_LOCKED"
+      );
     }
 
     const title = body.title === undefined ? approval.title : body.title.trim();
@@ -899,9 +967,9 @@ export async function updateApproval(input: {
           SET title = $2, instructions = $3,
               due_date = CASE WHEN $9::boolean THEN $4::date ELSE due_date END,
               approver_contact_id = $5, approver_name = $6,
-              item_name = $7, freeform_description = $8, updated_at = CURRENT_TIMESTAMP
+              item_name = $7, freeform_description = $8, requires_email_code = $10, updated_at = CURRENT_TIMESTAMP
         WHERE id = $1`,
-      [approvalId, title, instructions, dueDate, approverId, approverName, itemName, description, dueProvided]
+      [approvalId, title, instructions, dueDate, approverId, approverName, itemName, description, dueProvided, requiresEmailCode]
     );
     if (approvers) await saveApprovers(tx, approvalId, approvers);
     if (approval.linked_type === "freeform") {
@@ -913,6 +981,16 @@ export async function updateApproval(input: {
     }
 
     await addEvent(tx, approvalId, approval.revision, "internal", actor.name, "Request edited");
+    if (requiresEmailCode !== hadEmailCode) {
+      await addEvent(
+        tx,
+        approvalId,
+        approval.revision,
+        "internal",
+        actor.name,
+        requiresEmailCode ? EMAIL_CODE_REQUIRED_EVENT : "An email code is no longer required to decide"
+      );
+    }
     await recordAuditEvent(tx, {
       teamId,
       event: "Approval edited",
@@ -923,6 +1001,9 @@ export async function updateApproval(input: {
       targetType: "approval",
       targetId: approvalId,
       targetLabel: `${approval.ref_no} · ${title}`,
+      ...(requiresEmailCode !== hadEmailCode
+        ? { metadata: { requires_email_code: { from: hadEmailCode, to: requiresEmailCode } } }
+        : {}),
     });
 
     if (approval.status === "awaiting" && addedApproverIds.length > 0) {
@@ -1055,6 +1136,8 @@ export async function resubmitApproval(input: {
   teamId: string;
   approvalId: string;
   actor: AuditActor;
+  /** An account owner's own clients; null for Owners and Admins. */
+  clientIds?: string[] | null;
   description?: string;
 }): Promise<ApprovalView> {
   const { teamId, approvalId, actor } = input;
@@ -1062,6 +1145,7 @@ export async function resubmitApproval(input: {
   const afterCommit: Array<() => Promise<void>> = [];
   await withTransaction(async tx => {
     const approval = await lockApproval(tx, teamId, approvalId);
+    if (input.clientIds) await holdOwnApprovalProject(tx, approval);
     if (approval.status !== "changes_requested" && approval.status !== "approved") {
       throw conflict("Only an approval with changes requested, or an approved one, can be resubmitted", "NOT_RESUBMITTABLE");
     }
@@ -1208,6 +1292,8 @@ export async function recordApprovalDecision(input: {
     }
     // Idempotent: anything but Awaiting means a decision was already recorded (or it was cancelled).
     if (approval.status !== "awaiting") return false;
+    // Read from the locked row, so turning the setting on while a decision waits still applies to it.
+    if (approval.requires_email_code) assertEmailCodeSession(input.authMethod);
 
     const decided = await tx.query(
       `UPDATE client_portal_approval_revisions
@@ -1249,7 +1335,12 @@ export async function recordApprovalDecision(input: {
       targetType: "approval",
       targetId: approvalId,
       targetLabel: `${approval.ref_no} · ${approval.title}`,
-      metadata: { revision: approval.revision, reference, auth_method: input.authMethod ?? "otp" },
+      metadata: {
+        revision: approval.revision,
+        reference,
+        auth_method: input.authMethod ?? "otp",
+        requires_email_code: approval.requires_email_code === true,
+      },
     });
 
     notification = {

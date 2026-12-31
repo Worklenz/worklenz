@@ -1,5 +1,6 @@
 import { IWorkLenzRequest } from "../../../interfaces/worklenz-request";
 import { IWorkLenzResponse } from "../../../interfaces/worklenz-response";
+import { isSessionOwnerOrAdmin } from "../../../middlewares/client-portal-staff-access";
 import { ServerResponse } from "../../../models/server-response";
 import { CONTACT_ERROR_HTTP_STATUS, ContactServiceError } from "../../../services/client-contacts-service";
 import { AuditActor } from "../../../services/client-portal-v2/audit.service";
@@ -74,6 +75,16 @@ export function staffContext(req: IWorkLenzRequest): StaffContext {
     memberId: req.user?.team_member_id ?? null,
     actor: { side: "internal", name: req.user?.name || "Team member", userId },
   };
+}
+
+/**
+ * The clients a list may show: null for an Owner or Admin (every client), otherwise the account owner's
+ * own clients. Refuses anybody the /portal gate did not let in, so a list can never be unfiltered by mistake.
+ */
+export function visibleClientIds(req: IWorkLenzRequest): string[] | null {
+  if (req.portalClientIds) return req.portalClientIds;
+  if (isSessionOwnerOrAdmin(req)) return null;
+  throw new PortalError(403, "Only a workspace owner or admin can do this", "ADMIN_ONLY");
 }
 
 // Any 8-4-4-4-12 hex id, not only v4: Postgres accepts them all, and seeded or imported rows can carry other versions.

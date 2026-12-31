@@ -215,6 +215,15 @@
   "timeLogged": "Tiempo Registrado",
   "timeOff": "Ausencia",
   "timeOffCreated": "Permiso creado correctamente",
+  "timeOffRequested": "Solicitud enviada. Un propietario o administrador lo revisará.",
+  "timeOffWithdrawn": "Solicitud cancelada",
+  "statusPending": "Pendiente",
+  "statusApproved": "Aprobado",
+  "cancelRequestConfirm": "¿Cancelar esta solicitud?",
+  "cancelRequest": "Cancelar solicitud",
+  "timeOffRequests": "Solicitudes de tiempo libre",
+  "requestTimeOff": "Solicitar tiempo libre",
+  "submitRequest": "Enviar solicitud",
   "timeOffDeleteError": "Error al eliminar el permiso",
   "timeOffDeleted": "Permiso eliminado correctamente",
   "timeOffError": "Error al guardar el permiso",
@@ -308,5 +317,9 @@
   "selectMemberToViewTasks": "Seleccione un miembro para ver las tareas",
   "noTasksInGroup": "No hay tareas en este grupo",
   "noTasksInDateRange": "No se encontraron tareas en este rango de fechas",
-  "selectProjectToViewTasks": "Seleccione un proyecto para ver las tareas"
+  "selectProjectToViewTasks": "Seleccione un proyecto para ver las tareas",
+  "pendingTimeOff": "{{count}} pendiente",
+  "pendingLeave": "Pendiente",
+  "leaveConflict": "Conflicto",
+  "timeOffConflicts": "{{count}} tareas se superponen en este tiempo libre."
 }

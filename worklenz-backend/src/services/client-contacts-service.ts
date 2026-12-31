@@ -490,6 +490,7 @@ async function markContactActivated(q: Queryable, contactId: string, fallbackNam
     title: `${name} verified their email and activated their account`,
     body: `${organizationName} · ${roleLabel}`,
     url: `/worklenz/client-portal/clients/${row.client_id}?tab=users`,
+    clientId: row.client_id,
   });
 }
 

@@ -10,6 +10,7 @@
   "editLink": "编辑链接",
   "deleteLink": "删除链接",
   "openTask": "打开任务",
+  "noTaskForUpdateLink": "此更新链接未关联任何任务",
   "filterProject": "所有项目",
   "filterFileType": "文件类型",
   "filterUploadedBy": "上传者",

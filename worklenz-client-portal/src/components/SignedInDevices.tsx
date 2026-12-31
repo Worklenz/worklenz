@@ -19,7 +19,7 @@ import { useFormatters } from '@/hooks/useFormatters';
 import { clientPortalApi } from '@/store/api';
 import { useDeleteAllSessionsMutation, useDeleteSessionMutation, useGetSessionsQuery } from '@/store/api-v2';
 import { clearAuth } from '@/store/slices/authSlice';
-import { clearPaymentDraft } from '@/utils/paymentDraft';
+import { clearStepUpDrafts } from '@/utils/approvalDraft';
 import { clientPortalAPI } from '@/services/api';
 import { errorCode, errorMessage } from '@/components/v2';
 import type { ClientSession } from '@/types/v2';
@@ -39,7 +39,7 @@ export const SignedInDevices: React.FC = () => {
   const [signingOutId, setSigningOutId] = useState<string | null>(null);
 
   const finishLocalSignOut = () => {
-    clearPaymentDraft();
+    clearStepUpDrafts();
     clientPortalAPI.clearToken();
     dispatch(clearAuth());
     dispatch(clientPortalApi.util.resetApiState());

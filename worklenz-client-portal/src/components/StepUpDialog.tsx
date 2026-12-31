@@ -8,7 +8,7 @@ import { logoutUser } from '@/store/slices/authSlice';
 import { clientPortalApi } from '@/store/api';
 import { STEP_UP_REQUIRED_EVENT } from '@/utils/stepUp';
 import { savePrefillEmail, saveReturnOrganization, saveReturnTo } from '@/utils/returnTo';
-import { clearPaymentDraft } from '@/utils/paymentDraft';
+import { clearStepUpDrafts } from '@/utils/approvalDraft';
 
 /**
  * Single global dialog raised when a shared-link session gets `403 { body: { code: 'STEP_UP_REQUIRED' } }`
@@ -38,7 +38,7 @@ export const StepUpDialog: React.FC = () => {
 
   const handleCancel = useCallback(() => {
     if (continuingRef.current) return;
-    clearPaymentDraft();
+    clearStepUpDrafts();
     setOpen(false);
   }, []);
 

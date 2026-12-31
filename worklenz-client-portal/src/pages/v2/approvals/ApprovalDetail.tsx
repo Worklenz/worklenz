@@ -25,6 +25,7 @@ import {
   useGetThreadsQuery,
   usePostCommentMutation,
 } from '@/store/api-v2';
+import { useAppSelector } from '@/hooks/useAppSelector';
 import { useClientAccess } from '@/hooks/useClientAccess';
 import { useFormatters } from '@/hooks/useFormatters';
 import { useResponsive } from '@/hooks/useResponsive';
@@ -44,6 +45,22 @@ import {
 } from '@/components/v2';
 import type { ClientApprovalDetailV2 } from '@/types/v2';
 import { decodeHtmlEntities } from '@/utils/html-entities';
+import { clearApprovalDraft, readApprovalDraft, saveApprovalDraft } from '@/utils/approvalDraft';
+import { signalStepUpRequired } from '@/utils/stepUp';
+
+const NUDGE_CONFIRM_DELAY_MS = 600;
+
+const findScrollParent = (element: HTMLElement): HTMLElement | null => {
+  let parent = element.parentElement;
+  while (parent) {
+    const { overflowY } = window.getComputedStyle(parent);
+    if ((overflowY === 'auto' || overflowY === 'scroll') && parent.scrollHeight > parent.clientHeight) {
+      return parent;
+    }
+    parent = parent.parentElement;
+  }
+  return null;
+};
 
 const LINK_ICONS = {
   file: <FileTextOutlined />,
@@ -56,6 +73,15 @@ const LINK_ICONS = {
 export const ApprovalDetail: React.FC<{ id: string | undefined; onClose: () => void }> = ({ id, onClose }) => {
   const { t } = useTranslation();
   const query = useGetApprovalQuery(id ?? '', { skip: !id });
+  // Which approval a late answer may still keep or clear a comment for. The dialog keeps its content while it
+  // fades out, so the content itself cannot tell that it was closed.
+  const openId = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    openId.current = id;
+    return () => {
+      openId.current = undefined;
+    };
+  }, [id]);
 
   return (
     <DetailModal open={Boolean(id)} onClose={onClose} title={t('approvals.title', { defaultValue: 'Approvals' })}>
@@ -65,18 +91,21 @@ export const ApprovalDetail: React.FC<{ id: string | undefined; onClose: () => v
         onBack={onClose}
         backLabel={t('approvals.backToApprovals', { defaultValue: 'Back to approvals' })}
       >
-        {query.data && <ApprovalBody approval={query.data} />}
+        {query.data && <ApprovalBody approval={query.data} openId={openId} />}
       </QueryState>
     </DetailModal>
   );
 };
 
-const ApprovalBody: React.FC<{ approval: ClientApprovalDetailV2 }> = ({ approval }) => {
+const ApprovalBody: React.FC<{
+  approval: ClientApprovalDetailV2;
+  openId: React.RefObject<string | undefined>;
+}> = ({ approval, openId }) => {
   const { t } = useTranslation();
   const message = useMessage();
   const { token } = theme.useToken();
   const navigate = useNavigate();
-  const { can, me } = useClientAccess();
+  const { can, me, authMethod } = useClientAccess();
   const { isMobile } = useResponsive();
   const roleLabelOf = useRoleLabel();
   const { date, dateTime } = useFormatters();
@@ -84,32 +113,104 @@ const ApprovalBody: React.FC<{ approval: ClientApprovalDetailV2 }> = ({ approval
   const [postComment] = usePostCommentMutation();
   const { data: threads } = useGetThreadsQuery({ projectId: approval.project_id });
 
+  const userId = useAppSelector(state => state.auth.user?.id) ?? '';
   const [comment, setComment] = useState('');
   // "Request changes" without a comment asks once before it records an empty one.
   const [nudge, setNudge] = useState(false);
+  const [nudgeLocked, setNudgeLocked] = useState(false);
   const [pending, setPending] = useState(false);
   const inFlight = useRef(false);
+  const nudgeOpenedAtRef = useRef(0);
+  const decisionFieldRef = useRef<HTMLDivElement>(null);
+  const stickyFooterRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     inFlight.current = false;
-    setComment('');
+    nudgeOpenedAtRef.current = 0;
+    setComment(readApprovalDraft({ userId, approvalId: approval.id, revision: approval.revision }));
     setNudge(false);
+    setNudgeLocked(false);
     setPending(false);
-  }, [approval.id]);
+  }, [approval.id, approval.revision, userId]);
+
+  useEffect(() => {
+    if (!nudgeLocked) return undefined;
+    const timer = window.setTimeout(() => setNudgeLocked(false), NUDGE_CONFIRM_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [nudgeLocked]);
+
+  const focusCommentEditor = () => {
+    const textbox = decisionFieldRef.current?.querySelector<HTMLElement>('[role="textbox"], textarea');
+    textbox?.focus({ preventScroll: true });
+  };
+
+  useEffect(() => {
+    if (!nudge || !isMobile) return undefined;
+    const container = decisionFieldRef.current;
+    if (!container) return undefined;
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const behavior: ScrollBehavior = prefersReducedMotion ? 'auto' : 'smooth';
+
+    const frameId = window.requestAnimationFrame(() => {
+      const footerHeight = stickyFooterRef.current?.getBoundingClientRect().height ?? 0;
+      const scrollParent = findScrollParent(container);
+      if (scrollParent) {
+        const parentRect = scrollParent.getBoundingClientRect();
+        const containerRect = container.getBoundingClientRect();
+        const footerTop = stickyFooterRef.current?.getBoundingClientRect().top ?? parentRect.bottom;
+        const visibleTop = parentRect.top + 12;
+        const visibleBottom = Math.min(parentRect.bottom, footerTop) - 12;
+
+        if (containerRect.top < visibleTop) {
+          scrollParent.scrollBy?.({ top: containerRect.top - visibleTop, behavior });
+        } else if (containerRect.bottom > visibleBottom) {
+          const delta = Math.min(containerRect.bottom - visibleBottom, Math.max(0, containerRect.top - visibleTop));
+          if (delta > 0) scrollParent.scrollBy?.({ top: delta, behavior });
+        }
+      } else {
+        container.style.scrollMarginBottom = `${footerHeight + 16}px`;
+        container.scrollIntoView?.({ behavior, block: 'nearest' });
+      }
+
+      focusCommentEditor();
+    });
+
+    return () => window.cancelAnimationFrame(frameId);
+  }, [nudge, isMobile]);
 
   const link = approval.linked_item;
   const awaiting = approval.status === 'awaiting';
+  // Asked before the comment is written: signing in again would lose it.
+  const needsEmailCode = approval.can_decide && approval.requires_email_code && authMethod === 'link';
   const fileMoved =
     link.type === 'file' && link.available && link.file_version !== null && link.current_file_version != null && link.current_file_version > link.file_version;
   const thread = threads?.find(x => x.context.type === 'approval' && x.context.ref_id === approval.id);
   const history = [...approval.history].sort((a, b) => b.at.localeCompare(a.at));
 
+  const activateNudge = () => {
+    if (isMobile) {
+      nudgeOpenedAtRef.current = Date.now();
+      setNudgeLocked(true);
+      focusCommentEditor();
+    }
+    setNudge(true);
+  };
+
   const submit = async (outcome: 'approved' | 'changes_requested') => {
     // One decision per request: guard against a double click before the server answers.
     if (inFlight.current || !awaiting || !approval.can_decide) return;
-    if (outcome === 'changes_requested' && isRichTextEmpty(comment) && !nudge) {
-      setNudge(true);
-      return;
+    if (outcome === 'changes_requested' && isRichTextEmpty(comment)) {
+      if (!nudge) {
+        activateNudge();
+        return;
+      }
+      if (isMobile && Date.now() - nudgeOpenedAtRef.current < NUDGE_CONFIRM_DELAY_MS) {
+        return;
+      }
     }
     inFlight.current = true;
     setPending(true);
@@ -120,6 +221,7 @@ const ApprovalBody: React.FC<{ approval: ClientApprovalDetailV2 }> = ({ approval
         comment: isRichTextEmpty(comment) ? '' : comment,
         confirmEmpty: outcome === 'changes_requested' && isRichTextEmpty(comment),
       }).unwrap();
+      if (openId.current === approval.id) clearApprovalDraft();
       if (!result.recorded) {
         void message.info(t('approvals.alreadyRecorded', { defaultValue: 'A decision was already recorded for this approval.' }));
       } else if (outcome === 'approved') {
@@ -134,8 +236,13 @@ const ApprovalBody: React.FC<{ approval: ClientApprovalDetailV2 }> = ({ approval
       }
     } catch (error) {
       inFlight.current = false;
-      if (errorCode(error) === 'COMMENT_REQUIRED') setNudge(true);
-      else void message.error(errorMessage(error) ?? t('approvals.decideFailed', { defaultValue: 'We could not record your decision. Please try again.' }));
+      if (errorCode(error) === 'COMMENT_REQUIRED') activateNudge();
+      else if (errorCode(error) === 'STEP_UP_REQUIRED') {
+        // Staff turned the code on after this page loaded. The dialog is already open: keep what was written.
+        if (userId && openId.current === approval.id && !isRichTextEmpty(comment)) {
+          saveApprovalDraft({ userId, approvalId: approval.id, revision: approval.revision, comment });
+        }
+      } else void message.error(errorMessage(error) ?? t('approvals.decideFailed', { defaultValue: 'We could not record your decision. Please try again.' }));
     } finally {
       setPending(false);
     }
@@ -160,19 +267,37 @@ const ApprovalBody: React.FC<{ approval: ClientApprovalDetailV2 }> = ({ approval
 
   const roleLabel = roleLabelOf(me?.role);
 
-  const decisionButtonStyle = isMobile ? { flex: 1, minHeight: 44 } : undefined;
+  const approveButtonStyle: React.CSSProperties | undefined = isMobile
+    ? { flex: '1 1 130px', minHeight: 44, height: 'auto', whiteSpace: 'normal', maxWidth: '100%', paddingBlock: 8 }
+    : undefined;
+  const changesButtonStyle: React.CSSProperties | undefined = isMobile
+    ? {
+        flex: nudge ? '1 1 100%' : '1 1 160px',
+        // antd animates every property. The bar must reach its new height at once: the hint is scrolled above it.
+        transitionProperty: 'color, background-color, border-color',
+        minHeight: 44,
+        height: 'auto',
+        whiteSpace: 'normal',
+        maxWidth: '100%',
+        paddingBlock: 8,
+      }
+    : undefined;
   const decisionButtons = (
-    <Flex gap={10}>
+    <Flex gap={10} wrap={isMobile ? 'wrap' : undefined}>
       <Button
         type="primary"
         icon={<CheckOutlined />}
         disabled={pending}
         onClick={() => void submit('approved')}
-        style={decisionButtonStyle}
+        style={approveButtonStyle}
       >
         {t('approvals.approve', { defaultValue: 'Approve' })}
       </Button>
-      <Button disabled={pending} onClick={() => void submit('changes_requested')} style={decisionButtonStyle}>
+      <Button
+        disabled={pending || (isMobile && nudge && nudgeLocked)}
+        onClick={() => void submit('changes_requested')}
+        style={changesButtonStyle}
+      >
         {nudge
           ? t('approvals.changesNoComment', { defaultValue: 'Request changes without a comment' })
           : t('approvals.requestChanges', { defaultValue: 'Request changes' })}
@@ -319,30 +444,50 @@ const ApprovalBody: React.FC<{ approval: ClientApprovalDetailV2 }> = ({ approval
 
           {awaiting && (
             <Card title={t('approvals.yourDecision', { defaultValue: 'Your decision' })} style={{ marginBottom: 16 }}>
-              {approval.can_decide ? (
+              {needsEmailCode ? (
                 <>
-                  <RichTextField
-                    value={comment}
-                    maxLength={2000}
-                    minHeight={72}
-                    ariaLabel={t('approvals.commentLabel', { defaultValue: 'Decision comment' })}
-                    placeholder={t('approvals.commentPlaceholder', { defaultValue: 'Add a comment (optional, but helpful if you request changes)' })}
-                    onChange={value => {
-                      setComment(value);
-                      setNudge(false);
-                    }}
+                  <Alert
+                    type="info"
+                    showIcon
+                    icon={<LockOutlined />}
+                    style={{ marginBottom: 12 }}
+                    message={t('approvals.emailCodeRequired', {
+                      defaultValue: 'Your team asks for an email code before this can be decided, because you signed in from a shared link.',
+                    })}
                   />
-                  {nudge && (
-                    <Alert
-                      type="warning"
-                      showIcon
-                      style={{ marginTop: 10 }}
-                      message={t('approvals.nudge', {
-                        defaultValue:
-                          'Tell your team what to change. A comment is optional, but it saves a round of questions. Add one, or choose “Request changes without a comment”.',
-                      })}
+                  <Button type="primary" onClick={signalStepUpRequired} style={isMobile ? { minHeight: 44 } : undefined}>
+                    {t('approvals.continueWithCode', { defaultValue: 'Continue with an email code' })}
+                  </Button>
+                </>
+              ) : approval.can_decide ? (
+                <>
+                  <div ref={decisionFieldRef}>
+                    <RichTextField
+                      value={comment}
+                      maxLength={2000}
+                      minHeight={72}
+                      ariaLabel={t('approvals.commentLabel', { defaultValue: 'Decision comment' })}
+                      placeholder={t('approvals.commentPlaceholder', { defaultValue: 'Add a comment (optional, but helpful if you request changes)' })}
+                      onChange={value => {
+                        setComment(value);
+                        clearApprovalDraft();
+                        nudgeOpenedAtRef.current = 0;
+                        setNudge(false);
+                        setNudgeLocked(false);
+                      }}
                     />
-                  )}
+                    {nudge && (
+                      <Alert
+                        type="warning"
+                        showIcon
+                        style={{ marginTop: 10 }}
+                        message={t('approvals.nudge', {
+                          defaultValue:
+                            'Tell your team what to change. A comment is optional, but it saves a round of questions. Add one, or choose “Request changes without a comment”.',
+                        })}
+                      />
+                    )}
+                  </div>
                   {!isMobile && <div style={{ marginTop: 12 }}>{decisionButtons}</div>}
                 </>
               ) : (
@@ -409,8 +554,9 @@ const ApprovalBody: React.FC<{ approval: ClientApprovalDetailV2 }> = ({ approval
       </Row>
 
       {/* Last in the scrolling dialog, so on a phone it stays in reach from the first line to the last. */}
-      {isMobile && awaiting && approval.can_decide && (
+      {isMobile && awaiting && approval.can_decide && !needsEmailCode && (
         <div
+          ref={stickyFooterRef}
           style={{
             position: 'sticky',
             bottom: 0,

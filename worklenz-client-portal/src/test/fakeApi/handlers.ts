@@ -217,6 +217,7 @@ const approvalDto = (s: Subject, a: MockApproval): ClientApprovalV2 => {
     instructions: a.instructions, due_date: a.due,
     is_overdue: a.status === 'awaiting' && !!a.due && a.due < TODAY_ISO(),
     can_decide: a.status === 'awaiting' && a.approverId === s.user.id && can(s.user.role, s.user).approve,
+    requires_email_code: getScenario().emailCodeApprovalIds.includes(a.id),
     decision: a.decision ? { outcome: a.decision.outcome, decided_by: a.decision.by, decided_at: a.decision.at, comment: a.decision.comment } : null,
     approver_name: approver?.name ?? '', requested_by: a.requestedBy,
     requested_at: a.history[0]?.at, updated_at: a.history[a.history.length - 1]?.at,
@@ -624,6 +625,7 @@ route('POST', `/v2/approvals/${ID}/decision`, ({ s, params, body }) => {
   if (outcome !== 'approved' && outcome !== 'changes_requested') return fail(400, 'MISSING_FIELDS', 'outcome is required');
   const comment = String(body.comment ?? '').trim();
   if (outcome === 'changes_requested' && !comment && body.confirm_empty !== true) return fail(400, 'COMMENT_REQUIRED', 'Add a comment or confirm without one');
+  if (getScenario().emailCodeApprovalIds.includes(a.id) && isLinkSession()) return fail(403, 'STEP_UP_REQUIRED', "Confirm it's you with an email code to do this.");
   const ref = a.linked.version ? `${a.linked.name} v${a.linked.version}` : `${a.linked.name}, revision ${a.revision}`;
   const at = nowIso();
   a.status = outcome;

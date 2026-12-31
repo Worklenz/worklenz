@@ -2,6 +2,8 @@
   "backlogGroupName": "Rückstand",
   "task": {
     "open": "Öffnen",
+    "dependencyHiddenTask": "Mit einer nicht angezeigten Aufgabe verknüpft: {{name}}",
+    "unknownTask": "unbekannte Aufgabe",
     "clickViewPhaseDetails": "Klicken Sie, um Phasendetails anzuzeigen",
     "clickNavigateTimeline": "Klicken Sie, um zur Aufgabe in der Zeitleiste zu navigieren",
     "clickTimelineSetDates": "Klicken Sie auf die Zeitleiste, um Daten für diese Aufgabe festzulegen",
@@ -38,7 +40,9 @@
     "taskAddedToRoadmap": "Aufgabe wurde für die nächsten 5 Tage zur Roadmap hinzugefügt.",
     "failedToAddTaskToRoadmap": "Fehler beim Hinzufügen der Aufgabe zur Roadmap.",
     "unscheduledTaskNotFound": "Ausgewählte Aufgabe konnte nicht gefunden werden.",
-    "undatedTaskReadOnly": "Aufgabe ohne Datum (nur für Gäste lesbar)"
+    "undatedTaskReadOnly": "Aufgabe ohne Datum (nur für Gäste lesbar)",
+    "tooltipStatus": "Status: {{status}}",
+    "tooltipPriority": "Priorität: {{priority}}"
   },
   "common": {
     "noStart": "Kein Start",
@@ -92,7 +96,11 @@
     "addNewStatus": "Neuen Status hinzufügen",
     "noTasksAvailable": "Keine Aufgaben verfügbar",
     "setDates": "Termine festlegen",
-    "clickToEditDates": "Klicken Sie hier, um Daten zu bearbeiten"
+    "clickToEditDates": "Klicken Sie hier, um Daten zu bearbeiten",
+    "assigneeColumn": "Zugewiesen an",
+    "startDateColumn": "Startdatum",
+    "durationColumn": "Dauer",
+    "columns": "Spalten"
   },
   "roadmap": {
     "phasesAndTasks": "Phasen & Aufgaben",
@@ -102,5 +110,50 @@
   },
   "unscheduledTasksTitle": "Ungeplante Aufgaben",
   "noUnscheduledTasks": "Keine ungeplanten Aufgaben verfügbar.",
-  "statusReorderSameCategory": "Status können nur innerhalb derselben Kategorie neu angeordnet werden."
+  "statusReorderSameCategory": "Status können nur innerhalb derselben Kategorie neu angeordnet werden.",
+  "projectDateMarkers": {
+    "start": "Projektstart – {{date}}",
+    "end": "Projektende – {{date}}"
+  },
+  "layout": {
+    "button": "Layout",
+    "buttonHint": "Darstellung dieser Roadmap ändern",
+    "title": "Layout-Optionen",
+    "taskColor": {
+      "label": "Aufgabenfarbe",
+      "default": "Worklenz-Standard",
+      "phase": "Phase",
+      "status": "Status",
+      "priority": "Priorität",
+      "none": "Keine Farbe"
+    },
+    "previewNote": "Änderungen sind eine Vorschau, bis Sie sie speichern.",
+    "lockedTitle": "Business-Tarif erforderlich",
+    "lockedDescription": "Roadmap-Layoutoptionen sind im Business-Tarif verfügbar.",
+    "upgradeToBusiness": "Auf Business upgraden",
+    "saved": "Layout gespeichert",
+    "saveFailed": "Layout konnte nicht gespeichert werden",
+    "undone": "Letztes Speichern rückgängig gemacht",
+    "undoFailed": "Letztes Speichern konnte nicht rückgängig gemacht werden",
+    "previewOnly": "Sie können Änderungen hier in der Vorschau ansehen, aber nur der Tab-Eigentümer oder ein Projektmanager kann sie speichern. Ihre Vorschau wird verworfen, wenn Sie diesen Tab verlassen.",
+    "save": "Speichern",
+    "undo": "Letztes Speichern rückgängig machen",
+    "undoHint": "Das zuvor gespeicherte Layout für alle wiederherstellen",
+    "builtInTabName": "Roadmap",
+    "saveAsNew": {
+      "button": "Als neuen Tab speichern",
+      "title": "Als neuen Tab speichern",
+      "ok": "Tab erstellen",
+      "cancel": "Cancel",
+      "sharedNote": "Dieser Tab ist für das gesamte Projekt sichtbar.",
+      "personalNote": "Nur Sie sehen diesen Tab.",
+      "nameLabel": "Tab-Name",
+      "namePlaceholder": "z. B. Nach Priorität",
+      "nameRequired": "Geben Sie einen Namen für den Tab ein.",
+      "nameTooLong": "Der Name darf höchstens {{max}} Zeichen lang sein.",
+      "nameTaken": "Sie haben bereits einen Roadmap-Tab mit diesem Namen.",
+      "failed": "Der Tab konnte nicht erstellt werden.",
+      "created": "Tab erstellt"
+    }
+  }
 }

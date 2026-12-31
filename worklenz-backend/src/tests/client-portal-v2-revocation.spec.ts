@@ -8,10 +8,10 @@ jest.mock("../config/db", () => ({
 jest.mock("../shared/email", () => ({ __esModule: true, sendEmail: jest.fn(), sendEmailEnhanced: jest.fn(), EmailRequest: jest.fn() }));
 jest.mock("../cron_jobs/helpers", () => ({ __esModule: true, getClientPortalBaseUrl: () => "https://portal.test" }));
 jest.mock("../shared/storage", () => ({
-  createPresignedUploadUrl: jest.fn(async () => "https://storage.test/put"),
+  createPendingUploadUrl: jest.fn(async () => "https://storage.test/put"),
   createPresignedUrlWithClient: jest.fn(async () => "https://storage.test/get"),
   getProjectFileStorageKey: (t: string, p: string, f: string, e: string) => `${t}/${p}/${f}.${e}`,
-  getObjectSize: jest.fn(),
+  finishDirectUpload: jest.fn(),
   deleteObject: jest.fn(),
   getKey: jest.fn(),
   objectExists: jest.fn(),

@@ -17,9 +17,10 @@ import {
   getChartTheme,
 } from '@/components/projects/reports/report-utils';
 import {
-  chartToPngDataUrl,
-  chartToSvgMarkup,
+  chartsToPngDataUrl,
+  chartsToSvgMarkup,
 } from '@/lib/reporting/chart-export';
+import { groupByCurrency } from '@/lib/reporting/budget-tracking-currency';
 import { shortAnalyticsLabel } from '@/lib/reporting/analytics-display-text';
 import { InChartEmptyState } from '../states/ReportStateViews';
 import type { BudgetTrackingRow } from '@/types/reporting/analytics-budget-tracking.types';
@@ -51,98 +52,100 @@ export const BudgetTrackingChart = forwardRef<
   const { t } = useTranslation('reporting-analytics');
   const { token } = theme.useToken();
   const chartTheme = getChartTheme(token);
-  const chartRef = useRef<ChartJS<'bar'>>(null);
+  const chartRefs = useRef<Array<ChartJS<'bar'> | null>>([]);
 
   // Show every project passed from the page (selected / latest-20 set),
   // including zero-budget rows so the chart matches the Projects filter.
   const chartProjects = projects;
 
-  useImperativeHandle(ref, () => ({
-      toPngDataUrl: () => chartToPngDataUrl(chartRef.current),
+  // One chart per currency: unconverted amounts must not be compared on one axis.
+  const currencyGroups = useMemo(() => groupByCurrency(chartProjects), [chartProjects]);
+
+  useImperativeHandle(ref, () => {
+    const charts = () => currencyGroups.map((_, index) => chartRefs.current[index]);
+    return {
+      toPngDataUrl: () => chartsToPngDataUrl(charts()),
       toSvgMarkup: () =>
-        chartToSvgMarkup(
-          chartRef.current,
-          t('budgetTracking', { defaultValue: 'Budget Tracking' })
-        ),
-    }));
-
-  const chartData = useMemo((): ChartData<'bar'> => {
-    return {
-      labels: chartProjects.map(p => shortAnalyticsLabel(p.project_name, 16)),
-      datasets: [
-        {
-          label: t('btLegendBudget', { defaultValue: 'Budget' }),
-          data: chartProjects.map(p => p.budget),
-          backgroundColor: BUDGET_COLOR,
-          borderRadius: 3,
-          maxBarThickness: 28,
-        },
-        {
-          label: t('btLegendSpent', { defaultValue: 'Spent' }),
-          data: chartProjects.map(p => p.spent),
-          backgroundColor: SPENT_COLOR,
-          borderRadius: 3,
-          maxBarThickness: 28,
-        },
-      ],
+        chartsToSvgMarkup(charts(), t('budgetTracking', { defaultValue: 'Budget Tracking' })),
     };
-  }, [chartProjects, t]);
+  });
 
-  const options = useMemo((): ChartOptions<'bar'> => {
+  const panels = useMemo(() => {
     const base = getBaseChartOptions(chartTheme);
-    return {
-      ...base,
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: {
-        ...base.plugins,
-        legend: {
-          display: true,
-          position: 'bottom',
-          labels: {
-            color: chartTheme.textColor,
-            usePointStyle: true,
-            boxWidth: 8,
+    return currencyGroups.map(({ currency, rows }) => {
+      const data: ChartData<'bar'> = {
+        labels: rows.map(p => shortAnalyticsLabel(p.project_name, 16)),
+        datasets: [
+          {
+            label: t('btLegendBudget', { defaultValue: 'Budget' }),
+            data: rows.map(p => p.budget),
+            backgroundColor: BUDGET_COLOR,
+            borderRadius: 3,
+            maxBarThickness: 28,
           },
-        },
-        tooltip: {
-          callbacks: {
-            title: items => {
-              const index = items[0]?.dataIndex ?? 0;
-              // Series names are already decoded by the analytics API.
-              return chartProjects[index]?.project_name ?? '';
-            },
-            label: item => {
-              const label = item.dataset.label ?? '';
-              const value = Number(item.raw ?? 0);
-              const currency = chartProjects[item.dataIndex]?.currency || 'USD';
-              return `${label}: ${fmtMoney(value, currency)}`;
-            },
+          {
+            label: t('btLegendSpent', { defaultValue: 'Spent' }),
+            data: rows.map(p => p.spent),
+            backgroundColor: SPENT_COLOR,
+            borderRadius: 3,
+            maxBarThickness: 28,
           },
-        },
-      },
-      scales: {
-        x: {
-          ...base.scales?.x,
-          stacked: false,
-          ticks: {
-            ...base.scales?.x?.ticks,
-            maxRotation: 45,
-            minRotation: 0,
-          },
-        },
-        y: {
-          ...base.scales?.y,
-          beginAtZero: true,
-          title: {
+        ],
+      };
+      const options: ChartOptions<'bar'> = {
+        ...base,
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          ...base.plugins,
+          legend: {
             display: true,
-            text: t('btAxisAmount', { defaultValue: 'Amount' }),
-            color: chartTheme.textColor,
+            position: 'bottom',
+            labels: {
+              color: chartTheme.textColor,
+              usePointStyle: true,
+              boxWidth: 8,
+            },
+          },
+          tooltip: {
+            callbacks: {
+              title: items => {
+                const index = items[0]?.dataIndex ?? 0;
+                // Series names are already decoded by the analytics API.
+                return rows[index]?.project_name ?? '';
+              },
+              label: item => {
+                const label = item.dataset.label ?? '';
+                return `${label}: ${fmtMoney(Number(item.raw ?? 0), currency)}`;
+              },
+            },
           },
         },
-      },
-    };
-  }, [chartTheme, chartProjects, t]);
+        scales: {
+          x: {
+            ...base.scales?.x,
+            stacked: false,
+            ticks: {
+              ...base.scales?.x?.ticks,
+              maxRotation: 45,
+              minRotation: 0,
+            },
+          },
+          y: {
+            ...base.scales?.y,
+            beginAtZero: true,
+            title: {
+              display: true,
+              // The currency labels each panel, on screen and in exports.
+              text: `${t('btAxisAmount', { defaultValue: 'Amount' })} (${currency})`,
+              color: chartTheme.textColor,
+            },
+          },
+        },
+      };
+      return { currency, data, options };
+    });
+  }, [currencyGroups, chartTheme, t]);
 
   if (chartProjects.length === 0) {
     return (
@@ -155,9 +158,20 @@ export const BudgetTrackingChart = forwardRef<
   }
 
   return (
-    <div style={{ height: 360, width: '100%' }}>
-      <Chart ref={chartRef} type="bar" data={chartData} options={options} />
-    </div>
+    <>
+      {panels.map((panel, index) => (
+        <div key={panel.currency} style={{ height: 360, width: '100%' }}>
+          <Chart
+            ref={(chart: ChartJS<'bar'> | null | undefined) => {
+              chartRefs.current[index] = chart ?? null;
+            }}
+            type="bar"
+            data={panel.data}
+            options={panel.options}
+          />
+        </div>
+      ))}
+    </>
   );
 });
 

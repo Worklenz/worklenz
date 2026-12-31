@@ -75,7 +75,18 @@
     "searchPlaceholder": "Buscar usuarios del cliente",
     "searchEmpty": "Ningún usuario del cliente coincide con tu búsqueda.",
     "noClientLinked": "Este proyecto aún no está vinculado a un cliente. Asigna un cliente en el Portal del cliente para gestionar el acceso del equipo del cliente aquí.",
-    "goToClientPortal": "Ir al Portal del cliente"
+    "goToClientPortal": "Ir al Portal del cliente",
+    "visibility": {
+      "label": "Acceso del cliente",
+      "viewHint": "El cliente ve este proyecto, solo con los elementos que usted haga visibles.",
+      "hiddenHint": "El cliente no ve este proyecto.",
+      "choose": "Elegir lo que ve el cliente",
+      "title": "Lo que ve el cliente",
+      "hiddenNotice": "Este proyecto está oculto para el cliente. Lo que elija aquí se aplicará cuando lo cambie a «Ver».",
+      "phasesHint": "Estas son las fases del proyecto. El cliente las ve todas mientras el proyecto está visible.",
+      "noMilestones": "Este proyecto aún no tiene hitos para el cliente.",
+      "loadFailed": "No se pudo cargar el acceso del cliente a este proyecto."
+    }
   },
   "assigneeReadOnly": "Los miembros de solo lectura no pueden recibir nuevas asignaciones de tareas."
 }

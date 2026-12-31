@@ -243,7 +243,11 @@
     "errorLoadingDetails": "No se pudieron cargar los detalles de la factura",
     "errorLoadingDetailsDescription": "No se pudieron cargar los detalles de la factura. Inténtalo de nuevo más tarde.",
     "reattachPaymentProof": "Vuelve a adjuntar el comprobante de pago antes de enviarlo.",
-    "continueWithoutFile": "Continuar sin archivo"
+    "continueWithoutFile": "Continuar sin archivo",
+    "partiallyPaid": "Pagado parcialmente",
+    "paidAmount": "{{amount}} pagado",
+    "remainingAmount": "{{amount}} restante",
+    "paidAndRemaining": "{{paid}} pagado · {{remaining}} restante"
   },
   "chats": {
     "title": "Chats",
@@ -444,6 +448,8 @@
   },
   "approvals": {
     "cannotRole": "Como {{role}}, puedes ver esta aprobación, pero no tienes permiso para decidirla.",
+    "continueWithCode": "Continuar con un código por correo",
+    "emailCodeRequired": "Tu equipo pide un código por correo antes de decidir, porque iniciaste sesión desde un enlace compartido.",
     "roleBanner": "Como {{role}}, puedes ver las aprobaciones, pero no tienes permiso para decidirlas."
   },
   "signIn": {
@@ -541,5 +547,8 @@
       "otherStep2": "Elige Instalar aplicación o Añadir a la pantalla de inicio.",
       "otherStep3": "Confirma para añadir el acceso directo."
     }
+  },
+  "files": {
+    "popupBlocked": "El navegador bloqueó la ventana emergente. Permite las ventanas emergentes para este sitio para previsualizar archivos."
   }
 }

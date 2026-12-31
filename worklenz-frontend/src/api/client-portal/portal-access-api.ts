@@ -56,6 +56,14 @@ export const portalAccessApi = clientPortalApi.injectEndpoints({
       invalidatesTags: ['PortalSettingsV2', 'AuditLog'],
     }),
 
+    // The workspace id is only the cache key; the server reads the workspace from the session.
+    getPortalStaffAccess: builder.query<
+      ServerEnvelope<{ access: 'admin' | 'account_owner' | 'none' }>,
+      string
+    >({
+      query: () => `${PORTAL_V2}/me`,
+    }),
+
     getPortalStaff: builder.query<ServerEnvelope<StaffRef[]>, void>({
       query: () => `${PORTAL_V2}/staff`,
       providesTags: ['PortalStaff'],
@@ -214,6 +222,7 @@ export const portalAccessApi = clientPortalApi.injectEndpoints({
 export const {
   useGetPortalSettingsQuery,
   useSavePortalSettingsMutation,
+  useGetPortalStaffAccessQuery,
   useGetPortalStaffQuery,
   useGetPortalOrganizationsQuery,
   useGetOrganizationOverviewQuery,

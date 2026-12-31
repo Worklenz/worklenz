@@ -243,7 +243,11 @@
     "errorLoadingDetails": "Nie udało się załadować szczegółów faktury",
     "errorLoadingDetailsDescription": "Nie udało się załadować szczegółów faktury. Spróbuj ponownie później.",
     "reattachPaymentProof": "Załącz ponownie plik z potwierdzeniem płatności przed wysłaniem.",
-    "continueWithoutFile": "Kontynuuj bez pliku"
+    "continueWithoutFile": "Kontynuuj bez pliku",
+    "partiallyPaid": "Częściowo opłacona",
+    "paidAmount": "Opłacono {{amount}}",
+    "remainingAmount": "Pozostało {{amount}}",
+    "paidAndRemaining": "Opłacono {{paid}} · Pozostało {{remaining}}"
   },
   "chats": {
     "title": "Czaty",
@@ -471,6 +475,8 @@
   },
   "approvals": {
     "cannotRole": "Jako {{role}} możesz przeglądać tę akceptację, ale nie masz uprawnień do jej podjęcia.",
+    "continueWithCode": "Kontynuuj z kodem e-mail",
+    "emailCodeRequired": "Zespół wymaga kodu e-mail przed podjęciem decyzji, ponieważ zalogowano się z udostępnionego linku.",
     "roleBanner": "Jako {{role}} możesz przeglądać akceptacje, ale nie masz uprawnień do ich podejmowania."
   },
   "signIn": {
@@ -568,5 +574,8 @@
       "otherStep2": "Wybierz Zainstaluj aplikację lub Dodaj do ekranu głównego.",
       "otherStep3": "Potwierdź, aby dodać skrót."
     }
+  },
+  "files": {
+    "popupBlocked": "Wyskakujące okno zostało zablokowane przez przeglądarkę. Zezwól na wyskakujące okna dla tej witryny, aby wyświetlić podgląd plików."
   }
 }

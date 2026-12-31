@@ -316,6 +316,8 @@
   },
   "approvals": {
     "cannotRole": "Si {{role}} mund ta shikoni këtë miratim, por nuk keni leje ta vendosni.",
+    "continueWithCode": "Vazhdo me një kod me email",
+    "emailCodeRequired": "Ekipi juaj kërkon një kod me email para vendimit, sepse jeni futur nga një lidhje e ndarë.",
     "roleBanner": "Si {{role}} mund t'i shikoni miratimet, por nuk keni leje t'i vendosni."
   },
   "signIn": {
@@ -335,7 +337,15 @@
     "errorLoadingDetails": "Ngarkimi i detajeve të faturës dështoi",
     "errorLoadingDetailsDescription": "Ngarkimi i detajeve të faturës dështoi. Ju lutemi provoni përsëri më vonë.",
     "reattachPaymentProof": "Ju lutemi bashkëngjisni përsëri skedarin e provës së pagesës përpara se ta dërgoni.",
-    "continueWithoutFile": "Vazhdo pa skedar"
+    "continueWithoutFile": "Vazhdo pa skedar",
+    "paid": "Paguar",
+    "partiallyPaid": "Paguar pjesërisht",
+    "pending": "Në pritje",
+    "overdue": "Me vonesë",
+    "cancelled": "Anuluar",
+    "paidAmount": "{{amount}} paguar",
+    "remainingAmount": "{{amount}} mbetur",
+    "paidAndRemaining": "{{paid}} paguar · {{remaining}} mbetur"
   },
   "goLink": {
     "loading": "Duke kontrolluar lidhjen tuaj...",
@@ -431,5 +441,8 @@
       "statusAsc": "Statusi (A–Z)",
       "statusDesc": "Statusi (Z–A)"
     }
+  },
+  "files": {
+    "popupBlocked": "Dritarja kërcyese u bllokua nga shfletuesi juaj. Ju lutemi lejoni dritaret kërcyese për këtë faqe për të parashikuar skedarët."
   }
 }

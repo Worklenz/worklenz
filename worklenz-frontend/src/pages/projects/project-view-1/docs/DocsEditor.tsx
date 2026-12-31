@@ -315,7 +315,6 @@ const DocsEditor = ({
               />
             </Tooltip>
           ) : null}
-          {headerActions}
           <Dropdown
             trigger={['click']}
             placement="bottomRight"
@@ -359,6 +358,7 @@ const DocsEditor = ({
               </Tooltip>
             </Popover>
           </Dropdown>
+          {headerActions}
         </Flex>
       </Flex>
 

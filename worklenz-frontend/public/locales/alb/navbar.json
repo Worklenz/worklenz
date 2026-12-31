@@ -1,4 +1,6 @@
 {
+  "appSumoUpgrade": "Shiko ofertën Business për Life Time Deal",
+  "appSumoMember": "Anëtar Life Time Deal",
   "logoAlt": "Logoja e Worklenz",
   "home": "Kryefaqja",
   "projects": "Projektet",
@@ -54,6 +56,7 @@
     "task": "Detyra",
     "logTime": "Regjistro Kohë",
     "markTimeOff": "Shëno pushim / leje",
+    "requestTimeOff": "Kërkoni kohë të lirë",
     "project": "Projekti",
     "client": "Klienti",
     "addExpense": "Shto Shpenzim",
@@ -107,7 +110,5 @@
   "askAdminToUpgradeSuccess": "Kërkesa për përmirësim iu dërgua administratorit të hapësirës së punës",
   "askAdminToUpgradeError": "Dërgimi i kërkesës për përmirësim dështoi",
   "askAdminToUpgrade": "Kërko përmirësim nga administratori",
-  "askAdminToUpgradeTooltip": "Kërkojini administratorit të hapësirës së punës të përmirësojë planin",
-  "appSumoUpgrade": "Shiko ofertën Business për Life Time Deal",
-  "appSumoMember": "Anëtar Life Time Deal"
+  "askAdminToUpgradeTooltip": "Kërkojini administratorit të hapësirës së punës të përmirësojë planin"
 }
