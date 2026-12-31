@@ -75,7 +75,18 @@
     "searchPlaceholder": "搜索客户用户",
     "searchEmpty": "没有与搜索匹配的客户用户。",
     "noClientLinked": "此项目尚未关联客户。请在客户门户中分配客户，以便在此管理客户团队访问权限。",
-    "goToClientPortal": "前往客户门户"
+    "goToClientPortal": "前往客户门户",
+    "visibility": {
+      "label": "客户访问",
+      "viewHint": "客户可以看到此项目，但只能看到您设为可见的内容。",
+      "hiddenHint": "客户看不到此项目。",
+      "choose": "选择客户可以看到的内容",
+      "title": "客户可以看到的内容",
+      "hiddenNotice": "此项目对客户隐藏。将其设为“查看”后，您在此处的选择才会生效。",
+      "phasesHint": "这些是项目的阶段。只要项目可见，客户就能看到所有阶段。",
+      "noMilestones": "此项目还没有面向客户的里程碑。",
+      "loadFailed": "无法加载此项目的客户访问设置。"
+    }
   },
   "assigneeReadOnly": "只读成员无法接收新的任务分配。"
 }
