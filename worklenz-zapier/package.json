@@ -1,0 +1,19 @@
+{
+  "name": "worklenz-zapier",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Worklenz app for Zapier, built on the Worklenz public API (/v1)",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "zapier-platform-core": "19.4.0"
+  },
+  "devDependencies": {
+    "nock": "^14.0.0"
+  }
+}
