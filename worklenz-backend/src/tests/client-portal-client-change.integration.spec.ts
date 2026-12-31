@@ -214,6 +214,14 @@ describeDatabase("changing a project's client (PostgreSQL)", () => {
     beforeEach(() => db.query("COMMIT"));
     const actor = { side: "internal" as const, name: "Sam Staff" };
 
+    it("saves one of the project's own phases as the current phase, whatever its name", async () => {
+      await db.query("INSERT INTO project_phases (name, color_code, project_id) VALUES ('Übergabe & Go-live', '#70a6f3', $1)", [project]);
+      const save = async (phase: string | null) => (await updateProjectOverview({ teamId: team, projectId: project, patch: { phase } })).phase;
+      expect(await save("Übergabe & Go-live")).toBe("Übergabe & Go-live");
+      await expect(save("Discovery")).rejects.toMatchObject({ status: 400 });
+      expect(await save(null)).toBeNull();
+    });
+
     it("does not write the old sharing back when a task is edited while the client changes", async () => {
       await db.query("BEGIN");
       await moveTo(clientB);
