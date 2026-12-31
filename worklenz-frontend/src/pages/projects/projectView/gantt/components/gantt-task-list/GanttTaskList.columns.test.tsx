@@ -111,6 +111,18 @@ describe('cell formatting', () => {
     expect(formatStartDate(u, 'en-GB')).toBe('–');
     expect(formatDuration(u)).toBe('–');
   });
+  it('undated parent with dated subtasks derives Start and Duration from subtasks', () => {
+    const parent = task('parent', {
+      start_date: null,
+      end_date: null,
+      children: [
+        task('c1', { start_date: d(2026, 1, 6), end_date: d(2026, 1, 8) }),
+        task('c2', { start_date: d(2026, 1, 10), end_date: d(2026, 1, 12) }),
+      ],
+    });
+    expect(formatStartDate(parent, 'en-GB')).toBe('6 Jan 2026');
+    expect(formatDuration(parent)).toBe('7d');
+  });
 });
 
 describe('GanttTaskList columns', () => {

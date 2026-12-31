@@ -68,7 +68,14 @@ export const useTaskDateSaver = (projectId: string | undefined, onAllSaved?: () 
       const run = async () => {
         let ok = false;
         try {
-          await updateTaskDates({ task_id: taskId, start_date: start, end_date: end }).unwrap();
+          const res = await updateTaskDates({
+            task_id: taskId,
+            start_date: start,
+            end_date: end,
+          }).unwrap();
+          if (res?.done === false) {
+            throw new Error(res.message || 'Failed to update task dates');
+          }
           ok = true;
         } finally {
           const rollback = completeDateWrite(taskId, version, ok, start, end);

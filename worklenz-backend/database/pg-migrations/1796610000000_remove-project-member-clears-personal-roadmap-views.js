@@ -38,7 +38,13 @@ BEGIN
             _team_id,
             NULL,
             _project_id,
-            _notification
+            _notification,
+            'notifications.removedFromProject',
+            JSONB_BUILD_OBJECT(
+                'project', (SELECT name FROM projects WHERE id = _project_id),
+                'user', (SELECT name FROM users WHERE id = _user_id)
+            ),
+            'PROJECT_MEMBER_REMOVED'
             );
     END IF;
 
@@ -85,7 +91,13 @@ BEGIN
             _team_id,
             NULL,
             _project_id,
-            _notification
+            _notification,
+            'notifications.removedFromProject',
+            JSONB_BUILD_OBJECT(
+                'project', (SELECT name FROM projects WHERE id = _project_id),
+                'user', (SELECT name FROM users WHERE id = _user_id)
+            ),
+            'PROJECT_MEMBER_REMOVED'
             );
     END IF;
 

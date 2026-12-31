@@ -16,15 +16,28 @@ const toValidDate = (value: Date | string | null | undefined): Date | null => {
 const dayNumber = (date: Date): number =>
   Math.round(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000);
 
+type DatedTask = Pick<GanttTask, 'start_date' | 'end_date' | 'children' | 'sub_tasks'>;
+
+const effectiveDates = (task: DatedTask): { start: Date | null; end: Date | null } => {
+  const children = task.children ?? task.sub_tasks ?? [];
+  const starts = children.map(c => toValidDate(c.start_date)).filter((d): d is Date => d !== null);
+  const ends = children.map(c => toValidDate(c.end_date)).filter((d): d is Date => d !== null);
+  const earliest = starts.length ? new Date(Math.min(...starts.map(d => d.getTime()))) : null;
+  const latest = ends.length ? new Date(Math.max(...ends.map(d => d.getTime()))) : null;
+  return {
+    start: toValidDate(task.start_date) ?? earliest,
+    end: toValidDate(task.end_date) ?? latest,
+  };
+};
+
 /** The date shown in the Start column: the start date, or the only date a milestone has. */
-export const getDisplayDate = (task: Pick<GanttTask, 'start_date' | 'end_date'>): Date | null =>
-  toValidDate(task.start_date) ?? toValidDate(task.end_date);
+export const getDisplayDate = (task: DatedTask): Date | null => {
+  const { start, end } = effectiveDates(task);
+  return start ?? end;
+};
 
 /** "6 Jan 2026" in the user's locale, or "–" when the task has no date at all. */
-export const formatStartDate = (
-  task: Pick<GanttTask, 'start_date' | 'end_date'>,
-  locale?: string
-): string => {
+export const formatStartDate = (task: DatedTask, locale?: string): string => {
   const date = getDisplayDate(task);
   if (!date) return EMPTY_CELL;
   return new Intl.DateTimeFormat(toIntlLocale(locale), {
@@ -38,9 +51,8 @@ export const formatStartDate = (
  * Calendar days from start to end, inclusive ("5d"; same day is "1d"). A milestone — a task
  * with only one of its two dates — is "0d"; a task with neither date is "–".
  */
-export const formatDuration = (task: Pick<GanttTask, 'start_date' | 'end_date'>): string => {
-  const start = toValidDate(task.start_date);
-  const end = toValidDate(task.end_date);
+export const formatDuration = (task: DatedTask): string => {
+  const { start, end } = effectiveDates(task);
   if (!start && !end) return EMPTY_CELL;
   if (!start || !end) return '0d';
   const days = dayNumber(end) - dayNumber(start) + 1;

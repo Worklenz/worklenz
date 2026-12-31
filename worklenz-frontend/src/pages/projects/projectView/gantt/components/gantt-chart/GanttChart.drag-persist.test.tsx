@@ -456,4 +456,14 @@ describe('Roadmap bar drop: stays where it was dropped', () => {
     expect(history).toEqual([OLD, MOVED, FINAL]);
     expect(onAllSaved).toHaveBeenCalledTimes(1);
   });
+
+  it('rolls back when the server returns HTTP 200 with done: false', async () => {
+    mocks.save.mockResolvedValueOnce({ done: false, message: 'db error' });
+    const { container, onAllSaved } = await mount([apiTask('solo', '2026-01-05', '2026-01-12')]);
+    await dragBy(container, 'solo', 'move', 3);
+    await sleep(100);
+    expect(shown(container, 'solo')).toBe(OLD);
+    expect(mocks.error).toHaveBeenCalled();
+    expect(onAllSaved).not.toHaveBeenCalled();
+  });
 });
