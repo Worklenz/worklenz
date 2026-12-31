@@ -62,6 +62,13 @@ const globalRateLimiter = rateLimit({
   max: 1_000,
   standardHeaders: true,
   legacyHeaders: false,
+  handler: (req, res, _next, options) => {
+    if (isPublicApiPath(req.originalUrl)) {
+      sendPublicApiError(req, res, options.statusCode, "rate_limited", "Too many requests. Please try again later.");
+      return;
+    }
+    res.status(options.statusCode).send(options.message);
+  },
   // MCP tool calls come back in over loopback and are limited per token instead, not per IP.
   skip: (req) => isMcpLoopbackRequest(req.headers),
 });

@@ -57,6 +57,7 @@ import {
 import { PortalError } from "../../services/client-portal-v2/errors";
 import {
   assertInvoicePaymentUnlocked,
+  hasInvoicePaymentLockProvider,
   invoicePaymentLockResponse,
 } from "../../shared/invoice-payment-lock";
 import { buildInvoicePdf } from "../../shared/pdf";
@@ -1724,6 +1725,18 @@ export default class ClientPortalInvoicesController extends ClientPortalControll
       const conn = await db.connect();
       try {
         await conn.query("BEGIN");
+        // An accounting payment may have arrived since the check above, so check again on the locked row.
+        if (newAmount !== null && hasInvoicePaymentLockProvider()) {
+          const locked = await conn.query(
+            `SELECT payment_status, paid_amount FROM client_portal_invoices
+              WHERE id = $1 AND organization_team_id = $2 FOR UPDATE`,
+            [id, organizationId]
+          );
+          const row = locked.rows[0];
+          if (row && (row.payment_status !== "unpaid" || parseFloat(row.paid_amount || "0") > 0)) {
+            await assertInvoicePaymentUnlocked(organizationId, id);
+          }
+        }
         const result = await conn.query(
           `
           UPDATE client_portal_invoices

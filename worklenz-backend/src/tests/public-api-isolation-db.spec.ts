@@ -396,6 +396,9 @@ integration("Public API (/v1) real PostgreSQL isolation and concurrency", () => 
     });
   });
 
+  // The tests share a few keys, and together they write more than one key may in a minute.
+  beforeEach(() => pool.query(`DELETE FROM public_api_rate_counters`));
+
   afterAll(async () => {
     if (server) await new Promise<void>((resolve) => server.close(() => resolve()));
     (db as any).query = origQuery;
@@ -559,9 +562,18 @@ integration("Public API (/v1) real PostgreSQL isolation and concurrency", () => 
         body: JSON.stringify({ name: "Aborted" }),
         signal,
       });
+    const until = async (done: () => boolean | Promise<boolean>) => {
+      for (let i = 0; i < 500 && !(await done()); i++) await new Promise((r) => setTimeout(r, 10));
+    };
     // The handler takes 80 ms, so this client leaves while it is still working.
-    await expect(send(AbortSignal.timeout(40))).rejects.toThrow();
-    await new Promise((r) => setTimeout(r, 200));
+    const client = new AbortController();
+    const first = expect(send(client.signal)).rejects.toThrow();
+    await until(() => idempotencyHits === 1);
+    client.abort();
+    await first;
+    await until(async () => (await pool.query(
+      `SELECT 1 FROM public_api_idempotency_keys WHERE idempotency_key = 'aborted-key' AND status_code IS NOT NULL`
+    )).rows.length === 1);
 
     const retry = await send();
     expect(retry.status).toBe(201);
@@ -759,10 +771,9 @@ integration("Public API (/v1) real PostgreSQL isolation and concurrency", () => 
       `SELECT is_task_creation_restricted($1, $2) AS restricted`,
       [memberId, restrictedProjectAId]
     );
-    if (restrictFn.rows[0]?.restricted === true) {
-      expect((await sendJson("POST", "/v1/tasks", memberWriteKeyA, { project_id: restrictedProjectAId, name: "Blocked" })).status).toBe(403);
-      expect((await sendJson("PATCH", `/v1/tasks/${restrictedTaskAId}`, memberWriteKeyA, { name: "Blocked" })).status).toBe(403);
-    }
+    expect(restrictFn.rows[0]?.restricted).toBe(true);
+    expect((await sendJson("POST", "/v1/tasks", memberWriteKeyA, { project_id: restrictedProjectAId, name: "Blocked" })).status).toBe(403);
+    expect((await sendJson("PATCH", `/v1/tasks/${restrictedTaskAId}`, memberWriteKeyA, { name: "Blocked" })).status).toBe(403);
   });
 
   it("refuses comments, time logs and edits on a parent task the member only sees for context", async () => {
@@ -814,6 +825,102 @@ integration("Public API (/v1) real PostgreSQL isolation and concurrency", () => 
     expect((await sendJson("POST", `/v1/tasks/${subtaskId}/time-logs`, memberWriteKeyA, { seconds: 60 })).status).toBe(201);
     expect(await writesOn(subtaskId)).toEqual({ comments: 1, logs: 1 });
     expect((await sendJson("POST", `/v1/tasks/${parentId}/comments`, ownerWriteKeyA, { content: "Owner" })).status).toBe(201);
+
+    // A subtask would reveal its parent, so a hidden parent is refused like a missing one.
+    const hiddenId = await addTask("Hidden", 3, null);
+    const hidden = await sendJson("POST", "/v1/tasks", memberWriteKeyA, { project_id: projectId, name: "Peek", parent_task_id: hiddenId });
+    const missing = await sendJson("POST", "/v1/tasks", memberWriteKeyA, { project_id: projectId, name: "Peek", parent_task_id: taskB1Id });
+    expect([hidden.status, missing.status]).toEqual([400, 400]);
+    expect((await hidden.json()).error.message).toBe((await missing.json()).error.message);
+    expect((await sendJson("POST", "/v1/tasks", memberWriteKeyA, { project_id: projectId, name: "Fine", parent_task_id: parentId })).status).toBe(201);
+  });
+
+  it("uses an Idempotency-Key per task and refuses bodies nested too deeply", async () => {
+    const key = { "Idempotency-Key": "same-key-two-tasks" };
+    const other = await (await sendJson("POST", "/v1/tasks", ownerWriteKeyA, { project_id: projectA1Id, name: "Other target" })).json();
+    for (const id of [taskA1Id, other.id]) {
+      const res = await sendJson("POST", `/v1/tasks/${id}/time-logs`, ownerWriteKeyA, { seconds: 61 }, key);
+      expect(res.status).toBe(201);
+      expect((await res.json()).task.id).toBe(id);
+    }
+    const replay = await sendJson("POST", `/v1/tasks/${other.id}/time-logs`, ownerWriteKeyA, { seconds: 61 }, key);
+    expect(replay.headers.get("x-idempotency-replayed")).toBe("true");
+
+    const deep = await fetch(`${baseUrl}/v1/tasks`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${ownerWriteKeyA}`, "content-type": "application/json", "Idempotency-Key": "deep" },
+      body: `${"[".repeat(5000)}${"]".repeat(5000)}`,
+    });
+    expect(deep.status).toBe(400);
+    expect((await deep.json()).error.code).toBe("invalid_request");
+  });
+
+  it("sets completion on tasks created as done and on moves between statuses with the same name", async () => {
+    const done = await (await sendJson("POST", "/v1/tasks", ownerWriteKeyA, {
+      project_id: projectA1Id, name: "Born done", status_id: statusA1DoneId,
+    })).json();
+    expect(done.completed).toBe(true);
+    expect(done.completed_at).not.toBeNull();
+    expect(done.updated_at).toBe(done.created_at);
+
+    const twin = (await pool.query(
+      `INSERT INTO task_statuses (name, project_id, team_id, category_id, sort_order)
+       SELECT 'Done A1', project_id, team_id, category_id, 9 FROM task_statuses WHERE id = $1 RETURNING id`,
+      [statusA1Id]
+    )).rows[0].id;
+    const open = await (await sendJson("PATCH", `/v1/tasks/${done.id}`, ownerWriteKeyA, { status_id: twin })).json();
+    expect(open).toMatchObject({ completed: false, completed_at: null, status: { id: twin } });
+    const again = await (await sendJson("PATCH", `/v1/tasks/${done.id}`, ownerWriteKeyA, { status_id: statusA1DoneId })).json();
+    expect(again).toMatchObject({ completed: true, status: { id: statusA1DoneId } });
+    expect(again.completed_at).not.toBeNull();
+  });
+
+  it("lists a backdated time log first when asked what was added", async () => {
+    const start = new Date(Date.now() - 1000).toISOString();
+    const description = "Use &lt;Button&gt; & <b>";
+    const created = await (await sendJson("POST", `/v1/tasks/${taskA1Id}/time-logs`, ownerWriteKeyA, {
+      seconds: 62, logged_at: "2026-01-05", description,
+    })).json();
+    expect(created.description).toBe(description);
+    expect(created.logged_at).toBe("2026-01-05T00:00:00.000Z");
+    expect(created.created_at >= start).toBe(true);
+
+    const added = await (await get(`/v1/time-logs?created_since=${start}`, ownerKeyA)).json();
+    expect(added.data[0].id).toBe(created.id);
+    const byWorkDate = await (await get(`/v1/time-logs?limit=1`, ownerKeyA)).json();
+    expect(byWorkDate.data[0].id).not.toBe(created.id);
+    // Logs from before recorded_at existed fall back to their work date.
+    await pool.query(`UPDATE task_work_log SET recorded_at = NULL WHERE id = $1`, [created.id]);
+    expect((await (await get(`/v1/time-logs?created_since=${start}`, ownerKeyA)).json()).data.map((l: any) => l.id))
+      .not.toContain(created.id);
+  });
+
+  it("refuses year zero, which PostgreSQL does not have", async () => {
+    expect((await sendJson("POST", "/v1/tasks", ownerWriteKeyA, { project_id: projectA1Id, name: "Zero", start_date: "0000-01-01" })).status).toBe(400);
+    expect((await get("/v1/tasks?created_since=0000-01-01T00:00:00Z", ownerKeyA)).status).toBe(400);
+  });
+
+  it("applies a cleared end date to a template project, and leaves no project when its key is lost to a race", async () => {
+    await pool.query(`UPDATE custom_project_templates SET settings = '{"project_duration_days": 10}' WHERE id = $1`, [templateAId]);
+    const body = { template_id: templateAId, start_date: "2027-01-04" };
+    const withEnd = await (await sendJson("POST", "/v1/projects", ownerWriteKeyA, { ...body, name: "Tpl With End" })).json();
+    expect(withEnd.end_date).not.toBeNull();
+    const cleared = await (await sendJson("POST", "/v1/projects", ownerWriteKeyA, { ...body, name: "Tpl No End", end_date: null })).json();
+    expect(cleared.end_date).toBeNull();
+
+    // Stands in for another request that takes the key between the check and the update.
+    await pool.query(`
+      CREATE FUNCTION test_take_key() RETURNS TRIGGER LANGUAGE plpgsql AS $$
+      BEGIN RAISE unique_violation; END $$;
+      CREATE TRIGGER test_take_key BEFORE UPDATE ON projects FOR EACH ROW
+        WHEN (NEW.key = 'RACE1') EXECUTE FUNCTION test_take_key();`);
+    try {
+      const lost = await sendJson("POST", "/v1/projects", ownerWriteKeyA, { ...body, name: "Tpl Race", key: "RACE1" });
+      expect(lost.status).toBe(409);
+      expect((await pool.query(`SELECT 1 FROM projects WHERE name = 'Tpl Race'`)).rows).toHaveLength(0);
+    } finally {
+      await pool.query(`DROP TRIGGER test_take_key ON projects; DROP FUNCTION test_take_key();`);
+    }
   });
 
   it("creates tasks idempotently, updates atomically, sets completion on done, writes activity logs, escapes comments, creates template projects, and logs time", async () => {

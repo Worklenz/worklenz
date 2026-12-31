@@ -22,7 +22,8 @@ export const cursorTimestampSql = (column: string): string =>
   `to_char(${column} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`;
 
 const isCursorTimestamp = (value: string): boolean => {
-  if (!CURSOR_TIMESTAMP_RE.test(value)) return false;
+  // PostgreSQL has no year 0.
+  if (!CURSOR_TIMESTAMP_RE.test(value) || value.startsWith("0000")) return false;
   const date = new Date(value);
   // The round trip rejects dates that do not exist, such as 30 February.
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 19) === value.slice(0, 19);

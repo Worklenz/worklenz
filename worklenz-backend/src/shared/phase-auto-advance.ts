@@ -1,6 +1,7 @@
 import { Server, Socket } from "socket.io";
 import db from "../config/db";
 import { SocketEvents } from "../socket.io/events";
+import { emitToTaskVisibleProjectMembers } from "./assignee-task-scope";
 import { TASK_STATUS_COLOR_ALPHA } from "./constants";
 import { IO } from "./io";
 import { getColor, log_error } from "./utils";
@@ -421,11 +422,17 @@ export async function autoAdvanceToNextPhaseByIo(
     const { todoStatusId } = await moveTaskToNextPhaseAndAssign(taskId, next, reporterUserId);
     if (!todoStatusId) return false;
 
+    // Only people who may see this task get its updates.
+    const io = IO.getInstance();
+    const emit = async (event: SocketEvents, payload: unknown): Promise<void> => {
+      if (io) await emitToTaskVisibleProjectMembers(io, next.projectId, taskId, event.toString(), payload);
+    };
+
     const phaseColor = next.nextPhaseColor
       ? next.nextPhaseColor + TASK_STATUS_COLOR_ALPHA
       : getColor(next.nextPhaseName) + TASK_STATUS_COLOR_ALPHA;
 
-    IO.emitToProjectRoom(next.projectId, SocketEvents.TASK_PHASE_CHANGE, {
+    await emit(SocketEvents.TASK_PHASE_CHANGE, {
       id: next.nextPhaseId,
       task_id: taskId,
       parent_task: null,
@@ -442,7 +449,7 @@ export async function autoAdvanceToNextPhaseByIo(
       [todoStatusId]
     );
     const statusRow = statusColorResult.rows[0];
-    IO.emitToProjectRoom(next.projectId, SocketEvents.TASK_STATUS_CHANGE, {
+    await emit(SocketEvents.TASK_STATUS_CHANGE, {
       id: taskId,
       parent_task: null,
       status_id: todoStatusId,
@@ -457,7 +464,7 @@ export async function autoAdvanceToNextPhaseByIo(
     if (next.nextPhaseAssigneeTeamMemberId) {
       const assignees = await getAssignees(taskId);
       const names = WorklenzControllerBase.createTagList(assignees);
-      IO.emitToProjectRoom(next.projectId, SocketEvents.QUICK_ASSIGNEES_UPDATE, {
+      await emit(SocketEvents.QUICK_ASSIGNEES_UPDATE, {
         id: taskId,
         parent_task: null,
         assignees,

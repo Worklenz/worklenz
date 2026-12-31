@@ -213,6 +213,27 @@ describe("invoice payment lock", () => {
     expect(getLock).not.toHaveBeenCalled();
   });
 
+  it("refuses an amount change when an accounting payment arrives while the edit is saving", async () => {
+    registerInvoicePaymentLockProvider({ getLock: jest.fn().mockResolvedValue(lockedInfo) });
+    mockedQuery.mockResolvedValueOnce(createQueryResult([invoiceRow()]));
+    const { calls } = mockTx(sql =>
+      sql.includes("FOR UPDATE") ? [{ payment_status: "partially_paid", paid_amount: "100.00" }] : []
+    );
+
+    const res = createMockResponse();
+    await ClientPortalInvoicesController.updateInvoice(
+      createMockRequest({
+        params: { id: INVOICE_ID },
+        body: { lineItems: [{ description: "Smaller", quantity: 1, rate: 50 }] },
+      }),
+      res
+    );
+
+    expect(res.statusCode).toBe(409);
+    expect(calls.some(c => c.sql.includes("UPDATE client_portal_invoices"))).toBe(false);
+    expect(calls[calls.length - 1].sql).toBe("ROLLBACK");
+  });
+
   it("refuses manual payment with 503 when the lock provider lookup fails", async () => {
     registerInvoicePaymentLockProvider({
       getLock: jest.fn().mockRejectedValue(new Error("database unavailable")),

@@ -23,7 +23,8 @@ import {
 import { assertTaskEditable, assertWritableMember, getTaskWriteContext } from "./guards";
 import { canViewProject, canViewTask, getAccessibleProjectIds } from "./visibility";
 
-const TIME_LOG_SORT_KEY = "created_at_desc";
+/** When the log was added. Logs from before recorded_at existed only have their work date. */
+const RECORDED_AT_SQL = "COALESCE(twl.recorded_at, twl.created_at)";
 
 interface ITimeLogDbRow {
   cursor_at?: string;
@@ -40,6 +41,7 @@ interface ITimeLogDbRow {
   description: string | null;
   logged_by_timer: boolean;
   created_at: Date | string;
+  recorded_at: Date | string;
   updated_at: Date | string;
 }
 
@@ -56,6 +58,7 @@ export const TIME_LOG_SELECT_COLUMNS = `twl.id,
             twl.description,
             COALESCE(twl.logged_by_timer, FALSE) AS logged_by_timer,
             twl.created_at,
+            ${RECORDED_AT_SQL} AS recorded_at,
             twl.updated_at`;
 
 export const TIME_LOG_FROM_JOINS = `FROM task_work_log twl
@@ -79,10 +82,11 @@ export const serializeTimeLog = (row: ITimeLogDbRow) => ({
     name: plainText(row.user_name),
   },
   seconds: Number(row.time_spent),
-  description: plainText(row.description),
+  // Stored exactly as typed, unlike names and comments.
+  description: row.description,
   logged_by_timer: Boolean(row.logged_by_timer),
   logged_at: toIsoUtc(row.created_at),
-  created_at: toIsoUtc(row.created_at),
+  created_at: toIsoUtc(row.recorded_at),
   updated_at: toIsoUtc(row.updated_at),
 });
 
@@ -114,7 +118,10 @@ export const listTimeLogs = async (req: IWorkLenzRequest, res: Response): Promis
   }
 
   const query = parseOrThrow(listTimeLogsQuerySchema, req.query);
-  const cursor = decodeCursor(query.cursor, TIME_LOG_SORT_KEY);
+  // Ordered by work date, or by when they were added for clients that ask what is new.
+  const sortColumn = query.created_since ? RECORDED_AT_SQL : "twl.created_at";
+  const sortKey = query.created_since ? "recorded_at_desc" : "created_at_desc";
+  const cursor = decodeCursor(query.cursor, sortKey);
 
   if (query.project_id) {
     const visible = await canViewProject(user, query.project_id);
@@ -172,10 +179,15 @@ export const listTimeLogs = async (req: IWorkLenzRequest, res: Response): Promis
     conditions.push(`twl.created_at < (($${params.length}::date + INTERVAL '1 day') AT TIME ZONE 'UTC')`);
   }
 
+  if (query.created_since) {
+    params.push(query.created_since);
+    conditions.push(`${sortColumn} >= $${params.length}::timestamptz`);
+  }
+
   if (cursor) {
     params.push(cursor.t, cursor.id);
     conditions.push(
-      `(twl.created_at < $${params.length - 1}::timestamptz OR (twl.created_at = $${params.length - 1}::timestamptz AND twl.id < $${params.length}::uuid))`
+      `(${sortColumn} < $${params.length - 1}::timestamptz OR (${sortColumn} = $${params.length - 1}::timestamptz AND twl.id < $${params.length}::uuid))`
     );
   }
 
@@ -183,11 +195,11 @@ export const listTimeLogs = async (req: IWorkLenzRequest, res: Response): Promis
   const limitParam = params.length;
 
   const result = await db.query(
-    `SELECT ${cursorTimestampSql("twl.created_at")} AS cursor_at,
+    `SELECT ${cursorTimestampSql(sortColumn)} AS cursor_at,
             ${TIME_LOG_SELECT_COLUMNS}
        ${TIME_LOG_FROM_JOINS}
       WHERE ${conditions.join(" AND ")}
-      ORDER BY twl.created_at DESC, twl.id DESC
+      ORDER BY ${sortColumn} DESC, twl.id DESC
       LIMIT $${limitParam}`,
     params
   );
@@ -199,7 +211,7 @@ export const listTimeLogs = async (req: IWorkLenzRequest, res: Response): Promis
 
   return res.status(200).json({
     data: page.map(serializeTimeLog),
-    next_cursor: hasMore && last?.cursor_at ? encodeCursor(TIME_LOG_SORT_KEY, last.cursor_at, last.id) : null,
+    next_cursor: hasMore && last?.cursor_at ? encodeCursor(sortKey, last.cursor_at, last.id) : null,
   });
 };
 

@@ -108,6 +108,8 @@ const triggers = [
     description: 'Triggers when time is logged on a task.',
     path: '/time-logs',
     resource: resources.timeLog,
+    // Without this the newest work date comes first, and a backdated log can be missed.
+    sinceParam: 'created_since',
   }),
 ];
 

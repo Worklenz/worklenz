@@ -54,6 +54,14 @@ export async function applyTaskStatusChange(
   ]);
   const changeResponse: StatusChangeResponsePayload = results.rows[0]?.res || {};
 
+  // The function above compares status names, so it skips a move between two statuses with the same
+  // name. The tasks trigger sets completed_at.
+  const skipped = await queryable.query(
+    `UPDATE tasks SET status_id = $2 WHERE id = $1 AND status_id IS DISTINCT FROM $2 RETURNING completed_at`,
+    [params.taskId, params.newStatusId]
+  );
+  if (skipped?.rows?.[0]) changeResponse.completed_at = skipped.rows[0].completed_at;
+
   let previousProgress: number | null = null;
   let progressUpdatedTo100 = false;
 

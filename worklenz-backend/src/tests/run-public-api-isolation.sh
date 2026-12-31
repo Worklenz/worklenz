@@ -43,6 +43,11 @@ DATABASE_URL="$DB_URL" WORKLENZ_DEPLOYMENT_MODE=cloud \
   node node_modules/node-pg-migrate/bin/node-pg-migrate.js up \
   --migrations-dir database/pg-migrations --no-check-order >/dev/null
 
-flock /tmp/worklenz-heavy.lock systemd-run --user --scope -p MemoryMax=4G -p MemorySwapMax=0 \
-  env TEST_PUBLIC_API_DATABASE_URL="$DB_URL" TEST_MCP_RATE_DATABASE_URL="$DB_URL" \
+# Cap memory where systemd allows it; CI containers and macOS run the tests directly.
+RUN=()
+if command -v flock >/dev/null && systemd-run --user --scope -q true 2>/dev/null; then
+  RUN=(flock /tmp/worklenz-heavy.lock systemd-run --user --scope -p MemoryMax=4G -p MemorySwapMax=0)
+fi
+
+${RUN[@]+"${RUN[@]}"} env TEST_PUBLIC_API_DATABASE_URL="$DB_URL" TEST_MCP_RATE_DATABASE_URL="$DB_URL" \
   npx jest --runInBand src/tests/public-api-isolation-db.spec.ts src/tests/mcp-rate-limit-db.spec.ts

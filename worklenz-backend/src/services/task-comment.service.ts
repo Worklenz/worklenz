@@ -1,8 +1,11 @@
 import type { PoolClient } from "pg";
 import db from "../config/db";
+import { getBaseUrl } from "../cron_jobs/helpers";
+import { HTML_TAG_REGEXP } from "../shared/constants";
+import { sendTaskComment } from "../shared/email-notifications";
 import { IO } from "../shared/io";
 import { syncCommentLinks } from "../shared/url-extractor";
-import { log_error, sanitizePlainText, toActivityLogPlainText } from "../shared/utils";
+import { decodeHtmlEntities, htmlToPlainText, log_error, sanitizePlainText, toActivityLogPlainText } from "../shared/utils";
 import { SocketEvents } from "../socket.io/events";
 import { insertToActivityLogs } from "./activity-logs/activity-logs.service";
 import { IActivityLogAttributeTypes, IActivityLogChangeType } from "./activity-logs/interfaces";
@@ -80,6 +83,41 @@ export async function createTaskCommentInTx(
   return created;
 }
 
+export interface ICommentEmail {
+  message: string;
+  receiverEmail: string;
+  receiverName: string;
+  content: string;
+  commentId: string;
+  projectId: string;
+  taskId: string;
+  teamName: string;
+  projectName: string;
+  taskName: string;
+}
+
+/** Emails one person about a comment and remembers the message ID on the comment. */
+export async function sendCommentEmail(email: ICommentEmail): Promise<void> {
+  // Names are stored HTML-escaped via sanitizePlainText; decode before Pug
+  // re-escapes them so & < > render as characters, not &amp; &lt; &gt;.
+  const messageId = await sendTaskComment(email.receiverEmail, {
+    greeting: `Hi ${decodeHtmlEntities(email.receiverName || "")}`,
+    summary: decodeHtmlEntities(email.message.replace(HTML_TAG_REGEXP, "")),
+    team: decodeHtmlEntities(email.teamName || ""),
+    project_name: decodeHtmlEntities(email.projectName || ""),
+    comment: htmlToPlainText(email.content || ""),
+    task: decodeHtmlEntities(email.taskName || ""),
+    settings_url: `${getBaseUrl()}/worklenz/settings/notifications`,
+    task_url: `${getBaseUrl()}/worklenz/projects/${email.projectId}?tab=tasks-list&task=${email.taskId}&from=notification&focus=comments`,
+  });
+  if (!messageId || !email.commentId) return;
+  try {
+    await db.query("UPDATE task_comments SET ses_message_id = $2 WHERE id = $1;", [email.commentId, messageId]);
+  } catch (error) {
+    log_error(error);
+  }
+}
+
 export interface PublishTaskCommentEffectsInput {
   comment: ICreatedCommentResponse;
   taskId: string;
@@ -87,12 +125,6 @@ export interface PublishTaskCommentEffectsInput {
   userName: string;
   teamId: string;
   content: string;
-  /** Optional callback to send email notifications to assignees with email enabled. */
-  onEmailRecipient?: (recipient: {
-    email: string;
-    name: string;
-    message: string;
-  }) => Promise<void>;
 }
 
 /**
@@ -132,12 +164,19 @@ export async function publishTaskCommentCreatedEffects(
         commentId: comment.id,
       });
 
-      if (member.email_notifications_enabled && member.email && input.onEmailRecipient) {
+      if (member.email_notifications_enabled && member.email) {
         try {
-          await input.onEmailRecipient({
-            email: member.email,
-            name: member.name || "",
+          await sendCommentEmail({
             message: commentMessage,
+            receiverEmail: member.email,
+            receiverName: member.name || "",
+            content,
+            commentId: comment.id,
+            projectId: comment.project_id,
+            taskId,
+            teamName: comment.team_name,
+            projectName: comment.project_name,
+            taskName: comment.task_name,
           });
         } catch (error) {
           log_error(error);

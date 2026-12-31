@@ -286,7 +286,6 @@ export const createProject = async (req: IWorkLenzRequest, res: Response): Promi
         startDate: body.start_date ?? null,
       });
       projectId = result.projectId;
-      markPublicApiCommitted(res);
     } catch (error) {
       if (error instanceof CustomTemplateImportError) {
         const code =
@@ -303,8 +302,7 @@ export const createProject = async (req: IWorkLenzRequest, res: Response): Promi
     }
 
     // Apply optional overrides supported by POST /v1/projects that the template service
-    // does not accept directly. Best-effort after project creation so we never return 5xx
-    // for an already-created project behind idempotency.
+    // does not accept directly. If they fail, the project is removed, as a failed import does.
     const updates: string[] = [];
     const params: unknown[] = [projectId, auth.teamId];
     if (explicitKey) {
@@ -315,8 +313,8 @@ export const createProject = async (req: IWorkLenzRequest, res: Response): Promi
       params.push(body.status_id);
       updates.push(`status_id = $${params.length}::UUID`);
     }
-    if (body.end_date !== undefined && body.end_date !== null) {
-      params.push(`${body.end_date}T23:59:59.000Z`);
+    if (body.end_date !== undefined) {
+      params.push(body.end_date ? `${body.end_date}T23:59:59.000Z` : null);
       updates.push(`end_date = $${params.length}::TIMESTAMPTZ`);
     }
     if (body.notes !== undefined) {
@@ -324,13 +322,27 @@ export const createProject = async (req: IWorkLenzRequest, res: Response): Promi
       updates.push(`notes = $${params.length}`);
     }
     if (updates.length > 0) {
-      await db
-        .query(
+      try {
+        await db.query(
           `UPDATE projects SET ${updates.join(", ")} WHERE id = $1::UUID AND team_id = $2::UUID`,
           params
-        )
-        .catch(log_error);
+        );
+      } catch (error) {
+        try {
+          await db.query(`DELETE FROM projects WHERE id = $1::UUID AND team_id = $2::UUID`, [projectId, auth.teamId]);
+        } catch (cleanupError) {
+          log_error(cleanupError);
+          // The project is still there, so a retry must not create a second one.
+          markPublicApiCommitted(res);
+        }
+        // 23505: another project took the key after the check above.
+        if (explicitKey && (error as { code?: string }).code === "23505") {
+          throw new PublicApiError(409, "conflict", `The project key "${explicitKey}" is already in use.`);
+        }
+        throw error;
+      }
     }
+    markPublicApiCommitted(res);
   } else {
     try {
       const { project } = await createProjectRecord({

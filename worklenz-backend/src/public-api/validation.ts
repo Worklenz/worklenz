@@ -5,7 +5,11 @@ import { PublicApiError } from "./errors";
 const uuidSchema = z.string().uuid();
 const hexColorSchema = z.string().regex(/^#[0-9a-fA-F]{6}$/, "Color must be a 6-digit hex code like #1890ff.");
 
+/** JavaScript accepts year 0; PostgreSQL does not. */
+const hasYearZero = (value: string): boolean => value.startsWith("0000");
+
 const isValidCalendarDate = (value: string): boolean => {
+  if (hasYearZero(value)) return false;
   const parsed = new Date(`${value}T00:00:00.000Z`);
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 };
@@ -18,7 +22,7 @@ export const dateOnlySchema = z
 export const isoUtcDateTimeSchema = z
   .string()
   .datetime({ offset: true })
-  .refine((value) => !Number.isNaN(Date.parse(value)), "Invalid ISO 8601 timestamp.");
+  .refine((value) => !hasYearZero(value) && !Number.isNaN(Date.parse(value)), "Invalid ISO 8601 timestamp.");
 
 const booleanParamSchema = z
   .enum(["true", "false"])
@@ -89,6 +93,7 @@ export const listTimeLogsQuerySchema = z
     user_id: uuidSchema.optional(),
     date_from: dateOnlySchema.optional(),
     date_to: dateOnlySchema.optional(),
+    created_since: isoUtcDateTimeSchema.optional(),
     limit: limitParamSchema(PUBLIC_API_DEFAULT_LIMIT),
     cursor: cursorParamSchema,
   })

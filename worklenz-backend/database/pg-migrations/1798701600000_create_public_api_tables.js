@@ -94,6 +94,18 @@ exports.up = (pgm) => {
 
     CREATE INDEX IF NOT EXISTS idx_public_api_idempotency_keys_expires_at
       ON public_api_idempotency_keys (expires_at);
+
+    -- The API may connect as worklenz_client, whose table grants
+    -- (database/sql/5_database_user.sql) only cover tables that existed when they ran.
+    DO $$
+    BEGIN
+      IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'worklenz_client') THEN
+        GRANT SELECT, INSERT, UPDATE, DELETE
+          ON TABLE api_keys, public_api_usage_logs, public_api_rate_counters, public_api_idempotency_keys
+          TO worklenz_client;
+      END IF;
+    END
+    $$;
   `);
 };
 

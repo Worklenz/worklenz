@@ -470,6 +470,12 @@ export const createTask = async (req: IWorkLenzRequest, res: Response): Promise<
     );
   }
 
+  // A subtask makes its parent visible to whoever it is assigned to, so a hidden parent must look
+  // the same as one that does not exist.
+  if (body.parent_task_id && !(await canViewTask(user, body.parent_task_id))) {
+    throw new PublicApiError(400, "invalid_request", "parent_task_id does not belong to this project.");
+  }
+
   const sanitizedName = toStoredText(body.name);
   if (!sanitizedName) {
     throw new PublicApiError(
@@ -537,6 +543,16 @@ export const createTask = async (req: IWorkLenzRequest, res: Response): Promise<
     }
 
     createdTaskId = taskId;
+
+    // The trigger that sets completed_at only runs when a status changes, not on insert.
+    await client.query(
+      `UPDATE tasks t
+          SET completed_at = CURRENT_TIMESTAMP, progress_value = 100, manual_progress = TRUE
+         FROM task_statuses s
+         JOIN sys_task_status_categories c ON c.id = s.category_id
+        WHERE t.id = $1::UUID AND s.id = t.status_id AND c.is_done IS TRUE`,
+      [taskId]
+    );
     assignedMembers = Array.isArray(data?.assignees) ? data.assignees : [];
 
     await client.query("COMMIT");
@@ -772,6 +788,10 @@ export const updateTask = async (req: IWorkLenzRequest, res: Response): Promise<
     }
     if (locked.archived) {
       throw new PublicApiError(403, "forbidden", "Cannot update an archived task.");
+    }
+    // Permissions were checked for the project the task was in before it was locked.
+    if (locked.project_id !== taskCtx.project_id) {
+      throw new PublicApiError(409, "conflict", "The task was just moved to another project. Please retry.");
     }
     projectId = locked.project_id;
     oldStatusId = locked.status_id;

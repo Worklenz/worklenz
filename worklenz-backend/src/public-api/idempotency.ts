@@ -8,18 +8,24 @@ import {
   PUBLIC_API_IDEMPOTENCY_STALE_SECONDS,
   PUBLIC_API_IDEMPOTENCY_TTL_HOURS,
 } from "./config";
-import { sendPublicApiError } from "./errors";
+import { PublicApiError, sendPublicApiError } from "./errors";
 
 // eslint-disable-next-line no-control-regex
 const CONTROL_CHARS_RE = /[\x00-\x1f\x7f]/;
 
-const canonicalize = (value: unknown): unknown => {
-  if (Array.isArray(value)) return value.map(canonicalize);
+/** No /v1 body needs more than a few levels. Without a limit, a deep one overflows the stack. */
+const MAX_BODY_DEPTH = 32;
+
+const canonicalize = (value: unknown, depth = 0): unknown => {
+  if (depth > MAX_BODY_DEPTH) {
+    throw new PublicApiError(400, "invalid_request", "Request body is nested too deeply.");
+  }
+  if (Array.isArray(value)) return value.map((item) => canonicalize(item, depth + 1));
   if (value && typeof value === "object") {
     return Object.fromEntries(
       Object.keys(value as Record<string, unknown>)
         .sort()
-        .map((key) => [key, canonicalize((value as Record<string, unknown>)[key])])
+        .map((key) => [key, canonicalize((value as Record<string, unknown>)[key], depth + 1)])
     );
   }
   return value;
@@ -77,10 +83,12 @@ export const publicApiIdempotency = async (req: Request, res: Response, next: Ne
     return sendPublicApiError(req, res, 401, "unauthorized", "Authentication required.");
   }
 
-  const endpoint = `${req.baseUrl || "/v1"}${typeof req.route?.path === "string" ? (req.route.path === "/" ? "" : req.route.path) : req.path}`;
-  const requestHash = hashRequestBody(req.body);
+  // The real path, not the route pattern: the same key on another task is another request.
+  const endpoint = `${req.baseUrl || "/v1"}${req.path}`.toLowerCase().replace(/\/$/, "");
 
   try {
+    const requestHash = hashRequestBody(req.body);
+
     // Purge an expired record for this exact slot so the key can be reused after 24h.
     await db.query(
       `DELETE FROM public_api_idempotency_keys
@@ -195,6 +203,9 @@ export const publicApiIdempotency = async (req: Request, res: Response, next: Ne
 
     return next();
   } catch (error) {
+    if (error instanceof PublicApiError) {
+      return sendPublicApiError(req, res, error.status, error.code, error.message);
+    }
     log_error(error);
     return sendPublicApiError(req, res, 500, "internal_error", "Internal server error.");
   }

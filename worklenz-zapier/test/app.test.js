@@ -153,7 +153,7 @@ describe('triggers', () => {
 
     mockApi()
       .get('/v1/time-logs')
-      .query({ limit: '100' })
+      .query(q => q.limit === '100' && Date.parse(q.created_since) > 0 && !('project_id' in q))
       .reply(200, page([resources.timeLog.sample]));
     assert.equal((await trigger('new_time_log', makeBundle({ project_id: '' }))).length, 1);
   });

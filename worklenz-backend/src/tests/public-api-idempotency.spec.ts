@@ -193,6 +193,7 @@ describe("publicApiIdempotency", () => {
   it("matches /v1 paths cleanly", () => {
     expect(isPublicApiPath("/v1")).toBe(true);
     expect(isPublicApiPath("/v1/projects?limit=10")).toBe(true);
+    expect(isPublicApiPath("/V1/projects")).toBe(true);
     expect(isPublicApiPath("/v10/projects")).toBe(false);
     expect(isPublicApiPath("/api/v1/projects")).toBe(false);
   });

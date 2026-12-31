@@ -21,9 +21,32 @@ export interface IPublicApiCleanupResult {
   idempotencyKeysDeleted: number;
 }
 
+const DELETE_BATCH_SIZE = 1000;
+
+/** Small batches keep each delete short on busy servers. `where` is fixed SQL, never input. */
+const deleteInBatches = async (
+  client: PoolClient,
+  table: string,
+  where: string,
+  params: unknown[] = []
+): Promise<number> => {
+  let total = 0;
+  for (;;) {
+    const result = await client.query(
+      `DELETE FROM ${table}
+        WHERE id IN (SELECT id FROM ${table} WHERE ${where} LIMIT ${DELETE_BATCH_SIZE})`,
+      params
+    );
+    const deleted = result.rowCount ?? 0;
+    total += deleted;
+    if (deleted < DELETE_BATCH_SIZE) return total;
+  }
+};
+
 export async function runPublicApiCleanup(): Promise<IPublicApiCleanupResult | null> {
   let lockClient: PoolClient | null = null;
   let locked = false;
+  let unlockError: Error | undefined;
 
   try {
     lockClient = await db.pool.connect();
@@ -31,24 +54,15 @@ export async function runPublicApiCleanup(): Promise<IPublicApiCleanupResult | n
     locked = lock.rows[0]?.acquired === true;
     if (!locked) return null;
 
-    const usageResult = await lockClient.query(
-      `DELETE FROM public_api_usage_logs
-        WHERE created_at < NOW() - ($1::int * INTERVAL '1 day')`,
-      [PUBLIC_API_USAGE_RETENTION_DAYS]
-    );
-    const rateResult = await lockClient.query(
-      `DELETE FROM public_api_rate_counters
-        WHERE expires_at < NOW()`
-    );
-    const idemResult = await lockClient.query(
-      `DELETE FROM public_api_idempotency_keys
-        WHERE expires_at < NOW()`
-    );
-
     const summary: IPublicApiCleanupResult = {
-      usageLogsDeleted: usageResult.rowCount ?? 0,
-      rateCountersDeleted: rateResult.rowCount ?? 0,
-      idempotencyKeysDeleted: idemResult.rowCount ?? 0,
+      usageLogsDeleted: await deleteInBatches(
+        lockClient,
+        "public_api_usage_logs",
+        "created_at < NOW() - ($1::int * INTERVAL '1 day')",
+        [PUBLIC_API_USAGE_RETENTION_DAYS]
+      ),
+      rateCountersDeleted: await deleteInBatches(lockClient, "public_api_rate_counters", "expires_at < NOW()"),
+      idempotencyKeysDeleted: await deleteInBatches(lockClient, "public_api_idempotency_keys", "expires_at < NOW()"),
     };
 
     if (summary.usageLogsDeleted || summary.rateCountersDeleted || summary.idempotencyKeysDeleted) {
@@ -69,9 +83,11 @@ export async function runPublicApiCleanup(): Promise<IPublicApiCleanupResult | n
         await lockClient.query("SELECT pg_advisory_unlock($1);", [ADVISORY_LOCK_ID]);
       } catch (error) {
         log_error(error);
+        unlockError = error as Error;
       }
     }
-    lockClient?.release();
+    // Closing the connection frees a lock that could not be released.
+    lockClient?.release(unlockError);
   }
 }
 

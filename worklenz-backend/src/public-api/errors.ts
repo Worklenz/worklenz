@@ -38,7 +38,8 @@ export class PublicApiError extends Error {
 }
 
 export const isPublicApiPath = (url: string | undefined): boolean => {
-  const path = pathWithoutQuery(url || "");
+  // Express matches the /v1 mount case-insensitively, so this does too.
+  const path = pathWithoutQuery(url || "").toLowerCase();
   return path === "/v1" || path.startsWith("/v1/");
 };
 
