@@ -2,12 +2,14 @@ import moment from "moment";
 import db from "../config/db";
 import {reevaluateDowngradeAfterInvitationAccepted} from "../services/plan-downgrade-service";
 import {isRestrictedInTeam} from "../middlewares/read-only-member-middleware";
+import {ISessionUser, isLoginRevoked} from "../shared/access-epoch";
 import {log_error} from "../shared/utils";
 import {IDeserializeCallback} from "../interfaces/deserialize-callback";
 import {IPassportSession} from "../interfaces/passport-session";
 import {resolveEntitlements, runShadowComparison} from "../shared/entitlements";
 import {isEnforceMode} from "../shared/entitlements/gates";
 import { getDeploymentMode, isSelfHostedDeployment } from "../shared/deployment-mode";
+import { isEmailVerificationEnabled } from "../shared/registration-context";
 import {enrichSessionWithTemplateCreateAccess} from "../shared/template-create-access";
 
 async function setLastActive(id: string) {
@@ -59,13 +61,15 @@ async function querySessionInTeam(userId: string, teamId: string) {
   }
 }
 
-async function loadSession(user: { id: string | null }, done: IDeserializeCallback, teamId?: string) {
+async function loadSession(user: ISessionUser, done: IDeserializeCallback, teamId?: string) {
   try {
     if (!user || !user.id) {
       return done(null, null);
     }
     
     const {id} = user;
+    if (await isLoginRevoked(user)) return done(null, null);
+
     const excludedSubscriptionTypes = ["TRIAL", "PADDLE"];
     const result = teamId ? await querySessionInTeam(id, teamId) : await db.query(SESSION_QUERY, [id]);
     if (result.rows.length) {
@@ -85,10 +89,15 @@ async function loadSession(user: { id: string | null }, done: IDeserializeCallba
         // Started now so it overlaps the queries below, and awaited before the session is returned.
         const consumingInvitation = !teamId ? clearEmailInvitations(data.user.email, data.user.team_id) : null;
         const passwordResult = await db.query(
-          "SELECT (password IS NOT NULL AND btrim(password) <> '') AS has_password FROM users WHERE id = $1;",
+          "SELECT (password IS NOT NULL AND btrim(password) <> '') AS has_password, (email_verified_at IS NOT NULL) AS email_verified, signed_up_via_invitation FROM users WHERE id = $1;",
           [data.user.id]
         );
+        // Lets a request that grants lasting access prove its login was not revoked meanwhile.
+        if (typeof user.access_epoch === "number") data.user.access_epoch = user.access_epoch;
         data.user.has_password = passwordResult.rows[0]?.has_password === true;
+        data.user.email_verified = passwordResult.rows[0]?.email_verified === true;
+        data.user.signed_up_via_invitation = passwordResult.rows[0]?.signed_up_via_invitation === true;
+        data.user.email_verification_enabled = isEmailVerificationEnabled();
         const isFreePlan =
           data.user.subscription_type === "FREE" ||
           String(data.user.subscription_status || "").toLowerCase() === "free";
@@ -150,7 +159,7 @@ async function loadSession(user: { id: string | null }, done: IDeserializeCallba
  * Check whether the user still exists on the database. Passport chooses what to pass in from the
  * number of parameters, so this must keep exactly two: a third one makes it send the request first.
  */
-export async function deserialize(user: { id: string | null }, done: IDeserializeCallback) {
+export async function deserialize(user: ISessionUser, done: IDeserializeCallback) {
   return loadSession(user, done);
 }
 

@@ -14,6 +14,7 @@ import FileConstants from "../../shared/file-constants";
 import { log_error } from "../../shared/utils";
 import { appleDesktopCallback } from "../../shared/apple-desktop-relay";
 import { resetPasswordLimiter, updatePasswordLimiter } from "../../middlewares/reset-password-rate-limiter";
+import { resendVerificationLimiter, verifyEmailLimiter } from "../../middlewares/email-verification-rate-limiter";
 import { logAuditEvent, resolveOrganizationIdForUserId } from "../../services/audit-log.service";
 import { AUDIT_EVENT_TYPE } from "../../shared/audit-log-constants";
 
@@ -55,6 +56,8 @@ authRouter.post("/login", passport.authenticate("local-login", options("login"))
 authRouter.post("/signup", signUpValidator, noLinksInNameValidator("name", "team_name"), passwordValidator, passport.authenticate("local-signup", options("signup")));
 authRouter.post("/signup/check", signUpValidator, noLinksInNameValidator("name", "team_name"), passwordValidator, safeControllerFunction(AuthController.status_check));
 authRouter.get("/verify", AuthController.verify);
+authRouter.post("/verify-email", verifyEmailLimiter, safeControllerFunction(AuthController.verifyEmail));
+authRouter.post("/resend-verification", resendVerificationLimiter, safeControllerFunction(AuthController.resendVerificationEmail));
 authRouter.post("/check-password", safeControllerFunction(AuthController.checkPasswordStrength));
 
 authRouter.post("/reset-password", resetPasswordLimiter, resetEmailValidator, safeControllerFunction(AuthController.reset_password));

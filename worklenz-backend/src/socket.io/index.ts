@@ -74,6 +74,7 @@ import { on_chat_leave } from "../socket.io/commands/client-portal/on-chat-leave
 import { on_chat_typing } from "../socket.io/commands/client-portal/on-chat-typing";
 import { on_chat_mark_read } from "../socket.io/commands/client-portal/on-chat-mark-read";
 import { CLIENT_PORTAL_SOCKET } from "./client-portal-room";
+import { isStaffAdmitted } from "./staff-room";
 
 export function register(io: any, socket: Socket) {
   log(socket.id, "client registered");
@@ -84,7 +85,8 @@ export function register(io: any, socket: Socket) {
   // Bind the socket to the session user; never trust an id sent by the client
   socket.on(SocketEvents.LOGIN.toString(), () => {
     const id = getLoggedInUserIdFromSocket(socket);
-    if (id) void on_login(io, socket, id);
+    // Before the session check has passed there is nothing to do: connecting binds the socket itself.
+    if (id && isStaffAdmitted(socket)) void on_login(io, socket, id);
   });
   socket.on(SocketEvents.QUICK_TASK.toString(), (data, acknowledge) => on_quick_task(io, socket, data, acknowledge));
   socket.on(SocketEvents.QUICK_ASSIGNEES_UPDATE.toString(), data => on_quick_assign_or_remove(io, socket, data));

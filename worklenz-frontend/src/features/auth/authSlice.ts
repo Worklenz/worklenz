@@ -158,10 +158,13 @@ const authSlice = createSlice({
       .addCase(logout.rejected, setRejected)
 
       // Verify authentication cases
-      .addCase(verifyAuthentication.pending, state => {
+      // Only the latest check counts: an older one may still answer with the session from before a change.
+      .addCase(verifyAuthentication.pending, (state, action) => {
         state.isLoading = true;
+        state.latestVerifyId = action.meta.requestId;
       })
       .addCase(verifyAuthentication.fulfilled, (state, action) => {
+        if (action.meta.requestId !== state.latestVerifyId) return;
         state.isLoading = false;
         state.isAuthenticated = !!action.payload;
         state.user = action.payload.user;
@@ -171,7 +174,8 @@ const authSlice = createSlice({
         const userLang = (action.payload.user as any)?.language;
         if (userLang) applyLanguageFromUser(userLang);
       })
-      .addCase(verifyAuthentication.rejected, state => {
+      .addCase(verifyAuthentication.rejected, (state, action) => {
+        if (action.meta.requestId !== state.latestVerifyId) return;
         state.isLoading = false;
         state.isAuthenticated = false;
         state.user = null;

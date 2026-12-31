@@ -3,6 +3,7 @@ import { Outlet, useLocation, useMatches } from 'react-router-dom';
 import { memo, useMemo } from 'react';
 
 import GlobalUpgradeModal from '@/components/upgrade/GlobalUpgradeModal';
+import { EmailVerificationBanner } from '@/components/auth/EmailVerificationBanner';
 import { ReadOnlyAccessBanner } from '@/components/upgrade/ReadOnlyAccessBanner';
 import { TrialLifecycleHost } from '@/components/upgrade/TrialLifecycleHost';
 import { PROJECTS_RAIL_SUB_ROUTES, FINANCE_RAIL_SUB_ROUTES } from '@/features/navigation/nav-registry';
@@ -112,6 +113,7 @@ const MainLayout = memo(() => {
   return (
     <>
       <ReadOnlyAccessBanner />
+      <EmailVerificationBanner />
       <TrialLifecycleHost />
       <Layout.Content className={contentClassName}>
         <Outlet />

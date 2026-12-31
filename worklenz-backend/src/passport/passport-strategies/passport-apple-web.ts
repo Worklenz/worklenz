@@ -1,3 +1,5 @@
+import { linkOAuthProvider } from "../../shared/link-oauth-provider";
+import { withRegistrationContext } from "../../shared/registration-context";
 import { Strategy as AppleStrategy } from "passport-apple";
 import { Strategy as CustomStrategy } from "passport-custom";
 import { Request } from "express";
@@ -7,7 +9,7 @@ import { log_error } from "../../shared/utils";
 import { ERROR_KEY } from "./passport-constants";
 import { sendWelcomeEmail } from "../../shared/email-templates";
 import { getBlockedSignupEmailMessage, isSignupEmailDomainBlocked } from "../../shared/signup-email-domain-policy";
-import { reevaluateDowngradeAfterInvitationAccepted } from "../../services/plan-downgrade-service";
+import { reevaluateDowngradeAfterInvitedSignup } from "../../services/plan-downgrade-service";
 
 /**
  * Apple Web OAuth Handler
@@ -55,10 +57,11 @@ export async function handleAppleWebAuth(
       }
     }
 
-    // Check for existing local account (password-based)
+    // Check for existing local account (password-based). One that never proved its address goes on:
+    // Apple just proved who owns it, and linking clears the unproven password.
     if (email) {
       const localAccountResult = await db.query(
-        "SELECT 1 FROM users WHERE LOWER(email) = $1 AND password IS NOT NULL AND is_deleted IS FALSE AND NOT EXISTS (SELECT 1 FROM users WHERE apple_id = $2 AND is_deleted IS FALSE);",
+        "SELECT 1 FROM users WHERE LOWER(email) = $1 AND password IS NOT NULL AND is_deleted IS FALSE AND NOT (email_verification_required AND email_verified_at IS NULL) AND NOT EXISTS (SELECT 1 FROM users WHERE apple_id = $2 AND is_deleted IS FALSE);",
         [email, appleId],
       );
 
@@ -115,10 +118,7 @@ export async function handleAppleWebAuth(
 
       // Update apple_id if not set (email-first signup scenario)
       if (!user.apple_id) {
-        await db.query("UPDATE users SET apple_id = $1 WHERE id = $2;", [
-          appleId,
-          user.id,
-        ]);
+        await linkOAuthProvider(user.id, "apple_id", appleId);
         user.apple_id = appleId;
       }
 
@@ -155,13 +155,13 @@ export async function handleAppleWebAuth(
     // Register new user via database function
     const registerResult = await db.query(
       "SELECT register_apple_user($1) AS user;",
-      [JSON.stringify(body)],
+      [JSON.stringify(withRegistrationContext(body))],
     );
 
     const { user } = registerResult.rows[0];
 
-    // An invited signup consumes the invitation inside register_apple_user.
-    if (body.team) await reevaluateDowngradeAfterInvitationAccepted(body.team, user.id);
+    // An invited signup consumes its invitations inside register_apple_user.
+    await reevaluateDowngradeAfterInvitedSignup(user.id);
 
     // Send welcome email
     sendWelcomeEmail(email, name);

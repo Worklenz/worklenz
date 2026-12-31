@@ -16,6 +16,7 @@
   "orgSwapped": "A sua organização <strong>{{previousOrganization}}</strong> foi trocada por <strong>{{organization}}</strong>. Agora é o respetivo proprietário.",
   "teamOwnershipChanged": "A sua propriedade de <strong>{{team}}</strong> foi alterada.",
   "mentionedInDocument": "<strong>{{user}}</strong> mencionou você em um documento",
+  "joinRequestReceived": "<strong>{{name}}</strong> ({{email}}) pediu para entrar no seu espaço de trabalho",
   "timeOffRequested": "<b>{{name}}</b> solicitou folga: {{range}}",
   "timeOffApproved": "Sua folga ({{range}}) foi aprovada.{{note}}",
   "timeOffRejected": "Sua folga ({{range}}) foi rejeitada.{{note}}",

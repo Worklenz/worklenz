@@ -53,3 +53,16 @@ describe.each([["strategy", strategySignIn], ["controller", controllerSignIn]])(
     expect(await signIn()).toBe(true);
   });
 });
+
+describe.each([["strategy", strategySignIn], ["controller", controllerSignIn]])("Google sign-in when linking fails (%s)", (_name, signIn) => {
+  it.each([[true, false], [false, true]])("account needing a reset: %p, signed in: %p", async (needs_reset, signedIn) => {
+    answerFromGoogle("true");
+    query.mockReset();
+    query
+      .mockResolvedValueOnce({ rowCount: 1, rows: [{ id: "u-1", google_id: null }] })
+      .mockRejectedValueOnce(new Error("deadlock"))
+      .mockResolvedValueOnce({ rows: [{ needs_reset }] })
+      .mockResolvedValue({ rows: [] });
+    expect(await signIn()).toBe(signedIn);
+  });
+});

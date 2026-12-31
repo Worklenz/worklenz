@@ -93,7 +93,9 @@ export default class McpOAuthController extends WorklenzControllerBase {
       scopes: chosen,
       redirectUri: result.params.redirectUri,
       codeChallenge: result.params.codeChallenge,
+      accessEpoch: user.access_epoch,
     });
+    if (!code) return res.status(200).send(new ServerResponse(false, null, "Your session has ended. Please sign in again."));
 
     return res.status(200).send(new ServerResponse(true, {
       redirect_url: buildRedirect(result.params.redirectUri, { code, state: result.params.state, iss: getPublicBaseUrl() }),

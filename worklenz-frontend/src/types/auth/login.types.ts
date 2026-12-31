@@ -30,4 +30,6 @@ export interface IAuthState {
   error: string | null;
   teamId?: string;
   projectId?: string;
+  /** Request id of the newest session check; answers to older ones are ignored. */
+  latestVerifyId?: string;
 }

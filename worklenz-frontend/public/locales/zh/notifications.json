@@ -16,6 +16,7 @@
   "orgSwapped": "您的组织 <strong>{{previousOrganization}}</strong> 已与 <strong>{{organization}}</strong> 互换。您现在是其所有者。",
   "teamOwnershipChanged": "您对 <strong>{{team}}</strong> 的所有权已变更。",
   "mentionedInDocument": "<strong>{{user}}</strong> 在文档中提及了您",
+  "joinRequestReceived": "<strong>{{name}}</strong>（{{email}}）申请加入您的工作区",
   "timeOffRequested": "<b>{{name}}</b>请求的休假：{{range}}",
   "timeOffApproved": "您的休假 ({{range}}) 已获得批准。{{note}}",
   "timeOffRejected": "您的休假 ({{range}}) 被拒绝。{{note}}",

@@ -4,6 +4,11 @@
  */
 
 import { COOKIE_CONSENT_STORAGE_KEY } from './consentManager';
+import { JOINED_SIGNUP_TRACKED_KEY } from './joinedSignup';
+
+// Not session data, so logging out must not forget them: cookie consent is a device-level GDPR
+// decision, and the signup marker stops one signup from being counted twice.
+const KEYS_KEPT_ON_LOGOUT = [COOKIE_CONSENT_STORAGE_KEY, JOINED_SIGNUP_TRACKED_KEY];
 
 export class CacheCleanup {
   /**
@@ -75,17 +80,14 @@ export class CacheCleanup {
       console.log('CacheCleanup: Clearing localStorage keys:', localStorageKeys);
       console.log('CacheCleanup: Clearing sessionStorage keys:', sessionStorageKeys);
 
-      // Cookie consent is a device-level GDPR decision, not session data - it
-      // shouldn't be forgotten (re-prompting the banner) just because the
-      // account logged out. Preserve it across the clear.
-      const cookieConsent = localStorage.getItem(COOKIE_CONSENT_STORAGE_KEY);
+      const kept = KEYS_KEPT_ON_LOGOUT.map(key => [key, localStorage.getItem(key)] as const);
 
       localStorage.clear();
       sessionStorage.clear();
 
-      if (cookieConsent !== null) {
-        localStorage.setItem(COOKIE_CONSENT_STORAGE_KEY, cookieConsent);
-      }
+      kept.forEach(([key, value]) => {
+        if (value !== null) localStorage.setItem(key, value);
+      });
 
       console.log('CacheCleanup: Local storage cleared');
 

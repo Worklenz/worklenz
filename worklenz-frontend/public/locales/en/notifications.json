@@ -16,6 +16,7 @@
   "orgSwapped": "Your organization <strong>{{previousOrganization}}</strong> was swapped with <strong>{{organization}}</strong>. You are now its owner.",
   "teamOwnershipChanged": "Your ownership of <strong>{{team}}</strong> has changed.",
   "mentionedInDocument": "<strong>{{user}}</strong> mentioned you in a document",
+  "joinRequestReceived": "<strong>{{name}}</strong> ({{email}}) asked to join your workspace",
   "timeOffRequested": "<b>{{name}}</b> requested time off: {{range}}",
   "timeOffApproved": "Your time off ({{range}}) was approved.{{note}}",
   "timeOffRejected": "Your time off ({{range}}) was rejected.{{note}}",

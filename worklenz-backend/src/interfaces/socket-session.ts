@@ -1,5 +1,5 @@
 export interface ISocketSession {
   session?: {
-    passport?: { user?: { id: string } }
+    passport?: { user?: { id: string; access_epoch?: number } }
   }
 }

@@ -1,9 +1,12 @@
+import { LINK_REFUSED_MESSAGE, linkGoogleAtSignIn } from "../../shared/link-oauth-provider";
+import { withRegistrationContext } from "../../shared/registration-context";
 import { Strategy as CustomStrategy } from "passport-custom";
 import axios from "axios";
 import { Request } from "express";
 import db from "../../config/db";
 import { log_error } from "../../shared/utils";
 import { containsLink, getLinkInNameMessage } from "../../shared/name-link-policy";
+import { reevaluateDowngradeAfterInvitedSignup } from "../../services/plan-downgrade-service";
 import { ERROR_KEY } from "./passport-constants";
 import { getBlockedSignupEmailMessage, isSignupEmailDomainBlocked } from "../../shared/signup-email-domain-policy";
 
@@ -12,6 +15,7 @@ interface GoogleTokenProfile {
   email: string;
   name: string;
   picture: string;
+  /** tokeninfo answers with the string "true" or "false". */
   email_verified: boolean | string;
   aud: string;
   iss: string;
@@ -84,12 +88,9 @@ async function handleMobileGoogleAuth(req: Request, done: any) {
 
       // Link Google account if user signed up with email/password but google_id is not set
       if (!user.google_id && profile.sub) {
-        try {
-          await db.query("UPDATE users SET google_id = $1 WHERE id = $2;", [profile.sub, user.id]);
-          user.google_id = profile.sub;
-        } catch (error) {
-          log_error(error);
-        }
+        const link = await linkGoogleAtSignIn(user.id, profile.sub);
+        if (link === "refused") return done(null, false, { message: LINK_REFUSED_MESSAGE, [ERROR_KEY]: "LINK_FAILED" });
+        if (link === "linked") user.google_id = profile.sub;
       }
 
       return done(null, user, { message: "User successfully logged in" });
@@ -138,9 +139,10 @@ async function handleMobileGoogleAuth(req: Request, done: any) {
       try {
         const registerResult = await db.query(
           "SELECT register_google_user($1) AS user;",
-          [JSON.stringify(googleUserData)]
+          [JSON.stringify(withRegistrationContext(googleUserData))]
         );
         const { user } = registerResult.rows[0];
+        await reevaluateDowngradeAfterInvitedSignup(user.id);
 
         return done(null, user, {
           message: "User successfully registered and logged in",

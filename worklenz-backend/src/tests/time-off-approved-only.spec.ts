@@ -103,7 +103,7 @@ describe("approved-only time off readers", () => {
         if (sql.includes("AS actor_team_member_id")) {
           return { rows: [{ active_team: "team-1", actor_team_member_id: "me", role_name: roleName, is_admin: ["owner", "admin"].includes(roleName.toLowerCase()) }] };
         }
-        if (sql.includes("FROM organizations o")) return { rows: [{ organization_id: "org-1", active_team: "team-1" }] };
+        if (sql.includes("JOIN organizations o ON o.user_id = t.user_id")) return { rows: [{ organization_id: "org-1", active_team: "team-1" }] };
         if (sql.includes("FROM team_members tm")) return { rows: [memberRow("ann"), memberRow("bob")] };
         return { rows: [] };
       });

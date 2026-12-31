@@ -2,5 +2,22 @@
   "googleOneTapFailed": "Die Google-Anmeldung konnte nicht abgeschlossen werden. Bitte verwenden Sie eine andere Anmeldemethode.",
   "loggingOut": "Abmelden...",
   "authenticating": "Authentifizierung läuft...",
-  "gettingThingsReady": "Bereite alles für Sie vor..."
+  "gettingThingsReady": "Bereite alles für Sie vor...",
+  "verifyEmailBanner": "Bitte bestätigen Sie Ihre E-Mail-Adresse. Den Bestätigungslink finden Sie in Ihrem Posteingang.",
+  "resendVerificationEmail": "E-Mail erneut senden",
+  "verificationEmailSent": "Bestätigungs-E-Mail gesendet.",
+  "verificationEmailSentShort": "Gesendet",
+  "verificationEmailFailed": "Die Bestätigungs-E-Mail konnte nicht gesendet werden.",
+  "emailVerifiedTitle": "E-Mail bestätigt",
+  "emailVerifiedSubtitle": "Danke, Ihre E-Mail-Adresse ist jetzt verifiziert.",
+  "emailVerifyInvalidTitle": "Dieser Link ist ungültig oder abgelaufen",
+  "emailVerifyInvalidSubtitle": "Melden Sie sich an und fordern Sie eine neue Bestätigungs-E-Mail an.",
+  "continue": "Weiter",
+  "emailVerifySignInTitle": "Melden Sie sich an, um Ihre E-Mail zu bestätigen",
+  "emailVerifySignInSubtitle": "Wir bestätigen Ihre Adresse direkt nach der Anmeldung. Wenn Sie kein Worklenz-Konto erstellt haben, können Sie diese Seite schließen.",
+  "emailVerifySignIn": "Anmelden",
+  "emailVerifyWrongAccountTitle": "Sie sind mit einem anderen Konto angemeldet",
+  "emailVerifyWrongAccountSubtitle": "Melden Sie sich mit dem Konto an, für das diese E-Mail gesendet wurde, und öffnen Sie den Link erneut.",
+  "emailVerifyFailedTitle": "Wir konnten Ihre E-Mail nicht bestätigen",
+  "emailVerifyFailedSubtitle": "Bitte öffnen Sie den Link in ein paar Minuten erneut."
 }

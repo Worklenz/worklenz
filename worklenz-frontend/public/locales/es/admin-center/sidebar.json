@@ -6,5 +6,6 @@
   "projects": "Proyectos",
   "settings": "Configuración",
   "adminCenter": "Centro de Administración",
-  "security": "Seguridad"
+  "security": "Seguridad",
+  "domains": "Dominios"
 }
