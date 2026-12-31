@@ -6,7 +6,6 @@ import type { PagedList, PagedParams, PortalVisibility, StaffRef } from './commo
 /** Client-facing project status, separate from the internal WorkLenz status. */
 export type ClientProjectStatus = 'on_track' | 'at_risk' | 'on_hold' | 'completed';
 
-export const PROJECT_PHASES = ['Discovery', 'Design', 'Development', 'UAT', 'Deployment'] as const;
 export type ProjectPhase = string;
 
 /** `worklenz` follows task completion (read-only); `manual` is a 0-100 value staff set. */

@@ -29,6 +29,8 @@ export interface ClientProjectDto {
   name: string;
   status: "on_track" | "at_risk" | "on_hold" | "completed";
   phase: string | null;
+  /** The project's phases in order, when they are its milestones. Otherwise empty: staff never shared their names. */
+  phases: string[];
   progress: number;
   start_date: string | null;
   /** Null renders as "Not set": the portal never invents a date. */
@@ -55,6 +57,11 @@ export async function listClientProjects(q: Queryable, subject: ClientSubject): 
 
   const result = await q.query(
     `SELECT p.id, p.name, pcs.client_status, pcs.current_phase,
+            CASE WHEN pcs.milestone_source = 'worklenz' THEN ARRAY(
+              SELECT ph.name FROM project_phases ph
+               WHERE ph.project_id = p.id
+               ORDER BY ph.sort_index, ph.created_at, ph.name
+            ) END AS phases,
             CASE WHEN pcs.progress_source = 'manual' THEN pcs.manual_progress ELSE ${WORKLENZ_PROGRESS_SQL} END AS progress,
             -- Dates follow the progress source: the WorkLenz project's own, or the ones set by hand.
             CASE WHEN pcs.progress_source = 'manual' THEN pcs.start_date::text ELSE p.start_date::date::text END AS start_date,
@@ -91,6 +98,7 @@ export async function listClientProjects(q: Queryable, subject: ClientSubject): 
     name: row.name,
     status: row.client_status,
     phase: row.current_phase ?? null,
+    phases: row.phases ?? [],
     progress: row.progress ?? 0,
     start_date: row.start_date ?? null,
     expected_completion: row.expected_completion ?? null,
